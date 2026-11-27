@@ -30,6 +30,33 @@ const esc = (s) =>
 
 let dn = null;
 let building = null;
+let panes = null;
+let railWas = null;
+
+function markRail(on) {
+  const items = [...document.querySelectorAll(".den-ni[data-nav]")];
+  if (on && !railWas) {
+    railWas = items.filter((a) => a.getAttribute("aria-current") === "page");
+    for (const a of items)
+      if (a.dataset.nav === "identity") a.setAttribute("aria-current", "page");
+      else a.removeAttribute("aria-current");
+  } else if (!on && railWas) {
+    for (const a of items)
+      if (railWas.includes(a)) a.setAttribute("aria-current", "page");
+      else a.removeAttribute("aria-current");
+    railWas = null;
+  }
+}
+
+function drop() {
+  dn?.element.remove();
+  dn = null;
+  building = null;
+}
+
+export function setAccountPanes(next) {
+  panes = next && Array.isArray(next.ids) && next.ids.length ? next : null;
+}
 
 function ensureCss() {
   if (document.querySelector('link[href$="/kit/dialog-nav.css"]')) return;
@@ -52,20 +79,8 @@ function profileStub(body) {
 }
 
 async function build() {
-  let panes = null;
-  try {
-    panes = await import("/account-panes.js");
-  } catch {
-    panes = null;
-  }
-  const ids = panes?.ACCOUNT_PANES ?? ["profile"];
-  let adminHref = null;
-  if (panes) {
-    const r = await fetch("/api/account", { credentials: "same-origin" })
-      .then((x) => (x.ok ? x.json() : null))
-      .catch(() => null);
-    adminHref = r?.adminHref ?? null;
-  }
+  const use = panes;
+  const ids = use?.ids ?? ["profile"];
   ensureCss();
   const lang = shell()?.lang?.() ?? document.documentElement.lang ?? "en";
   const here = new URL(location.href);
@@ -86,28 +101,34 @@ async function build() {
           id,
           title: TITLES[id] ? t(TITLES[id]) : id,
           icon: ICONS[id],
-          desc: id === "profile" && !panes ? t("acd.profileD") : undefined,
+          desc: id === "profile" && !use ? t("acd.profileD") : undefined,
           lazy: true,
         })),
       },
     ],
     cross: { href: "/settings" },
-    foot: adminHref ? [{ href: adminHref, label: "Admin ↗" }] : [],
+    foot: use?.foot ?? [],
   });
   const dialog = wrap.firstElementChild;
   document.body.append(dialog);
-  return hydrateDialogNav(dialog, {
+  const api = hydrateDialogNav(dialog, {
     lang,
     load: (pane, body) =>
-      panes
-        ? panes.loadAccountPane(pane, body, { t, shell: shell() })
-        : profileStub(body),
+      use ? use.load(pane, body, { t, shell: shell() }) : profileStub(body),
+    onClose: () => {
+      markRail(false);
+      if (dn && dn.uses !== panes) drop();
+    },
   });
+  api.uses = use;
+  return api;
 }
 
 export async function openAccount(pane, from) {
+  if (dn && dn.uses !== panes && !dn.element.open) drop();
   building ??= build();
   dn ??= await building;
+  markRail(true);
   dn?.open(pane || null, null, from ?? null);
   return dn;
 }
