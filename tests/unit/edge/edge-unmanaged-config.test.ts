@@ -18,7 +18,7 @@ function root(team: string, user?: string): string {
 }
 const block = [
   "brand:",
-  "  name: Warren",
+  "  name: Second Den",
   "edge:",
   "  org: acme",
   "  domain: acme.localhost",
@@ -41,7 +41,7 @@ describe("edge.managed: false", () => {
     expect(readUnmanagedEdge(root(unmanaged))).toEqual({
       org: "acme",
       stateDir: "/srv/other-den/edge",
-      hosts: ["warren.acme.localhost", "warren.acme.test"],
+      hosts: ["second-den.acme.localhost", "second-den.acme.test"],
     });
   });
 
