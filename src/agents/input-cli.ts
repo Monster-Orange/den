@@ -1,9 +1,4 @@
-import {
-  usage,
-  type AgentsResolved,
-  refused,
-  AgentError,
-} from "./deps-service.js";
+import { usage, type AgentsResolved, refused, AgentError } from "./deps-cli.js";
 import { getRuntime } from "../shared/agents/runtimes.js";
 import {
   promptOnScreen,
@@ -36,7 +31,7 @@ import { agentTurnBusy } from "./lifecycle-cli.js";
 import { NotificationStore } from "../shared/notifications.js";
 import { agentPagePath } from "../shared/agent-links.js";
 import type { SessionInfo } from "../shared/sessions/types.js";
-import { checkWorkspaceName } from "./rows-service.js";
+import { checkWorkspaceName } from "./rows-cli.js";
 import * as path from "path";
 import * as fs from "fs";
 import { withClient } from "../ui/cli/sessions-command.js";

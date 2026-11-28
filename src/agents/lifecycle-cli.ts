@@ -14,7 +14,7 @@ import {
   agentHub,
   stillBusy,
   usage,
-} from "./deps-service.js";
+} from "./deps-cli.js";
 import {
   agentRecord,
   realOr,
@@ -49,7 +49,7 @@ import {
   syncCatalog,
   personas,
   availableOrRefuse,
-} from "./personas-service.js";
+} from "./personas-cli.js";
 import {
   relaunchAgent,
   permissionNow,
@@ -69,7 +69,7 @@ import {
   helperSettings,
   isStoppedState,
   rowState,
-} from "./rows-service.js";
+} from "./rows-cli.js";
 import {
   reasonText,
   newestHandoff,

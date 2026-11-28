@@ -1,20 +1,11 @@
-import {
-  type AgentsResolved,
-  refused,
-  usage,
-  AgentError,
-} from "./deps-service.js";
+import { type AgentsResolved, refused, usage, AgentError } from "./deps-cli.js";
 import {
   isServerScope,
   SERVER_PERSONA_ID,
 } from "../shared/agents/server-agent.js";
 import { workspaceRepoFolders } from "./import-create-cli.js";
 import * as path from "path";
-import {
-  type AgentRow,
-  agentsConfig,
-  checkWorkspaceName,
-} from "./rows-service.js";
+import { type AgentRow, agentsConfig, checkWorkspaceName } from "./rows-cli.js";
 import { type AgentRecord, listRecords } from "../shared/agents/records.js";
 import {
   type Persona,

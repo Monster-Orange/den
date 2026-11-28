@@ -46,13 +46,9 @@ import {
   defaultHub,
   defaultDenBase,
   refused,
-} from "./deps-service.js";
+} from "./deps-cli.js";
 import { inWorkspace } from "../shared/sessions/names.js";
-import {
-  policyResolver,
-  addPersonaNewer,
-  personas,
-} from "./personas-service.js";
+import { policyResolver, addPersonaNewer, personas } from "./personas-cli.js";
 import {
   inAgentOrder,
   agentOrderOf,

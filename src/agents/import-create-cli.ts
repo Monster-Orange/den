@@ -9,12 +9,7 @@ import {
   getRuntime,
   DEFAULT_RUNTIME_ID,
 } from "../shared/agents/runtimes.js";
-import {
-  type AgentsResolved,
-  usage,
-  refused,
-  AgentError,
-} from "./deps-service.js";
+import { type AgentsResolved, usage, refused, AgentError } from "./deps-cli.js";
 import {
   listRemovedRecords,
   listRecords,
@@ -25,8 +20,8 @@ import {
 } from "../shared/agents/records.js";
 import * as path from "path";
 import * as fs from "fs";
-import { checkWorkspaceName, agentsConfig } from "./rows-service.js";
-import { syncCatalog, personas } from "./personas-service.js";
+import { checkWorkspaceName, agentsConfig } from "./rows-cli.js";
+import { syncCatalog, personas } from "./personas-cli.js";
 import {
   runtimeFor,
   type Started,

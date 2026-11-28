@@ -15,14 +15,14 @@ export {
   agentSignInEnv,
   agentMcp,
   projectMcpServers,
-} from "./deps-service.js";
+} from "./deps-cli.js";
 export type {
   AgentsDeps,
   AgentSandboxFn,
   AgentsResolved,
   AgentSignIn,
   QuarantinedRuntime,
-} from "./deps-service.js";
+} from "./deps-cli.js";
 export {
   rowState,
   isStoppedState,
@@ -52,13 +52,13 @@ export {
   agentDetails,
   clearAgentHelpers,
   agentHelperTranscript,
-} from "./rows-service.js";
+} from "./rows-cli.js";
 export type {
   AgentRow,
   McpStale,
   AgentTools,
   AgentDetails,
-} from "./rows-service.js";
+} from "./rows-cli.js";
 export {
   projectPersonaDirs,
   personaHashOf,
@@ -81,14 +81,14 @@ export {
   syncCatalog,
   listRuntimes,
   setRuntimePath,
-} from "./personas-service.js";
+} from "./personas-cli.js";
 export type {
   ListedPersona,
   SubagentsReport,
   PersonaHeldCheck,
   PersonaAsker,
   RuntimeChoice,
-} from "./personas-service.js";
+} from "./personas-cli.js";
 export {
   launchedFromHandoff,
   defaultId,
@@ -157,7 +157,7 @@ export {
   agentLinkReport,
   migrateAgentLinks,
   migrateAgentLinksPaced,
-} from "./held-ops-service.js";
+} from "./held-ops-cli.js";
 export type {
   HeldOpCheck,
   ProjectModeArgs,
@@ -170,7 +170,7 @@ export type {
   ProjectMcpUpdateArgs,
   AgentFolderArgs,
   AgentModeArgs,
-} from "./held-ops-service.js";
+} from "./held-ops-cli.js";
 export {
   stopAgent,
   alreadyRestartedNote,
@@ -269,8 +269,8 @@ export {
   answerServerAgentTrust,
   typeIntoAgent,
   startPlainSession,
-} from "./input-service.js";
-export type { TrustEvent, PlainStarted } from "./input-service.js";
+} from "./input-cli.js";
+export type { TrustEvent, PlainStarted } from "./input-cli.js";
 export {
   ROTATION_TICK_MS,
   ROTATION_ASK_GAP_MS,
@@ -285,11 +285,7 @@ export {
   rotationChoices,
   rotationSettings,
   setRotationSetting,
-} from "./ticks-service.js";
-export type {
-  RotationEvent,
-  ExitEvent,
-  RotationChoices,
-} from "./ticks-service.js";
+} from "./ticks-cli.js";
+export type { RotationEvent, ExitEvent, RotationChoices } from "./ticks-cli.js";
 
 export type { DetailKey };

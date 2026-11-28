@@ -1,5 +1,5 @@
-import { type AgentsResolved, refused, usage } from "./deps-service.js";
-import { sendFirstInstruction } from "./input-service.js";
+import { type AgentsResolved, refused, usage } from "./deps-cli.js";
+import { sendFirstInstruction } from "./input-cli.js";
 import type { SessionInfo } from "../shared/sessions/types.js";
 import {
   hostSessions,
@@ -7,11 +7,7 @@ import {
   relaunchAgent,
   undoUnbegunRelaunch,
 } from "./relaunch-cli.js";
-import {
-  policyResolver,
-  rotationOf,
-  listPersonas,
-} from "./personas-service.js";
+import { policyResolver, rotationOf, listPersonas } from "./personas-cli.js";
 import {
   listRecords,
   agentFilesDir,
@@ -57,7 +53,7 @@ import {
 import { UNASKED_EXIT_WINDOW_MINUTES_DEFAULT } from "../shared/den-config.js";
 import { auditConfig } from "../shared/config-audit.js";
 import { NotificationStore } from "../shared/notifications.js";
-import { agentRows } from "./rows-service.js";
+import { agentRows } from "./rows-cli.js";
 
 export const ROTATION_TICK_MS = 15_000;
 export const ROTATION_ASK_GAP_MS = 120_000;

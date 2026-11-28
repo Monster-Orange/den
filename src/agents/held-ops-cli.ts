@@ -8,11 +8,7 @@ import {
   checkIntent,
   DEFAULT_INTENT,
 } from "../shared/agents/permissions.js";
-import {
-  type AgentsResolved,
-  projectMcpServers,
-  usage,
-} from "./deps-service.js";
+import { type AgentsResolved, projectMcpServers, usage } from "./deps-cli.js";
 import {
   listRecords,
   type AgentRecord,
@@ -35,7 +31,7 @@ import {
   isServerScope,
   SERVER_AGENT_ID,
 } from "../shared/agents/server-agent.js";
-import { checkWorkspaceName, personaLookup } from "./rows-service.js";
+import { checkWorkspaceName, personaLookup } from "./rows-cli.js";
 import {
   INTENT_RANK,
   agentRecord,

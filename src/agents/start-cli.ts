@@ -9,7 +9,7 @@ import {
   agentMcp,
   agentsMayReadTrail,
   agentHub,
-} from "./deps-service.js";
+} from "./deps-cli.js";
 import {
   type Runtime,
   getRuntime,
@@ -32,7 +32,7 @@ import {
   personas,
   availableOrRefuse,
   personaHashOf,
-} from "./personas-service.js";
+} from "./personas-cli.js";
 import type { SessionInfo } from "../shared/sessions/types.js";
 import {
   type AgentRecord,
@@ -116,11 +116,7 @@ import {
   isServerScope,
   SERVER_AGENT_ID,
 } from "../shared/agents/server-agent.js";
-import {
-  safeWebUrl,
-  checkWorkspaceName,
-  agentsConfig,
-} from "./rows-service.js";
+import { safeWebUrl, checkWorkspaceName, agentsConfig } from "./rows-cli.js";
 import { hookCallSettings } from "../shared/agents/guardrails/hook-call.js";
 import {
   agentSkillPacks,
