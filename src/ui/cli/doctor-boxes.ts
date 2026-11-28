@@ -1,12 +1,3 @@
-/**
- * Issue 625: doctor's rows for the test boxes (gate slots on other
- * machines). Each box: its slots, how many are held, and what its last
- * check found. A held or unreachable box is ⚠ with why: it is skipped,
- * never waited on. Doctor reads the last check; it never checks a box
- * itself (a box is checked only when a slot on it is about to be given).
- * A box turned off, or outside its window, says so: it is skipped by
- * choice, not a warning.
- */
 import type { OnboardCheck } from "./doctor-onboard.js";
 import type { GateStore } from "../../shared/gates/store.js";
 import { boxOffWords, gateBoxesView } from "../../shared/gates/view.js";

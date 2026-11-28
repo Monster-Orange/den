@@ -1,10 +1,3 @@
-/**
- * Issue 989: `workspace create`, `activate`, `deactivate` and `delete` are
- * a person's (an agent asks with the held write workspace_create). They go
- * to the running server, whose request guard is the person check; the
- * server's answer is final. Only with no server listening does the CLI
- * change the projects file itself, and never in an agent's session.
- */
 import { isAgentTokenEnv } from "../../shared/actor-token.js";
 import { throughServer, type PersonServer } from "./person-server.js";
 
@@ -15,7 +8,6 @@ export type WorkspaceAnswer =
   | { kind: "refused"; error: string }
   | { kind: "unanswered" };
 
-/** Why an agent's session can't run `verb`; null for a person. */
 export function workspacePersonRefusal(
   verb: WorkspaceVerb,
   env: Record<string, string | undefined> = process.env,
@@ -25,7 +17,6 @@ export function workspacePersonRefusal(
     : null;
 }
 
-/** `verb` for project `name`, sent to the running server. */
 export async function workspaceViaServer(
   verb: WorkspaceVerb,
   name: string,
@@ -49,13 +40,7 @@ export async function workspaceViaServer(
   }
 }
 
-/**
- * Issue 989: a seed with a reset is a person's, whether by --reset or by
- * the prompt (`willReset`: the blueprint's projects have entries). A seed
- * with nothing to reset is anyone's. Null when it may go on.
- */
 export function seedResetRefusal(
-  /** `via`: the command that was run, named in the refusal. */
   o: { reset: boolean; willReset: boolean; via: string },
   env: Record<string, string | undefined> = process.env,
 ): string | null {
@@ -63,11 +48,6 @@ export function seedResetRefusal(
   return `Only a person can reset projects (\`${o.via}\` with a reset); this is an agent, so nothing was changed`;
 }
 
-/**
- * Issue 1182: a reset to the blueprint, sent to the running server (POST
- * /api/workspaces/seed, a person's). What it seeded, its refusal, or
- * unanswered when no server listens (the CLI resets as before).
- */
 export async function seedResetViaServer(
   server: PersonServer,
 ): Promise<

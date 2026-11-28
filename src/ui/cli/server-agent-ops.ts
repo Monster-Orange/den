@@ -1,18 +1,3 @@
-/**
- * The server agent's operations (ON-6), on top of the agent ones: what it
- * is and whether it runs (status), and starting it (start). It is a normal
- * Den agent in the reserved server scope (shared/agents/server-agent.ts),
- * id `server`, persona `server`, named "<Product> agent".
- *
- * Its runtime: `agents.server_runtime` in user.yml when that one is
- * installed, else the first installed catalog runtime that carries Den's
- * tools. Den can tell a runtime is installed, not that it is logged in: a
- * runtime that isn't asks the person to log in in its own terminal.
- *
- * Its model: `agents.server_model` when the runtime offers it, else Sonnet
- * when the runtime offers Sonnet (DEFAULT_SERVER_MODEL), else the
- * runtime's own default. Only the runtime's own models are offered.
- */
 import {
   AgentError,
   listAgents,
@@ -48,19 +33,12 @@ import * as os from "os";
 import * as path from "path";
 
 export interface ServerAgentDeps {
-  /** user.yml's `agents.server_runtime` (the person's choice), if set. */
   readSetting?: () => string | undefined;
-  /** Save (or, with null, clear) that choice. */
   saveSetting?: (id: string | null) => void;
-  /** user.yml's `agents.server_model`, if set. */
   readModel?: () => string | undefined;
-  /** Save (or, with null, clear) it. */
   saveModel?: (id: string | null) => void;
-  /** A fresh Den: no repo in any workspace yet. */
   fresh?: () => boolean | Promise<boolean>;
-  /** The product's name for people ("Acme"). */
   title?: () => string;
-  /** This Den's folder (its distribution root). */
   root?: () => string;
 }
 
@@ -86,7 +64,6 @@ function resolve(s: ServerAgentDeps): Resolved {
   };
 }
 
-/** A string key of user.yml's `agents`, if set. */
 function readAgentsKey(
   key: "server_runtime" | "server_model",
 ): string | undefined {
@@ -113,7 +90,6 @@ function saveAgentsKey(
   });
 }
 
-/** user.yml's `agents.server_runtime`. */
 export function readServerRuntimeSetting(): string | undefined {
   return readAgentsKey("server_runtime");
 }
@@ -122,10 +98,8 @@ function saveServerRuntimeSetting(id: string | null): void {
   saveAgentsKey("server_runtime", id);
 }
 
-/** The server agent's model when the person picked none and its runtime offers it. */
 export const DEFAULT_SERVER_MODEL = "sonnet";
 
-/** The model to run on: the saved one when the runtime offers it, else Sonnet if offered, else none. */
 export function pickModel(
   models: readonly { id: string }[],
   saved: string | undefined,
@@ -136,9 +110,7 @@ export function pickModel(
     : undefined;
 }
 
-/** No repo in any workspace yet (workspaces.yml), or no workspaces file. */
 export async function freshDen(): Promise<boolean> {
-  // Imported when asked, like loadAgentWorkspaces: the CLI starts light.
   const ws = await import("../../shared/environment-manager/workspaces.js");
   let file: ReturnType<typeof ws.readWorkspacesFile>;
   try {
@@ -151,37 +123,26 @@ export async function freshDen(): Promise<boolean> {
   );
 }
 
-/** A runtime the server agent can run on: installed, with Den's tools. */
 function usable(r: RuntimeChoice): boolean {
   return r.available && r.denTools === true;
 }
 
-/** How to install a catalog runtime, when its catalog says (npm). */
 function installHint(id: string): string | undefined {
   const pkg = getRuntime(id)?.catalog?.version?.identity?.package;
   return pkg ? `npm i -g ${pkg}` : undefined;
 }
 
 export interface ServerAgentStatus {
-  /** "<Product> agent". */
   name: string;
   id: string;
-  /** The reserved scope it lives in (never a workspace). */
   scope: string;
   persona: string;
-  /** No repo in any workspace yet: the first page is this agent. */
   fresh: boolean;
-  /** The person's choice (user.yml agents.server_runtime), if any. */
   setting?: string;
-  /** The runtime it runs (or would run) on, or null when none can. */
   runtime: { id: string; label?: string } | null;
-  /** The runtime it is running on now (its record's), when it runs. */
   runningRuntime?: string;
-  /** The model it runs (or would run) on, when its runtime names models. */
   model?: string;
-  /** The runtime's own models, for the picker. */
   models: { id: string; label?: string }[];
-  /** Every catalog runtime, and whether the server agent can use it. */
   runtimes: {
     id: string;
     label?: string;
@@ -190,21 +151,11 @@ export interface ServerAgentStatus {
     usable: boolean;
     install?: string;
   }[];
-  /** none (never started), running, stopping, stopped, exited, interrupted. */
   state: string;
-  /** Its session, when it has one to open. */
   sessionId?: string;
-  /** The way without any agent (Humans can do everything agents can). */
   manual: string[];
 }
 
-/**
- * The manual path for this Den, which already exists: from its folder,
- * add a repo and start it, with the Den's own command (`./bin/<cli>`, as
- * the install skill runs it). `dir` is the Den's folder, shown `~/…`
- * inside `home`.
- */
-/** A folder as the person reads it: `~/…` inside `home`. */
 function shownDir(dir: string, home?: string): string {
   const rel = home ? path.relative(home, dir) : "";
   if (home && rel === "") return "~";
@@ -221,7 +172,6 @@ export function manualPath(cli: string, dir: string, home?: string): string[] {
   return [`cd ${cd}`, `./bin/${cli} repo add <path>`, `./bin/${cli} up`];
 }
 
-/** The runtime to run on: the person's choice when usable, else the first. */
 export function pickRuntime(
   rows: RuntimeChoice[],
   setting: string | undefined,
@@ -286,11 +236,6 @@ export async function serverAgentStatus(
   };
 }
 
-/**
- * The first thing the server agent hears on a fresh Den: it greets and
- * asks where the repos are in its first turn, with the folder above the
- * Den's as the default (`reposDefault`), so the person can just say yes.
- */
 export function onboardingPrompt(title: string, reposDefault?: string): string {
   const ask = reposDefault
     ? `"Let's set up ${title}. Where are your repos? I'll look in ${reposDefault} unless you name another folder."`
@@ -302,19 +247,12 @@ export function onboardingPrompt(title: string, reposDefault?: string): string {
 }
 
 export interface ServerAgentStarted {
-  /** started, resumed, relaunched, or running (it already was). */
   how: "started" | "resumed" | "relaunched" | "running";
   sessionId: string;
   runtime: string;
   warnings: string[];
 }
 
-/**
- * Start the server agent, or bring it back: running, it is left as it is;
- * stopped with a conversation to continue, it resumes (AG-14); rotated, it
- * relaunches from its handoff; else it starts fresh, and on a fresh Den
- * with the onboarding prompt.
- */
 export async function startServerAgent(
   d: AgentsResolved,
   req: { runtime?: string } = {},
@@ -349,8 +287,6 @@ export async function startServerAgent(
     runtime: st.rec.runtime,
     warnings: st.warnings,
   });
-  // The same runtime and model: continue its conversation. Another model
-  // picked since: a fresh start on it.
   if (
     rec &&
     rec.workspace === SERVER_SCOPE &&
@@ -385,11 +321,6 @@ export async function startServerAgent(
   return done("started", st);
 }
 
-/**
- * 0.4.46 Start fresh: stop the server agent (if running), remove it, and
- * start a new one, a new conversation. What a person did before with
- * `agents stop server -w den-server` and `agents rm server -w den-server`.
- */
 export async function freshServerAgent(
   d: AgentsResolved,
   s: ServerAgentDeps = {},
@@ -412,7 +343,6 @@ export async function freshServerAgent(
   return startServerAgent(d, {}, s);
 }
 
-/** Save the person's model choice; null clears it. Only the runtime's own. */
 export async function setServerModel(
   d: AgentsResolved,
   id: string | null,
@@ -429,7 +359,6 @@ export async function setServerModel(
   resolve(s).saveModel(id);
 }
 
-/** Save the person's runtime choice; null clears it. */
 export function setServerRuntime(
   id: string | null,
   s: ServerAgentDeps = {},

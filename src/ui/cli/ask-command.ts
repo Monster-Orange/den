@@ -1,11 +1,3 @@
-/**
- * Issue 1008: `<cli> ask withdraw <id> --reason "…"`, withdraw a question
- * asked with ask_human once it is settled another way. It uses the bell's
- * own route on this install's web server (POST /api/notifications/withdraw),
- * as whoever runs it: inside an agent's session, that agent (its token);
- * otherwise the person. The server lets only the agent that asked, or the
- * person, withdraw it, and records a refused one.
- */
 import { DEFAULT_PORT } from "../../shared/constants.js";
 import { readWebPort } from "../../shared/edge/config.js";
 import { product } from "../../shared/product.js";

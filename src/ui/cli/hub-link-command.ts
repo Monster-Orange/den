@@ -1,14 +1,3 @@
-/**
- * H5: `<cli> hub link -p <project> [<hub project> | --none] [--json]`.
- * Shows, sets or clears the Hub project a project works on. With no Hub
- * project named, it shows the link and Hub's suggestions (the same repo,
- * then the same name). Den never links on its own: the person names one.
- * A person's ask only: refused inside an agent's session.
- *
- * #68: `<cli> hub link --suggested [--json]` lists every unlinked project
- * with Hub's suggestion and gives the Settings link (Agents › Unclear
- * matches, issue 167) that links each. It never links by itself.
- */
 import { isAgentTokenEnv } from "../../shared/actor-token.js";
 import {
   hubProjectOf,
@@ -28,37 +17,28 @@ import {
 export const HUB_LINK_USAGE =
   "hub link -p <project> [<hub project> | --none] [--json] | hub link --suggested [--json]";
 
-/** Where Settings links each suggestion (#68; Unclear matches, issue 167). */
 export const HUB_LINK_ALL_PAGE = "/settings#agents.hub_link_all";
 
 export interface HubLinkDeps {
   env?: Record<string, string | undefined>;
   out?: (line: string) => void;
   err?: (line: string) => void;
-  /** The project key `typed` names (its key, name or slug), or null. */
   resolveProject?: (typed: string) => string | null;
-  /** Hub's projects and suggestions for a project; null: Hub isn't connected. */
   choices?: (ws: string) => Promise<{
     suggestions: HubProjectChoice[];
     projects: HubProjectChoice[];
   } | null>;
   read?: (ws: string) => HubProjectLink | null;
-  /** `by`: who asked, for the audit row (0.4.44). */
   write?: (ws: string, link: HubProjectLink | null, by?: string) => void;
-  /** Every project here, for --suggested (the server agent's scope isn't one). */
   projects?: () => string[] | Promise<string[]>;
-  /** Issue 1334: an empty project (no repos, services or agents); never offered. */
   empty?: (ws: string) => boolean;
-  /** This install's page for `path`, or null when its address isn't set. */
   link?: (path: string) => string | null;
-  /** Issue 989: the running server (default: this install's). */
   server?: PersonServer;
 }
 
 async function defaultProjects(): Promise<string[]> {
   const w = await import("../../shared/environment-manager/workspaces.js");
   const sa = await import("../../shared/agents/server-agent.js");
-  // Issue 1334: an empty project has nothing to link.
   const empty = await (
     await import("../../shared/empty-project.js")
   ).emptyProjectsNow();
@@ -150,9 +130,6 @@ export async function cmdHubLink(
   const write = deps.write ?? setHubProject;
   const now = read(ws);
 
-  // Issue 989: a link or --none goes to the running server (a person's
-  // ask there), which picks the Hub project and records it; its refusal
-  // is final. With no server, the CLI does it here, as before.
   if (none || hubTyped !== undefined) {
     let answer: Record<string, unknown> | null;
     try {
@@ -260,7 +237,6 @@ export async function cmdHubLink(
   return 0;
 }
 
-/** #68: every unlinked project and Hub's suggestion; the page links them. */
 async function suggestedAll(
   json: boolean,
   deps: HubLinkDeps,
@@ -274,8 +250,6 @@ async function suggestedAll(
   const { cli, where, out, err } = io;
   const read = deps.read ?? ((w: string) => hubProjectOf(w));
   const choicesOf = deps.choices ?? defaultChoices;
-  // Issue 649: never the catch-all project; a person links it by hand.
-  // Issue 1334: nor an empty one.
   const projects = (await (deps.projects ?? defaultProjects)()).filter(
     (p) => !isCatchAllProject(p) && !deps.empty?.(p),
   );

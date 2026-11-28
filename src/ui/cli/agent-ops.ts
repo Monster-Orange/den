@@ -1,55 +1,3 @@
-/**
- * What an agent operation does (AG-2a, AG spec §5c), once, for both of its
- * fronts: `<cli> agents` (agents-command.ts) and the Workspaces page's
- * Agents section (server/agent-routes.ts, AG-4a). Neither front keeps state
- * of its own: the agent record (shared/agents/records.ts) and the session
- * host are the whole of it. Nothing here prints: each operation returns
- * what happened, or throws an AgentError saying why it didn't.
- *
- *   start   resolves the persona (Den's default pack, then
- *           agents.persona_packs) and the runtime (its CLI from
- *           agents.runtimes.<id>.bin in user.yml, else the search:
- *           runtime-search.ts, AG-0.1; unavailable, it is refused with the
- *           fix), asks the runtime for argv,
- *           env and files (its MCP config: `<cli> mcp --workspace <ws>
- *           --actor agent:<id>`, plus a `--grant` per agents.<id>.grants),
- *           starts `<dist>-<ws>:<id>` in the workspace's dir, and writes the
- *           agent record (<stateDir>/agents/<id>.json, 0600; no env, no argv).
- *           SEC-1c: it mints the agent's actor token (den_at_…, its hash in
- *           <stateDir>/actor-tokens.json) and hands it to the session as
- *           DEN_ACTOR_TOKEN; any earlier token of the agent stops working.
- *           The agent's env is an allowlist plus what its runtime declares,
- *           less every runtime's scrubEnv (sessions/env.ts), never the
- *           caller's whole environment; no --keep-env. A session that exits
- *           non-zero in its first moments (exitWatchMs) is returned as an
- *           early exit with its last lines.
- *   list    the workspace's agents (sessions with an agent record), with
- *           persona, runtime and model; a record whose session is gone is
- *           listed as stopped or ended. A plain session is not an agent.
- *   stop    ends its session (TERM), marks the record stopped and revokes
- *           its actor token.
- *   resume  only when its runtime declares resume, the record has its
- *           resume token, and its session is not running: a new session,
- *           in the same cwd and workspace with the grants it had (never
- *           more than the config still gives), continuing the last run with
- *           the runtime's own resume (den-claude: `--resume <token>`);
- *           when that session was never prompted, a fresh start under the
- *           same conversation id (there is nothing to continue). A fresh
- *           actor token; the old one stops working.
- *   fresh   (AG-14) a new conversation with the same persona, runtime,
- *           model and workspace, under the same id.
- *   remove  (AG-14.1b) forgets a stopped, interrupted or exited agent: its
- *           record moves aside for Undo (restore). Never a running one.
- *           The runtime's own history stays.
- *   interrupted (AG-14.3) an agent whose session is gone though nobody
- *           stopped it and it never exited: Den or the machine went down.
- *           markInterrupted stamps them when the web server starts, and
- *           resumes the standing personas and those with
- *           `resume_on_restart: true`.
- *
- * Nothing here takes a grant: grants come from user.yml only. The
- * host enforces agents.max_concurrent on every start, counting agents only.
- */
 import type { RestartQueue } from "../../shared/agents/restart-queue.js";
 import {
   AUDIT_SET_ASIDE_DIR,
@@ -476,205 +424,93 @@ import {
 import { personTimeZone } from "../../shared/time-zone.js";
 
 export interface AgentsDeps extends SessionsDeps {
-  /**
-   * Issue 989: this install's server, called with the person token. A
-   * test gives one that answers null (no server) unless it asks for one.
-   */
   server?: PersonServer;
   agentsConfig?: () => ResolvedAgentsConfig;
-  /**
-   * Issue 1328: drops a removed agent's agents.<id>.sandbox from user.yml
-   * and its note, so the setting goes with the agent. Default: the
-   * person's user.yml and this install's notes.
-   */
   forgetSandbox?: (id: string) => void;
-  /**
-   * Issue 936: wraps an agent's argv in the OS sandbox (Den's state
-   * read-only to it). Default: sandboxFor with the person's setting.
-   */
   agentSandbox?: AgentSandboxFn;
-  /**
-   * Issue 1325: makes a sandboxed session's own temp folder (default
-   * makeSessionTmp under /tmp); undefined: none (the system's TMPDIR).
-   */
   sessionTmp?: () => string | undefined;
-  /**
-   * Issue 1325: the folder session temp folders are made in (default
-   * /tmp); Den removes one only right inside it.
-   */
   sessionTmpBase?: string;
-  /** Issue 1316: the key an agent working in `cwd` signs commits with. */
   agentSigning?: (cwd: string) => AgentSigning | undefined;
-  /** Issue 1072: mcp.actions in the distribution's config, not read. */
   mcpNotReadFromOrg?: () => string[];
   distRoot?: () => string;
-  /** SRV-1b: the server agent's folder (server_agent.folder, resolved). */
   serverAgentFolder?: () => string;
-  /** A workspace's checkout directory: where its agents run. */
   workspaceDir?: (ws: string) => string;
-  /**
-   * AG-17.1: the folders a workspace's conversations may have run in: its
-   * own folder, and each repo's path, a repo added by path outside it too.
-   */
   workspaceFolders?: (ws: string) => { under: string[]; exact?: string[] };
-  /** D56: every workspace's name (whose folders are "inside a project"). */
   workspaceNames?: () => string[];
-  /** The MCP server binary and its env; Den adds the scoped args. */
   mcpServer?: () => { command: string[] | string; env: Record<string, string> };
-  /**
-   * How long start and resume watch a new session for an early non-zero
-   * exit (default 3000 ms; 0: not at all).
-   */
   exitWatchMs?: number;
-  /**
-   * How long stop waits for the session to end after TERM (default
-   * 5000 ms; 0: it doesn't wait, as `--no-wait`).
-   */
   stopWaitMs?: number;
-  /**
-   * Issue 456: agents.shell_path_timeout_seconds, how long the shell is
-   * given to say its PATH (default: user.yml's, 10 when unset).
-   */
   shellPathTimeoutSeconds?: () => number;
-  /** `agents.runtimes.<id>.bin` (default: user.yml's; undefined: unset). */
   runtimeBin?: (id: string) => unknown;
-  /**
-   * Workspace `ws`'s `agents.runtimes.<id>.bin` (default: workspaces.yml's;
-   * undefined: unset). It wins over runtimeBin (AG-0.5).
-   */
   workspaceRuntimeBin?: (ws: string, id: string) => unknown;
-  /**
-   * den#48: workspace `ws`'s `agents.permission` (default: workspaces.yml's;
-   * undefined: unset), as written.
-   */
   workspacePermission?: (ws: string) => unknown;
-  /**
-   * 0.4.46 MODE-UI: the install's mode for every agent (default: user.yml's
-   * agents.default_mode; undefined: unset), as written.
-   */
   installPermission?: () => unknown;
-  /** Issue 278: user.yml agent_context.* with its defaults. */
   contextWatch?: () => ContextWatchSettings;
-  /** den#48: save a checked intent as workspace `ws`'s (null clears it). */
   saveWorkspacePermission?: (
     ws: string,
     intent: PermissionIntent | null,
   ) => void;
-  /** user.yml's runtime catalog entries, checked (default: user.yml's). */
   userCatalog?: (taken: readonly string[]) => CatalogEntry[];
-  /** Save a checked path (null clears it): global or the workspace's. */
   saveRuntimeBin?: (
     scope: "global" | "workspace",
     ws: string | undefined,
     id: string,
     bin: string | null,
   ) => void;
-  /** The user.yml a person edits to set it (default: config/local/user.yml). */
   userConfigFile?: () => string;
-  /**
-   * Issue 1016: the install's address for people (web.url, D80), or null
-   * when it isn't set (default: user.yml's). Never a loopback address.
-   */
   webUrl?: () => string | null;
-  /** D28: workspace `ws`'s services and their folders (the service scope). */
   workspaceServices?: (ws: string) => { address: string; path: string }[];
-  /**
-   * HUB-1.5: Den Hub's URL and this install's token (from its own store),
-   * or null when hub.url isn't set or the token can't be read (default:
-   * hub.* and the install's secrets backend).
-   */
   hub?: () => Promise<{
     url: string;
     token: string;
     allowTools?: boolean;
-    /** HUB-1.7: Hub's MCP endpoint (default <url>/mcp). */
     mcpUrl?: string;
-    /** D41: hub.inbox_on_stop (default nudge). */
     inboxOnStop?: "nudge" | "off";
-    /** Issue 158: hub.delivery_loop (default on). */
     deliveryLoop?: boolean;
   } | null>;
-  /** 0.4.48: why the Hub token can't be read now, or null (hubTokenProblem). */
   hubProblem?: () => string | null;
   hubAgentToken?: (
     hub: { url: string; token: string },
     a: { id: string; name: string; workspace: string },
   ) => Promise<string | null>;
   hubAgentUnbind?: (id: string) => Promise<void>;
-  /**
-   * Issue 163 (b): the secrets store and ref the agents' sign-in token is
-   * read from under the always-on service (default: the install's
-   * configured backend and secrets.refs.agent_signin_token). Issue 338:
-   * asked with the runtime's ref name (agentTokenRefName).
-   */
   signInStore?: (refName: string) => {
     provider: SecretsProvider;
     ref: SecretRef | null;
   };
-  /**
-   * Issue 340: the sign-in source (slice 6) that maps a folder to a
-   * sign-in and reports the active one (default: none is set).
-   */
   signInSource?: () => AccountSource | null;
-  /** Issue 340: a sign-in that hit its usage cap (slice 4; default: none). */
   signInCapped?: (runtimeId: string, accountId: string) => boolean;
-  /** 0.4.48: this machine's processes (default: ps), for jobs an agent left running. */
   processes?: () => ProcessRow[];
-  /** HUB-1.5: workspace `ws`'s repos as owner/repo (X-Den-Repos). */
   workspaceRepos?: (ws: string) => string[];
-  /**
-   * Issue 335: project `ws`'s `agents.mcp_servers` as written (default:
-   * workspaces.yml's; undefined: unset). Checked where it is used.
-   */
   workspaceMcpServers?: (ws: string) => unknown;
-  /**
-   * Issue 158: project `ws`'s workspaces.yml entry, for its Hub delivery
-   * loop setting (hub_delivery_loop, hub_delivery_loop_extra); undefined
-   * when it has none.
-   */
   workspaceHubLoop?: (ws: string) => unknown;
   workspaceEnvAllow?: (ws: string) => unknown;
-  /** Issue 335: save project `ws`'s `agents.mcp_servers` (checked). */
   saveWorkspaceMcpServers?: (ws: string, servers: ProjectMcpServer[]) => void;
-  /** Issue 1480: project `ws`'s `agents.event_feeds` as written. */
   workspaceEventFeeds?: (ws: string) => unknown;
-  /** Issue 1480: save project `ws`'s `agents.event_feeds` (as written). */
   saveWorkspaceEventFeeds?: (
     ws: string,
     feeds: Record<string, unknown>[],
   ) => void;
-  /** Issue 1480: resolves a feed's host name (default: the system's). */
   feedLookup?: FeedLookup;
-  /** Issue 1480: Den's own addresses and its Hub's, which a feed may not name. */
   feedOwnAddresses?: () => Promise<FeedOwnAddresses>;
-  /** Issue 335: whether secrets.refs.<name> is set (default: the install's). */
   secretRefSet?: (name: string) => boolean;
-  /** H5: the Hub project the person linked project `ws` to (X-Den-Project). */
   workspaceHubProject?: (ws: string) => HubProjectLink | null;
-  /**
-   * D52: Den's web server as an agent reaches it (http://localhost:<port>):
-   * its Hub calls go through Den's proxy there.
-   */
   denBase?: () => string;
 }
 
-/** Issue 936: an agent's argv, wrapped (or not, and why). */
 export type AgentSandboxFn = (
   argv: string[],
   agentId: string,
-  /** Issue 1325: the session's own temp folder (makeSessionTmp). */
   sessionTmp?: string,
 ) => SandboxWrap;
 
 export interface AgentsResolved extends Resolved {
-  /** Issue 989: this install's server, for person-only verbs. */
   server: PersonServer;
   agentsConfig: () => ResolvedAgentsConfig;
   forgetSandbox: (id: string) => void;
   agentSandbox: AgentSandboxFn;
   sessionTmp: () => string | undefined;
   sessionTmpBase: string;
-  /** Issue 1316: the key an agent working in `cwd` signs commits with. */
   agentSigning: (cwd: string) => AgentSigning | undefined;
   mcpNotReadFromOrg: () => string[];
   distRoot: () => string;
@@ -723,62 +559,35 @@ export interface AgentsResolved extends Resolved {
   secretRefSet: (name: string) => boolean;
   workspaceHubProject: (ws: string) => HubProjectLink | null;
   denBase: () => string;
-  /**
-   * 0.4.48: why Hub isn't there when its token can't be read now (the
-   * store refused it), in plain words; null otherwise.
-   */
   hubProblem: () => string | null;
   hubAgentToken: NonNullable<AgentsDeps["hubAgentToken"]>;
   hubAgentUnbind: NonNullable<AgentsDeps["hubAgentUnbind"]>;
   processes: () => ProcessRow[];
-  /** Issue 163 (b): the env a start signs in with, and what to say. */
   agentSignIn: (
     tokenEnv: string | undefined,
-    /** Issue 338: whose token (the runtime's id; unset: Claude Code's). */
     runtimeId?: string,
-    /** Issue 340: the agent's folder, for the sign-in source's mapping. */
     folder?: string,
   ) => Promise<AgentSignIn>;
 }
 
-/** Issue 163 (b): a start's sign-in env, and a warning when it has none. */
 export interface AgentSignIn {
   env: Record<string, string>;
   warning?: string;
-  /** Issue 340: the sign-in picked (its label; never an email). */
   account?: { id: string; label: string };
 }
 
-/** The early-exit watch: at most this long, polling the host. */
 export const EXIT_WATCH_MS = 3000;
 const EXIT_POLL_MS = 100;
-/** Stop waits at most this long for the session to end (0.4.8). */
 export const STOP_WAIT_MS = 5000;
-/** The most lines of an early exit's scrollback returned. */
 const EXIT_TAIL_LINES = 10;
 
-/**
- * Why an operation didn't happen. `usage` marks a request that was wrong
- * as asked (the CLI exits 2 with its usage line; others exit 1); `status`
- * is the HTTP answer the page gets, `code` its R26 code when the status's
- * own is not specific enough.
- */
 export class AgentError extends Error {
   readonly status: number;
   readonly usage: boolean;
   readonly code?: string;
   readonly hints: string[];
-  /** AG-10.10: the running agent a start collided with, so a page can open it. */
   readonly running?: { id: string; sessionId: string };
-  /**
-   * 0.4.48: job_running: how long the job it left running has run; issue
-   * 1407: what it runs, when known.
-   */
   readonly job?: { minutes: number; command?: string };
-  /**
-   * Issue 479: runtime_quarantined: the copy it would run, and the
-   * choices, so a page can offer them.
-   */
   readonly quarantined?: QuarantinedRuntime;
   constructor(
     message: string,
@@ -804,12 +613,6 @@ export class AgentError extends Error {
   }
 }
 
-/**
- * Issue 479: a runtime whose CLI copy carries com.apple.quarantine, as a
- * start refuses it: the copy, the folder it is in, the scope a pin of
- * another copy goes to (where the setting that chose it lives), and the
- * other copies found that are not quarantined (never run here).
- */
 export interface QuarantinedRuntime {
   runtime: string;
   name: string;
@@ -820,16 +623,12 @@ export interface QuarantinedRuntime {
   others: RuntimeCopy[];
 }
 
-/** Issue 479: a start refused because its CLI copy is quarantined. */
 export const RUNTIME_QUARANTINED = "runtime_quarantined";
 
-/** A request that was wrong as asked (CLI exit 2; HTTP 400 unless given). */
 const usage = (message: string, status = 400) =>
   new AgentError(message, { usage: true, status });
-/** A refusal (CLI exit 1; HTTP 409 unless given). */
 const refused = (message: string, hints: string[] = [], status = 409) =>
   new AgentError(message, { status, hints });
-/** 0.4.48: "after its turn" ran out of time; nothing was stopped. */
 const stillBusy = (message: string) =>
   new AgentError(message, { status: 409, code: "still_busy" });
 
@@ -840,7 +639,6 @@ let foldersFn: ((ws: string) => { under: string[]; exact?: string[] }) | null =
   null;
 let reposFn: ((ws: string) => string[]) | null = null;
 let namesFn: (() => string[]) | null = null;
-/** The workspaces config, for start and resume (loaded on first use). */
 export async function loadAgentWorkspaces(d: AgentsDeps): Promise<void> {
   await loadWorkspaces(d);
   if (d.workspaceDir || workspaceDirFn) return;
@@ -852,7 +650,6 @@ export async function loadAgentWorkspaces(d: AgentsDeps): Promise<void> {
     return ws.resolveWorkspaceDir(name, cfg, getReposRoot());
   };
   namesFn = () => Object.keys(ws.readWorkspacesFile().workspaces ?? {});
-  // A by-path repo's own folder (repo add <path>), wherever it is.
   foldersFn = (name) => {
     const cfg = ws.readWorkspacesFile().workspaces[name];
     if (!cfg) throw usage(`project "${name}" does not exist`, 404);
@@ -871,12 +668,6 @@ export async function loadAgentWorkspaces(d: AgentsDeps): Promise<void> {
   reposFn = projectRepos;
 }
 
-/**
- * HUB-1.5: Den Hub's MCP server for an agent, when hub.url is set and its
- * token is readable. D52: through Den's proxy, with the agent's own Den
- * token; the proxy says who calls (its name and id, its session, the
- * workspace and its repos) from Den's records (hubUpstream).
- */
 export async function agentHub(
   d: AgentsResolved,
   ws?: string,
@@ -884,14 +675,11 @@ export async function agentHub(
   const h = await d.hub().catch(() => null);
   if (!h) return undefined;
   const proxy = denHubProxy(d);
-  // Issue 158: the Hub delivery loop, on unless the project or the
-  // install turned it off.
   let project = projectHubLoop(undefined);
   try {
     if (ws) project = projectHubLoop(d.workspaceHubLoop(ws));
   } catch {
-    // Unreadable workspaces.yml: as the install. So a project a person
-    // turned off gets the loop back until it reads again (the next start).
+    /* empty */
   }
   const loop = hubLoopPrompt(h.deliveryLoop !== false, project);
   return {
@@ -899,27 +687,17 @@ export async function agentHub(
     url: `${proxy}/mcp`,
     ...(loop ? { loop } : {}),
     allowTools: h.allowTools !== false,
-    // D41: the Stop hook's inbox check, through Den's proxy too.
     ...(h.inboxOnStop !== "off" ? { inboxBase: proxy } : {}),
-    // D52: the agent's own Den token. Den's proxy swaps it for the
-    // install's Hub token and says who is calling; the Hub token is never
-    // in the agent's files. #70: read from its file at each connect.
     headersHelper: HUB_HEADERS_HELPER,
   };
 }
 
-/**
- * #70: Claude Code's headersHelper for Den's Hub proxy: the agent's token,
- * from the file its session names (base64url: no JSON escaping needed).
- */
 export const HUB_HEADERS_HELPER = `printf '{"Authorization":"Bearer %s"}' "$(cat "$${ACTOR_TOKEN_FILE_ENV}")"`;
 
-/** D52: Den's proxy to Hub, as an agent reaches it. */
 export function denHubProxy(d: Pick<AgentsResolved, "denBase">): string {
   return `${d.denBase().replace(/\/+$/, "")}/hub`;
 }
 
-/** Den's web server on this machine (the MCP server's own rule). */
 function defaultDenBase(): string {
   let port: number;
   try {
@@ -930,10 +708,6 @@ function defaultDenBase(): string {
   return denWebBase(port);
 }
 
-/**
- * D52: Hub as Den's proxy calls it for agent `agentId` (its actor token
- * proved it): Hub's base URL, its MCP endpoint, and the headers Den sets
- */
 export async function hubUpstream(
   d: AgentsResolved,
   who: { agentId: string; workspace: string; session: string },
@@ -970,15 +744,12 @@ export async function hubUpstream(
     name = rec?.displayName || name;
     linked = rec?.project;
   } catch {
-    /* the id names it */
+    /* empty */
   }
   if (guarded) {
     const no = check();
     if (no) return { refused: no };
   }
-  // Which project's Hub link files its work: the agent's own project link
-  // (D65 v2) first, then its session's project. The server scope is never
-  // a project: with no link of its own, none (Hub's Unfiled).
   const projectWs = [linked, who.workspace].find(
     (w): w is string => !!w && !isServerScope(w),
   );
@@ -1014,7 +785,6 @@ export async function hubUpstream(
   };
 }
 
-/** The distribution's bin shim (as `mcp connect` registers), else Den's CLI. */
 function defaultMcpServer(cli: string): {
   command: string[];
   env: Record<string, string>;
@@ -1030,16 +800,6 @@ function defaultMcpServer(cli: string): {
   return { command: [e.command, ...e.args], env: s.env };
 }
 
-/**
- * Issue 936: what an agent's sandbox is built from on this machine: Den's
- * state, the distribution, the gate store, the socket folders allowed, and
- * the folders no session reads (the machine's local proof).
- */
-/**
- * Issue 1316: where a signing key agents read may never be: what issue 728
- * denies outside the state folder (this install's edge key folders, the
- * other installs' state folders and their edges').
- */
 function signingKeyRefusedDirs(
   stateDir: string,
   distRoot: string,
@@ -1053,16 +813,11 @@ function signingKeyRefusedDirs(
     }))
       out.push(o.stateDir, ...o.edgeKeyDirs);
   } catch {
-    /* no registry: nothing more to refuse */
+    /* empty */
   }
   return [...new Set(out)];
 }
 
-/**
- * Issue 1391: whether this install's agents may read its activity trail:
- * a personal install's, once the trail written before redaction is set
- * aside (setAsideOldTrail's marker). Should that step fail, they don't.
- */
 export function agentsMayReadTrail(
   cfg: { mode?: "personal" | "strict" },
   stateDir: string,
@@ -1084,13 +839,9 @@ export function agentSandboxInput(o: {
   sockets?: string[];
   platform?: NodeJS.Platform;
   home?: string;
-  /** Issue 1316: agents.git.signing_key's files, read wherever they are. */
   readableFiles?: string[];
-  /** Issue 1325: the session's own temp folder. */
   sessionTmp?: string;
-  /** Issue 1391: a personal install's trail is read back. */
   trailReadable?: boolean;
-  /** Repos' stack secrets files (hidden by path where no name rule exists). */
   repoSecretFiles?: string[];
 }): AgentSandboxInput {
   return {
@@ -1162,7 +913,6 @@ export function resolveAgentsDeps(d: AgentsDeps): AgentsResolved {
             readableFiles: signingReadFiles(
               (d.agentsConfig ?? (() => readAgentsConfig()))().git,
             ),
-            // Issue 1391: read at this start, as the deny rules are.
             trailReadable: agentsMayReadTrail(
               (d.agentsConfig ?? (() => readAgentsConfig()))(),
               base.stateDir(),
@@ -1178,7 +928,6 @@ export function resolveAgentsDeps(d: AgentsDeps): AgentsResolved {
             ),
           },
         )),
-    // Issue 1331: on every platform, in a base no other session reaches.
     sessionTmp:
       d.sessionTmp ??
       (() =>
@@ -1201,7 +950,6 @@ export function resolveAgentsDeps(d: AgentsDeps): AgentsResolved {
     workspaceFolders:
       d.workspaceFolders ??
       ((ws) => {
-        // A caller that gives its own folder (a test) gives just it.
         if (d.workspaceDir) return { under: [d.workspaceDir(ws)] };
         if (!foldersFn) throw new Error("projects not loaded");
         return foldersFn(ws);
@@ -1278,12 +1026,6 @@ export function resolveAgentsDeps(d: AgentsDeps): AgentsResolved {
   });
 }
 
-/**
- * Issue 163 (b): under the always-on service (agentSignInMode), the
- * runtime's sign-in token from the install's secrets store, as env only.
- * Desktop sign-in: nothing read, nothing set. A token that can't be read
- * is a warning (the start goes on): never the token, in any text.
- */
 export async function agentSignInEnv(
   tokenEnv: string | undefined,
   env: NodeJS.ProcessEnv,
@@ -1293,22 +1035,11 @@ export async function agentSignInEnv(
     provider: SecretsProvider;
     ref: SecretRef | null;
   },
-  /**
-   * Issue 338: the runtime whose token it is, each under its own ref
-   * (agentTokenRefName), so a vendor's token reaches its agents only.
-   */
   runtimeId = "den-claude",
-  /**
-   * Issue 340: the agent's folder, the sign-in source (slice 6) and the
-   * cap (slice 4), for pickAccount. None: Den's order, as before.
-   */
   pick: Pick<PickDeps, "folder" | "source" | "capped"> = {},
 ): Promise<AgentSignIn> {
   if (!tokenEnv || agentSignInMode(env, stateDir) !== "token")
     return { env: {} };
-  // Issue 340: the folder's sign-in, else the active one, else the first
-  // in the person's order that is not capped (account one, the token that
-  // exists today, unless they changed it).
   const { picked, misses } = await pickAccount({
     ...pick,
     stateDir,
@@ -1327,12 +1058,10 @@ export async function agentSignInEnv(
       env: { [tokenEnv]: picked.token },
       account: { id: picked.account.id, label: picked.label },
     };
-  // None: what the start says is about the first in the order, as before.
   const acct = firstAccount(stateDir, runtimeId);
   const refName = accountRefName(runtimeId, acct.id);
   const reason = misses.find((m) => m.id === acct.id)?.reason;
   const r = { reason: reason ?? "not set" };
-  // Not Claude Code's: made with its own command, kept under its own ref.
   const how =
     refName === AGENT_TOKEN_REF_NAME
       ? undefined
@@ -1341,7 +1070,6 @@ export async function agentSignInEnv(
             make:
               getRuntime(runtimeId)?.catalog?.signIn?.command ??
               "its sign-in command",
-            // One string, so the command reads as code (inline backticks).
             set: "`{cli} agents accounts set-token {id}`"
               .replace("{cli}", cli)
               .replace(
@@ -1362,7 +1090,6 @@ export async function agentSignInEnv(
   };
 }
 
-/** HUB-1.5: hub.* and the token from this install's store; null without. */
 async function defaultHub(): Promise<{
   url: string;
   token: string;
@@ -1376,7 +1103,7 @@ async function defaultHub(): Promise<{
   try {
     cfg = readHubConfig();
   } catch {
-    return null; // a bad hub.* is doctor's and Settings' to say
+    return null;
   }
   if (!cfg) return null;
   const token = await readHubToken(cfg);
@@ -1392,14 +1119,6 @@ async function defaultHub(): Promise<{
     : null;
 }
 
-/**
- * ON-6: the server agent's scope is no workspace, but its agent is a
- * normal one: it "exists", with no workspace runtime paths. SRV-1b: its
- * folder is `server_agent.folder`, the distribution's own repo by default
- * (a bad value refuses the start, naming the key). One started before
- * keeps the folder in its record (its conversation lives there) until a
- * fresh start.
- */
 function withServerScope(r: AgentsResolved): AgentsResolved {
   return {
     ...r,
@@ -1415,9 +1134,7 @@ function withServerScope(r: AgentsResolved): AgentsResolved {
   };
 }
 
-// ── the agent's MCP ─────────────────────────────────────────────────────────
 
-/** `<cli> mcp --workspace <ws> --actor agent:<id> [--grant <g>…]`. */
 export function agentMcp(
   d: AgentsResolved,
   ws: string,
@@ -1440,8 +1157,6 @@ export function agentMcp(
     env: { ...installLocationEnv(d.env), ...server.env },
     scope: ws,
     ...(() => {
-      // Issue 335: the project's own HTTP servers; a bearer is read at
-      // each connect by `<cli> mcp headers <name>`, never written here.
       const extra = projectMcpServers(d, ws).map((s) => ({
         name: s.name,
         url: s.url,
@@ -1460,10 +1175,6 @@ export function agentMcp(
   };
 }
 
-/**
- * Issue 335: project `ws`'s extra MCP servers, checked (a bad entry is
- * left out; doctor names it). Never Den's own server's name nor Hub's.
- */
 export function projectMcpServers(
   d: Pick<AgentsResolved, "workspaceMcpServers" | "cli">,
   ws: string,
@@ -1478,177 +1189,80 @@ export function projectMcpServers(
   return parseProjectMcpServers(raw, [d.cli, HUB_SERVER]).servers;
 }
 
-// ── rows ────────────────────────────────────────────────────────────────────
 
-/**
- * One row per agent of a workspace: each session joined to the agent record
- * that started it (by session id), and each record whose session is gone,
- * as stopped (after `agents stop`) or ended. A session without a record is
- * a plain one (`sessions start`), not an agent: `sessions list` shows it.
- */
 export interface AgentRow {
   agent: string;
-  /**
-   * PSN-4 (issue 137): its persona changed since it started: the new
-   * version's readable name (persona_version, else its hash's first 7)
-   * and its hash.
-   */
   personaNewer?: { version: string; hash: string };
-  /** The name a person gave it (AG-4b), when one did. */
   displayName?: string;
-  /**
-   * den#3: the model its subagents run on ("inherit": the runtime
-   * decides), and where that came from; for a runtime that takes one.
-   */
   subagentModel?: string;
   subagentModelFrom?: SubagentModelFrom;
-  /**
-   * The name its session shows (AG-4b): the latest of Den's rename and the
-   * runtime's own (Claude Code's /rename), when there is one. 0.4.12 called
-   * this sessionName; sessionName is the record's session handle
-   * (`<dist>-<ws>:<id>`), as it has been since 0.4.0.
-   */
   sessionTitle?: string;
   persona?: string;
   runtime?: string;
   model?: string;
-  /** Its model version: "latest" or pinned (AG-12.3). */
   version?: string;
-  /** The permission intent it started with (AG-13). */
   permission?: PermissionIntent;
-  /** Its extra allowed commands, when set for it (AG-13.4). */
   allow?: string[];
-  /** What it overrides of its persona (AG-10.9). */
   overrides?: Override[];
-  /** A newer version of its pinned model (AG-12.4). */
   newer?: string;
   workspace?: string;
   cwd?: string;
-  /** running, stopping (stopped, its session not yet gone), exited
-   * (<code>), stopped or interrupted. */
   state: string;
-  /** When its current (or last) session started (ISO 8601). */
   startedAt?: string;
-  /**
-   * Resume applies: its runtime declares resume, its record has the
-   * runtime's resume token, and it isn't running.
-   */
   resumable: boolean;
-  /**
-   * AG-18: Change persona… applies: its runtime can resume and its record
-   * has a conversation to continue (running or not), not rotated.
-   */
   personaChange?: boolean;
-  /**
-   * Why Resume doesn't apply to a stopped agent (AG-14.2), e.g. "codex
-   * can't resume a conversation": only Start fresh is offered.
-   */
   noResume?: string;
-  /** When `agents stop` stopped it. */
   stoppedAt?: string;
-  /** When its session was seen to end on its own. */
   endedAt?: string;
-  /** When Den found it interrupted by a restart. */
   interruptedAt?: string;
-  /**
-   * Issues 124, 631: Den restarted it (or its terminal host) and it
-   * didn't come back: when, and why. Issue 923: `relaunchTried`, the
-   * rotation sweep tried to relaunch it from its handoff once and failed.
-   */
   restartFailed?: { at: string; why: string; relaunchTried?: boolean };
-  /**
-   * Issue 658: a handoff is on file (handoff.md, or one kept from a
-   * relaunch) while no rotation is ready: Relaunch from its last handoff.
-   */
   handoffOnFile?: boolean;
-  /** Issue 659: its runtime asks whether to trust its folder, now. */
   trustWait?: boolean;
-  /** Issue 659: it ended because its folder-trust question was declined. */
   trustDeclined?: boolean;
-  /** Its persona resumes on its own after a restart (AG-14.3). */
   autoResume?: boolean;
-  /** D59: this agent's own "Resume after a restart" (unset: its persona's). */
   resumeOnRestart?: boolean;
-  /** D59: whether it resumes on its own after a restart, all told. */
   resumesOnRestart?: boolean;
-  /** Issue 340: the label of the vendor account it runs on (never an email). */
   signIn?: string;
   outcome?: AgentRecord["outcome"];
   usage?: AgentRecord["usage"];
-  /**
-   * Session rotation (den#4): its compactions, whether a rotation is due
-   * and why, and its handoff.md. `ready`: Relaunch from handoff, not Resume.
-   */
   rotation?: RotationInfo;
-  /** How many times Den relaunched it from a handoff. */
   rotations?: number;
-  /** D28: the last one (when, why, the old conversation, by itself or not). */
   lastRotation?: RotationEntry;
   session?: SessionInfo;
-  /**
-   * D44: a running agent whose MCP servers differ from what it would get
-   * now (Hub connected or disconnected since it launched). A restart that
-   * keeps its conversation brings them in line.
-   */
   mcpStale?: McpStale;
-  /**
-   * Issue 749: MCP servers whose tools failed to load in its running
-   * session (Hub's, as Den sees it through its proxy), with the error.
-   */
   mcpFailed?: McpLoadFailure[];
-  /** D56: started outside its project (rec.cwd is that folder). */
   outside?: boolean;
-  /**
-   * D32/D34: the helpers it started in its own session, less those its
-   * last "Clear done" hid: counts by state, and its active ones (running
-   * or idle; running first, nested) for the row, at most row_max.
-   */
   helpers?: {
     running: number;
     idle: number;
-    /** Done, failed or stopped (what "Clear done" would hide). */
     ended: number;
     total: number;
-    /** Hidden by its last "Clear done". */
     cleared: number;
-    /** Running or idle: how many, and the first row_max of them. */
     activeCount: number;
     active: Helper[];
   };
 }
 
-/** Its state as a row shows it (AG-14.1: stopped, exited or interrupted). */
 export function rowState(
   rec: AgentRecord | undefined,
   s?: SessionInfo,
 ): string {
-  // Stopped (TERM sent) while its session still runs: on its way out.
   if (s && !s.exited)
     return rec?.stoppedAt && rec.stoppedAt >= s.startedAt
       ? "stopping"
       : "running";
   if (rec?.stoppedAt) return "stopped";
-  // Issue 124: Den stopped it for a restart that didn't bring it back.
   if (rec?.restartFailed) return "interrupted";
   if (rec?.endedAt)
     return rec.exitCode === undefined ? "exited" : `exited (${rec.exitCode})`;
-  // A host sees every exit of its own sessions, with its code. A session
-  // listed as ended with no code ended with an earlier host (the host
-  // loads them so: AG-3a); one not listed at all, the same. Nobody stopped
-  // it and it never exited: the host (Den, or the machine) went down.
   if (s && s.exitCode !== undefined) return state(s);
   return "interrupted";
 }
 
-/** A state an agent can be removed or resumed in: not running. */
 export function isStoppedState(st: string): boolean {
   return st !== "running" && st !== "stopping";
 }
 
-/**
- * Why `rec` can't be resumed (AG-14.2), or null when it can be: its
- * runtime can't resume a conversation, or has no token to resume with.
- */
 export function resumeRefusal(rec: AgentRecord): string | null {
   const rt = getRuntime(rec.runtime);
   if (!rt?.resume) return `${rec.runtime} can't resume a conversation`;
@@ -1656,12 +1270,10 @@ export function resumeRefusal(rec: AgentRecord): string | null {
   return null;
 }
 
-/** Whether `rec` may be resumed now, in `rowState`. */
 function canResume(rec: AgentRecord, st: string): boolean {
   return isStoppedState(st) && resumeRefusal(rec) === null;
 }
 
-/** Why a rotated agent isn't resumed: its conversation ended there (den#4). */
 export function rotatedRefusal(rec: AgentRecord, r: RotationInfo): string {
   return `${rec.id} rotated (${reasonText(r.due!, r.compactions)}): relaunch it from its handoff`;
 }
@@ -1669,9 +1281,7 @@ export function rotatedRefusal(rec: AgentRecord, r: RotationInfo): string {
 export function agentRows(
   sessions: SessionInfo[],
   records: AgentRecord[] = [],
-  /** Den's state dir: each agent's rotation is read there (den#4). */
   stateDir?: string,
-  /** D28: each agent's effective rotation settings (policyResolver). */
   policyOf?: (rec: AgentRecord) => RotationPolicy | undefined,
 ): AgentRow[] {
   const bySession = new Map(records.map((r) => [r.session.id, r]));
@@ -1680,8 +1290,6 @@ export function agentRows(
   const row = (rec: AgentRecord, s?: SessionInfo): AgentRow => {
     const st = rowState(rec, s);
     const rot = stateDir ? rotationInfo(stateDir, rec, policyOf?.(rec)) : null;
-    // A rotated conversation is not resumed: it relaunches from its handoff.
-    // D28: under on_due off, its conversation goes on: Resume stays.
     const resumable =
       canResume(rec, st) && !(rot?.ready && rot.onDue !== "off");
     const why =
@@ -1703,16 +1311,13 @@ export function agentRows(
       ...(rec.stoppedAt ? { stoppedAt: rec.stoppedAt } : {}),
       ...(rec.endedAt ? { endedAt: rec.endedAt } : {}),
       ...(rec.interruptedAt ? { interruptedAt: rec.interruptedAt } : {}),
-      // Issue 631: why it didn't come back, while it hasn't since.
       ...(rec.restartFailed && isStoppedState(st)
         ? { restartFailed: { ...rec.restartFailed } }
         : {}),
-      // Issue 659: its folder-trust question, waiting or declined.
       ...(rec.trustAsked && !isStoppedState(st) ? { trustWait: true } : {}),
       ...(rec.trustDeclined && isStoppedState(st)
         ? { trustDeclined: true }
         : {}),
-      // Issue 658: Relaunch from its last handoff, while none is ready.
       ...(stateDir &&
       isStoppedState(st) &&
       !rot?.ready &&
@@ -1765,15 +1370,10 @@ function recordFields(rec: AgentRecord): Partial<AgentRow> {
     ...newerOf(rec),
     workspace: rec.workspace,
     cwd: rec.cwd,
-    // D56: it runs in the folder outside the project it started in.
     ...(rec.outside ? { outside: true } : {}),
   };
 }
 
-/**
- * AG-12.4: a pinned version older than its model's newest, as
- * `{ newer: <latest> }`; nothing otherwise.
- */
 export function newerOf(
   rec: Pick<AgentRecord, "runtime" | "model" | "version">,
 ): {
@@ -1786,29 +1386,20 @@ export function newerOf(
   return m && m.latest !== rec.version ? { newer: m.latest } : {};
 }
 
-/**
- * Note in each record whose session the host lists as exited that it
- * ended, with its code (AG-14.1: "Exited (code n)"), so it still says so
- * once the host forgets the session (a restart). Only what the host says.
- */
 export function noteEnded(
   stateDir: string,
   sessions: SessionInfo[],
   records: AgentRecord[],
-  /** Issue 1325: where session temp folders are made (AgentsDeps). */
   sessionTmpBase = defaultSessionTmpBase(stateDir),
 ): void {
   const byId = new Map(sessions.map((s) => [s.ref.id, s]));
   for (const rec of records) {
     const s = byId.get(rec.session.id);
-    // Issue 1325: an exited session's temp folder goes, however it ended
-    // (never for one the host doesn't list: the host may just be away).
     if (s?.exited && rec.sessionTmp) {
       removeSessionTmp(rec.sessionTmp, sessionTmpBase);
       delete rec.sessionTmp;
       writeRecord(stateDir, rec);
     }
-    // An exit with no code is a host that went down: interrupted, not ended.
     if (!s?.exited || s.exitCode === undefined) continue;
     if (rec.endedAt || rec.stoppedAt || rec.restartFailed) continue;
     rec.endedAt = new Date().toISOString();
@@ -1817,20 +1408,13 @@ export function noteEnded(
   }
 }
 
-/** A workspace name as given, checked (a usage error otherwise). */
 export function checkWorkspaceName(where: string, ws: unknown): string {
-  // D70: a workspace's name ("back office") or its slug.
   const k = typeof ws === "string" ? resolveWorkspaceInput(ws) : ws;
   if (typeof k !== "string" || !WORKSPACE_NAME_RE.test(k))
     throw usage(`${where}: "${String(ws)}" is not a project`);
   return k;
 }
 
-/**
- * The workspace's agents, and only its own: its records joined to its
- * sessions. `startHost: false` (the page) never starts a host to ask:
- * with none running, every agent's session is gone.
- */
 export async function listAgents(
   d: AgentsResolved,
   ws: string,
@@ -1855,7 +1439,6 @@ export async function listAgents(
   addRestartResume(d, rows, records);
   await addMcpStale(d, rows);
   addPersonaNewer(d, rows, records, ws);
-  // Issue 96: the person's order, as every list of the project's agents shows.
   const ordered = inAgentOrder(
     rows,
     (r) => ({ ws, id: r.agent, startedAt: r.startedAt }),
@@ -1866,12 +1449,6 @@ export async function listAgents(
     : ordered;
 }
 
-/**
- * Issue 96: move agent `id` in project `ws`'s order (up, down, top,
- * bottom, or a 1-based place) and store the whole order. Stopped agents
- * are in the list too: they keep their place (the page shows them in
- * Stopped). Returns the order and where `id` is now.
- */
 export async function orderAgent(
   d: AgentsResolved,
   ws: string,
@@ -1892,7 +1469,6 @@ export async function orderAgent(
   return { order, position: order.indexOf(id) + 1, of: order.length };
 }
 
-/** D59: whether each agent resumes on its own after a restart. */
 function addRestartResume(
   d: AgentsResolved,
   rows: AgentRow[],
@@ -1906,10 +1482,6 @@ function addRestartResume(
   }
 }
 
-/**
- * D59: whether an agent resumes on its own after a restart, the personas
- * read once (one resolver per list).
- */
 export function restartResolver(
   d: AgentsResolved,
 ): (rec: AgentRecord) => boolean {
@@ -1917,11 +1489,6 @@ export function restartResolver(
   return (rec) => resumesOnRestart(rec, find(rec));
 }
 
-/**
- * An agent record's persona, read once per project (PSN-1: a project's
- * own personas are its agents' only); undefined when it is gone or the
- * personas can't be read.
- */
 export function personaLookup(
   d: AgentsResolved,
 ): (rec: AgentRecord) => Persona | undefined {
@@ -1939,25 +1506,17 @@ export function personaLookup(
   };
 }
 
-/**
- * D59: the agent's own setting, over its persona's (`resume_on_restart`,
- * or a standing persona's). Off by default.
- */
 export function resumesOnRestart(rec: AgentRecord, p?: Persona): boolean {
   return rec.resumeOnRestart ?? Boolean(p && (p.standing || p.resumeOnRestart));
 }
 
-// ── D44: an agent's MCP servers, as launched and as now ────────────────────
 
-/** Servers a restart would add to a running agent, or take away. */
 export interface McpStale {
   adds: string[];
   drops: string[];
-  /** Issue 1223: its Den tools are an older Den's. */
   den?: DenToolsOld;
 }
 
-/** Issue 1223: Hub's change and its Den tools' age, in one; or none. */
 export function withDenTools(
   st: McpStale | undefined,
   den: DenToolsOld | undefined,
@@ -1966,26 +1525,18 @@ export function withDenTools(
   return { ...(st ?? { adds: [], drops: [] }), den };
 }
 
-/** How long what Hub gives agents now is trusted (the token read is slow). */
 export const HUB_NOW_TTL_MS = 30_000;
 const hubNowCache = new WeakMap<
   AgentsResolved["hub"],
   { at: number; v: Promise<string | null> }
 >();
 
-/**
- * The URL of the Hub server an agent would get if it launched now, or null
- * (no Hub, or its token can't be read: agentHub's rule). Cached briefly
- * per Hub source; `fresh` asks again (after Connect or Disconnect).
- */
 export function hubNow(
   d: Pick<AgentsResolved, "hub" | "denBase">,
   fresh = false,
 ): Promise<string | null> {
   const had = hubNowCache.get(d.hub);
   if (!fresh && had && Date.now() - had.at < HUB_NOW_TTL_MS) return had.v;
-  // D52: an agent's Hub server is Den's proxy (one launched before it,
-  // straight to Hub, is out of date and gets it on restart).
   const v = d
     .hub()
     .then((h) => (h ? `${denHubProxy(d)}/mcp` : null))
@@ -1994,19 +1545,11 @@ export function hubNow(
   return v;
 }
 
-/** hubNow from this install's own config (the web server's lists). */
 export const defaultHubNow = (fresh = false): Promise<string | null> =>
   hubNow({ hub: defaultHub, denBase: defaultDenBase }, fresh);
 
-/** This machine's own names: one server whichever an agent was given. */
 const LOOPBACK_HOST = /^(localhost|127(\.\d{1,3}){3}|::1)$/;
 
-/**
- * Two MCP server addresses that reach the same server: the same text, or
- * this machine spelled two ways (localhost, 127.0.0.1, ::1) with the same
- * scheme, port and path (one trailing slash aside). An agent launched with
- * one, when Den now hands out the other, is in line (Hub tools loaded).
- */
 export function sameMcpUrl(had: unknown, now: string): boolean {
   if (had === now) return true;
   if (typeof had !== "string") return false;
@@ -2029,19 +1572,9 @@ export function sameMcpUrl(had: unknown, now: string): boolean {
   );
 }
 
-/**
- * What agent `id`'s MCP config (as it launched) lacks or has extra against
- * Hub now (`hubUrl`, null: none). Undefined: in line, or no config file
- * (a runtime that writes none).
- */
 export function mcpStaleOf(
   filesDir: string,
   hubUrl: string | null,
-  /**
-   * 0.4.48: Hub is set up but Den can't read its token now (hubProblem):
-   * a wait, not a disconnect, so an agent with Hub's tools keeps them and
-   * no restart is offered for them.
-   */
   o: { waiting?: boolean } = {},
 ): McpStale | undefined {
   let servers: Record<string, { url?: unknown }>;
@@ -2063,7 +1596,6 @@ export function mcpStaleOf(
   return adds.length || drops.length ? { adds, drops } : undefined;
 }
 
-/** D44: each running row whose MCP servers are out of date says so. */
 async function addMcpStale(d: AgentsResolved, rows: AgentRow[]): Promise<void> {
   const running = rows.filter((r) => r.state === "running");
   if (!running.length) return;
@@ -2084,7 +1616,6 @@ async function addMcpStale(d: AgentsResolved, rows: AgentRow[]): Promise<void> {
   }
 }
 
-/** D44: every running agent whose MCP servers are out of date. */
 export async function staleAgents(
   d: AgentsResolved,
   opts: { fresh?: boolean } = {},
@@ -2112,28 +1643,17 @@ export async function staleAgents(
   return out;
 }
 
-/** D44: what agent `id` is told of its own tools (MCP whoami, the pane). */
 export interface AgentTools {
   agent: string;
   workspace: string;
   hub: {
-    /** It would get Hub's tools if it launched now. */
     connected: boolean;
-    /** Its running session has them (as it launched). */
     loaded: boolean;
-    /** A restart (same conversation) brings them in line. */
     restart: boolean;
   };
-  /** One plain line saying so, for the agent to tell the person. */
   note: string;
-  /**
-   * Issue 1016: the install's address for people (web.url), or null when
-   * it isn't set. Never a loopback address.
-   */
   webUrl: string | null;
-  /** Issue 1016: full links on webUrl; absent when it isn't set. */
   links?: AgentLinks;
-  /** Issue 1016: one line on the address: set, or where a person sets it. */
   address: string;
 }
 
@@ -2152,10 +1672,6 @@ export async function agentTools(
     ? !st?.adds.includes(HUB_SERVER)
     : Boolean(mcpStaleOf(files, url)?.drops.includes(HUB_SERVER));
   let restart = Boolean(st);
-  // What its session actually got: a connect that failed in this session
-  // (the proxy's note) means no hub_* tools until it connects again.
-  // 0.4.48: or it launched with none because Den couldn't read its token.
-  // Issue 749: or its connect worked but listing Hub's tools failed.
   const failed =
     loaded || connected
       ? (mcpLoadFailures(d.stateDir(), rec).find((f) => f.server === HUB_SERVER)
@@ -2165,8 +1681,6 @@ export async function agentTools(
     loaded = false;
     restart = true;
   }
-  // 0.4.48: Hub is set up but Den can't read its token now (problem): a
-  // wait, not a reconnect; nobody needs to do anything.
   const note = problem
     ? `${problem}. Nothing for the person to do: Hub isn't disconnected. Once Den reads the token again, it restarts you to load Hub's tools if you need them (this conversation stays).`
     : failed
@@ -2178,8 +1692,6 @@ export async function agentTools(
         : restart
           ? "Hub is connected, but you started without its tools. Ask the person to restart you from Den (Restart keeps this conversation); no token step is needed."
           : "Hub is connected and its tools (hub_*) are yours.";
-  // Issue 1016: the address people open, and full links on it; never
-  // guessed when it isn't set.
   const webUrl = safeWebUrl(d);
   const links = agentLinks(webUrl, rec.workspace, rec.id);
   return {
@@ -2193,10 +1705,6 @@ export async function agentTools(
   };
 }
 
-/**
- * Issue 1016: web.url as an address people open, or null when it isn't
- * set, can't be read, or is loopback (peopleAddress).
- */
 function safeWebUrl(d: AgentsResolved): string | null {
   try {
     return peopleAddress(d.webUrl());
@@ -2205,12 +1713,6 @@ function safeWebUrl(d: AgentsResolved): string | null {
   }
 }
 
-/** D32: agents.helpers, or its defaults when the config can't be read. */
-/**
- * A bad `agents:` key (a ConfigError naming it) stops listing agents and
- * reading their helpers, on the CLI as on the web (422), never with
- * defaults. Stopping an agent doesn't read it, so it is never stranded.
- */
 function agentsConfigValid(d: AgentsResolved): void {
   d.agentsConfig();
 }
@@ -2223,7 +1725,6 @@ function helperSettings(d: AgentsResolved): HelperSettings {
   }
 }
 
-/** D32: each row's helper counts and recent helpers (never fails a list). */
 function addHelperCounts(
   d: AgentsResolved,
   rows: AgentRow[],
@@ -2247,16 +1748,8 @@ function addHelperCounts(
   }
 }
 
-/** #80: the most running helpers a row is sent (agents.helpers_shown's top). */
 export const ROW_HELPERS_SENT = 10;
 
-/**
- * D32/D34: what an agent's row shows of its helpers: its counts by state
- * and its active ones (running or idle; at most row_max, running kept),
- * less those its last "Clear done" hid (`clearedAt`). Done ones are only
- * counted: the Helpers list has them. Undefined: nothing to show (none,
- * or all cleared), or its runtime can't tell. Never throws.
- */
 export function rowHelpers(
   rec: AgentRecord,
   live: boolean,
@@ -2264,7 +1757,6 @@ export function rowHelpers(
   env: NodeJS.ProcessEnv = process.env,
   now = Date.now(),
   clearedAt?: number,
-  /** When its running session started (ISO), when it runs. */
   liveSince?: string,
 ): AgentRow["helpers"] {
   const rt = getRuntime(rec.runtime);
@@ -2291,9 +1783,6 @@ export function rowHelpers(
     total: hs.length,
     cleared: cleared.length,
     activeCount: active.length,
-    // #80: the running ones in start order, oldest first, as many as an
-    // open badge can show (agents.helpers_shown, at most 10): the rows a
-    // person sees never move when another starts.
     active: active
       .filter((h) => h.status === "running")
       .sort((a, b) => (a.startedAt ?? 0) - (b.startedAt ?? 0))
@@ -2301,7 +1790,6 @@ export function rowHelpers(
   };
 }
 
-/** D32: an agent's helpers, read-only, and whether its runtime can tell. */
 export async function agentHelpers(
   d: AgentsResolved,
   id: string,
@@ -2310,9 +1798,7 @@ export async function agentHelpers(
   rec: AgentRecord;
   supported: boolean;
   live: boolean;
-  /** D34: without those its last "Clear done" hid. */
   helpers: Helper[];
-  /** D34: the ones it hid (read-only, as the rest), and when. */
   cleared: Helper[];
   clearedAt?: number;
   note: string;
@@ -2361,26 +1847,16 @@ export async function runningSubagents(
   return out;
 }
 
-/** D45: how many characters of a session's last line the details show. */
 const LAST_LINE_MAX = 300;
 
-/** D45: a stopped agent's details beyond its row (read-only). */
 export interface AgentDetails {
   agent: string;
   workspace: string;
-  /** What a person last asked it, one line, and when. */
   lastPrompt: { text: string; at?: string } | null;
-  /** Its session ended on its own: the code and its last line (redacted). */
   exitCode?: number;
   lastLine?: string;
 }
 
-/**
- * D45: what the stopped agent's details pop-over shows beyond its row:
- * what it was last asked (its runtime's transcript, D39's turn rules) and,
- * when its session ended on its own, the exit code and the last line it
- * printed, secrets redacted. Nothing here starts, stops or sends anything.
- */
 export async function agentDetails(
   d: AgentsResolved,
   id: string,
@@ -2392,7 +1868,7 @@ export async function agentDetails(
   try {
     readMaxBytes = d.agentsConfig().turnReadMaxBytes;
   } catch {
-    /* unreadable config: the default */
+    /* empty */
   }
   const prompt = rec.resumeToken
     ? (rt?.lastPrompt?.(rec.resumeToken, d.env, { readMaxBytes }) ?? null)
@@ -2418,19 +1894,13 @@ export async function agentDetails(
           .join("");
     }
   } catch {
-    /* no session host: no session facts */
+    /* empty */
   } finally {
     c?.close();
   }
   return out;
 }
 
-/**
- * D34 "Clear done": hides every helper of agent `id` that has ended (done,
- * failed, stopped), in this conversation and earlier ones, by setting its
- * cleared-at mark to now. Running and idle ones stay; Claude Code's files
- * are never touched. A person's only (the route refuses an agent).
- */
 export function clearAgentHelpers(
   d: AgentsResolved,
   id: string,
@@ -2442,7 +1912,6 @@ export function clearAgentHelpers(
   return { rec, clearedAt: now };
 }
 
-/** D32: one of agent `id`'s helpers' transcript; a 404 when there's none. */
 export async function agentHelperTranscript(
   d: AgentsResolved,
   id: string,
@@ -2463,10 +1932,6 @@ export async function agentHelperTranscript(
   return { ...t, note: HELPERS_READ_ONLY_NOTE };
 }
 
-/**
- * Whether agent `rec`'s session runs now (an unreachable host: no), and
- * since when (ms), for its helpers' states.
- */
 async function agentLive(
   d: AgentsResolved,
   rec: AgentRecord,
@@ -2489,9 +1954,7 @@ async function agentLive(
   }
 }
 
-// ── personas, runtimes ──────────────────────────────────────────────────────
 
-/** The agents config; an invalid one is a refusal naming the key. */
 function agentsConfig(d: AgentsResolved): ResolvedAgentsConfig {
   try {
     return d.agentsConfig();
@@ -2500,10 +1963,6 @@ function agentsConfig(d: AgentsResolved): ResolvedAgentsConfig {
   }
 }
 
-/**
- * PSN-1: project `ws`'s persona folders, `.den/personas` in each of its
- * repos as checked out, in its repo order. None outside a project.
- */
 export function projectPersonaDirs(
   d: AgentsResolved,
   ws: string | undefined,
@@ -2519,11 +1978,6 @@ export function projectPersonaDirs(
   );
 }
 
-/**
- * PSN-4 (issue 137): mark each row whose persona's file changed since the
- * agent started (its recorded hash). A persona gone, unreadable personas,
- * or no hash recorded: no mark. Never throws.
- */
 function addPersonaNewer(
   d: AgentsResolved,
   rows: AgentRow[],
@@ -2549,7 +2003,6 @@ function addPersonaNewer(
   }
 }
 
-/** PSN-3: the sha256 of persona `p`'s file, or undefined if unreadable. */
 export function personaHashOf(p: Persona): string | undefined {
   try {
     return createHash("sha256").update(fs.readFileSync(p.source)).digest("hex");
@@ -2558,11 +2011,9 @@ export function personaHashOf(p: Persona): string | undefined {
   }
 }
 
-/** Every persona; a bad pack or persona file is a refusal naming it. */
 function personas(
   d: AgentsResolved,
   cfg: ResolvedAgentsConfig,
-  /** ON-6: the server scope adds Den's own server persona (only there). */
   ws?: string,
 ): Map<string, Persona> {
   try {
@@ -2580,10 +2031,6 @@ function personas(
   }
 }
 
-/**
- * D28: the workspace service whose folder holds `cwd` (the deepest), for
- * the service scope; undefined outside every service or on any error.
- */
 function serviceAt(
   d: AgentsResolved,
   ws: string,
@@ -2603,11 +2050,6 @@ function serviceAt(
   }
 }
 
-/**
- * D28: a resolver of each agent's rotation settings, the config and the
- * personas read once. A config or persona that can't be read: undefined
- * (den#4's own rules), never an error in a list.
- */
 export function policyResolver(
   d: AgentsResolved,
 ): (rec: AgentRecord) => RotationPolicy | undefined {
@@ -2622,7 +2064,6 @@ export function policyResolver(
       }
     }
     if (!cfg) return undefined;
-    // PSN-1: per project, its own personas among them.
     const key = rec.workspace;
     if (!byWs.has(key)) {
       try {
@@ -2637,7 +2078,6 @@ export function policyResolver(
   };
 }
 
-/** D28: agent `rec`'s rotation under its effective settings. */
 export function rotationOf(
   d: AgentsResolved,
   rec: AgentRecord,
@@ -2645,11 +2085,6 @@ export function rotationOf(
   return rotationInfo(d.stateDir(), rec, policyResolver(d)(rec));
 }
 
-/**
- * D28: agent `id`'s effective rotation settings and where each comes
- * from. `persona` is its persona (standing, and whether Den's hooks count
- * compactions: without them it never rotates).
- */
 export function effectiveRotation(
   d: AgentsResolved,
   cfg: ResolvedAgentsConfig,
@@ -2688,9 +2123,7 @@ export function effectiveRotation(
   };
 }
 
-/** A persona as listed: everything but its role prompt. */
 export type ListedPersona = Omit<Persona, "prompt" | "guardrailsSet"> & {
-  /** Its permission mode as Den's intent (AG-13), when it is one. */
   permission?: PermissionIntent;
 };
 
@@ -2700,10 +2133,6 @@ function listed(p: Persona): ListedPersona {
   return { ...rest, ...(permission ? { permission } : {}) };
 }
 
-/**
- * Den's default pack, then agents.persona_packs, then (PSN-1) project
- * `ws`'s, then local ones, by id.
- */
 export function listPersonas(d: AgentsResolved, ws?: string): ListedPersona[] {
   return [
     ...personas(
@@ -2716,17 +2145,12 @@ export function listPersonas(d: AgentsResolved, ws?: string): ListedPersona[] {
     .map(listed);
 }
 
-/** den#3: what agents' subagents run on, for `agents doctor`. */
 export interface SubagentsReport {
-  /** The org's: a model, or "inherit". */
   model: string;
   from: "org" | "default";
   claudeAiConnectors: boolean;
-  /** Personas whose subagent_model overrides it. */
   personas: Array<{ id: string; model: string }>;
-  /** Each agent, as it last started (a runtime that takes one). */
   agents: Array<{ id: string; model: string; from: SubagentModelFrom }>;
-  /** The personas couldn't be read: why. */
   personasError?: string;
 }
 
@@ -2764,11 +2188,9 @@ export function subagentsReport(d: AgentsResolved): SubagentsReport {
   };
 }
 
-/** A persona with its instructions (Details, Edit: AG-10.6). */
 export function personaDetail(
   d: AgentsResolved,
   id: string,
-  /** PSN-1: with a project, its own personas too. */
   ws?: string,
 ): ListedPersona & { instructions: string } {
   const p = personas(
@@ -2780,7 +2202,6 @@ export function personaDetail(
   return { ...listed(p), instructions: p.prompt };
 }
 
-/** The role and category registries (AG-10.5, AG-11.1). */
 export function registries(d: AgentsResolved): {
   roles: RoleTemplate[];
   categories: Category[];
@@ -2792,7 +2213,6 @@ export function registries(d: AgentsResolved): {
   };
 }
 
-/** What a persona's fields may name (persona-store.ts checks them). */
 function personaChoices(d: AgentsResolved) {
   syncCatalog(d);
   const reg = registries(d);
@@ -2814,10 +2234,6 @@ function checkedInput(d: AgentsResolved, body: unknown): PersonaInput {
   }
 }
 
-/**
- * New persona (AG-10.7): a local one, its id from its name (or role),
- * never one any persona has. Returns it as listed.
- */
 export function createPersona(d: AgentsResolved, body: unknown): ListedPersona {
   const input = checkedInput(d, body);
   const all = personas(d, agentsConfig(d));
@@ -2826,10 +2242,6 @@ export function createPersona(d: AgentsResolved, body: unknown): ListedPersona {
   return personaDetail(d, id);
 }
 
-/**
- * Edit persona `id` (AG-10.7): only a local one is written. A built-in or
- * a distribution's persona is read-only: 409, and the page duplicates it.
- */
 export function updatePersona(
   d: AgentsResolved,
   id: string,
@@ -2846,27 +2258,18 @@ export function updatePersona(
   return personaDetail(d, id);
 }
 
-/** SRV-P2: what a held persona write says it will do (HeldCheck's shape). */
 export type PersonaHeldCheck =
   | {
       ok: true;
       summary: string;
       params: Record<string, string>;
       details: string[];
-      /** Issue 205: one message key per details line. */
       detailKeys: DetailKey[];
       args: Record<string, unknown>;
-      /** Issue 1403: the person's own Allow (see personaPersonOnly). */
       personOnly?: true;
     }
   | { ok: false; error: string };
 
-/**
- * Issue 1403 (Den Builder): a persona's mode and commands are new tool
- * access, the person's, unless the install is personal with the sandbox
- * off and no agent in it (as agent_create, issue 1391). A config that
- * can't be read keeps it the person's.
- */
 function personaPersonOnly(
   d: AgentsResolved,
   c: PersonaHeldCheck,
@@ -2881,13 +2284,11 @@ function personaPersonOnly(
   return routine ? c : { ...c, personOnly: true };
 }
 
-/** Who asked (HeldAsker): an agent's id and the project its token is for. */
 export interface PersonaAsker {
   agent?: string;
   project?: string;
 }
 
-/** The Review's lines for a persona: its fields, then its instructions in full. */
 function personaReview(input: PersonaInput): ReviewLine[] {
   const cmds = input.allowedCommands.join(", ");
   return [
@@ -2925,7 +2326,6 @@ function personaReview(input: PersonaInput): ReviewLine[] {
       ? rl(`Allowed commands: ${cmds}`, "ap.det.persona.commands", { v: cmds })
       : rl("Allowed commands: none", "ap.det.persona.commandsNone"),
     rl("Instructions:", "ap.det.persona.instructions"),
-    // The persona's own words: shown as written, in any language.
     rl(input.instructions, "ap.det.asWritten", { v: input.instructions }),
   ];
 }
@@ -2940,16 +2340,9 @@ const LOCAL_FILE_LINE: ReviewLine = rl(
   "ap.det.persona.local",
 );
 
-/** A project's agent: the project it works in (never Den's own scope). */
 const projectOfAsker = (who: PersonaAsker): string | undefined =>
   who.project && !isServerScope(who.project) ? who.project : undefined;
 
-/**
- * SRV-P2 + PSN-1: where a persona write goes. A project's agent writes
- * its own project's personas only (a repo's .den/personas); Den's own
- * agent or a person writes this machine's own, or a project's when they
- * name one. `repo`: one of the project's (default: its first).
- */
 function personaHome(
   d: AgentsResolved,
   raw: Record<string, unknown>,
@@ -2992,7 +2385,6 @@ function personaHome(
   return { ok: true, ws, repo, dir: path.join(folder, ".den", "personas") };
 }
 
-/** The persona fields only (a held ask's `project` and `repo` set aside). */
 function personaFields(raw: unknown): Record<string, unknown> {
   const {
     project: _p,
@@ -3002,11 +2394,6 @@ function personaFields(raw: unknown): Record<string, unknown> {
   return rest;
 }
 
-/**
- * SRV-P2: checks a persona_create ask, writing nothing: the persona the
- * Personas page's New persona would write, the id it would get, and
- * (PSN-1) where: a project's repo, or this machine's own.
- */
 export function checkPersonaCreate(
   d: AgentsResolved,
   raw: unknown,
@@ -3060,7 +2447,6 @@ function personaCreateCheck(
   }
 }
 
-/** SRV-P2: on Allow, persona_create's write: a project's file, or local. */
 export async function runPersonaCreate(
   d: AgentsResolved,
   args: Record<string, unknown>,
@@ -3077,7 +2463,6 @@ export async function runPersonaCreate(
   return personaDetail(d, id, home.ws);
 }
 
-/** Persona `p` as the page's form holds it (PersonaInput's fields). */
 function personaInputOf(p: Persona): Record<string, unknown> {
   return {
     ...(p.displayName ? { displayName: p.displayName } : {}),
@@ -3095,13 +2480,6 @@ function personaInputOf(p: Persona): Record<string, unknown> {
   };
 }
 
-/**
- * SRV-P2: checks a persona_update ask: `id` and only the fields that
- * change, laid over the persona as it is. A built-in or a distribution's
- * persona is read-only, as on the page. PSN-1: a project's agent changes
- * its project's personas only (its repos' files); Den's own agent or a
- * person changes this machine's own, or a project's when they name one.
- */
 export function checkPersonaUpdate(
   d: AgentsResolved,
   raw: Record<string, unknown>,
@@ -3204,7 +2582,6 @@ function personaUpdateCheck(
   }
 }
 
-/** SRV-P2: on Allow, persona_update's write: the project's file, or local. */
 export async function runPersonaUpdate(
   d: AgentsResolved,
   args: Record<string, unknown>,
@@ -3222,7 +2599,6 @@ export async function runPersonaUpdate(
   return personaDetail(d, String(id), project);
 }
 
-/** Delete local persona `id` (never a built-in or a distribution's). */
 export function deletePersona(d: AgentsResolved, id: string): void {
   const p = personas(d, agentsConfig(d)).get(id);
   if (!p) throw refused(`no persona "${id}"`, [], 404);
@@ -3238,57 +2614,26 @@ export function deletePersona(d: AgentsResolved, id: string): void {
 
 export interface RuntimeChoice {
   id: string;
-  /** Its name for people ("Claude Code"). */
   label?: string;
-  /** Who makes it ("Anthropic"): a catalog runtime (AG-0.5). */
   vendor?: string;
-  /**
-   * false: it runs as its own CLI, without Den's tools yet ("Den tools:
-   * coming"). Absent for a runtime that isn't from the catalog.
-   */
   denTools?: boolean;
   available: boolean;
-  /** Why it is unavailable. */
   why?: string;
   version?: string;
-  /** The CLI it runs (AG-0.2). */
   path?: string;
-  /**
-   * Where that path came from: workspace (its workspaces.yml entry),
-   * setting (user.yml), login-shell, PATH, well-known, interactive-shell.
-   */
   source?: BinSource;
-  /** The directories searched, in order (a runtime with a CLI to find). */
   searched?: string[];
-  /**
-   * Issue 456: the CLI it runs carries com.apple.quarantine, so Den runs
-   * nothing of it ("quarantined, not run"; no version asked).
-   */
   quarantined?: true;
-  /**
-   * Issue 456: the other copies found, with what their installs say of
-   * their version (never run); one is pinned with `setting`.
-   */
   others?: RuntimeCopy[];
-  /** The user.yml key that sets its path (a runtime with a CLI to find). */
   setting?: string;
-  /** The workspace's key for it, when listed for a workspace. */
   workspaceSetting?: string;
-  /** It declares resume. */
   resume: boolean;
   default: boolean;
-  /** Its models (AG-12.3); [] when it takes no model choice from Den. */
   models: RuntimeModel[];
-  /** How it expresses permission intents (AG-13.2), when it can. */
   permissions?: RuntimePermissions;
-  /** Its Shift+Enter bytes: also how a first instruction's newlines go. */
   softNewline?: string;
 }
 
-/**
- * The path set for runtime `id` (AG-0.5): the workspace's (when `ws` is
- * given and it sets one), else user.yml's; null when neither does.
- */
 export function runtimeSetting(
   d: AgentsResolved,
   id: string,
@@ -3303,11 +2648,6 @@ export function runtimeSetting(
   return g === undefined || g === null ? null : { value: g, source: "setting" };
 }
 
-/**
- * Whether runtime `rt` can run here (AG-0.1, AG-0.5): a path set for the
- * workspace, else user.yml's (`agents.runtimes.<id>.bin`), else the
- * search. Runs nothing.
- */
 export function detectRuntime(
   d: AgentsResolved,
   rt: Runtime,
@@ -3316,10 +2656,6 @@ export function detectRuntime(
   return rt.detect(d.env, { bin: runtimeSetting(d, rt.id, ws) });
 }
 
-/**
- * The catalog entries the distribution and user.yml add, registered as
- * runtimes (AG-0.5). A malformed entry is a refusal naming its key.
- */
 export function syncCatalog(d: AgentsResolved): void {
   const cfg = agentsConfig(d);
   let extra: CatalogEntry[];
@@ -3337,11 +2673,6 @@ export function syncCatalog(d: AgentsResolved): void {
   syncConfiguredRuntimes(extra);
 }
 
-/**
- * Issue 456: before a catalog runtime is searched for (nothing set at this
- * scope), ask the interactive shell for its PATH, the first place looked:
- * the PATH the person's terminal has. Once per process, then kept.
- */
 async function interactiveSearch(
   d: AgentsResolved,
   rts: Runtime[],
@@ -3358,21 +2689,11 @@ async function interactiveSearch(
     });
 }
 
-/**
- * The catalog's installed runtimes first, then the ones not found, then
- * the rest (generic: no CLI of its own to find).
- */
 function rank(r: RuntimeChoice): number {
   if (r.denTools === undefined) return 2;
   return r.available ? 0 : 1;
 }
 
-/**
- * Every registered runtime, and whether it can run here (for an agent of
- * `ws`, when given: its workspace's path wins), with the path it runs and
- * its version: its version command (`claude --version`), run once under a
- * timeout and kept, else what its install says. Installed ones first.
- */
 export async function listRuntimes(
   d: AgentsResolved,
   ws?: string,
@@ -3388,8 +2709,6 @@ export async function listRuntimes(
     ids.map(async (id) => {
       const rt = getRuntime(id)!;
       const det = detectRuntime(d, rt, ws);
-      // Issue 456: only the chosen copy is asked, and never a quarantined
-      // one (its install's files say its version instead).
       const asked =
         det.available && det.path && rt.find?.versionArgs && !det.quarantined
           ? await runtimeVersion(det.path, rt.find.versionArgs, d.env)
@@ -3430,11 +2749,6 @@ export async function listRuntimes(
     .map((x) => x.r);
 }
 
-/**
- * Set (or, with null, clear) runtime `id`'s path, global or for workspace
- * `ws` (AG-0.5): its version command runs first, and a path that isn't
- * that runtime is refused. Returns its row as listed after.
- */
 export async function setRuntimePath(
   d: AgentsResolved,
   req: {
@@ -3463,7 +2777,6 @@ export async function setRuntimePath(
   return rows.find((r) => r.id === rt.id)!;
 }
 
-/** Refused unless `rt` can run here; its detect result when it can. */
 async function availableOrRefuse(
   d: AgentsResolved,
   rt: Runtime,
@@ -3486,12 +2799,6 @@ async function availableOrRefuse(
   return det;
 }
 
-/**
- * Issue 479: refused, before anything is spawned, when the CLI copy `rt`
- * would run carries com.apple.quarantine: running it would make macOS
- * show its warning. Says why, the path and the choices (another copy
- * found, or clear this one yourself). Den never clears the attribute.
- */
 function quarantineOrRefuse(
   d: AgentsResolved,
   rt: Runtime,
@@ -3530,11 +2837,6 @@ function quarantineOrRefuse(
   );
 }
 
-/**
- * Issue 479: before an agent is stopped to be started again (restart,
- * move, persona change, relaunch): refused while its runtime's copy is
- * quarantined, so it is never left stopped by a start that can't run.
- */
 async function notQuarantined(
   d: AgentsResolved,
   runtime: string,
@@ -3554,7 +2856,6 @@ function runtimeFor(id: string): Runtime {
   return rt;
 }
 
-/** The running session of `rec`, if any; else its exited one, if listed. */
 function sessionOf(
   sessions: SessionInfo[],
   rec: AgentRecord,
@@ -3562,11 +2863,6 @@ function sessionOf(
   return sessions.find((s) => s.ref.id === rec.session.id);
 }
 
-/**
- * Issue 631: the session `rec` runs in now: its record's, else a live one
- * under its own session name (the name is the agent's alone), when its
- * record still names an earlier session of its own.
- */
 function liveSessionOf(
   sessions: SessionInfo[],
   rec: AgentRecord,
@@ -3576,31 +2872,12 @@ function liveSessionOf(
   return sessions.find((s) => !s.exited && s.name === rec.sessionName) ?? own;
 }
 
-/**
- * Issue 631: whether `rec`'s conversation was launched with a first prompt
- * (a relaunch from its handoff, den#4): it began then, so it is always
- * resumed, never started afresh under its id. The record keeps the
- * conversation each relaunch ended; the current one is none of them.
- */
 export function launchedFromHandoff(rec: AgentRecord): boolean {
   const token = rec.resumeToken;
   if (!token || !rec.launched || !rec.rotations?.length) return false;
   return rec.rotations.every((x) => x.conversation !== token);
 }
 
-/**
- * The id a new start gets without --id (AG-10.10): the persona's id while
- * no agent has it; `<persona>-<ws>` when another workspace's agent has it;
- * else the first of `<base>-2`, `<base>-3`… no agent has. A stopped agent's
- * id is never reused by a new start: only its Resume or Start fresh.
- */
-/**
- * AG-10.10b: the id a Name gives: its slug while no agent has it; a
- * running agent in the workspace with that id or that title is refused
- * (open it instead); a stopped one, or another workspace's, makes it the
- * next free `<slug>-2`… (Resume continues the stopped one). Null when the
- * Name has no id characters: the persona's default then.
- */
 async function namedId(
   d: AgentsResolved,
   name: string,
@@ -3612,7 +2889,6 @@ async function namedId(
     const s = sessionOf(sessions, rec);
     return s && !s.exited ? s : undefined;
   };
-  // No two live agents in one workspace share a title, or this id.
   for (const rec of listRecords(d.stateDir())) {
     if (rec.workspace !== ws) continue;
     const same =
@@ -3629,12 +2905,6 @@ async function namedId(
   return namedIdChoice(d.stateDir(), name);
 }
 
-/**
- * The id a start with display name `name` gets (namedId, without its
- * live-session check): the name's slug, or slug-2, slug-3 … when taken;
- * null when the name has no slug. Issue 1328: agent_create's sandbox check
- * calls this too, so it checks the id the start picks.
- */
 function namedIdChoice(stateDir: string, name: string): string | null {
   const slug = nameSlug(name);
   if (!slug) return null;
@@ -3674,26 +2944,16 @@ function checkId(where: string, id: string): void {
 
 interface Launch {
   rec: Omit<AgentRecord, "session" | "startedAt">;
-  /** Issue 936: an agent that has a record already (resume, relaunch). */
   existing?: boolean;
   argv: string[];
   env: Record<string, string>;
-  /** The runtime's envPassthrough. */
   passthrough?: readonly string[];
-  /** den#3: Runtime.launchEnv, names its launch env sets past the scrub. */
   launchEnv?: readonly string[];
-  /** Issue 163 (b): Runtime.signInTokenEnv. */
   tokenEnv?: string;
-  /** agents.<id>.grants, recorded with its actor token. */
   grants: readonly string[];
-  /** Added to the session's PATH: a configured CLI's own directory. */
   binDir?: string;
 }
 
-/**
- * A CLI's directory when the session's PATH wouldn't have it (a path set
- * for it, or found by the interactive shell), for its own tools.
- */
 function binDirOf(det: RuntimeDetect): { binDir?: string } {
   return (det.source === "setting" ||
     det.source === "workspace" ||
@@ -3703,7 +2963,6 @@ function binDirOf(det: RuntimeDetect): { binDir?: string } {
     : {};
 }
 
-/** The host's cap refusal as an AgentError (its hint says what to do). */
 function capOrThrow(
   d: AgentsResolved,
   e: unknown,
@@ -3729,12 +2988,6 @@ function capOrThrow(
   throw e;
 }
 
-/**
- * Start `launch` as the agent's session (replacing an exited one) and record
- * it. SEC-1c: a fresh actor token for the session (every earlier one of the
- * agent revoked), bound to the session id once the host has started it, and
- * revoked again when the start fails.
- */
 async function startSession(
   d: AgentsResolved,
   c: HostClient,
@@ -3756,7 +3009,6 @@ async function startSession(
     launch.rec.id,
     launch.rec.workspace,
   );
-  // Issue 163 (b): read before the token is minted (nothing to revoke).
   const signIn = await d.agentSignIn(
     launch.tokenEnv,
     launch.rec.runtime,
@@ -3772,20 +3024,15 @@ async function startSession(
   let info: SessionInfo;
   let box: SandboxWrap;
   let legacy = false;
-  // Issue 1325: a sandboxed session's own temp folder (its sockets work).
   let sessionTmp: string | undefined;
   let signing: AgentSigning | undefined;
   let signingWarning: string | undefined;
   try {
-    // #70: the token in a file of the agent's own; the env names the file.
     const tokenFile = writeActorTokenFile(
       d.stateDir(),
       launch.rec.id,
       minted.token,
     );
-    // Issue 1316: its commits signed with the agents' own SSH key, never
-    // the person's GPG (the sandbox refuses gpg's agent socket). Before
-    // the sandbox: bwrap binds only the folders that exist.
     try {
       signing = d.agentSigning(launch.rec.cwd);
       hold.own.push(...Object.keys(agentGitEnv(signing)));
@@ -3795,9 +3042,6 @@ async function startSession(
       signingWarning = `${launch.rec.id}'s commits can't be signed with the agents' key: ${e instanceof Error ? e.message : String(e)}`;
     }
     rewriteEnvHold(d, launch.rec.id, hold, agentGitEnv(signing));
-    // Issue 936: Den's state read-only to the session (the OS sandbox).
-    // An agent from before the sandbox starts outside it until the person
-    // turns it on (the rollout, sandbox-rollout.ts).
     legacy =
       launch.existing === true &&
       isFromBefore(launch.rec as AgentRecord) &&
@@ -3810,13 +3054,12 @@ async function startSession(
           reason: LEGACY_SANDBOX_REASON,
         }
       : (() => {
-          // The last session's folder, if it outlived it, goes first.
           removeSessionTmp(launch.rec.sessionTmp, d.sessionTmpBase);
           if (sandboxSetting(d.agentsConfig(), launch.rec.id)) {
             try {
               sessionTmp = d.sessionTmp();
             } catch {
-              sessionTmp = undefined; // the system's TMPDIR, as before
+              sessionTmp = undefined;
             }
           }
           const w = d.agentSandbox(launch.argv, launch.rec.id, sessionTmp);
@@ -3847,7 +3090,6 @@ async function startSession(
           name: launch.rec.sessionName,
           cwd: launch.rec.cwd,
           argv: box.argv,
-          // Never the caller's whole env: the allowlist, then the runtime's.
           env: agentSessionEnv(
             d.env,
             { envPassthrough: launch.passthrough, launchEnv: launch.launchEnv },
@@ -3855,7 +3097,6 @@ async function startSession(
             launch.rec.id,
             tokenFile,
             launch.binDir ? [launch.binDir] : [],
-            // agents.git (issue 1316): its commits signed with its key.
             { ...agentGitEnv(signing), ...box.env },
             signIn.env,
             hold,
@@ -3885,28 +3126,22 @@ async function startSession(
     grants: [...launch.grants],
     ...extra,
   };
-  // Issue 1223: the Den its tools start on (they keep its code).
   const denV = engineVersion();
   if (denV) rec.denVersion = denV;
   else delete rec.denVersion;
   if (sessionTmp) rec.sessionTmp = sessionTmp;
   else delete rec.sessionTmp;
-  // A new session: whatever ended the last one no longer applies.
   delete rec.stoppedAt;
   delete rec.endedAt;
   delete rec.exitCode;
   delete rec.interruptedAt;
   delete rec.restartFailed;
-  // Issue 659: a new session hasn't been asked to trust its folder yet.
   delete rec.trustAsked;
   delete rec.trustDeclined;
-  // Issue 252: it runs in `permission` now.
   delete rec.startedIn;
   rec.envHold = envHoldMark(hold.on);
-  // Issue 340: the sign-in this session runs on (its label only).
   if (signIn.account) rec.signIn = { ...signIn.account };
   else delete rec.signIn;
-  // Issue 936: whether its session is sandboxed, and why not.
   rec.sandbox = box.applied
     ? { applied: true, ...(box.tool ? { tool: box.tool } : {}) }
     : {
@@ -3919,7 +3154,6 @@ async function startSession(
     rec,
     info,
     ...(signIn.warning ? { signInWarning: signIn.warning } : {}),
-    // Issue 936: the start line names an agent that runs unsandboxed.
     ...(box.applied
       ? {}
       : {
@@ -3929,23 +3163,16 @@ async function startSession(
   };
 }
 
-/**
- * CSI, OSC (BEL or ST ended), charset designations (`ESC ( B`), and other
- * two-byte escapes, save and restore (`ESC 7`, `ESC 8`) and keypad modes
- * included: Claude Code ends with `ESC ( B ESC 7 ESC 8`.
- */
 /* eslint-disable no-control-regex */
 const TERMINAL_ESCAPE =
   /\x1b\[[0-?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b[()*+\-./][ -~]|\x1b[0-9:;<=>?@-Z\\-_]/g;
 /* eslint-enable no-control-regex */
 
-/** Printable lines of terminal output: escapes and control bytes removed. */
 export function plainLines(text: string): string[] {
   return (
     text
       .replace(TERMINAL_ESCAPE, "")
       .split(/\r?\n/)
-      // A carriage return redraws the line: what stays is after the last.
       .map((l) => l.slice(l.lastIndexOf("\r") + 1))
       // eslint-disable-next-line no-control-regex
       .map((l) => l.replace(/[\x00-\x08\x0b-\x1f\x7f]/g, "").trimEnd())
@@ -3953,20 +3180,13 @@ export function plainLines(text: string): string[] {
   );
 }
 
-/** A new session that exited non-zero at once. */
 export interface EarlyExit {
   exitCode?: number;
-  /** Its last printed lines, secret-shaped values redacted. */
   tail: string[];
-  /** All it printed (the last 64 KB), as plain text, to match against. */
   said: string;
   sessionName: string;
 }
 
-/**
- * Watch a new session for an early exit (d.exitWatchMs, polling the host):
- * a non-zero one, with its code and the last lines it printed.
- */
 async function exitedAtOnce(
   d: AgentsResolved,
   c: HostClient,
@@ -3995,10 +3215,6 @@ async function exitedAtOnce(
   return null;
 }
 
-/**
- * den#3: what an agent's record says its subagents run on, for a runtime
- * that takes a subagent model; nothing for one that doesn't.
- */
 function subagentsField(
   rt: Runtime,
   persona: Persona,
@@ -4019,9 +3235,7 @@ function launchInput(
   id: string,
   model: string | undefined,
   bin?: string,
-  /** The grants to serve (a resume's, narrowed); default the config's. */
   only?: readonly string[],
-  /** AG-13: the intent and the allowed commands (preset and extras). */
   perms: { permission?: PermissionIntent; allow?: string[] } = {},
   runtimeId?: string,
 ): LaunchInput {
@@ -4036,17 +3250,13 @@ function launchInput(
   const dir = d.workspaceDir(ws);
   if (!fs.statSync(dir, { throwIfNoEntry: false })?.isDirectory())
     throw refused(`project ${ws}'s directory ${dir} does not exist`);
-  // den#4: only Den's hooks count compactions; without them, no rotation.
   const after = effectiveRotation(
     d,
     cfg,
     { id, persona: persona.id, workspace: ws, cwd: dir },
     persona,
   ).afterCompactions;
-  // Issue 728: this install registers itself (its server does at start too),
-  // then reads the others.
   const ownEdgeKeys = edgeKeyDirs(d.distRoot());
-  // ...narrowed where the edge folder holds this install's own folders.
   const ownEdgeDeny = narrowEdgeDirs(ownEdgeKeys, [
     path.resolve(d.stateDir()),
     path.resolve(d.distRoot()),
@@ -4060,12 +3270,11 @@ function launchInput(
         edgeKeyDirs: ownEdgeKeys,
       });
     } catch {
-      /* listed at its server's next start */
+      /* empty */
     }
     return listOtherInstalls(reg, {
       ownStateDir: d.stateDir(),
       home: { ...process.env, ...d.env }.HOME,
-      // No entry may deny this install's own checkout or workspace.
       protect: [d.distRoot(), dir],
     });
   })();
@@ -4078,10 +3287,7 @@ function launchInput(
     mcp: agentMcp(d, ws, id, grants),
     filesDir: agentFilesDir(d.stateDir(), id),
     stateDir: d.stateDir(),
-    // Issue 1391: read at this start; a change of mode waits for the next.
     ...(agentsMayReadTrail(cfg, d.stateDir()) ? { trailReadable: true } : {}),
-    // Issue 816: test installs announced on this computer; issue 728: the
-    // other installs registered for this OS user, any distribution's.
     otherStateDirs: [
       ...new Set([
         ...listAnnounced(announceDir(), { ownStateDir: d.stateDir() }).map(
@@ -4105,21 +3311,15 @@ function launchInput(
       ),
     ],
     playwrightAuthDir: path.join(d.distRoot(), PLAYWRIGHT_AUTH_DIR),
-    // ...and where they announce, for those announced after this launch.
     testAnnounceDir: announceDir(),
     installRegistryDir: reg,
     personConfigDir: path.join(d.distRoot(), "config", "local"),
-    // Issue 728: the edge's key folders, wherever its config puts them, and
-    // the other installs' edges'.
     edgeKeyDirs: [
       ...new Set([...ownEdgeDeny, ...others.flatMap((o) => o.edgeKeyDirs)]),
     ],
-    // Issue 810: the distribution config (the test-install mark).
     distConfigFile: path.join(d.distRoot(), product().configFile),
     env: d.env,
     ...(bin ? { bin } : {}),
-    // den#3: its subagents' model (the persona's, else the org's), and
-    // whether it loads the account's claude.ai connectors.
     ...(() => {
       const sub = effectiveSubagentModel(persona, cfg.subagents);
       return sub.model ? { subagentModel: sub.model } : {};
@@ -4130,7 +3330,6 @@ function launchInput(
       guard: cfg.envHold?.guard ?? true,
       mask: envMaskArgs(cfg.envHold ?? defaultEnvHold()),
     },
-    // D47: services it may reach only through their API.
     ...(() => {
       try {
         const a = writeApiOnlyRules(d.stateDir());
@@ -4143,13 +3342,8 @@ function launchInput(
     ...skillPacksFor(d, cfg, persona, id, runtimeId),
     ...(perms.permission ? { permission: perms.permission } : {}),
     ...(perms.allow?.length ? { allow: [...perms.allow] } : {}),
-    // ON-6: the server agent runs Den's own tools without the runtime's
-    // prompt; its writes wait for the person's Allow in the browser.
     ...(isServerScope(ws) ? { denToolsAllowed: true } : {}),
-    // Issue 1016: the address line of its start brief.
     webUrl: safeWebUrl(d),
-    // NT-1: it tells Den when it waits for its person (the bell).
-    // Issue 609: its hooks' wait and retries (user.yml agent_hooks.*).
     attention: {
       base: d.denBase(),
       call: hookCallSettings(readUserConfig),
@@ -4234,7 +3428,6 @@ function workspaceEnvAllowOf(ws: string): unknown {
   return e?.agents?.env_allow;
 }
 
-/** The model a runtime is given: a pinned version, else the model. */
 export function launchModel(
   model: string | undefined,
   version: string | undefined,
@@ -4242,12 +3435,6 @@ export function launchModel(
   return version && version !== "latest" ? version : model;
 }
 
-/**
- * A stored model as runtime `runtimeId`'s catalog names it: a full model
- * name that is one of its versions becomes that alias, pinned to it
- * ("claude-opus-5-5" → opus, claude-opus-5-5). Null when it is already in
- * that form, or isn't one Den can name (kept as given).
- */
 export function catalogModel(
   runtimeId: string,
   model: string | undefined,
@@ -4271,12 +3458,6 @@ export function catalogModel(
   }
 }
 
-/**
- * A record written before 0.4.38 with a full model name where its runtime
- * has an alias (Bring in kept the transcript's): stored again in the
- * catalog's form, so Relaunch and Start fresh take it. The launch is the
- * same model either way.
- */
 function healModel(d: AgentsResolved, rec: AgentRecord): AgentRecord {
   const c = catalogModel(rec.runtime, rec.model, rec.version);
   if (!c) return rec;
@@ -4284,15 +3465,11 @@ function healModel(d: AgentsResolved, rec: AgentRecord): AgentRecord {
   try {
     writeRecord(d.stateDir(), next);
   } catch {
-    // Read-only state: the healed record is still used for this call.
+    /* empty */
   }
   return next;
 }
 
-/**
- * The commands an agent may run without asking (AG-13.3, 13.4): its
- * persona role's preset, then its extra commands.
- */
 function allowedFor(
   d: AgentsResolved,
   persona: Persona,
@@ -4302,7 +3479,6 @@ function allowedFor(
   return [...new Set([...preset, ...extras])];
 }
 
-/** The rotation limit a launch counts against: 0 when its runtime can't relaunch. */
 function launchAfter(rt: Runtime, input: LaunchInput): number {
   return rt.firstPrompt ? (input.rotateAfter ?? 0) : 0;
 }
@@ -4317,7 +3493,6 @@ function ptyOrRefuse(d: AgentsResolved): void {
     );
 }
 
-/** A runtime's refusal of a launch (a bad persona key) as an AgentError. */
 function launchOrThrow<T>(fn: () => T): T {
   try {
     return fn();
@@ -4327,12 +3502,6 @@ function launchOrThrow<T>(fn: () => T): T {
   }
 }
 
-/**
- * Issue 278: at each start, the instruction files the runtime loads for
- * the agent's folder, measured (stat only) against a share of its model's
- * context; kept beside its files for its row; the warning when over, else
- * nothing. Never throws: a measure that fails is no warning.
- */
 function measureInstructions(
   d: AgentsResolved,
   rt: Runtime,
@@ -4354,12 +3523,10 @@ function measureInstructions(
   }
 }
 
-/** A started (or resumed) agent. */
 export interface Started {
   rec: AgentRecord;
   info: SessionInfo;
   warnings: string[];
-  /** Set when its session exited non-zero at once. */
   early: EarlyExit | null;
 }
 
@@ -4369,36 +3536,15 @@ export interface StartRequest {
   runtime?: string;
   model?: string;
   id?: string;
-  /** "latest" or a pinned version of the model (AG-12.3). */
   version?: string;
-  /** The permission intent for this launch (AG-13.6). */
   permission?: string;
-  /** Extra allowed commands for this launch, instead of the persona's. */
   allow?: unknown;
-  /** AG-10.10: a display name for this agent (AG-4b's), to tell two apart. */
   name?: unknown;
-  /**
-   * 0.4.18, Start agent here: the folder it runs in, the workspace's own
-   * or one inside it (a repo's), relative to the workspace's folder or
-   * absolute. Default: the workspace's folder.
-   */
   folder?: string;
-  /**
-   * The page's start (AG-10.1): a model must be one the runtime offers,
-   * never a free string (the CLI's --model for generic stays free).
-   */
   strict?: boolean;
-  /**
-   * D65 v2: the repo it works on; null: none. Unset: the last record's
-   * (a relaunch, Start fresh), else proposed from its folder.
-   */
   repo?: string | null;
 }
 
-/**
- * den#48: workspace `ws`'s default permission mode, checked; undefined when
- * unset. A bad value is refused, naming the key: never quietly "ask".
- */
 export function workspacePermissionOf(
   d: AgentsResolved,
   ws: string,
@@ -4412,10 +3558,6 @@ export function workspacePermissionOf(
   }
 }
 
-/**
- * 0.4.46 MODE-UI: the install's mode (agents.default_mode), checked;
- * undefined when unset.
- */
 export function installPermissionOf(
   d: AgentsResolved,
 ): PermissionIntent | undefined {
@@ -4428,10 +3570,6 @@ export function installPermissionOf(
   }
 }
 
-/**
- * The mode an agent follows when nobody chose one for it: its project's,
- * else the install's (then, by the caller, its persona's).
- */
 export function followedPermissionOf(
   d: AgentsResolved,
   ws: string,
@@ -4439,7 +3577,6 @@ export function followedPermissionOf(
   return workspacePermissionOf(d, ws) ?? installPermissionOf(d);
 }
 
-/** What a start resolved, checked, before it launches. */
 interface Choices {
   model?: string;
   version: string;
@@ -4448,17 +3585,10 @@ interface Choices {
   overrides: Override[];
 }
 
-/**
- * The model, version, permission and extra commands a start runs with
- * (AG-10.9, 12.3, 13.6): the request's, else the persona's; each checked
- * against what the runtime offers. What differs from the persona is an
- * override, and the list tags it.
- */
 function startChoices(
   req: StartRequest,
   persona: Persona,
   rt: Runtime,
-  /** den#48: the workspace's default mode, for a start that names none. */
   wsPermission?: PermissionIntent,
 ): Choices {
   const where = "agents start";
@@ -4466,7 +3596,6 @@ function startChoices(
   const overrides: Override[] = [];
   const personaRt = persona.runtime ?? DEFAULT_RUNTIME_ID;
   if (req.runtime && req.runtime !== personaRt) overrides.push("runtime");
-  // The persona's model is for its own runtime only.
   const sameRt = rt.id === personaRt;
   const personaModel = sameRt ? persona.model : undefined;
   const personaVersion = (sameRt && persona.version) || "latest";
@@ -4480,8 +3609,6 @@ function startChoices(
     throw usage(`${where}: ${rt.id} takes no model choice from Den`);
   if (req.version !== undefined && req.version !== "latest" && !models.length)
     throw usage(`${where}: ${rt.id} takes no model version from Den`);
-  // The page's choices are checked against the catalog; the CLI's --model
-  // stays as given (a full model name), unless a version comes with it.
   if (
     models.length &&
     (req.strict || req.version !== undefined) &&
@@ -4498,8 +3625,6 @@ function startChoices(
     } catch (e) {
       throw usage(`${where}: ${(e as Error).message}`);
     }
-  // A full model name its catalog knows (a transcript's, `--model`'s) is
-  // stored as the alias, pinned: Relaunch and Start fresh then take it.
   const named = catalogModel(rt.id, model, version);
   if (named) {
     model = named.model;
@@ -4522,10 +3647,6 @@ function startChoices(
     if (permission !== intentOf(persona.permissionMode))
       overrides.push("permission");
   } else if (rt.permissions) {
-    // den#48: the project's mode (else the install's), over the persona's.
-    // Not an override: nobody chose it for this agent, so it follows them
-    // later. Recorded to show it; every resume and restart reads them
-    // again (issue 225: resolveMode, the one rule).
     permission = resolveMode({
       project: wsPermission,
       persona: persona.permissionMode,
@@ -4556,24 +3677,13 @@ function startChoices(
   };
 }
 
-/** What a relaunch from handoff adds to a start (den#4). */
 interface StartMore {
   firstPrompt?: string;
   rotations?: AgentRecord["rotations"];
-  /** Called once the old session is known ended, before the launch. */
   beforeLaunch?: () => void;
-  /**
-   * AG-17.1, bring in a conversation: launch the runtime's resume of this
-   * one (its id, in the folder it ran in) instead of a new conversation.
-   */
   bringIn?: { token: string; cwd: string; outside?: boolean };
 }
 
-/**
- * 0.4.18: the folder a start runs in. Relative to the workspace's folder,
- * or absolute; it must be a directory inside the workspace's scope (its
- * folder, or a by-path repo's), never outside it.
- */
 export function startFolder(
   d: AgentsResolved,
   ws: string,
@@ -4591,8 +3701,6 @@ export function startFolder(
   }
   if (!fs.statSync(real).isDirectory())
     throw usage(`${where}: folder ${dir} is not a directory`);
-  // The real folder only: a link inside the workspace that points out of
-  // it is outside it (the scope's own folders are compared real, too).
   if (!inScope(real, d.workspaceFolders(ws)))
     throw refused(
       `${where}: folder ${dir} is not inside project ${ws}`,
@@ -4630,13 +3738,10 @@ export async function startAgent(
     (given ? await namedId(d, given, ws) : null) ??
     defaultId(d.stateDir(), persona.id, ws);
   checkId(where, id);
-  // Den's own agent's id is never a project's agent's: what trusts it
-  // (server_agent.self_update: auto) also checks the scope.
   if (id === SERVER_AGENT_ID && !isServerScope(ws))
     throw refused(
       `${where}: "${SERVER_AGENT_ID}" is Den's own agent's id; give this one another --id`,
     );
-  // Review M1: the rest under this agent's lock (agent-lock.ts).
   return lockAgent(d, id, async () => {
     syncCatalog(d);
     const rt = runtimeFor(req.runtime ?? persona.runtime ?? DEFAULT_RUNTIME_ID);
@@ -4649,15 +3754,12 @@ export async function startAgent(
       throw refused(
         `agent ${id} belongs to project ${prev.workspace}; give this one another --id`,
       );
-    // Gap 7: with no folder, the project's own repo, never the folder above.
-    // The server agent's folder is server_agent.folder's, always.
     const home =
       req.folder === undefined && !more.bringIn && !isServerScope(ws)
         ? defaultAgentFolder(d, ws, req.repo, prev)
         : undefined;
     ptyOrRefuse(d);
     const allow = allowedFor(d, persona, ch.extras);
-    // D24: the name peers see it by, from the name it will have (below).
     const peerName = peerSessionName(d.cli, ws, {
       id,
       displayName: given ?? prev?.displayName ?? persona.displayName,
@@ -4677,25 +3779,21 @@ export async function startAgent(
       },
       rt.id,
     );
-    // HUB-1.5: Den Hub's MCP server, when hub.url is set.
     const hub = await agentHub(d, ws);
     const input = {
       ...base,
       ...(hub ? { mcp: { ...base.mcp, hub } } : {}),
       sessionLabel: peerName,
       ...(more.firstPrompt ? { firstPrompt: more.firstPrompt } : {}),
-      // 0.4.18: Start agent here: in a folder of the workspace's.
       ...(req.folder !== undefined && !more.bringIn
         ? { worktree: startFolder(d, ws, req.folder) }
         : home
           ? { worktree: startFolder(d, ws, home) }
           : {}),
-      // AG-17.1: the runtime's resume, in the folder the conversation ran in.
       ...(more.bringIn
         ? { worktree: more.bringIn.cwd, resumeToken: more.bringIn.token }
         : {}),
     };
-    // AG-13.4: a command a runtime can't express is said, never dropped.
     const unexpressed =
       !rt.permissions && allow.length
         ? [
@@ -4716,15 +3814,12 @@ export async function startAgent(
         ? { ...broughtIn(rt, input), resumeToken: more.bringIn.token }
         : launchOrThrow(() => rt.launch(input));
       more.beforeLaunch?.();
-      // A new conversation: a handoff left from the last one is kept aside,
-      // so the next rotation needs its own (den#4).
       if (fs.existsSync(handoffFile(input.filesDir)))
         archiveHandoff(
           input.filesDir,
           `${new Date().toISOString().replace(/[:.]/g, "-")}-unused`,
         );
       writeRuntimeFiles(input.filesDir, out.files);
-      // den#4: a new conversation's compactions count from 0.
       launchRotation(input.filesDir, out.resumeToken, launchAfter(rt, input));
       const sized = measureInstructions(d, rt, {
         cwd: input.worktree,
@@ -4740,7 +3835,6 @@ export async function startAgent(
             rec: {
               id,
               persona: persona.id,
-              // PSN-3: the persona as it started.
               personaOrigin: persona.origin,
               ...(personaHashOf(persona)
                 ? { personaHash: personaHashOf(persona) }
@@ -4755,14 +3849,9 @@ export async function startAgent(
               skillPackDirs: (input.skillPacks ?? []).map((x) => x.dir),
               workspace: ws,
               cwd: input.worktree,
-              // D65 v2: its project and repo outlive every new conversation.
               ...linkFields(d, ws, input.worktree, req.repo, prev),
               sessionName: sessionName(d.dist, ws, id),
               peerName,
-              // AG-4b: a name given to the agent is the agent's, not its
-              // conversation's: Start fresh and Relaunch keep it. AG-10.8:
-              // else its persona's name ("Rita").
-              // AG-10.10: a name given at start wins.
               ...(given
                 ? {
                     displayName: given,
@@ -4778,19 +3867,15 @@ export async function startAgent(
                   : persona.displayName
                     ? { displayName: persona.displayName }
                     : {}),
-              // 0.4.8: launched on this token, so a resume continues it.
               ...(out.resumeToken
                 ? { resumeToken: out.resumeToken, launched: true }
                 : {}),
               ...(more.bringIn
                 ? { broughtInAt: new Date().toISOString() }
                 : {}),
-              // Issue 943: started on the test-person path, never brought in.
               ...(auditVia() === "test-person" && !more.bringIn
                 ? { testBed: true as const }
                 : {}),
-              // D56: started outside its project, brought in by an ask naming
-              // that folder.
               ...(more.bringIn?.outside ? { outside: true } : {}),
             },
             argv: out.argv,
@@ -4804,9 +3889,6 @@ export async function startAgent(
           old,
           more.rotations?.length ? { rotations: more.rotations } : {},
         );
-      // 0.4.48: launched with no Hub because its token couldn't be read:
-      // noted as a failed connect, so once Den reads it again the agent is
-      // restarted to load Hub's tools, as after a Hub outage (mcp-reconnect).
       if (!hub) {
         const why = d.hubProblem();
         if (why)
@@ -4833,7 +3915,6 @@ export async function startAgent(
   });
 }
 
-/** A bring-in's launch: the runtime's resume (AG-17.1), never a new one. */
 function broughtIn(
   rt: Runtime,
   input: LaunchInput,
@@ -4843,37 +3924,19 @@ function broughtIn(
   return out;
 }
 
-// ── AG-17.1: bring in a conversation ────────────────────────────────────────
 
-/** A runtime's conversation as Bring in lists it. */
 export interface ListedConversation extends RuntimeConversation {
   runtime: string;
-  /**
-   * Open in another process: a live one holds it (the runtime's own
-   * records, D56), or it was written in the last minute.
-   */
   open: boolean;
-  /** The Den agent already continuing it, if one is. */
   agent?: string;
-  /**
-   * AG-17.1c: the persona Bring in preselects: the one of the latest Den
-   * agent that worked in its folder (or one inside it), else the
-   * workspace's latest agent's. The person confirms; never submitted.
-   */
   suggest?: string;
-  /**
-   * AG-17.1c: the MCP servers its tools came from that Den won't load (an
-   * agent runs with Den's tools only).
-   */
   lost?: string[];
 }
 
-/** Each runtime, and whether it can bring a conversation in. */
 export interface BringInRuntime {
   id: string;
   label: string;
   bringIn: boolean;
-  /** Why it can't, for the page. */
   why?: string;
 }
 
@@ -4892,18 +3955,8 @@ function bringInRuntimes(): BringInRuntime[] {
   });
 }
 
-/** The conversation id each agent of this state dir continues. */
-/**
- * D72: how close a conversation's last write may be to Den's own stop of
- * it and still be that stop's (the runtime writes as it exits).
- */
 export const DEN_STOP_WRITE_MS = 15_000;
 
-/**
- * D72: when Den last stopped each conversation of an agent since removed
- * (runtime + token → stoppedAt). A removed agent never runs, so a write
- * that close to its stop is the stop's, not another terminal's.
- */
 function stoppedByDen(d: AgentsResolved): Map<string, number> {
   const m = new Map<string, number>();
   for (const r of listRemovedRecords(d.stateDir())) {
@@ -4914,7 +3967,6 @@ function stoppedByDen(d: AgentsResolved): Map<string, number> {
   return m;
 }
 
-/** Still open in another terminal: written lately, and not by Den's stop. */
 export function openOutsideDen(
   lastAt: string,
   stoppedAt: number | undefined,
@@ -4933,23 +3985,17 @@ function agentByToken(d: AgentsResolved): Map<string, string> {
   return m;
 }
 
-/** D56: the project whose folders `cwd` is in, or null (outside them all). */
 function projectOf(d: AgentsResolved, cwd: string): string | null {
   for (const ws of d.workspaceNames()) {
     try {
       if (inScope(cwd, d.workspaceFolders(ws))) return ws;
     } catch {
-      /* a workspace that can't say: not this one */
+      /* empty */
     }
   }
   return null;
 }
 
-/**
- * D56 item 3: folders that are never an agent's: the root, a system
- * folder (unless inside the home folder: macOS keeps temp folders under
- * /private), Den's own state, or inside them.
- */
 const SYSTEM_FOLDERS = [
   "/System",
   "/usr",
@@ -4977,7 +4023,6 @@ const realOr = (p: string) => {
   }
 };
 
-/** Why `cwd` can't be an agent's folder (D56 item 3), or null. */
 export function folderRefusal(d: AgentsResolved, cwd: string): string | null {
   const forms = [...new Set([path.resolve(cwd), realOr(cwd)])];
   const state = realOr(d.stateDir());
@@ -4996,17 +4041,10 @@ export function folderRefusal(d: AgentsResolved, cwd: string): string | null {
   return null;
 }
 
-/** D56: a folder outside every project that may be an agent's. */
 function outsideTest(d: AgentsResolved): (cwd: string) => boolean {
   return (cwd) => projectOf(d, cwd) === null && folderRefusal(d, cwd) === null;
 }
 
-/**
- * The conversations Bring in offers for workspace `ws` (AG-17.1): each
- * runtime's own (only those with listSessions), that ran in the
- * workspace's folder or inside it, newest first. Reading never starts
- * anything; a runtime's history is read only at the ends of each file.
- */
 export function listConversations(
   d: AgentsResolved,
   ws: string,
@@ -5014,7 +4052,6 @@ export function listConversations(
 ): {
   runtimes: BringInRuntime[];
   conversations: ListedConversation[];
-  /** D56: started outside every project (one ask each, naming its folder). */
   outside: ListedConversation[];
 } {
   const where = "agents import";
@@ -5023,13 +4060,11 @@ export function listConversations(
     throw usage(`${where}: project "${ws}" does not exist`, 404);
   syncCatalog(d);
   if (runtime !== undefined) runtimeFor(runtime);
-  // Its folder and every repo's; a shared root only exactly (AG-17.1).
   const scope = d.workspaceFolders(ws);
   const taken = agentByToken(d);
   const denStops = stoppedByDen(d);
   const suggestFor = personaSuggester(d, ws);
   const now = Date.now();
-  // D56: who holds each conversation now, one read per runtime.
   const holders = new Map<string, Map<string, number>>();
   const heldBy = (id: string): Map<string, number> => {
     let m = holders.get(id);
@@ -5078,12 +4113,6 @@ export function listConversations(
   return { runtimes: bringInRuntimes(), conversations, outside };
 }
 
-/**
- * AG-17.1c: the persona to preselect for a conversation that ran in a
- * folder: the latest agent's of this workspace that worked there (or in a
- * folder inside it), else the workspace's latest agent's; only a persona
- * that still exists. Undefined: none to suggest (the page's first).
- */
 function personaSuggester(
   d: AgentsResolved,
   ws: string,
@@ -5110,28 +4139,16 @@ function personaSuggester(
 
 export interface ImportRequest {
   workspace: string;
-  /** The runtime's conversation id. */
   session: string;
   persona: string;
   runtime?: string;
   id?: string;
-  /**
-   * AG-17.1c: a model for it (Advanced). Absent: the conversation's own
-   * (its last answer's), else the persona's.
-   */
   model?: string;
-  /** With model: "latest" or a pinned version (AG-12.3). */
   version?: string;
-  /** D65 v2: its repo (null: none); unset: proposed from its folder. */
   repo?: string | null;
-  /**
-   * D56: one started outside every project comes in only with this, the
-   * folder it started in (the person's explicit ask).
-   */
   outside?: string;
 }
 
-/** The persona's id, else the first `<persona>-<n>` no agent has. */
 function freeId(d: AgentsResolved, persona: string): string {
   if (!readRecord(d.stateDir(), persona)) return persona;
   for (let n = 2; n < 1000; n++) {
@@ -5141,11 +4158,6 @@ function freeId(d: AgentsResolved, persona: string): string {
   throw refused(`no free agent id for ${persona}: give one with --id`);
 }
 
-/**
- * Issue 160: agent_import as a held write runs it (after the person's
- * Allow, or the approval policy's): importAgent, answered like the CLI's
- * --json ({ ok, … }), never thrown.
- */
 export async function runAgentImport(
   d: AgentsResolved,
   a: {
@@ -5153,7 +4165,6 @@ export async function runAgentImport(
     session: string;
     persona: string;
     runtime?: string;
-    /** Issue 1328: asked for knowing it starts outside the sandbox. */
     sandboxOff?: boolean;
   },
 ): Promise<
@@ -5182,14 +4193,6 @@ export async function runAgentImport(
   }
 }
 
-/**
- * Bring a conversation in (AG-17.1): the runtime's resume of it, under Den
- * (its token, hooks, guards, the folder it ran in, the audit trail), as a
- * new agent with the persona given. Afterwards it is an agent like any
- * other: stop, resume, rename. Refused while the conversation is open in
- * another terminal (written in the last minute), when an agent already
- * continues it, or when it isn't one of the workspace's.
- */
 export async function importAgent(
   d: AgentsResolved,
   req: ImportRequest,
@@ -5218,17 +4221,14 @@ export async function importAgent(
     elsewhere &&
     !inScope(elsewhere, d.workspaceFolders(req.workspace))
   ) {
-    // Another project's: say whose, never bring it in.
     if (projectOf(d, elsewhere) !== null)
       throw refused(
         `This conversation belongs to ${elsewhere}, not to project ${req.workspace}`,
         [`List this project's: ${d.cli} agents import -w ${req.workspace}`],
         409,
       );
-    // D56: outside every project. Never a folder that can't be an agent's.
     const no = folderRefusal(d, elsewhere);
     if (no) throw refused(`${where}: ${no}`, [], 403);
-    // One explicit ask, naming the folder it started in.
     if (req.outside === undefined)
       throw refused(
         `${where}: this conversation started outside project ${req.workspace}, in ${elsewhere}`,
@@ -5262,8 +4262,6 @@ export async function importAgent(
         ],
       },
     );
-  // D56 item 8: never two writers on one conversation; the holder, by
-  // pid, when the runtime's records name one.
   const holder = getRuntime(runtime)?.openPid?.(c.id, d.env) ?? null;
   if (holder !== null)
     throw new AgentError(openInMessage(holder), {
@@ -5277,9 +4275,7 @@ export async function importAgent(
   const id = req.id ?? freeId(d, req.persona);
   if (readRecord(d.stateDir(), id))
     throw refused(`${where}: agent ${id} exists; give this one another --id`);
-  // AG-17.1c: the conversation keeps its own model unless one is picked.
   const model = req.model ?? c.model;
-  // D65 v2: bringing back a conversation Den removed keeps its link.
   const was = listRemovedRecords(d.stateDir()).find(
     (r) => r.resumeToken === c.id && r.workspace === req.workspace,
   );
@@ -5294,8 +4290,6 @@ export async function importAgent(
       ...(req.model !== undefined && req.version !== undefined
         ? { version: req.version }
         : {}),
-      // A model picked on the page is checked against the catalog; the
-      // conversation's own is taken as it ran.
       ...(req.model !== undefined ? { strict: true } : {}),
       ...(req.repo !== undefined
         ? { repo: req.repo }
@@ -5309,19 +4303,15 @@ export async function importAgent(
   );
 }
 
-// ── stop, resume ────────────────────────────────────────────────────────────
 
-/** The code of a refusal naming another workspace's agent. */
 export const NOT_IN_WORKSPACE = "not_in_workspace";
 
-/** Agent `id`'s record; with `ws`, only when it is that workspace's. */
 export function agentRecord(
   d: AgentsResolved,
   id: string,
   ws?: string,
 ): AgentRecord {
   const found = readRecord(d.stateDir(), id);
-  // Another workspace's agent is, from this one, no agent at all.
   if (!found) throw refused(`no agent "${id}"`, [], 404);
   const rec = healModel(d, found);
   if (ws && ws !== rec.workspace)
@@ -5332,11 +4322,6 @@ export function agentRecord(
   return rec;
 }
 
-/**
- * Name agent `id` (AG-4b: a person double-clicked its tab): `name` as
- * checkDisplayName takes it; null or blank clears it. The id never
- * changes. A usage error (400) when the name isn't one.
- */
 export function renameAgent(
   d: AgentsResolved,
   id: string,
@@ -5353,7 +4338,6 @@ export function renameAgent(
   const next: AgentRecord = { ...rec };
   if (checked) {
     next.displayName = checked;
-    // AG-4b: the latest rename wins, Den's or the runtime's.
     next.displayNameAt = new Date().toISOString();
   } else {
     delete next.displayName;
@@ -5365,20 +4349,12 @@ export function renameAgent(
 
 const REPO_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/;
 
-/** D65 v2: a repo name (as Den's services list it), checked. */
 export function checkRepoName(v: unknown): string {
   if (typeof v !== "string" || !REPO_RE.test(v.trim()))
     throw usage("repo must be a repo's name (as the Services page shows it)");
   return v.trim();
 }
 
-/**
- * Gap 7 (0.4.48): where an agent started with no folder works: the repo
- * it is started for (refused when the project hasn't it), else the folder
- * its record has (`agents folder`, a stop and start), else the repo it is
- * linked to, else the project's first repo. A project with no repos, or
- * `repo: null` (None): undefined, the project's own folder.
- */
 export function defaultAgentFolder(
   d: AgentsResolved,
   ws: string,
@@ -5398,9 +4374,6 @@ export function defaultAgentFolder(
     return dir;
   }
   if (repo === null) return undefined;
-  // The folder its record has, while it is one of this project's (a move
-  // keeps the old project's). One left in the project's top folder (gap
-  // 7's bug) moves to a repo.
   const top = path.resolve(d.workspaceDir(ws));
   if (
     prev?.workspace === ws &&
@@ -5415,23 +4388,13 @@ export function defaultAgentFolder(
   return undefined;
 }
 
-/**
- * SRV-P1 (0.4.48, den#135): what an agent's agent_create asks. Any agent
- * may ask (the person's Allow is the gate): a project's agent for its own
- * project, the server agent for any.
- * The check says exactly what the Allow starts; the args it returns are
- * the ones the run takes, checked again then.
- */
 export type AgentCreateCheck =
   | {
       ok: true;
       summary: string;
-      /** The summary's parts, for the Allow dialog to word in its language. */
       params: Record<string, string>;
       details: string[];
-      /** Issue 205: one message key per details line. */
       detailKeys: DetailKey[];
-      /** Issue 1328: it starts outside the sandbox: the person's own Allow. */
       personOnly?: boolean;
       args: AgentCreateArgs;
     }
@@ -5445,7 +4408,6 @@ export interface AgentCreateArgs {
   mode: PermissionIntent;
   repo?: string;
   folder?: string;
-  /** Issue 1328: asked for knowing it starts outside the sandbox. */
   sandboxOff?: boolean;
 }
 
@@ -5456,15 +4418,9 @@ const INTENT_RANK: Record<PermissionIntent, number> = {
   all: 3,
 };
 
-/**
- * SRV-P1: checks an agent_create ask. The mode is the project's (its
- * own, else the install's) or stricter; with none set, only ask. A repo
- * or a folder, not both; with neither, gap 7's folder (agents start's).
- */
 export function checkAgentCreate(
   d: AgentsResolved,
   raw: Record<string, unknown>,
-  /** Who asked: a project's agent asks for its own project only. */
   who: { agent?: string; project?: string } = {},
 ): AgentCreateCheck {
   const no = (error: string): AgentCreateCheck => ({ ok: false, error });
@@ -5558,12 +4514,6 @@ export function checkAgentCreate(
   }
 }
 
-/**
- * Issue 1328: whether the agent agent_create starts would be outside the
- * sandbox, for the id startAgent picks, the same way: the name's
- * (namedIdChoice), else the persona's (defaultId). The run checks again,
- * so an id that changes between ask and Allow is caught there.
- */
 function createSandboxOff(
   d: AgentsResolved,
   ws: string,
@@ -5577,10 +4527,6 @@ function createSandboxOff(
   return newAgentSandboxOff(d.agentsConfig(), [id]);
 }
 
-/**
- * Issue 1328: whether the agent agent_import makes of `persona` would start
- * outside the sandbox (the id it gets, as importAgent picks it).
- */
 export function importSandboxOff(
   d: AgentsResolved,
   persona: string,
@@ -5588,7 +4534,6 @@ export function importSandboxOff(
   return newAgentSandboxOff(d.agentsConfig(), [freeId(d, persona)]);
 }
 
-/** SRV-P1: on Allow, starts it as `agents start` does. */
 export async function createAgent(
   d: AgentsResolved,
   raw: Record<string, unknown>,
@@ -5598,7 +4543,6 @@ export async function createAgent(
 > {
   const c = checkAgentCreate(d, raw);
   if (!c.ok) return c;
-  // Issue 1328: asked for in the sandbox, it now starts outside it.
   if (c.personOnly && raw.sandboxOff !== true)
     return { ok: false, error: SANDBOX_OFF_SINCE_ASK };
   const a = c.args;
@@ -5620,7 +4564,6 @@ export async function createAgent(
   };
 }
 
-/** Whether `dir` is a folder of project `ws`'s (startFolder's check). */
 function inProject(d: AgentsResolved, ws: string, dir: string): boolean {
   try {
     startFolder(d, ws, dir);
@@ -5630,7 +4573,6 @@ function inProject(d: AgentsResolved, ws: string, dir: string): boolean {
   }
 }
 
-/** D65 v2: workspace `ws`'s repos, by name, with their folders. */
 export function workspaceRepoFolders(
   d: AgentsResolved,
   ws: string,
@@ -5642,17 +4584,11 @@ export function workspaceRepoFolders(
       if (!out.has(repo)) out.set(repo, s.path);
     }
   } catch {
-    /* a workspace whose services can't be read: none */
+    /* empty */
   }
   return out;
 }
 
-/**
- * D65 v2: the repo a folder proposes: the repo whose folder holds it (the
- * deepest), else a repo of the workspace whose name is one of its folder
- * names (a worktree, a clone elsewhere). Only a proposal, made once at
- * start, bring-in or the one-time migration: display never asks it.
- */
 export function proposeRepo(
   d: AgentsResolved,
   ws: string,
@@ -5671,7 +4607,6 @@ export function proposeRepo(
   return [...repos.keys()].find((r) => parts.has(r));
 }
 
-/** D65 v2: a new record's project and repo (see StartRequest.repo). */
 function linkFields(
   d: AgentsResolved,
   ws: string,
@@ -5696,11 +4631,6 @@ function linkFields(
   };
 }
 
-/**
- * Gap 7 (0.4.48): a stopped agent's folder: a repo of its project, or a
- * folder in it (startFolder's checks). Its conversation stays behind (it
- * belongs to the old folder): the next start is a new one there.
- */
 export function setAgentFolder(
   d: AgentsResolved,
   id: string,
@@ -5726,7 +4656,6 @@ export function setAgentFolder(
   return next;
 }
 
-/** Gap 7: the folder `to` names in project `ws`, and the repo it is. */
 function folderTarget(
   d: AgentsResolved,
   ws: string,
@@ -5747,10 +4676,8 @@ function folderTarget(
   return { dir, ...(repo ? { repo } : {}) };
 }
 
-/** A details line as a message key with its words (the page's t()). */
 export type { DetailKey };
 
-/** Issue 205: "Agent: name (id), project p", as a Review line. */
 function agentLine(shown: string, id: string, project: string): ReviewLine {
   return shown !== id
     ? rl(`Agent: ${shown} (${id}), project ${project}`, "ap.det.agent.whoId", {
@@ -5764,34 +4691,16 @@ function agentLine(shown: string, id: string, project: string): ReviewLine {
       });
 }
 
-/** SRV-P4: a held write's check (project_mode, agent_folder). */
 export type HeldOpCheck<A> =
   | {
       ok: true;
-      /**
-       * Only the person's own Allow runs it: no auto-allow setting (Vision
-       * 11-14: a project_mode that loosens).
-       */
       personOnly?: boolean;
       summary: string;
-      /** The summary's parts, for the Allow dialog to word in its language. */
       params: Record<string, string>;
       details: string[];
-      /**
-       * One per details line: its message key and words, for the Allow
-       * dialog to show in the person's language (the line itself when null).
-       */
       detailKeys?: (DetailKey | null)[];
       args: A;
-      /**
-       * Issue 199: the project's agents with a mode of their own, which
-       * won't follow it (the Allow dialog names them).
-       */
       ownMode?: OwnModeAgent[];
-      /**
-       * Issue 199: what the person may turn on as they Allow (off by
-       * default; an agent's ask never sets one): "follow".
-       */
       choices?: string[];
     }
   | { ok: false; error: string };
@@ -5799,20 +4708,14 @@ export type HeldOpCheck<A> =
 export interface ProjectModeArgs {
   project: string;
   mode: PermissionIntent | null;
-  /** Issue 199: also clear its agents' own mode (the person's choice). */
   follow?: true;
 }
 
-/** Issue 199: an agent with a mode of its own (an override). */
 export interface OwnModeAgent {
   agent: string;
   mode: PermissionIntent;
 }
 
-/**
- * Issue 199: project `ws`'s agents that take a mode from Den, split into
- * those that follow its mode and those with their own (an override), by id.
- */
 export function projectAgentModes(
   d: AgentsResolved,
   ws: string,
@@ -5830,11 +4733,6 @@ export function projectAgentModes(
   return { following, ownMode };
 }
 
-/**
- * Issue 225: every agent of project `ws` with a mode of its own follows
- * the project again (its own setting is cleared). The agents cleared, with
- * the mode each had. A running one moves at Den's next mode check.
- */
 export function followProjectMode(
   d: AgentsResolved,
   ws: string,
@@ -5844,24 +4742,15 @@ export function followProjectMode(
   return ownMode;
 }
 
-/** Issue 225: one agent's mode on the project's settings. */
 export interface ProjectAgentMode {
   agent: string;
   name?: string;
-  /** The mode it runs in now (or at its next start), and from where. */
   mode: PermissionIntent;
   source: ModeSource;
-  /** Running in another mode until it restarts (its process's flag). */
   running?: PermissionIntent;
   stopped?: true;
 }
 
-/**
- * Issue 225: project `ws`'s mode, the install's, and each of its agents'
- * mode with where it comes from: what Settings › Project shows. The same
- * resolver as every start (effectiveMode), and the running process's own
- * flag (running-mode.ts) when it differs.
- */
 export async function projectModeView(
   d: AgentsResolved,
   ws: string,
@@ -5871,7 +4760,6 @@ export async function projectModeView(
   mode: PermissionIntent | null;
   install: PermissionIntent | null;
   agents: ProjectAgentMode[];
-  /** How many have a mode of their own. */
   own: number;
 }> {
   const mode = workspacePermissionOf(d, ws) ?? null;
@@ -5911,12 +4799,6 @@ export async function projectModeView(
   };
 }
 
-/**
- * SRV-P4 (0.4.48): checks a project_mode ask: a project's mode, or none
- * (null). A project's agent asks for its own project; Den's agent for any.
- * Running agents switch after their current turn, in the same conversation
- * (Den's mode check).
- */
 export function checkProjectMode(
   d: AgentsResolved,
   raw: Record<string, unknown>,
@@ -5950,8 +4832,6 @@ export function checkProjectMode(
       return no(`project ${ws}'s mode is already ${mode ?? "none"}`);
     const from = now ?? "none";
     const to = mode ?? "none";
-    // What agents start in before and after. With none, the install's;
-    // before, else ask; after, else their persona's (any: count it wide).
     const install = installPermissionOf(d);
     const before = INTENT_RANK[now ?? install ?? DEFAULT_INTENT];
     const after = mode ?? install;
@@ -5959,19 +4839,12 @@ export function checkProjectMode(
       (after === undefined ? INTENT_RANK.all + 1 : INTENT_RANK[after]) > before;
     const warn = `This lets agents in ${ws} act without asking you.`;
     const line = `set project ${ws}'s mode: ${from} → ${to}`;
-    // Issue 199: the agents with their own mode keep it, unless the
-    // person also makes them follow.
     const { ownMode } = projectAgentModes(d, ws);
     const follow = ownMode.length > 0 && raw.follow === true;
-    // Issue 225: the Allow offers to make them follow; for one whose own
-    // mode is stricter than the project's, that widens what it may do, so
-    // the ask is the person's own Allow (issue 160), never run unseen.
     const rankAfter =
       after === undefined ? INTENT_RANK.all + 1 : INTENT_RANK[after];
     const widensOwn = ownMode.some((o) => rankAfter > INTENT_RANK[o.mode]);
-    // One list for the line and its key: the same in every language.
     const ownList = ownMode.map((o) => `${o.agent} (${o.mode})`).join(", ");
-    // Each line in English, with its key for the Allow dialog's language.
     const lines: [string, DetailKey][] = [
       ...(loosens
         ? [
@@ -6030,11 +4903,6 @@ export function checkProjectMode(
   }
 }
 
-/**
- * SRV-P4: on Allow, saves it. Issue 199: with "follow", its agents' own
- * mode is cleared too; the answer names who follows the project now and
- * who keeps a mode of their own (when it has agents).
- */
 export async function runProjectMode(
   d: AgentsResolved,
   raw: Record<string, unknown>,
@@ -6062,10 +4930,6 @@ export async function runProjectMode(
   };
 }
 
-/**
- * Issue 335: project `ws`'s extra MCP servers as Settings shows them:
- * names and urls only, never a bearer or its ref.
- */
 export function projectMcpView(
   d: AgentsResolved,
   ws: string,
@@ -6079,11 +4943,6 @@ export function projectMcpView(
   };
 }
 
-/**
- * Issues 335, 352: the project a project_mcp_* ask is for, checked: a
- * project (never Den's own agent's place) that exists, and, when a
- * project's agent asks, its own.
- */
 function projectMcpTarget(
   d: AgentsResolved,
   raw: Record<string, unknown>,
@@ -6110,11 +4969,6 @@ function projectMcpTarget(
   return { ok: true, ws };
 }
 
-/**
- * Issue 352: a project_mcp_add or _update ask as its check reads it. The
- * queue checks a request again on Allow with the args the first check
- * gave (`{ project, server }`); an agent asks with them flat.
- */
 function flatMcpArgs(raw: Record<string, unknown>): Record<string, unknown> {
   const sv = raw.server;
   if (!sv || typeof sv !== "object" || Array.isArray(sv)) return raw;
@@ -6127,7 +4981,6 @@ function flatMcpArgs(raw: Record<string, unknown>): Record<string, unknown> {
   };
 }
 
-/** Issue 352: project `ws`'s server `name`, or why not. */
 function projectMcpServerOf(
   d: AgentsResolved,
   ws: string,
@@ -6146,13 +4999,6 @@ export interface ProjectMcpAddArgs {
   server: ProjectMcpServer;
 }
 
-/**
- * Issue 335: checks a project_mcp_add ask: one more HTTP MCP server for a
- * project's agents, its bearer the name of a secrets.refs entry that is
- * set. Always the person's own Allow: it gives agents new tools and sends
- * a bearer somewhere new. A project's agent asks for its own project;
- * Den's agent for any.
- */
 export function checkProjectMcpAdd(
   d: AgentsResolved,
   raw: Record<string, unknown>,
@@ -6217,7 +5063,6 @@ export function checkProjectMcpAdd(
   }
 }
 
-/** Issue 335: on Allow, adds it (checked again); names and urls back. */
 export async function runProjectMcpAdd(
   d: AgentsResolved,
   raw: Record<string, unknown>,
@@ -6232,7 +5077,6 @@ export async function runProjectMcpAdd(
   return { ok: true, ...projectMcpView(d, ws) };
 }
 
-/** Issue 1480: project `ws`'s `agents.event_feeds` as written (a list). */
 function feedEntries(d: AgentsResolved, ws: string): Record<string, unknown>[] {
   const raw = d.workspaceEventFeeds(ws);
   return Array.isArray(raw)
@@ -6246,7 +5090,6 @@ function feedEntries(d: AgentsResolved, ws: string): Record<string, unknown>[] {
 const feedNameOf = (e: Record<string, unknown>) =>
   typeof e.name === "string" ? e.name.trim() : "";
 
-/** Issue 1480: a checked feed as workspaces.yml spells it. */
 function feedEntry(f: AppFeedConfig): Record<string, unknown> {
   return {
     name: f.name,
@@ -6258,7 +5101,6 @@ function feedEntry(f: AppFeedConfig): Record<string, unknown> {
   };
 }
 
-/** Issue 1480: the ids of project `ws`'s agents. */
 export function projectAgentIds(d: AgentsResolved, ws: string): string[] {
   return listRecords(d.stateDir())
     .filter((r) => r.workspace === ws)
@@ -6266,11 +5108,6 @@ export function projectAgentIds(d: AgentsResolved, ws: string): string[] {
     .sort();
 }
 
-/**
- * Issue 1480 (Reviewer C): Den's own addresses and its Hub's: web.url,
- * the address Den's own tools dial, the edge's domains, and Hub's
- * addresses. Each part best effort: one that can't be read is left out.
- */
 async function ownFeedAddresses(d: AgentsResolved): Promise<FeedOwnAddresses> {
   const hosts: string[] = [];
   const ports: number[] = [];
@@ -6282,27 +5119,26 @@ async function ownFeedAddresses(d: AgentsResolved): Promise<FeedOwnAddresses> {
       if (port)
         ports.push(Number(x.port || (x.protocol === "https:" ? 443 : 80)));
     } catch {
-      /* not an address */
+      /* empty */
     }
   };
   try {
     add(d.webUrl());
   } catch {
-    /* unset */
+    /* empty */
   }
   try {
-    // Den's own dial: its port on this machine.
     const base = new URL(d.denBase());
     ports.push(Number(base.port || 80));
   } catch {
-    /* unset */
+    /* empty */
   }
   try {
     const hub = await d.hub();
     add(hub?.url);
     add(hub?.mcpUrl);
   } catch {
-    /* no Hub */
+    /* empty */
   }
   let domains: string[] = [];
   try {
@@ -6310,7 +5146,6 @@ async function ownFeedAddresses(d: AgentsResolved): Promise<FeedOwnAddresses> {
   } catch {
     domains = [];
   }
-  // The dial's host is this machine: only its port is refused there.
   return {
     hosts: hosts.filter((h) => !/^(localhost|127\.|::1$)/.test(h)),
     domains,
@@ -6323,14 +5158,6 @@ export interface EventFeedAddArgs {
   feed: AppFeedConfig;
 }
 
-/**
- * Issue 1480: checks a project_event_feed_add ask: one more app event
- * feed for one of the project's agents (agents.event_feeds), its bearer
- * the name of a secrets.refs entry, never a value (a refusal never echoes
- * it). The approval policy places it (issue 1391): routine on a personal
- * install, the person's Allow on a strict one. A project's agent asks for
- * its own project; Den's agent for any.
- */
 export async function checkEventFeedAdd(
   d: AgentsResolved,
   raw: Record<string, unknown>,
@@ -6344,7 +5171,6 @@ export async function checkEventFeedAdd(
     const t = projectMcpTarget(d, raw, who, "project_event_feed_add", "add to");
     if (!t.ok) return t;
     const ws = t.ws;
-    // The queue's check on Allow gets the args the first check gave.
     const fv = raw.feed;
     const src =
       fv && typeof fv === "object" && !Array.isArray(fv)
@@ -6363,15 +5189,11 @@ export async function checkEventFeedAdd(
       return no(`agent: "${feed.agent}" is not one of project ${ws}'s agents`);
     if (feedEntries(d, ws).some((e) => feedNameOf(e) === feed.name))
       return no(`project ${ws} already has an event feed "${feed.name}"`);
-    // Reviewer C: never Den itself or its Hub.
     const own = await (d.feedOwnAddresses ?? (() => ownFeedAddresses(d)))();
     const self =
       feedSelfProblem(feed.url, "url", own) ??
       (feed.listUrl ? feedSelfProblem(feed.listUrl, "list_url", own) : null);
     if (self) return no(self);
-    // Lane 1: this machine or a private network is the person's own Allow
-    // (app_feed_read would read local services); one checked public is
-    // written public_only, and resolved again at each connect.
     const urls = [feed.url, ...(feed.listUrl ? [feed.listUrl] : [])];
     const local = (
       await Promise.all(urls.map((u) => feedAddressLocal(u, d.feedLookup)))
@@ -6403,8 +5225,6 @@ export async function checkEventFeedAdd(
     ];
     return {
       ok: true,
-      // Lane 1: Den sends that stored secret to the feed's url, so an add
-      // with a bearer widens: the person's own Allow on every install.
       ...(feed.bearer || local ? { personOnly: true } : {}),
       summary: `add event feed ${feed.name} (${feed.url}) for ${feed.agent} in project ${ws}`,
       params: {
@@ -6422,7 +5242,6 @@ export async function checkEventFeedAdd(
   }
 }
 
-/** Issue 1480: on Allow (or at once), adds it, checked again. */
 export async function runEventFeedAdd(
   d: AgentsResolved,
   raw: Record<string, unknown>,
@@ -6432,15 +5251,12 @@ export async function runEventFeedAdd(
       ok: true;
       project: string;
       name: string;
-      /** What was written: Undo takes out only this. */
       added: Record<string, unknown>;
     }
   | { ok: false; error: string }
 > {
   const c = await checkEventFeedAdd(d, raw);
   if (!c.ok) return c;
-  // As gate_settings_set: one that needs the person's own Allow never
-  // runs by the policy.
   if (c.personOnly && asked?.decidedBy?.startsWith("auto:") === true)
     return {
       ok: false,
@@ -6458,11 +5274,6 @@ export interface EventFeedRemoveArgs {
   name: string;
 }
 
-/**
- * Issue 1480: checks a project_event_feed_remove ask: take one of a
- * project's app event feeds out (its agent gets no more lines from it).
- * Placed as the add is.
- */
 export function checkEventFeedRemove(
   d: AgentsResolved,
   raw: Record<string, unknown>,
@@ -6503,7 +5314,6 @@ export function checkEventFeedRemove(
   }
 }
 
-/** Issue 1480: on Allow (or at once), removes it, checked again. */
 export async function runEventFeedRemove(
   d: AgentsResolved,
   raw: Record<string, unknown>,
@@ -6512,7 +5322,6 @@ export async function runEventFeedRemove(
       ok: true;
       project: string;
       name: string;
-      /** What was taken out, when Den could read it: Undo puts it back. */
       removed: Record<string, unknown> | null;
     }
   | { ok: false; error: string }
@@ -6526,8 +5335,6 @@ export async function runEventFeedRemove(
     ws,
     all.filter((e) => feedNameOf(e) !== c.args.name),
   );
-  // Only a feed Den can read comes back by Undo: an entry it couldn't
-  // read may hold anything, so none of it is kept in the result.
   const ok = gone ? checkAppFeed(gone) : null;
   return {
     ok: true,
@@ -6537,12 +5344,6 @@ export async function runEventFeedRemove(
   };
 }
 
-/**
- * Issue 1480: the bell's Undo of a feed added or removed without asking
- * (a personal install, issue 1391). Only what ran by the policy; only
- * while the feed is as it left it: an added one still the same, a
- * removed one's name still free.
- */
 export function undoEventFeed(
   d: AgentsResolved,
   approval: {
@@ -6612,12 +5413,6 @@ export interface ProjectMcpRemoveArgs {
   name: string;
 }
 
-/**
- * Issue 352: checks a project_mcp_remove ask: take one of a project's
- * extra MCP servers away from its agents. Always the person's own Allow,
- * as adding one is. A project's agent asks for its own project; Den's
- * agent for any.
- */
 export function checkProjectMcpRemove(
   d: AgentsResolved,
   raw: Record<string, unknown>,
@@ -6658,7 +5453,6 @@ export function checkProjectMcpRemove(
   }
 }
 
-/** Issue 352: on Allow, removes it (checked again); names and urls back. */
 export async function runProjectMcpRemove(
   d: AgentsResolved,
   raw: Record<string, unknown>,
@@ -6678,17 +5472,9 @@ export async function runProjectMcpRemove(
 
 export interface ProjectMcpUpdateArgs {
   project: string;
-  /** The server as it will be: same name, its new url and bearer. */
   server: ProjectMcpServer;
 }
 
-/**
- * Issue 352: checks a project_mcp_update ask: a new url, a new bearer
- * reference (a secrets.refs name that is set, never a value), or no
- * bearer (`bearer: null`) for one of a project's extra MCP servers.
- * Always the person's own Allow: it sends the agents' calls, and maybe a
- * bearer, somewhere else.
- */
 export function checkProjectMcpUpdate(
   d: AgentsResolved,
   raw: Record<string, unknown>,
@@ -6706,7 +5492,6 @@ export function checkProjectMcpUpdate(
     const f = projectMcpServerOf(d, ws, a.name);
     if (!f.ok) return f;
     const cur = f.server;
-    // `bearer: null` drops it; a name sets it; left out, it stays.
     const noBearer = a.bearer === null;
     const hasUrl = a.url !== undefined && a.url !== null && a.url !== "";
     const hasBearer = a.bearer !== undefined && !noBearer && a.bearer !== "";
@@ -6788,10 +5573,6 @@ export function checkProjectMcpUpdate(
   }
 }
 
-/**
- * Issue 352: on Allow, saves the server as checked (checked again), in
- * its place in the list; names and urls back.
- */
 export async function runProjectMcpUpdate(
   d: AgentsResolved,
   raw: Record<string, unknown>,
@@ -6817,12 +5598,6 @@ export interface AgentFolderArgs {
   folder?: string;
 }
 
-/**
- * SRV-P4 (0.4.48): checks an agent_folder ask: an agent's folder, a repo
- * of its project or a folder in it (gap 7's). A project's agent asks for
- * its own project's agents (itself too: the Allow warns it stops); Den's
- * agent for any. Den's own agent's folder is never moved.
- */
 export function checkAgentFolder(
   d: AgentsResolved,
   raw: Record<string, unknown>,
@@ -6913,7 +5688,6 @@ export function checkAgentFolder(
   }
 }
 
-/** SRV-P4: on Allow, moves it; a running agent is stopped, moved and started fresh. */
 export async function runAgentFolder(
   d: AgentsResolved,
   raw: Record<string, unknown>,
@@ -6958,14 +5732,6 @@ export interface AgentModeArgs {
   project: string;
 }
 
-/**
- * Issue 199: checks an agent_mode ask: clear agent `agent`'s own mode, so
- * it follows its project's again (else the install's, else its
- * persona's). Only ever cleared: a mode of its own is a person's to set.
- * A project's agent asks for its own project's agents; Den's agent for
- * any. One that loosens is the person's own Allow (issue 160: it widens
- * what the agent may do); one that narrows follows the approval policy.
- */
 export function checkAgentMode(
   d: AgentsResolved,
   raw: Record<string, unknown>,
@@ -7063,11 +5829,6 @@ export function checkAgentMode(
   }
 }
 
-/**
- * Issue 199: on Allow, clears its own mode. A running agent is restarted
- * after its turn, on the same conversation, by Den's mode check (`apply`:
- * the web server's applyModesNow), as any mode change is.
- */
 export async function runAgentMode(
   d: AgentsResolved,
   raw: Record<string, unknown>,
@@ -7099,10 +5860,6 @@ export async function runAgentMode(
   };
 }
 
-/**
- * D65 v2: link the agent to a repo of its project, or to none (null).
- * Its own record, so every restart path keeps it.
- */
 export function setAgentRepo(
   d: AgentsResolved,
   id: string,
@@ -7118,13 +5875,6 @@ export function setAgentRepo(
   return next;
 }
 
-/**
- * den#48 (Vision 11-13): `agents permission <id> <mode>`, a mode a person
- * chose for one agent. It is an override, so it stays through every
- * restart, whatever its project or persona says later; null clears it,
- * and the agent follows its project's mode, else its persona's, again.
- * A running agent takes it at its next start, resume or restart.
- */
 export function setAgentPermission(
   d: AgentsResolved,
   id: string,
@@ -7143,9 +5893,6 @@ export function setAgentPermission(
     next.overrides = [...rest, "permission"];
   } else if (rest.length) next.overrides = rest;
   else delete next.overrides;
-  // Issue 252: `permission` is also the mode its session was started in.
-  // A running agent keeps that one in startedIn until its next launch, so
-  // Den's mode check sees the change and restarts it at its next idle.
   const ran = rec.startedIn ?? rec.permission;
   if (!rec.stoppedAt && ran && ran !== next.permission) next.startedIn = ran;
   else delete next.startedIn;
@@ -7153,7 +5900,6 @@ export function setAgentPermission(
   return next;
 }
 
-/** D65 v2, `agents doctor`: agents on no repo, and those whose repo is gone. */
 export function agentLinkReport(d: AgentsResolved): {
   migrated: string[];
   noRepo: { id: string; project: string }[];
@@ -7178,11 +5924,6 @@ export function agentLinkReport(d: AgentsResolved): {
   return { migrated: m.linked, noRepo, missing };
 }
 
-/**
- * D65 v2's one-time migration: every agent with no project gets its
- * workspace, and the repo its folder proposes. Those it couldn't give a
- * repo are listed (`agents doctor`). Writes only records that change.
- */
 export function migrateAgentLinks(d: AgentsResolved): {
   linked: string[];
   unlinked: string[];
@@ -7225,29 +5966,16 @@ function* linkSteps(
 
 export interface Stopped {
   rec: AgentRecord;
-  /** The session it sent TERM to; undefined when it wasn't running. */
   session?: SessionInfo;
-  /** Its session was still running when the wait ran out. */
   stillStopping?: boolean;
 }
 
-/**
- * Stop: TERM to the agent's session, then wait (up to d.stopWaitMs) until
- * the session has ended, so a resume right after it never finds the agent
- * still running. Still running at the bound: `stillStopping`. With
- * `wait: false` (or d.stopWaitMs 0) it returns once TERM is sent.
- */
 export async function stopAgent(
   d: AgentsResolved,
   id: string,
   ws?: string,
   opts: {
     wait?: boolean;
-    /**
-     * Issue 218: stop only this session. Another one running instead (a
-     * restart from elsewhere replaced it) is left alone, its token too,
-     * and the stop throws the host's not-found.
-     */
     only?: string;
   } = {},
 ): Promise<Stopped> {
@@ -7260,12 +5988,8 @@ export async function stopAgent(
           "not-found",
           `agent ${rec.id} changed while this waited; nothing stopped`,
         );
-      // Its token stops working before the session is asked to end.
       revokeAgentTokens(d.stateDir(), rec.id);
       let live = Boolean(s && !s.exited);
-      // Review M2 (0.4.46): it may end on its own between the list and the
-      // kill. The host then refuses ("exited"): stopped is what was asked
-      // for, so that is a success, with nothing to wait for.
       if (live)
         try {
           await c.kill(s!.ref.id, "TERM");
@@ -7288,8 +6012,6 @@ export async function stopAgent(
           await new Promise((r) => setTimeout(r, EXIT_POLL_MS));
         }
       }
-      // Issue 1325: its temp folder goes once its session has (one still
-      // stopping: noteEnded takes it when the host lists it exited).
       if (!stillStopping && next.sessionTmp) {
         removeSessionTmp(next.sessionTmp, d.sessionTmpBase);
         delete next.sessionTmp;
@@ -7305,37 +6027,13 @@ export async function stopAgent(
 }
 
 export interface Resumed extends Started {
-  /** Never prompted: started afresh under the same conversation id. */
   fresh: boolean;
-  /**
-   * Issue 658: started fresh with its last handoff as the first prompt
-   * (its conversation was never written): the handoff's file.
-   */
   fromHandoff?: string;
-  /**
-   * Issue 658: its runtime refused the same conversation id both ways
-   * and none was ever written, so it started a new conversation.
-   */
   newConversation?: boolean;
-  /**
-   * Issue 216: another request restarted it while this one waited, so
-   * this one didn't restart it again. `at`: when that session started.
-   */
   already?: { at: string; note: string };
-  /**
-   * Issue 923: its rotation was ready, so the restart relaunched it from
-   * its handoff in a new conversation (why it rotated, where it was kept).
-   */
   relaunched?: { why: string; handoff: string };
 }
 
-/**
- * Issue 923: relaunch agent `id` from its handoff when its rotation is
- * ready (due, the handoff passes) and Den may relaunch it (on_due auto,
- * or a person asked for Relaunch now), as resumeOrRelaunch does.
- * Undefined otherwise: on ask the resume is refused and the person is
- * told (notBackAfterRestart); not ready, it resumes as before.
- */
 async function relaunchIfReady(
   d: AgentsResolved,
   id: string,
@@ -7356,16 +6054,10 @@ async function relaunchIfReady(
   };
 }
 
-/** Issue 216: what a restart says when another request already did it. */
 export function alreadyRestartedNote(at: string): string {
   return `restarted by another request at ${new Date(at).toLocaleString()}; same conversation`;
 }
 
-/**
- * The grants a resume serves (AG-14): the ones the agent had, never more
- * than agents.<id>.grants gives now (a grant taken out of the config is
- * gone). A record from before 0.4.8 has none noted: the config's.
- */
 export function resumeGrants(
   rec: AgentRecord,
   cfg: ResolvedAgentsConfig,
@@ -7375,12 +6067,6 @@ export function resumeGrants(
   return rec.grants.filter((g) => now.includes(g));
 }
 
-/**
- * D56 item 5: why agent `rec` can't resume now, or null. Its folder must
- * still be there and be the one its conversation ran in (when the runtime
- * can tell); and no other live process may have that conversation open
- * (Den's own sessions, `denPids`, aside).
- */
 function resumeWhereRefusal(
   d: AgentsResolved,
   rt: ReturnType<typeof runtimeFor>,
@@ -7412,16 +6098,12 @@ export async function resumeAgent(
     const rec = agentRecord(d, id, ws);
     syncCatalog(d);
     const rt = runtimeFor(rec.runtime);
-    // AG-14.2: never a resume that would start a new conversation instead.
     const why = resumeRefusal(rec);
     if (why)
       throw refused(why, [
         `Start fresh: ${d.cli} agents start -w ${rec.workspace} --persona ${rec.persona} --id ${rec.id}`,
       ]);
-    // den#4: a rotated conversation ends there; its role relaunches from
-    // the handoff, in a fresh one.
     const rot = rotationOf(d, rec);
-    // D28: on_due off: nothing happens, its conversation goes on.
     if (rot?.ready && rot.onDue !== "off")
       throw new AgentError(
         `agent ${rec.id} rotated after ${reasonText(rot.due!, rot.compactions)}: its conversation is not resumed`,
@@ -7447,7 +6129,6 @@ export async function resumeAgent(
         throw refused(`agent ${rec.id} is running (${old.name})`, [
           `Attach: ${d.cli} sessions attach ${old.name}`,
         ]);
-      // D56 item 5: only where it started, and only with no other writer.
       const no = resumeWhereRefusal(
         d,
         rt,
@@ -7479,8 +6160,6 @@ export async function resumeAgent(
         },
         rt.id,
       );
-      // Resume in the cwd the agent had, wherever the workspace points now.
-      // D24 (and D25: a rename since) the name peers see it by.
       const peerName = peerSessionName(d.cli, rec.workspace, rec);
       const hub = await agentHub(d, rec.workspace);
       const at = {
@@ -7490,22 +6169,7 @@ export async function resumeAgent(
         worktree: rec.cwd,
         ...(rec.resumeToken ? { resumeToken: rec.resumeToken } : {}),
       };
-      // 0.4.8: the runtime's own resume first, whenever this token was
-      // launched (the record says so), its conversation is on disk, the last
-      // session was prompted, or the host no longer lists it. Only a record
-      // from before 0.4.8 whose session nobody prompted starts afresh under
-      // the same id.
       const token = rec.resumeToken;
-      // A runtime that can tell (den-claude: its transcript) decides first:
-      // a conversation on disk resumes. Else a last session someone typed
-      // into resumes, unless what was typed was the answer to its folder-
-      // trust question (issue 659 noted it): nothing was written then.
-      // Issue 658: a relaunch from a handoff the runtime never wrote is no
-      // conversation (issue 631's rule holds only where the runtime can't
-      // tell). Without that, the record decides: launched on this token, a
-      // relaunch from a handoff, or a session the host lost. Whatever is
-      // chosen, the runtime's own answer ("no conversation found") is the
-      // backstop below, and a conversation never written is never a 502.
       const onDisk =
         rt.conversationExists && token
           ? rt.conversationExists(token, d.env)
@@ -7518,8 +6182,6 @@ export async function resumeAgent(
             Boolean(old.prompted)
           : onDisk ||
             (Boolean(old?.prompted) && !rec.trustAsked && !rec.trustDeclined);
-      // Issue 658: a fresh start carries the agent's last handoff, when one
-      // is on file, as its first prompt.
       const handoff = rt.firstPrompt ? newestHandoff(input.filesDir) : null;
       let usedHandoff: string | undefined;
       const launchAs = (asFresh: boolean, newId = false) => {
@@ -7536,15 +6198,12 @@ export async function resumeAgent(
               }
             : {}),
         };
-        // A fresh launch says its conversation id (resumeToken); a resume
-        // keeps the one it had.
         const out = launchOrThrow<
           (Omit<LaunchOutput, "resumeToken"> & { resumeToken?: string }) | null
         >(() => (asFresh ? rt.launch(fresh) : rt.resume!(at)));
         if (!out) throw refused(`agent ${rec.id} has nothing to resume`);
         usedHandoff = asFresh && handoff ? handoff.file : undefined;
         writeRuntimeFiles(input.filesDir, out.files);
-        // den#4: the same conversation keeps its count.
         launchRotation(
           input.filesDir,
           newId ? (out.resumeToken ?? token) : token,
@@ -7585,7 +6244,6 @@ export async function resumeAgent(
               cwd: rec.cwd,
               peerName,
               ...(token ? { launched: true } : {}),
-              // Issue 658: a new conversation, when the id was refused.
               ...(newId && out.resumeToken
                 ? { resumeToken: out.resumeToken }
                 : {}),
@@ -7616,9 +6274,6 @@ export async function resumeAgent(
       let fresh = !known && Boolean(token);
       let newConversation = false;
       let r = await run(fresh, old);
-      // It exited at once saying the other way was the right one: try that,
-      // once. A resume with nothing to continue starts fresh under the same
-      // id; a fresh start whose id is taken resumes it.
       const said = r.early?.said ?? "";
       const other = fresh
         ? rt.launchFailures?.idInUse?.test(said)
@@ -7626,16 +6281,11 @@ export async function resumeAgent(
       if (r.early && other && token) {
         const first = r;
         fresh = !fresh;
-        // The first try's token goes with its session.
         revokeAgentTokens(d.stateDir(), rec.id);
         r = await run(
           fresh,
           (await c.list()).find((x) => x.ref.id === first.info.ref.id),
         );
-        // Issue 658: refused both ways, and its runtime never wrote the
-        // conversation: there is nothing to lose. A new conversation (a
-        // new id), with its handoff when one is on file. Never a 502 for
-        // a conversation that doesn't exist.
         if (r.early && onDisk === false) {
           const second = r;
           fresh = true;
@@ -7659,8 +6309,6 @@ export async function resumeAgent(
             },
           );
       }
-      // Issue 658: handoff.md, once a fresh start began from it, is kept
-      // aside (as a relaunch does), so the next rotation needs a new one.
       const from = fresh && !r.early ? usedHandoff : undefined;
       if (from && from === handoffFile(input.filesDir))
         try {
@@ -7669,7 +6317,7 @@ export async function resumeAgent(
             `${new Date().toISOString().replace(/[:.]/g, "-")}-${token ?? "conversation"}`,
           );
         } catch {
-          /* it stays: the next relaunch reads it again */
+          /* empty */
         }
       return {
         rec: r.next,
@@ -7689,23 +6337,14 @@ export async function resumeAgent(
   });
 }
 
-// ── AG-18: change a running agent's persona ─────────────────────────────────
 
-/** The refusal code while its turn is going and no `when` was given. */
 export const PERSONA_BUSY = "busy";
 
 export interface PersonaRequest {
   persona: string;
-  /** Advanced: another model. Absent: the one it runs (the conversation's). */
   model?: string;
-  /** With model: "latest" or a pinned version. */
   version?: string;
-  /**
-   * Mid-turn: "after-turn" waits until its turn ends, "now" stops it. None:
-   * refused (PERSONA_BUSY) while it works, so a turn is never cut silently.
-   */
   when?: "now" | "after-turn";
-  /** Who asked (a person's sign-in, "cli"), for its record. */
   by?: string;
 }
 
@@ -7713,18 +6352,9 @@ export interface PersonaChanged extends Resumed {
   from: string;
 }
 
-/**
- * What a resume with nothing to continue yet says (AG-14, AG-18): the
- * runtime started fresh under the same conversation id.
- */
 export const FRESH_NOTE =
   "nothing to resume yet; started fresh (same conversation id, folder and scope)";
 
-/**
- * Issue 658: what a Resume that started fresh says: FRESH_NOTE, or that
- * it began from its last handoff, or (its id refused) in a new
- * conversation.
- */
 export function freshNote(s: {
   fromHandoff?: string;
   newConversation?: boolean;
@@ -7739,22 +6369,8 @@ export function freshNote(s: {
       : FRESH_NOTE;
 }
 
-/**
- * How often "after this turn" checks its turn (AG-18). How long: the
- * setting agents.restart_wait_minutes (0.4.48; restartWaitOf).
- */
 export const TURN_POLL_MS = 1_000;
 
-/**
- * Whether agent `rec` is mid-turn: true or false from its runtime (den-
- * claude: its transcript), null when it can't tell. Not running: false.
- * Issue 607: busy comes from the live session, not the transcript alone:
- * a turn last written before that session started was cut with the one
- * that ran it (a terminal host restart), and reads idle.
- * Issue 732: the turn alone. What Den types (Hub comments, notes, the
- * bell's "busy") goes by this: an agent takes typed input while a
- * background shell it started runs. Restarts use agentBusy.
- */
 async function agentTurnBusy(
   d: AgentsResolved,
   rec: AgentRecord,
@@ -7774,7 +6390,7 @@ async function agentTurnBusy(
   try {
     readMaxBytes = d.agentsConfig().turnReadMaxBytes;
   } catch {
-    /* unreadable config: the default */
+    /* empty */
   }
   return rt.turnBusy(rec.resumeToken, d.env, {
     readMaxBytes,
@@ -7782,13 +6398,6 @@ async function agentTurnBusy(
   });
 }
 
-/**
- * Its turn, or a job it left running: for what stops its session (a
- * restart, a persona change, a move, a relaunch). 0.4.48: a turn that
- * ended with a job it started still running under it (a gate in the
- * background) is busy too, so "after its turn" never kills a running
- * gate. Issue 732: never for typing (agentTurnBusy).
- */
 async function agentBusy(
   d: AgentsResolved,
   rec: AgentRecord,
@@ -7803,11 +6412,6 @@ async function agentBusy(
   return (await agentJob(d, rec, live.pid)) !== null;
 }
 
-/**
- * Issue 732: why a wait for agent `rec`'s turn (and jobs) ran out, in
- * honest words: a background job it started, when its turn has ended
- * and a job still runs; else "still working".
- */
 async function stillBusyWhy(
   d: AgentsResolved,
   rec: AgentRecord,
@@ -7828,11 +6432,6 @@ async function stillBusyWhy(
   );
 }
 
-/**
- * Issue 607: when agent `rec`'s live session started (ms): its session
- * host's own start for it, else the record's (its resume's, else its
- * start's). Undefined when none reads.
- */
 function liveSince(s: SessionInfo, rec: AgentRecord): number | undefined {
   for (const t of [s.startedAt, rec.resumedAt, rec.startedAt]) {
     const ms = t ? Date.parse(t) : Number.NaN;
@@ -7841,10 +6440,6 @@ function liveSince(s: SessionInfo, rec: AgentRecord): number | undefined {
   return undefined;
 }
 
-/**
- * 0.4.48: the job agent `rec` left running under its session (the longest
- * running one), or null: none, or its runtime can't tell.
- */
 export async function agentJob(
   d: AgentsResolved,
   rec: AgentRecord,
@@ -7865,10 +6460,6 @@ export async function agentJob(
   return { minutes: Math.round(secs / 60) };
 }
 
-/**
- * Issue 1407: the job agent `rec` left running (the longest running one),
- * with what it runs, for a person; null: none, or its runtime can't tell.
- */
 export async function agentJobDetail(
   d: AgentsResolved,
   rec: AgentRecord,
@@ -7892,7 +6483,6 @@ export async function agentJobDetail(
   };
 }
 
-/** Issue 1407: where one agent of a bulk restart stands, before it waits. */
 export type RestartState = "now" | "turn" | "job" | "unknown";
 export interface RestartPlan {
   id: string;
@@ -7900,23 +6490,15 @@ export interface RestartPlan {
   state: RestartState;
   job?: { command: string; minutes: number };
 }
-/** Issue 1407: how one agent's restart ended (onDone). */
 export interface RestartOutcome {
   id: string;
   workspace: string;
   outcome: "restarted" | "job" | "timedOut" | "failed";
   job?: { command: string; minutes: number };
-  /** timedOut: the minutes it waited for the turn to end. */
   minutes?: number;
   error?: string;
 }
 
-/**
- * Issue 1407: where agent `id` stands for a restart: idle (now), mid-turn
- * (turn), its turn ended with a job it started still running (job, with
- * what and how long), or Den can't tell when its turn ends (unknown). A
- * stopped agent just resumes: now.
- */
 export async function restartStateOf(
   d: AgentsResolved,
   id: string,
@@ -7937,11 +6519,6 @@ export async function restartStateOf(
   return { ...base, state: "now" };
 }
 
-/**
- * How a restart at the agent's next idle that did not happen
- * ended: a job found when its turn ended (job), a wait of `waitedMs` that
- * ran out (timedOut), or anything else (failed, with why).
- */
 export function restartOutcomeOf(
   id: string,
   workspace: string,
@@ -7971,15 +6548,6 @@ export function restartOutcomeOf(
   };
 }
 
-/**
- * Issue 1407: a bulk restart (restart-stale). Each agent is checked first
- * and the answer is per agent (restartStateOf). Those idle or mid-turn
- * restart at their next idle, on the same conversation; a job found when
- * the turn ends is reported (onDone, outcome "job"), never waited out
- * silently. One with a job, or whose turn Den can't read, is not
- * restarted: the person decides (Restart now). Resolves with the plan
- * before anything waits; onDone says how each restart ended.
- */
 export async function restartMany(
   d: AgentsResolved,
   agents: readonly { id: string; workspace: string }[],
@@ -8020,11 +6588,6 @@ export async function restartMany(
   return plan;
 }
 
-/**
- * 0.4.48: a person's Restart at the agent's next idle, while a job it left
- * running still runs: asked first (job_running, with its minutes), never
- * waited out silently. Restart now ends the job.
- */
 export async function askAboutJob(
   d: AgentsResolved,
   id: string,
@@ -8039,10 +6602,6 @@ export async function askAboutJob(
     );
 }
 
-/**
- * Issue 1407: its turn has ended and a job it started still runs: the
- * wait stops (job_running, with what it runs and how long).
- */
 async function jobStopsWait(
   d: AgentsResolved,
   rec: AgentRecord,
@@ -8056,7 +6615,6 @@ async function jobStopsWait(
     );
 }
 
-/** 0.4.48: agents.restart_wait_minutes, in ms (its default if unreadable). */
 export function restartWaitOf(d: AgentsResolved): number {
   try {
     return d.agentsConfig().restartWaitMs;
@@ -8065,7 +6623,6 @@ export function restartWaitOf(d: AgentsResolved): number {
   }
 }
 
-/** Issue 914: agents.rotation_wait_minutes, in ms (its default if unreadable). */
 function rotationWaitOf(d: AgentsResolved): number {
   try {
     return (
@@ -8076,12 +6633,6 @@ function rotationWaitOf(d: AgentsResolved): number {
   }
 }
 
-/**
- * Issue 914: the background work agent `rec` has running under live
- * session `s`: its active helpers (running or idle, of this session) and
- * the jobs it left running (background shells). Empty when its runtime
- * can't tell. Never throws.
- */
 async function leftRunningOf(
   d: AgentsResolved,
   rec: AgentRecord,
@@ -8105,7 +6656,7 @@ async function leftRunningOf(
           ...(h.branch ? { branch: h.branch } : {}),
         });
   } catch {
-    /* its helpers can't be read: none counted */
+    /* empty */
   }
   try {
     if (rt?.jobPattern && s.pid)
@@ -8116,12 +6667,11 @@ async function leftRunningOf(
           what: `a background shell, running ${Math.round((j.secs ?? 0) / 60)} min`,
         });
   } catch {
-    /* no process list: none counted */
+    /* empty */
   }
   return out;
 }
 
-/** Issue 218: agents.lock_wait_minutes, in ms (its default if unreadable). */
 function lockWaitOf(d: AgentsResolved): number {
   try {
     return d.agentsConfig().lockWaitMs ?? LOCK_WAIT_MINUTES_DEFAULT * 60_000;
@@ -8130,12 +6680,6 @@ function lockWaitOf(d: AgentsResolved): number {
   }
 }
 
-/**
- * Review M1, issue 218: one change to agent `id` at a time, in this
- * process and across processes (the CLI beside the web server). Another
- * process's change is waited for up to agents.lock_wait_minutes, then
- * refused with nothing changed.
- */
 async function lockAgent<T>(
   d: AgentsResolved,
   id: string,
@@ -8152,7 +6696,6 @@ async function lockAgent<T>(
   }
 }
 
-/** Why agent `rec` can't change persona (it can't resume), or null. */
 export function personaChangeRefusal(rec: AgentRecord): string | null {
   const rt = getRuntime(rec.runtime);
   if (!rt?.resume)
@@ -8160,16 +6703,6 @@ export function personaChangeRefusal(rec: AgentRecord): string | null {
   return resumeRefusal(rec);
 }
 
-/**
- * AG-18, change persona: Den stops the agent's session and resumes the
- * same conversation with the new persona's launch settings (its role
- * prompt, permission mode, allowed commands). The history stays; so do the
- * id, name, workspace, folder and grants, and the model it runs unless
- * one is given. Mid-turn it never stops a turn unasked: refused with
- * PERSONA_BUSY, or `when` says to wait for the turn's end or stop now.
- * Only a runtime that can resume can. The person's only: callers refuse an
- * agent's token before this.
- */
 export async function changePersona(
   d: AgentsResolved,
   id: string,
@@ -8209,8 +6742,6 @@ export async function changePersona(
       `${where}: Den can't tell when agent ${rec.id}'s turn ends; stop it now instead (--now)`,
     );
   if (req.when !== "after-turn") return switchPersona(d, rec, req, where);
-  // Waiting: marked on the record, so a restart that drops the wait can
-  // say so (cancelStalePersonaChanges); cleared however this ends.
   writeRecord(d.stateDir(), {
     ...rec,
     pendingPersona: {
@@ -8240,13 +6771,6 @@ export async function changePersona(
   }
 }
 
-/**
- * D44, Restart: stop agent `id` and resume the same conversation, so it
- * launches with what it gets now (Hub's tools, for one). `after-turn` (the
- * default) waits for its turn to end; `now` stops it at once. Never cuts a
- * turn otherwise: Den that can't tell when a turn ends refuses after-turn.
- * A stopped agent just resumes. The person's only (callers refuse agents).
- */
 export async function restartAgent(
   d: AgentsResolved,
   id: string,
@@ -8255,15 +6779,7 @@ export async function restartAgent(
   opts: {
     pollMs?: number;
     maxMs?: number;
-    /**
-     * 0.4.48: a person asked. A job the agent left running is asked about
-     * first (job_running) rather than waited for; Restart now ends it.
-     */
     askIfJob?: boolean;
-    /**
-     * Issue 1407: a job found once its turn has ended stops the wait
-     * (job_running, with what it runs), never waited out silently.
-     */
     jobStops?: boolean;
     slot?: () => Promise<() => void>;
   } = {},
@@ -8278,8 +6794,6 @@ export async function restartAgent(
       [],
       422,
     );
-  // Issue 216: the session it runs as now, to tell after the wait whether
-  // another request restarted (or someone stopped) it meanwhile.
   const seen = await withClient(d, async (c) => {
     const s = sessionOf(await c.list(), rec);
     return s && !s.exited ? s : undefined;
@@ -8307,8 +6821,6 @@ export async function restartAgent(
       busy = await agentBusy(d, agentRecord(d, id, ws));
     }
   }
-  // Review M1: stop and resume as one change (not the wait above, so a
-  // person can still stop it while it waits).
   const release = opts.slot ? await opts.slot() : undefined;
   try {
     return await lockAgent(d, rec.id, async () => {
@@ -8317,10 +6829,6 @@ export async function restartAgent(
       sessionOf(await c.list(), cur),
     );
     const live = now && !now.exited ? now : undefined;
-    // Issue 216: a new session, started after this request: another
-    // request restarted it. Done; never a second restart. This holds
-    // when this request saw none at all, too: another restart had
-    // already stopped it then, and resumed it while this one waited.
     if (
       live &&
       live.ref.id !== seen?.ref.id &&
@@ -8328,8 +6836,6 @@ export async function restartAgent(
     )
       return alreadyRestarted(cur, live);
     if (seen) {
-      // It ran when asked and runs no more: someone stopped it (or it
-      // ended). A restart never undoes a stop.
       if (!live)
         throw refused(
           `${where}: agent ${rec.id} stopped while this restart waited; not restarted`,
@@ -8346,8 +6852,6 @@ export async function restartAgent(
         seen ? { only: seen.ref.id } : {},
       );
     } catch (e) {
-      // Issue 218: the session it saw was gone when the stop reached it.
-      // A newer one, started after this request: restarted elsewhere.
       if (!(seen && e instanceof HostError && e.code === "not-found")) throw e;
       const cur = agentRecord(d, rec.id, rec.workspace);
       const now = await withClient(d, async (c) =>
@@ -8362,9 +6866,6 @@ export async function restartAgent(
         throw e;
       return alreadyRestarted(cur, now);
     }
-    // Issue 193 (0.4.57): its session takes longer to end than stop's own
-    // wait. Den stopped it, so Den waits for the stop to finish (at most
-    // agents.restart_wait_minutes), then resumes; never left stopped.
     if (stopped.stillStopping && stopped.session) {
       const mins = Math.round(restartWaitOf(d) / 60_000);
       if (!(await sessionEnded(d, stopped.session.ref.id, restartWaitOf(d)))) {
@@ -8375,11 +6876,8 @@ export async function restartAgent(
         ]);
       }
     }
-    // Issue 124: a resume that fails never leaves it stopped by Den.
     let out: Resumed;
     try {
-      // Issue 923: its rotation is ready, so a resume is bound to be
-      // refused. Den stopped it: it relaunches from its handoff instead.
       out =
         (await relaunchIfReady(d, rec.id, rec.workspace)) ??
         (await resumeAgent(d, rec.id, rec.workspace));
@@ -8403,7 +6901,6 @@ export async function restartAgent(
   }
 }
 
-/** Issue 193: whether host session `ref` has ended, waiting up to `maxMs`. */
 async function sessionEnded(
   d: AgentsResolved,
   ref: string,
@@ -8420,12 +6917,6 @@ async function sessionEnded(
   });
 }
 
-/**
- * Issue 124: Den stopped agent `id` for a restart and it didn't come
- * back. Marked interrupted, not stopped (Resume and restore-on-boot bring
- * it back), and the person is told: an audit row, and a "needs you" item
- * in the bell.
- */
 function notBackAfterRestart(
   d: AgentsResolved,
   id: string,
@@ -8464,14 +6955,10 @@ function notBackAfterRestart(
       link: `/agents?ws=${encodeURIComponent(ws)}`,
     });
   } catch {
-    /* best effort: the audit row and the row's state still say so */
+    /* empty */
   }
 }
 
-/**
- * Issue 124: a stopped agent's restart that failed: as it was before
- * (its stop's time, or none).
- */
 function restoreStopped(
   d: AgentsResolved,
   id: string,
@@ -8484,7 +6971,6 @@ function restoreStopped(
   writeRecord(d.stateDir(), was ? { ...rest, stoppedAt: was } : rest);
 }
 
-/** Issue 216: the result of a restart another request already made. */
 function alreadyRestarted(rec: AgentRecord, live: SessionInfo): Resumed {
   return {
     rec,
@@ -8499,18 +6985,9 @@ function alreadyRestarted(rec: AgentRecord, live: SessionInfo): Resumed {
 export interface Moved {
   rec: AgentRecord;
   from: string;
-  /** Set when it was running: resumed, same conversation, in `to`. */
   resumed?: Resumed;
 }
 
-/**
- * D72: move agent `id` to workspace `to`, keeping its conversation, its
- * folder, its name and its link to services. A stopped agent's record
- * just changes. A running one waits for its turn to end (or `now`), then
- * Den resumes the same conversation in `to`: its tools and token are a
- * workspace's, so they must be the new one's. Nothing typed mid-turn is
- * cut off. Its record from a deleted workspace (D71) moves the same way.
- */
 export async function moveAgent(
   d: AgentsResolved,
   id: string,
@@ -8536,8 +7013,6 @@ export async function moveAgent(
       ...cur,
       workspace: to,
       sessionName: sessionName(d.dist, to, cur.id),
-      // D65 v2: its project is its workspace's (until H5's projects). Its
-      // repo stays only if the new one has it too.
       project: to,
     };
     delete next.peerName;
@@ -8579,7 +7054,6 @@ export async function moveAgent(
       busy = await agentBusy(d, agentRecord(d, id, rec.workspace));
     }
   }
-  // Review M1: stop, move and resume as one change (not the wait above).
   return lockAgent(d, rec.id, async () => {
     await notQuarantined(d, rec.runtime, to);
     const stopped = await stopAgent(d, rec.id, rec.workspace);
@@ -8593,21 +7067,17 @@ export async function moveAgent(
   });
 }
 
-/** D71: a workspace's agents, for its delete to name. */
 export interface WorkspaceAgent {
   id: string;
   name?: string;
   running: boolean;
 }
 
-/** D71: what a workspace delete did with its agents. */
 export interface WorkspaceAgentsDone {
   stopped: string[];
-  /** Moved now (stopped ones), or once their turn ends (`pending`). */
   moved: { id: string; pending: boolean }[];
 }
 
-/** D71: workspace `ws`'s agents, running or not. */
 export async function workspaceAgents(
   d: AgentsResolved,
   ws: string,
@@ -8622,14 +7092,6 @@ export async function workspaceAgents(
   }));
 }
 
-/**
- * D71: before workspace `ws` is deleted, its agents: never left running
- * with no workspace. With none, nothing. Otherwise the person chose:
- *   stop  each running one stops; all are removed (Undo brings one back)
- *   move  each moves to `to` (moveAgent): a stopped one now, a running
- *         one once its turn ends, the same conversation
- * No choice: refused (409, code has_agents), naming them.
- */
 export async function disposeWorkspaceAgents(
   d: AgentsResolved,
   ws: string,
@@ -8656,14 +7118,12 @@ export async function disposeWorkspaceAgents(
         await moveAgent(d, a.id, ws, to, "now");
         done.moved.push({ id: a.id, pending: false });
       } else {
-        // Its turn may be long: it moves when it ends.
-        // Never left behind: if Den can't wait for it, it stops and moves.
         void moveAgent(d, a.id, ws, to, "after-turn").catch(async () => {
           try {
             await stopAgent(d, a.id, ws);
             await moveAgent(d, a.id, ws, to, "now");
           } catch {
-            /* it shows under No workspace, with Move */
+            /* empty */
           }
         });
         done.moved.push({ id: a.id, pending: true });
@@ -8683,7 +7143,6 @@ export async function disposeWorkspaceAgents(
   return done;
 }
 
-/** Drop agent `id`'s pending persona change mark, if it has one. */
 function clearPendingPersona(d: AgentsResolved, id: string): void {
   const cur = readRecord(d.stateDir(), id);
   if (!cur?.pendingPersona) return;
@@ -8691,11 +7150,6 @@ function clearPendingPersona(d: AgentsResolved, id: string): void {
   writeRecord(d.stateDir(), rest);
 }
 
-/**
- * At start (AG-18): every persona change still marked pending was dropped
- * when Den stopped, since the wait lived in memory. Clears each mark and
- * returns them, for the audit trail.
- */
 export function cancelStalePersonaChanges(d: AgentsResolved): {
   id: string;
   workspace: string;
@@ -8719,7 +7173,6 @@ export function cancelStalePersonaChanges(d: AgentsResolved): {
   return out;
 }
 
-/** The switch itself: stop, the new persona's settings, resume. */
 async function switchPersona(
   d: AgentsResolved,
   rec: AgentRecord,
@@ -8732,8 +7185,6 @@ async function switchPersona(
     throw refused(
       `${where}: agent ${rec.id} is still stopping; try again in a moment`,
     );
-  // The new persona's permissions apply: the old one's choices go. The
-  // model stays (the conversation's) unless one is given.
   const {
     permission: _p,
     allow: _a,
@@ -8775,13 +7226,7 @@ async function switchPersona(
   return { ...r, from: rec.persona };
 }
 
-// ── AG-14: start fresh, remove, restart ─────────────────────────────────────
 
-/**
- * A new conversation for agent `id` (AG-14.1 Start fresh): the same
- * persona, runtime, model and workspace, under the same id. Its last
- * conversation stays in the runtime's own history.
- */
 export async function startFresh(
   d: AgentsResolved,
   id: string,
@@ -8797,10 +7242,6 @@ export async function startFresh(
   });
 }
 
-/**
- * What a record was started with (AG-10.9), for Start fresh and Relaunch:
- * the same model, version, permission and extra commands.
- */
 function keptChoices(rec: AgentRecord): Partial<StartRequest> {
   return {
     ...(rec.model ? { model: rec.model } : {}),
@@ -8812,13 +7253,6 @@ function keptChoices(rec: AgentRecord): Partial<StartRequest> {
   };
 }
 
-/**
- * den#48 (Vision 11-13): the mode an agent runs with, at every start,
- * resume and restart. A mode a person chose for it (an override: the
- * Start dialog, `agents permission <id>`) stays. Otherwise it is read
- * again now: its project's, else its persona's. Live, a project set to
- * auto and then a restart ran the mode recorded at start.
- */
 export function permissionNow(
   d: AgentsResolved,
   rec: AgentRecord,
@@ -8829,22 +7263,12 @@ export function permissionNow(
   return effectiveMode(d, rec, persona, rt)!.mode;
 }
 
-/** Issue 225: an agent's own mode (an override), if it has one. */
 export function ownModeOf(rec: AgentRecord): PermissionIntent | undefined {
   return rec.permission && rec.overrides?.includes("permission")
     ? rec.permission
     : undefined;
 }
 
-/**
- * Issue 225: the mode an agent runs in now and where it comes from: its
- * own setting, its project's, the install's, its persona's, else Den's
- * default (effective-mode.ts has the order). The one rule every start,
- * resume, restart, mode check and page reads. `ignoreOwn`: the mode it
- * would follow without its own setting. Undefined for a runtime that
- * takes no mode from Den. A bad project or install mode throws, naming
- * its key; one that isn't read (an own setting wins) never does.
- */
 export function effectiveMode(
   d: AgentsResolved,
   rec: AgentRecord,
@@ -8863,14 +7287,6 @@ export function effectiveMode(
   });
 }
 
-/**
- * 0.4.46 MODE-UI: running agents whose mode now (permissionNow) is not
- * the one they run in: a project's or the install's mode changed since.
- * Drill (b), 0.4.48: "the one they run in" is read from the process's own
- * command line when it says (running-mode.ts), else the record's: a record
- * that says auto over a process started in ask is drift too. `running` is
- * the mode read from the process, when known.
- */
 export async function modeDrift(
   d: AgentsResolved,
   commandLineOf: CommandLineOf = psCommandLine,
@@ -8879,7 +7295,6 @@ export async function modeDrift(
     id: string;
     workspace: string;
     want: PermissionIntent;
-    /** Issue 252: where `want` comes from. */
     source: ModeSource;
     running?: PermissionIntent;
   }[]
@@ -8913,14 +7328,11 @@ export async function modeDrift(
       want = eff?.mode;
       if (eff) source = eff.source;
     } catch {
-      continue; // a bad mode: its next start says so
+      continue;
     }
     const running = session.pid
       ? runningIntent(session.pid, rec.resumeToken, commandLineOf)
       : undefined;
-    // Only a mode Den knows the agent runs in can differ: none recorded
-    // (an older record, one written by hand) and none on its command line
-    // is not drift, and never restarts a running agent.
     const ran = running ?? rec.startedIn ?? rec.permission;
     if (want && ran && want !== ran)
       out.push({
@@ -8934,25 +7346,14 @@ export async function modeDrift(
   return out;
 }
 
-/** MODE-3 (0.4.48): the mode an agent should run in, and the one it runs in. */
 export interface AgentMode {
   want: PermissionIntent;
-  /** Issue 225: where `want` comes from (effective-mode.ts). */
   source: ModeSource;
-  /** Its process's, when its command line says; else its record's. */
   running?: PermissionIntent;
-  /** Issue 199: a mode of its own (an override), not its project's. */
   own?: true;
-  /** Issue 199: with its own: the mode its project would give it. */
   followed?: PermissionIntent;
 }
 
-/**
- * MODE-3 (0.4.48): each running agent's mode for its row and pane (one
- * persona read per project per list). `pid` is its session's process:
- * the mode it runs in is read from there first (drill b), else the
- * record's. Undefined for a runtime without modes, or a persona gone.
- */
 export function modeResolver(
   d: AgentsResolved,
   commandLineOf: CommandLineOf = psCommandLine,
@@ -8966,7 +7367,7 @@ export function modeResolver(
     try {
       eff = effectiveMode(d, rec, p, rt);
     } catch {
-      return undefined; // a bad mode: its next start says so
+      return undefined;
     }
     const want = eff?.mode;
     if (!eff || !want) return undefined;
@@ -8980,7 +7381,7 @@ export function modeResolver(
       try {
         followed = followedPermissionOf(d, rec.workspace);
       } catch {
-        followed = undefined; // a bad project mode: said where it is set
+        followed = undefined;
       }
     return {
       want,
@@ -8991,7 +7392,6 @@ export function modeResolver(
   };
 }
 
-/** Issue 252: a restart Den made on its own to apply an agent's mode. */
 export interface ModeRestarted {
   agent: string;
   project: string;
@@ -9007,30 +7407,21 @@ const MODE_SOURCE_WORDS: Record<ModeSource, string> = {
   default: "Den's default",
 };
 
-/** Issue 252: the audit row's words for a restart for a mode. */
 export function modeRestartDetail(e: ModeRestarted): string {
   return `restarted ${e.agent} in ${e.project} at idle to take mode ${e.mode}, from ${MODE_SOURCE_WORDS[e.source]}, by Den itself`;
 }
 
 export interface ModeCheck {
-  /** One look: the agents it began restarting. */
   tick(): Promise<string[]>;
   pending(): Promise<void>;
 }
 
-/**
- * 0.4.46 MODE-UI: a mode change applies on its own. Each running agent
- * whose mode now differs is restarted after its turn, the same
- * conversation, in the new mode: nobody presses Restart.
- */
 export function modeCheck(
   d: AgentsResolved,
   opts: {
     pollMs?: number;
     log?: (line: string) => void;
-    /** Drill (b): a process's command line (default: ps). */
     commandLineOf?: CommandLineOf;
-    /** Issue 252: each restart it made (the web server's audit row). */
     onRestarted?: (e: ModeRestarted) => void;
   } = {},
 ): ModeCheck {
@@ -9045,7 +7436,6 @@ export function modeCheck(
           pollMs: opts.pollMs,
         })
           .then((done) => {
-            // Another request restarted it meanwhile: not Den's restart.
             if (done.already) return;
             opts.log?.(`agent ${m.id}: restarted after its turn in ${m.want}`);
             opts.onRestarted?.({
@@ -9179,31 +7569,18 @@ export function skillPackCheck(
   };
 }
 
-// ── den#4: relaunch from handoff ────────────────────────────────────────────
 
 export interface Relaunched extends Started {
-  /** Why the last session rotated: "3 compactions", "PR merged". */
   why: string;
-  /** Where its handoff was kept. */
   handoff: string;
-  /** Issue 658: why Den relaunched it (a rotation's reason, or manual). */
   reason: RelaunchReason;
 }
 
-/** Issue 658: relaunch from a handoff when no rotation is due. */
 export interface FromHandoff {
-  /** A handoff file a person named (CLI only); else the newest on file. */
   file?: string;
-  /** What the record says: "manual" (default) or "resume_failed". */
   reason?: "manual" | "resume_failed";
 }
 
-/**
- * Issue 658: whether agent `rec`'s current conversation is a relaunch
- * from a handoff that never began: its runtime never wrote it and its
- * session isn't running (it stopped at the folder-trust question and the
- * answer was No, say). Only a runtime that can tell (its transcript).
- */
 function unbegunRelaunch(
   d: AgentsResolved,
   rec: AgentRecord,
@@ -9220,13 +7597,6 @@ function unbegunRelaunch(
   return entry;
 }
 
-/**
- * Issue 658: undo a relaunch that never began, whenever it ended (at once
- * or after its person answered a question): handoff.md is back from
- * handoffs/ and its rotation is due again for the conversation the record
- * names, with Relaunch asked (the relaunch was already chosen). True when
- * it did. Once: a handoff.md on file, or a rotation due, means done.
- */
 function undoUnbegunRelaunch(
   d: AgentsResolved,
   rec: AgentRecord,
@@ -9267,11 +7637,6 @@ function undoUnbegunRelaunch(
   return true;
 }
 
-/**
- * Issue 658: every agent whose relaunch never began is made relaunchable
- * again (undoUnbegunRelaunch); the ids it did. Den's server looks with
- * its rotation tick. Never starts a session host.
- */
 export async function undoUnbegunRelaunches(
   d: AgentsResolved,
 ): Promise<string[]> {
@@ -9286,28 +7651,18 @@ export async function undoUnbegunRelaunches(
     try {
       if (undoUnbegunRelaunch(d, rec, sessions)) out.push(rec.id);
     } catch {
-      /* the next look tries again */
+      /* empty */
     }
   return out;
 }
 
-/**
- * Relaunch from handoff (den#4): once agent `id`'s session rotated (a
- * trigger fired and handoff.md passes the check), a fresh conversation
- * with the same persona, runtime, model, workspace, folder and grants,
- * whose first prompt is the handoff. A running session is stopped first.
- * The handoff moves to handoffs/ so the next rotation needs a new one.
- * Missing or failing: refused, saying so, with Start fresh and Resume.
- */
 export async function relaunchAgent(
   d: AgentsResolved,
   id: string,
   ws?: string,
-  /** D28: Den relaunched it by itself (on_due auto). */
   o: { auto?: boolean; fromHandoff?: FromHandoff } = {},
 ): Promise<Relaunched> {
   return lockAgent(d, id, async () => {
-    // Issue 658: a relaunch that never began is undone first.
     undoUnbegunRelaunch(d, agentRecord(d, id, ws), await hostSessions(d));
     const rec = agentRecord(d, id, ws);
     syncCatalog(d);
@@ -9322,7 +7677,6 @@ export async function relaunchAgent(
         `${rec.runtime} can't start a conversation from a handoff`,
         [fresh],
       );
-    // Issue 658: with none due, only from a handoff asked for by name.
     const manual = !rot?.due ? o.fromHandoff : undefined;
     if (!rot?.due && !manual)
       throw refused(`agent ${rec.id} has not rotated: resume it instead`, [
@@ -9357,9 +7711,7 @@ export async function relaunchAgent(
           : `agent ${rec.id}'s ${manual?.file !== undefined ? source : "handoff.md"} is not ready: ${h.problems.join(" ")}`,
         { code: "no_handoff", hints: [fresh, resume] },
       );
-    // Only handoff.md moves aside; a kept one, or a person's file, stays.
     const archive = source === handoffFile(files);
-    // The rotated session ends here, if it is still open.
     const s = sessionOf(await hostSessions(d), rec);
     if (s && !s.exited) {
       await notQuarantined(d, rec.runtime, rec.workspace);
@@ -9380,8 +7732,6 @@ export async function relaunchAgent(
     };
     let kept = "";
     const before = readRotation(files);
-    // The launch failed: the handoff and the rotation are as they were, for
-    // the conversation the record now names, so Relaunch is offered again.
     const undo = (conversation?: string) => {
       if (kept && fs.existsSync(kept) && !fs.existsSync(handoffFile(files)))
         fs.renameSync(kept, handoffFile(files));
@@ -9392,9 +7742,6 @@ export async function relaunchAgent(
           ...(conversation ? { conversation } : {}),
         });
     };
-    // Issue 658 point 5: the folder it ran in, which its runtime knows
-    // (and trusts); never moved to a repo folder by a relaunch (gap 7
-    // moves only a person's Start fresh).
     const folder =
       rec.cwd &&
       !rec.outside &&
@@ -9437,8 +7784,6 @@ export async function relaunchAgent(
       throw e;
     });
     if (started.early && archive) undo(started.rec.resumeToken);
-    // Issue 658: the conversation it started, so one never written is
-    // known as a relaunch that never began.
     const token = started.rec.resumeToken;
     const after = readRecord(d.stateDir(), rec.id);
     const last = after?.rotations?.[after.rotations.length - 1];
@@ -9451,7 +7796,6 @@ export async function relaunchAgent(
   });
 }
 
-/** The host's sessions, never starting a host (none running: none). */
 async function hostSessions(d: AgentsResolved): Promise<SessionInfo[]> {
   const c = await d.connectExisting();
   try {
@@ -9461,17 +7805,11 @@ async function hostSessions(d: AgentsResolved): Promise<SessionInfo[]> {
   }
 }
 
-/** An agent removed (AG-14.1b): what Undo brings back. */
 export interface Removed {
   agent: string;
   workspace: string;
 }
 
-/**
- * Forget agents `ids` (AG-14.1b): each record moves aside for Undo, its
- * actor tokens are revoked and the host forgets its ended session. A
- * running agent is refused: stop it first. Never asks a host to start.
- */
 async function removeRecords(
   d: AgentsResolved,
   recs: AgentRecord[],
@@ -9491,8 +7829,8 @@ async function removeRecords(
       const s = sessionOf(sessions, rec);
       revokeAgentTokens(d.stateDir(), rec.id);
       if (c && s?.exited) await c.forget(s.ref.id).catch(() => undefined);
-      removeSessionTmp(rec.sessionTmp, d.sessionTmpBase); // issue 1325
-      d.forgetSandbox(rec.id); // issue 1328: its sandbox setting goes too
+      removeSessionTmp(rec.sessionTmp, d.sessionTmpBase);
+      d.forgetSandbox(rec.id);
       const moved = removeRecord(d.stateDir(), rec.id);
       await d
         .hubAgentUnbind(rec.id)
@@ -9514,10 +7852,6 @@ export async function removeAgent(
   return removeRecords(d, [agentRecord(d, id, ws)]);
 }
 
-/**
- * Remove every stopped, interrupted or exited agent of `workspaces`
- * (AG-14.1b Clear stopped); running ones stay.
- */
 export async function removeStopped(
   d: AgentsResolved,
   workspaces: readonly string[],
@@ -9531,7 +7865,6 @@ export async function removeStopped(
   return removeRecords(d, recs);
 }
 
-/** Undo: bring removed agents back; the ones that came back. */
 export function restoreAgents(
   d: AgentsResolved,
   ids: readonly string[],
@@ -9539,11 +7872,6 @@ export function restoreAgents(
   return ids.filter((id) => restoreRecord(d.stateDir(), id));
 }
 
-/**
- * Forget stopped and exited agents older than `days` (AG-14.1b,
- * agents.remove_stopped_after in user.yml; 0: never). Interrupted ones
- * are never forgotten. Returns the ids forgotten.
- */
 export async function pruneStopped(
   d: AgentsResolved,
   days: number,
@@ -9560,8 +7888,8 @@ export async function pruneStopped(
   });
   for (const r of old) {
     revokeAgentTokens(d.stateDir(), r.id);
-    removeSessionTmp(r.sessionTmp, d.sessionTmpBase); // issue 1325
-    d.forgetSandbox(r.id); // issue 1328
+    removeSessionTmp(r.sessionTmp, d.sessionTmpBase);
+    d.forgetSandbox(r.id);
     removeRecord(d.stateDir(), r.id);
     await d
       .hubAgentUnbind(r.id)
@@ -9571,24 +7899,14 @@ export async function pruneStopped(
   return old.map((r) => r.id);
 }
 
-/** What a restart found (AG-14.3). */
 export interface RestartFound {
-  /** Agents newly marked interrupted. */
   interrupted: string[];
-  /** Of those, the ones resumed on their own (standing, resume_on_restart). */
   resumed: string[];
-  /** Ones that should have resumed but couldn't, with why. */
   failed: { agent: string; why: string }[];
-  /** 0.4.46: resumed though Hub didn't answer in time (no Hub tools). */
   withoutHub: string[];
-  /**
-   * Issue 163: agents whose session is still running: they kept running
-   * through whatever stopped the web server (its host outlived it).
-   */
   kept: string[];
 }
 
-/** Poll `ok` until it says yes or `ms` pass; whether it said yes. */
 async function waitUntil(
   ok: () => Promise<boolean>,
   ms: number,
@@ -9604,34 +7922,14 @@ async function waitUntil(
   }
 }
 
-/**
- * When the web server starts (AG-14.3): every agent whose session is gone
- * though nobody stopped it and it never exited is marked interrupted. A
- * session host that survived a web-server-only restart still lists its
- * sessions, so nothing is marked. Then the standing personas, and those
- * with `resume_on_restart: true`, resume (when their runtime can); the
- * rest wait for someone to click Resume.
- */
 export async function markInterrupted(
   d: AgentsResolved,
   opts: {
     autoResume?: boolean;
-    /**
-     * 0.4.46 agents.restore_on_boot: every agent that was running resumes,
-     * not only standing personas and resume_on_restart (an agent's own
-     * resume_on_restart: false still waits).
-     */
     restoreAll?: boolean;
-    /** Whether Hub answers; waited for first, so agents get its tools. */
     hubUp?: () => Promise<boolean>;
-    /** agents.restore_hub_wait_seconds, in ms. */
     hubWaitMs?: number;
     hubPollMs?: number;
-    /**
-     * Issue 1129: the restart queue they go through (agents.resume): a
-     * batch at a time, the ones that were working first. None: all at
-     * once, as before.
-     */
     queue?: RestartQueue;
   } = {},
 ): Promise<RestartFound> {
@@ -9669,7 +7967,6 @@ export async function markInterrupted(
   const hubAnswered = opts.hubUp
     ? await waitUntil(opts.hubUp, opts.hubWaitMs ?? 120_000, opts.hubPollMs)
     : true;
-  // den#4: a rotated one relaunches from its handoff instead.
   const bring = (rec: AgentRecord) =>
     rotationOf(d, rec)?.ready
       ? relaunchAgent(d, rec.id)
@@ -9684,7 +7981,6 @@ export async function markInterrupted(
   const failed = (rec: AgentRecord, e: unknown) =>
     found.failed.push({ agent: rec.id, why: (e as Error).message });
   if (opts.queue) {
-    // Issue 1129: a batch at a time; the ones working when Den stopped first.
     const activity = readActivity(d.stateDir());
     const q = opts.queue;
     await Promise.all(
@@ -9714,19 +8010,13 @@ export async function markInterrupted(
   return found;
 }
 
-/** Issue 563: the agents whose session runs now (ids). */
 export async function runningAgentIds(d: AgentsResolved): Promise<string[]> {
   const sessions = await hostSessions(d);
-  // Issue 631: by the session it runs in, its record's or its name's.
   return listRecords(d.stateDir())
     .filter((rec) => rowState(rec, liveSessionOf(sessions, rec)) === "running")
     .map((rec) => rec.id);
 }
 
-/**
- * Issue 631: the agents `sessions` (a host's, at its stop) belong to: a
- * live session that is a record's, or carries its session name.
- */
 export function agentsOfSessions(
   d: AgentsResolved,
   sessions: readonly SessionInfo[],
@@ -9741,11 +8031,6 @@ export function agentsOfSessions(
     .map((rec) => rec.id);
 }
 
-/**
- * Issue 631: of `ids` (resumed after a terminal host restart), the agents
- * whose session ended since, each with why: its state ("exited (1)") and
- * its last printed line (secret-shaped values redacted).
- */
 export async function endedAfterHostRestart(
   d: AgentsResolved,
   ids: readonly string[],
@@ -9760,7 +8045,6 @@ export async function endedAfterHostRestart(
       if (!rec) continue;
       const s = sessionOf(sessions, rec);
       const st = rowState(rec, s);
-      // Running, or stopped by someone since: not a resume that failed.
       if (!isStoppedState(st) || st === "stopped") continue;
       let last = "";
       if (s)
@@ -9770,7 +8054,7 @@ export async function endedAfterHostRestart(
           );
           last = lines.length ? redactSecrets(lines[lines.length - 1]) : "";
         } catch {
-          /* its output is gone: its state says enough */
+          /* empty */
         }
       out.push({
         agent: id,
@@ -9783,12 +8067,6 @@ export async function endedAfterHostRestart(
   }
 }
 
-/**
- * Issue 631: agent `id` didn't come back after the terminal host
- * restarted. Marked (Resume brings it back; Den's own restore after the
- * restart doesn't try it again unasked) and a "needs you" item in the
- * bell says why, as for a restart Den made (issue 124).
- */
 export function noteNotBackAfterHostRestart(
   d: AgentsResolved,
   id: string,
@@ -9814,17 +8092,10 @@ export function noteNotBackAfterHostRestart(
       link: `/agents?ws=${encodeURIComponent(rec.workspace)}`,
     });
   } catch {
-    /* best effort: the audit row and the row's state still say so */
+    /* empty */
   }
 }
 
-/**
- * Issue 563: of `ids`, the agents mid-turn now (in doubt: mid-turn), for
- * the terminal host's restart wait (issue 597). Issue 732: an agent with
- * a background job it started still running counts too: the host's
- * restart ends the job with its session, a real loss, so the wait holds
- * for it as "after its turn" does.
- */
 export async function busyAgentIds(
   d: AgentsResolved,
   ids: readonly string[],
@@ -9832,11 +8103,6 @@ export async function busyAgentIds(
   return (await busyAgentHolds(d, ids)).map((h) => h.agent);
 }
 
-/**
- * Issue 732: busyAgentIds with why each one holds the wait: mid-turn (no
- * `job`), or its turn ended and a background job it started still runs
- * (`job`, with its minutes), for doctor's honest words.
- */
 export async function busyAgentHolds(
   d: AgentsResolved,
   ids: readonly string[],
@@ -9859,13 +8125,6 @@ export async function busyAgentHolds(
   return out;
 }
 
-/**
- * Issue 563: resume agent `id` after its terminal host restarted (a
- * rotated one relaunches from its handoff, as after a restart).
- * Issue 597: `note` (an agent the restart cut mid-turn) is typed in as its
- * next input once it is ready, the way a first instruction is; a relaunch
- * has its handoff as its first prompt instead. Not waited for.
- */
 export async function resumeAfterHostRestart(
   d: AgentsResolved,
   id: string,
@@ -9878,7 +8137,6 @@ export async function resumeAfterHostRestart(
   const r = rotated
     ? await relaunchAgent(d, rec.id)
     : await resumeAgent(d, rec.id);
-  // Issue 631: with its code and last line, for the row and the bell.
   if (r.early) {
     const code =
       r.early.exitCode === undefined ? "" : ` (exit ${r.early.exitCode})`;
@@ -9889,10 +8147,6 @@ export async function resumeAfterHostRestart(
     void send(d, r.info.ref.id, r.rec.runtime, note).catch(() => false);
 }
 
-/**
- * Resume every interrupted agent of `workspaces` that can resume
- * (AG-14.3 "Resume all", `agents resume --all-interrupted`).
- */
 export async function resumeInterrupted(
   d: AgentsResolved,
   workspaces?: readonly string[],
@@ -9927,16 +8181,9 @@ export async function resumeInterrupted(
   return { resumed, failed };
 }
 
-// ── AG-10.1: the first instruction, a plain session ─────────────────────────
 
-/** The longest first instruction. */
 export const MAX_INSTRUCTION = 8000;
 
-/**
- * A first instruction, checked: text of up to MAX_INSTRUCTION characters,
- * newlines and tabs allowed, no other control character (no escape
- * sequence can ride along) and no bidi override. Blank is none (null).
- */
 export function checkInstruction(v: unknown): string | null {
   if (v === undefined || v === null) return null;
   if (typeof v !== "string") throw usage("instruction must be a string");
@@ -9950,20 +8197,12 @@ export function checkInstruction(v: unknown): string | null {
   return t;
 }
 
-/** How long the session must print nothing before it counts as ready. */
 export const READY_QUIET_MS = 800;
-/** The longest a first instruction waits for the session to be ready. */
 export const READY_MAX_MS = 30_000;
 const READY_POLL_MS = 150;
 const PASTE_ON = "\x1b[?2004h";
 const PASTE_OFF = "\x1b[?2004l";
 
-/**
- * The bytes a first instruction is typed as: a bracketed paste when the
- * program turned bracketed paste on (its output has ESC[?2004h, last), so
- * newlines stay newlines; else each newline as the runtime's soft newline
- * (catalog softNewline). Then Enter, separately.
- */
 export function instructionBytes(
   text: string,
   said: string,
@@ -9978,11 +8217,6 @@ export function instructionBytes(
   };
 }
 
-/**
- * Whether `screen` ends with a dialog of `runtime`'s that only its person
- * answers: a permission dialog, or its folder-trust question. Den never
- * types into one: Enter would pick its first choice.
- */
 export function personDialogOnScreen(runtime: string, screen: string): boolean {
   const rt = getRuntime(runtime);
   return (
@@ -9991,57 +8225,26 @@ export function personDialogOnScreen(runtime: string, screen: string): boolean {
   );
 }
 
-/**
- * Issue 664: the one screen check every path that types into an agent
- * uses (typingCheck): "ok" only when `runtime`'s input prompt ends the
- * screen and no dialog shows on it.
- */
 export function agentScreenCheck(runtime: string, screen: string): TypingCheck {
   return typingCheck(screen, getRuntime(runtime));
 }
 
-/**
- * Issue 664: agents whose last look found them not at their input prompt
- * (with no dialog and an idle turn): their held text says why.
- */
 const notAtPrompt = new Set<string>();
 
-/** Issue 664: whether agent `id`'s text waits because it isn't at its prompt. */
 export function heldNotAtPrompt(id: string): boolean {
   return notAtPrompt.has(id);
 }
 
-/**
- * Issue 1311: agents whose last look found their person's unsent draft on
- * the input line: what Den would type waits for it.
- */
 const draftHeld = new Set<string>();
 
-/** Issue 1311: whether agent `id`'s text waits for its person's draft. */
 export function heldForDraft(id: string): boolean {
   return draftHeld.has(id);
 }
 
-/**
- * Issue 1311: how many texts Den holds for agent `id` while its person's
- * draft is on the line (typeIntoAgent's queue; Hub's own queue counts
- * apart). 0 when no draft holds it.
- */
 export function draftWaiting(id: string): number {
   return draftHeld.has(id) ? (typingQueued.get(id) ?? 0) : 0;
 }
 
-/**
- * Send an agent its first instruction once it is ready (AG-10.1): it has
- * printed something and then nothing for READY_QUIET_MS (a TUI drawn and
- * waiting), or READY_MAX_MS passed. Typed into its session over the host's
- * write path (the same as a keystroke from the pane), never as an argument
- * or through a shell. False when the session ended first or there is no
- * host, or its screen shows a dialog for its person (never typed into;
- * `onDialog` says so), or (issue 664) it isn't at its input prompt by
- * READY_MAX_MS (`onNotAtPrompt` says so): agentScreenCheck.
- * Never throws.
- */
 export async function sendFirstInstruction(
   d: AgentsResolved,
   sessionId: string,
@@ -10050,14 +8253,8 @@ export async function sendFirstInstruction(
   o: {
     quietMs?: number;
     maxMs?: number;
-    /** Called when a dialog for its person held the text back. */
     onDialog?: () => void;
-    /** Issue 664: called when it wasn't at its input prompt (text held). */
     onNotAtPrompt?: () => void;
-    /**
-     * Issue 1311: asked just before the text is typed; true (its person
-     * has an unsent draft on the line) holds it: nothing typed, false.
-     */
     held?: () => boolean;
   } = {},
 ): Promise<boolean> {
@@ -10080,7 +8277,6 @@ export async function sendFirstInstruction(
         last = said;
         changedAt = Date.now();
       } else if (said && Date.now() - changedAt >= quiet) {
-        // Quiet: ready once its input prompt shows (issue 664).
         check = agentScreenCheck(runtime, said);
         if (check !== "not_at_prompt") break;
       }
@@ -10090,25 +8286,20 @@ export async function sendFirstInstruction(
       }
       await new Promise((r) => setTimeout(r, READY_POLL_MS));
     }
-    // A dialog waiting for its person: nothing typed. Its answer is
-    // theirs, and Enter would pick its first choice.
     if (check === "dialog") {
       o.onDialog?.();
       return false;
     }
-    // Issue 664: typed only when its input prompt shows; any doubt holds.
     if (check !== "ok") {
       o.onNotAtPrompt?.();
       return false;
     }
-    // Issue 1311: never into a prompt that holds its person's draft.
     if (o.held?.()) return false;
     const soft = softNewlineSeq(getRuntime(runtime)?.catalog);
     const b = instructionBytes(text, said, soft);
     c.write(sessionId, Buffer.from(b.body, "utf-8"));
     await new Promise((r) => setTimeout(r, 120));
     c.write(sessionId, Buffer.from(b.enter, "utf-8"));
-    // Let the host take the bytes before the connection closes.
     await c.list();
     return true;
   } catch {
@@ -10118,13 +8309,6 @@ export async function sendFirstInstruction(
   }
 }
 
-/**
- * 0.4.40 comment delivery: whether agent `id` can take a Hub comment now.
- * missing: no such agent here (or the server agent, which Hub never
- * addresses); stopped: not running; busy: mid-turn (its turn alone: a
- * background job it left running doesn't count, issue 732), waiting on an approval,
- * or Den can't tell; idle: waiting for its person. Never throws.
- */
 export async function agentInputState(
   d: AgentsResolved,
   id: string,
@@ -10136,11 +8320,6 @@ export async function agentInputState(
   return inputState(d, rec, waiting, quietMs);
 }
 
-/**
- * Issue 701: the dialog for its person agent `id`'s screen ends with:
- * "trust" (its folder-trust question), "permission", or null (none, no
- * live session, or Den can't read it). Never throws.
- */
 export async function agentDialogKind(
   d: AgentsResolved,
   id: string,
@@ -10166,12 +8345,6 @@ export async function agentDialogKind(
   }
 }
 
-/**
- * Issue 954: whether agent `id`'s screen ends with something it waits on
- * its person for that isn't its input prompt: a list to pick from, a
- * question, a dialog (agentScreenCheck's "dialog"). False with no live
- * session or when Den can't read it. Never throws.
- */
 export async function agentScreenShowsDialog(
   d: AgentsResolved,
   id: string,
@@ -10194,10 +8367,6 @@ export async function agentScreenShowsDialog(
   }
 }
 
-/**
- * SRV-1a: the server agent's input state, for Den's own "Server is back"
- * line. (agentInputState skips it: Hub's comments never reach it.)
- */
 export async function serverAgentInputState(
   d: AgentsResolved,
   quietMs = 3000,
@@ -10207,11 +8376,6 @@ export async function serverAgentInputState(
   return inputState(d, rec, new Set(), quietMs);
 }
 
-/**
- * Whether the server agent's screen ends with a dialog for its person (a
- * permission dialog, its trust question). False when it has no live
- * session; true when Den can't read it (never typed into on a doubt).
- */
 export async function serverAgentDialogOpen(
   d: AgentsResolved,
 ): Promise<boolean> {
@@ -10238,13 +8402,11 @@ async function inputState(
   rec: AgentRecord,
   waiting: ReadonlySet<string>,
   quietMs: number,
-  /** promptCheck false: idle by its turn alone (the restart waits). */
   o: { promptCheck?: boolean } = {},
 ): Promise<"missing" | "stopped" | "busy" | "idle"> {
   const id = rec.id;
   try {
     if (rec.stoppedAt) return "stopped";
-    // Never starts a session host: none running means it isn't either.
     const c = await d.connectExisting();
     if (!c) return "stopped";
     let live = false;
@@ -10256,8 +8418,6 @@ async function inputState(
       const s = sessionOf(await c.list(), rec);
       live = Boolean(s && !s.exited);
       if (s) sid = s.ref.id;
-      // A dialog waiting for the person: not at its prompt, whatever its
-      // transcript or quiet output says.
       if (live && s) {
         readAt = Date.now();
         out = (await c.scrollback(s.ref.id, 64 * 1024)).toString("utf-8");
@@ -10268,16 +8428,11 @@ async function inputState(
     }
     if (o.promptCheck !== false) notAtPrompt.delete(id);
     if (!live) {
-      // Issue 1311: a draft dies with its session.
       clearDraft(sid);
       draftHeld.delete(id);
       return "stopped";
     }
-    // Issue 1311: its person's unsent draft on the line holds what Den
-    // types, until it is sent or cleared (an empty input line on screen
-    // clears it too). Not for the restart waits (promptCheck false).
     if (o.promptCheck !== false) {
-      // An empty line read before the draft (or its echo) can't clear it.
       if (draftPending(sid) && inputLineEmpty(out, getRuntime(rec.runtime)))
         clearDraftSeenEmpty(sid, readAt);
       if (draftPending(sid)) {
@@ -10288,18 +8443,10 @@ async function inputState(
     }
     if (screen === "dialog") return "busy";
     if (waiting.has(id)) return "busy";
-    // Issue 732: its turn alone. A background shell it left running (a
-    // watcher, a gate) never holds what Den types: it takes input while
-    // one runs. The restart waits count jobs (agentBusy, busyAgentIds).
     const busy = await agentTurnBusy(d, rec);
     if (busy === true) return "busy";
-    // A runtime that can't say: quiet output for quietMs is waiting (a
-    // working TUI redraws its spinner; a waiting one is still).
     if (busy === null && !(await outputQuiet(d, rec.session.id, quietMs)))
       return "busy";
-    // Issue 664: its turn is over, but idle only at its input prompt.
-    // Anything else holds what Den would type; the bell and its row say
-    // why. (Not for the restart waits: busyAgentIds asks for "busy".)
     if (screen !== "ok" && o.promptCheck !== false) {
       notAtPrompt.add(id);
       return "busy";
@@ -10310,7 +8457,6 @@ async function inputState(
   }
 }
 
-/** Whether session `sessionId` printed nothing for `ms`. False on any doubt. */
 async function outputQuiet(
   d: AgentsResolved,
   sessionId: string,
@@ -10330,11 +8476,8 @@ async function outputQuiet(
   }
 }
 
-// ── Issue 659: the folder-trust question, in plain words ──────────────────
 
-/** What the row, its pane and the bell say while the question waits. */
 export const TRUST_WAITING = "Waiting: trust this folder?";
-/** What they say after it was declined and the agent ended. */
 export const TRUST_DECLINED =
   "Didn't start: this folder isn't trusted. Resume and choose Yes.";
 
@@ -10344,20 +8487,8 @@ export interface TrustEvent {
   workspace: string;
 }
 
-/** Sessions looked at once after they ended (a No between two looks). */
 const trustLooked = new Set<string>();
 
-/**
- * Issue 659: one look at every agent's folder-trust question (its
- * runtime's `trustPrompt`). On its screen now: the record notes it (its
- * row and pane say TRUST_WAITING) and the bell has a "needs you" item.
- * Gone while it runs: answered Yes; the wait and its item go. Ended
- * while asked (or ended with the question in its last output and no
- * conversation written): declined; the record, its row and the bell say
- * TRUST_DECLINED until its next start. Den never answers it: the answer
- * is its person's. The server agent has its own Trust step (SRV-1b).
- * Never starts a session host; never throws.
- */
 export async function trustTick(d: AgentsResolved): Promise<TrustEvent[]> {
   const out: TrustEvent[] = [];
   let c: HostClient | null = null;
@@ -10366,8 +8497,6 @@ export async function trustTick(d: AgentsResolved): Promise<TrustEvent[]> {
     if (!c) return out;
     const sessions = await c.list();
     const store = () => new NotificationStore(d.stateDir());
-    // Read again just before each write: another request may have
-    // changed the record since the list was read.
     const patch = (id: string, f: (r: AgentRecord) => AgentRecord): void => {
       const cur = readRecord(d.stateDir(), id);
       if (cur) writeRecord(d.stateDir(), f(cur));
@@ -10383,7 +8512,7 @@ export async function trustTick(d: AgentsResolved): Promise<TrustEvent[]> {
           (n) => n.subject === subjectOf(id) && n.msg?.key === key && !n.read,
         );
       } catch {
-        /* the bell is best effort */
+        /* empty */
       }
     };
     for (const rec of listRecords(d.stateDir())) {
@@ -10397,7 +8526,6 @@ export async function trustTick(d: AgentsResolved): Promise<TrustEvent[]> {
       const link = agentPagePath(rec.workspace, rec.id);
       try {
         if (s && !s.exited) {
-          // Only before its conversation exists, or while it was asked.
           const written =
             rt.conversationExists && rec.resumeToken
               ? rt.conversationExists(rec.resumeToken, d.env)
@@ -10422,7 +8550,7 @@ export async function trustTick(d: AgentsResolved): Promise<TrustEvent[]> {
                 link,
               });
             } catch {
-              /* the bell is best effort: the row says it */
+              /* empty */
             }
             out.push({ kind: "waiting", ...who });
           } else if (!on && rec.trustAsked) {
@@ -10432,8 +8560,6 @@ export async function trustTick(d: AgentsResolved): Promise<TrustEvent[]> {
           }
           continue;
         }
-        // Ended. Asked when it ended, or (a No between two looks) the
-        // question in its last output and nothing written: declined.
         if (rec.trustDeclined || rec.stoppedAt) {
           if (rec.trustAsked) {
             patch(rec.id, unask);
@@ -10471,25 +8597,21 @@ export async function trustTick(d: AgentsResolved): Promise<TrustEvent[]> {
             link,
           });
         } catch {
-          /* the bell is best effort: the row says it */
+          /* empty */
         }
         out.push({ kind: "declined", ...who });
       } catch {
-        /* the next look tries again */
+        /* empty */
       }
     }
   } catch {
-    /* no host, or it went away: the next look */
+    /* empty */
   } finally {
     c?.close();
   }
   return out;
 }
 
-/**
- * SRV-1b: the server agent's runtime asks whether to trust its folder
- * (the end of its output is that prompt): the folder, or null.
- */
 export async function serverAgentTrustPrompt(
   d: AgentsResolved,
 ): Promise<{ folder: string; sessionId: string; accept: string } | null> {
@@ -10513,11 +8635,6 @@ export async function serverAgentTrustPrompt(
   }
 }
 
-/**
- * SRV-1b: the person's Trust. Den looks again first, and types the
- * runtime's accept key only while its prompt is still there. False: no
- * prompt (answered already, or gone).
- */
 export async function answerServerAgentTrust(
   d: AgentsResolved,
 ): Promise<boolean> {
@@ -10532,10 +8649,6 @@ export async function answerServerAgentTrust(
     (await c.scrollback(p.sessionId, 16 * 1024)).toString("utf-8");
   const settleMs = () => new Promise((r) => setTimeout(r, TRUST_KEY_WAIT_MS));
   try {
-    // Issues 658, 659: Yes is chosen explicitly. While another choice is
-    // highlighted ("No, exit", Claude Code 2.1.329's first), Den moves
-    // down and looks again; Enter only once Yes is highlighted. Never a
-    // bare Enter that could decline.
     for (let i = 0; i < TRUST_MAX_MOVES; i++) {
       const key = trustAnswerKey(await screen(), tp);
       if (key === null) return false;
@@ -10546,7 +8659,6 @@ export async function answerServerAgentTrust(
       }
       c.write(p.sessionId, Buffer.from(tp.accept, "utf-8"));
       await settleMs();
-      // Answered: the question went away.
       return !trustPromptIn(await screen(), tp);
     }
     return false;
@@ -10557,32 +8669,15 @@ export async function answerServerAgentTrust(
   }
 }
 
-/** How long Den waits for the screen after each key of its trust answer. */
 const TRUST_KEY_WAIT_MS = 250;
-/** How many Down presses Den's trust answer tries before it gives up. */
 const TRUST_MAX_MOVES = 4;
 
-/**
- * 0.4.40: type a Hub comment into agent `id`'s session, once its output is
- * quiet (as a first instruction is, AG-10.1). False when it isn't running,
- * or its screen ends with a dialog for its person (never typed into).
- */
 export function typeIntoAgent(
   d: AgentsResolved,
   id: string,
   text: string,
   opts?: { onDraft?: "wait" | "refuse" },
 ): Promise<boolean>;
-/**
- * Issue 629: with `ready`, it is asked once this text's turn in the queue
- * comes (what was typed just ahead may have started a turn); "not-ready"
- * when it says no, and nothing is typed.
- *
- * Issue 1311: while its person has an unsent draft on the input line,
- * nothing is typed. `onDraft` "wait" (the default): it waits, in order,
- * until the draft is sent or cleared (the agent stopping ends the wait:
- * false). "refuse": false at once, for a caller that keeps its own queue.
- */
 export function typeIntoAgent(
   d: AgentsResolved,
   id: string,
@@ -10595,8 +8690,6 @@ export async function typeIntoAgent(
   text: string,
   opts?: { ready?: () => Promise<boolean>; onDraft?: "wait" | "refuse" },
 ): Promise<boolean | "not-ready"> {
-  // Everything Den types into one agent (Hub comments, the tools note)
-  // goes one at a time: two texts at once would land mixed in the pane.
   const before = typing.get(id) ?? Promise.resolve();
   typingQueued.set(id, (typingQueued.get(id) ?? 0) + 1);
   const mine = before.then(async (): Promise<boolean | "not-ready"> => {
@@ -10621,7 +8714,6 @@ export async function typeIntoAgent(
         if (sent) draftHeld.delete(id);
         return sent;
       }
-      // A draft began while it waited for quiet: as above.
       draftHeld.add(id);
       if (opts?.onDraft === "refuse") return false;
     }
@@ -10640,19 +8732,11 @@ export async function typeIntoAgent(
   return mine;
 }
 const typing = new Map<string, Promise<void>>();
-/** Issue 1311: texts in each agent's typing queue (draftWaiting). */
 const typingQueued = new Map<string, number>();
 
-/** Issue 1311: how often a held text looks again for its draft's end. */
 const DRAFT_LOOK_MS = 500;
-/** Issue 1311: the same, once a draft has held it for a minute. */
 const DRAFT_LOOK_SLOW_MS = 2000;
 
-/**
- * Issue 1311: waits until agent `rec`'s person's draft is sent or cleared
- * (by their keys, or an empty input line on its screen): true. False when
- * its session ends first (the draft dies with it). Never throws.
- */
 async function draftCleared(
   d: AgentsResolved,
   rec: AgentRecord,
@@ -10678,27 +8762,18 @@ async function draftCleared(
         c.close();
       }
     } catch {
-      /* the host didn't answer: look again */
+      /* empty */
     }
-    // A draft left a while: look less often (each look reads its screen).
     const wait =
       Date.now() - began > 60_000 ? DRAFT_LOOK_SLOW_MS : DRAFT_LOOK_MS;
     await new Promise((r) => setTimeout(r, wait));
   }
 }
 
-/** A plain session started from the page (AG-10.1 "Plain session"). */
 export interface PlainStarted {
   info: SessionInfo;
 }
 
-/**
- * Plain session (AG-10.1): the person's login shell ($SHELL when it is an
- * absolute path to an executable, else /bin/sh) in the workspace's folder,
- * named shell, shell-2, … in that workspace. Its env is a plain session's
- * (the allowlist, every runtime's scrubEnv); it counts against
- * sessions.max_concurrent, never the agents' cap.
- */
 export async function startPlainSession(
   d: AgentsResolved,
   ws: string,
@@ -10707,8 +8782,6 @@ export async function startPlainSession(
   checkWorkspaceName("sessions start", ws);
   if (!d.workspaceExists(ws))
     throw usage(`project "${ws}" does not exist`, 404);
-  // Issue 479: Open a terminal there (a quarantined copy's folder). A
-  // person's own shell, so any folder they could cd to; it must be one.
   if (opts.cwd !== undefined) {
     if (!path.isAbsolute(opts.cwd))
       throw usage(`cwd must be an absolute path: ${opts.cwd}`);
@@ -10726,7 +8799,7 @@ export async function startPlainSession(
       fs.accessSync(sh, fs.constants.X_OK);
       shell = sh;
     } catch {
-      /* the default */
+      /* empty */
     }
   const { plainSessionEnv } = await import("./sessions-command.js");
   return withClient(d, async (c) => {
@@ -10739,8 +8812,6 @@ export async function startPlainSession(
         {
           name,
           cwd: dir,
-          // Issue 814, the Builder's decision (a): the test operator's
-          // terminal is Den's fixed stub, never a shell, with its own env.
           argv: opts.operator ? operatorStubArgv() : [shell, "-l"],
           env: opts.operator ? operatorStubEnv() : plainSessionEnv(d.env),
           cols: 80,
@@ -10757,10 +8828,6 @@ export async function startPlainSession(
           });
         throw e;
       });
-    // Issue 482: Restart on an exited terminal: once the new one runs, the
-    // host forgets the exited one, so the list keeps one row for it. Only
-    // an exited plain shell of this project: never a running one, never an
-    // agent's (its record keeps its session).
     if (opts.replaces) {
       const old = (await c.list()).find((s) => s.ref.id === opts.replaces);
       const agents = listRecords(d.stateDir());
@@ -10775,18 +8842,13 @@ export async function startPlainSession(
   });
 }
 
-// ── D28: rotation by itself (on_due auto), and the callout's actions ────────
 
-/** How often the server looks at due agents. */
 export const ROTATION_TICK_MS = 15_000;
-/** Between two asks for the handoff, at least this long. */
 export const ROTATION_ASK_GAP_MS = 120_000;
-/** Asks before auto falls back to ask. */
 export const ROTATION_MAX_ASKS = 2;
 
 export type RotationEvent =
   | { kind: "asked"; agent: string; workspace: string; asked: number }
-  /** Issue 914: due, turn over, background work still running: it waits. */
   | { kind: "waiting"; agent: string; workspace: string; running: number }
   | { kind: "fell-back"; agent: string; workspace: string }
   | {
@@ -10794,19 +8856,10 @@ export type RotationEvent =
       agent: string;
       workspace: string;
       why: string;
-      /** The conversation that ended (kept). */
       old?: string;
     }
   | { kind: "failed"; agent: string; workspace: string; why: string };
 
-/**
- * D28, one look at every running agent whose rotation is due. Each one
- * whose settings say `auto`, at idle (never mid-turn; unknown counts as
- * busy): its handoff passes, so Den relaunches it; or Den asks it for the
- * handoff (at most ROTATION_MAX_ASKS times, ROTATION_ASK_GAP_MS apart),
- * then falls back to ask. The limit the hook counts against follows the
- * settings. Never throws: each agent's failure is an event.
- */
 export async function rotationTick(
   d: AgentsResolved,
   now: Date = new Date(),
@@ -10829,10 +8882,6 @@ export async function rotationTick(
       const pol = policyOf(rec);
       if (!pol) continue;
       if (!s || s.exited) {
-        // Issue 923: a due agent that a Den restart stopped and left not
-        // back (never one a person stopped) relaunches from a passing
-        // handoff, once. Nothing to ask: it isn't running. On ask the
-        // person was told when the restart failed.
         const failed = rec.restartFailed;
         if (!failed || failed.relaunchTried || rec.stoppedAt || rec.endedAt)
           continue;
@@ -10845,7 +8894,6 @@ export async function rotationTick(
             ...(rot.onDue === "auto" ? { auto: true } : {}),
           });
         } catch (e) {
-          // One try: the person is told, and the sweep leaves it be.
           notBackAfterRestart(
             d,
             rec.id,
@@ -10875,18 +8923,10 @@ export async function rotationTick(
       syncAfter(files, pol.afterCompactions);
       const rot = rotationInfo(d.stateDir(), rec, pol);
       if (!rot?.due) continue;
-      // Relaunch now, asked before the handoff, relaunches whatever on_due says.
       const wanted = rot.relaunchWanted === true;
       if (!wanted && (pol.onDue !== "auto" || rot.fellBack)) continue;
-      // Its turn first: never mid-turn (unknown counts as busy).
       if ((await agentTurnBusy(d, rec, s)) !== false) continue;
-      // Issue 914: then the background work it left running (helpers,
-      // jobs such as a gate run): the rotation waits for it, at most
-      // agents.rotation_wait_minutes, then goes ahead with a handoff
-      // that lists each one.
       const left = await leftRunningOf(d, rec, s);
-      // Forced, and its listing handoff not asked for yet: asked once,
-      // whatever the person's Relaunch now or the gap between asks.
       let mustAsk = false;
       if (!left.length) clearWaiting(files);
       else {
@@ -10914,7 +8954,7 @@ export async function rotationTick(
       if (!mustAsk) {
         const last = st.askedAt ? Date.parse(st.askedAt) : 0;
         if (now.getTime() - last < gap) continue;
-        if (wanted) continue; // asked once, by the person: no more asks
+        if (wanted) continue;
         if ((st.asked ?? 0) >= ROTATION_MAX_ASKS) {
           noteFellBack(files);
           events.push({ kind: "fell-back", ...who });
@@ -10939,15 +8979,6 @@ export async function rotationTick(
   return events;
 }
 
-/**
- * D28 "Keep this conversation": its count starts again, nothing is due.
- * `never`: also this agent's override after_compactions never ("don't ask
- * again for this agent").
- */
-/**
- * D59: whether agent `id` resumes on its own after a restart: on, off, or
- * null for its persona's (`resume_on_restart`, `standing`).
- */
 export function setAgentResumeOnRestart(
   d: AgentsResolved,
   id: string,
@@ -10976,23 +9007,16 @@ export function keepAgentConversation(
   return rec;
 }
 
-/**
- * D28 "Write handoff": types the handoff instruction into agent `id`'s
- * running session, at idle. Refused while it is mid-turn or not running.
- */
 export async function askForHandoff(
   d: AgentsResolved,
   id: string,
   ws?: string,
   send: typeof sendFirstInstruction = sendFirstInstruction,
-  /** Relaunch now: Den relaunches it once the handoff passes. */
   o: { relaunch?: boolean } = {},
 ): Promise<AgentRecord & { resumed?: boolean }> {
   const rec = agentRecord(d, id, ws);
   const s = sessionOf(await hostSessions(d), rec);
   if (!s || s.exited) {
-    // Stopped, no handoff yet: its conversation resumes to write one (the
-    // resume hook gives it the instruction), then Den relaunches it.
     const files = agentFilesDir(d.stateDir(), rec.id);
     if (!o.relaunch)
       throw refused(
@@ -11003,8 +9027,6 @@ export async function askForHandoff(
     noteAsked(files, new Date(), true);
     return { ...r.rec, resumed: true };
   }
-  // Issue 732: typed in, so by its turn alone (a job it left running
-  // doesn't hold what Den types).
   if ((await agentTurnBusy(d, rec)) === true)
     throw refused(`agent ${rec.id} is mid-turn: ask again when its turn ends`);
   const rot = rotationOf(d, rec);
@@ -11022,11 +9044,6 @@ export async function askForHandoff(
   return rec;
 }
 
-/**
- * D28: Resume (or Start) on an agent follows its on_due: a due agent whose
- * handoff passes relaunches from it under auto; ask refuses with the
- * callout's choices (code "rotated"); off, or nothing due, resumes.
- */
 export async function resumeOrRelaunch(
   d: AgentsResolved,
   id: string,
@@ -11034,8 +9051,6 @@ export async function resumeOrRelaunch(
 ): Promise<
   { kind: "resumed"; s: Resumed } | { kind: "relaunched"; s: Relaunched }
 > {
-  // Issue 658: a relaunch that never began is undone first, so it
-  // relaunches again (it was asked for: whatever on_due says).
   undoUnbegunRelaunch(d, agentRecord(d, id, ws), await hostSessions(d));
   const rec = agentRecord(d, id, ws);
   const rot = rotationOf(d, rec);
@@ -11049,28 +9064,20 @@ export async function resumeOrRelaunch(
   return { kind: "resumed", s: await resumeAgent(d, id, ws) };
 }
 
-/** Issue 926: what the exit sweep did about one agent. */
 export type ExitEvent = {
   agent: string;
   workspace: string;
-  /** The ended session's exit code (128 + signal for a signal). */
   code: number;
 } & (
-  | { kind: "recorded" } // exit 0: it quit by itself; left down
+  | { kind: "recorded" }
   | { kind: "resumed" | "relaunched" }
-  | { kind: "left"; why: string } // told, not brought back
+  | { kind: "left"; why: string }
 );
 
-/** Issue 926: how long after an exit the sweep looks at it. */
 const EXIT_SEEN_MS = 5_000;
 
-/** Issue 926: when the sweep first saw each exit with no time from its host. */
 const exitFirstSeen = new Map<string, number>();
 
-/**
- * Issue 926: when session `s` ended: its host's exit time, else when the
- * sweep first saw it ended (`now` the first time).
- */
 export function exitSeenAt(s: SessionInfo, now: Date): number {
   const t = s.exitedAt ? Date.parse(s.exitedAt) : NaN;
   if (Number.isFinite(t)) return t;
@@ -11080,7 +9087,6 @@ export function exitSeenAt(s: SessionInfo, now: Date): number {
   return now.getTime();
 }
 
-/** Issue 926: agents.unasked_exit_window_minutes, in ms. */
 function unaskedExitWindowOf(d: AgentsResolved): number {
   try {
     return d.agentsConfig().unaskedExitWindowMs;
@@ -11089,15 +9095,6 @@ function unaskedExitWindowOf(d: AgentsResolved): number {
   }
 }
 
-/**
- * Issue 926: agents whose session ended without Den asking (no stop,
- * restart or relaunch from Den or a person: a signal from outside, a
- * crash). Each gets one audit row. Exit 0 (it quit by itself) is left
- * down. Otherwise the person is told, and Den brings it back once
- * (resumeOrRelaunch: from its handoff when its rotation is ready); a
- * second such exit within agents.unasked_exit_window_minutes is told and
- * left down. A host that went down (no exit code) is restore-on-boot's.
- */
 export async function exitTick(
   d: AgentsResolved,
   now: Date = new Date(),
@@ -11114,11 +9111,8 @@ export async function exitTick(
   for (const rec of listRecords(d.stateDir())) {
     const s = rec.session ? byId.get(rec.session.id) : undefined;
     if (!s?.exited || s.exitCode === undefined) continue;
-    // Asked for: a stop (Den's or a person's), or a restart left not back.
     if (rec.stoppedAt || rec.restartFailed) continue;
-    if (rec.unaskedExit?.session === s.ref.id) continue; // seen
-    // A stop marks its record just after its TERM: give it time to. A
-    // host that gives no exit time: from when the sweep first saw it.
+    if (rec.unaskedExit?.session === s.ref.id) continue;
     if (now.getTime() - exitSeenAt(s, now) < EXIT_SEEN_MS) continue;
     const e = await lockAgent(d, rec.id, () =>
       unaskedExit(d, s, now, windowMs),
@@ -11128,7 +9122,6 @@ export async function exitTick(
   return out;
 }
 
-/** Issue 926: one agent's unasked exit, under its lock; undefined: none. */
 async function unaskedExit(
   d: AgentsResolved,
   s: SessionInfo,
@@ -11136,7 +9129,6 @@ async function unaskedExit(
   windowMs: number,
 ): Promise<ExitEvent | undefined> {
   {
-    // Again under the lock: a stop or restart may have marked it since.
     const rec = listRecords(d.stateDir()).find(
       (r) => r.session?.id === s.ref.id,
     );
@@ -11174,7 +9166,7 @@ async function unaskedExit(
           link: `/agents?ws=${encodeURIComponent(rec.workspace)}`,
         });
       } catch {
-        /* best effort: the audit row and the row's state still say so */
+        /* empty */
       }
     };
     const recent =
@@ -11208,8 +9200,6 @@ async function unaskedExit(
   }
 }
 
-/** D28: the rotation settings, and agent `agent`'s effective values. */
-/** D30: what the rotation overrides can name, with names to show. */
 export interface RotationChoices {
   agents: { id: string; name: string; workspace?: string; state: string }[];
   personas: { id: string; name: string; category: string }[];
@@ -11217,12 +9207,6 @@ export interface RotationChoices {
   services: { id: string; name: string; workspace: string }[];
 }
 
-/**
- * D30: the overrides form's pickers: every agent (its name, workspace and
- * state), persona (name and category), workspace and workspace service.
- * Never starts a session host to ask (a stopped one: agents from their
- * records). A part that can't be read is empty, not an error.
- */
 export async function rotationChoices(
   d: AgentsResolved,
   workspaces: string[],
@@ -11264,7 +9248,7 @@ export async function rotationChoices(
         if (!services.some((x) => x.id === sv.address))
           services.push({ id: sv.address, name: sv.address, workspace: ws });
     } catch {
-      /* a workspace whose services can't be read: none */
+      /* empty */
     }
   return {
     agents,
@@ -11307,11 +9291,6 @@ export function rotationSettings(
   };
 }
 
-/**
- * D28: set one rotation setting from a request body `{ scope, target?,
- * key, value }` (value null: cleared). A target is checked to be a name
- * (persona-workspace: `<persona>@<workspace>`).
- */
 export function setRotationSetting(
   d: AgentsResolved,
   body: Record<string, unknown>,

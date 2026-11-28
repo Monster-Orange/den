@@ -47,7 +47,6 @@ function skipFlags(argv: string[], i: number): number {
   return i;
 }
 
-/** The test script a package-manager command runs, and where its own arguments start. */
 function testScript(argv: string[]): { name: string; at: number } | null {
   const w0 = base(argv[0] ?? "");
   if (!PKG_MANAGERS.has(w0)) return null;
@@ -59,12 +58,6 @@ function testScript(argv: string[]): { name: string; at: number } | null {
   return null;
 }
 
-/**
- * The test runner a command starts with no test files and no filter, so it
- * would run every test; null when it names some, or runs no test runner.
- * `script` reads a package.json script, so `npm test` is judged by what it
- * runs. A script with shell syntax in it is not read (it runs as before).
- */
 export function emptyTestList(
   argv: string[],
   script?: (name: string) => string | undefined,
