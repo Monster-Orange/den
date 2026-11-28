@@ -73,7 +73,7 @@ class El {
     this.tagName = tag.toUpperCase();
   }
   get nodeType() {
-    return this.tagName === "#TEXT" ? 3 : 1;
+    return this.tagName === "#TEXT" ? 3 : this.tagName === "#COMMENT" ? 8 : 1;
   }
   get className() {
     return this.attrs.get("class") ?? "";
@@ -141,10 +141,13 @@ class El {
     this.parentNode?.removeChild(this);
   }
   get textContent(): string {
-    if (this.tagName === "#TEXT") return this.text;
+    if (this.tagName === "#TEXT" || this.tagName === "#COMMENT")
+      return this.text;
     return this.html
       ? this.html.replace(/<[^>]*>/g, "")
-      : this.childNodes.map((c) => c.textContent).join("");
+      : this.childNodes
+          .map((c) => (c.nodeType === 8 ? "" : c.textContent))
+          .join("");
   }
   set textContent(v: string) {
     for (const c of this.childNodes) c.parentNode = null;
@@ -478,6 +481,36 @@ describe("issue 699, 3: the label stays; the name stays the label", () => {
     await tick(500);
     expect(b.textContent).toBe("Working…");
     expect(b.disabled).toBe(false);
+  });
+  it("an aria-hidden icon or arrow stays out of the name while held", async () => {
+    const b = button("More");
+    const arrow = new El("span");
+    arrow.setAttribute("aria-hidden", "true");
+    arrow.append(" ▾");
+    b.append(arrow);
+    void kit.pending(b, () => answer(100));
+    expect(b.getAttribute("aria-label")).toBe("More");
+    await tick(100);
+    expect(b.getAttribute("aria-label")).toBeNull();
+  });
+  it("a comment stays out of the name while held", async () => {
+    const b = button("More");
+    const note = new El("#comment");
+    note.text = " menu ";
+    b.append(note);
+    void kit.pending(b, () => answer(100));
+    expect(b.getAttribute("aria-label")).toBe("More");
+    await tick(100);
+  });
+  it("a [hidden] part stays out of the name while held", async () => {
+    const b = button("More");
+    const tip = new El("span");
+    tip.setAttribute("hidden", "");
+    tip.append(" (3 steps)");
+    b.append(tip);
+    void kit.pending(b, () => answer(100));
+    expect(b.getAttribute("aria-label")).toBe("More");
+    await tick(100);
   });
   it("a button's own aria-label is kept as it was", async () => {
     const b = button();
