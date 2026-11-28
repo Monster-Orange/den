@@ -9,7 +9,7 @@
  */
 import * as os from "os";
 import * as path from "path";
-import { readEdgeConfig } from "./config.js";
+import { readEdgeConfig, readUnmanagedEdge } from "./config.js";
 import { caDir } from "./tls.js";
 import type { EdgeConfig } from "./types.js";
 
@@ -75,7 +75,14 @@ export function edgeKeyDirs(root: string): string[] {
     if (/has no `edge:` block/.test((e as Error).message)) return [];
     const share =
       process.env.XDG_DATA_HOME || path.join(os.homedir(), ".local", "share");
-    return [path.join(share, "*", "edge")];
+    const anyOrg = path.join(share, "*", "edge");
+    let other: string | undefined;
+    try {
+      other = readUnmanagedEdge(root)?.stateDir;
+    } catch {
+      other = undefined;
+    }
+    return other && other !== anyOrg ? [other, anyOrg] : [anyOrg];
   }
   return edgeKeyDirsOf(cfg);
 }

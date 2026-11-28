@@ -272,7 +272,9 @@ export function hydrateDialogNav(dialog, opts = {}) {
       for (const e of s.querySelectorAll("[data-entry]")) {
         if (found.length >= HITS) break;
         const text = labelOf(e);
-        const all = norm(e.textContent) + " " + norm(e.dataset.entryEn);
+        const all = [e.textContent, e.dataset.entryEn, e.dataset.entryKeys]
+          .map(norm)
+          .join(" ");
         if (all.includes(q)) found.push({ at: e.dataset.entry, text });
       }
       if (own || found.length) hits.push({ id, title, found });

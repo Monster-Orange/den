@@ -299,6 +299,10 @@
       "src/ui/cli/agent-ops.ts",
       "src/ui/server/agent-routes.ts"
     ],
+    "tests/unit/server/edge-unmanaged.integration.test.ts": [
+      "src/shared/edge/config.ts",
+      "src/ui/server/index.ts"
+    ],
     "tests/unit/server/agent-order.browser.test.ts": [
       "src/shared/agents/order.ts",
       "src/ui/server/session-routes.ts"
@@ -927,6 +931,11 @@
       "src/ui/server/public/graph.js",
       "src/ui/server/public/graph.css",
       "src/ui/server/public/panel.js"
+    ],
+    "tests/unit/server/account-dialog.browser.test.ts": [
+      "src/ui/server/public/account-dialog.js",
+      "src/ui/server/public/shell.js",
+      "packages/den-ui/src/dialog-nav.js"
     ]
   },
   "subjectless": [],
@@ -1151,6 +1160,7 @@
         "tests/unit/den-ui/bell-row-opens-420.browser.test.ts",
         "tests/unit/den-ui/busy-kit.browser.test.ts",
         "tests/unit/den-ui/den-topbar-kit.browser.test.ts",
+        "tests/unit/den-ui/dialog-nav-kit.browser.test.ts",
         "tests/unit/den-ui/held-focus-1434.browser.test.ts",
         "tests/unit/den-ui/hold-open-kit.browser.test.ts",
         "tests/unit/den-ui/kind-tag.browser.test.ts",
@@ -1178,6 +1188,7 @@
         "tests/unit/den-ui/whatsnew-confirm-864.browser.test.ts",
         "tests/unit/gates/box-guard-991.browser.test.ts",
         "tests/unit/server/a11y.browser.test.ts",
+        "tests/unit/server/account-dialog.browser.test.ts",
         "tests/unit/server/account-entry-parity.browser.test.ts",
         "tests/unit/server/account-who.browser.test.ts",
         "tests/unit/server/add-service-dialog.browser.test.ts",
@@ -1559,6 +1570,7 @@
         "tests/unit/den-ui/bell-row-opens-420.browser.test.ts",
         "tests/unit/den-ui/busy-kit.browser.test.ts",
         "tests/unit/den-ui/den-topbar-kit.browser.test.ts",
+        "tests/unit/den-ui/dialog-nav-kit.browser.test.ts",
         "tests/unit/den-ui/held-focus-1434.browser.test.ts",
         "tests/unit/den-ui/hold-open-kit.browser.test.ts",
         "tests/unit/den-ui/kind-tag.browser.test.ts",
@@ -1586,6 +1598,7 @@
         "tests/unit/den-ui/whatsnew-confirm-864.browser.test.ts",
         "tests/unit/gates/box-guard-991.browser.test.ts",
         "tests/unit/server/a11y.browser.test.ts",
+        "tests/unit/server/account-dialog.browser.test.ts",
         "tests/unit/server/account-entry-parity.browser.test.ts",
         "tests/unit/server/account-who.browser.test.ts",
         "tests/unit/server/add-service-dialog.browser.test.ts",
@@ -1860,6 +1873,7 @@
         "tests/unit/den-ui/bell-row-opens-420.browser.test.ts",
         "tests/unit/den-ui/busy-kit.browser.test.ts",
         "tests/unit/den-ui/den-topbar-kit.browser.test.ts",
+        "tests/unit/den-ui/dialog-nav-kit.browser.test.ts",
         "tests/unit/den-ui/held-focus-1434.browser.test.ts",
         "tests/unit/den-ui/hold-open-kit.browser.test.ts",
         "tests/unit/den-ui/kind-tag.browser.test.ts",
@@ -1887,6 +1901,7 @@
         "tests/unit/den-ui/whatsnew-confirm-864.browser.test.ts",
         "tests/unit/gates/box-guard-991.browser.test.ts",
         "tests/unit/server/a11y.browser.test.ts",
+        "tests/unit/server/account-dialog.browser.test.ts",
         "tests/unit/server/account-entry-parity.browser.test.ts",
         "tests/unit/server/account-who.browser.test.ts",
         "tests/unit/server/add-service-dialog.browser.test.ts",
@@ -2031,6 +2046,7 @@
         "tests/unit/den-ui/bell-row-opens-420.browser.test.ts",
         "tests/unit/den-ui/busy-kit.browser.test.ts",
         "tests/unit/den-ui/den-topbar-kit.browser.test.ts",
+        "tests/unit/den-ui/dialog-nav-kit.browser.test.ts",
         "tests/unit/den-ui/held-focus-1434.browser.test.ts",
         "tests/unit/den-ui/hold-open-kit.browser.test.ts",
         "tests/unit/den-ui/kind-tag.browser.test.ts",
@@ -2059,6 +2075,7 @@
         "tests/unit/den-ui/whatsnew-confirm-864.browser.test.ts",
         "tests/unit/gates/box-guard-991.browser.test.ts",
         "tests/unit/server/a11y.browser.test.ts",
+        "tests/unit/server/account-dialog.browser.test.ts",
         "tests/unit/server/account-entry-parity.browser.test.ts",
         "tests/unit/server/account-who.browser.test.ts",
         "tests/unit/server/add-service-dialog.browser.test.ts",
@@ -2438,6 +2455,7 @@
         "tests/unit/den-ui/bell-row-opens-420.browser.test.ts",
         "tests/unit/den-ui/busy-kit.browser.test.ts",
         "tests/unit/den-ui/den-topbar-kit.browser.test.ts",
+        "tests/unit/den-ui/dialog-nav-kit.browser.test.ts",
         "tests/unit/den-ui/held-focus-1434.browser.test.ts",
         "tests/unit/den-ui/hold-open-kit.browser.test.ts",
         "tests/unit/den-ui/kind-tag.browser.test.ts",
@@ -2467,6 +2485,7 @@
         "tests/unit/gates/box-guard-991.browser.test.ts",
         "tests/unit/scripts/doc-shots-guard.browser.test.ts",
         "tests/unit/server/a11y.browser.test.ts",
+        "tests/unit/server/account-dialog.browser.test.ts",
         "tests/unit/server/account-entry-parity.browser.test.ts",
         "tests/unit/server/account-who.browser.test.ts",
         "tests/unit/server/add-service-dialog.browser.test.ts",
@@ -3546,6 +3565,15 @@
     },
     {
       "when": [
+        "packages/den-ui/src/dialog-nav.js",
+        "src/ui/server/public/account-dialog.js",
+        "src/ui/server/public/shell.js"
+      ],
+      "run": ["tests/unit/server/account-dialog.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
         "src/ui/server/device-flows.ts",
         "src/ui/server/session-cookie.ts",
         "src/ui/server/signin-methods.ts"
@@ -4068,6 +4096,11 @@
     {
       "when": ["src/shared/edge/start.ts"],
       "run": ["tests/unit/server/edge-start-settled.integration.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": ["src/shared/edge/config.ts", "src/ui/server/index.ts"],
+      "run": ["tests/unit/server/edge-unmanaged.integration.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
