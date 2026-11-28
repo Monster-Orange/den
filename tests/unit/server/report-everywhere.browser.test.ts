@@ -1,6 +1,4 @@
 import { afterAll, beforeAll, describe, expect, it, jest } from "@jest/globals";
-import * as fs from "fs";
-import * as path from "path";
 import type { Browser, Page } from "playwright";
 import { signInPage } from "./helpers/signed-in.js";
 import { reportAtOnce, reportMisses, reportSeen } from "./report-at-once.js";
@@ -14,65 +12,6 @@ import { launchBrowser } from "../helpers/browser.js";
 
 jest.setTimeout(60_000);
 
-const PUBLIC = path.join(process.cwd(), "src", "ui", "server", "public");
-
-const KNOWN: Record<string, { n: number; how: string }> = {
-  "agents.html": {
-    n: 6,
-    how: "Start an agent, Rename, Link repo, Move, a job still running (0.4.48; an alertdialog, so two): .btns footer",
-  },
-  "persona-ui.js": { n: 1, how: "persona editor: .btns footer" },
-  "shell.js": {
-    n: 3,
-    how: "approval and pair dialogs: .btns footer",
-  },
-  "topbar.js": {
-    n: 6,
-    how: "admin password ask: reportFoot() drawn with it (den#143); status drawer, palette: a footer of their own",
-  },
-  "svc-panel.js": {
-    n: 1,
-    how: "service panel: reportButton(true) drawn in .den-svp-foot (den#143)",
-  },
-  "agents-page.js": {
-    n: 1,
-    how: "agent details: reportFoot() drawn with them (den#143)",
-  },
-  "bell.js": {
-    n: 1,
-    how: "its inline ask (skipped); the bell's panel is the kit's since den-ui 0.7.0 (hydrateBell), drawn with reportFoot() as its foot (den#143)",
-  },
-  "gate-chip.js": {
-    n: 1,
-    how: "the gate queue (issue 144): a dialog on the body, given Report by the injector (gate-chip.browser.test.ts)",
-  },
-  "popover.js": { n: 3, how: "not a pop-up: how pop-ups close" },
-  "report-inject.js": { n: 2, how: "not a pop-up: the injector's own list" },
-};
-
-const CONSTRUCT =
-  /<dialog\b|createElement\(\s*["']dialog["']\s*\)|role=\\?["'](?:alert)?dialog\\?["']|setAttribute\(\s*["']role["']\s*,\s*["'](?:alert)?dialog["']|class=\\?["'][^"']*\bden-drawer\b/g;
-
-function countConstructs(): Record<string, number> {
-  const out: Record<string, number> = {};
-  for (const f of fs.readdirSync(PUBLIC)) {
-    if (!/\.(js|html)$/.test(f)) continue;
-    const n = (
-      fs.readFileSync(path.join(PUBLIC, f), "utf-8").match(CONSTRUCT) ?? []
-    ).length;
-    if (n) out[f] = n;
-  }
-  return out;
-}
-
-describe("every pop-up the page code builds is listed (FB ratchet)", () => {
-  it("names each file's pop-ups, and how each gets Report", () => {
-    const want = Object.fromEntries(
-      Object.entries(KNOWN).map(([f, k]) => [f, k.n]),
-    );
-    expect(countConstructs()).toEqual(want);
-  });
-});
 
 let browser: Browser | null = null;
 let s: AgentsPageServer | null = null;

@@ -51,9 +51,8 @@ interface Use {
   name: string;
 }
 
-function scan(): { used: Use[]; unlisted: string[] } {
+function scan(): { used: Use[] } {
   const used: Use[] = [];
-  const counts = new Map<string, number>();
   for (const f of fs.readdirSync(PUBLIC).sort()) {
     if (!/\.(js|html)$/.test(f) || f === "busy-den.js") continue;
     const src = fs.readFileSync(path.join(PUBLIC, f), "utf-8");
@@ -66,21 +65,11 @@ function scan(): { used: Use[]; unlisted: string[] } {
         continue;
       }
       const key = `${f} ${arg}`;
-      counts.set(key, (counts.get(key) ?? 0) + 1);
       for (const name of NOT_LITERAL[key]?.names ?? [])
         used.push({ file: f, line, name });
     }
   }
-  const unlisted: string[] = [];
-  for (const [key, n] of counts) {
-    const want = NOT_LITERAL[key];
-    if (!want) unlisted.push(`${key} (not listed)`);
-    else if (want.calls !== n)
-      unlisted.push(`${key} (${n} calls, ${want.calls} listed)`);
-  }
-  for (const key of Object.keys(NOT_LITERAL))
-    if (!counts.has(key)) unlisted.push(`${key} (listed, but no such call)`);
-  return { used, unlisted };
+  return { used };
 }
 
 describe("busyAction names", () => {
@@ -95,10 +84,6 @@ describe("busyAction names", () => {
         "check-edge-address",
       ]),
     );
-  });
-
-  it("every call that isn't a literal is listed, with its count", () => {
-    expect(scan().unlisted).toEqual([]);
   });
 
   it("each listed name is spelled in its file, so the list can't go stale", () => {

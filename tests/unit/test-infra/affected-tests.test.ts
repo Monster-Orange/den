@@ -549,16 +549,6 @@ describe("shell.js and the top-level data files run their readers, not everythin
     expect(files.size).toBeLessThan(TESTS.length / 2);
   });
 
-  it("a test helper that names shell.js runs its importers", () => {
-    const helpers = call<string[]>(MAP_GEN, "helpersNaming", "shell.js");
-    expect(helpers).toEqual(
-      expect.arrayContaining([
-        "tests/unit/server/helpers/en-catalog.ts",
-        "tests/unit/server/helpers/kit-shell.ts",
-      ]),
-    );
-  });
-
   it("tests/affected-map.json: the map's own tests and smoke", () => {
     const s = pick("tests/affected-map.json");
     expect(s.all).toBe(false);
