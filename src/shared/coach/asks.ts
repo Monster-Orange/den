@@ -1,24 +1,3 @@
-/**
- * Issue 52, Coach slice T-c (TUNE-5, the counted parts): what an agent
- * asked a person, and how it talked to other agents, read from its own
- * transcript, read-only.
- *
- *   asks      each ask_human call (any MCP server's) and each AskUserQuestion
- *             call, with the plain-writing (R12) problems the hand-back
- *             check would find in it, and when the person answered: the
- *             next prompt of theirs for ask_human, the tool's result for
- *             AskUserQuestion
- *   sends     each SendMessage call: to whom, and a hash of its text with
- *             case and spacing folded, so the same thing sent twice shows
- *   received  each message from another agent (a `<cross-session-message>`
- *             prompt): its from address and its from-name, since a reply
- *             may be sent to either
- *   prompts   each prompt of the person's, for slice T-d's repeat check
- *
- * A subagent's transcript has no asks or messages of its own: its parent
- * makes them. Each text kept is cut to 300 characters with secrets taken
- * out; it stays in the Coach's own files on this machine (0600).
- */
 import crypto from "node:crypto";
 import fs from "node:fs";
 import readline from "node:readline";
@@ -29,21 +8,16 @@ import { FINDING_DEFAULTS } from "./settings.js";
 export type AskTool = "ask_human" | "AskUserQuestion";
 
 export interface AskSeen {
-  /** ms since the epoch. */
   at: number;
   tool: AskTool;
-  /** The ask's words, cut short, secrets out. */
   text: string;
-  /** What R12 finds wrong with it (none: []). */
   problems: string[];
-  /** When the person answered; unset when they haven't in the transcript. */
   answeredAt?: number;
 }
 
 export interface SendSeen {
   at: number;
   to: string;
-  /** The text's hash, case and spacing folded. */
   hash: string;
   text: string;
 }
@@ -52,34 +26,27 @@ export interface AskStats {
   asks: AskSeen[];
   sends: SendSeen[];
   received: { at: number; from: string; fromName?: string }[];
-  /** The person's prompts, cut short, secrets out (slice T-d). */
   prompts?: { at: number; text: string }[];
 }
 
 export interface AskMetrics {
   asks: number;
   asks_per_day: number;
-  /** Asks with no R12 problem, in percent (100 when there are none). */
   ask_r12_pass_pct: number;
-  /** The median wait for an answer, in minutes (0 with none answered). */
   ask_wait_min: number;
   asks_unanswered: number;
   sends: number;
-  /** Sends whose text the agent had already sent to the same agent. */
   sends_repeated: number;
-  /** Sends that no message from that agent followed. */
   sends_no_reply: number;
 }
 
 export const MAX_TEXT = 300;
-/** R12: a sentence of more words than this is long (agents.coach.findings.sentence_words). */
 export const SENTENCE_WORDS = FINDING_DEFAULTS.sentence_words;
 
 const QUESTION_WORD = /^(what|which|how|why|when|where|who|whom|whose)\b/i;
 const CAVEAT =
   /^\s*(?:#{1,6}\s*|\*\*)?(?:caveats?|risks?|limitations?|notes?)\s*:?\s*(?:\*\*)?\s*$/im;
 
-/** Plain-writing (R12) problems in an ask; none: []. */
 export function askProblems(
   text: string,
   maxWords: number = SENTENCE_WORDS,
@@ -114,7 +81,6 @@ export function askProblems(
   return out;
 }
 
-/** Cut short, secrets out, spacing folded. */
 function keep(text: string): string {
   const t = redactSecrets(String(text ?? ""))
     .replace(/\s+/g, " ")
@@ -146,7 +112,6 @@ function textOf(content: unknown): string {
     .join("\n");
 }
 
-/** The sender of a peer message: its from address and its from-name. */
 function peerOf(text: string): { from: string; fromName?: string } | null {
   if (!text.startsWith("<cross-session-message")) return null;
   const head = text.slice(0, text.indexOf(">") + 1 || 600);
@@ -155,7 +120,6 @@ function peerOf(text: string): { from: string; fromName?: string } | null {
   return name ? { from, fromName: name } : { from };
 }
 
-/** Mine `file` for asks and messages at or after `since`. */
 export async function mineAsks(
   file: string,
   opts: { since?: number; maxWords?: number } = {},
@@ -163,9 +127,7 @@ export async function mineAsks(
   const r: AskStats = { asks: [], sends: [], received: [], prompts: [] };
   if (/[\\/]subagents[\\/]/.test(file)) return r;
   const since = opts.since ?? -Infinity;
-  /** Asks waiting on the person's next prompt. */
   let pending: AskSeen[] = [];
-  /** AskUserQuestion calls, by tool-use id, waiting on their result. */
   const byUse = new Map<string, AskSeen>();
   const lines = readline.createInterface({
     input: fs.createReadStream(file, { encoding: "utf-8" }),
@@ -211,7 +173,6 @@ export async function mineAsks(
                 : "",
             )
             .filter(Boolean);
-          // Each is its own question in the tool's form: read each alone.
           const a: AskSeen = {
             at,
             tool: "AskUserQuestion",
@@ -250,14 +211,12 @@ export async function mineAsks(
     }
     if (!text || text.startsWith("<") || text.startsWith("Caveat:")) continue;
     r.prompts!.push({ at, text: keep(text) });
-    // A person's prompt answers every ask_human still waiting.
     for (const a of pending) a.answeredAt = at;
     pending = [];
   }
   return r;
 }
 
-/** An agent's name with its prefix (`<project>:`) and ` [ref]` taken off. */
 const bare = (name: string) =>
   name
     .replace(/\s*\[[^\]]*\]\s*$/, "")
@@ -265,10 +224,8 @@ const bare = (name: string) =>
     .trim()
     .toLowerCase();
 
-/** The key two sends share when they are the same text to the same agent. */
 export const sendKey = (s: SendSeen) => `${bare(s.to)}\n${s.hash}`;
 
-/** Whether a message from `s.to` came after `s`: by from address or from-name. */
 export function replied(s: SendSeen, received: AskStats["received"]): boolean {
   const who = bare(s.to);
   return received.some(
@@ -288,7 +245,6 @@ function median(xs: number[]): number {
   return s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2;
 }
 
-/** The counts over `stats` (one agent's transcripts) for a window of `days`. */
 export function askMetrics(
   stats: readonly AskStats[],
   days: number,

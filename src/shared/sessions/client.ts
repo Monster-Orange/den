@@ -1,8 +1,3 @@
-/**
- * A client of the session host (protocol.ts): one socket connection, many
- * requests and attachments over it. ensureHost starts a host on demand when
- * none answers (the first client starts it; later ones find it).
- */
 import { EventEmitter } from "events";
 import * as net from "net";
 import {
@@ -21,7 +16,6 @@ import type {
   SessionSpec,
 } from "./types.js";
 
-/** A request the host refused. */
 export class HostError extends Error {
   constructor(
     readonly code: HostErrorCode | "closed" | "timeout",
@@ -45,19 +39,9 @@ export class HostClient extends EventEmitter {
   private readonly attachments = new Map<string, AttachHandlers>();
   hostPid = 0;
   hostStartedAt = "";
-  /** D20: the host's launchd session (null off macOS or an older host). */
   hostLaunchd: string | null = null;
-  /**
-   * Issue 563: the Den version the host runs (null: it can't tell), or
-   * undefined when the host is too old to say.
-   */
   hostDen: string | null | undefined = undefined;
-  /**
-   * Issue 597: the id of the host's code (null: it can't tell), or
-   * undefined when the host is too old to say.
-   */
   hostCode: string | null | undefined = undefined;
-  /** Issue 563: the native PTY module the host loaded (null: none yet). */
   hostPty: { path: string; version: string | null; id: string | null } | null =
     null;
 
@@ -111,15 +95,9 @@ export class HostClient extends EventEmitter {
       );
   }
 
-  /** Send one request; resolves with the host's reply. */
   request(
     op: string,
     body: Record<string, unknown> = {},
-    /**
-     * den#156: at most this long, else it fails ("timeout") and a late
-     * answer is dropped. Without it, it waits for the host as long as the
-     * connection lasts.
-     */
     timeoutMs?: number,
   ): Promise<Record<string, unknown>> {
     if (this.socket.destroyed)
@@ -150,15 +128,10 @@ export class HostClient extends EventEmitter {
     });
   }
 
-  /** Fire and forget: errors are dropped (write, resize, signal). */
   private send(op: string, body: Record<string, unknown>): void {
     this.request(op, body).catch(() => undefined);
   }
 
-  /**
-   * D18: the host's executable and whether it has Full Disk Access (null:
-   * cannot tell). null from a host older than 0.4.22.
-   */
   async access(): Promise<{
     exe: string;
     fullDiskAccess: boolean | null;
@@ -176,10 +149,6 @@ export class HostClient extends EventEmitter {
     }
   }
 
-  /**
-   * Issue 503: how many PTY masters the host holds (open null: it can't
-   * count them there). null from a host older than this request.
-   */
   async ptys(): Promise<{ open: number | null } | null> {
     try {
       const r = await this.request("ptys");
@@ -195,10 +164,6 @@ export class HostClient extends EventEmitter {
     }
   }
 
-  /**
-   * Issue 597: tell the host it runs Den `den` now (an update that left its
-   * code and module alone). False from a host without the op.
-   */
   async adopt(den: string): Promise<boolean> {
     try {
       await this.request("adopt", { den });
@@ -234,21 +199,11 @@ export class HostClient extends EventEmitter {
     spec: SessionSpec,
     opts: {
       limit?: number;
-      /**
-       * Which running sessions `limit` counts: agents (agents.max_concurrent)
-       * or plain ones (sessions.max_concurrent). Without it, all of them.
-       */
       pool?: SessionPool;
       project?: string;
       projectLimit?: number;
-      /** `--keep-env` names, for the host's audit line (never values). */
       keptEnv?: { name: string; credentialShaped: boolean }[];
-      /** Who asked, for that line. */
       actor?: string;
-      /**
-       * `--keep-env` names Den refuses to forward (SEC-1 §5: a person's
-       * credential): the host records the refusal and starts nothing.
-       */
       refusedEnv?: string[];
     } = {},
   ): Promise<SessionInfo> {
@@ -269,16 +224,11 @@ export class HostClient extends EventEmitter {
     return r.info as SessionInfo;
   }
 
-  /** `timeoutMs` (den#156): at most this long (see request). */
   async list(opts: { timeoutMs?: number } = {}): Promise<SessionInfo[]> {
     return (await this.request("list", {}, opts.timeoutMs))
       .sessions as SessionInfo[];
   }
 
-  /**
-   * Attach to session `id`: the replay (the newest `replay` bytes, all of
-   * the scrollback by default) arrives first, then live output.
-   */
   attach(
     id: string,
     handlers: AttachHandlers,
@@ -290,8 +240,6 @@ export class HostClient extends EventEmitter {
       ref: id,
       aid,
       ...(opts.replay !== undefined ? { replay: opts.replay } : {}),
-      // Only a client that handles them is sent size events: an older
-      // client would read an unknown event as the session's exit.
       ...(handlers.onSize ? { sizes: true } : {}),
     }).then(
       (r) => r.info as SessionInfo,
@@ -324,7 +272,6 @@ export class HostClient extends EventEmitter {
     this.send("signal", { ref: id, signal });
   }
 
-  /** Like signal, but says when the host refused (exited, unknown). */
   async kill(id: string, signal: SessionSignal): Promise<void> {
     await this.request("signal", { ref: id, signal });
   }
@@ -338,7 +285,6 @@ export class HostClient extends EventEmitter {
     await this.request("forget", { ref: id });
   }
 
-  /** Stop the host: every running session ends. */
   async shutdown(): Promise<void> {
     await this.request("shutdown");
   }
@@ -349,13 +295,11 @@ export class HostClient extends EventEmitter {
   }
 }
 
-/** Whether a connect error means no host is serving on the socket. */
 export function noHost(e: unknown): boolean {
   const code = (e as NodeJS.ErrnoException)?.code;
   return code === "ENOENT" || code === "ECONNREFUSED";
 }
 
-/** Connect to the host on `socket` and say hello (checks the protocol). */
 export function connectHost(socket: string): Promise<HostClient> {
   return new Promise((resolve, reject) => {
     const s = net.connect(socket);
@@ -377,15 +321,11 @@ export function connectHost(socket: string): Promise<HostClient> {
 
 export interface EnsureHostOptions {
   socket: string;
-  /** Start a host in the background (detached, its own process group). */
   spawnHost: () => void;
-  /** How long a new host gets to answer (default 15 s). */
   timeoutMs?: number;
-  /** Named in the timeout error: where the host writes its log. */
   logHint?: string;
 }
 
-/** A client of the running host, started first when none answers. */
 export async function ensureHost(o: EnsureHostOptions): Promise<HostClient> {
   try {
     return await connectHost(o.socket);

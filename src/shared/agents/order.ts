@@ -1,18 +1,3 @@
-/**
- * Issue 96: a person's order for a project's agents. It is the
- * person's view, so it lives in their user config (config/local/user.yml,
- * like the rail's order and the Agents page's layout) as
- * `agents.order: { <project>: [agent id, …] }`, never in an agent's record
- * or the project setup. Every list of a project's agents follows it:
- * GET /api/sessions (the Agents page's list, the service flyout) and
- * GET /api/workspaces/:ws/agents (the Projects page, `agents list`). An
- * agent keeps its id through every restart path, so the order survives
- * them, and a Den restart reads the file again.
- *
- * Agents not in the list (new ones) go after it, oldest first, so a new
- * agent lands at the end; ids of removed agents, and any id no agent has,
- * are skipped, so they leave no gap. With no saved order: by start time.
- */
 import { WORKSPACE_NAME_RE } from "../agent-actor.js";
 import {
   readUserConfig,
@@ -20,12 +5,9 @@ import {
   type UserConfig,
 } from "../den-config.js";
 
-/** An agent id as Den writes them. */
 const AGENT_ID_RE = /^[A-Za-z0-9][\w.-]{0,127}$/;
-/** More than any project has; a hand-edited list is cut here. */
 export const AGENT_ORDER_MAX = 500;
 
-/** A stored order, checked: agent ids only, each once. */
 export function parseAgentOrder(v: unknown): string[] {
   if (!Array.isArray(v)) return [];
   const seen = new Set<string>();
@@ -37,11 +19,6 @@ export function parseAgentOrder(v: unknown): string[] {
   return [...seen];
 }
 
-/**
- * The ids of `present` (a project's agents now, as listed) in the stored
- * order: the stored ones first, by their place, then the rest as they
- * came. An id stored for an agent that's gone, or never was, is dropped.
- */
 export function mergeAgentOrder(
   stored: unknown,
   present: readonly string[],
@@ -55,16 +32,11 @@ export function mergeAgentOrder(
 const isObject = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null && !Array.isArray(v);
 
-/** Project `ws`'s order in this person's config `user` ([] when none). */
 export function agentOrderIn(user: UserConfig, ws: string): string[] {
   const all = (user.agents as { order?: unknown } | undefined)?.order;
   return isObject(all) ? parseAgentOrder(all[ws]) : [];
 }
 
-/**
- * `user` with project `ws`'s order set to `ids` ([] clears it); the input
- * isn't changed. Other projects' orders and other agents.* keys stay.
- */
 export function withAgentOrder(
   user: UserConfig,
   ws: string,
@@ -85,7 +57,6 @@ export function withAgentOrder(
   return next;
 }
 
-/** Project `ws`'s stored order for the person at this install ([] when none or unreadable). */
 export function agentOrderOf(
   ws: string,
   read: () => UserConfig = readUserConfig,
@@ -97,19 +68,12 @@ export function agentOrderOf(
   }
 }
 
-/** Store project `ws`'s order in the person's user config; [] clears it. Returns what was stored. */
 export function setAgentOrder(ws: string, ids: readonly unknown[]): string[] {
   const next = withAgentOrder(readUserConfig(), ws, ids);
   writeUserConfig(next);
   return agentOrderIn(next, ws);
 }
 
-/**
- * `items` in the stored order of their project: the listed ones by their
- * place, then the rest oldest first (by `startedAt`), then as they came.
- * Items of different projects keep their projects' relative order: only
- * positions held by one project's agents are reordered among themselves.
- */
 export function inAgentOrder<T>(
   items: readonly T[],
   key: (x: T) => { ws?: string; id?: string; startedAt?: string } | null,
@@ -142,11 +106,6 @@ export function inAgentOrder<T>(
   return out;
 }
 
-/**
- * Where a moved agent goes: up or down one, to the top or bottom, to a
- * place, or next to another agent (a drop on the page, and the page's
- * Move up and down, which stay inside the row's group).
- */
 export type AgentMove =
   | "up"
   | "down"
@@ -156,12 +115,6 @@ export type AgentMove =
   | { before: string }
   | { after: string };
 
-/**
- * The order after moving `id` among `shown` (the project's agents as they
- * are listed now, saved order applied). Returns the whole list, which is
- * what is stored, so the order is the same everywhere afterwards. A place
- * is 1-based and clamped; next to an agent it must be another of `shown`.
- */
 export function moveInOrder(
   shown: readonly string[],
   id: string,

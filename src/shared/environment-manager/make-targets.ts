@@ -1,19 +1,9 @@
-/**
- * Lightweight Makefile target discovery.
- *
- * `den graph`/`up` annotate each node with the make targets it exposes and
- * warn when the ones den drives (`setup`/`up`/`down`) are missing. We parse
- * the root `Makefile` plus any `include`d `*.mk` for target definitions —
- * deliberately simple (no variable expansion), reading a fixed set of files.
- */
 
 import * as fs from "fs";
 import * as path from "path";
 
 export interface MakeTargets {
-  /** Sorted, unique runnable target names. */
   targets: string[];
-  /** Makefiles parsed, relative to repo root. */
   files: string[];
 }
 
@@ -31,12 +21,11 @@ function readSafe(abs: string): string | null {
 function collectTargets(content: string, into: Set<string>): void {
   for (const m of content.matchAll(TARGET_LINE)) {
     const name = m[1];
-    if (name.startsWith(".")) continue; // .PHONY, .DEFAULT_GOAL, …
+    if (name.startsWith(".")) continue;
     into.add(name);
   }
 }
 
-/** Parse the root Makefile (+ statically-includable `*.mk`) for target names. */
 export function listMakeTargets(repoPath: string): MakeTargets {
   const rootMk = path.join(repoPath, "Makefile");
   const rootContent = readSafe(rootMk);
@@ -46,11 +35,10 @@ export function listMakeTargets(repoPath: string): MakeTargets {
   const filesParsed: string[] = ["Makefile"];
   collectTargets(rootContent, targets);
 
-  // Follow one level of `include`d makefiles with literal (non-variable) paths.
   const seen = new Set<string>([rootMk]);
   for (const inc of rootContent.matchAll(INCLUDE_LINE)) {
     const spec = inc[1].trim();
-    if (spec.includes("$")) continue; // variable path — can't resolve statically
+    if (spec.includes("$")) continue;
     for (const rel of spec.split(/\s+/)) {
       const abs = path.join(repoPath, rel);
       if (seen.has(abs)) continue;
@@ -65,7 +53,6 @@ export function listMakeTargets(repoPath: string): MakeTargets {
   return { targets: [...targets].sort(), files: filesParsed };
 }
 
-/** Split `required` into those present in the repo's Makefile(s) and those missing. */
 export function requireTargets(
   repoPath: string,
   required: string[],

@@ -1,32 +1,14 @@
-/**
- * Issue 403: a filed report's masked screenshot, kept on this install so
- * whoever fixes it can ask for it (report_screenshot(<report id>), the
- * person or this install's own server agent only). One PNG and its record
- * per report under <state>/reports/shots, kept for
- * `reports.screenshot_keep_days` (30) and then deleted by the janitor;
- * the size and wait limits are Settings too (shotLimits).
- *
- *   <state>/reports/shots/<id>.png    the masked PNG
- *   <state>/reports/shots/<id>.json   { id, repo, savedAt, hub? }
- *                                      hub: Hub's record when it took one
- *                                      { id, sha256, expires, recipient }
- *
- * Nothing here talks to Hub or GitHub, and nothing logs the image.
- */
 import * as fs from "fs";
 import * as path from "path";
 import { randomBytes } from "crypto";
 import { writeFileAtomic } from "./atomic-write.js";
 
-/** A report id: 16 hex, the same shape as a draft's. */
 export const REPORT_ID = /^[a-f0-9]{16}$/;
 
-/** How long a kept screenshot stays, in days, by default. */
 export const SHOT_KEEP_DAYS_DEFAULT = 30;
 export const SHOT_KEEP_DAYS_MIN = 1;
 export const SHOT_KEEP_DAYS_MAX = 3650;
 
-/** user.yml `reports.screenshot_keep_days`, or the default. */
 export function shotKeepDays(user: unknown): number {
   const r =
     user && typeof user === "object"
@@ -46,18 +28,9 @@ export function shotKeepDays(user: unknown): number {
 
 export interface ShotRecord {
   id: string;
-  /** owner/name the report was filed on. */
   repo: string;
   savedAt: string;
-  /**
-   * Issue 946: filed by the fixture person (a test install's live checks).
-   * The fixture person reads only screenshots with it.
-   */
   byFixture?: true;
-  /**
-   * Hub's record of it. `confirmed`: Hub's sha256 is the one of the bytes
-   * sent (false: Hub stored something else, or said so wrongly).
-   */
   hub?: {
     id: string;
     sha256: string;
@@ -68,11 +41,9 @@ export interface ShotRecord {
 }
 
 const PNG_DATA_URL = /^data:image\/png;base64,([A-Za-z0-9+/]+={0,2})$/;
-/** The largest screenshot Den keeps by default (shotLimits: a Setting). */
 export const MAX_KEPT_BYTES = 8 * 1024 * 1024;
 const PNG_MAGIC = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 
-/** A PNG data URL's bytes, or null when it isn't one (or is too big). */
 export function pngOfDataUrl(
   v: unknown,
   maxBytes: number = MAX_KEPT_BYTES,
@@ -86,17 +57,8 @@ export function pngOfDataUrl(
   return png;
 }
 
-/**
- * Issue 565: the largest screenshot file `<cli> report` and the agents'
- * `report` take: what a report draft keeps (its data URL under 8,000,000
- * characters, POST /api/report/drafts).
- */
 export const SHOT_FILE_MAX_BYTES = 5_900_000;
 
-/**
- * Issue 565: a screenshot file as the PNG data URL a report carries, read
- * on the caller's side. Only a PNG; an error saying why otherwise.
- */
 export function shotFileDataUrl(file: string): string {
   let png: Buffer;
   try {
@@ -115,12 +77,6 @@ export function shotFileDataUrl(file: string): string {
   return `data:image/png;base64,${png.toString("base64")}`;
 }
 
-/**
- * Issue 403: the screenshot limits, Settings with permissive defaults
- * (user.yml reports.*): the largest kept here (`screenshot_max_mb`, 8),
- * the largest sent to Hub (`hub_screenshot_max_mb`, 6) and how long Den
- * waits for Hub (`hub_timeout_seconds`, 10). Out of range: the default.
- */
 export const SHOT_LIMITS = {
   screenshot_max_mb: { def: 8, min: 1, max: 64 },
   hub_screenshot_max_mb: { def: 6, min: 1, max: 64 },
@@ -154,7 +110,6 @@ export function shotLimits(user: unknown): ShotLimits {
   };
 }
 
-/** A new report id. */
 export function newReportId(): string {
   return randomBytes(8).toString("hex");
 }
@@ -183,7 +138,6 @@ export function shotStore(stateDir: string) {
       now = Date.now(),
       o: { byFixture?: boolean } = {},
     ): ShotRecord {
-      // The same report sent again with the same bytes keeps Hub's record.
       const had = readRec(id);
       let same = false;
       try {
@@ -203,7 +157,6 @@ export function shotStore(stateDir: string) {
       writeFileAtomic(fileOf(id, "json"), JSON.stringify(rec), { mode: 0o600 });
       return rec;
     },
-    /** Hub's record of it (its id, sha256, expiry and recipient). */
     recordHub(id: string, hub: NonNullable<ShotRecord["hub"]>): void {
       const rec = readRec(id);
       if (!rec) return;
@@ -221,10 +174,6 @@ export function shotStore(stateDir: string) {
         return null;
       }
     },
-    /**
-     * The janitor: every screenshot older than `keepDays` goes, its record
-     * too (and a stray file of either kind). How many went.
-     */
     sweep(keepDays: number, now = Date.now()): number {
       let names: string[];
       try {
@@ -253,7 +202,7 @@ export function shotStore(stateDir: string) {
           try {
             fs.unlinkSync(fileOf(id, ext));
           } catch {
-            /* already gone */
+            /* empty */
           }
         gone++;
       }

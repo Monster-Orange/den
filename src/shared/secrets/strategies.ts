@@ -1,18 +1,3 @@
-/**
- * The built-in secrets strategies, registered through the generic strategy
- * registry (src/shared/strategies/registry.ts) exactly as a plugin would
- * register one. Each entry is `{ id, kind: "secrets", detect(), capabilities }`.
- *
- * Capabilities:
- *  - `create(cfg)`: the SecretsProvider for this backend;
- *  - `label`: the name people see ("Save to 1Password");
- *  - `cli`: the CLI it needs, for `make setup`'s install step;
- *  - `refComplete(ref)`: whether a configured `secrets.refs.<name>` gives
- *    this backend enough to address a secret;
- *  - `env(cfg, env)`: optional vars this backend gives the processes Den
- *    starts (only 1password: OP_ACCOUNT, from the distribution's config);
- *  - `setup(ctx)`: optional interactive setup (`make <cli>-setup-secrets`).
- */
 import * as path from "path";
 import { OP_CLI_TIMEOUT_MS } from "../constants.js";
 import {
@@ -36,11 +21,8 @@ export const SECRETS_KIND = "secrets";
 export interface SecretsSetupContext {
   cfg: SecretsConfig;
   provider: SecretsProvider;
-  /** Den's package root (its scripts live there). */
   engineRoot: string;
-  /** The distribution's CLI name, for remediation lines. */
   cli: string;
-  /** Run a command with inherited stdio; its exit code. */
   run(cmd: string, args: string[]): number;
   log(line: string): void;
   error(line: string): void;
@@ -63,7 +45,6 @@ export type SecretsStrategy = StrategyEntry<
 const nonEmpty = (v: unknown): boolean =>
   typeof v === "string" && v.trim().length > 0;
 
-/** Flat-key backends address a secret by its key, or an env-shaped field. */
 const flatRefComplete = (ref: Partial<SecretRef>): boolean =>
   nonEmpty(ref.key) || nonEmpty(ref.field);
 
@@ -160,10 +141,7 @@ const onepassword: SecretsStrategy = {
     label: "1Password",
     create: (c) =>
       new OnePasswordProvider({
-        // From the distribution's config or the engineer's shell; never a
-        // built-in account.
         account: c.onepassword?.account,
-        // Per machine (user.yml); validated when the config is read.
         tokenSource:
           c.onepassword?.token === undefined
             ? undefined
@@ -194,7 +172,6 @@ const onepassword: SecretsStrategy = {
 
 for (const s of [none, env, doppler, onepassword]) registerStrategy(s);
 
-/** The registered secrets strategy `id`, or undefined. */
 export function secretsStrategy(id: string): SecretsStrategy | undefined {
   return getStrategy<typeof SECRETS_KIND, SecretsCapabilities>(
     SECRETS_KIND,
@@ -202,7 +179,6 @@ export function secretsStrategy(id: string): SecretsStrategy | undefined {
   );
 }
 
-/** Every registered secrets strategy id. */
 export function secretsStrategyIds(): string[] {
   return strategyIds(SECRETS_KIND);
 }

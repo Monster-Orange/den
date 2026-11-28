@@ -1,28 +1,3 @@
-/**
- * Issue 339 (slice 2 of issue 163's always-on accounts design): for each
- * vendor (a runtime whose catalog entry has sign-in data, issue 338), a
- * list of accounts the agents can sign in with after logout.
- *
- *   - An account is an id ("1", "2", ...), an optional name (shown as
- *     "Account A", "Account B" unless the person names it), and a sign-in
- *     token. The person can change the order.
- *   - Each token is its own named ref under `secrets.refs`, so its own item
- *     in the install's own secrets store (SEC-0: never a store of Den's own):
- *     account one keeps the ref that exists today (agentTokenRefName), any
- *     other is `<that>__<id>`. A token is never shown again once it is set.
- *   - The list and when each token was set (never a token) are kept in the
- *     state dir (ACCOUNTS_FILE). With no file, the list is account one
- *     alone: the single token that exists today, so an install with one
- *     account behaves exactly as before and nothing is written on upgrade.
- *     Account one's set time stays where it always was (TOKEN_META_FILE)
- *     for Claude Code.
- *   - No email appears in an item name, a ref, a log or the UI: items are
- *     named by the runtime and the account's number, and a name with "@"
- *     is refused.
- *
- * Until slice 3 picks an account per agent, agents get the first account's
- * token, in the person's order (firstAccountRefName).
- */
 import * as fs from "fs";
 import * as path from "path";
 import type { SecretRef, SecretsProviderName } from "../secrets/index.js";
@@ -45,28 +20,20 @@ import {
 } from "./signin-token.js";
 import { writeFileAtomic } from "../atomic-write.js";
 
-/** The list, per runtime (never a token): `<stateDir>/<this>`. */
 export const ACCOUNTS_FILE = "agent-signin-accounts.json";
 
-/** The longest name a person may give an account. */
 export const ACCOUNT_NAME_MAX = 40;
 
 export interface SignInAccount {
-  /** "1", "2", ...: never reused within a runtime. */
   id: string;
-  /** The person's name for it; unset: "Account A" etc. */
   name?: string;
-  /** When its token was set (not account one of Claude Code: the meta file). */
   setAt?: string;
-  /** The store's name people see ("1Password"). */
   store?: string;
-  /** Removed from the store, the ref kept (a ref the config names). */
   cleared?: boolean;
 }
 
 interface RuntimeAccounts {
   accounts: SignInAccount[];
-  /** The next id to give. */
   next: number;
 }
 
@@ -74,7 +41,6 @@ interface AccountsFile {
   runtimes: Record<string, RuntimeAccounts>;
 }
 
-/** Thrown for a request the person must change (a usage error). */
 export class AccountsError extends Error {
   readonly code = "accounts";
   constructor(message: string) {
@@ -83,7 +49,6 @@ export class AccountsError extends Error {
   }
 }
 
-/** The runtimes with sign-in data (issue 338): those have accounts. */
 export function signInRuntime(runtimeId: string): {
   id: string;
   name: string;
@@ -99,7 +64,6 @@ export function signInRuntime(runtimeId: string): {
   return {
     id: runtimeId,
     name: rt.catalog?.name ?? runtimeId,
-    /** Whose account it is ("Claude"): vendorName. */
     account: vendorName(runtimeId),
     env: rt.signInTokenEnv,
   };
@@ -157,7 +121,6 @@ function writeFile(stateDir: string, f: AccountsFile): void {
   writeFileAtomic(dest, JSON.stringify(f, null, 2) + "\n", { mode: 0o600 });
 }
 
-/** The runtime's accounts, in the person's order. */
 export function listAccounts(
   stateDir: string,
   runtimeId: string,
@@ -171,39 +134,27 @@ function current(f: AccountsFile, runtimeId: string): RuntimeAccounts {
   return (f.runtimes[runtimeId] ??= { accounts: [{ id: "1" }], next: 2 });
 }
 
-/** Why a name can't be an account's, or null. */
 export function nameError(name: string): string | null {
   const n = name.trim();
   if (!n) return "a name is not blank";
   if (n.length > ACCOUNT_NAME_MAX)
     return `a name is at most ${ACCOUNT_NAME_MAX} characters`;
-  // No email anywhere Den keeps or shows (issue 339).
   if (n.includes("@")) return "a name is not an email: no @";
   // eslint-disable-next-line no-control-regex
   if (/[\u0000-\u001f\u007f]/.test(n)) return "a name is one line of text";
   return null;
 }
 
-/** "A" for "1", ... "Z", then "27": "Claude account A". */
 export function defaultLetter(id: string): string {
   const n = Number(id);
   return n >= 1 && n <= 26 ? String.fromCharCode(64 + n) : id;
 }
 
-/**
- * Whose account it is, in the vendor's words ("Claude"): the catalog's
- * accountName, else the runtime's name (issue 339). An account is the
- * vendor's, not the CLI's.
- */
 export function vendorName(runtimeId: string): string {
   const c = getRuntime(runtimeId)?.catalog;
   return c ? accountNameOf(c) : runtimeId;
 }
 
-/**
- * What people see: the name, or "<vendor> account A". A vendor's own
- * account is the vendor's word, never a person (words.js, 2026-11-17).
- */
 export function accountLabel(
   a: Pick<SignInAccount, "id" | "name">,
   vendor: string,
@@ -213,17 +164,11 @@ export function accountLabel(
     : `${vendor} account ${defaultLetter(a.id)}`;
 }
 
-/** The account's named ref under secrets.refs. */
 export function accountRefName(runtimeId: string, accountId: string): string {
   const base = agentTokenRefName(runtimeId);
   return accountId === "1" ? base : `${base}__${accountId}`;
 }
 
-/**
- * Where a token set with no configured ref goes: account one of Claude
- * Code keeps the item it always had; every other account its own, named
- * by the runtime and the account's number (never a name or an email).
- */
 export function newAccountRef(
   runtimeId: string,
   accountId: string,
@@ -251,7 +196,6 @@ export function newAccountRef(
   }
 }
 
-/** Find an account by id, its letter ("B") or its name; or throw. */
 export function findAccount(
   stateDir: string,
   runtimeId: string,
@@ -276,7 +220,6 @@ export function findAccount(
   return hit;
 }
 
-/** Add an account at the end of the order. */
 export function addAccount(
   stateDir: string,
   runtimeId: string,
@@ -297,7 +240,6 @@ export function addAccount(
   return { ...a };
 }
 
-/** Set the order: every account's id, once each. */
 export function setAccountOrder(
   stateDir: string,
   runtimeId: string,
@@ -319,7 +261,6 @@ export function setAccountOrder(
   return listAccounts(stateDir, runtimeId);
 }
 
-/** The ref agents read now: the first account's (slice 3 picks per agent). */
 export function firstAccountRefName(
   stateDir: string,
   runtimeId: string,
@@ -327,7 +268,6 @@ export function firstAccountRefName(
   return accountRefName(runtimeId, listAccounts(stateDir, runtimeId)[0]!.id);
 }
 
-/** The first account, for the words a start says when it has no token. */
 export function firstAccount(
   stateDir: string,
   runtimeId: string,
@@ -335,7 +275,6 @@ export function firstAccount(
   return listAccounts(stateDir, runtimeId)[0]!;
 }
 
-/** Account one of Claude Code keeps today's records (TOKEN_META_FILE). */
 function legacy(runtimeId: string, accountId: string): boolean {
   return (
     accountId === "1" &&
@@ -362,14 +301,9 @@ export interface AccountTokenDeps extends Omit<
 > {
   runtimeId: string;
   accountId: string;
-  /** Write a new ref to user.yml under its name (default: saveAgentToken's). */
   saveRefAs?: (name: string, ref: Partial<SecretRef>) => void;
 }
 
-/**
- * Save (or replace) an account's token, as its own item. Throws on store
- * errors, never with the token in the message.
- */
 export async function saveAccountToken(
   token: string,
   d: AccountTokenDeps,
@@ -405,11 +339,6 @@ export interface AccountRemoveDeps extends Omit<
   accountId: string;
 }
 
-/**
- * Remove an account: its token leaves the store the way it was kept
- * (clearAgentToken), then the account leaves the list. With none left the
- * list is account one alone again, with no token.
- */
 export async function removeAccount(
   d: AccountRemoveDeps,
 ): Promise<{ removed: SignInAccount; cleared: TokenClearResult }> {
@@ -440,24 +369,15 @@ export async function removeAccount(
 
 export interface AccountView {
   id: string;
-  /** The person's name, or null: "Account <letter>" in the reader's words. */
   name: string | null;
   letter: string;
-  /** What the CLI prints ("Account A"). */
   label: string;
-  /** A token is configured for it (not removed). */
   configured: boolean;
-  /** When it was set (ISO), or null when unknown. */
   setAt: string | null;
   store: string | null;
-  /** The account agents get now (the first in the order). */
   first: boolean;
 }
 
-/**
- * The runtime's accounts for the CLI and Settings (never a token): read
- * from the config and the state dir only, nothing from the store.
- */
 export function accountsView(
   stateDir: string,
   runtimeId: string,
@@ -490,58 +410,35 @@ export function accountsView(
   });
 }
 
-/**
- * Issue 340 (slice 3): where the sign-in an agent starts on can come from,
- * besides Den's own order. A source (slice 6) knows which of Den's sign-ins
- * (by id) belongs to a folder, and which one is active now. Null: it has
- * no answer. A source that throws has none either.
- */
 export interface AccountSource {
   forFolder(runtimeId: string, folder: string): string | null;
   active(runtimeId: string): string | null;
 }
 
-/** Which step chose it. */
 export type PickFrom = "folder" | "active" | "order";
 
 export interface PickedAccount {
   account: SignInAccount;
-  /** What people see (accountLabel): never an email. */
   label: string;
   token: string;
   from: PickFrom;
 }
 
-/** A sign-in that was tried and passed over, and why (never a token). */
 export interface PickMiss {
   id: string;
   label: string;
-  /** "capped", or the store's reason ("not set", "not in the store"). */
   reason: string;
 }
 
 export interface PickDeps {
   stateDir: string;
   runtimeId: string;
-  /** The agent's folder, for the source's mapping. */
   folder?: string;
-  /** Read one sign-in's token by its ref name (readAgentToken's answer). */
   read: (refName: string) => Promise<{ token: string | null; reason?: string }>;
-  /** Slice 6: the sign-in source, when one is set. */
   source?: AccountSource | null;
-  /** Slice 4: a sign-in that hit its usage cap (default: none is). */
   capped?: (runtimeId: string, accountId: string) => boolean;
 }
 
-/**
- * Issue 340: the sign-in an agent starts on, with its token:
- *   1. the one the source maps to the agent's folder, if Den has its token;
- *   2. otherwise the one the source reports active;
- *   3. otherwise the first in Den's own order.
- * A capped one is skipped at every step (and not read). Each sign-in is
- * read at most once. With none, `picked` is null and `misses` says why for
- * every sign-in, in Den's order.
- */
 export async function pickAccount(
   d: PickDeps,
 ): Promise<{ picked: PickedAccount | null; misses: PickMiss[] }> {
@@ -604,21 +501,14 @@ export async function pickAccount(
   return { picked, misses };
 }
 
-/** Issue 340: one vendor's pick, for doctor (never a token). */
 export interface SignInPick {
   runtime: string;
   vendor: string;
-  /** How many accounts the vendor has. */
   count: number;
-  /** The account a start would run on now; null: none has a token. */
   picked: { id: string; label: string } | null;
   misses: PickMiss[];
 }
 
-/**
- * Issue 340: for doctor, each vendor's pick (the runtimes with sign-in data
- * among `runtimeIds`), read as a start with no folder would.
- */
 export async function signInPicks(
   d: Omit<PickDeps, "runtimeId" | "folder"> & { runtimeIds: string[] },
 ): Promise<SignInPick[]> {

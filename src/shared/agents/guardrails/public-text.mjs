@@ -1,24 +1,8 @@
-/**
- * Text an agent files on GitHub from its shell (`gh pr
- * create|edit|comment|review`, `gh issue create|edit|comment`, and `gh api`
- * writes to issues, pulls, comments or GraphQL mutations) is checked for
- * listed names before the command runs. GitHub keeps every revision of an
- * edited body, so a check after posting is too late.
- *
- * The title and body come from --title/-t, --body/-b, --body-file/-F (a
- * file, or `-` for a heredoc or an earlier pipeline stage), -f/-F
- * key=value (and key=@file) and --input. Only public repos are checked: a
- * repo's visibility is asked of GitHub once and kept in a cache file, and
- * only when the text holds a hit. A repo whose visibility can't be found
- * is checked. The refusal quotes the agent's own phrase and offers neutral
- * words, so one retry fixes it; it never shows the list.
- */
 import { spawnSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { orgHitsWide, orgPatterns } from "../../org-names.js";
 
-/** Minutes a repo's visibility is kept (as agents.issue_writes_visibility_minutes). */
 export const VISIBILITY_MINUTES = 10;
 
 const NEUTRAL = `"the person", "the project", "the company" or "an internal host"`;
@@ -28,12 +12,6 @@ const words = (s) => new Set(s.split(" ").filter(Boolean));
 const TITLE = { text: ["-t", "--title"] };
 const BODY = { text: ["-b", "--body"], file: ["-F", "--body-file"] };
 const COMMENT = { text: ["-c", "--comment"] };
-/**
- * The writes checked, per `gh <group> <sub>`: the flags that carry text
- * (`text`, or `file` for a file or `-` for stdin), and the command's other
- * flags that take a value, so a value is never read as a flag or the
- * reverse (the same letter differs between commands).
- */
 const WRITES = {
   "pr create": {
     flags: [TITLE, BODY],
@@ -70,7 +48,6 @@ const valuesOf = (w) =>
   words(
     `-R --repo ${w.flags.flatMap((f) => [...f.text, ...(f.file ?? [])]).join(" ")} ${w.more}`,
   );
-/** A field's name, from its long flag: "--body-file" says "body". */
 const fieldName = (flags) =>
   flags
     .find((f) => f.startsWith("--"))
@@ -79,7 +56,6 @@ const fieldName = (flags) =>
 
 const base = (w) => String(w).slice(String(w).lastIndexOf("/") + 1);
 
-/** `--name value` / `--name=value` pairs and the positionals, in order. */
 function options(args, valued) {
   const opts = [];
   const pos = [];
@@ -94,7 +70,6 @@ function options(args, valued) {
   return { opts, pos };
 }
 
-/** owner/name from a GitHub URL or remote ("git@github.com:o/r.git"), or null. */
 export function repoFromUrl(u) {
   const m = /github\.com[/:]([^/\s]+)\/([^/\s#?]+?)(?:\.git)?(?:[/#?]|$)/.exec(
     String(u ?? ""),
@@ -102,11 +77,6 @@ export function repoFromUrl(u) {
   return m ? `${m[1]}/${m[2]}` : null;
 }
 
-/**
- * The repo gh writes to from `cwd` with no --repo: GH_REPO, else the remote
- * gh resolved (remote.<name>.gh-resolved), else upstream, github, origin,
- * as gh picks; null when there is none.
- */
 export function cwdRepo(cwd, env = process.env) {
   if (env.GH_REPO) return env.GH_REPO.replace(/^[^/]+\/(?=[^/]+\/[^/]+$)/, "");
   const r = spawnSync(
@@ -138,7 +108,6 @@ export function cwdRepo(cwd, env = process.env) {
   return repoFromUrl(pick);
 }
 
-/** The heredoc bodies in a command, in order. */
 export function heredocBodies(src) {
   const out = [];
   const re = /<<-?\s*(['"]?)([A-Za-z_][A-Za-z0-9_]*)\1[^\n]*\n/g;
@@ -163,35 +132,26 @@ function readText(f, cwd, home) {
   }
 }
 
-/** A word's own text: `$(cat file)` read from the file, else as written. */
 function wordText(w, ctx) {
   const m = /^\$\(\s*cat\s+(['"]?)([^\s'"()<]+)\1\s*\)$/.exec(String(w));
   if (m) return readText(m[2], ctx.cwd, ctx.home) ?? "";
   return String(w);
 }
 
-/** Text from a file argument: `-` is stdin (heredocs, earlier stages). */
 function fileText(f, ctx) {
   if (f === "-") return ctx.stdin();
   return readText(f, ctx.cwd, ctx.home);
 }
 
-/**
- * The texts a `gh` stage would file and where it files them, or null when
- * it files nothing: { what, repo, texts: [{ where, text }] }. `repo` is
- * null when the stage doesn't name one (the cwd's repo is used).
- */
 export function ghWrite(args, ctx) {
   let rest = args;
   let repoFlag = null;
-  // `gh -R o/r pr create`: global flags before the command.
   while (rest[0] === "-R" || rest[0] === "--repo") {
     repoFlag = rest[1] ?? null;
     rest = rest.slice(2);
   }
   const [group, sub, ...more] = rest;
   const write = WRITES[`${group} ${sub}`];
-  // gh api's endpoint is its first positional, wherever its flags are.
   const { opts, pos } = options(
     group === "api" ? rest.slice(1) : more,
     write ? valuesOf(write) : API_VALUES,
@@ -275,7 +235,6 @@ export function ghWrite(args, ctx) {
   };
 }
 
-/** Every hit: where, the 1-based line, and the agent's own phrase. */
 export function phraseHits(texts, patterns, repo) {
   const allowed = repo ? [repo.replace(/[\s_-]+/g, "").toLowerCase()] : [];
   const hits = [];
@@ -304,10 +263,6 @@ function cacheFile(env) {
   return root ? path.join(root, "den", "repo-visibility.json") : "";
 }
 
-/**
- * "public", "private", "internal", or null when GitHub can't say. Asked
- * once per repo and kept for `minutes` in the cache file.
- */
 export function repoVisibility(repo, opts = {}) {
   const env = opts.env ?? process.env;
   const file = opts.cache ?? cacheFile(env);
@@ -341,16 +296,11 @@ export function repoVisibility(repo, opts = {}) {
       );
       fs.renameSync(tmp, file);
     } catch {
-      // A cache that can't be written only means asking again next time.
+      /* empty */
     }
   return v;
 }
 
-/**
- * Whether `command` looks like a gh write, read plainly (for when the check
- * itself failed): a write command, or gh api with a write method, fields or
- * --input.
- */
 export function looksLikeGhWrite(command) {
   const src = String(command ?? "");
   const cmds = Object.keys(WRITES)
@@ -370,11 +320,9 @@ export function looksLikeGhWrite(command) {
   );
 }
 
-/** The hold when the check itself can't run (its list can't be read). */
 export const PUBLIC_TEXT_FAILED =
   "Den couldn't check this gh write's text for names that stay out of public text, because its list of names can't be read. Nothing was sent. Tell the person that Den's names list needs fixing; read-only gh commands still work.";
 
-/** The refusal: the agent's own phrases, neutral words, never the list. */
 export function publicTextMessage(write, repo, hits, visibility) {
   const lines = hits.map(
     (h) => `  - ${h.where}, line ${h.line}: "${h.phrase}"`,
@@ -386,10 +334,6 @@ export function publicTextMessage(write, repo, hits, visibility) {
   ].join("\n");
 }
 
-/**
- * The reason to hold this Bash command, or null. `parse` is the hook's
- * shell parser (pipelines of stages).
- */
 export function publicTextDecision(command, parse, opts = {}) {
   const env = opts.env ?? process.env;
   const src = String(command ?? "");
@@ -405,7 +349,6 @@ export function publicTextDecision(command, parse, opts = {}) {
       const ctx = {
         cwd: opts.cwd,
         home: env.HOME,
-        // stdin: a heredoc on this command, or what earlier stages print.
         stdin: () =>
           [
             ...docs,

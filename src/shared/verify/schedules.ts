@@ -1,20 +1,3 @@
-/**
- * Issue 214: schedules, checks that run on their own (VERIFY-SPEC section 5,
- * decision 10). A schedule is the modules that share an environment, a cron,
- * a window and a name. On a shared environment it runs only under a
- * standing Allow: a person allows its plan once, the Allow lapses when the
- * plan changes, and it expires after verify.schedule.allow_expiry. Local and
- * code-only schedules need no Allow. Code-only means every module only
- * reads the code and none runs a command (`cmd`): a command needs the Allow
- * on any shared environment.
- *
- * The plan's fingerprint covers everything a run uses: each module's repo,
- * command, results file, writes, environments and health URLs for the
- * environment, the environment's method rule, and the bytes of the files a
- * command names (its scripts, and a Makefile or package manifest it runs).
- *
- * Allows live in <state>/verify/<project>/schedule-allows.json (0600).
- */
 import { createHash } from "crypto";
 import * as fs from "fs";
 import * as path from "path";
@@ -24,7 +7,6 @@ import { nextRun } from "./cron.js";
 import { writeFileAtomic } from "../atomic-write.js";
 
 export interface Schedule {
-  /** Stable across plan changes: from the project, environment, cron, window and name. */
   id: string;
   project: string;
   name?: string;
@@ -32,12 +14,9 @@ export interface Schedule {
   cron: string;
   window?: string;
   modules: VerifyModule[];
-  /** The environment isn't local. */
   shared: boolean;
-  /** Every module only reads the code, and none runs a command. */
   codeOnly: boolean;
   needsAllow: boolean;
-  /** The plan's fingerprint: any change to it lapses the Allow. */
   hash: string;
 }
 
@@ -47,38 +26,22 @@ export interface ScheduleAllow {
   by: RunActor;
   at: string;
   expiresAt: string;
-  /** What was allowed, so the page can say what changed. */
   modules: { id: string; cmd?: string; writes: boolean }[];
   env: string;
   cron: string;
   window?: string;
-  /**
-   * Issue 964: each repo's commit when the person allowed it, for a
-   * schedule that runs a command on a shared environment. The command
-   * runs from these files, never the working tree.
-   */
   commits?: Record<string, string>;
 }
 
-/** Issue 964: what production schedules may do (verify.schedule.production). */
 export interface ProductionScheduleSettings {
-  /** The org's opt-in: off, no production schedule runs or takes an Allow. */
   enabled: boolean;
-  /** The shortest gap a production schedule may run at. */
   minIntervalMs: number;
-  /** The hosts a production run may reach; null: any host, but never a link-local or metadata one. */
   hosts: string[] | null;
 }
 
 export interface ScheduleSettings {
   allowExpiryMs: number;
   expiryWarningMs: number;
-  /**
-   * verify.schedule.shared_commands: whether a schedule on a shared
-   * environment may run a command (`cmd`). Off by default: Den can't see
-   * all a command will run, so until a run can be pinned to the commit its
-   * Allow named, a command runs on its own only where the org turns it on.
-   */
   sharedCommands: boolean;
   production: ProductionScheduleSettings;
 }
@@ -148,7 +111,6 @@ function readProduction(v: unknown): ProductionScheduleSettings {
   };
 }
 
-/** verify.schedule.allow_expiry, expiry_warning and production, from Den's `verify:` block. */
 export function readScheduleSettings(raw: unknown): ScheduleSettings {
   const s = obj(obj(raw).schedule);
   if (s.shared_commands !== undefined && typeof s.shared_commands !== "boolean")
@@ -174,18 +136,13 @@ export function readScheduleSettings(raw: unknown): ScheduleSettings {
 const sha = (s: string | Buffer) =>
   createHash("sha256").update(s).digest("hex");
 
-/** What a run uses besides its modules' own fields. */
 export interface PlanInputs {
-  /** The environment's method rule (verify.environments.<env>). */
   rules?: (env: string) => unknown;
-  /** The files a module's command names, path → sha256 (null: missing). */
   files?: (m: VerifyModule) => Record<string, string | null>;
 }
 
-/** A module runs a command Den can't see inside. */
 export const runsCmd = (m: VerifyModule) => m.cmd !== undefined;
 
-/** Only reads the code and runs no command: needs no Allow. */
 export const codeOnlyModule = (m: VerifyModule) =>
   m.mark === "reads-code-only" && !runsCmd(m);
 
@@ -202,12 +159,6 @@ const RUNNERS: Record<string, string[]> = {
   task: ["Taskfile.yml"],
 };
 
-/**
- * The files in the repo a command names, path → sha256 of its bytes, or
- * null when the path names no file: a script it calls (a word with a slash
- * or a script's extension), and the Makefile or package manifest of a
- * runner it starts. A path outside the repo is kept by name only.
- */
 export function cmdFiles(
   repoPath: string,
   cmd: string,
@@ -242,7 +193,6 @@ export function cmdFiles(
   return out;
 }
 
-/** The plan behind a schedule: what runs, how, where and when. */
 export function planHash(p: {
   env: string;
   cron: string;
@@ -296,7 +246,6 @@ function idOf(
   return lead ? `${lead}-${h}` : h;
 }
 
-/** Every schedule in a project's modules, sorted by environment then name. */
 export function listSchedules(
   project: string,
   modules: VerifyModule[],
@@ -373,7 +322,6 @@ function save(
   writeFileAtomic(file, JSON.stringify(all, null, 2) + "\n", { mode: 0o600 });
 }
 
-/** A person allows the schedule's plan as it is now. */
 export function writeAllow(
   stateDir: string,
   project: string,
@@ -447,16 +395,6 @@ const INTERPRETERS = new Set([
   "perl",
 ]);
 
-/**
- * Whether Den understands a command's shape well enough to fingerprint it:
- * one or more steps joined by `&&`, each a script in the repo (`./x.sh`)
- * or an interpreter and a script in the repo (`bash scripts/x.sh --quick`),
- * every named file there. No shell syntax beyond that (no $, quotes,
- * pipes, redirects, globs, `;`, `cd` or variables), no interpreter flags
- * (`-c`, `-m`, `-e`), and no runner whose own file says what runs next
- * (make, npm and the like): what those call isn't followed, so they are
- * refused. Returns null when understood, else why not.
- */
 export function cmdUnclear(repoPath: string, cmd: string): string | null {
   if (/[$`'"\\<>|;*?~(){}[\]!#\n]/.test(cmd))
     return "it uses shell syntax Den doesn't follow";
@@ -500,7 +438,6 @@ export function cmdUnclear(repoPath: string, cmd: string): string | null {
   return null;
 }
 
-/** Why a schedule's commands may not run on their own, or null. */
 export function commandLimit(
   s: Schedule,
   settings: ScheduleSettings,
@@ -516,10 +453,8 @@ export function commandLimit(
   return null;
 }
 
-/** Issue 964: why a production schedule may not run or take an Allow. */
 export type ProductionLimit = "production-off" | "too-often" | "host";
 
-/** The shortest gap between two runs of `cron`, over the next two weeks. */
 export function shortestGapMs(cron: string, from = new Date(0)): number {
   let min = Infinity;
   let prev = nextRun(cron, from);
@@ -533,7 +468,6 @@ export function shortestGapMs(cron: string, from = new Date(0)): number {
   return min;
 }
 
-/** A link-local or cloud metadata address: never a production run's to reach. */
 export function metadataHost(host: string): boolean {
   const h = host
     .toLowerCase()
@@ -551,7 +485,6 @@ export function metadataHost(host: string): boolean {
   );
 }
 
-/** The hosts a schedule's run reaches on its environment (its smoke URLs). */
 export function hostsOf(s: Schedule): string[] {
   const out = new Set<string>();
   for (const m of s.modules)
@@ -565,12 +498,6 @@ export function hostsOf(s: Schedule): string[] {
   return [...out].sort();
 }
 
-/**
- * Why a production schedule may not run (or be allowed), or null: the
- * org hasn't opted in, it runs more often than min_interval, or a URL it
- * reaches is a metadata address or off the host list. Other environments:
- * null.
- */
 export function productionLimit(
   s: Schedule,
   settings: ScheduleSettings,
@@ -586,7 +513,6 @@ export function productionLimit(
   return null;
 }
 
-/** Every reason a schedule may not run on its own, or be allowed. */
 export type ScheduleLimitReason =
   | ProductionLimit
   | "commands-off"
@@ -594,13 +520,10 @@ export type ScheduleLimitReason =
 
 export interface ScheduleLimit {
   reason: ScheduleLimitReason;
-  /** command-unclear: the module and why. */
   why?: string;
-  /** host: the hosts off the list, or metadata addresses. */
   hosts?: string[];
 }
 
-/** The production limit first (issue 964), then the command limit. */
 export function scheduleLimit(
   s: Schedule,
   settings: ScheduleSettings,
@@ -608,7 +531,6 @@ export function scheduleLimit(
   return productionLimit(s, settings) ?? commandLimit(s, settings);
 }
 
-/** What the Allow route says when a limit refuses it. */
 export function limitMessage(l: ScheduleLimit): string {
   switch (l.reason) {
     case "production-off":
@@ -624,7 +546,6 @@ export function limitMessage(l: ScheduleLimit): string {
   }
 }
 
-/** The modules whose commands run from a pinned commit: a shared schedule's. */
 export function pinnedModules(s: Schedule): Schedule["modules"] {
   return s.shared ? s.modules.filter(runsCmd) : [];
 }

@@ -1,29 +1,3 @@
-/**
- * D32: Claude Code's subagents for one conversation, read from its own
- * files (read-only: Den never writes there).
- *
- *   <projects>/<enc cwd>/<token>.jsonl               the agent's transcript
- *   <projects>/<enc cwd>/<token>/subagents/agent-<id>.jsonl      a helper's
- *   <projects>/<enc cwd>/<token>/subagents/agent-<id>.meta.json  its meta
- *   <projects>/<enc cwd>/<token>/workflows/wf_<run>.json          a workflow
- *
- * None of this is a published format, so everything is optional: unknown
- * fields are ignored, a field of the wrong type is as good as missing, a
- * meta that is missing or broken leaves the bare id, and nothing here
- * throws. Only the ends of a helper's file are read for the list; the
- * agent's own transcript is read once and then only what it appends.
- *
- * Status, strongest evidence first:
- *   1. the meta says the person stopped it (stoppedByUser);
- *   2. the workflow it ran in says so (done, error; a killed run stops it);
- *   3. the agent's task notification for it (<tool-use-id> + <status>);
- *   4. a foreground helper's tool result in the agent's transcript;
- *   5. the meta says finished;
- *   6. its last entry is a finished answer (end_turn) and it went quiet;
- *   7. otherwise, by its last activity: running if recent, else idle.
- * A helper of an agent that isn't running any more can't be running, nor
- * one with no activity since the agent's running session started.
- */
 import * as fs from "fs";
 import * as path from "path";
 import { notATurn } from "./conversations.js";
@@ -39,21 +13,15 @@ import {
 } from "./helpers.js";
 
 const ID_RE = /^[A-Za-z0-9_-]{1,128}$/;
-/** How much of each end of a helper's file the list reads. */
 const END_BYTES = 64 * 1024;
-/** A transcript view reads at most this much of a helper's file (its end). */
 const VIEW_BYTES = 16 * 1024 * 1024;
-/** A line longer than this in the agent's transcript is skipped. */
 const MAX_LINE = 4 * 1024 * 1024;
-/** A finished answer this quiet means done, though nothing else said so. */
 const QUIET_MS = 30_000;
 
 export interface ReadHelpersOptions {
   now?: number;
   settings?: Partial<HelperSettings>;
-  /** Whether the agent itself is running (its helpers can't outlive it). */
   agentLive?: boolean;
-  /** When its running session started (ms): older helpers were another's. */
   liveSince?: number;
 }
 
@@ -82,7 +50,6 @@ function readJson(file: string): Record<string, unknown> | null {
   }
 }
 
-/** The JSON lines in `bytes` of `file` from `start` (whole lines only). */
 function readLines(
   file: string,
   start: number,
@@ -94,7 +61,7 @@ function readLines(
     const buf = Buffer.alloc(bytes);
     const n = fs.readSync(fd, buf, 0, bytes, start);
     const lines = buf.subarray(0, n).toString("utf-8").split("\n");
-    if (start > 0) lines.shift(); // a cut line
+    if (start > 0) lines.shift();
     if (start + n < fs.fstatSync(fd).size) lines.pop();
     const out: Record<string, unknown>[] = [];
     for (const l of lines) {
@@ -103,7 +70,7 @@ function readLines(
         const e = obj(JSON.parse(l));
         if (e) out.push(e);
       } catch {
-        /* a line that isn't JSON: skipped */
+        /* empty */
       }
     }
     return out;
@@ -114,23 +81,15 @@ function readLines(
   }
 }
 
-/** An assistant turn's model; none for Claude Code's stand-ins ("<synthetic>"). */
 function modelOf(m: Record<string, unknown>): string | undefined {
   const v = str(m.model, 80);
   return v && !v.startsWith("<") ? v : undefined;
 }
 
-/** How much a model scan reads at a time (at most VIEW_BYTES in all). */
 const SCAN_CHUNK = 256 * 1024;
-/** A helper's first model never changes: each file's, once found. */
 const FIRST_MODEL = new Map<string, string>();
 const FIRST_MODEL_MAX = 2048;
 
-/**
- * The model of the first answer in `file` from byte `from` on (whole
- * lines), read a chunk at a time up to VIEW_BYTES. For a helper whose
- * ends hold no answer: big tool results at both ends (0.4.36-dev.0 gate).
- */
 function firstModel(file: string, from: number): string | undefined {
   let fd: number | null = null;
   try {
@@ -147,7 +106,7 @@ function firstModel(file: string, from: number): string | undefined {
       const lines = (carry + buf.subarray(0, n).toString("utf-8")).split("\n");
       carry = lines.pop() ?? "";
       if (first) {
-        lines.shift(); // a cut line
+        lines.shift();
         first = false;
       }
       for (const l of lines) {
@@ -158,7 +117,7 @@ function firstModel(file: string, from: number): string | undefined {
           const v = m ? modelOf(m) : undefined;
           if (v) return v;
         } catch {
-          /* not JSON: skipped */
+          /* empty */
         }
       }
       if (carry.length > MAX_LINE) carry = "";
@@ -171,7 +130,6 @@ function firstModel(file: string, from: number): string | undefined {
   }
 }
 
-/** What the ends of a helper's file say: when, the model, the last entry. */
 function fileEnds(file: string): {
   startedAt?: number;
   lastAt?: number;
@@ -221,8 +179,6 @@ function fileEnds(file: string): {
           }
         }
     } else if (e.type === "user" && !sawLast && m && !notATurn(e)) {
-      // A user turn after the last answer: it is working on it. Not one
-      // that starts no turn (D39: a compaction's summary).
       sawLast = true;
       endTurn = false;
     }
@@ -236,7 +192,6 @@ function fileEnds(file: string): {
         break;
       }
     }
-  // Neither end holds an answer: its first one, found once and kept.
   if (!model && size > END_BYTES) {
     model = FIRST_MODEL.get(file);
     if (!model) {
@@ -250,11 +205,8 @@ function fileEnds(file: string): {
   return { startedAt, lastAt, model, endTurn, lastTool, mtime };
 }
 
-/** What the agent's own transcript says about its helpers (read on as it grows). */
 interface ParentFacts {
-  /** toolUseId → the last task-notification status. */
   notified: Map<string, string>;
-  /** toolUseId → a tool result came back (error or not). */
   results: Map<string, boolean>;
 }
 const parentCache = new Map<
@@ -268,18 +220,12 @@ const parentCache = new Map<
   }
 >();
 let parentCacheBytes = 0;
-/** D76: the most helper ids kept per transcript (the oldest go first). */
 const MAX_FACTS = 50_000;
 const READ_CHUNK = 8 * 1024 * 1024;
 
 const NOTE_RE =
   /<tool-use-id>([A-Za-z0-9_-]{1,128})<\/tool-use-id>[\s\S]*?<status>([a-z_]{1,32})<\/status>/g;
 
-/**
- * D76: a copy of `s` that shares no memory with the text it came from. A
- * match or a split piece is a slice of its whole chunk, and keeping one
- * keeps the chunk (8 MB) alive with it.
- */
 function own(s: string): string {
   return Buffer.from(s, "utf-8").toString("utf-8");
 }
@@ -304,12 +250,6 @@ function forget(file: string): void {
   parentCache.delete(file);
 }
 
-/**
- * The facts from the agent's transcript. D76: never more than `maxBytes`
- * of it per read: the first read starts that far from its end, and a read
- * that falls further behind skips ahead to that far from the end. So a
- * 4 GB transcript costs what a 64 MB one does.
- */
 function parentFacts(
   file: string,
   maxBytes: number,
@@ -335,7 +275,6 @@ function parentFacts(
   parentCache.delete(file);
   parentCache.set(file, c);
   if (st.size === c.offset) return c.facts;
-  // Too far behind: only the end; the line cut there is skipped.
   let cut = false;
   if (st.size - c.offset > maxBytes) {
     c.offset = st.size - maxBytes;
@@ -368,7 +307,7 @@ function parentFacts(
       for (const l of lines) scanParentLine(l, c.facts);
     }
   } catch {
-    /* what was read stands */
+    /* empty */
   } finally {
     if (fd !== null) fs.closeSync(fd);
   }
@@ -403,7 +342,6 @@ function scanParentLine(l: string, f: ParentFacts): void {
   }
 }
 
-/** Forget what was read of agents' transcripts (tests). */
 export function resetHelperCache(): void {
   parentCache.clear();
   parentCacheBytes = 0;
@@ -432,7 +370,6 @@ const workflowCache = new Map<
   }
 >();
 
-/** agentId → where it ran in a workflow, from every wf_*.json in `dir`. */
 function workflowAgents(dir: string): Map<string, WorkflowAgent> {
   const out = new Map<string, WorkflowAgent>();
   let names: string[] = [];
@@ -450,8 +387,6 @@ function workflowAgents(dir: string): Map<string, WorkflowAgent> {
       continue;
     }
     let c = workflowCache.get(file);
-    // Kept only while its size and mtime stay the same, and only once its
-    // last write is more than a clock tick older than the read (stat-settled).
     if (
       !c ||
       c.mtime !== st.mtimeMs ||
@@ -490,12 +425,10 @@ function workflowAgents(dir: string): Map<string, WorkflowAgent> {
   return out;
 }
 
-/** The folder Claude Code keeps conversation `transcript`'s helpers in. */
 export function helpersDir(transcript: string): string {
   return transcript.replace(/\.jsonl$/, "");
 }
 
-/** The helpers of the conversation whose transcript is `transcript`. Never throws. */
 export function readClaudeHelpers(
   transcript: string,
   opts: ReadHelpersOptions = {},
@@ -593,8 +526,6 @@ function readAll(transcript: string, opts: ReadHelpersOptions): Helper[] {
       Number.isFinite(opts.liveSince) &&
       (lastAt ?? 0) < opts.liveSince
     ) {
-      // the dev.2 gate: a 4-hour-old helper of an earlier session showed as
-      // "idle" under the running agent. A helper ends with its session.
       status = "stopped";
       from = "an earlier session's (the agent restarted since)";
     }
@@ -608,9 +539,6 @@ function readAll(transcript: string, opts: ReadHelpersOptions): Helper[] {
         ? { description: str(meta.description, 200) ?? w?.label }
         : {}),
       ...(str(meta.agentType, 120) ? { type: str(meta.agentType, 120) } : {}),
-      // The model it ran on: its transcript's. Never the meta's
-      // pickedEffortModel: Claude Code writes the agent's own model there
-      // when a forced subagent model (den#3) ran it on another.
       ...((ends.model ?? str(meta.model, 80) ?? w?.model)
         ? { model: ends.model ?? str(meta.model, 80) ?? w?.model }
         : {}),
@@ -653,10 +581,8 @@ function readAll(transcript: string, opts: ReadHelpersOptions): Helper[] {
   return out;
 }
 
-/** A tool call in a few words: its command, file, pattern or description. */
 export function summarizeToolInput(name: string, input: unknown): string {
   const i = obj(input) ?? {};
-  // A search (Grep, Glob): what it looks for, then where.
   const pattern = str(i.pattern, 400);
   if (pattern) {
     const where = str(i.path, 400);
@@ -695,11 +621,6 @@ const textOf = (content: unknown): string => {
     .join("\n");
 };
 
-/**
- * Helper `id`'s transcript, tool calls summarized (thinking and the
- * runtime's own bookkeeping left out), the last `limit` lines. Null when
- * there is no such helper. Never throws.
- */
 export function readClaudeHelperTranscript(
   transcript: string,
   id: string,

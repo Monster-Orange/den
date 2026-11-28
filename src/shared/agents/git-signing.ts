@@ -1,15 +1,3 @@
-/**
- * agents.git.signing_key: an SSH key the agents Den starts sign their git
- * commits with. Only theirs: it reaches an agent as GIT_CONFIG_* in its
- * own env (gpg.format ssh, user.signingkey, commit.gpgsign true), so the
- * person's git config (~/.gitconfig, their GPG key) is never written or
- * read. The key has no passphrase (agents can't type one); the person
- * adds its .pub to GitHub as a signing key once (signingKeyAddLine).
- *
- * doctor proves it: a commit in a temp repo, signed with the key and
- * checked with git verify-commit (checkAgentSigning). Nothing here prints
- * the key, only its path.
- */
 import { spawnSync } from "child_process";
 import * as fs from "fs";
 import * as os from "os";
@@ -17,35 +5,25 @@ import * as path from "path";
 import { SESSION_SIGNING_DIR } from "./sandbox.js";
 
 export interface AgentGitSettings {
-  /** The private key's absolute path (~ expanded). */
   signingKey: string;
-  /** An allowed_signers file git checks its own signatures with. */
   allowedSigners?: string;
 }
 
-/** `agents.git` as user.yml says it: each field only when set. */
 export interface AgentGitBlock {
-  /** agents.git.signing_key, ~ expanded. */
   signingKey?: string;
-  /** agents.git.signing: off. Agents' commits are left as git makes them. */
   off?: true;
 }
 
-/** The key the agents' sessions sign with, and where it came from. */
 export interface AgentSigning extends AgentGitSettings {
-  /** setting: agents.git.signing_key; default: the install's own key. */
   source: "setting" | "default";
-  /** This call made the default key (the start line says so, once). */
   made?: true;
 }
 
-/** <state>/agent-signing: the install's agents' key. Read-only to them. */
 export const AGENT_SIGNING_DIR = SESSION_SIGNING_DIR;
 const KEY_FOLDER = "key";
 const KEY_FILE = "id_ed25519";
 const SIGNER = "den-agents@den.invalid";
 
-/** `agents.git` checked. Throws naming the key, as readAgentsConfig does. */
 export function gitSigningBlock(
   raw: unknown,
   home: string = os.homedir(),
@@ -62,7 +40,6 @@ export function gitSigningBlock(
       );
   const out: AgentGitBlock = {};
   const sw = (raw as { signing?: unknown }).signing;
-  // YAML reads a bare off as false.
   if (sw === "off" || sw === false) out.off = true;
   else if (!(sw === undefined || sw === null || sw === "on" || sw === true))
     throw new Error(
@@ -86,7 +63,6 @@ export function gitSigningBlock(
   return out.off || out.signingKey ? out : undefined;
 }
 
-/** The folder the install's agents' key lives in, once made. */
 export function agentSigningKeyDir(stateDir: string): string {
   return path.join(stateDir, AGENT_SIGNING_DIR, KEY_FOLDER);
 }
@@ -106,7 +82,6 @@ function complete(dir: string): boolean {
   );
 }
 
-/** The default key if it is made already (doctor: it never makes one). */
 export function existingAgentSigningKey(
   stateDir: string,
 ): AgentSigning | undefined {
@@ -124,16 +99,9 @@ export function agentKeyInForce(
 }
 
 export interface EnsureKeyDeps {
-  /** Runs after the key is made, before it is moved into place (tests). */
   beforePlace?: () => void;
 }
 
-/**
- * The install's agents' key: made once. ssh-keygen writes it, its .pub and
- * allowed_signers into a fresh folder beside the final one; a rename moves
- * that folder into place only if none is there. Two Den processes that
- * race both make one, one rename wins, and the other uses the winner's.
- */
 export function ensureAgentSigningKey(
   stateDir: string,
   d: EnsureKeyDeps = {},
@@ -142,9 +110,6 @@ export function ensureAgentSigningKey(
   const final = agentSigningKeyDir(stateDir);
   if (complete(final)) return keyIn(final);
   fs.mkdirSync(parent, { recursive: true, mode: 0o700 });
-  // A folder missing a file (a .pub deleted): moved aside, never used, so
-  // the next make can land. Another process may have moved it first.
-  // A complete one never turns incomplete: a racer's is left alone.
   if (fs.existsSync(final) && !complete(final))
     try {
       fs.renameSync(
@@ -178,7 +143,6 @@ export function ensureAgentSigningKey(
     );
     d.beforePlace?.();
     try {
-      // A rename onto a folder that has files in it fails: the winner's.
       fs.renameSync(tmp, final);
       return { ...keyIn(final), made: true };
     } catch (e) {
@@ -192,13 +156,11 @@ export function ensureAgentSigningKey(
   return keyIn(final);
 }
 
-/** The person's own git, at `cwd`: does it sign commits (repo, then global)? */
 export function personSignsCommits(
   cwd: string,
   env: NodeJS.ProcessEnv = process.env,
 ): boolean {
   const clean: NodeJS.ProcessEnv = { ...env };
-  // Only the person's files: never a session's GIT_CONFIG_* pairs.
   for (const k of Object.keys(clean))
     if (/^GIT_CONFIG_(COUNT|KEY_\d+|VALUE_\d+|PARAMETERS)$/.test(k))
       delete clean[k];
@@ -218,21 +180,11 @@ export function personSignsCommits(
 export interface ResolveSigningInput {
   git: AgentGitBlock | undefined;
   stateDir: string;
-  /** The agent's working folder: its repo's own config counts. */
   cwd: string;
-  /** The person's env (their HOME, so their ~/.gitconfig). */
   env?: NodeJS.ProcessEnv;
-  /** Makes (or finds) the default key; doctor's only finds it. */
   ensure?: (stateDir: string) => AgentSigning | undefined;
 }
 
-/**
- * Which key an agent's session signs with (issue 1316):
- *   agents.git.signing: off      none: commits as git makes them
- *   agents.git.signing_key set   that key
- *   the person's git signs       the install's own key, made once
- *   otherwise                    none: nothing changes
- */
 export function resolveAgentSigning(
   i: ResolveSigningInput,
 ): AgentSigning | undefined {
@@ -243,10 +195,6 @@ export function resolveAgentSigning(
   return (i.ensure ?? ensureAgentSigningKey)(i.stateDir);
 }
 
-/**
- * The env an agent's session gets for it: git's own GIT_CONFIG_COUNT /
- * KEY_n / VALUE_n, which sit above every config file and write none.
- */
 export function agentGitEnv(
   git: AgentGitSettings | undefined,
 ): Record<string, string> {
@@ -268,11 +216,6 @@ export function agentGitEnv(
   return env;
 }
 
-/**
- * Issue 1316: the files of agents.git.signing_key a session reads, the key
- * and its .pub, wherever they are (the state dir too): exact paths, never
- * their folder. The default key's folder is read back as a whole.
- */
 export function signingReadFiles(
   git: { signingKey?: string; off?: true } | undefined,
 ): string[] {
@@ -280,7 +223,6 @@ export function signingReadFiles(
   return [git.signingKey, `${git.signingKey}.pub`];
 }
 
-/** What the person runs once so GitHub shows the agents' commits Verified. */
 export function signingKeyAddLine(git: AgentGitSettings): string {
   return `gh ssh-key add ${JSON.stringify(`${git.signingKey}.pub`)} --type signing --title "Den agents"`;
 }
@@ -291,23 +233,11 @@ export interface SigningCheck {
 }
 
 export interface SigningCheckDeps {
-  /** The temp folder's parent (default: the OS's). */
   tmp?: string;
-  /** The env git runs with (default: this process's, PATH and HOME). */
   env?: NodeJS.ProcessEnv;
-  /**
-   * Issue 1316: git runs as an agent's session would, in its sandbox
-   * (sandboxFor's argv and env), so a key the sandbox hides fails here too.
-   */
   wrap?: (argv: string[]) => { argv: string[]; env: Record<string, string> };
 }
 
-/**
- * doctor: sign a commit in a temp repo with the key, as an agent would
- * (agentGitEnv), and check it with git verify-commit against the key's own
- * .pub. The person's git config is never read: GIT_CONFIG_GLOBAL and
- * GIT_CONFIG_SYSTEM point nowhere.
- */
 export function checkAgentSigning(
   git: AgentGitSettings,
   d: SigningCheckDeps = {},

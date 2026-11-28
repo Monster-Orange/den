@@ -59,7 +59,6 @@ export const ANTIGRAVITY_RULES: RuleSet = {
         "enter confirm",
       ],
     },
-    // Pre-1.1.28 permission dialog.
     {
       id: "legacy_permission_prompt",
       state: "blocked",

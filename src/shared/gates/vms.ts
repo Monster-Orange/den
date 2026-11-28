@@ -1,14 +1,3 @@
-/**
- * Issue 1274: what VMs on this machine have reserved. On 11-22 nine
- * container-runtime VMs, each given 32 GB and 12 cpus, promised more memory
- * than the 128 GB machine had; the gate couldn't see them, and the machine
- * was reset three times with its memory compressor full.
- *
- * Read from each runtime's own CLI: OrbStack's machines (`orbctl list -f
- * json`), and Docker's VM when it isn't OrbStack's (`docker info`). A
- * runtime that is installed but can't be read is "not counted", never 0.
- * Only names, memory and cpus are read: never a VM's environment.
- */
 import { execFileSync } from "child_process";
 import * as os from "os";
 
@@ -21,18 +10,14 @@ export interface VmReservation {
 }
 
 export interface VmReading {
-  /** The machine's RAM. */
   ramBytes: number;
-  /** vm_memory_share: warn over this share of RAM promised. */
   share: number;
   vms: VmReservation[];
-  /** Runtimes installed here that couldn't be read. */
   notCounted: string[];
 }
 
 const MIB = 1024 ** 2;
 
-/** OrbStack's machines from `orbctl list -f json`; null: not readable. */
 export function orbReservations(json: string): VmReservation[] | null {
   let list: unknown;
   try {
@@ -58,7 +43,6 @@ export function orbReservations(json: string): VmReservation[] | null {
   return out;
 }
 
-/** What running VMs promise against `share` × the machine's RAM. */
 export function vmOvercommit(
   vms: readonly VmReservation[],
   ramBytes: number,
@@ -80,7 +64,6 @@ const realExec: Exec = (cmd, args) =>
     stdio: ["ignore", "pipe", "ignore"],
   });
 
-/** Whether a command is on PATH (an absent runtime is not "not counted"). */
 function has(exec: Exec, cmd: string): boolean {
   try {
     exec("/bin/sh", ["-c", `command -v ${cmd}`]);
@@ -90,7 +73,6 @@ function has(exec: Exec, cmd: string): boolean {
   }
 }
 
-/** Read every runtime here. Never throws. */
 export function readVms(
   share: number,
   o: { exec?: Exec; ramBytes?: number } = {},
@@ -119,7 +101,6 @@ export function readVms(
       ])
         .trim()
         .split("\t");
-      // OrbStack's Docker shares the VM its machines run in: not twice.
       const isOrb = /orbstack/i.test(osName ?? "");
       if (!(orb && isOrb) && Number(mem) > 0 && process.platform !== "linux")
         vms.push({
@@ -136,7 +117,6 @@ export function readVms(
   return { ramBytes: o.ramBytes ?? os.totalmem(), share, vms, notCounted };
 }
 
-/** Issue 1274 review: readVms without blocking (async execFile). */
 export async function readVmsAsync(share: number): Promise<VmReading> {
   const { execFile } = await import("child_process");
   const run = (cmd: string, args: string[]) =>
@@ -145,7 +125,6 @@ export async function readVmsAsync(share: number): Promise<VmReading> {
         err ? reject(err) : resolve(String(out)),
       ),
     );
-  // The same reading as readVms, its commands run without blocking.
   const outs = new Map<string, string | Error>();
   const key = (cmd: string, args: string[]) => [cmd, ...args].join("\0");
   const wanted: [string, string[]][] = [
@@ -178,18 +157,11 @@ export async function readVmsAsync(share: number): Promise<VmReading> {
 let vmCache: { at: number; share: number; value: VmReading } | undefined;
 let vmReading: { at: number } | undefined;
 
-/** Tests: forget the last reading. */
 export function resetVmCache(): void {
   vmCache = undefined;
   vmReading = undefined;
 }
 
-/**
- * Issue 1274 review: the last VM reading, never waiting (a request path
- * must not shell out). Stale (30 s) or none: a read starts in the
- * background, one at a time; a failed read leaves the last reading and is
- * tried again after 30 s. Null until the first read lands.
- */
 export function peekVms(
   share: number,
   read: (share: number) => Promise<VmReading> = readVmsAsync,
@@ -206,7 +178,6 @@ export function peekVms(
       })
       .catch(() => undefined)
       .finally(() => {
-        // A failed read waits out its 30 s before the next.
         if (vmReading === started && vmCache?.at === now) vmReading = undefined;
       });
   }

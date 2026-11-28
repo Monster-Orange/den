@@ -1,8 +1,3 @@
-/**
- * The running container that holds a service's logs. A compose-stack service
- * runs as `<stack>-<workspace>-<service>-1` (the stacks naming helpers); any
- * other container-run service is found by opctl's naming convention.
- */
 import { readManifest } from "../manifest/read-manifest.js";
 import { composeServiceContainers } from "../stacks/manifest-commands.js";
 import { resolveStackWorkspaces } from "../stacks/status.js";
@@ -13,7 +8,6 @@ import {
   runningDockerNamesAsync,
 } from "./opctl.js";
 
-/** The stack's container for `subsystem` when one is running, else null. */
 export function findStackServiceContainer(
   repoName: string,
   repoPath: string | undefined,
@@ -47,11 +41,10 @@ function stackCandidates(
       stackWorkspace,
     );
   } catch {
-    return null; // bad workspace name
+    return null;
   }
 }
 
-/** A service's running container: its compose stack's, else opctl's. */
 export function findServiceContainer(
   repoName: string,
   repoPath?: string,
