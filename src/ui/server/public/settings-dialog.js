@@ -6,7 +6,7 @@ import {
 import * as appearance from "/appearance.js";
 import { registerDenSettings } from "/settings-registry.js";
 import { localizeCategory, localizeRow, sections } from "/settings-page.js";
-import { drawRows, settingsCtx } from "/settings-rows.js";
+import { drawRows, helpHtml, settingsCtx } from "/settings-rows.js";
 
 export const SETTINGS_GROUPS = [
   {
@@ -263,6 +263,22 @@ function linkRow(shell, pane) {
 }
 
 let live = null;
+let railWas = null;
+
+function markRail(on) {
+  const items = [...document.querySelectorAll(".den-ni[data-nav]")];
+  if (on && !railWas) {
+    railWas = items.filter((a) => a.getAttribute("aria-current") === "page");
+    for (const a of items)
+      if (a.dataset.nav === "settings") a.setAttribute("aria-current", "page");
+      else a.removeAttribute("aria-current");
+  } else if (!on && railWas) {
+    for (const a of items)
+      if (railWas.includes(a)) a.setAttribute("aria-current", "page");
+      else a.removeAttribute("aria-current");
+    railWas = null;
+  }
+}
 
 async function build(shell) {
   if (!shell.settingsCategories().some((c) => c.id === "appearance"))
@@ -326,7 +342,8 @@ async function build(shell) {
   document.body.append(dialog);
   const descOf = (pane) => {
     const d = cats.get(pane)?.description;
-    return d ? `<p class="setd-desc">${esc(d)}</p>` : "";
+    const html = d && helpHtml(d, `setd-${pane}-desc`, "", (k) => shell.t(k));
+    return d ? `<div class="setd-desc">${html}</div>` : "";
   };
   const load = (pane, body) => {
     body.innerHTML =
@@ -356,8 +373,13 @@ async function build(shell) {
     lang,
     words: DIALOG_NAV_WORDS[lang],
     load,
-    onCross: (href) => location.assign(href),
+    onCross: (href) => {
+      const to = new URL(href, location.href).searchParams.get("account");
+      if (to === null || !shell.openAccount) location.assign(href);
+      else shell.openAccount(to || null);
+    },
     onClose: () => {
+      markRail(false);
       dialog.remove();
       live = null;
     },
@@ -373,10 +395,14 @@ export async function openSettings(
   const { nav, rows } = await live;
   if (hash) {
     const to = paneOf(hash, rows);
-    if (to.account) return location.assign(`?account=${to.account}`);
+    if (to.account)
+      return shell.openAccount
+        ? shell.openAccount(to.account)
+        : location.assign(`?account=${to.account}`);
     ({ pane, at } = to);
   }
   nav.open(pane, at);
+  markRail(true);
   const sq = new URLSearchParams(location.search).get("sq");
   const box = sq && nav.element.querySelector("[data-dn-search]");
   if (box) {

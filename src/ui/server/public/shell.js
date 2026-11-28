@@ -1148,6 +1148,8 @@
     "set.ui.moveDown": "Move {name} down",
     "set.ui.unpinX": "Unpin {name}",
     "set.ui.noPins": "Nothing pinned",
+    "set.ui.more": "More",
+    "set.ui.cmd": "Command line",
     "set.ui.setByIn": "Set by the distribution in {file}.",
     "set.ui.setBy": "Set by the distribution in its config.",
     "set.ui.showX": "Show {name}",
@@ -2728,6 +2730,9 @@
       "Terminal size hold after a page closes",
     "set.server.sessions_size_leave_grace.d":
       "How long the window that last set a terminal's size keeps it after its page closes or reloads, so a reload keeps the size while a closed page hands it to another window. Within the terminal size hold, that window takes the size back when it returns, unless someone typed or took over in another window meanwhile. 0 hands it on at once. __DEN_CLI__ config sessions.size_leave_grace_seconds=3",
+    "set.server.sessions_io_ping": "Terminal connection check",
+    "set.server.sessions_io_ping.d":
+      "How often Den checks that each open terminal window still answers. A window that misses a check is counted as gone by the next one, so a tab that vanished without closing (a crash, a sleeping laptop, a lost network) stops holding the terminal's size within twice this time. Applies to windows that connect after the change. __DEN_CLI__ config sessions.io_ping_seconds=10",
     "set.server.sessions_pty_close": "Terminal close after exit",
     "set.server.sessions_pty_close.d":
       "How long after a terminal's program ends its terminal is closed. 0 closes it at once. Its scrollback stays readable either way. Applies when the terminal host next starts. __DEN_CLI__ config sessions.pty_close_seconds=0",
@@ -2914,6 +2919,17 @@
     "ident.toast": "This device is signed in to {name} on {host}",
     // The install owner's role, beside their GitHub identity (the account entry's data).
     "acct.roleOwner": "Owner",
+    "acd.title": "Account",
+    "acd.profile": "Profile",
+    "acd.access": "Access",
+    "acd.devices": "Devices",
+    "acd.notifications": "Notifications",
+    "acd.group": "You",
+    "acd.name": "Name",
+    "acd.login": "GitHub",
+    "acd.role": "Role",
+    "acd.local": "This computer",
+    "acd.profileD": "Who is signed in to this Den, here.",
     "set.access.waiting": "Waiting devices",
     "set.embed.url_max": "Longest link context",
     "set.embed.app_keys": "App keys",
@@ -3333,7 +3349,8 @@
       "Each agent goes into the sandbox at its next start; one that runs now keeps running.",
     "ap.det.den_sandbox_on.off": "An agent set to off in user.yml stays off.",
     "ap.do.repo_clone": "Clone {source} into {path}",
-    "ap.do.project_agent_cap": "Set project {project}'s agent cap: {from} → {to}",
+    "ap.do.project_agent_cap":
+      "Set project {project}'s agent cap: {from} → {to}",
     "ap.det.project_agent_cap.now": "Now: {v}",
     "ap.det.project_agent_cap.then": "Then: {v}",
     "ap.do.project_mode": "Set project {project}'s mode: {from} → {to}",
@@ -9699,6 +9716,7 @@
     dlg: null,
     shown: null,
     later: {},
+    answered: {},
     busy: false,
     css: null,
     polling: false,
@@ -9955,6 +9973,7 @@
             apError(x.b.error || t("ap.failed", { error: x.b.code || "?" }));
             return;
           }
+          ap.answered[a.id] = 1;
           var res = x.b.result;
           if (decision === "allow" && res && res.ok === false)
             toast(t("ap.failed", { error: res.error || "?" }));
@@ -10105,7 +10124,7 @@
         apSignin(b);
         var list = (b && b.ok && b.pending) || [];
         var open = list.filter(function (a) {
-          return !ap.later[a.id];
+          return !ap.later[a.id] && !ap.answered[a.id];
         });
         if (!open.length) return apClose();
         var cur =
@@ -10872,6 +10891,25 @@
       m.initSettingsDialog(window.denShell);
     })
     .catch(function () {});
+  function openAccountDialog(pane, from) {
+    return import("/account-dialog.js").then(function (m) {
+      return m.openAccount(pane, from);
+    });
+  }
+  window.denShell.openAccount = openAccountDialog;
+  document.addEventListener(
+    "click",
+    function (e) {
+      var a = e.target && e.target.closest && e.target.closest("#den-ident");
+      if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey)
+        return;
+      e.preventDefault();
+      openAccountDialog(null, a);
+    },
+    true,
+  );
+  if (new URLSearchParams(location.search).has("account"))
+    openAccountDialog(new URLSearchParams(location.search).get("account"));
 
   // The ready path for a script that loads before shell.js:
   // window.denShellQueue is an array of functions, each called with
