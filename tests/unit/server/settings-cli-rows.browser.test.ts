@@ -66,8 +66,8 @@ async function settings(): Promise<Page> {
 /**
  * Settings' pane `cat` in the same pop-up, picked from its list as a
  * person does; the pane draws its rows when it is first shown, so wait
- * for its first row's control to be visible before typing into one
- * (issue 424).
+ * for its first row's control to be visible before typing into one,
+ * or the typing lands before the row is drawn.
  */
 async function show(p: Page, cat: string, first: string) {
   await p.click(`dialog[data-dn-param="settings"] a[data-dn-pane="${cat}"]`);
@@ -88,7 +88,13 @@ const ctl = (p: Page, id: string) =>
  * swapped the input between fill and change, and the old value was saved).
  */
 async function savedMark(p: Page, id: string) {
-  await p.waitForSelector(`[data-setting="${id}"] .set-saved.ok`);
+  await p.waitForFunction(
+    (row) =>
+      document
+        .querySelector(`[data-setting="${row}"] [role="status"]`)
+        ?.classList.contains("ok"),
+    id,
+  );
 }
 
 /**
