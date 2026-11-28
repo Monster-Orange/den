@@ -181,10 +181,10 @@ export function proseIn(line) {
 }
 
 /**
- * 0.4.48: the lines a `git diff -U0` only moved: removed and added again in
- * the same file, whitespace aside (a block re-indented under a new wrapper).
- * Keys are `<file>\0<trimmed line>`. Their strings were read when they were
- * written; the gate reads only what is new.
+ * The lines a `git diff -U0` only moved, whitespace aside: in the same file
+ * (a block re-indented), or into another file when a removal is left over
+ * to pay for it (a file split). Keys are `<file>\0<trimmed line>`. Their
+ * strings were read when they were written; the gate reads only what is new.
  */
 export function movedLines(diff) {
   const removed = new Map();
@@ -192,6 +192,7 @@ export function movedLines(diff) {
   let from = "";
   let to = "";
   const bump = (m, k) => m.set(k, (m.get(k) ?? 0) + 1);
+  const bump2 = (m, k, n) => m.set(k, (m.get(k) ?? 0) + n);
   for (const raw of diff.split("\n")) {
     if (raw.startsWith("--- ")) {
       from = raw.slice(6);
@@ -213,6 +214,23 @@ export function movedLines(diff) {
     else if (raw.startsWith("+")) bump(added, `${to}\0${line}`);
   }
   const moved = new Set();
-  for (const [k, n] of added) if ((removed.get(k) ?? 0) >= n) moved.add(k);
+  const spare = new Map();
+  for (const [k, r] of removed) {
+    const left = r - (added.get(k) ?? 0);
+    if (left > 0) bump2(spare, k.slice(k.indexOf("\0") + 1), left);
+  }
+  for (const [k, n] of added) {
+    const r = removed.get(k) ?? 0;
+    if (r >= n) {
+      moved.add(k);
+      continue;
+    }
+    const line = k.slice(k.indexOf("\0") + 1);
+    const pool = spare.get(line) ?? 0;
+    if (pool >= n - r) {
+      spare.set(line, pool - (n - r));
+      moved.add(k);
+    }
+  }
   return moved;
 }
