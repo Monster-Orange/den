@@ -1,16 +1,14 @@
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
-import * as path from "path";
 import type { Browser, Page } from "playwright";
 import {
-  removeFrameTmp,
-  startFrameServer,
-  type FrameServer,
-} from "./helpers/error-frame-server.js";
+  startAgentsPageServer,
+  type AgentsPageServer,
+} from "./helpers/agents-page-server.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { signIn } from "./helpers/signed-in.js";
 import { launchBrowser } from "../helpers/browser.js";
 
-let s: FrameServer | null = null;
+let s: AgentsPageServer | null = null;
 let browser: Browser | null = null;
 
 const DIALOG = 'dialog[data-dn-param="account"]';
@@ -23,20 +21,19 @@ beforeAll(async () => {
     if (process.env.DEN_SKIP_BROWSER_TESTS === "1") return;
     throw err;
   }
-  s = await startFrameServer({ prefix: "den-acct-dialog-" });
+  s = await startAgentsPageServer();
 }, 60_000);
 
 afterAll(async () => {
   await closeBrowserSuite({
     browsers: [browser],
     servers: [s],
-    after: () => removeFrameTmp(s),
   });
 });
 
 async function page(at: string): Promise<Page> {
   const context = await browser!.newContext({ reducedMotion: "reduce" });
-  await signIn(context, path.join(s!.tmp, "den-home"), s!.base);
+  await signIn(context, s!.stateDir, s!.base);
   const p = await context.newPage();
   await p.goto(`${s!.base}${at}`);
   await p.waitForFunction(() => "denShell" in window, undefined, {

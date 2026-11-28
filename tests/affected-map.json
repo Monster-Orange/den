@@ -1103,7 +1103,6 @@
         "src/ui/server/public/error.html"
       ],
       "run": [
-        "tests/unit/server/account-dialog.browser.test.ts",
         "tests/unit/server/config-invalid-page.browser.test.ts",
         "tests/unit/server/error-frame.browser.test.ts",
         "tests/unit/server/one-url-per-module.browser.test.ts",
