@@ -1,3 +1,13 @@
 {
-  "keep": ["mo-lint-ok:", "words-ok:", "busy-ok:"]
+  "keep": [
+    "mo-lint-ok:",
+    "words-ok:",
+    "busy-ok:",
+    "vendored-screen-text:",
+    "@visual-reference",
+    "serves shell\\.js",
+    "/workspace-picker\\.js|/api/hub/connect-review",
+    "<dialog\\b|[\"'](?:alert)?dialog[\"']|\\bden-drawer\\b",
+    "\\bbusyAction\\("
+  ]
 }
