@@ -177,7 +177,8 @@ function acceptedKeys(source: string): string[] {
   const start = source.indexOf('if (pathname === "/api/settings") {');
   expect(start).toBeGreaterThan(0);
   const post = source.indexOf('if (req.method === "POST") {', start);
-  const end = source.indexOf("// ── API:", post);
+  const end = source.slice(post).search(/\n\s*if \(\s*pathname\b/) + post;
+  expect(end).toBeGreaterThan(post);
   const handler = source.slice(post, end);
   const top = [
     ...new Set([...handler.matchAll(/\bbody\.([a-z_]+)/g)].map((m) => m[1])),
