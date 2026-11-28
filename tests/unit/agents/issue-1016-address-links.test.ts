@@ -61,9 +61,7 @@ describe("issue 1016: whoami gives the address and full links", () => {
     expect(t.webUrl).toBeNull();
     expect(t.links).toBeUndefined();
     expect(t.address).toMatch(/not set/);
-    expect(t.address).toMatch(
-      /Settings \(\/settings#server\.address\)/,
-    );
+    expect(t.address).toMatch(/Settings \(\/settings#server\.address\)/);
     expect(JSON.stringify(t)).not.toMatch(/https?:\/\//);
   });
 
@@ -163,10 +161,12 @@ describe("issue 1016: whoami and the brief read web.url through agent-links", ()
   });
 
   it("agent-ops never reads web.url but through agent-links (its default is peopleWebUrl)", () => {
-    const src = fs.readFileSync(
-      path.join(process.cwd(), "src/ui/cli/agent-ops.ts"),
-      "utf-8",
-    );
+    const dir = path.join(process.cwd(), "src/agents");
+    const src = fs
+      .readdirSync(dir)
+      .map((f) => path.join(dir, f))
+      .map((f) => fs.readFileSync(f, "utf-8"))
+      .join("\n");
     expect(src).not.toMatch(/readWebUrl/);
     expect(src).toContain("webUrl: d.webUrl ?? (() => peopleWebUrl())");
   });
