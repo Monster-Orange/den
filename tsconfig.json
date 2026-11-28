@@ -25,9 +25,7 @@
     }
   },
   "include": [
-    "src/shared/**/*",
-    "src/pillars/**/*",
-    "src/ui/**/*",
+    "src/**/*",
     "tests/**/*",
     "config/**/*"
   ],

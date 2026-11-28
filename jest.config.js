@@ -86,9 +86,10 @@ export default {
     ],
   },
   collectCoverageFrom: [
-    "src/shared/**/*.ts",
-    "src/ui/**/*.ts",
-    "!src/shared/**/*.d.ts",
+    "src/**/*.ts",
+    "!src/pillars/**",
+    "!src/scripts/**",
+    "!src/**/*.d.ts",
     "!src/shared/**/index.ts",
     "!**/*.test.ts",
     // Exclude files that are inherently hard to unit test:
