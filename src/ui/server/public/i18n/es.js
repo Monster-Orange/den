@@ -1004,6 +1004,10 @@
     "err.signin.whereAway":
       "En {host}, o por ssh, ejecuta esto. Luego abre aquí, en este navegador, el enlace que muestra.",
     "err.signin.sshFirst": "¿No estás en {host}? Conéctate primero:",
+    "err.signin.code.too_many_requests":
+      "Demasiadas solicitudes de inicio de sesión desde esta dirección. Espera un minuto y vuelve a intentarlo.",
+    "err.signin.code.too_many_waiting":
+      "Hay demasiados dispositivos esperando aprobación. Espera unos minutos y vuelve a intentarlo.",
     "err.signin.whereLocal":
       "{name} corre en este ordenador. Inicia sesión una vez para que sepa que este navegador eres tú. La sesión se mantiene.",
     "err.signin.step1Local": "En una terminal de este ordenador, ejecuta:",

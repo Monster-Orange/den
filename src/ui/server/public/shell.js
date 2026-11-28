@@ -2007,6 +2007,10 @@
     "err.signin.whereAway":
       "On {host}, or over ssh to it, run this. Then open the link it prints here, in this browser.",
     "err.signin.sshFirst": "Not at {host}? Connect to it first:",
+    "err.signin.code.too_many_requests":
+      "Too many sign-in requests from this address. Wait a minute, then try again.",
+    "err.signin.code.too_many_waiting":
+      "Too many devices are waiting to be approved. Wait a few minutes, then try again.",
     "err.signin.whereLocal":
       "{name} runs on this computer. Sign in once so it knows this browser is you. You stay signed in.",
     "err.signin.step1Local": "In a terminal on this computer, run:",

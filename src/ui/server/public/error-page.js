@@ -673,10 +673,10 @@ export function wirePair(root, t, s) {
   };
   const failed = (b) => {
     stop();
+    const key = `err.signin.code.${b?.code ?? ""}`;
+    const said = b?.code ? t(key, { name: s.name }) : key;
     const why =
-      b && typeof b.error === "string" && b.error
-        ? b.error
-        : t("err.signin.codeFailed", { name: s.name });
+      said !== key ? said : t("err.signin.codeFailed", { name: s.name });
     box.innerHTML =
       `<p class="den-pair-end" role="alert" id="den-pair-failed">${esc(why)}</p>` +
       `<div class="acts" style="margin-top:0"><button type="button" class="den-btn" id="den-pair-new">${esc(t("err.retry"))}</button></div>`;
@@ -1153,8 +1153,10 @@ function mountSignedOut(root, sh, d) {
             : withHost(t, "err.signin.where", { name, host })
         }</p>`) +
     (claim ? "" : gh) +
-    `<h2 class="den-h" id="den-pair-title">${esc(t((gh && !ghHidden) || away ? "err.signin.approveOr" : "err.signin.approve"))}</h2>` +
-    `<div id="den-pair" aria-live="polite"></div>` +
+    (away && !s.methods.browser
+      ? ""
+      : `<h2 class="den-h" id="den-pair-title">${esc(t((gh && !ghHidden) || away ? "err.signin.approveOr" : "err.signin.approve"))}</h2>` +
+        `<div id="den-pair" aria-live="polite"></div>`) +
     `<p class="den-signin-why"><b>${esc(t("err.signin.whyTitle"))}</b> ${withHost(t, "err.signin.whyText", { name, host })}</p>` +
     // 0.4.71: on this machine the one-time link comes from `web up`, last,
     // as the fallback; the ways above come first.

@@ -982,6 +982,10 @@
     "err.signin.whereAway":
       "{host} で、または ssh で接続して、これを実行します。表示されたリンクをこのブラウザーで開きます。",
     "err.signin.sshFirst": "{host} にいない場合は、先に接続します:",
+    "err.signin.code.too_many_requests":
+      "このアドレスからのサインイン要求が多すぎます。1 分待ってから、もう一度お試しください。",
+    "err.signin.code.too_many_waiting":
+      "承認を待っているデバイスが多すぎます。数分待ってから、もう一度お試しください。",
     "err.signin.whereLocal":
       "{name} はこのコンピューターで動いています。このブラウザがあなたであることを確認するため、一度サインインしてください。サインインは続きます。",
     "err.signin.step1Local": "このコンピューターのターミナルで次を実行します:",

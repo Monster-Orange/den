@@ -100,6 +100,7 @@ describe("issue 2021: the signed-out page shows the way in that works from here"
     expect(await p.locator('[data-method][data-ready="0"]').count()).toBe(0);
     expect(await p.locator("#den-gh-start").count()).toBe(0);
     expect(await p.locator("#den-gh-steps").count()).toBe(0);
+    expect(await p.locator("#den-pair").count()).toBe(0);
     await p.context().close();
   });
 
@@ -139,7 +140,20 @@ describe("issue 2021: the signed-out page shows the way in that works from here"
     );
     await p.locator("#den-pair-start").click();
     await p.locator("#den-pair-failed").waitFor();
-    expect(await p.locator("#den-pair-failed").innerText()).toBe(why);
+    const said = await p.evaluate(() =>
+      (window as unknown as { denShell: { t: (k: string) => string } }).denShell.t(
+        "err.signin.code.too_many_requests",
+      ),
+    );
+    expect(await p.locator("#den-pair-failed").innerText()).toBe(said);
+    await p.context().close();
+  });
+
+  it("from another computer, no signed-in browser yet: no code to approve is offered", async () => {
+    if (skip()) return;
+    const p = await signedOut({ ...AWAY, methods: methods({ browser: false }) });
+    expect(await p.locator("#den-pair").count()).toBe(0);
+    expect(await p.locator("#den-pair-title").count()).toBe(0);
     await p.context().close();
   });
 
