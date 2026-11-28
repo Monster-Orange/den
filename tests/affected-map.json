@@ -34,6 +34,12 @@
     "tests/unit/server/route-classes.test.ts"
   ],
   "subjects": {
+    "tests/unit/server/signin-code-cells.browser.test.ts": [
+      "src/ui/server/public/error-page.js",
+      "src/ui/server/public/error.html",
+      "packages/den-ui/src/code-input.js",
+      "packages/den-ui/src/code-input.css"
+    ],
     "tests/unit/server/start-resume-hold.browser.test.ts": [
       "src/ui/server/public/agents-page.js",
       "src/ui/server/public/dialog-den.js",
@@ -1027,6 +1033,7 @@
         "tests/unit/server/service-panel.browser.test.ts",
         "tests/unit/server/shell-close.browser.test.ts",
         "tests/unit/server/shell-poll-in-flight.browser.test.ts",
+        "tests/unit/server/signin-code-cells.browser.test.ts",
         "tests/unit/server/size-claim-1724.browser.test.ts",
         "tests/unit/server/start-dialog.browser.test.ts",
         "tests/unit/server/start-prefill.browser.test.ts",
@@ -1058,6 +1065,7 @@
         "tests/unit/server/one-url-per-module.browser.test.ts",
         "tests/unit/server/popup-font.browser.test.ts",
         "tests/unit/server/report-every-page.browser.test.ts",
+        "tests/unit/server/signin-code-cells.browser.test.ts",
         "tests/unit/server/time-zone.browser.test.ts"
       ],
       "why": "edge.html"
@@ -1067,7 +1075,10 @@
         "src/ui/server/public/embed-connect.html",
         "src/ui/server/public/embed-connect.js"
       ],
-      "run": ["tests/unit/server/one-url-per-module.browser.test.ts"],
+      "run": [
+        "tests/unit/server/one-url-per-module.browser.test.ts",
+        "tests/unit/server/signin-code-cells.browser.test.ts"
+      ],
       "why": "embed-connect.html"
     },
     {
@@ -1078,7 +1089,8 @@
       "run": [
         "tests/unit/server/embed-frame.browser.test.ts",
         "tests/unit/server/one-url-per-module.browser.test.ts",
-        "tests/unit/server/popup-font.browser.test.ts"
+        "tests/unit/server/popup-font.browser.test.ts",
+        "tests/unit/server/signin-code-cells.browser.test.ts"
       ],
       "why": "embed.html"
     },
@@ -1097,6 +1109,7 @@
         "tests/unit/server/report-every-page.browser.test.ts",
         "tests/unit/server/runs-bar-band-283.browser.test.ts",
         "tests/unit/server/runs-dock.browser.test.ts",
+        "tests/unit/server/signin-code-cells.browser.test.ts",
         "tests/unit/server/time-zone.browser.test.ts"
       ],
       "why": "environments.html"
@@ -1112,6 +1125,7 @@
         "tests/unit/server/one-url-per-module.browser.test.ts",
         "tests/unit/server/release-no-env.browser.test.ts",
         "tests/unit/server/report-every-page.browser.test.ts",
+        "tests/unit/server/signin-code-cells.browser.test.ts",
         "tests/unit/server/signin-this-machine.browser.test.ts",
         "tests/unit/server/untrusted-reports.browser.test.ts"
       ],
@@ -1131,6 +1145,7 @@
         "tests/unit/server/report-every-page.browser.test.ts",
         "tests/unit/server/run-outcome.browser.test.ts",
         "tests/unit/server/services-workspace-exec.browser.test.ts",
+        "tests/unit/server/signin-code-cells.browser.test.ts",
         "tests/unit/server/untrusted-reports.browser.test.ts",
         "tests/unit/server/workspaces-page.browser.test.ts"
       ],
@@ -1151,6 +1166,7 @@
         "tests/unit/den-ui/bell-keep-rows-1024.browser.test.ts",
         "tests/unit/den-ui/bell-row-opens-420.browser.test.ts",
         "tests/unit/den-ui/busy-kit.browser.test.ts",
+        "tests/unit/den-ui/code-input-kit.browser.test.ts",
         "tests/unit/den-ui/den-topbar-kit.browser.test.ts",
         "tests/unit/den-ui/held-focus-1434.browser.test.ts",
         "tests/unit/den-ui/hold-open-kit.browser.test.ts",
@@ -1228,6 +1244,7 @@
         "tests/unit/server/settings-hub-project.browser.test.ts",
         "tests/unit/server/settings-hub.browser.test.ts",
         "tests/unit/server/shell-rail.browser.test.ts",
+        "tests/unit/server/signin-code-cells.browser.test.ts",
         "tests/unit/server/size-claim-1724.browser.test.ts",
         "tests/unit/server/terminal-rail.browser.test.ts",
         "tests/unit/server/terminal-recent.browser.test.ts",
@@ -1255,6 +1272,7 @@
         "tests/unit/server/report-every-page.browser.test.ts",
         "tests/unit/server/runs-bar-band-283.browser.test.ts",
         "tests/unit/server/runs-dock.browser.test.ts",
+        "tests/unit/server/signin-code-cells.browser.test.ts",
         "tests/unit/server/time-zone.browser.test.ts",
         "tests/unit/server/topbar.browser.test.ts"
       ],
@@ -1275,6 +1293,7 @@
         "tests/unit/server/popup-font.browser.test.ts",
         "tests/unit/server/release-no-env.browser.test.ts",
         "tests/unit/server/report-every-page.browser.test.ts",
+        "tests/unit/server/signin-code-cells.browser.test.ts",
         "tests/unit/server/time-zone.browser.test.ts"
       ],
       "why": "release.html"
@@ -1310,6 +1329,7 @@
         "tests/unit/server/server-agent.browser.test.ts",
         "tests/unit/server/service-panel.browser.test.ts",
         "tests/unit/server/settings-hub.browser.test.ts",
+        "tests/unit/server/signin-code-cells.browser.test.ts",
         "tests/unit/server/terminal-rail.browser.test.ts",
         "tests/unit/server/time-zone.browser.test.ts",
         "tests/unit/server/workspaces-page.browser.test.ts"
@@ -1353,6 +1373,7 @@
         "tests/unit/server/service-panel.browser.test.ts",
         "tests/unit/server/services-workspace-exec.browser.test.ts",
         "tests/unit/server/shell-rail.browser.test.ts",
+        "tests/unit/server/signin-code-cells.browser.test.ts",
         "tests/unit/server/terminal-rail.browser.test.ts",
         "tests/unit/server/terminal-recent.browser.test.ts",
         "tests/unit/server/terminal-reuse.browser.test.ts",
@@ -1441,6 +1462,7 @@
         "tests/unit/server/shell-poll-in-flight.browser.test.ts",
         "tests/unit/server/shell-rail.browser.test.ts",
         "tests/unit/server/signin-accounts.browser.test.ts",
+        "tests/unit/server/signin-code-cells.browser.test.ts",
         "tests/unit/server/signin-this-machine.browser.test.ts",
         "tests/unit/server/signin-token-nostore.browser.test.ts",
         "tests/unit/server/signin-token.browser.test.ts",
@@ -1465,6 +1487,7 @@
         "tests/unit/server/popup-font.browser.test.ts",
         "tests/unit/server/report-every-page.browser.test.ts",
         "tests/unit/server/runs-bar-band-283.browser.test.ts",
+        "tests/unit/server/signin-code-cells.browser.test.ts",
         "tests/unit/server/verify-page.browser.test.ts",
         "tests/unit/server/verify-schedules.browser.test.ts"
       ],
@@ -1539,6 +1562,7 @@
         "tests/unit/server/service-panel.browser.test.ts",
         "tests/unit/server/shell-close.browser.test.ts",
         "tests/unit/server/shell-poll-in-flight.browser.test.ts",
+        "tests/unit/server/signin-code-cells.browser.test.ts",
         "tests/unit/server/size-claim-1724.browser.test.ts",
         "tests/unit/server/start-dialog.browser.test.ts",
         "tests/unit/server/start-prefill.browser.test.ts",
@@ -1561,6 +1585,7 @@
         "tests/unit/den-ui/bell-keep-rows-1024.browser.test.ts",
         "tests/unit/den-ui/bell-row-opens-420.browser.test.ts",
         "tests/unit/den-ui/busy-kit.browser.test.ts",
+        "tests/unit/den-ui/code-input-kit.browser.test.ts",
         "tests/unit/den-ui/den-topbar-kit.browser.test.ts",
         "tests/unit/den-ui/held-focus-1434.browser.test.ts",
         "tests/unit/den-ui/hold-open-kit.browser.test.ts",
@@ -1683,6 +1708,7 @@
         "tests/unit/server/shell-close.browser.test.ts",
         "tests/unit/server/shell-poll-in-flight.browser.test.ts",
         "tests/unit/server/shell-rail.browser.test.ts",
+        "tests/unit/server/signin-code-cells.browser.test.ts",
         "tests/unit/server/size-claim-1724.browser.test.ts",
         "tests/unit/server/start-dialog.browser.test.ts",
         "tests/unit/server/start-prefill.browser.test.ts",
@@ -1819,6 +1845,7 @@
         "tests/unit/server/shell-poll-in-flight.browser.test.ts",
         "tests/unit/server/shell-rail.browser.test.ts",
         "tests/unit/server/signin-accounts.browser.test.ts",
+        "tests/unit/server/signin-code-cells.browser.test.ts",
         "tests/unit/server/signin-this-machine.browser.test.ts",
         "tests/unit/server/signin-token-nostore.browser.test.ts",
         "tests/unit/server/signin-token.browser.test.ts",
@@ -1856,6 +1883,7 @@
         "tests/unit/server/report-every-page.browser.test.ts",
         "tests/unit/server/runs-bar-band-283.browser.test.ts",
         "tests/unit/server/runs-dock.browser.test.ts",
+        "tests/unit/server/signin-code-cells.browser.test.ts",
         "tests/unit/server/time-zone.browser.test.ts"
       ],
       "why": "environments.html, release.html"
@@ -1867,6 +1895,7 @@
         "tests/unit/den-ui/bell-keep-rows-1024.browser.test.ts",
         "tests/unit/den-ui/bell-row-opens-420.browser.test.ts",
         "tests/unit/den-ui/busy-kit.browser.test.ts",
+        "tests/unit/den-ui/code-input-kit.browser.test.ts",
         "tests/unit/den-ui/den-topbar-kit.browser.test.ts",
         "tests/unit/den-ui/held-focus-1434.browser.test.ts",
         "tests/unit/den-ui/hold-open-kit.browser.test.ts",
@@ -1958,6 +1987,7 @@
         "tests/unit/server/settings-hub-project.browser.test.ts",
         "tests/unit/server/settings-hub.browser.test.ts",
         "tests/unit/server/shell-rail.browser.test.ts",
+        "tests/unit/server/signin-code-cells.browser.test.ts",
         "tests/unit/server/size-claim-1724.browser.test.ts",
         "tests/unit/server/terminal-rail.browser.test.ts",
         "tests/unit/server/terminal-recent.browser.test.ts",
@@ -2014,6 +2044,7 @@
         "tests/unit/den-ui/bell-keep-rows-1024.browser.test.ts",
         "tests/unit/den-ui/bell-row-opens-420.browser.test.ts",
         "tests/unit/den-ui/busy-kit.browser.test.ts",
+        "tests/unit/den-ui/code-input-kit.browser.test.ts",
         "tests/unit/den-ui/den-topbar-kit.browser.test.ts",
         "tests/unit/den-ui/held-focus-1434.browser.test.ts",
         "tests/unit/den-ui/hold-open-kit.browser.test.ts",
@@ -2178,6 +2209,7 @@
         "tests/unit/server/shell-poll-in-flight.browser.test.ts",
         "tests/unit/server/shell-rail.browser.test.ts",
         "tests/unit/server/signin-accounts.browser.test.ts",
+        "tests/unit/server/signin-code-cells.browser.test.ts",
         "tests/unit/server/signin-this-machine.browser.test.ts",
         "tests/unit/server/signin-token-nostore.browser.test.ts",
         "tests/unit/server/signin-token.browser.test.ts",
@@ -2421,6 +2453,7 @@
         "tests/unit/den-ui/bell-keep-rows-1024.browser.test.ts",
         "tests/unit/den-ui/bell-row-opens-420.browser.test.ts",
         "tests/unit/den-ui/busy-kit.browser.test.ts",
+        "tests/unit/den-ui/code-input-kit.browser.test.ts",
         "tests/unit/den-ui/den-topbar-kit.browser.test.ts",
         "tests/unit/den-ui/held-focus-1434.browser.test.ts",
         "tests/unit/den-ui/hold-open-kit.browser.test.ts",
@@ -2586,6 +2619,7 @@
         "tests/unit/server/shell-poll-in-flight.browser.test.ts",
         "tests/unit/server/shell-rail.browser.test.ts",
         "tests/unit/server/signin-accounts.browser.test.ts",
+        "tests/unit/server/signin-code-cells.browser.test.ts",
         "tests/unit/server/signin-this-machine.browser.test.ts",
         "tests/unit/server/signin-token-nostore.browser.test.ts",
         "tests/unit/server/signin-token.browser.test.ts",
@@ -4888,6 +4922,16 @@
     {
       "when": ["src/shared/agents/signin-accounts.ts"],
       "run": ["tests/unit/server/signin-accounts.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "packages/den-ui/src/code-input.css",
+        "packages/den-ui/src/code-input.js",
+        "src/ui/server/public/error-page.js",
+        "src/ui/server/public/error.html"
+      ],
+      "run": ["tests/unit/server/signin-code-cells.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
