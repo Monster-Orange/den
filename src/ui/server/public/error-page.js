@@ -980,10 +980,6 @@ export function methodsBlock(s, t) {
   );
 }
 
-/**
- * Issue 2021: from another computer, the one path that always works: on
- * the machine, or over ssh to it, run the command, then open its link here.
- */
 function awayPath(s, t, host) {
   return (
     `<div id="den-signin-away">` +
@@ -1105,7 +1101,6 @@ function mountSignedOut(root, sh, d) {
     return;
   }
   if (s.local && s.up && !s.expired && !offerBlock(s, t, name)) {
-    // Issue 2021: on this computer, the one step that works here.
     root.innerHTML =
       head +
       `<div class="empty" id="den-signin">` +

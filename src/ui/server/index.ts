@@ -3409,7 +3409,6 @@ function sendSignedOut(
   // Issue 868: from another computer? The request checks' own answer
   // (the edge's attested client), else the peer.
   const g = checkRequest(req, GUARD, product().cli, product().title);
-  // Issue 2021: through the edge, ssh goes to the machine, not the edge.
   const ssh =
     g.via === "edge" ? sshMachineName(os.hostname()) : sshTargetOf(req);
   const remote = g.beyond ?? !isLoopbackAddress(req.socket?.remoteAddress);
@@ -3448,7 +3447,6 @@ function sendSignedOut(
         // Open Terminal (ssh://) only for a name, never an IP literal.
         name: !isIpLiteral(ssh),
         login: sshCommand(sshLogin(ssh, user), cmd),
-        // Issue 2021: just the connection, to run the command there.
         connect: cliCommand("ssh", sshLogin(ssh, user)),
       },
       // SEC-2a: Sign in with GitHub, and why it can't be offered yet.

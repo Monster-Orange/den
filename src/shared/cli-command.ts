@@ -28,9 +28,7 @@ export interface CliResolveDeps {
   pathEnv?: string;
   isExecutable?: (file: string) => boolean;
   realpath?: (file: string) => string | null;
-  /** Issue 2021: the person's home, whose bin folders their shell has. */
   home?: string;
-  /** Issue 2021: a file's first bytes as text (a wrapper's), or null. */
   readHead?: (file: string) => string | null;
 }
 
@@ -249,11 +247,6 @@ export function machineLabel(
   return m || shortHostname(hostname) || "this machine";
 }
 
-/**
- * Issue 2021: the machine's name on the local network, for ssh from
- * another computer (the edge's hostname is no ssh host). A bare name or
- * one under .localdomain becomes `<name>.local`; a real domain stays.
- */
 export function sshMachineName(hostname: string): string {
   const h = String(hostname).trim().replace(/\.$/, "");
   const short = h.replace(/\.(localdomain|local)$/i, "");

@@ -1,9 +1,3 @@
-/**
- * Issue 2021 (tests first): the signed-out page shows the way in that
- * works from where the browser is. The page's data is rewritten to each
- * place (another computer through the edge; this computer), as the server
- * sends it, so the page alone is under test.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import type { Browser, Page } from "playwright";
 import {

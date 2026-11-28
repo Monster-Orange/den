@@ -1,17 +1,3 @@
-/**
- * Issue 2021 (tests first) on a real server: the signed-out page, reached
- * from another computer through the edge (its client 203.0.113.7, with the
- * edge's proof), offers only ways that work from there.
- *
- * - The ssh line names the machine, never the edge's hostname.
- * - The command starts with the bare CLI when the person's own bin folder
- *   has it (a wrapper that execs this install's bin).
- * - Asking for a code to approve this computer works from there.
- * - The GitHub login named in web.owner_github claims it from there.
- *
- * A throwaway distribution with an edge block (org acme, tls none) and a
- * fake GitHub. No code, cookie or token is printed.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import type { ChildProcess } from "child_process";
 import * as fs from "fs";
@@ -82,7 +68,6 @@ function call(
 }
 const json = (r: Reply) => JSON.parse(r.body) as Record<string, unknown>;
 
-/** Another computer, through the edge (with its proof). */
 const AWAY = {
   host: EDGE,
   "x-forwarded-for": "203.0.113.7",
