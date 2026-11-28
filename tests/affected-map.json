@@ -931,6 +931,11 @@
       "src/ui/server/public/graph.js",
       "src/ui/server/public/graph.css",
       "src/ui/server/public/panel.js"
+    ],
+    "tests/unit/server/account-dialog.browser.test.ts": [
+      "src/ui/server/public/account-dialog.js",
+      "src/ui/server/public/shell.js",
+      "packages/den-ui/src/dialog-nav.js"
     ]
   },
   "subjectless": [],
@@ -3536,6 +3541,15 @@
     {
       "when": ["src/ui/server/public/*.css", "src/ui/server/public/*.html"],
       "run": ["tests/unit/server/a11y.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "packages/den-ui/src/dialog-nav.js",
+        "src/ui/server/public/account-dialog.js",
+        "src/ui/server/public/shell.js"
+      ],
+      "run": ["tests/unit/server/account-dialog.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
