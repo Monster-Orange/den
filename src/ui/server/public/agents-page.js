@@ -114,7 +114,7 @@ import { startGateChip } from "/gate-chip.js";
 import { latestShell } from "/shell-pick.js";
 import { belongsOn, newTerminalChoices } from "/terminals-list.js";
 import { startFailTail, startFailText } from "/pty-refusal.js";
-import { askConfirm } from "/dialog-den.js";
+import { askConfirm, holdOpen } from "/dialog-den.js";
 import { reconnectOptions } from "/pane-reconnect.js";
 
 import { makeComposer } from "/agent-composer.js";
@@ -971,12 +971,13 @@ function paintBusy() {
  * (den#4: a new conversation that starts from handoff.md); its pane opens
  * on it.
  */
-function restartRow(r, verb, button, body) {
-  return oneAtATime(r, verb, () => restartRowNow(r, verb, button, body));
+function restartRow(r, verb, button, body, answered) {
+  return oneAtATime(r, verb, () =>
+    restartRowNow(r, verb, button, body, answered),
+  );
 }
 
-async function restartRowNow(r, verb, button, body) {
-  if (button) button.disabled = true;
+async function restartRowNow(r, verb, button, body, answered) {
   const name = { name: r.agent };
   // BUSY-1: the working pop-up while Den starts it, then what happened.
   let opened;
@@ -1002,12 +1003,16 @@ async function restartRowNow(r, verb, button, body) {
         ),
       // Its open pane follows it to the new session (followAgents, in
       // refresh); one that couldn't (not running yet) is closed for it.
-      onDone: (o) => (opened = follow(o)),
+      onDone: (o) => {
+        answered?.(true);
+        opened = follow(o);
+      },
       // Issue 479: a quarantined runtime: Settings at its row, not a
       // dead end (Try again would refuse the same way).
       next: (err) => quarantineNext(err, t, r.workspace),
     },
   );
+  if (!out) answered?.(false);
   await (out ? opened : refresh());
   async function follow(o) {
     await refresh();
@@ -2288,9 +2293,13 @@ function paintStartsAs() {
   if (match) {
     el.append(
       t("ag.new.isStopped", { id: match.agent }) + " · ",
-      act(t("ag.new.resumeIt"), () => {
-        $d("#ag-dlg").close?.();
-        void restartRow(match, "resume", null);
+      act(t("ag.new.resumeIt"), (e) => {
+        const b = e.currentTarget;
+        const answer = new Promise((ok, no) => {
+          const said = (good) => (good ? ok() : no());
+          void restartRow(match, "resume", b, undefined, said).finally(no);
+        });
+        void holdOpen($d("#ag-dlg"), answer, { button: b, error: false });
       }),
       " " + t("ag.new.orNext", { id: nextFree(slug) }),
     );
