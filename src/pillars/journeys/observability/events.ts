@@ -1,36 +1,10 @@
-/**
- * Journeys observability event bus — the single structured timeline of what
- * a journey did, feeding three sinks from one source:
- *   1. an in-memory list (the report reads it for the timeline + binding
- *      summary + denial list),
- *   2. `events.jsonl` next to the transcript (post-mortem forensics),
- *   3. an optional condensed live line to stdout (JOURNEYS_VERBOSE) so a
- *      stuck/looping run is obvious WHILE it runs, not after `report:`.
- *
- * The transcript.jsonl remains the raw SDK stream; events.jsonl is the
- * harness's own interpretation — tool calls with results, ledger bindings
- * (the `{<type>_id}` question answered directly), network interception hits,
- * capability/policy denials, agent errors, and turn/token progress.
- *
- * Data-minimization (mirrors ledger.ts): events carry ONLY method +
- * sanitized path + status + extracted id + tool name + a short human
- * summary. Never bodies, headers, cookies, or credential material. The
- * caller still passes secret values so the JSONL writer fails closed if one
- * ever appears (defense in depth alongside TranscriptScrubber).
- */
 
 import * as fs from "fs";
 import * as path from "path";
 import type { HttpMethod, LedgerSource } from "../tools/ledger.js";
 
-/** Monotonic-ish wall clock; injectable for deterministic tests. */
 export type Clock = () => number;
 
-/**
- * One structured harness event. `kind` discriminates; every event carries a
- * `seq` (emission order) and `tMs` (ms since bus creation) stamped by the
- * bus, so consumers never compute timing themselves.
- */
 export type JourneyEvent = { seq: number; tMs: number } & JourneyEventBody;
 
 export type JourneyEventBody =
@@ -45,19 +19,14 @@ export type JourneyEventBody =
   | {
       kind: "turn_ended";
       turn: number;
-      /** Cumulative total tokens if the runtime reported usage this turn. */
       totalTokens?: number;
     }
   | {
       kind: "tool_call";
-      /** Tool wire name, e.g. "browser_navigate", "http_request". */
       tool: string;
-      /** SDK call id, for correlating start/end if both are emitted. */
       callId?: string;
       status: "running" | "completed" | "error";
-      /** One-line, secret-free summary of args (e.g. `GET /api/v1/items`). */
       summary?: string;
-      /** One-line, secret-free summary of the result (status, error code). */
       result?: string;
     }
   | { kind: "thinking"; text: string }
@@ -82,40 +51,29 @@ export type JourneyEventBody =
   | {
       kind: "snapshot";
       action: string;
-      /** null when suppressed/failed — the reason is in `note`. */
       pathValue: string | null;
       note?: string;
     }
   | {
       kind: "agent_error";
-      /** SDK RunResult.error.message (secret-redacted by the caller). */
       message: string;
       code?: string;
     }
   | { kind: "run_ended"; failureKind?: string; durationMs: number };
 
-/**
- * The surface the runner depends on — lets tests inject a recording fake
- * without a filesystem. `JourneyEventBus` is the production implementation.
- */
 export interface JourneyEventSink {
   emit(body: JourneyEventBody): void;
   addSecret(value: string): void;
   readonly events: readonly JourneyEvent[];
 }
 
-/** Sink config; all optional so tests can run the bus headless-silent. */
 export interface JourneyEventBusOptions {
-  /** Absolute path for the JSONL sink; when omitted, nothing is written. */
   filePath?: string;
-  /** Emit a condensed line per event to this writer (stdout when verbose). */
   liveWriter?: (line: string) => void;
-  /** Secret values redacted before any event is written/printed. */
   secrets?: readonly string[];
   clock?: Clock;
 }
 
-/** A live secret slipped into an event — fail the run loudly (never write). */
 export class EventLeakError extends Error {
   constructor() {
     super(
@@ -126,12 +84,6 @@ export class EventLeakError extends Error {
   }
 }
 
-/**
- * Collects, persists, and (optionally) live-prints structured journey
- * events. Single-threaded append; the JSONL write is synchronous so an
- * event is durable the instant it is emitted (a crash mid-run still leaves
- * a partial timeline on disk).
- */
 export class JourneyEventBus {
   private readonly recorded: JourneyEvent[] = [];
   private readonly filePath?: string;
@@ -152,16 +104,10 @@ export class JourneyEventBus {
     }
   }
 
-  /** Events in emission order (report timeline reads this). */
   get events(): readonly JourneyEvent[] {
     return this.recorded;
   }
 
-  /**
-   * Add live secret values to redact from future events. The runner learns
-   * the session token only after provisioning, so the bus is constructed
-   * with the Cursor key and the token is added once derived.
-   */
   addSecret(value: string): void {
     if (value.length > 0 && !this.secrets.includes(value)) {
       this.secrets.push(value);
@@ -176,11 +122,6 @@ export class JourneyEventBus {
     return out;
   }
 
-  /**
-   * Emit one event: stamp seq + tMs, redact strings, record, persist, and
-   * (if verbose) live-print. Throws EventLeakError if a raw secret survives
-   * redaction anywhere in the serialized event.
-   */
   emit(body: JourneyEventBody): void {
     const redactedBody = redactEventStrings(body, (t) => this.redact(t));
     const event: JourneyEvent = {
@@ -202,11 +143,6 @@ export class JourneyEventBus {
   }
 }
 
-/**
- * Map every user-supplied string field of an event through `fn` (redaction).
- * Kept exhaustive-by-construction: only known string-bearing fields are
- * touched, numbers/enums pass through.
- */
 function redactEventStrings(
   body: JourneyEventBody,
   fn: (t: string) => string,
@@ -230,7 +166,6 @@ function redactEventStrings(
   }
 }
 
-/** ANSI-free, one-line condensed rendering for the live/verbose stream. */
 export function formatLiveLine(event: JourneyEvent): string {
   const t = `${(event.tMs / 1000).toFixed(1)}s`;
   switch (event.kind) {
@@ -275,7 +210,6 @@ export function formatLiveLine(event: JourneyEvent): string {
     case "run_ended":
       return `  [${t}] ■ ended${event.failureKind ? ` (${event.failureKind})` : " (ok)"} in ${event.durationMs}ms`;
     default: {
-      // Exhaustiveness guard: a new event kind must extend this switch.
       const _never: never = event;
       return String(_never);
     }

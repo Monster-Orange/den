@@ -1,10 +1,3 @@
-/**
- * API health — integration test.
- *
- * Unauthenticated probe of the environment's API base URL
- * (config/environments/<env>.json → baseUrls.api). Override the path with
- * E2E_API_HEALTH_PATH when a stack serves health elsewhere.
- */
 
 import { test, expect } from "../../fixtures/index.js";
 

@@ -1,21 +1,9 @@
-/**
- * Post–smoke-run check: if Playwright global teardown ran, it removes
- * `.smoke-run/smoke-fixture-handoff.json` after releasing storage fixtures.
- *
- * A leftover file means global teardown did not complete — storage side effects
- * may still exist (MinIO buckets, etc.). Fail loudly so CI/UI runs do not
- * silently leak fixtures.
- *
- * Safe when no storage fixture was acquired (file never created): exits 0.
- */
 
 import * as fs from "fs";
 import * as path from "path";
 import { getDistRoot } from "../../shared/paths.js";
 
 import { product } from "../../shared/product.js";
-// Den-root anchored: must resolve the SAME handoff path global-teardown.ts
-// writes, or a cwd mismatch silently reports leaked fixtures as clean.
 const PROJECT_ROOT = getDistRoot();
 const HANDOFF = path.join(
   PROJECT_ROOT,

@@ -1,38 +1,3 @@
-/**
- * The app under test, as the journeys pillar needs to know it.
- *
- * The engine knows nothing about any one product's API. Everything
- * app-specific (which endpoints create resources and how to delete them,
- * how a browser session yields an API token, which web-origin routes proxy
- * the API) is declared by the repo that hosts the journey specs, under
- * `journeys.app` in its manifest:
- *
- *   journeys:
- *     testDir: journeys
- *     testMatch: "**\/*.journey.yml"
- *     app:
- *       session_token:            # how a browser session yields an API token
- *         path: /api/auth/token   # GET on the web origin with the session cookies
- *         token_field: access_token
- *         headers:                # extra request headers, from response fields
- *           X-Org-ID: org_id
- *       web_api:                  # API calls the browser makes via the web origin
- *         prefix: /api/
- *         ignore: [/api/auth/]
- *         rewrites:               # web path prefix -> API path prefix
- *           - { from: /api/items, to: /api/v1/items }
- *       resources:                # creations the run ledger tracks and tears down
- *         - type: item
- *           create: POST /api/v1/items
- *           delete: DELETE /api/v1/items/{id}
- *       actions:                  # mutating calls that create nothing to clean up
- *         - POST /api/v1/items/*\/archive
- *
- * Patterns use `*` for exactly one path segment (the same syntax as a
- * spec's `http_capabilities`). Every field is optional; an absent block
- * means: no tracked resources, no web-origin API feed, and no session
- * token (a journey that needs API assertions then fails loudly).
- */
 
 import { z } from "zod";
 import type {
@@ -57,46 +22,32 @@ const absolutePath = z
   .string()
   .regex(/^\//, { message: "must be an absolute path (start with /)" });
 
-/** "METHOD /path" with an optional method (defaulted per field). */
 const routeString = z.string().regex(/^(?:[A-Z]+\s+)?\/\S*$/, {
   message: 'must look like "METHOD /path" or "/path"',
 });
 
 const sessionTokenSchema = z.strictObject({
-  /** GET path on the web origin that returns a JSON token for the session. */
   path: absolutePath,
-  /** Response field holding the bearer token (default "access_token"). */
   token_field: z.string().min(1).optional(),
-  /**
-   * Extra headers every API call carries: header name -> response field
-   * (for example a workspace or org id the API scopes requests by).
-   */
   headers: z.record(z.string().min(1), z.string().min(1)).optional(),
 });
 
 const webApiSchema = z.strictObject({
-  /** Web-origin path prefix whose mutations feed the run ledger. */
   prefix: absolutePath,
-  /** Web-origin prefixes never recorded (login and session routes). */
   ignore: z.array(absolutePath).optional(),
-  /** Web path prefix -> API path prefix, so both feeds bind the same id. */
   rewrites: z
     .array(z.strictObject({ from: absolutePath, to: absolutePath }))
     .optional(),
 });
 
 const resourceSchema = z.strictObject({
-  /** Binds `{<type>_id}` placeholders in assertion probes. */
   type: z.string().regex(/^[a-z][a-z0-9_]*$/, {
     message: "must be lower-case letters, digits and _",
   }),
-  /** Creating call, "POST /api/v1/items" (method defaults to POST). */
   create: routeString,
-  /** Cleanup call with an {id} placeholder (method defaults to DELETE). */
   delete: routeString.refine((v) => v.includes("{id}"), {
     message: "must contain {id}",
   }),
-  /** Response-body field holding the new id (default "id"). */
   id_field: z.string().min(1).optional(),
 });
 
@@ -104,7 +55,6 @@ export const journeysAppSchema = z.strictObject({
   session_token: sessionTokenSchema.optional(),
   web_api: webApiSchema.optional(),
   resources: z.array(resourceSchema).optional(),
-  /** "METHOD /path" patterns (method defaults to POST) never recorded. */
   actions: z.array(routeString).optional(),
 });
 
@@ -112,7 +62,6 @@ export type JourneysAppConfig = z.infer<typeof journeysAppSchema>;
 export type JourneysSessionTokenConfig = z.infer<typeof sessionTokenSchema>;
 export type JourneysWebApiConfig = z.infer<typeof webApiSchema>;
 
-/** Thrown when a manifest's `journeys.app` block is invalid. */
 export class JourneysAppConfigError extends Error {
   constructor(source: string, detail: string) {
     super(`Invalid journeys.app in ${source}: ${detail}`);
@@ -120,7 +69,6 @@ export class JourneysAppConfigError extends Error {
   }
 }
 
-/** Parse a raw `journeys.app` block; absent → {}. Throws on any error. */
 export function parseJourneysAppConfig(
   raw: unknown,
   source: string,
@@ -138,13 +86,11 @@ export function parseJourneysAppConfig(
   return result.data;
 }
 
-// ── Ledger registry from config ──────────────────────────────────────────────
 
 function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-/** `*` → exactly one path segment, the rest literal, anchored. */
 export function segmentPatternToRegExp(pattern: string): RegExp {
   const source = pattern.split("*").map(escapeRegExp).join("[^/]+");
   return new RegExp(`^${source}$`);
@@ -172,12 +118,6 @@ function idExtractor(
   };
 }
 
-/**
- * Build the run ledger's registry from `journeys.app`: one descriptor per
- * declared resource and the declared action patterns. No resources → an
- * empty registry, so every successful mutation is reported as unmanaged
- * (never guessed-deleted).
- */
 export function ledgerRegistryFromApp(app: JourneysAppConfig): LedgerRegistry {
   const descriptors: ResourceDescriptor[] = (app.resources ?? []).map((r) => {
     const create = splitRoute(r.create, "POST");
@@ -201,14 +141,7 @@ export function ledgerRegistryFromApp(app: JourneysAppConfig): LedgerRegistry {
   return { descriptors, actionPatterns };
 }
 
-// ── Web-origin path rewrites ─────────────────────────────────────────────────
 
-/**
- * Map a web-origin path onto the API vocabulary via `web_api.rewrites`.
- * A rewrite applies when `from` equals the path or is followed by "/"
- * (segment-aware: `/api/items` never rewrites `/api/items-old`). The
- * longest matching `from` wins; no match returns the path unchanged.
- */
 export function rewriteWebApiPath(
   pathname: string,
   webApi: JourneysWebApiConfig | undefined,
@@ -226,7 +159,6 @@ export function rewriteWebApiPath(
     : `${best.to}${pathname.slice(best.from.length)}`;
 }
 
-/** {@link rewriteWebApiPath} over an absolute URL (origin/query kept). */
 export function rewriteWebApiUrl(
   rawUrl: string,
   webApi: JourneysWebApiConfig | undefined,

@@ -30,20 +30,16 @@ export interface ResolvedSmokeCleanupContext {
   objectStores?: Record<string, ResolvedSmokeObjectStoreCleanupTarget>;
 }
 
-/** Resolved storage fixture with lifecycle metadata and env injection derived from the resolved payload. */
 export interface ResolvedSmokeStorageFixtureLifecycle {
   fixtureKey: string;
   resolvedPayload: ResolvedSmokeStorageFixture;
   envVars: Record<string, string>;
   setup?: CommandDef;
   teardown?: CommandDef;
-  /** When set, smoke/perf runners probe this path under the service base URL before tests. */
   adminProbePath?: string;
-  /** Service-authored hint appended to the 403 error from the admin probe. */
   adminProbe403Hint?: string;
 }
 
-/** Resolved teardown-only cleanup fixture (no storage payload). */
 export interface ResolvedSmokeCleanupFixtureLifecycle {
   fixtureKey: string;
   resolvedPayload: Record<string, unknown>;
@@ -151,9 +147,6 @@ function resolveCleanupContext(
   return Object.keys(objectStores).length > 0 ? { objectStores } : undefined;
 }
 
-/**
- * Deterministic JSON string for hashing or stable comparison: fixture key + resolved payload fields in fixed key order.
- */
 export function smokeStorageFixtureHashInput(
   fixtureKey: string,
   resolvedPayload: ResolvedSmokeStorageFixture,
@@ -215,10 +208,6 @@ function coerceTeardownEnv(
   return teardownEnvStrings;
 }
 
-/**
- * Resolve the teardown-only cleanup fixture for `smoke.<service>.fixtures.cleanup.<env>`.
- * Returns null when the service declares no cleanup fixture for the environment.
- */
 export function resolveSmokeCleanupFixture(
   manifest: RawManifest,
   serviceName: string,
@@ -307,7 +296,6 @@ function resolveStorageFixtureLifecycle(
   serviceName: string,
   environment: Environment,
   env: NodeJS.ProcessEnv,
-  /** Manifest key for `performance.<name>` — scopes fixture identity per k6 module (distinct PERF_TEST_ID / teardown). */
   performanceModuleKey?: string,
 ): ResolvedSmokeStorageFixtureLifecycle {
   const fixture = service.fixtures?.storage?.[environment];
