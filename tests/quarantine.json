@@ -118,6 +118,19 @@
         "sha": "021463e6caf5cfbd7ad7f328ed5f526b352c2060",
         "note": "No CI run on this sha passed it (a red is never re-run). The change on that sha touched only label and help strings, not the bell. Review didn't have the keyboard before the row dropped: the page had focus, the panel was open and the same Review button was connected, but the active element was the body. Two other cases in this file are quarantined under the same issue."
       }
+    },
+    {
+      "file": "tests/unit/server/peek.browser.test.ts",
+      "test": "issue 791: Peek (1280 px) a click on the agent's bell row opens its live terminal over the page; typing reaches it; the page stays",
+      "issue": 2047,
+      "added": "2026-11-28",
+      "evidence": {
+        "failed_run": 46201223527,
+        "failed_job": 141154634936,
+        "job": "pr-shards (24.13.0, 9)",
+        "sha": "4c0462b10b6f895e938a1c7e0a075762c735c6e5",
+        "note": "Both attempts in that job timed out at peek.browser.test.ts:251, waiting for every socket the page opened to close after Esc. The whole file passed 3 of 3 through this repo's browser gate (Chromium in the Playwright container, one worker) on that sha and on next/queue 0e65ca514."
+      }
     }
   ]
 }
