@@ -133,6 +133,17 @@ export const notificationRows = () => {
 export const registryRow = (id) =>
   DEN_SETTINGS.find((r) => r.id === id) ?? null;
 
+export async function registerAccountPanes(setPanes) {
+  const account = await getJson("/api/account").catch(() => null);
+  setPanes({
+    ids: ACCOUNT_PANES,
+    load: loadAccountPane,
+    foot: account?.adminHref
+      ? [{ href: account.adminHref, label: "Admin ↗" }]
+      : [],
+  });
+}
+
 export async function loadAccountPane(pane, body, deps) {
   const { t } = deps;
   linkStyles();

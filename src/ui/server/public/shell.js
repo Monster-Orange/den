@@ -1190,7 +1190,8 @@
     "setd.g.work": "Projects and agents",
     "setd.g.access": "Access and safety",
     "setd.g.den": "This install",
-    "setd.readOnly": "Sign in to change these. This browser can look but change nothing.",
+    "setd.readOnly":
+      "Sign in to change these. This browser can look but change nothing.",
     "setd.toAccount.devices": "Your devices",
     "setd.toAccount.profile": "Sign out",
     "setd.sub.more": "More",
@@ -10899,9 +10900,18 @@
       m.initSettingsDialog(window.denShell);
     })
     .catch(function () {});
+  var accountPanes = null;
   function openAccountDialog(pane, from) {
     return import("/account-dialog.js").then(function (m) {
-      return m.openAccount(pane, from);
+      if (!accountPanes)
+        accountPanes = import("/account-panes.js")
+          .then(function (p) {
+            return p.registerAccountPanes(m.setAccountPanes);
+          })
+          .catch(function () {});
+      return accountPanes.then(function () {
+        return m.openAccount(pane, from);
+      });
     });
   }
   window.denShell.openAccount = openAccountDialog;
