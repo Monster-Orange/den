@@ -559,6 +559,19 @@ export function requestIsHttps(
   return xfp === "https" || xfp === "wss";
 }
 
+export function unmanagedEdgeHttps(
+  req: http.IncomingMessage,
+  edge: {
+    hosts: readonly string[];
+    fromEdge: (req: http.IncomingMessage) => boolean;
+  } | null,
+): boolean {
+  if (!edge || !edge.fromEdge(req)) return false;
+  const h = parseHostHeader(header(req, "host") ?? "");
+  if (!h || !edge.hosts.includes(h.name)) return false;
+  return requestIsHttps(req, "edge", true);
+}
+
 /** A bind address that only this machine can reach. */
 export function isLoopbackBind(host: string): boolean {
   const h = host

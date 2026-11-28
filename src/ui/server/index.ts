@@ -467,6 +467,7 @@ import {
   localNet,
   principalOf,
   requestIsHttps,
+  unmanagedEdgeHttps,
   sessionRequestAllowed,
   setPrincipal,
   signinMessage,
@@ -2554,7 +2555,9 @@ function adoptOwner(
 
 /** HTTPS: the edge's X-Forwarded-Proto counts only with its proof (H1). */
 function httpsOf(req: http.IncomingMessage, via: Via | null): boolean {
-  return requestIsHttps(req, via, EDGE_PROVED(req));
+  if (requestIsHttps(req, via, EDGE_PROVED(req))) return true;
+  const u = via === "edge" ? unmanagedEdge() : null;
+  return unmanagedEdgeHttps(req, u && { hosts: u.hosts, fromEdge: peerIsEdge });
 }
 const EDGE_TRUST: { starting: boolean; held: string | null } = {
   starting: true,
