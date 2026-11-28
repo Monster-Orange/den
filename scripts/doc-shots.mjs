@@ -1,28 +1,4 @@
 #!/usr/bin/env node
-/**
- * DOC-1: the README's screenshots, generated from examples/demo.
- *
- *   DEN_ORG_NAMES_FILE=../notes/org-names.txt node scripts/doc-shots.mjs
- *   npm run docs:shots
- *
- * Runs a Den web server on a scratch copy of examples/distribution with the
- * examples/demo repos as its workspace (a docker shim stands in for docker,
- * on a random localhost port, with a throwaway HOME), captures each shot
- * with Playwright and writes them, with alt.json (the alt text), to
- * docs/images/<version>/ (version: package.json's, without the prerelease
- * suffix). Nothing reaches the tree unless every shot passes: they are
- * captured to a staging dir first.
- *
- * The capture guard: before each shot the page's text (innerText, every
- * title, alt and aria-label, and SVG text) goes through the org-name
- * gate's matcher (scripts/org-names.js). A hit aborts the run naming the
- * shot and the term, never the text around it, and no image is written.
- * Without DEN_ORG_NAMES / DEN_ORG_NAMES_FILE the run refuses (exit 2), as
- * the gate does; --unguarded runs anyway, for local layout work only.
- *
- * The animated "up" shot needs ffmpeg (GIF) or img2webp (animated WebP) on
- * PATH; with neither it is skipped with a message.
- */
 import { execFileSync, spawn } from "node:child_process";
 import fs from "node:fs";
 import net from "node:net";
@@ -35,16 +11,13 @@ import { orgPatterns } from "./org-names.js";
 
 const ENGINE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
-// ── the demo server ─────────────────────────────────────────────────────────
 
 const REPOS = ["demo-api", "demo-web", "demo-notes"];
-/** Each demo repo's compose service (its route target), for the docker shim. */
 const COMPOSE_SERVICE = {
   "demo-api": "api",
   "demo-web": "web",
   "demo-notes": "notes",
 };
-/** Each demo repo's edge route: [route, `<compose service>-1:<port>`]. */
 const ROUTE = {
   "demo-api": ["api", "api-1:8080"],
   "demo-web": ["app", "web-1:8080"],
@@ -63,12 +36,6 @@ async function freePort() {
   });
 }
 
-/**
- * A scratch distribution in `tmp`: examples/distribution renamed to "den"
- * (so the shots show Den, not the scaffold's sample brand), the demo repos
- * as the "demo" workspace, and a docker shim whose `ps` lists the running
- * stacks named in `<tmp>/running` (one repo per line). Returns the paths.
- */
 export function scaffoldDemo(tmp) {
   const root = path.join(tmp, "dist");
   const repos = path.join(tmp, "repos");
@@ -77,7 +44,6 @@ export function scaffoldDemo(tmp) {
   });
   fs.cpSync(path.join(ENGINE, "examples", "demo"), repos, { recursive: true });
   fs.writeFileSync(path.join(root, "den.yml"), "product:\n  name: den\n");
-  // The scaffold's org config, under the name the "den" profile reads.
   fs.renameSync(
     path.join(root, "config", "acme.yml"),
     path.join(root, "config", "den.yml"),
@@ -126,9 +92,6 @@ export function scaffoldDemo(tmp) {
   const rows = path.join(tmp, "docker-ps");
   fs.writeFileSync(running, "");
   fs.writeFileSync(rows, "");
-  // `docker ps`: the rows file (written by setRunning); `docker inspect`:
-  // running (the edge container); anything else fails, so nothing real is
-  // ever started, stopped or created.
   write(
     path.join(tmp, "bin", "docker"),
     [
@@ -145,11 +108,6 @@ export function scaffoldDemo(tmp) {
   return { root, repos, running, rows, edge };
 }
 
-/**
- * Marks `names` as running stacks: rows in the docker shim's listing, and
- * each stack's edge route file, in the shape `stack up` writes
- * (renderStackRoutes, http-only edge).
- */
 export function setRunning(demo, names) {
   fs.writeFileSync(demo.running, names.join("\n"));
   for (const n of names) {
@@ -187,11 +145,6 @@ export function setRunning(demo, names) {
   );
 }
 
-/**
- * Starts the server on the scratch distribution. Its env is built from
- * scratch (HOME, PATH and the DEN_* it needs), never from process.env, so
- * nothing of the caller's environment (tokens, accounts) reaches the page.
- */
 export async function startServer(tmp, demo) {
   const port = await freePort();
   const home = path.join(tmp, "home");
@@ -226,7 +179,7 @@ export async function startServer(tmp, demo) {
       if ((await fetch(`${base}/api/server-info`)).ok)
         return { server, base, env };
     } catch {
-      /* not up yet */
+      /* empty */
     }
     await new Promise((r) => setTimeout(r, 200));
   }
@@ -236,12 +189,6 @@ export async function startServer(tmp, demo) {
   );
 }
 
-/**
- * The Agents tab's terminal: a plain session in demo-api that runs its test
- * and then the service itself, started with the CLI under the server's own
- * env (so the same state dir and session host). Returns the session id, or
- * null when the PTY module is unavailable (the shot is then skipped).
- */
 export async function startSession(tmp, demo, env) {
   const cli = path.join(ENGINE, "bin", "den");
   const run = (args) =>
@@ -286,7 +233,6 @@ export async function startSession(tmp, demo, env) {
   return list.find((r) => /:api$/.test(r.name ?? ""))?.ref?.id ?? null;
 }
 
-/** Stops the session host startSession started (its sessions end). */
 export function stopSessions(demo, env) {
   try {
     execFileSync(
@@ -299,21 +245,14 @@ export function stopSessions(demo, env) {
       },
     );
   } catch {
-    /* none running */
+    /* empty */
   }
 }
 
-// ── the shots ───────────────────────────────────────────────────────────────
 
-/** The size budgets (DOC-SPEC): hero ≤400 KB a theme, the rest ≤200 KB, the animation ≤5 MB. */
 export const BUDGET = { hero: 400_000, thumb: 200_000, anim: 5_000_000 };
 
-/**
- * Every still: file name, alt text, budget, viewport and how to get there.
- * `go(page, ctx)` leaves the page ready to capture.
- */
 const VIEW = { width: 1280, height: 720 };
-/** The hero and social preview: 2:1, so the graph fills it. */
 const WIDE = { width: 1280, height: 640 };
 const STILLS = [
   {
@@ -345,7 +284,6 @@ const STILLS = [
     file: "workspaces.png",
     alt: "The Projects page: the demo project's repos with their health, mode and Start, Stop, Restart and Logs actions",
     budget: "thumb",
-    // Wider: at 1280 the table wraps the repo names.
     viewport: { width: 1440, height: 810 },
     go: async (p, c) => {
       await p.goto(`${c.base}/?ws=${WORKSPACE}`);
@@ -404,7 +342,6 @@ const STILLS = [
       await p.waitForTimeout(600);
     },
   },
-  // After the animation: it leaves the runs dock open in the saved prefs.
   {
     file: "runs-dock.png",
     afterAnimation: true,
@@ -420,7 +357,6 @@ const STILLS = [
       const show = p.getByText("Show runs");
       if (await show.isVisible()) await show.click();
       await p.waitForSelector("text=server.mjs ok", { timeout: 30_000 });
-      // The run finished: the Runs chip no longer counts it.
       await p
         .waitForFunction(
           () =>
@@ -436,7 +372,6 @@ const STILLS = [
   },
 ];
 
-/** The Graph page in a layout (`dir`: down / right) and grouping (org / app). */
 async function graph(p, c, { dir, group }) {
   await p.goto(`${c.base}/graph`);
   await p.waitForSelector(".dg-card");
@@ -448,10 +383,9 @@ async function graph(p, c, { dir, group }) {
     if ((await b.getAttribute("aria-pressed")) !== "true") await b.click();
   }
   await healthy(p);
-  await p.waitForTimeout(800); // the fit and edge animations settle
+  await p.waitForTimeout(800);
 }
 
-/** Waits for the status chip to read "All N healthy". */
 async function healthy(p) {
   await p.waitForFunction(
     () =>
@@ -463,12 +397,6 @@ async function healthy(p) {
   );
 }
 
-/**
- * The `make up` animation's frames, from the real UI: every stack down, then each coming up in dependency order (demo-api before
- * demo-web, which calls it) until the chip reads "All 3 healthy". The
- * docker shim's listing changes between frames; nothing is mocked in the
- * page. Returns [{ path, ms }].
- */
 async function upFrames(browser, c, dir, patterns, guardOpts) {
   const ctx = await c.context(browser, {
     scheme: "dark",
@@ -483,9 +411,6 @@ async function upFrames(browser, c, dir, patterns, guardOpts) {
     await p.screenshot({ path: file });
     frames.push({ path: file, ms });
   };
-  // Each frame is a fresh load of the page: an in-place health update
-  // leaves a recovered card's red "down" border behind (graph.js
-  // graphHealth toggles it only on repo cards), which a README must not show.
   const step = async (names, chip) => {
     setRunning(c.demo, names);
     await fetch(`${c.base}/api/health?env=local&refresh=1`);
@@ -501,7 +426,6 @@ async function upFrames(browser, c, dir, patterns, guardOpts) {
     );
     await p.waitForTimeout(800);
   };
-  // The layout and grouping are the saved prefs the stills left behind.
   await step([], /3 down/);
   await frame("down", 2500);
   await step(["demo-api"], /1\/3 healthy/);
@@ -514,7 +438,6 @@ async function upFrames(browser, c, dir, patterns, guardOpts) {
   return frames;
 }
 
-/** Writes the animation with ffmpeg (GIF) or img2webp (animated WebP); null when neither is on PATH. */
 function encodeAnimation(frames, stage) {
   const has = (cmd) => {
     try {
@@ -617,7 +540,6 @@ async function main() {
       guardOpts,
     );
 
-  // A short, neutral scratch root: paths under it show in the shots.
   const base = opts.tmp ?? (fs.existsSync("/tmp") ? "/tmp" : os.tmpdir());
   const tmp = fs.mkdtempSync(path.join(base, "den-shots-"));
   const stage = path.join(tmp, "shots");
@@ -643,10 +565,6 @@ async function main() {
         deviceScaleFactor: scale,
         colorScheme: scheme,
       });
-      // 0.4.71: signed in, as `web up` signs a browser in: the one-time
-      // link `web login --no-wait` prints (never printed here).
-      // Sign-in: a link is printed only in a terminal, so `web login`
-      // runs in one (script(1); macOS and util-linux spell it differently).
       const login = [
         path.join(ENGINE, "bin", "den"),
         "web",
@@ -679,12 +597,11 @@ async function main() {
       await sp.close();
       if (!signed?.ok())
         throw new Error("doc-shots: the one-time sign-in link didn't sign in");
-      // "What's new" is for people, not screenshots.
       await ctx.addInitScript((v) => {
         try {
           localStorage.setItem("den-changelog-seen", v);
         } catch {
-          /* no storage */
+          /* empty */
         }
       }, latest);
       return ctx;
@@ -738,7 +655,6 @@ async function main() {
       );
     process.exit(1);
   }
-  // Every shot passed: only now does anything reach the tree.
   fs.mkdirSync(out, { recursive: true });
   for (const w of written)
     fs.copyFileSync(path.join(stage, w.file), path.join(out, w.file));

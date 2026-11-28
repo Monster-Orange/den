@@ -1,30 +1,4 @@
 #!/usr/bin/env node
-/**
- * Issue 398: the tests a pull request runs. Main and releases run every
- * test; a pull request runs the tests its change affects:
- *
- *   related   jest --findRelatedTests over the changed source files (the
- *             tests that import them, directly or not);
- *   changed   a changed test file;
- *   mapped    the browser specs mapped to a changed page, route or public
- *             file in tests/affected-map.json (browser tests load pages over
- *             HTTP, so jest's import graph never reaches them), and each
- *             test that starts Den as a process, when its subject changes
- *             (issue 708: a spawn is not an import either);
- *   smoke     the map's fixed smoke set, on every pull request;
- *   ALL       every test, when a changed file matches the map's
- *             "everything" list (the shared shell, the kit, the request
- *             guard, package.json, jest config, CI...).
- *
- *   node scripts/affected-tests.mjs <base> <head> [--out <file>]
- *        [--summary <file>] [--map <file>]
- *
- * The change is `git diff --name-only <base>...<head>` (what the pull
- * request changes). The map's page rules are also rebuilt from the code
- * (scripts/affected-map.mjs) and added, so a stale map never runs less. Prints one line per test file with its reasons, or ALL
- * with the files that caused it. --out writes the bare list (or the word
- * ALL) for jest; --summary appends a Markdown table (the job summary).
- */
 import { execFileSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as path from "node:path";
@@ -33,9 +7,7 @@ import { fileURLToPath } from "node:url";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 export const DEFAULT_MAP = path.join(ROOT, "tests", "affected-map.json");
 
-// --- pure parts (unit-tested) ---------------------------------------------
 
-/** A glob as a RegExp: `**` any depth, `*` and `?` within a segment, `{a,b}`. */
 export function globToRegExp(glob) {
   let re = "";
   for (let i = 0; i < glob.length; i++) {
@@ -63,7 +35,6 @@ export function globToRegExp(glob) {
   }
   return new RegExp("^" + re + "$");
 }
-/** Many globs' RegExp sources at once (for the map's own checks). */
 export const globsToRegExps = (globs) =>
   globs.map((g) => globToRegExp(g).source);
 
@@ -74,7 +45,6 @@ const matcher = (globs) => {
   return (f) => res.some((r) => r.test(f));
 };
 
-/** Checks a map's shape; throws on a mistake rather than running less. */
 export function validateMap(map) {
   const problems = [];
   if (!Array.isArray(map.everything))
@@ -90,8 +60,6 @@ export function validateMap(map) {
     if (r.mentions !== undefined && typeof r.mentions !== "boolean")
       problems.push(`rules[${i}]: mentions is true or false`);
   }
-  // Issue 708: the subjects of tests that start Den, and the shrink-only
-  // list of those without one.
   if (
     map.subjects !== undefined &&
     (typeof map.subjects !== "object" ||
@@ -109,23 +77,6 @@ export function loadMap(file = DEFAULT_MAP) {
   return validateMap(JSON.parse(fs.readFileSync(file, "utf-8")));
 }
 
-/**
- * The subset for one change.
- *   changed   files the change touches (repo-relative)
- *   allTests  every jest test file (repo-relative)
- *   related   the test files jest --findRelatedTests gave for the change
- *   map       the affected map
- *   importersOf  for a rule's `importers` files: the tests that import
- *             each (jest's import graph), { file: [tests] }
- *   mentioned the browser specs that mention a changed catalog key or its
- *             English text, for a rule with `mentions: true`
- * Returns { all, allBecause, files: Map<test file, reasons[]> }.
- */
-/**
- * Issue 843: the jest files CI's `fast` job ran (scripts/fast-checks.json).
- * The pull request's jobs wait for `fast`, so a selection leaves them out:
- * one run per check per tree.
- */
 export function ranFirstTests(root = ROOT) {
   const file = path.join(root, "scripts", "fast-checks.json");
   if (!fs.existsSync(file)) return [];
@@ -197,10 +148,6 @@ export function selectTests({
   return { all: false, allBecause, files };
 }
 
-/**
- * The catalog entries a diff of public/i18n/*.js adds or removes:
- * `"key": "text",` lines (either quote), as { keys, texts }.
- */
 export function catalogChanges(diff) {
   const keys = new Set();
   const texts = new Set();
@@ -216,7 +163,6 @@ export function catalogChanges(diff) {
   return { keys: [...keys], texts: [...texts] };
 }
 
-/** The English text of each key, read from the English catalog's source. */
 export function englishTexts(keys, enSource) {
   const out = [];
   for (const k of keys) {
@@ -229,11 +175,6 @@ export function englishTexts(keys, enSource) {
   return out;
 }
 
-/**
- * The specs whose source names one of the keys, or one of the English
- * texts. Short needles match too much: a key needs a dot or 6 characters,
- * a text 6 characters.
- */
 export function specsMentioning(specSources, keys, texts) {
   const needles = [
     ...keys.filter((k) => k.includes(".") || k.length >= 6),
@@ -245,7 +186,6 @@ export function specsMentioning(specSources, keys, texts) {
     .sort();
 }
 
-/** The Markdown job summary. */
 export function summaryMarkdown(sel, changedCount) {
   const lines = ["## Tests this pull request runs (issue 398)", ""];
   if (sel.all) {
@@ -266,14 +206,9 @@ export function summaryMarkdown(sel, changedCount) {
   return lines.join("\n") + "\n";
 }
 
-// --- CLI --------------------------------------------------------------------
 
 const SOURCE_ROOTS = ["tests", "src", "packages", "scripts", "bin"];
 
-/**
- * A child process's output, or a plain Error with its message and stderr
- * (a child-process error refers to itself, which nothing can serialize).
- */
 function run(cmd, args, opts) {
   try {
     return execFileSync(cmd, args, {
@@ -288,7 +223,6 @@ function run(cmd, args, opts) {
   }
 }
 
-/** jest's file lists, at the repo root. */
 export function jestLists(changed, cwd = ROOT) {
   const jest = path.join(cwd, "node_modules", ".bin", "jest");
   const rel = (out) =>
@@ -298,7 +232,6 @@ export function jestLists(changed, cwd = ROOT) {
       .map((f) => path.relative(cwd, f));
   const allTests = rel(run(jest, ["--listTests"], { cwd }));
   const tests = new Set(allTests);
-  // jest's roots are tests/ only; the import graph needs the sources too.
   const roots = SOURCE_ROOTS.filter((r) =>
     fs.existsSync(path.join(cwd, r)),
   ).map((r) => `<rootDir>/${r}`);
@@ -322,7 +255,6 @@ export function jestLists(changed, cwd = ROOT) {
 
 const CATALOG = /^src\/ui\/server\/public\/i18n\/[^/]+\.js$/;
 
-/** The tests that import `file`, directly or not (jest's import graph). */
 function jestImporters(file, cwd = ROOT) {
   if (!fs.existsSync(path.join(cwd, file))) return [];
   const jest = path.join(cwd, "node_modules", ".bin", "jest");
@@ -362,12 +294,9 @@ async function main(argv) {
     .split("\n")
     .filter(Boolean);
   const map = loadMap(opt.map);
-  // The page rules written from today's code join the file's: a spec or
-  // page added since the file was last written still runs (never fewer).
   const { buildRules } = await import("./affected-map.mjs");
   map.rules = [...map.rules, ...buildRules(map)];
   const { allTests, related } = jestLists(changed);
-  // Rules that run a helper's importers, or the specs naming a changed key.
   const fired = map.rules.filter((r) => changed.some(matcher(r.when)));
   const importersOf = {};
   for (const imp of new Set(fired.flatMap((r) => r.importers ?? [])))

@@ -1,9 +1,5 @@
-// mo/wall-clock-bound: a test that bounds elapsed real time under 1 s: expect(Date.now() - t0).toBeLessThan(100),
-// or the same through a name (const ms = performance.now() - t0; expect(ms).toBeLessThan(200)). Under load such a
-// bound fails with nothing wrong.
 const NOW = /\b(?:Date|performance)\.now\(\s*\)\s*-/;
 const DELTA = /\b(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*([^;\n]*\b(?:Date|performance)\.now\(\s*\)\s*-[^;\n]*)/g;
-// A delta divided into other units (seconds, minutes) has a bound in those units, not ms.
 const SCALED = /\)\s*\/\s*[\d_]/;
 const BOUND = /\bexpect\(\s*([^;]{1,200}?)\s*\)\s*\.(?:not\.)?toBeLessThan(?:OrEqual)?\(\s*([\d_]+)\s*\)/g;
 const LIMIT = 1000;

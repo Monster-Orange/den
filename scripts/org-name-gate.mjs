@@ -1,14 +1,4 @@
 #!/usr/bin/env node
-/**
- * Org-name gate: Den is public, so no org's names, hosts or accounts may land
- * in it. The patterns are NOT in this repo (listing them would publish them):
- * they come from DEN_ORG_NAMES (one regex per line; a CI secret) or the file
- * named by DEN_ORG_NAMES_FILE. With neither set the gate fails, so a missing
- * secret can never pass silently.
- *
- *   DEN_ORG_NAMES_FILE=../notes/org-names.txt node scripts/org-name-gate.mjs
- *   node scripts/org-name-gate.mjs --tree <commit>   that commit's files (pre-push)
- */
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 
@@ -27,11 +17,6 @@ if (patterns.length === 0) {
   process.exit(2);
 }
 
-// The publisher's own identity, from package.json (never listed here). Den's
-// own npm name and repo are allowed everywhere; the publisher's name only
-// outside what Den shows (src/ui/server/public), so no distribution's pages
-// ever name it.
-// A commit's files are read in one `git cat-file --batch` pass.
 function treeFiles(commit) {
   const list = execFileSync("git", ["ls-tree", "-r", "-z", commit], {
     encoding: "utf-8",
@@ -82,7 +67,6 @@ const coords = [
 const publisher = [...coords, run(author), run(scope), run(owner)].filter(
   Boolean,
 );
-// What a page shows: Den's pages, and the UI kit they load (den-ui).
 const shown = (file) =>
   file.startsWith("src/ui/server/public/") ||
   file.startsWith("packages/den-ui/src/");
@@ -100,14 +84,12 @@ for (const file of files) {
   } catch {
     continue;
   }
-  if (text.includes("\0")) continue; // binary
+  if (text.includes("\0")) continue;
   const lines = [file, ...text.split("\n")];
   lines.forEach((line, i) => {
     const allowed = shown(file) ? coords : publisher;
     for (const { index } of orgHitsWide(line, patterns, allowed)) {
       hits++;
-      // Name the file, line and pattern index, never the matched text: CI
-      // logs are public too.
       console.log(
         `${file}:${i === 0 ? "(path)" : i} matches pattern #${index}`,
       );
