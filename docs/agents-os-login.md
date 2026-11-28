@@ -8,9 +8,12 @@ Not in use yet: setup makes the login and doctor checks it, but Den's server
 doesn't start agents through it until a later slice. Until then agents still
 run as the person, and setup and doctor say so.
 
-This Den version still owes some checks before the login is safe to use:
-access lists (ACLs) on Den's runtime on macOS, and service logs private to
-the person's login. Until that list (`OS_LOGIN_OWED`) is empty, `agents
+This Den version still owes checks before the login is safe to use: a sandbox
+policy for the agents' login, `own/` files read without following links, the
+Linux end-to-end run as root in CI, the sign-in token passed by file handle
+rather than the environment, access lists on the folders above the
+person's home on macOS, and the owner and mode of the folders above the
+person's home on Linux. Until that list (`OS_LOGIN_OWED`) is empty, `agents
 os-login setup` and `agents session` refuse with "the agents' own login isn't
 ready on this Den version yet", and name what is still to come. Each later
 slice removes its own item.
@@ -53,11 +56,23 @@ password, no `ALL` and no wildcard in the command:
 <person> ALL=(<agents user>) NOPASSWD: <launcher>
 ```
 
+## Service logs
+
+Service logs are private to the person's login. Den writes each log 0600 in a
+0700 folder, and when the server starts it makes every folder under
+`<state>/logs` 0700 and every file 0600 (links are left alone). Doctor and
+`check` fail while the agents' login is in use and the logs folder has any
+group or other permission bit, or (on macOS) an ACL entry that lets someone
+else in.
+
 ## The person's home
 
 The agents' login must not read the person's home. Doctor fails when the home
-has any group or other permission bit, or (on macOS) an ACL entry that lets
-someone else in. Setup closes an open home to 0700, as a step it shows. So
+has any group or other permission bit, or an access list entry that lets
+someone else in: on macOS from `ls -le`, on Linux from `getfacl` when `ls -ld`
+shows a `+`. On Linux, each folder above the home fails too when a named user
+or group in its access list can write it. Access lists that can't be read, or
+an entry Den can't read, fail. Setup closes an open home to 0700, as a step it shows. So
 Den's runtime must live outside the person's home: setup refuses to start, and
 doctor fails, while it is inside.
 
@@ -140,6 +155,9 @@ These hold before the server starts any agent as the agents' login:
    sandbox denies looking at other processes.
 3. The person's Den never trusts or follows a link in `own/`.
 4. Every launch checks that the agents' login can't write Den's runtime, or
-   any folder above it, before it starts. The check reads owners and mode bits
-   only: access control lists (ACLs) aren't checked yet. That check is on the
-   owed list above, so setup and launch refuse until it lands.
+   any folder above it, before it starts. The check reads owners, mode bits
+   and, on macOS, access control lists (ACLs) from `ls -le`. An allow entry
+   with a right to write, append, delete, add or remove files, or change
+   attributes, owner or ACL counts when it names the agents' login, a group
+   it is in, everyone, or an id `ls` can't name. If the ACLs can't be read,
+   the check fails.

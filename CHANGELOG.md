@@ -4,21 +4,62 @@ All notable changes to Den are documented here. Each release lists the
 config and manifest changes a distribution must make to move to it under
 **Migrations**.
 
-## [0.4.93] - unreleased
+## [0.4.94] - unreleased
 
-### Added
+0.4.92 was never published: its changes shipped in 0.4.93.
 
-- UI kit 0.23.0: the dialog with left nav and search (`dialog-nav.js`, `dialog-nav.css`, DS component #5) for Account and Settings pop-ups: a rail with search and the pane list, panes that stay mounted, search that jumps to a row, the open pane in the address (Back closes it), a question before a typed change is lost, read-only panes, an icon per pane, extra foot links, forms in a pane that save in place ("Saved" or the error shown in the pane), and a list-then-pane layout on a phone. Words in en, es and ja.
+### Fixed
 
-- Account opens as a pop-up over the page you're on: click your name at the foot of the rail, or open any page with `?account=<pane>`. Back or Esc closes it. Its first pane, Profile, shows who is signed in.
+- Start agent's "Resume it" keeps the dialog open, its button showing the wait, until the agent resumes. It closed at once before, so nothing showed that it was working. (issue 2013)
+- Change persona no longer closes the agent's pane now and then. A list read in the moment the old session still ran but no longer belonged to the agent showed it as a plain terminal, and the Agents page closed its pane before the new session was listed. The pane now waits for its agent's new session, for up to 15 s. (issue 1903)
 
 ### Changed
 
-- Settings opens as a pop-up over the page you are on, from the rail's Settings item or any link to Settings: panes grouped on the left (Look and feel, Projects and agents, Access and safety, This install), a search over pane names and setting labels (never values), the open pane in the address as `?settings=<pane>`, and Back closes it. Your notifications, devices and sign-out are in Account; Settings links there, and a link to Settings › Notifications opens Account. A browser that isn't signed in sees the panes read-only. Old links keep working: `/settings` and `/settings#<section or row>` open the pop-up over Home at that pane or row, `?q=` fills its search, and `/local-dev?settings=1` opens Editor & terminal. Each setting's help is one sentence; the rest and its command line fold under "More" or "Command line". (issue 1926)
-
+- Tests: the start-up link migration's timing test compares the worst wait with a Den that has no agents, run on the same machine, instead of a fixed 500 ms. A synchronous pass of all 140 agents still fails it by about 760 ms. (PR 2003 had set 500 ms; CI then went 26 ms over it on unrelated start-up work)
+- The UI kit (den-ui 0.23.1): `holdOpen(container, work)` keeps a dialog, a menu, a popover or a page form's dialog open, its button showing the wait, until the request ends. It closes on success and keeps the error beside the button on failure. A box shut before its request ended showed no wait at all since 0.22. `mountDialog`'s `onAction` now also holds a button that posts a page form. (issue 2013)
+- The UI kit (den-ui 0.23.1): a button that waits keeps its own name. An icon or arrow hidden from screen readers (aria-hidden) no longer joins it, so More ▾ is still named More. Comments and hidden parts stay out too. (issue 2013)
+- Service logs are private to you: Den writes each one readable by your login only, in a folder only your login can open, and closes older logs the same way when the server starts.
+- Settings opens as a pop-up over the page you are on, from the rail's Settings item or any link to Settings: panes grouped on the left (Look and feel, Projects and agents, Access and safety, This install), a search over pane names and setting labels (never values), the open pane in the address as `?settings=<pane>`, and Back closes it. Your notifications, devices and sign-out are in Account; Settings links there, and a link to Settings › Notifications opens Account. A browser that isn't signed in sees the panes read-only. Old links keep working: `/settings` and `/settings#<section or row>` open the pop-up over Home at that pane or row, `?q=` fills its search, and `/local-dev?settings=1` opens Editor & terminal. Each setting's help is one sentence; the rest and its command line fold under "More" or "Command line". While it is open, the rail marks Settings as the current page. Its tags and boxes have solid borders, not dashed. (issue 1926)
 - Settings › Access stops asking GitHub whether you've linked as owner once the Settings pop-up is closed, instead of every 1.5 seconds until the code runs out. Settings › Embedding no longer leaves a listener behind each time the pop-up closes. (issue 1926)
-
 - Settings › Access and Embedding say each setting in one short sentence, and each pane's intro is one line. The command-line line under each stays as it was. Words in en, es and ja. (issue 1926)
+
+### Added
+
+- The UI kit (den-ui 0.23.1): the dialog with left nav and search (`dialog-nav.js`, `dialog-nav.css`, DS component #5) for Account and Settings pop-ups: a rail with search and the pane list, panes that stay mounted, search that jumps to a row, the open pane in the address (Back closes it), a question before a typed change is lost, read-only panes, an icon per pane, extra foot links, forms in a pane that save in place ("Saved" or the error shown in the pane), and a list-then-pane layout on a phone. Words in en, es and ja. Its focus rings in the scrolling lists sit inside the edge by `--focus-inset` (2px by default), so the list never cuts them off.
+- Account opens as a pop-up over the page you're on: click your name at the foot of the rail, or open any page with `?account=<pane>`. Back or Esc closes it. Its first pane, Profile, shows who is signed in.
+
+## [0.4.93] - 2026-11-28
+
+### Added
+
+- UI kit 0.23.0: pagination (`pager.js`, `pager.css`), one row under a long list: "1–50 of 809", icon buttons for First, Previous, Next and Last (each word is the button's name and tooltip, and the icons mirror right to left), a page picker ("Page 3 of 17") and a per-page choice; "1–50" with Previous and Next for a list with no count; a compact row with a ⋯ sheet on a phone; ← and → keys; or a "Show 50 more" button that adds rows. It works as links with no script, and every word is the host's. More mode can hand its press to `onNavigate` (a list that redraws itself whole), and the 44px size follows a phone-width window or a touch screen, never the width of the box the pager sits in. The ⋯ menu and the short "3 / 17" picker appear only when the pager's box is 600px wide or less, in place of the full controls; above that the full row shows, in two lines when it must. A More list redrawn whole after its last chunk can keep its row with "All N shown" (`loaded: true`). A compact kind for a list inside a card (`compact: true`): ‹ [2] / 25 ›, with First and Last on a row wider than 600px. With `perDefault`, a list that fits one page keeps its row when the person chose another page size, so they can switch back.
+- UI kit 0.23.0: tabs, the segmented control (`tabs.js`, `tabs.css`), for page tabs (links), switches (buttons) and panel tabs (a tablist that shows one panel). It never wraps. Every word is the host's. A row that doesn't fit scrolls sideways, with « and » at its ends shown only while tabs are hidden on that side (a red dot when a hidden tab has an alert), and keeps the chosen and focused tab in view; only when even one tab can't fit between the arrows does it fold into one select with the same choices and a visible label.
+
+### Fixed
+
+- A `den` command that outlives its folder, such as a terminal host whose state folder was removed, no longer creates the folder again when it records its run in `.dev-metrics/events.jsonl`. Den's tests also stop their server's terminal host, and wait for it to end, before they remove its folder. (issue 1892)
+
+- UI kit: the save-state line's Copy text is a 44px target on touch and at 480px wide or less, so a product no longer sizes `.den-savestate button` itself (issue 1976).
+- On the Graph page, a service's details popped out are now a dialog like Den's other pop-ups: named by the service, with Close, Esc, Report, and the keyboard back on the card when it shuts. Dock puts them back at the side.
+- UI kit: the Markdown editor takes size hooks a host sets on any ancestor: `--md-editor-min-height`, `--md-editor-max-height`, `--md-editor-grow` (fill a flex column) and `--md-font-size` and `--md-line-height`, so a product stops styling `.md-field` and `.cm-editor` itself (issue 1975).
+- UI kit badge: `.den-bdg.warn.soft` (a solid warn tint, `--warn-tint`; a rail entry's `badge.soft`, at regular weight) and `.count` for a count inside a tab (`.count.bad`, `.count.corner` on an icon tab), sized by a host with `--den-bdg-fs`, `--den-bdg-lh`, `--den-bdg-pad` and `--den-bdg-min`, so a product stops restyling `.den-bdg` (issue 1973).
+- UI kit: the update pill ("A new version … is available") was half above the window on a page with no top bar, such as a focus mode that hides it. With no top bar it now sits 8px down, and a bar shorter than the pill never puts it above the window; a 48px bar is unchanged. A host can place it below its own bars with `--den-overlay-top` on `body` or `:root`.
+
+- The approval dialog no longer brings back a request you just denied or allowed. A check of what waits that was already under way when you answered could open it again with that request. (issue 1898)
+
+- After Change persona, the agent's pane keeps its "Switched to …" and "started fresh" lines when its connection drops and comes back. Before, the reconnect cleared them. (issue 1903)
+
+### Changed
+
+- Den's other pages and tools no longer stall just after the server starts on an install with agents from before the project link. The one-time link migration now gives other requests a turn after each record it writes. Before, with 140 agents to link, `/api/server-info` waited about 0.7 s.
+
+- A browser tab that goes away without closing its terminal (a crash, a sleeping laptop, a lost network) no longer keeps an agent's terminal at its size for up to a minute and a half. Den now checks every 10 s that each terminal window still answers. A window that misses a check is gone by the next one, and it hands the size on as a closed page does. The interval is a new Setting, Terminal connection check (`sessions.io_ping_seconds`). (issue 1913)
+
+- Removing an agent whose Hub token was never made (Hub refused it) now clears its row in `den doctor`. Before, the row stayed after the agent was gone. `den doctor` also skips such a row for an agent that no longer exists. (issue 1907)
+
+- When Peek loses its connection to an agent's terminal, it now says it's connecting until it's back, and stops saying that typing goes to the agent. Before, it kept looking live for the second before it reconnected, and a key typed then was lost with no sign. (issue 1902)
+
+- The terminal host no longer resizes an agent's terminal to the size it already has. A window that leads the size says it again when it comes back into view or takes focus. That used to reach the terminal as a resize, even though nothing changed. (issue 1910)
 
 ## [0.4.92] - unreleased
 
