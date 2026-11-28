@@ -1,6 +1,3 @@
-// Live check for PR 536: the live log route takes only catalog-shaped repo
-// and service names, as the log history and search routes do. Read only:
-// every name here is refused before anything resolves or runs.
 export const issue = 536;
 export const clauses = [
   "the live log route answers 400 to a repo or service name that isn't a catalog name",
@@ -11,7 +8,6 @@ export const timeoutMs = 60000;
 
 const NAMES = ["../outside", "a b", "a;b", "a|b", ".hidden", 'a"b'];
 
-// Read only (issue 845): asks the log routes with names they refuse.
 export const readOnly = true;
 
 export async function setup() {
@@ -59,7 +55,6 @@ export function expect(r) {
       .filter((x) => x.status !== 400)
       .map((x) => `${x.as ?? "repo"} ${JSON.stringify(x.n)} → ${x.status}`);
   const streamed = tail.filter((x) => x.stream);
-  // History is behind the local-dev switch: 403 there means it's off.
   const histOff = hist.length > 0 && hist.every((x) => x.status === 403);
   return [
     {

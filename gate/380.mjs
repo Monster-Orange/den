@@ -1,10 +1,3 @@
-// Live check for #380: config files are written whole (a temp file beside them, then a rename), so a reader
-// never gets half a file. Settings saves the page language with the value already there, over and over
-// (a field anyone signed in may change, so the fixture person's saves are taken; every save rewrites
-// user.yml), while this check reads config/local/user.yml (ctx.readBed); every read must be the whole
-// file, and the folder (ctx.listBed) has no new name after.
-// Nothing changes: each save carries the current value ("en" leaves the file without a language line).
-// No save taken means nothing was measured: not run (needs-settings-save), never a FAIL.
 export const issue = 380;
 export const clauses = [
   "a reader never gets a partial config file while Den rewrites it",
@@ -34,7 +27,6 @@ export async function run(ctx, s) {
   let reads = 0;
   const torn = [];
   let done = false;
-  // Reads between the saves' network waits: each is a whole read of the file as it is then.
   const reader = (async () => {
     while (!done) {
       const t = ctx.readBed(FILE) ?? "<gone>";

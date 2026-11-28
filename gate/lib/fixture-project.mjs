@@ -1,17 +1,3 @@
-/**
- * Issue 1215: a live check's own project, made as the fixture person on a
- * test install and removed at the end, even when the check throws. For a
- * clause that needs a project set up (a long name, to see how a row
- * truncates). The fixture person may change only the projects it made, and
- * deletes them without removing any folder or clone.
- *
- *   await withFixtureProject(ctx, "a very long project name", async (slug) => {
- *     // ... the check, against the project `slug`
- *   });
- *
- * Not a live check itself: the bed runs only gate/<issue>.mjs, not this
- * folder.
- */
 
 const json = (method, body) => ({
   method,
@@ -19,7 +5,6 @@ const json = (method, body) => ({
   body: JSON.stringify(body),
 });
 
-/** `{ status, body }` from ctx.fetch, with the body parsed if it's text. */
 async function call(ctx, path, init) {
   const r = await ctx.fetch(path, init);
   let body = r?.body;
@@ -27,17 +12,11 @@ async function call(ctx, path, init) {
     try {
       body = JSON.parse(body);
     } catch {
-      /* not JSON: kept as text */
+      /* empty */
     }
   return { status: r?.status, body: body ?? {} };
 }
 
-/**
- * Makes the project `name`, runs `fn(slug)`, then deletes it (stopping any
- * agents the check started in it). The check's own error wins; a failed
- * delete after a passing check throws, so a project never stays behind
- * silently.
- */
 export async function withFixtureProject(ctx, name, fn) {
   const made = await call(
     ctx,

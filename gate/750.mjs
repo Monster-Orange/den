@@ -1,25 +1,3 @@
-// Live check for issue 750 (G3): groups in Den, on the agents page.
-//
-// Den reads an install's groups from Hub (GET /api/hub/groups → Hub's GET
-// /api/groups) and stores none. Until the bed's Hub serves groups (G1),
-// this module answers /api/hub/groups at the page's network with groups
-// naming the bed's own stub agent, as the unit tests' stub Hub does; and
-// it marks that agent's row as one whose Hub tools failed to load (the
-// /api/sessions answer, read from the bed, with issue 749's mcpFailed). The
-// Den side drawn from them is the bed's own page. Its routes live on a
-// page of the module's own, closed after. The real Hub read is checked on
-// its own, and skipped while the bed's Hub has no groups route.
-//
-// The real-Hub leg (setup, once) runs on a throwaway second Den
-// (ctx.den2()), never the bed's own, connected by the harness's fixture
-// Connect to test Hub A in a gate-750 test company. Allowed by test
-// fixture (Vision's ruling): the fixture person presses Allow, the
-// harness's Hub helpers make the group and send to it, test companies
-// only; nothing steps around Hub's refusal of sign-in links in agent
-// sessions. Two stub agents: a lead whose Hub tools load, and a member
-// whose session's Hub initialize fails (the stub's /hubmcp-badinit, through
-// Den's real /hub/mcp proxy). Each step skips by name while the harness
-// lacks what it needs.
 export const issue = 750;
 export const clauses = [
   "By group beside By project: each group's kit header with its lead marked, opening the group in Hub (a new tab)",
@@ -71,25 +49,16 @@ const groupsOk = () => ({
   ],
 });
 
-// The real-Hub leg's names (test data only).
 const SLUG = "g750-check";
 const LEAD = "g750-lead";
 const HELD = "g750-held";
 const WS = "gate-750";
-// What Den sends Hub for an agent whose Hub tools failed to load (issue
-// 750, src/shared/hub/hub-delivery.ts HUB_TOOLS_UNAVAILABLE).
 const HELD_REASON = "hub_tools_unavailable";
 let D2 = null;
 
 const msg = (e) => String(e?.message ?? e).slice(0, 200);
-// A missing harness piece skips (needs-*); a product step that fails fails.
 const fail = (why, detail) => ({ fail: why, why: detail ?? why });
 
-/**
- * The groups read as the Agents page gets it, from an install's own CLI
- * (`hub groups --fresh`, issue 750): a page's /api/hub/ read isn't open
- * to the fixture person. A CLI that fails says how, never a bare null.
- */
 function groupsRead(cli) {
   const r = cli(["hub", "groups", "--fresh"]);
   const line =
@@ -100,7 +69,7 @@ function groupsRead(cli) {
   try {
     if (r?.code === 0) return JSON.parse(line);
   } catch {
-    /* said below */
+    /* empty */
   }
   return {
     error: `hub groups: ${r?.code}: ${String(r?.all ?? "")
@@ -109,11 +78,6 @@ function groupsRead(cli) {
   };
 }
 
-/**
- * Rows 7 and 8 on the bed's own Den: hub.groups on, its read of the bed's
- * Hub; then off, its read. After, the value in force before is put back:
- * the key removed when that restores it, else set to it.
- */
 export function bedGroups(ctx) {
   if (!ctx.cli) return skip("needs-bed-cli", "the bed gives no ctx.cli");
   const now = () => {
@@ -152,13 +116,10 @@ async function poll(ctx, f, ms, every = 1000) {
   }
 }
 
-/** The real-Hub leg: every value it returns is plain JSON. */
 async function hubLeg(ctx) {
   if (!ctx.den2) return skip("needs-den2", "the bed gives no ctx.den2");
   let d2;
   try {
-    // A test install (den-bed's fixture-person exception for den2): its
-    // page and API run as the fixture person, on test Hubs only.
     d2 = await ctx.den2({ product: { testInstall: true } });
   } catch (e) {
     return skip(
@@ -189,9 +150,6 @@ async function hubLeg(ctx) {
     const c = await d2.hubConnect("a", { company });
     if (!c?.ok)
       return { ...out, ...fail("connect", c?.why ?? "fixture Connect failed") };
-    // The check's own project on the throwaway Den (a test install's
-    // fixture person may make its own projects, issue 1215): the agents
-    // start in it. Already there (a rerun) is fine.
     const mk = d2.cli(["workspace", "create", WS]);
     const mkSaid = String(mk.all ?? "");
     if (mk.code !== 0 && !/already/i.test(mkSaid))
@@ -205,7 +163,6 @@ async function hubLeg(ctx) {
         ...out,
         ...fail("project", `workspace activate ${WS}: ${act.code}`),
       };
-    // Both agents tell Hub they exist (a Hub call through Den's proxy).
     const lead = d2.agent(LEAD, { workspace: WS });
     const held = d2.agent(HELD, { workspace: WS });
     lead.start("tester");
@@ -215,7 +172,6 @@ async function hubLeg(ctx) {
       (await held.running(30000)) == null
     )
       return { ...out, ...fail("agents", "the stub agents didn't start") };
-    // A raw line typed into the stub (its /hubmcp commands): ctx.agent(id).line.
     if (!lead.line)
       return {
         ...out,
@@ -238,11 +194,9 @@ async function hubLeg(ctx) {
     await A.group(company, SLUG, {
       name: "G750 check",
       leadAgent: `${idLead.install}:${idLead.agentKey}`,
-      // escalates: left to the harness's default, the test Hub's fixture person.
       roles: { held: `${idHeld.install}:${idHeld.agentKey}` },
     });
 
-    // (1) Den reads the group from Hub, its lead and member marked as here.
     const read = await poll(
       ctx,
       async () => {
@@ -264,7 +218,6 @@ async function hubLeg(ctx) {
       compose: g?.compose ?? null,
     };
 
-    // (2) Message group: Hub's composer for the group, and Hub serves it.
     const want = `${A.url.replace(/\/$/, "")}/${company}/groups/${SLUG}?compose=1`;
     out.compose = {
       want,
@@ -279,7 +232,6 @@ async function hubLeg(ctx) {
       out.compose.location = r.headers?.get?.("location") ?? null;
     }
 
-    // (3) The member's Hub tools fail to load; a group message to it is held.
     held.line("/hubmcp-badinit");
     const failed = await poll(
       ctx,
@@ -314,10 +266,6 @@ async function hubLeg(ctx) {
       out.held = { state: m?.state ?? null, reason: m?.reason ?? null };
     }
 
-    // (4) Off: the Den reads off, and Hub sees no groups request from it.
-    // The control first: the same fresh read with groups on must reach
-    // Hub, so a count of 0 can't come from a Den that never calls this Hub
-    // or a prefix that never matches.
     if (!A.requests)
       out.off = skip("needs-hub-request-count", "no requests() on test Hub A");
     else {
@@ -343,8 +291,6 @@ async function hubLeg(ctx) {
       }
     }
 
-    // (5) Auto, the default: on by itself when the test Hub's whoami
-    // lists groups.read. Den says when Hub doesn't (a named skip).
     const au = d2.cli(["config", "hub.groups=auto"]);
     if (au.code !== 0) out.auto = fail("config", `hub.groups=auto: ${au.code}`);
     else {
@@ -385,7 +331,7 @@ export async function run(ctx, s) {
       try {
         localStorage.setItem("den-agents-by", "group");
       } catch {
-        /* none */
+        /* empty */
       }
     });
     await p.route("**/api/hub/groups*", (r) => r.fulfill({ json: groups }));
@@ -406,7 +352,6 @@ export async function run(ctx, s) {
       return r.fulfill({ response: res, json: b });
     });
 
-    // ── With groups: By group ──
     await ctx.goto(p, "/agents");
     await p
       .locator('[data-group="g750-group"] > [data-group="g750-group"]')
@@ -419,12 +364,10 @@ export async function run(ctx, s) {
       .waitFor({ timeout: 10000 })
       .catch(() => {});
     out.groups = await p.evaluate((agent) => {
-      // The group's section holds its kit header; both carry data-group.
       const h = document.querySelector(
         '[data-group="g750-group"] > [data-group="g750-group"]',
       );
       const g = h?.parentElement;
-      // The header's name link has a title; Message group, an aria-label.
       const name = h?.querySelector("a[title]");
       const act = h?.querySelector("a[aria-label]");
       const sw = document.querySelector("[data-by-switch]");
@@ -461,7 +404,6 @@ export async function run(ctx, s) {
     }, AGENT);
     await ctx.shotOf(p, `by-group-${tag}`);
 
-    // ── No Hub, the plan, a guest ──
     const lines = {};
     for (const [k, body] of [
       ["none", { ok: true, state: "none" }],
@@ -593,11 +535,6 @@ export function expect(cells) {
   return rows;
 }
 
-/**
- * Rows 7 and 8, from the bed's own Den (bedGroups). A read of the bed's
- * Hub that finds no groups there skips by name; a CLI or config that
- * fails is the product's, and fails.
- */
 export function bedRows(b) {
   const [c7, c8] = [clauses[6], clauses[7]];
   if (!b)
@@ -633,15 +570,12 @@ export function bedRows(b) {
   else if (["ok", "unavailable", "refused"].includes(real.state))
     rows.push({ clause: c7, ok: true, detail: `the bed's Hub: ${real.state}` });
   else if (real.state === "rejected")
-    // Hub refused Den's own token: Den's credential, never "not run".
     rows.push({
       clause: c7,
       ok: false,
       detail: "the bed's Hub refused Den's token (rejected)",
     });
   else
-    // off: the bed's Hub has no groups route; none: no Hub connected;
-    // unreachable: the bed's Hub didn't answer.
     rows.push({
       clause: c7,
       ok: null,
@@ -661,8 +595,6 @@ export function bedRows(b) {
   return rows;
 }
 
-/** The real-Hub leg's five rows: a skip names the missing harness piece;
- *  a product step that failed fails all five, with its reason. */
 export function hubRows(h) {
   const at = (i) => clauses[8 + i];
   const ALL = [0, 1, 2, 3, 4];
@@ -739,14 +671,12 @@ export function hubRows(h) {
               detail: `auto read ${au.error ?? au.state}; group ${au.found ? "found" : "missing"}`,
             },
   );
-  // An error thrown after the read: the rows it cut short say so.
   if (h.error)
     for (const x of rows)
       if (x.ok === false) x.detail += ` (error: ${h.error})`;
   return rows;
 }
 
-/** Hub served the composer: a 2xx, or a 3xx that stays on the test Hub. */
 function served(c) {
   if (typeof c.status !== "number") return false;
   if (c.status >= 200 && c.status < 300) return true;

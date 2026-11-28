@@ -1,6 +1,3 @@
-// Live check for #338: a runtime with no sign-in data says so in doctor, plainly, and nothing is guessed.
-// The line shows only under the always-on service with an agent on such a runtime; otherwise not run.
-// Read only.
 import { doctorChecks } from "./lib/read-json.mjs";
 export const issue = 338;
 export const clauses = [
@@ -10,7 +7,6 @@ export const clauses = [
 ];
 export const timeoutMs = 90000;
 
-// Read only (issue 845): reads doctor's sign-in line.
 export const readOnly = true;
 
 export async function setup() {

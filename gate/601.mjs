@@ -1,13 +1,3 @@
-// Live check for issue 601: once Den's own https address is proven, the
-// sign-in session lives only there, as a host-only Secure cookie, and a
-// loopback name gets none (its sign-in page sends the browser to the
-// address). With no working https address, sign-in where the browser is
-// still works: no lockout, proven by a whole sign-in (a fresh link from
-// `web login --no-wait`, opened with no cookie, its session cookie, then a
-// signed-in request). After the address stops answering, the same whole
-// sign-in works again once web.address_unknown_keep_seconds passes. Its
-// first four clauses only read; the last runs after them, through the
-// harness's ctx.addressDead (the address down, the window set short).
 import { doctorChecks } from "./lib/read-json.mjs";
 export const issue = 601;
 export const clauses = [
@@ -20,8 +10,6 @@ export const clauses = [
 export const matrix = { browsers: ["chromium"], widths: [1280] };
 export const timeoutMs = 300000;
 
-/** A loopback GET with nothing: its status, Location, whether it set a
- * cookie, and whether it answered with a page. */
 async function loopback(port, path) {
   try {
     const r = await fetch(`http://127.0.0.1:${port}${path}`, {
@@ -44,19 +32,12 @@ async function loopback(port, path) {
   }
 }
 
-/**
- * Den's loopback port: from the bed's host address first (no signed-in
- * call: once the address is proven, a loopback sign-in is sent to the
- * address, so the bed's signed calls on loopback can't sign in), else
- * from /api/server-info; 0 when neither answers (the loopback clauses are
- * then not run).
- */
 export async function loopbackPort(ctx) {
   try {
     const p = Number(new URL(ctx.hostUrl).port);
     if (p > 0) return p;
   } catch {
-    /* no host address */
+    /* empty */
   }
   try {
     return Number((await ctx.api("/api/server-info"))?.port) || 0;
@@ -89,10 +70,8 @@ export async function run(ctx) {
 
   const port = await loopbackPort(ctx);
   const signin = port ? await loopback(port, "/signin") : null;
-  // No https address: a whole sign-in where the browser is (clause 3).
   const whole = port && !proven ? await signInOnLoopback(ctx, port) : null;
 
-  // Last: the address is down after this.
   let afterDead;
   if (
     proven &&
@@ -131,14 +110,10 @@ export async function run(ctx) {
   return seen;
 }
 
-/** A whole loopback sign-in, as a person does it with no https address: a
- * fresh one-time link (ctx.loginLink, never logged), opened with no cookie (it answers 303
- * with the session cookie), then /api/session with that cookie only. */
 async function signInOnLoopback(ctx, port) {
   const base = `http://127.0.0.1:${port}`;
   const out = { step: "link", ok: false };
   try {
-    // The harness's raw link, in memory only: never in a result, note or log.
     const link = await ctx.loginLink({ origin: base });
     out.step = "auth";
     const a = await fetch(link, { redirect: "manual" });

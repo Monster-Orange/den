@@ -1,6 +1,4 @@
 /* eslint-env browser */
-// Live check for #393: Settings › Browser sign-in has a Sign in button (never "run a command"), and no
-// Settings row tells the person to run, type or paste a command. Read only.
 export const issue = 393;
 export const clauses = [
   "not signed in, the row shows a Sign in button that opens Den's own sign-in page",
@@ -11,7 +9,6 @@ export const clauses = [
 export const matrix = { browsers: ["chromium", "webkit"], widths: [1280] };
 export const timeoutMs = 120000;
 
-// A code element right after "run", "type", "paste" or "enter" in a row's words is a chore.
 const chores = () =>
   [...document.querySelectorAll(".set-row")].flatMap((row) =>
     [...row.querySelectorAll("code")]
@@ -27,7 +24,6 @@ const chores = () =>
       ),
   );
 
-// Read only (issue 845): reads Settings › Browser sign-in and every row's words.
 export const readOnly = true;
 
 export async function setup() {
@@ -37,7 +33,6 @@ export async function setup() {
 export async function run(ctx) {
   const tag = `${ctx.browser}-${ctx.width}`;
   const r = {};
-  // Signed in (the cell's own page).
   await ctx.goto(ctx.page, "/settings#cli");
   await ctx.page
     .locator("#set-signout, #set-signin")

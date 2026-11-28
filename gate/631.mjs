@@ -1,25 +1,3 @@
-// gate/631.mjs: a terminal host restart loses no agent (issue 631).
-//
-// The bed installs the new Den over the last one and, for a tag marked
-// `bed: keep-host`, leaves the last one's terminal host running, with the
-// agents it ran (BG_HOST_BEFORE). The new web server's start restarts that
-// host only when its code or terminal module changed (issue 597); else it
-// keeps it ("host kept: code unchanged") and there is no restart to check.
-//
-// When it restarted, the check reads the audit row (verb terminal-host,
-// "terminal host restarted") and its `agents` lists, and each listed
-// agent's record:
-//   1. the counts in the row's detail match its lists; every agent cut
-//      mid-turn is also resumed or failed; every agent whose record says it
-//      ended or was interrupted after the restart is on a list; each
-//      resumed one runs in a session started after the stop.
-//   3. each failed one has its reason in the row, is marked in its record
-//      (restartFailed, with the reason) and has a "needs you" bell item.
-//   4. each failed one's row on the Agents page has restartFailed and why.
-// Clause 2 (an agent that relaunched from its handoff before the update)
-// needs an agent to rotate on the bed before the update; the bed can't, so
-// it skips, and the PR's tests prove it (host-restart-relaunched.test.ts).
-// Clauses 3 and 4 skip when no resume failed on the bed.
 export const issue = 631;
 export const clauses = [
   "every agent running before a terminal host restart is in the row's resumed, failed or cut list; none goes missing",
@@ -40,7 +18,6 @@ const parse = (b) => {
   }
 };
 
-/** The last terminal-host audit row, parsed, or null. */
 function hostRow(ctx) {
   const lines = (ctx.readBed("state:audit.jsonl") ?? "")
     .split("\n")
@@ -54,7 +31,6 @@ function hostRow(ctx) {
 
 const recordOf = (ctx, id) => parse(ctx.readBed(`state:agents/${id}.json`));
 
-/** The bell's "needs you" item for agent `id`. */
 async function bellHas(ctx, id) {
   const n = await ctx.api("/api/notifications").catch(() => ({}));
   return [
@@ -68,7 +44,6 @@ async function bellHas(ctx, id) {
     .some((i) => i?.kind === "waiting");
 }
 
-/** Agent `id`'s row as the Agents page gets it. */
 async function pageRow(ctx, ws, id) {
   const rows = await ctx
     .api(`/api/workspaces/${encodeURIComponent(ws)}/agents`)
@@ -80,16 +55,12 @@ async function pageRow(ctx, ws, id) {
 export async function setup() {
   const raw = (process.env.BG_HOST_BEFORE ?? "").trim();
   if (!raw) return { skip: "needs-keep-host" };
-  // "<pid> <start epoch> <den version>" (as gate/563 reads it).
   return { before: raw, beforeDen: raw.split(/\s+/)[2] ?? null };
 }
 
 export async function run(ctx, s) {
   if (s?.skip) return { skip: s.skip };
   const out = { before: s.before };
-  // A kept host that already ran the installed version: the web start has
-  // nothing to do (no restart, no "kept") and writes no row, so there is
-  // nothing to wait for and nothing to check.
   let pkg = null;
   try {
     pkg = JSON.parse(
@@ -103,8 +74,6 @@ export async function run(ctx, s) {
     out.current = true;
     return out;
   }
-  // The web start may wait out agents mid-turn, then look again after its
-  // resumes (sessions.host_restart_check_seconds): give it time.
   await ctx.until(() => hostRow(ctx) !== null, 200000);
   const row = hostRow(ctx);
   out.detail = String(row?.detail ?? "").slice(0, 400);
@@ -145,8 +114,6 @@ export async function run(ctx, s) {
         : null,
     });
   }
-  // Agents whose records say they ended or were interrupted after the
-  // restart: each must be on a list.
   out.listed = [...out.lists.resumed, ...out.lists.failed.map((f) => f.agent)];
   out.endedAfter = [];
   const ids = (ctx.listBed?.("state:agents") ?? [])
