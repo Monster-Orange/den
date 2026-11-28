@@ -15,6 +15,7 @@ const FILES = [
   "docs/distributions.md",
   "src/ui/cli/create.ts",
   "src/ui/cli/index.ts",
+  "src/startup/cli/help-cli.ts",
 ];
 
 /** Each `npx … @monster-orange/den…` use, with its file and line. */
