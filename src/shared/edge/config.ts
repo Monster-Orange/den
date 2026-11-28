@@ -58,6 +58,7 @@ export { DEFAULT_TRAEFIK_IMAGE };
 
 interface RawEdge {
   org?: string;
+  managed?: unknown;
   domain?: string;
   aliases?: string[];
   image?: string;
@@ -260,9 +261,67 @@ function readTls(team: RawEdge, user: RawEdge, root: string): ResolvedTls {
   };
 }
 
-/** True when the org config has an `edge:` block (an edge is configured). */
+/** True when the org config has an `edge:` block this Den runs. */
 export function hasEdgeBlock(root: string = getDistRoot()): boolean {
-  return layers(root).team.edge !== undefined;
+  const edge = layers(root).team.edge as RawEdge | undefined;
+  return edge !== undefined && edge.managed !== false;
+}
+
+const NOT_MANAGED =
+  "edge.managed is false: another Den runs this machine's edge, so this one never starts, stops or rewrites it";
+
+export interface UnmanagedEdge {
+  org: string;
+  stateDir: string;
+  hosts: string[];
+}
+
+export function readUnmanagedEdge(
+  root: string = getDistRoot(),
+): UnmanagedEdge | null {
+  const r = cachedRead(`edge-unmanaged:${root}`, () => {
+    try {
+      return { edge: computeUnmanagedEdge(root) };
+    } catch (e) {
+      return { error: (e as Error).message };
+    }
+  });
+  if ("error" in r) throw new Error(r.error);
+  return r.edge;
+}
+
+function computeUnmanagedEdge(root: string): UnmanagedEdge | null {
+  const { team: t } = layers(root);
+  const edge = t.edge as RawEdge | undefined;
+  if (edge === undefined || edge.managed === undefined || edge.managed === true)
+    return null;
+  if (edge.managed !== false)
+    throw new Error("edge.managed must be true or false");
+  if (!edge.org || !edge.domain)
+    throw new Error("edge.managed: false still needs edge.org and edge.domain");
+  assertDomain(edge.domain);
+  const aliases = edge.aliases ?? [];
+  aliases.forEach(assertDomain);
+  const name = webRouteName(t);
+  return {
+    org: edge.org,
+    stateDir: stateDirOf(edge, {}),
+    hosts: [...new Set([edge.domain, ...aliases])].map((d) =>
+      `${name}.${d}`.toLowerCase(),
+    ),
+  };
+}
+
+function stateDirOf(team: RawEdge, user: RawEdge): string {
+  return expandHome(
+    user.state_dir ??
+      team.state_dir ??
+      path.join(
+        process.env.XDG_DATA_HOME || path.join(os.homedir(), ".local", "share"),
+        team.org ?? "",
+        "edge",
+      ),
+  );
 }
 
 /** The web UI's route name: the brand name as a slug ("Den" → "den"). */
@@ -318,6 +377,9 @@ function computeEdgeConfig(root: string): EdgeConfig {
   const { team: t, user: u } = layers(root);
   const team = (t.edge ?? {}) as RawEdge;
   const user = (u.edge ?? {}) as RawEdge;
+  if (team.managed === false) throw new Error(NOT_MANAGED);
+  if (team.managed !== undefined && team.managed !== true)
+    throw new Error("edge.managed must be true or false");
   if (!team.org || !team.domain)
     throw new Error(
       `${product().configFile} has no \`edge:\` block with \`org\` and \`domain\` — ` +
@@ -340,15 +402,7 @@ function computeEdgeConfig(root: string): EdgeConfig {
     );
   const include = tls.include ?? team.include;
   // The state dir the config names (or the XDG default), DEN_EDGE_DIR aside.
-  const configuredStateDir = expandHome(
-    user.state_dir ??
-      team.state_dir ??
-      path.join(
-        process.env.XDG_DATA_HOME || path.join(os.homedir(), ".local", "share"),
-        team.org,
-        "edge",
-      ),
-  );
+  const configuredStateDir = stateDirOf(team, user);
   return {
     org: team.org,
     domain: team.domain,
