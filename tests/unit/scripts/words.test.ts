@@ -190,6 +190,37 @@ describe("lines only moved or re-indented (0.4.48)", () => {
   });
 });
 
+describe("lines moved to another file (a file split)", () => {
+  const diff = [
+    "diff --git a/src/a.ts b/src/a.ts",
+    "+++ b/src/a.ts",
+    "@@ -10,2 +10,0 @@",
+    "-  const plain = `Error: ${tool}: the web server answered 404`;",
+    "diff --git a/src/c.ts b/src/c.ts",
+    "+++ b/src/c.ts",
+    "@@ -1,0 +1,1 @@",
+    "+  const plain = `Error: ${tool}: the web server answered 404`;",
+    "diff --git a/src/b.ts b/src/b.ts",
+    "+++ b/src/b.ts",
+    "@@ -1,0 +1,1 @@",
+    '+  note: "the session is kept",',
+  ].join("\n");
+
+  it("a line that leaves a.ts and lands in c.ts is not new", () => {
+    expect(
+      movedLines(diff).has(
+        "src/c.ts\0const plain = `Error: ${tool}: the web server answered 404`;",
+      ),
+    ).toBe(true);
+  });
+
+  it("a line b.ts adds, with no removal anywhere to pay for it, is new", () => {
+    expect(movedLines(diff).has('src/b.ts\0note: "the session is kept",')).toBe(
+      false,
+    );
+  });
+});
+
 describe("the words-ok ratchet", () => {
   it(`src/ has at most ${WORDS_OK_MAX} words-ok markers`, () => {
     const out = execFileSync("git", ["grep", "-c", "words-ok:", "--", "src"], {
