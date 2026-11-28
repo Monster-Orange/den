@@ -299,6 +299,10 @@
       "src/ui/cli/agent-ops.ts",
       "src/ui/server/agent-routes.ts"
     ],
+    "tests/unit/server/edge-unmanaged.integration.test.ts": [
+      "src/shared/edge/config.ts",
+      "src/ui/server/index.ts"
+    ],
     "tests/unit/server/agent-order.browser.test.ts": [
       "src/shared/agents/order.ts",
       "src/ui/server/session-routes.ts"
@@ -4058,6 +4062,11 @@
     {
       "when": ["src/shared/edge/start.ts"],
       "run": ["tests/unit/server/edge-start-settled.integration.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": ["src/shared/edge/config.ts", "src/ui/server/index.ts"],
+      "run": ["tests/unit/server/edge-unmanaged.integration.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
