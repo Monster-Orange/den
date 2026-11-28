@@ -3416,6 +3416,7 @@ function sendSignedOut(
     github: gh,
     signedInBrowser: personBrowserSignedIn(),
     remote,
+    foreign: "foreign" in g && g.foreign === true,
     firstRun: !FIRST_RUN.done(),
     terminal: cmd,
     restart: cliCommand(bin, "web", "restart"),

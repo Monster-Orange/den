@@ -316,6 +316,7 @@ export type GuardResult =
       scope?: SigninScope;
       via?: Via;
       beyond?: boolean;
+      foreign?: boolean;
       /** agent_forbidden: the agent refused; not_test_bed: the person. For the audit. */
       principal?: Principal;
     };
@@ -846,6 +847,7 @@ export function checkRequest(
       scope,
       via,
       beyond,
+      ...(who === "foreign" ? { foreign: true } : {}),
     };
   }
   const ok = (p: Principal | null): GuardResult => ({

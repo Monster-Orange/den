@@ -37,6 +37,7 @@ export interface SigninMethods {
   browser: boolean;
   terminal: string;
   remote: boolean;
+  foreign: boolean;
   firstRun: boolean;
   stuck: boolean;
 }
@@ -49,6 +50,7 @@ export function signinMethods(o: {
   };
   signedInBrowser: boolean;
   remote: boolean;
+  foreign?: boolean;
   firstRun: boolean;
   terminal: string;
   restart: string;
@@ -68,6 +70,7 @@ export function signinMethods(o: {
     browser: o.signedInBrowser,
     terminal: o.terminal,
     remote: o.remote,
+    foreign: !!o.foreign,
     firstRun: o.firstRun,
     stuck: o.remote && github !== "ready" && !o.signedInBrowser,
   };

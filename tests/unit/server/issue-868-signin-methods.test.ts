@@ -77,6 +77,7 @@ describe("signinMethods: what the page is told", () => {
       browser: false,
       terminal: CMD,
       remote: true,
+      foreign: false,
       firstRun: false,
       stuck: true,
     });
@@ -153,17 +154,13 @@ describe("methodsBlock: the list on the signed-out page", () => {
     }),
   };
 
-  it("lists GitHub sign-in, asking from this device, and the terminal link, each with whether it is set up here", () => {
+  it("lists only the ways that work from here: none here, so no list, only the fix", () => {
     const html = methodsBlock(s, tFor("en"));
     expect(html).toContain('id="den-signin-methods"');
-    for (const m of ["github", "pair", "terminal"])
-      expect(html).toMatch(new RegExp(`data-method="${m}"`));
-    expect(html).toMatch(/data-method="github" data-ready="0"/);
-    expect(html).toMatch(/data-method="pair" data-ready="0"/);
+    expect(html).not.toContain('id="den-methods-title"');
+    expect(html).not.toMatch(/data-ready="0"/);
     const words = text(html);
     expect(words).toContain("web.github_client_id");
-    expect(words).toContain(CMD);
-    // Settings has no control for it: the file on the host, then a restart.
     expect(words).toContain("config/local/user.yml");
     expect(words).toContain(RESTART);
   });

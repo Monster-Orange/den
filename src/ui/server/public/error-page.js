@@ -351,7 +351,7 @@ function claimBlock(s, t) {
   // On this computer (0.4.71) the button would only come back here: the
   // page signs in first (the code, or `web up`), then the claim goes on.
   if (!g || g.state !== "claim" || s.localhost || s.local) return "";
-  const away = !!s.methods?.remote;
+  const away = !!s.methods?.foreign;
   if (away && !g.ownerGithub) return "";
   const host = s.machine || "";
   const back = location.origin + location.pathname + location.search;
@@ -1100,7 +1100,14 @@ function mountSignedOut(root, sh, d) {
       `<div class="acts"><a class="den-btn primary" id="den-signin-local" href="${esc(s.localhost)}">${esc(t("err.421.open"))}</a></div></div>`;
     return;
   }
-  if (s.local && s.up && !s.expired && !offerBlock(s, t, name)) {
+  if (
+    s.local &&
+    s.up &&
+    s.methods &&
+    !s.methods.browser &&
+    !s.expired &&
+    !offerBlock(s, t, name)
+  ) {
     root.innerHTML =
       head +
       `<div class="empty" id="den-signin">` +
@@ -1112,12 +1119,17 @@ function mountSignedOut(root, sh, d) {
     wireCopy(root, t);
     return;
   }
-  const away = !!s.methods?.remote && !s.local;
+  const away = !!s.methods?.foreign && !s.local;
   const claim = claimBlock(s, t);
+  const ghHidden =
+    away && s.methods.github !== "ready" && s.github?.state === "no_owner";
   const gh =
     claim ||
-    (away && s.methods.github !== "ready" ? "" : githubBlock(s, t));
-  const pairOk = !away || !!s.methods.browser;
+    (away && s.methods.github !== "ready"
+      ? ghHidden
+        ? `<div id="den-gh" hidden></div>`
+        : ""
+      : githubBlock(s, t));
   const offer = offerBlock(s, t, name);
   if (offer) landingOverride = "/settings?q=web.url";
   root.innerHTML =
@@ -1141,10 +1153,8 @@ function mountSignedOut(root, sh, d) {
             : withHost(t, "err.signin.where", { name, host })
         }</p>`) +
     (claim ? "" : gh) +
-    (pairOk
-      ? `<h2 class="den-h" id="den-pair-title">${esc(t(gh || away ? "err.signin.approveOr" : "err.signin.approve"))}</h2>` +
-        `<div id="den-pair" aria-live="polite"></div>`
-      : "") +
+    `<h2 class="den-h" id="den-pair-title">${esc(t((gh && !ghHidden) || away ? "err.signin.approveOr" : "err.signin.approve"))}</h2>` +
+    `<div id="den-pair" aria-live="polite"></div>` +
     `<p class="den-signin-why"><b>${esc(t("err.signin.whyTitle"))}</b> ${withHost(t, "err.signin.whyText", { name, host })}</p>` +
     // 0.4.71: on this machine the one-time link comes from `web up`, last,
     // as the fallback; the ways above come first.

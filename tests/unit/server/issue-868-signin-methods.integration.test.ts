@@ -160,6 +160,7 @@ describe("issue 868: the sign-in page names the methods this install has", () =>
       browser: false,
       terminal: expect.stringMatching(/web login/),
       remote: true,
+      foreign: true,
       firstRun: true,
       stuck: true,
     });

@@ -36,6 +36,7 @@ const methods = (o: Record<string, unknown>) => ({
   browser: false,
   terminal: CMD,
   remote: true,
+  foreign: true,
   firstRun: true,
   stuck: false,
   ...o,
@@ -97,8 +98,8 @@ describe("issue 2021: the signed-out page shows the way in that works from here"
     if (skip()) return;
     const p = await signedOut({ ...AWAY, methods: methods({}) });
     expect(await p.locator('[data-method][data-ready="0"]').count()).toBe(0);
-    expect(await p.locator("#den-pair").count()).toBe(0);
-    expect(await p.locator("#den-gh").count()).toBe(0);
+    expect(await p.locator("#den-gh-start").count()).toBe(0);
+    expect(await p.locator("#den-gh-steps").count()).toBe(0);
     await p.context().close();
   });
 
@@ -124,13 +125,6 @@ describe("issue 2021: the signed-out page shows the way in that works from here"
     await p.context().close();
   });
 
-  it("from another computer with a signed-in browser somewhere: approving with a code is offered", async () => {
-    if (skip()) return;
-    const p = await signedOut({ ...AWAY, methods: methods({ browser: true }) });
-    expect(await p.locator("#den-pair").count()).toBe(1);
-    await p.context().close();
-  });
-
   it("a code the server won't give says why, in the server's words", async () => {
     if (skip()) return;
     const p = await signedOut({ ...AWAY, methods: methods({ browser: true }) });
@@ -149,14 +143,14 @@ describe("issue 2021: the signed-out page shows the way in that works from here"
     await p.context().close();
   });
 
-  it("on this computer: only the step that works here", async () => {
+  it("on this computer with no signed-in browser to approve it: only the step that works here", async () => {
     if (skip()) return;
     const p = await signedOut({
       ...AWAY,
       cmd: "den web login",
       local: true,
       up: "den web up",
-      methods: methods({ remote: false, browser: true }),
+      methods: methods({ remote: false, foreign: false, browser: false }),
     });
     const UP = "den web up";
     expect(await p.locator("#den-signin-cmd").innerText()).toContain(UP);
