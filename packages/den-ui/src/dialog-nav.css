@@ -75,7 +75,7 @@
 .dn-hit:focus-visible,
 .dn-cross:focus-visible {
   outline: 2px solid var(--focus-ring, var(--accent));
-  outline-offset: -2px;
+  outline-offset: calc(-1 * var(--focus-inset, 2px));
 }
 .dn-none {
   margin: 0 var(--space-3) var(--space-2);
