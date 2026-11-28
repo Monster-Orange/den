@@ -14,14 +14,20 @@ import {
 
 const AGENTS = 140;
 const WATCH_MS = 6000;
-const BOUND_MS = 500;
-let tmp = "";
-let home = "";
-let srv: SlowGitServer;
+const OVER_BASELINE_MS = 400;
 
-beforeAll(async () => {
-  tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "den-links-")));
-  home = path.join(tmp, "home");
+interface Den {
+  tmp: string;
+  home: string;
+  srv: SlowGitServer;
+}
+const dens: Den[] = [];
+
+async function startDen(agents: number): Promise<Den> {
+  const tmp = fs.realpathSync(
+    fs.mkdtempSync(path.join(os.tmpdir(), "den-links-")),
+  );
+  const home = path.join(tmp, "home");
   const root = path.join(tmp, "dist");
   write(path.join(root, "den.yml"), "product:\n  name: den\n");
   write(path.join(root, "config", "den.yml"), "environments: [local]\n");
@@ -30,7 +36,7 @@ beforeAll(async () => {
     "active: north\nworkspaces:\n  north:\n    services: {}\n",
   );
   const now = new Date().toISOString();
-  for (let i = 0; i < AGENTS; i++)
+  for (let i = 0; i < agents; i++)
     writeRecord(home, {
       id: `old${i}`,
       persona: "tester",
@@ -42,29 +48,49 @@ beforeAll(async () => {
       startedAt: now,
       stoppedAt: now,
     } as Parameters<typeof writeRecord>[1]);
-  srv = await startSlowGitServer({ tmp, root, slow: [], delayS: 0 });
+  const srv = await startSlowGitServer({ tmp, root, slow: [], delayS: 0 });
+  const den = { tmp, home, srv };
+  dens.push(den);
+  return den;
+}
+
+async function worstWait(srv: SlowGitServer): Promise<number> {
+  const a = srv.auth();
+  const end = Date.now() + WATCH_MS;
+  let worst = 0;
+  let probes = 0;
+  while (Date.now() < end) {
+    const p = await srv.timed("/api/server-info", a);
+    expect(p.status).toBe(200);
+    worst = Math.max(worst, p.ms);
+    probes++;
+    await new Promise((r) => setTimeout(r, 50));
+  }
+  expect(probes).toBeGreaterThan(10);
+  return worst;
+}
+
+let baseline = 0;
+
+beforeAll(async () => {
+  const empty = await startDen(0);
+  baseline = await worstWait(empty.srv);
+  await empty.srv.stop();
 }, 60_000);
 
 afterAll(async () => {
-  await srv?.stop();
-  fs.rmSync(tmp, { recursive: true, force: true });
+  for (const d of dens) {
+    await d.srv?.stop();
+    fs.rmSync(d.tmp, { recursive: true, force: true });
+  }
 });
 
 describe("start-up upkeep: the one-time link migration of 140 agents", () => {
-  it("links them all, and /api/server-info answers within 500 ms throughout (one synchronous pass of all 140 took about 700)", async () => {
-    const a = srv.auth();
-    const end = Date.now() + WATCH_MS;
-    let worst = 0;
-    let probes = 0;
-    while (Date.now() < end) {
-      const p = await srv.timed("/api/server-info", a);
-      expect(p.status).toBe(200);
-      worst = Math.max(worst, p.ms);
-      probes++;
-      await new Promise((r) => setTimeout(r, 50));
-    }
-    const linked = listRecords(home).filter((r) => r.project === "north");
-    expect([linked.length, probes > 10]).toEqual([AGENTS, true]);
-    expect(worst).toBeLessThan(BOUND_MS);
+  it("links them all, and /api/server-info's worst wait stays within 400 ms of the same runner's Den with no agents (one synchronous pass of all 140 took about 700)", async () => {
+    const den = await startDen(AGENTS);
+    const worst = await worstWait(den.srv);
+    const linked = listRecords(den.home).filter((r) => r.project === "north");
+    expect(linked.length).toBe(AGENTS);
+    expect(worst - baseline).toBeLessThan(OVER_BASELINE_MS);
   }, 60_000);
 });

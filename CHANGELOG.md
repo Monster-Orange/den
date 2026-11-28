@@ -14,6 +14,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Changed
 
+- Tests: the start-up link migration's timing test compares the worst wait with a Den that has no agents, run on the same machine, instead of a fixed 500 ms. A synchronous pass of all 140 agents still fails it by about 760 ms. (PR 2003 had set 500 ms; CI then went 26 ms over it on unrelated start-up work)
 - The UI kit (den-ui 0.23.1): `holdOpen(container, work)` keeps a dialog, a menu, a popover or a page form's dialog open, its button showing the wait, until the request ends. It closes on success and keeps the error beside the button on failure. A box shut before its request ended showed no wait at all since 0.22. `mountDialog`'s `onAction` now also holds a button that posts a page form. (issue 2013)
 - The UI kit (den-ui 0.23.1): a button that waits keeps its own name. An icon or arrow hidden from screen readers (aria-hidden) no longer joins it, so More ▾ is still named More. Comments and hidden parts stay out too. (issue 2013)
 - Service logs are private to you: Den writes each one readable by your login only, in a folder only your login can open, and closes older logs the same way when the server starts.
