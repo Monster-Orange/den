@@ -375,14 +375,15 @@ globalThis.window?.addEventListener?.(
  * goes into .bz-lbl (hidden, so the size stays) and three dots go over it;
  * the accessible name stays the label.
  */
-const shownText = (n) =>
-  n.nodeType === 3
-    ? (n.textContent ?? "")
-    : n.getAttribute?.("aria-hidden") === "true"
-      ? ""
-      : n.childNodes?.length
-        ? [...n.childNodes].map(shownText).join("")
-        : String(n.textContent ?? "");
+const shownText = (n) => {
+  if (n.nodeType === 3) return n.textContent ?? "";
+  if (n.nodeType !== 1) return "";
+  if (n.getAttribute("aria-hidden") === "true") return "";
+  if (n.getAttribute("hidden") != null) return "";
+  return n.childNodes?.length
+    ? [...n.childNodes].map(shownText).join("")
+    : String(n.textContent ?? "");
+};
 
 function holdButton(b, on, dots) {
   if (!b) return;
