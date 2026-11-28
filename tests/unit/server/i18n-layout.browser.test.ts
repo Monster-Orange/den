@@ -80,7 +80,10 @@ function misfits(
   return p.evaluate(
     ([titleSel, phone]) => {
       const out: string[] = [];
-      const main = document.querySelector("#den-content") ?? document.body;
+      const main =
+        document.querySelector('dialog[data-dn-param="settings"][open]') ??
+        document.querySelector("#den-content") ??
+        document.body;
       // Shown to the eye: not hidden, and not clipped away for screen
       // readers only (clip: rect(0 0 0 0), as .den-sr does).
       const clipped = (e: Element) => {
@@ -189,7 +192,7 @@ describe("translated pages fit", () => {
     "Settings › Project setup in %s at %ipx: one help line on Name",
     async (lang, width) => {
       if (!browser) return;
-      const p = await open(lang, width, "/settings?ws=north#workspace");
+      const p = await open(lang, width, "/?ws=north&settings=workspace");
       await p.waitForSelector('[data-setting="workspace.name"] [data-pname]');
       const helps = await p.$$eval(
         '[data-setting="workspace.name"] .d, [data-setting="workspace.name"] .set-note',

@@ -54,7 +54,7 @@ describe("no secrets store: the sign-in token field says so", () => {
     p.on("response", (r) => {
       if (r.url().endsWith("/api/agents/signin-token")) posts.push(r.status());
     });
-    await signInPage(p, s!.stateDir, s!.base, "/settings#agents");
+    await signInPage(p, s!.stateDir, s!.base, "/?settings=agents");
     await p.waitForSelector("[data-keep-token-input]");
     const note = p.locator("[data-keep-token-note]");
     await expect(note.isVisible()).resolves.toBe(true);

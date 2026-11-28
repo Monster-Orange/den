@@ -327,7 +327,10 @@ describe("the add override form (D30)", () => {
         displayName: "Scout the builder",
       });
       setRotateValue(s!.stateDir, "agent", "ghost", "on_due", "off");
-      const { p, errors } = await open(width, "/settings?q=rotation#agents");
+      const { p, errors } = await open(
+        width,
+        "/?settings=agents&at=agents.rotation",
+      );
       await p.locator("[data-rotation-settings]").waitFor({ timeout: 20_000 });
       const gone = p.locator("[data-rot-row][data-rot-gone]");
       await gone.waitFor();
@@ -391,7 +394,10 @@ describe("Settings › Agents › Rotation (D28)", () => {
     it(`saves this install's value and an override (${width} px)`, async () => {
       if (!browser) return;
       fs.rmSync(path.join(s!.stateDir, "agent-rotation.json"), { force: true });
-      const { p, errors } = await open(width, "/settings?q=rotation#agents");
+      const { p, errors } = await open(
+        width,
+        "/?settings=agents&at=agents.rotation",
+      );
       const host = p.locator("[data-rotation-settings]");
       await host.waitFor({ timeout: 20_000 });
       const saved = () =>

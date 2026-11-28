@@ -105,7 +105,7 @@ function fake(dir: string, name: string, version: string): string {
 describe("Settings › Agents › Runtimes (AG-0.5)", () => {
   it("lists each runtime, installed first, with its version, path and source; Set path refuses what isn't it; a workspace's own path is set and cleared", async () => {
     if (skip()) return;
-    const p = await page("/settings#agents", 1440, 900, true);
+    const p = await page("/?settings=agents", 1440, 900, true);
     await p.waitForSelector('.rt[data-runtime="codex"]');
     expect(
       await p.$$eval(".rt", (els) =>
@@ -209,7 +209,7 @@ describe("Settings › Agents › Runtimes: no collisions in any language", () =
         expect(await s!.settings({ language: lang })).toBe(200);
       try {
         for (const width of [1280, 390]) {
-          const p = await page("/settings#agents", width, 900, true);
+          const p = await page("/?settings=agents", width, 900, true);
           await p.waitForSelector('.rt[data-runtime="grok"]');
           const hits = await p.$$eval(".rt", (rows) => {
             const out: string[] = [];

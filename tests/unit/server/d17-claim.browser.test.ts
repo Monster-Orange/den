@@ -301,7 +301,12 @@ describe("Connect your GitHub account, on this computer", () => {
       });
 
     gh.approve(userCode, OWNER);
-    await p.waitForURL(`http://${EDGE}:${port}/settings`, { timeout: 15_000 });
+    await p.waitForURL(
+      (u) =>
+        u.host === `${EDGE}:${port}` &&
+        (u.pathname === "/settings" || u.searchParams.has("settings")),
+      { timeout: 15_000 },
+    );
     await p.waitForFunction(
       () => !document.querySelector("#den-signin"),
       null,
@@ -310,12 +315,13 @@ describe("Connect your GitHub account, on this computer", () => {
       },
     );
     expect(readWebOwner(stateDir)).toMatchObject({ login: "octo-owner" });
-    // Signed in, Settings itself loads (its categories), with no script error.
-    // (#set-body is filled by the page's scripts: empty when they failed.)
-    await p.waitForFunction(
-      () => (document.querySelector("#set-body")?.children.length ?? 0) > 0,
-      null,
-      { timeout: 15_000 },
+    // Signed in, the Settings pop-up itself loads (its first pane's rows),
+    // with no script error: its rows are drawn by scripts, none when they failed.
+    await p.waitForSelector(
+      'dialog[data-dn-param="settings"][open] [data-setting]',
+      {
+        timeout: 15_000,
+      },
     );
     expect(errors).toEqual([]);
     const cookies = await ctx.cookies(`http://${EDGE}:${port}`);

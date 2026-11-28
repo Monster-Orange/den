@@ -109,7 +109,7 @@ export function indexHtml(rows) {
     rows
       .map(
         (r) =>
-          `<li data-entry="${esc(r.id)}" data-entry-en="${esc(r.labelEn ?? r.label)}">${esc(r.label)}</li>`,
+          `<li data-entry="${esc(r.id)}" data-entry-en="${esc(r.labelEn ?? r.label)}" data-entry-keys="${esc((r.keywords ?? []).join(" "))}">${esc(r.label)}</li>`,
       )
       .join("") +
     "</ul>"
@@ -306,7 +306,7 @@ export function initSettingsDialog(shell) {
       if (e.defaultPrevented || e.button !== 0) return;
       if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       const a = e.target.closest?.("a[href]");
-      const u = a && fromHref(a);
+      const u = a && a.target !== "_blank" && fromHref(a);
       if (!u) return;
       e.preventDefault();
       void openSettings(shell, { hash: u.hash });

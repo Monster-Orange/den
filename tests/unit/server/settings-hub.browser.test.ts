@@ -194,7 +194,7 @@ async function page(answer?: unknown, width = 1440): Promise<Page> {
       }),
     );
   const answered = p.waitForResponse((r) => r.url().endsWith("/api/hub"));
-  await signInPage(p, s!.stateDir, s!.base, "/settings");
+  await signInPage(p, s!.stateDir, s!.base, "/?settings=hub");
   await answered;
   await p.waitForSelector('[data-setting="agents.hub"]');
   return p;
@@ -224,11 +224,15 @@ describe("#267: Settings › Hub, a section of its own, with Hub's address", () 
     ])
       expect(
         await p.$eval(`[data-setting="${id}"]`, (el) =>
-          el.closest("section[data-cat]")?.getAttribute("data-cat"),
+          el.closest("section[data-dn-pane]")?.getAttribute("data-dn-pane"),
         ),
       ).toBe("hub");
-    expect(await p.textContent('a.set-ni[data-cat="hub"]')).toMatch(/Hub/);
-    expect(await p.textContent('section[data-cat="hub"]')).toMatch(
+    expect(
+      await p.textContent(
+        'dialog[data-dn-param="settings"] a[data-dn-pane="hub"]',
+      ),
+    ).toMatch(/Hub/);
+    expect(await p.textContent('section[data-dn-pane="hub"]')).toMatch(
       /docs\/hub\.md/,
     );
     await p.context().close();

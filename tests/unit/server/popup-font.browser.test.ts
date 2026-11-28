@@ -11,9 +11,9 @@
  * then from the version chip), a Yes/No question (the kit's confirm),
  * Local Dev's "turn off auto-start" question, and Projects' Add Service
  * (issue 806). Each on the Agents page and
- * on Settings, whose <body> has no font of its own (the font is on the
- * page's main, #den-content): a pop-up put in <body> that sets no font of
- * its own drew in the browser's serif there, which is what the owner saw.
+ * under the Settings pop-up, closed first (What's new waits for it). A
+ * pop-up put in <body> that sets no font of its own draws in the browser's
+ * serif on a page whose <body> has no font, which is what the owner saw.
  *
  * The themes: Den's built-in theme, and local themes standing for the kinds
  * the published themes are: a web font first in the stack, a light theme
@@ -294,16 +294,26 @@ async function shot(p: Page, name: string): Promise<void> {
   await p.screenshot({ path: path.join(SHOTS, `${name}.png`) });
 }
 const CONFIRM = "dialog.dk-dlg[open]";
+const SETTINGS = 'dialog[data-dn-param="settings"][open]';
+const ON_SETTINGS = "/?settings=appearance";
+
+async function closeSettings(p: Page, where: string): Promise<void> {
+  if (where !== ON_SETTINGS) return;
+  await p.locator(SETTINGS).waitFor({ timeout: 20_000 });
+  await p.locator(`${SETTINGS} [data-dn-close]`).click();
+  await p.locator(SETTINGS).waitFor({ state: "detached" });
+}
 
 describe("issue 793: every pop-up draws in the page's font, on every theme", () => {
   describe.each(THEMES)("$label", (theme) => {
     const strict = theme.strip !== "all";
 
-    it.each(["/agents", "/settings"])(
+    it.each(["/agents", ON_SETTINGS])(
       "What's new on %s: on its own, then from the version chip",
       async (where) => {
         if (!browser) return;
         const p = await pageOn(theme, where);
+        await closeSettings(p, where);
         await p.locator(WHATS_NEW).waitFor({ timeout: 20_000 });
         expect(problems(await fontsOf(p, "#cl-overlay"), strict)).toEqual([]);
         await p.keyboard.press("Escape");
@@ -312,7 +322,7 @@ describe("issue 793: every pop-up draws in the page's font, on every theme", () 
         await p.locator(WHATS_NEW).waitFor();
         await shot(
           p,
-          `793-whatsnew${where.replace(/\//g, "-")}-${theme.id}${theme.strip ? `-nosans-${theme.strip}` : ""}`,
+          `793-whatsnew${where.replace(/[^a-z]+/g, "-")}-${theme.id}${theme.strip ? `-nosans-${theme.strip}` : ""}`,
         );
         expect(problems(await fontsOf(p, "#cl-overlay"), strict)).toEqual([]);
         await p.context().close();
@@ -320,11 +330,12 @@ describe("issue 793: every pop-up draws in the page's font, on every theme", () 
       60_000,
     );
 
-    it.each(["/agents", "/settings"])(
+    it.each(["/agents", ON_SETTINGS])(
       "a Yes/No question on %s",
       async (where) => {
         if (!browser) return;
         const p = await pageOn(theme, where);
+        await closeSettings(p, where);
         await p.locator(WHATS_NEW).waitFor({ timeout: 20_000 });
         await p.keyboard.press("Escape");
         await p.locator(WHATS_NEW).waitFor({ state: "detached" });

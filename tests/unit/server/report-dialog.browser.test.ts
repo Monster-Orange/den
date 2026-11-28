@@ -165,7 +165,7 @@ async function page(
       );
     return json(r, 404, { ok: false });
   });
-  await signInPage(p, s!.stateDir, s!.base, "/settings");
+  await signInPage(p, s!.stateDir, s!.base, "/agents");
   await p.waitForFunction(() => !!(window as { denShell?: unknown }).denShell);
   expect(await p.evaluate(() => document.documentElement.lang)).toBe(lang);
   return p;

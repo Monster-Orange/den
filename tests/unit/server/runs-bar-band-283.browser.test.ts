@@ -26,6 +26,7 @@ import { launchBrowser } from "../helpers/browser.js";
 const ENGINE = path.resolve(__dirname, "../../..");
 const BROWSERS = ["chromium", "webkit"] as const;
 const WIDTHS = [1280, 390] as const;
+const LONG = "/?settings=server";
 const PAGES = [
   "/",
   "/services",
@@ -33,8 +34,9 @@ const PAGES = [
   "/environments",
   "/verify",
   "/logs",
-  "/settings",
+  LONG,
 ] as const;
+const PANE = 'dialog[data-dn-param="settings"] section[data-dn-pane="server"]';
 /** Where the wheel turns: the main area (the rail is 233 px wide at 1280,
  *  a drawer below 720). */
 const WHEEL_AT = { x: (w: number) => (w > 720 ? 760 : w / 2), y: 400 };
@@ -95,7 +97,7 @@ async function bandUnderDock(
 ): Promise<{
   settled: number;
   wheeled: number;
-  /** #den-content's scrollTop and the window's scrollY, before and after. */
+  /** The main area's (or pane's) scrollTop and scrollY, before and after. */
   scroll: { before: [number, number]; after: [number, number] };
 }> {
   const ctx = await b.newContext({ viewport: { width, height: 800 } });
@@ -108,17 +110,23 @@ async function bandUnderDock(
     const p = await ctx.newPage();
     await p.goto(`http://localhost:${port}${url}`);
     await p.waitForSelector("#den-dock");
+    if (url === LONG) await p.waitForSelector(`${PANE} [data-setting]`);
     await p.waitForLoadState("networkidle");
+    const box = url === LONG ? PANE : "#den-content";
     const band = () =>
       p.evaluate(() => {
         const r = document.getElementById("den-dock")!.getBoundingClientRect();
         return Math.round((window.innerHeight - r.bottom) * 10) / 10;
       });
     const scrolls = () =>
-      p.evaluate((): [number, number] => [
-        Math.round(document.getElementById("den-content")!.scrollTop),
-        Math.round(window.scrollY),
-      ]);
+      p.evaluate(
+        ([sel, pane]): [number, number] => {
+          const el = document.querySelector(sel)!;
+          const at = sel === pane ? el.parentElement! : el;
+          return [Math.round(at.scrollTop), Math.round(window.scrollY)];
+        },
+        [box, PANE],
+      );
     const settled = await band();
     const before = await scrolls();
     // Over the page's main area, below the top bar and right of the rail.
@@ -127,14 +135,16 @@ async function bandUnderDock(
     // Settled: two equal readings of both scroll positions in a row
     // (WebKit's smooth scroll can still be moving after a frame or two).
     await p.waitForFunction(
-      () => {
+      ([sel, pane]) => {
         const w = window as unknown as { __scroll283?: string };
-        const now = `${document.getElementById("den-content")!.scrollTop}|${window.scrollY}`;
+        const el = document.querySelector(sel)!;
+        const at = sel === pane ? el.parentElement! : el;
+        const now = `${at.scrollTop}|${window.scrollY}`;
         const same = w.__scroll283 === now;
         w.__scroll283 = now;
         return same;
       },
-      undefined,
+      [box, PANE],
       { polling: 150 },
     );
     return {
@@ -159,9 +169,9 @@ describe("issue 283: the Runs bar sits at the window's bottom edge", () => {
           const worst =
             Math.abs(m.settled) >= Math.abs(m.wheeled) ? m.settled : m.wheeled;
           seen[url] = Math.abs(worst) <= 0.5 ? 0 : worst;
-          // The wheel case isn't vacuous: on a long page the wheel scrolls
-          // the main area, and never the window.
-          if (url === "/settings") {
+          // The wheel case isn't vacuous: on a long Settings pane the wheel
+          // scrolls the pane, and never the window.
+          if (url === LONG) {
             expect(m.scroll.after[0]).toBeGreaterThan(m.scroll.before[0]);
             expect(m.scroll.after[1]).toBe(0);
           }

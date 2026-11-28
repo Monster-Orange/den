@@ -117,20 +117,27 @@ describe("a sign-in on this machine too (0.4.71)", () => {
       viewport: { width: 1280, height: 800 },
     });
     const p = await ctx.newPage();
-    const r = await p.goto(`http://localhost:${port}/signin?next=%2Fsettings`);
+    const r = await p.goto(
+      `http://localhost:${port}/signin?next=%2F%3Fsettings%3Dappearance`,
+    );
     expect(r?.status()).toBe(401);
     await p.waitForSelector("#den-signin");
     expect(await p.textContent("#den-signin-where")).toContain(
       "runs on this computer",
     );
     expect(await signedIn(p)).toBe(false);
-    const page = await p.goto(`http://localhost:${port}/settings`);
+    const page = await p.goto(`http://localhost:${port}/?settings=appearance`);
     expect(page?.status()).toBe(200);
     expect(await signedIn(p)).toBe(false);
     // Signed in through the one-time link: /signin goes on to its page.
     await signInPage(p, stateDir, `http://localhost:${port}`, "/");
-    await p.goto(`http://localhost:${port}/signin?next=%2Fsettings`);
-    await p.waitForURL(`http://localhost:${port}/settings`);
+    await p.goto(
+      `http://localhost:${port}/signin?next=%2F%3Fsettings%3Dappearance`,
+    );
+    await p.waitForURL(
+      (u) =>
+        u.pathname === "/" && u.searchParams.get("settings") === "appearance",
+    );
     expect(await signedIn(p)).toBe(true);
     await ctx.close();
   }, 60_000);

@@ -69,7 +69,7 @@ async function page(width = 1280, clock = false): Promise<Page> {
   const p = await ctx.newPage();
   if (clock) await p.clock.install();
   p.on("pageerror", (e) => errors.push(e.message));
-  await signInPage(p, s!.stateDir, s!.base, "/settings");
+  await signInPage(p, s!.stateDir, s!.base, "/services");
   await p.waitForFunction(() => !!(window as { denShell?: unknown }).denShell);
   // Issue 699: these tests are about the pop-up; its wait after a held
   // button's dots is set to the old 300 ms here.

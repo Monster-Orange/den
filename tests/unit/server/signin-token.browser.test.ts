@@ -95,7 +95,7 @@ async function settingsPage() {
       /* a redirect or a stream: no body */
     }
   });
-  await signInPage(p, s!.stateDir, s!.base, "/settings#agents");
+  await signInPage(p, s!.stateDir, s!.base, "/?settings=agents");
   await p.waitForSelector("[data-keep-token-input]");
   return { p, bodies };
 }

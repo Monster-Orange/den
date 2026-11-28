@@ -106,7 +106,7 @@ async function page(
         body: JSON.stringify(answer(r.request().method(), body)),
       });
     });
-  await signInPage(p, s!.stateDir, s!.base, "/settings?ws=north#workspace");
+  await signInPage(p, s!.stateDir, s!.base, "/?ws=north&settings=workspace");
   if (language) {
     await setLanguage(p, language);
     await p.reload();
@@ -180,6 +180,10 @@ describe("issue 651: pop-ups use Den's font; Switch and Unlink in one row", () =
   it("Report from the top bar: nothing in it is serif", async () => {
     if (skip()) return;
     const { p } = await page(LINKED, undefined, 1280);
+    await p.keyboard.press("Escape");
+    await p.waitForSelector('dialog[data-dn-param="settings"]', {
+      state: "detached",
+    });
     await p.click(".den-rb-top");
     await p.waitForSelector("dialog.fb-dlg[open]");
     expect(await serifIn(p, "dialog.fb-dlg[open]")).toEqual([]);

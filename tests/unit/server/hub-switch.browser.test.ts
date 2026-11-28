@@ -153,7 +153,7 @@ async function settings(): Promise<Page> {
   }, latest);
   const p = await ctx.newPage();
   p.on("pageerror", (e) => errors.push(e.message));
-  await signInPage(p, s!.stateDir, s!.base, "/settings");
+  await signInPage(p, s!.stateDir, s!.base, "/?settings=hub");
   await p.waitForSelector('[data-setting="agents.hub"]');
   return p;
 }

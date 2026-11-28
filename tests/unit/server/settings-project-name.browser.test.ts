@@ -90,7 +90,7 @@ async function page(
   });
   for (const [glob, h] of Object.entries(extra))
     await p.route(glob, (r) => h(r) as Promise<void>);
-  await signInPage(p, s!.stateDir, s!.base, "/settings?ws=north#workspace");
+  await signInPage(p, s!.stateDir, s!.base, "/?ws=north&settings=workspace");
   await p.waitForSelector(`${ROW} [data-pname]`);
   return p;
 }

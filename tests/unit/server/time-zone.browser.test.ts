@@ -157,19 +157,31 @@ for (const name of ["chromium", "webkit"] as const) {
       expect((await bell.textContent())?.trim()).toBe(LA);
       expect(await bell.getAttribute("title")).toMatch(/Pacific/);
 
-      // Settings › Time zone: Tokyo. No reload: the marker survives.
-      await signInPage(p, s!.stateDir, s!.base, "/settings#appearance");
+      // A link opens Settings › Time zone over the open bell: Tokyo, no reload.
+      await signInPage(p, s!.stateDir, s!.base, "/");
       await p.waitForFunction(
         () => !!(window as { denShell?: unknown }).denShell,
       );
-      const pick = p.locator('[id^="setting-time"] select');
+      const bell2 = await bellTime(p);
+      expect((await bell2.textContent())?.trim()).toBe(LA);
+      await p.waitForSelector('link[href="/settings-dialog.css"]', {
+        state: "attached",
+      });
+      await p.evaluate(() => {
+        const a = document.createElement("a");
+        a.href = "/settings#time_zone";
+        document.body.append(a);
+        a.click();
+        a.remove();
+      });
+      const pick = p.locator(
+        'dialog[data-dn-param="settings"] [data-setting="time_zone"] select',
+      );
       await pick.waitFor();
       expect(await pick.inputValue()).toBe("");
       expect(await pick.locator("option").first().textContent()).toContain(
         "America/Los_Angeles",
       );
-      const bell2 = await bellTime(p);
-      expect((await bell2.textContent())?.trim()).toBe(LA);
       await p.evaluate(() => {
         (window as { tzMark?: number }).tzMark = 1;
       });

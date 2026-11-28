@@ -111,7 +111,7 @@ async function page(engine: Engine, fake: Fake): Promise<Page> {
     }
     return json(r, 404, { ok: false });
   });
-  await signInPage(p, s!.stateDir, s!.base, "/settings");
+  await signInPage(p, s!.stateDir, s!.base, "/agents");
   await p.waitForFunction(() => !!(window as { denShell?: unknown }).denShell);
   return p;
 }

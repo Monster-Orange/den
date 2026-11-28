@@ -248,15 +248,20 @@ async function leaks(p: Page, root = "#den-content"): Promise<string[]> {
 describe("pages in a pseudo-locale: no literal inside <main>", () => {
   it("Settings › Project setup and Navigation", async () => {
     if (!browser) return;
-    const p = await open("/settings?ws=north#workspace");
+    const pop = 'dialog[data-dn-param="settings"][open]';
+    const found = new Set<string>();
+    const p = await open("/?ws=north&settings=workspace");
     await p.waitForSelector('[data-setting="workspace.name"] [data-pname]');
     await p.waitForSelector('[data-setting="workspace.hub"] [data-hubp]');
-    await p.waitForSelector(
+    for (const l of await leaks(p, pop)) found.add(l);
+    await p.close();
+    const q = await open("/?ws=north&settings=navigation");
+    await q.waitForSelector(
       '[data-setting="shell.projectOrder"] [data-porder]',
     );
-    const found = await leaks(p);
-    await p.close();
-    expect(found).toEqual([]);
+    for (const l of await leaks(q, pop)) found.add(l);
+    await q.close();
+    expect([...found]).toEqual([]);
   }, 60_000);
 
   it("Manage projects", async () => {

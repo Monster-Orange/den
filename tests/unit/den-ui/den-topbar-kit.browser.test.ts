@@ -102,7 +102,7 @@ async function open(b: Browser): Promise<Page> {
   });
   await ctx.addInitScript(spy, PIECES);
   const p = await ctx.newPage();
-  await signInPage(p, s!.stateDir, s!.base, "/settings");
+  await signInPage(p, s!.stateDir, s!.base, "/?settings=appearance");
   await p.waitForFunction(() => "denShell" in window, undefined, {
     timeout: 20_000,
   });

@@ -211,7 +211,7 @@ describe("the identity chip", () => {
     const origin = `http://${EDGE}:${port}`;
     // Issue 819: the link opens the pairing screen; a person's signed-in
     // browser approves its code; the page signs itself in and goes on.
-    const r = await p.goto(signInUrl(stateDir, origin, "/settings#access"));
+    const r = await p.goto(signInUrl(stateDir, origin, "/?account=devices"));
     expect(r?.status()).toBe(401);
     await p.waitForSelector("#den-pair-code");
     const code = ((await p.textContent("#den-pair-code")) ?? "").trim();
@@ -253,7 +253,10 @@ describe("the identity chip", () => {
     });
     expect(ok.status).toBe(200);
     // It goes on to the link's next, not back to the spent link.
-    await p.waitForURL((u) => u.pathname === "/settings", { timeout: 20_000 });
+    await p.waitForURL(
+      (u) => u.pathname === "/" && u.searchParams.get("account") === "devices",
+      { timeout: 20_000 },
+    );
     // The first load after the sign-in: the toast, once.
     // Read the toast's text in the same step that sees it: a toast can
     // close between a wait and a later read.

@@ -159,7 +159,9 @@ describe("issue 268: the Den-wide default and a project's override say which is 
     await p.waitForFunction(
       () =>
         document
-          .querySelector('.set-ni[data-cat="agents"]')
+          .querySelector(
+            'dialog[data-dn-param="settings"] a[data-dn-pane="agents"]',
+          )
           ?.getAttribute("aria-current") === "true",
     );
     expect(
@@ -245,7 +247,7 @@ describe("issue 268: the Den-wide default and a project's override say which is 
   }, 60_000);
 
   // Found in a release gate: a deep link scrolled the row to the very top, under
-  // the sticky top bar and the settings header, with its label hidden.
+  // the pop-up's header and its pane's header, with its label hidden.
   for (const [name, url, sel] of [
     ["the Den-wide row", "/settings#agents.default_mode", DW],
     ["a project's row", "/settings?project=south#workspace.agents_mode", PR],
@@ -270,8 +272,10 @@ describe("issue 268: the Den-wide default and a project's override say which is 
           return {
             top: box.top,
             under: Math.max(
-              bottomOf(".den-top"),
-              bottomOf("#den-content > .ph"),
+              bottomOf('dialog[data-dn-param="settings"][open] > header'),
+              bottomOf(
+                'dialog[data-dn-param="settings"][open] section[data-dn-pane]:not([hidden]) > header',
+              ),
             ),
             hitsLabel: !!hit && label.contains(hit),
             inView: box.bottom <= window.innerHeight,

@@ -82,7 +82,7 @@ describe("Settings: the pressed button follows the save (0.4.13)", () => {
     async (row, key, before, after) => {
       if (skip()) return;
       await s!.settings({ [key]: null });
-      const p = await page("/settings");
+      const p = await page(`/?settings=${row.split(".")[0]}`);
       await p.waitForSelector(`[data-setting="${row}"] .seg button`);
       expect(await pressed(p, row)).toEqual([before]);
       let navigated = false;

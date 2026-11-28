@@ -182,7 +182,7 @@ describe("D67: approve from another computer, in browsers only", () => {
     await a.waitForFunction(
       () => localStorage.getItem("den.approveKey")?.length === 43,
     );
-    await a.goto(`${local()}/settings`);
+    await a.goto(`${local()}/`);
 
     // B: another computer, not signed in.
     const b = await open();
@@ -260,7 +260,7 @@ describe("D67: approve from another computer, in browsers only", () => {
     await a.waitForFunction(
       () => localStorage.getItem("den.approveKey")?.length === 43,
     );
-    await a.goto(`${local()}/settings`);
+    await a.goto(`${local()}/`);
     const b = await open();
     expect((await b.goto(`${edge()}/settings`))?.status()).toBe(401);
     const code = await codeOn(b);
@@ -313,7 +313,7 @@ describe("D67: approve from another computer, in browsers only", () => {
     await a.waitForFunction(
       () => localStorage.getItem("den.approveKey")?.length === 43,
     );
-    await a.goto(`${local()}/settings`);
+    await a.goto(`${local()}/`);
     // B: this machine, never signed in. It reads, and says so in one line.
     const b = await open();
     expect((await b.goto(`${local()}/settings`))?.status()).toBe(200);
@@ -335,7 +335,12 @@ describe("D67: approve from another computer, in browsers only", () => {
     expect(await a.textContent("#den-pair-what")).not.toContain("127.0.0.1");
     await allowFrom(a, code);
     // B lands back where it was, signed in: no line, and a write works.
-    await b.waitForURL(`${local()}/settings`, { timeout: 15_000 });
+    await b.waitForURL(
+      (u) =>
+        u.origin === local() &&
+        (u.pathname === "/settings" || u.searchParams.has("settings")),
+      { timeout: 15_000 },
+    );
     await b.waitForFunction(
       () => !document.querySelector('[data-banner="signin"]'),
     );

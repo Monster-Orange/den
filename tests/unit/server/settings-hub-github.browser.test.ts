@@ -91,7 +91,7 @@ describe("Den Hub's GitHub access (H5)", () => {
     if (skip()) return;
     let installed = false;
     let syncs = 0;
-    const p = await open("/settings#distribution", {
+    const p = await open("/?settings=hub", {
       "**/api/hub/github": (r) =>
         json(r, {
           connected: true,
@@ -129,12 +129,7 @@ describe("Den Hub's GitHub access (H5)", () => {
     expect(syncs).toBe(0);
 
     installed = true;
-    await signInPage(
-      p,
-      s!.stateDir,
-      s!.base,
-      "/settings?hub=installed#distribution",
-    );
+    await signInPage(p, s!.stateDir, s!.base, "/?hub=installed&settings=hub");
     await p.waitForSelector(`${row} [data-hubgh-access="all"]`);
     expect(syncs).toBe(1);
     expect(await p.textContent(`${row} [data-hubgh-org]`)).toContain(
@@ -145,7 +140,7 @@ describe("Den Hub's GitHub access (H5)", () => {
 
   it("Agents › Hub's row: some repos → Change repos; a non-GitHub link is never drawn", async () => {
     if (skip()) return;
-    const p = await open("/settings#agents", {
+    const p = await open("/?settings=agents", {
       "**/api/hub/github": (r) =>
         json(r, {
           connected: true,
@@ -191,7 +186,7 @@ describe("Den Hub's GitHub access (H5)", () => {
   it("Project setup: the repo Hub can't see and its org's button; after the install the line is gone", async () => {
     if (skip()) return;
     let installed = false;
-    const p = await open("/settings?ws=north#workspace", {
+    const p = await open("/?ws=north&settings=workspace", {
       "**/api/workspaces/*/hub-project": (r) =>
         json(r, {
           ok: true,
@@ -230,7 +225,7 @@ describe("Den Hub's GitHub access (H5)", () => {
 
   it("in Spanish, the row is Spanish", async () => {
     if (skip()) return;
-    const p = await open("/settings#distribution", {
+    const p = await open("/?settings=hub", {
       "**/api/hub/github": (r) =>
         json(r, {
           connected: true,

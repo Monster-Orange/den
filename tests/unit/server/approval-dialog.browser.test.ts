@@ -161,7 +161,7 @@ async function page(signIn: boolean): Promise<Page> {
       () => localStorage.getItem("den.approveKey")?.length === 43,
     );
   }
-  await p.goto(`${base()}/settings`);
+  await p.goto(`${base()}/?settings=appearance`);
   return p;
 }
 

@@ -118,16 +118,18 @@ async function open(e: (typeof ENGINES)[number]): Promise<Page> {
   return ctx.newPage();
 }
 
-/** The page's live write controls: what an agent's view must not have. */
-const liveWrites = (p: Page) =>
-  p.evaluate(() => {
+/** The live write controls in `root`: what an agent's view must not have. */
+const liveWrites = (p: Page, root: string) =>
+  p.evaluate((root) => {
     const keep =
       '[role="tab"],[aria-haspopup],[aria-expanded],[aria-controls],' +
       '[data-nav],[data-visit],[data-den-view-ok],input[type="search"],' +
       '[role="combobox"],[role="searchbox"]';
     return [
       ...document.querySelectorAll<HTMLElement>(
-        "#den-content button,#den-content input,#den-content select,#den-content textarea",
+        ["button", "input", "select", "textarea"]
+          .map((t) => `${root} ${t}`)
+          .join(","),
       ),
     ]
       .filter(
@@ -137,7 +139,7 @@ const liveWrites = (p: Page) =>
           !(el as HTMLButtonElement).disabled,
       )
       .map((el) => el.outerHTML.slice(0, 120));
-  });
+  }, root);
 
 const audit = () =>
   fs
@@ -149,7 +151,7 @@ const audit = () =>
 describe.each(ENGINES)("issue 796 in %s: an agent's read-only view", (e) => {
   it.each([
     ["Agents", "/agents", "#den-content"],
-    ["Settings", "/settings", "#den-content"],
+    ["Settings", "/?settings=appearance", 'dialog[data-dn-param="settings"]'],
     ["Terminals", "/terminals", "#den-content"],
   ])(
     "opens %s read-only, with no live write buttons",
@@ -174,7 +176,7 @@ describe.each(ENGINES)("issue 796 in %s: an agent's read-only view", (e) => {
       ).toBe("read-only");
       // Once the page has drawn its rows, nothing that writes may be live.
       await p.waitForLoadState("networkidle");
-      expect(await liveWrites(p)).toEqual([]);
+      expect(await liveWrites(p, sel)).toEqual([]);
       await p.context().close();
     },
   );
@@ -182,7 +184,7 @@ describe.each(ENGINES)("issue 796 in %s: an agent's read-only view", (e) => {
   it("each write the page could send is refused and logged as the agent", async () => {
     if (!browsers[e] || !s) return;
     const p = await open(e);
-    await p.goto(await viewLink("/settings"));
+    await p.goto(await viewLink("/?settings=appearance"));
     await p.locator('[data-banner="view"]').waitFor({ timeout: 20_000 });
     const tries = [
       ["POST", "/api/settings", { language: "es" }],

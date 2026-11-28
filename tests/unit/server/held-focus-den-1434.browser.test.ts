@@ -70,7 +70,7 @@ async function open(
       body: JSON.stringify({ ok: true }),
     });
   });
-  await signInPage(p, s!.stateDir, s!.base, "/settings");
+  await signInPage(p, s!.stateDir, s!.base, "/services");
   await p.waitForFunction(() => !!(window as { denShell?: unknown }).denShell);
   return { p, answer: () => answer() };
 }

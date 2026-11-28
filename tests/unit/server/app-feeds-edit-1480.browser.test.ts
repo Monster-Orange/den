@@ -131,7 +131,7 @@ async function page(
       }),
     });
   });
-  await signInPage(p, s!.stateDir, s!.base, "/settings?ws=north#workspace");
+  await signInPage(p, s!.stateDir, s!.base, "/?settings=workspace&ws=north");
   await p.waitForSelector(`${ROW} [data-feed-list]`);
   return { p, sent, slow };
 }

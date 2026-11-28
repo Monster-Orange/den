@@ -242,7 +242,7 @@ describe("LK-0: the admin password is asked for only when sudo needs it", () => 
   it("Settings: Admin password is saved or not, with Forget", async () => {
     if (skip()) return;
     expect(await api("POST", "/api/sudo-password/forget", {})).toBe(200);
-    const p = await page("/settings#cli");
+    const p = await page("/?settings=cli");
     await p.waitForSelector("#set-sudo", { state: "attached" });
     await p.waitForFunction(
       () => document.getElementById("set-sudo")?.textContent !== "",

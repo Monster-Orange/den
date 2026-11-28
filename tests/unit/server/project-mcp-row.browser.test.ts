@@ -96,7 +96,7 @@ async function page(): Promise<{ p: Page; sent: Sent[] }> {
       body: JSON.stringify(view()),
     });
   });
-  await signInPage(p, s!.stateDir, s!.base, "/settings?ws=north#workspace");
+  await signInPage(p, s!.stateDir, s!.base, "/?ws=north&settings=workspace");
   await p.waitForSelector(
     '[data-setting="workspace.mcp_servers"] [data-pmcp-list]',
   );

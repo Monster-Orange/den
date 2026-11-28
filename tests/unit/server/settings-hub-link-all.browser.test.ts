@@ -101,7 +101,7 @@ async function page(
       });
     });
   if (language) {
-    await signInPage(p, s!.stateDir, s!.base, "/settings#agents");
+    await signInPage(p, s!.stateDir, s!.base, "/?settings=hub");
     await p.evaluate(
       (l) =>
         (
@@ -114,7 +114,7 @@ async function page(
       language,
     );
     await p.reload();
-  } else await signInPage(p, s!.stateDir, s!.base, "/settings#agents");
+  } else await signInPage(p, s!.stateDir, s!.base, "/?settings=hub");
   try {
     await p.waitForSelector(`${ROW} [data-hubla]`);
   } catch (e) {

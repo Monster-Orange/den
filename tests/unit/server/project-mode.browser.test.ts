@@ -129,7 +129,7 @@ async function page(): Promise<{ p: Page; posts: unknown[] }> {
       ),
     }),
   );
-  await signInPage(p, s!.stateDir, s!.base, "/settings?ws=north#workspace");
+  await signInPage(p, s!.stateDir, s!.base, "/?ws=north&settings=workspace");
   await p.waitForSelector(
     '[data-setting="workspace.agents_mode"] [data-pmode-list]',
   );

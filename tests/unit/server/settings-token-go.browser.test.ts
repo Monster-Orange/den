@@ -89,7 +89,7 @@ async function open(
     if (accounts) body.agent_accounts = accounts;
     await r.fulfill({ response: res, json: body });
   });
-  await signInPage(p, s!.stateDir, s!.base, "/settings#agents");
+  await signInPage(p, s!.stateDir, s!.base, "/?settings=agents");
   await p.waitForSelector("[data-keep-token-go]", { timeout: 20_000 });
   return p;
 }

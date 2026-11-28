@@ -58,32 +58,28 @@ async function settings(): Promise<Page> {
       document.head.appendChild(st);
     });
   });
-  await signInPage(p, s!.stateDir, s!.base, "/settings#cli");
-  await p.waitForSelector('[data-focus-key="cli-cli_tabs"]');
+  await signInPage(p, s!.stateDir, s!.base, "/?settings=cli");
+  await ctl(p, "cli.cli_tabs").waitFor();
   return p;
 }
 
 /**
- * Settings' category `cat` on the same page. Every category is drawn, so
- * the row is there before the hash's redraw: wait for that redraw (a row
- * marked before it is gone), or the next step types into an input it is
- * about to replace (issue 424).
+ * Settings' pane `cat` in the same pop-up, picked from its list as a
+ * person does; the pane draws its rows when it is first shown, so wait
+ * for its first row's control to be visible before typing into one
+ * (issue 424).
  */
 async function show(p: Page, cat: string, first: string) {
-  const sel = `[data-focus-key="${key(first)}"]`;
-  await p.evaluate(
-    ([c, q]) => {
-      document.querySelector(q)?.setAttribute("data-before-hash", "");
-      location.hash = c;
-    },
-    [cat, sel] as const,
-  );
-  await p.waitForSelector(`${sel}:not([data-before-hash])`);
+  await p.click(`dialog[data-dn-param="settings"] a[data-dn-pane="${cat}"]`);
+  await p
+    .locator(`section[data-dn-pane="${cat}"]`)
+    .locator(`[data-setting="${first}"] [data-focus-key]`)
+    .waitFor();
 }
 
-/** A row's control: the page's id for it is the row id with dots as dashes. */
-const key = (id: string) => id.replace(/[^a-zA-Z0-9_-]/g, "-");
-const ctl = (p: Page, id: string) => p.locator(`[data-focus-key="${key(id)}"]`);
+/** A row's control: the one control inside the row marked with its id. */
+const ctl = (p: Page, id: string) =>
+  p.locator(`[data-setting="${id}"] [data-focus-key]`);
 
 /**
  * Waits for a row's "Saved" mark. The page redraws the category after a save
@@ -92,7 +88,7 @@ const ctl = (p: Page, id: string) => p.locator(`[data-focus-key="${key(id)}"]`);
  * swapped the input between fill and change, and the old value was saved).
  */
 async function savedMark(p: Page, id: string) {
-  await p.waitForSelector(`#s-${key(id)}.set-saved.ok`);
+  await p.waitForSelector(`[data-setting="${id}"] .set-saved.ok`);
 }
 
 /**
@@ -154,7 +150,7 @@ describe("MODE-5: Settings rows that were the command line's", () => {
       { crash_loop: { max_wait_seconds: 600 } },
     ]);
     await p.reload();
-    await p.waitForSelector('[data-focus-key="server-crash_loop_wait"]');
+    await ctl(p, "server.crash_loop_wait").waitFor();
     expect(await ctl(p, "server.crash_loop_wait").inputValue()).toBe("600");
     expect(await ctl(p, "server.crash_loop").inputValue()).toBe("5");
     await show(p, "cli", "cli.cli_tabs");

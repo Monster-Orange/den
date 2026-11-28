@@ -45,7 +45,7 @@ async function page(): Promise<Page> {
   });
   const p = await ctx.newPage();
   await p.clock.install();
-  await signInPage(p, s!.stateDir, s!.base, "/settings");
+  await signInPage(p, s!.stateDir, s!.base, "/services");
   await p.waitForFunction(
     () => !!(window as unknown as Kit).denShell?.toastAction,
   );

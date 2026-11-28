@@ -74,7 +74,7 @@ async function open(e: Engine): Promise<{ p: Page; landed: Promise<void> }> {
   // Signed in first, in a tab of its own (signing in keeps the path, not
   // the #).
   const first = await ctx.newPage();
-  await signInPage(first, s!.stateDir, s!.base, "/settings");
+  await signInPage(first, s!.stateDir, s!.base, "/?settings=agents");
   await first.waitForSelector(ROW);
   // The link opens in a fresh tab of the same signed-in browser: a fresh
   // load, as from a bell link. Not via about:blank in the same tab: under
@@ -107,6 +107,13 @@ describe("issue 163: a link to a Settings row stays on it while late content loa
     async (e) => {
       if (skip()) return;
       const { p, landed } = await open(e);
+      await p.waitForFunction(
+        (row) =>
+          document
+            .querySelector(`${row} [data-entry]`)
+            ?.classList.contains("dn-flash") === true,
+        ROW,
+      );
       await landed;
       await p.waitForSelector('[data-setting="agents.personas"] .plist');
       await p.waitForTimeout(300);
@@ -116,9 +123,6 @@ describe("issue 163: a link to a Settings row stays on it while late content loa
         top,
         inView: true,
       });
-      expect(
-        await p.$eval(ROW, (el) => el.classList.contains("set-arrived")),
-      ).toBe(true);
       await p.context().close();
     },
     60_000,
@@ -138,7 +142,10 @@ describe("issue 163: a link to a Settings row stays on it while late content loa
       await landed;
       await p.waitForSelector('[data-setting="agents.personas"] .plist');
       await p.waitForTimeout(800);
-      const top = await p.$eval("#den-content", (el) => el.scrollTop);
+      const top = await p.$eval(
+        'section[data-dn-pane="agents"]',
+        (el) => el.parentElement!.scrollTop,
+      );
       expect({ e, top }).toEqual({ e, top: 0 });
       await p.context().close();
     },
