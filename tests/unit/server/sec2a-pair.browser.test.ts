@@ -21,7 +21,7 @@ import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
 import type { Browser, BrowserContext, Page } from "playwright";
-import { cliPrefix } from "../../../src/shared/cli-command.js";
+import { cliPrefix, sshMachineName } from "../../../src/shared/cli-command.js";
 import { cliAuthHeaders } from "../../../src/shared/web/web-secret.js";
 import { signInPage } from "./helpers/signed-in.js";
 import { startDenServer } from "../../child-servers.js";
@@ -221,7 +221,7 @@ describe("the signed-out page through the edge, with an empty GitHub client id",
     expect(
       lines
         .find((l) => l.id === "den-signin-ssh")
-        ?.cmd.startsWith(`ssh ${USER}@${EDGE} '`),
+        ?.cmd.startsWith(`ssh ${USER}@${sshMachineName(os.hostname())} '`),
     ).toBe(true);
     if (SHOTS) {
       fs.mkdirSync(SHOTS, { recursive: true });
