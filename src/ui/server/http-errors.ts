@@ -322,6 +322,8 @@ export interface ErrorPageData {
       /** Open Terminal (ssh://) only for a name, never an IP literal. */
       name: boolean;
       login: string;
+      /** Issue 2021: `ssh <user>@<machine>`, the connection alone. */
+      connect?: string;
     };
     localhost?: string;
     expired?: boolean;

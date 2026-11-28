@@ -351,9 +351,12 @@ function claimBlock(s, t) {
   // On this computer (0.4.71) the button would only come back here: the
   // page signs in first (the code, or `web up`), then the claim goes on.
   if (!g || g.state !== "claim" || s.localhost || s.local) return "";
+  const away = !!s.methods?.remote;
+  if (away && !g.ownerGithub) return "";
   const host = s.machine || "";
   const back = location.origin + location.pathname + location.search;
-  const here = g.attest ? `${g.attest}?return=${encodeURIComponent(back)}` : "";
+  const here =
+    g.attest && !away ? `${g.attest}?return=${encodeURIComponent(back)}` : "";
   const as = g.ownerGithub
     ? `<button type="button" class="den-btn primary" id="den-gh-start">${esc(t("err.signin.claimAs", { login: g.ownerGithub }))}</button>`
     : "";
@@ -368,7 +371,7 @@ function claimBlock(s, t) {
     `<div id="den-gh" class="den-claim">` +
     `<h2 class="den-h" id="den-claim-title">${esc(t("err.signin.claimTitle"))}</h2>` +
     `<p class="lead" id="den-claim-lead">${esc(t("err.signin.claimLead", { name: s.name || "Den" }))}</p>` +
-    (g.org
+    (g.org && !away
       ? `<p id="den-claim-org">${withHost(
           t,
           g.ownerGithub ? "err.signin.claimOrg" : "err.signin.claimOrgOnly",
@@ -668,10 +671,14 @@ export function wirePair(root, t, s) {
       `<div class="acts" style="margin-top:0"><button type="button" class="den-btn primary" id="den-pair-new">${esc(t("err.signin.newCode"))}</button></div>`;
     box.querySelector("#den-pair-new").addEventListener("click", begin);
   };
-  const failed = () => {
+  const failed = (b) => {
     stop();
+    const why =
+      b && typeof b.error === "string" && b.error
+        ? b.error
+        : t("err.signin.codeFailed", { name: s.name });
     box.innerHTML =
-      `<p class="den-pair-end" role="alert">${esc(t("err.signin.codeFailed", { name: s.name }))}</p>` +
+      `<p class="den-pair-end" role="alert" id="den-pair-failed">${esc(why)}</p>` +
       `<div class="acts" style="margin-top:0"><button type="button" class="den-btn" id="den-pair-new">${esc(t("err.retry"))}</button></div>`;
     box.querySelector("#den-pair-new").addEventListener("click", begin);
   };
@@ -708,7 +715,7 @@ export function wirePair(root, t, s) {
     )
       .then((b) => {
         if (now !== gen) return;
-        if (!b.ok || !b.id || !b.code) return failed();
+        if (!b.ok || !b.id || !b.code) return failed(b);
         mine = b.id;
         // D67: this browser's own code, so once it is in (another way),
         // its pop-up never asks to let itself in.
@@ -959,11 +966,33 @@ export function methodsBlock(s, t) {
       (m.firstRun ? ` ${withMarks(t, "err.signin.methods.fixFirst", v)}` : "") +
       `</p>`
     : "";
+  const rows =
+    (gh ? github : "") + (m.browser ? pair : "") + (m.remote ? "" : terminal);
+  if (!rows && !fix) return "";
   return (
     `<div id="den-signin-methods">` +
     fix +
-    `<h2 class="den-h" id="den-methods-title">${esc(t("err.signin.methods.title", { name }))}</h2>` +
-    `<ul class="den-methods">${github}${pair}${terminal}</ul>` +
+    (rows
+      ? `<h2 class="den-h" id="den-methods-title">${esc(t("err.signin.methods.title", { name }))}</h2>` +
+        `<ul class="den-methods">${rows}</ul>`
+      : "") +
+    `</div>`
+  );
+}
+
+/**
+ * Issue 2021: from another computer, the one path that always works: on
+ * the machine, or over ssh to it, run the command, then open its link here.
+ */
+function awayPath(s, t, host) {
+  return (
+    `<div id="den-signin-away">` +
+    `<p class="lead" id="den-signin-where">${withHost(t, "err.signin.whereAway", { name: s.name || "Den", host })}</p>` +
+    cmdLine("den-signin-cmd", s.cmd, t) +
+    (s.ssh?.connect
+      ? `<p id="den-signin-ssh-lead">${withHost(t, "err.signin.sshFirst", { host })}</p>` +
+        cmdLine("den-signin-ssh", s.ssh.connect, t)
+      : "") +
     `</div>`
   );
 }
@@ -1075,8 +1104,25 @@ function mountSignedOut(root, sh, d) {
       `<div class="acts"><a class="den-btn primary" id="den-signin-local" href="${esc(s.localhost)}">${esc(t("err.421.open"))}</a></div></div>`;
     return;
   }
+  if (s.local && s.up && !s.expired && !offerBlock(s, t, name)) {
+    // Issue 2021: on this computer, the one step that works here.
+    root.innerHTML =
+      head +
+      `<div class="empty" id="den-signin">` +
+      `<p class="lead" id="den-signin-where">${esc(t("err.signin.whereLocal", { name }))}</p>` +
+      `<p id="den-signin-step">${esc(t("err.signin.otherStepLocal"))}</p>` +
+      cmdLine("den-signin-cmd", s.up, t) +
+      facts +
+      `</div>`;
+    wireCopy(root, t);
+    return;
+  }
+  const away = !!s.methods?.remote && !s.local;
   const claim = claimBlock(s, t);
-  const gh = claim || githubBlock(s, t);
+  const gh =
+    claim ||
+    (away && s.methods.github !== "ready" ? "" : githubBlock(s, t));
+  const pairOk = !away || !!s.methods.browser;
   const offer = offerBlock(s, t, name);
   if (offer) landingOverride = "/settings?q=web.url";
   root.innerHTML =
@@ -1088,10 +1134,11 @@ function mountSignedOut(root, sh, d) {
       ? `<p class="lead" role="alert">${esc(t("err.signin.expiredLead"))}</p>`
       : "") +
     // D17: a claim leads; issue 868's list of ways in comes next.
+    (away ? awayPath(s, t, host) : "") +
     claim +
-    methodsBlock(s, t) +
+    (away ? "" : methodsBlock(s, t)) +
     // D17: with the claim first, "from another computer" may not be true.
-    (claim
+    (claim || away
       ? ""
       : `<p class="lead" id="den-signin-where">${
           s.local
@@ -1099,23 +1146,28 @@ function mountSignedOut(root, sh, d) {
             : withHost(t, "err.signin.where", { name, host })
         }</p>`) +
     (claim ? "" : gh) +
-    `<h2 class="den-h" id="den-pair-title">${esc(t(gh ? "err.signin.approveOr" : "err.signin.approve"))}</h2>` +
-    `<div id="den-pair" aria-live="polite"></div>` +
+    (pairOk
+      ? `<h2 class="den-h" id="den-pair-title">${esc(t(gh || away ? "err.signin.approveOr" : "err.signin.approve"))}</h2>` +
+        `<div id="den-pair" aria-live="polite"></div>`
+      : "") +
     `<p class="den-signin-why"><b>${esc(t("err.signin.whyTitle"))}</b> ${withHost(t, "err.signin.whyText", { name, host })}</p>` +
     // 0.4.71: on this machine the one-time link comes from `web up`, last,
     // as the fallback; the ways above come first.
-    (s.local && s.up
+    (away
+      ? ""
+      : s.local && s.up
       ? `<details class="den-other" id="den-signin-other"><summary>${withCmd(t("err.signin.otherLocal", { cmd: "\u0000" }), "web up")}</summary>` +
         `<p>${esc(t("err.signin.otherStepLocal"))}</p>` +
         cmdLine("den-signin-cmd", s.up, t)
       : `<details class="den-other" id="den-signin-other"><summary>${withCmd(t("err.signin.other", { cmd: "\u0000" }), "web login --origin")}</summary>` +
         `<p>${withHost(t, "err.signin.otherStep", { host })}</p>` +
         cmdLine("den-signin-cmd", s.cmd, t)) +
-    (s.ssh?.login && !s.local
-      ? `<p>${withHost(t, "err.signin.noTerminal", { host })}</p>` +
-        cmdLine("den-signin-ssh", s.ssh.login, t)
-      : "") +
-    `</details>` +
+    (away
+      ? ""
+      : (s.ssh?.login && !s.local
+          ? `<p>${withHost(t, "err.signin.noTerminal", { host })}</p>` +
+            cmdLine("den-signin-ssh", s.ssh.login, t)
+          : "") + `</details>`) +
     facts +
     `</div>`;
   wireCopy(root, t);

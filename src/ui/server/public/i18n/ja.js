@@ -979,6 +979,9 @@
     "err.signin.other": "その他の方法({cmd} による一回限りのリンク)",
     "err.signin.otherStep":
       "{host} で(このコンピューターではありません)次を実行し、表示されたリンクをこのブラウザで開きます:",
+    "err.signin.whereAway":
+      "{host} で、または ssh で接続して、これを実行します。表示されたリンクをこのブラウザーで開きます。",
+    "err.signin.sshFirst": "{host} にいない場合は、先に接続します:",
     "err.signin.whereLocal":
       "{name} はこのコンピューターで動いています。このブラウザがあなたであることを確認するため、一度サインインしてください。サインインは続きます。",
     "err.signin.step1Local": "このコンピューターのターミナルで次を実行します:",

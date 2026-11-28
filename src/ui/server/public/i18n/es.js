@@ -1001,6 +1001,9 @@
     "err.signin.other": "Otras formas (el enlace de un solo uso con {cmd})",
     "err.signin.otherStep":
       "En {host} (no en este ordenador), ejecuta esto y abre en este navegador el enlace que imprime:",
+    "err.signin.whereAway":
+      "En {host}, o por ssh, ejecuta esto. Luego abre aquí, en este navegador, el enlace que muestra.",
+    "err.signin.sshFirst": "¿No estás en {host}? Conéctate primero:",
     "err.signin.whereLocal":
       "{name} corre en este ordenador. Inicia sesión una vez para que sepa que este navegador eres tú. La sesión se mantiene.",
     "err.signin.step1Local": "En una terminal de este ordenador, ejecuta:",

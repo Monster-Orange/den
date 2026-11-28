@@ -2004,6 +2004,9 @@
     "err.signin.other": "Other ways (the one-time link with {cmd})",
     "err.signin.otherStep":
       "On {host} (not this computer), run this, then open the link it prints in this browser:",
+    "err.signin.whereAway":
+      "On {host}, or over ssh to it, run this. Then open the link it prints here, in this browser.",
+    "err.signin.sshFirst": "Not at {host}? Connect to it first:",
     "err.signin.whereLocal":
       "{name} runs on this computer. Sign in once so it knows this browser is you. You stay signed in.",
     "err.signin.step1Local": "In a terminal on this computer, run:",
