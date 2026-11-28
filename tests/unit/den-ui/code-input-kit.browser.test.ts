@@ -50,6 +50,7 @@ document.getElementById("slot").innerHTML = codeInputHtml({
   alphabet: "0123456789ABCDEFGHJKMNPQRSTVWXYZ",
 });
 window.done = [];
+window.words = { wrong: "That code didn't work." };
 window.ci = wireCodeInput(document.querySelector("[data-den-code]"), {
   onComplete: (code) => window.done.push(code),
   words: { progress: "{n} of {total} typed", checking: "Checking…" },
@@ -291,7 +292,9 @@ for (const engine of ["chromium", "webkit"]) {
       await p.evaluate(() =>
         (
           window as unknown as { ci: { setError(m: string): void } }
-        ).ci.setError("That code didn't work."),
+        ).ci.setError(
+          (window as unknown as { words: { wrong: string } }).words.wrong,
+        ),
       );
       expect(await value(p)).toBe("");
       expect(await current(p)).toBe(0);
@@ -300,7 +303,11 @@ for (const engine of ["chromium", "webkit"]) {
       ).toBe(true);
       expect(await field(p).getAttribute("aria-invalid")).toBe("true");
       const alert = p.getByRole("alert");
-      expect(await alert.textContent()).toBe("That code didn't work.");
+      expect(await alert.textContent()).toBe(
+        await p.evaluate(
+          () => (window as unknown as { words: { wrong: string } }).words.wrong,
+        ),
+      );
       await p.keyboard.type("A");
       expect(await p.locator("[data-den-code] [data-msg]").textContent()).toBe(
         "",
@@ -375,9 +382,10 @@ for (const engine of ["chromium", "webkit"]) {
       const { p } = await open(b()!, 359);
       expect(
         await p
-          .locator("[data-den-code] [data-box]")
-          .first()
-          .evaluate((x) => x.getBoundingClientRect().width),
+          .locator("[data-den-code] [data-boxes]")
+          .evaluate(
+            (r) => r.querySelector("[data-box]")!.getBoundingClientRect().width,
+          ),
       ).toBe(32);
       await p.context().close();
     });

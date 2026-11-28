@@ -1,26 +1,7 @@
-/**
- * The one-time code input (DS component 15): one real field, drawn as a
- * box per character in groups with a dash between them. Pure builder,
- * runs in Node too:
- *
- *   codeInputHtml({ id, name, label, help, length, groups, alphabet })
- *
- * In the page:
- *
- *   const ci = wireCodeInput(el, { onComplete(code), words });
- *     ci.clear(), ci.setError(msg), ci.setBusy(on), ci.disable(on),
- *     ci.value(), ci.focus(), ci.destroy()
- *
- * The kit has no words of its own: the host passes the label, the help,
- * and words.progress ("{n} of {total} typed") and words.checking. The
- * look is code-input.css, linked once by wireCodeInput when the page
- * has not linked it.
- */
 import { esc } from "./strings.js";
 
 export const CROCKFORD = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
 
-/** A typed or pasted code, as the server reads it, cut to `length`. */
 export function normalizeCode(v, alphabet = CROCKFORD, length = 8) {
   const up = String(v ?? "").toUpperCase();
   const crock = alphabet === CROCKFORD;
@@ -47,7 +28,6 @@ function groupsOf(length, groups) {
   return length > 4 ? [half, length - half] : [length];
 }
 
-/** The code input's markup (see the top of this file). */
 export function codeInputHtml(o = {}) {
   const length = Math.max(1, Number(o.length) || 8);
   const alphabet = o.alphabet ? String(o.alphabet).toUpperCase() : CROCKFORD;
@@ -105,7 +85,6 @@ function ensureCss() {
   document.head.append(l);
 }
 
-/** The code input in the page (see the top of this file). */
 export function wireCodeInput(el, opts = {}) {
   const root = el?.matches?.("[data-den-code]")
     ? el
@@ -152,9 +131,7 @@ export function wireCodeInput(el, opts = {}) {
     const end = Math.min(at + 1, input.value.length);
     try {
       input.setSelectionRange(at, Math.max(at, end));
-    } catch {
-      // A field that is not focusable yet keeps its old selection.
-    }
+    } catch {}
     paint();
   };
   const settle = (v, caret, native = false) => {

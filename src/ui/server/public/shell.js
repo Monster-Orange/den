@@ -10283,7 +10283,6 @@
     pr.dlg = d;
     return d;
   }
-  // DS component 15: the code is typed into the kit's boxes.
   function prKit() {
     if (!pr.kitLoad)
       pr.kitLoad = import("/kit/code-input.js").then(

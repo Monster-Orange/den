@@ -226,7 +226,6 @@ export const KIT_FILES: readonly string[] = [
   "pager.css",
   "tabs.js",
   "tabs.css",
-  // DS component 15: the one-time code input, one field drawn as boxes.
   "code-input.js",
   "code-input.css",
   // Issue 95 (UI kit slice 1): the global shell (top bar, rail, pins,
