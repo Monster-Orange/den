@@ -129,9 +129,8 @@ export function wireCodeInput(el, opts = {}) {
   const place = (i) => {
     at = Math.max(0, Math.min(i, input.value.length, length - 1));
     const end = Math.min(at + 1, input.value.length);
-    try {
+    if (document.activeElement === input)
       input.setSelectionRange(at, Math.max(at, end));
-    } catch {}
     paint();
   };
   const settle = (v, caret, native = false) => {
