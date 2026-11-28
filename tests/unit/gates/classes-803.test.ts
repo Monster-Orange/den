@@ -1,14 +1,3 @@
-/**
- * Issue 803: priority classes per project. Settings name the classes
- * (highest first), map each project or a label pattern to one (with a
- * default), and may give a class a window: its long runs start outside the
- * window only when no higher-class run holds or waits. Among waiters a
- * higher class goes first; within a class it is first-come; a granted slot
- * is never taken back. No classes set: exactly today's queue. The class
- * comes from settings, never from the asker, and shows in `gate status`,
- * the queue view and the slot log.
- * The store lives in a temp dir; no Den runs and no suite runs.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -36,7 +25,6 @@ const tmp = () => {
   return d;
 };
 
-/** 19:00 local time, the day the tests run on. */
 const AT_19 = new Date(2026, 10, 20, 19, 0, 0).getTime();
 
 function bed(settings: Record<string, unknown> = {}, start = AT_19) {
@@ -141,7 +129,6 @@ describe("clause 1: a higher class goes first", () => {
       pid: 1,
       estimateMin: 10,
       project: "app",
-      // An asker naming its own class is not heard.
       ...({ class: "release" } as Record<string, unknown>),
     });
     b.ask("r", { project: "rel-repo" });
@@ -194,7 +181,6 @@ describe("clause 3: no classes set, exactly today's queue", () => {
 
   it("the settings are today's, key for key", () => {
     expect(GATE_DEFAULTS.classes).toBeUndefined();
-    // With issue 625 in the same build, the box settings join today's.
     expect(bed({ cpu_slots: 1 }).store.settings()).toEqual({
       ...GATE_DEFAULTS,
       ...BOX_DEFAULTS,
@@ -233,15 +219,14 @@ describe("clause 5: windows", () => {
     expect(b.granted("r")).toBe(true);
     b.ask("long", { project: "app", estimateMin: 60 });
     b.ask("short", { project: "app", estimateMin: 10 });
-    // The short run is not windowed; the long one waits, and blocks no one.
     expect(b.granted("short")).toBe(true);
     expect(b.granted("long")).toBe(false);
     const { d, out } = deps(b.store, b.now);
     await cmdGate(["status"], d);
     expect(out.find((l) => l.includes('"long"'))).toContain("22:00");
-    b.tick(2 * 60 + 59); // 21:59
+    b.tick(2 * 60 + 59);
     expect(b.granted("long")).toBe(false);
-    b.tick(1); // 22:00
+    b.tick(1);
     expect(b.granted("long")).toBe(true);
     expect(b.granted("r")).toBe(true);
   });

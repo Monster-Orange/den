@@ -1,28 +1,3 @@
-/**
- * An edge another state dir owns is never replaced (0.3.0-dev.40, P1). A
- * scratch root with its own DEN_EDGE_DIR but the real edge.org ran `stack
- * up`; its implicit edge up wrote compose.yml under the scratch dir, and
- * `docker compose up -d` recreated the user's real edge (the container and
- * project are named by org) with the scratch certs and routes mounted.
- *
- *   - the edge container is labelled `den.edge.root=<realpath of its state
- *     dir>` and `den.edge.org=<org>`; edge up, stack up's implicit edge up
- *     and edge down touch an existing edge only when its root is theirs;
- *   - two state dirs, one edge.org: the second dir's `stack up` is refused
- *     ("edge acme-edge belongs to <dir>; not replacing it"), exits
- *     non-zero, never calls compose, and the first dir's container (its id
- *     and mounts) is unchanged; `edge down` from it likewise;
- *   - `edge up --take-over` is the only override;
- *   - an unlabelled (legacy) edge is adopted from the default state dir
- *     only, never under a DEN_EDGE_DIR that overrides it;
- *   - under such an override, a refusal also says to give the root a
- *     distinct edge.org.
- *
- * Real bin/den in a throwaway distribution; `docker` is a shim on PATH
- * that records its argv and keeps one fake container: `compose up` (re)
- * creates it from its compose.yml's label, `compose down` removes it,
- * `inspect` answers from it. Nothing real runs.
- */
 import {
   afterAll,
   beforeAll,
@@ -41,12 +16,10 @@ let tmp = "";
 let root = "";
 let shim = "";
 let log = "";
-/** The fake container: `<den.edge.root label>|<mounts>`, and its id. */
 let box = "";
 let boxId = "";
 let dirA = "";
 let dirB = "";
-/** The state dir the config names (the default). */
 let dirD = "";
 
 function write(file: string, content: string, mode?: number): void {
@@ -54,7 +27,6 @@ function write(file: string, content: string, mode?: number): void {
   fs.writeFileSync(file, content, mode ? { mode } : undefined);
 }
 
-/** bin/den, with DEN_EDGE_DIR set to `edgeDir` (unset: the default). */
 function den(
   args: string[],
   edgeDir: string | null,
@@ -63,7 +35,6 @@ function den(
     cwd: root,
     encoding: "utf-8",
     input: "",
-    // A minimal env: nothing of the developer's beyond PATH.
     env: {
       HOME: path.join(tmp, "home"),
       PATH: `${shim}:${process.env.PATH ?? "/usr/bin:/bin"}`,
@@ -86,7 +57,6 @@ const container = () => ({
   state: fs.existsSync(box) ? fs.readFileSync(box, "utf-8") : null,
   id: fs.existsSync(boxId) ? fs.readFileSync(boxId, "utf-8") : null,
 });
-/** A legacy edge: no den.edge.root label, its dynamic dir mounted from `dir`. */
 function legacyEdge(dir: string): void {
   write(box, `<no value>|${dir}/dynamic>/etc/edge/dynamic;\n`);
   write(boxId, "legacy0\n");
@@ -152,7 +122,6 @@ beforeAll(() => {
       'case " $* " in',
       `  *' inspect --type container '*) [ -f '${box}' ] && cat '${box}' && exit 0; exit 1 ;;`,
       `  *' config --format json '*) echo '{"name":"shop-main","services":{"web":{"ports":[{"target":80}]}}}' ;;`,
-      // The edge's own compose file: up (re)creates the container, down removes it.
       "  *' -p '*) ;;",
       "  *' compose -f '*' up '*)",
       '    r=$(sed -n "s/^ *den\\.edge\\.root: //p" "$f")',
@@ -212,7 +181,6 @@ describe("two state dirs, one edge.org", () => {
     for (const sub of ["up", "down"]) {
       const r = den(["edge", sub], dirB);
       expect(r.code).not.toBe(0);
-      // (dev.40: a refused down said "not replacing it".)
       expect(r.out).toContain(
         refusal(dirA, sub === "up" ? "replacing" : "stopping"),
       );
@@ -243,13 +211,11 @@ describe("two state dirs, one edge.org", () => {
     expect(container().state).toBe(
       `${dirB}|${dirB}/dynamic>/etc/edge/dynamic;\n`,
     );
-    // A mistyped override is rejected, not ignored (dev.40: --force).
     write(log, "");
     const typo = den(["edge", "up", "--force"], dirA);
     expect(typo.code).not.toBe(0);
     expect(typo.out).toContain("Unknown flag for 'edge': --force");
     expect(composeCalls()).toEqual([]);
-    // Nothing else takes over: stack up from the first dir is now refused.
     const st = den(["stack", "up", "shop"], dirA);
     expect(st.code).not.toBe(0);
     expect(st.out).toContain(refusal(dirB));

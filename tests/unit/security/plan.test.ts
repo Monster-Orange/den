@@ -1,7 +1,3 @@
-/**
- * Pure policy + command-building tests for the security pillar's plan.ts.
- * No docker, no network: everything asserts on returned data.
- */
 
 import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
 import {

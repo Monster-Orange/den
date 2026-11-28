@@ -1,33 +1,3 @@
-/**
- * den-ui 0.7.0: four pieces of the top bar and rail that a host drew
- * itself move into the kit, so every host draws them the same way:
- *
- * 1. The scope crumbs: small-caps keys (COMPANY / PROJECT / ENV), each
- *    with its value, and a ▾ trigger when it has a menu. Any crumb may be
- *    left out.
- * 2. The search field with ⌘K inside it. The kit owns its words
- *    ("Search…"); the host gives what activating it does; the kit owns no
- *    palette.
- * 3. The bell: the button, its count badge, and the panel's shell (title,
- *    rows or the empty state). The kit owns the markup, focus, Esc and
- *    close; focus goes back to the bell, in WebKit too.
- * 4. The account entry in the rail's foot: a label, a detail, and a link
- *    or an action.
- * 5. ◐ ▾, the appearance menu: the host gives the modes, themes and
- *    languages and gets a callback; the kit owns the button, the menu,
- *    its keys, Esc and focus back.
- * 6. The version chip's pip (unread notes) and the update-waiting pill
- *    beside it.
- * 7. Settings in the rail's foot, before the account entry.
- * 8. The account entry's menu: who is signed in, here, and Sign out as a
- *    plain form post (no script needed for it).
- * 9. A crumb's menu with many entries gets a type-to-filter field.
- *
- * On a bare page built from the kit's own files, in Chromium and WebKit.
- * The page keeps a click from focusing a button, as Safari on macOS does.
- * DEN_PW_WS: Den's own Playwright server instead of a local browser.
- * DEN_SKIP_BROWSER_TESTS=1 skips it.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -74,11 +44,6 @@ ${STYLES.map((s) => `<link rel="stylesheet" href="/kit/${s}.css">`).join("\n")}
 <script type="module" src="/app.js"></script>
 </body></html>`;
 
-/**
- * The app: `?bare` mounts a shell with none of the four pieces; `?count=N`
- * the bell's count; `?items=0` an empty bell; `?act` the account entry as
- * an action. Activations, account actions and opens are kept on window.
- */
 const APP = `
 // Safari on macOS doesn't focus a button on a click: neither does this page.
 document.addEventListener("mousedown", (e) => {
@@ -208,7 +173,6 @@ window.DenUI = DenUI;
 window.ready = true;
 `;
 
-/** What reached /out (a sign-out form's post): "METHOD body". */
 const posts: string[] = [];
 
 async function open(
@@ -255,7 +219,6 @@ async function open(
   return p;
 }
 
-/** The focused element: its id, else its class, else its tag. */
 const focused = (p: Page) =>
   p.evaluate(() => {
     const a = document.activeElement as HTMLElement | null;
@@ -298,9 +261,6 @@ for (const engine of ["chromium", "webkit"]) {
         const acct = document.querySelector(
           ".den-rail [data-den-account]",
         ) as HTMLAnchorElement | null;
-        // The search sits after the scope, both after the brand.
-        // In reading order: the left part's pieces, then the search, then
-        // the chips (issue 303: ☰, the brand and the crumbs sit in .den-left).
         const order = [
           ...top.querySelectorAll(
             ":scope > .den-left > *, :scope > :not(.den-left)",
@@ -378,7 +338,6 @@ for (const engine of ["chromium", "webkit"]) {
         kbd: "⌘K",
         kbdInside: true,
         shortcuts: "Meta+K Control+K",
-        // The kit's own words: a host can't set them.
         name: "Search",
       });
       expect(got.bell).toEqual({
@@ -390,7 +349,6 @@ for (const engine of ["chromium", "webkit"]) {
       });
       expect(got.acct).toEqual({
         href: "#account",
-        // The kit's two lines: the name, then @login.
         text: "Ada Lovelace@ada",
         inFoot: true,
       });
@@ -436,7 +394,6 @@ for (const engine of ["chromium", "webkit"]) {
         }),
       ).resolves.toEqual(["", "", ""]);
       await p.context().close();
-      // One host has no ENV: its crumb and its separator are not drawn.
       const q = await open(b, "?noenv");
       await expect(
         q.evaluate(() => ({
@@ -457,7 +414,6 @@ for (const engine of ["chromium", "webkit"]) {
       await p.locator("#host-btn").focus();
       await p.keyboard.press("Meta+k");
       await p.keyboard.press("Control+k");
-      // ⌥⌘K is not the shortcut.
       await p.keyboard.press("Alt+Meta+k");
       const l = await log(p);
       expect(l.search).toEqual(["click", "key", "key"]);
@@ -558,7 +514,6 @@ for (const engine of ["chromium", "webkit"]) {
       const p = await open(b);
       const bell = p.locator(".den-bell");
       const pop = p.locator(".den-bell-pop");
-      // Esc: closed, focus on the bell (a click never focused it).
       await bell.click();
       await pop.waitFor({ state: "visible" });
       await expect(bell.getAttribute("aria-expanded")).resolves.toBe("true");
@@ -567,12 +522,10 @@ for (const engine of ["chromium", "webkit"]) {
       await pop.waitFor({ state: "hidden" });
       await expect(bell.getAttribute("aria-expanded")).resolves.toBe("false");
       await expect(focused(p)).resolves.toBe("den-bell");
-      // The bell again closes it.
       await bell.click();
       await pop.waitFor({ state: "visible" });
       await bell.click();
       await pop.waitFor({ state: "hidden" });
-      // A click outside closes it, and leaves focus where the click went.
       await bell.click();
       await pop.waitFor({ state: "visible" });
       await p.locator("#den-content").click({ position: { x: 600, y: 400 } });
@@ -586,8 +539,6 @@ for (const engine of ["chromium", "webkit"]) {
       const b = browsers[engine];
       if (!b) return;
       const p = await open(b);
-      // Tab order from the brand (WebKit needs Alt+Tab to reach links
-      // and buttons; Chromium takes either).
       const tab = engine === "webkit" ? "Alt+Tab" : "Tab";
       await p.locator(".den-brand").focus();
       const seen: (string | null)[] = [];
@@ -595,7 +546,6 @@ for (const engine of ["chromium", "webkit"]) {
         await p.keyboard.press(tab);
         seen.push(await focused(p));
       }
-      // (The org crumb has no menu: not a stop. Report sits before the bell.)
       expect(seen).toEqual([
         "den-scope-ws",
         "den-scope-env",
@@ -603,12 +553,9 @@ for (const engine of ["chromium", "webkit"]) {
         "button",
         "den-bell",
       ]);
-      // The search: Enter activates it.
       await p.locator("#den-search").focus();
       await p.keyboard.press("Enter");
       expect((await log(p)).search).toEqual(["click"]);
-      // A crumb's menu: ArrowDown opens it on its first entry, ↓ moves,
-      // Esc closes it and focus goes back to its trigger.
       const ws = p.locator("#den-scope-ws");
       await ws.focus();
       await p.keyboard.press("ArrowDown");
@@ -619,7 +566,6 @@ for (const engine of ["chromium", "webkit"]) {
       await p.keyboard.press("Escape");
       await expect(ws.getAttribute("aria-expanded")).resolves.toBe("false");
       await expect(focused(p)).resolves.toBe("den-scope-ws");
-      // Enter opens it too; the menu's entries are menu items.
       await p.keyboard.press("Enter");
       await expect(
         p.evaluate(() =>
@@ -633,8 +579,6 @@ for (const engine of ["chromium", "webkit"]) {
         ["menuitem", null],
       ]);
       await p.keyboard.press("Escape");
-      // The bell: Enter opens it on its first row; Esc closes it, back on
-      // the bell.
       await p.locator("#den-bell").focus();
       await p.keyboard.press("Enter");
       await p.locator(".den-bell-pop").waitFor({ state: "visible" });
@@ -676,7 +620,6 @@ for (const engine of ["chromium", "webkit"]) {
           e.getAttribute("title"),
           e.getAttribute("aria-haspopup"),
           e.textContent,
-          // Last in the bar.
           e === document.querySelector(".den-chips")!.lastElementChild,
         ]),
       ).resolves.toEqual([
@@ -686,7 +629,6 @@ for (const engine of ["chromium", "webkit"]) {
         "◐ ▾",
         true,
       ]);
-      // A click opens it on the checked mode.
       await btn.click();
       const menu = p.locator("#appearance-btn-menu");
       await menu.waitFor();
@@ -723,24 +665,20 @@ for (const engine of ["chromium", "webkit"]) {
         focused: "System",
         below: true,
       });
-      // ↓ then Enter picks Dark: the host's callback, closed, focus back.
       await p.keyboard.press("ArrowDown");
       await p.keyboard.press("Enter");
       await menu.waitFor({ state: "detached" });
       expect((await log(p)).picks).toEqual([["mode", "dark"]]);
       await expect(focused(p)).resolves.toBe("appearance-btn");
-      // Esc closes it, focus back on ◐ ▾ (a click never focused it).
       await btn.click();
       await menu.waitFor();
       await p.keyboard.press("Escape");
       await menu.waitFor({ state: "detached" });
       await expect(focused(p)).resolves.toBe("appearance-btn");
       await expect(btn.getAttribute("aria-expanded")).resolves.toBe("false");
-      // A click on a theme picks it.
       await btn.click();
       await p.locator('.den-pop .den-mi[data-value="sea"]').click();
       await menu.waitFor({ state: "detached" });
-      // ↑ on the button opens it on its last entry; a press outside closes it.
       await btn.focus();
       await p.keyboard.press("ArrowUp");
       await menu.waitFor();
@@ -859,7 +797,6 @@ for (const engine of ["chromium", "webkit"]) {
         chip.type = "button";
         chip.className = "den-chip";
         chip.textContent = "A host's very wide status chip, 12 of 12 up";
-        // A host's chip that may give way (as Den's status chip does).
         chip.style.setProperty("min-width", "0");
         chip.style.setProperty("flex-shrink", "1");
         chip.style.setProperty("overflow", "hidden");
@@ -905,7 +842,6 @@ for (const engine of ["chromium", "webkit"]) {
       );
       for (const [sel, tall, wide] of r)
         expect([sel, tall, wide]).toEqual([sel, true, true]);
-      // All on the bar's middle line.
       expect(new Set(r.map((x) => x[3])).size).toBe(1);
       await p.context().close();
     });
@@ -993,9 +929,6 @@ for (const engine of ["chromium", "webkit"]) {
             h.querySelector(".den-tagx") ? "tag" : "plain",
             h.getBoundingClientRect().height,
           ]);
-        // The faces this machine has, then faces whose line is shorter
-        // than the tag's box (as on a machine with other fonts): a mono
-        // face with a small line, and a tiny one.
         const runs = [measure()];
         for (const css of [
           ".den-gh { font-family: monospace; line-height: 11px; }",
@@ -1009,8 +942,6 @@ for (const engine of ["chromium", "webkit"]) {
         }
         return runs;
       });
-      // The tag never makes its heading taller: the heading is the plain
-      // one's height (32px in Den's fonts), whatever the faces measure.
       for (const run of hs) {
         expect(run.map((h) => h[0])).toEqual(["plain", "tag", "plain"]);
         expect(run[1]![1]).toBe(run[2]![1]);
@@ -1025,7 +956,6 @@ for (const engine of ["chromium", "webkit"]) {
       await expect(
         p.evaluate(() => {
           const rail = document.querySelector(".den-rail")!;
-          // The foot: the one .den-rail-foot after the spacer (issue 1341).
           const box = rail.querySelector(".den-rail-grow")!.nextElementSibling!;
           const foot: string[] = [];
           for (let e = box.firstElementChild; e; e = e.nextElementSibling)
@@ -1073,7 +1003,6 @@ for (const engine of ["chromium", "webkit"]) {
       await expect(btn.getAttribute("aria-expanded")).resolves.toBe("true");
       const menu = p.locator("#den-account-menu");
       await expect(menu.getAttribute("role")).resolves.toBe("menu");
-      // Who is signed in and where, then a rule, then the entries.
       await expect(
         menu.evaluate((m) =>
           [...m.children].map((c) =>
@@ -1083,29 +1012,24 @@ for (const engine of ["chromium", "webkit"]) {
           ),
         ),
       ).resolves.toEqual([
-        // Drawn as the rail's entry is: the name, then @login.
         "den-ml den-acct: Ada Lovelace@ada",
         "den-hr: ",
         "den-mi: Sessions",
         "form post /out: csrf | Sign out",
       ]);
-      // Opened by a click: focus on its first entry, and ↓ moves on.
       await expect(focused(p)).resolves.toBe("#sessions");
       await p.keyboard.press("ArrowDown");
       await expect(
         p.evaluate(() => document.activeElement?.textContent),
       ).resolves.toBe("Sign out");
-      // Esc closes it; focus goes back to the entry.
       await p.keyboard.press("Escape");
       await expect(menu.count()).resolves.toBe(0);
       await expect(btn.getAttribute("aria-expanded")).resolves.toBe("false");
       await expect(focused(p)).resolves.toBe("den-account");
-      // A press outside closes it.
       await btn.click();
       await expect(menu.count()).resolves.toBe(1);
       await p.mouse.click(900, 500);
       await expect(menu.count()).resolves.toBe(0);
-      // Sign out posts the form, with no script of the host's.
       posts.length = 0;
       await btn.focus();
       await p.keyboard.press("Enter");
@@ -1129,7 +1053,6 @@ for (const engine of ["chromium", "webkit"]) {
             .map((a) => a.textContent),
         );
       await ws.click();
-      // More than 6 entries: the field is first, and has the focus.
       await expect(field.count()).resolves.toBe(1);
       await expect(
         menu.evaluate((m) => m.firstElementChild?.matches("input.den-mfilter")),
@@ -1139,7 +1062,6 @@ for (const engine of ["chromium", "webkit"]) {
         "Filter Project",
       );
       await expect(focused(p)).resolves.toBe("den-scope-ws-menu-filter");
-      // The field looks like the host's menu fields.
       await expect(
         field.evaluate((e) => {
           const c = getComputedStyle(e);
@@ -1162,27 +1084,22 @@ for (const engine of ["chromium", "webkit"]) {
       ]);
       await p.keyboard.type("iv");
       await expect(shown()).resolves.toEqual(["River"]);
-      // ↓ goes to the first entry shown; ↑ from it, back to the field.
       await p.keyboard.press("ArrowDown");
       await expect(focused(p)).resolves.toBe("#river");
       await p.keyboard.press("ArrowUp");
       await expect(focused(p)).resolves.toBe("den-scope-ws-menu-filter");
-      // Nothing matches: a line says so.
       await p.keyboard.type("zz");
       await expect(shown()).resolves.toEqual([]);
       await expect(
         menu.locator(".den-mnote:not([hidden])").textContent(),
       ).resolves.toBe("No match");
-      // Esc clears the field first, and the menu stays.
       await p.keyboard.press("Escape");
       await expect(field.inputValue()).resolves.toBe("");
       await expect(menu.isVisible()).resolves.toBe(true);
       await expect(shown()).resolves.toHaveLength(8);
-      // Esc again closes it; focus goes back to the crumb.
       await p.keyboard.press("Escape");
       await expect(menu.isVisible()).resolves.toBe(false);
       await expect(focused(p)).resolves.toBe("den-scope-ws");
-      // Enter takes the first entry shown.
       await ws.click();
       await p.keyboard.type("orch");
       await p.keyboard.press("Enter");
@@ -1201,7 +1118,6 @@ for (const engine of ["chromium", "webkit"]) {
         await p.context().close();
         return n;
       };
-      // Two entries: none. Eight: one. A threshold of 1 on two: one.
       await expect(count("")).resolves.toBe(0);
       await expect(count("?many")).resolves.toBe(1);
       await expect(count("?filter=1")).resolves.toBe(1);
@@ -1234,13 +1150,11 @@ for (const engine of ["chromium", "webkit"]) {
           });
           return r.violations.map((v) => v.id);
         }, sel);
-      // A crumb's 8 entries, open.
       await p.locator("#den-scope-ws").click();
       await expect(
         p.locator("#den-scope-ws-menu input.den-mfilter").count(),
       ).resolves.toBe(1);
       await expect(axeOn("#den-scope-ws-menu")).resolves.toEqual([]);
-      // The field names the list it filters.
       const list = await p
         .locator("#den-scope-ws-menu input.den-mfilter")
         .getAttribute("aria-controls");
@@ -1248,7 +1162,6 @@ for (const engine of ["chromium", "webkit"]) {
         "menu",
       );
       await p.keyboard.press("Escape");
-      // A host's own menu through attachMenuFilter.
       await p.evaluate(() =>
         (window as unknown as { hostMenu: () => void }).hostMenu(),
       );
@@ -1276,17 +1189,14 @@ for (const engine of ["chromium", "webkit"]) {
             .map((x) => x.textContent),
         ),
       ).resolves.toEqual(["Beta", "Zeta", "Eta"]);
-      // Esc clears first, and the host's own Esc does not run.
       await p.keyboard.press("Escape");
       await expect(
         menu.locator("input.den-mfilter").inputValue(),
       ).resolves.toBe("");
       await expect(menu.count()).resolves.toBe(1);
-      // Esc again: the host's onClose, not its own key.
       await p.keyboard.press("Escape");
       await expect(menu.count()).resolves.toBe(0);
       await expect(focused(p)).resolves.toBe("host-btn");
-      // Enter takes the first shown.
       await p.evaluate(() =>
         (window as unknown as { hostMenu: () => void }).hostMenu(),
       );
@@ -1301,10 +1211,6 @@ for (const engine of ["chromium", "webkit"]) {
     });
   });
 
-  // issue 303: the search sits in a fixed slot, the same in every product,
-  // whatever the host's words or chips; Report, the bell, the version and
-  // ◐ stay pinned to the right edge; the crumbs give way first (the last
-  // one kept), then the install name; nothing overflows the bar.
   describe(`issue 303 the search's fixed slot (${engine})`, () => {
     const measure = (p: Page) =>
       p.evaluate(() => {
@@ -1324,8 +1230,6 @@ for (const engine of ["chromium", "webkit"]) {
         const first = top.querySelector(
           ".den-chips > *:not(.den-end), .den-end > *",
         );
-        // What shows: a chip clipped by its group counts from the group's
-        // left edge.
         const group = top.querySelector(".den-end");
         const gl = group ? group.getBoundingClientRect().left : -1e9;
         const chipX = [...top.querySelectorAll<HTMLElement>(".den-chips *")]
@@ -1348,7 +1252,6 @@ for (const engine of ["chromium", "webkit"]) {
             if (!k || !v || v === k) return false;
             return (
               k.getBoundingClientRect().width > 1 &&
-              // Its floor (about 4ch): a few letters and "…", not "…" alone.
               v.getBoundingClientRect().width < 24
             );
           })
@@ -1361,7 +1264,6 @@ for (const engine of ["chromium", "webkit"]) {
           version: r("#version-pill"),
           appearance: r("#appearance-btn"),
           overflow: top.scrollWidth > top.clientWidth + 1,
-          // The gap from ⌕ to the first chip after it.
           gap: Math.round(Math.min(...chipX) - ic.right),
           firstChip: !!first,
           lastCrumb: last
@@ -1394,15 +1296,11 @@ for (const engine of ["chromium", "webkit"]) {
       }
       for (const [k, m] of Object.entries(got)) {
         expect([k, m.search]).toEqual([k, [464, 304]]);
-        // Pinned right: where the short names put them.
         for (const it of ["report", "bell", "version", "appearance"] as const)
           expect([k, it, m[it]]).toEqual([k, it, got.short![it]]);
         expect([k, m.overflow]).toEqual([k, false]);
-        // A visible gap between ⌕ and the first chip.
         expect(m.gap).toBeGreaterThanOrEqual(12);
       }
-      // Long names: the last crumb is kept whole; a long one before it
-      // ends in an ellipsis.
       for (const k of ["?long", "?long&chips"])
         expect([k, got[k]!.lastCrumb]).toEqual([
           k,
@@ -1422,7 +1320,6 @@ for (const engine of ["chromium", "webkit"]) {
           const p = await open(b, q, w);
           const m = await measure(p);
           await p.context().close();
-          // ⌕ to the first chip: a clear gap, never an overlap.
           expect([w, q, m.gap >= 12]).toEqual([w, q, true]);
           expect([w, q, m.overflow]).toEqual([w, q, false]);
         }
@@ -1440,10 +1337,6 @@ for (const engine of ["chromium", "webkit"]) {
         }
     });
 
-    // The lead's rule (issue 303): the search never moves. Its x is a
-    // function of the viewport only (searchSlot), the same in any host at
-    // every width; when the bar is short the right group gives way (the
-    // host's chips, then the version's text), never Report, bell or ◐.
     it("at 1100, 960 and 800 the search sits at searchSlot's x in any host; Report, bell and ◐ keep their size", async () => {
       const b = browsers[engine];
       if (!b) return;
@@ -1463,12 +1356,9 @@ for (const engine of ["chromium", "webkit"]) {
         }
         for (const [k, m] of Object.entries(got)) {
           expect([w, k, m.search]).toEqual([w, k, [slot.x, slot.w]]);
-          // Anchored from the right: the same x and width in any host,
-          // the version in its fixed slot.
           for (const it of ["report", "bell", "version", "appearance"] as const)
             expect([w, k, it, m[it]]).toEqual([w, k, it, got.short![it]]);
           expect([w, k, m.version![1]]).toEqual([w, k, versionSlotW(w)]);
-          // A crumb's value outlasts its label.
           expect([w, k, m.crumbsLabelOnly]).toEqual([w, k, []]);
           expect([w, k, m.overflow]).toEqual([w, k, false]);
           expect([w, k, m.gap >= 12]).toEqual([w, k, true]);
@@ -1539,11 +1429,7 @@ for (const engine of ["chromium", "webkit"]) {
     });
   });
 
-  // Issue 303: on a touch screen every top-bar control takes a 44px tap
-  // (an ::after hit area: the look is the same) and the key hints hide.
   describe(`issue 303 touch targets (${engine})`, () => {
-    // The kit's two touch rules for any host element: .den-hit (a 44px
-    // tap on touch, nothing without) and .den-kbd (hidden on touch).
     const hostTouch = (p: Page) =>
       p.evaluate(() => {
         const main = document.getElementById("den-content")!;
@@ -1585,7 +1471,6 @@ for (const engine of ["chromium", "webkit"]) {
       expect(noTouch.edges).toEqual([false, false, false, false]);
       expect(noTouch.kbd).toBe(true);
       if (engine !== "webkit") return;
-      // Same look: the button's own box is unchanged.
       expect(onTouch.box).toEqual(noTouch.box);
       expect(onTouch.edges).toEqual([true, true, true, true]);
       expect(onTouch.kbd).toBe(false);
@@ -1633,7 +1518,6 @@ for (const engine of ["chromium", "webkit"]) {
               hit?.closest<HTMLElement>(".den-top button, .den-top a[href]") ??
               null;
             if (owner === c) continue;
-            // Where two neighbours' 44px boxes overlap, either may take it.
             if (owner && controls.includes(owner) && inBox(owner, x, y))
               continue;
             misses.push(
@@ -1654,7 +1538,6 @@ for (const engine of ["chromium", "webkit"]) {
       expect(got.kbd).toBe(0);
       const touchShot = await t.locator(".den-top").screenshot();
       await t.context().close();
-      // The same bar without touch, its key hints hidden: the same pixels.
       const m = await open(b, "?chips", 390, false);
       await m.addStyleTag({
         content:
@@ -1665,15 +1548,9 @@ for (const engine of ["chromium", "webkit"]) {
       expect(touchShot.equals(mouseShot)).toBe(true);
     });
 
-    // Issue 898: on a touch screen the bar's 44px tap target is drawn with
-    // ::after on its links and buttons. A crumb menu's row is a link in the
-    // bar, and its ✓ is its own ::after: the tap target must not take it.
     it("on touch, a crumb menu's ✓ stays at the end of its row's line (issue 898)", async () => {
       const b = browsers[engine];
       if (!b || engine !== "webkit") return;
-      // The touch target that moved the ✓ applies at any width on a coarse
-      // pointer. Under 944 px the search gives way before the crumbs (issue
-      // 981), so a tablet's 768 and 820 reach the crumb too.
       for (const [query, width] of [
         ["", 820],
         ["", 1024],
@@ -1707,15 +1584,11 @@ for (const engine of ["chromium", "webkit"]) {
         );
         const at = `${query || "plain"} at ${width}`;
         expect([at, row.mark]).toEqual([at, expect.stringMatching(/✓/)]);
-        // In the row's own line: not lifted out by the tap target's
-        // absolute, centred box.
         expect([at, row.position, row.transform]).toEqual([
           at,
           "static",
           "none",
         ]);
-        // One line: the row is its label plus padding (a 44px row on
-        // touch keeps the label's line; the ✓ adds no second line).
         expect(row.labelH).toBeLessThan(row.rowH);
         expect(row.labelRight).toBeLessThan(row.rowRight - 8);
         await t.context().close();

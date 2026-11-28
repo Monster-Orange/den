@@ -1,16 +1,3 @@
-/**
- * Guard-behavior tests for make/journeys.mk (plan: jrn-pilot-journeys/
- * add-make-targets).
- *
- * The root Makefile sets `env ?= local`, which would silently point
- * journeys at local — journeys targets therefore REQUIRE env=<name> on the
- * command line ($(origin env) == "command line") and fail fast with a clear
- * message otherwise. (Model configuration is enforced by the runner per
- * journey — spec `model` field or JOURNEYS_MODEL override — not by make.)
- *
- * Both invocations below fail BEFORE any `npx tsx` line runs, so these
- * tests never touch the SDK, a browser, or a live stack.
- */
 
 import { describe, expect, it } from "@jest/globals";
 import { execFile } from "child_process";
@@ -20,7 +7,6 @@ const execFileAsync = promisify(execFile);
 
 const REPO_ROOT = process.cwd();
 
-/** Env for spawned make: no `env` variable, no JOURNEYS_MODEL. */
 function scrubbedEnv(): NodeJS.ProcessEnv {
   const copy = { ...process.env };
   delete copy.env;

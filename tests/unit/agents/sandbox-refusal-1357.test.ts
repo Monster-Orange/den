@@ -1,8 +1,3 @@
-/**
- * Issue 1357: a Bash call that succeeded gets the refusal note only for
- * what it wrote to stderr, never for its ordinary output: a `git diff` or
- * `cat` of a file that names the error refused nothing.
- */
 import { describe, expect, it } from "@jest/globals";
 import {
   REFUSAL_NOTE,
@@ -11,7 +6,6 @@ import {
 
 const IN = { DEN_AGENT_SANDBOX: "1" } as NodeJS.ProcessEnv;
 
-/** The note a Bash call that succeeded with `out` gets in the sandbox. */
 const noteFor = (out: { stdout: string; stderr: string }) =>
   refusalNote(
     {

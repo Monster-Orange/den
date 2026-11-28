@@ -1,9 +1,3 @@
-/**
- * Vision 11-22: an issue (897) closed itself through a commit's closing
- * keyword, with no proof it worked. In Den an issue closes only with a
- * live-proof comment, so a pull request's title, body or commits may not
- * carry a GitHub closing keyword ("Fixes #N"). They say "Refs #N".
- */
 import { describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
 import * as fs from "fs";
@@ -12,7 +6,6 @@ import * as path from "path";
 
 const SCRIPT = path.join(process.cwd(), "scripts", "no-close-keywords.mjs");
 
-/** closingRefs, run in node (jest here does not load .mjs). */
 function closingRefs(text: string): string[] {
   const r = spawnSync(
     "node",
@@ -82,11 +75,6 @@ describe("the CI check", () => {
     ).toBe(0);
   });
 
-  // Builder 2, 11-22: a release PR (next/queue into main) carries commits that
-  // came before the rule, and history is never rewritten. Commits on another
-  // shared branch, or older than the commit that added this script, are not
-  // checked; the PR's own head branch never counts as shared, so a fresh
-  // release/x branch can't skip its own commits.
   describe("history", () => {
     const at = (iso: string) => ({
       GIT_COMMITTER_DATE: iso,
@@ -158,7 +146,6 @@ describe("the CI check", () => {
         "release/0.4.86",
       );
       expect(r.status).toBe(0);
-      // The old commit, the check's own and the landed one: all on next/*.
       expect(r.stdout).toContain(
         "3 commits already on a shared branch, not checked",
       );

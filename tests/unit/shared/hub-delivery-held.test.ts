@@ -1,11 +1,3 @@
-/**
- * Issue 271: Hub's push when an owner decides a change an agent asked for
- * (a new Hub project): top-level kind "held", thread.kind "held",
- * reply_with []. The agent gets its own words for it (not "something Den
- * doesn't know"), Hub's lines quoted ("New project <name>: <url>",
- * "slug: <slug>"), and Den reads every waiting create again at once, so a
- * project links on its own. Fake Hub, fake agents. Invented names only.
- */
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";

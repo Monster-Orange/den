@@ -1,9 +1,3 @@
-/**
- * `gate run` starts its command through a shim that waits for
- * a line on fd 3, sent once the command's group is recorded. Then it
- * becomes the command (the same pid, group and start time). If gate run
- * is gone before it sends the line, the command never runs.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import { spawn } from "child_process";
 import * as fs from "fs";
@@ -54,7 +48,6 @@ function held(cmd: string, args: string[]) {
       h.go.end("go\n");
       expect(await h.done).toBe(0);
       expect(fs.existsSync(mark)).toBe(true);
-      // exec kept the pid the group was recorded under
       expect(h.out().trim()).toBe(`${h.k.pid}|a b|$HOME`);
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });

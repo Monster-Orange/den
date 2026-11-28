@@ -1,14 +1,3 @@
-/**
- * AG-17.1, bring in a conversation: `agents import` and its routes list
- * Claude Code's own conversations for a workspace's folder, and bring one
- * in as a Den agent with the runtime's resume (`--resume <id>`), in the
- * folder it ran in, under Den's token. One writer only: a conversation
- * written in the last minute is refused. An agent's token can't bring one
- * in unless mcp.actions lists agent_import.
- *
- * A real host on a temp socket with a scripted PTY: nothing runs, and the
- * `claude` shim must never run. A temp CLAUDE_CONFIG_DIR, never ~/.claude.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as http from "http";
@@ -41,7 +30,6 @@ afterEach(async () => {
 
 const TOKEN = "0f1e2d3c-aaaa-bbbb-cccc-000000000001";
 
-/** A Claude Code transcript that ran in `cwd`, last written `ageMs` ago. */
 function conversation(
   r: Rig,
   cwd: string,
@@ -64,8 +52,6 @@ function conversation(
 const agents = (r: Rig, ...args: string[]) => cmdAgents(args, r.deps);
 
 describe("agents import (CLI)", () => {
-  // Vision 11-13, live: agents brought in before their project was set to
-  // auto restarted with --permission-mode default.
   it("den#48: one brought in follows its project's mode later: import, then the project set, then a restart and a resume", async () => {
     const r = await rig();
     r.deps.stopWaitMs = 3_000;
@@ -136,7 +122,6 @@ describe("agents import (CLI)", () => {
     expect(r.made[0].args.slice(0, 2)).toEqual(["--resume", TOKEN]);
     expect(r.made[0].args).not.toContain("--session-id");
     expect(r.made[0].opts.cwd).toBe(sub);
-    // Den's own token and MCP, as any agent it starts.
     expect(String(actorTokenOf(r.made[0].opts.env))).toMatch(/^den_at_/);
     expect(r.made[0].args).toContain("--mcp-config");
     const rec = readRecord(r.stateDir, "planner")!;
@@ -149,7 +134,6 @@ describe("agents import (CLI)", () => {
     expect(typeof rec.broughtInAt).toBe("string");
     expect(fs.existsSync(r.ran)).toBe(false);
 
-    // A normal agent afterwards: stop, resume continues the same one.
     expect(await agents(r, "stop", "planner")).toBe(0);
     r.made[0].exit(143);
     await settle();
@@ -157,7 +141,6 @@ describe("agents import (CLI)", () => {
     expect(r.made[1].args.slice(0, 2)).toEqual(["--resume", TOKEN]);
     expect(r.made[1].opts.cwd).toBe(sub);
 
-    // Its list row says which agent continues it; a second import refuses.
     r.out.length = 0;
     expect(await agents(r, "import", "-w", "north")).toBe(0);
     expect(r.out.join("\n")).toContain("agent planner");
@@ -203,7 +186,6 @@ describe("agents import (CLI)", () => {
     const hello = path.join(r.dir, "elsewhere", "hello");
     fs.mkdirSync(hello, { recursive: true });
     conversation(r, hello);
-    // What the workspaces file gives: north's folder, and its by-path repo.
     r.deps.workspaceFolders = (ws) =>
       ws === "north"
         ? {
@@ -230,7 +212,6 @@ describe("agents import (CLI)", () => {
       ),
     ).toBe(0);
     expect(r.made[0].opts.cwd).toBe(hello);
-    // Not another workspace's.
     r.out.length = 0;
     expect(await agents(r, "import", "-w", "south")).toBe(0);
     expect(r.out.join("\n")).not.toContain(TOKEN);
@@ -265,7 +246,6 @@ describe("agents import (CLI)", () => {
         "planner",
       ),
     ).toBe(1);
-    // AG-17.1: whose it is, by its folder (spec, dogfood on 0.4.14).
     expect(r.err.join("\n")).toContain(
       `This conversation belongs to ${r.wsDir("south")}, not to project north`,
     );
@@ -466,7 +446,6 @@ describe("the routes", () => {
   });
 });
 
-/** A transcript with a prompt and answers (AG-17.1c): `model`, MCP tools. */
 function answered(
   r: Rig,
   cwd: string,
@@ -495,7 +474,6 @@ function answered(
   fs.utimesSync(file, t, t);
 }
 
-/** A persona of its own pack, with `extra` front matter. */
 function ownPersona(r: Rig, name: string, extra: string): void {
   const packs = path.join(r.dir, "personas");
   fs.mkdirSync(packs, { recursive: true });
@@ -576,7 +554,6 @@ describe("AG-17.1c: Bring in keeps the conversation's model, and says what chang
 
   it("the list: its model, the servers it won't have (not Den's own), and a suggested persona", async () => {
     const r = await rig();
-    // The latest agent that worked in north's folder was a reviewer.
     expect(
       await agents(r, "start", "-w", "north", "--persona", "reviewer"),
     ).toBe(0);
@@ -597,7 +574,6 @@ describe("AG-17.1c: Bring in keeps the conversation's model, and says what chang
       lost: ["linear"],
       suggest: "reviewer",
     });
-    // Suggested, never submitted: nothing was brought in.
     expect(r.made).toHaveLength(1);
   });
 

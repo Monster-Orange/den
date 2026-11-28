@@ -1,34 +1,3 @@
-/**
- * den-ui, issues 554, 555 and 556: three pieces, in a browser, on a bare page built from the
- * kit's own files (Chromium, headless; the page's clock is faked):
- *
- * 1. The general button (issue 556): `.den-btn` from button.css, outside
- *    any frame. Secondary, primary and small, disabled and a link look
- *    exactly as Den's own rules drew them before the move (DEN_RULES
- *    below, copied from Den's frame script), in light and dark; a visible
- *    focus ring; a 44px tap on a phone, the look unchanged.
- * 2. The settings on/off row (issue 554): Space ticks it; Save calls the
- *    host's onSave with the box's state; "Saving…" past 400 ms, then
- *    "Saved" or the error, said politely; focus stays on Save; a change
- *    after Saved clears it. Read-only: nothing to press. Light and dark
- *    at 1280 and 390, AA text, 44px targets at 390, no sideways scroll.
- * 3. The page action menu (issue 555): More ▾ opens on Enter, ↓ or ↑;
- *    ↑ ↓ Home End move through every item, a disabled one too (it says
- *    why); a disabled item does nothing; a pick calls onSelect and closes;
- *    Esc closes; focus goes back to More. Light and dark at 1280 and 390,
- *    44px rows at 390, the menu kept in the window.
- * 4. The kit's own menus (◐ ▾) look as they did before menuRowHtml was
- *    exported: every row's computed style and height, light and dark,
- *    against fixtures/kit-menu-popovers.json (taken from the kit before
- *    the export, with DEN_UI_CAPTURE_MENU=1).
- *
- * DEN_SKIP_BROWSER_TESTS=1 skips it.
- *
- * @visual-reference tests/unit/den-ui/fixtures/visual-env.json
- * (issue 1527): it compares against stored references, so the gate runs it
- * only on a box whose browser matches that record of where they were taken.
- * Its capture writes the record.
- */
 import { visualOff } from "../helpers/visual-guard.js";
 import {
   visualEnvOf,
@@ -64,11 +33,6 @@ afterAll(async () => {
 const skip = () => !browser;
 const VISUAL_RECORD = "tests/unit/den-ui/fixtures/visual-env.json";
 
-/**
- * Den's own button rules, as its frame script drew them before the kit had
- * a general button, with issue 673's: the second product's shipped button
- * (its words and icon in a row, 6px apart; its danger).
- */
 const DEN_RULES = `
 .den-btn { border: 1px solid var(--border); background: var(--surface); border-radius: var(--radius-button);
   padding: 6px 12px; cursor: pointer; font: inherit; font-weight: 500; white-space: nowrap; color: var(--text);
@@ -265,7 +229,6 @@ const PROPS = [
   "position",
 ];
 
-/** Each element's computed PROPS and its height, by a key. */
 function styles(p: Page, sel: string, props = PROPS) {
   return p.evaluate(
     ([s, ps]) =>
@@ -284,7 +247,6 @@ function styles(p: Page, sel: string, props = PROPS) {
   );
 }
 
-/** WCAG contrast of an element's text on the first opaque background under it. */
 function contrastOf(p: Page, sel: string) {
   return p.evaluate((s) => {
     const rgb = (c: string) =>
@@ -315,7 +277,6 @@ function contrastOf(p: Page, sel: string) {
 const noSideways = (p: Page) =>
   p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
 
-// ── 1. the general button ────────────────────────────────────────────────
 
 describe("the general button (button.css)", () => {
   it.each(["light", "dark"])(
@@ -326,13 +287,10 @@ describe("the general button (button.css)", () => {
       const kit = await open({ look: "kit", mode });
       const want = await styles(den, ".den-btn");
       const have = await styles(kit, ".den-btn");
-      // Issue 673: danger is the eighth.
       expect(want.length).toBe(8);
       expect(have).toEqual(want);
-      // Hover, too.
       for (const p of [den, kit]) await p.hover("#b-sec");
       expect(await styles(kit, "#b-sec")).toEqual(await styles(den, "#b-sec"));
-      // Primary is the accent fill, secondary the surface: not one look.
       const [sec, pri] = [have[0]!, have[1]!];
       expect(pri["background-color"]).not.toBe(sec["background-color"]);
       await den.context().close();
@@ -392,7 +350,6 @@ describe("the general button (button.css)", () => {
   });
 });
 
-// ── 2. the settings on/off row ───────────────────────────────────────────
 
 const rowState = (p: Page) =>
   p.evaluate(() => {
@@ -417,7 +374,6 @@ describe("the settings on/off row (setting-row.js)", () => {
     ).toBe(true);
     await p.keyboard.press("Enter");
     expect(await saves(p)).toEqual([false]);
-    // A quick save never shows Saving….
     expect(await rowState(p)).toBe("idle|");
     await p.clock.runFor(20);
     expect(await rowState(p)).toBe("saved|Saved");
@@ -426,7 +382,6 @@ describe("the settings on/off row (setting-row.js)", () => {
         document.activeElement!.hasAttribute("data-den-setrow-save"),
       ),
     ).toBe(true);
-    // A change after Saved clears it.
     await p.click("#downloads-cb");
     expect(await rowState(p)).toBe("idle|");
     await p.context().close();
@@ -443,11 +398,9 @@ describe("the settings on/off row (setting-row.js)", () => {
     expect(await rowState(p)).toBe("idle|");
     await p.clock.runFor(20);
     expect(await rowState(p)).toBe("saving|Saving…");
-    // Busy: Save says so, and a second press does nothing.
     expect(
       await p.getAttribute("[data-den-setrow-save]", "aria-disabled"),
     ).toBe("true");
-    // (force: Playwright won't press what says it is disabled.)
     await p.click("[data-den-setrow-save]", { force: true });
     expect(await saves(p)).toEqual([true]);
     await p.clock.runFor(700);
@@ -460,7 +413,6 @@ describe("the settings on/off row (setting-row.js)", () => {
       return `${s.getAttribute("role")}|${s.getAttribute("aria-live")}`;
     });
     expect(live).toBe("status|null");
-    // row.set() draws a state the host decides.
     await p.evaluate(() =>
       (window as unknown as { row: { set(s: string): void } }).row.set("saved"),
     );
@@ -574,7 +526,6 @@ describe("the settings on/off row (setting-row.js)", () => {
       });
 });
 
-// ── 3. the page action menu ──────────────────────────────────────────────
 
 const focused = (p: Page) =>
   p.evaluate(() => {
@@ -616,7 +567,6 @@ describe("the page action menu (hydratePageMenu)", () => {
     await p.keyboard.press("Escape");
     expect(await p.getAttribute("#more", "aria-expanded")).toBe("false");
     expect(await focused(p)).toBe("more");
-    // ↑ opens it on the last item.
     await p.keyboard.press("ArrowUp");
     expect(await focused(p)).toBe("more-end");
     await p.context().close();
@@ -668,7 +618,6 @@ describe("the page action menu (hydratePageMenu)", () => {
     await p.keyboard.press(" ");
     expect(await picked(p)).toEqual(["edit:own", "copy"]);
     expect(await focused(p)).toBe("more");
-    // A click outside closes it, and focus stays where it went.
     await p.click("#more");
     await p.mouse.click(5, 5);
     expect(await p.$("#more-menu")).toBe(null);
@@ -735,7 +684,6 @@ describe("the page action menu (hydratePageMenu)", () => {
         });
         for (const sel of ["#more-edit", "#more-dl-note", "#more-pause-note"])
           expect([sel, (await contrastOf(p, sel)) >= 4.5]).toEqual([sel, true]);
-        // A disabled item doesn't light up under the pointer.
         await p.hover("#more-dl");
         const hover = await p.evaluate(
           () =>
@@ -762,7 +710,6 @@ describe("the page action menu (hydratePageMenu)", () => {
       });
 });
 
-// ── 4. the kit's own menus, unchanged ────────────────────────────────────
 
 const POP_PROPS = [
   "display",
@@ -783,11 +730,6 @@ const POP_PROPS = [
   "white-space",
 ];
 
-/**
- * One spelling for the system face. The token names BlinkMacSystemFont;
- * Chromium on macOS reports it back as "system-ui", Chromium on Linux keeps
- * the name. The same face either way, so the stored look matches on both.
- */
 function oneFontName(v: unknown): unknown {
   return JSON.parse(
     JSON.stringify(v).replace(/\\"system-ui\\"/g, "BlinkMacSystemFont"),
@@ -797,8 +739,6 @@ function oneFontName(v: unknown): unknown {
 describe("the kit's own menus look as they did (◐ ▾)", () => {
   it("every row's style and height, light and dark, at 1280 and 390", async () => {
     if (skip()) return;
-    // Issue 1527: the stored rows compare only in the browser they were
-    // taken on (the rest of this file compares live renders, anywhere).
     if (!CAPTURE && (await visualOff(browser!, VISUAL_RECORD))) return;
     const got: Record<string, unknown> = {};
     for (const mode of ["light", "dark"])
@@ -814,7 +754,6 @@ describe("the kit's own menus look as they did (◐ ▾)", () => {
       }
     if (CAPTURE) {
       fs.writeFileSync(POPOVERS, JSON.stringify(got, null, 1) + "\n");
-      // Issue 1527: the record of the browser they were taken on.
       if (browser)
         writeVisualEnv(path.dirname(POPOVERS), await visualEnvOf(browser));
       return;

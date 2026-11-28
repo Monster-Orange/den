@@ -1,14 +1,3 @@
-/**
- * Issue 750 (Reached, Den's half): an agent whose Hub tools failed to load
- * can't answer in Hub. Den holds Hub's deliveries for it and says why:
- * - `held` with reason `hub_tools_unavailable`, only when Hub lists the
- *   feature `deliveries.ack_held`;
- * - else `queued` with the same reason (an older Hub refuses `held`);
- * - once its tools load (a restart), the delivery is typed and acked
- *   `delivered` as before;
- * - Den's own items (a relayed message) are never held for it.
- * Fake Hub, fake agents. Invented names only.
- */
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -55,7 +44,6 @@ const dv = (id: string) => ({
 function setup(o: {
   ackHeld: boolean;
   tools: boolean | null;
-  /** Issue 1311: its person's draft holds it. */
   draft?: boolean;
 }) {
   const acks: { id: string; state: string; reason?: unknown }[] = [];
@@ -200,7 +188,6 @@ describe("issue 750: an agent whose Hub tools failed to load", () => {
     expect(s.of("d1")).toEqual([
       { id: "d1", state: "held", reason: "hub_tools_unavailable" },
     ]);
-    // The pane says 1 waits on the draft: the relayed message, not Hub's.
     expect(s.loop.waitingOnDraft("ag-1")).toBe(1);
   });
 });

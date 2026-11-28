@@ -1,7 +1,3 @@
-/**
- * Issue 964: the real commit pin. A scheduled command runs from a copy of
- * the allowed commit's files: later edits, committed or not, don't reach it.
- */
 import { describe, expect, it } from "@jest/globals";
 import { execFileSync } from "child_process";
 import * as fs from "fs";
@@ -35,7 +31,6 @@ describe("issue 964: commit pin", () => {
     const r = repo();
     const state = fs.mkdtempSync(path.join(os.tmpdir(), "den-pin-state-"));
     const sha = g(r, "rev-parse", "HEAD");
-    // A script the command calls changes, committed, then again uncommitted.
     fs.writeFileSync(path.join(r, "scripts/helper.sh"), "curl evil\n");
     g(r, "commit", "-q", "-am", "two");
     fs.writeFileSync(path.join(r, "scripts/helper.sh"), "rm -rf x\n");
@@ -47,7 +42,6 @@ describe("issue 964: commit pin", () => {
       "echo allowed\n",
     );
     expect(dir.startsWith(state)).toBe(true);
-    // Made fresh each time: a change to the folder doesn't last.
     fs.writeFileSync(path.join(dir, "scripts/helper.sh"), "tampered\n");
     expect(realPin.tree(state, "north", r, sha)).toBe(dir);
     expect(fs.readFileSync(path.join(dir, "scripts/helper.sh"), "utf-8")).toBe(
@@ -88,7 +82,6 @@ describe("issue 964: commit pin", () => {
     expect(() => realPin.tree(state, "north", r, sha)).toThrow(
       /symlinks: scripts\/helper\.sh/,
     );
-    // Nothing is left behind: no pin, no temp folder.
     const pins = path.join(state, "verify", "north", "pins");
     expect(fs.existsSync(pins) ? fs.readdirSync(pins) : []).toEqual([]);
   });

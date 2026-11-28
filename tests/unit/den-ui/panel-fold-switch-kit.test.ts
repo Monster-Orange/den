@@ -1,20 +1,3 @@
-/**
- * den-ui: the panel fold toggle (issue 548), the folded panel's edge strip
- * (issue 549) and the switch (issue 551), the checks that need no browser:
- *
- *   - the markup each builder draws: tags, classes, roles, aria, ids;
- *   - data only: the toggle and the strip take no words; their words are
- *     the kit's, in en, es and ja (the FINAL table), and a host's "label",
- *     "title" or "aria-label" is not used;
- *   - the switch's label and help are the host's own text (its setting's
- *     name), escaped; the switch adds no words of its own;
- *   - a count of 0 draws no count; a count says what it counts with the
- *     kit's badge words; any other `what` is dropped;
- *   - the files name no product.
- *
- * The browser half (keyboard, focus, callbacks, sizes at 1280 and 390,
- * light and dark) is panel-fold-switch-kit.browser.test.ts.
- */
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -30,7 +13,6 @@ const { kitT } = strings as unknown as {
   kitT: (l: string, k: string, v?: object) => string;
 };
 
-/** The attributes of the first `<tag …>` in `html`. */
 function attrs(html: string, tag: string): Record<string, string> {
   const m = html.match(new RegExp(`<${tag}\\b([^>]*)>`));
   if (!m) return {};
@@ -69,7 +51,6 @@ describe("panel fold toggle (issue 548): foldToggleHtml", () => {
       "aria-controls": "side",
       "data-den-fold": "",
     });
-    // The icon is aria-hidden: the word names the button.
     expect(h).toMatch(
       /^<button[^>]*><svg viewBox="0 0 24 24" aria-hidden="true">.*<\/svg><span class="den-fold-word">Panel<\/span><\/button>$/,
     );
@@ -130,7 +111,6 @@ describe("edge strip (issue 549): edgeStripHtml", () => {
       "aria-controls": "side",
       "data-den-strip-show": "",
     });
-    // The count: the number seen, its words heard.
     expect(h).toContain(
       '<span class="den-strip-n" data-den-strip-n><span aria-hidden="true">2</span><span class="den-strip-sr">2 open</span></span>',
     );
@@ -194,7 +174,6 @@ describe("switch (issue 551): switchHtml", () => {
       "aria-labelledby": "s1-label",
       "data-den-switch": "",
     });
-    // Named by the label alone: the help is its description, not its name.
     expect(h).toContain(
       '<span class="den-switch-label" id="s1-label">Show notes</span>',
     );

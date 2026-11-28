@@ -1,11 +1,3 @@
-/**
- * Issue 110, Coach Apply (mock v3, in Hub, Den project): the bell's card.
- *   - Apply's held write carries a Coach block Den builds from the stored
- *     finding (kind, persona, the finding's numbers), never from a request;
- *   - the queue keeps a checked copy, and Needs you passes it on;
- *   - the bell draws one card: who asks, the finding it came from, Change,
- *     Why, whether it is reversible, then Allow and Deny.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import type * as http from "http";
 import {

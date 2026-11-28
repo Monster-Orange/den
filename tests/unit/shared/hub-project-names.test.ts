@@ -1,10 +1,3 @@
-/**
- * 0.4.45: a project linked to Hub shows Hub's name, and a rename in Hub
- * reaches Den without a restart. Den asks Hub for its projects at start,
- * on connect and every hub.names_check_seconds (default 300), and rewrites
- * a link whose Hub name or slug changed. A Hub project that is gone, or a
- * Hub that doesn't answer, changes nothing (doctor speaks to those).
- */
 import { describe, expect, it } from "@jest/globals";
 import type { HubProjectLink } from "../../../src/shared/hub/hub-project-link.js";
 import { refreshHubNames } from "../../../src/shared/hub/hub-project-names.js";
@@ -81,11 +74,6 @@ describe("Hub's names reach Den", () => {
   });
 });
 
-/**
- * Issue 167 (mock v6 A6): each check is recorded: when Hub last answered,
- * and when it last didn't, so the Name row can say Hub can't be reached
- * and how old the name is.
- */
 describe("the last check of Hub's names", () => {
   it("says whether Hub answered", async () => {
     const seen: boolean[] = [];

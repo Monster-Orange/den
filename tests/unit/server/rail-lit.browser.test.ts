@@ -1,15 +1,3 @@
-/**
- * 0.4.45: the rail lights Terminal or Agents by the pane in front, not by
- * the address. /agents?terminal=1 opens a shell and then drops terminal=1
- * from the address (it is used once), so the rail fell back to Agents
- * while a shell was in front, and a reload kept it so. Now: a shell in
- * front → Terminal; an agent, or nothing → Agents. And Terminal sits
- * below the server agent in the rail.
- *
- * The demo distribution with a session host in this process and a
- * scripted PTY: nothing really runs. Needs Playwright's chromium;
- * DEN_SKIP_BROWSER_TESTS=1 skips it.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import type { Browser, Page } from "playwright";
 import { signInPage } from "./helpers/signed-in.js";
@@ -58,7 +46,6 @@ async function open(next: string): Promise<Page> {
   return p;
 }
 
-/** The rail item lit (aria-current="page"), once it settles on `want`. */
 async function lit(p: Page, want: string): Promise<string> {
   try {
     await p.waitForSelector(
@@ -68,7 +55,7 @@ async function lit(p: Page, want: string): Promise<string> {
       },
     );
   } catch {
-    /* report what is lit instead */
+    /* empty */
   }
   return p.$$eval('.den-ni[aria-current="page"]', (xs) =>
     xs.map((x) => (x as HTMLElement).dataset.nav ?? "").join(","),

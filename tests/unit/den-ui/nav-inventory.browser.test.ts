@@ -1,40 +1,3 @@
-/**
- * Issue 95: the global nav inventory (packages/den-ui/inventory). Den's
- * top bar and rail, on Den's real server (the demo distribution), compared
- * element by element with the kit's reference: Den's nav as it was signed
- * off. At 1280 and 390, in Chromium and WebKit.
- *
- * The same spec runs in every product: a host imports collectNav and
- * compareNav and the reference files, and compares its own page. A
- * difference names the element, the property and both values.
- *
- * The comparer must not go blind: each red case below changes one thing on
- * the live page (the search field 3 px over, its corners, the bell gone,
- * two elements swapped, a font weight) and must fail on exactly that; a
- * change inside a host slot (Den's status chip) must pass; a theme token's
- * colour or a font-family changed fails: both products run in Den's "Den"
- * theme (NAV_THEME), so no colour or font is exempt.
- *
- * One browser build: the reference was taken on Playwright's image
- * NAV_BROWSER_IMAGE (its run-server, reached through DEN_PW_WS; CI's
- * den-ui-nav job starts the same image). With no DEN_PW_WS the suite
- * skips: a local browser lays text out a few px apart, and its boxes
- * can't match. On another build the comparer fails with "reference taken
- * on X, running on Y".
- *
- * Each red case compares the nav before and after its one change, both
- * against the reference, and asserts exactly the differences the change
- * added: nothing a machine's drift could add or hide.
- *
- * DEN_UI_NAV_CAPTURE=1 writes the reference instead of comparing (take it
- * again only on purpose: it is the look the nav must keep).
- * DEN_SKIP_BROWSER_TESTS=1 skips when no browser can start.
- *
- * @visual-reference packages/den-ui/inventory/reference/visual-env.json
- * (issue 1527): it compares against stored references, so the gate runs it
- * only on a box whose browser matches that record of where they were taken.
- * Its capture writes the record.
- */
 import { visualOff } from "../helpers/visual-guard.js";
 import {
   visualEnvOf,
@@ -66,7 +29,6 @@ import { DEN_HOST_SLOTS, referenceFile } from "./nav-inventory-helpers.js";
 import { launchBrowser } from "../helpers/browser.js";
 
 const CAPTURE = process.env.DEN_UI_NAV_CAPTURE === "1";
-/** Only the pinned image's run-server can match the reference. */
 const PINNED = !!process.env.DEN_PW_WS;
 const BROWSERS = ["chromium", "webkit"] as const;
 type BrowserName = (typeof BROWSERS)[number];
@@ -87,13 +49,11 @@ beforeAll(async () => {
   }
   try {
     const pw = await import("playwright");
-    // PINNED: DEN_PW_WS is set, so this connects and never launches.
     for (const b of BROWSERS) browsers[b] = await launchBrowser(pw[b]);
   } catch (err) {
     if (process.env.DEN_SKIP_BROWSER_TESTS === "1") return;
     throw err;
   }
-  // Issue 1527: compared only in the browser the references were taken on.
   if (!CAPTURE && browsers.chromium)
     envOff = await visualOff(
       browsers.chromium,
@@ -109,11 +69,9 @@ afterAll(async () => {
   });
 }, 90_000);
 
-/** Why this browser cannot compare the references, or "". */
 let envOff = "";
 const skip = (b: BrowserName) => !browsers[b] || !s || !!envOff;
 
-/** Den's /settings page, as the reference was taken: fixed version, fonts. */
 async function open(
   b: BrowserName,
   width: number,
@@ -128,15 +86,11 @@ async function open(
     try {
       localStorage.setItem("den-changelog-seen", "9.9.0");
     } catch {
-      /* none */
+      /* empty */
     }
   });
-  // The kit's font pin (./inventory): the faces the reference was taken
-  // with, the kit's own files.
   await pinNavFonts(ctx);
   await ctx.route("**/api/changelog", (r) => r.fulfill({ json: [] }));
-  // The reference's account: a signed-in person with a name, a login and
-  // a role (invented). The kit draws the name over @login.
   await ctx.route("**/api/session", async (route) => {
     const res = await route.fetch();
     const j = (await res.json()) as Record<string, unknown>;
@@ -192,12 +146,6 @@ async function open(
   return { p, ctx };
 }
 
-/**
- * Waits until the nav holds still: no transition or animation with an end
- * is running, and the top bar's and rail's markup and boxes read the same
- * on two animation frames in a row. Replaces a fixed settle time: it
- * returns as soon as the nav is drawn, and fails (at 10 s) if it never is.
- */
 async function navStill(p: Page): Promise<void> {
   await p.waitForFunction(
     () => {
@@ -231,7 +179,6 @@ function readRef(b: BrowserName, w: number): NavSnapshot {
   ) as NavSnapshot;
 }
 
-/** The nav, with the image and the theme the page really draws in. */
 async function snapOf(p: Page): Promise<NavSnapshot> {
   const theme = await p.evaluate(() =>
     fetch("/api/themes")
@@ -242,10 +189,6 @@ async function snapOf(p: Page): Promise<NavSnapshot> {
 }
 const id = (d: NavDiff) => `${d.key} ${d.property}`;
 
-/**
- * The differences `change` adds: the page's nav before and after it, each
- * compared with the reference; those already there before are dropped.
- */
 async function diffAfter(
   b: BrowserName,
   w: number,
@@ -255,7 +198,6 @@ async function diffAfter(
 ): Promise<NavDiff[]> {
   const { p, ctx } = await open(b, w, h);
   try {
-    // The default run: no theme token exempt.
     const o = { hostSlots: opts.hostSlots ?? DEN_HOST_SLOTS };
     const ref = readRef(b, w);
     const before = new Set(compareNav(await snapOf(p), ref, o).map(id));
@@ -270,17 +212,10 @@ async function diffAfter(
   }
 }
 
-/** The differences as "key property", sorted. */
 const ids = (d: NavDiff[]) => d.map(id).sort();
 
 const SEARCH = "#den-search";
 
-/**
- * What each red case must add, exactly (the same in both browsers): its
- * own change and what it moves, nothing else. Issue 303: the search and
- * the chips row sit in fixed slots, so a gone bell or a wider chip moves
- * neither.
- */
 const EXPECT: Record<string, string[]> = {
   move3: [
     "#den-search > kbd box.left",
@@ -291,7 +226,6 @@ const EXPECT: Record<string, string[]> = {
     "#den-search > span.den-search-ph box.right",
     "#den-search box.left",
     "#den-search box.right",
-    // Off its slot too (searchSlot, from the viewport alone).
     "#den-search slot.x",
   ],
   bell: [
@@ -305,7 +239,6 @@ const EXPECT: Record<string, string[]> = {
     "header.den-top > div.den-chips > button.den-rb > svg box.right",
     "header.den-top > div.den-chips > button.den-rb box.left",
     "header.den-top > div.den-chips > button.den-rb box.right",
-    // The host's chips' group (a box since 0.7.1) takes the room.
     "header.den-top > div.den-chips > div.den-end box.right",
   ],
   swap: [
@@ -356,7 +289,6 @@ for (const b of BROWSERS)
               referenceFile(b, w),
               JSON.stringify(snap, null, 1) + "\n",
             );
-            // Issue 1527: the record of the Chromium they were taken on.
             if (b === "chromium" && browsers.chromium)
               writeVisualEnv(
                 path.dirname(referenceFile(b, w)),
@@ -365,12 +297,8 @@ for (const b of BROWSERS)
             return;
           }
           const ref = readRef(b, w);
-          // Taken on the pinned image (the constant the README names).
           expect(ref.env.image).toBe(NAV_BROWSER_IMAGE);
-          // …in Den's "Den" theme, as Den draws its pages today.
           expect(ref.env.theme).toEqual(NAV_THEME);
-          // The search field and its parts are in the reference, styled.
-          // On a phone the field is its icon alone.
           const parts =
             w > 600
               ? [
@@ -390,7 +318,6 @@ for (const b of BROWSERS)
               compareNav(snap, ref, { hostSlots: DEN_HOST_SLOTS }),
             ),
           ).toBe("");
-          // 0.7.1: Den draws its account and search with the kit.
           expect(navWarnings(snap)).toEqual([]);
         } finally {
           await ctx.unrouteAll({ behavior: "ignoreErrors" });
@@ -400,12 +327,9 @@ for (const b of BROWSERS)
 
     if (CAPTURE) return;
 
-    // ── red cases: each one change, each must fail on exactly it ─────────
     const [W, H] = WIDTHS[0];
     const PH = `${SEARCH} > span.den-search-ph`;
 
-    // Issue 303: the search never moves: at widths with no reference,
-    // its box is checked against searchSlot alone.
     for (const vw of [1100, 960])
       it(`Den's search sits at searchSlot at ${vw}`, async () => {
         if (skip(b)) return;
@@ -413,7 +337,6 @@ for (const b of BROWSERS)
         try {
           const snap = await snapOf(p);
           expect(formatNavDiffs(searchSlotDiffs(snap))).toBe("");
-          // Den's numbers before the fix (397.5 at 1100) fail.
           const off = structuredClone(snap);
           off.elements.find((e) => e.key === SEARCH)!.box.x = 464;
           expect(searchSlotDiffs(off).map((d) => d.property)).toEqual([
@@ -486,7 +409,6 @@ for (const b of BROWSERS)
         s.querySelector(".den-search-ph")!.textContent = "Find anything…";
         s.setAttribute("aria-label", "Find anything");
       });
-      // The kit's words: one search in every product.
       expect(
         d.filter((x) => x.property === "name").map((x) => [x.key, x.actual]),
       ).toEqual([
@@ -504,9 +426,6 @@ for (const b of BROWSERS)
       expect(ids(d)).toEqual(EXPECT.kbdIcon);
     }, 60_000);
 
-    // ── host content (data-nav-role): the host's words and how many ──────
-    // Crumbs, rail pages, group headings and the brand's title are the
-    // host's: their count, text and width pass. The first of each role is still styled like the reference's.
 
     it("fails when a host restyles its first crumb (padding, colour)", async () => {
       if (skip(b)) return;
@@ -521,7 +440,6 @@ for (const b of BROWSERS)
       const props = new Set(d.map((x) => x.property));
       expect(props).toContain("style.padding-left");
       expect(props).toContain("style.color");
-      // Only styles, and only on the crumb: what it moves is allowed.
       expect(d.filter((x) => !x.property.startsWith("style."))).toEqual([]);
     }, 60_000);
 
@@ -538,7 +456,6 @@ for (const b of BROWSERS)
       const props = new Set(d.map((x) => x.property));
       expect(props).toContain("style.padding-top");
       expect(props).toContain("style.color");
-      // 2px taller: its height style says so (the box is in tolerance).
       expect(props).toContain("style.height");
       expect(
         d.filter((x) => !/^(style\.|box\.height$)/.test(x.property)),
@@ -578,8 +495,6 @@ for (const b of BROWSERS)
         },
       ],
       [
-        // Issue 303: a long name gives way in the left part; the search
-        // and the kit's right-side items stay where they are.
         "a 54-character project name",
         () => {
           const v = document.querySelector("#ws-pill .den-vn")!;
@@ -606,10 +521,6 @@ for (const b of BROWSERS)
         },
       ],
     ];
-    // 0.7.1: the kit's slots compared by their content's shape. Den's
-    // reference draws one line; another app drawing a name and @login
-    // (its two lines and their fields) is not the same component.
-    // (The change runs in the page: its one argument is JSON.)
     const drawAccount = (arg: string) => {
       const { shape, lines } = JSON.parse(arg) as {
         shape: string;
@@ -624,7 +535,6 @@ for (const b of BROWSERS)
     it("fails when a crumb's label shows while its value is hidden (COMPANY / with no value)", async () => {
       if (skip(b)) return;
       const d = await diffAfter(b, W, H, () => {
-        // The crumb's value: its one child that is not the label.
         const v = document.querySelector<HTMLElement>(
           "#org-crumb > :not(.den-k)",
         );
@@ -675,7 +585,6 @@ for (const b of BROWSERS)
           .querySelector<HTMLElement>("#den-search")!
           .style.setProperty("width", "420px");
       });
-      // Pinned: its right edge moves, with no host-shift excuse.
       expect(ids(d)).toContain("#den-search box.right");
     }, 60_000);
 
@@ -736,7 +645,6 @@ for (const b of BROWSERS)
     it("fails when a theme token's colour changes (no exemptions)", async () => {
       if (skip(b)) return;
       const ref = readRef(b, W);
-      // The token the placeholder's colour comes from.
       const ph = ref.elements.find((x) => x.key === PH)!;
       const token = (ref.tokens[ph.style.color] ?? [])[0]!;
       expect(token).toMatch(/^--/);
@@ -755,7 +663,6 @@ for (const b of BROWSERS)
           actual: "rgb(1, 2, 3)",
         }),
       );
-      // Only colours change: those drawn from that token, nothing else.
       expect(
         d.filter((x) => !/^style\.(color|border-\w+-color)$/.test(x.property)),
       ).toEqual([]);

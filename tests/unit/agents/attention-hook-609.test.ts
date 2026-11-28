@@ -1,14 +1,3 @@
-/**
- * Issue 609: an agent's attention marks were lost on a busy machine. The
- * hook gave up after a hard 2 s; when Den was slow to answer (a loaded
- * machine, a restart), it closed its connection, and Den could no longer
- * find the process that made the call. Now the hook's wait, its retries
- * and the pause between them are Settings (user.yml agent_hooks.*) with
- * permissive defaults, passed to the hook at launch.
- *
- * A real loopback server stands in for a slow Den; the token is a test
- * one; no real runtime runs.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as http from "http";
@@ -40,7 +29,6 @@ beforeAll(() => {
 });
 afterAll(() => fs.rmSync(root, { recursive: true, force: true }));
 
-/** A Den that answers each request after `ms`. */
 async function slowDen(ms: number): Promise<{
   base: string;
   hits: () => number;
@@ -83,7 +71,6 @@ describe("issue 609: a slow Den still gets the mark", () => {
     try {
       const out = await inboxBlock({ base: den.base, files }, { env: ENV });
       expect(den.hits()).toBe(1);
-      // It read the answer: one comment waits, and the agent is told.
       expect(out).toContain("1 Hub comment waits on you");
     } finally {
       await den.close();
@@ -258,7 +245,6 @@ describe("issue 609: the hooks' wait is a Setting", () => {
   });
 
   it("the runtime's own limit on the hook covers every try and pause", () => {
-    // 3 tries of 20 s, pauses of 1 + 2 s, and a margin.
     expect(hookCallBudgetSeconds(HOOK_CALL_DEFAULT)).toBeGreaterThanOrEqual(63);
   });
 

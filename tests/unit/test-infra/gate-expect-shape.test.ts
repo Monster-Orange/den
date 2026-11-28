@@ -1,10 +1,3 @@
-/**
- * Issue 1381 (dev.2 bed): a live check with no matrix gets its result
- * itself from the harness, not cells; gate/1381.mjs read `cells.find` and
- * threw on the bed. No gate/<n>.mjs with no matrix throws on the result
- * itself where it judges the same result in cells. In a child node: the
- * modules are ESM.
- */
 import { describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
 import * as path from "path";

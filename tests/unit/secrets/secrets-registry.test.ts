@@ -1,11 +1,3 @@
-/**
- * Secrets strategies as registered strategies (0.3.0-dev.23): the registry
- * entries and their detect(), the `none` strategy, no built-in refs or
- * account, OP_ACCOUNT only from the 1password strategy, the lazy implicit
- * doppler default, and the legacy warning for 1password with no refs.
- *
- * child_process is mocked: no real op or doppler can ever run here.
- */
 import { describe, it, expect, jest, beforeEach } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -48,7 +40,6 @@ import {
 import { getStrategy } from "../../../src/shared/strategies/registry.js";
 import { webServerEnv } from "../../../src/ui/cli/web-command.js";
 
-/** A PATH of one dir holding fake executables (or nothing). */
 function pathWith(bins: string[]): string {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "den-detect-"));
   for (const b of bins) {
@@ -104,7 +95,6 @@ describe("the registry", () => {
     const both = { PATH: pathWith(["op", "doppler"]) };
     expect(secretsStrategy("1password")!.detect(both).available).toBe(true);
     expect(secretsStrategy("doppler")!.detect(both).available).toBe(true);
-    // detect() is a file check: nothing is spawned.
     expect(mockExecFileAsync).not.toHaveBeenCalled();
     expect(mockSpawn).not.toHaveBeenCalled();
   });

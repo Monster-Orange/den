@@ -1,19 +1,3 @@
-/**
- * Issue 209: the Verify page in a real browser, on the real web server, in
- * Chromium and WebKit (Den's Playwright runner when DEN_PW_WS is set).
- *
- *   T4  from the answer, the first failing case's report opens in three
- *       clicks or fewer (here: See why, then Open report)
- *   T9  at 390 px in en, es and ja, light and dark: no sideways scroll
- *       (scrollWidth ≤ 390) and every button or link-button ≥ 32 px tall
- *   441 an imported environment ("bed"): a check's row opens the why view
- *       at its clauses; at 1440 and 390 px in en, es and ja nothing
- *       scrolls sideways, every row is 32 px or more, and a runner's
- *       markup stays text; axe finds nothing on the card or the why view
- *
- * The overview and the report are fixed answers (page.route), so the page
- * is tested on its own; the routes have their own tests. Invented names.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import type { Browser, Page } from "playwright";
 import { closeBrowserSuite } from "../../browser-teardown.js";
@@ -128,7 +112,6 @@ const OVERVIEW = {
   ],
 };
 
-/** Issue 441: the same project, with an outside runner's tag on "bed". */
 const HOSTILE = '<img src=x onerror="window.__pwned=1">';
 const WITH_BED = {
   ...OVERVIEW,
@@ -241,7 +224,6 @@ beforeAll(async () => {
   const pw = await import("playwright");
   for (const engine of ENGINES) {
     try {
-      // DEN_PW_WS: Den's own Playwright server instead of a local browser.
       browsers.set(engine, await launchBrowser(pw[engine]));
     } catch (err) {
       if (process.env.DEN_SKIP_BROWSER_TESTS === "1") continue;
@@ -276,7 +258,6 @@ async function open(
       document.head.appendChild(st);
     });
   });
-  // On the context, not the page: the report opens in a new tab.
   await ctx.route(/\/api\/verify\/overview/, (r) =>
     r.fulfill({
       contentType: "application/json",
@@ -322,7 +303,6 @@ describe.each(ENGINES)("issue 209: the Verify page in %s", (engine) => {
         "POST /orders returned 500",
       );
       expect(clicks).toBeLessThanOrEqual(3);
-      // Back keeps the answer, worst first.
       await p.goBack();
       await p.waitForSelector('a[data-why="staging"]');
     } finally {
@@ -342,8 +322,6 @@ describe.each(ENGINES)("issue 209: the Verify page in %s", (engine) => {
             try {
               const m = await p.evaluate(() => {
                 const main = document.querySelector("#den-content")!;
-                // Every button on the page, the shell's too: a tap
-                // target is 32 px or more each way.
                 const small = Array.from(
                   document.querySelectorAll(
                     'button, [role="button"], a.den-btn, summary, .vf-back a',
@@ -408,7 +386,6 @@ describe.each(ENGINES)("issue 209: the Verify page in %s", (engine) => {
       overview: WITH_BED,
     });
     try {
-      // The tag, bold in the answer; the words are the catalog's (unit tests).
       expect(await p.textContent('[data-env="bed"] [data-part="say"] b')).toBe(
         "v1.2.3-dev.5",
       );
@@ -419,7 +396,6 @@ describe.each(ENGINES)("issue 209: the Verify page in %s", (engine) => {
       await p.waitForSelector("#gate-406");
       const u = new URL(p.url());
       expect([u.searchParams.get("why"), u.hash]).toEqual(["bed", "#gate-406"]);
-      // The check it named has the focus, in view.
       const at = await p.evaluate(() => {
         const el = document.getElementById("gate-406")!;
         const r = el.getBoundingClientRect();
@@ -435,7 +411,6 @@ describe.each(ENGINES)("issue 209: the Verify page in %s", (engine) => {
       expect(rows).toEqual(["failed", "passed", "needs-person"]);
       await p.goBack();
       await p.waitForSelector('[data-env="bed"] a[data-check]');
-      // A runner's markup is text: no image, nothing ran.
       expect(
         await p.evaluate(() => ({
           imgs: document.querySelectorAll("#verify-body img").length,
@@ -528,7 +503,6 @@ describe.each(ENGINES)("issue 209: the Verify page in %s", (engine) => {
             overview: WITH_BED,
           });
           try {
-            // The scan is of the bed's own views: they must be drawn.
             await p.waitForSelector("#verify-body [data-imported]", {
               timeout: 5_000,
             });

@@ -1,10 +1,4 @@
 process.env.DEN_SECRETS_PROVIDER = "1password";
-/**
- * Unit tests for getCredentials() in headless-login.ts
- *
- * headlessLogin() requires a real browser (Playwright chromium) and is
- * covered by E2E tests. Only getCredentials() is unit-tested here.
- */
 
 import {
   describe,
@@ -15,18 +9,10 @@ import {
   afterEach,
 } from "@jest/globals";
 
-// ─── Mock fs ──────────────────────────────────────────────────────────────────
-// ESM built-in module exports are non-configurable, so jest.spyOn fails.
-// jest.mock("fs") replaces them with configurable jest.fn() instances.
 jest.mock("fs");
 
 import * as fs from "fs";
 
-// ─── Mock child_process ───────────────────────────────────────────────────────
-// promisify(execFile) checks for util.promisify.custom on the function.
-// Without it, promisify resolves with only the first callback arg (a string),
-// and `const { stdout } = await execFileAsync(...)` would give undefined.
-// Setting the custom symbol makes promisify return { stdout, stderr }.
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const mockExecFileAsync = jest.fn() as jest.MockedFunction<() => Promise<any>>;
@@ -40,19 +26,15 @@ jest.mock("child_process", () => {
   return { execFile };
 });
 
-// Mock @playwright/test so headless-login.ts can be imported in Node (no browser)
 jest.mock("@playwright/test", () => ({
   chromium: { launch: jest.fn() },
 }));
 
-// The 1password strategy's detect(): `op` is "on PATH" (its calls are the
-// mocked execFile above). fs is mocked here, so the real PATH check can't run.
 jest.mock("../../../src/shared/strategies/registry.js", () => ({
   ...jest.requireActual<object>("../../../src/shared/strategies/registry.js"),
   onPath: () => true,
 }));
 
-// The shared accounts come from `test_accounts` in the org config.
 const TEST_ACCOUNTS = {
   vault: "QA Vault",
   roles: {
@@ -77,10 +59,8 @@ jest.mock("../../../src/shared/den-config.js", () => ({
   readDenConfig: () => mockReadDenConfig(),
 }));
 
-// Import after mocks are registered
 import { getCredentials } from "../../../src/shared/auth/headless-login.js";
 
-// ─── Helpers ─────────────────────────────────────────────────────────────────
 
 const mockExistsSync = fs.existsSync as jest.Mock;
 const mockReadFileSync = fs.readFileSync as jest.Mock;
@@ -109,7 +89,6 @@ function mockAdminConfig(
   return config;
 }
 
-// ─── Tests ───────────────────────────────────────────────────────────────────
 
 describe("getCredentials", () => {
   beforeEach(() => {
@@ -136,7 +115,6 @@ describe("getCredentials", () => {
     jest.resetAllMocks();
   });
 
-  // ── ENV vars (CI mode) ──────────────────────────────────────────────────
 
   describe("ENV var credentials", () => {
     it("returns admin credentials from ENV vars", async () => {
@@ -164,11 +142,9 @@ describe("getCredentials", () => {
 
     it("ignores admin ENV vars when only email is set (no password)", async () => {
       process.env.E2E_ADMIN_EMAIL = "admin@test.com";
-      // No password — falls through to the shared account for local
 
       const result = await getCredentials("admin", "local");
 
-      // the configured shared admin covers local — op is mocked to succeed
       expect(result).toEqual({
         email: "test-admin@example.com",
         password: "secret-password",
@@ -177,11 +153,9 @@ describe("getCredentials", () => {
 
     it("ignores user ENV vars when only email is set (no password)", async () => {
       process.env.E2E_USER_EMAIL = "user@test.com";
-      // No password — falls through to 1Password
 
       const result = await getCredentials("user", "local");
 
-      // op succeeds (mocked) → returns user creds from 1Password
       expect(result?.email).toBe("test-user@example.com");
     });
 
@@ -197,7 +171,6 @@ describe("getCredentials", () => {
 
     it("ignores beta ENV vars when only email is set (no password)", async () => {
       process.env.E2E_BETA_EMAIL = "beta@test.com";
-      // No password — falls through to the shared account
 
       const result = await getCredentials("beta", "local");
 
@@ -219,7 +192,6 @@ describe("getCredentials", () => {
 
     it("ignores root_admin ENV vars when only email is set (no password)", async () => {
       process.env.E2E_ROOT_ADMIN_EMAIL = "root@test.com";
-      // No password — falls through to the shared account (local env)
 
       const result = await getCredentials("root_admin", "local");
 
@@ -227,7 +199,6 @@ describe("getCredentials", () => {
     });
   });
 
-  // ── 1Password credentials (local dev mode) ──────────────────────────────
 
   describe("secrets-backend credentials", () => {
     it("fetches the user password from the configured shared account", async () => {
@@ -257,7 +228,6 @@ describe("getCredentials", () => {
     it("fetches admin password using itemId from config", async () => {
       mockAdminConfig({ itemId: "my-item-id" });
 
-      // production uses per-engineer config file (not shared vault)
       const result = await getCredentials("admin", "production");
 
       expect(result?.email).toBe("admin@example.com");
@@ -272,7 +242,6 @@ describe("getCredentials", () => {
     it("includes vaultId and fieldLabel in admin op call", async () => {
       mockAdminConfig({ vaultId: "my-vault-id", fieldLabel: "my-password" });
 
-      // production uses per-engineer config file (not shared vault)
       await getCredentials("admin", "production");
 
       expect(mockExecFileAsync).toHaveBeenCalledWith(
@@ -404,7 +373,6 @@ describe("getCredentials", () => {
     });
   });
 
-  // ── No shared account configured ─────────────────────────────────────────
 
   describe("without test_accounts in the org config", () => {
     beforeEach(() => {
@@ -438,7 +406,6 @@ describe("getCredentials", () => {
     });
   });
 
-  // ── Per-environment config lookup ────────────────────────────────────────
 
   describe("per-environment config lookup", () => {
     it("prefers env-specific config over generic", async () => {
@@ -510,7 +477,6 @@ describe("getCredentials", () => {
     });
   });
 
-  // ── Error handling ───────────────────────────────────────────────────────
 
   describe("error handling", () => {
     it("returns null when op is not installed", async () => {
@@ -544,7 +510,6 @@ describe("getCredentials", () => {
     it("returns null for admin when config file is missing", async () => {
       mockExistsSync.mockReturnValue(false);
 
-      // production requires config file; no file → null
       const result = await getCredentials("admin", "production");
 
       expect(result).toBeNull();
@@ -556,7 +521,6 @@ describe("getCredentials", () => {
       );
       mockReadFileSync.mockReturnValue("{ not valid json");
 
-      // production uses config file; malformed file → null
       const result = await getCredentials("admin", "production");
 
       expect(result).toBeNull();

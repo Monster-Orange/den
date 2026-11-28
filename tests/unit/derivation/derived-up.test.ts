@@ -1,8 +1,3 @@
-/**
- * Unit tests for derived startup ordering (orderForUp / orderForDown /
- * hardDepsOf): infra-stack first, hard edges constrain sequence, soft + event
- * edges don't, seed excluded unless included, and hard cycles degrade safely.
- */
 
 import { describe, it, expect } from "@jest/globals";
 import {
@@ -53,11 +48,6 @@ const idx = (order: string[], n: string) => order.indexOf(n);
 
 describe("orderForUp", () => {
   it("places a sink-only consumer in its dependency's band, not with the roots (tasks-api regression)", () => {
-    // tasks-api depends ONLY on infra-stack, and nothing depends on it.
-    // Before the layer-aware tie-break, the Kahn ready queue sorted by name
-    // alone, and "tasks-api" losing alphabetically to every other repo pushed
-    // it to the END of the up-order — which is the TOP of the display order,
-    // parked next to shop-web instead of beside the one thing it depends on.
     const g: DerivedGraph = {
       nodes: [...graph.nodes, "tasks-api", "shop-web"],
       edges: [
@@ -67,14 +57,10 @@ describe("orderForUp", () => {
       ],
     };
     const up = orderForUp(g);
-    // Same layer as the other infra-only consumers — well before the deep
-    // consumers, despite sorting last alphabetically.
     expect(idx(up, "tasks-api")).toBeGreaterThan(idx(up, "infra-stack"));
     expect(idx(up, "tasks-api")).toBeLessThan(idx(up, "files-api"));
     expect(idx(up, "tasks-api")).toBeLessThan(idx(up, "shop"));
     expect(idx(up, "tasks-api")).toBeLessThan(idx(up, "shop-web"));
-    // Display order (reverse): near infra-stack at the bottom, and shop-web
-    // stays at the very top.
     const down = orderForDown(g);
     expect(down[0]).toBe("shop-web");
     expect(idx(down, "tasks-api")).toBeGreaterThan(idx(down, "shop"));
@@ -83,10 +69,10 @@ describe("orderForUp", () => {
 
   it("puts infra-stack first and respects hard edges, excluding the seed", () => {
     const order = orderForUp(graph, { seed: "shop" });
-    expect(order).not.toContain("shop"); // seed excluded by default
+    expect(order).not.toContain("shop");
     expect(idx(order, "infra-stack")).toBeLessThan(idx(order, "links-api"));
     expect(idx(order, "links-api")).toBeLessThan(idx(order, "files-api"));
-    expect(order).toContain("notes-api"); // soft-only dep still started
+    expect(order).toContain("notes-api");
   });
 
   it("includes the seed with include:true, ordered after its hard deps", () => {
@@ -96,7 +82,6 @@ describe("orderForUp", () => {
   });
 
   it("orders deps-first over soft edges, putting aggregators last (cycle-safe)", () => {
-    // shop ⇄ notes (soft cycle); shop also → links (higher out-degree).
     const g: DerivedGraph = {
       nodes: ["shop", "notes-api", "links-api", "infra-stack"],
       edges: [
@@ -108,27 +93,24 @@ describe("orderForUp", () => {
       ],
     };
     const order = orderForUp(g, { include: true });
-    expect(order[0]).toBe("infra-stack"); // infra first
+    expect(order[0]).toBe("infra-stack");
     expect(idx(order, "links-api")).toBeLessThan(idx(order, "shop"));
-    expect(idx(order, "notes-api")).toBeLessThan(idx(order, "shop")); // aggregator last
+    expect(idx(order, "notes-api")).toBeLessThan(idx(order, "shop"));
   });
 
   it("excludes jwks and ordering:false edges from the order", () => {
-    // A normal http dep orders the target first.
     expect(
       orderForUp({
         nodes: ["x", "y"],
         edges: [edge("x", "y", "http", "soft")],
       }),
     ).toEqual(["y", "x"]);
-    // jwks (auth) does not constrain order → alphabetical.
     expect(
       orderForUp({
         nodes: ["x", "y"],
         edges: [edge("x", "y", "jwks", "soft")],
       }),
     ).toEqual(["x", "y"]);
-    // ordering:false (e.g. an `ignore` override) does not constrain order either.
     expect(
       orderForUp({
         nodes: ["x", "y"],
@@ -138,9 +120,6 @@ describe("orderForUp", () => {
   });
 
   it("treats an http back-call against an event flow as non-ordering", () => {
-    // shop →(event) control-plane →(event) jobs-runtime, and compute calls
-    // shop back (http). The back-call must not gate order, so event consumers
-    // start before the producer they listen to.
     const g: DerivedGraph = {
       nodes: ["shop", "control-plane", "jobs-runtime"],
       edges: [
@@ -168,14 +147,12 @@ describe("orderForDown", () => {
   it("is the reverse of the full startup order and includes the seed", () => {
     const down = orderForDown(graph);
     expect(down).toContain("shop");
-    // dependents stop before dependencies → infra-stack is last.
     expect(idx(down, "shop")).toBeLessThan(idx(down, "infra-stack"));
     expect(idx(down, "files-api")).toBeLessThan(idx(down, "links-api"));
   });
 });
 
 describe("restrictGraph", () => {
-  // seed → a (http); a ⇢ b (event); c → seed (http, upstream caller).
   const g: DerivedGraph = {
     nodes: ["seed", "a", "b", "c"],
     edges: [
@@ -193,12 +170,6 @@ describe("restrictGraph", () => {
 });
 
 describe("startClosure — the Jul 14 incident replay", () => {
-  // `den up notes-api` once started notes PLUS files-api,
-  // jobs-runtime, control-plane, shop and shop-web: its only path to that
-  // set is a tolerant JWKS auth edge to shop, and following it dragged in
-  // shop's whole neighborhood. Kept as a regression fixture — the positional
-  // rule now refuses shop because it ranks ABOVE notes-api, so the blowup is
-  // impossible by construction rather than by a per-kind special case.
   const incident: DerivedGraph = {
     nodes: [
       "links-api",
@@ -215,7 +186,6 @@ describe("startClosure — the Jul 14 incident replay", () => {
       edge("notes-api", "links-api", "http", "hard"),
       edge("notes-api", "shop", "jwks", "soft"),
       edge("links-api", "infra-stack", "infra", "hard"),
-      // shop's neighborhood — must stay untouched by `up notes-api`
       edge("shop", "infra-stack", "infra", "hard"),
       edge("shop", "links-api", "http", "hard"),
       edge("shop", "files-api", "http", "soft"),
@@ -245,18 +215,11 @@ describe("startClosure — the Jul 14 incident replay", () => {
   });
 
   it("does not follow the files-api → notes-api event edge upward", () => {
-    // files-api ranks ABOVE notes-api, so starting notes must not pull
-    // its event consumer in — the inverse of the files-api case, where the
-    // same kind of edge points DOWN and is followed.
     expect(startClosure(incident, "notes-api").has("files-api")).toBe(false);
   });
 });
 
 describe("derived down — same closure as up, reversed", () => {
-  // Same incident fixture. `den down` used to walk to DEPENDENTS; it now
-  // tears down exactly what `den up <seed>` brings up, so the pair operates
-  // on one set. The JWKS edge must still not drag shop's world in — here that
-  // falls out of the positional rule rather than a per-kind exclusion.
   const incident: DerivedGraph = {
     nodes: [
       "links-api",
@@ -301,7 +264,6 @@ describe("derived down — same closure as up, reversed", () => {
   });
 
   it("never stops a system ABOVE the seed", () => {
-    // shop-web hard-depends on shop; `down shop` must not reach up to it.
     expect(startClosure(incident, "shop").has("shop-web")).toBe(false);
   });
 });
@@ -313,15 +275,10 @@ describe("hardDepsOf", () => {
       "infra-stack",
       "links-api",
     ]);
-    expect(hardDepsOf(graph, "notes-api")).toEqual([]); // only soft out-edges
+    expect(hardDepsOf(graph, "notes-api")).toEqual([]);
   });
 });
 
-// ── filterClosureForStart ─────────────────────────────────────────────────────
-//
-// The auto-start toggle is a per-system preference, but it must not veto the
-// system the engineer just clicked "up with deps" on. Shared by `den up
-// <repo>` and the card action so the two cannot drift.
 
 describe("filterClosureForStart", () => {
   it("skips auto-start-off systems pulled in as dependencies", () => {
@@ -356,12 +313,6 @@ describe("filterClosureForStart", () => {
   });
 });
 
-// ── startClosure ──────────────────────────────────────────────────────────────
-//
-// "up with deps" starts what a system sits ON TOP OF. The rule is POSITIONAL —
-// strictly lower in the global start order — not kind-based, because tolerant
-// edges point both ways: an event consumer can sit below (and must start) while
-// a soft http call can point ten places up the stack (and must not).
 
 describe("startClosure", () => {
   const g = (edges: Array<[string, string, string, string]>): DerivedGraph => ({
@@ -376,8 +327,6 @@ describe("startClosure", () => {
   });
 
   it("follows a tolerant EVENT dep that ranks below the seed", () => {
-    // files-api --event--> notes-api: a kind-based rule drops this for
-    // being an event edge, but orderForUp already ranks notes-api below.
     const graph = g([
       ["files-api", "links-api", "http", "hard"],
       ["files-api", "infra-stack", "infra", "hard"],
@@ -395,7 +344,6 @@ describe("startClosure", () => {
   });
 
   it("refuses a tolerant dep that ranks ABOVE the seed", () => {
-    // links-api --http(soft)--> shop-web, with shop-web at the top.
     const graph = g([
       ["links-api", "infra-stack", "infra", "hard"],
       ["links-api", "shop-web", "http", "soft"],
@@ -407,7 +355,6 @@ describe("startClosure", () => {
   });
 
   it("never follows a jwks edge, in either direction", () => {
-    // The documented incident: notes→shop JWKS once booted shop's neighborhood.
     const graph = g([
       ["notes-api", "infra-stack", "infra", "hard"],
       ["notes-api", "shop", "jwks", "soft"],
@@ -441,11 +388,6 @@ describe("startClosure", () => {
   });
 });
 
-// ── down closure is the MIRROR, not the inverse ───────────────────────────────
-//
-// "down with dependents" must stop what BREAKS without the seed (above it),
-// never what the seed itself runs on (below it) — those are still holding up
-// everything else that is running.
 
 describe("down with deps — symmetric with up with deps", () => {
   const graph: DerivedGraph = {
@@ -459,8 +401,6 @@ describe("down with deps — symmetric with up with deps", () => {
   };
 
   it("stops exactly what up with deps starts", () => {
-    // The pairing only means anything if both operate on the same set; the
-    // route reverses the order so the seed stops first and foundations last.
     const up = deriveStartTargets(graph, "files-api").order;
     expect([...up].sort()).toEqual(["files-api", "infra-stack", "links-api"]);
     const down = [...up].reverse();
@@ -469,8 +409,6 @@ describe("down with deps — symmetric with up with deps", () => {
   });
 
   it("never reaches a system ABOVE the seed", () => {
-    // shop depends on files-api; stopping files-api must not decide to
-    // stop shop as well — the closure only ever walks downward.
     expect(startClosure(graph, "files-api").has("shop")).toBe(false);
   });
 });

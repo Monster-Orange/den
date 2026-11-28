@@ -1,8 +1,3 @@
-/**
- * DOC-2's link check (scripts/docs-links.js): every relative link in
- * README.md and docs/ reaches a file, and a #fragment names a heading there.
- * External links are skipped; links in code are not links.
- */
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";

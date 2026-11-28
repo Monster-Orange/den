@@ -1,13 +1,3 @@
-/**
- * MODE-5 (0.4.46): what only the command line could change, from
- * Settings: Local environment, Terminal tabs, Log pane lines, the
- * terminals' reconnect limits (panes.*) and the restart guard
- * (web.crash_loop_*). POST /api/settings writes user.yml; null clears
- * (back to the default). A person's only: an agent's claim is refused and
- * changes nothing. Out-of-range values are refused.
- *
- * The demo distribution (helpers/agents-page-server.ts). Invented names.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -100,8 +90,6 @@ describe("MODE-5: Settings rows that were the command line's", () => {
   });
 
   it("a save's answer carries the rows' values, so the page redraws them as saved (issue 424)", async () => {
-    // The page redraws from the answer: a row it left out showed its old
-    // value again, and a switch that flipped back off got a second click.
     const r = await fetch(`${s.base}/api/settings`, {
       method: "POST",
       headers: { ...denAuth(s.stateDir), "content-type": "application/json" },
@@ -188,7 +176,6 @@ describe("MODE-5: Settings rows that were the command line's", () => {
         crash_loop_max_wait_seconds: 0,
       },
     });
-    // null clears one back to its default.
     expect(
       await s.settings({
         panes_reconnect: { max_failures: null },
@@ -276,7 +263,6 @@ describe("MODE-5: Settings rows that were the command line's", () => {
       expect((await r.json()).error).toMatch(/only a person/);
     }
     expect(JSON.stringify(user())).toBe(before);
-    // The older route for Local environment is a person's too.
     const r = await fetch(`${s.base}/api/local-dev`, {
       method: "POST",
       headers: {

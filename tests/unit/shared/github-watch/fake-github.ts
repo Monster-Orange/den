@@ -1,9 +1,3 @@
-/**
- * A fake GitHub REST API for the shared watcher's tests: pull requests,
- * workflow runs and check runs per repo, the rate-limit headers on every
- * answer, and one-off answers (a 403 with Retry-After). It records every
- * path asked. No network: the watcher's `get` is this.
- */
 import type {
   GhGet,
   GhResponse,
@@ -16,8 +10,7 @@ export interface FakeRun {
   conclusion: string | null;
   head_sha: string;
   check_suite_id: number;
-  /** Issue 1214: which attempt (1 unless re-run). */
-  run_attempt?: number; /** Issue 1279: its workflow (ci.yml, release-gates.yml…). */
+  run_attempt?: number;
   workflow_id?: number;
   event?: string;
   created_at?: string;
@@ -29,7 +22,6 @@ export interface FakeJob {
   name: string;
   status: string;
   conclusion: string | null;
-  /** The run attempt it belongs to (1 unless re-run). */
   attempt?: number;
 }
 
@@ -39,7 +31,6 @@ export interface FakeCheck {
   status: string;
   conclusion: string | null;
   suite: number;
-  /** When it started (ISO); GitHub always sends it. */
   started_at?: string;
 }
 
@@ -48,13 +39,10 @@ export class FakeGithub {
   prs = new Map<string, { head: string; state: string }>();
   runs = new Map<string, FakeRun[]>();
   checks = new Map<string, FakeCheck[]>();
-  /** Issue 1214: a run's jobs, every attempt, by "repo#runId". */
   jobs = new Map<string, FakeJob[]>();
   remaining = 4000;
   limit = 5000;
-  /** Seconds since the epoch. */
   reset = 0;
-  /** One-off answers, taken in order before the usual ones. */
   next: Partial<GhResponse>[] = [];
 
   constructor(now: () => number) {
@@ -64,7 +52,6 @@ export class FakeGithub {
   pr(repo: string, n: number, head: string, state = "open"): void {
     this.prs.set(`${repo}#${n}`, { head, state });
   }
-  /** Adds a run, or updates one in place: runs list by when they began. */
   run(repo: string, r: FakeRun): void {
     const l = this.runs.get(repo) ?? [];
     const i = l.findIndex((x) => x.id === r.id);
@@ -119,7 +106,6 @@ export class FakeGithub {
       return p
         ? ok({
             number: Number(m[2]),
-            // "merged" is a closed pull request with merged set, as GitHub says it.
             state: p.state === "merged" ? "closed" : p.state,
             merged: p.state === "merged",
             merged_at: p.state === "merged" ? "2030-01-01T12:30:00Z" : null,
@@ -128,7 +114,6 @@ export class FakeGithub {
           })
         : missing;
     }
-    // Issue 1214: a run's jobs; filter=latest is the newest attempt's.
     m = /^repos\/([^/]+\/[^/]+)\/actions\/runs\/(\d+)\/jobs\?(.*)$/.exec(path);
     if (m) {
       const r = (this.runs.get(m[1]) ?? []).find((x) => x.id === Number(m![2]));
@@ -166,8 +151,6 @@ export class FakeGithub {
       const l = (this.runs.get(m[1]) ?? []).filter(
         (r) => !sha || r.head_sha === sha,
       );
-      // Issue 1560: as GitHub lists them, newest first, one page of
-      // per_page (default 30): a busy repo's older runs aren't on it.
       const q = new URLSearchParams(path.slice(path.indexOf("?") + 1));
       const per = Number(q.get("per_page") ?? 30);
       return ok({
@@ -209,7 +192,6 @@ export class FakeGithub {
   }
 }
 
-/** One page of a list, as GitHub pages it (per_page, page from 1). */
 function paged<T>(l: T[], q: URLSearchParams): T[] {
   const per = Number(q.get("per_page") ?? 30);
   const page = Number(q.get("page") ?? 1);

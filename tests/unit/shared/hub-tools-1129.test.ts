@@ -1,11 +1,3 @@
-/**
- * Issue 1129: Hub's new tools restart agents through the one restart
- * queue (a batch at a time, a gap between), compared by the tools' content
- * (names, parameters, required), never by whether Hub answered. An agent
- * launched while Hub didn't answer has none of Hub's tools: it restarts,
- * through the queue, once Hub is back. Fakes for Hub, the agents, time and
- * load; invented names.
- */
 import { afterAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -66,7 +58,7 @@ function world(batch = 4) {
         why: "hub-tools",
         run: async () => {
           restarted.push(id);
-          launch(id); // its new launch reads Hub's list
+          launch(id);
         },
       }),
     file: path.join(dir, `state-${++n}.json`),
@@ -81,7 +73,6 @@ function world(batch = 4) {
     sleeps,
     flush,
     hub: (l: unknown[] | "down") => (list = l),
-    /** Hub's list read again, then one pass. */
     beat: async () => {
       await w.check();
       await w.pump();
@@ -122,7 +113,7 @@ describe("issue 1129: Hub's tools restart agents through the queue", () => {
     for (const id of ["a1", "a2"]) x.launch(id);
     await x.beat();
     x.hub(NEW);
-    x.launch("a3"); // started after the change: it has hub_put
+    x.launch("a3");
     await x.beat();
     await x.w.settled();
     expect(x.restarted.sort()).toEqual(["a1", "a2"]);
@@ -136,7 +127,7 @@ describe("issue 1129: Hub's tools restart agents through the queue", () => {
     await x.beat();
     x.hub("down");
     await x.beat();
-    x.launch("during"); // resumed while Hub didn't answer: no Hub tools
+    x.launch("during");
     await x.beat();
     expect(x.restarted).toEqual([]);
     x.hub(OLD);

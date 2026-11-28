@@ -1,13 +1,3 @@
-/**
- * Issue 1434, in Den itself: a button held through Den's shell
- * (denShell.busyAction, denShell.holdDots) keeps the keyboard's focus
- * while it waits and after. The shell holds it at once, before the kit
- * has loaded, with aria-busy and aria-disabled (never disabled, which
- * drops focus to <body>), and a second press does nothing. On a real Den
- * page, in Chromium and WebKit.
- *
- * The demo distribution (helpers/agents-page-server.ts). Invented names only.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import type { Browser, Page } from "playwright";
 import { signInPage } from "./helpers/signed-in.js";
@@ -44,13 +34,11 @@ afterAll(async () => {
   });
 }, 60_000);
 
-/** A signed-in Den page with a probe button; answer() ends its request. */
 async function open(
   b: Browser,
   o: { noKit?: boolean } = {},
 ): Promise<{ p: Page; answer: () => void }> {
   const ctx = await b.newContext({ reducedMotion: "reduce" });
-  // What's new off: it would take the keyboard these tests check.
   await ctx.addInitScript(() => {
     document.addEventListener("DOMContentLoaded", () => {
       const st = document.createElement("style");
@@ -59,7 +47,6 @@ async function open(
     });
   });
   const p = await ctx.newPage();
-  // The kit's busy code never loads (a dropped request).
   if (o.noKit) await p.route("**/busy-den.js*", (r) => r.abort("failed"));
   let answer = () => {};
   const waiting = new Promise<void>((res) => (answer = res));
@@ -75,7 +62,6 @@ async function open(
   return { p, answer: () => answer() };
 }
 
-/** A button on the page that holds itself through the shell's `how`. */
 const probe = (p: Page, how: "busyAction" | "holdDots") =>
   p.evaluate(
     ({ url, how }) => {
@@ -121,7 +107,6 @@ for (const engine of ["chromium", "webkit"]) {
         await probe(p, how);
         expect(await active(p)).toBe("probe");
         await p.keyboard.press("Enter");
-        // At once (the shell's own hold, before the kit may have loaded).
         expect(
           await p.$eval("#probe", (el) => [
             el.getAttribute("aria-busy"),

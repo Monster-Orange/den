@@ -1,14 +1,3 @@
-/**
- * #176: the new Den's doctor results, from Den's update of itself, reach
- * the server agent through release_status (read only). den-update.ts keeps
- * them beside the update's state (<state>/server-agent/update/doctor.json),
- * GET /api/server-agent/update reads both, and release_status shows them
- * to the whole Den's callers (never a project's agent). Den's line when it
- * is back says them itself (#384): the agent's tools predate the update.
- *
- * Every command is faked (no npm, no Den CLI, no restart); the API is a
- * fake that records what was asked.
- */
 import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -87,7 +76,6 @@ function deps(
   };
 }
 
-/** What the watch writes once it has judged the new version. */
 function watchSays(state: string, from: string, to: string, why?: string) {
   fs.writeFileSync(
     updateStateFile(stateDir),
@@ -122,7 +110,6 @@ describe("#176: the update keeps the new Den's doctor results", () => {
       to: "1.1.0",
       doctor,
     });
-    // The watch (the old version's) writes its verdict without them.
     watchSays("good", "1.0.0", "1.1.0");
     expect(lastUpdate(stateDir)).toEqual({
       state: "good",
@@ -131,8 +118,6 @@ describe("#176: the update keeps the new Den's doctor results", () => {
       at: "2026-11-17T12:03:00.000Z",
       doctor,
     });
-    // Rolled back by the watch: the doctor results of the version that
-    // didn't take stay, with why.
     watchSays("rolled_back", "1.0.0", "1.1.0", "Den 1.1.0 never answered");
     expect(lastUpdate(stateDir)).toMatchObject({
       state: "rolled_back",

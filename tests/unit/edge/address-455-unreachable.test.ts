@@ -1,12 +1,3 @@
-/**
- * Issue 455 (follow-up, Vision): when nothing answers the install's
- * address, Den still gives it (D80: web.url is the address), and says so
- * plainly next to it: "Not reachable yet: nothing answers at {address}."
- * Only when Den knows its edge is down does it add "The edge isn't
- * running." and the next step; otherwise nothing more. Everywhere the CLI
- * hands the address out: `web up` / `web open` (upAddressLines) and the
- * sign-in link (`web login`).
- */
 import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as http from "http";
@@ -54,7 +45,6 @@ function denStub(key: Buffer): Promise<number> {
   );
 }
 
-/** A port nothing listens on (bound, then let go). */
 async function freePort(): Promise<number> {
   const s = net.createServer();
   await new Promise<void>((r) => s.listen(0, "127.0.0.1", r));
@@ -73,7 +63,6 @@ async function login(edgeDown: boolean | null) {
     out: (s) => (out += s),
     err: (s) => (err += s),
     stateDir: tmp,
-    // Sign-in: the person's own terminal.
     person: { tty: true, line: () => [process.pid, 1] },
     webUrl: () => ({ url: wanted, confirmed: true }),
     addressDeps: { edgeDown: () => edgeDown },
@@ -122,7 +111,6 @@ describe("nothing answers the install's address", () => {
     expect(upAddressLines(s, w, null)).toEqual([
       `Not reachable yet: nothing answers at ${wanted}.`,
     ]);
-    // es and ja have the line too.
     for (const lang of ["es", "ja"] as const) {
       const l = upAddressLines(s, { ...w, lang }, true);
       expect([lang, l.length, l[0].includes(wanted)]).toEqual([lang, 2, true]);

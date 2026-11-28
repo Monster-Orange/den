@@ -1,10 +1,3 @@
-/**
- * Issue 1210: `web.fixture_person: { name, login }`, set by hand in the
- * distribution config (like `web.test_install`), gives a test install's
- * fixture person an invented name and login. Read from the distribution
- * config only; a wrong value is ignored with a warning (never a refusal to
- * start: on an install that isn't a test install it must do nothing).
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";

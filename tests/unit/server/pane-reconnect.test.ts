@@ -1,16 +1,9 @@
-/**
- * 0.4.46: a pane reconnects on its own (public/pane-reconnect.js), the
- * rules without a browser: backoff, the failure cap within its window, a
- * success clearing the count, refusals, and a hidden page's closes (a
- * tablet dropping a background tab's socket) kept apart from the cap.
- */
 import { describe, expect, it } from "@jest/globals";
 import {
   paneReconnect,
   reconnectOptions,
 } from "../../../src/ui/server/public/pane-reconnect.js";
 
-/** A fake clock and timers: `run()` fires the next timer, `t` is now. */
 function rig(opts: Record<string, unknown> = {}) {
   const c = { t: 0, timers: [] as { at: number; f: () => void; id: number }[] };
   let id = 0;
@@ -38,7 +31,6 @@ function rig(opts: Record<string, unknown> = {}) {
     quietMs: 1000,
     ...opts,
   });
-  /** Fires the next timer that would run; returns its delay. */
   const run = () => {
     c.timers.sort((a, b) => a.at - b.at);
     const x = c.timers.shift();
@@ -48,7 +40,6 @@ function rig(opts: Record<string, unknown> = {}) {
     x.f();
     return waited;
   };
-  /** Runs timers until a connect happens; returns how long it waited. */
   const untilTry = () => {
     const before = tries;
     let waited = 0;
@@ -98,7 +89,6 @@ describe("0.4.46: a pane reconnects on its own", () => {
       tries: 10,
       why: "server down",
     });
-    // Tripped: no more tries on its own.
     expect(x.untilTry()).toBe(-1);
   });
 
@@ -109,7 +99,6 @@ describe("0.4.46: a pane reconnects on its own", () => {
     for (let i = 0; i < 30; i++) {
       x.r.closed({ opened: false });
       expect(x.untilTry()).toBeGreaterThan(0);
-      // A server that is down a long while: each try about a minute apart.
       expect(x.r.state.kind).not.toBe("tripped");
     }
     expect(x.r.state.tries).toBeLessThan(10);
@@ -126,7 +115,6 @@ describe("0.4.46: a pane reconnects on its own", () => {
     expect(x.r.state.tries).toBe(8);
     x.r.opened();
     expect(x.r.state).toMatchObject({ kind: "live", tries: 0, streak: 0 });
-    // The next drop starts again at 1 s.
     x.r.closed({ opened: true });
     expect(x.untilTry()).toBe(1000);
   });
@@ -138,7 +126,6 @@ describe("0.4.46: a pane reconnects on its own", () => {
     expect(x.untilTry()).toBe(-1);
     x.r.nudge();
     expect(x.tries()).toBe(0);
-    // The person's Reconnect still tries.
     x.r.retry();
     expect(x.tries()).toBe(1);
   });
@@ -154,7 +141,6 @@ describe("0.4.46: a pane reconnects on its own", () => {
     x.setHidden(false);
     x.r.nudge();
     expect(x.tries()).toBe(1);
-    // It opens before the quiet second is out: "Reconnecting…" never shows.
     x.c.t += 300;
     x.r.opened();
     expect(x.painted.map((p) => p.kind)).toEqual(["live"]);

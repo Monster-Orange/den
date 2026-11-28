@@ -1,18 +1,3 @@
-/**
- * Issue 1274: on 11-22 a 128 GB build machine was reset three times by its
- * watchdog. Each panic said the kernel's memory compressor was full (100%
- * of its segments, 79-93 swapfiles). Nine container-runtime VMs, each
- * given 32 GB, had promised more memory than the machine has, and the gate
- * couldn't see them: it granted local runs on top.
- *   1. New local grants wait while free memory is under
- *      memory_free_min_percent (default 10; 0 turns it off), but only while
- *      another local run is going, so the line never stops for good. Test
- *      boxes still take their runs.
- *   2. The gate reads what VMs have reserved (OrbStack machines; Docker's
- *      VM); doctor warns when what running VMs promise is over
- *      vm_memory_share × the machine's RAM (default 1: more than it has).
- * Invented names only.
- */
 import { describe, expect, it } from "@jest/globals";
 import fs from "fs";
 import os from "os";

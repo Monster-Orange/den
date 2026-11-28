@@ -1,18 +1,9 @@
-/**
- * den#145: tsconfig.typecheck.json's baseline (files the type check skips
- * for errors that predate it) only shrinks. The web server's and the CLI's
- * entry files were on it, so a missing import there passed the check.
- *
- * An entry on it now is one of those below, or names its reason and an
- * issue (`den#N`) in the comment right above it.
- */
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
 
 const FILE = path.join(__dirname, "../../tsconfig.typecheck.json");
 
-/** The baseline as it stands: each is fixed, then deleted here. */
 const KNOWN = [
   "src/pillars/api/playwright.config.ts",
   "src/pillars/browser/playwright.config.ts",
@@ -21,7 +12,6 @@ const KNOWN = [
   "src/pillars/browser/fixtures/index.ts",
 ];
 
-/** Each baseline entry, with the comment lines right above it. */
 function baseline(): { entry: string; comment: string }[] {
   const lines = fs.readFileSync(FILE, "utf-8").split("\n");
   const at = lines.findIndex((l) => /Baseline exclusions/.test(l));

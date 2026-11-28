@@ -1,11 +1,3 @@
-/**
- * Issue 459: one app event feed, read against a fake app and a fake store:
- * resume after a cut (Last-Event-ID, then the list form fills the gap), a
- * reset, a duplicate id, the cursor across a restart, back-off, a missing
- * secret, the size limit (kept without its data), the cap on one event's
- * data: lines, the rate (the stream waits; nothing is dropped) and a
- * Last-Event-ID that isn't a legal header value. Invented names only.
- */
 import {
   AppFeedReader,
   type AppFeedReaderDeps,
@@ -18,7 +10,6 @@ import { SseReader } from "../../../src/shared/hub/hub-delivery";
 const sse = (id: string | null, data: string, event?: string) =>
   `${event ? `event: ${event}\n` : ""}${id !== null ? `id: ${id}\n` : ""}data: ${data}\n\n`;
 
-/** One connection: chunks it sends then ends, or an error it throws. */
 type Conn = { chunks: string[] } | { error: Error };
 
 function memStore(): FeedStore & {

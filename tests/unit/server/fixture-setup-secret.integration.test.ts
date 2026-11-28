@@ -1,16 +1,3 @@
-/**
- * Issue 1018 on real servers: a test install's fixture person made from
- * the launcher's one-time setup value, with no browser session.
- *  - real: the mark, its own state folder, the setup value, but no launch
- *    flag. Refused, and no key is written.
- *  - once: a test install (not new, so it got no key at creation). The
- *    first try makes the key and `web fixture-login` works; a second try,
- *    with the right value, is refused.
- *  - wrong: a test install. A wrong value is refused and spends the value:
- *    the right one is then refused too, and no key is written.
- * An agent's claim is refused before the value is read. No answer, log
- * line or audit line holds the value.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { spawnSync, type ChildProcess } from "child_process";
 import * as fs from "fs";
@@ -77,7 +64,6 @@ const MARKED = [
   "  tls: none",
   "",
 ];
-/** The install's edge hostname, and a client the edge places away. */
 const EDGE = "den.acme.localhost";
 const AWAY = { host: EDGE, "x-forwarded-for": "203.0.113.7", ...EDGE_PROOF };
 
@@ -87,8 +73,6 @@ async function startDen(name: string, o: { flag: boolean }): Promise<Den> {
   const stateDir = path.join(tmp, name, "state");
   fs.mkdirSync(path.join(root, "config"), { recursive: true });
   fs.mkdirSync(home, { recursive: true });
-  // Not a new install: the state folder isn't empty, so it gets no
-  // fixture person at creation (issue 814) and needs one made.
   fs.mkdirSync(stateDir, { recursive: true });
   fs.writeFileSync(path.join(stateDir, "earlier.txt"), "an earlier start\n");
   fs.writeFileSync(path.join(root, "den.yml"), "product:\n  name: den\n");
@@ -117,7 +101,6 @@ async function startDen(name: string, o: { flag: boolean }): Promise<Den> {
   return { root, home, stateDir, port: s.port, server: s.server, out: s.out };
 }
 
-/** `<cli> web <sub> …` against `den`, with the setup value as given. */
 function cli(den: Den, args: string[], value: string | null) {
   return spawnSync(
     TSX,
@@ -147,7 +130,6 @@ function cli(den: Den, args: string[], value: string | null) {
 const fromSecret = (den: Den, value: string | null) =>
   cli(den, ["fixture-person", "--from-setup-secret"], value);
 
-/** POST the route straight, with the person's CLI token and `extra` headers. */
 function post(
   den: Den,
   body: unknown,
@@ -179,7 +161,7 @@ function post(
           try {
             json = JSON.parse(buf) as Record<string, unknown>;
           } catch {
-            /* not json */
+            /* empty */
           }
           resolve({ status: res.statusCode ?? 0, json });
         });
@@ -272,8 +254,6 @@ describe("a test install", () => {
       { secret: VALUE },
       { authorization: `Bearer ${t.token}` },
     );
-    // The request checks refuse it first (agent_token_elsewhere), else
-    // the route does (person_only): either way before the value is read.
     expect(r.status).toBe(403);
     expect(["agent_token_elsewhere", "person_only"]).toContain(r.json.code);
     expect(hasKey(once)).toBe(false);
@@ -306,7 +286,6 @@ describe("a test install", () => {
       .find((e) =>
         String(e.detail).includes("fixture person made from the setup secret"),
       );
-    // Who made it: the person whose bearer sent it; what: the fixture person.
     expect(String(line?.principal)).toMatch(/^person:/);
     expect(String(line?.detail)).toContain("fixture:person");
     const login = cli(

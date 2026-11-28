@@ -1,12 +1,3 @@
-/**
- * Issue 646 (clause 2, point 4): each project link records the Hub (its
- * origin) and the company it belongs to. A link that points at another Hub,
- * or at another company on this one, counts as not linked: Den sends no id
- * from it, and Connect links the project again on the Hub it is bound to.
- * A link written before this (no Hub recorded) is the bound Hub's: 726
- * archives every link on a change. A real workspaces.yml and state dir
- * (temp DEN_ROOT and DEN_HOME); invented names only.
- */
 import { afterAll, beforeAll, describe, expect, it, jest } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -94,7 +85,6 @@ describe("issue 646: a link records its Hub and company", () => {
 
   it("a link from before (no Hub recorded) is the bound Hub's", () => {
     bind({ url: TWO, origin: TWO, at: "x" });
-    // Written by hand, as an older Den wrote it.
     const text = fs
       .readFileSync(file(), "utf8")
       .replace(

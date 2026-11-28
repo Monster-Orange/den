@@ -1,19 +1,3 @@
-/**
- * den-ui: who can see a report, the checks that need no browser (issue 415).
- *
- * reportVisibility(repo, lang) reads one of the host's info().repos[]
- * entries and gives the pill and the line above Send:
- *
- * - "public": the "Public repository" pill and the visible-to-everyone
- *   warning, as before;
- * - "private" / "internal": that pill, the audience, and a quiet line, no
- *   public warning;
- * - missing, "unknown" or anything else: the visibility isn't known. The
- *   form neither says public nor claims private: a "Visibility not known"
- *   pill and a caution (mask anything private), never "Public repository".
- *
- * The browser half is report-visibility.browser.test.ts.
- */
 import { describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
 import * as path from "path";
@@ -22,10 +6,6 @@ const ROOT = path.resolve(__dirname, "../../..");
 
 type Out = { visibility: string; audience: string; pill: string; note: string };
 
-/**
- * reportVisibility for each [repo, lang], in Node as an ES module (jest
- * can't load report.js: it uses import.meta), plus the kit's words.
- */
 function run(cases: [Record<string, unknown>, string][]): {
   has: boolean;
   out: Out[];
@@ -59,7 +39,6 @@ const one = (repo: Record<string, unknown>, lang = "en"): Out => {
 };
 const vis = one;
 
-/** Text of some markup, tags taken out. */
 const text = (h: string) =>
   h
     .replace(/<[^>]*>/g, " ")
@@ -86,13 +65,11 @@ describe("den-ui report: reportVisibility (issue 415)", () => {
     expect(v.visibility).toBe("unknown");
     expect(v.pill).toContain('data-vis="unknown"');
     expect(text(v.pill)).toBe("Visibility not known");
-    // Never claims public, never claims private.
     for (const h of [v.pill, v.note]) {
       expect(text(h)).not.toContain(PUB);
       expect(text(h)).not.toContain(PRIV);
       expect(text(h)).not.toMatch(/Only people with access/);
     }
-    // The caution stays: the warning box, telling them to mask.
     expect(v.note).toContain('class="fb-warn"');
     expect(text(v.note)).toMatch(/Mask anything private/);
   });

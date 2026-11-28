@@ -1,7 +1,3 @@
-/**
- * /api/service/exec lifecycle commands go through the service runner, so the
- * web UI and MCP get the CLI's semantics (B1, B2).
- */
 import { describe, expect, it, jest } from "@jest/globals";
 import { EventEmitter } from "events";
 import type { ChildProcess } from "child_process";
@@ -201,7 +197,6 @@ describe("ready after a detached start (B1 follow-up)", () => {
   const types = (h: ReturnType<typeof detached>) => h.events.map((e) => e.type);
 
   it("up: ready once health turns green", async () => {
-    // First reading is the pre-start check (not healthy), then the polls.
     const h = detached(["error", "error", "error", "ok"]);
     await go("up", h);
     await wait(100);
@@ -210,7 +205,6 @@ describe("ready after a detached start (B1 follow-up)", () => {
   });
 
   it("restart: the old instance's green does not count", async () => {
-    // ok (old) … error (down) … ok (new).
     const h = detached(["ok", "ok", "error", "ok"]);
     await go("restart", h);
     await wait(100);

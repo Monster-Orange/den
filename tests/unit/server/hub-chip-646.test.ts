@@ -1,11 +1,3 @@
-/**
- * Issue 646 (mock v2, part 2; clause 2 and 4): the project header's Hub
- * chip names the connected company and the project ("<company> · <project>",
- * the company alone on a phone), with "Connected to <company> (<host>).
- * This project: <project>." as its title. A link to another Hub counts as
- * not linked: the project shows its own name, and the chip reads "Another
- * Hub" in the warn colour, opening Project setup. Invented names only.
- */
 import { describe, expect, it } from "@jest/globals";
 import {
   hubChipModel,

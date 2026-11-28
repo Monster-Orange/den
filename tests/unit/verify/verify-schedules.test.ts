@@ -1,11 +1,3 @@
-/**
- * Issue 214 (T18, pure part): schedules from modules, the plan behind a
- * schedule, its standing Allow and when it may run.
- *   - A schedule on a shared environment runs only with a standing Allow.
- *   - Changing its plan lapses the Allow.
- *   - The Allow expires after verify.schedule.allow_expiry (30 days).
- *   - A local or code-only schedule runs without one.
- */
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -27,8 +19,6 @@ import {
   metadataHost,
 } from "../../../src/shared/verify/schedules.js";
 
-// A repo with the script the scheduled commands run (Den follows only a
-// command whose files it can find).
 const REPO = fs.mkdtempSync(path.join(os.tmpdir(), "den-sched-repo-"));
 fs.mkdirSync(path.join(REPO, "scripts"));
 fs.writeFileSync(path.join(REPO, "scripts/speed.sh"), "echo ok\n");
@@ -107,7 +97,6 @@ describe("listSchedules", () => {
     expect(dev.id).toMatch(/^[a-z0-9-]{1,40}$/);
     expect(dev.shared).toBe(true);
     expect(dev.needsAllow).toBe(true);
-    // A scan of the code, and anything on local: no Allow.
     expect(s[0].needsAllow).toBe(false);
     expect(s[0].codeOnly).toBe(true);
   });
@@ -415,7 +404,6 @@ describe("the standing Allow (T18)", () => {
     expect(scheduleState(s, a, now, ON)).toBe("allowed");
     expect(mayRun(s, a, now, ON)).toBe(true);
 
-    // Three days before it expires, the bell warns; it still runs.
     const late = new Date(now.getTime() + 27 * DAY + 1);
     expect(scheduleState(s, a, late, ON)).toBe("expiring");
     expect(mayRun(s, a, late, ON)).toBe(true);
@@ -424,7 +412,6 @@ describe("the standing Allow (T18)", () => {
     expect(scheduleState(s, a, gone, ON)).toBe("expired");
     expect(mayRun(s, a, gone, ON)).toBe(false);
 
-    // The plan changed: a module joined.
     const next = listSchedules("shop", [devices, checkout])[0];
     expect(scheduleState(next, a, now, ON)).toBe("plan-changed");
     expect(mayRun(next, a, now, ON)).toBe(false);

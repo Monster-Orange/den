@@ -1,24 +1,3 @@
-/**
- * Issues 658 and 659: Claude Code 2.1.329's folder-trust question, from a
- * real capture (tests/fixtures/claude-code-screens, a temp folder only).
- *
- * It now reads "Quick safety check: Is this a project you created or one
- * you trust?" with two unnumbered choices, and the one highlighted at
- * first is "No, exit":
- *
- *   ❯ No, exit
- *     Yes, I trust this folder
- *
- * Den's pattern wanted "1. Yes", so it never saw this question. Den then
- * judged the agent ready once its screen went quiet and typed its first
- * instruction with Enter, and that Enter chose "No, exit".
- *
- *   1. The pattern sees both shapes (the older numbered one too).
- *   2. A first instruction is never typed while the question is on screen.
- *   3. Den's own answer (the server agent's Trust) never sends a bare
- *      Enter on "No, exit": it moves to Yes first, and Enter only once Yes
- *      is the highlighted choice.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";

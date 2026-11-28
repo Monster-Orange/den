@@ -1,10 +1,3 @@
-/**
- * Issue 962: why an agent holds its Hub deliveries, as Hub delivery asks
- * it (heldWhyOf). A list or a question on its screen, which the screen
- * check reads as a dialog but isn't a trust or permission one, is "the
- * agent isn't at its prompt", never left as a plain busy turn. Fake ops;
- * no server.
- */
 import { describe, expect, it } from "@jest/globals";
 import { heldWhyOf } from "../../../src/ui/server/hub-delivery-service.js";
 

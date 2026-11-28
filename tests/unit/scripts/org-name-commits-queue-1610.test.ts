@@ -1,12 +1,3 @@
-/**
- * The org-name range check skips commits already on
- * origin/next/queue as well as origin/main. A hosted merge button's commit
- * on the merge queue's branch is as public as one on main and can't be
- * reworded; a merge of the queue into a work branch brings it into the
- * pushed range. Any other branch's commits are still checked, pushed or not,
- * so a bad commit pushed once to a feature branch never passes for good.
- * Invented names only, in a temp names file.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
 import * as fs from "fs";
@@ -63,8 +54,6 @@ beforeAll(() => {
   fs.writeFileSync(names, "# invented\nzorblaxcorp\n");
   base = commit("start");
   git("update-ref", "refs/remotes/origin/main", base);
-  // The queue moves on with a merge commit whose subject names the org, as
-  // a hosted merge button writes it. main hasn't got it.
   git("checkout", "-q", "-b", "queue");
   const onQueue = commit(
     "Merge pull request #7 from Zorblax Corp/rel",

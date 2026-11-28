@@ -1,10 +1,3 @@
-/**
- * Issue 1016: an agent knows its Den's address for people (web.url) and
- * gives full links on it, never a loopback one only this machine opens.
- *  - whoami (agentTools) returns web.url and the links under it;
- *  - with web.url unset: no links, and the note names Settings;
- *  - the start brief carries the address line, and no loopback address.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import { cmdAgents } from "../../../src/ui/cli/agents-command.js";
 import {
@@ -112,7 +105,6 @@ describe("issue 1016: the start brief carries the address line", () => {
     expect(brief).toContain(
       `Den's address for people: ${ADDRESS}. Give full links, never 127.0.0.1.`,
     );
-    // The line names 127.0.0.1 only to forbid it: no address on it.
     expect(brief.replace("never 127.0.0.1", "")).not.toMatch(LOOPBACK);
   });
 

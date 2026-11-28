@@ -1,14 +1,3 @@
-/**
- * Issue 1341: the kit's rail keeps its foot (a host's foot entries,
- * Settings, the account row, Collapse) in view when the groups are taller
- * than the window. The groups scroll in their own area; the foot stays put
- * at the rail's bottom, expanded, collapsed and in the ☰ drawer. In a
- * window the groups fit, nothing changes: the rail doesn't scroll and the
- * foot sits at the rail's bottom edge, inside its 10 px padding.
- *
- * A plain page with the kit's own CSS and kit.js, in Chromium and WebKit.
- * Invented names only.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -51,8 +40,6 @@ ${STYLES.map((s) => `<link rel="stylesheet" href="/kit/${s}.css">`).join("\n")}
 <script type="module" src="/app.js"></script>
 </body></html>`;
 
-/** Five groups of 2 to 7 items (25 in all), the issue's case; ?more:
- *  twice that (a collapsed rail's icon rows overflow too); ?few: one. */
 const APP = `
 import DenUI from "/kit/kit.js";
 const q = new URLSearchParams(location.search);
@@ -124,18 +111,14 @@ interface Look {
   last: Box;
 }
 
-/** The rail, each foot entry's box, and the last group item's box. */
 const look = (p: Page): Promise<Look> =>
   p.evaluate(() => {
     const rail = document.getElementById("den-rail") as HTMLElement;
     const rr = rail.getBoundingClientRect();
-    // The foot: the rail's own entries outside its groups (role="group"),
-    // in document order; an entry inside another is part of it.
     const entry = "a, button";
     const foot = [...rail.querySelectorAll(entry)]
       .filter((el) => !el.closest('[role="group"]'))
       .filter((el) => !el.parentElement?.closest(entry))
-      // Hidden here (the drawer has no Collapse): no box to keep in view.
       .filter((el) => el.getClientRects().length > 0)
       .map((el) => {
         const r = el.getBoundingClientRect();
@@ -163,7 +146,6 @@ const look = (p: Page): Promise<Look> =>
     };
   });
 
-/** Scrolls the rail's groups to their end. */
 const scrollGroupsToEnd = (p: Page) =>
   p.evaluate(() => {
     for (const el of document.querySelectorAll<HTMLElement>(
@@ -182,11 +164,6 @@ function footInView(l: Look): void {
   }
 }
 
-/**
- * From the current entry (where Tab lands), ArrowDown through every group
- * entry to the last: each focused entry's bottom, against the foot's top.
- * WCAG 2.4.11: focus is never under the sticky foot.
- */
 const arrowToLast = (p: Page) =>
   p.evaluate(async () => {
     const rail = document.getElementById("den-rail") as HTMLElement;
@@ -200,7 +177,6 @@ const arrowToLast = (p: Page) =>
           .filter((el) => el.getClientRects().length > 0)
           .map((el) => el.getBoundingClientRect().top),
       );
-    // Where Tab lands: the rail's roving tab stop.
     const start = rail.querySelector<HTMLElement>('[tabindex="0"]');
     if (!start) throw new Error("the rail has no tab stop (tabindex=0)");
     start.focus();
@@ -238,19 +214,14 @@ describe.each(["chromium", "webkit"])(
       try {
         const before = await look(p);
         footInView(before);
-        // The groups don't fit: their last item starts out of view.
         expect(before.last.bottom).toBeGreaterThan(before.foot[0].top);
         await scrollGroupsToEnd(p);
         const after = await look(p);
         footInView(after);
-        // Collapse keeps the rail's 10 px bottom padding below it.
         const end = after.foot[after.foot.length - 1];
         expect(
           Math.abs(after.rail.bottom - 10 - end.bottom),
         ).toBeLessThanOrEqual(1);
-        // The foot didn't move; the groups did, and their end now sits
-        // above the foot, never under it.
-        // (Within a pixel: a scroll's end is a whole pixel.)
         expect(after.foot.map((f) => f.name)).toEqual(
           before.foot.map((f) => f.name),
         );
@@ -272,7 +243,6 @@ describe.each(["chromium", "webkit"])(
         await p.waitForFunction(() =>
           document.body.classList.contains("den-rail-collapsed"),
         );
-        // The click scrolled the rail to Collapse: start from the top.
         await p.evaluate(() => {
           (document.getElementById("den-rail") as HTMLElement).scrollTop = 0;
         });
@@ -295,7 +265,6 @@ describe.each(["chromium", "webkit"])(
         );
         const l = await look(p);
         footInView(l);
-        // The drawer's own Report ends the foot, in view with it.
         expect(l.foot[l.foot.length - 1].name).toBe("report");
       } finally {
         await p.context().close();
@@ -361,12 +330,10 @@ describe.each(["chromium", "webkit"])(
         const l = await look(p);
         expect(l.rail.scrolls).toBe(false);
         footInView(l);
-        // The rail's 10 px bottom padding below Collapse, as before.
         const end = l.foot[l.foot.length - 1];
         expect(Math.abs(l.rail.bottom - 10 - end.bottom)).toBeLessThanOrEqual(
           1,
         );
-        // The groups end above the foot, with the spacer between.
         expect(l.last.bottom).toBeLessThan(l.foot[0].top);
       } finally {
         await p.context().close();

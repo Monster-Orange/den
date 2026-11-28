@@ -1,20 +1,3 @@
-/**
- * LK-0 (Ward, 2026-11-06): the admin password is for sudo, and nothing
- * else. On the real web server, with no password set and a sudo that
- * needs one:
- *
- *   - an agent starts, stops and resumes: no 423, nothing asks;
- *   - a service with no elevated steps starts and stops, and its run
- *     carries no needs-sudo event;
- *   - a service whose `up` runs sudo answers needs-sudo, naming the
- *     command and the service, and its command doesn't run; after the
- *     password is set, the same run runs it;
- *   - Forget drops the password again (Settings' row).
- *
- * The demo distribution (acme) with a scripted PTY and PATH shims
- * (helpers/agents-page-server.ts): the `sudo` shim takes one invented
- * password on stdin and is never a real sudo; nothing prints it.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as http from "http";
@@ -24,7 +7,6 @@ import {
   type AgentsPageServer,
 } from "./helpers/agents-page-server.js";
 
-// An invented password the sudo shim takes; it is no one's.
 const PW = "open-sesame-test";
 
 let s: AgentsPageServer;
@@ -55,12 +37,11 @@ async function call(
   try {
     json = JSON.parse(text) as Record<string, unknown>;
   } catch {
-    /* not JSON */
+    /* empty */
   }
   return { status: r.status, json };
 }
 
-/** An SSE run's events, until its `done` (or the stream ends). */
 function run(p: string): Promise<Record<string, unknown>[]> {
   return new Promise((resolve, reject) => {
     const events: Record<string, unknown>[] = [];
@@ -130,8 +111,6 @@ describe("LK-0: with no admin password set, nothing that runs no sudo asks for i
     });
     expect(start.status).toBe(200);
     expect(s.made).toHaveLength(1);
-    // The scripted runtime ends on TERM, as a stopped one would; stop
-    // answers once it has (0.4.8).
     const kill = s.made[0].kill.bind(s.made[0]);
     s.made[0].kill = (sig: string) => {
       kill(sig);

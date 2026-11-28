@@ -1,15 +1,3 @@
-/**
- * Issue 1054 (was 133): the confirm actions on the Projects and Services
- * pages show their wait on the button pressed, never a Working pop-up.
- * Delete project: its last dialog stays open with its Delete (or Go) held
- * until the answer, then closes. Remove service: its row's button is held.
- * The answer is held here, so no wait is judged by the clock; the request
- * still carries the kit's request id where it goes through busyAction.
- *
- * The real server and pages; the DELETE itself is answered here, so
- * nothing is deleted. Invented names only. DEN_PW_WS uses Den's own
- * Playwright server; DEN_SKIP_BROWSER_TESTS=1 skips it.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import type { Browser, Page, Route } from "playwright";
 import { denAuth } from "./helpers/den-auth.js";
@@ -42,7 +30,6 @@ afterAll(async () => {
 
 const skip = () => !browser;
 
-/** The newest version in the server's changelog (What's new's). */
 async function newestVersion(): Promise<string> {
   const r = await fetch(`${s!.base}/api/changelog`, {
     headers: denAuth(s!.stateDir),
@@ -58,16 +45,13 @@ async function page(at: string): Promise<Page> {
     viewport: { width: 1280, height: 900 },
     reducedMotion: "reduce",
   });
-  // What's new stays shut: the newest version counts as seen. The page
-  // opens it unless the seen version equals the newest one exactly, so a
-  // made-up version would not do.
   await ctx.addInitScript(
     (v) => {
       try {
         for (const k of ["den-changelog-seen", "acme-changelog-seen"])
           localStorage.setItem(k, v);
       } catch {
-        /* none */
+        /* empty */
       }
     },
     await newestVersion(),
@@ -85,13 +69,10 @@ async function page(at: string): Promise<Page> {
 }
 
 interface Held {
-  /** The held request's X-Den-Request-Id ("" when it had none). */
   id: Promise<string>;
-  /** Answer it (200, ok). */
   answer(): void;
 }
 
-/** Hold `method url` (path) until answer(); every other request goes on. */
 async function hold(p: Page, method: string, pathname: string): Promise<Held> {
   let release: () => void = () => {};
   const go = new Promise<void>((r) => (release = r));
@@ -113,22 +94,13 @@ async function hold(p: Page, method: string, pathname: string): Promise<Held> {
   return { id, answer: release };
 }
 
-/**
- * Issue 1054: answer each of Delete project's dialogs with its own Delete
- * (or Go), until the DELETE is sent from one: that dialog stays open with
- * its pressed button held (the kit's dots, aria-busy) and no Working
- * pop-up, then closes once the answer comes. Waits for dialogs and the
- * request, never for time.
- */
 async function deleteFromLastDialog(p: Page, held: Held): Promise<void> {
   const sent = held.id.then(() => true);
   const ask = p.locator('dialog[open][data-dk-kind="confirm"]');
   for (;;) {
-    // One confirm is open at a time: each step's opens as the last goes.
     await ask.waitFor({ state: "visible", timeout: 30_000 });
     const id = await ask.getAttribute("id");
     const one = p.locator(`dialog[id="${id}"]`);
-    // Its main action: OK on a confirm, Go on the agents question.
     const go = one.locator('[data-dk="ok"], [data-dk="go"]');
     await go.click();
     const gone = one
@@ -155,19 +127,12 @@ async function deleteFromLastDialog(p: Page, held: Held): Promise<void> {
   }
 }
 
-/** Answer the first shared confirm with OK (Remove service's question). */
 async function confirmOk(p: Page): Promise<void> {
   const ask = p.locator('dialog[open][data-dk-kind="confirm"]');
   await ask.waitFor({ state: "visible", timeout: 30_000 });
   await ask.locator('[data-dk="ok"]').click();
 }
 
-/**
- * Issue 1054: the pressed button shows the wait on itself (aria-busy;
- * issue 1434: aria-disabled, never disabled, so it keeps focus) while the
- * answer is held, with no Working pop-up; it is given back once the
- * answer comes.
- */
 async function expectHeldButton(p: Page, held: Held): Promise<void> {
   try {
     expect(await held.id).not.toBe("");
@@ -194,7 +159,6 @@ async function expectHeldButton(p: Page, held: Held): Promise<void> {
   );
 }
 
-/** A button on the page to press, as the row's own Remove would be. */
 async function addButton(p: Page): Promise<void> {
   await p.evaluate(() => {
     const b = document.createElement("button");

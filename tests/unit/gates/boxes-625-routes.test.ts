@@ -1,10 +1,3 @@
-/**
- * Issue 625: the test boxes on the web. A person lists, sets and removes
- * them (Settings); an agent is refused. A CI runner on a box asks for that
- * box's slot (`where`), and the box is checked before it is given. The
- * queue view shows each slot's box and each box's state. In process, a
- * temp store and a fake box check: nothing reaches a real box.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as http from "http";

@@ -1,16 +1,3 @@
-/**
- * D73: the rail's Terminal opens a plain shell in the project's folder, in
- * the same pane agents use. Typing reaches it; what it prints shows. A
- * reload keeps the tab and starts no second shell. A project's "New
- * terminal" opens a new one in that project. The label and tooltip are
- * translated. Issue 448: the rail's Terminals in a project that already
- * runs a shell gets that one again (terminal-reuse.browser.test.ts has
- * the rest). Issue 482: Terminals is a page of its own (/terminals); an
- * older /agents?terminal=1 link goes there.
- *
- * The demo distribution (helpers/agents-page-server.ts), a scripted PTY
- * (no real shell runs). Invented names only.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import type { Browser, Page } from "playwright";
 import { signInPage } from "./helpers/signed-in.js";
@@ -62,7 +49,7 @@ async function open(path: string): Promise<Page> {
       for (const k of ["den-changelog-seen", "acme-changelog-seen"])
         localStorage.setItem(k, v);
     } catch {
-      /* none */
+      /* empty */
     }
   }, latest);
   const p = await ctx.newPage();
@@ -95,7 +82,6 @@ describe("D73: Terminal", () => {
     );
     expect(id).toBeTruthy();
 
-    // The shell's prompt shows first: the pane is attached before we type.
     pty.emit("ready$ ");
     await p.waitForFunction(
       (i) =>
@@ -151,10 +137,6 @@ describe("D73: Terminal", () => {
 
   it("the 0.4.39 gate: another project's Terminal adds a tab; the rail's opens in the project in view", async () => {
     if (skip()) return;
-    // north and south each run a shell already (the tests above): issue
-    // 448, Terminal opens that one again, as a tab next to the others.
-    // Issue 482: a project's New terminal always starts one, so the rail's
-    // Terminals link (no fresh=1) is the one that reuses.
     const first = s!.made.length;
     const p = await open("/terminals?terminal=1&project=north");
     await p.waitForFunction(() => !location.search.includes("terminal="));
@@ -163,7 +145,6 @@ describe("D73: Terminal", () => {
     expect(firstId).toBeTruthy();
     expect(s!.made.length).toBe(first);
 
-    // Another project's Terminal: the first tab stays.
     await signInPage(
       p,
       s!.stateDir,
@@ -187,8 +168,6 @@ describe("D73: Terminal", () => {
       open2,
     );
 
-    // The rail's Terminal from /terminals?ws=south: south's shell (not
-    // the first project's) in front, no third tab.
     await signInPage(
       p,
       s!.stateDir,

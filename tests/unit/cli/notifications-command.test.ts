@@ -1,11 +1,3 @@
-/**
- * NT: `<cli> notifications [list|read|clear]` reads and changes the same
- * store as the bell (<state>/notifications.json). list groups by project,
- * then agent, unread marked; --json is the bell's own groups. read marks
- * all, one id, or a project's read; clear drops the read ones. Inside an
- * agent's session only list runs: the bell is the person's to change. A
- * temp state dir; a fixed clock.
- */
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";

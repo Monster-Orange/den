@@ -1,9 +1,3 @@
-/**
- * den#85: the real web server, started as a service manager would start it
- * (DEN_CRASH_LOOP_GUARD=1), after starts that never stopped cleanly. It
- * waits before it serves, rings the bell, and records its own start; a
- * SIGTERM stop marks that start clean, so the next start doesn't count it.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { type ChildProcess } from "child_process";
 import * as fs from "fs";
@@ -13,11 +7,6 @@ import { pathToFileURL } from "url";
 import { startDenServer, stopServer } from "../../child-servers.js";
 
 const ENGINE = process.cwd();
-// Started as the service starts it (web-command.ts): node with tsx's
-// loader, no tsx process in between. tsx's own CLI relays a stop: when the
-// server doesn't answer within 30 ms (a busy runner), it sends a second
-// SIGTERM and then SIGKILL, and a server stopped that way never marks its
-// stop clean (issue 1571).
 const LOADER = pathToFileURL(
   path.join(ENGINE, "node_modules", "tsx", "dist", "loader.mjs"),
 ).href;
@@ -109,9 +98,6 @@ describe("the web app's crash-loop guard (den#85)", () => {
   it("records its start, and a SIGTERM stop marks it clean", async () => {
     const pid = server!.pid!;
     expect(boots().map((b) => !!b.clean)).toEqual([false, false, false]);
-    // A clean stop is what this checks: on a loaded machine the server's own
-    // shutdown can take more than stopServer's 5 s before it would be killed
-    // (and a killed server never marks its stop clean).
     await stopServer(server, 60_000);
     server = null;
     const mine = boots().at(-1)!;

@@ -1,8 +1,3 @@
-/**
- * Issue 963: a gate settings change is recorded (who, when, old and new),
- * release priority being off is said plainly, each setting says what it
- * means (en, es, ja), and turning release priority off warns first.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -56,7 +51,6 @@ describe("issue 963: a settings change is in the slot log", () => {
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({
       event: "settings",
-      // Named as an ask is: the install's product title, the repo, who.
       by: `${product().title} · some-repo · a person`,
       changes: {
         cpu_slots: { from: 2, to: 4 },
@@ -133,7 +127,6 @@ describe("issue 963: each setting says what it means", () => {
     "cpu_slots_beside_browser",
     "cpu_slots_beside_release_browser",
     "cpu_hold_load",
-    // Issue 1132.
     "max_start_load",
     "max_start_wait_minutes",
     "reap_grace_seconds",
@@ -161,7 +154,6 @@ describe("issue 963: each setting says what it means", () => {
     "class_windows",
     "browser_box_default",
     "browser_host_only",
-    // Issue 1264.
     "route_agents",
     "route_commands",
     "throwaway_sweep",

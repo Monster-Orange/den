@@ -1,11 +1,3 @@
-/**
- * #68: link every project to Hub's suggestion in one confirm.
- *   GET  /api/hub/link-suggestions: each project, its link, and Hub's
- *        first suggestion; nothing written.
- *   POST /api/hub/link-suggestions {links: [{project, hub}]}: links each
- *        pair that is still that project's suggestion and still unlinked;
- *        the rest are skipped, saying why. One sync after. A person's only.
- */
 import { afterAll, describe, expect, it } from "@jest/globals";
 import * as http from "http";
 import type { AddressInfo } from "net";
@@ -156,7 +148,6 @@ describe("#68: /api/hub/link-suggestions", () => {
       ],
     });
     expect(picks).toEqual([1]);
-    // Nothing unclear linked: the bell isn't touched.
     await post(url, { links: [{ project: "lone", hub: BACK.id }] });
     expect(picks).toEqual([1]);
   });
@@ -234,10 +225,6 @@ describe("#68: /api/hub/link-suggestions", () => {
   });
 });
 
-/**
- * Issue 167 (mock v6 B3): the one bell item "N projects need your pick"
- * counts down as picks are made and goes at the last.
- */
 describe("the pick in the bell", () => {
   it("counts down, then goes", async () => {
     const fs = await import("fs");
@@ -267,10 +254,8 @@ describe("the pick in the bell", () => {
       expect(pick()[0].text).toBe("1 project needs your pick");
       pickDone(store, 1);
       expect(pick()).toEqual([]);
-      // No pick waiting: nothing happens.
       pickDone(store, 1);
       expect(store.list()).toEqual([]);
-      // Issue 646: an item that opens Connect's review keeps that link.
       store.add({ ...pickNote(3), link: "/settings#agents.hub" });
       pickDone(store, 1);
       expect(pick()[0]).toMatchObject({

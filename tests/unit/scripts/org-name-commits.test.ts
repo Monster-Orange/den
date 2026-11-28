@@ -1,8 +1,3 @@
-/**
- * Issue 189: the org-name gate also reads commit messages (history in a
- * public repo is forever). A range check in CI, a commit-msg hook locally.
- * Invented names only, in a temp names file.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
 import * as fs from "fs";
@@ -159,7 +154,6 @@ describe("pre-push hook", () => {
         PATH: process.env.PATH ?? "",
         DEN_HOOK_ROOT: ROOT,
         DEN_PREPUSH_FILES: "0",
-        // The fast static checks have their own test (fast-checks.test.ts).
         DEN_PREPUSH_FAST: "0",
         ...env,
       },
@@ -221,23 +215,17 @@ describe("pre-push hook", () => {
           PATH: process.env.PATH ?? "",
           DEN_ROOT: path.join(dir, "a-distribution"),
           DEN_PREPUSH_FILES: "0",
-          // The temp checkout has no fast-checks.mjs (fast-checks.test.ts
-          // covers them); left on, every push here would exit 1 before the
-          // name check.
           DEN_PREPUSH_FAST: "0",
           DEN_ORG_NAMES_FILE: names,
         },
       });
 
     beforeAll(() => {
-      // The checkout's top level carries the gates, as a real clone does.
       scripts = path.join(repo, "scripts");
       fs.mkdirSync(scripts, { recursive: true });
       for (const f of ["org-names.js", "org-name-commits.mjs"]) {
         fs.copyFileSync(path.join(ROOT, "scripts", f), path.join(scripts, f));
       }
-      // scripts/org-names.js re-exports the matcher from src/shared (issue
-      // 1127), which a real clone carries too.
       shared = path.join(repo, "src", "shared");
       fs.mkdirSync(shared, { recursive: true });
       fs.copyFileSync(

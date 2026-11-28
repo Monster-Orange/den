@@ -1,11 +1,3 @@
-/**
- * Den's PreToolUse hook holds an agent's `gh` write
- * (pr/issue create, edit, comment, review; gh api writes) whose title or
- * body holds a listed name, before it runs, on a public repo only. The
- * refusal quotes the agent's own phrase and offers neutral words; it never
- * shows the list. The hook runs as Claude Code runs it, with a stand-in
- * `gh` on PATH that answers a repo's visibility and counts the asks.
- */
 import { afterAll, beforeEach, describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
 import * as fs from "fs";
@@ -35,7 +27,6 @@ process.stdout.write(v + "\\n");
   { mode: 0o755 },
 );
 
-// Test names only: a regex line and a run-together name.
 const LIST = "zorbl[a-z]+\nquuxcorp";
 
 beforeEach(() => {
@@ -73,7 +64,6 @@ function hook(
       cwd: opts.cwd ?? dir,
     }),
     encoding: "utf-8",
-    // A variable given as undefined is left out (unset).
     env: Object.fromEntries(
       Object.entries({
         PATH: `${bin}:${process.env.PATH ?? ""}`,

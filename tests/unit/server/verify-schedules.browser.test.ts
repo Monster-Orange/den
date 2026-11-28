@@ -1,20 +1,3 @@
-/**
- * Issue 214: Schedules (S11) in a real browser, on the real web server, in
- * Chromium and WebKit (Den's Playwright runner when DEN_PW_WS is set).
- *
- *   way in   the answer's Schedules link opens ?schedules=1, one row each
- *   Allow    a paused row's Allow this schedule opens its plan card; Allow
- *            sends the schedule's id once, and the row comes back allowed;
- *            Decline closes the card and nothing is sent
- *   narrow   at 390 px in en, es and ja, light and dark: nothing scrolls
- *            sideways and every button is 32 px or more
- *   axe      finds nothing on the list or the open card, 1440 and 390 px
- *
- * The page is src/ui/server/public/verify-page.js. The overview and the
- * schedules are fixed answers (page.route); the routes
- * (src/ui/server/verify-schedule-routes.ts)
- * have their own tests. Invented names.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import type { Browser, Page } from "playwright";
 import { closeBrowserSuite } from "../../browser-teardown.js";
@@ -198,7 +181,6 @@ describe.each(ENGINES)("issue 214: Schedules in %s", (engine) => {
         els.map((e) => (e as HTMLElement).dataset.state),
       );
       expect(states).toEqual(["no-allow-needed", "plan-changed"]);
-      // A paused schedule has no Run now; a free one does.
       expect(
         await p.locator(`button[data-sch-run="${PAUSED.id}"]`).count(),
       ).toBe(0);
@@ -232,7 +214,6 @@ describe.each(ENGINES)("issue 214: Schedules in %s", (engine) => {
           body: { project: "north", id: PAUSED.id },
         },
       ]);
-      // Focus comes back to the row, and the result is announced.
       expect(
         await p.evaluate(() =>
           document.activeElement?.getAttribute("data-sch"),

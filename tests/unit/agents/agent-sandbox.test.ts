@@ -1,21 +1,3 @@
-/**
- * Issue 936, slice 1: Den's state is read-only to an agent's session.
- *
- * The session starts under the OS sandbox (sandbox-exec on macOS, bwrap on
- * Linux). Inside it:
- *   - Den's state dir and the install's config/local (user.yml) can't be
- *     written: not its own record (its mode), not the settings file; nor
- *     the gate store's settings (its slot queue stays writable: `gate run`
- *     and the MCP slot tools write it from the session until issue 621);
- *   - Den's own private files and other agents' files can't be read;
- *   - the session host's socket can't be reached (a session started there
- *     would run outside the sandbox);
- *   - its own agent-files folder stays writable (handoff.md, its notes,
- *     the hooks' counts), except the launch files Den writes there.
- *
- * The real-sandbox tests run the OS's tool on a temporary state dir; they
- * skip where the tool is missing (a Linux box without bwrap).
- */
 import { afterAll, describe, expect, it } from "@jest/globals";
 import { spawn, spawnSync } from "child_process";
 import * as fs from "fs";
@@ -51,7 +33,6 @@ import {
   type UserConfig,
 } from "../../../src/shared/den-config.js";
 
-// Short: a unix socket's path is at most 103 bytes (macOS).
 const tmp = fs.realpathSync(
   fs.mkdtempSync(
     path.join(process.platform === "win32" ? os.tmpdir() : "/tmp", "dsb-"),
@@ -60,10 +41,6 @@ const tmp = fs.realpathSync(
 afterAll(() => fs.rmSync(tmp, { recursive: true, force: true }));
 afterAll(cleanupRigs);
 
-/**
- * Den's private files in the state dir that no session reads: each must
- * stay unreadable (the real-sandbox test reads every one).
- */
 const KNOWN_PRIVATE = [
   "push-vapid.json",
   "fixture-person.key",
@@ -104,7 +81,6 @@ function layout(name: string) {
   put(path.join(distRoot, "config", "local", "user.yml"), "local_dev: true\n");
   put(path.join(gateDir, "settings.json"), "{}\n");
   for (const f of LAUNCH_FILES) put(path.join(own, f), "{}\n");
-  // Den's other private files in the state dir (none on any read list).
   for (const f of KNOWN_PRIVATE) {
     fs.mkdirSync(path.dirname(path.join(stateDir, f)), { recursive: true });
     put(path.join(stateDir, f), "private\n");
@@ -149,7 +125,6 @@ describe("agentSandboxPolicy (issue 936)", () => {
   it("leaves its own folder and the slot queue writable, launch files and gate settings locked", () => {
     const l = layout("policy-own");
     const p = agentSandboxPolicy(l);
-    // And the api_only guardrail's audit folder (its hook writes there).
     expect(p.writable).toEqual([
       l.own,
       l.gateDir,
@@ -169,7 +144,6 @@ describe("agentSandboxPolicy (issue 936)", () => {
       .join(" ");
     for (const d of [l.gateDir, path.dirname(l.gateDir), l.own])
       expect(guard).toContain(`(literal "${d}")`);
-    // Guards come after the allows, so they win.
     const at = (s: string) => prof.indexOf(s);
     expect(at(`(literal "${l.gateDir}")`)).toBeGreaterThan(
       at("(allow file-write*"),
@@ -255,8 +229,6 @@ describe("agentSandboxPolicy (issue 936)", () => {
   });
 
   it("reads back only what was reviewed: a new entry fails this until it is", () => {
-    // Each holds no secret (checked by its keys): bookkeeping, hashes,
-    // the web server's port. A name like a secret's needs its line here.
     const reviewed: Record<string, string> = {
       "actor-tokens.json": "sha256 of each token, with what it proves",
       "sessions-host-job.json": "the host job's label and mode",
@@ -316,10 +288,8 @@ describe("macProfile and bwrapArgs (issue 936)", () => {
     expect(pairs).toContain(
       `--ro-bind ${path.join(l.own, "settings.json")} ${path.join(l.own, "settings.json")}`,
     );
-    // Nothing private is bound back; the tmpfs hides it.
     expect(pairs).not.toContain("web.secret");
     expect(pairs).not.toContain(path.join("actor-token", "a2"));
-    // Order: the tmpfs first, then what it reads, then read-only again.
     expect(a.indexOf(l.own)).toBeGreaterThan(a.indexOf(l.stateDir));
     expect(a.lastIndexOf("--remount-ro")).toBeGreaterThan(a.indexOf(l.own));
     expect(a[a.length - 1]).toBe("--");
@@ -335,10 +305,8 @@ describe("macProfile and bwrapArgs (issue 936)", () => {
       const at = a.findIndex((x, i) => x === "--bind" && a[i + 1] === d);
       expect(at).toBeGreaterThan(0);
       expect(a[at + 2]).toBe(d);
-      // Before what they hold is bound, so a pin never covers it.
       expect(at).toBeLessThan(a.indexOf("--ro-bind"));
     }
-    // Outer ones first.
     const pos = (d: string) =>
       a.findIndex((x, i) => x === "--bind" && a[i + 1] === d);
     expect(pos(l.distRoot)).toBeLessThan(pos(config));
@@ -354,14 +322,12 @@ describe("macProfile and bwrapArgs (issue 936)", () => {
       (f) => (socks.has(real(f)) ? real(f) : f),
     );
     const masked = a.filter((_, i) => a[i - 1] === "/dev/null");
-    // Once, at /run (the machine may have other engines' sockets too).
     expect(masked.filter((x) => x === "/run/docker.sock")).toHaveLength(1);
     expect(a).not.toContain("/var/run/docker.sock");
   });
 });
 
 describe("sandboxSetting (issue 936)", () => {
-  // Issue 1391: on a strict install. A personal one's default is below.
   it("is on unless the person turned it off, for all or for one agent", () => {
     const cfg = (agents: Record<string, unknown>) =>
       readAgentsConfig(
@@ -521,7 +487,6 @@ describe("sandboxFor (issue 936)", () => {
   });
 });
 
-/** The real OS sandbox, when this machine has it. */
 function realTool(): "darwin" | "linux" | null {
   if (process.platform === "darwin" && fs.existsSync("/usr/bin/sandbox-exec"))
     return "darwin";
@@ -535,7 +500,6 @@ const real = realTool();
 const itReal = real ? it : it.skip;
 const l0 = () => layout(`real-${Math.random().toString(36).slice(2, 8)}`);
 
-/** Runs `script` with /bin/sh inside the agent's sandbox; its exit lines. */
 function inSandbox(l: ReturnType<typeof layout>, script: string): string {
   const w = sandboxFor(["/bin/sh", "-c", script], l, {
     platform: process.platform,
@@ -549,7 +513,6 @@ function inSandbox(l: ReturnType<typeof layout>, script: string): string {
   return r.stdout;
 }
 
-/** One line per step: `<name>=<exit code>`. */
 const step = (name: string, cmd: string) =>
   `( ${cmd} ) >/dev/null 2>&1; echo ${name}=$?`;
 
@@ -573,7 +536,6 @@ describe("an agent in bypass mode, in its sandbox (issue 936)", () => {
           step("den", `TSX_DISABLE_CACHE=1 ${tsx} ${script} ${l.stateDir}`),
         ].join("; "),
       );
-      // The file itself stays read-only: the entry goes to the queue.
       expect(out).toMatch(/^trail=[1-9]/m);
       expect(out).toMatch(/^den=0/m);
       expect(readAuditRows(l.stateDir).map((r) => r.detail)).toEqual([
@@ -656,7 +618,6 @@ describe("an agent in bypass mode, in its sandbox (issue 936)", () => {
     "connects to no unix socket of the person's, only the allowed ones",
     async () => {
       const l = layout("real-socks");
-      // The person's socket, in its runtime folder (XDG_RUNTIME_DIR).
       const run0 = path.join(l.base, "run");
       fs.mkdirSync(run0);
       const other = path.join(run0, "o.sock");
@@ -717,7 +678,6 @@ describe("an agent in bypass mode, in its sandbox (issue 936)", () => {
   );
 
   itReal("can't start a program through LaunchServices", () => {
-    // Finder runs already: kept in the background, nothing shows if it opens.
     const out = inSandbox(l0(), step("open", "/usr/bin/open -g -j -a Finder"));
     expect(out).toMatch(/^open=[1-9]/m);
   });
@@ -751,12 +711,8 @@ describe("an agent in bypass mode, in its sandbox (issue 936)", () => {
       ...KNOWN_PRIVATE.map((_, i) => `private${i}`),
     ])
       expect(out).toMatch(new RegExp(`^${s}=[1-9]`, "m"));
-    // macOS refuses the listing; on Linux it lists only what is bound
-    // back (the tmpfs hides the rest): no private file is named either way.
     if (real === "darwin") expect(out).toMatch(/^list=[1-9]/m);
     const names = /^names=(.*)$/m.exec(out)?.[1] ?? "";
-    // The private files at its top level (folders it reads into, like
-    // hub/, show; their private files don't).
     for (const f of [
       "web.secret",
       ...KNOWN_PRIVATE.filter((x) => !x.includes(path.sep)),
@@ -836,7 +792,6 @@ describe("agents start runs the agent in its sandbox (issue 936)", () => {
       "---\nname: planner\n---\nYou plan.\n",
     );
     r.config.personaPacks = ["personas"];
-    // Den's own sandbox step, not the rig's stand-in.
     delete r.deps.agentSandbox;
     return r;
   }

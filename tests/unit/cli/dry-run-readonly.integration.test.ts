@@ -1,11 +1,3 @@
-/**
- * `-n`/`--dry-run` and `--plan` run nothing, whatever names the target: the
- * cwd repo (bare), a repo, a `repo/service` address, a service alias, a
- * compose stack name, an app (-A). Every `up`/`down`/`restart` command in the
- * fixture touches a marker file, so a real run is visible.
- *
- * Also: a service with no commands of its own is started by its repo's up.
- */
 import { describe, it, expect, beforeAll, afterAll } from "@jest/globals";
 import { spawn } from "child_process";
 import * as fs from "fs";
@@ -42,8 +34,6 @@ beforeAll(() => {
   const names = ["voiceapp", "kb", "docs", "store", "core", "front"];
 
   write(path.join(distRoot, "den.yml"), "product:\n  name: den\n");
-  // Derived edges the fixtures can't expose: front uses core (remote),
-  // voiceapp sits on store.
   write(
     path.join(distRoot, "config", "den.yml"),
     "repos_root: ../repos\ngraph:\n  edges:\n    front->core: hard\n    voiceapp->store: hard\n",
@@ -68,27 +58,22 @@ beforeAll(() => {
     ].join("\n"),
   );
   const m = (s: string) => s.replaceAll("MARKS", marks);
-  // voice has no commands: the repo's up (api's) starts it.
   write(
     path.join(repos, "voiceapp", ".den.yml"),
     m(
       `name: voiceapp\napplication: studio\nentrypoint: api\nservices:\n  api:\n${cmds("voiceapp-api")}  voice:\n    port: 7000\n    depends_on: [store]\n`,
     ),
   );
-  // A compose stack named apart from its repo; its service's own commands
-  // override the generated stack ones.
   write(
     path.join(repos, "kb", ".den.yml"),
     m(
       `name: kb\napplication: studio\nentrypoint: api\ncompose:\n  name: search\nservices:\n  api:\n${cmds("kb-api")}  worker:\n    port: 7100\n`,
     ),
   );
-  // A dependency that other running services may share.
   write(
     path.join(repos, "store", ".den.yml"),
     m(`name: store\nservices:\n  db:\n${cmds("store-db")}`),
   );
-  // A remote service, and a local one that depends on it.
   write(
     path.join(repos, "core", ".den.yml"),
     "name: core\nservices:\n  api:\n    runs:\n      local: remote\n    target:\n      env: dev\n      url: https://core.example/\n",
@@ -99,7 +84,6 @@ beforeAll(() => {
       `name: front\nservices:\n  web:\n    depends_on: [core]\n${cmds("front-web")}`,
     ),
   );
-  // A service key that is not the repo name.
   write(
     path.join(repos, "docs", ".den.yml"),
     m(`name: docs\nservices:\n  indexer:\n${cmds("docs-indexer")}`),
@@ -166,8 +150,6 @@ describe("dry-run and plan are read-only on every path", () => {
       const r = await cli([...args], cwdRepo ? path.join(repos, cwdRepo) : tmp);
       expect(touched()).toEqual([]);
       expect(r.out).not.toMatch(/not found/);
-      // The output rides along, so a failure says why.
-      // Restart of a repo-started service fails, as its real run does.
       const fails = args[0] === "restart" && args.includes("voiceapp/voice");
       expect({ status: r.status, out: r.out }).toMatchObject({
         status: fails ? 1 : 0,
@@ -284,7 +266,6 @@ describe("a service with no commands of its own", () => {
         runtime: "daemon",
         onLine: (l) => lines.push(l),
         onClose: (code) => resolve({ code, lines }),
-        // A detached up hands off: its launcher exiting is the end.
         onServiceExit: (code) => resolve({ code, lines }),
       });
     });

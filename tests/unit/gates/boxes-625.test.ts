@@ -1,9 +1,3 @@
-/**
- * Issue 625: a browser slot per test box. The boxes are Settings; a box
- * is checked (its hold file, or that it answers) only when a slot on it
- * is about to be given, through an injected probe: nothing here reaches
- * a real box. A temp DEN_GATE_DIR; no Den runs.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -54,7 +48,6 @@ const entry = (
   ...more,
 });
 
-/** A probe whose answer per box the test sets; it counts its calls. */
 function fakeProbe() {
   const answers: Record<
     string,
@@ -128,7 +121,7 @@ describe("assign (the queue rules with boxes)", () => {
       { name: "b2", slots: 1, open: true },
     ];
     const q = [
-      entry("x", "browser", 0, { grantedAt: iso(0) }), // this machine's
+      entry("x", "browser", 0, { grantedAt: iso(0) }),
       entry("a", "browser", 1, { where: "any" }),
       entry("b", "browser", 2, { where: "any" }),
       entry("c", "browser", 3, { where: "any" }),
@@ -158,7 +151,6 @@ describe("assign (the queue rules with boxes)", () => {
       entry("w1", "browser", 1, { where: "b1" }),
       entry("w2", "browser", 2, { where: "any" }),
     ];
-    // w2 may run here (the machine is free); the box stays w1's.
     expect(assign(q, GATE_DEFAULTS, T0, boxes)).toEqual([{ id: "w2" }]);
   });
 
@@ -187,7 +179,7 @@ describe("the store with boxes", () => {
 
   it("two boxes: two browser runs at once, one per box; a third waits for whichever frees first", async () => {
     const s = storeWith([box("b1"), box("b2")]);
-    const here = ask(s.store); // this machine's slot
+    const here = ask(s.store);
     s.tick(1);
     const a = ask(s.store, "any");
     s.tick(1);
@@ -202,12 +194,10 @@ describe("the store with boxes", () => {
     const on = (id: string) => got.find((e) => e.id === id);
     expect([on(a.id)?.box, on(b.id)?.box].sort()).toEqual(["b1", "b2"]);
     expect(on(c.id)?.grantedAt).toBeUndefined();
-    // b2's run ends: c takes b2.
     const onB2 = [a, b].find((e) => on(e.id)?.box === "b2")!;
     s.store.release(onB2.id);
     await s.store.checkBoxes();
     expect(s.store.get(c.id)?.box).toBe("b2");
-    // The slot log names the box.
     const granted = s.store
       .events()
       .filter((e) => e.event === "granted" && e.box);
@@ -216,16 +206,15 @@ describe("the store with boxes", () => {
 
   it("a box is checked only when a slot on it is about to be given", async () => {
     const s = storeWith([box("b1")]);
-    await s.store.checkBoxes(); // no one waits
+    await s.store.checkBoxes();
     s.store.list();
     expect(s.calls).toEqual([]);
-    const a = ask(s.store); // takes this machine; no box wanted
+    const a = ask(s.store);
     await s.store.checkBoxes();
     expect(s.calls).toEqual([]);
     ask(s.store, "any");
     await s.store.checkBoxes();
     expect(s.calls).toEqual(["b1"]);
-    // The box is full now: no more checks.
     ask(s.store, "any");
     await s.store.checkBoxes();
     await s.store.checkBoxes();
@@ -235,21 +224,18 @@ describe("the store with boxes", () => {
 
   it("a hold file stops new slots on that box within one assignment, and removing it opens them again", async () => {
     const s = storeWith([box("b1", { browser_slots: 2 })]);
-    ask(s.store); // this machine
+    ask(s.store);
     const a = ask(s.store, "any");
     await s.store.checkBoxes();
     expect(s.store.get(a.id)?.box).toBe("b1");
-    // The person places the hold file. The next assignment reads it.
     s.answers.b1 = { state: "held", reason: "its hold file is there" };
     const b = ask(s.store, "any");
     await s.store.checkBoxes();
     expect(s.store.get(b.id)?.grantedAt).toBeUndefined();
-    // a's slot is untouched: a running slot finishes.
     expect(s.store.get(a.id)?.box).toBe("b1");
     const v = gateView(s.store).boxes.find((x) => x.name === "b1")!;
     expect(v.state).toBe("held");
     expect(v.reason).toMatch(/hold file/);
-    // Removed: after the recheck time, the next wanted slot is given.
     s.answers.b1 = { state: "open" };
     s.tick(31_000);
     await s.store.checkBoxes();
@@ -332,7 +318,6 @@ describe("checkBox", () => {
       DEN_GATE_BOX: "b1",
       DEN_GATE_TIME_SCALE: "2",
       DEN_PW_WS: "ws://b1.test:3000",
-      // Issue 1033: the client exposes this machine's loopback to the box.
       DEN_PW_EXPOSE: "<loopback>",
       DEN_GATE_BOX_SSH: "ci@b1.test",
     });
@@ -366,7 +351,7 @@ describe("gate run and status with boxes", () => {
 
   it("--box any takes a box when this machine is busy; the run gets DEN_PW_WS", async () => {
     const s = storeWith([box("b1", { playwright: "ws://b1.test:3000" })]);
-    ask(s.store); // this machine is busy
+    ask(s.store);
     const t = deps(s.store);
     expect(
       await cmdGate(

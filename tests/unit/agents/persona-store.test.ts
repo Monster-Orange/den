@@ -1,9 +1,3 @@
-/**
- * The Start dialog's building blocks: permissions as intent (AG-13), the
- * role and category registries (AG-10.5, AG-11), a person's own personas
- * (AG-10.7) and how den-claude says each choice (AG-12, AG-13). Temp dirs
- * only; nothing runs.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -81,7 +75,6 @@ describe("permissions as intent (AG-13)", () => {
       "a  b",
     ])
       expect([c, commandProblem(c)]).toEqual([c, "invalid"]);
-    // $ and | are shell syntax and pattern characters both: never a prefix.
     for (const c of ["echo $HOME", "a | b"])
       expect(commandProblem(c)).not.toBeNull();
     for (const c of ["npm *", "git [a]", "x?"])
@@ -210,7 +203,6 @@ describe("a person's own personas (AG-10.7)", () => {
     expect(() =>
       checkModelChoice(rt, "claude-opus-4-8", "claude-opus-4-7"),
     ).toThrow(/doesn't go with/);
-    // Without fullModel (the page's strict check), a full name is refused.
     expect(() =>
       checkModelChoice(CHOICES.runtimes[0], "claude-opus-4-8", undefined),
     ).toThrow(/is not one of/);

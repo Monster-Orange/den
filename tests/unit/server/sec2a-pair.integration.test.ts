@@ -1,23 +1,3 @@
-/**
- * SEC-2a's approve-with-a-code on a real server reached beyond loopback (a
- * plain-http LAN bind, DEN_BIND_HOST=0.0.0.0 with
- * web.allow_plain_http_remote, this machine's own name as the Host, as
- * sec1b's LAN-bind suite does), with an edge block too:
- *  - the signed-out page names the machine (web.machine_name, else the
- *    short hostname; never the browser's Host) and the ssh target (that
- *    Host), and every command it prints starts with what runs here;
- *  - the page asks for a code; a person's signed-in browser approves it
- *    (issue 819: only there; the CLI's bearer and `<cli> web approve
- *    <code>` can't); the page's poll then sets the session cookie, once,
- *    and the device is listed, approved by code;
- *  - a wrong code fails, as does a second use; deny tells the page;
- *    another site can't ask for a code; `web approve --list`;
- *  - `web login`'s link opens the pairing screen once the install is set
- *    up; approved, the CLI says who signed in; denied, it says so.
- *
- * No code, cookie or link is printed: the server's output is searched for
- * them, and a failure shows booleans.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { spawnSync, type ChildProcess } from "child_process";
 import * as fs from "fs";
@@ -34,7 +14,6 @@ const ENGINE = path.resolve(__dirname, "../../..");
 const TSX = path.join(ENGINE, "node_modules", ".bin", "tsx");
 const NAME = os.hostname().toLowerCase();
 const SHORT = os.hostname().split(".")[0];
-/** The account the server runs as: the ssh link logs in as it (SEC-2a-UX). */
 const USER = os.userInfo().username;
 const EDGE = "den.svc.example.test";
 const UA =
@@ -46,7 +25,6 @@ let stateDir = "";
 let port = 0;
 let server: ChildProcess | null = null;
 let serverLog: () => string = () => "";
-/** Every code and cookie this suite saw: none may reach the server's log. */
 const secrets: string[] = [];
 
 interface Reply {
@@ -109,7 +87,6 @@ const cookieOf = (r: Reply) => {
   if (pair) secrets.push(pair.split("=")[1] ?? "");
   return pair;
 };
-/** The signed-out page's own requests, on this machine's LAN name. */
 const lan = (extra: Record<string, string> = {}) => ({
   origin: `http://${NAME}:${port}`,
   "user-agent": UA,
@@ -118,7 +95,6 @@ const lan = (extra: Record<string, string> = {}) => ({
 const bearer = () => ({
   authorization: cliAuthHeaders(stateDir).Authorization ?? "",
 });
-/** The signed-out page's data (the JSON the server fills in). */
 function signinOf(r: Reply): Record<string, unknown> {
   const m =
     /<script type="application\/json" id="den-error">\s*([\s\S]*?)\s*<\/script>/.exec(
@@ -133,7 +109,6 @@ async function askCode(): Promise<{ id: string; code: string; ref: string }> {
   secrets.push(b.code, b.id);
   return b;
 }
-/** Issue 819: the person's signed-in browser on this machine. */
 let person: SignedIn | null = null;
 async function me(): Promise<SignedIn> {
   if (!person) {
@@ -142,7 +117,6 @@ async function me(): Promise<SignedIn> {
   }
   return person;
 }
-/** Settings › Access's Approve or Deny, from that browser. */
 async function decide(verb: "approve" | "deny", code: string): Promise<Reply> {
   const p = await me();
   return call(
@@ -184,10 +158,6 @@ function env() {
     NO_COLOR: "1",
     PORT: String(port),
     DEN_BIND_HOST: "0.0.0.0",
-    // Issue 320: the server ends a code its page hasn't polled for 15 s.
-    // This suite asks for codes and approves them (spawning the CLI) with
-    // no page polling in between; a slow machine could take that long.
-    // The unseen bound has its own suite (pair-unseen.integration).
     DEN_PAIR_UNSEEN_MS: "600000",
   };
 }
@@ -235,7 +205,6 @@ afterAll(async () => {
   if (tmp) fs.rmSync(tmp, { recursive: true, force: true });
 });
 
-/** What every printed command starts with on this server (its PATH). */
 const prefix = () =>
   cliPrefix("den", root, ENGINE, { pathEnv: process.env.PATH ?? "" });
 
@@ -252,7 +221,6 @@ describe("the signed-out page names the machine and prints commands that run her
       name: true,
       login: `ssh ${USER}@${NAME} '${s.cmd as string}'`,
     });
-    // Never a bare <cli> that isn't this distribution's on PATH.
     if (prefix() !== "den")
       expect(String(s.cmd).startsWith("den ")).toBe(false);
   });
@@ -316,15 +284,12 @@ describe("approve this computer with a code", () => {
     await me();
     const a = await askCode();
     expect(a.code).toMatch(/^[0-9A-HJKMNP-TV-Z]{3}-[0-9A-HJKMNP-TV-Z]{3}$/);
-    // Waiting: the poll (bare: a plain-http LAN origin sends no metadata).
     const wait = await call("GET", `/api/signin/code/${a.id}`);
     expect([wait.status, json(wait).state, cookieOf(wait)]).toEqual([
       200,
       "pending",
       "",
     ]);
-    // `web approve --list` shows it: browser and OS, by its handle; issue
-    // 819: never its code (read off that computer's screen and typed).
     const list = cli([
       "web",
       "approve",
@@ -340,7 +305,6 @@ describe("approve this computer with a code", () => {
     });
     expect(list.stdout).not.toContain(a.code);
 
-    // Issue 819: the CLI can't approve it, nor can its bearer.
     const typed = a.code.replace("-", "").toLowerCase();
     const viaCli = cli(["web", "approve", typed, "--port", String(port)]);
     expect([viaCli.status, viaCli.stdout]).toEqual([1, ""]);
@@ -372,16 +336,13 @@ describe("approve this computer with a code", () => {
       .concat(done.headers["set-cookie"] ?? [])
       .find((c) => c.startsWith(`den_session_${port}=`))!;
     expect(line).toMatch(/; HttpOnly; SameSite=Lax; Max-Age=34560000/);
-    // Signed in, beyond loopback.
     expect((await call("GET", "/api/settings", { cookie })).status).toBe(200);
-    // Listed as a linked device, approved by code.
     const sessions = json(await call("GET", "/api/web/sessions", bearer()))
       .sessions as Record<string, unknown>[];
     expect(
       sessions.some((x) => x.name === "Safari on macOS" && x.via === "code"),
     ).toBe(true);
 
-    // A second use: the poll gets nothing, and the code is gone.
     const twice = await call("GET", `/api/signin/code/${a.id}`);
     expect([twice.status, cookieOf(twice)]).toEqual([404, ""]);
     const again = await decide("approve", a.code);
@@ -453,13 +414,10 @@ describe("approve this computer with a code", () => {
 });
 
 describe("`web login` waits; once set up, its link opens the pairing screen (issue 819)", () => {
-  /** `web login` running (it waits): its link, and its end. */
   function startLogin(): {
     link: Promise<string>;
     done: Promise<{ status: number | null; out: string }>;
   } {
-    // Sign-in: a link is printed only in a terminal; what it shows is
-    // stdout and stderr together.
     const term = inTerminal(
       TSX,
       [
@@ -484,7 +442,6 @@ describe("`web login` waits; once set up, its link opens the pairing screen (iss
     }));
     return { link, done };
   }
-  /** Open the link: the pairing screen, no cookie. Its request. */
   async function open(where: string): Promise<{ id: string; code: string }> {
     const page = await call("GET", where, {
       accept: "text/html",
@@ -506,7 +463,6 @@ describe("`web login` waits; once set up, its link opens the pairing screen (iss
     secrets.push(link.href, link.searchParams.get("c") ?? "");
     const where = link.pathname + link.search;
     const pair = await open(where);
-    // The old typed code is retired: a POST to the link signs nothing in.
     const posted = await call(
       "POST",
       where,
@@ -514,7 +470,6 @@ describe("`web login` waits; once set up, its link opens the pairing screen (iss
       JSON.stringify({ code: "0000-0000" }),
     );
     expect([posted.status, cookieOf(posted)]).toEqual([410, ""]);
-    // Opened again: spent, no new request.
     const again = await call("GET", where, { accept: "text/html" });
     expect([again.status, cookieOf(again), signinOf(again).pair]).toEqual([
       401,
@@ -567,7 +522,6 @@ describe("secrets and the audit", () => {
     const leaked = secrets
       .filter(Boolean)
       .filter((s) => serverLog().includes(s));
-    // What leaked, by kind (never the value).
     expect(
       leaked.map((s) =>
         /^[0-9A-Z]{3}-[0-9A-Z]{3}$/.test(s)

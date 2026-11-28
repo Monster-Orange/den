@@ -1,24 +1,3 @@
-/**
- * D56: bring in a conversation started outside the project (its folder is
- * ~, say), and resume it only where it started; never two writers on one
- * conversation.
- *
- *   - Bring-in lists conversations started outside every project as
- *     "outside"; one inside another project's folder stays refused (409).
- *   - Bringing one in is one explicit ask that names its folder
- *     (`--outside <folder>`); the record says `outside: true`.
- *   - Never `/`, a system folder, Den's state folder, or inside them.
- *   - The gate: a conversation whose folder is ~ comes in, stops, and
- *     resumes in ~ on the same conversation.
- *   - Every resume checks its folder still exists and is the one the
- *     conversation ran in; else it refuses and says why.
- *   - Two writers: a live process with the conversation open (its runtime
- *     session record: pid alive, same start time) refuses bring-in and
- *     resume; a dead pid or another start time doesn't.
- *
- * A real host on a temp socket, a scripted PTY (nothing runs), temp
- * folders for ~ and the runtime's config. Invented names only.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
 import * as fs from "fs";
@@ -51,7 +30,6 @@ async function setup(): Promise<Setup> {
   const claude = path.join(r.dir, "claude-config");
   fs.mkdirSync(path.join(claude, "projects"), { recursive: true });
   r.deps.env = { ...r.deps.env, HOME: home, CLAUDE_CONFIG_DIR: claude };
-  // Its PTY ends on TERM, as a real one does.
   r.deps.stopWaitMs = 3_000;
   const push = r.made.push.bind(r.made);
   r.made.push = (...ps) => {
@@ -67,7 +45,6 @@ async function setup(): Promise<Setup> {
   return { r, home, claude };
 }
 
-/** A conversation that ran in `cwd`, its last turn ended a while ago. */
 function conversation(s: Setup, cwd: string, token = TOKEN): string {
   const dir = path.join(s.claude, "projects", claudeSlug(cwd));
   fs.mkdirSync(dir, { recursive: true });
@@ -92,7 +69,6 @@ function conversation(s: Setup, cwd: string, token = TOKEN): string {
   return file;
 }
 
-/** The runtime's own session record for a process holding `token`. */
 function sessionRecord(
   s: Setup,
   pid: number,
@@ -128,14 +104,12 @@ describe("D56: a conversation started in ~", () => {
     const l = listConversations(d, "north");
     expect(l.conversations.map((c) => c.id)).not.toContain(TOKEN);
     expect(l.outside.map((c) => [c.id, c.cwd])).toEqual([[TOKEN, s.home]]);
-    // No ask: refused, and the hint names the folder to ask with.
     expect(await bring(s)).toBe(1);
     expect(s.r.err.join("\n")).toContain(
       `started outside project north, in ${s.home}`,
     );
     expect(s.r.err.join("\n")).toContain(`--outside ${s.home}`);
     expect(readRecord(s.r.stateDir, "planner")).toBeNull();
-    // An ask that names another folder isn't this one's.
     expect(await bring(s, "--outside", path.join(s.home, "other"))).toBe(1);
     expect(readRecord(s.r.stateDir, "planner")).toBeNull();
   });
@@ -158,7 +132,6 @@ describe("D56: a conversation started in ~", () => {
     const again = s.r.made[s.r.made.length - 1];
     expect(again.opts.cwd).toBe(s.home);
     expect(again.args.slice(0, 2)).toEqual(["--resume", TOKEN]);
-    // The row says where it started.
     s.r.out.length = 0;
     expect(await agents(s.r, "list", "-w", "north", "--json")).toBe(0);
     const rows = JSON.parse(s.r.out.join("\n")) as Array<{
@@ -244,7 +217,6 @@ describe("D56 item 8: never two writers on one conversation", () => {
     expect(s.r.err.join("\n")).toContain(
       `This conversation is open in another process (pid ${process.pid}). Close it first.`,
     );
-    // Not open: in; then a process opens it while the agent is stopped.
     fs.rmSync(path.join(s.claude, "sessions"), { recursive: true });
     expect(await bring(s, "--outside", s.home)).toBe(0);
     expect(await agents(s.r, "stop", "planner")).toBe(0);
@@ -255,18 +227,15 @@ describe("D56 item 8: never two writers on one conversation", () => {
     expect(s.r.err.join("\n")).toContain(`(pid ${process.pid})`);
   });
 
-  // the dev.2 gate: a conversation live in a terminal for days was a plain,
-  // pickable row; only one written in the last minute said "open".
   it("Bring in's list marks one a live process holds as open, however old its last write", async () => {
     const s = await setup();
-    conversation(s, s.home); // last written 10 minutes ago
+    conversation(s, s.home);
     const d = resolveAgentsDeps(s.r.deps);
     const openOf = () =>
       listConversations(d, "north").outside.find((c) => c.id === TOKEN)?.open;
     expect(openOf()).toBe(false);
     sessionRecord(s, process.pid);
     expect(openOf()).toBe(true);
-    // A record whose process is gone, or reused, doesn't count.
     sessionRecord(s, process.pid, TOKEN, "Thu Jan  1 00:00:00 1970");
     expect(openOf()).toBe(false);
   });

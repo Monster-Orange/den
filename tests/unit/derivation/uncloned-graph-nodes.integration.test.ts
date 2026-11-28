@@ -1,10 +1,3 @@
-/**
- * Regression: a managed repo that is CONFIGURED in the workspace but not
- * cloned yet (and has no sibling checkout to fall back to) must still be a graph
- * NODE. Out of the box den seeds a workspace whose repos are all
- * managed and none are cloned, so filtering nodes on disk-presence
- * rendered an empty graph and made `den up <repo>` a silent no-op.
- */
 
 import { describe, it, expect, beforeAll, afterAll } from "@jest/globals";
 import * as fs from "fs";
@@ -49,18 +42,16 @@ beforeAll(async () => {
       "workspaces:",
       "  default:",
       "    services:",
-      "      files-api:", // managed AND cloned
+      "      files-api:",
       "        mode: managed",
       "        branch: main",
-      "      tokens:", // managed, NOT cloned, no sibling either
+      "      tokens:",
       "        mode: managed",
       "        branch: main",
       "",
     ].join("\n"),
   );
 
-  // Only files-api has a clone on disk. tokens has neither a managed clone
-  // nor a sibling checkout — the true fresh-install shape.
   write(
     path.join(distRoot, ".den-services", "files-api", "main", ".den.yml"),
     "name: files-api\n",

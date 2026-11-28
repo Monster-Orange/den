@@ -1,10 +1,3 @@
-/**
- * NT-1 (2) ask_human, and NT notifications_list: an agent asks its person
- * a question (POST /api/agents/self/attention, why "asked"; which agent
- * comes from its own token), and reads the bell. Both are always
- * registered read tools: neither changes anything but the agent's own
- * waiting mark. The API is a fake that records what was asked.
- */
 import { describe, expect, it } from "@jest/globals";
 import {
   READ_TOOL_NAMES,
@@ -22,7 +15,6 @@ function fakeApi(answer: (path: string) => unknown = () => ({ ok: true })) {
   const api: DenApi = {
     baseUrl: "http://localhost:47003",
     async get(path, _query, method, body) {
-      // A scoped server checks its project is there first.
       if (path === "/api/workspaces")
         return { active: ["north"], workspaces: { north: {} } };
       calls.push({ path, method, body });

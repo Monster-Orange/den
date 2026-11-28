@@ -1,14 +1,3 @@
-/**
- * Playwright's browsers and their system packages, in CI
- * (scripts/ci-pw-install.sh). `npx playwright install --with-deps` hung
- * twice until a job's 20-minute timeout: the apt part (its system
- * packages) crawled from the Ubuntu mirror. So every job that installs
- * them goes through the script: each part (apt, then the browsers) has its
- * own time limit and one retry, and the step has its own timeout-minutes.
- * The browsers come from a cache keyed by the OS and Playwright's version.
- *
- * The script runs here against a fake npx: no network, no apt.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
 import * as fs from "fs";
@@ -18,7 +7,6 @@ import * as yaml from "yaml";
 
 const ROOT = process.cwd();
 const SCRIPT = "bash scripts/ci-pw-install.sh";
-// The install step: the script, alone or with a browser list (not `version`).
 const installs = (s: Step) =>
   s.run === SCRIPT ||
   (!!s.run?.startsWith(`${SCRIPT} `) && !s.run.includes(" version"));
@@ -87,8 +75,6 @@ describe("CI installs Playwright only through scripts/ci-pw-install.sh", () => {
         const at = steps.findIndex(installs);
         if (at < 0) continue;
         const t = steps[at]["timeout-minutes"];
-        // The step's limit covers the script's worst case: two apt tries,
-        // the wait for a cut-off apt run between them, two browser tries.
         expect([file, name, typeof t === "number" && t > 0 && t <= 15]).toEqual(
           [file, name, true],
         );
@@ -104,8 +90,6 @@ describe("CI installs Playwright only through scripts/ci-pw-install.sh", () => {
               .split("\n")
               .map((l) => l.trim())
               .includes("~/.cache/ms-playwright") &&
-            // apt's packages too: a stuck mirror is skipped once one job
-            // has them (2026-11-17).
             String(s.with?.path ?? "")
               .split("\n")
               .map((l) => l.trim())
@@ -119,10 +103,6 @@ describe("CI installs Playwright only through scripts/ci-pw-install.sh", () => {
         const key = String(steps[cache].with?.key);
         expect(key).toContain("${{ runner.os }}");
         expect(key).toContain("${{ steps.pw.outputs.version }}");
-        // actions/cache never overwrites a key: a key saved before the apt
-        // packages joined the cache would keep restoring a cache without
-        // them, on every branch that has it (main did). So the key names what
-        // is in it.
         expect([file, name, /-apt\b/.test(key)]).toEqual([file, name, true]);
         const ver = steps.findIndex((s) => s.id === "pw");
         expect(ver).toBeGreaterThanOrEqual(0);
@@ -134,8 +114,6 @@ describe("CI installs Playwright only through scripts/ci-pw-install.sh", () => {
 
 describe("scripts/ci-pw-install.sh (a fake npx)", () => {
   let tmp: string;
-  // The fake npx: `playwright install-deps` and `playwright install` each
-  // hang (sleep) on the attempts FAKE_HANG_<part> lists, else succeed.
   const FAKE = `#!/bin/bash
 part=$2
 n=$(( $(cat "$FAKE_DIR/$part" 2>/dev/null || echo 0) + 1 ))
@@ -166,8 +144,6 @@ case " \${!var} " in *" $n "*)
 esac
 exit 0
 `;
-  // The leftover ignores TERM (as root's apt does a non-root timeout),
-  // finishes after its seconds, and frees the lock.
   const LEFTOVER = `#!/bin/bash
 trap '' TERM
 sleep "$2"
@@ -249,8 +225,6 @@ echo " 500 http://archive.example/mirror noble-updates/main amd64 Packages"
   }, 30_000);
 
   it("apt cut off but still running: the retry waits for it to finish, then passes", () => {
-    // CI, 2026-11-17: the first try was cut off at its limit, its apt-get
-    // (root) went on holding dpkg's lock, and the retry failed at once.
     const r = run("deps-leftover", {
       FAKE_HANG_install_deps: "1",
       FAKE_LEFTOVER: "4",
@@ -273,7 +247,6 @@ echo " 500 http://archive.example/mirror noble-updates/main amd64 Packages"
       FAKE_ARCHIVES: archives,
     });
     expect(r.code).toBe(0);
-    // The cached package was in apt's folder when install-deps ran.
     expect(
       fs.readFileSync(
         path.join(tmp, "apt-cache-run", "archives-at-install"),

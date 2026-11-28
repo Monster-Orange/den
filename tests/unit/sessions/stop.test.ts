@@ -1,8 +1,3 @@
-/**
- * stopSession: HUP, then KILL after the grace. A host started before
- * 0.4.40 refuses HUP (bad-request); it gets TERM, then KILL, so an
- * upgrade needs no host restart (the 0.4.40 gate's item g).
- */
 import { describe, expect, it } from "@jest/globals";
 import { HostError } from "../../../src/shared/sessions/client.js";
 import { stopSession } from "../../../src/shared/sessions/stop.js";

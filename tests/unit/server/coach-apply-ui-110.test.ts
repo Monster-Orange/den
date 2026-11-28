@@ -1,18 +1,3 @@
-/**
- * Issue 110, Coach Apply on the Coach tab (mock v3, in Hub, Den project:
- * "Coach Apply: a finding's change waits for a person's Allow"). One test
- * per rule in the mock's rules table:
- *   - Apply shows only on a finding with a proposal, beside Dismiss; one
- *     with none says so in its reason and has Dismiss only;
- *   - the change in words under the reason, before Apply;
- *   - waiting: the chip and its line with Open the bell; no Apply, no
- *     Dismiss;
- *   - applied: the chip and who, when and what is now true;
- *   - denied: the chip, who and when, Nothing was changed; Apply again;
- *   - failed: the chip, the reason (as text), Try again;
- *   - phone: the same, as cards, full-width buttons;
- *   - a state change is read out (the live line).
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import {
   applyLiveText,
@@ -277,8 +262,6 @@ describe("read out when it changes", () => {
 });
 
 describe("every Coach write has a busy action", () => {
-  // The kit refuses a name busy-den.js doesn't list, so the button would
-  // never show its dots and the write would fail at once.
   it("each write(name, …) in coach-tab.js is named in busy-den.js", async () => {
     const fs = await import("node:fs");
     const path = await import("node:path");

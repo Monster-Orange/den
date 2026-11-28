@@ -1,18 +1,5 @@
-/**
- * den#143: pop-ups that draw or repaint themselves after they show carry
- * their own Report footer, so it is there the moment they show and through
- * every repaint. The page's injector (report-inject.js) adds one a frame
- * later, and a repaint wipes it: the pop-up grows, or Report blinks.
- *
- * reportAtOnce(ctx) watches, in every page of `ctx`, each change to these
- * pop-ups and checks, before the next frame (so before the injector can
- * run), that a shown one has its Report button. reportMisses(p) returns
- * the ones that didn't, once each, by selector; reportSeen(p) the ones
- * that showed at all.
- */
 import type { BrowserContext, Page } from "playwright";
 
-/** The pop-ups that must carry their own Report (den#143). */
 export const OWN_REPORT = [
   "#den-bell-pop",
   ".den-svp",
@@ -21,10 +8,6 @@ export const OWN_REPORT = [
   ".den-agd",
 ];
 
-/**
- * The watcher, run in the page before its own scripts. A string, so this
- * file needs no DOM types (the typecheck's ES-only lib).
- */
 const WATCH = (sels: string[]) => `(() => {
   const sels = ${JSON.stringify(sels)};
   window.__reportMisses = [];
@@ -61,7 +44,6 @@ export function reportMisses(p: Page): Promise<string[]> {
   return p.evaluate("window.__reportMisses") as Promise<string[]>;
 }
 
-/** Which of them were shown at all (so a check can't pass on none). */
 export function reportSeen(p: Page): Promise<string[]> {
   return p.evaluate("window.__reportSeen") as Promise<string[]>;
 }

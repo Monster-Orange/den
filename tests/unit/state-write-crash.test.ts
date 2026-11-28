@@ -1,10 +1,3 @@
-/**
- * Issue 786 clause 6: kill a write midway and the old file is intact. A
- * child Node saves the pins file (shell-prefs, a plain write until 786)
- * with fs.writeFileSync made to write half its body under the state folder
- * and then SIGKILL its own process: a crash or a power loss mid-write. The
- * pins on disk afterwards are the old ones, whole.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
 import * as fs from "fs";
@@ -22,7 +15,6 @@ afterEach(() => {
     fs.rmSync(d, { recursive: true, force: true });
 });
 
-/** The child: half a write under `stateDir`, then a hard kill. */
 const CHILD = (stateDir: string) => `
 import fs from "node:fs";
 import { syncBuiltinESMExports } from "node:module";

@@ -1,14 +1,3 @@
-/**
- * Issue 187 (a bell row that opens shows the pointer cursor) is proved by
- * issue 93's live check (gate/93.mjs): it declares items [93, 187], and a
- * fifth clause reads the cursor over each question's row (the row, its
- * dot and its time) before it clicks. Its expect() on recorded results:
- *
- *  - every measured spot shows the pointer: the clause passes;
- *  - one spot shows the arrow (0.4.84's rows): the clause fails, with it
- *    in the detail;
- *  - nothing measured: the clause fails, never passes empty.
- */
 import { describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
 import * as path from "path";

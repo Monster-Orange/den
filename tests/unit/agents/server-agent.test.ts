@@ -1,9 +1,3 @@
-/**
- * The server agent (ON-6): the Den server's own agent, in the reserved
- * server scope, a normal Den agent underneath. A real host on a temp
- * socket, a scripted PTY (nothing really runs) and a `claude` shim that
- * only answers --version. Invented names only (acme, north, south).
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -52,7 +46,6 @@ const server = (
     root: () => "/home/x/acme",
   }) satisfies ServerAgentDeps;
 
-/** The settings file den-claude was given (its --settings file). */
 function settingsOf(
   r: Rig,
   i = r.made.length - 1,
@@ -67,7 +60,6 @@ function settingsOf(
 
 const d = (r: Rig) => resolveAgentsDeps(r.deps);
 
-/** The MCP config den-claude was given (its --mcp-config file). */
 function mcpOf(r: Rig): { command: string; args: string[] } {
   const p = r.made[r.made.length - 1];
   const file = p.args[p.args.indexOf("--mcp-config") + 1];
@@ -92,7 +84,6 @@ describe("the server agent", () => {
       sessionName: `acme-${SERVER_SCOPE}:server`,
     });
     const p = r.made[0];
-    // SRV-1b: server_agent.folder, the distribution root by default.
     expect(p.opts.cwd).toBe(d(r).distRoot());
     expect(rec.cwd).toBe(d(r).distRoot());
     const mcp = mcpOf(r);
@@ -105,31 +96,24 @@ describe("the server agent", () => {
         "agent:server",
       ]),
     );
-    // The persona: Den's server pack, with the plain-writing rule.
     const prompt = p.args[p.args.indexOf("--append-system-prompt") + 1];
     expect(prompt).toMatch(/this Den's own server agent/);
     expect(prompt).toMatch(/You belong to no project: your scope is/);
     expect(prompt).toMatch(/Write plainly\. Use short sentences\./);
     expect(prompt).toMatch(/repos_detect/);
-    // SRV-1b: its folder is the distribution's repo; it updates Den and
-    // commits only the distribution's own files, as server_agent.git says.
     expect(prompt).toMatch(/Your folder is the distribution's own repo/);
     expect(prompt).toMatch(
       /package\.json, package-lock\.json\), config\/, manifests\/ and\s+plugins\.lock\.json/,
     );
     expect(prompt).toMatch(/never the person's service\s+repos/);
     expect(prompt).toMatch(/den_update installs another Den version/);
-    // Issue 384: the back-on line itself carries the new Den's doctor
-    // results, on a rollback too; stale Den tools say so.
     expect(prompt).toMatch(
       /Rolled back: the line says why, and what the new Den's doctor found if\s+it ran\. Commit nothing/,
     );
     expect(prompt).toMatch(/an update restarts\s+Den, not you/);
     expect(prompt).toMatch(/server_agent\.git/);
     expect(prompt).not.toMatch(/You have no checkout/);
-    // Asks before every write: the runtime's own permission prompt too.
     expect(p.args[p.args.indexOf("--permission-mode") + 1]).toBe("default");
-    // Not a fresh Den: no onboarding prompt.
     expect(p.args.some((a) => /Where are your repos\?/.test(a))).toBe(false);
     expect(fs.existsSync(r.ran)).toBe(false);
   });
@@ -140,12 +124,9 @@ describe("the server agent", () => {
     const last = r.made[0].args[r.made[0].args.length - 1];
     expect(last).toMatch(/^Set up Acme with me\. Start with onboard_status/);
     expect(last).toMatch(/Let's set up Acme\. Where are your repos\?/);
-    // The greeting carries the default (the folder above the Den's), so
-    // the person can answer in one word, with no extra turn.
     expect(last).toMatch(
       /Where are your repos\? I'll look in \/home\/x unless you name another folder\./,
     );
-    // It is the launch's last argument: Claude acts on it at once.
     expect(r.made[0].args.filter((a) => a === last)).toHaveLength(1);
   });
 
@@ -168,7 +149,6 @@ describe("the server agent", () => {
     await settle();
     const back = await startServerAgent(d(r), {}, server(false));
     expect(back.how).toBe("resumed");
-    // The same conversation: its id again (den-claude resumes by it).
     const conv = (a: string[]) => a[a.indexOf("--session-id") + 1];
     expect(conv(r.made[1].args)).toBe(conv(r.made[0].args));
   });
@@ -242,13 +222,11 @@ describe("starting it fast (ON-6 gate, 0.4.19)", () => {
     const r = await rig();
     await startServerAgent(d(r), {}, server(true));
     const perms = settingsOf(r).permissions!;
-    // Only Den's MCP server (named as in --mcp-config): nothing else.
     expect(perms.allow).toEqual(["mcp__acme", "mcp__acme__*"]);
     expect(perms.ask).toEqual(
       expect.arrayContaining(["mcp__acme__service_up", "mcp__acme__run_tests"]),
     );
     expect(perms.ask!.every((x) => x.startsWith("mcp__acme__"))).toBe(true);
-    // A workspace agent's settings pre-allow none of Den's tools.
     await startAgent(d(r), {
       workspace: "north",
       persona: "planner",
@@ -268,7 +246,6 @@ describe("starting it fast (ON-6 gate, 0.4.19)", () => {
     const st = await serverAgentStatus(d(r), server(true));
     expect(st.model).toBe("sonnet");
     expect(st.models.map((m) => m.id)).toEqual(["opus", "sonnet", "haiku"]);
-    // Another model saved: the next start is a fresh one on it.
     await stopAgent(d(r), "server", SERVER_SCOPE);
     r.made[0].exit(0);
     await settle();
@@ -276,7 +253,6 @@ describe("starting it fast (ON-6 gate, 0.4.19)", () => {
     const again = await startServerAgent(d(r), {}, server(true, saved));
     expect(again.how).toBe("started");
     expect(model(1)).toBe("opus");
-    // A model the runtime doesn't offer is never used: Sonnet.
     expect(
       (await serverAgentStatus(d(r), server(true, { model: "gpt-x" }))).model,
     ).toBe("sonnet");
@@ -337,8 +313,6 @@ describe("its folder (SRV-1b)", () => {
           { server_agent: { self_update: "auto" } },
         ),
       ).toEqual({
-        // Review M4: the person's file switches it on; the team file's
-        // value is ignored and flagged.
         selfUpdate: "auto",
         selfUpdateFrom: "user",
         teamSelfUpdateIgnored: true,
@@ -394,7 +368,6 @@ describe("its folder (SRV-1b)", () => {
     await startServerAgent(resolveAgentsDeps(deps), {}, server(false));
     expect(r.made[0].opts.cwd).toBe(ops);
     expect(readRecord(r.stateDir, "server")!.cwd).toBe(ops);
-    // The setting moves; the running one, stopped and started, stays put.
     const moved = { ...r.deps, serverAgentFolder: () => d(r).distRoot() };
     await stopAgent(resolveAgentsDeps(moved), "server");
     await settle();

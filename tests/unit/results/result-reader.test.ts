@@ -1,6 +1,3 @@
-/**
- * Tests for ResultReader
- */
 
 import { describe, it, expect, beforeEach, afterEach } from "@jest/globals";
 import { mkdir, rm } from "fs/promises";
@@ -15,14 +12,12 @@ describe("ResultReader", () => {
   let reader: ResultReader;
 
   beforeEach(async () => {
-    // Create test results directory
     await mkdir(testResultsDir, { recursive: true });
     writer = new ResultWriter(testResultsDir);
     reader = new ResultReader(testResultsDir);
   });
 
   afterEach(async () => {
-    // Clean up test directory
     await rm(testResultsDir, { recursive: true, force: true });
   });
 
@@ -246,7 +241,7 @@ describe("ResultReader", () => {
       await writer.writeResults(results);
 
       const queried = await reader.query();
-      expect(queried[0].test).toBe("test2.spec.ts"); // Newer test first
+      expect(queried[0].test).toBe("test2.spec.ts");
       expect(queried[1].test).toBe("test1.spec.ts");
     });
   });
@@ -301,7 +296,7 @@ describe("ResultReader", () => {
       expect(summary.failed).toBe(1);
       expect(summary.skipped).toBe(1);
       expect(summary.duration).toBe(6000);
-      expect(summary.passRate).toBe(50); // 2/4 = 50%
+      expect(summary.passRate).toBe(50);
     });
 
     it("should return zero values for no results", async () => {
@@ -432,8 +427,8 @@ describe("ResultReader", () => {
       const trends = await reader.getTrends("synthetic", "dev", 7);
 
       expect(trends.length).toBeGreaterThan(0);
-      expect(trends[0].passRate).toBe(50); // 1 passed, 1 failed
-      expect(trends[0].avgDuration).toBe(1500); // (1000 + 2000) / 2
+      expect(trends[0].passRate).toBe(50);
+      expect(trends[0].avgDuration).toBe(1500);
       expect(trends[0].totalTests).toBe(2);
     });
 

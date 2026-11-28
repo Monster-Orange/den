@@ -1,13 +1,3 @@
-/**
- * MODE-5 (0.4.46): Settings › the install's address, Check and save
- * (web-url-routes.ts). The address must answer as this Den before it is
- * saved; one that doesn't answer, or answers as another server, is not
- * saved and the old one stays; a loopback name is refused; an agent is
- * refused. The probe answers 204 only for a token this server just made.
- *
- * A server in this process; "the edge" is a fake ping that sends the
- * address's request to it. Invented names only.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as http from "http";
 import type { AddressInfo } from "net";
@@ -21,7 +11,6 @@ import type { WebUrl } from "../../../src/shared/web/web-url.js";
 let saved: WebUrl | null = null;
 let server: http.Server;
 let base = "";
-/** Where each address goes: this server ("us"), another, or nowhere. */
 const names: Record<string, "us" | "other" | "none"> = {
   "https://acme.local.example.com": "us",
   "https://other.local.example.com": "other",

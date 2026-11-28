@@ -1,12 +1,3 @@
-/**
- * Issue 225 (done-when 3): the mode the page shows is the mode the agent's
- * process runs in, read from its own command line (running-mode.ts), for
- * an agent with its own setting, one following its project and one
- * following its persona. The Agents page's rows (listedSessions) and
- * Settings › Project (projectModeView) both say it, with its source.
- *
- * The rig's scripted PTY; nothing runs. Invented names only.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -47,7 +38,6 @@ describe("issue 225: the mode shown is the running process's flag", () => {
     persona(r, "solo", "permission_mode: edits\n");
     r.wsPermission.north = "auto";
     const d = resolveAgentsDeps({ ...r.deps, loginPath: async () => {} });
-    // Each agent's process command line, as `ps` would print it.
     const line: Record<string, string> = {};
     const start = async (
       id: string,
@@ -57,14 +47,13 @@ describe("issue 225: the mode shown is the running process's flag", () => {
       await startAgent(d, { workspace: ws, persona: id, ...extra });
       line[id] = ["claude", ...r.made.at(-1)!.args].join(" ");
     };
-    await start("scout", "north"); // follows project north (auto)
-    await start("pinned", "north", { permission: "ask" }); // its own setting
-    await start("solo", "south"); // project south sets none: its persona's
+    await start("scout", "north");
+    await start("pinned", "north", { permission: "ask" });
+    await start("solo", "south");
 
     const c = await connectHost(sessionPaths(r.stateDir).socket);
     const live = await c.list();
     c.close();
-    // Every fake session shares this process's pid: each agent's own line.
     const resolve = (rec: never, pid?: number) =>
       modeResolver(d, () => line[(rec as { id: string }).id])(rec, pid);
     const rows = listedSessions(live, {
@@ -90,7 +79,6 @@ describe("issue 225: the mode shown is the running process's flag", () => {
       }).toEqual({ id, mode: flag, source: w.source, running: flag });
     }
 
-    // Settings › Project says the same, one resolver.
     const lineOf = () => null;
     const north = await projectModeView(d, "north", lineOf);
     expect(north).toMatchObject({ project: "north", mode: "auto", own: 1 });
@@ -105,8 +93,6 @@ describe("issue 225: the mode shown is the running process's flag", () => {
       ["solo", "edits", "persona"],
     ]);
 
-    // The project changes; scout's process still runs in auto: the page
-    // says so ("runs as auto until restarted"), pinned keeps its own.
     r.wsPermission.north = "all";
     const scoutPid = live.find(
       (s) => s.ref.id === readRecord(r.stateDir, "scout")!.session.id,

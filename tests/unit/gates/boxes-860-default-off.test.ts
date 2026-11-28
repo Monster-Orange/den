@@ -1,9 +1,3 @@
-/**
- * Issue 625 with issue 1033: a browser run with no --box never goes
- * "anywhere" with only a box that is turned off or outside its window.
- * Such a box is skipped with its reason; with no other box the run stays
- * here, saying why, instead of waiting for a slot that won't come.
- */
 import { describe, expect, it } from "@jest/globals";
 import { defaultPlace, type GateBox } from "../../../src/shared/gates/boxes.js";
 
@@ -15,7 +9,6 @@ const box = (name: string, extra: Partial<GateBox> = {}): GateBox => ({
   ...extra,
 });
 
-/** A window that excludes `now`: it opens two hours on, for an hour. */
 function closedWindowAt(now: number): { window: string; opens: string } {
   const d = new Date(now);
   const h = (d.getHours() + 2) % 24;

@@ -1,23 +1,3 @@
-/**
- * The runs dock (R16, 0.3.0-dev.30) in a real browser on the real web
- * server: one output dock for every page, drawn by shell.js at the foot of
- * the content column. A bar ("Runs", the run tabs, Show/Hide runs) that
- * opens to a 170px <pre>; tabs in 12px mono with a dot that pulses while
- * running; "done in {s}s". Pages and plugins use one path, denShell.runs.
- * The panes' features carry over: Copy, Clear, a tab's ×, auto-scroll, the
- * error state, the lines kept, a line updated in place, the last run's
- * link.
- *
- * R16a (0.3.0-dev.30, Ward QA 2026-11-05): the dock starts collapsed to its
- * bar; open/closed and its height are user prefs (/api/settings `shell`),
- * so a reload and a fresh browser keep them; a run starting never opens
- * it (its tab appears, the Runs chip pulses); an action whose whole point
- * is output (a service's Logs) does; the drag stops at half the window.
- *
- * The distribution is the demo's (examples/distribution) with two repos
- * whose `up` is `true`; nothing else runs.
- * Needs Playwright's chromium; DEN_SKIP_BROWSER_TESTS=1 skips it.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { type ChildProcess } from "child_process";
 import * as fs from "fs";
@@ -113,7 +93,6 @@ afterAll(async () => {
   });
 });
 
-/** The dock's prefs back to the defaults (collapsed, 170px). */
 async function resetDock(): Promise<void> {
   await fetch(`http://localhost:${port}/api/settings`, {
     method: "POST",
@@ -151,7 +130,7 @@ async function open(
     try {
       localStorage.setItem("acme-changelog-seen", v);
     } catch {
-      /* none */
+      /* empty */
     }
   }, latest);
   const p = await ctx.newPage();
@@ -180,8 +159,6 @@ const runs = (p: Page, fn: string, ...args: unknown[]) =>
   );
 const txt = (p: Page, sel: string) =>
   p.$eval(sel, (e) => (e as HTMLElement).innerText.replace(/\s+/g, " ").trim());
-/** Waits until `sel` shows `want` (as txt reads it); the expect after it
- * names a miss. Output lands on the next frame, so a time is no wait. */
 const untilTxt = (p: Page, sel: string, want: string) =>
   p
     .waitForFunction(
@@ -246,7 +223,6 @@ describe("the runs dock (R16)", () => {
     await p.waitForSelector(
       '#den-dock .den-rtab[aria-selected="true"] .den-dot.run',
     );
-    // The Runs chip counts it (R7).
     expect(await txt(p, "#den-runs")).toBe("1 running");
     await runs(p, "finish", "a", { ok: true });
     await p.waitForFunction(() =>
@@ -261,7 +237,6 @@ describe("the runs dock (R16)", () => {
     expect(await p.getAttribute("#den-dock .den-rtab", "title")).toMatch(
       /^restart shop\/web · done in \d+\.\ds$/,
     );
-    // A failed run: the red dot, "failed in", the err line class kept.
     await runs(p, "start", "b", "up shop/api");
     await runs(p, "append", "b", "boom", "err");
     await runs(p, "finish", "b", { ok: false });
@@ -288,18 +263,14 @@ describe("the runs dock (R16)", () => {
     await untilTxt(p, "#den-dock-out", "scn [ 100% ] other");
     expect(await runs(p, "text", "k6")).toBe("scn [ 100% ]\nother\n");
     for (const n of [1, 2, 3, 4]) await runs(p, "append", "k6", `l${n}`);
-    // The selected run's output, not a time: CI once read the lines from
-    // before these four a 100ms sleep later.
     await untilTxt(p, "#den-dock-out", "l2 l3 l4");
     expect(await runs(p, "text", "k6")).toBe("l2\nl3\nl4\n");
     expect(await txt(p, "#den-dock-out")).toBe("l2 l3 l4");
-    // Copy: the selected run's output, "Copied!" for a moment.
     await p.click('#den-dock [data-dock="copy"]');
     await p.waitForSelector('#den-dock [data-dock="copy"]:has-text("Copied!")');
     expect(await p.evaluate(() => navigator.clipboard.readText())).toBe(
       "l2\nl3\nl4\n",
     );
-    // Clear: the run's lines (its onClear hook runs too).
     await p.evaluate(() => {
       (window as unknown as { denShell: { runs: Runs } }).denShell.runs.add(
         "k6",
@@ -317,7 +288,6 @@ describe("the runs dock (R16)", () => {
         () => (window as unknown as { __cleared: boolean }).__cleared,
       ),
     ).toBe(true);
-    // Two tabs: → selects the next, Delete closes it, × closes the other.
     await runs(p, "start", "x", "check shop/web", { doneLine: false });
     await p.focus('#den-dock .den-rtab[aria-selected="true"]');
     await p.keyboard.press("ArrowLeft");
@@ -334,9 +304,6 @@ describe("the runs dock (R16)", () => {
     await p.context().close();
   }, 30_000);
 
-  // A consumer's dev.33 finding: with no runs the dock's list was a
-  // role=tablist holding a "No runs" span and no tab. The role (and its
-  // label) is there only while a tab is.
   it("is a tablist only while it holds a run tab: none, the first run, the last one closed", async () => {
     if (!browser) return;
     const p = await open("/services");
@@ -353,7 +320,6 @@ describe("the runs dock (R16)", () => {
       tabs: 0,
       text: "No runs",
     });
-    // No tablist anywhere in the dock while it is empty.
     expect(await p.$('#den-dock [role="tablist"]')).toBeNull();
     await runs(p, "start", "t1", "up shop/web");
     await p.waitForSelector('#den-dock .den-runs-l[role="tablist"] .den-rtab');
@@ -392,7 +358,6 @@ describe("the runs dock (R16)", () => {
     const out = (await runs(p, "text", "shop/web")) as string;
     expect(out.startsWith("\n▶ shop/web · down · local\n\n")).toBe(true);
     expect(out).toMatch(/\nstopped\n/);
-    // R16a: the run left the dock collapsed; Show runs shows the output.
     expect(await runs(p, "isOpen")).toBe(false);
     await p.click('#den-dock [data-act="dock"]');
     expect(await p.$("#den-dock-out .cmd")).not.toBeNull();
@@ -434,18 +399,12 @@ describe("the runs dock (R16)", () => {
     expect(await runs(p, "isOpen")).toBe(false);
     expect(await p.$("#den-dock-out")).toBeNull();
     expect(await p.getAttribute("#den-runs", "aria-expanded")).toBe("false");
-    // A real command, clicked: a tab, the dock still just its bar.
     await p.click('.cmd-btn:has-text("down")');
     await p.waitForSelector('#den-dock .den-rtab:has-text("down shop/web")');
     expect(await p.$("#den-dock-out")).toBeNull();
-    // A run still going: the chip's dot pulses; still collapsed.
     await runs(p, "start", "long", "up shop/web");
     await p.waitForSelector("#den-runs .den-dot.run");
-    // Motion allowed, then wait for the pulse (it failed once on a slow CI
-    // runner read straight after the class landed).
     await p.emulateMedia({ reducedMotion: "no-preference" });
-    // Polled, not read once: a re-render can swap the dot between the
-    // query and the style read (CI read "" once, 0.4.6's release run).
     const pulse = await p
       .waitForFunction(
         () => {
@@ -461,7 +420,6 @@ describe("the runs dock (R16)", () => {
     expect(pulse).toBe("den-pulse");
     expect(await p.$("#den-dock-out")).toBeNull();
     expect(await runs(p, "isOpen")).toBe(false);
-    // The engineer opens it: the chip.
     await p.click("#den-runs");
     await p.waitForSelector("#den-dock-out");
     expect(await p.getAttribute("#den-runs", "aria-expanded")).toBe("true");
@@ -483,7 +441,6 @@ describe("the runs dock (R16)", () => {
     const p = await open("/services");
     await p.click('#den-dock [data-act="dock"]');
     await p.waitForSelector("#den-dock-out");
-    // Drag the top edge far up: it stops at half the 800px window.
     const g = (await p.$("#den-dock .den-dock-grip"))!;
     const b = (await g.boundingBox())!;
     await p.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
@@ -498,20 +455,17 @@ describe("the runs dock (R16)", () => {
       return s.shell.dock === true && s.shell.dockHeight === 400;
     }, `http://localhost:${port}/api/settings`);
     expect(await shellPrefs()).toMatchObject({ dock: true, dockHeight: 400 });
-    // A reload: open, 400px.
     await p.reload();
     await p.waitForSelector("#den-dock-out");
     expect(
       await p.$eval("#den-dock-out", (e) => getComputedStyle(e).height),
     ).toBe("400px");
     await p.context().close();
-    // A fresh browser (no storage of its own): the user's prefs.
     const q = await open("/logs", 1280, { keep: true });
     await q.waitForSelector("#den-dock-out");
     expect(
       await q.$eval("#den-dock-out", (e) => getComputedStyle(e).height),
     ).toBe("400px");
-    // Collapsed, and that is remembered too.
     await q.click('#den-dock [data-act="dock"]');
     await q.waitForFunction(
       async (u) => (await (await fetch(u)).json()).shell.dock === false,
@@ -519,8 +473,6 @@ describe("the runs dock (R16)", () => {
     );
     await q.context().close();
     const r = await open("/logs", 1280, { keep: true });
-    // Kept: a time on purpose. It proves the dock does NOT open once the
-    // server's prefs (shell.dock false) have had time to land.
     await r.waitForTimeout(400);
     expect(await r.$("#den-dock-out")).toBeNull();
     expect(await runs(r, "isOpen")).toBe(false);

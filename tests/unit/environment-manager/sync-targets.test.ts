@@ -1,8 +1,3 @@
-/**
- * Sync only ever touches managed clones: never a dev-managed checkout, even
- * when a managed entry in some workspace resolves to the same path (sync
- * runs `git restore .` and `git pull` there).
- */
 import { describe, expect, it } from "@jest/globals";
 import {
   devManagedPaths,

@@ -1,13 +1,3 @@
-/**
- * Issue 625 follow-up: a test box's time window, its on/off switch, and
- * its own recheck time. Outside its window, or turned off, a box gets no
- * slot and Den makes no contact with it (no hold-file read, no TCP
- * connect). A held or unreachable box is contacted at most once per its
- * recheck_seconds. A run that holds a box's slot finishes across the
- * window's close. An old settings.json with boxes loads unchanged. The
- * box check is a counting fake: nothing reaches a real box. Times are the
- * gate host's local time, as the window is.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -38,7 +28,6 @@ const tmp = () => {
   return d;
 };
 
-/** A local time on one day (the window is the host's local time). */
 const at = (h: number, m = 0) => new Date(2026, 10, 20, h, m).getTime();
 
 function storeWith(
@@ -119,7 +108,6 @@ describe("a box's settings: window, on/off, recheck", () => {
     const store = new GateStore({ dir, alive: () => true });
     expect(store.boxes()).toEqual(old);
     for (const b of store.boxes()) expect(boxOff(b, at(12))).toBeNull();
-    // Saving a box on, with no window, writes nothing new.
     store.setBox({ ...old[0], enabled: true });
     const file = JSON.parse(
       fs.readFileSync(path.join(dir, "settings.json"), "utf-8"),
@@ -182,7 +170,6 @@ describe("the window", () => {
     expect(s.store.get(a.id)?.grantedAt).toBeDefined();
     expect(s.store.get(b.id)?.grantedAt).toBeUndefined();
     expect(s.contacts).toEqual(["box1"]);
-    // The queue still counts the running slot, and says why the box is skipped.
     const v = gateView(s.store).boxes[0]!;
     expect(v).toMatchObject({ held: 1, state: "window", opens: "00:00" });
   });
@@ -230,12 +217,11 @@ describe("no polling a fragile box", () => {
       "held",
     );
     ask(s.store);
-    // A waiter calls in every 10 s for 20 minutes.
     for (let i = 0; i < 120; i++) {
       await s.store.checkBoxes();
       s.tick(10_000);
     }
-    expect(s.contacts.length).toBe(4); // at 0, 300, 600 and 900 s
+    expect(s.contacts.length).toBe(4);
   });
 
   it("an unreachable box without its own recheck_seconds uses box_recheck_seconds", async () => {
@@ -245,7 +231,7 @@ describe("no polling a fragile box", () => {
       await s.store.checkBoxes();
       s.tick(10_000);
     }
-    expect(s.contacts.length).toBe(4); // the global 30 s: 0, 30, 60, 90
+    expect(s.contacts.length).toBe(4);
   });
 
   it("zero contacts outside its window or turned off, however long a run waits", async () => {

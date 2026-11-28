@@ -1,14 +1,3 @@
-/**
- * Issue 459's live check, run as the bed runs it (runLikeBed: setup, run
- * per matrix cell, expect(result), checkRows, teardown) on a fake bed
- * (tests/fixtures/gate459-fake-den.mjs): a fake Den reads the feed the
- * check adds to the bed's workspaces.yml and reads the check's own event
- * stream over real HTTP. Each way Den could get one clause wrong fails
- * that clause only. Whatever happens (a throw, a time-out that skips the
- * run's finally, someone else writing to the file), the bed is put back,
- * its Den restarted on it, and the agent removed; a Den that doesn't come
- * back, or a file that can't be put back, fails every clause.
- */
 import { describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
 import * as path from "path";
@@ -65,7 +54,6 @@ function runGate(den: string, bed = "file", limitMs = 0) {
 
 const oks = (r: ReturnType<typeof runGate>) => (r.rows ?? []).map((x) => x.ok);
 
-/** The bed as it was: the file's own text (its comment too), Den up without the feed. */
 function putBack(r: ReturnType<typeof runGate>) {
   expect(r.after.text).toBe(r.original);
   expect(r.after.newLeft).toBe(false);

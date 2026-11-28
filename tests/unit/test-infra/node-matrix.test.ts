@@ -1,9 +1,3 @@
-/**
- * den#84: every gate runs on both ends of the supported Node range, the
- * lowest that package.json's engines allows and the Node installs run, in
- * CI and before a release publishes. The release tarball is built on the
- * lowest, only after both have passed.
- */
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -57,16 +51,12 @@ function everyShard(t: Job | undefined): void {
   const shards = [...(t!.strategy?.matrix?.shard ?? [])].sort((a, b) => a - b);
   expect(shards.length).toBeGreaterThan(0);
   expect(shards).toEqual(shards.map((_, i) => i + 1));
-  // Every step that shards (the docker step and the quarantine step too)
-  // splits the same number of ways as the matrix.
   const sharded = (t!.steps ?? [])
     .map((s) => s.run ?? "")
     .filter((r) => r.includes("--shard="));
   expect(sharded.length).toBeGreaterThan(0);
   for (const r of sharded)
     expect(r).toContain(`--shard=\${{ matrix.shard }}/${shards.length}`);
-  // A shard took 17-20 min against a 20-min limit and was cut off: leave
-  // room (setup plus the slowest shard, with headroom).
   expect(t!["timeout-minutes"] ?? 360).toBeGreaterThanOrEqual(30);
 }
 
@@ -90,8 +80,6 @@ describe("the Node matrix (den#84)", () => {
     everyShard(jobs("ci.yml").tests);
   });
 
-  // The release's gates are release-gates.yml, called by release.yml and
-  // by its dry run on every dev tag (issue 615).
   it("the release: the checks and the tests block on both ends, before the tarball is built and tagged", () => {
     const g = jobs("release-gates.yml");
     checksAndTests(g);

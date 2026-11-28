@@ -4,7 +4,6 @@ import {
   CURRENT_SCHEMA_VERSION,
 } from "../../../src/shared/manifest/migrate-manifest.js";
 
-// ── Helpers ───────────────────────────────────────────────────────────────────
 
 const v1Minimal = { name: "my-service" };
 const v1Full = {
@@ -18,7 +17,6 @@ const v1Full = {
   },
 };
 
-// ── Version detection ─────────────────────────────────────────────────────────
 
 describe("migrateManifest — version detection", () => {
   it("treats a manifest with no version field as v1", () => {
@@ -32,13 +30,11 @@ describe("migrateManifest — version detection", () => {
   });
 
   it("detects the version from the version field when present", () => {
-    // Future version — migration handles gracefully (no-op chain)
     const result = migrateManifest({ ...v1Minimal, version: 1 });
     expect(result.fromVersion).toBe(1);
   });
 });
 
-// ── No-op (already at current version) ────────────────────────────────────────
 
 describe("migrateManifest — no-op when already at current version", () => {
   it("returns fromVersion === toVersion === CURRENT_SCHEMA_VERSION", () => {
@@ -67,7 +63,6 @@ describe("migrateManifest — no-op when already at current version", () => {
   });
 });
 
-// ── Idempotency ───────────────────────────────────────────────────────────────
 
 describe("migrateManifest — idempotency", () => {
   it("migrating twice gives the same result as migrating once", () => {
@@ -83,7 +78,6 @@ describe("migrateManifest — idempotency", () => {
   });
 });
 
-// ── Unknown future version ────────────────────────────────────────────────────
 
 describe("migrateManifest — unknown future version", () => {
   it("throws a descriptive error when asked to migrate to an unknown version", () => {
@@ -97,7 +91,6 @@ describe("migrateManifest — unknown future version", () => {
   });
 });
 
-// ── Output manifest validity ──────────────────────────────────────────────────
 
 describe("migrateManifest — output is always a valid manifest", () => {
   it("migrated minimal manifest passes schema validation", async () => {
@@ -117,11 +110,9 @@ describe("migrateManifest — output is always a valid manifest", () => {
   });
 });
 
-// ── Migration chain ──────────────────────────────────────────────────────────
 
 describe("migrateManifest — migration chain", () => {
   it("throws when a migration step is missing from the chain", () => {
-    // version:0 → toVersion:1 requires MIGRATION_STEPS[0], which doesn't exist
     expect(() => migrateManifest({ name: "test", version: 0 }, 1)).toThrow(
       /No migration step found from v0 to v1/,
     );
@@ -134,7 +125,6 @@ describe("migrateManifest — migration chain", () => {
   });
 });
 
-// ── MigrationResult shape ─────────────────────────────────────────────────────
 
 describe("migrateManifest — result shape", () => {
   it("result has manifest, fromVersion, toVersion, and changes fields", () => {

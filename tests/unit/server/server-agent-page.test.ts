@@ -1,14 +1,3 @@
-/**
- * The server agent's page (public/server-agent-page.js, ON-6): what it
- * shows for each status /api/server-agent gives. Pure: HTML from JSON,
- * with the strings' keys (no shell here, so t() gives the key).
- *
- *   - a fresh Den with a runtime: it starts by itself, and says it only
- *     reads until the person allows a write;
- *   - no runtime: how to install one, and the manual path, never a start;
- *   - running: its terminal, and Open in Agents;
- *   - set up, not running: a Start button, never a start by itself.
- */
 import { describe, expect, it } from "@jest/globals";
 import {
   modelOptionsHtml,
@@ -141,8 +130,6 @@ describe("the server agent's page", () => {
   });
 
   it("running on Claude on a fresh Den: the line follows the runtime it runs on, not the picker's", () => {
-    // Running on Claude, while the picker's runtime reads none (not found
-    // again on this read) or another one: the lines still show.
     for (const runtime of [null, { id: "other", label: "Other" }]) {
       const v = serverAgentView({
         ...base,
@@ -154,7 +141,6 @@ describe("the server agent's page", () => {
       expect(v.body).toContain('data-note="login"');
       expect(v.terminal).toBe("s-1");
     }
-    // Running on another runtime, whatever the picker says: no Claude lines.
     const other = serverAgentView({
       ...base,
       runningRuntime: "other",
@@ -171,7 +157,6 @@ describe("the server agent's page", () => {
       state: "running",
       sessionId: "s-1",
     };
-    // No prompt seen: no trust line (Den no longer guesses it).
     expect(serverAgentView(running).body).not.toContain('data-note="trust"');
     const asking = { ...running, prompt: { kind: "trust", folder: "/dens/acme" } };
     for (const s of [asking, { ...asking, fresh: false }]) {
@@ -185,7 +170,6 @@ describe("the server agent's page", () => {
     expect(later.body).toContain('data-note="trust-wait"');
     expect(later.body).toContain('data-act="trust-yes"');
     expect(later.body).not.toContain('data-act="trust-no"');
-    // The folder is escaped.
     expect(
       serverAgentView({ ...asking, prompt: { kind: "trust", folder: "<b>x" } })
         .body,

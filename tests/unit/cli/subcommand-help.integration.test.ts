@@ -1,11 +1,3 @@
-/**
- * `<cli> <command> <sub> --help` prints that subcommand's own help: the
- * dispatcher's general `<command> --help` (and cmdWeb's) used to answer
- * first, so `web sessions --help` printed the general web help.
- *
- * Real bin/den in a throwaway distribution. Nothing is started: each help
- * returns before any call to a server (PORT is a closed port regardless).
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
 import * as fs from "fs";
@@ -58,7 +50,6 @@ afterAll(() => {
   fs.rmSync(tmp, { recursive: true, force: true });
 });
 
-/** The general web help's own section heading. */
 const GENERAL = /^Actions:$/m;
 
 describe("web <sub> --help", () => {

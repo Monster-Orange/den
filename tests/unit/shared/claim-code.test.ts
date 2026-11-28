@@ -1,15 +1,3 @@
-/**
- * 0.4.12: the claim code (Ward, 2026-11-07). The install step hands the
- * person `http://localhost:<port>/?claim=<code>`; its first open signs that
- * browser in, so approving an agent's changes works without a sign-in step.
- *
- *  - `c1.<nonce>.<expiry>.<mac>`, HMAC-SHA256 of web.secret with its own
- *    context: a login code is never a claim code, and the other way round;
- *  - valid for 30 minutes;
- *  - single use, and the used nonces outlive a server restart (a file, 0600,
- *    pruned once they expire);
- *  - the CLI refuses to mint one inside an agent's session.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import { randomBytes } from "crypto";
 import * as fs from "fs";
@@ -98,7 +86,6 @@ describe("single use, across a restart", () => {
     const a = new ClaimNonces(dir);
     expect(a.consume(v.nonce, v.expiresAt, T0)).toBe(true);
     expect(a.consume(v.nonce, v.expiresAt, T0)).toBe(false);
-    // The server restarted.
     const b = new ClaimNonces(dir);
     expect(b.consume(v.nonce, v.expiresAt, T0 + 1000)).toBe(false);
     const file = path.join(dir, "claim-nonces.json");

@@ -1,10 +1,3 @@
-/**
- * Issue 1391: an install is personal (one person, their own machine; the
- * default) or strict (opt-in, today's behaviour). Personal: the agent
- * sandbox is off unless set, Doctor and the bell don't ask to turn it on,
- * and held writes ask only for money, deletes, real security and acting on
- * others. An explicit value always wins.
- */
 
 import { describe, expect, it } from "@jest/globals";
 import {
@@ -102,7 +95,6 @@ describe("den.yml and user.yml: strict in either wins (issue 1391)", () => {
 describe("changing install_mode (issue 1391)", () => {
   it("strict to personal widens: the person's Allow", () => {
     expect(settingKind("install_mode", "strict", "personal").widens).toBe(true);
-    // Back to Den's default (personal, unless den.yml says strict).
     expect(settingKind("install_mode", "strict", null).widens).toBe(true);
   });
 
@@ -180,7 +172,6 @@ describe("no sandbox nags on a personal install (issue 1391)", () => {
       { id: "older", sandbox: { applied: false, legacy: true } },
     ];
     expect(legacyAgentIds(recs, { sandbox: false })).toEqual([]);
-    // Strict, on: the rollout still counts the agents from before it.
     expect(legacyAgentIds(recs, {})).toEqual(["old", "older"]);
   });
 
@@ -254,20 +245,20 @@ describe("held writes on a personal install (issue 1391)", () => {
 
   it("real security, money, deletes and acting on others still ask", () => {
     for (const w of [
-      "agent_sandbox_set", // the sandbox
-      "approval_policy", // approvals
-      "web_url_set", // exposure
-      "hub_connect", // where agents publish
-      "embed_key_create", // a credential
-      "test_person_setup", // who may sign in
-      "gate_runner_token_create", // a secret (its area)
-      "report", // acting on others (public)
-      "verify_run", // a shared environment
-      "setting_change", // a setting that widens
-      "hub_link", // a Hub others read
-      "gate_box_set", // a login to another machine
-      "project_mode", // another agent's mode
-      "persona_update", // other agents' instructions
+      "agent_sandbox_set",
+      "approval_policy",
+      "web_url_set",
+      "hub_connect",
+      "embed_key_create",
+      "test_person_setup",
+      "gate_runner_token_create",
+      "report",
+      "verify_run",
+      "setting_change",
+      "hub_link",
+      "gate_box_set",
+      "project_mode",
+      "persona_update",
     ])
       expect([w, policyFor(w, { widens: true, ...personal }).kind]).toEqual([
         w,
@@ -291,20 +282,20 @@ describe("held writes on a personal install (issue 1391)", () => {
       .sort();
     expect(kept).toEqual(
       [
-        "agent_mode", // widens another agent's mode
+        "agent_mode",
         "agent_sandbox_set",
         "approval_policy",
         "embed_key_create",
         "embed_key_revoke",
-        "gate_box_set", // a login to another machine
-        "gate_runner_token_create", // a credential
+        "gate_box_set",
+        "gate_runner_token_create",
         "hub_connect",
-        "hub_project_create", // a Hub project other people see
-        "pr_close", // others see it on GitHub
+        "hub_project_create",
+        "pr_close",
         "project_agent_cap",
         "project_mcp_add",
         "project_mcp_update",
-        "project_mode", // widens every agent in the project
+        "project_mode",
         "report",
         "setting_change",
         "state_folder_own",
@@ -365,9 +356,6 @@ describe("Builder 2's blockers, as Den Builder ruled (issue 1391)", () => {
     expect(readInstallMode(u, {})).toBe("strict");
     const a = readAgentsConfig({} as DenConfig, u);
     expect([a.mode, a.sandbox]).toEqual(["strict", true]);
-    // (The sandbox is set in user.yml only, issue 936: unreadable, it
-    // stays on, strict's default.)
-    // A readable file is passed through as it is.
     expect(userConfigOrStrict(() => ({ install_mode: "personal" }))).toEqual({
       install_mode: "personal",
     });

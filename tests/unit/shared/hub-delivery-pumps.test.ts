@@ -1,16 +1,3 @@
-/**
- * Issue 701 (part 2): one agent's stuck delivery held every other agent's
- * comments, and a typed comment whose turn never showed as ended stayed
- * "working" for hours.
- * - Each agent pumps on its own: a state read or a paste that never
- *   answers holds only its own agent, for at most its time limit.
- * - A comment held past hub.delivery_held_bell_minutes is said once (with
- *   its reason) to the bell.
- * - A typed comment with no end after hub.delivery_answer_minutes is
- *   acked "delivered, no answer yet", said to the bell, and the agent's
- *   queue moves on.
- * Fake Hub, fake agents, a fake clock. Invented names only.
- */
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -24,8 +11,6 @@ import {
 } from "../../../src/shared/hub/hub-delivery-loop";
 
 describe("issue 701: what Hub is told", () => {
-  // Hub frames each one ("Waiting at <install>: …", "Picked up by
-  // <install>: …"): no status word in front, lowercase, English, short.
   const all = [...Object.values(HELD_WORDS), ...Object.values(ACK_WORDS)];
   it("every reason is lowercase plain words, no numbers, at most 300 characters", () => {
     for (const w of all) {

@@ -1,15 +1,3 @@
-/**
- * Issue 1034, on a real server: the test operator attaches and closes its
- * own shell through the install's own edge, so a live check (gate 653)
- * proves the terminal path that broke in 0.4.75 (the edge's
- * X-Forwarded-Proto `wss`). Nothing else widens: no other act through the
- * edge, no other terminal, no client beyond this machine, no edge without
- * its proof. Every act is audited as the test operator.
- *
- * The edge is modelled with its headers (helpers/edge-proof.ts). The
- * fixture person signs in on the named address through those headers, as
- * a browser on this machine would. No code, cookie or token is printed.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { randomBytes } from "crypto";
 import * as fs from "fs";
@@ -27,7 +15,6 @@ import {
 } from "../../../src/shared/fixture-person.js";
 
 const NAMED = "acme.acme.localhost";
-/** What the edge adds for a browser on this machine, over https. */
 const EDGE = {
   ...EDGE_PROOF,
   "x-forwarded-for": "127.0.0.1",
@@ -36,7 +23,6 @@ const EDGE = {
 
 let s: AgentsPageServer;
 let fx: { cookie: string; csrf: string };
-/** The fixture session on the named address (signed in through the edge). */
 let fe: { cookie: string; csrf: string };
 
 interface Reply {
@@ -81,7 +67,7 @@ function raw(
           try {
             json = JSON.parse(buf) as Record<string, unknown>;
           } catch {
-            /* a page */
+            /* empty */
           }
           resolve({ status: res.statusCode ?? 0, json, headers: res.headers });
         });
@@ -93,7 +79,6 @@ function raw(
   });
 }
 
-/** Through the edge, on the named address, as the fixture session's page. */
 const viaEdge = (extra: Record<string, string> = {}) => ({
   host: NAMED,
   ...EDGE,
@@ -103,7 +88,6 @@ const viaEdge = (extra: Record<string, string> = {}) => ({
   "sec-fetch-site": "same-origin",
   ...extra,
 });
-/** On loopback, as the fixture session's page (the operator's own way in). */
 const onLoopback = () => ({
   cookie: fx.cookie,
   origin: s.base,
@@ -111,7 +95,6 @@ const onLoopback = () => ({
   "sec-fetch-site": "same-origin",
 });
 
-/** The pane's upgrade on the named address, through the edge as wss. */
 function attach(id: string, headers: Record<string, string>): Promise<number> {
   return new Promise((resolve, reject) => {
     const r = http.request({
@@ -153,7 +136,6 @@ function auditRows(): Record<string, unknown>[] {
     .map((l) => JSON.parse(l) as Record<string, unknown>);
 }
 
-/** The operator's own stub shell, started on loopback. */
 async function ownShell(): Promise<string> {
   const r = await raw(
     "POST",
@@ -165,7 +147,6 @@ async function ownShell(): Promise<string> {
   return (r.json.session as { id: string }).id;
 }
 
-/** A fixture sign-in (a new code each time), on loopback or through `via`. */
 async function fixtureSession(
   via: Record<string, string>,
 ): Promise<{ cookie: string; csrf: string }> {
@@ -193,9 +174,6 @@ beforeAll(async () => {
   s = await startAgentsPageServer({
     testInstall: true,
     edgeProof: true,
-    // An install that counts an edge client it can't place as local (Docker
-    // Desktop, OrbStack): the operator still needs the edge to attest this
-    // machine (review of issue 1034).
     userYml: `web:\n  url: https://${NAMED}\n  edge_unattested: local\n`,
   });
   fx = await fixtureSession({});
@@ -288,8 +266,6 @@ describe("nothing else widens through the edge", () => {
 
   it("a client the edge can't place (unattested, counted local here): refused", async () => {
     const id = await ownShell();
-    // OrbStack presents the host to its containers as 0.250.250.254, and any
-    // other machine's request through it can look the same.
     expect(
       await attach(
         id,
@@ -307,7 +283,6 @@ describe("nothing else widens through the edge", () => {
       "x-forwarded-proto": "wss",
     });
     void _p;
-    // Not the edge's word: not https, so the __Host- session does not count.
     expect(await attach(id, noProof)).toBe(401);
   }, 30_000);
 

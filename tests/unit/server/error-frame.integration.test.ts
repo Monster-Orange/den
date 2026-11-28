@@ -1,20 +1,3 @@
-/**
- * Errors people can see and act on (R26, 0.3.0-dev.38), and the stale
- * engine (MD-2), against the real server (helpers/error-frame-server.ts:
- * a throwaway distribution, a temp engine copy, a minimal env).
- *
- *   R26b  every /api route, enumerated from the server's own routing code
- *         (never a hand-written list), is sent a request that fails where
- *         that is safe; every error answers JSON
- *         { ok: false, error, code, requestId } with that content-type
- *   R26a  a page request that fails gets the shell frame: 404 with the
- *         path (and the plugin, under /plugins/<id>/), 500 with the route
- *         template and a request id that the server log's line carries,
- *         and no stack in the page
- *   MD-2  bump the temp engine's version on disk: /api/server-info gains
- *         loaded and onDisk, every page carries the restart banner, and an
- *         unknown route answers the restart message instead of a 404
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -37,7 +20,6 @@ afterAll(async () => {
   removeFrameTmp(s);
 });
 
-/** The /api routes the server's code tests `pathname` against. */
 function apiRoutes(): { route: string; guard: string | null }[] {
   const dir = path.join(ENGINE, "src", "ui", "server");
   const found = new Map<string, string | null>();
@@ -56,11 +38,6 @@ function apiRoutes(): { route: string; guard: string | null }[] {
   return [...found].map(([route, guard]) => ({ route, guard }));
 }
 
-/**
- * Routes a blind request would act on (they ignore the method and need no
- * argument), so the sweep never sends them one: what they do is not an
- * error to trigger. And POSTs that act on an empty body.
- */
 const NEVER_BLIND: Record<string, string> = {
   "/api/aws/login": "runs `aws sso login` for env local on any request",
   "/api/workspace/sync": "syncs the active workspace's repos on any request",
@@ -86,7 +63,6 @@ function expectApiError(r: Reply, what: string): void {
 describe("R26b: every /api error is JSON", () => {
   it("enumerates the routes from the server's code", () => {
     const routes = apiRoutes().map((r) => r.route);
-    // A scan that finds nothing would pass every check below.
     expect(routes.length).toBeGreaterThan(50);
     for (const r of ["/api/server-info", "/api/settings", "/api/stacks"])
       expect(routes).toContain(r);
@@ -95,8 +71,6 @@ describe("R26b: every /api error is JSON", () => {
   it("answers every route's error with the one JSON shape", async () => {
     const errors: string[] = [];
     for (const { route, guard } of apiRoutes()) {
-      // A method the route doesn't serve: the route's own 405, or the
-      // router's 404 for that method.
       if (!(route in NEVER_BLIND) && route !== "/api/_den/throw") {
         const r = await s!.req("DELETE", route);
         const sse = String(r.headers["content-type"]).includes("event-stream");
@@ -105,7 +79,6 @@ describe("R26b: every /api error is JSON", () => {
           errors.push(`DELETE ${route}`);
         }
       }
-      // A POST route with a body that isn't JSON: its 400 (or 500).
       if (guard === "POST" && !(route in NEVER_POST)) {
         const r = await s!.req("POST", route, {
           headers: { "Content-Type": "application/json" },
@@ -117,7 +90,6 @@ describe("R26b: every /api error is JSON", () => {
         }
       }
     }
-    // Most routes could be made to fail; each of those was checked.
     expect(errors.length).toBeGreaterThan(40);
   }, 120_000);
 
@@ -174,7 +146,6 @@ describe("R26a: a failed page request gets the shell frame", () => {
     expect(r.status).toBe(404);
     expect(r.headers["content-type"]).toMatch(/^text\/html/);
     expect(r.body).toContain('<div id="den-shell" data-page="error"');
-    // Issue 231: stamped with the running version.
     expect(r.body).toMatch(/<script src="\/shell\.js\?v=[^"]+"><\/script>/);
     const d = errorData(r);
     expect(d).toMatchObject({ status: 404, path: "/nope", plugin: null });
@@ -226,7 +197,6 @@ describe("R26a: a failed page request gets the shell frame", () => {
     expect(errorData(r).requestId).toBe(trace);
     await new Promise((res) => setTimeout(res, 100));
     expect(s!.log()).toContain(`✗ GET /_den/throw failed (req ${trace})`);
-    // Not a valid traceparent: a short id of Den's own.
     const bad = await s!.req("GET", "/_den/throw", {
       headers: { ...HTML, traceparent: "nope" },
     });
@@ -250,7 +220,6 @@ describe("MD-2: the engine on disk is newer than the one running", () => {
 
   it("after a bump: both versions, the banner on every page, the message for unknown routes", async () => {
     s!.bumpEngine("9.9.9-test.1");
-    // The comparison is cached for a few seconds.
     await new Promise((r) => setTimeout(r, 3_300));
 
     const info = JSON.parse((await s!.req("GET", "/api/server-info")).body);

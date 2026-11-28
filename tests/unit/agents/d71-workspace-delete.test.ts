@@ -1,13 +1,3 @@
-/**
- * D71: a workspace delete never leaves its agents running with no
- * workspace. With agents and no choice it is refused, naming them; "stop"
- * stops and removes them (Undo keeps them an hour); "move" moves them
- * (D72): a stopped one now, a running one once its turn ends. An agent
- * whose workspace is gone anyway is listed (orphan), so it can be moved.
- *
- * A real host on a temp socket, a scripted PTY (nothing runs). Invented
- * names only.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -65,7 +55,6 @@ function idle(r: Rig, token: string): void {
   r.deps.env = { ...r.deps.env, CLAUDE_CONFIG_DIR: claude };
 }
 
-/** north: a running planner (idle) and a stopped reviewer. */
 async function twoAgents(): Promise<Rig> {
   const r = await rig();
   endOnTerm(r);
@@ -111,7 +100,6 @@ describe("D71: a workspace delete and its agents", () => {
       message: expect.stringMatching(/2 agents \(planner, reviewer\)/),
     });
     expect(readRecord(r.stateDir, "planner")?.workspace).toBe("north");
-    // None: nothing to ask.
     expect(await disposeWorkspaceAgents(d, "south", undefined)).toEqual({
       stopped: [],
       moved: [],
@@ -130,9 +118,6 @@ describe("D71: a workspace delete and its agents", () => {
 
   it("move: the stopped one at once, the running one once its turn ends; same conversation", async () => {
     const r = await twoAgents();
-    // The record moves before the agent is started again, and the hub
-    // lookup sits between them: a slow one opens that gap every time, so
-    // the test can't read the first launch as the move's.
     r.deps.hub = async () => {
       await new Promise((res) => setTimeout(res, 200));
       return null;
@@ -155,7 +140,6 @@ describe("D71: a workspace delete and its agents", () => {
       workspace: "south",
       resumeToken: token,
     });
-    // Started again once, resuming the same conversation.
     for (let i = 0; i < 100 && r.made.length < 2; i++) await settle();
     expect(r.made.map((m) => m.args.slice(0, 2))).toEqual([
       ["--session-id", token],
@@ -199,7 +183,6 @@ describe("D71: an agent whose workspace is gone", () => {
       dist: () => "acme",
       activeWorkspaces: () => ["north", "south"],
     };
-    // Without the check (an older caller): not listed, as before.
     expect(
       listedSessions([], base).find((x) => x.agent === "stray"),
     ).toBeUndefined();
@@ -251,7 +234,6 @@ describe("#57: an agent whose record names its project by a pre-D70 key", () => 
       project: "den-hub",
       sessionName: "acme-x:designer",
     });
-    // A project that's really gone: left as it is, an orphan.
     expect(rows.find((x) => x.agent === "stray")).toMatchObject({
       workspace: "gone",
       orphan: true,

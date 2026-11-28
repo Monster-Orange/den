@@ -1,15 +1,3 @@
-/**
- * Issue 334: a web app's relayed message goes through the delivery loop
- * Hub's inbox uses, into a rig's scripted PTY (no real runtime runs):
- *
- *   - sent mid-turn: nothing is typed until the turn ends, then it is;
- *   - while the agent waits on its person: held, typed once it no longer
- *     waits;
- *   - stopped: held, typed at its next start;
- *   - with Hub not connected (no owner): typed all the same.
- *
- * Invented names only.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -43,7 +31,6 @@ const answer = line({
 
 const MESSAGE = "relayed: please summarize the open tickets";
 
-/** The agent started, its transcript as given; returns where it lives. */
 async function started(r: Rig, transcript: string): Promise<string> {
   expect(await agents(r, "start", "-w", "north", "--persona", "planner")).toBe(
     0,
@@ -77,7 +64,6 @@ function loopFor(r: Rig, waiting: Set<string>) {
       state: (id) => agentInputState(d, id, waiting),
       type: (id, text) => typeIntoAgent(d, id, text),
     },
-    // Hub not connected: nobody known.
     owner: () => null,
     seen: new SeenDeliveries(path.join(r.dir, "seen.json")),
   });
@@ -98,8 +84,6 @@ const typed = (r: Rig) => Buffer.concat(r.made[0].writes).toString();
 describe("a relayed message, through the delivery loop", () => {
   it("sent mid-turn: arrives after the turn ends, not before", async () => {
     const r = await rig();
-    // Issue 607: the prompt is written after its session started, as a
-    // runtime writes it; one from before it would be a cut turn (idle).
     const transcript = await started(r, "");
     fs.appendFileSync(
       transcript,
@@ -116,13 +100,11 @@ describe("a relayed message, through the delivery loop", () => {
     await settle();
     expect(typed(r)).not.toContain(MESSAGE);
     expect(loop.work("planner")).toMatchObject({ queued: 1 });
-    // The turn ends.
     fs.appendFileSync(transcript, answer);
     await loop.pump();
     await settle();
     expect(typed(r)).toContain(MESSAGE);
     expect(typed(r).endsWith("\r")).toBe(true);
-    // Typed once.
     await loop.pump();
     await settle();
     expect(typed(r).split(MESSAGE)).toHaveLength(2);

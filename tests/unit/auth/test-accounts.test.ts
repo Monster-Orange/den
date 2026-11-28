@@ -1,7 +1,3 @@
-/**
- * Unit tests for src/shared/auth/test-accounts.ts — shared test accounts
- * resolved from `test_accounts` in the org config.
- */
 
 import { describe, it, expect } from "@jest/globals";
 import {

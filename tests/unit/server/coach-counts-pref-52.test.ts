@@ -1,8 +1,3 @@
-/**
- * Issue 52, the Coach tab (mock v2): "Show counts as" Total or Per day, a
- * person's view preference, kept in the user config as agents.coach_counts
- * and served by /api/settings as coach_counts. Default: total.
- */
 import { describe, expect, it } from "@jest/globals";
 import type { UserConfig } from "../../../src/shared/den-config.js";
 import {

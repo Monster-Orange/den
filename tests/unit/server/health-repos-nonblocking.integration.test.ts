@@ -1,20 +1,3 @@
-/**
- * /api/health/stream and /api/workspaces/available-repos must not hold up
- * the server: /api/server-info stays under ~100ms while each runs.
- *
- * Both used to run git synchronously per repo: health (through manifest
- * resolution) asked `git config --get remote.origin.url` of every repo
- * without its own manifest, and available-repos asked `git remote get-url
- * origin` of every local checkout the catalog has no slug for. Here `git` is
- * a shim that makes those 1.5 s, so a synchronous pass over four repos
- * blocks the event loop for ~6 s.
- *
- * The bound is 750ms: one synchronous 1.5 s call cannot hide under it,
- * with room for a busy machine. (den#143: the old 250ms bound against a
- * 400ms shim was met at 297ms, nothing blocking, at load 75; a busy
- * machine running the browser suites alongside took 107ms in
- * 0.3.0-dev.39.)
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -62,8 +45,6 @@ beforeAll(async () => {
       "",
     ].join("\n"),
   );
-  // Held repos: no manifest of their own. Den's copy is keyed by the origin
-  // repo name (acme-<n>), not the folder name, so the origin lookup matters.
   for (const n of HELD) {
     gitRepo(path.join(held, n), `git@github.com:acme/acme-${n}.git`);
     write(
@@ -71,7 +52,6 @@ beforeAll(async () => {
       `name: ${n}\nservices:\n  ${n}:\n    commands:\n      local:\n        up: "true"\n`,
     );
   }
-  // Local checkouts under repos_root, with manifests, unknown to the catalog.
   for (const n of LOCAL) {
     gitRepo(path.join(repos, n), `https://github.com/acme/${n}.git`);
     write(path.join(repos, n, ".den.yml"), `name: ${n}\nservices: {}\n`);
@@ -97,7 +77,6 @@ describe("server-info stays responsive", () => {
     const { status, body } = await stream;
 
     expect(status).toBe(200);
-    // Every held repo resolved its manifest through its origin name.
     for (const n of HELD) expect(body).toContain(`"repo":"${n}"`);
     expect(body).toMatch(/"type":"done"/);
     expect(probes).toBeGreaterThan(0);
@@ -114,9 +93,7 @@ describe("server-info stays responsive", () => {
     const list = JSON.parse(body) as { name: string; gh: string | null }[];
     for (const n of LOCAL)
       expect(list.find((r) => r.name === n)?.gh).toBe(`acme/${n}`);
-    // The slow lookups did run (the route is slow) ...
     expect(srv.slowCalls() - before).toBeGreaterThanOrEqual(LOCAL.length);
-    // ... and server-info did not wait on them.
     expect(worst).toBeLessThan(BOUND_MS);
   }, 30_000);
 });

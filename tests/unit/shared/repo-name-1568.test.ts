@@ -1,10 +1,3 @@
-/**
- * One owner/name check for every GitHub repo Den takes. It
- * refuses "." and ".." on either side and a leading "-", as GitHub does:
- * a URL parser folds a "." or ".." segment into another path, so a call
- * would go where the code never meant. Each caller refuses those before it
- * reads or fetches anything.
- */
 import { describe, expect, it } from "@jest/globals";
 import {
   boxRunnerAppRefs,
@@ -34,7 +27,6 @@ import { connectRepos } from "../../../src/ui/server/hub-connect.js";
 import { githubRepo } from "../../../src/ui/server/pin-commit.js";
 import { reportShotHub } from "../../../src/ui/server/report-shot-hub.js";
 
-/** Each folds into another path in a URL. */
 const FOLDS = ["owner/..", "owner/.", "../name", "./name", "../.."];
 
 describe("the shared check (issue 1568)", () => {
@@ -160,7 +152,6 @@ describe("every caller refuses a repo that folds into another path (issue 1568)"
 
   it.each(FOLDS)("a clone's GitHub slug: %s", (repo) => {
     expect(cloneTarget({ source: repo }, "/tmp/den-repos").ok).toBe(false);
-    // not a slug, and not a remote Den hands to git either
     expect(isGitRemote(repo)).toBe(true);
   });
 

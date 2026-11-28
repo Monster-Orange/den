@@ -1,13 +1,3 @@
-/**
- * Issue 819: new sign-in requests are limited per client address (a
- * Setting, web.pair_requests_per_minute). The shared test sign-in
- * (helpers/signed-in.ts) makes one request per sign-in, all from this one
- * address, far faster than a person: past the limit it raises the Setting
- * as the approving person, then signs in. Here the limit is 2 a minute and
- * five sign-ins in a row all work. Invented names.
- *
- * Subject (issue 708): src/ui/server/pair-requests.ts, src/ui/server/pair-routes.ts.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";

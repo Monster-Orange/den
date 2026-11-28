@@ -1,13 +1,3 @@
-/**
- * den-pty end to end with the real native module (AG-3a): bin/den starts
- * `sh -c 'echo hi; sleep 5'` in a throwaway distribution, which starts a
- * session host on demand in a temp state dir; `sessions attach` shows "hi"
- * and detaches on ctrl-]; `sessions kill` ends it; `sessions host --stop`
- * stops the host.
- *
- * Runs only when the PTY module loads here (it is an optionalDependency);
- * otherwise the suite is skipped.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { spawn } from "child_process";
 import * as fs from "fs";
@@ -36,13 +26,13 @@ afterAll(async () => {
     await c.shutdown();
     c.close();
   } catch {
-    /* not running */
+    /* empty */
   }
   if (hostPid) {
     try {
       process.kill(hostPid, "SIGKILL");
     } catch {
-      /* gone */
+      /* empty */
     }
   }
   fs.rmSync(dist.tmp, { recursive: true, force: true });
@@ -69,8 +59,6 @@ maybe("den-pty with the native module", () => {
 
     const c = await connectHost(sock);
     hostPid = c.hostPid;
-    // The host is no child of the CLI that started it: it leads its own
-    // process group, so a web server's or terminal's group signal misses it.
     expect(hostPid).not.toBe(process.pid);
     expect(recordProcessGroup(hostPid)).toMatchObject({ pgid: hostPid });
     c.close();
@@ -91,7 +79,7 @@ maybe("den-pty with the native module", () => {
     while (!/hi\r?\n/.test(out) && Date.now() < end)
       await new Promise((r) => setTimeout(r, 50));
     expect(out).toMatch(/hi\r?\n/);
-    attach.stdin.write(Buffer.from([0x1d])); // ctrl-]
+    attach.stdin.write(Buffer.from([0x1d]));
     const code = await new Promise<number | null>((r) =>
       attach.once("exit", r),
     );

@@ -1,16 +1,3 @@
-/**
- * #68, issue 167 (mock v6 B): Settings › Agents › Unclear matches.
- *
- * Not connected (the real server, no Hub): says so and where to connect.
- * Connected: one group per project Den can't match, saying why and that
- * nothing is filed for it yet, its radios none picked and its own Link off
- * until a pick; Link sends that one pair, then says how many were linked
- * and what was skipped and why. Nothing unclear: the empty line. In
- * Japanese the row is Japanese. Fits a phone, with 40px targets.
- *
- * The demo distribution (helpers/agents-page-server.ts). Needs Playwright's
- * chromium; DEN_SKIP_BROWSER_TESTS=1 skips it. Invented names only.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import type { Browser, Page } from "playwright";
 import { signInPage } from "./helpers/signed-in.js";
@@ -29,7 +16,6 @@ const errors: string[] = [];
 beforeAll(async () => {
   try {
     const { chromium } = await import("playwright");
-    // DEN_PW_WS: Den's own Playwright server instead of a local browser.
     browser = await launchBrowser(chromium);
   } catch (err) {
     if (process.env.DEN_SKIP_BROWSER_TESTS === "1") return;
@@ -70,12 +56,11 @@ async function page(
       for (const k of ["den-changelog-seen", "acme-changelog-seen"])
         localStorage.setItem(k, v);
     } catch {
-      /* none */
+      /* empty */
     }
   }, latest);
   const p = await ctx.newPage();
   p.on("pageerror", (e) => errors.push(e.message));
-  // What the page asked and got, for a failure to say (a CI-only stall).
   const net: string[] = [];
   const t0 = Date.now();
   p.on("requestfailed", (r) =>
@@ -166,7 +151,6 @@ describe("Settings › Agents › Unclear matches (#68, issue 167)", () => {
   it("not connected (the real server): says so and where to connect", async () => {
     if (skip()) return;
     const { p } = await page();
-    // Says what the row showed, not only its state, when it isn't offline.
     const state = await p.getAttribute(
       `${ROW} [data-hubla]`,
       "data-hubla-state",
@@ -215,11 +199,9 @@ describe("Settings › Agents › Unclear matches (#68, issue 167)", () => {
       `${ROW} [data-hubla-pick="north"][data-hubla-hub="${BACK.id}"]`,
     );
     expect(await link.isDisabled()).toBe(false);
-    // The other project's Link stays off.
     expect(
       await p.locator(`${ROW} [data-hubla-link="south"]`).isDisabled(),
     ).toBe(true);
-    // 40px touch targets.
     const h = await p.$eval(
       `${ROW} .hubla-choice`,
       (el) => el.getBoundingClientRect().height,

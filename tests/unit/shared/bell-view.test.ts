@@ -1,9 +1,3 @@
-/**
- * Bell v6 (0.4.45): a quieter bell. A person turns kinds off (Settings ›
- * Notifications; "Agent finished its turn" is off by default), items
- * older than the fold days fold apart, and the badge counts only what is
- * shown, not folded.
- */
 import { describe, expect, it } from "@jest/globals";
 import type { UserConfig } from "../../../src/shared/den-config.js";
 import {
@@ -81,7 +75,6 @@ describe("bell v6: what shows", () => {
     expect(v.older.map((n) => n.kind)).toEqual(["mention"]);
     expect(v.unread).toBe(2);
     expect(v).toMatchObject({ off: ["finished"], foldDays: 7 });
-    // A longer fold: the 9-day item is recent again, and counts.
     const w = bellView(items, { off: [], foldDays: 14 }, NOW);
     expect(w.older).toEqual([]);
     expect(w.unread).toBe(3);
@@ -99,7 +92,6 @@ describe("ATTN-5 (den#142): the badge counts what needs you; the rest are Update
       "finished",
       "answer",
       "service",
-      // Issue 581: Hub's "shared with you".
       "shared",
     ]);
   });
@@ -122,7 +114,6 @@ describe("ATTN-5 (den#142): the badge counts what needs you; the rest are Update
       "answer",
       "service",
     ]);
-    // A kind turned off is not an update either.
     const off = bellView(items, { off: ["finished"], foldDays: 7 }, NOW);
     expect(off.updates.map((n) => n.kind)).toEqual(["answer", "service"]);
   });

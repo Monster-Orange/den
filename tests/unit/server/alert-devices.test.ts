@@ -1,11 +1,3 @@
-/**
- * Issue 172: the person's devices that get push, at the routes. The list
- * names each device (its push service, what it is, when it was added) and
- * never carries an endpoint or its keys; Send a test alert pushes to each
- * and says, per device, whether it reached it (gone: dropped); Forget
- * stops one by its id. A local stub plays the device; no real push
- * service. The real server's run is alerts.integration.test.ts.
- */
 import fs from "node:fs";
 import * as http from "node:http";
 import type { AddressInfo } from "node:net";

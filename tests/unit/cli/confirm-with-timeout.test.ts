@@ -1,8 +1,3 @@
-/**
- * cliPrompts.confirmWithTimeout: `den up` must never hang at a confirm on
- * an unattended TTY — after the timeout the prompt closes and the timeout
- * value (decline) is returned.
- */
 import {
   describe,
   expect,
@@ -22,7 +17,6 @@ import { confirmWithTimeout } from "../../../src/ui/cli/stalled-setup-recovery.j
 
 const mockPrompt = inquirer.prompt as unknown as jest.Mock;
 
-/** An inquirer-shaped prompt: a promise carrying a closable `ui`. */
 function stubPrompt(
   answer?: { confirmed: boolean },
   opts?: { reject?: boolean; closeThrows?: boolean },
@@ -38,7 +32,7 @@ function stubPrompt(
     ? Promise.reject(new Error("User force closed the prompt"))
     : answer
       ? Promise.resolve(answer)
-      : new Promise(() => {}); // never answered
+      : new Promise(() => {});
   (promise as unknown as { ui: { close: jest.Mock } }).ui = { close };
   mockPrompt.mockReturnValue(promise);
   return { close };
@@ -60,12 +54,12 @@ describe("confirmWithTimeout", () => {
   });
 
   it("auto-declines and closes the prompt when nobody answers", async () => {
-    const { close } = stubPrompt(); // never answered
+    const { close } = stubPrompt();
     const result = confirmWithTimeout("Proceed?", 60_000);
 
     await jest.advanceTimersByTimeAsync(60_000);
     await expect(result).resolves.toBe(false);
-    expect(close).toHaveBeenCalled(); // stdin released — process can exit
+    expect(close).toHaveBeenCalled();
   });
 
   it("returns the configured timeoutValue on timeout", async () => {
@@ -77,7 +71,6 @@ describe("confirmWithTimeout", () => {
 
   it("treats a rejecting prompt (Ctrl+D / closed stdin) as decline, not a crash", async () => {
     stubPrompt(undefined, { reject: true });
-    // Must resolve immediately — no timer advance, no thrown error.
     await expect(confirmWithTimeout("Proceed?", 60_000)).resolves.toBe(false);
   });
 

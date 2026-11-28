@@ -1,8 +1,3 @@
-/**
- * The install skill (skills/install-den/SKILL.md) and the docs that tell a
- * person to run Den with npx: every `npx @monster-orange/den` names
- * `@latest`. A bare name reuses an older Den cached in ~/.npm/_npx.
- */
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -17,7 +12,6 @@ const FILES = [
   "src/ui/cli/index.ts",
 ];
 
-/** Each `npx … @monster-orange/den…` use, with its file and line. */
 function npxUses(): { where: string; text: string }[] {
   const out: { where: string; text: string }[] = [];
   for (const f of FILES) {

@@ -1,13 +1,3 @@
-/**
- * Bare `<cli> validate` in the distribution root validates every manifest
- * the distribution uses, never cloning: each workspace repo once per
- * checkout (own or held, plus override), a missing checkout falls back to
- * its held manifest, no manifest at all is a warning, and held manifests in
- * no workspace are checked too. `--held` reads only manifests/. A path
- * argument keeps its old behaviour.
- *
- * Real bin/den in a throwaway distribution.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
 import * as fs from "fs";
@@ -90,7 +80,6 @@ describe("bare validate in the distribution root", () => {
   it("checks every repo once per checkout, falls back to held, warns on none; never clones", () => {
     const r = den(["validate"]);
     expect(r.code).toBe(0);
-    // shop: one line for both workspaces.
     expect(r.out.match(/✓\s+shop\s/g)?.length).toBe(1);
     expect(r.out).toMatch(/shop\s+own\s+.*repos\/shop\s+\[a, b\]/);
     expect(r.out).toMatch(/site\s+held\s+.*\(held only, no checkout\)/);
@@ -159,7 +148,6 @@ describe("an org config that fails validation (0.3.0-dev.40)", () => {
       expect(r.out).toMatch(
         /✗\s+config\/den\.yml\s+orgs\.globex\.repos\s+must be a list of repo names/,
       );
-      // The manifests are still checked.
       expect(r.out).toMatch(/✓\s+shop\s/);
       expect(r.out).not.toContain("❌");
     } finally {
@@ -180,7 +168,6 @@ describe("the caps (0.4.2)", () => {
     try {
       const r = den(["validate"]);
       expect(r.code).toBe(1);
-      // 0.4.29: with its file, and naming the key, never the value.
       expect(r.out).toMatch(
         /✗\s+config\/den\.yml: agents\.max_concurrent: must be a whole number of at least 1$/m,
       );

@@ -1,12 +1,3 @@
-/**
- * #251: the self-update waited silently. Its server agent sat at a
- * permission prompt, so each pass recorded "waiting" and nothing told the
- * person. Now a wait says why (the log and the audit, once per reason);
- * while the server agent waits on its person the bell has one item, which
- * needs them after server_agent.update_wait_checks passes; it never goes
- * past a pending Allow. And after a self-update, a pin left uncommitted
- * for two passes is said too. Fakes only; invented versions.
- */
 import { describe, expect, it } from "@jest/globals";
 import {
   updateCheck,
@@ -114,8 +105,6 @@ describe("the pin after a self-update", () => {
     f.setPin("uncommitted");
     const c = updateCheck(f.d);
     await c.tick();
-    // Issue 327: the first pass that doesn't wait clears a waits item a
-    // process before a restart may have left.
     expect(f.notes).toEqual(["wait done"]);
     f.notes.length = 0;
     await c.tick();

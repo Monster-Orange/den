@@ -1,8 +1,3 @@
-/**
- * 0.4.8: `<cli> mcp` fails closed on an argument it doesn't take: exit 2
- * with its usage, never ignored (a typo like `--worksapce` must not start
- * an unscoped server).
- */
 import { afterEach, describe, expect, it, jest } from "@jest/globals";
 import { runMcp, unknownMcpArg } from "../../../src/ui/mcp/server.js";
 

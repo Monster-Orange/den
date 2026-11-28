@@ -26,7 +26,7 @@ afterEach(() => {
     try {
       fs.chmodSync(d, 0o700);
     } catch {
-      /* gone */
+      /* empty */
     }
   fs.rmSync(dir, { recursive: true, force: true });
 });

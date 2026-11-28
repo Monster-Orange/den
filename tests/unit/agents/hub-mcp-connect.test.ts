@@ -1,10 +1,3 @@
-/**
- * whoami tells an agent what it actually got: when its Hub MCP connection
- * failed at start ("hub (502): Bad Gateway", no hub_* tools), Hub is not
- * loaded, a restart is what brings it, and the note names the error.
- * Den's /hub proxy notes each MCP initialize (a POST to /mcp with no
- * Mcp-Session-Id) per agent.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as http from "http";
 import type { AddressInfo } from "net";
@@ -261,10 +254,8 @@ describe("0.4.48: hub-mcp.json says how the agent's Hub calls go now", () => {
       ok: true,
       at: expect.any(String),
     });
-    // A call with no connect noted yet is never read as a failed connect.
     noteHubMcpCall(r.stateDir, "nobody-yet", { ok: false, error: "x" });
     expect(readHubMcpInit(r.stateDir, "nobody-yet")).toBeNull();
-    // A new connect keeps the last call it had.
     noteHubMcpInit(r.stateDir, "planner", { ok: true });
     expect(readHubMcpInit(r.stateDir, "planner")?.last?.ok).toBe(true);
   });
@@ -422,7 +413,6 @@ describe("issue 749: Hub connected but listing its tools failed", () => {
     expect((await agentTools(d, "planner", "north")).hub.loaded).toBe(false);
     noteHubMcpInit(r.stateDir, "planner", { ok: true });
     expect((await agentTools(d, "planner", "north")).hub.loaded).toBe(true);
-    // A listing that worked never hides a connect that failed.
     noteHubMcpInit(r.stateDir, "planner", {
       ok: false,
       error: "hub (502): Bad Gateway",

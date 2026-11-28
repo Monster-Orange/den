@@ -1,14 +1,3 @@
-/**
- * `create <name> [dir] --yes --json` (ON-2): prompt-free, one JSON object
- * on stdout, safe to re-run. A dir that already holds this distribution is
- * ok with existed: true and nothing written; a different non-empty dir is
- * an error with a fix and a question.
- *
- * The web port: when the default is in use, create picks the next free one
- * above it (never a reserved Den port) and writes it to the new
- * distribution's config/local/user.yml. No test here probes the real
- * default: each passes a start port (and, except one, a fake "in use").
- */
 import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as net from "net";
@@ -34,7 +23,6 @@ afterEach(() => {
   fs.rmSync(tmp, { recursive: true, force: true });
 });
 
-/** A start port and an "in use" that says every port is free. */
 const FREE: CreatePortOptions = { startPort: 41000, inUse: async () => false };
 
 async function stdoutOf(
@@ -58,7 +46,6 @@ async function stdoutOf(
   }
 }
 
-/** Listen on a free localhost port until closed. */
 function occupy(): Promise<net.Server & { port: number }> {
   return new Promise((resolve) => {
     const s = net.createServer((c) => c.destroy());
@@ -98,18 +85,15 @@ describe("create --yes --json", () => {
       existed: false,
       files: 10,
       port: 41000,
-      // D17: no GitHub repo around it, no --github-org: not known.
       githubOrg: null,
       next: [
         "cd acme",
         "npm install",
         "set web.allowed_github_org: <your GitHub org> in config/acme.yml (who may claim an instance)",
-        // D80: this install's address, the one people open.
         "./bin/acme web url https://acme.<your domain>   (this install's address, the one people open)",
         "./bin/acme repo add <path|git-url> --json",
       ],
     });
-    // The start port was free: nothing is written for it.
     expect(fs.existsSync(path.join(dir, "config", "local", "user.yml"))).toBe(
       false,
     );
@@ -178,7 +162,6 @@ describe("create --yes --json", () => {
       fs.readFileSync(path.join(a, "config", "acme.yml"), "utf-8"),
     ) as { hub?: { url?: string } };
     expect(cfg.hub?.url).toBe("https://hub.example.test");
-    // Without it: no hub block, and no hub in the answer.
     const b = path.join(tmp, "hub-none");
     const r2 = await createResult(
       parseCreateArgs(["acme", b], tmp),
@@ -268,7 +251,6 @@ describe("create picks a free web port", () => {
   it("the start port in use: the next free one, written to config/local/user.yml, said in JSON and to people", async () => {
     const held = await occupy();
     try {
-      // `held` stands in for the default (7777, which no test touches).
       const opts: CreatePortOptions = { startPort: held.port };
       const dir = path.join(tmp, "second");
       const j = await stdoutOf(() =>
@@ -290,11 +272,9 @@ describe("create picks a free web port", () => {
         fs.readFileSync(path.join(dir, "config", "local", "user.yml"), "utf-8"),
       );
       expect(user).toEqual({ web: { port: r.port } });
-      // config/local/ is the distribution's gitignored, per-person layer.
       expect(fs.readFileSync(path.join(dir, ".gitignore"), "utf-8")).toMatch(
         /^config\/local\/$/m,
       );
-      // A re-run reports the port it is set to and picks nothing.
       const again = await createResult(
         parseCreateArgs(["acme", dir], tmp),
         tmp,
@@ -303,7 +283,6 @@ describe("create picks a free web port", () => {
       );
       expect(again).toMatchObject({ ok: true, existed: true, port: r.port });
 
-      // People see it too.
       const human = await stdoutOf(() =>
         runCreate(["acme", path.join(tmp, "third")], tmp, opts),
       );
@@ -328,8 +307,8 @@ describe("create picks a free web port", () => {
     expect(
       await pickFreePort({ start: 7777, reserved: [7778, 7779], inUse }),
     ).toBe(7780);
-    expect(seen).toEqual([7777, 7780]); // reserved ports are not even probed
-    expect(await pickFreePort({ start: 7777, inUse })).toBe(7779); // 7778 is Den's
+    expect(seen).toEqual([7777, 7780]);
+    expect(await pickFreePort({ start: 7777, inUse })).toBe(7779);
     expect(
       await pickFreePort({ start: 7777, span: 2, inUse: async () => true }),
     ).toBeNull();

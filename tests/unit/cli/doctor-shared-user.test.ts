@@ -1,10 +1,3 @@
-/**
- * Issue 728 (part C): doctor says whether other installs share this OS
- * account, whether this install is in the install registry (so their agents
- * are denied its files), and which 0600 files in its state folder agents'
- * deny rules don't cover. Paths only: never a file's contents, and never
- * another install's path.
- */
 import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";

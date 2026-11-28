@@ -1,22 +1,3 @@
-/**
- * den-ui: the filter bar (filter-bar.js, issue 552), the checks that need
- * no browser. filterBarHtml is pure: it runs in Node.
- *
- *   - shape: one Filters button ("Filters (n)" while n values are chosen)
- *     that discloses the facet panel (aria-expanded, aria-controls); the
- *     panel is a named group, hidden until opened; one group per facet,
- *     its options toggle buttons (aria-pressed) with their counts
- *   - chips: one per chosen value, in facet order, each a button named
- *     "Remove <facet>: <value>", then Clear all; none when nothing is chosen
- *   - a facet with a choice has its own Clear, named for the facet
- *   - an option with a count of 0 can't be chosen, unless it is chosen
- *   - the host's labels are data: escaped, and never in an attribute the
- *     kit words; no inline style or handler (strict CSP)
- *   - the words: en, es and ja; counts in the language's digits
- *
- * The browser half (keys, focus, widths, themes) is
- * list-bars-kit.browser.test.ts.
- */
 import { describe, expect, it } from "@jest/globals";
 import * as strings from "../../../packages/den-ui/src/strings.js";
 import {
@@ -47,7 +28,6 @@ const FACETS = [
   },
 ];
 
-/** The markup as a DOM-free list of tags: enough to check attributes. */
 const tags = (html: string, cls: string) =>
   [...html.matchAll(/<[a-z]+\b[^>]*>/g)]
     .map((m) => m[0])
@@ -66,7 +46,6 @@ const text = (html: string) =>
     .replace(/&#39;/g, "'")
     .replace(/\s+/g, " ")
     .trim();
-/** The inner HTML of the first element with class `cls` (no nesting of the same tag). */
 function inner(html: string, cls: string): string {
   const m = html.match(
     new RegExp(
@@ -146,7 +125,6 @@ describe("filterBarHtml: the Filters button and the panel", () => {
       "true",
       "false",
     ]);
-    // A count of 0 can't be chosen; a chosen one with 0 can be let go.
     expect(opts.map((o) => /\sdisabled(\s|>|=)/.test(o))).toEqual([
       false,
       true,
@@ -249,7 +227,6 @@ describe("filterBarHtml: the host's labels are data", () => {
       id: "fb",
       facets: FACETS,
       selected: { kind: ["doc"] },
-      // Not part of the API: the kit owns these words.
       ...({ label: "Narrow", clearAll: "Reset" } as object),
     });
     expect(html).not.toContain("Narrow");

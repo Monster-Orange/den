@@ -1,17 +1,3 @@
-/**
- * Issue 207 on the Tests page, in a real browser on the real web server.
- *
- * T5: a journeys run with no specs ran nothing. The page says "Nothing
- *     ran", and neither the status dot nor the output line uses a success
- *     colour or class. (Before, `nothingRan()` read only suites, so this
- *     showed as failed with the old kind's own code.) The run also warns
- *     that the old kind is retiring and names its new form (T12).
- * T6: a cancelled run (exit 4) shows "Cancelled", never a pass.
- *
- * The distribution is the demo's (examples/distribution) with one repo and
- * no journey specs. Needs Playwright's chromium (or DEN_PW_WS);
- * DEN_SKIP_BROWSER_TESTS=1 skips it.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { type ChildProcess } from "child_process";
 import * as fs from "fs";
@@ -93,7 +79,6 @@ beforeAll(async () => {
     )[0]?.version ?? "";
   try {
     const { chromium } = await import("playwright");
-    // DEN_PW_WS: Den's own Playwright server instead of a local browser.
     browser = await launchBrowser(chromium);
   } catch (err) {
     if (process.env.DEN_SKIP_BROWSER_TESTS !== "1") throw err;
@@ -117,22 +102,19 @@ async function testsPage(): Promise<Page> {
     path.join(tmp, "home", ".acme"),
     `http://localhost:${port}`,
   );
-  // The changelog pop-up stays shut: this version was seen.
   await ctx.addInitScript((v) => {
     try {
       localStorage.setItem("acme-changelog-seen", v);
     } catch {
-      /* none */
+      /* empty */
     }
   }, latest);
   const p = await ctx.newPage();
-  // The older test kinds' page (issue 209: /tests is now a 301 to /verify).
   await p.goto(`http://localhost:${port}/test-runs`);
   await p.waitForSelector("#run-btn");
   return p;
 }
 
-/** Run a kind and wait for the status dot to leave "running". */
 async function runKind(p: Page, kind: string): Promise<void> {
   await p.click(`[data-pillar="${kind}"]`);
   await p.click("#run-btn");
@@ -171,7 +153,6 @@ describe("issue 207 on the Tests page", () => {
     expect(s.out).toMatch(/Nothing ran in/);
     expect(s.out).not.toMatch(/✓ Passed in/);
     expect(s.classes).not.toMatch(/done-ok|\bpassed\b/);
-    // T12: the old kind still ran, and named its new form.
     expect(s.out).toMatch(
       /The test kind "journeys" is retiring\. It still runs for now\. Its new form is <layer>\/<name> with kind synthetic/,
     );

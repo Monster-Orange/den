@@ -1,16 +1,3 @@
-/**
- * Issue 456's live check (gate/456.mjs) on a fake bed: a fake Den whose
- * `agents doctor --json` asks the stub shell the gate names (DEN_LOGIN_SHELL)
- * and searches its PATH. The right Den asks the interactive shell first,
- * waits 10 s, never runs a quarantined copy and runs only the chosen copy's
- * version command. The wrong one (before the fix) takes the login shell's
- * PATH first, waits 3 s and asks every copy its version.
- * The fake harness's ctx.cli(args, { env, timeout }) sets env for that one
- * run only (DEN_* names, string values, else it throws), as the bed's does;
- * an older harness ignores the option, and the gate must say so.
- * A fake ctx (no bed, no browser), in a child node: the gate file is ESM.
- * The only files touched are the gate's own, under a temp folder.
- */
 import { afterAll, describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
 import * as fs from "fs";
@@ -20,7 +7,6 @@ import * as path from "path";
 const ROOT = path.resolve(__dirname, "../../..");
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), "gate456-test-"));
 afterAll(() => fs.rmSync(TMP, { recursive: true, force: true }));
-// A fake xattr (DEN_GATE_XATTR): the mark is a file beside the stub.
 const XATTR = path.join(TMP, "xattr");
 fs.writeFileSync(
   XATTR,
@@ -151,7 +137,6 @@ describe("gate/456.mjs on a fake bed", () => {
       args: ["agents", "doctor", "--json"],
       keys: ["DEN_LOGIN_SHELL", "DEN_RUNTIME_DIRS"],
       timeout: expect.any(Number),
-      // The stub shell is in the gate's folder under ctx.evidenceDir.
       under: true,
     };
     expect(r.calls).toEqual([call, call]);

@@ -1,8 +1,3 @@
-/**
- * The Local Dev graph's model (public/graph-model.js): pure and DOM-free, so
- * placement, edges, the ELK graph and action tiering are unit-testable here;
- * graph.js and panel.js own the DOM.
- */
 import { describe, expect, it } from "@jest/globals";
 import ELK from "elkjs/lib/elk.bundled.js";
 import {
@@ -254,7 +249,6 @@ describe("buildElkGraph", () => {
       width: 236,
       height: 104,
     });
-    // An edge lives on its endpoints' lowest common ancestor.
     expect(
       shop.edges.map(
         (e: { sources: string[]; targets: string[] }) =>
@@ -293,11 +287,6 @@ describe("buildElkGraph", () => {
   });
 });
 
-// A consumer's dev.32 finding: on /graph a repo box with one row of cards
-// drew about twice the height it needs. Laid out by the real ELK (the
-// vendored elkjs the page loads), measured: each box is its padding plus
-// its cards, top-down and left-right, and still at least its minimum
-// width for the header.
 describe("group boxes fit their content (0.3.0-dev.33)", () => {
   type Box = {
     id: string;
@@ -321,18 +310,15 @@ describe("group boxes fit their content (0.3.0-dev.33)", () => {
     );
   const box = (n: Box, id: string): Box | undefined =>
     n.id === id ? n : (n.children || []).map((c) => box(c, id)).find(Boolean);
-  /** How far a box reaches below its lowest child (its bottom padding). */
   const slack = (b: Box) =>
     b.height - Math.max(...(b.children || []).map((c) => c.y + c.height));
 
   it("top-down: a repo box with one row of cards is its header, one card and its padding", async () => {
     const res = await layout([row("shop/api"), row("shop/worker")], "down");
     const rg = box(res, "rg:shop")!;
-    // Both cards in one row.
     expect(new Set(rg.children!.map((c) => c.y)).size).toBe(1);
     expect(rg.height).toBe(40 + 104 + 14);
     expect(slack(rg)).toBe(14);
-    // The org box around it fits it too.
     expect(slack(box(res, "grp:")!)).toBe(18);
   });
 
@@ -354,8 +340,6 @@ describe("group boxes fit their content (0.3.0-dev.33)", () => {
   });
 });
 
-// The Graph page with "All active" (0.3.0-dev.33): every workspace in view
-// in one graph, its payloads merged in view order.
 describe("mergeWorkspaceViews", () => {
   const edge = (from: string, to: string, kind = "http") => ({
     from,
@@ -500,15 +484,12 @@ describe("before the first health round (0.3.0-dev.40)", () => {
     const m = buildModel({ services: [row("shop/api"), row("shop/db")] });
     expect(healthLine(m.byId.get("shop/api")!)).toBe("checking…");
     expect(healthLine(m.byId.get("shop/db")!)).toBe("checking…");
-    // A round with a row for api only: db had its check too.
     applyHealth(m, [{ repo: "shop", service: "api", ok: null }]);
     expect(healthLine(m.byId.get("shop/api")!)).toBe("no health check");
     expect(healthLine(m.byId.get("shop/db")!)).toBe("no health check");
   });
 });
 
-// 0.3.0-dev.34: the top-level groups wrap to the stage (a consumer's 31
-// services in 10 org groups sat in one row and fitted at 15–24%).
 describe("splitTopLevel / packGroups / routeCross (wrapping groups)", () => {
   const sizes = Array.from({ length: 10 }, () => ({ w: 600, h: 300 }));
 
@@ -521,7 +502,6 @@ describe("splitTopLevel / packGroups / routeCross (wrapping groups)", () => {
     const zoom = (p: { w: number; h: number }) =>
       Math.min(1400 / p.w, 700 / p.h);
     expect(zoom(w)).toBeGreaterThan(zoom(one) * 2);
-    // Rows run left to right, top to bottom, a gap apart, nothing overlapping.
     for (let i = 0; i < sizes.length; i++)
       for (let j = i + 1; j < sizes.length; j++) {
         const a = w.pos[i],
@@ -543,7 +523,6 @@ describe("splitTopLevel / packGroups / routeCross (wrapping groups)", () => {
     });
     const cols = new Set(w.pos.map((p) => p.x));
     expect(cols.size).toBeGreaterThan(1);
-    // Within a column the groups stack downwards.
     const first = w.pos.filter((p) => p.band === 0);
     expect(first.map((p) => p.x)).toEqual(first.map(() => 0));
     expect(first.map((p) => p.y)).toEqual(
@@ -561,7 +540,6 @@ describe("splitTopLevel / packGroups / routeCross (wrapping groups)", () => {
       ],
       edges: [{ id: "e0", sources: ["a/x"], targets: ["b/y"] }],
     };
-    // b uses a: b first.
     root.edges[0] = { id: "e0", sources: ["b/y"], targets: ["a/x"] };
     const s = splitTopLevel(root);
     expect(s.parts.map((p) => p.children[0].id)).toEqual(["grp:b", "grp:a"]);
@@ -586,7 +564,6 @@ describe("splitTopLevel / packGroups / routeCross (wrapping groups)", () => {
       [450, 248 - GROUP_GAP / 2],
       [450, 300],
     ]);
-    // Same row: side to side.
     expect(
       routeCross(
         s,
@@ -608,7 +585,6 @@ describe("splitTopLevel / packGroups / routeCross (wrapping groups)", () => {
     const { parts } = splitTopLevel(root);
     const each = await Promise.all(parts.map((p) => new ELK().layout(p)));
     const size = (n: Elk) => [n.width, n.height];
-    // A lone group: the same layout as before.
     if (parts.length === 1)
       expect(size(each[0].children[0])).toEqual(size(whole.children[0]));
     expect(each.every((r) => r.children[0].width > 0)).toBe(true);

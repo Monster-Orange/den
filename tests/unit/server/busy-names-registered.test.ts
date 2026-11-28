@@ -1,24 +1,9 @@
-/**
- * Every busyAction name a Den page uses is one busy-den.js lists. The kit
- * throws on a name it doesn't know ("busyAction: no action named"), so the
- * button's write never runs: the bell's Allow and Deny did that from issue
- * 746 until this test.
- *
- * A literal name is checked as it is. A name built from a template, or
- * passed in a variable, must be listed below with every name it can be;
- * an unlisted one fails, so a new call can't slip past.
- */
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "@jest/globals";
 
 const PUBLIC = path.join(process.cwd(), "src", "ui", "server", "public");
 
-/**
- * "file first-argument" → how many such calls there are, and the names
- * they can be. `pass` marks a wrapper that hands its caller's name on (the
- * caller's own call is what's checked).
- */
 const NOT_LITERAL: Record<
   string,
   { calls: number; names?: string[]; pass?: string }
@@ -66,7 +51,6 @@ interface Use {
   name: string;
 }
 
-/** Each name a page hands busyAction, and each unlisted call. */
 function scan(): { used: Use[]; unlisted: string[] } {
   const used: Use[] = [];
   const counts = new Map<string, number>();

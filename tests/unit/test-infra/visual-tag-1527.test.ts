@@ -1,12 +1,3 @@
-/**
- * Issue 1527: every browser test that compares a render against a stored
- * reference carries `@visual-reference` in its top comment, so the gate
- * sends it only to a box serving its references' Chromium build.
- *
- * Such a test writes its reference with a capture switch
- * (DEN_UI_…CAPTURE…) or reads the nav inventory's stored references. A
- * new one without the tag fails here.
- */
 import { describe, expect, it } from "@jest/globals";
 import { execFileSync } from "child_process";
 import * as fs from "fs";
@@ -20,7 +11,6 @@ import {
 
 const ROOT = path.resolve(__dirname, "..", "..", "..");
 
-/** What marks a test as comparing against a stored reference. */
 const COMPARES_STORED =
   /\bDEN_UI_\w*CAPTURE\w*\b|inventory\/reference\b|\breferenceFile\(/;
 
@@ -104,7 +94,6 @@ describe("each tag names the record of where its references were taken", () => {
 
   it("the references' own notes of their browser agree with their record", () => {
     const build = (ua: string) => /HeadlessChrome\/([\d.]+)/.exec(ua)?.[1];
-    // The shell parity fixture keeps its browser's user agent in __env.
     const shell = JSON.parse(
       fs.readFileSync(
         path.join(ROOT, "tests/unit/den-ui/fixtures/den-shell-baseline.json"),
@@ -118,7 +107,6 @@ describe("each tag names the record of where its references were taken", () => {
     expect(build(shell.__env)).toBe(
       (fixtures as { chromium: string }).chromium,
     );
-    // The nav references keep theirs in env.userAgent, chromium files only.
     const navRec = readVisualEnv(
       path.join(ROOT, "packages/den-ui/inventory/reference/visual-env.json"),
     );

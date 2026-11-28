@@ -1,18 +1,3 @@
-/**
- * A held write Den once had never reads as a bare 404.
- *
- *  - A finished request (done, denied, expired, withdrawn, lost) reads
- *    back as that state with its decidedAt for a week: past the hour a
- *    settled one stays whole, and after a restart.
- *  - What is kept is small: id, actor, action, state, times, and the
- *    run's ok/error only; never its outputs (a token stays out of the file).
- *  - The asking agent's HTTP read (what approval_check calls) after a
- *    restart answers 200 with the state, never "No such request".
- *  - A pending request is in the person's Waiting (GET /api/notifications'
- *    `waiting`) the whole time it waits, and still after a restart.
- *
- * Temp dirs only; invented names only.
- */
 import { afterAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as http from "http";
@@ -90,10 +75,8 @@ describe("a finished request reads back as its state, never 404", () => {
       decidedAt,
       result: { ok: true },
     });
-    // Not waiting again.
     expect(again.pending()).toEqual([]);
 
-    // A week on, it is gone.
     s.clock.t += 8 * DAY;
     expect(s.queue().get(a.id)).toBeNull();
   });
@@ -109,7 +92,6 @@ describe("a finished request reads back as its state, never 404", () => {
     s.clock.t += 11 * MIN;
     expect(q.get(expired.id)?.state).toBe("expired");
 
-    // A restart in the middle of a run (the run never ends here): lost.
     const slow = new ApprovalQueue({
       ...s.deps,
       run: () => new Promise(() => {}),
@@ -117,7 +99,7 @@ describe("a finished request reads back as its state, never 404", () => {
     const lost = slow.request(ask("four"));
     void slow.decide(lost.id, "allow", "sess");
 
-    s.queue(); // the restart that cut it off
+    s.queue();
     s.clock.t += 3 * HOUR;
     const after = s.queue();
     expect(after.get(denied.id)).toMatchObject({ state: "denied" });
@@ -143,7 +125,7 @@ describe("a finished request reads back as its state, never 404", () => {
     const a = q.request(ask("helper"));
     await q.decide(a.id, "allow", "sess");
     s.clock.t += 2 * HOUR;
-    q.pending(); // prunes: the whole record goes, the small one stays
+    q.pending();
     const again = s.queue();
     expect(again.get(a.id)?.result).toEqual({
       ok: false,
@@ -153,7 +135,6 @@ describe("a finished request reads back as its state, never 404", () => {
   });
 
   it("a token in the run's error is redacted, stored and read back", async () => {
-    // A token shape (invented): built at run time, never a literal.
     const tok = ["ghp", "_", "Z".repeat(36)].join("");
     const s = setup({ ok: false, error: `push refused for ${tok}` });
     const q = s.queue();
@@ -182,7 +163,6 @@ describe("a finished request reads back as its state, never 404", () => {
   });
 });
 
-/** The approval and notification routes over one queue, rebuilt on demand. */
 async function serve(s: ReturnType<typeof setup>) {
   const box: { queue: ApprovalQueue } = { queue: s.queue() };
   const store = new NotificationStore(tmp("den-ended-store-"));
@@ -249,7 +229,7 @@ describe("over HTTP", () => {
     try {
       const a = srv.box.queue.request(ask("helper"));
       await srv.box.queue.decide(a.id, "allow", "sess");
-      srv.box.queue = s.queue(); // the restart
+      srv.box.queue = s.queue();
       const r = await fetch(`${srv.base}/api/approvals/${a.id}`, {
         headers: { "x-test-agent": "north-planner" },
       });
@@ -264,7 +244,6 @@ describe("over HTTP", () => {
       expect(b.reason).toBe(
         `Done at ${new Date(a.requestedAt).toISOString()}. Den keeps how it ended and whether it worked, not what it returned.`,
       );
-      // Another agent still can't read it.
       const other = await fetch(`${srv.base}/api/approvals/${a.id}`, {
         headers: { "x-test-agent": "quiet-scribe" },
       });
@@ -288,14 +267,12 @@ describe("over HTTP", () => {
           .map((w) => w.id);
       const a = srv.box.queue.request(ask("helper"));
       expect(await waiting()).toEqual([a.id]);
-      // Past an agent's own 10-minute wait, and most of the person's day.
       s.clock.t += 11 * MIN;
       expect(await waiting()).toEqual([a.id]);
       s.clock.t += 20 * HOUR;
       expect(await waiting()).toEqual([a.id]);
-      srv.box.queue = s.queue(); // the restart
+      srv.box.queue = s.queue();
       expect(await waiting()).toEqual([a.id]);
-      // Its window over: it leaves Waiting, and reads as expired.
       s.clock.t += 4 * HOUR;
       expect(await waiting()).toEqual([]);
       expect(srv.box.queue.get(a.id)?.state).toBe("expired");

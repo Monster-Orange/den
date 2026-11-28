@@ -1,11 +1,3 @@
-/**
- * Issue 1373 on a real server: user.yml's agents.max_concurrent is the cap
- * the server reports for a project's agents (the count the Agents page
- * shows) and what Settings reads, over the distribution's den.yml. A
- * person's save (Settings › Agents › Agents at once) lands in user.yml;
- * an agent's claim is refused before anything is written.
- * The demo distribution in a temp folder. Invented names only.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -25,7 +17,6 @@ beforeAll(async () => {
   denYml = path.join(s.tmp, "dist", "config", "acme.yml");
   userYml = path.join(s.tmp, "dist", "config", "local", "user.yml");
   denYmlBefore = fs.readFileSync(denYml, "utf-8");
-  // The distribution's cap: 8.
   const d = (yaml.parse(denYmlBefore) ?? {}) as Record<string, unknown>;
   d.agents = { ...((d.agents as object) ?? {}), max_concurrent: 8 };
   fs.writeFileSync(denYml, yaml.stringify(d));

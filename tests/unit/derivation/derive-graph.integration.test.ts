@@ -1,11 +1,3 @@
-/**
- * End-to-end derivation test over a fixture sibling-repo tree.
- *
- * Sets DEN_ROOT to a temp den dir (with config/den.yml repos_root +
- * edge overrides) and builds fake repos so `deriveGraph` and `cmdGraph` exercise
- * the real path: config + alias + per-repo cache + rules + closure/all + the
- * central hard override + make-target annotations.
- */
 
 import { describe, it, expect, beforeAll, afterAll, jest } from "@jest/globals";
 import * as fs from "fs";
@@ -58,15 +50,12 @@ beforeAll(async () => {
   fs.mkdirSync(path.join(distRoot, "config", "local"), { recursive: true });
 
   const mk = "setup:\n\t@echo s\nup:\n\t@echo u\ndown:\n\t@echo d\n";
-  // infra-stack — foundation, leaf.
   write(path.join(repos, "infra-stack", "Makefile"), mk);
-  // links-api — leaf service, only the shared infra dep.
   write(path.join(repos, "links-api", "Makefile"), mk);
   write(
     path.join(repos, "links-api", "stack.yml"),
     "KMS_ENDPOINT_URL: http://host.docker.internal:4566\n",
   );
-  // files-api — links (override hard) + notes (sdk) + infra.
   write(path.join(repos, "files-api", "Makefile"), mk);
   write(
     path.join(repos, "files-api", "stack.yml"),
@@ -80,19 +69,16 @@ beforeAll(async () => {
     path.join(repos, "files-api", ".den.yml"),
     "name: files-api\nservices:\n  api:\n    depends_on:\n      - links-api\n      - infra-stack\n",
   );
-  // notes-api — jwks→shop + infra.
   write(path.join(repos, "notes-api", "Makefile"), mk);
   write(
     path.join(repos, "notes-api", "stack.yml"),
     "SHOP_JWKS_URL: http://shop-api/.well-known/jwks.json\nSQS_ENDPOINT: http://host.docker.internal:4566\n",
   );
-  // shop — links (override hard) + files + infra.
   write(path.join(repos, "shop", "Makefile"), mk);
   write(
     path.join(repos, "shop", "apps", "backend", ".env"),
     "LINKS_API_URL=http://links-api\nFILES_API_URL=http://files-api\nAWS_ENDPOINT_URL=http://host.docker.internal:4566\n",
   );
-  // control-plane — NO .den.yml, Makefile missing `down`, event rule + http→shop.
   write(
     path.join(repos, "control-plane", "Makefile"),
     "setup:\n\t@echo s\nup:\n\t@echo u\n",
@@ -105,8 +91,6 @@ beforeAll(async () => {
     path.join(repos, "control-plane", "pulumi", "__main__.py"),
     'rule = {"source": ["shop.backend"], "detail-type": ["Created"]}\n',
   );
-  // tokens — Makefile WITHOUT `down`, but .den.yml declares `down: opctl kill`,
-  // so the manifest command satisfies the down requirement (not flagged).
   write(
     path.join(repos, "tokens", "Makefile"),
     "setup:\n\t@echo s\nup:\n\t@echo u\n",
@@ -116,9 +100,6 @@ beforeAll(async () => {
     "name: tokens\nservices:\n  api:\n    commands:\n      local:\n        up: make up\n        down: opctl kill\n        setup: make setup\n",
   );
 
-  // billing-api exists ONLY inside per-workspace checkouts (no sibling), so it
-  // is visible to derivation exactly when the graph is derived against the
-  // workspace that links it.
   write(path.join(tmp, "ws-billing", "billing-api", "Makefile"), mk);
   write(
     path.join(tmp, "ws-billing", "billing-api", "stack.yml"),
@@ -183,8 +164,6 @@ describe("deriveGraph (all)", () => {
       kind: "http",
       blocking: "hard",
     });
-    // notes-api is an event sink (its `notes-events` SDK publishes events), so
-    // an SDK edge into it is reclassified from http to event (soft, non-gating).
     expect(findEdge(g, "files-api", "notes-api")).toMatchObject({
       kind: "event",
       blocking: "soft",
@@ -212,7 +191,6 @@ describe("deriveGraph (all)", () => {
         path.join(distRoot, "config", "local", ".graph-cache.json"),
       ),
     ).toBe(true);
-    // Warm run returns the same graph.
     const warm = deriveGraph({ scope: "all" });
     expect(warm.edges.length).toBeGreaterThan(0);
   });
@@ -222,7 +200,7 @@ describe("deriveGraph (all)", () => {
       path.join(distRoot, "config", "local", ".graph-cache.json"),
       JSON.stringify({ version: 999, repos: {} }),
     );
-    const g = deriveGraph({ scope: "all" }); // non-refresh → reads the stale cache, must discard it
+    const g = deriveGraph({ scope: "all" });
     expect(g.edges.length).toBeGreaterThan(0);
   });
 });
@@ -240,8 +218,6 @@ describe("deriveGraph (workspace-scoped)", () => {
       blocking: "hard",
     });
 
-    // Focus is "plain", which links no checkout for billing-api — deriving
-    // against it (explicitly or by default) leaves the repo out entirely.
     for (const g of [
       deriveGraph({ scope: "all", workspace: "plain", refresh: true }),
       deriveGraph({ scope: "all", refresh: true }),
@@ -274,7 +250,6 @@ describe("deriveGraph (closure)", () => {
         "infra-stack",
       ]),
     );
-    // control-plane is only reachable from shop via an event edge → not in the closure.
     expect(g.nodes).not.toContain("control-plane");
   });
 });
@@ -286,11 +261,9 @@ describe("cmdGraph", () => {
       await cmdGraph(["--all", "--refresh"]);
       const text = log.mock.calls.map((c) => String(c[0])).join("\n");
       expect(text).toContain("den dependency graph");
-      // control-plane has no .den.yml and no `make down` → flagged.
       expect(text).toContain("control-plane: missing down");
-      // tokens lacks `make down` but declares `down: opctl kill` → NOT flagged.
       expect(text).not.toContain("tokens: missing");
-      expect(text).toContain("sibling repo"); // boot-location annotation
+      expect(text).toContain("sibling repo");
 
       log.mockClear();
       await cmdGraph(["--all", "--format=json"]);
@@ -301,7 +274,7 @@ describe("cmdGraph", () => {
       log.mockClear();
       await cmdGraph(["--all", "--diff"]);
       const diff = log.mock.calls.map((c) => String(c[0])).join("\n");
-      expect(diff).toContain("notes-api"); // derived but not declared
+      expect(diff).toContain("notes-api");
 
       log.mockClear();
       await cmdGraph(["--all", "--format=dot"]);
@@ -320,14 +293,11 @@ describe("cmdGraph", () => {
       await cmdGraph(["--all", "--source=union", "--kind=hard"]);
       expect(log).toHaveBeenCalled();
 
-      // Seed graph = the connected neighborhood (incl. event-reachable nodes),
-      // with per-node boot-location annotations.
       log.mockClear();
       await cmdGraph(["links-api"]);
       const nb = log.mock.calls.map((c) => String(c[0])).join("\n");
       expect(nb).toContain("neighborhood: links-api");
       expect(nb).toContain("sibling repo (../repos/links-api)");
-      // The "all good" make-target branch (node set where every repo has down).
       expect(renderTargetWarnings(["infra-stack", "links-api"])).toContain(
         "setup/up/down ✓",
       );
