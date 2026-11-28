@@ -20,6 +20,7 @@ config and manifest changes a distribution must make to move to it under
 - The UI kit (den-ui 0.23.1): `holdOpen(container, work)` keeps a dialog, a menu, a popover or a page form's dialog open, its button showing the wait, until the request ends. It closes on success and keeps the error beside the button on failure. A box shut before its request ended showed no wait at all since 0.22. `mountDialog`'s `onAction` now also holds a button that posts a page form. (issue 2013)
 - The UI kit (den-ui 0.23.1): a button that waits keeps its own name. An icon or arrow hidden from screen readers (aria-hidden) no longer joins it, so More ▾ is still named More. Comments and hidden parts stay out too. (issue 2013)
 - Service logs are private to you: Den writes each one readable by your login only, in a folder only your login can open, and closes older logs the same way when the server starts.
+- Docs: a CONTEXT.md in `src/shared/agents`, `src/shared/process`, `src/shared/sessions`, `src/shared/skill-packs`, `src/shared/terminal` says what the domain is, its words, what it owns, what it never does and its entry points, read from the code.
 
 ## [0.4.93] - 2026-11-28
 
