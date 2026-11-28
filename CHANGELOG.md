@@ -10,6 +10,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- The CLI runs from a folder that was deleted. It says the folder is gone and runs from your home folder. Before, it crashed at start with `ENOENT: uv_cwd`. (issue 2022)
 - The signed-out page shows the way in that works from where the browser is. From another computer, it leads with the command to run on the Den machine, or over ssh to it (`ssh <user>@<machine>.local`, never the edge's hostname). It offers Sign in with GitHub only when it works from there, and approving with a code only when a signed-in browser can approve it. On the Den machine, it shows only `web up`. Printed commands use the bare CLI when the person's own bin folder runs this install, and a code the server won't give says why. (issue 2021)
 - A second Den on a machine can use the edge another Den runs. With `edge.managed: false` in its org config, it never starts, stops or rewrites the edge, and it answers to its own host names through it. Before, a Den with no edge block refused requests on its edge address (421), and a Den with one restarted the shared edge at every start. A request through the edge counts as from another machine, so it needs a sign-in. See the distributions guide, "Two Dens on one machine".
 - Start agent's "Resume it" keeps the dialog open, its button showing the wait, until the agent resumes. It closed at once before, so nothing showed that it was working. (issue 2013)

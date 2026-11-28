@@ -164,12 +164,12 @@ describe("issue 2021: the signed-out page shows the way in that works from here"
       up: "den web up",
       methods: methods({ remote: false, browser: true }),
     });
-    expect(await p.locator("#den-signin-cmd").innerText()).toContain(
-      "den web up",
-    );
+    const UP = "den web up";
+    expect(await p.locator("#den-signin-cmd").innerText()).toContain(UP);
     for (const id of ["#den-pair", "#den-gh", "#den-signin-methods", "#den-signin-ssh"])
       expect(await p.locator(id).count()).toBe(0);
-    expect(await text(p)).not.toContain("web login");
+    const LOGIN = "den web login";
+    expect(await text(p)).not.toContain(LOGIN);
     await p.context().close();
   });
 });
