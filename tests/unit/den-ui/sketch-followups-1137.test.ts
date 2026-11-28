@@ -108,7 +108,7 @@ describe("issue 1137 (3): one hover tint, and a disabled cue", () => {
 });
 
 describe("issue 1137 (4): the focus ring on dashed edges", () => {
-  it("every kit focus ring reads --focus-ring and --focus-offset, today's values by default", () => {
+  it("every kit focus ring reads --focus-ring and --focus-offset (or --focus-inset inside a clipped list), today's values by default", () => {
     const seen: string[] = [];
     for (const f of fs.readdirSync(KIT).filter((f) => f.endsWith(".css")))
       for (const r of rulesOf(kit(f))) {
@@ -123,7 +123,9 @@ describe("issue 1137 (4): the focus ring on dashed edges", () => {
         expect({ f, sel: r.sels[0], off: r.decls["outline-offset"] }).toEqual({
           f,
           sel: r.sels[0],
-          off: expect.stringMatching(/^var\(--focus-offset, \d+px\)$/),
+          off: expect.stringMatching(
+            /^(var\(--focus-offset, \d+px\)|calc\(-1 \* var\(--focus-inset, \d+px\)\))$/,
+          ),
         });
       }
     expect(seen.length).toBeGreaterThanOrEqual(13);
