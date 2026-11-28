@@ -72,6 +72,13 @@ describe("issue 728: the edge's key folders", () => {
     ]);
   });
 
+  it("edge.managed: false: the other Den's edge folder it names, and every org's default one", () => {
+    const st = path.join(tmp, "other-dens-edge");
+    expect(
+      edgeKeyDirs(rootWith(TEAM + `  managed: false\n  state_dir: ${st}\n`)),
+    ).toEqual([st, path.join(tmp, "xdg", "*", "edge")]);
+  });
+
   it("no edge configured: none, and no throw", () => {
     expect(edgeKeyDirs(rootWith("name: x\n"))).toEqual([]);
   });
