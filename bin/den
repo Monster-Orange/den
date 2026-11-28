@@ -15,6 +15,11 @@ if [ -z "${DEN_ROOT:-}" ] && [ -f "$DEN_ENGINE_ROOT/den.yml" ]; then
   DEN_ROOT="$DEN_ENGINE_ROOT"
   export DEN_ROOT
 fi
+if [ ! -d "$PWD" ]; then
+  echo "den: the folder you ran den from is gone (\"$PWD\"), so den runs from $HOME." >&2
+  cd "$HOME"
+  PWD="$HOME"
+fi
 export DEN_INVOKE_CWD="$PWD"
 # No backend account of its own (SEC-0): the 1password strategy sets
 # OP_ACCOUNT from the distribution's config, or the caller's own is kept.
