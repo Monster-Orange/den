@@ -2037,6 +2037,9 @@
     "err.signin.confirmLead":
       "Enter the code that web login printed on {host}:",
     "err.signin.confirmGo": "Sign in",
+    "err.signin.codeLabel": "Sign-in code",
+    "err.signin.codeProgress": "{n} of {total} typed",
+    "err.signin.codeChecking": "Checking…",
     "err.signin.confirmWrong":
       "That code isn't right. Check what web login printed and try again.",
     "err.signin.confirmBusy": "Too many tries. Wait a minute and try again.",
@@ -10150,8 +10153,15 @@
       // Issue 1333: an empty box with a visible edge, and no example code
       // in it (a grey "K7Q-42M" read as the code itself).
       '<label for="den-pair-code-in" id="den-pair-code-label" style="display:block;font-weight:600;margin-top:8px"></label>' +
-      '<input id="den-pair-code-in" class="den-pair-code" autocomplete="off" spellcheck="false" autocapitalize="characters" maxlength="12" ' +
-      'style="display:block;font:600 22px var(--mono);letter-spacing:.08em;width:10ch;margin:4px 0 0;padding:4px 8px;border:1px solid var(--line-strong, var(--line, currentColor));border-radius:6px;background:var(--bg, transparent);color:inherit">' +
+      '<div id="den-pair-code-wrap" style="margin-top:4px">' +
+      (pr.kit
+        ? pr.kit.codeInputHtml({
+            id: "den-pair-code-in",
+            length: 6,
+            groups: [3, 3],
+          })
+        : '<input id="den-pair-code-in" class="den-pair-code mono" autocomplete="one-time-code" spellcheck="false" autocapitalize="characters" maxlength="7">') +
+      "</div>" +
       '<p class="help" id="den-pair-help"></p>' +
       '<p class="err" id="den-pair-err" role="alert" hidden></p>' +
       '<div class="btns">' +
@@ -10162,7 +10172,16 @@
       "</div></form>";
     document.body.appendChild(d);
     var input = d.querySelector("#den-pair-code-in");
+    var wrap = d.querySelector("#den-pair-code-wrap");
     var allow = d.querySelector("#den-pair-allow");
+    pr.ci =
+      pr.kit &&
+      pr.kit.wireCodeInput(wrap, {
+        onComplete: function () {
+          if (!allow.disabled) allow.focus();
+        },
+        words: { progress: t("err.signin.codeProgress") },
+      });
     var sync = function () {
       allow.disabled = prTyped(input.value).length !== 6;
     };
@@ -10236,13 +10255,16 @@
             err.hidden = false;
             if (gone) {
               allow.hidden = true;
-              input.hidden = true;
+              wrap.hidden = true;
               d.querySelector("#den-pair-code-label").hidden = true;
               d.querySelector("#den-pair-deny").hidden = true;
               d.querySelector("#den-pair-later").textContent = t("pair.close");
             } else if (verb === "approve") {
-              input.focus();
-              input.select();
+              if (pr.ci) pr.ci.clear();
+              else {
+                input.focus();
+                input.select();
+              }
             }
           },
         );
@@ -10260,6 +10282,19 @@
     });
     pr.dlg = d;
     return d;
+  }
+  // DS component 15: the code is typed into the kit's boxes.
+  function prKit() {
+    if (!pr.kitLoad)
+      pr.kitLoad = import("/kit/code-input.js").then(
+        function (m) {
+          pr.kit = m;
+        },
+        function () {
+          pr.kit = null;
+        },
+      );
+    return pr.kitLoad;
   }
   function prShow(w) {
     var d = prDialog();
@@ -10297,7 +10332,8 @@
     $("den-pair-code-label").textContent = t("pair.codeLabel");
     $("den-pair-code-label").hidden = false;
     $("den-pair-code-in").value = "";
-    $("den-pair-code-in").hidden = false;
+    $("den-pair-code-in").dispatchEvent(new Event("input", { bubbles: true }));
+    $("den-pair-code-wrap").hidden = false;
     $("den-pair-help").textContent = t("pair.help");
     $("den-pair-err").hidden = true;
     $("den-pair-later").textContent = t("ap.later");
@@ -10368,7 +10404,9 @@
               pr.dlg.querySelector("#den-pair-when").textContent = prWhen(same);
             return;
           }
-          prShow(list[0]);
+          prKit().then(function () {
+            prShow(list[0]);
+          });
         },
         function () {
           pr.polling = false;

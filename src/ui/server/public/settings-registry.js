@@ -50,6 +50,7 @@ import {
 
 export { restartResultHtml };
 import { dialogHtml, mountDialog } from "./dialog-den.js";
+import { codeInputHtml, wireCodeInput } from "/kit/code-input.js";
 import { chosenColour, pickProjectColour } from "./project-colour-picker.js";
 import { projectColour, projectLabel } from "./workspace-picker.js";
 import { pushOff, pushOn, pushSubscription, pushSupported } from "./alerts.js";
@@ -1228,7 +1229,12 @@ function drawWaiting(host, ctx) {
                   `<div style="flex:1 1 220px;min-width:0"><div>${escHtml(l.title)}</div>` +
                   `<div class="set-note" style="overflow-wrap:anywhere"${l.tip ? ` title="${escHtml(l.tip)}"` : ""}>${escHtml(l.detail)}</div></div>` +
                   `<label for="${id}" class="set-note">${escHtml(L("set.ui.codeLabel", "Code on its screen"))}</label>` +
-                  `<input id="${id}" class="mono" data-code-for="${ref}" autocomplete="off" spellcheck="false" autocapitalize="characters" maxlength="12" placeholder="K7Q-42M" style="width:10ch">` +
+                  codeInputHtml({
+                    id,
+                    length: 6,
+                    groups: [3, 3],
+                    data: { "code-for": w.ref },
+                  }) +
                   `<button type="button" class="den-btn primary" data-approve="${ref}" disabled>${escHtml(L("set.ui.approve", "Approve"))}</button>` +
                   `<button type="button" class="den-btn" data-deny="${ref}">${escHtml(L("set.ui.deny", "Deny"))}</button></div>`
                 );
@@ -1266,8 +1272,16 @@ function drawWaiting(host, ctx) {
             go.disabled = !pairCodeReady(input.value);
           };
           if (typed[ref] !== undefined) input.value = typed[ref];
-          sync();
           input.addEventListener("input", sync);
+          wireCodeInput(input.closest("[data-den-code]"), {
+            onComplete: () => {
+              if (!go.disabled) go.focus();
+            },
+            words: {
+              progress: L("err.signin.codeProgress", "{n} of {total} typed"),
+            },
+          });
+          sync();
           input.addEventListener("keydown", (e) => {
             if (e.key === "Enter" && !go.disabled) {
               e.preventDefault();

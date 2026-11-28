@@ -1014,6 +1014,9 @@
     "err.signin.confirmLead":
       "{host} で web login が表示したコードを入力してください:",
     "err.signin.confirmGo": "サインイン",
+    "err.signin.codeLabel": "サインインコード",
+    "err.signin.codeProgress": "{total} 文字中 {n} 文字入力済み",
+    "err.signin.codeChecking": "確認しています…",
     "err.signin.confirmWrong":
       "コードが正しくありません。web login の表示を確認して、もう一度お試しください。",
     "err.signin.confirmBusy":

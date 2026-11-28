@@ -1446,6 +1446,26 @@ A report can go before the shot is there. It then goes without one, and
 Review says so (`kit.report.shotLate`). A shot only goes once the person has
 seen it on the first step, where they black out anything private.
 
+## One-time code input (DS component 15)
+
+`codeInputHtml({ id, name, label, help, length, groups, alphabet })` draws a
+code as boxes in groups with a dash between them (`[A][B][C][D] – [E][F][G][H]`).
+Underneath is one real field with `autocomplete="one-time-code"`, so autofill
+from a message, a password manager and a screen reader all see one field. It
+posts the joined code under `name`. The default alphabet is Crockford base32,
+read as the server does: any case, spaces and dashes dropped, O as 0, I and L
+as 1.
+
+`wireCodeInput(el, { onComplete, words })` does the typing: each character
+fills a box and moves on, Backspace clears, the arrows, Home and End move, and
+a paste fills from the first box. When the last character lands it calls
+`onComplete(code)` once. It gives back `{ value, focus, clear, setError,
+setBusy, disable, destroy }`. `setError(message)` clears the boxes and puts the
+keyboard back on the first; the message stays until the person types. The kit
+has no words of its own: `words.progress` ("{n} of {total} typed") and
+`words.checking` are the host's. The look is `code-input.css`; when the page
+hasn't linked it, `wireCodeInput` links it beside `tokens.css`.
+
 ## Licence
 
 MIT (`LICENSE`). The fonts are under the SIL Open Font License 1.1

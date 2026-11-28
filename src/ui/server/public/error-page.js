@@ -25,6 +25,7 @@
 import { rankCommands } from "/topbar.js";
 import { timeHtml } from "/kit/time.js";
 import { buttonHtml } from "/kit/button.js";
+import { codeInputHtml, wireCodeInput } from "/kit/code-input.js";
 
 // Its words are the shell's catalog (shell.js MESSAGES, R19: the err.*
 // keys), so the page is in the page's language. "Copy details" is a
@@ -998,58 +999,74 @@ function mountSignedOut(root, sh, d) {
       `<div class="ph"><div><h1>${esc(t("err.signin.title", { name }))}</h1>` +
       `<div class="sub">${esc(t("err.signin.sub"))}</div></div></div>` +
       `<div class="empty" id="den-signin">` +
-      `<form id="den-confirm" autocomplete="off">` +
-      `<p class="lead"><label for="den-confirm-code">${withHost(t, "err.signin.confirmLead", { host })}</label></p>` +
-      `<div class="acts" style="margin-top:0">` +
-      `<input id="den-confirm-code" class="mono" name="code" required maxlength="12" spellcheck="false" autocapitalize="characters" placeholder="ABCD-EFGH" ` +
-      `style="font:16px/1.45 var(--mono);letter-spacing:0.08em;padding:6px 10px;border:1px solid var(--border);border-radius:var(--radius-button);background:var(--sunken);color:var(--text);width:12ch">` +
-      `<button type="submit" class="den-btn primary" id="den-confirm-go">${esc(t("err.signin.confirmGo"))}</button></div>` +
-      `<p class="den-confirm-err" id="den-confirm-err" role="alert" style="margin-top:12px"></p>` +
+      `<form id="den-confirm">` +
+      `<p class="lead">${withHost(t, "err.signin.confirmLead", { host })}</p>` +
+      codeInputHtml({
+        id: "den-confirm-code",
+        name: "code",
+        label: t("err.signin.codeLabel"),
+        length: 8,
+        groups: [4, 4],
+      }) +
+      `<div class="acts"><button type="submit" class="den-btn primary" id="den-confirm-go">${esc(t("err.signin.confirmGo"))}</button></div>` +
       `</form>` +
       `<p class="den-signin-why">${withHost(t, "err.signin.confirmWhy", { host })}</p>` +
       `</div>`;
     const form = root.querySelector("#den-confirm");
-    const input = root.querySelector("#den-confirm-code");
-    const err = root.querySelector("#den-confirm-err");
     const go = root.querySelector("#den-confirm-go");
-    input?.focus();
+    const code = wireCodeInput(form, {
+      onComplete: () => form.requestSubmit(),
+      words: {
+        progress: t("err.signin.codeProgress"),
+        checking: t("err.signin.codeChecking"),
+      },
+    });
+    code?.focus();
+    let asking = false;
     form?.addEventListener("submit", (e) => {
       e.preventDefault();
+      if (asking || code.value().length < 8) return;
+      asking = true;
+      code.setBusy(true);
       // Issue 1054: Confirm shows the kit's dots until the answer.
       const release = window.denShell?.holdDots?.(go) ?? (async () => {});
       go.disabled = true;
-      err.textContent = "";
       fetch(location.pathname + location.search, {
         method: "POST",
         cache: "no-store",
         credentials: "same-origin",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code: input.value }),
+        body: JSON.stringify({ code: code.value() }),
       })
         .finally(release)
         .then((r) => r.json().catch(() => ({})))
         .then((b) => {
+          asking = false;
           go.disabled = false;
+          code.setBusy(false);
           if (b.ok) {
             keepApproveKey(b);
-            err.textContent = "";
             form.innerHTML = `<p class="lead" id="den-confirm-in">${esc(t("err.signin.youreIn"))}</p>`;
             goSignedIn(safeLanding(b.next, location.origin));
             return;
           }
-          err.textContent =
+          code.setError(
             b.code === "wrong_code"
               ? t("err.signin.confirmWrong")
               : b.code === "rate_limited"
                 ? t("err.signin.confirmBusy")
-                : t("err.signin.confirmGone", { host });
-          if (b.code !== "wrong_code" && b.code !== "rate_limited")
+                : t("err.signin.confirmGone", { host }),
+          );
+          if (b.code !== "wrong_code" && b.code !== "rate_limited") {
             go.disabled = true;
-          input.select();
+            code.disable(true);
+          }
         })
         .catch(() => {
+          asking = false;
           go.disabled = false;
-          err.textContent = t("err.signin.confirmBusy");
+          code.setBusy(false);
+          code.setError(t("err.signin.confirmBusy"));
         });
     });
     return;
