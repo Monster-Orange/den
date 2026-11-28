@@ -1879,6 +1879,9 @@
               (GRAPH_PAGE && inView.length === 1 ? inView[0] : focusName());
             if (target)
               selectWorkspace(target, { updateUrl: target !== named });
+            else if (!names.length)
+              document.getElementById("content").innerHTML =
+                `<div class="empty-state" data-empty="no-projects">${escHtml(wsT("ws.noProjects", "No projects yet."))}</div>`;
           }
         }
 
@@ -2151,7 +2154,7 @@
           return [];
         }
         function focusName() {
-          return wsData?.focus ?? activeSet()[0] ?? "default";
+          return wsData?.focus ?? activeSet()[0] ?? null;
         }
         function isWsActive(name) {
           return activeSet().includes(name);

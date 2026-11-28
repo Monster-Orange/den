@@ -392,6 +392,7 @@
     "org.titleId": "Org: {title} ({id})",
     "ws.all": "Todos los activos",
     "ws.focus": "predeterminado de la CLI",
+    "ws.noProjects": "Todavía no hay proyectos.",
     "ws.hubChip": "Hub: {name}",
     "ws.hubChipCo": "{company} · {name}",
     "ws.hubChipTip": "Conectado a {company} ({host}). Este proyecto: {name}.",

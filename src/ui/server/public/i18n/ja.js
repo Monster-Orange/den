@@ -379,6 +379,7 @@
     "org.titleId": "組織: {title} ({id})",
     "ws.all": "すべてのアクティブ",
     "ws.focus": "CLI の既定",
+    "ws.noProjects": "まだプロジェクトはありません。",
     "ws.hubChip": "Hub: {name}",
     "ws.hubChipCo": "{company} · {name}",
     "ws.hubChipTip": "{company}（{host}）に接続中。このプロジェクト: {name}。",

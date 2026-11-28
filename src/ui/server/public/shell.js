@@ -501,6 +501,7 @@
     "org.titleId": "Org: {title} ({id})",
     "ws.all": "All active",
     "ws.focus": "CLI default",
+    "ws.noProjects": "No projects yet.",
     "ws.hubChip": "Hub: {name}",
     "ws.hubChipCo": "{company} · {name}",
     "ws.hubChipTip": "Connected to {company} ({host}). This project: {name}.",

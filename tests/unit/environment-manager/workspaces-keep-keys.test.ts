@@ -139,9 +139,10 @@ describe("workspaces.yml writers keep hub_project", () => {
     expect(w["back-office"]?.name).toBe("back office");
     expect(w.beta?.hub_project).toEqual(B);
   });
-  it("a missing file read gives the default, which a writer persists (documents the ENOENT path)", () => {
+  it("issue 2022 point 5: a missing file reads as no project, and a write keeps it that way", () => {
     fs.rmSync(wsPath);
-    ws.setFocusedWorkspace("default");
-    expect(Object.keys(disk().workspaces)).toEqual(["default"]);
+    ws.writeWorkspacesFile(ws.readWorkspacesFile());
+    expect(disk().workspaces).toEqual({});
+    expect(disk().active).toEqual([]);
   });
 });

@@ -84,11 +84,8 @@ export function readManifestAnyBranch(
 }
 
 const DEFAULT_FILE: WorkspacesFile = {
-  active: ["default"],
-  focus: "default",
-  workspaces: {
-    default: { services: {} },
-  },
+  active: [],
+  workspaces: {},
 };
 
 /** Migrate persisted mode values from old names to current names. */

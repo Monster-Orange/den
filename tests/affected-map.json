@@ -34,6 +34,10 @@
     "tests/unit/server/route-classes.test.ts"
   ],
   "subjects": {
+    "tests/unit/server/no-default-project.browser.test.ts": [
+      "src/shared/environment-manager/workspaces.ts",
+      "src/ui/server/public/local-dev.html"
+    ],
     "tests/unit/server/start-resume-hold.browser.test.ts": [
       "src/ui/server/public/agents-page.js",
       "src/ui/server/public/dialog-den.js",
@@ -1206,6 +1210,7 @@
         "tests/unit/server/lk0-sudo.browser.test.ts",
         "tests/unit/server/local-dev-output-panel.browser.test.ts",
         "tests/unit/server/local-dev-room.browser.test.ts",
+        "tests/unit/server/no-default-project.browser.test.ts",
         "tests/unit/server/no-services-repo-projects.browser.test.ts",
         "tests/unit/server/one-url-per-module.browser.test.ts",
         "tests/unit/server/page-height-283.browser.test.ts",
@@ -1297,6 +1302,7 @@
         "tests/unit/server/graph-many-groups.browser.test.ts",
         "tests/unit/server/i18n-pages.browser.test.ts",
         "tests/unit/server/local-dev-room.browser.test.ts",
+        "tests/unit/server/no-default-project.browser.test.ts",
         "tests/unit/server/one-url-per-module.browser.test.ts",
         "tests/unit/server/pane-reconnect.browser.test.ts",
         "tests/unit/server/peek.browser.test.ts",
@@ -1655,6 +1661,7 @@
         "tests/unit/server/local-dev-output-panel.browser.test.ts",
         "tests/unit/server/local-dev-room.browser.test.ts",
         "tests/unit/server/mode-layers.browser.test.ts",
+        "tests/unit/server/no-default-project.browser.test.ts",
         "tests/unit/server/no-services-repo-projects.browser.test.ts",
         "tests/unit/server/one-url-per-module.browser.test.ts",
         "tests/unit/server/page-height-283.browser.test.ts",
@@ -1930,6 +1937,7 @@
         "tests/unit/server/lk0-sudo.browser.test.ts",
         "tests/unit/server/local-dev-output-panel.browser.test.ts",
         "tests/unit/server/local-dev-room.browser.test.ts",
+        "tests/unit/server/no-default-project.browser.test.ts",
         "tests/unit/server/no-services-repo-projects.browser.test.ts",
         "tests/unit/server/one-url-per-module.browser.test.ts",
         "tests/unit/server/page-height-283.browser.test.ts",
@@ -2125,6 +2133,7 @@
         "tests/unit/server/local-dev-room.browser.test.ts",
         "tests/unit/server/mode-layers.browser.test.ts",
         "tests/unit/server/my-reports.browser.test.ts",
+        "tests/unit/server/no-default-project.browser.test.ts",
         "tests/unit/server/no-services-repo-projects.browser.test.ts",
         "tests/unit/server/one-url-per-module.browser.test.ts",
         "tests/unit/server/page-height-283.browser.test.ts",
@@ -2533,6 +2542,7 @@
         "tests/unit/server/local-dev-room.browser.test.ts",
         "tests/unit/server/mode-layers.browser.test.ts",
         "tests/unit/server/my-reports.browser.test.ts",
+        "tests/unit/server/no-default-project.browser.test.ts",
         "tests/unit/server/no-services-repo-projects.browser.test.ts",
         "tests/unit/server/one-url-per-module.browser.test.ts",
         "tests/unit/server/page-height-283.browser.test.ts",
@@ -4354,6 +4364,14 @@
     {
       "when": ["src/ui/server/report-routes.ts"],
       "run": ["tests/unit/server/my-reports.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/shared/environment-manager/workspaces.ts",
+        "src/ui/server/public/local-dev.html"
+      ],
+      "run": ["tests/unit/server/no-default-project.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {

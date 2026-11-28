@@ -161,7 +161,7 @@ describe("parseAddress", () => {
 // ── readWorkspacesFile / writeWorkspacesFile ──────────────────────────────────
 
 describe("readWorkspacesFile / writeWorkspacesFile", () => {
-  it("returns the default file structure when no workspaces file exists", async () => {
+  it("issue 2022 point 5: no workspaces file means no project, never a made-up default", async () => {
     const { readWorkspacesFile } =
       await import("../../../src/shared/environment-manager/workspaces.js");
 
@@ -175,10 +175,9 @@ describe("readWorkspacesFile / writeWorkspacesFile", () => {
     });
 
     const result = readWorkspacesFile();
-    expect(result.active).toEqual(["default"]);
-    expect(result.focus).toBe("default");
-    expect(result.workspaces).toHaveProperty("default");
-    expect(result.workspaces.default.services).toEqual({});
+    expect(result.active).toEqual([]);
+    expect(result.focus).toBeUndefined();
+    expect(result.workspaces).toEqual({});
   });
 
   it("parses a valid YAML workspaces file correctly", async () => {
