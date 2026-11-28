@@ -138,6 +138,9 @@ export const AGENT_SCOPE_ROUTES: Readonly<Record<string, AgentScopeEntry>> = {
   ),
 
   "GET /api/session": OWN("who the caller is"),
+  "GET /api/account": OWN(
+    "whether the caller is this Den's owner; an agent never is",
+  ),
   "POST /api/approvals": OWN("its own ask; a person decides it"),
   "POST /api/approvals/:id/withdraw": OWN("its own ask only"),
   "GET /api/approvals/:id": OWN("its own ask only; another's is 404"),

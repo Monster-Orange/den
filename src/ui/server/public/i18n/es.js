@@ -4334,7 +4334,7 @@
     "set.ui.hAgo": "hace {n} h",
     "set.ui.dAgo": "hace {n} d",
     "set.ui.viaGithubAs": "sesión iniciada con GitHub (@{login})",
-    "account.signedIn": "Sesión",
+    "account.signedIn": "Has entrado",
     "account.viaLocal": "En este ordenador: no se pide nada",
     "account.viaCode": "Un navegador que el propietario aprobó con un código",
     "account.viaLink": "Un dispositivo emparejado con un enlace de un solo uso",

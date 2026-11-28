@@ -10906,9 +10906,18 @@
       m.initSettingsDialog(window.denShell);
     })
     .catch(function () {});
+  var accountPanes = null;
   function openAccountDialog(pane, from) {
     return import("/account-dialog.js").then(function (m) {
-      return m.openAccount(pane, from);
+      if (!accountPanes)
+        accountPanes = import("/account-panes.js")
+          .then(function (p) {
+            return p.registerAccountPanes(m.setAccountPanes);
+          })
+          .catch(function () {});
+      return accountPanes.then(function () {
+        return m.openAccount(pane, from);
+      });
     });
   }
   window.denShell.openAccount = openAccountDialog;
