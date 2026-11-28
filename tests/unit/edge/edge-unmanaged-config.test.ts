@@ -1,0 +1,65 @@
+import { describe, expect, it } from "@jest/globals";
+import * as fs from "fs";
+import * as os from "os";
+import * as path from "path";
+import {
+  hasEdgeBlock,
+  readEdgeConfig,
+  readUnmanagedEdge,
+} from "../../../src/shared/edge/config.js";
+
+function root(team: string, user?: string): string {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "edge-unmanaged-"));
+  fs.mkdirSync(path.join(dir, "config", "local"), { recursive: true });
+  fs.writeFileSync(path.join(dir, "config", "den.yml"), team);
+  if (user)
+    fs.writeFileSync(path.join(dir, "config", "local", "user.yml"), user);
+  return dir;
+}
+const block = [
+  "brand:",
+  "  name: Warren",
+  "edge:",
+  "  org: acme",
+  "  domain: acme.localhost",
+  "  aliases: [acme.test]",
+  "  state_dir: /srv/other-den/edge",
+  "",
+].join("\n");
+const unmanaged = block + "  managed: false\n";
+
+describe("edge.managed: false", () => {
+  it("leaves no edge for any writer: hasEdgeBlock is false, and readEdgeConfig refuses with a plain reason", () => {
+    const r = root(unmanaged);
+    expect(hasEdgeBlock(r)).toBe(false);
+    expect(() => readEdgeConfig(r)).toThrow(
+      /edge\.managed is false: another Den runs this machine's edge, so this one never starts, stops or rewrites it/,
+    );
+  });
+
+  it("still names the edge: its org, its state folder (to find its container) and this Den's host names", () => {
+    expect(readUnmanagedEdge(root(unmanaged))).toEqual({
+      org: "acme",
+      stateDir: "/srv/other-den/edge",
+      hosts: ["warren.acme.localhost", "warren.acme.test"],
+    });
+  });
+
+  it("is off by default, and only false turns it off", () => {
+    for (const team of [block, block + "  managed: true\n"]) {
+      const r = root(team);
+      expect([hasEdgeBlock(r), readEdgeConfig(r).org]).toEqual([true, "acme"]);
+      expect(readUnmanagedEdge(r)).toBeNull();
+    }
+    expect(readUnmanagedEdge(root("environments: [local]\n"))).toBeNull();
+    expect(() => readUnmanagedEdge(root(block + '  managed: "no"\n'))).toThrow(
+      /edge\.managed must be true or false/,
+    );
+  });
+
+  it("is the org config's to set: a user.yml managed: false is ignored", () => {
+    const r = root(block, "edge:\n  managed: false\n");
+    expect(hasEdgeBlock(r)).toBe(true);
+    expect(readUnmanagedEdge(r)).toBeNull();
+  });
+});

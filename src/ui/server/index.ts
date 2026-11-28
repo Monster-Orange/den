@@ -1790,6 +1790,7 @@ import {
 import {
   hasEdgeBlock,
   readEdgeConfig,
+  readUnmanagedEdge,
   readWebPort,
 } from "../../shared/edge/config.js";
 import {
@@ -1966,11 +1967,29 @@ function denEdgeHosts(): string[] {
   try {
     cfg = readEdgeConfig();
   } catch {
-    return [];
+    return unmanagedEdge()?.hosts ?? [];
   }
   return webRouteHosts(cfg, new Set([PORT, readWebPortSafe()])).map(
     (r) => r.host,
   );
+}
+
+function unmanagedEdge(): ReturnType<typeof readUnmanagedEdge> {
+  try {
+    return readUnmanagedEdge();
+  } catch {
+    return null;
+  }
+}
+
+function edgeIdentity(): { org: string; stateDir: string } {
+  try {
+    return readEdgeConfig();
+  } catch (e) {
+    const u = unmanagedEdge();
+    if (u) return u;
+    throw e;
+  }
 }
 
 // Bind loopback only: this UI runs privileged local actions (sudo-backed
@@ -2578,7 +2597,7 @@ function currentLocalNet(): ReturnType<typeof localNet> {
 }
 const EDGE_PEERS = edgePeerCache({
   read: async () => {
-    const cfg = readEdgeConfig();
+    const cfg = edgeIdentity();
     let root = cfg.stateDir;
     try {
       root = fs.realpathSync(root);
@@ -2615,7 +2634,9 @@ function readEdgeNetworks(): void {
     const cfg = readEdgeConfig();
     names = [edgeNames(cfg.org).network, ...cfg.networks];
   } catch {
-    return;
+    const u = unmanagedEdge();
+    if (!u) return;
+    names = [edgeNames(u.org).network];
   }
   void edgeNetworkSubnets(names)
     .then((nets) => {
