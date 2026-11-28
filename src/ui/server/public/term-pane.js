@@ -1,35 +1,8 @@
-/**
- * One terminal pane's connection to its session (GET
- * /api/sessions/<id>/io upgraded to a WebSocket), shared by every page
- * with a terminal: the Agents page and the __DEN_TITLE__ agent's page
- * (deep review 0.4.45: the two had drifted apart).
- *
- *   - binary frames are the session's output: written to the terminal;
- *     text frames are JSON, handed to the page (`onText`);
- *   - a close before the socket opened asks the route why with a plain
- *     GET: a 4xx is a refusal (sign in, not allowed, an ended or unknown
- *     session), shown with Reconnect. No answer is no refusal, and
- *     neither is 426: the route would take a socket (WebKit's first try
- *     after a restart can fail), nor 408 or 429: they are tried again;
- *   - 0.4.46: every other close reconnects on its own (pane-reconnect.js:
- *     backoff, a cap, quiet while the page is hidden). Back after a drop,
- *     the terminal is cleared first, since the server replays the screen;
- *   - a try that hasn't opened within `connectMs` (panes.
- *     connect_timeout_seconds, 10) is dropped and counts as a failure: a
- *     browser can leave a socket "connecting" for good while the server is
- *     down (WebKit behind a proxy did). Reconnect, shown again and online
- *     drop such a socket and start fresh;
- *   - leaving the page (pagehide) closes quietly; back from the
- *     back-forward cache, shown again, or back online: one try at once.
- *
- * The page keeps its own terminal and bar; this module never builds DOM.
- */
 import { paneReconnect, reconnectOptions } from "/pane-reconnect.js";
 
 const panes = new Set();
 let wired = false;
 
-/** Shown again, back from the cache, or online: each dropped pane tries. */
 function wireWakeups() {
   if (wired) return;
   wired = true;
@@ -49,7 +22,6 @@ function wireWakeups() {
   });
 }
 
-/** panes.* from GET /api/settings (`panes_reconnect`), the defaults without. */
 export async function paneSettings() {
   try {
     const r = await fetch("/api/settings", { headers: { accept: "json" } });
@@ -60,11 +32,6 @@ export async function paneSettings() {
   }
 }
 
-/**
- * Why session `id`'s io upgrade was refused, in words, and whether it was
- * a refusal (a 4xx but 408, 426 and 429) or no answer (tried again). `words` gives the page's
- * strings: signin, refusedUnknown, refusedStatus(status), notAnswering.
- */
 export async function refusalOf(id, words, timeoutMs = 10_000) {
   try {
     const r = await fetch(`/api/sessions/${encodeURIComponent(id)}/io`, {
@@ -85,21 +52,6 @@ export async function refusalOf(id, words, timeoutMs = 10_000) {
   }
 }
 
-/**
- * The pane's connection. Options:
- *   id        the session id
- *   term      () => the xterm Terminal (written to, cleared on a re-open)
- *   csrf      (fresh) => the CSRF token (fresh after a drop: a restarted
- *             server may hold a new one)
- *   settings  reconnectOptions(...) (paneSettings())
- *   words     the strings refusalOf needs
- *   paint     (state) => the page shows it: {kind, tries, why}, kind
- *             live | quiet | retrying | tripped | refused
- *   onOpen    (sock, again) => the socket opened (again: after a drop)
- *   onText    (msg) => a JSON text frame
- *   onClose   ({opened, refused, why}) => after a close, before the retry
- * Returns {connect, retry, nudge, stop, suspend, resume, sock, state}.
- */
 export function termPane(o) {
   let sock = null;
   let stopped = false;
@@ -115,13 +67,11 @@ export function termPane(o) {
     hidden: () => document.hidden,
     ...settings,
   });
-  /** The token, or null when it doesn't come within connectMs. */
   const token = () =>
     Promise.race([
       Promise.resolve(o.csrf(everOpened)).catch(() => null),
       new Promise((r) => setTimeout(() => r(null), connectMs)),
     ]);
-  /** A socket still connecting: dropped, so a fresh try can start. */
   function dropConnecting() {
     if (sock?.readyState !== WebSocket.CONNECTING) return;
     const s = sock;
@@ -133,7 +83,7 @@ export function termPane(o) {
     try {
       s.close();
     } catch {
-      /* never opened */
+      /* empty */
     }
   }
   async function open() {
@@ -171,19 +121,17 @@ export function termPane(o) {
       rc.closed({ opened: false, why });
     }, connectMs);
     s.onopen = () => {
-      // A socket dropped while it connected may open late: never used.
       if (sock !== s) {
         try {
           s.close();
         } catch {
-          /* closing */
+          /* empty */
         }
         return;
       }
       opened = true;
       clearTimeout(timer);
       const again = everOpened;
-      // Back after a drop: the server replays the screen, so start clean.
       if (again) o.term()?.reset();
       everOpened = true;
       rc.opened();
@@ -220,7 +168,6 @@ export function termPane(o) {
   }
   const c = {
     connect: open,
-    /** The person's Reconnect. */
     retry() {
       dropConnecting();
       rc.retry();
@@ -239,7 +186,7 @@ export function termPane(o) {
       try {
         sock?.close(4000, "pane closed");
       } catch {
-        /* already closed */
+        /* empty */
       }
       sock = null;
     },
@@ -248,7 +195,7 @@ export function termPane(o) {
       try {
         sock?.close(1000, "page closed");
       } catch {
-        /* already closed */
+        /* empty */
       }
     },
     resume() {

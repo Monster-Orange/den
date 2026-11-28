@@ -1,100 +1,3 @@
-/**
- * The Agents tab (AG-4a-term, AG spec §5d): every session and agent of
- * the workspaces in view (the scope bar, or the page's ?ws=), and up to
- * four terminal panes beside the list.
- *
- * One list across projects, in four bands sorted by who needs
- * the person (agent-bands.js, the kit's attention.js): Needs you, Done not
- * seen, Working, Idle. Each row has its mark and chip; on All projects its
- * project tag; the server agent is ranked like any other, tagged "Server".
- * Opening an agent is seen: Done turns Idle at once (the server keeps the
- * mark per person, POST /api/notifications/looking). Stopped agents stay
- * in one group at the bottom, in the person's order.
- *
- * A pane is xterm.js (served from node_modules, /vendor/*) on a WebSocket
- * to /api/sessions/<id>/io: the session host's attach, so the pane gets
- * the scrollback first, then the live output; keystrokes go to the
- * session and the pane's size follows the pane. Closing a pane (or
- * leaving the page) detaches: the session keeps running. Stop (an agent
- * only) is the Workspaces page's own agent route.
- *
- * The open panes are the URL (?open=<id>,<id>), so a reload, Back or a
- * link reopens them, each reattaching with its scrollback.
- *
- * The size. A session has one PTY size and every viewer shares it (the
- * last resize wins: another browser, a CLI attach). The server says the
- * PTY's size on attach and whenever anyone changes it (a `size` frame),
- * and how many browsers view it (D54). One view sizes it: a lone one,
- * the one the person just opened, or the one typed in (or Take over).
- * Every other view draws at the PTY's size, never its own box's, with a
- * "Sized by another view" chip: an agent redraws its prompt at the PTY's
- * width, so a view at another width keeps a copy of it per redraw.
- * Opening, focusing or showing a view never takes the size. When the
- * view that sized it goes, a lone one left takes it. A
- * hidden pane never resizes the PTY, nor does one under 2x2. The cells
- * are measured again once the theme's fonts have loaded (a web font
- * arriving after the first fit would leave the cell width the fallback
- * font's) and after the theme changes.
- *
- * Nothing here keeps a session's state: the list is GET /api/sessions,
- * asked again every few seconds while the page is shown.
- *
- * Start agent (AG-10.1): a searchable persona list (category and source
- * chips, grouped by category, Plain session pinned last), What's a
- * persona?, Details, + New persona, Duplicate or Edit (persona-ui.js),
- * Runtime and Workspace, a first instruction (typed into the session once
- * it is ready, by the server: never an argument), and Advanced: model and
- * version (AG-12), permission mode and extra allowed commands with the
- * preview of what the runtime is given (AG-13). What differs from the
- * persona tags the session's row (AG-10.9). The runtime line says what
- * will run, or why it can't, before Start (agent-start.js readiness); a
- * persona whose runtime isn't installed starts on the first one that is,
- * and the dialog says so (AG-12.2). Starting, stopping and
- * resuming an agent never ask for the admin password: it is for sudo, and
- * no agent action runs sudo (LK-0).
- *
- * Stopped agents (AG-14) stay listed under their workspace, below the
- * running ones, each with why it stopped ("Stopped by you 19:52",
- * "Interrupted: Den restarted", "Exited (code 1)") and its actions:
- * Resume (the same conversation; its pane opens), Start fresh, Remove (one
- * click, and Undo in the toast for 10 s). A runtime that can't resume
- * shows only Start fresh, saying so. Clear stopped removes every stopped
- * agent in view. After a restart, one line says how many were interrupted,
- * with Resume all and Review.
- *
- * Layouts (AG-4b): Focus (the default: one pane; a click replaces it,
- * Shift- or ⌘-click adds one alongside), Tabs (one pane under a strip of
- * named tabs) or Tile (up to four in a grid: 1 full, 2 side by side, 3-4
- * as 2x2). The page header's switch, ⌃⇧1 / ⌃⇧2 / ⌃⇧3 (Ctrl+Shift+digit
- * on every OS: ⌘1-9 and Ctrl+1-9 are the browser's tabs) and ⌘K "Layout:
- * …" pick one; it is the person's (POST /api/settings agents_layout) and the URL's (&layout=; a
- * link's wins for that page and saves nothing). At phone width Focus and
- * Tile are Tabs. Every pane open stays attached; a pane out of sight never
- * resizes its PTY. Double-click a tab to rename the agent: the name is its
- * record's (POST …/agents/<id>/name), shown in the list, the pane, ⌘K.
- *
- * The terminal (AG-4b): Shift+Enter sends the runtime's soft newline (its
- * catalog softNewline, from /api/sessions: ESC CR, Codex's Ctrl+J; a
- * plain session's is Enter) and nothing else. The layout keys never reach
- * the agent. Links: plain URLs (addon-web-links) and OSC 8 links open on
- * ⌘-click (Ctrl-click elsewhere) in a new tab with noopener, http and
- * https only; a plain click selects as ever. A file path is a link when
- * the server says it exists inside the agent's workspace (GET …/paths,
- * stat only): ⌘-click opens it in Settings' editor_open (vscode, cursor,
- * zed, by URL scheme, at the line), or, with none (the default), copies
- * its absolute path. The session's name (its runtime's /rename, or Den's
- * rename, whichever is later) follows the runtime in the pane header and
- * the persona in its tab, when it says more than the agent's own name.
- *
- * Session rotation (den#4): an agent whose session rotated (after
- * agents.rotate.after_compactions compactions, or its pull request merged)
- * and whose handoff.md passes the check reads "Ready to relaunch (3
- * compactions)" or "(PR merged)", with Relaunch from handoff as its primary
- * action, then Start fresh and Remove; Resume is not offered. With the
- * handoff missing or failing the check, the row says so and keeps Resume
- * and Start fresh. A running one says "Handoff due" or "Ready to relaunch"
- * as a tag.
- */
 import { followRestarts, restartNow, waitsOnPerson } from "/restart-result.js";
 import {
   quarantinedHtml,
@@ -167,11 +70,8 @@ import { VIEWS_KEY, claimSize, connect, keepInTab, refit, remeasure } from "/age
 import { bringShell, closePane, closeShell, dropOpts, newShell, openPane, openTerminal } from "/agents-panes.js";
 export { deepLinkOf, layoutFromUrl, openFromUrl };
 
-// ── the URL ─────────────────────────────────────────────────────────────
 
-// ── the list ────────────────────────────────────────────────────────────
 
-/** A person looked: the loop is over for now; held deliveries go. */
 async function clearCompacting(r, button) {
   await window.denShell.busyAction(
     "save",
@@ -189,11 +89,10 @@ function markMovedSeen() {
   try {
     localStorage.setItem(MOVED_KEY, "1");
   } catch {
-    /* none: shown again on the next load */
+    /* empty */
   }
 }
 
-/** Issue 482: the Terminals page, in the project in view. */
 function terminalsHref() {
   const view = viewWorkspaces();
   return view.length === 1
@@ -206,7 +105,7 @@ function setBy(by) {
   try {
     localStorage.setItem("den-agents-by", st.by);
   } catch {
-    /* this page only */
+    /* empty */
   }
   paintList();
 }
@@ -215,17 +114,16 @@ function saveStoppedOpen(open) {
   try {
     localStorage.setItem(STOPPED_OPEN_KEY, open ? "1" : "0");
   } catch {
-    /* none: this page only */
+    /* empty */
   }
 }
 
-/** All active, with the hidden tabs back. */
 async function showAllActive() {
   try {
     // busy-ok: the stored view follows the page; the reload is its answer
     await window.denShell?.api?.("POST", "/api/scope", { scope: "all" });
   } catch {
-    /* the link below still shows every project for this page */
+    /* empty */
   }
   const u = new URL(location.href);
   u.searchParams.delete("ws");
@@ -239,13 +137,11 @@ async function showAllActive() {
   );
 }
 
-/** #80: "Back to <project>": the project left, its tabs back. */
 async function switchBack() {
   const ws = st.switchedFrom;
   if (!ws) return;
   st.switchedFrom = null;
   await showProject(ws);
-  // Its tabs come back from where the browser kept them.
   for (const id of [...st.hiddenOpen]) {
     const r = rowOf(id);
     if (r && inView(r)) {
@@ -257,16 +153,10 @@ async function switchBack() {
   writeUrl();
 }
 
-/**
- * #80, scope wins: no pane of this project is open (the top bar's project
- * changed under the pane): its most recent running agent comes in front,
- * else the pane says to pick one there.
- */
 async function paneFollowsProject() {
   if (st.open.length) return;
   const view = viewWorkspaces();
   if (view.length !== 1) return;
-  // Issue 482: the Terminals page: the project's terminal used last.
   if (PAGE === "terminal") {
     const sh = latestShell(visibleRows(), view[0], shellUsed());
     if (sh) await openPane(sh.id);
@@ -280,10 +170,6 @@ async function paneFollowsProject() {
   if (latest) await openPane(latest.id);
 }
 
-/**
- * The person's layout (GET /api/settings agents_layout), else Focus; and
- * where a path link opens (editor_open), else none.
- */
 async function savedLayout() {
   try {
     const r = await fetch("/api/settings", { headers: { accept: "json" } });
@@ -308,12 +194,7 @@ async function loadScope() {
   }
 }
 
-// ── the panes ───────────────────────────────────────────────────────────
 
-/**
- * Switch the layout (the header's switch, ⌘1-3): drawn at once, the URL
- * follows, and it is saved for the person. Focus shows the pane in front.
- */
 function setLayout(layout) {
   if (!LAYOUTS.includes(layout)) return;
   const was = st.layout;
@@ -329,17 +210,9 @@ function setLayout(layout) {
   );
 }
 
-/**
- * D40: a pick waiting for its socket is the person's latest choice only
- * until they choose something else. Their press or Tab outside that pane
- * (another row, a stopped row, a field) cancels it, so a socket that opens
- * late never takes the keyboard from where they went. Only their input
- * counts: the page moving focus back to a row it redrew does not.
- */
 function dropStalePick(e) {
   const id = st.focusOnOpen ?? st.focusSoon;
   if (!id || !e.isTrusted) return;
-  // Typing straight after a pick is for the picked agent; Tab moves away.
   if (e.type === "keydown" && e.key !== "Tab") return;
   const at = e.type === "keydown" ? document.activeElement : e.target;
   if (!st.panes.get(id)?.el?.contains(at)) st.focusOnOpen = st.focusSoon = null;
@@ -347,13 +220,6 @@ function dropStalePick(e) {
 document.addEventListener("pointerdown", dropStalePick, true);
 document.addEventListener("keydown", dropStalePick, true);
 
-/**
- * Open (or bring forward) the session of a row the person clicked, as the
- * layout says: Focus replaces the pane (`add`: Shift- or ⌘-click, one
- * alongside), Tabs opens a tab, Tile adds a tile. D40: a pick (not an add)
- * puts the keyboard in its terminal; an add keeps it where it was, when
- * that pane is still in sight.
- */
 async function pick(id, add) {
   st.picked = true;
   const layout = shownLayout();
@@ -364,10 +230,7 @@ async function pick(id, add) {
   } else if (layout === "focus" && add && st.cur && st.cur !== id)
     st.side.add(id);
   if (!(layout === "focus" && add)) st.cur = id;
-  // An add: the keyboard goes back to the terminal that had it (the click
-  // on the row took it).
   const back = add && st.keyPane !== id ? st.keyPane : null;
-  // A stopped agent's pane (its last output) never takes the keyboard.
   const live = !isStopped(rowOf(id) ?? {});
   if (!add) {
     st.focusOnOpen = live ? id : null;
@@ -390,11 +253,6 @@ async function pick(id, add) {
   if (add) addFocus(back, id);
 }
 
-/**
- * After an add, the keyboard goes back to the pane that had it, if that
- * pane is still in sight. Where only one pane shows (tabs, a phone) the
- * added one is in front, so the keyboard goes there.
- */
 function addFocus(back, id) {
   const shown = visibleIds();
   if (back && shown.includes(back)) focusTerm(back);
@@ -405,8 +263,6 @@ function renameTab(tab) {
   const id = tab.dataset.id;
   const r = rowOf(id);
   if (r?.kind !== "agent" || tab.querySelector("input")) return;
-  // D58: the clicks of this double-click picked the tab: their terminal
-  // focus, still to come, is for this field now.
   if (st.focusOnOpen === id) st.focusOnOpen = null;
   const input = document.createElement("input");
   input.type = "text";
@@ -414,7 +270,6 @@ function renameTab(tab) {
   input.maxLength = MAX_NAME;
   input.value = r.displayName || r.agent;
   input.setAttribute("aria-label", t("ag.renameName", { id: r.agent }));
-  // Beside the tab, not in it (a button holds no input): the tab hides.
   tab.hidden = true;
   tab.before(input);
   input.focus();
@@ -450,15 +305,9 @@ function renameTab(tab) {
     }
   });
   input.addEventListener("blur", () => void finish(true));
-  // A click in the input is the input's, not the tab's.
   input.addEventListener("click", (e) => e.stopPropagation());
 }
 
-/**
- * MODE-3: restart it now, on the same conversation; it starts in its mode
- * (the server reads it again at every start). Only a person's page can
- * (the restart route refuses an agent).
- */
 async function applyMode(r, button) {
   await window.denShell.busyAction(
     "restart-agent",
@@ -473,11 +322,6 @@ async function applyMode(r, button) {
   await refresh();
 }
 
-/**
- * D44: Restart at its next idle. Issue 1407: the answer is its own, under
- * its row: restarting now, after its turn, a background job (what, how
- * long) or can't tell, those two with Restart now (which ends the job).
- */
 async function restartForTools(r, button) {
   const base = { id: r.agent, workspace: r.workspace };
   let answer = null;
@@ -523,12 +367,6 @@ async function restartForTools(r, button) {
 
 let restartFollow = null;
 
-/**
- * The asked restarts, followed live: each row takes the
- * server's state (restarted, a wait that ran out, failed); one the server
- * doesn't list has cleared. The list refreshes on each change, so the
- * stale bar drops an agent the moment it is back.
- */
 function followAgentRestarts() {
   if (restartFollow || (!st.restarts.size && !st.restartRun)) return;
   restartFollow = followRestarts({
@@ -565,7 +403,6 @@ function followAgentRestarts() {
   });
 }
 
-/** Issue 1407: Restart all the stale agents at their next idle (restart-stale). */
 async function restartAllForTools(button) {
   const out = await window.denShell.busyAction(
     "restart-agent",
@@ -589,7 +426,6 @@ async function resumeRestartRun() {
   if (st.restartRun) followAgentRestarts();
 }
 
-/** Issue 1407: Restart now (ends a job), one agent's or all that wait. */
 async function restartNowFor(buttons) {
   const o = {
     api,
@@ -651,7 +487,6 @@ function remeasureAll() {
   for (const p of st.panes.values()) remeasure(p);
 }
 
-// ── links and keys in a pane (AG-4b) ───────────────────────────────────
 
 function stopAgent(p, button) {
   const r = rowOf(p.id);
@@ -683,13 +518,8 @@ async function stopAgentNow(r, button) {
   }
 }
 
-// ── Stopped agents (AG-14) ──────────────────────────────────────────────
 
-// ── Issue 96: a project's agents in the person's order ─────────────────
-// A grip and a pointer drag (mouse, pen and touch), ⋯ Move up, Move down
-// and Move to top, Alt+↑ and Alt+↓ on a row, and on a phone Reorder in
 
-/** ⋯'s Move up, Move down and Move to top, those that can move it. */
 function orderItems(r, focusRow) {
   if (!orderable(r, SERVER_WS)) return [];
   const ids = groupOf(r);
@@ -708,14 +538,6 @@ function orderItems(r, focusRow) {
 const moveDir = (r, dir, focusRow) =>
   moveOrder(r, orderTo(groupOf(r), r.agent, dir), focusRow);
 
-/**
- * The move, shown at once (the list is redrawn in the new order), then
- * POSTed; then the list again, "<name> moved to position N of M" for a
- * screen reader, and (from the list) focus on the moved row. Issue 1054:
- * no pop-up and no toast. The moved row shows the kit's dots and
- * aria-busy until the answer; a refusal puts it back (the list is read
- * again) and says why under the list.
- */
 async function moveOrder(r, to, focusRow) {
   if (!to) return;
   showMoved(r, to);
@@ -761,7 +583,6 @@ async function moveOrder(r, to, focusRow) {
       ?.focus();
 }
 
-/** The list in its new order before the server answers (refresh() corrects it). */
 function showMoved(r, to) {
   const all = st.data?.sessions;
   if (!all) return;
@@ -783,7 +604,6 @@ function showMoved(r, to) {
   paintList();
 }
 
-/** The polite live line under the list (the list itself is redrawn). */
 function announceOrder(text) {
   const el = st.root?.querySelector("#ag-order-live");
   if (!el) return;
@@ -791,14 +611,8 @@ function announceOrder(text) {
   requestAnimationFrame(() => (el.textContent = text));
 }
 
-/** How far a pointer moves on a grip before it's a drag, not a click (px). */
 const DRAG_SLOP = 4;
 
-/**
- * Alt+↑ and Alt+↓ on a row, and a pointer drag by the grip with its drop
- * line. Pointer events, not HTML drag and drop, so a finger on a phone or
- * tablet drags too; Escape cancels.
- */
 function wireOrder(agl) {
   agl.addEventListener("keydown", (e) => {
     if (!e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
@@ -815,7 +629,6 @@ function wireOrder(agl) {
       x.classList.remove("lift");
     }
   };
-  /** Where the pointer at (x, y) would drop the dragged row, or null. */
   const hit = (x, y) => {
     const r = st.drag?.r;
     const el = r ? document.elementFromPoint(x, y) : null;
@@ -841,7 +654,7 @@ function wireOrder(agl) {
     try {
       d.grip.releasePointerCapture?.(d.id);
     } catch {
-      /* already released */
+      /* empty */
     }
     clearDrop();
     agl.classList.remove("agdragging");
@@ -859,7 +672,7 @@ function wireOrder(agl) {
     try {
       grip.setPointerCapture?.(e.pointerId);
     } catch {
-      /* a synthetic pointer: moves still reach the list */
+      /* empty */
     }
   });
   agl.addEventListener("pointermove", (e) => {
@@ -883,7 +696,6 @@ function wireOrder(agl) {
     const h = d.moved ? hit(e.clientX, e.clientY) : null;
     end();
     if (!d.moved) return;
-    // The click that follows a drag isn't a click on the row.
     st.dragClick = true;
     setTimeout(() => (st.dragClick = false), 0);
     paintList();
@@ -907,13 +719,6 @@ function wireOrder(agl) {
   );
 }
 
-// ── the double-click fix: one action per agent at a time ───────────────
-// Held while the server answers. Every redraw (the list's poll, a pane's
-// header) paints the agent's buttons disabled, the pressed one held with
-// the kit's dots (issue 698),
-// so a second click can't send it again; the server answers a repeat
-// with the first result anyway. Success clears it; an error is shown and
-// the buttons come back.
 const busyActs = new Map();
 const busyKey = (r) => `${r.workspace}/${r.agent}`;
 const BUSY_ACTS = ["resume", "fresh", "relaunch", "rot-write", "stop"];
@@ -931,10 +736,8 @@ async function oneAtATime(r, verb, fn) {
   }
 }
 
-/** Each pressed button held with dots here, with its release. */
 const dotsHeld = new WeakMap();
 
-/** Paint every busy agent's buttons: disabled, the pressed one's dots. */
 function paintBusy() {
   const root = st.root;
   if (!root) return;
@@ -952,8 +755,6 @@ function paintBusy() {
     if (verb) {
       if (!b.disabled) b.disabled = true;
       b.setAttribute("aria-busy", verb === b.dataset.act ? "true" : "false");
-      // Issue 698: the kit's dots in place of the label (a redrawn
-      // button too), never words of its own.
       if (verb === b.dataset.act && !dotsHeld.has(b))
         dotsHeld.set(b, window.denShell?.holdDots?.(b) ?? (() => {}));
     } else if (dotsHeld.has(b)) {
@@ -966,11 +767,6 @@ function paintBusy() {
   }
 }
 
-/**
- * Resume (the same conversation), Start fresh, or Relaunch from handoff
- * (den#4: a new conversation that starts from handoff.md); its pane opens
- * on it.
- */
 function restartRow(r, verb, button, body, answered) {
   return oneAtATime(r, verb, () =>
     restartRowNow(r, verb, button, body, answered),
@@ -979,7 +775,6 @@ function restartRow(r, verb, button, body, answered) {
 
 async function restartRowNow(r, verb, button, body, answered) {
   const name = { name: r.agent };
-  // BUSY-1: the working pop-up while Den starts it, then what happened.
   let opened;
   const out = await window.denShell.busyAction(
     "start-agent",
@@ -994,21 +789,17 @@ async function restartRowNow(r, verb, button, body, answered) {
             : verb !== "resume"
               ? "ag.startedFresh"
               : o?.handoff
-                ? // Issue 658: never written; its last handoff began it.
+                ?
                   "ag.resumedHandoff"
                 : o?.fresh
                   ? "ag.resumedFresh"
                   : "ag.resumed",
           { id: r.agent },
         ),
-      // Its open pane follows it to the new session (followAgents, in
-      // refresh); one that couldn't (not running yet) is closed for it.
       onDone: (o) => {
         answered?.(true);
         opened = follow(o);
       },
-      // Issue 479: a quarantined runtime: Settings at its row, not a
-      // dead end (Try again would refuse the same way).
       next: (err) => quarantineNext(err, t, r.workspace),
     },
   );
@@ -1023,11 +814,6 @@ async function restartRowNow(r, verb, button, body, answered) {
   }
 }
 
-/**
- * D28 Relaunch now: from the handoff when it passes; else Den asks for it
- * first (a stopped agent resumes to write it) and relaunches it once it
- * passes, by itself.
- */
 function relaunchNow(r, button) {
   if (r.rotation?.ready) return restartRow(r, "relaunch", button);
   return oneAtATime(r, "relaunch", () => askRelaunch(r, button));
@@ -1054,7 +840,6 @@ async function askRelaunch(r, button) {
   }
 }
 
-/** D28 Write handoff: the prompt, typed into its session at idle. */
 function writeHandoff(r, button) {
   return oneAtATime(r, "rot-write", () => writeHandoffNow(r, button));
 }
@@ -1067,7 +852,6 @@ async function writeHandoffNow(r, button) {
     await api("POST", agentPath(r, "handoff"), {});
     window.denShell?.toast?.(t("ag.rc.asked", { id: r.agent }));
   } catch (err) {
-    // Mid-turn is expected, not an error: say when to try again.
     if (/mid-turn/.test(String(err?.message ?? "")))
       window.denShell?.toast?.(t("ag.rc.midTurn", { id: r.agent }));
     else window.denShell?.errorToast?.(err);
@@ -1079,10 +863,6 @@ async function writeHandoffNow(r, button) {
   }
 }
 
-/**
- * D59: "Resume after a restart", a check in an agent's ⋯ (its persona's,
- * tagged "default", until a person sets it).
- */
 function restartResumeItem(r) {
   const on = !!r.resumesOnRestart;
   return {
@@ -1106,7 +886,6 @@ async function setRestartResume(r, on) {
   await refresh();
 }
 
-/** D28 Keep this conversation (and "don't ask again": never, for it). */
 async function keepConversation(r, button) {
   const never = !!button
     ?.closest(".agacts, .agrot")
@@ -1129,7 +908,6 @@ async function keepConversation(r, button) {
   }
 }
 
-/** Undo: the removed agents come back (POST /api/agents/restore). */
 async function undoRemove(ids) {
   try {
     // busy-ok: fired from a toast's Undo, which is gone once it is pressed
@@ -1143,7 +921,6 @@ async function undoRemove(ids) {
   await refresh();
 }
 
-/** The removal's toast, with Undo for UNDO_MS. */
 function removedToast(msg, ids) {
   const shell = window.denShell;
   if (shell?.toastAction)
@@ -1151,7 +928,6 @@ function removedToast(msg, ids) {
   else shell?.toast?.(msg);
 }
 
-/** Remove: one click, no confirm (AG-14.1b). */
 async function removeRow(r, button) {
   const release = window.denShell?.holdDots
     ? window.denShell.holdDots(button)
@@ -1173,10 +949,6 @@ async function removeRow(r, button) {
   }
 }
 
-/**
- * 0.4.45: Remove on an exited shell: the host forgets it (the close route,
- * which never ends a running one: this is only offered once it exited).
- */
 async function removeShell(r, button) {
   if (!exitedShell(r)) return;
   const release = window.denShell?.holdDots
@@ -1194,16 +966,9 @@ async function removeShell(r, button) {
   await refresh();
 }
 
-/**
- * Issue 482: Restart on an exited terminal: a new one in the same folder
- * (its project's when the host didn't say), in front; the exited one is
- * removed, so the list keeps one row for it.
- */
 async function restartShell(r, button) {
   if (!exitedShell(r)) return;
   const url = `/api/workspaces/${encodeURIComponent(r.workspace)}/sessions`;
-  // One request (the pop-up's id runs once): the server starts the new
-  // one, then forgets the exited one it replaces.
   const body = { ...(r.cwd ? { cwd: r.cwd } : {}), replaces: r.id };
   const out = await window.denShell.busyAction(
     "open-terminal",
@@ -1217,11 +982,6 @@ async function restartShell(r, button) {
   await bringShell(id);
 }
 
-/**
- * Issue 482: the Terminals page's New terminal: one click in a project;
- * under All projects a small picker of projects, the one used last first
- * (its first item, where the keyboard starts).
- */
 async function newTerminal(button) {
   const view = viewWorkspaces();
   if (view.length === 1)
@@ -1241,7 +1001,6 @@ async function newTerminal(button) {
   });
 }
 
-/** Clear stopped: every stopped agent and exited shell in view (AG-14.1b). */
 async function clearStopped(button) {
   const workspaces = [
     ...new Set(
@@ -1263,8 +1022,6 @@ async function clearStopped(button) {
     for (const r of visibleRows())
       if (ids.includes(r.agent) && st.panes.has(r.id))
         closePane(r.id, { quiet: true });
-    // 0.4.45: the exited shells too (nothing to undo: a shell can't come
-    // back).
     let gone = 0;
     for (const r of shells)
       try {
@@ -1272,7 +1029,7 @@ async function clearStopped(button) {
         if (st.panes.has(r.id)) closePane(r.id, { quiet: true });
         gone++;
       } catch {
-        /* still listed: its row says so */
+        /* empty */
       }
     await refresh();
     const n = ids.length + gone;
@@ -1296,7 +1053,6 @@ async function clearStopped(button) {
   }
 }
 
-/** Resume all: every interrupted agent in view that can resume (AG-14.3). */
 async function resumeAll(button) {
   const workspaces = [
     ...new Set(
@@ -1329,15 +1085,9 @@ async function resumeAll(button) {
   }
 }
 
-/**
- * Switch to ?ws='s workspace: make it active (as Local Dev's Activate
- * does), then view it (POST /api/scope, the top bar's Workspace switch),
- * then reload, as that switch does.
- */
 async function switchWorkspace(button) {
   const ws = st.data?.requested?.workspace;
   if (!ws) return;
-  // The dots stay until the page reloads; an error gives the label back.
   const release = window.denShell?.holdDots
     ? window.denShell.holdDots(button)
     : () => {};
@@ -1352,7 +1102,6 @@ async function switchWorkspace(button) {
   location.reload();
 }
 
-/** Review: the first interrupted agent, scrolled to and focused. */
 function review() {
   const first = st.root.querySelector('#agl .agst[data-state="interrupted"]');
   if (!first) return;
@@ -1368,10 +1117,7 @@ function review() {
   )?.focus();
 }
 
-// ── Start agent (AG-10.1) ───────────────────────────────────────────────
 
-// Personas and runtimes, per workspace (AG-0.5: a workspace's own runtime
-// paths win), asked once per page each.
 const personasAsked = new Map();
 
 function personasFor(ws) {
@@ -1390,13 +1136,8 @@ function personasFor(ws) {
   return personasAsked.get(key);
 }
 
-/**
- * "Plain session": no persona, a shell in the workspace (AG-10.1). A ":"
- * is never in a persona's id.
- */
 const PLAIN = ":plain";
 
-/** The dialog's state while it is open. */
 const sd = {
   data: null,
   f: { q: "", cat: "", src: "" },
@@ -1404,41 +1145,31 @@ const sd = {
   det: false,
   what: false,
   detail: null,
-  // Advanced: "" = the persona's.
   model: "",
   ver: "",
   intent: "ask",
   extras: [],
   extrasOpen: false,
-  // AG-17.1, Bring in: null for Start; else the workspace's conversations,
-  // the runtimes that can't bring one in, and the one picked.
   bring: null,
-  // AG-18, Change persona: null; else the agent's row (id, workspace,
-  // persona, model) whose persona changes.
   change: null,
-  // A ?start=1 link's project, folder and repo, for the next Start only.
   prefill: null,
 };
 
-/** Bring in's conversations: the project's, then (D56) those started outside any. */
 function bringAll() {
   return [...(sd.bring?.list ?? []), ...(sd.bring?.away ?? [])];
 }
 
-/** The conversation picked in Bring in, when it can be brought in. */
 function bringPick() {
   const c = bringAll().find((x) => x.id === sd.bring.pick);
   return c && !c.open && !c.agent ? c : null;
 }
 
-/** "3 minutes ago", "2 hours ago", or the date: a <time> (issue 206). */
 function agoText(iso) {
   const ms = Date.now() - Date.parse(iso);
   if (!Number.isFinite(ms)) return "";
   return timeHtml(iso, { style: ms < 48 * 3600_000 ? "relative" : "date" });
 }
 
-/** The folder a conversation ran in, inside the workspace's when it is. */
 function convFolder(c) {
   const root = sd.bring?.root;
   if (root && c.cwd === root) return ".";
@@ -1460,7 +1191,6 @@ function convRowHtml(c) {
   );
 }
 
-/** Bring in's conversation list and its help line. */
 function paintConversations() {
   const f = $d("#ag-conv-f");
   f.hidden = !sd.bring;
@@ -1471,12 +1201,10 @@ function paintConversations() {
     .map((r) => r.why);
   $d("#ag-conv-h").textContent = [
     list.length ? t("ag.bring.help") : t("ag.bring.none"),
-    // Each its own sentence (they read as one run-on line before).
     ...cant.map((w) => (/[.!?]$/.test(w) ? w : `${w}.`)),
   ].join(" ");
   $d("#ag-conv").innerHTML = list.map(convRowHtml).join("");
   $d("#ag-conv").hidden = !list.length;
-  // D56: started outside every project: each runs in its own folder.
   const away = sd.bring.away ?? [];
   for (const id of ["#ag-conv-oh", "#ag-conv-ohelp", "#ag-conv-o"])
     $d(id).hidden = !away.length;
@@ -1484,7 +1212,6 @@ function paintConversations() {
   $d("#ag-conv-o").innerHTML = away.map(convRowHtml).join("");
 }
 
-/** Ask for the workspace's conversations (Bring in). */
 async function fillConversations(ws) {
   if (!sd.bring) return true;
   try {
@@ -1500,7 +1227,6 @@ async function fillConversations(ws) {
     window.denShell?.errorToast?.(err);
     return false;
   }
-  // Never one from outside picked for you: that is the person's own ask.
   if (!bringAll().some((c) => c.id === sd.bring.pick))
     sd.bring.pick = sd.bring.list.find((c) => !c.open && !c.agent)?.id ?? "";
   paintConversations();
@@ -1515,17 +1241,11 @@ function pickConversation(id) {
     "#ag-conv [data-cid], #ag-conv-o [data-cid]",
   ))
     b.setAttribute("aria-checked", String(b.dataset.cid === id));
-  // AG-17.1c: its suggested persona, preselected (never submitted).
   if (c.suggest && (sd.data?.personas ?? []).some((p) => p.id === c.suggest))
     pickPersona(c.suggest);
   else paintRuntime(false);
 }
 
-/**
- * AG-17.1c, AG-18: what the persona changes, in one short list under it:
- * the model kept (or the one picked), what it works as from now on, and
- * for Bring in the MCP servers it won't have.
- */
 function paintKeep() {
   const el = $d("#ag-keep");
   if (!el) return;
@@ -1555,9 +1275,7 @@ const curPersona = () =>
     ? null
     : (sd.data?.personas ?? []).find((p) => p.id === sd.pid) || null;
 
-/** The runtime the dialog will start: the one picked, else the persona's. */
 function chosenRuntime() {
-  // Change persona and Bring in: the agent's, or the conversation's.
   if (sd.change?.runtime) return sd.change.runtime;
   const conv = sd.bring ? bringPick() : null;
   if (conv?.runtime) return conv.runtime;
@@ -1565,7 +1283,6 @@ function chosenRuntime() {
   return $d("#ag-runtime").value || personaRuntime(sd.data, p);
 }
 
-/** The persona's own model and version, on the runtime chosen (AG-12.3). */
 function personaModel() {
   const p = curPersona();
   const same = p && personaRuntime(sd.data, p) === chosenRuntime();
@@ -1575,15 +1292,12 @@ function personaModel() {
   };
 }
 
-/** The persona list's rows, and Plain session pinned at the bottom. */
 function plistHtml() {
   const ps = sd.data?.personas ?? [];
   const cats = sd.data?.categories ?? [];
   const rows = personaListHtml(sd.f, ps, cats, (p) =>
     personaRowHtml(p, p.id === sd.pid, sd.data),
   );
-  // Bring in continues a conversation, and a change keeps one: each needs
-  // a persona.
   if (sd.bring || sd.change) return rows;
   return (
     rows +
@@ -1596,7 +1310,6 @@ function paintPlist(keepScroll = true) {
   const l = $d("#ag-persona");
   const top = l.scrollTop;
   l.innerHTML = plistHtml();
-  // AG-18: the agent's persona now, marked.
   const cur =
     sd.change &&
     [...l.querySelectorAll("[data-pid]")].find(
@@ -1611,7 +1324,6 @@ function paintPlist(keepScroll = true) {
   l.scrollTop = keepScroll ? top : 0;
 }
 
-/** The Details row (and Duplicate or Edit) under the list, and Details. */
 function paintDetails() {
   const p = curPersona();
   const el = $d("#ag-detrow");
@@ -1634,15 +1346,9 @@ function paintDetails() {
       : "");
 }
 
-/**
- * The runtime select and its readiness line (AG-0.2), and AG-12.2: a
- * persona whose runtime isn't installed starts on the first one that is,
- * and the dialog says so.
- */
 function paintRuntime(reset) {
   paintRuntimeFields(reset);
   paintKeep();
-  // Last: a Name that names a running agent disables Start (AG-10.10b).
   paintStartsAs();
 }
 
@@ -1651,10 +1357,6 @@ function paintRuntimeFields(reset) {
   const go = $d("#ag-go");
   const ready = $d("#ag-r-ready");
   const plain = sd.pid === PLAIN;
-  // Bring in: the conversation's runtime, its own history; no first
-  // instruction, no Advanced (it keeps what the persona gives).
-  // Change persona: the agent's runtime and name stay. Advanced (the
-  // model) shows for both (AG-17.1c, AG-18).
   const keeps = !!sd.bring || !!sd.change;
   $d("#ag-r-l").hidden = plain || keeps;
   $d("#ag-task-l").hidden = plain || keeps;
@@ -1705,7 +1407,6 @@ function paintRuntimeFields(reset) {
       fb.hidden = false;
     }
   }
-  // AG-12.1: what isn't installed here, and Install… (later).
   const miss = runtimes.filter(
     (x) => !x.available && x.denTools !== undefined && x.source !== "setting",
   );
@@ -1723,7 +1424,6 @@ function paintRuntimeFields(reset) {
   go.dataset.blocked = r.ok ? "" : "runtime";
 }
 
-/** Advanced (AG-12, AG-13): model, version and the permission block. */
 function paintAdvanced() {
   const p = curPersona();
   const body = $d("#ag-adv-b");
@@ -1736,7 +1436,6 @@ function paintAdvanced() {
   const name = runtimeName(sd.data?.runtimes ?? [], rt);
   const def = personaModel();
   const models = rtv?.models ?? [];
-  // AG-17.1c, AG-18: the conversation's model stays unless one is picked.
   const from = sd.bring ? bringPick() : sd.change;
   if (sd.bring || sd.change) {
     const keep = from?.model
@@ -1750,7 +1449,6 @@ function paintAdvanced() {
   }
   const model = sd.model || def.model;
   const first = t("ag.new.modelDef", {
-    // No model of its own: just the version, so the label fits the select.
     m: def.model
       ? `${def.model} · ${versionLabel(def.version)}`
       : versionLabel("latest"),
@@ -1779,14 +1477,12 @@ function paintAdvanced() {
   $d("#ag-tools").disabled = false;
 }
 
-/** Pick persona `id` (or PLAIN): its own choices fill Advanced in. */
 function pickPersona(id) {
   sd.pid = id;
   sd.det = sd.det && id !== PLAIN;
   const p = curPersona();
   sd.model = "";
   sd.ver = "";
-  // den#48: the workspace's mode first, then the persona's.
   sd.intent = sd.data?.workspacePermission || p?.permission || "ask";
   sd.extras = [...(p?.allowedCommands ?? [])];
   sd.extrasOpen = sd.extras.length > 0;
@@ -1811,7 +1507,6 @@ async function loadDetail() {
   }
 }
 
-/** The whole persona field, for the data asked. */
 function paintPersonaField() {
   const ps = sd.data?.personas ?? [];
   $d("#ag-pfbar").innerHTML = filterBarHtml(
@@ -1824,7 +1519,6 @@ function paintPersonaField() {
   paintPlist(false);
 }
 
-/** Ask for the workspace's personas and runtimes; false when it failed. */
 async function fillForWorkspace(ws) {
   try {
     sd.data = normalizeData(await personasFor(ws));
@@ -1835,14 +1529,11 @@ async function fillForWorkspace(ws) {
   if (!(await fillConversations(ws))) return false;
   if ((sd.bring || sd.change) && sd.pid === PLAIN) sd.pid = "";
   const ps = sd.data?.personas ?? [];
-  // AG-17.1c: the picked conversation's suggested persona, preselected.
   const sug = sd.bring ? bringPick()?.suggest : null;
   if (sug && ps.some((p) => p.id === sug)) sd.pid = sug;
-  // AG-18: its persona now (marked; Change stays off until another).
   if (sd.change && ps.some((p) => p.id === sd.change.persona))
     sd.pid = sd.change.persona;
   if (sd.pid !== PLAIN && !ps.some((p) => p.id === sd.pid)) {
-    // The first persona the list shows (grouped by category).
     const cats = (sd.data?.categories ?? []).map((c) => c.id);
     const sorted = [...ps].sort(
       (a, b) =>
@@ -1857,11 +1548,6 @@ async function fillForWorkspace(ws) {
   return true;
 }
 
-/**
- * D65 v2: the Start dialog's Repo: its workspace's repos, None (the whole
- * project), or From its folder (Den proposes; the pane's Change fixes it).
- * A service card's Start agent here picks its repo.
- */
 function paintRepoField() {
   const sel = $d("#ag-repo");
   if (!sel) return;
@@ -1875,7 +1561,6 @@ function paintRepoField() {
   sel.value = sd.repo && repos.includes(sd.repo) ? sd.repo : "auto";
 }
 
-/** The dialog's words for Start, or for Bring in (AG-17.1). */
 function dialogMode(bring, change = null) {
   sd.bring = bring ? { list: [], runtimes: [], root: "", pick: "" } : null;
   sd.change = change;
@@ -1887,22 +1572,16 @@ function dialogMode(bring, change = null) {
   );
   $d("#ag-go").textContent = goLabel();
   $d("#ag-conv-f").hidden = !bring;
-  // 0.4.18: a new agent's folder (Start agent here fills it).
   for (const id of ["#ag-folder-l", "#ag-folder-h"]) {
     const el = $d(id);
     if (el) el.hidden = !!(bring || change);
   }
 }
 
-/** The submit button's words for the dialog's mode. */
 function goLabel() {
   return t(sd.change ? "ag.pc.go" : sd.bring ? "ag.bring.go" : "ag.go");
 }
 
-/**
- * D65 v2: Change: which repo of its project agent `r` works on (or none).
- * The same choices as the Start dialog's Repo.
- */
 async function openLink(r, opener) {
   const dlg = $d("#ag-ln");
   if (!dlg || dlg.open) return;
@@ -1955,10 +1634,6 @@ async function openLink(r, opener) {
   sel.focus();
 }
 
-/**
- * D25: the Rename dialog for agent row `r`: its name (empty: back to its
- * id), and the name other sessions will see it by (D24).
- */
 function openRename(r, opener) {
   const dlg = $d("#ag-rn");
   if (!dlg || dlg.open) return;
@@ -2014,11 +1689,6 @@ function openRename(r, opener) {
   input.select();
 }
 
-/**
- * D72: Move to workspace… for agent row `r`. Stopped: its record moves.
- * Running: Den waits for its turn to end (or Move now), then resumes the
- * same conversation there.
- */
 function openMove(r, opener) {
   const dlg = $d("#ag-mv");
   if (!dlg || dlg.open) return;
@@ -2083,7 +1753,6 @@ function openMove(r, opener) {
   sel.focus();
 }
 
-/** AG-18: Change persona… for agent row `r` (its persona, model, name). */
 function openPersonaChange(r) {
   return openStart(false, {
     id: r.agent,
@@ -2111,7 +1780,6 @@ async function openStart(bring = false, change = null) {
   if (pre?.ws) wsSel.value = pre.ws;
   const folder = $d("#ag-folder");
   if (folder) folder.value = pre?.folder ?? "";
-  // D65 v2: a service card's Start agent here names its repo.
   sd.repo = pre?.repo ?? null;
   sd.f = { q: "", cat: "", src: "" };
   sd.det = false;
@@ -2126,7 +1794,6 @@ async function openStart(bring = false, change = null) {
   $d("#ag-q")?.focus();
 }
 
-/** What Start sends (agent-routes.ts checks each field again). */
 function startBody() {
   const p = curPersona();
   const rt = chosenRuntime();
@@ -2143,8 +1810,6 @@ function startBody() {
     }
   }
   if (rtv?.permissions) {
-    // A persona's own mode Den doesn't name (Claude Code's plan) stays its
-    // own unless a mode is picked.
     if (
       p.permission !== undefined ||
       sd.data?.workspacePermission ||
@@ -2159,7 +1824,6 @@ function startBody() {
   if (name) body.name = name;
   const folder = $d("#ag-folder")?.value.trim();
   if (folder) body.folder = folder;
-  // D65 v2: "" none; "auto" Den proposes from the folder; else a repo.
   const repo = $d("#ag-repo")?.value ?? "auto";
   if (repo !== "auto") body.repo = repo || null;
   return body;
@@ -2167,8 +1831,6 @@ function startBody() {
 
 function showStartError(err) {
   const el = $d("#ag-err");
-  // Issue 479: its runtime's copy is quarantined: why, the path and the
-  // choices (Use this, Copy path), not only the message.
   const q = err?.data?.quarantined;
   if (q?.path) {
     el.innerHTML = quarantinedHtml(q, t);
@@ -2177,7 +1839,6 @@ function showStartError(err) {
     return;
   }
   el.textContent = startFailText(err, t);
-  // Issue 89: it exited at once: the lines it printed, as it printed them.
   const tail = startFailTail(err);
   if (tail.length) {
     const h = document.createElement("span");
@@ -2189,7 +1850,6 @@ function showStartError(err) {
     pre.textContent = tail.join("\n");
     el.append(h, pre);
   }
-  // AG-10.10: that agent is running: offer to open it.
   const running = err?.data?.running;
   if (running?.sessionId) {
     const b = document.createElement("button");
@@ -2206,11 +1866,6 @@ function showStartError(err) {
   el.hidden = false;
 }
 
-/**
- * Issue 479: the quarantine line's buttons in the Start dialog (its
- * readiness line, or the refusal after Start). A pin or Check again asks
- * the runtimes again and repaints; the person presses Start.
- */
 function wireStartQuarantine(host) {
   wireQuarantine(host, {
     api,
@@ -2225,10 +1880,6 @@ function wireStartQuarantine(host) {
   });
 }
 
-/**
- * AG-10.10b: the id a Name gives, as the server's nameSlug: lowercase,
- * spaces to "-", only id characters, at most 64; null when none is left.
- */
 export function nameSlug(name) {
   const s = String(name)
     .trim()
@@ -2242,12 +1893,6 @@ export function nameSlug(name) {
   return s && /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/.test(s) ? s : null;
 }
 
-/**
- * The id this start takes (AG-10.10, 10.10b), said as you type: a Name is
- * the id as its slug. A running agent here with that id or title: "is
- * already running · Open it", Start off. A stopped one: "Resume it", or
- * Start takes the next suffix.
- */
 function paintStartsAs() {
   const el = $d("#ag-as");
   if (!el) return;
@@ -2310,7 +1955,6 @@ function paintStartsAs() {
   });
 }
 
-/** The first `<slug>-<n>` no agent on this page has (the server decides). */
 function nextFree(slug) {
   const ids = new Set((st.data?.sessions ?? []).map((r) => r.agent));
   for (let n = 2; n < 1000; n++)
@@ -2330,10 +1974,7 @@ async function submitStart(form) {
   const bad = sd.extras.find((c) => commandProblem(c));
   if (sd.pid !== PLAIN && bad)
     return showStartError(new Error(t("pe.badCmd", { c: bad })));
-  // Issue 698: busyAction holds Go with the kit's dots.
   go.disabled = true;
-  // BUSY-1: the working pop-up while Den starts it; the dialog keeps the
-  // error too.
   const plain = sd.pid === PLAIN;
   const name = {
     name: plain ? t("ag.session") : $d("#ag-name").value || sd.pid,
@@ -2369,7 +2010,6 @@ async function submitStart(form) {
   async function startedOk(r) {
     if (plain) {
       dlg.close?.();
-      // Issue 482: a terminal opens on the Terminals page.
       if (PAGE !== "terminal" && r?.session?.id)
         return void location.assign(
           `/terminals?project=${encodeURIComponent(ws)}&open=${encodeURIComponent(r.session.id)}`,
@@ -2378,7 +2018,6 @@ async function submitStart(form) {
       if (r?.session?.id) await openPane(r.session.id);
       return;
     }
-    // AG-10.10: the next start of this persona takes another id.
     personasAsked.delete(ws);
     $d("#ag-name").value = "";
     for (const w of r?.warnings ?? []) window.denShell?.toast?.(w);
@@ -2388,10 +2027,6 @@ async function submitStart(form) {
   }
 }
 
-/**
- * AG-18: change the agent's persona (the same conversation resumes as the
- * new one). Mid-turn the server asks: After this turn, or Stop it now.
- */
 async function submitPersonaChange(when) {
   const dlg = $d("#ag-dlg");
   const go = $d("#ag-go");
@@ -2402,8 +2037,6 @@ async function submitPersonaChange(when) {
   if (sd.model) body.model = sd.model;
   if (sd.model && sd.ver) body.version = sd.ver;
   if (when) body.when = when;
-  // Issue 698: the kit's dots on Go until the answer; the dialog says
-  // what happened.
   const release = window.denShell?.holdDots
     ? window.denShell.holdDots(go)
     : async () => {};
@@ -2420,8 +2053,6 @@ async function submitPersonaChange(when) {
         { id: ch.name, p: personaName(p) },
       ),
     );
-    // Never prompted: nothing was resumed. Its pane says so, now if it
-    // has already moved to the new session, else when it does.
     if (r?.fresh) {
       const pane = [...st.panes.values()].find(
         (q) => q.agent === ch.id && q.agentWs === ch.workspace,
@@ -2442,7 +2073,6 @@ async function submitPersonaChange(when) {
   }
 }
 
-/** It's mid-turn: never cut silently; the person picks (AG-18). */
 function showBusy() {
   const el = $d("#ag-err");
   el.textContent = t("ag.pc.busy") + " ";
@@ -2463,14 +2093,12 @@ function showBusy() {
   el.hidden = false;
 }
 
-/** Bring in (AG-17.1): the runtime's resume of the conversation picked. */
 async function submitBringIn(ws) {
   const dlg = $d("#ag-dlg");
   const go = $d("#ag-go");
   const c = bringPick();
   const p = curPersona();
   if (!c || !p) return;
-  // Issue 698: the kit's dots on Go until the answer.
   const release = window.denShell?.holdDots
     ? window.denShell.holdDots(go)
     : async () => {};
@@ -2481,10 +2109,8 @@ async function submitBringIn(ws) {
       {
         persona: p.id,
         runtime: c.runtime,
-        // AG-17.1c: the conversation's own model unless one is picked.
         ...(sd.model ? { model: sd.model } : {}),
         ...(sd.model && sd.ver ? { version: sd.ver } : {}),
-        // D56: picked from outside any project: the ask names its folder.
         ...((sd.bring?.away ?? []).includes(c) ? { outside: c.cwd } : {}),
       },
     );
@@ -2495,7 +2121,6 @@ async function submitBringIn(ws) {
     if (r?.agent?.sessionId) await openPane(r.agent.sessionId);
   } catch (err) {
     showStartError(err);
-    // Still open elsewhere, or taken since: the list says so now.
     await fillConversations(ws);
   } finally {
     await release();
@@ -2504,7 +2129,6 @@ async function submitBringIn(ws) {
   }
 }
 
-/** New persona, Edit or Duplicate from the dialog; back to it after. */
 async function editFromStart(kind) {
   const p = curPersona();
   let src = null;
@@ -2527,7 +2151,6 @@ async function editFromStart(kind) {
   });
 }
 
-/** Wire the dialog once (mountAgentsPage). */
 function wireStartDialog(root) {
   const form = root.querySelector("#ag-form");
   form.addEventListener("click", (e) => {
@@ -2590,7 +2213,6 @@ function wireStartDialog(root) {
       sd.f.q = e.target.value;
       paintPlist(false);
     } else if (e.target.id === "ag-name") {
-      // AG-10.10b: what the Name gives, as you type.
       paintRuntime(false);
     } else if (e.target.id === "ag-tools") {
       sd.extras = splitCommands(e.target.value);
@@ -2625,7 +2247,6 @@ function wireStartDialog(root) {
       paintRuntime(false);
     } else if (id === "ag-ver") sd.ver = e.target.value;
   });
-  // ↑ ↓ move through the persona list (a radio group).
   root.querySelector("#ag-persona").addEventListener("keydown", (e) => {
     if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
     const rows = [...e.currentTarget.querySelectorAll("[data-pid]")];
@@ -2638,25 +2259,15 @@ function wireStartDialog(root) {
   });
 }
 
-/**
- * Once per document: a font that loads later (the theme's --mono as a web
- * font) and a theme applied without a reload (its sheet, then
- * den:appearance) measure the cells again; the page shown again makes
- * each pane say its size (another viewer may have taken the PTY while it
- * was hidden).
- */
 function wireDocument() {
   st.docWired = true;
   document.fonts?.addEventListener?.("loadingdone", remeasureAll);
-  // D64: Den restarted in place (restart-den.js): lost panes reconnect,
-  // no reload, so what was typed stays.
   window.addEventListener("den:server-back", () => {
     for (const p of st.panes.values())
       if (p.lost && p.conn) p.conn.retry();
       else if (!p.sock) p.conn ? p.conn.nudge() : void connect(p);
     void refresh();
   });
-  // Issue 168: a colour chosen here, or in another tab, repaints at once.
   window.addEventListener("den:project-colours", (e) => {
     const d = e.detail;
     if (!st.projects || !d?.slug) return;
@@ -2687,23 +2298,18 @@ function wireDocument() {
     },
     true,
   );
-  // Shown again: a pane that leads says its size again (an older host
-  // sends no size frames); one another view sizes keeps following (D54).
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) return;
     for (const p of st.panes.values()) if (!p.following) claimSize(p);
   });
 }
 
-// ── mount ───────────────────────────────────────────────────────────────
 
 function translateStatic(root) {
   const set = (sel, key) => {
     const el = root.querySelector(sel);
     if (el) el.textContent = t(key);
   };
-  // Issue 482: the Terminals page: its title, New terminal, and none of
-  // the agents' own buttons.
   const term = PAGE === "terminal";
   set("#ag-h", term ? "n.terminal" : "n.agents");
   set("#ag-start", term ? "ag.newShell" : "ag.start");
@@ -2750,10 +2356,6 @@ function translateStatic(root) {
     ?.setAttribute("aria-label", t("ag.layout"));
 }
 
-/**
- * Issue 252: a running agent's Mode, in its ⋯: the four modes and Follow
- * project, the one in effect checked. None for a runtime without modes.
- */
 function modeItems(r, opener) {
   if (r?.kind !== "agent" || !r.mode) return [];
   return [
@@ -2844,7 +2446,6 @@ function openSkillPackMenu(anchor, r, own) {
   });
 }
 
-/** D37: a stopped agent's ⋯: Start fresh (when Resume is its button), Remove. */
 function stoppedMenuItems(r, opener) {
   return [
     ...(r.resumable
@@ -2855,7 +2456,6 @@ function stoppedMenuItems(r, opener) {
           },
         ]
       : []),
-    // Issue 658: a handoff on file while no rotation is ready.
     ...(r.handoffOnFile
       ? [
           {
@@ -2872,12 +2472,8 @@ function stoppedMenuItems(r, opener) {
   ];
 }
 
-// ── D45: a stopped agent's details ─────────────────────────────────────────
 
-/** Under this width the details are a bottom sheet (as the service panel). */
 const DET_SHEET = "(max-width: 639px)";
-// Issue 1085: its actions are the kit's small row-action size (den-btn sm),
-// as the stopped rows' own: Remove is never the one large button.
 function detailsHtml(r, det) {
   const name = displayName(r);
   const rot = rotationOf(r);
@@ -2912,7 +2508,6 @@ function detailsHtml(r, det) {
     (runtime ? `<span class="den-svp-ms">${esc(runtime)}</span>` : "") +
     `</div></div>` +
     `<div class="den-svp-acts">${first}<button type="button" class="den-btn sm" data-agd="remove">${esc(t("ag.remove"))}</button>` +
-    // Its session ended but is still there: its output, in its pane.
     (r.attachable
       ? `<button type="button" class="den-btn sm" data-agd="open">${esc(t("ag.det.output"))}</button>`
       : "") +
@@ -2936,11 +2531,6 @@ function detailsHtml(r, det) {
   );
 }
 
-/**
- * den#143: its Report button drawn with it (every pop-up has one, den#81),
- * so it is there when they are shown and stays through a repaint. Left to
- * the page's injector, it came a frame after and the details grew.
- */
 const reportFoot = () => window.denShell?.reportFoot?.() ?? "";
 
 function placeDetails() {
@@ -2965,12 +2555,6 @@ function placeDetails() {
     });
 }
 
-/**
- * Paint the details. `inPlace` (den#143: details that came after it was
- * shown): it keeps its top edge and place and is not placed again; what
- * it gains scrolls inside it, down to the window's bottom when it sits
- * below its row, at its own height when it sits above it or is a sheet.
- */
 function paintAgentDetails(inPlace = false) {
   if (!agd.el || !agd.r) return;
   const a = document.activeElement;
@@ -2992,7 +2576,6 @@ function paintAgentDetails(inPlace = false) {
   if (key) agd.el.querySelector(`[data-agd="${key}"]`)?.focus();
 }
 
-/** The row's button again, once the list was drawn again. */
 function detailsOpener() {
   const id = agd.r?.id;
   if (agd.opener?.isConnected) return agd.opener;
@@ -3007,7 +2590,6 @@ function closeDetails(refocus) {
   window.denShell?.topLayer?.hide(agd.el);
   agd.el.remove();
   agd.scrim?.remove();
-  // D50: its outside press and Esc (popover.js).
   agd.release?.();
   document.removeEventListener("click", detailsAct, true);
   window.removeEventListener("resize", placeDetails);
@@ -3017,7 +2599,6 @@ function closeDetails(refocus) {
   if (refocus) back?.focus();
 }
 
-/** Its buttons. Closing on a press outside or Esc is popover.js's (D50). */
 function detailsAct(e) {
   if (!agd.el) return;
   const tgt = e.target;
@@ -3027,7 +2608,6 @@ function detailsAct(e) {
   const r = agd.r;
   const which = b.dataset.agd;
   if (which === "close") return closeDetails(true);
-  // The row's own actions: the same calls as its Resume and ⋯.
   const opener = detailsOpener();
   closeDetails(false);
   if (which === "open") void pick(r.id, false);
@@ -3036,14 +2616,6 @@ function detailsAct(e) {
   else if (which === "remove") void removeRow(r, opener ?? b);
 }
 
-/**
- * D45: a stopped agent's details beside its row (a bottom sheet on a
- * phone), the service panel's pop-over: who it is, how it ended (its last
- * line when it exited), what it was last asked, compactions or a due
- * handoff, where it ran; Resume (primary), Start fresh and Remove. Esc or a
- * press outside closes it and focus goes back to the row (popover.js,
- * D50). Its row again: closes it.
- */
 async function openDetails(r, opener) {
   if (agd.r?.id === r.id) return closeDetails(true);
   closeDetails(false);
@@ -3052,10 +2624,6 @@ async function openDetails(r, opener) {
   el.tabIndex = -1;
   el.setAttribute("role", "dialog");
   el.setAttribute("aria-label", t("ag.det.label", { id: displayName(r) }));
-  // den#143: out of sight until its details are in (or OPEN_MS has passed
-  // without them, the working pop-up's own wait), then painted, placed
-  // and focused once, so it never grows or moves under a press.
-  // data-state says which: "loading", then "ready".
   el.dataset.state = "loading";
   el.style.visibility = "hidden";
   document.body.append(el);
@@ -3083,12 +2651,11 @@ async function openDetails(r, opener) {
     );
     if (res.ok) det = await res.json();
   } catch {
-    /* no details: the row's own facts */
+    /* empty */
   }
   clearTimeout(late);
   if (agd.r !== r) return;
   agd.det = det;
-  // Shown already (a slow answer): its details fill in where it is.
   if (el.dataset.state === "ready") paintAgentDetails(true);
   else reveal();
 }
@@ -3100,43 +2667,31 @@ function openStoppedMenu(r, opener) {
   });
 }
 
-/** Fill the page drawn by agents.html and wire it. */
 export async function mountAgentsPage(root) {
   if (!root) return;
   st.root = root;
-  // The list's floor follows the room it has: the window, and the runs
-  // dock opening or shutting.
   {
     const agx = root.querySelector("#agx");
     if (agx && "ResizeObserver" in window)
       new ResizeObserver(() => fitListFloor()).observe(agx);
     else window.addEventListener("resize", fitListFloor);
   }
-  // The double-click fix: a redraw keeps a busy agent's buttons held.
   if (typeof MutationObserver === "function")
     new MutationObserver(() => {
       if (busyActs.size || root.querySelector("[data-busy-was]")) paintBusy();
     }).observe(root, { childList: true, subtree: true });
   translateStatic(root);
   if (window.denShell?.apiOff?.()) return;
-  // Issue 103: a deep link is read as ?agent=&ws= (D43); its context goes
-  // to the agent's composer, once (the address drops it).
   const deep = deepLinkOf(location.pathname, location.search);
   if (deep) {
     history.replaceState(history.state, "", deep.href);
     st.deep = deep;
   }
   st.open = [];
-  // D73: a Terminal link (the rail's, a project's Terminal here) adds a
-  // tab: the panes this browser had open come along, and the page shows
-  // every project (?ws= names only where the shell starts), so tabs from
-  // other projects stay.
   const q0 = new URLSearchParams(location.search);
   const termWs =
     q0.get("terminal") === "1" ? q0.get("project") || q0.get("ws") || "" : null;
-  // Issue 482: New terminal on a project's page: a new one, never a reuse.
   const freshAsked = q0.get("fresh") === "1";
-  // #80: read before the panes open (each writes the address).
   const frontAsked = q0.get("front");
   const wanted =
     termWs !== null && !q0.get("open")
@@ -3167,9 +2722,6 @@ export async function mountAgentsPage(root) {
     };
   }
 
-  // D32: helper rows open their transcript; "All helpers" the full list.
-  // #80: the helpers badges follow their rows when the list's width
-  // changes (a resize, the rail, a font that arrives late).
   {
     const agl = root.querySelector("#agl");
     if (typeof ResizeObserver === "function")
@@ -3184,21 +2736,17 @@ export async function mountAgentsPage(root) {
       );
       return r ? displayName(r) : agent;
     },
-    // D34: after Clear done (the Helpers list), the list again.
     () => refresh(),
   );
   wireOrder(root.querySelector("#agl"));
   root.querySelector("#agl").addEventListener("click", (e) => {
-    // D37: a person's open or closed "Stopped (n)" is kept.
     const sum = e.target.closest("details[data-stopped] > summary");
     if (sum) {
       saveStoppedOpen(!sum.parentElement.open);
       return;
     }
-    // Issue 750: By project or By group.
     const by = e.target.closest("[data-by-switch] button[data-by]");
     if (by) return void setBy(by.dataset.by);
-    // Issue 1407: Restart now (one agent's), and Restart all now.
     const now = e.target.closest("button[data-rs-now]");
     if (now) return void restartNowFor([now]);
     if (e.target.closest("button[data-rs-all]"))
@@ -3209,7 +2757,6 @@ export async function mountAgentsPage(root) {
     if (act) {
       const which = act.dataset.act;
       if (which === "tools-restart-all") return void restartAllForTools(act);
-      // Issue 750: Hub didn't answer for its groups: ask again now.
       if (which === "groups-retry") return void loadGroups(true);
       if (which === "resume-all") return void resumeAll(act);
       if (which === "review") return review();
@@ -3217,7 +2764,6 @@ export async function mountAgentsPage(root) {
       if (which === "show-all") return void showAllActive();
       if (which === "switch-back") return void switchBack();
       if (which === "retry-list") return void refresh();
-      // #80: the helpers badge opens or closes them under its agent.
       if (which === "helpers-toggle") {
         const k = `${act.dataset.ws}\0${act.dataset.agent}`;
         if (st.helpersOpen.has(k)) st.helpersOpen.delete(k);
@@ -3225,7 +2771,6 @@ export async function mountAgentsPage(root) {
         paintList();
         return;
       }
-      // Issue 96: a phone's Reorder, and its Up and Down per row.
       if (which === "reorder") {
         if (act.hasAttribute("data-stopped"))
           st.reorderStopped = !st.reorderStopped;
@@ -3244,7 +2789,6 @@ export async function mountAgentsPage(root) {
           void moveDir(r, which === "ord-up" ? "up" : "down", false);
         return;
       }
-      // Issue 482: Restart an exited terminal; the Agents page's note.
       if (which === "restart-shell")
         return void restartShell(
           rowOf(act.closest(".agst")?.dataset.shell),
@@ -3273,9 +2817,7 @@ export async function mountAgentsPage(root) {
       else if (which === "rot-write") void writeHandoff(r, act);
       else if (which === "rot-keep") void keepConversation(r, act);
       else if (which === "mode-apply") void applyMode(r, act);
-      // Issues 750 and 1223: the row's Restart for its tools, as the pane bar's.
       else if (which === "tools-restart") void restartForTools(r, act);
-      // Issue 278: the row's Stop is its pane's Stop; Clear ends the hold.
       else if (which === "stop")
         void oneAtATime(r, "stop", () => stopAgentNow(r, act));
       else if (which === "ctx-clear") void clearCompacting(r, act);
@@ -3304,8 +2846,6 @@ export async function mountAgentsPage(root) {
     const tab = e.target.closest('[role="tab"]');
     if (tab) renameTab(tab);
   });
-  // Issue 297: Delete on a tab closes it, as × does; the tab in front
-  // then has the keyboard.
   root.querySelector("#agr").addEventListener("keydown", (e) => {
     if (e.key !== "Delete") return;
     const tab = e.target.closest?.('.agtabs [role="tab"]');
@@ -3316,13 +2856,10 @@ export async function mountAgentsPage(root) {
       .querySelector('#agr .agtabs [role="tab"][aria-selected="true"]')
       ?.focus();
   });
-  // AG-DROP: a file dropped beside a pane never replaces the page.
   guardPageDrops(document, () => window.denShell?.toast?.(t("ag.up.miss")));
   root.querySelector("#agr").addEventListener("click", (e) => {
     const tab = e.target.closest('[role="tab"]');
     if (tab) {
-      // D58: a pointer's pick puts the keyboard in its terminal; Enter or
-      // Space on the tab (a click with no pointer) keeps it on the tab.
       const pointer = e.detail > 0;
       st.picked = true;
       if (st.cur !== tab.dataset.id) {
@@ -3336,7 +2873,6 @@ export async function mountAgentsPage(root) {
       else tab.focus();
       return;
     }
-    // D58: a click on a pane's bar, off its controls, is a pick of it too.
     const bar = e.target.closest(".pane .bar2");
     if (
       bar &&
@@ -3353,20 +2889,17 @@ export async function mountAgentsPage(root) {
     const p = id && st.panes.get(id);
     if (!p) return;
     if (b.dataset.act === "where") {
-      // D20: why it stops at logout (or what it lacks), for touch too.
       window.denShell?.toast?.(b.title);
       return;
     }
     if (b.dataset.act === "close") closePane(id);
     else if (b.dataset.act === "relaunch" || b.dataset.act.startsWith("rot-")) {
-      // D28: the callout's buttons in the pane bar.
       const r = rowOf(id);
       if (!r) return;
       if (b.dataset.act === "relaunch") void relaunchNow(r, b);
       else if (b.dataset.act === "rot-write") void writeHandoff(r, b);
       else if (b.dataset.act === "rot-keep") void keepConversation(r, b);
     } else if (b.dataset.act === "ctx-clear") {
-      // Issue 278: the bar's Clear, as under the row.
       const r = rowOf(id);
       if (r) void clearCompacting(r, b);
     } else if (b.dataset.act === "link") {
@@ -3405,8 +2938,6 @@ export async function mountAgentsPage(root) {
       window.denShell?.openMenu?.(b, {
         label: t("ag.more", { id: r.agent }),
         items: [
-          // D25: a visible Rename, for touch and keyboard (not only a
-          // double-click on a tab). D37: a running agent's only.
           ...(isStopped(r)
             ? stoppedMenuItems(r, b)
             : [
@@ -3417,7 +2948,6 @@ export async function mountAgentsPage(root) {
                 { label: t("ag.mv.item"), onSelect: () => openMove(r, b) },
                 ...orderItems(r, false),
               ]),
-          // D28: its rotation settings and where each comes from.
           {
             label: t("ag.rc.menu"),
             onSelect: () =>
@@ -3438,7 +2968,6 @@ export async function mountAgentsPage(root) {
     }
   });
   root.querySelector("#ag-start").addEventListener("click", (e) => {
-    // Issue 482: on the Terminals page it is New terminal.
     if (PAGE === "terminal") return void newTerminal(e.currentTarget);
     void openStart();
   });
@@ -3456,8 +2985,6 @@ export async function mountAgentsPage(root) {
     e.preventDefault();
     void submitStart(e.currentTarget);
   });
-  // Enter starts from any field (a select doesn't submit on its own); Esc
-  // cancels (the dialog's own cancel). A button keeps its own Enter.
   root.querySelector("#ag-form").addEventListener("keydown", (e) => {
     if (e.key !== "Enter" || e.isComposing) return;
     if (e.target.closest("button, textarea, summary")) return;
@@ -3465,7 +2992,6 @@ export async function mountAgentsPage(root) {
     if (!st.root.querySelector("#ag-go").disabled)
       e.currentTarget.requestSubmit();
   });
-  // The terminals follow the mode (light, dark) and the theme.
   new MutationObserver(() => {
     for (const p of st.panes.values())
       if (p.term) p.term.options.theme = termTheme();
@@ -3474,9 +3000,6 @@ export async function mountAgentsPage(root) {
     attributeFilter: ["data-mode", "data-theme", "class"],
   });
   if (!st.docWired) wireDocument();
-  // ⌃⇧1 / ⌃⇧2 / ⌃⇧3 on every OS: the layouts, even from a terminal (whose
-  // key handler never passes them to the agent). ⌘1-9 and Ctrl+1-9 are
-  // the browser's (its tabs): the page leaves them alone.
   document.addEventListener(
     "keydown",
     (e) => {
@@ -3488,7 +3011,6 @@ export async function mountAgentsPage(root) {
     },
     true,
   );
-  // ⌘K: "Layout: Focus", "Layout: Tabs", "Layout: Tile".
   for (const l of LAYOUTS)
     window.denShell?.registerCommand?.({
       id: `agents-layout:${l}`,
@@ -3496,14 +3018,11 @@ export async function mountAgentsPage(root) {
       keywords: ["layout", "agents", l, t(`ag.l.${l}`)],
       run: () => setLayout(l),
     });
-  // The phone width comes and goes: Tabs there, the person's layout here.
   window.matchMedia?.(PHONE).addEventListener?.("change", () => {
     paintLayout();
     paintList();
   });
 
-  // NT-2: while this tab is visible and focused, the agents in its panes
-  // don't notify (the bell); Den forgets it 10 s after the last word.
   const looking = () => {
     if (document.visibilityState !== "visible" || !document.hasFocus()) return;
     const agents = visibleIds()
@@ -3516,7 +3035,6 @@ export async function mountAgentsPage(root) {
   window.addEventListener("focus", looking);
   document.addEventListener("visibilitychange", looking);
 
-  // Issue 144: the machine's gate slot (heavy test runs take turns).
   const gateBtn = st.root.querySelector("#ag-gate");
   if (gateBtn && !st.gate)
     st.gate = startGateChip({
@@ -3528,44 +3046,31 @@ export async function mountAgentsPage(root) {
       onChange: () => paintList(),
     });
   const [, saved] = await Promise.all([loadScope(), savedLayout()]);
-  // A link's &layout= wins for this page; else the person's.
   st.layout = linked ?? saved;
   await resumeRestartRun();
   await refresh();
   paintLayout();
-  // An id the list no longer has (removed, another distribution's) is
-  // dropped from the URL rather than opened onto a refusal.
-  // Issue 482: a link that opens only the other page's kind (an older
-  // /agents?open=<a shell>) goes to that page, with its tabs.
   if (st.data && q0.get("open")) {
     const known = wanted.filter((id) => rowOf(id));
     const away = known.filter((id) => !belongsOn(PAGE, rowOf(id)));
     if (away.length && away.length === known.length) {
       const to = PAGE === "terminal" ? "/agents" : "/terminals";
-      // The same query (its project, layout and tabs).
       location.replace(`${to}${location.search}`);
       return;
     }
   }
-  // Issue 143: busy while start-up opens the address's panes, one after
-  // another (the first waits for the terminal module), so what is shown
-  // is read once they are all in: never the first of them, for a moment.
   const panesBox = st.root.querySelector("#agr");
   if (wanted.length) panesBox?.setAttribute("aria-busy", "true");
   try {
     if (!st.signedOut && st.data?.io?.allowed !== false)
       for (const id of wanted) {
-        // Issue 482: the other page's kind is on that page.
         if (st.data && rowOf(id) && !belongsOn(PAGE, rowOf(id))) continue;
-        // #80: another project's session stays out of this view's tabs.
         if (st.data && rowOf(id) && !inView(rowOf(id))) {
           if (!st.hiddenOpen.includes(id)) st.hiddenOpen.push(id);
           continue;
         }
-        // Issue 1315: once the person picks one, the rest open behind it.
         if (!st.data || rowOf(id)) await openPane(id, { front: !st.picked });
       }
-    // #80: ?front= (the tab that was in front) comes in front again.
     if (
       frontAsked &&
       !st.picked &&
@@ -3578,15 +3083,11 @@ export async function mountAgentsPage(root) {
   } finally {
     panesBox?.removeAttribute("aria-busy");
   }
-  // Issue 1315: start-up's panes are open; later picks are plain picks.
   st.picked = false;
   if (st.hiddenOpen.length) {
-    // #80: the tabs were another project's: this project's agent instead.
     if (!linkedAgentAsked()) await paneFollowsProject();
     paintList();
   }
-  // D58: a link to an agent (⌘K, another page's Open) puts the keyboard in
-  // its terminal. Never its size: that is the person's typing (D54).
   const front = st.cur && st.open.includes(st.cur) ? st.cur : st.open.at(-1);
   if (wanted.length && front && !isStopped(rowOf(front) ?? {}))
     focusTerm(front, false, { ifIdle: true });
@@ -3597,16 +3098,7 @@ export async function mountAgentsPage(root) {
   if (startAsked) void openStart();
 }
 
-/**
- * D43: /agents?agent=<id>&ws=<ws>, a stable link to one agent (another
- * tool links an agent's name here). A running agent's pane opens and takes
- * the keyboard, as a pick does; a stopped one's details open by its row.
- * The link is used once: the URL keeps ?open= and ?ws=, not ?agent=.
- */
 async function openLinkedAgent(agent, ws) {
-  // #80: in this view, else in any project (and then switch to it).
-  // Issue 103: a deep link names the project too: only that one's agent
-  // (an id may repeat across projects).
   const deep = st.deep;
   st.deep = null;
   const all = st.data?.sessions ?? [];
@@ -3645,10 +3137,6 @@ async function openLinkedAgent(agent, ws) {
   if (deep?.context) openComposer(r, deep.context);
 }
 
-/**
- * Issue 103: the composer under an agent's terminal, `text` in it.
- * Nothing is sent until the person presses Send (POST …/say).
- */
 function openComposer(r, text) {
   const p = st.panes.get(r.id);
   if (!p) return;
@@ -3658,9 +3146,6 @@ function openComposer(r, text) {
       t,
       name,
       holds: true,
-      // BUSY-1: Send goes through the working pop-up. A quick refusal
-      // comes back to the composer, which says it; the pop-up closed
-      // after a failure resolves null, and the text stays in the box.
       send: async ({ text: said, button }) => {
         const out = await window.denShell.busyAction(
           "send-message",
@@ -3693,7 +3178,6 @@ function openComposer(r, text) {
     refit(p);
   }
   p.composer.setText(text);
-  // The keyboard is the composer's now, not the terminal's once it opens.
   if (st.focusOnOpen === r.id) st.focusOnOpen = null;
   p.composer.focus();
 }

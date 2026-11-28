@@ -1,126 +1,5 @@
-/**
- * The shell (0.3.0-dev.14, rail rebuilt in 0.3.0-dev.17): one top bar and
- * one left rail, the same on every page. A page holds only its content;
- * its markup starts with
- *
- *   <div id="den-shell" data-page="<id>"></div>
- *   <script src="/shell.js"></script>
- *
- * A classic script, run where it stands: the frame is in the DOM before the
- * page's own scripts look for #health, #env-sel, #version-pill or #ws-pill.
- * header.js then drives it (health row, changelog, workspace and env
- * pickers); appearance.js adds ◐ at the end of the bar.
- *
- * The acceptance bar is the shell prototype (den-merge-notes/shell-proto/
- * den-shell.html): its sizes, weights, spacing and states are ported here
- * as they are, its colors mapped onto the theme tokens (--r-btn is
- * --radius-button, --bar-grad is --bar). scripts/shell-fidelity.mjs
- * measures the two side by side.
- *
- *   top bar  ☰ (narrow) · brand mark and title · the scope breadcrumb
- *            (R4, dev.18): / ORG <org> ▾ / WORKSPACE <ws> ▾ / ENV <env> ▾,
- *            each part an .ib button with a .pop menu (an ARIA menu: ↑/↓,
- *            Home, End, Enter; Escape and a click outside close it) ·
- *            the ⌘K search field (R5) · the status chip (R6) · the Runs
- *            chip (R7) · the sudo chip (R8, only while asked) · What's new · ◐ ▾ (R10).
- *            shell.js draws them; topbar.js (through header.js) drives the
- *            chips, the command palette (R17), the status drawer (R15) and
- *            the admin-password prompt; appearance.js the user menu (dev.20).
- *   rail     Pinned, then the NAV registry by GROUPS (Develop, Verify,
- *            Ship, a distribution's own), then Settings and the collapse
- *            toggle. One tab stop (the current page); ↑/↓, Home and End
- *            move within it, Delete unpins a pinned row. Collapsed: icons
- *            only, the headings kept for screen readers. Below 720px it is
- *            a drawer behind ☰.
- *
- * The registries and the scope (window.denShell, the spec's NAV and GROUPS):
- *   registerGroup({ id, label, order, from? })
- *   registerNav({ id, label, icon, group, order, href, badge?(state),
- *                 when?(state) })   a non-number order warns
- *                 (console.warn); a page whose group isn't registered
- *                 waits for it, and warns only if the group is still
- *                 missing a tick after the queue has drained
- *   registerSettingsCategory({ id, label, order, description?, from? })
- *   registerSetting({ id, category, label, description, keywords, scope,
- *                 control, read, write?, keys? })   the SETTINGS registry
- *                 (R21): the Settings page (/settings) draws every row
- *                 from it. scope is "user", "workspace" or "distribution";
- *                 a distribution row is read-only (no write). Any change
- *                 fires `den:settings` on window. Each row is also a ⌘K
- *                 palette command (kind "setting", id "setting:<id>"):
- *                 Enter opens /settings?q=<label>#<category>.
- *   settings(), settingsCategories()  the registry, categories by order
- *   pages()                          every page the rail leads to: NAV,
- *                                    hidden and conditional ones too, then
- *                                    Settings ({ id, href } each)
- *   setNavPrefs({ hidden?, order? }), setPins(ids), setCollapsed(bool)
- *                 Navigation (R21): the rail pages hidden, their order,
- *                 the pins; saved to /api/settings `shell`
- *   addMessages(lang, { key: text }), t(key, vars)
- *   setState(partial): health { repo|address: state }, openLogs, …
- *   pin(id), unpin(id), isPinned(id): pins are user prefs (/api/settings
- *   `shell.pins`), nothing else. Issue 402: a pin is (project or none,
- *   item), made for the project in view (none under All); these read and
- *   change the pins of the project in view, or every pin under All. Any
- *   change fires `den:pins` on window (detail { pins }: the items in
- *   view), and every [data-pin-toggle] repaints from it.
- *   setOrg({ id, title })            one org: a static label, no menu (C4)
- *   setOrgs([{ id, title, workspaces? }], currentId, onSelect?)
- *                                    two or more: the Org ▾ menu; a pick
- *                                    calls onSelect(id), fires `den:org`
- *   setWorkspaces({ label, title, items, focus, names, onSelect })
- *                                    the Workspace ▾ menu (header.js)
- *   workspaceNames()                 every workspace's name, from it
- *   syncEnv()                        repaint Env ▾ from #env-sel
- *   registerCommand({ id, label, keywords?, kind?, run, href? })
- *     href: the page run() goes to, if any; ⌘K's ⌘/Ctrl-Enter opens it
- *     in a new tab (H4)
- *                                    a ⌘K palette row (R17, dev.20). label
- *                                    is a string or a function returning
- *                                    one; keywords a string or an array;
- *                                    kind "action" (the default), "setting"
- *                                    (the Settings registry's rows, dev.19)
- *                                    or any word, shown as the row's kind
- *                                    label. Pages, services and apps are
- *                                    added by the palette itself.
- *   unregisterCommand(id), commands()
- *   openMenu(anchor, menu)           a .pop menu below anchor (the scope
- *                                    parts' and the user menu's)
- *   topLayer.show(el, anchor, opts)  a page's own menu in the top layer
- *                                    (0.4.17), placed by anchor; hide(el)
- *
- * Loading before shell.js: push functions onto window.denShellQueue (an
- * array); each runs with denShell once it exists, and a later push runs at
- * once. `den-shell:ready` fires on window when the shell is up.
- *
- * Every page wraps its content in <main id="den-content">, its one main
- * landmark (the skip link's target). Its one h1 is the page's own (the
- * brand title is a span); a page without one gets a visually hidden h1
- * named from its <title>.
- *
- * data-health-env pins the health row's env on pages that are local by
- * nature (Workspaces, Releases), whatever the env picker says.
- *
- * Every color and font is a theme token.
- */
 (function () {
   "use strict";
-  // ── i18n (R19, 0.3.0-dev.39) ───────────────────────────────────────────
-  // Every word the shell shows is a key in MESSAGES, looked up with
-  // t(key, vars). en is here, the fallback for any key a catalog lacks;
-  // every other language is a classic script, /i18n/<lang>.js, that the
-  // server loads before this one for a page in that language (with
-  // <html lang>, ui-language.ts), adding its table to window.denMessages.
-  // A page, a plugin or a distribution adds its own keys with
-  // denShell.addMessages(lang, table).
-  //
-  //   {name}       a var; a number is formatted by Intl.NumberFormat
-  //   key.one      the plural form t(key, { n }) uses where Intl.PluralRules
-  //                says "one" for n (any CLDR category works: key.few, …)
-  //
-  // Names (services, workspaces, repos, themes, languages), logs and
-  // command output are never translated. tests/unit/server/i18n.test.ts
-  // fails when a key is missing from any catalog.
   var MESSAGES = (window.denMessages = window.denMessages || {});
   MESSAGES.en = {
     "g.pinned": "Pinned",
@@ -132,7 +11,6 @@
     "n.services": "Services",
     "n.logs": "Logs",
     "n.tests": "Tests",
-    // Issue 209: the Verify page (direction C, "Can we ship?").
     "n.verify": "Checks",
     "v.ov_t": "Can we ship?",
     "v.ov_s": "One answer for each environment, in plain words.",
@@ -310,7 +188,6 @@
     "v.sch_allowed": "Allowed. It runs at its next time.",
     "v.sch_declined": "Declined. The schedule stays paused.",
     "v.sch_err": "That didn't work: {e}",
-    // Issue 441: an outside runner's gate results on Checks.
     "v.m_ran": "Ran {a} to {b}.",
     "v.m_runner": "From an outside runner.",
     "v.i_nothing":
@@ -367,7 +244,6 @@
     "n.releases": "Releases",
     "n.edge": "Edge",
     "n.settings": "Settings",
-    // FB (den#81): Report an issue.
     "fb.rail": "Report an issue",
     "fb.tip": "Report an issue (⌘⇧F)",
     "fb.word": "Report",
@@ -1225,7 +1101,6 @@
       "Org default follows the distribution's theme. Picking a theme by name keeps it, even when the distribution changes its own.", // words-ok: the Settings row's text, moved word for word
     "set.language.d":
       "The language of Den's own words. Names, logs and command output stay as they are. Changing it reloads the page.",
-    // issue 206: Settings › Time zone.
     "set.time_zone.d":
       "Dates and times on these pages show in this zone. They are stored the same either way.",
     "set.appearance.org-theme.d":
@@ -1473,8 +1348,6 @@
       "View: what every page shows ({ws}). It starts, stops and routes nothing. CLI default: {focus}.",
     "ws.viewFailed": "Could not change the view: {msg}",
     "ws.focusFailed": "Could not change the CLI default: {msg}",
-    // A count's singular is its .one (0.3.0-dev.40: en had none, so the org
-    // menu said "1 workspaces").
     "org.n": "{n} projects",
     "org.n.one": "{n} project",
     from: "from {d}",
@@ -1486,10 +1359,8 @@
     "act.unpinX": "Unpin {s}",
     "toast.pinned": "Pinned {s}",
     "toast.unpinned": "Unpinned {s}",
-    // Issue 402: ★ under All unpins the item in every project.
     "toast.unpinnedAll": "Unpinned {s} in every project",
     "toast.undo": "Undo",
-    // 0.4.18: the service panel (svc-panel.js) and Start's Folder.
     "svp.label": "{s}: quick panel",
     "svp.more": "Quick panel for {s}",
     "svp.notRunning": "Not running",
@@ -1547,7 +1418,6 @@
     menu: "Menu",
     skip: "Skip to content",
     pages: "Pages",
-    // The top bar (dev.20): the prototype's strings.
     "search.ph": "Search pages, services, actions…",
     "status.checking": "Checking…",
     "status.none": "No services",
@@ -1565,7 +1435,6 @@
     "status.unknown": "Status unknown",
     "status.unknownTip":
       "Den's server isn't responding, so service health is unknown",
-    // What a check said (the words; the URL and the error are output).
     "chk.awaiting": "still checking",
     "chk.pending": "{what} — pending",
     "chk.check": "check",
@@ -1582,7 +1451,6 @@
     "fix.logsX": "Logs of {s}",
     "row.name": "{id}, {state}",
     "row.nameMs": "{id}, {state}, {ms}",
-    // The status drawer (R15).
     "drawer.title": "Status",
     "drawer.refresh": "Check again",
     "drawer.close": "Close",
@@ -1592,7 +1460,6 @@
     "drawer.okTip": "{ok} of {n} checked services healthy",
     "drawer.okTip.one": "{ok} of {n} checked service healthy",
     "toast.openWs": "Open Projects to run this",
-    // The command palette (R17).
     "kind.page": "Page",
     "kind.service": "Service",
     "kind.app": "App",
@@ -1611,7 +1478,6 @@
     "pal.none": "No matches",
     "pal.count": "{n} results",
     "pal.count.one": "{n} result",
-    // The runs chip and dock (R7, R16).
     "runs.title": "Runs",
     "runs.n": "{n} running",
     "runs.aria": "Runs, {n} running",
@@ -1626,7 +1492,6 @@
     "dock.failed": "failed in {s}s",
     "run.nothingRan": "– Nothing ran in {d}. No test passed or failed.",
     "run.nothingRanShort": "nothing ran ({d})",
-    // A run a person or an agent stopped: never a pass (issue 207).
     "v.v_cancelled": "Cancelled",
     "dock.close": "Hide runs",
     "dock.show": "Show runs",
@@ -1637,7 +1502,6 @@
     "dock.err": "failed",
     "dock.last": "Last run: {s} ↗",
     "dock.resize": "Drag to resize",
-    // The admin password, asked only when a command needs sudo (R8, LK-0).
     "lock.waiting": "Admin password needed",
     "lock.needs": "{cmd} needs your admin password",
     "lock.cmd": "A command",
@@ -1653,7 +1517,6 @@
     "lock.saveFailed": "Kept for this session, but saving to {s} failed: {err}",
     "lock.wrong": "Incorrect password — try again",
     "lock.reqFailed": "Request failed — is the server running?",
-    // What's new (R9) and the stale-server pill.
     "v.title": "View changelog",
     "cl.title": "What's new",
     "cl.close": "Close",
@@ -1672,7 +1535,6 @@
     "stale.aria": "Stale server: restart",
     "stale.label": "stale server",
     "stale.restart": "Restart",
-    // D64: Restart Den, in place.
     "rd.menu": "Restart Den…",
     "rd.title": "Restart Den?",
     "wsd.title": "“{ws}” has agents ({n})",
@@ -1685,11 +1547,8 @@
       "Their conversations stay. Undo brings one back for an hour.",
     "wsd.cancel": "Cancel",
     "wsd.go": "Delete project",
-    // issue 133: the kit's dialogs (dialog-den.js), in place of confirm(),
-    // prompt() and alert().
     "dlg.ok": "OK",
     "dlg.cancel": "Cancel",
-    // Issue 670: a large dialog's Close (the kit's frame).
     "dlg.close": "Close",
     "dlg.keep": "Keep",
     "dlg.delete": "Delete",
@@ -1737,7 +1596,6 @@
     "rd.notBack": "Den didn't come back.",
     "rd.notBackB": "It may still be starting. Check again in a moment.",
     "rd.setButton": "Restart Den",
-    // BUSY-1: the working pop-up (busy.js). {who}: Den, Hub or GitHub.
     "busy.linkW": "Linking projects…",
     "busy.linkS.one": "Done: {names} is linked to Hub.",
     "busy.linkS": "Done: {names} are linked to Hub.",
@@ -1853,7 +1711,6 @@
     "busy.saveW": "Saving…",
     "busy.saveS": "Saved.",
     "busy.saveF": "Couldn't save.",
-    // The user menu (R10) and its palette commands (R17).
     "um.label": "Appearance",
     "um.title": "Appearance and theme",
     "um.appearance": "Appearance",
@@ -1873,7 +1730,6 @@
     "theme.invalid":
       "Your theme {id} isn't valid ({why}), so {inUse} is in use",
     "theme.invalidBare": "Your theme {id} isn't valid, so {inUse} is in use",
-    // Errors (R26, 0.3.0-dev.38).
     "api.network": "Den's server didn't answer {what}",
     "api.failed": "{what} failed",
     "api.request": "Request {id}",
@@ -1885,14 +1741,12 @@
     "net.down": "Den's server isn't responding — retrying",
     "net.next": "next try in {s}s",
     "net.now": "Retry now",
-    // The shared update pill (den-ui): a newer Den on disk (MD-2).
     "upd.msg": "A new version of Den is available.",
     "upd.reload": "Reload",
     "upd.notNow": "Not now",
     "upd.cancel": "Cancel",
     "upd.ask": "You have unsaved text on this page. Reload anyway?",
     "upd.region": "Update",
-    // The error page (R26a, error-page.js).
     "err.404.title": "Page not found",
     "err.404.sub": "Nothing here at {path}",
     "err.404.lead": "There is no page at this address.",
@@ -2044,7 +1898,6 @@
       "This link no longer works. On {host}, run web login again for a new one.",
     "err.signin.confirmWhy":
       "The link alone isn't enough: it needs the code shown on {host} too, so a link someone else sees can't sign them in.",
-    // Issue 868: the ways in this install has, on the signed-out page.
     "err.signin.methods.title": "Ways to sign in to {name}",
     "err.signin.methods.ready": "Set up here",
     "err.signin.methods.notReady": "Not set up here",
@@ -2103,8 +1956,6 @@
     "err.422.reload": "Reload once fixed",
     "err.422.logs": "Open Logs",
     "err.422.settings": "Open Settings",
-    // The Settings registry's built-in rows, as the palette shows them
-    // (set.<row id>; settings-registry.js keeps the English label).
     "set.appearance.mode": "Mode",
     "set.appearance.theme": "Theme",
     "set.language": "Language",
@@ -2170,7 +2021,6 @@
     "hubp.linkProject": "Link {project} to a Hub project",
     "hubp.scope":
       "Linking affects only the project {project}. Your other projects aren't changed.",
-    // Issue 271: Create a Hub project from the link picker.
     "hubp.createOpt": "Create a Hub project named {name}",
     "hubp.newName": "Name in Hub",
     "hubp.create": "Create",
@@ -2898,7 +2748,6 @@
     "set.access.owner": "Owner",
     "set.access.devices": "Linked devices",
     "ident.toast": "This device is signed in to {name} on {host}",
-    // The install owner's role, beside their GitHub identity (the account entry's data).
     "acct.roleOwner": "Owner",
     "set.access.waiting": "Waiting devices",
     "set.embed.url_max": "Longest link context",
@@ -2947,7 +2796,6 @@
     "err.retry": "Retry",
     "err.copy": "Copy details",
     "err.copied": "Copied",
-    // The Workspaces page's Agents section (AG-4a, agents-section.js).
     "ag.title": "Agents",
     "ag.caption": "Agents in {ws}",
     "ag.count": "{n} agents",
@@ -3023,7 +2871,6 @@
     "ag.restored": "Back in the list: {ids}",
     "ag.clear": "Clear stopped",
     "ag.noResume": "{runtime} can't resume a conversation",
-    // Session rotation (den#4).
     "ag.rot.ready": "Ready to relaunch ({why})",
     "ag.rot.due": "Handoff due ({why})",
     "ag.rot.compactions": "{n} compactions",
@@ -3094,7 +2941,6 @@
     "ag.new.title": "Start an agent",
     "rt.missingLine": "Not found on this machine:",
     "rt.install": "Install…",
-    // The Start dialog and personas (AG-10 to AG-13).
     "ag.new.what": "What's a persona?",
     "ag.new.details": "Details: {n}",
     "ag.new.hide": "Hide details",
@@ -3119,7 +2965,6 @@
     "ag.new.modelDef": "Persona default ({m})",
     "ag.new.ver": "Version",
     "ag.new.verDef": "Persona default ({v})",
-    // AG-17.1, Bring in.
     "ag.bring": "Bring in",
     "ag.bring.title": "Bring in a conversation",
     "ag.bring.conv": "Conversation",
@@ -3589,14 +3434,12 @@
       "This lets {agent} act without asking you: {from} → follow project ({to})",
     "ap.pm.warn": "This lets agents in {project} act without asking you.",
     "ap.pm.project": "Project: {project}",
-    // Issue 271: hub_project_create's Allow.
     "ap.do.hub_project_create":
       "Ask Hub to create the Hub project {name} for project {project}",
     "ap.hc.project": "Project: {project}",
     "ap.hc.name": "Name in Hub: {name}",
     "ap.hc.owner":
       "An owner in Hub allows it there; Den links the project to it once they do.",
-    // Issue 647: hub_link's Allow.
     "ap.do.hub_link": "Link project {project} to the Hub project {hub}",
     "ap.hl.project": "Project: {project}",
     "ap.hl.now": "Now: {hub}",
@@ -3627,7 +3470,6 @@
       "These keep their own mode and won't follow the project: {list}",
     "ap.pm.follow":
       "And makes them follow the project: their own mode is cleared.",
-    // Issue 208: a Verify run's Allow (verify-routes.ts).
     "ap.do.verify_run": "Run checks on {env} in project {project}: {list}",
     "ap.vr.scope.changed":
       "Scope: what changed (smoke, plus checks whose files changed since their last result).",
@@ -3961,19 +3803,16 @@
     "set.agents.personas": "Personas",
     "set.agents.rotation": "Rotation",
     "set.agents.hub": "Hub",
-    // The Agents tab (AG-4a-term, agents-page.js).
     "n.agents": "Agents",
     "n.terminal": "Terminals",
     "n.terminalTip": "Your terminals in one list, each in a project's folder",
     "ag.term.started": "Terminal opened in {w}",
     "ag.term.failed": "Den couldn't open a terminal: {e}",
-    // Issue 503: the machine gave no PTY (the reason in {e}).
     "ag.start.lastLines": "What it printed before it stopped:",
     "ag.term.ptyFailed":
       "Den couldn't open a terminal: this machine gave it no PTY ({e}). Close terminals you no longer need, or run doctor.",
     "ag.term.noWs": "no project is active. Activate one first.",
     "ws.termHere": "New terminal",
-    // Issue 482: the Terminals page (its own list; never "shell").
     "ws.termHereTip": "Open a new terminal in this project's folder, in Den",
     "tm.count": "{n} terminals",
     "tm.count1": "{n} terminal",
@@ -4455,7 +4294,6 @@
     "ag.reconnecting": "Reconnecting…",
     "ag.reconnectGaveUp": "Couldn't reconnect: {n} tries in {min} minutes",
     "ag.notAnswering": "__DEN_TITLE__ isn't answering",
-    // AG-DROP: a file dropped, pasted or attached onto an agent's terminal.
     "ag.path.download": "Download",
     "ag.path.open": "Open in {ed}",
     "ag.path.copy": "Copy path",
@@ -4485,7 +4323,6 @@
     "ag.pal": "Agents › {ws} / {name}",
     "tm.pal": "Terminals › {ws} / {name}",
     "ag.palStart": "Start agent…",
-    // ON-6: the __DEN_TITLE__ agent (server-agent-page.js, the rail, ⌘K).
     "n.serverAgent": "__DEN_TITLE__ agent",
     "ag.server": "Server",
     "pal.askServer": "Ask the __DEN_TITLE__ agent",
@@ -4525,7 +4362,6 @@
     "sa.runsOn": "Runs on",
     "sa.openAgents": "Open in Agents",
     "sa.saved": "Saved. The agent uses it from its next start.",
-    // Issue 52: the Coach tab (mock v2).
     "co.tabs": "Agent views",
     "co.tab.terminal": "Terminal",
     "co.tab.coach": "Coach",
@@ -4714,7 +4550,6 @@
     "co.f.relay.why":
       "{n} of its messages passed a request of yours to another agent as its own, as the cheap model judged them.",
     "ag.cap": "Up to 4 panes: {id}'s closed to make room (it keeps running)",
-    // AG-4b: the Agents tab's layouts and named tabs.
     "ag.layout": "Layout",
     "ag.l.focus": "Focus",
     "ag.l.tabs": "Tabs",
@@ -4786,11 +4621,9 @@
     "busy.pcW": "Saving the project's colour…",
     "busy.pcS": "Done: the project's colour is saved.",
     "busy.pcF": "Couldn't save the project's colour.",
-    // Issue 133: Delete project and Remove service, on the working pop-up.
     "busy.delProjW": "Deleting {name}…",
     "busy.delProjS": "Deleted {name}.",
     "busy.delProjF": "Couldn't delete {name}.",
-    // Issue 144: the Agents page's gate chip (heavy test runs take turns).
     "gate.chip": "Gate: {kind} · {who} · until {at}",
     "gate.chipWaiting": " · {n} waiting",
     "gate.kind.browser": "browser tests",
@@ -4808,10 +4641,8 @@
     "gate.endGo": "End slot",
     "gate.rowHolds": "gate: {kind}",
     "gate.rowWaits": "waits for gate: {kind}",
-    // Issue 715: a release run a person waits on, and why.
     "gate.priority": "release priority: {reason}",
     "gate.priorityWaits": "release priority, after the one ahead: {reason}",
-    // Issue 625: test boxes, browser slots on other machines.
     "gate.onBox": "on box {box}",
     "gate.anyBox": "here or on a test box",
     "gate.boxesH": "Test boxes",
@@ -4910,7 +4741,6 @@
       "It runs as its own CLI in the project: Den's tools and permission modes are coming for it.",
     "ag.rt.notInstalled": "not installed",
     "ag.rt.needsArgv": "the persona has no argv template",
-    // issue 479: a quarantined runtime copy is never started.
     "ag.rt.quarantined":
       "{name} can't start: macOS has quarantined this copy, so Den did not run it and macOS showed no warning:",
     "ag.rt.useOther": "Use another copy found:",
@@ -4923,7 +4753,6 @@
     "ag.rt.openRuntimes": "Open Settings › Runtimes",
     "ag.rt.checkAgain": "Check again",
     "ag.rt.notDone": "That didn't work",
-    // issue 171: the Edge page.
     "edge.reading": "Reading the edge…",
     "edge.tls.implicit":
       "implicit: edge.tls is not set (mkcert with a local CA, deprecated)",
@@ -4969,7 +4798,6 @@
     "edge.cert.none": "None: the included config holds the certs.",
     "edge.notConfigured": "Not configured",
     "edge.unreachable": "unreachable",
-    // Issue 455: Den's address when another server holds its port.
     "edgeAddr.busy.checkW": "Checking __DEN_TITLE__'s address…",
     "edgeAddr.busy.checkS": "Checked",
     "edgeAddr.busy.checkF": "The check didn't finish.",
@@ -5041,7 +4869,6 @@
     "edgeAddr.answers.as": "answers as {owner}",
     "edgeAddr.answers.notDen": "isn't __DEN_TITLE__",
     "edgeAddr.answers.nothing": "nothing answers",
-    // issue 171: values the pages show (value-words.js, log-history.ts).
     "val.docker.created": "created",
     "val.docker.running": "running",
     "val.docker.paused": "paused",
@@ -5102,7 +4929,6 @@
     "lg.why.noProject": "can't tell which project {name} is in",
     "lg.why.noSource": "{name} has no running container or log file",
     "lg.why.noSnapshot": "couldn't copy the container's log",
-    // issue 171: the Environments page.
     "env.recheck": "Re-check",
     "env.checking": "checking…",
     "env.note.a": "Each repo's",
@@ -5129,7 +4955,6 @@
     "env.checked": "checked {time}",
     "env.failing": "{n} failing",
     "env.nothingFailing": "nothing failing",
-    // issue 171: the Logs page.
     "lg.streams": "streams",
     "lg.cols.title": "Side by side",
     "lg.cols": "cols",
@@ -5170,7 +4995,6 @@
     "lg.aws.retry": "Retry",
     "lg.aws.failed": "login failed",
     "lg.aws.connErr": "connection error",
-    // issue 171: the Services page.
     "svc.loading": "Loading services…",
     "svc.ws.none": "No services yet.",
     "svc.ws.devManaged": "dev-managed · {path}",
@@ -5214,7 +5038,6 @@
     "svc.failed": "✗ Failed in {time}",
     "svc.closed": "Connection closed",
     "svc.openTab": "Open {url} in a new tab",
-    // issue 171: the Tests page's report pane.
     "perf.noMetrics": "No metrics captured.",
     "perf.noValues": "No metric values captured",
     "perf.noData": "No data captured.",
@@ -5260,7 +5083,6 @@
     "perf.modules": "Modules: {n}",
     "perf.started": "Started: {at}",
     "perf.finished": "Finished: {at}",
-    // issue 171: the Tests page.
     "tst.openApp": "Open app",
     "tst.openApp.link": "open app",
     "tst.idle": "idle",
@@ -5321,7 +5143,6 @@
     "tst.detached": "Detached",
     "tst.stopped": "Stopped",
     "tst.runningCmd": "running {what}…",
-    // issue 171: the Release page.
     "rel.deployTo": "deploy to:",
     "rel.target": "Deploy target",
     "rel.refresh.title": "Re-check deployed state",
@@ -5425,7 +5246,6 @@
     "rel.busy.ext": "A CD run for {repo} → {env} is already in flight",
     "rel.busy.extUnknown":
       "A CD run for {repo} is in flight; its target environment is unknown, so a new deploy is blocked",
-    // issue 171: a release status line (release-service.ts).
     "rel.st.noBranch": "could not read {branch} branch",
     "rel.st.noSource": "? no release source for {env} in {file}",
     "rel.st.versionErr": "✗ version endpoint: {error}",
@@ -5446,19 +5266,15 @@
     "rel.src.version": "version endpoint",
     "rel.src.run": "workflow run",
     "rel.src.deployment": "GitHub deployment",
-    // issue 171: the View note (view-scope.js, Environments and Release).
     "view.all": "all active projects",
     "view.one": "project {name}",
     "view.note": "Shows {what}, as the top bar's View. Change it there.",
   };
-  // The languages the UI has a catalog for, each named in itself (a name is
-  // never translated). The server's list is ui-language.ts's UI_LANGUAGES.
   var LANGUAGES = [
     { id: "en", name: "English" },
     { id: "ja", name: "日本語" },
     { id: "es", name: "Español" },
   ];
-  // The page's language: <html lang>, when a catalog for it is loaded.
   var lang = (function () {
     var l = (document.documentElement && document.documentElement.lang) || "en";
     return MESSAGES[l] ? l : "en";
@@ -5475,7 +5291,6 @@
       return n === 1 ? "one" : "other";
     }
   }
-  /** A number in the page's language (Intl.NumberFormat, its options). */
   function num(n, opts) {
     try {
       return new Intl.NumberFormat(lang, opts).format(n);
@@ -5483,7 +5298,6 @@
       return String(n);
     }
   }
-  /** The catalog's text for key (its plural form for vars.n), or null. */
   function lookup(table, key, vars) {
     if (!has(table, key)) return null;
     if (vars && typeof vars.n === "number") {
@@ -5502,11 +5316,6 @@
     });
   }
 
-  /**
-   * A held write's details lines as its Allow card shows them: a line with
-   * a key in the page's language, else as sent. The approval dialog and the
-   * bell's Allow row (its Review) both show these, so they can't differ.
-   */
   function apDetailLines(a) {
     var dk = (a && a.detailKeys) || [];
     return ((a && a.details) || []).map(function (l, i) {
@@ -5516,12 +5325,6 @@
   }
   window.denApDetailLines = apDetailLines;
 
-  /**
-   * A built-in text's words in this page's language (0.4.45): `en` is the
-   * registry's English. A built-in key whose en is word for word `en` reads
-   * the catalog; otherwise `own` (a row a distribution or plugin adds:
-   * { es: { key: text }, ja: … }, the catalogs' shape) has it, else `en`.
-   */
   function tr(key, en, own) {
     if (en == null || en === "") return en;
     if (has(MESSAGES.en, key) && MESSAGES.en[key] === en) return t(key);
@@ -5530,13 +5333,6 @@
     return en;
   }
 
-  /**
-   * A page's own static words (0.4.45): an element with data-t="key" shows
-   * t(key); data-t-attr="placeholder:key title:key" sets those attributes.
-   * The English in the HTML is the fallback (and en's words, held equal by
-   * tests/unit/server/i18n.test.ts). Runs once the page is parsed, and on
-   * any root a page passes (denShell.localize(root)).
-   */
   function localize(root) {
     var scope = root || document;
     if (!scope.querySelectorAll) return;
@@ -5562,11 +5358,7 @@
   if (!host || host.dataset.mounted) return;
   host.dataset.mounted = "1";
   var page = host.dataset.page || "";
-  // 0.4.45: the rail item lit; a page may light another of its own.
-  // Issue 482: the Terminals page's id is its rail item's ("terminal").
   var railLit = page;
-  // The page id on the body (den-page-<id>), for CSS from first paint: the
-  // Graph page is the Workspaces page's file at /graph (R22, 0.3.0-dev.32).
   if (/^[a-z0-9-]+$/.test(page) && document.body)
     document.body.classList.add("den-page-" + page);
 
@@ -5576,18 +5368,11 @@
     });
   }
 
-  // ── the kit (den-ui): the shell's markup and its hydration ───────────
-  // /den-ui-shell.js, loaded just before this script, is the kit's
-  // shell-html.js and shell-client.js as one classic script
-  // (window.DenUIShell): the top bar, the rail, the version chip and the
-  // Report button are drawn by it, from Den's registries as data.
   var DUI = window.DenUIShell;
-  /** An icon's <svg> (the kit's line drawings; a product's own markup). */
   function icon(name) {
     return DUI.icon(name);
   }
 
-  // ── registries ─────────────────────────────────────────────────────────
   var GROUPS = [];
   var NAV = [];
   function upsert(list, item) {
@@ -5602,7 +5387,6 @@
     return (a.order || 0) - (b.order || 0) || (a.id < b.id ? -1 : 1);
   }
   var ID = /^[a-z0-9][a-z0-9-]{0,39}$/;
-  /** A registration's `order`: a finite number, else 100 with a warning. */
   function orderOf(kind, x) {
     if (x.order === undefined) return 100;
     if (typeof x.order === "number" && isFinite(x.order)) return x.order;
@@ -5638,14 +5422,9 @@
   function registerNav(n) {
     if (!n || !ID.test(n.id || "") || !n.href || !n.group)
       throw new Error("a page needs an id, an href and a group");
-    // A page whose group isn't registered yet is kept, and shows when the
-    // group arrives (registerGroup re-renders). Registering a page before
-    // its group is a legitimate order (a queue, two scripts), so the
-    // warning waits until the queue has drained and a tick has passed.
     upsert(NAV, {
       id: n.id,
       label: n.label || n.id,
-      // D73: the rail's tooltip, when it says more than the label.
       tip: typeof n.tip === "string" ? n.tip : "",
       icon: n.icon || "page",
       group: n.group,
@@ -5653,7 +5432,6 @@
       href: n.href,
       badge: typeof n.badge === "function" ? n.badge : null,
       when: typeof n.when === "function" ? n.when : null,
-      // Other names the palette finds it by (R24a: "Local Dev").
       keywords: Array.isArray(n.keywords) ? n.keywords.map(String) : [],
       from: n.from || null,
     });
@@ -5661,7 +5439,6 @@
     renderRail();
   }
 
-  // ── orphans: a page or setting whose group or category never came ────
   var settled = false;
   var orphanTimer = null;
   var warnedOrphan = {};
@@ -5699,11 +5476,6 @@
     });
   }
 
-  // ── SETTINGS (R21): what the Settings page draws, row by row ──────────
-  // A category: { id, label, order, description?, from? }. A row: { id,
-  // category, label, description, keywords, scope: user|workspace|
-  // distribution, control: { type, … }, read(ctx), write?(value, ctx),
-  // keys? } (keys: the /api/settings keys it stores, for the inventory).
   var SETTING_CATS = [];
   var SETTING_ROWS = [];
   var SETTING_ID = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
@@ -5717,7 +5489,7 @@
     try {
       window.dispatchEvent(new CustomEvent("den:settings"));
     } catch (e) {
-      /* no CustomEvent: the page re-reads on its own */
+      /* empty */
     }
   }
   function registerSettingsCategory(c) {
@@ -5746,7 +5518,6 @@
       );
     if (typeof r.read !== "function")
       throw new Error('setting "' + r.id + '" needs read(ctx)');
-    // The distribution's own config is tracked: shown, never written.
     if (scope === "distribution" && r.write)
       throw new Error(
         'setting "' +
@@ -5773,10 +5544,6 @@
     settingsChanged();
   }
 
-  // ── the ⌘K palette's commands (R17, dev.20) ────────────────────────────
-  // Pages, services and apps are the palette's own (topbar.js); this holds
-  // what a page, a distribution or a plugin adds: actions, and the
-  // Settings registry's rows (kind "setting", dev.19).
   var COMMANDS = [];
   function registerCommand(c) {
     if (!c || typeof c.id !== "string" || !c.id || typeof c.run !== "function")
@@ -5801,16 +5568,8 @@
     for (var i = COMMANDS.length - 1; i >= 0; i--)
       if (COMMANDS[i].id === id) COMMANDS.splice(i, 1);
   }
-  /**
-   * Every SETTINGS row is a palette row too (kind "setting"): Enter opens
-   * the Settings page searched for it, at its category
-   * (/settings?q=<label>#<category>).
-   */
   function settingCommand(r) {
     var cat = r.category;
-    // A built-in row's palette label is in the catalogs (set.<id>); a row
-    // a distribution or a plugin adds shows its own label. The Settings
-    // search (?q=) keeps the row's own label, which that page shows.
     var key = "set." + r.id;
     var href =
       "/settings?q=" +
@@ -5837,7 +5596,6 @@
       from: r.from || null,
     });
   }
-  /** The registered commands, labels resolved (a label may be a function). */
   function commands() {
     return COMMANDS.map(function (c) {
       var label = c.label;
@@ -5860,7 +5618,6 @@
     });
   }
 
-  // ── state: what badges, when() and the pinned dots read ───────────────
   var LS = "__DEN_CLI__-shell";
   var state = {
     health: {},
@@ -5868,48 +5625,25 @@
     openLogs: 0,
     helpersRunning: 0,
     agentsNeedYou: 0,
-    // The rail's Hub link: GET /api/hub?rail=1, or null (not connected).
     hub: null,
     pins: [],
     collapsed: false,
     hidden: [],
     order: [],
-    // Issue 1444: the rail sections this person folded (group ids).
     folded: [],
-    // The runs dock (R16a): open or collapsed to its bar, and its height
-    // (0: the prototype's 170px). User prefs, like the pins.
     dock: false,
     dockHeight: 0,
-    // Whether the edge is configured (the Edge page's when): null until
-    // known, the last answer cached so the rail doesn't jump.
     edge: null,
-    // SEC-2a: who this browser is (GET /api/session `identity`): local,
-    // a signed-in device, or a GitHub login. Null until known.
     identity: null,
-    // 0.4.18: each pin's URL (svc-panel.js, from the health feed) for its
-    // Visit ↗, whether that Visit is off (down or starting: the panel's own
-    // live state), and the pin whose service panel is open.
     pinUrls: {},
     pinOff: {},
     svpOpen: null,
-    // Issue 402 (the model set on 11-18): a pin is (company, project or
-    // none, person, item). pinList is this person's pins in this install
-    // ({ item, project }, project null: none), in pin order; pinProject the
-    // project picked (the Workspace menu's model, header.js), null under
-    // All. `pins` is derived: the items in view, each once: the pins made
-    // for the project picked, or every pin under All. pinsLoaded: the
-    // server's copy has arrived.
     pinList: [],
     pinProject: null,
-    // Issue 402: pinProject is only the one active project, never picked
-    // by the person: no project selected, so pins of none show too.
     pinImplicit: false,
     pinsLoaded: false,
-    // Whether the Workspace menu's model has said which project is picked.
     pinViewKnown: false,
   };
-  // Pins made before the page knew the project picked: they take it when
-  // the menu's model arrives (issue 402, clause 2).
   var unplacedPins = [];
   try {
     var cached = JSON.parse(localStorage.getItem(LS) || "{}");
@@ -5923,7 +5657,7 @@
     if (typeof cached.dockHeight === "number")
       state.dockHeight = cached.dockHeight;
   } catch (e) {
-    /* no storage: the server's copy arrives below */
+    /* empty */
   }
   function remember() {
     try {
@@ -5941,7 +5675,7 @@
         }),
       );
     } catch (e) {
-      /* a convenience only */
+      /* empty */
     }
   }
   function setState(partial) {
@@ -5953,8 +5687,6 @@
     for (var k in partial)
       if (Object.prototype.hasOwnProperty.call(partial, k))
         state[k] = partial[k];
-    // Issue 402: a list of bare ids (an older caller) is pins for the
-    // project in view; the items in view follow the list and the project.
     if (partial && partial.pins !== undefined && partial.pinList === undefined)
       state.pinList = pinsForView(ids(partial.pins));
     state.pins = pinsInView();
@@ -5966,11 +5698,6 @@
     )
       pinsChanged();
   }
-  /**
-   * Any pin change (the rail's ×, Delete, a page's toggle, the server's
-   * prefs arriving) is one event, `den:pins` on window, and every pin
-   * toggle on the page ([data-pin-toggle]) repaints from it.
-   */
   function pinsChanged() {
     if (typeof window.dispatchEvent !== "function") return;
     var detail = { pins: state.pins.slice() };
@@ -5986,7 +5713,6 @@
     window.addEventListener("den:pins", function () {
       pinToggles(document);
     });
-  /** Every pin toggle in root: the kit's ★ "Unpin x" / ☆ "Pin x". */
   function pinToggles(root) {
     DUI.syncPinToggles(root, isPinned, lang);
   }
@@ -6006,11 +5732,6 @@
         return false;
       });
   }
-  /**
-   * Issue 402: pins as the server and older copies hold them: { item,
-   * project } (project null: none); a bare id (this browser's copy from
-   * before the tuple) is none until the server's migrated copy arrives.
-   */
   function pinTuples(list) {
     var out = [];
     (Array.isArray(list) ? list : []).forEach(function (p) {
@@ -6030,7 +5751,6 @@
     });
     return out;
   }
-  /** Whether pin `p` is one of the view's: the project picked's, or any under All. */
   function inView(p) {
     return (
       state.pinProject === null ||
@@ -6038,11 +5758,9 @@
       (state.pinImplicit && p.project === null)
     );
   }
-  /** The project a pin made now is for: none unless the person picked one. */
   function pinFor() {
     return state.pinImplicit ? null : state.pinProject;
   }
-  /** The items in view, each once, in pin order (issue 402, clauses 3 and 4). */
   function pinsInView() {
     var out = [];
     state.pinList.forEach(function (p) {
@@ -6050,13 +5768,6 @@
     });
     return out;
   }
-  /**
-   * The pins once the view's items are `items`, in that order (the
-   * Settings page's Pinned row): the view's pins of an item no longer
-   * listed go (under All, every pin of it), a new item is pinned for the
-   * project in view (none under All), and the other projects' pins stay
-   * where they were.
-   */
   function pinsForView(items) {
     var view = [];
     items.forEach(function (item) {
@@ -6077,7 +5788,6 @@
   function isPinned(id) {
     return state.pins.indexOf(id) >= 0;
   }
-  /** Pins made before the project picked was known take it now. */
   function placePins() {
     var made = unplacedPins;
     unplacedPins = [];
@@ -6098,7 +5808,6 @@
   function savePins() {
     return saveShell({ pins: state.pinList });
   }
-  /** Issue 402, clause 2: a pin made now is for the project in view, none under All. */
   function pin(id) {
     if (isPinned(id)) return;
     var made = { item: id, project: pinFor() };
@@ -6107,12 +5816,6 @@
     savePins();
     toast(t("toast.pinned", { s: id }));
   }
-  /**
-   * Issue 402, clause 5: under a project, unpinning removes that project's
-   * pin only. Under All (★ is "pinned anywhere"), it removes every pin of
-   * the item, so the toggle reads ☆, and the toast's Undo puts back
-   * exactly the pins removed.
-   */
   function unpin(id) {
     if (!isPinned(id)) return;
     var was = state.pinList.slice();
@@ -6133,7 +5836,6 @@
       t("toast.unpinnedAll", { s: id }),
       t("toast.undo"),
       function () {
-        // Each removed pin back where it was, unless it is pinned again.
         var list = state.pinList.slice();
         removed.forEach(function (p) {
           var there = list.some(function (q) {
@@ -6151,7 +5853,6 @@
       return typeof x === "string" && all.indexOf(x) === i;
     });
   }
-  /** Navigation (R21): the pages the rail hides and their order. */
   function setNavPrefs(prefs) {
     var patch = {};
     if (prefs && prefs.hidden !== undefined) patch.hidden = ids(prefs.hidden);
@@ -6159,10 +5860,6 @@
     setState(patch);
     return saveShell(patch);
   }
-  /**
-   * The pins in view, in this order (the Settings page's Pinned row): the
-   * view's pins follow the list (issue 402), the other projects' stay.
-   */
   function setPins(list) {
     setState({ pinList: pinsForView(ids(list)) });
     return savePins();
@@ -6171,13 +5868,11 @@
     setState({ collapsed: !!on });
     return saveShell({ collapsed: state.collapsed });
   }
-  /** The runs dock open or collapsed to its bar (R16a), remembered. */
   function setDock(on) {
     dockOpen = !!on;
     renderDock();
     return rememberDock();
   }
-  /** NAV pages in the rail's order: groups by order, then yours, then theirs. */
   function orderedNav() {
     var rank = function (id) {
       var i = state.order.indexOf(id);
@@ -6199,13 +5894,6 @@
     return out;
   }
   var toastTimer = null;
-  /**
-   * 0.4.45: a toast never covers a line a page marks data-toast-clear
-   * (the terminal's "To" line: who the keyboard types to). It moves up
-   * until it sits above every such line it would cover. A page may draw
-   * that line after the toast shows (issue 448: a toast up before a
-   * terminal's pane opens), so it looks again every 250 ms while it shows.
-   */
   function clearOfMarked(el, again) {
     if (!el || !el.getBoundingClientRect || !document.querySelectorAll) return;
     if (!again) {
@@ -6251,12 +5939,6 @@
       if (el.remove) el.remove();
     }, 2200);
   }
-  /**
-   * A toast with one action (AG-14.1b: Remove's Undo): the message and a
-   * small button, for `ms` (default 10 s). The action runs once, and the
-   * toast goes.
-   */
-  // Bell v6: `link` ({href, label}) adds a link after the button.
   function toastAction(msg, label, onAction, ms, link) {
     if (!document.body || !document.createElement) return null;
     var old = document.querySelector && document.querySelector(".den-toast");
@@ -6264,7 +5946,6 @@
     var el = document.createElement("div");
     el.className = "den-toast den-toast-act";
     el.setAttribute("role", "status");
-    // Hooks for tests (issue 839: never a styling class).
     el.setAttribute("data-toast", "action");
     var text = document.createElement("span");
     text.className = "den-tmsg";
@@ -6283,8 +5964,6 @@
       el.remove();
       onAction();
     });
-    // The actions in one row: beside the words when wide, under them at
-    // 480 px and below.
     var acts = document.createElement("span");
     acts.className = "den-tacts";
     acts.appendChild(b);
@@ -6299,8 +5978,6 @@
     el.appendChild(acts);
     document.body.appendChild(el);
     clearOfMarked(el);
-    // Issue 52: it stays while the pointer or focus is on it, then runs
-    // out what was left, so an Undo is never pulled from under a hand.
     var left = ms || 10000;
     var since = Date.now();
     var held = 0;
@@ -6331,30 +6008,18 @@
     return el;
   }
 
-  // ── the top layer (0.4.17): one placement for every menu ─────────────
-  // A menu shown with topShow is in the browser's top layer (a manual
-  // popover), placed by its anchor: below it, above when there's more room
-  // there, kept inside the window. No overflow or stacking ancestor can
-  // clip or cover it, and it stays where it is in the page, so the page's
-  // own click handlers still reach it. It closes when the page hides it
-  // (display: none), its anchor goes, or topHide.
   var topOpen = [];
   var TOP_MARGIN = 8;
   function topSupported(el) {
     return typeof el.showPopover === "function";
   }
-  // Without the top layer (no popover: an older iPad), a menu inside a
-  // modal dialog is fixed to the dialog, not the window: the dialog's
-  // transform (it is centred by translateY, issue 231) makes it the
-  // containing block. So after placing it, measure where it landed and
-  // take the difference off.
   function topPlace(el, anchor, opts) {
     topPlaceAt(el, anchor, opts);
     if (opts.sheet) return;
     try {
       if (el.matches(":popover-open")) return;
     } catch (e) {
-      /* no popover: measure */
+      /* empty */
     }
     var want = {
       top: parseFloat(el.style.getPropertyValue("top")),
@@ -6372,13 +6037,11 @@
     var r = anchor.getBoundingClientRect();
     var gap = opts.gap != null ? opts.gap : 4;
     el.style.maxHeight = "";
-    // 0.4.18: a bottom sheet is placed by its CSS (bottom: 0), not here.
     if (opts.sheet) {
       el.style.removeProperty("top");
       el.style.removeProperty("left");
       return;
     }
-    // 0.4.18: beside the anchor (the rail), level with a row in it.
     if (opts.side === "right") {
       var row = typeof opts.row === "function" ? opts.row() : null;
       var rr = row ? row.getBoundingClientRect() : r;
@@ -6412,7 +6075,6 @@
     var top = up ? r.top - gap - h : r.bottom + gap;
     var left = opts.align === "right" ? r.right - w : r.left;
     left = Math.max(TOP_MARGIN, Math.min(left, vw - w - TOP_MARGIN));
-    // Important, so no page or UA rule (a popover's inset) moves it.
     el.style.setProperty("top", Math.max(TOP_MARGIN, top) + "px", "important");
     el.style.setProperty("left", left + "px", "important");
   }
@@ -6436,7 +6098,7 @@
         try {
           if (!el.matches(":popover-open")) el.showPopover();
         } catch (e) {
-          /* not in the document yet: placed as fixed */
+          /* empty */
         }
       }
       var o = { el: el, anchor: anchor, opts: opts, mo: null };
@@ -6462,7 +6124,7 @@
     try {
       if (el.matches && el.matches(":popover-open")) el.hidePopover();
     } catch (e) {
-      /* already gone */
+      /* empty */
     }
     if (el.hasAttribute("data-den-top-added")) {
       el.removeAttribute("popover");
@@ -6472,7 +6134,6 @@
     el.style.removeProperty("top");
     el.style.removeProperty("left");
   }
-  /** The page hid it, or its anchor went: it's closed. */
   function topCheck(o) {
     if (
       !o.el.isConnected ||
@@ -6491,12 +6152,6 @@
   window.addEventListener("resize", topReplace);
   document.addEventListener("scroll", topReplace, true);
 
-  // ── menus (.pop, R18): the scope parts' popovers ─────────────────────
-  // A menu is { label, items: [{ heading } | { hr: true } | { label, tag?,
-  // checked?, href?, onSelect? }] }. Rows with `checked` are radios (✓ when
-  // checked). Keyboard: ↑/↓ (wrapping), Home and End move; Enter or Space
-  // picks; Escape and Tab close and give focus back to the button; a click
-  // outside closes.
   var openPop = null;
   function closeMenu(refocus) {
     if (!openPop) return;
@@ -6505,12 +6160,10 @@
     topHide(o.el);
     if (o.el.remove) o.el.remove();
     o.anchor.setAttribute("aria-expanded", "false");
-    // aria-controls names the menu only while it exists.
     o.anchor.removeAttribute("aria-controls");
     if (refocus && o.anchor.focus) o.anchor.focus();
   }
   function menuRows(pop) {
-    // An entry the kit's filter hid is not a stop.
     return Array.prototype.slice
       .call(pop.querySelectorAll(".den-mi"))
       .filter(function (r) {
@@ -6536,8 +6189,6 @@
           esc(it.heading) +
           "</div>";
       else if (it.hr) html += '<div class="den-hr" role="separator"></div>';
-      // A line of text (a notice), and an empty slot a later build fills
-      // (the user menu's Language, dev.23).
       else if (it.note != null)
         html += '<p class="den-mnote" role="status">' + esc(it.note) + "</p>";
       else if (it.slot != null)
@@ -6563,8 +6214,6 @@
             : "") +
           (it.href ? ' href="' + esc(it.href) + '"' : ' type="button"') +
           (it.title ? ' title="' + esc(it.title) + '"' : "") +
-          // With a tag, the name is "default, focus" (the tag's text would
-          // run into the label: "defaultfocus").
           (it.tag
             ? ' aria-label="' + esc(it.label + ", " + it.tag) + '"'
             : "") +
@@ -6583,8 +6232,6 @@
       }
     });
     pop.innerHTML = html;
-    // A crumb's long menu (an org's or a project's list) gets the kit's
-    // type-to-filter field (den-ui 0.7.0): Esc clears it, then closes.
     var filterField =
       anchor.dataset && anchor.dataset.scope
         ? DUI.attachMenuFilter(pop, {
@@ -6595,7 +6242,6 @@
             },
           })
         : null;
-    // Inside a modal, in it: anything outside a modal is inert.
     var host =
       (anchor.closest && anchor.closest("dialog[open]")) || document.body;
     host.appendChild(pop);
@@ -6656,16 +6302,11 @@
     closeMenu(false);
   });
 
-  /** A page's href from the NAV registry (Workspaces manages them). */
   function navHref(id) {
     for (var i = 0; i < NAV.length; i++)
       if (NAV[i].id === id) return NAV[i].href;
     return "/";
   }
-  /**
-   * The org crumb, drawn by the kit (den-ui 0.7.0): a plain label while
-   * there is one org (C4), a ▾ button with Den's own menu for two or more.
-   */
   function orgCrumb(word, value, menu, hidden) {
     return {
       id: "org-crumb",
@@ -6680,7 +6321,6 @@
     };
   }
 
-  // ── Den's own groups and pages ─────────────────────────────────────────
   [
     { id: "develop", label: "g.develop", order: 10 },
     { id: "verify", label: "g.verify", order: 20 },
@@ -6689,9 +6329,6 @@
     GROUPS.push({ id: g.id, label: g.label, order: g.order, from: null });
   });
   [
-    // Workspaces (R24a, 0.3.0-dev.35; was Local Dev): run your workspaces.
-    // Its id and route stay (prefs and links keep working); the palette
-    // still finds it as "Local Dev".
     {
       id: "local-dev",
       label: "n.workspaces",
@@ -6701,8 +6338,6 @@
       href: "/local-dev",
       keywords: ["Local Dev", "workspaces"],
     },
-    // The Graph page (R22, 0.3.0-dev.32, Ward 2026-11-05): the graph alone,
-    // full width, after Workspaces as the prototype orders them.
     {
       id: "graph",
       label: "n.graph",
@@ -6711,8 +6346,6 @@
       order: 15,
       href: "/graph",
     },
-    // The Agents tab (AG-4a-term, AG spec §5d): sessions and terminal
-    // panes, after Graph as the prototype orders them.
     {
       id: "agents",
       label: "n.agents",
@@ -6729,24 +6362,16 @@
           : null;
       },
     },
-    // D73: a plain shell in the project's folder, the same terminal pane
-    // agents use with no agent in it: a person's, signed in like the page.
-    // Issue 482: Terminals, a page of their own (/terminals), never rows
-    // in the Agents list. A click opens the one used last in the project
-    // in view, or starts one (terminalHref).
     {
       id: "terminal",
       label: "n.terminal",
       tip: "n.terminalTip",
       icon: "terminal",
       group: "develop",
-      // 0.4.45: right under Agents.
       order: 17.5,
       href: "/terminals",
       keywords: ["terminal", "shell", "console", "command line"],
     },
-    // 0.4.45: the __DEN_TITLE__ agent is off the rail: one door, the SERVER row
-    // pinned at the top of Agents, and ⌘K "Ask the <name> agent".
     {
       id: "services",
       label: "n.services",
@@ -6754,7 +6379,6 @@
       group: "develop",
       order: 20,
       href: "/services",
-      // R13: down services, from the health row's rollup, live.
       badge: function (s) {
         return s.down > 0 ? { n: s.down, bad: true, what: "down" } : null;
       },
@@ -6767,12 +6391,9 @@
       order: 30,
       href: "/logs",
       badge: function (s) {
-        // Open log streams (Den keeps no new-lines count yet).
         return s.openLogs > 0 ? { n: s.openLogs, what: "open" } : null;
       },
     },
-    // Issue 209: Verify's page ("Checks"), and the older test kinds'
-    // page while they retire.
     {
       id: "verify",
       label: "n.verify",
@@ -6805,8 +6426,6 @@
       order: 20,
       href: "/release",
     },
-    // The Edge page (PL-SPEC §10): only once /api/edge says the edge is
-    // configured (state.edge, from /api/edge?probe=1 below).
     {
       id: "edge",
       label: "n.edge",
@@ -6833,7 +6452,6 @@
       from: null,
     });
   });
-  // The Settings page (R21): every setting, from the SETTINGS registry.
   var SETTINGS = {
     id: "settings",
     label: "n.settings",
@@ -6841,25 +6459,7 @@
     href: "/settings",
   };
 
-  // ── the frame ──────────────────────────────────────────────────────────
-  // The top bar after the scope, in the prototype's order (dev.20): the ⌘K
-  // search field (R5), then .chips: status (R6), Runs (R7), the sudo ask (R8),
-  // What's new (R9) and ◐ ▾ (R10, appearance.js fills #den-user). The
-  // chips start neutral ("Checking…", "Runs"; the sudo chip hidden) and topbar.js
-  // paints them: a cold load never shows a partial red.
-  // Den's own parts of the bar, in the kit's slots: the scope breadcrumb
-  // and the ⌘K search field (start), the status, Runs and sudo chips (the
-  // right group's start), the bell and ◐ ▾ (after Report). The chips start
-  // neutral ("Checking…", "Runs"; the sudo chip hidden) and topbar.js
-  // paints them: a cold load never shows a partial red.
   var slotStart =
-    // The prototype's scope breadcrumb (R4): / COMPANY <org> / PROJECT
-    // <ws> ▾ / ENV <env> ▾, drawn by the kit (den-ui 0.7.0); each ▾ opens
-    // Den's own menu (openMenu). The org is a static label while there is
-    // one org (ORG-SPEC C4) and hidden until header.js knows it; the
-    // project part is hidden until header.js knows the projects. #env-sel
-    // stays as the env's value (pages read it and listen for its change):
-    // the Env menu drives it.
     DUI.scopeHtml({
       label: t("scope"),
       crumbs: [
@@ -6883,7 +6483,6 @@
       after:
         '<select id="env-sel" hidden aria-hidden="true" tabindex="-1"><option value="local">local</option></select>',
     }) +
-    // The ⌘K search field (R5), the kit's; ⌘K opens the palette (topbar.js).
     DUI.searchHtml({ lang: lang });
   var slotEnd =
     '<button type="button" class="den-chip" id="den-status" aria-haspopup="dialog" aria-expanded="false" aria-busy="true">' +
@@ -6894,18 +6493,12 @@
     '<span class="den-dot off" aria-hidden="true"></span><span class="den-n den-lbl-l">' +
     esc(t("runs.title")) +
     "</span></button>" +
-    // LK-0: shown only while a run waits for the admin password (topbar.js).
     '<button type="button" class="den-chip" id="den-lock" aria-haspopup="dialog" aria-expanded="false" hidden>' +
     '<span class="den-lock-ic" aria-hidden="true">🔑</span><span class="den-lbl-l">' +
     esc(t("lock.waiting")) +
     "</span></button>";
-  // NT-3: the bell, the kit's (bell.js paints its count and fills its
-  // panel).
   var slotBell = DUI.bellButtonHtml({ label: t("bell.title") });
   host.className = "den-shell";
-  // The kit draws the frame: skip link, top bar (☰, brand, Den's slots,
-  // Report · bell · version · ◐ ▾ in that order, UK-3), and the rail, its
-  // entries drawn from the registries (railModel) once the page is up.
   host.innerHTML = DUI.shellHtml({
     product: { name: "__DEN_CLI__", title: "__DEN_TITLE__" },
     lang: lang,
@@ -6914,7 +6507,6 @@
       start: slotStart,
       end: slotEnd,
       bell: slotBell,
-      // ◐ ▾, the kit's (appearance.js gives its menu and takes the pick).
       account:
         '<span class="den-user" id="den-user">' +
         DUI.appearanceButtonHtml({
@@ -6924,15 +6516,9 @@
         "</span>",
     },
   });
-  // The rail is drawn by renderRail from the registries (below).
   var nav = host.querySelector(".den-rail");
   nav.innerHTML = "";
 
-  // ── the scope parts (R4) ───────────────────────────────────────────────
-  // Each part's menu comes from its model, set by header.js: setOrgs (the
-  // org menu, only with two or more orgs), setWorkspaces (the view scope),
-  // and the env from #env-sel's options. Choosing never starts, stops or
-  // routes anything: the callbacks only store a preference.
   var scopeMenus = {
     org: null,
     ws: null,
@@ -6959,7 +6545,6 @@
     var m = scopeMenus[kind];
     return typeof m === "function" ? m() : m;
   }
-  // The kit's crumbs (den-ui 0.7.0): a ▾ opens Den's own menu.
   DUI.hydrateScope(host, {
     onOpen: function (key, b) {
       openMenu(b, scopeMenu(key));
@@ -6983,7 +6568,6 @@
     btn.querySelector(".den-vn").textContent = value;
     if (title != null) btn.title = title;
   }
-  /** The Env part's value: what #env-sel holds now. */
   function syncEnv() {
     var sel = document.getElementById("env-sel");
     if (sel) setValue(document.getElementById("env-btn"), sel.value);
@@ -6991,10 +6575,6 @@
   var envSel = document.getElementById("env-sel");
   if (envSel) envSel.addEventListener("change", syncEnv);
 
-  /** One org: "/ ORG <title>" as a static label, no ▾ (C4). */
-  // 0.4.45: the crumb's word. Company for an org of Den's own config;
-  // "Repo owner" when none is configured and the orgs are only the repos'
-  // GitHub owners (a GitHub org isn't a company).
   var orgWord = "k.org";
   function paintOrgWord(el) {
     var k = el && el.querySelector && el.querySelector(".den-k");
@@ -7022,11 +6602,6 @@
     if (sep && sep.classList.contains("den-org-sep")) sep.hidden = false;
     return true;
   }
-  /**
-   * The orgs that own workspaces (ORG-1b plugs /api/orgs in here). Fewer
-   * than two: the static label (C4). Two or more: an Org ▾ menu; picking
-   * one calls onSelect(id) and fires `den:org` on window. No backend.
-   */
   function setOrgs(orgs, current, onSelect) {
     var list = (Array.isArray(orgs) ? orgs : []).filter(function (o) {
       return o && o.id;
@@ -7085,7 +6660,7 @@
                   new CustomEvent("den:org", { detail: { id: o.id } }),
                 );
               } catch (e) {
-                /* no CustomEvent: the callback has it */
+                /* empty */
               }
             },
           };
@@ -7094,22 +6669,10 @@
     };
     return true;
   }
-  /**
-   * The Workspace part: { label, title, items: [{ value, label, checked,
-   * focused, title? }], onSelect(value) }. "All active" and the active
-   * workspaces, the focused one (model.focus, the CLI default) marked; then
-   * a link to manage them. onSelect(value, focus): choosing a workspace
-   * also makes it the CLI default (header.js).
-   */
-  // Every workspace's name, from the Workspace menu's model (header.js).
   var workspaceNameList = [];
   function workspaceNames() {
     return workspaceNameList.slice();
   }
-  /**
-   * Issue 168: the top bar's project chip carries the project's colour, a
-   * dot beside its name (never colour alone); none under All active.
-   */
   function paintProjectColour(btn, colour) {
     var vn = btn.querySelector(".den-vn");
     var dot = btn.querySelector(".den-pc");
@@ -7125,7 +6688,6 @@
     }
     dot.setAttribute("data-pc", colour);
   }
-  /** Issue 168: every project's colour, from the last setWorkspaces. */
   var projectColourMap = {};
   function setWorkspaces(model) {
     var coloursWere = JSON.stringify(projectColourMap);
@@ -7133,18 +6695,14 @@
       model && model.colours && typeof model.colours === "object"
         ? model.colours
         : {};
-    // Issue 168: what wears a project's colour repaints (the bell's
-    // headings, the Agents page).
     if (JSON.stringify(projectColourMap) !== coloursWere)
       try {
         window.dispatchEvent(new CustomEvent("den:project-colours-shown"));
       } catch (e) {
-        /* no CustomEvent */
+        /* empty */
       }
     workspaceNameList =
       model && Array.isArray(model.names) ? model.names.slice() : [];
-    // Issue 402: the project picked (null under All): the rail and every
-    // ☆/★ read its pins, and a pin made now is for it (a repaint only).
     var pinProject =
       model && typeof model.pinProject === "string" ? model.pinProject : null;
     var pinImplicit = !!(model && model.pinImplicit === true && pinProject);
@@ -7180,12 +6738,9 @@
       items.push({
         label: it.label,
         checked: !!it.checked,
-        // Issue 897: no "CLI default" tag: picking a project sets it.
         title: it.title || null,
         onSelect: function () {
           if (typeof model.onSelect !== "function") return;
-          // The workspace in view still becomes the CLI default when it
-          // isn't one; picking what is both already does nothing.
           if (it.checked && (it.value === "all" || it.value === model.focus))
             return;
           model.onSelect(it.value, model.focus || null, !!it.checked);
@@ -7209,12 +6764,6 @@
             : " off";
     return '<span class="den-dot' + cls + '" aria-hidden="true"></span>';
   }
-  /**
-   * 0.4.18: a pin's Visit ↗: none without a URL, greyed out while it is
-   * down. Down is the service panel's live state (pinOff), the same as its
-   * dot, so it holds for a pin outside the View too; the rail's rollup
-   * only without it.
-   */
   function pinVisit(id) {
     var url = state.pinUrls && state.pinUrls[id];
     if (!url) return "";
@@ -7222,7 +6771,6 @@
     var down = Object.prototype.hasOwnProperty.call(off, id)
       ? !!off[id]
       : state.health[id] === "down";
-    // D27: a real link (never popup-blocked, as window.open was in Safari).
     var live = !down && /^https?:\/\//i.test(url);
     return (
       '<a class="den-pvisit" tabindex="-1" data-visit="' +
@@ -7240,7 +6788,6 @@
       '"><span aria-hidden="true">↗</span></a>'
     );
   }
-  /** A pin's Visit ↗ clicked: true when the link opens by itself. */
   function visitPin(b) {
     if (b.getAttribute("aria-disabled") === "true" || !b.hasAttribute("href")) {
       toast(t("svp.notRunning"));
@@ -7248,7 +6795,6 @@
     }
     return true;
   }
-  // 0.4.18: the service panel (svc-panel.js registers it).
   var servicePanel = null;
   function setServicePanel(p) {
     servicePanel = p && typeof p.open === "function" ? p : null;
@@ -7257,10 +6803,6 @@
     var repo = id.split("/")[0];
     return "/services#repo-" + encodeURIComponent(repo);
   }
-  /**
-   * D73: the rail's Terminals, in the project in view when there is one.
-   * Issue 482: on the Terminals page itself (/terminals?terminal=1).
-   */
   function terminalHref() {
     var ws = "";
     try {
@@ -7273,11 +6815,6 @@
       "/terminals?terminal=1" + (ws ? "&project=" + encodeURIComponent(ws) : "")
     );
   }
-  /**
-   * The rail as the kit's data (shellHtml's nav, groups and foot): the
-   * pins, then the NAV registry by GROUPS, then Hub, Settings and who
-   * this browser is. The kit draws it (railHtml) with its collapse toggle.
-   */
   function railModel() {
     var groups = [];
     var entries = [];
@@ -7285,12 +6822,6 @@
     if (shown.length) {
       groups.push({ id: "pinned", label: t("g.pinned") });
       shown.forEach(function (p) {
-        // 0.4.18: the row (named by the id alone) opens the service's
-        // panel in place (svc-panel.js); it is still the link to
-        // Services, so ⌘-click and middle-click open that in a new
-        // tab. Delete unpins it. Visit ↗ beside it opens the service's
-        // URL, out of the tab order: the panel's first button is the
-        // keyboard's Visit. Unpin is in the panel's footer.
         entries.push({
           id: "pin-" + p,
           group: "pinned",
@@ -7299,7 +6830,6 @@
           lead: healthDot(p),
           mono: true,
           pin: p,
-          // Issue 307: the kit's SERVICE tag at the row's end.
           kind: "service",
           after: pinVisit(p),
           attrs: {
@@ -7345,7 +6875,6 @@
       nav: entries,
       groups: groups,
       foot: foot,
-      // Settings, then the account entry: the kit's (den-ui 0.7.0).
       settings: {
         href: SETTINGS.href,
         label: t(SETTINGS.label),
@@ -7358,14 +6887,6 @@
     };
   }
 
-  /**
-   * The rail's Hub link, above Settings. It opens the company's page on
-   * Hub in this tab (D51: a plain link, so ⌘-, Ctrl- and middle-click
-   * still give a new one), with a count of what waits on the person
-   * (whoami's unread). A token Hub
-   * rejects, or a role it forbids, greys it, and it goes to Settings ›
-   * Hub, which says what to do.
-   */
   function hubTarget(u) {
     try {
       var x = new URL(u);
@@ -7380,18 +6901,9 @@
       return "";
     }
   }
-  /**
-   * Where Hub is, for the rail and ⌘K (D51): null when no Hub is set up;
-   * else `href` (Hub, opened in this tab) or, when it can't be opened,
-   * `why` (D49's reason, for ⌘K) and `off` (the rail's, as den-ui data);
-   * the item is greyed and goes to Settings › Hub.
-   */
   function hubLink() {
     var h = state.hub;
     if (!h || !h.configured) return null;
-    // Configured: always there. Connected, it opens Hub; otherwise it is
-    // greyed, goes to Settings › Hub and says why (D49: a Hub that
-    // vanished from the rail left no way across).
     var href =
       h.state === "connected"
         ? hubTarget(h.teamUrl || "") || hubTarget(h.url || "")
@@ -7406,8 +6918,6 @@
         bad_config: "hub.railBadConfig",
       }[h.state] ||
       (h.state === "connected" ? "hub.railBadUrl" : "hub.railUnreachable");
-    // Issue 326: the rail's reason as data (den-ui's `off`): the kit
-    // words it. `why` is ⌘K's longer sentence.
     var off =
       {
         rejected: "reconnect",
@@ -7422,11 +6932,7 @@
     var h = state.hub;
     var link = hubLink();
     if (!link) return null;
-    // Issue 307: data only. The label is the company it opens (else
-    // Hub's name) and the kind is "hub": the kit words the tooltip and
-    // the name ("Acme Co · Hub", a count "3 waiting" after it).
     var label = h.team || t("hub.rail");
-    // Off: greyed by the kit, which says why from `off` (issue 326).
     if (!link.href)
       return {
         id: "hub",
@@ -7451,17 +6957,6 @@
     };
   }
 
-  /**
-   * SEC-2a: the rail foot's account entry (the kit's, den-ui 0.7.1), last
-   * in the rail's foot, opening Settings › Access. Who is signed in, as
-   * data: this browser's GitHub sign-in ({ name, login }), else, on a
-   * local browser on this machine only, the install owner's GitHub
-   * identity (/api/session's identity.owner) with its role. A browser
-   * signed in with a link or a code is never shown as the owner. The kit draws the name over @login, and @login alone when the name is
-   * just the login (issue 656; a role only in an
-   * account menu's header). With no GitHub identity at all, the kit's own
-   * word for this computer. Never device words.
-   */
   function accountModel() {
     var id = state.identity;
     if (!id) return null;
@@ -7471,11 +6966,6 @@
         : id.kind === "local" && id.owner && id.owner.login
           ? id.owner
           : null;
-    // Issue 406: GitHub has no name: Hub's, when Hub's login is the same one.
-    // Issue 1210: never for the fixture person (via "fixture"): its login is
-    // invented, and a match would show a real person's name on a test
-    // install. kind "github" with via "fixture" is display only: no
-    // decision anywhere reads this identity as a GitHub sign-in.
     var h = state.hub;
     var hubName =
       gh &&
@@ -7488,8 +6978,6 @@
       h.login.toLowerCase() === String(gh.login).toLowerCase()
         ? h.name
         : undefined;
-    // Issue 656: a name that is just the login is no name (the kit's
-    // rule): the entry is @login alone, never the login twice.
     var realName = function (n) {
       return n && !DUI.sameAsLogin(n, gh.login) ? n : undefined;
     };
@@ -7508,7 +6996,6 @@
       attrs: { "data-ident": id.kind },
     });
   }
-  /** What GET /api/session said about this browser: the chip, and a toast once after a sign-in. */
   function applyIdentity(b) {
     if (!b || !b.identity) return;
     var was = state.identity;
@@ -7523,11 +7010,6 @@
       );
   }
 
-  // The kit's hydration of the rail and the ☰ drawer (shell-client.js):
-  // one tab stop (the current page); ↑/↓, Home and End move within the
-  // rail; Delete unpins a pinned row; the collapse toggle; below 720px
-  // the rail is a modal drawer behind ☰ (the top bar, the page and the
-  // runs dock inert behind it; Escape, the scrim or ☰ close it).
   var shellUi = DUI.hydrateShell(host, {
     lang: lang,
     onCollapse: function (next) {
@@ -7537,7 +7019,6 @@
     onUnpin: function (id) {
       unpin(id);
     },
-    // Issue 1444: the folded sections are this person's shell setting.
     folds: {
       get: function () {
         return state.folded;
@@ -7558,15 +7039,12 @@
       return !!openPop;
     },
   });
-  /** The rail from the registries and the state, drawn by the kit. */
   function renderRail(force) {
     if (!nav || !shellUi) return;
     shellUi.paint(DUI.railHtml(railModel()), force);
   }
-  // Den's own clicks in the rail (the kit handles the collapse toggle).
   nav.addEventListener("click", function (e) {
     var tgt = e.target;
-    // D73: the rail's Terminal opens in the project in view (?ws=).
     var term = tgt && tgt.closest ? tgt.closest('[data-nav="terminal"]') : null;
     if (term) term.setAttribute("href", terminalHref());
     var v = tgt && tgt.closest ? tgt.closest("[data-visit]") : null;
@@ -7574,8 +7052,6 @@
       if (!visitPin(v)) e.preventDefault();
       return;
     }
-    // 0.4.18: a plain click (or Enter) on a pinned row opens its panel;
-    // ⌘/Ctrl-, Shift- and middle-click keep the link (Services).
     var sp = tgt && tgt.closest ? tgt.closest("[data-svpanel]") : null;
     if (
       sp &&
@@ -7593,9 +7069,7 @@
     }
   });
 
-  /** The body's classes from the state: collapsed, reports off. */
   function applyState() {
-    // FB (den#81): reports off hides every Report button, the injected too.
     document.documentElement.classList.toggle(
       "den-report-off",
       !!state.reportOff,
@@ -7605,8 +7079,6 @@
       document.body.classList.toggle("den-rail-collapsed", !!state.collapsed);
   }
 
-  // FB (den#81): ⌘⇧F (Ctrl+Shift+F) opens Report an issue from anywhere,
-  // over an open dialog too.
   document.addEventListener(
     "keydown",
     function (e) {
@@ -7623,21 +7095,12 @@
     },
     true,
   );
-  // The version chip (the kit's) opens What's new (header.js).
   var chip = document.getElementById("version-pill");
   if (chip)
     chip.addEventListener("click", function () {
       if (typeof window.openChangelog === "function") window.openChangelog();
     });
 
-  // ── the page header (R20, 0.3.0-dev.32) ──────────────────────────────
-  // One h1 per page, the page's own (the brand is not a heading). A page
-  // whose content has none gets the prototype's page header (.ph): the h1,
-  // named from its rail entry or its <title> ("__DEN_TITLE__ · Services" →
-  // Services), and a 13px muted sub line with the scope ("org / ws / env",
-  // kept in step with the top bar's scope). A page adds its primary action
-  // with denShell.pageHeader().act and its tabs below it with .tabs (both
-  // empty until a page fills them). Settings and Edge draw their own.
   var ph = null;
   function scopeText() {
     var parts = [];
@@ -7703,27 +7166,11 @@
         attributeFilter: ["hidden"],
       });
   }
-  // ── tabs: the WAI-ARIA tabs pattern, one helper (0.3.0-dev.33) ────────
-  // Every page tablist (a page header's tabs) is wired here: one tab stop (the selected tab is tabindex 0, the rest
-  // -1); ←/→ move and wrap, Home and End go to the ends, and each selects
-  // as it moves (automatic activation); a click selects. Each tab has
-  // aria-controls naming its role=tabpanel, which has aria-labelledby back
-  // to the tab, and only the selected tab's panel shows.
   var tabSeq = 0;
   function tabIdOf(el, stem) {
     if (!el.id) el.id = "den-" + stem + "-" + ++tabSeq;
     return el.id;
   }
-  /**
-   * Wire `list` (an element with role=tablist) as tabs. opts:
-   *   panelOf(tab)    its panel (default: the element its aria-controls
-   *                   names)
-   *   onSelect(tab)   after a tab is selected (by click or key)
-   *   selected        the tab (or its index) to select first (default:
-   *                   the one with aria-selected="true", else the first)
-   * Returns { select(tabOrIndex, focus?), selected(), tabs() }. Wiring the
-   * same list again replaces the old wiring.
-   */
   function wireTabs(list, opts) {
     opts = opts || {};
     if (!list) return null;
@@ -7819,12 +7266,6 @@
     list._denTabs = api;
     return api;
   }
-  /**
-   * The page header's tabs, made only when a page asks (no empty stub):
-   * spec { label, tabs: [{ id, label, panel }], selected?, onSelect? }.
-   * A .ptabs tablist below the header, wired by wireTabs; each panel is
-   * the page's own element. Asked again, the old tablist is replaced.
-   */
   function pageTabs(spec) {
     if (!ph || !spec || !Array.isArray(spec.tabs)) return null;
     if (ph.tabs) ph.tabs.remove();
@@ -7858,14 +7299,6 @@
       },
     });
   }
-  /**
-   * The page header (R20): { el, h1, sub, act, tabs }, or null on a page
-   * that draws its own. setSub(text) fixes the sub line (null: the scope
-   * again); setScope({ ws?, env? }) keeps the scope line but names the
-   * workspace or env the page shows (Workspaces and Graph show one
-   * workspace, locally); a page shows .act by filling it and unhiding it,
-   * and tabs with tabs(spec) (pageTabs: made only then).
-   */
   function pageHeader() {
     if (!ph) return null;
     return {
@@ -7889,8 +7322,6 @@
     document.addEventListener("DOMContentLoaded", ensurePageHeader);
   else ensurePageHeader();
 
-  // Skip to content: the page's <main id="den-content">, its one main
-  // landmark (each page wraps its content in it).
   var skip = host.querySelector(".den-skip");
   if (skip)
     skip.addEventListener("click", function (e) {
@@ -7901,12 +7332,6 @@
       el.focus();
     });
 
-  // The browser-tab icon is the active theme's (dev.22), set here. A page
-  // comes with the kit's icons (issue 644's head snippet: Den's default
-  // theme's own), which this replaces. Until appearance.js knows the theme
-  // (it calls setFavicon with the versioned URL for the mode it draws in,
-  // again on every theme or mode change), the bare route serves the
-  // active theme's, never cached.
   function setFavicon(href) {
     var links = document.querySelectorAll('link[rel~="icon"]');
     var link = document.getElementById("den-favicon");
@@ -7929,48 +7354,6 @@
   applyState();
   renderRail();
 
-  // ── the runs dock (R16, 0.3.0-dev.30) ──────────────────────────────────
-  // One output dock for every page, at the foot of the content column
-  // (the prototype's grid area `dock`). A bar: "Runs", the run tabs (mono
-  // 12, a dot that pulses while running) and Show/Hide runs; open, a 170px
-  // <pre> with the selected run's output. It replaces the pages' own output
-  // panes: every run a page starts is a tab here, through denShell.runs.
-  //
-  //   runs.add(id, label, opts)     a tab (no change to its state if it
-  //                                 exists, beyond what opts set)
-  //   runs.start(id, label, opts)   add + running + selected; the dock
-  //                                 stays as it is unless opts.open: true
-  //                                 (R16a); opts.select: false keeps the
-  //                                 selection
-  //   runs.append(id, text, cls?, { key }?)  one line (cls: cmd, err, warn,
-  //                                 done-ok, done-fail, ok, phase); a `key`
-  //                                 replaces that line in place (progress)
-  //   runs.finish(id, { ok })       stops the pulse; ok false is an error.
-  //                                 A run with opts.doneLine (the default
-  //                                 for new callers) gets "✓ done in {s}s"
-  //   runs.set(id, { label, running, error, actions })
-  //   runs.select(id, { open }) (opens only with open: true),
-  //   runs.clear(id), runs.remove(id)
-  //   runs.show(), hide(), toggle(), isOpen(), has(id), list(), selected(),
-  //   runs.text(id), running(), onChange(fn)
-  //   runs.scope({ ws } | null)     only that workspace's runs show, with
-  //                                 an "All runs" toggle in the bar (R24e)
-  //
-  // opts: closable (default true: a × on the tab), onClose(id) (the page
-  // decides; else the tab goes), onSelect(id), onClear(id), max (lines
-  // kept, 0 = all), actions [{ id, label, title?, run(id) }] (buttons in
-  // the bar for the selected run, e.g. Stop), doneLine, ws (the workspace
-  // or workspaces it ran in, added to the ones it has).
-  //
-  // The bar carries Copy and Clear for the selected run (the panes had
-  // them). R16a (Ward QA 2026-11-05): the dock starts collapsed to its bar.
-  // Open/closed and its height are user prefs (/api/settings `shell.dock`,
-  // `shell.dockHeight`, mirrored with the rest of the shell's prefs for the
-  // first paint), so they survive navigation and reloads, per user. A run
-  // starting never opens it: its tab appears and the Runs chip pulses. Only
-  // the engineer opens it: Show runs, the Runs chip, a tab click, or a page
-  // action whose whole point is output (runs.start/select with open: true).
-  // Drag the dock's top edge to resize it, 60px to half the window.
   var SS_LAST_RUN = "__DEN_CLI__-last-run";
   var RUNS = [];
   var runSel = null;
@@ -7979,7 +7362,6 @@
   var dockH = state.dockHeight >= 60 ? state.dockHeight : DOCK_H;
   var runSeqId = 0;
   var runListeners = [];
-  /** At most half the window (R16a); at least 60px. */
   function dockCap(h) {
     var max = Math.max(60, Math.floor((window.innerHeight || 800) * 0.5));
     return Math.round(Math.max(60, Math.min(h, max)));
@@ -7996,7 +7378,6 @@
       document.body.appendChild(dock);
   }
   placeDock();
-  // After the page's content (the foot of the column), once it's parsed.
   if (document.readyState === "loading")
     document.addEventListener("DOMContentLoaded", placeDock);
 
@@ -8004,10 +7385,6 @@
     for (var i = 0; i < RUNS.length; i++) if (RUNS[i].id === id) return RUNS[i];
     return null;
   }
-  // R24e (0.3.0-dev.35): a page showing one workspace scopes the dock to
-  // it (runs.scope({ ws })): only runs started in that workspace show, and
-  // "All runs" (aria-pressed) shows every one. A run's workspaces are what
-  // its page tagged it with (opts.ws); a run with none always shows.
   var runScope = null;
   var runAll = false;
   function inScope(r) {
@@ -8028,22 +7405,20 @@
       try {
         fn();
       } catch (e) {
-        /* a listener's problem */
+        /* empty */
       }
     });
     try {
       window.dispatchEvent(new CustomEvent("den:runs"));
     } catch (e) {
-      /* no CustomEvent */
+      /* empty */
     }
   }
-  /** Open/closed changed by the engineer: the pref follows. */
   function rememberDock() {
     if (state.dock === dockOpen) return Promise.resolve(true);
     state.dock = dockOpen;
     return saveShell({ dock: dockOpen });
   }
-  /** The server's prefs arrived: the dock follows them. */
   function dockFromPrefs() {
     var h = state.dockHeight >= 60 ? state.dockHeight : DOCK_H;
     if (dockOpen === (state.dock === true) && h === dockH) return;
@@ -8087,7 +7462,6 @@
     }
   }
 
-  // The bar: redrawn on any run's state change (not on every line).
   function barHtml() {
     var sel = selectedRun();
     var shown = visibleRuns();
@@ -8161,10 +7535,6 @@
       "<b>" +
       esc(t("runs.title")) +
       "</b>" +
-      // A tablist only while it holds tabs: an empty one ("No runs") is
-      // a tablist with no tab, which screen readers announce as broken
-      // (0.3.0-dev.34, a consumer's finding). The bar redraws on any run's
-      // state change, so the first tab brings the role back.
       '<div class="den-runs-l"' +
       (shown.length
         ? ' role="tablist" aria-label="' + esc(t("runs.title")) + '"'
@@ -8173,7 +7543,6 @@
       tabs +
       "</div>" +
       (acts ? '<span class="den-dock-acts">' + acts + "</span>" : "") +
-      // (No runs at all: nothing to filter, no toggle.)
       (runScope && RUNS.length
         ? '<button type="button" class="den-ib" data-dock="all" aria-pressed="' +
           (runAll ? "true" : "false") +
@@ -8287,7 +7656,6 @@
       out.remove();
       shownRun = null;
     } else if (out && selectedRun() !== shownRun) fillOut();
-    // Keep focus on what had it (a redraw replaces the bar's buttons).
     if (focusSel) {
       var back =
         bar.querySelector('[data-rsel="' + focusSel + '"]') ||
@@ -8331,7 +7699,6 @@
       };
       RUNS.push(r);
     } else if (label != null) r.label = String(label);
-    // The workspaces it ran in (R24e): every one a page tagged it with.
     [].concat(opts.ws == null ? [] : opts.ws).forEach(function (w) {
       if (w && r.ws.indexOf(String(w)) < 0) r.ws.push(String(w));
     });
@@ -8350,7 +7717,6 @@
     if (opts.error !== undefined) r.error = !!opts.error;
     return r;
   }
-  /** Running on or off; when it last ran and ended (a page's last-run column). */
   function markRunning(r, on) {
     if (on && !r.running) {
       r.ranAt = Date.now();
@@ -8385,8 +7751,6 @@
         if (shownRun === r) shownRun = null;
       }
       if (opts.select !== false) runSel = r.id;
-      // R16a: a run starting never opens the dock; open: true is for an
-      // action whose whole point is output (e.g. a service's Logs).
       if (opts.open === true) {
         dockOpen = true;
         rememberDock();
@@ -8516,10 +7880,6 @@
         };
       });
     },
-    /**
-     * Scope the dock to one workspace's runs (R24e), or null for every
-     * run. "All runs" in the bar lifts it until the scope changes.
-     */
     scope: function (o) {
       var ws = o && o.ws ? String(o.ws) : null;
       if ((runScope && runScope.ws) === ws) return;
@@ -8634,8 +7994,6 @@
           .catch(function () {});
       }
     });
-    // The run tabs: one tab stop; ←/→, Home and End move (and select);
-    // Delete closes a closable run.
     dock.addEventListener("keydown", function (e) {
       var tab = e.target && e.target.closest && e.target.closest("[data-rsel]");
       if (!tab) return;
@@ -8667,8 +8025,6 @@
       var to = dock.querySelector('[data-rsel="' + shown[next].n + '"]');
       if (to) to.focus();
     });
-    // Drag the top edge to resize (Local Dev's handle): 60px to half the
-    // window (R16a), remembered (shell.dockHeight).
     var drag = null;
     dock.addEventListener("mousedown", function (e) {
       if (!e.target.closest || !e.target.closest(".den-dock-grip")) return;
@@ -8699,25 +8055,6 @@
   }
   renderDock();
 
-  // ── Errors people can see and act on (R26c, R26d, MD-2; dev.38) ───────
-  // denShell.api(method, url, body?, opts?) is the one client path for a
-  // call: it resolves with the data (JSON, else text) or throws a typed
-  // error (name "DenApiError": status, code, requestId, method, url,
-  // network, data, retry). The server's errors are { ok: false, error,
-  // code, requestId } (R26b); a 200 with ok:false is an error too. One a
-  // page doesn't catch becomes a toast: the message, the request id,
-  // Retry and Copy details.
-  //
-  // Every same-origin fetch that fails at the network level (the server
-  // stopped or is restarting) raises the banner "Den's server isn't
-  // responding — retrying"; it probes /api/server-info with backoff and
-  // clears itself when the server answers. Meanwhile `den:server` (detail
-  // { up }) fires on window and the status chip reads unknown.
-  //
-  // Banners sit at the top of the page's content (the prototype's
-  // .note-banner): the unreachable one. (A newer engine on disk, MD-2, is
-  // the update pill's: the server fills data-engine-stale on #den-shell;
-  // header.js's server-info poll calls setEngine.)
   function apiError(message, o) {
     var e = new Error(message);
     e.name = "DenApiError";
@@ -8781,7 +8118,6 @@
               : typeof data === "string" && data.trim()
                 ? data.trim().slice(0, 300)
                 : t("api.failed", { what: what }) + " (" + r.status + ")";
-          // SEC-1: a sign-in refusal in the page's language, with its command.
           if (
             data &&
             data.code === "signin_required" &&
@@ -8794,8 +8130,6 @@
                 : t("err.signin.terminal")) +
               (cmd ? ". " + t("err.signin.lead", { cmd: cmd[1] }) : "");
           } else if (data && data.code === "signin_required") {
-            // 0.4.71: a write from a page with no session: the one line
-            // (and the banner's Sign in), never a silent failure.
             msg = t("shell.signin.line");
             signinBanner({ signedIn: false, csrf: null });
           }
@@ -8824,7 +8158,6 @@
       },
     );
   }
-  /** The text "Copy details" puts on the clipboard (no stack, no body). */
   function errorDetails(err) {
     return [
       "Den " + (versionText() || "unknown"),
@@ -8849,7 +8182,6 @@
     return Promise.resolve();
   }
   var errToastTimer = null;
-  /** An error toast: message, request id, Retry, Copy details, ×. */
   function errorToast(err) {
     if (!document.body || !document.createElement) return;
     var old = document.querySelector && document.querySelector(".den-toast");
@@ -8931,7 +8263,6 @@
       errorToast(r);
     });
 
-  // Banners (.note-banner): at the top of the page's content.
   var BANNERS = {};
   function bannerHost() {
     var main =
@@ -8945,7 +8276,6 @@
       box.setAttribute("aria-live", "polite");
     }
     if (main.firstChild !== box) main.insertBefore(box, main.firstChild);
-    // A page whose content is already inset (edge, settings) needs none.
     var pad = 0;
     try {
       pad = parseFloat(getComputedStyle(main).paddingLeft) || 0;
@@ -8955,7 +8285,6 @@
     box.classList.toggle("den-banners-inset", pad >= 12);
     return box;
   }
-  /** Show (or replace) banner `id`: { title?, text, action?: { label, run } }. */
   function showBanner(id, b) {
     BANNERS[id] = b;
     paintBanners();
@@ -9057,13 +8386,6 @@
     true,
   );
 
-  // MD-2: the engine on disk is not the one this server runs: a new
-  // version of Den is installed. The shared update pill (den-ui,
-  // /kit/update-pill.js) offers it over the top bar. Reload restarts Den's
-  // server in place (Restart Den, D64: the working pop-up waits for the
-  // new server), then reloads the page so it runs the new version. With
-  // unsaved text in a composer or form, Reload asks first. "Not now" holds
-  // for that version in this tab (sessionStorage), on every page.
   var UPD_SS = "den.update.dismissed";
   var upd = { pill: null, version: null, want: null, loading: null };
   function updDismissed(v) {
@@ -9073,7 +8395,6 @@
       return false;
     }
   }
-  /** Typed text a reload would lose: a composer's or a form's. */
   function unsavedText() {
     var els = document.querySelectorAll(
       "textarea:not(.xterm-helper-textarea), form input, [contenteditable='true']",
@@ -9153,7 +8474,7 @@
             try {
               sessionStorage.setItem(UPD_SS, v);
             } catch (e) {
-              /* no storage: dismissed on this page only */
+              /* empty */
             }
           },
         });
@@ -9169,12 +8490,10 @@
       eng.stale = true;
       setEngine(eng);
     } catch (e) {
-      /* a malformed attribute: no pill */
+      /* empty */
     }
   }
 
-  // 0.4.3: the edge is reachable from other machines (the server fills
-  // data-edge-exposed on #den-shell). One line; dismissed per browser.
   var EDGE_LS = "den.edgeExposed.dismissed";
   var edgeDismissed = false;
   try {
@@ -9191,21 +8510,14 @@
           try {
             localStorage.setItem(EDGE_LS, "1");
           } catch (e) {
-            /* no storage: dismissed for this page only */
+            /* empty */
           }
           hideBanner("edge-exposed");
         },
       },
     });
 
-  // Issue 455 (mock v3): Den's address is answered by another server (its
-  // port is held), so Den serves at its own port for now. Once per browser
-  // and working address: shown on the first page, and again only when the
-  // working address changes; × dismisses it for good for that address. It
-  // never comes back on every page while the port stays held: the fact
-  // lives in Edge and `doctor`.
   var ADDR_LS = "den.address.banner";
-  /** A page's href, from its NAV registry entry (R11a). */
   function navHref(id) {
     for (var i = 0; i < NAV.length; i++)
       if (NAV[i].id === id) return NAV[i].href;
@@ -9256,11 +8568,10 @@
           seen === s.address
         )
           return;
-        // Shown once for this address: a later page shows nothing.
         try {
           localStorage.setItem(ADDR_LS, s.address);
         } catch (e) {
-          /* no storage: shown on this page only */
+          /* empty */
         }
         showBanner("den-address", {
           tone: "addr",
@@ -9276,24 +8587,14 @@
         });
       })
       .catch(function () {
-        /* no answer: nothing to say */
+        /* empty */
       });
   }
   window.addEventListener("den:address-changed", function () {
     hideBanner("den-address");
   });
 
-  // The config fails validation (0.4.1): the server marks every page it
-  // serves while it does (data-config-invalid on #den-shell), and the first
-  // /api answer of 422 config_invalid marks it too. From then on the shell
-  // and its modules start none of the polls and streams that read the
-  // config (health, edge, workspaces, applications, the org config, …):
-  // each would only answer 422 again. A reload once fixed starts them.
   var configBad = host.dataset.configInvalid === "1";
-  // SEC-1b: a refusal page (421 "Wrong address", or signed out): the server
-  // marks it (data-api-off), since every /api call from it would answer
-  // the same refusal. The shell starts none of its polls and streams, the
-  // same gate as an invalid config, and the status chip reads unknown.
   var apiOffPage = host.dataset.apiOff === "1";
   function apiOff() {
     return apiOffPage;
@@ -9301,8 +8602,6 @@
   function configInvalid() {
     return configBad || apiOffPage;
   }
-  // Issue 455: the address banner reads web.secret, web.url and the edge
-  // config only (config-free), so only a refusal page skips it.
   if (!apiOffPage) addressBanner();
   function markConfigInvalid() {
     if (configBad) return;
@@ -9310,11 +8609,10 @@
     try {
       window.dispatchEvent(new CustomEvent("den:config-invalid"));
     } catch (e) {
-      /* no CustomEvent */
+      /* empty */
     }
   }
 
-  // R26d: the server unreachable.
   var server = {
     up: true,
     downs: 0,
@@ -9325,12 +8623,6 @@
   };
   var baseFetch =
     typeof window.fetch === "function" ? window.fetch.bind(window) : null;
-  // A same-origin refusal or error (4xx, 5xx) is read in full here and
-  // handed on as the same answer, already read. A caller that only looks
-  // at the status (`r.ok ? r.json() : null`) otherwise leaves its body
-  // unread, and the browser holds that request open: a session refused
-  // every 3 s (a test install's fixture person) kept the page from ever
-  // settling. Its body, status and headers stay readable as before.
   var NO_BODY = { 204: 1, 205: 1, 304: 1 };
   function readRefusal(input, r) {
     if (
@@ -9389,7 +8681,7 @@
         new CustomEvent("den:server", { detail: { up: up } }),
       );
     } catch (e) {
-      /* no CustomEvent */
+      /* empty */
     }
   }
   function paintDown() {
@@ -9438,17 +8730,7 @@
     hideBanner("net");
     serverState(true);
   }
-  // SEC-1a: every same-origin call that changes something (POST, PUT,
-  // PATCH, DELETE), through denShell.api() or a page's own fetch(), carries
-  // X-Den-CSRF with the token GET /api/session hands out. The token is per
-  // server start: a 403 `csrf` (the server restarted) fetches a fresh one
-  // and retries once. Never sent to another origin.
   var CSRF_METHODS = { POST: 1, PUT: 1, PATCH: 1, DELETE: 1 };
-  // 0.4.15: the approval key (web-session.ts). A sign-in's 303 carries it
-  // in the URL fragment (#ak=…), which never reaches a server: keep it in
-  // this origin's localStorage (other localhost ports can't read it),
-  // strip it from the address bar, and send it with every same-origin
-  // change as X-Den-Approve-Key. Only approving needs it.
   var APPROVE_KEY_STORE = "den.approveKey";
   (function takeApproveKey() {
     var m = /(?:^#|&)ak=([A-Za-z0-9_-]{43})(?:&|$)/.exec(location.hash || "");
@@ -9456,7 +8738,7 @@
     try {
       localStorage.setItem(APPROVE_KEY_STORE, m[1]);
     } catch (e) {
-      /* storage blocked: this browser signs in again to approve */
+      /* empty */
     }
     try {
       history.replaceState(
@@ -9480,8 +8762,6 @@
     if (fresh) csrf.token = null;
     if (csrf.token) return Promise.resolve(csrf.token);
     if (!csrf.pending)
-      // ?welcome=1: this request alone spends the after-sign-in welcome
-      // (the toast below); every other /api/session caller only reads.
       csrf.pending = rawFetch("/api/session?welcome=1", {
         cache: "no-store",
         credentials: "same-origin",
@@ -9505,14 +8785,6 @@
         );
     return csrf.pending;
   }
-  /**
-   * Issue 796: an agent's read-only view (GET /api/session `view`). One
-   * line says so, and no write control is live: every button, field and
-   * switch outside the rail is disabled as it appears. Tabs, menus and
-   * disclosures (they change nothing) and search boxes stay. The server
-   * refuses every write all the same, and the person's approval dialog
-   * never opens here.
-   */
   var VIEW = null;
   var VIEW_KEEP =
     '[role="tab"],[aria-haspopup],[aria-expanded],[aria-controls],' +
@@ -9565,12 +8837,6 @@
     if (document.body) run();
     else document.addEventListener("DOMContentLoaded", run, { once: true });
   }
-  /**
-   * 0.4.71: a page read on this machine with no session (a bookmark, a
-   * tab opened before, an agent's plain page) changes nothing until it
-   * signs in. One line and a Sign in button, to Den's own sign-in page,
-   * then back here. `web up` signs in by itself (its one-time link).
-   */
   function signinBanner(b) {
     if (b && b.signedIn === false && !b.actor && b.csrf == null)
       showBanner("signin", {
@@ -9607,7 +8873,6 @@
     return Object.assign({}, init || {}, { headers: headers });
   }
   function csrfFetch(input, init) {
-    // A body that can be sent twice (not a stream) may be retried.
     var body = init && init.body;
     var again =
       !isRequest(input) &&
@@ -9670,18 +8935,9 @@
     };
     wrapped.__denShell = true;
     window.fetch = wrapped;
-    // The token is in hand before the first click needs it.
     if (!apiOffPage) csrfToken(false);
   }
 
-  // ── ON-3: an agent's held write waits for the person ─────────────────
-  // (approval-routes.ts) Every page asks GET /api/approvals every few
-  // seconds while it is in view, and opens the oldest request: Den's own
-  // words for it (the agent's note only quoted), Review (what it will do),
-  // Later, Deny, Allow. Allow and Deny go through the wrapped fetch above,
-  // so they carry the CSRF token and the approval key; the server decides
-  // who may approve (a browser that isn't signed in is told to sign in).
-  // The frame is the Start dialog's (persona-ui.css's .pe-dlg).
   var ap = {
     dlg: null,
     shown: null,
@@ -9705,9 +8961,6 @@
     });
     return ap.css;
   }
-  // issue 206: date-times in the person's own zone, from the kit's
-  // time.js (a module, loaded once). Until it is in, the browser's Intl
-  // with <html data-den-tz> (the person's pick) does the same.
   var kitTime = null;
   try {
     import("/kit/time.js")
@@ -9717,7 +8970,7 @@
       })
       .catch(function () {});
   } catch (e) {
-    /* no modules: the fallback stays */
+    /* empty */
   }
   function localTime(iso) {
     if (kitTime) return kitTime.formatTime(iso, { style: "time" });
@@ -9756,11 +9009,7 @@
     s = String(a.summary || a.what || a.action);
     return s.charAt(0).toUpperCase() + s.slice(1);
   }
-  // Issue 746: the bell words a held write (its Allow row, a lapsed item)
-  // as this dialog does, in the page's language.
   window.denApWhat = apWhat;
-  // Issue 199: Done, and for a project's mode, which agents follow it now
-  // and which keep their own mode.
   function apDoneWords(a, res) {
     var out = [t("ap.done", { what: apWhat(a) })];
     if (res && res.following && res.following.length)
@@ -9789,8 +9038,6 @@
       '<p class="help den-ap-who" id="den-ap-who" hidden></p>' +
       '<p class="den-ap-what" id="den-ap-what"></p>' +
       '<p class="help" id="den-ap-note" hidden></p>' +
-      // Issue 199: agents that won't follow a project's mode, and the
-      // person's one choice to make them (off by default).
       '<div class="den-ap-own" id="den-ap-own" hidden>' +
       '<p class="help" id="den-ap-own-h"></p>' +
       '<ul class="den-ap-own-list" id="den-ap-own-list"></ul>' +
@@ -9821,7 +9068,6 @@
     $("den-ap-later").addEventListener("click", function () {
       apLater();
     });
-    // Esc is Later: the request keeps waiting (and the agent with it).
     d.addEventListener("cancel", function (e) {
       e.preventDefault();
       apLater();
@@ -9850,7 +9096,6 @@
     };
     var same = ap.shown && ap.shown.id === a.id;
     ap.shown = a;
-    // No agent token: say so, and what to do if no agent was asked.
     $("den-ap-h").textContent = t("ap.title", {
       agent: a.agent ? t("ap.agent", { name: a.agent }) : t("ap.noAgent"),
     });
@@ -9861,7 +9106,6 @@
     note.hidden = !a.note;
     note.textContent = a.note ? t("ap.says") + " “" + a.note + "”" : "";
     $("den-ap-det").textContent = apDetailLines(a).join("\n");
-    // Issue 199: the agents that keep their own mode, and the choice.
     var own = a.ownMode || [];
     $("den-ap-own").hidden = !own.length;
     $("den-ap-own-h").textContent = own.length ? t("ap.own.h") : "";
@@ -9905,7 +9149,6 @@
     ap.busy = true;
     var btns = ap.dlg.querySelectorAll("button");
     for (var i = 0; i < btns.length; i++) btns[i].disabled = true;
-    // Issue 698: the button pressed shows the kit's dots until the answer.
     var pressed = ap.dlg.querySelector(
       decision === "allow" ? "#den-ap-allow" : "#den-ap-deny",
     );
@@ -9913,7 +9156,6 @@
       window.denShell && window.denShell.holdDots
         ? window.denShell.holdDots(pressed)
         : function () {};
-    // Issue 199: the person's choice, sent with Allow only.
     var follow =
       decision === "allow" &&
       (a.choices || []).indexOf("follow") >= 0 &&
@@ -9948,7 +9190,6 @@
           if (decision === "allow" && res && res.ok === false)
             toast(t("ap.failed", { error: res.error || "?" }));
           else if (decision === "allow" && res && res.restarting) {
-            // SRV-1a: Den restarts now: the in-place wait, as Restart Den.
             apClose();
             (window.denRestart
               ? Promise.resolve(window.denRestart)
@@ -9994,8 +9235,6 @@
               });
             return;
           } else if (decision === "allow") toast(apDoneWords(a, res));
-          // Issue 334: the page that asked hears what ran (a new app key,
-          // in it once: the server forgets it after this answer).
           if (decision === "allow" && res && res.ok !== false)
             window.dispatchEvent(
               new CustomEvent("den:approval-done", {
@@ -10017,12 +9256,8 @@
         for (var j = 0; j < btns.length; j++) btns[j].disabled = false;
       });
   }
-  // Reading what waits needs what approving needs (approvals.ts): the
-  // session's CSRF token and the approval key, on a GET too. A browser
-  // without them is told only that something waits, and to sign in.
   function apList(fresh) {
     var ak = approveKey();
-    // No approval key: only the count, to say "sign in to see it".
     if (!ak)
       return rawFetch("/api/approvals?count=1", {
         cache: "no-store",
@@ -10057,9 +9292,6 @@
   }
   function apSignin(b) {
     if (b && b.code === "signin_to_approve" && b.waiting > 0)
-      // D67: a Sign in button, to Den's own sign-in page (GitHub, or a
-      // code another signed-in browser allows); back here after it. The
-      // command line is only under its Other ways.
       showBanner("approvals", {
         title: t("ap.signin.title"),
         text: t("ap.signin"),
@@ -10077,15 +9309,11 @@
       });
     else hideBanner("approvals");
   }
-  // Issue 334: a page that just asked (Settings › Embedding) opens the
-  // dialog now, not at the next poll.
   window.addEventListener("den:approvals-poll", function () {
     apPoll();
   });
   function apPoll() {
-    // Issue 796: an agent's read-only view never opens the person's asks.
     if (VIEW) return;
-    // One ask at a time: a tick while the last is still open sends none.
     if (document.hidden || ap.busy || ap.polling) return;
     ap.polling = true;
     apList(false).then(
@@ -10110,14 +9338,7 @@
       },
     );
   }
-  // D67: another computer's signed-out page shows a code and asks to be
-  // let in: a signed-in browser asks "Allow this computer?" here
-  // (Settings › Access lists them too). Issue 819: the person types the
-  // code that computer's screen shows; it is never shown here. Not signed
-  // in, the list is refused and nothing shows.
   var pr = { dlg: null, shown: null, later: {}, polling: false, off: false };
-  // Issue 819: a typed code as the server reads it (any case, spaces and
-  // dashes ignored); Allow once it has six characters.
   function prTyped(v) {
     return String(v == null ? "" : v)
       .toUpperCase()
@@ -10129,7 +9350,6 @@
   }
   function prWhen(w) {
     var parts = [prAge(w)];
-    // The person's chosen time zone (localTime: the kit's, or its fallback).
     var at = w.fromLogin ? localTime(w.fromLogin) : "";
     if (at) parts.push(t("pair.fromLogin", { time: at }));
     return parts.join(" ");
@@ -10147,8 +9367,6 @@
       '<p class="help" id="den-pair-from"></p>' +
       '<p class="help" id="den-pair-when"></p>' +
       '<p class="help den-ap-who" id="den-pair-unexpected"></p>' +
-      // Issue 1333: an empty box with a visible edge, and no example code
-      // in it (a grey "K7Q-42M" read as the code itself).
       '<label for="den-pair-code-in" id="den-pair-code-label" style="display:block;font-weight:600;margin-top:8px"></label>' +
       '<input id="den-pair-code-in" class="den-pair-code" autocomplete="off" spellcheck="false" autocapitalize="characters" maxlength="12" ' +
       'style="display:block;font:600 22px var(--mono);letter-spacing:.08em;width:10ch;margin:4px 0 0;padding:4px 8px;border:1px solid var(--line-strong, var(--line, currentColor));border-radius:6px;background:var(--bg, transparent);color:inherit">' +
@@ -10185,7 +9403,6 @@
         verb === "approve"
           ? { ref: w.ref, code: prTyped(input.value) }
           : { ref: w.ref };
-      // Issue 1054: the pressed button shows the kit's dots until the answer.
       var release = window.denShell.holdDots(
         d.querySelector(
           verb === "approve" ? "#den-pair-allow" : "#den-pair-deny",
@@ -10209,9 +9426,6 @@
             if (verb === "approve") toast(t("pair.allowed"));
           },
           function (e) {
-            // Issue 320: a request that ended (its page withdrew it, or it
-            // expired or was used): nothing happened, said plainly. Only
-            // Close stays.
             var code = e && e.code;
             var gone =
               code === "ended" || code === "unknown"
@@ -10219,8 +9433,6 @@
                 : code === "expired"
                   ? t("pair.expired")
                   : "";
-            // Issue 819: only a person's signed-in browser approves a device,
-            // with the code its screen shows.
             var who =
               code === "approve_not_agent" || code === "fixture_cannot_approve"
                 ? t("set.access.approveNotAgent")
@@ -10253,7 +9465,6 @@
     allow.addEventListener("click", function () {
       decide("approve");
     });
-    // Enter in the code field approves (never closes the dialog).
     d.querySelector("form").addEventListener("submit", function (e) {
       e.preventDefault();
       if (!allow.disabled && !allow.hidden) decide("approve");
@@ -10270,14 +9481,10 @@
     $("den-pair-h").textContent = t("pair.title");
     $("den-pair-what").textContent = t("pair.what", {
       device: w.device || t("pair.aDevice"),
-      // 0.4.71: a request from this machine says so, never a bare
-      // 127.0.0.1: a person sees where it came from before Allow.
       client: /^(127\.|::1$|::ffff:127\.)/.test(String(w.client || ""))
         ? t("pair.local")
         : w.client || "",
     });
-    // Issue 1333: where it came from (its address, and mesh name when it
-    // has one), the Den address it opened, and when.
     var addr = w.client || t("pair.unknownAddr");
     var time = localTime(w.createdAt) || "";
     $("den-pair-from").textContent = w.clientName
@@ -10307,20 +9514,15 @@
     $("den-pair-allow").hidden = false;
     $("den-pair-allow").disabled = true;
     if (!d.open) d.showModal();
-    // Issue 1333: Deny first; Allow waits for a typed code.
     $("den-pair-deny").focus();
   }
   function prPoll() {
-    // One ask at a time; refused once (a session that may not read it, as
-    // a test install's fixture person), never again on this page.
     if (document.hidden || pr.polling || pr.off) return;
-    // One question at a time: an approval's dialog first.
     if (ap.dlg && ap.dlg.open) return;
     pr.polling = true;
     rawFetch("/api/web/waiting", {
       cache: "no-store",
       credentials: "same-origin",
-      // An ask that never answers frees the next tick after 20 s.
       signal:
         typeof AbortSignal !== "undefined" && AbortSignal.timeout
           ? AbortSignal.timeout(20000)
@@ -10333,16 +9535,13 @@
       .then(
         function (b) {
           pr.polling = false;
-          // Never this browser's own request (it signed in another way).
           var own = "";
           try {
             own = sessionStorage.getItem("den-pair-mine") || "";
           } catch (e) {
-            /* no storage */
+            /* empty */
           }
           var now = Date.now();
-          // Issue 819: a request past its time is dropped (the server
-          // refuses it too). The server lists a link's, then the newest.
           var list = ((b && b.waiting) || []).filter(function (w) {
             return (
               w &&
@@ -10363,7 +9562,6 @@
               return w.ref === pr.shown.ref;
             })[0];
           if (same) {
-            // Still waiting: only its age changes; the typed code stays.
             if (pr.dlg)
               pr.dlg.querySelector("#den-pair-when").textContent = prWhen(same);
             return;
@@ -10385,9 +9583,6 @@
     setTimeout(prPoll, 600);
   }
 
-  // ── the UI language (R19): a user pref ───────────────────────────────
-  // /api/settings `language` (user.yml), then a reload: the server serves
-  // every page with that language's catalog from its first paint.
   function setLanguage(l) {
     if (l === lang) return Promise.resolve(false);
     // busy-ok: picked from a menu that has closed; the page reloads in it
@@ -10396,7 +9591,6 @@
       return true;
     });
   }
-  // The tab's title names the page in the page's language.
   (function () {
     var label = page === SETTINGS.id ? SETTINGS.label : null;
     NAV.forEach(function (n) {
@@ -10408,11 +9602,7 @@
       document.title = title.slice(0, at) + " · " + t(label);
   })();
 
-  // D32: the rail's Agents badge on every page: helpers running now
-  // (GET /api/sessions/helpers, a count). The Agents page sets it itself
-  // from its own list. Quiet on any failure: the badge just isn't there.
   (function () {
-    // Issue 482: the Terminals page is the same page (agents-page.js).
     if (
       page === "agents" ||
       page === "terminal" ||
@@ -10420,7 +9610,6 @@
     )
       return;
     function poll() {
-      // A refusal page or a bad config: no polls (each would be refused).
       if (configInvalid()) return;
       if (document.hidden) return void setTimeout(poll, 15000);
       rawFetch("/api/sessions/helpers", {
@@ -10446,14 +9635,10 @@
     setTimeout(poll, 1500);
   })();
 
-  // The rail's Hub link (hubItem): GET /api/hub?rail=1 (which leaves
-  // Connect's one-time result for Settings) at load and every minute while
-  // the page shows. Quiet on any failure: the link just isn't there.
   (function () {
     if (typeof rawFetch !== "function") return;
     var last = "";
     function poll() {
-      // A refusal page or a bad config: no polls (each would be refused).
       if (configInvalid()) return;
       if (document.hidden) return void setTimeout(poll, 60000);
       rawFetch("/api/hub?rail=1", {
@@ -10474,7 +9659,6 @@
                     team: b.team,
                     teamUrl: b.teamUrl,
                     unread: b.unread,
-                    // Issue 406: who Hub says this is, for the account entry.
                     login: b.login,
                     name: b.name,
                   }
@@ -10483,12 +9667,10 @@
             if (k !== last) {
               last = k;
               setState({ hub: h });
-              // Issue 646: pages that name the company (a project's Hub
-              // chip) redraw from it.
               try {
                 window.dispatchEvent(new CustomEvent("den:hub", { detail: h }));
               } catch (e) {
-                /* none */
+                /* empty */
               }
             }
           },
@@ -10501,40 +9683,17 @@
     setTimeout(poll, 800);
   })();
 
-  /**
-   * FB (den#81): the Report button for a dialog's, drawer's or popover's
-   * footer (Ward: visible in every pop-up, never only in a menu): the flat
-   * speech bubble, the word, ⌘⇧F (phones hide it). A click anywhere on a
-   * [data-den-report] opens Report an issue over the pop-up, which stays.
-   */
   function reportButton(inFoot, inTop) {
     if (state.reportOff) return "";
     return DUI.reportButtonHtml({ inFoot: inFoot, inTop: inTop, lang: lang });
   }
-  /**
-   * issue 143: a pop-up's own Report footer, for one that draws or repaints
-   * itself after it shows: drawn with it, it is there at once and stays
-   * through a repaint (the injector's comes a frame late and is wiped).
-   */
-  /**
-   * Issue 274: the working pop-up's code (busy-den.js, the kit's busy.js),
-   * one load per page. It loads while the page is idle after it opens, so
-   * a person's first action sends its request at once, not after a
-   * download; a failed load is tried again on the next action.
-   */
   var busyMod = null;
-  /**
-   * Issue 1434: hold a button at once, as the kit does (aria-busy and
-   * aria-disabled, never disabled, which drops focus to <body>). True when
-   * the aria-disabled is the hold's own.
-   */
   function preHold(b) {
     var own = b.getAttribute("aria-disabled") !== "true";
     b.setAttribute("aria-busy", "true");
     b.setAttribute("aria-disabled", "true");
     return own;
   }
-  /** Issue 1434: a click on a held button stops here, before the page's. */
   window.addEventListener(
     "click",
     function (e) {
@@ -10560,7 +9719,7 @@
   }
   function warmBusy() {
     loadBusy().catch(function () {
-      /* the action that needs it loads it again */
+      /* empty */
     });
   }
   if (typeof window.requestIdleCallback === "function")
@@ -10581,15 +9740,12 @@
     openReport();
   });
 
-  /** FB (den#81): the Report an issue dialog (the kit's, through report-den.js). */
   function openReport(opts) {
     if (state.reportOff) return Promise.resolve(null);
     return import("/report-den.js").then(function (m) {
       return m.openReport(opts || {});
     });
   }
-  // FB (den#81): every dialog, drawer and popover gets the Report button
-  // in its footer (report-inject.js), kept apart from the form.
   if (typeof MutationObserver === "function")
     import("/report-inject.js")
       .then(function (m) {
@@ -10601,7 +9757,7 @@
         });
       })
       .catch(function () {
-        /* the rail's and the shortcut's Report still work */
+        /* empty */
       });
   registerCommand({
     id: "report",
@@ -10613,7 +9769,6 @@
       openReport();
     },
   });
-  // My reports: the person's reports live from GitHub, and the drafts.
   function openMyReports() {
     if (state.reportOff) return Promise.resolve(null);
     return import("/report-den.js").then(function (m) {
@@ -10632,28 +9787,14 @@
   });
 
   window.denShell = {
-    /** Issue 646: the rail's Hub status (team, url, state), or null. */
     hub: function () {
       return state.hub;
     },
-    /** FB (den#81): opens Report an issue (opts.draft: one to finish). */
     report: openReport,
-    /** FB: My reports (the person's reports and the drafts). */
     myReports: openMyReports,
-    /**
-     * FB: the footer Report button's HTML ("" when reports are off);
-     * reportButton(true): first in a pop-up's own button row (issue 143).
-     */
     reportButton: reportButton,
-    /** issue 143: that button in a footer of its own ("" when off). */
     reportFoot: reportFoot,
-    /**
-     * UK-2: the working pop-up for a slow action, the kit's (busy-den.js
-     * names Den's actions): busyAction(name, run(headers), opts).
-     */
     busyAction: function (name, run, opts) {
-      // Held at once, before the kit has loaded (issue 1434: aria-disabled,
-      // not disabled, so it keeps focus; the click guard stops its clicks).
       var b = opts && opts.button;
       var own = b ? preHold(b) : false;
       return loadBusy().then(
@@ -10661,7 +9802,6 @@
           return m.busyAction(name, run, opts);
         },
         function (err) {
-          // The kit didn't load: let the button go, then fail as before.
           if (b) {
             b.removeAttribute("aria-busy");
             if (own) b.removeAttribute("aria-disabled");
@@ -10670,12 +9810,6 @@
         },
       );
     },
-    /**
-     * Issue 698: the kit's pulsing dots alone, no pop-up, for a wait that
-     * says its own words (a stream, a form with its own error line).
-     * holdDots(button) holds it at once; it returns release(), which gives
-     * the label back (a label the page drew meanwhile stays).
-     */
     holdDots: function (button) {
       if (!button) return function () {};
       var own = preHold(button);
@@ -10685,8 +9819,6 @@
           return m;
         })
         .catch(function (err) {
-          // Never silent (issue 1054: a missing export hid a row's dots);
-          // the button is still let go on release.
           console.error("holdDots", err);
           return null;
         });
@@ -10700,10 +9832,6 @@
         });
       };
     },
-    /**
-     * Issue 1054: a row that waits for its save (a drag): the kit's dots
-     * at its end and aria-busy; it returns release().
-     */
     holdRow: function (row) {
       if (!row) return function () {};
       row.setAttribute("aria-busy", "true");
@@ -10713,8 +9841,6 @@
           return m;
         })
         .catch(function (err) {
-          // Never silent (issue 1054: a missing export hid a row's dots);
-          // the row is still let go on release.
           console.error("holdRow", err);
           return null;
         });
@@ -10725,7 +9851,6 @@
         });
       };
     },
-    /** Light rail item `id` for this page (null: the page's own). */
     setRailLit: function (id) {
       var next = id || page;
       if (next === railLit) return;
@@ -10741,7 +9866,6 @@
     t: t,
     tr: tr,
     localize: localize,
-    /** R19: the page's language, the ones with a catalog, and a switch. */
     lang: function () {
       return lang;
     },
@@ -10749,7 +9873,6 @@
       return LANGUAGES.slice();
     },
     setLanguage: setLanguage,
-    /** A number in the page's language (Intl.NumberFormat options). */
     formatNumber: num,
     setState: setState,
     getState: function () {
@@ -10758,7 +9881,6 @@
     pin: pin,
     unpin: unpin,
     isPinned: isPinned,
-    /** Issue 168: a project's colour name (null: none, or not known yet). */
     projectColour: function (slug) {
       return Object.prototype.hasOwnProperty.call(projectColourMap, slug)
         ? projectColourMap[slug]
@@ -10766,53 +9888,29 @@
     },
     toast: toast,
     toastAction: toastAction,
-    /** R26c: a call that resolves with its data or throws a DenApiError. */
     api: api,
-    /** R26c: the error toast for a DenApiError (what an uncaught one gets). */
     errorToast: errorToast,
-    /** A banner at the top of the content: { title?, text, note?, action? }. */
     showBanner: showBanner,
     hideBanner: hideBanner,
-    /** MD-2: { stale, loaded, onDisk, message? } from /api/server-info. */
     setEngine: setEngine,
-    /** R26d: whether the server answers (false while the banner shows). */
     serverUp: function () {
       return server.up;
     },
-    /**
-     * 0.4.1: true once the config is known to fail validation, or on a
-     * refusal page (apiOff): the config polls and streams don't start.
-     */
     configInvalid: configInvalid,
-    /** SEC-1b: a refusal page (421, signed out): no /api call would answer. */
     apiOff: apiOff,
-    /** The browser-tab icon (appearance.js: the active theme's, per mode). */
     setFavicon: setFavicon,
-    /** The org part of the scope: "/ ORG <title>", static (one org). */
     setOrg: setOrg,
     setOrgs: setOrgs,
     setWorkspaces: setWorkspaces,
     workspaceNames: workspaceNames,
-    // D51: Hub's link for ⌘K (null: none set up).
     hubLink: hubLink,
-    /** Repaint the Env part from #env-sel (after setting its value). */
     syncEnv: syncEnv,
     syncPinToggles: pinToggles,
     registerCommand: registerCommand,
     unregisterCommand: unregisterCommand,
     commands: commands,
-    /** A .pop menu below `anchor` (the model as the scope menus'). */
     openMenu: openMenu,
-    /**
-     * The top layer (0.4.17): show(el, anchor, { align: "left"|"right",
-     * gap }) puts a page's own menu above everything, placed by its
-     * anchor; hide(el). The page hiding it (display: none) closes it too.
-     */
     topLayer: { show: topShow, hide: topHide },
-    /**
-     * 0.4.18: the service panel. svc-panel.js registers { open, close,
-     * visit }; openServicePanel(id, opener) opens it beside opener.
-     */
     setServicePanel: setServicePanel,
     openServicePanel: function (id, opener) {
       if (servicePanel) servicePanel.open(id, opener);
@@ -10826,26 +9924,18 @@
     nav: function () {
       return NAV.slice();
     },
-    /**
-     * Every page the rail can lead to (issue 297): the NAV registry, hidden
-     * and conditional pages included, then Settings. { id, href } each.
-     */
     pages: function () {
       return NAV.map(function (n) {
         return { id: n.id, href: n.href };
       }).concat([{ id: SETTINGS.id, href: SETTINGS.href }]);
     },
-    /** NAV in the rail's order (groups, then your order), hidden included. */
     orderedNav: orderedNav,
     setNavPrefs: setNavPrefs,
     setPins: setPins,
     setCollapsed: setCollapsed,
     setDock: setDock,
-    /** The runs dock (R16): every page's output, one path. */
     runs: runsApi,
-    /** The page header (R20): { el, h1, sub, act, tabs(spec), setSub }, or null. */
     pageHeader: pageHeader,
-    /** Wire a role=tablist as WAI-ARIA tabs (roving tabindex, keys, panels). */
     wireTabs: wireTabs,
     registerSettingsCategory: registerSettingsCategory,
     registerSetting: registerSetting,
@@ -10857,10 +9947,6 @@
     },
   };
 
-  // The ready path for a script that loads before shell.js:
-  // window.denShellQueue is an array of functions, each called with
-  // denShell once it exists (now); a later push runs at once. Then
-  // `den-shell:ready` fires on window.
   var queued = Array.isArray(window.denShellQueue) ? window.denShellQueue : [];
   function runQueued(fn) {
     if (typeof fn !== "function") return;
@@ -10883,14 +9969,11 @@
       new CustomEvent("den-shell:ready", { detail: window.denShell }),
     );
   } catch (e) {
-    /* no CustomEvent: the queue still ran */
+    /* empty */
   }
-  // The queue has drained and ready has fired: a page still without its
-  // group (or a setting without its category) a tick from now warns.
   settled = true;
   checkOrphansSoon();
 
-  // The server's prefs win over the local copy.
   if (typeof fetch === "function" && !apiOff())
     fetch("/api/settings")
       .then(function (r) {
@@ -10915,7 +9998,6 @@
       })
       .catch(function () {});
 
-  // The Edge page shows once the edge is configured (no Docker asked).
   if (typeof fetch === "function" && !configInvalid())
     fetch("/api/edge?probe=1")
       .then(function (r) {
@@ -10928,33 +10010,17 @@
       })
       .catch(function () {});
 
-  // Den's own parts of the frame (the kit's shell.css, linked in each
-  // page's <head>, has the bar, the rail and the drawer): the scope, the
-  // search, the chips, menus, the page header, the toast, the banners,
-  // the status drawer, the palette, the service panel and the runs dock.
   var style = document.createElement("style");
   style.id = "den-shell-styles";
   style.textContent = [
-    // The scope crumbs, the ⌘K search, the bell and ◐ ▾ are the kit's
-    // (den-ui 0.7.0, shell.css): Den keeps only what it puts in them.
-    // Menus (.pop, .ml, .mi, .hr: R18)
     ".den-pop { position: fixed; z-index: 45; background: var(--raised); border: 1px solid var(--border-strong);",
     "  border-radius: 10px; box-shadow: var(--shadow); padding: 6px; min-width: 220px;",
     "  max-height: calc(100vh - 72px); overflow-y: auto; box-sizing: border-box;",
     "  font: 14px/1.45 var(--sans); color: var(--text); }",
     ".den-pop:focus { outline: none; }",
-    // The top layer (0.4.17): a page's menu placed by its anchor (topShow), not
-    // where the UA puts a popover.
-    // No inset here: top and left are topPlace's (an !important inset beat them,
-    // and every menu sat at the window's corner, 0.4.17-dev.0).
     ".den-toplayer { position: fixed !important; margin: 0 !important;",
     "  right: auto !important; bottom: auto !important; z-index: 1000; overflow-y: auto;",
     "  color: var(--text); }",
-    // LK-1: the admin-password prompt is a <dialog> in the top layer (a popover, or
-    // a modal over another modal): placed by its top/left, no UA box.
-    // D68: every other modal dialog centred, as the browser centres it: a
-    // page's `* { margin: 0 }` reset took away the UA's margin: auto, and
-    // the dialog sat in the window's top-left corner. One rule, every page.
     "dialog:modal:not(.den-pop):not(.den-toplayer) { margin: auto; }",
     "dialog.den-pop { margin: 0; inset: auto; max-width: none; }",
     "dialog.den-pop::backdrop { background: transparent; }",
@@ -10965,22 +10031,13 @@
     "  border: 0; padding: 6px 8px; border-radius: 6px; cursor: pointer; text-align: left;",
     "  font: inherit; color: inherit; text-decoration: none; box-sizing: border-box; }",
     ".den-pop .den-mi:hover, .den-pop .den-mi:focus { background: var(--sunken); }",
-    // The ✓ is drawn, not read (aria-checked says it): alt text "".
     ".den-pop .den-mi[aria-checked='true']::after { content: '✓' / ''; margin-left: auto; color: var(--accent-text); }",
     ".den-pop .den-mi-l { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }",
     ".den-pop .den-mtag { font: 11px var(--mono); color: var(--muted); }",
     ".den-pop .den-hr { height: 1px; background: var(--border); margin: 6px 0; }",
-    // The page's one main landmark (#den-content) holds all its content
-    // and lays it out as the body did (a column), so pages keep their look.
-    // Issue 283: positioned, so what a page places absolutely inside it
-    // (a visually hidden label, .den-sr) stays in it rather than
-    // stretching the document past the window.
     "body.den-has-shell > #den-content { display: flex; flex-direction: column; flex: 1 1 auto;",
     "  min-height: 0; min-width: 0; position: relative; }",
     "body.den-has-shell > #den-content:focus { outline: none; }",
-    // The page header (.ph, R20, 0.3.0-dev.32), the prototype's sizes: it
-    // sits in .main's 20px/24px inset (pages keep their own content
-    // full-bleed below it). .ptabs are the page tabs below it.
     "#den-content > .den-ph { display: flex; align-items: flex-end; gap: 16px; flex-wrap: wrap;",
     "  flex: none; margin: 0 0 16px; padding: 20px 24px 0; font: 14px/1.45 var(--sans); color: var(--text); box-sizing: border-box; }",
     ".den-ph h1 { font: 600 22px/1.2 var(--display); margin: 0; padding: 0; text-wrap: balance; color: var(--text); }",
@@ -10994,7 +10051,6 @@
     "  line-height: 1.45; text-decoration: none; }",
     ".ptabs [role='tab']:hover { color: var(--text); }",
     ".ptabs [role='tab'][aria-selected='true'] { color: var(--text); border-bottom-color: var(--accent); font-weight: 500; }",
-    // The key caps (⌘K, Report's ⌘⇧F) are the kit's (.den-kbd, den-ui 0.7.0).
     ".den-chip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--border);",
     "  border-radius: 999px; padding: 3px 10px; background: var(--surface); cursor: pointer; font: inherit;",
     "  font-size: 13px; white-space: nowrap; flex-shrink: 0; color: var(--text); }",
@@ -11004,33 +10060,23 @@
     ".den-chip .den-dot, .den-drawer .den-dot, .den-pal .den-dot { margin: 0; }",
     ".den-chip[aria-expanded='true'] { border-color: var(--border-strong); }",
     ".den-chip[hidden] { display: none; }",
-    // The bell's own rows (its button, badge, panel, heading, plain rows and
-    // empty state are the kit's, den-ui 0.7.0).
     ".den-bell-sc button { font: inherit; font-size: 12px; background: none; border: 0;",
     "  color: var(--accent-text); cursor: pointer; padding: 2px 4px; }",
-    // "Mark read" as "Mark all read": not the scope line's mono capitals.
     ".den-bell-sc button { font: 500 12px var(--sans); text-transform: none; letter-spacing: normal; }",
     ".den-bell-sc { display: flex; align-items: center; padding: 8px 12px 2px; color: var(--muted);",
     "  font: 11px var(--mono); text-transform: uppercase; letter-spacing: .04em; }",
     ".den-bell-sc span { flex: 1; }",
     ".den-tlink { color: var(--accent-text); }",
-    // Bell v6: a long question's two lines, ×N repeats, Older, the ⊘ ask.
     ".den-bell-t { flex: 1; min-width: 0; overflow-wrap: anywhere; }",
-    // Issue 167: the pick item's line under its title.
     ".den-bell-sub { display: block; margin-top: 2px; color: var(--muted); font-size: 12.5px; }",
-    // Issue 746: the Allow row's Review, and the lines it opens.
     ".den-bell-rv { display: inline; font: 500 12.5px var(--sans); background: none; border: 0;",
     "  color: var(--accent-text); cursor: pointer; padding: 4px 0; margin-top: 2px; }",
     ".den-bell-det { display: block; margin-top: 4px; padding: 6px 8px; border-radius: 6px;",
     "  background: var(--surface-2, var(--surface)); border: 1px solid var(--border);",
     "  color: var(--text); font-size: 12.5px; }",
     ".den-bell-det[hidden] { display: none; }",
-    // Allow and Deny stay put when Review opens: the row keeps to its top,
-    // on a phone too (the kit centers a phone's rows).
     ".den-bell-row.den-bell-allow { align-items: flex-start; }",
     ".den-bell-detl { overflow-wrap: anywhere; }",
-    // Issue 110 (mock v3): a Coach Apply's card: Change, Why, Reversible,
-    // then Allow and Deny; on a phone they are full width, 44 px, stacked.
     ".den-bell-cdl { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; margin: 8px 0 0; font-size: 12.5px; }",
     ".den-bell-cr { display: contents; }",
     ".den-bell-cdl dt { color: var(--muted); }",
@@ -11039,13 +10085,11 @@
     "@media (max-width: 600px) { .den-bell-row.den-bell-coach { flex-wrap: wrap; }",
     "  .den-bell-coach .den-bell-cb { flex-direction: column; width: 100%; }",
     "  .den-bell-coach .den-bell-cb .den-btn { width: 100%; min-height: 44px; } }",
-    // A phone's finger needs 44 px to hit Review.
     "@media (max-width: 600px) { .den-bell-rv { display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px 0 0; } }",
     ".den-bell-tw { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }",
     ".den-bell-t.long { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }",
     ".den-bell-row.rep { padding-left: 28px; }",
     ".den-bell-page { flex: none; font-size: 12px; color: var(--accent-text); white-space: nowrap; }",
-    // Issue 187: a row that opens on a click anywhere shows the pointer.
     ".den-bell-row.opens { cursor: pointer; }",
     ".den-bell-x, .den-bell-row .den-ib { font: 500 11px var(--mono); background: none; color: var(--muted);",
     "  border: 1px solid var(--border); border-radius: 999px; padding: 0 6px; min-height: 20px; cursor: pointer; }",
@@ -11058,8 +10102,6 @@
     "  background: var(--bg); }",
     ".den-bell-ask p { margin: 0 0 6px; }",
     ".den-bell-ask div { display: flex; gap: 8px; }",
-    // A phone: the small buttons 32px (the kit's shell.css makes the
-    // panel full width and its rows 44px).
     "@media (max-width: 480px) {",
     "  .den-bell-x, .den-bell-row .den-ib, .den-tbtn { min-height: 32px; min-width: 32px; } }",
     "#den-lock { border-color: color-mix(in srgb, var(--warn) 55%, var(--border)); }",
@@ -11067,18 +10109,9 @@
     ".den-dot.pending { background: var(--faint); animation: den-pulse 1.2s infinite; }",
     "@keyframes den-pulse { 50% { opacity: .35; } }",
     "@media (prefers-reduced-motion: reduce) { .den-dot.run, .den-dot.pending { animation: none; } }",
-    // Buttons (.den-btn, .sm, .primary) are the kit's general button:
-    // button.css (issue 556), linked in every page with the frame
-    // (KIT_PAGE_CSS).
-    // A phone's top bar makes room for Report: Runs is in the dock bar.
     "@media (max-width: 480px) { #den-runs { display: none; } }",
-    // …and the status chip's words shorten (…) rather than push the page
-    // sideways, whatever they say.
-    // The kit's chips give way under 1100px (issue 303): Den's chip words
-    // end in … when they do.
     ".den-top .den-chip .den-n { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }",
     "@media (max-width: 720px) { .den-top .den-chips, .den-top #den-status { min-width: 0; flex-shrink: 1; } }",
-    // D27: Visit is a link styled as a button (a.den-btn: the kit's).
     "a.den-pvisit { text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }",
     "a.den-pvisit { display: grid; }",
     ".den-drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(420px, 100%); z-index: 41;",
@@ -11111,7 +10144,6 @@
     ".den-svl .den-mono { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }",
     ".den-svl .den-ms { margin-left: auto; font: 12px var(--mono); color: var(--faint);",
     "  font-variant-numeric: tabular-nums; white-space: nowrap; }",
-    // Command palette (.pal-wrap, .pal: R17)
     ".den-pal-wrap { position: fixed; inset: 0; z-index: 50; display: grid; justify-items: center;",
     "  align-items: start; padding: 12vh 16px 0; background: rgb(0 0 0 / 0.35); font: 14px/1.45 var(--sans);",
     "  color: var(--text); }",
@@ -11119,7 +10151,6 @@
     "  border: 1px solid var(--border-strong); border-radius: 12px; box-shadow: var(--shadow); overflow: hidden; }",
     ".den-pal input { width: 100%; box-sizing: border-box; border: 0; border-bottom: 1px solid var(--border);",
     "  background: transparent; padding: 14px 16px; font-family: var(--sans); font-size: 16px; color: var(--text);",
-    // line-height too: a page's `input { font: inherit }` (Settings) must not reach it.
     "  line-height: normal; outline: none; margin: 0; }",
     ".den-pal ul { list-style: none; margin: 0; padding: 6px; max-height: 50vh; overflow-y: auto; }",
     ".den-pal li { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 7px; cursor: pointer; }",
@@ -11128,13 +10159,11 @@
     ".den-pal li .den-kind { margin-left: auto; font: 11px var(--mono); color: var(--faint); text-transform: uppercase;",
     "  letter-spacing: .05em; white-space: nowrap; }",
     ".den-pal li .den-sub { color: var(--faint); font: 12px var(--mono); white-space: nowrap; }",
-    // D51: Hub when it can't be opened: greyed, its reason in words.
     ".den-pal li.den-off .den-pal-l { color: var(--muted); }",
     ".den-pal li.den-off .den-sub { font: 12px var(--sans); white-space: normal; min-width: 0; }",
     ".den-pal li.den-pal-empty { cursor: default; color: var(--muted); }",
     ".den-pal .den-foot { display: flex; gap: 14px; padding: 8px 14px; border-top: 1px solid var(--border);",
     "  color: var(--faint); font-size: 12px; flex-wrap: wrap; }",
-    // The admin-password prompt (.pop form, .pop input, .note: R8, LK-0)
     ".den-pop form { display: grid; gap: 8px; padding: 6px 8px 8px; width: 260px; box-sizing: content-box; margin: 0; }",
     ".den-pop input:not([type='checkbox']) { border: 1px solid var(--border); background: var(--bg); color: var(--text);",
     "  border-radius: var(--radius-button); padding: 6px 8px; font: inherit; font-size: 13.3333px; line-height: normal; }",
@@ -11144,16 +10173,12 @@
     ".den-pop .den-lock-save[hidden], .den-pop .den-lock-err[hidden], .den-mslot[hidden] { display: none; }",
     ".den-pop .den-lock-err { color: var(--bad); font-size: 12.5px; }",
     ".den-pop #den-lock-t { overflow-wrap: anywhere; }",
-    // 0.4.45: a heading never breaks inside a word (ja has no spaces, so
-    // ブランチ broke into single characters in a narrow column).
     "h1, h2, h3, th { word-break: keep-all; overflow-wrap: break-word; }",
-    // The service panel (svc-panel.js): beside its row, a bottom sheet at phone width.
     ".den-pop.den-svp { width: 340px; max-width: calc(100vw - 16px); box-sizing: border-box; padding: 0;",
     "  max-height: calc(100dvh - 16px); overflow-y: auto; min-width: 0; }",
     ".den-svp-h { display: grid; gap: 4px; padding: 12px 12px 10px; border-bottom: 1px solid var(--border); }",
     ".den-svp-t { display: flex; align-items: center; gap: 8px; min-width: 0; }",
     ".den-svp-t .den-dot, .den-svp-ag .den-dot, .den-svp-line .den-dot { margin: 0; }",
-    // Line heights pinned to the mock's (its mono font's normal), whatever the theme's font.
     ".den-svp-t b { flex: 1; min-width: 0; font: 600 14px/21px var(--mono); overflow: hidden;",
     "  text-overflow: ellipsis; white-space: nowrap; }",
     ".den-svp-x { padding: 2px 6px; margin: -4px -6px -4px 0; }",
@@ -11193,13 +10218,10 @@
     ".den-pop.den-svp.den-sheet::before { content: ''; display: block; width: 36px; height: 4px; border-radius: 2px;",
     "  background: var(--border-strong); margin: 8px auto 0; }",
     ".den-pop.den-svp.den-sheet .den-svp-acts .den-btn { flex: 1 1 auto; padding: 9px 12px; }",
-    // Toast (.toast)
     ".den-toast { position: fixed; bottom: 70px; left: 50%; transform: translateX(-50%);",
     "  background: var(--raised); border: 1px solid var(--border-strong); border-radius: 8px;",
     "  padding: 8px 14px; box-shadow: var(--shadow); z-index: 60; font: 14px/1.45 var(--sans);",
     "  color: var(--text); }",
-    // The error toast (R26c): .toast with the message, its request id and
-    // the prototype's small buttons (.btn.sm).
     ".den-toast-err { display: flex; align-items: center; gap: 10px; max-width: min(640px, calc(100vw - 32px));",
     "  border-color: color-mix(in srgb, var(--bad) 45%, var(--border-strong)); }",
     ".den-toast-act { display: flex; align-items: center; gap: 10px; max-width: min(640px, calc(100vw - 32px)); }",
@@ -11218,8 +10240,6 @@
     ".den-tx { border: 0; background: none; color: var(--faint); cursor: pointer; font: 16px/1 var(--sans); padding: 0 2px; }",
     ".den-tx:hover { color: var(--text); }",
     ".den-toast :focus-visible, .den-banners :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }",
-    // Banners (.note-banner): the unreachable server (R26d) and others, at
-    // the top of the content.
     ".den-banners { flex: none; margin: 16px 24px 0; display: grid; gap: 8px; font: 14px/1.45 var(--sans); }",
     ".den-banners.den-banners-inset { margin: 0 0 16px; }",
     ".den-banners[hidden] { display: none; }",
@@ -11232,16 +10252,12 @@
     ".den-banner .den-bn-t { color: var(--text); }",
     ".den-banner .den-bn-n { font: 11px var(--mono); color: var(--faint); }",
     ".den-banner .den-tbtn { margin-left: auto; align-self: center; }",
-    // Issue 455: the address banner: a title line, then why and the fix
-    // link; × sits top-right beside the title in a 44px box, at every width.
     ".den-banner .den-bn-body { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; }",
     ".den-banner .den-bn-body b { display: block; font-size: 14px; }",
     ".den-banner .den-bn-body .den-bn-t { margin-right: 6px; }",
     ".den-banner .den-bn-a { color: var(--accent-text); text-decoration: underline; }",
     ".den-banner .den-bn-x { flex: 0 0 44px; margin: -12px -10px -12px auto; align-self: flex-start; width: 44px; height: 44px; padding: 0; border: 0; background: transparent; color: var(--muted); font-size: 22px; line-height: 1; cursor: pointer; border-radius: var(--radius-button, 8px); }",
     ".den-banner .den-bn-x:hover { color: var(--text); background: var(--surface-2, transparent); }",
-    // The runs dock (.dock, .bar, .runs, .rtab, pre: R16), at the foot of
-    // the content column; content-box as in the prototype.
     ".den-dock { flex: none; order: 99; position: sticky; bottom: 0; z-index: 14; min-width: 0;",
     "  border-top: 1px solid var(--border); background: var(--surface); font: 14px/1.45 var(--sans);",
     "  color: var(--text); box-sizing: content-box; }",
@@ -11257,7 +10273,6 @@
     "  font: 12px var(--mono); color: inherit; box-sizing: content-box; margin: 0; }",
     ".den-dock .den-rtab[aria-selected='true'] { border-color: var(--accent); }",
     ".den-dock .den-rtab .den-dot { margin: 0; }",
-    // A run closes from its tab (Local Dev's tabs did): room for the ×.
     ".den-dock .den-rtab.den-x { padding-right: 22px; }",
     ".den-dock .den-rtab-x { position: absolute; top: 0; bottom: 0; right: 4px; display: flex; align-items: center;",
     "  padding: 0 3px; border: 0; background: none; cursor: pointer; font: 13px var(--sans); color: var(--faint); }",
@@ -11267,7 +10282,6 @@
     "  background: var(--sunken); border-top: 1px solid var(--border); color: var(--muted);",
     "  box-sizing: content-box; white-space: pre-wrap; word-break: break-all; }",
     ".den-dock pre a { color: var(--accent-text); }",
-    // The panes' line classes, kept.
     ".den-dock pre .cmd { color: var(--accent-text); }",
     ".den-dock pre .err, .den-dock pre .done-fail { color: var(--bad); }",
     ".den-dock pre .warn, .den-dock pre .done-none { color: var(--warn); }",
@@ -11276,26 +10290,11 @@
     ".den-dock-grip { display: none; position: absolute; left: 0; right: 0; top: -3px; height: 6px;",
     "  cursor: ns-resize; z-index: 1; }",
     ".den-dock.open .den-dock-grip { display: block; }",
-    // Narrow (the prototype's 860 and 720px steps): chip labels hide, the
-    // dots stay; then the scope hides and the search is its icon.
-    // Den's chips are wider than the prototype's (the full version, real
-    // counts): the scope's keys give way from 960px, not 860, so the bar
-    // fits without the scope shrinking.
     "@media (max-width: 960px) { .den-scope .den-k { display: none; } }",
-    // (The kit's shell.css hides the crumbs' keys at 860px, the crumbs and
-    // the search's words at 720px.)
     "@media (max-width: 860px) { .den-chip .den-lbl-l { display: none; } }",
-    // A phone's tap targets (issue 209, T9): the dock's buttons 32 px or
-    // more each way. The top bar's, and the title visually hidden, are the
-    // kit's shell.css (den-ui 0.7.0).
     "@media (max-width: 479.98px) {",
     "  .den-dock .den-ib, .den-dock .den-rtab { min-height: 32px; min-width: 32px; }",
     "}",
-    // Issue 168: project colours (workspace-picker.js projectColour). Eight,
-    // none orange or red, each 3:1 against the page in both modes, for
-    // edges, dots and tiles only: text is never coloured by project. An
-    // element names its project's colour with data-pc; --pc is the colour.
-    // The colours themselves are theme tokens (--pc-<name>, /theme.css).
     '[data-pc="blue"] { --pc: var(--pc-blue); }',
     '[data-pc="teal"] { --pc: var(--pc-teal); }',
     '[data-pc="green"] { --pc: var(--pc-green); }',
