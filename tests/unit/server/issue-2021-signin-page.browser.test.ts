@@ -126,7 +126,7 @@ describe("issue 2021: the signed-out page shows the way in that works from here"
     await p.context().close();
   });
 
-  it("a code the server won't give says why, in the server's words", async () => {
+  it("a code the server won't give says why, in the page's language", async () => {
     if (skip()) return;
     const p = await signedOut({ ...AWAY, methods: methods({ browser: true }) });
     const why =
