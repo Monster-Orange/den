@@ -35,7 +35,10 @@ const skip = () => !browser;
 
 type Answer = { route: Route };
 
+const resumed = { yes: false };
+
 async function page(): Promise<{ p: Page; resumes: Answer[] }> {
+  resumed.yes = false;
   const ctx = await browser!.newContext({
     viewport: { width: 1280, height: 900 },
     reducedMotion: "reduce",
@@ -61,12 +64,12 @@ async function page(): Promise<{ p: Page; resumes: Answer[] }> {
     data.sessions = [
       ...(data.sessions ?? []),
       {
-        id: "s-scout-old",
+        id: resumed.yes ? "s-scout-new" : "s-scout-old",
         kind: "agent",
         workspace: ws,
         agent: "scout",
         displayName: "scout",
-        state: "stopped",
+        state: resumed.yes ? "running" : "stopped",
       },
     ];
     return route.fulfill({ response: res, json: data });
@@ -107,6 +110,82 @@ describe("Start › Resume it holds its dialog open", () => {
     await p.waitForFunction(
       () => !(document.getElementById("ag-dlg") as HTMLDialogElement).open,
     );
+    await p.unrouteAll({ behavior: "ignoreErrors" });
+    await p.context().close();
+  });
+
+  it("on success the dialog closes before the new pane opens, so the pane can take the keyboard", async () => {
+    if (skip()) return;
+    const { p, resumes } = await page();
+    await p.fill("#ag-name", "scout");
+    const resume = p.locator("#ag-as button");
+    await resume.waitFor();
+    const sent = p.waitForRequest(/\/agents\/scout\/resume$/);
+    await resume.click();
+    await sent;
+    resumed.yes = true;
+    await p.evaluate(() => {
+      const w = window as unknown as { order: string[] };
+      w.order = [];
+      document
+        .getElementById("ag-dlg")!
+        .addEventListener("close", () => w.order.push("close"));
+      new MutationObserver((_m, o) => {
+        if (!document.querySelector('[data-id="s-scout-new"]:not(#agl *)'))
+          return;
+        w.order.push("pane");
+        o.disconnect();
+      }).observe(document.body, { childList: true, subtree: true });
+    });
+    await resumes[0]!.route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ ok: true, agent: { sessionId: "s-scout-new" } }),
+    });
+    await p.waitForSelector('[data-id="s-scout-new"]:not(#agl *)');
+    await p.waitForFunction(
+      () => !(document.getElementById("ag-dlg") as HTMLDialogElement).open,
+    );
+    expect(
+      await p.evaluate(() => (window as unknown as { order: string[] }).order),
+    ).toEqual(["close", "pane"]);
+    await p.unrouteAll({ behavior: "ignoreErrors" });
+    await p.context().close();
+  });
+
+  it("on failure the dialog stays open under the failure pop-up, and after it with Resume it given back", async () => {
+    if (skip()) return;
+    const { p, resumes } = await page();
+    await p.fill("#ag-name", "scout");
+    const resume = p.locator("#ag-as button");
+    await resume.waitFor();
+    const sent = p.waitForRequest(/\/agents\/scout\/resume$/);
+    await resume.click();
+    await sent;
+    await resumes[0]!.route.fulfill({
+      status: 500,
+      contentType: "application/json",
+      body: JSON.stringify({ error: "no" }),
+    });
+    await p.waitForSelector('dialog[aria-labelledby="bz-h"][open]');
+    expect(
+      await p.locator("#ag-dlg").evaluate((d) => (d as HTMLDialogElement).open),
+    ).toBe(true);
+    await p.waitForFunction(
+      () => !document.querySelector("#ag-as button")?.hasAttribute("aria-busy"),
+    );
+    await p.click('dialog[aria-labelledby="bz-h"] [data-bz="close"]');
+    await p.waitForFunction(
+      () => !document.querySelector('dialog[aria-labelledby="bz-h"][open]'),
+    );
+    await p.waitForFunction(
+      () => !document.querySelector("#ag-as button")?.hasAttribute("aria-busy"),
+    );
+    expect(
+      await p.locator("#ag-dlg").evaluate((d) => (d as HTMLDialogElement).open),
+    ).toBe(true);
+    expect(await resume.isDisabled()).toBe(false);
+    await p.unrouteAll({ behavior: "ignoreErrors" });
     await p.context().close();
   });
 });
