@@ -139,10 +139,7 @@ async function page(signIn: boolean): Promise<Page> {
       () => localStorage.getItem("den.approveKey")?.length === 43,
     );
   }
-  await p.goto(`${base()}/?settings=appearance`);
-  await p.waitForSelector('dialog[data-dn-param="settings"][open]', {
-    timeout: 20_000,
-  });
+  await p.goto(`${base()}/`);
   return p;
 }
 
