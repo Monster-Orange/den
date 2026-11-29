@@ -1,15 +1,3 @@
-/**
- * #176: after Den updates itself, the distribution's new pin is committed
- * and pushed by Den's own update check, not left to the server agent. On
- * 2026-11-16 a freshly resumed server agent never committed it and a
- * person pushed the pin by hand.
- *
- * Real git, in temp dirs only: a bare repo as the distribution's remote, a
- * checkout as the distribution. HOME and the global config point into the
- * temp dir and GIT_CONFIG_NOSYSTEM is set, so no real key or config is
- * read. npm, the Den CLI, the watch and the restart are faked as in
- * den-update.test.ts. Invented versions and an invented package name.
- */
 import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
 import { execFileSync, spawnSync } from "child_process";
 import * as fs from "fs";
@@ -89,7 +77,6 @@ beforeEach(() => {
 });
 afterEach(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
-/** The old Den's self-update to 1.1.0, npm and the watch faked. */
 async function selfUpdate(): Promise<void> {
   const deps: UpdateDeps = {
     root,
@@ -99,7 +86,6 @@ async function selfUpdate(): Promise<void> {
     npmView: async () => "1.1.0",
     npm: ["npm"],
     cli: ["den"],
-    // Fake npm: --save-exact writes the new pin, as npm would.
     run: async (argv) => {
       if (argv.includes("--save-exact")) {
         fs.writeFileSync(path.join(root, "package.json"), pkgJson("1.1.0"));
@@ -123,7 +109,6 @@ async function selfUpdate(): Promise<void> {
   };
   const r = await updateDen("latest", deps);
   expect(r.ok).toBe(true);
-  // The watch saw 1.1.0 answer from a new pid: verified.
   const s = readUpdateState(stateDir)!;
   fs.writeFileSync(
     updateStateFile(stateDir),
@@ -131,7 +116,6 @@ async function selfUpdate(): Promise<void> {
   );
 }
 
-/** The new Den's update check (1.1.0 runs), its git real, in temp dirs. */
 function newDen(
   over: Partial<UpdateCheckDeps> = {},
   pin: Partial<PinCommitDeps> = {},
@@ -162,7 +146,6 @@ function newDen(
   return { check: updateCheck(d), bell, logs };
 }
 
-/** The remote's main: its newest commit's message and files. */
 function remoteHead(): { subject: string; files: string[] } {
   const subject = git(remote, "log", "-1", "--format=%s", "main");
   const files = git(remote, "show", "--name-only", "--format=", "main").split(
@@ -171,13 +154,9 @@ function remoteHead(): { subject: string; files: string[] } {
   return { subject, files };
 }
 
-/** The server agent, as Den's update check sees it. */
 const AGENT: Record<string, () => Promise<UpdateWait | null>> = {
-  // Resumed after a logout: its session is replaying, mid-turn.
   "(a) freshly resumed": async () => "busy",
-  // Between turns, at its prompt.
   "(b) idle": async () => null,
-  // Not running at all: nothing can wait on it, and nothing can commit.
   "(c) not running": async () => null,
 };
 
@@ -186,7 +165,6 @@ describe("#176: Den commits and pushes the pin after its self-update", () => {
     "server agent %s: the pin commit reaches the remote, with only the pin files",
     async (state) => {
       await selfUpdate();
-      // Something else dirty, and something else staged: neither goes in.
       fs.appendFileSync(path.join(root, "notes.md"), "a person's edit\n");
       fs.writeFileSync(path.join(root, "draft.md"), "staged draft\n");
       git(root, "add", "draft.md");
@@ -200,7 +178,6 @@ describe("#176: Den commits and pushes the pin after its self-update", () => {
       expect(
         JSON.parse(git(remote, "show", "main:package.json")).dependencies[NAME],
       ).toBe("1.1.0");
-      // The other changes are where the person left them.
       expect(git(root, "status", "--porcelain").split("\n").sort()).toEqual([
         " M notes.md",
         "A  draft.md",
@@ -231,12 +208,10 @@ describe("#176: Den commits and pushes the pin after its self-update", () => {
     expect(bell).toEqual(["pin push_failed 1.1.0"]);
     expect(git(remote, "rev-parse", "main")).toBe(before);
 
-    // Back online: the next check pushes the same commit.
     git(root, "remote", "set-url", "origin", remote);
     await check.tick();
     expect(git(remote, "rev-parse", "main")).toBe(sha);
     expect(bell).toEqual(["pin push_failed 1.1.0", "pin pushed 1.1.0"]);
-    // Done: later checks leave it alone.
     await check.tick();
     expect(bell).toHaveLength(2);
     expect(git(root, "rev-list", "--count", "HEAD")).toBe("2");
@@ -301,10 +276,6 @@ describe("#176: Den commits and pushes the pin after its self-update", () => {
     expect(git(root, "cat-file", "commit", "HEAD")).not.toMatch(/gpgsig/);
   });
 
-  /**
-   * A fake gh, by its full path: it records its arguments and answers as
-   * `answer` says (a pull request's address, or a failure).
-   */
   function fakeGh(answer: "ok" | "fail"): {
     argv: string[];
     calls: () => string[][];
@@ -358,7 +329,6 @@ process.stdout.write("https://example.invalid/acme/dist/pull/7\\n");
       ).toEqual(["package-lock.json", "package.json"]);
       expect(git(remote, "rev-parse", `${branch}~1`)).toBe(head);
       expect(git(remote, "rev-parse", "main")).toBe(head);
-      // The checkout: same commit, same index, the pin still in its files.
       expect(git(root, "rev-parse", "HEAD")).toBe(head);
       expect(git(root, "status", "--porcelain").split("\n").sort()).toEqual([
         " M package-lock.json",
@@ -381,7 +351,6 @@ process.stdout.write("https://example.invalid/acme/dist/pull/7\\n");
         state: "pr_opened",
         url: "https://example.invalid/acme/dist/pull/7",
       });
-      // Done: no second pull request.
       await check.tick();
       expect(gh.calls()).toHaveLength(1);
       expect(bell).toHaveLength(1);
@@ -441,7 +410,6 @@ process.stdout.write("https://example.invalid/acme/dist/pull/7\\n");
       expect(bell).toEqual(["pin held 1.1.0"]);
       expect(git(root, "rev-parse", "HEAD")).toBe(before);
       expect(git(remote, "rev-parse", "main")).toBe(before);
-      // The person's Allow runs it (no policy on that run).
       const step = await commitPin("1.1.0", {
         root,
         stateDir,

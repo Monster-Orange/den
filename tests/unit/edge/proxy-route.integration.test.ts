@@ -1,16 +1,3 @@
-/**
- * Issue 455, clause 8: a route snippet that hasn't been run doesn't ship.
- * Each of Den's routes for another proxy (proxy-route.ts: nginx, Caddy,
- * Traefik) runs here in that proxy's official image, at an exact version,
- * in front of a Den stub that answers the identity challenge. The identity
- * probe through each must answer as Den; a name the route doesn't cover
- * must not.
- *
- * Needs Docker; DEN_SKIP_DOCKER_TESTS=1 (or no Docker) skips it. Its
- * containers are its own (den455-<proxy>-<run>), on free ports, and are
- * removed after. With DEN455_PROOF_DIR set, each proxy's config and the
- * probe's output are written there (the lane's evidence).
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { execFileSync } from "child_process";
 import * as crypto from "crypto";
@@ -31,7 +18,6 @@ import {
 import { DEFAULT_TRAEFIK_IMAGE } from "../../../src/shared/edge/config.js";
 import { dockerOk, dockerShareTmp, freePort } from "./helpers/docker-edge.js";
 
-/** Each proxy's official image, at an exact version. */
 const IMAGES: Record<ProxyKind, string> = {
   nginx: "nginx:1.27.5-alpine",
   caddy: "caddy:2.8.4-alpine",
@@ -52,7 +38,6 @@ function docker(args: string[]): string {
   return execFileSync("docker", args, { encoding: "utf-8", timeout: 180_000 });
 }
 
-/** The container's config for `kind`: where it goes, and the command. */
 function setup(kind: ProxyKind, dir: string, snippet: string) {
   if (kind === "nginx") {
     fs.writeFileSync(path.join(dir, "den.conf"), snippet + "\n");
@@ -98,8 +83,6 @@ beforeAll(async () => {
   ok = dockerOk();
   if (!ok) return;
   tmp = fs.realpathSync(dockerShareTmp("455-"));
-  // The Den stub. Linux containers reach the host on its bridge, so there
-  // it listens on every address; elsewhere loopback (the VM forwards).
   den = http.createServer((req, res) => {
     const u = new URL(req.url ?? "/", "http://x");
     if (u.pathname === "/api/den-identity") {
@@ -120,7 +103,7 @@ afterAll(async () => {
     try {
       execFileSync("docker", ["rm", "-f", c], { stdio: "ignore" });
     } catch {
-      /* already gone */
+      /* empty */
     }
   await new Promise((r) => (den ? den.close(() => r(null)) : r(null)));
   if (tmp) fs.rmSync(tmp, { recursive: true, force: true });

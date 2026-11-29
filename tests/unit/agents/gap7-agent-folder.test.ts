@@ -1,18 +1,3 @@
-/**
- * Gap 7 (0.4.48): an agent started with no folder works in its project's
- * own repo, never in the folder above the repos:
- *
- *   - the repo it is linked to (`--repo`, Start agent here), else the
- *     project's first repo; a project with no repos keeps its own folder;
- *   - `agents start` takes `--repo <repo>` and `--folder <path>` (a
- *     worktree, say), as the web route does;
- *   - `agents folder <id> (--repo <repo> | --folder <path>)` moves a
- *     stopped agent to another folder of its project: its next start is a
- *     new conversation there (a conversation belongs to its folder).
- *
- * A real host on a temp socket, a scripted PTY (nothing runs). Invented
- * names only.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -29,7 +14,6 @@ afterEach(cleanupRigs);
 const agents = (r: Rig, ...args: string[]) => cmdAgents(args, r.deps);
 const rec = (r: Rig, id = "planner") => readRecord(r.stateDir, id)!;
 
-/** north has notes (first) and shop; empty has no repos. */
 async function repoRig(): Promise<Rig> {
   let wsDir: (ws: string) => string = () => "";
   const r = await rig({

@@ -1,9 +1,3 @@
-/**
- * `<cli> doctor` (0.3.0-dev.25): one row per strategy kind in the registry
- * (secrets, tls) with the selected strategy, whether it was implicit, and
- * detect() with its reason. It never runs a CLI: child_process is mocked
- * and must stay untouched.
- */
 import {
   afterAll,
   afterEach,
@@ -31,7 +25,6 @@ import {
   hubGithubLines,
   strategyCheck,
 } from "../../../src/ui/cli/doctor-command.js";
-// D9: the usage sources register on import, as in the CLI.
 import "../../../src/shared/usage/sources.js";
 import { registerStrategy } from "../../../src/shared/strategies/registry.js";
 
@@ -43,7 +36,6 @@ function dist(config: string): NodeJS.ProcessEnv {
 }
 
 beforeEach(() => {
-  // No mkcert, op or doppler on PATH.
   process.env.PATH = "/usr/bin:/bin";
 });
 afterEach(() => {
@@ -167,8 +159,6 @@ describe("doctor", () => {
       selected: "den-claude",
       implicit: true,
       available: false,
-      // AG-0.1: the search says how far it looked (no login shell or
-      // install directories in a test: tests/setup.ts).
       reason: expect.stringMatching(
         /^claude not found \(searched \d+ director/,
       ),
@@ -484,7 +474,6 @@ describe("hubProjectLines (H5)", () => {
     expect(r.lines[0]).toMatch(/^ {2}hub project {2}✓ {2}north: linked/);
     expect(r.lines[1]).toContain("`acme hub link -p south`");
     expect(r.lines[1]).toContain("⚠");
-    // One unlinked: no "in one go" line.
     expect(r.lines).toHaveLength(2);
   });
 
@@ -557,7 +546,6 @@ describe("hubProjectLines (H5)", () => {
       ["hub:project:default", "ok"],
       ["hub:project:shop", "warn"],
     ]);
-    // One unlinked that matters: no "in one go" line.
     expect(r.lines).toHaveLength(2);
     expect(r.lines[1]).toContain("`acme hub link -p shop`");
   });

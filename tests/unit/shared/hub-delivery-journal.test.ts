@@ -1,13 +1,3 @@
-/**
- * P0-D4: Den logs every Hub delivery it types or passes over: the time,
- * the delivery, the agent, its kind, the doc's link or held id, and the
- * outcome. Never a body, a name or a token. The file is JSON lines,
- * 0600, capped; doctor sums the last 24 h of it.
- *
- * The loop's own events (received, typed, done, held, refused, repeat,
- * passed over, failed) come through its `journal` hook. A fake Hub and
- * fake agents. Invented names only.
- */
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";

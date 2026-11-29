@@ -1,8 +1,3 @@
-/**
- * Service logs are written by DETACHED children holding an inherited O_APPEND
- * fd that den cannot make reopen, so rotation has to keep the inode and
- * truncate in place. These tests pin the properties every reader depends on.
- */
 
 import { describe, it, expect, beforeEach, afterEach } from "@jest/globals";
 import * as fs from "fs";
@@ -41,8 +36,6 @@ describe("rotateIfOversized", () => {
   });
 
   it("truncates to (near) ZERO rather than retaining a tail in place", () => {
-    // Truncate-head would leave the retained bytes at offset 0, which makes
-    // `tail -F` notice the shrink and re-flood every viewer from the start.
     const p = writeLog("big.log", "line\n".repeat(5000));
     expect(rotateIfOversized(p, 1024, 512)).toBe(true);
     const after = fs.readFileSync(p, "utf-8");
@@ -57,8 +50,6 @@ describe("rotateIfOversized", () => {
   });
 
   it("keeps the SAME inode so the writer's fd stays valid", () => {
-    // The whole design rests on this: a rename would leave the child writing
-    // into the rotated file forever while readers tail an empty one.
     const p = writeLog("inode.log", "x\n".repeat(5000));
     const before = fs.statSync(p).ino;
     rotateIfOversized(p, 1024, 512);
@@ -67,14 +58,12 @@ describe("rotateIfOversized", () => {
 
   it("an O_APPEND writer's next write lands after the truncation, not at its old offset", () => {
     const p = writeLog("append.log", "y\n".repeat(5000));
-    const fd = fs.openSync(p, "a"); // same flag spawnDaemon uses
+    const fd = fs.openSync(p, "a");
     try {
       rotateIfOversized(p, 1024, 512);
       fs.writeSync(fd, "AFTER\n");
       const after = fs.readFileSync(p, "utf-8");
       expect(after).toContain("AFTER");
-      // A non-append fd would keep its old offset, leaving a large sparse hole
-      // of NULs ahead of this write — that is the failure this pins.
       expect(fs.statSync(p).size).toBeLessThan(4096);
       expect(after.includes(NUL)).toBe(false);
     } finally {

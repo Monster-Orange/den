@@ -1,7 +1,3 @@
-/**
- * Every writer of config/local/workspaces.yml keeps a workspace's existing
- * keys, hub_project above all. Real fs in a temp DEN_ROOT, nothing mocked.
- */
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";

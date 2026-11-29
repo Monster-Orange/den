@@ -1,7 +1,3 @@
-/**
- * /api/activity's filter: an entry for a repo-level refusal (an agent that
- * named only the repo) must show for that repo and its services (F2).
- */
 import { describe, expect, it } from "@jest/globals";
 import { activityFor } from "../../../src/ui/server/readonly-routes.js";
 import type { AuditEntry } from "../../../src/ui/server/audit.js";

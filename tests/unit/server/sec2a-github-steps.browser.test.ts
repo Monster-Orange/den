@@ -1,20 +1,3 @@
-/**
- * SEC-2a-UX in a real browser: the edge's signed-out page explains Sign in
- * with GitHub the same way in every state.
- *  - Three steps: link the owner on the machine, enter the code at
- *    github.com/login/device, come back and press Sign in with GitHub.
- *  - No owner yet: step 1 is to do (with the command), and there is no
- *    button. An owner: step 1 is done ("Owner: @login"), and the button
- *    is there.
- *  - Below them: only the owner's account signs in this way, and a Learn
- *    more link to the docs.
- *  - With no owner, the page watches: once the owner is linked on the
- *    machine, step 1 shows done and the button appears, with no reload.
- * At 1440 and 390 px, nothing is wider than the window.
- * DEN_SEC2_SHOTS=<dir> also saves a screenshot of each. Needs Playwright's
- * chromium; DEN_SKIP_BROWSER_TESTS=1 skips it. A fake GitHub on localhost
- * (never github.com); no code or link is printed.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { type ChildProcess } from "child_process";
 import * as fs from "fs";
@@ -113,7 +96,6 @@ const skip = () => !browser;
 const text = async (p: Page, sel: string) =>
   ((await p.textContent(sel)) ?? "").replace(/\s+/g, " ").trim();
 
-/** The signed-out page on the edge, at `width`. */
 async function signedOut(width: number): Promise<Page> {
   const ctx = await browser!.newContext({
     viewport: { width, height: 1000 },
@@ -125,14 +107,12 @@ async function signedOut(width: number): Promise<Page> {
   return p;
 }
 
-/** A full-page screenshot, when DEN_SEC2_SHOTS is set. */
 async function shot(p: Page, name: string): Promise<void> {
   if (!SHOTS) return;
   fs.mkdirSync(SHOTS, { recursive: true });
   await p.screenshot({ path: path.join(SHOTS, `${name}.png`), fullPage: true });
 }
 
-/** Nothing on the page reaches past the window's right edge. */
 async function fits(p: Page): Promise<void> {
   const over = await p.evaluate(() => {
     const w = document.documentElement.clientWidth;
@@ -148,7 +128,6 @@ async function fits(p: Page): Promise<void> {
   expect(over).toEqual([]);
 }
 
-/** The three steps, the note and Learn more: the same in every state. */
 async function threeSteps(p: Page): Promise<void> {
   expect(await p.locator("#den-gh-steps > li").count()).toBe(3);
   expect(await text(p, "#den-gh-step2")).toBe(
@@ -209,7 +188,6 @@ describe("no owner yet, then one is linked", () => {
     const ctx = await browser!.newContext({
       viewport: { width: 1440, height: 1000 },
     });
-    // Watch faster than the page's 5 s.
     await ctx.addInitScript(() => {
       (window as unknown as { __denOwnerPollMs: number }).__denOwnerPollMs =
         100;

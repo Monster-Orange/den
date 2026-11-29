@@ -1,10 +1,3 @@
-/**
- * Personas (AG-2a): markdown files with YAML front matter, read from a
- * persona-pack directory. A Claude Code agent file (name, description,
- * model, tools) is read as it is; Den's own keys (id, role, runtime,
- * standing, context, argv) sit beside them. Den's default pack is always
- * there, and a distribution's pack overrides it by id.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import { createHash } from "crypto";
 import * as fs from "fs";
@@ -35,7 +28,6 @@ function pack(files: Record<string, string>): string {
   return dir;
 }
 
-/** A Claude Code subagent file, exactly as Claude Code documents them. */
 const CLAUDE_CODE_AGENT = [
   "---",
   "name: code-reviewer",
@@ -56,9 +48,7 @@ describe("parsePersona", () => {
     const p = parsePersona(CLAUDE_CODE_AGENT, "/pack/code-reviewer.md");
     expect(p).toEqual({
       id: "code-reviewer",
-      // PSN-2: its version, the hash of its file.
       hash: createHash("sha256").update(CLAUDE_CODE_AGENT).digest("hex"),
-      // Claude Code's description is the one line a list shows (AG-10.2).
       description:
         "Reviews code for quality and security. Use after every change.",
       category: "engineering",
@@ -94,7 +84,6 @@ describe("parsePersona", () => {
     );
     expect(p).toMatchObject({
       id: "planner",
-      // A role that is a sentence (before AG-11) is its description.
       description: "Writes stories and acceptance criteria.",
       runtime: "generic",
       model: "some-model",
@@ -191,7 +180,6 @@ describe("packs", () => {
     expect(all.get("planner")?.prompt).toBe("Our plan.");
     expect(all.get("planner")?.source).toBe(path.join(dir, "planner.md"));
     expect(all.get("code-reviewer")?.model).toBe("sonnet");
-    // The rest of the default pack is still there.
     expect(all.get("orchestrator")?.standing).toBe(true);
   });
 });
@@ -234,7 +222,6 @@ describe("agents.persona_packs", () => {
       environments: [],
       agents: agents as Record<string, never>,
     });
-    // Issue 1072: read from user.yml only; the org's is named, not read.
     const org = readAgentsConfig(cfg({ planner: { grants: ["south"] } }));
     expect(org.agents).toEqual({});
     expect(org.notReadFromOrg).toEqual(["agents.planner.grants"]);

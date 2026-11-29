@@ -1,11 +1,3 @@
-/**
- * Issue 110 (Coach Apply), slice 1: a counted finding carries its proposal
- * as a held write: the action and the args a person's Apply asks
- * POST /api/approvals to hold. Nothing changes until the person allows it
- * in the approval dialog, as any held write. In this slice, a subagents-on-
- * Opus finding proposes persona_update (subagentModel: sonnet) on the
- * agent's persona in its project. The other kinds have no Apply yet.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -110,12 +102,10 @@ describe("a finding's proposal", () => {
     const file = path.join(r.stateDir, "personas", "copy-checker.md");
     const before = fs.readFileSync(file, "utf-8");
     const [f] = coachFindings(report([opusRow]), FINDING_DEFAULTS);
-    // What the approval dialog checks when the person's Apply asks.
     const c = checkPersonaUpdate(d, f.apply!.args);
     if (!c.ok) throw new Error(c.error);
     expect(c.summary).toBe("change persona copy-checker: subagentModel");
     expect(fs.readFileSync(file, "utf-8")).toBe(before);
-    // The person's Allow runs it.
     await runPersonaUpdate(d, c.args);
     expect(
       parsePersona(fs.readFileSync(file, "utf-8"), file)!.subagentModel,

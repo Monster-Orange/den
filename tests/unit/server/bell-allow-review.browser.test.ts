@@ -1,10 +1,3 @@
-/**
- * Issue 746 follow-up (PR 747's review): the bell's Allow row has Review,
- * which opens the held write's details lines under it (the approval
- * dialog's own). A tap opens and closes it, at phone width and desktop
- * width, and Allow and Deny stay where they are. Screenshots of the opened
- * row go to DEN_SHOTS_DIR when it is set.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { type ChildProcess } from "child_process";
 import * as fs from "fs";
@@ -29,15 +22,11 @@ let leftBehind = "";
 beforeAll(async () => {
   try {
     const { chromium } = await import("playwright");
-    // DEN_PW_WS: Den's own Playwright server instead of a local browser.
     browser = await launchBrowser(chromium);
   } catch (err) {
     if (process.env.DEN_SKIP_BROWSER_TESTS === "1") return;
     throw err;
   }
-  // A slot another test in this worker left in its gate folder, held an
-  // hour on a 1-minute estimate: this suite's server must never see it (it
-  // would be an overrun row in the bell, under the Allow row).
   leftBehind = new GateStore({
     dir: process.env.DEN_GATE_DIR,
     now: () => Date.now() - 60 * 60_000,
@@ -74,8 +63,6 @@ beforeAll(async () => {
     },
     {
       timeoutMs: 60_000,
-      // A test box's run names the app's address ahead (the gate's
-      // --base-url): DEN_TEST_PORT fixes the port; else any free one.
       ...(process.env.DEN_TEST_PORT
         ? { pickPort: () => Promise.resolve(Number(process.env.DEN_TEST_PORT)) }
         : {}),
@@ -91,7 +78,6 @@ afterAll(async () => {
     servers: [server],
     after: () => {
       if (tmp) fs.rmSync(tmp, { recursive: true, force: true });
-      // The worker's later tests don't inherit the seeded slot.
       if (leftBehind)
         new GateStore({ dir: process.env.DEN_GATE_DIR }).release(leftBehind);
     },
@@ -102,7 +88,6 @@ const skip = () => !browser;
 const base = () => `http://localhost:${port}`;
 let held = "";
 
-/** A held write waiting for the person: an agent asks to add a test box. */
 beforeAll(async () => {
   if (skip()) return;
   const r = await fetch(`${base()}/api/approvals`, {
@@ -119,11 +104,9 @@ beforeAll(async () => {
   held = ((await r.json()) as { id: string }).id;
 }, 30_000);
 
-/** The bell open at `width`, the Allow dialog put off with Later. */
 async function bellAt(width: number): Promise<Page> {
   const ctx = await browser!.newContext({
     viewport: { width, height: width < 600 ? 844 : 900 },
-    // A phone: taps, as on an iPhone.
     ...(width < 600 ? { hasTouch: true, isMobile: true } : {}),
     reducedMotion: "reduce",
   });
@@ -138,12 +121,6 @@ async function bellAt(width: number): Promise<Page> {
 }
 
 const row = (p: Page) => p.locator(`[data-ap-row="${held}"]`);
-/**
- * Where `sel` is now, measured in the page in one step. The open bell
- * repaints on every refresh (its poll, focus), which replaces the row's
- * buttons; a locator's boundingBox finds the element, then measures it, and
- * a repaint between the two gives null.
- */
 async function rect(p: Page, sel: string) {
   const r = await p.evaluate((s) => {
     const el = document.querySelector(s);
@@ -177,7 +154,6 @@ describe("the bell's Allow row: Review", () => {
         allow: await box(p, "allow"),
         deny: await box(p, "deny"),
       };
-      // Den Design: a phone's finger needs 44 px to hit Review.
       if (width < 600)
         expect((await box(p, "review")).height).toBeGreaterThanOrEqual(44);
 
@@ -193,22 +169,18 @@ describe("the bell's Allow row: Review", () => {
       expect(await det.isVisible()).toBe(true);
       const lines = await det.locator("[data-ap-line]").allTextContents();
       expect(lines.length).toBeGreaterThan(1);
-      // Den Design: a 1px border sets the lines apart on an unhovered row.
       await expect(
         det.evaluate((el) => getComputedStyle(el).borderTopWidth),
       ).resolves.toBe("1px");
       expect(lines.some((l) => l.includes("box1"))).toBe(true);
-      // The button keeps focus across the bell's repaint.
       await expect(
         p.evaluate(() => (document.activeElement as HTMLElement)?.dataset.bell),
       ).resolves.toBe("review");
-      // Allow and Deny don't move: the same place and size, open or closed.
       for (const k of ["allow", "deny"] as const) {
         const now = await box(p, k);
         for (const d of ["x", "y", "width", "height"] as const)
           expect(Math.round(now[d])).toBe(Math.round(before[k][d]));
       }
-      // Nothing runs off the panel's right edge.
       const pop = await rect(p, "#den-bell-pop");
       const d = await rect(p, inRow("[data-ap-det]"));
       expect(d.x + d.width).toBeLessThanOrEqual(pop.x + pop.width + 1);
@@ -235,14 +207,7 @@ describe("the bell's Allow row: Review", () => {
     }, 60_000);
 });
 
-/**
- * A refresh that comes back without the focused row (a slow or
- * partial answer) drops the keyboard to the page. When the row is drawn
- * again, focus goes back to the same button; a person who moved on
- * elsewhere keeps where they went.
- */
 describe("the bell keeps the keyboard across a refresh that drops the row (issue 1332)", () => {
-  /** Every answer asked for while `dropping` leaves out the Allow row; the poll's too. */
   async function answers(p: Page): Promise<{ dropping: boolean }> {
     const c = { dropping: false };
     await p.route("**/api/notifications", async (r) => {
@@ -257,7 +222,6 @@ describe("the bell keeps the keyboard across a refresh that drops the row (issue
     });
     return c;
   }
-  /** A refresh now (the bell refreshes on the window's focus). */
   const refresh = (p: Page) =>
     p.evaluate(() => window.dispatchEvent(new Event("focus")));
   const focused = (p: Page) =>
@@ -352,7 +316,6 @@ describe("the bell keeps the keyboard across a refresh that drops the row (issue
     const p = await bellAt(1440);
     await focusReview(p);
     const bringBack = await dropTheRow(p);
-    // The person tabs on to the bell's own button.
     await p.focus("#den-bell");
     await bringBack();
     await row(p).waitFor();

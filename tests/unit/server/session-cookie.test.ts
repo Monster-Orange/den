@@ -1,13 +1,3 @@
-/**
- * Where the session cookie lives (session-cookie.ts, named-address.ts).
- *
- * Browsers share a host's cookies across its ports: a cookie set on
- * localhost reaches every other app the person opens on localhost. So the
- * session cookie lives on Den's own named https address when one works:
- * host-only (no Domain), Secure, `__Host-` prefixed. A loopback name gets
- * no session then. An install with no working https address keeps a
- * host-only cookie on the one host the person uses (no lockout).
- */
 import { describe, expect, it } from "@jest/globals";
 import {
   clearSessionCookies,
@@ -131,7 +121,6 @@ describe("whether the named https address works (sessions live only there)", () 
       probes: () => probes,
       proven: () => proven,
       settle,
-      /** Let the cached answer go stale, check again with `a`, and settle. */
       recheck: async (a: NamedAnswer) => {
         answer = a;
         now += (o.cacheMs ?? 60_000) + 1;
@@ -146,14 +135,11 @@ describe("whether the named https address works (sessions live only there)", () 
     expect(watch({ url: "http://den.acme.test" }).w.works()).toBe(false);
   });
 
-  // Not until it is proven (no prediction from the config): a fresh
-  // install's sign-in works at once; what it signs in on loopback ends at
-  // the proof.
   it("an https address: not working until a check proves it", async () => {
     const t = watch({ url: "https://den.acme.test" });
     expect(t.w.works()).toBe(false);
     expect(t.probes()).toBe(1);
-    await t.settle(); // unknown, never proven: it doesn't work
+    await t.settle();
     expect(t.w.works()).toBe(false);
     await t.recheck("den");
     expect(t.w.works()).toBe(true);
@@ -172,16 +158,16 @@ describe("whether the named https address works (sessions live only there)", () 
   it("a check that can't tell keeps it proven, within web.address_unknown_keep_seconds of the last answer as this Den", async () => {
     const t = watch({ url: "https://den.acme.test" });
     t.w.saw("den.acme.test");
-    for (let i = 0; i < 4; i++) await t.recheck("unknown"); // 244 s
+    for (let i = 0; i < 4; i++) await t.recheck("unknown");
     expect(t.w.works()).toBe(true);
   });
 
   it("past that window, can't-tell counts as a failure: sign-in comes back where the browser is", async () => {
     const t = watch({ url: "https://den.acme.test", dropAfter: 2 });
     t.w.saw("den.acme.test");
-    for (let i = 0; i < 5; i++) await t.recheck("unknown"); // 305 s
-    expect(t.w.works()).toBe(true); // the first failure
-    await t.recheck("unknown"); // the second
+    for (let i = 0; i < 5; i++) await t.recheck("unknown");
+    expect(t.w.works()).toBe(true);
+    await t.recheck("unknown");
     expect(t.w.works()).toBe(false);
   });
 
@@ -206,9 +192,9 @@ describe("whether the named https address works (sessions live only there)", () 
     t.w.saw("den.acme.test");
     await t.recheck("nothing");
     expect(t.w.works()).toBe(true);
-    await t.recheck("unknown"); // can't tell: neither counts nor resets
+    await t.recheck("unknown");
     expect(t.w.works()).toBe(true);
-    await t.recheck("den"); // proven again: the count starts over
+    await t.recheck("den");
     await t.recheck("other");
     expect(t.w.works()).toBe(true);
     await t.recheck("nothing");

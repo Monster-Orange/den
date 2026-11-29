@@ -1,11 +1,3 @@
-/**
- * 0.4.46 MODE-UI: the install's mode for every agent, set once in Settings
- * (/api/settings `agents_default_mode`, user.yml agents.default_mode).
- * Only a person sets it: an agent's claim is refused (it could widen
- * every agent's mode). A bad mode is refused; null clears it.
- *
- * The demo distribution (helpers/agents-page-server.ts). Invented names.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";

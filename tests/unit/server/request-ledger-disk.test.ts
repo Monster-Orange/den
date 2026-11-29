@@ -1,14 +1,3 @@
-/**
- * UK-2 (Settled in v2): the request ledger.
- *   1. GET /requests/<id> answers { id, state, result?, error?, finishedAt }:
- *      running, done (with the answer), failed ({ code, message }), unknown.
- *   3. One store per product, keyed by person and id, written to disk so it
- *      survives a restart; keep time requests.keep_minutes; its limits are
- *      settings.
- * And never a secret (Vision, 11-14): a sign-in, sign-out, link or token
- * route keeps only its state and code; any field named token, secret, code
- * or password is [redacted] before it is kept.
- */
 import { afterAll, describe, expect, it } from "@jest/globals";
 import { EventEmitter } from "node:events";
 import * as fs from "fs";
@@ -31,7 +20,6 @@ const json = (v: unknown) => ({
   body: Buffer.from(JSON.stringify(v)),
 });
 
-/** A write that `route` answers, sent through the gate with an id. */
 async function through(
   l: ReturnType<typeof createRequestLedger>,
   url: string,
@@ -109,7 +97,7 @@ describe("the request ledger (UK-2)", () => {
     const a = l.begin(owner, "req-disk-1");
     if (a.kind !== "new") throw new Error("kind");
     a.finish(json({ ok: true, saved: "yes" }));
-    l.begin(owner, "req-disk-2"); // still running: not kept on disk
+    l.begin(owner, "req-disk-2");
     expect(fs.statSync(file).mode & 0o777).toBe(0o600);
     const again = createRequestLedger({ ttlMs: () => 60_000, file });
     expect(again.status(owner, "req-disk-1")).toMatchObject({
@@ -117,7 +105,6 @@ describe("the request ledger (UK-2)", () => {
       result: { ok: true, saved: "yes" },
     });
     expect(again.status(owner, "req-disk-2")).toEqual({ state: "unknown" });
-    // A repeat after the restart replays, never runs again.
     expect(again.begin(owner, "req-disk-1").kind).toBe("wait");
   });
 
@@ -149,7 +136,6 @@ describe("the request ledger (UK-2)", () => {
       if (b.kind === "new") b.finish(json({ ok: true, pad: "x".repeat(100) }));
     }
     expect(l.status(owner, "req-lim-01").state).toBe("unknown");
-    // Over the size: it ended well, with no answer kept.
     expect(l.status(owner, "req-lim-02")).toMatchObject({ state: "done" });
     expect(l.status(owner, "req-lim-02")).not.toHaveProperty("result");
     max = 5;
@@ -233,7 +219,6 @@ describe("the request ledger (UK-2)", () => {
       error: { code: 403, message: "" },
       finishedAt: expect.any(String),
     });
-    // Try again on it still runs once, and says how it ended.
     const replay = await through(l, "/api/signin/code", "req-sign-01", () => {
       throw new Error("ran twice");
     });

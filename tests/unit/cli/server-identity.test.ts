@@ -1,7 +1,3 @@
-/**
- * Whose web server answers on a port: classifyServerInfo reads
- * /api/server-info's body against this distribution's root and product.
- */
 import { describe, expect, it } from "@jest/globals";
 import {
   classifyServerInfo,
@@ -42,7 +38,6 @@ describe("classifyServerInfo", () => {
 
   it("an older server with no root: ours only when it runs from our root", () => {
     const old = { pid: 42, version: "0.2.3" };
-    // Its pid travels with the verdict: a stop signals it (web down/restart).
     expect(classifyServerInfo(old, OWN, () => "/srv/acme")).toEqual({
       kind: "ours",
       version: "0.2.3",

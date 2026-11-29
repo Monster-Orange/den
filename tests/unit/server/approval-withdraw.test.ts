@@ -1,15 +1,3 @@
-/**
- * Issue 142: the asker may withdraw its own held write
- * (POST /api/approvals/<id>/withdraw). Only the asker: the same agent
- * token, or the same person's bearer or session. Another agent or another
- * person is refused 403, anyone without a credential 403, a decided
- * request 409, an unknown id 404. It is audited as withdrawn by the asker,
- * never as a person's decision; the agent then reads "withdrawn"; the
- * pending list (the Allow dialog, the bell) no longer has it.
- *
- * The handler in an in-process server, the principal set as request-guard
- * sets it for a verified credential. Invented names only.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as http from "http";
@@ -51,11 +39,6 @@ let changes = 0;
 let server: http.Server;
 let base = "";
 
-/**
- * Who each request is: `x-test-agent: <id>` an agent's token,
- * `x-test-person: <user>` a person's bearer, `x-test-anon: 1` nobody,
- * else a signed-in browser.
- */
 function principalFor(req: http.IncomingMessage): Principal | null {
   const id = req.headers["x-test-agent"];
   if (typeof id === "string")
@@ -158,7 +141,6 @@ describe("POST /api/approvals/<id>/withdraw", () => {
     );
     expect(((await mine.json()) as { state: string }).state).toBe("withdrawn");
     expect(ran).not.toContain("orchard");
-    // Audited as the asker's withdrawal, never as a person's decision.
     const line = recentActions().find((e) => e.detail.includes(id));
     expect(line).toBeDefined();
     const mineLines = recentActions().filter((e) => e.detail.includes(id));

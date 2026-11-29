@@ -1,23 +1,3 @@
-/**
- * Session rotation (den#4), its hooks and its handoff check:
- *
- *   - PreCompact (rotation-hook.ts) counts each compaction of the agent's
- *     conversation in its files dir; at agents.rotate.after_compactions
- *     (default 3) a rotation is due, and its stdout (the compaction
- *     summary's instructions) asks for the handoff. Its input is Claude
- *     Code's documented shape: the common fields, `trigger`,
- *     `custom_instructions`; anything else is tolerated.
- *   - SessionStart (compact, resume) adds the instruction to the context
- *     while a rotation is due and handoff.md is not ready.
- *   - Stop blocks once while handoff.md is missing or fails the check.
- *   - handoff.md has Objective, State, Open items, How to QA and Next step,
- *     each filled in, every ID explained; `agents handoff-check` runs it.
- *   - agents.rotate: after_compactions and standing (default true);
- *     standing: false keeps standing personas from rotating.
- *
- * The hooks run as Claude Code runs them: the command line from the
- * agent's settings file, through /bin/sh, JSON on stdin. Nothing real runs.
- */
 import { rotationInstruction } from "../../../src/shared/agents/rotation.js";
 import { afterAll, describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
@@ -62,7 +42,6 @@ function agent(after = 3) {
     });
     return { status: r.status, stdout: r.stdout.trim(), stderr: r.stderr };
   };
-  /** PreCompact alone: what Claude Code runs before it decides to compact. */
   const preCompact = (trigger = "auto", session = CONV) =>
     sh("PreCompact", {
       session_id: session,
@@ -72,11 +51,6 @@ function agent(after = 3) {
       trigger,
       custom_instructions: null,
     });
-  /**
-   * A real compaction: PreCompact, then SessionStart with source "compact"
-   * once it happened. Returns PreCompact's result (the summary's
-   * instructions) and SessionStart's.
-   */
   const compact = (trigger = "auto", session = CONV) => {
     const pre = preCompact(trigger, session);
     const start = sh("SessionStart", {
@@ -118,7 +92,6 @@ describe("the PreCompact hook", () => {
       compactions: 3,
       due: "compactions",
     });
-    // Its stdout is the summary's instructions: keep the handoff ask.
     expect(r.stdout).toMatch(/compacted 3 times/);
     expect(r.stdout).toContain(path.join(a.files, "handoff.md"));
     expect(r.stdout).toMatch(/## Objective, ## State, ## Open items/);
@@ -196,7 +169,6 @@ describe("SessionStart and Stop while a rotation is due", () => {
     expect(o.hookSpecificOutput.additionalContext).toMatch(
       /Write your handoff now/,
     );
-    // A new session, or a startup, gets nothing.
     expect(
       a.sh("SessionStart", {
         session_id: CONV,
@@ -218,7 +190,6 @@ describe("SessionStart and Stop while a rotation is due", () => {
     let o = JSON.parse(stop().stdout) as { decision: string; reason: string };
     expect(o.decision).toBe("block");
     expect(o.reason).toMatch(/session is done, because it has compacted 3/);
-    // Already continuing because of a stop hook: it never loops.
     expect(stop(true).stdout).toBe("");
 
     fs.writeFileSync(path.join(a.files, "handoff.md"), "## Objective\nShip.\n");
@@ -227,7 +198,6 @@ describe("SessionStart and Stop while a rotation is due", () => {
 
     fs.writeFileSync(path.join(a.files, "handoff.md"), GOOD_HANDOFF);
     expect(stop().stdout).toBe("");
-    // SessionStart has nothing more to say once the handoff is ready.
     expect(
       a.sh("SessionStart", {
         session_id: CONV,
@@ -334,7 +304,6 @@ describe("agents.rotate", () => {
     expect(() => cfg({ rotate: { after_compactions: 0 } })).toThrow(
       /agents\.rotate\.after_compactions: a whole number from 1 to 100, or never/,
     );
-    // D28: never, on_due and on_pr_merged.
     expect(cfg({ rotate: { after_compactions: "never" } }).rotate).toEqual({
       afterCompactions: 0,
       standing: true,

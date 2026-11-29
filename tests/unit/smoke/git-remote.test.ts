@@ -8,7 +8,6 @@ import {
 jest.mock("child_process");
 const mockExecSync = execSync as jest.MockedFunction<typeof execSync>;
 
-// ── parseGitHubOwnerRepo (pure — no mocking needed) ───────────────────────────
 
 describe("parseGitHubOwnerRepo", () => {
   it.each([
@@ -46,7 +45,6 @@ describe("parseGitHubOwnerRepo", () => {
   });
 });
 
-// ── getGitRemoteOrigin ────────────────────────────────────────────────────────
 
 describe("getGitRemoteOrigin", () => {
   beforeEach(() => jest.resetAllMocks());
@@ -68,7 +66,6 @@ describe("getGitRemoteOrigin", () => {
   });
 });
 
-// ── getGitHubCoords ───────────────────────────────────────────────────────────
 
 describe("getGitHubCoords", () => {
   beforeEach(() => jest.resetAllMocks());

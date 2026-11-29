@@ -1,17 +1,3 @@
-/**
- * Issue 163 (gate, 0.4.63-dev.1): `agents token clear` removes the agents'
- * sign-in token the way `agents token set` kept it.
- *
- * - A ref Den made (its own 1Password item, or its Doppler key, written to
- *   user.yml): the item or secret is deleted and the ref dropped.
- * - A ref the config names: its field or secret is deleted, the ref stays.
- * - The env backend only ever had it in this process: removed from there.
- * - No secrets store (provider none): the same no_secrets_store as set.
- *
- * The 1Password and Doppler CLIs are fakes run by their full paths (the
- * providers' `bin`); each records its argv, never a value. A person's only,
- * asks y/N unless --yes; the value is never printed.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -38,7 +24,6 @@ afterEach(async () => {
   await cleanupRigs();
 });
 
-/** A temp dir with a fake CLI `name` that records its argv; exit `code`. */
 function fakeCli(name: string, code = 0) {
   const t = fs.mkdtempSync(path.join(os.tmpdir(), `den-clear-${name}-`));
   tmps.push(t);
@@ -147,7 +132,6 @@ describe("agents token clear: the store, the way set kept it", () => {
     });
     expect(f.calls()).toEqual(["item edit Agents --vault Team signin[delete]"]);
     expect(dropped).toBe(0);
-    // The ref is still configured, but the value is gone: no token is set.
     const st = await agentTokenStatus({
       env: {},
       stateDir: f.stateDir,

@@ -1,7 +1,3 @@
-/**
- * Issue 322: an issue number in a comment ("issue #320", "(#311)") is not
- * a colour; a real colour still is, in code, CSS, strings and comments.
- */
 import { describe, expect, it } from "@jest/globals";
 import { colourLiterals } from "../helpers/colour-literals.js";
 
@@ -44,8 +40,6 @@ describe("real colours still fail", () => {
     ]);
   });
 
-  // Decided: a colour kept in a comment counts. An old value left there
-  // is copied back into code; keep it out of the file.
   it("a colour in a CSS comment (/* was #fff */) fails", () => {
     expect(hexes("/* was #fff */")).toEqual(["#fff"]);
     expect(hexes("/* issue #fff */")).toEqual(["#fff"]);

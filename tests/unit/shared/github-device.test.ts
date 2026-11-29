@@ -1,11 +1,3 @@
-/**
- * SEC-2a: GitHub's device flow with only a client id, against a fake GitHub
- * on localhost (never github.com). The flow sends no client secret and no
- * scope (never offline_access), honours authorization_pending, slow_down,
- * expired_token and access_denied, and reads only `id` and `login` from
- * GET /user. Sleeps and the clock are injected: nothing waits for real.
- * No code or token is printed: a failure shows booleans and lengths.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import {
   GITHUB_DEVICE_PAGE,
@@ -38,7 +30,6 @@ const client = () =>
   githubDeviceClient(githubEndpoints({ [GITHUB_TEST_BASE_ENV]: gh.url }));
 const OWNER = { id: 4242, login: "octo-owner" };
 
-/** A sleep that runs `each` (a test's GitHub-side step) and records the wait. */
 function steps(each: (n: number) => void) {
   const waits: number[] = [];
   return {
@@ -99,10 +90,8 @@ describe("runDeviceFlow", () => {
     });
     expect(out).toEqual({ kind: "ok", identity: OWNER });
     expect(githubPrincipal(4242)).toBe("github:4242");
-    // The code shown is the one GitHub handed out (its value never printed).
     const c = shown as DeviceCode | null;
     expect(c?.userCode === gh.codes[gh.codes.length - 1].userCode).toBe(true);
-    // slow_down (no interval given): +5 s; pending: the same wait again.
     expect(s.waits).toEqual([0, 5000, 5000]);
     const mine = gh.requests.slice(before);
     expect(mine.map((r) => r.path)).toEqual([
@@ -112,7 +101,6 @@ describe("runDeviceFlow", () => {
       "/login/oauth/access_token",
       "/user",
     ]);
-    // Only a client id: no secret, no scope (offline_access least of all).
     for (const r of mine) {
       expect(
         Object.keys(r.fields).filter((k) => /secret|scope/i.test(k)),

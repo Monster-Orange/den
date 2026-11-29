@@ -1,16 +1,3 @@
-/**
- * Issue 52, the Coach tab (public/coach-tab.js), as mock v2 draws it ("Coach
- * tab: what your agents used this week", in Hub). Pure: HTML from GET
- * /api/coach, with the strings' keys (no shell here, so t() gives the key).
- *
- *   - Off: the empty state with Open Settings, and Run now disabled;
- *   - Not run yet, Running (with its progress), Failed (over the report
- *     before), and a report: tiles, the table, the cards;
- *   - the table sorts by any column (output tokens first, largest first),
- *     marks the mock's amber values, and Per day changes counts only;
- *   - a row opens its detail: conversations newest first, the model mix;
- *   - an agent's name is shown as text, never as markup.
- */
 import { describe, expect, it } from "@jest/globals";
 import {
   COLUMNS,
@@ -366,7 +353,7 @@ describe("findings (mock v6)", () => {
     expect(html).toContain("co.f.count");
     for (const k of ["co.f.col.finding", "co.f.col.agent", "co.f.col.why"])
       expect(html).toContain(k);
-    expect(html.match(/data-act="coach-dismiss"/g)).toHaveLength(4); // table + phone cards
+    expect(html.match(/data-act="coach-dismiss"/g)).toHaveLength(4);
     expect(html).not.toMatch(/Apply/);
   });
 

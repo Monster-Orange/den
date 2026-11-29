@@ -1,9 +1,3 @@
-/**
- * den#6: the audit ring persists. With an audit file (the web server's
- * <state dir>/audit.jsonl, 0600), each action is appended as one JSON line
- * and read back when the server starts again, so a restart keeps the trail.
- * It is compacted to the ring's size once it holds twice as many.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -35,7 +29,6 @@ describe("the persisted audit ring", () => {
     recordAction(null, { verb: "agents", detail: "stop planner in north" });
     recordAction(null, { verb: "agents", detail: "resume planner in north" });
     expect(fs.statSync(f).mode & 0o777).toBe(0o600);
-    // A restart: the ring starts empty and reads the file.
     setAuditFile(null);
     expect(recentActions()).toEqual([]);
     setAuditFile(f);

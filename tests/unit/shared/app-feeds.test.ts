@@ -1,9 +1,3 @@
-/**
- * Issue 459: a project's app event feeds, the pure part: the config
- * (a bearer is a secrets.refs name, never a value), the pointer Den types
- * (never the app's text; an injection-shaped id is left out), and the
- * limits as Settings with permissive defaults. Invented names only.
- */
 import {
   feedPointerDelivery,
   feedPointerText,

@@ -1,14 +1,3 @@
-/**
- * Issue 124: a restart whose resume fails after Den's own stop never
- * leaves the agent stopped with no way back. Den marks it interrupted
- * (not stopped), so the page offers Resume and restore-on-boot brings it
- * back; and it tells the person: one audit row and one "needs you" item
- * in the bell. Each refusal kind reachable here: its folder gone, its
- * conversation open in another process, the cap, and an exit at once.
- *
- * A real host on a temp socket with a scripted PTY: nothing real runs.
- * Invented names only.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -26,7 +15,6 @@ import { readAuditRows } from "../../../src/shared/audit-queue.js";
 
 afterEach(cleanupRigs);
 
-/** Stop waits for the session to end, and each scripted one ends on TERM. */
 function endOnTerm(r: Rig): void {
   r.deps.stopWaitMs = 3_000;
   const push = r.made.push.bind(r.made);
@@ -42,7 +30,6 @@ function endOnTerm(r: Rig): void {
   };
 }
 
-/** Claude Code's config dir in the rig (its sessions/ and projects/). */
 function claudeDir(r: Rig): string {
   const dir = path.join(r.dir, "claude-config");
   fs.mkdirSync(dir, { recursive: true });
@@ -72,7 +59,6 @@ async function stateOf(r: Rig, id = "planner"): Promise<string> {
 }
 
 function auditRows(r: Rig): Record<string, unknown>[] {
-  // Issue 1369: the file and the CLI's queue.
   return readAuditRows(r.stateDir);
 }
 
@@ -86,7 +72,6 @@ function bell(r: Rig): Array<Record<string, unknown>> {
   ).items;
 }
 
-/** Interrupted, not stopped; one audit row and one bell item say why. */
 async function toldAndMarked(r: Rig, why: RegExp): Promise<void> {
   const rec = readRecord(r.stateDir, "planner")!;
   expect(rec.stoppedAt).toBeUndefined();
@@ -119,7 +104,6 @@ describe("a restart whose resume fails after Den's stop (issue 124)", () => {
       /folder .* is gone/,
     );
     await toldAndMarked(r, /folder .* is gone/);
-    // The folder back: Den's restart finds it and resumes it.
     fs.mkdirSync(cwd, { recursive: true });
     const found = await markInterrupted(d, { restoreAll: true });
     expect(found.interrupted).toEqual(["planner"]);
@@ -158,7 +142,6 @@ describe("a restart whose resume fails after Den's stop (issue 124)", () => {
       ),
     ).toBe(0);
     await settle();
-    // Two run; the cap is lowered to one under them.
     r.config.maxConcurrent = 1;
     const d = resolveAgentsDeps(r.deps);
     const e = await restartAgent(d, "planner", "north", "now").catch(
@@ -175,7 +158,6 @@ describe("a restart whose resume fails after Den's stop (issue 124)", () => {
   it("an exit at once: interrupted, told", async () => {
     const r = await running();
     r.deps.exitWatchMs = 300;
-    // The resumed session exits at once with nothing said.
     const push = r.made.push.bind(r.made);
     r.made.push = (...ps) => {
       for (const p of ps) setTimeout(() => p.exit(1), 5);

@@ -1,9 +1,3 @@
-/**
- * `down` stops what a detached `up` started (0.3.0-dev.37): the up records
- * its process group, and down signals that group (SIGTERM, grace, SIGKILL)
- * after checking the pid still belongs to the recorded process. These tests
- * spawn real throwaway node processes and check they are gone.
- */
 import {
   afterEach,
   beforeEach,
@@ -72,13 +66,10 @@ const resolved: ResolvedService = {
   mode: "dev-managed",
 };
 
-// Every process this file starts carries MARK on its command line, so the
-// cleanup finds (and kills) only those, even when a test fails before down.
 const MARK = path.basename(tmp);
 const IDLE = `node -e "setInterval(()=>{},1000)" ${MARK}`;
 const STUBBORN = `node -e "process.on('SIGTERM',()=>{});setInterval(()=>{},1000)" ${MARK}`;
 
-/** Pids this file spawned (group leaders and members), killed in afterEach. */
 const spawnedGroups = new Set<number>();
 const spawnedPids = new Set<number>();
 const tails: ChildProcess[] = [];
@@ -178,31 +169,29 @@ beforeEach(() => {
 
 afterEach(() => {
   for (const t of tails.splice(0)) t.kill("SIGTERM");
-  // Only what this file spawned.
   for (const pgid of spawnedGroups) {
     try {
       process.kill(-pgid, "SIGKILL");
     } catch {
-      /* already gone */
+      /* empty */
     }
   }
   for (const pid of spawnedPids) {
     try {
       process.kill(pid, "SIGKILL");
     } catch {
-      /* already gone */
+      /* empty */
     }
   }
   spawnedGroups.clear();
   spawnedPids.clear();
-  // Anything else of ours (a run where up recorded no group).
   for (const line of psOut(["-A", "-o", "pid=,command="]).split("\n")) {
     const m = line.trim().match(/^(\d+)\s+(.*)$/);
     if (!m || !m[2].includes(MARK)) continue;
     try {
       process.kill(Number(m[1]), "SIGKILL");
     } catch {
-      /* already gone */
+      /* empty */
     }
   }
 });
@@ -240,7 +229,6 @@ describe("down stops what a detached up started", () => {
     process.env.DEN_DOWN_GRACE_MS = "300";
     manifestWith({ up: STUBBORN });
     const pgid = up();
-    // Let node install its SIGTERM handler before down signals it.
     await new Promise((r) => setTimeout(r, 500));
 
     const r = await down();
@@ -261,7 +249,6 @@ describe("down stops what a detached up started", () => {
   });
 
   it("never signals a reused pid: the start time must match", async () => {
-    // A process that holds the recorded pid but is not the one up started.
     const other = spawn("node", ["-e", "setInterval(()=>{},1000)", MARK], {
       stdio: "ignore",
     });
@@ -289,8 +276,6 @@ describe("down stops what a detached up started", () => {
   });
 
   it("a record from before dev.37 that nothing running matches is dropped, never signalled", async () => {
-    // 0.3.0-dev.38: such a record is adopted when its process is found
-    // (down-legacy-records.test.ts), else it is stale: warned and dropped.
     manifestWith({ up: IDLE });
     const legacy = {
       address: "repo/api",

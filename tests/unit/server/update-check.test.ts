@@ -1,19 +1,3 @@
-/**
- * SRV-P6 (0.4.48): each Den keeps itself current. Every
- * server_agent.update_check_minutes Den looks at npm:
- *
- *   - The lead install (solo is the lead) targets npm's latest. With
- *     self_update: auto it updates at an idle moment (the server agent
- *     idle, no Allow open, no update under way); with ask, one held
- *     "update to X" for the person and a bell notice, once per version.
- *   - A follower install targets the distribution's pin and never moves
- *     it: a newer npm version is the lead's to take.
- *   - A version that rolled back isn't tried again on every pass (the
- *     failure is already in the bell).
- *   - A Den run from a checkout (not npm) is updated with git: skipped.
- *
- * Fakes for npm, the pin, idle and the update. Invented versions only.
- */
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";

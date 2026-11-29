@@ -1,19 +1,3 @@
-/**
- * Translated pages still fit (0.4.45, after the project names review found
- * ja table headings broken into single characters, an es title wrapped
- * under its pills, a repo table wider than its card, and a help line shown
- * twice). The real es and ja catalogs, at 390 px and 1280 px:
- *
- * - no heading (h1, h2, th) breaks inside a word: each run of text without
- *   a space sits on one line;
- * - a project's title on Manage projects is one line (the title wins);
- * - no table is wider than the box it sits in (on a phone, a box may
- *   scroll sideways);
- * - the Name row shows one help line;
- * - a toast never covers the terminal's "To" line.
- *
- * Needs Playwright's chromium; DEN_SKIP_BROWSER_TESTS=1 skips it.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -71,7 +55,6 @@ async function open(lang: string, width: number, next: string): Promise<Page> {
   return p;
 }
 
-/** Headings broken inside a word, tables wider than their box. */
 function misfits(
   p: Page,
   titleSel: string | null,
@@ -81,8 +64,6 @@ function misfits(
     ([titleSel, phone]) => {
       const out: string[] = [];
       const main = document.querySelector("#den-content") ?? document.body;
-      // Shown to the eye: not hidden, and not clipped away for screen
-      // readers only (clip: rect(0 0 0 0), as .den-sr does).
       const clipped = (e: Element) => {
         for (let a: Element | null = e; a; a = a.parentElement)
           if (
@@ -97,7 +78,6 @@ function misfits(
         !!(e as HTMLElement).offsetParent &&
         !e.closest("[hidden]") &&
         !clipped(e);
-      // The lines each run of text without a space lands on.
       const brokenWords = (el: Element) => {
         const bad: string[] = [];
         const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
@@ -136,7 +116,6 @@ function misfits(
       }
       for (const tb of Array.from(main.querySelectorAll("table"))) {
         if (!shown(tb)) continue;
-        // The box it sits in: the nearest parent with a border or a clip.
         let box = tb.parentElement;
         while (box && box !== main) {
           const cs = getComputedStyle(box);
@@ -148,7 +127,6 @@ function misfits(
         const over =
           tb.getBoundingClientRect().right - box.getBoundingClientRect().right;
         const cs = getComputedStyle(box);
-        // On a phone a box may scroll sideways; on a desktop it must fit.
         const scrolls = cs.overflowX === "auto" || cs.overflowX === "scroll";
         if (over > 1 && !(phone && scrolls))
           out.push(
@@ -218,13 +196,10 @@ describe("translated pages fit", () => {
     "the terminal in %s at %ipx: its toast leaves the To line clear",
     async (lang, width) => {
       if (!browser) return;
-      // Issue 448: Terminal reopens a running shell (no toast then), so
-      // each case starts its own and ends it: the toast is its "started".
       const before = s!.made.length;
       const p = await open(lang, width, "/agents?terminal=1");
       await p.waitForSelector(".den-toast");
       await p.waitForSelector(".agto[data-toast-clear]");
-      // The toast looks again 0.5 s after it shows (the line may come later).
       await p.waitForTimeout(700);
       const overlap = await toastOverTo(p);
       await p.close();
@@ -244,11 +219,9 @@ describe("translated pages fit", () => {
     });
     const { session } = (await r.json()) as { session: { id: string } };
     const pty = s!.made.at(-1)!;
-    // Issue 482: a shell's row is on the Terminals page.
     const p = await open("ja", 1280, "/terminals?ws=north");
     const row = p.locator(`#agl .agr[data-id="${session.id}"]`);
     await row.waitFor();
-    // A toast that stays up (an Undo's, 10 s), shown before the pane.
     await p.evaluate(() =>
       (
         window as unknown as {
@@ -258,7 +231,6 @@ describe("translated pages fit", () => {
         }
       ).denShell.toastAction("保存しました", "元に戻す", () => {}, 10_000),
     );
-    // Past the toast's own looks at 0.1 s and 0.5 s: the line comes later.
     await p.waitForTimeout(700);
     await row.click();
     await p.waitForFunction(() =>
@@ -274,7 +246,6 @@ describe("translated pages fit", () => {
   }, 60_000);
 });
 
-/** How many To lines the toast covers. */
 function toastOverTo(p: Page): Promise<number> {
   return p.evaluate(() => {
     const t = document.querySelector(".den-toast")!.getBoundingClientRect();

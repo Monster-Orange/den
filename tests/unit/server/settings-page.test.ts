@@ -1,9 +1,3 @@
-/**
- * The Settings page's search and URL (R21, settings-page.js): a row
- * matches on its label, description and keywords (every word); a match
- * stays under its category; empty categories go; the URL keeps
- * #<category> and ?q=.
- */
 import { describe, expect, it } from "@jest/globals";
 import {
   countText,
@@ -44,12 +38,9 @@ describe("search", () => {
       "graph",
       "workspace",
       "agents",
-      // Issue 267: Settings › Hub.
       "hub",
-      // Bell v6 (0.4.45).
       "notifications",
       "access",
-      // Issue 103: Settings › Embedding.
       "embed",
       "secrets",
       "server",
@@ -62,26 +53,20 @@ describe("search", () => {
   });
 
   it("matches the label, the description and the keywords; matches stay under their heading", () => {
-    // "terminal" is a label (Default terminal) and a keyword (Terminal
-    // tabs): each match keeps its category.
     expect(ids("terminal")).toEqual([
       ["editor", ["terminal"]],
       [
         "agents",
         [
-          // Issue 1371 Part 2: Integrations names terminals.
           "agents.settings_integrations",
           "agents.pane_reconnect",
           "agents.pane_reconnect_window",
           "agents.pane_reconnect_wait",
-          // Issue 1373: Agents at once (plain terminals never count).
           "agents.max_concurrent",
-          // den#156: the Agents list's wait for the terminal host.
           "agents.list_host_wait",
           "agents.draft_hold_max",
         ],
       ],
-      // Issue 532: Server › the terminal limits.
       [
         "server",
         [
@@ -97,11 +82,8 @@ describe("search", () => {
       ],
       ["cli", ["cli.cli_tabs"]],
     ]);
-    // A description word: "stack.yml" is in Per-language IDE's.
     expect(ids("stack.yml")).toEqual([["editor", ["editor_overrides"]]]);
-    // A keyword only: "dark" is in Mode's keywords.
     expect(ids("dark")).toEqual([["appearance", ["appearance.mode"]]]);
-    // Every word must match, in any order, any case.
     expect(ids("RAIL hide")).toEqual([["navigation", ["shell.pages"]]]);
   });
 

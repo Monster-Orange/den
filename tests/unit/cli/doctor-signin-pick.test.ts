@@ -1,13 +1,3 @@
-/**
- * Issue 340: under the always-on service, when no vendor account has a
- * token an agent can start on, the agent starts as today and doctor says
- * why: each account by its label (never an email, never a token) and what
- * stopped it ("not set", "capped", the store's reason), then how to set
- * one. With more than one account, doctor's sign-in row follows the pick
- * (the account agents start on), not account one alone.
- *
- * Invented tokens only; the store is a map of ref name to token.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import { whereRows, type WhereDeps } from "../../../src/ui/cli/doctor-where.js";
 import {
@@ -48,7 +38,6 @@ const deps = (over: Partial<WhereDeps>): WhereDeps => ({
   ...over,
 });
 
-/** Account one has no token: what today's row reads. */
 const noLegacy = async (): Promise<TokenStatus> => ({
   mode: "token",
   configured: false,

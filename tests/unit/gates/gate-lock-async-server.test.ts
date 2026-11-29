@@ -1,18 +1,3 @@
-/**
- * Issue 1339 (follow-up): the server never waits on the gate-slot lock on
- * its one thread. Every gate run on the machine takes that lock; the
- * GateStore waited for it synchronously (up to 10 s), so while a gate run
- * held it, the whole server stood still.
- *
- *   1. A store with lockWaitMs 0 (the server's) says GateLockBusy at once
- *      when another live process holds the lock; a lock whose holder is
- *      gone is still taken back at once.
- *   2. gateLocked(fn) waits by timer: other work runs meanwhile, and fn
- *      runs once the lock is free. Past its wait it says GateLockBusy.
- *   3. GET /api/gate-slots (the gate chip) on the server's store: while
- *      the lock is held, the server's other timers keep running, and the
- *      answer comes once it is free.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import { spawn, type ChildProcess } from "child_process";
 import * as fs from "fs";
@@ -48,7 +33,6 @@ function serverStore() {
   };
 }
 
-/** Another process takes the gate-slot lock, as a gate run does, for `ms`. */
 async function holdLock(dir: string, ms: number): Promise<void> {
   const lock = path.join(dir, "lock");
   const k = spawn(
@@ -69,7 +53,6 @@ async function holdLock(dir: string, ms: number): Promise<void> {
   }
 }
 
-/** How many times a 10 ms timer fired while `p` ran. */
 async function ticksDuring<T>(p: () => Promise<T>) {
   let ticks = 0;
   const iv = setInterval(() => ticks++, 10);
@@ -88,7 +71,6 @@ describe("the server's store: busy at once, never a spin (issue 1339)", () => {
     await holdLock(dir, 5_000);
     const t0 = performance.now();
     expect(() => store.list()).toThrow(GateLockBusy);
-    // A wait would take the default 10 s; a busy runner takes far less than 1 s.
     expect(performance.now() - t0).toBeLessThan(1_000);
   });
 
@@ -107,7 +89,6 @@ describe("gateLocked (issue 1339)", () => {
     const r = await ticksDuring(() => gateLocked(() => store.list()));
     expect(r.value).toEqual([]);
     expect(r.ms).toBeGreaterThanOrEqual(250);
-    // A 10 ms timer fired through the wait: the thread was free.
     expect(r.ticks).toBeGreaterThanOrEqual(10);
   });
 
@@ -158,11 +139,6 @@ describe("GET /api/gate-slots on the server's store (issue 1339)", () => {
   });
 });
 
-/**
- * The runner routes on the server's store, with a runner principal. `busy`
- * makes the named store calls say GateLockBusy (as if a gate run took the
- * lock just then) the given number of times.
- */
 async function runnerServer(
   store: GateStore,
   busy: Partial<Record<"list" | "renew", number>> = {},
@@ -226,7 +202,6 @@ describe("the runner routes while the lock is busy (issue 1349)", () => {
   it("renew: the lock taken again just after the renew still answers ok, with its standing", async () => {
     const { store } = serverStore();
     const e = remoteSlot(store);
-    // The renew gets the lock; the standing's read finds it busy once.
     const call = await runnerServer(store, { list: 1 });
     const r = await call("/api/gate-slots/renew", { id: e.id });
     expect(r.status).toBe(200);

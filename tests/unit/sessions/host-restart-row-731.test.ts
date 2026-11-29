@@ -1,18 +1,3 @@
-/**
- * Issue 731: doctor's terminal host row never tells a person to run a
- * command that stops every agent.
- *
- *   - while Den's own refresh waits for agents mid-turn, the row says so
- *     (since when, at most how long) and has no fix;
- *   - after a failed refresh, or with none known, the fix is the held
- *     write host_restart ("Restart the terminal host when agents
- *     are idle"), never a CLI line;
- *   - that held write, after the person's Allow, waits for idle, restarts
- *     the host and resumes the agents (refreshSessionHost, with fakes);
- *   - the server's failure line names the held write, not the CLI.
- *
- * Fakes only: no host process, no launchctl. Invented names.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import { EventEmitter } from "events";
 import { mintActorToken } from "../../../src/shared/actor-token.js";
@@ -63,7 +48,6 @@ const tmp = () => {
   return d;
 };
 
-/** A host whose code changed: the row needs a restart. */
 const staleHost = {
   host: async () => ({ den: "1", code: "a", pty: null }),
   installed: () => ({ den: "2", code: "b", pty: null }),
@@ -78,7 +62,6 @@ const waiting: HostRefreshState = {
   by: "start",
 };
 
-/** Every string a row carries, its lines and its check, as one text. */
 const allText = (r: Awaited<ReturnType<typeof hostModuleLines>>) =>
   [...r.lines, JSON.stringify(r.check)].join("\n");
 
@@ -97,7 +80,6 @@ describe("issue 731: doctor's terminal host row", () => {
     );
     expect(r.check.fix).toBeUndefined();
     expect(r.check.held).toBeUndefined();
-    // The page words the time in the viewer's zone from the ISO stamp.
     expect(r.check.refresh).toEqual({
       state: "waiting",
       since: SINCE,
@@ -121,7 +103,6 @@ describe("issue 731: doctor's terminal host row", () => {
       "agent planner: a background job it started is still running (42 min)",
     );
     expect(allText(r)).not.toMatch(/busy with a turn/);
-    // The page reads it too.
     expect(r.check.refresh).toMatchObject({
       state: "waiting",
       jobs: [{ agent: "planner", minutes: 42 }],
@@ -155,7 +136,6 @@ describe("issue 731: doctor's terminal host row", () => {
   it("with no refresh known (a host that outlived a server restart), the same held write", async () => {
     for (const refresh of [
       () => null,
-      // An earlier refresh that ended well says nothing of this host.
       () => ({ ...waiting, state: "restarted" as const, endedAt: SINCE }),
     ]) {
       const r = await hostModuleLines("acme", { ...staleHost, refresh });
@@ -271,11 +251,6 @@ describe("issue 1403: an idle-only refresh (a routine host_restart)", () => {
   });
 });
 
-/**
- * A fake host: hello says old code; shutdown records the stop; connect
- * brings back one on the installed code. `events` is the order of what
- * happened.
- */
 function fakeHost() {
   const events: string[] = [];
   let pid = 100;
@@ -363,7 +338,6 @@ describe("issue 731: the held write host_restart", () => {
         start: () => {
           const p = refreshSessionHost({
             ...f.deps,
-            // a1 is mid-turn for the first two looks, then idle.
             busy: async (ids) => {
               f.events.push("look");
               return busyLooks++ < 2 ? ids.filter((i) => i === "a1") : [];
@@ -425,7 +399,6 @@ describe("issue 731: the held write host_restart", () => {
         body: JSON.stringify({ action: HOST_RESTART_ACTION, args: {} }),
       });
       const asked = (await ask.json()) as { id: string; state: string };
-      // Critical: even an auto policy leaves it for the person.
       expect(asked.state).toBe("pending");
       expect(f.events).toEqual([]);
       const dec = await queue.decide(asked.id, "allow", "session:s1");
@@ -433,7 +406,6 @@ describe("issue 731: the held write host_restart", () => {
       const res = (await finished) as { did: string; resumed: string[] };
       expect(res.did).toBe("restarted");
       expect(res.resumed).toEqual(["a1", "a2"]);
-      // Waited out the busy looks, then stopped, started, resumed.
       expect(f.events).toEqual([
         "look",
         "look",

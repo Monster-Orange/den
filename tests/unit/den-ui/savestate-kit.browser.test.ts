@@ -1,19 +1,3 @@
-/**
- * den-ui: the save-state line in a browser, with no product around it: a
- * bare page loads tokens.css, base.css and savestate.js, and wires a
- * textarea to a stub save. The page's clock is faked.
- *
- *   - the element: class, role, aria-live="off", data-state; idle is empty
- *     and keeps its 20 px; saved says "Saved" with title "Saved at {time}"
- *   - 800 ms after typing; at once on blur and on hidden; Saving… only past
- *     400 ms
- *   - error: the words, Copy text copies what the host gives; retries on
- *     `online`; success is Saved again
- *   - the live region says only the error and its recovery
- *   - es and ja words
- *   - colours by state, light and dark; only the dot's colour moves, over
- *     --dur-fast, and not at all under reduced motion
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -83,8 +67,6 @@ async function open(
     locale: o.lang ?? "en",
   });
   const p = await ctx.newPage();
-  // Installed and paused: the page's time moves only by runFor, never with the runner's own time,
-  // so a loaded CI machine can't push a timer past its threshold (issue 467, CI run 44380749538).
   await p.clock.install({ time: new Date("2026-11-18T10:42:00Z") });
   await p.clock.pauseAt(new Date("2026-11-18T10:42:00Z"));
   await p.route(`${ORIGIN}/**`, async (r: Route) => {
@@ -129,7 +111,6 @@ const setPlan = (p: Page, plan: { ms: number; ok: boolean }[]) =>
     (window as unknown as { plan: unknown }).plan = pl;
   }, plan);
 const type = (p: Page, text: string) => p.fill("#f", text);
-/** Intl's time puts a narrow no-break space before AM: read as a space. */
 const plain = (s: string | null) => (s ?? "").replace(/\u202f/g, " ");
 
 describe("savestate in a browser", () => {
@@ -137,7 +118,6 @@ describe("savestate in a browser", () => {
     if (skip()) return;
     const p = await open();
     const l = line(p);
-    // savestate.css, linked beside tokens.css by the line itself.
     expect(
       await p.evaluate(() =>
         Array.from(document.querySelectorAll('link[rel="stylesheet"]')).map(
@@ -152,7 +132,6 @@ describe("savestate in a browser", () => {
     expect((await l.textContent())!.trim()).toBe("");
     const box = await l.boundingBox();
     expect(box!.height).toBe(20);
-    // The live region is polite, beside the line, and unseen.
     expect(await live(p).getAttribute("aria-live")).toBe("polite");
     const lb = await live(p).boundingBox();
     expect(lb!.width).toBeLessThanOrEqual(1);
@@ -169,7 +148,6 @@ describe("savestate in a browser", () => {
     expect(await saves(p)).toEqual([]);
     await p.clock.runFor(1);
     expect(await saves(p)).toEqual(["ab"]);
-    // A 10 ms save: never Saving…, straight to Saved.
     await p.clock.runFor(10);
     expect(await state(p)).toBe("saved");
     expect(await line(p).locator(".den-savestate-text").textContent()).toBe(
@@ -178,7 +156,6 @@ describe("savestate in a browser", () => {
     expect(plain(await line(p).getAttribute("title"))).toBe(
       "Saved at 10:42 AM",
     );
-    // Routine saves are not announced.
     expect(await live(p).textContent()).toBe("");
     expect(await line(p).locator("button").count()).toBe(0);
     await p.context().close();
@@ -189,7 +166,6 @@ describe("savestate in a browser", () => {
     const p = await open();
     await setPlan(p, [{ ms: 1000, ok: true }]);
     await type(p, "a");
-    // Real time passing (a loaded runner) must not move the page's paused clock.
     await new Promise((r) => setTimeout(r, 150));
     await p.clock.runFor(800 + 399);
     expect(await state(p)).toBe("idle");
@@ -217,7 +193,6 @@ describe("savestate in a browser", () => {
       document.dispatchEvent(new Event("visibilitychange"));
     });
     expect(await saves(p)).toEqual(["on blur", "on hidden"]);
-    // The 800 ms saves were taken: nothing more to save.
     await p.clock.runFor(2000);
     expect((await saves(p)).length).toBe(2);
     await p.context().close();
@@ -226,7 +201,6 @@ describe("savestate in a browser", () => {
   it("error: the words, Copy text, a retry on online; the live region says only the error and the recovery", async () => {
     if (skip()) return;
     const p = await open();
-    // A routine save first: nothing said.
     await type(p, "one");
     await p.clock.runFor(810);
     expect(await live(p).textContent()).toBe("");
@@ -235,8 +209,6 @@ describe("savestate in a browser", () => {
       { ms: 0, ok: false },
       { ms: 0, ok: true },
     ]);
-    // Leaving the field saves at once (and keeps Copy text's click from
-    // being a blur that saves again).
     await type(p, "two");
     await p.focus("#other");
     await p.clock.runFor(1);
@@ -253,14 +225,12 @@ describe("savestate in a browser", () => {
         () => (window as unknown as { copied: string[] }).copied,
       ),
     ).toEqual(["Title\n\ntwo"]);
-    // Back online: a retry at once (before the 2 s one), and it saves.
     await p.evaluate(() => window.dispatchEvent(new Event("online")));
     await p.clock.runFor(1);
     expect(await saves(p)).toEqual(["one", "two", "two"]);
     expect(await state(p)).toBe("saved");
     expect(await copy.count()).toBe(0);
     expect(plain(await live(p).textContent())).toBe("Saved at 10:42 AM");
-    // The next routine save says nothing new.
     await type(p, "three");
     await p.clock.runFor(810);
     expect(await state(p)).toBe("saved");
@@ -302,8 +272,6 @@ describe("savestate in a browser", () => {
       const look = () =>
         p.evaluate(() => {
           const el = document.getElementById("line")!;
-          // The dot's colour change, run to its end (transitions keep real
-          // time, not the page's faked clock).
           for (const a of document.getAnimations()) a.finish();
           const dot = getComputedStyle(el, "::before");
           const tok = (n: string) => {
@@ -332,7 +300,6 @@ describe("savestate in a browser", () => {
       const idle = await look();
       expect(idle.visible).toBe("hidden");
       expect(idle.size).toBe("6px×6px");
-      // Only the dot's colour moves, over --dur-fast (120 ms).
       expect(idle.durFast).toBe("120ms");
       expect(idle.transition).toBe("background-color 0.12s");
       await setPlan(p, [
@@ -350,7 +317,6 @@ describe("savestate in a browser", () => {
       await p.clock.runFor(810);
       const error = await look();
       expect([error.dot, error.text]).toEqual([error.bad, error.bad]);
-      // The mode's own --ok and --bad (tokens.css), not one colour for both.
       expect([saved.dot, error.dot]).toEqual(
         mode === "light"
           ? ["rgb(39, 97, 59)", "rgb(152, 49, 36)"]
@@ -388,7 +354,6 @@ describe("savestate in a browser", () => {
         document.getElementById("line")!,
         "::before",
       );
-      // Its own rule, not just no stylesheet: the dot is still drawn.
       return `${dot.width} ${dot.transitionDuration}`;
     });
     expect(t).toBe("6px 0s");

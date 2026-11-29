@@ -1,16 +1,9 @@
-/**
- * shell.js's en catalog behind a window.denShell.t (den#171), for tests of
- * the pages' pure modules (edge-page.js, perf-report.js): they draw their
- * words through the shell, so a test sees en's, as a browser in English
- * does. shell.js is read as i18n.test.ts reads it.
- */
 import * as fs from "fs";
 import * as path from "path";
 import * as vm from "vm";
 
 type Vars = Record<string, unknown>;
 
-/** shell.js's MESSAGES.en. */
 export function enCatalog(): Record<string, string> {
   const window: Record<string, unknown> = {};
   const ctx = vm.createContext({
@@ -29,12 +22,11 @@ export function enCatalog(): Record<string, string> {
   try {
     vm.runInContext(src, ctx);
   } catch {
-    // shell.js stops at its first DOM use; its catalog is set before it.
+    /* empty */
   }
   return (window.denMessages as Record<string, Record<string, string>>).en;
 }
 
-/** Sets globalThis.window.denShell.t to en's words (n = 1: the `.one` form). */
 export function installEnShell(): void {
   const en = enCatalog();
   const t = (key: string, vars?: Vars) => {
@@ -49,7 +41,6 @@ export function installEnShell(): void {
   };
 }
 
-/** A catalog other than en (public/i18n/<lang>.js), as the page loads it. */
 export function langCatalog(lang: string): Record<string, string> {
   const window: Record<string, unknown> = {};
   vm.runInContext(
@@ -70,10 +61,6 @@ export function langCatalog(lang: string): Record<string, string> {
   return (window.denMessages as Record<string, Record<string, string>>)[lang];
 }
 
-/**
- * Sets globalThis.window.denShell.t to `lang`'s words, as shell.js's t:
- * the plural form Intl.PluralRules picks, else en's, else the key.
- */
 export function installShell(lang: string): void {
   const en = enCatalog();
   const own = lang === "en" ? en : langCatalog(lang);

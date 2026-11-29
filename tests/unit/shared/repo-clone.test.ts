@@ -1,12 +1,3 @@
-/**
- * SRV-P3 (0.4.48): repo_clone clones a repo into the folder Den finds
- * repos in (repos_root), for manifest_draft and repo_add to take up. The
- * check touches no network and writes nothing; a GitHub repo uses the
- * person's gh login, any other remote plain git and their own
- * credentials (SEC-0). The clone runs without a shell.
- *
- * A real `git clone` of a local file:// repo only (no network, no gh).
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import { execFileSync } from "child_process";
 import * as fs from "fs";

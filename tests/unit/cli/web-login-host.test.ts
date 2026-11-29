@@ -1,9 +1,3 @@
-/**
- * 0.4.3: `<cli> web login --host <name>` mints the one-time link for an
- * edge hostname (an edge domain, or an alias such as a VPN name) that
- * routes to this server, instead of localhost; any other name is refused,
- * saying what to add. The code itself is never printed by a test.
- */
 import {
   afterEach,
   beforeEach,
@@ -47,7 +41,6 @@ async function login(args: string[]) {
     out: (s) => (out += s),
     err: (s) => (err += s),
     stateDir: tmp,
-    // Sign-in: the person's own terminal.
     person: { tty: true, line: () => [process.pid, 1] },
   });
   return { code, out, err };

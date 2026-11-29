@@ -1,12 +1,3 @@
-/**
- * Pins the REAL identity function the wait-dep expansion is wired with —
- * `resolveService(addr, ws.name)` → `repoName/subsystem`.
- *
- * The expansion collapses addresses on this identity so one service named two
- * ways is not started twice (a duplicate down+up on `restart`). The algorithm
- * is unit-tested against stubs; this pins the resolution those stubs imitate,
- * over the three shapes that actually produce two spellings.
- */
 
 import { describe, it, expect, beforeAll, afterAll } from "@jest/globals";
 import * as fs from "fs";
@@ -21,7 +12,6 @@ function write(file: string, content: string): void {
   fs.writeFileSync(file, content);
 }
 
-/** The identity the exec route passes as `identityOf`. */
 function identityOf(addr: string, wsName: string): string {
   const r = resolveService(addr, wsName);
   return r ? `${r.repoName}/${r.subsystem}` : addr;
@@ -53,13 +43,13 @@ beforeAll(async () => {
       "workspaces:",
       "  default:",
       "    services:",
-      "      solo:", // bare entry, single-service manifest
+      "      solo:",
       "        mode: dev-managed",
       `        path: ${path.join(repos, "solo")}`,
-      "      selfnamed:", // bare entry, manifest has a key equal to the repo name
+      "      selfnamed:",
       "        mode: dev-managed",
       `        path: ${path.join(repos, "selfnamed")}`,
-      "      entry/api:", // registered ONLY by subsystem, manifest declares entrypoint
+      "      entry/api:",
       "        mode: dev-managed",
       `        path: ${path.join(repos, "entry")}`,
       "      entry/db:",
@@ -69,17 +59,14 @@ beforeAll(async () => {
     ].join("\n"),
   );
 
-  // Single-service repo whose ONE key differs from the repo name.
   write(
     path.join(repos, "solo", ".den.yml"),
     "name: solo\nservices:\n  svc:\n    commands:\n      local:\n        up: true\n",
   );
-  // Manifest with a service key equal to the repo name, plus a sibling.
   write(
     path.join(repos, "selfnamed", ".den.yml"),
     "name: selfnamed\nservices:\n  selfnamed:\n    commands:\n      local:\n        up: true\n  api:\n    commands:\n      local:\n        up: true\n",
   );
-  // Multi-service repo with a declared entrypoint.
   write(
     path.join(repos, "entry", ".den.yml"),
     "name: entry\nentrypoint: api\nservices:\n  api:\n    commands:\n      local:\n        up: true\n  db:\n    commands:\n      local:\n        up: true\n",
@@ -98,13 +85,11 @@ afterAll(() => {
 
 describe("wait-dep identity (real resolveService wiring)", () => {
   it("maps a bare single-service repo onto its only service key", () => {
-    // Listed as "solo"; a manifest dep could say "solo/svc". Same service.
     expect(identityOf("solo", "default")).toBe("solo/svc");
     expect(identityOf("solo/svc", "default")).toBe("solo/svc");
   });
 
   it("collapses repo/repo onto the bare address when the key equals the repo name", () => {
-    // The `R/R` shape: listed as "selfnamed", dep written "selfnamed/selfnamed".
     expect(identityOf("selfnamed", "default")).toBe("selfnamed/selfnamed");
     expect(identityOf("selfnamed/selfnamed", "default")).toBe(
       "selfnamed/selfnamed",
@@ -112,8 +97,6 @@ describe("wait-dep identity (real resolveService wiring)", () => {
   });
 
   it("maps a bare multi-service repo onto its declared entrypoint", () => {
-    // Registered only as entry/api + entry/db; a bare "entry" dep resolves to
-    // the entrypoint, so it must collapse onto the listed entry/api.
     expect(identityOf("entry", "default")).toBe("entry/api");
     expect(identityOf("entry/api", "default")).toBe("entry/api");
   });

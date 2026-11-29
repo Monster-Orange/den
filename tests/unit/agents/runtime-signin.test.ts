@@ -1,21 +1,3 @@
-/**
- * Issue 338 (slice 1 of the always-on accounts design, issue 163): an
- * agent's sign-in is data on its runtime's catalog entry (`signIn`):
- *
- *   env           the variable its CLI signs in from
- *   command       the one command a person runs to make the credential
- *   lastsDays     how long the credential lasts
- *   limitPattern  how the CLI words a usage limit (pattern data only)
- *
- * Claude Code moves onto it with no change in behaviour. A vendor added in
- * agents.runtime_catalog with sign-in data gets its own token, under its
- * own variable, in its own agents' env only. An entry with none gets no
- * token, and doctor says plainly that its agents cannot sign in after
- * logout and will stop. Codex, Gemini and Grok ship with none.
- *
- * The store is in memory; bins are `#!/bin/sh` shims; invented tokens only.
- * Nothing reaches this machine's keychain, secrets store or launchd.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -59,7 +41,6 @@ afterEach(async () => {
 const CLAUDE_TOKEN = "fake-claude-token-0123456789abcdef";
 const MINE_TOKEN = "fake-mine-token-fedcba9876543210";
 
-/** An in-memory store keyed by the named ref asked for; counts reads. */
 class MemStore implements SecretsProvider {
   readonly name = "1password" as const;
   reads: string[] = [];
@@ -96,10 +77,8 @@ const mineEntry = (signIn?: Record<string, unknown>) => ({
   ...(signIn ? { signIn } : {}),
 });
 
-/** A rig under the always-on service, with a persona, a store per ref. */
 async function alwaysOnRig(store: MemStore): Promise<Rig> {
   const r = await rig({
-    // The ref's name is its item here, so the store answers per vendor.
     signInStore: (name: string) => ({
       provider: store,
       ref: { vault: "V", item: name, field: "pw" },
@@ -128,7 +107,6 @@ async function alwaysOnRig(store: MemStore): Promise<Rig> {
   return r;
 }
 
-/** Every file under `dir`, as text. */
 function allText(dir: string): string {
   let out = "";
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -146,7 +124,6 @@ describe("sign-in is data on the catalog entry", () => {
       env: "CLAUDE_CODE_OAUTH_TOKEN",
       command: "claude setup-token",
       lastsDays: 365,
-      // Issue 399: the vendor's page on it, the URL checked beside it.
       docs: "https://code.claude.com/docs/en/authentication",
     });
     expect(TOKEN_DOCS).toBe(e.signIn!.docs);
@@ -158,7 +135,6 @@ describe("sign-in is data on the catalog entry", () => {
     ).toBe(true);
     expect(denClaude.signInTokenEnv).toBe(e.signIn!.env);
     expect(TOKEN_MAKE_HINT).toBe(e.signIn!.command);
-    // No change in behaviour: the old default warning age.
     expect(DEFAULT_TOKEN_WARN_DAYS).toBe(330);
     expect(agentTokenRefName("den-claude")).toBe(AGENT_TOKEN_REF_NAME);
   });
@@ -206,7 +182,6 @@ describe("sign-in is data on the catalog entry", () => {
       [{ env: "X_T", limitPattern: "(" }, /signIn\.limitPattern/],
       [{ env: "X_T", command: "a\nb" }, /signIn\.command/],
       [{ env: "X_T", other: 1 }, /signIn\.other: unknown key/],
-      // Issue 399: the vendor's https page, nothing else.
       [{ env: "X_T", docs: "http://mine.example.com" }, /signIn\.docs/],
       [{ env: "X_T", docs: "javascript:alert(1)" }, /signIn\.docs/],
       [{ env: "X_T", docs: "not a url" }, /signIn\.docs/],
@@ -225,7 +200,6 @@ describe("each vendor's token reaches its own agents only", () => {
     });
     const r = await alwaysOnRig(store);
     r.userCatalog = [mineEntry({ env: "MINE_TOKEN" })];
-    // A caller's own value of either never passes.
     r.deps.env = {
       ...r.deps.env,
       MINE_TOKEN: "caller-own-mine",

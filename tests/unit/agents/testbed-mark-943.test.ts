@@ -1,13 +1,3 @@
-/**
- * Issue 943: Den marks the test bed's own agents. When Den starts a new
- * agent on the test-person path (issue 636), it writes `testBed: true` on
- * its record. A resume keeps it (the same agent); a start off the path
- * clears it; an agent started any other way never has it. No route the
- * fixture person can reach writes it. Issue 956 uses it: the test
- * operator's acts on an agent will need it.
- *
- * A real host on a temp socket with a scripted PTY: nothing runs.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as http from "http";
 import type { AddressInfo } from "net";
@@ -33,7 +23,6 @@ afterEach(async () => {
 
 const agents = (r: Rig, ...args: string[]) => cmdAgents(args, r.deps);
 
-/** Each scripted session ends on TERM, so a stop finishes (as for real). */
 function endOnTerm(r: Rig): void {
   r.deps.stopWaitMs = 3_000;
   const push = r.made.push.bind(r.made);
@@ -49,7 +38,6 @@ function endOnTerm(r: Rig): void {
   };
 }
 
-/** Starts `id` in north; on the test-person path when `bed`. */
 async function start(r: Rig, id: string, bed: boolean): Promise<void> {
   useTestPerson(bed);
   try {
@@ -72,7 +60,6 @@ async function start(r: Rig, id: string, bed: boolean): Promise<void> {
   }
 }
 
-/** The agent routes, as the fixture person's signed-in browser. */
 async function asFixture(r: Rig): Promise<string> {
   const server = http.createServer((req, res) => {
     jsonApiErrors(res, newRequestId());

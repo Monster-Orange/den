@@ -1,8 +1,3 @@
-/**
- * Rotation's Settings wording (nits from the 0.4.24 gate): "Pick an agent",
- * never "Pick a agent"; an install select's inherit option is short
- * ("inherit (auto)"), its source in the tag beside it.
- */
 import { describe, expect, it } from "@jest/globals";
 import {
   rotationHtml,

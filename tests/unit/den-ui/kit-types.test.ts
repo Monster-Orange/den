@@ -1,9 +1,3 @@
-/**
- * den-ui 0.6.1: the kit's types. Each src/*.js has a .d.ts beside it that
- * declares every name the .js exports, the package names its types, and a
- * consumer (fixtures/types-consumer.ts.txt, kept out of Den's own program:
- * it needs the DOM lib) compiles against them with --strict.
- */
 import { describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
 import * as fs from "fs";
@@ -13,7 +7,6 @@ import * as path from "path";
 const PKG = path.join(process.cwd(), "packages", "den-ui");
 const SRC = path.join(PKG, "src");
 
-/** The names a module exports (its own and re-exported). */
 function exported(src: string): string[] {
   const names = new Set<string>();
   for (const m of src.matchAll(

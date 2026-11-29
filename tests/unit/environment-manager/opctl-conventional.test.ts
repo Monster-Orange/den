@@ -1,8 +1,3 @@
-/**
- * Branch coverage for findConventionalContainer — the name-affinity
- * resolution of a service's running opctl container (docker names them
- * `opctl_<base>_<hash>`).
- */
 import { describe, expect, it, jest, beforeEach } from "@jest/globals";
 
 jest.mock("fs");
@@ -23,7 +18,6 @@ function dockerPs(names: string[]) {
   }) as never);
 }
 
-/** Declare op-manifest container names for devOpContainerNames. */
 function declareOpContainers(names: string[]) {
   mockExists.mockImplementation(((p: unknown) =>
     String(p).includes(".opspec")) as never);
@@ -35,7 +29,7 @@ function declareOpContainers(names: string[]) {
 
 beforeEach(() => {
   jest.resetAllMocks();
-  mockExists.mockReturnValue(false); // default: no op manifests declared
+  mockExists.mockReturnValue(false);
 });
 
 describe("findConventionalContainer", () => {
@@ -72,8 +66,6 @@ describe("findConventionalContainer", () => {
   it("does NOT hand a sidecar to a non-matching subsystem when several are declared", () => {
     dockerPs(["opctl_shop-postgres_aa"]);
     declareOpContainers(["shop-postgres", "pgadmin", "shop-api"]);
-    // subsystem "api": shop-api not running, repo name no match, and the
-    // ambiguous declared list must NOT be scanned blindly.
     expect(findConventionalContainer("shop", "/repos/shop", "api")).toBeNull();
   });
 

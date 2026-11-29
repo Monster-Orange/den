@@ -1,15 +1,3 @@
-/**
- * Issue 1299 review: every request that can sign in waits for the sessions
- * lock, and a refused sign-in never spends what allowed it.
- *
- *  1. A new device's poll of an approved code whose sign-in is refused
- *     (the sessions file busy or unreadable) keeps the approval: the next
- *     poll signs in. The same for the GitHub sign-in poll.
- *  2. mayWriteSessions covers every path that can sign in: any request
- *     but GET/HEAD, /auth, and the pairing routes (the poll is a GET).
- *  3. Every place a session is started is known here, so a new one has
- *     to be checked against that rule.
- */
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import type * as http from "http";
@@ -58,7 +46,6 @@ describe("issue 1299: a refused sign-in keeps the approval", () => {
     busy = false;
     await h.poll(r.id);
     expect(h.sent.at(-1)?.body).toMatchObject({ ok: true, state: "ok" });
-    // Spent now: one approval, one session.
     expect(h.pairs.get(r.id)).toBeNull();
   });
 });
@@ -131,10 +118,6 @@ describe("issue 1299: mayWriteSessions", () => {
             .matchAll(/\bstartSession\(/g),
         ].map(() => f),
       );
-    // The definition, the link and claim sign-ins at /auth (handleAuth,
-    // confirmFirstRunLink, handleFixtureAuth, handleAgentViewAuth,
-    // handleClaim), and the pairing poll's signIn: a new one fails this
-    // count until its route is checked against mayWriteSessions.
     expect(calls.length).toBe(7);
     expect(new Set(calls)).toEqual(new Set(["index.ts"]));
     const src = fs.readFileSync(path.join(dir, "index.ts"), "utf-8");

@@ -1,14 +1,3 @@
-/**
- * Issue 923: a restart of an agent whose rotation is ready (due, and its
- * handoff passes) never leaves it stopped. Den stopped it (a tool-list
- * change, a person's Restart), so it relaunches from the handoff in a new
- * conversation, as a rotation would; a plain resume is bound to be refused.
- * And the rotation sweep relaunches a due agent that a failed Den restart
- * left stopped, never one a person stopped.
- *
- * A real host on a temp socket with a scripted PTY: nothing real runs.
- * Invented names only.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -38,7 +27,6 @@ const files = (r: Rig, id: string) => path.join(r.stateDir, "agent-files", id);
 async function started(r: Rig, id = "be-dev"): Promise<string> {
   r.deps.env = { ...r.deps.env, CLAUDE_CONFIG_DIR: path.join(r.dir, "cc") };
   r.deps.stopWaitMs = 2000;
-  // Every session, the first and each one after, ends on TERM.
   const push = r.made.push.bind(r.made);
   r.made.push = (...ps) => {
     for (const p of ps) {
@@ -60,7 +48,6 @@ async function started(r: Rig, id = "be-dev"): Promise<string> {
   return rec(r, id).resumeToken!;
 }
 
-/** Due (3 compactions), its handoff passing, idle. */
 function due(r: Rig, id = "be-dev", handoff = true): void {
   const token = rec(r, id).resumeToken!;
   const after = readRotation(files(r, id))!.after;
@@ -122,7 +109,6 @@ describe("issue 923: restart of an agent due for rotation", () => {
     await started(r);
     due(r, "be-dev", false);
     const d = resolveAgentsDeps(r.deps);
-    // Not ready (no handoff): resumes in the same conversation.
     const out = await restartAgent(d, "be-dev", "north", "now");
     expect(out.relaunched).toBeUndefined();
     expect(await live(r)).toBe(true);
@@ -157,7 +143,6 @@ describe("issue 923: the rotation sweep and a stopped, due agent", () => {
     const t1 = await started(r);
     due(r);
     const d = resolveAgentsDeps(r.deps);
-    // What an older Den left: stopped by its own restart, not back.
     await stopAgent(d, "be-dev", "north");
     const { stoppedAt: _s, ...rest } = rec(r, "be-dev");
     writeRecord(r.stateDir, {
@@ -188,7 +173,6 @@ describe("issue 923: the rotation sweep and a stopped, due agent", () => {
       ...rest,
       restartFailed: { at: new Date().toISOString(), why: "rotated" },
     });
-    // Its folder gone: the relaunch is refused.
     const cwd = rec(r, "be-dev").cwd;
     fs.rmSync(cwd, { recursive: true, force: true });
     const ev = await rotationTick(d, new Date());
@@ -202,7 +186,6 @@ describe("issue 923: the rotation sweep and a stopped, due agent", () => {
       /relaunch from its handoff failed/,
     );
     expect(bell(r)).toHaveLength(1);
-    // The next sweep leaves it be: no retry, no second notice.
     expect(await rotationTick(d, new Date())).toEqual([]);
     expect(bell(r)).toHaveLength(1);
     expect(rec(r, "be-dev").resumeToken).toBe(t1);

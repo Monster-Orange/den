@@ -1,11 +1,3 @@
-/**
- * MCP agent_helpers (D32): a read tool, on for every agent, scoped to its
- * own workspace or a granted one. It asks the server's helpers routes,
- * which the MCP client must let through (GET only): the first cut's tool
- * called a path the client's allowlist refused ("not exposed to agents").
- * The API here is a fake that records what was asked of it, and checks
- * each request as the real client does (assertAllowedRequest).
- */
 import { describe, expect, it } from "@jest/globals";
 import { assertAllowedRequest, type DenApi } from "../../../src/ui/mcp/api.js";
 import { Refusal } from "../../../src/ui/mcp/guards.js";
@@ -17,11 +9,7 @@ function fakeApi(): { api: DenApi; paths: string[] } {
   const api: DenApi = {
     baseUrl: "http://localhost:7777",
     async get(path, query = {}, method = "GET") {
-      // The raw path, as the real client checks it (0.4.28-dev.0's gate: a
-      // ?limit= inside the path was refused there).
       assertAllowedRequest(method, path, query);
-      // Only the helpers routes (callTool reads the workspaces and logs
-      // refusals to /api/activity itself).
       if (path.includes("/helpers"))
         paths.push(
           query.limit !== undefined
@@ -62,7 +50,6 @@ describe("the agent_helpers tool", () => {
       (await call({ agent: "scout", all: true }, api, SCOPE)).isError,
     ).toBe(false);
     expect(paths).toEqual(["/api/workspaces/north/agents/scout/helpers?all=1"]);
-    // The clear is a person's: the client never lets an agent's POST it.
     expect(() =>
       assertAllowedRequest(
         "POST",

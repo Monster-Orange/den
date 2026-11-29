@@ -1,10 +1,3 @@
-/**
- * Issue 380's live check, run as the bed runs it (runLikeBed) on a fake
- * bed. Saves a field anyone may change (language), so the fixture person's
- * saves are taken: a Den that writes user.yml whole passes; one whose
- * reader can see half a file fails. When no save is taken (every one
- * refused), nothing was measured: not run, never a FAIL.
- */
 import { describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
 import * as path from "path";

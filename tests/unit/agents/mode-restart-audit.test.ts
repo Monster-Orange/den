@@ -1,14 +1,3 @@
-/**
- * Issue 252: one agent's mode, set from the page or the CLI.
- *
- *   - The CLI says when a running agent takes it: Den restarts it at its
- *     next idle, on the same conversation (not "from its next start").
- *   - Each restart Den makes on its own to apply a mode is reported, so
- *     the web server writes an audit row: who (Den itself), which agent,
- *     the mode, and where the mode comes from.
- *
- * The rig's scripted PTY; nothing runs. Invented names only.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -47,7 +36,6 @@ function persona(r: Rig, name: string): void {
   r.config.personaPacks = ["personas"];
 }
 
-/** A turn that ended: its transcript, so after-turn sees it idle. */
 async function endedTurn(r: Rig, id: string): Promise<void> {
   const sid = (record(r, id).session as { id: string }).id;
   const c = await connectHost(sessionPaths(r.stateDir).socket);
@@ -80,7 +68,6 @@ async function endedTurn(r: Rig, id: string): Promise<void> {
   r.deps.env = { ...r.deps.env, CLAUDE_CONFIG_DIR: claude };
 }
 
-/** Stop waits for the session to end; each scripted one ends on TERM. */
 function endOnTerm(r: Rig): void {
   r.deps.stopWaitMs = 3_000;
   const made = r.made;
@@ -97,7 +84,6 @@ function endOnTerm(r: Rig): void {
   };
 }
 
-/** Project north on auto; lead runs in it. */
 async function oneAgent(): Promise<Rig> {
   const r = await rig();
   endOnTerm(r);

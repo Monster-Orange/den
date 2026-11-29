@@ -1,16 +1,3 @@
-/**
- * Issue 816 on real servers: the test install's side of setting up its test
- * person from your own Den.
- *  - test: a test install whose launcher opted in (<PREFIX>_TEST_ANNOUNCE=1).
- *    It announces itself under ~/.<cli>/test-installs at start. A grant your
- *    Den minted under its web.secret, sent with its person bearer, makes the
- *    key once; it answers the challenge as itself, and its announcement goes.
- *  - plain: opted in, but not a test install (no launch flag). It never
- *    announces, and a grant is refused.
- * The route needs the bearer and the grant: either alone writes nothing. An
- * agent's token is refused before the body is read. No answer, log line or
- * audit line holds the grant or the bearer.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { type ChildProcess } from "child_process";
 import * as fs from "fs";
@@ -69,7 +56,6 @@ async function startDen(name: string, o: { flag: boolean }): Promise<Den> {
   const stateDir = path.join(tmp, name, "state");
   fs.mkdirSync(path.join(root, "config"), { recursive: true });
   fs.mkdirSync(home, { recursive: true });
-  // Not new: no fixture person at creation (issue 814); it waits for setup.
   fs.mkdirSync(stateDir, { recursive: true, mode: 0o700 });
   fs.writeFileSync(path.join(stateDir, "earlier.txt"), "an earlier start\n");
   fs.writeFileSync(path.join(root, "den.yml"), "product:\n  name: den\n");
@@ -146,7 +132,7 @@ function post(
           try {
             json = JSON.parse(buf) as Record<string, unknown>;
           } catch {
-            /* not json */
+            /* empty */
           }
           resolve({ status: res.statusCode ?? 0, json });
         });
@@ -213,8 +199,6 @@ describe("issue 816: the test install's grant route", () => {
     });
     bindActorSession(test.stateDir, t.key, "s-builder");
     const r = await post(test, { grant: grantFor(test) }, t.token);
-    // The guard refuses it (401 unauthorized here: no live session holds
-    // it; 403 from another process), or the route does (403 person_only).
     expect([401, 403]).toContain(r.status);
     expect(["unauthorized", "agent_token_elsewhere", "person_only"]).toContain(
       r.json.code,
@@ -286,13 +270,6 @@ describe("issue 816: the test install's grant route", () => {
       workspace: "north",
       sessionName: "builder",
     });
-    // Either answer refuses the agent, and which one depends on where it
-    // stops. This token is minted but bound to no live session, so the
-    // request guard usually refuses it first: 401 unauthorized (or 403
-    // agent_token_elsewhere when another process holds it). Only a token
-    // the guard accepts reaches the route, which answers 403 person_only.
-    // test-installs-access-816.test.ts gives the route's check an agent
-    // principal directly and expects person_only.
     expect([401, 403]).toContain(await get(t.token));
     expect(await get(personToken(secretOf(plain)))).toBe(200);
   });

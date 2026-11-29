@@ -1,13 +1,3 @@
-/**
- * Issue 1492: the release dry run's box watch (scripts/release-box-watch.mjs).
- * The dry run's plan, checks and pack may go to the self-hosted runners. A
- * GitHub-hosted job watches them: when a box job has waited its minutes in
- * the queue and no box job is running, no box is taking the work, so it
- * starts the dry run again on the same tag, GitHub-hosted (a run by hand),
- * and the dry run's concurrency group cancels the stuck one.
- *
- * `decide` is the rule, given the run's jobs as the API lists them.
- */
 import { describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
 import * as fs from "fs";
@@ -51,8 +41,6 @@ function decide(jobs: Job[], wait = "10", idleBefore = "no") {
     {
       encoding: "utf-8",
       timeout: 10_000,
-      // CI runs this test inside a job of its own (GITHUB_JOB=pr-shards):
-      // the rule must not take that job's name for the watch's.
       env: { ...process.env, GITHUB_JOB: "pr-shards" },
     },
   );
@@ -105,12 +93,8 @@ describe("the release dry run's box watch", () => {
     expect(r.out).toBe("done");
   });
 
-  // Reviewer B: the jobs API lists only the jobs that exist so far. Between
-  // plan's end and GitHub creating the gates' jobs, everything listed is
-  // completed, and that isn't the end.
   it("plan completed and no gates jobs yet: wait, not done", () => {
     expect(decide([WATCH, job("plan", "completed", BOX, 1)]).out).toBe("wait");
-    // the watch's own job never counts
     expect(decide([WATCH]).out).toBe("wait");
   });
 
@@ -120,8 +104,6 @@ describe("the release dry run's box watch", () => {
     ).toBe("done");
   });
 
-  // Reviewer B: one box runner takes the matrix's legs one after another. A
-  // leg that waited behind a long one is healthy, not stuck.
   it("a box job queued 12 min while another box job finished 5 s ago: wait (the box is working)", () => {
     const r = decide([
       WATCH,

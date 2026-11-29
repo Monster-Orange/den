@@ -1,17 +1,3 @@
-/**
- * den-ui: the Report screenshot shows what the person sees (issue 295).
- *
- * A page scrolled down, with an inner pane scrolled to its middle, a
- * sticky top bar, a sticky pane, a sticky header inside the pane, and a
- * fixed badge.
- * Every band has its own colour, so the pixels say which band is where.
- * capture()'s image must match the browser's own screenshot of the
- * viewport at each sample point: the bands on screen, not the top ones.
- *
- * On a bare page built from the kit's own files, in Chromium and WebKit.
- * DEN_PW_WS: Den's own Playwright server instead of a local browser.
- * DEN_SKIP_BROWSER_TESTS=1 skips it.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -43,12 +29,11 @@ afterAll(async () => {
   await closeBrowserSuite({ browsers: Object.values(browsers) });
 }, 60_000);
 
-/** A colour per band: far apart, so antialiasing can't confuse two. */
 const hue = (i: number, n: number, l: number) =>
   `hsl(${Math.round((i * 360) / n)} 80% ${l}%)`;
 
-const BANDS = 10; // the page: 300px each
-const PANE = 20; // the pane: 100px each
+const BANDS = 10;
+const PANE = 20;
 
 const PAGE = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
@@ -123,7 +108,6 @@ async function open(b: Browser): Promise<Page> {
   return p;
 }
 
-/** RGB at each point of a PNG (a data: URL), read in the page. */
 const pixels = (p: Page, url: string, pts: [number, number][]) =>
   p.evaluate(
     async ({ url, pts }) => {
@@ -145,7 +129,6 @@ const pixels = (p: Page, url: string, pts: [number, number][]) =>
     { url, pts },
   );
 
-/** Sample points: the top bar, the page's column, the pane, its header, the fixed badge. */
 const POINTS: [number, number][] = [
   [200, 20],
   [600, 20],
@@ -172,8 +155,6 @@ describe.each(["chromium", "webkit"])(
         window.scrollTo(0, 1000);
         document.getElementById("pane")!.scrollTop = 900;
       });
-      // What is on screen: band 3 at the top of the page's column, pane 9
-      // under the pane's header.
       const seen = await p.evaluate(() => {
         const at = (x: number, y: number) =>
           (document.elementFromPoint(x, y) as HTMLElement).textContent!.trim();
@@ -198,7 +179,6 @@ describe.each(["chromium", "webkit"])(
           : `${pt.join(",")}: got ${got[i]} want ${want[i]}`,
       ).filter(Boolean);
       expect(off).toEqual([]);
-      // The page itself is still where the person left it.
       const after = await p.evaluate(() => [
         window.scrollY,
         document.getElementById("pane")!.scrollTop,

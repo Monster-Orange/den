@@ -1,10 +1,3 @@
-/**
- * Issue 796: the parts of an agent's read-only view outside the server's
- * routes: the Setting (on by default, its minutes, written as Settings
- * and `config` write it, person-only), who a view is in the audit (the
- * agent, never the person), first run (a view never ends it), and the
- * MCP tool (its route, and what it says when views are off).
- */
 import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as http from "http";
@@ -97,8 +90,6 @@ describe("clause 3: a view is the agent, never the person", () => {
       workspace: "north",
     });
     expect(notAPersonOf(r)).toBe(true);
-    // Every handler that refuses an agent's token, or scopes it to its
-    // project, does the same for its view: one check, in one place.
     expect(agentPrincipalOf(r)).toMatchObject({
       kind: "agent",
       actor: "agent:builder",

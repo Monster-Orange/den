@@ -158,7 +158,7 @@ afterAll(async () => {
         timeout: 60_000,
       });
     } catch {
-      /* already gone */
+      /* empty */
     }
   if (recorder) await new Promise((r) => recorder!.close(() => r(null)));
   if (tmp) fs.rmSync(tmp, { recursive: true, force: true });

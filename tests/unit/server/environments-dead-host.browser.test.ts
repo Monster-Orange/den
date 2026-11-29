@@ -1,18 +1,3 @@
-/**
- * Environments (0.4.17, the 0.4.14 walk's bug 9) against a real dead host:
- * notes' health URL is a local port that accepts and never answers. On
- * the real server and its real health stream, in a real browser:
- *
- *   - notes' row says "timed out after N s" in its own cell; blog's row
- *     resolves on its own, never held up by notes';
- *   - the page's controls stay usable while notes' check runs.
- *
- * And the top bar's View on one workspace (south), with the real stream:
- * Environments lists only south's row; Releases (its config and status
- * stubbed, two repos) lists only south's repo, with the View's note.
- *
- * Needs Playwright's chromium; DEN_SKIP_BROWSER_TESTS=1 skips it.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as net from "net";
 import type { AddressInfo } from "net";
@@ -41,7 +26,6 @@ beforeAll(async () => {
     if (process.env.DEN_SKIP_BROWSER_TESTS === "1") return;
     throw err;
   }
-  // A host that takes the connection and never says a word.
   dead = net.createServer((sock) => {
     held.push(sock);
     sock.on("error", () => {});
@@ -84,7 +68,7 @@ async function page(): Promise<Page> {
       for (const k of ["den-changelog-seen", "acme-changelog-seen"])
         localStorage.setItem(k, v);
     } catch {
-      /* none */
+      /* empty */
     }
   }, latest);
   const p = await ctx.newPage();
@@ -110,7 +94,6 @@ describe("Environments against a dead host (0.4.17)", () => {
     const t0 = Date.now();
     await p.goto(`${s!.base}/environments`);
     await p.waitForSelector(`tr[data-svc="notes/notes"] [data-checking]`);
-    // blog lands while notes' check still runs.
     await p.waitForFunction(
       () =>
         !document.querySelector('tr[data-svc="blog/blog"] [data-checking]') &&
@@ -119,7 +102,6 @@ describe("Environments against a dead host (0.4.17)", () => {
       { timeout: 10_000 },
     );
     expect(await p.isEnabled("#refresh")).toBe(true);
-    // notes: its own cell says how long it waited.
     await p.waitForFunction(
       (sel) =>
         /timed out after \d+ s/.test(

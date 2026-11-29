@@ -1,10 +1,3 @@
-/**
- * Hardening (issue 362): a Claude Code agent is denied editing the files
- * Den launches it with: its settings file (hooks, deny and allow rules)
- * and its MCP config. Edit by path, and any shell command naming them.
- * Its files folder stays writable otherwise (its handoff goes there). A
- * cooperating agent's boundary only, as the state-dir rules are.
- */
 import { afterAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -48,7 +41,6 @@ describe("hardening: an agent can't edit the files it was launched with", () => 
       expect(rules).toContain(`Edit(/${mcp})`);
       expect(rules).toContain(`Bash(*${settings}*)`);
       expect(rules).toContain(`Bash(*${mcp}*)`);
-      // The same files as a shell writes them from HOME.
       const rel = path.relative(root, settings);
       expect(rules).toContain(`Bash(*~/${rel}*)`);
     },

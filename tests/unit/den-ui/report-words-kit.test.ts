@@ -1,17 +1,9 @@
-/**
- * den-ui, issue 1127: a report refused for a listed name (the server's
- * code "words", with its hits: field, line and the person's own phrase) is
- * said in the person's language, never in the server's English line: the
- * phrase quoted, with neutral words to use instead. reportRefusalText(data, lang) gives that text; the form shows it on
- * its "Not sent" step.
- */
 import { describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
 import * as path from "path";
 
 const ROOT = path.resolve(__dirname, "../../..");
 
-/** reportRefusalText for each [data, lang], in Node (report.js uses import.meta). */
 function run(cases: [Record<string, unknown>, string][]): {
   has: boolean;
   out: (string | null)[];
@@ -35,7 +27,6 @@ const refused = {
   ok: false,
   code: "words",
   hits: [{ field: "description", line: 2, index: 1, phrase: "Zorblax" }],
-  // The server's plain line: never shown on the page.
   error: "description line 2 matches listed pattern #1; nothing was sent",
 };
 

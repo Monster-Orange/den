@@ -1,7 +1,3 @@
-/**
- * Issue 583, clause 3: doctor says why a configured repo root is refused
- * (far too broad for Validate to read inside), naming its project.
- */
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";

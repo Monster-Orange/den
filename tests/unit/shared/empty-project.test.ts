@@ -1,7 +1,3 @@
-/**
- * Issue 1334: an empty project (no repos, no services, no agents) is a
- * normal state. Nothing proposes a Hub link for it.
- */
 import { describe, it, expect } from "@jest/globals";
 import {
   isEmptyProject,

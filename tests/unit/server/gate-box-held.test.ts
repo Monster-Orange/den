@@ -1,14 +1,3 @@
-/**
- * Issue 625 follow-up: an agent asks to add, replace or remove a test box
- * (gate_box_set, gate_box_remove); a person Allows it in the browser.
- * Nothing changes before the Allow; Allow applies it through the same
- * store call and audit verb as the person's own route; Deny changes
- * nothing; an agent can't decide its own ask; a bad box is refused at
- * ask time with checkBox's own words.
- *
- * The queue and the handler, in process (as gate-runner-held does).
- * Invented names.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as http from "http";
@@ -164,7 +153,6 @@ describe("test boxes, changed on the person's Allow", () => {
     ])
       expect(text).toContain(v);
     expect(text).toMatch(/time scale.*2/i);
-    // One translated line per field, each with its value.
     const keys = (a.body.detailKeys ?? []).map((k) => k.key);
     for (const f of [
       "ssh",

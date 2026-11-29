@@ -1,13 +1,3 @@
-/**
- * Issue 271: POST /api/workspaces/:ws/hub-create {name} asks Hub for a new
- * project for Den project `ws` (Hub's project plan path, held for an
- * owner), and GET /api/workspaces/:ws/hub-project says what became of it:
- * the ask while it waits, whether this install's person is an owner (so
- * Settings shows Hub's Allow in place, or says who must allow it), and the
- * link once an owner allowed it. A person's only; an agent asks with the
- * held write. A stub Hub on localhost plays Hub; the projects file is a
- * map. Invented names only.
- */
 import { afterAll, describe, expect, it } from "@jest/globals";
 import * as http from "http";
 import type { AddressInfo } from "net";
@@ -37,7 +27,6 @@ async function listen(s: http.Server): Promise<string> {
   return `http://127.0.0.1:${(s.address() as AddressInfo).port}`;
 }
 
-/** A stub Hub: plan asks, their outcome (`state`), whoami (`role`). */
 async function stubHub(role: string) {
   const hub = { base: "", state: "pending", role, asks: 0 };
   hub.base = await listen(

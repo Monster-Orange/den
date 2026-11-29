@@ -1,11 +1,3 @@
-/**
- * Issue 225: /api/workspaces/:ws/agent-modes. GET: the project's mode and
- * each agent's actual mode with where it comes from. POST { mode } sets
- * the project's mode; { follow: true } makes every agent with its own
- * setting follow it, one audit row each. A person's only: an agent's
- * direct write is refused (it asks with project_mode). The agents' route
- * handler on a rig (nothing runs). Invented names only.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as http from "http";
@@ -32,7 +24,6 @@ afterEach(async () => {
 
 const URL_ = "/api/workspaces/north/agent-modes";
 
-/** Project north on edits; scout has its own setting (ask), lead follows. */
 async function api() {
   const r = await rig();
   const home = path.join(r.dir, "home");

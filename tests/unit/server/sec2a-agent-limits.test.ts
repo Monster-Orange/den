@@ -1,13 +1,3 @@
-/**
- * SEC-2a's limits on an agent's token, as the request checks apply them (a
- * pure function of the request), on loopback where nothing else asks:
- *  - signing in and the owner are a person's: every route under
- *    /api/web/*, /api/github/* and /api/signin/*, and /auth, is refused
- *    (403 agent_forbidden), whatever the method;
- *  - the admin password stays read-only to it: its status is a read; set,
- *    forget and load-from-vault are refused.
- * The real server's wiring is sec1c-actor-tokens.integration.test.ts.
- */
 import { describe, expect, it } from "@jest/globals";
 import type * as http from "http";
 import {
@@ -38,7 +28,6 @@ const ctx = (): GuardContext => ({
   peerIsEdge: (r) => isEdgePeer(r.socket?.remoteAddress),
   localNet: () => ({ own: ["127.0.0.1", "::1"], bridges: [] }),
 });
-/** Straight to the server's port on this machine, with the agent's token. */
 const req = (method: string, url: string): http.IncomingMessage =>
   ({
     method,

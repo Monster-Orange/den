@@ -1,8 +1,3 @@
-/**
- * Issue 459: GET /api/agents/self/app-feeds[/:name], what app_feed_read
- * reads: an agent's own token only, the caller taken from the token
- * (never a parameter), and its after/limit read strictly. Invented names.
- */
 import type http from "node:http";
 import { handleAppFeedRoutes } from "../../../src/ui/server/app-feed-routes";
 import { setPrincipal } from "../../../src/ui/server/request-guard";

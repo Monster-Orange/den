@@ -10,7 +10,6 @@ import {
 
 const FIXTURES = path.resolve("tests/unit/fixtures/dev-metrics");
 
-/** Parse (epoch, id) out of a captured Sentry envelope (line 3 is the payload). */
 function envelopeMeta(envelope: string): { epoch: number; id: string } {
   const payload = envelope.split("\n")[2];
   const body = JSON.parse(payload);
@@ -31,7 +30,6 @@ describe("dev-metrics buildEnvelope — byte-compat with dev_metrics.py", () => 
       const recordLine = fs
         .readFileSync(path.join(FIXTURES, `${tier}.record.jsonl`), "utf-8")
         .trim();
-      // The shipped object is the JSONL object minus `ts`.
       const { ts: _ts, ...rec } = JSON.parse(recordLine) as Record<
         string,
         string
@@ -82,7 +80,7 @@ describe("dev-metrics record — buffering, guards, fail-open", () => {
     try {
       fs.rmSync(tmp, { recursive: true, force: true });
     } catch {
-      /* ignore */
+      /* empty */
     }
   });
 
@@ -95,7 +93,7 @@ describe("dev-metrics record — buffering, guards, fail-open", () => {
       .map((l) => JSON.parse(l));
 
   it("always buffers one JSONL line and stringifies every field value", () => {
-    process.env.DEV_METRICS_DISABLED = "1"; // suppress ship, still buffer
+    process.env.DEV_METRICS_DISABLED = "1";
     recordInvocation({
       command: "up",
       surface: "cli",
@@ -109,7 +107,6 @@ describe("dev-metrics record — buffering, guards, fail-open", () => {
     expect(r.tool).toBe("den");
     expect(r.tier).toBe("log");
     expect(r.service).toBe("dev-tooling");
-    // numbers are serialized as strings (matches dev_metrics.py str()).
     expect(r.duration_ms).toBe("1234");
     expect(r.exit).toBe("0");
     expect(typeof r.duration_ms).toBe("string");
@@ -132,10 +129,9 @@ describe("dev-metrics record — buffering, guards, fail-open", () => {
     expect(fs.existsSync(path.join(tmp, ".dev-metrics", "events.jsonl"))).toBe(
       true,
     );
-    expect(fs.existsSync(out)).toBe(false); // never shipped
+    expect(fs.existsSync(out)).toBe(false);
   });
 
-  /** The opt-in (den#2): `metrics.share: true` in config/local/user.yml. */
   const optIn = (body = "metrics:\n  share: true\n"): void => {
     fs.mkdirSync(path.join(tmp, "config", "local"), { recursive: true });
     fs.writeFileSync(path.join(tmp, "config", "local", "user.yml"), body);
@@ -160,7 +156,7 @@ describe("dev-metrics record — buffering, guards, fail-open", () => {
     }
     expect(fs.existsSync(out)).toBe(false);
     expect(sent).toHaveLength(0);
-    expect(readJsonl()).toHaveLength(2); // still buffered locally
+    expect(readJsonl()).toHaveLength(2);
   });
 
   it("a DSN in a synced dev-metrics.config alone never ships", () => {
@@ -201,7 +197,6 @@ describe("dev-metrics record — buffering, guards, fail-open", () => {
     record("devtool.den.invocation", { tool: "den", command: "up" });
     expect(fs.existsSync(out)).toBe(true);
     const envelope = fs.readFileSync(out, "utf-8");
-    // The captured envelope must be reproducible from the buffered record.
     const rec = (() => {
       const { ts: _t, ...r } = readJsonl()[0];
       void _t;
@@ -213,11 +208,6 @@ describe("dev-metrics record — buffering, guards, fail-open", () => {
 
   it("never throws on an empty event or an unwritable repo root", () => {
     expect(() => record("")).not.toThrow();
-    // Unwritable root = a subpath of a read-only directory → mkdirSync gets a
-    // clean EACCES. Do NOT use a /proc/* path here: procfs answers mkdir with
-    // EPERM, which node's recursive mkdirSync retries in an INFINITE LOOP on
-    // Linux — this exact test silently wedged CI for 6h runs (silent at
-    // ~68/123 suites) while passing on macOS, where /proc doesn't exist.
     const ro = fs.mkdtempSync(path.join(os.tmpdir(), "dm-ro-"));
     fs.chmodSync(ro, 0o555);
     process.env.DEV_METRICS_REPO_ROOT = path.join(ro, "sub", "cannot-write");

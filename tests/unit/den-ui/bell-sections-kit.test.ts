@@ -1,8 +1,3 @@
-/**
- * Issue 101: the bell's panel has two sections, drawn by the kit in its
- * own words: "Needs you" first, then "Earlier". The host passes only the
- * rows of each (HTML), never the headings.
- */
 import { describe, expect, it } from "@jest/globals";
 import { bellPanelHtml } from "../../../packages/den-ui/src/shell-html.js";
 import { en, es, ja } from "../../../packages/den-ui/src/strings.js";
@@ -21,7 +16,6 @@ describe("issue 101: the bell's Needs you and Earlier sections (kit)", () => {
     expect(h.indexOf("<i>need</i>")).toBeGreaterThan(needs);
     expect(h.indexOf("<i>need</i>")).toBeLessThan(earlier);
     expect(h.indexOf("<i>before</i>")).toBeGreaterThan(earlier);
-    // Each section is named by its heading.
     expect(h).toMatch(
       /<section class="den-bell-sec" data-sec="needs" aria-labelledby="den-bell-needs"><h3 class="den-bell-sech" id="den-bell-needs">/,
     );

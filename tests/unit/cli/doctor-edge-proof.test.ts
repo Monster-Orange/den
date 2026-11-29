@@ -1,8 +1,3 @@
-/**
- * H1 (0.4.48): doctor says whether the edge carries Den's proof, and how to
- * rotate it, and never prints the proof itself. Temp folders, an invented
- * edge. No Docker.
- */
 import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";

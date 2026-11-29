@@ -1,22 +1,3 @@
-/**
- * The shared update pill (den-ui update-pill.js) in Den, in a real browser,
- * Chromium and WebKit, on the real web server. /api/server-info is routed
- * so the engine on disk reads newer than the one the server runs (MD-2):
- * that is what offers the pill. Same intent as the shared pill's own e2e:
- *
- *   - see-through: the pill's background alpha is below 1 and the bar's
- *     colour shows through it;
- *   - no full-width strip: the bar beside the pill is pixel-identical with
- *     and without it;
- *   - Reload whole and unclipped at 100% and 200% zoom;
- *   - the pill sits within the bar's band;
- *   - unsaved text: Reload asks first, Cancel goes back;
- *   - Reload restarts Den's server in place, then reloads the page;
- *   - Not now hides it, and it stays hidden for that version (this tab);
- *   - es and ja words.
- *
- * DEN_PW_WS: Den's own Playwright server. DEN_SKIP_BROWSER_TESTS=1 skips.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import type { Browser, BrowserContext, Page } from "playwright";
 import { signInPage } from "./helpers/signed-in.js";
@@ -47,9 +28,6 @@ beforeAll(async () => {
   s = await startAgentsPageServer();
 }, 90_000);
 
-// Closing two launched browsers and the server can pass 10 s on a busy
-// CI runner (seen on one shard once WebKit ran there): the same allowance
-// as the start above.
 afterAll(async () => {
   await closeBrowserSuite({
     browsers: Object.values(browsers),
@@ -58,12 +36,10 @@ afterAll(async () => {
 }, 90_000);
 
 interface Stub {
-  /** The version on disk the server reports (stale while set). */
   onDisk: string | null;
   restarts: number;
 }
 
-/** A page on /agents (or `path`), with server-info routed through `stub`. */
 async function open(
   name: string,
   o: {
@@ -84,7 +60,6 @@ async function open(
       colorScheme: "light",
       reducedMotion: "reduce",
     }));
-  // What's new opens on a brand-new Den; it isn't what's under test.
   if (!o.ctx)
     await ctx.addInitScript(() => {
       document.addEventListener("DOMContentLoaded", () => {
@@ -98,7 +73,6 @@ async function open(
     const res = await route.fetch();
     const j = (await res.json()) as Record<string, unknown>;
     if (stub.restarts > 0) {
-      // A new server: a new pid and start time.
       j.pid = Number(j.pid) + 100_000 * stub.restarts;
       j.startedAt = new Date(Date.now() - 1000).toISOString();
     }
@@ -120,12 +94,6 @@ async function open(
   return { p, ctx, stub };
 }
 
-/**
- * The page polls server-info, so a route handler can be mid-fetch as a
- * test ends. Unroute first: errors from a handler still running are then
- * dropped, as Playwright advises, instead of failing the test with
- * "Response has been disposed".
- */
 async function closeCtx(ctx: BrowserContext): Promise<void> {
   await ctx.unrouteAll({ behavior: "ignoreErrors" });
   await ctx.close();
@@ -135,14 +103,12 @@ const PILL = ".den-upd .upd-pill";
 
 async function pillShows(p: Page): Promise<void> {
   await p.waitForSelector(PILL, { state: "visible", timeout: 20_000 });
-  // The words settle with the screen reader's status, filled just after.
   await p.waitForFunction(
     (sel) => (document.querySelector(sel)?.textContent ?? "") !== "",
     ".den-upd .upd-sr",
   );
 }
 
-/** Two frames painted since the last change, so a screenshot shows it. */
 async function painted(p: Page): Promise<void> {
   await p.evaluate(
     () =>
@@ -152,7 +118,6 @@ async function painted(p: Page): Promise<void> {
   );
 }
 
-/** The bar's colour is `colour` and everything in it hidden, as computed. */
 async function barPainted(p: Page, colour: string): Promise<void> {
   await p.waitForFunction((c) => {
     const bar = document.querySelector(".den-top")!;
@@ -174,7 +139,6 @@ async function rect(p: Page, sel: string): Promise<Rect> {
   }, sel);
 }
 
-/** One pixel of the page as painted, [r, g, b]. */
 async function pixel(p: Page, x: number, y: number): Promise<number[]> {
   const png = await p.screenshot({
     clip: { x: Math.round(x), y: Math.round(y), width: 1, height: 1 },
@@ -192,7 +156,6 @@ async function pixel(p: Page, x: number, y: number): Promise<number[]> {
   }, png.toString("base64"));
 }
 
-/** The bar one flat colour, its contents hidden. */
 async function paintBar(p: Page, colour: string): Promise<void> {
   await p.evaluate((c) => {
     const bar = document.querySelector<HTMLElement>(".den-top")!;
@@ -218,8 +181,6 @@ for (const name of ["chromium", "webkit"]) {
           /^rgba\([^,]+,[^,]+,[^,]+,\s*([\d.]+)\)$/.exec(bg);
         expect(m).not.toBeNull();
         expect(Number(m![1])).toBeLessThan(1);
-        // Paint the bar a strong green, its contents and the pill's own
-        // words hidden: the pill's fill takes on the green.
         await paintBar(p, "rgb(0, 160, 0)");
         await p.$$eval(`${PILL} > *`, (els) =>
           els.forEach((e) => ((e as HTMLElement).style.visibility = "hidden")),
@@ -233,7 +194,6 @@ for (const name of ["chromium", "webkit"]) {
         );
         expect(green - red).toBeGreaterThan(60);
         expect(green - blue).toBeGreaterThan(60);
-        // And another bar colour changes it.
         const inside = {
           x: Math.round((r.left + r.right) / 2) - 20,
           y: Math.round((r.top + r.bottom) / 2) - 4,
@@ -259,7 +219,6 @@ for (const name of ["chromium", "webkit"]) {
         const r = await rect(p, PILL);
         const bar = await rect(p, ".den-top");
         const vw = await p.evaluate(() => window.innerWidth);
-        // Clear of the pill's shadow (0 10px 28px): 48px either side.
         const clips = [
           { x: 0, y: 0, width: Math.floor(r.left - 48), height: bar.bottom },
           {
@@ -270,8 +229,6 @@ for (const name of ["chromium", "webkit"]) {
           },
         ];
         for (const c of clips) expect(c.width).toBeGreaterThan(100);
-        // The bar's own words hidden: text antialiasing may change while a
-        // blurred layer is on the page; a strip would paint the bar itself.
         await p.$$eval(".den-top *", (els) =>
           els.forEach((e) =>
             (e as HTMLElement).style.setProperty(
@@ -296,7 +253,6 @@ for (const name of ["chromium", "webkit"]) {
         const without = await shot();
         for (let i = 0; i < clips.length; i++)
           expect(withPill[i].equals(without[i])).toBe(true);
-        // And the box itself paints nothing, blurs nothing, takes no clicks.
         const box = await p.$eval(".den-upd", (el) => {
           const cs = getComputedStyle(el);
           return {
@@ -364,7 +320,6 @@ for (const name of ["chromium", "webkit"]) {
         expect(
           Math.abs((pill.top + pill.bottom) / 2 - (bar.top + bar.bottom) / 2),
         ).toBeLessThanOrEqual(1);
-        // The old dashed banner is gone.
         expect(await p.$('[data-banner="engine"]')).toBeNull();
       } finally {
         await closeCtx(ctx);
@@ -419,8 +374,6 @@ for (const name of ["chromium", "webkit"]) {
         );
         expect(stub.restarts).toBe(1);
         await p.waitForFunction(() => "denShell" in window);
-        // Kept: this proves the pill does NOT come back once the new page
-        // has had time to ask server-info; there is no state to wait for.
         await p.waitForTimeout(1500);
         expect(await p.$(PILL)).toBeNull();
       } finally {
@@ -435,14 +388,10 @@ for (const name of ["chromium", "webkit"]) {
         await pillShows(p);
         await p.click(".den-upd .upd-dismiss");
         expect(await p.$(PILL)).toBeNull();
-        // Another page, the same tab: still hidden.
         await p.goto(`${s!.base}/services`);
         await p.waitForFunction(() => "denShell" in window);
-        // Kept: this proves the pill does NOT show again on this page once
-        // it has had time to ask server-info; there is no state to wait for.
         await p.waitForTimeout(2000);
         expect(await p.$(PILL)).toBeNull();
-        // A newer version: it shows again.
         stub.onDisk = "9.9.1";
         await p.reload();
         await pillShows(p);

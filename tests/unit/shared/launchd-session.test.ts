@@ -1,9 +1,3 @@
-/**
- * D20: which launchd session a process runs in (`launchctl managername`),
- * and what that means for it: a process in the desktop login session
- * (Aqua) ends when the person logs out; one outside it (Background) keeps
- * running but has no login keychain and no GUI.
- */
 import { describe, expect, it } from "@jest/globals";
 import {
   endsAtLogout,
@@ -68,7 +62,6 @@ describe("sessionWarning", () => {
     const w = sessionWarning("Aqua", "acme", "host");
     expect(w).toMatch(/stops? when you log out/);
     expect(w).toContain("acme service install --mode always");
-    // Issue 163 (b): under the daemon agents sign in with the token.
     expect(w).toContain("long-lived token from your secrets store");
     expect(w).not.toContain("not yet proven");
   });
@@ -90,7 +83,6 @@ describe("webUpWarning", () => {
     const w = webUpWarning("Background", "acme");
     expect(w).toMatch(/outside the desktop login \(Background, e\.g\. ssh\)/);
     expect(w).toContain("acme service install --mode always");
-    // Issue 163 (b): under the daemon agents sign in with the token.
     expect(w).toContain("long-lived token from your secrets store");
     expect(w).not.toContain("not yet proven");
   });

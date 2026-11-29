@@ -1,11 +1,3 @@
-/**
- * Issue 1264: Den's PreToolUse hook (guardrails/pretooluse.mjs), run as
- * Claude Code runs it, rewrites an agent's heavy Bash command to go
- * through the gate. It prints one JSON object with the whole tool input
- * and the new command, and no permission decision, so the agent's own
- * permission rules still apply to the rewritten command. With routing off
- * in the gate's settings, the command runs as it is.
- */
 import { afterAll, describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
 import * as fs from "fs";
@@ -64,7 +56,6 @@ describe("issue 1264: the hook sends an agent's heavy run through the gate", () 
     for (const command of [
       "ops gate run -- npx jest a.test.ts",
       "git status",
-      // Compound: its other parts stay visible to the agent's own rules.
       "git push --force origin main; npx jest a.test.ts",
     ]) {
       const r = run({ command });
@@ -122,7 +113,6 @@ describe("issue 1264: an agent's hook is launched with the gate's arguments", ()
 });
 
 describe("issue 1264: a command the agent is allowed stays allowed when gated", () => {
-  /** Whether a Claude Code rule `Bash(x)` or `Bash(x *)` lets `command` run. */
   const allows = (rules: string[], command: string) =>
     rules.some((r) => {
       const m = /^Bash\((.*)\)$/s.exec(r);
@@ -145,7 +135,6 @@ describe("issue 1264: a command the agent is allowed stays allowed when gated", 
     expect(allows(rules, rewritten("npm test"))).toBe(true);
     expect(allows(rules, rewritten("npx jest a.test.ts"))).toBe(true);
     expect(allows(rules, rewritten("npx playwright test e"))).toBe(true);
-    // Not allowed before, not allowed gated; never the gate on its own.
     expect(allows(rules, rewritten("npx tsc -p ."))).toBe(false);
     expect(allows(rules, `${GATE} gate run -- rm -rf d`)).toBe(false);
     expect(allows(rules, `${GATE} gate run --kind cpu -- rm -rf d`)).toBe(

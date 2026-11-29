@@ -1,8 +1,3 @@
-/**
- * Issue 167 (mock v6 A6): /api/hub/names-check. GET: when Hub last
- * answered Den's check of its names, and when it last didn't. POST (Try
- * again): checks now, then answers the same.
- */
 import { afterAll, describe, expect, it } from "@jest/globals";
 import * as http from "http";
 import type { AddressInfo } from "net";

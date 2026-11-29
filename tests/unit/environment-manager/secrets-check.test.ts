@@ -1,12 +1,3 @@
-/**
- * Local-secrets readiness gate.
- *
- * Regression context: a sidecar's generated `up.sh` only checks that secrets
- * are present and non-empty, so the stack placeholder (`replace-me`) starts the
- * stack for real and gets baked into database volumes at initdb time — an
- * unrecoverable state that still reports healthy, because liveness probes
- * don't authenticate.
- */
 
 import {
   describe,
@@ -116,7 +107,6 @@ describe("describeSecretsCheck", () => {
   it("names the file path and the unset keys, never the values", () => {
     writeExample("TOKEN: replace-me\n");
     writeSecrets("TOKEN: super-secret-real-value\nOTHER: x\n");
-    // Force a failure shape with a known value present.
     const res = checkRepoSecrets(repo)!;
     const forced = { ...res, ok: false, placeholderKeys: ["TOKEN"] };
 
@@ -128,11 +118,8 @@ describe("describeSecretsCheck", () => {
   });
 });
 
-// ── seedSecretsFromSibling ────────────────────────────────────────────────────
 
 describe("seedSecretsFromSibling", () => {
-  // The donor search resolves through den's own root + repos_root, so give
-  // it a self-contained tree: <tmp>/den + <tmp>/repos/<repo>.
   let tree: string;
   let distRoot: string;
   let target: string;
@@ -255,7 +242,6 @@ describe("seedSecretsFromSibling", () => {
   });
 
   it("never treats the target itself as its own donor", () => {
-    // Target has real values already => nothing to fill, and no self-copy.
     fs.writeFileSync(
       path.join(target, ".stack-secrets.yml"),
       "TOKEN: a\nPASSWORD: b\n",
@@ -285,7 +271,7 @@ describe("seedSecretsFromSibling permissions", () => {
     );
     const secretsFile = path.join(target, ".stack-secrets.yml");
     fs.writeFileSync(secretsFile, "TOKEN: replace-me\n");
-    fs.chmodSync(secretsFile, 0o644); // pre-existing, world-readable
+    fs.chmodSync(secretsFile, 0o644);
     fs.writeFileSync(
       path.join(sibling, ".stack-secrets.yml"),
       "TOKEN: real-token\n",

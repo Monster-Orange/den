@@ -1,18 +1,3 @@
-/**
- * Issue 278 on the Agents page, end to end through Den's own server:
- *
- *   1. An agent whose transcript records automatic compactions in a loop
- *      (synthetic compact_boundary lines) is found by the server's watch:
- *      the bell rings once, and its row and its pane bar say "Compacting
- *      repeatedly", with the likely cause (its start's instruction check)
- *      and Stop: the same Stop as its pane's, which stops it.
- *   2. Its instruction files over the share: a "Large instructions" tag
- *      naming the largest file.
- *   3. Clear ends the loop for now (and a hold, when there is one).
- *
- * The demo distribution with a session host in this process
- * (helpers/agents-page-server.ts). Temp dirs, invented names only.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -40,7 +25,6 @@ const files = () => path.join(s!.stateDir, "agent-files", "scout");
 const transcript = () =>
   path.join(s!.tmp, "home", ".claude", "projects", "-seeded", `${TOKEN}.jsonl`);
 
-/** `n` automatic compactions, the last a few seconds ago. */
 function loop(n: number): void {
   const now = Date.now();
   const lines = Array.from({ length: n }, (_, i) =>
@@ -121,14 +105,9 @@ async function open(url: string) {
       for (const k of ["den-changelog-seen", "acme-changelog-seen"])
         localStorage.setItem(k, v);
     } catch {
-      /* none */
+      /* empty */
     }
   }, latest);
-  // den#143: a page showing scout's pane says so every 4 s (NT-2), and
-  // that takes scout's updates off the bell (ATTN-5), this one included.
-  // On a busy machine a "looking" landed between the ring and the count
-  // (0 bells, both clauses). The bell is what's tested here: the page's
-  // looking is answered without reaching Den.
   await ctx.route("**/api/notifications/looking", (r) =>
     r.fulfill({ json: { ok: true } }),
   );
@@ -172,13 +151,9 @@ describe("issue 278: an agent stuck compacting, on the Agents page", () => {
     expect(msg).toContain("The largest is CLAUDE.md (840 KB)");
     expect(await row(p).locator('[data-act="stop"]').count()).toBe(1);
     expect(await row(p).locator('[data-act="ctx-clear"]').count()).toBe(1);
-    // Clause 2: the instructions tag, naming the file.
     const ins = row(p).locator("[data-instructions]");
     expect((await ins.textContent())?.trim()).toBe("Large instructions");
     expect(await ins.getAttribute("title")).toContain("CLAUDE.md (840 KB)");
-    // The pane bar: the tag beside its own Stop, and (a release gate
-    // found them missing) what is happening, the likely cause and Clear,
-    // on a line of its own; Stop only once, the bar's own.
     const bar = p.locator(".bar2").first();
     await bar.locator("[data-compacting]").waitFor({ timeout: 10_000 });
     expect(await bar.locator('[data-act="stop"]').count()).toBe(1);
@@ -192,8 +167,6 @@ describe("issue 278: an agent stuck compacting, on the Agents page", () => {
     expect(
       await bar.locator('[data-compacting-bar] [data-act="ctx-clear"]').count(),
     ).toBe(1);
-    // The bar's Clear sends the same request as the row's (answered here,
-    // so the loop stays for clause 3).
     await p.route("**/agents/scout/compacting-clear", (r) =>
       r.fulfill({ json: { ok: true } }),
     );
@@ -205,7 +178,6 @@ describe("issue 278: an agent stuck compacting, on the Agents page", () => {
     );
     await bar.locator('[data-compacting-bar] [data-act="ctx-clear"]').click();
     await cleared;
-    // One bell for the episode, however many looks.
     expect(bellNotes()).toHaveLength(1);
     expect(bellNotes()[0].subject).toBe("agent:scout");
     expect(errors).toEqual([]);
@@ -222,7 +194,6 @@ describe("issue 278: an agent stuck compacting, on the Agents page", () => {
       .waitFor({ state: "detached", timeout: 15_000 });
     expect(readCompacting(files())).toMatchObject({ active: false });
     expect(typeof readCompacting(files())?.clearedAt).toBe("string");
-    // A new loop after the clear: a new episode, a second bell.
     await new Promise((r) => setTimeout(r, 1100));
     const now = Date.now();
     fs.appendFileSync(
@@ -240,8 +211,6 @@ describe("issue 278: an agent stuck compacting, on the Agents page", () => {
     );
     await row(p).locator("[data-compacting]").waitFor({ timeout: 30_000 });
     expect(bellNotes().length).toBeGreaterThanOrEqual(1);
-    // The same Stop as its pane's: POST …/stop (an interactive sh may
-    // outlive the TERM, so the answer may be "still stopping").
     const stopped = p.waitForResponse(
       (r) =>
         r.request().method() === "POST" &&

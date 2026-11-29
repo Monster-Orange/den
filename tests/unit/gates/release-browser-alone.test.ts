@@ -1,13 +1,3 @@
-/**
- * Issue 751 follow-up: cpu runs beside a release-priority browser run
- * slowed a release's own checks (requests over 1 s went from 13 to 134).
- * While a release browser run holds this machine, at most
- * `cpu_slots_beside_release_browser` cpu runs (default 0) run beside it;
- * a waiting release browser run lets the cpu runs drain to that count.
- * Plain browser runs keep `cpu_slots_beside_browser`.
- *
- * Pure rules: no store, no Den, no suite runs.
- */
 import { describe, expect, it } from "@jest/globals";
 import { assign } from "../../../src/shared/gates/boxes.js";
 import {

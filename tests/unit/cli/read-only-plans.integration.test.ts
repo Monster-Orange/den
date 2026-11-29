@@ -1,14 +1,3 @@
-/**
- * The read-only previews write and load nothing:
- *   - `<cli> service install --plan` prints the plist, label, paths and whose
- *     server is on the port; it never writes ~/Library/LaunchAgents or calls
- *     launchctl, and exits 1 when the port is another distribution's.
- *   - `<cli> mcp connect <client> --dry-run` writes no client config and runs
- *     no client CLI, and refuses another distribution's server with exit 1.
- *
- * Real bin/den in throwaway distributions, with a temp HOME and shims for
- * launchctl, plutil and the agent CLIs that record every call.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { spawn } from "child_process";
 import * as fs from "fs";
@@ -48,7 +37,6 @@ function makeRoot(name: string, port: number): string {
   return root;
 }
 
-/** Every file under `dir` with its size and mtime: a write shows up. */
 function snapshot(dir: string): Record<string, string> {
   const out: Record<string, string> = {};
   const walk = (d: string): void => {
@@ -80,8 +68,6 @@ function den(
         DEN_ROOT: root,
         DEN_HOME: path.join(root, "state"),
         HOME: home,
-        // The shims first: a launchctl or agent CLI call is recorded, never
-        // made for real.
         PATH: `${shimDir()}:${path.dirname(process.execPath)}:/usr/bin:/bin`,
         FORCE_COLOR: "0",
         NO_COLOR: "1",
@@ -144,7 +130,6 @@ describe("service install --plan", () => {
     expect(code).toBe(0);
     expect(out).toMatch(/read-only: nothing is written or loaded/);
     expect(out).toMatch(/label: +local\.acme\.web/);
-    // Issue 163: a new install is always (LaunchDaemons) by default.
     expect(out).toContain("/Library/LaunchDaemons/local.acme.web.plist");
     expect(out).toMatch(new RegExp(`port ${freePort}: free`));
     expect(out).toMatch(
@@ -192,8 +177,6 @@ describe("service install --plan", () => {
     expect(snapshot(home)).toEqual({});
   }, 60_000);
 
-  // status talks to launchd, so it refuses off macOS (install --plan and
-  // print don't): this one runs on darwin only.
   (process.platform === "darwin" ? it : it.skip)(
     "status names a foreign server on the port",
     async () => {
@@ -210,7 +193,6 @@ describe("service install --plan", () => {
 });
 
 describe("mcp connect --dry-run", () => {
-  /** A HOME with each JSON-configured client's settings present. */
   function homeWithClients(name: string): string {
     const home = path.join(tmp, name);
     fs.mkdirSync(path.join(home, ".cursor"), { recursive: true });

@@ -106,7 +106,6 @@ describe("compose commands", () => {
     expect(eff.up).toBe("make up");
     expect(eff.setup).toBe("make setup");
     expect(eff.down).toEqual(expect.objectContaining({ detachable: false }));
-    // A non-entry service restarts on its own; up and down are the stack's.
     expect(composeCommands(declared, "worker", "demo-api", "demo")).toEqual({
       restart: {
         cmd: expect.stringMatching(
@@ -115,7 +114,6 @@ describe("compose commands", () => {
         detachable: false,
       },
     });
-    // A non-entry service is a compose service with its own health check.
     expect(composeHealthCmd(declared, "worker", "demo-api", "demo")).toMatch(
       /stack health demo-api -w demo --service "worker"$/,
     );
@@ -144,7 +142,6 @@ describe("restart detaching", () => {
       expect(shouldDetachServiceCommand(c, `make ${c}`)).toBe(false);
       expect(shouldDetachServiceCommand(c, { cmd: `make ${c}` })).toBe(false);
     }
-    // A command that says it is long-running still detaches.
     expect(
       shouldDetachServiceCommand("watch", { cmd: "x", detachable: true }),
     ).toBe(true);

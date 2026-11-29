@@ -1,15 +1,3 @@
-/**
- * Issue 639: on Linux, `ps -o lstart=` is worked out from the boot time,
- * which is the wall clock minus uptime. Where the monotonic clock drifts
- * and time sync steps the wall clock (a WSL 2 VM), the same live process
- * shows a moving lstart, and `down` took it for a reused pid and never
- * signalled it.
- *
- * On Linux a record now also keeps the leader's start in clock ticks since
- * boot (/proc/<pid>/stat field 22) and the boot id; those don't move with
- * the wall clock. A record without them (older ones, macOS) is checked by
- * lstart, as before.
- */
 import { describe, expect, it } from "@jest/globals";
 import { spawn } from "child_process";
 import {
@@ -126,13 +114,11 @@ describe("issue 639: reading the start in ticks", () => {
   });
 
   it("a new record keeps the ticks and boot id when they can be read", () => {
-    // A detached child leads its own group, as a detached `up` does.
     const child = spawn("sleep", ["5"], { detached: true, stdio: "ignore" });
     try {
       const rec = recordProcessGroup(child.pid!, () => START);
       expect(rec?.pgid).toBe(child.pid);
       expect(rec?.linuxStart).toEqual(START);
-      // No ticks to read (not Linux): the record is as before.
       expect(recordProcessGroup(child.pid!, () => null)?.linuxStart).toBe(
         undefined,
       );
@@ -149,7 +135,6 @@ describe("issue 639: the ticks survive the service record", () => {
     expect(
       groupOf({ pgid: 4242, pgidStartedAt: "s", pgidLinuxStart: START }),
     ).toEqual({ pgid: 4242, startedAt: "s", linuxStart: START });
-    // An older record, or a bad stored value: no ticks, lstart decides.
     expect(groupOf({ pgid: 4242, pgidStartedAt: "s" })).toEqual({
       pgid: 4242,
       startedAt: "s",

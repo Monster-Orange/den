@@ -1,14 +1,3 @@
-/**
- * Issue 455: `edge route --for nginx|caddy|traefik` prints a route ready to
- * paste. Doctor and the Edge page tell people to run it. On the bed (11-18,
- * v0.4.68-dev.2) the real CLI refused it before it ran: the edge command's
- * flag check knew only --take-over and --rotate-proof, so `--for` was an
- * "Unknown flag" and the exit was 1. The unit tests called the command's
- * function directly and never went through that check.
- *
- * Here the real bin/den runs in a throwaway distribution, with `docker` and
- * `lsof` shims on PATH that answer nothing. Nothing real runs.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
 import * as fs from "fs";

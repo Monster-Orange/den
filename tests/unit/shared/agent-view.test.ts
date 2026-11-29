@@ -1,8 +1,3 @@
-/**
- * Issue 796: an agent's read-only view of its own Den. The pure parts:
- * the one-time link (once, in time, never a guessable shape), the view's
- * lifetime, and what a view may reach, by route class (never by page).
- */
 import { describe, expect, it } from "@jest/globals";
 import {
   AGENT_VIEW_LINK_TTL_MS,
@@ -72,25 +67,18 @@ describe("clause 2: viewing only, by route class", () => {
   });
 
   it.each([
-    // No Allow or Deny.
     ["POST", "/api/approvals/a1/decide"],
-    // No settings.
     ["POST", "/api/settings"],
     ["POST", "/api/scope"],
-    // No agent start or stop.
     ["POST", "/api/workspaces/north/agents/builder/start"],
     ["POST", "/api/workspaces/north/agents/builder/stop"],
     ["POST", "/api/workspaces/north/agents/builder/resume"],
-    // No typing into a terminal, nor the sessions that hold one.
     ["POST", "/api/sessions/s1/input"],
     ["GET", "/api/sessions/s1/io"],
-    // Nothing that starts or streams something on a GET.
     ["GET", "/api/run"],
-    // Hub, and who may sign in.
     ["GET", "/api/hub/status"],
     ["POST", "/api/hub/connect"],
     ["GET", "/api/web/sessions"],
-    // Every other write method.
     ["DELETE", "/api/report/drafts/x"],
     ["PUT", "/api/anything"],
   ])("%s %s is refused, naming the agent", (m, p) => {

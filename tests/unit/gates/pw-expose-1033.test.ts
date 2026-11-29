@@ -1,12 +1,3 @@
-/**
- * Issue 1033: a box run reaches this machine's ports only when its client
- * connects with exposeNetwork "<loopback>". The gate hands a box run
- * DEN_PW_EXPOSE=<loopback> beside DEN_PW_WS (never on this machine), and
- * pw-guard's connect reads it, so a client that uses pw-guard needs no
- * code of its own. A box run that connects without it is told once.
- * No ssh and no browser: the box check, the command and the browser type
- * are stubs.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -145,7 +136,6 @@ describe("pw-guard's connect reads it", () => {
   it("connectGuarded connects with it, and says nothing", async () => {
     const seen: unknown[] = [];
     const said: string[] = [];
-    // Issue 1205: the browser it gives back is guarded (connect-guarded-1205).
     const browser = { newContext: async () => ({ route: async () => {} }) };
     const type = {
       connect: (ws: string, o: unknown) => {

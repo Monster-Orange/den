@@ -1,9 +1,3 @@
-/**
- * Den's PreToolUse hook (den#5, guardrails/pretooluse.mjs), run as Claude
- * Code runs it: the tool call as JSON on stdin; exit 2 with the reason on
- * stderr blocks it, exit 0 lets it through. It blocks whole-file reads of a
- * log or a large file and foreground sleeps, and nothing else.
- */
 import { afterAll, describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
 import * as fs from "fs";
@@ -16,7 +10,6 @@ const dir = fs.realpathSync(
 );
 afterAll(() => fs.rmSync(dir, { recursive: true, force: true }));
 
-// A large file that is not a log, and a small one.
 fs.writeFileSync(path.join(dir, "big.txt"), "x".repeat(300 * 1024));
 fs.writeFileSync(path.join(dir, "small.txt"), "hello\n");
 

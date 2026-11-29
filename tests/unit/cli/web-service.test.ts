@@ -1,17 +1,3 @@
-/**
- * `web up | down | restart` with the launchd service installed.
- *
- * Before: `web restart` stopped the job's server and started a plain one,
- * said "OK ... web started (pid N)", and launchd (KeepAlive) brought the
- * job back onto the port: the plain server died seconds later with "port in
- * use". Now restart goes through `launchctl kickstart -k` and reports the
- * job's new pid and the service log; up starts a job that is not answering;
- * down is refused (launchd would start it again). In always mode (system
- * domain) the sudo command is printed, never run.
- *
- * Fake launchd seams (setWebServiceDepsForTest): never the real launchctl.
- * owner-github is mocked: no gh, no write to the user's config.
- */
 import { afterEach, describe, expect, it, jest } from "@jest/globals";
 import * as net from "net";
 
@@ -30,11 +16,6 @@ jest.mock("../../../src/shared/owner-github.js", () => ({
 }));
 type Svc = WebService;
 
-/**
- * A port nothing answers on for the whole test: below the ephemeral range,
- * so no other test's server (port 0) can be given it, as one could a port
- * just closed. Checked to refuse a connection first.
- */
 const CLOSED_PORT = 1;
 async function closedPort(): Promise<number> {
   const refused = await new Promise<boolean>((resolve) => {
@@ -46,7 +27,6 @@ async function closedPort(): Promise<number> {
     c.once("error", (e: NodeJS.ErrnoException) =>
       resolve(e.code === "ECONNREFUSED"),
     );
-    // A firewall that drops instead of refusing: say so, don't hang.
     c.setTimeout(2000, () => {
       c.destroy();
       resolve(false);

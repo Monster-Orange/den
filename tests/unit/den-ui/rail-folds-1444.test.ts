@@ -1,20 +1,3 @@
-/**
- * Issue 1444: the rail's sections fold. The checks that need no browser:
- *
- *   - railHtml draws a folded section as data-folded, its entries in
- *     div.den-gb#den-gb-<id>, and its header still the plain heading (no
- *     script: nothing hides, nothing is a button);
- *   - a section holding the current page is never drawn folded;
- *   - the kit's words for the header's name, in en, es and ja;
- *   - the default store (localStorage): a list of section ids, every
- *     failure read as "all open";
- *   - the toggle's list, and the folded count's sum;
- *   - Den keeps the folded sections in the person's own shell settings.
- *
- * The browser half (click, Enter, Space, aria-expanded, the chevron, the
- * count on a folded header, kept across a reload) is
- * rail-folds-1444.browser.test.ts. Invented names only.
- */
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -50,7 +33,6 @@ const nav = [
   { id: "c", label: "Gamma", href: "#c", group: "tools", badge: { n: 3 } },
 ];
 
-/** The opening tag of the section with this id. */
 const groupTag = (html: string, id: string) =>
   html.match(
     new RegExp(
@@ -97,7 +79,6 @@ describe("the header's name, in the kit's words", () => {
     es: ["Ocultar Tools", "Mostrar Tools", "Mostrar Tools, 5 dentro"],
     ja: ["Toolsを隠す", "Toolsを表示", "Toolsを表示（5件）"],
   };
-  // Past 99 (Hub Design, on PR 1460): 99+ as the badge shows it.
   const MANY: Record<string, string> = {
     en: "Show Tools, 99+ inside",
     es: "Mostrar Tools, más de 99 dentro",

@@ -1,15 +1,3 @@
-/**
- * Issue 163: Settings › Keep agents running after logout › Apply
- * (POST /api/keep-running-after-logout {on}). It re-installs Den's launchd jobs
- * through `service install --mode <m>` (cmdService), detached in the real
- * server. The admin password is asked only when sudo will run: for
- * always, or to remove the LaunchDaemons a login install replaces; never
- * for login over login. A refusal leaves the old mode and the Setting.
- *
- * The first block fakes the installer; the second runs the real
- * service/install.sh through cmdService under shims (launchctl and sudo
- * are shims: nothing reaches this machine's launchd or root).
- */
 import {
   afterAll,
   afterEach,
@@ -37,7 +25,6 @@ afterEach(() => {
     fs.rmSync(d, { recursive: true, force: true });
 });
 
-/** A world the route sees: what is installed, saved and run. */
 interface World {
   installed: ServiceMode | null;
   sudoReady: boolean;
@@ -191,7 +178,6 @@ describe("Apply through the real install.sh (shims)", () => {
   const root = path.resolve(__dirname, "../../..");
   const dist = path.join(root, "examples", "distribution");
 
-  /** Shims for launchctl and sudo; `sudoOk` false: sudo refuses. */
   function rig(sudoOk: boolean) {
     const t = fs.mkdtempSync(path.join(os.tmpdir(), "den-keep-run-"));
     tmps.push(t);
@@ -231,7 +217,6 @@ describe("Apply through the real install.sh (shims)", () => {
       DEN_SERVICE_DAEMON_DIR: daemons,
       DEN_SERVICE_SUDO: path.join(bin, "fakesudo"),
     };
-    /** The installer the server builds: cmdService, handed off. */
     const install = async (mode: ServiceMode) =>
       cmdService(["install", "--mode", mode], {
         handOff: true,

@@ -1,12 +1,3 @@
-/**
- * Issue 193: an agent Den restarts with the same conversation keeps the
- * tool list its client read when that conversation began, so it never
- * learns a Hub tool gained a parameter. Den keeps, per conversation, the
- * shape of Hub's tools/list it started with; when Hub's list differs, the
- * agent gets one short note on its next idle turn, written from the live
- * list. Once per change; never again after a restart; a new conversation
- * records the current list and gets no note. Invented names throughout.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as http from "http";
@@ -37,9 +28,7 @@ const tool = (
   },
 });
 
-/** The end of the note when its tool list has the change (issue 193). */
 const LOADED = "Your tool list has Hub's current tools now.";
-/** The end of the note when it doesn't: a restart is needed, and offered. */
 const RESTART =
   "Your tool list is still the one you started with, so you can't use these yet. A restart loads them and keeps this conversation: ask your person to press Restart on you in Den.";
 
@@ -171,11 +160,8 @@ type St = "missing" | "stopped" | "busy" | "idle";
 
 function rig(o: {
   list: () => unknown[] | null;
-  /** Its runtime re-reads its tool list while it runs (default: not). */
   reloads?: (id: string) => boolean;
-  /** hub.tools_restart for its project (default on). */
   restartOn?: (id: string) => boolean;
-  /** What a restart does (default: a new launch, same conversation). */
   restart?: (id: string) => Promise<void>;
 }) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "den-hubtools-"));
@@ -249,7 +235,6 @@ describe("issue 193: the note, per conversation", () => {
         at: expect.any(String),
       });
       expect(fs.statSync(r.file).mode & 0o777).toBe(0o600);
-      // Hub doesn't change: nothing, however often it is checked.
       await w.check();
       await w.pump();
       expect(r.typed).toEqual([]);
@@ -265,8 +250,7 @@ describe("issue 193: the note, per conversation", () => {
     try {
       r.agents.set("ada", { conv: "claude c-1", launchedAt: "t1" });
       r.states.set("ada", "idle");
-      await r.make().pump(); // started on the old list
-      // Hub adds base64; Den restarts and resumes the same conversation.
+      await r.make().pump();
       list = NEW;
       r.agents.set("ada", { conv: "claude c-1", launchedAt: "t2" });
       r.states.set("ada", "stopped");
@@ -286,7 +270,6 @@ describe("issue 193: the note, per conversation", () => {
       ]);
       await w.pump();
       expect(r.typed).toHaveLength(1);
-      // Another restart of Den and of the agent: the same conversation.
       r.agents.set("ada", { conv: "claude c-1", launchedAt: "t3" });
       const again = r.make();
       await again.pump();
@@ -355,9 +338,6 @@ describe("issue 193: the note, per conversation", () => {
 });
 
 describe("issue 193 reopened: a runtime that reads its tools once is restarted, not told", () => {
-  // The reopen comment's case: Claude Code reads its MCP tool list once at
-  // launch. Hub adds hub_artifact_status while it runs: a note saying "call
-  // them now" was false, and marking the list seen meant nothing retried.
   const A = [tool("hub_search", ["q"], ["q"])];
   const AS = [...A, tool("hub_artifact_status", ["id"], ["id"])];
   const NEW_TOOL =
@@ -378,13 +358,12 @@ describe("issue 193 reopened: a runtime that reads its tools once is restarted, 
       const w = r.make();
       await w.pump();
       list = AS;
-      await w.check(); // the timer's read: same launch, Hub changed
+      await w.check();
       await w.pump();
       expect(r.typed).toEqual([]);
       expect(r.restarts).toEqual(["ada"]);
       expect(seenHash(r.file)).toBe(toolsHash(toolShape(A)));
       await w.settled();
-      // Its new launch read Hub's list: now the note is true, once.
       await w.pump();
       expect(r.typed).toEqual([{ id: "ada", text: `${NEW_TOOL} ${LOADED}` }]);
       expect(seenHash(r.file)).toBe(toolsHash(toolShape(AS)));
@@ -444,7 +423,6 @@ describe("issue 193 reopened: a runtime that reads its tools once is restarted, 
         expect(r.typed).toEqual([
           { id: "ada", text: `${NEW_TOOL} ${RESTART}` },
         ]);
-        // Even after Den itself restarts.
         const again = r.make();
         await again.pump();
         await again.check();
@@ -580,12 +558,9 @@ describe("issue 193 reopened: a runtime that reads its tools once is restarted, 
 });
 
 describe("issue 193, 0.4.57: an install that upgraded from before 0.4.56", () => {
-  // Before 0.4.56 the seen entry moved to Hub's new list when the note was
-  // typed, not at launch. An agent told then, never relaunched, still runs
-  // the tool list of its launch: it must restart once, not count as loaded.
   const A = [tool("hub_search", ["q"], ["q"])];
   const AS = [...A, tool("hub_artifact_status", ["id"], ["id"])];
-  const LAUNCHED = "2026-11-10T09:00:00.000Z"; // before Hub added the tool
+  const LAUNCHED = "2026-11-10T09:00:00.000Z";
   const told = {
     conv: "den-claude c-1",
     hash: toolsHash(toolShape(AS)),

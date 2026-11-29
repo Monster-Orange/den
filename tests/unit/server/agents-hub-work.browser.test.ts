@@ -1,12 +1,3 @@
-/**
- * 0.4.40: an agent's card says what Hub comments it has: "Working on N Hub
- * comments · <artifact>" (its turn took them) or "N Hub comments wait for
- * it" (stopped or mid-turn), the artifact a link to Hub. Translated.
- *
- * The demo distribution (helpers/agents-page-server.ts); the list's
- * hubWork is added to the real /api/sessions answer (the delivery loop's
- * own tests cover where it comes from). Invented names only.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import type { Browser, Page } from "playwright";
 import { signInPage } from "./helpers/signed-in.js";
@@ -64,7 +55,7 @@ async function open(work: Record<string, unknown>): Promise<Page> {
       for (const k of ["den-changelog-seen", "acme-changelog-seen"])
         localStorage.setItem(k, v);
     } catch {
-      /* none */
+      /* empty */
     }
   }, latest);
   const p = await ctx.newPage();

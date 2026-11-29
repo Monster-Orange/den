@@ -1,11 +1,3 @@
-/**
- * `mcp connect --runtime <runtime>` (ON-2): an agent's own name maps to its
- * MCP client (claude → claude-code, codex, gemini, grok). Grok CLI keeps its
- * servers in ~/.grok/config.toml (or .grok/config.toml), one
- * [mcp_servers.<name>] table each (https://docs.x.ai/build/features/mcp-servers):
- * Den writes only its own table, keeps the rest of the file, and a re-run
- * changes nothing.
- */
 import { describe, expect, it } from "@jest/globals";
 import * as path from "path";
 import {

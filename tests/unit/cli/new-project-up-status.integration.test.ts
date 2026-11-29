@@ -1,17 +1,3 @@
-/**
- * Issue 291, items 1 and 2, through the real bin shim of a throwaway
- * distribution, on a scratch HOME.
- *
- * 1. A project made with `workspace create` is not active. `up` in it
- *    (`-w <project>`) makes it active, says so in one line, and starts it;
- *    it no longer stops with "is not active". A dry run says it would.
- *    Issue 300: with nothing to start, the line names the project and
- *    never calls it "the active project".
- * 2. `status <repo>` answers for that repo only. For a repo that runs
- *    nothing and is shared between two projects, `status <repo> -w
- *    <second project>` prints the same one line as in the first project,
- *    not the second project's whole table.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
 import * as fs from "fs";
@@ -111,7 +97,6 @@ beforeAll(() => {
   fs.mkdirSync(path.join(tmp, "home"));
   const cfg = gitRepo("cfg", { "README.md": "# config only\n" });
   const shop = gitRepo("shop", { Makefile: "up:\n\t@true\n" });
-  // north: cfg only. south: cfg (shared) and shop.
   for (const [repo, ws, extra] of [
     [cfg, "north", ["--no-run"]],
     [cfg, "south", ["--no-run"]],
@@ -144,8 +129,6 @@ describe("issue 291 item 1: up in a project just created", () => {
     expect(active()).not.toContain("fresh");
   }, 120_000);
 
-  // Found in a release gate: up -w <p> with nothing to start made the
-  // project active, then failed on the usage error.
   it("up -w <new project> with nothing to start: the usage error, and the project stays inactive", () => {
     const r = acme("up", "-w", "fresh");
     expect(r.out).toMatch(/up -w fresh needs what to start/);
@@ -158,8 +141,6 @@ describe("issue 291 item 1: up in a project just created", () => {
     const r = acme("up", "-a", "-w", "fresh", "--dry-run");
     expect(r.out).not.toMatch(/is not active/);
     expect(r.out).toMatch(/Would make project "fresh" active/);
-    // Issue 300: the project isn't active, so nothing calls it that; the
-    // line names it.
     expect(r.out).not.toMatch(/active project/);
     expect(r.out).toMatch(
       /Nothing to start in project fresh: its repos run nothing: cfg \(runs nothing\)\./,
@@ -194,7 +175,6 @@ describe("issue 291 item 1: up in a project just created", () => {
       r.out.match(/Made project "fresh" active to start it\./g),
     ).toHaveLength(1);
     expect(active()).toContain("fresh");
-    // Once active, up says nothing about it.
     const again = acme("-w", "fresh", "up", "-a");
     expect(again.code).toBe(0);
     expect(again.out).not.toMatch(/Made project/);

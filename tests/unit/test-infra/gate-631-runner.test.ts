@@ -1,12 +1,3 @@
-/**
- * Issue 631's live check, run as the bed runs it (runLikeBed) on a fake
- * bed: after a terminal host restart, a Den whose row lists every agent,
- * marks the failed one and says so in the bell and on its row passes; a
- * Den that leaves an agent off its lists, or a failed one unmarked, fails.
- * A host kept (code unchanged) and a bed without keep-host skip, with
- * their reasons; clause 2 always skips (the bed can't rotate an agent
- * before the update).
- */
 import { describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
 import * as path from "path";
@@ -89,8 +80,6 @@ function runGate(kind: Kind) {
   };
 }
 
-// Clause i's one row: a clause answered twice (or never) fails here, so
-// a duplicate can't hide behind the first match.
 const row = (r: ReturnType<typeof runGate>, i: number) => {
   const got = (r.rows ?? []).filter((x) => x.clause === r.clauses[i]);
   expect(got).toHaveLength(1);
@@ -136,8 +125,6 @@ describe("gate/631.mjs as the bed runs it", () => {
   });
 
   it("a kept host that already ran the installed version skips every clause, without waiting on a row", () => {
-    // The web start has nothing to do then (no restart, no "kept"), so it
-    // writes no row: waiting for one and failing was the bed's 11-19 miss.
     const r = runGate("current");
     expect(r.error).toBeUndefined();
     for (let i = 0; i < 4; i++) {

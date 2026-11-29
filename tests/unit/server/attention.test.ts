@@ -1,7 +1,3 @@
-/**
- * NT-1 / NT-2 / NT-3b: attention events, the waiting mark, and the
- * notifications they make. A temp store; fake output marks and clock.
- */
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -63,7 +59,6 @@ describe("attention", () => {
     await a.event("ag-1", "web", { event: "waiting", why: "input" });
     await a.check();
     expect(a.waitingNow().size).toBe(1);
-    // Output in the first seconds is the agent drawing its own call.
     marks["ag-1"] = "m1b";
     clock += 1000;
     await a.check();
@@ -123,7 +118,6 @@ describe("attention", () => {
       clock += 2000;
       await a.event("ag-1", "web", { event: "resumed", from: "tool" });
       await a.event("ag-1", "web", { event: "finished" });
-      // Claude Code's idle notice later: still the ask.
       await a.event("ag-1", "web", {
         event: "waiting",
         why: "input",
@@ -145,7 +139,6 @@ describe("attention", () => {
         hooked: true,
       });
       clock += 900;
-      // Notification after PermissionRequest, for the same dialog.
       await a.event("ag-1", "web", {
         event: "waiting",
         why: "permission",
@@ -164,7 +157,7 @@ describe("attention", () => {
     a.typed("ag-1");
     expect(a.waitingNow().size).toBe(0);
     expect(store.list()).toEqual([]);
-    a.typed("ag-1"); // nothing waiting: nothing happens
+    a.typed("ag-1");
   });
 
   it("(k): each item keeps its text as a key and values, for the page's language", async () => {
@@ -178,8 +171,6 @@ describe("attention", () => {
     expect(store.list().map((n) => n.msg)).toEqual([
       { key: "bell.m.turn", vars: { name: "Planner" } },
     ]);
-    // Bell v6: finished Hub comments are their own item, of Hub's switch
-    // (on), beside the turn's end (its own switch, off by default).
     a.hubFinished("ag-1", "web", { count: 2, artifact: "Spec" });
     expect(store.list().map((n) => n.msg)).toEqual(
       expect.arrayContaining([
@@ -208,8 +199,6 @@ describe("attention", () => {
     a.lookingAt(["ag-1"]);
     await a.event("ag-1", "web", { event: "waiting", why: "input" });
     expect(a.waitingNow().size).toBe(1);
-    // A page that closed within NT-2's 10 s would never take it out:
-    // kept, so the turn's end isn't lost.
     expect(store.list().map((n) => n.kind)).toEqual(["finished"]);
     clock += 11_000;
     await a.event("ag-1", "web", { event: "finished" });
@@ -233,7 +222,6 @@ describe("attention", () => {
     const { store, a } = mk();
     marks["ag-1"] = "m1";
     const at = (ms: number) => new Date(ms).toISOString();
-    // First sight: a bell older than 10 s is history, not a new one.
     await a.bells([
       { agent: "ag-1", workspace: "web", bellAt: at(clock - 60_000) },
     ]);
@@ -243,7 +231,6 @@ describe("attention", () => {
     await a.bells([{ agent: "ag-1", workspace: "web", bellAt: rang }]);
     expect([...a.waitingNow()]).toEqual([["ag-1", "input"]]);
     expect(store.list()[0].text).toBe("Planner is waiting for you");
-    // Its output moves (after it settled): cleared. The same bell again: nothing.
     clock += SETTLE_MS;
     marks["ag-1"] = "m2";
     await a.check();
@@ -277,7 +264,6 @@ describe("Hub comments finished", () => {
     });
     const [n] = store.list();
     expect(n).toMatchObject({
-      // Bell v6: shown by Hub's switch, not "finished its turn" (off).
       kind: "answer",
       subject: "agent:ag-1",
       scope: "workspace/web",

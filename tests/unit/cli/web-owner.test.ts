@@ -1,10 +1,3 @@
-/**
- * SEC-2a: `<cli> web owner link|show|unlink`. Link runs GitHub's device flow
- * in the terminal (the code and https://github.com/login/device, then a
- * wait), stores `github:<id>` and the login in a 0600 file, and keeps no
- * token. A fake GitHub on localhost (never github.com); sleeps injected.
- * A failure never prints a code or token: only booleans and lengths.
- */
 import {
   afterAll,
   afterEach,
@@ -97,7 +90,6 @@ describe("web owner", () => {
       owner: "github:4242",
       login: "octo-owner",
     });
-    // No token anywhere in the state dir, or in what was printed.
     const all = fs
       .readdirSync(tmp)
       .map((f) => fs.readFileSync(path.join(tmp, f), "utf-8"))

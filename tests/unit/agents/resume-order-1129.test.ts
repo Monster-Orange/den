@@ -1,8 +1,3 @@
-/**
- * Issue 1129: a resume starts the agents that were working first. Den
- * keeps each agent's last state (agents/activity.json), written by the
- * attention events only when it changes. A temp state folder only.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";

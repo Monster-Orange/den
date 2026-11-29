@@ -1,17 +1,3 @@
-/**
- * Issue 1560: a pull request watch that stayed "running" after every run
- * on its head had ended, and a new ask that handed back a watch on a head
- * a later push had replaced.
- *
- * 1. With several heads watched in a repo, each round lists the repo's
- *    workflow runs: one page, the newest 100. In a busy repo a head's runs
- *    fall off that page within hours, and the watch kept its last note
- *    ("1 of 2 workflow runs still going.") for good. It must still finish,
- *    once, with the failure.
- * 2. A new ask for a pull request whose head moved gets a new watch on the
- *    new head, and the old one ends ("replaced by <sha>").
- * GitHub is a fake (fake-github.ts) that pages as GitHub does.
- */
 import { beforeEach, describe, expect, it } from "@jest/globals";
 import { GithubWatcher } from "../../../../src/shared/github-watch/watcher.js";
 import type { GithubWatchSettings } from "../../../../src/shared/github-watch/settings.js";
@@ -49,7 +35,6 @@ const ask = (pr: number) => ({
   pr,
 });
 
-/** Rounds of the loop, each when it is due, delivering as the server does. */
 async function rounds(w: GithubWatcher, n: number) {
   for (let i = 0; i < n; i++) {
     t = Math.max(t, w.nextAt);
@@ -108,7 +93,6 @@ describe("issue 1560: a watch whose runs left the list's page", () => {
       conclusion: null,
       suite: 2,
     });
-    // A second head in the repo, still going: each round lists the runs.
     gh.run(A, {
       id: 201,
       name: "ci",
@@ -124,8 +108,6 @@ describe("issue 1560: a watch whose runs left the list's page", () => {
     expect(w.list("planner").find((x) => x.id === one.watch.id)?.note).toBe(
       "1 of 2 workflow runs still going.",
     );
-    // A busy repo: 120 newer runs, on other heads, push its runs off the
-    // list's page; then its last run fails.
     for (let i = 0; i < 120; i++)
       gh.run(A, {
         id: 1000 + i,
@@ -155,7 +137,6 @@ describe("issue 1560: a watch whose runs left the list's page", () => {
     expect(mine).toHaveLength(1);
     expect(mine[0]!.text).toContain("1 passed, 1 failed");
     expect(mine[0]!.text).toContain("Failed: shard 3 (");
-    // The other head is still going: it is not told.
     expect(sent.some((d) => (d.text ?? "").includes(two.watch.id))).toBe(false);
   });
 });
@@ -163,7 +144,6 @@ describe("issue 1560: a watch whose runs left the list's page", () => {
 describe("issue 1560: a head off the page isn't done while a run on it is still going", () => {
   it("its check runs all complete, a later job not started: it waits, then finishes", async () => {
     const w = watcher();
-    // A run still going whose next job (needs:) has no check run yet.
     gh.run(A, {
       id: 101,
       name: "ci",
@@ -206,7 +186,6 @@ describe("issue 1560: a head off the page isn't done while a run on it is still 
     expect(
       w.list("planner").find((x) => x.id === one.watch.id)?.state,
     ).not.toBe("done");
-    // The later job runs and fails; the run completes.
     gh.check(A, SHA1, {
       id: 12,
       name: "e2e",
@@ -235,7 +214,7 @@ describe("issue 1560: the head moved, and the new ask is refused", () => {
 
   it("the queue is full (too_many): the old watch ends saying so, and the refusal says it too", async () => {
     settings = { ...settings, watchesMax: 2 };
-    gh.remaining = 600; // over the floor, paying for one watch an hour: the cap is watches_max
+    gh.remaining = 600;
     gh.reset = Math.floor(t / 1000) + 3600;
     const w = watcher();
     expect((await w.create(ask(2))).ok).toBe(true);
@@ -244,9 +223,9 @@ describe("issue 1560: the head moved, and the new ask is refused", () => {
     settings = { ...settings, watchesMax: 1 };
     for (let n = 100; ; n++) {
       const q = await w.create(ask(n));
-      if (!q.ok) break; // the queue is full
+      if (!q.ok) break;
     }
-    gh.pr(A, 1, SHA2); // a push
+    gh.pr(A, 1, SHA2);
     const again = await w.create(ask(1));
     if (again.ok) throw new Error("not refused");
     expect(again.code).toBe("too_many");
@@ -261,8 +240,8 @@ describe("issue 1560: the head moved, and the new ask is refused", () => {
     const w = watcher();
     const first = await w.create(ask(1));
     if (!first.ok) throw new Error("not created");
-    gh.pr(A, 1, SHA2); // a push
-    gh.remaining = 420; // the look at the head comes back under the floor
+    gh.pr(A, 1, SHA2);
+    gh.remaining = 420;
     gh.reset = Math.floor(t / 1000) + 900;
     const again = await w.create(ask(1));
     if (again.ok) throw new Error("not refused");
@@ -355,7 +334,6 @@ describe("issue 1560: a head off the page waiting its turn", () => {
         head_sha: SHA9,
         check_suite_id: 1900 + i,
       });
-    // Rounds until every head's own runs have been read once.
     for (let i = 0; i < 40; i++) {
       await rounds(w, 1);
       if (
@@ -378,7 +356,7 @@ describe("issue 1560: a new ask after the head moved", () => {
     const first = await w.create(ask(1));
     if (!first.ok) throw new Error("not created");
     expect(first.watch.head).toBe(SHA1);
-    gh.pr(A, 1, SHA2); // a push
+    gh.pr(A, 1, SHA2);
     const again = await w.create(ask(1));
     if (!again.ok) throw new Error("not created");
     expect(again.watch.id).not.toBe(first.watch.id);
@@ -388,11 +366,9 @@ describe("issue 1560: a new ask after the head moved", () => {
     expect(old?.note).toBe(
       `Replaced by watch ${again.watch.id} on head ${SHA2.slice(0, 7)}.`,
     );
-    // Same head again: the same watch, as before.
     const same = await w.create(ask(1));
     expect(same.ok && same.watch.id).toBe(again.watch.id);
 
-    // Issue 1166's recheck later: the replaced watch isn't ended or told again.
     for (let i = 0; i < 4; i++) {
       t += 11 * 60_000;
       await rounds(w, 1);
@@ -409,7 +385,7 @@ describe("issue 1560: a new ask after the head moved", () => {
     const w = watcher();
     const first = await w.create(ask(1));
     if (!first.ok) throw new Error("not created");
-    gh.pr(A, 1, SHA2); // a push
+    gh.pr(A, 1, SHA2);
     for (let i = 0; i < 4; i++) {
       t += 11 * 60_000;
       await rounds(w, 1);
@@ -456,7 +432,6 @@ describe("issue 1560: the check-runs fallback is bounded", () => {
       });
       expect((await w.create(ask(10 + i))).ok).toBe(true);
     }
-    // Every head's runs are pushed off the list's page.
     for (let i = 0; i < 120; i++)
       gh.run(A, {
         id: 2000 + i,
@@ -473,26 +448,21 @@ describe("issue 1560: the check-runs fallback is bounded", () => {
       await rounds(w, 1);
       perRound.push(gh.calls.length - before);
     }
-    // One GitHub call a round for the repo, however many heads are skipped.
     expect(perRound.every((n) => n === 1)).toBe(true);
-    // Each skipped head's own runs are listed, in turn. Its runs still
-    // going, its check runs aren't read yet.
     for (const sha of shas) {
       expect(gh.calls.some((c) => c.includes(`head_sha=${sha}`))).toBe(true);
       expect(gh.calls.some((c) => c.includes(`/commits/${sha}/`))).toBe(false);
     }
-    // Under the budget floor: no call at all until GitHub's reset.
     gh.remaining = 420;
     gh.reset = Math.floor(t / 1000) + 900;
     t = Math.max(t, w.nextAt);
     await w.tick();
     gh.calls = [];
     for (let i = 0; i < 3; i++) {
-      t += 2 * 60_000; // past the interval, before the reset
+      t += 2 * 60_000;
       await w.tick();
     }
     expect(gh.calls).toEqual([]);
-    // Nor does a repeat ask look at the head then.
     const again = await w.create(ask(10));
     expect(again.ok).toBe(true);
     expect(gh.calls).toEqual([]);

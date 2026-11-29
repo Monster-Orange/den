@@ -152,7 +152,7 @@ beforeEach(() => {
   try {
     fs.unlinkSync(testDaemonsFile);
   } catch {
-    /* ignore missing test registry */
+    /* empty */
   }
   mockReadCatalog.mockReturnValue({ repo: { gh: "Globex-Corp/repo" } });
   mockGetActiveWorkspace.mockReturnValue({
@@ -173,7 +173,6 @@ beforeEach(() => {
   mockDevOpContainerNames.mockReturnValue([]);
   mockListRunningOpctlContainers.mockReturnValue([]);
   mockForceStopOpctlContainers.mockReturnValue({ stopped: [], failed: [] });
-  // Mirror the real diff: bases in `after` that weren't in `before`.
   mockDiffSpawnedContainers.mockImplementation((before, after) => {
     const had = new Set(before.map((c) => c.base));
     return after.filter((c) => !had.has(c.base)).map((c) => c.base);
@@ -214,8 +213,6 @@ beforeEach(() => {
 });
 
 describe("resolveServiceRuntime", () => {
-  // The web exec routes share this with the CLI, so `cli_tabs` means the same
-  // thing whether an up is triggered from a terminal or the browser.
   afterEach(() => {
     delete process.env.DEN_FORCE_TABS;
   });
@@ -273,7 +270,6 @@ describe("runServiceCommand tab runtime", () => {
       command: "make up",
     });
     expect(result.tab).toEqual({ terminalApp: "iterm2", tabId: "tab-1" });
-    // onClose is deferred (never synchronous — see the zalgo guard suite).
     expect(onClose).not.toHaveBeenCalled();
     await new Promise((resolve) => setImmediate(resolve));
     expect(onClose).toHaveBeenCalledWith(0);
@@ -312,9 +308,6 @@ describe("runServiceCommand tab runtime", () => {
   });
 
   it("threads onServiceExit through to spawnStreaming so post-detach service deaths are observable", () => {
-    // Review finding: daemon mode settles `up` via the detach timer + tail
-    // close, never the service's real exit — without this plumbing a `make up`
-    // dying after the window is invisible to fail-fast.
     const onServiceExit = jest.fn();
     runServiceCommand({
       address: "repo/api",
@@ -324,14 +317,11 @@ describe("runServiceCommand tab runtime", () => {
       onServiceExit,
     });
     const call = mockSpawnStreaming.mock.calls[0];
-    expect(call[6]).toBe(true); // detachable daemon path
-    expect(call[8]).toBe(onServiceExit); // forwarded, not dropped
+    expect(call[6]).toBe(true);
+    expect(call[8]).toBe(onServiceExit);
   });
 
   it("downs via opctl with PATH in the child env so opctl is found", () => {
-    // Regression: the opctl-down branch passed bare buildServiceEnv() (no PATH)
-    // to spawnStreaming, which uses it as the COMPLETE child env — so `opctl`
-    // was not found and every teardown exited 1, leaving containers running.
     mockIsOpctlAvailable.mockReturnValue(true);
     mockDevOpContainerNames.mockReturnValue(["repo"]);
     mockListRunningOpctlContainers.mockReturnValue([
@@ -352,10 +342,6 @@ describe("runServiceCommand tab runtime", () => {
       expect.objectContaining({ PATH: process.env.PATH }),
       expect.any(Function),
       expect.any(Function),
-      // /repos/repo doesn't exist on disk, and a nonexistent cwd makes spawn
-      // fail with ENOENT — leaving every container running (the fresh-checkout
-      // `down -a` failure). opctl stops containers by name; it doesn't need the
-      // repo dir, so the cwd is omitted when the clone isn't there.
       undefined,
       false,
     );
@@ -387,13 +373,12 @@ describe("runServiceCommand tab runtime", () => {
   it("treats opctl down as SUCCESS when opctl exits 1 but the containers are gone (outcome verification)", () => {
     mockIsOpctlAvailable.mockReturnValue(true);
     mockDevOpContainerNames.mockReturnValue(["repo"]);
-    // 1st call: build targets (container running). 2nd call: post-down verify (gone).
     mockListRunningOpctlContainers
       .mockReturnValueOnce([{ name: "repo-abc123", base: "repo" }])
       .mockReturnValueOnce([]);
     mockSpawnStreaming.mockImplementation(
       (_c, _a, _e, _onLine, onClose): ReturnType<typeof spawnStreaming> => {
-        onClose(1); // opctl's spurious non-zero exit on a successful teardown
+        onClose(1);
         return child() as ReturnType<typeof spawnStreaming>;
       },
     );
@@ -407,7 +392,7 @@ describe("runServiceCommand tab runtime", () => {
       onClose,
     });
 
-    expect(onClose).toHaveBeenCalledWith(0); // outcome wins over exit code
+    expect(onClose).toHaveBeenCalledWith(0);
     expect(onLine).toHaveBeenCalledWith(
       expect.stringContaining("containers are stopped — down succeeded"),
     );
@@ -416,7 +401,6 @@ describe("runServiceCommand tab runtime", () => {
   it("falls back to docker when opctl exits 1 and containers are still running", () => {
     mockIsOpctlAvailable.mockReturnValue(true);
     mockDevOpContainerNames.mockReturnValue(["repo"]);
-    // 1st: build targets. 2nd: still up after opctl. 3rd: gone after docker.
     mockListRunningOpctlContainers
       .mockReturnValueOnce([{ name: "repo-abc123", base: "repo" }])
       .mockReturnValueOnce([{ name: "repo-abc123", base: "repo" }])
@@ -457,7 +441,7 @@ describe("runServiceCommand tab runtime", () => {
     mockDevOpContainerNames.mockReturnValue(["repo"]);
     mockListRunningOpctlContainers.mockReturnValue([
       { name: "repo-abc123", base: "repo" },
-    ]); // still running on every verify pass
+    ]);
     mockForceStopOpctlContainers.mockReturnValue({
       stopped: [],
       failed: ["opctl_repo_abc123"],
@@ -478,7 +462,7 @@ describe("runServiceCommand tab runtime", () => {
       onClose,
     });
 
-    expect(onClose).toHaveBeenCalledWith(1); // genuine failure preserved
+    expect(onClose).toHaveBeenCalledWith(1);
     expect(onLine).toHaveBeenCalledWith(
       expect.stringContaining("docker fallback failed for"),
     );
@@ -545,9 +529,6 @@ describe("runServiceCommand tab runtime", () => {
       onClose: jest.fn(),
     });
 
-    // A down step, then a detached up step (0.3.0-dev.38): never one
-    // `<down> && <up>`, so the up's process group holds only the up. (The
-    // mock closes each spawn at once, so the up follows the down here.)
     expect(result.detachable).toBe(true);
     expect(mockSpawnStreaming.mock.calls.map((c) => [c[0], c[6]])).toEqual([
       ["opctl container delete --label container-name='repo'", false],
@@ -580,8 +561,6 @@ describe("runServiceCommand tab runtime", () => {
 });
 
 describe("pruneDeadDaemons", () => {
-  // Each record's checkout is on disk (a record whose checkout is gone is
-  // stale, 0.3.0-dev.33), and its address resolves to that checkout.
   const repos = fs.mkdtempSync(path.join(os.tmpdir(), "den-prune-repos-"));
   const repoDir = (address: string) => {
     const dir = path.join(repos, address.split("/")[0]);
@@ -597,7 +576,6 @@ describe("pruneDeadDaemons", () => {
     startedAt: new Date("2026-05-01T00:00:00.000Z"),
     ...(containers ? { containers } : {}),
   });
-  /** Every address resolves, each to its own record's checkout. */
   const resolveToOwnCheckout = () =>
     mockResolveServiceSource.mockImplementation((address: string) => ({
       ...resolved,
@@ -610,7 +588,7 @@ describe("pruneDeadDaemons", () => {
   it("prunes daemons whose containers aren't running and keeps live ones", () => {
     mockIsOpctlAvailable.mockReturnValue(true);
     mockDevOpContainerNames.mockReturnValue([]);
-    resolveToOwnCheckout(); // resolves (in workspace)
+    resolveToOwnCheckout();
     registerDaemon(rec("live/api", ["live"]));
     registerDaemon(rec("dead/api", ["dead"]));
     mockListRunningOpctlContainers.mockReturnValue([
@@ -626,7 +604,7 @@ describe("pruneDeadDaemons", () => {
   it("drops daemons no longer resolvable to a workspace service", () => {
     mockIsOpctlAvailable.mockReturnValue(true);
     mockDevOpContainerNames.mockReturnValue([]);
-    mockResolveServiceSource.mockReturnValue(null); // not in workspace/catalog
+    mockResolveServiceSource.mockReturnValue(null);
     mockListRunningOpctlContainers.mockReturnValue([]);
     registerDaemon(rec("gone/api", ["gone"]));
 
@@ -636,18 +614,15 @@ describe("pruneDeadDaemons", () => {
 
   it("keeps daemons with no discoverable opctl containers (unverifiable)", () => {
     mockIsOpctlAvailable.mockReturnValue(true);
-    mockDevOpContainerNames.mockReturnValue([]); // non-opctl service
+    mockDevOpContainerNames.mockReturnValue([]);
     resolveToOwnCheckout();
     mockListRunningOpctlContainers.mockReturnValue([]);
-    registerDaemon(rec("web/app")); // no containers captured
+    registerDaemon(rec("web/app"));
 
     expect(pruneDeadDaemons()).toEqual([]);
     expect(listDaemons().map((d) => d.address)).toEqual(["web/app"]);
   });
 
-  // Every root of a product shares one daemons file (the state dir is per
-  // product). A second root's server must not prune the first's records
-  // because they don't resolve in its own workspaces.
   const writeRecords = (records: object[]) =>
     fs.writeFileSync(
       testDaemonsFile,
@@ -669,7 +644,7 @@ describe("pruneDeadDaemons", () => {
   it("keeps another root's daemons, resolvable here or not", () => {
     mockIsOpctlAvailable.mockReturnValue(true);
     mockDevOpContainerNames.mockReturnValue([]);
-    mockResolveServiceSource.mockReturnValue(null); // not in this root
+    mockResolveServiceSource.mockReturnValue(null);
     mockListRunningOpctlContainers.mockReturnValue([]);
     writeRecords([
       json("web/frontend", { root: "/elsewhere/other-root" }),
@@ -677,7 +652,6 @@ describe("pruneDeadDaemons", () => {
     ]);
 
     expect(pruneDeadDaemons()).toEqual([]);
-    // Still in the shared file, but not this root's to list.
     const file = JSON.parse(fs.readFileSync(testDaemonsFile, "utf-8"));
     expect(file.daemons.map((d: { address: string }) => d.address)).toEqual([
       "web/frontend",
@@ -698,13 +672,11 @@ describe("pruneDeadDaemons", () => {
   });
 
   it("both startup sweeps leave another root's and legacy records in the file", async () => {
-    // A second root's server: the prune sweep, then the health reaper, over
-    // a file shared with root A. Nothing of A's resolves here.
     mockIsOpctlAvailable.mockReturnValue(true);
     mockDevOpContainerNames.mockReturnValue([]);
     mockResolveServiceSource.mockReturnValue(null);
     mockListRunningOpctlContainers.mockReturnValue([]);
-    registerDaemon(rec("ghost/svc")); // this root's, unresolvable: goes
+    registerDaemon(rec("ghost/svc"));
     const mine = JSON.parse(fs.readFileSync(testDaemonsFile, "utf-8"))
       .daemons as object[];
     writeRecords([
@@ -736,7 +708,6 @@ describe("pruneDeadDaemons", () => {
   });
 
   it("deactivating a workspace never releases another root's daemon of the same name", async () => {
-    // Both roots can have a workspace called "default".
     mockGetActiveWorkspaces.mockReturnValue([]);
     writeRecords([
       json("web/frontend", {
@@ -750,20 +721,14 @@ describe("pruneDeadDaemons", () => {
     expect(file.daemons).toHaveLength(1);
   });
 
-  // A consumer's dev.32 dogfood finding: the repo was relocated, the record
-  // (no pid, containers: []) kept its old repoPath, and the service now runs
-  // as an unrelated compose container. Its address still resolved, so it was
-  // kept forever and the Runs dock showed a permanent tab.
   it("drops a record whose checkout is gone, this root's or unstamped, though its address resolves (0.3.0-dev.33)", () => {
     mockIsOpctlAvailable.mockReturnValue(true);
     mockDevOpContainerNames.mockReturnValue([]);
     resolveToOwnCheckout();
-    // The new checkout's compose container runs under the repo's name.
     mockListRunningOpctlContainers.mockReturnValue([
       { name: "shop", base: "shop" },
     ]);
     const gone = path.join(repos, "moved-away", "shop");
-    // This root's stamp, as registerDaemon writes it.
     registerDaemon(rec("probe/api"));
     const here = JSON.parse(fs.readFileSync(testDaemonsFile, "utf-8"))
       .daemons[0].root as string;
@@ -779,7 +744,6 @@ describe("pruneDeadDaemons", () => {
     expect(daemonRootOf({ root: here })).toBe("here");
 
     expect(pruneDeadDaemons()).toEqual(["shop/api", "shop/worker"]);
-    // Another root's record stays in the shared file.
     const file = JSON.parse(fs.readFileSync(testDaemonsFile, "utf-8"));
     expect(file.daemons.map((d: { address: string }) => d.address)).toEqual([
       "shop/db",
@@ -791,11 +755,9 @@ describe("pruneDeadDaemons", () => {
     mockDevOpContainerNames.mockImplementation((p: string) =>
       p.endsWith("old-shop") ? ["old-shop-dev"] : [],
     );
-    resolveToOwnCheckout(); // shop/* now resolves to <repos>/shop
+    resolveToOwnCheckout();
     mockListRunningOpctlContainers.mockReturnValue([
-      // The relocated checkout's container, named after the repo.
       { name: "shop", base: "shop" },
-      // A live container of the second record's.
       { name: "opctl_globex_1", base: "globex-api" },
     ]);
     const old = repoDir("old-shop");
@@ -834,9 +796,6 @@ describe("pruneDeadDaemons", () => {
 });
 
 describe("up against untracked containers", () => {
-  // Den can lose a daemon record while the containers keep running (server
-  // restart, crash, reaper sweep). Bind mounts decide what happens next: the
-  // same checkout is adopted back, a different one still blocks.
   beforeEach(() => {
     mockIsOpctlAvailable.mockReturnValue(true);
     mockDevOpContainerNames.mockReturnValue(["repo"]);
@@ -988,10 +947,6 @@ describe("up against untracked containers", () => {
 });
 
 describe("up against a stale daemon record", () => {
-  // Regression for the multi-workspace wedge: files-api's container was
-  // SIGKILLed while its registry record survived, and every subsequent `up`
-  // attached to the corpse ("already running (shared)") without starting
-  // anything. A verifiably-dead record must be dropped and the up must spawn.
   const staleRecord = {
     address: "repo/api",
     repoName: "repo",
@@ -1011,7 +966,7 @@ describe("up against a stale daemon record", () => {
 
   it("starts fresh when the registered daemon's containers are all gone", async () => {
     registerDaemon(staleRecord);
-    mockListRunningOpctlContainers.mockReturnValue([]); // container was killed
+    mockListRunningOpctlContainers.mockReturnValue([]);
     const onLine = jest.fn();
     const onClose = jest.fn();
 
@@ -1065,7 +1020,6 @@ describe("up against a stale daemon record", () => {
   });
 
   it("still attaches and short-circuits when the daemon's containers are running", async () => {
-    // Second workspace sharing the same checkout — must attach, not respawn.
     mockGetWorkspaceByName.mockImplementation((name: string) => ({
       name,
       config: { services: { "repo/api": { mode: "dev-managed" as const } } },
@@ -1098,7 +1052,7 @@ describe("up against a stale daemon record", () => {
 
   it("clears a dead mismatched-identity record instead of raising a conflict", async () => {
     registerDaemon({ ...staleRecord, repoPath: "/repos/repo-other" });
-    mockListRunningOpctlContainers.mockReturnValue([]); // other checkout's daemon is gone
+    mockListRunningOpctlContainers.mockReturnValue([]);
     const onLine = jest.fn();
     const onClose = jest.fn();
 
@@ -1120,10 +1074,6 @@ describe("up against a stale daemon record", () => {
 });
 
 describe("auxiliary subsystem down scoping", () => {
-  // Regression for the multi-workspace kill: downing files-api/s3 resolved
-  // its targets by repo-wide convention and `docker rm -f`'d the files-api
-  // API container another workspace owned. Auxiliary subsystems must never
-  // claim the repo's main (entrypoint) container.
   const multiServiceManifest = {
     entrypoint: "api",
     services: {
@@ -1139,7 +1089,6 @@ describe("auxiliary subsystem down scoping", () => {
   beforeEach(() => {
     mockIsOpctlAvailable.mockReturnValue(true);
     mockDevOpContainerNames.mockReturnValue(["repo"]);
-    // The repo's main (entrypoint) container is up.
     mockListRunningOpctlContainers.mockReturnValue([
       { name: "repo-abc12345", base: "repo" },
     ]);
@@ -1163,8 +1112,6 @@ describe("auxiliary subsystem down scoping", () => {
     });
     await new Promise((resolve) => setImmediate(resolve));
 
-    // Falls through to the manifest down — no conventional opctl kill, no
-    // docker sweep against the entrypoint's container.
     expect(mockSpawnStreaming).toHaveBeenCalledWith(
       "make s3-down",
       [],
@@ -1181,7 +1128,7 @@ describe("auxiliary subsystem down scoping", () => {
   });
 
   it("down of the entrypoint subsystem still takes the repo container", () => {
-    mockResolveServiceSource.mockReturnValue(resolved); // repo/api
+    mockResolveServiceSource.mockReturnValue(resolved);
     const onClose = jest.fn();
 
     runServiceCommand({
@@ -1233,8 +1180,6 @@ describe("auxiliary subsystem down scoping", () => {
     });
     await new Promise((resolve) => setImmediate(resolve));
 
-    // Only the explicitly named base counts; "repo" (running) must not be
-    // swept in, so there is nothing to stop.
     expect(onLine).toHaveBeenCalledWith(
       expect.stringContaining("nothing to stop"),
     );
@@ -1250,7 +1195,6 @@ describe("auxiliary subsystem down scoping", () => {
       address: "repo/s3",
       subsystem: "s3",
     });
-    // Nothing running before the spawn; the run creates repo-s3-bootstrap.
     mockListRunningOpctlContainers.mockReturnValue([]);
     mockSpawnStreaming.mockImplementation(
       (_c, _a, _e, _onLine, onClose): ReturnType<typeof spawnStreaming> => {
@@ -1274,14 +1218,11 @@ describe("auxiliary subsystem down scoping", () => {
     });
 
     const record = listDaemons().find((d) => d.address === "repo/s3");
-    // Seeded with only the s3-affine declared name (never bare "repo"),
-    // refined with what the run actually spawned.
     expect(record?.containers).toEqual(["repo-s3", "repo-s3-bootstrap"]);
   });
 });
 
 describe("workspace ownership refcount through runServiceCommand", () => {
-  /** Make `names` resolvable workspaces so `-w`-style calls can target them. */
   function withWorkspaces(...names: string[]): void {
     mockGetActiveWorkspaces.mockReturnValue(names);
     mockGetWorkspaceByName.mockImplementation((name: string) =>
@@ -1334,9 +1275,6 @@ describe("workspace ownership refcount through runServiceCommand", () => {
   });
 
   it("down really stops when the only OTHER owner has been deactivated", async () => {
-    // The wedge: wsB is still recorded as an owner but is no longer active, so
-    // it can neither run `down` nor be waited on. Counting it would leave the
-    // service unstoppable without --force.
     withWorkspaces("wsA");
     sharedDaemon(["wsA", "wsB"]);
 
@@ -1409,14 +1347,11 @@ describe("workspace ownership refcount through runServiceCommand", () => {
     expect(onLine).toHaveBeenCalledWith(
       "Warning: restarting a shared instance — this interrupts [wsB]",
     );
-    // The warning informs, it doesn't block: the restart still runs.
     expect(mockSpawnStreaming).toHaveBeenCalled();
   });
 
   it("up attaches the workspace as an owner and short-circuits", async () => {
     withWorkspaces("wsA", "wsB");
-    // A dev.37+ record carries its process group (a record without one is
-    // a pre-dev.37 record: down-legacy-records.test.ts).
     sharedDaemon(["wsB"], {
       pgid: 2_000_000_000,
       pgidStartedAt: "Thu Jan  1 00:00:00 1970",
@@ -1450,7 +1385,6 @@ describe("workspace ownership refcount through runServiceCommand", () => {
       startedAt: new Date("2026-08-03T01:00:00.000Z"),
     });
 
-    // wsB never started THIS instance, so it must not be refcounted against it.
     expect(listDaemons()[0].workspaces).toEqual(["wsA"]);
   });
 });
@@ -1469,11 +1403,9 @@ describe("releaseWorkspaceDaemons (deactivate)", () => {
     });
   }
 
-  /** Current workspaces.yml membership: workspace → its service keys. */
   let members: Record<string, string[]>;
 
   beforeEach(() => {
-    // Post-deactivation world: "gone" has already left the active set.
     mockGetActiveWorkspaces.mockReturnValue(["keeper"]);
     members = { gone: ["repo/api"], keeper: [] };
     mockGetWorkspaceByName.mockImplementation((name: string) =>
@@ -1516,8 +1448,6 @@ describe("releaseWorkspaceDaemons (deactivate)", () => {
   });
 
   it("stops a service whose only other owner is itself inactive", async () => {
-    // Without the active-set filter this detaches and leaves the service
-    // owned by two workspaces that can neither of them stop it.
     daemon("repo/api", ["gone", "also-inactive"]);
 
     const releases = await releaseWorkspaceDaemons("gone");
@@ -1551,32 +1481,25 @@ describe("releaseWorkspaceDaemons (deactivate)", () => {
 });
 
 describe("runServiceCommand never invokes onClose synchronously (zalgo guard)", () => {
-  // Regression for the Jul 15 web-server crash: workspace Down hit a system
-  // with no down command and nothing running; runServiceCommand called
-  // onClose(0) SYNCHRONOUSLY, and the caller's callback closed over the
-  // `const { proc }` binding being destructured from this very call — still
-  // in TDZ → ReferenceError → the whole den daemon died.
   it("defers the nothing-to-stop close past the caller's own binding", async () => {
     mockReadManifest.mockReturnValue({
-      services: { api: { commands: { local: { up: "make up" } } } }, // no down
+      services: { api: { commands: { local: { up: "make up" } } } },
     });
     mockIsOpctlAvailable.mockReturnValue(false);
     const closes: number[] = [];
-    // The EXACT caller shape that crashed (workspace-routes doStart):
     const { proc } = runServiceCommand({
       address: "repo/api",
       command: "down",
       onLine: jest.fn(),
       onClose: (code) => {
-        // touching `proc` here is the crash on pre-fix code
         void proc;
         closes.push(code);
       },
     });
     expect(proc).toBeDefined();
-    expect(closes).toEqual([]); // NOT called synchronously
+    expect(closes).toEqual([]);
     await new Promise((resolve) => setImmediate(resolve));
-    expect(closes).toEqual([0]); // nothing-to-stop is still a successful down
+    expect(closes).toEqual([0]);
   });
 
   it("defers the unknown-command error close too", async () => {

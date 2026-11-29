@@ -1,11 +1,3 @@
-/**
- * Issue 271: Den asks Hub to create a project with Hub's project plan path:
- * POST /api/projects/plan {changes: [{op: "create", slug, name}], reason}
- * with the install's token, and reads what became of it with GET
- * /api/projects/plan/:held. Den proposes the slug from the name; a slug
- * Hub says is taken is re-picked before anyone is asked. A stub Hub on
- * localhost plays Hub. Invented names only.
- */
 import { afterAll, describe, expect, it } from "@jest/globals";
 import * as http from "http";
 import type { AddressInfo } from "net";
@@ -28,7 +20,6 @@ interface Seen {
   body: Record<string, unknown> | null;
 }
 
-/** A stub Hub: `taken` slugs are refused; asks are held as held_<n>. */
 async function stubHub(
   o: {
     taken?: string[];
@@ -132,7 +123,6 @@ describe("hubPlanCreate", () => {
       taken: ["north-star"],
     });
     expect(r.slug).toBe("north-star-3");
-    // The known-taken one isn't even tried; the one Hub refused is.
     expect(
       h.seen.map((s) => (s.body?.changes as { slug: string }[])[0].slug),
     ).toEqual(["north-star-2", "north-star-3"]);

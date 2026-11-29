@@ -1,12 +1,3 @@
-/**
- * Issue 647: the held write hub_link links a project to an existing Hub
- * project, as `hub link` and Settings › Project setup do. The agent asks;
- * the person allows; then Den links it. The link is by the Hub project's
- * id (or its slug), never a name match, and a Hub project the connected
- * Hub doesn't list is refused before anyone is asked. A stub Hub on
- * localhost plays Hub, answered through Den's own client. Invented names
- * only.
- */
 import { afterAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as http from "http";
@@ -33,11 +24,9 @@ const TOKEN = "hubi_TESTONLYlink647";
 const servers: http.Server[] = [];
 afterAll(() => servers.forEach((s) => s.close()));
 
-/** This company's Hub projects, as the connected Hub lists them. */
 const HUB_PROJECTS = [
   { id: "proj_n1", slug: "north-star", name: "North Star" },
   { id: "proj_c2", slug: "comet", name: "Comet" },
-  // A name that is another project's slug: never matched by name.
   { id: "proj_x3", slug: "x-ray", name: "comet-tail" },
 ];
 
@@ -76,10 +65,8 @@ async function rig(
   return { d, links, writes, changed: () => changed };
 }
 
-/** The held-write queue as the server runs it, with hub_link's deps. */
 function queueFor(d: HubLinkHeldDeps) {
   const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), "den-hub-link-"));
-  // The asking agent is live: a stopped one's asks end unrun.
   mintActorToken(stateDir, {
     agentId: "agt_den1",
     workspace: "den-server",

@@ -1,16 +1,3 @@
-/**
- * Issue 163: "Ran while you were away". When the web server starts again
- * after it was down longer than a restart (ui.restart_wait_seconds, 90),
- * the agents that kept running in the meantime (their session outlived
- * it, as under Keep agents running after logout) and the ones restored
- * at this start are named in one bell note.
- *
- *   web-boots.json   each start; its stop time (stoppedAt) at any exit
- *   markInterrupted  says which agents kept running (`kept`)
- *   noteRanWhileAway the bell's one note
- *
- * A real host on a temp socket, a scripted PTY. Invented names only.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -46,10 +33,8 @@ describe("how long the web server was away", () => {
     markStopped(dir, 101, t0 + 60_000);
     recordBoot(dir, CRASH_LOOP_DEFAULTS, t0 + 6 * 60_000, 202);
     expect(webAwayMs(dir, 202)).toBe(5 * 60_000);
-    // 202 was killed: it never said when it stopped.
     recordBoot(dir, CRASH_LOOP_DEFAULTS, t0 + 9 * 60_000, 303);
     expect(webAwayMs(dir, 303)).toBeNull();
-    // The very first start: nothing before it.
     const empty = fs.mkdtempSync(path.join(os.tmpdir(), "den-away-"));
     tmps.push(empty);
     recordBoot(empty, CRASH_LOOP_DEFAULTS, t0, 1);

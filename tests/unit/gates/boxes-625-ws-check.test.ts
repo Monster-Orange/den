@@ -1,10 +1,3 @@
-/**
- * Issue 625 follow-up: a box set with only a Playwright address is checked
- * by a WebSocket upgrade, not a bare TCP connect. A relay or port forward
- * in front of a dead server still accepts TCP; only "101 Switching
- * Protocols" counts as open. The check closes at once, within the box
- * check timeout. Stub servers on 127.0.0.1 stand in for the box.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import { spawn } from "child_process";
 import { createHash } from "crypto";
@@ -19,7 +12,6 @@ afterEach(async () => {
     await new Promise<void>((r) => s.close(() => r()));
 });
 
-/** A stub box: `answer` gets the request text and writes what it likes. */
 async function stub(
   answer: (req: string, sock: net.Socket) => void,
 ): Promise<{ port: number; requests: string[]; closed: () => boolean }> {
@@ -56,7 +48,7 @@ const box = (port: number, p = "/pw") => ({
 describe("a Playwright-only box is checked by a WebSocket upgrade", () => {
   it("a server that accepts TCP but never upgrades is unreachable, within the timeout", async () => {
     const s = await stub(() => {
-      /* a relay with nothing behind it: silence */
+      /* empty */
     });
     const t0 = Date.now();
     const r = await probe(box(s.port), 400);

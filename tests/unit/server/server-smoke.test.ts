@@ -1,12 +1,3 @@
-/**
- * Server smoke test — verifies the HTTP server starts and key endpoints respond.
- *
- * This catches wiring errors (undefined references, missing imports) that
- * unit tests miss because they mock at the module level.
- *
- * NOT a full integration test — just verifies the server boots and routes
- * don't throw ReferenceError on first request.
- */
 
 import { describe, it, expect, afterAll } from "@jest/globals";
 import * as fs from "fs";
@@ -15,7 +6,6 @@ import * as os from "os";
 import * as path from "path";
 import { spawnServer, stopServer } from "../../child-servers.js";
 
-// Import the server module to start it on a random port
 const TEST_PORT = 19876 + Math.floor(Math.random() * 1000);
 
 let serverProcess: ReturnType<typeof import("child_process").spawn> | null =
@@ -44,10 +34,7 @@ function fetch(path: string): Promise<{ status: number; body: string }> {
 }
 
 describe("server smoke", () => {
-  // Start the actual server before tests
   beforeAll(async () => {
-    // Its own distribution and home: the server's first start writes its
-    // config/local (user.yml, the graph cache), never this checkout's.
     tmp = fs.mkdtempSync(path.join(os.tmpdir(), "den-smoke-"));
     const dist = path.join(tmp, "dist");
     fs.mkdirSync(path.join(dist, "config"), { recursive: true });
@@ -64,19 +51,17 @@ describe("server smoke", () => {
         DEN_HOME: path.join(tmp, "home", ".den"),
         HOME: path.join(tmp, "home"),
         PORT: String(TEST_PORT),
-        // Suppress the browser auto-open
         DEN_NO_OPEN: "1",
       },
       stdio: ["ignore", "pipe", "pipe"],
     });
 
-    // Wait for the server to be ready (poll until we get a response)
     const maxWait = 10000;
     const start = Date.now();
     while (Date.now() - start < maxWait) {
       try {
         await fetch("/api/environments");
-        return; // server is ready
+        return;
       } catch {
         await new Promise((r) => setTimeout(r, 200));
       }

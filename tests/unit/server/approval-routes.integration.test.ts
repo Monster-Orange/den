@@ -1,14 +1,3 @@
-/**
- * ON-3's held writes on a real server (approval-routes.ts, 0.4.15): an
- * agent's workspace_create or repo_add waits for the person and runs only
- * on their Allow, from a signed-in browser holding its approval key.
- *
- * What an agent with a shell has, and is refused: a loopback request with
- * no sign-in (a write needs a sign-in on this machine too, 0.4.71: 401
- * signin_required), the CLI's bearer, a session cookie with its CSRF token
- * but no approval key. The ask itself is the MCP's, with the CLI's
- * bearer. No code, cookie, key or token is printed.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { execFileSync, type ChildProcess } from "child_process";
 import * as fs from "fs";
@@ -83,10 +72,6 @@ const bearer = () => ({
   authorization: cliAuthHeaders(stateDir).Authorization ?? "",
 });
 
-/**
- * A person's browser, signed in (issue 819: first run, then approved by a
- * signed-in browser): its cookie, CSRF token and approval key.
- */
 async function browser(): Promise<{
   cookie: string;
   csrf: string;
@@ -101,10 +86,6 @@ const page = (b: { cookie: string; csrf: string }) => ({
   "sec-fetch-site": "same-origin",
   "x-den-csrf": b.csrf,
 });
-/**
- * What /api/session hands a loopback caller with no sign-in: no CSRF
- * token since 0.4.71 (what an agent with a shell gets).
- */
 async function loopbackCsrf(): Promise<string> {
   return String(
     json(await call("GET", "/api/session", { "sec-fetch-site": "same-origin" }))
@@ -116,7 +97,6 @@ const anon = async () => ({
   "x-den-csrf": await loopbackCsrf(),
 });
 
-/** The person: a signed-in browser's cookie, its session's CSRF token and its approval key. */
 const person = async () => {
   const b = await browser();
   return { ...page(b), "x-den-approve-key": b.key };
@@ -128,7 +108,6 @@ const pendingIds = async () =>
     }[]
   ).map((x) => x.id);
 
-/** The MCP's ask: the CLI's bearer (a write needs a sign-in or a bearer). */
 const ask = async (action: string, args: unknown, note?: string) =>
   call("POST", "/api/approvals", denAuth(stateDir), {
     action,
@@ -154,7 +133,6 @@ beforeAll(async () => {
   stateDir = path.join(home, ".den");
   write(path.join(root, "den.yml"), "product:\n  name: den\n");
   write(path.join(root, "config", "den.yml"), "environments: [local]\n");
-  // A repo in the person's home, with a dev script detection finds.
   const repo = path.join(home, "code", "shop");
   write(
     path.join(repo, "package.json"),
@@ -201,7 +179,6 @@ describe("held writes (ON-3)", () => {
     expect(a.note).toBe("please create EVERYTHING");
     expect(String(a.id)).toMatch(/^[A-Za-z0-9_-]{16}$/);
     expect(await workspaces()).not.toContain("web");
-    // The person's list shows it.
     expect(await pendingIds()).toContain(a.id);
   });
 
@@ -211,7 +188,6 @@ describe("held writes (ON-3)", () => {
     );
     const decide = (h: Record<string, string>) =>
       call("POST", `/api/approvals/${id}/decide`, h, { decision: "allow" });
-    // No sign-in on loopback: a write needs one on this machine too (0.4.71).
     const unsigned = await decide(await anon());
     expect([unsigned.status, json(unsigned).code]).toEqual([
       401,
@@ -248,7 +224,6 @@ describe("held writes (ON-3)", () => {
       active: true,
     });
     expect(await workspaces()).toContain("allowed");
-    // Active on the same Allow: service_try can start its services.
     const file = yaml.parse(
       fs.readFileSync(
         path.join(root, "config", "local", "workspaces.yml"),
@@ -259,10 +234,8 @@ describe("held writes (ON-3)", () => {
     const again = await call("POST", `/api/approvals/${id}/decide`, h, {
       decision: "allow",
     });
-    // A second Allow (a double-click): the first answer, nothing more ran.
     expect(again.status).toBe(200);
     expect(await workspaces()).toContain("allowed");
-    // One decision, one audit line (the 0.4.39 gate: a replay wrote another).
     const lines = fs
       .readFileSync(path.join(stateDir, "audit.jsonl"), "utf-8")
       .split("\n")
@@ -356,11 +329,9 @@ describe("held writes (ON-3)", () => {
       expect([t.status, json(t).code]).toEqual([403, "signin_to_approve"]);
       expect(t.body).not.toContain("secretname");
       expect(json(t).pending).toBeUndefined();
-      // How many wait, so a signed-out page can say "sign in to see it".
       expect(Number(json(t).waiting)).toBeGreaterThan(0);
     }
     expect(await pendingIds()).toContain(id);
-    // ?count=1 answers anyone with the count alone.
     const count = await call("GET", "/api/approvals?count=1");
     expect(count.status).toBe(200);
     expect(Object.keys(json(count)).sort()).toEqual(["ok", "waiting"]);
@@ -382,7 +353,6 @@ describe("held writes (ON-3)", () => {
       "x-den-approval-ticket": String(r.ticket),
     });
     expect([mine.status, json(mine).state]).toEqual([200, "pending"]);
-    // The ticket is the asker's alone: never in a view.
     expect(mine.body).not.toContain(String(r.ticket));
     const list = await call("GET", "/api/approvals", await person());
     expect(list.body).not.toContain(String(r.ticket));
@@ -439,7 +409,6 @@ describe("issue 142: a held write counts in the bell", () => {
       await anon(),
       {},
     );
-    // No sign-in on loopback: a write needs one on this machine too (0.4.71).
     expect([no.status, json(no).code]).toEqual([401, "signin_required"]);
     expect(await pendingIds()).toContain(id);
     const ok = await call(

@@ -1,8 +1,3 @@
-/**
- * Issue 1073: a test install's name map for Den's own address checks,
- * `<PREFIX>_TEST_RESOLVE="name=ip,name=ip"`. Parsed strictly; consulted
- * only while the install is a test install; never a config key.
- */
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";

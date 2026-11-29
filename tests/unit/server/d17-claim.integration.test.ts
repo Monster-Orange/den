@@ -1,19 +1,3 @@
-/**
- * D17 on a real server, with a fake GitHub on localhost (DEN_TEST_GITHUB_URL;
- * never github.com): a Den with no owner, claimed from the browser.
- *  - "This is my computer" (fix A): GET /attest on localhost only, a 303 to
- *    one of this server's own edge hosts with a short-lived, single-use,
- *    host-bound code in the fragment; never a session by itself.
- *  - web.allowed_github_org: a member of the org claims it with that proof
- *    and gets a session; a non-member, or a sign-in without the proof, is
- *    refused with the reason; a private membership the app can't read says
- *    so and names the fix.
- *  - web.owner_github: that login claims it from any browser; another is
- *    refused.
- *
- * A throwaway distribution (org acme, tls none: den.acme.localhost). No
- * code, token or cookie is printed.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { type ChildProcess } from "child_process";
 import * as fs from "fs";
@@ -36,9 +20,7 @@ let port = 0;
 let server: ChildProcess;
 let serverLog: () => string = () => "";
 let gh: FakeGithub;
-/** Every cookie and link this suite saw: none may reach the server's log. */
 const secrets: string[] = [];
-/** A browser on localhost signed in with the one-time link (0.4.71). */
 let localCookie = "";
 
 interface Reply {
@@ -101,7 +83,6 @@ const cookieOf = (r: Reply) => {
   if (pair) secrets.push(pair.split("=")[1] ?? "");
   return pair;
 };
-/** The edge, for a browser it can't place (no X-Forwarded-For). */
 const edge = (extra: Record<string, string> = {}) => ({
   host: EDGE,
   origin: `http://${EDGE}`,
@@ -111,7 +92,6 @@ const edge = (extra: Record<string, string> = {}) => ({
 const bearer = () => ({
   authorization: cliAuthHeaders(stateDir).Authorization ?? "",
 });
-/** Poll `p` (the server's view of a flow) until it isn't pending. */
 async function settle(
   p: string,
   headers: Record<string, string>,
@@ -172,7 +152,6 @@ beforeAll(async () => {
   server = started.server;
   port = started.port;
   serverLog = started.out;
-  // 0.4.71: "This is my computer" needs this machine's browser signed in.
   const link = new URL(signInUrl(stateDir, `http://localhost:${port}`));
   secrets.push(link.searchParams.get("c") ?? "");
   localCookie = cookieOf(
@@ -192,7 +171,6 @@ afterAll(async () => {
 const userYml = () => path.join(tmp, "dist", "config", "local", "user.yml");
 const RET = `http://${EDGE}/settings`;
 
-/** "This is my computer": the code /attest hands back in the fragment. */
 async function attest(ret = RET): Promise<string> {
   const r = await call("GET", `/attest?return=${encodeURIComponent(ret)}`, {
     cookie: localCookie,
@@ -207,7 +185,6 @@ async function attest(ret = RET): Promise<string> {
   return decodeURIComponent(m[1]);
 }
 
-/** Start a GitHub sign-in from the edge, approve it as `who`, settle it. */
 async function signin(
   who: { id: number; login: string },
   body: Record<string, unknown> = {},
@@ -258,7 +235,6 @@ describe("This is my computer (/attest)", () => {
       "sec-fetch-site": "none",
       accept: "text/html",
     });
-    // Its own page, not the generic signed-out one (a dev.0 gate note).
     expect(r.status).toBe(403);
     expect(r.body).toContain("only on the computer this Den runs on");
     expect(r.body).not.toContain("den-attest=");
@@ -312,8 +288,6 @@ describe("web.allowed_github_org, no owner yet", () => {
       JSON.stringify({ attest: "a1.nope" }),
     );
     expect([bad.status, json(bad).code]).toEqual([403, "attest_failed"]);
-    // Minted for another edge host of this server? There is one; a code
-    // for it fails on a different Host.
     const code = await attest();
     const other = await call(
       "POST",
@@ -370,7 +344,6 @@ describe("web.allowed_github_org, no owner yet", () => {
     expect(serverLog()).toContain(
       "owner linked: @octo-owner (member of acme-co)",
     );
-    // Now the owner signs in from anywhere, no proof needed.
     const again = await signin(OWNER);
     expect(json(again.done!)).toMatchObject({ state: "ok" });
   });

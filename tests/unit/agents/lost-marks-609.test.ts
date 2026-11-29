@@ -1,11 +1,3 @@
-/**
- * Issue 609: an attention mark Den never took leaves a trace. The hook
- * writes one line to the agent's own files dir (agent-hooks-lost.jsonl:
- * the agent, the event, the reason); `doctor` reads every agent's and
- * shows a row per agent with marks lost in the last day: how many, and
- * the last reason. In en, es and ja.
- * Temp dirs and a fake fetch; no real runtime runs.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -127,8 +119,6 @@ describe("issue 609: a lost mark leaves a trace", () => {
   });
 
   it("never throws, even where it can't write", () => {
-    // A file where its folder would go: no write can succeed (issue 1356:
-    // inside the test's temp folder, never a real path).
     const blocker = path.join(root, "a-file");
     fs.writeFileSync(blocker, "");
     expect(() =>
@@ -179,7 +169,6 @@ describe("issue 609: a lost mark leaves a trace", () => {
       "tester: 1 attention mark lost in the last day; the last: no answer",
     );
     expect(out.lines.join("\n")).toContain("planner: 2 attention marks lost");
-    // Nothing lost lately: no row, no lines.
     expect(
       lostMarkLines(file, {
         now: at("2026-11-21T10:00:00Z"),

@@ -1,14 +1,3 @@
-/**
- * Issue 869: web_url_set, the server agent's held write for this install's
- * address. An Allowed write sets a confirmed address through the same save
- * as Settings; a denied or unanswered (expired) one changes nothing; an
- * address that doesn't answer as this Den is never written, at the ask or
- * at the Allow. A project's agent can't propose it.
- *
- * The queue and the action, in process; the config in memory; the
- * address's answer stubbed (the probe answers 204 only when it reaches
- * this Den).
- */
 import { beforeEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -26,7 +15,6 @@ import { HELD_WRITE_RISK } from "../../../src/shared/approval-policy.js";
 import { mintActorToken } from "../../../src/shared/actor-token.js";
 
 const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), "den-869-held-"));
-// The asking agent still runs (its token is live).
 mintActorToken(stateDir, {
   agentId: "server",
   workspace: "den-server",
@@ -38,7 +26,6 @@ const OLD = "https://old.example.test";
 let cfg: Record<string, unknown> = {};
 let answering = true;
 let saves: WebUrlChange[] = [];
-/** Hosts the fake resolver places on this machine or Den already serves. */
 let known = new Set<string>(["den.example.test", "old.example.test"]);
 let audits: string[] = [];
 const read = () => cfg as never;

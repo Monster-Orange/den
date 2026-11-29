@@ -1,10 +1,3 @@
-/**
- * Issue 1391: agents may read the activity trail (audit.jsonl), so no
- * entry may carry a secret. recordAction redacts every entry's free text
- * (its detail, its reason, a queued report's principal) before the row is
- * kept, written or logged: every caller, the CLI's sent rows and the
- * queue's alike.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -19,7 +12,6 @@ import {
   setAuditSink,
 } from "../../../src/ui/server/audit.js";
 
-// Token-shaped values redactSecrets catches; never real ones.
 const GH = "ghp_" + "A1b2C3d4E5f6G7h8I9j0K1l2M3n4";
 const BEARER = "Bearer " + "abcDEF0123456789xyz";
 

@@ -1,13 +1,3 @@
-/**
- * Issue 339: `<cli> agents accounts` (list, add, set-token, order, remove).
- *
- *   - The token is read from stdin or a hidden prompt, never argv, and is
- *     never printed: not in an answer, an error, a list or a state file.
- *   - Order and names persist, as a new CLI process reads them.
- *   - A person's only: an agent's session is refused.
- *
- * The store is in memory; invented tokens only.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -64,7 +54,6 @@ const status = () => ({
   detect: { available: true },
 });
 
-/** A rig whose accounts store is in memory; refs are kept per name. */
 async function acctRig(store: MemStore, input = TOKEN) {
   const r = await rig();
   const refs: Record<string, Partial<SecretRef>> = {};
@@ -87,7 +76,6 @@ async function acctRig(store: MemStore, input = TOKEN) {
   return { r, run, refs, deps };
 }
 
-/** Everything the CLI printed, and every file in the state dir. */
 function everything(r: Rig): string {
   let s = [...r.out, ...r.err].join("\n");
   for (const f of fs.readdirSync(r.stateDir))

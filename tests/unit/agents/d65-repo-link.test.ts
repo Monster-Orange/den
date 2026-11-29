@@ -1,23 +1,3 @@
-/**
- * D65 v2: an agent belongs to a project (its workspace, until H5's
- * projects) and, often, one repo. Stored on its record, never guessed
- * from its folder after it is set:
- *
- *   - start proposes the repo from its folder; Start agent here (a repo)
- *     or None says it outright;
- *   - an agent started in the workspace's own folder (Ward's case) and
- *     linked to a repo keeps that repo through every path: stop and
- *     resume, Restart, Start fresh, a persona change, rotation's relaunch
- *     from its handoff, Den's restart (interrupted, resumed), bring-in
- *     after a remove, and a move;
- *   - `agents link --repo`, `agents unlink`; a repo the workspace doesn't
- *     have is refused;
- *   - the one-time migration links old records from their folder and
- *     doctor lists what it couldn't.
- *
- * A real host on a temp socket, a scripted PTY (nothing runs). Invented
- * names only.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -60,7 +40,6 @@ const link = (r: Rig, id = "planner") => {
 };
 const files = (r: Rig, id: string) => path.join(r.stateDir, "agent-files", id);
 
-/** north has notes (two services) and shop; south has notes too. */
 async function linkedRig(): Promise<Rig> {
   let wsDir: (ws: string) => string = () => "";
   const r = await rig({
@@ -79,7 +58,6 @@ async function linkedRig(): Promise<Rig> {
   for (const ws of ["north", "south"])
     for (const repo of ["notes", "shop"])
       fs.mkdirSync(path.join(r.wsDir(ws), repo), { recursive: true });
-  // Its PTY ends on TERM, as a real one does.
   r.deps.stopWaitMs = 3_000;
   const push = r.made.push.bind(r.made);
   r.made.push = (...ps) => {
@@ -95,7 +73,6 @@ async function linkedRig(): Promise<Rig> {
   return r;
 }
 
-/** A conversation whose last turn ended: idle, resumable. */
 function idle(r: Rig, id = "planner"): void {
   const token = rec(r, id).resumeToken!;
   const claude = path.join(r.dir, "claude-config");
@@ -122,11 +99,6 @@ function idle(r: Rig, id = "planner"): void {
   r.deps.env = { ...r.deps.env, CLAUDE_CONFIG_DIR: claude };
 }
 
-/**
- * Ward's case: started in the workspace's own folder, then linked to notes.
- * Since gap 7 (0.4.48) no folder means a repo, so the top folder is asked
- * for outright.
- */
 async function topFolderLinked(): Promise<Rig> {
   const r = await linkedRig();
   expect(
@@ -142,7 +114,6 @@ async function topFolderLinked(): Promise<Rig> {
     ),
   ).toBe(0);
   expect(rec(r).cwd).toBe(r.wsDir("north"));
-  // The top folder is no repo's: the proposal is none.
   expect(link(r)).toEqual({ project: "north", repo: undefined });
   expect(await agents(r, "link", "planner", "--repo", "notes")).toBe(0);
   expect(r.out.join("\n")).toContain("agent planner works on north › notes");
@@ -381,9 +352,7 @@ describe("D65 v2: the one-time migration and doctor", () => {
     expect(m).toEqual({ linked: ["in-shop"], unlinked: ["at-top"] });
     expect(link(r, "in-shop")).toEqual({ project: "north", repo: "shop" });
     expect(link(r, "at-top")).toEqual({ project: "north", repo: undefined });
-    // Once: a second run changes nothing, and a person's choice stays.
     expect(migrateAgentLinks(d)).toEqual({ linked: [], unlinked: [] });
-    // A repo the workspace lost is listed, never dropped.
     writeRecord(r.stateDir, { ...rec(r, "in-shop"), repo: "gone" });
     const rep = agentLinkReport(d);
     expect(rep.missing).toEqual([

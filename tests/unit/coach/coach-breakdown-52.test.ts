@@ -1,10 +1,3 @@
-/**
- * Issue 52, Coach slice T-a (TUNE-1): the per-agent breakdown, read-only.
- * Each agent's numbers come from every conversation it had in the window
- * (not only its current one), under the weekly report's metric names,
- * each count also per day, and the window named. Off by default
- * (`agents.coach.enabled`). A counted run uses no model, and says so.
- */
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
@@ -98,7 +91,6 @@ function stats(
   };
 }
 
-/** A source whose files are `<id>.jsonl` (and a subagent's), mined from `by`. */
 function fakeSource(
   by: Record<string, TranscriptStats>,
   read: string[] = [],
@@ -112,7 +104,6 @@ function fakeSource(
     mine: async (f, o) => {
       read.push(f);
       const s = by[f];
-      // A file with nothing at or after `since` counts nothing.
       return o?.since !== undefined && (s.last ?? 0) < o.since
         ? stats(f, {
             calls: 0,
@@ -178,7 +169,6 @@ describe("the window", () => {
 describe("the per-agent breakdown", () => {
   it("reads every conversation in the window, not only the current one", async () => {
     const st = state();
-    // c1 then c2 (a Start fresh three days ago), both in the window.
     writeRecord(st, rec("a", { resumeToken: "c1" }));
     writeRecord(st, rec("a", { resumeToken: "c2" }));
     const read: string[] = [];
@@ -308,7 +298,6 @@ describe("the per-agent breakdown", () => {
   it("skips a conversation that ended before the window", async () => {
     const st = state();
     writeRecord(st, rec("a", { resumeToken: "old" }));
-    // Pretend "old" ended 20 days ago.
     fs.writeFileSync(
       conversationsFile(st, "a"),
       JSON.stringify([

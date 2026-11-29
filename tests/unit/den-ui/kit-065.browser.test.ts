@@ -1,14 +1,3 @@
-/**
- * den-ui 0.6.5: focus goes back to what opened a pop-up when it closes, in
- * WebKit too. Safari doesn't focus a button on a click, so the browser's
- * own dialog restore went to the body: Report, the ask-and-tell dialogs
- * and What's new now remember their opener and focus it again.
- *
- * The page keeps a click from focusing a button, as Safari on macOS does.
- * On a bare page built from the kit's own files, in Chromium and WebKit.
- * DEN_PW_WS: Den's own Playwright server instead of a local browser.
- * DEN_SKIP_BROWSER_TESTS=1 skips it.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -63,9 +52,6 @@ ${STYLES.map((s) => `<link rel="stylesheet" href="/kit/${s}.css">`).join("\n")}
 <script type="module" src="/app.js"></script>
 </body></html>`;
 
-// Safari on macOS doesn't focus a button on a click (WebKit elsewhere,
-// and Chromium, do): the page does the same here, so the browser's own
-// restore has only the body to go back to, in every engine.
 const APP = `
 document.addEventListener("mousedown", (e) => {
   if (e.target.closest && e.target.closest("button") && !e.target.closest("dialog")) e.preventDefault();
@@ -120,7 +106,6 @@ async function open(b: Browser): Promise<Page> {
   return p;
 }
 
-/** The focused element: its id, else its tag. */
 const focused = (p: Page) =>
   p.evaluate(() => {
     const a = document.activeElement;

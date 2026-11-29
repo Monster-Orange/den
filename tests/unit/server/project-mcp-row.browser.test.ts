@@ -1,14 +1,3 @@
-/**
- * Issue 352: Settings › Project › Agents' extra MCP servers, the row's
- * actions in a browser. Change opens the row's form: a new address sends
- * { url } and the row shows it; No bearer sends { bearer: null }.
- * Remove asks first (the kit's dialog): Cancel sends nothing, Remove
- * sends DELETE and the row is gone. No bearer value is ever on the page.
- *
- * The demo distribution (helpers/agents-page-server.ts), the mcp-servers
- * routes answered by the test (a stateful fake). Needs Playwright's
- * chromium; DEN_SKIP_BROWSER_TESTS=1 skips it. Invented names only.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import type { Browser, Page } from "playwright";
 import { signInPage } from "./helpers/signed-in.js";
@@ -68,7 +57,7 @@ async function page(): Promise<{ p: Page; sent: Sent[] }> {
       for (const k of ["den-changelog-seen", "acme-changelog-seen"])
         localStorage.setItem(k, v);
     } catch {
-      /* none */
+      /* empty */
     }
   }, latest);
   const p = await ctx.newPage();
@@ -137,7 +126,6 @@ describe("issue 352: Settings › Project › Agents' extra MCP servers › Chan
     await p.click(`${ROW} [data-pmcp-edit="wiki"]`);
     await p.check(`${ROW} [data-pmcp-form="wiki"] [data-pmcp-nobearer]`);
     await p.click(`${ROW} [data-pmcp-form="wiki"] [data-pmcp-save]`);
-    // Saved, the list is drawn again with every form closed.
     await p.waitForFunction(
       (sel) =>
         (document.querySelector(sel) as HTMLElement | null)?.hidden === true,

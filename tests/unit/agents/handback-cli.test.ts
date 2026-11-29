@@ -1,8 +1,3 @@
-/**
- * `<cli> agents handback-check <file|->` (den#5): the hand-back check from
- * the command line. Exit 0 when the hand-back is complete and plain, 1 with
- * each problem when it is not, 2 when it is asked wrong.
- */
 import { afterAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";

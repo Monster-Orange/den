@@ -1,14 +1,3 @@
-/**
- * FB (den#81): Report an issue, the dialog (report-dialog.js) in the page.
- * The rail's Report button and ⌘⇧F open it, over an open dialog too; the
- * three steps; the preview is the server's exact text with the public
- * warning above Send; F4 (the device code), F5, F6, F7, F8; Esc with text
- * typed asks to keep it; en, es and ja at 390 and 1440; feedback.enabled:
- * false hides it.
- *
- * Every /api/report call is answered by the test (never the real `gh`).
- * The demo distribution (helpers/agents-page-server.ts). Invented names.
- */
 import {
   afterAll,
   afterEach,
@@ -30,7 +19,6 @@ import {
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { launchBrowser } from "../helpers/browser.js";
 
-// A page load, then the dialog: the first warms the browser up.
 jest.setTimeout(30_000);
 
 let browser: Browser | null = null;
@@ -39,8 +27,6 @@ const errors: string[] = [];
 
 beforeAll(async () => {
   try {
-    // DEN_HELPERS_BROWSER=webkit runs it there; DEN_PW_WS connects to a
-    // Linux browser (the Playwright image), as on CI.
     const pw = await import("playwright");
     const engine =
       process.env.DEN_HELPERS_BROWSER === "webkit" ? "webkit" : "chromium";
@@ -61,7 +47,6 @@ afterAll(async () => {
 
 const skip = () => !browser;
 
-/** A visible element's box: waits until it is laid out, never null. */
 async function boxOf(l: Locator) {
   await l.waitFor({ state: "visible" });
   const b = await l.boundingBox();
@@ -69,18 +54,13 @@ async function boxOf(l: Locator) {
   return b;
 }
 
-/** What the fake report routes answer, and what they were sent. */
 interface Fake {
   sent: Record<string, unknown>[];
   drafts: Record<string, unknown>[];
-  /** /api/report/send's answer: [status, body]. */
   send: [number, Record<string, unknown>];
-  /** /api/report/github-send's answer, then the flow's polls. */
   app?: Record<string, unknown>;
   polls?: Record<string, unknown>[];
-  /** feedback.max_per_hour, as GET /api/report says it (default 5). */
   max?: number;
-  /** Each send's X-Den-Request-Id. */
   ids?: string[];
 }
 
@@ -91,13 +71,6 @@ const PREVIEW = {
   repo: "acme-eng/engine",
 };
 
-/**
- * A page in `lang` (English unless named). The language is the server's
- * setting, shared by every test in the file, so each page sets its own
- * just before it loads and checks the page came in it: a test never runs
- * in a language a test before it left behind (issue 424: a timed-out
- * test's loop set ja after it, and the next test read 報告).
- */
 async function page(
   fake: Fake,
   width = 1440,
@@ -111,7 +84,6 @@ async function page(
   });
   const p = await ctx.newPage();
   p.on("pageerror", (e) => errors.push(e.message));
-  // What's new opens on a new version's first visit, over the rail.
   if (!whatsNew)
     await p.addInitScript(() => {
       document.addEventListener("DOMContentLoaded", () => {
@@ -171,11 +143,6 @@ async function page(
   return p;
 }
 
-/**
- * Issue 1244: close a test's page only once its route handlers are done.
- * A route handler still running at a close would throw "Request context
- * disposed" into the next test.
- */
 async function closePage(p: Page): Promise<void> {
   await p.unrouteAll({ behavior: "wait" });
   await p.context().close();
@@ -199,7 +166,6 @@ const fresh = (
 
 const dlg = (p: Page) => p.locator("dialog.fb-dlg");
 
-/** Write a title and go through Include to Review. */
 async function toReview(p: Page) {
   await dlg(p)
     .locator('[data-f="title"]')
@@ -252,7 +218,6 @@ describe("FB: Report an issue, the dialog", () => {
     expect(
       await p.locator("#other").evaluate((d) => (d as HTMLDialogElement).open),
     ).toBe(true);
-    // The report dialog is the one on top (it takes the clicks).
     await dlg(p).locator('[data-f="title"]').fill("x");
     await closePage(p);
   });
@@ -273,7 +238,6 @@ describe("FB: Report an issue, the dialog", () => {
   it("on a phone, the open rail drawer has its own Report: its scrim covers the top bar (issue 81)", async () => {
     if (skip()) return;
     const p = await page(fresh(), 390);
-    // Closed: no Report on the rail (issue 94: it is in the top bar).
     const onRail = p.locator("#den-rail [data-den-report]");
     expect(await onRail.count()).toBe(0);
     await p.click("#den-menu-btn");
@@ -281,8 +245,6 @@ describe("FB: Report an issue, the dialog", () => {
       "#den-rail [data-den-drawer-report] [data-den-report]",
     );
     await rb.waitFor({ state: "visible" });
-    // The top bar's Report is under the scrim: the drawer's is the one a
-    // tap reaches.
     const box = (await rb.boundingBox())!;
     expect(
       await p.evaluate(
@@ -295,8 +257,6 @@ describe("FB: Report an issue, the dialog", () => {
     ).toBe(true);
     await rb.click();
     await dlg(p).waitFor();
-    // The drawer makes the page inert; the form is on top of it, holds
-    // the focus, and takes typing.
     expect(
       await dlg(p).evaluate(
         (d) =>
@@ -317,10 +277,8 @@ describe("FB: Report an issue, the dialog", () => {
     await title.fill("fb-81-drawer");
     expect(await title.inputValue()).toBe("fb-81-drawer");
     await p.keyboard.press("Escape");
-    // Text typed: Esc asks to keep it; Discard closes.
     await dlg(p).locator('[data-act="discard"]').click();
     await dlg(p).waitFor({ state: "hidden" });
-    // Shut, the drawer's Report goes with it.
     await p.keyboard.press("Escape");
     await p.waitForFunction(
       () => !document.body.classList.contains("den-rail-open"),
@@ -335,15 +293,12 @@ describe("FB: Report an issue, the dialog", () => {
     const p = await page(f);
     await p.keyboard.press("ControlOrMeta+Shift+F");
     await dlg(p).waitFor();
-    // A title is needed first.
     await dlg(p).locator('[data-act="next"]').click();
     await dlg(p).getByRole("alert").getByText("A title is needed.").waitFor();
     await dlg(p)
       .locator('[data-f="title"]')
       .fill("Pane drops at acme.local.example.com");
     await dlg(p).locator('[data-act="next"]').click();
-    // Include: each section's exact text, ticked; Den and Machine from the
-    // server, Browser and Page from the page.
     for (const n of ["acme", "Machine", "Browser", "Page"])
       await dlg(p).locator("summary b", { hasText: n }).first().waitFor();
     expect(await dlg(p).locator("[data-sec]:checked").count()).toBe(4);
@@ -505,7 +460,6 @@ describe("FB: Report an issue, the dialog", () => {
     await dlg(p).locator('[data-act="send"]').click();
     await dlg(p).getByRole("heading", { name: "Not sent" }).waitFor();
     await dlg(p).getByText("GitHub refused the label.").waitFor();
-    // The primary choice, and the first of them.
     const first = dlg(p).locator(".fb-btns > *").first();
     expect(await first.getAttribute("data-act")).toBe("retry");
     expect(await first.getAttribute("class")).toBe("fb-pri");
@@ -526,9 +480,6 @@ describe("FB: Report an issue, the dialog", () => {
       .waitFor({ timeout: 10_000 });
     expect(f.sent).toHaveLength(2);
     expect(f.sent[1]).toEqual(f.sent[0]);
-    // The first was answered (nothing was filed): the second is a new
-    // request, which the request ledger would otherwise answer with the
-    // first one's failure.
     expect(f.ids![1]).not.toBe(f.ids![0]);
     await closePage(p);
   });
@@ -615,7 +566,6 @@ describe("FB: Report an issue, the dialog", () => {
       .waitFor();
     await dlg(p).locator('[data-act="discard"]').click();
     await dlg(p).waitFor({ state: "hidden" });
-    // Nothing typed: Esc just closes.
     await p.keyboard.press("ControlOrMeta+Shift+F");
     await dlg(p).waitFor();
     await p.keyboard.press("Escape");
@@ -676,9 +626,6 @@ describe("FB: Report an issue, the dialog", () => {
     await closePage(p);
   });
 
-  // One test per language and width (issue 424): each opens the form
-  // once, and each open takes the page's screenshot first, so four in one
-  // test came near the 30 s limit on a busy CI runner.
   it.each([
     ["es", 1440, "Informar de un problema", "Siguiente: Incluir"],
     ["es", 390, "Informar de un problema", "Siguiente: Incluir"],
@@ -714,7 +661,6 @@ describe("FB: Report an issue, the dialog", () => {
     );
     await rb.click();
     await dlg(p).waitFor();
-    // Tab stays in the report dialog (What's new's trap stands aside).
     await p.keyboard.press("Tab");
     expect(
       await p.evaluate(
@@ -723,7 +669,6 @@ describe("FB: Report an issue, the dialog", () => {
     ).toBe(true);
     await p.keyboard.press("Escape");
     await dlg(p).waitFor({ state: "hidden" });
-    // What's new is still open under it, and Esc closes it.
     expect(await ov.count()).toBe(1);
     await p.keyboard.press("Escape");
     await ov.waitFor({ state: "hidden" });
@@ -735,7 +680,6 @@ describe("FB: Report an issue, the dialog", () => {
   });
 });
 
-/** One pixel (r, g, b) of a canvas, or of an image drawn at full size. */
 async function pixelAt(
   p: Page,
   sel: string,
@@ -774,13 +718,6 @@ async function pixelAt(
 const near = (a: number[], b: number[]) =>
   a.every((v, i) => Math.abs(v - b[i]) <= 12);
 
-/**
- * The status drawer open, with a magenta square in it (where on the page:
- * its centre, in CSS px, which are the screenshot's pixels). Every health
- * poll repaints the drawer's body (paintStatus), so the square goes in the
- * drawer outside the body, and a repaint is forced here (⟳, then the old
- * body gone) so a late poll can't take it away on a slow machine.
- */
 async function drawerWithMark(p: Page): Promise<{ x: number; y: number }> {
   await p.click("#den-status");
   await p.locator("#den-status-drawer .den-db section").first().waitFor();
@@ -818,7 +755,6 @@ describe("FB: the screenshot and its mask", () => {
       ),
     ).toBe(true);
     expect(await p.isVisible("#den-status-drawer")).toBe(true);
-    // The form itself is not in it.
     await dlg(p)
       .getByText(/Drag on it to black out/)
       .waitFor();
@@ -869,7 +805,6 @@ describe("FB: the screenshot and its mask", () => {
         [0, 0, 0],
       ),
     ).toBe(true);
-    // Issue 403: filing never saves it to this computer.
     let downloads = 0;
     p.on("download", () => downloads++);
     await dlg(p).locator('[data-act="send"]').click();
@@ -877,8 +812,6 @@ describe("FB: the screenshot and its mask", () => {
     await p.waitForTimeout(300);
     expect(downloads).toBe(0);
     expect(await dlg(p).locator("[data-saved]").count()).toBe(0);
-    // Issue 403: the PNG the send carries has the mask in its pixels
-    // (drawn in, not laid over); what is outside it is the page.
     const shot = String(f.sent[0]!.shot);
     expect(shot).toMatch(/^data:image\/png;base64,/);
     const inShot = (x: number, y: number) =>
@@ -923,7 +856,6 @@ describe("FB: the screenshot and its mask", () => {
     await dlg(p)
       .getByText("10% from the left, 10% from the top, 30% × 30%")
       .waitFor();
-    // Focus stays on the button the person pressed.
     expect(
       await p.evaluate(() => document.activeElement?.getAttribute("data-act")),
     ).toBe("addmask");

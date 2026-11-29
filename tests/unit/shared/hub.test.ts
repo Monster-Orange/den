@@ -1,9 +1,3 @@
-/**
- * HUB-1.5/1.7: hub.* config, the caller headers, owner/repo from a catalog
- * entry, Hub's /connect REST calls (whoami, token, revoke), PKCE, and the
- * status Settings and doctor show. Never this machine's config or secrets
- * store; a local HTTP server on localhost plays Hub. Invented names only.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as http from "http";
 import type { AddressInfo } from "net";
@@ -346,9 +340,6 @@ describe("hub.allow_tools", () => {
       expect(r.ok).toBe(false);
       expect(JSON.stringify(user)).toBe(before);
     }
-    // On and off are written as true and false, and auto as no key: an
-    // older Den reads only true or false, and refuses the whole hub block
-    // on anything else.
     const b: Record<string, unknown> = { hub: { url } };
     for (const [mode, want] of [
       ["on", true],
@@ -358,12 +349,10 @@ describe("hub.allow_tools", () => {
     ] as const) {
       expect(patchHubGroups(b, { mode })).toEqual({ ok: true });
       expect(b).toEqual({ hub: { url, groups: want } });
-      // What it wrote reads back as the mode set.
       expect(readHubConfig({}, b, noSecrets)?.groups).toBe(want ? "on" : "off");
     }
     expect(patchHubGroups(b, { mode: "auto" })).toEqual({ ok: true });
     expect(b).toEqual({ hub: { url } });
-    // An empty hub block goes away.
     const bare: Record<string, unknown> = {};
     patchHubGroups(bare, { mode: "off" });
     expect(bare).toEqual({ hub: { groups: false } });
@@ -399,7 +388,6 @@ describe("headers and repos", () => {
       "X-Den-Session": "s-1",
       "X-Den-Workspace": "north",
       "X-Den-Repos": "acme/north,acme/kit",
-      // H5: not linked to a Hub project.
       "X-Den-Project": "none",
     });
   });
@@ -448,7 +436,6 @@ describe("readHubToken", () => {
       }) as unknown as SecretsProvider) as () => SecretsProvider;
 
   it("the install's store answers; blank, missing or failing is null", async () => {
-    // Each read with its own cache (0.4.47: one process keeps one).
     const fresh = newHubTokenCache;
     expect(await readHubToken(cfg, store(` ${TOKEN}\n`), fresh())).toBe(TOKEN);
     expect(await readHubToken(cfg, store("  "), fresh())).toBeNull();
@@ -462,7 +449,6 @@ describe("readHubToken", () => {
   });
 });
 
-/** A Hub on localhost: /connect/whoami, /connect/token, /connect/revoke. */
 const servers: http.Server[] = [];
 afterEach(async () => {
   for (const s of servers.splice(0)) {
@@ -650,7 +636,7 @@ describe("hubWhoami (GET /connect/whoami)", () => {
   });
 
   it("no answer in time fails, saying so", async () => {
-    const s = http.createServer(() => undefined); // never answers
+    const s = http.createServer(() => undefined);
     servers.push(s);
     await new Promise<void>((r) => s.listen(0, "localhost", () => r()));
     const url = `http://localhost:${(s.address() as AddressInfo).port}`;
