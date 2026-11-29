@@ -333,6 +333,7 @@ async function build(shell) {
   });
   const dialog = holder.firstElementChild;
   dialog.classList.add("setd");
+  dialog.setAttribute("data-set-scope", "");
   for (const s of dialog.querySelectorAll("section[data-dn-pane]")) {
     const id = s.dataset.dnPane;
     s.querySelector(".dn-body").innerHTML = indexHtml(
@@ -357,6 +358,7 @@ async function build(shell) {
         if (!r || !label || label.dataset.entry) continue;
         label.dataset.entry = r.id;
         label.dataset.entryEn = r.labelEn;
+        label.dataset.entryKeys = (r.keywords ?? []).join(" ");
         label.tabIndex = -1;
       }
     };

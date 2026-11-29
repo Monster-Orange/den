@@ -110,6 +110,7 @@ async function build() {
     foot: use?.foot ?? [],
   });
   const dialog = wrap.firstElementChild;
+  dialog.setAttribute("data-set-scope", "");
   document.body.append(dialog);
   const api = hydrateDialogNav(dialog, {
     lang,

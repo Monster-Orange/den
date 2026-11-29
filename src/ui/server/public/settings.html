@@ -251,7 +251,7 @@
     </style>
     <link rel="stylesheet" href="/settings-rows.css" />
   </head>
-  <body>
+  <body data-set-scope>
     <!-- The shell: top bar and rail, the same on every page (shell.js). -->
     <div id="den-shell" data-page="settings"></div>
     <script src="/shell.js"></script>
@@ -333,9 +333,9 @@
           );
         else
           void mountSettings({
-          shell: window.denShell,
-          appearance: { appearanceState, ensureAppearance, setAppearance },
-        });
+            shell: window.denShell,
+            appearance: { appearanceState, ensureAppearance, setAppearance },
+          });
       </script>
     </main>
   </body>
