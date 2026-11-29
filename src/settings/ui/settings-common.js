@@ -1,0 +1,108 @@
+import { formatTime } from "/kit/time.js";
+
+export const seg = (options) => ({ type: "seg", options });
+export const graphRow = (key, label, description, keywords, control) => ({
+  id: `graph.${key}`,
+  category: "graph",
+  label,
+  description,
+  keywords,
+  scope: "user",
+  control,
+  keys: [`graph.${key}`],
+  read: (ctx) => ctx.data.graph?.[key],
+  write: (v, ctx) => ctx.post({ graph: { [key]: v } }),
+});
+export const distRow = (id, label, description, keywords, value) => ({
+  id: `distribution.${id}`,
+  category: "distribution",
+  label,
+  description,
+  keywords: ["distribution", "org", ...keywords],
+  scope: "distribution",
+  control: { type: "readonly" },
+  read: (ctx) => value(ctx.data.distribution || {}),
+});
+export const shortTime = (iso) => formatTime(iso) || iso;
+export function updateCheckText(data) {
+  const from = data.server_agent_self_update_from ?? "default";
+  const parts = [
+    from === "user"
+      ? L("set.ui.suFrom.user", "Set by you (config/local/user.yml)")
+      : from === "org"
+        ? L(
+            "set.ui.suFrom.dist",
+            "From the distribution's config, copied to config/local/user.yml at the next start",
+          )
+        : L("set.ui.suFrom.default", "The default: Ask"),
+  ];
+  const c = data.update_check;
+  if (!c || !c.everyMinutes) {
+    parts.push(
+      c
+        ? L("set.ui.ucOff", "Checks are off")
+        : L("set.ui.ucNone", "No check yet"),
+    );
+    return parts.join(" · ");
+  }
+  const l = c.last;
+  if (l) {
+    const v = { v: l.version ?? "" };
+    const did =
+      l.did === "asked"
+        ? L("set.ui.ucDid.asked", "{v} is out, waiting for your Allow", v)
+        : l.did === "waiting"
+          ? l.wait === "permission" || l.wait === "approval"
+            ? L(
+                "set.ui.ucDid.waitAllow",
+                "{v} is out, waiting: the __DEN_TITLE__ agent is waiting on your Allow",
+                v,
+              )
+            : l.wait === "asked"
+              ? L(
+                  "set.ui.ucDid.waitAsked",
+                  "{v} is out, waiting: the __DEN_TITLE__ agent asked you a question",
+                  v,
+                )
+              : L(
+                  "set.ui.ucDid.waiting",
+                  "{v} is out, waiting for a quiet moment",
+                  v,
+                )
+          : l.did === "updating"
+            ? L("set.ui.ucDid.updating", "updating to {v}", v)
+            : l.did === "failed"
+              ? L("set.ui.ucDid.failed", "couldn't update to {v}", v)
+              : l.did === "skipped"
+                ? L("set.ui.ucDid.skipped", "skipped")
+                : L("set.ui.ucDid.current", "on the newest version");
+    parts.push(
+      L("set.ui.ucLast", "Last check {t}: {did}", { t: shortTime(l.at), did }),
+    );
+  } else parts.push(L("set.ui.ucNone", "No check yet"));
+  if (c.next)
+    parts.push(L("set.ui.ucNext", "next {t}", { t: shortTime(c.next) }));
+  return parts.join(" · ");
+}
+export const effective = (list, chosen) =>
+  chosen ?? (list || []).find((e) => e.available)?.key ?? null;
+
+export function escHtml(v) {
+  return String(v ?? "").replace(
+    /[&<>"']/g,
+    (c) =>
+      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
+        c
+      ],
+  );
+}
+
+export function L(key, en, vars) {
+  const sh = typeof window !== "undefined" ? window.denShell : null;
+  const s = sh && typeof sh.tr === "function" ? sh.tr(key, en) : en;
+  return String(s).replace(/\{(\w+)\}/g, (m, k) =>
+    vars && vars[k] != null ? String(vars[k]) : m,
+  );
+}
+
+export const HUB_BELL_KINDS = new Set(["hub", "pick", "shared"]);

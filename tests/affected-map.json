@@ -2122,6 +2122,19 @@
     },
     {
       "when": [
+        "src/settings/ui/settings-common.js",
+        "src/settings/ui/settings-registry.js",
+        "src/settings/ui/settings-rows-agents.js",
+        "src/settings/ui/settings-rows-pages.js",
+        "src/settings/ui/settings-rows-server.js",
+        "src/settings/ui/settings-ui-access.js",
+        "src/settings/ui/settings-ui-devices.js",
+        "src/settings/ui/settings-ui-gates.js",
+        "src/settings/ui/settings-ui-hub-project.js",
+        "src/settings/ui/settings-ui-hub.js",
+        "src/settings/ui/settings-ui-projects.js",
+        "src/settings/ui/settings-ui-runtimes.js",
+        "src/shared/health/rollup-rule.js",
         "src/ui/server/public/alert-sounds.js",
         "src/ui/server/public/alerts.js",
         "src/ui/server/public/appearance.js",
@@ -2411,9 +2424,10 @@
     {
       "when": [
         "src/ui/server/public/settings-registry.js",
-        "src/ui/server/public/settings-common.js",
-        "src/ui/server/public/settings-ui-*.js",
-        "src/ui/server/public/settings-rows-*.js",
+        "src/settings/ui/settings-registry.js",
+        "src/settings/ui/settings-common.js",
+        "src/settings/ui/settings-ui-*.js",
+        "src/settings/ui/settings-rows-*.js",
         "tests/fixtures/settings-registry-order.json"
       ],
       "run": ["tests/unit/server/settings-registry-order.test.ts"],

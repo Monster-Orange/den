@@ -17,11 +17,11 @@ const NOT_LITERAL: Record<
     calls: 1,
     names: ["check-edge-address", "edge-take-over"],
   },
-  "settings-registry.js name": {
+  "../../../settings/ui/settings-ui-devices.js name": {
     calls: 1,
     names: ["push-test", "push-forget"],
   },
-  "settings-registry.js kind": {
+  "../../../settings/ui/settings-ui-projects.js kind": {
     calls: 3,
     names: ["save", "follow-project", "remove-mcp", "add-feed", "remove-feed"],
   },
