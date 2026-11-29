@@ -1270,6 +1270,7 @@
         "tests/unit/server/workspace-health-unfocused.browser.test.ts",
         "tests/unit/server/workspaces-agents.browser.test.ts",
         "tests/unit/server/workspaces-page.browser.test.ts",
+        "tests/unit/server/zz-shots-2052.browser.test.ts",
         "tests/unit/test-infra/find-and-wait.browser.test.ts"
       ],
       "why": "local-dev.html"
@@ -1447,6 +1448,7 @@
         "tests/unit/server/sec2a-pair.browser.test.ts",
         "tests/unit/server/sec2a-signin.browser.test.ts",
         "tests/unit/server/session-cookie-lax.browser.test.ts",
+        "tests/unit/server/settings-account-links.browser.test.ts",
         "tests/unit/server/settings-anchor.browser.test.ts",
         "tests/unit/server/settings-edge-up.browser.test.ts",
         "tests/unit/server/settings-hub-project.browser.test.ts",
@@ -1456,7 +1458,8 @@
         "tests/unit/server/shell-rail.browser.test.ts",
         "tests/unit/server/start-dialog.browser.test.ts",
         "tests/unit/server/time-zone.browser.test.ts",
-        "tests/unit/server/workspaces-page.browser.test.ts"
+        "tests/unit/server/workspaces-page.browser.test.ts",
+        "tests/unit/server/zz-shots-2052.browser.test.ts"
       ],
       "why": "settings.html"
     },
@@ -1733,6 +1736,7 @@
         "tests/unit/server/workspace-health-unfocused.browser.test.ts",
         "tests/unit/server/workspaces-agents.browser.test.ts",
         "tests/unit/server/workspaces-page.browser.test.ts",
+        "tests/unit/server/zz-shots-2052.browser.test.ts",
         "tests/unit/test-infra/find-and-wait.browser.test.ts"
       ],
       "why": "agents.html, local-dev.html"
@@ -1825,6 +1829,7 @@
         "tests/unit/server/server-agent.browser.test.ts",
         "tests/unit/server/service-panel.browser.test.ts",
         "tests/unit/server/session-cookie-lax.browser.test.ts",
+        "tests/unit/server/settings-account-links.browser.test.ts",
         "tests/unit/server/settings-anchor.browser.test.ts",
         "tests/unit/server/settings-edge-up.browser.test.ts",
         "tests/unit/server/settings-hub-project.browser.test.ts",
@@ -1845,7 +1850,8 @@
         "tests/unit/server/update-pill.browser.test.ts",
         "tests/unit/server/workspace-delete-agents.browser.test.ts",
         "tests/unit/server/workspaces-agents.browser.test.ts",
-        "tests/unit/server/workspaces-page.browser.test.ts"
+        "tests/unit/server/workspaces-page.browser.test.ts",
+        "tests/unit/server/zz-shots-2052.browser.test.ts"
       ],
       "why": "agents.html, settings.html"
     },
@@ -2007,6 +2013,7 @@
         "tests/unit/server/workspace-health-unfocused.browser.test.ts",
         "tests/unit/server/workspaces-agents.browser.test.ts",
         "tests/unit/server/workspaces-page.browser.test.ts",
+        "tests/unit/server/zz-shots-2052.browser.test.ts",
         "tests/unit/test-infra/find-and-wait.browser.test.ts"
       ],
       "why": "local-dev.html, services.html"
@@ -2201,6 +2208,7 @@
         "tests/unit/server/service-panel.browser.test.ts",
         "tests/unit/server/services-workspace-exec.browser.test.ts",
         "tests/unit/server/session-cookie-lax.browser.test.ts",
+        "tests/unit/server/settings-account-links.browser.test.ts",
         "tests/unit/server/settings-anchor.browser.test.ts",
         "tests/unit/server/settings-cli-rows.browser.test.ts",
         "tests/unit/server/settings-edge-up.browser.test.ts",
@@ -2241,6 +2249,7 @@
         "tests/unit/server/workspace-health-unfocused.browser.test.ts",
         "tests/unit/server/workspaces-agents.browser.test.ts",
         "tests/unit/server/workspaces-page.browser.test.ts",
+        "tests/unit/server/zz-shots-2052.browser.test.ts",
         "tests/unit/test-infra/find-and-wait.browser.test.ts"
       ],
       "why": "loaded by 12 pages"
@@ -2612,6 +2621,7 @@
         "tests/unit/server/service-panel.browser.test.ts",
         "tests/unit/server/services-workspace-exec.browser.test.ts",
         "tests/unit/server/session-cookie-lax.browser.test.ts",
+        "tests/unit/server/settings-account-links.browser.test.ts",
         "tests/unit/server/settings-anchor.browser.test.ts",
         "tests/unit/server/settings-cli-rows.browser.test.ts",
         "tests/unit/server/settings-edge-up.browser.test.ts",
@@ -2652,6 +2662,7 @@
         "tests/unit/server/workspace-health-unfocused.browser.test.ts",
         "tests/unit/server/workspaces-agents.browser.test.ts",
         "tests/unit/server/workspaces-page.browser.test.ts",
+        "tests/unit/server/zz-shots-2052.browser.test.ts",
         "tests/unit/test-infra/find-and-wait.browser.test.ts",
         "tests/unit/agents/ran-while-logged-out.test.ts",
         "tests/unit/agents/srv-p4-mode-folder.test.ts",

@@ -26,7 +26,11 @@ export const PANES = Object.fromEntries(
   ),
 );
 
-const ACCOUNT_ROWS = new Set(["cli.signin", "access.devices", "access.pair"]);
+const ACCOUNT_ROWS = new Map([
+  ["cli.signin", "profile"],
+  ["access.devices", "devices"],
+  ["access.pair", "devices"],
+]);
 export const inAccount = (row) =>
   ACCOUNT_ROWS.has(row.id) ||
   String(row.id).startsWith("notifications.") ||
@@ -203,6 +207,8 @@ export function paneOf(hash, rows) {
   const h = decodeURIComponent(String(hash || "").replace(/^#/, ""));
   if (!h) return { pane: null, at: null };
   if (PANES[h]) return { pane: h, at: null };
+  if (ACCOUNT_ROWS.has(h))
+    return { pane: null, at: null, account: ACCOUNT_ROWS.get(h) };
   const row = rows.find((r) => r.id === h);
   if (row && PANES[row.category]) return { pane: row.category, at: row.id };
   if (h === "notifications" || h.startsWith("notifications."))
