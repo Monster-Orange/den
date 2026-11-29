@@ -1,16 +1,3 @@
-// gate/415.mjs: the Report form says who can see a report (issue 415).
-// The bed is a Den: its report targets are Den's own (the engine's repo,
-// and the distribution's feedback.repo when it names one). GET /api/report
-// must give each one its real visibility on GitHub (read with the bed's
-// GitHub sign-in), and Review must show the matching pill: the public pill
-// and the visible-to-everyone warning for a public repo, the private or
-// internal pill and its audience note otherwise; a target whose visibility
-// Den couldn't learn (its cache, read only, says unknown; the API says
-// "unknown") as not known: a "Visibility not known" pill and the caution,
-// never the Public repository pill and never a private claim. Each
-// target is chosen in turn in the drop-down, in en, es and ja (Den's
-// language setting, put back). Nothing is sent: Report closes with Esc and
-// Discard.
 export const issue = 415;
 export const clauses = [
   "Den gives each report target its real visibility on GitHub",
@@ -21,18 +8,14 @@ export const clauses = [
   "the pill, the warning and the audience note have en, es and ja text",
 ];
 export const matrix = { browsers: ["chromium", "webkit"], widths: [1280] };
-// Per cell: three languages, each a Review with every target.
 export const timeoutMs = 240000;
 
 const LANGS = ["en", "es", "ja"];
 
-/** As the kit reads it: public, private, internal, else unknown. */
 const norm = (v) =>
   v === "public" || v === "private" || v === "internal" ? v : "unknown";
-/** The warning box shows for public, and (as a caution) for unknown. */
 const warns = (v) => v === "public" || v === "unknown";
 
-/** What GitHub says without a token: public, or not (private, internal). */
 async function realVisibility(repo) {
   try {
     const r = await fetch(`https://api.github.com/repos/${repo}`, {
@@ -48,7 +31,6 @@ async function realVisibility(repo) {
   }
 }
 
-/** Den's settings through the bed's signed-in API (the person's token). */
 async function settings(ctx, body) {
   const r = await ctx.api(
     "/api/settings",
@@ -64,10 +46,6 @@ async function settings(ctx, body) {
   return r.json();
 }
 
-/**
- * The targets Den couldn't learn the visibility of: its cache's entries
- * with no answer (report-visibility.ts), read only. Null: no cache.
- */
 async function unknownTargets(ctx) {
   try {
     const text = await ctx.readBed("report-visibility.json");
@@ -100,7 +78,6 @@ export async function setup(ctx) {
   };
 }
 
-/** Review's pill and notes for the target chosen now. */
 const read = (page) =>
   page.evaluate(() => {
     const d = document.querySelector("dialog.fb-dlg");
@@ -118,7 +95,6 @@ const read = (page) =>
     };
   });
 
-/** Esc, then Discard the typed title: nothing sent. */
 async function closeReport(page) {
   await page.keyboard.press("Escape").catch(() => {});
   await page
@@ -127,7 +103,6 @@ async function closeReport(page) {
     .catch(() => {});
 }
 
-/** Report opened to Review; each target chosen in turn and read. */
 async function review(ctx, state, lang, cell) {
   const page = ctx.page;
   await page.goto(ctx.url);
@@ -152,7 +127,6 @@ async function review(ctx, state, lang, cell) {
     seen.push({ ...t, ...(await read(page)), shot, lang });
     await ctx.shot(shot);
   }
-  // Back to the first, so a pill that only drew once shows here too.
   if (select && state.repos.length > 1) {
     await sel.selectOption(state.repos[0].repo);
     await page.waitForTimeout(300);
@@ -170,7 +144,6 @@ async function review(ctx, state, lang, cell) {
 
 export async function run(ctx, state) {
   if (!state.enabled) return { skipped: true, state };
-  // This cell's name, for its screenshots: the browser and the width.
   const b = ctx.browser;
   const cell = `${typeof b === "string" ? b : b?.browserType?.().name?.() || "browser"}-${ctx.width}`;
   const was = (await settings(ctx))?.language ?? null;
@@ -186,7 +159,6 @@ export async function run(ctx, state) {
   } finally {
     await settings(ctx, { language: was }).catch(() => {});
   }
-  // The en rows are the clauses' own; es and ja are for the words.
   return { seen: byLang.en ?? [], byLang, select, state };
 }
 
@@ -204,7 +176,6 @@ export function expect(cells) {
       ok: null,
       skip: "needs-report-target",
     }));
-  // The page's rows (the same targets and API answers in every cell).
   const rows = ran.flatMap((c) => c.result.seen.filter((s) => !s.back));
   const pub = rows.filter((s) => !s.unknown && norm(s.visibility) === "public");
   const priv = rows.filter((s) => !s.unknown && !warns(norm(s.visibility)));
@@ -258,11 +229,6 @@ export function expect(cells) {
   ];
 }
 
-/**
- * Clause 5: two or more targets of different visibility in one drop-down,
- * each pill and note right as it is chosen, and right again back on the
- * first.
- */
 function follows(ran, pageMatches) {
   const kinds = (c) =>
     new Set(c.result.seen.filter((s) => !s.back).map((s) => s.vis ?? "?"));
@@ -292,11 +258,6 @@ function follows(ran, pageMatches) {
   };
 }
 
-/**
- * Clause 6: in each language the page is in that language, and the pill,
- * the warning and the note it shows have words (never a catalog key); es
- * and ja are not the English words. Judged for every visibility shown.
- */
 function words(ran) {
   const key = /(^|\s)kit\.report\.|^\s*$/;
   const bad = [];
@@ -335,15 +296,11 @@ function words(ran) {
   };
 }
 
-/** Clause 1: GET /api/report's visibility against GitHub's own answer. */
 function expectApi(cells) {
-  // setup's state rides along on each cell's result: the API's answers
-  // (repos[].visibility) and GitHub's (real).
   const c = cells.find((x) => x.result && !x.result.skipped);
   const st = c?.result?.state;
   if (!st || !st.signedIn)
     return { clause: clauses[0], ok: null, skip: "needs-github-access" };
-  // A target Den couldn't learn is clause 4's, not this one's.
   const known = st.repos.filter((t) => st.real[t.repo] && !t.unknown);
   if (!known.length)
     return { clause: clauses[0], ok: null, skip: "needs-github-access" };

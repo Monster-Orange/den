@@ -1,6 +1,3 @@
-// Live check for #340: the account an agent runs on is shown by its label, never an email. Picking among
-// accounts happens only under the always-on service with tokens set, so those clauses are not run.
-// Read only.
 import { doctorChecks, readJson } from "./lib/read-json.mjs";
 export const issue = 340;
 export const clauses = [
@@ -12,7 +9,6 @@ export const clauses = [
 export const timeoutMs = 90000;
 const EMAIL = /[^\s@]+@[^\s@]+\.[a-z]{2,}/i;
 
-// Read only (issue 845): reads `agents list --json` and doctor.
 export const readOnly = true;
 
 export async function setup() {

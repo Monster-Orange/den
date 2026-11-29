@@ -1,7 +1,4 @@
 /* eslint-env browser */
-// Live check for #297: Settings, and every page the rail links, is free of the three axe rules Settings
-// failed (aria-required-children, empty-table-header, heading-order), in light and dark.
-// The harness has no axe, so the three rules are checked here by their definitions, inside <main>. Read only.
 export const issue = 297;
 export const clauses = [
   "Settings no longer fails aria-required-children, empty-table-header or heading-order",
@@ -11,7 +8,6 @@ export const clauses = [
 export const matrix = { browsers: ["chromium", "webkit"], widths: [1280] };
 export const timeoutMs = 240000;
 
-// The three rules, as axe defines them (visible elements only).
 function audit() {
   const main = document.querySelector("main") || document.body;
   const shown = (e) =>
@@ -58,7 +54,6 @@ function audit() {
         TFOOT: "rowgroup",
       }[c.tagName] ||
       (c.tagName === "INPUT" && c.type === "radio" ? "radio" : null);
-    // Owned: the nearest descendants with a role; elements with none (or presentation) are walked through.
     const owned = [];
     const walk = (n) => {
       for (const c of n.children) {
@@ -99,7 +94,6 @@ function audit() {
   return out;
 }
 
-// Read only (issue 845): opens each rail page in light and dark and audits its markup.
 export const readOnly = true;
 
 export async function setup() {

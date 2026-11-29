@@ -1,16 +1,3 @@
-// Live check for issue 699: a button the kit holds shows three pulsing
-// dots in place of its label at once (.bz-dots, disabled, aria-busy="true",
-// the same size, the label kept as its name), no pop-up opens for one
-// request until the kit's NO_ANSWER_MS opens the no-answer one, and the
-// label comes back on the answer.
-//
-// The button is Den's own Settings › Access "Start the edge" (busyAction
-// "edge-up", the kit's held button). Its requests are answered by this
-// module at the page's network, as tests/unit/server/settings-edge-up's
-// browser test does: GET /api/web/pair (no edge hostname, so the button
-// shows), GET /api/edge (not running), and POST /api/edge/up, held until
-// the module lets it go. Nothing reaches the bed's server or its edge,
-// and the routes live on a page of the module's own, closed after.
 export const issue = 699;
 export const clauses = [
   "a slow button shows the three dots at once: .bz-dots, disabled, aria-busy=\"true\", the same size, its label kept as its name",
@@ -20,7 +7,6 @@ export const clauses = [
 export const matrix = { browsers: ["chromium", "webkit"], widths: [1280] };
 export const timeoutMs = 180000;
 
-/** The kit's wait before a Working pop-up would open (busy.js DOTS_MS). */
 const DOTS_MS = 3000;
 
 export async function setup() {
@@ -38,7 +24,7 @@ export async function run(ctx) {
         for (const k of Object.keys(localStorage))
           if (/-changelog-seen$/.test(k)) localStorage.setItem(k, "9.9.9");
       } catch {
-        /* none */
+        /* empty */
       }
       document.addEventListener("DOMContentLoaded", () => {
         const st = document.createElement("style");
@@ -69,8 +55,6 @@ export async function run(ctx) {
     const label = ((await btn.textContent()) ?? "").trim();
     const box0 = await btn.boundingBox();
 
-    // On the page's clock: when the click came, when the dots and the
-    // pop-up first showed.
     await p.evaluate(() => {
       const w = window;
       w.g699 = { click: null, dots: null, popup: null, state: null };
@@ -116,7 +100,6 @@ export async function run(ctx) {
         !!b.querySelector(".bz-lbl") &&
         getComputedStyle(b.querySelector(".bz-lbl")).visibility !== "hidden",
     }));
-    // The accessible name, as a screen reader gets it.
     const byName = await p
       .getByRole("button", { name: label, exact: true })
       .count()
@@ -204,7 +187,6 @@ export function expect(cells) {
     sameSize(r) &&
     r.dotsMs != null &&
     r.dotsMs < 1000;
-  // A loaded runner fires the kit's timer late, never early.
   const popup = (r) =>
     r.popupSeen &&
     r.popupState === "noanswer" &&

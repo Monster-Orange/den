@@ -1,19 +1,3 @@
-/**
- * Live check for issue 609: an agent's attention marks reach the bell on a
- * loaded machine and around a web restart, and an unplaced caller's audit
- * row names its reason. One bed stub agent (gate609-calls) sends its real
- * hook events (ctx.agent: permissionRequest, then a tool run that clears
- * it) while this check keeps the CPUs busy; each wait must show in Den's
- * attention list, and the audit must hold no refusal of its own calls.
- *
- * The load is this check's own: busy node processes, stopped when the
- * calls end and again in teardown. The bed's web server is taken down
- * and brought back once (as gate/369.mjs does); teardown brings it up if
- * it isn't answering. The terminal host restart is not run here.
- *
- * Unit tests for the same paths: tests/unit/agents/attention-hook-609.test.ts,
- * tests/unit/server/token-binding-609.test.ts, tests/unit/agents/lost-marks-609.test.ts.
- */
 import { spawn } from "child_process";
 import * as os from "os";
 
@@ -27,13 +11,10 @@ export const clauses = [
 export const timeoutMs = 600000;
 
 const AGENT = "gate609-calls";
-/** Marks sent under load. */
 export const MARKS = 10;
-/** How long one mark may take to show (the hooks wait 20 s a try). */
 const MARK_MS = 60000;
 const tool = (i) => `Gate609Tool${i}`;
 
-/** ctx.api's answer as JSON, whether it gives a Response or the body. */
 async function body(r) {
   return r && typeof r.json === "function" ? r.json() : r;
 }
@@ -47,7 +28,6 @@ const answering = async (ctx) => {
   }
 };
 
-/** Busy node processes, one per two CPUs (at least two), until stopped. */
 function startLoad() {
   const n = Math.max(2, Math.floor(os.cpus().length / 2));
   const kids = [];
@@ -65,11 +45,10 @@ function stopLoad(kids) {
     try {
       k.kill("SIGKILL");
     } catch {
-      /* gone */
+      /* empty */
     }
 }
 
-/** The audit's agent-token rows for this agent since `since`. */
 export function tokenRows(audit, id, since) {
   return String(audit ?? "")
     .split("\n")
@@ -90,7 +69,6 @@ export function tokenRows(audit, id, since) {
     );
 }
 
-/** One mark: raise a permission wait, see it, clear it, see it go. */
 async function mark(ctx, a, name) {
   const t0 = Date.now();
   await a.permissionRequest(name);
@@ -138,7 +116,6 @@ export async function run(ctx, s) {
     s.load = null;
   }
 
-  // Around a web restart: a mark sent as soon as the server answers again.
   r.down = (await ctx.cli(["web", "down", "--json"]))?.code ?? null;
   r.downMs = await ctx.until(async () => !(await answering(ctx)), 30000);
   r.up = (await ctx.cli(["web", "up", "--no-open"]))?.code ?? null;
@@ -165,14 +142,12 @@ export async function teardown(ctx, s) {
     const a = await ctx.agent(AGENT);
     if (await a.state()) await a.remove();
   } catch {
-    /* none */
+    /* empty */
   }
 }
 
-/** Why a refusal row says it couldn't place the caller, or null. */
 const unplaced = (row) =>
   /couldn't place/.test(row.detail ?? "") ? row.detail : null;
-/** It names its reason: "(<reason>; pid …". */
 const named = (detail) =>
   /couldn't place \((the lookup timed out|the lookup failed|no matching connection|more than one matching connection|the lookup was still running|the caller had gone); pid/.test(
     detail,

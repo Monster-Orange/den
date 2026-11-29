@@ -1,21 +1,4 @@
 /* eslint-env browser */
-// gate/479.mjs: no start path runs a quarantined runtime copy (issue 479).
-// Setup starts two stub agents under this check's own names (gate479-*):
-// one left running, one stopped. It writes a stub CLI in a folder of its
-// own (gate479-*, under ctx.evidenceDir, else the OS temp dir; never the
-// bed's folder or Den's state folder) that only logs that it ran
-// and prints a version, pins the agents' runtime to it for their project
-// (POST /api/agents/runtimes/<id>/path, as Settings' Use this does), then
-// marks that one file with com.apple.quarantine (xattr -w, on nothing
-// else). Restart of the running agent, through the route the page uses,
-// must refuse before it stops anything: Den's own agent list says it runs,
-// in the same session, right after and 4 s later (never the handle's
-// running(), which resumes an agent). Per cell, through the page as a
-// person uses it: the Start dialog says why, shows the path with Copy
-// path and keeps Start off; the stopped agent's Resume refuses and offers
-// Open Settings › Runtimes, which opens at the runtime's row. The stub
-// must never have run, and the attribute is still there. Teardown puts the
-// project's pin back, removes the agents and the folder. macOS only.
 import { execFileSync } from "child_process";
 import * as fs from "fs";
 import * as os from "os";
@@ -33,18 +16,12 @@ export const matrix = { browsers: ["chromium", "webkit"], widths: [1280, 390] };
 export const timeoutMs = 240000;
 
 const QUARANTINE = "com.apple.quarantine";
-// DEN_GATE_XATTR: another xattr to use (this check's unit test, off macOS).
 const XATTR = process.env.DEN_GATE_XATTR || "/usr/bin/xattr";
 
 const canQuarantine = () =>
   !!process.env.DEN_GATE_XATTR ||
   (process.platform === "darwin" && fs.existsSync(XATTR));
 
-/**
- * A folder of this check's own for its stub: under the harness's evidence
- * folder (ctx.evidenceDir), else the OS temp dir. Never the bed's folder
- * or Den's state folder.
- */
 function stubFolder(ctx, prefix) {
   const e = ctx.evidenceDir;
   const base =
@@ -57,11 +34,6 @@ function stubFolder(ctx, prefix) {
   return fs.mkdtempSync(path.join(base, prefix));
 }
 
-/**
- * Agent `id`'s row in project `ws`, as Den lists it (GET
- * /api/workspaces/<ws>/agents; asking starts nothing): its state and the
- * session it runs in. Null when it isn't listed or Den didn't answer.
- */
 async function agentRow(ctx, ws, id) {
   try {
     const r = await ctx.api(`/api/workspaces/${encodeURIComponent(ws)}/agents`);
@@ -78,7 +50,6 @@ async function agentRow(ctx, ws, id) {
   }
 }
 
-/** The same session: by its id, else (no id listed) by when it started. */
 const sameSession = (a, b) =>
   !!a &&
   !!b &&
@@ -86,11 +57,9 @@ const sameSession = (a, b) =>
     ? a.session === b.session
     : a.startedAt !== null && a.startedAt === b.startedAt);
 
-/** A runtimes answer, as a list (the route answers a list or { runtimes }). */
 const listOf = (v) =>
   Array.isArray(v) ? v : Array.isArray(v?.runtimes) ? v.runtimes : [];
 
-/** A fetch answer's body as JSON (ctx.fetch keeps it as text or JSON). */
 function bodyOf(r) {
   const b = r?.body;
   if (b && typeof b === "object") return b;
@@ -108,7 +77,6 @@ const postJson = (ctx, p, body) =>
     body: JSON.stringify(body),
   });
 
-/** Runtime `id`'s row for project `ws`, or null. */
 async function runtimeRow(ctx, ws, id) {
   try {
     const r = await ctx.api(
@@ -121,7 +89,6 @@ async function runtimeRow(ctx, ws, id) {
   }
 }
 
-/** Whether file `f` still carries the quarantine attribute. */
 function marked(f) {
   try {
     execFileSync(XATTR, ["-p", QUARANTINE, f], { stdio: "ignore" });
@@ -131,7 +98,6 @@ function marked(f) {
   }
 }
 
-/** The stub's own log: every time anything ran it. */
 function ranLines(log) {
   try {
     return fs.readFileSync(log, "utf-8").split("\n").filter(Boolean);
@@ -140,7 +106,6 @@ function ranLines(log) {
   }
 }
 
-/** A stub under this check's name, started and running; recorded for teardown. */
 async function stub(ctx, state, role) {
   const name = `gate479-${role}-${state.tag}`;
   const ctl = await ctx.agent(name);
@@ -181,14 +146,12 @@ export async function setup(ctx) {
     const rt = rec.runtime;
     const ws = rec.workspace;
     const before = await runtimeRow(ctx, ws, rt);
-    // The project's own pin, to put back (null: none, the search decided).
     const prev = before?.source === "workspace" ? (before.path ?? null) : null;
     const bin = before?.path ? path.basename(before.path) : rt;
     const dir = stubFolder(ctx, "gate479-");
     state.dir = dir;
     const file = path.join(dir, bin);
     const log = path.join(dir, "runs.log");
-    // Prints a version line every catalog runtime's identity matches.
     fs.writeFileSync(
       file,
       `#!/bin/sh\necho "$0 $*" >> '${log}'\necho "9.9.9 (Claude Code) codex gemini grok, a stub of this check"\n`,
@@ -213,7 +176,6 @@ export async function setup(ctx) {
         `pinning ${rt} to the stub for ${ws}: HTTP ${pin.status} ${JSON.stringify(bodyOf(pin)).slice(0, 200)}`,
       );
     state.pinned = true;
-    // Its version was asked to check it; only what runs from here counts.
     fs.writeFileSync(log, "");
     execFileSync(XATTR, ["-w", QUARANTINE, "0081;00000000;gate479;", file]);
     const row = await runtimeRow(ctx, ws, rt);
@@ -222,9 +184,6 @@ export async function setup(ctx) {
       quarantined: row?.quarantined === true,
     };
 
-    // Restart, as the page asks it (POST …/restart { when: "now" }). Whether
-    // the agent still runs is Den's own row, read with no side effect: never
-    // the handle's running(), which resumes an agent that isn't running.
     const was = await agentRow(ctx, ws, a.id);
     const r = await postJson(
       ctx,
@@ -250,7 +209,6 @@ export async function setup(ctx) {
   return state;
 }
 
-/** The Start dialog, as a person opens it, for the agents' project and runtime. */
 async function startDialog(ctx, page, s) {
   const out = { shown: false, path: null, copy: 0, copied: null, goOff: null };
   await ctx.goto(page, "/agents");
@@ -284,12 +242,9 @@ async function startDialog(ctx, page, s) {
   return out;
 }
 
-/** The stopped agent's Resume (or Start fresh), then the pop-up's one action. */
 async function resume(ctx, page, s) {
   const out = { button: false, href: null, said: null, row: false };
   await ctx.goto(page, "/agents");
-  // Stopped agents sit in the "Stopped (n)" fold, closed when it holds more
-  // than 3 (or as a person left it). Open it as a person does: its summary.
   const fold = page.locator("#agl details[data-stopped]").first();
   await fold.waitFor({ state: "attached", timeout: 15000 }).catch(() => {});
   out.fold = (await fold.count()) > 0;
@@ -306,8 +261,6 @@ async function resume(ctx, page, s) {
     .waitFor({ timeout: 15000 })
     .then(() => true)
     .catch(() => false);
-  // On the page but not shown (a fold still closed): say so, never wait on
-  // a click a person couldn't make.
   if (!shown) {
     out.hidden = (await btn.count()) > 0;
     return out;
@@ -368,12 +321,10 @@ export async function teardown(ctx, state) {
       await a.ctl.stop?.();
       await (a.ctl.remove ?? a.ctl.dispose ?? a.ctl.close)?.call(a.ctl);
     } catch {
-      /* best effort */
+      /* empty */
     }
   }
   const dir = state?.dir;
-  // Only the folder this check made (named gate479-): the quarantined stub
-  // first, then the folder with its log.
   if (dir && path.basename(dir).startsWith("gate479-") && fs.existsSync(dir)) {
     if (state.file && path.dirname(state.file) === dir)
       fs.rmSync(state.file, { force: true });
@@ -381,7 +332,6 @@ export async function teardown(ctx, state) {
   }
 }
 
-/** One cell's rows. */
 function rows(r, cell) {
   const c = (k, row) => ({ clause: clauses[k], ...row });
   if (r?.skip)
