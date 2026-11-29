@@ -1,14 +1,5 @@
-/**
- * Issue 172 S2: __DEN_TITLE__'s service worker, for alerts outside the
- * bell on a phone or with every tab closed. It does one thing: a push
- * (web-push.ts, encrypted for this device) shows as a notification, and a
- * click opens its page in a __DEN_TITLE__ tab, or a new one. It caches
- * nothing and serves no page. A classic script (no imports), at the root
- * so its scope is the whole site.
- */
 /* eslint-disable no-restricted-globals */
 
-/** Only this site's own pages. */
 function pageOf(link) {
   return typeof link === "string" && /^\/(?!\/)/.test(link) ? link : "/agents";
 }

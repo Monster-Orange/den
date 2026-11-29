@@ -1,32 +1,8 @@
-/**
- * Issue 103: a composer for one agent, shared by the Agents page (a deep
- * link's /p/<project>/agents/<id>?context=<url>) and the embedded agent
- * pane. What is written here stays here until the person presses Send:
- * nothing reaches the agent before.
- *
- *   makeComposer({ t, name, send, onClose?, holds? })  → { el, setText,
- *                                                 focus, text, addContext,
- *                                                 contexts }
- *     send({ text, context?, button })  resolves when the agent has it;
- *                      rejects with an Error whose message is shown.
- *                      button is Send, for the kit's dots (issue 698)
- *     holds            send holds Send with the kit's dots, so the line
- *                      under the box doesn't say Sending… too
- *     addContext({ url, title, text })  a page shared with the message
- *                      (issue 103's "share this page"): a chip above the
- *                      box, with Remove. The same URL again replaces it.
- *                      It goes with the next Send, then the chips clear
- *
- * Every word is the page's catalog (`t`). Text is only ever set as text
- * (textContent, value), never as HTML.
- */
 
 import { focusWhenFree } from "/kit/dialog.js";
 
-/** The most pages one message carries (shared-page.ts MAX_SHARED). */
 export const MAX_SHARED = 5;
 
-/** The composer's element and its controls. */
 export function makeComposer({ t, name, send, onClose, holds = false }) {
   const el = document.createElement("form");
   el.className = "agc";
@@ -36,7 +12,6 @@ export function makeComposer({ t, name, send, onClose, holds = false }) {
   chips.className = "agc-chips";
   chips.hidden = true;
   chips.setAttribute("aria-label", t("agc.shared"));
-  /** The shared pages, in order: { url, title, text }. */
   let shared = [];
   const paintChips = () => {
     chips.replaceChildren();
@@ -114,7 +89,6 @@ export function makeComposer({ t, name, send, onClose, holds = false }) {
     }
     busy = true;
     sendBtn.disabled = true;
-    // Issue 698: held with the kit's dots, Send says it; else this line.
     say(holds ? "" : t("agc.sending"));
     try {
       const context = shared.map(({ url, title, text: words }) => ({
@@ -138,7 +112,6 @@ export function makeComposer({ t, name, send, onClose, holds = false }) {
       sendBtn.disabled = false;
     }
   });
-  // ⌘/Ctrl+Enter sends; a plain Enter is a new line.
   ta.addEventListener("keydown", (e) => {
     if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && !e.isComposing) {
       e.preventDefault();
@@ -165,7 +138,6 @@ export function makeComposer({ t, name, send, onClose, holds = false }) {
     contexts: () => shared.map((p) => ({ ...p })),
     focus() {
       ta.setSelectionRange(ta.value.length, ta.value.length);
-      // Issue 793: under an open pop-up (What's new), once it closes.
       focusWhenFree(ta);
     },
   };

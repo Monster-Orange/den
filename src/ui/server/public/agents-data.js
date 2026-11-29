@@ -8,7 +8,6 @@ import { inStopped } from "/agents-rows.js";
 import { connect } from "/agents-term.js";
 import { urlWorkspace, viewWorkspaces, writeUrl } from "/agents-url.js";
 
-/** 0.4.45: the projects' names changed: everything that says them. */
 function repaintNames() {
   st.scopeLabel = scopeLabelFor(viewWorkspaces());
   paintList();
@@ -18,10 +17,6 @@ function repaintNames() {
   if (strip) paintTabs(strip);
 }
 
-/**
- * den#156: the list again, then the next one, always: an answer that never
- * comes (a host that doesn't answer) can't stop the list for good.
- */
 async function refresh() {
   clearTimeout(st.timer);
   let listed = false;
@@ -33,14 +28,11 @@ async function refresh() {
   }
 }
 
-/** den#156: until a list says otherwise (agents_list.refresh_timeout_seconds). */
 const LIST_WAIT_S = 15;
 
 async function refreshOnce() {
   try {
     const ws = urlWorkspace();
-    // den#156: a list that doesn't come in time is a problem the page
-    // says out loud (paintList), not a wait that holds it.
     const ac = new AbortController();
     const wait = setTimeout(
       () => ac.abort(),
@@ -58,16 +50,12 @@ async function refreshOnce() {
     } finally {
       clearTimeout(wait);
     }
-    // 0.4.45: the projects' names (a rename in Hub shows here within
-    // 30 s of reaching this install). The first list waits for them, so
-    // nothing paints a slug first.
     if (!st.projectsAt || Date.now() - st.projectsAt > 30_000) {
       st.projectsAt = Date.now();
       const names = fetch("/api/workspaces", { headers: { accept: "json" } })
         .then((x) => (x.ok ? x.json() : null))
         .then((d) => {
           if (!d) return false;
-          // Issue 168: a colour change repaints too, not only a name.
           const key = (x) =>
             JSON.stringify([x?.workspaces ?? null, x?.projectColours ?? null]);
           const was = key(st.projects);
@@ -75,7 +63,6 @@ async function refreshOnce() {
           return key(d) !== was;
         })
         .catch(() => false);
-      // At most 3 s: a slow answer paints the slugs, then the names.
       if (!st.projects)
         await Promise.race([
           names.then((changed) => {
@@ -88,7 +75,6 @@ async function refreshOnce() {
           if (changed) repaintNames();
         });
     }
-    // Issue 750: Hub's groups, now and then (Den keeps its own copy too).
     if (!st.groupsAt || Date.now() - st.groupsAt > GROUPS_EVERY_MS)
       void loadGroups();
     if (r.status === 401) {
@@ -96,14 +82,13 @@ async function refreshOnce() {
     } else if (r.ok) {
       st.data = await r.json();
       st.signedOut = false;
-      // den#156: the host didn't answer (or couldn't be reached): say so.
       st.hostDown = !!st.data?.hostError;
       if (typeof st.data?.refreshTimeoutSeconds === "number")
         st.listWaitS = st.data.refreshTimeoutSeconds;
       toastAutoRelaunches(st.data?.sessions ?? []);
     }
   } catch {
-    /* the last list stays; the next ask may answer */
+    /* empty */
   }
   st.loadFailed = !st.data && !st.signedOut;
   followAgents();
@@ -125,7 +110,6 @@ async function refreshOnce() {
   paintList();
   paintSub();
   for (const p of st.panes.values()) {
-    // D66: each pane keeps its soft newline for when its row is gone.
     const seq = rowOf(p.id)?.softNewline;
     if (typeof seq === "string" && seq) p.softNewline = seq;
     paintBar(p);
@@ -136,8 +120,6 @@ async function refreshOnce() {
 
 function nextRefresh(listed) {
   if (!st.root?.isConnected) return;
-  // A pane whose session just ended may have a new one soon (a persona
-  // change, a resume): look again every second for a while.
   const soon =
     Date.now() < (st.followUntil ?? 0) || (listed && !!st.data?.helpersPending);
   st.timer = setTimeout(
@@ -149,16 +131,10 @@ function nextRefresh(listed) {
   );
 }
 
-/** How often, and how long, the list is read after a pane's session ends. */
 const FOLLOW_MS = 1_000;
 
 const FOLLOW_FOR_MS = 15_000;
 
-/**
- * A pane follows its agent, not a session (AG-18): when the agent's
- * session changes (Change persona, Resume, a rotation), the pane moves to
- * the new one in the same slot, its scrollback kept.
- */
 function followAgents() {
   for (const p of [...st.panes.values()]) {
     const r = knowAgent(p);
@@ -176,12 +152,6 @@ function followAgents() {
   }
 }
 
-/**
- * Pane `p` notes its agent from its row, while the row is there; its row
- * goes when its session ends. Issue 202: a pane opened after a list read
- * learns it at once, not at the next read: a session ended before then
- * (Change persona) left the pane on the old one for good.
- */
 function knowAgent(p) {
   const r = rowOf(p.id);
   if (r?.kind === "agent" && r.agent) {
@@ -191,7 +161,6 @@ function knowAgent(p) {
   return r;
 }
 
-/** The pane's line for a resume that had nothing to continue (AG-14); kept, as noteLine's. */
 function freshLine(p) {
   noteLine(p, `\x1b[2m${t("ag.freshLine")}\x1b[0m\r\n`);
 }
@@ -207,10 +176,8 @@ function forgetPty(p) {
   delete p.el.dataset.ptyRows;
 }
 
-/** Move pane `p` to session row `row`, where it was. */
 function retarget(p, row) {
   const old = p.id;
-  // Another session: a connection of its own.
   p.conn?.stop();
   p.conn = null;
   p.sock = null;
