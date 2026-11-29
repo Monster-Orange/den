@@ -1,21 +1,3 @@
-/**
- * MODE-5 (0.4.46): this install's address (web.url, D80) as a page control,
- * Settings › Den's address, in place of `<cli> web url <address>`.
- *
- *   GET  /api/web-url          what is set ({url, confirmed, from}, or url null)
- *   POST /api/web-url {url}    a person's only: "Check and save". The
- *                              address must answer as this Den before it is
- *                              saved; else nothing changes and it says why
- *   GET  /api/web-url/probe?n= the check's other end: 204 for a token this
- *                              server just made, else 404. No sign-in (the
- *                              check comes in through the edge with no
- *                              cookie); it tells nothing else
- *
- * The check: the server makes a one-time token and asks the address for
- * it. Only this server holds it, so a 204 means the name reaches this Den
- * (another server, or the edge's "no route", never answers 204). A
- * loopback name is refused: the address is the one other machines reach.
- */
 import * as http from "http";
 import { randomBytes } from "crypto";
 import {
@@ -31,34 +13,16 @@ import {
 
 export { isLoopbackName };
 
-/** The path an alias made the address takes, in its activity row. */
 export const ADOPT_PATH = "make-alias-the-address";
 
-/** What adoptAllowed weighs: the request, as the guard saw it. */
 export interface AdoptCaller {
-  /** An agent's token or actor header. */
   agent: boolean;
-  /** The person token (`<cli>` in the owner's own terminal). */
   personToken: boolean;
-  /** Beyond this machine (the guard's `beyond`). */
   beyond: boolean;
-  /** The browser's live session, how it was made and as whom. */
   session: { via?: string; login?: string } | null;
-  /** The owner's GitHub login (web-owner.json, else web.owner_github). */
   ownerLogin: string | null;
 }
 
-/**
- * Issue 666: who may make an alias this install's address. Only the owner:
- *  - the person token: a CLI in the owner's own terminal;
- *  - a signed-in browser on this machine (the edge or loopback places it
- *    here; its session came from the owner's `web up` or `web login`);
- *  - a GitHub sign-in as the owner's own login, from anywhere;
- *  - a browser the owner let in from their terminal: a device code
- *    (`web approve`) or a sign-in link (`web login`), the fallback.
- * Never an agent, a browser with no session, another GitHub account, or
- * an org member's claim: a stranger on the network has none of these.
- */
 export function adoptAllowed(
   c: AdoptCaller,
 ): { ok: true; how: string } | { ok: false; why: string } {
@@ -85,12 +49,6 @@ export function adoptAllowed(
   return no;
 }
 
-/**
- * Issue 666: the alias to offer as the address, or null. On an alias
- * whose name isn't web.url, while web.url is unset, loopback, unconfirmed
- * or not working: that alias. Elsewhere (on this machine), while web.url
- * is unset or loopback: the first alias.
- */
 export function offeredAlias(
   w: WebUrl | null,
   here: string | null,
@@ -104,41 +62,25 @@ export function offeredAlias(
 }
 
 export interface WebUrlRouteDeps {
-  /** An agent's request (its token or actor header): never sets it. */
   isAgent: (req: http.IncomingMessage) => boolean;
   read: () => WebUrl | null;
-  /** Save it; `how` is for its activity row (issue 666). */
   set: (url: string, how?: WebUrlChange) => string;
-  /** Who the request is, for the activity row (its principal). */
   who?: (req: http.IncomingMessage) => string | undefined;
-  /**
-   * Issue 666: this install's edge aliases that may be its address
-   * (aliasCandidates of the edge routes to this server).
-   */
   aliases?: () => string[];
-  /**
-   * The alias this request came in on: through the edge with its proof,
-   * over https, on one of `aliases`. Null otherwise.
-   */
   here?: (req: http.IncomingMessage) => string | null;
-  /** Whether web.url works as Den's named https address now. */
   works?: () => boolean;
-  /** Whether the request is the owner's (adoptAllowed), and who. */
   owner?: (
     req: http.IncomingMessage,
   ) => { ok: true; who: string } | { ok: false; why: string };
-  /** GET `url`; its status, or why there was none. */
   ping: (
     url: string,
     timeoutMs: number,
   ) => Promise<{ status?: number; error?: string }>;
-  /** web.url_check_seconds: how long the check waits (10). */
   checkMs: () => number;
   readBody: (req: http.IncomingMessage) => Promise<string>;
   sendJson: (res: http.ServerResponse, body: unknown, status?: number) => void;
 }
 
-/** Tokens the check made, each good for a minute. */
 const tokens = new Map<string, number>();
 const TOKEN_MS = 60_000;
 
@@ -150,7 +92,6 @@ function newToken(): string {
   return t;
 }
 
-/** Whether `url` answers as this Den; else why not, in words. */
 export async function checkAnswers(
   url: string,
   d: Pick<WebUrlRouteDeps, "ping" | "checkMs">,
@@ -262,12 +203,6 @@ export function handleWebUrlRoutes(
   return true;
 }
 
-/**
- * POST /api/web-url/adopt {url}: issue 666's "Make <alias> this Den's
- * address". The url must be one of this install's own aliases (never a
- * name the caller makes up), the caller the owner (adoptAllowed), and the
- * alias must answer as this Den, as Check and save asks.
- */
 async function adopt(
   req: http.IncomingMessage,
   res: http.ServerResponse,

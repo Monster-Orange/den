@@ -1,26 +1,3 @@
-/**
- * Issue 415: who can see a report. Each Report destination is public,
- * private or internal on GitHub; the Report form says so (the kit's pill
- * and the line above Send).
- *
- * Read through the GitHub access Report already files with, the person's
- * `gh`: `gh api repos/<owner>/<name>` → `visibility` (else `private`). No
- * new scope: reading a repo you can file in needs none. When `gh` can't say
- * (no sign-in, a failure, no answer), GitHub's tokenless answer is the
- * fallback: only a 200 with `private: false` is public. A tokenless 404 is
- * private, gone or renamed, so it stays unknown, as does any other status,
- * a rate limit or a timeout (feedback.visibility_timeout_seconds).
- * Unknown is said as unknown, never as public: the form then shows "not
- * known" with the caution kept.
- *
- * A real answer is kept per repo, in memory and in
- * <state>/report-visibility.json, for feedback.visibility_cache_hours
- * (24). An unknown answer or a failure is held only feedback.visibility_retry_seconds (60, so repeated opens
- * don't storm GitHub; 0: asked again on every open), then asked again: one blip never labels a private repo public
- * for the hours kept. A lookup never holds GET /api/report past
- * feedback.visibility_timeout_seconds (3): one still running keeps going
- * and fills the cache for the next open. One lookup per repo at a time.
- */
 import * as fs from "fs";
 import * as path from "path";
 import { writeFileAtomic } from "../../shared/atomic-write.js";
@@ -31,21 +8,14 @@ export type RepoVisibility = "public" | "private" | "internal";
 interface Entry {
   v: RepoVisibility | null;
   at: number;
-  /** "anon": learned with no sign-in (a sign-in asks again at once). */
   by?: "anon";
 }
 
-/** GitHub's tokenless answer for a repo: "public", or null (not known). */
 export type PublicLookup = (
   repo: string,
   timeoutMs: number,
 ) => Promise<"public" | null>;
 
-/**
- * GitHub's REST API without a token (60 calls an hour per address, so it
- * is only the fallback, and its answer is kept like any other): a 200 with
- * `private: false` is public; anything else, null.
- */
 export function publicRepoVisibility(
   apiBase: string,
   fetchFn: typeof fetch = fetch,
@@ -68,7 +38,6 @@ export function publicRepoVisibility(
 
 const FILE = "report-visibility.json";
 
-/** GitHub's answer for a repo → its visibility, or null when it doesn't say. */
 export function visibilityOf(stdout: string): RepoVisibility | null {
   let j: unknown;
   try {
@@ -89,7 +58,6 @@ export function visibilityOf(stdout: string): RepoVisibility | null {
   return null;
 }
 
-/** One state directory's cache: memory, backed by its file. */
 class Cache {
   private mem = new Map<string, Entry>();
   private running = new Map<string, Promise<Entry>>();
@@ -109,7 +77,7 @@ class Cache {
             ...(e.by === "anon" ? { by: "anon" as const } : {}),
           });
     } catch {
-      // No file yet, or an unreadable one: every repo is looked up.
+      /* empty */
     }
   }
 
@@ -121,7 +89,7 @@ class Cache {
         JSON.stringify(Object.fromEntries(this.mem)),
       );
     } catch {
-      // Memory still has it; the file is only for the next start.
+      /* empty */
     }
   }
 
@@ -136,7 +104,6 @@ class Cache {
     if (r) return r;
     const p = (async () => {
       let v: RepoVisibility | null = null;
-      // The person's sign-in first; GitHub's tokenless answer after.
       if (gh)
         try {
           const res = await gh(["api", `repos/${repo}`]);
@@ -170,7 +137,6 @@ class Cache {
     await Promise.all(
       repos.map(async (repo) => {
         const e = this.mem.get(repo);
-        // Not known with no sign-in, and now signed in: ask again at once.
         const stale = !!(e && !e.v && e.by === "anon" && o.gh);
         const keep = e?.v ? o.ttlMs : Math.min(o.ttlMs, o.retryMs);
         if (e && !stale && o.now() - e.at < keep) {
@@ -187,7 +153,6 @@ class Cache {
           late,
         ]);
         clearTimeout(timer);
-        // Past the wait: what was kept before (even stale), else unknown.
         out[repo] = got ? got.v : (e?.v ?? null);
       }),
     );
@@ -197,21 +162,14 @@ class Cache {
 
 const CACHES = new Map<string, Cache>();
 
-/**
- * Each repo's visibility (null: unknown), from the cache when it is
- * younger than `ttlMs`, else looked up, waiting at most `timeoutMs`.
- * `gh` null: no sign-in, so only `anon` (GitHub's tokenless answer) asks.
- */
 export function repoVisibilities(
   stateDir: string,
   repos: string[],
   o: {
     gh: ((args: string[]) => Promise<GhResult>) | null;
-    /** GitHub's tokenless answer, the fallback (none: not asked). */
     anon?: PublicLookup;
     ttlMs: number;
     timeoutMs: number;
-    /** How long an unknown answer or a failure is held. */
     retryMs: number;
     now?: () => number;
   },

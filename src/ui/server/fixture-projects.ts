@@ -1,20 +1,5 @@
-/**
- * Issue 1215: what a test install's fixture person (a live check) may do
- * with projects. It may create one, and activate, deactivate and delete
- * the projects it made, through the existing routes (workspace-routes.ts).
- * Nothing else in the project family, no project it didn't make, no
- * clean-up of clones, never with an agent's claim on its session, and
- * never on an install that isn't a test install. Agents' tokens are
- * refused these routes everywhere (request-guard.ts AGENT_PERSON_WRITES).
- *
- * A project is its own only when its record carries `fixture_made: true`,
- * which only the server's fixture create writes (createWorkspace's
- * fixtureMade option): a seed, a person's create, the CLI or a hand edit
- * never does, so a name it once used is never its own again.
- */
 import { FIXTURE_LABEL } from "../../shared/fixture-person.js";
 
-/** An act on a project, as the routes name it. */
 export type FixtureProjectOp =
   | "create"
   | "activate"
@@ -25,22 +10,16 @@ export type FixtureProjectOp =
   | "rename";
 
 export interface FixtureProjectAsk {
-  /** The install is a bound test install now (testInstallNow()). */
   testInstall: boolean;
-  /** An agent's claim (x-den-actor) is on the fixture session. */
   claimed: boolean;
   op: FixtureProjectOp;
-  /** The project's slug (for create: the slug it would get). */
   slug: string;
-  /** The project's record carries the fixture person's marker. */
   fixtureMade: boolean;
-  /** Delete's clean-up flags. */
   flags?: {
     cleanupDirectory?: boolean;
     cleanupDev?: boolean;
     cleanupDen?: boolean;
   };
-  /** Delete's agents choice. */
   agents?: string;
 }
 
@@ -57,7 +36,6 @@ const ALLOWED: ReadonlySet<FixtureProjectOp> = new Set([
   "delete",
 ]);
 
-/** Why the fixture person may not do this, or null when it may. */
 export function fixtureProjectRefusal(
   a: FixtureProjectAsk,
 ): FixtureProjectRefusal | null {
@@ -104,11 +82,6 @@ export function fixtureProjectRefusal(
 
 let testInstallNow: () => boolean = () => false;
 
-/**
- * Whether the install is a bound test install now. The server sets it
- * (index.ts testInstallNow); until then, no: every fixture project act is
- * refused.
- */
 export function fixtureTestInstall(): boolean {
   try {
     return testInstallNow();
@@ -117,7 +90,6 @@ export function fixtureTestInstall(): boolean {
   }
 }
 
-/** The server's test-install check (index.ts). */
 export function setFixtureTestInstall(fn: () => boolean): void {
   testInstallNow = fn;
 }

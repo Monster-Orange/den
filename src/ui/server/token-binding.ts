@@ -1,23 +1,3 @@
-/**
- * #70 (SEC-3 T8): an agent's token counts only from its own agent's
- * processes. A same-user process can read another agent's token (ps once
- * showed it in the environment; a 0600 file is readable by the same user
- * too), so the token alone never proves the caller. The server finds the
- * process on the other end of the request's loopback connection and asks
- * whether it runs inside the token's session (the session's own pid, as
- * the session host recorded it). From anywhere else, even with the right
- * token: refused, and audited.
- *
- * One lookup per connection: keep-alive requests reuse it. Issue 242: it
- * starts when the connection arrives (watchPeer, the server's
- * "connection" event) and never holds the event loop, so a busy Den or a
- * caller that gives up soon can't outrun it. An agent's request waits for
- * it (peerSettled, agents.token_peer_wait_ms) before its token is judged.
- *
- * Issue 609: a caller Den can't place says why (PeerMiss), and one that
- * had already closed its connection is "gone": still refused, but nothing
- * is there to answer, so it is audited apart from a live agent's refusal.
- */
 import type * as http from "http";
 import type { Socket } from "net";
 import {
@@ -40,63 +20,36 @@ import {
   NOT_LOOPBACK,
 } from "../../shared/person-here.js";
 
-/** ok: from the agent's own processes; elsewhere: proved not; unknown: couldn't tell. */
 export type TokenCaller = "ok" | "elsewhere" | "unknown";
 
-/**
- * Issue 609: why a caller wasn't placed: the lookup's own reason, or
- * waiting (the request's wait ended while it ran), or gone (the caller
- * closed its connection before it was placed).
- */
 export type PeerMiss = LookupMiss | "waiting" | "gone";
 
-/**
- * Issue 1131: several, with each process's line of parents when the lookup
- * had them (two processes on one connection: a helper and its parent).
- */
 type PeerAnswer = number | null | { miss: LookupMiss; lines?: number[][] };
 
 export interface BindingDeps {
-  /**
-   * The caller's pid from its port and the server's own (issue 196), now
-   * or later; or why there is none. Given, the session check is `descends`.
-   */
   peer?: (port: number, to: number) => PeerAnswer | Promise<PeerAnswer>;
   descends?: (pid: number, root: number) => boolean;
 }
 
 interface Peer {
-  /** undefined: still looking. */
   pid?: number | null;
-  /** The caller and its parents when it was found (the real lookup). */
   line?: number[];
-  /** Issue 609: why it wasn't found. */
   miss?: LookupMiss;
-  /** Issue 609: the caller closed its end. */
   gone?: boolean;
-  /** Issue 1131: several processes on the connection, each one's line. */
   several?: number[][];
-  /** Issue 1131: one more try of the lookup (peerSettled's retry). */
   again?: () => Promise<void>;
   done: Promise<void>;
 }
 
 const PEERS = new WeakMap<Socket, Peer>();
 
-/**
- * Start finding the process on the other end of `sock` (loopback only;
- * once per connection). Called as the connection arrives.
- */
 export function watchPeer(sock: Socket, d: BindingDeps = {}): void {
   if (!sock || PEERS.has(sock) || !isLoopbackAddress(sock.remoteAddress))
     return;
-  // Both ends: a client port alone can be shared with another loopback
-  // connection (Linux reuses it per destination), which reads as no pid.
   const from = sock.remotePort ?? 0;
   const to = sock.localPort ?? 0;
   const peer: Peer = { done: Promise.resolve() };
   PEERS.set(sock, peer);
-  // Issue 609: the caller's end closing (it gave up, or finished).
   const gone = () => {
     peer.gone = true;
   };
@@ -111,7 +64,6 @@ export function watchPeer(sock: Socket, d: BindingDeps = {}): void {
         peer.several = v.lines;
     }
   };
-  // One try: the fake's answer, or the real lookup's (with its line).
   const once = async (): Promise<PeerAnswer> => {
     if (d.peer) {
       try {
@@ -131,7 +83,6 @@ export function watchPeer(sock: Socket, d: BindingDeps = {}): void {
       return { miss: "failed" };
     }
   };
-  // Issue 1131: an agent's request may ask for another try (peerSettled).
   peer.again = async () => answer(await once());
   if (d.peer) {
     let v: PeerAnswer | Promise<PeerAnswer>;
@@ -148,11 +99,6 @@ export function watchPeer(sock: Socket, d: BindingDeps = {}): void {
   peer.done = once().then(answer, () => answer({ miss: "failed" }));
 }
 
-/**
- * Issue 609: why this request's caller wasn't placed, or null when it
- * was (or isn't on loopback). A caller that closed its connection and
- * wasn't found: gone, whatever the lookup said.
- */
 export function callerMiss(req: http.IncomingMessage): PeerMiss | null {
   const sock = req.socket;
   if (!sock || !isLoopbackAddress(sock.remoteAddress)) return null;
@@ -164,10 +110,6 @@ export function callerMiss(req: http.IncomingMessage): PeerMiss | null {
   return peer.pid === undefined ? "waiting" : (peer.miss ?? "none");
 }
 
-/**
- * Wait, at most `waitMs`, for this request's caller to be found. Not on
- * loopback: at once.
- */
 export async function peerSettled(
   req: http.IncomingMessage,
   waitMs: number,
@@ -190,11 +132,6 @@ export async function peerSettled(
     ]).finally(() => clearTimeout(timer));
   };
   if (peer.pid === undefined) await within(peer.done, until - Date.now());
-  // Issue 1131: no connection found yet (a busy machine's lookup): try
-  // again within the same wait, backing off. Only an agent's request
-  // waits here, so other callers cost no extra lookups. A later answer is
-  // judged as a first one would be; a timeout, a failure or several is
-  // final.
   let pause = 50;
   while (
     peer.pid === null &&
@@ -209,7 +146,6 @@ export async function peerSettled(
     peer.pid = undefined;
     await within(peer.again(), until - Date.now());
     if (peer.pid === undefined) {
-      // The try outlived the wait: unplaced, as before.
       peer.pid = null;
       peer.miss = "none";
       break;
@@ -217,7 +153,6 @@ export async function peerSettled(
   }
 }
 
-/** The pid on the other end of this request's connection, once found. */
 export function callerPid(
   req: http.IncomingMessage,
   d: BindingDeps = {},
@@ -228,34 +163,20 @@ export function callerPid(
   return PEERS.get(sock)?.pid ?? null;
 }
 
-/**
- * Whether `req` comes from the session whose pid is `root`. Not on
- * loopback (the edge, another machine): elsewhere. A caller Den can't
- * find (yet), or no session pid: unknown (refused all the same).
- */
 export function tokenCaller(
   req: http.IncomingMessage,
   root: number | null,
   d: BindingDeps = {},
 ): TokenCaller {
   if (!isLoopbackAddress(req.socket?.remoteAddress)) return "elsewhere";
-  // A root of init (1) would hold every line on the machine (a bad or
-  // stale record): it places nothing.
   if (!root || root <= 1) return "unknown";
   const pid = callerPid(req, d);
   if (pid === null) return severalCaller(req, root, d);
   const line = PEERS.get(req.socket)?.line;
-  // Its parents as they were when it connected (it may be gone now).
   if (line && !d.descends && line.includes(root)) return "ok";
   return (d.descends ?? descendsFrom)(pid, root) ? "ok" : "elsewhere";
 }
 
-/**
- * Issue 1131: several processes on the agent's connection. Accepted only
- * when every one of them runs inside the agent's session (its root on each
- * line, or `descends` for each); one outside, or no lines: unknown, and
- * refused as before. Never wider than a single caller's check.
- */
 function severalCaller(
   req: http.IncomingMessage,
   root: number,
@@ -268,11 +189,6 @@ function severalCaller(
   return lines.every(inside) ? "ok" : "unknown";
 }
 
-/**
- * Issue 242: how long this request waits for its caller to be found
- * (peerSettled): `waitMs` for an agent's token with binding on; null for
- * anything else, which goes on at once, as before.
- */
 export function agentPeerWait(
   req: http.IncomingMessage,
   binding: { on: boolean; waitMs: number },
@@ -283,7 +199,6 @@ export function agentPeerWait(
   return m && m[1].startsWith(ACTOR_TOKEN_PREFIX) ? binding.waitMs : null;
 }
 
-/** Issue 609: each reason as the audit says it. */
 const MISS_WORDS: Record<PeerMiss, string> = {
   timeout: "the lookup timed out",
   failed: "the lookup failed",
@@ -293,11 +208,6 @@ const MISS_WORDS: Record<PeerMiss, string> = {
   gone: "the caller had gone",
 };
 
-/**
- * The audit detail of a refused agent token: both pids (issue 242), the
- * caller's and the agent's own (its session root), "?" for unknown; and,
- * for an unplaced caller, why (issue 609).
- */
 export function refusalDetail(o: {
   actor: string;
   from: Exclude<TokenCaller, "ok">;
@@ -315,11 +225,6 @@ export function refusalDetail(o: {
   return `${o.actor}'s token from ${where} (${why}pid ${o.caller ?? "?"}, agent pid ${o.root ?? "?"}): ${o.method} ${o.path}`;
 }
 
-/**
- * Sign-in: this request's caller and its parents up to init, whole: as
- * found when it connected when that line reached init, else read now.
- * Null when the caller wasn't placed or a parent can't be read.
- */
 export function callerLine(
   req: http.IncomingMessage,
   d: { line?: (pid: number) => number[] | null } = {},
@@ -332,19 +237,11 @@ export function callerLine(
   return (d.line ?? ((p: number) => parentLine(p)))(pid);
 }
 
-/**
- * Sign-in: why the server won't register a sign-in link or let a browser
- * in for this caller (the CLI's bearer), or null when it may. It must be
- * on loopback, placed, with a whole line that holds no running session's
- * root. Anything it can't tell refuses.
- */
 export function personCallerRefusal(o: {
   loopback: boolean;
-  /** It came through the edge, or Den can't tell (forwardedRequest). */
   forwarded?: boolean;
   line: number[] | null;
   roots: number[] | null;
-  /** Den's own processes (this server among them); null when unreadable. */
   den?: number[] | null;
 }): string | null {
   if (!o.loopback || o.forwarded) return NOT_LOOPBACK;
@@ -354,7 +251,6 @@ export function personCallerRefusal(o: {
   return o.line.some((p) => (o.den ?? []).includes(p)) ? IN_DEN : null;
 }
 
-/** Headers a proxy in front of Den adds: any of them, and it was forwarded. */
 const FORWARD_HEADERS = [
   "x-forwarded-for",
   "x-forwarded-host",
@@ -364,12 +260,6 @@ const FORWARD_HEADERS = [
   EDGE_PROOF_HEADER,
 ];
 
-/**
- * Sign-in: whether this request came through the edge (or any proxy), or
- * Den can't tell: its Host isn't one of this server's loopback names, or it
- * carries a forwarding header. The loopback peer is then the proxy, never
- * the caller.
- */
 export function forwardedRequest(
   req: http.IncomingMessage,
   ctx: Pick<GuardContext, "port" | "loopbackNames" | "edgeHosts" | "lanHosts">,

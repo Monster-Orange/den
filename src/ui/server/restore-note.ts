@@ -1,9 +1,3 @@
-/**
- * Issue 1225: the bell's item after a restart, once services.restore_on_boot
- * has run: how many services came back, and each one that didn't, with its
- * reason. One item (the same subject updates the unread one), in the
- * person's language through `msg`; `text` is the English.
- */
 import type { NotificationStore } from "../../shared/notifications.js";
 import {
   restoreSummary,

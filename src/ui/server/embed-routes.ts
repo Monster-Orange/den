@@ -1,40 +1,3 @@
-/**
- * Issue 103: the embedded agent pane, its routes.
- *
- *   GET  /embed/p/<project>/agents/<id>  the pane, for a frame. Only the
- *        origins in Settings › Embedding may frame it (frameHeaders:
- *        frame-ancestors); sign-in free, and it holds no data: it learns
- *        everything with its key.
- *   GET  /embed/connect?project=&agent=&origin=  beyond this computer, the
- *        frame has no cookie: this pop-up (a Den page, signed in) asks the
- *        person to allow the host, mints the key and hands it to the frame
- *        that opened it (postMessage to Den's own origin only).
- *   POST /api/embed/keys  { project, agent, origin }  a key for the frame,
- *        minted for the person (on this computer, or signed in): never an
- *        agent's. The origin must be on the list, exactly. 403
- *        origin_not_listed, 404 no_agent.
- *   POST /api/embed/say   { text, context? }, the key in X-Den-Embed-Key:
- *        typed into the key's agent, then Enter; each shared page after the
- *        text as quoted data from the key's origin (shared-page.ts). Sign-in and CSRF free: the key is
- *        the proof (a custom header, which no other site can send without
- *        Den's CORS, and Den has none). 401 bad_key / key_expired; 403
- *        origin_not_listed when the host was taken off the list since.
- *
- *        Issue 334: with an app key (embed-server-keys.ts) instead, from
- *        the web app's own server: the message is held by the delivery
- *        loop Hub's inbox uses and typed after the agent's turn, at its
- *        next start when it's stopped, never while it waits on its
- *        person, never mid-turn. 202 { queued: true }.
- *   GET  /api/embed/p/<project>/agents/<id>/state  issue 334: the agent's
- *        state for a web app's server, with its server key
- *        (embed-server-keys.ts) in X-Den-Embed-Key: running or not, and
- *        stopped, busy, idle or waiting (with what it waits on). The key's
- *        own agent only: another is 403 key_scope. 401 bad_key /
- *        key_revoked; 403 origin_not_listed.
- *
- * Every key mint and every message is audited (its length, never its text).
- * The embed key reaches nothing else (request-guard.ts, EMBED_KEY_ROUTES).
- */
 import { line, reviewLines } from "../../shared/review-lines.js";
 import type * as http from "http";
 import * as path from "path";
@@ -74,36 +37,24 @@ export interface EmbedDeps {
   agents(): AgentsResolved;
   stateDir(): string;
   publicDir: string;
-  /** A page from public/, filled as every page is, `fill` applied first. */
   servePage(
     res: http.ServerResponse,
     file: string,
     fill?: (html: string) => string,
   ): void;
-  /** The request's credential: an agent's (refused here), or a person's. */
   agentCaller(req: http.IncomingMessage): boolean;
   actor(req: http.IncomingMessage): Actor;
   principal(req: http.IncomingMessage): string | undefined;
-  /** Issue 334: the server keys (made in Settings › Embedding). */
   serverKeys(): ServerKeys;
-  /** Issue 334: whether the agent can take a message now (agent-ops). */
   inputState(id: string): Promise<"missing" | "stopped" | "busy" | "idle">;
-  /** Issue 334: what the agent waits on for its person, or null. */
   waitingOf(id: string): EmbedWaiting | null;
-  /**
-   * Issue 334: hold a relayed message in the delivery loop (typed after
-   * the agent's turn). False when the loop isn't running yet.
-   */
   relay(dv: Delivery): Promise<boolean>;
-  /** Issue 334: where an app key's reads are audited (a test's own). */
   appKeyUses?: AppKeyUseAudit;
 }
 
-/** The request's path, never its query (nothing a host sent in it). */
 const routeOf = (req: http.IncomingMessage) =>
   new URL(req.url ?? "/", "http://localhost").pathname.slice(0, 300);
 
-/** Issue 334: what an agent waits on (attention.ts, a held Allow, a pause). */
 export interface EmbedWaiting {
   why: string;
   what?: string;
@@ -112,7 +63,6 @@ export interface EmbedWaiting {
 
 export type EmbedAgentState = "stopped" | "busy" | "idle" | "waiting";
 
-/** Issue 334: what the state route says, from the input state and the wait. */
 export function embedStateView(
   input: "missing" | "stopped" | "busy" | "idle",
   waiting: EmbedWaiting | null,
@@ -123,7 +73,6 @@ export function embedStateView(
   return { running: true, state: input };
 }
 
-/** One store per server: keys live in memory only. */
 export const EMBED_KEYS = new EmbedKeys();
 
 const KEYS_BODY = 4 * 1024;
@@ -147,7 +96,6 @@ function fail(
   return true;
 }
 
-/** The project's own agent `id`, or null (another project's is none). */
 function agentOf(
   stateDir: string,
   project: unknown,
@@ -164,7 +112,6 @@ const nameOf = (rec: AgentRecord) =>
   rec.displayName ||
   (rec.persona && rec.persona !== rec.id ? rec.persona : rec.id);
 
-/** The pane's config, as JSON a <script type="application/json"> holds. */
 export function embedConfigJson(c: {
   project: string;
   agent: string;
@@ -202,7 +149,6 @@ export async function handleEmbedRoutes(
       project,
       agent,
       origins: set.origins,
-      // Issue 103: what a shared page may be (checked again on Send).
       limits: {
         context_max_bytes: set.context_max_kb * 1024,
         url_max_chars: set.url_max_chars,
@@ -239,11 +185,6 @@ export async function handleEmbedRoutes(
   return false;
 }
 
-/**
- * Issue 334: the server key in X-Den-Embed-Key, checked: still Den's, not
- * revoked, its origin still listed, and the request's Origin (a server
- * sends none) its own. Answers the refusal itself: null then.
- */
 function serverKeyOf(
   req: http.IncomingMessage,
   res: http.ServerResponse,
@@ -294,7 +235,6 @@ function serverKeyOf(
   return k;
 }
 
-/** Issue 334: how an app key's read ended. */
 export type AppKeyOutcome = "ok" | "refused";
 
 interface UseWindow {
@@ -306,15 +246,6 @@ interface UseWindow {
   count: number;
 }
 
-/**
- * Issue 334: an app key's state reads, audited. A read is a use: the
- * key's id, the route, when, and how it ended; never the key, never a
- * body. A polling app would flood the trail, so reads coalesce: one line
- * per key, route and outcome per window (Settings › Embedding,
- * embed.app_key_audit_window_seconds), with how many there were. A
- * window's line is written when it ends: at the next read after it, or
- * by the sweep (every window, on a timer that never holds the process).
- */
 export class AppKeyUseAudit {
   private readonly open = new Map<string, UseWindow>();
   private timer: NodeJS.Timeout | null = null;
@@ -331,7 +262,6 @@ export class AppKeyUseAudit {
         reason?: string;
       }) => void;
       now?: () => number;
-      /** False in a test: it sweeps by hand. */
       timers?: boolean;
     },
   ) {
@@ -349,11 +279,10 @@ export class AppKeyUseAudit {
           : {}),
       });
     } catch {
-      /* the trail's trouble never fails a read */
+      /* empty */
     }
   }
 
-  /** One read with `key` on `route`. */
   note(
     key: Pick<ServerKeyView, "id" | "project" | "origin">,
     route: string,
@@ -379,7 +308,6 @@ export class AppKeyUseAudit {
     this.arm();
   }
 
-  /** Write every window that has ended. */
   sweep(): void {
     const t = this.now();
     const ms = this.d.windowMs();
@@ -404,7 +332,6 @@ export class AppKeyUseAudit {
   }
 }
 
-/** One per server: the trail's lines for app-key reads. */
 const APP_KEY_USES = new AppKeyUseAudit({
   windowMs: () =>
     embedSettings(readUserConfig()).app_key_audit_window_seconds * 1000,
@@ -532,7 +459,6 @@ async function mintKey(
     key,
     expiresAt: new Date(expiresAt).toISOString(),
     agent: { id: rec.id, project: rec.workspace, name: nameOf(rec) },
-    // What a shared page may be (den:context), checked again on Send.
     limits: {
       context_max_bytes: s.context_max_kb * 1024,
       url_max_chars: s.url_max_chars,
@@ -616,11 +542,6 @@ async function say(
   return true;
 }
 
-/**
- * Issue 334: a web app's server relays its person's message (they pressed
- * Send in the app's own page). Held by the delivery loop, never typed
- * mid-turn. Audited with its length, never its text.
- */
 async function relaySay(
   req: http.IncomingMessage,
   res: http.ServerResponse,
@@ -694,7 +615,6 @@ async function relaySay(
   return true;
 }
 
-/** Issue 334: what the app-key held writes need. */
 export interface AppKeyDeps {
   settings(): EmbedSettings;
   stateDir(): string;
@@ -703,22 +623,14 @@ export interface AppKeyDeps {
 
 const LABEL_MAX = 80;
 
-/** A label: one line of plain text, or none. */
 function labelOf(v: unknown): string | undefined | null {
   if (v === undefined || v === null || v === "") return undefined;
   if (typeof v !== "string") return null;
-  // A one-line label: no control characters. Intentional.
   // eslint-disable-next-line no-control-regex
   const t = v.replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g, " ").trim();
   return t.length <= LABEL_MAX ? t || undefined : null;
 }
 
-/**
- * Issue 334: Settings › Embedding's app keys, as held writes: made and
- * revoked only on the person's own Allow (an agent never asks for one).
- * The new key is in the run's result under `once`: the decide route hands
- * it to the Allow's browser and then forgets it (approval-routes.ts).
- */
 export function appKeyOps(d: AppKeyDeps): {
   create: HeldOp;
   revoke: HeldOp;
@@ -838,11 +750,6 @@ export function appKeyOps(d: AppKeyDeps): {
   return { create, revoke };
 }
 
-/**
- * Issue 334: GET /api/embed/app-keys, the person's list (Settings ›
- * Embedding): each key's agent, origin, name, made, last used, revoked.
- * Never a key or its hash. An agent's token is refused (AGENT_FORBIDDEN).
- */
 export function handleAppKeyList(
   req: http.IncomingMessage,
   res: http.ServerResponse,

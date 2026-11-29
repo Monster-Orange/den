@@ -1,128 +1,3 @@
-/**
- * The writes ON-3 holds for the person (approval-routes.ts): each one's
- * check (the args turned into Den's own words, bad args refused before
- * anything waits) and its run. The runs are the existing code paths, not
- * copies:
- *
- *   workspace_create  the Workspaces page's create (workspaceCreateRefusal,
- *                     createWorkspace), then activates it: nothing an
- *                     agent calls activates a workspace, and service_try
- *                     needs an active one
- *   repo_add          `repo add --json` (repo-command.ts repoAdd), a local
- *                     folder inside home only, as manifest_draft reads; its
- *                     dry run is the Review
- *   service_try       `up` through the service runner, as
- *                     /api/service/exec and service_up run it
- *                     (lifecycle-exec.ts), until it is ready or exits;
- *                     an inactive workspace is activated first, on the
- *                     same Allow, and the Review says so
- *   hub_connect       #267: set, change or clear Hub's address
- *   hub_project_create issue 271: ask Hub for a new project to link a
- *                     project to (hub-create-routes.ts, the code Settings
- *                     runs); an owner decides it in Hub, Den links it
- *   hub_link          issue 647: link a project to an existing Hub project
- *                     by its id or slug, as `hub link` does
- *                     (hub-link-held.ts); one the connected Hub doesn't
- *                     list is refused before anyone is asked
- *   den_restart       SRV-1a: restart this Den's web server, in place
- *                     (server-restart.ts); the agent that asked is told
- *                     when it is back
- *   den_update        SRV-1b: install another Den version from npm and
- *                     restart on it (den-update.ts); a version that
- *                     doesn't come up is rolled back by itself
- *   agent_create      SRV-P1: start a new agent in a project, as
- *                     `agents start` does (agent-ops.ts checkAgentCreate,
- *                     createAgent); its mode the project's or stricter.
- *                     Any agent may ask: a project's agent for its own
- *                     project only, the server agent for any
- *   persona_create    SRV-P2: add a persona, as the Personas page's New
- *   persona_update    persona and edit do (agent-ops.ts); the Review has
- *                     the instructions in full. PSN-1: a project's agent
- *                     writes its project's personas (a repo's
- *                     .den/personas file); this machine's own, only Den's
- *                     own agent or a person
- *   agent_mode        issue 199: clear an agent's own mode, so it follows
- *                     its project's (agent-ops.ts checkAgentMode,
- *                     runAgentMode); a running one restarts after its turn
- *                     on the same conversation. The person's Allow only
- *   agent_sandbox_set issue 1328: turn one agent's sandbox off or on
- *                     (agents/sandbox-set.ts): only agents.<id>.sandbox in
- *                     user.yml; a running one restarts after its turn on
- *                     the same conversation. Off is the person's own Allow
- *   setting_change    issue 1371: change one setting in user.yml
- *   gate_settings_set issue 1395: change the gate's slot settings
- *                     (cli/setting-change.ts): only that key, a backup and
- *                     an audit line; a widening key is the person's own Allow
- *   repo_clone        SRV-P3: clone a repo into repos_root (repo-clone.ts),
- *                     for manifest_draft and repo_add (each its own Allow)
- *                     to take up; Den's own agent or a person asks, as the
- *                     folder is every project's
- *   den_pin_commit    #176: commit and push (or open a pull request for)
- *                     the distribution's new Den pin after a verified
- *                     self-update (pin-commit.ts). Den asks for it itself
- *                     when the approval policy says ask; routine
- *   den_sandbox_on    issue 936: agents.sandbox: on in user.yml, for the
- *                     agents that started before the sandbox. Den asks for
- *                     it itself; only the person's Allow runs it
- *   embed_key_create  issue 334: an app key for a web app's own server,
- *   embed_key_revoke  and its revoke (embed-routes.ts appKeyOps). A
- *                     person's own ask and Allow only; the key is shown
- *                     once, to the Allow's browser
- *   project_mcp_add   issue 335: one more HTTP MCP server for a project's
- *                     agents, its bearer a secrets.refs name (agent-ops.ts
- *                     checkProjectMcpAdd); always the person's own Allow
- *   project_mcp_remove issue 352: take one away, or change its url or
- *   project_mcp_update bearer reference (agent-ops.ts checkProjectMcpRemove,
- *                     checkProjectMcpUpdate); always the person's own Allow
- *   project_event_feed_add    issue 1480: add or remove one of a
- *   project_event_feed_remove project's app event feeds (agent-ops.ts
- *                     checkEventFeedAdd, checkEventFeedRemove); routine on
- *                     a personal install with Undo, Allow on a strict one
- *   verify_run        issue 208: a Verify run on a shared environment
- *                     (verify-routes.ts checkVerifyRun, runVerify); the
- *                     Review is the plan, each module with its mark. It
- *                     always asks the person (CRITICAL_HELD_ACTIONS)
- *   agent_import      issue 160: bring a conversation started outside Den
- *                     in as an agent of the asker's project (agent-ops.ts
- *                     importAgent). It asks by default (approval-policy.ts)
- *   approval_policy   issue 160: change the approval policy, the install's
- *                     (user.yml) or a project's (workspaces.yml). Always
- *                     the person's own Allow: only a person in the page
- *                     changes it without one
- *   pr_close          issue 160: close a stale or superseded pull request
- *                     after a Hub note, with a comment saying why (gh
- *                     pr close). Auto unless the repo is watched or pinned
- *   gate_runner_token_create
- *                     issue 621: a gate-only token for a CI runner VM
- *                     (gate-routes.ts gateRunnerTokenOp): it only asks
- *                     for, renews and gives back gate slots. Always the
- *                     person's own Allow; the token goes once to the asker
- *   gate_box_set      issue 625: add or replace a test box (gate-routes.ts
- *   gate_box_remove   gateBoxOps), checked with checkBox at the ask; the
- *                     card shows every field. Always the person's own
- *                     Allow; it runs as the person's own boxes route does
- *   host_restart
- *                     issue 731: restart the terminal host when agents are
- *                     idle (host-restart-held.ts): the web start's refresh,
- *                     its wait, restart, resumes and audit. Doctor's fix,
- *                     never `sessions host --stop`. The person's own Allow
- *   report            issue 565: file a report the way the page's Report
- *                     does (report-held.ts): to a public destination the
- *                     person's own Allow, to a private one the policy
- *   test_person_setup issue 816: set up the test person of a test install
- *                     announced on this computer (test-person-held.ts):
- *                     one grant and that install's bearer, sent once over
- *                     loopback at the Allow. The person's own Allow only
- *   web_url_set       issue 869: Den's own agent proposes this install's
- *                     address (web-url-held.ts); it must answer as this
- *                     Den at the ask and at the Allow, and saves as
- *                     Settings does. The person's own Allow
- *   gate_runner_entry_set
- *                     issue 642: let a repo's CI jobs run on a test box
- *                     (gate-routes.ts gateRunnerEntryOp): a runner entry,
- *                     set or changed. It widens what runs on a box: always
- *                     the person's own Allow
- */
 import {
   line,
   reviewLines,
@@ -170,7 +45,6 @@ import { isRepoName } from "../../shared/repo-name.js";
 export interface TryResult {
   ok: boolean;
   exitCode: number | null;
-  /** Started and healthy (or, with no check, still running). */
   ready: boolean;
   lines: string[];
 }
@@ -179,20 +53,12 @@ export interface HeldActionDeps {
   rules: () => PathRules;
   validate: ManifestValidator;
   workspaceCreateRefusal: (name: string | undefined) => string | null;
-  /** D70: the workspace key a name or slug names (unchanged: none). */
   resolveWorkspace?: (input: string) => string;
-  /** D70: makes it under its slug; returns the slug. */
   createWorkspace: (name: string) => string;
   activateWorkspace: (name: string) => void;
   workspaceActive: (name: string) => boolean;
   workspaceExists: (name: string) => boolean;
-  /** Where `repo add` puts a repo with no -w: the focused one, else `default`. */
   defaultWorkspace: () => string;
-  /**
-   * The service `up` would start, or why it can't (the exec route's
-   * checks). `command`: its declared local "up", as the dialog shows it
-   * (issue 362), absent when it runs the runner's own.
-   */
   serviceTarget: (
     service: string,
     workspace?: string,
@@ -200,17 +66,14 @@ export interface HeldActionDeps {
     | { ok: true; address: string; command?: string }
     | { ok: false; error: string };
   tryService: (address: string, workspace?: string) => Promise<TryResult>;
-  /** SRV-1a: leave the marker, then restart this server (after answering). */
   restartDen?: (
     reason: string,
     asked?: AskedBy,
   ) => Promise<{ ok: boolean; restarting?: boolean; error?: string }>;
-  /** SRV-1b: update Den to `version` (latest or x.y.z) and restart on it. */
   updateDen?: (
     version: string,
     reason: string,
     asked?: AskedBy,
-    /** Issue 1403: a routine run on personal (den-update.ts stableNotOlder). */
     o?: { stableNotOlder: true },
   ) => Promise<{
     ok: boolean;
@@ -218,70 +81,37 @@ export interface HeldActionDeps {
     error?: string;
     needsPerson?: true;
   }>;
-  /** Issue 1403: the install is personal. Unknown: strict. */
   installPersonal?: () => boolean;
-  /** Issue 1403: the Den version running now (engineVersion). */
   denVersion?: () => string | null;
-  /**
-   * Issue 1403: hold `action` for the person's Allow (pending in the bell),
-   * with `card` its check, asked by `agent`: a routine run that stopped.
-   */
   holdForPerson?: (action: string, card: HeldCheck, agent?: string) => void;
-  /** SRV-P1: agent_create's check and start (agent-ops.ts). */
   agentCreate?: {
     check: (args: Record<string, unknown>, who?: HeldAsker) => AgentCreateCheck;
     run: (args: Record<string, unknown>) => Promise<unknown>;
   };
-  /** SRV-P4: project_mode's check and save (agent-ops.ts). */
   projectMode?: HeldOp;
-  /** #267: hub_connect's check and write (hub-address.ts). */
   hubAddress?: HeldOp;
-  /** Issue 271: ask Hub for a new project to link a project to. */
   hubCreate?: HeldOp;
-  /**
-   * Issue 647: link a project to an existing Hub project (hub-link-held.ts);
-   * its check asks the connected Hub, so it is async.
-   */
   hubLink?: HeldAction;
   hubOrigin?: () => string | null;
   stateFolderOwn?: HeldAction;
-  /** SRV-P4: agent_folder's check and move (agent-ops.ts). */
   agentFolder?: HeldOp;
-  /** Issue 335: project_mcp_add's check and save (agent-ops.ts). */
   projectMcp?: HeldOp;
-  /** Issue 352: project_mcp_remove's check and save (agent-ops.ts). */
   projectMcpRemove?: HeldOp;
-  /** Issue 352: project_mcp_update's check and save (agent-ops.ts). */
   projectMcpUpdate?: HeldOp;
-  /** Issue 1480: project_event_feed_add's check and save (agent-ops.ts). */
   eventFeedAdd?: HeldOp;
-  /** Issue 1480: project_event_feed_remove's check and save (agent-ops.ts). */
   eventFeedRemove?: HeldOp;
-  /** Issue 199: agent_mode's check and clear (agent-ops.ts). */
   agentMode?: HeldOp;
-  /** Issue 1328: agent_sandbox_set's check and write (agents/sandbox-set.ts). */
   agentSandbox?: HeldOp;
-  /** Issue 1371: setting_change's check and write (cli/setting-change.ts). */
   settingChange?: HeldOp;
-  /** Issue 1395: gate_settings_set's check and write (gates/settings-set.ts). */
   gateSettings?: HeldOp;
-  /** Issue 334: embed_key_create and embed_key_revoke (embed-routes.ts). */
   appKeys?: { create: HeldOp; revoke: HeldOp };
-  /** Issue 208: verify_run's check and run (verify-routes.ts). */
   verifyRun?: HeldOp;
-  /** Issue 621: gate_runner_token_create (gate-routes.ts gateRunnerTokenOp). */
   gateRunnerToken?: HeldOp;
-  /** Issue 625: gate_box_set (gate-routes.ts gateBoxOps). */
   gateBoxSet?: HeldOp;
-  /** Issue 625: gate_box_remove (gate-routes.ts gateBoxOps). */
   gateBoxRemove?: HeldOp;
-  /** Issue 731: host_restart (host-restart-held.ts hostRestartOp). */
   terminalHostRestart?: HeldOp;
-  /** Issue 869: web_url_set (web-url-held.ts webUrlSetAction). */
   webUrlSet?: HeldAction;
-  /** Issue 642: gate_runner_entry_set (gate-routes.ts gateRunnerEntryOp). */
   gateRunnerEntry?: HeldOp;
-  /** Issue 160: agent_import's bring-in (agent-ops.ts runAgentImport). */
   agentImport?: (args: {
     project: string;
     session: string;
@@ -289,16 +119,7 @@ export interface HeldActionDeps {
     runtime?: string;
     sandboxOff?: boolean;
   }) => Promise<unknown>;
-  /**
-   * Issue 1328: why the agent agent_import makes of a persona would start
-   * outside the sandbox (a Review line), or null. Then only the person's
-   * own Allow brings it in.
-   */
   agentImportSandbox?: (persona: string) => ReviewLine | null;
-  /**
-   * Issue 160: the approval policy as set (`approvals:`), the install's or
-   * a project's, and its write. read throws on a project Den doesn't have.
-   */
   projectCap?: {
     read: (project: string) => { own: number | null; install: number };
     write: (project: string, max: number | null) => void;
@@ -310,30 +131,19 @@ export interface HeldActionDeps {
       setting: Record<string, unknown> | undefined,
     ) => void;
   };
-  /**
-   * Issue 160: pr_close's close (gh pr close <pr> --repo <repo> --comment
-   * <comment>, as the person running Den; tests pass a fake).
-   */
   prClose?: (args: {
     repo: string;
     pr: number;
     comment: string;
   }) => Promise<unknown>;
-  /** Issue 565: file a report as the page does (report-held.ts reportHeld). */
   report?: HeldAction;
-  /** Issue 816: set up a test install's test person (test-person-held.ts). */
   testPersonSetup?: HeldAction;
-  /** #176: den_pin_commit's check and run (pin-commit.ts). */
   pinCommit?: HeldOp;
   envHoldOn?: HeldOp;
   envAllowKeep?: HeldOp;
-  /** Issue 936: den_sandbox_on (agents/sandbox-rollout.ts). */
   sandboxOn?: HeldOp;
-  /** SRV-P3: the folder repo_clone clones into (repos_root). */
   reposRoot?: () => string;
-  /** SRV-P3: runs git for the clone (a test's fake; default: git). */
   gitRun?: GitRunner;
-  /** SRV-P2: persona_create's and persona_update's checks and writes. */
   personas?: {
     checkCreate: (
       args: Record<string, unknown>,
@@ -348,14 +158,6 @@ export interface HeldActionDeps {
   };
 }
 
-/**
- * Issue 208: held writes that always ask the person. No setting and no
- * approval policy lets one run without their own Allow: a Verify run on
- * a shared environment sends requests to an environment others use.
- * Each one's check also says personOnly, for today's auto-allow. Issue
- * 334: an app key hands a web app access to an agent, so making and
- * revoking one are the person's own too.
- */
 export const CRITICAL_HELD_ACTIONS: ReadonlySet<string> = new Set([
   "verify_run",
   "embed_key_create",
@@ -372,7 +174,6 @@ export const CRITICAL_HELD_ACTIONS: ReadonlySet<string> = new Set([
   "state_folder_own",
 ]);
 
-/** SRV-P4: a held write agent-ops checks and runs. */
 export interface HeldOp {
   check: (
     args: Record<string, unknown>,
@@ -381,13 +182,11 @@ export interface HeldOp {
   run: (args: Record<string, unknown>, asked?: AskedBy) => Promise<unknown>;
 }
 
-/** The longest reason a restart may give (one line). */
 export const RESTART_REASON_MAX = 300;
 
 const str = (v: unknown): string | undefined =>
   typeof v === "string" && v.trim() ? v.trim() : undefined;
 
-/** A path as the person reads it: ~/… inside home. */
 function shown(p: string, home: string): string {
   const rel = path.relative(home, p);
   return rel && !rel.startsWith("..") && !path.isAbsolute(rel)
@@ -398,11 +197,8 @@ function shown(p: string, home: string): string {
 }
 
 const NAME_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
-/** A GitHub repo, owner/name. */
-/** A runtime's conversation id (Claude Code: a uuid). */
 const SESSION_RE = /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/;
 
-/** A refusal from a dry run, with its question and choices when it asks. */
 function draftError(r: RepoAddResult): string {
   return [
     r.error ?? "repo add can't add it",
@@ -426,10 +222,6 @@ function originOf(url: string | null): string {
 }
 
 export function heldActions(d: HeldActionDeps): HeldActions {
-  /**
-   * D70: a workspace given by name ("back office") or slug, as its key; a
-   * new one by the slug of what was typed. Undefined: none given.
-   */
   const wsArg = (v: unknown): string | undefined => {
     const given = str(v);
     if (given === undefined) return undefined;
@@ -458,7 +250,6 @@ export function heldActions(d: HeldActionDeps): HeldActions {
     },
     async run(a) {
       const name = String(a.name);
-      // D70: made under its slug; the name is what was typed.
       const slug = d.createWorkspace(name);
       d.activateWorkspace(slug);
       return { ok: true, name, slug, active: true };
@@ -470,8 +261,6 @@ export function heldActions(d: HeldActionDeps): HeldActions {
       const rules = d.rules();
       const where = checkOnboardPath(str(a.path), rules);
       if (!where.ok) return { ok: false, error: where.error };
-      // D70: as typed; repo add takes a name or a slug, and makes a new one
-      // under its slug with this as its name.
       const workspace = str(a.workspace);
       const opts = {
         name: str(a.name),
@@ -479,7 +268,6 @@ export function heldActions(d: HeldActionDeps): HeldActions {
         down: str(a.down),
         health: str(a.health),
       };
-      // Issue 277: a repo that runs nothing joins with no services.
       const noRun = a.no_run === true;
       const draft = repoAdd(
         {
@@ -569,15 +357,10 @@ export function heldActions(d: HeldActionDeps): HeldActions {
         return { ok: false, error: `there is no project "${workspace}"` };
       const t = d.serviceTarget(service, workspace);
       if (!t.ok) return { ok: false, error: t.error };
-      // Issue 362: the Allow is for the command the dialog shows. Its
-      // fingerprint rides in the request; the check again before the run
-      // refuses a command that changed while it waited.
       const up = createHash("sha256")
         .update(`${t.address}\n${t.command ?? ""}`)
         .digest("hex")
         .slice(0, 32);
-      // A request with no fingerprint at the Allow (asked before Den kept
-      // it, or its args changed on the way) names no command: refused.
       if (o?.again && a.up === undefined)
         return {
           ok: false,
@@ -687,10 +470,6 @@ export function heldActions(d: HeldActionDeps): HeldActions {
         return { ok: false, error: "version: latest, or one like 0.4.44" };
       if (!d.updateDen)
         return { ok: false, error: "this Den can't update itself" };
-      // Issue 1403 (Den Builder): on personal, routine only for the server
-      // agent, to latest or a stable release not older than the running
-      // one ("latest" is checked again at the run). Anything else is the
-      // person's. Strict: critical by its placement, as before (SRV-1a).
       const personOnly =
         isPersonal(d.installPersonal) &&
         !(
@@ -725,8 +504,6 @@ export function heldActions(d: HeldActionDeps): HeldActions {
       };
     },
     async run(a, asked) {
-      // Issue 1403: a routine run on personal checks the version again,
-      // as npm resolves it, against the one running now.
       const routine =
         !!asked?.decidedBy?.startsWith("auto:") &&
         isPersonal(d.installPersonal);
@@ -778,7 +555,6 @@ export function heldActions(d: HeldActionDeps): HeldActions {
       const copy = (c: HeldOpCheck<object>): HeldCheck =>
         c.ok ? { ...c, args: { ...c.args } } : c;
       const c = o.check(a, who);
-      // Issue 1403: host_restart's check looks at the agents' turns.
       return c instanceof Promise ? c.then(copy) : copy(c);
     },
     run: (a, asked) => o!.run(a, asked),
@@ -1165,7 +941,7 @@ export function heldActions(d: HeldActionDeps): HeldActions {
         const cur = d.approvalPolicy.read(project);
         if (cur) now = JSON.stringify(cur);
       } catch {
-        /* shown as none */
+        /* empty */
       }
       return {
         ok: true,

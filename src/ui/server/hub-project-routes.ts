@@ -1,21 +1,3 @@
-/**
- * H5: GET/PUT /api/workspaces/:ws/hub-project, the Hub project a project
- * works on (Settings › Project setup › Hub project).
- *
- *   GET → { project, hub: {id, slug, name} | null, connected,
- *           suggestions, projects, pick, error? }
- *         Hub's suggestions (the same repo, then the same name) and every
- *         project of this install's company, from Hub; nothing is written.
- *         pick (issue 167): not linked, and Den can't tell which Hub
- *         project fits (hubMatchOf), so it waits for a person's pick.
- *         Issue 271: name (the project's), owner (true/false: whether
- *         this install's person is an owner in Hub; null: Hub didn't
- *         say), company, create (a new Hub project asked for it, read
- *         from Hub first: an allowed one is linked by then).
- *   PUT { hub: "<id | slug | name>" | null } → links it to one of the
- *         company's Hub projects (checked against Hub's list), or unlinks.
- *         A person's only: an agent's token or an MCP caller is refused.
- */
 import type * as http from "http";
 import {
   hubProjectOf,
@@ -37,41 +19,19 @@ import {
 export const HUB_PROJECT_ROUTE = /^\/api\/workspaces\/([^/]+)\/hub-project$/;
 
 export interface HubProjectRouteDeps {
-  /** Whether project `ws` exists here. */
   exists: (ws: string) => boolean;
-  /** Hub's projects and suggestions; null: Hub isn't connected. */
   choices: (ws: string) => Promise<{
     suggestions: HubProjectChoice[];
     projects: HubProjectChoice[];
   } | null>;
   read: (ws: string) => HubProjectLink | null;
-  /** `by`: who asked, for the audit row (0.4.44). */
   write: (ws: string, link: HubProjectLink | null, by?: string) => void;
-  /** Repos in `ws` Den Hub's GitHub App can't see, from the last sync. */
   uncovered: (ws: string) => Uncovered[];
-  /** After a link or unlink: send the project list again. */
   changed: () => void;
-  /**
-   * Issue 167: a project Den couldn't match was just linked here; the
-   * bell's "N projects need your pick" counts down (pickDone).
-   */
   picked?: (n: number) => void;
-  /** Issue 271: the name project `ws` shows (the Create option's default). */
   name?: (ws: string) => string;
-  /**
-   * Issue 271: this install's person in Hub: their role (an owner allows
-   * Hub's held changes) and the company's name; null when Hub didn't say.
-   */
   whoami?: () => Promise<{ role?: string; company?: string } | null>;
-  /**
-   * Issue 271: the new Hub project asked for `ws`, after reading what
-   * became of it (an allowed one is linked by then); null: none.
-   */
   create?: (ws: string) => Promise<HubCreate | null>;
-  /**
-   * Issue 646 (mock v2, 3b): the link when it points at another Hub or
-   * company, with the one connected now; null: none (or on this Hub).
-   */
   elsewhere?: (ws: string) => LinkElsewhere | null;
 }
 
@@ -216,8 +176,6 @@ export async function hubProjectRoute(
     : defaultUncovered;
 
   if (method === "GET" || method === "HEAD") {
-    // Issue 271: first what became of a new Hub project asked for it (an
-    // allowed one is linked here), then the rest as before.
     const create = await (over.create ?? defaultCreate)(ws).catch(() => null);
     const hub = read(ws);
     const unseen = await uncovered(ws).catch(() => []);
@@ -344,7 +302,6 @@ export async function hubProjectRoute(
     return true;
   }
   const link = { id: pick.id, slug: pick.slug, name: pick.name };
-  // Issue 167: unlinked and unclear before: this link is a person's pick.
   const wasPick = !read(ws) && "unclear" in hubMatchOf(c.suggestions);
   write(ws, link, by);
   changed();
