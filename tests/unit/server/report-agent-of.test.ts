@@ -1,9 +1,3 @@
-/**
- * Issue 565: who a report request comes from, as the report routes and the
- * held report match drafts by (`agent:<id>`, the bare agent id). An
- * agent's token gives its id; a claim that isn't an agent's own token is
- * still never the person; nothing at all is the person.
- */
 import { describe, expect, it } from "@jest/globals";
 import { reportAgentOf } from "../../../src/ui/server/report-routes.js";
 

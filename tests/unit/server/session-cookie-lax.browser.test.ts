@@ -1,12 +1,3 @@
-/**
- * 0.4.45-dev.3: a browser signed in before the cookie became SameSite=Lax
- * still holds it as Strict, so a link from another site (a Hub sidebar)
- * arrives signed out until it signs in again. Den re-issues the session
- * cookie as Lax on the next signed-in request: the same session (the same
- * value), and its CSRF token keeps working.
- *
- * The demo distribution (helpers/agents-page-server.ts). Invented names only.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import type { Browser } from "playwright";
 import { signInPage } from "./helpers/signed-in.js";
@@ -48,7 +39,6 @@ describe("the session cookie moves to Lax", () => {
       c.name.startsWith("den_session_"),
     )!;
     expect(session).toBeTruthy();
-    // As a dev.2 browser holds it: the same value, SameSite=Strict.
     await ctx.clearCookies();
     await ctx.addCookies([{ ...session, sameSite: "Strict" }]);
     expect(
@@ -62,7 +52,6 @@ describe("the session cookie moves to Lax", () => {
     expect(after.sameSite).toBe("Lax");
     expect(after.value).toBe(session.value);
     expect(after.httpOnly).toBe(true);
-    // Still signed in, and a write (its CSRF) still works.
     const r = await p.evaluate(async () => {
       const res = await fetch("/api/settings", {
         method: "POST",

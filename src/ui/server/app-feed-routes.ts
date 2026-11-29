@@ -1,13 +1,3 @@
-/**
- * Issue 459: what the app_feed_read tool reads, an agent's own token only.
- *
- *   GET /api/agents/self/app-feeds         the caller's feeds, with unread counts
- *   GET /api/agents/self/app-feeds/:name   ?after=<seq>&limit=<n>: its events
- *
- * Only feeds of the caller's own project (as its record says now) that
- * name the caller: another project's feed, or another agent's, is "no such
- * feed". What one call returns is capped (embed.feed_read_max_kb).
- */
 import type http from "node:http";
 import { agentPrincipalOf } from "./request-guard.js";
 import { appFeedRead } from "./app-feed-service.js";

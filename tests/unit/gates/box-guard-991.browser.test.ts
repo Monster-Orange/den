@@ -1,14 +1,3 @@
-/**
- * Issue 991: when the gate gives a run a test box (DEN_GATE_BOX), the
- * browser test helper holds every page to the run's base URLs
- * (DEN_GATE_ALLOW): a box's browser reaches this machine's loopback. With
- * `127.0.0.1:*`, only ports this run opened load; another listening port
- * on this machine, and 80 and 443, are refused and reported. With a box
- * but no base URLs, no browser opens at all.
- *
- * The box's browser is stood in for by a local one: the guard is the
- * helper's, the same whichever browser it holds.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { spawn, type ChildProcess } from "child_process";
 import * as http from "http";
@@ -20,7 +9,6 @@ import { boxGuardBlocks, launchBrowser } from "../helpers/browser.js";
 const saved = { ...process.env };
 let server: http.Server;
 let port = 0;
-// Another service on this machine: a port this run didn't open.
 let other: ChildProcess;
 let otherPort = 0;
 let browser: Browser | undefined;
@@ -60,7 +48,6 @@ describe("issue 991: a box run's browser is held to its base URLs", () => {
     delete process.env.DEN_PW_WS;
     browser = await launchBrowser("chromium");
     try {
-      // Both ways a suite gets a page: its own context, and newPage().
       const page = await (await browser.newContext()).newPage();
       const bare = await browser.newPage();
       let bareFailed = false;

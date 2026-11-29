@@ -1,8 +1,3 @@
-/**
- * #80 (0.4.45): agents.helpers_shown, how many running helpers an agent's
- * open badge shows: 1, 3, 5 or 10 (default 3), in the user config, served
- * by /api/settings as agents_helpers_shown.
- */
 import { describe, expect, it } from "@jest/globals";
 import type { UserConfig } from "../../../src/shared/den-config.js";
 import {

@@ -1,27 +1,3 @@
-/**
- * Unit tests for the journeys browser toolset
- * (src/pillars/journeys/tools/browser-tool.ts + snapshot-store.ts).
- * Playwright is fully mocked — no real browser is launched.
- *
- * Contract under test (plan: jrn-browser-tool packet):
- * - Tool surface: browser_navigate / browser_snapshot / browser_click /
- *   browser_type / browser_select / browser_wait, each returning a TEXT page
- *   summary (URL, title, interactable elements with stable refs) — never raw
- *   secrets, never image payloads.
- * - Web-origin policy enforced after EVERY action (click-driven redirects
- *   reverted + reported as structured tool errors), popups/new pages closed,
- *   downloads denied — all reported. Subresource/XHR traffic is never
- *   blocked (no route interception is ever installed).
- * - Deterministic per-action PNG screenshots into the SnapshotStore
- *   (NNN-<action>.png) with SnapshotIndex entries {seq, action, url, path,
- *   ts}; failures capture an additional failure-tagged screenshot.
- * - Credential safety: browser_type into password/otp inputs is masked in
- *   tool results and SnapshotIndex metadata, and the screenshot for that
- *   action is suppressed BEFORE page.screenshot() could run (critique
- *   finding D2-1: the sensitive frame must never be captured).
- * - Storage-state contents, cookies, passwords never appear in tool
- *   results, SnapshotIndex entries, or policy reports.
- */
 
 import { describe, expect, it, jest } from "@jest/globals";
 import * as fs from "fs";
@@ -53,16 +29,12 @@ interface MockElement {
   name: string;
 }
 
-/** Mutable mock harness standing in for a Playwright browser stack. */
 interface Harness {
   browser: BrowserLike;
   context: ContextLike;
   page: PageLike;
-  /** Auto-creating locator registry keyed by selector. */
   locators: { get: (selector: string) => LocatorLike };
-  /** Handlers registered via context.on(). */
   contextHandlers: Map<string, Array<(arg: never) => void>>;
-  /** Handlers registered via page.on(). */
   pageHandlers: Map<string, Array<(arg: never) => void>>;
   setUrl: (url: string) => void;
   setElements: (elements: MockElement[]) => void;
@@ -275,11 +247,6 @@ describe("buildBrowserToolset — surface", () => {
   });
 
   it("returns a COMPACT result (no element dump) after click/type/wait", async () => {
-    // Cost control: only browser_snapshot / browser_navigate return the full
-    // interactable-element dump. click/type/wait return URL + title + a
-    // re-snapshot hint, so the agent's context does not accumulate a full
-    // page snapshot after every action (staging: 46 actions × full snapshot
-    // ≈ 3.2M tokens). Refs from the last full snapshot stay valid.
     const harness = makeHarness();
     const { toolset } = makeToolset(harness);
     await run(toolset, "browser_snapshot");
@@ -289,11 +256,9 @@ describe("buildBrowserToolset — surface", () => {
     expect(clickResult.isError).toBeUndefined();
     expect(clickText).toContain(`${WEB_BASE}/`);
     expect(clickText).toContain("browser_snapshot for fresh element refs");
-    // The compact result must NOT carry the element dump.
     expect(clickText).not.toContain("Interactable elements:");
     expect(clickText).not.toContain("[e2]");
 
-    // A ref from the prior full snapshot is still usable (knownRefs intact).
     const secondClick = await run(toolset, "browser_click", { ref: "e2" });
     expect(secondClick.isError).toBeUndefined();
   });
@@ -416,7 +381,6 @@ describe("buildBrowserToolset — snapshots", () => {
       }),
     );
     expect(store.index[1].path).toContain("002-snapshot.png");
-    // Screenshots land under the run's snapshots dir.
     expect(store.index[0].path).toContain(store.snapshotsDir);
     expect((harness.screenshot.mock.calls[0][0] as { path: string }).path).toBe(
       store.index[0].path,
@@ -481,14 +445,10 @@ describe("buildBrowserToolset — credential safety", () => {
       type: "password",
     });
 
-    // The value is still typed into the page…
     const locator = harness.locators.get('[data-den-ref="e2"]');
     expect(locator.fill).toHaveBeenCalledWith(PASSWORD_SENTINEL);
-    // …but the tool result is masked…
     expect(text(result)).not.toContain(PASSWORD_SENTINEL);
     expect(text(result)).toContain("[MASKED]");
-    // …and page.screenshot was NEVER invoked for the sensitive action —
-    // the capture is suppressed before Playwright could serialize the frame.
     expect(harness.screenshot).not.toHaveBeenCalled();
     const entry = store.index[store.index.length - 1];
     expect(entry.masked).toBe(true);
@@ -506,8 +466,6 @@ describe("buildBrowserToolset — credential safety", () => {
       type: "password",
       autocomplete: "",
     } as never);
-    // fill() succeeds, press("Enter") fails with an error message that
-    // embeds the typed value — the exact leak path of the finding.
     (locator.press as jest.Mock).mockRejectedValue(
       new Error(`press failed after filling "${PASSWORD_SENTINEL}"`) as never,
     );
@@ -522,7 +480,6 @@ describe("buildBrowserToolset — credential safety", () => {
     expect(result.isError).toBe(true);
     expect(text(result)).toContain("ACTION_FAILED");
     expect(text(result)).not.toContain(PASSWORD_SENTINEL);
-    // No failure frame may ever be serialized for a sensitive action.
     expect(harness.screenshot).not.toHaveBeenCalled();
     const entry = store.index[store.index.length - 1];
     expect(entry.failure).toBe(true);
@@ -595,9 +552,6 @@ describe("buildBrowserToolset — credential safety", () => {
     const harness = makeHarness();
     const { toolset, store } = makeToolset(harness);
 
-    // Simulate a page whose DOM summary the harness controls; sentinel
-    // values exist only in the harness (auth file, cookies) — never in
-    // summaries.
     await run(toolset, "browser_snapshot");
     const typed = await typeIntoSensitiveField(harness, toolset, {
       type: "password",

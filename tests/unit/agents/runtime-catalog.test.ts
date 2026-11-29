@@ -1,23 +1,3 @@
-/**
- * AG-0.5: the runtime catalog. Every vendor CLI Den knows how to find
- * (Claude Code, Codex CLI, Gemini CLI, Grok Build), shipped as data and
- * checked by one validator, which a distribution's and user.yml's entries
- * go through too.
- *
- *   - discovery: AG-0.1's search for every entry, installed first, each
- *     with its version; the interactive shell (`$SHELL -ilc`) asked once,
- *     first (issue 456: its PATH is the first choice), and named as the
- *     source;
- *   - paths, this machine's only: the workspace's wins over user.yml's,
- *     which wins over what the search finds;
- *   - Set path runs the version command and refuses a path that isn't
- *     that runtime;
- *   - launch: an installed runtime other than Claude Code runs as its own
- *     CLI in the workspace's directory, with no MCP config.
- *
- * Fake bins (`#!/bin/sh` scripts) in temp dirs and a fake shell only:
- * no test runs a vendor's real CLI or this machine's login shell.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -53,11 +33,9 @@ function write(file: string, content: string, mode = 0o755): string {
   return file;
 }
 
-/** A CLI that prints `version` for --version and records any other run. */
 const fakeCli = (ran: string, version: string) =>
   `#!/bin/sh\nif [ "$1" = "--version" ]; then echo "${version}"; exit 0; fi\necho "$@" >> "${ran}"\nexit 1\n`;
 
-/** Fake codex on the rig's PATH (its bin dir), printing codex-cli's line. */
 function codexOnPath(r: Rig): string {
   return write(
     path.join(path.dirname(r.claude), "codex"),
@@ -144,21 +122,14 @@ describe("the catalog", () => {
         e.titleFromOsc,
       ]),
     ).toEqual([
-      // Claude Code: ESC CR (Option+Enter, what /terminal-setup binds);
-      // its /rename title is read from the transcript: unofficial.
       ["den-claude", "esc-cr", "unofficial", undefined],
-      // Codex CLI: Ctrl+J (LF) inserts a newline.
       ["codex", "lf", undefined, undefined],
-      // Gemini CLI: Alt+Enter (ESC CR) inserts a newline.
       ["gemini", "esc-cr", undefined, undefined],
-      // Grok Build: no documented key; the default.
       ["grok", undefined, undefined, undefined],
-      // Antigravity CLI: Ctrl+J (LF) inserts a newline.
       ["antigravity", "lf", undefined, undefined],
     ]);
     expect(softNewlineSeq(BUILTIN_CATALOG[0])).toBe("\x1b\r");
     expect(softNewlineSeq(BUILTIN_CATALOG[1])).toBe("\n");
-    // The default is ESC CR; none is Enter.
     expect(softNewlineSeq(BUILTIN_CATALOG[3])).toBe("\x1b\r");
     expect(softNewlineSeq(undefined)).toBe("\x1b\r");
     expect(softNewlineSeq({ softNewline: "none" })).toBe("\r");
@@ -231,7 +202,6 @@ describe("discovery", () => {
     });
     expect(rows[0]).toMatchObject({ id: "den-claude", denTools: true });
     expect(rows[2]).toMatchObject({ id: "gemini", available: false });
-    // Not installed: after the installed one, whatever the catalog order.
     fs.rmSync(r.claude);
     const again = await listRuntimes(d);
     expect(ids(again)).toEqual([
@@ -250,7 +220,6 @@ describe("discovery", () => {
     const asked = path.join(r.dir, "shell-asked");
     const late = path.join(r.dir, "rc-bin");
     write(path.join(late, "gemini"), fakeCli(r.ran, "0.9.1"));
-    // Its PATH only as an interactive shell (an rc file's PATH).
     const shell = write(
       path.join(r.dir, "fake-shell"),
       [
@@ -274,7 +243,6 @@ describe("discovery", () => {
     expect(fs.readFileSync(asked, "utf-8").trim().split("\n")).toEqual([
       "-ilc",
     ]);
-    // doctor names the source.
     r.out.length = 0;
     await cmdAgents(["doctor"], { ...r.deps, loginPath: async () => {} });
     expect(r.out).toContain(
@@ -353,10 +321,8 @@ describe("discovery", () => {
     expect(rows.find((x) => x.id === "dist-cli")).toMatchObject({
       available: false,
     });
-    // Taken out of the config: no runtime any more.
     r.userCatalog = undefined;
     expect(ids(await listRuntimes(d))).not.toContain("mine-cli");
-    // A user.yml entry with a built-in's id is refused, naming the key.
     r.userCatalog = [entry("codex")];
     await expect(listRuntimes(d)).rejects.toThrow(
       /agents\.runtime_catalog \(user\.yml\)\[0\]\.id: "codex" is already in the catalog/,
@@ -397,7 +363,6 @@ describe("paths, per machine: workspace, then global, then detected", () => {
       source: "setting",
     });
     expect(await codex()).toMatchObject({ path: global, source: "setting" });
-    // A bad workspace path is refused with its key; nothing falls back.
     r.wsBins.north = { codex: "codex" };
     expect(await codex("north")).toMatchObject({
       available: false,
@@ -452,11 +417,9 @@ describe("paths, per machine: workspace, then global, then detected", () => {
     await set(null);
     expect(r.runtimeBins).toEqual({});
     expect(r.wsBins).toEqual({ south: {} });
-    // generic has no CLI of its own.
     await expect(
       setRuntimePath(d, { id: "generic", scope: "global", bin: codex }),
     ).rejects.toThrow(/can't be set/);
-    // Only --version ever ran.
     expect(fs.existsSync(r.ran)).toBe(false);
   });
 
@@ -516,7 +479,6 @@ describe("launch", () => {
     expect(
       fs.existsSync(path.join(r.stateDir, "agents", "planner", "mcp.json")),
     ).toBe(false);
-    // The workspace's own path is the one it runs.
     const north = write(
       path.join(r.dir, "n", "codex"),
       fakeCli(r.ran, "codex-cli 0.52.0"),

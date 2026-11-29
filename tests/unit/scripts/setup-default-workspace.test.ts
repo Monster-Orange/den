@@ -2,13 +2,6 @@ import { describe, it, expect } from "@jest/globals";
 
 import { computeSeedRepos } from "../../../src/scripts/setup-default-workspace.js";
 
-/**
- * The default-workspace wizard used to derive its repo set ONLY by walking the
- * dependency graph from the entry repo. That misses islands — control-plane has no
- * deps and nothing depends on it — and on a machine with no sibling checkouts
- * the walk finds nothing at all (it can only read manifests that exist on
- * disk). The seed is now fleet-first; these tests pin that contract.
- */
 describe("computeSeedRepos — default-workspace seed derivation", () => {
   const FLEET = [
     "links-api",
@@ -41,8 +34,6 @@ describe("computeSeedRepos — default-workspace seed derivation", () => {
 
   it("produces the full standard set on a bare machine (empty graph walk)", () => {
     const seed = computeSeedRepos(FLEET, [], ["infra-stack"], "shop-web");
-    // Every fleet repo, plus infra-stack — which only exists as a dependency
-    // inside other repos' manifests, so no config or walk can surface it here.
     for (const repo of FLEET) expect(seed).toContain(repo);
     expect(seed).toContain("infra-stack");
     expect(seed).toHaveLength(FLEET.length + 1);

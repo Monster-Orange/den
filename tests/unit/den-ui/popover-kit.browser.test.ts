@@ -1,31 +1,3 @@
-/**
- * den-ui: the popover, a small non-modal box anchored to what opened it
- * (a button, a link, or a node in an SVG map), in a browser with no
- * product around it: a bare page links tokens.css, base.css and
- * popover.css and opens it with the kit's openPopover.
- *
- *   - role="dialog", named by its label, never aria-modal; an anchor that
- *     is a button (an HTML button, or anything with role="button", an SVG
- *     node too) says aria-haspopup="dialog", and aria-expanded and
- *     aria-controls while it is open
- *   - focus moves to its first control; Esc closes it and focus goes back
- *     to the anchor; onClose is called once
- *   - a press outside closes it, a press inside never does; a press on
- *     nothing puts focus back on the anchor, a press on a control gives it
- *     focus
- *   - a press on the open anchor closes it, and that press's click never
- *     reaches the anchor, so a page that opens it on click doesn't open it
- *     again (and a link anchor doesn't follow its href)
- *   - no focus trap: Tab past its last control closes it and goes on to
- *     what follows the anchor; Shift+Tab before its first goes back to the
- *     anchor
- *   - placed below the anchor, or above when there is no room, always
- *     8px inside the viewport; an SVG node anchors it too
- *   - all of it in Chromium and WebKit
- *   - opening a second closes the first
- *   - at 1280 and 390, light and dark: colours from the tokens, and it
- *     never runs past the viewport's edges
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -148,7 +120,6 @@ const boxOf = (p: Page, sel: string) =>
 const calls = (p: Page) =>
   p.evaluate(() => (window as unknown as { calls: unknown[] }).calls);
 const active = (p: Page) => p.evaluate(() => document.activeElement?.id ?? "");
-/** Where focus is once it has had a moment to land on `want` (a press moves it after its own events). */
 const settled = (p: Page, want: string) =>
   p
     .waitForFunction((w) => document.activeElement?.id === w, want, {
@@ -277,7 +248,6 @@ for (const engine of ["chromium", "webkit"])
       await expect(opens(p)).resolves.toBe(1);
       await expect(calls(p)).resolves.toEqual([["close", 1]]);
       await expect(active(p)).resolves.toBe("open");
-      // The next press opens it again: only the closing press's click is held back.
       await p.locator("#open").click();
       await expect(p.getByRole("dialog").count()).resolves.toBe(1);
       await expect(opens(p)).resolves.toBe(2);

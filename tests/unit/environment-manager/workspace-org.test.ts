@@ -1,13 +1,3 @@
-/**
- * ORG-1a: a workspace's org resolves through the chain (ORG-SPEC §2), first
- * match wins: its own `org:` in workspaces.yml, the blueprint's `org:`, the
- * single non-empty catalog owner of its repos, then `github_org`. Owners
- * compare case-insensitively and show in the `orgs:` key's spelling; `gh: ""`
- * is ignored. Broken rules are warnings, never errors (C1). The org listing
- * only gains `default` and `workspaces` (C3).
- *
- * Pure: every test builds its own context. Invented orgs only.
- */
 import { describe, expect, it } from "@jest/globals";
 import type { DenConfig } from "../../../src/shared/den-config.js";
 import type {
@@ -86,7 +76,7 @@ describe("the resolution chain", () => {
       },
     });
     const r = resolveWorkspaceOrg("client", c);
-    expect(r.org).toBe("globex"); // the orgs: key's spelling
+    expect(r.org).toBe("globex");
     expect(r.source).toBe("catalog");
     expect(r.warnings).toEqual([]);
   });
@@ -210,7 +200,6 @@ describe("withOrgMembership (/api/orgs, C3)", () => {
       c.file,
       config,
     );
-    // Stripping the two new fields gives back the old listing byte for byte.
     const stripped = out.map(
       ({ default: _d, workspaces: _w, ...rest }) => rest,
     );

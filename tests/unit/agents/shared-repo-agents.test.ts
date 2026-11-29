@@ -1,18 +1,3 @@
-/**
- * Issue 277: a shared repo, such as one holding shared components, can be
- * in more than one project, and a repo that runs nothing (config, docs,
- * rulesets, shared CI) is one of the project's repos like any other.
- *
- * The project's repos come from the real listing (listWorkspaceServices)
- * and its folders from the real repoFolders, over invented
- * projects and repos in a temp folder. Agents start on a real host with a
- * scripted PTY (nothing runs).
- *
- * - One repo in projects north and south: an agent created in each, each
- *   in its own folder of that repo (a git worktree per project).
- * - Removing the repo from north leaves south, and south's agent, intact.
- * - A repo that runs nothing and a repo with services both work shared.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
 import * as fs from "fs";
@@ -61,7 +46,6 @@ interface Shared {
   repos: Record<string, string>;
 }
 
-/** Two projects, each holding the shared repos `kit` and `cfg`. */
 async function sharedRig(): Promise<Shared> {
   const projects: Record<string, WorkspaceConfig> = {};
   const catalog: ServiceCatalog = {};
@@ -74,8 +58,6 @@ async function sharedRig(): Promise<Shared> {
             path: s.repoPath,
           }))
         : [],
-    // As conversationFolders: the project's own folder and each by-path
-    // repo's folder.
     workspaceFolders: (ws) => ({
       under: [wsDir(ws), ...repoFolders(projects[ws])],
     }),
@@ -83,9 +65,7 @@ async function sharedRig(): Promise<Shared> {
   wsDir = r.wsDir;
   const root = path.join(r.dir, "repos");
   const repos: Record<string, string> = {
-    // Shared components: one service.
     kit: path.join(root, "kit"),
-    // Config and shared CI: runs nothing.
     cfg: path.join(root, "cfg"),
   };
   fs.mkdirSync(repos.kit, { recursive: true });
@@ -132,7 +112,6 @@ describe("a shared repo in two projects (issue 277)", () => {
     const d = resolveAgentsDeps(r.deps);
     const started: Record<string, { id: string; cwd?: string }> = {};
     for (const ws of ["north", "south"]) {
-      // Each project's own worktree of the shared repo, in its folder.
       const wt = path.join(r.wsDir(ws), "cfg-work");
       git(repos.cfg, "worktree", "add", "-q", "-b", `work-${ws}`, wt);
       const c = checkAgentCreate(d, {
@@ -187,7 +166,6 @@ describe("a shared repo in two projects (issue 277)", () => {
     expect(out).toMatchObject({ ok: true, cwd: repos.cfg, repo: "cfg" });
     const before = readRecord(r.stateDir, out.id);
 
-    // As the project page's remove does: north's entry only.
     delete projects.north.services.cfg;
 
     const north = checkAgentCreate(d, {
@@ -213,7 +191,6 @@ describe("a shared repo in two projects (issue 277)", () => {
       cwd: repos.cfg,
     });
     expect(after?.cwd).toBe(before?.cwd);
-    // South can still add agents in it.
     expect(
       checkAgentCreate(d, { project: "south", persona: "planner", repo: "cfg" })
         .ok,

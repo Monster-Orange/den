@@ -1,19 +1,3 @@
-/**
- * Issue 193, as this server runs it: one HubToolsWatch (shared/hub-tools.ts)
- * for this install. Hub's tools/list is read with the install's token at
- * start, when an agent starts or resumes, and every hub.tools_check_seconds
- * (read each beat, so a change counts without a restart). A 2 s beat
- * records new conversations and types the note into an agent once it is
- * idle (agent-ops: agentInputState, typeIntoAgent).
- *
- * 0.4.56: an agent whose runtime reads its tool list only at launch
- * (Runtime.reloadsToolsInPlace unset: Claude Code) is restarted instead,
- * at its next idle, on the same conversation (agent-ops restartAgent,
- * after-turn), unless its project's hub.tools_restart is off. This is
- * Den's own action, not a request: no route, no person check; an audit row
- * says Den did it. While it runs, the agent's row says so
- * (hubToolsRestarting).
- */
 import path from "node:path";
 import { HubToolsWatch, fetchHubTools } from "../../shared/hub/hub-tools.js";
 import { listRecords, readRecord } from "../../shared/agents/records.js";
@@ -27,11 +11,6 @@ const BEAT_MS = 2000;
 let timer: NodeJS.Timeout | null = null;
 let watch: HubToolsWatch | null = null;
 
-/** The agents Den is restarting now to load Hub's tools (their rows say so). */
-/**
- * Issue 726: the Hub changed: forget the tool lists seen (the next beat
- * reads the fresh file).
- */
 export function dropToolsWatch(): void {
   watch = null;
 }
@@ -40,7 +19,6 @@ export function hubToolsRestarting(): ReadonlySet<string> {
   return new Set(watch?.restarting() ?? []);
 }
 
-/** hub.tools_restart for the install (a bad hub block: the default, on). */
 async function installRestartOn(): Promise<boolean> {
   const hub = await import("../../shared/hub.js");
   try {
@@ -50,13 +28,12 @@ async function installRestartOn(): Promise<boolean> {
   }
 }
 
-/** hub.tools_check_seconds now (a bad hub block: the default). */
 async function checkSeconds(): Promise<number> {
   const hub = await import("../../shared/hub.js");
   try {
     return hub.readHubConfig()?.toolsCheckSeconds ?? 300;
   } catch {
-    return 300; // doctor says so; the default meanwhile
+    return 300;
   }
 }
 
@@ -80,8 +57,6 @@ export function startHubToolsWatch(o: {
         const { recordAction } = await import("./audit.js");
         const d = webDeps();
         const rec = (id: string) => readRecord(getStateDir(), id);
-        // Issue 1129: Hub's tools restart agents through the one queue
-        // (agents.resume): a batch at a time, never all at once.
         const { restartQueue } = await import("./restart-queue-service.js");
         const { notificationDeps } = await import("./notification-service.js");
         const queue = restartQueue({

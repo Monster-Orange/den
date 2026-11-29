@@ -1,9 +1,3 @@
-/**
- * 0.4.45: the two Hub editions under the Connect button (Settings ›
- * Agents › Hub), gone once connected. Where they are is the
- * distribution's (den.yml hub_editions): Den's source names no host. "Talk
- * to us" goes to the distribution's page; never an email address.
- */
 import { describe, expect, it } from "@jest/globals";
 import { hubEditions } from "../../../src/shared/hub/hub-editions.js";
 import { hubHtml } from "../../../src/ui/server/public/settings-registry.js";
@@ -26,7 +20,6 @@ describe("Hub editions under Connect", () => {
     expect(html).toMatch(
       /<a href="https:\/\/example\.test\/den#enterprise"[^>]*>Talk to us ↗<\/a>/,
     );
-    // Plain text: the Teams host is not a link.
     expect(html).not.toContain('href="https://hub.example.test');
     expect(html).not.toMatch(/mailto:/);
   });
@@ -56,7 +49,6 @@ describe("Hub editions under Connect", () => {
       teamsNote: "Closed beta, by invite.",
       enterpriseDomain: "example.test",
     });
-    // Never an email address, a second line, or a note with no line.
     expect(
       hubEditions({
         teams_host: "hub.example.test",
@@ -104,7 +96,6 @@ describe("Hub editions under Connect", () => {
     ).toEqual({ enterpriseDomain: "example.test" });
     expect(hubEditions({ talk_url: "http://example.test/" })).toBeNull();
     for (const bad of [null, "x", [], 3]) expect(hubEditions(bad)).toBeNull();
-    // Talk to us only beside a line.
     expect(
       hubHtml({ configured: false, editions: { talkUrl: editions.talkUrl } }),
     ).not.toContain("Talk to us");

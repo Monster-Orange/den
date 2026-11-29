@@ -1,13 +1,3 @@
-/**
- * Issue 503: an exited session closes its PTY master. A real host (its own
- * process, the real PTY module) starts 20 sessions of `/bin/sh -c`, which
- * exit at once; they stay listed as exited, their scrollback replays, and
- * the host's open PTY masters (counted from outside: lsof on macOS,
- * /proc on Linux) come back to where they were before.
- *
- * Runs only when the PTY module loads here (an optionalDependency).
- * The host is stopped in teardown every time (issue 501).
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { execFileSync, spawn, type ChildProcess } from "child_process";
 import * as fs from "fs";
@@ -35,7 +25,6 @@ let child: ChildProcess | null = null;
 let hostPid = 0;
 let c: HostClient | null = null;
 
-/** The host's open PTY masters, counted from outside it. */
 function openMasters(pid: number): number {
   if (process.platform === "linux") {
     let n = 0;
@@ -43,7 +32,7 @@ function openMasters(pid: number): number {
       try {
         if (/(^|\/)ptmx$/.test(fs.readlinkSync(`/proc/${pid}/fd/${fd}`))) n++;
       } catch {
-        /* closed meanwhile */
+        /* empty */
       }
     }
     return n;
@@ -97,7 +86,7 @@ afterAll(async () => {
   try {
     await c?.shutdown();
   } catch {
-    /* already down */
+    /* empty */
   }
   c?.close();
   for (const pid of [hostPid, child?.pid ? -child.pid : 0])
@@ -105,7 +94,7 @@ afterAll(async () => {
       try {
         process.kill(pid, "SIGKILL");
       } catch {
-        /* gone */
+        /* empty */
       }
   if (dir) fs.rmSync(dir, { recursive: true, force: true });
 }, 20_000);
@@ -132,12 +121,9 @@ maybe("issue 503: PTY masters of exited sessions", () => {
     }, 20_000);
     expect(allExited).toBe(true);
 
-    // The close delay is 0 s by default; give the module's own socket
-    // teardown a moment, then the count must be back where it started.
     await until(() => openMasters(hostPid) <= baseline, 5_000);
     expect(openMasters(hostPid)).toBe(baseline);
 
-    // Still listed, as exited, and the scrollback still replays.
     const listed = await host.list();
     expect(listed.filter((s) => ids.includes(s.ref.id))).toHaveLength(N);
     const out = Buffer.from(await host.scrollback(ids[7], 1 << 20)).toString();

@@ -1,21 +1,3 @@
-/**
- * Issue 1349 (the memory readings): a gate settle asks for swap in use and
- * free memory, and what it reads decides whether a run here may start.
- *
- *   1. An unknown reading (NaN: it should be read and couldn't be) holds,
- *      never grants, with "memory reading unavailable". The CLI's path and
- *      the server's alike.
- *   2. Not measured (null: a platform with no reading) never holds, and
- *      says so: "memory isn't measured on this platform: memory holds
- *      don't apply" in gate status, the view and doctor.
- *   3. backgroundReading (the server's): the last value at once; a stale
- *      one read again in the background, one read at a time; after a
- *      failed read the last good value stands for keepMs
- *      (memory_reading_keep_seconds, default 30), then it is unknown.
- *   4. The server's readers are primed with one synchronous read when made
- *      (before the server serves), then never start a process
- *      synchronously. DEN_GATE_SWAP_GB and DEN_GATE_FREE_MEM still win.
- */
 import { afterEach, describe, expect, it, jest } from "@jest/globals";
 
 const syncCalls: string[] = [];
@@ -70,7 +52,6 @@ afterEach(() => {
     fs.rmSync(d, { recursive: true, force: true });
 });
 
-/** A read the test settles by hand, oldest first. */
 function manual() {
   const pending: {
     res: (v: MachineReading) => void;
@@ -90,7 +71,6 @@ function manual() {
 }
 const settle = () => new Promise((r) => setImmediate(r));
 
-/** A server-like store whose readings are these (cpu slots 2). */
 function storeWith(swap: () => MachineReading, free: () => MachineReading) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "den-1349r-"));
   dirs.push(dir);
@@ -241,7 +221,6 @@ describe("backgroundReading (issue 1349)", () => {
     r();
     m.fail();
     await settle();
-    // sysctl fails under pressure: the hold stands on the last reading.
     expect(r()).toBe(12);
     now = 31_000;
     expect(r()).toBeNaN();
@@ -257,7 +236,6 @@ describe("backgroundReading (issue 1349)", () => {
     });
     expect(r()).toBe(2);
     now = 31_000;
-    // A read was started and never lands.
     expect(r()).toBeNaN();
   });
 
@@ -279,7 +257,6 @@ describe("backgroundReading (issue 1349)", () => {
 });
 
 describe("the swap hold on the server's readings (issue 1349)", () => {
-  // tests/setup.ts fixes the readings; these use the server's own.
   const unfixed = () => {
     delete process.env.DEN_GATE_SWAP_GB;
     delete process.env.DEN_GATE_FREE_MEM;
@@ -344,7 +321,6 @@ describe("the server's readers (issue 1349)", () => {
     delete process.env.DEN_GATE_FREE_MEM;
     const swap = serverSwapUsedGb();
     const free = serverFreeMemory();
-    // Made (at the server's start): one primed read each, nothing after.
     syncCalls.splice(0);
     const t0 = Date.now();
     const known = (v: MachineReading) => v !== null && Number.isFinite(v);

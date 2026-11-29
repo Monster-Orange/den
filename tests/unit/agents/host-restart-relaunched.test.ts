@@ -1,21 +1,3 @@
-/**
- * Issue 631: a terminal host restart and an agent that relaunched itself
- * from its handoff (D28, on_due auto).
- *
- *   1. Every agent whose session runs is on the restart's list: one whose
- *      record still names an earlier session of its own, but whose live
- *      session (by its name) runs, too.
- *   2. A relaunched agent resumes in its new conversation (`--resume
- *      <new>`), never a fresh start under that conversation's id: the
- *      relaunch's first prompt was an argument, so nobody typed into it,
- *      but its conversation has begun.
- *   3. A resume that ended after it was started counts as failed, with
- *      its reason; the agent is marked, and the bell says so.
- *   4. Its row says it didn't come back after the restart, and why.
- *
- * A real host on a temp socket, a scripted PTY (nothing runs), and a
- * `claude` shim that must never run. Invented names only.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -43,7 +25,6 @@ const agents = (r: Rig, ...a: string[]) => cmdAgents(a, r.deps);
 const rec = (r: Rig, id: string) => readRecord(r.stateDir, id)!;
 const files = (r: Rig, id: string) => path.join(r.stateDir, "agent-files", id);
 
-/** The PTYs end on TERM, as a real runtime does. */
 function endOnTerm(r: Rig): void {
   for (const pty of r.made) {
     const kill = pty.kill.bind(pty);
@@ -62,7 +43,6 @@ async function started(r: Rig, id = "be-dev"): Promise<string> {
   return rec(r, id).resumeToken!;
 }
 
-/** It compacted 3 times, wrote its handoff, and is idle: due, at idle. */
 function dueAndIdle(r: Rig, id: string): void {
   const token = rec(r, id).resumeToken!;
   const after = readRotation(files(r, id))!.after;
@@ -107,15 +87,12 @@ describe("issue 631, clause 2: an agent relaunched from its handoff", () => {
     const t2 = rec(r, "be-dev").resumeToken!;
     expect(t2).not.toBe(t1);
     expect(await runningAgentIds(d)).toEqual(["be-dev"]);
-    // Issue 658: it ran from its handoff, so its runtime wrote the new
-    // conversation (only the runtime's own record makes one to resume).
     const dir = path.join(r.dir, "cc", "projects", "p");
     fs.writeFileSync(path.join(dir, `${t2}.jsonl`), "{}\n");
 
     await r.restartHost();
     await resumeAfterHostRestart(d, "be-dev", null);
     const last = r.made[r.made.length - 1];
-    // Its conversation began with the handoff: it is resumed, by its id.
     expect(last.args.slice(0, 2)).toEqual(["--resume", t2]);
     expect(rec(r, "be-dev").resumeToken).toBe(t2);
   }, 30_000);
@@ -169,7 +146,6 @@ describe("issue 631, clauses 3 and 4: a resume that didn't hold", () => {
     const after = rec(r, "be-dev");
     expect(after.restartFailed?.why).toMatch(/terminal host restarted/);
     expect(after.restartFailed?.why).toMatch(/exited \(1\) after its resume/);
-    // Den's own restore after the restart doesn't try it again unasked.
     expect(after.interruptedAt).toBeTruthy();
     const items = bell(r).filter((n) => n.subject === "agent:be-dev");
     expect(items).toHaveLength(1);
@@ -179,7 +155,6 @@ describe("issue 631, clauses 3 and 4: a resume that didn't hold", () => {
       msg: { key: "bell.m.restartFailed" },
     });
     expect(String(items[0].text)).toMatch(/exited \(1\) after its resume/);
-    // Clause 4: the row has it, and `agents list` says it.
     const [row] = await rows(r);
     expect(row).toMatchObject({ state: "interrupted", resumable: true });
     expect((row.restartFailed as { why: string } | undefined)?.why).toMatch(

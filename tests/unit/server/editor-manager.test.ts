@@ -1,8 +1,3 @@
-/**
- * Unit tests for EditorManager
- *
- * Tests editor/terminal resolution, availability detection, and listing.
- */
 
 import { describe, it, expect, jest, beforeEach } from "@jest/globals";
 
@@ -31,7 +26,6 @@ describe("EditorManager", () => {
     mgr = new EditorManager();
   });
 
-  // ── resolveEditorCmd ────────────────────────────────────────────────────
 
   describe("resolveEditorCmd", () => {
     it("returns the first existing path for a known editor", () => {
@@ -66,7 +60,6 @@ describe("EditorManager", () => {
     });
   });
 
-  // ── resolveTerminalApp ──────────────────────────────────────────────────
 
   describe("resolveTerminalApp", () => {
     it("returns app name when terminal app exists", () => {
@@ -86,7 +79,6 @@ describe("EditorManager", () => {
     });
   });
 
-  // ── listEditors / listTerminals ─────────────────────────────────────────
 
   describe("listEditors", () => {
     it("returns all known editors with availability flag", () => {
@@ -120,7 +112,6 @@ describe("EditorManager", () => {
     });
   });
 
-  // ── isTerminalEditor ────────────────────────────────────────────────────
 
   describe("isTerminalEditor", () => {
     it("returns true for vim", () => {
@@ -140,7 +131,6 @@ describe("EditorManager", () => {
     });
   });
 
-  // ── isKnownEditor / isKnownTerminal ─────────────────────────────────────
 
   describe("isKnownEditor", () => {
     it("returns true for known editor", () => {
@@ -162,7 +152,6 @@ describe("EditorManager", () => {
     });
   });
 
-  // ── resolveEditorForRepo ──────────────────────────────────────────────────
 
   describe("resolveEditorForRepo", () => {
     const mockDetect = detectStackConfig as jest.MockedFunction<
@@ -260,7 +249,6 @@ describe("EditorManager", () => {
   });
 });
 
-// ── SUPPORTED_LANGUAGES ──────────────────────────────────────────────────────
 
 describe("SUPPORTED_LANGUAGES", () => {
   it("is a non-empty array of { key, name } objects", () => {

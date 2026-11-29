@@ -1,30 +1,3 @@
-/**
- * Security CLI entrypoint (security pillar).
- *
- *   npx tsx src/pillars/security/run.ts --env=<env> [--service=<repo/name>]
- *       [--mode=<baseline|api|full|all>] [--dry-run]
- *
- * Runs OWASP ZAP (docker) against our OWN services declared in their
- * .den.yml `security:` blocks (or den's held manifests in
- * manifests/). Conventions mirror the journeys pillar:
- *
- * - `--env` is REQUIRED and exactly one per invocation (the make targets
- *   add the command-line-origin guard on top). `production` additionally
- *   needs DEN_ALLOW_PROD=1.
- * - Every target host must be on the owned-host allowlist
- *   (config/den.yml `security.owned_hosts`, default: none), in every
- *   env.
- * - Mode policy lives in plan.ts (MODE_CEILING): production is passive
- *   `baseline` only and no manifest can widen that. `--mode` defaults to
- *   `baseline`; `all` runs every mode the service allows in the env. An
- *   explicit mode above the env's ceiling is REFUSED, never downgraded.
- * - Production never injects credentials (unauthenticated passive scan),
- *   even if the manifest lists `auth:` roles.
- * - `--dry-run` prints each docker command and exits 0 without minting
- *   tokens, creating directories, or starting anything.
- * - Sequential in v1. Exit codes: 0 no High alerts / 1 infra or usage error
- *   / 2 at least one scan found a High alert / 3 nothing was scanned.
- */
 
 import * as fs from "fs";
 import * as path from "path";
@@ -72,15 +45,12 @@ import {
 
 import { envKey, product } from "../../shared/product.js";
 import { containsValue, redactValues } from "../../shared/redact.js";
-// ── Exit codes ───────────────────────────────────────────────────────────────
 
 export const EXIT_CLEAN = 0;
 export const EXIT_INFRA_ERROR = 1;
 export const EXIT_FINDINGS = 2;
-/** Nothing was scanned — loud and distinct, never silent green. */
 export const EXIT_NO_TARGETS = 3;
 
-// ── CLI args ─────────────────────────────────────────────────────────────────
 
 const KNOWN_ENVIRONMENTS: readonly Environment[] = [
   "local",
@@ -95,7 +65,6 @@ const USAGE =
   "Usage: run.ts --env=<env> [--service=<name>] " +
   "[--mode=<baseline|api|full|all>] [--dry-run]";
 
-/** Operator/usage mistake — maps to {@link EXIT_INFRA_ERROR}. */
 export class CliUsageError extends Error {
   constructor(message: string) {
     super(message);
@@ -110,10 +79,6 @@ export interface ParsedCliArgs {
   dryRun: boolean;
 }
 
-/**
- * Parse the CLI args. `--env` is required exactly once; unknown arguments
- * are rejected loudly rather than ignored.
- */
 export function parseCliArgs(argv: readonly string[]): ParsedCliArgs {
   const envValues: string[] = [];
   let service: string | undefined;
@@ -166,7 +131,6 @@ export function parseCliArgs(argv: readonly string[]): ParsedCliArgs {
   return parsed;
 }
 
-// ── Injectable dependencies ──────────────────────────────────────────────────
 
 export interface ZapRunResult {
   exitCode: number;
@@ -175,30 +139,24 @@ export interface ZapRunResult {
 
 export interface EntrypointDeps {
   discoverTargets: () => DiscoveredSecurityTarget[];
-  /** Owned-host allowlist (config/den.yml + DEN_SECURITY_EXTRA_HOSTS). */
   ownedHosts: () => string[];
   loadEnvironment: (env: Environment) => Promise<SecurityEnvConfigLike>;
-  /** Bearer token for an auth role (never called in dry-run or production). */
   getToken: (
     role: "admin" | "user" | "beta",
     env: Environment,
   ) => Promise<string>;
-  /** Execute the plan; `childEnv` carries any credential (never argv). */
   runZap: (plan: ZapPlan, childEnv: NodeJS.ProcessEnv) => Promise<ZapRunResult>;
   mkdirp: (dir: string) => void;
   readFileIfExists: (filePath: string) => string | undefined;
   writeFile: (filePath: string, contents: string) => void;
   writeResult: (row: TestResult) => Promise<void>;
-  /** Root under which reports/security/<env>/<run>/ is created. */
   reportsRoot: string;
   now: () => Date;
   log: (message: string) => void;
   logError: (message: string) => void;
-  /** Whether the org counts an env as production (default: org config). */
   isProduction?: (env: string) => boolean;
 }
 
-/** Production wiring: real docker, real token minting, real result writer. */
 export function defaultEntrypointDeps(): EntrypointDeps {
   return {
     discoverTargets: () => {
@@ -258,27 +216,22 @@ export function defaultEntrypointDeps(): EntrypointDeps {
   };
 }
 
-// ── Per-scan execution ───────────────────────────────────────────────────────
 
 type ScanStatus = "clean" | "findings" | "infra";
 
 interface ScanOutcome {
   status: ScanStatus;
-  /** null when the scan itself failed. */
   findings: Finding[] | null;
   error?: string;
   reportDir: string;
 }
 
-/** ZAP exits 0/1/2 when the scan completed (1/2 = its own fail/warn). */
 const ZAP_COMPLETED_EXIT_CODES: readonly number[] = [0, 1, 2];
 
-/** One planned scan: a (service, mode, target, role) combination. */
 interface ScanUnit {
   target: DiscoveredSecurityTarget;
   mode: SecurityMode;
   baseUrl: string;
-  /** Undefined = unauthenticated. */
   role?: "admin" | "user" | "beta";
 }
 
@@ -290,7 +243,6 @@ function scanLabel(unit: ScanUnit): string {
   );
 }
 
-/** Replace any occurrence of `secret` in a persisted report file. */
 function redactFile(
   filePath: string,
   secret: string | undefined,
@@ -356,8 +308,6 @@ async function executeScan(
       throw new Error(`ZAP exited with code ${result.exitCode}.`);
     }
 
-    // Belt and suspenders: ZAP shouldn't echo request headers into reports,
-    // but a credential must never persist if it ever does.
     const jsonPath = path.join(reportDir, "report.json");
     const raw = deps.readFileIfExists(jsonPath);
     if (raw === undefined) throw new Error("ZAP wrote no report.json.");
@@ -417,15 +367,10 @@ async function executeScan(
   };
 }
 
-/** The id a scan unit has in a run summary (one row per URL and role). */
 function unitId(unit: ScanUnit): string {
   return securityTargetId(unit.target) + (unit.role ? ` as ${unit.role}` : "");
 }
 
-/**
- * Write each mode's run summary and point <env>/latest-<mode>.json at it,
- * marking the findings the previous run of the same row did not have.
- */
 function writeRunSummaries(
   units: ScanUnit[],
   outcomes: ScanOutcome[],
@@ -492,9 +437,7 @@ function writeRunSummaries(
   }
 }
 
-// ── CLI orchestration ────────────────────────────────────────────────────────
 
-/** Filter discovered targets by --service ("<repo>/<name>" or bare name). */
 function filterTargets(
   targets: DiscoveredSecurityTarget[],
   service: string,
@@ -504,10 +447,6 @@ function filterTargets(
     : targets.filter((t) => t.serviceName === service);
 }
 
-/**
- * Run the security pillar once against one environment. Returns the
- * process exit code (see the EXIT_* constants).
- */
 export async function runSecurityCli(
   argv: readonly string[],
   deps: EntrypointDeps = defaultEntrypointDeps(),
@@ -576,17 +515,12 @@ export async function runSecurityCli(
     return EXIT_INFRA_ERROR;
   }
 
-  // Expand to concrete scans. Target/host resolution errors are config
-  // mistakes (e.g. a non-owned host) and abort the whole run loudly.
   const units: ScanUnit[] = [];
   try {
     const suffixes = deps.ownedHosts();
     const isProduction =
       deps.isProduction ?? ((e: string) => isProductionEnv(e));
     for (const target of targets) {
-      // R13: a remote service whose target env counts as production is never
-      // scanned; any other remote one is scanned only in its own env, never
-      // as if it ran locally.
       const placed = target.placement;
       if (placed?.runs === "remote" && placed.target) {
         const where = placed.target.env;
@@ -603,8 +537,6 @@ export async function runSecurityCli(
           continue;
         }
       }
-      // A target that declares no host for THIS env (e.g. only staging/prod)
-      // is simply not in scope here — skip it, never abort the batch.
       const inEnv =
         (target.config.hosts?.[args.env]?.length ?? 0) > 0 ||
         target.config.baseUrlKey !== undefined;
@@ -630,7 +562,6 @@ export async function runSecurityCli(
         envConfig,
         suffixes,
       );
-      // Production: unauthenticated passive scan only (see module header).
       const roles =
         args.env === "production" || !target.config.auth?.length
           ? [undefined]
@@ -662,10 +593,6 @@ export async function runSecurityCli(
   }
 
   if (units.length === 0) {
-    // An explicitly-named service with nothing to run here (not deployed in
-    // this env, or every mode filtered out) is a benign skip — exit clean so a
-    // per-service batch does not abort on it. "All targets" resolving to
-    // nothing stays loud (never silent green).
     if (args.service !== undefined) {
       deps.log(
         `↷ ${args.service}: nothing to scan in env "${args.env}" — skipped.`,
@@ -729,16 +656,12 @@ export async function runSecurityCli(
       `with High alerts, ${infra} infra error(s) — env=${args.env}`,
   );
 
-  // Infra errors dominate: the result set is unreliable, not merely red.
   if (infra > 0) return EXIT_INFRA_ERROR;
   if (findings > 0) return EXIT_FINDINGS;
   return EXIT_CLEAN;
 }
 
-// ── Main-module gate ─────────────────────────────────────────────────────────
 
-// No import.meta here: ts-jest compiles this module to CJS for the unit
-// tests, where import.meta is a syntax error (same constraint as journeys).
 const isMainModule = /[\\/]pillars[\\/]security[\\/]run\.(ts|js)$/.test(
   process.argv[1] ?? "",
 );

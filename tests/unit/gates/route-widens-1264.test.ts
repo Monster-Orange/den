@@ -1,13 +1,3 @@
-/**
- * Issue 1264 (Reviewer A): the gate's routing settings widen what an
- * agent may do. Turning gate.route_agents off, or dropping a program from
- * gate.route_commands, lets an agent's heavy run skip the gate: through
- * gate_settings_set that needs the person's own Allow, on a personal
- * install too, whatever the Limits choice. Turning routing on, or adding a
- * program, stays a plain limit. Checked with setting-change.ts's real
- * settingKind, then through the approval queue to an Allow. A temp gates
- * folder; invented names only.
- */
 import {
   afterAll,
   afterEach,
@@ -80,9 +70,7 @@ describe("issue 1264: settingKind judges the routing settings by value", () => {
       expect(k("jest", ALL)).toBe(true);
       expect(k(`${ALL}, eslint`, ALL)).toBe(false);
       expect(k(ALL, "jest")).toBe(false);
-      // Same programs, other spacing or order: nothing dropped.
       expect(k("tsc,jest", "jest, tsc")).toBe(false);
-      // No old value known: judged against the default list.
       expect(k("jest")).toBe(true);
       expect(k(`${ALL}, eslint`)).toBe(false);
     });

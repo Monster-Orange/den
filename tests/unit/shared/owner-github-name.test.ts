@@ -1,10 +1,3 @@
-/**
- * The install owner's GitHub display name, for the account entry of a
- * browser on this machine: read from the same `gh api user` call as the
- * login (a fake gh, by its full path in a temp dir: never the real one),
- * and kept with the login (web.owner_github_name, or the linked owner's
- * web-owner.json). gh runs only while the name isn't known yet.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -37,7 +30,6 @@ afterAll(() => {
   if (tmp) fs.rmSync(tmp, { recursive: true, force: true });
 });
 
-/** A fake gh at a full path: prints `out` for `api user --jq …`, logs its args. */
 function fakeGh(name: string, out: string, code = 0): string {
   const bin = path.join(tmp, name);
   const log = `${bin}.args`;
@@ -118,10 +110,8 @@ describe("recordOwnerGithub keeps the name with the login", () => {
     expect(s.writes).toEqual([
       { web: { owner_github: "octo-lead", owner_github_name: "Odette Lead" } },
     ]);
-    // Known now: gh doesn't run again.
     recordOwnerGithub({ ownerLinked: () => false, ghUser: gh, ...s });
     expect(calls).toBe(1);
-    // gh signed in as someone else: their name is never kept.
     const other = store({ web: { owner_github: "octo-lead" } });
     recordOwnerGithub({
       ownerLinked: () => false,
@@ -188,7 +178,6 @@ describe("issue 406: a GitHub sign-in keeps the owner's name as GitHub has it", 
 });
 
 describe("issue 406: an owner linked before names were kept, from GitHub's public profile", () => {
-  /** A fake fetch: GitHub's answer for /users/<login>, and the calls. */
   function fakeFetch(status: number, body: unknown) {
     const calls: { url: string; auth: boolean }[] = [];
     const f = (async (url: string, init?: RequestInit) => {
@@ -218,7 +207,6 @@ describe("issue 406: an owner linked before names were kept, from GitHub's publi
     expect(await ownerNameFromGithub(deps)).toBe("Odette Lead");
     expect(readWebOwner(dir)?.name).toBe("Odette Lead");
     expect(calls).toEqual([{ url: `${API}/users/octo-lead`, auth: false }]);
-    // Known now: GitHub isn't asked again.
     expect(await ownerNameFromGithub(deps)).toBeNull();
     expect(calls).toHaveLength(1);
   });
@@ -255,8 +243,6 @@ describe("issue 406: an owner linked before names were kept, from GitHub's publi
     expect(calls).toHaveLength(0);
   });
 
-  // Issue 1555: each way the name is not kept says why, so a start that
-  // keeps none can be told apart from one that was never asked.
   it("each way nothing is kept says why, once; a name already known, or no owner yet, says nothing", async () => {
     const dir = path.join(tmp, "state-public-why");
     writeWebOwner({ id: 4242, login: "octo-lead" }, dir);
@@ -318,7 +304,6 @@ describe("issue 406: an owner linked before names were kept, from GitHub's publi
         },
       }),
     ).toEqual(["the name couldn't be saved: disk full"]);
-    // Known already, or nobody linked yet: a usual start, nothing to say.
     expect(
       await why({ readOwner: () => null, fetch: fakeFetch(200, {}).f }),
     ).toEqual([]);
@@ -393,7 +378,6 @@ describe("issue 406: web.owner_name_timeout_seconds, a Settings row", () => {
   it("the start's GitHub call gives up after that long", async () => {
     const dir = path.join(tmp, "state-timeout");
     writeWebOwner({ id: 4242, login: "octo-lead" }, dir);
-    // GitHub never answers: only the timeout ends the call.
     const f = ((_u: string, init?: RequestInit) =>
       new Promise((_ok, no) =>
         init?.signal?.addEventListener("abort", () => no(new Error("aborted"))),

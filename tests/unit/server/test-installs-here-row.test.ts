@@ -1,9 +1,3 @@
-/**
- * Issue 816: Settings › Access › Test installs on this computer. Each test
- * install announced here and waiting for its test person is listed by its
- * ~/ state folder and id, with Set up test person, which asks for the held
- * write test_person_setup (your own Allow). None: says so.
- */
 import { describe, expect, it } from "@jest/globals";
 import { testInstallsHereHtml } from "../../../src/ui/server/public/settings-registry.js";
 

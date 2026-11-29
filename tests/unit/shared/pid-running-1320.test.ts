@@ -1,10 +1,3 @@
-/**
- * Issue 1320: a process that has ended but is not yet reaped (a zombie) is
- * not running. kill(pid, 0) still succeeds for it, so the gate store read a
- * killed run's command as alive while nobody reaped it (a container whose
- * first process never reaps, or a slow one under load): the slot was never
- * taken back and the workers it left were never stopped.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import { spawn, type ChildProcess } from "child_process";
 import { pidRunning } from "../../../src/shared/process/process-group.js";
@@ -75,8 +68,6 @@ afterEach(() => {
   "pidRunning on a real zombie (Linux)",
   () => {
     it("a child its parent never waits for reads as not running once it ends", async () => {
-      // sh starts `sleep 0`, prints its pid, then becomes `sleep 30`, which
-      // never waits: the ended `sleep 0` stays a zombie under it.
       const k = spawn("sh", ["-c", "sleep 0 & echo $!; exec sleep 30"], {
         stdio: ["ignore", "pipe", "ignore"],
       });

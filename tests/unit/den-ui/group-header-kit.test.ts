@@ -1,10 +1,3 @@
-/**
- * den-ui, issue 750: the group header, for any list that shows agents by
- * group (Den's agents page; Hub's too). Pure: a group's name that opens
- * the group in Hub (a new tab), its lead marked, a count, and one action
- * (Message group: a link-button to Hub's composer, a new tab). The host
- * gives every word; the kit escapes them. Tokens only in its stylesheet.
- */
 import { describe, expect, it } from "@jest/globals";
 import { groupHeaderHtml } from "../../../packages/den-ui/src/group-header.js";
 import { KIT_FILES, KIT_PAGE_CSS } from "../../../src/ui/server/ui-assets.js";

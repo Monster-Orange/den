@@ -1,23 +1,3 @@
-/**
- * The Agents tab's terminal size, in a real browser: a session has one PTY
- * size, shared by every viewer (last writer wins), so
- *
- *   - two viewers at different widths: the one in use wins. Focusing the
- *     wide one's pane, or typing in the narrow one, makes the PTY that
- *     pane's size, and the other viewer hears it (the server's `size`
- *     frame); a hidden pane never resizes it;
- *   - a font that loads after the first fit (a theme's --mono as a web
- *     font) has the cells measured again, and the PTY follows; so does a
- *     theme applied without a reload (den:appearance).
- *
- * Nothing here knows a font's metrics: the "font" is a scale on the canvas
- * text measure xterm uses, and every check compares the PTY's cols to
- * xterm's own term.cols (each Terminal the page makes is kept on window).
- *
- * The demo distribution with a session host in this process and a
- * scripted PTY (helpers/agents-page-server.ts): nothing really runs.
- * Needs Playwright's chromium; DEN_SKIP_BROWSER_TESTS=1 skips it.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import type { Browser, BrowserContext, Page } from "playwright";
 import {
@@ -69,7 +49,6 @@ afterAll(async () => {
 
 const skip = () => !browser;
 
-/** A plain session at the CLI's default size; its scripted PTY. */
 async function session(name: string): Promise<[string, ScriptedPty]> {
   const info = await host!.start({
     name: `acme-north:${name}`,
@@ -79,15 +58,9 @@ async function session(name: string): Promise<[string, ScriptedPty]> {
     cols: 80,
     rows: 24,
   });
-  // By start order: every scripted PTY's pid is this process's.
   return [info.ref.id, s!.made.at(-1)!];
 }
 
-/**
- * A page with the session's pane open. Each Terminal is kept on
- * window.__terms, each text frame the server sends on window.__frames,
- * and the canvas text measure is scaled by window.__fontScale.
- */
 async function viewer(
   sid: string,
   width: number,
@@ -98,7 +71,6 @@ async function viewer(
     reducedMotion: "reduce",
   });
   await signIn(ctx, s!.stateDir, s!.base);
-  // Issue 231: the page asks for it stamped (?v=<version>).
   await ctx.route("**/vendor/xterm.mjs?v=*", (r) =>
     r.fulfill({
       contentType: "text/javascript",
@@ -120,7 +92,7 @@ async function viewer(
         for (const k of ["den-changelog-seen", "acme-changelog-seen"])
           localStorage.setItem(k, v);
       } catch {
-        /* none */
+        /* empty */
       }
       const w = window as unknown as Record<string, unknown>;
       w.__frames = [];
@@ -146,14 +118,10 @@ async function viewer(
           this.addEventListener("message", (e) => {
             if (typeof e.data !== "string") return;
             const f = JSON.parse(e.data) as { type?: string };
-            // An older session host (one that outlived an upgrade) sends no
-            // size frames: drop them before the page sees one.
             if (w.__dropSize && f.type === "size") {
               e.stopImmediatePropagation();
               return;
             }
-            // A slow link: the host's size frames held back until released
-            // (window.__releaseSize); an injected frame passes.
             const inj = (f as { injected?: boolean }).injected;
             if (w.__holdSize && f.type === "size" && !inj) {
               e.stopImmediatePropagation();
@@ -197,7 +165,6 @@ async function viewer(
   return { ctx, p };
 }
 
-/** xterm's own size for the page's pane. */
 const termSize = (p: Page) =>
   p.evaluate(() => {
     const t = (
@@ -216,16 +183,7 @@ async function eventually(
   }
 }
 const last = (pty: ScriptedPty) => pty.resizes.at(-1) ?? [0, 0];
-/**
- * Type `d` into the page's terminal as a person does: real key presses in
- * its textarea. (Not term.input: that is the path xterm's own replies to
- * the agent's queries take too.)
- */
 const type = async (v: { p: Page }, d: string) => {
-  // Issue 819: another viewer's sign-in is a new device asking to be let
-  // in, and this signed-in page's "Allow this computer?" pop-up (modal)
-  // may show it until its next poll sees it approved. Keys typed then go
-  // to the pop-up, so wait for it to close first.
   await v.p.waitForFunction(
     () => !document.getElementById("den-pair-dlg")?.hasAttribute("open"),
     null,
@@ -241,13 +199,10 @@ describe("the Agents tab's terminal size", () => {
   it("two viewers at different widths: the one typing sizes the PTY, the other draws at the PTY's size (D54); focus, a look or a hidden pane never resize it", async () => {
     if (skip()) return;
     const [sid, pty] = await session("pair");
-    // Alone: the first viewer sizes the PTY.
     const wide = await viewer(sid, 1440);
     await eventually(async () => same(last(pty), await termSize(wide.p)));
     const wideSize = await termSize(wide.p);
 
-    // A narrower viewer opens the same session: it follows the PTY's size
-    // (the wide one's), and says so; the PTY stays as it was.
     const narrow = await viewer(sid, 900);
     await eventually(async () => same(await termSize(narrow.p), wideSize));
     expect(last(pty)).toEqual(wideSize);
@@ -255,7 +210,6 @@ describe("the Agents tab's terminal size", () => {
       .locator(`.pane[data-id="${sid}"] .agfollow`)
       .waitFor({ timeout: 10_000 });
 
-    // Focusing it, or showing it again, is a look: still the wide size.
     const resizes = pty.resizes.length;
     await narrow.p.click(`.pane[data-id="${sid}"] .term .xterm-screen`, {
       position: { x: 20, y: 20 },
@@ -263,12 +217,9 @@ describe("the Agents tab's terminal size", () => {
     await narrow.p.evaluate(() =>
       document.dispatchEvent(new Event("visibilitychange")),
     );
-    // Kept on purpose: this proves no resize comes; nothing marks "never".
     await new Promise((r) => setTimeout(r, 300));
     expect(pty.resizes.length).toBe(resizes);
 
-    // Typing in it: its own size goes before the key, and the wide one
-    // now draws at that size (term.cols equals the PTY's).
     const writes = pty.writes.length;
     await type(narrow, "x");
     await eventually(() => pty.writes.length > writes);
@@ -280,16 +231,11 @@ describe("the Agents tab's terminal size", () => {
       .locator(`.pane[data-id="${sid}"] .agfollow`)
       .waitFor({ timeout: 10_000 });
 
-    // Take over: the wide one's size again; the narrow one follows. A
-    // size frame from before the take-over that lands after it (a slow
-    // link) is an older one, not another view taking the size back.
     await wide.p.evaluate(() => {
       (window as unknown as { __holdSize: boolean }).__holdSize = true;
     });
     await wide.p.click(`.pane[data-id="${sid}"] [data-act="take-size"]`);
     await eventually(() => same(last(pty), wideSize));
-    // The older frame lands while the host's answer to the take-over is
-    // still on its way; then the answer.
     await wide.p.evaluate(
       ([c, r]) =>
         (window as unknown as { __socks: WebSocket[] }).__socks
@@ -322,7 +268,6 @@ describe("the Agents tab's terminal size", () => {
       );
     expect(await termSize(wide.p)).toEqual(wideSize);
 
-    // A hidden page's pane never resizes the PTY, even typing.
     const before = pty.resizes.length;
     await narrow.p.evaluate(() => {
       Object.defineProperty(document, "hidden", { get: () => true });
@@ -333,11 +278,9 @@ describe("the Agents tab's terminal size", () => {
     });
     await type(narrow, "y");
     await eventually(() => Buffer.concat(pty.writes).toString().includes("y"));
-    // Kept on purpose: this proves no resize comes; nothing marks "never".
     await new Promise((r) => setTimeout(r, 200));
     expect(pty.resizes.length).toBe(before);
     expect(last(pty)).toEqual(wideSize);
-    // Never under 2x2, whatever was measured.
     expect(pty.resizes.every(([c, r]) => c >= 2 && r >= 2)).toBe(true);
     await narrow.ctx.close();
     await wide.ctx.close();
@@ -349,12 +292,8 @@ describe("the Agents tab's terminal size", () => {
     const wide = await viewer(sid, 1440);
     await eventually(async () => same(last(pty), await termSize(wide.p)));
     const wideSize = last(pty);
-    // What a TUI asks on start: the terminal's kind (DA1), the cursor's
-    // place (DSR), focus reports on. A view that opens replays them, and
-    // its xterm answers each.
     const asked = pty.writes.length;
     pty.emit("\x1b[c\x1b[6n\x1b[?1004h> ready\r\n");
-    // The wide view has them: its own answer (DA1) reached the agent.
     await eventually(() =>
       Buffer.concat(pty.writes.slice(asked)).toString().includes("\x1b[?"),
     );
@@ -364,13 +303,10 @@ describe("the Agents tab's terminal size", () => {
     await narrow.p
       .locator(`.pane[data-id="${sid}"] .agfollow`)
       .waitFor({ timeout: 10_000 });
-    // Its answers reached the agent…
     await eventually(() =>
       Buffer.concat(pty.writes.slice(writes)).toString().includes("\x1b[?"),
     );
-    // Kept on purpose: this proves no resize comes; nothing marks "never".
     await new Promise((r) => setTimeout(r, 500));
-    // …and the size stayed the wide one's: no redraw there.
     const sent = await narrow.p.evaluate(
       () => (window as unknown as { __sent?: string[] }).__sent ?? [],
     );
@@ -380,7 +316,6 @@ describe("the Agents tab's terminal size", () => {
     });
     expect(await termSize(narrow.p)).toEqual(wideSize);
     expect(await wide.p.locator(".agfollow").count()).toBe(0);
-    // The person types in it: now it leads.
     await type(narrow, "x");
     await eventually(() => !same(last(pty), wideSize));
     expect(last(pty)).toEqual(await termSize(narrow.p));
@@ -394,21 +329,15 @@ describe("the Agents tab's terminal size", () => {
     const wide = await viewer(sid, 1440);
     await eventually(async () => same(last(pty), await termSize(wide.p)));
     const narrow = await viewer(sid, 700);
-    // It follows the PTY's size, and says so.
     await narrow.p
       .locator(`.pane[data-id="${sid}"] .agfollow`)
       .waitFor({ timeout: 10_000 });
-    // The person types in the wide one: the PTY is its width.
     const writes = pty.writes.length;
     await type(wide, "x");
     await eventually(() => pty.writes.length > writes);
     const [W] = last(pty);
     expect(W).toBe((await termSize(wide.p))[0]);
-    // The narrow view has heard the PTY's new width.
     await eventually(async () => (await termSize(narrow.p))[0] === W);
-    // Claude Code's input box: the prompt hard-wrapped at the PTY's
-    // width; each redraw moves up as many lines as it drew, clears them,
-    // and draws again (Ink's log-update).
     const prompt = `> MARK-${"word ".repeat(70)}end`;
     const lines: string[] = [];
     for (let i = 0; i < prompt.length; i += W)
@@ -442,21 +371,15 @@ describe("the Agents tab's terminal size", () => {
           text += b.getLine(y)?.translateToString(true) ?? "";
         return text.split("MARK-").length - 1;
       });
-    // Kept on purpose: this proves no extra copy of the prompt shows after
-    // the redraws arrive; no state marks the last redraw drawn.
     await new Promise((r) => setTimeout(r, 500));
     expect(await marks(wide)).toBe(1);
     expect(await marks(narrow)).toBe(1);
-    // The narrow view draws at the PTY's width (D54).
     expect((await termSize(narrow.p))[0]).toBe(W);
-    // DEN_AGENTS_SHOTS=<dir>: both views, the narrow one with its chip.
     const shots = process.env.DEN_AGENTS_SHOTS;
     if (shots) {
       await wide.p.screenshot({ path: `${shots}/d54-wide.png` });
       await narrow.p.screenshot({ path: `${shots}/d54-narrow.png` });
     }
-    // The view that sized it goes away: the one left sizes the PTY to its
-    // own pane.
     expect(await narrow.p.locator(".agfollow").count()).toBe(1);
     await wide.ctx.close();
     await eventually(async () => {
@@ -473,22 +396,16 @@ describe("the Agents tab's terminal size", () => {
     const wide = await viewer(sid, 1440, { noSizeFrames: true });
     await eventually(async () => same(last(pty), await termSize(wide.p)));
     const wideSize = await termSize(wide.p);
-    // A second view never takes the PTY by opening (D54); with no size
-    // frames it can't follow it either, so it keeps its own fit until
-    // typed in.
     const narrow = await viewer(sid, 900, { noSizeFrames: true });
-    // Kept on purpose: this proves opening never resizes the PTY.
     await new Promise((r) => setTimeout(r, 300));
     expect(last(pty)).toEqual(wideSize);
     const narrowSize = await termSize(narrow.p);
     expect(narrowSize[0]).toBeLessThan(wideSize[0]);
     for (let round = 0; round < 3; round++) {
-      // The narrow one types: its size.
       let writes = pty.writes.length;
       await type(narrow, "n");
       await eventually(() => pty.writes.length > writes);
       expect(last(pty)).toEqual(narrowSize);
-      // The wide one types again, no focus first: its size again.
       writes = pty.writes.length;
       await type(wide, "w");
       await eventually(() => pty.writes.length > writes);
@@ -505,7 +422,6 @@ describe("the Agents tab's terminal size", () => {
     await eventually(async () => same(last(pty), await termSize(v.p)));
     const [cols0] = await termSize(v.p);
 
-    // The web font arrives: its glyphs are wider than the fallback's.
     await v.p.evaluate(() => {
       (window as unknown as { __fontScale: number }).__fontScale = 1.5;
       document.fonts.dispatchEvent(new Event("loadingdone"));
@@ -513,7 +429,6 @@ describe("the Agents tab's terminal size", () => {
     await eventually(async () => (await termSize(v.p))[0] < cols0);
     await eventually(async () => same(last(pty), await termSize(v.p)));
 
-    // Another theme (den:appearance): measured again.
     await v.p.evaluate(() => {
       (window as unknown as { __fontScale: number }).__fontScale = 1;
       window.dispatchEvent(

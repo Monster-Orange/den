@@ -1,11 +1,3 @@
-/**
- * BUSY-1: Try again resends the same request id (X-Den-Request-Id) and Den
- * runs the action once; Check again asks GET /api/requests/<id> how it
- * ended and never resends. Ids are each signed-in person's own.
- *
- * The demo distribution (helpers/agents-page-server.ts), a scripted PTY.
- * Invented names only.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import type { Browser, Page } from "playwright";
 import { signInPage } from "./helpers/signed-in.js";
@@ -54,7 +46,6 @@ async function signedIn(): Promise<Page> {
   return p;
 }
 
-/** POST through the page (its fetch adds the CSRF header). */
 const post = (p: Page, url: string, id: string) =>
   p.evaluate(
     async ([u, rid]) => {
@@ -76,7 +67,6 @@ const post = (p: Page, url: string, id: string) =>
     [url, id] as const,
   );
 
-/** UK-2: GET /requests/<id>, or its old /api name (until 0.4.49). */
 const status = (p: Page, id: string, base = "/requests/") =>
   p.evaluate(
     async ([b, rid]) => (await fetch(`${b}${rid}`)).json(),
@@ -100,7 +90,6 @@ describe("BUSY-1: a write sent again with its id runs once", () => {
     expect(again.status).toBe(first.status);
     expect(again.body).toBe(first.body);
     expect(s!.made.length).toBe(before + 1);
-    // UK-2 Settled 1: done (the start answered < 400), and when.
     expect(first.status).toBeLessThan(400);
     expect(await status(p, id)).toMatchObject({
       id,
@@ -108,7 +97,6 @@ describe("BUSY-1: a write sent again with its id runs once", () => {
       finishedAt: expect.any(String),
     });
     expect(await status(p, id, "/api/requests/")).toEqual(await status(p, id));
-    // Another signed-in browser never sees this person's ids.
     const other = await signedIn();
     expect(await status(other, id)).toMatchObject({ state: "unknown" });
   }, 60_000);

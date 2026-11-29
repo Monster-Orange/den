@@ -1,9 +1,3 @@
-/**
- * AG-DROP-2: `<cli> agents files <id>` lists the files dropped, pasted or
- * attached onto an agent's terminal (its session's uploads), newest first;
- * --json for scripts. An unknown agent, or one in another workspace, is
- * an error.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";

@@ -1,21 +1,3 @@
-/**
- * `web up | down | restart` when this install's web server runs as a
- * launchd service (`<cli> service install`).
- *
- * Before, `web restart` stopped the job's server and started a plain one.
- * launchd brought the job straight back (KeepAlive), it took the port, and
- * the plain server died seconds after "OK ... started". Now, with the
- * service installed and the command on its port:
- *
- *   - restart: `launchctl kickstart -k`, then the job's new pid and the
- *     service's log;
- *   - up: a job that is not answering is started the same way;
- *   - down: refused, because launchd would only start it again; it names
- *     `<cli> service uninstall`.
- *
- * In always mode the job is in the system domain: kickstart there needs
- * sudo, so the command is printed for the person to run, never run here.
- */
 import { spawnSync } from "child_process";
 import * as os from "os";
 import * as path from "path";
@@ -30,24 +12,17 @@ import { serviceJobState, type ServiceJob } from "./doctor-where.js";
 
 export interface WebService {
   label: string;
-  /** The service's web.log. */
   log: string;
   job: ServiceJob;
 }
 
 export interface WebServiceDeps {
-  /** The installed service for this install's port, or null. */
   service?: (port: number) => WebService | null;
-  /** launchctl kickstart [-k] <domain>/<label>; its exit code. */
   kickstart?: (target: string, kill: boolean) => number;
-  /** The pid launchd runs the job as, or null. */
   jobPid?: (svc: WebService) => number | null;
-  /** Until the job's server answers as this install's (true) or time runs out. */
   waitReady?: (port: number) => Promise<boolean>;
   log?: (line: string) => void;
-  /** Between pid checks while the job comes back (default 250 ms). */
   pollMs?: number;
-  /** How long to wait for the job's new pid (default 30 s). */
   pidTimeoutMs?: number;
 }
 
@@ -58,7 +33,6 @@ export type WebServiceResult =
 function defaultService(port: number): WebService | null {
   if (process.platform !== "darwin") return null;
   const distRoot = getDistRoot();
-  // The service serves this install's configured port only.
   if (port !== readWebPort(distRoot)) return null;
   const { label, logs } = readWebServiceConfig(
     readDenConfig(),
@@ -92,11 +66,6 @@ function defaultJobPid(svc: WebService): number | null {
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-/**
- * What `web <action>` does when the service is installed. `answering`:
- * this install's server already answers on the port. Not handled: no
- * service (or another port), and `up` while it answers.
- */
 export async function webServiceAction(
   action: "up" | "down" | "restart" | "open",
   port: number,
@@ -137,7 +106,6 @@ export async function webServiceAction(
     log(`  See ${svc.log}`);
     return { handled: true, code: 1 };
   }
-  // A new pid, then the server answering.
   const deadline = Date.now() + (deps.pidTimeoutMs ?? 30_000);
   let pid = jobPid(svc);
   while ((pid === null || pid === before) && Date.now() < deadline) {

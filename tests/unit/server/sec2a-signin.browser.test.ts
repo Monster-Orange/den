@@ -1,17 +1,3 @@
-/**
- * SEC-2a in a real browser, with a fake GitHub on localhost (never
- * github.com):
- *  - the edge's signed-out page (a browser Den can't place) has Sign in
- *    with GitHub: one click shows the code and github.com/login/device; once
- *    the owner approves, the page reloads signed in. Another account is
- *    refused by name;
- *  - Settings › Access on localhost: the owner, the linked devices with
- *    Revoke, and Pair a device (a QR code and the link for the edge).
- *
- * DEN_SEC2_SHOTS=<dir> also saves screenshots (light, dark, 390 px) of each.
- * Needs Playwright's chromium; DEN_SKIP_BROWSER_TESTS=1 skips it. No code
- * or link is printed.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { type ChildProcess } from "child_process";
 import { readWebSecret } from "../../../src/shared/web/web-secret.js";
@@ -106,7 +92,6 @@ afterAll(async () => {
 const skip = () => !browser;
 const lastCode = () => gh.codes[gh.codes.length - 1].userCode;
 
-/** Screenshots of `p` in light, dark and at 390 px, when DEN_SEC2_SHOTS is set. */
 async function shots(p: Page, name: string, ready: () => Promise<unknown>) {
   if (!SHOTS) return;
   fs.mkdirSync(SHOTS, { recursive: true });
@@ -116,11 +101,9 @@ async function shots(p: Page, name: string, ready: () => Promise<unknown>) {
     ["light", 390],
   ] as const) {
     await p.emulateMedia({ colorScheme: mode });
-    // The signed-out page sets data-mode once, at load: follow the switch.
     await p.evaluate((m) => (document.documentElement.dataset.mode = m), mode);
     await p.setViewportSize({ width, height: width === 390 ? 1600 : 1000 });
     await ready();
-    // Let a resize's rail/drawer transition finish first.
     await p.evaluate(() =>
       Promise.all(document.getAnimations().map((a) => a.finished)),
     );
@@ -144,12 +127,7 @@ async function edgePage(): Promise<{ ctx: BrowserContext; p: Page }> {
   return { ctx, p };
 }
 
-/**
- * 0.4.12: sign a localhost browser in with a setup link (letting another
- * device in needs a signed-in browser holding its approval key).
- */
 async function claimIn(page: Page): Promise<void> {
-  // Issue 819: first run, then approved by a signed-in browser.
   await signInPage(page, stateDir, `http://localhost:${port}`);
   await page.waitForFunction(
     () => localStorage.getItem("den.approveKey")?.length === 43,
@@ -188,7 +166,6 @@ describe("Sign in with GitHub on the edge's signed-out page", () => {
       return ((await r.json()) as { signedIn?: boolean }).signedIn === true;
     });
     expect(signedIn).toBe(true);
-    // The rail's identity chip names the GitHub account.
     await p.waitForSelector("#den-ident");
     expect([
       (await p.textContent("#den-ident .den-lbl"))?.trim(),
@@ -209,7 +186,6 @@ describe("Sign in with GitHub on the edge's signed-out page", () => {
     );
     expect((await p.textContent("#den-gh-start"))?.trim()).toBe("Start again");
     expect(await p.isVisible("#den-gh-start")).toBe(true);
-    // Left as a person leaves it (its pagehide runs): its code goes.
     await p.goto("about:blank");
     await ctx.close();
   }, 90_000);
@@ -217,19 +193,14 @@ describe("Sign in with GitHub on the edge's signed-out page", () => {
   it("#320: signed in with GitHub, the page withdraws its own code before it goes, even if its pagehide never runs", async () => {
     if (skip()) return;
     const { ctx, p } = await edgePage();
-    // Issue 1333: the page asks for a code only on its button.
     await p.waitForSelector("#den-pair-start, #den-pair-code");
     if (await p.$("#den-pair-start")) await p.click("#den-pair-start");
-    // The page's own code is waiting, as on any signed-out page.
     await p.waitForSelector("#den-pair-code");
-    // The landing never answers: the page never unloads, so no pagehide.
     let leaving!: () => void;
     const left = new Promise<void>((r) => (leaving = r));
     await p.route(`http://${EDGE}:${port}/`, () => leaving());
     await p.click("#den-gh-start");
     await p.waitForSelector("#den-gh-code");
-    // It says it is signed in, then goes (held). (Told by the page itself:
-    // a query waits on the held navigation.)
     const says = new Promise<void>((r) =>
       p.on("console", (m) => {
         if (m.text() === "test:signed-in") r();
@@ -247,11 +218,9 @@ describe("Sign in with GitHub on the edge's signed-out page", () => {
     gh.approve(lastCode(), { id: 4242, login: "octo-owner" });
     await says;
     await left;
-    // A signed-in browser has nothing to allow.
     const other = await browser!.newContext();
     const q = await other.newPage();
     await claimIn(q);
-    // (A count: no code is printed.)
     const waiting = await q.evaluate(async () => {
       const r = await fetch("/api/web/waiting", { cache: "no-store" });
       return ((await r.json()) as { waiting?: unknown[] }).waiting?.length;
@@ -265,7 +234,6 @@ describe("Sign in with GitHub on the edge's signed-out page", () => {
 describe("Settings › Access", () => {
   it("shows the owner, the linked devices with Revoke, and Pair a device's QR code and link", async () => {
     if (skip()) return;
-    // A device to list: a browser signs in with GitHub on the edge first.
     const edge = await edgePage();
     await edge.p.click("#den-gh-start");
     await edge.p.waitForSelector("#den-gh-code");
@@ -279,13 +247,10 @@ describe("Settings › Access", () => {
     const p = await ctx.newPage();
     await claimIn(p);
     await p.goto(`http://localhost:${port}/settings#access`);
-    // A brand-new Den never opens What's new: it marks it seen (ON-6).
     await p.waitForFunction(() =>
       Object.keys(localStorage).some((k) => k.endsWith("-changelog-seen")),
     );
     expect(await p.$("#cl-overlay.open")).toBeNull();
-    // D67: the signed-out pages the tests above opened and closed (one
-    // signed in with GitHub) leave no code for this browser to allow.
     await p.waitForTimeout(4000);
     expect(await p.$("#den-pair-dlg[open]")).toBeNull();
     await p.waitForSelector("#set-owner");
@@ -301,8 +266,6 @@ describe("Settings › Access", () => {
         expect.stringMatching(
           /Chrome on \w+.*signed in with GitHub \(@octo-owner\) · created just now · from .* · last seen just now/,
         ),
-        // This browser, with Revoke (issue 819: approved from a signed-in
-        // browser, or on first run its one-time link).
         expect.stringMatching(
           /This device.*(approved with a code|signed in with a one-time link) · created just now.*Revoke/,
         ),
@@ -351,8 +314,6 @@ describe("Settings › Access", () => {
         fetch("/api/web/sessions", { cache: "no-store" }).then((r) => r.status),
       );
     const a = await open();
-    // b: a phone on the edge's address, signed in with GitHub (localhost
-    // is this computer's own).
     const b = await edgePage();
     await b.p.click("#den-gh-start");
     await b.p.waitForSelector("#den-gh-code");
@@ -361,7 +322,6 @@ describe("Settings › Access", () => {
     await a.p.goto(`http://localhost:${port}/settings#access`);
     await a.p.waitForSelector(".set-device");
     const secret = readWebSecret(stateDir)!.toString("hex");
-    // First a question, and Cancel ends nothing.
     await a.p.click("[data-signout-all]");
     const ask = a.p.locator("[data-signout-ask]");
     await ask.waitFor();
@@ -372,7 +332,6 @@ describe("Settings › Access", () => {
     await a.p.click("[data-signout-no]");
     await ask.waitFor({ state: "detached" });
     expect(await signedIn(b.p)).toBe(200);
-    // Yes, with the secret replaced too.
     await a.p.click("[data-signout-all]");
     await a.p.check("[data-signout-rotate]");
     const out = a.p.waitForResponse((r) => r.url().endsWith("/api/web/logout"));

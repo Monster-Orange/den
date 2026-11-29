@@ -1,9 +1,3 @@
-/**
- * 0.4.3: the edge is reachable beyond this machine when its hostname
- * resolves off loopback (a LAN or VPN address) or its container publishes
- * a port on every interface. Read-only: a lookup and `docker inspect`,
- * both injected here.
- */
 import { describe, expect, it } from "@jest/globals";
 import {
   EDGE_EXPOSED_MESSAGE,
@@ -22,7 +16,6 @@ describe("edgeExposure", () => {
       "Your edge is reachable from other machines. A browser it can't place as this one signs in first (Sign in with GitHub, or a pairing link).",
     );
     expect(edgeExposedMessage("signin")).toBe(EDGE_EXPOSED_MESSAGE);
-    // web.edge_unattested: local keeps 0.4.3's allow, and says what it costs.
     expect(edgeExposedMessage("local")).toBe(
       "Your edge is reachable from other machines, and web.edge_unattested is local: anyone it can't place can use terminals. Remove the key to have them sign in.",
     );

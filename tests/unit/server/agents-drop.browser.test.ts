@@ -1,22 +1,3 @@
-/**
- * AG-DROP on the agents page, through the real routes: a file dropped onto
- * an agent's terminal pane, pasted into it, or picked with its Attach
- * button goes to the server (POST /api/sessions/<id>/uploads), lands under
- * <state>/uploads/<session id>/, and its absolute path is typed at the
- * cursor: shell-quoted, space-separated, a trailing space, no Enter.
- *
- *   - while a file is over the pane: "Drop to attach to <agent>";
- *   - a paste of plain text stays a paste (xterm's);
- *   - past agents.uploads.max_bytes: the chip says so, naming the setting,
- *     and nothing is typed;
- *   - at 375 px the bar fits and nothing scrolls sideways; no page errors.
- *
- * The demo distribution with a session host in this process and a
- * scripted PTY (helpers/agents-page-server.ts): what the page types is
- * what the PTY was written. Needs Playwright's chromium;
- * DEN_SKIP_BROWSER_TESTS=1 skips it. DEN_HELPERS_BROWSER=firefox|webkit
- * runs it there.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -82,7 +63,6 @@ afterAll(async () => {
   });
 });
 
-/** Everything the page typed into the agent's PTY since `from`. */
 const typed = (from: number) =>
   Buffer.concat(pty.writes.slice(from)).toString("utf8");
 
@@ -101,10 +81,8 @@ async function open(width = 1280) {
   await p.evaluate(() =>
     (window as unknown as { closeChangelog?: () => void }).closeChangelog?.(),
   );
-  // Connected: the PTY's output is on screen.
   const mark = `ready-${Math.random().toString(36).slice(2, 8)}`;
   await p.locator(`.pane[data-id="${sid}"] .xterm`).waitFor();
-  // Attached: the pane knows the PTY's size once its session answered.
   await p.locator(`.pane[data-id="${sid}"][data-pty-cols]`).waitFor();
   pty.emit(`${mark}$ `);
   await p.waitForFunction(
@@ -116,7 +94,6 @@ async function open(width = 1280) {
   return { p, errors };
 }
 
-/** Dispatch a drag of `files` onto the pane's terminal, ending in a drop. */
 async function drop(
   p: Page,
   files: { name: string; type: string; bytes: number[] }[],
@@ -154,7 +131,6 @@ describe("AG-DROP: a file onto an agent's terminal", () => {
   it("a drop shows the overlay, sends the files, and types their paths at the cursor (quoted, a trailing space, no Enter)", async () => {
     if (!browser) return;
     const { p, errors } = await open();
-    // Over the pane: its overlay names the agent.
     await drop(p, [{ name: "a.png", type: "image/png", bytes: PNG }], {
       end: false,
     });
@@ -175,7 +151,6 @@ describe("AG-DROP: a file onto an agent's terminal", () => {
     ]);
     const out = await typedSoon(from, / $/, 15_000);
     expect(out).not.toMatch(/[\r\n]/);
-    // One with a space is quoted; the other is a plain word.
     const m = /^'([^']+)' (\S+) $/.exec(out);
     expect(m).not.toBeNull();
     const [, fileA, fileB] = m!;
@@ -185,7 +160,6 @@ describe("AG-DROP: a file onto an agent's terminal", () => {
     expect([...fs.readFileSync(fileA)]).toEqual(PNG);
     expect(fs.readFileSync(fileB, "utf8")).toBe("hi");
     expect(out.endsWith(" ")).toBe(true);
-    // Its chips say so, then go.
     await p
       .locator(`.pane[data-id="${sid}"] .agup-c[data-tone="ok"]`)
       .filter({ has: p.locator(".agup-n", { hasText: "notes.txt" }) })
@@ -195,9 +169,6 @@ describe("AG-DROP: a file onto an agent's terminal", () => {
   }, 90_000);
 
   it("a pasted image is sent and its path typed; pasted text stays a paste", async () => {
-    // Firefox gives a made-up paste event an empty clipboard of its own
-    // (neither its files nor its text reach the page), so a test can't
-    // paste there; Chromium and WebKit carry it.
     if (!browser || process.env.DEN_HELPERS_BROWSER === "firefox") return;
     const { p, errors } = await open();
     const paste = (o: { text?: string; file?: boolean }) =>
@@ -290,8 +261,6 @@ describe("AG-DROP: a file onto an agent's terminal", () => {
       const bad = p.locator(`.pane[data-id="${sid}"] .agup-c[data-tone="bad"]`);
       await bad.waitFor({ timeout: 15_000 });
       expect(await bad.textContent()).toContain("agents.uploads.max_bytes");
-      // Kept on purpose: this proves nothing is typed after the refusal, so
-      // it gives a late write a moment to show; no state marks "never".
       await new Promise((r) => setTimeout(r, 300));
       expect(typed(from)).toBe("");
       expect(fs.existsSync(upDir()) ? fs.readdirSync(upDir()) : []).toEqual(
@@ -343,14 +312,12 @@ describe("AG-DROP: a file onto an agent's terminal", () => {
       menu.getByRole("menuitem", { name: "Download" }).click(),
     ]);
     expect(dl.suggestedFilename()).toBe("r.txt");
-    // A remote browser has no local path for it: save a copy here.
     const got = path.join(
       fs.mkdtempSync(path.join(os.tmpdir(), "den-drop-dl-")),
       "r.txt",
     );
     await dl.saveAs(got);
     expect(fs.readFileSync(got, "utf8")).toBe("the agent's report\n");
-    // The page stays.
     expect(new URL(p.url()).pathname).toBe("/agents");
     expect(errors).toEqual([]);
     await p.context().close();
@@ -376,11 +343,6 @@ describe("AG-DROP: a file onto an agent's terminal", () => {
   }, 60_000);
 });
 
-/**
- * A drag that lands where a person's pointer is: the element under (x, y)
- * gets dragenter, dragover and drop, as in a real drag. The toast's words
- * after it, if one shows.
- */
 async function dropAt(p: Page, x: number, y: number) {
   return p.evaluate(
     ([x, y, bytes]) => {
@@ -420,7 +382,6 @@ async function centre(p: Page, sel: string) {
   return [b.x + b.width / 2, b.y + b.height / 2] as const;
 }
 
-/** What was typed since `from`, once it matches `want` (or `ms` passes). */
 async function typedSoon(from: number, want: RegExp, ms = 8000) {
   const end = Date.now() + ms;
   while (!want.test(typed(from)) && Date.now() < end)
@@ -428,13 +389,6 @@ async function typedSoon(from: number, want: RegExp, ms = 8000) {
   return typed(from);
 }
 
-/**
- * 0.4.45 (stop-ship): the whole pane takes a drop, where a person's pointer
- * lets go: the terminal, the To line under it, the marker bar over it. After
- * the agent restarts the pane follows it, and a drop goes to the new
- * session. A pane that can't take one says why; a drop beside every pane
- * says where to drop. Last here: the restart swaps the session.
- */
 describe("the pane's bar at 390", () => {
   it("names the project whole (the buttons wrap instead), in en, es and ja", async () => {
     if (!browser) return;
@@ -494,7 +448,6 @@ describe("AG-DROP: the whole pane, and after a restart", () => {
     if (!browser) return;
     const { p, errors } = await open();
     const old = pty;
-    // The session ends: the pane can't take a file, and says why.
     old.exit(0);
     await p
       .waitForFunction(
@@ -507,14 +460,12 @@ describe("AG-DROP: the whole pane, and after a restart", () => {
         { timeout: 15_000 },
       )
       .catch(() => undefined);
-    // The pane's bar has caught up: an ended session offers no Attach.
     await p
       .locator(`.pane[data-id="${sid}"] [data-act="attach"]`)
       .waitFor({ state: "detached", timeout: 15_000 });
     const ended = await dropAt(p, ...(await centre(p, ".pane .xterm-screen")));
     expect(ended.overlay).toBe("Can't attach: scout isn't running");
     expect(ended.toast).toBe("Can't attach: scout isn't running");
-    // The agent restarts: a new session for the same agent.
     const host = await connectHost(sessionPaths(s.stateDir).socket);
     const info = await host.start({
       name: "acme-north:scout",
@@ -536,7 +487,6 @@ describe("AG-DROP: the whole pane, and after a restart", () => {
       sessionName: "acme-north:scout",
     });
     await p.waitForSelector(`.pane[data-id="${sid}"]`, { timeout: 20_000 });
-    // The new pane is live: attached (it knows the PTY's size), with Attach.
     await p
       .locator(`.pane[data-id="${sid}"][data-pty-cols] [data-act="attach"]`)
       .waitFor({ timeout: 20_000 });

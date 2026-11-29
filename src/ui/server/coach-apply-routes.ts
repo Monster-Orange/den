@@ -1,24 +1,3 @@
-/**
- * Issue 110, Coach Apply: POST /api/coach/apply { id }.
- *
- * A person's Apply on a Coach finding asks for the finding's proposal as a
- * held write, through the same path as POST /api/approvals (askHeld): the
- * held action's own check, the queue, its audit and the approval policy.
- * Nothing changes until a person allows it in the bell. The held write
- * comes from the stored finding, never from the request. Den keeps which
- * held write the Apply asked for (coach/applies.ts), so the finding's row
- * follows it, and refuses a second Apply while one is waiting.
- *
- *   202 { ok, approval, state: "waiting" }
- *   400 bad_body; or the held write's own refusal (invalid_args, …)
- *   403 person_only (audited)
- *   404 not_found (no open finding of that id), no_apply (no proposal)
- *   405 a method other than POST
- *   409 apply_waiting
- *
- * The request guard (route-classes.ts, request-guard.ts) has checked the
- * sign-in, Origin and CSRF, and lists it as a person's write.
- */
 import type * as http from "http";
 import type { ApplyLink, ApplyState } from "../../shared/coach/applies.js";
 import {
@@ -28,7 +7,6 @@ import {
 
 export const COACH_APPLY_ROUTES = ["/api/coach/apply"] as const;
 
-/** Issue 110: the bell card's Coach block (approvals.ts CoachAsk). */
 export interface CoachAskBlock {
   finding: string;
   kind: string;
@@ -36,7 +14,6 @@ export interface CoachAskBlock {
   vars: Record<string, string | number>;
 }
 
-/** The finding's numbers the bell words it with, as the Coach tab does. */
 function coachAskFor(
   f: CoachFinding,
   persona: string,
@@ -53,15 +30,10 @@ function coachAskFor(
   return { finding: f.id, kind: f.kind, persona, vars };
 }
 
-/**
- * Finding ids whose Apply is asking now: a second Apply at the same
- * moment is refused, as one waiting is (Builder 2, issue 110).
- */
 const asking = new Set<string>();
 
 export interface CoachApplyDeps {
   sendJson: (res: http.ServerResponse, body: unknown, status?: number) => void;
-  /** An agent's token, a claimed agent, the fixture person (notAPersonOf). */
   notAPerson: (req: http.IncomingMessage) => boolean;
   readBody: (req: http.IncomingMessage) => Promise<string>;
   audit: (
@@ -73,26 +45,20 @@ export interface CoachApplyDeps {
       reason?: string;
     },
   ) => void;
-  /** The latest report's open findings (findings.ts openFindings). */
   openFindings: () => CoachFinding[];
   linkOf: (id: string) => ApplyLink | null;
-  /** A held write's state as the row shows it (applies.ts applyStateOf). */
   stateOf: (approval: string) => ApplyState;
-  /** Ask for a held write as POST /api/approvals does (askHeld). */
   ask: (
     req: http.IncomingMessage,
     body: { action: string; args: Record<string, string>; note: string },
     opts: { coach: CoachAskBlock },
   ) => Promise<{ status: number; body: Record<string, unknown> }>;
-  /** The line a finding of `kind` passed (the Coach's settings). */
   lineOf?: (kind: string) => number | undefined;
   link: (id: string, approval: string, at: string) => void;
-  /** Whether Den has project `ws` (the held write names it only then). */
   projectExists?: (ws: string) => boolean;
   now?: () => number;
 }
 
-/** Handle `pathname` if it is Apply's route; false when it isn't. */
 export async function handleCoachApplyRoute(
   req: http.IncomingMessage,
   res: http.ServerResponse,
@@ -147,8 +113,6 @@ export async function handleCoachApplyRoute(
     answer(404, "not_found", "No open Coach finding has that id.");
     return true;
   }
-  // Rebuilt in code from the finding's kind and names: a stored `apply`
-  // (the report file) is never trusted (Reviewer B, issue 110).
   const apply = coachApplyFor(f, d.projectExists);
   if (!apply) {
     answer(404, "no_apply", "This finding has no change to apply.");

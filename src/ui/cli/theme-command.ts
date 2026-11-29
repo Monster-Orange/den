@@ -1,16 +1,3 @@
-/**
- * `theme validate | add | list | remove | new`
- *
- * Sugar over `plugin *` (PL-2a): the same commands, filtered to kind theme,
- * with the same output and exit codes. Only `new` is theme-specific.
- *
- * A theme is a den-theme.json (den.theme/v1) with its files, in any git repo.
- * `add` fetches one at an exact ref, validates it, and vendors it into the
- * distribution (`plugins/<id>/`) with a lock entry (`plugins.lock.json`: kinds,
- * source, ref, commit, content hash), so it is pinned the way Den is, works offline,
- * and the whole team gets the same files from the distribution's own repo.
- * Den's default theme ships inside Den (themes/den in the package).
- */
 import * as fs from "fs";
 import * as path from "path";
 import chalk from "chalk";
@@ -29,8 +16,6 @@ import {
 } from "../../shared/plugins/store.js";
 import { runPluginCommand, type PluginDeps } from "./plugin-command.js";
 
-// The plugin store is where themes live (PL-2a); these names stay for
-// theme-runtime and older callers.
 export {
   LOCK_FILE,
   PLUGINS_DIR,
@@ -47,17 +32,12 @@ export const parseThemeSource = parsePluginSource;
 export const hashTheme = hashFiles;
 export const themeDirFor = pluginDirFor;
 
-/** The lock's theme entries (the lock is shared with other plugin kinds). */
 export function themesIn(lock: Record<string, LockEntry>): LockEntry[] {
   return Object.values(lock).filter((e) => e.kinds?.includes("theme"));
 }
 
 export type ThemeDeps = PluginDeps;
 
-/**
- * Run `theme <sub>`; returns the exit code. add, list, validate and remove
- * are `plugin <sub>` filtered to kind theme; new is the theme scaffold.
- */
 export async function cmdTheme(
   args: string[],
   deps: ThemeDeps = {},
@@ -76,8 +56,6 @@ export async function cmdTheme(
       return runPluginCommand(args, "theme", deps);
 
     case "new": {
-      // A local theme to edit: a copy of the built-in one, in plugins/<id>/,
-      // committed with the distribution so the whole team gets it.
       const id = rest[0];
       if (!id || !PLUGIN_ID.test(id) || id === "den") {
         log(
@@ -99,7 +77,6 @@ export async function cmdTheme(
         "themes",
         "den",
       );
-      // Not Den's tab icon: a new theme's tab shows its own mark.
       const denIcon = path.join(from, "favicon.ico");
       fs.cpSync(from, dest, {
         recursive: true,
@@ -117,7 +94,6 @@ export async function cmdTheme(
         .join(" ");
       Object.assign(m, { id, name, version: "0.1.0" });
       delete m.homepage;
-      // The author is the theme's maintainer (plugin rule 1): the team.
       m.author = readBrand().name;
       fs.writeFileSync(file, `${JSON.stringify(m, null, 2)}\n`);
       log(

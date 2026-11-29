@@ -1,12 +1,3 @@
-/**
- * The live status of a bulk restart ("Restart N agents
- * at their next idle"), per agent. Each starts in its plan's state (now,
- * turn, job, unknown) and moves as its restart ends: restarted (shown a
- * moment, then gone, so the status clears), or waiting on the person with
- * why (a job found when the turn ended, a wait that ran out, a failure).
- * Those also reach the bell, one row per agent, which goes once the agent
- * is restarted. In memory: a server restart ends the runs anyway.
- */
 import type { NoteMsg, NotificationStore } from "../../shared/notifications.js";
 import { jobCommandOf } from "../../shared/process/jobs.js";
 import { redactSecrets } from "../../shared/redact.js";
@@ -23,30 +14,21 @@ export interface LiveRow {
   workspace: string;
   state: LiveState;
   job?: { command: string; minutes: number };
-  /** timedOut: the minutes it waited. */
   minutes?: number;
   error?: string;
-  /** When it last changed (ms). */
   at: number;
 }
 
-/** How long a restarted row stays before it clears (ms). */
 export const KEEP_DONE_MS = 10_000;
 
-/** The bell row's subject for agent `id` in `ws`. */
 export function restartBellSubject(ws: string, id: string): string {
   return `record:restart-wait:${ws}/${id}`;
 }
 
 const key = (ws: string, id: string) => `${ws}\u0000${id}`;
 
-/** The longest a failure's text is shown. */
 export const ERROR_SHOWN_MAX = 200;
 
-/**
- * A failure's text as a page and the bell may show it: secrets redacted,
- * its first line only, no control characters, at most ERROR_SHOWN_MAX.
- */
 export function errorShown(text: string): string {
   const first =
     redactSecrets(String(text))
@@ -62,7 +44,6 @@ export function errorShown(text: string): string {
     : one;
 }
 
-/** A job as shown: its command through jobCommandOf (redacted, short). */
 const jobShown = (j: { command: string; minutes: number }) => ({
   command: jobCommandOf(String(j.command ?? "")),
   minutes: Number(j.minutes) || 0,
@@ -95,7 +76,6 @@ export class RestartLive {
     this.store = o.store ?? null;
   }
 
-  /** Before any await: the agents no other press has, now this press's. */
   claim<T extends { id: string; workspace: string }>(
     agents: readonly T[],
   ): T[] {
@@ -121,7 +101,6 @@ export class RestartLive {
       });
   }
 
-  /** How one agent's restart ended (restartMany's onDone, or Restart now). */
   done(o: RestartOutcome): void {
     const k = key(o.workspace, o.id);
     const was = this.rows.get(k);
@@ -155,7 +134,6 @@ export class RestartLive {
     return this.restarting() ? { ...this.run } : null;
   }
 
-  /** The rows now, oldest run first; restarted ones clear after a moment. */
   list(): LiveRow[] {
     const t = this.now();
     for (const [k, r] of this.rows)
@@ -211,7 +189,7 @@ export class RestartLive {
         ...say,
       });
     } catch {
-      /* the bell is best effort: the audit has it */
+      /* empty */
     }
   }
 }

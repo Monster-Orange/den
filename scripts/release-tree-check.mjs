@@ -1,37 +1,10 @@
 #!/usr/bin/env node
-/**
- * Issue 996: a release publishes only a tree that was tested, and runs no
- * test suite of its own.
- *
- *   node scripts/release-tree-check.mjs <version>
- *     In release.yml, on the release commit (HEAD), with GH_TOKEN and
- *     GITHUB_REPOSITORY set:
- *     1. The newest dev tag v<version>-dev.N is the candidate that was
- *        tested. HEAD's tree must be that tag's tree with the release's
- *        versions applied (scripts/release-dry-run.mjs apply, with HEAD's
- *        own versions and changelog date): the release commit changes
- *        versions and the date, nothing else.
- *     2. The tag's tree must be the tree a green ci.yml run tested, with the
- *        whole suite, as its `tested` artifact records it: on a pull request
- *        or in the merge queue (merge_group: the base and the pull request
- *        together, the tree that lands). Only this repository's runs, and
- *        only those whose head has the release's own ci.yml.
- *     3. Only when DEN_BED_REQUIRED is "true": a commit with that tree must
- *        carry the bed's status (context DEN_BED_CONTEXT, default den/bed)
- *        as success, posted by DEN_BED_POSTER (default github-actions[bot]:
- *        the bed's own workflow token). Off, the bed's PASS stays as before:
- *        the dev tag and the bed's verdict.
- *     Exit 0: tested. 1: not (one line says why). 2: bad arguments.
- *
- * `decide` is the rule, with no network or git: the tests call it.
- */
 import { execFileSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-/** The bed's poster when DEN_BED_POSTER isn't set: its workflow's GITHUB_TOKEN. */
 export const DEFAULT_POSTER = "github-actions[bot]";
 
 /**
@@ -51,8 +24,6 @@ export const DEFAULT_POSTER = "github-actions[bot]";
  * @returns {{ ok: boolean, line: string }}
  */
 export function decide({ tree, green, statuses, context, poster, required }) {
-  // `tree` is the tree each run's `tested` artifact recorded: what CI
-  // checked out (a pull request's merge with its base), not the head's.
   const same = green.filter((g) => g.tree === tree);
   if (!same.length)
     return {
@@ -149,10 +120,6 @@ export function greenRuns(get, repo, sha) {
   return [...seen.values()];
 }
 
-/**
- * A run's entry, from its `tested` artifact (tested.json): null when there
- * is none, or it names no tree. A run with no artifact doesn't count.
- */
 export function entryOf(run, tested) {
   if (!tested || typeof tested.tree !== "string" || !tested.tree) return null;
   return {
@@ -177,7 +144,6 @@ const gh = (p) =>
   JSON.parse(
     execFileSync("gh", ["api", p], { encoding: "utf8", maxBuffer: 64 << 20 }),
   );
-/** ci.yml's blob at `sha`, fetching the commit when it isn't here; null if none. */
 function blobAt(sha) {
   try {
     git("cat-file", "-e", `${sha}^{commit}`);
@@ -195,9 +161,7 @@ function blobAt(sha) {
   }
 }
 
-/** A run's `tested` artifact (tested.json), parsed; null when it has none. */
 function testedOf(repo, runId) {
-  // the newest: a re-run's attempt writes its own
   const art = (
     gh(`repos/${repo}/actions/runs/${runId}/artifacts?name=tested`).artifacts ??
     []
@@ -230,7 +194,6 @@ function testedOf(repo, runId) {
   }
 }
 
-/** The newest v<version>-dev.N, by N. */
 export function newestDevTag(version) {
   const tags = git("tag", "-l", `v${version}-dev.*`)
     .split("\n")
@@ -239,7 +202,6 @@ export function newestDevTag(version) {
   return tags.sort((a, b) => n(b) - n(a))[0] ?? null;
 }
 
-/** The tag's tree with HEAD's versions applied, as the release commit makes it. */
 export function appliedTree(tag, version) {
   const kit = JSON.parse(
     git("show", "HEAD:packages/den-ui/package.json"),
@@ -258,8 +220,6 @@ export function appliedTree(tag, version) {
     execFileSync(
       process.execPath,
       [
-        // Beside this script, never the checkout's: a release runs main's
-        // copy against the promoted tree (issue 922).
         path.join(
           path.dirname(fileURLToPath(import.meta.url)),
           "release-dry-run.mjs",
@@ -317,9 +277,6 @@ function main(version) {
   console.log(
     `${tag} (${tagTree}) is the tested candidate; this commit only sets the release's versions`,
   );
-  // A pull request's run, or the merge queue's: the newest 100, plus the tag's
-  // own runs by head_sha (GitHub's filtered list can leave one out). Each counts
-  // by what its own `tested` artifact recorded, never by its head's tree.
   const ciBlob = blobAt("HEAD");
   const green = [];
   const runs = greenRuns(
@@ -327,7 +284,6 @@ function main(version) {
     repo,
     git("rev-parse", `${tag}^{commit}`),
   );
-  // only runs whose head has the tree are worth a ci.yml lookup
   for (const r of runs)
     if (r.head_commit?.tree_id === tagTree) r.ci_blob = blobAt(r.head_sha);
   for (const r of candidates(runs, tagTree, { repo, ciBlob })) {
@@ -339,8 +295,6 @@ function main(version) {
     git("rev-parse", `${tag}^{commit}`),
     ...green.filter((g) => g.tree === tagTree).map((g) => g.sha),
   ]);
-  // Every status, with who made it: the combined /status keeps only the
-  // newest per context, from anyone, which would hide the poster's own.
   const statuses = [];
   if (required)
     for (const sha of shas)

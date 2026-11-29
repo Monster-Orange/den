@@ -1,8 +1,3 @@
-/**
- * AG-6a for ON-3's held writes: an agent with a request waiting for the
- * person is "waiting" in the Agents list (the shell's chip, its rail row),
- * and stops being so once the person answers.
- */
 import { afterAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";

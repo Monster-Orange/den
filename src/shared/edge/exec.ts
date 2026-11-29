@@ -1,4 +1,3 @@
-/** Running the edge's CLIs (docker, mkcert): one place, one error shape. */
 import { spawnSync } from "child_process";
 
 export function sh(

@@ -1,9 +1,3 @@
-/**
- * Issue 339: Settings' sign-in accounts routes (handleAccountsRoute).
- * A person's only; the token is in no answer or log line, also when the
- * store refuses it; a bad request is a 400 in plain words. The store is in
- * memory (signin-accounts.ts with an injected provider); invented tokens.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as http from "http";
@@ -69,8 +63,6 @@ async function world() {
   const lines: string[] = [];
   const removed: string[][] = [];
   const d: AccountsRouteDeps = {
-    // Issue 1182: what the route asked to remove (the store is the shared
-    // code's, covered in signin-accounts tests).
     remove: async (rt, account) => {
       removed.push([rt, account]);
       return { label: `Account ${account}`, store: "1Password" };

@@ -1,16 +1,3 @@
-/**
- * den-ui UK-2: the kit's working pop-up, the checks that need no browser.
- *
- *   - src/busy.js names no product: no "den" identifier, word or global
- *     apart from its custom element's tag (<den-busy>). A product plugs
- *     itself in through configureBusy and registerActions.
- *   - The shared words have the same keys and the same {placeholders} in
- *     en, es and ja.
- *   - The timings are the Settled ones.
- *
- * The browser half (opens, holds, Try again, Check again, held, reconnect)
- * is busy-kit.browser.test.ts.
- */
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -18,9 +5,7 @@ import * as path from "path";
 const SRC = path.join(__dirname, "../../../packages/den-ui/src");
 const read = (f: string) => fs.readFileSync(path.join(SRC, f), "utf-8");
 
-/** Each product name left once the element's tag is taken out. */
 export function productNames(src: string): string[] {
-  // The element's tag, and the kit's one button's class (issue 673).
   const rest = src.replace(/den-busy|den-btn/g, "");
   return [...rest.matchAll(/\b[dD]en(?:[A-Z_$][\w$]*)?\b/g)].map((m) => m[0]);
 }

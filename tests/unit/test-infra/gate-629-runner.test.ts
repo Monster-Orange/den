@@ -1,20 +1,3 @@
-/**
- * Issue 629's live check, run as the bed runs it (runLikeBed) on a fake
- * bed: a Den that holds its note after a restart while the server agent
- * shows a dialog for its person, and refuses a message from the page with
- * 409 dialog_open, passes; a Den that types the note once its wait runs
- * out, and types the message, fails; a restart held for the person's Allow
- * is not run (skip person). The Hub clauses skip with their reason.
- *
- * Clause 2's fake Den holds a Hub comment on its hook-set waiting mark,
- * as Den does: the screen clearing doesn't clear it; a hook a real agent
- * sends once its dialog is answered (a tool ran) does.
- *
- * A stub mid-turn draws no dialog for permissionRequest (no hook runs):
- * clauses 2 and 4 then are not run, with the reason, never a FAIL. The
- * Hub stub is named anew each run, so an earlier run's held comment can't
- * reach it.
- */
 import { describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
 import * as path from "path";
@@ -35,8 +18,6 @@ function runGate(
   serverWas: "stopped" | "running" = "stopped",
   hub = false,
   noDialog = false,
-  // Hub's list as the bed reads it today: no answer field, state held, but
-  // `acked` once Den has answered (it left the unanswered list).
   hubBlind = false,
 ) {
   const js = `
@@ -330,7 +311,6 @@ describe("gate/629.mjs as the bed runs it", () => {
       expect(row(r, i)?.skip).toBe("needs-dialog");
       expect(row(r, i)?.detail).toMatch(/the dialog never came up/);
     }
-    // Nothing is posted to an agent with no dialog up.
     expect(r.comments).toBe(0);
   });
 

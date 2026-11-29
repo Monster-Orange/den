@@ -1,10 +1,3 @@
-/**
- * Issue 701: the agent asked its person a question and ended its turn;
- * the person answered with a Hub comment. Once that comment is typed in,
- * the question is answered: the agent's "asked" mark and its bell row
- * go. A permission dialog isn't answered by a comment. A temp store;
- * invented names.
- */
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";

@@ -1,16 +1,3 @@
-/**
- * Issue 868 (tests first), without a browser: the signed-out page lists
- * the sign-in methods this install has set up, and says plainly when none
- * works from another computer, with the fix.
- *
- *  - signinMethods (server): what the page is told, from the GitHub
- *    sign-in state, whether a person's browser is signed in to approve,
- *    whether the request came from another computer, and first run.
- *  - methodsBlock (the page): the list, and the "can't sign in from here
- *    yet" line with its fix, in the page's words.
- *  - every new word is in en, es and ja.
- * Invented names only.
- */
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -34,13 +21,12 @@ function catalogs(): Record<string, Table> {
     try {
       vm.runInContext(read(f), ctx, { filename: f });
     } catch {
-      // shell.js stops at its first DOM use; its catalog is set before it.
+      /* empty */
     }
   }
   return window.denMessages as Record<string, Table>;
 }
 const M = catalogs();
-/** The page's t() for one language: the key itself when it is missing. */
 const tFor =
   (lang: string) =>
   (key: string, vars: Record<string, string> = {}): string =>
@@ -163,7 +149,6 @@ describe("methodsBlock: the list on the signed-out page", () => {
     const words = text(html);
     expect(words).toContain("web.github_client_id");
     expect(words).toContain(CMD);
-    // Settings has no control for it: the file on the host, then a restart.
     expect(words).toContain("config/local/user.yml");
     expect(words).toContain(RESTART);
   });
@@ -187,8 +172,6 @@ describe("methodsBlock: the list on the signed-out page", () => {
     expect(html).toMatch(/<a [^>]*href="#den-pair"[^>]*id="den-signin-ask"/);
   });
 
-  // No tool lets an agent set the GitHub client id yet: the page must not
-  // send a person to ask one, in any language.
   it.each(["en", "es", "ja"])(
     "in %s, it never says an agent can set up GitHub sign-in",
     (lang) => {

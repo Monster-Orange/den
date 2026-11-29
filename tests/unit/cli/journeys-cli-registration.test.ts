@@ -1,13 +1,3 @@
-/**
- * Journeys pillar registration in the interactive CLI (plan:
- * jrn-cli-registration packet).
- *
- * Covers the two src/ui/cli surfaces that gained journeys behavior:
- * - CLIPrompts.promptForPillar offers the journeys pillar choice;
- * - ResultsViewer renders a journeys-specific results view over the JSONL
- *   rows (verdict, failure_kind, friction count, snapshots dir) and
- *   includes journeys in the summary sweep.
- */
 
 import {
   afterEach,
@@ -26,8 +16,6 @@ import type {
   TestSummary,
 } from "../../../src/shared/types/index.js";
 
-// The global inquirer stub (tests/__mocks__/inquirer.cjs) returns {} from
-// prompt; tests below swap in a capturing fake and restore it afterwards.
 const inquirerModule = inquirer as unknown as {
   prompt: (questions: unknown) => Promise<unknown>;
 };
@@ -135,7 +123,6 @@ describe("ResultsViewer journeys view", () => {
     expect(output).toContain(
       "reports/journeys/jrn-user-first-item-run/snapshots",
     );
-    // Friction column: 2 friction points on the failed row.
     expect(output).toMatch(/Friction/);
     expect(output).toContain("connection-create-and-browse");
   });

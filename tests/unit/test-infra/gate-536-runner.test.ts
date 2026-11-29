@@ -1,8 +1,3 @@
-/**
- * PR 536's live check, run as the bed runs it (runLikeBed) on a fake bed:
- * a fixed Den passes; one whose live log route still streams for a name
- * that isn't a catalog name fails the first two clauses.
- */
 import { describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
 import * as path from "path";

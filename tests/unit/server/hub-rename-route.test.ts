@@ -1,10 +1,3 @@
-/**
- * Issue 167 (mock v6 A2, A3): POST /api/workspaces/:ws/hub-rename {name}.
- * A linked project's rename is asked of Hub as a held change; the name
- * here doesn't change. The ask is kept ({to, held, url, askedAt}) until a
- * sync brings that name. Not linked, an empty or unchanged name, an agent:
- * refused. Hub refusing or not answering: its words, nothing kept.
- */
 import { afterAll, describe, expect, it } from "@jest/globals";
 import * as http from "http";
 import type { AddressInfo } from "net";

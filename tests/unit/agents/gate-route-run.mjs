@@ -1,6 +1,3 @@
-// Issue 1264: routeCommand (guardrails/gate-route.mjs) for a jest test,
-// which can't import an .mjs. Reads [{ command, gate, programs, badParse }]
-// on stdin; prints { results, ROUTE_DEFAULT, WORKERS_FLAG }.
 import { parseShell } from "../../../src/shared/agents/guardrails/pretooluse.mjs";
 import {
   ROUTE_DEFAULT,

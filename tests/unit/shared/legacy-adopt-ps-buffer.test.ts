@@ -1,11 +1,3 @@
-/**
- * den#143: the process list a legacy record is decided from is the whole
- * list, however long it is. `ps -A -o …,command=` on a busy machine prints
- * more than Node's default 1 MiB buffer for a synchronous child (1.07 MB on
- * a build machine with 1,582 processes). With that default, the read stopped
- * at 1 MiB and the rows after it were silently missing, so a service listed
- * late was never adopted.
- */
 import { afterAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -21,7 +13,6 @@ afterAll(() => {
 
 describe("hostProbe.processes on a machine whose ps prints more than 1 MiB", () => {
   it("reads every row, the last one too", async () => {
-    // A `ps` that prints ROWS rows in the C-locale lstart format: about 2.6 MB.
     const ps = path.join(dir, "ps");
     fs.writeFileSync(
       ps,
@@ -31,7 +22,6 @@ describe("hostProbe.processes on a machine whose ps prints more than 1 MiB", () 
     const saved = process.env.PATH;
     process.env.PATH = `${dir}${path.delimiter}${saved ?? ""}`;
     try {
-      // legacy-adopt reads PATH once, when it loads.
       const { hostProbe } =
         await import("../../../src/shared/process/legacy-adopt.js");
       const rows = hostProbe.processes();

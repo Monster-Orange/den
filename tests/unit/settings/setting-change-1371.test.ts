@@ -1,14 +1,3 @@
-/**
- * Issue 1371: setting_change, the held write that changes one of Den's
- * settings in the person's config/local/user.yml. Each clause of the issue
- * has a case: a known key is written after Allow and applied; an unknown
- * key and a refused value are refused before holding; a widening key never
- * runs without the person's own Allow; only that key changes, with a
- * backup and an audit line; a key read at the start says so.
- *
- * The writes go to a temp folder (the deps name the file), never to a
- * checkout's config/local.
- */
 import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -81,11 +70,9 @@ describe("setting_change: a known key (issue 1371)", () => {
     if (!c.ok) return;
     expect(c.personOnly).toBeUndefined();
     expect(c.details.join("\n")).toMatch(/Setting: sessions\.max_concurrent/);
-    // Issue 1417: an unset limit shows the value in force, not "not set".
     expect(c.details.join("\n")).toMatch(/Now: \d+ \(Den's default\)/);
     expect(c.details.join("\n")).toMatch(/New: 14/);
     expect(c.details.join("\n")).toMatch(/Why: the person runs 14/);
-    // Nothing is written by the check.
     expect(readUser()).toBe(USER);
     const r = runSettingChange(deps(), ask, { agent: "den-builder" });
     expect(r).toMatchObject({ ok: true, key: "sessions.max_concurrent" });
@@ -105,11 +92,8 @@ describe("setting_change: a known key (issue 1371)", () => {
   });
 
   it("agents.max_concurrent stays proposable, not widening, asking, and applied", () => {
-    // Issue 1373 owns the per-machine merge; setting_change reaches the key
-    // through config's dotted keys. Same before and after the duplicate goes.
     const ask = {
       key: "agents.max_concurrent",
-      // Issue 1391: lower than Den's default (a raise past twice it asks).
       value: 2,
       reason: "fewer agents",
     };
@@ -136,7 +120,6 @@ describe("setting_change: a known key (issue 1371)", () => {
     const removed = USER.split("\n").filter(
       (l) => l && !after.split("\n").includes(l),
     );
-    // The editor line is reformatted (one space before #), nothing else.
     expect(removed).toEqual(["editor: code   # my editor"]);
     expect(after.split("\n").filter((l) => !USER.includes(l))).toEqual([
       "editor: code # my editor",
@@ -266,7 +249,6 @@ describe("setting_change: a key that widens what agents can do (issue 1371)", ()
     if (!c.ok) throw new Error(c.error);
     expect(c.personOnly).toBe(true);
     expect(c.details[0]).toMatch(/widens what agents can do/);
-    // No policy, agent approval or peer lowers it: critical, so it asks.
     for (const install of [
       { policy: "auto" as const },
       { writes: { setting_change: "auto" as const } },
@@ -363,8 +345,6 @@ describe("setting_change fails closed: every key it takes is placed (issue 1371)
 
 describe("setting_change: the card shows exactly what is written (issue 1371)", () => {
   it("a long value is shown whole on the card, never cut", () => {
-    // Issue 1391: editor now takes only an editor Den knows, so a long
-    // reference stands in: still a widening key, shown whole.
     const value = `op://Private/${"a".repeat(250)}/field`;
     const c = checkSettingChange(deps(), {
       key: "secrets.refs.sudo",
@@ -400,8 +380,6 @@ describe("setting_change: the card shows exactly what is written (issue 1371)", 
 });
 
 describe("USER_ONLY_WIDENING matches what den-config reads (issue 1371)", () => {
-  // Each entry set in the distribution's config: ignored or refused. A key
-  // on the list that Den does read from there fails here.
   const probes: Record<string, () => void> = {
     "mcp.actions": () => {
       const r = readMcpConfig(
@@ -471,7 +449,6 @@ describe("USER_ONLY_WIDENING matches what den-config reads (issue 1371)", () => 
         path.join(__dirname, "../../../src/shared/secrets/index.ts"),
         "utf-8",
       );
-      // The merge takes the token from user.yml only.
       expect(src).toMatch(/token: user\.onepassword\?\.token \?\? undefined/);
     },
   };

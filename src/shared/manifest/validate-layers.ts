@@ -1,18 +1,3 @@
-/**
- * Validate a repo's manifest layer by layer: the base (repo or held), the
- * override, then the merged result. Each layer's errors name its file.
- *
- * The override is partial, so it is not checked against the whole schema
- * (it need not repeat `name`, say). Instead each value it sets is checked
- * against the schema at that path, and every key it names must exist in the
- * base (see overrideKeyErrors).
- *
- * The schema and the single-file validator come in as `SchemaTools`, so this
- * file stays under the typecheck gate: schema.ts and validate-manifest.ts are
- * still baseline-excluded (zod v4 drift), and importing them here would pull
- * them back into the checked program. validate-manifest.ts wires them in and
- * exports validateManifestLayers(repoPath).
- */
 
 import * as fs from "fs";
 import * as path from "path";
@@ -35,62 +20,38 @@ import {
 import { product } from "../product.js";
 import { reviewLoosenings, reviewSchema } from "../review/rules.js";
 
-/** What layered validation needs from the schema module. */
 export interface SchemaTools {
-  /** The current schema version and its schema. */
   version: number;
   schema: z.ZodType;
-  /** Validate one whole manifest (validateManifest). */
   validate: (input: unknown) => ValidationResult;
-  /** Map Zod issues to ValidationErrors, as validateManifest does. */
   issuesToErrors: (
     issues: z.core.$ZodIssue[],
-    /** What was validated, at the issues' paths (their messages read it). */
     input?: unknown,
   ) => ValidationError[];
 }
 
 export interface LayerValidation {
   layer: ManifestLayer | "merged";
-  /** The layer's file; null for the merged result. */
   file: string | null;
   result: ValidationResult;
 }
 
 export interface LayeredValidation {
   valid: boolean;
-  /**
-   * Base first, then override, then merged (only when there is an override
-   * and both layers pass on their own). Empty when no manifest file exists.
-   */
   layers: LayerValidation[];
-  /**
-   * The layers that applied, base first, as loadManifest's `layers` says
-   * (e.g. ["held", "override"]); empty when no usable manifest results.
-   */
   applied?: ManifestLayer[];
 }
 
-/**
- * How a layer file is read (issue 583): the default reads it as is; a
- * caller may check where the file really is first, and throw to refuse it.
- */
 export type ReadLayerFile = (file: string, layer: ManifestLayer) => string;
 
 export interface ValidateLayersOptions {
   read?: ReadLayerFile;
-  /**
-   * The one message for any layer file that can't be read, whatever the
-   * cause; unset, the cause's own message.
-   */
   readFailure?: string;
-  /** Where the git origin may be read (see HeldLookup). */
   gitRoots?: readonly string[];
 }
 
 const readAsIs: ReadLayerFile = (file) => fs.readFileSync(file, "utf-8");
 
-/** Strip optional/nullable/default wrappers to the schema underneath. */
 function unwrap(schema: z.ZodType): z.ZodType {
   let s = schema;
   for (;;) {
@@ -101,12 +62,6 @@ function unwrap(schema: z.ZodType): z.ZodType {
   }
 }
 
-/**
- * Schema errors in `value`, an override's value at `at`, merging into
- * `base` (the base's value there). Maps are walked key by key where the
- * schema is an object or a record; anything else is checked whole (a map
- * merged onto its base first, so a partial union member still passes).
- */
 function overrideSchemaErrors(
   tools: SchemaTools,
   schema: z.ZodType,
@@ -114,7 +69,7 @@ function overrideSchemaErrors(
   base: unknown,
   at: string[],
 ): ValidationError[] {
-  if (value === null) return []; // a delete: overrideKeyErrors checks the key
+  if (value === null) return [];
   const node = unwrap(schema);
   const baseAt = (key: string): unknown =>
     isPlainMap(base) ? base[key] : undefined;
@@ -139,12 +94,10 @@ function overrideSchemaErrors(
     ? []
     : tools.issuesToErrors(
         result.error.issues.map((i) => ({ ...i, path: [...at, ...i.path] })),
-        // The candidate, where those paths find it.
         at.reduceRight<unknown>((inner, k) => ({ [k]: inner }), candidate),
       );
 }
 
-/** Validate an override against the schema and against its base's keys. */
 export function validateOverride(
   tools: SchemaTools,
   override: unknown,
@@ -166,11 +119,6 @@ export function validateOverride(
   return { valid: errors.length === 0, version, errors, warnings: [] };
 }
 
-/**
- * Issue 798 (RV-1): an override can only tighten the base's review rules
- * (the default rule, when the base has no `review:` section). Run once the
- * override's shape is valid, so both sides parse.
- */
 function reviewTightenErrors(
   base: ManifestMap,
   override: ManifestMap,
@@ -179,8 +127,8 @@ function reviewTightenErrors(
   const was = reviewSchema.safeParse(base.review);
   const merged = mergeOverride(base, override).review;
   const now = merged === undefined ? undefined : reviewSchema.safeParse(merged);
-  if (base.review !== undefined && !was.success) return []; // the base layer reports it
-  if (now && !now.success) return []; // the schema check reports it
+  if (base.review !== undefined && !was.success) return [];
+  if (now && !now.success) return [];
   const loosened = reviewLoosenings(
     base.review === undefined ? undefined : was.data,
     now?.data,
@@ -219,7 +167,6 @@ function failure(
   };
 }
 
-/** Read and parse a layer file, or the reason it cannot be used. */
 function readLayer(
   file: string,
   layer: ManifestLayer,
@@ -228,8 +175,6 @@ function readLayer(
 ): { value: unknown } | { error: string } {
   try {
     const raw = read(file, layer);
-    // A non-map (scalar, list, empty file) is passed on as is, so the
-    // validator reports it the way it reports any other bad manifest.
     let value: unknown;
     try {
       value = parseManifestText(file, raw);
@@ -242,10 +187,6 @@ function readLayer(
   }
 }
 
-/**
- * A warning for a held manifest the repo's own manifest has made redundant:
- * the repo's file always wins, so the held one is never read.
- */
 function redundantHeldWarning(
   heldFile: string,
   overrideFile: string | null,
@@ -267,7 +208,6 @@ function redundantHeldWarning(
   };
 }
 
-/** Validate every manifest layer of `repoPath`, then the merged result. */
 export function validateLayers(
   tools: SchemaTools,
   repoPath: string,
@@ -275,7 +215,6 @@ export function validateLayers(
 ): LayeredValidation {
   const read = opts.read ?? readAsIs;
   const look = opts.gitRoots ? { gitRoots: opts.gitRoots } : {};
-  // Located by name only: every file is read below, through `read`.
   const { baseFile, baseLayer, overrideFile } = locateManifest(repoPath, look);
   const layers: LayerValidation[] = [];
 
@@ -328,8 +267,6 @@ export function validateLayers(
       file: overrideFile,
       result: overrideResult,
     });
-    // The merged result is checked once both layers pass on their own, so a
-    // layer's error is reported once, against its own file.
     if (
       baseResult.valid &&
       overrideResult.valid &&
@@ -350,7 +287,6 @@ export function validateLayers(
   };
 }
 
-/** loadManifest's `layers`: both files read as maps, else none. */
 function appliedLayers(
   baseLayer: "repo" | "held",
   base: { value: unknown } | { error: string },

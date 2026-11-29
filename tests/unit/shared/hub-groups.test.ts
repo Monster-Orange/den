@@ -1,9 +1,3 @@
-/**
- * Issue 750: Den reads an install's groups from Hub (GET /api/groups) and
- * links to Hub's own group pages (Open, and Message group: Hub's composer,
- * the person's own Hub sign-in); it stores none. The contract lives in one
- * module (src/shared/hub/hub-groups.ts). A stub Hub stands in. Invented names.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as http from "http";
 import type { AddressInfo } from "net";
@@ -182,7 +176,6 @@ describe("issue 750: fetchHubGroups against a stub Hub", () => {
   it("GR-T19: 403 install_refused (Hub 0.2.29: the token's person is a guest) reads as a guest, by its code alone", async () => {
     const hub = await stubHub(() => [
       403,
-      // The words even name the plan: only the code counts.
       { error: "groups_not_in_plan for guests", code: "install_refused" },
     ]);
     expect(await fetchHubGroups(hub.url, "t")).toEqual({ state: "refused" });
@@ -270,10 +263,8 @@ describe("issue 750: Message group opens Hub's composer", () => {
         "web-delivery/review",
       ),
     ).toBe(
-      // Hub's composer takes the role alone: &to=<role> (or all).
       "https://hub.example.test/acme/groups/web-delivery?compose=1&to=review",
     );
-    // Another group's address, or a bad one: the default.
     expect(
       groupComposeUrl(
         "https://hub.example.test",

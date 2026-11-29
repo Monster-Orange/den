@@ -1,21 +1,4 @@
 /* eslint-env browser */
-// gate/456.mjs: Den picks the copy of an agent CLI that a new shell gets
-// (issue 456). Setup makes stub copies of one catalog runtime in a folder
-// of its own (gate456-*, under ctx.evidenceDir, else the OS temp dir), and a stub shell
-// that puts them on the PATH it says: the interactive shell (-ilc) gets
-// the newer copy first, the login shell (-lc) gets the older one first,
-// as on the install the issue came from. It runs the bed's
-// `agents doctor --json` with DEN_LOGIN_SHELL naming that stub shell (and
-// DEN_RUNTIME_DIRS empty, so no install folder decides), set for that CLI
-// run only: ctx.cli(args, { env, timeout }). Each stub only
-// writes its own path to a log in that folder and prints a version: no
-// vendor CLI is ever run by this check. On macOS a third copy carries
-// com.apple.quarantine (set with xattr on that stub file only), and must
-// never run. Then a stub shell that answers in 4 s: the PATH wait is a
-// Setting (10 s by default), so its PATH is still read. Per cell, the
-// page: Settings › Agents shows the Shell PATH wait row, and the runtime's
-// row shows the copy used (and Use this beside any other copy Den's
-// server found). Teardown removes the folder. No setting is changed.
 import { execFileSync } from "child_process";
 import * as fs from "fs";
 import * as os from "os";
@@ -33,20 +16,16 @@ export const clauses = [
 export const matrix = { browsers: ["chromium", "webkit"], widths: [1280] };
 export const timeoutMs = 180000;
 
-/** Catalog runtimes whose CLI name is their id; the first one not pinned is used. */
 const CANDIDATES = ["codex", "gemini", "grok"];
 const NEW = "0.60.0";
 const OLD = "0.30.0";
 const QUAR = "0.20.0";
 const QUARANTINE = "com.apple.quarantine";
-// DEN_GATE_XATTR: another xattr to use (this check's unit test, off macOS).
 const XATTR = process.env.DEN_GATE_XATTR || "/usr/bin/xattr";
 
-/** A runtimes answer, as a list (the route answers a list or { runtimes }). */
 const listOf = (v) =>
   Array.isArray(v) ? v : Array.isArray(v?.runtimes) ? v.runtimes : [];
 
-/** The runtime this check stubs: in the catalog, and not pinned by a setting. */
 async function pickRuntime(ctx) {
   let rows = [];
   try {
@@ -64,7 +43,6 @@ async function pickRuntime(ctx) {
   return null;
 }
 
-/** A stub CLI: logs its own path, prints `version`, and exits. */
 function writeStub(file, version, id, log) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(
@@ -74,10 +52,6 @@ function writeStub(file, version, id, log) {
   );
 }
 
-/**
- * A stub shell for DEN_LOGIN_SHELL: logs its flags, waits `wait` s, then
- * runs Den's command with the PATH for those flags.
- */
 function writeShell(file, { ilc, lc, wait, log }) {
   fs.writeFileSync(
     file,
@@ -94,14 +68,8 @@ function writeShell(file, { ilc, lc, wait, log }) {
   );
 }
 
-/** How long one `agents doctor` run may take (a 4 s shell, asked twice). */
 const CLI_TIMEOUT_MS = 60000;
 
-/**
- * A folder of this check's own for its stubs: under the harness's evidence
- * folder (ctx.evidenceDir), else the OS temp dir. Never the bed's folder
- * or Den's state folder.
- */
 function stubFolder(ctx, prefix) {
   const e = ctx.evidenceDir;
   const base =
@@ -114,12 +82,10 @@ function stubFolder(ctx, prefix) {
   return fs.mkdtempSync(path.join(base, prefix));
 }
 
-/** Whether xattr can mark a file here (macOS only). */
 const canQuarantine = () =>
   !!process.env.DEN_GATE_XATTR ||
   (process.platform === "darwin" && fs.existsSync(XATTR));
 
-/** The lines of a log file this check owns ([] when none). */
 function lines(file) {
   try {
     return fs.readFileSync(file, "utf-8").split("\n").filter(Boolean);
@@ -128,12 +94,8 @@ function lines(file) {
   }
 }
 
-/** `agents doctor --json` with the stub shell, its row for runtime `id`. */
 async function doctorWith(ctx, shell, id) {
   const t0 = Date.now();
-  // The harness sets these for that one CLI run only (DEN_* names, string
-  // values). An older harness ignores the option: the stub shell's own log
-  // then shows it was never asked (needs-harness-cli-env).
   const d = await ctx.cli(["agents", "doctor", "--json"], {
     env: { DEN_LOGIN_SHELL: shell, DEN_RUNTIME_DIRS: "" },
     timeout: CLI_TIMEOUT_MS,
@@ -185,7 +147,6 @@ export async function setup(ctx) {
     const quarantine = canQuarantine();
     if (quarantine) {
       writeStub(path.join(qDir, bin), QUAR, id, runs);
-      // Only this check's own stub file, in its own folder.
       execFileSync(XATTR, [
         "-w",
         QUARANTINE,
@@ -194,7 +155,6 @@ export async function setup(ctx) {
       ]);
     }
     const ilc = [newDir, oldDir, ...(quarantine ? [qDir] : [])].join(":");
-    // The login shell has the older copy first (the issue's install).
     const lc = [oldDir, newDir].join(":");
     const shell = path.join(dir, "shell.sh");
     writeShell(shell, { ilc, lc, wait: 0, log: shells });
@@ -214,7 +174,6 @@ export async function setup(ctx) {
     fs.writeFileSync(shells, "");
     state.slow = await doctorWith(ctx, slow, id);
     state.slowAsked = lines(shells);
-    // The bed's PATH wait (unset: the default).
     try {
       const s = await ctx.api("/api/settings");
       const v = s.ok ? await s.json() : null;
@@ -279,12 +238,10 @@ export async function run(ctx, s) {
 
 export async function teardown(ctx, state) {
   const dir = state?.dir;
-  // Only the folder this check made (named gate456-): its stubs and logs.
   if (dir && path.basename(dir).startsWith("gate456-") && fs.existsSync(dir))
     fs.rmSync(dir, { recursive: true, force: true });
 }
 
-/** One cell's rows. */
 function rows(r, cell) {
   const c = (k, row) => ({ clause: clauses[k], ...row });
   if (r?.error)
@@ -298,7 +255,6 @@ function rows(r, cell) {
       }),
     );
   const f = r.fast;
-  // The stub shell was never asked: this harness's CLI doesn't pass the env on.
   if (!r.shellAsked?.includes("-ilc") && !r.shellAsked?.includes("-lc"))
     return clauses.map((_, k) =>
       k === 4 && r.page?.wait
@@ -402,7 +358,6 @@ function rows(r, cell) {
 export function expect(cells) {
   const list = Array.isArray(cells) ? cells : [{ result: cells }];
   const per = list.map((c) => rows(c?.result, c?.cell));
-  // A clause passes when it passes in every cell that ran it.
   return clauses.map((clause, k) => {
     const got = per.map((r) => r[k]);
     if (got.every((r) => r.ok === null)) return got[0];

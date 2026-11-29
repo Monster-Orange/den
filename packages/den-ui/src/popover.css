@@ -1,6 +1,3 @@
-/* The kit's popover (popover.js): the menus' look (.den-pop in shell.css),
-   value for value, so a card and a menu read as one family. A page that
-   doesn't link shell.css gets the same look from here. */
 .den-popover {
   position: fixed;
   z-index: 45;

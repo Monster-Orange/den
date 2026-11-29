@@ -1,9 +1,3 @@
-/**
- * D32: how helpers are listed. Running first, then the newest; a helper's
- * own helpers right under it (0.4.28-dev.0's gate: a nested helper sorted
- * flat by start time showed above its parent, indented under the row
- * before it). The indent counts only parents shown above.
- */
 import { describe, expect, it } from "@jest/globals";
 import {
   capHelpers,
@@ -25,7 +19,6 @@ const h = (
   ...more,
 });
 
-/** The cases the page's twin (agent-helpers.js) is checked against too. */
 const ORDER_CASES: { name: string; list: Helper[]; ids: string[] }[] = [
   {
     name: "a child started after its parent and after a later sibling",

@@ -1,10 +1,3 @@
-/**
- * Issue 1131, item 3: when Den refuses an agent's token as not from its
- * own processes, the answer the agent sees (in its pane, as the tool's
- * error) says what to do: try the call again (a busy machine can make
- * Den miss the agent's own process), and run doctor if it keeps
- * happening. The token is never in it.
- */
 import { describe, expect, it } from "@jest/globals";
 import type * as http from "http";
 import {

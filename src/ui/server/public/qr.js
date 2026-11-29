@@ -1,15 +1,4 @@
-/**
- * A tiny QR code encoder (SEC-2a, "Pair a device"): byte mode, error
- * correction level M, versions 1 to 10 (up to 213 bytes, enough for a
- * sign-in link). Written for Den from ISO/IEC 18004; no dependency, no CDN.
- * Its matrices are checked against an independent encoder's in
- * tests/unit/server/qr.test.ts.
- *
- *   qrMatrix(text, { mask }?)  rows of booleans (true: dark), no quiet zone
- *   qrSvg(text, { scale, margin }?)  an SVG string, dark on light
- */
 
-// Level M, versions 1..10: ECC codewords per block, and blocks.
 const ECC_PER_BLOCK = [0, 10, 16, 26, 18, 24, 16, 18, 22, 22, 26];
 const ECC_BLOCKS = [0, 1, 1, 1, 2, 2, 4, 4, 4, 5, 5];
 const MAX_VERSION = 10;
@@ -76,7 +65,6 @@ function utf8(text) {
   return Array.from(new TextEncoder().encode(String(text)));
 }
 
-/** The data codewords for `bytes` at version `ver` (mode, count, pad). */
 function encodeData(bytes, ver) {
   const bits = [];
   const put = (v, n) => {
@@ -241,12 +229,6 @@ function penalty(m) {
   return score;
 }
 
-/**
- * The QR code for `text` (UTF-8, byte mode, level M), as rows of booleans
- * (true: dark), no quiet zone. `mask` 0..7 fixes the mask; by default the
- * one with the lowest penalty. Throws when `text` is longer than version
- * 10 holds (213 bytes).
- */
 export function qrMatrix(text, opts = {}) {
   const bytes = utf8(text);
   let ver = 1;
@@ -294,7 +276,6 @@ export function qrMatrix(text, opts = {}) {
   return best;
 }
 
-/** `text`'s QR code as an SVG (one path), with a quiet zone of `margin` modules. */
 export function qrSvg(text, opts = {}) {
   const m = qrMatrix(text);
   const scale = opts.scale ?? 4;
@@ -309,8 +290,6 @@ export function qrSvg(text, opts = {}) {
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n} ${n}" ` +
     `width="${n * scale}" height="${n * scale}" shape-rendering="crispEdges" role="img">` +
-    // Black on white whatever the theme: a scanner needs that contrast
-    // (an inverted code fails on many phones), so no theme token here.
     `<rect width="${n}" height="${n}" fill="white"/>` +
     `<path d="${d}" fill="black"/></svg>`
   );

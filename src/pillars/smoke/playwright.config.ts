@@ -1,16 +1,3 @@
-/**
- * Playwright Configuration for Smoke Tests
- *
- * Dynamically configured from the service's .den.json manifest.
- * The testDir, testMatch, and baseURL are all resolved at config time
- * from the manifest discovered in .den/<repo>/.den.json.
- *
- * Environment variables:
- *   SMOKE_SERVICE     — service name in the manifest (default: api)
- *   SMOKE_REPO        — repo name in .den/ (required)
- *   E2E_ENVIRONMENT   — env config to load (default: local)
- *   BASE_API_URL      — override base URL (useful for one-off runs)
- */
 
 import { defineConfig } from "@playwright/test";
 import * as fs from "fs";
@@ -25,7 +12,6 @@ import {
 import { smokeRepoName } from "./smoke-repo.js";
 
 import { product } from "../../shared/product.js";
-// Den-root anchored in lockstep with setup.ts (the .smoke-run writer).
 const PROJECT_ROOT = getDistRoot();
 
 function resolveConfig() {
@@ -33,7 +19,6 @@ function resolveConfig() {
   const repoName = smokeRepoName();
   const environment = process.env.E2E_ENVIRONMENT || "local";
 
-  // Discover the repo manifest
   const discovered = findManifest(repoName);
   if (!discovered) {
     console.error(
@@ -53,7 +38,6 @@ function resolveConfig() {
     process.exit(1);
   }
 
-  // Load environment config for the base URL
   const configPath = path.resolve(
     PROJECT_ROOT,
     `config/environments/${environment}.json`,
@@ -90,10 +74,6 @@ function resolveConfig() {
     overrideUrl: process.env.BASE_API_URL,
   });
 
-  // Use the staged test dir (.smoke-run/{repo}-{service}/) which has a
-  // node_modules shim pointing to den's playwright. This prevents the
-  // "Requiring @playwright/test second time" error caused by the repo's own
-  // @playwright/test in node_modules being found during test file loading.
   const stagingDir = path.resolve(
     PROJECT_ROOT,
     `.smoke-run/${repoName}-${serviceName}`,
@@ -143,7 +123,6 @@ export default defineConfig({
 
   use: {
     baseURL: baseUrl,
-    // JSON headers only for API services; web tests use a headless browser
     ...(svc.baseUrlKey === "api"
       ? {
           extraHTTPHeaders: {

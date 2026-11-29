@@ -1,12 +1,3 @@
-/**
- * Issue 928: a run inside a held slot asked for another slot of the same
- * kind and waited behind its own slot. Now `gate run` hands its command
- * DEN_GATE_SLOT (the slot's id), DEN_GATE_SLOT_KIND and DEN_GATE_SLOT_BOX
- * ("local" or the test box). A nested `gate run` of that kind and place,
- * from a process under that slot's run, runs inside the held slot: no
- * second entry, no wait. Anything else asks as before; a process that
- * only names the id (not under that run) gets no way past the line.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -29,7 +20,6 @@ function deps(store: GateStore, over: Partial<GateDeps> = {}) {
     out: () => {},
     err: (l) => err.push(l),
     now: Date.now,
-    // A run that would wait forever fails the test instead of hanging it.
     sleep: (() => {
       let n = 0;
       return () =>
@@ -57,7 +47,6 @@ function store(): GateStore {
   return new GateStore({ platform: "linux", dir, alive: () => true });
 }
 
-/** An outer run that holds `kind` here (pid 3000, its command 3001). */
 function held(s: GateStore, kind: "browser" | "cpu") {
   const e = s.ask({
     kind,
@@ -117,10 +106,8 @@ describe("issue 928: a nested run never outlives its slot", () => {
     });
     const ran = cmdGate(["run", "--kind", "browser", "--", "npx", "x"], d);
     await Promise.resolve();
-    // Still held: a look leaves it running.
     beats.forEach((b) => b());
     expect(killed).toEqual([]);
-    // The outer run ends and gives the slot back: the nested one stops.
     s.release(outer.id);
     beats.forEach((b) => b());
     expect(killed).toEqual(["SIGTERM"]);
@@ -201,7 +188,6 @@ describe("issue 928: a nested run of the held kind", () => {
     expect(asks(s)).toBe(before);
     expect(s.list().map((e) => e.id)).toEqual([outer.id]);
     expect(err.join("\n")).toMatch(new RegExp(`inside ${outer.id}`));
-    // The outer run still holds its slot: a nested run never gives it back.
     expect(s.get(outer.id)?.grantedAt).toBeDefined();
   });
 
@@ -220,7 +206,6 @@ describe("issue 928: a nested run of the held kind", () => {
   it("naming the id from outside that run gets no way past the line", async () => {
     const s = store();
     const outer = held(s, "cpu");
-    // One cpu slot: the outer run holds it.
     s.writeSettings({ cpu_slots: 1 });
     const before = asks(s);
     let n = 0;
@@ -228,7 +213,6 @@ describe("issue 928: a nested run of the held kind", () => {
       env: { DEN_GATE_SLOT: outer.id },
       descends: () => false,
       sleep: () => {
-        // The outer run ends while this one waits.
         if (++n === 2) s.release(outer.id);
         return Promise.resolve();
       },

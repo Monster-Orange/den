@@ -1,16 +1,3 @@
-/**
- * Issue 1182: `verify import` and `verify remove` go through the server.
- *
- *   POST /api/verify/import  { project, env, text }: keeps the verdict as a
- *                            run, audited as the person
- *   POST /api/verify/remove  { project, run }: removes an imported run
- *
- * Both refuse an agent, and the CLI sends its change there with the person
- * token. A refusal changes nothing; with no server listening the CLI
- * writes as before.
- *
- * Invented names.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as http from "http";
@@ -60,7 +47,6 @@ function stateFor(name: string): string {
   return d;
 }
 
-/** Every run record under the state dir, as text (nothing written?). */
 function snap(stateDir: string): string {
   const out: string[] = [];
   const walk = (d: string) => {

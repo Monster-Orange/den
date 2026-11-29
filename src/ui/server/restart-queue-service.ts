@@ -1,11 +1,3 @@
-/**
- * Issue 1129: the web server's one restart queue (restart-queue.ts). A
- * resume after a restart and Hub's new tools both go through it, with
- * agents.resume's batch size, gap and load ceiling, read before each
- * batch. While agents wait, the bell has one item that says how many
- * (it goes when none wait), and agents/restarts-waiting.json says the
- * same for doctor.
- */
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
@@ -21,7 +13,6 @@ import { readRecord } from "../../shared/agents/records.js";
 
 export const RESTARTS_SUBJECT = "record:agents-restart-queue";
 
-/** The bell's one item while `n` agents wait to restart; none at 0. */
 export function noteRestartsWaiting(
   store: Pick<NotificationStore, "add" | "remove">,
   n: number,
@@ -40,8 +31,6 @@ export function noteRestartsWaiting(
   });
 }
 
-// Issue 1129: the waiting file lives in shared code, so doctor (the CLI)
-// reads it without importing the server.
 export {
   clearRestartsWaiting,
   readRestartsWaiting,
@@ -53,18 +42,12 @@ import {
   restartsWaitingFile,
 } from "../../shared/agents/restarts-waiting.js";
 
-/**
- * Issue 1225: the agents among the jobs waiting. A project's services share
- * the queue ("services") but aren't agents: the bell and doctor count
- * agents.
- */
 export function agentsWaitingOf(
   jobs: readonly { id: string; why: string }[],
 ): string[] {
   return jobs.filter((j) => j.why !== "services").map((j) => j.id);
 }
 
-/** agents.resume as the queue reads it; the defaults when user.yml is wrong. */
 export function queueConfig(
   read?: () => UserConfig,
   log?: (line: string) => void,
@@ -102,11 +85,9 @@ export function stillWanted(
 }
 
 let queue: RestartQueue | null = null;
-/** The log and the bell, as the latest caller gave them. */
 let logTo: ((line: string) => void) | undefined;
 let storeOf: (() => Pick<NotificationStore, "add" | "remove">) | undefined;
 
-/** The server's one restart queue. */
 export function restartQueue(
   o: {
     log?: (line: string) => void;
@@ -116,12 +97,11 @@ export function restartQueue(
   if (o.log) logTo = o.log;
   if (o.store) storeOf = o.store;
   if (queue) return queue;
-  // A new process: nothing waits yet, whatever an earlier one wrote.
   clearRestartsWaiting(getStateDir());
   try {
     if (storeOf) noteRestartsWaiting(storeOf(), 0);
   } catch {
-    /* the bell is best effort */
+    /* empty */
   }
   let told = 0;
   let saidBad = "";
@@ -162,14 +142,14 @@ export function restartQueue(
           "\n",
       );
     } catch {
-      /* doctor's line is best effort */
+      /* empty */
     }
     if (n === told) return;
     told = n;
     try {
       if (storeOf) noteRestartsWaiting(storeOf(), n);
     } catch {
-      /* the bell is best effort */
+      /* empty */
     }
   };
   queue = q;

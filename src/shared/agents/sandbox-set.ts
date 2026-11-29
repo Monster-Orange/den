@@ -1,16 +1,3 @@
-/**
- * Issue 1328: agent_sandbox_set, a held write that turns one agent's
- * sandbox off or on (agents.<id>.sandbox in the person's user.yml), so the
- * person never edits the file by hand.
- *
- * Off widens what the agent may do: only the person's own Allow runs it,
- * and the Review says plainly when the agent asks for itself. On narrows
- * it, so it follows the approval policy (by default it runs at once).
- * On Allow, Den writes only that key, notes when, why and who asked
- * (sandbox-off.json in the state folder, for agents doctor), and restarts a
- * running agent after its turn on the same conversation, so it starts with
- * the change.
- */
 import fs from "node:fs";
 import path from "node:path";
 import { writeFileAtomic } from "../atomic-write.js";
@@ -24,7 +11,6 @@ import { sandboxRequired, sandboxSetting } from "./sandbox.js";
 import { isServerScope } from "./server-agent.js";
 
 export const AGENT_SANDBOX_SET_ACTION = "agent_sandbox_set";
-/** The longest reason an ask may give (one line). */
 export const SANDBOX_REASON_MAX = 300;
 export const SANDBOX_NOTES_FILE = "sandbox-off.json";
 
@@ -35,14 +21,12 @@ export interface SandboxSetArgs {
   reason?: string;
 }
 
-/** When, why and who asked for an agent's sandbox to go off. */
 export interface SandboxNote {
   at: string;
   why: string;
   by: string;
 }
 
-/** What the check needs of an agent's record. */
 export interface SandboxSetAgent {
   id: string;
   workspace: string;
@@ -51,19 +35,14 @@ export interface SandboxSetAgent {
 }
 
 export interface SandboxSetDeps {
-  /** The agent's record; throws when there is none. */
   record: (id: string, project?: string) => SandboxSetAgent;
-  /** The resolved agents config (agents.sandbox and agents.<id>.sandbox). */
   agentsConfig: () => {
     sandbox?: boolean;
     sandboxRequired?: boolean;
     agents?: Record<string, { sandbox?: boolean; sandboxRequired?: boolean }>;
   };
-  /** Writes agents.<id>.sandbox in user.yml, and nothing else. */
   write: (id: string, on: boolean) => void;
-  /** Keeps the note (off), or drops it (null: back on). */
   note: (id: string, n: SandboxNote | null) => void;
-  /** Restarts the agent after its turn, on the same conversation. */
   restart: (id: string, project: string) => Promise<unknown>;
   now: () => string;
 }
@@ -80,15 +59,9 @@ export type SandboxSetCheck =
     }
   | { ok: false; error: string };
 
-/**
- * Text on one line with no control or format characters (terminal escapes,
- * bidi controls): what the Review and agents doctor show of an agent's
- * words or a hand-edited notes file.
- */
 export function plainText(v: string): string {
   return (
     v
-      // Whole terminal sequences first (CSI, OSC), so none of one is left.
       // eslint-disable-next-line no-control-regex
       .replace(/\u001b\[[0-?]*[ -/]*[@-~]/g, "")
       // eslint-disable-next-line no-control-regex
@@ -100,7 +73,6 @@ export function plainText(v: string): string {
   );
 }
 
-/** The reason, on one line; an error when it is too long or not text. */
 function reasonOf(v: unknown): string | undefined {
   if (v === undefined || v === null) return undefined;
   if (typeof v !== "string") throw new Error("reason must be text");
@@ -244,11 +216,6 @@ export function checkAgentSandboxSet(
   }
 }
 
-/**
- * On Allow: checks again, writes the one key, keeps or drops the note, and
- * restarts a running agent after its turn (not waited for: the turn may be
- * the one that asked).
- */
 export async function runAgentSandboxSet(
   d: SandboxSetDeps,
   raw: Record<string, unknown>,
@@ -278,19 +245,6 @@ export async function runAgentSandboxSet(
   return { ok: true, agent, project, sandbox: on ? "on" : "off", restarts };
 }
 
-/**
- * Why a new agent that gets one of `ids` would start outside the sandbox
- * (its own agents.<id>.sandbox: off, or agents.sandbox: off for the
- * machine), as a Review line; null when it starts in it. agent_create and
- * agent_import then need the person's own Allow, as turning a sandbox off
- * does.
- */
-/**
- * Den Builder's call (issue 1391): a personal install with the sandbox off
- * by default and no agent in it. There a new agent, or a persona's tools
- * (issue 1403), is no new power: routine, the person told. With any agent
- * sandboxed, or the default on, it asks.
- */
 export function personalNoSandbox(
   cfg: ReturnType<SandboxSetDeps["agentsConfig"]>,
 ): boolean {
@@ -323,7 +277,6 @@ export function newAgentSandboxOff(
   return null;
 }
 
-/** The refusal when a new agent's sandbox went off after it was asked for. */
 export const SANDBOX_OFF_SINCE_ASK =
   "this agent would start outside the sandbox, which changed after it was asked for: ask again, so the person sees it";
 
@@ -334,7 +287,6 @@ const isNote = (v: unknown): v is SandboxNote =>
   typeof (v as SandboxNote).why === "string" &&
   typeof (v as SandboxNote).by === "string";
 
-/** The notes by agent id; none when the file is missing or bad. */
 export function readSandboxNotes(
   stateDir: string,
 ): Record<string, SandboxNote> {
@@ -351,7 +303,6 @@ export function readSandboxNotes(
   }
 }
 
-/** Keeps agent `id`'s note, or drops it (null). */
 export function writeSandboxNote(
   stateDir: string,
   id: string,

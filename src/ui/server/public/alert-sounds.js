@@ -23,7 +23,7 @@ export function primeAlertSounds(win = window) {
       const c = context(win);
       if (c?.state === "suspended") void c.resume();
     } catch {
-      /* no sound */
+      /* empty */
     }
   };
   for (const ev of ["pointerdown", "keydown"])

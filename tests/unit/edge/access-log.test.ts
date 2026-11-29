@@ -1,8 +1,3 @@
-/**
- * #63: the edge's access log, masked by Den. One-time tokens never reach
- * edge-access.log; the raw file is emptied each sweep; doctor and edge
- * status say when sweeps have stopped; startup sweeps what was left.
- */
 import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -32,7 +27,6 @@ import type { EdgeConfig } from "../../../src/shared/edge/types.js";
 const SECRET = "s3cr3t-0ne-t1me";
 const on = readAccessLogConfig(true);
 
-/** A line as Traefik writes it (the fields Den reads). */
 function traefikLine(p: string, extra: Record<string, unknown> = {}): string {
   return JSON.stringify({
     StartUTC: "2026-11-13T12:00:00Z",
@@ -101,7 +95,6 @@ describe("masking", () => {
     );
     expect(maskRequestPath("/auth/link/", on)).toBe("/auth/link/");
     expect(maskRequestPath("/api/x?page=2", on)).toBe("/api/x?page=2");
-    // An escaped key is still the key.
     expect(maskRequestPath(`/x?%74oken=${SECRET}`, on)).toBe(
       "/x?%74oken=[redacted]",
     );
@@ -306,7 +299,6 @@ describe("the sweep", () => {
         "",
       ].join("\n") + '{"RequestPath":"/part',
     );
-    // Traefik is mid-line: nothing is taken until the line is whole.
     expect(sweepAccessLog(dir, on)).toEqual({ kept: 0, dropped: 0 });
     fs.appendFileSync(raw(), '"}\n');
     expect(sweepAccessLog(dir, on)).toEqual({ kept: 3, dropped: 1 });
@@ -327,13 +319,11 @@ describe("the sweep", () => {
 
   it("with the reader stopped, warns; started again, masks and empties first", () => {
     prepareAccessRaw(dir);
-    // Den's server is down: the edge keeps appending, nothing sweeps.
     for (let i = 0; i < 80; i++)
       fs.appendFileSync(raw(), traefikLine(`/cb?code=${SECRET}${i}`) + "\n");
     const now = Date.now();
     expect(fs.statSync(raw()).size).toBeGreaterThan(16 * 1024);
     expect(rawAccessWarning(dir, now)).toMatch(/unmasked.*nothing is masking/);
-    // Small but old: also a warning.
     const small = fs.mkdtempSync(path.join(os.tmpdir(), "den-access-"));
     try {
       prepareAccessRaw(small);
@@ -346,10 +336,8 @@ describe("the sweep", () => {
     expect(edgeAccessWarnings({ args: [], stateDir: dir }, now)).toHaveLength(
       1,
     );
-    // #63: doctor's healthy line only when nothing is wrong.
     const cfg = { args: [], stateDir: dir, accessLog: { enabled: true } };
     expect(edgeAccessHealthy(cfg, now)).toBeNull();
-    // The server starts: its first act is a sweep.
     expect(sweepAccessLog(dir, on).kept).toBe(80);
     expect(fs.statSync(raw()).size).toBe(0);
     expect(kept()).not.toContain(SECRET);
@@ -379,7 +367,6 @@ describe("the sweep", () => {
     const first = traefikLine(`/a?token=${SECRET}`) + "\n";
     fs.appendFileSync(raw(), first);
     expect(sweepAccessLog(dir, on).kept).toBe(1);
-    // Traefik writes on at its own offset: a hole, then the new line.
     const fd = fs.openSync(raw(), "r+");
     fs.writeSync(fd, traefikLine(`/b?token=${SECRET}`) + "\n", first.length);
     fs.closeSync(fd);

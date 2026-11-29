@@ -1,9 +1,3 @@
-/**
- * `<cli> github status [--json]`: the shared GitHub watcher's line (calls
- * left, the reset, the active watches, the interval; paused, why and until
- * when), from the server's <state>/github/watch-status.json. No server
- * call and no GitHub call.
- */
 import { getStateDir } from "../../shared/paths.js";
 import {
   githubWatchLine,
@@ -38,7 +32,7 @@ export async function cmdGithub(
     try {
       cli = product().cli;
     } catch {
-      /* the default name */
+      /* empty */
     }
     err(`usage: ${cli} ${GITHUB_HELP.usage}`);
     for (const l of GITHUB_HELP.lines) err(l);

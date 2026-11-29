@@ -1,9 +1,3 @@
-/**
- * Issue 816: an agent launched while test installs are announced on this
- * computer is denied their state folders as it is its own Den's (SEC-1
- * §6c.1): their web.secret mints the setup grant, so an agent must not
- * read it. Binds a cooperating agent only, like the rules for its own.
- */
 import { describe, expect, it } from "@jest/globals";
 import * as os from "os";
 import * as path from "path";
@@ -42,7 +36,6 @@ function input(over: Partial<LaunchInput> = {}): LaunchInput {
     },
     filesDir: path.join(os.tmpdir(), "den-816-files"),
     stateDir: "/home/someone/.acme",
-    // The binary is never run; launch only builds its argv and files.
     bin: "/bin/echo",
     env: {},
     ...over,
@@ -74,7 +67,6 @@ describe("issue 816: announced test installs' state folders", () => {
   });
 
   it("none announced: the rules are the agent's own only", () => {
-    // Issue 362: the agent's own settings and MCP files are denied too.
     const files = input().filesDir!;
     expect(deny(input()).filter((r) => !r.includes(files))).toEqual(
       stateDirDenyRules("/home/someone/.acme"),

@@ -1,7 +1,3 @@
-/**
- * Global Teardown for Staged Synthetic Tests
- * Logs screenshot count retained in test-results/.
- */
 
 import { type FullConfig } from "@playwright/test";
 import * as path from "path";
@@ -11,7 +7,6 @@ import { getDistRoot } from "../../shared/paths.js";
 async function globalTeardown(_config: FullConfig) {
   console.log("\n📸 Ensuring screenshots are retained...");
 
-  // read-only screenshot count; anchored so it matches the config outputDir
   const testResultsDir = path.join(getDistRoot(), "test-results");
 
   try {

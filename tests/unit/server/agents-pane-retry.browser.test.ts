@@ -1,17 +1,3 @@
-/**
- * Issue 128: the first pane's terminal code (xterm, loaded on demand)
- * fails to load once: Den restarted, or the network blipped. Before, the
- * page kept that failure for good and the failed pane stayed open, so
- * every later pane failed and a click on the agent did nothing until the
- * person reloaded the page. Now a click on the agent again opens a working
- * pane, with no reload. The server agent's page (/) the same: its next
- * check opens the terminal.
- *
- * The demo distribution with a session host in this process and a
- * scripted PTY (helpers/agents-page-server.ts). Needs Playwright's
- * chromium; DEN_HELPERS_BROWSER=webkit runs it in Safari's engine.
- * DEN_SKIP_BROWSER_TESTS=1 skips it.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import type { Browser, Route } from "playwright";
 import { connectHost } from "../../../src/shared/sessions/client.js";
@@ -85,11 +71,8 @@ describe("a pane whose terminal code failed to load (issue 128)", () => {
     await ctx.addInitScript(() => {
       (window as unknown as { __loaded: number }).__loaded = Date.now();
     });
-    // The person's browser, signed in as `web up` does (0.4.71): a pane's
-    // socket needs the session.
     await signIn(ctx, s.stateDir, s.base);
     const p = await ctx.newPage();
-    // The first load of the terminal code fails, as when Den restarts.
     let aborted = 0;
     await p.route("**/vendor/xterm.mjs*", async (route: Route) => {
       if (aborted++ === 0) return route.abort("connectionreset");
@@ -106,7 +89,6 @@ describe("a pane whose terminal code failed to load (issue 128)", () => {
     const row = p.locator(`#agl button.agr[data-id="${sid}"]`);
 
     await row.click();
-    // The failed try: no terminal.
     const t0 = Date.now();
     while (aborted === 0 && Date.now() - t0 < 10_000)
       await new Promise((r) => setTimeout(r, 50));
@@ -114,7 +96,6 @@ describe("a pane whose terminal code failed to load (issue 128)", () => {
     await new Promise((r) => setTimeout(r, 500));
     expect(await p.locator(`.pane[data-id="${sid}"] .xterm`).count()).toBe(0);
 
-    // Again: a working pane, the same page.
     await row.click();
     await p
       .locator(`.pane[data-id="${sid}"] .xterm`)
@@ -129,7 +110,6 @@ describe("a pane whose terminal code failed to load (issue 128)", () => {
       { timeout: 15_000 },
     );
     expect(await p.locator(`.pane[data-id="${sid}"]`).count()).toBe(1);
-    // No reload: the page is the one first loaded.
     expect(
       await p.evaluate(
         () => (window as unknown as { __loaded: number }).__loaded,

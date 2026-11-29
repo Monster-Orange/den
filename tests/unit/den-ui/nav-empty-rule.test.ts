@@ -1,11 +1,3 @@
-/**
- * Issue 313, item 3: the empty-container rule. A container that holds
- * nothing in one product and something in the other (the top bar's
- * den-end: empty in one, status chips in another) has its height set by
- * what it holds, so its top, bottom and height are not compared. Its x and
- * width still are, and a container with children on both sides is compared
- * as before. Hand-built inventories, no browser.
- */
 import { describe, expect, it } from "@jest/globals";
 import {
   compareNav,
@@ -35,7 +27,6 @@ const el = (
   style: { height: `${box.h}px` },
 });
 
-/** The bar, its chips row, den-end, and (if `kids`) one chip in den-end. */
 function snap(end: NavElement["box"], kids: number): NavSnapshot {
   const elements = [
     el(BAR, null, { x: 0, y: 0, w: 1280, h: 48 }),
@@ -50,7 +41,6 @@ function snap(end: NavElement["box"], kids: number): NavSnapshot {
         w: 36,
         h: end.h,
       }),
-      // Host content: what it is and where it sits are the host's.
       host: { role: "status", key: `${END} > span.chip[${i + 1}]` },
     });
   return {
@@ -69,13 +59,11 @@ const endDiffs = (actual: NavSnapshot, reference: NavSnapshot) =>
     .sort();
 
 describe("nav inventory: the empty-container rule (issue 313)", () => {
-  // den-end empty in the reference, a 24px row of chips in the other.
   const empty = { x: 1000, y: 24, w: 0, h: 0 };
   const full = { x: 1000, y: 12, w: 0, h: 24 };
 
   it("(a) empty on one side: another top, bottom and height are not diffs", () => {
     expect(endDiffs(snap(full, 2), snap(empty, 0))).toEqual([]);
-    // Either way round.
     expect(endDiffs(snap(empty, 0), snap(full, 2))).toEqual([]);
   });
 
@@ -90,9 +78,6 @@ describe("nav inventory: the empty-container rule (issue 313)", () => {
   });
 
   it("(c) children on both sides: another height still fails", () => {
-    // One chip in each, den-end 24px against 32px tall. If the rule
-    // skipped any container whose child count differs, or any container
-    // at all, this would pass with no diffs.
     expect(
       endDiffs(snap({ ...full, h: 32 }, 1), snap(full, 2)).filter((p) =>
         /height|top|bottom/.test(p),

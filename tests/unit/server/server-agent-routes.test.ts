@@ -1,13 +1,3 @@
-/**
- * The server agent's routes (ON-6, server-agent-routes.ts): its status,
- * starting it, and its runtime. Only a person starts it or picks its
- * runtime: an agent's token, or a claim to be an agent, is refused. Its
- * writes stay held (ON-3): with its own token, it can ask, never approve.
- *
- * A real session host on a temp socket with a scripted PTY (nothing runs),
- * a `claude` shim that only answers --version, the handlers in-process with
- * the principal set as request-guard sets it. Invented names only.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as http from "http";
@@ -165,7 +155,6 @@ describe("SRV-1b: the trust step", () => {
     });
     expect(yes).toMatchObject({ status: 200, json: { ok: true, typed: true } });
     expect(trust.typed).toBe(1);
-    // Answered: no prompt now, and a second Trust types nothing.
     expect((await call("GET", "/api/server-agent")).json.prompt).toBeNull();
     const again = await call("POST", "/api/server-agent/trust", {
       answer: "yes",
@@ -234,7 +223,6 @@ describe("/api/server-agent", () => {
       ...st,
       doctor: { at: doctor.at, lines: doctor.lines },
     };
-    // The server agent's token reads it; so does the page.
     expect(
       (await call("GET", "/api/server-agent/update", undefined, true)).json,
     ).toEqual({ update: want });
@@ -310,7 +298,6 @@ describe("/api/server-agent", () => {
 });
 
 describe("/api/server-agent/fresh (0.4.46: Start fresh)", () => {
-  /** Stop waits for the session to end; each scripted one ends on TERM. */
   function endOnTerm(r: Rig): void {
     r.deps.stopWaitMs = 3_000;
     const made = r.made;
@@ -357,9 +344,6 @@ describe("/api/server-agent/fresh (0.4.46: Start fresh)", () => {
     expect(no.status).toBe(403);
     expect(r.made).toHaveLength(1);
     r.made[0].kill("SIGTERM");
-    // "Stopped already": wait until Den sees the exit (a fixed 50 ms was
-    // too short on a loaded runner: the session was still ending, and
-    // Start fresh met it mid-exit; release run 43624099539).
     for (let i = 0; i < 200; i++) {
       const s = (await call("GET", "/api/server-agent")).json.state;
       if (s !== "running" && s !== "stopping") break;

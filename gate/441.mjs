@@ -1,9 +1,4 @@
 /* eslint-env browser */
-// Live check for #441: an outside runner's gate results (its verdict file) are imported as a Verify run
-// on an imported environment (verify.environments), and the Checks page shows that tag's answer there.
-// Imports a sample verdict under its own tag (gate-441-sample), reads the run, the routes and the page in
-// en, es and ja, and removes its runs in teardown. The language is put back after each cell. On a bed whose
-// config names no imported environment, every clause is not run.
 import * as fs from "node:fs";
 
 export const issue = 441;
@@ -31,7 +26,6 @@ function sample(tag) {
     startedAt: new Date(now - 60000).toISOString(),
     endedAt: new Date(now).toISOString(),
     clauses: [
-      // gate/441: a FAIL among the others → failed.
       {
         issue: 441,
         clause: "a sample clause that passed",
@@ -54,7 +48,6 @@ function sample(tag) {
         ms: null,
         note: "a person's act · skip: person",
       },
-      // gate/442: nothing ran → not run.
       {
         issue: 442,
         clause: "a sample clause the bed can't run",
@@ -62,7 +55,6 @@ function sample(tag) {
         ms: null,
         note: "skip: needs-sample",
       },
-      // gate/443: passed, one clause for a person.
       {
         issue: 443,
         clause: "a sample clause that passed too",
@@ -76,7 +68,6 @@ function sample(tag) {
         ms: null,
         note: "skip: person",
       },
-      // gate/444: an ERROR → error.
       {
         issue: 444,
         clause: "a sample clause that errored",
@@ -132,22 +123,18 @@ export async function setup(ctx) {
   const imp = (file, e, opts) =>
     ctx.cli(["verify", "import", file, "--env", e, "--project", project], opts);
 
-  // Clause 1: an agent is refused (Den's agent marker alone, no token).
   const agent = imp(write(`${AGENT_TAG}.json`, sample(AGENT_TAG)), env, {
     env: { DEN_AGENT: "gate-441" },
   });
   const agentRun = await ctx.fetch(
     `/api/verify/runs/${AGENT_TAG}?project=${encodeURIComponent(project)}`,
   );
-  // Clause 2: a file that isn't a verdict.
   const bad = imp(write("not-a-verdict.json", "not json"), env);
-  // Clause 5: an environment that isn't listed, and a plan on a listed one.
   const unlisted = imp(
     write(`${TAG}-unlisted.json`, sample(TAG)),
     "gate-441-unlisted",
   );
   const plan = await ctx.fetch("/api/verify/plan", json({}, { project, env }));
-  // The sample, kept.
   const ok = imp(write(`${TAG}.json`, sample(TAG)), env);
   const rec = await ctx
     .api(`/api/verify/runs/${TAG}?project=${encodeURIComponent(project)}`)
@@ -198,7 +185,7 @@ async function closeWhatsNew(page) {
       .locator("dialog#cl-overlay[open]")
       .waitFor({ state: "detached", timeout: 5000 });
   } catch {
-    /* not shown */
+    /* empty */
   }
 }
 
@@ -210,7 +197,6 @@ async function readCard(ctx, s, lang) {
   const seen = await ctx.page.evaluate((sel) => {
     const c = document.querySelector(sel);
     if (!c) return null;
-    // What comes first in the card, in order: the answer line, then each list.
     const order = [...c.querySelectorAll('[data-part="say"], [data-list]')].map(
       (el) => el.dataset.list ?? "say",
     );

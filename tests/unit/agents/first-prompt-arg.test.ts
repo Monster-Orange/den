@@ -1,7 +1,3 @@
-/**
- * The first prompt (den#4, relaunch from handoff) is the last argument to
- * claude. The agent wrote the text, so it must never read as a flag.
- */
 import { describe, expect, it } from "@jest/globals";
 import { firstPromptArg } from "../../../src/shared/agents/den-claude.js";
 

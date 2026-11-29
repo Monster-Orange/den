@@ -1,22 +1,9 @@
-/**
- * H1 (0.4.48): the edge's proof. A secret only Den and its edge know: the
- * edge adds it to every request it forwards to Den's own web route
- * (EDGE_PROOF_HEADER, a Traefik headers middleware), and Den believes the
- * edge's forwarded client (X-Forwarded-For) only with it. Without it a
- * request on the edge hostname is never this machine: it signs in.
- *
- * 32 random bytes as hex, 0600, in the edge's state folder (edge.stateDir,
- * beside dynamic/, which is the only part the container mounts; the
- * doctor output, Report payloads or a service print: only its file path and
- * whether it is there are ever said.
- */
 import { randomBytes, timingSafeEqual } from "crypto";
 import * as fs from "fs";
 import * as path from "path";
 import { writeFileAtomic } from "../atomic-write.js";
 import { statSettled } from "../stat-settled.js";
 
-/** The request header the edge adds (Den deletes it once read). */
 export const EDGE_PROOF_HEADER = "x-den-edge-proof";
 
 const PROOF_RE = /^[0-9a-f]{64}$/;
@@ -24,7 +11,6 @@ const PROOF_RE = /^[0-9a-f]{64}$/;
 export const edgeProofFile = (edgeStateDir: string): string =>
   path.join(edgeStateDir, "den-edge-proof");
 
-/** The proof, or null when there is none (or the file isn't one). */
 export function readEdgeProof(stateDir: string): string | null {
   try {
     const p = fs.readFileSync(edgeProofFile(stateDir), "utf8").trim();
@@ -66,12 +52,10 @@ export function ensureEdgeProof(stateDir: string): string {
   return have && proofIsCurrent(stateDir) ? have : writeProof(stateDir);
 }
 
-/** A new proof (`edge up --rotate-proof`): the old one stops matching. */
 export function rotateEdgeProof(stateDir: string): string {
   return writeProof(stateDir);
 }
 
-/** Whether `given` is exactly `proof`, in constant time. */
 export function proofMatches(
   given: string | undefined,
   proof: string | null,
@@ -113,16 +97,10 @@ export function edgeTrustHeld(stateDir: string): string | null {
   }
 }
 
-/** A request as the checker needs it (http.IncomingMessage fits). */
 interface ProofRequest {
   headers: Record<string, string | string[] | undefined>;
 }
 
-/**
- * H1: the web server's check, per request. The header is read once and
- * taken off the request (it never reaches a log, a Report or a proxied
- * service); the answer is kept for the request's later checks. The proof
- */
 export function edgeProofChecker(
   dir: () => string | null,
 ): (req: ProofRequest) => boolean {
@@ -135,10 +113,8 @@ export function edgeProofChecker(
   const current = (): string | null => {
     const d = dir();
     if (!d) return null;
-    // The trust hold is read on every call, never from the cache.
     if (fs.existsSync(edgeTrustHeldFile(d))) return null;
     let key: string;
-    // When it last changed, to judge whether its stat has settled.
     let changed: { mtimeMs: number; ctimeMs: number };
     try {
       const st = fs.statSync(edgeProofFile(d));
@@ -157,8 +133,6 @@ export function edgeProofChecker(
     } catch {
       key += ":-";
     }
-    // Kept only while both files' stats stay the same, and only once the
-    // newer stamp is a clock tick older than the read (an inode can be reused).
     if (key !== cache.key || !statSettled(changed, cache.readAt)) {
       const readAt = Date.now();
       cache = {

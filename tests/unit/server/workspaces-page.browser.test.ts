@@ -1,23 +1,3 @@
-/**
- * Workspaces (R24, 0.3.0-dev.35, Ward 2026-11-05): Local Dev becomes an ops
- * page. One job, run your workspaces: the rail item and the page are
- * "Workspaces" (R24a; / and /local-dev still serve it, "Local Dev" stays a
- * palette alias); the list has no ⚙ Settings footer (R24b); the selected
- * workspace's header has "Open in Graph →", a ⋯ menu and, when its stacks
- * run under another namespace, a "stacks: <ns>" chip (R24c); one repo
- * table replaces the Graph, Applications and Config tabs (R24d); the runs
- * dock shows this workspace's runs, "All runs" every one (R24e).
- *
- * The distribution is the demo's (examples/distribution, product acme)
- * with neutral repos: queue (api healthy, worker down: two services),
- * web (application store, depends on queue/api), notes (standalone) in
- * workspace main, and blog and shop (a compose stack, 0.3.0-dev.37) in
- * workspace side. The checks are HTTP probes
- * against a local server this test runs (and a closed port for the down
- * one). Nothing else runs: `docker` is a shim that fails, so shop's stack
- * health never reaches a real daemon.
- * Needs Playwright's chromium; DEN_SKIP_BROWSER_TESTS=1 skips it.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { spawnSync, type ChildProcess } from "child_process";
 import * as fs from "fs";
@@ -86,8 +66,6 @@ beforeAll(async () => {
       "    services:",
       ...["queue", "web", "notes"].flatMap(member),
       "  side:",
-      // Its stacks share main's namespace (0.3.0-dev.36): the chip and the
-      // Stacks column show it; main's own (its default suffix) shows nothing.
       "    stack_namespace: main",
       "    services:",
       ...member("blog"),
@@ -128,7 +106,6 @@ beforeAll(async () => {
     path.join(repos, "blog", ".acme.yml"),
     "name: blog\nservices:\n" + svc("blog"),
   );
-  // A compose stack: no up of its own; Den supplies the stack's.
   write(
     path.join(repos, "shop", ".acme.yml"),
     [
@@ -193,7 +170,6 @@ afterAll(async () => {
   });
 });
 
-/** Workspaces for a workspace, at a size; the table drawn. */
 async function open(
   ws = "main",
   url = "/",
@@ -212,7 +188,7 @@ async function open(
       localStorage.setItem("den-changelog-seen", v);
       localStorage.setItem("acme-changelog-seen", v);
     } catch {
-      /* none */
+      /* empty */
     }
   }, latest);
   const p = await ctx.newPage();
@@ -220,12 +196,10 @@ async function open(
   await p.waitForSelector("#repo-table tbody tr.repo", { timeout: 15_000 });
   return p;
 }
-/** The table's repo rows, top to bottom. */
 const repoOrder = (p: Page) =>
   p.$$eval("#repo-table tr.repo", (rs) =>
     rs.map((r) => (r as HTMLElement).dataset.repo),
   );
-/** Wait for the health to land in the table (queue's worker reads down). */
 const healthLanded = (p: Page) =>
   p.waitForSelector('#repo-table tr.fix[data-repo="queue"]', {
     timeout: 25_000,
@@ -242,17 +216,14 @@ describe("R24a/b: the page is Workspaces", () => {
     expect(
       (await p.textContent("#den-page-header h1, .den-ph h1"))?.trim(),
     ).toBe("Projects");
-    // R24d: the Graph, Applications and Config tabs are gone.
     expect(
       await p.$$eval(".ctab, [data-ctab], #ctab-list", (e) => e.length),
     ).toBe(0);
     expect(await p.$$eval('#content [role="tablist"]', (e) => e.length)).toBe(
       0,
     );
-    // R24b: no ⚙ Settings under the list; + new workspace stays.
     expect(await p.$("#sidebar-settings-btn")).toBeNull();
     expect(await p.$(".new-ws-form")).not.toBeNull();
-    // The old route still serves the page.
     await p.goto(api("/local-dev?ws=main"));
     await p.waitForSelector("#repo-table tbody tr.repo");
     expect(await p.title()).toMatch(/· Projects$/);
@@ -383,7 +354,6 @@ describe("R24d: one repo table", () => {
         t.map((e) => e.getAttribute("scope")),
       ),
     ).toEqual(["row", "row", "row"]);
-    // queue has two services: collapsed, then expanded from the keyboard.
     const exp = '#repo-table [data-action="tbl-exp"][data-repo="queue"]';
     expect(await p.getAttribute(exp, "aria-expanded")).toBe("false");
     expect(
@@ -408,8 +378,6 @@ describe("R24d: one repo table", () => {
       { id: "queue/api", hidden: false },
       { id: "queue/worker", hidden: false },
     ]);
-    // The sub-rows' action columns line up with the repo rows' (a sub-row
-    // has no ⋯ of its own; a spacer keeps its place).
     const lefts = await p.$$eval(
       '#repo-table tr.repo [data-action="tbl-up"], #repo-table tr.sub [data-action="tbl-up"]',
       (bs) => bs.map((b) => Math.round(b.getBoundingClientRect().left)),
@@ -418,13 +386,11 @@ describe("R24d: one repo table", () => {
     expect(new Set(lefts).size).toBe(1);
     await p.keyboard.press("Space");
     await p.waitForSelector(`${exp}[aria-expanded="false"]`);
-    // Each action names what it acts on.
     const names = await p.$$eval(
       '#repo-table tr.repo[data-repo="notes"] button[data-k]',
       (b) => b.map((e) => e.getAttribute("aria-label")),
     );
     expect(names).toEqual([
-      // 0.4.17: the favourite star.
       "Pin notes",
       "notes: use managed",
       "Start notes",
@@ -459,7 +425,6 @@ describe("R24d: one repo table", () => {
       ),
     }));
     expect(fix.buttons).toEqual(["Start queue/worker", "Logs of queue/worker"]);
-    // The drawer's card for the same service says the same thing.
     await p.click("#den-status, .den-status-chip, [data-status-chip]");
     await p.waitForSelector('[data-start="queue/worker"]', { timeout: 8_000 });
     const card = await p.$eval('[data-start="queue/worker"]', (b) =>
@@ -472,8 +437,6 @@ describe("R24d: one repo table", () => {
       .split(" · failed at")[0];
     expect(said).toMatch(/127\.0\.0\.1:\d+\/health/);
     expect(card).toContain(said);
-    // A repo of several services summarises, in the problem colour; the
-    // failing check is in its tooltip, its problem row and its sub-row.
     expect(
       await p.$eval(
         '#repo-table tr.repo[data-repo="queue"] .tbl-health',
@@ -494,7 +457,6 @@ describe("R24d: one repo table", () => {
         (e) => e.textContent,
       ),
     ).toContain(said);
-    // A healthy one reads its rollup.
     expect(
       await p.$eval(
         '#repo-table tr.repo[data-repo="web"] .tbl-health',
@@ -517,7 +479,6 @@ describe("R24d: one repo table", () => {
           .sort(),
       })),
     );
-    // `acme apps` (bin/acme runs Den from node_modules; this is that Den).
     const cli = spawnSync(path.join(ENGINE, "bin", "den"), ["apps", "--json"], {
       cwd: root,
       encoding: "utf-8",
@@ -535,7 +496,6 @@ describe("R24d: one repo table", () => {
       title: declared[0].title ?? declared[0].name,
       repos: [...declared[0].repos].sort(),
     });
-    // Every repo `acme apps` lists is in the group it lists it under.
     for (const a of apps)
       for (const r of a.repos)
         expect(groups.find((g) => g.repos.includes(r))!.title).toBe(
@@ -543,7 +503,6 @@ describe("R24d: one repo table", () => {
             ? (a.title ?? a.name)
             : "Not in an application",
         );
-    // Kept: the user's settings say so, and a fresh page opens grouped.
     await p.waitForTimeout(300);
     const s = (await (await fetch(api("/api/settings"))).json()) as {
       graph?: { groupBy?: string };
@@ -565,8 +524,6 @@ describe("R24d: one repo table", () => {
     await p.fill("#tbl-find", "WORK");
     await p.waitForTimeout(100);
     expect(await repoOrder(p)).toEqual(["queue"]);
-    // A match on a service opens its repo's sub-rows: only the ones it
-    // matches (0.3.0-dev.37).
     expect(
       await p.$$eval('#repo-table tr.sub[data-repo="queue"]', (r) =>
         r.map((e) => ({
@@ -578,7 +535,6 @@ describe("R24d: one repo table", () => {
       { id: "queue/api", hidden: true },
       { id: "queue/worker", hidden: false },
     ]);
-    // A match on the repo shows every one of its services.
     await p.fill("#tbl-find", "queue");
     await p.waitForTimeout(100);
     expect(
@@ -599,10 +555,9 @@ describe("R24d: one repo table", () => {
 
   it('health cells say "checking…" until the first health round lands', async () => {
     if (!browser) return;
-    // Hold every health request: the first round never lands.
     const p = await open("main", "/", undefined, async (ctx) => {
       await ctx.route("**/api/health**", () => {
-        /* never answered */
+        /* empty */
       });
     });
     await p.click('#repo-table [data-action="tbl-exp"][data-repo="queue"]');
@@ -623,7 +578,6 @@ describe("R24d: one repo table", () => {
 
   it("0.4.17: Last test run comes from the server's run history (any browser's), and a running service says how long it's been up", async () => {
     if (!browser) return;
-    // Runs another browser made, kept in the server's history.
     const file = path.join(tmp, "home", ".acme", "run-history.jsonl");
     const t0 = Date.now() - 10 * 60_000;
     const iso = (ms: number) => new Date(ms).toISOString();
@@ -704,8 +658,6 @@ describe("R24d: one repo table", () => {
 
   it("a compose-stack repo's Start and Restart run what `up <repo>` starts", async () => {
     if (!browser) return;
-    // The decision `up shop` makes (resolveUpTargets): the stack's up,
-    // through its entry service.
     const list = (await (
       await fetch(api("/api/services?env=local&workspace=side"))
     ).json()) as {
@@ -720,9 +672,7 @@ describe("R24d: one repo table", () => {
     );
     const asked: { cmd: string | null; addresses: string | null }[] = [];
     for (const k of ["up", "restart"]) {
-      // The run itself is held: only what the row asks for is checked.
       const p = await open("side", "/", undefined, async (ctx) => {
-        // Unlocked (passwordless), so the row's action is not held for sudo.
         await ctx.route("**/api/sudo-password/status", (route) =>
           route.fulfill({ json: { set: false, passwordless: true } }),
         );
@@ -786,7 +736,6 @@ describe("R24e: the runs dock follows the workspace", () => {
         e.textContent!.includes("notes"),
       ),
     );
-    // To side: its own run, not main's.
     await p.click('.ws-item[data-name="side"]');
     await p.waitForSelector('#repo-table tr.repo[data-repo="blog"]');
     await p.click('#repo-table [aria-label="Logs of blog"]');
@@ -801,7 +750,6 @@ describe("R24e: the runs dock follows the workspace", () => {
     await p.click(all);
     expect((await tabs()).sort()).toEqual(["blog", "notes"]);
     expect(await p.getAttribute(all, "aria-pressed")).toBe("true");
-    // Back to main: its run only (a new scope starts filtered).
     await p.click('.ws-item[data-name="main"]');
     await p.waitForSelector('#repo-table tr.repo[data-repo="notes"]');
     expect(await tabs()).toEqual(["notes"]);
@@ -820,7 +768,6 @@ describe("the CLI default is named, never a bare glyph", () => {
         tip: e.querySelector(".ws-cli-default")?.getAttribute("title") ?? "",
       }),
     );
-    // No glyph with no words: every mark on the row is a word.
     expect(row.text).not.toMatch(/[●•◉○]/);
     expect(row.text).toContain("CLI default");
     expect(row.tip).toMatch(
@@ -846,11 +793,6 @@ describe("the CLI default is named, never a bare glyph", () => {
   }, 60_000);
 });
 
-/**
- * Whether every item of `menu` is on top at its centre: in the window and
- * the element there is the item (not a clipping ancestor's neighbour or
- * a pane drawn over it).
- */
 async function itemsOnTop(p: Page, items: string): Promise<boolean[]> {
   return p.$$eval(items, (es) =>
     es.map((e) => {
@@ -864,10 +806,6 @@ async function itemsOnTop(p: Page, items: string): Promise<boolean[]> {
   );
 }
 
-/**
- * What each item's centre hits, for a failure's message: the item's rect,
- * the window's height, and the element `elementFromPoint` found there.
- */
 async function topHits(p: Page, items: string): Promise<unknown> {
   return p.$$eval(items, (es) => ({
     innerHeight: window.innerHeight,
@@ -894,11 +832,6 @@ async function topHits(p: Page, items: string): Promise<unknown> {
   }));
 }
 
-/**
- * A menu sits beside its trigger: its box starts within a few pixels of
- * the trigger's edge (below or above it), and overlaps it sideways, never
- * at the window's corner (0.4.17-dev.0's regression).
- */
 async function besideTrigger(
   p: Page,
   menu: string,
@@ -930,7 +863,6 @@ describe("0.4.17: menus in the top layer, Visit ↗, the favourite star", () => 
     const last = (await repoOrder(p)).at(-1)!;
     const more = `#repo-table tr.repo[data-repo="${last}"] [data-action="toggle-svc-menu"]`;
     await p.$eval(more, (b) => b.scrollIntoView({ block: "center" }));
-    // The ⋯ itself is what's under its own centre: nothing covers it.
     expect(
       await p.$eval(more, (b) => {
         const r = b.getBoundingClientRect();
@@ -949,8 +881,6 @@ describe("0.4.17: menus in the top layer, Visit ↗, the favourite star", () => 
 
   it("the last repo's ⋯ menu isn't clipped by the table: every item is on top and clickable", async () => {
     if (!browser) return;
-    // The last row sits at the foot of the table's box, which clips (its
-    // overflow scrolls sideways): its menu reaches past that foot.
     const p = await open();
     const last = (await repoOrder(p)).at(-1)!;
     const more = `#repo-table tr.repo[data-repo="${last}"] [data-action="toggle-svc-menu"]`;
@@ -962,10 +892,8 @@ describe("0.4.17: menus in the top layer, Visit ↗, the favourite star", () => 
     expect(on.length).toBeGreaterThan(1);
     expect(on).toEqual(on.map(() => true));
     expect(await p.$eval(menu, (m) => m.matches(":popover-open"))).toBe(true);
-    // Beside its ⋯, not at the window's corner.
     const at = await besideTrigger(p, menu, more);
     expect([at.near, at.m, at.t]).toEqual([true, at.m, at.t]);
-    // A click outside closes it, and it leaves the top layer.
     await p.mouse.click(5, 300);
     expect(await p.$eval(menu, (m) => m.matches(":popover-open"))).toBe(false);
     expect(await p.isVisible(menu)).toBe(false);
@@ -995,8 +923,6 @@ describe("0.4.17: menus in the top layer, Visit ↗, the favourite star", () => 
     await p.waitForSelector(visit(web));
     const href = await p.getAttribute(visit(web), "href");
     expect(href).toMatch(/^http:\/\/127\.0\.0\.1:\d+\/$/);
-    // At 1440 the table's box is narrow (the list beside it): its ↗, named
-    // and titled Visit; in a wider window it reads "Visit ↗".
     expect((await p.textContent(visit(web)))?.trim()).toBe("Visit ↗");
     expect(await p.isVisible(`${visit(web)} .tbl-visit-w`)).toBe(false);
     expect(await p.getAttribute(visit(web), "target")).toBe("_blank");
@@ -1004,8 +930,6 @@ describe("0.4.17: menus in the top layer, Visit ↗, the favourite star", () => 
       "Visit web (opens a new tab)",
     );
     expect(await p.getAttribute(`${web} th a.repo-name`, "href")).toBe(href);
-    // No URL: no Visit and a plain name; Start, Stop, Restart, Logs and
-    // ⋯ still line up with a row that has one.
     expect(await p.$(visit(notes))).toBeNull();
     expect(await p.$(`${notes} th a.repo-name`)).toBeNull();
     const startX = (row: string) =>
@@ -1013,7 +937,6 @@ describe("0.4.17: menus in the top layer, Visit ↗, the favourite star", () => 
         Math.round(b.getBoundingClientRect().right),
       );
     expect(await startX(notes)).toBe(await startX(web));
-    // At 1440, with Visit in the table, nothing scrolls sideways.
     expect(
       await p.$eval(".tablewrap", (t) => t.scrollWidth - t.clientWidth),
     ).toBe(0);
@@ -1022,7 +945,6 @@ describe("0.4.17: menus in the top layer, Visit ↗, the favourite star", () => 
       p.click(visit(web)),
     ]);
     expect(tab.url()).toBe(href);
-    // A sub-row has its own (queue: api has a URL).
     await p.click('#repo-table [data-action="tbl-exp"][data-repo="queue"]');
     expect(
       await p.getAttribute(
@@ -1031,7 +953,6 @@ describe("0.4.17: menus in the top layer, Visit ↗, the favourite star", () => 
       ),
     ).toMatch(/^http:\/\/127\.0\.0\.1:\d+\/$/);
     await p.context().close();
-    // A wide window: it reads "Visit ↗", and still nothing scrolls sideways.
     const wide = await open("main", "/", { width: 1920, height: 1000 });
     await healthLanded(wide);
     await wide.waitForSelector(visit(web));
@@ -1059,7 +980,6 @@ describe("0.4.17: menus in the top layer, Visit ↗, the favourite star", () => 
     expect(saved.status()).toBe(200);
     expect(await p.getAttribute(star, "aria-pressed")).toBe("true");
     expect((await p.textContent(star))?.trim()).toBe("★");
-    // The rail's Pinned group has it, as a pin from Services does.
     expect(
       await p.evaluate(() =>
         (
@@ -1067,7 +987,6 @@ describe("0.4.17: menus in the top layer, Visit ↗, the favourite star", () => 
         ).denShell.isPinned("web"),
       ),
     ).toBe(true);
-    // Services shows the same favourite.
     const s = await p.context().newPage();
     await s.goto(api("/services?ws=main"));
     await s.waitForSelector('[data-pin-toggle="web"]');
@@ -1081,7 +1000,6 @@ describe("0.4.17: menus in the top layer, Visit ↗, the favourite star", () => 
         '#repo-table tr.sub[data-id="queue/api"] [data-pin-toggle="queue/api"]',
       ),
     ).not.toBeNull();
-    // Unpinned again: the next test's rail is as it was.
     await Promise.all([
       p.waitForResponse(
         (r) =>
@@ -1095,7 +1013,6 @@ describe("0.4.17: menus in the top layer, Visit ↗, the favourite star", () => 
   }, 45_000);
 });
 
-/** The Tests page's module list, served as `n` modules (issue 1343). */
 async function serveModules(
   ctx: BrowserContext,
   n: number,
@@ -1133,13 +1050,9 @@ describe("0.4.17: the Tests module picker", () => {
         localStorage.setItem("den-changelog-seen", v);
         localStorage.setItem("acme-changelog-seen", v);
       } catch {
-        /* none */
+        /* empty */
       }
     }, latest);
-    // Several modules, as a distribution with suites has: the list reaches
-    // past the controls into the output pane below. Issue 1343: served as
-    // the page's own list, not written over it, which the page's own load
-    // could replace while the test measured.
     await serveModules(ctx, 8);
     const p = await ctx.newPage();
     await p.goto(api("/test-runs"));
@@ -1149,7 +1062,6 @@ describe("0.4.17: the Tests module picker", () => {
     await p.click("#module-picker-btn");
     const dd = "#module-picker-dropdown";
     const on = await itemsOnTop(p, `${dd} .module-check-item`);
-    // All modules, then the 8.
     expect(on).toHaveLength(9);
     if (!on.every(Boolean))
       expect({
@@ -1166,10 +1078,8 @@ describe("0.4.17: the Tests module picker", () => {
         hits: await topHits(p, `${dd} .module-check-item`),
       }).toEqual({ on: on.map(() => true) });
     expect(await p.$eval(dd, (m) => m.matches(":popover-open"))).toBe(true);
-    // Beside its button, not at the window's corner.
     const at = await besideTrigger(p, dd, "#module-picker-btn");
     expect([at.near, at.m, at.t]).toEqual([true, at.m, at.t]);
-    // A click inside keeps it open.
     await p.click(`${dd} .module-check-all`);
     expect(await p.$eval(dd, (m) => m.matches(":popover-open"))).toBe(true);
     await p.mouse.click(5, 880);
@@ -1192,7 +1102,7 @@ describe("0.4.17: the Tests module picker", () => {
           localStorage.setItem("den-changelog-seen", v);
           localStorage.setItem("acme-changelog-seen", v);
         } catch {
-          /* none */
+          /* empty */
         }
       }, latest);
       let release = () => {};
@@ -1209,7 +1119,6 @@ describe("0.4.17: the Tests module picker", () => {
         () =>
           document.querySelectorAll("#module-check-list label").length === 8,
       );
-      // The page places it in the same task as the render: read it now.
       const box = await p.$eval(dd, (m) => {
         const r = m.getBoundingClientRect();
         return { top: r.top, bottom: r.bottom, vh: window.innerHeight };

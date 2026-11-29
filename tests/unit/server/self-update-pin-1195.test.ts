@@ -1,16 +1,3 @@
-/**
- * Issue 1195: the self-update's pin commit was built on the checkout's
- * local HEAD, so commits not yet pushed rode along: pr mode's
- * den/pin-<version> and its pull request carried them, and push mode
- * pushed them onto the branch. Now the pin commit's only parent is the
- * branch's tip on the remote, fetched first; its tree is that tip's with
- * only the pin files changed. The checkout's branch takes the pin commit
- * only when it was on that tip (nothing unpushed); else it stays as it is.
- *
- * Real git, in temp dirs only: a bare repo as the remote, a checkout as
- * the distribution, a second clone as someone else pushing. HOME and the
- * global config point into the temp dir. Invented names only.
- */
 import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
 import { execFileSync } from "child_process";
 import * as fs from "fs";
@@ -65,7 +52,6 @@ beforeEach(() => {
 });
 afterEach(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
-/** A commit in the checkout that isn't pushed (a person's own work). */
 function unpushedWork(): string {
   fs.writeFileSync(path.join(root, "work.md"), "not published yet\n");
   git(root, "add", "work.md");
@@ -73,13 +59,11 @@ function unpushedWork(): string {
   return git(root, "rev-parse", "HEAD");
 }
 
-/** The self-update wrote the new pin into the checkout. */
 function newPin(): void {
   fs.writeFileSync(path.join(root, "package.json"), pkgJson("1.1.0"));
   fs.writeFileSync(path.join(root, "package-lock.json"), '{"lock":"1.1.0"}\n');
 }
 
-/** A fake gh that opens a pull request (its calls in gh.log). */
 function fakeGh(): string[] {
   const script = path.join(tmp, "gh.mjs");
   fs.writeFileSync(
@@ -114,7 +98,6 @@ const deps = (extra: Record<string, unknown> = {}) => ({
   ...extra,
 });
 
-/** A commit's parents and the files it changed. */
 const shape = (cwd: string, rev: string) => ({
   parents: git(cwd, "rev-list", "--parents", "-n", "1", rev)
     .split(" ")
@@ -138,16 +121,13 @@ describe("issue 1195: the pin commit is built on the remote's tip, never local H
       branch: "den/pin-1.1.0",
       via: "ahead",
     });
-    // Nothing went onto the branch itself.
     expect(git(remote, "rev-parse", "main")).toBe(tip);
     expect(shape(remote, "den/pin-1.1.0")).toEqual({
       parents: [tip],
       files: ["package-lock.json", "package.json"],
     });
-    // The person's work never left the machine; their branch is as it was.
     expect(() => git(remote, "cat-file", "-e", local)).toThrow();
     expect(git(root, "rev-parse", "HEAD")).toBe(local);
-    // Said, in the bell and in doctor.
     expect(pinBellMessage(step, "Den")).toMatchObject({
       key: "bell.m.pinPrAhead",
       vars: { n: "9", branch: "den/pin-1.1.0" },
@@ -158,7 +138,6 @@ describe("issue 1195: the pin commit is built on the remote's tip, never local H
   });
 
   it("another fetch rewriting FETCH_HEAD meanwhile never moves the pin onto another branch", async () => {
-    // A branch on the remote with work nobody reviewed.
     const other = path.join(tmp, "other");
     git(tmp, "clone", "-q", remote, other);
     git(other, "checkout", "-q", "-b", "feature");
@@ -170,8 +149,6 @@ describe("issue 1195: the pin commit is built on the remote's tip, never local H
     git(root, "fetch", "-q", "origin", "feature");
     const tip = git(remote, "rev-parse", "main");
     newPin();
-    // Right after Den's own fetch, something else (an IDE, an agent)
-    // fetches the feature branch: FETCH_HEAD now names it.
     const real = pinGit(root, { env });
     const racing: GitRun = async (args, extra) => {
       const r = await real(args, extra);
@@ -195,11 +172,9 @@ describe("issue 1195: the pin commit is built on the remote's tip, never local H
 
   it("a pin built on a stale tip is built again once the remote has moved", async () => {
     newPin();
-    // Offline: the last tip fetched is used, and the push fails.
     git(root, "remote", "set-url", "origin", path.join(tmp, "offline.git"));
     const first = await commitPin("1.1.0", deps());
     expect(first).toMatchObject({ did: "push_failed" });
-    // Meanwhile someone else pushes to the branch.
     const other = path.join(tmp, "other");
     git(tmp, "clone", "-q", remote, other);
     fs.writeFileSync(path.join(other, "notes.md"), "someone else\n");
@@ -208,7 +183,6 @@ describe("issue 1195: the pin commit is built on the remote's tip, never local H
     git(other, "push", "-q", "origin", "main");
     const tip = git(remote, "rev-parse", "main");
 
-    // Back online: the next pass builds the pin again on the new tip.
     git(root, "remote", "set-url", "origin", remote);
     const again = await commitPin("1.1.0", deps());
 
@@ -218,8 +192,6 @@ describe("issue 1195: the pin commit is built on the remote's tip, never local H
       files: ["package-lock.json", "package.json"],
     });
     expect(git(remote, "show", "main:notes.md")).toBe("someone else");
-    // The checkout's branch, which took the first pin commit, isn't left
-    // on a commit the remote never got.
     expect(() =>
       git(
         root,
@@ -248,7 +220,6 @@ describe("issue 1195: the pin commit is built on the remote's tip, never local H
   });
 
   it("the remote moved on: the pin is built on its new tip, fetched, and the push goes through", async () => {
-    // Someone else pushes a commit the checkout hasn't fetched.
     const other = path.join(tmp, "other");
     git(tmp, "clone", "-q", remote, other);
     fs.writeFileSync(path.join(other, "notes.md"), "someone else\n");
@@ -267,10 +238,7 @@ describe("issue 1195: the pin commit is built on the remote's tip, never local H
       parents: [tip],
       files: ["package-lock.json", "package.json"],
     });
-    // Someone else's change is kept, not undone by the pin.
     expect(git(remote, "show", "main:notes.md")).toBe("someone else");
-    // The checkout was behind: since issue 1202 its branch catches up to
-    // the pushed pin, which holds both (it no longer stays at `before`).
     expect(git(root, "merge-base", "--is-ancestor", before, "HEAD")).toBe("");
     expect(git(root, "rev-parse", "HEAD")).toBe(pushed);
   });
@@ -286,7 +254,6 @@ describe("issue 1195: the pin commit is built on the remote's tip, never local H
     expect(git(root, "rev-parse", "HEAD")).toBe(
       git(remote, "rev-parse", "main"),
     );
-    // The person's staged file stays staged, and isn't in the pin.
     expect(git(root, "status", "--porcelain")).toBe("A  draft.md");
     expect(shape(remote, "main").files).toEqual([
       "package-lock.json",

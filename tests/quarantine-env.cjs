@@ -1,11 +1,3 @@
-/**
- * Issue 397: the test environment jest.config.js uses only when
- * DEN_TEST_QUARANTINE is set (tests/quarantine.cjs). It is Node's own
- * environment, plus one thing: as each test starts, it marks it skipped
- * when it is quarantined ("exclude") or when it is not ("only"). jest then
- * reports it as skipped and runs nothing of it. Its file's other tests,
- * the neighbours, run as always.
- */
 "use strict";
 const { TestEnvironment } = require("jest-environment-node");
 const q = require("./quarantine.cjs");

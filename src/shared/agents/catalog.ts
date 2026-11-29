@@ -1,105 +1,27 @@
-/**
- * The runtime catalog (AG-0.5): every vendor CLI Den knows how to find,
- * shipped as data with each release. An entry says:
- *
- *   id        the runtime's id ("den-claude", "codex")
- *   vendor    who makes it ("Anthropic")
- *   name      its name for people ("Claude Code")
- *   bins      its executable names, in order
- *   version   args: what prints its version ("--version"); identity: how
- *             a path is known to be this runtime, not just any program that
- *             prints a version (its output names it, it lives in the
- *             vendor's npm package, or under the vendor's install dir).
- *             A path someone sets is refused unless one of these holds.
- *   dirs      its well-known install directories: "~/…", an absolute
- *             path, "$NAME" (an install-dir variable the vendor's installer
- *             honours; skipped when unset) or "{system}" (Homebrew's,
- *             /usr/local/bin and npm's global bin)
- *   launch    argv: its interactive CLI, "{bin}" first (the path found)
- *
- * And, optional, how it behaves in a terminal pane (AG-4b):
- *
- *   softNewline   what Shift+Enter sends in an Agents tab pane: "esc-cr"
- *                 (ESC CR, the default), "lf" (Ctrl+J) or "none" (Enter
- *                 itself: Shift+Enter submits)
- *   sessionName   where the runtime adapter reads a session's name from:
- *                 "official" (a documented interface) or "unofficial" (an
- *                 undocumented file format, read defensively). None: the
- *                 runtime has no name of its own; Den's rename still works.
- *   titleFromOsc  the terminal title (OSC 0/2) is a session name. Off by
- *                 default: many CLIs put a spinner or the cwd there.
- *   screenRules   the screen rule set (issue 770, agents/detect) that reads
- *                 whether its agents are working, need the person or are
- *                 idle: one Den ships (claude, codex, gemini, grok).
- *
- * And, optional, how its agents sign in without a person (issue 338):
- *
- *   signIn        env           the variable its CLI signs in from with a
- *                               long-lived credential
- *                 command       the one command a person runs to make it,
- *                               shown in Setup ("claude setup-token")
- *                 lastsDays     how long it lasts, for the "make a new
- *                               one" warning
- *                 docs          the vendor's own page on that sign-in
- *                               (https), which Settings links where it
- *                               says where the token comes from (issue
- *                               399)
- *                 limitPattern  how the CLI words a usage limit (a
- *                               case-insensitive pattern), so Den can see
- *                               a cap in the agent's output
- *                 None: its agents cannot sign in after logout, and doctor
- *                 says so. Nothing is guessed.
- *   accountName   what the vendor itself calls the account a person signs
- *                 in with ("Claude" for Claude Code: "Claude account A";
- *                 issue 339). An account is the vendor's, not the CLI's.
- *                 Unset (a config-added entry): the entry's name.
- *
- * Each built-in entry was checked against the vendor's own docs or
- * installer (the URLs beside it). A vendor with no official CLI is left
- * out (docs/distributions.md, Runtimes, says which, and why); nothing is
- * guessed.
- *
- * A distribution (`agents.runtime_catalog` in its config) and a person
- * (`agents.runtime_catalog` in config/local/user.yml) add entries, checked
- * by the same validator (validateCatalogEntry). An entry can't replace a
- * built-in one: a path is set with agents.runtimes.<id>.bin instead.
- */
 import * as path from "path";
 import { RULE_SETS } from "./detect/index.js";
 
 export interface CatalogIdentity {
-  /** A case-insensitive pattern the version command's output matches. */
   output?: string;
-  /** The npm package the binary resolves into (its package.json name). */
   package?: string;
-  /** Directories ("~/…" or absolute) the binary resolves under. */
   realpath_under?: string[];
 }
 
-/** What Shift+Enter sends in a pane (AG-4b). */
 export const SOFT_NEWLINES = ["esc-cr", "lf", "none"] as const;
 export type SoftNewline = (typeof SOFT_NEWLINES)[number];
 const SOFT_NEWLINE_SEQ: Record<SoftNewline, string> = {
   "esc-cr": "\x1b\r",
   lf: "\n",
-  // none: Shift+Enter is Enter.
   none: "\r",
 };
-/** How stable a runtime's session-name source is (AG-4b). */
 export const SESSION_NAME_SOURCES = ["official", "unofficial"] as const;
 export type SessionNameSource = (typeof SESSION_NAME_SOURCES)[number];
 
-/** How a runtime signs in without a person (issue 338). */
 export interface CatalogSignIn {
-  /** The env var its CLI reads the credential from. */
   env: string;
-  /** The one command a person runs to make the credential. */
   command?: string;
-  /** How many days the credential lasts. */
   lastsDays?: number;
-  /** The vendor's own docs on that sign-in (an https URL; issue 399). */
   docs?: string;
-  /** A case-insensitive pattern for its usage-limit message. */
   limitPattern?: string;
 }
 
@@ -111,38 +33,26 @@ export interface CatalogEntry {
   version: { args: string[]; identity: CatalogIdentity };
   dirs: string[];
   launch: { argv: string[] };
-  /** What Shift+Enter sends (AG-4b); unset: "esc-cr". */
   softNewline?: SoftNewline;
-  /** The adapter reads a session name, from a source this stable. */
   sessionName?: SessionNameSource;
-  /** The terminal title (OSC 0/2) names the session. Unset: no. */
   titleFromOsc?: boolean;
-  /** Issue 770: the screen rule set its agents' state is read with. */
   screenRules?: string;
-  /** How its agents sign in without a person (issue 338). None: they can't. */
   signIn?: CatalogSignIn;
-  /**
-   * Issue 339: what the vendor calls the account ("Claude"). Unset: the
-   * entry's name (accountNameOf).
-   */
   accountName?: string;
 }
 
-/** Issue 339: whose account it is, in the vendor's words: "<this> account A". */
 export function accountNameOf(
   e: Pick<CatalogEntry, "name" | "accountName">,
 ): string {
   return e.accountName ?? e.name;
 }
 
-/** The bytes Shift+Enter sends for an entry (ESC CR when it says none). */
 export function softNewlineSeq(
   e: Pick<CatalogEntry, "softNewline"> | undefined,
 ): string {
   return SOFT_NEWLINE_SEQ[e?.softNewline ?? "esc-cr"];
 }
 
-/** The keys an entry takes (the validator refuses any other). */
 const ENTRY_KEYS = [
   "id",
   "vendor",
@@ -159,7 +69,6 @@ const ENTRY_KEYS = [
   "accountName",
 ] as const;
 
-/** The keys `signIn` takes. */
 const SIGN_IN_KEYS = [
   "env",
   "command",
@@ -168,12 +77,7 @@ const SIGN_IN_KEYS = [
   "docs",
 ] as const;
 
-/** Den's built-in catalog, in the order lists show them. */
 export const BUILTIN_CATALOG: readonly CatalogEntry[] = [
-  // Claude Code. https://code.claude.com/docs/en/setup: the native
-  // installer's launcher is ~/.local/bin/claude; `claude --version` prints
-  // "2.1.211 (Claude Code)"; npm package @anthropic-ai/claude-code;
-  // Homebrew cask claude-code. ~/.claude/local is the older local install.
   {
     id: "den-claude",
     vendor: "Anthropic",
@@ -189,19 +93,9 @@ export const BUILTIN_CATALOG: readonly CatalogEntry[] = [
     },
     dirs: ["~/.local/bin", "~/.claude/local", "{system}"],
     launch: { argv: ["{bin}"] },
-    // Hooks report its status; the screen rules read it with hooks off.
     screenRules: "claude",
-    // https://code.claude.com/docs/en/terminal-config: Option+Enter (Meta,
-    // ESC CR) is a newline; /terminal-setup binds Shift+Enter to it.
     softNewline: "esc-cr",
-    // `/rename` appends {"type":"custom-title","customTitle":…} to the
-    // session's transcript (<token>.jsonl). Undocumented: read defensively.
     sessionName: "unofficial",
-    // https://code.claude.com/docs/en/authentication: `claude setup-token`
-    // makes a one-year token, read from CLAUDE_CODE_OAUTH_TOKEN. The limit
-    // wordings are the ones its terminal UI has printed ("Claude usage
-    // limit reached", "5-hour limit reached ∙ resets 3pm", "You've hit
-    // your limit · resets 3pm"); slice 4 of issue 163's design uses them.
     signIn: {
       env: "CLAUDE_CODE_OAUTH_TOKEN",
       command: "claude setup-token",
@@ -210,17 +104,8 @@ export const BUILTIN_CATALOG: readonly CatalogEntry[] = [
       limitPattern:
         "usage limit reached|limit reached\\s*[∙·]\\s*resets|you've hit your (usage )?limit",
     },
-    // https://code.claude.com/docs/en/authentication: "log in with your
-    // claude.ai account"; setup-token "authenticates with your Claude
-    // subscription".
     accountName: "Claude",
   },
-  // Codex CLI. https://github.com/openai/codex: binary `codex`, npm
-  // @openai/codex, Homebrew cask codex. The standalone installer
-  // (https://chatgpt.com/codex/install.sh → releases.openai.com) installs
-  // to ${CODEX_INSTALL_DIR:-$HOME/.local/bin}/codex and reads the version
-  // from `codex --version`; the CLI declares clap's version flag
-  // (codex-rs/cli/src/main.rs, bin_name "codex").
   {
     id: "codex",
     vendor: "OpenAI",
@@ -232,21 +117,10 @@ export const BUILTIN_CATALOG: readonly CatalogEntry[] = [
     },
     dirs: ["$CODEX_INSTALL_DIR", "~/.local/bin", "{system}"],
     launch: { argv: ["{bin}"] },
-    // The composer's insert_newline is Ctrl+J (codex-rs/tui keymap): a
-    // plain terminal's Shift+Enter and Alt+Enter submit (openai/codex#20580).
     softNewline: "lf",
-    // https://learn.chatgpt.com/docs/auth (developers.openai.com/codex/auth
-    // redirects there): "Sign in with ChatGPT", "your ChatGPT account" (an
-    // API key is an "OpenAI Platform account"; the subscription sign-in is
-    // ChatGPT's).
     accountName: "ChatGPT",
     screenRules: "codex",
   },
-  // Gemini CLI. https://github.com/google-gemini/gemini-cli: binary
-  // `gemini`, npm @google/gemini-cli, Homebrew formula gemini-cli;
-  // docs/cli/cli-reference.md: `--version`/`-v` "Show CLI version number
-  // and exit" (the number only, so the package names it), and no
-  // arguments starts the interactive REPL.
   {
     id: "gemini",
     vendor: "Google",
@@ -258,20 +132,10 @@ export const BUILTIN_CATALOG: readonly CatalogEntry[] = [
     },
     dirs: ["{system}"],
     launch: { argv: ["{bin}"] },
-    // https://geminicli.com/docs/reference/keyboard-shortcuts: Alt+Enter
-    // (ESC CR), Ctrl+J and Shift+Enter insert a newline.
     softNewline: "esc-cr",
-    // https://github.com/google-gemini/gemini-cli/blob/main/docs/get-started/authentication.mdx:
-    // "Sign in with Google", "your personal Google account".
     accountName: "Google",
     screenRules: "gemini",
   },
-  // Grok Build. https://docs.x.ai/build/overview: install with
-  // https://x.ai/cli/install.sh, run `grok` in a project directory. The
-  // installer puts the binary in ~/.grok/downloads, links it as
-  // ${GROK_BIN_DIR:-$HOME/.grok/bin}/grok (and into ~/.local/bin or
-  // /usr/local/bin when that dir isn't on PATH), and checks it with
-  // `grok --version`.
   {
     id: "grok",
     vendor: "xAI",
@@ -283,18 +147,9 @@ export const BUILTIN_CATALOG: readonly CatalogEntry[] = [
     },
     dirs: ["$GROK_BIN_DIR", "~/.grok/bin", "~/.local/bin", "/usr/local/bin"],
     launch: { argv: ["{bin}"] },
-    // https://docs.x.ai/build/overview says only "opens a browser for
-    // authentication" (or XAI_API_KEY) and never names the account, so the
-    // vendor's company name.
     accountName: "xAI",
     screenRules: "grok",
   },
-  // Antigravity CLI (issue 97). https://antigravity.google/docs/getting-started?tab=cli:
-  // install with https://antigravity.google/cli/install.sh, "Default binary
-  // location: ~/.local/bin/agy", check it with `agy --version`, and `agy`
-  // "Launches the interactive TUI in the current directory". The version
-  // output's form isn't documented: "Set path…" takes a binary whose output
-  // names it.
   {
     id: "antigravity",
     vendor: "Google",
@@ -306,18 +161,12 @@ export const BUILTIN_CATALOG: readonly CatalogEntry[] = [
     },
     dirs: ["~/.local/bin", "{system}"],
     launch: { argv: ["{bin}"] },
-    // https://antigravity.google/docs/cli/reference/ and
-    // https://antigravity.google/docs/cli/using/ both list Ctrl+J as
-    // "insert newline".
     softNewline: "lf",
-    // https://antigravity.google/docs/install?tab=cli: "Google OAuth", a
-    // "personal Google Account".
     accountName: "Google",
     screenRules: "antigravity",
   },
 ];
 
-/** Den's own runtime ids that a catalog entry can't take. */
 const RESERVED_IDS = ["generic"];
 const ID_RE = /^[a-z][a-z0-9-]{0,31}$/;
 const BIN_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
@@ -363,7 +212,6 @@ function dirOk(at: string, x: unknown): string {
   );
 }
 
-/** Whether Den sets or passes `name` itself: never a sign-in variable. */
 function denOwnsEnv(name: string): boolean {
   return (
     name.startsWith("DEN_") ||
@@ -383,7 +231,6 @@ function denOwnsEnv(name: string): boolean {
   );
 }
 
-/** An entry's `signIn`, checked (issue 338). */
 function validateSignIn(raw: unknown, where: string): CatalogSignIn {
   if (!isMapping(raw))
     throw new Error(
@@ -453,10 +300,6 @@ function validateSignIn(raw: unknown, where: string): CatalogSignIn {
   return out;
 }
 
-/**
- * One catalog entry, checked; throws naming the key (`where`, e.g.
- * "agents.runtime_catalog[0]"). Never guesses a missing field.
- */
 export function validateCatalogEntry(
   raw: unknown,
   where: string,
@@ -589,7 +432,6 @@ export function validateCatalogEntry(
   let accountName: string | undefined;
   if (raw.accountName !== undefined) {
     const a = raw.accountName;
-    // A vendor's name, never a person's email (issue 339).
     if (
       typeof a !== "string" ||
       !a.trim() ||
@@ -615,10 +457,6 @@ export function validateCatalogEntry(
   };
 }
 
-/**
- * Extra entries (a distribution's, then user.yml's), checked; an id that
- * is already in the catalog (a built-in, or an earlier entry) is refused.
- */
 export function validateCatalog(
   raw: unknown,
   where: string,
@@ -639,10 +477,6 @@ export function validateCatalog(
   });
 }
 
-/**
- * An entry's install directories on this machine: "~/" from HOME, "$NAME"
- * from the env (left out when unset), "{system}" as `system` gives them.
- */
 export function entryDirs(
   e: Pick<CatalogEntry, "dirs">,
   home: string | undefined,
@@ -662,7 +496,6 @@ export function entryDirs(
   return out;
 }
 
-/** A built-in entry by id. */
 export function builtinEntry(id: string): CatalogEntry | undefined {
   return BUILTIN_CATALOG.find((e) => e.id === id);
 }

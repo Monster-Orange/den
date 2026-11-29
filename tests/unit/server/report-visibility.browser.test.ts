@@ -1,14 +1,3 @@
-/**
- * Issue 415: a Den whose Report destination is private says so. Den's own
- * GET /api/report (report-routes.ts, with a fake `gh`: no network) feeds
- * the kit's Report form, as den-kit.js does; Review shows the private pill
- * and no public warning. A failed lookup reads as not known, with the
- * caution kept (never "Public repository").
- *
- * On a bare page built from the kit's own files, in Chromium and WebKit.
- * DEN_PW_WS: Den's own Playwright server instead of a local browser.
- * DEN_SKIP_BROWSER_TESTS=1 skips it. Invented names only.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as http from "http";
@@ -48,10 +37,6 @@ afterAll(async () => {
   await closeBrowserSuite({ browsers: Object.values(browsers) });
 }, 60_000);
 
-/**
- * Den's own Report routes, with a fake `gh` that says `answer` (a list:
- * one per lookup, the last one again after) and a clock.
- */
 function den(
   answer: GhResult | GhResult[],
   clock: () => number = Date.now,
@@ -87,7 +72,6 @@ function den(
   };
 }
 
-/** One GET through Den's handler, in this process: [status, body]. */
 function call(d: ReportRouteDeps, p: string): Promise<[number, string]> {
   return new Promise((ok) => {
     const req = Object.assign(new http.IncomingMessage(null as never), {

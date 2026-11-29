@@ -1,17 +1,3 @@
-/**
- * Issue 1299: a failed read of the sessions file under load can drop every
- * other session at the next sign-in. The store cached a failed read as an
- * empty store, and the next write saved only its own entry.
- *
- *  1. A read that fails is never cached: once the file reads again, every
- *     session is found.
- *  2. A write after a failed read is refused (create, code use, an end),
- *     and the file keeps every session.
- *  3. The refusal is reported with the error's code, never the file's
- *     contents or a session's secret.
- *  4. A file that reads whole but isn't valid is moved aside (kept for a
- *     person to look at), reported, and the store starts empty.
- */
 import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
 import { randomBytes } from "crypto";
 import * as fs from "fs";
@@ -32,7 +18,7 @@ afterEach(() => {
   try {
     fs.chmodSync(webSessionsPath(tmp), 0o600);
   } catch {
-    /* gone */
+    /* empty */
   }
   fs.rmSync(tmp, { recursive: true, force: true });
 });
@@ -53,10 +39,6 @@ function store() {
   return { s, problems, kinds };
 }
 
-/**
- * Another writer (the CLI, another request's save) changes the file, then
- * the next read fails: the store has to read, and can't.
- */
 function changedThenUnreadable() {
   store().s.create({ host: "other" });
   fs.chmodSync(webSessionsPath(tmp), 0o000);
@@ -67,7 +49,6 @@ const onDisk = () =>
     JSON.parse(fs.readFileSync(webSessionsPath(tmp), "utf-8")).sessions,
   ).length;
 
-// A root test run reads a 000 file anyway; the case can't be made there.
 const canDeny = typeof process.getuid !== "function" || process.getuid() !== 0;
 const itDeny = canDeny ? it : it.skip;
 
@@ -81,7 +62,6 @@ describe("issue 1299: a failed read never costs a session", () => {
       changedThenUnreadable();
       expect(s.lookup(a.id)).toBeNull();
       fs.chmodSync(webSessionsPath(tmp), 0o600);
-      // Same inode, size and modified time as when the read failed.
       expect(s.lookup(a.id)).not.toBeNull();
       expect(s.lookup(b.id)).not.toBeNull();
     },
@@ -103,7 +83,6 @@ describe("issue 1299: a failed read never costs a session", () => {
       fs.chmodSync(webSessionsPath(tmp), 0o600);
       expect(onDisk()).toBe(3);
       expect(s.lookup(a.id)).not.toBeNull();
-      // Readable again: sign-in works.
       s.create({ host: "c" });
       expect(onDisk()).toBe(4);
     },

@@ -154,7 +154,6 @@ describe("manifest overrides", () => {
   afterEach(() => {
     delete process.env.DEN_MANIFESTS_DIR;
   });
-  /** A checkout whose origin is …/shop.git, in a folder named otherwise. */
   function shopCheckout(): string {
     const dir = path.join(createTempRoot(), "checkout");
     fs.mkdirSync(dir);

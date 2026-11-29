@@ -1,11 +1,3 @@
-/**
- * Issue 1311 with issue 750: a group's message (Hub's composer, sent to
- * <group>/all) reaches each member agent as a Hub delivery. While its
- * person's draft is on the line, it waits like any other: held with the
- * draft's reason, never refused or dropped, and typed after the draft is
- * sent, in order. A draft begun in the quiet wait (type refuses) requeues
- * it. Fake Hub, fake agents. Invented names only.
- */
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -61,7 +53,6 @@ function setup() {
       state: async () => (st.draft ? "busy" : "idle"),
       why: async () => (st.draft ? "draft" : null),
       type: async (_a, text) => {
-        // A draft begun after the state said idle: typeIntoAgent refuses.
         if (st.refuseOnce) {
           st.refuseOnce = false;
           return false;
@@ -99,11 +90,9 @@ describe("issue 1311 × 750: a group's message and its person's draft", () => {
     }
     expect(s.loop.waitingOnDraft("ag-1")).toBe(2);
 
-    // The person presses Enter: the draft goes, then both, in order.
     s.st.draft = false;
     await s.loop.pump();
     await s.loop.pump();
-    // Typed as one turn or two, the earlier one first.
     const all = s.typed.join("\n");
     expect(all.indexOf("a comment first")).toBeGreaterThanOrEqual(0);
     expect(all.indexOf("standup at ten")).toBeGreaterThan(
@@ -119,7 +108,6 @@ describe("issue 1311 × 750: a group's message and its person's draft", () => {
     const s = setup();
     s.st.draft = false;
     s.st.refuseOnce = true;
-    // take() tries at once: type refuses (the draft), the message stays.
     await s.loop.take(dv("g1", "standup at ten", "release-crew/all"));
     expect(s.st.refuseOnce).toBe(false);
     expect(s.typed).toEqual([]);

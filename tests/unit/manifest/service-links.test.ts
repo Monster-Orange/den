@@ -82,7 +82,6 @@ describe("orgs", () => {
         Umbrella: { label: "Umbrella Inc", color: "#a371f7" },
       }),
     ).toEqual([
-      // configured: an org of Den's own (a company); else a repo's owner.
       {
         id: "Umbrella",
         label: "Umbrella Inc",

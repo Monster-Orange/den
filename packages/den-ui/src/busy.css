@@ -1,9 +1,3 @@
-/* den-ui: the working pop-up's look (busy.js). Tokens only (UK-1): no
-   colour of its own. Linked, never injected: clean under style-src 'self'. */
-/* Issue 673: the pop-up's buttons are the kit's one button (button.css).
-   The page links button.css itself (Den: on every page, KIT_PAGE_CSS),
-   never an @import here: that would ask for it by a second URL (issue
-   231). */
 .bz-dlg {
   font-family: var(--sans);
   position: fixed;
@@ -109,7 +103,6 @@
   justify-content: flex-end;
   align-items: center;
 }
-/* The footer's size only: the look is .den-btn's (issue 673). */
 .bz-btn {
   font-size: var(--fs-s);
   min-height: var(--tap-min);
@@ -138,10 +131,6 @@
   font-weight: 500;
 }
 
-/* issue 699: the held button. busy.js's hold() sets aria-disabled
-   (issue 1434: not disabled, so it keeps focus) and aria-busy, wraps the label in .bz-lbl and adds three dots. The label is
-   hidden, not removed, so the button keeps its size; the dots take the
-   label's colour (currentColor). Tokens only: no colour of its own. */
 [aria-busy="true"]:is(button, .btn, a) {
   position: relative;
   cursor: progress;
@@ -157,7 +146,6 @@
   justify-content: center;
   gap: 4px;
 }
-/* Issue 1054: a row's dots sit at its end, its words still shown. */
 [aria-busy="true"] > .bz-dots.bz-row {
   position: static;
   inset: auto;
@@ -197,8 +185,6 @@
     transform: none;
   }
 }
-/* Held is not "off": it keeps its own colours (over the kit button's own
-   disabled look, whichever stylesheet comes first). */
 [aria-busy="true"]:disabled,
 .den-btn[aria-busy="true"]:disabled,
 [aria-busy="true"][aria-disabled="true"],

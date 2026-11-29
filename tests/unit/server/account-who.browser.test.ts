@@ -1,21 +1,3 @@
-/**
- * The rail's account entry (den-ui 0.7.1) draws who is signed in from
- * Den's data, in a real browser, with a fake GitHub on localhost (never
- * github.com) and no gh run by the server:
- *  - no GitHub identity known at all: the kit's "Local";
- *  - a browser on this machine: the install owner's GitHub identity, the
- *    name over @login, its role (Owner) in an account menu's header only;
- *  - a browser signed in with a one-time link from another machine (no
- *    GitHub sign-in of its own): "Local", never the owner's name;
- *  - signed in with GitHub: that sign-in's name over @login, or @login
- *    alone when GitHub has no name for it.
- * In none of them do device words ("Signed in", "this device") appear in
- * the entry or a menu.
- *
- * DEN_PW_WS=ws://localhost:<port>/ uses a browser behind a Playwright
- * run-server. Needs Playwright's chromium; DEN_SKIP_BROWSER_TESTS=1 skips
- * it. No link, code or cookie is printed.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { type ChildProcess } from "child_process";
 import * as fs from "fs";
@@ -32,9 +14,7 @@ import { launchBrowser } from "../helpers/browser.js";
 
 const ENGINE = path.resolve(__dirname, "../../..");
 const EDGE = "den.acme.localhost";
-/** The edge's X-Forwarded-For for a client on another machine. */
 const AWAY = { "x-forwarded-for": "203.0.113.7", ...EDGE_PROOF };
-/** Invented people. */
 const OWNER = { id: 4242, login: "octo-lead" };
 const DEVICE_WORDS = /signed in|this device/i;
 let browser: Browser | null = null;
@@ -112,7 +92,6 @@ afterAll(async () => {
 
 const skip = () => !browser;
 
-/** What the entry draws: its lines, its kind, its whole text and tooltip. */
 async function entry(p: Page) {
   await p.waitForSelector("#den-ident");
   return p.evaluate(() => {
@@ -129,7 +108,6 @@ async function entry(p: Page) {
   });
 }
 
-/** Every account menu on the page (the kit's), as text: none in Den. */
 const menus = (p: Page) =>
   p.evaluate(() =>
     [...document.querySelectorAll("#den-account, .den-pop .den-acct")]
@@ -137,7 +115,6 @@ const menus = (p: Page) =>
       .join(" "),
   );
 
-/** The session's identity, as the page's own call gets it. */
 const identity = (p: Page) =>
   p.evaluate(async () => {
     const r = await fetch("/api/session", { cache: "no-store" });
@@ -145,7 +122,6 @@ const identity = (p: Page) =>
       .identity;
   });
 
-/** No device words in the entry, its tooltip, or any account menu. */
 async function noDeviceWords(p: Page) {
   const e = await entry(p);
   expect(e.text).not.toMatch(DEVICE_WORDS);
@@ -153,7 +129,6 @@ async function noDeviceWords(p: Page) {
   expect(await menus(p)).not.toMatch(DEVICE_WORDS);
 }
 
-/** Sign in with GitHub through the edge as `account`: the page, signed in. */
 async function githubSignIn(account: {
   id: number;
   login: string;
@@ -195,7 +170,6 @@ describe("the account entry draws who is signed in", () => {
     const ctx = await browser!.newContext({
       viewport: { width: 1280, height: 900 },
     });
-    // A browser on this machine, signed in as `web up` does (0.4.71).
     await signIn(ctx, stateDir, `http://localhost:${port}`);
     const p = await ctx.newPage();
     await p.goto(`http://localhost:${port}/`);
@@ -216,7 +190,6 @@ describe("the account entry draws who is signed in", () => {
     const ctx = await browser!.newContext({
       viewport: { width: 1280, height: 900 },
     });
-    // A browser on this machine, signed in as `web up` does (0.4.71).
     await signIn(ctx, stateDir, `http://localhost:${port}`);
     const p = await ctx.newPage();
     await p.goto(`http://localhost:${port}/`);
@@ -227,12 +200,10 @@ describe("the account entry draws who is signed in", () => {
       kind: "local",
     });
     expect((await entry(p)).text).not.toMatch(/\bOwner\b/);
-    // The data Den gives the kit: the owner's identity with its role.
     expect(await identity(p)).toEqual({
       kind: "local",
       owner: { login: "octo-lead", name: "Odette Lead", role: "owner" },
     });
-    // The kit's account menu header, from that data: the role on its own line.
     const header = await p.evaluate(() => {
       const k = (
         window as unknown as {
@@ -256,8 +227,6 @@ describe("the account entry draws who is signed in", () => {
 
   it("signed in with a one-time link from another machine: the kit's Local, never the owner's name", async () => {
     if (skip()) return;
-    // The owner is linked (the case above), with a name: a browser paired
-    // with a link has no GitHub sign-in of its own, so it isn't the owner.
     const ctx = await browser!.newContext({
       viewport: { width: 1280, height: 900 },
       extraHTTPHeaders: AWAY,

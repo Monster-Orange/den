@@ -1,9 +1,3 @@
-/**
- * Issue 441 (review): the overview's runs, read newest first. It stops once
- * it has the newest `limit` runs and each imported environment's newest
- * import, so many runs (an import can be 5 MB) are never all parsed on
- * every request. Invented names.
- */
 import { afterAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -19,7 +13,6 @@ const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), "den-verify-recent-"));
 afterAll(() => fs.rmSync(stateDir, { recursive: true, force: true }));
 
 const base = Date.parse("2026-11-20T00:00:00.000Z");
-/** A run that ended `min` minutes after base, written then. */
 function put(runId: string, env: string, min: number, imported = false) {
   const at = new Date(base + min * 60_000).toISOString();
   writeRunRecord(stateDir, {
@@ -71,7 +64,6 @@ describe("recentRuns", () => {
       "bed-new",
       "local-60",
     ]);
-    // 10 read, not 62.
     expect(r.read).toBe(10);
   });
 

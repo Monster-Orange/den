@@ -42,7 +42,6 @@ describe("getRunDonePayload", () => {
       }),
     ).toEqual({
       type: "done",
-      // k6's own 99 (a threshold failed) is 1 in the one table (issue 207).
       exitCode: 1,
       verdict: "failed",
       duration: 45_000,

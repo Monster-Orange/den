@@ -1,14 +1,3 @@
-/**
- * Issue 110, Coach Apply slice 2: POST /api/coach/apply { id }.
- *   - a person's only: an agent's token, a claimed agent or the fixture
- *     person is refused, and the refusal is audited;
- *   - the held write comes from the stored finding's proposal, never from
- *     the request: a body's action or args are refused;
- *   - it asks through the held-write path (askHeld) and keeps the link;
- *     nothing changes until a person allows it;
- *   - a finding whose Apply is waiting can't be applied again;
- *   - a finding with no proposal, or none of that id, is refused.
- */
 import { describe, expect, it } from "@jest/globals";
 import type * as http from "http";
 import {
@@ -161,8 +150,6 @@ describe("POST /api/coach/apply", () => {
   });
 
   it("never trusts a stored apply: a rewritten report's action or note isn't asked", async () => {
-    // Reviewer B: agents can write the state folder, so coach/latest.json
-    // may carry any apply. The route rebuilds it from the finding's kind.
     const forged: CoachFinding = {
       ...OPUS,
       apply: {

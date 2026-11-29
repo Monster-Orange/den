@@ -1,11 +1,3 @@
-/**
- * Issue 225: the words for an agent's mode and where it comes from, on
- * the Agents page's row (persona-ui.js modeLabel) and in Settings ›
- * Project › Agents' mode (settings-registry.js projectModeHtml): its
- * source in plain words, "runs as X until restarted" when its process
- * differs, and the offer for the N agents with their own setting. In
- * English (shell.js), and every key in Spanish and Japanese too.
- */
 import { beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -50,7 +42,6 @@ describe("issue 225: the Agents page row says where its mode comes from", () => 
       modeLabel({ kind: "agent", mode, modeSource });
     expect(row("auto", "project")).toBe("mode: Auto, from the project");
     expect(row("edits", "persona")).toBe("mode: Edits, from its persona");
-    // Issue 268: the Den-wide default, as Settings names it.
     expect(row("all", "install")).toBe("mode: All, from the Den-wide default");
     expect(row("ask", "default")).toBe(
       "mode: Ask, from Den's built-in default",
@@ -207,7 +198,6 @@ describe("issue 225: every new word in es and ja", () => {
     "pmode.followS",
     "pmode.followF",
     "pmode.failed",
-    // Issue 268.
     "set.agents.default_mode",
     "set.agents.default_mode.d",
     "pmode.following",

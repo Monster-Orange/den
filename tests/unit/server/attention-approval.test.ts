@@ -1,11 +1,3 @@
-/**
- * P0-D2: Den gets an approval (Hub's kind "approve", a held decision, or,
- * until Hub sends kinds, its "approved vN of" info comment on an owner's
- * doc). An open question the agent asked about that doc or its held write
- * goes, and so does one asked by another agent in the same project whose
- * question names that link: that agent is told. A temp store; invented
- * names.
- */
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -278,7 +270,6 @@ describe("P0-D2: an approval clears the questions that name it", () => {
       heldOutcome(held({ decision: "allowed", body: "The apply failed." })),
     ).toBe("failed");
     expect(heldOutcome(held({ decision: "denied" }))).toBe("denied");
-    // No field: today's words.
     expect(isApproval(dv({ kind: "held", body: "Applied." }), OWNER)).toBe(
       true,
     );
@@ -390,7 +381,6 @@ describe("P0-D2: an approval clears the questions that name it", () => {
       body: "The apply failed.",
     })!;
     expect(heldOutcome(applied)).toBe("allowed");
-    // Hub refused to apply it: it didn't land either.
     const refused = parseDelivery({
       ...r,
       held: { ...r.held, state: "refused" },
@@ -404,7 +394,6 @@ describe("P0-D2: an approval clears the questions that name it", () => {
       body: "The apply failed.",
     })!;
     expect(heldOutcome(noHeld)).toBe("failed");
-    // held.id names the held write when held_id is missing.
     expect(parseDelivery({ ...r, held_id: undefined })?.heldId).toBe(HELD);
   });
 });

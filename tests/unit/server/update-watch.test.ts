@@ -1,9 +1,3 @@
-/**
- * SRV-1b: the watch over an update (update-watch.mjs), run as it runs in
- * a distribution: `node watch.mjs plan.json`. A fake /api/server-info in
- * this process; npm and the restart are tiny node commands that leave a
- * file. No real npm, no real Den.
- */
 import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
 import { spawn } from "child_process";
 import * as fs from "fs";
@@ -40,7 +34,6 @@ afterEach(async () => {
   fs.rmSync(tmp, { recursive: true, force: true });
 });
 
-/** A command that writes `file` and exits `code`. */
 const touch = (file: string, code = 0) => [
   NODE,
   "-e",
@@ -109,20 +102,18 @@ describe("update-watch.mjs (SRV-1b)", () => {
 
   it("not up in time: the pin goes back, npm installs the old one, Den restarts on it and is told why", async () => {
     const restarted = path.join(tmp, "restarted");
-    // The old server stays (the new one never came up), until the restart.
     answer = () =>
       fs.existsSync(restarted)
         ? { pid: 3333, version: "1.0.0" }
         : { pid: 1111, version: "1.0.0" };
     const { file, pkg, p } = plan();
-    fs.writeFileSync(p.backups[1].path, "{}"); // a lock the new install made
+    fs.writeFileSync(p.backups[1].path, "{}");
     expect(await runWatch(file)).toBe(0);
     expect(fs.readFileSync(pkg, "utf8")).toBe('{"from":"1.0.0"}');
     expect(fs.existsSync(p.backups[1].path)).toBe(false);
     expect(fs.existsSync(path.join(tmp, "npm-ran"))).toBe(true);
     expect(fs.existsSync(restarted)).toBe(true);
     expect(state()).toMatchObject({ state: "rolled_back", pid: 3333 });
-    // Gate 0.4.44-dev.0: the old server answering is not the new one.
     expect(state().why).toMatch(
       /^Den 1\.1\.0 wasn't up within 2 s \(nothing new answered on its port\)$/,
     );

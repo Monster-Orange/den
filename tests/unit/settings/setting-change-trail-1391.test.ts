@@ -1,12 +1,3 @@
-/**
- * Issue 1391: agents may read the activity trail, so setting_change never
- * puts a free-text value there. Any text (an address, for one), list or map is said as changed,
- * with its length, in the audit line and in the summary every approval
- * row copies (ask, auto-allow, decide, withdraw, lapse). A number, a
- * switch, "not set" and Den's default stay as values. The card's own
- * Now and New lines still show the whole value (issue 1371, review C):
- * the person sees exactly what they allow.
- */
 import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -18,7 +9,6 @@ import {
 } from "../../../src/ui/cli/setting-change.js";
 import type { DenConfig } from "../../../src/shared/den-config.js";
 
-// Not token-shaped: redactSecrets alone would keep it.
 const TYPED = "s3cr3t-typed-in";
 let dir = "";
 let audits: { detail: string; reason?: string }[] = [];
@@ -53,7 +43,6 @@ describe("issue 1391: setting_change keeps free text out of the trail", () => {
     expect(c.summary).toBe(
       `hub.url: changed (was not set, now ${value.length} characters)`,
     );
-    // The card: the whole value, as the person allows it.
     expect(c.details.join("\n")).toContain(`New: ${value}`);
     const r = runSettingChange(deps(), ask, { agent: "den-builder" });
     expect(r.ok).toBe(true);

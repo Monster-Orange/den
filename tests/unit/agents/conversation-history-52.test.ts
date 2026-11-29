@@ -1,11 +1,3 @@
-/**
- * Issue 52, Coach slice T-a (TUNE-1): every conversation an agent has had
- * is kept, `[{ id, from, to?, why }]`, appended whenever its conversation
- * id (resumeToken) changes. Before, only a rotation kept the old id, so a
- * Start fresh or a relaunch lost it. An agent from before this is
- * backfilled from its resumeToken and its rotations. The list lives
- * beside the record, never in it.
- */
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
@@ -43,7 +35,6 @@ function rec(over: Partial<AgentRecord> = {}): AgentRecord {
   } as AgentRecord;
 }
 
-/** Write `next` over `prev`, carrying the list along as writeRecord does. */
 function step(
   list: ConversationEntry[] | null,
   prev: AgentRecord | null,
@@ -211,7 +202,6 @@ describe("writeRecord keeps the list beside the record", () => {
       path.join(st, "agents", "builder.json"),
       JSON.stringify(rec({ resumeToken: "c1" })),
     );
-    // Read before any write: backfilled, nothing written.
     expect(ids(st)).toEqual([["c1", "start"]]);
     expect(fs.existsSync(conversationsFile(st, "builder"))).toBe(false);
     writeRecord(st, { ...readRecord(st, "builder")!, resumeToken: "c2" });
@@ -227,7 +217,6 @@ describe("writeRecord keeps the list beside the record", () => {
     writeRecord(st, rec({ resumeToken: "c1" }));
     const copy = readRecord(st, "builder")!;
     writeRecord(st, { ...copy, resumeToken: "c2" });
-    // The caller's older copy, saved for another reason (a rename).
     writeRecord(st, { ...readRecord(st, "builder")!, displayName: "Night" });
     expect(ids(st)).toEqual([
       ["c1", "start"],

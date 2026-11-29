@@ -1,10 +1,3 @@
-/**
- * `<cli> agents start|list|stop|resume` (AG-2a): an agent is a persona and
- * a workspace, run by a runtime in a session of the AG-3a host. Its record
- * (<stateDir>/agents/<id>.json, 0600) holds what it is and where, never its
- * env or argv. A real host on a temp socket, a scripted PTY, and a `claude`
- * PATH shim that must never run.
- */
 import { nameSlug } from "../../../src/shared/agents/records.js";
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
@@ -23,7 +16,6 @@ const record = (r: Rig, id: string) =>
   ) as Record<string, unknown>;
 const mode = (f: string) => fs.statSync(f).mode & 0o777;
 
-/** Type `text` into the agent's session, as an attached terminal would. */
 async function typeInto(r: Rig, id: string, text: string): Promise<void> {
   const sid = (record(r, id).session as { id: string }).id;
   const c = await connectHost(sessionPaths(r.stateDir).socket);
@@ -32,7 +24,6 @@ async function typeInto(r: Rig, id: string, text: string): Promise<void> {
   c.close();
 }
 
-/** A persona pack with one persona, `name`, whose front matter adds `extra`. */
 function persona(r: Rig, name: string, extra: string): void {
   const packs = path.join(r.dir, "personas");
   fs.mkdirSync(packs, { recursive: true });
@@ -64,7 +55,6 @@ describe("agents start", () => {
     expect(p.args[0]).toBe("--session-id");
     expect(p.args).toContain("--mcp-config");
     expect(p.opts.cwd).toBe(r.wsDir("north"));
-    // The caller's environment, without Den's plumbing.
     expect(p.opts.env.HOME).toBe("/home/someone");
     const [row] = await listRows(r, "north");
     expect((row.session as { name: string }).name).toBe("acme-north:planner");
@@ -129,29 +119,18 @@ describe("agents start", () => {
         "sessionName",
         "startedAt",
         "resumeToken",
-        // AG-14: the grants it started with, kept by a resume.
         "grants",
-        // Issue 1223: the Den it started on, so its tools can be judged old.
         "denVersion",
         "envHold",
-        // 0.4.8: launched on resumeToken, so a resume continues it.
         "launched",
-        // AG-12: its model's version ("latest": the alias); AG-10.9: what
-        // it overrides of its persona (here: the model).
         "version",
         "overrides",
-        // den#3: what its subagents ran on, and where that came from.
         "subagents",
-        // D24: the name its Claude session was given, for peers.
         "peerName",
-        // den#48: the mode it started in, for every resume.
         "permission",
-        // PSN-3: the persona's origin and file hash it started with.
         "personaOrigin",
         "personaHash",
-        // D65 v2: the project it belongs to (no repo: its own folder).
         "project",
-        // Issue 936: whether it started in the agent sandbox.
         "sandbox",
         "recordId",
         "skillPackDirs",
@@ -232,7 +211,6 @@ describe("agents start", () => {
       runtime: "generic",
       model: "big",
     });
-    // A persona of the default pack on the generic runtime has no template.
     expect(
       await agents(
         r,
@@ -282,7 +260,6 @@ describe("agents start", () => {
     expect(r.err.join("\n")).toMatch(
       /den-claude is unavailable: claude not found \(searched 2 directories\)/,
     );
-    // AG-0.1: and how to fix it, naming the user.yml to edit.
     expect(r.err.join("\n")).toMatch(
       /Install it, or set agents\.runtimes\.den-claude\.bin to its absolute path in \/.*user\.yml/,
     );
@@ -307,12 +284,10 @@ describe("agents start", () => {
       ),
     ).toBe(1);
     expect(r.err.join("\n")).toMatch(/agent planner belongs to project north/);
-    // Without --id, the default id makes room for it.
     expect(
       await agents(r, "start", "-w", "south", "--persona", "planner"),
     ).toBe(0);
     expect(record(r, "planner-south").workspace).toBe("south");
-    // An explicit id that is running is refused, with how to open it.
     expect(
       await agents(
         r,
@@ -338,7 +313,6 @@ describe("agents start", () => {
     ).toBe(0);
     expect(record(r, "planner").workspace).toBe("north");
     expect(record(r, "planner-2").workspace).toBe("north");
-    // The first one ends: a new start still takes the next free id.
     await typeInto(r, "planner", "plan the release\r");
     r.made[0].exit(0);
     await settle();
@@ -346,7 +320,6 @@ describe("agents start", () => {
       await agents(r, "start", "-w", "north", "--persona", "planner"),
     ).toBe(0);
     expect(record(r, "planner-3").workspace).toBe("north");
-    // The stopped one still resumes as itself.
     const rc = await agents(r, "resume", "planner");
     if (rc !== 0) throw new Error(r.err.join("\n"));
     expect(rc).toBe(0);
@@ -370,7 +343,6 @@ describe("agents start", () => {
       workspace: "north",
       displayName: "API spike",
     });
-    // The same Name while it runs: refused, nothing launched.
     const made = r.made.length;
     expect(
       await agents(
@@ -385,7 +357,6 @@ describe("agents start", () => {
       ),
     ).toBe(1);
     expect(r.err.join("\n")).toMatch(/agent api-spike is running/);
-    // Its title, typed another way, too.
     expect(
       await agents(
         r,
@@ -399,7 +370,6 @@ describe("agents start", () => {
       ),
     ).toBe(1);
     expect(r.made.length).toBe(made);
-    // Once it has ended: the next suffix; Resume continues the first.
     await typeInto(r, "api-spike", "plan\r");
     r.made[made - 1].exit(0);
     await settle();
@@ -416,7 +386,6 @@ describe("agents start", () => {
       ),
     ).toBe(0);
     expect(record(r, "api-spike-2").displayName).toBe("API spike");
-    // A Name with no id characters: the persona's default id.
     expect(
       await agents(
         r,
@@ -605,7 +574,6 @@ describe("agents stop and resume", () => {
     const token = record(r, "planner").resumeToken as string;
     expect(await agents(r, "resume", "planner")).toBe(1);
     expect(r.err.join("\n")).toMatch(/agent planner is running/);
-    // It was prompted: there is a conversation to continue.
     await typeInto(r, "planner", "plan the release\r");
     r.made[0].exit(0);
     await settle();
@@ -664,7 +632,6 @@ describe("an agent's environment", () => {
     expect(
       await agents(r, "start", "-w", "north", "--persona", "planner"),
     ).toBe(0);
-    // Key names only: a failure never prints a value.
     const keys = Object.keys(r.made[0].opts.env);
     expect(
       keys.filter((k) =>
@@ -680,7 +647,6 @@ describe("an agent's environment", () => {
     ).toEqual([]);
     for (const k of ["PATH", "HOME", "TERM", "LANG", "LC_ALL"])
       expect(keys).toContain(k);
-    // Only Den's own (den#3: its subagents' model), never the caller's.
     expect(
       keys.filter(
         (k) =>
@@ -697,7 +663,6 @@ describe("an agent's environment", () => {
     const env = r.made[0].opts.env;
     expect(env.CLAUDE_CODE_SUBAGENT_MODEL).toBe("sonnet");
     expect(env.CLAUDE_CODE_SUBAGENT_MODEL_FORCE).toBe("1");
-    // The list says so, and where it came from.
     expect(await listRows(r, "north")).toEqual([
       expect.objectContaining({
         agent: "planner",
@@ -790,7 +755,6 @@ describe("an agent's environment", () => {
     await agents(r, "start", "-w", "north", "--persona", "planner");
     const keys = Object.keys(r.made[0].opts.env);
     expect(keys).toContain("CLAUDE_CONFIG_DIR");
-    // Only what it names: everything else stays behind.
     expect(keys).not.toContain("FOO");
   });
 });
@@ -836,7 +800,6 @@ describe("agents resume, never prompted", () => {
     const r = await rig();
     await agents(r, "start", "-w", "north", "--persona", "planner");
     const token = record(r, "planner").resumeToken as string;
-    // As 0.4.7 wrote it: no `launched` (resume-conversation.test.ts has 0.4.8's).
     const { launched: _l, ...old } = record(r, "planner");
     fs.writeFileSync(
       path.join(r.stateDir, "agents", "planner.json"),

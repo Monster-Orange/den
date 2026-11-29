@@ -1,14 +1,3 @@
-/**
- * den#49: `<cli> hub put` / `<cli> hub pull` and the MCP tools hub_put /
- * hub_pull. An artifact's version as files, sent to Hub in parts through
- * Den's proxy (/hub/*), so a large mock lands whole as one version instead
- * of being typed into one call and cut off.
- *
- * A fake Hub in this process implements Hub's artifact routes (versions →
- * draft + missing; PUT drafts/:draft/files/:sha; commit; GET versions/:n and
- * files by sha). Den's side is the real proxy, with a fake agent principal.
- * Temp dirs only; invented names only.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import { createHash } from "crypto";
 import * as fs from "fs";
@@ -73,7 +62,6 @@ interface Draft {
   got: Set<string>;
 }
 
-/** A fake Hub: Hub's artifact pull/put routes, in memory. */
 async function fakeHub() {
   const artifacts = new Map<
     string,
@@ -89,11 +77,8 @@ async function fakeHub() {
     bundle_bytes: 400 * 1024 * 1024,
     files: 5000,
   };
-  /** Bytes served in place of a sha's (a tampered store). */
   const tampered = new Map<string, Buffer>();
-  /** A listing served in place of a version's files. */
   let listing: FakeFile[] | null = null;
-  /** How long each file PUT is held before its answer, and how many at once. */
   let putDelayMs = 0;
   let putsNow = 0;
   let putsMost = 0;
@@ -182,9 +167,6 @@ async function fakeHub() {
         entry?: string;
         files: FakeFile[];
       };
-      // Hub's rules per kind (its checkFiles): a doc is one Markdown
-      // file; an image one image file; a mock one page, or a bundle that
-      // opens on its .html entry.
       const one = ask.files.length === 1 ? ask.files[0]!.path : "";
       if (a.kind === "doc" && !/\.(md|markdown|txt)$/i.test(one))
         return json(400, { error: "a doc is one Markdown file" });
@@ -288,7 +270,6 @@ async function fakeHub() {
     req.on("end", () => {
       const body = Buffer.concat(chunks);
       if (putDelayMs && req.method === "PUT") {
-        // A slow upload: count the file PUTs open at once, then answer.
         putsMost = Math.max(putsMost, ++putsNow);
         setTimeout(() => {
           putsNow--;
@@ -313,9 +294,7 @@ async function fakeHub() {
     setLimits: (l: typeof limits) => (limits = l),
     setListing: (l: FakeFile[] | null) => (listing = l),
     setPutDelay: (ms: number) => (putDelayMs = ms),
-    /** The most file PUTs Hub held open at once. */
     putsAtOnce: () => putsMost,
-    /** The bytes Hub keeps for `slug`'s latest version, by path. */
     stored(slug: string): Map<string, Buffer> {
       const a = artifacts.get(slug)!;
       const v = a.versions[a.versions.length - 1];
@@ -324,7 +303,6 @@ async function fakeHub() {
   };
 }
 
-/** Den's proxy in front of `hubUrl`, passing an agent's own Den token only. */
 async function denProxy(hubUrl: string): Promise<string> {
   const s = http.createServer((req, res) => {
     if (req.headers.authorization === `Bearer ${AGENT_TOKEN}`)
@@ -336,7 +314,6 @@ async function denProxy(hubUrl: string): Promise<string> {
         session: { name: "north:ada", id: "s1" },
       });
     const p = new URL(req.url ?? "/", "http://localhost").pathname;
-    // This Den says whose it is, as Den's own does (den#182).
     if (p === "/api/server-info") {
       res.writeHead(200, { "content-type": "application/json" });
       res.end(JSON.stringify(ownServer()));
@@ -360,7 +337,6 @@ async function denProxy(hubUrl: string): Promise<string> {
   return `http://127.0.0.1:${(s.address() as AddressInfo).port}`;
 }
 
-/** A 300 KB one-page mock (multi-byte text throughout) and a small image. */
 function mockDir(): { dir: string; page: Buffer; logo: Buffer } {
   const dir = tmp("den49-mock-");
   const row = '<div class="row">Systems view: café — 日本語 — ✓ status</div>\n';
@@ -386,7 +362,6 @@ function mockDir(): { dir: string; page: Buffer; logo: Buffer } {
   return { dir, page, logo };
 }
 
-/** Hub with mock "systems-view" at v1 (an older page, the same logo). */
 async function setup() {
   const hub = await fakeHub();
   const m = mockDir();
@@ -468,7 +443,6 @@ describe("den#49: hub put, a large mock in parts", () => {
       entry: "index.html",
       note: "the systems view, whole",
     });
-    // Hub had the logo: only the page went up, in one PUT.
     expect(hub.seen.filter((x) => x.startsWith("PUT "))).toEqual([
       `PUT /api/artifacts/systems-view/drafts/drf_1/files/${sha(m.page)}`,
     ]);
@@ -660,7 +634,6 @@ describe("den#49: hub pull, checked", () => {
 });
 
 describe("den#49: captions, kinds, and four at a time", () => {
-  /** A small PNG-looking file, different per `seed`. */
   const png = (seed: number) =>
     Buffer.from([
       0x89,
@@ -691,15 +664,12 @@ describe("den#49: captions, kinds, and four at a time", () => {
     ).toBe(0);
     const v = hub.artifacts.get("brand-logo")!.versions;
     expect(v).toHaveLength(2);
-    // One file, its caption with it; captions.json itself is not a file.
     expect(v[1]!.files.map((f) => [f.path, f.caption])).toEqual([
       ["logo.png", "The logo, on a dark ground"],
     ]);
     expect(hub.seen.filter((x) => x.startsWith("PUT "))).toEqual([
       `PUT /api/artifacts/brand-logo/drafts/drf_1/files/${sha(logo)}`,
     ]);
-    // Pull, through the CLI and through hub_pull: the file, and its
-    // caption in captions.json.
     for (const how of ["cli", "mcp"]) {
       const into = path.join(tmp("den49-cap-pull-"), "out");
       if (how === "cli")
@@ -822,7 +792,6 @@ describe("den#49: captions, kinds, and four at a time", () => {
     expect(await c.run(["put", dir, "hub:systems-view"])).toBe(1);
     expect(c.err.join("\n")).toMatch(/--entry/);
     expect(hub.seen.filter((x) => !x.startsWith("GET "))).toEqual([]);
-    // With --entry, it goes.
     expect(
       await cli(base).run([
         "put",

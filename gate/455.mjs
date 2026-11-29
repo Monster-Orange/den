@@ -1,7 +1,4 @@
 /* eslint-env browser */
-// Live check for #455: Den prints only an address it has just proven reaches this Den; when
-// another server holds the port, Den names it and offers the two ways out (mock v3).
-// Read only: it never binds a port, never changes a setting, and never presses Check again.
 import { doctorChecks, readJson } from "./lib/read-json.mjs";
 export const issue = 455;
 export const clauses = [
@@ -16,7 +13,6 @@ export const clauses = [
   "when nothing answers at the address, doctor and the Edge page say Not reachable yet",
 ];
 export const matrix = { browsers: ["chromium", "webkit"], widths: [1440, 390] };
-// Quiet, a cell took ~9 s (the /edge page 0.8–2.5 s on the remote browser, the 1.5 s settle, the CLI calls ~4 s): 4× that is under the 300 s floor.
 export const timeoutMs = 300000;
 
 const hex = () =>
@@ -24,12 +20,10 @@ const hex = () =>
     b.toString(16).padStart(2, "0"),
   ).join("");
 
-// Read only (issue 845): reads the identity route, /api/edge/address, doctor, `edge route` and the Edge page.
 export const readOnly = true;
 
 export async function setup(ctx) {
   const s = {};
-  // The identity route: a challenge gets a 64-hex answer; a non-challenge is refused.
   const c = hex();
   const good = await ctx.fetch(`/api/den-identity?c=${c}`);
   const again = await ctx.fetch(`/api/den-identity?c=${c}`);
@@ -71,7 +65,6 @@ export async function setup(ctx) {
       config: String(route?.config ?? ""),
       err: String(r.err ?? "").trim(),
     };
-    // Into <module>-log.txt, so a failing clause shows what the CLI said.
     ctx.log?.(
       `edge route --for ${kind} --json: exit ${r.code}\n${s.routes[kind].config}\n${s.routes[kind].err}`,
     );
@@ -96,8 +89,6 @@ export async function run(ctx, state) {
       document.documentElement.clientWidth + 1,
   }));
   await ctx.shot(`edge-${tag}`);
-  // The harness calls expect(result) alone, so each cell carries what
-  // setup saw (identity, address, doctor, routes).
   return { ...r, setup: state };
 }
 
@@ -105,7 +96,6 @@ export function expect(cells) {
   const s = cells.find((c) => c.result?.setup)?.result.setup ?? {};
   const st = s.address ?? {};
   const held = st.wantedAnswer === "other";
-  // Asked, and no answer: nothing listens, or nothing answered in time.
   const unreachable =
     !!st.wanted &&
     st.directOk === true &&
@@ -159,7 +149,6 @@ export function expect(cells) {
     held
       ? {
           clause: clauses[4],
-          // The sub line follows the card: never "· running" above it.
           ok: cells.every(
             ({ result }) =>
               result.card && !result.hScroll && !/· running$/.test(result.sub),

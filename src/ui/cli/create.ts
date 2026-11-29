@@ -1,16 +1,3 @@
-/**
- * `den create <name> [dir]`: scaffold a new distribution.
- *
- * A distribution is a small repo that installs Den as a package and holds
- * everything that makes it yours: den.yml (the product profile), config/
- * (brand, secrets, edge), manifests/, tests/pillars/, a Makefile that
- * includes Den's make fragment, and a bin/<cli> shim. See
- * docs/distributions.md.
- *
- * This module imports nothing that needs a distribution root: it runs before
- * one exists. examples/distribution/ is exactly `den create acme`; a unit
- * test regenerates it, so the two cannot drift.
- */
 import {
   checkWebUrl,
   isLoopbackName,
@@ -30,36 +17,18 @@ import { DEFAULT_PORT } from "../../shared/constants.js";
 import { pickFreePort } from "../../shared/port-pick.js";
 
 export interface CreateOptions {
-  /** Product name: lower-case `[a-z][a-z0-9-]*`. */
   name: string;
-  /** Display name for the brand; defaults to the name in Title Case. */
   title?: string;
-  /** The command people type; defaults to the name. */
   cli?: string;
-  /** Upper-case env-var prefix; defaults to the name upper-cased. */
   envPrefix?: string;
-  /** The Den version the distribution pins (exact). */
   denVersion: string;
-  /**
-   * D17: `web.allowed_github_org`: the GitHub org whose members may claim
-   * an instance of it (each developer's own). Unset: a commented line.
-   */
   githubOrg?: string;
-  /** Issue 727: `hub.url`, the Hub this Den connects to. Unset: none. */
   hubUrl?: string;
-  /**
-   * Issue 636: `web.test_install: true`: the install is a test bed (its
-   * live checks run against stub agents), marked at install time only.
-   */
   testBed?: boolean;
 }
 
 const GITHUB_ORG = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/;
 
-/**
- * The GitHub owner of a git remote URL (https or ssh), or null:
- * `git@github.com:acme/acme-den.git` → `acme`.
- */
 export function githubOwnerOfRemote(url: string): string | null {
   const m =
     /^(?:https?:\/\/(?:[^@/]+@)?github\.com\/|(?:ssh:\/\/)?git@github\.com[:/])([^/]+)\//i.exec(
@@ -68,10 +37,6 @@ export function githubOwnerOfRemote(url: string): string | null {
   return m && GITHUB_ORG.test(m[1]) ? m[1] : null;
 }
 
-/**
- * The GitHub owner of the repo `dir` is in (its nearest existing folder's
- * `origin`), or null: no repo, no origin, not GitHub.
- */
 export function githubOrgOfDir(dir: string): string | null {
   let d = path.resolve(dir);
   while (!fs.existsSync(d) && path.dirname(d) !== d) d = path.dirname(d);
@@ -89,7 +54,6 @@ export function githubOrgOfDir(dir: string): string | null {
 
 const NAME = /^[a-z][a-z0-9-]*$/;
 
-/** "acme-dev" → "Acme Dev". */
 export function titleFromName(name: string): string {
   return name
     .split("-")
@@ -98,7 +62,6 @@ export function titleFromName(name: string): string {
     .join(" ");
 }
 
-/** Validate options; throws with a message a person can act on. */
 export function validateCreateOptions(opts: CreateOptions): void {
   if (!NAME.test(opts.name))
     throw new Error(
@@ -116,7 +79,6 @@ export function validateCreateOptions(opts: CreateOptions): void {
     throw new Error(
       `--github-org "${opts.githubOrg}" must be a GitHub org name (letters, digits and dashes)`,
     );
-  // The profile validates the env prefix the same way den.yml would.
   profileFrom({
     name: opts.name,
     cli: opts.cli,
@@ -130,7 +92,6 @@ function bannerLines(title: string): string[] {
   return [`  ┌${bar}┐`, `  │  ${spelled}  │`, `  └${bar}┘`];
 }
 
-/** Every file `den create` writes, keyed by path relative to the new root. */
 export function renderDistribution(
   opts: CreateOptions,
 ): Record<string, string> {
@@ -344,7 +305,6 @@ export function renderDistribution(
   };
 }
 
-/** The version of the Den that is running (its package.json). */
 export function runningDenVersion(
   engineRoot: string = getEngineRoot(),
 ): string {
@@ -352,10 +312,6 @@ export function runningDenVersion(
   return (JSON.parse(raw) as { version: string }).version;
 }
 
-/**
- * Write a distribution into `dir`. Refuses a directory that exists and is not
- * empty; never overwrites a file. Returns the files written (relative).
- */
 export function writeDistribution(dir: string, opts: CreateOptions): string[] {
   const files = renderDistribution(opts);
   const root = path.resolve(dir);
@@ -371,7 +327,6 @@ export function writeDistribution(dir: string, opts: CreateOptions): string[] {
   for (const [rel, content] of Object.entries(files)) {
     const file = path.join(root, rel);
     fs.mkdirSync(path.dirname(file), { recursive: true });
-    // "wx": fail rather than overwrite, even if something appeared meanwhile.
     fs.writeFileSync(file, content, { encoding: "utf-8", flag: "wx" });
     if (rel.startsWith("bin/")) fs.chmodSync(file, 0o755);
     written.push(rel);
@@ -381,26 +336,19 @@ export function writeDistribution(dir: string, opts: CreateOptions): string[] {
 
 export interface ParsedCreateArgs extends Omit<CreateOptions, "denVersion"> {
   dir: string;
-  /** `--yes`: never prompt (create never does; accepted so agents can say so). */
   yes: boolean;
-  /** `--json`: print one JSON object on stdout, nothing else. */
   json: boolean;
-  /** `--port <n>`: the web UI's port, taken as given (no search). */
   port?: number;
-  /** D80 `--url <address>`: this install's address (web.url). */
   url?: string;
 }
 
-/** Where create finds web.allowed_github_org when --github-org isn't given. */
 export interface CreateOrgOptions {
-  /** The GitHub owner of the repo the new folder is in (default: git's). */
   githubOrgOf?: (dir: string) => string | null;
 }
 
 const CREATE_USAGE =
   "usage: den create <name> [dir] [--title <title>] [--cli <cli>] [--env-prefix <PREFIX>] [--port <n>] [--github-org <org>] [--url <address>] [--hub <url>] [--test-bed] [--yes] [--json]";
 
-/** Parse `create` argv (after the word `create`). `cwd` resolves the dir. */
 export function parseCreateArgs(argv: string[], cwd: string): ParsedCreateArgs {
   const positional: string[] = [];
   const flags: Record<string, string> = {};
@@ -453,7 +401,6 @@ export function parseCreateArgs(argv: string[], cwd: string): ParsedCreateArgs {
   };
 }
 
-/** Issue 727: `--hub <url>`, checked as Den checks hub.url. */
 function parseHubFlag(v: string): string {
   const url = v.trim().replace(/\/+$/, "");
   const bad = hubUrlProblem(url);
@@ -467,7 +414,6 @@ function parseHubFlag(v: string): string {
 function parseUrlFlag(v: string): string {
   const ok = checkWebUrl(v);
   if (!("url" in ok)) throw new Error(`--url: ${ok.error}\n${CREATE_USAGE}`);
-  // Issue 666: the address is the name other devices open.
   const loop = loopbackRefusal(ok.url);
   if (loop) throw new Error(`--url: ${loop}\n${CREATE_USAGE}`);
   return ok.url;
@@ -511,10 +457,6 @@ config/environments/local.json, manifests/ and tests/pillars/.
 Safe to re-run: a [dir] that already holds this distribution answers ok
 (existed: true) and writes nothing.`;
 
-/**
- * Whether `dir` already holds the distribution `create` would make: its
- * den.yml names this product (and this cli, when one was given).
- */
 export function existingDistribution(
   dir: string,
   opts: { name: string; cli?: string },
@@ -531,20 +473,15 @@ export function existingDistribution(
   return cli === (opts.cli ?? opts.name);
 }
 
-/** What `create --json` prints. */
 export interface CreateJson {
   ok: boolean;
   dir?: string;
   cli?: string;
   existed?: boolean;
   files?: number;
-  /** The web UI's port for this distribution. */
   port?: number;
-  /** Set when DEFAULT_PORT was in use and `port` was picked instead. */
   portPicked?: { wanted: number; file: string };
-  /** D17: web.allowed_github_org as written, or null when it wasn't known. */
   githubOrg?: string | null;
-  /** Issue 727: hub.url as written (only with --hub). */
   hub?: string;
   next?: string[];
   error?: string;
@@ -553,8 +490,6 @@ export interface CreateJson {
 }
 
 function cdPathFor(cwd: string, dir: string): string {
-  // Relative only when the new directory is under the caller's cwd; a
-  // path that climbs out (../../..) is harder to read than the absolute one.
   const rel = path.relative(cwd, dir);
   return rel === ""
     ? "."
@@ -563,7 +498,6 @@ function cdPathFor(cwd: string, dir: string): string {
       : rel;
 }
 
-/** The web port a distribution at `dir` is set to (user, then team, config). */
 export function configuredWebPort(dir: string, name: string): number {
   for (const rel of [
     path.join("config", "local", "user.yml"),
@@ -576,23 +510,17 @@ export function configuredWebPort(dir: string, name: string): number {
       const p = doc?.web?.port;
       if (typeof p === "number" && Number.isInteger(p)) return p;
     } catch {
-      /* absent or unreadable: next layer */
+      /* empty */
     }
   }
   return DEFAULT_PORT;
 }
 
 export interface CreatePortOptions {
-  /**
-   * The port to start from: DEFAULT_PORT unless a test passes a port of its
-   * own (so no test probes the real default). The CLI reads it from
-   * DEN_WEB_PORT_START.
-   */
   startPort?: number;
   inUse?: (port: number) => Promise<boolean>;
 }
 
-/** DEN_WEB_PORT_START, for tests and CI: never probe the real default. */
 export function startPortFromEnv(
   env: NodeJS.ProcessEnv = process.env,
 ): number | undefined {
@@ -602,17 +530,6 @@ export function startPortFromEnv(
   return Number.isInteger(n) && n > 0 && n < 65536 ? n : undefined;
 }
 
-/**
- * `create` as data: never prompts, never throws. A dir that already holds
- * this distribution is ok (existed); any other non-empty dir is an error
- * that names a fix.
- *
- * The web port: `--port` as given; else the default when it is free, else
- * the next free port above it (never a reserved Den port), written to the
- * new distribution's config/local/user.yml as `web.port`. Checking a port
- * sends nothing to whoever holds it (port-pick.ts). A re-run reports the
- * port the distribution is set to and picks nothing.
- */
 export async function createResult(
   args: ParsedCreateArgs,
   cwd: string,
@@ -628,7 +545,6 @@ export async function createResult(
           `set web.allowed_github_org: <your GitHub org> in config/${args.name}.yml (who may claim an instance)`,
         ]
       : []),
-    // D80: this install's address, the one people open (a person's to give).
     ...(args.url
       ? []
       : [
@@ -647,20 +563,17 @@ export async function createResult(
         port: configuredWebPort(args.dir, args.name),
         next: next(args.dir),
       };
-    // Refuse a busy dir before looking for a port.
     if (
       fs.existsSync(args.dir) &&
       fs.statSync(args.dir).isDirectory() &&
       fs.readdirSync(args.dir).length > 0
     )
-      writeDistribution(args.dir, { ...args, denVersion }); // throws "not empty"
+      writeDistribution(args.dir, { ...args, denVersion });
     const wanted = args.port ?? portOpts.startPort ?? DEFAULT_PORT;
     const port =
       args.port ??
       (await pickFreePort({ start: wanted, inUse: portOpts.inUse })) ??
       wanted;
-    // D17: the org whose members may claim an instance: --github-org, else
-    // the owner of the GitHub repo the folder is in.
     const githubOrg =
       args.githubOrg ??
       (portOpts.githubOrgOf ?? githubOrgOfDir)(args.dir) ??
@@ -671,8 +584,6 @@ export async function createResult(
       ...(githubOrg ? { githubOrg } : {}),
     });
     let portPicked: CreateJson["portPicked"];
-    // Written when the port differs from what the distribution would use
-    // anyway (an explicit --port that isn't the default, or a picked one).
     const writePort =
       port !== (args.port !== undefined ? DEFAULT_PORT : wanted);
     if (writePort || args.url) {
@@ -729,23 +640,13 @@ export async function createResult(
   }
 }
 
-/** D80: where create can ask the person for this install's address. */
 export interface CreateAskOptions {
-  /** A person is at the prompt (default: stdin and stdout are a terminal). */
   interactive?: boolean;
-  /** Ask `question`; the answer, "" for the default (default: readline). */
   ask?: (question: string, proposal: string) => Promise<string>;
-  /** This machine's short name, for later installs (default: its hostname). */
   machine?: string;
-  /** The domain for later installs (default: the distribution's own). */
   domain?: string;
 }
 
-/**
- * D80: the address create proposes. The first install on a machine gets the
- * plain name from the distribution; later ones `<product>.<machine>.<domain>`.
- * The person can change it.
- */
 export function proposeWebUrl(o: {
   cli: string;
   machine: string;
@@ -756,12 +657,6 @@ export function proposeWebUrl(o: {
   return `https://${[o.cli, o.machine, o.domain].filter(Boolean).join(".")}`;
 }
 
-/**
- * D80: whether `dir` is a later install of distribution `name` (it, or a
- * folder beside it, already holds `config/<name>.yml`), and the domain the
- * distribution already uses: the first install's address less its product
- * name, else the edge domain less it. None known: no domain.
- */
 export function laterInstall(
   dir: string,
   name: string,
@@ -777,7 +672,7 @@ export function laterInstall(
       .map((n) => path.join(parent, n))
       .filter((d) => d !== dir && has(d));
   } catch {
-    /* no parent to read */
+    /* empty */
   }
   const installs = [...(has(dir) ? [dir] : []), ...near];
   const strip = (host: string) => {
@@ -811,8 +706,6 @@ export function laterInstall(
       | undefined;
     return typeof edge?.domain === "string" ? strip(edge.domain) : "";
   };
-  // Issue 666: never a loopback domain (an edge on `localhost`): the
-  // proposal would name this machine only.
   const named = (d: string) => (d && !isLoopbackName(d) ? d : "");
   const domain =
     installs.map(fromUrl).map(named).find(Boolean) ||
@@ -834,7 +727,6 @@ function askWithReadline(question: string, proposal: string): Promise<string> {
   );
 }
 
-/** Run `create` end to end; resolves to the process exit code. */
 export async function runCreate(
   argv: string[],
   cwd: string,
@@ -883,7 +775,6 @@ export async function runCreate(
         ? answer || proposal
         : `https://${answer}`,
     );
-    // Issue 666: a loopback name is never written as the address.
     const loop = "url" in checked ? loopbackRefusal(checked.url) : null;
     if ("url" in checked && !loop) args = { ...args, url: checked.url };
     else

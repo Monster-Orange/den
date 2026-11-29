@@ -1,9 +1,3 @@
-/**
- * The UI kit's package exports every file a page imports from src/: a
- * consumer of the published package reaches each one by its subpath
- * (`@monster-orange/den-ui/busy`, `…/tokens.css`), never only by Den's
- * own /kit/ route. A new src/ file without an export fails here.
- */
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -15,12 +9,8 @@ describe("den-ui package exports", () => {
     const pkg = JSON.parse(
       fs.readFileSync(path.join(PKG, "package.json"), "utf-8"),
     ) as { exports: Record<string, string | Record<string, string>> };
-    // The nav inventory (./inventory, its reference files) ships from
-    // inventory/, not src/: checked on its own below.
     const srcExports = Object.fromEntries(
       Object.entries(pkg.exports).filter(
-        // The marks and the site folder (issue 644) are folders: below.
-        // The kit's themes (issue 788) are in src/themes/: below.
         ([k]) =>
           !k.startsWith("./inventory") &&
           !k.endsWith("/*") &&
@@ -37,7 +27,6 @@ describe("den-ui package exports", () => {
     expect(targets).toEqual(files);
     for (const [key, target] of Object.entries(srcExports)) {
       expect(fs.existsSync(path.join(PKG, target))).toBe(true);
-      // A .css is exported with its extension; a .js without.
       const base = path.basename(target);
       expect(key).toBe(
         base.endsWith(".css") ? `./${base}` : `./${base.replace(/\.js$/, "")}`,

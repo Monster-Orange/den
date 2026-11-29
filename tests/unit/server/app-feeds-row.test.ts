@@ -1,9 +1,3 @@
-/**
- * Issue 459: Settings › Project setup › App event feeds: each feed's
- * state (connected, retrying, last event time), in en, es and ja, and
- * never a bearer. The palette's unrelated searches don't find its rows.
- * Invented names only.
- */
 import { beforeAll, describe, expect, it } from "@jest/globals";
 import { enCatalog, langCatalog } from "./helpers/en-catalog.js";
 

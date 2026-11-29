@@ -1,36 +1,4 @@
 #!/usr/bin/env node
-/**
- * den-ui-parity: fails when a product keeps its own copy of a kit
- * component, instead of the kit's.
- *
- *   den-ui-parity [--root <dir>] [--src <dir>]... [--json]
- *
- * --root   the product's repository (default: the working directory); its
- *          DIVERGE.md is read from there.
- * --src    a folder of UI source to scan, relative to --root (repeatable;
- *          default: src). node_modules, dist, build, .git and the kit's
- *          own package (packages/den-ui) are never scanned.
- *
- * What counts as a copy (per component, see COMPONENTS below):
- *   - markup: a string that draws the kit's element (class="den-top", …);
- *   - CSS: a rule whose selector starts with the kit's class or id;
- *   - code: a function with the name of the kit's own builder;
- *   - files: a file named as a kit file, or with the same bytes as one.
- * Reading the kit's elements (querySelector(".den-rail"), say) is not a
- * copy: only drawing or styling them is.
- *
- * DIVERGE.md at the root lets a product keep a copy on purpose: a
- * markdown table or list naming the component and a reason,
- *
- *   | component | reason |
- *   |---|---|
- *   | report | our reports go to a ticket desk, not an issue tracker |
- *
- *   - report: our reports go to a ticket desk, not an issue tracker
- *
- * A row with an empty reason does not count. Exit 0: no copies (or each
- * one diverges by name); 1: copies found; 2: bad arguments.
- */
 import { createHash } from "node:crypto";
 import * as fs from "node:fs";
 import * as path from "node:path";
@@ -42,16 +10,13 @@ const KIT_SRC = path.join(
   "src",
 );
 
-/** Markup that draws an element with this class (an attribute or className). */
 const cls = (name) =>
   new RegExp(
     `(class(Name)?\\s*[=:]\\s*\\\\?["'\`]|classList\\.add\\(\\s*["'])[^"'\`]*\\b${name}(?![\\w-])`,
   );
-/** Markup that draws an element with this id. */
 const id = (name) =>
   new RegExp(`\\bid\\s*[=:]\\s*\\\\?["'\`]${name}(?![\\w-])`);
 
-/** Each component: what drawing, styling or building it looks like. */
 export const COMPONENTS = {
   shell: {
     label: "global shell (top bar, left rail, pins, collapse, ☰ drawer)",
@@ -82,10 +47,7 @@ export const COMPONENTS = {
       "den-collapse-btn",
       "den-pin-row",
       "den-scrim",
-      // 0.7.1: the 44px tap on touch, for any control.
       "den-hit",
-      // Not here: den-has-shell, den-rail-collapsed and den-rail-open are
-      // the body's state classes, for a page to lay its own content out by.
     ],
     code: [
       "shellHtml",
@@ -102,7 +64,6 @@ export const COMPONENTS = {
   },
   version: {
     label: "version chip",
-    // 0.7.0: and the update-waiting pill beside it.
     markup: [
       id("version-pill"),
       cls("v-pill"),
@@ -123,8 +84,6 @@ export const COMPONENTS = {
   },
   whatsnew: {
     label: "What's new (release notes pop-up)",
-    // Issue 793: now the kit's dialog frame (.cl-dlg); the old overlay's
-    // names still count as a copy.
     markup: [id("cl-overlay"), cls("cl-dlg"), cls("cl-overlay"), cls("cl-box")],
     css: [
       "cl-overlay",
@@ -149,8 +108,6 @@ export const COMPONENTS = {
   },
   report: {
     label: "Report button and form",
-    // The form's own dialog (class exactly "fb-dlg"); a product's other
-    // dialog may wear the class for its look ("fb-dlg fb-my").
     markup: [cls("den-rb"), /class(Name)?\s*[=:]\s*\\?["'`]fb-dlg["'`\\]/],
     css: ["den-rb", "den-rb-top", "fb-dlg", "fb-b", "fb-btns"],
     code: ["reportButtonHtml", "openReportForm", "clientSections"],
@@ -163,9 +120,6 @@ export const COMPONENTS = {
     code: ["configureBusy", "registerActions"],
     files: ["busy.js", "busy-words.js", "busy.css"],
   },
-  // Issue 673: the one button. A product's own `.btn` (its class drawn, or
-  // a rule for it) is a copy; the kit's `.den-btn`, and a host's layout of
-  // it (`.acts .den-btn { margin… }`), are not.
   button: {
     label: "button (.den-btn: secondary, primary, danger, sm)",
     markup: [
@@ -175,9 +129,6 @@ export const COMPONENTS = {
     code: [],
     files: [],
   },
-  // 0.7.0: pieces of the top bar and rail a product drew itself before.
-  // Its words and values go in the kit's options; its own HTML in a crumb's
-  // menu or the bell's rows (classes of its own) is not a copy.
   scope: {
     label: "scope crumbs (COMPANY / PROJECT / ENV, each with its ▾)",
     markup: [
@@ -277,14 +228,6 @@ function* walk(dir, kitDir) {
 const sha = (buf) => createHash("sha256").update(buf).digest("hex");
 const reEsc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-/**
- * A CSS rule for the kit's element itself: the class (or id) is the
- * selector's subject, alone or with a state (.den-ni:hover,
- * .den-ni[aria-current], body.den-has-shell). A product styling what it
- * puts inside the kit's element (.den-top kbd) or its own element that
- * carries a kit class beside its own (.den-scrim.den-svp-scrim) is not a
- * copy.
- */
 function cssRule(name) {
   return new RegExp(
     `(^|[}\\s"'\`,;>+~])([a-z]+)?[.#]${reEsc(name)}((:{1,2}[\\w-]+(\\([^)]*\\))?)|\\[[^\\]]*\\])*\\s*[,{]`,
@@ -297,7 +240,6 @@ function codeDef(name) {
   );
 }
 
-/** DIVERGE.md: component → reason (rows with a reason only). */
 export function readDiverge(root) {
   const file = path.join(root, "DIVERGE.md");
   const out = {};
@@ -314,7 +256,6 @@ export function readDiverge(root) {
   return out;
 }
 
-/** Every copy in the product's source: [{ component, file, line, what }]. */
 export function scan(root, srcDirs) {
   const kitDir = path.resolve(KIT_SRC, "..");
   const kitFiles = new Map();
@@ -440,10 +381,6 @@ function main() {
   return 1;
 }
 
-/**
- * Run as a command: through npx or node_modules/.bin, argv[1] is a
- * symlink to this file, so both sides are compared as real paths.
- */
 function isMain() {
   if (!process.argv[1]) return false;
   try {

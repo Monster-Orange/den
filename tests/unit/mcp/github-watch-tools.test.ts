@@ -1,11 +1,3 @@
-/**
- * github_watch, github_watch_list and github_watch_cancel: an agent asks
- * Den's one shared watcher to watch a pull request's checks or a workflow
- * run, instead of running `gh … --watch` itself. Read tools (no held
- * write): they change only the agent's own watches. Which agent comes from
- * its token; the server checks the repo is its project's. The API is a
- * fake that records what was asked.
- */
 import { describe, expect, it } from "@jest/globals";
 import {
   READ_TOOL_NAMES,

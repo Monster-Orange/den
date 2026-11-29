@@ -1,9 +1,3 @@
-/**
- * A running agent's Den token must survive a session record caught
- * mid-write. The host rewrites `<id>.json` on every prompt; a check that
- * read it half-written took "unreadable" for "ended" and revoked the
- * token for good, so a running agent lost Hub ("its session ended").
- */
 import { beforeEach, describe, expect, it } from "@jest/globals";
 import fs from "node:fs";
 import os from "node:os";
@@ -39,7 +33,6 @@ describe("an agent token and its session record", () => {
     expect(checkActorToken(dir, token)).toBeNull();
     running("s-1", '{"id":"s-1","na');
     expect(checkActorToken(dir, token)).toBeNull();
-    // The write finishes: the same token works again.
     running("s-1", JSON.stringify({ id: "s-1", name: "den-scout" }));
     expect(checkActorToken(dir, token)).toMatchObject({ actor: "agent:scout" });
   });
@@ -74,7 +67,6 @@ describe("an agent token and its session record", () => {
     });
     bindActorSession(dir, a.key, "s-1");
     running("s-1", JSON.stringify({ id: "s-1" }));
-    // A second start: minted, then its start fails and it is revoked.
     const b = mintActorToken(dir, {
       agentId: "scout",
       workspace: "north",

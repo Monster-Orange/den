@@ -1,14 +1,3 @@
-/**
- * #63: through a real Traefik (the pinned image, in its own throwaway
- * container), a one-time token in a path or query never reaches the
- * access log Den keeps. Traefik writes its raw lines to the 0600 file Den
- * made; one sweep masks them into edge-access.log and empties the file;
- * Traefik keeps appending to it after. The request id in Den's line is
- * the trace id the upstream got in `traceparent`.
- *
- * Needs Docker; DEN_SKIP_DOCKER_TESTS=1 (or no Docker) skips it. Never
- * touches any other edge: its container has its own name and is removed.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { execFileSync } from "child_process";
 import * as crypto from "crypto";
@@ -42,7 +31,6 @@ let ok = false;
 let upstream: http.Server | null = null;
 let dir = "";
 let edgePort = 0;
-/** The traceparent each upstream request carried. */
 const traceparents: string[] = [];
 
 const get = (p: string): Promise<number> =>
@@ -64,7 +52,6 @@ const get = (p: string): Promise<number> =>
     req.end();
   });
 
-/** The raw file's text, without the NUL hole a Docker VM share leaves. */
 const rawText = () =>
   fs.readFileSync(accessPaths(dir).raw, "utf-8").replace(/\0+/g, "");
 const rawLines = () => rawText().split("\n").filter(Boolean).length;
@@ -149,7 +136,7 @@ afterAll(async () => {
         timeout: 60_000,
       });
     } catch {
-      /* already gone */
+      /* empty */
     }
   await new Promise<void>((r) => (upstream ? upstream.close(() => r()) : r()));
   if (dir) fs.rmSync(dir, { recursive: true, force: true });
@@ -158,7 +145,6 @@ afterAll(async () => {
 describe("#63: the edge's access log through a real Traefik", () => {
   it("keeps no one-time token, and the request id is the upstream's trace id", async () => {
     if (!ok) return;
-    // The readiness probes' lines (Traefik logs after it answers): swept.
     await until("the probe that routed is logged", () =>
       rawText().includes('"DownstreamStatus":200'),
     );
@@ -167,7 +153,6 @@ describe("#63: the edge's access log through a real Traefik", () => {
     expect(await get(`/cb?code=${SECRET}&state=${SECRET}&page=x`)).toBe(200);
     expect(await get(`/auth/link/${SECRET}`)).toBe(200);
     await until("Traefik wrote both lines", () => rawLines() >= 2);
-    // The raw lines do have it: what Den is there to take out.
     expect(rawText()).toContain(SECRET);
     expect(fs.statSync(accessPaths(dir).raw).mode & 0o777).toBe(0o600);
 
@@ -178,7 +163,7 @@ describe("#63: the edge's access log through a real Traefik", () => {
       .trim()
       .split("\n")
       .map((l) => JSON.parse(l) as Record<string, string>)
-      .filter((l) => l.RequestPath !== "/ready"); // a late probe line
+      .filter((l) => l.RequestPath !== "/ready");
     expect(lines.map((l) => l.RequestPath)).toEqual([
       "/cb?code=[redacted]&state=[redacted]&page=x",
       "/auth/link/[redacted]",
@@ -189,7 +174,6 @@ describe("#63: the edge's access log through a real Traefik", () => {
     expect(lines[0].request_id).toMatch(/^[0-9a-f]{32}$/);
     expect(fs.statSync(accessPaths(dir).raw).size).toBe(0);
 
-    // Emptied under it, Traefik keeps appending from the start.
     expect(await get("/after")).toBe(200);
     await until("Traefik wrote after the sweep", () => rawLines() >= 1);
     expect(sweepAccessLog(dir, on).kept).toBeGreaterThanOrEqual(1);

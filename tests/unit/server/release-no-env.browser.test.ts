@@ -1,12 +1,3 @@
-/**
- * The Release page with no deploy environment (environments: [local] only,
- * the default distribution): it asks /api/release/status only for an env
- * it has, never `env=undefined` (which answered 400 "Unknown env:
- * undefined" since 0.3.0-dev.42), and says there is nothing to check.
- *
- * The real server (helpers/error-frame-server.ts). Needs Playwright's
- * chromium; DEN_SKIP_BROWSER_TESTS=1 skips it.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as path from "path";
 import type { Browser } from "playwright";

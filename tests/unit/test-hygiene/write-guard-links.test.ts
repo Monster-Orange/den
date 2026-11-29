@@ -1,18 +1,3 @@
-/**
- * The write guard and symlinks. An op that acts on a link itself (unlink,
- * rm, rmdir, rename, symlink, link, lchown, lutimes) judges the link's
- * own path: its folder resolved, its last name kept. Every other op
- * follows the link, so a write through it is judged where it lands.
- *
- * A fixture's PATH mirror holds links to real programs; on Node 22 its
- * afterAll rmSync unlinked each through the guarded fs.unlinkSync, and the
- * guard read that as writing the program (Node 24's rmSync runs natively,
- * so CI on 24 never saw it). These tests call the guard directly, so they
- * fail on the old guard on any Node.
- *
- * A guarded copy of fs with invented roots under the temp folder; no real
- * folder outside it is touched.
- */
 import { afterAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -26,7 +11,6 @@ import {
 const tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "den-wgl-")));
 afterAll(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
-/** scratch: the guarded temp folder; outside: a folder it may not write. */
 function rig() {
   const base = path.join(tmp, Math.random().toString(36).slice(2));
   const checkout = path.join(base, "checkout");

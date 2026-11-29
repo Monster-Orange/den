@@ -1,17 +1,3 @@
-/**
- * Issue 455 (mock v3): when the wanted address answers as another server,
- * every page shows the address banner once: "Den is at {address} for
- * now.", why, "Fix it in Edge" and ×. Dismissed, or on a later
- * page, it says nothing. The Edge page shows the card: the owner, "What
- * would you like to do?" with "Add Den to that proxy" before "Free port
- * 80", the three proxies, Copy and Check again. 1440 and 390 wide, in
- * Chromium and WebKit, with no side scroll.
- *
- * The check's answer is faked at the page's network (GET
- * /api/edge/address), so nothing binds a port or reaches Docker. DEN_PW_WS
- * connects to a Playwright server instead of launching; DEN455_SHOTS (a
- * folder) keeps a screenshot of each state. Invented names only.
- */
 import { afterAll, beforeAll, describe, expect, it, jest } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -53,11 +39,6 @@ afterAll(async () => {
   });
 });
 
-/**
- * The routes, as the server builds them (proxy-route.ts), to the port Den
- * serves on here: one source for the address the card states and every
- * snippet's port (Den Design, issue 455).
- */
 const routesFor = (direct: string) =>
   proxyRoutes({
     host: "den.acme.localhost",
@@ -67,7 +48,6 @@ const routesFor = (direct: string) =>
     name: "den",
   });
 
-/** What the check found: another server holds the wanted address's port. */
 const held = (direct: string) => ({
   ok: true,
   checkedAt: new Date().toISOString(),
@@ -149,7 +129,6 @@ describe.each(ENGINES)("issue 455 in %s", (e) => {
       const b = p.locator('[data-banner="den-address"]');
       await b.waitFor({ timeout: 20_000 });
       const text = ((await b.textContent()) ?? "").replace(/\s+/g, " ");
-      // The product's title (the demo's is its brand's).
       expect(text).toContain(` is at ${s.base} for now.`);
       expect(text).toContain(
         "Port 80 is held by nginx (web-proxy-1), so den.acme.localhost goes to nginx instead.",
@@ -161,7 +140,6 @@ describe.each(ENGINES)("issue 455 in %s", (e) => {
       const box = await x.boundingBox();
       expect(box!.width).toBeGreaterThanOrEqual(44);
       expect(box!.height).toBeGreaterThanOrEqual(44);
-      // × sits top-right, beside the title (mock v3), at 390 too.
       const title = await b.locator(".den-bn-body b").boundingBox();
       const bannerBox = await b.boundingBox();
       expect(box!.y).toBeLessThan(title!.y + title!.height);
@@ -175,7 +153,6 @@ describe.each(ENGINES)("issue 455 in %s", (e) => {
       await x.click();
       await b.waitFor({ state: "detached", timeout: 5000 });
       await shot(p, `dismissed-${e}-${width}`);
-      // Shown once for this address: the next page says nothing.
       const base = s.base;
       const answer = await settled<Response>(p, "/api/edge/address", () =>
         p.goto(`${base}/agents`),
@@ -196,11 +173,9 @@ describe.each(ENGINES)("issue 455 in %s", (e) => {
       expect(text).toContain("port 80 is in use");
       expect(text).toContain("web-proxy-1");
       expect(text).toContain("What would you like to do?");
-      // The product's title (the demo's is its brand's).
       const add = text.search(/Add \S+ to that proxy/);
       expect(add).toBeGreaterThan(-1);
       expect(add).toBeLessThan(text.indexOf("Free port 80"));
-      // The address the card states and the snippet's port are one port.
       const port = new URL(s.base).port;
       expect(text).toContain(`serving at ${s.base} instead`);
       expect(await card.locator("pre").textContent()).toBe(

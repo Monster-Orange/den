@@ -1,8 +1,3 @@
-/**
- * Issue 101: Den's bell gives the kit the rows of its two sections:
- * Needs you (an agent waiting, a pick, a mention), first, with no Mark
- * read; Earlier (Updates and Older, as before).
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 
 const g = globalThis as unknown as { window?: unknown };
@@ -54,7 +49,6 @@ describe("issue 101: Needs you first, then Earlier", () => {
     expect(p.sections.needs).not.toContain('data-bell="scope"');
     expect(p.sections.earlier).toContain('data-bell="updates"');
     expect(p.sections.needs).not.toContain('data-bell="updates"');
-    // The panel's own heading actions stay (Mark all read).
     expect(p.actions).toContain('data-bell="all"');
     const { bellHtml } = await import("../../../src/ui/server/public/bell.js");
     const h = bellHtml({

@@ -1,9 +1,3 @@
-/**
- * R16 secret_env through the real CLI: `up` resolves a service's secret_env
- * (here through a fake `doppler` on PATH, so the scoped argv is visible) and
- * sets it only in the command's env; a missing key fails with exit 1 and
- * starts nothing; a dry run never calls the provider and lists names only.
- */
 import {
   describe,
   it,
@@ -85,7 +79,6 @@ beforeAll(() => {
       "",
     ].join("\n"),
   );
-  // A fake doppler: records each call's argv; knows one key.
   write(
     path.join(fakeBin, "doppler"),
     [
@@ -147,7 +140,6 @@ describe("secret_env through the CLI", () => {
     const r = await cli(["up", "keyed"], { FAKE_DOPPLER_HAS_KEY: "1" });
     expect({ status: r.status, out: r.out }).toMatchObject({ status: 0 });
     expect(read("got")?.trim()).toBe(FAKE);
-    // (`up` also checks the backend first: `doppler me --json`.)
     expect(read("doppler-calls")?.split("\n")).toContain(
       "secrets get SOME_KEY --plain --project proj --config dev_personal",
     );

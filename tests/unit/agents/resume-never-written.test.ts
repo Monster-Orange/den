@@ -1,31 +1,3 @@
-/**
- * Issue 658: Resume never fails on a conversation that was never written.
- *
- * What happened: an agent rotated and Den relaunched it from its handoff.
- * The relaunch stopped at the runtime's "trust this folder?" question,
- * the answer was No, and it exited, so the new conversation was never
- * written. Den had already recorded its id and put the handoff aside.
- * Every Resume then passed `--resume <id>` and failed (502 resume_failed),
- * relaunch refused ("has not rotated"), and only Start fresh was left,
- * without the handoff.
- *
- *   1. Resume of a conversation the runtime never wrote starts fresh,
- *      never `--resume`; with a handoff on file (handoff.md, or the newest
- *      kept one that passes the check) its first prompt is that handoff.
- *      Never a 502 for it.
- *   2. Whether there is a conversation to resume is the runtime's own
- *      record (its transcript), not Den's: a relaunched record, or a
- *      session someone typed into (a No to the trust question), is not one.
- *   3. A relaunch that ends before its conversation exists, at once or
- *      later, leaves the agent relaunchable: handoff.md back, rotation due.
- *   4. `agents relaunch <id> --from-handoff [<file>]` relaunches from the
- *      newest handoff when no rotation is due; the record says why.
- *   5. A relaunch keeps the folder the agent ran in (the folder Claude Code
- *      knows and trusts), never moving it to a repo folder.
- *
- * A real host on a temp socket and a scripted PTY: nothing runs. Claude
- * Code's projects folder is a temp dir. Invented names only.
- */
 import { afterEach, describe, expect, it, jest } from "@jest/globals";
 import * as fs from "fs";
 import * as http from "http";
@@ -84,20 +56,17 @@ const kept = (r: Rig) => path.join(files(r), "handoffs");
 const last = (r: Rig) => r.made[r.made.length - 1];
 const lastArg = (r: Rig) => last(r).args[last(r).args.length - 1];
 
-/** What Claude Code shows before it starts in a folder it doesn't know. */
 const TRUST =
   "Do you trust the files in this folder?\r\n\r\n" +
   "  /work/north\r\n\r\n" +
   "❯ 1. Yes, proceed\r\n  2. No, exit\r\n\r\nEnter to confirm · Esc to cancel\r\n";
 
-/** Claude Code's transcript for `token`: the conversation exists. */
 function transcript(r: Rig, token: string): void {
   const dir = path.join(r.dir, "claude-config", "projects", "-work-north");
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, `${token}.jsonl`), "{}\n");
 }
 
-/** Every PTY ends on TERM, as a real runtime does. */
 function endOnTerm(r: Rig): void {
   const push = r.made.push.bind(r.made);
   r.made.push = (...ps) => {
@@ -123,7 +92,6 @@ async function base(o: Parameters<typeof rig>[0] = {}): Promise<Rig> {
   return r;
 }
 
-/** Started, typed into, its conversation written by the runtime. */
 async function started(r: Rig): Promise<string> {
   expect(await agents(r, "start", "-w", "north", "--persona", ID)).toBe(0);
   await typeInto(r, "build the export\r");
@@ -144,7 +112,6 @@ async function stop(r: Rig): Promise<void> {
   await settle(50);
 }
 
-/** 3 compactions and a handoff that passes: the rotation is ready. */
 function rotated(r: Rig): void {
   const token = rec(r).resumeToken!;
   const after = readRotation(files(r))!.after;
@@ -153,10 +120,6 @@ function rotated(r: Rig): void {
   fs.writeFileSync(handoffMd(r), GOOD_HANDOFF);
 }
 
-/**
- * The relaunch stops at the trust question; its person answers No and it
- * exits (1), after Den's at-once watch: nothing written.
- */
 async function relaunchAnsweredNo(r: Rig): Promise<string> {
   expect(await agents(r, "relaunch", ID)).toBe(0);
   const p = last(r);
@@ -168,11 +131,6 @@ async function relaunchAnsweredNo(r: Rig): Promise<string> {
   return rec(r).resumeToken!;
 }
 
-/**
- * A runtime that keeps its own record of conversations: `--resume <id>`
- * of one it never wrote says so and exits; `--session-id <id>` of an id
- * listed in `inUse` is refused. Any other launch runs.
- */
 function claudeAnswers(r: Rig, inUse: string[] = []): () => void {
   let seen = r.made.length;
   let on = true;
@@ -295,7 +253,6 @@ describe("issue 658, clause 1: a relaunch that never began, then Resume", () => 
   it("typing that was the answer to the folder-trust question (Den saw it) is no conversation: fresh at once", async () => {
     const r = await base();
     const t1 = await started(r);
-    // Typed into, but its runtime never wrote it: the typing was a No.
     fs.rmSync(path.join(r.dir, "claude-config"), { recursive: true });
     await stop(r);
     writeRecord(r.stateDir, {
@@ -329,7 +286,6 @@ describe("issue 658, clause 3: nothing on file", () => {
     rotated(r);
     await stop(r);
     const t2 = await relaunchAnsweredNo(r);
-    // Den's look saw the trust question declined (its server's tick).
     expect(
       (await ops.trustTick(ops.resolveAgentsDeps(r.deps))).map((e) => e.kind),
     ).toEqual(["declined"]);
@@ -345,7 +301,6 @@ describe("issue 658, clause 3: nothing on file", () => {
     r.deps.exitWatchMs = 300;
     const t1 = await started(r);
     await stop(r);
-    // Typed into (prompted), launched, but nothing written; its id is held.
     fs.rmSync(path.join(r.dir, "claude-config"), { recursive: true });
     const done = claudeAnswers(r, [t1]);
     r.err.length = 0;
@@ -407,13 +362,11 @@ describe("issue 658, clause 2: a relaunch that ends before its conversation exis
       Record<string, { ready?: boolean }>
     >;
     expect(row.rotation?.ready).toBe(true);
-    // Only once.
     expect(await ops.undoUnbegunRelaunches(d)).toEqual([]);
   }, 30_000);
 });
 
 describe("issue 658, clause 2 through the relaunch route (the bed's path)", () => {
-  /** The next launch shows the trust question and exits 1 at once. */
   function exitsAtOnce(r: Rig): Promise<void> {
     const n = r.made.length;
     return (async () => {
@@ -544,7 +497,6 @@ describe("issue 658, point 5: a relaunch keeps the folder the agent ran in", () 
     wsDir = r.wsDir;
     fs.mkdirSync(path.join(r.wsDir("north"), "notes"), { recursive: true });
     await started(r);
-    // Its record from before 0.4.48: the project's top folder.
     writeRecord(r.stateDir, { ...rec(r), cwd: r.wsDir("north") });
     rotated(r);
     await stop(r);

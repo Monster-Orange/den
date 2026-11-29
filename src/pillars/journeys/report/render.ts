@@ -1,14 +1,3 @@
-/**
- * Journeys per-run markdown report (plan: jrn-reporting packet, Approach
- * §Browser snapshots in every report).
- *
- * Renders the human-facing run report: verdict summary, budget/usage
- * numbers, the embedded snapshot gallery (image links RELATIVE to the
- * report dir so the report stays portable), the friction section with
- * evidence references, assertion diagnostics, and teardown warnings.
- * Friction and teardown sections are informational — the verdict line
- * reflects the deterministic verifier only.
- */
 
 import * as path from "path";
 import type { JourneyEvent } from "../observability/events.js";
@@ -126,11 +115,6 @@ function ts(event: JourneyEvent): string {
   return `${(event.tMs / 1000).toFixed(1)}s`;
 }
 
-/**
- * Condensed chronological timeline of what the agent actually did —
- * tool calls (with results), bindings, denials, thinking/assistant text.
- * This is the section that turns a black-box run into a readable story.
- */
 function renderTimeline(collected: CollectedJourneyReport): string[] {
   if (collected.events.length === 0) {
     return ["_No events recorded._", ""];
@@ -183,8 +167,6 @@ function renderTimeline(collected: CollectedJourneyReport): string[] {
         lines.push(`- \`${ts(event)}\` 🗣 ${truncate(event.text, 160)}`);
         break;
       default:
-        // thinking / turn_ended / run_started / run_ended are omitted from
-        // the human timeline (they live in events.jsonl); keeps it readable.
         break;
     }
   }
@@ -192,10 +174,6 @@ function renderTimeline(collected: CollectedJourneyReport): string[] {
   return lines;
 }
 
-/**
- * Resource bindings — the direct answer to "did {<type>_id} bind, and to
- * what?". Empty for a journey that created nothing (or failed before it).
- */
 function renderBindings(collected: CollectedJourneyReport): string[] {
   const bindings = collected.events.filter(
     (e): e is Extract<JourneyEvent, { kind: "ledger_binding" }> =>
@@ -221,7 +199,6 @@ function truncate(text: string, max: number): string {
   return flat.length <= max ? flat : `${flat.slice(0, max - 1)}…`;
 }
 
-/** Render the full per-run markdown report. */
 export function renderJourneyReportMarkdown(
   collected: CollectedJourneyReport,
   teardown?: TeardownReport,

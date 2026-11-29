@@ -1,13 +1,3 @@
-/**
- * The edge counts as local when it attests the client is this machine
- * (0.4.3; 0.4.5, SEC-2a): the edge hostname from an edge peer gets
- * loopback's treatment (no sign-in on any route) when the right-most
- * X-Forwarded-For entry, the one the edge appended, is loopback or one of
- * this machine's addresses. A client it can't place (none, or a Docker/VM
- * gateway) signs in unless web.edge_unattested: local; another machine
- * always does, as does everything when the server is deliberately exposed.
- * localhost never asks. Host, Origin, CSRF and the agent-token rules stay.
- */
 import { describe, expect, it } from "@jest/globals";
 import type * as http from "http";
 import {
@@ -27,7 +17,6 @@ import {
 const PORT = 41236;
 const EDGE = "den.acme.example";
 const START = "/api/workspaces/north/agents";
-/** This machine: a LAN address, a VPN (Tailscale) one, an OrbStack bridge. */
 const HERE: LocalNet = {
   own: ["127.0.0.1", "::1", "192.168.1.122", "100.101.102.103"],
   bridges: [{ address: "192.168.216.0", netmask: "255.255.255.0" }],
@@ -52,7 +41,6 @@ const ctx = (over: Partial<GuardContext> = {}): GuardContext => ({
   session: () => null,
   peerIsLoopback: (r) => r.socket?.remoteAddress === "127.0.0.1",
   peerIsEdge: (r) => isEdgePeer(r.socket?.remoteAddress, EDGE_ADDRS),
-  // H1: the real edge adds its proof to every request it forwards.
   edgeProved: () => true,
   localNet: () => HERE,
   ...over,
@@ -87,7 +75,6 @@ describe("the edge hostname from an edge peer counts as local when the edge atte
           p,
           expect.objectContaining({ ok: true, via: "edge", beyond: false }),
         ]);
-      // 0.4.71: local, and a shell-grade route signs in, as on localhost.
       expect(checkRequest(shellGrade(xff(a)), ctx())).toMatchObject({
         ok: false,
         code: "signin_required",
@@ -158,7 +145,6 @@ describe("the edge hostname from an edge peer counts as local when the edge atte
     const signed = ctx({
       session: () => ({ key: "k".repeat(64), csrf: "session-csrf" }),
     });
-    // Host: the edge hostname from a LAN peer (not the edge): 421.
     expect(
       checkRequest(req("GET", "/", here, "192.168.1.50"), signed),
     ).toMatchObject({ ok: false, status: 421 });
@@ -222,7 +208,6 @@ describe("a client the edge can't place (SEC-2a: web.edge_unattested)", () => {
   it.each(unplaced)(
     "%s: local with web.edge_unattested: local (0.4.3's allow), no address recorded",
     (_w, h, peer) => {
-      // 0.4.71: local, so a shell-grade route signs in as on localhost.
       expect(
         checkRequest(shellGrade(h, peer), ctx({ edgeUnattested: "local" })),
       ).toMatchObject({
@@ -251,7 +236,6 @@ describe("a client the edge can't place (SEC-2a: web.edge_unattested)", () => {
         checkRequest(req("GET", p, { "sec-fetch-site": "same-origin" }), ctx())
           .ok,
       ]).toEqual([p, true]);
-    // Starting one: an allowed Origin, no CSRF token (the page has none).
     expect(
       checkRequest(
         req("POST", "/api/github/signin", { origin: `https://${EDGE}` }),
@@ -264,7 +248,6 @@ describe("a client the edge can't place (SEC-2a: web.edge_unattested)", () => {
         ctx(),
       ),
     ).toMatchObject({ ok: false, code: "origin_rejected" });
-    // Its poll sets the cookie: same-origin only.
     expect(
       checkRequest(
         req("GET", "/api/github/signin/abcdefghijklmnopqrst", {
@@ -452,7 +435,6 @@ describe("the edge's own Docker networks, and OrbStack's host (0.4.3)", () => {
       expect(edgeClient(c, HERE)).toBe("foreign");
       expect(edgeClient(c, withEdge)).toBe("unattested");
     }
-    // Another machine is still another machine.
     expect(edgeClient("8.8.8.8", withEdge)).toBe("foreign");
     expect(edgeClient("192.168.213.3", withEdge)).toBe("foreign");
   });

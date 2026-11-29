@@ -1,26 +1,3 @@
-/**
- * SEC-2a: GitHub's device flow, for a GitHub App with only its public client
- * id (no secret), and `GET /user` for who approved it.
- *
- *  1. POST /login/device/code (client_id): a device code (kept here), a
- *     user code (shown to the person), how long both last, and the poll
- *     interval. No scope is asked for: identity needs none, and
- *     `offline_access` would force an expiring token.
- *  2. POST /login/oauth/access_token (client_id, device_code, grant_type
- *     device_code) every `interval` seconds until it answers a token, or
- *     `authorization_pending` (keep going), `slow_down` (wait longer),
- *     `expired_token` or `access_denied` (stop).
- *  3. GET /user with the token: its numeric `id` and `login`, nothing else.
- *     The caller drops the token right after.
- *
- * A token answer with `expires_in` or a `refresh_token` means the app has
- * "Expire user authorization tokens" on: the result says so (`expiring`),
- * for the caller's one warning; the sign-in still completes.
- *
- * Every call is one request on a fresh connection (no keep-alive), with a
- * timeout. Nothing here logs; a token, device code or user code is never in
- * an error message.
- */
 import * as http from "http";
 import * as https from "https";
 import { githubEndpoints, type GithubEndpoints } from "./github-app.js";
@@ -29,9 +6,7 @@ import { githubDisplayName } from "./web/web-owner.js";
 export interface DeviceCode {
   deviceCode: string;
   userCode: string;
-  /** Seconds the codes last. */
   expiresIn: number;
-  /** Seconds between polls. */
   interval: number;
 }
 
@@ -39,11 +14,6 @@ export type PollResult =
   | {
       kind: "token";
       token: string;
-      /**
-       * The answer carried `expires_in` or a `refresh_token`: the app has
-       * "Expire user authorization tokens" on, a misconfiguration (Den
-       * never refreshes; it uses the token once). Never the token itself.
-       */
       expiring: boolean;
     }
   | { kind: "pending" }
@@ -55,35 +25,16 @@ export type PollResult =
 export interface GithubIdentity {
   id: number;
   login: string;
-  /** The person's GitHub display name (`/user`'s `.name`), when they set one. */
   name?: string;
 }
 
-/**
- * Whether a login is a member of an org (D17), as far as its own token can
- * tell: `member`, `not_member`, or `unreadable` (the membership is private
- * and this token may not read it: the app lacks the org's Members
- * permission, or isn't installed there).
- */
 export type OrgMembership = "member" | "not_member" | "unreadable";
 
-/** The calls, swappable in a unit test. */
 export interface GithubDeviceClient {
   start(clientId: string): Promise<DeviceCode>;
   poll(clientId: string, deviceCode: string): Promise<PollResult>;
   user(token: string): Promise<GithubIdentity>;
-  /**
-   * D17: is `login` (the token's own account) a member of `org`? First its
-   * own membership (`GET /user/memberships/orgs/<org>`, which a GitHub App
-   * reads with the org's Members permission), then the public list (`GET
-   * /orgs/<org>/members/<login>`: 204 for a public member). A network
-   * failure throws.
-   */
   orgMember(token: string, org: string, login: string): Promise<OrgMembership>;
-  /**
-   * FB (den#81): one REST call as the token's person (`path` from the API
-   * base, e.g. /repos/o/r/issues). Never logs; the token is not kept.
-   */
   api?(
     token: string,
     method: "GET" | "POST" | "PATCH",
@@ -149,7 +100,6 @@ const FORM_HEADERS = {
   "content-type": "application/x-www-form-urlencoded",
 };
 
-/** The real GitHub (or a test's fake one, githubEndpoints). */
 export function githubDeviceClient(
   ep: GithubEndpoints = githubEndpoints(),
 ): GithubDeviceClient {
@@ -265,8 +215,6 @@ export function githubDeviceClient(
         { method: "GET", headers },
       );
       if (pub.status === 204) return "member";
-      // A 404 for its own membership means none; a 403 means this token
-      // may not read it, so a private membership can't be told apart.
       return own.status === 404 ? "not_member" : "unreadable";
     },
     async api(token, method, apiPath, body) {
@@ -285,7 +233,6 @@ export function githubDeviceClient(
   };
 }
 
-/** `github:<numeric id>`: how Den names a GitHub account. */
 export function githubPrincipal(id: number): `github:${number}` {
   return `github:${id}`;
 }
@@ -296,12 +243,6 @@ export type DeviceFlowOutcome =
   | { kind: "denied" }
   | { kind: "error"; message: string };
 
-/**
- * The whole flow in one call (the CLI's `web owner link`): start, show the
- * code (`onCode`), poll at GitHub's interval (`sleep`, injected in a test),
- * read the identity, drop the token. `minIntervalMs` is the floor between
- * polls (GitHub's own interval is never shorter than it says).
- */
 export async function runDeviceFlow(opts: {
   clientId: string;
   client?: GithubDeviceClient;
@@ -325,7 +266,6 @@ export async function runDeviceFlow(opts: {
     if (now() >= deadline) return { kind: "expired" };
     const r = await client.poll(opts.clientId, code.deviceCode);
     if (r.kind === "token") {
-      // The token lives only for this one call.
       const identity = await client.user(r.token);
       return {
         kind: "ok",

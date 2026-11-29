@@ -1,16 +1,3 @@
-/**
- * Issue 1491: a public-only feed's request goes to exactly the address
- * Den resolved and checked for that connect, never to a second lookup's
- * answer (DNS rebinding). pinnedFetch opens the socket to the checked
- * address and keeps the feed's name for TLS (servername) and the Host
- * header. A redirect is never followed, so the bearer never reaches a
- * second address.
- *
- * Real local servers on 127.0.0.1, reached by a name that doesn't resolve
- * (feed.example.test): an answer proves the socket used the pinned
- * address. The TLS case makes a throwaway certificate for that name with
- * openssl. Invented names only.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
@@ -138,7 +125,6 @@ describe("issue 1491: pinnedFetch connects to the checked address", () => {
         path: "/events",
       },
     ]);
-    // A certificate for another name is refused: the address alone never passes.
     await expect(
       pinnedFetch(`https://other.example.test:${port}/events`, {
         headers: {},
@@ -188,8 +174,6 @@ describe("issue 1491: pinnedFetch connects to the checked address", () => {
   });
 
   it("a status outside 200 to 599 rejects, with no uncaught error", async () => {
-    // Node's parser takes any 3-digit status; new Response() throws on one
-    // outside 200 to 599, which would escape the promise.
     const sockets: net.Socket[] = [];
     const port = await listen(
       net.createServer((c) => {

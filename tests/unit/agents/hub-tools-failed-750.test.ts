@@ -1,8 +1,3 @@
-/**
- * Issue 750: a group message to an agent whose Hub tools failed to load
- * is acked held (hub_tools_unavailable). Den reads that from issue 749's
- * record (mcpLoadFailures): this session's failed connect or listing.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";

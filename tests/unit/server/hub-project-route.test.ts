@@ -1,9 +1,3 @@
-/**
- * H5: GET/PUT /api/workspaces/:ws/hub-project (Settings › Project setup ›
- * Hub project). GET offers Hub's suggestions and projects and writes
- * nothing; PUT links to one of the company's Hub projects, or unlinks; an
- * agent (or an MCP caller) is refused.
- */
 import { afterAll, describe, expect, it } from "@jest/globals";
 import * as http from "http";
 import type { AddressInfo } from "net";
@@ -37,7 +31,6 @@ async function serve(over: Partial<HubProjectRouteDeps> = {}) {
     }),
     read: (ws) => store.get(ws) ?? null,
     write: (ws, l) => void store.set(ws, l),
-    // Issue 271: no Hub here; its own tests (hub-create-route) cover them.
     name: (ws) => ws,
     whoami: async () => null,
     create: async () => null,
@@ -121,10 +114,8 @@ describe("H5: /api/workspaces/:ws/hub-project", () => {
     const u = `${a.base}/back-office/hub-project`;
     expect((await put(u, { hub: SITE.id })).status).toBe(200);
     expect(picks).toEqual([1]);
-    // Already linked: a switch isn't a pick.
     expect((await put(u, { hub: BACK.id })).status).toBe(200);
     expect(picks).toEqual([1]);
-    // A clear one: not a pick either.
     const b = await serve({ picked: (n) => void picks.push(n) });
     await put(`${b.base}/back-office/hub-project`, { hub: BACK.id });
     expect(picks).toEqual([1]);
@@ -173,7 +164,6 @@ describe("H5: /api/workspaces/:ws/hub-project", () => {
     expect(
       (await put(`${base}/ghost/hub-project`, { hub: "site" })).status,
     ).toBe(404);
-    // 0.4.44: each write names who asked, for the audit row.
     expect(by).toHaveLength(3);
     for (const b of by) expect(b).toMatch(/^Settings › Hub project \(/);
   });

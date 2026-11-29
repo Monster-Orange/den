@@ -73,7 +73,6 @@ export function edgeEventLost(line: string, id: string): boolean {
   return false;
 }
 
-// No shell and fixed args; the full container ID is checked in every event.
 export function watchEdgeContainer(
   id: string,
   on: { lost: () => void; ended: () => void },
@@ -123,7 +122,7 @@ export function watchEdgeContainer(
     try {
       child.kill();
     } catch {
-      /* already gone */
+      /* empty */
     }
   };
 }

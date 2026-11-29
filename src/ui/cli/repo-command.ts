@@ -1,42 +1,3 @@
-/**
- * `<cli> repo add <path|git-url> [--sidecar] [-w <ws>] [--name <n>]
- * [--run "<cmd>" | --no-run] [--down "<cmd>"] [--health <url>] [--branch <b>]
- * [--json]`
- * (ON-2): add a repo to a workspace with no prompts, and without changing
- * the repo.
- *
- * - A path is a checkout of the person's own: added dev-managed, at its path.
- *   A git URL is cloned where Den keeps its managed clones
- *   (`<servicesDir>/<repo>/<branch>`, ensureManagedServiceClone) and added
- *   managed.
- * - A repo with its own manifest is used as is. One without (or with
- *   `--sidecar`) gets a side-car manifest written into the distribution's
- *   `manifests/<repo><manifest ext>`, the held-manifest layer of "Overriding
- *   a manifest" (docs/distributions.md): Den reads it for that repo, the
- *   repo is never written. Its commands come from repo-detect.ts and it is
- *   validated by the manifest validator before it is written.
- * - Detection that cannot decide writes nothing and answers with a question
- *   and its choices; a re-run passes `--run "<cmd>"`, or `--no-run`.
- * - Issue 277: `--no-run` (or the question's "it runs nothing", picked)
- *   adds a repo that runs nothing (config, docs, rulesets, shared CI) with
- *   an empty service list: nothing to start or health-check, and agents
- *   and worktrees work in it as in any repo. A side-car that already runs
- *   something (the old `--run "true"` workaround) is never changed by it:
- *   the answer says which file to edit.
- * - A repo may be in more than one project (a shared repo, such as one
- *   holding shared components): each project has its own entry.
- * - Safe to re-run: the same repo in the same workspace answers ok with
- *   existed: true, and an existing side-car is never overwritten.
- * - The workspace: `-w <ws>` (created and activated when missing), else the
- *   focused one, else a new `default` workspace, activated and focused.
- * - `--dry-run` (ON-3, the MCP tool manifest_draft's twin): a local path
- *   only. Detection and the validator run as above, and the answer carries
- *   the side-car as YAML (`draft`) and `validation`; nothing is written, not
- *   the side-car, the workspace entry or the catalog.
- *
- * `<cli> repo detect <folder> [--json]` (ON-3, repos_detect's twin): the git
- * repos in a folder and suggested workspaces (onboard-reads.ts).
- */
 import { execFileSync } from "child_process";
 import * as fs from "fs";
 import * as path from "path";
@@ -91,13 +52,11 @@ export interface RepoAddArgs {
   workspace?: string;
   name?: string;
   run?: string;
-  /** `--no-run`: the repo runs nothing; added with no services. */
   noRun?: boolean;
   down?: string;
   health?: string;
   branch?: string;
   json: boolean;
-  /** `--dry-run`: detect and validate, write nothing (a local path only). */
   dryRun?: boolean;
 }
 
@@ -108,13 +67,10 @@ export interface RepoAddResult {
   workspace?: string;
   mode?: "dev-managed" | "managed";
   path?: string;
-  /** Where the manifest Den uses comes from. */
   manifest?: {
     source: "repo" | "sidecar";
     file: string;
-    /** True when this run wrote the side-car. */
     written?: boolean;
-    /** How the commands were found, when this run detected them. */
     detected?: DetectedCommands["source"] | "--no-run";
   };
   services?: string[];
@@ -123,11 +79,8 @@ export interface RepoAddResult {
   fix?: string;
   ask?: string;
   choices?: string[];
-  /** `--dry-run`: nothing was written. */
   dryRun?: boolean;
-  /** `--dry-run`: the side-car Den would write, as YAML. */
   draft?: string;
-  /** `--dry-run`: the validator's answer for the draft. */
   validation?: { valid: boolean; errors: { path: string; message: string }[] };
 }
 
@@ -203,7 +156,6 @@ export function parseRepoAddArgs(argv: string[]): RepoAddArgs {
 
 const NAME_RE = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 
-/** The command an agent runs from the distribution root. */
 function runnable(): string {
   const cli = product().cli;
   return fs.existsSync(path.join(getDistRoot(), "bin", cli))
@@ -211,7 +163,6 @@ function runnable(): string {
     : cli;
 }
 
-/** A spec is a git URL when it is not a directory here and looks like one. */
 function isUrlSpec(spec: string, cwd: string): boolean {
   if (fs.existsSync(path.resolve(cwd, spec))) return false;
   return (
@@ -220,7 +171,6 @@ function isUrlSpec(spec: string, cwd: string): boolean {
   );
 }
 
-/** The remote's default branch (`git ls-remote --symref`), or "main". */
 function defaultBranchOf(url: string): string {
   try {
     const out = execFileSync("git", ["ls-remote", "--symref", url, "HEAD"], {
@@ -234,11 +184,6 @@ function defaultBranchOf(url: string): string {
   }
 }
 
-/**
- * The workspace to write: -w (made when missing), the focus, or `default`.
- * D70: -w takes a workspace's name ("Back Office") or its slug; a new one
- * is made under the slug of what was typed, with that as its name.
- */
 function workspaceTarget(
   named: string | undefined,
 ): { key: string; typed: string; exists: boolean } | { error: string } {
@@ -274,17 +219,11 @@ function sidecarFile(key: string): string {
   return path.join(heldManifestsDir(), `${key}${product().manifestYml}`);
 }
 
-/**
- * The manifest validator (validate-manifest.ts's validateManifest), passed
- * in by the CLI entry: this module stays out of the type-checked program's
- * zod-drift baseline (tsconfig.typecheck.json) that file is in.
- */
 export type ManifestValidator = (manifest: unknown) => {
   valid: boolean;
   errors: { path: string; message: string }[];
 };
 
-/** Run `repo add` as data. Never prompts; throws only on a bug. */
 export function repoAdd(
   a: RepoAddArgs,
   validate: ManifestValidator,
@@ -305,7 +244,6 @@ export function repoAdd(
       fix: `${bin} repo add ${a.spec} --health http://localhost:<port>/ --json`,
     };
 
-  // Issue 277: the no-run choice, as picked, is --no-run.
   const noRun = a.noRun === true || isNoRunChoice(a.run);
   if (noRun && a.run !== undefined && !isNoRunChoice(a.run))
     return {
@@ -320,7 +258,6 @@ export function repoAdd(
       fix: `${bin} repo add ${a.spec} --no-run --json`,
     };
 
-  // D70: the workspace first, so a bad one writes nothing (no clone, no side-car).
   const wsTarget = workspaceTarget(a.workspace);
   if ("error" in wsTarget)
     return {
@@ -338,7 +275,6 @@ export function repoAdd(
       fix: `${bin} repo add <path> --dry-run --json`,
     };
 
-  // ── Where the repo is ────────────────────────────────────────────────────
   let repoPath: string;
   let mode: "dev-managed" | "managed";
   let branch: string | undefined;
@@ -361,8 +297,6 @@ export function repoAdd(
     mode = "managed";
     const existing = path.join(DEN_SERVICES_DIR, name, branch);
     try {
-      // A clone that is there is used as is: adding a repo never pulls
-      // (`up --pull` and `sync` do), so a re-run touches no network.
       repoPath = fs.existsSync(path.join(existing, ".git"))
         ? existing
         : ensureManagedServiceClone(name, a.spec, branch, false);
@@ -374,7 +308,7 @@ export function repoAdd(
           ask: "Can you clone this URL with git on this machine (is access set up)? If the default branch is not main, which branch should Den use?",
           fix: `${bin} repo add ${a.spec} --branch <branch> --json`,
         };
-      repoPath = existing; // a pull failed; the clone is there
+      repoPath = existing;
     }
   } else {
     repoPath = path.resolve(cwd, a.spec);
@@ -388,7 +322,6 @@ export function repoAdd(
     name = "";
   }
 
-  // ── Its manifest: the repo's own, or a side-car ──────────────────────────
   const own = repoManifestPath(repoPath);
   if (own && a.sidecar)
     return {
@@ -401,7 +334,6 @@ export function repoAdd(
     ? (originRepoName(repoPath) ?? name)
     : (originRepoName(repoPath) ?? path.basename(repoPath));
   let manifestInfo: RepoAddResult["manifest"];
-  /** --dry-run: the side-car that would be written. */
   let drafted:
     | { manifest: Record<string, unknown>; text: string; valid: boolean }
     | undefined;
@@ -432,8 +364,6 @@ export function repoAdd(
           error: `cannot name a repo from the folder "${key}"`,
           fix: `${bin} repo add ${a.spec} --name <repo> --json`,
         };
-      // No --health: the dev server's own port, when its script names one,
-      // so the drafted service has a health check and a Visit link.
       const manifest = d
         ? sidecarManifest(
             mName,
@@ -461,7 +391,6 @@ export function repoAdd(
         drafted = { manifest, text: dry.draft as string, valid: v.valid };
       } else {
         fs.mkdirSync(path.dirname(file), { recursive: true });
-        // "wx": never overwrite a side-car someone may have edited.
         fs.writeFileSync(file, formatManifestYaml(manifest), {
           encoding: "utf-8",
           flag: "wx",
@@ -485,8 +414,6 @@ export function repoAdd(
       error: `Den cannot read the manifest at ${manifestInfo.file}`,
       fix: `${bin} validate ${repoPath}`,
     };
-  // --no-run on a manifest that runs something (the old `--run "true"`
-  // workaround, or a repo's own): never changed silently; say where.
   const runs = Object.keys(manifest.services ?? {});
   if (noRun && runs.length > 0)
     return {
@@ -509,7 +436,6 @@ export function repoAdd(
     };
 
   if (a.dryRun) {
-    // Nothing is written: not the side-car, not the workspace entry.
     const flags = [
       a.name !== undefined ? ` --name ${a.name}` : "",
       noRun ? " --no-run" : a.run !== undefined ? ` --run "${a.run}"` : "",
@@ -536,7 +462,6 @@ export function repoAdd(
     };
   }
 
-  // ── The workspace entry ──────────────────────────────────────────────────
   const ws = targetWorkspace(wsTarget);
   const file = readWorkspacesFile();
   const entries = file.workspaces[ws.name].services;
@@ -549,7 +474,6 @@ export function repoAdd(
       ? path.resolve(entries[k].path ?? "") === repoPath
       : (entries[k].branch ?? "main") === branch);
   const services = runs;
-  // A repo that runs nothing has nothing to start: no `up` in next.
   const next = [
     ...(services.length > 0 ? [`${bin} up ${name} --json`] : []),
     `${bin} web up --no-open --json`,
@@ -629,7 +553,6 @@ function printHuman(r: RepoAddResult): void {
   console.log(`  Next: ${r.next?.[0] ?? ""}`);
 }
 
-/** `repo detect <folder> [--json]` (ON-3, repos_detect's twin). */
 async function cmdRepoDetect(argv: string[]): Promise<number> {
   const { processPathRules, reposDetect } = await import("./onboard-reads.js");
   const { registeredRepos } = await import("./onboard-command.js");
@@ -647,7 +570,6 @@ async function cmdRepoDetect(argv: string[]): Promise<number> {
     else console.error(`✗ repo detect: ${r.error}`);
     return 2;
   }
-  // A relative folder is the person's own, from where they typed it.
   const given = positional[0];
   const folder =
     given.startsWith("~") || path.isAbsolute(given)
@@ -684,7 +606,6 @@ async function cmdRepoDetect(argv: string[]): Promise<number> {
   return r.ok ? 0 : 1;
 }
 
-/** `repo <sub> …`; returns the exit code. */
 export async function cmdRepo(
   argv: string[],
   validate: ManifestValidator,

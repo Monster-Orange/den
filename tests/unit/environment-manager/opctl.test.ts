@@ -1,8 +1,3 @@
-/**
- * Tests for opctl helpers — the pure parts (dev-op container-name parsing and
- * spawn-diff). The execSync-backed helpers (ls/availability) are exercised via
- * live integration, not unit tests.
- */
 
 import { describe, it, expect, beforeAll, afterAll } from "@jest/globals";
 import * as fs from "fs";
@@ -24,7 +19,6 @@ function write(file: string, content: string): void {
 beforeAll(() => {
   tmp = fs.mkdtempSync(path.join(os.tmpdir(), "den-opctl-"));
 
-  // Standard repo: .opspec/dev/op.yml with a main + sidecar container.
   write(
     path.join(tmp, "svc", ".opspec", "dev", "op.yml"),
     [
@@ -40,13 +34,11 @@ beforeAll(() => {
     ].join("\n"),
   );
 
-  // Monorepo: only apps/backend/.opspec/up/op.yml exists.
   write(
     path.join(tmp, "mono", "apps", "backend", ".opspec", "up", "op.yml"),
     ["name: up", "run:", "  container:", "    name: mono-api", ""].join("\n"),
   );
 
-  // Repo with no opspec op at all.
   write(path.join(tmp, "bare", "Makefile"), "up:\n");
 });
 
@@ -81,8 +73,6 @@ describe("isOpctlContainerFor", () => {
   });
 
   it("does not match a base that is only a PREFIX of the container's base", () => {
-    // These names feed `docker rm -f`, so a prefix match would tear down a
-    // different service's container.
     expect(isOpctlContainerFor("opctl_api_v2_22222222", "api")).toBe(false);
     expect(isOpctlContainerFor("opctl_api_v2_22222222", "api_v2")).toBe(true);
   });

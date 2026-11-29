@@ -1,9 +1,3 @@
-/**
- * `agents helpers <id> [<helper>]` (D32): an agent's helpers, the current
- * conversation's by default (--all: the earlier ones too, marked), or one
- * helper's transcript (--limit: its last lines). Read-only, and says why.
- * A rig (nothing runs), Claude Code's files under its own HOME.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as path from "path";
 import { HELPERS_READ_ONLY_NOTE } from "../../../src/shared/agents/helpers.js";

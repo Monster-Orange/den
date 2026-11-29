@@ -1,20 +1,3 @@
-/**
- * D80 (Ward: "edge has nothing to do with it .. why any fallback?"): this
- * install's address, web.url, is the one people are given. A real server
- * and the real CLI on this machine, in two throwaway distributions:
- *
- * - web.url set: the start banner, `web login`'s link, `web claim-link`'s
- *   link and `web up --json`'s url all start with it; none says localhost;
- *   doctor's Address row is ok.
- * - web.url unset (and nothing to take it from): the banner says "address
- *   not set", no sign-in link is printed, nothing says localhost, and
- *   doctor fails with the fix. Issue 666's one exception: claim-link, a
- *   link for this machine's own browser, gives this machine's origin and
- *   says the address isn't set.
- *
- * And the one-time migration: an install with an edge route and no web.url
- * takes the route's address once, unconfirmed, for doctor to show.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { spawnSync, type ChildProcess } from "child_process";
 import * as fs from "fs";
@@ -108,7 +91,6 @@ function cli(i: Install, args: string[]) {
   return { code: r.status, out: r.stdout ?? "", err: r.stderr ?? "" };
 }
 
-/** Sign-in: the CLI in a terminal (a link is printed only there). */
 async function cliTerm(i: Install, args: string[]) {
   const r = await inTerminal(
     TSX,
@@ -255,7 +237,6 @@ describe("D80: the address itself", () => {
       confirmed: false,
       from: "the edge route",
     });
-    // Once: it is set now, so a second finding changes nothing.
     expect(
       migrateWebUrl(
         () => ({ url: "https://other.example.com", from: "x" }),
@@ -268,7 +249,6 @@ describe("D80: the address itself", () => {
       url: "https://new.example.com",
       confirmed: true,
     });
-    // Nothing to take: nothing set.
     const e = store();
     expect(migrateWebUrl(() => undefined, e.merge, e.read)).toBeNull();
     expect(e.get()).toEqual({});

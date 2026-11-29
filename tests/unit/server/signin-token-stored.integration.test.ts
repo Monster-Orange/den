@@ -1,16 +1,3 @@
-/**
- * Issue 163 (dev.2 gate): the sign-in token's status follows what is
- * STORED, not the config ref. On a real web server (the demo
- * distribution, helpers/agents-page-server.ts):
- *
- * - Doppler (its CLI a fake on the server's PATH that keeps values in a
- *   temp dir): a ref with nothing behind it is "no token"; after Save it
- *   is set; after Remove, no token again.
- * - env: Den's record of the set (the state dir's meta file) is the one
- *   truth for the page and a new CLI process alike, marked process-local.
- *
- * Invented values; the token is never in an answer.
- */
 import { afterAll, beforeAll, describe, expect, it, jest } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";

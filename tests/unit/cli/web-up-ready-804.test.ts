@@ -1,22 +1,6 @@
-/**
- * Issue 804: `web up` said "did not become ready" for a server that was
- * starting fine. The pid it started (a launcher or wrapper) exited before
- * the server answered, and one probe at that moment was taken as the
- * answer. Now:
- *  1. A started pid that exits is never read as the server refusing: the
- *     wait goes on until web.start_wait_seconds, unless the server's log
- *     says it refused (startupRefusal).
- *  2. A launcher that exits at once, with the server answering 3 s later:
- *     ready.
- *  3. A server that refuses (its ✗ line) still fails fast, with its reason.
- *  4. When the wait does run out, one more probe; if Den answers then,
- *     it is ready, and says it answered after all.
- * Time is a fake clock: nothing here sleeps.
- */
 import { describe, expect, it } from "@jest/globals";
 import { waitForReady } from "../../../src/ui/cli/web-command.js";
 
-/** A fake clock, a server that answers from `answersAt`, a pid alive until `exitsAt`. */
 function rig(o: {
   answersAt: number;
   exitsAt: number;
@@ -74,7 +58,6 @@ describe("issue 804: web up's wait for the server", () => {
   });
 
   it("a refusal line while the pid still runs is not read early (the pid may be a launcher)", async () => {
-    // Only a pid that has exited with a refusal in its log fails fast.
     const r = rig({
       answersAt: 5_000,
       exitsAt: Infinity,

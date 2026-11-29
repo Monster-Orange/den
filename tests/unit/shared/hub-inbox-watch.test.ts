@@ -1,11 +1,3 @@
-/**
- * Issue 166: Hub's inbox reaches the owning agent with nobody typing. A
- * fake Hub on a temp port answers GET /api/inbox; the real delivery loop
- * types into fake agents. Idle: typed once (that wakes it). Busy: after
- * the turn. Stopped: at its start. A restart never types it again. Hub
- * down: no throw, and the next read waits. Off: no reading at all.
- * Invented names only.
- */
 import fs from "node:fs";
 import http from "node:http";
 import os from "node:os";
@@ -33,7 +25,6 @@ let dir = "";
 let server: http.Server;
 let base = "";
 let calls: { agent: string; auth: string }[] = [];
-/** What the fake Hub answers, per agent id. */
 let answer: Record<string, unknown> = {};
 
 beforeEach(async () => {
@@ -260,7 +251,6 @@ describe("issue 166: Hub's inbox into the agent's pane", () => {
     await first.watcher.tick();
     await first.loop.pump();
     expect(s.typed).toHaveLength(0);
-    // Den restarts; the agent starts.
     const second = s.make();
     s.states["ag-1"] = "idle";
     await second.loop.pump();
@@ -289,7 +279,6 @@ describe("issue 166: Hub's inbox into the agent's pane", () => {
     await expect(watcher.tick()).resolves.toBeUndefined();
     expect(s.logs).toHaveLength(1);
     expect(s.logs[0]).toMatch(/hub inbox: .*trying again later/);
-    // Within the first wait (2 × 30 s): no new read, nothing more said.
     s.tick(45_000);
     await watcher.tick();
     expect(s.logs).toHaveLength(1);
@@ -346,7 +335,6 @@ describe("issue 166: Hub's inbox into the agent's pane", () => {
     };
     const s = setup();
     const { loop, watcher } = s.make();
-    // Hub's own delivery already brought th-mention's comment.
     s.states["ag-1"] = "busy";
     await loop.take({
       id: "0190f0aa-0000-7000-8000-000000000001",
@@ -400,20 +388,10 @@ describe("issue 166: Hub's inbox into the agent's pane", () => {
     expect(ev.map((e) => [e.id, e.kind])).toEqual([["inbox:a", "changes"]]);
     const text = inboxText(ev[0], { ownerLogin: "pat" });
     expect(text).toContain('requested changes on "D"');
-    // A header look-alike in the note never reads as Den's header.
     expect(text.match(/^from:/gm)).toHaveLength(1);
   });
 });
 
-/**
- * 2026-11-22: after a reboot, an install with 84 agents read Hub's inbox
- * for all of them in one burst on every tick. Each pass started its 30 s
- * wait from when it began, so once Hub slowed the passes ran back to back
- * (8–15 reads a second, Hub's database at 148%). Now the whole install
- * reads at most hub.inbox_reads_per_second, each agent at most once per
- * hub.inbox_poll_seconds counted from when its read ended, and a backoff
- * waits a little more than its base, by chance, so installs spread out.
- */
 describe("Hub's inbox: one install's read rate is capped", () => {
   const many = (n: number) =>
     Array.from({ length: n }, (_, i) => `ag-${String(i + 1).padStart(2, "0")}`);
@@ -422,7 +400,6 @@ describe("Hub's inbox: one install's read rate is capped", () => {
     agents: string[];
     readsPerSecond?: number;
     pollSeconds?: number;
-    /** ms a read takes (the fake clock moves while Hub answers) */
     takes?: number;
     fail?: () => boolean;
     random?: () => number;
@@ -454,7 +431,6 @@ describe("Hub's inbox: one install's read rate is capped", () => {
       now: () => clock,
       ...(o.random ? { random: o.random } : {}),
     });
-    /** Tick on Den's 2 s beat for `ms`. */
     const run = async (ms: number) => {
       const end = clock + ms;
       while (clock < end) {
@@ -468,12 +444,10 @@ describe("Hub's inbox: one install's read rate is capped", () => {
   test("84 agents, 2 reads a second: never more than 2 a second (plus a 2 s start), and every agent is read", async () => {
     const r = rated({ agents: many(84), readsPerSecond: 2 });
     await r.run(60_000);
-    // Any 10 s holds at most 2 × 10 reads, plus the 4 the start allows.
     for (const x of r.reads) {
       const inTen = r.reads.filter((y) => y.at >= x.at && y.at < x.at + 10_000);
       expect(inTen.length).toBeLessThanOrEqual(24);
     }
-    // 84 agents at 2 a second: all read within 42 s of beats.
     await r.run(0);
     expect(new Set(r.reads.map((x) => x.agent)).size).toBe(84);
   });
@@ -486,14 +460,12 @@ describe("Hub's inbox: one install's read rate is capped", () => {
   });
 
   test("a slow Hub never makes it read back to back: each agent waits poll seconds after its read ends", async () => {
-    // Each read takes 1 s; 3 agents; poll 30 s.
     const r = rated({ agents: many(3), readsPerSecond: 10, takes: 1000 });
     await r.run(120_000);
     for (const a of many(3)) {
       const at = r.reads.filter((x) => x.agent === a).map((x) => x.at);
       expect(at.length).toBeGreaterThan(1);
       for (let i = 1; i < at.length; i++)
-        // The read before ended 1 s after it began.
         expect(at[i] - (at[i - 1] + 1000)).toBeGreaterThanOrEqual(30_000);
     }
   });
@@ -505,13 +477,11 @@ describe("Hub's inbox: one install's read rate is capped", () => {
       await r.run(2000);
       down = false;
       const before = r.reads.length;
-      // Find when it reads again.
       while (r.reads.length === before) await r.run(2000);
       return r.reads[before].at - r.reads[0].at;
     };
     const low = await first(() => 0);
     const high = await first(() => 0.999);
-    // Base: 2 × 30 s.
     expect(low).toBeGreaterThanOrEqual(60_000);
     expect(high).toBeGreaterThan(low);
     expect(high).toBeLessThanOrEqual(60_000 * 1.25 + 2000);

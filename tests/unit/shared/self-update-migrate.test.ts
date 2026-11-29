@@ -1,13 +1,3 @@
-/**
- * Review M4 (0.4.48): server_agent.self_update moves from the team file
- * to the person's user.yml. A person's existing choice carries over: at
- * the first start Den copies it, once, with an audit row, and doctor says
- * so. Never a silent fall back to ask. From then on the team file's value
- * does nothing, so an agent working beside it can't switch on its own
- * Allow by adding it there later.
- *
- * Fakes for user.yml and the audit; invented names only.
- */
 import { describe, expect, it } from "@jest/globals";
 import type { UserConfig } from "../../../src/shared/den-config.js";
 import {
@@ -71,7 +61,6 @@ describe("self_update: the team file's value carries over once", () => {
     });
     expect(f.user.server_agent).toEqual({ self_update: "ask" });
     expect(f.rows).toHaveLength(1);
-    // An agent adds auto to the team file afterwards: no second move.
     expect(migrateSelfUpdate(team("auto"), f.deps)).toBeNull();
     expect(f.user.server_agent).toEqual({ self_update: "ask" });
     expect(

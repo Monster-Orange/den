@@ -1,21 +1,3 @@
-/**
- * Issue 441: an outside runner's gate results, imported as a Verify run.
- *
- *   settings   verify.environments (Verify-only environments, default
- *              none) and verify.import limits, each with a permissive
- *              default; a bad value throws. Their keys never overlap the
- *              run, flaky, history and security keys another reader owns.
- *   the file   untrusted: a schema, a size and a count cap, long notes
- *              cut, evidence paths dropped
- *   the run    one check per gate file (its issue), with its clauses; the
- *              tag is the run's id, the commit its commit, started by an
- *              outside runner
- *   the answer on an imported environment: from its newest import, with
- *              the clause counts, failures first, what needs a person and
- *              what couldn't run
- *
- * Invented names.
- */
 import { afterAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -383,8 +365,6 @@ describe("the answer on an imported environment", () => {
         note: "needs second device",
       },
     ]);
-    // Each check on the tag with its clauses, for the why view's tables,
-    // and when the run started (the meta line's time range).
     expect(bed.run?.startedAt).toBe("2026-11-17T21:36:24.000Z");
     expect(
       bed.gateChecks?.map((c) => [
@@ -397,13 +377,11 @@ describe("the answer on an imported environment", () => {
       ["gate/330", "passed", ["passed"]],
       ["gate/406", "notrun", ["cant-run"]],
     ]);
-    // The checks table gets a row per imported check, off elsewhere.
     expect(ov.checks.map((c) => [c.module, c.states])).toEqual([
       ["gate/327", { local: "off", bed: "failed" }],
       ["gate/330", { local: "off", bed: "passed" }],
       ["gate/406", { local: "off", bed: "notrun" }],
     ]);
-    // An environment with nothing imported yet has no answer but "not run".
     const none = verifyOverview({
       project: "south",
       envs: ["bed"],

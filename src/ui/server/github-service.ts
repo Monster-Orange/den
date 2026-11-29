@@ -1,9 +1,3 @@
-/**
- * GitHub integration service.
- *
- * Extracted from server/index.ts to isolate GitHub API calls, caching,
- * and org detection from the HTTP handler layer.
- */
 
 import { execFileSync, execSync } from "child_process";
 import * as path from "path";
@@ -23,8 +17,6 @@ import { getDistRoot } from "../../shared/paths.js";
 
 import { product } from "../../shared/product.js";
 import { isRepoName } from "../../shared/repo-name.js";
-// Anchored to the den root, NOT process.cwd(): "this repo" identification
-// (basename + origin remote) must not depend on where the server was started.
 const ROOT = getDistRoot();
 
 export interface GitHubRepo {
@@ -43,13 +35,7 @@ export class GitHubService {
   private reposCache: { data: GitHubRepo[]; fetchedAt: number } | null = null;
   private warnedNotConfigured = false;
 
-  /**
-   * List branches for a GitHub repo slug ("owner/repo").
-   * Cached per slug for BRANCH_CACHE_TTL_MS.
-   */
   listBranches(gh: string): string[] {
-    // Strict owner/name: no shell metacharacters, and never a
-    // "." or ".." segment, which would reach another GitHub API path.
     if (!isRepoName(gh)) return [];
 
     const cached = this.branchesCache.get(gh);
@@ -84,11 +70,6 @@ export class GitHubService {
     }
   }
 
-  /**
-   * List the repos of every org Den knows (see resolveOrgs), with a hasDen
-   * flag. One org failing (no access, SSO) leaves the others listed.
-   * Cached for REPO_CACHE_TTL_MS unless forceRefresh is true.
-   */
   listOrgRepos(forceRefresh = false): GitHubRepo[] {
     if (
       !forceRefresh &&
@@ -176,21 +157,11 @@ export class GitHubService {
     }
   }
 
-  /**
-   * Every GitHub org Den lists repos from: `github_org`, then the orgs in
-   * the org config's `orgs:`, then every owner in the catalog (several
-   * orgs' repos can sit side by side). With `github_org` unset or still a
-   * placeholder (`your-github-org`), none: GitHub is not configured, and Den
-   * runs no gh for it.
-   */
   private resolveOrgs(): string[] {
     const config = readDenConfig();
     const primary = configuredGithubOrg(config);
     if (!primary) return [];
     const orgs = new Set<string>([primary]);
-    // A legacy `orgs:` key is a GitHub owner; an ORG-1d org lists its GitHub
-    // sources' owners, and one with no GitHub source adds none (discovery is
-    // hidden for it).
     for (const id of Object.keys(config.orgs ?? {}))
       for (const owner of githubOwnersOf(id, config.orgs)) orgs.add(owner);
     for (const entry of Object.values(readCatalog() ?? {})) {
@@ -198,8 +169,6 @@ export class GitHubService {
         orgs.add(entry.gh.slice(0, entry.gh.indexOf("/")));
       }
     }
-    // Org names reach a shell command: GitHub owners are letters, digits and
-    // hyphens, so anything else is dropped.
     return [...orgs].filter(
       (o) => /^[A-Za-z0-9][A-Za-z0-9-]*$/.test(o) && !isPlaceholderGithubOrg(o),
     );

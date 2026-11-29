@@ -1,23 +1,3 @@
-/**
- * The one-time address (web.url) and a route the distribution names.
- *
- * Den makes the web UI's edge route from the brand slug (acme.<domain>).
- * A distribution can add its own route to the same web server in
- * edge.routes (den.<domain>) because only that name is reachable from
- * other machines. The migration took the brand route, as it came first,
- * so the address became a name only the host opens. Each clause:
- *
- * 1. With a route named in edge.routes, the migration takes it over the
- *    brand route (https first, never loopback, as before).
- * 2. An install the migration already gave the brand route (unconfirmed,
- *    url_from set) is corrected to the named route at start, once, with an
- *    activity row, and stays unconfirmed for doctor.
- * 3. A confirmed web.url, or one a person set (no url_from), never changes.
- * 4. With no named route, the migration is as it was.
- * 5. Doctor's unconfirmed row names the other edge addresses.
- *
- * Invented names only (acme, local.example.com).
- */
 import {
   afterAll,
   afterEach,
@@ -59,7 +39,6 @@ const edge =
 const withNamed =
   edge + "  routes:\n    den: http://host.docker.internal:7777\n";
 
-/** What the server hands migrateWebUrl at start (index.ts). */
 const findings = (dir: string) =>
   webRouteFindings(readEdgeConfig(dir), new Set([7777])).map((r) => ({
     url: r.url,
@@ -91,7 +70,6 @@ describe("the edge config says which routes are named on purpose", () => {
       [BRAND, false],
       [NAMED, true],
     ]);
-    // Other callers see webRouteHosts as before.
     expect(webRouteHosts(cfg, new Set([7777]))).toEqual([
       { host: "acme.local.example.com", url: BRAND },
       { host: "den.local.example.com", url: NAMED },
@@ -150,7 +128,6 @@ describe("clause 2: an install the migration gave the brand route is corrected o
     expect(rows[0].verb).toBe("web-url");
     expect(rows[0].detail).toContain(`${BRAND} → ${NAMED}`);
 
-    // Once: the next start leaves it, and writes nothing.
     rows = [];
     const again = migrateWebUrl(() => findings(dir), s.merge, s.read);
     expect(again?.url).toBe(NAMED);

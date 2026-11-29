@@ -1,7 +1,3 @@
-/**
- * NT-3 / NT-6: the notification store and the bell's grouping. A temp
- * state dir; a clock the test moves.
- */
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -51,7 +47,6 @@ describe("the store", () => {
     expect(b.id).toBe(a.id);
     expect(s.list()).toHaveLength(1);
     expect(s.list()[0].text).toBe("asked: which branch?");
-    // Once read, a new one is a new item.
     s.markRead({ id: a.id });
     s.add(waiting("a"));
     expect(s.list()).toHaveLength(2);
@@ -62,7 +57,6 @@ describe("the store", () => {
     const n = s.add(
       waiting("a", "web", `\u001b[31mred\u001b[0m\nnext ${"x".repeat(400)}`),
     )!;
-    // No control characters left. Intentional.
     // eslint-disable-next-line no-control-regex
     expect(n.text).not.toMatch(/[\u0000-\u001f]/);
     expect(n.text.startsWith("[31mred [0m next")).toBe(true);
@@ -170,7 +164,6 @@ describe("ask_human's limit", () => {
     tick(60_000);
     expect(l.take("a", 2)).toBe(true);
     expect(l.take("a", 2)).toBe(false);
-    // Another agent has its own.
     expect(l.take("b", 2)).toBe(true);
     tick(3_600_000 - 60_000);
     expect(l.take("a", 2)).toBe(true);

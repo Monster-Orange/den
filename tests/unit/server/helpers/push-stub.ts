@@ -1,9 +1,3 @@
-/**
- * Issue 172: a local push endpoint for tests, never a real push service.
- * It plays a device: its own P-256 key pair and auth secret (what a
- * browser's PushSubscription holds), and an HTTP server on loopback that
- * takes each push, checks its VAPID header and decrypts it (RFC 8291).
- */
 import {
   createDecipheriv,
   createECDH,
@@ -17,15 +11,11 @@ import type { AddressInfo } from "node:net";
 
 export interface Received {
   headers: http.IncomingHttpHeaders;
-  /** The decrypted payload, or null when it didn't decrypt. */
   text: string | null;
-  /** Whether the VAPID JWT verified against the key it names. */
   vapidOk: boolean;
-  /** The JWT's claims. */
   claims: Record<string, unknown> | null;
 }
 
-/** Decrypt an aes128gcm body for the device holding `ecdh` and `auth`. */
 export function decrypt(
   body: Buffer,
   ecdh: ReturnType<typeof createECDH>,
@@ -56,7 +46,6 @@ export function decrypt(
       d.update(data.subarray(0, data.length - 16)),
       d.final(),
     ]);
-    // One record: the payload, then the last-record delimiter (2).
     if (plain[plain.length - 1] !== 2) return null;
     return plain.subarray(0, plain.length - 1).toString("utf-8");
   } catch {
@@ -64,7 +53,6 @@ export function decrypt(
   }
 }
 
-/** Check `vapid t=<jwt>, k=<key>`; the claims, and whether it verified. */
 export function checkVapid(header: string | undefined): {
   ok: boolean;
   claims: Record<string, unknown> | null;
@@ -100,10 +88,8 @@ export function checkVapid(header: string | undefined): {
 }
 
 export interface PushStub {
-  /** A PushSubscription.toJSON() for this device. */
   subscription: { endpoint: string; keys: { p256dh: string; auth: string } };
   received: Received[];
-  /** The status the next pushes get (201 by default). */
   answer: number;
   close(): Promise<void>;
 }

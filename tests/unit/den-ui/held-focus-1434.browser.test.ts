@@ -1,9 +1,3 @@
-/**
- * Issue 1434: a button the kit holds while its request waits keeps the
- * keyboard's focus, during the hold and after it. A held button is
- * aria-disabled (not disabled, which drops focus to <body>), and a click
- * on it while held does nothing. In Chromium and WebKit.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -88,7 +82,7 @@ async function open(b: Browser): Promise<{
         body: JSON.stringify({ ok: true }),
       });
     }
-    if (u.pathname === "/sent") return; // never answers: the hold stays
+    if (u.pathname === "/sent") return;
     const file = path.join(
       u.pathname === "/restart-result.js" ? PUBLIC : SRC,
       u.pathname.slice(1),
@@ -129,7 +123,6 @@ for (const engine of ["chromium", "webkit"]) {
       await p.waitForSelector('#go[aria-busy="true"]');
       expect(await active(p)).toBe("go");
       expect(await state(p, "#go")).toEqual({ busy: "true", off: "true" });
-      // Held: Enter and Space again do nothing.
       await p.keyboard.press("Enter");
       await p.keyboard.press("Space");
       expect(
@@ -151,7 +144,6 @@ for (const engine of ["chromium", "webkit"]) {
       await p.focus("#send");
       await p.keyboard.press("Enter");
       await p.waitForSelector('#send[aria-busy="true"][aria-disabled="true"]');
-      // Two frames on: an old-style hold disabled the submitter a turn late.
       await p.evaluate(
         () =>
           new Promise((r) =>

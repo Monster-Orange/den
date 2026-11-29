@@ -1,9 +1,3 @@
-// A child for reap-1132.test.ts: a real `gate run` (cpu) in DEN_GATE_DIR
-// around a node command that starts three node workers (sleepers, no
-// suite) in its own process group and prints their pids.
-//   REAP_MODE=exit      the command exits after starting them
-//   REAP_MODE=stay      the command stays
-//   REAP_STUBBORN=1     the workers ignore SIGTERM (only KILL ends them)
 import { cmdGate } from "../../../src/ui/cli/gate-command.js";
 
 const worker =

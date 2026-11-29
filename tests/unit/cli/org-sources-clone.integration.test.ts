@@ -1,16 +1,3 @@
-/**
- * ORG-1d end to end on a scratch distribution, real git, no network:
- *   - an org with no source whose repo has only a `remote:` (a local bare
- *     repo) clones and pulls through plain git: gh is never asked;
- *   - `setup --plan` shows that remote as the clone URL;
- *   - `org list` lists orgs, not the owners their sources claim, and an org
- *     spanning two GitHub owners holds both owners' workspaces;
- *   - a repo or owner claimed by two orgs is an error naming both keys, and
- *     stops sync (no git call in a clone) and register (nothing written).
- *
- * gh, op, doppler and mkcert are shims that log and fail; https is refused
- * (GIT_ALLOW_PROTOCOL=file), so nothing can reach a network.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
 import * as fs from "fs";
@@ -101,7 +88,6 @@ beforeAll(() => {
       `#!/bin/sh\necho "${b} $*" >> "${path.join(tmp, "shim.log")}"\nexit 1\n`,
       0o755,
     );
-  // Den's git, logged with the directory it ran in, then the real git.
   write(
     path.join(tmp, "shim", "git"),
     `#!/bin/sh\necho "$PWD | $*" >> "${path.join(tmp, "git.log")}"\nexec ${GIT} "$@"\n`,
@@ -233,7 +219,6 @@ describe("a config that fails validation stops sync and register (0.2.8-dev.2)",
     ["workspaces.yml", "service-catalog.yml"].map((f) =>
       fs.readFileSync(local(f), "utf-8"),
     );
-  /** Den's git calls since the log was cleared that ran in a clone, or fetched, pulled or cloned. */
   const repoGitCalls = (): string[] =>
     fs.existsSync(gitLog())
       ? fs
@@ -248,7 +233,6 @@ describe("a config that fails validation stops sync and register (0.2.8-dev.2)",
       : [];
 
   beforeAll(() => {
-    // The clone the tests above made: sync has something to pull.
     expect(fs.existsSync(clone())).toBe(true);
   });
   afterAll(() => config(ORGS));

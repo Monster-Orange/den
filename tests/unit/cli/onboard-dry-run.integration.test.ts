@@ -1,30 +1,3 @@
-/**
- * ON-4's dry run, on the two-agent shape (ON-6): the slim install-den
- * skill's steps (skills/install-den/SKILL.md), then the server agent's
- * onboarding through Den's MCP, on a scratch HOME with one tiny sample
- * repo. The test plays both agents (the fake runtime): nothing runs a real
- * claude, codex, gemini or grok (tests/setup.ts puts inert stand-ins first
- * on PATH), and nothing touches the real HOME.
- *
- * The install agent (each step twice, to show it is safe to re-run):
- *   1. create <name> <dir> --yes --json       (another "Den" holds the start
- *      port, so create picks the next free one; DEN_WEB_PORT_START stands in
- *      for the default, so nothing here touches 7777), then the engine
- *      linked into node_modules, standing in for `npm install`
- *   2. web up --no-open --json                (url and port)
- *   3. hand over: the person runs web claim-link in their own terminal
- *
- * The person opens the link: it signs the browser in, and a fresh Den's
- * first page is its server agent. The server agent, through
- * `<cli> mcp --workspace den-server --actor agent:server --call …`:
- *   4. onboard_status, repos_detect           (reads)
- *   5. repo_add                               (held: nothing changes until
- *      the person's browser allows it)
- *   6. service_try                            (held, then started healthy)
- *
- * From the paste to one repo added and one service running must take 5
- * minutes or less (R11): asserted, and recorded as the metric.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { spawn, spawnSync } from "child_process";
 import { createHash } from "crypto";
@@ -36,7 +9,6 @@ import * as path from "path";
 import { inTerminal } from "../server/helpers/in-terminal.js";
 
 const ENGINE = path.resolve(__dirname, "../../..");
-/** ON-5's share line, as people see it on the site and in the README. */
 const SHARE_LINE =
   "Set up Den for me by following https://raw.githubusercontent.com/Monster-Orange/den/main/skills/install-den/SKILL.md";
 let tmp = "";
@@ -44,7 +16,6 @@ let dist = "";
 let repo = "";
 let appPort = 0;
 let webPort = 0;
-/** Holds the start port, as another distribution's web server would. */
 let held: net.Server | null = null;
 let heldPort = 0;
 let env: NodeJS.ProcessEnv = {};
@@ -60,7 +31,6 @@ function freePort(): Promise<number> {
   });
 }
 
-/** One GET with no keep-alive (Linux CI: agent false, Connection: close). */
 function get(port: number, p: string): Promise<number> {
   return new Promise((resolve) => {
     const req = http.request(
@@ -83,7 +53,6 @@ function get(port: number, p: string): Promise<number> {
 
 interface Step {
   code: number;
-  // A command's JSON answer, read field by field below.
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   json: any;
   out: string;
@@ -109,7 +78,6 @@ function run(cmd: string, args: string[], cwd: string): Step {
 const acme = (...args: string[]) =>
   run(path.join(dist, "bin", "acme"), args, dist);
 
-/** Listen on a free port in 20000-31999; its number. */
 async function listenBelowEphemeral(srv: net.Server): Promise<number> {
   for (let i = 0; i < 200; i++) {
     const port = 20_000 + Math.floor(Math.random() * 12_000);
@@ -122,10 +90,6 @@ async function listenBelowEphemeral(srv: net.Server): Promise<number> {
   throw new Error("no free port in 20000-31999");
 }
 
-/**
- * Run a step twice: both ok (exit 0), and the answers to compare. A step
- * that fails shows its own error (main's CI showed only the exit code).
- */
 function twice(...args: string[]): [Step, Step] {
   const a = acme(...args);
   expect([args.join(" "), a.code, a.json?.ok, a.json?.error]).toEqual([
@@ -161,19 +125,12 @@ function treeDigest(root: string): string {
 beforeAll(async () => {
   tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "den-on4-")));
   dist = path.join(tmp, "den");
-  // In the person's home: the onboarding tools read only there.
   repo = path.join(tmp, "home", "code", "sample");
   appPort = await freePort();
-  // Below every OS's ephemeral range (Linux 32768+, macOS 49152+): `create`
-  // picks the next free port above this one and the server binds it only
-  // at `web up`. In the ephemeral range, another test's port-0 listen or
-  // an outgoing connection could take it in between (main's CI, 0.4.45:
-  // `web up --json` exited 1).
   heldPort = await listenBelowEphemeral(
     (held = net.createServer((c) => c.destroy())),
   );
   for (const [k, v] of Object.entries(process.env))
-    // Keep setup.ts's guards (no login shell, no runtime search dirs).
     if (!/^(DEN_(?!LOGIN_SHELL$|RUNTIME_DIRS$)|ACME_|OP_|DOPPLER_)/.test(k))
       env[k] = v;
   env = {
@@ -186,7 +143,6 @@ beforeAll(async () => {
     DEN_WEB_PORT_START: String(heldPort),
   };
   fs.mkdirSync(path.join(tmp, "home"));
-  // The sample repo: `make up` serves http on its port until stopped.
   fs.mkdirSync(repo, { recursive: true });
   spawnSync("git", ["init", "-q", repo]);
   fs.writeFileSync(
@@ -206,7 +162,6 @@ afterAll(async () => {
     acme("down", "sample");
     acme("web", "down");
   }
-  // Fallback: anything this test started still listening on its ports.
   for (const port of [appPort, webPort].filter(Boolean))
     spawn("sh", [
       "-c",
@@ -216,7 +171,6 @@ afterAll(async () => {
   fs.rmSync(tmp, { recursive: true, force: true });
 });
 
-/** One request: status, headers and body (no keep-alive, as get). */
 function req(
   method: string,
   p: string,
@@ -264,7 +218,6 @@ function req(
   });
 }
 
-/** The server agent's MCP one-shot, run in the background (writes wait). */
 function serverAgentCall(
   tool: string,
   args: Record<string, unknown>,
@@ -304,7 +257,6 @@ describe("ON-4: install, hand over, and the server agent sets up one repo", () =
   it("every install step is ok and safe to re-run; the server agent's writes wait for the person; it takes 5 minutes or less", async () => {
     started = Date.now();
 
-    // 1. create --yes --json, twice.
     const den = path.join(ENGINE, "bin", "den");
     const c1 = run(den, ["create", "acme", dist, "--yes", "--json"], tmp);
     expect([c1.code, c1.json]).toEqual([
@@ -327,7 +279,6 @@ describe("ON-4: install, hand over, and the server agent sets up one repo", () =
       0,
       expect.objectContaining({ ok: true, existed: true, port: webPort }),
     ]);
-    // `npm install`, offline: the engine where npm would put it.
     fs.mkdirSync(path.join(dist, "node_modules", "@monster-orange"), {
       recursive: true,
     });
@@ -335,13 +286,8 @@ describe("ON-4: install, hand over, and the server agent sets up one repo", () =
       ENGINE,
       path.join(dist, "node_modules", "@monster-orange", "den"),
     );
-    // The share line is in --help (ON-5).
     expect(acme("--help").out).toContain(SHARE_LINE);
 
-    // 2. web up --json, twice (the second finds it running). Something
-    // else on ::1 at the same port (main's CI, 0.4.45: a test's listen on
-    // "localhost") is not this server: the server binds 127.0.0.1, and the
-    // answer reads it there, never "localhost".
     const other = net.createServer((c) => c.destroy());
     const onV6 = await new Promise<boolean>((r) => {
       other.once("error", () => r(false));
@@ -355,22 +301,16 @@ describe("ON-4: install, hand over, and the server agent sets up one repo", () =
       if (onV6) await new Promise<void>((r) => other.close(() => r()));
     }
     for (const w of [w1, w2])
-      // D80: the install's address. This one has none: its only edge
-      // route is a loopback name (acme.acme.localhost), which issue 666
-      // never writes as the address. It says how to set one.
       expect(w.json).toMatchObject({
         url: null,
         address: expect.stringMatching(/address not set/),
         port: webPort,
       });
 
-    // 3. The hand-over. Asked for by the install agent (no terminal), the
-    // setup link is not printed, and the answer says what to do instead.
     const asked = acme("web", "claim-link", "--json");
     expect(asked.code).not.toBe(0);
     expect(asked.out).toMatch(/in a terminal/);
     expect(asked.out).not.toMatch(/[?&]claim=/);
-    // The person runs it in their own terminal.
     const mine = await inTerminal(
       path.join(dist, "bin", "acme"),
       ["web", "claim-link", "--json"],
@@ -384,14 +324,10 @@ describe("ON-4: install, hand over, and the server agent sets up one repo", () =
       >,
     };
     const link = new URL(String(cl.json.url));
-    // Issue 666, D80's one exception: with no address, the link for this
-    // machine's browser is on this machine's own origin, and says so.
     expect(link.origin).toBe(`http://localhost:${webPort}`);
     expect(String(cl.json.address)).toMatch(/address not set/);
     expect(link.searchParams.has("claim")).toBe(true);
 
-    // The person opens it: a session cookie, and the approval key in the
-    // fragment of the redirect to the first page.
     const opened = await req("GET", link.pathname + link.search, {
       "sec-fetch-site": "none",
       accept: "text/html",
@@ -407,7 +343,6 @@ describe("ON-4: install, hand over, and the server agent sets up one repo", () =
         ?.split(";")[0] ?? "";
     expect(cookie).not.toBe("");
     const browser = { cookie, "sec-fetch-site": "same-origin" };
-    // A fresh Den's first page is its own agent.
     const first = await req("GET", to.split("#")[0], {
       ...browser,
       accept: "text/html",
@@ -435,7 +370,6 @@ describe("ON-4: install, hand over, and the server agent sets up one repo", () =
       "x-den-csrf": csrf,
       "x-den-approve-key": key,
     };
-    /** Allow the one request waiting (the person's dialog). */
     const allowNext = async (): Promise<string> => {
       const deadline = Date.now() + 30_000;
       for (;;) {
@@ -463,7 +397,6 @@ describe("ON-4: install, hand over, and the server agent sets up one repo", () =
         }
       ).workspaces;
 
-    // 4. The server agent reads.
     const st = await serverAgentCall("onboard_status", {});
     expect(st.code).toBe(0);
     const det = await serverAgentCall("repos_detect", {
@@ -472,7 +405,6 @@ describe("ON-4: install, hand over, and the server agent sets up one repo", () =
     expect(det.code).toBe(0);
     expect(JSON.stringify(det.json)).toContain("sample");
 
-    // 5. repo_add waits for the person; until they allow it, nothing changes.
     const repoBefore = treeDigest(repo);
     const health = `http://localhost:${appPort}/`;
     const adding = serverAgentCall("repo_add", { path: repo, health });
@@ -492,11 +424,9 @@ describe("ON-4: install, hand over, and the server agent sets up one repo", () =
       ),
     ).toBe(true);
 
-    // 6. service_try, held the same way, then running and healthy.
     const trying = serverAgentCall("service_try", { service: "sample" });
     expect(await allowNext()).toBe("service_try");
     const tried = await trying;
-    // The whole answer on a failure: `up`'s exit code and last lines.
     expect({ code: tried.code, json: tried.json }).toMatchObject({
       code: 0,
       json: { approved: true },
@@ -506,20 +436,15 @@ describe("ON-4: install, hand over, and the server agent sets up one repo", () =
       await new Promise((r) => setTimeout(r, 200));
     expect(await get(appPort, "/")).toBe(200);
 
-    // The metric: paste to one repo added and one service running.
     const seconds = (Date.now() - started) / 1000;
     expect(seconds).toBeLessThan(300);
 
-    // Set up: the first page is Workspaces again.
     const after = await req("GET", "/", { ...browser, accept: "text/html" });
     expect(after.body).not.toContain('data-page="server-agent"');
 
-    // Clean up the way a person would, in JSON too, each twice.
     const [x1] = twice("down", "sample", "--json");
     expect(x1.json).toMatchObject({ ok: true, services: ["sample"] });
     const [y1, y2] = twice("web", "down", "--json");
-    // The whole answer: a failure shows it (0.4.29-dev.1's gate;
-    // toMatchObject shows only the keys it compares).
     if (y1.json.stopped !== true)
       throw new Error(`web down --json: ${JSON.stringify(y1)}`);
     expect(y2.json.stopped).toBe(false);

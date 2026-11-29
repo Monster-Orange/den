@@ -1,13 +1,3 @@
-/**
- * Records from before 0.3.0-dev.37 (0.3.0-dev.38, a consumer's dev.37
- * finding): no process group, often no pid, while the service still runs.
- * `up` and `down` share one rule (legacy-adopt.ts): the listener on the
- * service's known port with its cwd in the repo is adopted; else a recorded
- * pid whose group shows every token of the up command is adopted; else the
- * record is stale (dropped, nothing signalled). And a restart is a down
- * step then a detached up step, so the recorded group is only the up's.
- * Real throwaway processes, marked, cleaned up after each test.
- */
 import {
   afterEach,
   beforeEach,
@@ -77,11 +67,8 @@ const resolvedAs = (address: string): ResolvedService => ({
   mode: "dev-managed",
 });
 
-// Every process this file starts carries MARK on its command line, so the
-// cleanup finds (and kills) only those, even when a test fails before down.
 const MARK = path.basename(tmp);
 
-/** Pids this file spawned (group leaders and members), killed in afterEach. */
 const spawnedGroups = new Set<number>();
 const spawnedPids = new Set<number>();
 const tails: ChildProcess[] = [];
@@ -136,10 +123,6 @@ function listening(port: number): Promise<boolean> {
   });
 }
 
-/**
- * A detached `/bin/sh -c "<cmd> & wait"`: the shell leads its own group and
- * waits on its child, as a pre-dev.37 up's shell did. Returns the leader.
- */
 function leader(cmd: string, cwd: string): number {
   const p = spawn("/bin/sh", ["-c", `${cmd} & wait`], {
     cwd,
@@ -188,7 +171,6 @@ function run(
       },
       onClose: (exitCode) => resolve({ exitCode, lines, outcome }),
     });
-    // A detached up's tail never closes: settle once the record has a group.
     if (r.detachable) {
       tails.push(r.proc);
       void until(() => !!findDaemonByAddress("repo/api")?.pgid).then(() =>
@@ -198,7 +180,6 @@ function run(
   });
 }
 
-/** What a fresh up recorded: its group, tracked for cleanup. */
 function freshGroup(): number {
   const pgid = findDaemonByAddress("repo/api")?.pgid;
   expect(pgid).toEqual(expect.any(Number));
@@ -233,38 +214,34 @@ beforeEach(() => {
 
 afterEach(() => {
   for (const t of tails.splice(0)) t.kill("SIGTERM");
-  // Only what this file spawned.
   for (const pgid of spawnedGroups) {
     try {
       process.kill(-pgid, "SIGKILL");
     } catch {
-      /* already gone */
+      /* empty */
     }
   }
   for (const pid of spawnedPids) {
     try {
       process.kill(pid, "SIGKILL");
     } catch {
-      /* already gone */
+      /* empty */
     }
   }
   spawnedGroups.clear();
   spawnedPids.clear();
-  // Anything else of ours (a run where up recorded no group).
   for (const line of psOut(["-A", "-o", "pid=,command="]).split("\n")) {
     const m = line.trim().match(/^(\d+)\s+(.*)$/);
     if (!m || !m[2].includes(MARK)) continue;
     try {
       process.kill(Number(m[1]), "SIGKILL");
     } catch {
-      /* already gone */
+      /* empty */
     }
   }
 });
 
 describe("a no-pid record whose process holds the health URL's port", () => {
-  // The consumer's shape: no `port:` key, 5173 only in the health URL and
-  // in --port; the leader an sh -c around the listening node.
   async function setup(): Promise<{ port: number; pid: number }> {
     const port = await freePort();
     manifest({
@@ -305,7 +282,6 @@ describe("a pid-only record with an env-prefixed, npx-shaped up", () => {
   const UP = `ENV_A=1 npx node -e "setInterval(()=>{},1000)" ${MARK}`;
   function setup(): number {
     manifest({ commands: { local: { up: UP } } });
-    // As npx runs it: the binary under its own name, a child of the shell.
     const pid = leader(
       `ENV_A=1 node -e "setInterval(()=>{},1000)" ${MARK}`,
       repoPath,
@@ -382,8 +358,6 @@ describe("the service's port held by a process outside the repo", () => {
     return { port, pid };
   }
 
-  // 0.3.0-dev.40 (a consumer's dev.39 finding): it used to start anyway,
-  // and the start died on EADDRINUSE; it now refuses before spawning.
   it("up says the port is busy and whose, leaves it alone, and refuses before starting", async () => {
     const { port, pid } = await setup();
     const r = await run("up");

@@ -9,7 +9,6 @@ import {
   parseGrepOutput,
 } from "../../../src/ui/server/log-history.js";
 
-// ── fixtures ──────────────────────────────────────────────────────────────────
 
 const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "den-loghist-"));
 afterAll(() => fs.rmSync(tmpDir, { recursive: true, force: true }));
@@ -22,7 +21,6 @@ function writeFixture(name: string, lines: string[], trailingNewline = true) {
 
 const NUMBERED = Array.from({ length: 1000 }, (_, i) => `line-${i + 1}`);
 
-// ── readPageBefore ────────────────────────────────────────────────────────────
 
 describe("readPageBefore", () => {
   it("returns the last N lines with cursor='' and pages are contiguous and non-overlapping", () => {
@@ -54,7 +52,6 @@ describe("readPageBefore", () => {
 
   it("crosses block boundaries without splitting or duplicating lines", () => {
     const p = writeFixture("blocks.log", NUMBERED);
-    // Tiny block size forces many backward reads per page.
     let cursor: string | null = null;
     const seen: string[] = [];
     for (let guard = 0; guard < 200; guard++) {
@@ -99,7 +96,7 @@ describe("readPageBefore", () => {
     const lines = Array.from({ length: 20 }, (_, i) => `crlf-${i + 1}`);
     fs.writeFileSync(p, lines.join("\r\n") + "\r\n");
     const page1 = readPageBefore(p, null, 12);
-    expect(page1.lines).toEqual(lines.slice(8)); // no \r suffixes
+    expect(page1.lines).toEqual(lines.slice(8));
     const page2 = readPageBefore(p, page1.cursor, 12);
     expect(page2.lines).toEqual(lines.slice(0, 8));
     expect(page2.atStart).toBe(true);
@@ -115,7 +112,6 @@ describe("readPageBefore", () => {
   });
 });
 
-// ── parseManifestDockerFilter ─────────────────────────────────────────────────
 
 describe("parseManifestDockerFilter", () => {
   it("extracts name filters from fleet-style log commands", () => {
@@ -140,7 +136,6 @@ describe("parseManifestDockerFilter", () => {
   });
 });
 
-// ── parseGrepOutput ───────────────────────────────────────────────────────────
 
 describe("parseGrepOutput", () => {
   const TS = "2026-07-10T20:11:23.358440922Z";

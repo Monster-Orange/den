@@ -1,9 +1,3 @@
-/**
- * Issue 746: the bell's Needs you starts with each held write waiting for
- * the person's Allow (`waiting` entries of kind "allow"): what it is, who
- * asked, how long it has waited, when it expires, and Allow and Deny in
- * the row. Its plain "waits for your Allow" item is not shown twice.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 
 const g = globalThis as unknown as { window?: unknown };
@@ -74,7 +68,6 @@ describe("issue 746: held writes lead Needs you", () => {
     expect(needs).toContain(`data-bell="deny" data-ap="${ID}"`);
     expect(needs).toContain("[bell.ap.row:north-planner|");
     expect(needs).toContain("[bell.ap.waits:");
-    // Its plain held item isn't shown a second time.
     expect(needs).not.toContain(`data-id="h1"`);
   });
 

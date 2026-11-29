@@ -1,13 +1,3 @@
-/**
- * `<cli> mcp clients` ends with a line about the web server the MCP server
- * reads from. A server that accepts the connection but is too busy to answer
- * within the probe's 1.5s is "not answering", never "not running"; and when
- * the org config runs the web UI as a service (`web.service`), the advice is
- * `<cli> service status`, not `<cli> web up`.
- *
- * Real bin/den in throwaway distributions, against a stub that never answers
- * and a port nobody listens on.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { spawn } from "child_process";
 import * as fs from "fs";
@@ -31,7 +21,6 @@ function makeRoot(name: string, orgConfig: string): string {
   fs.mkdirSync(path.join(root, "config"), { recursive: true });
   fs.writeFileSync(path.join(root, "den.yml"), "product:\n  name: den\n");
   fs.writeFileSync(path.join(root, "config", "den.yml"), orgConfig);
-  // The MCP server's command: only its path is used here.
   fs.mkdirSync(path.join(root, "bin"));
   fs.writeFileSync(path.join(root, "bin", "den"), "#!/bin/sh\n", {
     mode: 0o755,
@@ -39,12 +28,10 @@ function makeRoot(name: string, orgConfig: string): string {
   return root;
 }
 
-/** `bin/den mcp clients --port <port>` in `root`; its stdout, colour off. */
 function clients(root: string, port: number): Promise<string> {
   return mcp(root, ["clients", "--port", String(port)]).then((r) => r.out);
 }
 
-/** `bin/den mcp <args>` in `root`: its output (colour off) and exit code. */
 function mcp(
   root: string,
   args: string[],
@@ -56,7 +43,6 @@ function mcp(
         ...process.env,
         DEN_ROOT: root,
         DEN_HOME: path.join(root, "home"),
-        // No agents installed here: nothing to probe but the web server.
         HOME: path.join(root, "home"),
         PATH: `${path.dirname(process.execPath)}:/usr/bin:/bin`,
         FORCE_COLOR: "0",
@@ -74,13 +60,11 @@ function mcp(
 
 beforeAll(async () => {
   tmp = fs.mkdtempSync(path.join(os.tmpdir(), "den-mcp-web-"));
-  // Accepts the request and never answers: a server busy past the timeout.
   hung = http.createServer(() => {
-    /* never respond */
+    /* empty */
   });
   await new Promise<void>((r) => hung.listen(0, "127.0.0.1", r));
   hungPort = (hung.address() as AddressInfo).port;
-  // Another distribution's server: it names a root that is not ours.
   foreign = http.createServer((_req, res) => {
     res.writeHead(200, { "Content-Type": "application/json" });
     res.end(
@@ -94,7 +78,6 @@ beforeAll(async () => {
   });
   await new Promise<void>((r) => foreign.listen(0, "127.0.0.1", r));
   foreignPort = (foreign.address() as AddressInfo).port;
-  // A port that was free a moment ago: nothing listens on it.
   const probe = net.createServer();
   await new Promise<void>((r) => probe.listen(0, "127.0.0.1", r));
   closedPort = (probe.address() as AddressInfo).port;

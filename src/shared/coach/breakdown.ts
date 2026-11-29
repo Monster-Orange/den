@@ -1,20 +1,3 @@
-/**
- * Issue 52, Coach slice T-a (TUNE-1): the per-agent breakdown, read-only.
- *
- * For each of this Den's own agents (its records: a session Den didn't
- * launch or bring in is never read), every conversation it had in the
- * window (conversation-history.ts), mined by its runtime's usage source
- * from that window's start. The numbers use the weekly report's metric
- * names (usage/report.ts weeklyMetrics), so history carries over, and
- * each count has a `_per_day` form: two runs whose windows differ are
- * compared per day only. Every run names its window.
- *
- * It keeps counts only: never a file name, a title, a prompt or a
- * command. The one exception is slice T-c's evidence (asks.ts): an
- * agent's own asks and messages, each cut to 300 characters with secrets
- * taken out, so a person can check a finding. It reads files on this machine and sends nothing anywhere. A
- * counted run calls no model, and its cost says so.
- */
 import * as fs from "fs";
 import type { AgentRecord } from "../agents/records.js";
 import { agentFilesDir, readConversations } from "../agents/records.js";
@@ -30,13 +13,11 @@ import { mapLimited } from "../map-limited.js";
 const DAY_MS = 86_400_000;
 
 export interface CoachWindow {
-  /** ISO 8601. */
   from: string;
   to: string;
   days: number;
 }
 
-/** The `days` up to `now`. */
 export function coachWindow(now: number, days: number): CoachWindow {
   return {
     from: new Date(now - days * DAY_MS).toISOString(),
@@ -45,7 +26,6 @@ export function coachWindow(now: number, days: number): CoachWindow {
   };
 }
 
-/** The counts that also get a `_per_day` form. */
 export const PER_DAY_METRICS = [
   "calls",
   "cache_read_B",
@@ -66,39 +46,19 @@ export interface CoachAgentRow {
   workspace: string;
   persona: string;
   runtime: string;
-  /** Why it has no numbers (no source reads its runtime, nothing in the window). */
   why?: string;
   conversations: {
-    /** Its conversations that were current at some point in the window. */
     inWindow: number;
-    /** Every conversation it has had. */
     total: number;
-    /** The window's, by why each began. */
     byWhy: Partial<Record<ConversationWhy, number>>;
-    /**
-     * The window's, newest first, at most 50, for the Coach tab's row
-     * detail: when each began and ended, and why. No conversation ids.
-     */
     list?: CoachConversation[];
   };
-  /** Transcripts read (its conversations' own and their subagents'). */
   transcripts: number;
   metrics?: UsageMetrics;
   perDay?: PerDay;
-  /** Model calls by model, for main and subagent calls. */
   models?: { main: Record<string, number>; subagent: Record<string, number> };
-  /**
-   * Its current conversation's compactions and its rotation limit (0:
-   * never rotates), from Den's own rotation count; unset when Den has no
-   * count for that conversation.
-   */
   current?: { compactions: number; after: number };
-  /** The size on disk of the window's transcripts, in bytes. */
   transcriptBytes?: number;
-  /**
-   * Slice T-c: its asks to a person and its messages to other agents, when
-   * its usage source reads them (asks.ts).
-   */
   asks?: { metrics: AskMetrics; stats?: AskStats };
 }
 
@@ -109,12 +69,7 @@ export interface CoachReport {
   agents: CoachAgentRow[];
   totals: UsageMetrics;
   totalsPerDay: PerDay;
-  /** What the run itself cost: a counted run calls no model. */
   cost: { model: string | null; tokens: number };
-  /**
-   * Slice T-d: what judging did, when it had items: its model, the tokens
-   * it spent, the items picked and skipped, and why any were skipped.
-   */
   judge?: {
     model: string;
     tokens: number;
@@ -122,11 +77,9 @@ export interface CoachReport {
     skipped: number;
     why?: string[];
   };
-  /** Slice T-b: the counted findings, all of them (findings.ts). */
   findings?: CoachFinding[];
 }
 
-/** A file's size, or 0 when it can't be read. */
 function sizeOf(file: string): number {
   try {
     return fs.statSync(file).size;
@@ -158,22 +111,15 @@ function modelsOf(stats: readonly TranscriptStats[]) {
 
 export interface CoachOptions {
   stateDir: string;
-  /** ms since the epoch (default: now). */
   now?: number;
-  /** The window's length in days (agents.coach.window_days). */
   days: number;
-  /** Picks the reader for a runtime (default: the registered one). */
   source?: (runtime: string) => UsageSource | undefined;
   env?: NodeJS.ProcessEnv;
-  /** The rotation limit (agents.rotate.after_compactions, default 3). */
   after?: number;
-  /** R12's longest sentence, in words (agents.coach.findings.sentence_words). */
   sentenceWords?: number;
-  /** Told how many agents are read: 0 of n first, then after each. */
   progress?: (done: number, total: number) => void;
 }
 
-/** One conversation in the window, for the row detail (no id). */
 export interface CoachConversation {
   from: string;
   to?: string;
@@ -183,12 +129,10 @@ export interface CoachConversation {
 
 const MAX_LISTED = 50;
 
-/** Transcripts read at once: many agents, each with many, would run out of file handles. */
 const MINE_AT_ONCE = 8;
 
 export { mapLimited };
 
-/** The breakdown for `records` over the window ending now. */
 export async function coachBreakdown(
   records: readonly AgentRecord[],
   o: CoachOptions,
@@ -204,7 +148,6 @@ export async function coachBreakdown(
   for (const [i, rec] of records.entries()) {
     if (i > 0) o.progress?.(i, records.length);
     const list = readConversations(o.stateDir, rec);
-    // Current at some point in the window: not ended before it began.
     const inWindow = list.filter((c) => !c.to || Date.parse(c.to) >= since);
     const byWhy: CoachAgentRow["conversations"]["byWhy"] = {};
     for (const c of inWindow) byWhy[c.why] = (byWhy[c.why] ?? 0) + 1;

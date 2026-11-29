@@ -1,18 +1,3 @@
-/**
- * Issue 1339 (part B): the bell's refresh, GET /api/notifications, read
- * the gate slots (issue 993's overrun line) through GateStore.list(). That
- * takes the machine-wide gate-slot lock, the one every gate run
- * takes, with a synchronous wait of up to 10 s on the server's one thread.
- * While another process held it, the whole server stood still: the bell,
- * and every other page.
- *
- *   1. GateStore.peekAll() reads the slots without the lock, at once, while
- *      another live process holds it, and changes nothing.
- *   2. It shows what list() shows: a held slot; not one whose run is gone
- *      or whose lease lapsed.
- *   3. bellGateOverruns (what the server's bell calls) answers at once
- *      with the lock held, with the overrun line.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import { spawn, type ChildProcess } from "child_process";
 import * as fs from "fs";
@@ -62,7 +47,6 @@ const run = (s: GateStore, pid = 1) =>
     actor: "agent:coder",
   });
 
-/** Another process takes the gate-slot lock, as a gate run does, and keeps it. */
 async function holdLock(dir: string): Promise<void> {
   const lock = path.join(dir, "lock");
   const k = spawn(
@@ -98,7 +82,7 @@ describe("GateStore.peekAll (issue 1339)", () => {
     const before = listing(t.dir);
     const t0 = performance.now();
     const got = t.store.peekAll();
-    expect(performance.now() - t0).toBeLessThan(1_000); // list() would wait 10 s
+    expect(performance.now() - t0).toBeLessThan(1_000);
     expect(got.map((x) => x.id)).toEqual([e.id]);
     expect(listing(t.dir)).toEqual(before);
   });
@@ -114,7 +98,6 @@ describe("GateStore.peekAll (issue 1339)", () => {
         .map((x) => x.id)
         .sort(),
     ).toEqual([keep.id, goes.id].sort());
-    // The waiter's run is gone: it keeps its place a while, as list() does.
     dead = 12;
     expect(
       t.store
@@ -122,7 +105,6 @@ describe("GateStore.peekAll (issue 1339)", () => {
         .map((x) => x.id)
         .sort(),
     ).toEqual([keep.id, goes.id].sort());
-    // The holder's run is gone: not there (list() takes it back).
     dead = 11;
     expect(t.store.peekAll().map((x) => x.id)).not.toContain(keep.id);
     expect(t.store.peekAll().map((x) => x.id)).toEqual(
@@ -139,7 +121,7 @@ describe("the bell's overrun line (issue 1339 with 993)", () => {
     await holdLock(t.dir);
     const t0 = performance.now();
     const got = bellGateOverruns(t.store, T0 + 21 * MIN);
-    expect(performance.now() - t0).toBeLessThan(1_000); // list() would wait 10 s
+    expect(performance.now() - t0).toBeLessThan(1_000);
     expect(got).toMatchObject([{ kind: "gate_overrun", id: e.id }]);
   });
 });

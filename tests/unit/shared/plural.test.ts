@@ -1,4 +1,3 @@
-/** Counts in CLI output read "1 repo" and "3 repos", never "1 repos". */
 import { describe, expect, it } from "@jest/globals";
 import { noun, plural } from "../../../src/shared/plural.js";
 

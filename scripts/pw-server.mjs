@@ -1,36 +1,13 @@
 #!/usr/bin/env node
-/**
- * Issue 635: start a Playwright browser server for test runs that reach
- * a browser through DEN_PW_WS.
- *
- *   npm run pw:server                 # the general server, port 3000
- *   npm run pw:server -- --port 3917 --name pw-d17
- *   npm run pw:server -- --nav        # the nav inventory's, port 3921
- *
- * The general server uses Playwright's image tag pinned by its multi-arch
- * index digest, so Docker runs the host's own build (arm64 on an
- * Apple-silicon Mac, amd64 on x86): no emulation. The nav inventory's
- * server keeps the exact amd64 build its references were taken on
- * (NAV_BROWSER_IMAGE), with --platform linux/amd64, since text lays out a
- * few px apart on another build.
- *
- * It prints the DEN_PW_WS to use. Stop it with `docker stop <name>`.
- */
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { NAV_BROWSER_IMAGE } from "../packages/den-ui/inventory/nav-inventory.js";
 
-/** Playwright's version, as package-lock.json has it (a test keeps them alike). */
 export const PW_VERSION = "1.61.1";
 
-/**
- * The general server's image: the tag by its index digest (a manifest list
- * of linux/amd64 sha256:cf0daee9… and linux/arm64 sha256:824f1a78…).
- */
 export const BROWSER_SERVER_IMAGE =
   "mcr.microsoft.com/playwright:v1.61.1-noble@sha256:5b8f294aff9041b7191c34a4bab3ac270157a28774d4b0660e9743297b697e48";
 
-/** `docker run` arguments for the server. Throws for a bad port or name. */
 export function serverArgs({
   nav = false,
   port = nav ? 3921 : 3000,

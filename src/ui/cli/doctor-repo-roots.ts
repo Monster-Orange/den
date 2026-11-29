@@ -1,10 +1,3 @@
-/**
- * Issue 583, clause 3: doctor's row for the projects' configured repo
- * roots. A root that is far too broad (broadRootReason: the whole disk, a
- * top-level folder, the home folder or one holding it, the state folder or
- * one holding it) is refused by Validate, which would otherwise read
- * anything under it; ✗ names each one, its project and why.
- */
 import type { OnboardCheck } from "./doctor-onboard.js";
 import {
   broadRootReason,
@@ -46,7 +39,6 @@ export function repoRootLines(
   };
 }
 
-/** Every project's configured repo roots (none when none can be read). */
 export async function defaultRepoRoots(): Promise<RepoRoot[]> {
   try {
     const { readWorkspacesFile, listWorkspaceServices } =

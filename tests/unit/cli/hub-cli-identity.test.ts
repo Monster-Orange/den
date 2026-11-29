@@ -1,9 +1,3 @@
-/**
- * den#182: `hub put`, `hub pull` and `hub push` send the agent's Den token
- * only to this Den. Whatever answers on the port is asked whose it is
- * first (/api/server-info, the identity check the other commands use); a
- * stand-in that answers but is not this Den gets no request with the token.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as http from "http";
@@ -24,7 +18,6 @@ afterEach(() => {
   while (closers.length) closers.pop()!();
 });
 
-/** Answers every path; server-info says it is some other install. */
 async function standIn(info: (res: http.ServerResponse) => void) {
   const seen: Seen[] = [];
   const srv = http.createServer((req, res) => {

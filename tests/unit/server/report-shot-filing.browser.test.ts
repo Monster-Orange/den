@@ -1,12 +1,3 @@
-/**
- * Issue 403: a filed report's screenshot. Filing never saves the
- * screenshot to the person's computer (no browser download), in Chromium
- * and WebKit. The masked PNG goes with the send, to Den's server, which
- * keeps it (and sends it to Hub when the person agrees).
- *
- * Every /api/report call is answered by the test (never the real `gh`,
- * never a real Hub). The demo distribution. Invented names.
- */
 import { afterAll, beforeAll, describe, expect, it, jest } from "@jest/globals";
 import type { Browser, Page, Route } from "playwright";
 import { signInPage } from "./helpers/signed-in.js";
@@ -44,11 +35,8 @@ afterAll(async () => {
 
 interface Fake {
   sent: Record<string, unknown>[];
-  /** GET /api/report/shot-share's answer (null: the route 404s). */
   share: Record<string, unknown> | null;
-  /** More of /api/report/send's answer (its `shot`). */
   answer?: Record<string, unknown>;
-  /** Each shot-share ask's repo. */
   asked?: string[];
 }
 
@@ -146,7 +134,6 @@ describe.each(ENGINES)(
       await toReview(p);
       await dlg(p).locator('[data-act="send"]').click();
       await dlg(p).getByRole("heading", { name: "Report sent" }).waitFor();
-      // Long enough for the old after-send save to have fired.
       await p.waitForTimeout(800);
       expect(downloads).toBe(0);
       expect(await dlg(p).locator("[data-saved]").count()).toBe(0);
@@ -169,7 +156,6 @@ describe.each(ENGINES)(
         "Your masked screenshot goes to Acme maintainers",
       );
       const box = dlg(p).locator('[data-f="shareshot"]');
-      // A tick per report: it starts unticked (Vision, 2026-11-18).
       expect(await box.isChecked()).toBe(false);
       expect(fake.asked).toEqual(["acme-eng/engine"]);
       await box.check();
@@ -224,7 +210,6 @@ describe.each(ENGINES)(
       await dlg(p).locator('[data-act="send"]').click();
       await dlg(p).getByRole("heading", { name: "Report sent" }).waitFor();
       expect(fake.sent[0]!.shareShot).toBe(false);
-      // A failed send to Hub says why, in one plain line.
       await dlg(p)
         .getByText(
           "The screenshot stays on your machine: Hub's hourly limit is reached.",

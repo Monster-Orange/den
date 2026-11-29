@@ -1,7 +1,4 @@
 /* eslint-env browser */
-// Live check for #352: each of a project's extra MCP servers on Settings has Change and Remove. Both are
-// held writes that wait on the person's own Allow, so nothing is pressed. On a bed with no server the row
-// has nothing to change and the clauses are not run. Read only.
 export const issue = 352;
 export const clauses = [
   "the Settings row has the matching actions: change and remove each server",
@@ -11,7 +8,6 @@ export const clauses = [
 export const matrix = { browsers: ["chromium", "webkit"], widths: [1280] };
 export const timeoutMs = 90000;
 
-// Read only (issue 845): reads Settings › Project's MCP server row and its buttons.
 export const readOnly = true;
 
 export async function setup() {

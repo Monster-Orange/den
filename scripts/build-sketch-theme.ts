@@ -1,11 +1,3 @@
-/**
- * Issue 788: builds the kit's themes/sketch.css from its den-theme.json,
- * with the same token mapping Den's server uses (renderThemeTokens), so a
- * page with the kit and no Den server (a Hub preview) can draw it.
- *
- *   npx tsx scripts/build-sketch-theme.ts           write it
- *   npx tsx scripts/build-sketch-theme.ts --check   fail if it would change
- */
 import * as fs from "fs";
 import * as path from "path";
 import { validateThemeDir } from "../src/shared/theme/contract.js";

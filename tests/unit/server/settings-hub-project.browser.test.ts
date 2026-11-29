@@ -1,24 +1,3 @@
-/**
- * H5: Settings › Project setup › Hub project.
- *
- * Not connected to Hub: says so, with Connect (the real server, no Hub).
- * Not linked: says Hub files the work in Unfiled, with Hub's suggestion
- * first and picked; nothing is linked until Link, which sends the picked
- * Hub project's id. Linked (issue 167, mock v6 A0): the read-only pair;
- * Switch and Unlink behind More; Unlink asks first in a dialog with a
- * Report button and sends null only on Yes. Waiting for a pick: a button
- * to Unclear matches. In Spanish the row is Spanish. Issue 271: the
- * picker's first option is "Create a Hub project named <name>", the name
- * editable; Create asks Hub (the working pop-up meanwhile); an owner gets
- * Hub's Allow right in the row, anyone else is told who must allow it;
- * the row links on its own once Hub says it is allowed. Issue 651: no
- * pop-up on Settings draws in the browser's serif font (Unlink, Report,
- * and a bare dialog that sets no font of its own), and at desktop width
- * Switch and Unlink share one row beside the list.
- *
- * The demo distribution (helpers/agents-page-server.ts). Needs Playwright's
- * chromium; DEN_SKIP_BROWSER_TESTS=1 skips it. Invented names only.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import type { Browser, Page } from "playwright";
 import { signInPage } from "./helpers/signed-in.js";
@@ -38,7 +17,6 @@ const errors: string[] = [];
 beforeAll(async () => {
   try {
     const { chromium } = await import("playwright");
-    // DEN_PW_WS: Den's own Playwright server instead of a local browser.
     browser = await launchBrowser(chromium);
   } catch (err) {
     if (process.env.DEN_SKIP_BROWSER_TESTS === "1") return;
@@ -65,7 +43,6 @@ const skip = () => !browser;
 const BACK = { id: "proj_back1", slug: "back-office", name: "Back office" };
 const BLOG = { id: "proj_blog2", slug: "blog", name: "Blog" };
 
-/** Settings for project north; /api/…/hub-project answered by `answer`. */
 async function page(
   answer?: (method: string, body: unknown) => unknown,
   language?: string,
@@ -80,7 +57,7 @@ async function page(
       for (const k of ["den-changelog-seen", "acme-changelog-seen"])
         localStorage.setItem(k, v);
     } catch {
-      /* none */
+      /* empty */
     }
   }, latest);
   const p = await ctx.newPage();
@@ -90,7 +67,6 @@ async function page(
     await p.route("**/api/workspaces/*/hub-create", async (r) => {
       const body = r.request().postDataJSON() as unknown;
       puts.push({ create: body });
-      // Slow enough for the working pop-up to show.
       await new Promise((ok) => setTimeout(ok, 1500));
       return r.fulfill({
         contentType: "application/json",
@@ -112,12 +88,10 @@ async function page(
     await p.reload();
   }
   await p.waitForSelector('[data-setting="workspace.hub"] [data-hubp]');
-  // Issue 699: the pop-up after a held button's dots, at 300 ms here.
   await shortDots(p);
   return { p, puts };
 }
 
-/** This install's language (a stored setting); null: back to English. */
 const setLanguage = (p: Page, language: string | null) =>
   p.evaluate(
     (l) =>
@@ -136,7 +110,6 @@ const rowText = (p: Page) =>
 const fits = (p: Page) =>
   p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
 
-/** A linked row: north ↔ Back office, Blog the one to switch to. */
 const LINKED = () => ({
   ok: true,
   project: "north",
@@ -146,11 +119,6 @@ const LINKED = () => ({
   projects: [BLOG, BACK],
 });
 
-/**
- * Elements in the open dialog (itself included) whose computed font is
- * the browser's serif default: a font-family with no sans-serif,
- * monospace or system-ui in it.
- */
 const serifIn = (p: Page, sel: string) =>
   p.$eval(sel, (d) =>
     [d, ...Array.from(d.querySelectorAll("*"))]
@@ -211,10 +179,8 @@ describe("issue 651: pop-ups use Den's font; Switch and Unlink in one row", () =
     const sw = await box('[data-hubp-action="link"]');
     const un = await box('[data-hubp-action="unlink"]');
     const mid = (b: { y: number; height: number }) => b.y + b.height / 2;
-    // One row: Switch and Unlink on the same line, Unlink after Switch.
     expect(Math.abs(mid(sw) - mid(un))).toBeLessThanOrEqual(4);
     expect(un.x).toBeGreaterThan(sw.x + sw.width);
-    // Beside the list: the same line, to its right.
     expect(Math.abs(mid(sw) - mid(list))).toBeLessThanOrEqual(4);
     expect(sw.x).toBeGreaterThan(list.x + list.width);
     expect(await fits(p)).toBeLessThanOrEqual(0);
@@ -263,7 +229,6 @@ describe("Settings › Project setup › Hub project (H5)", () => {
     expect(text).toContain("Not linked.");
     expect(text).toContain("Unfiled");
     expect(text).toContain("Linking affects only the project north.");
-    // Picked, not linked: nothing was sent yet.
     expect(await p.inputValue("#hubp-sel")).toBe(BACK.id);
     expect(puts).toEqual([]);
     expect(
@@ -307,16 +272,13 @@ describe("Settings › Project setup › Hub project (H5)", () => {
     expect(text).toContain(
       "Docs, mocks and comments that north's agents make go to Back office in Hub.",
     );
-    // More is closed: Switch and Unlink aren't on screen.
     expect(await p.isVisible('[data-hubp-action="unlink"]')).toBe(false);
     await p.click("[data-hubp-more] summary");
     expect(await p.textContent('[data-hubp-action="link"]')).toBe("Switch");
-    // The linked one isn't offered again.
     expect(
       await p.$$eval("#hubp-sel option", (os) => os.map((o) => o.value)),
     ).toEqual([BLOG.id]);
     expect(await fits(p)).toBeLessThanOrEqual(0);
-    // Unlink asks first; Cancel sends nothing.
     await p.click('[data-hubp-action="unlink"]');
     await p.waitForSelector("#hubp-dlg[open]");
     expect(await p.textContent("#hubp-dlg h2")).toBe(
@@ -367,7 +329,6 @@ describe("Settings › Project setup › Hub project (H5)", () => {
     try {
       const text = await rowText(p);
       expect(text).toContain("Sin vincular.");
-      // Issue 271: nothing suggested, so Create is picked.
       expect(await p.inputValue("#hubp-sel")).toBe("__create");
       expect(await p.textContent('#hubp-sel option[value="__create"]')).toBe(
         "Crear un proyecto de Hub llamado North",
@@ -392,7 +353,6 @@ describe("Settings › Project setup › Hub project (H5)", () => {
   };
   const NORTH = { id: "proj_north1", slug: "north-star", name: "North Star" };
 
-  /** Hub with no projects; `after` is what Hub says once asked. */
   const creating = (owner: boolean, after: () => Record<string, unknown>) => {
     let asked = false;
     return (method: string, body: unknown) => {
@@ -428,20 +388,17 @@ describe("Settings › Project setup › Hub project (H5)", () => {
         allowed ? { hub: NORTH, create: null } : { create: ASK },
       ),
     );
-    // No Hub projects yet: Create is the one option, picked, with the name.
     expect(await rowText(p)).not.toContain("no Hub projects yet");
     expect(
       await p.$$eval("#hubp-sel option", (os) => os.map((o) => o.textContent)),
     ).toEqual(["Create a Hub project named North"]);
     expect(await p.inputValue("#hubp-new")).toBe("North");
     expect(await p.textContent('[data-hubp-action="link"]')).toBe("Create");
-    // The name is editable; the option says the new one.
     await p.fill("#hubp-new", "North Star");
     expect(await p.textContent('#hubp-sel option[value="__create"]')).toBe(
       "Create a Hub project named North Star",
     );
     expect(await fits(p)).toBeLessThanOrEqual(0);
-    // An empty name isn't sent.
     await p.fill("#hubp-new", "  ");
     await p.click('[data-hubp-action="link"]');
     expect(await p.textContent("[data-hubp] .rt-err")).toBe(
@@ -449,8 +406,6 @@ describe("Settings › Project setup › Hub project (H5)", () => {
     );
     await p.fill("#hubp-new", "North Star");
     await p.click('[data-hubp-action="link"]');
-    // Issue 1054: while Hub is asked, Create holds (its dots, aria-busy);
-    // no pop-up.
     await p.waitForSelector('[data-hubp-action="link"][aria-busy="true"]', {
       timeout: 5000,
     });
@@ -468,7 +423,6 @@ describe("Settings › Project setup › Hub project (H5)", () => {
     expect(await p.getAttribute("[data-hubp-allow]", "target")).toBe("_blank");
     expect(await p.textContent("[data-hubp-allow]")).toBe("Allow in Hub");
     expect(await fits(p)).toBeLessThanOrEqual(0);
-    // The owner allows it in Hub: the row links on its own.
     allowed = true;
     await p.waitForSelector('[data-hubp-state="linked"]', { timeout: 20_000 });
     expect(await p.textContent("[data-hubp-name]")).toBe(
@@ -573,12 +527,11 @@ describe("Settings › Project setup › Hub project (H5)", () => {
         for (const k of ["den-changelog-seen", "acme-changelog-seen"])
           localStorage.setItem(k, v);
       } catch {
-        /* none */
+        /* empty */
       }
     }, latest);
     const p = await ctx.newPage();
     p.on("pageerror", (e) => errors.push(e.message));
-    // The list as the server sends it, with north linked.
     await p.route("**/api/workspaces", async (r) => {
       const res = await r.fetch();
       const b = (await res.json()) as {
@@ -593,7 +546,6 @@ describe("Settings › Project setup › Hub project (H5)", () => {
     expect(await p.getAttribute("#ws-hub-project", "href")).toBe(
       "/settings?project=north#workspace",
     );
-    // south isn't linked: no chip.
     await p.goto(`${s!.base}/?ws=south`);
     await p.waitForSelector(".content-header #ws-open-graph");
     expect(await p.$("#ws-hub-project")).toBeNull();
@@ -611,7 +563,7 @@ describe("Settings › Project setup › Hub project (H5)", () => {
           for (const k of ["den-changelog-seen", "acme-changelog-seen"])
             localStorage.setItem(k, v);
         } catch {
-          /* none */
+          /* empty */
         }
       }, latest);
       const p = await ctx.newPage();
@@ -644,7 +596,6 @@ describe("Settings › Project setup › Hub project (H5)", () => {
       await p.waitForSelector("#content #ws-hub-project");
       return p;
     };
-    // The words come from the page's own catalog, filled the way it fills them.
     const tr = (pg: Page, key: string, vars: Record<string, string> = {}) =>
       pg.evaluate(
         ([k, v]) =>
@@ -687,7 +638,6 @@ describe("Settings › Project setup › Hub project (H5)", () => {
     expect(await p.getAttribute("#ws-hub-project", "href")).toBe(
       "/settings?project=north#workspace",
     );
-    // The project shows its own name, not the old Hub's.
     expect(await p.textContent("#content h2")).not.toContain(BACK.name);
     await p.context().close();
   }, 90_000);

@@ -1,24 +1,9 @@
-/**
- * Issue 103, the deep link: `GET /p/<project>/agents/<id>[?context=<url>]`
- * opens the Agents page on that agent (keyed by project and agent record
- * id: an id alone may repeat across projects), with the URL in its
- * composer. Nothing is sent until the person sends it. The link stays the
- * same across restarts and session changes: it names the record, never a
- * session.
- *
- * Checked here, before the page: the project exists, the agent is that
- * project's, and `context` (when given) is an http or https URL no longer
- * than Settings › Embedding's url_max_chars. A bad one gets the error page
- * saying which (404 for the project or agent, 400 for the context), never
- * a blank Agents page.
- */
 import type * as http from "http";
 import { AGENT_ID_RE, readRecord } from "../../shared/agents/records.js";
 import { WORKSPACE_NAME_RE } from "../../shared/agent-actor.js";
 
 const LINK_PATH = /^\/p\/([^/]+)\/agents\/([^/]+)\/?$/;
 
-/** Why a deep link can't open, for the error page (error-page.js). */
 export interface AgentLinkProblem {
   status: 400 | 404;
   reason: "project" | "agent" | "context_scheme" | "context_long";
@@ -52,7 +37,6 @@ function decode(s: string): string | null {
   }
 }
 
-/** The project and agent a deep link names, or null when it isn't one. */
 export function agentLinkOf(
   pathname: string,
 ): { project: string; agent: string } | null {
@@ -64,7 +48,6 @@ export function agentLinkOf(
   return { project, agent };
 }
 
-/** Why the link can't open, or null when it can. Pure but for `deps`. */
 export function agentLinkProblem(
   link: { project: string; agent: string },
   context: string | null,
@@ -110,7 +93,6 @@ export function agentLinkProblem(
   return null;
 }
 
-/** The deep link's page, or false when `pathname` isn't one. */
 export function handleAgentLink(
   req: http.IncomingMessage,
   res: http.ServerResponse,

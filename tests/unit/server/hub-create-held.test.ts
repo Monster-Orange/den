@@ -1,12 +1,3 @@
-/**
- * Issue 271: the server agent's held write hub_project_create. Its check
- * turns the ask into Den's own words for the Allow (refusing a linked
- * project, one with an ask waiting, Den's own place, another project for
- * a project's agent); its run is the same code Settings runs
- * (askHubCreate), asking Hub with the agent's headers so Hub's answer
- * reaches it. The policy places it as routine: Hub's owner still decides.
- * A stub Hub on localhost plays Hub. Invented names only.
- */
 import { afterAll, describe, expect, it } from "@jest/globals";
 import * as http from "http";
 import type { AddressInfo } from "net";

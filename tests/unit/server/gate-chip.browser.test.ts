@@ -1,13 +1,3 @@
-/**
- * Issue 144 GATE-SLOT: the Agents page's gate chip. It says who holds the
- * machine's test slot, until when, and how many wait; the holding agent's
- * row says it; a press opens the queue (a dialog, with Report), and End
- * early asks first (the kit's dialog), then POSTs /api/gate-slots/end with
- * the slot's id through the working pop-up (its request id). The slots
- * are answered in the page (the routes have their own tests): nothing
- * runs, nothing is ended. Invented names only. DEN_PW_WS uses Den's own
- * Playwright server; DEN_SKIP_BROWSER_TESTS=1 skips it.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import type { Browser, Page } from "playwright";
 import { signInPage } from "./helpers/signed-in.js";
@@ -123,8 +113,6 @@ describe("issue 144: the gate chip on Agents", () => {
     await signInPage(p, s!.stateDir, s!.base, `/agents`);
     const chip = p.locator("#ag-gate");
     await chip.waitFor({ state: "visible", timeout: 20_000 });
-    // The kit's time in the page (issue 668): the same text the chip draws.
-    // A string, so the test's transform never rewrites the page's import().
     const at = await p.evaluate<string>(
       `import("/kit/time.js").then((m) => m.formatTime(${JSON.stringify(
         end.toISOString(),
@@ -133,17 +121,14 @@ describe("issue 144: the gate chip on Agents", () => {
     expect(await chip.textContent()).toBe(
       `Gate: browser tests · Acme · north · agent:scout · until ${at} · 1 waiting`,
     );
-    // The holding agent's row says it.
     const tag = p.locator(`#agl .agr[data-id="${sid}"] [data-gate-tag]`);
     await tag.waitFor({ timeout: 10_000 });
     expect(await tag.textContent()).toBe("gate: browser tests");
 
-    // What's new, on a first visit, lies over the page: closed.
     await p.evaluate(() =>
       (window as unknown as { closeChangelog?: () => void }).closeChangelog?.(),
     );
 
-    // The queue, with Report.
     await chip.click();
     const pop = p.locator('#ag-gate-pop[role="dialog"]');
     await pop.waitFor();
@@ -154,7 +139,6 @@ describe("issue 144: the gate chip on Agents", () => {
       `Waits to run unit tests, from about ${at}`,
     );
 
-    // End early asks first; Cancel asks nothing of Den.
     await waiter.locator("[data-gate-end]").click();
     const ask = p.locator(".dk-dlg[open]");
     await ask.waitFor();
@@ -166,8 +150,6 @@ describe("issue 144: the gate chip on Agents", () => {
     expect(await p.locator(".dk-dlg[open]").count()).toBe(0);
     expect(ended).toEqual([]);
 
-    // End slot: one POST with the id, through the working pop-up (its
-    // request id), and the queue repaints.
     await waiter.locator("[data-gate-end]").click();
     await p.locator('.dk-dlg[open] [data-dk="ok"]').click();
     await p.waitForFunction(
@@ -182,7 +164,6 @@ describe("issue 144: the gate chip on Agents", () => {
     );
     expect(await queue.count()).toBe(1);
 
-    // Esc closes the queue; focus goes back to the chip.
     await p.locator("#ag-gate-pop [data-gate-end]").first().focus();
     await p.keyboard.press("Escape");
     expect(await p.locator("#ag-gate-pop").count()).toBe(0);

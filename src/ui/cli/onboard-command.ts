@@ -1,13 +1,3 @@
-/**
- * `<cli> onboard status [--json]` (ON-3): what's set up and the one next
- * step, the CLI twin of the MCP tool `onboard_status` and of
- * GET /api/onboard/status. `doctor --json` has the machine checks (Node,
- * git, Docker, the web server, Den's MCP); this adds what onboarding needs
- * on top (a distribution, workspaces, repos, a running service) and picks
- * the next step. Reads only. It never runs an agent's CLI: Den's MCP is
- * checked in the agents' config files (onboard-reads.ts mcpRegistration).
- * Exit 0 whenever it answers, whatever is left to do.
- */
 import { execFile } from "child_process";
 import * as fs from "fs";
 import * as os from "os";
@@ -37,7 +27,6 @@ import { getStateDir } from "../../shared/paths.js";
 import { serviceJobState, webOnlyHostDetail } from "./doctor-where.js";
 import { askLiveHost, hostLabel } from "./service-command.js";
 
-/** Every repo in a workspace, at the folder Den runs it from. */
 export function registeredRepos(): RegisteredRepo[] {
   let file;
   try {
@@ -66,7 +55,6 @@ function readText(file: string): string | null {
   }
 }
 
-/** Whether the Docker daemon answers, without blocking the event loop. */
 function dockerUpAsync(): Promise<boolean> {
   return new Promise((resolve) => {
     execFile(
@@ -78,7 +66,6 @@ function dockerUpAsync(): Promise<boolean> {
   });
 }
 
-/** This machine's deps for onboardStatus. */
 export async function defaultStatusDeps(o: {
   probeWeb: (url: string) => Promise<WebProbe>;
   webUrl?: string;
@@ -86,8 +73,6 @@ export async function defaultStatusDeps(o: {
 }): Promise<OnboardStatusDeps> {
   const doctor = defaultOnboardDeps(o.probeWeb);
   if (o.webUrl) doctor.webUrl = o.webUrl;
-  // Docker is asked only when a registered repo needs it, and asynchronously:
-  // the web server answers this route too.
   const dockerRepos = doctor.dockerRepos();
   const dockerUp =
     dockerRepos.length && doctor.which("docker")
@@ -96,7 +81,6 @@ export async function defaultStatusDeps(o: {
   const bin = runnableCli();
   return {
     bin,
-    // Drill (a): the server agent reads this (onboard_status), as doctor.
     hostOwner: async () => {
       if (process.platform !== "darwin") return null;
       const home = os.homedir();
@@ -174,7 +158,6 @@ function printHuman(r: OnboardStatus): void {
 
 export const ONBOARD_USAGE = () => `${product().cli} onboard status [--json]`;
 
-/** `onboard <sub> …`; returns the exit code. */
 export async function cmdOnboard(
   argv: string[],
   probeWeb: (url: string) => Promise<WebProbe>,

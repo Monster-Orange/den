@@ -1,25 +1,3 @@
-/**
- * Issue 726: which Hub this install's Hub state belongs to. Every hub/*
- * state file (the delivery seen-store: ids, last stream id and the held
- * queue; the inbox watch's `since`; the tools and links seen) and each
- * project's `hub_project` link are the Hub's that made them: its origin,
- * and the company it was connected for.
- *
- *   <state>/hub/bound.json   { url, origin, company?, at }
- *
- * A change of either archives them under hub/previous/<stamp>/ (with
- * from.json: which Hub, which Hub after, and every project's old link) and
- * starts fresh, so the old cursor is never sent to the new Hub and its held
- * comments are never typed or reported there. A web app's relayed message
- * (Den's own, never Hub's) stays queued. A cleared address keeps the state:
- * the same Hub again loses nothing.
- *
- *   <state>/hub/unrevoked/<id>.json  { id, url, at, why }  (+ <id>.token)
- *
- * A token an earlier Hub couldn't revoke (it didn't answer): the record
- * doctor lists, and the token itself (0600) kept only to retry the revoke
- * on the Hub that issued it. Never shown, never sent anywhere else.
- */
 import * as crypto from "crypto";
 import * as fs from "fs";
 import * as path from "path";
@@ -28,7 +6,6 @@ import type { WorkspacesFile } from "../types/index.js";
 import { WORKSPACE_NAME_MAX } from "../workspace-name.js";
 import { writeFileAtomic } from "../atomic-write.js";
 
-/** The hub/* files that belong to one Hub (archived on a change). */
 export const HUB_STATE_FILES = [
   "deliveries-seen.json",
   "inbox-watch.json",
@@ -40,12 +17,10 @@ export const HUB_STATE_FILES = [
 export interface HubBinding {
   url: string;
   origin: string;
-  /** The company's slug (else its name), once a Connect named it. */
   company?: string;
   at: string;
 }
 
-/** The Hub as configured now; `company` only when Hub just said it. */
 export interface HubNow {
   url: string | null;
   company?: string;
@@ -57,7 +32,6 @@ export interface ArchivedHub {
   from: HubBinding | null;
   to: HubNow;
   at: string;
-  /** The projects that had a link to the old Hub (now unlinked). */
   projects: string[];
 }
 
@@ -76,7 +50,6 @@ const previousDir = (stateDir: string) =>
 const unrevokedDir = (stateDir: string) =>
   path.join(hubDir(stateDir), "unrevoked");
 
-/** scheme://host[:port] of a Hub address, lower case; "" when not one. */
 export function hubOrigin(url: string): string {
   try {
     const u = new URL(url);
@@ -113,16 +86,10 @@ function parseBinding(v: unknown): HubBinding | null {
   };
 }
 
-/** The Hub this install's state belongs to, or null (none yet). */
 export function readHubBinding(stateDir: string): HubBinding | null {
   return parseBinding(readJson(boundFile(stateDir)));
 }
 
-/**
- * What `now` means for state bound to `bound`: `same` (keep it), `bind`
- * (record the Hub, or the company Connect just named, keeping the state:
- * an upgrade adopts what it finds), or `change` (archive, start fresh).
- */
 export function decideHubBinding(
   bound: HubBinding | null,
   now: HubNow,
@@ -137,7 +104,6 @@ export function decideHubBinding(
   return "same";
 }
 
-/** A folder name from a time: 2026-11-20T10-00-00-000Z (unique). */
 function newStamp(stateDir: string, at: Date): string {
   const base = at.toISOString().replace(/[:.]/g, "-");
   let s = base;
@@ -146,7 +112,6 @@ function newStamp(stateDir: string, at: Date): string {
   return s;
 }
 
-/** Of a held block, only Den's own relayed web-app messages (EMBED_PREFIX). */
 function ownHeld(held: unknown): unknown {
   if (!held || typeof held !== "object") return null;
   const h = held as {
@@ -171,7 +136,6 @@ function ownHeld(held: unknown): unknown {
     : null;
 }
 
-/** Move the Hub's state into `dir`; a fresh seen-store keeps Den's relays. */
 function archiveFiles(stateDir: string, dir: string): void {
   fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
   for (const f of HUB_STATE_FILES) {
@@ -191,7 +155,6 @@ function archiveFiles(stateDir: string, dir: string): void {
     });
 }
 
-/** Unlink every project (as an unlink does: the name shown stays). */
 function unlinkAll(d: BindHubDeps): Record<string, unknown> {
   const file = d.readWorkspaces();
   const links: Record<string, unknown> = {};
@@ -215,11 +178,6 @@ function unlinkAll(d: BindHubDeps): Record<string, unknown> {
   return links;
 }
 
-/**
- * Bind this install's Hub state to `now`. A change archives every hub/*
- * state file and every project link under hub/previous/<stamp>/ and starts
- * fresh. The caller stops whatever holds that state in memory first.
- */
 export function bindHub(
   d: BindHubDeps,
   now: HubNow,
@@ -264,7 +222,6 @@ export function bindHub(
   return { kind, archived };
 }
 
-/** The earlier Hubs' archives, oldest first. */
 export function listPreviousHubs(stateDir: string): ArchivedHub[] {
   let names: string[];
   try {
@@ -293,10 +250,6 @@ export function listPreviousHubs(stateDir: string): ArchivedHub[] {
   return out;
 }
 
-/**
- * Issue 646: the link project `ws` had on the last earlier Hub that it had
- * one on (Connect's review says "was linked to … on …"), or null.
- */
 export function previousLinkOf(
   stateDir: string,
   ws: string,
@@ -330,7 +283,6 @@ export interface UnrevokedToken {
   why: string;
 }
 
-/** Keep a token `url` couldn't revoke: the record, and the token to retry. */
 export function recordUnrevoked(
   stateDir: string,
   u: { url: string; why: string; token?: string },
@@ -354,7 +306,6 @@ export function recordUnrevoked(
   return rec;
 }
 
-/** The tokens earlier Hubs couldn't revoke, oldest first. */
 export function readUnrevoked(stateDir: string): UnrevokedToken[] {
   let names: string[];
   try {
@@ -376,7 +327,6 @@ export function readUnrevoked(stateDir: string): UnrevokedToken[] {
 
 const ID_RE = /^[0-9a-f]{12}$/;
 
-/** The kept token for record `id`, for a retry only; null when none. */
 export function unrevokedToken(stateDir: string, id: string): string | null {
   if (!ID_RE.test(id)) return null;
   try {
@@ -389,7 +339,6 @@ export function unrevokedToken(stateDir: string, id: string): string | null {
   }
 }
 
-/** The Hub revoked it (or had): forget the record and the token. */
 export function dropUnrevoked(stateDir: string, id: string): void {
   if (!ID_RE.test(id)) return;
   for (const ext of [".token", ".json"])

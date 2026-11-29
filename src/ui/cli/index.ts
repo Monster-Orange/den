@@ -1,9 +1,5 @@
 #!/usr/bin/env node
 
-/**
- * Den CLI
- * Main entry point for the interactive CLI
- */
 
 import { sandboxErrorHint } from "../../shared/agents/sandbox.js";
 import { notSetLine, readWebUrl } from "../../shared/web/web-url.js";
@@ -19,8 +15,6 @@ import { isNamedTarget } from "./named-target.js";
 import { isNotice, printNotice } from "./notice.js";
 import chalk from "chalk";
 import { noun, plural } from "../../shared/plural.js";
-// Spinners: progress on stderr (a terminal) or stdout (piped); plain lines
-// where they cannot animate. See spinner.ts.
 import { spinner as ora } from "./spinner.js";
 import { newTable } from "./table.js";
 import { validateAll, validateAllFailed } from "./validate-all.js";
@@ -274,14 +268,8 @@ import {
 } from "./workspace-person.js";
 import { useNotificationConfig } from "../../shared/notifications.js";
 
-// Issue 1348: the bell's store lock times, from user.yml `notifications:`.
 useNotificationConfig(() => readUserConfig().notifications);
 
-/**
- * Issue 989: a person's project change, through the running server. True
- * when it is done (by the server, or refused and said); false when no
- * server listens and the caller changes the projects file itself.
- */
 async function workspaceThroughServer(
   verb: WorkspaceVerb,
   name: string,
@@ -296,7 +284,6 @@ async function workspaceThroughServer(
   return true;
 }
 
-/** Issue 989: an agent's session can't change projects; said, exit 1. */
 function refuseAgentWorkspace(verb: WorkspaceVerb): boolean {
   const why = workspacePersonRefusal(verb);
   if (!why) return false;
@@ -306,11 +293,6 @@ function refuseAgentWorkspace(verb: WorkspaceVerb): boolean {
 }
 const DEN_HELP_DESCRIPTION = `  ${product().title} - local-first test, service, and project orchestration`;
 
-/**
- * Concise `<command> -h` help for commands without a dedicated help renderer.
- * Flag-heavy commands (up, graph, use-local, use-managed) have richer handlers.
- */
-/** `workspace` subcommands, for `workspace --help` and `workspace <sub> --help`. */
 const WORKSPACE_SUBCOMMANDS: {
   name: string;
   usage: string;
@@ -622,7 +604,6 @@ const COMMAND_HELP: Record<string, { usage: string; lines: string[] }> = {
     ...FEEDBACK_HELP,
     usage: FEEDBACK_HELP.usage.replace(/^report/, "feedback"),
   },
-  // Issue 565: Report from a shell, for the person and for agents.
   report: FEEDBACK_HELP,
   verify: VERIFY_HELP,
 };
@@ -636,13 +617,7 @@ function resolveCliBaseApiUrl(explicitBaseApiUrl?: string): string | undefined {
   );
 }
 
-// ── Dev-tooling telemetry helpers ─────────────────────────────────────────────
 
-/**
- * Registered den CLI commands — the ONLY values allowed in the telemetry
- * `command` attribute. Unknown input collapses to "unknown" so raw argv (which
- * can contain paths or secrets) never reaches telemetry.
- */
 const TELEMETRY_COMMANDS = new Set<string>([
   "run",
   "view-results",
@@ -693,15 +668,6 @@ const TELEMETRY_COMMANDS = new Set<string>([
   "onboard",
 ]);
 
-/**
- * Commands that run with a config that fails validation: the web and MCP
- * servers (each route or tool reports it), and those that read neither orgs,
- * the catalog nor clones (manifest validate, create, the per-engineer
- * config and local-dev toggles, saved results), and `down` (0.3.0-dev.40:
- * stopping is never stranded by a config that fails; it stops from the
- * daemon records and compose projects, reading no org data). Every other
- * registered command checks the config first.
- */
 const CONFIG_FREE_COMMANDS = new Set<string>([
   "web",
   "mcp",
@@ -711,24 +677,14 @@ const CONFIG_FREE_COMMANDS = new Set<string>([
   "local-dev",
   "view-results",
   "down",
-  // The session host and its clients read no org data, and stopping or
-  // listing a session is never stranded by a config that fails (AG-3a).
   "sessions",
   "agents",
-  // den#6: reads local transcripts and agent records, no org data.
   "usage",
-  // Issue 144: the machine's gate slots, no org data.
   "gate",
-  // D52: calls Den's own proxy to Hub, no org data.
   "hub",
-  // NT: the bell's own file, no org data.
   "notifications",
-  // Issue 1008: the bell's own withdraw route, no org data.
   "ask",
-  // The shared GitHub watcher's status file, no org data.
   "github",
-  // FB: Den's own report routes; a report matters most when the config is
-  // what's wrong. Issue 565: `report` is the same command.
   "feedback",
   "report",
 ]);
@@ -737,7 +693,6 @@ function configCheckedCommand(command: string): boolean {
   return TELEMETRY_COMMANDS.has(command) && !CONFIG_FREE_COMMANDS.has(command);
 }
 
-/** Map a raw command token to a PII-safe, registered telemetry command name. */
 function telemetryCommandName(command?: string): string {
   if (!command) return "none";
   if (command === "--help" || command === "-h") return "help";
@@ -745,20 +700,12 @@ function telemetryCommandName(command?: string): string {
   return TELEMETRY_COMMANDS.has(command) ? command : "unknown";
 }
 
-/** Error *class* for telemetry (never the message — PII). */
 function telemetryReason(error: unknown): string {
   const name = (error as { constructor?: { name?: string } })?.constructor
     ?.name;
   return name && name !== "Object" ? name : "Error";
 }
 
-/**
- * What was typed, with each service alias (a manifest service key or a
- * compose stack name) mapped to its service's address, so the derived graph,
- * ownership and the daemon registry all see one name. Flags pass through; an
- * ambiguous alias throws, naming the candidates. `limit` maps only the first
- * n positional args.
- */
 function canonicalTargets(args: string[], limit = Infinity): string[] {
   let seen = 0;
   return args.map((a) =>
@@ -766,7 +713,6 @@ function canonicalTargets(args: string[], limit = Infinity): string[] {
   );
 }
 
-/** Print one manifest's validation: a status line, then each issue. */
 function printValidation(
   label: string,
   result: ValidationResult,
@@ -810,20 +756,16 @@ function printValidation(
   }
 }
 
-/** What `up --json` collects while up runs (runServicesCommand fills it). */
 interface UpReport {
   started: string[];
   failed: string[];
   alreadyRunning: string[];
   skipped: string[];
-  /** Repos with no runtime of their own, and why (issue 277). */
   noRuntime: { repo: string; why: string }[];
 }
 
 class DenCLI {
-  /** Set while `up --json` runs. */
   private upReport: UpReport | null = null;
-  /** The project `up -w` made active (issue 291), for `up --json`. */
   private upActivated: string | null = null;
 
   private static readonly serviceCommands = new Set([
@@ -835,9 +777,6 @@ class DenCLI {
     "services",
   ]);
 
-  /**
-   * Display the branded banner for the help screen.
-   */
   private displayHelpBanner(): void {
     console.log();
     for (const line of DEN_BANNER_LINES) {
@@ -849,23 +788,11 @@ class DenCLI {
     console.log();
   }
 
-  /**
-   * Main CLI loop
-   */
   async run(): Promise<void> {
-    // Parse command line arguments
     const args = process.argv.slice(2);
 
-    // Dev-tooling telemetry: one `devtool.den.invocation` per CLI run. The
-    // exit hook captures every termination path (normal completion,
-    // process.exit, error) with the real exit code and writes the JSONL line
-    // synchronously. `telCmd` is always a REGISTERED command name (never raw
-    // argv — PII); it is refined once the args parse successfully.
     const stopTimer = startTimer();
-    // The exit hook can't await a send; hand it to a detached sender.
     shipFromDetachedSender();
-    // Issue 1369: audit entries go to the running server over this CLI's
-    // own authenticated call; queued when none takes them.
     {
       const { setAuditSender } = await import("../../shared/config-audit.js");
       const { personServerFor } = await import("./person-server.js");
@@ -888,9 +815,6 @@ class DenCLI {
       try {
         const parsed = parseCliArgs(args);
         telCmd = telemetryCommandName(parsed.command);
-        // Issue 636: a test bed's driver acting as the person; refused
-        // (and nothing runs) anywhere else. A parent on the path leaves
-        // its children its tag.
         {
           const { enterTestPerson, testPersonAsked, testPersonCommand } =
             await import("./test-person.js");
@@ -904,7 +828,6 @@ class DenCLI {
         await this.handleCommand(
           parsed.command ? [parsed.command, ...parsed.args] : [],
         );
-        // Issue 1369: its audit entries sent before it ends.
         await (await import("../../shared/config-audit.js")).flushAuditSends();
       } catch (error) {
         recordFailure({
@@ -915,22 +838,16 @@ class DenCLI {
         });
         console.error(chalk.red(`\n❌ Error: ${(error as Error).message}`));
         printSandboxHint(error);
-        // Issue 1369: a refusal's audit entry sent before it ends.
         await (await import("../../shared/config-audit.js")).flushAuditSends();
         process.exit(1);
       }
       return;
     }
 
-    // Bare `den` shows help. The interactive menu is `den menu`
-    // (what `make test` / `npm run cli` invoke).
     this.displayHelp();
     process.exit(0);
   }
 
-  /**
-   * Handle command line arguments
-   */
   private applyGlobalFlags(parsed: ParsedCliArgs): boolean {
     if (parsed.flags.workspace) {
       const ws = parsed.flags.workspace;
@@ -961,16 +878,6 @@ class DenCLI {
     return true;
   }
 
-  /**
-   * Issue 291: `up -w <project>` in a project that is not active (one just
-   * made with `workspace create`) makes it active, as `repo add -w` does for
-   * a project it makes, and says so in one line. What runs is defined over
-   * the active set, so up never runs outside it. A dry run (--dry-run, -n,
-   * --plan) changes nothing and says it would. Without what to start (no
-   * repo, no -a) it is the usual usage error, and nothing is made active
-   * (a release gate found the project left active by a failed up). False:
-   * stop here.
-   */
   private activateForUp(ws: string, args: string[]): boolean {
     const end = args.indexOf("--");
     const own = end === -1 ? args : args.slice(0, end);
@@ -1009,15 +916,9 @@ class DenCLI {
   private async handleCommand(args: string[]): Promise<void> {
     const command = args[0];
 
-    // Args before the first `--` terminator are den's own; everything
-    // after it is passthrough intended for a child command.
     const terminator = args.indexOf("--");
     const ownArgs = terminator === -1 ? args : args.slice(0, terminator);
 
-    // `<command> -h/--help` → that command's help (every command supports it).
-    // (`-h`/`--help` AS the command falls through to the switch → global help.)
-    // A subcommand that prints its own help (`web sessions --help`, `mcp
-    // connect --help`) is dispatched instead: its help wins.
     if (
       command &&
       !["-h", "--help", "-v", "--version"].includes(command) &&
@@ -1028,8 +929,6 @@ class DenCLI {
       return;
     }
 
-    // Mutation subcommands must not silently ignore a mistyped flag — a
-    // typo'd --dry-run would otherwise perform a REAL bring-up.
     if (command) {
       const unknown = unknownCommandFlags(command, args.slice(1));
       if (unknown.length > 0) {
@@ -1048,14 +947,7 @@ class DenCLI {
     }
 
     try {
-      // A config that fails validation stops every command that touches
-      // orgs, the catalog, clones or releases before it reads or writes
-      // anything: some (sync over existing clones, register, workspace
-      // create) never read `orgs:` and used to carry on (ORG-1d).
       if (command && configCheckedCommand(command)) assertDenConfigValid();
-      // `down` is never stranded by an invalid config (0.3.0-dev.40): it
-      // says so and stops from the daemon records and compose projects,
-      // reading the config without its org data.
       if (command === "down") {
         try {
           assertDenConfigValid();
@@ -1080,8 +972,6 @@ class DenCLI {
           break;
 
         case "menu":
-          // Interactive menu (pillar/module/env picker). inquirer holds stdin
-          // open after the last prompt, so exit explicitly when it returns.
           await this.interactiveMode();
           process.exit(0);
           break;
@@ -1110,7 +1000,6 @@ class DenCLI {
           break;
         }
 
-        // ── Environment manager commands ──────────────────────────────────
         case "up":
           if (args.slice(1).includes("--json"))
             process.exitCode = await this.cmdServiceUpJson(
@@ -1196,12 +1085,8 @@ class DenCLI {
           break;
 
         case "init": {
-          // In the den root, `init` seeds/resets the default workspace; pointed
-          // at a service repo it scaffolds that repo's .den.yml (manifest init).
           const initTarget =
             args.slice(1).find((a) => !a.startsWith("-")) ?? getInvokeCwd();
-          // Compare real paths: a symlinked tmp or home (/var → /private/var)
-          // must not turn a seed into a manifest scaffold.
           const real = (p: string) => {
             try {
               return fs.realpathSync(nodePath.resolve(p));
@@ -1226,8 +1111,6 @@ class DenCLI {
           break;
 
         case "create": {
-          // bin/den routes `create` to its own entry (it needs no den.yml);
-          // this covers the CLI run directly from a checkout.
           const code = await runCreate(args.slice(1), getInvokeCwd());
           if (code !== 0) process.exit(code);
           break;
@@ -1316,13 +1199,11 @@ class DenCLI {
           process.exitCode = await cmdFeedback(args.slice(1));
           break;
 
-        // Issue 441: an outside runner's gate results, imported.
         case "verify":
           process.exitCode = await cmdVerify(args.slice(1));
           break;
 
         case "mcp": {
-          // Setup subcommands: register the server with agents.
           const { MCP_CONNECT_SUBCOMMANDS, runMcpConnect } =
             await import("./mcp-connect.js");
           if (
@@ -1333,8 +1214,6 @@ class DenCLI {
             process.exitCode = await runMcpConnect(args.slice(1));
             break;
           }
-          // bin/den routes `mcp` to its own entry (stdout is the protocol);
-          // this covers the CLI run directly from a checkout.
           await import("./mcp-stdout-guard.js");
           const { runMcp } = await import("../mcp/server.js");
           await runMcp(args.slice(1));
@@ -1368,9 +1247,6 @@ class DenCLI {
     }
   }
 
-  /**
-   * Interactive mode
-   */
   private async interactiveMode(): Promise<void> {
     let running = true;
 
@@ -1405,21 +1281,15 @@ class DenCLI {
     }
   }
 
-  /**
-   * Run tests (interactive)
-   */
   private async runTestsInteractive(): Promise<void> {
     const pillar = await cliPrompts.promptForPillar();
 
-    // Ask which module to test (works for all pillars)
     const module = await cliPrompts.promptForModule(pillar);
 
-    // Handle "Back" selection — return to main menu
     if (module === "back") {
       return;
     }
 
-    // For smoke: if a specific service was chosen (not "all"), ask for collection
     let smokeCollection: string | undefined;
     if (pillar === "smoke" && module !== null) {
       const collection = await cliPrompts.promptForSmokeCollection(module);
@@ -1431,7 +1301,6 @@ class DenCLI {
 
     const environment = await cliPrompts.promptForEnvironment();
 
-    // Verify environment config exists
     try {
       await envSelector.loadEnvironment(environment);
     } catch (error) {
@@ -1441,7 +1310,6 @@ class DenCLI {
       return;
     }
 
-    // Run tests
     try {
       const modules =
         pillar === "performance"
@@ -1467,11 +1335,7 @@ class DenCLI {
     }
   }
 
-  /**
-   * Run tests (command)
-   */
   private async runTestsCommand(args: string[]): Promise<void> {
-    // Parse arguments
     const pillarArg = args.find((arg) => arg.startsWith("--pillar="));
     const envArg = args.find((arg) => arg.startsWith("--environment="));
     const moduleArgs = args
@@ -1502,7 +1366,6 @@ class DenCLI {
         modules = moduleArgs.length > 0 ? moduleArgs : undefined;
       }
 
-      // Run tests
       try {
         const r = await testRunner.runTests({
           pillar,
@@ -1511,7 +1374,6 @@ class DenCLI {
           baseApiUrl: resolveCliBaseApiUrl(baseApiUrl),
           useLocalCheckout,
         });
-        // A failed run, or one where nothing ran, is not a success (0.4.45).
         if (!r.success) process.exitCode = r.exitCode || 1;
       } catch (error) {
         console.error(
@@ -1525,13 +1387,9 @@ class DenCLI {
       return;
     }
 
-    // No arguments, go interactive
     await this.runTestsInteractive();
   }
 
-  /**
-   * Open HTML report
-   */
   private async openHtmlReport(): Promise<void> {
     console.log(chalk.cyan("\n📊 Opening interactive test report...\n"));
 
@@ -1570,9 +1428,6 @@ class DenCLI {
     });
   }
 
-  /**
-   * View results (interactive)
-   */
   private async viewResultsInteractive(): Promise<void> {
     const days = await cliPrompts.promptForResultsDays();
 
@@ -1587,20 +1442,11 @@ class DenCLI {
     }
   }
 
-  /**
-   * View results (command)
-   */
   private async viewResultsCommand(): Promise<void> {
     await this.viewResultsInteractive();
   }
 
-  // ── Environment manager: interactive sub-menu ──────────────────────────────
 
-  /**
-   * Clone any managed repos in the active workspace that don't exist on disk yet.
-   * Works from workspace config + catalog only — no manifest needed — so it's safe
-   * to call before manifests are readable (i.e. the bootstrap / setup scenario).
-   */
   private cloneMissingManagedRepos(): void {
     const ws = getActiveWorkspace();
     if (!ws) return;
@@ -1613,9 +1459,6 @@ class DenCLI {
       if (!catalogEntry) continue;
       const branch = wsEntry.branch ?? "main";
       try {
-        // An entry with `gh: ""` clones from the workspace's org, as `up`
-        // does (and `setup --plan` says), instead of failing on an empty slug.
-        // ORG-1d: a repo with no source and a `remote:` clones from it.
         const ghSlug = resolveRepoCloneSource(repoName, catalog, () =>
           githubOrgFor(ws.name),
         );
@@ -1632,13 +1475,6 @@ class DenCLI {
     }
   }
 
-  /**
-   * `den up --pull`: fast-forward managed clones in the start set
-   * before bringing them up. Dev-managed repos are the developer's own checkout
-   * and are never touched. Missing clones are skipped (they get freshly cloned
-   * anyway). Fast-forward-only never clobbers — a diverged clone is reported and
-   * left as-is, and the up proceeds on whatever commit is checked out.
-   */
   private pullManagedClonesFor(repoNames: string[]): void {
     const ws = getActiveWorkspace();
     if (!ws) return;
@@ -1652,7 +1488,7 @@ class DenCLI {
       seen.add(repoName);
       const branch = wsEntry.branch ?? "main";
       const cloneDir = nodePath.join(DEN_SERVICES_DIR, repoName, branch);
-      if (!fs.existsSync(cloneDir)) continue; // missing → freshly cloned below
+      if (!fs.existsSync(cloneDir)) continue;
       any = true;
       const spinner = ora(`pull ${chalk.bold(repoName)}...`).start();
       const r = fetchAndFastForward(cloneDir);
@@ -1681,15 +1517,6 @@ class DenCLI {
     if (any) console.log();
   }
 
-  /**
-   * Ensure the managed repos in `repoNames` are cloned AND set up before
-   * we try to run their `make up`. Only clones repos whose clone dir is MISSING —
-   * never pulls an existing clone (that's `den sync`'s job; an implicit pull
-   * mid-up would be surprising and could fail on local changes). For each freshly
-   * cloned repo it runs setup hidden + non-interactive (mirroring the web UX)
-   * rather than popping a Terminal window. Returns the repo names that failed to
-   * clone or set up so the caller can fail-fast.
-   */
   private async ensureManagedClonesFor(repoNames: string[]): Promise<string[]> {
     const ws = getActiveWorkspace();
     if (!ws) return [];
@@ -1697,8 +1524,6 @@ class DenCLI {
     const want = new Set(repoNames);
     const handled = new Set<string>();
     const failed: string[] = [];
-    // Repos that need setup run/re-run: freshly cloned, OR cloned previously but
-    // never verifiably set up (no success marker — e.g. a prior setup failed).
     const needsSetup: { repoName: string; repoPath: string }[] = [];
 
     for (const [address, wsEntry] of Object.entries(ws.config.services)) {
@@ -1710,29 +1535,19 @@ class DenCLI {
       handled.add(repoName);
 
       if (fs.existsSync(cloneDir)) {
-        // Already cloned. Only re-run setup when it hasn't verifiably succeeded
-        // (no marker) AND the repo actually has a setup command — so a clone
-        // whose setup previously failed is repaired instead of started broken.
         if (!hasSetupSucceeded(cloneDir) && hasSetupCommand(cloneDir)) {
           needsSetup.push({ repoName, repoPath: cloneDir });
         }
         continue;
       }
 
-      // Catalog entries written by the dev-managed add flow carry `gh: ""`, so
-      // an entry can exist yet be unclonable. Derive the conventional slug and
-      // persist the repair rather than cloning from an empty URL.
-      // ORG-1d: a repo with no source and a `remote:` clones from it.
       const ghSlug = resolveRepoCloneSource(repoName, catalog, () =>
         githubOrgFor(ws.name),
       );
       if (needsGhRepair(catalog[repoName], ghSlug))
         upsertCatalogEntry(repoName, { ...catalog[repoName], gh: ghSlug });
       try {
-        // runSetup=false: clone only — setup is run below, hidden + non-interactive.
         ensureManagedServiceClone(repoName, ghSlug, branch, false);
-        // Fill placeholder secrets from another checkout of the same repo
-        // before setup runs — see seedSecretsFromSibling.
         const seeded = seedSecretsFromSibling(repoName, cloneDir);
         if (seeded) {
           console.log(
@@ -1752,13 +1567,6 @@ class DenCLI {
       }
     }
 
-    // Run setup non-interactively (no Terminal windows). The non-interactive env
-    // (CI/HUSKY/git creds) lets it run unattended; GUI auth (1Password Touch ID)
-    // may still surface. On failure, surface the actual error output (the tail,
-    // including stderr) so the user sees WHY — not just a bare exit code — and
-    // record nothing, so the next `den up` retries instead of starting broken.
-    // If it stalled on an interactive prompt, offer an in-terminal re-run so the
-    // user can answer it without leaving `den up`.
     for (const { repoName, repoPath } of needsSetup) {
       const spinner = ora(`setup ${chalk.bold(repoName)}...`).start();
       const tail: string[] = [];
@@ -1774,10 +1582,6 @@ class DenCLI {
         spinner.fail(
           `setup ${chalk.bold(repoName)} needs an interactive terminal`,
         );
-        // The hidden child is already dead (stall guard killed its process
-        // group) and setups run one at a time in the foreground, so the
-        // terminal is free. The confirm auto-declines after a timeout so an
-        // unattended pty can never hang `up` (the guarantee d64bacb made).
         const recovered = await recoverStalledSetup(
           repoName,
           repoPath,
@@ -1815,7 +1619,6 @@ class DenCLI {
     return failed;
   }
 
-  /** The workspace a command acts on: -w override, else the focused one. */
   private focusedWs(): string {
     return (
       process.env.DEN_WORKSPACE_OVERRIDE ??
@@ -1824,49 +1627,29 @@ class DenCLI {
     );
   }
 
-  // ── Environment manager: non-interactive commands ─────────────────────────
 
-  /** Run a named command (up/down/restart) on one or more service addresses. */
   private async runServicesCommand(
     addresses: string[],
     command: string,
     plan?: {
-      /** Pre-computed run order (from the derived graph) — skips manifest topo. */
       order: string[];
-      /** Hard deps to block on per address (derived), replacing manifest wait. */
       waitDepsFor?: (address: string) => string[];
-      /** Abort the whole flow on the first failure (derived `up`). */
       failFast?: boolean;
-      /** Skip ANY already-healthy node (derived `up` starts only what's down). */
       skipHealthyAll?: boolean;
     },
     opts?: {
       force?: boolean;
-      /**
-       * What the user named on the command line (repo or address). A remote
-       * service among them is refused with a non-zero exit; one reached only
-       * as part of a workspace or app run is said and skipped.
-       */
       named?: readonly string[];
-      /**
-       * `-n`/`--dry-run` (and `--plan` on this path): print what would run,
-       * in order, and run nothing. Read-only on every path.
-       */
       dryRun?: boolean;
-      /** `--plan`: a preview that would run nothing exits 1. */
       plan?: boolean;
     },
   ): Promise<void> {
-    // How long to show startup output before handing control back to the menu
-    // for detachable (long-running) commands like `up`.
     const DETACH_WINDOW_MS = 4000;
     const workspace =
       process.env.DEN_WORKSPACE_OVERRIDE ??
       getFocusedWorkspaceName() ??
       undefined;
     const force = opts?.force ?? false;
-    // Issue 277: a repo with no runtime of its own (one that runs nothing,
-    // a module, a library) has no command to run: said, never an error.
     if (!plan) {
       const none = this.noRuntimeRepos(workspace ? [workspace] : undefined);
       const repoOf = (a: string) => a.split("/")[0];
@@ -1887,7 +1670,6 @@ class DenCLI {
         if (addresses.length === 0) return;
       }
     }
-    // R13: why a remote service is not run here, or null.
     const remoteRefusal = (address: string): string | null => {
       const placed = resolveService(address, workspace);
       return placed
@@ -1904,8 +1686,6 @@ class DenCLI {
         : null;
     };
 
-    // Resolve dependency order. Derived mode supplies the order directly;
-    // otherwise topo-sort manifest depends_on (`down` → reverse).
     let ordered = addresses;
     if (plan) {
       ordered = plan.order;
@@ -1916,9 +1696,6 @@ class DenCLI {
         const startupOrder = ws
           ? resolveStartupOrder(addresses, catalog, ws.config, ws.name)
           : addresses;
-        // Only up pulls in dependencies (a service needs them to start).
-        // Down and restart act on what was named: its dependencies may be
-        // serving other running services.
         const namedOnly = (): string[] => {
           const kept = startupOrder.filter((a) => addresses.includes(a));
           return [...kept, ...addresses.filter((a) => !kept.includes(a))];
@@ -1943,20 +1720,16 @@ class DenCLI {
     }
 
     if (opts?.dryRun) {
-      // The same lookup a real run makes, so the dry run says what it does.
       const previews = ordered.map((a): ServiceCommandPreview => {
         const remote = remoteRefusal(a);
         if (!remote) {
           const p = previewServiceCommand(a, command, workspace);
-          // What up does first about a pre-dev.37 record or a held port.
           return (
             (command === "up" && p.kind === "run"
               ? previewUpSettle(a, workspace)
               : null) ?? p
           );
         }
-        // As the loop below: a named remote target fails, any other is
-        // said and skipped.
         return isNamedTarget(a, opts?.named ?? [])
           ? { kind: "error", address: a, note: remote }
           : {
@@ -1981,7 +1754,6 @@ class DenCLI {
           console.log(chalk.gray(`  ${p.note}`));
         if (p.kind === "error") console.log(chalk.red(`  ✗ ${p.note}`));
       }
-      // R16: key names only. A dry run never asks the secrets provider.
       for (const a of new Set(runs)) {
         const sec = previewServiceSecretEnv(a, command, workspace);
         if (!sec) continue;
@@ -2001,19 +1773,13 @@ class DenCLI {
       return;
     }
 
-    // Build a catalog + workspace reference once per run for readiness lookups.
     const catalog = readCatalog();
     const ws = getActiveWorkspace();
-    // Derived `up` treats every node as a dependency, so any already-healthy
-    // node may be skipped; otherwise only non-seed deps are skip-eligible.
     const seedAddresses = plan?.skipHealthyAll
       ? new Set<string>()
       : new Set(addresses);
     const runtime = resolveServiceRuntime(command);
 
-    // Fail-fast transparency: a partial abort intentionally leaves earlier
-    // nodes running (they're often useful for debugging the failure) — but we
-    // must SAY so, and post-detach service deaths must still trip fail-fast.
     const startedThisRun: string[] = [];
     const lateFailures = new Map<string, number>();
     const printPartialState = (): void => {
@@ -2027,8 +1793,6 @@ class DenCLI {
     };
 
     for (const address of ordered) {
-      // A previously-detached service that has since died non-zero defeats the
-      // point of continuing — its dependents will fail on a missing dep.
       if (plan?.failFast && lateFailures.size > 0) {
         const [failedAddr, code] = [...lateFailures.entries()][0];
         console.log(
@@ -2039,8 +1803,6 @@ class DenCLI {
         printPartialState();
         return;
       }
-      // R13: a remote service is never started or stopped from here. Said,
-      // not failed, so a workspace or app up/down carries on past it.
       const remote = remoteRefusal(address);
       if (remote) {
         if (isNamedTarget(address, opts?.named ?? [])) {
@@ -2057,28 +1819,21 @@ class DenCLI {
         const resolved = resolveService(address, workspace);
         if (resolved) {
           const health = await checkServiceHealth(resolved, "local");
-          // `conflict`: a shared stack namespace runs another checkout's
-          // project; the real up below refuses it, naming both.
           const claim =
             health.health === "ok" && workspace
               ? claimHealthyService(resolved, workspace, printNotice)
               : "untracked";
-          // Healthy, but another process answers on its port: said (above),
-          // never claimed, and nothing is started on top of it.
           if (health.health === "ok" && claim === "busy") {
             console.log(
               chalk.red(
                 `  ✗ ${chalk.bold(address)} not started: its port is in use by a process ${product().cli} won't adopt`,
               ),
             );
-            // A dependency only warns; the service you named failed.
             if (isNamedTarget(address, opts?.named ?? [])) process.exitCode = 1;
             this.upReport?.failed.push(address);
             continue;
           }
           if (health.health === "ok" && claim !== "conflict") {
-            // Skipping must not lose the refcount — this workspace is an owner
-            // of what's running, whether den tracked it or not.
             const suffix =
               claim === "adopted"
                 ? " (adopted its running containers)"
@@ -2096,7 +1851,6 @@ class DenCLI {
         }
       }
 
-      // Block on any `wait: true` deps before starting this service on up/restart.
       if ((command === "up" || command === "restart") && ws) {
         const waitDeps = plan?.waitDepsFor
           ? plan.waitDepsFor(address)
@@ -2152,8 +1906,6 @@ class DenCLI {
         }
       }
 
-      // R16: resolve the service's secret_env before anything spawns. A
-      // missing key fails this target; nothing starts with a partial set.
       const secrets = await prepareServiceSecretEnv(
         address,
         command,
@@ -2171,16 +1923,10 @@ class DenCLI {
         const spinner = ora(`${command} ${chalk.bold(address)}...`).start();
         let detachTimer: ReturnType<typeof setTimeout> | null = null;
         let settled = false;
-        // Keep the tail of the command's output. onLine only updates the
-        // transient spinner text, so on failure the actual reason (e.g.
-        // "could not read .den.yml in <path>") vanished with the spinner and
-        // the user saw a bare "exit 1" — which is exactly how a broken fresh
-        // checkout looked like an inexplicable mass failure.
         const lastLines: string[] = [];
         let result: ReturnType<typeof runServiceCommand> | null = null;
         let detachable = false;
         let interactive = false;
-        // A down that found nothing to stop is said as such, never as ✔.
         let downOutcome: DownOutcome | null = null;
 
         const settleFromClose = (exitCode: number): void => {
@@ -2188,7 +1934,6 @@ class DenCLI {
           settled = true;
           if (detachTimer) clearTimeout(detachTimer);
           if (interactive) {
-            // Reprint the result line after the interactive session ends.
             if (exitCode === 0) {
               console.log(chalk.green(`  ✓ ${command} ${chalk.bold(address)}`));
             } else {
@@ -2226,8 +1971,6 @@ class DenCLI {
           if (settled) return;
           settled = true;
 
-          // Detachable daemon mode returns a tail process for startup streaming.
-          // Stop that tail only; the service itself was already daemonized.
           const kill = (
             result?.proc as
               | { kill?: (signal?: NodeJS.Signals) => boolean }
@@ -2236,12 +1979,9 @@ class DenCLI {
           try {
             kill?.call(result?.proc, "SIGTERM");
           } catch {
-            /* best-effort tail cleanup */
+            /* empty */
           }
 
-          // The service process may have already died non-zero INSIDE the
-          // detach window (onServiceExit) — that's a start failure, not a
-          // background success.
           const lateExit = lateFailures.get(address);
           if (lateExit !== undefined) {
             spinner.fail(
@@ -2262,16 +2002,12 @@ class DenCLI {
           runtime,
           workspace,
           force: command === "down" ? force : false,
-          // Down fails when it cannot stop a service the user named; one
-          // reached as part of a workspace-wide down warns instead.
           explicit: isNamedTarget(address, opts?.named ?? []),
           onDownOutcome: (outcome) => {
             downOutcome = outcome;
           },
           secretEnv: secrets.secretEnv,
           onLine: (line) => {
-            // What Den decided about a record or a port is said, not
-            // only flashed in the spinner (0.3.0-dev.39).
             if (isNotice(line)) {
               spinner.clear();
               printNotice(line);
@@ -2287,9 +2023,6 @@ class DenCLI {
           onClose: (exitCode) => {
             settleFromClose(exitCode);
           },
-          // Daemon mode settles via the detach timer + tail close — never the
-          // service's real exit. Record non-zero service deaths so a failure
-          // inside OR after the detach window still trips fail-fast.
           onServiceExit: (exitCode) => {
             if (exitCode !== 0 && (command === "up" || command === "restart")) {
               lateFailures.set(address, exitCode);
@@ -2302,7 +2035,6 @@ class DenCLI {
         interactive = result.interactive;
 
         if (interactive) {
-          // HITL — suspend the spinner immediately so the TTY is clean for user input.
           spinner.stop();
           console.log(
             chalk.cyan(
@@ -2310,19 +2042,14 @@ class DenCLI {
             ),
           );
           console.log(chalk.gray("  " + "─".repeat(60)));
-          return; // onClose drives resolve()
+          return;
         }
 
-        // Only use the detach timer for long-running startup commands.
-        // `down` and all other teardown commands must run to completion before
-        // moving to the next service — concurrent Docker teardowns conflict.
         if (detachable && (command === "up" || command === "restart")) {
           detachTimer = setTimeout(settleAsBackground, DETACH_WINDOW_MS);
         }
       });
 
-      // Any target that failed makes the whole command fail (scripts and
-      // agents read the exit code).
       if (!started) process.exitCode = 1;
       if (command === "up")
         this.upReport?.[started ? "started" : "failed"].push(address);
@@ -2340,8 +2067,6 @@ class DenCLI {
       }
     }
 
-    // Post-run sweep: even without fail-fast, surface services that detached
-    // "successfully" but whose process has since exited non-zero.
     if (lateFailures.size > 0) {
       for (const [addr, code] of lateFailures) {
         if (startedThisRun.includes(addr)) {
@@ -2373,35 +2098,22 @@ class DenCLI {
     }
 
     if (command === "down") {
-      // Down stops everything in the workspace — auto-start only governs the
-      // STARTING half of workspace-wide ops.
       return getWorkspaceServices().map((s) => s.address);
     }
-    // up/restart with no resolvable target: nothing to start implicitly.
     return [];
   }
 
-  /** Repo-system name for the current working directory, if any. */
   private cwdSeedRepo(): string | undefined {
     const root = findInvocationRepoRoot();
     return root ? nodePath.basename(root) : undefined;
   }
 
-  /**
-   * Resolve a derive seed: an explicit known-repo arg, else the cwd repo if it
-   * is a known repo. Returns undefined (no logging) when neither applies — the
-   * caller then falls back to the legacy manifest path.
-   */
   private derivedSeed(seedArg: string | undefined): string | undefined {
     const knownRepos = loadAliasResolver().knownRepos;
     const seed = seedArg ?? this.cwdSeedRepo();
     return seed && knownRepos.has(seed) ? seed : undefined;
   }
 
-  /**
-   * `up --plan`'s clone half (ORG-1a): each repo's org and the URL a missing
-   * managed clone would come from. Read-only, like the rest of the plan.
-   */
   private renderUpClonePlan(repos: readonly string[]): void {
     const ws = getActiveWorkspace();
     if (!ws) return;
@@ -2417,7 +2129,6 @@ class DenCLI {
     console.log();
   }
 
-  /** Render the read-only `den up --plan` view: per-node command + flags. */
   private renderUpPlan(nodes: NodePlan[]): void {
     const tag = (n: NodePlan): string => {
       const parts: string[] = [];
@@ -2465,7 +2176,6 @@ class DenCLI {
     );
   }
 
-  /** Bring up the seed repo's derived dependency closure (hard-ordered, fail-fast). */
   private async runDerivedUp(
     seed: string,
     include: boolean,
@@ -2475,9 +2185,6 @@ class DenCLI {
   ): Promise<void> {
     const named = [seed];
     const full = deriveGraph({ scope: "all" });
-    // Same positional closure the web "up with deps" uses: everything the seed
-    // sits ON TOP OF, never anything above it. Keeps the two entry points from
-    // drifting — see startClosure.
     const derived = deriveStartTargets(full, seed, include);
     const { graph } = derived;
     const rawOrder = this.runtimeOnly(derived.order, "started");
@@ -2490,10 +2197,6 @@ class DenCLI {
       if (plan) process.exitCode = 1;
       return;
     }
-    // Systems the user toggled to auto-start OFF in this workspace are not
-    // started by a workspace-wide up — only when one IS the seed (you ran
-    // `den up` from that repo / named it). They still appear in `--plan`,
-    // flagged.
     const noAutostartSet = this.noAutostartSet();
     const order = rawOrder.filter((n) => n === seed || !noAutostartSet.has(n));
     const skippedOff = rawOrder.filter(
@@ -2513,7 +2216,6 @@ class DenCLI {
         ),
       );
     }
-    // Retired config key — the toggle moved to per-workspace `autostart`.
     const staleOptional = (
       readDenConfig().graph as { optional?: string[] } | undefined
     )?.optional;
@@ -2524,9 +2226,6 @@ class DenCLI {
         ),
       );
     }
-    // `--plan`: surface the discovered+classified plan and stop. Same discovery
-    // as a real `up`; just doesn't execute. Shows the FULL set with auto-start-
-    // off flagged so you can see what would be skipped and why.
     if (plan) {
       this.renderUpPlan(
         buildUpPlan(graph, rawOrder, { noAutostart: noAutostartSet }),
@@ -2534,8 +2233,6 @@ class DenCLI {
       this.renderUpClonePlan(rawOrder);
       return;
     }
-    // A repo with no up of its own starts its services, one with no up at
-    // all is skipped: the decision `up -a` makes (resolveUpTargets).
     const targets = new Set(include ? [seed] : []);
     if (dryRun) {
       const up = this.upTargets(order, targets, graph);
@@ -2547,16 +2244,8 @@ class DenCLI {
       );
       return;
     }
-    // Check the secrets backend first so any first-clone `make setup` (and the up
-    // commands) have developer secrets available.
     preflightSecrets();
-    // `--pull`: fast-forward existing managed clones in the start set
-    // before bringing them up (dev-managed checkouts are never touched).
     if (pull) this.pullManagedClonesFor(order);
-    // Bring the start-set's managed clones on disk AND set them up (hidden,
-    // non-interactive) before running their `make up` — a managed repo that's
-    // configured but not cloned would otherwise fail with "could not read
-    // .den.yml". Fail-fast if any clone or setup fails.
     const failedClones = await this.ensureManagedClonesFor(order);
     if (failedClones.length > 0) {
       console.log(
@@ -2585,11 +2274,6 @@ class DenCLI {
     );
   }
 
-  /**
-   * The start order `up` runs (`up <repo>` and `up -a` alike): a repo with
-   * no up of its own replaced by its services' ups, one with no up at all
-   * skipped (resolveUpTargets), said as it decides.
-   */
   private upTargets(
     order: string[],
     targets: ReadonlySet<string>,
@@ -2600,7 +2284,6 @@ class DenCLI {
     return up;
   }
 
-  /** What resolveUpTargets decided, in `up`'s words. */
   private sayUpTargets(up: UpTargets): void {
     for (const [repo, addrs] of up.expanded)
       console.log(
@@ -2616,12 +2299,6 @@ class DenCLI {
       );
   }
 
-  /**
-   * Stop the seed repo and the dependencies it was started with — the same
-   * closure `den up <seed>` brings up, torn down in reverse (seed first,
-   * foundations last), so the two halves of the pair operate on one set. Matches
-   * the web card's "down with deps".
-   */
   private async runDerivedDown(
     seed: string,
     dryRun: boolean,
@@ -2629,22 +2306,13 @@ class DenCLI {
     withDeps = false,
   ): Promise<void> {
     const full = deriveGraph({ scope: "all" });
-    // Only the named repo, unless --with-deps: what it sits on may be
-    // serving other running systems (the same rule as a named service).
     const upOrder = this.runtimeOnly(
       withDeps ? deriveStartTargets(full, seed).order : [seed],
       "stopped",
     );
     if (upOrder.length === 0) return;
-    // Down stops EVERYTHING in the closure — the auto-start toggle only governs
-    // the starting half ("quiet my machine" quiets all of them).
     const order = [...upOrder].reverse();
-    // Stopping shared foundations can break systems OUTSIDE the closure that are
-    // still running on them. Name them rather than letting them fall over
-    // silently.
     const inClosure = new Set(order);
-    // Only what really stops here puts dependents at risk: a remote service
-    // is refused (R13), so it stops nothing.
     const stopsHere = new Set(order.filter((a) => !this.isRemote(a, "down")));
     const atRisk = [
       ...new Set(
@@ -2690,7 +2358,6 @@ class DenCLI {
     );
   }
 
-  /** Whether `address` runs remotely, so `command` is refused here (R13). */
   private isRemote(address: string, command: string): boolean {
     const placed = resolveService(address);
     return (
@@ -2708,10 +2375,6 @@ class DenCLI {
     );
   }
 
-  /**
-   * Workspace repos with no runtime (modules, libraries, repos that run
-   * nothing) → why.
-   */
   private noRuntimeRepos(workspaces?: string[]): Map<string, string> {
     const out = new Map<string, string>();
     for (const ws of workspaces ?? [undefined])
@@ -2722,18 +2385,15 @@ class DenCLI {
     return out;
   }
 
-  /** "project <name>" for the focused one (`-w` too), else "this project". */
   private static projectLabel(): string {
     const name = getActiveWorkspace()?.name;
     return name ? `project ${name}` : "this project";
   }
 
-  /** "cfg (runs nothing), sdk (library)": repos with no runtime, and why. */
   private static noRuntimeList(none: Map<string, string>): string {
     return [...none].map(([r, why]) => `${r} (${why})`).join(", ");
   }
 
-  /** Drop modules/libraries from a start/stop order, saying so once. */
   private runtimeOnly(order: string[], verb: "started" | "stopped"): string[] {
     const none = this.noRuntimeRepos();
     const skipped = order.filter((r) => none.has(r));
@@ -2748,16 +2408,10 @@ class DenCLI {
     return order.filter((r) => !none.has(r));
   }
 
-  /**
-   * Every repo in the active workspace, sorted by the full derived up order —
-   * the CLI counterpart of the web UI's master Up/Down buttons. cwd-agnostic.
-   * Returns null when there is no active workspace (or it has no services).
-   */
   private allWorkspaceOrder(only?: Set<string>): {
     rawOrder: string[];
     graph: DerivedGraph;
   } | null {
-    // Modules and libraries ship inside another repo's runtime: never started.
     const services = getWorkspaceServices().filter(
       (s) => (!only || only.has(s.repoName)) && repoHasRuntime(s.repoPath),
     );
@@ -2781,14 +2435,11 @@ class DenCLI {
   ): Promise<void> {
     const target = this.allWorkspaceOrder(only);
     if (!target) {
-      // Issue 277: repos that run nothing are not a failure to start.
       const none = new Map(
         [...this.noRuntimeRepos()].filter(([r]) => !only || only.has(r)),
       );
       for (const [repo, why] of none)
         this.upReport?.noRuntime.push({ repo, why });
-      // Issue 300: the project by its name; under `up -w` it may not be
-      // active yet (a dry run never makes it so).
       const ws = DenCLI.projectLabel();
       console.log(
         chalk.yellow(
@@ -2805,9 +2456,6 @@ class DenCLI {
     const skippedOff = rawOrder.filter((n) => noAutostartSet.has(n));
     const candidates = rawOrder.filter((n) => !noAutostartSet.has(n));
 
-    // plan / --dry-run are read-only and must run BEFORE the bootstrap below.
-    // With clones missing the true order can't be known yet, so dry-run shows
-    // the candidate set.
     if (plan) {
       this.renderUpPlan(
         buildUpPlan(graph, rawOrder, { noAutostart: noAutostartSet }),
@@ -2839,11 +2487,6 @@ class DenCLI {
       return;
     }
 
-    // Bootstrap FIRST. The no-up filter below reads manifests, and a fresh
-    // workspace has no clones to read — filtering first turned `up -a` into
-    // "Nothing to start" on exactly the machine that needed it most. Starting
-    // everything IS the stated intent, and managed repos are den's
-    // to materialise: clone + setup happen implicitly, no separate command.
     preflightSecrets();
     if (pull) this.pullManagedClonesFor(candidates);
     const failedClones = await this.ensureManagedClonesFor(candidates);
@@ -2856,13 +2499,6 @@ class DenCLI {
       return;
     }
 
-    // Like the web master ▶ Up: a system with no runnable local `up` command
-    // is skipped, not fatal. `-a` starts independent peers — one unrunnable
-    // repo must not strand the rest (runServiceCommand exits 1 on a missing
-    // command, and a fail-fast would turn that into a full abort). Now that
-    // clones exist, the manifest lookup is meaningful. A repo with no up of
-    // its own but per-service ups starts those services: the same decision
-    // `up <repo>` makes for a dependency (upTargets).
     const up = resolveUpTargets(candidates, this.focusedWs(), {
       targets: new Set(candidates),
       graph,
@@ -2888,16 +2524,9 @@ class DenCLI {
       console.log(chalk.yellow("  Nothing to start.\n"));
       return;
     }
-    // Preflight, pull and clones+setup already ran above, before the manifest
-    // filter. From here: the ordered start with hard-dep gating and
-    // healthy-skip. Unlike runDerivedUp there is NO failFast on the start
-    // loop: `-a`'s systems are independent peers — one failure must not
-    // strand the rest (the web master button continues too).
     const repoSet = new Set(systems);
     await this.runServicesCommand(order, "up", {
       order,
-      // Hard deps outside the workspace can't be waited on — filter to the set
-      // we are actually starting.
       waitDepsFor: (address) =>
         up.depsAs(
           hardDepsOf(graph, repoOfAddress(address)).filter((dep) =>
@@ -2922,11 +2551,6 @@ class DenCLI {
       );
       return;
     }
-    // Reverse of the up order. Includes auto-start-off systems — the toggle
-    // only governs starting ("quiet my machine" quiets all of them). Unlike
-    // the web master Down, there is NO already-stopped skip here: every down
-    // script runs (down on a stopped service is a cheap no-op), so systems
-    // invisible to the container/health checks still get stopped.
     const order = [...target.rawOrder].reverse();
     console.log(
       chalk.cyan(
@@ -2939,8 +2563,6 @@ class DenCLI {
       return;
     }
     await this.runServicesCommand(order, "down", { order }, { force });
-    // Records no workspace reaches: -a stops every workspace's services,
-    // not these. Said, and left alone (0.3.0-dev.39, a consumer's finding).
     if (!only)
       for (const d of daemonsOutsideWorkspaces())
         printNotice(
@@ -2961,7 +2583,6 @@ class DenCLI {
     );
     console.log();
     console.log(chalk.bold("  Flags:"));
-    // Two spaces at least between a flag and its text, a long one too.
     const row = (f: string, d: string) =>
       console.log(
         `    ${chalk.cyan(f.padEnd(Math.max(20, f.length + 2)))}${d}`,
@@ -3055,9 +2676,7 @@ class DenCLI {
     console.log();
   }
 
-  /** Help for `<command> -h`: dedicated renderer for flag-heavy commands, else the table. */
   private printCommandHelp(command: string, sub?: string): void {
-    // `workspace <sub> --help`: that subcommand only.
     const wsSub =
       command === "workspace"
         ? WORKSPACE_SUBCOMMANDS.find((c) => c.name === sub)
@@ -3079,7 +2698,7 @@ class DenCLI {
       case `use-managed`:
         return this.printUseModeHelp("managed");
       case "web":
-        return displayWebHelp(); // its own detailed actions/options help
+        return displayWebHelp();
     }
     const entry = COMMAND_HELP[command === "applications" ? "apps" : command];
     if (!entry) {
@@ -3096,21 +2715,11 @@ class DenCLI {
     console.log();
   }
 
-  /**
-   * Seed (or reset) the blueprint's workspaces from the committed config:
-   * `defaults.workspace` fills `default`; `defaults.workspaces` creates each
-   * named workspace, activates them all and focuses the marked one. All
-   * repos managed. Prints clear guidance and, on a TTY, asks first.
-   * `reason: "auto"` is the one-time offer on a genuine fresh setup (TTY
-   * only: see ensureWorkspaceSeeded); `reason: "init"` is the explicit
-   * `<cli> workspace seed` / `<cli> init` in the root. Returns true if seeded.
-   */
   private async seedDefaultWorkspaceFlow(
     reason: "auto" | "init",
     reset = false,
     via: "init" | "workspace seed" = "workspace seed",
   ): Promise<boolean> {
-    // Issue 989: an agent's --reset is refused before anything.
     const early = seedResetRefusal({ reset, willReset: false, via });
     if (early) {
       console.error(chalk.red(`\n  ❌ ${early}.\n`));
@@ -3129,7 +2738,6 @@ class DenCLI {
       return false;
     }
     const multi = isMultiBlueprint();
-    // A repeat seed: say so, and touch nothing.
     if (blueprintAlreadySeeded()) {
       console.log(
         chalk.green(
@@ -3141,7 +2749,6 @@ class DenCLI {
       return false;
     }
     const willReset = defaultWorkspaceHasServices();
-    // Issue 989: nor may an agent reset by the prompt, terminal or not.
     const byPrompt = seedResetRefusal({ reset, willReset, via });
     if (byPrompt) {
       console.error(chalk.red(`\n  ❌ ${byPrompt}.\n`));
@@ -3149,9 +2756,6 @@ class DenCLI {
       return false;
     }
     const interactive = !!(process.stdin.isTTY && process.stdout.isTTY);
-    // A reset replaces every entry, dev-managed checkouts included. On a TTY
-    // the user is asked (default No); without one there is nobody to ask, so
-    // only an explicit --reset may do it (SEED-0).
     if (willReset && !interactive && !reset) {
       const what = multi ? "the blueprint's projects" : "the default project";
       console.error(
@@ -3193,7 +2797,7 @@ class DenCLI {
       const ok = await cliPrompts.confirm(question, !willReset);
       if (!ok) {
         if (reason === "auto") {
-          markDefaultWorkspaceDeclined(); // don't ask again
+          markDefaultWorkspaceDeclined();
           console.log(
             chalk.gray(
               `  Skipped — run \`${product().cli} workspace seed\` to set it up later.\n`,
@@ -3206,8 +2810,6 @@ class DenCLI {
       }
     }
 
-    // Issue 1182: a reset goes through the running server (a person's,
-    // audited); with none listening the CLI resets as before.
     if (willReset) {
       const via = await seedResetViaServer(personServerFor());
       if (via.kind === "refused") {
@@ -3246,13 +2848,6 @@ class DenCLI {
     return true;
   }
 
-  /**
-   * On a genuine fresh setup (nothing but an empty, never-seeded `default`),
-   * offer to seed from the blueprint: on a TTY, ask; otherwise print a
-   * one-line hint and change nothing. Afterwards keep a lone `default`
-   * converged on the blueprint (repos added to defaults later join it
-   * managed); never once the user has other workspaces.
-   */
   private async ensureWorkspaceSeeded(): Promise<void> {
     if (defaultWorkspaceNeedsSeeding()) {
       if (process.stdin.isTTY && process.stdout.isTTY) {
@@ -3275,12 +2870,6 @@ class DenCLI {
     }
   }
 
-  /**
-   * With no `-w`: the workspace the named services are in, when it isn't
-   * the focus (target-workspace.ts), set as this run's workspace. False
-   * (exit 1, said why) when a name is in no active workspace, in several,
-   * or the names are in different ones.
-   */
   private pickTargetWorkspace(command: string, args: string[]): boolean {
     if (process.env.DEN_WORKSPACE_OVERRIDE) return true;
     const terminator = args.indexOf("--");
@@ -3288,10 +2877,10 @@ class DenCLI {
     let rest: string[];
     try {
       const taken = takeAppFlag(own);
-      if (taken.app) return true; // -A names an application, not services
+      if (taken.app) return true;
       rest = taken.rest;
     } catch {
-      return true; // the command itself reports a bad -A
+      return true;
     }
     const names = rest.filter((a) => !a.startsWith("-"));
     const r = resolveTargetWorkspace(names, product().cli, command);
@@ -3313,8 +2902,6 @@ class DenCLI {
 
   private async cmdServiceUp(args: string[]): Promise<void> {
     if (!this.pickTargetWorkspace("up", args)) return;
-    // Tokens after a `--` terminator belong to a child command — they must
-    // never be read as up's own flags (`den up -- -a` is NOT `up -a`).
     const terminator = args.indexOf("--");
     await this.ensureWorkspaceSeeded();
     const { app, rest } = takeAppFlag(
@@ -3324,15 +2911,12 @@ class DenCLI {
     const dryRun = ownArgs.includes("--dry-run") || ownArgs.includes("-n");
     const plan = ownArgs.includes("--plan");
     const pull = ownArgs.includes("--pull");
-    // `-A <app>`: every repo in that application, in derived order (like -a, scoped).
     if (app) {
       await this.runAllUp(dryRun, plan, pull, focusedAppRepos(app));
       return;
     }
     const seedArg = ownArgs.find((a) => !a.startsWith("-"));
 
-    // `-a`/`--all`: the whole active workspace in derived order, regardless of
-    // cwd — the CLI twin of the web UI's master ▶ Up button.
     if (ownArgs.includes("-a") || ownArgs.includes("--all")) {
       const conflicting = [
         "-x",
@@ -3360,17 +2944,11 @@ class DenCLI {
       return;
     }
 
-    // Default: derive the dependency closure from the cwd repo (or an explicit
-    // known-repo arg) and bring it up. Falls back to the legacy manifest path
-    // when there is no known seed (explicit service address, or run outside a
-    // known repo) or when --manifest/--no-derive is passed.
     const forceManifest =
       ownArgs.includes("--manifest") || ownArgs.includes("--no-derive");
     const seed = forceManifest ? undefined : this.derivedSeed(seedArg);
 
     if (seed) {
-      // Default now INCLUDES the current/seed repo; `-x`/`--exclude` starts only
-      // its dependencies (the previous default).
       const include = !(
         ownArgs.includes("-x") || ownArgs.includes("--exclude")
       );
@@ -3384,13 +2962,6 @@ class DenCLI {
     );
   }
 
-  /**
-   * `up --json` (ON-2): up as it always runs, its log on stderr, then one
-   * JSON object on stdout: each service it touched, what happened to it
-   * (started, already-running, failed, skipped) and its health once started
-   * (a started service with a health check is waited on, up to 30s). Safe to
-   * re-run: a healthy service is already-running. Every failure names a fix.
-   */
   private async cmdServiceUpJson(args: string[]): Promise<number> {
     const report: UpReport = {
       started: [],
@@ -3469,7 +3040,6 @@ class DenCLI {
         !failedExit &&
         report.failed.length === 0 &&
         unhealthy.length === 0 &&
-        // Issue 277: a repo with nothing to start was asked for and is fine.
         (touched.length > 0 || report.noRuntime.length > 0),
       workspace: workspace ?? null,
       ...(this.upActivated ? { activated: this.upActivated } : {}),
@@ -3501,11 +3071,6 @@ class DenCLI {
     return out.ok ? 0 : 1;
   }
 
-  /**
-   * `down --json`: down as it always runs, its log on stderr, then one JSON
-   * object on stdout, `{ ok, workspace, services, all? }`. Safe to re-run:
-   * stopping what is already stopped is ok. A failure names a fix.
-   */
   private async cmdServiceDownJson(args: string[]): Promise<number> {
     const bin = fs.existsSync(
       nodePath.join(getDistRoot(), "bin", product().cli),
@@ -3526,7 +3091,6 @@ class DenCLI {
     const terminator = args.indexOf("--");
     const own = terminator === -1 ? args : args.slice(0, terminator);
     const all = own.includes("-a") || own.includes("--all");
-    // Issue 277: a repo with no runtime had nothing to stop: said apart.
     const none = this.noRuntimeRepos();
     const named = own.filter((a) => !a.startsWith("-"));
     const noRuntime = named
@@ -3548,11 +3112,6 @@ class DenCLI {
     return out.ok ? 0 : 1;
   }
 
-  /**
-   * `web down --json`: the web server stopped as usual (its log on stderr),
-   * then `{ ok, url, port, running: false, stopped }` once nothing answers
-   * (up to 10s). `stopped` is false when it wasn't running: re-running is ok.
-   */
   private async cmdWebDownJson(args: string[]): Promise<number> {
     const { parseWebCommandArgs, webProbeTarget } =
       await import("./web-command.js");
@@ -3573,8 +3132,6 @@ class DenCLI {
       });
       return 2;
     }
-    // Where the server binds (127.0.0.1 by default), not "localhost":
-    // that resolves to ::1 first, and another listener there answers.
     const url = `http://${webProbeTarget(process.env.DEN_BIND_HOST, port).hostHeader}`;
     const was = (await probeWebServer(url)).kind === "up";
     let error: string | undefined;
@@ -3591,12 +3148,9 @@ class DenCLI {
       probe = await probeWebServer(url);
     }
     const running = probe.kind === "up";
-    // After an error (a lookup that never answered, say), whether it still
-    // runs is unknown unless it answers: null, and never "stopped"
-    // (0.4.29-dev.2's gate).
     const out: Record<string, unknown> = {
       ok: !error && !running,
-      url: readWebUrl()?.url ?? null, // D80: the address, never loopback
+      url: readWebUrl()?.url ?? null,
       port,
       running: error && !running ? null : running,
       stopped: !error && was && !running,
@@ -3609,11 +3163,6 @@ class DenCLI {
     return out.ok ? 0 : 1;
   }
 
-  /**
-   * `web up|restart --json` (ON-2): the web server started as usual (its
-   * log on stderr), then `{ ok, url, port, version? }` once it answers
-   * (up to 30s), so an agent hands back the right URL.
-   */
   private async cmdWebUpJson(args: string[]): Promise<number> {
     const { parseWebCommandArgs, webProbeTarget } =
       await import("./web-command.js");
@@ -3634,8 +3183,6 @@ class DenCLI {
       });
       return 2;
     }
-    // Where the server binds (127.0.0.1 by default), not "localhost":
-    // that resolves to ::1 first, and another listener there answers.
     const url = `http://${webProbeTarget(process.env.DEN_BIND_HOST, port).hostHeader}`;
     let error: string | undefined;
     try {
@@ -3651,10 +3198,6 @@ class DenCLI {
       await new Promise((r) => setTimeout(r, 500));
       probe = await probeWebServer(url);
     }
-    // A server answering is not enough: `restart` that failed to stop the
-    // old one leaves it answering (0.4.29-dev.2's gate). The error wins.
-    // D80: the address people open (web.url); null, with how to set it,
-    // when it isn't set. Never the loopback one the probe used.
     const address = readWebUrl();
     const out: Record<string, unknown> = {
       ok: !error && probe.kind === "up",
@@ -3679,15 +3222,11 @@ class DenCLI {
     return out.ok ? 0 : 1;
   }
 
-  /** Legacy: start the given services via manifest depends_on. */
   private async cmdServiceUpManifest(
     addresses: string[],
     dryRun = false,
     plan = false,
   ): Promise<void> {
-    // Resolve targets BEFORE the secrets preflight — otherwise running
-    // `den up` from a non-service dir (e.g. the den repo root) triggers
-    // an interactive sign-in just to print "nothing to do".
     const targets =
       addresses.length > 0 ? addresses : this.resolveNoArgServiceTargets("up");
     if (targets.length === 0) {
@@ -3703,8 +3242,6 @@ class DenCLI {
             ),
         );
       } else if (process.env.DEN_WORKSPACE_OVERRIDE) {
-        // `up -w <ws>` with nothing to start: -w picks the workspace, not
-        // what in it to start. A usage error, not an empty plan.
         console.error(
           chalk.red(
             `\n  ${upNeedsTarget(product().cli, process.env.DEN_WORKSPACE_OVERRIDE, plan)}\n`,
@@ -3719,7 +3256,6 @@ class DenCLI {
           ),
         );
       }
-      // A plan that resolves nothing is a failed plan (scripts check it).
       if (plan) process.exitCode = 1;
       return;
     }
@@ -3733,9 +3269,6 @@ class DenCLI {
 
   private async cmdServiceDown(args: string[]): Promise<void> {
     if (!this.pickTargetWorkspace("down", args)) return;
-    // Tokens after a `--` terminator belong to a child command — they must
-    // never be read as down's own flags (`den down -- -a` must NOT tear
-    // down the whole workspace).
     const terminator = args.indexOf("--");
     const { app, rest } = takeAppFlag(
       terminator === -1 ? args : args.slice(0, terminator),
@@ -3748,9 +3281,6 @@ class DenCLI {
       return;
     }
 
-    // `-a`/`--all`: stop every workspace system in reverse derived order,
-    // regardless of cwd — the CLI twin of the web UI's master ⏹ Down button
-    // (minus its already-stopped skip: every down script runs).
     if (ownArgs.includes("-a") || ownArgs.includes("--all")) {
       const conflicting = ["--manifest", "--no-derive"].filter((f) =>
         ownArgs.includes(f),
@@ -3813,8 +3343,6 @@ class DenCLI {
       await this.runServicesCommand(order, "restart", undefined, { dryRun });
       return;
     }
-    // Drop flag tokens so a bare `den restart --foo` doesn't treat the flag
-    // as a service address (matches cmdServiceUp/cmdServiceDown).
     const filtered = canonicalTargets(args.filter((a) => !a.startsWith("-")));
     const addresses =
       filtered.length > 0
@@ -3826,7 +3354,6 @@ class DenCLI {
     });
   }
 
-  /** Service address with a ⏸ marker when the repo is auto-start off. */
   private labelWithAutostart(
     address: string,
     noAutostart: Set<string>,
@@ -3837,7 +3364,6 @@ class DenCLI {
       : base;
   }
 
-  /** Repos with auto-start toggled off in the active workspace. */
   private noAutostartSet(): Set<string> {
     const ws = getActiveWorkspace();
     if (!ws) return new Set();
@@ -3847,8 +3373,6 @@ class DenCLI {
   private async cmdServiceStatus(argv: string[] = []): Promise<void> {
     await this.ensureWorkspaceSeeded();
     const { app, rest: appRest } = takeAppFlag(argv);
-    // The view scope (as the web UI's): every active workspace by default,
-    // or `--scope <workspace>` for one. A view only: focus is unchanged.
     const scoped = takeScopeFlag(appRest);
     const args = scoped.rest;
     const scopeArg =
@@ -3863,7 +3387,6 @@ class DenCLI {
       );
       process.exit(1);
     }
-    // `-w <workspace>` still means that workspace only (active or not).
     const named = process.env.DEN_WORKSPACE_OVERRIDE
       ? getActiveWorkspace()
       : null;
@@ -3876,7 +3399,6 @@ class DenCLI {
             focus: named.name,
           }
         : scopeView(scopeArg?.ok ? scopeArg.value : undefined);
-    // Issue 291: `status <repo>…` answers for those repos only.
     const repoArgs = canonicalTargets(args.filter((a) => !a.startsWith("-")));
     const namedRepos = new Set(repoArgs.map((a) => parseAddress(a).repoName));
     if (namedRepos.size > 0) {
@@ -3913,19 +3435,13 @@ class DenCLI {
         view.workspaces.filter((w) => w.config),
       )
     ).filter((h) => !only || only.has(h.repoName));
-    // One row per repo, rolled up from every checked service by the rule the
-    // web UI's header and graph use: entry down → down, another checked
-    // service down → degraded; unchecked services never count.
     const rolled = verbose ? raw : rollupRepoHealth(raw);
-    // Order top-down like the graph: entry repo first (shop-web) … foundation
-    // last (infra-stack), subsystems grouped under their repo.
     const order = orderForDown(deriveGraph({ scope: "all" }));
     const results = sortByRepoOrder(rolled, order);
     spinner.stop();
     const noAutostart = this.noAutostartSet();
 
     if (results.length === 0) {
-      // Issue 277: repos that run nothing have nothing to check.
       const none = new Map(
         [...this.noRuntimeRepos(view.workspaces.map((w) => w.name))].filter(
           ([r]) => !only || only.has(r),
@@ -4032,7 +3548,6 @@ class DenCLI {
       process.exit(1);
     }
 
-    // Issue 277: a repo with no runtime has no service logs to show.
     const why = noRuntimeReason(resolved.repoPath);
     if (why) {
       console.log(
@@ -4043,9 +3558,6 @@ class DenCLI {
       return;
     }
 
-    // The canonical run-state test (same as the web down-skip and log search):
-    // container check first (cheap, host-truth), health probe as the fallback
-    // for host-run processes with no container.
     const running =
       hasRunningOpctlContainers(resolved) ||
       (await checkServiceHealth(resolved, "local")).health === "ok";
@@ -4073,16 +3585,11 @@ class DenCLI {
       );
       if (!start) {
         console.log(chalk.gray("\n  Nothing to tail.\n"));
-        // inquirer holds stdin open after a prompt — exit explicitly.
         process.exit(0);
       }
       await this.cmdServiceUp([target.target]);
       justStarted = true;
 
-      // `up` detaches after ~4s with no success signal. Re-resolve (a first
-      // clone can correct a bare repo's subsystem to the manifest entrypoint)
-      // and wait for readiness so we tail what actually started — fail-open
-      // when the service has no health check.
       resolved = resolveService(target.target) ?? resolved;
       const addr = resolved.address;
       const spinner = ora(`Waiting for ${addr} to become ready...`).start();
@@ -4139,7 +3646,7 @@ class DenCLI {
       try {
         cmds = Object.keys(localCommandsFor(r, this.focusedWs()));
       } catch {
-        /* ignore */
+        /* empty */
       }
 
       const placed = placementSuffix({
@@ -4153,7 +3660,6 @@ class DenCLI {
           ? chalk.blue("dev-managed")
           : chalk.magenta("managed"),
         healthStr,
-        // A remote service's commands are never run from here.
         placed ? chalk.gray("—") : cmds.join(", "),
       ]);
     }
@@ -4185,9 +3691,6 @@ class DenCLI {
       (a, i) =>
         !a.startsWith("-") && !/^--(name|gh|org)$/.test(args[i - 1] ?? ""),
     );
-    // Without a path, register prompts: with no terminal (stdin closed or
-    // piped, where readline would throw ERR_USE_AFTER_CLOSE mid-prompt), say
-    // how to name one. Usage error: exit 2.
     if (!repoPathArg && !process.stdin.isTTY) {
       process.stderr.write(
         `register needs a terminal (stdin is not a TTY); without one: ` +
@@ -4224,12 +3727,6 @@ class DenCLI {
     }
   }
 
-  /**
-   * `relocate <repo> <path>`: a checkout moved on disk. Rewrites the path of
-   * every dev-managed entry for <repo> (bare and `<repo>/<svc>` addresses) in
-   * every workspace, or only the `-w` one. Managed entries are Den's own
-   * clones and are left alone. Focus and the active set never change.
-   */
   private async cmdRelocate(args: string[]): Promise<void> {
     const usage = `${product().cli} relocate <repo> <path> [--dry-run] [--force] [-w <project>]`;
     if (args.includes("-h") || args.includes("--help")) {
@@ -4286,8 +3783,6 @@ class DenCLI {
       return;
     }
 
-    // The new path must hold this repo: its manifest name and GitHub remote,
-    // when present, must agree with the repo and its catalog entry.
     const manifest = readManifest(newPath);
     const leaf = repoName.split("/").pop() ?? repoName;
     if (
@@ -4313,8 +3808,6 @@ class DenCLI {
       );
       return;
     }
-    // Not contradicting is not enough: an empty or unrelated folder has no
-    // manifest and no remote. Something must say this is the repo.
     const identified =
       manifest?.name === repoName ||
       manifest?.name === leaf ||
@@ -4374,7 +3867,6 @@ class DenCLI {
     console.log();
   }
 
-  /** Non-interactive `register <path>`: a dev-managed entry in the focused (or -w) workspace. */
   private async registerPath(
     ws: {
       name: string;
@@ -4407,7 +3899,6 @@ class DenCLI {
     );
   }
 
-  /** Register a local checkout as a linked service in the active workspace. */
   private async registerLinked(ws: {
     name: string;
     config: import("../../shared/types/index.js").WorkspaceConfig;
@@ -4422,11 +3913,8 @@ class DenCLI {
     }
 
     const manifest = readManifest(repoPath);
-    // Use the path relative to repos root as the catalog key so that repos in
-    // project subdirectories get unique, path-based keys (e.g. "projectA/serviceA").
     const repoName = nodePath.relative(getReposRoot(), repoPath);
 
-    // Auto-detect GH slug from git remote; fall back to asking
     let ghSlug: string;
     const coords = getGitHubCoords(repoPath);
     if (coords) {
@@ -4449,11 +3937,6 @@ class DenCLI {
     );
   }
 
-  /**
-   * List an org's repos via `gh`, let the user pick one + branch → managed
-   * service. The org is `--org <id>`, else the focused workspace's resolved
-   * org (ORG-1a). Never Den's own checkout or remote (SEC-0).
-   */
   private async registerManaged(
     ws: {
       name: string;
@@ -4520,8 +4003,6 @@ class DenCLI {
       ),
     );
 
-    // For managed repos we may not have the manifest yet (not cloned);
-    // register the repo-level address and let expand handle subsystems later
     await this.writeWorkspaceEntries(
       ws,
       repoName,
@@ -4532,7 +4013,6 @@ class DenCLI {
     );
   }
 
-  /** Write workspace entries for all services in a repo's manifest. */
   private async writeWorkspaceEntries(
     ws: {
       name: string;
@@ -4548,13 +4028,10 @@ class DenCLI {
     const serviceKeys = Object.keys(manifest?.services ?? {});
     let addresses: string[];
     if (allServices) {
-      // The bare repo name expands to every service in the manifest.
       addresses = [repoName];
     } else if (serviceKeys.length === 0) {
       addresses = [repoName];
     } else if (serviceKeys.length === 1) {
-      // Single-service repo: always use the bare catalog key as the workspace address.
-      // expandMonoRepoEntry corrects the subsystem during resolution.
       addresses = [repoName];
     } else {
       const all = serviceKeys.map((s) =>
@@ -4574,11 +4051,6 @@ class DenCLI {
 
     const file = readWorkspacesFile();
     const svcEntries = file.workspaces[ws.name].services;
-    // Replace ALL existing entries for this repo (bare name + any "repo/subsystem"
-    // addresses) before writing the new ones. Otherwise switching mode (e.g.
-    // managed → dev-managed) on a multi-service repo leaves a stale entry
-    // that silently shadows the new one during resolution. Preserve the per-entry
-    // auto-start toggle across the rewrite.
     let hadAutostartOff = false;
     for (const key of Object.keys(svcEntries)) {
       if (key === repoName || key.startsWith(`${repoName}/`)) {
@@ -4607,11 +4079,6 @@ class DenCLI {
     console.log();
   }
 
-  /**
-   * `den use-local [repo]` / `den use-managed [repo]` — switch a repo's
-   * boot source between your local checkout (dev-managed) and a managed
-   * clone, in the active workspace. Defaults to the cwd repo; accepts a name.
-   */
   private async cmdUseMode(
     args: string[],
     mode: "dev-managed" | "managed",
@@ -4665,7 +4132,6 @@ class DenCLI {
     }
   }
 
-  /** Rewrite the active workspace's existing entries for a repo with a new mode. */
   private switchRepoMode(
     repoName: string,
     mode: "dev-managed" | "managed",
@@ -4685,14 +4151,12 @@ class DenCLI {
     }
     if (!wsFile.services) wsFile.services = {};
     const svcEntries = wsFile.services;
-    // Preserve the repo's existing subsystem addresses — just flip mode/path/branch.
     let keys = Object.keys(svcEntries).filter(
       (k) => k === repoName || k.startsWith(`${repoName}/`),
     );
     const added = keys.length === 0;
     if (added) keys = [repoName];
     for (const k of keys) {
-      // Preserve the per-entry auto-start toggle across the mode rewrite.
       const keepOff = svcEntries[k]?.autostart === false;
       svcEntries[k] = {
         mode,
@@ -4721,13 +4185,11 @@ class DenCLI {
   }
 
   private async cmdSetup(rawArgs: string[]): Promise<void> {
-    // `-w <ws>` (repeatable) and `--all-active` pick the workspaces to plan.
     const { workspaces: planWs, rest: args } = takeWorkspaceFlags(rawArgs);
     const allActive = args.includes("--all-active");
     const force = args.includes("--force") || args.includes("-f");
     const names = args.filter((a) => !a.startsWith("-"));
 
-    // `--plan`: each repo's org and clone URL, then stop. Read-only.
     if (args.includes("--plan")) {
       let plan: ReturnType<typeof buildSetupPlan>;
       try {
@@ -4771,7 +4233,6 @@ class DenCLI {
       process.env.DEN_WORKSPACE_OVERRIDE = ws;
     } else if (!this.pickTargetWorkspace("setup", args)) return;
 
-    // Clone any managed repos that aren't on disk yet before reading manifests.
     this.cloneMissingManagedRepos();
 
     const services = getWorkspaceServices();
@@ -4784,8 +4245,6 @@ class DenCLI {
       return;
     }
 
-    // A name the listing doesn't spell the same way (an alias, a bare repo
-    // listed only by subsystem) is matched as resolveService resolves it.
     const matches = (name: string, s: (typeof services)[number]): boolean => {
       if (name === s.address || name === s.repoName) return true;
       const r = resolveService(name);
@@ -4807,10 +4266,6 @@ class DenCLI {
         ? services.filter((s) => names.some((n) => matches(n, s)))
         : services;
 
-    // Workspace-wide default: MANAGED clones only. `make setup` runs
-    // codegen/dependency installs that dirty a checkout — fine for clones
-    // den owns, uninvited in an engineer's own dev-managed repo. `--force`
-    // (-f) includes dev-managed; naming a repo explicitly always works.
     if (names.length === 0 && !force) {
       const skipped = [
         ...new Set(
@@ -4830,10 +4285,6 @@ class DenCLI {
       }
     }
 
-    // One setup per SYSTEM: run against the bare repo (resolves to the
-    // entrypoint), not once per subsystem — several manifests declare `setup`
-    // on multiple services and each run re-dirties the clone with codegen.
-    // An explicitly named "repo/subsystem" address is honored as-is.
     const explicitAddrs = new Set(
       names.filter(
         (n) => n.includes("/") && targets.some((s) => s.address === n),
@@ -4880,8 +4331,6 @@ class DenCLI {
         const shown = Object.entries(file.workspaces).filter(
           ([name]) => !only || sameOrg(orgOfWs.get(name) ?? null, only),
         );
-        // A Stacks column only when a shown workspace's stack namespace is
-        // not its default suffix (or is invalid): the list is otherwise as before.
         const nsRows = new Map(
           stackNamespaceRows(shown.map(([n]) => n)).map((r) => [
             r.workspace,
@@ -4969,7 +4418,6 @@ class DenCLI {
           return;
         }
         if (refuseAgentWorkspace("deactivate")) return;
-        // The server releases its shared services too.
         if (
           await workspaceThroughServer(
             "deactivate",
@@ -4979,8 +4427,6 @@ class DenCLI {
         )
           break;
         deactivateWorkspace(name);
-        // Release AFTER the workspace has left active[] so shared services see
-        // the post-deactivation owner set (design decision 5).
         const releases = await releaseWorkspaceDaemons(name, (line) =>
           console.log(chalk.gray(`    ${line}`)),
         );
@@ -5012,8 +4458,6 @@ class DenCLI {
             }
           }
         }
-        // Deactivate releases tracked daemons only; say what it left up.
-        // One docker ps for this workspace and every other active one.
         let up: ReturnType<typeof runningComposeProjects> | undefined;
         const running = () =>
           up === undefined ? (up = runningComposeProjects()) : up;
@@ -5068,7 +4512,6 @@ class DenCLI {
           (await cliPrompts.promptForWorkspaceName(
             Object.keys(file.workspaces),
           ));
-        // D70: the one check (a name, its slug, already there).
         const refusal = workspaceNameRefusal(name, file.workspaces);
         if (refusal) {
           console.log(chalk.yellow(`\n  ${refusal}.\n`));
@@ -5095,7 +4538,6 @@ class DenCLI {
         break;
       }
       case "delete": {
-        // D70: its name or its slug.
         const name = args[1] ? resolveWorkspaceInput(args[1]) : args[1];
         if (!name) {
           console.log(
@@ -5104,7 +4546,6 @@ class DenCLI {
           return;
         }
         if (refuseAgentWorkspace("delete")) return;
-        // D71: its agents first, so a refusal never follows a Yes.
         const kept = workspaceAgentsRefusal(name);
         if (kept) {
           console.log(chalk.red(`\n  ${kept}\n`));
@@ -5166,8 +4607,6 @@ class DenCLI {
           }
         } else if (jetbrains.has(editor)) {
           syncJetBrainsWorkspaceSymlinks(file);
-          // ws.directory is stored relative to the den root (see
-          // workspace-routes.ts) — resolve against that anchor, never cwd.
           const wsDir = wsCfg.directory
             ? nodePath.resolve(getDistRoot(), wsCfg.directory)
             : nodePath.join(DEN_WORKSPACES_DIR, name);
@@ -5203,7 +4642,6 @@ class DenCLI {
       return;
     }
 
-    // Deduplicate by repoPath — one pull per unique checkout
     const seen = new Set<string>();
     const targets = allServices.filter((s) => {
       if (
@@ -5217,10 +4655,6 @@ class DenCLI {
       return true;
     });
 
-    // Bootstrap: a managed repo that was never cloned can't be checked,
-    // let alone pulled — and syncing it IS the intent. Clone + set it up first
-    // (marker-aware: a previously failed setup is repaired too). After this,
-    // the normal check below reports it up to date.
     const missing = [
       ...new Set(
         targets
@@ -5269,8 +4703,6 @@ class DenCLI {
         continue;
       }
 
-      // Managed checkouts are den's to keep fresh — pull without
-      // prompting (dev-managed repos above are never touched).
       const pullSpinner = ora(`Pulling ${svc.repoName}...`).start();
       try {
         pullRepo(svc.repoPath);
@@ -5284,13 +4716,8 @@ class DenCLI {
     console.log();
   }
 
-  // ── den validate ────────────────────────────────────────────────────────
 
   private async cmdValidate(args: string[]): Promise<void> {
-    // The org config first (0.3.0-dev.40, a consumer's 0.2.8 nit: a
-    // ConfigError went unreported): each problem with its file and key
-    // path, a non-zero exit, and the manifests are still checked, reading
-    // the config without its org data.
     try {
       assertDenConfigValid();
     } catch (e) {
@@ -5306,18 +4733,14 @@ class DenCLI {
       process.exitCode = 1;
       waiveInvalidOrgs();
     }
-    // The distribution's secrets config, once: a 1password backend with no
-    // refs leaves the vault-backed features off (no built-in vault/item).
     try {
       const { secretsConfigWarnings } =
         await import("../../shared/secrets/index.js");
       for (const w of secretsConfigWarnings())
         console.warn(chalk.yellow(`\n  ⚠  ${w.replace(/\n/g, "\n     ")}`));
     } catch {
-      /* an unreadable config is reported elsewhere */
+      /* empty */
     }
-    // The edge's TLS strategy, when there is an edge: its config, the
-    // implicit-mkcert warning (once), and detect() (mkcert on PATH).
     {
       const { hasEdgeBlock, readEdgeConfig } =
         await import("../../shared/edge/config.js");
@@ -5337,15 +4760,11 @@ class DenCLI {
           if (edge.tlsFrom !== "implicit") warn(w);
         const d = tlsStrategyFor(edge).detect();
         if (!d.available) warn(`edge.tls ${edge.tls.strategy}: ${d.reason}`);
-        // #63: Traefik's own unmasked log, or Den not sweeping its raw file.
         const { edgeAccessWarnings } =
           await import("../../shared/edge/access-sweep.js");
         for (const w of edgeAccessWarnings(edge)) warn(w);
       }
     }
-    // The web keys: a wrong value would stop `web up`; one read and
-    // ignored (the distribution's web.allow_plain_http_remote: only
-    // config/local/user.yml counts) is flagged, as `web up` says it.
     {
       const {
         fixturePersonOffInstallWarning,
@@ -5364,8 +4783,6 @@ class DenCLI {
         process.exitCode = 1;
       }
     }
-    // The caps: agents.max_concurrent (agents) and sessions.max_concurrent
-    // (plain sessions). A wrong value would refuse every start.
     {
       const { readAgentsConfig, readSessionsConfig } =
         await import("../../shared/den-config.js");
@@ -5379,8 +4796,6 @@ class DenCLI {
     }
     const positional = args.filter((a) => !a.startsWith("-"));
     const held = args.includes("--held");
-    // Bare `validate` in the distribution root (which has no manifest of its
-    // own), or `--held`: every manifest the distribution uses.
     if (held || (positional.length === 0 && this.invokedInDistRoot())) {
       this.validateEverything(held);
       return;
@@ -5406,14 +4821,10 @@ class DenCLI {
           res.on("end", () => resolve(data));
           res.on("error", reject);
         });
-        // Connection-level failures (DNS/ECONNREFUSED) fire on the request, not
-        // the response — without this listener they crash the process.
         req.on("error", reject);
       });
     } else {
       const isDir = fs.existsSync(target) && fs.lstatSync(target).isDirectory();
-      // A repo folder: validate each layer that applies to it (its own or the
-      // held manifest, then manifests/<repo>.override.yml, then the merge).
       if (isDir) {
         const layered = validateManifestLayers(nodePath.resolve(target));
         if (layered.layers.length > 0) {
@@ -5451,7 +4862,6 @@ class DenCLI {
     if (!result.valid) process.exit(1);
   }
 
-  /** Whether the CLI was run from the distribution root (real paths). */
   private invokedInDistRoot(): boolean {
     const real = (p: string) => {
       try {
@@ -5466,7 +4876,6 @@ class DenCLI {
     );
   }
 
-  /** `validate` (bare, in the root) / `validate --held`: see validate-all.ts. */
   private validateEverything(held: boolean): void {
     const results = validateAll({ held, validate: validateManifestLayers });
     console.log();
@@ -5523,7 +4932,6 @@ class DenCLI {
     if (validateAllFailed(results)) process.exitCode = 1;
   }
 
-  // ── den local-dev ───────────────────────────────────────────────────────
 
   private async cmdLocalDev(arg?: string): Promise<void> {
     if (arg === "on" || arg === "off") {
@@ -5540,7 +4948,6 @@ class DenCLI {
       return;
     }
 
-    // Interactive toggle
     const current = readUserConfig().local_dev ?? true;
     console.log(
       `\n  Local dev experience is currently: ${current ? chalk.green("enabled") : chalk.red("disabled")}`,
@@ -5560,12 +4967,8 @@ class DenCLI {
     }
   }
 
-  /**
-   * Display help
-   */
   private displayHelp(): void {
     this.displayHelpBanner();
-    // ON-5: the line a developer pastes into their agent.
     console.log(`Set up by your agent: paste this into it:`);
     console.log(`  ${AGENT_SETUP_LINE}`);
     console.log();
@@ -5721,11 +5124,7 @@ class DenCLI {
     console.log();
   }
 
-  /**
-   * Display version
-   */
   private displayVersion(): void {
-    // Den's own version: the engine's package.json, not the distribution's.
     const root = getEngineRoot();
     let packageVersion = "?";
     try {
@@ -5734,13 +5133,11 @@ class DenCLI {
       ) as { version?: unknown };
       if (typeof pkg.version === "string") packageVersion = pkg.version;
     } catch {
-      /* package version unavailable */
+      /* empty */
     }
 
     let gitVersion = `v${packageVersion}`;
     try {
-      // Only in a Den checkout: an installed package has no .git of its own,
-      // and git would describe the distribution's repo instead.
       if (!fs.existsSync(nodePath.join(root, ".git"))) throw new Error();
       gitVersion = execSync("git describe --tags --dirty --always", {
         cwd: root,
@@ -5748,25 +5145,19 @@ class DenCLI {
         encoding: "utf-8",
       }).trim();
     } catch {
-      /* git metadata unavailable */
+      /* empty */
     }
 
     console.log(`${product().title} v${packageVersion} (${gitVersion})`);
   }
 }
 
-// Main entry point
 const cli = new DenCLI();
 cli.run().catch((error) => {
   console.error(chalk.red(`\n❌ Fatal error: ${error.message}`));
   process.exit(1);
 });
 
-/**
- * D71: why workspace `name` can't be deleted from the command line yet:
- * it has agents, which would be left with no workspace. Null when none.
- * (The Local dev page asks to stop or move them instead.)
- */
 function workspaceAgentsRefusal(name: string): string | null {
   let ids: string[];
   try {
@@ -5785,7 +5176,6 @@ function workspaceAgentsRefusal(name: string): string | null {
   );
 }
 
-/** Issue 936: inside an agent's sandbox, say why a write was refused. */
 function printSandboxHint(error: unknown): void {
   const hint = sandboxErrorHint(
     error,

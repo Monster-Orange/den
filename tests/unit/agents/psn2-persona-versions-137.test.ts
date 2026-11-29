@@ -1,16 +1,3 @@
-/**
- * Issue 137, slice 1 (PERSONAS-SPEC PSN-2, and PSN-4's signal):
- *
- *   - every persona has a version: Den's content hash of its file, and an
- *     optional readable name, `persona_version` in its front matter;
- *   - the model's version key is `model_version`; the old `version` is
- *     still read, and `agents doctor` notes each persona that uses it;
- *     New persona and Edit write `model_version` and, while older Dens in a
- *     team still read `version`, `version` too, with the same value (a
- *     file with both, the same, is not noted; both, different, is);
- *   - an agent whose persona changed since it started says so in its row
- *     (`personaNewer`: the new version's name, else its short hash).
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import { createHash } from "crypto";
 import * as fs from "fs";
@@ -39,7 +26,6 @@ describe("PSN-2: a persona's version", () => {
     const p = parsePersona(text, "/p/reviewer.md")!;
     expect(p.hash).toBe(sha(text));
     expect(p.personaVersion).toBe("v3");
-    // None given: no readable name; the hash is still there.
     const q = parsePersona(md("name: reviewer"), "/p/reviewer.md")!;
     expect(q.personaVersion).toBeUndefined();
     expect(q.hash).toMatch(/^[0-9a-f]{64}$/);
@@ -69,8 +55,6 @@ describe("PSN-2: a persona's version", () => {
       "claude-opus-5-5",
       true,
     ]);
-    // Both, the same (what New persona and Edit write, so older Dens in a
-    // team read the same pin): fine, not noted.
     const same = parsePersona(
       md("name: r\nmodel: opus\nmodel_version: a1\nversion: a1"),
       "/p/r.md",
@@ -80,8 +64,6 @@ describe("PSN-2: a persona's version", () => {
       same.legacyVersionKey,
       same.versionKeysDiffer,
     ]).toEqual(["a1", undefined, undefined]);
-    // Both, different: model_version wins here, but an older Den reads
-    // version, so it's noted.
     const both = parsePersona(
       md("name: r\nmodel: opus\nmodel_version: a1\nversion: b2"),
       "/p/r.md",
@@ -110,7 +92,6 @@ describe("PSN-2: a persona's version", () => {
     } as never);
     expect(text).toMatch(/^model_version: latest$/m);
     expect(text).toMatch(/^version: latest$/m);
-    // Read back: "latest" (no pin), and nothing for doctor to note.
     const back = parsePersona(text, "/p/r.md")!;
     expect([
       back.version,

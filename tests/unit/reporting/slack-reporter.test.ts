@@ -1,12 +1,8 @@
-/**
- * Unit tests for Slack Reporter
- */
 
 import { SlackReporter } from "../../../src/shared/reporting/slack-reporter";
 import * as fs from "fs/promises";
 import type { TestSummary } from "../../../src/shared/types/index.js";
 
-// Mock @slack/webhook
 jest.mock("@slack/webhook", () => {
   return {
     IncomingWebhook: jest.fn().mockImplementation((_url: string) => {
@@ -47,7 +43,6 @@ describe("SlackReporter", () => {
         channel: "#test",
       };
 
-      // Mock process.cwd() to return test directory
       jest.spyOn(process, "cwd").mockReturnValue(testConfigDir);
 
       await fs.writeFile(testConfigPath, JSON.stringify(config));
@@ -131,7 +126,6 @@ describe("SlackReporter", () => {
         passRate: 90,
       };
 
-      // Reporter not configured, so it won't send
       await expect(
         reporter.sendTestSummary("synthetic", "dev", summary),
       ).resolves.not.toThrow();
@@ -201,7 +195,7 @@ describe("SlackReporter", () => {
         environment: "staging",
         total: 100,
         passed: 85,
-        failed: 15, // 15% failure exceeds 10% threshold
+        failed: 15,
         skipped: 0,
         duration: 60000,
         passRate: 85,
@@ -275,7 +269,7 @@ describe("SlackReporter", () => {
       await fs.writeFile(testConfigPath, JSON.stringify(config));
       await reporter.loadConfig();
 
-      const longError = "Error: ".repeat(200); // Very long error
+      const longError = "Error: ".repeat(200);
 
       await expect(
         reporter.sendTestFailure(
@@ -351,16 +345,14 @@ describe("SlackReporter", () => {
     }
 
     it("does not send when shouldNotify returns false", async () => {
-      await loadReporter(); // all notifyOn flags false
+      await loadReporter();
       await reporter.sendTestSummary("smoke", "local", baseSummary);
-      // No error = early return worked
     });
 
     it("sends when testFailure is enabled and there are failures", async () => {
       await loadReporter({ notifyOn: { testFailure: true } });
       const failSummary = { ...baseSummary, failed: 3, passed: 7 };
       await reporter.sendTestSummary("smoke", "local", failSummary);
-      // Webhook send should have been called (no error thrown)
     });
 
     it("does not send when testFailure is enabled but no failures", async () => {
@@ -370,20 +362,18 @@ describe("SlackReporter", () => {
 
     it("sends when thresholdExceeded and failure percentage is above threshold", async () => {
       await loadReporter({ notifyOn: { thresholdExceeded: true } });
-      const failSummary = { ...baseSummary, failed: 5, passed: 5 }; // 50%
+      const failSummary = { ...baseSummary, failed: 5, passed: 5 };
       await reporter.sendTestSummary("smoke", "local", failSummary);
     });
 
     it("logs error when webhook.send throws", async () => {
       await loadReporter({ notifyOn: { testComplete: true } });
-      // Make webhook.send throw
       const { IncomingWebhook } = jest.requireMock("@slack/webhook") as {
         IncomingWebhook: jest.Mock;
       };
       IncomingWebhook.mockImplementation(() => ({
         send: jest.fn().mockRejectedValue(new Error("network error")),
       }));
-      // Reload to get the throwing webhook
       await reporter.loadConfig();
 
       const spy = jest.spyOn(console, "error").mockImplementation(() => {});
@@ -394,7 +384,6 @@ describe("SlackReporter", () => {
       );
       spy.mockRestore();
 
-      // Restore normal mock
       IncomingWebhook.mockImplementation(() => ({
         send: jest.fn().mockResolvedValue({ text: "ok" }),
       }));
@@ -445,8 +434,6 @@ describe("SlackReporter", () => {
   });
 
   describe("formatDuration (via sendTestSummary)", () => {
-    // formatDuration is private, but exercised through sendTestSummary's output.
-    // We test it indirectly by checking the webhook payload.
 
     async function loadWithTestComplete() {
       const config = {

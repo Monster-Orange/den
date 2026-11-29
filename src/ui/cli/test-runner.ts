@@ -1,7 +1,3 @@
-/**
- * Test Runner
- * Executes tests for each pillar
- */
 
 import { spawn } from "child_process";
 import chalk from "chalk";
@@ -32,12 +28,10 @@ import {
   verdictOf,
 } from "../../shared/run-outcome.js";
 
-/** Remediation when test sessions cannot be created (no vendor assumed). */
 const SETUP_SECRETS_HINT = `  make ${product().cli}-setup-secrets  - Set up the selected secrets.provider`;
 const CI_CREDENTIALS_HINT =
   "  CI: E2E_<ROLE>_EMAIL / E2E_<ROLE>_PASSWORD env vars";
 
-/** After Playwright smoke runs: fail if storage fixture handoff was left behind. */
 function smokePostRunTeardownVerifyStep(env: NodeJS.ProcessEnv): CommandStep {
   return {
     ...tsxCommand("src/pillars/smoke/ensure-smoke-teardown.ts"),
@@ -60,17 +54,11 @@ export interface TestRunOptions {
   headed?: boolean;
   debug?: boolean;
   grep?: string;
-  /** OWASP ZAP scan for the security pillar (default baseline). */
   securityMode?: "baseline" | "api" | "full";
-  modules?: string[]; // selected modules; empty/undefined = all. e.g. ['items','storage']; smoke: ['shop/api']
-  smokeCollection?: string; // smoke suite within a service, e.g. 'items'
+  modules?: string[];
+  smokeCollection?: string;
   baseApiUrl?: string;
   useLocalCheckout?: boolean;
-  // Per-perf-test env overrides, keyed by module name (the same name the module
-  // scanner / web UI use, e.g. "api-load" or "repo/module"). Each test's
-  // declared `optionalFields` are resolved to env vars by the server (via
-  // resolveFieldEnv) and injected ONLY into THAT test's k6 process — never
-  // globally. Empty/undefined for tests with no optional fields.
   moduleEnv?: Record<string, Record<string, string>>;
 }
 
@@ -78,13 +66,10 @@ export interface TestRunResult {
   success: boolean;
   exitCode: number;
   duration: number;
-  /** Nothing ran (any kind): not a pass, and not a test that failed. */
   nothingRan?: boolean;
-  /** A person stopped the run (Ctrl-C): not a pass (issue 207). */
   cancelled?: boolean;
 }
 
-/** A shell's exit code for a process a signal ended (SIGINT 130, SIGTERM 143). */
 function signalExit(signal: NodeJS.Signals | null): number {
   if (signal === "SIGINT") return 130;
   if (signal === "SIGTERM") return 143;
@@ -101,9 +86,6 @@ export class TestRunner {
     return rest;
   }
 
-  /**
-   * Run tests for a specific pillar
-   */
   async runTests(options: TestRunOptions): Promise<TestRunResult> {
     const startTime = Date.now();
 
@@ -113,12 +95,9 @@ export class TestRunner {
       ),
     );
 
-    // The seven old kinds still run, and say what replaces them (issue 207).
     const warning = oldKindWarning(options.pillar);
     if (warning) console.log(chalk.yellow(`${warning}\n`));
 
-    // Ctrl-C reaches the test process too; the run ends as cancelled, not
-    // failed. A second Ctrl-C leaves at once.
     let stopped = false;
     const onInterrupt = (): void => {
       if (stopped) process.exit(CANCELLED_EXIT);
@@ -134,7 +113,6 @@ export class TestRunner {
 
     const duration = Date.now() - startTime;
 
-    // One exit-code table for every kind (issue 207).
     const verdict = verdictOf(options.pillar, result.exitCode, {
       cancelled: stopped,
     });
@@ -173,9 +151,6 @@ export class TestRunner {
     };
   }
 
-  /**
-   * Execute test command based on pillar
-   */
   private async executeTestCommand(
     options: TestRunOptions,
   ): Promise<{ success: boolean; exitCode: number }> {
@@ -210,13 +185,9 @@ export class TestRunner {
     }
   }
 
-  /**
-   * Run Playwright tests (synthetic or integration)
-   */
   private async runPlaywrightTests(
     options: TestRunOptions,
   ): Promise<{ success: boolean; exitCode: number }> {
-    // 1. Check if server is up before anything else
     const serverUp = await this.checkServerHealth(
       options.environment,
       options.pillar,
@@ -225,18 +196,15 @@ export class TestRunner {
       return { success: false, exitCode: 1 };
     }
 
-    // 2. Check auth tokens before running tests
     const authValid = await this.checkAndRefreshAuth(options.environment);
     if (!authValid) {
       return { success: false, exitCode: 1 };
     }
 
-    // For synthetic tests: stage from linked repo first, then run from .synth-run/
     if (options.pillar === "synthetic") {
       return this.runStagedSyntheticTests(options);
     }
 
-    // integration is the only pillar reaching this point (synthetic exits early above)
     const config = enginePath("src/pillars/api/playwright.config.ts");
     const args = ["test", "--config", config];
     const integrationMods = options.modules ?? [];
@@ -249,7 +217,6 @@ export class TestRunner {
       );
     }
 
-    // Only run headed for manual/interactive tests or when explicitly requested
     const shouldRunHeaded =
       options.headed ||
       (options.grep &&
@@ -257,7 +224,6 @@ export class TestRunner {
           options.grep.toLowerCase().includes("poc") ||
           options.grep.toLowerCase().includes("multi-user")));
 
-    // Add options
     if (shouldRunHeaded) {
       args.push("--headed");
       console.log(
@@ -275,7 +241,6 @@ export class TestRunner {
       args.push("--grep", options.grep);
     }
 
-    // Set environment variables
     const env = {
       ...process.env,
       E2E_ENVIRONMENT: options.environment,
@@ -288,16 +253,6 @@ export class TestRunner {
     return await this.spawnCommand(playwrightCommand(...args), env);
   }
 
-  /**
-   * Stage synthetic tests from the linked repo, then run them.
-   * Uses synth/setup.ts to copy .spec.ts files + shims to .synth-run/<repo>/
-   * and then runs synth/playwright.config.ts.
-   */
-  /**
-   * Build the playwright command for a synthetic test run.
-   * Single source of truth used by both runStagedSyntheticTests (CLI)
-   * and buildCommand (web server) so they can never drift.
-   */
   private buildSyntheticPlaywrightCommand(
     options: TestRunOptions,
   ): EngineCommand {
@@ -309,14 +264,8 @@ export class TestRunner {
     const modules = options.modules ?? [];
     if (modules.length > 0) {
       for (const mod of modules) {
-        // Pass just the module name — playwright matches it against the full
-        // file path, which includes .synth-run/<repo>/<module>/. This avoids
-        // hardcoding the repo name in the pattern.
         args.push(mod);
       }
-      // Skip project dependencies when targeting specific modules — prevents
-      // a run-last project (`*.last.spec.ts`) from triggering
-      // the full suite just because it declares dependencies for ordering.
       args.push("--no-deps");
     }
 
@@ -380,10 +329,6 @@ export class TestRunner {
     return await this.spawnCommand(run, env);
   }
 
-  /**
-   * Run smoke tests via make test-smk-* targets
-   * module format: "{repo}/{service}" (e.g. "shop/api") or null for all
-   */
   private async runSmokeTests(
     options: TestRunOptions,
   ): Promise<{ success: boolean; exitCode: number }> {
@@ -392,18 +337,14 @@ export class TestRunner {
 
     const smokeMod = (options.modules ?? [])[0];
     if (smokeMod) {
-      // module = "shop/api"
       const [repoName, service] = smokeMod.split("/");
       repo = repoName;
       if (options.smokeCollection) {
-        // specific suite: make test-smk-api-items
         makeTarget = `test-smk-${service}-${options.smokeCollection}`;
       } else {
-        // all suites in service: make test-smk-api-all
         makeTarget = `test-smk-${service}-all`;
       }
     } else {
-      // all services: make test-smk-all
       makeTarget = "test-smk-all";
     }
 
@@ -425,21 +366,6 @@ export class TestRunner {
     );
   }
 
-  /**
-   * Build the command steps for a journeys run — one `npx tsx
-   * src/pillars/journeys/run.ts --env=<env> [--journey=<repo/name>]`
-   * invocation per selected journey (or a single all-journeys run when
-   * none are selected). Module names come from the module scanner as
-   * "<repo>/<journey-name>" and flow through REPO-QUALIFIED (review
-   * finding 10) — the entrypoint filters on repo + name, so duplicate
-   * journey names across repos stay unambiguous. The selected
-   * environment flows through as the required --env flag exactly like
-   * other pillars — policy (production refusal, env allowlists) is owned
-   * by the entrypoint, never duplicated here.
-   *
-   * Single source of truth used by both runJourneyTests (interactive CLI)
-   * and pillarBuilders.journeys (web server) so they can never drift.
-   */
   private buildJourneysSteps(
     options: TestRunOptions,
     baseEnv: NodeJS.ProcessEnv,
@@ -470,10 +396,6 @@ export class TestRunner {
     }));
   }
 
-  /**
-   * Run journeys via the pillar entrypoint (sequential, abort on the
-   * first failing journey run — its exit code is the run's exit code).
-   */
   private async runJourneyTests(
     options: TestRunOptions,
   ): Promise<{ success: boolean; exitCode: number }> {
@@ -494,22 +416,12 @@ export class TestRunner {
     return { success: true, exitCode: 0 };
   }
 
-  /**
-   * Build the command steps for a security run: one `npx tsx
-   * src/pillars/security/run.ts --env=<env> [--service=<repo/name>]`
-   * invocation per selected target (or one all-targets run). Always the
-   * runner's default `baseline` (passive) mode: stronger modes are a
-   * deliberate `make test-sec-... mode=` act, never a picker default.
-   * Policy (production gate, mode ceiling) is owned by the entrypoint.
-   */
   private buildSecuritySteps(
     options: TestRunOptions,
     baseEnv: NodeJS.ProcessEnv,
   ): CommandStep[] {
     const names = options.modules ?? [];
     const script = "src/pillars/security/run.ts";
-    // An explicitly chosen stronger mode is passed on; the entrypoint's
-    // per-env ceiling refuses it where it isn't allowed.
     const mode =
       options.securityMode && options.securityMode !== "baseline"
         ? [`--mode=${options.securityMode}`]
@@ -535,7 +447,6 @@ export class TestRunner {
     }));
   }
 
-  /** Run security scans via the pillar entrypoint (sequential, abort on first failure). */
   private async runSecurityTests(
     options: TestRunOptions,
   ): Promise<{ success: boolean; exitCode: number }> {
@@ -554,13 +465,9 @@ export class TestRunner {
     return { success: true, exitCode: 0 };
   }
 
-  /**
-   * Run k6 performance tests
-   */
   private async runK6Tests(
     options: TestRunOptions,
   ): Promise<{ success: boolean; exitCode: number }> {
-    // Check if k6 is installed
     const k6Installed = await this.checkK6Installed();
 
     if (!k6Installed) {
@@ -631,11 +538,9 @@ export class TestRunner {
     }
 
     if (internalModules.length > 0) {
-      // Den-root anchored: the CLI's cwd is wherever the user ran `den`.
       fs.mkdirSync(path.resolve(getDistRoot(), PERF_CURRENT_REPORT_DIR), {
         recursive: true,
       });
-      // Clear the prior run's report up front so a stale one is never served.
       resetCurrentPerfRunReport();
     }
 
@@ -647,7 +552,6 @@ export class TestRunner {
         [
           "run",
           "--summary-export",
-          // Absolute: k6 resolves relative paths against its inherited cwd.
           path.resolve(getDistRoot(), getPerfSummaryArtifactPath(perfMod)),
           getPerfTestFile(perfMod),
         ],
@@ -703,9 +607,6 @@ export class TestRunner {
     return { internalModules, repoModules };
   }
 
-  /**
-   * Check if k6 is installed
-   */
   private async checkK6Installed(): Promise<boolean> {
     return new Promise((resolve) => {
       const proc = spawn("which", ["k6"]);
@@ -720,9 +621,6 @@ export class TestRunner {
     });
   }
 
-  /**
-   * Spawn a child process and stream output
-   */
   private spawnCommand(
     cmd: EngineCommand,
     env: NodeJS.ProcessEnv,
@@ -739,17 +637,14 @@ export class TestRunner {
       console.log(chalk.gray(`$ ${command} ${args.join(" ")}\n`));
 
       const proc = spawn(command, args, {
-        // The distribution root: reports, results and staged tests land there,
-        // wherever the CLI was invoked from.
         cwd: getDistRoot(),
         env,
-        stdio: "inherit", // Stream output directly to console
+        stdio: "inherit",
       });
 
       proc.on("close", (code, signal) => {
         resolve({
           success: code === 0,
-          // A signal is not a pass: SIGINT/SIGTERM read as cancelled.
           exitCode: code ?? signalExit(signal),
         });
       });
@@ -764,9 +659,6 @@ export class TestRunner {
     });
   }
 
-  /**
-   * Format duration in human-readable format
-   */
   private formatDuration(ms: number): string {
     if (ms < 1000) {
       return `${ms}ms`;
@@ -783,9 +675,6 @@ export class TestRunner {
     return `${seconds}s`;
   }
 
-  /**
-   * Check if server is up and accessible
-   */
   private async checkServerHealth(
     environment: Environment,
     pillar: Pillar,
@@ -795,7 +684,6 @@ export class TestRunner {
     const baseUrl = await this.getBaseUrl(environment);
     const apiUrl = await this.getApiUrl(environment);
 
-    // For synthetic tests, check web app
     if (pillar === "synthetic") {
       const webHealthy = await this.pingServer(baseUrl, "Web App");
       if (!webHealthy) {
@@ -824,7 +712,6 @@ export class TestRunner {
       }
     }
 
-    // For integration tests, check API
     if (pillar === "integration") {
       const apiHealthy = await this.pingServer(`${apiUrl}/docs`, "API");
       if (!apiHealthy) {
@@ -857,29 +744,24 @@ export class TestRunner {
     return true;
   }
 
-  /**
-   * Ping a server to check if it's responding
-   */
   private async pingServer(url: string, serverName: string): Promise<boolean> {
     try {
       console.log(chalk.gray(`  Checking ${serverName}: ${url}`));
 
       const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 5000); // 5 second timeout
+      const timeout = setTimeout(() => controller.abort(), 5000);
 
       let response: Response;
       try {
         response = await fetch(url, {
           method: "GET",
           signal: controller.signal,
-          redirect: "manual", // Don't follow redirects (auth redirect is OK)
+          redirect: "manual",
         });
       } finally {
         clearTimeout(timeout);
       }
 
-      // Accept 2xx (success) or 3xx (redirect - means server is up)
-      // For web app, also accept 401/403 (means auth is working)
       const isHealthy =
         (response.status >= 200 && response.status < 400) ||
         response.status === 401 ||
@@ -894,7 +776,6 @@ export class TestRunner {
         return true;
       }
 
-      // 4xx/5xx errors (except 401/403) indicate problems
       console.log(
         chalk.red(
           `  ✗ ${serverName} returned error status: ${response.status}`,
@@ -902,7 +783,6 @@ export class TestRunner {
       );
       return false;
     } catch (error: unknown) {
-      // Check specific error types
       const err = error as { name?: string; code?: string; message?: string };
       if (err.name === "AbortError") {
         console.log(chalk.red(`  ✗ ${serverName} timed out (5s)`));
@@ -919,9 +799,6 @@ export class TestRunner {
     }
   }
 
-  /**
-   * Check and refresh authentication tokens
-   */
   private async checkAndRefreshAuth(
     environment: Environment,
   ): Promise<boolean> {
@@ -929,14 +806,12 @@ export class TestRunner {
     const adminAuthFile = path.join(authDir, "admin.json");
     const userAuthFile = path.join(authDir, "user.json");
 
-    // Get base URL from environment config
     const baseUrl = await this.getBaseUrl(environment);
 
     console.log(chalk.cyan("🔍 Checking authentication sessions...\n"));
 
     let hasValidAuth = false;
 
-    // Check admin session
     if (fs.existsSync(adminAuthFile)) {
       console.log(chalk.gray("🔐 Checking admin session..."));
       const adminValid = await refreshAuthIfNeeded(adminAuthFile, baseUrl);
@@ -948,7 +823,6 @@ export class TestRunner {
       }
     }
 
-    // Check user session
     if (fs.existsSync(userAuthFile)) {
       console.log(chalk.gray("👤 Checking user session..."));
       const userValid = await refreshAuthIfNeeded(userAuthFile, baseUrl);
@@ -960,7 +834,6 @@ export class TestRunner {
       }
     }
 
-    // If no auth files exist at all
     if (!fs.existsSync(adminAuthFile) && !fs.existsSync(userAuthFile)) {
       console.log(chalk.yellow("⚠️  No authentication sessions found\n"));
       const { shouldSetup } = await inquirer.prompt<{ shouldSetup: boolean }>([
@@ -987,7 +860,6 @@ export class TestRunner {
       }
     }
 
-    // If auth exists but is invalid
     if (!hasValidAuth) {
       console.log(
         chalk.yellow(
@@ -1003,9 +875,6 @@ export class TestRunner {
     return true;
   }
 
-  /**
-   * Get base URL for environment
-   */
   private async getBaseUrl(environment: Environment): Promise<string> {
     try {
       const configPath = path.resolve(
@@ -1020,11 +889,6 @@ export class TestRunner {
     }
   }
 
-  /**
-   * Build the sequence of shell commands for a test run without executing them.
-   * Synthetic tests produce two steps (stage + run); all other pillars produce one.
-   * Used by the web server to stream output via SSE without interactive prompts.
-   */
   buildCommand(options: TestRunOptions): CommandStep[] {
     const explicitBaseUrlForCmd = options.baseApiUrl?.trim() || undefined;
     const resolvedApiBaseUrl =
@@ -1037,7 +901,6 @@ export class TestRunner {
       ...(options.baseApiUrl?.trim()
         ? { BASE_API_URL: options.baseApiUrl.trim() }
         : {}),
-      // Prevent Playwright from auto-opening the HTML report in a browser window
       PLAYWRIGHT_HTML_OPEN: "never",
     };
 
@@ -1046,9 +909,6 @@ export class TestRunner {
     return builder(options, baseEnv, explicitBaseUrlForCmd, resolvedApiBaseUrl);
   }
 
-  // ── Pillar command builders ────────────────────────────────────────────────
-  // Registry of per-pillar buildCommand implementations. Adding a new pillar
-  // means adding one entry here (and its run method in executeTestCommand).
 
   private pillarBuilders: Record<
     Pillar,
@@ -1093,8 +953,6 @@ export class TestRunner {
       const isLocal = options.environment === "local";
       const useLocalCheckout = options.useLocalCheckout === true;
 
-      // For non-local environments, prepend a step that clones each repo at
-      // the deployed SHA before staging.  Local uses the symlinked sibling.
       const envSetupStep =
         !isLocal && !useLocalCheckout
           ? [
@@ -1103,8 +961,6 @@ export class TestRunner {
                   "src/pillars/smoke/setup-env.ts",
                   "--env",
                   options.environment,
-                  // Pass --repo for each selected module so we only clone
-                  // what we need; omit when running all (setup-env handles all)
                   ...mods.flatMap((m) => ["--repo", m.split("/")[0]]),
                 ),
                 env: baseEnv,
@@ -1114,7 +970,6 @@ export class TestRunner {
           : [];
 
       if (mods.length === 0) {
-        // No module selected — run all services across all registered repos
         return [
           ...envSetupStep,
           {
@@ -1133,8 +988,6 @@ export class TestRunner {
           smokePostRunTeardownVerifyStep(baseEnv),
         ];
       }
-      // Stage each selected service, then ONE combined playwright run → one report.
-      // All modules are assumed to be from the same repo (first module wins).
       const [repoName, firstService] = mods[0].split("/");
       const services = mods.map((m) => m.split("/")[1]);
       const smokeEnv = {
@@ -1150,7 +1003,6 @@ export class TestRunner {
       }));
 
       if (options.smokeCollection && mods.length === 1) {
-        // Single service + specific suite
         const suiteDir = `.smoke-run/${repoName}-${firstService}/${options.smokeCollection}`;
         const runEnv = { ...smokeEnv, SMOKE_SERVICE: firstService };
         return [
@@ -1169,7 +1021,6 @@ export class TestRunner {
         ];
       }
 
-      // All suites for selected services — one combined report
       return [
         ...envSetupStep,
         ...setupSteps,
@@ -1246,14 +1097,10 @@ export class TestRunner {
         fs.mkdirSync(path.resolve(getDistRoot(), PERF_CURRENT_REPORT_DIR), {
           recursive: true,
         });
-        // Clear the prior run's report up front so a stale one is never served
-        // if this run is read before — or never — regenerates report.json.
         resetCurrentPerfRunReport();
       }
 
       for (const mod of internalModules) {
-        // Per-test optional-field env, resolved upstream (server → resolveFieldEnv)
-        // and routed ONLY to this module's k6 process — never globally.
         const fieldEnv = options.moduleEnv?.[mod] ?? {};
         const fieldKeys = Object.keys(fieldEnv);
         steps.push({
@@ -1261,7 +1108,6 @@ export class TestRunner {
           args: [
             "run",
             "--summary-export",
-            // Absolute: k6 resolves relative paths against its inherited cwd.
             path.resolve(getDistRoot(), getPerfSummaryArtifactPath(mod)),
             getPerfTestFile(mod),
           ],
@@ -1274,12 +1120,6 @@ export class TestRunner {
           label: `Run k6 ${mod}${
             fieldKeys.length > 0 ? ` (${fieldKeys.join(", ")})` : ""
           }`,
-          // A perf run that breaches an SLO threshold exits k6 non-zero — that
-          // is EXPECTED for a stress test, and the run must still proceed to
-          // the "Build perf report" step. Otherwise the run aborts before the
-          // report is regenerated and the web UI serves the previous run's
-          // stale report (frozen at the last all-passing run). Always continue;
-          // the overall run exit code still reflects the breach.
           continueOnFailure: true,
         });
       }
@@ -1317,11 +1157,6 @@ export class TestRunner {
     ],
   };
 
-  /**
-   * Spawn a process and stream stdout/stderr line-by-line via callbacks.
-   * ANSI colour codes are stripped so browser output renders cleanly.
-   * Used by the web server for SSE streaming.
-   */
   spawnStreaming(
     command: string,
     args: string[],
@@ -1342,9 +1177,6 @@ export class TestRunner {
     );
   }
 
-  /**
-   * Get API URL for environment
-   */
   private async getApiUrl(environment: Environment): Promise<string> {
     try {
       const configPath = path.resolve(

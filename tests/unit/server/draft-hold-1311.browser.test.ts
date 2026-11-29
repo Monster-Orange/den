@@ -1,18 +1,3 @@
-/**
- * Issue 1311, in Den's terminal: a person types part of a message to an
- * agent and Den has a message for it. Den never sends their draft: the
- * draft stays on the line, unsent and whole, and the pane says "1 message
- * waiting". Enter sends the draft alone; Den's message goes in after it.
- *
- * The demo distribution with a session host in this process and a
- * scripted PTY (helpers/agents-page-server.ts): no runtime runs. The
- * message is a web app's relayed one (POST /api/embed/say with an app
- * key), held by the same delivery loop as a Hub comment.
- * Covers draft-input.ts (the keys), session-routes.ts (the attach and its
- * "waiting" frame), agent-ops.ts (the hold), hub-delivery-service.ts and
- * agents-page.js (the pane's tag).
- * Needs Playwright's chromium; DEN_SKIP_BROWSER_TESTS=1 skips it.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -35,7 +20,6 @@ import { enCatalog } from "./helpers/en-catalog.js";
 const ORIGIN = "https://app.example.test";
 const TOKEN = "7a1c2d3e-4b5c-4d6e-8f70-112233445566";
 const MESSAGE = "a message from the app for planner";
-/** The person's unsent draft. */
 const DRAFT = "half a sen";
 
 let s: AgentsPageServer | null = null;
@@ -45,7 +29,6 @@ let latest = "";
 let sid = "";
 let made = -1;
 
-/** Claude Code's input box, its line holding `line`. */
 const box = (line: string) =>
   "\x1b[2J\x1b[H⏺ Done: the build passes.\r\n\r\n" +
   "────────────────────────────────────────\r\n" +
@@ -54,7 +37,6 @@ const box = (line: string) =>
   "  ? for shortcuts\r\n";
 
 const json = (o: unknown) => `${JSON.stringify(o)}\n`;
-/** Its turn is over: the transcript reads idle. */
 const idle = () =>
   json({
     type: "user",
@@ -121,7 +103,6 @@ afterAll(async () => {
 
 const skip = () => !browser;
 const pty = () => s!.made[made]!;
-/** What the person and Den typed since `from`, terminal reports left out. */
 const written = (from: number) =>
   Buffer.concat(pty().writes.slice(from))
     .toString("utf-8")
@@ -150,12 +131,11 @@ async function open(): Promise<Page> {
       for (const k of ["den-changelog-seen", "acme-changelog-seen"])
         localStorage.setItem(k, v);
     } catch {
-      /* none */
+      /* empty */
     }
   }, latest);
   const p = await ctx.newPage();
   await p.goto(`${s!.base}/agents?open=${sid}&layout=tabs`);
-  // Its session is attached (the server says so) and its terminal is up.
   await eventually(
     () => s!.log().includes("sessions attach acme-north:planner"),
     20_000,
@@ -172,10 +152,8 @@ describe("issue 1311: a delivered message never sends the person's draft", () =>
     const from = pty().writes.length;
     await p.keyboard.type(DRAFT);
     await eventually(() => written(from) === DRAFT, 10_000);
-    // The runtime echoes it on its input line.
     pty().emit(box(DRAFT));
 
-    // A web app's message for planner, held by the delivery loop.
     const { key } = ServerKeys.at(s!.stateDir).create({
       project: "north",
       agent: "planner",
@@ -188,10 +166,7 @@ describe("issue 1311: a delivered message never sends the person's draft", () =>
     });
     expect(said.status).toBe(202);
 
-    // The pane says one waits; nothing was typed, no Enter for the draft.
     const tag = p.locator(`[data-id="${sid}"] [data-draft-waiting]`);
-    // Today's bug, said plainly if it comes back: the draft and the
-    // message sent together.
     await tag.waitFor({ timeout: 30_000 }).catch((e: Error) => {
       throw new Error(`${e.message}; typed: ${JSON.stringify(written(from))}`);
     });
@@ -201,7 +176,6 @@ describe("issue 1311: a delivered message never sends the person's draft", () =>
     );
     expect(written(from)).toBe(DRAFT);
 
-    // The person sends their draft: it goes alone, then the message.
     await p.keyboard.press("Enter");
     await eventually(() => written(from) === `${DRAFT}\r`, 10_000);
     pty().emit(box(""));

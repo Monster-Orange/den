@@ -1,9 +1,3 @@
-/**
- * Issue 1182: keeping an outside runner's verdict as a Verify run, and
- * removing an imported run. One set of checks for the server's routes
- * (POST /api/verify/import and /api/verify/remove) and for the CLI when no
- * server is listening (issue 441's `verify import` and `verify remove`).
- */
 import {
   importRecord,
   parseGateVerdict,
@@ -15,7 +9,6 @@ export type VerifyWrite =
   | { ok: true; summary: string; runId: string }
   | { ok: false; error: string };
 
-/** Why `env` can't take an import (null when it can). */
 export function importEnvRefusal(
   env: string,
   settings: ImportSettings,
@@ -28,12 +21,6 @@ export function importEnvRefusal(
   return null;
 }
 
-/**
- * Checks `text` (the verdict file, untrusted) and keeps it as a run of
- * `project` on the imported environment `env`. `orgEnvs` are Den's own
- * environments: an imported one can't take their names. `cli` names the
- * command in the hint to remove an earlier import.
- */
 export function importVerifyRun(o: {
   stateDir: string;
   project: string;
@@ -53,7 +40,6 @@ export function importVerifyRun(o: {
     };
   const v = parseGateVerdict(o.text, settings);
   if (!v.ok) return { ok: false, error: `nothing kept: ${v.error}` };
-  // An import replaces only its own tag's earlier import on this environment.
   const was = readRunRecord(stateDir, project, v.verdict.tag);
   if (was && was.source !== "import")
     return {
@@ -94,7 +80,6 @@ export function importVerifyRun(o: {
   };
 }
 
-/** Removes the imported run `runId` of `project`; Den's own runs stay. */
 export function removeImportedVerifyRun(o: {
   stateDir: string;
   project: string;

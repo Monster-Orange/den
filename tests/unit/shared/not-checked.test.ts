@@ -1,7 +1,3 @@
-/**
- * MCP-2.4: a service with no health verdict says why, in one rule for the
- * web health row and the MCP `status` tool.
- */
 import { describe, expect, it } from "@jest/globals";
 import { notCheckedReason } from "../../../src/shared/health/not-checked.js";
 

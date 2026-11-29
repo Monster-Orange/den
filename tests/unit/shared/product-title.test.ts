@@ -1,8 +1,3 @@
-/**
- * D11: the display title is the org config's brand.name ("Acme Den"), not
- * the CLI name upper-cased ("Acme-den"), when it is safe to fill into page
- * scripts and attributes; else the name upper-cased.
- */
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";

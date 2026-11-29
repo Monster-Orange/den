@@ -1,10 +1,3 @@
-/**
- * Issue 921, clause 4: a box runner's registration token is minted from the
- * project's GitHub App, in memory only. The App's id and private key come
- * from Den's secrets layer (a SecretRef the project's setting names); the
- * installation is found from the repo. A missing, unreadable or wrong part
- * fails closed and says which part, never a value.
- */
 import { describe, expect, it } from "@jest/globals";
 import { generateKeyPairSync } from "crypto";
 import {
@@ -25,7 +18,6 @@ const refs = boxRunnerAppRefs({ vault: "ci", item: "Runner App" })!;
 
 type Call = { method: string; url: string; auth: string };
 
-/** A fake secrets provider over `vals` (field → value). */
 function provider(vals: Record<string, string | undefined>) {
   return {
     tryGetWithReason: async (ref: SecretRef) =>
@@ -35,7 +27,6 @@ function provider(vals: Record<string, string | undefined>) {
   };
 }
 
-/** A fake GitHub API; `fail` names a step to answer with a status. */
 function github(
   fail: Partial<
     Record<"install" | "access" | "repo" | "reg" | "revoke", number>
@@ -95,7 +86,6 @@ const deps = (
 
 const good = { app_id: "12345", private_key: PEM };
 
-/** No secret in anything a failure or a caller could print. */
 const clean = (v: unknown) => {
   const s = JSON.stringify(v);
   for (const x of SECRETS) expect(s).not.toContain(x);
@@ -117,7 +107,6 @@ describe("issue 921: the box runner's token, from the project's GitHub App", () 
       "POST https://api.github.com/repos/acme/app/actions/runners/registration-token",
       "DELETE https://api.github.com/installation/token",
     ]);
-    // The App's JWT for the first two; the installation token for the last.
     const jwt = d.calls[0].auth.replace(/^Bearer /, "");
     const [, payload] = jwt.split(".");
     const claims = JSON.parse(Buffer.from(payload, "base64url").toString());
@@ -195,7 +184,6 @@ describe("issue 921: the box runner's token, from the project's GitHub App", () 
   });
 
   it("a repo that isn't owner/name is refused before anything is read", async () => {
-    // "." and "..": the URL parser would fold them into another endpoint.
     for (const repo of [
       "acme/app/../x",
       "acme/..",
@@ -218,7 +206,6 @@ describe("issue 921: the box runner's token, from the project's GitHub App", () 
       expect(read).toBe(0);
       expect(d.calls).toEqual([]);
     }
-    // A name with dots that isn't only dots is a real repo name.
     expect(
       await mintBoxRunnerToken("acme/app.js", refs, deps(good)),
     ).toMatchObject({ ok: false, part: "installation" });
@@ -248,7 +235,6 @@ describe("issue 921: the box runner's token, from the project's GitHub App", () 
   });
 });
 
-/** The calls after the installation token, as "METHOD path". */
 const after = (calls: Call[]) =>
   calls.slice(2).map((c) => `${c.method} ${new URL(c.url).pathname}`);
 
@@ -312,7 +298,6 @@ describe("issue 921 review: public repos, revoking, the API root", () => {
       fetch: flaky,
     });
     expect(r2).toMatchObject({ ok: true });
-    // The revoke's own error (it carried the installation token) is dropped.
     expect(JSON.stringify(r2)).not.toContain(INSTALL_TOKEN);
   });
 

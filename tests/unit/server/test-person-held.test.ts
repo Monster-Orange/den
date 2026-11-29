@@ -1,16 +1,3 @@
-/**
- * Issue 816: test_person_setup, the held write on your own Den that sets up
- * a test install's test person on this computer. Only your own Allow runs
- * it. At the Allow, in one step: the entry is found again, its pid is
- * alive, its port answers as that install (the identity probe), and it says
- * it still waits; then a one-use grant and that install's person bearer
- * are sent once to 127.0.0.1:<port>, with a challenge it must answer as
- * itself. The grant and the bearer are never returned, stored, logged or
- * put in the review.
- *
- * The test install's side is stubbed: it takes the grant with the real
- * takeSetupGrant, under its real secret.
- */
 import { beforeEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";

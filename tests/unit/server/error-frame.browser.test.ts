@@ -1,21 +1,3 @@
-/**
- * The error frame in a real browser (R26, MD-2, 0.3.0-dev.38), against the
- * real server (helpers/error-frame-server.ts):
- *
- *   - /nope: the shell frame (top bar, rail), the 404 copy, a suggestion
- *     from the palette's matcher, the list of pages
- *   - a route forced to throw: the 500 page, its request id the one on the
- *     server's log line, Retry and Copy details, no stack
- *   - a failed action no page catches: a toast with the message, the
- *     request id, Retry and Copy details
- *   - the engine on disk bumped: the shared update pill offers the new
- *     version over the top bar (no banner in the page)
- *   - the server stopped mid-session: "Den's server isn't responding —
- *     retrying" shows and the status chip reads unknown; the banner clears
- *     itself once the server is back
- *
- * Needs Playwright's chromium; DEN_SKIP_BROWSER_TESTS=1 skips it.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as path from "path";
 import type { Browser, Page } from "playwright";
@@ -34,7 +16,6 @@ let browser: Browser | null = null;
 beforeAll(async () => {
   try {
     const { chromium } = await import("playwright");
-    // DEN_PW_WS: Den's own Playwright server instead of a local browser.
     browser = await launchBrowser(chromium);
   } catch (err) {
     if (process.env.DEN_SKIP_BROWSER_TESTS === "1") return;
@@ -74,7 +55,6 @@ describe("the error pages", () => {
     const mean = page.locator(".den-err-mean a");
     expect(await mean.count()).toBe(1);
     expect(await mean.getAttribute("href")).toMatch(/^\//);
-    // Workspaces, ⌘K and the pages.
     expect(
       await page.locator('#den-error-page a[href="/local-dev"]').count(),
     ).toBeGreaterThan(0);
@@ -126,7 +106,6 @@ describe("a failed action", () => {
     if (skip()) return;
     const page = await open("/settings");
     await page.evaluate(() => {
-      // As a page's click handler would: no catch.
       void (
         window as unknown as {
           denShell: {
@@ -167,7 +146,6 @@ describe("the stale engine and the unreachable server", () => {
     if (skip()) return;
     const page = await open("/settings");
     await s!.stop();
-    // Any call the page makes now fails at the network level.
     await page.evaluate(() => fetch("/api/settings").catch(() => null));
     const banner = page.locator('[data-banner="net"]');
     await banner.waitFor();

@@ -1,18 +1,3 @@
-/**
- * Unit tests for journey browser-session provisioning
- * (src/pillars/journeys/tools/browser-session.ts).
- *
- * Contract under test (plan: jrn-browser-tool packet):
- * - provisionBrowserSession(role, env) mints a FRESH storageState at every
- *   invocation via getCredentials → headlessLogin — no staleness heuristic,
- *   mirroring src/pillars/browser/global-setup.ts which re-mints every run.
- * - headlessLogin is pointed at envConfig.baseUrls.web only.
- * - The auth-file path comes from resolveAuthPath's convention
- *   (playwright/.auth/<role>-<env>.json).
- * - The function returns ONLY the auth-file path — credential values never
- *   appear in the return value or in thrown errors.
- * - Missing credentials fail loudly with an actionable message.
- */
 
 import {
   afterEach,
@@ -98,8 +83,6 @@ describe("provisionBrowserSession", () => {
     await provisionBrowserSession("admin", "local");
     await provisionBrowserSession("admin", "local");
 
-    // A staleness heuristic would skip the second login; fresh-per-run
-    // provisioning must not.
     expect(mockedGetCredentials).toHaveBeenCalledTimes(2);
     expect(mockedHeadlessLogin).toHaveBeenCalledTimes(2);
   });
@@ -128,8 +111,6 @@ describe("provisionBrowserSession", () => {
     await expect(provisionBrowserSession("user", "local")).rejects.toThrow(
       /No credentials for user/,
     );
-    // The error must name both sourcing paths (the secrets backend locally, env vars
-    // in CI) so the failure is actionable.
     await expect(provisionBrowserSession("user", "local")).rejects.toThrow(
       /E2E_USER_EMAIL/,
     );
@@ -153,7 +134,6 @@ describe("provisionBrowserSession", () => {
   });
 });
 
-// ── deriveApiTokenFromSession (password-grant-free API token) ────────────────
 
 describe("deriveApiTokenFromSession", () => {
   const AUTH_FILE = "/tmp/playwright/.auth/user-local.json";

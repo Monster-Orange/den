@@ -1,7 +1,3 @@
-/**
- * AG-DROP: the uploads module (shared/agents/uploads.ts): its settings, a
- * safe file name and path, the shell word a path is typed as, and pruning.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -131,7 +127,6 @@ describe("pruning", () => {
     old(path.join(root, "aa", "old.png"));
     old(path.join(root, "bb", "old.png"));
     fs.writeFileSync(path.join(root, "bb", "new.png"), "x");
-    // Not a session folder, and a link: never touched.
     old(path.join(root, "not a session", "old.png"));
     const outside = path.join(tmp(), "keep.txt");
     old(outside);

@@ -1,17 +1,3 @@
-/**
- * Issue 95: the nav inventory's comparer and its references, with no
- * browser (runs in every shard). The browser half, on the pinned image, is
- * nav-inventory.browser.test.ts (CI's den-ui-nav job).
- *
- *   - the references were taken on NAV_BROWSER_IMAGE, in NAV_THEME, and
- *     CI's den-ui-nav job runs that same image (the two can't drift);
- *   - a reference matches itself;
- *   - another browser build, or another theme, fails with one clear
- *     difference instead of comparing what can't match;
- *   - red cases on the reference itself: the search 3 px over, a swapped
- *     pair, a colour and a font-family changed (no theme token exempt by
- *     default).
- */
 import { describe, expect, it } from "@jest/globals";
 import { execFileSync } from "child_process";
 import * as fs from "fs";
@@ -41,7 +27,6 @@ const ids = (s: NavSnapshot, ref: NavSnapshot) =>
     .map((d) => `${d.key} ${d.property}`)
     .sort();
 
-/** A job's block in the workflow: its key line up to the next job's. */
 function jobBlock(ci: string, name: string): string {
   const at = ci.search(new RegExp(`^ {2}${name}:\\s*$`, "m"));
   if (at < 0) return "";
@@ -50,11 +35,6 @@ function jobBlock(ci: string, name: string): string {
   return ci.slice(at, next < 0 ? ci.length : at + 1 + next);
 }
 
-/**
- * Issue 1527: what CI's den-ui-nav job (the visual job) lacks, read from
- * that job's own block: the pinned image, its run-server, the
- * connection, the switch, and the list of tagged tests.
- */
 function navJobMisses(ci: string): string[] {
   const job = jobBlock(ci, "den-ui-nav");
   if (!job) return ["the den-ui-nav job"];
@@ -94,14 +74,12 @@ describe("nav inventory: the pinned browser and theme", () => {
     );
     const block = jobBlock(ci, "den-ui-nav");
     expect(block).not.toBe("");
-    // The job's steps moved to a job of another name.
     const moved = ci.replace(
       block,
       block.replace(/^ {2}den-ui-nav:/m, "  den-ui-other:"),
     );
     expect(moved).not.toBe(ci);
     expect(navJobMisses(moved)).toEqual(["the den-ui-nav job"]);
-    // The job stays, but runs the nav test by name, not the list.
     const named = ci.replace(
       block,
       block
@@ -167,10 +145,8 @@ describe("nav inventory: red cases on the reference", () => {
       if (e.key === "#den-search" || e.key.startsWith("#den-search >"))
         e.box.x += 3;
     const keys = s.elements
-      // The placeholder is host content: where it sits is not compared.
       .filter((e) => e.key.startsWith("#den-search") && !e.host)
       .flatMap((e) => [`${e.key} box.left`, `${e.key} box.right`]);
-    // …and it is off its slot (searchSlot, from the viewport alone).
     expect(ids(s, ref)).toEqual([...keys, "#den-search slot.x"].sort());
   });
 
@@ -183,9 +159,9 @@ describe("nav inventory: red cases on the reference", () => {
   it("a swapped pair fails on order", () => {
     const s = copy(ref);
     const i = s.elements.findIndex((e) => e.key === "#den-bell");
-    const bell = s.elements.splice(i, 2); // the bell and its svg
+    const bell = s.elements.splice(i, 2);
     const j = s.elements.findIndex((e) => e.key === "#version-pill");
-    s.elements.splice(j + 2, 0, ...bell); // after the chip and its text
+    s.elements.splice(j + 2, 0, ...bell);
     const order = ids(s, ref).filter((x) => x.endsWith(" order"));
     expect(order.length).toBeGreaterThan(0);
     for (const x of order) expect(x).toMatch(/^#(den-bell|version-pill)\b/);
@@ -196,13 +172,11 @@ describe("nav inventory: red cases on the reference", () => {
     const ph = at(s, "#den-search > span.den-search-ph");
     const tokens = ref.tokens[ph.style.color]!;
     expect(tokens.length).toBeGreaterThan(0);
-    // The same token, a new value: as another theme would draw it.
     ph.style.color = "rgb(1, 2, 3)";
     s.tokens["rgb(1, 2, 3)"] = tokens;
     expect(ids(s, ref)).toEqual([
       "#den-search > span.den-search-ph style.color",
     ]);
-    // Listed on purpose (a run that switches themes), it is allowed.
     expect(
       compareNav(s, ref, { hostSlots: DEN_HOST_SLOTS, themeTokens: tokens }),
     ).toEqual([]);
@@ -216,9 +190,6 @@ describe("nav inventory: red cases on the reference", () => {
     ]);
   });
 
-  // issue 303: the search and the kit's right-side items (Report, the bell,
-  // the version chip, ◐) sit where the reference has them, whatever the
-  // host's words: no host-content shift excuses moving them.
   const PINNED =
     /^(#den-search|header\.den-top > div\.den-chips > button\.den-rb|#den-bell|#version-pill|#appearance-btn)( >|$)/;
   const widen = (s: NavSnapshot, key: string, by: number) => {
@@ -280,7 +251,6 @@ describe("nav inventory: red cases on the reference", () => {
     );
   });
 
-  // 0.7.1: kit-owned slots are compared by their content's shape too.
   const ACCT = "#den-ident";
   const withShape = (shape: string, lines?: number) => {
     const r = copy(ref);
@@ -293,17 +263,12 @@ describe("nav inventory: red cases on the reference", () => {
     const r = withShape("name,login", 2);
     expect(ids(withShape("name,login", 2), r)).toEqual([]);
     expect(ids(withShape("login", 1), r)).toEqual([]);
-    // "@login · role" drawn in the entry: another shape.
     expect(ids(withShape("login,role", 1), r)).toEqual([`${ACCT} shape`]);
     expect(ids(withShape("name,login,role", 2), r)).toEqual([`${ACCT} shape`]);
-    // A name alone (no login), or name and login on one line.
     expect(ids(withShape("name", 1), r)).toEqual([`${ACCT} shape`]);
     expect(ids(withShape("name,login", 1), r)).toEqual([`${ACCT} shape`]);
   });
 
-  // Issue 1341: the rail's foot is one .den-rail-foot holding the account
-  // entry. An entry of another line count than the reference's makes the
-  // foot taller or shorter by exactly its own change, and no more.
   const FOOT = "#den-rail > div.den-rail-foot";
   const oneLine = (extra = 0) => {
     const s = withShape("login", 1);
@@ -352,9 +317,6 @@ describe("nav inventory: red cases on the reference", () => {
     expect(searchSlot(1280)).toEqual({ x: 464, w: 304 });
     expect(searchSlot(1100)).toEqual({ x: 396, w: 304 });
     expect(searchSlot(960)).toEqual({ x: 256, w: 304 });
-    // Issue 981: under 944px the search gives way before the crumbs do
-    // (the left part keeps 220px, the project picker in it); down to its
-    // icon (56px) where the page is zoomed.
     expect(searchSlot(944)).toEqual({ x: 240, w: 304 });
     expect(searchSlot(820)).toEqual({ x: 240, w: 180 });
     expect(searchSlot(800)).toEqual({ x: 240, w: 160 });
@@ -364,10 +326,6 @@ describe("nav inventory: red cases on the reference", () => {
     expect(searchSlot(600)).toEqual({ x: 220, w: 54 });
   });
 
-  // The right group, anchored from the right edge in any host: ◐ at the
-  // bar's padding, then the version's fixed slot, the bell, Report, 4px
-  // apart. Widths that depend on the engine (Report's words, ◐'s glyph)
-  // are taken as drawn; their places follow.
   const rightGroup = (vw: number, report: number) => {
     const s = copy(ref);
     s.viewport.w = vw;
@@ -387,7 +345,6 @@ describe("nav inventory: red cases on the reference", () => {
     const ok = rightGroup(1100, 0);
     const good = ok.bellX - 4 - ok.rbW;
     expect(topSlotDiffs(rightGroup(1100, good).s)).toEqual([]);
-    // Today's Den at 1100: Report at 788 (its version's words moved it).
     expect(
       topSlotDiffs(rightGroup(1100, 788).s).map(
         (d) => `${d.key} ${d.property}`,
@@ -395,7 +352,6 @@ describe("nav inventory: red cases on the reference", () => {
     ).toEqual([
       `${rightGroup(1100, 0).s.elements.find((e) => e.classes.includes("den-rb-top"))!.key} slot.x`,
     ]);
-    // A version in another width fails on its slot.
     const v = rightGroup(1280, 0);
     at(v.s, "#version-pill").box.w = 111;
     expect(topSlotDiffs(v.s).map((d) => d.property)).toContain("slot.w");
@@ -414,7 +370,6 @@ describe("nav inventory: red cases on the reference", () => {
     const s = copy(ref);
     const e = at(s, "#den-search");
     s.viewport.w = 1100;
-    // Where a host drew it before the slot (Den's 1280 place).
     e.box.x = 464;
     expect(ids(s, s)).toContain("#den-search slot.x");
   });
@@ -440,13 +395,10 @@ describe("nav inventory: red cases on the reference", () => {
   });
 });
 
-// Issue 694: a page drawn with topBarHtml({ rail: false }) (the header's
-// data-nav-shape "no-rail") has no rail and no ☰, at any width.
 describe("nav inventory: the top bar's no-rail shape (issue 694)", () => {
   const ref = read("chromium", 390);
   const TOP = "header.den-top";
   const head = (s: NavSnapshot) => s.elements.find((e) => e.key === TOP)!;
-  // The bar as rail: false draws it: no ☰, no rail, the shape stamped.
   const noRail = () => {
     const s = copy(ref);
     s.elements = s.elements.filter(

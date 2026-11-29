@@ -1,51 +1,3 @@
-/**
- * One shared GitHub-status watcher for the whole install, in the web server.
- *
- * Agents used to run `gh pr checks N --watch` or `gh run watch M` each, on
- * one shared GitHub account, and together spent its 5000 calls an hour.
- * Instead an agent asks Den (MCP github_watch) to watch a pull request's
- * checks or a workflow run, and Den tells it once, in its session, when
- * they finish.
- *
- * The loop (tick):
- *  - groups the watches by repo, and asks GitHub at most once per repo per
- *    tick: one head watched in the repo, that head's check runs; several,
- *    the repo's recent workflow runs (one list for every head), then the
- *    check runs of a head whose runs all finished, one head a tick;
- *  - waits github.watch_interval_seconds, doubled while nothing changes,
- *    up to github.watch_max_interval_seconds; back to the start on a change
- *    or a new watch;
- *  - reads X-RateLimit-Remaining and X-RateLimit-Reset on every answer:
- *    under github.api_budget_floor it asks nothing until the reset, says so
- *    in each watch's note, and refuses new watches;
- *  - honours Retry-After, and a 403 or 429 secondary limit (a minute at
- *    least, and the interval doubles).
- *
- * A finished watch is told to its agent once (the relayed-message path,
- * hub-delivery-service relayMessage: typed at its prompt, held while it
- * works), with the counts of passed, failed and skipped checks and each
- * failure's name and URL. A pull request is watched at the head it has when
- * its watch starts: when asked, or for a queued watch when a slot frees (a
- * push in between is the head it takes). A new push after that needs a new
- * watch.
- *
- * Issue 1166: no watch holds a slot forever. A pull request is asked about
- * again every PR_RECHECK_MS (never two rounds running in a repo): merged,
- * closed or a newer head ends its watch, told once. A watch with no
- * progress for github.watch_stale_minutes ends, saying why. A check or run
- * still queued or in progress counts as progress (a slow shard, a browser
- * run isn't a stall), up to a backstop: nothing changed for 4 x the stale
- * bound. Time while every check waits for a runner counts toward neither. The stale bound is at least twice the interval
- * in force, so a watch never goes stale only because Den didn't look. The cap is
- * github.watches_max at least, raised by the calls left before GitHub's
- * reset; past it a watch is queued and starts when a slot frees.
- *
- * Issue 1214: a run's watch reads the run (actions/runs/<id>) and its jobs
- * (…/jobs?filter=latest, the newest attempt), never the check runs on its
- * head commit. A finished run's watch, while still kept, is looked at for a
- * re-run when its repo has nothing else that round: a new attempt reopens
- * it. Check runs and jobs are read past their first page of 100.
- */
 import * as crypto from "node:crypto";
 import * as fs from "node:fs";
 import * as path from "node:path";
@@ -56,16 +8,11 @@ import { writeFileAtomic } from "../atomic-write.js";
 import { isRepoName } from "../repo-name.js";
 
 export interface GithubWatchDeps {
-  /** GitHub's REST API (gh api -i); tests pass a fake. */
   get: GhGet;
-  /** user.yml github.*, read each time (Settings change it live). */
   settings: () => GithubWatchSettings;
-  /** Hold a line for the agent, typed at its prompt; false when not ready. */
   relay: (dv: Delivery) => Promise<boolean>;
   now?: () => number;
-  /** Where the watches are kept across a restart. */
   file?: string;
-  /** Where doctor reads the status line from. */
   statusFile?: string;
   log?: (line: string) => void;
 }
@@ -76,7 +23,6 @@ export interface WatchAsk {
   repo: string;
   pr?: number;
   run?: number;
-  /** The repos (owner/name) of the agent's projects: its scope. */
   allowedRepos: readonly string[];
 }
 
@@ -85,7 +31,6 @@ export interface CheckCounts {
   fail: number;
   skip: number;
   pending: number;
-  /** Issues 1279/1065: cancelled, apart from failed (absent when none). */
   cancel?: number;
 }
 
@@ -95,15 +40,10 @@ export interface WatchView {
   pr?: number;
   run?: number;
   head: string | null;
-  /**
-   * waiting (no checks yet), running, paused (Den's budget), done, or
-   * queued (issue 1166: past the cap, it starts when a slot frees).
-   */
   state: "waiting" | "running" | "paused" | "done" | "queued";
   note: string;
   checks?: CheckCounts;
   failed?: { name: string; url: string }[];
-  /** Done and told to the agent. */
   delivered: boolean;
   createdAt: string;
 }
@@ -123,11 +63,8 @@ export interface WatchStatus {
   limit: number | null;
   resetAt: string | null;
   active: number;
-  /** Issue 1166: watches waiting for a slot. */
   queued?: number;
-  /** Issue 1166: the cap now (github.watches_max, raised by the budget). */
   cap?: number;
-  /** Issue 1166: when the oldest open watch started, or null. */
   oldestAt?: string | null;
   intervalSeconds: number;
   pausedUntil: string | null;
@@ -145,7 +82,6 @@ interface Watch {
   kind: "pr" | "run";
   number: number;
   head?: string;
-  /** A run's check suite: its jobs among the head's check runs. */
   suite?: number;
   createdAt: number;
   phase: Phase;
@@ -153,59 +89,24 @@ interface Watch {
   print: string;
   checks?: CheckCounts;
   failed?: { name: string; url: string }[];
-  /** When its head's check runs were last asked for (several heads). */
   checkedAt?: number;
-  /**
-   * Issue 1560: its head's runs weren't on the repo's list (a full page,
-   * the newest only): its own runs are listed by head instead.
-   */
   offPage?: boolean;
   doneAt?: number;
   text?: string;
   delivered?: boolean;
-  /** Issue 1166: past the cap, waiting for a slot. */
   queued?: boolean;
-  /** Issue 1166: when it took a slot (createdAt when it never queued). */
   startedAt?: number;
-  /**
-   * Issue 1166: when it last made progress: its phase, head or checks
-   * changed, or a check of it was still queued or in progress.
-   */
   progressAt?: number;
-  /** Issue 1166: when its phase, head or checks last changed (the backstop). */
   changedAt?: number;
-  /** Issue 1166: when its pull request was last asked about. */
   resolvedAt?: number;
-  /**
-   * Issue 1065: its checks finished with some cancelled. "due": the pull
-   * request is looked at before the result is told (a push cancels the
-   * old head's runs); "done": it was, and the head is still the same.
-   */
   headCheck?: "due" | "done";
-  /**
-   * Issue 1279: check suite id → its workflow (workflow_id), from the runs
-   * Den has listed. Two runs of one workflow are the same checks, re-run;
-   * two workflows' jobs of one name are not.
-   */
   suites?: Record<string, number>;
-  /** Suites whose workflow Den asks for next (listing the head's runs). */
   suitesDue?: number[];
-  /** Suites it asked for: never asked again (another app's has none). */
   suitesAsked?: number[];
   dropSuites?: number[];
-  /**
-   * Issue 1166: a check (or workflow run) of it is still queued or in
-   * progress: CI is working, so it counts as progress.
-   */
   underway?: boolean;
-  /**
-   * Issue 1166: every check (or workflow run) of it is still queued, waiting
-   * for a runner: that wait counts toward neither bound.
-   */
   allQueued?: boolean;
-  /** Issue 1214: a run's attempt (1 unless re-run). */
   attempt?: number;
-  /** Issue 1214: how the run ended (GitHub's conclusion), once it has. */
   conclusion?: string;
 }
 
@@ -216,28 +117,14 @@ interface Call {
   head?: string;
 }
 
-/** A head with no check at all this long after the ask is done: none ran. */
 const NO_CHECKS_MS = 30 * 60_000;
-/** A secondary limit with no Retry-After: GitHub says wait a minute. */
 const SECONDARY_WAIT_MS = 60_000;
-/** A told watch stays listed this long. */
 const DONE_KEEP_MS = 60 * 60_000;
-/** Issue 1166: a watched pull request is asked about again this often. */
 const PR_RECHECK_MS = 10 * 60_000;
-/** Issue 1166: the most the budget may raise the cap to. */
 const CAP_CEILING = GITHUB_WATCH_LIMITS.watches_max.max;
-/** Issue 1166: the most watches waiting for a slot. */
 const QUEUE_MAX = CAP_CEILING;
-/**
- * Issue 1214: the most pages of 100 read for one head's checks or a run's
- * jobs. A round can spend up to this many calls on one repo where the
- * cap's arithmetic counts one: at 10 that stays well inside the budget
- * floor, and only a head or run with over 100 checks pages at all.
- */
 const MAX_PAGES = 10;
-/** The run list reaches back this far before the oldest watch. */
 const RUNS_LOOKBACK_MS = 24 * 3600_000;
-/** The list's one page of workflow runs (GitHub's most). */
 const RUNS_PAGE = 100;
 
 const PASS = new Set(["success"]);
@@ -261,10 +148,8 @@ function runNewer(
   if (Number.isFinite(ta) && Number.isFinite(tb) && ta !== tb) return ta > tb;
   return (asNum(a.id) ?? 0) > (asNum(b.id) ?? 0);
 }
-/** Issue 1166: a check or run not yet on a runner. */
 const QUEUED = new Set(["queued", "waiting", "pending", "requested"]);
 const SKIP = new Set(["skipped", "neutral"]);
-/** Issue 1065: not a failure; counted and listed on its own. */
 const CANCEL = new Set(["cancelled"]);
 
 const iso = (ms: number) => new Date(ms).toISOString();
@@ -283,11 +168,8 @@ export class GithubWatcher {
   private limit: number | null = null;
   private resetAt: number | null = null;
   private pause: { until: number; why: PauseWhy } | null = null;
-  /** Per repo: the last call was a head's check runs (several heads). */
   private lastChecks = new Set<string>();
-  /** Per repo: the last call asked about a pull request again (1166). */
   private lastResolve = new Set<string>();
-  /** Per repo: the last call was a run's (1214), so pull requests go next. */
   private lastRun = new Set<string>();
   private readonly now: () => number;
 
@@ -301,12 +183,10 @@ export class GithubWatcher {
     return this.interval;
   }
 
-  /** When the next look is due (ms). */
   get nextAt(): number {
     return this.next;
   }
 
-  // ── Asks ────────────────────────────────────────────────────────────────
 
   async create(a: WatchAsk): Promise<CreateResult> {
     const s = this.d.settings();
@@ -342,9 +222,6 @@ export class GithubWatcher {
         w.number === number &&
         w.phase !== "done",
     );
-    // Issue 1560: an open watch on the same pull request is handed back
-    // only while its head is still the pull request's. After a push, the
-    // ask gets a new watch on the new head, and the old one ends.
     let moved: GhResponse | null = null;
     let movedTo = "";
     if (same?.kind === "pr" && same.head && !this.paused(now)) {
@@ -364,11 +241,6 @@ export class GithubWatcher {
         watch: this.view(same),
         intervalSeconds: this.interval,
       };
-    // Issue 1560: the replaced watch ends now, so it takes no slot. Its
-    // agent hears it in this answer, not as a message too; the note names
-    // the new watch once it exists (replaced, below).
-    // Should the ask be refused below, the note stands, and the refusal
-    // says it ended.
     const movedNote = `The pull request's head moved to ${movedTo.slice(0, 7)}.`;
     const ended = moved
       ? ` Your watch ${same!.id} on head ${same!.head!.slice(0, 7)} ended: ${movedNote}`
@@ -388,7 +260,6 @@ export class GithubWatcher {
         code: "budget_low",
         error: `GitHub's API budget is low: ${this.remaining} calls left this hour, under Den's floor of ${s.budgetFloor} (github.api_budget_floor). Den watches nothing new until GitHub's reset at ${iso(low)}. Ask again after it; don't poll GitHub yourself meanwhile.${ended}`,
       };
-    // Issue 1166: past the cap, queued; it starts when a slot frees.
     const open = this.open();
     const cap = this.cap(now, s);
     if (open.length >= cap) {
@@ -433,12 +304,9 @@ export class GithubWatcher {
       progressAt: now,
     };
     if (moved) {
-      // The look just made: the new head.
       this.applyResolve(w, moved.body);
       replaced(w);
     } else if (!this.paused(now)) {
-      // The first look, now: the head (and a run's state), so the answer
-      // says where it stands. Not while GitHub asked Den to wait.
       const r = await this.d.get(this.resolvePath(w));
       const limited = this.noteRate(r, now);
       if (!limited) {
@@ -456,7 +324,6 @@ export class GithubWatcher {
       }
     }
     this.watches.push(w);
-    // A new watch is a change: the pace starts again.
     this.interval = s.intervalSeconds;
     this.next = Math.min(this.next, now + this.interval * 1000);
     this.save();
@@ -506,22 +373,17 @@ export class GithubWatcher {
     };
   }
 
-  // ── The loop ────────────────────────────────────────────────────────────
 
-  /** One round: at most one GitHub call per repo, when it is due. */
   async tick(): Promise<void> {
     const now = this.now();
     this.prune(now);
     this.promote(now);
-    // Nothing to watch: no GitHub call and no file write (an idle install
-    // never touches its state files).
     if (
       !this.watches.some((w) => w.phase !== "done") &&
       !this.rerunWatches(now).length
     )
       return;
     if (this.paused(now)) return this.writeStatus(now);
-    // A pause that just ended was Den's wait, not the watches' own.
     if (this.pause)
       for (const w of this.open()) w.progressAt = w.changedAt = now;
     this.pause = null;
@@ -529,8 +391,6 @@ export class GithubWatcher {
     const s = this.d.settings();
     let changed = false;
     let limited = false;
-    // Issue 1194: open longer than github.watch_max_open_hours, whatever
-    // its checks say (a status that never posts stays pending): it ends.
     for (const w of this.open())
       if (now - this.since(w) >= s.maxOpenHours * 3600_000) {
         this.finish(w, now, {
@@ -539,8 +399,6 @@ export class GithubWatcher {
         });
         changed = true;
       }
-    // Issue 1166: no progress for the stale bound, or nothing changed for
-    // the backstop: it ends, saying which bound fired.
     const stale = this.stale(s);
     for (const w of this.open()) {
       const ended =
@@ -561,8 +419,6 @@ export class GithubWatcher {
       const k = w.repo.toLowerCase();
       groups.set(k, [...(groups.get(k) ?? []), w]);
     }
-    // Issue 1214: a finished run's watch, looked at for a re-run only when
-    // its repo has nothing else this round.
     for (const w of this.rerunWatches(now)) {
       const k = w.repo.toLowerCase();
       if (!groups.has(k)) groups.set(k, [w]);
@@ -570,7 +426,6 @@ export class GithubWatcher {
     for (const [key, ws] of groups) {
       const call = this.plan(key, ws, now);
       let r = await this.ask(call.path);
-      // Issue 1214: a head's checks or a run's jobs, past the first page.
       if (r.status === 200 && (call.kind === "checks" || call.kind === "jobs"))
         r = await this.rest(call, r, now);
       if (this.noteRate(r, now)) {
@@ -589,9 +444,8 @@ export class GithubWatcher {
           w.progressAt = w.changedAt = now;
         else if (w.underway) w.progressAt = now;
       }
-      if (this.paused(now)) break; // under the floor: nothing more this hour
+      if (this.paused(now)) break;
     }
-    // A finished watch frees a slot for the first queued one.
     if (this.promote(now)) changed = true;
     const lo = s.intervalSeconds;
     const hi = Math.max(lo, s.maxIntervalSeconds);
@@ -606,7 +460,6 @@ export class GithubWatcher {
     this.writeStatus(now);
   }
 
-  /** Tell each finished watch's agent, once. */
   async deliver(): Promise<void> {
     let told = false;
     for (const w of this.watches) {
@@ -615,7 +468,6 @@ export class GithubWatcher {
       try {
         ok = await this.d.relay(
           embedDelivery({
-            // Issue 1214: a re-run's result is a message of its own.
             id: `github-watch-${w.id}${(w.attempt ?? 1) > 1 ? `-a${w.attempt}` : ""}`,
             agent: w.agent,
             project: w.project,
@@ -635,7 +487,6 @@ export class GithubWatcher {
     if (told) this.save();
   }
 
-  // ── What to ask ─────────────────────────────────────────────────────────
 
   private resolvePath(w: Watch): string {
     return w.kind === "pr"
@@ -647,7 +498,6 @@ export class GithubWatcher {
     return `repos/${repo}/commits/${head}/check-runs?per_page=100&filter=latest`;
   }
 
-  /** Issue 1214: a run's jobs, the newest attempt's. */
   private jobsPath(w: Watch): string {
     return `repos/${w.repo}/actions/runs/${w.number}/jobs?per_page=100&filter=latest`;
   }
@@ -660,10 +510,6 @@ export class GithubWatcher {
     }
   }
 
-  /**
-   * Issue 1214: the pages after the first (100 each, up to MAX_PAGES), into
-   * one answer. A page that is a limit or isn't answered is that answer.
-   */
   private async rest(call: Call, first: GhResponse, now: number) {
     const key = call.kind === "jobs" ? "jobs" : "check_runs";
     const body = isObj(first.body) ? first.body : {};
@@ -682,12 +528,6 @@ export class GithubWatcher {
     return { ...r, body: { ...body, total_count: total, [key]: items } };
   }
 
-  /**
-   * Issue 1214: finished run watches still kept, one a repo (the least
-   * lately looked at), each at most every github.rerun_look_minutes: a
-   * re-run reopens them. A reopened watch takes no slot from the cap or
-   * the queue: it is the same watch, open again for a while.
-   */
   private rerunWatches(now: number): Watch[] {
     const gap = this.d.settings().rerunLookMinutes * 60_000;
     const by = new Map<string, Watch>();
@@ -702,9 +542,7 @@ export class GithubWatcher {
     return [...by.values()];
   }
 
-  /** The one call for a repo this round. */
   private plan(key: string, all: Watch[], now: number): Call {
-    // Issue 1214: only finished run watches: look for a re-run.
     if (all.every((w) => w.phase === "done")) {
       all[0].checkedAt = now;
       return { path: this.resolvePath(all[0]), kind: "resolve", watch: all[0] };
@@ -716,8 +554,6 @@ export class GithubWatcher {
         kind: "resolve",
         watch: unresolved,
       };
-    // Issue 1214: a run's own state, then its jobs once it completed; taking
-    // turns with the repo's pull requests.
     const runs = all.filter((w) => w.kind === "run");
     const ws = all.filter((w) => w.kind === "pr");
     if (runs.length && (!ws.length || !this.lastRun.has(key))) {
@@ -729,8 +565,6 @@ export class GithubWatcher {
         : { path: this.resolvePath(w), kind: "resolve", watch: w };
     }
     this.lastRun.delete(key);
-    // Issue 1166: a pull request asked about again (merged, closed or a
-    // newer head ends its watch), never two rounds running in a repo.
     const due = ws.find(
       (w) =>
         w.kind === "pr" &&
@@ -743,7 +577,6 @@ export class GithubWatcher {
     }
     this.lastResolve.delete(key);
     const repo = ws[0].repo;
-    // Issue 1279: which workflow some checks belong to, from the head's runs.
     const place = ws.find((w) => w.suitesDue?.length);
     if (place)
       return {
@@ -760,13 +593,9 @@ export class GithubWatcher {
         head: heads[0],
       };
     }
-    // A head waiting with no run this long: its check runs settle it.
     for (const w of ws)
       if (w.phase === "waiting" && now - this.since(w) >= NO_CHECKS_MS)
         w.phase = "ready";
-    // Its own call, in turn: a ready head's check runs, or (issue 1560)
-    // the runs of a head off the list's page. One a round, alternating
-    // with the list, so the repo still costs one call a round.
     const own = ws
       .filter((w) => w.phase === "ready" || w.offPage)
       .sort((a, b) => (a.checkedAt ?? 0) - (b.checkedAt ?? 0));
@@ -792,9 +621,7 @@ export class GithubWatcher {
     };
   }
 
-  // ── What GitHub said ────────────────────────────────────────────────────
 
-  /** Applies an answer; true when something changed. */
   private apply(call: Call, ws: Watch[], r: GhResponse, now: number): boolean {
     if (call.kind === "resolve") {
       const w = call.watch!;
@@ -810,7 +637,6 @@ export class GithubWatcher {
       w.resolvedAt = now;
       if (w.kind === "pr" && before) {
         if (this.prState(w, r.body, now)) return true;
-        // Issue 1065: the head is the same: its result is told next look.
         if (w.headCheck !== "due") return false;
         w.headCheck = "done";
         return true;
@@ -849,13 +675,10 @@ export class GithubWatcher {
     const st = asStr(body.status);
     const attempt = asNum(body.run_attempt) ?? 1;
     if (w.phase === "done") {
-      // A watch saved before attempts were kept: the attempt it was told
-      // is the run's now, never a re-run.
       if (w.attempt === undefined) {
         w.attempt = attempt;
         return;
       }
-      // Issue 1214: a re-run (a newer attempt) reopens a finished watch.
       if (attempt <= w.attempt) return;
       w.delivered = false;
       w.text = undefined;
@@ -873,10 +696,6 @@ export class GithubWatcher {
     w.note = `The run is ${st || "known"}${attempt > 1 ? ` (attempt ${attempt})` : ""}.`;
   }
 
-  /**
-   * Issue 1214: a run's jobs (its newest attempt): the counts and failures;
-   * done when none is still going and the run completed.
-   */
   private applyJobs(w: Watch, body: unknown, now: number): boolean {
     const jobs = (
       isObj(body) && Array.isArray(body.jobs) ? body.jobs : []
@@ -890,7 +709,6 @@ export class GithubWatcher {
     w.print = print;
     const at = (w.attempt ?? 1) > 1 ? `, attempt ${w.attempt}` : "";
     if (!jobs.length) {
-      // How it ended: a startup_failure or a cancelled run is no pass.
       const how = w.conclusion ? ` (${w.conclusion})` : "";
       this.finish(w, now, {
         note: `The run completed${how} with no jobs.`,
@@ -915,10 +733,6 @@ export class GithubWatcher {
     return true;
   }
 
-  /**
-   * Issue 1166: a watched pull request asked about again: merged, closed or
-   * a newer head ends its watch. True when it ended.
-   */
   private prState(w: Watch, body: unknown, now: number): boolean {
     if (!isObj(body)) return false;
     const head = w.head!.slice(0, 7);
@@ -968,25 +782,18 @@ export class GithubWatcher {
               runs.filter((r) => r.head_sha === w.head),
             );
       if (!mine.length && byHead && w.suitesDue?.length) {
-        // Issue 1279: no runs for them: another app's checks.
         w.suitesAsked = [...(w.suitesAsked ?? []), ...w.suitesDue];
         w.suitesDue = undefined;
         changed = true;
       }
       if (!mine.length) {
-        // Issue 1560: a full page is the newest runs only, and a busy
-        // repo's older ones aren't on it. A head whose runs are off it has
-        // them listed by head, in turn, so it can't sit on its last note,
-        // and its checks are read only once every run on it is done.
         if (
-          w.kind === "pr" && // a run watch reads its own run (issue 1214)
+          w.kind === "pr" &&
           !byHead &&
           runs.length >= RUNS_PAGE &&
           !w.offPage
         ) {
           w.offPage = true;
-          // Not stale while it waits its turn (issue 1166's bound): its own
-          // runs, read then, say whether it is still underway.
           w.underway = true;
           w.note = `Its workflow runs are past the repo's newest ${RUNS_PAGE}; Den lists them by head next.`;
           changed = true;
@@ -1072,8 +879,6 @@ export class GithubWatcher {
           (id) => !(w.suitesAsked ?? []).includes(id),
         );
         if (due.length) {
-          // Issue 1279: checks of one name in suites Den can't place yet:
-          // the head's runs say which workflow each is, then they count.
           if (!w.suitesDue?.length) changed = true;
           w.suitesDue = due;
           w.phase = "running";
@@ -1112,8 +917,6 @@ export class GithubWatcher {
         w.note = `${counts.pending} of ${cs.length} checks still going.`;
         continue;
       }
-      // Issue 1065: some were cancelled, maybe by a push. The pull request
-      // is looked at first (prState ends a replaced head), then told.
       if (counts.cancel && w.kind === "pr" && w.headCheck !== "done") {
         if (w.headCheck !== "due") changed = true;
         w.headCheck = "due";
@@ -1142,13 +945,7 @@ export class GithubWatcher {
     w.text = o.text.replace(/[\r\n]+/g, " ");
   }
 
-  // ── The budget ──────────────────────────────────────────────────────────
 
-  /**
-   * Reads the rate-limit headers; true when this answer is a limit (a 403
-   * or 429 with Retry-After, the hour's calls spent, or a secondary limit).
-   * Under the floor, pauses until the reset (the answer itself still counts).
-   */
   private noteRate(r: GhResponse, now: number): boolean {
     const h = r.headers ?? {};
     const rem = Number(h["x-ratelimit-remaining"]);
@@ -1181,18 +978,12 @@ export class GithubWatcher {
     return false;
   }
 
-  /** The reset time when the budget is under the floor, else null. */
   private budgetLow(now: number, s: GithubWatchSettings): number | null {
     if (this.remaining === null || this.resetAt === null) return null;
     if (this.resetAt <= now) return null;
     return this.remaining < s.budgetFloor ? this.resetAt : null;
   }
 
-  /**
-   * Issue 1166: the cap now: github.watches_max at least, raised to what
-   * the calls left over Den's floor pay for until GitHub's reset (one look
-   * per watch per interval, the most a watch costs), at most CAP_CEILING.
-   */
   private cap(now: number, s: GithubWatchSettings): number {
     if (this.remaining === null || this.resetAt === null || this.resetAt <= now)
       return s.watchesMax;
@@ -1204,14 +995,11 @@ export class GithubWatcher {
     return Math.min(CAP_CEILING, Math.max(s.watchesMax, paid));
   }
 
-  // ── Slots ───────────────────────────────────────────────────────────────
 
-  /** The watches holding a slot: not done, not queued. */
   private open(): Watch[] {
     return this.watches.filter((w) => w.phase !== "done" && !w.queued);
   }
 
-  /** When it took its slot. */
   private since(w: Watch): number {
     return w.startedAt ?? w.createdAt;
   }
@@ -1224,10 +1012,6 @@ export class GithubWatcher {
     return w.changedAt ?? this.progressed(w);
   }
 
-  /**
-   * Issue 1166: the stale bound, github.watch_stale_minutes or twice the
-   * interval in force, whichever is longer, and which of them it is.
-   */
   private stale(s: GithubWatchSettings): {
     ms: number;
     minutes: number;
@@ -1253,7 +1037,6 @@ export class GithubWatcher {
     return o.length ? iso(Math.min(...o.map((w) => this.since(w)))) : null;
   }
 
-  /** "2 waiting for checks, 3 running": what the open watches are doing. */
   private openCounts(open: Watch[]): string {
     const n = { waiting: 0, running: 0 };
     for (const w of open) n[w.phase === "waiting" ? "waiting" : "running"]++;
@@ -1264,7 +1047,6 @@ export class GithubWatcher {
     return `${n.waiting} waiting for checks, ${n.running} running, ${stale} with no progress for half the stale bound`;
   }
 
-  /** Starts queued watches while there are slots; how many started. */
   private promote(now: number): number {
     const s = this.d.settings();
     let room = this.cap(now, s) - this.open().length;
@@ -1295,7 +1077,6 @@ export class GithubWatcher {
     return this.pause && this.pause.until > now ? this.pause : null;
   }
 
-  // ── Views and files ─────────────────────────────────────────────────────
 
   private what(w: Watch): string {
     return w.kind === "pr"
@@ -1375,7 +1156,7 @@ export class GithubWatcher {
             typeof w.number === "number",
         );
     } catch {
-      /* none kept yet */
+      /* empty */
     }
   }
 
@@ -1391,7 +1172,6 @@ export class GithubWatcher {
   }
 }
 
-/** Check runs or jobs: passed, failed, skipped and still going; each failure. */
 function tally(cs: Record<string, unknown>[]): {
   counts: CheckCounts;
   failed: { name: string; url: string }[];
@@ -1420,14 +1200,6 @@ function tally(cs: Record<string, unknown>[]): {
   return { counts, failed, cancelled };
 }
 
-/**
- * Issue 1279: the newest check run of each workflow and name on a head.
- * filter=latest keeps the newest per check suite, but every workflow run
- * is a suite of its own: a re-run, a label added or a PR's text edited
- * leaves the older run beside it, superseded. Two workflows' jobs of one
- * name are different checks, and a suite whose workflow isn't known is
- * never merged (checkKey). Newest: the later started_at, else the higher id.
- */
 function latest(
   cs: Record<string, unknown>[],
   suites: Record<string, number>,
@@ -1451,7 +1223,6 @@ function latest(
 const suiteOf = (c: Record<string, unknown>) =>
   isObj(c.check_suite) ? asNum(c.check_suite.id) : undefined;
 
-/** Its workflow and name; unplaced, its app, suite and name (its own). */
 function checkKey(
   c: Record<string, unknown>,
   suites: Record<string, number>,
@@ -1485,7 +1256,6 @@ function unplaced(
   return [...out].sort((a, b) => a - b);
 }
 
-/** "3 passed, 1 failed, 0 skipped[, 2 cancelled]" and its lists. */
 function summary(
   counts: CheckCounts,
   failed: { name: string; url: string }[],
@@ -1503,7 +1273,6 @@ function summary(
   return { sum, lists };
 }
 
-/** What counts as progress: its phase, head or checks changed. */
 const mark = (w: Watch) => `${w.phase}|${w.head ?? ""}|${w.print}`;
 
 function writeJson(file: string, v: unknown): void {
@@ -1511,6 +1280,6 @@ function writeJson(file: string, v: unknown): void {
     fs.mkdirSync(path.dirname(file), { recursive: true });
     writeFileAtomic(file, JSON.stringify(v, null, 2) + "\n", { mode: 0o600 });
   } catch {
-    /* a status that can't be written is only doctor's loss */
+    /* empty */
   }
 }

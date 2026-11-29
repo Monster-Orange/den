@@ -1,19 +1,3 @@
-/**
- * Issue 103, the deep link, through the real routes:
- * `/p/<project>/agents/<id>?context=<url>` opens the Agents page on that
- * agent with the URL in its composer. Nothing reaches the agent until the
- * person presses Send; then the message, then Enter.
- *
- *   - a project that isn't there, another project's agent, a context that
- *     isn't http(s), or one past Settings › Embedding's limit: a page that
- *     says which, never a blank Agents page;
- *   - at 375 px the composer fits and nothing scrolls sideways.
- *
- * The demo distribution with a session host in this process and a
- * scripted PTY (helpers/agents-page-server.ts): what the agent got is
- * what the PTY was written. DEN_HELPERS_BROWSER=webkit runs it in WebKit.
- * Invented names only.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import type { Browser, Page } from "playwright";
 import { connectHost } from "../../../src/shared/sessions/client.js";
@@ -66,7 +50,6 @@ beforeAll(async () => {
     session: { backend: "den-pty", id: sid },
     sessionName: "acme-north:scout",
   });
-  // Issue 664: at its input prompt, so a message is typed in.
   pty.emit("> ");
 }, 90_000);
 
@@ -91,7 +74,7 @@ async function page(width = 1280): Promise<{ p: Page; errors: string[] }> {
       for (const k of ["den-changelog-seen", "acme-changelog-seen"])
         localStorage.setItem(k, "9.9.9");
     } catch {
-      /* none */
+      /* empty */
     }
   });
   const p = await ctx.newPage();
@@ -103,7 +86,6 @@ async function page(width = 1280): Promise<{ p: Page; errors: string[] }> {
 const CONTEXT = "https://example.test/docs/page?a=1&b=two#part";
 const box = (p: Page) => p.locator(`.pane[data-id="${sid}"] .agc .agc-in`);
 
-/** Holds the page's requests to `url` until the returned call. */
 async function hold(p: Page, url: string): Promise<() => void> {
   let go = () => {};
   const held = new Promise<void>((r) => (go = r));
@@ -114,7 +96,6 @@ async function hold(p: Page, url: string): Promise<() => void> {
   return go;
 }
 
-/** What's new, open over the page (this version unseen): closed. */
 async function closeWhatsNew(p: Page): Promise<void> {
   await p.locator("#cl-overlay.open").waitFor({ timeout: 20_000 });
   await p.evaluate(() =>
@@ -123,7 +104,6 @@ async function closeWhatsNew(p: Page): Promise<void> {
   await p.locator("#cl-overlay.open").waitFor({ state: "detached" });
 }
 
-/** The composer has the keyboard (or this fails, naming what has it). */
 async function composerFocused(p: Page): Promise<void> {
   const ok = await p
     .waitForFunction(
@@ -147,10 +127,6 @@ describe("issue 103: a deep link to an agent", () => {
     if (!browser) return;
     const { p, errors } = await page();
     const from = pty.writes.length;
-    // What's new (this version unseen) opens over the page and takes the
-    // keyboard. den#143: on a busy machine it came after the composer as
-    // often as before it, so a test that read focus at once saw either.
-    // Here it comes last; the next test has it first.
     const release = await hold(p, "**/api/server-info");
     const res = await p.goto(
       `${s.base}/p/north/agents/scout?context=${encodeURIComponent(CONTEXT)}`,
@@ -160,19 +136,13 @@ describe("issue 103: a deep link to an agent", () => {
     expect(await box(p).inputValue()).toBe(CONTEXT);
     release();
     await closeWhatsNew(p);
-    // The composer has the keyboard, and the address no longer carries
-    // the context (a reload doesn't fill it again).
     await composerFocused(p);
     expect(new URL(p.url()).searchParams.get("context")).toBeNull();
-    // Nothing reached the agent: not the URL, not an Enter.
     await new Promise((r) => setTimeout(r, 1500));
     expect(typed(from)).not.toContain("example.test");
     expect(typed(from)).not.toMatch(/[\r\n]/);
 
-    // Send: the message, then Enter.
     await box(p).fill(`Read this: ${CONTEXT}`);
-    // BUSY-1: Send goes through the working pop-up, so it carries the
-    // pop-up's request id (Try again resends it; Den runs it once).
     const sayReq = p.waitForRequest(
       (r) =>
         r.method() === "POST" && new URL(r.url()).pathname.endsWith("/say"),
@@ -196,8 +166,6 @@ describe("issue 103: a deep link to an agent", () => {
   it("What's new opening first: once it is closed, the composer has the keyboard", async () => {
     if (!browser) return;
     const { p, errors } = await page();
-    // The composer waits for the projects' names, held until What's new
-    // is open.
     const release = await hold(p, "**/api/workspaces");
     await p.goto(
       `${s.base}/p/north/agents/scout?context=${encodeURIComponent(CONTEXT)}`,

@@ -1,14 +1,3 @@
-/**
- * SRV-P1 (0.4.48, den#135): the server agent adds an agent to a project
- * (agent_create, a held write). The check says exactly what the Allow
- * starts: the persona, the project, the repo or folder, the runtime and
- * the mode. The mode is the project's or stricter, never wider: with no
- * mode set for the project, only ask. On Allow it starts as `agents
- * start` does (gap 7's folder) and answers with the agent's id.
- *
- * A real host on a temp socket, a scripted PTY (nothing runs). Invented
- * names only.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";

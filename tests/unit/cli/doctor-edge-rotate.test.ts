@@ -1,9 +1,3 @@
-/**
- * Issue 728: doctor says whether the edge's proof was rotated once, and
- * names each stack whose generated secrets agents could read before, for
- * its owning project's agent to rotate (never a value; never regenerated
- * by Den). A stack whose generated.env changed after the rotation is done.
- */
 import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";

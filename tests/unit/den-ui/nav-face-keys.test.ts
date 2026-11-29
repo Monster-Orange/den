@@ -1,9 +1,3 @@
-/**
- * Issue 95: the nav inventory's fingerprint keys each face by its font
- * family as the page's token gives it. A token may be written over several
- * lines (tokens.css wraps long values), and the same family must give the
- * same key: whitespace runs are one space, ends trimmed.
- */
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";

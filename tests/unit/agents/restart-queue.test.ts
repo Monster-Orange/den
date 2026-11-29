@@ -1,11 +1,3 @@
-/**
- * Issue 1129: every batch of agent restarts (a resume after Den or the
- * machine restarts, Hub's new tools, a settings change) goes through one
- * queue: `agents.resume` agents at a time with a gap between batches, the
- * next batch waiting while the 1-minute load is over the ceiling, agents
- * that were working first, and an agent a person opens ahead of the rest.
- * Time and load are fakes: each gap is a sleep the test lets go.
- */
 import { describe, expect, it } from "@jest/globals";
 import { RestartQueue } from "../../../src/shared/agents/restart-queue.js";
 
@@ -47,7 +39,6 @@ function world(
   const flush = async () => {
     for (let i = 0; i < 20; i++) await Promise.resolve();
   };
-  /** Let the oldest pending sleep end. */
   const pass = async () => {
     await flush();
     sleeps.shift()?.go();
@@ -105,10 +96,10 @@ describe("issue 1129: restarts go in batches", () => {
     await w.flush();
     expect(w.started).toHaveLength(2);
     w.setLoad(12);
-    await w.pass(); // the gap
+    await w.pass();
     expect(w.started).toHaveLength(2);
     expect(w.q.waiting()).toHaveLength(2);
-    await w.pass(); // still over: it waits again
+    await w.pass();
     expect(w.started).toHaveLength(2);
     w.setLoad(3);
     await w.pass();
@@ -126,7 +117,7 @@ describe("issue 1129: restarts go in batches", () => {
     w.tick(30_000);
     await w.pass();
     expect(w.started).toHaveLength(0);
-    w.tick(30_000); // the oldest has now waited 90 s
+    w.tick(30_000);
     await w.pass();
     expect(w.started).toEqual(["a1", "a2"]);
     expect(w.logs.join("\n")).toMatch(/waited .*most wait/);
@@ -153,7 +144,6 @@ describe("issue 1129: restarts go in batches", () => {
     await expect(opened).resolves.toBe("a6");
     expect(w.started).toEqual(["a1", "a2", "a6"]);
     expect(w.q.waiting().map((x) => x.id)).toEqual(["a3", "a4", "a5"]);
-    // Not in the queue: nothing to do.
     expect(w.q.openNow("nobody")).toBeNull();
   });
 
@@ -185,7 +175,6 @@ describe("issue 1129: restarts go in batches", () => {
     expect(w.sleeps.map((s) => s.ms)).toEqual([25_000]);
     await w.pass();
     expect(w.started).toEqual(["a1", "a2", "a3"]);
-    // Long after the last batch: it starts at once.
     w.tick(60_000);
     w.job("a4");
     await w.flush();

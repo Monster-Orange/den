@@ -1,12 +1,4 @@
-/**
- * Load Test Scenarios
- * Different load patterns for various testing needs
- */
 
-/**
- * Baseline Load Test
- * Constant load to establish performance baseline
- */
 export const baselineLoad = {
   executor: "constant-vus",
   vus: 10,
@@ -14,56 +6,40 @@ export const baselineLoad = {
   tags: { test_type: "baseline" },
 };
 
-/**
- * Stress Test
- * Gradually increase load to find breaking point
- */
 export const stressTest = {
   executor: "ramping-vus",
   startVUs: 0,
   stages: [
-    { duration: "2m", target: 50 }, // Ramp up to 50
-    { duration: "5m", target: 100 }, // Ramp up to 100
-    { duration: "2m", target: 200 }, // Ramp up to 200
-    { duration: "5m", target: 200 }, // Stay at 200
-    { duration: "2m", target: 0 }, // Ramp down
+    { duration: "2m", target: 50 },
+    { duration: "5m", target: 100 },
+    { duration: "2m", target: 200 },
+    { duration: "5m", target: 200 },
+    { duration: "2m", target: 0 },
   ],
   tags: { test_type: "stress" },
 };
 
-/**
- * Spike Test
- * Sudden spike in traffic
- */
 export const spikeTest = {
   executor: "ramping-vus",
   startVUs: 0,
   stages: [
-    { duration: "30s", target: 10 }, // Normal load
-    { duration: "10s", target: 200 }, // Spike!
-    { duration: "1m", target: 200 }, // Sustain spike
-    { duration: "10s", target: 10 }, // Back to normal
-    { duration: "30s", target: 10 }, // Stay at normal
-    { duration: "10s", target: 0 }, // Ramp down
+    { duration: "30s", target: 10 },
+    { duration: "10s", target: 200 },
+    { duration: "1m", target: 200 },
+    { duration: "10s", target: 10 },
+    { duration: "30s", target: 10 },
+    { duration: "10s", target: 0 },
   ],
   tags: { test_type: "spike" },
 };
 
-/**
- * Soak Test (Endurance Test)
- * Sustained load over extended period
- */
 export const soakTest = {
   executor: "constant-vus",
   vus: 50,
-  duration: "30m", // Run for 30 minutes
+  duration: "30m",
   tags: { test_type: "soak" },
 };
 
-/**
- * Breakpoint Test
- * Incrementally increase load until system breaks
- */
 export const breakpointTest = {
   executor: "ramping-arrival-rate",
   startRate: 10,
@@ -81,17 +57,13 @@ export const breakpointTest = {
   tags: { test_type: "breakpoint" },
 };
 
-/**
- * Peak Traffic Test
- * Simulate peak business hours
- */
 export const peakTrafficTest = {
   executor: "ramping-vus",
   startVUs: 0,
   stages: [
-    { duration: "5m", target: 100 }, // Morning ramp up
-    { duration: "15m", target: 100 }, // Peak hours
-    { duration: "5m", target: 0 }, // Ramp down
+    { duration: "5m", target: 100 },
+    { duration: "15m", target: 100 },
+    { duration: "5m", target: 0 },
   ],
   tags: { test_type: "peak" },
 };

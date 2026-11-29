@@ -1,15 +1,3 @@
-/**
- * Gate: a declared browser endpoint that is really the host's own browser
- * does not pass while browser runs need a container.
- *
- * A ws:// address on loopback, or on one of the host's own addresses,
- * reaches a Playwright server started on this machine unless a container
- * publishes that port. So while the Setting needs a container, such an
- * address passes only when a running container publishes its port. And
- * on the strict level (browser_requires_container 2), "self" (the run
- * says it starts its own container, which the gate can't check before it
- * starts) is refused too.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
 import * as fs from "fs";
@@ -41,7 +29,6 @@ const tmp = () => {
   return d;
 };
 
-// The new refusals are for strict installs (personal ones stay open).
 const mac = {
   platform: "darwin" as const,
   requiresContainer: true,
@@ -130,7 +117,6 @@ describe("docker's published bindings", () => {
   });
 
   it("docker's candidates follow the account's home, not $HOME", () => {
-    // A child with a fake HOME (jest's process.env never reaches os).
     const r = spawnSync(
       process.execPath,
       [
@@ -143,8 +129,6 @@ describe("docker's published bindings", () => {
         cwd: path.join(__dirname, "../../.."),
         env: {
           ...process.env,
-          // A checkout's own node_modules sets no DEN_ROOT (tests/setup.ts),
-          // and a -e child has no entry script to walk up from.
           DEN_ROOT: path.join(__dirname, "../../.."),
           HOME: "/w/fake-home",
           TSX_DISABLE_CACHE: "1",
@@ -215,7 +199,6 @@ describe("the rule", () => {
         published: any3000,
       }),
     ).toEqual({ ok: true, declared: "ws://127.0.0.1:3000" });
-    // A default port counts as its number.
     expect(
       browserSlotCheck({
         kind: "browser",
@@ -300,7 +283,6 @@ describe("the rule", () => {
     expect(ask("ws://[::ffff:7f00:1]:9222")).toMatchObject({ ok: true });
     expect(ask("ws://[::1]:9222")).toMatchObject({ ok: false });
     expect(ask("ws://192.168.1.20:9222")).toMatchObject({ ok: false });
-    // localhost stands for both loopbacks: ::1 isn't covered.
     expect(ask("ws://localhost:9222")).toMatchObject({ ok: false });
   });
 
@@ -349,7 +331,6 @@ describe("the rule", () => {
         strict: true,
       }),
     ).toEqual({ ok: true, declared: "self" });
-    // The container rule itself still holds: no endpoint is refused.
     expect(browserSlotCheck({ kind: "browser", ...personal })).toMatchObject({
       ok: false,
       code: "browser_needs_container",

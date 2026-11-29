@@ -1,13 +1,3 @@
-/**
- * Issue 271: create a Hub project for a Den project, and link it once an
- * owner allows it in Hub. One piece of code for Settings and for the
- * server agent's held write: askHubCreate asks Hub (its project plan path)
- * and keeps the ask next to the project (<ws>.hub_create); settleHubCreate
- * reads Hub's outcome and, when applied, links by the new project's hidden
- * id. 1:1 (0.4.45): a linked project, or one with an ask waiting, is
- * refused. A stub Hub on localhost plays Hub; the projects file is a map.
- * Invented names only.
- */
 import { afterAll, describe, expect, it } from "@jest/globals";
 import * as http from "http";
 import type { AddressInfo } from "net";
@@ -24,7 +14,6 @@ const TOKEN = "hubi_TESTONLYabc987";
 const servers: http.Server[] = [];
 afterAll(() => servers.forEach((s) => s.close()));
 
-/** A stub Hub that holds asks and answers outcomes from `state`. */
 async function stubHub() {
   const hub = {
     base: "",
@@ -203,7 +192,6 @@ describe("settleHubCreate", () => {
     });
     expect(s.kept.get("north")).toBeNull();
     expect(s.changed()).toBe(1);
-    // Done: no more asking Hub.
     const n = s.hub.outcomes;
     expect(await settleHubCreate(s.d, "north")).toEqual({ state: "none" });
     expect(s.hub.outcomes).toBe(n);
@@ -220,7 +208,6 @@ describe("settleHubCreate", () => {
         held: "held_1",
         outcome: st,
       });
-      // Settled: Hub isn't asked again, and a new ask may be made.
       const n = s.hub.outcomes;
       expect(await settleHubCreate(s.d, "north")).toEqual({ state: st });
       expect(s.hub.outcomes).toBe(n);

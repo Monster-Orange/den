@@ -1,19 +1,3 @@
-/**
- * `den graph` — derived system dependency analysis.
- *
- * Builds the dependency graph by deriving real signals from each repo (SDK
- * imports, service URLs, IaC stack refs, EventBridge rules) rather than trusting
- * each repo's `.den.yml` `depends_on`, and renders / diffs / annotates it.
- *
- * Usage:
- *   den graph [repo]            graph for repo's dependency closure (defaults to cwd repo, else --all)
- *   den graph --all            the full known-systems graph
- *   den graph --format=json|dot|text
- *   den graph --source=derived|declared|union
- *   den graph --kind=all|hard|infra|http|event
- *   den graph --diff           compare derived deps vs .den.yml depends_on
- *   den graph --refresh        ignore the per-repo cache
- */
 
 import chalk from "chalk";
 import {
@@ -68,7 +52,6 @@ export interface GraphFlags {
 
 const REQUIRED_TARGETS = ["setup", "up", "down"];
 
-// ── pure helpers (unit-tested) ───────────────────────────────────────────────
 
 export function edgeMatchesKind(edge: DerivedEdge, kind: KindFilter): boolean {
   switch (kind) {
@@ -85,7 +68,6 @@ export function edgeMatchesKind(edge: DerivedEdge, kind: KindFilter): boolean {
   }
 }
 
-/** Cross-service `depends_on` edges declared in each node's `.den.yml`. */
 export function collectDeclaredEdges(
   nodes: string[],
   alias: AliasResolver,
@@ -122,9 +104,7 @@ const edgeKey = (e: DerivedEdge): string => `${e.from}->${e.to}`;
 
 export interface GraphDiff {
   repo: string;
-  /** Derived (real) but not declared in `.den.yml`. */
   undeclared: string[];
-  /** Declared in `.den.yml` but no derived signal found. */
   stale: string[];
 }
 
@@ -133,7 +113,6 @@ export function diffEdges(
   declared: DerivedEdge[],
   nodes: string[],
 ): GraphDiff[] {
-  // Compare on synchronous edges only (events are never declared as depends_on).
   const sync = (e: DerivedEdge) => e.kind !== "event";
   const derivedByRepo = new Map<string, Set<string>>();
   const declaredByRepo = new Map<string, Set<string>>();
@@ -172,9 +151,7 @@ export function renderText(
   opts: {
     showEvidence?: boolean;
     annotations?: Map<string, string>;
-    /** Node for the repo the command was run from — marked with a leading `*`. */
     currentRepo?: string;
-    /** repo → placement (R13): remote and hybrid nodes are marked. */
     placements?: Map<string, NodePlacement>;
   } = {},
 ): string {
@@ -183,12 +160,7 @@ export function renderText(
   for (const e of graph.edges)
     (byFrom.get(e.from) ?? byFrom.set(e.from, []).get(e.from)!).push(e);
 
-  // Pad node names to the longest so the annotations (den managed / sibling
-  // repo …) line up in a single column. Pad the PLAIN name then colorize, so the
-  // ANSI codes don't throw off the width.
   const nameWidth = graph.nodes.reduce((m, n) => Math.max(m, n.length), 0);
-  // Pad the `[kind/blocking]` tag to the widest so the evidence ("reason")
-  // column lines up across all bullets.
   const tagText = (e: DerivedEdge): string =>
     e.kind === "event" ? "[event]" : `[${e.kind}/${e.blocking}]`;
   const tagWidth = graph.edges.reduce(
@@ -199,17 +171,12 @@ export function renderText(
   const lines: string[] = [];
   for (const node of graph.nodes) {
     const ann = opts.annotations?.get(node);
-    // System (node) rows: auto-start-off ones in yellow, the rest in light
-    // green — both bold so they stand out from the plain-white edge bullets.
     const isOff = !!ann && ann.includes("auto-start off");
     const paint = isOff ? chalk.yellow : chalk.greenBright;
     const placed = placementMark(opts.placements?.get(node));
     const styledAnn =
       (placed ? "  " + chalk.cyan(placed) : "") +
       (ann ? "  " + paint(ann) : "");
-    // The repo the command was run from gets a leading `▸`; others a 2-space
-    // gutter so node names stay aligned. A single-width glyph (not an emoji,
-    // which is double-width + terminal-dependent) keeps the column stable.
     const gutter =
       node === opts.currentRepo ? chalk.bold.yellow.bgBlue("▸ ") : "  ";
     const pad = " ".repeat(nameWidth - node.length);
@@ -224,9 +191,6 @@ export function renderText(
             : chalk.white(tagPlain);
       const tagPad = " ".repeat(tagWidth - tagPlain.length);
       const ev = showEvidence ? `   ${e.evidence}` : "";
-      // Bullet rows use plain white (not dim/gray) so they stay readable — they
-      // recede from the bold colored system headers by weight, not by dimming.
-      // Tag is padded (plain, then colorized) so the evidence column aligns.
       lines.push(
         chalk.white(`    ${ARROW[e.kind]} ${e.to.padEnd(18)} `) +
           tagColored +
@@ -238,13 +202,11 @@ export function renderText(
   return lines.join("\n");
 }
 
-/** A repo's placement on the graph: local, remote (with envs), or hybrid. */
 export interface NodePlacement {
   placement: RollupPlacement;
   envs: string[];
 }
 
-/** "☁ remote (dev)", "⇄ hybrid", or "" for a local (or runtime-less) node. */
 export function placementMark(p: NodePlacement | undefined): string {
   if (!p) return "";
   if (p.placement === "remote") return `☁ remote (${p.envs.join(", ")})`;
@@ -252,7 +214,6 @@ export function placementMark(p: NodePlacement | undefined): string {
   return "";
 }
 
-/** Each node's placement from its manifest, viewed locally. */
 export function nodePlacements(nodes: string[]): Map<string, NodePlacement> {
   const ctx = buildContext();
   const out = new Map<string, NodePlacement>();
@@ -303,14 +264,11 @@ export function renderDiff(diffs: GraphDiff[]): string {
   return lines.join("\n");
 }
 
-// ── flag parsing ─────────────────────────────────────────────────────────────
 
 const SOURCES: readonly Source[] = ["derived", "declared", "union"];
 const KINDS: readonly KindFilter[] = ["all", "hard", "infra", "http", "event"];
 const FORMATS: readonly Format[] = ["text", "json", "dot"];
 
-/** Value of `--<flag>=<value>` validated against its allowed set — a typo must
- * error out loudly, not silently degrade to the default rendering. */
 function parseChoice<T extends string>(
   flag: string,
   value: string,
@@ -351,20 +309,12 @@ export function parseGraphFlags(args: string[]): GraphFlags {
   return flags;
 }
 
-/** Resolve the seed repo from an explicit arg, else the cwd repo. */
 function resolveSeed(explicit: string | undefined): string | undefined {
   if (explicit) return explicit;
   const root = findInvocationRepoRoot();
   return root ? path.basename(root) : undefined;
 }
 
-/**
- * The connected component containing `seed`, traversed UNDIRECTED over ALL edge
- * kinds (including events). Unlike the startup closure (`den up`, sync + outgoing
- * only), this surfaces the full neighborhood — event producers/consumers like
- * control-plane and jobs-runtime included — which is what you want when reading
- * the graph.
- */
 export function connectedComponent(
   graph: DerivedGraph,
   seed: string,
@@ -393,19 +343,13 @@ export function connectedComponent(
   };
 }
 
-/** Per-node "start: den|sibling (path)" annotations showing the boot location. */
 export function bootAnnotations(nodes: string[]): Map<string, string> {
   const distRoot = getDistRoot();
   const home = os.homedir();
-  // Systems with auto-start toggled OFF in the active workspace — workspace-wide
-  // up won't start these; toggle in the web ⋮ menu or start explicitly.
   const ws = getActiveWorkspace();
   const noAutostart = ws
     ? noAutostartRepos(ws.config, readCatalog())
     : new Set<string>();
-  // Build the derive context once and reuse it for every node — repoSource()
-  // otherwise rebuilds it per call, re-reading/parsing den.yml + catalog +
-  // workspaces from disk N times for an N-node graph.
   const ctx = buildContext();
   const ann = new Map<string, string>();
   for (const node of nodes) {
@@ -415,15 +359,11 @@ export function bootAnnotations(nodes: string[]): Map<string, string> {
       ann.set(node, `(not found on disk)${opt}`);
       continue;
     }
-    // Managed clones live under the den repo → home-relative (~/…); sibling
-    // repos → relative to the den dir (../…). Full path otherwise.
     const rel = src.managed
       ? src.path.startsWith(home + path.sep)
         ? `~${src.path.slice(home.length)}`
         : src.path
       : path.relative(distRoot, src.path) || src.path;
-    // A managed repo may be configured but not cloned yet — flag it so the
-    // annotation reflects the configured mode, not a silent sibling fallback.
     const note = !src.exists
       ? src.managed
         ? " — not cloned"
@@ -437,7 +377,6 @@ export function bootAnnotations(nodes: string[]): Map<string, string> {
   return ann;
 }
 
-// ── command ──────────────────────────────────────────────────────────────────
 
 export async function cmdGraph(args: string[]): Promise<void> {
   const flags = parseGraphFlags(args);
@@ -446,14 +385,8 @@ export async function cmdGraph(args: string[]): Promise<void> {
   const seed = flags.all ? undefined : resolveSeed(flags.repo);
   const scoped = seed !== undefined && alias.knownRepos.has(seed);
 
-  // Always derive the full graph; for a seed, narrow to its connected component
-  // (full neighborhood, both directions, incl. events) — NOT the strict startup
-  // closure that `den up` uses.
   const full = deriveGraph({ scope: "all", refresh: flags.refresh });
 
-  // The repo the command is run from (independent of --all / explicit arg) —
-  // marked with a leading `*`. Identified by repo IDENTITY (manifest name /
-  // folder name), so it resolves from a sibling checkout or a managed clone.
   const cwd = resolveCwdRepo(alias);
   const currentRepo = cwd?.repo;
   const graph = scoped ? connectedComponent(full, seed) : full;
@@ -465,7 +398,6 @@ export async function cmdGraph(args: string[]): Promise<void> {
     return;
   }
 
-  // Choose the edge set per --source, then filter by --kind.
   let edges = graph.edges;
   if (flags.source !== "derived") {
     const declared = collectDeclaredEdges(graph.nodes, alias);
@@ -474,7 +406,6 @@ export async function cmdGraph(args: string[]): Promise<void> {
         ? declared
         : dedupeUnion(graph.edges, declared);
   }
-  // Render nodes in the order `den up` (deps-first) or `down` (reverse) runs.
   const orderedNodes =
     flags.order === "down" ? orderForDown(graph) : orderForUp(graph);
   const filtered: DerivedGraph = {
@@ -508,9 +439,6 @@ export async function cmdGraph(args: string[]): Promise<void> {
   );
   console.log("\n" + renderTargetWarnings(graph.nodes));
 
-  // Non-intrusive hint (stderr, pipe-safe): you're in a sibling checkout of a
-  // managed repo, so den boots a different clone than the code you're
-  // editing. Suggest switching — don't prompt or mutate from a read-only command.
   if (currentRepo && cwd) {
     const src = repoSource(currentRepo);
     if (src?.managed && path.resolve(src.path) !== path.resolve(cwd.root)) {
@@ -535,7 +463,6 @@ function dedupeUnion(
   return [...derived, ...extra];
 }
 
-/** Commands a repo exposes: Makefile targets ∪ `.den.yml` commands.local keys. */
 function availableCommands(repoPath: string): Set<string> {
   const cmds = new Set(listMakeTargets(repoPath).targets);
   const manifest = readManifest(repoPath);
@@ -547,11 +474,6 @@ function availableCommands(repoPath: string): Set<string> {
   return cmds;
 }
 
-/**
- * Flag any node missing a den-driven command. A command counts as available
- * if it's a Makefile target OR declared in `.den.yml` commands.local (so
- * `down: opctl kill` satisfies "down" without a `make down` target).
- */
 export function renderTargetWarnings(nodes: string[]): string {
   const warnings: string[] = [];
   for (const node of nodes) {

@@ -1,10 +1,4 @@
 /* eslint-env browser */
-// Live check for #252: a person sets one agent's mode in the page, no CLI. One bed stub agent, made as
-// gate-252-mode and removed in teardown. The person (the signed-in page) chooses a mode from the agent's ⋯
-// menu; Den restarts it at its next idle in that mode, writes an audit row saying it did it and why, and
-// the row says "from its own setting". Follow project (the same menu) returns it, restarted again.
-// Every control is found by its role and its words from the page's own catalog (denShell.t), never by
-// English text, a styling class or its place; modes are read from data attributes.
 import * as fs from "fs";
 export const issue = 252;
 export const clauses = [
@@ -16,7 +10,6 @@ export const clauses = [
 export const matrix = { browsers: ["chromium"], widths: [1280] };
 export const timeoutMs = 240000;
 const ID = "gate-252-mode";
-// The menu's radios, in order (agents-page.js): ask, edits, auto, all, then Follow project.
 const ORDER = ["ask", "edits", "auto", "all"];
 const SOURCE_WORDS = {
   own: "its own setting",
@@ -30,11 +23,9 @@ export async function setup(ctx) {
   const a = ctx.agent(ID);
   a.start("tester");
   const runMs = await a.running(20000);
-  // Rows written before this run can't count (an old run's would pass).
   return { runMs, auditFrom: auditDetails(ctx).length };
 }
 
-/** The stub's project and live session, from the sessions list. */
 async function whereIs(ctx) {
   const d = await ctx.api("/api/sessions");
   const s = (d?.sessions ?? []).find(
@@ -43,7 +34,6 @@ async function whereIs(ctx) {
   return s ? { ws: s.workspace, session: s.id } : null;
 }
 
-/** Its mode on the project's view: the mode, where from, and the mode its process still runs in. */
 async function modeOf(ctx, ws) {
   const v = await ctx.api(
     `/api/workspaces/${encodeURIComponent(ws)}/agent-modes`,
@@ -72,7 +62,6 @@ const auditDetails = (ctx) =>
       }
     });
 
-/** The page's own words for `key` (its catalog, the page's language). */
 const words = (p, key, vars) =>
   p.evaluate(([k, v]) => window.denShell.t(k, v), [key, vars ?? {}]);
 
@@ -124,7 +113,6 @@ async function waitOr(ctx, loc, ms, what) {
   }
 }
 
-/** Opens the agent's ⋯ › Mode (`mode`: the one it shows); the radios' [mode or "follow", checked]. */
 async function openMode(ctx, ws, mode) {
   const p = ctx.page;
   await ctx.goto(
@@ -179,15 +167,8 @@ async function openMode(ctx, ws, mode) {
   return { radios: await radios.count(), items: out };
 }
 
-/**
- * Picks `pick` (a mode, or "follow"); whether a button showed busy while it
- * applied, and whether the result was said in the page's words: the mode's
- * name, or for Follow project the project's (`then`).
- */
 async function choose(ctx, pick, then) {
   const p = ctx.page;
-  // The control the pick is pressed through: the agent's ⋯ (the menu's
-  // anchor, which busyAction holds). Only its own aria-busy counts.
   const more = await words(p, "ag.more", { id: ID });
   await p.evaluate(
     ([label]) => {
@@ -243,7 +224,6 @@ async function choose(ctx, pick, then) {
   return { busy, said, want, answer };
 }
 
-/** Waits until it runs in `mode` from `source` in a new session; how long, or null. */
 async function restartedIn(ctx, ws, before, mode, source) {
   const a = ctx.agent(ID);
   let last = null;
@@ -263,7 +243,6 @@ async function restartedIn(ctx, ws, before, mode, source) {
   return { ms, last };
 }
 
-/** The agent's row tag on the page now: data-mode, data-mode-source, its words. */
 async function rowTag(ctx, ws) {
   await ctx.goto(
     ctx.page,
@@ -317,7 +296,6 @@ export async function run(ctx, s) {
   );
   r.tagBack = await rowTag(ctx, w.ws);
   await ctx.shot("mode-followed-row");
-  // Only the rows this run wrote (setup counted the ones before it).
   r.audit = auditDetails(ctx).slice(s.auditFrom ?? 0);
   return r;
 }
@@ -333,7 +311,6 @@ function permissionHelp(help) {
 }
 
 export function expect(cells) {
-  // One cell (chromium at 1280): the one with a result.
   const r = cells.find((c) => c?.result)?.result ?? {};
   const said = permissionHelp(r.help);
   const help =
@@ -345,8 +322,6 @@ export function expect(cells) {
       ? 'agents --help: "restarts at its next idle"'
       : `agents --help, its permission <id> part: ${JSON.stringify(said.slice(0, 300))}`,
   };
-  // Setup started the agent, so no session now is a failure. Only a
-  // runtime without modes (its project lists no mode for it) is skipped.
   if (r.missing === "session")
     return [
       ...[0, 1, 3].map((i) => ({
@@ -366,7 +341,6 @@ export function expect(cells) {
       })),
       cli,
     ].sort((a, b) => clauses.indexOf(a.clause) - clauses.indexOf(b.clause));
-  // The five radios, each found by its words, exactly one checked: `checked`.
   const menuOk = (m, checked) =>
     m?.radios === 5 &&
     Array.isArray(m.items) &&
@@ -411,7 +385,6 @@ export function expect(cells) {
     {
       clause: clauses[3],
       ok:
-        // It starts from its project or the install, so a pick is a change.
         ["project", "install"].includes(r.start?.source) &&
         r.toOwn?.ms !== null &&
         r.tagOwn?.mode === r.want &&

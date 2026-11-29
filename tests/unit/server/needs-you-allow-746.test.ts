@@ -1,18 +1,3 @@
-/**
- * Issue 746: a held write waiting for the person's Allow leads Needs you.
- *
- *  - GET /api/notifications' `waiting` has every pending held write first,
- *    `kind: "allow"`, above agents' questions: what it is, who asked, since
- *    when, and when it expires.
- *  - Allow from that entry (its id, POSTed to the existing decide route)
- *    runs it, and it leaves `waiting`.
- *  - A request that expires unanswered: a bell item says it lapsed, and the
- *    agent that asked is told directly (the reason and a hint to ask
- *    again); its own read says the same.
- *
- * The handlers in an in-process server, the principal set as request-guard
- * sets it for a signed-in browser. Invented names only; temp dirs only.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as http from "http";
@@ -75,7 +60,6 @@ describe("issue 746: held writes in Needs you", () => {
   let store: NotificationStore;
   let server: http.Server;
   let base = "";
-  // One agent asked its person a question a minute ago.
   const attention = {
     waitingNow: () => new Map([["quiet-scribe", "asked"]]),
     waitingDetail: () => ({
@@ -87,7 +71,6 @@ describe("issue 746: held writes in Needs you", () => {
 
   beforeAll(async () => {
     stateDir = tmp("den-746-");
-    // The asking agent still runs (its token is live).
     mintActorToken(stateDir, {
       agentId: "north-planner",
       workspace: "north",
@@ -171,7 +154,6 @@ describe("issue 746: held writes in Needs you", () => {
       since: new Date(asked.requestedAt).toISOString(),
       expiresAt: new Date(asked.expiresAt).toISOString(),
     });
-    // The agent's question follows it.
     expect(b.waiting[1]).toMatchObject({ agent: "quiet-scribe", why: "asked" });
   });
 
@@ -245,7 +227,6 @@ describe("issue 746: a held write that lapses unanswered", () => {
     expect(told[0].text).toMatch(/nothing ran/i);
     expect(told[0].text).toMatch(/ask again/i);
 
-    // The agent's own read (approval_check) says why, and what to do.
     const v = approvalView(queue.get(a.id)!);
     expect(v.state).toBe("expired");
     expect(String(v.reason)).toMatch(/ask again/i);

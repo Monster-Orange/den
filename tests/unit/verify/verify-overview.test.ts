@@ -1,9 +1,3 @@
-/**
- * Issue 209: the Verify page's answer for each environment (VERIFY-SPEC
- * section 12, handoff S1, S4, S8). T3: environments come worst first, and
- * a failed one carries what failed and what waits on it. A run where
- * nothing ran, or an environment no check runs on, is never a pass.
- */
 import { describe, expect, it } from "@jest/globals";
 import { readVerifyModules } from "../../../src/shared/verify/config.js";
 import { verifyOverview } from "../../../src/shared/verify/overview.js";

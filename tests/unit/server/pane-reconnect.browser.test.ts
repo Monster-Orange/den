@@ -1,25 +1,3 @@
-/**
- * 0.4.46: a terminal pane reconnects on its own, in a real browser.
- *
- *   - the web server restarts (the session host and its agent run on):
- *     the pane is live again with no click, and the screen is replayed
- *     once, not twice;
- *   - a server that stays down trips the cap: "Couldn't reconnect: N
- *     tries in M minutes" with the reason and Reconnect; back up,
- *     Reconnect brings it live;
- *   - a tablet's background tab: the page hidden, its socket dropped, the
- *     page shown again: live with no click, no "Reconnecting…" and no
- *     button on the way (hidden closes never count toward the cap);
- *   - the __DEN_TITLE__ agent's page uses the same pane module: it too is
- *     live again after a restart with no click, and both pages' sources
- *     open their socket only through term-pane.js.
- *
- * DEN_RECONNECT_BROWSER=webkit (Safari's engine) or firefox runs it there;
- * DEN_PW_WS=ws://localhost:<port>/ uses a browser behind a Playwright
- * run-server. The demo distribution with a scripted PTY
- * (helpers/agents-page-server.ts): nothing really runs.
- * DEN_SKIP_BROWSER_TESTS=1 skips it.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -45,7 +23,6 @@ let sid = "";
 let latest = "";
 const errors: string[] = [];
 
-/** user.yml's panes.*: quick tries, and a cap of `n` within a minute. */
 function panes(n: number): void {
   fs.writeFileSync(
     path.join(s!.tmp, "dist", "config", "local", "user.yml"),
@@ -115,9 +92,8 @@ async function page(): Promise<Page> {
       for (const k of ["den-changelog-seen", "acme-changelog-seen"])
         localStorage.setItem(k, v);
     } catch {
-      /* none */
+      /* empty */
     }
-    // The page's hidden state, set by the test (a tablet's background tab).
     const w = window as unknown as { __hidden: boolean };
     w.__hidden = false;
     Object.defineProperty(document, "hidden", {
@@ -129,8 +105,6 @@ async function page(): Promise<Page> {
       get: () => (w.__hidden ? "hidden" : "visible"),
     });
   }, latest);
-  // The person's browser, signed in as `web up` does (0.4.71): a pane's
-  // socket needs the session. The session outlives a web server restart.
   await signIn(ctx, s!.stateDir, s!.base);
   const p = await ctx.newPage();
   p.on("pageerror", (e) => errors.push(e.message));
@@ -146,7 +120,6 @@ async function page(): Promise<Page> {
   return p;
 }
 
-/** The pane's screen shows `text`. */
 async function live(p: Page, text: string, timeout = 20_000): Promise<void> {
   await p.waitForFunction(
     ([sel, t]) =>
@@ -158,14 +131,12 @@ async function live(p: Page, text: string, timeout = 20_000): Promise<void> {
   );
 }
 
-/** What the pane's bar says, and whether it has a Reconnect button. */
 const bar = (p: Page) =>
   p.$eval(PANE(), (el) => ({
     text: el.querySelector(".bar2")?.textContent ?? "",
     button: !!el.querySelector('.bar2 [data-act="reconnect"]'),
   }));
 
-/** Types into the pane; the PTY gets it (the socket is live). */
 async function typesThrough(p: Page, what: string): Promise<void> {
   const from = pty().writes.length;
   await p.click(`${PANE()} .term`);
@@ -190,14 +161,12 @@ describe("0.4.46: a pane reconnects on its own", () => {
     if (skip()) return;
     panes(1000);
     const p = await page();
-    // What the agent printed while the page was away.
     await s!.webDown();
     pty().emit("while away\r\n");
     await s!.webUp();
     await live(p, "while away");
     await typesThrough(p, "back");
     expect((await bar(p)).button).toBe(false);
-    // Replayed onto a clean screen: "shell ready" shows once.
     const rows = await p.$eval(
       `${PANE()} .xterm-rows`,
       (e) => e.textContent ?? "",
@@ -224,7 +193,6 @@ describe("0.4.46: a pane reconnects on its own", () => {
     } finally {
       await s!.webUp();
     }
-    // Tripped: it waits for the person.
     await new Promise((r) => setTimeout(r, 1500));
     expect((await bar(p)).button).toBe(true);
     await p.click(`${PANE()} [data-act="reconnect"]`);
@@ -240,7 +208,6 @@ describe("0.4.46: a pane reconnects on its own", () => {
     if (skip()) return;
     panes(2);
     const p = await page();
-    // What the bar says from here on, every change.
     await p.evaluate((sel) => {
       const w = window as unknown as { __said: string[] };
       w.__said = [];
@@ -251,7 +218,6 @@ describe("0.4.46: a pane reconnects on its own", () => {
       );
     }, PANE());
     await hide(p, true);
-    // Its socket drops while hidden, and stays down past the cap of 2.
     await s!.webDown();
     await new Promise((r) => setTimeout(r, 2000));
     await s!.webUp();

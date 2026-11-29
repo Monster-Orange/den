@@ -1,8 +1,3 @@
-/**
- * Drill (b), 0.4.48: the mode an agent's process runs in, from its own
- * command line. Invented command lines only; nothing runs ps here except
- * the last case, which asks about this test's own process.
- */
 import { describe, expect, it } from "@jest/globals";
 import {
   intentOfCommandLine,
@@ -41,7 +36,6 @@ describe("runningIntent", () => {
     expect(runningIntent(7, T, () => line)).toBe("auto");
     expect(runningIntent(7, "another", () => line)).toBeUndefined();
     expect(runningIntent(7, undefined, () => line)).toBeUndefined();
-    // A token that is only part of a longer word doesn't count.
     expect(runningIntent(7, T.slice(0, 8), () => line)).toBeUndefined();
   });
 

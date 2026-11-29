@@ -1,20 +1,3 @@
-/**
- * The browser tab follows the theme, and a raster mark is drawn in the top
- * bar (0.3.0-dev.22), against a real server on a fixture distribution with
- * two local themes (an SVG mark with a dark variant, a PNG mark with a dark
- * variant), in a real browser, driven through the ◐ menu.
- *
- * - the page's one icon link is the active theme's, per mode: den's .ico,
- *   then the SVG theme's (image/svg+xml), then the PNG theme's
- *   (image/png); each switch is a new URL;
- * - in light the base file, in dark the dark variant; switching modes
- *   (also System following the OS) changes the href;
- * - a PNG mark is an <img> at the bar's 22px, clipped to its shape, the
- *   dark file in dark mode;
- * - below 480px the brand shows only its mark, and the link keeps its name.
- *
- * Needs Playwright's chromium; DEN_SKIP_BROWSER_TESTS=1 skips it.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { type ChildProcess } from "child_process";
 import * as fs from "fs";
@@ -54,7 +37,6 @@ function get(p: string): Promise<number> {
   });
 }
 
-/** plugins/<id>/: den's manifest with this mark and no favicon of its own. */
 function theme(
   id: string,
   mark: Record<string, string>,
@@ -137,7 +119,7 @@ beforeAll(async () => {
     try {
       if ((await get("/api/server-info")) === 200) return;
     } catch {
-      /* not up yet */
+      /* empty */
     }
     await new Promise((r) => setTimeout(r, 250));
   }
@@ -160,7 +142,6 @@ async function open(
     viewport: { width, height: 900 },
     colorScheme,
   });
-  // The person's browser, signed in as `web up` does (0.4.71).
   await signIn(ctx, path.join(tmp, "home", ".den"), BASE);
   const p = await ctx.newPage();
   await p.route("**/api/changelog", (r) => r.fulfill({ json: [] }));
@@ -169,13 +150,11 @@ async function open(
   return p;
 }
 
-/** Pick a row of the ◐ menu (Appearance or Theme), as a user does. */
 async function pick(p: Page, label: string): Promise<void> {
   await p.click("#appearance-btn");
   await p.getByRole("menuitemradio", { name: label, exact: true }).click();
 }
 
-/** The page's icon links, and what the one there is serves. */
 async function icon(p: Page) {
   const hrefs = await p.$$eval('link[rel~="icon"]', (ls) =>
     ls.map((l) => l.getAttribute("href") ?? ""),
@@ -189,7 +168,6 @@ async function icon(p: Page) {
   };
 }
 
-/** Wait until the icon link's href passes `ok`. */
 async function iconWhere(p: Page, pattern: RegExp) {
   await p.waitForFunction(
     (src) =>
@@ -226,7 +204,6 @@ describe("the browser tab follows the theme (0.3.0-dev.22)", () => {
     expect(pix.type).toBe("image/png");
     expect(pix.body.equals(PNG)).toBe(true);
     expect(new Set([den.href, vec.href, pix.href]).size).toBe(3);
-    // A reload keeps the theme's icon (no Den default on first paint).
     await p.reload();
     const again = await iconWhere(p, /^\/theme-favicon\/pix\?mode=light&v=/);
     expect([again.hrefs.length, again.type]).toEqual([1, "image/png"]);
@@ -252,7 +229,6 @@ describe("the browser tab follows the theme (0.3.0-dev.22)", () => {
     expect(
       (await iconWhere(p, /^\/theme-favicon\/vec\?mode=light&/)).href,
     ).toBe(light.href);
-    // System follows the OS.
     await pick(p, "System");
     await p.emulateMedia({ colorScheme: "dark" });
     expect((await iconWhere(p, /^\/theme-favicon\/vec\?mode=dark&/)).href).toBe(
@@ -305,7 +281,6 @@ describe("a raster mark in the top bar (0.3.0-dev.22)", () => {
       img: [22, 22],
       radius: "50%",
       overflow: "hidden",
-      // Scaled, never cropped (a non-square mark keeps its edges).
       fit: "contain",
     });
     await pick(p, "Dark");
@@ -336,7 +311,6 @@ describe("the brand below 480px (SA's dev.21 run)", () => {
       expect(await link.isVisible()).toBe(true);
       const shown = title.w > 1 && title.h > 1;
       expect({ width, shown }).toEqual({ width, shown: width >= 480 });
-      // The mark stays at 22px.
       const box = await p.locator(".den-top .den-mark").boundingBox();
       expect([box?.width, box?.height]).toEqual([22, 22]);
       await p.context().close();

@@ -1,12 +1,3 @@
-/**
- * Issue 456 follow-up: how long Den waits for your shell's PATH is a
- * setting, `agents.shell_path_timeout_seconds` in user.yml (10 when unset,
- * 1 to 120), with a Settings row. Both asks use it: the login shell's
- * (`-lc`) and the interactive shell's (`-ilc`), which now comes first on
- * every detection, so a slow .zshrc must still be read.
- *
- * Fake shells in temp dirs only: no test runs this machine's shell.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -42,7 +33,6 @@ function write(file: string, content: string, mode = 0o755): string {
   return file;
 }
 
-/** A shell whose startup takes `seconds` (a slow .zshrc), then says PATH. */
 function slowShell(root: string, dir: string, seconds: number): string {
   return write(
     path.join(root, "slow-shell"),
@@ -93,12 +83,10 @@ describe("the shell PATH wait (agents.shell_path_timeout_seconds)", () => {
       ...r.deps.env,
       DEN_LOGIN_SHELL: slowShell(r.dir, rcBin, 2),
     };
-    // The default (10 s).
     let row = (await listRuntimes(resolveAgentsDeps(r.deps))).find(
       (x) => x.id === "codex",
     )!;
     expect(row).toMatchObject({ path: codex, source: "interactive-shell" });
-    // Set to 1 s: the 2-second shell is left out.
     search.resetInteractivePath();
     row = (
       await listRuntimes(
@@ -140,7 +128,6 @@ describe("the shell PATH wait (agents.shell_path_timeout_seconds)", () => {
           agents_shell: { path_timeout_seconds: bad },
         }).ok,
       ).toBe(false);
-    // null clears it (back to 10); the rest of agents stays.
     cliRows.patchCliRows(user, {
       agents_shell: { path_timeout_seconds: null },
     });

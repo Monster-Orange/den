@@ -1,20 +1,3 @@
-/**
- * Issue 163 (b), (c): agents started under the always-on service sign in
- * with the CLI's long-lived token from the install's secrets store, never
- * the desktop keychain.
- *
- *   - mode always (the host job file, or the web job's DEN_AGENT_SIGNIN):
- *     the agent's spawn env carries CLAUDE_CODE_OAUTH_TOKEN, read from the
- *     store at the start; never argv, the record, or anything printed.
- *   - mode login: the store is never read and no token is passed.
- *   - mode always with no token: the start says agents will not be able to
- *     sign in after logout (it still starts).
- *
- * The store is an in-memory SecretsProvider; the `claude` and `security`
- * on PATH are shims that only record a run (security must never run).
- * Nothing reaches this machine's keychain, secrets store or launchd.
- * Invented token values only.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -38,7 +21,6 @@ afterEach(cleanupRigs);
 const TOKEN = "fake-oat-token-0123456789abcdef";
 const REF: SecretRef = { vault: "V", item: "Den agent sign-in", field: "pw" };
 
-/** An in-memory store that counts its reads. */
 class MemStore implements SecretsProvider {
   readonly name = "1password" as const;
   reads = 0;
@@ -68,7 +50,6 @@ class MemStore implements SecretsProvider {
   }
 }
 
-/** A rig whose host is the always-on service's (or login's). */
 async function serviceRig(
   mode: "always" | "login",
   store: MemStore,
@@ -81,7 +62,6 @@ async function serviceRig(
     path.join(r.stateDir, "sessions-host-job.json"),
     JSON.stringify({ label: "local.acme.sessions", mode }) + "\n",
   );
-  // A `security` that only records a run: the keychain is never asked.
   const securityRan = path.join(r.dir, "security-ran");
   fs.writeFileSync(
     path.join(r.dir, "bin", "security"),
@@ -111,7 +91,6 @@ describe("agents under the always-on service sign in with the token from the sto
     const env = p.opts.env as Record<string, string>;
     expect(env.CLAUDE_CODE_OAUTH_TOKEN).toBe(TOKEN);
     expect(store.reads).toBe(1);
-    // Never argv, the agent record, or anything printed.
     expect(JSON.stringify([p.file, p.args])).not.toContain(TOKEN);
     const rec = fs.readFileSync(
       path.join(r.stateDir, "agents", "planner.json"),
@@ -119,7 +98,6 @@ describe("agents under the always-on service sign in with the token from the sto
     );
     expect(rec).not.toContain(TOKEN);
     expect([...r.out, ...r.err].join("\n")).not.toContain(TOKEN);
-    // The keychain is never consulted.
     expect(fs.existsSync(securityRan)).toBe(false);
     expect(fs.existsSync(r.ran)).toBe(false);
   });
@@ -358,11 +336,6 @@ describe("what doctor and Settings say about the token", () => {
   });
 });
 
-/**
- * Issue 163 (b), lead's answer 3: the store's own credential (the
- * 1Password service-account token) referenced as keychain: may not be
- * reachable from the always-on service. doctor's sign-in row warns.
- */
 describe("the store's credential in the login keychain", () => {
   const CRED_WARN =
     "the store's credential is in the login keychain, which the always-on service may not reach; use file: or env: (see docs/always-on-gate.md)";
@@ -419,11 +392,6 @@ describe("the store's credential in the login keychain", () => {
   });
 });
 
-/**
- * Issue 163 (gate, 0.4.63-dev.1): `agents token status` says what is true
- * for the mode in effect. Not under the always-on service, no token is
- * not a warning.
- */
 describe("agents token status, per mode", () => {
   const fakeStatus = () => ({
     backend: "1password" as const,

@@ -1,10 +1,3 @@
-/**
- * ORG-1a: seeding gives a blueprint repo with no `gh` its workspace's org,
- * not `github_org`, so a client workspace never clones from the default org
- * on a fresh machine. A workspace with no org of its own still gets
- * `github_org` (an old config seeds exactly as before), and a repo the
- * catalog already has keeps its slug. Real fs in a temp DEN_ROOT.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";

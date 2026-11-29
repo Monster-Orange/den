@@ -1,9 +1,3 @@
-/**
- * den-ui: inside a preview's frame (issue 789; preview.js loads it). The
- * host switches the theme and mode with a message, with no reload. Only a
- * message from the host (the parent window) counts, and only a theme slug
- * and a mode: nothing else in the page is touched.
- */
 (function () {
   var me = document.currentScript;
   var base = (me && me.getAttribute("data-base")) || "/kit/";

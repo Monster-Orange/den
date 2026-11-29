@@ -1,11 +1,3 @@
-/**
- * Issue 380: config/local/user.yml was written in place (empty, then
- * filled), so a reader in between got half a file: CI saw a test read
- * "er-engineer preferences …". A reader in another process loops
- * (read + parse) while writeUserConfig rewrites a large body many times; it
- * must never see an empty, missing or partial file. Temp install root;
- * invented values only.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { spawn } from "child_process";
 import * as fs from "fs";
@@ -22,7 +14,6 @@ const USER_FILE = () => path.join(root, "config", "local", "user.yml");
 const ROWS = 4000;
 const WRITES = 1500;
 
-/** A large body; `round` changes it so every write is a real rewrite. */
 const body = (round: number) =>
   ({
     pad: Array.from(
@@ -32,10 +23,6 @@ const body = (round: number) =>
     last: "complete",
   }) as unknown as Parameters<DenConfig["writeUserConfig"]>[0];
 
-// The reader: plain CommonJS so it starts fast and runs on its own. It
-// reads until the stop file appears, then prints its counts. Every read is
-// checked whole (header and last line); every 10th is also parsed, so reads
-// stay quick and land inside the writer's window often.
 const READER = `
 const fs = require("fs");
 const yaml = require(process.argv[2]);
@@ -63,7 +50,6 @@ beforeAll(async () => {
   root = path.join(tmp, "den");
   fs.mkdirSync(path.join(root, "config", "local"), { recursive: true });
   fs.writeFileSync(path.join(root, "den.yml"), "product:\n  name: den\n");
-  // Anchor BEFORE importing: den-config freezes its paths at load.
   saved = process.env.DEN_ROOT;
   process.env.DEN_ROOT = root;
   cfg = await import("../../src/shared/den-config.js");
@@ -113,7 +99,6 @@ describe("writeUserConfig under a concurrent reader (#380)", () => {
       sample: "",
     });
     expect(res.reads).toBeGreaterThan(WRITES);
-    // The last write is the one on disk, and no temp file is left over.
     expect(cfg.readUserConfig()).toEqual(body(WRITES));
     expect(fs.readdirSync(path.dirname(USER_FILE()))).toEqual(["user.yml"]);
   }, 120_000);

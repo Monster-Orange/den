@@ -1,20 +1,3 @@
-/**
- * Headless browser login
- *
- * Two exported functions:
- *   getCredentials()  — resolves email+password from ENV vars or the secrets backend
- *   headlessLogin()   — performs a full browser-based login and saves the session
- *
- * Credential priority:
- *   1. ENV vars  — E2E_ADMIN_EMAIL / E2E_ADMIN_PASSWORD  (CI only)
- *                  E2E_USER_EMAIL  / E2E_USER_PASSWORD
- *                  E2E_BETA_EMAIL  / E2E_BETA_PASSWORD
- *                  E2E_ROOT_ADMIN_EMAIL / E2E_ROOT_ADMIN_PASSWORD
- *   2. Shared account — `test_accounts.roles.<role>` in the org config
- *                  (email + secrets-backend item; see ./test-accounts.ts)
- *   3. admin / root_admin only — the per-engineer account written by
- *                  `make auth-configure [env=<env>]` (email + secret ref)
- */
 
 import { chromium } from "@playwright/test";
 import * as fs from "fs";
@@ -26,24 +9,15 @@ import { getSecretsProvider } from "../secrets/index.js";
 import { sharedTestAccount } from "./test-accounts.js";
 
 import { product } from "../product.js";
-// Anchored to the den checkout, NEVER process.cwd(): AUTH_DIR below is
-// WRITTEN (saved browser sessions are secrets), and the "scripts always run
-// from the repo root" assumption is false — bin/den never cds and
-// test-runner-spawned playwright children inherit the user's cwd.
 const PROJECT_ROOT = getDistRoot();
 
 const AUTH_DIR = path.resolve(PROJECT_ROOT, PLAYWRIGHT_AUTH_DIR);
 
-// Per-engineer admin config — stores email + secret reference (no password)
-// Created by: make auth-configure [env=<env>] (secrets.provider: 1password)
-// Lookup order: config/local/admin-auth-{env}.json → config/local/admin-auth.json
 const LOCAL_CONFIG_DIR = path.resolve(PROJECT_ROOT, "config/local");
 
 interface AdminAuthConfig {
   email: string;
   opRef: string;
-  // Saved by auth-configure for robust lookup by ID (avoids op:// URI parsing
-  // issues with special characters in vault/item names)
   itemId?: string;
   vaultId?: string;
   fieldLabel?: string;
@@ -67,14 +41,10 @@ function loadAdminConfig(environment: Environment): AdminAuthConfig | null {
   return null;
 }
 
-/**
- * Read a secret through the configured secrets strategy (Doppler, 1Password,
- * or env — see src/shared/secrets). Name kept for call-site stability.
- */
 async function opGetField(opts: {
-  item: string; // item ID or name
-  vault?: string; // vault ID or name
-  field: string; // field label (e.g. "password")
+  item: string;
+  vault?: string;
+  field: string;
 }): Promise<string> {
   return getSecretsProvider().get({
     vault: opts.vault ?? "",
@@ -90,22 +60,10 @@ const ENV_PREFIX: Record<"admin" | "user" | "beta" | "root_admin", string> = {
   root_admin: "E2E_ROOT_ADMIN",
 };
 
-/**
- * Retrieve credentials for a role.
- *
- * Priority:
- *   1. ENV vars  — CI-friendly, never used on local dev
- *   2. The shared account from `test_accounts` in the org config
- *   3. admin / root_admin: config/local/admin-auth[-<env>].json
- *      (email + secret ref, set via make auth-configure)
- *
- * Returns null if no credentials are available.
- */
 export async function getCredentials(
   role: "admin" | "user" | "beta" | "root_admin",
   environment: Environment,
 ): Promise<{ email: string; password: string } | null> {
-  // 1. ENV vars — CI only
   const prefix = ENV_PREFIX[role];
   const envEmail = process.env[`${prefix}_EMAIL`];
   const envPassword = process.env[`${prefix}_PASSWORD`];
@@ -114,7 +72,6 @@ export async function getCredentials(
     return { email: envEmail, password: envPassword };
   }
 
-  // 2/3. Secrets backend — local dev (dynamic, nothing written to disk)
   try {
     const shared = sharedTestAccount(role, environment);
     if (shared) {
@@ -130,8 +87,6 @@ export async function getCredentials(
     }
 
     if (role === "admin" || role === "root_admin") {
-      // No shared account here: use the per-engineer personal account
-      // (personal accounts serve both admin and root_admin).
       const adminConfig = loadAdminConfig(environment);
       if (adminConfig?.email && adminConfig?.opRef) {
         const password = await opGetField({
@@ -172,21 +127,6 @@ export async function getCredentials(
   return null;
 }
 
-/**
- * Perform a fully headless browser login using email+password credentials.
- *
- * Navigates to the app's login path → follows the redirect to the IdP →
- * fills email/password → waits for the redirect back to the app origin →
- * saves context.storageState() to authFile.
- *
- * `login.loginPath` (environment config `auth.browser.loginPath`, default
- * "/") is where the app starts its login redirect. Success is "back on the
- * app origin", which holds for any IdP host (hosted domain or vanity CNAME).
- *
- * Sessions are ephemeral — written fresh on each test run by global-setup.
- *
- * @istanbul ignore next - Browser automation tested via E2E tests
- */
 /* istanbul ignore next */
 export async function headlessLogin(
   role: "admin" | "user" | "beta",
@@ -214,18 +154,14 @@ export async function headlessLogin(
       timeout: 30000,
     });
 
-    // Wait for the IdP redirect: "navigated away from the app origin",
-    // never a hard-coded IdP host, so hosted and vanity domains both work.
     await page.waitForURL((url) => url.origin !== appOrigin, {
       timeout: 15000,
     });
 
-    // Fill email
     await page.fill('input[name="username"], input[type="email"]', email, {
       timeout: 10000,
     });
 
-    // Some IdPs show a "Continue" step before the password
     const continueBtn = page.locator(
       'button:has-text("Continue"), button[name="action"][value="default"]',
     );
@@ -234,20 +170,16 @@ export async function headlessLogin(
       await page.waitForTimeout(500);
     }
 
-    // Fill password
     await page.fill(
       'input[name="password"], input[type="password"]',
       password,
       { timeout: 10000 },
     );
 
-    // Submit
     await page.click('button[type="submit"], button[name="action"]', {
       timeout: 10000,
     });
 
-    // Wait for the redirect back to the app: "back on the app origin" is
-    // the IdP-agnostic signal.
     await page.waitForURL((url) => url.origin === appOrigin, {
       timeout: 30000,
     });
@@ -258,7 +190,6 @@ export async function headlessLogin(
       fs.mkdirSync(AUTH_DIR, { recursive: true, mode: 0o700 });
     }
     await context.storageState({ path: authFile });
-    // The saved session is a secret — Playwright writes it 0644, so restrict it.
     fs.chmodSync(authFile, 0o600);
   } finally {
     await browser.close();

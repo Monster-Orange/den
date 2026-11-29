@@ -1,14 +1,6 @@
-/**
- * Issue 1333: the activity trail's sign-in requests (verb `signin-request`,
- * written by the server's signin-request-log.ts), counted for doctor.
- */
 
 export const SIGNIN_REQUEST_VERB = "signin-request";
 
-/**
- * Doctor's counts over the last day of the trail: the requests started,
- * and those nobody approved (denied, withdrawn, expired, or still open).
- */
 export function signinRequestCounts(
   entries: { ts: string; verb: string; detail: string }[],
   now: number = Date.now(),

@@ -1,10 +1,3 @@
-/**
- * Issue 52 on a real server: the Coach's routes through the request guard.
- * GET /api/coach reads on loopback; Run now needs a person's signed-in
- * session (with CSRF), refuses while the Coach is off, and once it is on
- * saves a report that GET then returns. No agent here, so the report has
- * no rows; the breakdown itself is covered in tests/unit/coach.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { type ChildProcess } from "child_process";
 import * as fs from "fs";
@@ -63,7 +56,7 @@ function call(
           try {
             json = JSON.parse(buf) as Record<string, unknown>;
           } catch {
-            /* not json */
+            /* empty */
           }
           resolve({ status: res.statusCode ?? 0, json });
         });
@@ -220,7 +213,6 @@ describe("the Coach's routes on a real server", () => {
       { mode: 0o600 },
     );
     const before = fs.readFileSync(file, "utf-8");
-    // The finding's proposal (findings.ts applyOf), as Apply asks it.
     const asked = await call("POST", "/api/approvals", person.headers, {
       action: "persona_update",
       args: { id: "copy-checker", subagentModel: "sonnet" },
@@ -280,8 +272,6 @@ describe("the Coach's routes on a real server", () => {
       proposal: "Set its persona's subagent_model to Sonnet.",
       window: W,
       persona: "opus-user",
-      // Planted (Reviewer B): the server rebuilds the apply from the kind
-      // and names, and never asks for or shows a stored one.
       apply: {
         action: "den_update",
         args: { version: "9.9.9" },
@@ -302,10 +292,8 @@ describe("the Coach's routes on a real server", () => {
       { mode: 0o600 },
     );
     const before = fs.readFileSync(file, "utf-8");
-    // Without a person's sign-in: refused by the guard, nothing asked.
     const anon = await call("POST", "/api/coach/apply", {}, { id: finding.id });
     expect([401, 403]).toContain(anon.status);
-    // The person's Apply: held, nothing changed yet.
     const asked = await call("POST", "/api/coach/apply", person.headers, {
       id: finding.id,
     });
@@ -323,12 +311,10 @@ describe("the Coach's routes on a real server", () => {
     expect(row?.applied).toMatchObject({ state: "waiting", approval: id });
     expect(row?.apply).toEqual({
       action: "persona_update",
-      // "local" is no project on this server: the held write names none.
       args: { id: "opus-user", subagentModel: "sonnet" },
       change: "Set opus-user's subagent model to Sonnet.",
       reversible: "Set it back in opus-user's persona.",
     });
-    // Waiting: no second Apply, no Dismiss.
     const again = await call("POST", "/api/coach/apply", person.headers, {
       id: finding.id,
     });
@@ -338,7 +324,6 @@ describe("the Coach's routes on a real server", () => {
       reason: "not now",
     });
     expect(dismissed.json.code).toBe("apply_waiting");
-    // The person's Allow: it runs, and the row says applied.
     const allowed = await call(
       "POST",
       `/api/approvals/${id}/decide`,

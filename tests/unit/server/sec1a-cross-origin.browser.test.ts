@@ -1,13 +1,3 @@
-/**
- * SEC-1a in a real browser (SEC-1 spec §7's gate): a page on another origin
- * can't change anything on Den's server, and Den's own shell still can.
- *
- * A second tiny HTTP server on another port serves the attacker's page. It
- * POSTs to Den's /api/settings with fetch(mode: "no-cors") and with a
- * cross-site form; the route's side effect (config/local/user.yml) must not
- * happen. Then Den's own page makes the same change through
- * denShell.api(), which carries the CSRF token on its own.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { type ChildProcess } from "child_process";
 import * as fs from "fs";
@@ -30,7 +20,6 @@ let port = 0;
 let server: ChildProcess;
 let evil: http.Server | null = null;
 let evilPort = 0;
-/** What the attacker's server saw: its page was loaded (so the attack ran). */
 let evilHits = 0;
 
 async function freePort(): Promise<number> {
@@ -81,7 +70,6 @@ beforeAll(async () => {
   server = started.server;
   port = started.port;
 
-  // The attacker: another origin (another port), its page aimed at Den.
   evilPort = await freePort();
   const den = `http://localhost:${port}`;
   evil = http.createServer((req, res) => {
@@ -133,7 +121,6 @@ describe("a page on another origin (SEC-1a)", () => {
       `http://localhost:${port}`,
     );
     const p = await ctx.newPage();
-    // What Den answered the attacker's requests (the browser saw them).
     const refused: number[] = [];
     p.on("response", (r) => {
       if (
@@ -150,7 +137,6 @@ describe("a page on another origin (SEC-1a)", () => {
         (window as unknown as { attack: () => Promise<string> }).attack(),
       ),
     ).toBe("sent");
-    // The form, too: a top-level cross-site POST into the iframe.
     const formDone = p.waitForResponse(
       (r) =>
         r.url().endsWith("/api/settings") && r.request().method() === "POST",
@@ -159,12 +145,10 @@ describe("a page on another origin (SEC-1a)", () => {
       (document.getElementById("f") as HTMLFormElement).submit(),
     );
     await formDone;
-    // Both reached Den and were refused before the route ran.
     expect(refused.length).toBeGreaterThanOrEqual(1);
     for (const s of refused) expect(s).toBe(403);
     expect(yml()).toBe(before);
 
-    // Den's own shell: the same change through denShell.api().
     const own = await ctx.newPage();
     await own.goto(`http://localhost:${port}/settings`);
     await own.waitForFunction(
@@ -184,7 +168,6 @@ describe("a page on another origin (SEC-1a)", () => {
     });
     expect(answer).toBe("ok");
     expect(yml()).toMatch(/editor: zed/);
-    // And a page's own fetch() (not through denShell.api) is covered too.
     const status = await own.evaluate(async () => {
       const r = await fetch("/api/settings", {
         method: "POST",
@@ -196,11 +179,6 @@ describe("a page on another origin (SEC-1a)", () => {
     expect(status).toBe(200);
     expect(yml()).toMatch(/editor: vim/);
 
-    // A stale token (the server restarted under an open page): the first
-    // answer is 403 csrf; the shell fetches a fresh token and retries once.
-    // The settings page's Access row asks /api/session too (when it
-    // redraws), so the token fetch is counted as at least one, and the retry
-    // by the POSTs: the refused one and exactly one more.
     let sessions = 0;
     let posts = 0;
     own.on("request", (r) => {
@@ -241,10 +219,6 @@ describe("a page on another origin (SEC-1a)", () => {
     await ctx.close();
   }, 60_000);
 
-  // A shell-grade GET (route-classes.ts): /api/service/exec streams over GET,
-  // so an <img src> or a no-cors fetch from another origin is the attack.
-  // Its side effect: the route audits every call, even one whose service
-  // doesn't exist (a refused exec in the activity list), so nothing need run.
   it("can't start a run over GET (img src, no-cors fetch); Den's own page can", async () => {
     if (!browser) return;
     const exec = (svc: string) =>
@@ -265,8 +239,6 @@ describe("a page on another origin (SEC-1a)", () => {
     );
     const p = await ctx.newPage();
     const answers: number[] = [];
-    // Both requests leave the browser (Chrome may block the img's JSON
-    // answer before a response event, so the requests are what's counted).
     p.on("request", (r) => {
       if (new URL(r.url()).pathname === "/api/service/exec")
         answers.push(r.method() === "GET" ? 1 : 0);
@@ -282,15 +254,12 @@ describe("a page on another origin (SEC-1a)", () => {
         () => {},
       );
     }, exec("svc-img"));
-    // Request events can land after the page's promises settle.
     for (let i = 0; i < 100 && answers.length < 2; i++)
       await new Promise((r) => setTimeout(r, 50));
     expect(answers).toEqual([1, 1]);
     expect(await activity("svc-img")).toBe(0);
     expect(await activity("svc-fetch")).toBe(0);
 
-    // Den's own page: the same request runs the route (an EventSource, as
-    // the shell's runner opens it).
     const own = await ctx.newPage();
     await own.goto(`http://localhost:${port}/settings`);
     const got = await own.evaluate(

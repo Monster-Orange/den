@@ -1,36 +1,18 @@
-/**
- * 0.4.45: Hub's names reach Den. A project linked to a Hub project shows
- * Hub's name (projectDisplayName); the link keeps a copy of it, taken when
- * the project was linked. This brings the copy up to date: Den asks Hub
- * for its projects (the suggest route's list) and rewrites a link whose
- * Hub name or slug changed, matched by the Hub project's id.
- *
- * A Hub project missing from the list, or a Hub that doesn't answer,
- * changes nothing here: doctor speaks to a link that is lost.
- */
 import * as fs from "fs";
 import * as path from "path";
 import type { HubProjectLink } from "./hub-project-link.js";
 import { writeFileAtomic } from "../atomic-write.js";
 
 export interface HubNamesDeps {
-  /** Every project linked to Hub, with its stored link. */
   linked: () => [string, HubProjectLink][];
-  /** Hub's projects now, or null when it can't say. */
   hubProjects: () => Promise<
     { id: string; slug: string; name: string }[] | null
   >;
   write: (ws: string, link: HubProjectLink) => void;
-  /** Issue 167: whether Hub answered this check (recordHubNamesCheck). */
   checked?: (ok: boolean) => void;
-  /**
-   * Issue 167: Hub's name now for each linked project it lists, changed or
-   * not (a rename waiting in Hub ends when this brings its name).
-   */
   named?: (ws: string, name: string) => void;
 }
 
-/** The projects whose link changed. */
 export async function refreshHubNames(d: HubNamesDeps): Promise<string[]> {
   const linked = d.linked();
   if (!linked.length) return [];
@@ -51,24 +33,19 @@ export async function refreshHubNames(d: HubNamesDeps): Promise<string[]> {
     try {
       d.named?.(ws, now.name);
     } catch {
-      /* the next check */
+      /* empty */
     }
     if (now.name === link.name && now.slug === link.slug) continue;
     try {
       d.write(ws, { id: link.id, slug: now.slug, name: now.name });
       changed.push(ws);
     } catch {
-      /* the project went meanwhile: the next check */
+      /* empty */
     }
   }
   return changed;
 }
 
-/**
- * Issue 167 (mock v6 A6): when Hub last answered a check of its names, and
- * when it last didn't, in the state folder. The Name row says Hub can't be
- * reached when the failure is the newer, and how old the name is.
- */
 export const HUB_NAMES_CHECK_FILE = "hub-names-check.json";
 
 export interface HubNamesCheck {
@@ -108,6 +85,6 @@ export function recordHubNamesCheck(
     const file = path.join(stateDir, HUB_NAMES_CHECK_FILE);
     writeFileAtomic(file, `${JSON.stringify(next)}\n`, { mode: 0o600 });
   } catch {
-    /* the next check writes it */
+    /* empty */
   }
 }

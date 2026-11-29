@@ -1,4 +1,3 @@
-/** `brand.theme` in the org config: the distribution's default web theme. */
 import { describe, expect, it, jest } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -11,7 +10,6 @@ function brandFrom(yamlText: string) {
     recursive: true,
   });
   fs.writeFileSync(path.join(root, product().configFile), yamlText);
-  // readBrand caches per process: load a fresh module for each case.
   let brand: { theme?: string; name: string } | undefined;
   jest.isolateModules(() => {
     // eslint-disable-next-line @typescript-eslint/no-var-requires

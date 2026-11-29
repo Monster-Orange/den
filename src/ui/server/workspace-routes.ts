@@ -1,10 +1,3 @@
-/**
- * Workspace API route handlers.
- *
- * Extracted from server/index.ts. Owns all /api/workspaces/* endpoints
- * including workspace CRUD, service management, available repos,
- * dependency checks, workspace-level commands, and sync.
- */
 
 import { repoHasRuntime } from "../../shared/repo-kind.js";
 import { reservedWorkspaceError } from "../../shared/agents/server-agent.js";
@@ -144,7 +137,6 @@ import {
 import { narrowByWorkspace } from "../../shared/agents/scope-rule.js";
 import { approvalsView, patchApprovals } from "../../shared/approval-policy.js";
 
-/** Issue 160: a project's approval policy rows (null policy: the install's). */
 function projectApprovals(raw: unknown): {
   approvals_policy: string | null;
   approvals_watch: string[];
@@ -169,7 +161,6 @@ import {
 } from "../../shared/hub/hub-loop.js";
 import { isRepoName } from "../../shared/repo-name.js";
 
-/** Issue 158: a project's Hub delivery loop setting, as the API says it. */
 const hubLoopFields = (ws: unknown) => {
   const l = projectHubLoop(ws);
   return { hub_delivery_loop: l.on, hub_delivery_loop_extra: l.extra };
@@ -179,12 +170,8 @@ const ownAgentCap = (ws: WorkspaceConfig | undefined): number | null => {
   const v = ws?.agents?.max_per_project;
   return typeof v === "number" ? v : null;
 };
-// Anchored to the den root, NOT process.cwd(): ws.directory values are
-// stored relative to this and written back via path.relative below — a
-// cwd-started-elsewhere server would resolve and persist garbage paths.
 const ROOT = getDistRoot();
 
-/** `git <args>` in `cwd`, trimmed stdout; null on any failure. Never blocks. */
 function gitOut(cwd: string, args: string[]): Promise<string | null> {
   return new Promise((resolve) => {
     execFile(
@@ -196,10 +183,6 @@ function gitOut(cwd: string, args: string[]): Promise<string | null> {
   });
 }
 
-/**
- * The repos Local Dev's "add" picker offers: local checkouts under
- * repos_root with a manifest, managed clones, and catalog-only entries.
- */
 async function buildAvailableRepos(wsOverride: string | null) {
   const reposRoot = getReposRoot();
   const wsFile = wsOverride ? readWorkspacesFile() : null;
@@ -210,9 +193,6 @@ async function buildAvailableRepos(wsOverride: string | null) {
   const catalog = readCatalog();
   const existingAddresses = new Set(Object.keys(ws?.config.services ?? {}));
 
-  // Build a set of gh slugs already represented in the workspace, so that
-  // alternate local paths for the same repo (e.g. TestWorkspace/shop) are
-  // correctly flagged as already-added.
   const existingGhSlugs = new Set<string>();
   for (const addr of existingAddresses) {
     const { repoName } = parseAddress(addr, catalog);
@@ -220,17 +200,12 @@ async function buildAvailableRepos(wsOverride: string | null) {
     if (gh) existingGhSlugs.add(gh.toLowerCase());
   }
 
-  // Git remote origin for a local path, as "owner/repo" (null on failure).
-  // Async and in parallel: one execSync per repo here used to hold the
-  // event loop for the whole walk.
   const getRemoteGh = async (absPath: string): Promise<string | null> => {
     const remote = await gitOut(absPath, ["remote", "get-url", "origin"]);
-    // Normalise SSH and HTTPS GitHub URLs → "owner/repo"
     const m =
       remote?.match(/github\.com[:/]([^/]+\/[^/]+?)(?:\.git)?$/) ?? null;
     return m ? m[1].toLowerCase() : null;
   };
-  /** Lookups still in flight; each fills in its entry when it lands. */
   const pending: Promise<void>[] = [];
   const isAdded = (relPath: string, gh: string | null): boolean =>
     existingAddresses.has(relPath) ||
@@ -249,12 +224,6 @@ async function buildAvailableRepos(wsOverride: string | null) {
   const entries: RepoEntry[] = [];
   const seenRelPaths = new Set<string>();
 
-  // Walk repos_root for checkouts with their own manifest. A git checkout is
-  // never descended into, manifest or not: the walk used to recurse into
-  // every directory without the manifest file, so a distribution whose
-  // repos use held manifests (manifests/<repo>.yml) had each repo's whole
-  // tree walked to depth 4 — seconds of readdirSync on every call. All of it
-  // is async now: the event loop serves other requests meanwhile.
   const exists = (p: string): Promise<boolean> =>
     fs.promises.access(p).then(
       () => true,
@@ -265,7 +234,7 @@ async function buildAvailableRepos(wsOverride: string | null) {
     relPrefix: string,
     depth: number,
   ): Promise<void> => {
-    if (depth > 4) return; // safety limit
+    if (depth > 4) return;
     let dirents: fs.Dirent[];
     try {
       dirents = await fs.promises.readdir(dir, { withFileTypes: true });
@@ -275,12 +244,10 @@ async function buildAvailableRepos(wsOverride: string | null) {
     const children = dirents.filter(
       (d) =>
         (d.isDirectory() || d.isSymbolicLink()) &&
-        !d.name.startsWith(".") && // .git, .github, .DS_Store, …
+        !d.name.startsWith(".") &&
         d.name !== "node_modules" &&
-        path.join(dir, d.name) !== ROOT, // den itself
+        path.join(dir, d.name) !== ROOT,
     );
-    // One directory's children are checked together; the descent stays
-    // depth-first in readdir order, so the list keeps its old order.
     const checked = await Promise.all(
       children.map(async (d) => {
         const absPath = path.join(dir, d.name);
@@ -295,8 +262,6 @@ async function buildAvailableRepos(wsOverride: string | null) {
       const relPath = relPrefix ? `${relPrefix}/${d.name}` : d.name;
       if (hasManifest) {
         const known = catalog[relPath]?.gh ?? null;
-        // Already added if the exact address is in the workspace, OR if
-        // a repo with the same GitHub remote is already present.
         const entry: RepoEntry = {
           name: d.name,
           relPath,
@@ -316,23 +281,19 @@ async function buildAvailableRepos(wsOverride: string | null) {
           );
         seenRelPaths.add(relPath);
       } else if (!isCheckout) {
-        // Not a repo: look for repos in its subdirectories.
         await walkDir(absPath, relPath, depth + 1);
       }
     }
   };
   await walkDir(reposRoot, "", 0);
 
-  // Managed clones live at .den-services/<repo>/<branch>/
-  // Walk two levels: repo dir → branch dir (each branch dir is a full clone).
-  // Multiple workspaces pointing to the same repo+branch share the same clone.
   const readDirs = async (dir: string): Promise<string[]> => {
     try {
       return (await fs.promises.readdir(dir, { withFileTypes: true }))
         .filter((d) => d.isDirectory())
         .map((d) => d.name);
     } catch {
-      return []; // the managed-clones dir does not exist yet
+      return [];
     }
   };
   for (const repoName of await readDirs(DEN_SERVICES_DIR)) {
@@ -348,14 +309,13 @@ async function buildAvailableRepos(wsOverride: string | null) {
       }),
     );
     for (const { branchName, absPath, isGit, hasManifest } of clones) {
-      // Only treat as a branch clone if it's actually a git repo
       if (!isGit) continue;
-      const key = `${repoName}::${branchName}`; // unique per repo+branch
+      const key = `${repoName}::${branchName}`;
       if (seenRelPaths.has(key)) continue;
       const known = catalog[repoName]?.gh ?? null;
       const entry: RepoEntry = {
         name: repoName,
-        relPath: repoName, // catalog key used as workspace address
+        relPath: repoName,
         absPath,
         hasManifest,
         alreadyAdded: isAdded(repoName, known),
@@ -375,11 +335,10 @@ async function buildAvailableRepos(wsOverride: string | null) {
         }),
       );
       seenRelPaths.add(key);
-      seenRelPaths.add(repoName); // prevent catalog fallback from duplicating
+      seenRelPaths.add(repoName);
     }
   }
 
-  // Catalog-only entries — repos den knows about but not found locally.
   for (const [relPath, entry] of Object.entries(catalog)) {
     if (seenRelPaths.has(relPath)) continue;
     const name = relPath.includes("/")
@@ -404,7 +363,6 @@ async function buildAvailableRepos(wsOverride: string | null) {
 }
 
 type AvailableRepos = Awaited<ReturnType<typeof buildAvailableRepos>>;
-/** Shared by concurrent requests, reused briefly; cleared by any mutation. */
 const availableReposCache = singleFlight<AvailableRepos>(2_000);
 
 export const WORKSPACES_SHAPE = {
@@ -421,30 +379,17 @@ export const WORKSPACES_SHAPE = {
   names: ["focus"],
 } as const;
 
-/**
- * Handle all /api/workspaces/* and /api/workspace/* routes.
- *
- * Same contract as the original inline handlers: uses return sendJson/send400
- * to end the response. Caller checks res.writableEnded to know if handled.
- */
 
-/**
- * Why a workspace can't be created with this name, or null: the Workspaces
- * page's create and ON-3's held workspace_create (approval-routes.ts) both
- * ask this.
- */
 
 export function workspaceCreateRefusal(
   name: string | undefined,
 ): string | null {
-  // D70: the one check every create runs (createWorkspace runs it too).
   const refusal = workspaceNameRefusal(name, readWorkspacesFile().workspaces);
   if (refusal) return refusal;
   const slug = workspaceSlug(name!.trim())!;
   return reservedWorkspaceError(slug) ?? reservedWorkspaceError(name!.trim());
 }
 
-/** D71: the agents a workspace delete reads and disposes of (tests: a rig's). */
 let wsAgentsOver: (() => AgentsResolved) | null = null;
 export function setWorkspaceAgentsDeps(f: (() => AgentsResolved) | null): void {
   wsAgentsOver = f;
@@ -452,19 +397,8 @@ export function setWorkspaceAgentsDeps(f: (() => AgentsResolved) | null): void {
 const wsAgentsDeps = (): AgentsResolved =>
   (wsAgentsOver ?? (() => webDeps()))();
 
-/**
- * Issue 1182: `workspace seed` and `init` with a reset, a person's.
- *
- *   POST /api/workspaces/seed { reset: true }: each project the committed
- *       config's blueprint names is reset to it (its repos managed), as the
- *       CLI's reset does. An agent is refused. Audited.
- *
- * A seed with nothing to reset stays the CLI's: it only creates what the
- * committed config lists.
- */
 export interface SeedResetDeps {
   isAgent: (req: http.IncomingMessage) => boolean;
-  /** The reset: what was seeded, in blueprint order. */
   seed: () => { name: string; repos: string[] }[];
   audit: (req: http.IncomingMessage, line: string, refused?: boolean) => void;
 }
@@ -523,11 +457,6 @@ export async function seedResetRoute(
   return true;
 }
 
-/**
- * Issue 1215: a project act, audited (verb "project") whoever makes it.
- * The fixture person's own projects carry fixture_made on their record
- * (fixture-projects.ts), not here.
- */
 function auditProject(
   req: http.IncomingMessage,
   op: FixtureProjectOp,
@@ -545,11 +474,6 @@ function auditProject(
   );
 }
 
-/**
- * Issue 1215: for the fixture person's session, why this project act is
- * refused (answered and audited here, true), or false to go on. Any other
- * caller goes on: agents' tokens never reach here (AGENT_PERSON_WRITES).
- */
 function fixtureProjectRefused(
   req: http.IncomingMessage,
   res: http.ServerResponse,
@@ -593,19 +517,11 @@ export async function handleWorkspaceRoutes(
       { ok: false, code: "agent_forbidden", error: focusWhy },
       403,
     );
-  // A mutation may change what available-repos would list.
   if (
     (req.method !== "GET" && req.method !== "HEAD") ||
     /\/(exec|sync)$/.test(pathname)
   )
     availableReposCache.clear();
-  // ── Workspace cleanup helpers ─────────────────────────────────────────────
-  /**
-   * Compute which clones can be deleted when removing `wsName`.
-   *
-   * devManaged   — repos den cloned under <reposRoot>/<wsName>/ for this ws
-   * denManaged — .den-services clones exclusively owned by this workspace
-   */
   function computeCleanupTargets(wsName: string): {
     devManaged: Array<{ address: string; cloneDir: string }>;
     denManaged: Array<{ address: string; cloneDir: string }>;
@@ -627,8 +543,6 @@ export async function handleWorkspaceRoutes(
 
     for (const [address, entry] of Object.entries(ws.services)) {
       if (entry.mode === "dev-managed") {
-        // Only include repos den cloned into <reposRoot>/<wsName>/ — not
-        // repos the engineer linked from their own existing checkout.
         if (entry.path?.startsWith(wsDevRoot) && fs.existsSync(entry.path)) {
           devManaged.push({ address, cloneDir: entry.path });
         }
@@ -651,23 +565,18 @@ export async function handleWorkspaceRoutes(
     return { devManaged, denManaged };
   }
 
-  // ── Editor capability sets ────────────────────────────────────────────────
   const VSCODE_LIKE_EDITORS = new Set(["vscode", "cursor"]);
 
-  // ── API: workspaces ───────────────────────────────────────────────────────
   if (pathname === "/api/workspaces") {
     if (req.method === "POST") {
       try {
         const body = await readBody(req);
         const parsed = JSON.parse(body) as {
           name?: string;
-          /** activate | deactivate | focus | use (default: use = activate+focus) | rename */
           action?: "activate" | "deactivate" | "focus" | "use" | "rename";
-          /** D70: rename's new name (the slug stays). */
           to?: string;
         };
         if (!parsed.name) return send400(res, "name required");
-        // D70: by its name or its slug.
         const name = resolveWorkspaceInput(parsed.name);
         const act = parsed.action ?? "use";
         if (fixtureProjectRefused(req, res, { op: act, slug: name })) return;
@@ -689,8 +598,6 @@ export async function handleWorkspaceRoutes(
             break;
           case "deactivate":
             deactivateWorkspace(name);
-            // Release AFTER the workspace has left active[] so shared services
-            // see the post-deactivation owner set (design decision 5).
             released = await releaseWorkspaceDaemons(name);
             break;
           case "focus":
@@ -725,13 +632,11 @@ export async function handleWorkspaceRoutes(
           cleanupDirectory?: boolean;
           cleanupDev?: boolean;
           cleanupDen?: boolean;
-          /** D71: what happens to its agents: stop them, or move them. */
           agents?: string;
           agentsTo?: string;
         };
         const { cleanupDirectory, cleanupDev, cleanupDen } = parsed;
         if (!parsed.name) return send400(res, "name required");
-        // D70: by its name or its slug.
         const name = resolveWorkspaceInput(parsed.name);
         if (name === "default")
           return send400(res, "cannot delete the default project");
@@ -750,7 +655,6 @@ export async function handleWorkspaceRoutes(
           parsed.agents !== "move"
         )
           return send400(res, "agents must be stop or move");
-        // D71: never leaves its agents running with no workspace.
         let agentsDone: Awaited<ReturnType<typeof disposeWorkspaceAgents>>;
         try {
           agentsDone = await disposeWorkspaceAgents(
@@ -777,12 +681,11 @@ export async function handleWorkspaceRoutes(
           );
         }
 
-        // Delete workspace directory (den-workspaces/<name>)
         if (cleanupDirectory) {
           try {
             deleteWorkspaceDirectory(name);
           } catch {
-            /* best-effort */
+            /* empty */
           }
         }
 
@@ -790,12 +693,11 @@ export async function handleWorkspaceRoutes(
           const { devManaged, denManaged } = computeCleanupTargets(name);
 
           if (cleanupDev) {
-            // Dev-managed clones
             for (const { cloneDir } of devManaged) {
               try {
                 fs.rmSync(cloneDir, { recursive: true, force: true });
               } catch {
-                /* best-effort */
+                /* empty */
               }
             }
           }
@@ -805,7 +707,7 @@ export async function handleWorkspaceRoutes(
               try {
                 fs.rmSync(cloneDir, { recursive: true, force: true });
               } catch {
-                /* best-effort */
+                /* empty */
               }
             }
           }
@@ -818,9 +720,6 @@ export async function handleWorkspaceRoutes(
         return send400(res, `Invalid request: ${(e as Error).message}`);
       }
     }
-    // Augment with resolved absolute directories so the UI can open them.
-    // Priority: ws.directory field → den-workspaces/<name> → legacy reposRoot/<name>
-    // → reposRoot itself as last resort.
     const wsFile = readWorkspacesFile();
     const reposRoot = getReposRoot();
     const resolvedDirs: Record<string, string> = {};
@@ -835,30 +734,22 @@ export async function handleWorkspaceRoutes(
         try {
           codeWorkspacePaths[name] = generateVSCodeWorkspace(name, ws, catalog);
         } catch {
-          // Non-fatal: fall back to directory path in the UI
+          /* empty */
         }
       }
     } else if (
       JETBRAINS_EDITORS.has(editor) ||
       editors.isTerminalEditor(editor)
     ) {
-      // JetBrains and terminal editors both use the symlink-in-workspace-dir
-      // approach: open the workspace folder and each editor discovers repos
-      // via symlinks (JetBrains scans .git roots; vim/nvim/emacs traverse dirs).
       syncJetBrainsWorkspaceSymlinks(wsFile);
     }
 
-    // Each workspace's stack namespace, resolved, with where it came from
-    // (workspace, blueprint or default) and whether it differs from the
-    // default suffix: the page's "stacks: <ns>" chip.
     const stackNamespaces = Object.fromEntries(
       stackNamespaceRows(Object.keys(wsFile.workspaces)).map((r) => [
         r.workspace,
         r,
       ]),
     );
-    // H5: per project, the repos Den Hub's GitHub App can't see (the last
-    // sync's answer; memory only, no call): the header's warning.
     const { projectSync } = await import("./hub-sync-service.js");
     const sync = projectSync();
     const hubUncovered = Object.fromEntries(
@@ -866,20 +757,15 @@ export async function handleWorkspaceRoutes(
         .map((ws) => [ws, sync.uncoveredFor(ws)] as const)
         .filter(([, u]) => u.length),
     );
-    // Issue 646: links to another Hub or company count as not linked: the
-    // page shows the project's own name and "Another Hub" on its chip.
     const { hubElsewhereMap } =
       await import("../../shared/hub/hub-project-link.js");
     const hubElsewhere = hubElsewhereMap(
       Object.keys(wsFile.workspaces),
       () => wsFile,
     );
-    // 0.4.45: this person's project order (Manage projects); the picker
-    // lists A to Z without one.
     const { shellPrefs } = await import("./shell-prefs.js");
     const prefs = shellPrefs(readUserConfig().shell);
     const projectOrder = prefs.projectOrder;
-    // Issue 168: the colours this person chose (the rest are Automatic).
     const projectColours = prefs.projectColours;
     const body = {
       ...wsFile,
@@ -898,10 +784,6 @@ export async function handleWorkspaceRoutes(
     );
   }
 
-  // ── API: rename workspace ─────────────────────────────────────────────────
-  // D70: a rename changes the name only. The slug (the config key, its
-  // folder, its agents' records, URLs) stays, so nothing that points at the
-  // workspace breaks.
   if (pathname === "/api/workspaces/rename" && req.method === "POST") {
     try {
       const { oldName, newName } = JSON.parse(await readBody(req)) as {
@@ -920,24 +802,19 @@ export async function handleWorkspaceRoutes(
     }
   }
 
-  // ── API: workspace cleanup preview ───────────────────────────────────────
-  // Returns which clones would be deleted when removing this workspace.
   if (pathname === "/api/workspaces/cleanup-preview" && req.method === "GET") {
     const wsName = url.searchParams.get("name");
     if (!wsName) return send400(res, "name required");
     const name = resolveWorkspaceInput(wsName);
-    // D71: its agents too, so the delete can ask what happens to them.
     let agents: Awaited<ReturnType<typeof workspaceAgents>> = [];
     try {
       agents = await workspaceAgents(wsAgentsDeps(), name);
     } catch {
-      /* none readable: the delete itself still checks */
+      /* empty */
     }
     return sendJson(res, { ...computeCleanupTargets(name), agents });
   }
 
-  // ── API: create workspace ─────────────────────────────────────────────────
-  // Issue 1182: a reset to the blueprint, a person's.
   if (
     await seedResetRoute(req, res, pathname, {
       isAgent: (r) => !!(agentPrincipalOf(r) || auditActorOf(r)),
@@ -975,8 +852,6 @@ export async function handleWorkspaceRoutes(
         })
       )
         return;
-      // Issue 1215: the fixture person's own project carries its marker
-      // (only here, and only past fixtureProjectRefused: a test install).
       const slug = createWorkspace(
         name,
         { services: {} },
@@ -989,30 +864,18 @@ export async function handleWorkspaceRoutes(
     }
   }
 
-  // ── API: GitHub branches ──────────────────────────────────────────────────
   if (pathname === "/api/github/branches" && req.method === "GET") {
     const gh = url.searchParams.get("gh") ?? "";
     return sendJson(res, github.listBranches(gh));
   }
 
-  // ── API: GitHub repos ─────────────────────────────────────────────────────
   if (pathname === "/api/github/repos" && req.method === "GET") {
     const forceRefresh = url.searchParams.get("refresh") === "1";
     return sendJson(res, github.listOrgRepos(forceRefresh));
   }
 
-  // ── API: available repos (for adding to workspace) ────────────────────────
-  // Returns two groups:
-  //   local   — repos discovered recursively under repos_root (dev checkouts)
-  //   catalog — catalog entries not found locally (den can clone them)
-  //
-  // Each entry carries:
-  //   relPath  — path relative to repos_root (used as catalog key and workspace address)
-  //   name     — leaf directory name (display label)
-  //   absPath  — absolute filesystem path (stored as linkedPath for dev-managed repos)
   if (pathname === "/api/workspaces/available-repos" && req.method === "GET") {
     const wsOverride = url.searchParams.get("workspace");
-    // Local Dev calls this on load: concurrent loads share one walk.
     return sendJson(
       res,
       await availableReposCache.get(
@@ -1023,10 +886,6 @@ export async function handleWorkspaceRoutes(
     );
   }
 
-  // ── API: per-system auto-start toggle ─────────────────────────────────────
-  // POST { workspace, repo, autostart } — sets `autostart: false` on the repo's
-  // workspace entry (or removes the field when true, keeping the yaml clean).
-  // The entry may be keyed by the bare repo name or by "repo/subsystem" keys.
   if (pathname === "/api/workspaces/services/autostart") {
     if (req.method !== "POST") {
       res.writeHead(405);
@@ -1064,12 +923,6 @@ export async function handleWorkspaceRoutes(
     }
   }
 
-  // ── API: per-system mode switch (use: local / use: den) ────────────────
-  // POST { workspace, repo, mode, branch? } — web equivalent of the CLI's
-  // use-local / use-managed. Rewrites all of the repo's entries (bare + any
-  // "repo/sub" keys) with the new mode, mirroring switchRepoMode: dev-managed
-  // requires a checkout at <reposRoot>/<repo>; managed tracks `branch`
-  // (default main; the clone is ensured at up time). Preserves `autostart`.
   if (pathname === "/api/workspaces/services/mode") {
     if (req.method !== "POST") {
       res.writeHead(405);
@@ -1131,7 +984,6 @@ export async function handleWorkspaceRoutes(
     }
   }
 
-  // ── API: workspace services (add / remove) ────────────────────────────────
   if (pathname === "/api/workspaces/services") {
     if (req.method === "POST") {
       try {
@@ -1149,33 +1001,21 @@ export async function handleWorkspaceRoutes(
           workspace?: string;
           address?: string;
           mode?: "dev-managed" | "managed";
-          /** Absolute path to an existing local checkout (dev-managed from disk). */
           linkedPath?: string;
           branch?: string;
-          /** GitHub slug (owner/repo) — present when cloning from GitHub. */
           ghSlug?: string;
-          /** Optional subfolder within the workspace clone directory (dev-managed from GitHub). */
           subfolder?: string;
-          /**
-           * If set, clone at `branch` (base) then create this new local branch on top.
-           * The workspace entry tracks `newBranch`, not `branch`.
-           */
           newBranch?: string;
         };
         if (!address || !mode) return send400(res, "address and mode required");
 
-        // Validate branch names against injection (used in git commands)
         const SAFE_BRANCH_RE = /^[a-zA-Z0-9._/-]+$/;
         if (branch && !SAFE_BRANCH_RE.test(branch))
           return send400(res, "invalid branch name");
         if (newBranch && !SAFE_BRANCH_RE.test(newBranch))
           return send400(res, "invalid newBranch name");
-        // ghSlug is interpolated into the git clone URL — reject anything that
-        // isn't a strict owner/repo slug to block shell/argument injection.
         if (ghSlug && !isRepoName(ghSlug))
           return send400(res, "invalid ghSlug");
-        // subfolder is joined into the clone target path — reject traversal and
-        // absolute paths so a clone can't escape the workspace directory.
         if (
           subfolder &&
           (!/^[a-zA-Z0-9._/-]+$/.test(subfolder) ||
@@ -1184,7 +1024,6 @@ export async function handleWorkspaceRoutes(
         )
           return send400(res, "invalid subfolder");
 
-        // Prefer explicit workspace name; fall back to focused workspace.
         const file = readWorkspacesFile();
         const wsName = workspace ?? file.focus ?? file.active[0];
         if (!wsName || !file.workspaces[wsName])
@@ -1192,18 +1031,14 @@ export async function handleWorkspaceRoutes(
 
         let catalog = readCatalog();
         const { repoName } = parseAddress(address, catalog);
-        // For new repos, parseAddress may not resolve correctly before the catalog entry
-        // exists — fall back to using the address directly as the catalog key.
         const catalogKey = catalog[repoName] ? repoName : address;
 
-        // Resolve where the repo lives on disk (or clone it if requested).
         let resolvedPath = linkedPath;
         if (!resolvedPath && ghSlug) {
           const leafName = address.includes("/")
             ? address.slice(address.lastIndexOf("/") + 1)
             : address;
           if (mode === "dev-managed") {
-            // Always clone into den-workspaces/<wsName>/[subfolder/]<leafName>/
             const parts = [DEN_WORKSPACES_DIR, wsName];
             if (subfolder) parts.push(...subfolder.split("/").filter(Boolean));
             parts.push(leafName);
@@ -1213,19 +1048,14 @@ export async function handleWorkspaceRoutes(
               ghSlug,
               branch ?? "main",
             );
-            // If the user requested a new local branch, create it on top of the clone.
             if (newBranch && resolvedPath) {
               execSync(`git checkout -b "${newBranch}"`, {
                 cwd: resolvedPath,
                 stdio: "ignore",
               });
             }
-            // Setup is handled inside ensureDevManagedClone → runSetupIfDefined,
-            // which opens a terminal window for interactive input.
           } else {
-            // managed: clone into .den-services/<catalogKey>/
             if (newBranch) {
-              // Clone at base branch, then create newBranch; dir is named after newBranch.
               ensureManagedServiceCloneNewBranch(
                 catalogKey,
                 ghSlug,
@@ -1253,11 +1083,7 @@ export async function handleWorkspaceRoutes(
           }
         }
 
-        // If a new branch was created on top of the base, the workspace tracks it.
         const effectiveBranch = newBranch ?? branch ?? "main";
-        // Preserve per-entry toggles (autostart) when re-adding/rewriting an
-        // existing entry — rebuilding the literal from scratch silently drops
-        // them otherwise.
         const prevEntry = file.workspaces[wsName].services[address];
         file.workspaces[wsName].services[address] = {
           mode,
@@ -1269,7 +1095,6 @@ export async function handleWorkspaceRoutes(
         };
         writeWorkspacesFile(file);
 
-        // Check if the newly added service has depends_on not covered by the workspace
         const missingDeps: string[] = [];
         try {
           const wsConfig = file.workspaces[wsName];
@@ -1295,10 +1120,9 @@ export async function handleWorkspaceRoutes(
             }
           }
         } catch {
-          /* ignore — manifest may not exist yet for managed repos */
+          /* empty */
         }
 
-        // Check if a setup command exists for the newly added service
         let setupStarted = false;
         try {
           const addedManifest = resolvedPath
@@ -1309,7 +1133,7 @@ export async function handleWorkspaceRoutes(
             addedManifest?.services?.[addedSubsystem]?.commands?.local?.setup;
           setupStarted = !!setupDef;
         } catch {
-          /* ignore */
+          /* empty */
         }
 
         return sendJson(res, { ok: true, missingDeps, setupStarted });
@@ -1326,7 +1150,6 @@ export async function handleWorkspaceRoutes(
         };
         if (!address) return send400(res, "address required");
 
-        // Prefer explicit workspace name; fall back to focused workspace.
         const file = readWorkspacesFile();
         const wsName = workspace ?? file.focus ?? file.active[0];
         if (!wsName || !file.workspaces[wsName])
@@ -1334,10 +1157,6 @@ export async function handleWorkspaceRoutes(
 
         const services = file.workspaces[wsName].services;
         const catalog = readCatalog();
-        // Delete exact match, or all subsystem entries for the repo
-        // (handles both bare-key workspaces like "shop" and
-        //  explicit-subsystem workspaces like "shop/api", "shop/db").
-        // Removal is deliberate: top-up must never bring the repo back.
         recordRemovedFromWorkspace(
           file,
           wsName,
@@ -1360,16 +1179,6 @@ export async function handleWorkspaceRoutes(
     }
   }
 
-  // ── API: workspace settings ──────────────────────────────────────────────
-  // GET  /api/workspaces/settings?workspace=<name>  → { editor,
-  //        approvals_policy, approvals_watch, approvals_critical,
-  //        hub_delivery_loop, hub_delivery_loop_extra }
-  // POST /api/workspaces/settings  body: { workspace, editor?,
-  //        approvals_policy?, approvals_watch?, approvals_critical?,
-  //        hub_delivery_loop?, hub_delivery_loop_extra? }
-  // Issue 158: hub_delivery_loop true | false | null (as the install).
-  // Issue 160: the approvals_* are the project's approval policy
-  // (workspaces.yml <project>.approvals), a person's only.
   if (pathname === "/api/workspaces/settings") {
     if (req.method === "GET") {
       const wsName =
@@ -1406,8 +1215,6 @@ export async function handleWorkspaceRoutes(
         const file = readWorkspacesFile();
         const ws = file.workspaces[wsName];
         if (!ws) return send400(res, `Project "${wsName}" not found`);
-        // Issue 158: the Hub delivery loop's setting is a person's too (an
-        // agent never drops the loop from its own instructions).
         const policyKeys = (
           [
             "approvals_policy",
@@ -1418,10 +1225,6 @@ export async function handleWorkspaceRoutes(
             "agents_max_per_project",
           ] as const
         ).filter((k) => body[k] !== undefined);
-        // Issue 160: the approval policy is a person's: an agent (or a
-        // command-line token) asks with approval_policy instead. Issue
-        // 158: the Hub delivery loop is a person's too, and no tool sets
-        // it: a person changes it in Project setup.
         if (policyKeys.length && (agentPrincipalOf(req) || auditActorOf(req))) {
           const loop = policyKeys.some((k) =>
             k.startsWith("hub_delivery_loop"),
@@ -1499,8 +1302,6 @@ export async function handleWorkspaceRoutes(
     }
   }
 
-  // ── API: workspace dependency check ──────────────────────────────────────
-  // Returns missing deps for each service in the specified (or active) workspace.
   if (pathname === "/api/workspaces/deps-check" && req.method === "GET") {
     const wsOverride = url.searchParams.get("workspace");
     const wsFile = wsOverride ? readWorkspacesFile() : null;
@@ -1513,15 +1314,8 @@ export async function handleWorkspaceRoutes(
     return sendJson(res, computeMissingDeps(ws.config, catalog, ws.name));
   }
 
-  // ── API: derived dependency graph ─────────────────────────────────────────
-  // Returns the derived system dependency graph as JSON (same engine the CLI
-  // `den graph` and derived `up`/`down` use). Optional ?seed=<repo> returns
-  // that repo's closure; otherwise the full known-systems graph.
   if (pathname === "/api/graph" && req.method === "GET") {
     const seed = url.searchParams.get("seed") ?? undefined;
-    // A repo name resolves to a different checkout (or to nothing) per
-    // workspace, so the caller says which workspace it is rendering. Any
-    // workspace may be graphed — reading a graph doesn't require activation.
     const wsParam = url.searchParams.get("workspace") ?? undefined;
     if (wsParam && !getWorkspaceByName(wsParam))
       return send400(res, `unknown project "${wsParam}"`);
@@ -1529,19 +1323,12 @@ export async function handleWorkspaceRoutes(
       const graph = seed
         ? deriveGraph({ scope: "closure", seed, workspace: wsParam })
         : deriveGraph({ scope: "all", workspace: wsParam });
-      // Include the canonical startup order (infra-stack first … entry repo
-      // last) so the web can lay the graph out along the real dependency flow,
-      // breaking soft/event back-call cycles the same way `den up` does.
       return sendJson(res, { ...graph, order: orderForUp(graph) });
     } catch (e) {
       return send400(res, `graph derivation failed: ${(e as Error).message}`);
     }
   }
 
-  // ── API: applications ─────────────────────────────────────────────────────
-  // Org > Application > Repo > Services for a workspace — same as
-  // `den apps --json` — with each application's service addresses for
-  // the UI's per-application up/down/restart. No `workspace` = the focused one.
   if (pathname === "/api/applications" && req.method === "GET") {
     const wsParam = url.searchParams.get("workspace") ?? undefined;
     if (wsParam && !getWorkspaceByName(wsParam))
@@ -1553,9 +1340,6 @@ export async function handleWorkspaceRoutes(
     }
   }
 
-  // ── API: workspace-level command (SSE) ───────────────────────────────────
-  // Runs a command (up/down/restart/setup) on all services in the active
-  // workspace in DERIVED dependency order, streaming labeled output as SSE events.
   if (pathname === "/api/workspace/exec") {
     if (!readMethodOnly(req, res)) return;
     const cmd = url.searchParams.get("cmd");
@@ -1568,10 +1352,6 @@ export async function handleWorkspaceRoutes(
       "X-Accel-Buffering": "no",
     });
 
-    // Client disconnect cleanup — set when the browser closes the SSE stream
-    // (tab close, navigation, refresh mid-operation). The flag is polled by
-    // the sequential runner and the readiness poller so in-flight work bails
-    // out instead of writing to a dead socket and leaking descriptors.
     let cancelled = false;
     let activeProc: ReturnType<typeof runServiceCommand>["proc"] | null = null;
     let activeDetachTimer: ReturnType<typeof setTimeout> | null = null;
@@ -1585,20 +1365,17 @@ export async function handleWorkspaceRoutes(
         try {
           activeProc.kill();
         } catch {
-          /* already exited */
+          /* empty */
         }
         activeProc = null;
       }
     });
 
-    // LK-0: a service's sudo without the password is a needs-sudo event,
-    // naming the command and the service (the last label).
     const emit = watchSudo((obj: unknown): void => {
       if (cancelled) return;
       try {
         res.write(`data: ${JSON.stringify(obj)}\n\n`);
       } catch {
-        // Socket closed mid-write — mark cancelled so subsequent loops bail.
         cancelled = true;
       }
     });
@@ -1622,12 +1399,9 @@ export async function handleWorkspaceRoutes(
     }
 
     const catalog = readCatalog();
-    // Modules and libraries have no runtime: never started or stopped.
     const inProject = listWorkspaceServices(ws.config, catalog, ws.name);
     const allServices = inProject.filter((s) => repoHasRuntime(s.repoPath));
     if (allServices.length === 0) {
-      // Issue 277: a project whose repos all run nothing (config, docs,
-      // shared CI) has nothing to run, and that is not an error.
       if (inProject.length > 0) {
         emit({
           type: "line",
@@ -1642,40 +1416,19 @@ export async function handleWorkspaceRoutes(
       return;
     }
 
-    // Optional comma-separated address filter — used by workspace switching
-    // to target only the services that differ between workspaces.
     const addressFilter = url.searchParams.get("addresses");
     const addressSet = addressFilter
       ? new Set(addressFilter.split(",").map((a) => a.trim()))
       : null;
-    // For a workspace-wide STARTING command (up/restart, no explicit address
-    // filter) exclude systems whose auto-start is toggled off (`autostart:
-    // false` on the workspace entry). Down still stops them — the toggle only
-    // governs starting. An explicit address filter is a deliberate target, so
-    // the toggle is bypassed there.
     const startingCmd = cmd === "up" || cmd === "restart";
     const noAutostart = startingCmd
       ? noAutostartRepos(ws.config, catalog)
       : new Set<string>();
 
-    // `seed=<repo>` — "up with deps": start that system AND its dependency
-    // closure. Derived HERE rather than by the client sending an address list,
-    // for two reasons: startClosure's positional rule (everything strictly
-    // below the seed in the start order, never above) is load-bearing, and the
-    // two behaviours this mode needs — "already healthy → skip" and the
-    // auto-start-off toggle — are both gated on there being no explicit
-    // address filter, so no amount of client-side expansion could reach them.
     const seedRepo =
       startingCmd || cmd === "down" ? url.searchParams.get("seed") : null;
     let closureRepos: Set<string> | null = null;
     if (seedRepo && cmd === "down") {
-      // Symmetric with "up with deps": the SAME closure, torn down in reverse.
-      // What you started together you stop together — the alternative (walking
-      // to dependents instead) means the two menu items operate on different
-      // sets, which is not what the pairing promises.
-      //
-      // The exec route already reverses the rank sort for `down`, so the seed
-      // stops first and its foundations last.
       const graph = deriveGraph({ scope: "all", workspace: ws.name });
       const { order } = deriveStartTargets(graph, seedRepo);
       closureRepos = new Set(order);
@@ -1684,9 +1437,6 @@ export async function handleWorkspaceRoutes(
         text: `${seedRepo}: stopping with dependencies — ${[...order].reverse().join(" → ")}`,
       });
 
-      // Stopping shared foundations can break systems OUTSIDE this closure that
-      // are still running on them (infra-stack underpins most of the fleet).
-      // Name them rather than letting them fall over silently.
       const atRisk = new Set<string>();
       for (const e of graph.edges) {
         if (e.kind === "jwks" || e.ordering === false) continue;
@@ -1710,10 +1460,6 @@ export async function handleWorkspaceRoutes(
         });
       }
     } else if (seedRepo) {
-      // Positional closure: everything the seed sits ON TOP OF, never anything
-      // above it. Includes tolerant deps that rank below (an event consumer the
-      // graph already draws underneath) and excludes tolerant deps that rank
-      // above (a soft http call up the stack). See startClosure.
       const { order } = deriveStartTargets(
         deriveGraph({ scope: "all", workspace: ws.name }),
         seedRepo,
@@ -1727,9 +1473,6 @@ export async function handleWorkspaceRoutes(
         res.end();
         return;
       }
-      // A system the user switched auto-start OFF is still skipped here — but
-      // never the seed, which is what they just clicked. Mirrors `den up
-      // <repo>` (cli/index.ts).
       const policy = filterClosureForStart(order, seedRepo, noAutostart);
       closureRepos = new Set(policy.start);
       const offInClosure = policy.skippedOff;
@@ -1760,8 +1503,6 @@ export async function handleWorkspaceRoutes(
       .filter((a) => {
         if (addressSet) return addressSet.has(a);
         const repoName = parseAddress(a, catalog).repoName;
-        // Closure membership already applied the auto-start rule above, with
-        // the seed exempted — don't re-apply it and drop the seed.
         if (closureRepos) return closureRepos.has(repoName);
         if (noAutostart.has(repoName)) {
           skippedOff.push(a);
@@ -1785,9 +1526,6 @@ export async function handleWorkspaceRoutes(
 
     let ordered: string[];
     try {
-      // Order by the DERIVED dependency graph (hard edges first) instead of
-      // hand-written .den.yml depends_on — manifests are unreliable. We rank
-      // each workspace address by its repo's position in the derived order.
       const rank = new Map(
         orderForUp(deriveGraph({ scope: "all", workspace: ws.name })).map(
           (repo, i) => [repo, i],
@@ -1805,22 +1543,7 @@ export async function handleWorkspaceRoutes(
       return;
     }
 
-    // waitThenStart below blocks on a service's `wait: true` deps' health
-    // before running its command — but for a SAME-REPO dep, the only thing
-    // that makes it healthy is its own `up`. Prepend failing same-repo
-    // wait-deps so the wait has something to wait FOR.
-    //
-    // This runs for whole-workspace starts too, not just explicit addresses
-    // (#68): ranking is per REPO, so every subsystem of a repo ties and falls
-    // back to manifest order — a manifest that lists a dependent before its
-    // dependency deadlocked a plain `up` exactly the same way. Being correct
-    // here rather than relying on file order costs nothing when the manifest
-    // already reads deps-first: such deps are already queued and are filtered
-    // out before any probe runs.
     if (startingCmd) {
-      // Resolve/probe lazily and memoize — this now runs on every workspace
-      // up, and the naive version re-read each repo's manifest once per
-      // subsystem.
       const resolvedCache = new Map<string, ResolvedService | null>();
       const resolveCached = (addr: string): ResolvedService | null => {
         if (!resolvedCache.has(addr))
@@ -1840,21 +1563,14 @@ export async function handleWorkspaceRoutes(
               );
             return waitDepsCache.get(addr) ?? [];
           },
-          // Two address spellings can name ONE service (a bare repo name and
-          // `repo/entrypoint`, or a `repo/repo` dep). Collapsing them on repo +
-          // subsystem is what stops such a dep being treated as missing and
-          // started a second time.
           identityOf: (addr) => {
             const r = resolveCached(addr);
             return r ? `${r.repoName}/${r.subsystem}` : addr;
           },
           isFailing: async (addr) => {
-            if (cancelled) return false; // client gone — stop probing
+            if (cancelled) return false;
             const depResolved = resolveCached(addr);
             if (!depResolved) return false;
-            // Announce on the FIRST real probe only: when every manifest
-            // already reads deps-first nothing is probed, and an unconditional
-            // line would print on every workspace up for nothing.
             if (!announced) {
               announced = true;
               emit({ type: "line", text: "checking dependency health…" });
@@ -1863,15 +1579,8 @@ export async function handleWorkspaceRoutes(
             return h.health === "error";
           },
         });
-        // ALWAYS take the expansion's order. It both ADDS deps and REORDERS
-        // deps-first, and those are independent: when every failing dep was
-        // already in the explicit list, `added` is empty while the reorder is
-        // exactly what prevents the deadlock. Gating this on `added` would
-        // keep the fix for one path and drop it for the other.
         ordered = expansion.ordered;
         if (expansion.added.length > 0) {
-          // `cmd` is global to the run, so an added dep inherits it — on
-          // `restart` it is taken DOWN and re-upped, not merely started. Say so.
           const verb = cmd === "restart" ? "Restarting" : "Starting";
           emit({
             type: "line",
@@ -1879,10 +1588,6 @@ export async function handleWorkspaceRoutes(
           });
         }
       } catch (e) {
-        // Degrade to the unexpanded order rather than killing a start the user
-        // asked for: this block awaits manifest reads and health probes, and an
-        // uncaught throw here would unwind past the SSE `done` event, hanging
-        // the run pane instead of failing it.
         emit({
           type: "line",
           text: `⚠ could not expand dependencies (${(e as Error).message}) — starting as requested`,
@@ -1890,19 +1595,10 @@ export async function handleWorkspaceRoutes(
       }
     }
 
-    // Setup runs once per repo, on its entrypoint — not once per subsystem.
-    // Several manifests declare `setup` on multiple services (e.g. shop/db AND
-    // shop/api), so the fan-out ran `make setup` repeatedly per repo; each run
-    // also dirties the managed clone (codegen), which blocks `git pull` on sync.
-    // Workspace-wide (no address filter) setup also targets MANAGED
-    // clones only — setup mutates a checkout with codegen/installs, which is
-    // uninvited in an engineer's own dev-managed repo. An explicit address
-    // (card ⋮ setup) still runs regardless of mode.
     if (cmd === "setup") {
       const chosenByRepo = new Map<string, string>();
       const skippedDev: string[] = [];
       for (const addr of ordered) {
-        // In this route's project, not the focused one (issue 235).
         const r = resolveService(addr, ws.name);
         if (!r) continue;
         if (!addressSet && r.mode === "dev-managed") {
@@ -1932,21 +1628,14 @@ export async function handleWorkspaceRoutes(
     const startTime = Date.now();
     let overallExit = 0;
     let ranCount = 0;
-    // R16: each started service's resolved secret_env, by position in
-    // `ordered`. Resolved before a restart's down, so a missing key leaves
-    // the service running; the values only go into the runner's spawn env.
     const preparedSecrets = new Map<number, Record<string, string>>();
 
-    // Run services sequentially in dependency order
     const runNext = (i: number): void => {
       if (cancelled) {
-        // Client disconnected — drop further work silently. res.end() on a
-        // dead socket is a no-op; don't emit anything that could retrigger
-        // the try/catch guard in `emit`.
         try {
           res.end();
         } catch {
-          /* already closed */
+          /* empty */
         }
         return;
       }
@@ -1968,20 +1657,11 @@ export async function handleWorkspaceRoutes(
 
       const address = ordered[i];
 
-      // Resolve service once — reused for both the skip check and the run.
       const resolved = resolveService(address, ws.name);
       const svcRepoName = resolved?.repoName ?? address;
       const svcSubsystem = resolved?.subsystem ?? address;
 
-      // Pre-check: skip services that don't have the requested command.
-      // `down` is always attempted — it's opctl-conventional (stops running
-      // containers with no declared command) and no-ops gracefully otherwise.
-      // `restart` is orchestrated as down → verify → up, so it only needs `up`.
       if (resolved) {
-        // A managed repo that was never cloned has no manifest, so it
-        // fails the has-command check below and used to be dropped silently —
-        // leaving "no services have an up command" as the only feedback on a
-        // fresh install. Call it out and point at the control that fixes it.
         if (resolved.mode === "managed" && !fs.existsSync(resolved.repoPath)) {
           emit({
             type: "line",
@@ -1990,9 +1670,6 @@ export async function handleWorkspaceRoutes(
           runNext(i + 1);
           return;
         }
-        // Same gate as the sync chain: never START a service whose declared
-        // local secrets are still unset — placeholders bake themselves into
-        // database volumes at first init. `down` is always allowed.
         if (cmd === "up" || cmd === "restart") {
           const secrets = checkRepoSecrets(resolved.repoPath);
           if (secrets && !secrets.ok) {
@@ -2006,7 +1683,6 @@ export async function handleWorkspaceRoutes(
             return;
           }
         }
-        // R13: a remote service is part of the app but never run from here.
         const remote = placementRefusal(
           address,
           servicePlacement(
@@ -2036,7 +1712,6 @@ export async function handleWorkspaceRoutes(
 
       if ((cmd === "up" || cmd === "restart") && !preparedSecrets.has(i)) {
         void (async () => {
-          // Phase 2 of a restart is a true `up`, so resolve for that.
           const r = await prepareServiceSecretEnv(address, "up", ws.name);
           if (cancelled) return;
           if (!r.ok) {
@@ -2064,8 +1739,6 @@ export async function handleWorkspaceRoutes(
 
       emit({ type: "label", text: address });
 
-      // detachFired: true once the detach timer fires so onClose can return early
-      // and not emit a duplicate svc-done after the timer kills the tail proc.
       let detachFired = false;
       let detachTimer: ReturnType<typeof setTimeout> | null = null;
       let didRunNext = false;
@@ -2081,29 +1754,17 @@ export async function handleWorkspaceRoutes(
         const startCmd = cmd === "restart" ? "up" : cmd;
         const { proc, detachable, interactive } = runServiceCommand({
           address,
-          // restart is orchestrated: phase 1 (down + verify) already ran, so
-          // phase 2 is a TRUE `up` — full detach/tail/readiness semantics —
-          // instead of the old single-shell "down && up" synthesis.
           command: startCmd,
           workspace: ws.name,
-          // Web-triggered ups always daemonize so output streams into the
-          // browser log pane. `cli_tabs` only affects the CLI (`den up
-          // --tabs`); opening Terminal.app from a button the user clicked in
-          // the UI just hides the command they came here to watch.
           runtime: "daemon",
           env: getSudoEnv(),
           secretEnv: preparedSecrets.get(i),
           onLine: (line) => emit({ type: "line", text: line }),
           onClose: (exitCode) => {
-            // Release outer-scope refs so the disconnect handler no longer
-            // tries to kill a process/timer that's already gone.
             if (activeProc === proc) activeProc = null;
-            if (detachFired) return; // detach timer already emitted svc-done for this service
-            // Command finished before the detach window — cancel the timer and complete normally.
+            if (detachFired) return;
             if (detachTimer !== null) {
               clearTimeout(detachTimer);
-              // Clear the shared ref BEFORE nulling the local, otherwise the
-              // comparison is always false and activeDetachTimer stays stale.
               if (activeDetachTimer === detachTimer) activeDetachTimer = null;
               detachTimer = null;
             }
@@ -2119,11 +1780,9 @@ export async function handleWorkspaceRoutes(
           },
         });
 
-        // Track current proc so req.on('close') can kill it on disconnect.
         activeProc = proc;
 
         if (interactive) {
-          // Can't run interactive commands over HTTP — skip with guidance
           emit({
             type: "error",
             text: `${address}: requires interactive terminal — run: ${product().cli} setup ${address}`,
@@ -2140,7 +1799,7 @@ export async function handleWorkspaceRoutes(
             try {
               proc.kill();
             } catch {
-              /* tail may have already exited */
+              /* empty */
             }
             emit({
               type: "svc-done",
@@ -2157,15 +1816,12 @@ export async function handleWorkspaceRoutes(
       };
 
       const waitThenStart = (): void => {
-        // Before starting an up/restart, block on any `wait: true` deps until
-        // their health check is green. Default (no flagged deps) → doStart() now.
         if (cmd === "up" || cmd === "restart") {
           const waitDeps = getWaitDeps(address, catalog, ws.config, ws.name);
           if (waitDeps.length > 0) {
             void (async () => {
               for (const depAddr of waitDeps) {
                 if (cancelled) return;
-                // In this route's project, not the focused one (issue 235).
                 const depResolved = resolveService(depAddr, ws.name);
                 if (!depResolved) {
                   emit({
@@ -2217,27 +1873,17 @@ export async function handleWorkspaceRoutes(
         doStart();
       };
 
-      // Workspace-wide runs consult LIVE state before acting (matches the
-      // CLI's derived-up `skipHealthyAll` behavior). An explicit address
-      // filter is a deliberate target and bypasses these checks:
-      //  - up: a service that already answers its health check is left alone
-      //  - down: a service with no running containers and no healthy probe
-      //    is already stopped — running its down script is pointless noise
       if (!addressSet && resolved && (cmd === "up" || cmd === "down")) {
         void (async () => {
           if (cmd === "up") {
             const health = await checkServiceHealth(resolved, "local");
             if (cancelled) return;
-            // `conflict`: a shared stack namespace runs another checkout's
-            // project; the real up refuses it, naming both.
             const claim =
               health.health === "ok"
                 ? claimHealthyService(resolved, ws.name, (text) =>
                     emit({ type: "line", text }),
                   )
                 : "untracked";
-            // Another process answers on its port (said above): nothing is
-            // claimed and nothing started on top of it (0.3.0-dev.39).
             if (health.health === "ok" && claim === "busy") {
               overallExit = 1;
               emit({
@@ -2251,8 +1897,6 @@ export async function handleWorkspaceRoutes(
               return;
             }
             if (health.health === "ok" && claim !== "conflict") {
-              // Skipping must not lose the refcount — this workspace is an
-              // owner of what's running, whether den tracked it or not.
               emit({
                 type: "line",
                 text:
@@ -2275,15 +1919,11 @@ export async function handleWorkspaceRoutes(
               return;
             }
           } else {
-            // A pre-dev.37 record is settled before the skip decides
-            // (0.3.0-dev.39): adopted, it is running; stale, it is dropped.
             settledDaemonRecord(resolved, ws.name, (text) =>
               emit({ type: "line", text }),
             );
             let running = hasRunningOpctlContainers(resolved);
             if (!running) {
-              // Not opctl-visible but still responding (host-run process)?
-              // Then it IS running — proceed with the down.
               const h = await checkServiceHealth(resolved, "local");
               running = h.health === "ok";
             }
@@ -2310,21 +1950,12 @@ export async function handleWorkspaceRoutes(
         return;
       }
 
-      // Restart = orchestrated down → VERIFY → up. Phase 1 stops the service
-      // (opctl-aware; "nothing to stop" counts as success) and only proceeds to
-      // the up when the down actually succeeded — the old single-shell
-      // "down && up" synthesis required both commands declared in the manifest
-      // and gave no verification point. An already-stopped service skips the
-      // down phase entirely (running its manifest `down` while stopped is
-      // pointless and often exits non-zero).
       if (cmd === "restart") {
         void (async () => {
           let alreadyDown = resolved
             ? !hasRunningOpctlContainers(resolved)
             : false;
           if (alreadyDown && resolved) {
-            // Not opctl-visible but still responding (non-opctl process)?
-            // Then it IS running — go through the down phase.
             const h = await checkServiceHealth(resolved, "local");
             if (h.health === "ok") alreadyDown = false;
           }
@@ -2352,7 +1983,7 @@ export async function handleWorkspaceRoutes(
                 try {
                   res.end();
                 } catch {
-                  /* already closed */
+                  /* empty */
                 }
                 return;
               }
@@ -2388,17 +2019,6 @@ export async function handleWorkspaceRoutes(
     return;
   }
 
-  // ── API: workspace sync (SSE) ─────────────────────────────────────────────
-  /**
-   * Run one command for a managed service, streaming its output into
-   * the sync SSE. Resolves true on exit 0. No manifest pre-gating: the runner
-   * itself owns command semantics (conventional `down` works with nothing
-   * declared; a genuinely missing command surfaces as its error output).
-   *
-   * Detachable commands report on tail-detach rather than on health, so their
-   * success line says "started" and the health dot carries the truth from
-   * there. Sync itself only uses this for `down` — it never starts anything.
-   */
   async function runManagedStep(
     address: string,
     repoName: string,
@@ -2406,7 +2026,6 @@ export async function handleWorkspaceRoutes(
     emit: (o: unknown) => void,
     isCancelled: () => boolean,
   ): Promise<boolean> {
-    // LK-0: this step's sudo without the password is a needs-sudo event.
     emit = watchSudo(emit, `${repoName} ${command}`);
     emit({ type: "line", text: `  ${repoName}: ${command}…` });
     return new Promise<boolean>((resolve) => {
@@ -2421,15 +2040,11 @@ export async function handleWorkspaceRoutes(
         const result = runServiceCommand({
           address,
           command,
-          // The sudo shim (LK-0): the password when one is held, else a
-          // needs-sudo line instead of a prompt nobody can answer.
           env: getSudoEnv(),
           onLine: (line) => {
             if (!isCancelled()) emit({ type: "line", text: `    ${line}` });
           },
           onClose: (code) => {
-            // For a detachable command the tail was likely killed by the
-            // detach timer below — that close is bookkeeping, not a verdict.
             if (settled) return;
             if (code === 0) {
               emit({
@@ -2447,22 +2062,14 @@ export async function handleWorkspaceRoutes(
             done(code === 0);
           },
         });
-        // onClose is never invoked synchronously (see runServiceCommand), so
-        // this assignment always lands before the wording above is needed.
         detached = result.detachable;
         if (result.detachable) {
-          // Daemon tails stream INDEFINITELY — that's the live-log feature the
-          // card exec route is built on, so onClose never fires on success and
-          // this promise would never resolve (the first live run held the sync
-          // stream open forever). Give the tail a detach window to surface
-          // early crash output, then declare the service started, stop the
-          // tail, and let the health dot carry the truth from here.
           setTimeout(() => {
             if (settled) return;
             try {
               result.proc.kill();
             } catch {
-              /* tail may already be gone */
+              /* empty */
             }
             emit({
               type: "line",
@@ -2482,7 +2089,6 @@ export async function handleWorkspaceRoutes(
   }
 
   if (pathname === "/api/workspace/sync") {
-    // The page streams it with GET; the MCP sync tool calls it with POST.
     if (!readMethodOnly(req, res, ["POST"])) return;
     const syncWhy = agentFocusRefusal(
       req,
@@ -2526,11 +2132,7 @@ export async function handleWorkspaceRoutes(
 
     const catalog = readCatalog();
     const services = listWorkspaceServices(ws.config, catalog, ws.name);
-    // Optional ?repo=<name> syncs a single system (the card's ⟳ sync action);
-    // omitted syncs the whole workspace (the master ⟳ Sync button).
     const onlyRepo = url.searchParams.get("repo");
-    // Only managed clones, deduplicated by path; never a dev-managed checkout
-    // (see sync-targets.ts), and a refusal is said out loud.
     const { targets, refused } = selectSyncTargets(services, {
       onlyRepo,
       devManaged: devManagedPaths(readWorkspacesFile()),
@@ -2550,8 +2152,6 @@ export async function handleWorkspaceRoutes(
     );
 
     if (targets.length === 0) {
-      // Distinguish "you asked for a repo we can't sync" from "nothing to do",
-      // so a stale card or a dev-managed repo doesn't look like a silent no-op.
       emit({
         type: "line",
         text: onlyRepo
@@ -2570,34 +2170,19 @@ export async function handleWorkspaceRoutes(
         : `Checking ${targets.length} managed repo(s) for updates…\n`,
     });
 
-    // Repos other repos read shared config from — a failure in one of these
-    // must stop the chain, not just skip it (see the gates below).
     const providerRepos = serviceEnvProviderRepos();
 
     for (const svc of targets) {
       if (cancelled) break;
       emit({ type: "line", text: `  ${svc.repoName}  checking…` });
-      // A sync chain that started (pull landed) but didn't finish (setup or up
-      // failed / was interrupted) leaves the clone new and its environment or
-      // run-state old. Without a marker the next sync sees behind=0, says
-      // "up to date", and the service stays broken with no way back from this
-      // button — which is exactly what happened the first time this ran. The
-      // marker spans the WHOLE chain: written when we commit to it, cleared
-      // only after `up` succeeds.
       const pendingMarker = path.join(
         svc.repoPath,
         `.${product().name}-setup-pending`,
       );
       const chainPending = fs.existsSync(pendingMarker);
-      // A managed repo that was never cloned can't be checked, let
-      // alone pulled — and syncing it IS the intent, so it bootstraps below
-      // (down → clone → setup) instead of reporting "no upstream".
       const cloneExists = fs.existsSync(svc.repoPath);
       let behind = 0;
       if (cloneExists) {
-        // Async spawn-based git so the event loop stays responsive — inline
-        // execSync here previously froze the whole server for the duration of
-        // each `git fetch` (5-30s per repo over VPN).
         const chk = await checkManagedCloneBehind(
           svc.repoPath,
           () => cancelled,
@@ -2617,13 +2202,6 @@ export async function handleWorkspaceRoutes(
         }
       }
 
-      // Something to do: explicit down → (clone|pull) → setup. Down FIRST
-      // is the point of the ordering — the service must never observe mixed
-      // state (new code under an old venv is how files-api died: uvicorn
-      // hot-reloaded mid-pull into an import its environment couldn't satisfy).
-      // Down runs against the BARE repo name: it is conventional and needs no
-      // manifest, which matters when the clone doesn't exist yet but the
-      // containers do (started from another checkout).
       emit({
         type: "line",
         text: !cloneExists
@@ -2636,7 +2214,7 @@ export async function handleWorkspaceRoutes(
         try {
           fs.writeFileSync(pendingMarker, `${new Date().toISOString()}\n`);
         } catch {
-          /* best-effort — worst case we just don't retry next time */
+          /* empty */
         }
       }
       prewarmSudo();
@@ -2658,11 +2236,6 @@ export async function handleWorkspaceRoutes(
       }
 
       if (!cloneExists) {
-        // A catalog entry can exist with an empty `gh` (the dev-managed add
-        // flow writes one), which used to read as "not in the catalog" and
-        // skip the clone entirely. Derive the conventional slug instead, and
-        // persist it so every other flow (CLI up/setup) stops hitting this.
-        // ORG-1d: a repo with no source and a `remote:` clones from it.
         const ghSlug = resolveRepoCloneSource(svc.repoName, readCatalog(), () =>
           githubOrgFor(ws.name),
         );
@@ -2676,9 +2249,6 @@ export async function handleWorkspaceRoutes(
           text: `  ${svc.repoName}: cloning ${redactRemote(ghSlug)} (${branch})…`,
         });
         try {
-          // Synchronous (same helper the workspace-add flow uses) — the server
-          // is busy for the duration of the clone. runSetup=false: setup runs
-          // below with prompt auto-answering and the retry marker.
           ensureManagedServiceClone(svc.repoName, ghSlug, branch, false);
         } catch (e) {
           emit({
@@ -2689,11 +2259,6 @@ export async function handleWorkspaceRoutes(
         }
         emit({ type: "line", text: `  ${svc.repoName}: clone ✓` });
 
-        // A fresh clone carries stack's placeholder secrets, which blocks its
-        // own `make setup`. When another checkout of this same repo already
-        // holds real values, copy them across BEFORE setup runs — that is what
-        // the engineer would do by hand, and it makes the common case
-        // (a sibling checkout already configured) need no prompting at all.
         const seeded = seedSecretsFromSibling(svc.repoName, svc.repoPath);
         if (seeded) {
           emit({
@@ -2704,7 +2269,7 @@ export async function handleWorkspaceRoutes(
         try {
           fs.writeFileSync(pendingMarker, `${new Date().toISOString()}\n`);
         } catch {
-          /* best-effort */
+          /* empty */
         }
       }
 
@@ -2720,7 +2285,6 @@ export async function handleWorkspaceRoutes(
             type: "line",
             text: `  ${svc.repoName}: pull failed — ${result.error ?? "unknown"}; left stopped and unchanged`,
           });
-          // Marker stays: the next sync retries the whole chain.
           continue;
         }
         emit({
@@ -2729,12 +2293,6 @@ export async function handleWorkspaceRoutes(
         });
       }
 
-      // Single non-interactive setup authority, shared with the CLI's clone
-      // bootstrap (runSetupHidden): env-hardened, tty-less, stdin auto-answers
-      // "n", stall detector kills anything that still blocks. Resolves the
-      // setup command itself (manifest first, else `make setup`) and no-ops
-      // cleanly when there is nothing to run — so no pre-gating here. The
-      // prompt text streams below; whatever was declined is visible.
       emit({
         type: "line",
         text: `  ${svc.repoName}: running setup (non-interactive — prompts auto-answered "n"; use \`${product().cli} setup ${svc.repoName}\` for interactive control)`,
@@ -2750,8 +2308,6 @@ export async function handleWorkspaceRoutes(
         });
       }
       if (setupRes.code !== 0) {
-        // Starting a service whose environment no longer matches its code is
-        // the crash-loop this chain exists to prevent — stay down, honestly.
         emit({
           type: "line",
           text: `  ${svc.repoName}: setup failed (exit ${setupRes.code}) — leaving stopped; sync again to retry`,
@@ -2767,16 +2323,10 @@ export async function handleWorkspaceRoutes(
       }
       emit({ type: "line", text: `  ${svc.repoName}: setup ✓` });
 
-      // Sync deliberately ENDS here. It brings the checkout up to date; it does
-      // not change run state. Starting a service is an explicit action the
-      // engineer takes from the card (▶ up), so a sync can never surprise them
-      // by booting something — least of all against config they haven't looked
-      // at yet. The marker spans clone/pull → setup, so clear it now that the
-      // chain has finished.
       try {
         fs.unlinkSync(pendingMarker);
       } catch {
-        /* best-effort */
+        /* empty */
       }
       emit({
         type: "line",

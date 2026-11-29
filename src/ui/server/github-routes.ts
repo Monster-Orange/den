@@ -1,21 +1,3 @@
-/**
- * SEC-2a's routes: Sign in with GitHub (the signed-out page), the owner's
- * link (Settings › Access, `web owner …`), and Pair a device.
- *
- *   POST /api/github/signin            start a sign-in (sign-in free; an
- *                                      allowed Origin, no CSRF token)
- *   GET  /api/github/signin/<id>       its outcome; approved by the owner:
- *                                      the session cookie, once
- *   GET  /api/web/owner                who the owner is
- *   POST /api/web/owner/link           start linking the owner (shell-grade)
- *   GET  /api/web/owner/link/<id>      its code and outcome
- *   POST /api/web/owner/unlink         unlink the owner (shell-grade)
- *   GET  /api/web/pair                 the edge hostnames a link can be for
- *   POST /api/web/pair { host }        a one-time sign-in link for one
- *
- * The token GitHub hands back is used once, for `GET /user`, and dropped
- * (device-flows.ts). Nothing here logs a code, a token or a cookie.
- */
 import type * as http from "http";
 import { githubPrincipal } from "../../shared/github-device.js";
 import {
@@ -32,28 +14,15 @@ import type {
 } from "./device-flows.js";
 import { browserTagFor } from "./device-flows.js";
 
-/**
- * D17: who may claim a Den that has no owner yet.
- *  - `ownerGithub` (web.owner_github, recorded from `gh` where the
- *    instance was started): that login, from any machine.
- *  - `allowedGithubOrg` (web.allowed_github_org, the distribution's): a
- *    member of the org, only with this machine's proof (a session, which
- *    on a fresh Den only "This is my computer" or a terminal gives): the
- *    owner link, never the signed-out sign-in.
- * Anyone else is refused, with why. Neither set: nobody claims from the
- * browser; the page names the settings.
- */
 export interface ClaimRules {
   ownerGithub?: string;
   allowedGithubOrg?: string;
-  /** The file web.allowed_github_org is in (for the messages). */
   allowedGithubOrgFile?: string;
 }
 
 const sameLogin = (a: string, b: string | undefined) =>
   !!b && a.toLowerCase() === b.toLowerCase();
 
-/** Why a signed-out GitHub sign-in can't claim a Den with no owner. */
 export function unclaimedSigninReason(
   login: string | null,
   r: ClaimRules,
@@ -73,7 +42,6 @@ export function unclaimedSigninReason(
   return noRuleMessage(r);
 }
 
-/** Neither rule is set: the settings that would let someone claim it. */
 export function noRuleMessage(r: ClaimRules): string {
   return (
     "This Den has no owner yet, and nothing says who may claim it. " +
@@ -84,54 +52,35 @@ export function noRuleMessage(r: ClaimRules): string {
 
 export interface GithubRouteDeps {
   flows: DeviceFlows;
-  /** The configured client id ("" when none). */
   clientId: () => string;
-  /** Issue 362: the address a request came from, when the guard knows it. */
   client?: (req: http.IncomingMessage) => string | undefined;
-  /** Whether the request came over https (the edge's proven header). */
   https?: (req: http.IncomingMessage) => boolean;
-  /** The app issued an expiring token (its token expiry is on): a misconfiguration. */
   tokensExpire?: () => boolean;
   cli: string;
   sendJson: (res: http.ServerResponse, body: unknown, status?: number) => void;
   readBody: (req: http.IncomingMessage) => Promise<string>;
-  /** A new browser session for this request: its Set-Cookie line and approval key. */
   signIn: (
     req: http.IncomingMessage,
     via: "github" | "link",
     login?: string,
-    /** The GitHub display name from the same `/user`, when set. */
     name?: string,
   ) => { cookie: string; approveKey: string };
-  /** The edge hostnames that route here, and the URL a browser uses for each. */
   edgeRoutes: () => { host: string; url: string }[];
-  /** A one-time sign-in link at `origin` (60 s), or null with no secret. */
   mintLink: (origin: string) => { url: string; expiresAt: number } | null;
   log: (line: string) => void;
-  /** Where the owner file lives (the server's state dir). */
   stateDir: () => string;
-  /** D17: who may claim a Den with no owner (read now). */
   claimRules?: () => ClaimRules;
-  /**
-   * D17: spend a "This is my computer" code (attest-code.ts) for this
-   * request's host: true once, for a valid one.
-   */
   spendAttest?: (req: http.IncomingMessage, code: string) => boolean;
 }
 
 const SIGNIN_PATH = /^\/api\/github\/signin\/([A-Za-z0-9_-]{16,64})$/;
 const LINK_PATH = /^\/api\/web\/owner\/link\/([A-Za-z0-9_-]{16,64})$/;
 
-/**
- * What an identity means for a flow: the owner's sign-in, or the owner's
- * link; with no owner yet, a claim by ClaimRules (D17).
- */
 export function decideFlow(
   stateDir: () => string,
   log: (line: string) => void,
   rules: () => ClaimRules = () => ({}),
 ): Decide {
-  /** Link `identity` (its display name too) as the owner unless one appeared meanwhile. */
   const claim = (
     identity: { id: number; login: string; name?: string },
     how: string,
@@ -143,7 +92,6 @@ export function decideFlow(
     log(`  ✓ owner linked: @${identity.login} (${how})`);
     return "ok";
   };
-  /** A member of `org` claims it; anyone else is refused, with why. */
   const memberClaim = async (
     identity: { id: number; login: string; name?: string },
     org: string,
@@ -169,8 +117,6 @@ export function decideFlow(
     const named = sameLogin(identity.login, r.ownerGithub);
     if (purpose === "signin") {
       if (!owner) {
-        // D17: the login web.owner_github names claims it from anywhere;
-        // a member of the org, only with this machine's proof.
         if (named) return claim(identity, "web.owner_github");
         if (r.allowedGithubOrg && ctx.local)
           return memberClaim(identity, r.allowedGithubOrg, ctx);
@@ -180,8 +126,6 @@ export function decideFlow(
         return { refused: unclaimedSigninReason(identity.login, r) };
       }
       const ok = owner.owner === githubPrincipal(identity.id);
-      // Issue 406: the owner's display name as GitHub has it now (kept for
-      // the account entry; forgotten when GitHub has none).
       if (ok) syncWebOwnerName(identity.id, identity.name, stateDir());
       log(
         ok
@@ -191,7 +135,6 @@ export function decideFlow(
       return ok ? "ok" : "refused";
     }
     if (owner) return "refused";
-    // The link: a signed-in session (this machine's proof on a fresh Den).
     if (named) return claim(identity, "web.owner_github");
     if (r.allowedGithubOrg)
       return memberClaim(identity, r.allowedGithubOrg, ctx);
@@ -207,7 +150,6 @@ export function decideFlow(
   };
 }
 
-/** A flow as the page sees it: the code and where to enter it, while it waits. */
 function flowJson(v: FlowView): Record<string, unknown> {
   return {
     id: v.id,
@@ -281,8 +223,6 @@ async function startFlow(
   return deps.sendJson(res, { ok: true, ...flowJson(r) });
 }
 
-/** Whether `pathname` is one of these routes' (index.ts dispatches them here). */
-/** The sign-in poll: a GET that signs in (session-writes.ts, issue 1299). */
 export function isGithubSigninPoll(pathname: string): boolean {
   return SIGNIN_PATH.test(pathname);
 }
@@ -291,7 +231,6 @@ export function isGithubRoute(pathname: string): boolean {
   return /^\/api\/(github\/|web\/owner(\/|$)|web\/pair$)/.test(pathname);
 }
 
-/** Handles a SEC-2a route; false when `pathname` is none of them. */
 export async function handleGithubRoutes(
   req: http.IncomingMessage,
   res: http.ServerResponse,
@@ -301,10 +240,7 @@ export async function handleGithubRoutes(
   const method = (req.method ?? "GET").toUpperCase();
   res.setHeader("Cache-Control", "no-store");
 
-  // ── Sign in with GitHub ──────────────────────────────────────────────
   if (pathname === "/api/github/signin" && method === "POST") {
-    // D17: "This is my computer"'s code, if the page has one (the body's
-    // `attest`): spent here, once, for this host.
     let body: { attest?: unknown } = {};
     try {
       body = (JSON.parse((await deps.readBody(req)) || "{}") ??
@@ -327,8 +263,6 @@ export async function handleGithubRoutes(
       );
       return true;
     }
-    // D17: with no owner, web.owner_github's login may claim it from
-    // anywhere; a member of web.allowed_github_org, with this machine's proof.
     const rules = deps.claimRules?.() ?? {};
     if (
       !readWebOwner(deps.stateDir()) &&
@@ -349,7 +283,6 @@ export async function handleGithubRoutes(
       return true;
     }
     const client = deps.client?.(req);
-    // A start replaces only this browser's own pending sign-in.
     const tag = browserTagFor(
       req.headers.cookie,
       deps.flows,
@@ -379,9 +312,6 @@ export async function handleGithubRoutes(
       return true;
     }
     if (v.state === "ok") {
-      // Issue 1299: sign in before the flow is spent. A refused sign-in
-      // (the sessions file busy or unreadable) throws with the flow kept,
-      // so the next poll signs in. Nothing awaits in between.
       const who = deps.flows.identity(v.id, "signin");
       if (!who) {
         deps.sendJson(res, { ok: false, state: "gone" }, 404);
@@ -391,7 +321,6 @@ export async function handleGithubRoutes(
       deps.flows.claim(v.id, "signin");
       res.setHeader("Set-Cookie", s.cookie);
       res.setHeader("Cache-Control", "no-store");
-      // The approval key goes to this answer only (web-session.ts).
       deps.sendJson(res, {
         ok: true,
         state: "ok",
@@ -409,13 +338,11 @@ export async function handleGithubRoutes(
     return true;
   }
 
-  // ── The owner ────────────────────────────────────────────────────────
   if (pathname === "/api/web/owner" && method === "GET") {
     const o = readWebOwner(deps.stateDir());
     deps.sendJson(res, {
       owner: o ? { id: o.owner, login: o.login, linkedAt: o.linkedAt } : null,
       clientId: deps.clientId() !== "",
-      // The app's "Expire user authorization tokens" is on (seen since start).
       tokenExpiry: deps.tokensExpire?.() ?? false,
     });
     return true;
@@ -460,7 +387,6 @@ export async function handleGithubRoutes(
     return true;
   }
 
-  // ── Pair a device ────────────────────────────────────────────────────
   if (pathname === "/api/web/pair" && method === "GET") {
     deps.sendJson(res, { hosts: deps.edgeRoutes().map((r) => r.host) });
     return true;

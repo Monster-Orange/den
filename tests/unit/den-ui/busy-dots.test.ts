@@ -1,30 +1,3 @@
-/**
- * den-ui issue 699: a button that sends a request shows pulsing dots until
- * the server answers. The checks that need no browser: busy.js runs on a
- * small stand-in DOM (below) and fake timers; the look is read from
- * busy.css. One test per point of the spec:
- *
- *   1. at once, for every button the kit holds: busyAction's button,
- *      pending()'s button, and a plain POST form's submitter;
- *   2. the markup: .bz-lbl wraps the label, .bz-dots (aria-hidden) has
- *      three dots;
- *   3. the label stays (hidden, so the size is exact) and the accessible
- *      name stays the label; the dots sit over it, centred;
- *   4. three 6px dots, 4px apart, in currentColor;
- *   5. the pulse: 1.2s, delays 0/.16s/.32s;
- *   6. held, not off: opacity 1, cursor progress, hover stops; a second
- *      click does nothing;
- *   7. reduced motion: still dots;
- *   8. the working pop-up opens at 3 s (a setting: dotsMs), dots behind it;
- *      an answer under 3 s gives the label back;
- *   9. the button never shows an error: a quick failure gives the label
- *      back and the error goes where it goes today; after the pop-up, the
- *      pop-up shows it, Try again holds the button again, Close gives the
- *      label back;
- *  10. the phone: nothing of the dots' own sets a width.
- *
- * Plus data-instant="<reason>" (no dots; an empty reason fails the check).
- */
 import {
   afterEach,
   beforeEach,
@@ -39,7 +12,6 @@ import * as path from "path";
 const SRC = path.join(__dirname, "../../../packages/den-ui/src");
 const read = (f: string) => fs.readFileSync(path.join(SRC, f), "utf-8");
 
-/* ---------- a stand-in DOM: just what busy.js touches ---------- */
 
 type Listener = (e: FakeEvent) => void;
 interface FakeEvent {
@@ -67,7 +39,6 @@ class El {
   text = "";
   html = "";
   listeners = new Map<string, Listener[]>();
-  /** The elements innerHTML drew that busy.js wires ([data-bz="x"]). */
   drawn = new Map<string, El>();
   constructor(tag: string) {
     this.tagName = tag.toUpperCase();
@@ -179,7 +150,6 @@ class El {
   }
   click() {
     if (this.disabled) return;
-    // The window's capture listeners first (busy.js's guard, issue 1434).
     const e: FakeEvent = { type: "click", target: this };
     e.stopImmediatePropagation = () => (e.stopped = true);
     win.dispatch(e);
@@ -276,7 +246,6 @@ const win = {
   location: { assign: () => {}, href: "http://kit.test/" },
 };
 
-/* ---------- busy.js, loaded as a function of its globals ---------- */
 
 type Kit = {
   OPEN_MS: number;
@@ -299,11 +268,6 @@ type Kit = {
   holdDots: (button: El | null, on?: boolean) => void;
 };
 
-/**
- * busy.js is an ES module that reads import.meta (its CSS's address),
- * which jest's CommonJS can't parse: its text is run as a function here,
- * its imports passed in and its exports handed back.
- */
 function loadKit(): Kit {
   const words = new Function(
     read("busy-words.js").replace(/export\s+const\s+BUSY_WORDS\s*=/, "return"),
@@ -325,13 +289,11 @@ const g = globalThis as unknown as Record<string, unknown>;
 let kit: Kit;
 let toasts: string[];
 
-/** Runs the clock and lets each settled promise's callbacks run. */
 async function tick(ms: number) {
   await jest.advanceTimersByTimeAsync(ms);
   for (let i = 0; i < 10; i++) await Promise.resolve();
 }
 
-/** A request answered after `ms`: ok, or an error answer (status). */
 const answer = (ms: number, status = 200) =>
   new Promise((res, rej) =>
     setTimeout(
@@ -347,7 +309,6 @@ function button(label = "Save changes") {
   return b;
 }
 const dialog = () => doc.body.querySelectorAll("dialog")[0] ?? null;
-// Issue 1434: held is aria-disabled, never disabled (that drops focus).
 const held = (b: El) =>
   !b.disabled &&
   b.getAttribute("aria-disabled") === "true" &&
@@ -388,7 +349,6 @@ afterEach(() => {
 });
 
 const CSS = () => read("busy.css");
-/** The declarations of the first rule whose selector is exactly `sel`. */
 function rule(css: string, sel: string): string {
   const i = css.indexOf(`${sel} {`);
   if (i < 0) return "";
@@ -419,10 +379,8 @@ describe("issue 699, 1: dots at once, for every button the kit holds", () => {
       submitter: b,
       preventDefault: () => (prevented = true),
     });
-    // Held at once (aria-disabled leaves its name and value in the form).
     expect(held(b)).toBe(true);
     expect(prevented).toBe(false);
-    // A second submit while held is stopped.
     doc.dispatch({
       type: "submit",
       target: form,
@@ -430,7 +388,6 @@ describe("issue 699, 1: dots at once, for every button the kit holds", () => {
       preventDefault: () => (prevented = true),
     });
     expect(prevented).toBe(true);
-    // Back (the browser's back-forward cache): the label is back.
     win.dispatch({ type: "pageshow", persisted: true });
     expect(b.disabled).toBe(false);
     expect(b.querySelectorAll(".bz-dots")).toHaveLength(0);
@@ -620,7 +577,6 @@ describe("issues 699 and 1054, 8: no Working pop-up for one request; steps keep 
   it("the default is 3000 ms, exported as DOTS_MS", () => {
     expect(kit.DOTS_MS).toBe(3000);
   });
-  // Issue 1054: a single request shows its wait on the button alone.
   it("1054: a held button never opens the Working pop-up; the dots stay until the answer", async () => {
     const b = button();
     const out = kit.busyAction("save", () => answer(30_000), { button: b });
@@ -745,7 +701,6 @@ describe("issues 699 and 1054, 8: no Working pop-up for one request; steps keep 
       seen = h;
       return answer(10);
     });
-    // The request starts on the next turn (as busyAction's always has).
     await tick(0);
     expect(Object.keys(seen)).toEqual(["X-Request-Id"]);
   });
@@ -803,7 +758,6 @@ describe("issue 699, 9: the button never shows an error", () => {
       () => (++n === 1 ? answer(4000, 500) : answer(10_000)),
       { button: b },
     );
-    // Issue 1054: no Working pop-up first; the failure opens it.
     await tick(3000);
     expect(dialog()?.open ?? false).toBe(false);
     await tick(1000);
@@ -814,7 +768,6 @@ describe("issue 699, 9: the button never shows an error", () => {
     expect(n).toBe(2);
     expect(dialog()?.dataset.state).toBe("working");
     await tick(10_000);
-    // The second answer (ok) closes it; the label is back.
     expect(b.disabled).toBe(false);
     expect(b.querySelectorAll(".bz-dots")).toHaveLength(0);
   });
@@ -822,8 +775,6 @@ describe("issue 699, 9: the button never shows an error", () => {
     const b = button();
     void kit.busyAction("save", () => answer(4000, 500), { button: b });
     await tick(4000);
-    // Issue 1054: no Working pop-up came first, so the label is back as
-    // the failure pop-up opens.
     expect(dialog()?.dataset.state).toBe("failure");
     expect(held(b)).toBe(false);
     dialog()!.querySelector('[data-bz="close"]')!.click();
