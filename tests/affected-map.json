@@ -953,10 +953,147 @@
       "src/ui/server/public/graph.css",
       "src/ui/server/public/panel.js"
     ],
+    "tests/unit/agents/agent-shell-install-home.test.ts": [
+      "src/shared/agents/runtimes.ts"
+    ],
+    "tests/unit/cli/onboard-dry-run.integration.test.ts": [
+      "src/pillars/browser/setup.ts",
+      "src/pillars/smoke/setup.ts",
+      "CONTRIBUTING.md",
+      "README.md",
+      "docs/**"
+    ],
+    "tests/unit/server/add-service-dialog.browser.test.ts": [
+      "src/ui/server/ui-assets.ts"
+    ],
+    "tests/unit/server/address-banner.browser.test.ts": [
+      "src/shared/edge/proxy-route.ts"
+    ],
+    "tests/unit/server/agent-mode-page.browser.test.ts": [
+      "src/ui/mcp/server.ts"
+    ],
+    "tests/unit/server/bell-142.integration.test.ts": [
+      "src/shared/agents/guardrails/attention-hook.ts"
+    ],
+    "tests/unit/server/bell.browser.test.ts": ["src/ui/server/attention.ts"],
+    "tests/unit/server/coach-routes.integration.test.ts": [
+      "src/pillars/security/findings.ts",
+      "src/shared/coach/findings.ts"
+    ],
+    "tests/unit/server/crash-loop.integration.test.ts": [
+      "src/ui/cli/web-command.ts"
+    ],
+    "tests/unit/server/draft-hold-1311.browser.test.ts": [
+      "src/shared/agents/draft-input.ts",
+      "src/ui/cli/agent-ops.ts",
+      "src/ui/server/hub-delivery-service.ts",
+      "src/ui/server/session-routes.ts"
+    ],
+    "tests/unit/server/hub-approval.integration.test.ts": [
+      "src/shared/agents/guardrails/attention-hook.ts"
+    ],
+    "tests/unit/server/hub-loop-settings.integration.test.ts": [
+      "src/shared/hub/hub-loop.ts"
+    ],
+    "tests/unit/server/i18n-pages.browser.test.ts": [
+      "src/shared/web/web-session.ts",
+      "scripts/words.js"
+    ],
+    "tests/unit/server/issue-601-loopback-address.integration.test.ts": [
+      "src/ui/server/index.ts",
+      "src/ui/server/named-address.ts"
+    ],
+    "tests/unit/server/issue-819-device-approval.integration.test.ts": [
+      "src/ui/server/pair-requests.ts",
+      "src/ui/server/pair-routes.ts"
+    ],
+    "tests/unit/server/issue-868-signin-methods.integration.test.ts": [
+      "src/ui/server/signin-methods.ts"
+    ],
+    "tests/unit/server/mode-layers.browser.test.ts": ["src/ui/mcp/server.ts"],
+    "tests/unit/server/popup-font.browser.test.ts": [
+      "src/ui/server/theme-runtime.ts",
+      "src/ui/server/ui-assets.ts"
+    ],
+    "tests/unit/server/project-colours.browser.test.ts": [
+      "src/ui/server/shell-prefs.ts",
+      "src/ui/server/theme-runtime.ts",
+      "src/ui/server/public/coach-tab.js",
+      "src/ui/server/public/server-agent-page.js",
+      "src/ui/server/public/server-agent.html"
+    ],
+    "tests/unit/server/sec1a-cross-origin.browser.test.ts": [
+      "src/ui/server/route-classes.ts",
+      "src/ui/server/public/coach-tab.js",
+      "src/ui/server/public/server-agent-page.js",
+      "src/ui/server/public/server-agent.html"
+    ],
+    "tests/unit/server/sec1b-signin.browser.test.ts": [
+      "src/shared/cli-command.ts"
+    ],
+    "tests/unit/server/settings-anchor.browser.test.ts": [
+      "src/ui/mcp/server.ts"
+    ],
+    "tests/unit/server/settings-hub-review.browser.test.ts": [
+      "src/ui/server/hub-connect-review.ts"
+    ],
+    "tests/unit/server/shell-poll-in-flight.browser.test.ts": [
+      "src/shared/fixture-person.ts"
+    ],
+    "tests/unit/server/shutdown-bounded.integration.test.ts": [
+      "src/ui/server/shutdown-guard.ts"
+    ],
+    "tests/unit/server/signed-in-request-limit.integration.test.ts": [
+      "src/ui/server/pair-requests.ts",
+      "src/ui/server/pair-routes.ts"
+    ],
+    "tests/unit/server/test-operator-acts.integration.test.ts": [
+      "src/shared/test-operator.ts",
+      "src/ui/cli/agent-ops.ts",
+      "src/ui/server/agent-routes.ts",
+      "src/ui/server/request-guard.ts"
+    ],
+    "tests/unit/server/verify-schedules.browser.test.ts": [
+      "src/ui/server/verify-schedule-routes.ts"
+    ],
+    "tests/unit/den-ui/bell-keep-rows-1024.browser.test.ts": [
+      "src/ui/server/public/coach-tab.js",
+      "src/ui/server/public/server-agent-page.js",
+      "src/ui/server/public/server-agent.html"
+    ],
+    "tests/unit/environment-manager/workspace-manager.test.ts": [
+      "CONTRIBUTING.md",
+      "README.md",
+      "docs/**"
+    ],
+    "tests/unit/gates/pw-guard-export-1010.test.ts": ["CHANGELOG.md"],
+    "tests/unit/server/agent-groups-view.test.ts": ["gate/750.mjs"],
+    "tests/unit/scripts/release-tree.test.ts": ["scripts/release-dry-run.mjs"],
+    "tests/unit/server/held-words-746.test.ts": [
+      "src/ui/server/public/shell.js"
+    ],
+    "tests/unit/server/mode-source-words.test.ts": [
+      "src/ui/server/public/shell.js"
+    ],
+    "tests/unit/server/own-mode-row.test.ts": ["src/ui/server/public/shell.js"],
+    "tests/unit/server/project-mcp-settings.test.ts": [
+      "src/ui/server/public/shell.js"
+    ],
+    "tests/unit/test-infra/quarantine.test.ts": ["scripts/shard-plan.cjs"],
+    "tests/unit/test-infra/gate-expect-shape.test.ts": ["gate/1381.mjs"],
+    "tests/unit/scripts/node22-tests.test.ts": ["scripts/affected-tests.mjs"],
+    "tests/unit/test-infra/release-tree-check.test.ts": [
+      "scripts/release-dry-run.mjs"
+    ],
+    "tests/unit/scripts/org-name-commits.test.ts": ["scripts/fast-checks.mjs"],
     "tests/unit/server/account-dialog.browser.test.ts": [
       "src/ui/server/public/account-dialog.js",
       "src/ui/server/public/shell.js",
       "packages/den-ui/src/dialog-nav.js"
+    ],
+    "tests/unit/server/settings-account-links.browser.test.ts": [
+      "src/ui/server/public/settings-dialog.js",
+      "src/ui/server/public/account-panes.js"
     ]
   },
   "subjectless": [],
@@ -1359,8 +1496,6 @@
         "tests/unit/server/report-every-page.browser.test.ts",
         "tests/unit/server/server-agent-links-1811.browser.test.ts",
         "tests/unit/server/server-agent.browser.test.ts",
-        "tests/unit/server/service-panel.browser.test.ts",
-        "tests/unit/server/settings-anchor.browser.test.ts",
         "tests/unit/server/settings-hub.browser.test.ts",
         "tests/unit/server/terminal-rail.browser.test.ts",
         "tests/unit/server/time-zone.browser.test.ts"
@@ -4832,6 +4967,14 @@
       "run": [
         "tests/unit/server/session-routes-needs-strict.integration.test.ts"
       ],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/ui/server/public/account-panes.js",
+        "src/ui/server/public/settings-dialog.js"
+      ],
+      "run": ["tests/unit/server/settings-account-links.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
