@@ -1,6 +1,3 @@
-/* den-ui: the save-state line's look (savestate.js). Tokens only: no
-   colour of its own. Linked, never injected: clean under style-src 'self'.
-   The dot's colour is the only thing that moves (var(--dur-fast)). */
 .den-savestate {
   display: flex;
   align-items: center;
@@ -22,7 +19,6 @@
   background-color: transparent;
   transition: background-color var(--dur-fast) ease;
 }
-/* idle: no words and no dot; the line keeps its height. */
 .den-savestate[data-state="idle"]::before {
   visibility: hidden;
 }
@@ -38,7 +34,6 @@
 .den-savestate[data-state="error"]::before {
   background-color: var(--bad);
 }
-/* Copy text: a link-style button after the words. */
 .den-savestate-copy {
   font: inherit;
   margin: 0;
@@ -56,7 +51,6 @@
   outline-offset: var(--focus-offset, 2px);
   border-radius: 2px;
 }
-/* The live region beside the line: heard, never seen. */
 .den-savestate-sr {
   position: absolute;
   width: 1px;

@@ -1,13 +1,3 @@
-/**
- * The view scope (0.3.0-dev.16): one source for "which repos are in view",
- * read by the health row, the pages' /api/services and `<cli> status`.
- *
- * Three active workspaces, focus ws-a; shop is in ws-a and ws-b (one
- * checkout), billing only in ws-b, search only in ws-c. Default scope "all":
- * every active workspace, shop listed once with both owners. Scope ws-b:
- * shop and billing only, and the focus stays ws-a. Real server and CLI,
- * throwaway distribution.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { spawnSync, type ChildProcess } from "child_process";
 import * as fs from "fs";
@@ -44,7 +34,6 @@ function request(
         timeout: 15_000,
         agent: false,
         headers: {
-          // SEC-1a: a mutation carries the CLI's credential.
           ...(method === "GET" ? {} : denAuth(path.join(tmp, "home"))),
           ...(data
             ? {
@@ -157,7 +146,6 @@ describe("the view scope", () => {
     expect(s["shop"].inWorkspaces).toEqual(["ws-a", "ws-b"]);
     expect(s["billing"].inWorkspaces).toEqual(["ws-b"]);
 
-    // The health row covers the same repos, with the same owners.
     const health = await getJson<Health[]>("/api/health?refresh=1");
     expect(health.map((h) => h.repo).sort()).toEqual([
       "billing",
@@ -168,7 +156,6 @@ describe("the view scope", () => {
       "ws-a",
       "ws-b",
     ]);
-    // One source: the view says what the lists above hold.
     expect(await getJson("/api/scope")).toEqual({
       scope: "all",
       fellBack: false,
@@ -213,8 +200,6 @@ describe("the view scope", () => {
     ]);
     const services = await getJson<Svc[]>("/api/services");
     expect(services.map((s) => s.address).sort()).toEqual(["billing", "shop"]);
-    // WS-6.4: health still covers every active workspace (search is
-    // ws-c's); the scope marks what is in view, for the chip to count.
     const health = await getJson<Health[]>("/api/health");
     expect(health.map((h) => h.repo).sort()).toEqual([
       "billing",
@@ -232,7 +217,6 @@ describe("the view scope", () => {
     );
     expect([ws.focus, ws.active]).toEqual(["ws-a", ["ws-a", "ws-b", "ws-c"]]);
 
-    // Back to all: no `view` block left behind.
     expect((await request("POST", "/api/scope", { scope: "all" })).status).toBe(
       200,
     );

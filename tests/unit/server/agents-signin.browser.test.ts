@@ -1,11 +1,3 @@
-/**
- * Issue 340: the pane bar says which vendor account an agent runs on under
- * the always-on service, by its label (never an email), through GET
- * /api/sessions (no mocked route); nothing for an agent with none. The
- * demo distribution with a session host in this process
- * (helpers/agents-page-server.ts). Needs Playwright's chromium;
- * DEN_SKIP_BROWSER_TESTS=1 skips it.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import type { Browser, Page } from "playwright";
 import { connectHost } from "../../../src/shared/sessions/client.js";
@@ -39,7 +31,6 @@ afterAll(async () => {
   });
 });
 
-/** A server with one running agent whose record has `signIn`. */
 async function withAgent(signIn?: { id: string; label: string }) {
   const s = await startAgentsPageServer({});
   servers.push(s);

@@ -1,28 +1,3 @@
-/**
- * Switching theme or mode is a UI preference and nothing else (a consumer's
- * acceptance criterion 5): through the real server's API, it writes the
- * `appearance` block of config/local/user.yml and changes no other file,
- * not the edge config, not the routes, not services, and not the web
- * service process (same pid, no restart). Pinning to the rail and
- * collapsing it (0.3.0-dev.17, R14), and hiding and reordering its pages
- * (0.3.0-dev.19, R21 Navigation) are held to the same rule: only
- * user.yml's `shell` block changes; so is switching the view scope
- * (0.3.0-dev.18, R4): only user.yml's `view` changes. And the top bar's
- * overlays (0.3.0-dev.20) in a real browser: opening the palette, the
- * status drawer, the lock popover and the user menu writes nothing, and
- * switching appearance and theme from the palette writes `appearance` only.
- *
- * Deterministic under load (0.3.0-dev.34; it failed 5/6 then 1/6 on a busy
- * machine): the port is one the OS hands out (a random pick in a fixed
- * range could land on another session's server, and stdio was ignored, so
- * a server that never bound went unseen); readiness waits for *this*
- * distribution's server (`/api/server-info` names its root); and the file
- * snapshot covers Den's files, the distribution and Den's state home
- * (DEN_HOME), not the throwaway HOME, where CLIs Den shells out to (a
- * container runner's `container ls` for health, a secrets CLI for the lock
- * popover) keep their own state on their own schedule: one wrote an
- * update hint there a moment after the snapshot, on a loaded machine only.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { type ChildProcess } from "child_process";
 import { createHash } from "crypto";
@@ -60,7 +35,6 @@ function request(
         method,
         timeout: 10_000,
         headers: {
-          // SEC-1a: a mutation carries the CLI's credential.
           ...(method === "GET" ? {} : denAuth(path.join(tmp, "home", ".den"))),
           ...(data
             ? {
@@ -84,23 +58,11 @@ function request(
   });
 }
 
-/**
- * Issue 748: the server's own state, which it writes on a timer, whatever a
- * settings change does: the host refresh (host-refresh-state.ts) and the
- * update check (update-check-state.ts). Paths are relative to tmp.
- */
 const SERVER_TIMER_FILES = new Set([
   path.join("home", ".den", "host-refresh.json"),
   path.join("home", ".den", "server-agent", "update", "check.json"),
 ]);
 
-/**
- * Every file of Den's (the distribution, and Den's state home DEN_HOME)
- * → sha256. Not the rest of the throwaway HOME: other tools' state. Not
- * the server's timer writes (SERVER_TIMER_FILES), and not a lock folder
- * (`<name>.lock/`): another part of Den takes and drops one while it
- * writes its own file, so one can appear or vanish during any request.
- */
 function snapshot(): Record<string, string> {
   const out: Record<string, string> = {};
   const walk = (dir: string): void => {
@@ -142,7 +104,6 @@ beforeAll(async () => {
       edge: { aliases: ["mine.acme.test"] },
     }),
   );
-  // Three active workspaces, for the view scope.
   fs.writeFileSync(
     path.join(dist, "config", "local", "workspaces.yml"),
     yaml.stringify({
@@ -155,7 +116,6 @@ beforeAll(async () => {
       },
     }),
   );
-  // A local theme to switch to.
   fs.cpSync(
     path.join(ENGINE, "themes", "den"),
     path.join(dist, "plugins", "paper"),
@@ -173,8 +133,6 @@ beforeAll(async () => {
     }),
   );
 
-  // A fake sudo that needs a password (sudo -n fails): never this
-  // machine's (the real-CLI sentinel, tests/sentinel.ts).
   const fakeSudo = path.join(tmp, "bin", "sudo");
   fs.mkdirSync(path.dirname(fakeSudo), { recursive: true });
   fs.writeFileSync(fakeSudo, "#!/bin/sh\nexit 1\n", { mode: 0o755 });
@@ -210,7 +168,7 @@ beforeAll(async () => {
       )
         break;
     } catch {
-      /* not written yet */
+      /* empty */
     }
     await new Promise((r) => setTimeout(r, 100));
   }
@@ -235,7 +193,7 @@ describe("switching theme or mode (criterion 5)", () => {
     const userBefore = yaml.parse(
       fs.readFileSync(path.join(tmp, USER_YML), "utf-8"),
     ) as Record<string, unknown>;
-    await new Promise((r) => setTimeout(r, 500)); // let start-up writes settle
+    await new Promise((r) => setTimeout(r, 500));
     const before = snapshot();
 
     for (const appearance of [
@@ -247,7 +205,6 @@ describe("switching theme or mode (criterion 5)", () => {
       const r = await request("POST", "/api/settings", { appearance });
       expect([appearance, r.status]).toEqual([appearance, 200]);
     }
-    // The UI then re-fetches the CSS: it follows the new choice.
     expect((await request("GET", "/theme.css")).body).toMatch(
       /Paper .*\(paper,/,
     );
@@ -257,11 +214,10 @@ describe("switching theme or mode (criterion 5)", () => {
     };
     expect(themes.active.id).toBe("paper");
     expect(themes.prefs).toEqual({ theme: "paper", mode: "system" });
-    // Each page's pre-paint script gets the saved mode and the theme's default.
     await request("POST", "/api/settings", { appearance: { mode: "light" } });
     const page = (await request("GET", "/services")).body;
     expect(page).toContain('var m = "light"');
-    expect(page).toContain('"dark";'); // paper (a copy of den) defaults to dark
+    expect(page).toContain('"dark";');
     expect(page).not.toMatch(/@@DEN_/);
     await request("POST", "/api/settings", { appearance: { mode: "system" } });
 
@@ -279,7 +235,6 @@ describe("switching theme or mode (criterion 5)", () => {
     expect(appearance).toEqual({ theme: "paper" });
     expect(rest).toEqual(userBefore);
 
-    // Same edge, same services, same process (no restart).
     expect((await request("GET", "/api/edge")).body).toBe(edgeBefore);
     expect((await request("GET", "/api/service/daemons")).body).toBe(
       daemonsBefore,
@@ -309,7 +264,6 @@ describe("switching theme or mode (criterion 5)", () => {
           appearance?: { theme?: string };
         }
       ).appearance?.theme;
-    // The org config's brand.theme is den: the menu's "Org default (Den)".
     expect((await themes()).org_default).toEqual({ id: "den", name: "Den" });
     for (const [theme, kept, chosenBy] of [
       [null, null, "distribution"],
@@ -327,21 +281,15 @@ describe("switching theme or mode (criterion 5)", () => {
         (await request("POST", "/api/settings", { appearance: { theme } }))
           .status,
       ).toBe(200);
-      // Org default (null) follows a later brand.theme change; den picked
-      // by name is a pin that keeps den.
       expect(await settings()).toBe(kept);
       expect((await themes()).active).toEqual(
         expect.objectContaining({ id: "den", chosen_by: chosenBy }),
       );
       expect(stored()).toBe(kept ?? undefined);
     }
-    // Leave no pin for the tests after this one.
     await request("POST", "/api/settings", { appearance: { theme: null } });
   });
 
-  // Issue 748: the server writes its own state on a timer (the host
-  // refresh, the update check). Such a write landing between two snapshots
-  // is not a settings change.
   it("a timer write of the server's own state between snapshots isn't a change", async () => {
     const before = snapshot();
     const stateDir = path.join(tmp, "home", ".den");
@@ -377,8 +325,6 @@ describe("switching the view scope", () => {
     ) as { pid: number; startedAt: string };
     const edgeBefore = (await request("GET", "/api/edge")).body;
     const daemonsBefore = (await request("GET", "/api/service/daemons")).body;
-    // Active set and focus (GET /api/workspaces itself lays out workspace
-    // folders for a terminal editor, so not its whole body).
     const workspaces = async () => {
       const w = JSON.parse((await request("GET", "/api/workspaces")).body) as {
         active: string[];
@@ -397,7 +343,6 @@ describe("switching the view scope", () => {
     for (const scope of ["ws-b", "all", "ws-c", "ws-a", "ws-b"]) {
       const r = await request("POST", "/api/scope", { scope });
       expect([scope, r.status]).toEqual([scope, 200]);
-      // The pages and the health row read the new view right away.
       const view = JSON.parse((await request("GET", "/api/scope")).body) as {
         scope: string;
         focus: string;
@@ -419,7 +364,6 @@ describe("switching the view scope", () => {
     expect(view).toEqual({ scope: "ws-b" });
     expect(rest).toEqual(userBefore);
 
-    // Same edge, same services, same workspaces and focus, same process.
     expect((await request("GET", "/api/edge")).body).toBe(edgeBefore);
     expect((await request("GET", "/api/service/daemons")).body).toBe(
       daemonsBefore,
@@ -450,7 +394,6 @@ describe("pinning, collapsing, hiding and reordering the rail (R14, R21)", () =>
     const before = snapshot();
 
     for (const shell of [
-      // Issue 402: a pin is { item, project } (null: none).
       { pins: [{ item: "shop", project: null }] },
       {
         pins: [
@@ -460,10 +403,8 @@ describe("pinning, collapsing, hiding and reordering the rail (R14, R21)", () =>
       },
       { collapsed: true },
       { pins: [{ item: "billing/api", project: null }], collapsed: false },
-      // Navigation (R21): hide a page, reorder pages.
       { hidden: ["tests", "release"] },
       { order: ["logs", "services", "local-dev"] },
-      // Issue 168: a project's colour, the person's own.
       { projectColours: { shop: "teal", ledger: "gold" } },
       { projectColours: { ledger: null } },
       { hidden: ["tests"] },
@@ -479,22 +420,16 @@ describe("pinning, collapsing, hiding and reordering the rail (R14, R21)", () =>
       collapsed: false,
       hidden: ["tests"],
       order: ["logs", "services", "local-dev"],
-      // The runs dock's prefs (R16a): their defaults, unwritten.
       dock: false,
       dockHeight: 0,
-      // Manage projects' order (0.4.45): none set, unwritten.
       projectOrder: [],
-      // Folded rail sections (issue 1444): none, unwritten.
       folded: [],
-      // Project colours (issue 168): the one chosen; null is Automatic.
       projectColours: { shop: "teal" },
     });
-    // The picker and every page read them with the projects.
     const ws = JSON.parse((await request("GET", "/api/workspaces")).body) as {
       projectColours?: unknown;
     };
     expect(ws.projectColours).toEqual({ shop: "teal" });
-    // A bad pin or page id is refused and writes nothing.
     for (const shell of [
       { pins: ["../etc"] },
       { hidden: ["../etc"] },
@@ -575,11 +510,9 @@ describe("the top bar's overlays (0.3.0-dev.20: R6, R8, R10, R15, R17)", () => {
         try {
           localStorage.setItem("den-changelog-seen", v);
         } catch {
-          /* none */
+          /* empty */
         }
       }, latest ?? "");
-      // The person's browser, signed in as `web up` does (0.4.71). Before
-      // the snapshot: signing in records the session in DEN_HOME.
       await signIn(
         ctx,
         path.join(tmp, "home", ".den"),
@@ -603,8 +536,6 @@ describe("the top bar's overlays (0.3.0-dev.20: R6, R8, R10, R15, R17)", () => {
       await p.click("#den-status");
       await p.waitForSelector(".den-drawer");
       await p.keyboard.press("Escape");
-      // The admin-password prompt (LK-0: only when sudo needs it).
-      // A string, so the browser does the import (not the test's compiler).
       await p.evaluate(
         `${pageImport("/topbar.js")}.then((m) => void m.askSudo({ command: "sudo true" }))`,
       );
@@ -637,8 +568,6 @@ describe("the top bar's overlays (0.3.0-dev.20: R6, R8, R10, R15, R17)", () => {
         'POST /api/settings {"appearance":{"mode":"light"}}',
         'POST /api/settings {"appearance":{"theme":"paper"}}',
       ]);
-      // Issue 455: the address banner's read (GET /api/edge/address) is the
-      // page load's, and only reads.
       expect(
         reqs.filter(
           (r) =>
@@ -651,10 +580,6 @@ describe("the top bar's overlays (0.3.0-dev.20: R6, R8, R10, R15, R17)", () => {
 
       await new Promise((r) => setTimeout(r, 500));
       const after = snapshot();
-      // The lock popover asks the secrets backend what it holds
-      // (vault-status, as Local Dev's banner always did); its CLI keeps its
-      // own config in the (throwaway) HOME, outside the snapshot: that is
-      // the CLI's file, not Den's.
       const changed = Object.keys({ ...before, ...after }).filter(
         (f) => before[f] !== after[f],
       );

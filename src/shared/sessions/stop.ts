@@ -1,13 +1,3 @@
-/**
- * Stop a session the way closing its terminal does: HUP (an interactive
- * shell ignores TERM, not HUP), then, if it is still running after
- * `graceMs`, KILL. Used by `sessions kill` (no --signal) and the page's
- * Close.
- *
- * A session host started before 0.4.40 doesn't know HUP and refuses it
- * (bad-request): it gets TERM instead, then KILL after the same grace, so
- * an upgrade needs no host restart (the 0.4.40 gate's item g).
- */
 import { HostError, type HostClient } from "./client.js";
 
 export type StopResult = "stopped" | "killed" | "gone";
@@ -18,7 +8,6 @@ export async function stopSession(
   graceMs: number,
   sleep: (ms: number) => Promise<void> = (ms) =>
     new Promise((r) => setTimeout(r, ms)),
-  /** Told which signal went first: HUP, or TERM on an older host. */
   onSent?: (signal: "HUP" | "TERM") => void,
 ): Promise<StopResult> {
   const running = async () =>
@@ -41,7 +30,6 @@ export async function stopSession(
   try {
     await c.kill(id, "KILL");
   } catch {
-    // It ended between the look and the signal.
     return "stopped";
   }
   return "killed";

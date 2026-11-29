@@ -1,13 +1,3 @@
-/**
- * D71 through the real server and page: deleting a workspace with agents.
- *   - GET /api/workspaces/cleanup-preview lists its agents;
- *   - DELETE /api/workspaces with none chosen is refused (409 has_agents);
- *   - the dialog asks: Move them to (another workspace), or Stop them and
- *     remove them; Cancel deletes nothing;
- *   - DELETE with agents: "stop" removes them, then the workspace.
- * Invented names only. Needs Playwright's chromium; DEN_SKIP_BROWSER_TESTS=1
- * skips it.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import type { Browser, Page } from "playwright";
 import { readRecord } from "../../../src/shared/agents/records.js";

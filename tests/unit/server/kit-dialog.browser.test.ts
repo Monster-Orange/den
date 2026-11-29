@@ -1,18 +1,3 @@
-/**
- * Issue 133 through the real server and pages: the Projects and Services
- * pages ask with the kit's dialog (/kit/dialog.js via /dialog-den.js),
- * never the browser's confirm(), prompt() or alert():
- *   - in Spanish and Japanese, Delete project shows Den's dialog in that
- *     language; page.on("dialog") (a native one) never fires;
- *   - it is an alertdialog, named by its title and described by its
- *     message; focus starts on Cancel (deleting is the danger) and goes
- *     back to what had it;
- *   - Esc cancels: nothing is deleted;
- *   - Report is in it;
- *   - at 375 px it fits, with no sideways scroll.
- * Invented names only. Needs Playwright's chromium; DEN_SKIP_BROWSER_TESTS=1
- * skips it.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import type { Browser, Page } from "playwright";
 import { signInPage } from "./helpers/signed-in.js";
@@ -28,7 +13,6 @@ let browser: Browser | null = null;
 
 beforeAll(async () => {
   try {
-    // DEN_HELPERS_BROWSER=webkit|firefox runs it there (Safari too).
     const pw = await import("playwright");
     const engine = (
       ["firefox", "webkit"].includes(process.env.DEN_HELPERS_BROWSER ?? "")
@@ -51,7 +35,6 @@ afterAll(async () => {
   });
 });
 
-/** The words each language must show (i18n/es.js, i18n/ja.js). */
 const WORDS = {
   es: {
     title: "¿Eliminar el proyecto?",
@@ -67,7 +50,6 @@ const WORDS = {
   },
 } as const;
 
-/** A page in `lang`; `natives` collects every native dialog it opens. */
 async function open(
   lang: "es" | "ja",
   url: string,
@@ -83,7 +65,7 @@ async function open(
       for (const k of ["den-changelog-seen", "acme-changelog-seen"])
         localStorage.setItem(k, "999.0.0");
     } catch {
-      /* none */
+      /* empty */
     }
     document.addEventListener("DOMContentLoaded", () => {
       const st = document.createElement("style");
@@ -107,10 +89,6 @@ async function open(
   return { p, natives };
 }
 
-/**
- * Focus a known button on the page, then Delete project "north" the way the
- * page's menu does. Waits for the kit's dialog, or fails with what showed.
- */
 async function startDelete(p: Page, natives: string[], services = false) {
   await p.evaluate((svc) => {
     const b = document.createElement("button");
@@ -134,7 +112,6 @@ async function startDelete(p: Page, natives: string[], services = false) {
   }
 }
 
-/** What the open kit dialog says and where focus is. */
 const dialogState = (p: Page) =>
   p.evaluate(() => {
     const d = document.querySelector("dialog.dk-dlg[open]")!;
@@ -184,7 +161,6 @@ describe("issue 133: Delete project asks with Den's dialog, never a native one",
       });
       await p.keyboard.press("Escape");
       await p.waitForSelector("dialog.dk-dlg", { state: "detached" });
-      // Cancelled: nothing else asked, nothing deleted.
       await p.waitForTimeout(300);
       expect(await p.locator("dialog.dk-dlg").count()).toBe(0);
       expect(await p.evaluate(() => document.activeElement?.id)).toBe(

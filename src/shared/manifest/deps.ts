@@ -1,14 +1,3 @@
-/**
- * `depends_on` entry normalization.
- *
- * A dep can be:
- *   - a string: "shop/db"
- *   - an object: { service: "shop/db", wait: true }
- *
- * The object form lets a service opt into blocking startup until the dep's
- * health check is green (default behavior is the existing 5-second detach
- * window — no change for unflagged deps).
- */
 
 import type { DependsOnEntry } from "../types/index.js";
 

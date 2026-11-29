@@ -1,50 +1,16 @@
-/**
- * Issue 52 (TUNE): the Coach's settings, `agents.coach` in the org config.
- *
- *   enabled      true | false; default false (the Coach is off until a
- *                person turns it on)
- *   window_days  a whole number of days, 1–90; default 7 (the window each
- *                run reads)
- *   keep_runs    how many past runs are kept, 1–10000; default 100
- *   findings     the counted findings' thresholds (FINDING_DEFAULTS), each
- *                a number, 0 or more; a partial map keeps the rest
- *   judge        slice T-d, the judged findings (JUDGE_DEFAULTS): off by
- *                default. Turning it on sends short samples (asks, messages,
- *                prompts, secrets taken out) to the agent runtime's model
- *                provider, on the cheap model, within budget_tokens a run.
- *                Each call also carries the runtime CLI's own context (about
- *                650 tokens), which includes the email the CLI is signed in with.
- *                judge.enabled counts only in config/local/user.yml: the
- *                distribution's value is never read (readAgentsConfig), and
- *                doctor names it, so an agent can't switch judging on.
- *
- * Config-driven, with permissive defaults. A counted run uses no model;
- * only judging (judge.enabled) does.
- */
 
-/** When a counted finding shows (TUNE-3): permissive, so few show. */
 export interface FindingThresholds {
-  /** Subagent calls on Opus, in percent, at or above which it shows. */
   subagent_opus_pct: number;
-  /** ...when it made at least this many subagent calls in the window. */
   min_subagent_calls: number;
   polls_per_day: number;
   denials_per_day: number;
-  /** A window's transcripts at or over this many MB. */
   transcript_mb: number;
-  /** T-c: asks passing R12, in percent, below which it shows... */
   ask_r12_pass_pct: number;
-  /** ...and the waits for an answer: with at least this many asks. */
   min_asks: number;
-  /** The median wait for a person's answer, in minutes, at or over which it shows. */
   ask_wait_min: number;
-  /** The same text sent again to the same agent, this many times or more. */
   sends_repeated: number;
-  /** Sends no reply followed, in percent, at or above which it shows... */
   sends_no_reply_pct: number;
-  /** ...when it sent at least this many. */
   min_sends: number;
-  /** R12: a sentence in an ask of more words than this is long. */
   sentence_words: number;
 }
 
@@ -63,17 +29,11 @@ export const FINDING_DEFAULTS: Readonly<FindingThresholds> = Object.freeze({
   sentence_words: 25,
 });
 
-/** Slice T-d: the judged findings, on the cheap model. */
 export interface JudgeSettings {
-  /** Off by default: on, it sends short samples to the model provider. */
   enabled: boolean;
-  /** The runtime's name for the cheap model. */
   model: string;
-  /** Tokens a run may spend judging; it stops before a call would pass it. */
   budget_tokens: number;
-  /** Tokens judging may spend in any 24 hours, across runs (Run now pressed again). */
   budget_tokens_day: number;
-  /** Items judged a run, at most. */
   max_items: number;
 }
 
@@ -85,7 +45,6 @@ export const JUDGE_DEFAULTS: Readonly<JudgeSettings> = Object.freeze({
   max_items: 40,
 });
 
-/** What Settings says about turning judging on. */
 export const JUDGE_SENDS_NOTE =
   "On, the Coach sends short samples of agents' asks, messages and the person's prompts, with secrets taken out, to the model provider, to judge them. Each call also carries the runtime CLI's own context, which includes the email the CLI is signed in with.";
 
@@ -185,7 +144,6 @@ function wholeIn(key: string, v: unknown, lo: number, hi: number): number {
   return v;
 }
 
-/** `agents.coach` as written, with its defaults; throws on a bad value. */
 export function checkCoachConfig(raw: unknown): CoachSettings {
   if (raw === undefined || raw === null)
     return {

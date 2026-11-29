@@ -1,22 +1,3 @@
-/**
- * Issue 1499: Report opens its form at once, and fills the screenshot in
- * when it's ready. The capture (html-to-image) is held back 10 s here, as
- * a slow machine or Safari can.
- *
- *   - the form is open within 1 s, the shot's box saying it's being taken;
- *   - the shot fills in that box later, of the page without the form; the
- *     Title field doesn't move (within 1 px), and keeps the focus and the
- *     words typed (Hub Design: no jump), at 1280 and 390;
- *   - Send works before the shot is there: the report goes without it,
- *     and Review says so;
- *   - a shot that lands on Review shows there, but goes only if the person
- *     picks "Include it", which opens the first step (where they black out
- *     anything private) and comes back to Review;
- *   - a capture that fails says so on Review.
- *
- * On a bare page built from the kit's own files, in Chromium and WebKit.
- * DEN_PW_WS: Den's own Playwright server. DEN_SKIP_BROWSER_TESTS=1 skips.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -33,7 +14,6 @@ const ROOT = path.join(__dirname, "../../..");
 const SRC = path.join(ROOT, "packages/den-ui/src");
 const LIB = path.join(ROOT, "node_modules/html-to-image/dist/html-to-image.js");
 const ORIGIN = "http://report.test";
-/** How long the capture's library is held back. */
 const DELAY = 10_000;
 const browsers: Record<string, Browser> = {};
 
@@ -55,8 +35,6 @@ afterAll(async () => {
   await closeBrowserSuite({ browsers: Object.values(browsers) });
 }, 60_000);
 
-// The page is one colour, so the shot's middle says whether the form
-// (drawn over it) got into the picture.
 const PAGE = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <link rel="stylesheet" href="/kit/tokens.css">
@@ -122,7 +100,6 @@ async function open(
   return p;
 }
 
-/** Picks Report; resolves once the form is open, or fails after 1 s. */
 async function report(p: Page) {
   await p.evaluate(() =>
     (window as unknown as { report: () => void }).report(),
@@ -130,14 +107,12 @@ async function report(p: Page) {
   await p.waitForSelector("dialog[open]", { timeout: 1_000 });
 }
 
-/** The Title field's top, in the window. */
 const titleTop = (p: Page) =>
   p.evaluate(
     () =>
       document.querySelector('[data-f="title"]')!.getBoundingClientRect().top,
   );
 
-/** What the page's send got. */
 const sent = (p: Page) =>
   p.evaluate(
     () =>
@@ -145,7 +120,6 @@ const sent = (p: Page) =>
         .sent,
   );
 
-/** From the first step to Review. */
 async function toReview(p: Page) {
   await p.fill('[data-f="title"]', "Slow page");
   await p.click('[data-act="next"]');
@@ -162,8 +136,6 @@ async function send(p: Page) {
   );
 }
 
-/** With DEN_1499_SHOTS set to a folder (under the temp dir), the frames
- * design review asks for. */
 const SHOTS = process.env.DEN_1499_SHOTS;
 
 for (const name of ["chromium", "webkit"]) {
@@ -240,8 +212,6 @@ for (const name of ["chromium", "webkit"]) {
         expect(await p.textContent("[data-shot-late]")).toBe(
           kitT("en", "kit.report.shotLateWait"),
         );
-        // The faded box's words keep full contrast: nothing around them
-        // is see-through.
         expect(
           await p.evaluate(() => {
             let e: Element | null = document.querySelector(
@@ -274,7 +244,6 @@ for (const name of ["chromium", "webkit"]) {
           expect(await p.textContent("[data-shot-late]")).toBe(
             kitT("en", "kit.report.shotLateIn"),
           );
-          // A screen reader hears it won't go (Reviewer E).
           expect(await p.getAttribute("img[data-shot-review]", "alt")).toBe(
             kitT("en", "kit.report.shotNotIn"),
           );
@@ -349,7 +318,6 @@ for (const name of ["chromium", "webkit"]) {
           await p.click('[data-act="review"]');
           await p.waitForSelector("[data-shot-box] img[data-shot-review]");
           expect(await p.locator("[data-shot-late]").count()).toBe(0);
-          // Included: it says it's the one that goes, as before.
           expect(await p.getAttribute("img[data-shot-review]", "alt")).toBe(
             kitT("en", "kit.report.revShot", { n: 0 }),
           );

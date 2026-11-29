@@ -1,15 +1,3 @@
-/**
- * Issue 278 on the Agents page's data:
- *   1. a running agent stuck compacting is listed with `compacting`
- *      (its row says "compacting repeatedly"); with its start's
- *      instruction check over, `instructions` (the likely cause);
- *   2. instructions over the share are listed on its row;
- *   3. a person clears a hold with POST …/compacting-clear (an agent's
- *      claim is refused, here and at the guard).
- *
- * The agents' route handler on a rig (a scripted PTY, nothing runs).
- * Temp dirs, invented names only.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as http from "http";
 import type { AddressInfo } from "net";
@@ -106,7 +94,6 @@ describe("issue 278: the Agents list's row", () => {
       sharePercent: 15,
       largest: { path: "CLAUDE.md", bytes: 840 * 1024 },
     });
-    // Stopped: the loop is over; only a hold would stay.
     expect(rowOf(r, [])).not.toHaveProperty("compacting");
   });
 

@@ -1,10 +1,3 @@
-/**
- * Issue 1016: a held write's result carries the full Allow link, on the
- * install's address (web.url): where the person Allows it, from any
- * machine. With web.url unset there is no link (never a guessed one).
- *  - the web server's ask (POST /api/approvals) and its read say it;
- *  - the MCP write tool's answer while it waits says it.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as http from "http";

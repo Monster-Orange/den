@@ -1,6 +1,5 @@
 import { describe, expect, it, jest, afterEach } from "@jest/globals";
 
-// Hermetic: the default port must not depend on the runner's config/local/user.yml.
 jest.mock("../../../src/shared/edge/config.js", () => ({
   readWebPort: () => 7777,
 }));
@@ -80,7 +79,6 @@ describe("web command helpers", () => {
   it("accepts legacy start/stop as aliases for up/down", () => {
     expect(parseWebCommandArgs(["start"], {}).action).toBe("up");
     expect(parseWebCommandArgs(["stop"], {}).action).toBe("down");
-    // Aliases still count as an action for the one-action rule.
     expect(() => parseWebCommandArgs(["start", "down"], {})).toThrow(
       /Only one web action/,
     );

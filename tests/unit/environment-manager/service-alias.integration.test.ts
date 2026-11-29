@@ -1,11 +1,3 @@
-/**
- * Service aliases: a service's manifest key, or a compose stack's name,
- * addresses that service when it is unambiguous across the workspace
- * (`<cli> restart indexer` where `indexer` is the manifest key of the
- * repo `docs-stack`). The repo name and listed addresses still win; an
- * ambiguous alias resolves to nothing and the error names the candidates.
- * Real resolveService over a throwaway distribution.
- */
 
 import { describe, it, expect, beforeAll, afterAll } from "@jest/globals";
 import { spawn } from "child_process";
@@ -35,7 +27,6 @@ beforeAll(async () => {
   write(path.join(distRoot, "config", "den.yml"), "repos_root: ../repos\n");
   write(
     path.join(distRoot, "config", "local", "service-catalog.yml"),
-    // billing: in the catalog, not in the workspace.
     [...names, "billing"].map((n) => `${n}:\n  gh: x/${n}\n`).join(""),
   );
   write(
@@ -54,29 +45,23 @@ beforeAll(async () => {
     ].join("\n"),
   );
 
-  // Single-service repo whose one key is not the repo name.
   write(
     path.join(repos, "docs-stack", ".den.yml"),
     `name: docs-stack\nservices:\n  indexer:\n${up}`,
   );
-  // Compose stack named apart from the repo; entrypoint api.
   write(
     path.join(repos, "kb", ".den.yml"),
     `name: kb\nentrypoint: api\ncompose:\n  name: search\nservices:\n  api:\n${up}  db:\n${up}`,
   );
-  // Two repos with a `worker` each: ambiguous.
   for (const r of ["one", "two"])
     write(
       path.join(repos, r, ".den.yml"),
       `name: ${r}\nservices:\n  api:\n${up}  worker:\n${up}`,
     );
-  // A stack and a service of the same repo share a name: one match.
   write(
     path.join(repos, "vec", ".den.yml"),
     `name: vec\nentrypoint: api\ncompose:\n  name: vecdb\nservices:\n  api:\n${up}  vecdb:\n${up}  shop:\n${up}`,
   );
-  // A repo named like another repo's service: the repo name wins. So does
-  // a catalog repo outside the workspace (two has a `billing` service).
   write(
     path.join(repos, "two", ".den.yml"),
     `name: two\nservices:\n  api:\n${up}  worker:\n${up}  billing:\n${up}`,
@@ -108,7 +93,7 @@ describe("service aliases", () => {
       address: "docs-stack",
       subsystem: "indexer",
     });
-    expect(at("worker")).toBeNull(); // ambiguous; see below
+    expect(at("worker")).toBeNull();
   });
 
   it("resolves a compose stack's name to its repo's entrypoint", () => {

@@ -1,19 +1,3 @@
-/**
- * 0.4.47: Den reads the Hub token from its secrets store once, not on
- * every Hub call. With many agents, a read per call ran the store's rate
- * limit dry, and then every agent lost Hub and kept asking, so it never
- * came back.
- *
- *   - 100 Hub calls, 1 read.
- *   - The store failing (rate-limited, signed out) keeps the last good
- *     token, and Den waits before it asks again: never a read per call.
- *   - With no good token yet, the failure is said plainly, with the
- *     store's own words and when Den tries again.
- *   - Hub turning the token down (401) lets Den read it again, at most once
- *     a minute; a person connecting again reads at once.
- *
- * A fake store that counts reads. Invented values only.
- */
 import { describe, expect, it } from "@jest/globals";
 import {
   forgetHubToken,
@@ -33,7 +17,6 @@ const cfg: HubConfig = {
   allowTools: true,
 };
 
-/** A store that answers from `answers` in turn (the last one repeats). */
 function counting(...answers: (string | Error)[]) {
   const s = { reads: 0 };
   const next = () => answers[Math.min(s.reads - 1, answers.length - 1)];
@@ -69,7 +52,6 @@ describe("the Hub token is read once, not per call", () => {
     const cache = newHubTokenCache();
     let now = 1_000_000;
     expect(await readHubToken(cfg, provider, cache, now)).toBe(TOKEN);
-    // Hub turned it down: Den may read again.
     expect(forgetHubToken(cache, now)).toBe(true);
     for (let i = 0; i < 50; i++) {
       now += 100;
@@ -91,7 +73,6 @@ describe("the Hub token is read once, not per call", () => {
     expect(p).toMatch(/Den can't read the Hub token from its secrets store/);
     expect(p).toMatch(/rate-limited/);
     expect(p).toMatch(/trying again in \d+ (min|s)/);
-    // After the wait, one more try.
     now += 10 * 60_000;
     await readHubToken(cfg, provider, cache, now);
     expect(s.reads).toBe(2);

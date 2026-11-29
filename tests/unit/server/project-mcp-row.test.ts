@@ -1,15 +1,3 @@
-/**
- * Issue 352: Settings › Project › Agents' extra MCP servers, the row's
- * actions. Each server has Change and Remove; the person's own click is
- * the decision, so the routes are a person's only (an agent asks with
- * project_mcp_update or project_mcp_remove, which wait for the Allow):
- *
- *   POST   /api/workspaces/:ws/mcp-servers/:name  { url?, bearer?: name | null }
- *   DELETE /api/workspaces/:ws/mcp-servers/:name
- *
- * A bearer is a secrets.refs name, never a value, and no answer holds
- * one. Invented names and values only.
- */
 import { afterEach, beforeAll, describe, expect, it } from "@jest/globals";
 import * as http from "http";
 import type { AddressInfo } from "net";
@@ -35,7 +23,6 @@ afterEach(async () => {
   await cleanupRigs();
 });
 
-/** Project north's servers in memory, behind the agent routes. */
 async function serve(): Promise<{
   base: string;
   saved: Record<string, ProjectMcpServer[]>;

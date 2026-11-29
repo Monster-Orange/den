@@ -1,11 +1,3 @@
-/**
- * Issue 646: Settings › Hub's review, the page half (pure): a row per
- * project with its target and why, Change on each, the picker as a list to
- * pick from (search, the suggestion on top, Use / Create instead / Cancel,
- * point 7), one button, Connect and link all, and what it sends; the
- * summary after. The browser suite walks it in a page; this holds the
- * words and the rules. Keys stand in for words (tt).
- */
 import { describe, expect, it } from "@jest/globals";
 
 const tt = (k: string, v?: Record<string, unknown>) =>
@@ -109,7 +101,6 @@ describe("issue 646: the review", () => {
     expect(html).toContain("[hubrv.why.new]");
     expect(html.match(/data-hub-rv-change=/g)).toHaveLength(3);
     expect(html).toMatch(/data-hub-rv-apply>\[hubrv.apply\]/);
-    // Den's name, with its key beside it when they differ (point 9).
     expect(html).toContain(
       'North <span class="den-mono hub-rv-key">north</span>',
     );
@@ -190,7 +181,6 @@ describe("issue 646: the review", () => {
     );
     expect(html).toContain("[hubrv.allMatch:2]");
     expect(html).toMatch(/data-hub-rv-apply>\[hubrv.apply\]/);
-    // A create or a pick left: not "all match".
     expect(hubReviewHtml({ data, sel: {} }, tt)).not.toContain(
       "hubrv.allMatch",
     );
@@ -355,12 +345,10 @@ describe("issue 646 (mock v2, 3b): Project setup, a link to another Hub", () => 
     expect(html).toContain(
       "[hubp.elsewhere:north|Old Web|old-hub.example.test|old-co|hub.example.test|acme]",
     );
-    // Relink: the picker, on the connected company's projects.
     expect(html).toContain('data-hubp-action="link">[hubp.relink]');
     expect(html).toContain(`value="${WEB.id}"`);
     expect(html).toContain(`value="${DOCS.id}"`);
     expect(html).toContain('data-hubp-action="unlink"');
-    // Never shown as linked.
     expect(html).not.toContain('data-hubp-state="linked"');
   });
 });
@@ -393,7 +381,6 @@ describe("issue 646 (mock v2, 1b and 1c): Settings › Hub names the company fir
     expect(acts.indexOf('data-hub-action="address"')).toBeLessThan(
       acts.indexOf('data-hub-action="disconnect"'),
     );
-    // The address waits behind Hub address…; the list no longer repeats the company.
     expect(html).toMatch(/data-hub-addr-wrap hidden/);
     expect(html).not.toContain("<dt>Company</dt>");
   });
@@ -405,7 +392,6 @@ describe("issue 646 (mock v2, 1b and 1c): Settings › Hub names the company fir
       "data-hub-just>[hub.justConnected:Acme Co|hub.example.test]",
     );
     expect(html.match(/data-hub-action="switch"/g)).toHaveLength(2);
-    // Not on a later visit (no flash).
     expect(hubHtml(B, null, tt)).not.toContain("data-hub-just");
   });
 });

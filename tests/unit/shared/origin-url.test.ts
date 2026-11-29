@@ -1,8 +1,3 @@
-/**
- * readOriginUrl reads a checkout's origin from its git config file, and must
- * agree with `git config --get remote.origin.url`: in the checkout, in a
- * subdirectory of it, in a linked worktree, and (null) outside any repo.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
 import * as fs from "fs";

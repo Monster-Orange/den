@@ -1,15 +1,3 @@
-/**
- * Issue 171, the values the server sends: Edge, Environments, Tests,
- * Release and Logs drew their own words through the catalog, but showed
- * some values as the server sent them, in English in es and ja: a Docker
- * state ("running"), the TLS strategy ("none"), a health check's reason
- * ("fetch failed"), a GitHub state ("failure"), a perf report's status
- * ("passed") and metric labels, a log history's reason. The literal check
- * (i18n-pages-171.test.ts) reads only the pages' sources, so it never saw
- * these. Here each is drawn in es and ja and must not read in English.
- *
- * Data stays as sent: container names, ports, paths, versions, names.
- */
 import { afterAll, describe, expect, it } from "@jest/globals";
 import {
   edgeSub,
@@ -28,7 +16,6 @@ const tOf = () =>
     }
   ).window.denShell.t;
 
-/** What a person reads: the HTML's text, with data (code, mono, translate="no") cut. */
 function shown(html: string): string {
   return html
     .replace(/<(code|kbd)\b[^>]*>[\s\S]*?<\/\1>/g, " ")
@@ -40,7 +27,6 @@ function shown(html: string): string {
     .replace(/\s+/g, " ");
 }
 
-/** The English words of `list` that `text` shows, as whole words. */
 function english(text: string, list: string[]): string[] {
   return list.filter((w) =>
     new RegExp(`(^|[^\\w-])${w.replace(/[()/.]/g, "\\$&")}(?![\\w-])`).test(
@@ -124,7 +110,6 @@ describe.each(["es", "ja"])("issue 171 values in %s", (lang) => {
 
   it("Environments: a down service's reason", async () => {
     installShell(lang);
-    // The words the health checks send (health.ts, compose-health.ts).
     const reasons: Array<[string, string[]]> = [
       ["fetch failed", ["fetch", "failed"]],
       ["unreachable", ["unreachable"]],
@@ -164,7 +149,6 @@ describe.each(["es", "ja"])("issue 171 values in %s", (lang) => {
           healthCellWords: typeof words;
         });
     } catch {
-      // Before issue 171's fix the page showed r.error itself.
       words = (r) => ({
         what: String(r.error),
         title: String(r.error),
@@ -189,7 +173,7 @@ describe.each(["es", "ja"])("issue 171 values in %s", (lang) => {
           statusVars: typeof vars;
         });
     } catch {
-      /* before the fix: the vars as sent */
+      /* empty */
     }
     const found: string[] = [];
     for (const state of [
@@ -208,7 +192,6 @@ describe.each(["es", "ja"])("issue 171 values in %s", (lang) => {
         "rel.st.newer",
       ]) {
         const s = t(key, vars({ state, at: "12:00" }));
-        // "error" is the same word in Spanish.
         if (lang === "es" && state === "error") continue;
         for (const w of english(s, [state])) found.push(`${key}: ${w}`);
       }
@@ -275,7 +258,6 @@ describe.each(["es", "ja"])("issue 171 values in %s", (lang) => {
         reason?: string;
         t?: { key: string; vars?: Vars };
       };
-      // What logs.html shows: the catalog's words when the server names a key.
       const why = src.t ? t(src.t.key, src.t.vars) : (src.reason ?? "");
       const line = t("lg.hist.unavailable", { reason: why });
       for (const w of english(line, [...en]))
@@ -300,11 +282,6 @@ describe("issue 171 values in en", () => {
   });
 });
 
-/**
- * A check that couldn't reach its target ("fetch failed") has its own
- * plain line: the cell says it didn't answer and what to try; its title
- * names what didn't answer. In en, es and ja; never the raw words.
- */
 describe("issue 188: Environments, a check that got no answer", () => {
   const url = "https://web.acme.localhost/health";
   it.each([
@@ -327,10 +304,8 @@ describe("issue 188: Environments, a check that got no answer", () => {
       });
       expect(w.what).toBe(cell);
       expect(w.title).toContain(head);
-      // What to try: that it runs, and that this computer can reach it.
       expect(w.title.length).toBeGreaterThan(head.length + 20);
       expect(`${w.what} ${w.title}`).not.toMatch(/fetch failed/i);
-      // "Twice in a row" keeps the same line.
       expect(
         healthCellWords({
           ok: false,

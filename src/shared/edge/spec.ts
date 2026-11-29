@@ -1,12 +1,3 @@
-/**
- * Issue 385 / 395: what `edge up` did to the edge container, and why.
- *
- * The container's own spec (image, ports, command flags, mounts, networks)
- * is compared before and after: the running one as `docker inspect` gives
- * it, the new one as Den renders it (render.ts). Routes and TLS files live
- * in the watched dynamic folder and are not part of it: Traefik reloads
- * those by itself. Pure; runtime.ts does the docker calls.
- */
 import * as path from "path";
 import {
   edgeCommand,
@@ -17,21 +8,15 @@ import {
 } from "./render.js";
 import type { EdgeConfig } from "./types.js";
 
-/** An edge container's own spec. */
 export interface EdgeSpec {
-  /** The image reference as given (a tag, or a digest). */
   image: string;
-  /** The image id it resolves to here, when known. */
   imageId: string | null;
   command: string[];
-  /** Container port → host port ("80" → "7777"). */
   ports: Record<string, string>;
-  /** Mount target → host source. */
   mounts: Record<string, string>;
   networks: string[];
 }
 
-/** The running container, as `docker inspect` says. */
 export interface RunningEdge {
   id: string;
   running: boolean;
@@ -39,7 +24,6 @@ export interface RunningEdge {
   spec: EdgeSpec;
 }
 
-/** One change between two specs, as words: `<field>: <old> → <new>`. */
 export interface EdgeChange {
   field: string;
   old: string;
@@ -48,12 +32,9 @@ export interface EdgeChange {
 
 export type EdgeUpKind = "started" | "current" | "recreated";
 
-/** What `edge up` did. */
 export interface EdgeUpOutcome {
   kind: EdgeUpKind;
-  /** Why it was recreated ([] when not, or when Den can't tell). */
   changes: EdgeChange[];
-  /** About how long the edge was unreachable (recreated only). */
   downSeconds: number | null;
 }
 
@@ -61,7 +42,6 @@ const obj = (v: unknown): Record<string, unknown> =>
   v && typeof v === "object" ? (v as Record<string, unknown>) : {};
 const str = (v: unknown): string => (typeof v === "string" ? v : "");
 
-/** A `docker inspect <container>` answer (its JSON array) as a RunningEdge. */
 export function parseEdgeInspect(json: string): RunningEdge | null {
   let v: unknown;
   try {
@@ -105,10 +85,6 @@ export function parseEdgeInspect(json: string): RunningEdge | null {
   };
 }
 
-/**
- * The spec Den renders for the edge (renderEdgeCompose's edge service),
- * with its relative mounts resolved against `root` (compose.yml's dir).
- */
 export function renderedEdgeSpec(
   cfg: EdgeConfig,
   root: string,
@@ -145,10 +121,8 @@ export function renderedEdgeSpec(
 }
 
 const NONE = "none";
-/** A digest or image id, short enough to read. */
 const shortId = (s: string) =>
   s.replace(/(sha256:[0-9a-f]{12})[0-9a-f]+/g, "$1");
-/** `--key=value` → [key, value]; a bare `--flag` is on. */
 const flag = (s: string): [string, string] => {
   const i = s.indexOf("=");
   return i < 0 ? [s, "on"] : [s.slice(0, i), s.slice(i + 1)];
@@ -169,12 +143,6 @@ function mapChanges(
   return out;
 }
 
-/**
- * What differs between the running spec and the rendered one: the image
- * (its reference, or the id the same reference now resolves to), each
- * command flag, each published port, each mount, the networks. [] when
- * nothing does. `real` normalizes a host path (a symlinked temp dir).
- */
 export function edgeSpecChanges(
   running: EdgeSpec,
   rendered: EdgeSpec,
@@ -197,7 +165,6 @@ export function edgeSpecChanges(
       old: `${running.image} (${shortId(running.imageId)})`,
       new: `${rendered.image} (${shortId(rendered.imageId)})`,
     });
-  // A flag given twice: the last one counts, as Traefik reads them.
   const flags = (cmd: string[]) =>
     Object.fromEntries(cmd.map(flag)) as Record<string, string>;
   out.push(
@@ -222,13 +189,6 @@ export function edgeSpecChanges(
   return out;
 }
 
-/**
- * What `edge up` did, from the container before and after it:
- *  - none running before: started;
- *  - the same container, not restarted: up to date;
- *  - a new container (or a restart): recreated, with why and about how
- *    long it was down (from when `edge up` began to the new one's start).
- */
 export function edgeUpOutcome(
   before: RunningEdge | null,
   after: RunningEdge | null,
@@ -251,12 +211,10 @@ export function edgeUpOutcome(
   };
 }
 
-/** The changes as one phrase: `image: a → b, port 80: 7777 → 8080`. */
 export function edgeChangesText(changes: readonly EdgeChange[]): string {
   return changes.map((c) => `${c.field}: ${c.old} → ${c.new}`).join(", ");
 }
 
-/** `edge up`'s line for what it did (the page says the same, translated). */
 export function edgeUpLine(o: EdgeUpOutcome): string {
   if (o.kind === "started") return "Edge started";
   if (o.kind === "current") return "Edge up to date, nothing restarted";

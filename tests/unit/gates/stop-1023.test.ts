@@ -1,8 +1,3 @@
-/**
- * Issue 1023: a stopped `gate run` frees its slot at once. A real gate run
- * (run-child.ts) around a node sleeper; the slot must be gone within 2 s
- * of a signal to the command, or to gate run itself.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import { spawn, type ChildProcess } from "child_process";
 import * as fs from "fs";
@@ -20,7 +15,7 @@ afterEach(() => {
     try {
       process.kill(p, "SIGKILL");
     } catch {
-      /* already gone */
+      /* empty */
     }
   for (const d of tmps.splice(0))
     fs.rmSync(d, { recursive: true, force: true });
@@ -35,11 +30,9 @@ const alive = (pid: number): boolean => {
   }
 };
 
-/** A real gate run holding a browser slot; resolves once its run is up. */
 async function holding() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "den-gate1023-"));
   tmps.push(dir);
-  // Seen with a live pid check, as another waiter on the machine would.
   const store = new GateStore({ platform: "linux", dir });
   const k = spawn(
     process.execPath,
@@ -70,7 +63,6 @@ async function holding() {
   return { store, k, sleeper };
 }
 
-/** Milliseconds until the queue is empty (or -1 after `ms`). */
 async function freedWithin(store: GateStore, ms: number): Promise<number> {
   const t0 = Date.now();
   while (Date.now() - t0 < ms) {
@@ -102,7 +94,6 @@ describe("issue 1023: a stopped gate run frees its slot at once", () => {
       ]);
     }, 30_000);
 
-  // Every signal gate run passes on (gate-command.ts, which run-child.ts runs).
   it("passes on SIGINT, SIGTERM, SIGHUP and SIGQUIT", () => {
     expect([...GATE_RUN_SIGNALS].sort()).toEqual([
       "SIGHUP",

@@ -1,25 +1,3 @@
-/**
- * Issue 168 (mock v2) in a real browser: each project has a colour and its
- * agents inherit it.
- *
- *   - two projects have different colours by default, and the same after
- *     a reload: each agent's row edge and letter tile, its project's group
- *     heading, its tab, its pane's band and its To line;
- *   - the top bar's project chip carries the project in view's colour;
- *   - the agent in front is outlined and bold, never an orange edge;
- *   - a person chooses a colour from the project's dot in Manage projects
- *     (the eight and Automatic): it survives a reload, in en, es and ja,
- *     at 1440 and 390; Settings › Project setup says it by name;
- *   - a colour chosen in one tab repaints another tab's top bar chip and
- *     agents at once, with no reload.
- *
- * Subjects: shell-prefs.ts (the saved colours) and theme-runtime.ts (the
- * colour tokens), with public/project-colour-picker.js.
- *
- * The demo distribution (acme; north, south) with a scripted PTY
- * (helpers/agents-page-server.ts). Needs Playwright's chromium;
- * DEN_SKIP_BROWSER_TESTS=1 skips it.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import type { Browser, BrowserContext, Page } from "playwright";
 import {
@@ -42,7 +20,6 @@ let browser: Browser | null = null;
 let latest = "";
 const errors: string[] = [];
 
-/** Two agents, one in each project: id, persona, workspace. */
 const AGENTS = [
   ["planner", "planner", "north"],
   ["builder", "builder", "south"],
@@ -108,7 +85,7 @@ async function open(
       for (const k of ["den-changelog-seen", "acme-changelog-seen"])
         localStorage.setItem(k, v);
     } catch {
-      /* none */
+      /* empty */
     }
   }, latest);
   await opts.before?.(ctx);
@@ -118,8 +95,6 @@ async function open(
   return p;
 }
 
-// All active: no ?ws= (the scope, "all" here). ?ws=all would name a
-// project called "all", which isn't one.
 const agentsUrl = () =>
   `/agents?layout=tabs&open=${sid.planner},${sid.builder}`;
 
@@ -131,7 +106,6 @@ async function agentsPage(width?: number): Promise<Page> {
   return p;
 }
 
-/** What each project's things on the Agents page say their colour is. */
 const colours = (p: Page) =>
   p.evaluate(
     (rows) => {
@@ -148,11 +122,6 @@ const colours = (p: Page) =>
     AGENTS.map(([id, , ws]) => [sid[id], ws] as const),
   );
 
-/**
- * The computed value of `prop` on the first match of `sel`, found and read
- * in one step: the list repaints on its own (a refresh), and a row read
- * after it was replaced has no style (issue 1315).
- */
 const computed = (p: Page, sel: string, prop: string) =>
   p.evaluate(
     ([sl, pr]) => {
@@ -164,7 +133,6 @@ const computed = (p: Page, sel: string, prop: string) =>
   );
 
 describe("project colours (issue 168)", () => {
-  // The issue's widths (1280 and 390) and the mock's (1440).
   it.each([1440, 1280, 390])(
     "two projects differ (Automatic); every part of an agent wears its project's colour, the same after a reload (%i)",
     async (width) => {
@@ -177,7 +145,6 @@ describe("project colours (issue 168)", () => {
       expect(first.north.row).not.toBe(first.south.row);
       expect(first.north.group).toBe(first.north.row);
       expect(first.south.group).toBe(first.south.row);
-      // The tile, the row edge, the tab and the pane all use it.
       for (const [id] of AGENTS) {
         const row = `#agl .agr[data-id="${sid[id]}"]`;
         const want = await computed(p, row, "border-left-color");
@@ -199,7 +166,6 @@ describe("project colours (issue 168)", () => {
         expect(await computed(p, `${pane} .bar2`, "border-bottom-color")).toBe(
           want,
         );
-        // The agent in front: outlined and bold, its edge its project's.
         const front = `#agl .agr[aria-current="true"]`;
         await p.waitForSelector(`${front}[data-id="${sid[id]}"]`);
         expect(await computed(p, front, "outline-style")).toBe("solid");
@@ -222,8 +188,6 @@ describe("project colours (issue 168)", () => {
     const st = new NotificationStore(s!.stateDir);
     for (const [id, , ws] of AGENTS)
       st.add({
-        // A kind that needs the person: drawn in its project's group (an
-        // update folds into one Updates list, with no project heading).
         kind: "mention",
         subject: `agent:${id}`,
         scope: `workspace/${ws}`,
@@ -240,7 +204,6 @@ describe("project colours (issue 168)", () => {
           )
           .getAttribute("data-pc"),
       ).toBe(want[ws].row);
-    // A dot's colour is the project's: the same computed colour as its row.
     for (const [id, , ws] of AGENTS)
       expect(
         await computed(
@@ -302,7 +265,6 @@ describe("project colours (issue 168)", () => {
         pick,
       );
       await p.context().close();
-      // A new page reads it from the server: the agents and Settings.
       const a = await agentsPage(width);
       expect((await colours(a)).north.row).toBe(pick);
       await a.context().close();
@@ -335,7 +297,6 @@ describe("project colours (issue 168)", () => {
     await a.waitForSelector("#agl:not([aria-busy]) button[data-id][data-pc]");
     const was = await a.getAttribute("#ws-pill [data-pc]", "data-pc");
     const pick = was === "blue" ? "teal" : "blue";
-    // The second tab shares the first one's browser (its storage).
     const b = await a.context().newPage();
     b.on("pageerror", (e) => errors.push(`/local-dev: ${e.message}`));
     await b.goto(`${s!.base}/local-dev`);
@@ -346,7 +307,6 @@ describe("project colours (issue 168)", () => {
     await b.click(`#pcp-dlg input[value="${pick}"]`, { force: true });
     await b.click('#pcp-dlg [data-dk="save"]');
     await b.waitForSelector("#pcp-dlg", { state: "detached" });
-    // The first tab, never reloaded: its chip, and its north agent's row.
     await a.waitForFunction(
       (c) =>
         document
@@ -371,8 +331,6 @@ describe("project colours (issue 168)", () => {
 
   it("issue 1315: a tab picked while the page still opens its ?open= panes stays in front", async () => {
     if (skip()) return;
-    // The terminal library held: the first pane waits for it, so the
-    // second hasn't opened when the person picks the first's tab.
     let release!: () => void;
     const held = new Promise<void>((r) => (release = r));
     const p = await open(agentsUrl(), {
@@ -391,10 +349,7 @@ describe("project colours (issue 168)", () => {
       ).toBeNull();
       await p.click(tab);
       release();
-      // The second pane opens (its tab is drawn as it decides the front).
       await p.waitForSelector(`#agr [role="tab"][data-id="${sid.builder}"]`);
-      // The tab in front (the list's mark is drawn only for a running
-      // agent's row; these may have stopped by now).
       const selected = () =>
         p.$$eval('#agr [role="tab"][aria-selected="true"]', (ts) =>
           ts.map((t) => t.getAttribute("data-id")),
@@ -412,16 +367,13 @@ describe("project colours (issue 168)", () => {
       const tab = (id: string) => `#agr [role="tab"][data-id="${sid[id]}"]`;
       const inFront = (id: string) =>
         p.waitForSelector(`${tab(id)}[aria-selected="true"]`);
-      // Start-up done: both panes open, the last one in front.
       await p.waitForSelector(`#agr [role="tab"][data-id="${sid.planner}"]`);
       await p.waitForSelector(`#agr [role="tab"][data-id="${sid.builder}"]`);
       await inFront("builder");
-      // Picks after start-up move the front each time.
       await p.click(tab("planner"));
       await inFront("planner");
       await p.click(tab("builder"));
       await inFront("builder");
-      // A later link with ?front= puts that pane in front.
       await p.goto(`${s!.base}${agentsUrl()}&front=${sid.planner}`);
       await inFront("planner");
     } finally {

@@ -1,7 +1,3 @@
-/**
- * Tests for the shared service-command env injection (buildServiceEnv).
- * The config reader and repo-path resolver are injected so these stay hermetic.
- */
 
 import { describe, it, expect } from "@jest/globals";
 import {

@@ -1,9 +1,3 @@
-/**
- * normalizeWorkspaceServices — the "lazy self-heal" that collapses per-subsystem
- * sibling entries (shop/db + shop/api) into a single first-class repo entry
- * (shop). Pure function; no fs. Catalog-aware so nested-repo keys aren't
- * mistaken for subsystems.
- */
 
 import { describe, it, expect } from "@jest/globals";
 import {
@@ -89,7 +83,7 @@ describe("normalizeWorkspaceServices", () => {
       shop: { mode: "dev-managed" as const, path: "/p/shop" },
     };
     const out = normalizeWorkspaceServices(cfg(services), cat);
-    expect(out).toBe(normalizeWorkspaceServices(out, cat)); // idempotent (returns same ref when unchanged)
+    expect(out).toBe(normalizeWorkspaceServices(out, cat));
     expect(Object.keys(out.services).sort()).toEqual(["files-api", "shop"]);
   });
 
@@ -102,7 +96,7 @@ describe("normalizeWorkspaceServices", () => {
       cat,
     );
     const twice = normalizeWorkspaceServices(once, cat);
-    expect(twice).toBe(once); // unchanged → same reference
+    expect(twice).toBe(once);
   });
 
   it("does not mis-collapse nested-repo catalog keys (a/b, a/c are distinct repos)", () => {
@@ -136,7 +130,7 @@ describe("noAutostartRepos", () => {
           branch: "main",
           autostart: false,
         },
-        tokens: { mode: "managed", branch: "main" }, // on (absent)
+        tokens: { mode: "managed", branch: "main" },
       }),
       cat,
     );

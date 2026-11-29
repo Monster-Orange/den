@@ -1,10 +1,3 @@
-/**
- * Issue 1391: agents may read the activity trail, so a setting_change
- * carrying a typed-in secret never puts it in any approval row: the ask,
- * the person's decision, a withdrawal, a refused ask's reason. The real
- * check (checkSettingChange) on a temp user.yml, in an in-process server
- * whose principal is set as request-guard sets it. Invented names only.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as http from "http";
@@ -33,9 +26,7 @@ import {
   approveKeyHash,
 } from "../../../src/shared/web/web-session.js";
 
-// Not token-shaped: redactSecrets alone would keep it.
 const TYPED = "s3cr3t-typed-in";
-// The person's approve key and signed-in session (as the browser has them).
 const AK = "k".repeat(43);
 const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), "den-apset-"));
 const deps: SettingChangeDeps = {
@@ -139,7 +130,6 @@ describe("issue 1391: approval rows never carry a setting's free text", () => {
     );
     if (r.status >= 300) throw new Error(await r.text());
     const { id } = (await r.json()) as { id: string };
-    // The card still shows the whole value to the person.
     expect(
       queue
         .pending()

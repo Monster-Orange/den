@@ -1,13 +1,3 @@
-/**
- * Issue 621: a gate-only runner token is made through a held write, on
- * the person's Allow. An agent asks (gate_runner_token_create); Allow
- * makes the token and hands it back once, to the asking agent only;
- * Deny makes nothing. The Allow's answer, the person's view of the
- * request and the audit never hold the token.
- *
- * The queue and the handler, in process (as embed-app-keys-held does).
- * Invented names.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as http from "http";
@@ -153,12 +143,9 @@ describe("gate runner tokens, made on the person's Allow", () => {
     const r = await queue.decide(a.body.id, "allow", "session:s1");
     expect(r.ok).toBe(true);
     if (!r.ok) return;
-    // What the decide route answers the person's browser with.
     const shown = JSON.stringify(approvalView(r.approval));
     expect(shown).not.toMatch(/den_gr_/);
-    // The person's view of the request.
     expect(await get(a.body.id)).not.toMatch(/den_gr_/);
-    // The asking agent's: once.
     const first = JSON.parse(await get(a.body.id, "server")) as {
       result: { token?: string; name?: string };
     };

@@ -13,12 +13,6 @@ import type {
   ServiceCatalogEntry,
 } from "../../../src/shared/types/index.js";
 
-// ── Notes on strategy ─────────────────────────────────────────────────────────
-//
-// catalog.ts captures `const ROOT = process.cwd()` at module load time, so we
-// cannot change cwd after the fact to redirect the catalog path. Instead we
-// mock the entire `fs` module so that readFileSync / writeFileSync / mkdirSync
-// are jest.fn()s that we can control in each test.
 
 jest.mock("fs");
 
@@ -28,7 +22,6 @@ afterEach(() => {
   jest.resetAllMocks();
 });
 
-// ── Helpers ───────────────────────────────────────────────────────────────────
 
 function makeCatalogEntry(
   overrides?: Partial<ServiceCatalogEntry>,
@@ -59,7 +52,6 @@ function captureWriteFileSync(): { content: () => string } {
   return { content: () => captured };
 }
 
-// ── readCatalog ───────────────────────────────────────────────────────────────
 
 describe("readCatalog", () => {
   let readCatalog: typeof import("../../../src/shared/environment-manager/catalog.js").readCatalog;
@@ -89,7 +81,7 @@ describe("readCatalog", () => {
   });
 
   it("returns an empty object when the YAML file is empty / null", () => {
-    stubReadFileSync(""); // yaml.parse("") returns null; catalog.ts falls back to {}
+    stubReadFileSync("");
 
     const catalog = readCatalog();
     expect(catalog).toEqual({});
@@ -124,7 +116,6 @@ describe("readCatalog", () => {
   });
 });
 
-// ── upsertCatalogEntry ────────────────────────────────────────────────────────
 
 describe("upsertCatalogEntry", () => {
   let upsertCatalogEntry: typeof import("../../../src/shared/environment-manager/catalog.js").upsertCatalogEntry;
@@ -136,7 +127,6 @@ describe("upsertCatalogEntry", () => {
   });
 
   it("creates the catalog file with the new entry when none exists", () => {
-    // No existing file
     stubReadFileSync({ code: "ENOENT" });
     const capture = captureWriteFileSync();
 
@@ -156,8 +146,8 @@ describe("upsertCatalogEntry", () => {
     upsertCatalogEntry("new-svc", { gh: "Globex-Corp/new-svc" });
 
     const written = yaml.parse(capture.content()) as ServiceCatalog;
-    expect(written["shop"]).toEqual({ gh: "Globex-Corp/shop" }); // preserved
-    expect(written["new-svc"]).toEqual({ gh: "Globex-Corp/new-svc" }); // added
+    expect(written["shop"]).toEqual({ gh: "Globex-Corp/shop" });
+    expect(written["new-svc"]).toEqual({ gh: "Globex-Corp/new-svc" });
   });
 
   it("updates an existing entry in place", () => {
@@ -173,8 +163,8 @@ describe("upsertCatalogEntry", () => {
     const written = yaml.parse(capture.content()) as ServiceCatalog;
     expect(written["shop"]).toEqual({
       gh: "Globex-Corp/shop-new",
-    }); // updated
-    expect(written["other"]).toEqual({ gh: "Globex-Corp/other" }); // preserved
+    });
+    expect(written["other"]).toEqual({ gh: "Globex-Corp/other" });
   });
 
   it("calls mkdirSync to ensure the config directory exists before writing", () => {
@@ -196,7 +186,6 @@ describe("upsertCatalogEntry", () => {
 
     upsertCatalogEntry("my-repo", { gh: "Org/my-repo" });
 
-    // Should be parseable YAML
     expect(() => yaml.parse(capture.content())).not.toThrow();
     const parsed = yaml.parse(capture.content()) as ServiceCatalog;
     expect(parsed["my-repo"].gh).toBe("Org/my-repo");
@@ -222,7 +211,6 @@ describe("upsertCatalogEntry", () => {
   });
 });
 
-// ── removeCatalogEntry ────────────────────────────────────────────────────────
 
 describe("removeCatalogEntry", () => {
   let removeCatalogEntry: typeof import("../../../src/shared/environment-manager/catalog.js").removeCatalogEntry;
@@ -274,7 +262,7 @@ describe("removeCatalogEntry", () => {
     expect(() => removeCatalogEntry("nonexistent")).not.toThrow();
 
     const written = yaml.parse(capture.content()) as ServiceCatalog;
-    expect(written).toHaveProperty("shop"); // original entry still there
+    expect(written).toHaveProperty("shop");
   });
 
   it("produces an empty catalog when the only entry is removed", () => {
@@ -311,7 +299,6 @@ describe("removeCatalogEntry", () => {
   });
 });
 
-// ── resolveRepoGhSlug ─────────────────────────────────────────────────────────
 
 describe("resolveRepoGhSlug", () => {
   let resolveRepoGhSlug: typeof import("../../../src/shared/environment-manager/catalog.js").resolveRepoGhSlug;
@@ -328,9 +315,7 @@ describe("resolveRepoGhSlug", () => {
   });
 
   it("derives the conventional slug when the entry has an empty gh", () => {
-    // The dev-managed add flow writes `gh: ""`, which used to make a repo
-    // unclonable ("not in the catalog") after switching to managed.
-    stubReadFileSync("github_org: Globex-Corp\n"); // config/den.yml
+    stubReadFileSync("github_org: Globex-Corp\n");
     const catalog: ServiceCatalog = { alpha: { gh: "" } };
     expect(resolveRepoGhSlug("alpha", catalog)).toBe("Globex-Corp/alpha");
   });

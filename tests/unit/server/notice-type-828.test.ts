@@ -1,20 +1,3 @@
-/**
- * Issue 828: a notice that needs the person is read by its type, not its
- * wording; a pending AskUserQuestion shows as the question it asks.
- *
- *  1. A Notification is classified by notification_type: permission_prompt
- *     → permission; elicitation_dialog, elicitation_url_dialog,
- *     agent_needs_input → needs you (a question on screen, "asked");
- *     idle_prompt → input. The wording only when the type is missing.
- *  2. A pending AskUserQuestion (its PermissionRequest) shows as its
- *     question, not as a permission for a tool named AskUserQuestion; the
- *     permission_prompt notice that comes with it doesn't replace it. A
- *     question on screen isn't sent to the lead, and its answer (the tool
- *     run, or the person's prompt) ends it.
- *  3. After a Den restart, a question on screen keeps its row, and is
- *     still ended by its answer.
- * A temp store; invented names.
- */
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -69,7 +52,6 @@ const askTool = {
   },
 };
 
-/** The hook's event, sent as the hook sends it (JSON). */
 async function send(a: Attention, input: unknown) {
   const ev = attentionOf(input);
   if (!ev) throw new Error("no event");
@@ -97,7 +79,6 @@ describe("issue 828, clause 1: by notification_type", () => {
     ])
       expect([t, why(t, "Claude Code needs your input")]).toEqual([t, "asked"]);
     expect(why("idle_prompt", "Claude needs your permission")).toBe("input");
-    // No type: the wording, as before.
     expect(why(undefined, "Claude needs your permission to use Bash")).toBe(
       "permission",
     );
@@ -189,7 +170,6 @@ describe("issue 828, clause 3: after a restart", () => {
     const store = new NotificationStore(dir, () => new Date(clock));
     const first = mk(store);
     await send(first.a, askTool);
-    // A new server over the same store.
     clock += 60_000;
     const { a } = mk(store);
     await a.reconcile();

@@ -1,10 +1,3 @@
-/**
- * Issue 609: how long Den's process lookups (lsof, ps) wait is a Setting
- * with a permissive default: user.yml process_lookup.first_seconds (5)
- * and retry_seconds (20), in Settings and `config`. DEN_LOOKUP_TIMEOUTS_MS
- * still overrides both, as before. The server's lookup of an agent's
- * caller and `web down` both use it.
- */
 import { describe, expect, it } from "@jest/globals";
 import {
   LOOKUP_LIMITS,

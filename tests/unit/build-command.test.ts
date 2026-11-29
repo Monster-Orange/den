@@ -1,16 +1,3 @@
-/**
- * buildCommand() and buildSyntheticPlaywrightArgs() unit tests
- *
- * Guards the module-selection logic that controls which tests actually run.
- * Regressions here cause expensive wrong test runs (all tests instead of the
- * selected ones, or the wrong pillar's command structure).
- *
- * Key invariants:
- *  - No modules selected → no path args, no --no-deps (run everything)
- *  - One module selected → one path arg + --no-deps (skip project deps)
- *  - Multiple modules → multiple path args + --no-deps
- *  - smoke/perf: one CommandStep emitted per selected module
- */
 
 import { describe, it, expect } from "@jest/globals";
 import { TestRunner } from "../../src/ui/cli/test-runner.js";
@@ -18,26 +5,21 @@ import { getDistRoot } from "../../src/shared/paths.js";
 import * as path from "path";
 import { enginePath as ENG, tsxBin } from "../../src/shared/engine.js";
 
-// k6 paths are den-root anchored (absolute) so children with an arbitrary
-// inherited cwd write/read the right place.
 const anchored = (p: string) => path.resolve(getDistRoot(), p);
 
 const runner = new TestRunner();
 
-// Helper: extract the "Run Playwright" step args from a synthetic buildCommand result
 function syntheticRunArgs(modules?: string[]): string[] {
   const steps = runner.buildCommand({
     pillar: "synthetic",
     environment: "local",
     modules,
   });
-  // Step[0] = "Stage tests" (setup.ts), Step[1] = "Run Playwright"
   const runStep = steps.find((s) => s.label === "Run Playwright");
   if (!runStep) throw new Error("Run Playwright step not found");
   return runStep.args;
 }
 
-// ─── synthetic ────────────────────────────────────────────────────────────────
 
 describe("buildCommand – synthetic pillar", () => {
   it("no modules: no path args and no --no-deps", () => {
@@ -64,7 +46,6 @@ describe("buildCommand – synthetic pillar", () => {
     expect(args).toContain("storage");
     expect(args).toContain("settings-admin");
     expect(args).toContain("--no-deps");
-    // --no-deps appears exactly once
     expect(args.filter((a) => a === "--no-deps")).toHaveLength(1);
   });
 
@@ -79,7 +60,6 @@ describe("buildCommand – synthetic pillar", () => {
   });
 });
 
-// ─── integration ─────────────────────────────────────────────────────────────
 
 describe("buildCommand – integration pillar", () => {
   it("no modules: no path args added", () => {
@@ -115,7 +95,6 @@ describe("buildCommand – integration pillar", () => {
   });
 });
 
-// ─── smoke ────────────────────────────────────────────────────────────────────
 
 describe("buildCommand – smoke pillar", () => {
   it("no modules: stage-global + run-global playwright + teardown verify", () => {
@@ -276,7 +255,6 @@ describe("buildCommand – smoke pillar", () => {
   });
 });
 
-// ─── journeys ────────────────────────────────────────────────────────────────
 
 describe("buildCommand – journeys pillar", () => {
   it("no modules: one step running all journeys against the selected env", () => {
@@ -344,7 +322,6 @@ describe("buildCommand – journeys pillar", () => {
   });
 });
 
-// ─── performance ─────────────────────────────────────────────────────────────
 
 describe("buildCommand – performance pillar", () => {
   it("no modules: returns empty steps", () => {
@@ -521,7 +498,6 @@ describe("buildCommand – performance pillar", () => {
   });
 });
 
-// ─── security ────────────────────────────────────────────────────────────────
 
 describe("buildCommand – security pillar", () => {
   it("no modules: one step running all security scans against the selected env", () => {

@@ -1,30 +1,3 @@
-/**
- * #80 (0.4.45): in a project, the Agents page holds only that project's
- * agents, plus the server agent (issue 482: its shells are on the
- * Terminals page, which follows the project the same way). 0.4.44 added the open tabs'
- * projects to the list, so a tabs link from another project showed every
- * project's agents and mixed their tabs in.
- *
- *   1. In a project: the list, the tabs and ?open= hold only its own.
- *   2. ?open= naming another project's sessions: they leave the tabs, and
- *      one line says "N tabs from other projects hidden · Show in All
- *      active", which shows them all.
- *   3. A link to one agent in another project (?agent=, as ⌘K, a bell
- *      item or another page link it) switches to that agent's project,
- *      then opens it, and says so: "Switched to south · Back to north".
- *   4. Scope wins: when the top bar's project changes, the list, the pane
- *      and the To line follow it together. The pane moves to that
- *      project's most recent running agent, else "Pick an agent in
- *      <project>"; the old agent keeps running, counted as hidden.
- *   5. The To line names the agent and its project, the top bar's.
- *   6. A reload keeps the pair: every ?open= id is in ?project=.
- *   7. Stop-ship: what a person types reaches exactly the agent the To
- *      line names, after a project switch, a tab switch and a reload.
- *
- * The demo distribution (acme; north and south active) with a session
- * host in this process and a scripted PTY: nothing really runs.
- * Needs Playwright's chromium; DEN_SKIP_BROWSER_TESTS=1 skips it.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import type { Browser, Page } from "playwright";
 import {
@@ -44,10 +17,8 @@ import { launchBrowser } from "../helpers/browser.js";
 let s: AgentsPageServer | null = null;
 let browser: Browser | null = null;
 let host: HostClient | null = null;
-/** Running agents: their session ids and PTYs. */
 const sid: Record<string, string> = {};
 const ptys: Record<string, ScriptedPty> = {};
-/** A shell in north and one in south, by id. */
 const shells: Record<string, string> = {};
 
 beforeAll(async () => {
@@ -80,7 +51,6 @@ afterAll(async () => {
   });
 });
 
-/** A running agent `id` in `ws`, as `agents start` leaves one. */
 async function run(id: string, ws: string, startedAt: string): Promise<void> {
   const info = await host!.start({
     name: `acme-${ws}:${id}`,
@@ -103,7 +73,6 @@ async function run(id: string, ws: string, startedAt: string): Promise<void> {
   ptys[id].emit(`${id} ready\r\n$ `);
 }
 
-/** The top bar's project pick: the view, then the page's address (header.js). */
 async function chooseInTopBar(p: Page, ws: string): Promise<void> {
   await p.evaluate(
     (ws) =>
@@ -121,7 +90,6 @@ async function chooseInTopBar(p: Page, ws: string): Promise<void> {
 }
 
 const param = (p: Page, k: string) => new URL(p.url()).searchParams.get(k);
-/** The pane in front's To line, as shown. */
 const toLine = async (p: Page) =>
   (
     await p
@@ -129,7 +97,6 @@ const toLine = async (p: Page) =>
       .first()
       .textContent({ timeout: 5000 })
   )?.trim() ?? "";
-/** The pane in front's To line, once it says something (issue 1467). */
 const FRONT_TO = "section[data-id]:not([hidden]) [data-to]:not(:empty)";
 const frontId = (p: Page) =>
   p.$eval(".pane:not([hidden])", (x) => (x as HTMLElement).dataset.id ?? "");
@@ -149,7 +116,7 @@ async function open(next: string): Promise<Page> {
       localStorage.removeItem("den-agents-open");
       localStorage.removeItem("den-terminals-open");
     } catch {
-      /* none */
+      /* empty */
     }
   });
   const p = await ctx.newPage();
@@ -157,12 +124,6 @@ async function open(next: string): Promise<Page> {
   return p;
 }
 
-/**
- * The projects the list shows (its bands' rows, each naming
- * its project, and its stopped rows), and the tabs' ids. A
- * project whose only running session was a shell has no running row on
- * Agents now; its stopped agents still show, in Stopped.
- */
 const listed = (p: Page) =>
   p.$$eval(
     "#agl div[data-band] button[data-id][data-ws], #agl [data-stopped] div[data-state][data-ws]",
@@ -172,7 +133,6 @@ const tabs = (p: Page) =>
   p.$$eval(".agtab[data-id]", (xs) =>
     xs.map((x) => (x as HTMLElement).dataset.id),
   );
-/** Issue 482: the Terminals page's rows' projects. */
 const listedT = (p: Page) =>
   p.$$eval("#agl [data-shell][data-ws]", (xs) => [
     ...new Set(xs.map((x) => (x as HTMLElement).dataset.ws)),
@@ -180,10 +140,6 @@ const listedT = (p: Page) =>
 const openParam = (p: Page) =>
   (new URL(p.url()).searchParams.get("open") ?? "").split(",").filter(Boolean);
 
-/**
- * Issue 983: until `state()` has read the same for `ticks` checks in a
- * row, 50 ms apart (or 10 s).
- */
 async function quiet(state: () => string, ticks: number): Promise<void> {
   let last = state();
   let same = 0;
@@ -195,12 +151,10 @@ async function quiet(state: () => string, ticks: number): Promise<void> {
   }, 10_000);
 }
 
-/** Issue 983: until `cond` holds (Node-side state), or a timeout. */
 async function until(cond: () => boolean, ms: number): Promise<void> {
   const end = Date.now() + ms;
   while (!cond()) {
     if (Date.now() > end) return;
-    // A short step (under the brittle-ratchet's 100 ms): a poll, not a sleep.
     await new Promise((r) => setTimeout(r, 50));
   }
 }
@@ -221,7 +175,6 @@ describe("#80: a project's view holds only its own", () => {
     expect((await note.textContent())?.replace(/\s+/g, " ").trim()).toBe(
       "1 tab from other projects hidden · Show in All active",
     );
-    // Show in All active: every project, and both tabs.
     await note.locator("button").click();
     await p.waitForFunction(
       () => !new URLSearchParams(location.search).get("ws"),
@@ -263,11 +216,9 @@ describe("#80: a project's view holds only its own", () => {
     expect((await note.textContent())?.replace(/\s+/g, " ").trim()).toBe(
       "Switched to south · Back to north",
     );
-    // The top bar says south too: the scope and the pane agree.
     await p.waitForFunction(() =>
       /south/.test(document.getElementById("ws-pill")?.textContent ?? ""),
     );
-    // A reload keeps the pair: every tab is south's.
     await p.reload();
     await p.waitForSelector("#agl .wsg");
     expect(param(p, "project")).toBe("south");
@@ -319,7 +270,6 @@ describe("#80: scope wins", () => {
     expect((await p.locator("#agr").textContent())?.trim()).toContain(
       "Pick an agent in south",
     );
-    // ada keeps running, counted as hidden.
     expect(ptys.ada.signals).toEqual([]);
     expect(
       (await p.locator('#agl [data-note="other-tabs"]').textContent())
@@ -339,7 +289,6 @@ describe("#80: scope wins", () => {
     expect(await listed(p)).toEqual(["south"]);
     expect(await frontId(p)).toBe(sid.bo);
     expect(await toLine(p)).toBe("To bo · south");
-    // The pair holds in the address too.
     expect(param(p, "project")).toBe("south");
     expect(openParam(p)).toEqual([sid.bo]);
     await p.context().close();
@@ -348,28 +297,20 @@ describe("#80: scope wins", () => {
   it("stop-ship: typing reaches exactly the To line's agent after a project switch, a tab switch and a reload", async () => {
     if (!browser) return;
     if (!sid.bo) await run("bo", "south", "2026-11-13T09:05:00.000Z");
-    // Issue 482: another agent in south for the tab switch (shells are on
-    // the Terminals page now); it started before bo.
     if (!sid.cy) await run("cy", "south", "2026-11-13T09:01:00.000Z");
     const p = await open(`/agents?project=north&layout=tabs&open=${sid.ada}`);
     await p.waitForSelector(`.pane[data-id="${sid.ada}"]`);
-    // A project switch …
     await chooseInTopBar(p, "south");
     await p.waitForSelector(
       `section[data-id="${sid.bo}"]:not([hidden]), section[data-id="${sid.cy}"]:not([hidden])`,
     );
-    // … a tab switch (bo, south's other agent, then bo again) …
     await p.click(`#agl button[data-id="${sid.bo}"]`);
     await p.waitForSelector(`section[data-id="${sid.bo}"]:not([hidden])`);
     await p.click(`#agl button[data-id="${sid.cy}"]`);
     await p.waitForSelector(`section[data-id="${sid.cy}"]:not([hidden])`);
     await p.click(`.agtab[data-id="${sid.bo}"]`);
     await p.waitForSelector(`.pane[data-id="${sid.bo}"]:not([hidden])`);
-    // … and a reload.
     await p.reload();
-    // Issue 1467: start-up opens ?open='s tabs one by one (cy, then bo),
-    // each in front as it opens, so cy is briefly in front with its own To
-    // line. Look once every tab has its pane, when start-up is done.
     await p.waitForSelector(`section[data-id="${sid.cy}"]`, {
       state: "attached",
     });
@@ -377,12 +318,9 @@ describe("#80: scope wins", () => {
       state: "attached",
     });
     await p.waitForSelector(FRONT_TO);
-    // The reload keeps bo in front, and the To line names it and south.
     expect(await frontId(p)).toBe(sid.bo);
     expect(param(p, "project")).toBe("south");
     expect(await toLine(p)).toBe("To bo · south");
-    // Issue 983: type only once the reloaded pane's terminal is connected.
-    // Its socket replays bo's "ready" line into the pane when it opens.
     await p.waitForFunction(
       (i) =>
         (
@@ -392,7 +330,6 @@ describe("#80: scope wins", () => {
       { timeout: 20_000 },
     );
     await p.click(".pane:not([hidden]) .term");
-    // Every PTY, the shells' too: only bo's gets the typing.
     const from = s!.made.map((x) => x.writes.length);
     const reached = () =>
       s!.made.filter((x, i) =>
@@ -401,12 +338,7 @@ describe("#80: scope wins", () => {
           .includes("zz-stop-ship"),
       );
     await p.keyboard.type("zz-stop-ship");
-    // Wait until some PTY has it (a loaded runner is slow), then hold the
-    // stop-ship check as strict as ever: bo's, and no other.
     await until(() => reached().length > 0, 10_000);
-    // A stray copy to another PTY (the bug this guards) can land a few ms
-    // after bo's: wait until no PTY's writes have changed for 6 ticks in a
-    // row (about 300 ms of quiet), so it would be seen.
     await quiet(() => s!.made.map((x) => x.writes.length).join(","), 6);
     expect(reached()).toEqual([ptys.bo]);
     await p.context().close();
@@ -416,8 +348,6 @@ describe("#80: scope wins", () => {
     if (!browser) return;
     if (!sid.bo) await run("bo", "south", "2026-11-13T09:05:00.000Z");
     if (!sid.cy) await run("cy", "south", "2026-11-13T09:01:00.000Z");
-    // bo first: start-up opens bo, then cy (in front as it opens), so only
-    // ?front= puts bo back in front.
     const p = await open(
       `/agents?project=south&layout=tabs&open=${sid.bo},${sid.cy}&front=${sid.bo}`,
     );
@@ -429,7 +359,6 @@ describe("#80: scope wins", () => {
     });
     await p.waitForSelector(FRONT_TO);
     expect(await frontId(p)).toBe(sid.bo);
-    // The To line names bo, not cy (the tab opened last).
     expect(await toLine(p)).toContain("bo");
     expect(param(p, "front")).toBe(sid.bo);
     expect(openParam(p)).toEqual([sid.bo, sid.cy]);

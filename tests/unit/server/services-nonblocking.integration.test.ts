@@ -1,13 +1,3 @@
-/**
- * A slow /api/services build must not hold up the rest of the server:
- * /api/server-info (what `<cli> mcp connect` and the MCP server probe, with a
- * 1.5s timeout) answers in milliseconds while services is in flight.
- *
- * The services build looks up each checkout's branch with git. Here `git` on
- * the server's PATH is a shim that takes 400ms for that lookup, so a build
- * that runs the lookups synchronously, one after another, blocks the event
- * loop for ~1.6s across four repos. Real server, throwaway distribution.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import type { ChildProcess } from "child_process";
 import * as fs from "fs";
@@ -22,7 +12,6 @@ const GIT_DELAY_S = 0.4;
 let tmp = "";
 let port = 0;
 let server: ChildProcess;
-/** One line per branch lookup the shim served. */
 let gitLog = "";
 const lookups = (): number =>
   fs.existsSync(gitLog)
@@ -34,7 +23,6 @@ function write(file: string, content: string, mode?: number): void {
   fs.writeFileSync(file, content, mode ? { mode } : undefined);
 }
 
-/** GET `p`; resolves with how long the full response took, in ms. */
 function timed(
   p: string,
 ): Promise<{ ms: number; status: number; body: string }> {
@@ -90,7 +78,6 @@ beforeAll(async () => {
       `name: ${n}\nservices:\n  api:\n    commands:\n      local:\n        up: "true"\n`,
     );
 
-  // `git rev-parse --abbrev-ref HEAD` is slow; everything else is real git.
   const realGit = fs.existsSync("/usr/bin/git") ? "/usr/bin/git" : "git";
   const shimDir = path.join(tmp, "shim");
   gitLog = path.join(tmp, "git-branch-lookups.log");
@@ -126,8 +113,6 @@ beforeAll(async () => {
 }, 30_000);
 
 afterAll(async () => {
-  // The whole group: the tsx CLI and the server under it (a SIGKILL of the
-  // CLI alone left the server running).
   await stopServer(server);
   fs.rmSync(tmp, { recursive: true, force: true });
 });
@@ -135,7 +120,6 @@ afterAll(async () => {
 describe("/api/services does not block the server", () => {
   it("server-info answers quickly while a slow services build is in flight", async () => {
     const services = timed("/api/services?refresh=1");
-    // Let the services request reach the server and start building.
     await new Promise((r) => setTimeout(r, 100));
     const info = await timed("/api/server-info");
     const done = await services;
@@ -144,22 +128,18 @@ describe("/api/services does not block the server", () => {
     const list = JSON.parse(done.body) as { repo: string; branch: string }[];
     expect(list.map((s) => s.repo).sort()).toEqual([...REPOS].sort());
     expect(list.every((s) => s.branch === "main")).toBe(true);
-    // The build is slow (each branch lookup takes 400ms) ...
     expect(done.ms).toBeGreaterThanOrEqual(GIT_DELAY_S * 1000);
-    // ... yet server-info is not stuck behind it.
     expect(info.status).toBe(200);
     expect(info.ms).toBeLessThan(300);
   }, 20_000);
 
   it("concurrent services requests share one build", async () => {
     const before = lookups();
-    // A key no earlier request built: three tabs polling at once.
     const all = await Promise.all(
       [1, 2, 3].map(() => timed("/api/services?workspace=default")),
     );
     expect(all.map((r) => r.status)).toEqual([200, 200, 200]);
     expect(new Set(all.map((r) => r.body)).size).toBe(1);
-    // One build: one branch lookup per repo, not one per request per repo.
     expect(lookups() - before).toBe(REPOS.length);
   }, 20_000);
 });

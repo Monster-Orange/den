@@ -1,17 +1,10 @@
-/**
- * The editors and terminals Den knows, and the languages an editor may be
- * set per (issue 1391: shared, so the CLI's setting_change checks keys
- * without importing the server's editor manager).
- */
 import * as os from "os";
 import * as path from "path";
 
-// ── Editor definitions ───────────────────────────────────────────────────────
 
 export interface EditorDef {
   key: string;
   name: string;
-  /** Binary name for `which` fallback (may differ from key). */
   binName: string;
   terminal: boolean;
   paths: readonly string[];
@@ -111,7 +104,6 @@ export const KNOWN_EDITORS: readonly EditorDef[] = [
   },
 ];
 
-// ── Terminal definitions (macOS) ─────────────────────────────────────────────
 
 export interface TerminalDef {
   key: string;
@@ -174,17 +166,14 @@ export const KNOWN_TERMINALS: readonly TerminalDef[] = [
   },
 ];
 
-/** Issue 1391: whether `key` is an editor Den knows (Settings' check). */
 export function isKnownEditorKey(key: string): boolean {
   return KNOWN_EDITORS.some((e) => e.key === key);
 }
 
-/** Issue 1391: whether `key` is a terminal Den knows (Settings' check). */
 export function isKnownTerminalKey(key: string): boolean {
   return KNOWN_TERMINALS.some((t) => t.key === key);
 }
 
-// ── Supported languages for per-language IDE overrides ───────────────────────
 
 export const SUPPORTED_LANGUAGES = [
   { key: "go", name: "Go" },

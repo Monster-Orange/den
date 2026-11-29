@@ -1,8 +1,3 @@
-/**
- * Issue 563: the bell line after the terminal host restarts reads as a
- * sentence in every case (no "(0): -"), in en, es and ja, and never uses
- * the word "Open" (issue 93: no row says Open).
- */
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";

@@ -1,11 +1,3 @@
-/**
- * Issue 750 step 4: the delivery service's ack for an agent whose Hub
- * tools failed to load. What Hub's whoami lists sets it: with
- * deliveries.ack_held the loop acks `held`; without it, `queued` (an older
- * Hub). It reads only whoami, never hub.groups (the By group view's
- * switch), so that switch can't change it. A new connection forgets the old Hub's answer until the new one says.
- * The loop's own held and queued paths: hub-delivery-held-tools.test.ts.
- */
 import { describe, expect, it } from "@jest/globals";
 import {
   deliveryAckHeld,

@@ -1,18 +1,3 @@
-/**
- * Unit tests for the journeys teardown executor
- * (src/pillars/journeys/teardown.ts).
- *
- * Contract under test (plan: jrn-runner packet, Approach §Isolation and
- * teardown for Phase-1 pilots):
- * - pure executor over the ledger — deletes recognized resources from BOTH
- *   feeds (http-tool and browser) in REVERSE creation order using each
- *   entry's explicit cleanup descriptor;
- * - deletion failures surface in the TeardownReport, never swallowed;
- * - unmanaged-mutation warnings pass through into the report (reported,
- *   never guessed-deleted — no HTTP call is made for them);
- * - caller-invoked only: the executor takes the ledger and a client — it
- *   never reaches into runJourney.
- */
 
 import { describe, expect, it, jest } from "@jest/globals";
 import { teardownLedger } from "../../../src/pillars/journeys/teardown.js";
@@ -22,7 +7,6 @@ import { testLedgerRegistry } from "./fixtures/test-app.js";
 
 function seededLedger(): RunLedger {
   const ledger = new RunLedger(testLedgerRegistry());
-  // Recognized creation via the HTTP tool feed.
   ledger.record(
     {
       method: "POST",
@@ -32,7 +16,6 @@ function seededLedger(): RunLedger {
     },
     "http-tool",
   );
-  // Recognized creation via the browser interception feed.
   ledger.record(
     {
       method: "POST",
@@ -42,7 +25,6 @@ function seededLedger(): RunLedger {
     },
     "browser",
   );
-  // Unmanaged mutation — must surface as a warning, never be deleted.
   ledger.record(
     {
       method: "POST",
@@ -79,8 +61,6 @@ describe("teardownLedger", () => {
 
     await teardownLedger(seededLedger(), client as TeardownHttpClient);
 
-    // Only the two registered cleanups; the unmanaged widget POST never
-    // triggers a delete.
     expect(client).toHaveBeenCalledTimes(2);
     const paths = (client.mock.calls as Array<[{ path: string }]>).map(
       ([request]) => request.path,
@@ -112,7 +92,6 @@ describe("teardownLedger", () => {
 
     const report = await teardownLedger(seededLedger(), client);
 
-    // The item delete still ran after the folder delete threw.
     expect(calls).toEqual(["/api/v1/folders/fold-1", "/api/v1/items/item-1"]);
     expect(report.failures).toHaveLength(1);
     expect(report.failures[0].error).toMatch(/network down/);

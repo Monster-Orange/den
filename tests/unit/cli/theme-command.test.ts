@@ -1,8 +1,3 @@
-/**
- * `<cli> theme add | list | remove | validate`: a theme is fetched at an
- * exact ref, validated, vendored into the distribution with a lock entry,
- * and checked against that lock afterwards.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { execFileSync } from "child_process";
 import * as fs from "fs";
@@ -73,8 +68,6 @@ const manifest = (id: string, version = "1.0.0") => ({
   modes: { dark: colors(true), light: colors(false) },
 });
 
-// `add` refuses file:// (PL-2a), so the test repo is reached at an https URL
-// that git rewrites to it (url.<base>.insteadOf).
 const REMOTE = "https://git.example/acme/den-themes.git";
 const savedEnv = { ...process.env };
 
@@ -318,7 +311,6 @@ describe("theme add, list, remove", () => {
         id: "mine",
       }),
     );
-    // A local plugin that is not a theme is not listed.
     fs.mkdirSync(path.join(plugins, "edges"), { recursive: true });
     fs.writeFileSync(path.join(plugins, "edges", "page.html"), "x");
     lines.length = 0;
@@ -358,7 +350,6 @@ describe("theme add, list, remove", () => {
       version: "0.1.0",
     });
     expect(fs.existsSync(path.join(dir, "mark.svg"))).toBe(true);
-    // Not Den's tab icon: the new theme's tab shows its own mark (dev.22).
     expect(m.favicon).toBeUndefined();
     expect(fs.existsSync(path.join(dir, "favicon.ico"))).toBe(false);
     lines.length = 0;

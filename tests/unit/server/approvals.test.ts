@@ -1,18 +1,3 @@
-/**
- * 0.4.12: the approval queue and who may approve (Ward, 2026-11-07: "yes,
- * approving an agent's changes needs a signed-in browser session, even on
- * localhost").
- *
- * approverAllowed is the one check. Only a signed-in browser session
- * passes: the session cookie, no bearer of any kind, a mutation with that
- * session's own CSRF token (checkRequest checked it). An anonymous
- * loopback request does NOT pass, nor one with the server-start CSRF
- * token, nor a person's or an agent's bearer.
- *
- * The queue: a write an agent asks for is held with its exact args. Allow
- * runs it exactly once (on the server, from the stored args). Deny or
- * expiry runs nothing. Deciding twice is refused.
- */
 import { describe, expect, it } from "@jest/globals";
 import type * as http from "http";
 import {
@@ -27,14 +12,12 @@ import { approveKeyHash } from "../../../src/shared/web/web-session.js";
 
 const PORT = 4100;
 const SERVER_CSRF = "server-start-csrf-token-aaaaaaaaaaaaaaaaaaaaaa";
-/** The approval key only the signed-in page holds (43 base64url chars). */
 const AK = "k".repeat(43);
 const SESSION = {
   key: "sess-key-1",
   csrf: "session-csrf-token-bbbbbbbbbbbbbbbbbbbb",
   approveKeyHash: approveKeyHash(AK),
 };
-/** A session from before 0.4.12: no approval key. */
 const OLD_SESSION = {
   key: "sess-key-0",
   csrf: "old-session-csrf-cccccccccccccccccc",
@@ -102,8 +85,6 @@ describe("approverAllowed: only a signed-in browser session", () => {
   });
 
   it("the cookie and CSRF token without the approval key (what a dev server on another localhost port could replay): refused", () => {
-    // Browsers send a localhost cookie to every localhost port, and GET
-    // /api/session gives the cookie's holder the CSRF token.
     const r = allowed(SIGNED_IN);
     expect(r.guard).toBe(true);
     expect(r.approver).toMatchObject({
@@ -146,7 +127,6 @@ describe("approverAllowed: only a signed-in browser session", () => {
       authorization: "Basic dXNlcjpwYXNz",
     });
     const g = checkRequest(r, ctx(), "acme", "Acme");
-    // Whether or not the guard lets it through, it can't approve.
     if (g.ok) expect(approverAllowed(r, g)).toMatchObject({ ok: false });
   });
 
@@ -238,12 +218,10 @@ describe("the queue", () => {
       decidedBy: "sess-key-1",
       result: { ok: true, said: "ran workspace_create" },
     });
-    // The same decision again (a double-click): the first answer, run once.
     expect(await q.decide(a.id, "allow", "sess-key-1")).toMatchObject({
       ok: true,
       approval: { state: "done", result: { ok: true } },
     });
-    // The other decision is refused and runs nothing.
     expect(await q.decide(a.id, "deny", "sess-key-1")).toMatchObject({
       ok: false,
       code: "already_decided",
@@ -308,7 +286,6 @@ describe("the queue", () => {
       q.decide(a.id, "allow", "s"),
     ]);
     expect(both.filter((d) => d.ok)).toHaveLength(2);
-    // The same answer; the second is marked a repeat (no second audit line).
     const { repeat, ...second } = both[1] as (typeof both)[1] & {
       repeat?: true;
     };
@@ -428,7 +405,6 @@ describe("the queue", () => {
     expect(q.get(a.id)?.summary).toBe("x");
     tick(2 * 60_000);
     q.pending();
-    // The whole record is gone; how it ended stays.
     expect(q.get(a.id)).toMatchObject({
       state: "denied",
       summary: "",

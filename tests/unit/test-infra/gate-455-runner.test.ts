@@ -1,12 +1,3 @@
-/**
- * Issue 455's live check must work as the bed calls it: expect(result)
- * with one argument (CONTRIBUTING.md, "Live checks"). On 11-18 every
- * clause of gate/455.mjs was an ERROR on the bed because its expect read
- * the setup state from a second argument the runner never passes. Here the
- * gate runs through tests/fixtures/gate-runner-like.mjs (the runner's own
- * call order) on a fake bed: a working Den passes the clauses it can judge,
- * and each broken part fails its clause.
- */
 import { describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
 import * as path from "path";
@@ -71,8 +62,6 @@ describe("gate/455.mjs as the bed runs it", () => {
     expect(row?.ok).toBe(false);
   });
 
-  // After 0.4.68: when nothing answers at Den's address, the command line
-  // (doctor) and the page (the Edge card) say "Not reachable yet".
   describe("nothing answers at Den's address", () => {
     const clause = (r: ReturnType<typeof runGate>) =>
       (r.rows ?? []).find((x) => /Not reachable yet/.test(x.clause));

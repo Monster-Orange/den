@@ -1,13 +1,3 @@
-/**
- * 0.4.44: the Hub links this install has had, so doctor can say when one
- * went missing. Every write of workspaces.yml notes the projects linked
- * then; only an unlink the person asked for (setHubProject(ws, null))
- * forgets one. A project that had a link, still exists, and has none now
- * lost it some other way: doctor warns.
- *
- * <state>/hub/links-seen.json: { "<ws>": { id, slug, at } }. Ids and slugs
- * only, no secrets.
- */
 import * as fs from "fs";
 import * as path from "path";
 import { getStateDir } from "../paths.js";
@@ -36,7 +26,6 @@ function write(v: Record<string, LinkSeen>): void {
   writeFileAtomic(f, JSON.stringify(v, null, 1) + "\n", { mode: 0o600 });
 }
 
-/** Note the projects linked in `workspaces` (best effort). */
 export function noteLinksSeen(
   workspaces: Record<string, { hub_project?: unknown } | undefined>,
 ): void {
@@ -55,11 +44,10 @@ export function noteLinksSeen(
     }
     if (changed) write(seen);
   } catch {
-    /* best effort */
+    /* empty */
   }
 }
 
-/** The person unlinked `ws`: no warning for it. */
 export function forgetLinkSeen(ws: string): void {
   try {
     const seen = readLinksSeen();
@@ -67,13 +55,10 @@ export function forgetLinkSeen(ws: string): void {
     delete seen[ws];
     write(seen);
   } catch {
-    /* best effort */
+    /* empty */
   }
 }
 
-/**
- * Projects that had a Hub link and, still here, have none: [{ws, was}].
- */
 export function lostHubLinks(
   workspaces: Record<string, { hub_project?: unknown } | undefined>,
 ): { ws: string; was: LinkSeen }[] {

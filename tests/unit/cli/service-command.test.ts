@@ -1,8 +1,3 @@
-/**
- * `<cli> service install|status|print|uninstall`: the web UI's launchd
- * service, over Den's service/install.sh. The runner is injected, so nothing
- * here calls launchctl or bash.
- */
 import { afterAll, afterEach, describe, expect, it } from "@jest/globals";
 import * as http from "http";
 import type { AddressInfo } from "net";
@@ -26,7 +21,6 @@ import {
 
 const DIST = "/src/acme-dev";
 const HOME = "/home/someone";
-// Install writes the host job file here: a temp dir, never a real one.
 const STATE = fs.mkdtempSync(path.join(os.tmpdir(), "den-svc-state-"));
 afterAll(() => fs.rmSync(STATE, { recursive: true, force: true }));
 
@@ -80,17 +74,11 @@ function harness(
     code?: number;
     web?: unknown;
     ready?: boolean;
-    /** The poller finds another distribution's server: who it is. */
     foreign?: string;
-    /** What answers on the port, for --plan and status. */
     identity?: ServerIdentity;
-    /** What answers, call by call (then `identity`). */
     identities?: ServerIdentity[];
-    /** D18: the job installed for the label. */
     job?: ServiceJob | null;
-    /** D26: the job's pid. */
     jobPid?: number | null;
-    /** D26: whether a plain server stops. */
     stops?: boolean;
   } = {},
 ) {
@@ -152,15 +140,12 @@ describe("cmdService", () => {
             DEN_ROOT: DIST,
             DEN_SERVICE_LABEL: "com.acme.den",
             DEN_SERVICE_LOGS: "/var/log/acme",
-            // D18: the mode, and Den's node copy for the session host.
             ...(sub === "install" || sub === "print"
               ? {
-                  // Issue 163: a new install is always (0.4.63).
                   DEN_SERVICE_MODE: "always",
                   DEN_SERVICE_HOST_EXE: `${STATE}/bin/den-sessions-host`,
                 }
               : {}),
-            // install: the CLI, not the script, says when it is running.
             ...(sub === "install"
               ? { DEN_SERVICE_READY_CHECK: "external" }
               : {}),
@@ -255,7 +240,6 @@ describe("waitForServerInfo", () => {
 
   const OWN = { root: DIST, product: "den" };
 
-  /** A web server that answers with an empty body `empty` times first. */
   async function stub(
     empty: number,
     root: string = DIST,
@@ -299,7 +283,6 @@ describe("service install --plan", () => {
       identity: { kind: "ours", version: "0.2.6", pid: 41 },
     });
     expect(await cmdService(["install", "--plan"], h.deps)).toBe(0);
-    // Only the read-only print: no install, so no launchctl, no plist file.
     expect(h.calls.map((c) => c.args[1])).toEqual(["print", "print-host"]);
     expect(h.calls[0].env.DEN_SERVICE_READY_CHECK).toBeUndefined();
     expect(h.polls).toEqual([]);
@@ -308,7 +291,6 @@ describe("service install --plan", () => {
     expect(out).toMatch(/read-only: nothing is written or loaded/);
     expect(out).toMatch(/label: +com\.acme\.den/);
     expect(out).toMatch(
-      // Issue 163: a new install is always (LaunchDaemons).
       /plist: +\/Library\/LaunchDaemons\/com\.acme\.den\.plist/,
     );
     expect(out).toMatch(/logs: +\/var\/log\/acme\/web\.log/);
@@ -373,11 +355,9 @@ describe("service install --plan", () => {
     expect(await cmdService(["install"], plain.deps)).toBe(0);
     const h = harness();
     expect(await cmdService(["install", "--no-open"], h.deps)).toBe(0);
-    // The same install as without it: no browser, nothing else run.
     expect(h.calls).toEqual(plain.calls);
     expect(h.calls.map((c) => c.cmd)).not.toContain("open");
     expect(h.calls.some((c) => c.args.includes("--no-open"))).toBe(false);
-    // With --plan and --mode too.
     const p = harness();
     expect(
       await cmdService(
@@ -536,7 +516,6 @@ describe("D26: running means the job's own process", () => {
   });
 
   it("an answer from a pid that isn't the job's is not 'running'", async () => {
-    // The job crash-loops (no pid): the old process still answers.
     const h = harness({
       job,
       jobPid: null,
@@ -576,11 +555,6 @@ describe("D26: running means the job's own process", () => {
   });
 });
 
-/**
- * Issue 163: which mode `service install` uses. An explicit --mode, then
- * the Setting (agents.keep_running_after_logout, when set), then the mode
- * already installed, then always (a new install, 0.4.63).
- */
 describe("keep running after logout: the mode install uses", () => {
   const always: ServiceJob = {
     state: "loaded",

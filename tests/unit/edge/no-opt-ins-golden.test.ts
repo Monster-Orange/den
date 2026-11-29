@@ -1,9 +1,3 @@
-/**
- * With no edge opt-ins set, the edge renders exactly what it rendered before
- * the opt-ins existed: its own certificate and redirect, no Docker labels,
- * no mounts or extra networks or args. The golden file is the pre-opt-in
- * engine's own output for the same config; regenerate it only on purpose.
- */
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -28,7 +22,6 @@ const golden = withoutDashboard(
   ) as Record<string, unknown>,
 );
 
-// The opt-ins at their defaults (what readEdgeConfig gives when none is set).
 const defaults = {
   tls: { strategy: "mkcert", ca: null },
   tlsFrom: "explicit",
@@ -72,8 +65,6 @@ describe("edge with no opt-ins", () => {
   });
 });
 
-// Dotted routes (`app.shop`) add their zone's wildcard; rendered by den
-// 50d9b0a's own code for this config.
 const dotted = withoutDashboard(
   JSON.parse(
     fs.readFileSync(

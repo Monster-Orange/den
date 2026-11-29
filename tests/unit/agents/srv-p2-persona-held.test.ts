@@ -1,10 +1,3 @@
-/**
- * SRV-P2 (0.4.48): agents ask to add or change a persona (persona_create,
- * persona_update), held for the person's Allow. The check says what the
- * Allow writes, the instructions in full; the run is the Personas page's
- * own write. Only a local persona changes; a built-in or a distribution's
- * is refused before anything waits. Invented names only.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -51,7 +44,6 @@ describe("SRV-P2: persona_create", () => {
     expect(review).toMatch(
       /Read the changed copy\.\nReport tone and typo problems\./,
     );
-    // Nothing is written by the check.
     expect(
       fs.existsSync(path.join(r.stateDir, "personas", "copy-checker.md")),
     ).toBe(false);
@@ -120,7 +112,6 @@ describe("SRV-P2: persona_update", () => {
   });
 });
 
-/** north has notes (first) and shop; south has none. */
 async function repoRig(): Promise<Rig> {
   let wsDir: (ws: string) => string = () => "";
   const r = await rig({
@@ -174,7 +165,6 @@ describe("SRV-P2 + PSN-1: a project's agent writes its project's personas", () =
     expect(
       listPersonas(d, "north").find((p) => p.id === "copy-checker")?.origin,
     ).toBe("project");
-    // Not this machine's own: nothing under the state dir.
     expect(
       fs.existsSync(path.join(r.stateDir, "personas", "copy-checker.md")),
     ).toBe(false);

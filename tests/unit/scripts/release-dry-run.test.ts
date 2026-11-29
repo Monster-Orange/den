@@ -1,19 +1,3 @@
-/**
- * Issue 615: the release dry run on every dev tag (scripts/release-dry-run.mjs).
- * Three releases failed only in the release run, after their candidate had
- * passed: a test that depended on the release commit's version bumps.
- *
- *   plan <tag>   which versions the release will carry: Den's without
- *                `-dev.N`, and the kit's (packages/den-ui), decided at the
- *                dev tag. A kit changed since the version npm has, with that
- *                version unchanged, fails: the candidate bumps it, never the
- *                release commit.
- *   apply <den> <kit> <date>
- *                the release commit's edits, in the runner only: the
- *                versions, and the changelog entry's date.
- *
- * A temp git repo and an `npm` shim first on PATH: no network, no real npm.
- */
 import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
 import * as fs from "fs";
@@ -27,8 +11,6 @@ const KIT = "@scope-x/kit";
 let repo: string;
 let bin: string;
 
-// The shim reads what npm "has" from $NPM_FAKE: lines "<name>@<version> <gitHead>",
-// "<name> missing" (the package isn't on npm), or "down" (the registry errors).
 const NPM_SHIM = `#!/bin/bash
 spec="$2"; field="$3"
 if grep -qx down "$NPM_FAKE"; then echo "npm error code ETIMEDOUT" >&2; exit 1; fi
@@ -114,7 +96,6 @@ const distJson = (den: string): string =>
 const CHANGELOG = (den: string, when: string): string =>
   `# Changelog\n\nIntro.\n\n## [${den}] - ${when}\n\n### Fixed\n\n- a fix\n\n## [0.0.1] - 2020-01-01\n\n- old\n`;
 
-/** A candidate: Den at <den>, the kit at <kit>, committed. */
 function candidate(den: string, kit: string, lockKit = kit): string {
   write("package.json", pkgJson(DEN, den));
   write("package-lock.json", lockJson(den, lockKit));
@@ -137,7 +118,6 @@ const run = (...args: string[]) =>
     encoding: "utf8",
   });
 
-/** The plan's GITHUB_OUTPUT lines, as a map. */
 const outputs = (stdout: string): Record<string, string> =>
   Object.fromEntries(
     stdout
@@ -247,7 +227,6 @@ describe("release-dry-run.mjs plan", () => {
 });
 
 describe("release-dry-run.mjs plan: the kit against next/queue (issue 1508)", () => {
-  /** next/queue: a branch from the candidate with these kit files. */
   const queue = (name: string, kitJs: string, kit = "0.5.0") => {
     const back = git("rev-parse", "HEAD");
     git("checkout", "-q", "-b", name);

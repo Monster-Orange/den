@@ -1,31 +1,3 @@
-/**
- * Date-times for people: in the person's own time zone, never UTC.
- *
- * The data keeps ISO-8601 UTC; what a person reads is local. Framework-free
- * and pure: formatTime runs in Node as well as in a page (it touches
- * document or navigator only when they exist).
- *
- *   formatTime(iso, opts?) → the text ("Nov 15, 4:32 PM"); "" for a
- *     missing or invalid stamp.
- *   timeHtml(iso, opts?) → '<time datetime="ISO-UTC" title="full local
- *     date-time with zone name" data-den-time="style">text</time>'.
- *   upgradeTimes(root = document) → every time[datetime][data-den-time]
- *     under root drawn again (after the zone changes).
- *   setTimeZone(zone | null) → the zone pick; null is the browser's.
- *
- *   opts.style   "datetime" (the default), "date", "time" or "relative"
- *                ("3 min ago"; its title is the local absolute time).
- *   opts.seconds true: the seconds too.
- *   opts.zone    an IANA zone. Else <html data-den-tz> (a page), else
- *                setTimeZone's value, else the browser's (or process's).
- *   opts.locale  else <html lang> (in the browser's variant of it), else
- *                the browser's. upgradeTimes uses the nearest [lang] around
- *                each <time> first.
- *   opts.now     ms or ISO: "now" for relative and the year rule (tests,
- *                server use).
- *
- * The year shows only when it isn't the current year in that zone.
- */
 
 const STYLES = ["datetime", "date", "time", "relative"];
 
@@ -34,7 +6,6 @@ let picked = null;
 const hasDoc = () =>
   typeof document !== "undefined" && !!document.documentElement;
 
-/** The browser's (or process's) own zone. */
 export function browserTimeZone() {
   try {
     return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
@@ -43,7 +14,6 @@ export function browserTimeZone() {
   }
 }
 
-/** Every IANA zone this runtime knows, or [] when it can't list them. */
 export function timeZones() {
   try {
     return typeof Intl.supportedValuesOf === "function"
@@ -54,7 +24,6 @@ export function timeZones() {
   }
 }
 
-/** True when `zone` is a zone this runtime can format in. */
 export function isTimeZone(zone) {
   if (typeof zone !== "string" || !zone) return false;
   try {
@@ -65,10 +34,6 @@ export function isTimeZone(zone) {
   }
 }
 
-/**
- * The zone pick: an IANA zone, or null for the browser's. On a page it is
- * also <html data-den-tz>, so the attribute is the one source there.
- */
 export function setTimeZone(zone) {
   picked = isTimeZone(zone) ? zone : null;
   if (hasDoc()) {
@@ -78,7 +43,6 @@ export function setTimeZone(zone) {
   }
 }
 
-/** The zone a stamp is drawn in. */
 export function currentTimeZone(zone) {
   if (isTimeZone(zone)) return zone;
   if (hasDoc()) {
@@ -88,16 +52,11 @@ export function currentTimeZone(zone) {
   return picked ?? browserTimeZone();
 }
 
-/**
- * The page's language, in the browser's own variant of it when they share
- * a language ("en" with an en-GB browser reads en-GB: its 24-hour clock).
- */
 function currentLocale(locale) {
   if (locale) return locale;
   return localeOf(hasDoc() ? document.documentElement.lang : "");
 }
 
-/** A lang attribute's value as a locale, in the browser's variant of it. */
 function localeOf(lang) {
   const nav =
     typeof navigator !== "undefined" && navigator.language
@@ -108,7 +67,6 @@ function localeOf(lang) {
   return lang;
 }
 
-/** A Date for an ISO string, ms or Date; null when it isn't one. */
 function toDate(v) {
   if (v === null || v === undefined || v === "") return null;
   const d = v instanceof Date ? new Date(v.getTime()) : new Date(v);
@@ -143,7 +101,6 @@ function absolute(d, style, o) {
   return fmt(o.locale, f).format(d);
 }
 
-/** The full local date-time with the zone's name: a title. */
 function full(d, o) {
   return fmt(o.locale, {
     timeZone: o.zone,
@@ -193,7 +150,6 @@ function resolve(opts) {
   };
 }
 
-/** The text a person reads for `iso`; "" when it isn't a date-time. */
 export function formatTime(iso, opts) {
   const d = toDate(iso);
   if (!d) return "";
@@ -201,7 +157,6 @@ export function formatTime(iso, opts) {
   return o.style === "relative" ? relative(d, o) : absolute(d, o.style, o);
 }
 
-/** The full local date-time with its zone's name, for a title. */
 export function formatTitle(iso, opts) {
   const d = toDate(iso);
   return d ? full(d, resolve(opts)) : "";
@@ -216,7 +171,6 @@ const ESC = {
 };
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ESC[c]);
 
-/** A <time> element's HTML for `iso`; "" when it isn't a date-time. */
 export function timeHtml(iso, opts) {
   const d = toDate(iso);
   if (!d) return "";
@@ -229,7 +183,6 @@ export function timeHtml(iso, opts) {
   );
 }
 
-/** Draws every time[datetime][data-den-time] under `root` again. */
 export function upgradeTimes(root) {
   const r = root || (hasDoc() ? document : null);
   if (!r || typeof r.querySelectorAll !== "function") return;
@@ -239,9 +192,6 @@ export function upgradeTimes(root) {
       style: el.getAttribute("data-den-time"),
       seconds: el.hasAttribute("data-den-seconds"),
     };
-    // The language of the part the time sits in (a row still in English
-    // on a translated page reads in English), then the page's, then the
-    // browser's.
     const near = typeof el.closest === "function" ? el.closest("[lang]") : null;
     const page = hasDoc() ? document.documentElement : null;
     if (near && near !== page)

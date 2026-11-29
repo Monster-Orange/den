@@ -1,12 +1,3 @@
-/**
- * Issue 1036: a run whose node_modules no longer matches package-lock.json
- * (a checkout installed weeks ago, or a worktree that borrows another's)
- * failed far from the cause: agent create answered 503 because the
- * optional @lydell/node-pty was missing, axe-core and @codemirror were
- * "not found", and the bell tests counted rows that were never there.
- * Jest's global setup now stops the run first and says which packages
- * drifted and to run `npm ci`.
- */
 import { afterEach, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -26,7 +17,6 @@ afterEach(() => {
     fs.rmSync(d, { recursive: true, force: true });
 });
 
-/** A repo with a package.json, its lock, and what is installed. */
 function repo(o: {
   deps?: Record<string, string>;
   dev?: Record<string, string>;

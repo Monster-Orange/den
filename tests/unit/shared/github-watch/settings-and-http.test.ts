@@ -1,8 +1,3 @@
-/**
- * The shared GitHub watcher's Settings (user.yml github.*, a person's only)
- * and how Den reads GitHub's answer with its headers (`gh api -i`). No
- * network.
- */
 import { describe, expect, it } from "@jest/globals";
 import { githubWatchSettings } from "../../../../src/shared/github-watch/settings.js";
 import { parseGhInclude } from "../../../../src/shared/github-watch/gh-http.js";

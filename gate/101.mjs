@@ -1,6 +1,4 @@
 /* eslint-env browser */
-// Live check for #101: the bell opens on "Needs you", and a question goes to the project's lead.
-// Bed stub agents only, made as gate-101-* and removed in teardown. Answering is a person's act and is not run.
 export const issue = 101;
 export const clauses = [
   'things waiting on a person show first in the bell ("Needs you", then "Earlier")',
@@ -13,7 +11,6 @@ const LEAD = "gate-101-lead";
 const ASK = "gate-101-ask";
 const IDS = [ASK, LEAD, WAIT];
 
-// A finished item (an ask the lead took) is in Updates, not the groups.
 const items = (n, id) =>
   [...(n.groups || []), ...(n.updates?.groups || [])]
     .flatMap((g) => g.subjects || [])
@@ -22,7 +19,6 @@ const items = (n, id) =>
 
 export async function setup(ctx) {
   const s = {};
-  // Finished items are off in the bell by default: on for this check, the person's value back in teardown.
   s.bellKindsWas = (await ctx.api("/api/settings"))?.bell_kinds ?? null;
   await ctx.api("/api/settings", {
     method: "POST",
@@ -31,7 +27,6 @@ export async function setup(ctx) {
       bell_kinds: { ...(s.bellKindsWas || {}), finished: true },
     }),
   });
-  // A permission prompt always goes to the person (never to a lead).
   const w = ctx.agent(WAIT);
   w.start("tester");
   s.waitRunMs = await w.running(20000);
@@ -42,7 +37,6 @@ export async function setup(ctx) {
     10000,
   );
 
-  // Lead routing: a running orchestrator in the project, then another agent asks.
   const lead = ctx.agent(LEAD);
   s.leadStart = lead.start("orchestrator").code;
   s.leadRunMs = await lead.running(20000);
@@ -66,7 +60,6 @@ export async function setup(ctx) {
 export async function run(ctx, s) {
   const tag = `${ctx.browser}-${ctx.width}`;
   await ctx.goto(ctx.page, "/agents");
-  // Bell rows exist only while the panel is open (bell.js): open it, read, close.
   await ctx.page.click("#den-bell").catch(() => {});
   await ctx.page
     .waitForSelector(".den-bell-row", { timeout: 5000 })

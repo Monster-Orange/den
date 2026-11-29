@@ -1,22 +1,3 @@
-/**
- * Theme routes (GET only):
- *
- *   /theme.css            the active theme as CSS custom properties, both
- *                         modes (see theme-runtime.ts renderThemeCss)
- *   /theme/<id>/<file>    a file the theme's validated manifest names (its
- *                         mark .svg, its .woff2 fonts), nothing else
- *   /theme-favicon/<id>?mode=light|dark&v=<version>-<hash>
- *                         theme <id>'s browser-tab icon in that mode (its
- *                         `favicon`, else its mark's file, the dark variant
- *                         in dark mode, else Den's own icon); `v` only makes
- *                         the URL change with the file. /theme-favicon with
- *                         no id is the active theme's, never cached.
- *   /api/themes           the installed themes, the active one (with its
- *                         favicon URLs per mode) and the org default (what
- *                         appearance.theme null draws)
- *
- * Collaborators are injectable for tests.
- */
 import { createHash } from "crypto";
 import * as fs from "fs";
 import * as http from "http";
@@ -39,12 +20,9 @@ import {
 
 export interface ThemeRouteDeps {
   roots: () => ThemeRoots;
-  /** The user's appearance prefs (user.yml). */
   prefs: () => AppearancePrefs;
-  /** The org config's `theme:`. */
   distributionTheme: () => string | null | undefined;
   warn: (line: string) => void;
-  /** Den's own tab icon (the kit's site/favicon.ico), for a theme with a text mark. */
   denFavicon?: string;
 }
 
@@ -55,10 +33,6 @@ function denFaviconPath(deps: ThemeRouteDeps): string {
   );
 }
 
-/**
- * The file and type theme `id` shows in the browser tab in `mode`: a file
- * its manifest names (themeAsset's rule), else Den's own icon.
- */
 function faviconAsset(
   deps: ThemeRouteDeps,
   id: string,
@@ -71,7 +45,6 @@ function faviconAsset(
   return fs.existsSync(file) ? { file, type: "image/x-icon" } : null;
 }
 
-/** /theme-favicon/<id>?mode=<mode>&v=<version>-<content hash>. */
 function faviconUrl(
   deps: ThemeRouteDeps,
   a: ActiveTheme,
@@ -86,7 +59,6 @@ function faviconUrl(
   return `/theme-favicon/${a.id}?mode=${mode}&v=${encodeURIComponent(`${a.theme.version}-${hash}`)}`;
 }
 
-/** The active theme for these deps (the user's, the distribution's, den). */
 export function activeTheme(deps: ThemeRouteDeps): ActiveTheme | null {
   let prefs: AppearancePrefs = { theme: null, mode: "system" };
   let dist: string | null | undefined = null;
@@ -107,16 +79,12 @@ export function activeTheme(deps: ThemeRouteDeps): ActiveTheme | null {
   );
 }
 
-/**
- * The org default: the theme drawn when you have chosen none (the org
- * config's `brand.theme` if it is installed and valid, else den).
- */
 export function orgDefaultTheme(deps: ThemeRouteDeps): ActiveTheme | null {
   let dist: string | null | undefined = null;
   try {
     dist = deps.distributionTheme();
   } catch {
-    /* warned by activeTheme */
+    /* empty */
   }
   return resolveActiveTheme(
     deps.roots(),
@@ -139,7 +107,6 @@ function markOf(a: ActiveTheme) {
   };
 }
 
-/** Handles the routes above; false when `pathname` is not one of them. */
 export function handleThemeRoutes(
   req: http.IncomingMessage,
   res: http.ServerResponse,
@@ -182,7 +149,6 @@ export function handleThemeRoutes(
     const headers: Record<string, string> = {
       "Content-Type": asset.type,
       "X-Content-Type-Options": "nosniff",
-      // The versioned URL names the file; the bare one follows your choice.
       "Cache-Control": pathname === "/theme-favicon" ? "no-store" : "no-cache",
     };
     if (asset.type === "image/svg+xml")
@@ -197,7 +163,6 @@ export function handleThemeRoutes(
     const a = activeTheme(deps);
     res.writeHead(200, {
       "Content-Type": "text/css; charset=utf-8",
-      // The theme follows the user's choice: never serve yesterday's.
       "Cache-Control": "no-store",
     });
     res.end(a ? renderThemeCss(a.id, a.theme) : "/* no valid theme */\n");
@@ -210,11 +175,10 @@ export function handleThemeRoutes(
     try {
       prefs = deps.prefs();
     } catch {
-      /* warned by activeTheme */
+      /* empty */
     }
     const org = orgDefaultTheme(deps);
     sendJson(res, {
-      // What "Org default" in the Theme menu means: appearance.theme null.
       org_default: org ? { id: org.id, name: org.theme.name } : null,
       active: a
         ? {
@@ -225,8 +189,6 @@ export function handleThemeRoutes(
             chosen_by: a.chosenBy,
             default_mode: a.theme.default_mode ?? "dark",
             mark: markOf(a),
-            // The tab icon per mode: the shell sets the one for the mode
-            // it draws in (appearance.js).
             favicon: {
               light: faviconUrl(deps, a, "light"),
               dark: faviconUrl(deps, a, "dark"),
@@ -246,9 +208,6 @@ export function handleThemeRoutes(
     return true;
   }
 
-  // /theme/<id>/<file…>. Each segment is decoded and must be a plain name:
-  // an encoded slash, dot segment or NUL never reaches the lookup, which in
-  // turn only matches the exact paths the manifest names.
   const [id, ...segs] = pathname.slice("/theme/".length).split("/");
   let rel: string;
   try {
@@ -276,7 +235,6 @@ export function handleThemeRoutes(
     "X-Content-Type-Options": "nosniff",
     "Cache-Control": "no-cache",
   };
-  // Opened directly, an SVG is a document: let it run nothing, fetch nothing.
   if (asset.type === "image/svg+xml")
     headers["Content-Security-Policy"] =
       "default-src 'none'; style-src 'unsafe-inline'";

@@ -1,12 +1,3 @@
-/**
- * Issue 227: a person's restart from the page (POST /api/web/restart: the
- * update pill's Reload, Restart Den in the menu or in Settings) writes one
- * audit row, as an agent's held restart does: who (the credential's
- * person), when, and from which page action. An action the page doesn't
- * name is "the page", never the caller's own words.
- *
- * A temp audit file; nothing restarts.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";

@@ -1,10 +1,3 @@
-/**
- * Issue 1215: a project is the test install fixture person's own only when
- * its record carries `fixture_made: true`, which only the server's fixture
- * create writes (createWorkspace's fixtureMade option). A config passed in
- * never carries it through, and a blueprint seed over an existing record
- * strips it. Real fs in a temp DEN_ROOT, nothing mocked.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -73,7 +66,6 @@ describe("the fixture person's marker on a project (issue 1215)", () => {
     seed.seedBlueprintWorkspaces();
     const demo = disk().workspaces.demo;
     expect(demo).not.toHaveProperty("fixture_made");
-    // Its other keys stay, as a seed keeps them.
     expect(demo.editor).toBe("code");
   });
 });

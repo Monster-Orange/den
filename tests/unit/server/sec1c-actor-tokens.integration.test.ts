@@ -1,20 +1,3 @@
-/**
- * SEC-1c (SEC-1 spec §5, §7) on the real server: an agent started from the
- * page gets an actor token; the server resolves the actor from it (the
- * audit shows agent:<id>, never what a header claims); and the token
- * can't open another session's io, mint tokens, manage web.secret or pass
- * the lock (R8). Stop revokes it.
- *
- * Also SEC-1 §6b.2: the GETs that stream a run stay mutating (not
- * shell-grade) only because each takes the id of a declared command; each
- * is shown refusing an undeclared one, or a command string, argv or path
- * taken from the request.
- *
- * The demo distribution (acme; workspaces north and south), a session host
- * in this process with a scripted PTY (nothing really runs), a `claude`
- * shim that must never run, and a passwordless `sudo` shim (the lock reads
- * open for a person). No token is printed: a failure shows `<token>`.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
 import * as fs from "fs";
@@ -50,9 +33,6 @@ async function call(
   headers: Record<string, string> = {},
   body?: unknown,
 ): Promise<Reply> {
-  // A fresh connection per call (agent: false, Connection: close): a
-  // kept-alive socket the server closed while a slow step left it idle
-  // fails on reuse, and retrying a POST (the rotate) isn't safe.
   const payload = body === undefined ? undefined : JSON.stringify(body);
   const r = await new Promise<{ status: number; text: () => Promise<string> }>(
     (resolve, reject) => {
@@ -92,7 +72,7 @@ async function call(
   try {
     json = JSON.parse(text) as Record<string, unknown>;
   } catch {
-    /* a stream or a page */
+    /* empty */
   }
   return { status: r.status, body: text, json };
 }
@@ -106,7 +86,6 @@ const activity = async () =>
     unknown
   >[];
 
-/** A WebSocket upgrade's status (the server answers and closes). */
 function upgrade(p: string, headers: Record<string, string>): Promise<number> {
   return new Promise((resolve, reject) => {
     const req = http.request({
@@ -212,13 +191,11 @@ describe("the audit actor comes from the credential", () => {
       claimed: { agent: "agent:planner" },
     });
     expect(e).not.toHaveProperty("agent");
-    // The principal is the person the session proves, never the claim.
     expect(String(e.principal ?? "")).not.toMatch(/^agent:/);
   });
 });
 
 describe("what an agent's token can't do (403 agent_forbidden)", () => {
-  // Issue 1215: the fixture person's project acts open nothing to agents.
   it.each([
     ["POST", "/api/workspaces/create", { name: "agent-1215" }],
     ["POST", "/api/workspaces", { name: "default", action: "activate" }],
@@ -235,8 +212,6 @@ describe("what an agent's token can't do (403 agent_forbidden)", () => {
     const other = await call("GET", "/api/sessions/someone-else/io", agent());
     expect([other.status, other.json.code]).toEqual([403, "agent_forbidden"]);
     expect(await upgrade("/api/sessions/someone-else/io", agent())).toBe(403);
-    // Its own: past the checks. The io is a WebSocket (AG-4a-term): a
-    // plain GET is 426, an upgrade opens it (101).
     const own = await call("GET", `/api/sessions/${sessionId}/io`, agent());
     expect([own.status, own.json.code]).toEqual([426, "upgrade_required"]);
     expect(
@@ -259,7 +234,6 @@ describe("what an agent's token can't do (403 agent_forbidden)", () => {
       {},
     );
     expect([r.status, r.json.code]).toEqual([403, "agent_forbidden"]);
-    // A signed-in page without its CSRF token.
     const page = await signedIn(s.stateDir, s.base);
     const c = await call(
       "POST",
@@ -308,7 +282,6 @@ describe("what an agent's token can't do (403 agent_forbidden)", () => {
       const r = await call(m, p, agent(), m === "POST" ? {} : undefined);
       expect([p, r.status]).toEqual([p, 403]);
     }
-    // And /api/session hands it no browser CSRF token.
     const sess = await call("GET", "/api/session", agent());
     expect(sess.json.csrf).toBeNull();
   });
@@ -321,7 +294,6 @@ describe("what an agent's token can't do (403 agent_forbidden)", () => {
       const r = await call("POST", p, agent(), { password: "x" });
       expect([p, r.status, r.json.code]).toEqual([p, 403, "agent_forbidden"]);
     }
-    // A person sees it open (the sudo shim is passwordless); the agent shut.
     const asPerson = (await call("GET", "/api/sudo-password/status", person()))
       .json;
     const asAgent = (await call("GET", "/api/sudo-password/status", agent()))
@@ -439,8 +411,6 @@ describe("the stdio MCP server Den starts for an agent (item 5: --actor)", () =>
     expect(r.status).toBe(1);
     expect(r.stdout).toMatch(/scoped to project "north"/);
     expect(`${r.stdout}${r.stderr}`.includes(token)).toBe(false);
-    // The audit line (the server log the /logs page shows): the token's
-    // agent, verified (no "(unverified)"). The server's output may lag.
     let line: string | undefined;
     for (let i = 0; i < 50 && !line; i++) {
       line = s
@@ -465,7 +435,6 @@ describe("the stdio MCP server Den starts for an agent (item 5: --actor)", () =>
 
 describe("the stdio MCP server's startup line (SEC-1 §6c.3)", () => {
   const ENGINE = path.resolve(__dirname, "../../..");
-  /** `mcp --workspace north --actor agent:planner` over stdio, stdin closed at once. */
   const stdio = (env: Record<string, string>) =>
     spawnSync(
       path.join(ENGINE, "node_modules", ".bin", "tsx"),
@@ -532,7 +501,6 @@ describe("`web logout --all` revokes every agent token (SEC-1 §6c.2)", () => {
     expect(String(after.json.error)).toMatch(
       /restart or resume the agent to get a new one/,
     );
-    // The record is kept (revoked), hashed only: never the token.
     const file = fs.readFileSync(
       path.join(s.stateDir, "actor-tokens.json"),
       "utf-8",
@@ -544,7 +512,6 @@ describe("`web logout --all` revokes every agent token (SEC-1 §6c.2)", () => {
 
 describe("stop revokes the token", () => {
   it("after `Stop`, the token is refused (401)", async () => {
-    // The scripted runtime ends on TERM; stop answers once it has (0.4.8).
     const p = s.made[0];
     const kill = p.kill.bind(p);
     p.kill = (sig: string) => {

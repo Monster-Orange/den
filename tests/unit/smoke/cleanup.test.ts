@@ -32,7 +32,6 @@ function fakeProc() {
   return proc;
 }
 
-/** Spawn waits for `close`; schedule success so `await acquireFixture` does not deadlock. */
 function mockSpawnAutoClose() {
   mockSpawn.mockImplementation(() => {
     const proc = fakeProc();

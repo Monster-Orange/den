@@ -1,11 +1,3 @@
-/**
- * Issue 352: removing a project's extra MCP server, or changing its url or
- * bearer reference, is a held write with Allow (project_mcp_remove,
- * project_mcp_update), always the person's own. Removing one takes it out
- * of the next agent start's --mcp-config; a new url reaches the next
- * start; neither runs before the Allow. The bearer stays a secrets.refs
- * name. Invented names and values only.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as http from "http";
@@ -52,7 +44,6 @@ afterEach(async () => {
   await cleanupRigs();
 });
 
-/** A rig whose project north has tracker (with a bearer) and wiki. */
 async function withStore(): Promise<{
   r: Rig;
   saved: Record<string, ProjectMcpServer[]>;
@@ -73,7 +64,6 @@ async function withStore(): Promise<{
   return { r, saved };
 }
 
-/** The MCP config project north's next agent starts with. */
 async function nextStart(
   r: Rig,
 ): Promise<Record<string, { url?: string; headersHelper?: string }>> {
@@ -324,8 +314,6 @@ describe("issue 352: neither runs before the person's Allow", () => {
       project: "north",
       name: "wiki",
     });
-    // Issue 335's add, through the same queue: the Allow re-checks the
-    // args as they were stored.
     const add = await ask("project_mcp_add", {
       project: "north",
       name: "docs",

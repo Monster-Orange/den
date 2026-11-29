@@ -99,7 +99,7 @@ describe("the tab count shares one list for a moment (every tab polls every 5 s)
     t += 1500;
     await Promise.all([needsYouShared(deps, now), needsYouShared(deps, now)]);
     expect(lists).toBe(1);
-    t += 600; // 2.1 s after the first list
+    t += 600;
     await needsYouShared(deps, now);
     expect(lists).toBe(2);
   });

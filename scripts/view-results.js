@@ -1,8 +1,4 @@
 #!/usr/bin/env node
-/**
- * View JSONL test results
- * Shows summary, trends, and flaky tests
- */
 
 import fs from "fs";
 import path from "path";
@@ -11,7 +7,6 @@ import { fileURLToPath } from "url";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const RESULTS_DIR = path.join(__dirname, "../results");
 
-// Read all JSONL files
 function readResults(pillar, environment, days = 7) {
   const filename = path.join(RESULTS_DIR, `${pillar}-${environment}.jsonl`);
 
@@ -33,7 +28,6 @@ function readResults(pillar, environment, days = 7) {
     .filter((result) => new Date(result.timestamp) > cutoffDate);
 }
 
-// Calculate summary stats
 function calculateStats(results) {
   const total = results.length;
   const passed = results.filter((r) => r.status === "passed").length;
@@ -52,7 +46,6 @@ function calculateStats(results) {
   };
 }
 
-// Find flaky tests (tests that sometimes pass, sometimes fail)
 function findFlakyTests(results) {
   const testResults = {};
 
@@ -75,11 +68,10 @@ function findFlakyTests(results) {
     .sort((a, b) => parseFloat(a.passRate) - parseFloat(b.passRate));
 }
 
-// Performance trends
 function getPerformanceTrends(results, testName) {
   return results
     .filter((r) => r.test === testName)
-    .slice(-10) // Last 10 runs
+    .slice(-10)
     .map((r) => ({
       timestamp: new Date(r.timestamp).toLocaleString(),
       duration: r.duration,
@@ -87,7 +79,6 @@ function getPerformanceTrends(results, testName) {
     }));
 }
 
-// Main
 const command = process.argv[2] || "summary";
 const pillar = process.argv[3] || "synthetic";
 const environment = process.argv[4] || "local";
@@ -109,7 +100,6 @@ if (command === "summary") {
   console.log(`⏭️  Skipped:     ${stats.skipped}`);
   console.log(`⏱️  Avg Duration: ${stats.avgDuration.toFixed(0)}ms\n`);
 
-  // Recent failures
   const recentFailures = results.filter((r) => r.status === "failed").slice(-5);
   if (recentFailures.length > 0) {
     console.log("Recent Failures:");

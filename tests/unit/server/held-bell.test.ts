@@ -1,11 +1,3 @@
-/**
- * Issue 142, clause 4: a held write waiting on the person's Allow counts in
- * the bell. Every pending held write is one "decision" item (it needs the
- * person), whoever asked; Den's own update ask already has its item, so it
- * never gets a second. The item goes once the request is no longer
- * pending (Allow, Deny, expiry, withdrawn, or a restart that ended it).
- * Invented names only.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -63,7 +55,6 @@ describe("syncHeldBell", () => {
       },
     });
     expect(items[0].link).toBe("/agents?project=north&agent=north-planner");
-    // It needs the person: in the badge, not under Updates.
     const v = bellView(s.list(), { off: [], foldDays: 7 } as never);
     expect(v.recent.map((n) => n.subject)).toContain(
       "record:held-aaaaaaaaaaaaaaaa",
@@ -127,10 +118,8 @@ describe("syncHeldBell", () => {
   it("after a restart (the queue is empty, the store is on disk): never two, and the stale one goes", () => {
     const dir = tmp();
     syncHeldBell(new NotificationStore(dir), [held("gggggggggggggggg")], {});
-    // The same request still pending after a restart: still one item.
     syncHeldBell(new NotificationStore(dir), [held("gggggggggggggggg")], {});
     expect(heldItems(new NotificationStore(dir))).toHaveLength(1);
-    // The restart ended it (the queue lives in memory): the item goes.
     syncHeldBell(new NotificationStore(dir), [], {});
     expect(heldItems(new NotificationStore(dir))).toEqual([]);
   });

@@ -1,29 +1,3 @@
-/**
- * The session-rotation metric (den#4), measured on a fixture by `<cli> usage
- * report`'s own numbers (report.ts weeklyMetrics):
- *
- *   long_session_context_k   the highest average context per call of any
- *                            main session (input, cache reads and writes,
- *                            over its calls), in thousands of tokens
- *   never_ending_reread_pct  the share of cache reads from main sessions
- *                            that compacted more often than the rotation
- *                            limit (agents.rotate.after_compactions, 3)
- *
- * The fixture models how a Claude Code session grows. A session is runs of
- * 40 calls between compactions. A run starts at a 40k baseline plus 40k for
- * each compaction before it (what the summaries and re-read files carry),
- * and each call adds 2k.
- *
- *   Before: 15 never-ending sessions (16 compactions each) and 127 that end
- *   within 3 compactions. The same shape as the field report: the long
- *   sessions average about 400k per call (field: 365–510k), and they hold
- *   about 59% of the re-reads (field: 59%).
- *   After: the same work, but each long session rotates after its third
- *   compaction and relaunches from its handoff at the baseline.
- *   Target: under 150k per call, and under 15% of re-reads.
- *
- * Invented transcripts only, written to a temp dir.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -60,7 +34,6 @@ beforeAll(() => {
 });
 afterAll(() => fs.rmSync(dir, { recursive: true, force: true }));
 
-/** A transcript of `runs` runs (runs - 1 compactions). */
 function session(runs: number): string {
   const f = path.join(dir, `s${++file}.jsonl`);
   const lines: string[] = [];
@@ -99,7 +72,6 @@ function session(runs: number): string {
   return f;
 }
 
-/** 16 compactions in one session, or rotated after each third. */
 const LONG_RUNS = 17;
 const LONG = 15;
 const SHORT = 127;
@@ -115,7 +87,6 @@ describe("session rotation's metric, on the fixture", () => {
   beforeAll(async () => {
     const short = Array.from({ length: SHORT }, () => session(4));
     const long = Array.from({ length: LONG }, () => session(LONG_RUNS));
-    // Rotated: a new conversation every 4 runs (after 3 compactions).
     const rotated: string[] = [];
     for (let i = 0; i < LONG; i++)
       for (let left = LONG_RUNS; left > 0; left -= 4)
@@ -137,7 +108,6 @@ describe("session rotation's metric, on the fixture", () => {
     expect(after.long_session_context_k).toBe(139);
     expect(after.never_ending_reread_pct).toBeLessThan(15);
     expect(after.never_ending_reread_pct).toBe(0);
-    // The same calls, fewer tokens re-read.
     expect(after.calls).toBe(before.calls);
     expect(after.cache_read_B).toBeLessThan(before.cache_read_B);
   });
@@ -160,7 +130,6 @@ describe("`usage agents` and session rotation", () => {
     try {
       const f = writeUsageFixture(root);
       const env = { HOME: root, CLAUDE_CONFIG_DIR: path.join(root, "claude") };
-      // agent-1 merged its pull request; agent-2 was relaunched once.
       launchRotation(agentFilesDir(f.stateDir, "agent-1"), token(1), 3);
       launchRotation(agentFilesDir(f.stateDir, "agent-2"), token(2), 3);
       writeRecord(f.stateDir, {
@@ -181,7 +150,6 @@ describe("`usage agents` and session rotation", () => {
           out: (l) => out.push(l),
           err: () => undefined,
           rotateAfter: () => ({ afterCompactions: 3 }),
-          // gh confirms agent-1's merge.
           prState: async () => "MERGED",
         });
       expect(await run(["agents", "--json"])).toBe(0);

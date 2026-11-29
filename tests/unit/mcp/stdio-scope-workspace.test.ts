@@ -1,12 +1,3 @@
-/**
- * A scoped stdio MCP server (`mcp --workspace north --actor agent:<id>`,
- * no grants) lists its workspace tools without a `workspace` parameter
- * (MCP-2.2), yet a call that names another workspace anyway is refused,
- * never answered about north. 0.4.28-dev.0's gate found the SDK dropped
- * the unlisted key, so `agent_helpers {workspace: "west"}` answered for
- * the agent's own workspace. Raw JSON-RPC over stdio against a stub web
- * server; invented names only.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import type { ChildProcess } from "child_process";
 import * as fs from "fs";
@@ -94,7 +85,7 @@ beforeAll(async () => {
         waiting.get(msg.id as number)?.(msg);
         waiting.delete(msg.id as number);
       } catch {
-        /* not a message */
+        /* empty */
       }
     }
   });

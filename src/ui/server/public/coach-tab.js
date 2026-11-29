@@ -1,35 +1,3 @@
-/**
- * Issue 52: the Coach tab on the platform agent's page, as mock v2 draws it
- * (in Hub: "Coach tab: what your agents used this week"). Read-only: it
- * shows the last Coach report and runs one by hand. Findings, Dismiss and
- * Apply come later, from a later mock.
- *
- *   status line   last run (what it cost, agents read), Running… with its
- *                 progress, the last failed run, or Not run yet; Run now
- *                 (disabled while the Coach is off)
- *   tiles         Window, Calls, Output tokens, Compactions (each per day)
- *   toolbar       Show counts as Total | Per day (a person's preference,
- *                 /api/settings coach_counts), the window
- *   table         one row per agent; any header sorts (aria-sort); amber at
- *                 6+ compactions, 40+ polls, 8%+ tool errors; a row opens
- *                 its detail (conversations newest first, model mix, per day)
- *   phone         one card per agent; the detail is its own view
- *
- *   findings      (mock v6) under the table: what was found,
- *                 the agent, why Coach says so (the numbers and the line
- *                 passed), each with Dismiss (dots in the button; no
- *                 reason asked; an Undo toast above the heading); "N
- *                 dismissed · Show" lists them, each with Undo
- *   apply         (issue 110, mock v3) a finding with a proposal says its
- *                 change in words and has Apply beside Dismiss (dots in
- *                 the button); the row then follows its held write:
- *                 Waiting for Allow (Open the bell), Applied, Denied
- *                 (Apply again) or Failed (Try again); a change is read out
- *
- * Every word is a page key (co.*) in en, es and ja. Agents' words never
- * show here; names are escaped, and every number and date follows the
- * page's language and the person's time zone.
- */
 
 import { formatTime } from "/kit/time.js";
 
@@ -45,7 +13,6 @@ const esc = (s) =>
       ],
   );
 
-/** The page's language, for Intl. */
 const lang = () =>
   sh()?.lang?.() || globalThis.document?.documentElement?.lang || undefined;
 
@@ -57,21 +24,11 @@ function fmtNum(n, opts) {
   }
 }
 
-/**
- * A date-time in the person's chosen zone and the page's language, by the
- * kit's own formatter (T1: public/ never formats a date itself).
- */
 const fmtDate = (iso, style) => formatTime(iso, { style }) || "";
 
-/** "Nov 22, 9:14 AM": a run or a conversation. */
 export const when = (iso) => fmtDate(iso, "datetime");
-/** "Nov 22": a window's end. */
 const day = (iso) => fmtDate(iso, "date");
 
-/**
- * The table's columns, in the mock's order. `count`: Per day shows its
- * `_per_day` form; `kind` picks the format; `amber`: the mock's rule.
- */
 export const COLUMNS = [
   { key: "agent" },
   { key: "calls", count: true, kind: "count" },
@@ -89,7 +46,6 @@ export const COLUMNS = [
 
 export const DEFAULT_SORT = { key: "output_M", dir: "desc" };
 
-/** A row's value for column `key`: its total, or its per-day form. */
 export function cellValue(row, key, perDay) {
   if (key === "agent") return row.agent;
   if (key === "conversations") return row.conversations?.inWindow ?? 0;
@@ -103,7 +59,6 @@ export function cellValue(row, key, perDay) {
   return typeof v === "number" ? v : null;
 }
 
-/** Whether a row's total trips the column's amber rule (never per day). */
 export function isAmber(row, key) {
   const col = COLUMNS.find((c) => c.key === key);
   if (!col?.amber) return false;
@@ -111,7 +66,6 @@ export function isAmber(row, key) {
   return typeof v === "number" && v >= col.amber;
 }
 
-/** A value as the column shows it. */
 export function fmtCell(key, v, perDay) {
   if (v === null || v === undefined) return "—";
   const col = COLUMNS.find((c) => c.key === key);
@@ -126,7 +80,6 @@ export function fmtCell(key, v, perDay) {
   return fmtNum(v, { maximumFractionDigits: perDay && col.count ? 1 : 0 });
 }
 
-/** The rows, sorted; agents with no numbers last, by name. */
 export function sortRows(rows, sort = DEFAULT_SORT, perDay = false) {
   const sign = sort.dir === "asc" ? 1 : -1;
   return [...rows].sort((a, b) => {
@@ -142,14 +95,12 @@ export function sortRows(rows, sort = DEFAULT_SORT, perDay = false) {
   });
 }
 
-/** The next sort after a click on `key`'s header. */
 export function nextSort(sort, key) {
   if (sort.key === key)
     return { key, dir: sort.dir === "desc" ? "asc" : "desc" };
   return { key, dir: key === "agent" ? "asc" : "desc" };
 }
 
-/** Model calls by family, in percent of all: Opus, Sonnet, Haiku, other. */
 export function modelMix(models = {}) {
   const fam = { opus: 0, sonnet: 0, haiku: 0, other: 0 };
   let all = 0;
@@ -174,7 +125,6 @@ export function modelMix(models = {}) {
   };
 }
 
-/** Which state the tab is in (the mock's frames). */
 export function coachState(data) {
   if (!data?.settings?.enabled) return "off";
   if (data.running) return "running";
@@ -361,7 +311,6 @@ function mixBar(label, mix, flagged = false) {
           }),
         )
         .join(" · ") +
-        // Mock v6: the subagent mix points at its finding under the table.
         (flagged
           ? ` · ${t("co.mix.flagged", { pct: fmtNum(mix.opus / 100, { style: "percent" }) })}`
           : ""),
@@ -408,11 +357,6 @@ function detail(row, r, findings = []) {
   );
 }
 
-/**
- * A finding's words, from its kind and its numbers: the title's key, the
- * reason's key, and their vars (the line it passed from the settings).
- * null for a kind this page doesn't know (it shows the run's own words).
- */
 export function findingWords(f, th = {}) {
   const e = f?.evidence ?? {};
   const v = {
@@ -449,28 +393,20 @@ export function findingWords(f, th = {}) {
   };
 }
 
-/** A finding's title and reason as text (escaped later). */
 function words(f, th) {
   const w = findingWords(f, th);
   if (!w) return { title: f.title ?? f.id, why: f.proposal ?? "" };
   return { title: t(w.title, w.vars), why: t(w.why, w.vars) };
 }
 
-/** Issue 110: a finding's change and what is true after it, as words. */
 function applyVars(f) {
   return { persona: f?.apply?.args?.id ?? f?.persona ?? f?.agent ?? "" };
 }
 
-/** The decided line's time, in the person's time zone. */
 function decidedWhen(a) {
   return a?.decidedAt ? when(a.decidedAt) : "";
 }
 
-/**
- * Issue 110 (mock v3): a finding's Apply part. `line` goes under the
- * reason (the change, or what the held write did); `chip` and `buttons`
- * go where Dismiss was. `wide`: the phone's full-width buttons.
- */
 function applyParts(f, wide) {
   const dismiss = `<button type="button" class="den-btn ${wide ? "co-fdis-wide" : "sm co-fdis"}" data-act="coach-dismiss" data-id="${esc(f.id)}">${esc(t("co.f.dismiss"))}</button>`;
   const apply = (label) =>
@@ -540,10 +476,6 @@ function applyParts(f, wide) {
   }
 }
 
-/**
- * Issue 110: what to read out when a finding's Apply state changed between
- * two GETs (the newest change), or "".
- */
 export function applyLiveText(before = [], after = [], th = {}) {
   const was = new Map(
     (before ?? []).map((f) => [f.id, f.applied?.state ?? null]),
@@ -647,10 +579,6 @@ function findingsSection(data, rows, o) {
   return html + `</section>`;
 }
 
-/**
- * The whole tab's HTML for `data` (GET /api/coach) and the view `o`:
- * { sort, perDay, open, dismissedOpen, dismissFailed, applyFailed }.
- */
 export function coachTabView(data, o = {}) {
   const view = {
     applyFailed: o.applyFailed ?? null,
@@ -680,7 +608,6 @@ export function coachTabView(data, o = {}) {
   return html;
 }
 
-// ── mounting ───────────────────────────────────────────────────────────
 
 const view = {
   applyFailed: null,
@@ -692,13 +619,11 @@ const view = {
 };
 let data = null;
 let el = null;
-/** The tab's content, repainted; `live` stays, so a change is read out. */
 let body = null;
 let live = null;
 let again = null;
 const RECHECK_MS = 3000;
 
-/** Issue 110: a finding's Apply waits for a person's Allow. */
 const anyWaiting = (d) =>
   (d?.findings ?? []).some((f) => f.applied?.state === "waiting");
 
@@ -711,7 +636,6 @@ async function load() {
     return;
   }
   paint();
-  // Issue 110: waiting, denied, applied or failed is read out.
   const said = applyLiveText(
     before,
     data?.findings ?? [],
@@ -719,9 +643,6 @@ async function load() {
   );
   if (said && live) live.textContent = said;
   clearTimeout(again);
-  // While a run goes, look again for its progress; stop when it ends.
-  // Issue 110: while an Apply waits, look again, so an Allow or a Deny
-  // from the bell shows without a reload.
   if ((data?.running || anyWaiting(data)) && !document.hidden)
     again = setTimeout(load, RECHECK_MS);
 }
@@ -740,21 +661,13 @@ async function runNow(button) {
     (headers) => sh().api("POST", "/api/coach/run", {}, { headers }),
     { button },
   );
-  // The run takes a minute or two: show Running… from GET meanwhile.
   setTimeout(load, 300);
   await wait;
   await load();
 }
 
-/** How long the Undo toast stays (Den Design, issue 52: about 8 s). */
 const UNDO_MS = 8000;
 
-/**
- * A write through the kit's busy action (BUSY-1): its button shows dots
- * until the answer, with no pop-up. A refusal comes back here (quietFail,
- * inlineError); no success toast.
- * true when it worked.
- */
 async function write(name, url, body, button) {
   try {
     const res = await sh().busyAction(
@@ -774,7 +687,6 @@ async function write(name, url, body, button) {
   }
 }
 
-/** Dismiss: dots in the button, then the row leaves and the Undo toast shows. */
 async function dismiss(button) {
   const id = button.dataset.id;
   const f = (data?.findings ?? []).find((x) => x.id === id) ?? {
@@ -798,11 +710,6 @@ async function dismiss(button) {
   paint(`[data-act="coach-dismiss"][data-id="${CSS.escape(id)}"]`);
 }
 
-/**
- * Issue 110: Apply asks for the finding's change as a held write. Dots in
- * the button while Den asks; then the row says Waiting for Allow. Nothing
- * changes until a person allows it in the bell.
- */
 async function applyFinding(button) {
   const id = button.dataset.id;
   if (await write("coach-apply", "/api/coach/apply", { id }, button)) {
@@ -817,7 +724,6 @@ async function applyFinding(button) {
   paint(`[data-act="coach-apply"][data-id="${CSS.escape(id)}"]`);
 }
 
-/** Take a dismissal back; focus goes to its Dismiss again. */
 async function undo(id, button) {
   if (await write("coach-undismiss", "/api/coach/undismiss", { id }, button)) {
     await load();
@@ -829,7 +735,6 @@ async function undo(id, button) {
   sh()?.errorToast?.(t("co.undo.fail"));
 }
 
-/** Total or Per day: shown at once, kept as the person's preference. */
 async function setCounts(v) {
   view.perDay = v === "per_day";
   const sel = `[data-act="coach-counts"][data-v="${v}"]`;
@@ -879,7 +784,6 @@ function onKey(e) {
   row.click();
 }
 
-/** Mount the tab in `root`, the first time it is shown. */
 export async function mountCoachTab(root) {
   if (el) return load();
   el = root;
@@ -888,12 +792,9 @@ export async function mountCoachTab(root) {
     `<p class="co-sr" aria-live="polite" data-note="coach-apply-live"></p>`;
   body = el.querySelector(".co-body");
   live = el.querySelector("[data-note=coach-apply-live]");
-  // Issue 110: an Allow from the bell (on this page) shows at once.
   globalThis.window?.addEventListener?.("den:approval-done", () => {
     if (anyWaiting(data)) void load();
   });
-  // A hidden page stops looking again; shown, it looks at once, so a
-  // decision made in another tab meanwhile shows.
   globalThis.document?.addEventListener?.("visibilitychange", () => {
     if (!document.hidden && anyWaiting(data)) void load();
   });
@@ -903,15 +804,11 @@ export async function mountCoachTab(root) {
     const s = await sh().api("GET", "/api/settings");
     view.perDay = s?.coach_counts === "per_day";
   } catch {
-    /* the default, Total */
+    /* empty */
   }
   return load();
 }
 
-/**
- * The page's tabs: Terminal (the agent's page as it was) and Coach. The
- * tab shown is kept in the URL (?tab=coach), so a link opens it.
- */
 export function mountTabs(doc = document) {
   const bar = doc.getElementById("sa-tabs");
   const coach = doc.getElementById("sa-coach");

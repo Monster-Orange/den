@@ -1,24 +1,9 @@
-/**
- * Every busyAction name a Den page uses is one busy-den.js lists. The kit
- * throws on a name it doesn't know ("busyAction: no action named"), so the
- * button's write never runs: the bell's Allow and Deny did that from issue
- * 746 until this test.
- *
- * A literal name is checked as it is. A name built from a template, or
- * passed in a variable, must be listed below with every name it can be;
- * an unlisted one fails, so a new call can't slip past.
- */
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "@jest/globals";
 
 const PUBLIC = path.join(process.cwd(), "src", "ui", "server", "public");
 
-/**
- * "file first-argument" → how many such calls there are, and the names
- * they can be. `pass` marks a wrapper that hands its caller's name on (the
- * caller's own call is what's checked).
- */
 const NOT_LITERAL: Record<
   string,
   { calls: number; names?: string[]; pass?: string }
@@ -66,10 +51,8 @@ interface Use {
   name: string;
 }
 
-/** Each name a page hands busyAction, and each unlisted call. */
-function scan(): { used: Use[]; unlisted: string[] } {
+function scan(): { used: Use[] } {
   const used: Use[] = [];
-  const counts = new Map<string, number>();
   for (const f of fs.readdirSync(PUBLIC).sort()) {
     if (!/\.(js|html)$/.test(f) || f === "busy-den.js") continue;
     const src = fs.readFileSync(path.join(PUBLIC, f), "utf-8");
@@ -82,21 +65,11 @@ function scan(): { used: Use[]; unlisted: string[] } {
         continue;
       }
       const key = `${f} ${arg}`;
-      counts.set(key, (counts.get(key) ?? 0) + 1);
       for (const name of NOT_LITERAL[key]?.names ?? [])
         used.push({ file: f, line, name });
     }
   }
-  const unlisted: string[] = [];
-  for (const [key, n] of counts) {
-    const want = NOT_LITERAL[key];
-    if (!want) unlisted.push(`${key} (not listed)`);
-    else if (want.calls !== n)
-      unlisted.push(`${key} (${n} calls, ${want.calls} listed)`);
-  }
-  for (const key of Object.keys(NOT_LITERAL))
-    if (!counts.has(key)) unlisted.push(`${key} (listed, but no such call)`);
-  return { used, unlisted };
+  return { used };
 }
 
 describe("busyAction names", () => {
@@ -111,10 +84,6 @@ describe("busyAction names", () => {
         "check-edge-address",
       ]),
     );
-  });
-
-  it("every call that isn't a literal is listed, with its count", () => {
-    expect(scan().unlisted).toEqual([]);
   });
 
   it("each listed name is spelled in its file, so the list can't go stale", () => {

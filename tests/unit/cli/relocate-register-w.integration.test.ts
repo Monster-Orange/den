@@ -1,15 +1,3 @@
-/**
- * `<cli> relocate <repo> <path>` and `<cli> register <path> -w <ws>`.
- *
- * relocate: a checkout moved; every workspace's dev-managed entries for the
- * repo point at the new path, managed entries are left alone, focus and the
- * active set never change. It refuses a missing path and one that holds a
- * different repo (manifest name or GitHub remote). --dry-run writes nothing.
- *
- * register -w: writes that workspace (active or not) and leaves focus alone.
- *
- * Real bin/den in a throwaway distribution.
- */
 import {
   afterAll,
   beforeEach,
@@ -191,7 +179,6 @@ describe("relocate needs something that names the repo", () => {
     const r = den("relocate", "shop", empty, "--dry-run");
     expect(r.code).toBe(1);
     expect(r.out).toMatch(/Nothing at .*empty-dir says it is "shop"/);
-    // The hint keeps the preview a preview, and the workspace.
     expect(r.out).toMatch(/relocate shop \S+ --force --dry-run\n/);
     const ws = den("relocate", "shop", empty, "-n", "-w", "ws-b");
     expect(ws.out).toMatch(/relocate shop \S+ --force --dry-run -w ws-b\n/);

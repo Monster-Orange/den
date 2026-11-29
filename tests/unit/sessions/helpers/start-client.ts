@@ -1,10 +1,3 @@
-/**
- * A client process standing in for the web server: it starts a session on
- * the host at <stateDir>, attaches to it, prints "ready <id>" and stays
- * attached until it is killed.
- *
- *   node --import <tsx loader> start-client.ts <stateDir> <name>
- */
 import { connectHost } from "../../../../src/shared/sessions/client.js";
 import { sessionPaths } from "../../../../src/shared/sessions/paths.js";
 

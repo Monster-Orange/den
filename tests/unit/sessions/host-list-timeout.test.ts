@@ -1,12 +1,3 @@
-/**
- * den#156: a terminal host that doesn't answer a list can't hold the
- * Agents list for good. The client's list fails after its timeout (a late
- * answer is dropped), and GET /api/sessions answers in time with
- * `hostError`, never a request that waits as long as the host does.
- *
- * The host here is a fake on a socket in a temp dir: it answers hello and
- * never answers list.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as http from "http";
@@ -24,7 +15,6 @@ import { handleSessionList } from "../../../src/ui/server/session-routes.js";
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "den-hlt-"));
 const socket = path.join(dir, "host.sock");
-/** Every list the fake host was asked for, and how to answer them late. */
 const lists: { id: number; conn: net.Socket }[] = [];
 let fake: net.Server;
 
@@ -47,7 +37,6 @@ beforeAll(async () => {
               startedAt: new Date().toISOString(),
             }) + "\n",
           );
-        // "list": no answer (a host that is stuck).
         else if (msg.op === "list") lists.push({ id: msg.id, conn });
       }
     });
@@ -73,7 +62,6 @@ describe("a terminal host that doesn't answer a list (den#156)", () => {
       expect((err as HostError).code).toBe("timeout");
       expect((err as HostError).message).toMatch(/did not answer within/);
       expect(Date.now() - t0).toBeLessThan(2000);
-      // The answer comes after all: nothing throws, nothing resolves twice.
       const late = lists.at(-1)!;
       late.conn.write(
         JSON.stringify({

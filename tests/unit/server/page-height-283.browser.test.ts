@@ -1,17 +1,3 @@
-/**
- * Issue 283 (follow-up): no page is taller than the window. The pages keep
- * the body to the window's height (overflow hidden) and scroll inside
- * #den-content, so the document itself never scrolls. Settings' visually
- * hidden labels (.den-sr, position: absolute) had no positioned ancestor,
- * so they were placed against the page and stretched it by 9,000 to
- * 17,000 px; Home at 390 px by about 100 px. A wheel can't scroll it (the
- * body's overflow is hidden), but find-in-page or a focus can, and then
- * the window shows empty space with no Runs bar. Measured in Chromium and
- * WebKit: the document's scroll height equals the window's height.
- *
- * The distribution is the demo's (examples/distribution); nothing runs.
- * Needs Playwright's chromium and webkit; DEN_SKIP_BROWSER_TESTS=1 skips it.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { type ChildProcess } from "child_process";
 import * as fs from "fs";
@@ -25,9 +11,6 @@ import { launchBrowser } from "../helpers/browser.js";
 
 const ENGINE = path.resolve(__dirname, "../../..");
 const BROWSERS = ["chromium", "webkit"] as const;
-// [page, width, height]: Home in a short window puts its agents table's
-// hidden caption below the window's edge, as a real install's longer Home
-// does at 800.
 const CASES: [page: string, width: number, height: number][] = [
   ["/settings", 1280, 800],
   ["/settings", 390, 800],
@@ -55,8 +38,6 @@ beforeAll(async () => {
   fs.cpSync(path.join(ENGINE, "examples", "distribution"), root, {
     recursive: true,
   });
-  // A project with one service, so Home draws its services and agents
-  // tables (as a real install's does).
   const repos = path.join(tmp, "repos");
   const write = (f: string, c: string) => {
     fs.mkdirSync(path.dirname(f), { recursive: true });
@@ -115,7 +96,6 @@ afterAll(async () => {
   });
 });
 
-/** The page, settled: its scroll height, and what reaches below the window. */
 async function heightOf(
   b: Browser,
   url: string,
@@ -142,7 +122,6 @@ async function heightOf(
         const r = el.getBoundingClientRect();
         if (r.bottom > window.innerHeight + 0.5 && past.length < 5) {
           const st = getComputedStyle(el);
-          // Only an element that isn't inside a scrolling or clipping box.
           let clipped = false;
           for (
             let a = el.parentElement;

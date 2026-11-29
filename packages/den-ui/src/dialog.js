@@ -1,75 +1,8 @@
-/**
- * The kit's ask-and-tell dialogs: askConfirm, askText and tell, in place of
- * the browser's confirm(), prompt() and alert(), which speak only the
- * browser's language and carry no Report. Framework-free; the product
- * plugs in its language, its words and its Report:
- *
- *   configureDialog({
- *     lang: () => "en",            the page's language (en, es, ja)
- *     words: { en: {...}, ... },   extra or replaced shared words (ok, cancel)
- *     report: () => html,          the Report button's HTML for the footer
- *                                  ("" or null: none)
- *     css: "/kit/dialog.css",      where dialog.css is, for a page that
- *                                  doesn't link it (default: beside
- *                                  another kit stylesheet on the page)
- *     hold: (button) => release,   issue 1054: hold a pressed button while
- *                                  its request runs (busy.js's held button:
- *                                  dots, disabled, aria-busy); release()
- *                                  gives it back. Default: disabled and
- *                                  aria-busy only.
- *   })
- *
- *   askConfirm(opts) → Promise<boolean>      OK true; Cancel or Esc false
- *   askText(opts)    → Promise<string|null>  the text; Cancel or Esc null
- *   tell(opts)       → Promise<void>         resolves when it closes
- *
- *   opts.title        the heading (the dialog's name)
- *   opts.message      the body; line breaks show as written
- *   opts.okLabel      OK's word (default: the kit's "OK")
- *   opts.cancelLabel  Cancel's word (default: the kit's "Cancel")
- *   opts.danger       OK destroys something: styled as danger, and focus
- *                     starts on Cancel, the safe answer
- *   opts.value        askText: the field's first text (selected)
- *   opts.label        askText: the field's own name (default: the title)
- *   opts.onAnswer     askConfirm, issue 1054: (yes) => Promise | undefined,
- *                     called on a press of OK (true) or Cancel (false). A
- *                     promise keeps the dialog open with the pressed button
- *                     held until it settles, then closes; a rejection says
- *                     its message in the dialog and gives the button back.
- *                     Esc never calls it.
- *
- * askConfirm and tell are role="alertdialog"; askText is role="dialog".
- * Each is named by its title (aria-labelledby) and described by its
- * message (aria-describedby). Focus moves in (Cancel for danger, the
- * field for askText, else OK) and goes back to what opened it on close
- * (opts.opener, else the focused element or the control just pressed).
- * Enter in askText's field is OK.
- *
- * Issues 669, 670: all three are drawn by the kit's one dialog frame,
- * which a product also uses for its own Yes/No questions and large
- * dialogs, in a browser or on a server:
- *
- *   dialogHtml({ kind: "confirm" | "panel", ... })  the whole <dialog>,
- *                                     working with no script (pure)
- *   mountDialog(htmlOrDialog, opts)  the browser half: modal, focus kept
- *                                     inside, Esc, focus back, Report
- *
- * One look (dialog.css): the theme's radius, backdrop and font.
- */
 
-// Focus goes back to what opened a pop-up (here, Report, What's new). The
-// browser's own dialog restore isn't enough: Safari doesn't focus a button
-// on a click, so the element "focused before" a dialog opened from a click
-// is the body. openerOf(hint) at open: the hint, else the focused element,
-// else the control just pressed. focusBack(el) at close: focus it again,
-// without scrolling, if it is still on the page and can take focus. Kept
-// here, not in a file of its own: hosts that serve a list of kit files
-// already serve this one.
 
 const FOCUSABLE =
   'button, a[href], input, select, textarea, summary, [tabindex], [contenteditable=""], [contenteditable="true"]';
 
-/** A press counts as the opener for this long (ms). */
 const PRESS_MS = 1500;
 
 let pressed = null;
@@ -85,7 +18,6 @@ function focusable(el) {
 const controlOf = (t) =>
   t && t.nodeType === 1 && t.closest ? t.closest(FOCUSABLE) : null;
 
-// The control a pointer or key just pressed, seen before any page handler.
 if (typeof document !== "undefined" && document.addEventListener) {
   const note = (e) => {
     const c = controlOf(e.target);
@@ -97,7 +29,6 @@ if (typeof document !== "undefined" && document.addEventListener) {
     document.addEventListener(type, note, true);
 }
 
-/** What opened the pop-up: `hint`, the focused element, or the press. */
 export function openerOf(hint) {
   if (focusable(hint)) return hint;
   const h = controlOf(hint);
@@ -111,12 +42,6 @@ export function openerOf(hint) {
   return null;
 }
 
-/**
- * Issue 793: a page's own focus while a kit pop-up is open (a field that
- * came in under it). The page behind a modal can't take focus, so the
- * field is kept here and gets it when the pop-up closes, in place of
- * what opened the pop-up. With no pop-up open it is focused at once.
- */
 let wanted = null;
 export function focusWhenFree(el) {
   if (!el) return;
@@ -129,7 +54,6 @@ export function focusWhenFree(el) {
   else el.focus?.();
 }
 
-/** Focus `el` again (no scroll), when it is still there and focusable. */
 export function focusBack(el) {
   if (!focusable(el)) return false;
   try {
@@ -172,25 +96,17 @@ const hook = {
   hold: null,
 };
 
-/**
- * Issue 1054: what a held action's failure says in its dialog: the error's
- * own message, else the kit's "That didn't work. Try again." (never an
- * empty alert).
- */
 export function failedLine(err) {
   const own = typeof err === "string" ? err : err?.message;
   return typeof own === "string" && own.trim() ? own : dialogWord("failed");
 }
 
-/** Issue 1054: hold a button while its request runs; returns release(). */
 function holdFor(b) {
   if (!b) return () => {};
   if (typeof hook.hold === "function") {
     const r = hook.hold(b);
     if (typeof r === "function") return r;
   }
-  // Issue 1434: held, not disabled, so it keeps focus; its clicks stop
-  // at the window (below).
   const own = b.getAttribute("aria-disabled") !== "true";
   b.setAttribute("aria-busy", "true");
   b.setAttribute("aria-disabled", "true");
@@ -200,10 +116,6 @@ function holdFor(b) {
   };
 }
 
-/**
- * Issue 1434: a click on a held button (aria-busy with aria-disabled, as
- * busy.js holds) stops at the window, before the page's own listeners.
- */
 globalThis.window?.addEventListener?.(
   "click",
   (e) => {
@@ -220,11 +132,6 @@ globalThis.window?.addEventListener?.(
   true,
 );
 
-/**
- * Keeps a dialog, <details> menu, [popover] or kit popover open, its button
- * held, until `work` settles; with no work, until the page leaves. README:
- * "Keep the box open while it waits".
- */
 const ACTIONS = 'button, a[href], summary, [role="menuitem"]';
 const holding = new WeakSet();
 
@@ -405,12 +312,10 @@ function shutOf(c, value) {
   else c.dispatchEvent(new CustomEvent("dk-close"));
 }
 
-/** The product's language, words and Report (see the top of this file). */
 export function configureDialog(h) {
   Object.assign(hook, h ?? {});
 }
 
-/** A shared word, in the page's language, with the product's own on top. */
 export function dialogWord(key) {
   const l = hook.lang();
   return (
@@ -431,12 +336,6 @@ const esc = (s) =>
       ],
   );
 
-/**
- * The look is dialog.css: linked, never injected, so a page under
- * style-src 'self' takes it. A page that links it (in its <head>) keeps
- * its own link. Else it is linked from configureDialog({ css }), or from
- * the folder of another kit stylesheet on the page (tokens.css, say).
- */
 const KIT_SHEET = /(^|\/)(tokens|base|fonts|busy|shell|update-pill)\.css$/;
 function ensureCss() {
   if (document.getElementById("dk-css")) return;
@@ -461,7 +360,6 @@ let seq = 0;
 
 const NAME = /^[A-Za-z_:][-\w:.]*$/;
 
-/** Extra attributes: true is a bare attribute; false and null are none. */
 function attrsOf(o) {
   let s = "";
   for (const [k, v] of Object.entries(o ?? {})) {
@@ -471,14 +369,7 @@ function attrsOf(o) {
   return s;
 }
 
-/**
- * One action: a link (href), else a button. A submit (the default) closes
- * a method=dialog form with its value as the answer, with no script. A
- * plain one (no kind) never validates the form: it is a way out.
- */
 function actionHtml(a) {
-  // Issue 673: the kit's one button (button.css); dk-btn, dk-primary and
-  // dk-danger stay as the dialog's hooks.
   const cls =
     "den-btn dk-btn" +
     (a.kind === "primary"
@@ -502,7 +393,6 @@ function actionHtml(a) {
 
 const actionsHtml = (list) => (list ?? []).map(actionHtml).join("");
 
-/** The ids a frame names its parts by: the product's, else from its id. */
 function idsOf(spec) {
   const id = spec.id || "dk-dlg";
   return {
@@ -514,7 +404,6 @@ function idsOf(spec) {
   };
 }
 
-/** Inside a confirm: one method=dialog form, its heading, body, footer. */
 function confirmInner(spec, ids) {
   return (
     `<form class="dk-b" method="dialog">` +
@@ -530,7 +419,6 @@ function confirmInner(spec, ids) {
   );
 }
 
-/** Inside a large dialog: header (heading, close), body, footer. */
 function panelInner(spec, ids) {
   const close = spec.closeLabel ?? dialogWord("close");
   const foot =
@@ -551,22 +439,6 @@ function panelInner(spec, ids) {
   );
 }
 
-/**
- * Issues 669, 670: the kit's one dialog frame, for every product. A pure
- * function, the same in a browser and on a server: the whole <dialog>,
- * working with no script (its actions submit method=dialog forms, so the
- * dialog closes with the action's value as its returnValue; Esc closes it
- * too). mountDialog adds the rest in a browser. See dialog.d.ts.
- *
- *   kind "confirm"  a Yes/No question: heading, body, actions in the footer
- *   kind "panel"    a large dialog: heading (and subtitle), the header's
- *                   own actions and Close, a body that scrolls, a footer;
- *                   with sheet: true, a full-screen sheet on a phone
- *
- * title and labels are text (escaped); body, extra and foot are HTML the
- * caller has escaped. Called with a kind string first (kind, opts, ids),
- * it is the 0.9 form: the inside of askConfirm, askText or tell's dialog.
- */
 export function dialogHtml(spec, opts, askIds) {
   if (typeof spec === "string") {
     const s = askSpec(spec, opts, "dk");
@@ -598,11 +470,6 @@ export function dialogHtml(spec, opts, askIds) {
   );
 }
 
-/**
- * askConfirm, askText and tell's options as a frame (a confirm): Cancel
- * (not for tell), then OK, as the kit's words; the message as text, line
- * breaks kept; askText's field after it.
- */
 export function askSpec(kind, opts, id) {
   const o = opts ?? {};
   const actions = [];
@@ -631,21 +498,18 @@ export function askSpec(kind, opts, id) {
   };
 }
 
-/** Where focus starts: Cancel for danger, the field for text, else OK. */
 export function firstFocus(kind, opts) {
   if (kind === "text") return "field";
   if (kind === "confirm" && opts?.danger) return "cancel";
   return "ok";
 }
 
-/** What a closed dialog answers: OK's answer, else Cancel's (Esc too). */
 export function answerOf(kind, ok, text) {
   if (kind === "confirm") return ok;
   if (kind === "text") return ok ? String(text ?? "") : null;
   return undefined;
 }
 
-/** The product's Report, first in the footer (a footer of its own if none). */
 function addReport(d) {
   if (d.hasAttribute("data-dk-report")) return;
   const html = (typeof hook.report === "function" && hook.report()) || "";
@@ -665,7 +529,6 @@ const shownIn = (d) =>
       (el.offsetWidth || el.offsetHeight || el.getClientRects().length),
   );
 
-/** Where focus starts in a frame (see mountDialog). */
 function startOf(d, sel) {
   if (sel) return d.querySelector(sel);
   const auto = d.querySelector("[autofocus]");
@@ -680,30 +543,6 @@ function startOf(d, sel) {
   );
 }
 
-/**
- * The browser half of the frame: it shows a dialog from dialogHtml (its
- * HTML, or the element) as a modal and adds focus kept inside (Tab and
- * Shift+Tab go round), Esc as "cancel", Enter in a field as the main
- * action, focus back to what opened it, and the product's Report first in
- * the footer (configureDialog's report).
- *
- *   mountDialog(htmlOrDialog, {
- *     opener,      focus goes back here (default: what opened it)
- *     focus,       a selector to focus first (default: [autofocus]; the
- *                  heading of a panel; the field; the safe answer next to
- *                  a danger action; else the main action)
- *     onClose,     (value, dialog) when it closes: the action's value,
- *                  "cancel" for Esc, "close" for Close
- *     remove,      take it off the page once closed (default: true for
- *                  HTML, false for an element)
- *     show,        false: mount only; show() later
- *     onAction,    (value, dialog, button) on a press of an action that
- *                  closes it, a page form's too; a promise back runs
- *                  holdOpen on the dialog with that value.
- *   }) → { dialog, show(opener?), close(value?), closed }
- *
- * `closed` is a promise of the value, renewed on each show().
- */
 export function mountDialog(target, o = {}) {
   ensureCss();
   let d = target;
@@ -723,7 +562,6 @@ export function mountDialog(target, o = {}) {
   let shown = false;
   const handle = { dialog: d, show, close, closed: Promise.resolve("") };
 
-  // On the document: a button in it may post a page form through form=.
   const onSubmit = (e) => {
     const btn = e.submitter ?? null;
     if (!(d.contains(e.target) || (btn && d.contains(btn)))) return;
@@ -760,9 +598,6 @@ export function mountDialog(target, o = {}) {
       shown = true;
       if (typeof d.showModal === "function") d.showModal();
       else d.setAttribute("open", "");
-      // A modal the page's own style hides would leave the page dead
-      // under nothing to see: it closes at once, and the keyboard stays
-      // where it was.
       if (getComputedStyle(d).display === "none") {
         opener = null;
         close("cancel");
@@ -793,8 +628,6 @@ export function mountDialog(target, o = {}) {
       const at = document.activeElement;
       const first = all[0];
       const last = all[all.length - 1];
-      // Anything not a stop (a focused heading, say) counts as outside:
-      // Shift+Tab from it goes round to the last stop, never out.
       const inside = all.includes(at);
       if (e.shiftKey && (at === first || !inside)) {
         e.preventDefault();
@@ -805,7 +638,6 @@ export function mountDialog(target, o = {}) {
       }
       return;
     }
-    // Enter in a field is the main action, never the first button (Cancel).
     const t = e.target;
     if (
       e.key === "Enter" &&
@@ -818,10 +650,6 @@ export function mountDialog(target, o = {}) {
       }
     }
   });
-  // Issue 793: what a close does runs once per showing, as soon as the
-  // dialog is closed (its open attribute goes, seen in a microtask), not
-  // only at the close event, which the browser fires a task later: so a
-  // pop-up's state and focus are right the moment it is shut.
   const finish = () => {
     if (!shown || d.open) return;
     shown = false;
@@ -830,8 +658,6 @@ export function mountDialog(target, o = {}) {
     const s = settle;
     settle = null;
     s?.(value);
-    // The page's own field, if one wanted the keyboard meanwhile (issue
-    // 793), else what opened it.
     const w = wanted;
     wanted = null;
     if (!(w && focusBack(w))) focusBack(opener);
@@ -853,19 +679,12 @@ export function mountDialog(target, o = {}) {
   return handle;
 }
 
-/**
- * Issue 864: one pop-up at a time. A pop-up that may give way to the
- * person's question (What's new) asks to hear of each question here;
- * `fn(dialog)` runs just before the question shows, with its dialog.
- * Returns a function that stops it.
- */
 const asking = new Set();
 export function onAsk(fn) {
   asking.add(fn);
   return () => asking.delete(fn);
 }
 
-/** askConfirm, askText and tell, on the frame. */
 function open(kind, opts = {}) {
   const id = `dk-q-${++seq}`;
   let text = "";
@@ -886,17 +705,14 @@ function open(kind, opts = {}) {
   return h.closed.then((v) => answerOf(kind, v === "ok", text));
 }
 
-/** In place of confirm(): true on OK; false on Cancel or Esc. */
 export function askConfirm(opts) {
   return open("confirm", opts);
 }
 
-/** In place of prompt(): the text on OK (Enter too); null on Cancel or Esc. */
 export function askText(opts) {
   return open("text", opts);
 }
 
-/** In place of alert(): resolves once it is closed (OK or Esc). */
 export function tell(opts) {
   return open("tell", opts);
 }

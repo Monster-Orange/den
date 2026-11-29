@@ -1,9 +1,3 @@
-/**
- * Issue 664: text held because an agent isn't at its input prompt: the
- * bell says so once it has waited long enough, says it again while it
- * waits (how long, and why), and lets it go once it's typed. A fake store
- * and record; no server.
- */
 import { describe, expect, it } from "@jest/globals";
 import { heldBell } from "../../../src/ui/server/hub-delivery-service.js";
 import type { AgentRecord } from "../../../src/shared/agents/records.js";
@@ -41,7 +35,6 @@ describe("issue 664: the bell's held-text item", () => {
       key: "bell.m.notAtPrompt",
       vars: { name: "planner", n: 2, m: 1 },
     });
-    // Within the minute: not said again.
     heldBell("planner-1", 2, 90_000, 60, o(60_000));
     expect(added).toHaveLength(1);
     heldBell("planner-1", 2, 181_000, 60, o(151_000));

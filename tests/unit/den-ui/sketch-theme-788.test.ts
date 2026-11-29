@@ -1,18 +1,3 @@
-/**
- * Issue 788: the `sketch` theme, for previews that are still being worked
- * on: greys only, dashed edges, outline buttons, one plain face.
- *
- *  - den.theme/v1 gains two optional shape keys, `edge` (solid | dashed)
- *    and `buttons` (filled | outline). With neither, a theme draws as it
- *    did: the kit's borders are solid and its primary button is filled
- *    with accent-fill (checked here for Den's own theme, value for value).
- *  - The sketch theme validates (schema and the kit's contrast rules), has
- *    every colour token in both modes, every colour on the grey ramp, one
- *    face for every text size, dashed edges and no filled button.
- *  - The kit carries it as themes/sketch.css, built from its den-theme.json
- *    by scripts/build-sketch-theme.ts; the built file never drifts.
- *  - The schema doc lists both keys, their defaults, and the release.
- */
 import { describe, expect, it } from "@jest/globals";
 import { execFileSync } from "child_process";
 import * as fs from "fs";
@@ -31,15 +16,12 @@ import { KIT_FILES } from "../../../src/ui/server/ui-assets.js";
 import { declOf, propsOf, resolve } from "./kit-css.js";
 
 const ROOT = path.resolve(__dirname, "../../..");
-// The schema is read from the engine root: this checkout's, whichever
-// node_modules jest runs from.
 process.env.DEN_ENGINE_ROOT = ROOT;
 const KIT = path.join(ROOT, "packages/den-ui/src");
 const SKETCH_DIR = path.join(KIT, "themes/sketch");
 const read = (p: string) => fs.readFileSync(p, "utf8");
 const json = (p: string) => JSON.parse(read(p)) as ThemeManifest;
 
-/** What `theme` draws for the kit's primary button and a bordered edge. */
 function drawn(theme: ThemeManifest, mode: "light" | "dark") {
   const css = renderThemeCss(theme.id, theme);
   const vars = {
@@ -66,7 +48,6 @@ function drawn(theme: ThemeManifest, mode: "light" | "dark") {
       ),
       text: resolve(declOf(button, ".den-btn.primary", "color")!, vars),
     },
-    // Issue 673: a dialog's buttons are .den-btn; its danger is dialog.css's.
     dialogDanger: resolve(
       declOf(dialog, ".den-btn.dk-danger", "background")!,
       vars,
@@ -105,7 +86,6 @@ describe("issue 788: themes without the new keys draw as before", () => {
   it("every kit border that was solid reads --edge-style, falling back to solid", () => {
     for (const f of fs.readdirSync(KIT).filter((f) => f.endsWith(".css"))) {
       const css = read(path.join(KIT, f));
-      // Issue 1137: a row divider stays solid (marked so in the CSS).
       const left = css
         .split("\n")
         .filter((l) => /\bsolid var\(--border/.test(l))

@@ -1,13 +1,3 @@
-/**
- * Issue 403: the one module that talks to Hub about a report's screenshot
- * (report-shot-hub.ts). A fake Hub (a local http server): never a real one.
- *
- *   preflight(target)  GET  <hub>/api/installs/self/reports/screenshots/preflight?target=<owner/name>
- *   upload(png, …)     POST <hub>/api/installs/self/reports/screenshots
- *
- * Both with the install's connection Bearer. Every answer that isn't the
- * happy one is a plain, non-fatal outcome. Invented names only.
- */
 import {
   afterAll,
   beforeAll,
@@ -32,7 +22,6 @@ interface Seen {
   body: Buffer;
 }
 const seen: Seen[] = [];
-/** The fake Hub's next answer: [status, JSON body]. */
 let answer: [number, unknown] = [200, {}];
 let hang = false;
 let server: http.Server;
@@ -75,7 +64,6 @@ const client = (connected = true) =>
     timeoutMs: 1000,
   });
 
-/** A PNG's first bytes, then some more. */
 const PNG = Buffer.concat([
   Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
   Buffer.from("not really pixels"),

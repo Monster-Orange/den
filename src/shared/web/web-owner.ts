@@ -1,13 +1,3 @@
-/**
- * SEC-2a: the owner's GitHub identity. `<state dir>/web-owner.json`, mode
- * 0600: `{ v: 1, owner: "github:<numeric id>", login, name?, linkedAt }`.
- * The id is what sign-in compares; the login and the display name are for
- * display only (a login can be renamed, the id can't). No token is ever stored: the device flow's token
- * is dropped right after `GET /user`.
- *
- * Written by `<cli> web owner link` and Settings › Access; removed by
- * `web owner unlink`. Re-read whenever it changes on disk.
- */
 import * as fs from "fs";
 import * as path from "path";
 import { getStateDir } from "../paths.js";
@@ -16,13 +6,9 @@ import { writeFileAtomic } from "../atomic-write.js";
 export const WEB_OWNER_FILE = "web-owner.json";
 
 export interface WebOwner {
-  /** `github:<numeric id>`. */
   owner: `github:${number}`;
-  /** The GitHub login at link time, for display. */
   login: string;
-  /** The person's GitHub display name, when known (the account entry). */
   name?: string;
-  /** ISO time it was linked. */
   linkedAt: string;
 }
 
@@ -32,13 +18,8 @@ export function webOwnerPath(stateDir: string = getStateDir()): string {
 
 const LOGIN = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/;
 
-/** The longest display name kept (GitHub's own limit is 255). */
 const NAME_MAX = 100;
 
-/**
- * A GitHub display name (`/user`'s `.name`) as Den keeps it: trimmed, no
- * control characters, runs of spaces as one, at most 100 characters; undefined when there is none.
- */
 export function githubDisplayName(v: unknown): string | undefined {
   if (typeof v !== "string") return undefined;
   // eslint-disable-next-line no-control-regex
@@ -46,7 +27,6 @@ export function githubDisplayName(v: unknown): string | undefined {
   return s ? Array.from(s).slice(0, NAME_MAX).join("") : undefined;
 }
 
-/** The linked owner, or null (none, or a file that isn't one). */
 export function readWebOwner(
   stateDir: string = getStateDir(),
 ): WebOwner | null {
@@ -74,7 +54,6 @@ export function readWebOwner(
   };
 }
 
-/** Link `id` (`login` and `name` for display) as the owner: atomic, 0600. */
 export function writeWebOwner(
   identity: { id: number; login: string; name?: string },
   stateDir: string = getStateDir(),
@@ -96,11 +75,6 @@ export function writeWebOwner(
   );
 }
 
-/**
- * The linked owner's display name, when `login` is still theirs (gh's
- * answer at `web up`, for an owner linked before names were kept). The
- * owner, or null when none is linked or it is another login.
- */
 export function setWebOwnerName(
   login: string,
   name: string,
@@ -114,11 +88,6 @@ export function setWebOwnerName(
   return saveWebOwner({ ...was, name: n }, stateDir);
 }
 
-/**
- * Issue 406: GitHub's answer for the linked owner (account `id`), at a
- * GitHub sign-in: its display name kept, or forgotten when GitHub has none
- * now. The owner, or null when none is linked or `id` isn't theirs.
- */
 export function syncWebOwnerName(
   id: number,
   name: string | undefined,
@@ -146,7 +115,6 @@ function saveWebOwner(rec: WebOwner, stateDir: string): WebOwner {
   return rec;
 }
 
-/** Unlink the owner; the one it was, or null when none was linked. */
 export function clearWebOwner(
   stateDir: string = getStateDir(),
 ): WebOwner | null {

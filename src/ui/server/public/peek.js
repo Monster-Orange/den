@@ -545,7 +545,6 @@ async function attach(st) {
   term.onResize(() => {
     if (!st.following) sendSize(st, false);
   });
-  // Closed while the settings loaded: no socket may open after it.
   const settings = await paneSettings();
   if (st.closed || st.gen !== gen || st.row?.id !== r.id) return;
   st.pane = termPane({

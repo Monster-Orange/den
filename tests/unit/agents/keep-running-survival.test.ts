@@ -1,23 +1,3 @@
-/**
- * Issue 163: what keeps agents running after logout, under the jobs that
- * Keep agents running after logout installs (mode always).
- *
- * 1. The job description: install.sh's always-mode plists for the web job
- *    and the host job are LaunchDaemons that run as the person
- *    (UserName), start at boot (RunAtLoad), are started again whenever
- *    they end (KeepAlive), are never tied to the desktop login
- *    (no LimitLoadToSessionType), and keep the person's HOME, so the host
- *    and the CLI share one state dir (agent records, socket).
- * 2. What launchd then does: the host job's process ends and KeepAlive
- *    starts it again (a new host on the same state dir), and the web job
- *    starts (RunAtLoad): the agents that were running come back on their
- *    own conversations, with no person action (agents.restore_on_boot,
- *    on by default; the Setting leaves it on).
- *
- * Real logout is not shown here: launchd runs nothing in a test. launchctl
- * and sudo are never run (install.sh print only writes plists to stdout).
- * Invented names only.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
 import * as fs from "fs";
@@ -42,7 +22,6 @@ afterEach(() => {
     fs.rmSync(d, { recursive: true, force: true });
 });
 
-/** install.sh print / print-host in mode always, as plist XML. */
 function alwaysPlist(which: "print" | "print-host"): string {
   const t = fs.mkdtempSync(path.join(os.tmpdir(), "den-keep-surv-"));
   tmps.push(t);
@@ -82,7 +61,6 @@ describe("the always-mode jobs: what launchd keeps through a logout", () => {
       expect(bool(xml, "RunAtLoad")).toBe("true");
       expect(bool(xml, "KeepAlive")).toBe("true");
       expect(xml).not.toContain("LimitLoadToSessionType");
-      // The person's HOME: the same state dir the CLI uses.
       expect(str(xml, "HOME")).toMatch(/\/home$/);
     },
   );
@@ -134,11 +112,8 @@ describe("the host job started again (KeepAlive), then the web job (RunAtLoad)",
       expect(await agents(r, "start", "-w", "north", "--persona", id)).toBe(0);
       await typeInto(r, id, "go\r");
     }
-    // The host's process ended; launchd starts the job again: a new host
-    // on the same state dir, with none of the old sessions.
     await r.restartHost();
     const before = r.made.length;
-    // The web job's start: the Setting on, restore_on_boot left as is.
     const user = { agents: { keep_running_after_logout: true } };
     const found = await markInterrupted(resolveAgentsDeps(r.deps), {
       restoreAll: agentsRestoreOnBoot(() => user),

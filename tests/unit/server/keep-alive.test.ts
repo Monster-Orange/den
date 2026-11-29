@@ -1,10 +1,3 @@
-/**
- * #257: Den's web server closed an idle kept-alive connection after 5 s
- * (Node's default), the same as the page's poll. A client reusing it just
- * then got a reset (seen in CI: `route.fetch: read ECONNRESET`). With
- * applyKeepAlive at web.keep_alive_seconds (default 120), a connection
- * idle past 5 s is still open and is reused. Also: the setting's checks.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as http from "http";
 import type { AddressInfo } from "net";
@@ -23,7 +16,6 @@ afterEach(async () => {
   server = null;
 });
 
-/** The local port of the socket that carried a GET (same port: reused). */
 const get = (port: number): Promise<number> =>
   new Promise((resolve, reject) => {
     const req = http.get(

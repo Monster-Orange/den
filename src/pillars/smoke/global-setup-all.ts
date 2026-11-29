@@ -1,12 +1,3 @@
-/**
- * Smoke Test Global Setup — All Services
- *
- * Used by playwright-all.config.ts when running make test-smk-all.
- * Runs once before any worker starts:
- *   1. Health-checks every service's base URL
- *   2. Pre-warms JWT tokens for all unique auth roles across services
- *   3. Exports tokens to process.env so all workers inherit them
- */
 
 import { type FullConfig } from "@playwright/test";
 import { envSelector } from "../../shared/environment/env-selector.js";
@@ -58,7 +49,6 @@ async function globalSetupAll(_config: FullConfig) {
   console.log(`   Environment: ${environment}`);
   console.log(`   Services:    ${services.map(([n]) => n).join(", ")}\n`);
 
-  // ── Resolve base URLs once per service (used for both reachability + admin probe) ─────────
   const baseUrlByService = new Map(
     services.map(([svcName, svc]) => [
       svcName,
@@ -74,7 +64,6 @@ async function globalSetupAll(_config: FullConfig) {
     ]),
   );
 
-  // ── Reachability check per service ───────────────────────────────────────
   for (const [svcName] of services) {
     const baseUrl = baseUrlByService.get(svcName)!;
     const needsVpn = baseUrl.includes(".internal.");
@@ -103,7 +92,6 @@ async function globalSetupAll(_config: FullConfig) {
     }
   }
 
-  // ── Storage fixtures: one acquire per repo/service consumer; shared identity → one setup
   const workerCount = _config.workers;
   if (!Number.isInteger(workerCount) || workerCount <= 0) {
     throw new Error(
@@ -165,7 +153,6 @@ async function globalSetupAll(_config: FullConfig) {
     });
   }
 
-  // ── Pre-warm JWT tokens (deduplicated across all services) ───────────────
   const optionalRoles = new Set(["beta", "root_admin"]);
   const allRoles = new Set<"admin" | "user" | "beta" | "root_admin">();
   for (const [, svc] of services) {
@@ -196,8 +183,6 @@ async function globalSetupAll(_config: FullConfig) {
     }
   }
 
-  // ── Cleanup fixtures (teardown-only sweeps) — after token warming so the
-  // teardown env snapshot includes SMOKE_*_TOKEN ────────────────────────────
   for (const [svcName, svc] of services) {
     if (!svc.fixtures?.cleanup?.[environment]) {
       continue;

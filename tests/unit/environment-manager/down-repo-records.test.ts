@@ -1,10 +1,3 @@
-/**
- * A repo-level down (0.3.0-dev.38, a consumer's dev.37 finding): `down
- * <repo>` and `down -a` of a repo with no down of its own stop every
- * service record of that repo (each `up <repo>/<svc>` recorded its own
- * process group), and `up` treats a record with no process group as stale.
- * Real throwaway node processes; only marked ones are killed afterwards.
- */
 import {
   afterEach,
   beforeEach,
@@ -74,12 +67,9 @@ const resolvedAs = (address: string): ResolvedService => ({
   mode: "dev-managed",
 });
 
-// Every process this file starts carries MARK on its command line, so the
-// cleanup finds (and kills) only those, even when a test fails before down.
 const MARK = path.basename(tmp);
 const IDLE = `node -e "setInterval(()=>{},1000)" ${MARK}`;
 
-/** Pids this file spawned (group leaders and members), killed in afterEach. */
 const spawnedGroups = new Set<number>();
 const spawnedPids = new Set<number>();
 const tails: ChildProcess[] = [];
@@ -143,7 +133,6 @@ beforeEach(() => {
     path.join(tmp, `${s}.log`),
   );
   mocked(readCatalog).mockReturnValue({ repo: { gh: "Globex-Corp/repo" } });
-  // Two services, no up or down of the repo's own (only theirs).
   mocked(readManifest).mockReturnValue({
     services: {
       web: { commands: { local: { up: IDLE } } },
@@ -179,31 +168,29 @@ beforeEach(() => {
 
 afterEach(() => {
   for (const t of tails.splice(0)) t.kill("SIGTERM");
-  // Only what this file spawned.
   for (const pgid of spawnedGroups) {
     try {
       process.kill(-pgid, "SIGKILL");
     } catch {
-      /* already gone */
+      /* empty */
     }
   }
   for (const pid of spawnedPids) {
     try {
       process.kill(pid, "SIGKILL");
     } catch {
-      /* already gone */
+      /* empty */
     }
   }
   spawnedGroups.clear();
   spawnedPids.clear();
-  // Anything else of ours (a run where up recorded no group).
   for (const line of psOut(["-A", "-o", "pid=,command="]).split("\n")) {
     const m = line.trim().match(/^(\d+)\s+(.*)$/);
     if (!m || !m[2].includes(MARK)) continue;
     try {
       process.kill(Number(m[1]), "SIGKILL");
     } catch {
-      /* already gone */
+      /* empty */
     }
   }
 });

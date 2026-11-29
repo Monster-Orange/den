@@ -1,6 +1,3 @@
-/* den-ui: the text-field settings row (setting-field.js, issue 584).
-   Tokens only. Save is the kit's button (button.css). Linked, never
-   injected. */
 .den-setfield {
   display: flex;
   flex-direction: column;
@@ -56,7 +53,6 @@
   gap: var(--space-2);
   margin-top: 4px;
 }
-/* A phone: the box and Save are 44px targets. */
 @media (max-width: 720px), (pointer: coarse) {
   .den-setfield input,
   .den-setfield-do .den-btn {

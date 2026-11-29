@@ -1,6 +1,3 @@
-/* den-ui: the bulk bar's look (bulk-bar.js, issue 553). Tokens only: no
-   colour of its own. Linked, never injected: clean under style-src
-   'self'. Sticky at the bottom of the scrolling list, over its rows. */
 .den-bulk {
   position: sticky;
   bottom: max(var(--space-3), env(safe-area-inset-bottom, 0px));
@@ -68,7 +65,6 @@
   outline: 2px solid var(--focus-ring, var(--accent));
   outline-offset: var(--focus-offset, 2px);
 }
-/* The live region beside the bar: heard, never seen. */
 .den-bulk-live {
   position: absolute;
   width: 1px;
@@ -80,7 +76,6 @@
   white-space: nowrap;
   border: 0;
 }
-/* A phone or a narrow pane: each action the bar's width. */
 @media (max-width: 720px) {
   .den-bulk-actions {
     flex: 1 1 100%;

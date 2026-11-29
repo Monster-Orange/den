@@ -98,11 +98,9 @@ export async function runPerfModules(
   let disabledSkipCount = 0;
   const completedModuleKeys: string[] = [];
 
-  // Den-root anchored: this child inherits its spawner's (arbitrary) cwd.
   fs.mkdirSync(path.resolve(getDistRoot(), PERF_CURRENT_REPORT_DIR), {
     recursive: true,
   });
-  // Clear the prior run's report so a stale one is never served.
   resetCurrentPerfRunReport();
 
   try {
@@ -182,7 +180,6 @@ export async function runPerfModules(
         moduleConfig.testMatch,
       );
       const moduleKey = `${moduleRef.repoName}/${moduleRef.moduleName}`;
-      // Absolute: k6 resolves relative paths against its inherited cwd.
       const summaryPath = path.resolve(
         getDistRoot(),
         getPerfSummaryArtifactPath(moduleKey),
@@ -254,11 +251,6 @@ function cliArgs() {
   }).values;
 }
 
-/**
- * Auto-resolve a base URL for perf runs from the manifest's
- * `services.*.health.<env>` entry, falling back to
- * `config/environments/<env>.json → baseUrls.api`.
- */
 export function resolveBaseUrlFromManifest(
   repoName: string,
   moduleName: string,

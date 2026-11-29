@@ -1,13 +1,3 @@
-/**
- * Issue 110 (Coach Apply), slice 1: what Apply's persona_update needs.
- *
- *   (An edit keeping the keys the form doesn't manage is issue 978's, in
- *   persona-keep-keys-978.test.ts.)
- *   - persona_update takes subagentModel (the persona's subagent_model),
- *     checked as the persona file's own key is.
- *
- * Invented names only.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -39,7 +29,6 @@ const mine = {
 const EXTRA =
   "subagent_model: haiku\npersona_version: v3\ntools: Read, Grep\ncontext:\n  - docs/specs\nden_hooks: false\n";
 
-/** Add keys the page doesn't manage to `file`'s front matter, by hand. */
 function handEdit(file: string): void {
   const s = fs.readFileSync(file, "utf-8");
   fs.writeFileSync(file, s.replace(/^---\n/, `---\n${EXTRA}`));
@@ -79,7 +68,6 @@ describe("persona_update takes subagentModel", () => {
     if (!c.ok) throw new Error(c.error);
     expect(c.summary).toBe("change persona copy-checker: subagentModel");
     expect(c.details.join("\n")).toMatch(/subagentModel: sonnet/);
-    // Nothing is written until the Allow runs it.
     expect(kept(file).subagentModel).toBe("haiku");
     await runPersonaUpdate(d, c.args);
     expect(kept(file)).toEqual({ ...ALL_KEPT, subagentModel: "sonnet" });

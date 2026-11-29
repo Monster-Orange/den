@@ -1,21 +1,3 @@
-/**
- * The Workspaces page's Agents section (AG-4a, AG spec §5c): under the
- * repo table, one row per agent of the selected workspace (persona and id,
- * runtime, state, cwd, started at), Stop and, where the record allows it,
- * Resume; "+ Start agent" picks a persona and a runtime. The workspace
- * header counts them ("n agents", R24c).
- *
- * Every call is the server's agent routes (agent-routes.ts), which are the
- * CLI's own operations: nothing here keeps an agent's state. Each action
- * goes through denShell.api() (a refusal is its error toast). None asks
- * for the admin password: it is for sudo, and no agent action runs sudo
- * (LK-0). A row with a
- * session has Open (its terminal on the Agents page, AG-4a-term), and the
- * header links to the Agents page for the workspace.
- *
- * The page's table styles (table.svc, .tablewrap, .tbl-*) and the shell's
- * (.den-sec, .den-btn, .den-dot) are reused as they are.
- */
 import { fillStartForm, quarantineNext, wireQuarantine } from "/agent-start.js";
 import { timeHtml } from "/kit/time.js";
 
@@ -32,14 +14,12 @@ const api = (method, url, body, opts) =>
   window.denShell.api(method, url, body, opts);
 const base = (ws) => `/api/workspaces/${encodeURIComponent(ws)}/agents`;
 
-/** How often the list is asked again (faster while one is stopping). */
 const REFRESH_MS = 15_000;
 const STOPPING_MS = 1_000;
 
-let current = null; // { ws, rows, timer }
+let current = null;
 let personasAsked = null;
 
-/** The section's frame, drawn with the page; mountAgents fills it. */
 export function agentsSectionHtml(ws) {
   return `<section class="agents" id="agents-section" data-ws="${esc(ws)}" aria-labelledby="agents-h">
             <div class="ag-head">
@@ -75,7 +55,6 @@ export function agentsSectionHtml(ws) {
           </section>`;
 }
 
-/** A state word in the page's language (the server's word is the key). */
 function stateText(state) {
   const m = /^exited(?: \((-?\d+)\))?$/.exec(state);
   if (m)
@@ -89,7 +68,6 @@ function stateText(state) {
     : state;
 }
 
-/** The state cell: the repo table's health look (dot, then the word). */
 function stateCell(state) {
   const cls =
     state === "running"
@@ -102,7 +80,6 @@ function stateCell(state) {
   return `<span class="tbl-health${cls.tone}" data-state="${esc(state)}"><span class="den-dot ${cls.dot}" aria-hidden="true"></span><span class="tbl-ht">${esc(stateText(state))}</span></span>`;
 }
 
-/** issue 206: when, in the person's own zone (a <time>), else "—". */
 function when(iso) {
   return timeHtml(iso) || "—";
 }
@@ -111,7 +88,6 @@ function rowHtml(r) {
   const running = r.state === "running" || r.state === "stopping";
   const btn = (act, label, name) =>
     `<button type="button" class="den-btn sm tbl-btn" data-agent-act="${act}" data-id="${esc(r.agent)}" aria-label="${esc(name)}">${esc(label)}</button>`;
-  // Open: the session's terminal on the Agents page (AG-4a-term).
   const sid = r.session?.ref?.id;
   const open = sid
     ? `<a class="den-btn sm tbl-btn" data-agent-open href="/agents?open=${encodeURIComponent(sid)}" aria-label="${esc(t("ag.openName", { id: r.agent }))}">${esc(t("ag.open"))}</a>`
@@ -124,7 +100,6 @@ function rowHtml(r) {
     (r.resumable
       ? btn("resume", t("ag.resume"), t("ag.resumeName", { id: r.agent }))
       : "");
-  // Every row names its persona, an id that is the persona too.
   const persona = r.persona
     ? ` <span class="tbl-muted">${esc(t("ag.personaOf", { persona: r.persona }))}</span>`
     : "";
@@ -155,7 +130,6 @@ function paint(ws, rows) {
   }
 }
 
-/** Ask the list again, and keep asking while the section is shown. */
 async function refresh(ws) {
   if (!current || current.ws !== ws) return;
   clearTimeout(current.timer);
@@ -165,8 +139,6 @@ async function refresh(ws) {
     rows = Array.isArray(data?.agents) ? data.agents : [];
     if (current) current.error = "";
   } catch (err) {
-    // A failed list keeps the last one. D70: it says so here, in this
-    // workspace's section, never over the whole page.
     if (current) {
       current.failed = true;
       current.error = t("ag.listFailed", {
@@ -196,7 +168,6 @@ async function refresh(ws) {
 
 function fillForm(form, data) {
   fillStartForm(form, data, t);
-  // Issue 479: a quarantined runtime's choices (Use this, open its folder).
   wireQuarantine(form.querySelector("[data-runtime-ready]"), {
     api,
     t,
@@ -257,7 +228,6 @@ async function act(ws, verb, id, button) {
       ),
     );
   } catch (err) {
-    // Issue 479: a quarantined runtime: one action, Settings at its row.
     const next = quarantineNext(err, t, ws);
     if (next && window.denShell?.toastAction)
       window.denShell.toastAction(
@@ -280,8 +250,6 @@ async function start(ws, form) {
   const persona = form.querySelector('select[name="persona"]').value;
   const runtime = form.querySelector('select[name="runtime"]').value;
   if (!persona) return;
-  // Issue 698: the working pop-up holds Start with the kit's dots until
-  // the answer; a refusal says why there, with Try again.
   const r = await window.denShell.busyAction(
     "start-agent",
     (headers) =>
@@ -308,7 +276,6 @@ async function start(ws, form) {
   await refresh(ws);
 }
 
-/** Fill the section drawn by agentsSectionHtml(ws) and wire its controls. */
 export function mountAgents(ws) {
   const sec = document.getElementById("agents-section");
   if (!sec || sec.dataset.ws !== ws) return;

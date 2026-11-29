@@ -1,16 +1,3 @@
-/**
- * H5 wording (Ward: "den still calls projects workspaces"): nothing a
- * person reads says "workspace" (es "espacio de trabajo", ja
- * "ワークスペース"); it says "project". Checked: every UI catalog (en, es,
- * ja, and the modules' English fallbacks), the Settings registry's labels
- * and help, the pages' visible text (text and title, aria-label,
- * placeholder, alt), and the CLI's help.
- *
- * Code stays as it is for now: command names (`den workspace list`), the
- * -w/--workspace flag, config keys and files (workspaces.yml,
- * `<ws>.agents.…`), API paths (/api/workspaces/…) and identifiers. Those
- * forms are taken out before the words are looked for.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
 import * as fs from "fs";
@@ -28,11 +15,8 @@ const ENGINE = path.resolve(__dirname, "../../..");
 const PUBLIC = path.join(ENGINE, "src", "ui", "server", "public");
 const read = (f: string) => fs.readFileSync(path.join(PUBLIC, f), "utf-8");
 
-/** The words, by language. */
 const WORD: Record<string, RegExp> = {
   en: /\bworkspaces?\b/i,
-  // "espacio" alone too, and an English word left untranslated.
-  // ("espacios simples" is spaces, the characters.)
   es: /\bespacios? de trabajo\b|\bespacio\b|\bworkspaces?\b/i,
   ja: /ワークスペース|\bworkspaces?\b/i,
 };
@@ -43,38 +27,25 @@ const ANY = new RegExp(
   "i",
 );
 
-/** Code a person may see but that stays as it is (see above). */
 function withoutCode(s: string): string {
   return (
     s
-      // `inline code`, and a message's {placeholders}
       .replace(/`[^`]*`/g, " ")
       .replace(/\{\w+\}/g, " ")
-      // flags
       .replace(/--?workspaces?\b/gi, " ")
-      // config files and keys
       .replace(/\bworkspaces?\.ya?ml\b/gi, " ")
       .replace(/\bdefaults\.workspaces?\b/gi, " ")
       .replace(/\.code-workspace\b/gi, " ")
-      // API paths
       .replace(/\/api\/workspaces?\b[^\s"']*/gi, " ")
-      // a command: <cli> workspace …, den workspace …, {cli} workspace …
       .replace(
         /(?:\{cli\}|<cli>|\$\{cli\}|\bden|\bacme)\s+workspaces?\b/gi,
         " ",
       )
-      // a config command a row shows: __DEN_CLI__ config sessions.max_concurrent=8
       .replace(/__DEN_CLI__ config \S+/g, " ")
-      // help's own command column: "  workspace list   …"
       .replace(/^\s{2,}workspace(?= [a-z<[])/gim, " ")
   );
 }
 
-/**
- * In source, also: a field or value named in quotes ("workspace",
- * `workspace`), an MCP tool's name, the command `workspace seed` and the
- * few strings that are keys or file text, not messages.
- */
 function codeForms(s: string): string {
   return s
     .replace(/\\?["']workspaces?\\?["']/g, " ")
@@ -88,12 +59,6 @@ function codeForms(s: string): string {
     .replace(/^# .*$/, " ");
 }
 
-/**
- * The strings a TypeScript file builds, read by the compiler's parser:
- * string literals and templates (a `${…}` is a space; one holding the
- * CLI's name, `${cli} workspace use`, reads as "den"). Not imports, type
- * literals or object keys.
- */
 function sourceProse(
   file: string,
   src = fs.readFileSync(file, "utf-8"),
@@ -141,11 +106,6 @@ function sourceProse(
   return out;
 }
 
-/**
- * Markdown as a person reads it, line for line: fenced code blocked out,
- * link targets and anchors (`](…#workspace-blueprint)`), and an HTML tag's
- * src/href, taken out; then {@link withoutCode}.
- */
 function markdownProse(md: string): string {
   return withoutCode(
     md
@@ -180,12 +140,11 @@ function catalogs(): Record<string, Record<string, string>> {
     try {
       vm.runInContext(read(f), ctx, { filename: f });
     } catch {
-      // shell.js stops at its first DOM use; its catalog is set before it.
+      /* empty */
     }
   return window.denMessages as Record<string, Record<string, string>>;
 }
 
-/** A page's visible text: its text nodes and the attributes people read. */
 function visible(html: string): string {
   const body = html
     .replace(/<script\b[\s\S]*?<\/script>/gi, " ")
@@ -200,12 +159,6 @@ function visible(html: string): string {
   return [text, ...attrs].join("\n");
 }
 
-/**
- * Text the page scripts build, read by the same parser as Den's source
- * (a regex scan lost strings nested in `${…}` and broke on apostrophes):
- * each string with its code attributes and tags taken out. The pages'
- * inline scripts are read one by one.
- */
 function scriptProse(
   file: string,
   src: string,
@@ -219,7 +172,6 @@ function scriptProse(
   return scripts.flatMap(({ code, line }) =>
     sourceProse(file.replace(/\.html$/, ".js"), code, line).map((p) => ({
       line: p.line,
-      // A tag is replaced by the attributes people read on it.
       text: p.text.replace(
         /<[^>]*>/g,
         (tag) =>
@@ -261,8 +213,6 @@ describe("no 'workspace' where people read (H5 wording)", () => {
       else if (Array.isArray(v)) v.forEach((x, i) => walk(x, `${at}[${i}]`));
       else if (v && typeof v === "object")
         for (const [k, x] of Object.entries(v)) {
-          // Keys, ids, config paths and search keywords (the old word still
-          // finds a setting) are code.
           if (
             /^(id|key|keys|keywords|category|path|configKey|scope|kind|type)$/.test(
               k,
@@ -298,8 +248,6 @@ describe("no 'workspace' where people read (H5 wording)", () => {
     expect(found).toEqual([]);
   });
 
-  // The built-in personas' descriptions and instructions: shown on the
-  // Agents page and in each agent's brief.
   it("the built-in personas", () => {
     const pack = path.join(ENGINE, "src", "shared", "agents", "default-pack");
     const found = fs
@@ -315,9 +263,6 @@ describe("no 'workspace' where people read (H5 wording)", () => {
     expect(found).toEqual([]);
   });
 
-  // Vision: "README.md still says workspace". The README and docs/*.md, as
-  // a person reads them: fenced code, link targets and image paths are
-  // code, and stay; an image's alt text is read, and is checked.
   it("the README and docs' prose", () => {
     const files = [
       "README.md",
@@ -336,9 +281,6 @@ describe("no 'workspace' where people read (H5 wording)", () => {
     expect(found).toEqual([]);
   });
 
-  // Vision: "people see them as toasts and CLI errors". The messages Den's
-  // code builds: the server's errors, MCP tools' text, the CLI's output and
-  // the shared modules both use. JSON field names and codes stay.
   it.each([
     ["src/ui/server", false],
     ["src/ui/mcp", false],
@@ -410,19 +352,6 @@ describe("no 'workspace' where people read (H5 wording)", () => {
   });
 });
 
-/**
- * LOGICAL-ERD's words people see: an agent is never called a "session"
- * (es "sesión", ja "セッション"). The Agents page said "1 session ·
- * 0 waiting" and tagged a plain terminal "session"; the H5 check above
- * looked only for "workspace". A plain terminal is a "shell".
- *
- * Kept, because they mean something else: Den's own run (the admin
- * password kept "for this session"), the macOS desktop login session, and
- * the session host (a process, named as the CLI's `sessions host` does).
- * In es, signing in and out ("iniciar sesión", "cerrar sesión") is the
- * language's own phrase. Commands, flags, API paths and JSON fields keep
- * "session" too: they are taken out as code, as above.
- */
 const SESSION: Record<string, RegExp> = {
   en: /\bsessions?\b/i,
   es: /\bsesi[oó]n(?:es)?\b/i,
@@ -435,7 +364,6 @@ const SESSION_KEPT: Record<string, string> = {
   "ag.noHost": "the session host, a process",
   "ag.where.bgTip": "the macOS desktop login session",
 };
-// (\w misses accents: "inició sesión".) "La sesión se mantiene": you stay signed in.
 const SIGN_IN_ES =
   /\b(?:inici[a-záéíóú]*|cerrar|cierre)(?: de)?(?: la)? sesi[oó]n(?:es)?\b|\bsesi[oó]n iniciada\b|\bla sesi[oó]n se mantiene\b/gi;
 
@@ -471,12 +399,6 @@ describe("no 'session' for an agent or a terminal (LOGICAL-ERD)", () => {
   });
 });
 
-/**
- * #80 (0.4.45): a page's address names its project with ?project=, never
- * ?ws= (still read, as an alias, so old links and bookmarks work). Every
- * page link Den builds, in the pages and in the server's notification
- * links. Comments, and calls to the API (/api/…?ws=), are left out.
- */
 describe("links say ?project=, never ?ws= (#80)", () => {
   it("no page link Den builds names ?ws=", () => {
     const files = [
@@ -496,7 +418,6 @@ describe("links say ?project=, never ?ws= (#80)", () => {
         .forEach((line, i) => {
           if (/^\s*(\/\/|\*|\/\*)/.test(line)) return;
           const code = line.replace(/\/\/.*$/, "");
-          // a link that builds ?ws= or &ws=, or sets/deletes the "ws" param
           const builds =
             /[?&]ws=/.test(code.replace(/\/api\/[^"'`\s]*[?&]ws=/g, "")) ||
             /searchParams\.set\(\s*["']ws["']/.test(code);

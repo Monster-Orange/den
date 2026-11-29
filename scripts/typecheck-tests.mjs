@@ -1,24 +1,4 @@
 #!/usr/bin/env node
-/**
- * Issue 1012: type-checks the test files (tsconfig.tests.json), held to a
- * per-file baseline that only goes down (tests/typecheck-baseline.json).
- *
- * The test files were never type-checked, so they carry a backlog of
- * errors. This fails only when a file has more errors than its baseline,
- * or a file with none in the baseline has any: a test that imports a name
- * its helper no longer exports fails here, in seconds, not in a CI shard.
- *
- *   node scripts/typecheck-tests.mjs            check (npm run typecheck)
- *   node scripts/typecheck-tests.mjs --update   lower the baseline to today
- *   node scripts/typecheck-tests.mjs -p <tsconfig> [--baseline <file>]
- *
- * --update never raises a file's number: a file that got worse is left
- * failing, and one fixed to zero leaves the baseline.
- *
- * Known limit: a per-file count misses a swap (one error fixed and a new
- * one added in the same file). That's accepted, since counts only go down
- * and each fix lowers the baseline.
- */
 import { spawnSync } from "child_process";
 import fs from "fs";
 import path from "path";
@@ -26,7 +6,6 @@ import { fileURLToPath } from "url";
 
 const ERR = /^(.+?)\(\d+,\d+\): error TS\d+:/;
 
-/** tsc's output → { file: errorCount }. */
 export function countErrors(output) {
   const counts = {};
   for (const line of output.split("\n")) {
@@ -36,7 +15,6 @@ export function countErrors(output) {
   return counts;
 }
 
-/** Files whose count went over the baseline: [{ file, was, now }]. */
 export function regressions(counts, baseline) {
   return Object.entries(counts)
     .filter(([file, n]) => n > (baseline[file] ?? 0))
@@ -44,7 +22,6 @@ export function regressions(counts, baseline) {
     .sort((a, b) => a.file.localeCompare(b.file));
 }
 
-/** The baseline lowered to today: never raised, zeros dropped. */
 export function lowered(counts, baseline) {
   const out = {};
   for (const [file, was] of Object.entries(baseline)) {

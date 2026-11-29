@@ -1,12 +1,3 @@
-/**
- * One failed load of the top bar's project menu (/api/workspaces) never
- * hides it until a reload. The page tries again, and the next answer
- * shows the menu.
- *
- *  - The first /api/workspaces fails (a dropped connection): the project
- *    button shows once a later try answers, with no reload.
- *  - A failed refresh after a good load keeps the menu it had.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { type ChildProcess } from "child_process";
 import * as fs from "fs";
@@ -96,10 +87,6 @@ afterAll(async () => {
   fs.rmSync(tmp, { recursive: true, force: true });
 });
 
-/**
- * A signed-in page whose first `fail` loads of /api/workspaces are cut
- * off; the ones after answer. Counts every load.
- */
 async function openFailing(
   fail: number,
   how: "reset" | "stall" = "reset",
@@ -206,14 +193,10 @@ describe("issue 1051: the project menu after a failed load", () => {
     const { p } = await openFailing(0);
     await p.waitForSelector("#ws-pill:not([hidden])");
     const label = await p.locator("#ws-pill").innerText();
-    // Every load from now on fails; the page refreshes its menu.
     await p.context().unroute(/\/api\/workspaces(\?|$)/);
     await p
       .context()
       .route(/\/api\/workspaces(\?|$)/, (r) => r.abort("connectionreset"));
-    // The page's own header.js (its URL has ?v=<version>; another URL is
-    // a second copy of the module), imported in the page: a string, so
-    // the page's import() runs, not a compiled helper.
     await p.evaluate(
       `import(performance.getEntriesByType("resource").map((e) => e.name)` +
         `.find((n) => /\\/header\\.js\\?/.test(n)))` +

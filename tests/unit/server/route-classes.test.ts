@@ -1,13 +1,3 @@
-/**
- * The route table (route-classes.ts, SEC-1 §3/§4): every route the server
- * dispatches has a class, and the GETs that run or change something are
- * the ones request-guard checks as mutations.
- *
- * The enumeration is a scan of the dispatchers' source: every `pathname
- * === "…"` / `!== "…"` and `pathname.startsWith("…")`, and every route
- * regex (`const *_PATH = /^…/`). A new route that isn't in the table fails
- * here.
- */
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -22,24 +12,18 @@ import {
 } from "../../../src/ui/server/route-classes.js";
 
 const SERVER = path.join(process.cwd(), "src", "ui", "server");
-/** The modules whose code dispatches on the path. */
 const DISPATCHERS = fs
   .readdirSync(SERVER)
   .filter(
     (f) => f === "index.ts" || f === "ui-assets.ts" || /-routes\.ts$/.test(f),
   );
 
-/**
- * Prefix checks that guard a group, not a route: the /api frame (R26) and
- * the local-dev guard over /api/workspace*, /api/service*.
- */
 const GROUP_GUARDS = new Set([
   "/api/",
   "/api/service",
   "/api/workspace/",
   "/api/workspaces",
 ]);
-/** Exact checks that are the /api frame, not a route. */
 const FRAME = new Set(["/api"]);
 
 interface Found {
@@ -102,10 +86,6 @@ describe("the route table covers every dispatched route", () => {
   });
 
   it("every word a route regex accepts is in one of its mapped entries", () => {
-    // A verb added to a regex's (a|b|c) but not to REGEX_ROUTES has no
-    // class: its POST is checked as a plain mutation, and an agent's token
-    // reaches it (no agent rule names it). Each word must be a segment of
-    // a mapped path, so the walk in agent-write-routes.test.ts sees it.
     const unmapped: string[] = [];
     let words = 0;
     for (const file of DISPATCHERS) {
@@ -146,12 +126,10 @@ describe("the classes", () => {
       "/api/workspace/exec",
       "/api/workspace/sync",
       "/api/aws/login",
-      // 0.4.71: a GET that starts a process for its output.
       "/api/service/logs",
       "/api/service/taillog",
       "/api/service/history",
       "/api/logs/search",
-      // They run gh as the person (a private repo's name, the API quota).
       "/api/github/branches",
       "/api/github/repos",
       "/api/report/mine",
@@ -176,25 +154,18 @@ describe("the classes", () => {
         "/api/session",
         "/api/signin/code",
         "/api/signin/code/:id",
-        // Issue 320: the page's beacon withdraw (its poll id, the proof).
         "/api/signin/code/:id/withdraw",
-        // MODE-5: the address check's other end: 204 or 404, nothing else.
         "/api/web-url/probe",
-        // Issue 455: the identity probe's other end (a challenge's answer).
         "/api/den-identity",
         "/attest",
         "/auth",
         "/hub/callback",
         "/signin",
-        // Issue 103: the embedded pane (no data) and its Send (its own key).
         "/embed/p/:project/agents/:id",
         "/api/embed/say",
-        // Issue 334: a web app's server reads its agent's state (its key).
         "/api/embed/p/:project/agents/:id/state",
       ].sort(),
     );
-    // HUB-1.7: Hub's redirect back carries no session cookie; the state
-    // this server issued is the proof, so the route is sign-in free.
     expect(routeClass("GET", "/hub/callback")).toBe("readonly");
     expect(routeClass("POST", "/api/hub/connect")).toBe("mutating");
     expect(routeClass("POST", "/api/hub/disconnect")).toBe("mutating");
@@ -210,7 +181,6 @@ describe("the classes", () => {
       "/api/github/signin",
       "/api/signin/code",
       "/auth",
-      // Issue 103: the embedded pane's key, in a header, is the proof.
       "/api/embed/say",
     ]);
     expect(routeClass("GET", "/api/web/owner")).toBe("readonly");
@@ -280,7 +250,6 @@ describe("the classes", () => {
     expect(
       routeClass("POST", "/api/workspaces/north/agents/planner/stop"),
     ).toBe("mutating");
-    // A POST is a mutation by method, not by the table (isMutatingGet is GETs only).
     expect(isMutatingGet("POST", "/api/run")).toBe(false);
   });
 

@@ -1,8 +1,3 @@
-/**
- * Issue 158: the Hub delivery loop's settings: on by default, off per
- * install or per project, a project's own text after Den's copy.
- * Invented names only.
- */
 import { describe, expect, it } from "@jest/globals";
 import {
   HUB_DELIVERY_LOOP,

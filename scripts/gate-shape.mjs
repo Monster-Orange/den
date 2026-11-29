@@ -1,33 +1,4 @@
 #!/usr/bin/env node
-/**
- * Checks each live check in a folder (default: gate/) has the shape the bed
- * harness loads (CONTRIBUTING.md, "Live checks"):
- *
- *   gate/<issue>.mjs exports
- *     issue     the issue number, the same as the file name
- *     clauses   the issue's clauses it proves, by name (non-empty)
- *     setup(ctx)            prepares the bed, returns state
- *     run(ctx, state)       acts through ctx.url (HTTP or a browser page)
- *                           and ctx.cli(args); returns what it saw
- *     expect(result)        [{ clause, ok, skip?, detail?, evidence? }],
- *                           one per clause; ok null (not run) only with skip
- *                           "person" or "needs-<thing>"
- *   and may export
- *     teardown(ctx, state)  always called, even when run throws
- *     matrix                { browsers: chromium|webkit[], widths: px[] };
- *                           run is called once per cell, expect gets
- *                           [{ cell, result }]
- *     timeoutMs             a cell's time limit (the harness's default
- *                           otherwise); over it, the cell is ok false
- *     items                 the release items whose clauses it proves, its
- *                           own issue among them, on one line:
- *                           `export const items = [715, 991];`. The bed
- *                           reads it from the source to plan a tag's items
- *                           (gate/<item>.mjs, or a check that lists the item)
- *
- * Prints a JSON array of problems (empty when all is well); exits 1 when
- * there are any. Loads each file, so a file that throws on import counts.
- */
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { pathToFileURL } from "node:url";
@@ -43,8 +14,6 @@ export function checkGateModule(file, mod) {
   for (const fn of ["setup", "run", "expect"])
     if (typeof mod[fn] !== "function")
       out.push(`${file}: ${fn} is not a function`);
-  // The harness calls expect(result) alone: a second parameter is always
-  // undefined there, so whatever reads it fails on the bed (issue 455).
   if (typeof mod.expect === "function" && mod.expect.length > 1)
     out.push(
       `${file}: expect takes one argument, the result (the harness calls expect(result)); it declares ${mod.expect.length}`,
@@ -75,22 +44,11 @@ export function checkGateModule(file, mod) {
   return out;
 }
 
-// What the bed reads without loading the file (den-bed lib/order-modules.zsh).
 const ITEMS_LINE = /^export const items = \[[0-9, ]*\];?$/m;
 
-/**
- * A module's own plain `fetch` runs on the host, where the browser's
- * address (ctx.url) reaches the live edge; the harness refuses it there.
- * Host-side fetches use ctx.hostUrl (or ctx.fetch / ctx.api). Flags a
- * plain fetch whose address is built from ctx.url: `fetch(ctx.url…)`,
- * `fetch(\`${ctx.url}…\`)` and `fetch(new URL(…, ctx.url))`. A fetch
- * inside page.evaluate takes a relative path, so it never matches.
- */
 const HOST_FETCH_AT_URL =
   /(?<![\w.$])fetch\(\s*(?:ctx\.url\b|`\$\{\s*ctx\.url\s*\}|new URL\([^()]*?,\s*ctx\.url\s*\))/g;
 
-// A skip reason written in the source: `skip: "..."`, `skip = "..."`, or a
-// constant used as one (`skip: NAME`, `const NAME = "..."`).
 const SKIP_LITERAL =
   /\bskip\s*(?::|=(?!=))\s*(?:"([^"\n]*)"|'([^'\n]*)'|([A-Z][A-Z0-9_]*)\b)/g;
 
@@ -107,8 +65,6 @@ export function checkGateSource(file, src) {
       `${file}: line ${lineOf(m.index)}: a plain fetch against ctx.url runs on the host and reaches the live edge; use ctx.hostUrl (or ctx.fetch)`,
     );
   }
-  // Issue 726's bed run: a skip in words, not "person" or "needs-<thing>",
-  // makes every row it answers unreadable to the harness.
   const bad = new Map();
   for (const m of text.matchAll(SKIP_LITERAL)) {
     let at = m.index;
@@ -134,11 +90,9 @@ export function checkGateSource(file, src) {
 const BROWSERS = ["chromium", "webkit"];
 const SKIP = /^(person|needs-[a-z0-9][a-z0-9-]*)$/;
 
-/** What expect() returned, checked as the harness records it. */
 export function checkRows(rows, clauses) {
   if (!Array.isArray(rows)) return ["expect did not return a list"];
   const out = [];
-  // CONTRIBUTING.md: expect answers each clause once.
   const seen = new Set();
   for (const [i, r] of rows.entries()) {
     const at = `row ${i + 1}`;

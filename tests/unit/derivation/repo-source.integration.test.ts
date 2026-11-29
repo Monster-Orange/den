@@ -1,8 +1,3 @@
-/**
- * Tests for repo boot-location resolution (repoSource / resolveRepoPath) over a
- * temp workspace + catalog: managed (cloned and not-cloned), dev-managed,
- * and multi-service repos addressed only by "repo/subsystem".
- */
 
 import { describe, it, expect, beforeAll, afterAll } from "@jest/globals";
 import * as fs from "fs";
@@ -36,20 +31,19 @@ beforeAll(async () => {
       "workspaces:",
       "  default:",
       "    services:",
-      "      alpha:", // managed AND cloned
+      "      alpha:",
       "        mode: managed",
       "        branch: main",
-      "      beta:", // managed but NOT cloned
+      "      beta:",
       "        mode: managed",
       "        branch: main",
-      "      shop/api:", // multi-service repo addressed only by subsystem
+      "      shop/api:",
       "        mode: dev-managed",
       `        path: ${path.join(repos, "shop")}`,
       "",
     ].join("\n"),
   );
 
-  // alpha managed clone present; beta clone absent; sibling repos for beta + shop.
   write(
     path.join(distRoot, ".den-services", "alpha", "main", ".den.yml"),
     "name: alpha\n",
@@ -79,14 +73,13 @@ describe("repoSource", () => {
   it("reports a managed repo that is configured but not cloned", () => {
     const s = repoSource("beta")!;
     expect(s.managed).toBe(true);
-    expect(s.exists).toBe(false); // clone dir absent
-    // …but reading falls back to the sibling so discovery still works.
+    expect(s.exists).toBe(false);
     expect(resolveRepoPath("beta")).toMatch(/repos\/beta$/);
   });
 
   it("resolves a multi-service repo via its 'repo/subsystem' entry", () => {
     const s = repoSource("shop")!;
-    expect(s.managed).toBe(false); // dev-managed subsystem entry
+    expect(s.managed).toBe(false);
     expect(s.exists).toBe(true);
     expect(s.path).toMatch(/repos\/shop$/);
     expect(resolveRepoPath("shop")).toMatch(/repos\/shop$/);

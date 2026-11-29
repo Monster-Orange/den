@@ -1,8 +1,3 @@
-/**
- * The check on a Hub address (hub.url), with no imports: `create` runs it
- * before the distribution it makes exists (issue 727).
- */
-/** A URL Den will send a token to: https, or http to this machine. */
 export function hubUrlProblem(url: string): string | null {
   let u: URL;
   try {

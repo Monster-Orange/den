@@ -1,18 +1,3 @@
-/**
- * Issue 95: a page built on the UI kit alone, served with
- *
- *   Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'
- *
- * No inline script or style, no eval: the page's own code is a file. It
- * mounts the shell (DenUI.mount, the same shellHtml Den renders with),
- * collapses the rail, opens the ☰ drawer at phone width, sets the version
- * chip, opens What's new, shows the update pill, and files a report
- * through the simple adapter ("Filed as #N"), then reopens Report with no
- * adapter (Copy report only). Any CSP violation fails the test.
- *
- * DEN_PW_WS: Den's own Playwright server instead of a local browser;
- * DEN_HELPERS_BROWSER=webkit runs it in WebKit.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -26,7 +11,6 @@ const CSP =
   "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:";
 let browser: Browser | null = null;
 
-/** What the page's code puts on window. */
 type KitWin = {
   filed: unknown[];
   DenUI: {
@@ -83,7 +67,6 @@ const PAGE = `<!doctype html>
 <script type="module" src="/app.js"></script>
 </body></html>`;
 
-/** The page's own code: a file, as the CSP wants. */
 const APP = `
 import DenUI from "/kit/kit.js";
 import { registerActions } from "/kit/busy.js";
@@ -166,7 +149,6 @@ async function open(width: number): Promise<{ p: Page; bad: string[] }> {
     const headers = { "Content-Security-Policy": CSP };
     if (u.pathname === "/")
       return r.fulfill({ contentType: "text/html", headers, body: PAGE });
-    // A stand-in screenshot library: a 40×20 red canvas.
     if (u.pathname === "/h2i.js")
       return r.fulfill({
         contentType: "text/javascript",
@@ -190,10 +172,8 @@ async function open(width: number): Promise<{ p: Page; bad: string[] }> {
   return { p, bad };
 }
 
-/** Each control clicked here is the only one on the page. */
 const click = (p: Page, sel: string) => p.locator(sel).click();
 
-/** Resolves once `bad` holds an entry matching `re` (now or when added). */
 function badGets(bad: string[], re: RegExp): Promise<void> {
   return new Promise((done) => {
     const push = bad.push.bind(bad);
@@ -210,7 +190,6 @@ describe("a kit page under script-src 'self'; style-src 'self'", () => {
   it("runs the shell, version chip, What's new, update pill and Report with no violation", async () => {
     if (!browser) return;
     const { p, bad } = await open(1280);
-    // The shell, drawn by the kit and styled by shell.css (not inline).
     await expect(p.locator(".den-top").isVisible()).resolves.toBe(true);
     expect(
       await p.locator(".den-top").evaluate((e) => getComputedStyle(e).display),
@@ -221,7 +200,6 @@ describe("a kit page under script-src 'self'; style-src 'self'", () => {
         document.body.classList.contains("den-rail-collapsed"),
       ),
     ).toBe(true);
-    // The version chip, then What's new from the adapter's changelog.
     await p.evaluate(async () => {
       const D = (window as unknown as KitWin).DenUI;
       D.version.set("v2.0.0");
@@ -234,13 +212,11 @@ describe("a kit page under script-src 'self'; style-src 'self'", () => {
     await p.evaluate(() =>
       (window as unknown as KitWin).DenUI.whatsNew.close(),
     );
-    // The update pill.
     await p.evaluate(() =>
       (window as unknown as KitWin).DenUI.update.set({ version: "2.1.0" }),
     );
     await p.locator(".den-upd").waitFor();
     await p.evaluate(() => (window as unknown as KitWin).DenUI.update.hide());
-    // Report: the top bar's button, the simple adapter, "Filed as #42".
     await click(p, ".den-top [data-den-report]");
     await p.locator("dialog.fb-dlg").waitFor();
     await p.locator('input[data-f="title"]').fill("Flicker");
@@ -253,7 +229,6 @@ describe("a kit page under script-src 'self'; style-src 'self'", () => {
     await expect(p.locator("dialog.fb-dlg").innerText()).resolves.toContain(
       "Filed as #42",
     );
-    // Its link, and the Open issue button.
     expect(
       await p
         .locator('dialog.fb-dlg a[href="https://issues.example.test/42"]')
@@ -307,7 +282,6 @@ describe("a kit page under script-src 'self'; style-src 'self'", () => {
     });
     await p.locator("dialog.bz-dlg ol.bz-prog").waitFor();
     await p.locator('dialog.bz-dlg [data-bz="retry"]').waitFor();
-    // Styled by busy.css: the buttons have the kit's tap height.
     expect(
       await p
         .locator('dialog.bz-dlg [data-bz="retry"]')
@@ -317,8 +291,6 @@ describe("a kit page under script-src 'self'; style-src 'self'", () => {
     await p.context().close();
   }, 60_000);
 
-  // 0.7.0: the scope crumbs (a menu placed through the CSSOM), the
-  // search, the bell's panel and the account entry.
   it("runs the scope crumbs, the search, the bell, the account entry, ◐ ▾ and the waiting pill with no violation", async () => {
     if (!browser) return;
     const { p, bad } = await open(1280);
@@ -339,7 +311,6 @@ describe("a kit page under script-src 'self'; style-src 'self'", () => {
     await expect(
       p.locator("[data-den-account]").getAttribute("href"),
     ).resolves.toBe("#me");
-    // ◐ ▾'s menu, placed through the CSSOM; the update-waiting pill.
     await click(p, ".appearance-btn");
     await p.locator("#appearance-btn-menu").waitFor();
     await p.keyboard.press("ArrowDown");
@@ -372,9 +343,6 @@ describe("a kit page under script-src 'self'; style-src 'self'", () => {
     });
     const ok = p.locator("dialog.dk-dlg .dk-primary");
     await ok.waitFor();
-    // Styled by dialog.css, linked: no <style> on the page. dialog.js
-    // links it as the dialog opens (den#143: a slow machine measured the
-    // button before it loaded, 21 px): measured once it has loaded.
     await p.waitForFunction(() =>
       [...document.styleSheets].some((x) =>
         /\/dialog\.css$/.test(x.href ?? ""),
@@ -442,7 +410,6 @@ describe("a kit page under script-src 'self'; style-src 'self'", () => {
   it("catches a violation (the check is live)", async () => {
     if (!browser) return;
     const { p, bad } = await open(1280);
-    // An injected <style> is what the policy forbids.
     const caught = badGets(bad, /style-src/);
     await p.evaluate(() => {
       const s = document.createElement("style");

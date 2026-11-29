@@ -21,7 +21,6 @@ jest.mock("../../../src/shared/process/spawn-streaming.js", () => ({
 jest.mock("../../../src/shared/manifest/read-manifest.js", () => ({
   readManifest: jest.fn(),
 }));
-// No focused workspace: stacks run under the default one (`main`).
 jest.mock("../../../src/shared/environment-manager/workspaces.js", () => ({
   getFocusedWorkspaceName: () => null,
 }));

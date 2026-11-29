@@ -1,19 +1,3 @@
-/**
- * Sign-in on this machine too (0.4.71), on the real server: a request on
- * localhost with no session cookie and no bearer changes nothing and
- * reaches no shell, whatever headers it sends. It may send this server's
- * own Origin and a CSRF token it got hold of: neither is a sign-in.
- *
- *  - every route that changes something or reaches a shell answers 401
- *    `signin_required`: a terminal start, a terminal's input (the
- *    WebSocket), an agent start, Allow, a held write, a settings write, a
- *    gate route, and a GET that runs something;
- *  - GET /api/session hands such a caller no CSRF token;
- *  - the same requests with the session cookie get past the check (they
- *    may fail later for their own reasons, never with `signin_required`).
- *
- * No code, cookie or token is printed: a failure shows statuses and codes.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as http from "http";
 import * as path from "path";
@@ -27,11 +11,8 @@ import { wsConnect } from "./helpers/ws-client.js";
 
 let s: FrameServer;
 let stateDir = "";
-/** `den_session_<port>=<id>`, from a real sign-in link. */
 let cookie = "";
-/** That session's own CSRF token. */
 let sessionCsrf = "";
-/** What GET /api/session hands a caller with no credential (null once fixed). */
 let anonCsrf: string | null = null;
 
 interface Reply {
@@ -40,7 +21,6 @@ interface Reply {
   body: string;
 }
 
-/** A request with exactly these headers (no credential added). */
 function raw(
   method: string,
   p: string,
@@ -104,7 +84,6 @@ function codeOf(r: Reply): string | null {
   }
 }
 
-/** The headers a page on this server sends, with a CSRF token it holds. */
 function pageHeaders(csrf: string): Record<string, string> {
   return {
     origin: `http://localhost:${s.port}`,
@@ -113,7 +92,6 @@ function pageHeaders(csrf: string): Record<string, string> {
   };
 }
 
-/** Every CSRF token the caller might hold: the anonymous one (if any) and a session's. */
 function tokens(): string[] {
   return [...(anonCsrf ? [anonCsrf] : []), sessionCsrf];
 }
@@ -121,12 +99,10 @@ function tokens(): string[] {
 beforeAll(async () => {
   s = await startFrameServer({ prefix: "den-signin-machine-" });
   stateDir = path.join(s.tmp, "den-home");
-  // What a caller with no credential is handed today.
   const anon = await raw("GET", "/api/session", {
     "sec-fetch-site": "same-origin",
   });
   anonCsrf = (JSON.parse(anon.body) as { csrf: string | null }).csrf;
-  // A real sign-in, as `web up` opens it: the one-time link.
   const link = new URL(signInUrl(stateDir, s.base));
   const auth = await raw("GET", link.pathname + link.search, {
     "sec-fetch-site": "none",
@@ -150,7 +126,6 @@ afterAll(async () => {
   removeFrameTmp(s);
 });
 
-/** The routes that change something or reach a shell, one per kind. */
 const WRITES: { what: string; method: string; path: string; body?: string }[] =
   [
     {

@@ -1,13 +1,3 @@
-/**
- * Issue 207 (VERIFY-SPEC sections 4 and 5): one exit-code table for every
- * kind, the CLI and MCP. 0 passed, 1 failed (error and blocked too), 3
- * nothing ran, 4 cancelled. Nothing ran and cancelled are never a pass.
- *
- * T5: an all-skipped run of any kind exits 3 and is never a success.
- * T6: a cancelled run says "Cancelled", never a pass, and exits 4.
- * T12: each of the seven old kinds still runs, warns with its new
- *      `<layer>/<name>` form, and maps its own codes to the table.
- */
 import { afterEach, describe, expect, it, jest } from "@jest/globals";
 
 import * as outcome from "../../../src/shared/run-outcome.js";
@@ -34,7 +24,6 @@ const quiet = () => {
   return out;
 };
 
-/** A TestRunner whose kind's own process ended with `exitCode`. */
 function runnerEnding(exitCode: number): TestRunner {
   const runner = new TestRunner();
   jest
@@ -46,7 +35,6 @@ function runnerEnding(exitCode: number): TestRunner {
   return runner;
 }
 
-/** MCP run_tests over a stream that ended with these events. */
 async function mcpRun(pillar: string, events: object[], exitCode: number) {
   const api = {
     baseUrl: "http://den.test",
@@ -87,7 +75,6 @@ describe("the one table", () => {
 });
 
 describe("T5: an all-skipped run exits 3 and is never a success", () => {
-  // The kinds whose own process says "nothing ran" with 3 today.
   for (const kind of ["suites", "journeys", "security"] as Pillar[]) {
     it(`${kind}: nothingRan() is true, the done event says so`, () => {
       expect(outcome.nothingRan(kind, 3)).toBe(true);
@@ -161,7 +148,6 @@ describe("T6: a cancelled run says Cancelled, never a pass, and exits 4", () => 
 });
 
 describe("T12: the seven old kinds keep working and map to the table", () => {
-  // [kind, its own process code, the table's code]
   const MAP: [Pillar, number, number][] = [
     ["smoke", 0, 0],
     ["smoke", 1, 1],
@@ -169,16 +155,16 @@ describe("T12: the seven old kinds keep working and map to the table", () => {
     ["integration", 0, 0],
     ["integration", 1, 1],
     ["performance", 0, 0],
-    ["performance", 99, 1], // k6: a threshold failed
-    ["performance", 105, 4], // k6: stopped from outside
+    ["performance", 99, 1],
+    ["performance", 105, 4],
     ["journeys", 0, 0],
-    ["journeys", 1, 1], // infrastructure: error counts as failed
-    ["journeys", 2, 1], // a journey failed
-    ["journeys", 3, 3], // no specs
+    ["journeys", 1, 1],
+    ["journeys", 2, 1],
+    ["journeys", 3, 3],
     ["security", 0, 0],
     ["security", 1, 1],
-    ["security", 2, 1], // a High finding
-    ["security", 3, 3], // nothing scanned
+    ["security", 2, 1],
+    ["security", 3, 3],
     ["suites", 0, 0],
     ["suites", 1, 1],
     ["suites", 3, 3],

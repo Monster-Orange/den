@@ -1,8 +1,3 @@
-/**
- * #267: the Den agent's hub_connect: the same check as Settings › Hub,
- * Den's own agent only, disconnect first when connected, then save and
- * restart. A token never stays beside a different address.
- */
 import { describe, expect, it } from "@jest/globals";
 import {
   checkHubAddress,

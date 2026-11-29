@@ -1,14 +1,3 @@
-/**
- * The project and company drop-downs at tablet sizes, in WebKit: the picked
- * row is one line, with its ✓ at the end, for a short and a long name, with
- * touch and without, and at 125% page zoom. (An earlier report of the mark
- * wrapping turned out to be another app's menu; this keeps Den's right.)
- * Screenshots and row sizes go to $DEN_PROBE_DIR when it is set.
- *
- * Touch at 768 and touch at 820 with 125% zoom are left to issue 981's test:
- * there the Search box covers the project picker. The company crumb is
- * hidden below about 1000px wide, so its cases start at 1024.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { type ChildProcess } from "child_process";
 import * as fs from "fs";
@@ -166,20 +155,16 @@ afterAll(async () => {
   fs.rmSync(tmp, { recursive: true, force: true });
 });
 
-/** A page of the real server; records every non-GET request. */
 async function open(
   url: string,
   size = { width: 1440, height: 800 },
   touch = false,
   configDelayMs = 0,
 ): Promise<{ p: Page; writes: string[]; configServed: Promise<void> }> {
-  // An iPad is a touch screen: (pointer: coarse) styles apply.
   const ctx = await browser!.newContext({
     viewport: size,
     ...(touch ? { hasTouch: true, isMobile: true } : {}),
   });
-  // Issue 1044: a slow runner, made certain. The page's own config (its
-  // one company) answers late, after the test has set its two.
   let served = () => {};
   const configServed = new Promise<void>((res) => (served = res));
   if (configDelayMs)
@@ -187,21 +172,17 @@ async function open(
       await new Promise((res) => setTimeout(res, configDelayMs));
       await r.continue();
     });
-  // A signed-in browser: its picks write (a write needs a sign-in on this
-  // machine too, 0.4.71).
   await signIn(ctx, stateDir(), base());
-  // No first-visit changelog pop-up over the page: the latest is seen.
   const [newest] = await getJson<{ version: string }[]>("/api/changelog");
   const latest = newest?.version;
   await ctx.addInitScript((v) => {
     try {
       localStorage.setItem("den-changelog-seen", v);
     } catch {
-      /* none */
+      /* empty */
     }
   }, latest ?? "");
   const p = await ctx.newPage();
-  // The page has read its config's answer (its handler runs next).
   p.on("requestfinished", (r) => {
     if (/^\/api\/[^/]+\/config$/.test(new URL(r.url()).pathname)) served();
   });
@@ -220,12 +201,6 @@ async function open(
   return { p, writes, configServed };
 }
 
-/**
- * Issue 1044: the page has painted its own top bar: the project button
- * (from /api/workspaces) and the company crumb (from its config). Until
- * then a late answer repaints over whatever the test set, e.g. the page's
- * one company turns the test's company menu back into a label.
- */
 async function settled(p: Page): Promise<void> {
   await p.waitForSelector("#ws-pill:not([hidden])");
   await p.waitForSelector("#org-crumb:not([hidden])", { state: "attached" });
@@ -233,10 +208,6 @@ async function settled(p: Page): Promise<void> {
 
 const LONG = "a-project-whose-name-is-far-too-long-for-the-menu-row";
 
-/**
- * The checked row: its height, one line's height, each visible part's
- * height (the name, and any tag beside it), and where the mark sits.
- */
 async function checkedRow(p: Page) {
   return p.$eval('[role="menuitemradio"][aria-checked="true"]', (row) => {
     const r = row.getBoundingClientRect();
@@ -276,10 +247,6 @@ async function pick(p: Page, name: string) {
   await p.waitForSelector("#ws-pill:not([hidden])");
 }
 
-// iPad sizes, portrait and landscape, at the default text size and at 125%
-// (iPad Safari's larger text), with touch (an iPad) and with a mouse. At
-// 720 px and below the picker moves into the bar's More menu, a different
-// row.
 describe.each([
   [820, 1180, 1, true],
   [1024, 1366, 1, true],
@@ -293,8 +260,6 @@ describe.each([
     it("the checkmark stays on its row's line", async () => {
       if (!browser) return;
       const { p } = await open("/services", { width, height }, touch);
-      // iPad Safari's larger text is a page zoom; on every load (a pick
-      // reloads the page).
       if (zoom !== 1) {
         await p.addInitScript((z) => {
           document.addEventListener("DOMContentLoaded", () => {
@@ -316,8 +281,6 @@ describe.each([
         expect(row.mark).toMatch(/✓/);
         expect(row.zoom).toBeCloseTo(zoom, 2);
         expect(row.coarse).toBe(touch);
-        // The mark is part of the row's line: the bar's 44px touch target
-        // (.den-top button::after) never takes it out of the flow.
         expect(row.markPos).toBe("static");
         expect(row.markTransform).toBe("none");
         const dir = process.env.DEN_PROBE_DIR;
@@ -330,12 +293,9 @@ describe.each([
             JSON.stringify({ tag, ...row }) + "\n",
           );
         }
-        // One line: the row is one line plus its padding, never a second
-        // line for the mark or for a part beside the name.
         expect(row.rowH).toBeLessThan(row.line * 1.5 + row.padY);
         for (const part of row.parts)
           expect(part.h).toBeLessThan(row.line * 1.5);
-        // The mark has room at the right of the label.
         expect(row.labelRight).toBeLessThan(row.rowRight - 8);
         await p.keyboard.press("Escape");
       }
@@ -344,15 +304,12 @@ describe.each([
   },
 );
 
-// The company drop-down (two or more companies): each row is the name, its
-// project count and, when picked, the mark.
 const LONG_CO = "A company whose name is far too long for the menu row";
 describe.each([
   [1024, 1366, 1, true, 0],
   [1180, 820, 1, true, 0],
   [1366, 1024, 1, true, 0],
   [1366, 1024, 1, false, 0],
-  // Issue 1044: the page's config answers 2 s late.
   [1366, 1024, 1, false, 2000],
 ])(
   "company drop-down at %i x %i (text %f, touch %s, config %i ms late) in WebKit",
@@ -419,11 +376,7 @@ describe.each([
         expect(row.labelRight).toBeLessThan(row.rowRight - 8);
         await p.keyboard.press("Escape");
       }
-      // Issue 1044: once the page's own config has landed, the two
-      // companies set above are still a menu (the page's one company never
-      // turns the crumb back into a label under the test).
       await configServed;
-      // One frame: the page's config handler has painted.
       await p.evaluate(
         () => new Promise((res) => requestAnimationFrame(() => res(null))),
       );

@@ -12,13 +12,10 @@ describe("version sync", () => {
 
     const changelog = fs.readFileSync(path.join(ROOT, "CHANGELOG.md"), "utf-8");
 
-    // First ## [X.Y.Z] heading is the latest release
     const heading = changelog.match(/^##\s+\[([^\]]+)\](.*)$/m);
     const changelogVersion = heading?.[1];
 
     expect(changelogVersion).toBeDefined();
-    // Work toward an unreleased version carries a prerelease version
-    // (0.1.0-dev.0 under "## [0.1.0] - unreleased"), which never publishes.
     const unreleased = /unreleased/i.test(heading?.[2] ?? "");
     const version = unreleased ? pkg.version.replace(/-.*$/, "") : pkg.version;
     expect(version).toBe(changelogVersion);

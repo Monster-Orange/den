@@ -1,25 +1,3 @@
-/**
- * Issues 701, 659 and 658's live checks, run as the bed runs them
- * (runLikeBed) on a fake bed with the stub's start modes
- * (tests/fixtures/gate701-fake-den.mjs).
- *
- * 701: a Den that types a Hub comment into an agent that asked its person
- * a question, clears the question on the person's own comment, and holds
- * a comment on a dialog with its reason (Hub acked queued, the row and
- * doctor say it) passes; the reported Den (the question held every
- * comment, Hub heard nothing) fails. A comment not from the install's
- * person skips clause 2; no Hub skips all.
- *
- * 659: a message to an agent showing the trust question answers 409 and
- * types nothing; a start on the trust screen (both shapes, "No, exit"
- * highlighted) is named on the row and in the bell with no Enter from
- * Den, and a No is said. The reported Den types Enter into it.
- *
- * 658: a relaunch whose start writes nothing is undone (handoff.md back,
- * rotation due), Resume then starts from the handoff with 200, and an
- * agent with no handoff starts fresh under the same id. The reported Den
- * leaves the handoff archived and answers 502.
- */
 import { describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
 import * as path from "path";

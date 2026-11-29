@@ -1,13 +1,3 @@
-/**
- * `den register <path>`: add an existing checkout to a workspace, with no
- * prompts.
- *
- * The repo is named after its manifest (`name:`), so a checkout can live
- * anywhere on disk (Arbor lives outside the repos root) and still get a clean
- * name. It is added dev-managed at that path: Den runs the repo's own
- * commands there and never clones or switches its branch. One bare entry per
- * repo: the workspace expands it to every service in the manifest.
- */
 
 import * as fs from "fs";
 import * as path from "path";
@@ -47,7 +37,6 @@ export function registerLocalRepo(
   const ws = file.workspaces[workspaceName];
   if (!ws) throw new Error(`Unknown project "${workspaceName}"`);
 
-  // Replace every existing entry for this repo, keeping its auto-start toggle.
   let autostartOff = false;
   for (const key of Object.keys(ws.services)) {
     if (key === repoName || key.startsWith(`${repoName}/`)) {

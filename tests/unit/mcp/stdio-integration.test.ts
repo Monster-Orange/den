@@ -1,9 +1,3 @@
-/**
- * Integration: spawn `bin/den mcp` (Den's own profile, in a throwaway root
- * whose user.yml enables two actions) against a stub web server, and
- * speak raw JSON-RPC over its stdio: initialize, tools/list, one read tool,
- * one refused action. Every stdout line must be a protocol message.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { spawn, type ChildProcess } from "child_process";
 import * as fs from "fs";
@@ -47,7 +41,7 @@ beforeAll(async () => {
         url.pathname === "/api/health"
           ? [{ repo: "shop", service: "api", ok: true }]
           : url.pathname === "/api/server-info"
-            ? // This distribution's server: the MCP server checks first.
+            ?
               { pid: process.pid, version: "0.2.6", root, product: "den" }
             : url.pathname === "/api/workspaces"
               ? {
@@ -69,7 +63,6 @@ beforeAll(async () => {
     path.join(root, "config", "den.yml"),
     "environments: [local]\n",
   );
-  // Issue 1072: action tools are turned on in user.yml only.
   fs.mkdirSync(path.join(root, "config", "local"), { recursive: true });
   fs.writeFileSync(
     path.join(root, "config", "local", "user.yml"),
@@ -106,7 +99,7 @@ beforeAll(async () => {
           done(msg);
         }
       } catch {
-        /* asserted below: every line must parse */
+        /* empty */
       }
     }
   });
@@ -165,7 +158,6 @@ describe("bin/den mcp over stdio", () => {
       "x-den-mcp-client": "acme-test-client",
       "x-den-mcp-client-version": "9.8.7",
     });
-    // The MCP server's own pid (tsx runs it in a child of bin/den's process).
     expect(health?.headers["x-den-mcp-pid"]).toMatch(/^\d+$/);
     expect(health?.headers["x-den-mcp-session"]).toMatch(/^[0-9a-f-]{36}$/);
 
@@ -180,20 +172,16 @@ describe("bin/den mcp over stdio", () => {
     };
     expect(rr.isError).toBe(true);
     expect(rr.content[0].text).toMatch(/^Refused: .*production/);
-    // Nothing reached an action route; only the refusal was reported (F2).
     expect(requests.slice(before).map((r) => r.path)).toEqual([
       "/api/activity",
     ]);
 
-    // stdout carried the protocol and nothing else.
     for (const line of stdoutLines)
       expect(JSON.parse(line)).toMatchObject({ jsonrpc: "2.0" });
   }, 30_000);
 });
 
 describe("bin/den mcp --call / --list (one shot)", () => {
-  // Async: the stub web server runs in this process, so a sync spawn would
-  // block it from answering.
   const run = (
     ...args: string[]
   ): Promise<{ status: number | null; stdout: string; stderr: string }> =>

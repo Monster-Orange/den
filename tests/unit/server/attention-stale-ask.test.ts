@@ -1,18 +1,3 @@
-/**
- * A "waits for you" question never outlives its answer. An agent's turn
- * ended on a question (its hand-back's decision); the question was
- * answered somewhere else, and the bell went on listing it:
- *
- * - its next turn ended with no question (its hand-back says
- *   "Decisions: none"): it no longer waits, so the mark and its row go;
- * - an ask_human question stays until it is answered (the agent ends its
- *   turn to wait for that answer);
- * - the row goes when the wait ends even when the person already opened
- *   the bell (a read row), since "Needs you" lists read rows too;
- * - a turn-end question kept across a server restart is still one: the
- *   next turn ending with no question clears it.
- * A temp store; invented names.
- */
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -104,7 +89,6 @@ describe("a turn-end question clears when the agent no longer asks", () => {
       event: "finished",
       question: "1. Do you allow the sign-off at the link above?",
     });
-    // A new server: the row is kept, the wait is adopted from it.
     const second = mk(first.store);
     await second.a.reconcile();
     expect(second.a.waitingNow().get("ag-1")).toBe("asked");
@@ -173,9 +157,7 @@ describe("a question that arrives while a turn's end is read", () => {
       question: "1. Do you allow the first sign-off?",
     });
     clock += 60_000;
-    // A turn ends with no question in the hook: Den reads its transcript.
     const ending = a.event("ag-1", "web", { event: "finished" });
-    // Meanwhile a delivery starts a new turn, and it asks.
     clock += 1_000;
     await a.event("ag-1", "web", {
       event: "waiting",

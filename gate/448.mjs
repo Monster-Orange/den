@@ -1,13 +1,3 @@
-// gate/448.mjs: the rail's Terminal reuses the project's running shell
-// (issue 448). In a project of the bed, through the page as a person uses
-// it: the rail's Terminal twice, then the shell bar's New terminal, then
-// the rail's Terminal after using the older shell. Then under All
-// projects, a shell of its own in two projects, each used last in turn
-// (Enter at its prompt), and the rail's Terminal after each. Then it ends
-// shells of its own (`exit`, typed in the page that still shows them) and
-// the rail's Terminal must never open one. Every shell this check starts
-// is closed again through the page; a shell the bed had already is only
-// opened, never typed in or closed. The view is put back.
 export const issue = 448;
 export const clauses = [
   "Terminal opens and focuses the shell already running in that project, no new session",
@@ -19,23 +9,18 @@ export const clauses = [
   "every new string (New terminal and its tip) has en, es and ja text",
   "the e2e case: the rail's Terminal clicked twice gives one shell session and the same pane focused",
 ];
-/** The page's languages, English first: its words are what es and ja must not be. */
 const LANGS = ["en", "es", "ja"];
 export const matrix = { browsers: ["chromium", "webkit"], widths: [1280] };
-// Per cell. Unloaded, a cell takes 70–85 s; on a busy machine more than 180 s.
 export const timeoutMs = 360000;
 
-/** The shells this check started, by cell, for teardown. */
 const started = new Set();
 
-/** GET through the page (its own sign-in). */
 const getJson = (page, path) =>
   page.evaluate(async (p) => {
     const r = await fetch(p, { headers: { accept: "application/json" } });
     return r.ok ? r.json() : null;
   }, path);
 
-/** POST through the page's own API helper. */
 const post = (page, path, body) =>
   page.evaluate(
     async ([p, b]) => {
@@ -49,7 +34,6 @@ const post = (page, path, body) =>
     [path, body],
   );
 
-/** Den's settings through the bed's signed-in API (the person's token). */
 async function settings(ctx, body) {
   const r = await ctx.api(
     "/api/settings",
@@ -65,10 +49,6 @@ async function settings(ctx, body) {
   return r.json();
 }
 
-/**
- * The New terminal button of shell `id`, in each language: the page's
- * <html lang>, the button's words and its tip. The language is put back.
- */
 async function wordsIn(ctx, page, ws, id, cell) {
   const was = (await settings(ctx))?.language ?? null;
   const seen = {};
@@ -97,7 +77,6 @@ async function wordsIn(ctx, page, ws, id, cell) {
   return seen;
 }
 
-/** Project `ws`'s running plain shells, by id. */
 async function shells(page, ws) {
   const d = await getJson(page, "/api/sessions");
   return (d?.sessions ?? [])
@@ -105,7 +84,6 @@ async function shells(page, ws) {
     .map((s) => s.id);
 }
 
-/** Every running plain shell, in any project, by id. */
 async function allShells(page) {
   const d = await getJson(page, "/api/sessions");
   return (d?.sessions ?? [])
@@ -113,17 +91,12 @@ async function allShells(page) {
     .map((s) => s.id);
 }
 
-/** Whether shell `id` has ended (exited, or no longer listed). */
 async function ended(page, id) {
   const d = await getJson(page, "/api/sessions");
   const s = (d?.sessions ?? []).find((x) => x.id === id);
   return !s || s.exited === true;
 }
 
-/**
- * A person at shell `id`'s pane (already open on this page): a click,
- * then Enter at its prompt (runs nothing), or `exit` and Enter.
- */
 async function typeAt(ctx, page, id, { exit = false } = {}) {
   const screen = page.locator(`.pane[data-id="${id}"] .xterm-screen`);
   await screen.waitFor({ timeout: 30000 }).catch(() => {});
@@ -132,18 +105,15 @@ async function typeAt(ctx, page, id, { exit = false } = {}) {
   if (exit) await page.keyboard.type("exit");
   await page.keyboard.press("Enter");
   await ctx.sleep(300);
-  // ctx.until gives the ms it took (0 counts) or null on timeout.
   if (exit) return (await ctx.until(() => ended(page, id), 15000)) !== null;
   return true;
 }
 
-/** The pane with the keyboard: its session id, or null. */
 const keyed = (page) =>
   page.evaluate(
     () => document.activeElement?.closest(".pane[data-id]")?.dataset.id ?? null,
   );
 
-/** The rail's Terminal, then the page done with ?terminal=. */
 async function railTerminal(ctx, page) {
   await page.locator('#den-rail [data-nav="terminal"]').click();
   await page.waitForURL(/terminal=1/, { timeout: 10000 }).catch(() => {});
@@ -161,10 +131,6 @@ async function railTerminal(ctx, page) {
   await ctx.sleep(500);
 }
 
-/**
- * A bed page as the person sees it: What's new, if it opened over it, is
- * closed by its × (the page then remembers it as seen).
- */
 async function visit(ctx, page, path) {
   await ctx.goto(page, path);
   await page.waitForSelector("#den-rail", { timeout: 30000 });
@@ -175,7 +141,7 @@ async function visit(ctx, page, path) {
       .locator("#cl-overlay.open")
       .waitFor({ state: "detached", timeout: 5000 });
   } catch {
-    /* not shown */
+    /* empty */
   }
 }
 
@@ -193,7 +159,6 @@ export async function run(ctx) {
   const list = await getJson(page, "/api/sessions");
   const projects = (list?.workspaces ?? []).filter(Boolean);
   if (!projects.length) return { skipped: true, why: "needs-project" };
-  // A project with no shell running proves clause 2; else the first one.
   let ws = projects[0];
   for (const w of projects)
     if (!(await shells(page, w)).length) {
@@ -206,13 +171,11 @@ export async function run(ctx) {
   out.before = before.length;
   const made = () =>
     shells(page, ws).then((ids) => ids.filter((x) => !before.includes(x)));
-  // Every project's shells the bed had: never typed in, never closed.
   const beforeAll = await allShells(page);
   const own = (id) => Boolean(id) && !beforeAll.includes(id);
   const madeAll = () =>
     allShells(page).then((ids) => ids.filter((x) => own(x)));
   try {
-    // First click.
     await visit(ctx, page, `/agents?project=${encodeURIComponent(ws)}`);
     await railTerminal(ctx, page);
     const one = await shells(page, ws);
@@ -220,13 +183,11 @@ export async function run(ctx) {
     for (const id of await made()) started.add(id);
     out.steps.first = { count: one.length, keyed: firstKeyed };
     await ctx.shot(`first-${cell}`);
-    // Second click: the same shell, in front, with the keyboard.
     await railTerminal(ctx, page);
     const two = await shells(page, ws);
     for (const id of await made()) started.add(id);
     out.steps.second = { count: two.length, keyed: await keyed(page) };
     await ctx.shot(`second-${cell}`);
-    // New terminal in the shell's bar.
     const front = out.steps.second.keyed;
     const btn = page.locator(
       `.pane[data-id="${front}"] [data-act="new-shell"]`,
@@ -248,13 +209,10 @@ export async function run(ctx) {
     const newer = three.find((x) => !two.includes(x)) ?? null;
     out.steps.fresh = { count: three.length, id: newer };
     await ctx.shot(`new-terminal-${cell}`);
-    // Clause 7: the button and its tip in en, es and ja. A refused
-    // settings call fails this clause only, with its reason.
     if (front)
       out.steps.words = await wordsIn(ctx, page, ws, front, cell).catch(
         (e) => ({ error: String(e?.message ?? e) }),
       );
-    // Use the older shell, then the rail's Terminal: that one again.
     if (front && newer) {
       await visit(
         ctx,
@@ -273,9 +231,6 @@ export async function run(ctx) {
       };
       await ctx.shot(`most-recent-${cell}`);
     }
-    // Clause 5: All projects. A shell of the check's own in this project
-    // and another one; each used last in turn (Enter at its prompt), then
-    // the rail's Terminal with no project named.
     const other = projects.find((w) => w !== ws);
     if (other) {
       await post(page, "/api/scope", { scope: "all" });
@@ -284,7 +239,6 @@ export async function run(ctx) {
         await visit(ctx, page, `/agents?project=${encodeURIComponent(w)}`);
         await railTerminal(ctx, page);
         let id = await keyed(page);
-        // The bed's own shell opened: one of the check's own beside it.
         if (id && !own(id)) {
           const nb = page.locator(
             `.pane[data-id="${id}"] [data-act="new-shell"]`,
@@ -304,8 +258,6 @@ export async function run(ctx) {
         mine[w] = own(id) ? id : null;
       }
       out.steps.all = { ws, other, mine, rounds: [] };
-      // The other project's first (it is listed after or before this
-      // one: the first one listed loses one round either way), then this.
       for (const w of [other, ws]) {
         const target = mine[w];
         if (!target) continue;
@@ -326,10 +278,6 @@ export async function run(ctx) {
       if (scope?.scope && scope.scope !== "all")
         await post(page, "/api/scope", { scope: scope.scope });
     }
-    // Clause 6: exited shells. (a) A shell of the check's own, used last,
-    // ends in the page that still shows it running: the rail's Terminal
-    // opens a running one instead. (b) With every shell in this project
-    // the check's own, all of them end: the rail's Terminal starts one.
     const ownHere = (await shells(page, ws)).filter((x) => own(x));
     const gone = [];
     if (ownHere.length) {
@@ -397,14 +345,12 @@ export async function run(ctx) {
     const now = await getJson(page, "/api/scope").catch(() => null);
     if (scope?.scope && now?.scope !== scope.scope)
       await post(page, "/api/scope", { scope: scope.scope });
-    // Close ends a shell after its grace: what is left is a refused close.
     out.left = started.size;
   }
   return out;
 }
 
 export async function teardown(ctx) {
-  // A shell run could not close (it threw first): closed here.
   const page = ctx.page;
   if (!page || !started.size) return;
   for (const id of [...started])
@@ -423,7 +369,6 @@ export function expect(cells) {
       ok: null,
       skip: cells[0]?.result?.why || "needs-project",
     }));
-  // A cell that threw has no steps: every clause it carries is false.
   const rows = ran.map((c) => ({ ...c.result, steps: c.result.steps ?? {} }));
   const ev = (k) => rows.map((r) => `${k}-${r.cell}`);
   const said = (f) => rows.map((r) => `${r.cell}: ${f(r)}`).join("; ");
@@ -504,10 +449,6 @@ export function expect(cells) {
   ];
 }
 
-/**
- * Clause 7: in each language the page is in that language, the button and
- * its tip have words, never a catalog key, and es and ja are not English.
- */
 function words(rows) {
   const seen = rows.map((r) => [r.cell, r.steps.words]).filter(([, w]) => w);
   if (seen.length < rows.length)
@@ -540,9 +481,7 @@ function words(rows) {
   };
 }
 
-/** Clause 5: under All projects, each round's Terminal opened the shell used last. */
 function allProjects(rows) {
-  // A cell that threw has no steps: it counts, and fails.
   const two = rows.filter((r) => !(r.projects < 2));
   if (!two.length)
     return { clause: clauses[4], ok: null, skip: "needs-two-projects" };
@@ -575,7 +514,6 @@ function allProjects(rows) {
   };
 }
 
-/** Clause 6: an exited shell never opened; with none running, a new one started. */
 function exitedShells(rows, ev) {
   return {
     clause: clauses[5],

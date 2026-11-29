@@ -1,15 +1,3 @@
-/**
- * #63: Den's side of the edge's access log. Traefik appends raw JSON lines
- * to `<edge state dir>/access/access.json` (0600, in a 0700 dir); Den's
- * server sweeps it every second: each line masked (access-log.ts) into
- * `edge-access.log` (0600, rotated past `edge.access_log.max_mb`), then
- * the raw file emptied. Lines that aren't Traefik's are dropped, never kept.
- *
- * The raw file holds unmasked one-time tokens until a sweep, so the server
- * sweeps it before anything else at startup, and `rawAccessWarning` tells
- * doctor and `edge status` when sweeps have stopped (unmasked lines older
- * than 10 s, or more than 16 KB of them).
- */
 import * as fs from "fs";
 import * as path from "path";
 import { product } from "../product.js";
@@ -31,10 +19,6 @@ export function accessPaths(stateDir: string): {
   };
 }
 
-/**
- * The raw file made before the edge starts, so Den owns it at 0600 (else
- * Traefik makes it, as root, readable by all) in a 0700 dir.
- */
 export function prepareAccessRaw(stateDir: string): void {
   const p = accessPaths(stateDir);
   fs.mkdirSync(p.dir, { recursive: true, mode: 0o700 });
@@ -48,7 +32,7 @@ function appendKept(file: string, text: string, maxMb: number): void {
     if (fs.statSync(file).size + text.length > maxMb * 1024 * 1024)
       fs.renameSync(file, `${file}.1`);
   } catch {
-    /* none yet */
+    /* empty */
   }
   const fd = fs.openSync(file, "a", 0o600);
   try {
@@ -59,13 +43,6 @@ function appendKept(file: string, text: string, maxMb: number): void {
   }
 }
 
-/**
- * Where the unswept lines start. Emptied under it, Traefik keeps writing at
- * its own offset when the file reaches it through a Docker VM's file share
- * (Docker Desktop, OrbStack): the file then starts with a hole of NULs as
- * long as what was swept. On a native Linux Docker it writes from 0 again.
- * `hint` is where the last sweep emptied it; else the hole is scanned.
- */
 const lastCut = new Map<string, number>();
 function dataStart(fd: number, size: number, hint = 0): number {
   const one = Buffer.alloc(1);
@@ -82,12 +59,6 @@ function dataStart(fd: number, size: number, hint = 0): number {
   return size;
 }
 
-/**
- * One sweep: the raw file's lines masked into edge-access.log, then the
- * raw file emptied. Emptied only when its size is still what was read
- * (else read again: Traefik wrote meanwhile), and only after a whole line
- * (a part line means Traefik is mid-write: the next sweep takes it).
- */
 export function sweepAccessLog(
   stateDir: string,
   cfg: Pick<AccessLogConfig, "maskQuery" | "maskPaths" | "maxMb">,
@@ -97,7 +68,7 @@ export function sweepAccessLog(
   try {
     fd = fs.openSync(p.raw, "r+");
   } catch {
-    return { kept: 0, dropped: 0 }; // no raw file: the access log is off
+    return { kept: 0, dropped: 0 };
   }
   let kept = 0;
   let dropped = 0;
@@ -108,7 +79,6 @@ export function sweepAccessLog(
       const start = dataStart(fd, size, lastCut.get(p.raw));
       const buf = Buffer.alloc(size - start);
       const n = fs.readSync(fd, buf, 0, buf.length, start);
-      // NULs never belong to a line: a hole left by an earlier empty.
       const text = buf.subarray(0, n).toString("utf-8").replace(/\0+/g, "");
       if (text && !text.endsWith("\n")) break;
       if (fs.fstatSync(fd).size !== size && pass < 4) continue;
@@ -131,7 +101,6 @@ export function sweepAccessLog(
   return { kept, dropped };
 }
 
-/** Bytes of unswept lines in the raw file (its NUL hole not counted). */
 function unsweptBytes(file: string): number {
   let fd: number;
   try {
@@ -147,10 +116,6 @@ function unsweptBytes(file: string): number {
   }
 }
 
-/**
- * A warning when the raw file is not being swept: unmasked lines older
- * than 10 s, or more than 16 KB of them. Null when it's empty or absent.
- */
 export function rawAccessWarning(
   stateDir: string,
   now: number = Date.now(),
@@ -174,15 +139,6 @@ export function rawAccessWarning(
   );
 }
 
-/**
- * Doctor's and `edge status`'s access-log warnings: an `edge.args`
- * `--accesslog` (Traefik's own log: every path and query, unmasked, past
- * Den), and the raw file not being swept.
- */
-/**
- * #63: doctor's line when the access log is on and nothing is wrong with
- * it (no warnings): where the masked log is. Null otherwise.
- */
 export function edgeAccessHealthy(
   cfg: {
     args: string[];

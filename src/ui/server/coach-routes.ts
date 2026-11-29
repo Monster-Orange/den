@@ -1,25 +1,3 @@
-/**
- * Issue 52: the Coach's routes, for the platform agent's Coach tab.
- *
- *   GET  /api/coach          { ok, settings, report (null: none yet),
- *                            running, findings (the open ones), dismissed }
- *   POST /api/coach/run      Run now: { ok, report }, or a refusal with a
- *                            code: person_only (403), coach_off (409),
- *                            already_running (409), run_failed (500)
- *   POST /api/coach/dismiss  { id, reason? }: Dismiss a finding, a
- *                            person's (mock v4 asks no reason; one given is
- *                            kept); bad_body, bad_id, reason_too_long
- *                            (400), person_only (403)
- *   POST /api/coach/undismiss { id }: Undo a dismissal, a person's;
- *                            bad_body, bad_id (400), person_only (403),
- *                            not_dismissed (404)
- *
- * The request guard (route-classes.ts) has checked the sign-in, Origin and
- * CSRF already. Run now is a person's: an agent's token, a claimed agent
- * or the fixture person is refused. Each run, or refusal, is audited. One
- * run at a time. The run itself is read-only: it reads transcripts on this
- * machine, keeps counts and calls no model.
- */
 import type * as http from "http";
 import type { CoachReport } from "../../shared/coach/breakdown.js";
 import type {
@@ -47,38 +25,27 @@ export interface CoachAuditEntry {
 
 export interface CoachRouteDeps {
   sendJson: (res: http.ServerResponse, body: unknown, status?: number) => void;
-  /** An agent's token, a claimed agent, the fixture person (notAPersonOf). */
   notAPerson: (req: http.IncomingMessage) => boolean;
   settings: () => CoachSettings;
   latest: () => CoachReport | null;
-  /** Run the Coach and save its report (coach run), telling its progress. */
   run: (
     progress?: (done: number, total: number) => void,
   ) => Promise<CoachReport>;
-  /** ms since the epoch (default: Date.now). */
   now?: () => number;
   audit: (req: http.IncomingMessage, e: CoachAuditEntry) => void;
-  /** The report's open findings, and the dismissals (findings.ts). */
   findings: (report: CoachReport | null) => {
     open: CoachFinding[];
     dismissed: Dismissal[];
   };
   dismiss: (id: string, reason: string) => DismissResult;
-  /** Undo a dismissal (findings.ts undismissFinding). */
   undismiss: (id: string) => UndismissResult;
   readBody: (req: http.IncomingMessage) => Promise<string>;
 }
 
 let running: Promise<unknown> | null = null;
-/** The run going now: agents read of all (the Running state). */
 let progress: { done: number; total: number } | null = null;
-/**
- * The last run, when it failed (the Failed state, with the report before
- * it): kept until a run succeeds. In memory: a restart starts clean.
- */
 let failed: { at: string; error: string } | null = null;
 
-/** Handle `pathname` if it is a Coach route; false when it isn't one. */
 export async function handleCoachRoute(
   req: http.IncomingMessage,
   res: http.ServerResponse,
@@ -154,8 +121,6 @@ export async function handleCoachRoute(
     d.audit(req, { verb: "coach-run", detail: "Coach run (read-only)" });
     d.sendJson(res, { ok: true, report });
   } catch (e) {
-    // Agents can read GET /api/coach: a run's error (the claude CLI's, a
-    // path) loses any secret in it before it is kept or sent.
     const message = redactSecrets(String((e as Error)?.message ?? e));
     failed = {
       at: new Date((d.now ?? Date.now)()).toISOString(),
@@ -177,7 +142,6 @@ export async function handleCoachRoute(
   return true;
 }
 
-/** POST /api/coach/dismiss { id, reason? }: a person's, audited. */
 async function dismiss(
   req: http.IncomingMessage,
   res: http.ServerResponse,
@@ -246,7 +210,6 @@ async function dismiss(
   return true;
 }
 
-/** POST /api/coach/undismiss { id }: Undo a dismissal, a person's, audited. */
 async function undismiss(
   req: http.IncomingMessage,
   res: http.ServerResponse,

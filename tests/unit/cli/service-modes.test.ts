@@ -1,17 +1,3 @@
-/**
- * D18: `service install` modes and the session host's job.
- *
- *   login   LaunchAgents in gui/<uid> (the desktop session: stop at logout)
- *   always  LaunchDaemons that run as the person (UserName), kept across
- *           logout; written and loaded through sudo
- *
- * The host job runs a copy of node Den owns (DEN_SERVICE_HOST_EXE, 0700),
- * the path Full Disk Access is granted to. A node change replaces it and
- * says when the grant must be given again.
- *
- * launchctl, sudo, codesign and otool are shims on PATH: nothing reaches
- * this machine's launchd, root or keychain.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
 import * as fs from "fs";
@@ -49,17 +35,14 @@ function rig(
     fs.writeFileSync(path.join(bin, name), `#!/bin/sh\n${body}\n`, {
       mode: 0o755,
     });
-  // launchctl: logs; `print` says not loaded (so install's wait ends at once).
   shim(
     "launchctl",
     `echo "launchctl $*" >> "${calls}"\n[ "$1" = print ] && exit 113\nexit 0`,
   );
-  // sudo: logs, then runs the command as this user (dropping install's owner flags).
   shim(
     "fakesudo",
     `echo "sudo $*" >> "${calls}"\nif [ "$1" = install ]; then shift; while [ "$1" = -o ] || [ "$1" = -g ]; do shift 2; done; exec install "$@"; fi\nexec "$@"`,
   );
-  // The signer is per file: a copy of a node marked "other" is TEAM2's.
   shim(
     "codesign",
     `echo "Executable=$3"\nif grep -q other "$3"; then echo "designated => identifier node and certificate leaf[subject.OU] = TEAM2"; else echo "designated => $(cat "${t}/req")"; fi`,
@@ -130,13 +113,11 @@ describe("service plists by mode", () => {
       (m) => m[1],
     );
     expect(args[0]).toBe(r.exe);
-    // --stand-by: it waits out a host started before it (D18).
     expect(args.slice(-3)).toEqual(["sessions", "host", "--stand-by"]);
     expect(out.stdout).toMatch(
       /<string>sessions<\/string>\s*<string>host<\/string>/,
     );
     expect(out.stdout).toContain("sessions-host.log");
-    // print never copies node.
     expect(fs.existsSync(r.exe)).toBe(false);
   });
 
@@ -178,7 +159,6 @@ describe("service install --mode always", () => {
       expect(calls).toContain(
         `launchctl bootout gui/${process.getuid!()}/local.acme-test.web`,
       );
-      // Den's own node copy, owner-only.
       expect(fs.readFileSync(r.exe, "utf-8")).toBe(
         fs.readFileSync(r.node, "utf-8"),
       );
@@ -211,7 +191,6 @@ describe("service install --mode always", () => {
       expect(calls).toContain(
         `launchctl bootstrap gui/${process.getuid!()} ${agents}/local.acme-test.web.plist`,
       );
-      // sudo only to remove the old daemon, never to load.
       expect(calls).not.toMatch(/sudo launchctl bootstrap/);
     },
   );
@@ -346,14 +325,7 @@ describe("service status", () => {
   });
 });
 
-/**
- * Issue 163: Settings › Keep agents running after logout
- * (agents.keep_running_after_logout in user.yml). `service install` with
- * no --mode follows it; --plan prints both jobs' plists, so a person sees
- * the daemon and its UserName for the web job and the session host alike.
- */
 describe("keep running after logout: install follows the Setting", () => {
-  /** cmdService with the real install.sh, under the rig's shims. */
   async function plan(r: Rig, keep: boolean | undefined, args: string[] = []) {
     const { cmdService } =
       await import("../../../src/ui/cli/service-command.js");
@@ -398,7 +370,6 @@ describe("keep running after logout: install follows the Setting", () => {
     expect(p.out).toContain("/Library/LaunchDaemons/");
     const user = os.userInfo().username;
     expect(daemonUser(p.out)).toEqual([user, user]);
-    // The labels come from the distribution (its dir name).
     expect(p.out).toContain("<string>local.distribution.web</string>");
     expect(p.out).toContain("<string>local.distribution.sessions</string>");
   });
@@ -420,13 +391,7 @@ describe("keep running after logout: install follows the Setting", () => {
   });
 });
 
-/**
- * Issue 163: install asks sudo once, before it changes anything, whenever
- * sudo will run (mode always, or LaunchDaemons to remove). A refusal
- * leaves the jobs as they were: the old mode stays.
- */
 describe("sudo refused: the old mode stays", () => {
-  /** A rig whose sudo always refuses (no password held). */
   function refusing(): Rig {
     const r = rig();
     fs.writeFileSync(

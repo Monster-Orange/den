@@ -1,8 +1,3 @@
-/**
- * Review M4 (0.4.46): server_agent.self_update is the person's, in
- * config/local/user.yml. Set in the team file it does nothing; doctor says
- * so and where it goes, so nobody believes it is on. Invented names only.
- */
 import { describe, expect, it } from "@jest/globals";
 import {
   selfUpdateLines,

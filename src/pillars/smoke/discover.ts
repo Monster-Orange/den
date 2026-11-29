@@ -1,15 +1,3 @@
-/**
- * Manifest Discovery
- *
- * Generic layer: scans .den/ for repos that have a .den.json
- * manifest file and returns the raw parsed manifest.
- *
- * Smoke-specific helpers (resolveService) live below and read from the
- * `smoke` key — unrelated to the `services` (service management) key.
- *
- * Local:  .den/<repo> → symlink to sibling repo  (make smoke-link)
- * CI:     .den/<repo> → actual checkout           (smoke.yml workflow)
- */
 
 import * as fs from "fs";
 import * as path from "path";
@@ -30,8 +18,6 @@ import type {
 } from "../../shared/types/index.js";
 
 import { product } from "../../shared/product.js";
-// Den-root anchored so the legacy-registry branch agrees with the already
-// anchored workspace branch from any cwd (reads only — never written).
 const ROOT = getDistRoot();
 const REGISTERED_FILE = path.resolve(
   ROOT,
@@ -41,17 +27,7 @@ const REGISTERED_FILE = path.resolve(
 );
 const LINKED_REPOS_DIR = path.resolve(ROOT, `.${product().name}`);
 
-// ── Generic layer ─────────────────────────────────────────────────────────────
 
-/**
- * Discover all registered repos.
- *
- * When Local Dev is enabled, the active workspace is the source of truth —
- * tests run against the same repos you're developing against. When Local Dev
- * is disabled, we fall back to the legacy registry:
- *   1. config/local/registered-repos.json  (set via `make register-repos`)
- *   2. .den/ symlinks / checkouts       (CI / legacy manual links)
- */
 export function discoverRepos(): DiscoveredRepo[] {
   if (isLocalEnabled()) {
     return discoverFromWorkspace();
@@ -59,10 +35,9 @@ export function discoverRepos(): DiscoveredRepo[] {
   return discoverFromRegistry();
 }
 
-/** Resolve repos from the active workspace's service set. */
 function discoverFromWorkspace(): DiscoveredRepo[] {
   const active = getActiveWorkspace();
-  if (!active) return discoverFromRegistry(); // no workspace → fall back
+  if (!active) return discoverFromRegistry();
 
   const catalog = readCatalog();
   const services = listWorkspaceServices(active.config, catalog, active.name);
@@ -79,12 +54,10 @@ function discoverFromWorkspace(): DiscoveredRepo[] {
   return results;
 }
 
-/** Legacy discovery from registered-repos.json and .den/ symlinks. */
 function discoverFromRegistry(): DiscoveredRepo[] {
   const results: DiscoveredRepo[] = [];
   const seen = new Set<string>();
 
-  // Source 1: config/local/registered-repos.json
   if (fs.existsSync(REGISTERED_FILE)) {
     try {
       const paths = JSON.parse(
@@ -96,7 +69,6 @@ function discoverFromRegistry(): DiscoveredRepo[] {
     }
   }
 
-  // Source 2: .den/ symlinks / CI checkouts
   if (fs.existsSync(LINKED_REPOS_DIR)) {
     for (const entry of fs.readdirSync(LINKED_REPOS_DIR)) {
       const repoPath = path.join(LINKED_REPOS_DIR, entry);
@@ -130,7 +102,6 @@ function addRepo(
       manifest,
     });
   } catch (err) {
-    // A held manifest can resolve for a managed clone that was never made.
     if ((err as NodeJS.ErrnoException).code === "ENOENT") {
       console.warn(
         `  ⚠  ${fallbackName}: no checkout at ${repoPath}, skipped. ` +
@@ -142,27 +113,10 @@ function addRepo(
   }
 }
 
-/**
- * Registered sibling checkout path (no smoke-clone semantics).
- * Used when environment is `local`, `useLocalCheckout` is true, or callers only
- * need the linked repo root (e.g. repo-owned perf tests staging from checkout).
- */
 export function resolveRegisteredRepoPath(discovered: DiscoveredRepo): string {
   return discovered.repoPath;
 }
 
-/**
- * Resolve the local filesystem path for a repo given a target environment.
- *
- * - local  → the registered/symlinked path (existing behaviour, no clone)
- * - other  → .smoke-clones/{repoName}/{environment}/ by default
- * - any env with useLocalCheckout=true → the registered/symlinked path
- *
- * This is the single integration point for environment-aware path resolution.
- * All callers (setup.ts, setup-global.ts) should go through here instead of
- * reaching into DiscoveredRepo.repoPath directly when running against non-local
- * environments.
- */
 export function resolveRepoPath(
   discovered: DiscoveredRepo,
   environment: Environment,
@@ -183,9 +137,6 @@ export function resolveRepoPath(
   return cloneDir;
 }
 
-/**
- * Find a specific repo manifest by name.
- */
 export function findManifest(repoName: string): DiscoveredRepo | null {
   const all = discoverRepos();
   return (
@@ -195,23 +146,15 @@ export function findManifest(repoName: string): DiscoveredRepo | null {
   );
 }
 
-// ── Smoke-specific layer ──────────────────────────────────────────────────────
 
 export interface ResolvedSmokeService extends SmokeServiceConfig {
-  /** Absolute path to the smoke test directory */
   testDir: string;
 }
 
 export interface ResolvedPerformanceService extends PerformanceServiceConfig {
-  /** Absolute path to the performance test directory */
   testDir: string;
 }
 
-/**
- * Resolve a smoke service config to absolute paths.
- * Reads from `manifest.smoke.<serviceName>` — not `services`.
- * Returns null if the service is not defined in the manifest.
- */
 export function resolveService(
   discovered: DiscoveredRepo,
   serviceName: string,

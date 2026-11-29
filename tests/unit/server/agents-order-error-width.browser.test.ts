@@ -1,18 +1,3 @@
-/**
- * The agents page fits its window: the list never makes the page scroll
- * sideways, with long agent names and many groups.
- *
- * By project and By group; no agent open, and three running agents open
- * in Focus, Tabs and Tile; at 1280 and 390 wide: the page and every box
- * that scrolls on its own (the list too) fit their width. Agent names, a
- * persona and a model label are long with nowhere to break, and the
- * order error line under the list (a move Den refused) shows at its
- * longest, and wraps inside the list's width.
- *
- * Hub's groups are this test's own answer to GET /api/hub/groups (Den
- * reads them from Hub; here there is no Hub). Invented names only.
- * Runs in Chromium and WebKit; DEN_SKIP_BROWSER_TESTS=1 skips it.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import type { Browser, Page } from "playwright";
 import {
@@ -29,25 +14,21 @@ import { closeBrowserSuite } from "../../browser-teardown.js";
 import { launchBrowser, type BrowserEngine } from "../helpers/browser.js";
 
 const ENGINES: BrowserEngine[] = ["chromium", "webkit"];
-/** No agent open, or the running ones open in each layout. */
 type Layout = "none" | "focus" | "tabs" | "tile";
 const LAYOUTS: Layout[] = ["none", "focus", "tabs", "tile"];
 const WIDTHS = [1280, 1024, 768, 390];
 
 let s: AgentsPageServer | null = null;
 let host: HostClient | null = null;
-/** The running agents' session ids, opened in the pane. */
 const sids: string[] = [];
 const browsers: Partial<Record<BrowserEngine, Browser>> = {};
 
-/** A long name with nowhere to break, as an agent id can be. */
 const LONG = (n: number) => `releasecoordinatorforthenorthandsouthprojects${n}`;
 const IDS = Array.from({ length: 14 }, (_, i) =>
   i % 2 ? LONG(i) : `agent-${i}`,
 );
 const RUNNING = [LONG(91), LONG(92), "runner-3"];
 
-/** Many groups, some with long names, each holding a few of the agents. */
 const GROUPS = Array.from({ length: 9 }, (_, g) => {
   const slug = `group-${g}`;
   const name =
@@ -69,7 +50,6 @@ const GROUPS = Array.from({ length: 9 }, (_, g) => {
     slug,
     all: `${slug}/all`,
     address: `${slug}/lead`,
-    // Hub's lead may be a person, named by a long address.
     lead:
       g % 2
         ? {
@@ -99,7 +79,6 @@ beforeAll(async () => {
   }
   s = await startAgentsPageServer({});
   host = await connectHost(sessionPaths(s.stateDir).socket);
-  // Three running agents, the first two with long names, persona and model.
   for (const [i, id] of RUNNING.entries()) {
     const info = await host.start({
       name: `acme-north:${id}`,
@@ -169,7 +148,7 @@ async function open(
     try {
       localStorage.setItem("den-agents-by", by);
     } catch {
-      /* none */
+      /* empty */
     }
   }, by);
   await signInPage(
@@ -181,7 +160,6 @@ async function open(
       : `/agents?open=${sids.join(",")}&layout=${layout}`,
   );
   await p.waitForSelector("[data-by-switch]");
-  // What's new, over the page on a first visit: seen.
   await p
     .getByRole("button", { name: "Got it" })
     .click({ timeout: 3000 })
@@ -200,9 +178,6 @@ async function open(
       "runner-3 ready",
     );
   }
-  // The page's one error line (a move in the list that Den refused),
-  // at its longest: the agent's long name and a reason with nowhere to
-  // break, as a path in it can be.
   await p.evaluate(
     ({ id, why }) => {
       const e = document.getElementById("ag-order-err")!;
@@ -297,11 +272,6 @@ const spills = async (p: Page, followMs = 5_000) => {
       throw new Error(FOLLOW_GONE);
     });
   return p.evaluate(() => {
-    // The page, and every box that scrolls on its own (the list
-    // is one): each one's content fits its width. For one that
-    // doesn't, the child that ends furthest past its edge.
-    // The tab strip (.agtabs) scrolls sideways by design: more
-    // tabs than fit.
     const boxes = [document.scrollingElement!].concat(
       Array.from(document.querySelectorAll("*")).filter(
         (el) =>
@@ -318,9 +288,6 @@ const spills = async (p: Page, followMs = 5_000) => {
     return boxes
       .filter((b) => b.clientWidth > 0 && b.scrollWidth > b.clientWidth + 1)
       .map((b) => {
-        // What spills: the deepest element under this box whose
-        // content is wider than it, and not clipped on the way
-        // (a row's ellipsis hides its own).
         const clipped = (el: Element) => {
           for (let x = el.parentElement; x && x !== b; x = x.parentElement)
             if (getComputedStyle(x).overflowX !== "visible") return true;

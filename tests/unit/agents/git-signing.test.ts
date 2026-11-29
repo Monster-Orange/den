@@ -1,9 +1,3 @@
-/**
- * agents.git.signing_key: agents Den starts sign their commits with an SSH
- * key of their own, through GIT_CONFIG_* in their env. The person's git
- * config is never written. Real git and ssh-keygen in temp folders; a
- * temp HOME and GIT_CONFIG_GLOBAL, never the real ones.
- */
 import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
 import * as fs from "fs";
@@ -73,7 +67,6 @@ describe("agents.git.signing_key: the setting", () => {
     } as never);
     expect(cfg.git).toEqual({ signingKey: key });
     expect(cfg.agents.git).toBeUndefined();
-    // Issue 1072: grants come from user.yml only; the org's is named, not read.
     const org = readAgentsConfig({
       agents: { git: { grants: ["north"] } },
     } as never);
@@ -192,7 +185,6 @@ describe("a commit made with that env", () => {
     expect(v.status).toBe(0);
     expect(v.stderr).toMatch(/Good "git" signature/);
     expect(fs.readFileSync(globalCfg, "utf8")).toBe(GLOBAL_TEXT);
-    // Without the env, the person's own config holds: commit.gpgsign false.
     const { GIT_CONFIG_COUNT: _n, ...without } = env;
     const p = spawnSync("git", ["config", "commit.gpgsign"], {
       cwd: repo,

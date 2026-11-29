@@ -1,9 +1,3 @@
-/**
- * `repo add`'s detection (ON-2): how a repo runs, read from its Makefile,
- * compose file and package.json. A Makefile `up` decides; otherwise exactly
- * one other candidate decides, and anything else is a question with its
- * choices. The side-car it builds passes the manifest validator.
- */
 import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -33,7 +27,7 @@ const pkg = (scripts: Record<string, string>) =>
 describe("detectRunCommands", () => {
   it("a Makefile up target decides, with down/setup/restart/test when present", () => {
     put("Makefile", "up:\n\t@x\ndown:\n\t@x\nsetup:\n\t@x\ntest:\n\t@x\n");
-    pkg({ dev: "vite" }); // the Makefile wins over package scripts
+    pkg({ dev: "vite" });
     expect(detectRunCommands(dir)).toEqual({
       decided: true,
       commands: {
@@ -94,7 +88,7 @@ describe("detectRunCommands", () => {
   });
 
   it("nothing to go on: a question whose only choice is that it runs nothing (issue 277)", () => {
-    put("Makefile", "build:\n\t@x\n"); // a Makefile without up decides nothing
+    put("Makefile", "build:\n\t@x\n");
     expect(detectRunCommands(dir)).toEqual({
       decided: false,
       ask: expect.stringMatching(/How do you usually start this repo/),

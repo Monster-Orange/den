@@ -1,8 +1,3 @@
-/**
- * `agents.helpers` (D32/D34): how helpers show. Permissive defaults (idle
- * after 10 minutes, 4 under the selected row); collapse_done_minutes is
- * deprecated and ignored (0.4.29); a bad key or value fails naming it.
- */
 import { describe, expect, it } from "@jest/globals";
 import { HELPER_DEFAULTS } from "../../../src/shared/agents/helpers.js";
 import {
@@ -53,11 +48,9 @@ describe("agents.helpers", () => {
       listWaitSeconds: 0.25,
       readerRestMs: 2,
     });
-    // D76: how much of an agent's transcript its helpers are read from.
     expect(readAgentsConfig(cfg({ read_max_mb: 512 })).helpers.readMaxMb).toBe(
       512,
     );
-    // Deprecated: still accepted, so a config that sets it keeps working.
     expect(
       readAgentsConfig(cfg({ collapse_done_minutes: 1440 })).helpers,
     ).toMatchObject({ activeMinutes: 10, rowMax: 4 });

@@ -1,27 +1,9 @@
-/**
- * BUSY-1, as issue 1054 left it: the writes sent outside busyAction,
- * with no request id of the kit's (`{ headers }`, the id Try again
- * resends). Since 1054 that is not a fault in itself: each must show its
- * wait on screen (holdDots or holdRow) or give a reason (busy-ok), which
- * busy-button-sweep-1054.test.ts checks for every write. This keeps the
- * count per page script so a new bare write is seen and named, never
- * slipped in; a change that moves writes either way updates its number.
- * Pages' own scripts (*.html) count too (issue 133: Delete project and
- * Remove service on the Projects and Services pages).
- */
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
 
 const PUBLIC = path.join(process.cwd(), "src", "ui", "server", "public");
 
-/**
- * The writes outside busyAction, per file (0.4.46 BUSY-1). Issue 1054
- * took three off it on purpose, each held on screen instead (one more in
- * agents-page.js, local-dev.html and services.html): a drag's save holds
- * its row, and Delete project holds its last dialog's button.
- * busy-button-sweep-1054.test.ts checks every write shows its wait.
- */
 const LEFT: Record<string, number> = {
   "agent-helpers.js": 1,
   "agents-page.js": 21,
@@ -44,14 +26,6 @@ const LEFT: Record<string, number> = {
   "topbar.js": 2,
 };
 
-/**
- * Writes on pages without Den's shell, so no working pop-up exists there.
- * embed-page.js is the embedded agent pane (issue 103): it runs in another
- * web app's frame, with no cookie and no denShell (embed.html mounts no
- * shell; tests/unit/server/shell.test.ts lists it). Its two writes (the
- * key, and Send with the key) say what happened in the pane itself. Held
- * exactly: a new write there, or a write gone, changes this number.
- */
 const NO_SHELL: Record<string, number> = {
   "embed-page.js": 2,
 };
@@ -96,8 +70,6 @@ describe("BUSY-1: writes sent outside busyAction, counted", () => {
       );
       if (n) now[f] = n;
     }
-    // A different number: a write moved in or out of busyAction. Set LEFT
-    // to match; the 1054 sweep says whether its wait is shown.
     expect(now).toEqual({ ...LEFT, ...NO_SHELL, ...BACKGROUND });
   });
 

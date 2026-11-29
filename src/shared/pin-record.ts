@@ -1,16 +1,6 @@
-/**
- * #176: what the self-update's pin step did for a version
- * (<state>/server-agent/update/pin.json). Written by the running Den
- * (src/ui/server/pin-commit.ts), read by it and by doctor (the CLI).
- */
 import * as fs from "fs";
 import * as path from "path";
 
-/**
- * Issue 1189: why a pin set to push went to a pull request: the branch's
- * rules need one ("rules"), or a push was rejected by one ("rejected").
- * Issue 1195: or the checkout has commits the remote doesn't ("ahead").
- */
 export type PinVia = "rules" | "rejected" | "ahead";
 
 export interface PinRecord {
@@ -24,14 +14,11 @@ export interface PinRecord {
     | "branch_pushed"
     | "pr_opened";
   sha?: string;
-  /** pr: the pin's own branch, and the pull request's address. */
   branch?: string;
   branchWhy?: string;
   url?: string;
   why?: string;
-  /** Issue 1189: set to push, it went to a pull request, and why. */
   via?: PinVia;
-  /** The bell has said this failure already. */
   noted?: boolean;
   at: string;
 }
@@ -52,15 +39,9 @@ export function readPinRecord(stateDir: string): PinRecord | null {
   }
 }
 
-/** A pull request's number from its address, or null. */
 export const pullNumber = (url: string | undefined): string | null =>
   url?.match(/\/pull\/(\d+)/)?.[1] ?? null;
 
-/**
- * Doctor's words for the pin step, or null when there is nothing to say
- * (pushed, nothing to commit, no record). Issue 1189: a fallback to a
- * pull request always says why.
- */
 export function pinDoctorText(r: PinRecord | null): string | null {
   if (!r) return null;
   const v = r.version;
@@ -81,7 +62,6 @@ export function pinDoctorText(r: PinRecord | null): string | null {
       return `pin ${v}: ${need}opened ${n ? `#${n} ` : ""}(${r.url ?? r.branch ?? ""})${also}${named}`;
     }
     case "pushed":
-      // Issue 1202: pushed, but the checkout couldn't catch up to it.
       return r.why
         ? `pin ${v}: pushed (${(r.sha ?? "").slice(0, 12)}); ${r.why}`
         : null;

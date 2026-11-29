@@ -284,7 +284,6 @@ describe.each([1280, 390])("issue 791: Peek (%i px)", (width) => {
     await p.waitForSelector(pane);
     await p.evaluate((sel) => {
       const sc = document.querySelector<HTMLElement>(sel)!;
-      // A block after the cards, in CSS: it survives the page re-rendering its cards.
       const st = document.createElement("style");
       st.textContent = `${sel}::after { content: ""; display: block; flex: none; height: 4000px; }`;
       document.head.appendChild(st);

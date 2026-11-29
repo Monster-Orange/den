@@ -1,14 +1,3 @@
-/**
- * Issue 160 (0.4.65): Settings rows for the approval policy, the install's
- * (POST /api/settings approvals_*: user.yml approvals) and a project's
- * (POST /api/workspaces/settings approvals_*: workspaces.yml
- * <project>.approvals). Permissive defaults: notify, nothing watched,
- * nothing on the critical list. Only a person changes the policy: an
- * agent's claim is refused at both routes (an agent asks with the held
- * write approval_policy: approval-policy.test.ts).
- *
- * The demo distribution (helpers/agents-page-server.ts). Invented names.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -78,7 +67,6 @@ describe("issue 160: Settings › the approval policy", () => {
     });
     const now = await s.settingsGet();
     expect(now.approvals_watch).toEqual(["repo:notes", "project:south"]);
-    // A bad value is refused, naming the key; null clears.
     expect(await s.settings({ approvals_policy: "always" })).toBe(400);
     expect(await s.settings({ approvals_critical: ["Not A Kind"] })).toBe(400);
     expect(
@@ -130,12 +118,10 @@ describe("issue 160: Settings › the approval policy", () => {
       { headers: denAuth(s.stateDir) },
     ).then((x) => x.json() as Promise<Record<string, unknown>>);
     expect(got.approvals_policy).toBe("ask");
-    // "As everywhere" (null) clears the project's own policy.
     expect(
       (await wsPost({ workspace: "south", approvals_policy: null })).json
         .approvals_policy,
     ).toBeNull();
-    // An agent's claim: refused, nothing written.
     const claim = await wsPost(
       { workspace: "south", approvals_policy: "auto" },
       AGENT_CLAIM,

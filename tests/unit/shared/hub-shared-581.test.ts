@@ -1,16 +1,3 @@
-/**
- * Issue 581: Hub's "shared with you" items in Den's bell. Hub sends a
- * notification of kind "shared" with bounded data and no text; Den keeps
- * the data and writes the words itself, in en, es and ja. Invented names.
- *
- *  - "shared" is a kind, under the "Shared with you" switch;
- *  - artifact.slug (128), artifact.title (200), actor.login (64),
- *    actor.kind (agent | person), note (1000): cut, control characters out;
- *    no slug or no login: dropped;
- *  - "<actor> shared <title> with you" (+ the note); an agent reads as one;
- *  - the link only when https on the connected Hub's origin; otherwise
- *    Hub's home.
- */
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";

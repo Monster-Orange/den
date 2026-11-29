@@ -1,23 +1,3 @@
-/**
- * LK-0 in a real browser on the real server (Ward, 2026-11-06: the admin
- * password is for sudo, and nothing else), with no password set and a
- * sudo that needs one:
- *
- *   - there is no Locked/Unlocked chip: the top bar's sudo chip shows only
- *     while a run waits for the password;
- *   - a service with no elevated steps starts with no prompt;
- *   - a service whose `up` runs sudo: the prompt appears, in the top
- *     layer, saying "sudo <command> needs your admin password", and after
- *     the password the action runs again, and its command runs;
- *   - Settings says whether it is saved, with Forget.
- *
- * (The Start dialog's side, no password field and no prompt, is in
- * agent-start-ready.browser.test.ts.) The demo distribution (acme) with
- * PATH shims (helpers/agents-page-server.ts): the `sudo` shim takes one
- * invented password (never a real sudo, never printed). Needs Playwright's
- * chromium; DEN_SKIP_BROWSER_TESTS=1 skips it. DEN_AGENTS_SHOTS=<dir>
- * writes screenshots.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -32,7 +12,6 @@ import { closeBrowserSuite } from "../../browser-teardown.js";
 import { launchBrowser } from "../helpers/browser.js";
 
 const SHOTS = process.env.DEN_AGENTS_SHOTS;
-// An invented password the sudo shim takes; it is no one's.
 const PW = "open-sesame-test";
 
 let browser: Browser | null = null;
@@ -73,13 +52,11 @@ async function page(url: string): Promise<Page> {
   });
   await ctx.addInitScript((v) => {
     try {
-      // No What's new dialog over the page: its latest version is seen.
       for (const k of ["den-changelog-seen", "acme-changelog-seen"])
         localStorage.setItem(k, v);
     } catch {
-      /* none */
+      /* empty */
     }
-    // Every run's events, for the test to read (__sse).
     const w = window as unknown as {
       EventSource: typeof EventSource;
       __sse: { type?: string; url?: string }[];
@@ -97,7 +74,7 @@ async function page(url: string): Promise<Page> {
               ...JSON.parse((e as MessageEvent).data as string),
             });
           } catch {
-            /* not JSON */
+            /* empty */
           }
         });
       }
@@ -127,7 +104,6 @@ async function api(method: string, p: string, body?: unknown) {
 type Ev = { type?: string; url?: string; exitCode?: number; text?: string };
 const RUN = "/api/workspace/exec";
 
-/** Local Dev's runCmd (a card's Start), once its workspace is shown. */
 async function startService(p: Page, repo: string): Promise<void> {
   await p.waitForSelector("#ws-agents-count");
   await p.waitForFunction(
@@ -145,13 +121,11 @@ async function startService(p: Page, repo: string): Promise<void> {
   );
 }
 
-/** The service runs' events so far. */
 const runEvents = async (p: Page): Promise<Ev[]> =>
   (await p.evaluate(() => (window as unknown as { __sse: Ev[] }).__sse)).filter(
     (m) => m.url === RUN,
   );
 
-/** Wait for a run event of `type`. */
 async function waitForEvent(p: Page, type: string): Promise<void> {
   await p.waitForFunction(
     ([t, run]) =>
@@ -211,7 +185,6 @@ describe("LK-0: the admin password is asked for only when sudo needs it", () => 
     );
     expect(await p.isVisible("#den-lock")).toBe(true);
     expect(await text(p, "#den-lock")).toBe("🔑Admin password needed");
-    // In the top layer, focused, and nothing covers it.
     expect(await p.evaluate(() => document.activeElement?.id)).toBe(
       "den-lock-pw",
     );
@@ -223,14 +196,12 @@ describe("LK-0: the admin password is asked for only when sudo needs it", () => 
     expect(fs.existsSync(s!.elevated)).toBe(false);
     if (SHOTS)
       await p.screenshot({ path: path.join(SHOTS, "lk0-needs-sudo.png") });
-    // A wrong one says so; nothing runs.
     await p.fill("#den-lock-pw", "not-it");
     await p.click("#den-lock-go");
     await p.waitForSelector("#den-lock-err:not([hidden])");
     expect(await text(p, "#den-lock-err")).toBe(
       "Incorrect password — try again",
     );
-    // The right one: the action runs again, and its sudo runs.
     await p.fill("#den-lock-pw", PW);
     await p.press("#den-lock-pw", "Enter");
     await waitFor(() => fs.existsSync(s!.elevated));

@@ -1,30 +1,16 @@
-/**
- * Journeys JUnit XML emitter (plan: jrn-reporting packet).
- *
- * Journeys are not Playwright-run, so no reporter emits JUnit for them —
- * this is a small hand-rolled writer producing one <testcase> per journey
- * under a single "journeys" <testsuite>. Failure detail (failure kind +
- * assertion diagnostics) goes into <failure>; teardown warnings are
- * NON-GATING and surface in <system-out>.
- */
 
 import { mkdir, writeFile } from "fs/promises";
 import * as path from "path";
 
-/** Conventional output path (repo-relative), mirroring the smoke/api junit files under reports/. */
 export const JUNIT_OUTPUT_PATH = "reports/junit-journeys-results.xml";
 
-/** One journey's JUnit row, produced by finalizeJourneyReport. */
 export interface JourneysJUnitCase {
   name: string;
   environment: string;
   durationMs: number;
   passed: boolean;
-  /** RunOutcome failure kind, when the run itself failed. */
   failureKind?: string;
-  /** Structured assertion diagnostics for the <failure> body. */
   failureDetails: string[];
-  /** Teardown failures + unmanaged-mutation warnings (non-gating). */
   teardownWarnings: string[];
 }
 
@@ -70,7 +56,6 @@ function renderTestCase(testCase: JourneysJUnitCase): string {
   return lines.join("\n");
 }
 
-/** Render the full JUnit document for one run's journeys. */
 export function renderJourneysJUnitXml(
   cases: readonly JourneysJUnitCase[],
 ): string {
@@ -90,10 +75,6 @@ export function renderJourneysJUnitXml(
   ].join("\n");
 }
 
-/**
- * Write the JUnit document to disk (default: reports/junit-journeys-
- * results.xml). Returns the resolved file path.
- */
 export async function writeJourneysJUnitXml(
   cases: readonly JourneysJUnitCase[],
   filePath: string = JUNIT_OUTPUT_PATH,

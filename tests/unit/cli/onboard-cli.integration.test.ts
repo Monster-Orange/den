@@ -1,15 +1,3 @@
-/**
- * ON-3's CLI twins, through the real bin shim of a throwaway distribution
- * on a scratch HOME:
- *
- * - `repo detect <folder> --json`: the repos in a folder, how each runs and
- *   the suggested workspaces (repos_detect); a folder outside home refused.
- * - `repo add <path> --dry-run --json`: the side-car draft, validated, with
- *   nothing written: the repo, manifests/ and workspaces.yml untouched
- *   (manifest_draft).
- * - `onboard status --json`: the checks and the next step (onboard_status),
- *   against a web.port nothing listens on.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
 import { createHash } from "crypto";
@@ -95,7 +83,6 @@ beforeAll(async () => {
     ...env,
     HOME: home,
     ACME_HOME: path.join(home, ".acme"),
-    // Nothing on PATH but the basics: no agent CLI can be found or run.
     PATH: `${path.dirname(process.execPath)}:/usr/bin:/bin`,
     NO_COLOR: "1",
     GIT_CONFIG_NOSYSTEM: "1",

@@ -1,34 +1,3 @@
-// gate/726.mjs: changing a Den's Hub is clean (issue 726), run for real on a
-// throwaway second Den (ctx.den2()), never the bed's own: the bed's Den is
-// never repointed. d2.hubs.a and d2.hubs.b are the two Postgres test Hubs.
-//
-// Leg 1, the address: d2 moves from test Hub A (d2.hubs.a) to test Hub B
-// (d2.hubs.b) through POST /api/settings, the path that used to skip the
-// revoke. Then it connects to B.
-// Then back from B to A (B's token gets 401 on B).
-// Leg 2, the company: on A, d2 connects again for the second test company
-// (d2.hubs.a.companies, two gate-726* entries), then for the first.
-// d2.close() (teardown) disconnects it, checks its last token answers 401
-// and removes the throwaway Den.
-//
-// Allowed by test fixture (Vision's ruling): the harness's fixture Connect
-// presses Allow as the fixture person, and comments are posted by the
-// harness's Hub helper, only on the two test Hubs and only in test
-// companies. Nothing steps around Hub's refusal of sign-in links in agent
-// sessions. The old token stays in the harness: the module only sees the
-// HTTP status of a call with it.
-//
-// Each leg proves, as the issue words it:
-//   - a comment before the change is typed once, and never again after
-//     (the seen file is archived, Den's cursor is no longer the old one);
-//   - a comment after the change is typed once;
-//   - no project keeps an id from before, the bell offers the picks, and
-//     the count drops once the project is linked again;
-//   - the old token gets 401 where it was issued;
-//   - the bell has no items from before; doctor shows hub:previous ok and
-//     hub:unrevoked ok.
-//
-// Without ctx.den2 or the fixture Connect every clause skips.
 import { doctorChecks } from "./lib/read-json.mjs";
 export const issue = 726;
 export const clauses = [
@@ -76,7 +45,6 @@ const saveHub = (ctx, url) =>
     body: JSON.stringify({ hub_url: url }),
   });
 
-/** The Hub address the Den uses now (GET /api/hub's url). */
 async function hubUrlNow(ctx) {
   const h = await ctx.api("/api/hub?rail=1").catch(() => null);
   return h?.url ?? null;
@@ -87,7 +55,6 @@ async function connected(ctx) {
   return h?.state === "connected";
 }
 
-/** The fixture Connect to `key` (for `company`), then wait for it. */
 async function connect(ctx, key, company) {
   const c = await ctx
     .hubConnect(key, company ? { company } : {})
@@ -99,7 +66,6 @@ async function connect(ctx, key, company) {
     : { ok: true, company: c.company ?? company ?? null };
 }
 
-/** Point the Den at `key`'s Hub and connect. */
 async function moveTo(ctx, key, company) {
   const url = ctx.hubs[key].url;
   if (origin((await hubUrlNow(ctx)) ?? "") !== origin(url)) {
@@ -120,7 +86,6 @@ const linkTo = (ctx, slug) =>
     body: JSON.stringify({ hub: slug }),
   });
 
-/** Link the project to the first Hub project offered, when it has none. */
 async function ensureLinked(ctx) {
   const l = await linkOf(ctx);
   if (l?.hub?.id) return { id: l.hub.id, how: "linked" };
@@ -130,7 +95,6 @@ async function ensureLinked(ctx) {
   return { id: (await linkOf(ctx))?.hub?.id ?? null, how: `PUT ${r.status}` };
 }
 
-/** Every bell item, read and unread, flattened. */
 async function bellItems(ctx) {
   const n = await ctx.api("/api/notifications").catch(() => ({}));
   return [
@@ -187,7 +151,6 @@ async function typedCount(a, since, mark) {
   }
 }
 
-/** Post on `hub` for the stub and wait until it's typed. */
 async function commentTyped(ctx, hub, a, agent, company) {
   const mark = fresh("g726");
   const since = Date.now();
@@ -216,11 +179,6 @@ async function commentTyped(ctx, hub, a, agent, company) {
 const seenCursor = (ctx) =>
   parse(ctx.readBed("state:hub/deliveries-seen.json"))?.last ?? null;
 
-/**
- * One leg: before the change (linked, a comment typed, the token kept),
- * the change, what's left right after, then the new side (connected,
- * linked again, a comment typed, the old one never again).
- */
 async function leg(ctx, s, a, o) {
   const r = {};
   r.linkBefore = (await ensureLinked(ctx)).id;
@@ -270,8 +228,6 @@ export async function setup(ctx) {
   try {
     d2 = await ctx.den2();
   } catch (e) {
-    // The throwaway Den needs a person signed in on it; a bed that can't
-    // give it one (no fixture person there) skips as "person".
     return {
       skip: "person",
       why: `the second Den could not start signed in: ${String(e?.message ?? e).slice(0, 200)}`,
@@ -287,12 +243,10 @@ export async function setup(ctx) {
 
 export async function run(_bed, s) {
   if (s.skip) return { skip: s.skip, ...(s.why ? { why: s.why } : {}) };
-  // Every step runs on the throwaway Den.
   const ctx = s.d2;
   const { a: A, b: B } = ctx.hubs;
   const out = { fixture: FIXTURE };
   const sameOrigin = origin(A.url) === origin(B.url);
-  // The test companies on A (gate-726, gate-726b): leg 2 needs two.
   const ac = (A.companies ?? []).filter((c) => /^gate-726/.test(String(c)));
   const a1 = ac[0];
   const a2 = ac[1];
@@ -306,7 +260,6 @@ export async function run(_bed, s) {
   if (!out.running) return out;
   await ctx.sleep(2000);
 
-  // Leg 1: A -> B by address, then back to B -> A (B's token revoked on B).
   if (sameOrigin) {
     const why = "the two test Hubs share an origin";
     out.address = { skip: "needs-two-hub-origins", why };
@@ -335,7 +288,6 @@ export async function run(_bed, s) {
     out.back.onA = await moveTo(ctx, "a", a1);
   }
 
-  // Leg 2: on A, company a1 -> a2 (Connect again), then back to a1.
   if (!a2)
     out.company = {
       skip: "needs-second-company",
@@ -353,8 +305,6 @@ export async function run(_bed, s) {
       fromCompany: a1,
       toHub: A,
       toCompany: a2,
-      // Connect again, for the other company: the change and the connect
-      // are one step here.
       change: () => connect(ctx, "a", a2),
       connect: async () => ({ ok: true }),
     });
@@ -369,14 +319,11 @@ export async function teardown(ctx, s) {
   try {
     d2.agent(s.agent, { workspace: WS }).remove();
   } catch {
-    /* gone, or never started */
+    /* empty */
   }
-  // Disconnects (Hub revokes), checks its last token answers 401, and
-  // removes the throwaway Den.
   await d2.close();
 }
 
-/** The rows for one leg: [typed, links, token, bell+doctor] (+ new comment). */
 function legRows(r, names, base) {
   if (r?.skip)
     return names.map((clause) => ({

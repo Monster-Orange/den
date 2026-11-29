@@ -1,17 +1,3 @@
-/**
- * #67: the edge answered 502 on a POST after idle. It reused an upstream
- * connection the upstream had just closed, and a POST isn't retried.
- *
- * A real Traefik (the pinned image, in its own throwaway container) in
- * front of an upstream that does what a keep-alive timeout does at the
- * worst moment: a request on a connection idle for 1.5 s or more is read
- * and the connection closed, unanswered. Before the fix the edge reuses
- * the connection after 3 s idle and the POST gets 502; with the edge's
- * own idle limit (edge.upstream_idle_seconds, 1 s) it opens a fresh one.
- *
- * Needs Docker; DEN_SKIP_DOCKER_TESTS=1 (or no Docker) skips it. Never
- * touches any other edge: its container has its own name and is removed.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { execFileSync } from "child_process";
 import * as crypto from "crypto";
@@ -35,10 +21,8 @@ let ok = false;
 const upstreams: net.Server[] = [];
 let dir = "";
 let edgePort = 0;
-/** What the upstream did: answered, or dropped a request after idle. */
 const seen: string[] = [];
 
-/** One request on `buf`: its length when whole (headers and body), else 0. */
 function wholeRequest(buf: Buffer): number {
   const end = buf.indexOf("\r\n\r\n");
   if (end < 0) return 0;
@@ -56,7 +40,6 @@ function startUpstream(): Promise<number> {
       for (let n = wholeRequest(buf); n; n = wholeRequest(buf)) {
         buf = buf.subarray(n);
         if (lastAnswer && Date.now() - lastAnswer >= IDLE_CLOSE_MS) {
-          // Its keep-alive ran out just as this request came: closed.
           seen.push("dropped");
           sock.destroy();
           return;
@@ -78,7 +61,6 @@ function startUpstream(): Promise<number> {
   );
 }
 
-/** A POST to the route; fetch can't set Host, so plain http (no agent reuse). */
 const post = (
   host = "app.idle.localhost",
 ): Promise<{ status: number; body: string }> =>
@@ -132,9 +114,6 @@ beforeAll(async () => {
     args: [],
   };
   fs.writeFileSync(path.join(dir, "edge.yml"), renderEdgeDynamic(cfg));
-  // A route Den didn't write: no serversTransport, as Traefik makes one
-  // from a container's Docker labels (Hub's, #67's gap). Its own upstream
-  // port, so the two routes never share a connection.
   const up2 = await startUpstream();
   fs.writeFileSync(
     path.join(dir, "labels.yml"),
@@ -171,7 +150,6 @@ beforeAll(async () => {
     ],
     { stdio: "ignore", timeout: 180_000 },
   );
-  // Up when the route answers.
   const until = Date.now() + 60_000;
   for (;;) {
     const r = await post().catch(() => null);
@@ -189,7 +167,7 @@ afterAll(async () => {
         timeout: 60_000,
       });
     } catch {
-      /* already gone */
+      /* empty */
     }
   for (const u of upstreams) await new Promise<void>((r) => u.close(() => r()));
   if (dir) fs.rmSync(dir, { recursive: true, force: true });
@@ -215,7 +193,6 @@ describe("#67: a POST through the edge after idle", () => {
     if (!ok) return;
     seen.length = 0;
     expect((await post()).status).toBe(200);
-    // Longer than the upstream keeps it, longer than the edge's 1 s.
     await new Promise((r) => setTimeout(r, 3000));
     const r = await post();
     expect([r.status, seen]).toEqual([200, ["answered", "answered"]]);

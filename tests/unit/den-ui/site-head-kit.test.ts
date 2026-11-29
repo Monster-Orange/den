@@ -1,11 +1,3 @@
-/**
- * Issue 644: Den's mark and tab icons live in the kit. One head snippet
- * (the favicon, the touch icon, the manifest, the theme colour) and the
- * files it names, in one kit folder (src/site/), so Den and Hub emit the
- * same tags. The mark comes in two drawings: marks/den.svg, and
- * marks/den-16.svg for the 18px brand. In dark mode the mark gets a faint
- * cream edge so its dark tile doesn't sink into a dark bar; never in light.
- */
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -20,7 +12,6 @@ const ORANGE = "#FF7300";
 
 const read = (f: string) => fs.readFileSync(f, "utf-8");
 
-/** The hrefs of the snippet's <link>s, by rel. */
 function links(html: string): Record<string, string[]> {
   const out: Record<string, string[]> = {};
   for (const m of html.matchAll(/<link\b([^>]*)>/g)) {
@@ -48,9 +39,7 @@ describe("den-ui site head (issue 644)", () => {
       manifest: ["/site.webmanifest"],
     });
     expect(html).toContain(`<meta name="theme-color" content="${TILE}">`);
-    // Tags only: no comment, no script.
     expect(html).not.toMatch(/<!--|<script/i);
-    // Every file it names is in the same folder.
     for (const hrefs of Object.values(links(html)))
       for (const h of hrefs)
         expect([h, fs.existsSync(path.join(SITE, h.slice(1)))]).toEqual([
@@ -72,7 +61,6 @@ describe("den-ui site head (issue 644)", () => {
       expect(i.type).toBe("image/png");
       const f = path.join(SITE, i.src.slice(1));
       expect([i.src, fs.existsSync(f)]).toEqual([i.src, true]);
-      // A PNG by its first bytes.
       expect(fs.readFileSync(f).subarray(1, 4).toString()).toBe("PNG");
     }
   });
@@ -89,7 +77,6 @@ describe("den-ui site head (issue 644)", () => {
       for (const c of [TILE, CREAM, ORANGE]) expect(svg).toContain(c);
       expect(svg).toContain("<title>Den</title>");
     }
-    // The tab's svg is the small drawing.
     expect(read(path.join(SITE, "favicon.svg"))).toContain(
       'viewBox="0 0 64 64"',
     );
@@ -102,13 +89,11 @@ describe("den-ui site head (issue 644)", () => {
   });
 
   it("dark mode only: the mark's cream edge", () => {
-    // The edge's colour is a token (no raw colour outside tokens.css).
     expect(read(path.join(PKG, "src", "tokens.css"))).toMatch(
       /--den-mark-edge:\s*rgba\(244,\s*239,\s*232,\s*0?\.18\);/,
     );
     const css = read(path.join(PKG, "src", "shell.css"));
     const EDGE = /box-shadow:\s*0 0 0 1px var\(--den-mark-edge\)/;
-    // Each rule that draws the edge, with its selector and the @media it is in.
     const rules: { media: string; selector: string }[] = [];
     let media = "";
     let depth = 0;
@@ -140,7 +125,6 @@ describe("den-ui site head (issue 644)", () => {
       expect([r.selector, dark]).toEqual([r.selector, true]);
       expect(r.selector).not.toMatch(/data-mode="light"/);
     }
-    // Explicit dark, and dark by the system with no mode set.
     expect(edged.some((r) => /\[data-mode="dark"\]/.test(r.selector))).toBe(
       true,
     );

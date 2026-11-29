@@ -1,16 +1,3 @@
-/**
- * Journeys browser-session provisioning — mints a FRESH Playwright
- * storageState at every run start via the existing den machinery
- * (getCredentials → headlessLogin), exactly mirroring
- * src/pillars/browser/global-setup.ts, which re-mints every run. There is
- * deliberately NO staleness heuristic.
- *
- * Ordering note for the runner (jrn-runner packet): getCredentials reads
- * E2E_* env vars in CI, so this MUST run BEFORE sanitizeEnvironment().
- * The return value is ONLY the auth-file path — credential values never
- * leave this function, and downstream code (browser toolset) consumes the
- * path alone.
- */
 
 import * as fs from "fs";
 import * as path from "path";
@@ -28,13 +15,6 @@ import type { Environment } from "../../../shared/types/index.js";
 import type { JourneysSessionTokenConfig } from "../app-config.js";
 
 import { product } from "../../../shared/product.js";
-/**
- * Mint a fresh authenticated browser session for `role` against `env`'s
- * web surface and return the storageState auth-file path (and nothing
- * else). Throws a loud, actionable error when credentials cannot be
- * sourced — naming both the secrets-backend path (local) and the E2E_* env-var
- * path (CI), mirroring browser/global-setup.ts.
- */
 export async function provisionBrowserSession(
   role: Role,
   env: Environment,
@@ -68,9 +48,6 @@ export async function provisionBrowserSession(
       envConfig.auth?.browser,
     );
   } catch (error) {
-    // Re-throw with a credential-free message: headlessLogin failures can
-    // carry page/URL context but must never leak email or password values
-    // into transcripts or reports.
     const raw = error instanceof Error ? error.message : String(error);
     const scrubbed = raw
       .split(credentials.password)
@@ -85,26 +62,12 @@ export async function provisionBrowserSession(
   return authFile;
 }
 
-/** Bearer + extra headers for API-assertion probes, from a browser session. */
 export interface SessionApiToken {
-  /** Bearer token for the app's API. */
   apiToken: string;
-  /**
-   * Extra headers every API call carries (`session_token.headers`: header
-   * name -> response field), e.g. the org or workspace the session resolves
-   * to. Not secrets; empty when none are declared.
-   */
   headers: Record<string, string>;
 }
 
-/** Injectable HTTP layer for {@link deriveApiTokenFromSession} (unit tests). */
 export interface DeriveApiTokenDeps {
-  /**
-   * GET `tokenPath` on the web origin with the saved session cookies. The
-   * default drives a short-lived Playwright request context seeded from the
-   * storageState auth file, so HttpOnly session cookies are replayed exactly
-   * as a browser would.
-   */
   fetchAccessToken?: (
     webBaseUrl: string,
     authFilePath: string,
@@ -139,16 +102,6 @@ async function defaultFetchAccessToken(
   }
 }
 
-/**
- * Derive an API Bearer token (and any declared scoping headers) from a
- * minted browser session — no password grant. Calls the app's own
- * session-token route (`journeys.app.session_token.path` in the manifest)
- * on the web origin with the session cookies from `authFilePath`: the token
- * comes from the same real-user session the agent navigates with.
- *
- * Fails loudly (never returns a partial/absent token) so a missing token can
- * never silently degrade a deterministic API assertion into a false pass.
- */
 export async function deriveApiTokenFromSession(
   authFilePath: string,
   env: Environment,

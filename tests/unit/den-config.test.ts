@@ -25,7 +25,6 @@ import {
 } from "../../src/shared/den-config.js";
 import type { DenConfig } from "../../src/shared/den-config.js";
 
-// ── Helpers ───────────────────────────────────────────────────────────────────
 
 const DEN_YML_ALL = [
   "environments:",
@@ -52,7 +51,6 @@ const mockWriteFileSync = fs.writeFileSync as jest.MockedFunction<
 >;
 const mockMkdirSync = fs.mkdirSync as jest.MockedFunction<typeof fs.mkdirSync>;
 
-/** Make readFileSync return per-path content; anything else throws ENOENT. */
 function mockFiles(files: Record<string, string>) {
   mockReadFileSync.mockImplementation(
     (filePath: unknown, _options?: unknown): unknown => {
@@ -70,7 +68,6 @@ afterEach(() => {
   jest.resetAllMocks();
 });
 
-// ── readDenConfig ──────────────────────────────────────────────────────────
 
 describe("readDenConfig", () => {
   it("issue 441: keeps the `verify:` block for Verify's own readers", () => {
@@ -144,7 +141,6 @@ describe("readDenConfig", () => {
   });
 });
 
-// ── readUserConfig ────────────────────────────────────────────────────────────
 
 describe("readUserConfig", () => {
   it("returns empty object when user.yml does not exist", () => {
@@ -163,7 +159,6 @@ describe("readUserConfig", () => {
   });
 });
 
-// ── writeUserConfig ───────────────────────────────────────────────────────────
 
 describe("writeUserConfig", () => {
   beforeEach(() => {
@@ -219,7 +214,6 @@ describe("writeUserConfig", () => {
   });
 });
 
-// ── mergeUserConfig ──────────────────────────────────────────────────────────
 
 describe("mergeUserConfig", () => {
   beforeEach(() => {
@@ -259,7 +253,6 @@ describe("mergeUserConfig", () => {
   });
 });
 
-// ── isLocalEnabled ────────────────────────────────────────────────────────────
 
 describe("isLocalEnabled", () => {
   it("returns true when local_dev is not configured (default on)", () => {
@@ -276,7 +269,6 @@ describe("isLocalEnabled", () => {
   });
 });
 
-// ── release.deploy (read-only Releases) ───────────────────────────────────────
 
 describe("release.deploy", () => {
   it("is off when no layer sets it", () => {
@@ -308,7 +300,6 @@ describe("release.deploy", () => {
   });
 });
 
-// REL-1: an explicit release.org is told apart from the github_org fallback.
 describe("readExplicitReleaseOrg", () => {
   it("is unset when only github_org is, though readReleaseConfig still falls back", () => {
     mockFiles({ "config/den.yml": "github_org: acme\n" });

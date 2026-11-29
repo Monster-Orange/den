@@ -1,20 +1,7 @@
-/**
- * Issue 103: the embedded agent pane's keys. The frame carries no Den
- * cookie, so Den mints it a key of its own, for the person, after the
- * host's handshake (embed-routes.ts): bound to one project, one agent and
- * the host's origin, and short-lived (Settings › Embedding key_minutes).
- *
- *   - `den_ek_` and 32 random bytes; only its sha256 is kept, in memory
- *     (a restart forgets every key: the frame asks again);
- *   - it rides in a header (X-Den-Embed-Key), never in a URL;
- *   - it reaches only the pane's own routes (/api/embed/say), and only
- *     while its origin is still on the list.
- */
 import { createHash, randomBytes } from "crypto";
 
 export const EMBED_KEY_HEADER = "x-den-embed-key";
 const PREFIX = "den_ek_";
-/** The most keys kept at once; the oldest goes first. */
 const MAX_KEYS = 1000;
 
 export interface EmbedGrant {
@@ -31,7 +18,6 @@ export class EmbedKeys {
 
   constructor(private now: () => number = Date.now) {}
 
-  /** A new key for `g`, lasting `ttlMs`. */
   mint(
     g: Omit<EmbedGrant, "expiresAt">,
     ttlMs: number,
@@ -49,7 +35,6 @@ export class EmbedKeys {
     return { key, expiresAt };
   }
 
-  /** What `key` grants, or why not: none (never Den's), or expired. */
   check(
     key: unknown,
   ):

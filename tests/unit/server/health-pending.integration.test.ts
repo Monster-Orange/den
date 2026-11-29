@@ -1,13 +1,3 @@
-/**
- * The health row never reads a service down before its check has answered.
- * A check that has not answered within its budget is pending (ok null,
- * pending: true); "docker state unknown" is unknown, not "not running". Only
- * a check that completed and failed is ok:false.
- *
- * The real web server in a throwaway distribution. Delay shims make the race
- * deterministic: a shell check that answers after 6s (past the 5s budget),
- * and a `docker` whose listing answers late, or not at all.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import { spawnSync } from "child_process";
@@ -31,7 +21,6 @@ interface Result {
   error?: string;
 }
 
-/** Every result /api/health/stream sends, with when it arrived. */
 function stream(port: number): Promise<{ at: number; r: Result }[]> {
   const started = Date.now();
   return new Promise((resolve, reject) => {
@@ -65,11 +54,6 @@ function stream(port: number): Promise<{ at: number; r: Result }[]> {
   });
 }
 
-/**
- * A distribution whose default workspace holds `slow` (a shell check that
- * answers healthy after 6s) and `shop`, a compose stack checked by
- * `den stack health` against the `docker` shim given.
- */
 function makeDist(
   tmp: string,
   docker: string,
@@ -149,7 +133,6 @@ function makeDist(
   return root;
 }
 
-/** A docker whose `ps` lists shop's container as Up (healthy) after `delayS`. */
 const lateDocker = (delayS: number) =>
   [
     "#!/bin/sh",
@@ -158,7 +141,6 @@ const lateDocker = (delayS: number) =>
     "",
   ].join("\n");
 
-/** Each server's throwaway directory (its dist and repos live under it). */
 const dirs = new WeakMap<SlowGitServer, string>();
 
 async function withServer<T>(
@@ -182,7 +164,6 @@ async function withServer<T>(
   }
 }
 
-/** An HTTP endpoint that accepts connections and never answers. */
 async function hangingServer(): Promise<{ url: string; close: () => void }> {
   const sockets: net.Socket[] = [];
   const srv = net.createServer((s) => sockets.push(s));
@@ -197,7 +178,6 @@ async function hangingServer(): Promise<{ url: string; close: () => void }> {
   };
 }
 
-/** `den status` (no TTY) against a distribution. */
 function denStatus(tmp: string): string {
   const root = path.join(tmp, "den");
   const r = spawnSync(path.join(root, "bin", "den"), ["status"], {
@@ -218,7 +198,6 @@ function denStatus(tmp: string): string {
   return `${r.stdout}${r.stderr}`;
 }
 
-/** A shell check that misses its budget on its first run only. */
 const SLOW_ONCE =
   'if [ -f "$DEN_ROOT/../answered" ]; then exit 0; fi; touch "$DEN_ROOT/../answered"; sleep 6';
 
@@ -239,7 +218,6 @@ describe("health: pending is not down", () => {
     expect(slow[0].r).toEqual(
       expect.objectContaining({ ok: null, pending: true }),
     );
-    // Control: the healthy stack, answered in time, reads up.
     const shop = got.find((g) => g.r.repo === "shop");
     expect(shop?.r).toEqual(expect.objectContaining({ ok: true }));
   }, 90_000);
@@ -271,7 +249,6 @@ describe("health: pending is not down", () => {
         const log = path.join(dirs.get(srv)!, "runs.log");
         return fs.readFileSync(log, "utf-8").split("\n").filter(Boolean).length;
       },
-      // Counts its runs; DEN_ROOT (the dist) is under the case directory.
       'echo run >> "$DEN_ROOT/../runs.log"; sleep 1',
     );
     expect(counted).toBe(1);

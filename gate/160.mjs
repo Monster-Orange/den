@@ -1,7 +1,4 @@
 /* eslint-env browser */
-// Live check for #160: the approval policy is a Settings row (install and project), with watched and critical
-// inputs, and only a person changes it. Read only: the agent's claim sends back the value already there,
-// so even a wrong acceptance would change nothing.
 export const issue = 160;
 export const clauses = [
   "each kind of agent write has a policy: auto, notify or ask",
@@ -36,7 +33,6 @@ export async function setup(ctx) {
     watch: before?.approvals_watch,
     critical: before?.approvals_critical,
   };
-  // An agent's claim to change the install's policy: refused. It carries the value already there.
   const claim = await ctx.fetch("/api/settings", {
     method: "POST",
     headers: { "content-type": "application/json", ...AGENT_CLAIM },

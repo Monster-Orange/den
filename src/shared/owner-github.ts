@@ -1,16 +1,3 @@
-/**
- * `web.owner_github` (D17): the GitHub login of the person who runs this
- * instance, recorded in config/local/user.yml at `web up` or `service
- * install` from `gh` when it is signed in here and no owner is linked yet.
- * With it, that person connects their GitHub account from any browser, on
- * any machine (a devbox they reach from a laptop), and nobody else can
- * claim the instance from another machine (github-routes.ts decideFlow).
- *
- * Only the login and the display name are kept (web.owner_github_name, or
- * the linked owner's web-owner.json): never a token. `gh api user` runs
- * once, at `web up`, with a short timeout, and only while the name isn't
- * known yet; gh missing or signed out records nothing.
- */
 import { execFileSync } from "child_process";
 import { readUserConfig, writeUserConfig } from "./den-config.js";
 import { parseGithubName } from "./web/web-session.js";
@@ -21,32 +8,21 @@ import {
   type WebOwner,
 } from "./web/web-owner.js";
 
-/** Who `gh` is signed in as here: the login, and the display name if set. */
 export interface GhUser {
   login: string;
   name?: string;
 }
 
 export interface OwnerGithubDeps {
-  /** Who `gh` is signed in as here, or null (one `gh api user`). */
   ghUser?: () => GhUser | null;
-  /** The login `gh` is signed in as here, or null (older callers). */
   ghLogin?: () => string | null;
-  /** Whether an owner is linked already. */
   ownerLinked?: () => boolean;
-  /** The linked owner (its display name, if kept). */
   readOwner?: () => WebOwner | null;
-  /** Keep the linked owner's display name. */
   setOwnerName?: (login: string, name: string) => void;
   read?: typeof readUserConfig;
   write?: typeof writeUserConfig;
 }
 
-/**
- * `gh api user`'s login and display name, in one call, or null (gh
- * missing, signed out, slow, odd output). `bin` is gh's path (a test's
- * fake); by default the `gh` on PATH.
- */
 export function ghUser(
   env: NodeJS.ProcessEnv = process.env,
   bin = "gh",
@@ -72,12 +48,10 @@ export function ghUser(
   }
 }
 
-/** `gh api user`'s login, or null (gh missing, signed out, slow, odd output). */
 export function ghLogin(env: NodeJS.ProcessEnv = process.env): string | null {
   return ghUser(env)?.login ?? null;
 }
 
-/** The two logins are the same account's (GitHub logins ignore case). */
 const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 
 export type OwnerGithubResult =
@@ -86,11 +60,6 @@ export type OwnerGithubResult =
   | { state: "recorded"; login: string }
   | { state: "none" };
 
-/**
- * Record `web.owner_github` from gh when no owner is linked and it isn't
- * set: `recorded`. Already set: `set`. An owner linked: `linked` (nothing
- * to do). gh can't say: `none`. Never throws.
- */
 export function recordOwnerGithub(
   deps: OwnerGithubDeps = {},
 ): OwnerGithubResult {
@@ -104,9 +73,6 @@ export function recordOwnerGithub(
   };
   try {
     if ((deps.ownerLinked ?? (() => readWebOwner() !== null))()) {
-      // An owner linked before display names were kept: gh's, once, when
-      // gh is signed in as that same owner.
-      // (A caller that says only whether one is linked: nothing to read.)
       const owner = (
         deps.readOwner ?? (deps.ownerLinked ? () => null : () => readWebOwner())
       )();
@@ -131,11 +97,9 @@ export function recordOwnerGithub(
         "config/local/user.yml",
       );
     } catch {
-      return { state: "none" }; // a value someone typed: leave it alone
+      return { state: "none" };
     }
     if (set) {
-      // The name kept with it (web.owner_github_name), once, from gh
-      // signed in as that same login.
       if (!githubDisplayName(web.owner_github_name)) {
         const u = gh();
         if (u?.name && same(u.login, set)) {
@@ -157,7 +121,6 @@ export function recordOwnerGithub(
   }
 }
 
-/** The line `web up` and `service install` print, or null. */
 export function ownerGithubLine(
   r: OwnerGithubResult,
   cli = "den",
@@ -168,7 +131,6 @@ export function ownerGithubLine(
   return null;
 }
 
-/** No owner, no web.owner_github, and gh can't say who you are: the fix. */
 export function ghNotSignedInHint(cli = "den"): string {
   return (
     "GitHub owner: not known, because gh isn't signed in here. " +
@@ -178,32 +140,16 @@ export function ghNotSignedInHint(cli = "den"): string {
 }
 
 export interface PublicNameDeps {
-  /** GitHub's REST API base, no trailing slash (github-app.ts githubEndpoints). */
   api: string;
-  /** Whether `api` is a test's fake GitHub on loopback. */
   fake?: boolean;
   fetch?: typeof fetch;
-  /** How long GitHub may take to answer (web.owner_name_timeout_seconds; default 10 s). */
   timeoutMs?: number;
   readOwner?: () => WebOwner | null;
-  /** Keep the linked owner's display name. */
   setOwnerName?: (login: string, name: string) => void;
-  /**
-   * Why no name was kept, in a few plain words (never the token, never
-   * GitHub's whole answer). Not called when the owner already has a name,
-   * or when no owner is linked yet: those are usual starts.
-   */
   onSkip?: (why: string) => void;
   env?: NodeJS.ProcessEnv;
 }
 
-/**
- * Issue 406: an owner linked before display names were kept gets one, once,
- * from GitHub's public profile (`GET <api>/users/<login>`: no token, no
- * scope), at the server's start. Only while the owner has no name; only
- * when GitHub's answer is the same account (its id). In a test or CI run,
- * only a test's fake GitHub is ever asked. The name kept, or null. Never throws.
- */
 export async function ownerNameFromGithub(
   deps: PublicNameDeps,
 ): Promise<string | null> {
@@ -214,7 +160,6 @@ export async function ownerNameFromGithub(
   const timeoutMs = deps.timeoutMs ?? 10_000;
   try {
     const env = deps.env ?? process.env;
-    // A test or CI run asks a fake GitHub only, never github.com.
     if ((env.JEST_WORKER_ID || env.CI || env.DEN_TEST_SENTINEL) && !deps.fake)
       return skip("a test or CI run asks only a fake GitHub");
     const owner = (deps.readOwner ?? (() => readWebOwner()))();

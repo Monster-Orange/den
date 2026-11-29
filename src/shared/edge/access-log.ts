@@ -1,19 +1,3 @@
-/**
- * #63: the edge's access log, masked by Den. Traefik writes every request
- * as one JSON line with its full path and query, and can't mask part of
- * either; so Traefik writes its lines to a 0600 file in a 0700 dir that
- * Den's server empties every second, and Den writes `edge-access.log`
- * with one-time tokens taken out. (Not a named pipe: Traefik opens its
- * log read-write, so with Den's reader down a full pipe would block every
- * request on the log write. A log must never stall traffic.)
- *
- * Masked by default: the query keys token, code, key, secret, password,
- * state, and the path /auth/link/*. `edge.access_log.mask_query` and `mask_paths`
- * add to those. The request id is Traefik's trace id (it sends the same
- * one upstream in `traceparent`).
- *
- * Off unless `edge.access_log` turns it on. Pure here: no I/O.
- */
 
 export const DEFAULT_MASK_QUERY: readonly string[] = [
   "token",
@@ -21,7 +5,6 @@ export const DEFAULT_MASK_QUERY: readonly string[] = [
   "key",
   "secret",
   "password",
-  // An OAuth or connect `state` is single-use and guards the callback.
   "state",
 ];
 export const DEFAULT_MASK_PATHS: readonly string[] = ["/auth/link/*"];
@@ -29,18 +12,14 @@ export const REDACTED = "[redacted]";
 
 export interface AccessLogConfig {
   enabled: boolean;
-  /** Query keys whose values are masked (lowercase; the defaults first). */
   maskQuery: string[];
-  /** Path patterns: `/prefix/*` masks every segment after the prefix. */
   maskPaths: string[];
-  /** edge-access.log is rotated (one .1 kept) past this size. */
   maxMb: number;
 }
 
 const QUERY_KEY = /^[A-Za-z0-9_.-]{1,64}$/;
 const PATH_PATTERN = /^\/[A-Za-z0-9_.~/-]*\*$/;
 
-/** `edge.access_log`: true/false, or a map; null/absent is off. */
 export function readAccessLogConfig(v: unknown): AccessLogConfig {
   const base = {
     maskQuery: [...DEFAULT_MASK_QUERY],
@@ -101,7 +80,6 @@ export function readAccessLogConfig(v: unknown): AccessLogConfig {
   };
 }
 
-/** `path?query` with the configured segments and query values masked. */
 export function maskRequestPath(
   raw: string,
   c: Pick<AccessLogConfig, "maskQuery" | "maskPaths">,
@@ -110,7 +88,7 @@ export function maskRequestPath(
   let p = q < 0 ? raw : raw.slice(0, q);
   const query = q < 0 ? null : raw.slice(q + 1);
   for (const pat of c.maskPaths) {
-    const prefix = pat.slice(0, -1); // "/auth/link/"
+    const prefix = pat.slice(0, -1);
     if (
       p.toLowerCase().startsWith(prefix.toLowerCase()) &&
       p.length > prefix.length
@@ -128,7 +106,7 @@ export function maskRequestPath(
       try {
         name = decodeURIComponent(k.replace(/\+/g, " "));
       } catch {
-        /* a bad escape: matched as written */
+        /* empty */
       }
       return keys.has(name.toLowerCase()) && eq >= 0
         ? `${k}=${REDACTED}`
@@ -138,7 +116,6 @@ export function maskRequestPath(
   return `${p}?${masked}`;
 }
 
-/** The fields kept from Traefik's line, in this order. */
 const KEEP = [
   "StartUTC",
   "RequestMethod",
@@ -155,14 +132,8 @@ const KEEP = [
   "RetryAttempts",
 ] as const;
 
-/** Traefik's own 502 body ("Bad Gateway"): it got nothing from the service. */
 const EDGE_502_SIZE = 11;
 
-/**
- * One of Traefik's access-log lines as Den writes it: the kept fields,
- * the path masked, `request_id` (the trace id), and for a 502 the edge
- * made itself, `why`. Null for a line that isn't one of Traefik's.
- */
 export function maskAccessLine(
   line: string,
   c: Pick<AccessLogConfig, "maskQuery" | "maskPaths">,
@@ -190,7 +161,6 @@ export function maskAccessLine(
   return JSON.stringify(out);
 }
 
-/** A W3C traceparent's trace id (the request id), or null. */
 export function requestIdOf(traceparent: unknown): string | null {
   if (typeof traceparent !== "string") return null;
   const m = /^[0-9a-f]{2}-([0-9a-f]{32})-[0-9a-f]{16}-[0-9a-f]{2}$/.exec(

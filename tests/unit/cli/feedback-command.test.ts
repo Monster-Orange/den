@@ -1,12 +1,3 @@
-/**
- * FB (den#81): `<cli> feedback`, Report an issue from a shell. The same
- * routes as the page (/api/report/preview, /api/report/send): the preview
- * is printed, then y/N. Off a terminal it is refused unless --yes; an
- * agent never sends (issue 565: it asks the person instead). F4 (no
- * GitHub), F5 (the same title open), F7 (the hour's limit).
- *
- * A fake web server and a fake terminal: nothing is sent anywhere.
- */
 import { describe, expect, it } from "@jest/globals";
 import {
   cmdFeedback,
@@ -137,7 +128,6 @@ describe("FB: <cli> feedback", () => {
     expect(await cmdFeedback([...ARGS, "--yes"], g.io)).toBe(0);
     expect(g.asked).toEqual([]);
     expect(g.sent()).toHaveLength(1);
-    // Off a terminal the title must be given.
     const h = fake({ tty: false });
     expect(await cmdFeedback(["--yes"], h.io)).toBe(2);
     expect(h.err()).toMatch(/--title/);
@@ -188,11 +178,9 @@ describe("FB: <cli> feedback", () => {
     const h = fake({ answers: ["y", ""], send: [dup] });
     expect(await cmdFeedback(ARGS, h.io)).toBe(1);
     expect(h.sent()).toHaveLength(1);
-    // --yes doesn't choose for the person: it says how to.
     const k = fake({ tty: false, send: [dup] });
     expect(await cmdFeedback([...ARGS, "--yes"], k.io)).toBe(1);
     expect(k.err()).toMatch(/--add-to 7.*--new/);
-    // Given up front, no question.
     const m = fake({ answers: ["y"], send: [added] });
     expect(await cmdFeedback([...ARGS, "--add-to", "7"], m.io)).toBe(0);
     expect(m.sent()[0]!.body).toMatchObject({ addTo: 7 });

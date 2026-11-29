@@ -1,11 +1,3 @@
-/**
- * SEC-2a: the commands the signed-out page prints (cli-command.ts) and the
- * names it gives the machines. Every printed command starts with `<cli>`
- * only when the first one on PATH is this distribution's; else with its
- * absolute path. Arguments and the ssh one-liner are shell-quoted. The
- * label people read is web.machine_name or the short hostname, never the
- * browser's Host; the ssh target is that Host.
- */
 import { describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
 import * as fs from "fs";
@@ -28,7 +20,6 @@ import {
   sshTarget,
 } from "../../../src/shared/cli-command.js";
 
-/** A throwaway tree: a distribution with bin/<cli>, and other dirs on PATH. */
 function tree() {
   const root = fs.realpathSync(
     fs.mkdtempSync(path.join(os.tmpdir(), "den-cli-cmd-")),
@@ -169,7 +160,6 @@ describe("quoting", () => {
     expect(line).toBe(
       `ssh box.example ''\\''/opt/my dist/bin/acme'\\'' web approve K7Q-42M'`,
     );
-    // What ssh hands the far side is the remote command, intact.
     const r = spawnSync(
       "/bin/sh",
       ["-c", line.replace(/^ssh box\.example /, "printf '%s' ")],
@@ -214,7 +204,6 @@ describe("the two host values", () => {
     expect(sshUser(undefined, "alex")).toBe("alex");
     expect(sshUser("ops", "alex")).toBe("ops");
     expect(sshUser("", "alex")).toBe("");
-    // An account ssh couldn't take is left off, never sent.
     expect(sshUser(undefined, "DOMAIN\\me")).toBe("");
     expect(sshLogin("box.example", "alex")).toBe("alex@box.example");
     expect(sshLogin("box.example", "")).toBe("box.example");

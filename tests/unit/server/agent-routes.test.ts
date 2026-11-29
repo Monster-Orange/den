@@ -1,11 +1,3 @@
-/**
- * The Workspaces page's agent routes (AG-4a, AG spec §5c): list, start,
- * stop, resume and personas, each the CLI's own operation (agent-ops.ts).
- * A real session host on a temp socket with a scripted PTY (nothing really
- * runs), a `claude` PATH shim that must never run, and the routes behind
- * the server's R26 frame (jsonApiErrors), as index.ts serves them.
- * Invented workspaces only (north, south).
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as http from "http";
@@ -29,7 +21,6 @@ import { sessionPaths } from "../../../src/shared/sessions/paths.js";
 
 interface Api {
   r: Rig;
-  /** http://localhost:<port> */
   base: string;
   call(
     method: string,
@@ -53,8 +44,6 @@ async function api(): Promise<Api> {
     res.setHeader("X-Request-Id", id);
     jsonApiErrors(res, id);
     const p = new URL(req.url ?? "/", "http://localhost").pathname;
-    // The server's credential step (request-guard): an agent's actor token
-    // (SEC-1c) is the request's principal; no header claims one.
     const bearer = /^Bearer (den_at_\S+)$/.exec(
       String(req.headers.authorization ?? ""),
     );
@@ -69,7 +58,6 @@ async function api(): Promise<Api> {
       });
     handleAgentRoutes(req, res, p, {
       agents: r.deps,
-      // A first instruction counts its session ready quickly here.
       instruction: { quietMs: 30, maxMs: 1500 },
     })
       .then((handled) => {
@@ -113,7 +101,6 @@ async function rows(a: Api, ws: string): Promise<Row[]> {
   return json.agents as Row[];
 }
 
-/** R26b: { ok: false, error, code, requestId }. */
 function expectR26(json: Record<string, unknown>, code?: string): void {
   expect(json.ok).toBe(false);
   expect(typeof json.error).toBe("string");
@@ -145,7 +132,6 @@ describe("GET /api/personas", () => {
   });
 });
 
-/** GET over a fresh connection each time (Linux CI: no keep-alive reuse). */
 function getJson(
   base: string,
   p: string,
@@ -193,7 +179,6 @@ describe("GET /api/personas: each runtime's readiness (AG-0.2)", () => {
       setting: "agents.runtimes.den-claude.bin",
       resume: true,
       default: true,
-      // AG-12, AG-13: the models it offers, and how it takes permissions.
       models: expect.arrayContaining([
         expect.objectContaining({ id: "opus", latest: "claude-opus-5-5" }),
       ]),
@@ -201,7 +186,6 @@ describe("GET /api/personas: each runtime's readiness (AG-0.2)", () => {
         commandRules: ["Bash({c})", "Bash({c} *)"],
       }),
     });
-    // generic has nothing to find, and takes no model or permissions from Den.
     expect(runtimes.find((x) => x.id === "generic")).toMatchObject({
       models: [],
     });
@@ -209,7 +193,6 @@ describe("GET /api/personas: each runtime's readiness (AG-0.2)", () => {
       "permissions",
     );
     expect(runtimes.find((x) => x.id === "generic")).not.toHaveProperty("path");
-    // Asked again: nothing but --version ever ran.
     await getJson(base, "/api/personas");
     expect(fs.existsSync(a.r.ran)).toBe(false);
   });
@@ -237,7 +220,6 @@ describe("GET /api/personas: each runtime's readiness (AG-0.2)", () => {
     ).toMatchObject({
       available: false,
       why: `agents.runtimes.den-claude.bin: ${path.join(a.r.dir, "nope")} does not exist`,
-      // The setting is the reason, so the page says so (not "not found").
       source: "setting",
     });
     const r = await start(a, "north", { persona: "planner" });
@@ -263,7 +245,6 @@ describe("GET /api/personas: each runtime's readiness (AG-0.2)", () => {
     ).toMatchObject({ available: true, path: other, source: "setting" });
     expect((await start(a, "north", { persona: "planner" })).status).toBe(200);
     expect(a.r.made[0].file).toBe(other);
-    // Its directory is on the session's PATH, for its own tools.
     expect(String(a.r.made[0].opts.env.PATH).split(":")).toContain(
       path.dirname(other),
     );
@@ -291,7 +272,6 @@ describe("GET /api/workspaces/<ws>/agents", () => {
     const south = await rows(a, "south");
     expect(south.map((x) => x.agent)).toEqual(["rev-s"]);
     expect(JSON.stringify(south)).not.toContain("planner");
-    // The page and the CLI see the same agents: neither keeps its own.
     a.r.out.length = 0;
     await cmdAgents(["list", "-w", "north", "--json"], a.r.deps);
     expect(
@@ -358,7 +338,6 @@ describe("POST /api/workspaces/<ws>/agents (start)", () => {
     const p = a.r.made[0];
     expect(p.file).toBe(a.r.claude);
     expect(p.opts.cwd).toBe(a.r.wsDir("north"));
-    // §5a-env: the CLI's allowlist, never the caller's whole env.
     expect(p.opts.env.HOME).toBe("/home/someone");
     expect(p.opts.env).not.toHaveProperty("SOME_TOKEN");
     expect(p.opts.env.DEN_AGENT).toBe("agent:planner");
@@ -386,7 +365,6 @@ describe("POST /api/workspaces/<ws>/agents (start)", () => {
     );
     expect(resume.status).toBe(200);
     expect(a.r.made).toHaveLength(2);
-    // Each one done, none refused.
     expect(
       recentActions()
         .slice(-3)
@@ -475,7 +453,6 @@ describe("POST /api/workspaces/<ws>/agents (start)", () => {
   it("an agent already running is a conflict (409)", async () => {
     const a = await api();
     await start(a, "north", { persona: "planner" });
-    // An explicit id: without one, a second start takes planner-2 (AG-10.10).
     const { status, json } = await start(a, "north", {
       persona: "planner",
       id: "planner",
@@ -578,7 +555,6 @@ describe("POST …/agents/<id>/stop and …/resume", () => {
 });
 
 describe("the runtime catalog's routes (AG-0.5)", () => {
-  /** A fake codex in the rig's PATH dir: --version only. */
   function fakeCodex(a: Api, dir: string, version = "codex-cli 0.50.0") {
     const bin = path.join(dir, "codex");
     fs.mkdirSync(dir, { recursive: true });
@@ -654,7 +630,6 @@ describe("the runtime catalog's routes (AG-0.5)", () => {
     r = await post({ scope: "workspace", workspace: "north", bin: null });
     expect(r.status).toBe(200);
     expect(a.r.wsBins).toEqual({ north: {} });
-    // Bad requests: a scope, a bin, an unknown runtime, GET.
     expect((await post({ scope: "x", bin: good })).status).toBe(400);
     expect((await post({ bin: 3 })).status).toBe(400);
     expect(
@@ -664,7 +639,6 @@ describe("the runtime catalog's routes (AG-0.5)", () => {
     expect(
       (await a.call("GET", "/api/agents/runtimes/codex/path")).status,
     ).toBe(405);
-    // An agent (its actor token) can't set one.
     expect((await start(a, "north", { persona: "planner" })).status).toBe(200);
     const token = actorTokenOf(a.r.made[0].opts.env) ?? "";
     r = await post(
@@ -677,7 +651,6 @@ describe("the runtime catalog's routes (AG-0.5)", () => {
       actor: "agent",
       outcome: "refused",
     });
-    // Only --version ever ran.
     expect(fs.existsSync(a.r.ran)).toBe(false);
   });
 });
@@ -705,7 +678,6 @@ describe("POST /api/workspaces/<ws>/agents/<id>/name (AG-4b: a tab's name)", () 
       ),
     ) as Record<string, unknown>;
     expect(rec).toMatchObject({ id: "planner", displayName: "Release  notes" });
-    // The list (and so the CLI's --json, MCP and the page) says it.
     expect((await rows(a, "north"))[0]).toMatchObject({
       agent: "planner",
       displayName: "Release  notes",
@@ -713,7 +685,6 @@ describe("POST /api/workspaces/<ws>/agents/<id>/name (AG-4b: a tab's name)", () 
     expect(recentActions().at(-1)).toMatchObject({
       detail: "name planner in north",
     });
-    // Start fresh keeps the name: it is the agent's, not its session's.
     await a.call("POST", "/api/workspaces/north/agents/planner/stop");
     a.r.made[0].exit(0);
     await settle();
@@ -780,7 +751,6 @@ describe("GET /api/workspaces/<ws>/agents/<id>/paths (AG-4b: path links)", () =>
     fs.writeFileSync(path.join(ws, "src", "x.ts"), "secret contents\n");
     fs.mkdirSync(path.join(a.r.dir, "elsewhere"), { recursive: true });
     fs.writeFileSync(path.join(a.r.dir, "elsewhere", "y.ts"), "y\n");
-    // A link inside that leads out of the workspace is outside.
     fs.symlinkSync(path.join(a.r.dir, "elsewhere"), path.join(ws, "out"));
     const r = await paths(a, "north", "planner", [
       "src/x.ts",
@@ -804,10 +774,8 @@ describe("GET /api/workspaces/<ws>/agents/<id>/paths (AG-4b: path links)", () =>
       [path.join(a.r.dir, "elsewhere", "y.ts")]: null,
       "out/y.ts": null,
       "/etc/hosts": null,
-      // A directory is a path too.
       src: path.join(ws, "src"),
     });
-    // Nothing of the file is in the answer.
     expect(JSON.stringify(r.json)).not.toContain("secret contents");
   });
 
@@ -858,7 +826,6 @@ describe("GET /api/workspaces/<ws>/agents/<id>/file (AG-DROP-2: a file back to t
     expect(await r.text()).toBe("the report\n");
     const h = await get(a, "north", "planner", "out/report é.txt", "HEAD");
     expect([h.status, h.headers.get("content-length")]).toEqual([200, "11"]);
-    // Its uploads, by the path typed into its terminal.
     const u = await get(
       a,
       "north",
@@ -866,7 +833,6 @@ describe("GET /api/workspaces/<ws>/agents/<id>/file (AG-DROP-2: a file back to t
       path.join(up, "20261111-000000-000-shot.png"),
     );
     expect([u.status, await u.text()]).toEqual([200, "png"]);
-    // Outside, through a link out, a folder, missing, none: 404, nothing sent.
     for (const bad of [
       path.join(a.r.dir, "elsewhere", "y.txt"),
       "link/y.txt",
@@ -909,7 +875,6 @@ describe("GET /api/workspaces/<ws>/agents/<id>/file (AG-DROP-2: a file back to t
     const ws = fs.realpathSync(a.r.wsDir("north"));
     const state = fs.realpathSync(a.r.stateDir);
     fs.writeFileSync(path.join(state, "web.secret"), "S3CRET-MARK\n");
-    // Links inside the workspace that lead to them: refused.
     fs.symlinkSync(path.join(home, ".zshenv"), path.join(ws, "env"));
     fs.symlinkSync(path.join(home, ".ssh"), path.join(ws, "keys"));
     fs.symlinkSync(state, path.join(ws, "st"));
@@ -930,15 +895,12 @@ describe("GET /api/workspaces/<ws>/agents/<id>/file (AG-DROP-2: a file back to t
       expect([bad, x.status]).toEqual([bad, 404]);
       expect(await x.text()).not.toContain("S3CRET-MARK");
     }
-    // A link out to any other folder (one of home's, no secret in it) is an
-    // escape too: refused. Its uploads still work.
     expect((await get(a, "north", "planner", "notes/plan.md")).status).toBe(
       404,
     );
     expect(
       (await get(a, "north", "planner", path.join(up, "x-ok.txt"))).status,
     ).toBe(200);
-    // /paths says the same: no link to any of them.
     const links = await a.call(
       "GET",
       `/api/workspaces/north/agents/planner/paths?p=env&p=st/web.secret&p=notes/plan.md`,
@@ -948,8 +910,6 @@ describe("GET /api/workspaces/<ws>/agents/<id>/file (AG-DROP-2: a file back to t
       "st/web.secret": null,
       "notes/plan.md": null,
     });
-    // An agent whose folder is home (brought in from there): home is no
-    // root, so nothing in it is reachable through its cwd.
     const rec = readRecord(a.r.stateDir, "planner")!;
     writeRecord(a.r.stateDir, { ...rec, cwd: home });
     for (const bad of [
@@ -960,7 +920,6 @@ describe("GET /api/workspaces/<ws>/agents/<id>/file (AG-DROP-2: a file back to t
       const x = await get(a, "north", "planner", bad);
       expect([bad, x.status]).toEqual([bad, 404]);
     }
-    // An agent whose folder is ~/Library: its secret folders in any case.
     for (const d of ["Keychains", "Application Support/app"])
       fs.mkdirSync(path.join(home, "Library", d), { recursive: true });
     fs.writeFileSync(
@@ -982,8 +941,6 @@ describe("GET /api/workspaces/<ws>/agents/<id>/file (AG-DROP-2: a file back to t
       expect([bad, x.status]).toEqual([bad, 404]);
       expect(await x.text()).not.toContain("S3CRET-MARK");
     }
-    // An agent whose folder is inside a secret one, or inside Den's state
-    // folder: still nothing there.
     fs.mkdirSync(path.join(state, "agents-x"), { recursive: true });
     fs.writeFileSync(path.join(state, "agents-x", "t.json"), "S3CRET-MARK");
     for (const [cwd, bad] of [
@@ -1028,8 +985,6 @@ describe("GET /api/workspaces/<ws>/agents/<id>/file (AG-DROP-2: a file back to t
       expect([bad, x.status]).toEqual([bad, 404]);
       expect(await x.text()).not.toContain("S3CRET-MARK");
     }
-    // In another case: the same file on a case-insensitive disk (macOS),
-    // and a name the globs match whatever its case on any disk.
     put("certs/UPPER.PEM", "S3CRET-MARK\n");
     for (const bad of [
       ".ENV",
@@ -1042,7 +997,6 @@ describe("GET /api/workspaces/<ws>/agents/<id>/file (AG-DROP-2: a file back to t
       expect([bad, x.status]).toEqual([bad, 404]);
       expect(await x.text()).not.toContain("S3CRET-MARK");
     }
-    // A link is the file's path in the disk's own case, not the case typed.
     if (fs.existsSync(path.join(ws, "APP"))) {
       const cased = await a.call(
         "GET",
@@ -1052,7 +1006,6 @@ describe("GET /api/workspaces/<ws>/agents/<id>/file (AG-DROP-2: a file back to t
         "APP/ENV.TS": path.join(ws, "app", "env.ts"),
       });
     }
-    // Files that only look alike stay reachable.
     for (const ok of ["src/id_utils.ts", "app/env.ts"])
       expect([ok, (await get(a, "north", "planner", ok)).status]).toEqual([
         ok,
@@ -1087,10 +1040,8 @@ describe("GET /api/workspaces/<ws>/agents/<id>/file (AG-DROP-2: a file back to t
   });
 });
 
-/** The args after `flag` in a PTY's argv. */
 const argAfter = (args: string[], flag: string) => args[args.indexOf(flag) + 1];
 
-/** The text the host typed into a PTY. */
 const typed = (p: { writes: Buffer[] }) =>
   Buffer.concat(p.writes).toString("utf-8");
 
@@ -1116,13 +1067,11 @@ describe("POST …/agents start: the Start dialog's choices (AG-10.1, AG-12, AG-
       permission: "edits",
     });
     const p = a.r.made[0];
-    // A pinned version runs as its full id; the intent in Claude Code's terms.
     expect(argAfter(p.args, "--model")).toBe("claude-opus-4-8");
     expect(argAfter(p.args, "--permission-mode")).toBe("acceptEdits");
     const settings = JSON.parse(
       fs.readFileSync(argAfter(p.args, "--settings"), "utf-8"),
     ) as { permissions: { allow: string[]; deny: string[] } };
-    // The role's preset (planner: gh issue list, gh issue view) and the extras.
     expect(settings.permissions.allow).toEqual(
       expect.arrayContaining([
         "Bash(npm test)",
@@ -1250,7 +1199,6 @@ describe("POST …/agents start: the Start dialog's choices (AG-10.1, AG-12, AG-
     expect(json.instruction).toBe("pending");
     const p = a.r.made[0];
     expect(p.args.join(" ")).not.toContain("Plan the login");
-    // The runtime asks for bracketed paste, then goes quiet: ready.
     p.emit("\x1b[?2004h> ");
     await until(() => typed(p).includes("\r"));
     expect(typed(p)).toBe(
@@ -1273,7 +1221,6 @@ describe("POST …/agents start: the Start dialog's choices (AG-10.1, AG-12, AG-
     const a = await api();
     await start(a, "north", { persona: "planner", instruction: "a\nb" });
     const p = a.r.made[0];
-    // Issue 664: its input prompt.
     p.emit("> ");
     await until(() => typed(p).endsWith("\r") && typed(p).length > 2);
     expect(typed(p)).toBe("a\x1b\rb\r");
@@ -1392,7 +1339,6 @@ describe("the persona routes (AG-10.6, AG-10.7)", () => {
       actor: "user",
       detail: "persona create copy-checker",
     });
-    // A second with the same name gets the next id.
     const again = await a.call("POST", "/api/personas", mine);
     expect((again.json.persona as { id: string }).id).toBe("copy-checker-2");
     const list = (await a.call("GET", "/api/personas")).json.personas as {
@@ -1430,7 +1376,6 @@ describe("the persona routes (AG-10.6, AG-10.7)", () => {
       fs.readFileSync(argAfter(p.args, "--settings"), "utf-8"),
     ) as { permissions: { allow: string[] } };
     expect(settings.permissions.allow).toContain("Bash(git diff)");
-    // Its own choices, not overrides.
     expect(readRecord(a.r.stateDir, "copy-checker")?.overrides ?? []).toEqual(
       [],
     );
@@ -1571,13 +1516,11 @@ describe("POST /api/workspaces/<ws>/sessions (Plain session, AG-10.1)", () => {
     const c = await connectHost(sessionPaths(a.r.stateDir).socket);
     try {
       const ids = async () => (await c.list()).map((s) => s.ref.id);
-      // A running one is never forgotten.
       const keep = await a.call("POST", "/api/workspaces/north/sessions", {
         replaces: live.id,
       });
       expect(keep.status).toBe(200);
       expect(await ids()).toContain(live.id);
-      // The exited one goes, in the same request that starts the new one.
       const r = await a.call("POST", "/api/workspaces/north/sessions", {
         cwd: a.r.wsDir("north"),
         replaces: old.id,

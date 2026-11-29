@@ -1,13 +1,3 @@
-/**
- * 0.4.46: an agent that started while Hub's MCP answered 502 gets its Hub
- * tools back with no person: once Hub answers again, Den restarts it after
- * its turn (the same conversation) and says so in its pane. While Hub is
- * still down nothing restarts and no attempt is spent; the attempts are a
- * setting (0: no limit).
- *
- * A real host on a temp socket with a scripted PTY: nothing runs. A temp
- * CLAUDE_CONFIG_DIR, never ~/.claude. Invented names only.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -38,7 +28,6 @@ afterEach(async () => {
 const HUB = "https://hub.example.test";
 const TOKEN = "hubi_TESTONLY_reconnect";
 
-/** Stop waits for the session to end, and each scripted one ends on TERM. */
 function endOnTerm(r: Rig): void {
   r.deps.stopWaitMs = 3_000;
   const made = r.made;
@@ -55,7 +44,6 @@ function endOnTerm(r: Rig): void {
   };
 }
 
-/** Its conversation: a prompt, then a turn that ended. */
 function endedTurn(r: Rig, token: string): void {
   const claude = path.join(r.dir, "claude-config");
   const dir = path.join(claude, "projects", "-work");
@@ -82,14 +70,8 @@ function endedTurn(r: Rig, token: string): void {
   r.deps.env = { ...r.deps.env, CLAUDE_CONFIG_DIR: claude };
 }
 
-/** The session each rig's planner first ran as (issue 954). */
 const firstSession = new WeakMap<Rig, string>();
 
-/**
- * Issue 954: the restart is done: the planner's record names a new
- * session, and its PTY exists. Not `made` alone: a PTY joins it before
- * the restart has finished.
- */
 async function restartDone(r: Rig): Promise<void> {
   const first = firstSession.get(r);
   await until(
@@ -101,7 +83,6 @@ async function restartDone(r: Rig): Promise<void> {
   );
 }
 
-/** A planner whose Hub connect got a 502 when it started. */
 async function startedWhileHubFailed() {
   const r = await rig({ hub: async () => ({ url: HUB, token: TOKEN }) });
   endOnTerm(r);
@@ -112,7 +93,6 @@ async function startedWhileHubFailed() {
   const token = readRecord(r.stateDir, "planner")!.resumeToken!;
   firstSession.set(r, readRecord(r.stateDir, "planner")!.session.id);
   endedTurn(r, token);
-  // What Den's /hub proxy notes when Hub answers its initialize with 502.
   noteHubMcpInit(r.stateDir, "planner", {
     ok: false,
     error: "hub (502): Bad Gateway",
@@ -120,11 +100,6 @@ async function startedWhileHubFailed() {
   return { r, d: resolveAgentsDeps(r.deps), token };
 }
 
-/**
- * Wait (at most `ms`) for `ok`; fails the test, naming `what`, if it never
- * holds. Issue 954: a bound, not a count of short sleeps, so a loaded CI
- * runner waits as long as it needs, and a miss says what never came.
- */
 async function until(
   ok: () => boolean,
   ms: number,
@@ -153,14 +128,11 @@ describe("0.4.46: Den reconnects an agent's Hub tools by itself", () => {
       attempts: () => 3,
       pollMs: 20,
     });
-    // Hub still down: nothing restarts.
     expect(await rc.tick()).toEqual([]);
     expect(await rc.tick()).toEqual([]);
     expect(r.made).toHaveLength(1);
-    // Hub answers again: Den restarts it, with no person.
     hub.up = true;
     expect(await rc.tick()).toEqual(["planner"]);
-    // Issue 664: its line is typed once its input prompt shows.
     await restartDone(r);
     r.made[1]?.emit("> ");
     await rc.pending();
@@ -168,7 +140,6 @@ describe("0.4.46: Den reconnects an agent's Hub tools by itself", () => {
     expect(r.made).toHaveLength(2);
     expect(r.made[1].args.slice(0, 2)).toEqual(["--resume", token]);
     expect(typed(r, 1)).toContain(RECONNECTED_LINE);
-    // Its new connect works (the proxy's note): Hub's tools are its own.
     noteHubMcpInit(r.stateDir, "planner", { ok: true });
     expect((await agentTools(d, "planner", "north")).hub).toEqual({
       connected: true,
@@ -179,9 +150,6 @@ describe("0.4.46: Den reconnects an agent's Hub tools by itself", () => {
     expect(await rc.tick()).toEqual([]);
   }, 60_000);
 
-  // Issue 629: the reconnected-tools note was dropped when a dialog for
-  // the agent's person was on its screen. It is kept, the bell says it
-  // waits, and it is typed once the person has answered.
   it("issue 629: a dialog for its person on screen: nothing typed, the note kept and belled, typed once answered", async () => {
     const { r, d } = await startedWhileHubFailed();
     const held: string[] = [];
@@ -197,7 +165,6 @@ describe("0.4.46: Den reconnects an agent's Hub tools by itself", () => {
     });
     expect(await rc.tick()).toEqual(["planner"]);
     await restartDone(r);
-    // The restarted agent opens with a permission dialog for its person.
     r.made[1].emit(
       "Bash command\r\n\r\n  npm run build\r\n  Build it\r\n\r\n" +
         "Do you want to proceed?\r\n❯ 1. Yes\r\n" +
@@ -207,11 +174,9 @@ describe("0.4.46: Den reconnects an agent's Hub tools by itself", () => {
     await until(() => held.length > 0, 15_000, "the held note");
     expect(held).toEqual(["planner@north"]);
     expect(typed(r, 1)).not.toContain(RECONNECTED_LINE);
-    // Still waiting: belled once, nothing typed.
     await new Promise((res) => setTimeout(res, 300));
     expect(held).toHaveLength(1);
     expect(typed(r, 1)).not.toContain(RECONNECTED_LINE);
-    // The person answers: the dialog goes, its prompt shows.
     r.made[1].emit("\x1b[2J\x1b[H> ");
     await rc.pending();
     await until(() => rc.waiting().length === 0, 15_000);
@@ -235,14 +200,12 @@ describe("0.4.46: Den reconnects an agent's Hub tools by itself", () => {
     });
     expect(await rc.tick()).toEqual(["planner"]);
     await restartDone(r);
-    // The restarted agent shows a list to pick from (not its prompt).
     r.made[1].emit(
       "Which one?\r\n❯ 1. The first\r\n  2. The second\r\n  3. The third\r\n",
     );
     await until(() => held.length > 0, 15_000, "the held note");
     expect(held).toEqual(["planner@north"]);
     expect(typed(r, 1)).not.toContain(RECONNECTED_LINE);
-    // Its log says what holds it, never that it stopped.
     expect(lines.join("\n")).not.toMatch(/it stopped/);
     r.made[1].emit("\x1b[2J\x1b[H> ");
     await rc.pending();
@@ -265,7 +228,6 @@ describe("0.4.46: Den reconnects an agent's Hub tools by itself", () => {
       cleared: (id) => cleared.push(id),
       log: (l) => lines.push(l),
     });
-    // Issue 954: the list shows the instant the restarted PTY exists.
     const pushed = new Promise<void>((res) => {
       const push = r.made.push.bind(r.made);
       r.made.push = (...xs) => {
@@ -276,14 +238,12 @@ describe("0.4.46: Den reconnects an agent's Hub tools by itself", () => {
     });
     expect(await rc.tick()).toEqual(["planner"]);
     await pushed;
-    // The restarted agent shows a list to pick from (not its prompt).
     r.made[1].emit(
       "Which one?\r\n❯ 1. The first\r\n  2. The second\r\n  3. The third\r\n",
     );
     await until(() => held.length > 0, 15_000, "the held note");
     expect(held).toEqual(["planner@north"]);
     expect(typed(r, 1)).not.toContain(RECONNECTED_LINE);
-    // Its log says what holds it, never that it stopped.
     expect(lines.join("\n")).not.toMatch(/it stopped/);
     r.made[1].emit("\x1b[2J\x1b[H> ");
     await rc.pending();
@@ -302,9 +262,6 @@ describe("0.4.46: Den reconnects an agent's Hub tools by itself", () => {
       "-work",
       `${token}.jsonl`,
     );
-    // The restarted agent starts a turn at once (its transcript says so,
-    // before Den first looks), which goes on past the first try's 10 s: a
-    // spinner above its input box, redrawn every 200 ms.
     let spin = true;
     const push = r.made.push.bind(r.made);
     r.made.push = (...ps) => {
@@ -344,12 +301,10 @@ describe("0.4.46: Den reconnects an agent's Hub tools by itself", () => {
         await new Promise((res) => setTimeout(res, 250));
       }
       expect(held).toEqual([]);
-      // Queued, not a call that waits for it.
       expect(rc.waiting()).toEqual(["planner"]);
     } finally {
       spin = false;
     }
-    // Its turn ends.
     fs.appendFileSync(
       file,
       JSON.stringify({
@@ -398,9 +353,6 @@ describe("0.4.46: Den reconnects an agent's Hub tools by itself", () => {
         }) + "\n",
       );
     const COMMENT = "A Hub comment for you: please look at the build.";
-    // The restarted agent draws its prompt and is in a turn at once. Once
-    // the comment's Enter lands, it starts another turn and runs a quiet
-    // tool: no output for a while.
     let turned = false;
     const push = r.made.push.bind(r.made);
     r.made.push = (...ps) => {
@@ -434,13 +386,10 @@ describe("0.4.46: Den reconnects an agent's Hub tools by itself", () => {
     await restartDone(r);
     await new Promise((res) => setTimeout(res, 500));
     expect(rc.waiting()).toEqual(["planner"]);
-    // Its turn ends, and in the same moment a Hub comment gets in the
-    // typing queue ahead of the note.
     endTurn();
     const comment = typeIntoAgent(d, "planner", COMMENT);
     expect(await comment).toBe(true);
     expect(turned).toBe(true);
-    // The comment's turn (quiet): the note waits, and rings no bell.
     const at = Date.now();
     while (Date.now() - at < 6_000) {
       expect(typed(r, 1)).not.toContain(RECONNECTED_LINE);
@@ -448,7 +397,6 @@ describe("0.4.46: Den reconnects an agent's Hub tools by itself", () => {
     }
     expect(held).toEqual([]);
     expect(rc.waiting()).toEqual(["planner"]);
-    // That turn ends: the note is typed, after the comment.
     endTurn();
     r.made[1].emit("\x1b[2J\x1b[H> ");
     await until(() => rc.waiting().length === 0, 20_000);
@@ -460,7 +408,6 @@ describe("0.4.46: Den reconnects an agent's Hub tools by itself", () => {
     const { r, d } = await startedWhileHubFailed();
     const held: string[] = [];
     const cleared: string[] = [];
-    // The note's looks are run here, one at a time: no clock.
     const looks: (() => Promise<void>)[] = [];
     const rc = mcpReconnect(d, {
       hubUp: async () => true,
@@ -473,11 +420,8 @@ describe("0.4.46: Den reconnects an agent's Hub tools by itself", () => {
       log: () => undefined,
     });
     expect(await rc.tick()).toEqual(["planner"]);
-    // pending() ends after the first look: the note is queued, not a
-    // blocked call.
     await rc.pending();
     expect(rc.waiting()).toEqual(["planner"]);
-    // It shows a list to pick from, and nobody picks.
     r.made[1].emit(
       "Which one?\r\n❯ 1. The first\r\n  2. The second\r\n  3. The third\r\n",
     );
@@ -485,19 +429,14 @@ describe("0.4.46: Den reconnects an agent's Hub tools by itself", () => {
       expect(looks).toHaveLength(1);
       await looks.shift()!();
     };
-    // Once a look sees it, it bells (the list reaches the screen's copy
-    // in a few looks at most).
     for (let i = 0; i < 50 && held.length === 0; i++) await next();
     expect(held).toEqual(["planner"]);
-    // Every later look keeps it waiting, schedules the next, and never
-    // bells again.
     for (let i = 0; i < 5; i++) await next();
     expect(looks).toHaveLength(1);
     expect(rc.waiting()).toEqual(["planner"]);
     expect(held).toEqual(["planner"]);
     expect(cleared).toEqual([]);
     expect(typed(r, 1)).not.toContain(RECONNECTED_LINE);
-    // While it waits, Den doesn't restart it again for the same tools.
     expect(await rc.tick()).toEqual([]);
     expect(r.made).toHaveLength(2);
   }, 40_000);
@@ -513,8 +452,6 @@ describe("0.4.46: Den reconnects an agent's Hub tools by itself", () => {
       heldPollMs: 50,
     });
     expect(await once.tick()).toEqual(["planner"]);
-    // Issue 629: its note waits for its input prompt (never dropped while
-    // it runs), so the restarted agent shows it.
     await restartDone(r);
     expect(r.made.length).toBeGreaterThanOrEqual(2);
     r.made[1].emit("> ");
@@ -547,7 +484,6 @@ describe("0.4.46: Den reconnects an agent's Hub tools by itself", () => {
     ).toBe(0);
     await settle();
     const d = resolveAgentsDeps(r.deps);
-    // While the token can't be read, nothing to restart for.
     expect(await hubToolsMissing(d)).toEqual([]);
     hubUp = true;
     expect(await hubToolsMissing(d)).toEqual([
@@ -625,7 +561,6 @@ describe("issue 749: a tool listing that keeps failing restarts the agent once, 
     firstSession.set(r, readRecord(r.stateDir, "planner")!.session.id);
     endedTurn(r, token);
     const d = resolveAgentsDeps(r.deps);
-    // Its connect worked; listing Hub's tools didn't.
     const failList = () => {
       noteHubMcpInit(r.stateDir, "planner", { ok: true });
       noteHubMcpTools(r.stateDir, "planner", {
@@ -641,7 +576,6 @@ describe("issue 749: a tool listing that keeps failing restarts the agent once, 
     const listed: string[] = [];
     const rc = mcpReconnect(d, {
       hubUp: async () => true,
-      // 0: no limit, the default: a listing failure is still capped.
       attempts: () => 0,
       pollMs: 20,
       gaveUp: (id, ws, error) => gaveUp.push(`${id}@${ws}: ${error}`),
@@ -655,8 +589,6 @@ describe("issue 749: a tool listing that keeps failing restarts the agent once, 
     await until(() => rc.waiting().length === 0, 15_000);
     expect(typed(r, 1)).toContain(LISTING_LINE);
     expect(typed(r, 1)).not.toContain(RECONNECTED_LINE);
-    // While the new session hasn't listed yet, and after it fails again:
-    // no second restart, and the person is belled once.
     expect(await rc.tick()).toEqual([]);
     failList();
     expect(await rc.tick()).toEqual([]);
@@ -665,7 +597,6 @@ describe("issue 749: a tool listing that keeps failing restarts the agent once, 
     expect(gaveUp).toEqual([
       "planner@north: listing Hub's tools failed (hub (500): Internal Server Error)",
     ]);
-    // A listing that works: not missing, and the bell item can go.
     noteHubMcpTools(r.stateDir, "planner", { ok: true });
     expect(await hubToolsMissing(d)).toEqual([]);
     expect(await rc.tick()).toEqual([]);

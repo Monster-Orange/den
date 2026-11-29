@@ -1,9 +1,3 @@
-/**
- * Issue 380: the one shared atomic write (src/shared/atomic-write.ts). It
- * leaves no temp file behind, keeps an existing file's mode, sets the mode
- * asked for exactly, creates exclusively when asked, and cleans up when the
- * rename fails. A temp folder only.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";

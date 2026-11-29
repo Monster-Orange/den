@@ -1,8 +1,3 @@
-/**
- * A typo under `agents:` or `sessions:` is a ConfigError naming its key
- * (the web server answers it 422 with the config page, not a 500), and the
- * issue leaves the value out ("(got …)"): issues name keys, never values.
- */
 import { describe, expect, it } from "@jest/globals";
 import { isConfigError } from "../../../src/shared/config-error.js";
 import {

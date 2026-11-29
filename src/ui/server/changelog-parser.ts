@@ -1,9 +1,3 @@
-/**
- * Changelog parser — parses Keep a Changelog format into structured entries.
- *
- * Extracted from server/index.ts. Used by the /api/changelog endpoint
- * and the startup banner version detection.
- */
 
 export interface ChangelogBullet {
   text: string;
@@ -13,17 +7,11 @@ export interface ChangelogBullet {
 export interface ChangelogEntry {
   version: string;
   date: string;
-  /** Free-form text between the version header and the first ### section. */
   note?: string;
   sections: Record<string, ChangelogBullet[]>;
-  /** Raw markdown block for this version entry, suitable for sharing. */
   raw: string;
 }
 
-/**
- * Parse a Keep a Changelog-style CHANGELOG.md into structured entries.
- * Each section starts with: ## [version] — YYYY-MM-DD
- */
 export function parseChangelog(raw: string): ChangelogEntry[] {
   const entries: ChangelogEntry[] = [];
   const versionPattern = /^##\s+\[([^\]]+)\]\s*[—–-]\s*(\S+)/;
@@ -49,7 +37,6 @@ export function parseChangelog(raw: string): ChangelogEntry[] {
     }
     if (!current) continue;
 
-    // Stop collecting raw lines when we hit the next version separator ("---")
     if (line.trim() === "---") {
       current.raw = currentLines.join("\n").trimEnd();
       entries.push(current);
@@ -67,7 +54,6 @@ export function parseChangelog(raw: string): ChangelogEntry[] {
       continue;
     }
 
-    // Capture free text before the first ### section as a note
     if (!currentSection && line.trim() && !line.startsWith("#")) {
       current.note = (current.note ? current.note + " " : "") + line.trim();
     }
@@ -85,8 +71,6 @@ export function parseChangelog(raw: string): ChangelogEntry[] {
         );
       }
     } else if (currentSection && /^ {2,}\S/.test(line)) {
-      // A wrapped continuation line: it belongs to the bullet (or sub-bullet)
-      // above it. Dropping it cut every multi-line bullet mid-sentence.
       const bullets = current.sections[currentSection];
       const last = bullets[bullets.length - 1];
       if (last) {

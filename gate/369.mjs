@@ -1,7 +1,3 @@
-// Live check for #369: a "needs your permission" bell row kept across a server restart leaves the bell
-// when its agent is stopped or shows no dialog, and stays (a live wait again) when the agent still waits.
-// Three bed stub agents, gate-369-*, removed in teardown. The bed's own web server is taken down and
-// brought back once (the harness restarts it too); teardown brings it up if it isn't answering.
 export const issue = 369;
 export const clauses = [
   "a row whose agent is stopped is withdrawn after a server restart",
@@ -13,7 +9,6 @@ const STOPPED = "gate-369-stopped";
 const IDLE = "gate-369-idle";
 const ASKS = "gate-369-asks";
 const IDS = [STOPPED, IDLE, ASKS];
-// Claude Code's permission dialog as its terminal draws it, in the stub's /print escapes.
 const DIALOG =
   "\\u001b[2J\\u001b[HBash command\\r\\n  npm test\\r\\n  Run the tests\\r\\n\\r\\nDo you want to proceed?\\r\\n❯ 1. Yes\\r\\n  2. Yes, and don't ask again for npm test commands\\r\\n  3. No, and tell Claude what to do differently (esc)\\r\\n";
 const PROMPT = "\\u001b[2J\\u001b[H> ";
@@ -59,16 +54,13 @@ export async function setup(ctx) {
 
 export async function run(ctx, s) {
   const r = { ...s };
-  // The idle agent leaves its dialog (back at its prompt) where only its screen says so.
   ctx.agent(IDLE).print(PROMPT);
   await ctx.sleep(1000);
   r.down = ctx.cli(["web", "down", "--json"]).code;
   r.downMs = await ctx.until(async () => !(await answering(ctx)), 20000);
-  // Stopped while no server was there to see it.
   r.stop = ctx.agent(STOPPED).stop().code;
   r.up = ctx.cli(["web", "up", "--no-open"]).code;
   r.upMs = await ctx.until(() => answering(ctx), 60000);
-  // At start, or on the attention check after it.
   r.settleMs = await ctx.until(async () => {
     const [a, b] = [await bellFor(ctx, STOPPED), await bellFor(ctx, IDLE)];
     return a.rows.length === 0 && b.rows.length === 0;

@@ -1,15 +1,3 @@
-/**
- * R26a's 422 page in a real browser (0.3.0-dev.40): a page navigation with
- * a config that fails validation gets the shell frame with "Config is
- * invalid", each problem (file, key path, message), `<cli> validate` and
- * "Reload once fixed". The rail stays usable: Settings and Logs load, and
- * the shell's own calls on them (prefs, themes, scope, the server log)
- * answer, not 422. In ja and es too.
- *
- * The real server (helpers/error-frame-server.ts: a minimal env, failing
- * shims for external tools). Invented orgs only.
- * Needs Playwright's chromium; DEN_SKIP_BROWSER_TESTS=1 skips it.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as path from "path";
 import type { Browser, Page, Request } from "playwright";
@@ -38,8 +26,6 @@ const INVALID = [
 beforeAll(async () => {
   try {
     const { chromium } = await import("playwright");
-    // DEN_PW_WS=ws://localhost:<port>/ uses a browser behind a Playwright
-    // run-server (its localhost is this machine's: exposeNetwork).
     browser = await launchBrowser(chromium);
   } catch (err) {
     if (process.env.DEN_SKIP_BROWSER_TESTS === "1") return;
@@ -58,7 +44,6 @@ afterAll(async () => {
 
 const skip = () => !browser;
 
-/** A page, and every /api answer it got that was 422. */
 async function open(
   p: string,
   before?: (page: Page) => Promise<void>,
@@ -75,11 +60,8 @@ async function open(
   const page = await context.newPage();
   if (before) await before(page);
   const refused: string[] = [];
-  // Uncaught exceptions on the page: messages only.
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  // Every /api call the page has asked and not yet had in full. A stream
-  // (text/event-stream) never ends: it counts once its answer starts.
   const pending = new Set<Request>();
   page.on("request", (r) => {
     if (r.resourceType() === "eventsource") return;
@@ -101,13 +83,6 @@ async function open(
   return { page, refused, errors, settled: () => settle(page, pending) };
 }
 
-/**
- * Issue 195: the page has settled. The shell is up, every /api call it
- * asked has its answer, and the page has run what those answers start
- * (a frame and a task later), twice in a row with nothing new asked. As
- * long as the page needs, and no longer (a fixed 1.5 s sleep was both too
- * short for a slow answer and wasted time on a fast one).
- */
 async function settle(page: Page, pending: Set<Request>): Promise<void> {
   await page.waitForFunction(
     () => !!(window as unknown as { denShell?: unknown }).denShell,
@@ -174,10 +149,7 @@ describe("a page navigation with an invalid config", () => {
     async (p) => {
       if (skip()) return;
       const { page, refused, settled } = await open(p);
-      // (The health stream keeps the network busy: no "networkidle".)
       await settled();
-      // Whatever else the page asks that reads the config fails quietly:
-      // no error toast.
       expect(await page.locator(".den-toast-err").count()).toBe(0);
       expect(await page.locator("#den-error-page").count()).toBe(0);
       for (const route of [
@@ -190,7 +162,6 @@ describe("a page navigation with an invalid config", () => {
         "/api/environments",
       ])
         expect(refused).not.toContain(route);
-      // The rail can reach the other one.
       expect(
         await page
           .locator(
@@ -202,9 +173,6 @@ describe("a page navigation with an invalid config", () => {
     },
   );
 
-  // dev.40: every page threw "envs.map is not a function" once
-  // /api/environments answered 422. The sweep: no page throws, and each
-  // shows the 422 page or (Settings, Logs) loads.
   it.each([
     "/",
     "/graph",
@@ -226,9 +194,6 @@ describe("a page navigation with an invalid config", () => {
     await page.context().close();
   });
 
-  // Issue 195: "settled" waits for what the page asked, however long that
-  // takes. An answer that comes late (here 2.5 s) and makes the page throw
-  // is still seen.
   it("a throw after a slow /api answer is still caught", async () => {
     if (skip()) return;
     const { page, errors, settled } = await open("/release", async (pg) => {
@@ -253,11 +218,6 @@ describe("a page navigation with an invalid config", () => {
     await page.context().close();
   });
 
-  // 0.4.1 (the config-poll fix): once the shell knows the config is
-  // invalid (the 422 page's data, or the server's mark on a page that still
-  // loads), it starts none of its config polls and streams, so the console
-  // has no "Failed to load resource … 422" lines. The navigation itself is
-  // the only 422 a page gets: every /api answer counted here is after it.
   it.each([
     "/",
     "/graph",
@@ -274,14 +234,10 @@ describe("a page navigation with an invalid config", () => {
     async (p) => {
       if (skip()) return;
       const { page, refused } = await open(p);
-      // The shell has booted: its chips are drawn (the sudo chip hidden
-      // until a run needs the password, LK-0).
       await page.waitForFunction(
         () => !!(window as unknown as { denShell?: unknown }).denShell,
       );
       await page.waitForSelector("#den-lock .den-lbl-l", { state: "attached" });
-      // A poll interval's worth of quiet (the health poll is 5 s): nothing
-      // the shell starts later may answer 422 either.
       await page.waitForTimeout(6_000);
       expect(refused).toEqual([]);
       await page.context().close();

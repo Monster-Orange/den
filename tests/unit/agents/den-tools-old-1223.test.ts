@@ -1,14 +1,3 @@
-/**
- * Issue 1223: an agent's Den tools (its MCP server, a child of its session)
- * keep the code of the Den they started on. After Den updates, that agent
- * is stale like one whose Hub tools changed: its row and pane say so with
- * Restart, doctor lists it, and restart-stale (the bell's Restart N agents)
- * counts it. Den stamps the version it starts an agent on; an agent
- * started before the stamp is judged by the last update's time.
- *
- * A real host on a temp socket with a scripted PTY: nothing runs. Invented
- * names only.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -52,8 +41,6 @@ describe("issue 1223: denToolsOld, the Den an agent's tools started on", () => {
     expect(denToolsOld({ denVersion: "0.4.85" }, at, s, "0.4.85")).toBe(
       undefined,
     );
-    // Nothing known of the installed Den: never stale. An explicit
-    // undefined would take the default (engineVersion()), so pass "".
     expect(denToolsOld({ denVersion: "0.4.84" }, at, s, "")).toBe(undefined);
   });
 
@@ -70,11 +57,9 @@ describe("issue 1223: denToolsOld, the Den an agent's tools started on", () => {
       from: "0.4.84",
       to: "0.4.85",
     });
-    // Started after that update: its tools are this Den's.
     expect(denToolsOld({}, "2026-11-22T10:00:00.000Z", s, "0.4.85")).toBe(
       undefined,
     );
-    // An update to another version than the one installed: not this one.
     expect(denToolsOld({}, at, s, "0.4.86")).toBe(undefined);
   });
 });
@@ -144,8 +129,6 @@ describe("issue 1223: a running agent on an older Den's tools is stale", () => {
   });
 });
 
-// Settings' Hub section offers to restart the Hub-stale only: its words
-// are about Hub (an older Den's tools are the bell's, part B).
 import { restartOfferHtml } from "../../../src/ui/server/public/settings-registry.js";
 
 describe("issue 1223: Settings' Hub restart offer counts Hub's stale agents only", () => {

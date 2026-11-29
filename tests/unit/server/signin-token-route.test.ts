@@ -1,11 +1,3 @@
-/**
- * #299 (inside #163): Settings › Keep agents running after logout ›
- * Sign-in token. POST /api/agents/signin-token {token} writes the token to
- * the install's configured secrets store by the same code as `agents token
- * set` (saveAgentToken), here a Doppler store whose CLI is a shim that
- * keeps what it is given on stdin in a temp dir. The answer never carries
- * the token; an agent's request is refused.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as http from "http";
@@ -27,11 +19,6 @@ import type {
   SecretsProvider,
 } from "../../../src/shared/secrets/types.js";
 
-/**
- * A Doppler-shaped store that runs the shim by its absolute path (the
- * token on stdin, as DopplerProvider does), so no PATH lookup can ever
- * reach a real `doppler`.
- */
 class ShimStore implements SecretsProvider {
   readonly name = "doppler" as const;
   constructor(private readonly shim: string) {}
@@ -75,7 +62,6 @@ afterEach(() => {
     fs.rmSync(d, { recursive: true, force: true });
 });
 
-/** A server with only the route, on a store whose `doppler` is a shim. */
 async function world(over: Partial<SignInTokenDeps> = {}) {
   const t = fs.mkdtempSync(path.join(os.tmpdir(), "den-token-route-"));
   tmps.push(t);
@@ -83,8 +69,6 @@ async function world(over: Partial<SignInTokenDeps> = {}) {
   const kept = path.join(t, "kept");
   fs.mkdirSync(bin);
   fs.mkdirSync(kept);
-  // `doppler secrets set KEY --silent`: what comes on stdin is kept; argv
-  // is logged too, to show the token never travels there.
   fs.writeFileSync(
     path.join(bin, "doppler"),
     `#!/bin/sh\necho "$@" >> "${t}/argv"\n[ "$1" = secrets ] && [ "$2" = set ] && cat > "${kept}/$3"\nexit 0\n`,

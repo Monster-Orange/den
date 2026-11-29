@@ -272,7 +272,6 @@ describe("H5 sync: the loop", () => {
     const waits: number[] = [];
     await s.run();
     for (let i = 0; i < 9; i++) {
-      // The periodic check runs between retries: it must not schedule.
       const before = timers.length;
       s.check();
       s.check();
@@ -285,7 +284,6 @@ describe("H5 sync: the loop", () => {
     expect(waits).toEqual([
       5000, 10000, 20000, 40000, 80000, 160000, 300000, 300000, 300000,
     ]);
-    // A connect (request) still sends soon.
     s.request();
     expect(timers.at(-1)!.ms).toBe(1500);
   });
@@ -301,7 +299,6 @@ describe("H5 sync: the loop", () => {
   });
 });
 
-// Issue 526: Hub's own sample answers (tests/fixtures/hub-coverage).
 const fixture = (f: string) =>
   JSON.parse(
     fs.readFileSync(
@@ -411,7 +408,6 @@ describe("issue 526: an org Hub couldn't check", () => {
       ["Acme-Labs/Widget-API", "Acme-Labs"],
       ["globex/portal", "globex"],
     ]);
-    // The link is Hub's, kept as sent: never derived from or matched on the URL.
     expect(s.uncoveredFor("<workspace>")[0].installUrl).toBe(
       "https://github.com/organizations/acme-labs/settings/installations/<id>",
     );

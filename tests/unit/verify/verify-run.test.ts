@@ -1,14 +1,3 @@
-/**
- * Issue 208: running a plan, and its verdict (VERIFY-SPEC section 5).
- *
- *   T16  a "what changed" run with no changes exits 3 ("nothing ran"),
- *        runs nothing, and leaves the latest answer as it was (the run
- *        hands it back, for the page to keep showing)
- *
- * Plus the one exit-code table this slice needs: 0 passed, 1 failed (a
- * failure, an error or a block), 3 nothing ran. Commands and probes are
- * fakes; the latest results live in a temp state folder.
- */
 import { afterAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -82,7 +71,6 @@ const plan = (scope: "changed" | "all", project: string) =>
 
 describe("T16: what changed, with no changes", () => {
   it("exits 3, runs nothing, and keeps the latest answer", async () => {
-    // Earlier results at this commit: nothing changed since.
     writeLatest(stateDir, "north", "local", {
       "shop:api/smoke": { commit: "c0ffee1", state: "passed", at: "t1" },
       "shop:api/orders": { commit: "c0ffee1", state: "failed", at: "t1" },
@@ -100,7 +88,6 @@ describe("T16: what changed, with no changes", () => {
     expect(r.reason).toBe("unchanged");
     expect(cmds).toEqual([]);
     expect(probes).toEqual([]);
-    // The latest answer stays, and comes back with the run.
     expect(
       fs.readFileSync(
         path.join(stateDir, "verify", "north", "latest.json"),

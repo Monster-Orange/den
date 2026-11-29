@@ -1,12 +1,3 @@
-/**
- * Shell preferences (0.3.0-dev.17): what this engineer pinned to the rail
- * and whether the rail is collapsed; since 0.3.0-dev.19 (R21 Navigation)
- * also the rail pages they hid and the order they put them in. Stored in the user config as `shell:`
- * and served by /api/settings, like `graph:` and `appearance:`. A view
- * preference only: pinning changes no edge route, container or service.
- * The shell mirrors it to localStorage so the first paint does not wait on
- * the server.
- */
 import * as fs from "fs";
 import * as path from "path";
 import { WORKSPACE_NAME_RE } from "../../shared/agent-actor.js";
@@ -19,8 +10,6 @@ import {
   type PinProjects,
 } from "../../shared/shell-pins.js";
 
-// Pins are read by the server and by doctor (issue 1217): the code is in
-// src/shared/shell-pins.ts, exported here too for the server's callers.
 export {
   MAX_PINS,
   pinNotes,
@@ -31,41 +20,17 @@ export {
 } from "../../shared/shell-pins.js";
 
 export interface ShellPrefs {
-  /** Pinned repos or services, with the project each was pinned in, in pin order. */
   pins: Pin[];
-  /** The rail shows icons only. */
   collapsed: boolean;
-  /** NAV page ids the rail leaves out (Settings is never one). */
   hidden: string[];
-  /** NAV page ids in the engineer's order; pages not listed keep theirs. */
   order: string[];
-  /** Issue 1444: the rail sections (group ids) this person folded. */
   folded: string[];
-  /**
-   * The runs dock is open (R16a, 0.3.0-dev.30, Ward QA 2026-11-05): it
-   * starts collapsed to its bar; opening it is the engineer's choice and
-   * remembered, never forced by a run starting.
-   */
   dock: boolean;
-  /** The open dock's output height in px; 0 is the default (170px). */
   dockHeight: number;
-  /**
-   * 0.4.45: project slugs in this person's order (Manage projects). Empty
-   * is A to Z; a project not listed slots in A to Z. Never sent to Hub.
-   */
   projectOrder: string[];
-  /**
-   * Issue 168: the colour this person chose for a project (slug to colour);
-   * a project not listed is Automatic. Yours only, never sent to Hub.
-   */
   projectColours: Record<string, ProjectColour>;
 }
 
-/**
- * Issue 168: the eight project colours (workspace-picker.js lists the
- * same). No orange and no red: orange is the brand and the selection, red
- * means a problem.
- */
 export const PROJECT_COLOURS = [
   "blue",
   "teal",
@@ -90,7 +55,6 @@ export const SHELL_DEFAULTS: ShellPrefs = {
   projectColours: {},
 };
 
-/** The dock height's bounds (the page also caps it at half the window). */
 export const DOCK_MIN = 60;
 export const DOCK_MAX = 2000;
 
@@ -108,12 +72,9 @@ function dockHeightError(): string {
   return `shell.dockHeight must be 0 (the default) or a number from ${DOCK_MIN} to ${DOCK_MAX}`;
 }
 
-/** How many page ids `hidden` and `order` keep. */
 export const MAX_NAV_IDS = 64;
-/** A NAV id, as shell.js's registerNav takes it. */
 const NAV_ID = /^[a-z0-9][a-z0-9-]{0,39}$/;
 
-/** How many project slugs projectOrder keeps (a guard, not a limit). */
 export const MAX_PROJECT_IDS = 1000;
 
 function checkProjectOrder(
@@ -195,10 +156,6 @@ function checkNavIds(
   return { ok: true, value: out };
 }
 
-/**
- * The stored block, normalised: a missing or hand-broken field is its
- * default. Old id-only pins migrate (issue 402, clause 6) by `projectsOf`.
- */
 export function shellPrefs(
   stored: unknown,
   projectsOf?: PinProjects,
@@ -215,7 +172,6 @@ export function shellPrefs(
     projectColours: {},
   };
   if (!isObject(stored)) return out;
-  // Issue 168: a hand-broken entry is Automatic; the others stay.
   if (isObject(stored.projectColours))
     for (const [slug, c] of Object.entries(stored.projectColours)) {
       const one = checkProjectColours({ [slug]: c });
@@ -240,7 +196,6 @@ export function shellPrefs(
   return out;
 }
 
-/** Merge a POSTed (partial) block over the current prefs; any bad field fails it. */
 export function mergeShellPrefs(
   current: ShellPrefs,
   patch: unknown,
@@ -257,8 +212,6 @@ export function mergeShellPrefs(
     projectColours: { ...(current.projectColours ?? {}) },
   };
   for (const key of Object.keys(patch)) {
-    // null clears a pref back to its default (0.3.0-dev.32): the stored
-    // block drops it, so set-then-clear leaves user.yml as it was.
     if (patch[key] === null && key in SHELL_DEFAULTS) {
       const d = SHELL_DEFAULTS[key as keyof ShellPrefs];
       (out as unknown as Record<string, unknown>)[key] = Array.isArray(d)
@@ -269,10 +222,6 @@ export function mergeShellPrefs(
       continue;
     }
     if (key === "pins") {
-      // Issue 1217: old pins moved to each of their projects can load past
-      // MAX_PINS, and the page posts the whole list, so a save is held to
-      // the larger of the cap and what was stored: unpinning always saves,
-      // and no save grows a list past the cap.
       const p = checkPins(
         patch.pins,
         projectsOf,
@@ -298,7 +247,6 @@ export function mergeShellPrefs(
       if (!o.ok) return o;
       out.projectOrder = o.value;
     } else if (key === "projectColours") {
-      // Issue 168: one project's colour at a time; null is Automatic.
       const c = checkProjectColours(patch.projectColours, out.projectColours);
       if (!c.ok) return c;
       out.projectColours = c.value;
@@ -311,14 +259,11 @@ export function mergeShellPrefs(
   return { ok: true, value: out };
 }
 
-/** A pin as user.yml keeps it: no `project` for none. */
 export type StoredPin = { item: string; project?: string };
-/** The shell block as user.yml keeps it. */
 export type StoredShell = Omit<Partial<ShellPrefs>, "pins"> & {
   pins?: StoredPin[];
 };
 
-/** The block to store: none for the defaults, so user.yml stays lean. */
 export function storedShell(p: ShellPrefs): StoredShell | undefined {
   const out: StoredShell = {};
   if (p.pins.length)
@@ -339,17 +284,8 @@ export function storedShell(p: ShellPrefs): StoredShell | undefined {
   return Object.keys(out).length ? out : undefined;
 }
 
-/** Issue 946: one pin's key (item and project). */
 const pinKey = (p: Pin) => `${p.item}\u0000${p.project ?? ""}`;
 
-/**
- * Issue 946: a pin is more than a view pref: a held write on a pinned item
- * waits for an Allow (approval-policy.ts, favorited). So a save by the
- * fixture person (a test install's live checks) adds pins and takes off
- * only the ones it added (`added`, kept in the state dir, never user.yml).
- * The person's own pins always stay, in place; the fixture's follow, in
- * the order it asked. Returns the pins to store and what the fixture owns.
- */
 export function fixtureSave(
   before: readonly Pin[],
   asked: readonly Pin[],
@@ -369,12 +305,10 @@ export function fixtureSave(
   return { pins: [...persons, ...mine], added: mine };
 }
 
-/** Issue 946: where the fixture person's own pins are recorded. */
 export function fixturePinsFile(stateDir: string): string {
   return path.join(stateDir, "fixture-pins.json");
 }
 
-/** Issue 946: the pins the fixture person added (none when unreadable). */
 export function readFixturePins(stateDir: string): Pin[] {
   try {
     const v: unknown = JSON.parse(
@@ -399,7 +333,6 @@ export function readFixturePins(stateDir: string): Pin[] {
   }
 }
 
-/** Issue 946: record the fixture person's own pins (only those still stored). */
 export function writeFixturePins(
   stateDir: string,
   added: readonly Pin[],
@@ -416,12 +349,6 @@ export function writeFixturePins(
   writeFileAtomic(file, JSON.stringify(keep), { mode: 0o600 });
 }
 
-/**
- * Issue 957: the fixture person's own pins, kept only while they are still
- * stored. A pin dropped from user.yml (by hand, or any other way) leaves
- * the record at once, so the same pin made again later is the person's.
- * Rewrites the record when it shrinks.
- */
 export function prunedFixturePins(
   stateDir: string,
   stored: readonly Pin[],

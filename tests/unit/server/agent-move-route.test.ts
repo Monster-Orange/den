@@ -1,9 +1,3 @@
-/**
- * D72: POST /api/workspaces/:ws/agents/:id/move {to, when}: to another
- * workspace, same conversation. A person's only: an agent could move
- * itself out of its scope. The agents' route handler on a rig (nothing
- * runs). Invented names only.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as http from "http";

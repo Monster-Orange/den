@@ -1,10 +1,3 @@
-/**
- * Issue 867, the command line: a `gate run` ended by a restart (SIGHUP or
- * SIGTERM while it waits) leaves its place kept; Ctrl-C (SIGINT) still
- * gives it back. Run again, it says it is back in its place, or what
- * became of the place. `gate status` shows a kept place, and the setting
- * is `gate settings --waiter-return-minutes N`.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -75,7 +68,6 @@ function deps() {
 
 type T = ReturnType<typeof deps>;
 
-/** Someone else holds the browser slot, so our run waits. */
 function held(t: T) {
   return t.d.store.ask({
     kind: "browser",
@@ -86,7 +78,6 @@ function held(t: T) {
   });
 }
 
-/** Our `gate run` waits, then gets `sig` (the restart). */
 async function waitThen(t: T, sig: NodeJS.Signals) {
   t.d.sleep = () => {
     t.signal(sig);
@@ -127,12 +118,11 @@ describe("issue 867: gate run across a restart", () => {
     const h = held(t);
     await waitThen(t, "SIGHUP");
     const first = ours(t)!;
-    t.live.delete(4242); // the restart ended that gate run
+    t.live.delete(4242);
     t.d.store = t.store();
     t.d.pid = 4343;
     t.live.add(4343);
     t.advance(2 * MIN);
-    // The holder finishes while we wait again, so the run goes ahead.
     let n = 0;
     t.d.sleep = () => {
       if (++n === 1) t.d.store.release(h.id);

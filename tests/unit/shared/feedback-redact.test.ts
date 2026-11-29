@@ -1,11 +1,3 @@
-/**
- * FB (den#81): what a report may carry. Secrets, tokens, emails, IPs and
- * secret-store references are always removed, and the home folder becomes
- * ~. With "Redact names" (on by default): host names become <host-N>, the
- * install's org, project, repo and service names <org-N>, <ws-N>,
- * <repo-N>, <svc-N>. The leak test runs it over the diagnostics JSON and
- * the final issue text. Invented names and values only.
- */
 import { describe, expect, it } from "@jest/globals";
 import {
   issueBody,
@@ -66,7 +58,6 @@ describe("FB: the report redactor", () => {
     expect(out).toContain("<host-1> (<host-2>)");
     expect(out).toContain("~/Projects/<repo-1>/src/index.ts");
     expect(out).toContain("<svc-1> is down");
-    // Not a host: a file name, a version.
     expect(out).toContain("package.json");
     expect(out).toContain("v0.4.46");
   });

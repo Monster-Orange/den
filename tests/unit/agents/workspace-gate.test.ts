@@ -1,11 +1,3 @@
-/**
- * The AG-2a gate (AG spec §5b, §6): an agent started in one workspace
- * cannot list another workspace's services through its MCP; with a grant
- * for it (config, agents.<id>.grants) it can, and the audit names both
- * workspaces. The MCP side is driven exactly as AG-2a-core's tests drive
- * it: the scope comes from the agent's own MCP config file, the web API is
- * a fake that records each call.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import { cmdAgents } from "../../../src/ui/cli/agents-command.js";
@@ -72,7 +64,6 @@ function fakeApi(): { api: DenApi; calls: Call[] } {
   };
 }
 
-/** The scope the agent's MCP server runs with: its own config file's argv. */
 async function agentScope(r: Rig): Promise<McpScope> {
   expect(
     await cmdAgents(["start", "-w", "north", "--persona", "planner"], r.deps),
@@ -115,7 +106,6 @@ describe("an agent's MCP is pinned to its workspace", () => {
     expect(res.text).toMatch(
       /scoped to project "north".*"south" is another project/,
     );
-    // The refusal says what the agent may reach: here, nothing more.
     expect(res.text).toMatch(/\(agent:planner; no grants\)/);
     expect(calls.filter((c) => c.path === "/api/services")).toEqual([]);
     const ws = await callTool("workspaces", {}, ctx(api, scope));
@@ -140,7 +130,6 @@ describe("an agent's MCP is pinned to its workspace", () => {
     );
     expect(res.isError).toBe(false);
     expect(res.text).toContain("billing");
-    // Its own workspace is no cross-workspace call.
     await callTool("services", {}, ctx(api, scope));
     const reports = calls.filter((c) => c.path === "/api/activity");
     expect(reports).toHaveLength(1);
@@ -148,13 +137,11 @@ describe("an agent's MCP is pinned to its workspace", () => {
       tool: "services",
       crossWorkspace: "south",
     });
-    // The listing names the granted workspace, never one beyond the grant.
     const ws = JSON.parse(
       (await callTool("workspaces", {}, ctx(api, scope))).text,
     );
     expect(Object.keys(ws.workspaces).sort()).toEqual(["north", "south"]);
 
-    // The web server records the report under both workspaces.
     const lines: string[] = [];
     setAuditSink((l) => lines.push(l));
     const actor = actorFromHeaders(

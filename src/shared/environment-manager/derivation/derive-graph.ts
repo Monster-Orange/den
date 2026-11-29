@@ -1,13 +1,3 @@
-/**
- * Derived dependency graph engine — the single entrypoint shared by
- * `den graph` and (Phase 2) derived `den up`.
- *
- * Discovery runs on every invocation (never a stale hand-maintained graph) but
- * stays fast: closure-scoped BFS from the seed, targeted in-process parsing, a
- * per-repo `mtime` cache, and parallel-friendly per-repo derivation. Edge
- * hard/soft is finalized from the central `config/den.yml` `edges:` override
- * (the source of truth for functional-hard edges code doesn't expose).
- */
 
 import * as path from "path";
 import { readCatalog } from "../catalog.js";
@@ -40,18 +30,9 @@ import type { DerivedEdge, DerivedGraph } from "./types.js";
 
 import { product } from "../../product.js";
 export interface DeriveOptions {
-  /** "all" derives every known repo; "closure" BFS-derives the seed's deps. */
   scope: "all" | "closure";
-  /** Required for scope "closure": the repo-system to start from. */
   seed?: string;
-  /** Ignore cached per-repo results and re-derive from disk. */
   refresh?: boolean;
-  /**
-   * Derive against this workspace's checkouts instead of the focused one. With
-   * several workspaces active, a repo name can point at a different checkout
-   * per workspace (or be absent), so the graph is only meaningful relative to
-   * one workspace.
-   */
   workspace?: string;
 }
 
@@ -66,10 +47,6 @@ interface DeriveContext {
   reposRoot: string;
 }
 
-/**
- * @param workspaceName Workspace whose checkouts repos resolve against. Falls
- * back to the focused workspace, and to it again when the name is unknown.
- */
 export function buildContext(workspaceName?: string): DeriveContext {
   const config = readDenConfig();
   const graph: GraphConfig | undefined = config.graph;
@@ -87,21 +64,12 @@ export function buildContext(workspaceName?: string): DeriveContext {
   };
 }
 
-/** Where den will boot a repo from: a managed clone or the dev sibling. */
 export interface RepoSource {
-  /** True = managed clone (`.den-services/...`); false = dev sibling. */
   managed: boolean;
-  /** Absolute path of the configured location (clone or dev checkout). */
   path: string;
-  /** Whether that path is present on disk (a managed repo may not be cloned yet). */
   exists: boolean;
 }
 
-/**
- * The active workspace's entry for a repo-system. Tries the bare repo name, then
- * the first "repo/subsystem" address (multi-service repos are addressed per
- * subsystem). Returns null when the repo isn't in the workspace/catalog.
- */
 function configuredService(
   repoName: string,
   ctx: DeriveContext,
@@ -127,11 +95,6 @@ function configuredService(
     : null;
 }
 
-/**
- * The CONFIGURED boot location for a repo-system (for `den graph` annotation):
- * the workspace entry's mode/path if present (with `exists` flagging an
- * un-cloned managed repo), else the sibling under repos_root.
- */
 export function repoSource(
   repoName: string,
   ctx: DeriveContext = buildContext(),
@@ -150,11 +113,6 @@ export function repoSource(
     : null;
 }
 
-/**
- * Absolute path den READS a repo-system from. Prefers the configured location
- * when it exists on disk; if a managed clone isn't present yet, falls back
- * to the dev sibling so discovery still has something to scan.
- */
 export function resolveRepoPath(
   repoName: string,
   ctx: DeriveContext = buildContext(),
@@ -165,7 +123,6 @@ export function resolveRepoPath(
   return hasRepoMarker(sibling) ? sibling : null;
 }
 
-/** Edges produced by scanning one repo (cached by input-file fingerprint). */
 function deriveRepoEdges(
   repoName: string,
   repoPath: string,
@@ -174,8 +131,6 @@ function deriveRepoEdges(
   refresh: boolean,
 ): DerivedEdge[] {
   const fingerprint = repoFingerprint(repoPath);
-  // Keyed by checkout, not just repo name: active workspaces can point the same
-  // repo name at different checkouts, which would otherwise evict each other.
   const key = `${repoName}@${repoPath}`;
   const cached = cache.repos[key];
   if (!refresh && cached && cached.fingerprint === fingerprint) {
@@ -209,11 +164,6 @@ const BLOCKING_RANK: Record<DerivedEdge["blocking"], number> = {
   soft: 1,
 };
 
-/**
- * Collapse duplicates of (from,to,kind). Hard beats soft (a startup gate must
- * never be silently dropped in favor of a soft signal to the same peer), then
- * higher confidence wins; ties keep the first-inserted edge.
- */
 function dedupe(edges: DerivedEdge[]): DerivedEdge[] {
   const best = new Map<string, DerivedEdge>();
   for (const e of edges) {
@@ -228,8 +178,6 @@ function dedupe(edges: DerivedEdge[]): DerivedEdge[] {
       best.set(key, e);
     }
   }
-  // A JWKS URL also matches as plain http via its value host — when a pair has a
-  // jwks edge, drop the redundant http one so the dep is purely jwks (auth).
   const jwksPairs = new Set<string>();
   for (const e of best.values())
     if (e.kind === "jwks") jwksPairs.add(`${e.from}->${e.to}`);
@@ -243,7 +191,6 @@ function dedupe(edges: DerivedEdge[]): DerivedEdge[] {
     );
 }
 
-/** Apply the central per-edge override: hard/soft reclassify; ignore = non-ordering. */
 function applyOverrideTo(
   edge: DerivedEdge,
   override: EdgeOverride,
@@ -251,40 +198,21 @@ function applyOverrideTo(
   const o = override[`${edge.from}->${edge.to}`];
   if (!o) return edge;
   if (o === "ignore") return { ...edge, ordering: false };
-  if (edge.kind === "event") return edge; // events aren't reclassified hard/soft
+  if (edge.kind === "event") return edge;
   return { ...edge, blocking: o };
 }
 
-/**
- * Pure graph assembly — separated from filesystem/config so it can be unit
- * tested. Callers inject `deriveEdges` (per-repo discovery) and `repoExists`.
- */
 export interface AssembleOptions {
   scope: "all" | "closure";
   seed?: string;
   knownRepos: Set<string>;
   edgesOverride: EdgeOverride;
-  /** Edges produced by scanning one repo (may include incoming event edges). */
   deriveEdges: (repoName: string) => DerivedEdge[];
-  /** Whether a repo is present on disk. */
   repoExists: (repoName: string) => boolean;
-  /**
-   * Whether a repo is configured in the workspace even if not on disk (e.g. a
-   * managed entry whose clone hasn't been created yet). Such repos stay
-   * graph NODES — with config-override edges only — so a fresh install renders
-   * the full workspace instead of an empty graph. Edge scanning still requires
-   * `repoExists`.
-   */
   isConfigured?: (repoName: string) => boolean;
-  /** Repos that are event sinks — edges INTO these are reclassified to `event`. */
   eventSinks?: Set<string>;
 }
 
-/**
- * An edge into an event-sink (e.g. notes-api, an EventBridge consumer) is a
- * producer→sink EVENT flow — its SDK publishes events, it isn't a sync call. So
- * reclassify it as `event` (soft, non-gating) rather than http/jwks.
- */
 function reclassifyEventSink(
   edge: DerivedEdge,
   eventSinks: Set<string>,
@@ -298,12 +226,6 @@ function reclassifyEventSink(
   };
 }
 
-/**
- * Synthetic edges from the central `edges:` override that discovery did not
- * already produce for `repoName`. This makes the override the source of truth:
- * a hard edge the code doesn't expose (or that a managed clone lacks) is still
- * present, participates in closure BFS, and orders startup.
- */
 function overrideEdgesFor(
   repoName: string,
   existing: DerivedEdge[],
@@ -313,7 +235,7 @@ function overrideEdgesFor(
   const out: DerivedEdge[] = [];
   const prefix = `${repoName}->`;
   for (const [key, blocking] of Object.entries(override)) {
-    if (blocking === "ignore") continue; // ignore only annotates existing edges
+    if (blocking === "ignore") continue;
     if (!key.startsWith(prefix)) continue;
     const to = key.slice(prefix.length);
     if (to === repoName || !knownRepos.has(to)) continue;
@@ -357,7 +279,6 @@ export function assembleGraph(opts: AssembleOptions): DerivedGraph {
     while (queue.length > 0) {
       const current = queue.shift()!;
       for (const e of derive(current)) {
-        // Follow only outgoing, non-event edges to expand the start set.
         if (e.from !== current || e.kind === "event") continue;
         if (!nodes.has(e.to)) {
           nodes.add(e.to);
@@ -374,14 +295,11 @@ export function assembleGraph(opts: AssembleOptions): DerivedGraph {
     for (const repo of nodes) derive(repo);
   }
 
-  // Aggregate every derived edge whose endpoints are both in the node set.
   const eventSinks = opts.eventSinks ?? new Set<string>();
   const all: DerivedEdge[] = [];
   for (const edges of derived.values()) {
     for (const e of edges) {
       if (nodes.has(e.from) && nodes.has(e.to)) {
-        // An explicit hard/soft config override is authoritative — don't let
-        // event-sink reclassification downgrade it back to event/soft.
         const o = opts.edgesOverride[`${e.from}->${e.to}`];
         const withOverride = applyOverrideTo(e, opts.edgesOverride);
         all.push(

@@ -1,29 +1,3 @@
-/**
- * Session rotation (den#4, rule R2: one session per objective). A session
- * that never ends re-reads its whole context on every call, so a session
- * ends when its pull request merges or after a few compactions, and the
- * role relaunches from a handoff in a fresh conversation.
- *
- *   agent-files/<id>/rotation.json   the compaction count of the agent's
- *                                    current conversation (the SessionStart
- *                                    "compact" hook's), and whether a rotation is due
- *   agent-files/<id>/handoff.md      what the session wrote when it rotated
- *                                    (handoff.ts checks it)
- *   agent-files/<id>/handoffs/       handoffs Den relaunched from, kept
- *
- * Triggers (org config `agents.rotate`):
- *   - `after_compactions` (default 3): SessionStart "compact" counts each
- *     compaction that happened; at that many, a rotation is due;
- *   - the agent's pull request merged: the record's outcome
- *     (`prMerged`, den#6), which `<cli> usage` fills in.
- *   `standing: false` keeps standing personas (planner, orchestrator) out:
- *   they never rotate. Default true: only their context resets, they keep
- *   their name.
- *
- * A rotation is "ready" once it is due and handoff.md passes the check.
- * Then Den declines a plain Resume and offers Relaunch from handoff.
- * Everything here is this machine's files; nothing is sent.
- */
 import * as fs from "fs";
 import * as path from "path";
 import { isTimeZone } from "../time-zone.js";
@@ -34,90 +8,44 @@ export const ROTATION_FILE = "rotation.json";
 export const HANDOFF_FILE = "handoff.md";
 export const HANDOFFS_DIR = "handoffs";
 
-/** Why a session rotates. */
 export type RotateReason = "compactions" | "pr-merged";
 
-/**
- * Why Den relaunched an agent from a handoff: a rotation's reason, or
- * (issue 658) a person's relaunch from its last handoff when none was due
- * ("manual"), or a resume whose conversation was never written
- * ("resume_failed").
- */
 export type RelaunchReason = RotateReason | "manual" | "resume_failed";
 
 export interface RotationState {
-  /**
-   * The conversation counted: Claude Code's session_id, which is the
-   * record's resumeToken. A count for another conversation is stale.
-   */
   conversation?: string;
   compactions: number;
-  /** Rotate after this many compactions; 0: this agent never rotates. */
   after: number;
-  /** The last compaction (ISO 8601) and what triggered it (manual, auto). */
   lastCompactAt?: string;
   lastTrigger?: string;
-  /**
-   * PreCompact's trigger, kept until SessionStart "compact" counts the
-   * compaction (SessionStart's input has no trigger).
-   */
   pendingTrigger?: string;
-  /** Set when a trigger fired. */
   due?: RotateReason;
   dueAt?: string;
-  /** D28: how many times Den asked for the handoff, and the last time. */
   asked?: number;
   askedAt?: string;
-  /** D28: auto gave up asking (2 asks, still no handoff): ask mode. */
   fellBack?: boolean;
-  /** D28 "Relaunch now" before a handoff: relaunch once it passes, whatever on_due says. */
   relaunchWanted?: boolean;
-  /**
-   * Issue 914: when Den first found the due agent's turn over but its
-   * background work still running (ISO 8601). The rotation waits from
-   * here, at most agents.rotation_wait_minutes.
-   */
   waitingSince?: string;
-  /** Issue 914: how many background items it waits on (the row says so). */
   waitingOn?: number;
-  /**
-   * Issue 914: the background work still running when the wait ran out.
-   * The handoff must list each one; the next session starts each again.
-   */
   leftRunning?: LeftRunning[];
-  /**
-   * Issue 914: Den asked for the handoff that lists leftRunning. Until it
-   * has, it asks once, whatever the person's Relaunch now or the gap.
-   */
   leftAsked?: boolean;
 }
 
-/**
- * Issue 914: one piece of background work a rotating session left running:
- * a helper (a background subagent, a workflow's agent) or a job (a
- * background shell, such as a gate run).
- */
 export interface LeftRunning {
   kind: "helper" | "job";
-  /** The helper's id, or the job's process id. */
   id: string;
-  /** What it was doing, in a few words. */
   what: string;
   branch?: string;
 }
 
-/** A helper's id as its runtime gives it (Claude Code: up to 128), or a pid. */
 const LEFT_ID = /^[A-Za-z0-9_-]{1,128}$/;
-/** The most items kept: far more than any agent runs at once. */
 const LEFT_MAX = 500;
 
-/** Where a helper left running writes its own handoff. */
 export function helperHandoffFile(filesDir: string, id: string): string {
   const safe = id.replace(/[^A-Za-z0-9_-]/g, "-");
   return path.join(filesDir, HANDOFFS_DIR, `helper-${safe}.md`);
 }
 
-/** Whether `text` names `id` as a whole word (never inside a longer one). */
 function namesId(text: string, id: string): boolean {
   const esc = id.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   return new RegExp(`(^|[^A-Za-z0-9_-])${esc}($|[^A-Za-z0-9_-])`).test(text);
@@ -143,18 +71,14 @@ function leftOf(v: unknown): LeftRunning[] | undefined {
   return out.length ? out : undefined;
 }
 
-/** One item, as the instruction and the problems name it. */
 function leftName(l: LeftRunning): string {
   return l.kind === "helper"
     ? `helper ${l.id} (${l.what || "a background helper"})`
     : `job ${l.id} (${l.what || "a background shell"})`;
 }
 
-/** `agents.rotate` with its defaults applied. */
 export interface RotateSettings {
-  /** Compactions before a session rotates (at least 1). */
   afterCompactions: number;
-  /** Whether standing personas rotate too. */
   standing: boolean;
 }
 
@@ -163,25 +87,15 @@ export const DEFAULT_ROTATE: RotateSettings = {
   standing: true,
 };
 
-/** A rotation Den did (kept in the record, newest last). */
 export interface RotationEntry {
-  /** When it relaunched (ISO 8601). */
   at: string;
   reason: RelaunchReason;
-  /** Compactions of the conversation that ended. */
   compactions: number;
-  /** The conversation that ended (its resume token). */
   conversation?: string;
-  /**
-   * Issue 658: the conversation the relaunch started (its resume token),
-   * so a relaunch that never began is known as one.
-   */
   next?: string;
-  /** D28: Den relaunched it by itself (on_due auto). */
   auto?: boolean;
 }
 
-/** The compactions after which `persona` rotates; 0: it never does. */
 export function rotateAfter(
   settings: RotateSettings,
   persona: { standing?: boolean },
@@ -198,7 +112,6 @@ export const handoffFile = (filesDir: string) =>
 const count = (v: unknown) =>
   typeof v === "number" && Number.isInteger(v) && v >= 0 ? v : 0;
 
-/** The rotation state in `filesDir`; null when there is none (or it is unreadable). */
 export function readRotation(filesDir: string): RotationState | null {
   let v: unknown;
   try {
@@ -230,10 +143,6 @@ export function readRotation(filesDir: string): RotationState | null {
   return s;
 }
 
-/**
- * Issue 914: the due agent's background work still runs at `now`. The
- * first time, the wait starts; returns when it started (ms).
- */
 export function noteWaiting(
   filesDir: string,
   now: Date,
@@ -252,10 +161,6 @@ export function noteWaiting(
   return since;
 }
 
-/**
- * Issue 914: the wait ran out: the handoff must list `left`. A changed
- * list is asked for again. Returns whether Den still has to ask for it.
- */
 export function noteLeftRunning(
   filesDir: string,
   left: LeftRunning[],
@@ -272,13 +177,11 @@ export function noteLeftRunning(
   return Boolean(kept) && !next.leftAsked;
 }
 
-/** Issue 914: Den asked for the handoff that lists leftRunning. */
 export function noteLeftAsked(filesDir: string): void {
   const s = readRotation(filesDir);
   if (s) writeRotation(filesDir, { ...s, leftAsked: true });
 }
 
-/** Issue 914: nothing runs any more: no wait, nothing to list. */
 export function clearWaiting(filesDir: string): void {
   const s = readRotation(filesDir);
   if (!s || (!s.waitingSince && !s.leftRunning)) return;
@@ -290,10 +193,6 @@ export function clearWaiting(filesDir: string): void {
   writeRotation(filesDir, next);
 }
 
-/**
- * Issue 914: what a handoff leaves out of `left`: an item it doesn't name
- * by its id, or a helper with no handoff file of its own.
- */
 export function leftRunningProblems(
   filesDir: string,
   text: string,
@@ -320,10 +219,6 @@ export function writeRotation(filesDir: string, s: RotationState): void {
   writePrivate(rotationFile(filesDir), JSON.stringify(s, null, 2) + "\n");
 }
 
-/**
- * A launch's rotation state. A new conversation starts at 0. A resume of
- * the same one keeps its count and takes the current `after`.
- */
 export function launchRotation(
   filesDir: string,
   conversation: string | undefined,
@@ -347,12 +242,6 @@ export function launchRotation(
   return s;
 }
 
-/**
- * One compaction that happened (SessionStart with source "compact"; never
- * PreCompact, which runs even when nothing is compacted). `input` is the
- * hook input: `session_id` and `trigger` (manual, auto) are read when present.
- * A different conversation than the one counted starts the count again.
- */
 export function noteCompaction(
   filesDir: string,
   input: unknown,
@@ -393,10 +282,6 @@ export function noteCompaction(
   return s;
 }
 
-/**
- * PreCompact: keep its trigger (manual, auto) for the count. Nothing is
- * counted; a state for another conversation is left alone.
- */
 export function notePendingCompaction(
   filesDir: string,
   conversation: string | undefined,
@@ -414,7 +299,6 @@ export function notePendingCompaction(
   });
 }
 
-/** Mark a rotation due (its pull request merged), when the agent rotates. */
 export function markDue(
   filesDir: string,
   reason: RotateReason,
@@ -429,10 +313,6 @@ export function markDue(
   return true;
 }
 
-/**
- * D28 "Keep this conversation": the count starts again from 0 for the
- * conversation it has, and nothing is due. Returns false with no state.
- */
 export function keepConversation(filesDir: string): boolean {
   const s = readRotation(filesDir);
   if (!s) return false;
@@ -444,7 +324,6 @@ export function keepConversation(filesDir: string): boolean {
   return true;
 }
 
-/** D28: one more ask for the handoff, noted; `relaunch`: Relaunch now asked. */
 export function noteAsked(
   filesDir: string,
   now: Date = new Date(),
@@ -462,19 +341,16 @@ export function noteAsked(
   return next;
 }
 
-/** D28: auto gave up asking; the callout's buttons take over. */
 export function noteFellBack(filesDir: string): void {
   const s = readRotation(filesDir);
   if (s && !s.fellBack) writeRotation(filesDir, { ...s, fellBack: true });
 }
 
-/** D28: the limit the hook counts against, when the settings changed. */
 export function syncAfter(filesDir: string, after: number): void {
   const s = readRotation(filesDir);
   if (s && s.after !== after) writeRotation(filesDir, { ...s, after });
 }
 
-/** Clear a rotation due for `reason` (a merge mark gh no longer confirms). */
 export function clearDue(filesDir: string, reason: RotateReason): boolean {
   const s = readRotation(filesDir);
   if (!s || s.due !== reason) return false;
@@ -483,7 +359,6 @@ export function clearDue(filesDir: string, reason: RotateReason): boolean {
   return true;
 }
 
-/** Whether the state says a rotation is due, for this conversation. */
 export function dueFor(
   s: RotationState | null,
   conversation?: string,
@@ -497,7 +372,6 @@ export function dueFor(
 
 export type HandoffStatus = "ok" | "missing" | "invalid";
 
-/** handoff.md in `filesDir`: missing, or checked. */
 export function readHandoff(filesDir: string): {
   status: HandoffStatus;
   text?: string;
@@ -510,7 +384,6 @@ export function readHandoff(filesDir: string): {
     return { status: "missing", problems: [] };
   }
   const r = checkHandoff(text);
-  // Issue 914: a rotation that went ahead with background work running.
   const left = readRotation(filesDir)?.leftRunning ?? [];
   const problems = [
     ...r.problems,
@@ -523,49 +396,28 @@ export function readHandoff(filesDir: string): {
   };
 }
 
-/**
- * D28: an agent's effective rotation settings (rotate-settings.ts), when
- * the caller resolved them; without, the state's own limit and den#4's
- * rules apply.
- */
 export interface RotationPolicy {
-  /** 0: never rotates. */
   afterCompactions: number;
   onDue: "auto" | "ask" | "off";
   onPrMerged: boolean;
-  /** Where each value comes from, in words ("persona planner"). */
   from?: { after_compactions: string; on_due: string; on_pr_merged: string };
 }
 
-/** An agent's rotation, as the Agents page and the CLI show it. */
 export interface RotationInfo {
-  /** D28: what happens when it is due, and where the settings come from. */
   onDue?: RotationPolicy["onDue"];
   from?: RotationPolicy["from"];
-  /** D28: Den asked it for its handoff this many times (auto). */
   asked?: number;
-  /** D28: auto fell back to ask (the handoff still failed after 2 asks). */
   fellBack?: boolean;
-  /** D28: Relaunch now was asked before the handoff: Den relaunches once it passes. */
   relaunchWanted?: boolean;
-  /** Why it rotates, when a trigger fired. */
   due?: RotateReason;
   compactions: number;
-  /** 0: this agent never rotates. */
   after: number;
   handoff: HandoffStatus;
-  /** What is wrong with handoff.md, when it is invalid. */
   problems?: string[];
-  /** Due and handoff.md passes: Relaunch from handoff, not Resume. */
   ready: boolean;
-  /** Issue 914: it waits on this many background items it left running. */
   waiting?: number;
 }
 
-/**
- * Agent `rec`'s rotation: null when it has no rotation state for its
- * current conversation (it never ran under 0.4.9, or the state is stale).
- */
 export function rotationInfo(
   stateDir: string,
   rec: AgentRecord,
@@ -580,7 +432,6 @@ export function rotationInfo(
     read.conversation !== rec.resumeToken
   )
     return null;
-  // D28: the limit in force now, not the one the launch counted against.
   const s: RotationState = policy
     ? { ...read, after: policy.afterCompactions }
     : read;
@@ -618,10 +469,6 @@ export function rotationInfo(
   };
 }
 
-/**
- * Move handoff.md aside (handoffs/<tag>.md) once Den relaunched from it, so
- * the next rotation needs a new one. Returns where it went.
- */
 export function archiveHandoff(filesDir: string, tag: string): string {
   const dir = path.join(filesDir, HANDOFFS_DIR);
   fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
@@ -631,7 +478,6 @@ export function archiveHandoff(filesDir: string, tag: string): string {
   return to;
 }
 
-/** Why, in words: "3 compactions", "PR merged". */
 export function reasonText(
   reason: RelaunchReason,
   compactions: number,
@@ -644,11 +490,6 @@ export function reasonText(
     : `${compactions} ${compactions === 1 ? "compaction" : "compactions"}`;
 }
 
-/**
- * Issue 658: the newest handoff on file for an agent: handoff.md when it
- * passes the check, else the newest kept one (handoffs/) that passes.
- * Null when there is none. `kept`: it is one of handoffs/ (already aside).
- */
 export function newestHandoff(
   filesDir: string,
 ): { text: string; file: string; kept: boolean } | null {
@@ -668,7 +509,7 @@ export function newestHandoff(
     try {
       dated.push({ file, n, at: fs.statSync(file).mtimeMs });
     } catch {
-      /* gone meanwhile */
+      /* empty */
     }
   }
   dated.sort((a, b) => b.at - a.at || (a.n < b.n ? 1 : -1));
@@ -684,10 +525,6 @@ export function newestHandoff(
   return null;
 }
 
-/**
- * Issue 658: the kept handoff a relaunch ended `conversation` with
- * (archiveHandoff's tag ends with it), the newest when several.
- */
 export function keptHandoffOf(
   filesDir: string,
   conversation: string | undefined,
@@ -705,7 +542,6 @@ export function keptHandoffOf(
   }
 }
 
-/** What the hooks tell a session whose rotation is due. */
 export function rotationInstruction(
   filesDir: string,
   reason: RotateReason,
@@ -726,7 +562,6 @@ export function rotationInstruction(
   ].join("\n");
 }
 
-/** Issue 914: what the instruction says about background work left running. */
 function leftRunningLines(
   filesDir: string,
   left: readonly LeftRunning[],
@@ -788,12 +623,10 @@ export function clockLine(now: Date, timeZone?: string): string {
 const CLOCK_HINT =
   "Count any time or ETA from this, not from the times in the handoff or in older messages.";
 
-/** The first prompt of a session relaunched from `handoff`. */
 export function handoffPrompt(
   handoff: string,
   reason: RelaunchReason,
   compactions: number,
-  /** Issue 914: background work the last session left running. */
   left: readonly LeftRunning[] = [],
   now: Date = new Date(),
   timeZone?: string,
@@ -805,7 +638,6 @@ export function handoffPrompt(
         ...left.map((l) => `- ${leftName(l)}`),
       ]
     : [];
-  // Issue 658: a person's relaunch, or a resume with nothing written.
   if (reason === "manual" || reason === "resume_failed")
     return [
       "Den relaunched you from the last handoff your role wrote.",
@@ -824,10 +656,6 @@ export function handoffPrompt(
   ].join("\n");
 }
 
-/**
- * Issue 658: the first prompt of a Resume that started fresh because its
- * conversation was never written, when a handoff is on file.
- */
 export function resumeHandoffPrompt(
   handoff: string,
   now: Date = new Date(),

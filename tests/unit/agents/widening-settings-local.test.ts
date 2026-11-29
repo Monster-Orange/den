@@ -1,15 +1,3 @@
-/**
- * Issue 1072: settings that widen what an agent may do are read from the
- * install's local config only (config/local/user.yml, which an agent's
- * sandbox can't write, issue 936), never from the distribution's config.
- *
- *   - agents.<id>.grants (the projects beyond its own its MCP serves)
- *   - mcp.actions (the action tools registered for agents)
- *
- * This release, the same keys in the distribution's config are not read:
- * `agents doctor` names each one and where to move it. A later release
- * refuses them there.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";

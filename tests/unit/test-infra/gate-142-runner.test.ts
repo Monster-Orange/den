@@ -1,14 +1,3 @@
-/**
- * Issue 142's live check, run as the bed runs it (runLikeBed: setup, run,
- * expect(result), checkRows, teardown) on a fake bed
- * (tests/fixtures/gate142-fake-den.mjs).
- *  - Clause 4's held-write half: the check raises a held write as the
- *    person, sees it counted in the bell, withdraws it (never a person's
- *    decision) and sees its item go. A Den that doesn't count it, or
- *    can't withdraw it, fails; teardown withdraws whatever is left.
- *  - The update ask: when the bed has none, the skip says why, from the
- *    bed's last update check (GET /api/settings update_check).
- */
 import { describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
 import * as path from "path";

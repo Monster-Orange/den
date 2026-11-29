@@ -1,8 +1,3 @@
-/**
- * D17: web.owner_github, recorded from gh at `web up` and `service install`
- * when no owner is linked and it isn't set; never over a value already
- * there, never with an owner linked; nothing when gh can't say.
- */
 import { describe, expect, it } from "@jest/globals";
 import {
   ownerGithubLine,
@@ -43,7 +38,6 @@ describe("recordOwnerGithub", () => {
   });
 
   it("leaves a value already set, an owner already linked, and a silent gh alone", () => {
-    // (Its name kept too: gh has nothing left to say; owner-github-name.test.ts.)
     const set = store({
       web: { owner_github: "someone", owner_github_name: "Some One" },
     });
@@ -67,7 +61,6 @@ describe("recordOwnerGithub", () => {
     ).toEqual({ state: "none" });
     expect([...set.writes, ...linked.writes, ...none.writes]).toEqual([]);
     expect(ownerGithubLine({ state: "set", login: "someone" })).toBeNull();
-    // gh can't say: the plain fix, once (Vision's D17 review).
     expect(ownerGithubLine({ state: "none" }, "acme")).toBe(
       "GitHub owner: not known, because gh isn't signed in here. Run `gh auth login`, then `acme web restart`; or set web.owner_github: <your GitHub login> in config/local/user.yml. Then you can connect your GitHub account from any browser.",
     );

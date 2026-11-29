@@ -1,13 +1,3 @@
-/**
- * A spinner on a terminal that reports 0 columns (a pty nobody sized, as
- * agents and some CI runners give) must not animate: ora divides each
- * line's width by the column count to know how many lines to clear, gets
- * Infinity, and clears forever. Without a usable terminal the spinner
- * prints plain lines and finishes.
- *
- * Real ora (ESM-only, so Jest stubs it) in a child process, on a fake
- * terminal stream: see helpers/spinner-driver.mjs.
- */
 import { describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
 import * as path from "path";
@@ -22,7 +12,6 @@ const MODULE = pathToFileURL(path.join(ENGINE, "src/ui/cli/spinner.ts")).href;
 
 function drive(columns: string, tty: "tty" | "pipe") {
   const env: NodeJS.ProcessEnv = { ...process.env, TERM: "xterm-256color" };
-  // ora animates only on an interactive terminal: never under CI.
   delete env.CI;
   const r = spawnSync(
     process.execPath,

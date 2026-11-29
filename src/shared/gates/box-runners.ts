@@ -1,25 +1,3 @@
-/**
- * Issue 921, box side: what Den runs on a test box for one queued CI job.
- *
- * One fresh runner container per job (`docker run --rm -i`, an ephemeral
- * runner), started under a gate slot. Its CPU and memory caps are set once
- * at `docker run` and Den never runs `docker update` on a container with
- * BOX_RUNNER_LABEL, so the cap it started with is the cap it keeps.
- *
- * The registration token reaches the container on its stdin only: never
- * in argv, an env file, the script text, logs or errors. The script reads
- * it into the runner's own input variable and drops it.
- *
- * While a runner's container runs, the box's own shell keeps a mark named
- * for the runner in the box's marks folder: made just before `docker run`,
- * removed when it ends, never another runner's or the person's hold file.
- * The box counts as held while any mark is there. Nothing of the box is
- * mounted into the container, so a job can't forge or remove a mark
- * (issue 921 review).
- *
- * The types are the ones agreed with the settings side (entry fields,
- * token minting, doctor): BoxRunnerSpec, BoxRunnerToken, RunnerStatus.
- */
 
 import { spawn } from "child_process";
 import * as fs from "fs";
@@ -30,18 +8,14 @@ import { isRepoName } from "../repo-name.js";
 
 export { marksDirOf };
 
-/** The docker label that names a container as Den's box runner. */
 export const BOX_RUNNER_LABEL = "den.box-runner";
 
 export interface BoxRunnerSpec {
   project: string;
   box: string;
-  /** owner/name */
   repo: string;
-  /** The runs-on labels the runner registers with. */
   labels: string[];
   cpus: number;
-  /** docker's --cpuset-cpus, e.g. "0-3" or "0,2,4". */
   cpuset?: string;
   memoryMb: number;
   slot: { id: string; kind: "cpu" | "browser" };
@@ -75,7 +49,6 @@ export const BOX_RUNNER_LIMITS = {
 
 const LABEL_RE = /^[A-Za-z0-9_.-]{1,64}$/;
 const CPUSET_RE = /^\d{1,3}(-\d{1,3})?(,\d{1,3}(-\d{1,3})?)*$/;
-/** A runner id: a file name in the marks folder, and a container label. */
 const ID_RE = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/;
 
 export function checkSpec(
@@ -107,14 +80,8 @@ function checkId(id: string): void {
     throw new Error(`not a runner id: ${JSON.stringify(id)}`);
 }
 
-/** One shell word, single-quoted. */
 const q = (s: string) => `'${s.replace(/'/g, `'\\''`)}'`;
 
-/**
- * The script the container runs: the token from stdin into the runner's
- * input, one ephemeral registration, then the runner. The token is never
- * in this text.
- */
 export function runnerScript(id: string, s: BoxRunnerSpec): string {
   checkId(id);
   return [
@@ -140,10 +107,6 @@ export function runnerScript(id: string, s: BoxRunnerSpec): string {
   ].join("\n");
 }
 
-/**
- * The box's `docker run` argv for runner `id`. `--rm -i`: the container
- * goes when the job's runner exits, and its stdin carries the token.
- */
 export function runnerArgs(
   s: BoxRunnerSpec,
   id: string,
@@ -173,18 +136,14 @@ export function runnerArgs(
   ];
 }
 
-/** What startBoxRunner needs; tests pass a scripted process starter. */
 export interface BoxRunnerDeps {
   start?: typeof spawn;
-  /** Where each runner's status file is kept (one JSON file per runner). */
   stateDir: string;
-  /** The runner image the box pulls. */
   image: string;
   newId?: () => string;
   now?: () => Date;
 }
 
-/** ssh to the box, keys only, then the one remote line. */
 function sshArgs(box: GateBox, line: string): string[] {
   return [
     "-T",
@@ -200,11 +159,6 @@ function sshArgs(box: GateBox, line: string): string[] {
   ];
 }
 
-/**
- * The line the box runs: make the marks folder, leave this runner's mark,
- * run its container, then remove the mark (a failed run too) and exit
- * with docker's code. Every word is quoted.
- */
 export function remoteLine(
   s: BoxRunnerSpec,
   id: string,
@@ -232,7 +186,6 @@ function saveStatus(dir: string, st: RunnerStatus): void {
   writeFileAtomic(statusFile(dir, st.id), JSON.stringify(st, null, 2) + "\n");
 }
 
-/** One process; resolves with its exit code and the end of its stderr. */
 function runSsh(
   start: typeof spawn,
   box: GateBox,
@@ -263,14 +216,6 @@ function runSsh(
   });
 }
 
-/**
- * Start one ephemeral runner on the box for one queued job, under the
- * job's gate slot. The token goes to ssh's stdin, which reaches the
- * container's: it is never in argv, a file, the status or an error.
- * When the runner exits (after its one job), the status says done or
- * failed, and Den removes the runner's own mark again, in case the
- * box's line was cut off (ssh dropped) before it could.
- */
 export function startBoxRunner(
   box: GateBox,
   s: BoxRunnerSpec,
@@ -336,21 +281,14 @@ export function startBoxRunner(
         : { error: blank(last || `ssh exited ${r.code}`).slice(0, 300) }),
     };
     saveStatus(deps.stateDir, end);
-    // Its own mark only; harmless when the hook already removed it.
     await runSsh(start, box, `rm -f -- ${q(`${marksDir}/${id}`)}`, "");
     return end;
   });
   return { ok: true, runner: st, done };
 }
 
-/** A runner that has started but isn't in docker ps yet is left alone this long. */
 const LIVE_GRACE_MS = 60_000;
 
-/**
- * The runners Den started, from their status files, one project's or all.
- * With `live` (the ids docker ps lists on the boxes), a runner still
- * marked as going whose container is gone is failed.
- */
 export function listBoxRunners(
   project: string | undefined,
   o: { stateDir: string; live?: Set<string>; now?: () => Date },
@@ -390,7 +328,6 @@ export function listBoxRunners(
   return out;
 }
 
-/** The box's command that lists Den's running box runners, one id a line. */
 export function dockerPsArgs(): string[] {
   return [
     "docker",
@@ -402,7 +339,6 @@ export function dockerPsArgs(): string[] {
   ];
 }
 
-/** The runner ids in dockerPsArgs' output. */
 export function liveRunnerIds(out: string): Set<string> {
   return new Set(
     out

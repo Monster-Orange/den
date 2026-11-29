@@ -1,35 +1,3 @@
-/**
- * Issue 798 (REVIEW-MESH-SPEC RV-1): the `review:` section of a repo's
- * manifest, the repo's own rules for which pull requests get an
- * adversarial review.
- *
- *   review:
- *     rules:
- *       - name: core
- *         match:
- *           paths: ["src/core/**"]        # globs; omitted = the whole repo
- *           authors: any                  # any | people | agents
- *           labels: [deploy]              # only PRs with one of these
- *           labels_skip: [no-review]      # never PRs with one of these
- *           min_lines_changed: 1
- *           drafts: false                 # drafts too? default no
- *         require:
- *           reviews: 2                    # default 1
- *           lenses: [correctness, security]
- *           blocks_merge: true            # default false
- *
- * Rules match in order, and a PR can match several: each matched rule
- * needs its review. With no section, every non-draft PR from an agent
- * gets one review (the default rule). `rules: []` asks for none.
- *
- * The rules that apply are the base branch's (reviewAt), never the PR
- * head's, so a PR can't change its own review. An override can only
- * tighten them (reviewLoosenings, checked in validate-layers.ts).
- *
- * The spec's later fields (skill, skill_args, ticket_coverage, reviewer,
- * agent_may, escalate) are accepted and kept for the reviewer agents
- * (issue 476); this file doesn't act on them.
- */
 import { execFileSync } from "child_process";
 import { parse } from "yaml";
 import { z } from "zod";
@@ -54,7 +22,6 @@ const requireSchema = z
     reviews: z.number().int().min(1).max(10).optional(),
     lenses: words.optional(),
     blocks_merge: z.boolean().optional(),
-    // RV-1's later fields: kept for the reviewer agents (issue 476).
     skill: z.string().min(1).optional(),
     skill_args: z.string().optional(),
     ticket_coverage: z.boolean().optional(),
@@ -91,23 +58,18 @@ export const reviewSchema = z
 export type Review = z.infer<typeof reviewSchema>;
 export type ReviewRule = Review["rules"][number];
 
-/** With no `review:` section: every non-draft PR from an agent, once. */
 export const DEFAULT_REVIEW: Review = {
   rules: [{ name: "default", match: { authors: "agents" } }],
 };
 
-/** What a rule needs to know about a pull request. */
 export interface ReviewPr {
-  /** Changed paths, relative to the repo root. */
   paths: string[];
   labels: string[];
-  /** Lines added plus lines removed. */
   linesChanged: number;
   author: "person" | "agent";
   draft: boolean;
 }
 
-/** A rule the PR matched, and what it asks for. */
 export interface MatchedRule {
   rule: string;
   reviews: number;
@@ -115,7 +77,6 @@ export interface MatchedRule {
   blocksMerge: boolean;
 }
 
-/** Whether a path matches any of `globs` (Verify's glob rules). */
 const matcher = (globs: string[]) => {
   const res = globs.map(globRegExp);
   return (p: string) => res.some((re) => re.test(p));
@@ -137,7 +98,6 @@ function matches(r: ReviewRule, pr: ReviewPr): boolean {
   return true;
 }
 
-/** The rules `pr` matches, in order (none: it needs no review). */
 export function matchReview(
   review: Review | undefined,
   pr: ReviewPr,
@@ -152,14 +112,8 @@ export function matchReview(
     }));
 }
 
-/** How wide an author kind is: any takes both. */
 const AUTHORS_WIDTH = { people: 1, agents: 1, any: 2 } as const;
 
-/**
- * What `next` loosens against `base` (each a review section, or none for
- * the default): a rule gone, fewer reviews, a merge no longer blocked, or
- * fewer PRs or lenses covered. Empty when `next` only tightens.
- */
 export function reviewLoosenings(
   base: Review | undefined,
   next: Review | undefined,
@@ -185,7 +139,6 @@ export function reviewLoosenings(
       say("blocks_merge true → false");
     for (const l of breq.lenses ?? [])
       if (!(nreq.lenses ?? []).includes(l)) say(`drops the lens "${l}"`);
-    // Paths: omitted is the whole repo, the widest.
     if (bm.paths && nm.paths)
       for (const p of bm.paths)
         if (!nm.paths.includes(p)) say(`drops the path "${p}"`);
@@ -197,7 +150,6 @@ export function reviewLoosenings(
     for (const l of nm.labels_skip ?? [])
       if (!(bm.labels_skip ?? []).includes(l))
         say(`skips the label "${l}" too`);
-    // labels: omitted is every PR, the widest.
     if (!bm.labels && nm.labels) say("only some labels now");
     if (bm.labels && nm.labels)
       for (const l of bm.labels)
@@ -211,21 +163,13 @@ export function reviewLoosenings(
   return out;
 }
 
-/** A ref reviewAt reads: a branch, tag or commit name; never "-…" or a "x:path". */
 const SAFE_REF_RE = /^[A-Za-z0-9_][A-Za-z0-9_./-]{0,254}$/;
 
-/** The manifest file names this product reads at a repo's root, in order. */
 const manifestNames = (): string[] => [
   product().manifestYml,
   product().manifestJson,
 ];
 
-/**
- * The review section on `ref` (the PR's base branch), read from git, never
- * the working tree: `file` is the manifest it came from (null: none on
- * that ref, so the default applies). Null when `ref` isn't there or its
- * manifest isn't valid YAML with a valid section: no rules Den can trust.
- */
 export function reviewAt(
   repoPath: string,
   ref: string,
@@ -237,7 +181,6 @@ export function reviewAt(
       stdio: ["ignore", "pipe", "ignore"],
       encoding: "utf-8",
     });
-  // A ref is a branch or commit name, never an option or a path.
   if (!SAFE_REF_RE.test(ref) || ref.includes("..")) return null;
   try {
     git([

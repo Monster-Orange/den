@@ -19,7 +19,6 @@ let overridePath: string;
 beforeEach(() => {
   held = tempDir();
   process.env.DEN_MANIFESTS_DIR = held;
-  // Not a git checkout: the held lookup falls back to the folder name.
   repo = path.join(tempDir(), "shop");
   fs.mkdirSync(repo);
   overridePath = path.join(held, "shop.override.yml");
@@ -135,7 +134,6 @@ describe("validateManifestLayers", () => {
     const heldPath = path.join(held, "shop.den.yml");
     fs.writeFileSync(heldPath, "name: shop\nservices:\n  web: {}\n");
     const v = validateManifestLayers(repo);
-    // A warning, never an error: the repo's own manifest wins either way.
     expect(v.valid).toBe(true);
     expect(errorsOf(v)).toEqual([]);
     const base = v.layers.find((l) => l.layer === "repo");
@@ -174,8 +172,6 @@ describe("validateManifestLayers", () => {
     ]);
   });
 
-  // R13: placement is what a distribution most often needs to differ, so an
-  // override may add `runs` and `target` to a service the base has.
   it("lets an override place a service remote (runs + target)", () => {
     fs.writeFileSync(
       overridePath,

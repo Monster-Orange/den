@@ -1,13 +1,3 @@
-/**
- * MCP-2.4: a redirect is a redirect, not down. A production app answering
- * `302 → /login` was reported down by `status`, and the web health row had
- * the same bug: both use the shared pingHttp. Since 0.4.4 a 3xx is ok null
- * (never green: the old AWS-ALB 301 guard holds) with its status and its
- * target, the query dropped. `<cli> status` reads it as "unknown" with a
- * `redirect 302 → /login` detail, so a caller waiting for health proceeds.
- *
- * Real servers on this machine (http and https), no mocked fetch.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { execFileSync } from "child_process";
 import * as fs from "fs";
@@ -31,7 +21,6 @@ let port = 0;
 let sport = 0;
 
 const answer = (req: http.IncomingMessage, res: http.ServerResponse) => {
-  // One request per connection: nothing lingers for the next test.
   const close = { Connection: "close" };
   if (req.url?.startsWith("/admin"))
     res

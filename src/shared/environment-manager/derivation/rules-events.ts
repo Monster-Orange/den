@@ -1,16 +1,3 @@
-/**
- * Rule C — event choreography (EventBridge).
- *
- * A consumer declares an EventBridge rule whose `event_pattern.source` names the
- * upstream producer (e.g. `acme.orders`). Each source string is resolved
- * through the org's `graph.aliases`, so no namespace is hard-wired.
- * Scanning the consumer's IaC therefore recovers a directed producer→consumer
- * flow edge — no `.den.yml` needed. Event edges are shown in the graph but
- * never gate startup (the bus buffers), so they are always `soft`.
- *
- * Wildcard patterns (`{"prefix": "acme."}`) match many sources and can't be
- * attributed to a single producer, so they are skipped.
- */
 
 import type { AliasResolver } from "./alias.js";
 import type { DerivedEdge, ScannedRepo } from "./types.js";
@@ -29,7 +16,7 @@ export function deriveEventEdges(
     if (!IAC_FILE.test(file.rel)) continue;
     for (const block of file.content.matchAll(SOURCE_BLOCK)) {
       const group = block[1];
-      if (group.includes("prefix")) continue; // wildcard — unattributable
+      if (group.includes("prefix")) continue;
       if (isCommentedLine(file.content, block.index ?? 0)) continue;
       for (const src of group.matchAll(SOURCE_STRING)) {
         const producer = alias.resolve(src[1]);

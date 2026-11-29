@@ -1,20 +1,4 @@
 #!/usr/bin/env node
-/**
- * Issue 843: the static checks that fail most often (version sync, the
- * words gate, the colour and kit tokens, i18n parity, the pop-up and dialog
- * ratchets) run first, in seconds, before any ten-minute test shard. The
- * list is scripts/fast-checks.json; CI's `fast` job and .husky/pre-push both
- * run it through this script, so the two never drift.
- *
- *   node scripts/fast-checks.mjs          # run them all
- *   node scripts/fast-checks.mjs --list   # print the list
- *
- * The commands and one jest run over the listed files (one start-up for all
- * of them) run side by side; each one's output is printed whole when it
- * ends. Every check runs even when another fails; the exit code is 1 when
- * any failed. DEN_FAST_JEST_CACHE names a jest cache directory (CI keeps
- * one between runs).
- */
 import { spawn } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -60,7 +44,6 @@ function run(name, cmd, args) {
   });
 }
 
-// jest's package exports only its package.json: its bin sits beside it.
 const jest = join(
   dirname(
     createRequire(join(root, "package.json")).resolve("jest/package.json"),
@@ -69,8 +52,6 @@ const jest = join(
   "jest.js",
 );
 const cache = process.env.DEN_FAST_JEST_CACHE;
-// A test that runs the pre-push hook must never start these checks again from
-// inside them (a hook test that reached the real list re-ran it forever).
 process.env.DEN_PREPUSH_FAST = "0";
 
 const failed = (

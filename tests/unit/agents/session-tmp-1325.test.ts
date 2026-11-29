@@ -1,15 +1,3 @@
-/**
- * Issue 1325: a sandboxed session gets a private temp folder of its own
- * (makeSessionTmp: 0700, this user's, short enough for a unix socket).
- * TMPDIR, TMP and TEMP name it; it is writable, and its unix sockets
- * connect (a test's server, a dev server). Sockets other programs own
- * stay refused, and so does the session host's. The folder goes when the
- * session ends (noteEnded, agents stop, the next start).
- *
- * The real-wrap cases run where this process can start the OS sandbox
- * (macOS sandbox-exec outside a sandbox, Linux bwrap); inside an agent's
- * own sandbox sandbox-exec can't nest, and they skip.
- */
 import { afterAll, describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
 import * as fs from "fs";
@@ -35,7 +23,6 @@ import type { AgentRecord } from "../../../src/shared/agents/records.js";
 import { cmdAgents } from "../../../src/ui/cli/agents-command.js";
 import { cleanupRigs, rig, settle } from "./helpers/rig.js";
 
-// Short: a unix socket's path is at most 103 bytes (macOS).
 const base = fs.realpathSync(fs.mkdtempSync(path.join("/tmp", "dst-")));
 afterAll(() => fs.rmSync(base, { recursive: true, force: true }));
 afterAll(cleanupRigs);
@@ -89,7 +76,6 @@ describe("issue 1325: the session's own temp folder", () => {
     fs.mkdirSync(other);
     removeSessionTmp(other);
     expect(fs.existsSync(other)).toBe(true);
-    // Only right inside its base (/tmp by default).
     const nested = path.join(base, "deeper");
     fs.mkdirSync(nested);
     const elsewhere = makeSessionTmp(nested);
@@ -98,7 +84,7 @@ describe("issue 1325: the session's own temp folder", () => {
     removeSessionTmp(elsewhere, nested);
     expect(fs.existsSync(elsewhere)).toBe(false);
     removeSessionTmp(undefined);
-    removeSessionTmp(path.join(base, "den-zzzzzz")); // gone: no throw
+    removeSessionTmp(path.join(base, "den-zzzzzz"));
   });
 
   it("the policy: writable, and its sockets connectable; none without it", () => {
@@ -108,7 +94,6 @@ describe("issue 1325: the session's own temp folder", () => {
     expect(p.writable).toContain(realPath(dir));
     expect(p.socketsAllowed).toContain(realPath(dir));
     expect(p.sessionTmp).toBe(realPath(dir));
-    // The session host's socket stays refused, after the allow.
     expect(p.sockets).toContain(
       path.join(realPath(l.stateDir), "sessions.sock"),
     );
@@ -124,13 +109,8 @@ describe("issue 1325: the session's own temp folder", () => {
       .split("\n")
       .filter((x) => x.startsWith("(deny network-outbound"));
     expect(deny[deny.length - 1]).toContain("sessions.sock");
-    // No hard link to a socket; no write to another session's folder,
-    // its own allowed back after.
     const lines = prof.split("\n");
     expect(lines).toContain("(deny file-link (vnode-type SOCKET))");
-    // No counted repeat ({6}, {1,64}) in any of the profile's regexes:
-    // Seatbelt compiles one but doesn't match it (the macOS run found a
-    // write let through).
     const regexes = prof.match(/#"[^"]*"/g) ?? [];
     expect(regexes.length).toBeGreaterThan(0);
     expect(regexes.filter((r) => /\{\d+(,\d*)?\}/.test(r))).toEqual([]);
@@ -233,13 +213,11 @@ describe("issue 1325: the session's own temp folder", () => {
     expect(fs.existsSync(ended)).toBe(false);
     expect(recs[0].sessionTmp).toBeUndefined();
     expect(fs.existsSync(running)).toBe(true);
-    // The host doesn't list it (it may just be away): kept.
     expect(fs.existsSync(away)).toBe(true);
     for (const d of [running, away]) removeSessionTmp(d, base);
   });
 
   it("doctor names a den-XXXXXX folder no record names", () => {
-    // Its own base: a folder another case left can't count here.
     const own = fs.mkdtempSync(path.join(base, "doc-"));
     const named = makeSessionTmp(own);
     const left = makeSessionTmp(own);
@@ -303,7 +281,6 @@ describe("issue 1325: agents start and stop", () => {
   }, 30_000);
 });
 
-/** The real OS sandbox, when this process can start it. */
 function realTool(): "darwin" | "linux" | null {
   if (process.platform === "darwin") {
     const r = spawnSync("/usr/bin/sandbox-exec", [
@@ -323,7 +300,6 @@ const real = realTool();
 const itReal = real ? it : it.skip;
 const itMac = real === "darwin" ? it : it.skip;
 
-/** A node probe in the sandbox: what connecting to `sock` did. */
 const probe = (sock: string) =>
   `require("net").connect(${JSON.stringify(sock)}).on("connect",()=>{console.log("connected");process.exit(0)}).on("error",(e)=>{console.log("refused "+e.code);process.exit(0)})`;
 
@@ -348,24 +324,17 @@ function run(
   return `${r.stdout}${r.stderr}`.trim();
 }
 
-/** A short folder of this test's under /tmp, named like a session's. */
 const ownTmp = () => fs.realpathSync(fs.mkdtempSync("/tmp/den-"));
 
-/** In the wrap: listen on `name` under $TMPDIR, then connect to it. */
 const listenAndConnect = (name: string) =>
   `const net=require("net"),p=require("path").join(process.env.TMPDIR,${JSON.stringify(name)});` +
   `const s=net.createServer(c=>c.end("hi")).listen(p,()=>{net.connect(p).on("connect",()=>{console.log("connected");s.close();process.exit(0)}).on("error",e=>{console.log("refused "+e.code);s.close();process.exit(0)})}).on("error",e=>{console.log("listen "+e.code);process.exit(0)})`;
 
-/**
- * In the wrap: make a link (`kind`) at $TMPDIR/l.sock to `target`, then
- * connect through it. "link-refused <code>" when the link itself is.
- */
 const linkAndConnect = (kind: "symlink" | "hard", target: string) =>
   `const net=require("net"),fs=require("fs"),p=require("path").join(process.env.TMPDIR,"l.sock");` +
   `try{fs.${kind === "hard" ? "linkSync" : "symlinkSync"}(${JSON.stringify(target)},p)}catch(e){console.log("link-refused "+e.code);process.exit(0)}` +
   `net.connect(p).on("connect",()=>{console.log("connected");process.exit(0)}).on("error",e=>{console.log("refused "+e.code);process.exit(0)})`;
 
-/** A server listening at `p` (its folder made first, 0700). */
 function listenAt(p: string): Promise<net.Server> {
   fs.mkdirSync(path.dirname(p), { recursive: true, mode: 0o700 });
   return new Promise((r) => {
@@ -375,8 +344,6 @@ function listenAt(p: string): Promise<net.Server> {
 }
 
 describe("issue 1325, in the real sandbox", () => {
-  // Red on code without the fix: its folder is given as TMPDIR by hand, so
-  // the case needs nothing new; only the sandbox's allow makes it connect.
   itReal(
     "a server on a socket in the session's own temp folder takes a connection from the same session",
     () => {

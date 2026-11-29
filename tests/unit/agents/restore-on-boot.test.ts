@@ -1,15 +1,3 @@
-/**
- * 0.4.46 agents.restore_on_boot (on by default): after the machine
- * restarts, every agent that was running comes back on its own
- * conversation, project and mode, not only standing personas and those
- * with resume_on_restart. An agent a person stopped stays stopped, and one
- * set to resume_on_restart off waits. Den waits for Hub first, so they start
- * with Hub's tools; if Hub doesn't answer in time they start anyway and the
- * bell says how many started without Hub.
- *
- * A real host on a temp socket, a scripted PTY (nothing runs). Invented
- * names only.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -66,7 +54,6 @@ const modeOf = (args: string[]) => {
   return i >= 0 ? args[i + 1] : undefined;
 };
 
-/** planner (plain), helper (plain), stopper (stopped by a person), waiter (resume off). */
 async function fourThenRestart(): Promise<Rig> {
   const r = await rig();
   for (const id of ["planner", "helper", "stopper", "waiter"]) persona(r, id);
@@ -98,7 +85,6 @@ describe("0.4.46: agents.restore_on_boot", () => {
     expect(back).toHaveLength(2);
     for (const p of back) {
       expect(p.args[0]).toBe("--resume");
-      // The same mode it ran in.
       expect(modeOf(p.args)).toBe(modeOf(launched.get(0)!.args));
     }
     expect(record(r, "stopper").interruptedAt).toBeUndefined();

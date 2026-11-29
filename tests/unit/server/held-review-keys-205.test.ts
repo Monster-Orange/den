@@ -1,14 +1,3 @@
-/**
- * Issue 205: every held write's Review lines are shown in the page's
- * language. Each check that returns Review lines (`details`) returns a
- * message key for every line (`detailKeys`), and each key is in the en,
- * es and ja catalogs with the same {vars}.
- *
- * Found by reading the source: a held check's answer is the object with a
- * `summary:` and then `details:`. A new held write is covered without
- * being listed here. The held writes in held-actions.ts are also run, with
- * stand-in deps, to check one key per line.
- */
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -30,15 +19,12 @@ function walk(dir: string): string[] {
   });
 }
 
-/** Each held check's answer: file, line, and its text from `summary:` on. */
 function answers(): { at: string; text: string }[] {
   const out: { at: string; text: string }[] = [];
   for (const f of walk(SRC)) {
     const src = fs.readFileSync(f, "utf-8");
     const lines = src.split("\n");
     lines.forEach((l, i) => {
-      // `...review([...])` and `...reviewLines([...])` return both lists
-      // from one list of [line, key] pairs, so they count as keyed.
       const spread = /^\s+\.\.\.(review|reviewLines)\(/.test(l);
       if (!spread && !/^\s+details: (\[|lines\.map|\w+\.map)/.test(l)) return;
       const before = lines.slice(Math.max(0, i - 12), i).join("\n");
@@ -50,8 +36,6 @@ function answers(): { at: string; text: string }[] {
         });
         return;
       }
-      // The answer's rest: up to where its object closes (the indent of
-      // `details:` minus one level).
       const indent = /^\s*/.exec(l)![0].length;
       let end = i + 1;
       while (
@@ -72,7 +56,6 @@ function answers(): { at: string; text: string }[] {
   return out;
 }
 
-/** The catalogs: en from shell.js, es and ja from i18n/. */
 function catalogs(): Record<string, Record<string, string>> {
   const window: Record<string, unknown> = {};
   const document = {
@@ -85,7 +68,7 @@ function catalogs(): Record<string, Record<string, string>> {
     try {
       vm.runInContext(fs.readFileSync(path.join(PUBLIC, f), "utf-8"), ctx);
     } catch {
-      /* shell.js stops at its first DOM use; its catalog is set first */
+      /* empty */
     }
   }
   return window.denMessages as Record<string, Record<string, string>>;
@@ -129,7 +112,6 @@ describe("issue 205: every held write's Review lines have keys", () => {
   });
 });
 
-/** Stand-in deps: each held write in held-actions.ts can answer its check. */
 function deps(): HeldActionDeps {
   return {
     rules: () => ({ home: "/home/x" }) as never,
@@ -188,16 +170,6 @@ describe("issue 205: held-actions.ts's checks, run: one key per line", () => {
   });
 });
 
-/**
- * Issue 205 (review): the Allow dialog says exactly what Den does, in
- * every language, so each Review line's key, rendered in English, is that
- * line word for word. Read from the source with TypeScript's parser:
- *
- *   - every key sits beside its line: `[text, { key, vars }]`, or
- *     `line(text, key, vars)` / `rl(…)` (never a separate list of keys);
- *   - the line's text with each `${expr}` put back as the `{var}` its
- *     vars give that expr is the en catalog's string for the key.
- */
 type Pair = { at: string; text: string | null; key: string; why?: string };
 
 function reviewPairs(): { pairs: Pair[]; unpaired: string[] } {
@@ -222,7 +194,6 @@ function reviewPairs(): { pairs: Pair[]; unpaired: string[] } {
           return p.initializer.text;
       return null;
     };
-    /** An expression as it renders: String(x), String(x ?? ""), x! are x. */
     const norm = (x: string): string => {
       let t = x.trim();
       for (;;) {
@@ -234,7 +205,6 @@ function reviewPairs(): { pairs: Pair[]; unpaired: string[] } {
         else return t;
       }
     };
-    /** var name → the expression's source text. */
     const varsOf = (
       o: ts.Expression | undefined,
     ): Map<string, string> | null => {
@@ -258,7 +228,6 @@ function reviewPairs(): { pairs: Pair[]; unpaired: string[] } {
         return { text: e.text };
       if (ts.isIdentifier(e) && consts.has(e.text))
         return textOf(consts.get(e.text)!, vars);
-      // A line that is one var, whole (a persona's own words).
       const whole = [...vars].find(([, v]) => v === norm(e.getText(sf)));
       if (whole) return { text: `{${whole[0]}}` };
       if (ts.isTemplateExpression(e)) {
@@ -335,7 +304,6 @@ function reviewPairs(): { pairs: Pair[]; unpaired: string[] } {
       if (keyOf(n) && !paired.has(n)) unpaired.push(`${at(n)} ${keyOf(n)}`);
       ts.forEachChild(n, visit);
     };
-    // Constants first (a line may use one defined below it).
     const collect = (n: ts.Node): void => {
       if (
         ts.isVariableDeclaration(n) &&
@@ -349,7 +317,6 @@ function reviewPairs(): { pairs: Pair[]; unpaired: string[] } {
       ts.forEachChild(n, collect);
     };
     collect(sf);
-    // Pairs first, so a key inside one isn't counted as unpaired.
     const pairsFirst = (n: ts.Node): void => {
       if (ts.isArrayLiteralExpression(n) && n.elements.length === 2) {
         const [a, b] = n.elements;

@@ -1,22 +1,3 @@
-/**
- * Issue 1225: after a restart, the services that were up come back, and
- * stay back. Root cause on one install: two services recorded as process
- * groups only (no containers on the record) were brought up seconds after
- * the machine started, before the container runtime was ready; their own
- * dev commands need it, so they exited at once, and nothing tried again or
- * said so (every restore line was logged at a level that isn't kept).
- *
- *  - The restore waits for the container runtime whenever this machine has
- *    one, not only when a record lists containers.
- *  - After each project's Up, its services are checked once they settle; one
- *    that died is tried again, and after the last try it is named as failed,
- *    with its reason.
- *  - Results are per service; a failure is logged at warn (kept across a
- *    restart); the bell gets one line: "Brought back N services after the
- *    restart", naming each failure.
- *
- * Invented names only.
- */
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -75,7 +56,6 @@ describe("issue 1225: the wait waits until the runtime answers", () => {
   it("a runtime that doesn't answer yet is not ready, even with no containers running: the wait goes on", async () => {
     let calls = 0;
     const list = containerListingOnceReady({
-      // The runtime answers on the third look.
       dockerNames: async () => (++calls >= 3 ? [] : null),
       bases: async () => new Set<string>(),
     });
@@ -98,7 +78,6 @@ describe("issue 1225: the wait waits until the runtime answers", () => {
   });
 });
 
-/** A restore of `plan` whose Up always exits 0; `downAfter` says what died. */
 function run(
   plan: Map<string, string[]>,
   downAfter: (try_: number, addrs: string[]) => string[],

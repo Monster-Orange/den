@@ -1,9 +1,3 @@
-/**
- * Issue 526: Settings' Hub GitHub rows and the "can't see" list. An org
- * Hub couldn't check says so, with Check again and never a link (even
- * when Hub sends one); Hub's reason is text, never HTML. Org names match
- * whatever their case. Pure; the browser test shows the real page.
- */
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -24,7 +18,6 @@ const fixture = (f: string) =>
     ),
   ) as Record<string, unknown>;
 
-/** The <p> for one org. */
 const rowOf = (html: string, org: string) =>
   html.match(new RegExp(`<p [^>]*data-hubgh-org="${org}"[^]*?</p>`))?.[0] ?? "";
 
@@ -41,7 +34,6 @@ describe("hubGithubHtml (issue 526)", () => {
     expect(row).toContain("data-hubgh-retry");
     expect(row).toContain("[hubgh.retry]");
     expect(row).not.toMatch(/<a |href=/);
-    // The others keep their links.
     expect(rowOf(html, "acme-labs")).toContain("data-hubgh-open");
     expect(rowOf(html, "globex")).toContain("data-hubgh-open");
     expect(rowOf(html, "acme")).not.toContain("data-hubgh-open");

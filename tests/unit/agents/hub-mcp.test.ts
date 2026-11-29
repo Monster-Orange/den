@@ -1,12 +1,3 @@
-/**
- * HUB-1.5: every agent Den launches gets Den Hub's MCP server when hub.url
- * is set. D52: through Den's proxy, with the agent's own Den token; Den
- * says who calls. The install's Hub token is nowhere the agent can read:
- * not argv, its env, its files (its MCP config included), a record, a log
- * or the CLI's output. Without Hub, nothing changes.
- *
- * A real host on a temp socket and a scripted PTY. Invented names only.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as http from "http";
@@ -44,7 +35,6 @@ type Cfg = {
 };
 const cfg = (r: Rig) => JSON.parse(fs.readFileSync(mcpFile(r), "utf-8")) as Cfg;
 
-/** Every file under `dir`. */
 function filesIn(dir: string): string[] {
   const out: string[] = [];
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -54,11 +44,9 @@ function filesIn(dir: string): string[] {
   }
   return out;
 }
-/** D52: what every agent's Hub server is. */
 const PROXY = {
   type: "http",
   url: `${DEN_BASE}/hub/mcp`,
-  // #70: the agent's token read from its file at each connect.
   headersHelper: HUB_HEADERS_HELPER,
 };
 
@@ -76,11 +64,8 @@ async function withHub(): Promise<Rig> {
 describe("an agent's MCP config has Den Hub when hub.url is set", () => {
   it("D52: the hub server is Streamable HTTP at Den's proxy, with the agent's own Den token (from its file) and nothing else", async () => {
     const r = await withHub();
-    // Exactly: no Hub token, no X-Den-* (Den's proxy sets those).
     expect(cfg(r).mcpServers[HUB_SERVER]).toEqual(PROXY);
-    // The session's file has the token the helper reads (SEC-1c's).
     expect(String(actorTokenOf(r.made[0].opts.env))).toMatch(/^den_at_/);
-    // Den's own server is still there, first.
     expect(Object.keys(cfg(r).mcpServers)[0]).not.toBe(HUB_SERVER);
     expect(fs.statSync(mcpFile(r)).mode & 0o077).toBe(0);
   });
@@ -285,7 +270,6 @@ describe("without Hub, nothing changes", () => {
     ).toBe(0);
     expect(Object.keys(cfg(r).mcpServers)).not.toContain(HUB_SERVER);
     expect(r.made[0].args.join(" ")).not.toContain(HUB_PROMPT_LINE);
-    // #247: the approval rule is Hub's; without Hub, it isn't said.
     expect(r.made[0].args.join(" ")).not.toContain("approve it in chat");
   });
 

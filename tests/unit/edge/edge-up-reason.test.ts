@@ -1,12 +1,3 @@
-/**
- * #385 / issue 395: why `edge up` recreated the edge. The running
- * container's spec (as `docker inspect` gives it) against the one Den
- * renders: image (a tag, a digest, or the id a tag now resolves to), each
- * command flag, each port, each mount, the networks. The answer is one
- * line, the CLI's and the page's: started, up to date, or recreated
- * because <field>: <old> → <new>, unreachable for about N s.
- * Pure: no Docker.
- */
 import { describe, expect, it } from "@jest/globals";
 import * as yaml from "yaml";
 import {
@@ -46,7 +37,6 @@ const DIGEST = "sha256:" + "ab".repeat(32);
 const ID_A = "sha256:" + "1".repeat(64);
 const ID_B = "sha256:" + "2".repeat(64);
 
-/** `docker inspect` of an edge running `cfg` as rendered, with overrides. */
 function inspectJson(
   cfg: EdgeConfig,
   over: {

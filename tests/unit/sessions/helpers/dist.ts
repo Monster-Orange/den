@@ -1,8 +1,3 @@
-/**
- * A throwaway distribution (product "acme") for running the real bin/den:
- * den.yml, an org config, two workspaces, and a state dir of its own
- * (ACME_HOME), so nothing touches the developer's ~/.den or ~/.acme.
- */
 import { spawnSync } from "child_process";
 import * as fs from "fs";
 import * as os from "os";
@@ -15,7 +10,6 @@ export interface Dist {
   root: string;
   home: string;
   env: NodeJS.ProcessEnv;
-  /** Run bin/den in the distribution: exit code and the output. */
   den(args: string[], input?: string): { code: number; out: string };
 }
 

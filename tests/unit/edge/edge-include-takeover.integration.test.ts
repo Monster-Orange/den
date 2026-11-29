@@ -147,7 +147,7 @@ afterAll(async () => {
         timeout: 60_000,
       });
     } catch {
-      /* already gone */
+      /* empty */
     }
   for (const s of servers) await new Promise((r) => s.close(() => r(null)));
   if (tmp) fs.rmSync(tmp, { recursive: true, force: true });

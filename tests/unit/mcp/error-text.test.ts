@@ -1,4 +1,3 @@
-/** #63: an MCP tool's error text carries the request id, to find the log line. */
 import { describe, expect, it } from "@jest/globals";
 import { errorText } from "../../../src/ui/mcp/api.js";
 

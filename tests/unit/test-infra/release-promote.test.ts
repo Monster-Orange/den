@@ -1,21 +1,3 @@
-/**
- * Issue 922: a release publishes the exact tree of the dev tag that passed
- * its test bed, never main's HEAD. scripts/release-promote.sh decides
- * whether a commit may be promoted: it is the release's version commit,
- * whose first parent is the dev tag v<version>-dev.<n>, and it changes
- * only the version: Den's version in package.json and the lockfile, the
- * example's pin, and new CHANGELOG lines (its heading's date aside). The
- * dev tag is signed by a key in the allowed-signers file, and its commit
- * has the bed's PASS: its newest commit status `release/bed` (the context
- * is a repo variable) is success, set by a tester the repo variable
- * RELEASE_BED_CREATORS lists. v<version> may tag no other commit, and npm
- * may not have the version yet.
- *
- * A temp git repo, SSH-signed tags, and `gh` and `npm` shims first on
- * PATH: no network. The gh shim answers by commit, with GitHub's whole
- * status list, so the script's own filter is what's tested. Invented
- * names only.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { execFileSync, spawnSync } from "child_process";
 import * as fs from "fs";
@@ -27,11 +9,6 @@ const SCRIPT = path.join(ROOT, "scripts", "release-promote.sh");
 const NAME = "@scope-x/pkg";
 const V = "1.2.3";
 
-// gh api: GitHub's two status endpoints for a commit, in their real
-// shapes. commits/<sha>/status is the combined status: its entries carry
-// no creator. commits/<sha>/statuses is the list, newest first, each with
-// creator.login. From $GH_STATUS_DIR/<sha>.{combined,list}.json (none: no
-// statuses).
 const GH_SHIM = `#!/bin/bash
 [ "$1" = api ] || { echo "gh shim: unexpected gh $*" >&2; exit 2; }
 case "$2" in
@@ -46,8 +23,6 @@ case "$2" in
   *) echo "gh shim: unexpected api $2" >&2; exit 2 ;;
 esac
 `;
-// npm view <name>@<v> version: E404 unless NPM_HAS names the version;
-// NPM_DOWN: npm can't be asked.
 const NPM_SHIM = `#!/bin/bash
 if [ "$1" = view ]; then
   if [ -n "\${NPM_DOWN:-}" ]; then echo "npm error code ECONNRESET" >&2; exit 1; fi
@@ -67,13 +42,10 @@ let otherKey = "";
 const sha: Record<string, string> = {};
 const TESTER = "tester-x";
 
-/** GitHub's status list for `commit`, newest first. */
 function statuses(
   commit: string,
   list: { context: string; state: string; creator?: string }[],
 ): void {
-  // The combined status: one entry per context, and no creator (GitHub's
-  // shape).
   const seen = new Set<string>();
   fs.writeFileSync(
     path.join(statusDir, `${commit}.combined.json`),
@@ -84,7 +56,6 @@ function statuses(
         .map((x) => ({ context: x.context, state: x.state })),
     }),
   );
-  // The list: every status, newest first, each with its creator.
   fs.writeFileSync(
     path.join(statusDir, `${commit}.list.json`),
     JSON.stringify(
@@ -223,7 +194,6 @@ beforeAll(() => {
   fs.writeFileSync(path.join(shims, "npm"), NPM_SHIM, { mode: 0o755 });
   statusDir = path.join(tmp, "statuses");
   fs.mkdirSync(statusDir);
-  // The allowed signer's key, and another key the file doesn't list.
   key = path.join(tmp, "signer");
   otherKey = path.join(tmp, "other");
   for (const k of [key, otherKey])
@@ -251,17 +221,14 @@ beforeAll(() => {
     {
       "src/a.ts": "a\n",
       "CHANGELOG.md": LOG,
-      // The UI kit, at a version npm doesn't have (the release publishes it).
       "packages/den-ui/package.json": KIT_PKG("0.5.0"),
       "packages/den-ui/src/kit.js": "export const kit = 1;\n",
     },
     "base",
   );
-  // The candidate: a tag signed with the allowed key.
   sha.dev = commit(`${V}-dev.1`, { "src/b.ts": "b\n" }, "the candidate");
   signedTag(`v${V}-dev.1`, sha.dev, key);
   statuses(sha.dev, PASS);
-  // The release's version commit on the release branch: versions only.
   git("checkout", "-q", "-b", "rel/1.2.3");
   sha.release = commit(
     V,
@@ -273,7 +240,6 @@ beforeAll(() => {
     },
     "1.2.3",
   );
-  // Version commits that change more than the version, on the same tag.
   const onDev = (name: string, f: () => string) => {
     git("checkout", "-q", "--detach", sha.dev);
     sha[name] = f();
@@ -303,7 +269,6 @@ beforeAll(() => {
   onDev("spaced", () =>
     commit(V, { "src/a b.ts": "x\n" }, "1.2.3 and a spaced file"),
   );
-  // Tags this key file doesn't allow, on candidates of their own.
   git("checkout", "-q", "--detach", sha.base);
   sha.otherDev = commit(
     `3.0.0-dev.1`,
@@ -322,26 +287,20 @@ beforeAll(() => {
   git("tag", "-a", "-m", "items: 4", "v4.0.0-dev.1", sha.plainDev);
   statuses(sha.plainDev, PASS);
   sha.plainRelease = commit("4.0.0", {}, "4.0.0");
-  // A pull request merged to main after the dev tag.
   git("checkout", "-q", "main");
   sha.later = commit(
     `${V}-dev.1`,
     { "src/late.ts": "late\n" },
     "merged after the tag",
   );
-  // A version commit on main's HEAD (not the dev tag's child).
   sha.onMain = commit(V, {}, "1.2.3 on main");
-  // A version commit that also changes code.
   git("checkout", "-q", "--detach", sha.dev);
   sha.sneaky = commit(V, { "src/b.ts": "b changed\n" }, "1.2.3 and a fix");
-  // A child of a lightweight-tagged candidate.
   git("checkout", "-q", "--detach", sha.base);
   sha.light = commit(`2.0.0-dev.1`, { "src/c.ts": "c\n" }, "light candidate");
   git("tag", "v2.0.0-dev.1", sha.light);
   statuses(sha.light, PASS);
   sha.lightRelease = commit("2.0.0", {}, "2.0.0");
-  // An older tested candidate's signed tag, pushed again under a new
-  // version's dev tag name (the tag object still says its own name).
   git("checkout", "-q", "--detach", sha.base);
   sha.old = commit(`1.9.0-dev.4`, { "src/old.ts": "old\n" }, "old candidate");
   signedTag("v1.9.0-dev.4", sha.old, key);
@@ -390,7 +349,6 @@ describe("release-promote.sh (issue 922)", () => {
   });
 
   it("refuses a signed tag pushed again under another name: the tag object's own name must be the dev tag's", () => {
-    // It still verifies: git verify-tag doesn't compare the names.
     expect(() =>
       git(
         "-c",
@@ -495,7 +453,6 @@ describe("release-promote.sh (issue 922)", () => {
     } finally {
       statuses(sha.dev, PASS);
     }
-    // A promotion: its lines and its outputs (GITHUB_OUTPUT) name no login.
     const ok = promote(sha.release, { RELEASE_BED_CREATORS: "tester-x" });
     expect(ok.code).toBe(0);
     expect(ok.text.includes(TESTER)).toBe(false);
@@ -579,11 +536,7 @@ describe("release-promote.sh (issue 922)", () => {
     expect(promote("not-a-commit").code).toBe(2);
   });
 
-  // Issue 1508: a release publishes the kit at its version; next/queue
-  // holding other kit files at that same version means npm's copy would
-  // lack them, and every pull request after fails the kit's rule.
   describe("the UI kit against next/queue (issue 1508)", () => {
-    /** A next/queue branch from the base, with these kit files. */
     const queue = (name: string, files: Record<string, string>) => {
       git("checkout", "-q", "--detach", sha.base);
       commit(`${V}-dev.9`, files, `queue ${name}`);

@@ -1,13 +1,3 @@
-/**
- * 0.4.9: "its pull request merged" (the rotation trigger, den#4) is
- * verified, never matched on text. A command counts as a merge only when
- * one of its parts, after a `cd` or `VAR=value` prefix, is `gh pr merge`
- * itself (not `--help`), and it exited 0. Then `usage` asks
- * `gh pr view <ref> --json state` and marks the record merged only when
- * the answer is MERGED. No gh, or any error: not marked.
- *
- * The real gh never runs: the check is injected.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -145,10 +135,6 @@ describe("usage checks the claim with gh", () => {
     expect(asked).toEqual(["https://github.com/acme/notes/pull/101"]);
   });
 
-  // Issue 1493: these three read no files. The record and its transcript's
-  // stats are handed to agentUsage in memory, so a stalled runner disk
-  // can't push them past the timeout. The MERGED case above keeps the
-  // fixture on disk end to end.
   const memory = async (prState?: PrStateCheck) => {
     const rec = {
       id: "agent-1",

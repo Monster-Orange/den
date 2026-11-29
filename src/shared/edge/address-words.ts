@@ -1,14 +1,3 @@
-/**
- * Issue 455: the words the command line says about Den's address, in each
- * language the UI ships (a test keeps the three even, placeholders too).
- * The page's own words are in the UI catalogs (shell.js "addr.*").
- *
- * Placeholders: {title} the product ("Den"), {cli} its command, {port} the
- * held port, {owner} what holds it ("nginx"), {kind} its kind's word,
- * {name} the container's name or the pid, {address} the address that was
- * just checked, {wanted} the address Den would rather give, {host} that
- * address's name, {what} what answered, {link} a sign-in link.
- */
 import type { UiLanguage } from "../ui-language.js";
 
 export type AddressWord =
@@ -162,7 +151,6 @@ export const ADDRESS_WORDS: Readonly<
   },
 };
 
-/** One line, its placeholders filled. */
 export function addressWord(
   lang: UiLanguage,
   key: AddressWord,

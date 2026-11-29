@@ -54,7 +54,6 @@ describe("autoSecurityTargets", () => {
         beta: { url: "https://beta.shop.example.test/readyz" },
       },
     }),
-    // No local runtime: deployed elsewhere, never an automatic target.
     svc("core", "api", {
       health: { local: { url: "https://api.dev.example.test/health" } },
     }),

@@ -1,15 +1,3 @@
-/**
- * Issue 810: the CLI side of the fixture person.
- *  - `web fixture-person`: setup is Settings' button only (a person's
- *    browser session); the command says so and fails.
- *  - `web fixture-login`: the gate runner (an agent) gets a one-time
- *    sign-in link as the fixture person, on a test install only, with the
- *    fixture person made.
- *  - An agent's own `web login` stays refused, test install or not.
- *  - `config web.test_install=…` is refused: only a person sets the mark,
- *    by hand, in the distribution config.
- * No secret or link code is printed by a failure.
- */
 import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -72,7 +60,6 @@ describe("web fixture-person: setup is the Settings button only", () => {
     async (_n, agent) => {
       if (agent) asAgent();
       const { o, io: i } = io(true);
-      // Port 1: were it to ask the server, the answer would say nothing answers.
       expect(await cmdWebFixturePerson(["--port", "1"], i)).toBe(1);
       expect(o.out).toBe("");
       expect(o.err).toMatch(/Set up test person/);

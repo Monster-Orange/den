@@ -1,19 +1,3 @@
-/**
- * 0.4.45: the two Hub editions Settings › Hub names under
- * Connect, until the install is connected. The distribution says where
- * they are (den.yml `hub_editions`): Den's source names no host.
- *
- *   hub_editions:
- *     teams_host: hub.example.com      # the shared Hub, as plain text
- *     enterprise_domain: example.com   # "a unique subdomain on …"
- *     talk_url: https://example.com/den#enterprise   # "Talk to us"
- *     teams_note: Closed beta, by invite.   # optional, after its line
- *     enterprise_note: Coming.              # optional, after its line
- *
- * Unset, or a value that isn't one: that line isn't shown. A note is the
- * distribution's own words (who runs it, whether it's open), one line of
- * at most 200 characters, with no default; never an email address.
- */
 
 export interface HubEditions {
   teamsHost?: string;
@@ -50,7 +34,6 @@ function httpsUrl(v: unknown): string | undefined {
   }
 }
 
-/** den.yml's `hub_editions`, the values that are good; null: none. */
 export function hubEditions(raw: unknown): HubEditions | null {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
   const r = raw as Record<string, unknown>;
