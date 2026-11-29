@@ -1,7 +1,3 @@
-/**
- * Test Module Scanner
- * Auto-discovers test modules from filesystem
- */
 
 import { listReposWithManifests } from "../manifest/workspace-manifests.js";
 import * as fs from "fs/promises";
@@ -28,7 +24,6 @@ export interface ModuleManifest {
   description?: string;
   icon?: string;
   tags?: string[];
-  /** Declarative launch-time options for perf tests (rendered by the web UI). */
   optionalFields?: PerfOptionalField[];
 }
 
@@ -40,7 +35,6 @@ export interface TestModule {
   path: string;
   testCount: number;
   tags: string[];
-  /** Declarative launch-time options for perf tests; empty for non-perf modules. */
   optionalFields?: PerfOptionalField[];
 }
 
@@ -48,14 +42,9 @@ export class ModuleScanner {
   private rootDir: string;
 
   constructor() {
-    // Den-root anchored (read-only discovery): a cwd default made `den`
-    // invoked outside the repo silently report zero test modules.
     this.rootDir = getDistRoot();
   }
 
-  /**
-   * Scan for test modules in a given pillar
-   */
   async scanModules(pillar: Pillar): Promise<TestModule[]> {
     if (pillar === "journeys") {
       return this.scanJourneyModules();
@@ -81,7 +70,6 @@ export class ModuleScanner {
     );
   }
 
-  /** Suites repos declare under `tests:` in their manifest. */
   private scanRepoSuites(): TestModule[] {
     return listReposWithManifests().flatMap((r) =>
       Object.entries(r.manifest.tests ?? {}).map(([name, suite]) => ({
@@ -96,11 +84,7 @@ export class ModuleScanner {
     );
   }
 
-  /**
-   * Check if directory should be skipped
-   */
   private shouldSkipDirectory(dirName: string): boolean {
-    // Skip directories starting with underscore
     if (dirName.startsWith("_")) {
       return true;
     }
@@ -108,13 +92,6 @@ export class ModuleScanner {
     return (SKIP_TEST_DIRS as readonly string[]).includes(dirName);
   }
 
-  /**
-   * Count test files in directory
-   */
-  /**
-   * Scan registered repos (via discoverRepos) and return their smoke services as modules.
-   * Reads from both config/local/registered-repos.json and .den/ symlinks.
-   */
   private async scanSmokeServices(): Promise<TestModule[]> {
     const modules: TestModule[] = [];
 
@@ -138,12 +115,6 @@ export class ModuleScanner {
     return modules;
   }
 
-  /**
-   * List declared security targets as modules — manifest-driven via
-   * discoverSecurityTargets(), named "<repo>/<service>" like smoke. A
-   * failing discovery degrades to a warned empty list (interactive picker);
-   * the run entrypoint keeps the loud fail-fast posture.
-   */
   private async scanSecurityTargets(): Promise<TestModule[]> {
     try {
       return discoverSecurityTargets().map((target) => ({
@@ -164,15 +135,6 @@ export class ModuleScanner {
     }
   }
 
-  /**
-   * List discovered journey specs as modules — manifest-driven via
-   * discoverJourneySpecs() (one module per journey spec, named
-   * "<repo>/<journey-name>" like smoke's "<repo>/<service>"). No repos
-   * registered naturally yields an empty list; a failing discovery
-   * (missing testDir, invalid spec) degrades to a warned empty list here
-   * because this scanner feeds interactive pickers — the run entrypoint
-   * keeps the loud fail-fast posture.
-   */
   private async scanJourneyModules(): Promise<TestModule[]> {
     try {
       return discoverJourneySpecs().map((discovered) => ({
@@ -194,9 +156,6 @@ export class ModuleScanner {
   }
 
   private async scanPerformanceModules(): Promise<TestModule[]> {
-    // The distribution's own suites (the engine ships none; a distribution
-    // without any has no directory, which is not an error), then the suites
-    // registered repos declare in their manifests.
     const distTestsDir = getPerfTestsRoot(this.rootDir);
     const modules = (await this.pathExists(distTestsDir))
       ? await this.scanFilesystemModules(distTestsDir, "performance")
@@ -229,12 +188,6 @@ export class ModuleScanner {
     return modules;
   }
 
-  /**
-   * Scan discovered repos for synthetic test modules.
-   * Uses workspace-aware discoverRepos() (active workspace when Local Dev is
-   * enabled, registered-repos.json + .den/ otherwise).
-   * Falls back to pillars/browser/tests/ if no repo provides synthetics config.
-   */
   private async scanSyntheticModules(): Promise<TestModule[]> {
     const modules: TestModule[] = [];
     let foundAny = false;
@@ -273,13 +226,11 @@ export class ModuleScanner {
           foundAny = true;
         }
       } catch {
-        // testDir doesn't exist or isn't readable — skip
+        /* empty */
       }
     }
 
-    // Fall back to synthetic/tests/ if no discovered repos provide synthetics config
     if (!foundAny) {
-      // Distribution-owned (Den ships no browser tests of its own).
       const testsDir = path.join(
         this.rootDir,
         "src",
@@ -310,7 +261,7 @@ export class ModuleScanner {
           });
         }
       } catch {
-        // synthetic/tests/ doesn't exist
+        /* empty */
       }
     }
 
@@ -318,9 +269,6 @@ export class ModuleScanner {
     return modules;
   }
 
-  /**
-   * Recursively count .smoke.ts files under a directory
-   */
   private async countSmokeFiles(dirPath: string): Promise<number> {
     let count = 0;
     try {
@@ -335,7 +283,7 @@ export class ModuleScanner {
         }
       }
     } catch {
-      // directory unreadable (e.g. symlink not yet linked)
+      /* empty */
     }
     return count;
   }
@@ -415,8 +363,6 @@ export class ModuleScanner {
     config: PerformanceModuleConfig,
   ): Promise<number> {
     if (typeof config.testMatch !== "string" || config.testMatch.length === 0) {
-      // One module's bad testMatch must not abort discovery of every other
-      // perf module — treat it as "no files found" and move on.
       console.warn(`Invalid performance testMatch for ${dirPath} — skipping`);
       return 0;
     }
@@ -490,20 +436,13 @@ export class ModuleScanner {
     return false;
   }
 
-  /**
-   * Format directory name for display
-   */
   private formatDisplayName(dirName: string): string {
-    // Convert kebab-case or snake_case to Title Case
     return dirName
       .split(/[-_]/)
       .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
       .join(" ");
   }
 
-  /**
-   * Load manifest.yml from module directory
-   */
   private async loadManifest(modulePath: string): Promise<ModuleManifest> {
     const manifestPath = path.join(modulePath, "manifest.yml");
 
@@ -512,31 +451,21 @@ export class ModuleScanner {
       const manifest = yaml.parse(content) as ModuleManifest;
       return manifest || {};
     } catch {
-      // No manifest or parse error - return empty object
       return {};
     }
   }
 
-  /**
-   * Get module description from README or default
-   */
   private async getModuleDescription(modulePath: string): Promise<string> {
-    // Try to read description from .gitkeep or README
     const readmePath = path.join(modulePath, ".gitkeep");
     try {
       const content = await fs.readFile(readmePath, "utf-8");
       const firstLine = content.split("\n")[0];
-      // Remove markdown heading markers
       return firstLine.replace(/^#\s*/, "").trim();
     } catch {
-      // Default descriptions based on common module names
       return this.getDefaultDescription(path.basename(modulePath));
     }
   }
 
-  /**
-   * Get default description for common module names
-   */
   private getDefaultDescription(moduleName: string): string {
     const descriptions: Record<string, string> = {
       auth: "Authentication & sessions",
@@ -550,9 +479,6 @@ export class ModuleScanner {
     );
   }
 
-  /**
-   * Get emoji icon for module
-   */
   getModuleIcon(moduleName: string): string {
     const icons: Record<string, string> = {
       basic: "🔍",
@@ -565,5 +491,4 @@ export class ModuleScanner {
   }
 }
 
-// Export singleton
 export const moduleScanner = new ModuleScanner();

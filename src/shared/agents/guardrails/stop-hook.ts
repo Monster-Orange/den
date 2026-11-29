@@ -1,37 +1,3 @@
-/**
- * Den's Stop hook for Claude Code sessions it launches (den-claude): the
- * hand-back check (handback.ts) on the turn's last message.
- *
- * Hook contract (https://code.claude.com/docs/en/hooks, "Stop input" and
- * "Stop decision control"): JSON on stdin with `last_assistant_message`
- * and `stop_hook_active`. Printing `{"decision":"block","reason":…}` keeps
- * Claude going with the reason; printing nothing lets it stop.
- *
- * A message with the "Hand-back" heading (the template's) gets the whole
- * hand-back check. Any other last message is still what the person reads,
- * so it gets the plain-writing part only: every ID explained (R12).
- * When Claude is already continuing because of a stop hook
- * (stop_hook_active), it lets the turn end, so it never loops. Any error
- * lets the turn end too.
- *
- * `--no-handback` (the server agent, ON-6): it talks with the person and
- * hands no work back, so even a message with the Hand-back heading gets
- * only the plain-writing check.
- *
- * `--known <word>` (repeated): ID-shaped words in the names Den gives
- * (its title, the workspace), say "T2" in "Den T2". They are names, never
- * flagged as bare IDs.
- *
- * Session rotation (den#4): run with `--files <agent files dir> --after
- * <n>`, while a rotation is due (rotation.ts) and handoff.md is missing or
- * fails the handoff check, it blocks once with what to write. Once the
- * handoff passes, the turn ends as usual.
- *
- * Hub's inbox (D41): with `--hub-inbox <Den's proxy to Hub>`, when
- * nothing else blocks, it asks Hub how many comments wait on this agent
- * and blocks once when that went up (hub-inbox.ts). `--inbox-only`: that
- * check alone (a persona without Den's other hooks).
- */
 import { bareIds, checkHandback, looksLikeHandback } from "../handback.js";
 import {
   dueFor,
@@ -43,7 +9,6 @@ import { parseHookArgs, type RotationHookArgs } from "./rotation-hook.js";
 import { INBOX_CACHE_SECONDS, inboxArgs, inboxBlock } from "./hub-inbox.js";
 import { hookCallOf } from "./hook-call.js";
 
-/** A due rotation's block, or "" (no rotation due, or the handoff passes). */
 function rotationBlock(
   input: { session_id?: unknown },
   args: RotationHookArgs,
@@ -69,7 +34,6 @@ function rotationBlock(
   });
 }
 
-/** The `--known <word>` values in the hook's arguments. */
 export function knownArgs(argv: readonly string[]): string[] {
   const out: string[] = [];
   argv.forEach((a, i) => {
@@ -78,7 +42,6 @@ export function knownArgs(argv: readonly string[]): string[] {
   return out;
 }
 
-/** The hook's stdout for one Stop input ("" lets the turn end). */
 export function stopDecision(
   input: unknown,
   rotation?: RotationHookArgs | null,
@@ -99,8 +62,6 @@ export function stopDecision(
   }
   const msg = i.last_assistant_message;
   if (typeof msg !== "string") return "";
-  // A hand-back is checked whole. Any other final message is what the
-  // person reads too, so it gets the plain-writing check: no bare IDs.
   const handback = handbackCheck && looksLikeHandback(msg);
   const problems = handback
     ? checkHandback(msg, known).problems
@@ -120,7 +81,6 @@ export function stopDecision(
   });
 }
 
-/** The whole hook: stdin's JSON and argv in, what to print out ("" = stop). */
 export async function stopHook(
   text: string,
   argv: readonly string[],
@@ -137,11 +97,9 @@ export async function stopHook(
           !argv.includes("--no-handback"),
         );
     if (out) return out;
-    // D41: nothing else to fix: Hub comments waiting on this agent, once.
     const a = inboxArgs(argv);
     return a && input.stop_hook_active !== true
       ? await inbox(
-          // Many turn ends share one answer from Hub (2026-11-22).
           { ...a, cacheSeconds: a.cacheSeconds ?? INBOX_CACHE_SECONDS },
           { call: hookCallOf(argv) },
         )

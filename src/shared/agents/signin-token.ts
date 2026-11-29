@@ -1,31 +1,3 @@
-/**
- * Issue 163 (b): the agents' sign-in when Den runs as the always-on
- * service (LaunchDaemons that outlive a logout).
- *
- * A LaunchDaemon started after a logout can't be assumed to reach the
- * desktop login keychain, and the CLI's interactive sign-in expires on
- * its own. So agents started under the always-on service sign in with
- * the CLI's long-lived token instead (den-claude: `claude setup-token`,
- * read by Claude Code from CLAUDE_CODE_OAUTH_TOKEN).
- *
- *   - The person makes it once, outside Den, and gives it to
- *     `<cli> agents token set` (stdin or a hidden prompt, never argv).
- *   - It is kept in the install's configured secrets store (SEC-0: never a
- *     store of Den's own), under the named ref `secrets.refs.agent_signin_token`.
- *     A distribution's ref wins; without one, a backend that keeps secrets
- *     (1Password, Doppler) gets a new item, and the ref goes into the
- *     person's user.yml, as the saved sudo password does (LK-4).
- *   - Only when an agent starts under the always-on service is it read,
- *     and it goes into that agent's environment only: never argv, a log,
- *     a record, an answer or an error.
- *   - When it was set (not the token) is kept in the state dir, so doctor
- *     and Settings can say how old it is.
- *
- * Which agents get it (agentSignInMode): the web job's plist under mode
- * always carries DEN_AGENT_SIGNIN=token, and the host job file
- * (`sessions-host-job.json`) names mode always, so a start from a terminal
- * gets it too: the agent runs in the daemon's host either way.
- */
 import * as fs from "fs";
 import { writeFileAtomic } from "../atomic-write.js";
 import * as path from "path";
@@ -50,63 +22,33 @@ import {
 import { envKey, product } from "../product.js";
 import { builtinEntry, type CatalogEntry } from "./catalog.js";
 
-/** Claude Code's sign-in data (catalog.ts, issue 338). */
 const CLAUDE_SIGN_IN = builtinEntry("den-claude")!.signIn!;
 
-/** The named ref under `secrets.refs` (Claude Code's token). */
 export const AGENT_TOKEN_REF_NAME = "agent_signin_token";
 
-/**
- * Issue 338: the named ref a runtime's token is kept under. Claude Code's
- * keeps its name; any other runtime with sign-in data has its own
- * (`agent_signin_token_<id>`, "-" as "_"), so one vendor's token never
- * reaches another's agents.
- */
 export function agentTokenRefName(runtimeId: string): string {
   return runtimeId === "den-claude"
     ? AGENT_TOKEN_REF_NAME
     : `${AGENT_TOKEN_REF_NAME}_${runtimeId.replace(/-/g, "_")}`;
 }
 
-/** Set in the always-on jobs' env (install.sh): agents sign in with the token. */
 export const SIGNIN_ENV = "DEN_AGENT_SIGNIN";
 
-/** The host job file `service install` writes (service-command.ts). */
 export const HOST_JOB_FILE = "sessions-host-job.json";
 
-/** When the token was set (never the token): `<stateDir>/<this>`. */
 export const TOKEN_META_FILE = "agent-signin-token.json";
 
-/**
- * Left by `agents token clear` when the ref stays (a ref the config names):
- * the value is gone, so no token is set until the next set.
- */
 export const TOKEN_CLEARED_FILE = "agent-signin-token-cleared.json";
 
-/**
- * agents.signin_token_warn_days: how old a token is before doctor warns.
- * Five weeks before Claude Code's token ends (its catalog lastsDays).
- */
 export const DEFAULT_TOKEN_WARN_DAYS = (CLAUDE_SIGN_IN.lastsDays ?? 365) - 35;
 
-/** How the person makes the token (den-claude's catalog sign-in data). */
 export const TOKEN_MAKE_HINT = CLAUDE_SIGN_IN.command ?? "claude setup-token";
 
-/**
- * Issue 399: where the token comes from, for Settings: the runtime's name
- * and the vendor's own page on its sign-in (catalog signIn.docs), linked
- * instead of a command to run.
- */
 export const TOKEN_RUNTIME = builtinEntry("den-claude")!.name;
 export const TOKEN_DOCS = CLAUDE_SIGN_IN.docs;
 
 export type SignInMode = "token" | "desktop";
 
-/**
- * "token" when agents started now run under the always-on service: this
- * process's env says so (the web job's plist), or the host job file names
- * mode always (a start from a terminal, into the daemon's host).
- */
 export function agentSignInMode(
   env: NodeJS.ProcessEnv,
   stateDir: string,
@@ -124,14 +66,9 @@ export function agentSignInMode(
   }
 }
 
-/**
- * The configured ref, or null. The distribution's own ref wins over one in
- * user.yml.
- */
 export function agentTokenRef(
   cfg: () => SecretsConfig = readSecretsConfig,
   team: () => SecretsConfig["refs"] = () => readDenConfig().secrets?.refs,
-  /** Issue 338: the runtime's ref name (agentTokenRefName). */
   name: string = AGENT_TOKEN_REF_NAME,
 ): SecretRef | null {
   try {
@@ -154,11 +91,6 @@ export function agentTokenRef(
   }
 }
 
-/**
- * Where a token set with no configured ref goes, for a backend that keeps
- * it: a new 1Password item, or a Doppler key. Null for env (process memory
- * only: a daemon never sees it) and none.
- */
 export function newAgentTokenRef(
   backend: SecretsProviderName,
 ): Partial<SecretRef> | null {
@@ -175,7 +107,6 @@ export function newAgentTokenRef(
   }
 }
 
-/** Why a value can't be a token, or null. Never echoes it. */
 export function tokenShapeError(raw: string): string | null {
   const t = raw.trim();
   if (!t) return "no token given";
@@ -185,7 +116,6 @@ export function tokenShapeError(raw: string): string | null {
   return null;
 }
 
-/** Text with every copy of `secret` replaced, and no command line. */
 export function withoutSecret(text: string, secret: string): string {
   const s = String(text)
     .split("\n")
@@ -196,7 +126,6 @@ export function withoutSecret(text: string, secret: string): string {
 
 export interface TokenMeta {
   setAt: string;
-  /** The backend label it went to ("1Password"). */
   store?: string;
 }
 
@@ -222,7 +151,6 @@ function writeTokenMeta(stateDir: string, meta: TokenMeta): void {
   );
 }
 
-/** agents.signin_token_warn_days (user.yml, 330): a permissive default. */
 export function tokenWarnDays(read: () => UserConfig = readUserConfig): number {
   try {
     const v = Number(
@@ -239,31 +167,15 @@ export interface TokenStoreDeps {
   provider?: () => SecretsProvider;
   ref?: () => SecretRef | null;
   status?: () => ReturnType<typeof secretsStatus>;
-  /** Write the new ref to user.yml (default: writeUserConfig). */
   saveRef?: (ref: Partial<SecretRef>) => void;
   stateDir: string;
   now?: () => Date;
-  /**
-   * The save runs inside Den's own running process (Settings). The env
-   * backend keeps the value only in the process that sets it, so anywhere
-   * else (the CLI) it is refused.
-   */
   inDen?: boolean;
-  /**
-   * Issue 339: the named ref (default: agent_signin_token). Each account's
-   * token is its own ref, and so its own item (signin-accounts.ts).
-   */
   refName?: string;
-  /** Issue 339: where a new item goes (default: newAgentTokenRef). */
   fresh?: (backend: SecretsProviderName) => Partial<SecretRef> | null;
-  /**
-   * Issue 339: keep when it was set (default: the meta file, and the
-   * cleared mark removed). Never the token.
-   */
   recordSet?: (meta: TokenMeta) => void;
 }
 
-/** `agents token set` (or any save outside Den's process) with env. */
 export const ENV_SET_OUTSIDE_DEN =
   "with secrets.provider env the token lives only in Den's running process; set it in Settings, or use 1password or doppler";
 
@@ -275,12 +187,6 @@ export class EnvOutsideDenError extends Error {
   }
 }
 
-/**
- * At Den's start, with the env backend: the value Settings kept lived in
- * the process that just ended, so Den's record of it is stale unless the
- * value is in this process's environment (set by whoever started Den).
- * Removes the stale record; true when it did. Never reads the value.
- */
 export function dropStaleEnvTokenRecord(d: {
   stateDir: string;
   env?: NodeJS.ProcessEnv;
@@ -300,12 +206,6 @@ export function dropStaleEnvTokenRecord(d: {
   return true;
 }
 
-/**
- * Save (or replace) the token in the configured store. With no ref and a
- * backend that keeps secrets, it creates the item and then writes the ref
- * to user.yml; a failed save writes nothing. Throws on store errors, never
- * with the token in the message.
- */
 export async function saveAgentToken(
   token: string,
   d: TokenStoreDeps,
@@ -376,20 +276,11 @@ export interface TokenClearDeps extends Omit<
   TokenStoreDeps,
   "saveRef" | "now"
 > {
-  /** The process env (the env backend's value lives there). */
   env?: NodeJS.ProcessEnv;
-  /** user.yml's secrets.refs.agent_signin_token (default: read it). */
   userRef?: () => Partial<SecretRef> | undefined;
-  /** Remove it from user.yml (default: writeUserConfig). */
   dropRef?: () => void;
-  /** Issue 339: the named ref (default: agent_signin_token). */
   refName?: string;
-  /** Issue 339: the item a set would have made (default: newAgentTokenRef). */
   fresh?: (backend: SecretsProviderName) => Partial<SecretRef> | null;
-  /**
-   * Issue 339: Den's record of the set (default: the meta file, and the
-   * cleared mark when the ref stays).
-   */
   record?: {
     has: () => boolean;
     forget: () => void;
@@ -402,21 +293,11 @@ export type TokenClearResult =
   | {
       cleared: true;
       store: string;
-      /** item: Den's own 1Password item; deleted: the field or secret; process: env only. */
       how: "item" | "deleted" | "process";
-      /** The ref Den wrote to user.yml is gone too. */
       refDropped: boolean;
-      /** env: the value was in this process (the web server) and is gone. */
       inProcess?: boolean;
     };
 
-/**
- * `agents token clear`: removes the token the way set stored it. A ref Den
- * made (its own 1Password item, or its Doppler key, written to user.yml)
- * goes with it: the item or secret is deleted and the ref dropped. A ref the
- * config names stays, its field or secret deleted. The env backend only
- * ever had it in this process. Never reads or prints the value.
- */
 export async function clearAgentToken(
   d: TokenClearDeps,
 ): Promise<TokenClearResult> {
@@ -430,8 +311,6 @@ export async function clearAgentToken(
       fs.rmSync(path.join(d.stateDir, TOKEN_META_FILE), { force: true });
     });
   if (st.backend === "env") {
-    // Den's record (the meta file) and, in the web server, the value in its
-    // process: a new CLI process has only the record.
     const env = d.env ?? process.env;
     const key = ref?.key;
     const hadRecord = d.record
@@ -508,7 +387,6 @@ export async function clearAgentToken(
   };
 }
 
-/** The token from the store, or null with why (never the token). */
 export async function readAgentToken(
   d: Omit<TokenStoreDeps, "stateDir" | "saveRef" | "now">,
 ): Promise<{ token: string | null; reason?: string }> {
@@ -529,14 +407,11 @@ export async function readAgentToken(
   }
 }
 
-/** The code a person-facing answer carries when there is no store. */
 export const NO_SECRETS_STORE = "no_secrets_store";
 
-/** Plain words for it: a config gap, not a server error. */
 export const NO_STORE_MESSAGE =
   "this install has no secrets store, so the sign-in token can't be kept: set secrets.provider to 1password or doppler";
 
-/** secrets.provider is none: nothing can keep the token. */
 export class NoSecretsStoreError extends Error {
   readonly code = NO_SECRETS_STORE;
   constructor() {
@@ -545,62 +420,36 @@ export class NoSecretsStoreError extends Error {
   }
 }
 
-/** `agents token status` with no token, not under the always-on service. */
 export const NO_TOKEN_NOT_NEEDED =
   "no sign-in token set; needed only under Keep agents running after logout";
 
-/** The same, on an install with no secrets store: that comes first. */
 export const NO_TOKEN_NO_STORE =
   "no sign-in token set, and this install has no secrets store: set secrets.provider to 1password or doppler first; the token is needed only under Keep agents running after logout";
 
-/** The env backend's value lives in the web server's process only. */
 export const PROCESS_LOCAL_NOTE = "process-local: kept only until Den restarts";
 
 export interface TokenStatus {
-  /** Agents started now sign in with the token (the always-on service). */
   mode: SignInMode;
-  /** A ref is configured (or was created). */
   configured: boolean;
-  /** When it was set (ISO), from the state dir; null when unknown. */
   setAt: string | null;
-  /** Whole days since it was set; null when unknown. */
   ageDays: number | null;
-  /** Older than agents.signin_token_warn_days. */
   old: boolean;
   warnDays: number;
-  /** The store's name people see ("1Password"). */
   store: string;
-  /** Read from the store now (only when asked: doctor). */
   stored?: boolean;
-  /** Why it isn't stored, in plain words (never the token). */
   reason?: string;
-  /** No secrets store (secrets.provider none): nothing can keep it. */
   noStore?: boolean;
-  /**
-   * The env backend: the value lives only in the web server's process, so
-   * Den's record of the set (the meta file) is what status reads.
-   */
   processLocal?: boolean;
-  /**
-   * The store's own credential (1Password's service-account token) is
-   * referenced as `keychain:`, which the always-on service may not reach.
-   */
   credInKeychain?: boolean;
 }
 
-/** What doctor and the sign-in row say when credInKeychain. */
 export const CRED_KEYCHAIN_WARNING =
   "the store's credential is in the login keychain, which the always-on service may not reach; use file: or env: (see docs/always-on-gate.md)";
 
-/**
- * The token's state, for doctor and Settings: from the config and the state
- * dir alone, unless `probe` (then the store is read: doctor).
- */
 export async function agentTokenStatus(
   d: TokenStatusDeps,
 ): Promise<TokenStatus> {
   const out = agentTokenStatusNow(d);
-  // The env backend: Den's record is the truth (agentTokenStatusNow).
   if (out.processLocal) return out;
   const ref = out.configured ? (d.ref ?? (() => agentTokenRef()))() : null;
   if (d.probe && ref) {
@@ -623,15 +472,9 @@ export interface TokenStatusDeps {
   status?: () => ReturnType<typeof secretsStatus>;
   warnDays?: () => number;
   now?: () => Date;
-  /**
-   * Where the store's own credential comes from, as configured
-   * (`secrets.onepassword.token`: keychain:, file: or env:). Read from the
-   * config only; nothing is read from the keychain.
-   */
   credSource?: () => string | undefined;
 }
 
-/** The token's state from the config and the state dir alone (a page view). */
 export function agentTokenStatusNow(d: TokenStatusDeps): TokenStatus {
   const ref = (d.ref ?? (() => agentTokenRef()))();
   const meta = readTokenMeta(d.stateDir);
@@ -680,18 +523,10 @@ export function agentTokenStatusNow(d: TokenStatusDeps): TokenStatus {
   return out;
 }
 
-/**
- * One plain line for doctor, Settings and a start: what the person must
- * know, or null when there is nothing to say (desktop sign-in).
- */
 export function tokenStatusLine(
   st: TokenStatus,
   cli: string,
   localDate: (iso: string) => string = (iso) => iso.slice(0, 10),
-  /**
-   * Issue 338: how this runtime's token is made and kept, when it isn't
-   * Claude Code's (`claude setup-token`, then `<cli> agents token set`).
-   */
   how?: { make: string; set: string },
 ): { status: "ok" | "warn"; text: string } {
   const l = tokenLine(st, cli, localDate, how);
@@ -707,8 +542,6 @@ function tokenLine(
   how?: { make: string; set: string },
 ): { status: "ok" | "warn"; text: string } {
   const fix = `make one with ${how?.make ?? TOKEN_MAKE_HINT}, then ${how?.set ?? `${cli} agents token set`}`;
-  // Not under the always-on service: agents sign in from the desktop login,
-  // so no token is nothing to warn about.
   if ((!st.configured || st.stored === false) && st.mode !== "token")
     return {
       status: "ok",
@@ -738,19 +571,11 @@ function tokenLine(
   };
 }
 
-/** Issue 338: a runtime with no sign-in data, and its agents. */
 export interface NoSignIn {
-  /** The runtime's name for people ("Codex CLI"). */
   name: string;
-  /** Its agents' ids. */
   agents: string[];
 }
 
-/**
- * Issue 338: the agents whose runtime's catalog entry has no sign-in data,
- * by runtime, in catalog order. An id that is no catalog entry (generic,
- * or an entry taken out of the config) is left out: nothing is guessed.
- */
 export function agentsWithoutSignIn(
   records: readonly { id: string; runtime?: string }[],
   entries: readonly Pick<CatalogEntry, "id" | "name" | "signIn">[],
@@ -766,7 +591,6 @@ export function agentsWithoutSignIn(
   return out;
 }
 
-/** Doctor's words for them: plain, one sentence per runtime. */
 export function noSignInText(list: readonly NoSignIn[]): string {
   return list
     .map(

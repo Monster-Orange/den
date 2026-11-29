@@ -1,7 +1,3 @@
-/**
- * JWT Helper
- * Handles JWT token operations
- */
 
 import jwt from "jsonwebtoken";
 
@@ -17,9 +13,6 @@ export interface JWTPayload {
 }
 
 export class JWTHelper {
-  /**
-   * Decode JWT token without verification
-   */
   decode(token: string): JWTPayload {
     try {
       const decoded = jwt.decode(token);
@@ -32,29 +25,21 @@ export class JWTHelper {
     }
   }
 
-  /**
-   * Check if token is expired
-   */
   isExpired(token: string): boolean {
     try {
       const decoded = this.decode(token);
 
       if (!decoded.exp) {
-        // If no expiration, consider it as never expires
         return false;
       }
 
       const now = Math.floor(Date.now() / 1000);
       return decoded.exp < now;
     } catch {
-      // If we can't decode, consider it expired
       return true;
     }
   }
 
-  /**
-   * Get remaining time in seconds
-   */
   getRemainingTime(token: string): number {
     try {
       const decoded = this.decode(token);
@@ -72,20 +57,13 @@ export class JWTHelper {
     }
   }
 
-  /**
-   * Extract claims from token
-   */
   extractClaims(token: string): Record<string, unknown> {
     return this.decode(token);
   }
 
-  /**
-   * Extract roles from token
-   */
   extractRoles(token: string): string[] {
     const decoded = this.decode(token);
 
-    // Try common role claim names
     if (decoded.roles && Array.isArray(decoded.roles)) {
       return decoded.roles;
     }
@@ -108,13 +86,9 @@ export class JWTHelper {
     return [];
   }
 
-  /**
-   * Extract permissions from token
-   */
   extractPermissions(token: string): string[] {
     const decoded = this.decode(token);
 
-    // Try common permission claim names
     if (decoded.permissions && Array.isArray(decoded.permissions)) {
       return decoded.permissions;
     }
@@ -127,7 +101,6 @@ export class JWTHelper {
     }
 
     if (decoded.scope) {
-      // Handle space-separated scopes (common in OAuth)
       if (typeof decoded.scope === "string") {
         return decoded.scope.split(" ");
       }
@@ -139,25 +112,16 @@ export class JWTHelper {
     return [];
   }
 
-  /**
-   * Check if token has specific role
-   */
   hasRole(token: string, role: string): boolean {
     const roles = this.extractRoles(token);
     return roles.includes(role);
   }
 
-  /**
-   * Check if token has specific permission
-   */
   hasPermission(token: string, permission: string): boolean {
     const permissions = this.extractPermissions(token);
     return permissions.includes(permission);
   }
 
-  /**
-   * Get token expiration date
-   */
   getExpirationDate(token: string): Date | null {
     const decoded = this.decode(token);
 
@@ -168,9 +132,6 @@ export class JWTHelper {
     return new Date(decoded.exp * 1000);
   }
 
-  /**
-   * Get token issue date
-   */
   getIssueDate(token: string): Date | null {
     const decoded = this.decode(token);
 
@@ -182,5 +143,4 @@ export class JWTHelper {
   }
 }
 
-// Export singleton instance
 export const jwtHelper = new JWTHelper();

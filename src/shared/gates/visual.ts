@@ -1,17 +1,3 @@
-/**
- * Issue 1527: visual-reference tests go only to a box serving their
- * references' browser build.
- *
- * A test that compares a render against a stored reference (pixels, or
- * measured rects and styles in a committed file) carries VISUAL_TAG in
- * its top comment, naming the record of the browser its references were
- * taken on (VISUAL_ENV_FILE next to them: platform, Chromium build, font
- * widths). A test box may serve another build of the same Playwright (an
- * Apple-silicon box runs the image's arm64 build, natively), where text
- * lands differently. So a run with a tagged test goes only to a box whose
- * browser matches every record it names: the others are skipped, or
- * refused when named, saying how they differ.
- */
 import type { Browser } from "@playwright/test";
 import * as fs from "fs";
 import * as path from "path";
@@ -20,15 +6,11 @@ import { boxEndpointFor, type GateBox } from "./boxes.js";
 
 export const VISUAL_TAG = "@visual-reference";
 
-/** Bytes of a test file read for the tag: its top comment is there. */
 const HEAD_BYTES = 4096;
-/** Files looked at, at most, under a folder a run names. */
 const WALK_CAP = 5000;
 
-/** Whether a test file's text carries the tag. */
 export function hasVisualTag(text: string): boolean {
   // A comment line of its own (` * @visual-reference …`): a mention in
-  // prose or a string isn't the tag.
   return /^[ \t]*\*[ \t]*@visual-reference\b/m.test(text.slice(0, HEAD_BYTES));
 }
 
@@ -42,10 +24,6 @@ export function visualRecordOf(text: string): string | undefined {
   )?.[1];
 }
 
-/**
- * Each tagged file's record (read), or why it has none. `files` are
- * relative to `cwd`; a record's path is from `top`.
- */
 export function visualRecords(
   files: string[],
   cwd: string,
@@ -62,7 +40,6 @@ export function visualRecords(
     if (!seen.has(rec)) seen.set(rec, readVisualEnv(path.join(top, rec)));
     out.push({ file: rec, env: seen.get(rec)! });
   }
-  // One entry per record (or per file that names none).
   return out.filter((x, i) => out.findIndex((y) => y.file === x.file) === i);
 }
 
@@ -81,7 +58,6 @@ function readHead(file: string): string {
 
 const TEST_FILE = /\.(test|spec)\.[cm]?[jt]sx?$/;
 
-/** Tagged test files under `dir` (node_modules and dot folders skipped). */
 function taggedUnder(dir: string, out: string[], seen: { n: number }): void {
   let names: fs.Dirent[];
   try {
@@ -101,11 +77,6 @@ function taggedUnder(dir: string, out: string[], seen: { n: number }): void {
   }
 }
 
-/**
- * The tagged test files a run takes: each argument that is a test file
- * with the tag, or a folder holding some; with `allTests`, every tagged
- * test under `top` (the repo). Paths relative to `cwd`.
- */
 export function visualFilesInRun(
   cwd: string,
   args: string[],
@@ -131,11 +102,6 @@ export function visualFilesInRun(
   return [...new Set(out)].map((p) => path.relative(cwd, p) || p);
 }
 
-/**
- * The Chromium build the run's pinned Playwright installs (its
- * playwright-core's browsers.json), the nearest at or above `cwd`;
- * undefined when none is installed.
- */
 export function pinnedChromium(cwd: string): string | undefined {
   for (let d = path.resolve(cwd); ; d = path.dirname(d)) {
     try {
@@ -148,30 +114,20 @@ export function pinnedChromium(cwd: string): string | undefined {
       const v = j.browsers?.find((b) => b.name === "chromium")?.browserVersion;
       if (typeof v === "string" && /^[\d.]{1,40}$/.test(v)) return v;
     } catch {
-      // Not here: look higher.
+      /* empty */
     }
     if (path.dirname(d) === d) return undefined;
   }
 }
 
-/**
- * The browser a set of references was taken on, or a box serves: where
- * text lands. Kept next to the references (`visual-env.json`, written by
- * the test's capture), and read from a box through its Playwright server.
- */
 export interface VisualEnv {
-  /** `linux/amd64`, `linux/arm64`: Chromium's UA says x86_64 on both. */
   platform: string;
-  /** `browser.version()`, like 149.0.7827.55. */
   chromium: string;
-  /** Each face's width of one fixed line, px to 3 places. */
   fonts: Record<string, number>;
 }
 
-/** The record's name, in the folder of the references it describes. */
 export const VISUAL_ENV_FILE = "visual-env.json";
 
-/** System faces measured: the generic families and the kit's stacks. */
 const FAMILIES = [
   "sans-serif",
   "serif",
@@ -183,11 +139,6 @@ const FACES = FAMILIES.flatMap((f) =>
   ["400", "500"].map((w) => `${w} 14px ${f}`),
 );
 
-/**
- * In a secure page (userAgentData needs one): the platform, from the
- * architecture and bitness, and each face's width of one line laid out
- * in a hidden span. A string, so this file needs no DOM types.
- */
 const ENV_SCRIPT = `(async () => {
   const h = navigator.userAgentData
     ? await navigator.userAgentData.getHighEntropyValues(["architecture", "bitness"])
@@ -212,11 +163,6 @@ const ENV_SCRIPT = `(async () => {
   return { platform: (os || "unknown") + "/" + arch, fonts };
 })()`;
 
-/**
- * A browser's VisualEnv, in a page of its own: a stub served at an https
- * address by the page's own route (nothing goes out), so userAgentData is
- * there. The tests' capture writes it; the gate reads boxes with it.
- */
 export async function visualEnvOf(browser: Browser): Promise<VisualEnv> {
   const page = await browser.newPage();
   try {
@@ -235,7 +181,6 @@ export async function visualEnvOf(browser: Browser): Promise<VisualEnv> {
   }
 }
 
-/** Writes the record next to the references (capture mode). */
 export function writeVisualEnv(dir: string, env: VisualEnv): void {
   writeFileAtomic(
     path.join(dir, VISUAL_ENV_FILE),
@@ -243,7 +188,6 @@ export function writeVisualEnv(dir: string, env: VisualEnv): void {
   );
 }
 
-/** A record, if the file holds one; else why not. */
 export function readVisualEnv(file: string): VisualEnv | string {
   let v: unknown;
   try {
@@ -263,11 +207,6 @@ export function readVisualEnv(file: string): VisualEnv | string {
   return { platform: r.platform, chromium: r.chromium, fonts: r.fonts };
 }
 
-/**
- * How a box's browser differs from the references' record, in words, or
- * "" when it is the same: platform, build, and every recorded face's
- * width. A face the box doesn't report differs.
- */
 export function envMismatch(want: VisualEnv, got: VisualEnv): string {
   if (got.platform !== want.platform)
     return `is ${got.platform}; the references were taken on ${want.platform}`;
@@ -283,11 +222,6 @@ export function envMismatch(want: VisualEnv, got: VisualEnv): string {
 
 export type BrowserRead = (ws: string, timeoutMs: number) => Promise<VisualEnv>;
 
-/**
- * `p`, or a rejection "no answer in N s" once `ms` pass: one deadline on
- * the whole read (connect, page, probe), so a box that connects and then
- * stalls never holds a gate run.
- */
 export function withDeadline<T>(p: Promise<T>, ms: number): Promise<T> {
   let timer: NodeJS.Timeout | undefined;
   const late = new Promise<never>((_, reject) => {
@@ -299,7 +233,6 @@ export function withDeadline<T>(p: Promise<T>, ms: number): Promise<T> {
   return Promise.race([p, late]).finally(() => clearTimeout(timer));
 }
 
-/** One connect to the box's server, and its VisualEnv. */
 export const realBrowserRead: BrowserRead = async (ws, timeoutMs) => {
   const { chromium } = await import("@playwright/test");
   let browser: Browser | undefined;
@@ -310,20 +243,16 @@ export const realBrowserRead: BrowserRead = async (ws, timeoutMs) => {
   try {
     return await withDeadline(read, timeoutMs);
   } finally {
-    // Also after a timeout: a stalled connection is closed now, and one
-    // that connects late is closed when it does.
     const close = () => browser?.close().catch(() => undefined);
     void read.then(close, close);
     await close();
   }
 };
 
-/** A box's last read, kept for gate status. */
 export interface BoxBrowserState {
   platform?: string;
   chromium?: string;
   fonts?: Record<string, number>;
-  /** Why it couldn't be read, when it couldn't. */
   error?: string;
   at: string;
 }
@@ -345,21 +274,13 @@ export function readBoxBrowsers(dir: string): Record<string, BoxBrowserState> {
 
 const oneLine = (s: string) => s.replace(/\s+/g, " ").trim().slice(0, 200);
 
-/** Which boxes may take a visual run, and why each other one can't. */
 export interface VisualFit {
   fit: string[];
   unfit: { name: string; why: string }[];
 }
 
-/**
- * Reads each box's VisualEnv (one connect each, in parallel), keeps the
- * reads for gate status, and says which match every record the run's
- * tagged tests name. A box with no server for the run's Playwright, or
- * whose browser can't be read, is unfit: never assumed to match.
- */
 export async function visualFit(o: {
   boxes: GateBox[];
-  /** Each tagged test's record, or why it has none. */
   records: { file: string; env: VisualEnv | string }[];
   pwVersion: string | undefined;
   read: BrowserRead;
@@ -387,7 +308,6 @@ export async function visualFit(o: {
           why: `box ${b.name} serves no Playwright of this run's version`,
         };
       try {
-        // Any read, the real one or not, gets the one deadline.
         return {
           b,
           got: await withDeadline(o.read(ws, o.timeoutMs), o.timeoutMs),
@@ -408,7 +328,7 @@ export async function visualFit(o: {
       JSON.stringify(kept, null, 2) + "\n",
     );
   } catch {
-    // Status only: the routing below doesn't need it.
+    /* empty */
   }
   for (const r of reads) {
     const name = r.b.name;

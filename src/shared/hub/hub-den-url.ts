@@ -1,19 +1,3 @@
-/**
- * Issue 869: after every change of this install's address (a person's
- * save, a held write's Allow, the one-time migration writing or
- * correcting it), Den tells the connected Hub with its install token:
- * PUT <hub>/api/installs/self/den-url {url}.
- *
- *   200          Hub took it ({changed: true}) or had it ({changed: false})
- *   400/401/403  Hub refused: recorded in the activity trail, and shown on
- *                Settings › Hub until a later tell goes through
- *   404          an older Hub with no such route: skipped quietly, with an
- *                activity row
- *   no answer    recorded in the activity trail
- *
- * The address save never fails because of Hub: this never throws, and
- * callers don't wait on it.
- */
 import * as fs from "fs";
 import * as path from "path";
 import { auditConfig } from "../config-audit.js";
@@ -30,21 +14,16 @@ export type DenUrlOutcome =
   | "not_connected";
 
 export interface DenUrlTell {
-  /** ISO time it was told. */
   at: string;
   url: string;
   outcome: DenUrlOutcome;
-  /** Hub's HTTP status, when it answered one. */
   status?: number;
-  /** Hub's words for a refusal, or why it didn't answer. */
   error?: string;
   hub?: string;
 }
 
 export interface DenUrlTellDeps {
-  /** The connected Hub's address and install token; null: none. */
   hub: () => Promise<{ url: string; token: string } | null>;
-  /** PUT /api/installs/self/den-url; throws HubCallError on a refusal. */
   put: (hubUrl: string, token: string, denUrl: string) => Promise<unknown>;
   stateDir: string;
   now?: () => Date;
@@ -116,7 +95,6 @@ export function denUrlTellPath(stateDir: string): string {
   return path.join(stateDir, DEN_URL_TELL_FILE);
 }
 
-/** The last tell, or null (none, or unreadable). */
 export function readDenUrlTell(stateDir: string): DenUrlTell | null {
   try {
     const v = JSON.parse(
@@ -130,7 +108,6 @@ export function readDenUrlTell(stateDir: string): DenUrlTell | null {
   }
 }
 
-/** What Settings › Hub shows: a refusal only (400, 401, 403). */
 export function denUrlTellProblem(t: DenUrlTell | null): DenUrlTell | null {
   return t && t.outcome === "refused" ? t : null;
 }
@@ -155,7 +132,6 @@ function errInfo(e: unknown): { status?: number; message: string } {
   };
 }
 
-/** Tell Hub `denUrl`; records what came of it. Never throws. */
 export async function tellHubDenUrl(
   denUrl: string,
   d: DenUrlTellDeps,
@@ -225,7 +201,7 @@ export async function tellHubDenUrl(
       { mode: 0o600 },
     );
   } catch {
-    /* best effort: the activity trail has it */
+    /* empty */
   }
   return tell;
 }

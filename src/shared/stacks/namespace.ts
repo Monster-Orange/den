@@ -1,21 +1,3 @@
-/**
- * A workspace's stack namespace: the suffix its stacks' Compose projects run
- * under (`<stack>-<namespace>`), and so the names of their containers,
- * volumes and networks.
- *
- * By default it is the workspace's own name (`default`: `main`, see
- * stackWorkspace). A workspace can set `stack_namespace` to opt out: several
- * workspaces may then share one namespace, and a stack keeps its data when
- * its repo moves between workspaces. First match wins:
- *
- *   1. `stack_namespace:` on the workspace in workspaces.yml (per machine)
- *   2. `stack_namespace:` on the same-named blueprint workspace
- *   3. stackWorkspace(name)
- *
- * Every stack code path turns a den workspace into its suffix through
- * resolveStackWorkspaces (status.ts), which calls this; DEN_STACK_WORKSPACE
- * still wins there, for one process.
- */
 import {
   checkStackNamespace,
   readBlueprintStackNamespaces,
@@ -27,45 +9,34 @@ import { cachedRead } from "../read-cache.js";
 import type { WorkspacesFile } from "../types/index.js";
 import { stackWorkspace } from "./render.js";
 
-/** Which step gave the namespace. */
 export type StackNamespaceSource = "workspace" | "blueprint" | "default";
 
 export interface StackNamespace {
   workspace: string;
-  /** The Compose project suffix. */
   namespace: string;
   source: StackNamespaceSource;
-  /** What it would be with no `stack_namespace` anywhere. */
   defaultNamespace: string;
-  /** workspaces.yml overriding a different blueprint value, as a sentence. */
   warnings: string[];
 }
 
 export interface StackNamespaceContext {
   file: Pick<WorkspacesFile, "workspaces">;
-  /** Blueprint `stack_namespace` by workspace name. */
   blueprint: Record<string, string>;
 }
 
-/**
- * workspaces.yml and the blueprint's namespaces, as they are now. A
- * workspaces file that cannot be read sets no namespace (its other readers
- * report it), and so does an unreadable org config; a bad
- * `stack_namespace` value still throws.
- */
 export function readStackNamespaceContext(): StackNamespaceContext {
   return cachedRead("stack-namespace-context", () => {
     let file: StackNamespaceContext["file"] = { workspaces: {} };
     try {
       file = readWorkspacesFile() ?? file;
     } catch {
-      /* unreadable: no workspace sets one */
+      /* empty */
     }
     let config: DenConfig | null = null;
     try {
       config = readDenConfig();
     } catch {
-      /* unreadable: no blueprint sets one */
+      /* empty */
     }
     return {
       file,
@@ -74,11 +45,6 @@ export function readStackNamespaceContext(): StackNamespaceContext {
   });
 }
 
-/**
- * Resolve one workspace's stack namespace. A malformed `stack_namespace`
- * (workspaces.yml or blueprint) throws, naming the key: falling back to
- * another name would run the stacks against other volumes.
- */
 export function resolveStackNamespace(
   name: string,
   ctx: StackNamespaceContext = readStackNamespaceContext(),
@@ -120,24 +86,16 @@ export function resolveStackNamespace(
   };
 }
 
-/** One workspace's namespace as the lists show it: resolved, or the error. */
 export interface StackNamespaceRow {
   workspace: string;
-  /** The resolved namespace; null when its config is invalid. */
   stack_namespace: string | null;
   source: StackNamespaceSource | null;
-  /** The suffix with no `stack_namespace` anywhere. */
   default: string;
-  /** True when the namespace is not the default suffix. */
   differs: boolean;
   warnings: string[];
   error?: string;
 }
 
-/**
- * Every named workspace's stack namespace, for `workspace list` and
- * `/api/workspaces`. A bad value is that row's error, never the list's.
- */
 export function stackNamespaceRows(
   names: string[],
   ctx?: StackNamespaceContext,

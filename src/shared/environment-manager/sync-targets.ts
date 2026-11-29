@@ -1,14 +1,6 @@
-/**
- * Which repos a sync may touch. Sync discards local changes (`git restore .`)
- * and fast-forwards, so it runs on managed clones only: never on a
- * dev-managed checkout, the engineer's own, which Den never modifies. That
- * holds even when a managed entry somewhere resolves to the same path as a
- * dev-managed one (or to a directory holding or inside one).
- */
 import * as path from "path";
 import type { ResolvedService, WorkspacesFile } from "../types/index.js";
 
-/** Every workspace's dev-managed checkout paths, resolved. */
 export function devManagedPaths(wsFile: WorkspacesFile): Set<string> {
   const out = new Set<string>();
   for (const ws of Object.values(wsFile.workspaces ?? {}))
@@ -24,7 +16,6 @@ function overlaps(a: string, b: string): boolean {
 
 export interface SyncSelection {
   targets: ResolvedService[];
-  /** Repos left alone, with why (reported, never silently skipped). */
   refused: { repoName: string; reason: string }[];
 }
 

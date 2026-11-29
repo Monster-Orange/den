@@ -1,31 +1,3 @@
-/**
- * den#49: an artifact's version as files, to and from Hub, in parts.
- *
- * One module for `<cli> hub put` / `<cli> hub pull` and the MCP tools
- * hub_put / hub_pull: the same steps, the same checks. Every call goes
- * through Den's proxy to Hub (`<Den>/hub/...`, hub-proxy-routes.ts) with
- * the agent's own Den token; Den attaches the install's Hub token. Nothing
- * here reads, holds or prints a Hub token.
- *
- * Hub's routes (its artifact pull/put API):
- *   GET  /api/artifacts/:slug/versions/:n|latest
- *        → { slug, kind, n, entry, note, files: [{path, sha256, size, type,
- *            caption?}], limits: { file_bytes, bundle_bytes, files } }
- *   GET  /api/artifacts/:slug/versions/:n/files/:sha256 → the bytes
- *   POST /api/artifacts/:slug/versions { base, note, entry, files }
- *        → 201 { draft, missing: [sha256], expires_at }; 409 { error, latest }
- *          when base isn't the latest
- *   PUT  /api/artifacts/:slug/drafts/:draft/files/:sha256 → 204 (422 when
- *        the bytes don't match, 413 over a limit)
- *   POST /api/artifacts/:slug/drafts/:draft/commit → 201 { n, pointer, url };
- *        409 { error, latest } when the artifact moved or a file is missing
- *
- * Put: Hub's limits are checked first (from the latest version), then a
- * draft lists every file; only the files Hub lacks are sent, four at a time;
- * commit makes ONE new version. Pull: every path is checked before anything
- * is written (relative, no "..", no absolute path), and every file's sha256
- * and size are checked before it is written.
- */
 import { createHash } from "crypto";
 import * as fs from "fs";
 import * as path from "path";
@@ -33,22 +5,16 @@ import { product } from "../product.js";
 
 type Fetch = (url: string, init: RequestInit) => Promise<Response>;
 
-/** How these calls reach Hub: Den's base URL and the agent's own Den token. */
 export interface HubVia {
-  /** Den's web address as the agent reaches it (no /hub). */
   denBase: string;
-  /** The agent's own Den token (never a Hub token). */
   token: string;
   fetch?: Fetch;
-  /** Files sent or fetched at once (4). */
   parallel?: number;
 }
 
-/** A refusal or failure, in words for the agent or person. */
 export class HubFilesError extends Error {
   constructor(
     message: string,
-    /** Hub's latest version, when the put's base moved. */
     readonly latest?: number,
   ) {
     super(message);
@@ -57,23 +23,16 @@ export class HubFilesError extends Error {
 
 const SHA = /^[0-9a-f]{64}$/;
 const SLUG = /^[A-Za-z0-9][A-Za-z0-9._~-]{0,199}$/;
-/** The captions file in a put's folder: { "<path>": "<caption>" }. */
 export const CAPTIONS_FILE = "captions.json";
-/** A one-page mock is index.html, as Hub keeps it. */
 const PAGE_FILE = "index.html";
 const PARALLEL = 4;
 
-/** A one-line, bounded, printable piece of Hub's (or Den's) answer. */
 export const oneLine = (s: string): string =>
   s
     .replace(/[^\x20-\x7e]+/g, " ")
     .trim()
     .slice(0, 400);
 
-/**
- * `hub:<slug>`, `hub:<slug>@v3`, `hub:<slug>@latest` (or the same without
- * `hub:`). Null when it isn't one.
- */
 export function parseHubRef(
   ref: string,
 ): { slug: string; version: string | null } | null {
@@ -85,10 +44,6 @@ export function parseHubRef(
   return { slug: m[1], version: v ? v.replace(/^v/, "") : null };
 }
 
-/**
- * Whether a path from Hub may be written under a folder: relative, plain
- * segments only (no "", ".", ".."), no backslash, drive letter or NUL.
- */
 export function safeRelPath(p: unknown): p is string {
   if (typeof p !== "string" || !p || p.length > 400) return false;
   if (/[\\\0]/.test(p) || p.startsWith("/") || /^[A-Za-z]:/.test(p))
@@ -98,7 +53,6 @@ export function safeRelPath(p: unknown): p is string {
 
 const sha256 = (b: Buffer) => createHash("sha256").update(b).digest("hex");
 
-/** One call to Hub through Den's proxy; throws HubFilesError unless 2xx. */
 export async function hubSend(
   via: HubVia,
   method: string,
@@ -131,7 +85,7 @@ export async function hubSend(
   try {
     said = JSON.parse(text) as typeof said;
   } catch {
-    /* not JSON: its text is the error */
+    /* empty */
   }
   const words =
     typeof said.error === "string" ? said.error : text.slice(0, 300);
@@ -143,7 +97,6 @@ export async function hubSend(
   );
 }
 
-/** Run `job` over `items`, `n` at a time; the first failure stops the rest. */
 async function inParallel<T>(
   items: readonly T[],
   n: number,
@@ -205,7 +158,6 @@ interface LocalFile {
   caption?: string;
 }
 
-/** The files a put sends: a folder's (dot files and captions.json left out), or one file. */
 function localFiles(src: string): LocalFile[] {
   let st: fs.Stats;
   try {
@@ -219,7 +171,6 @@ function localFiles(src: string): LocalFile[] {
   };
   if (st.isFile()) {
     const name = path.basename(src);
-    // A one-page mock stays one (Hub keeps it as index.html).
     return [hashed(/\.html?$/i.test(name) ? PAGE_FILE : name, src)];
   }
   if (!st.isDirectory())
@@ -268,13 +219,10 @@ function localFiles(src: string): LocalFile[] {
 }
 
 export interface PutAsk {
-  /** A folder, or one file. */
   src: string;
   slug: string;
   note?: string;
-  /** The bundle's page it opens on (a mock of several files). */
   entry?: string;
-  /** The version this change was made on; default Hub's latest. */
   base?: number;
 }
 
@@ -287,7 +235,6 @@ export interface PutResult {
   bytes: number;
 }
 
-/** `hub put`: one new version of `slug` from `src`, sent in parts. */
 export async function hubPut(
   ask: PutAsk,
   via: HubVia,
@@ -406,7 +353,6 @@ export async function hubPut(
 
 export interface PullAsk {
   slug: string;
-  /** A version number, or "latest". */
   version: string;
   dir: string;
 }
@@ -428,7 +374,6 @@ interface HubFile {
   caption?: string;
 }
 
-/** `hub pull`: a version's files into `dir`, each checked against its sha256. */
 export async function hubPull(ask: PullAsk, via: HubVia): Promise<PullResult> {
   const v = await getVersion(via, ask.slug, ask.version);
   const n = Number(v.n);
@@ -436,7 +381,6 @@ export async function hubPull(ask: PullAsk, via: HubVia): Promise<PullResult> {
     throw new HubFilesError("Hub's answer has no version number");
   if (!Array.isArray(v.files))
     throw new HubFilesError("Hub's answer has no file list");
-  // Every path is checked before anything is fetched or written.
   const files: HubFile[] = [];
   const seen = new Set<string>();
   for (const raw of v.files as Record<string, unknown>[]) {

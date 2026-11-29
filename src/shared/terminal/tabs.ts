@@ -9,14 +9,6 @@ export interface OpenTabOptions {
   cwd: string;
   label?: string;
   terminalApp?: TerminalApp;
-  /**
-   * Variables to export in the tab before running `cmd`. A tab is a fresh
-   * login shell, so den-resolved values (the org config's service_env) are only
-   * present if we put them there — without them a consumer repo silently falls
-   * back to its `../<repo>` sibling default and fails in a nested checkout.
-   *
-   * Keep this to non-secret values: it lands in the tab's shell history.
-   */
   env?: Record<string, string>;
 }
 

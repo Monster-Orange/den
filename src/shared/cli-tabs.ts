@@ -46,7 +46,7 @@ function readTabsFile(filePath: string): Map<string, CliTabRecord> {
       map.set(item.address, toRecord(item));
     }
   } catch {
-    // Corrupt sidecar: leave the in-memory map empty.
+    /* empty */
   }
   return map;
 }
@@ -122,8 +122,7 @@ export function cleanupStaleTabs(): void {
         changed = true;
       }
     } catch {
-      // Automation may be denied while a tab still exists. Keep the record so a
-      // later `den down` can retry closing it.
+      /* empty */
     }
   }
   if (changed) writeTabsFile(filePath, _tabRegistry);

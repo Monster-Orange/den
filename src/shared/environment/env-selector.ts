@@ -1,7 +1,3 @@
-/**
- * Environment Selector
- * Loads and validates environment configurations
- */
 
 import { readFile } from "fs/promises";
 import { resolve, join } from "path";
@@ -15,11 +11,7 @@ export class EnvironmentSelector {
     this.configDir = resolve(configDir);
   }
 
-  /**
-   * Load environment configuration
-   */
   async loadEnvironment(env: Environment): Promise<EnvironmentConfig> {
-    // Check cache first
     if (this.cache.has(env)) {
       return this.cache.get(env)!;
     }
@@ -30,10 +22,8 @@ export class EnvironmentSelector {
       const content = await readFile(configPath, "utf-8");
       const config: EnvironmentConfig = JSON.parse(content);
 
-      // Validate config
       this.validateConfig(config, env);
 
-      // Cache and return
       this.cache.set(env, config);
       return config;
     } catch (error) {
@@ -50,9 +40,6 @@ export class EnvironmentSelector {
     }
   }
 
-  /**
-   * Get list of available environments
-   */
   async getAvailableEnvironments(): Promise<Environment[]> {
     const { readdir } = await import("fs/promises");
     const preferredOrder: Environment[] = [
@@ -72,7 +59,6 @@ export class EnvironmentSelector {
         .map((f) => f.replace(".json", "") as Environment)
         .filter((e) => preferredOrder.includes(e));
 
-      // Sort by preferred order
       return available.sort(
         (a, b) => preferredOrder.indexOf(a) - preferredOrder.indexOf(b),
       );
@@ -81,9 +67,6 @@ export class EnvironmentSelector {
     }
   }
 
-  /**
-   * Check if environment exists
-   */
   async environmentExists(env: Environment): Promise<boolean> {
     const { access } = await import("fs/promises");
     const configPath = join(this.configDir, `${env}.json`);
@@ -95,9 +78,6 @@ export class EnvironmentSelector {
     }
   }
 
-  /**
-   * Validate environment configuration
-   */
   private validateConfig(config: EnvironmentConfig, env: Environment): void {
     if (!config.name) {
       throw new Error(`Invalid config for ${env}: missing "name" field`);
@@ -149,13 +129,9 @@ export class EnvironmentSelector {
     }
   }
 
-  /**
-   * Clear cache
-   */
   clearCache(): void {
     this.cache.clear();
   }
 }
 
-// Export singleton instance
 export const envSelector = new EnvironmentSelector();

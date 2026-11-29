@@ -1,23 +1,3 @@
-/**
- * 0.4.40 comment delivery, the loop (MENTION-DELIVERY-API §3, §4, §4b).
- *
- * Takes deliveries from Hub (the stream, else the list), de-dups them by
- * id, and hands each to its agent:
- * - no such agent here: ack `refused`;
- * - stopped: ack `queued`; it goes in when the agent next runs;
- * - mid-turn: kept until the turn ends;
- * - issue 701: whatever holds it, Hub hears `queued` with the reason in
- *   plain words, once per reason (kept across a restart);
- * - waiting for its person: typed into its session (the same path as a
- *   keystroke from the pane), then ack `delivered` and `working`.
- * Issue 334: a web app's relayed message (EMBED_PREFIX) takes the same
- * path, never acked: typed only when the agent is idle, never mid-turn.
- * While the turn that took it runs: `working` again every heartbeat. When
- * the turn ends: `done`. When the agent stops first: `failed`.
- *
- * Hub and the agents are injected (tests use fakes); no timers of its own
- * but the ones `deps` gives.
- */
 import type { JournalEntry } from "./hub-delivery-journal.js";
 import { redactSecrets } from "../redact.js";
 import {
@@ -46,45 +26,26 @@ import {
   type SeenDeliveries,
 } from "./hub-delivery.js";
 
-/** P0-D2: the most early approvals kept while Den learns its person. */
 const EARLY_MAX = 500;
 
 export type AgentState = "missing" | "stopped" | "busy" | "idle";
 
 export interface DeliveryHub {
-  /** The stream's body as text chunks, from `lastId`; throws when it can't open. */
   stream(lastId: string | null, signal: AbortSignal): AsyncIterable<string>;
   list(after: string | null): Promise<unknown[]>;
   ack(id: string, body: Record<string, unknown>): Promise<void>;
 }
 
 export interface DeliveryAgents {
-  /** busy: mid-turn, or Den can't tell (never typed into then). */
   state(agent: string): Promise<AgentState>;
-  /** Type `text` into the agent's session, then Enter. False when it couldn't. */
   type(agent: string, text: string): Promise<boolean>;
-  /**
-   * Issue 664: whether the last state() found the agent's turn over but
-   * its input prompt not shown (so "busy"): what waits says why.
-   */
   notAtPrompt?(agent: string): boolean;
-  /**
-   * Issue 701: why a busy agent holds its deliveries (a dialog on its
-   * screen, a held Allow, a pause), or null: mid-turn.
-   */
   why?(agent: string): Promise<HeldCode | null>;
-  /**
-   * Issue 750: whether the agent's Hub tools loaded at its last start:
-   * false when its Hub MCP connect failed since (it can't answer in Hub);
-   * null when Den doesn't know. Hub's deliveries wait for it while false.
-   */
   hubTools?(agent: string): boolean | null;
 }
 
-/** Issue 664: why an agent's held text waits, when Den knows. */
 export type HeldWhy = "not_at_prompt";
 
-/** Issue 701: every reason a delivery waits. */
 export const HELD_CODES = [
   "busy",
   "not_at_prompt",
@@ -95,14 +56,11 @@ export const HELD_CODES = [
   "stopped",
   "owner",
   "unread",
-  // Issue 1311: its person's unsent draft is on its input line.
   "draft",
-  // Issue 750: its Hub tools failed to load; Hub hears hub_tools_unavailable.
   "hub_tools",
 ] as const;
 export type HeldCode = (typeof HELD_CODES)[number];
 
-/** Issue 701: Hub's words for each reason (it shows them on the comment). */
 export const HELD_WORDS: Record<HeldCode, string> = {
   busy: "the agent is busy with a turn",
   not_at_prompt:
@@ -119,150 +77,65 @@ export const HELD_WORDS: Record<HeldCode, string> = {
   hub_tools: "its Hub tools didn't load; typed once it restarts",
 };
 
-/**
- * Issue 701: the reasons on Den's other acks. Hub frames every reason
- * itself ("Waiting at <install>: …", "Picked up by <install>: …"): plain
- * lowercase words, no status word in front.
- */
 export const ACK_WORDS = {
   missing: "this install has no agent with that id",
   stopped: "the agent stopped before it finished",
   noAnswer: "typed in; no answer yet",
 } as const;
 
-/** Issue 701: a time limit ran out (never a real value). */
 const LATE = Symbol("late");
 
 export interface DeliveryLoopDeps {
   hub: DeliveryHub;
   agents: DeliveryAgents;
-  /**
-   * Issue 750: whether Hub lists `deliveries.ack_held` (whoami features):
-   * a delivery held for an agent without Hub tools is acked `held`, else
-   * `queued`, with reason hub_tools_unavailable.
-   */
   ackHeld?: () => boolean;
-  /**
-   * Who the agent's person is in Hub, or null while Den doesn't know yet
-   * (Hub didn't answer). Null holds deliveries: a person's edit request
-   * never reaches the agent as "someone else".
-   */
   owner: () => DeliveryOwner | null;
-  /** Called when a delivery waits on the owner: look it up again. */
   ownerWanted?: () => void;
   seen: SeenDeliveries;
-  /**
-   * Issue 459: the seen store for app feed notices (FEED_PREFIX), apart
-   * from `seen`; `seen` when unset.
-   */
   feedSeen?: SeenDeliveries;
-  /**
-   * Issue 459: the most characters one paste types (read at each paste).
-   * Items past it wait for the next one; the first item always goes.
-   * Unset: no cap.
-   */
   pasteMaxChars?: () => number;
-  /** hub.delivery_heartbeat_seconds (default 15), in ms. */
   heartbeatMs?: number;
   now?: () => number;
   sleep?: (ms: number, signal: AbortSignal) => Promise<void>;
-  /** The stream's reconnect wait: first, and the cap. */
   retryMs?: { first: number; max: number };
-  /** How often the list is read when Hub has no stream (404). */
   pollMs?: number;
   log?: (line: string) => void;
-  /**
-   * Issue 271: Hub pushed a held change's decision (kind "held"), once
-   * per delivery: Den reads its waiting asks again (a new Hub project
-   * links on its own).
-   */
   held?: (dv: Delivery) => void;
-  /**
-   * Issue 664: `n` items have waited `waitedMs` for `agent` because it
-   * isn't at its prompt (said every pump while it lasts); n 0: no longer.
-   * Issue 701: for every reason it waits (`why`).
-   */
   heldNote?: (
     agent: string,
     n: number,
     waitedMs: number,
     why?: HeldCode,
   ) => void;
-  /**
-   * Issue 701: hub.delivery_state_timeout_seconds / _type_timeout_seconds
-   * (60 s, 120 s), in ms: the longest one agent's state read or paste
-   * holds the pump. The others never wait on it.
-   */
   stateTimeoutMs?: number;
   typeTimeoutMs?: number;
-  /**
-   * Issue 701: hub.delivery_answer_minutes (30), in ms: a typed comment
-   * whose turn never shows as ended is "delivered, no answer yet" after
-   * it, and the agent's next comments go on.
-   */
   answerTimeoutMs?: number;
-  /** Issue 701: typed comments that had no answer in answerTimeoutMs. */
   noAnswer?: (
     agent: string,
     w: { count: number; minutes: number; artifact?: string; url?: string },
   ) => void;
-  /**
-   * Issue 701: a comment from the agent's own person was typed into it:
-   * a question it asked that person is answered.
-   */
   answered?: (agent: string) => void;
   testInstall?: () => boolean;
-  /**
-   * P0-D2: the owner's approval (isApproval) arrived, once per delivery,
-   * typed or not yet: Den clears the questions that name it.
-   */
   approved?: (dv: Delivery) => void;
-  /**
-   * P0-D4: what happened to each delivery (ids, kind, link, outcome; never
-   * a body or a name), for the file doctor reads.
-   */
   journal?: (e: JournalEntry) => void;
-  /** NT: the agent finished its Hub comments (done, not failed). */
   finished?: (
     agent: string,
     w: { count: number; artifact?: string; url?: string },
   ) => void;
-  /**
-   * Issue 702: the path's health changed (stream open or not, trouble, a
-   * delivery), or its last good read moved a minute on. Never per byte.
-   */
   onHealth?: (h: DeliveryHealth) => void;
-  /**
-   * What a restart keeps (the last delivery's time) and
-   * the cursor's last move.
-   */
   health0?: { lastDeliveryAt?: number | null; cursorAt?: number | null };
-  /**
-   * hub.delivery_stale_hours: the stream open but the cursor
-   * still this long, and Hub's list read (once a poll interval) to see
-   * whether comments wait after it. 0 or none: never. Read each check.
-   */
   staleMs?: () => number;
-  /**
-   * Issue 703: no bytes on an open stream for this long (Hub sends a
-   * keep-alive every 25 s): closed, the list read once, reopened. 0: never.
-   * Read each time a stream opens. Default 75 s.
-   */
   silenceMs?: () => number;
 }
 
-/** Issue 703: a stream that lived this long ended cleanly: Hub's own end. */
 const SHORT_LIFE_MS = 5_000;
-/** Issue 702: onHealth again when only the last good read moved this far. */
 const HEALTH_EVERY_MS = 60_000;
 
-/** What an agent's card shows: "Working on N Hub comments · <artifact>". */
 export interface AgentHubWork {
   working: number;
   queued: number;
   artifact?: string;
   url?: string;
-  /** Issue 664: why the queued ones wait, when Den knows. */
   held?: HeldWhy;
 }
 
@@ -270,19 +143,15 @@ interface Active {
   ids: string[];
   artifact?: string;
   url?: string;
-  /** Seen mid-turn since it was typed: the next idle ends it. */
   sawBusy: boolean;
   typedAt: number;
   lastBeat: number;
 }
 
-/** A turn that never shows as started is over after this long. */
 const NO_START_MS = 2 * 60_000;
 
-/** Issue 701: the reason a restored delivery was last acked held with. */
 const heldWhy = new WeakMap<Delivery, string>();
 
-/** What Den's held file brings back: a delivery, and Den's own text for an inbox item. */
 function parseHeld(r: unknown, opts: ReadOpts): Delivery | null {
   const dv = parseDelivery(r, opts);
   if (!dv) return null;
@@ -297,17 +166,13 @@ function parseHeld(r: unknown, opts: ReadOpts): Delivery | null {
 export class DeliveryLoop {
   private readonly queue = new Map<string, Delivery[]>();
   private readonly active = new Map<string, Active>();
-  /** The last state each delivery was acked with (a repeat is re-acked). */
   private readonly states = new Map<string, AckState>();
-  /** P0-D4: each delivery's journal fields, until it is done with. */
   private readonly jmeta = new Map<
     string,
     Omit<JournalEntry, "at" | "id" | "outcome">
   >();
-  /** P0-D4: the held reason last logged for each delivery. */
   private readonly heldLogged = new Map<string, string>();
 
-  /** P0-D4: one journal line; the hook's trouble never stops a delivery. */
   private note(
     id: string,
     outcome: JournalEntry["outcome"],
@@ -334,7 +199,7 @@ export class DeliveryLoop {
         ...(why ? { why } : {}),
       });
     } catch {
-      /* never stops a delivery */
+      /* empty */
     }
     if (
       outcome === "done" ||
@@ -348,42 +213,19 @@ export class DeliveryLoop {
     }
   }
 
-  /** P0-D2: deliveries taken before Den knew its person, to check then. */
   private approvalLater: Delivery[] = [];
   private earlyDropSaid = false;
-  /** Ids Hub answered 410 for (sent again, or withdrawn): never acked again. */
   private readonly superseded = new Set<string>();
-  /** Issue 701: the reason each held delivery was last acked `queued` with. */
   private readonly heldReason = new Map<string, string>();
-  /**
-   * A held delivery a new one repeats (the same agent, thread, author and
-   * words: Hub's Try again): new id → the old ids it took the place of.
-   * Their acks follow the new one's; Hub answers 410 for a superseded one.
-   */
   private readonly replaced = new Map<string, string[]>();
-  /**
-   * Agents being typed into right now. take() and the tick both pump; one
-   * typing must not let the other type the same comments again while the
-   * paste is under way (the 0.4.40 gate's bug 1).
-   */
   private readonly typing = new Set<string>();
-  /** Thread id → the newest Hub delivery's time on it (issue 166 de-dup). */
   private readonly threadsAt = new Map<string, number>();
-  /**
-   * #248: agents whose queue waits while they're busy (or held for their
-   * person), said once until it's typed.
-   */
   private readonly waitSaid = new Set<string>();
-  /** Issue 664: agents whose queue waits because they aren't at their prompt, since when. */
   private readonly notAtPrompt = new Map<string, number>();
-  /** Issue 701: why each agent's queue waits now, and since when. */
   private readonly heldCode = new Map<string, HeldCode>();
   private readonly heldSince = new Map<string, number>();
-  /** Issue 701: agents being pumped now (the next tick leaves them be). */
   private readonly inflight = new Set<string>();
-  /** Issue 701: agents whose last state read ran out of time. */
   private readonly unread = new Set<string>();
-  /** What persist() last wrote. */
   private persisted = "null";
   private readonly hb: number;
   private readonly stateMs: number;
@@ -391,20 +233,12 @@ export class DeliveryLoop {
   private readonly answerMs: number;
   private readonly now: () => number;
 
-  /** Issue 702: the delivery path's health. */
   private readonly h: DeliveryHealth;
-  /** What onHealth last got (its key) and the good read it carried. */
   private healthSaid = "";
   private healthOkSaid = 0;
-  /**
-   * The troubles logged: each is said once until a good read (a list
-   * answer keeps "refused": Hub without a stream reads the list each time).
-   */
   private readonly troubleSaid = new Set<DeliveryTrouble>();
-  /** The last list result logged (its key), and the last stale check. */
   private pollSaid = "";
   private staleCheckedAt = Number.NEGATIVE_INFINITY;
-  /** The gap to the next stale check (0: the poll interval). */
   private staleGap = 0;
 
   private readOpts(): ReadOpts {
@@ -436,7 +270,6 @@ export class DeliveryLoop {
     this.restore();
   }
 
-  /** Issue 702: the delivery path's health now (a copy). */
   health(): DeliveryHealth {
     return { ...this.h };
   }
@@ -459,18 +292,10 @@ export class DeliveryLoop {
     try {
       this.d.onHealth?.(this.health());
     } catch {
-      /* its trouble never stops delivery */
+      /* empty */
     }
   }
 
-  /**
-   * A good read: the list answered ("list"), the stream opened ("open"),
-   * or bytes came after that ("bytes"). What is said again later: a list
-   * answer keeps what was said about the stream ("refused": Hub without
-   * a stream reads the list each time); an open alone keeps "closed" and
-   * "silent" (a stream that ends or goes quiet at once is said once, not
-   * at every reopen).
-   */
   private readOk(how: "list" | "open" | "bytes"): void {
     this.h.lastOkAt = this.now();
     this.h.trouble = null;
@@ -486,7 +311,6 @@ export class DeliveryLoop {
     this.healthChanged();
   }
 
-  /** Something went wrong: kept, and logged once per kind until a good read. */
   private troubled(t: DeliveryTrouble, why: string): void {
     this.h.trouble = t;
     this.h.troubleAt = this.now();
@@ -497,7 +321,6 @@ export class DeliveryLoop {
     this.healthChanged();
   }
 
-  /** Each open and close logged, one line each. */
   private streamIs(open: boolean): void {
     if (this.h.streamOpen === open) return;
     this.h.streamOpen = open;
@@ -514,7 +337,6 @@ export class DeliveryLoop {
     this.healthChanged();
   }
 
-  /** The cursor moved (a delivery came): any stall is over. */
   private cursorTo(id: string): void {
     this.d.seen.setLast(id);
     this.h.cursorAt = this.now();
@@ -526,11 +348,6 @@ export class DeliveryLoop {
     this.healthChanged();
   }
 
-  /**
-   * A list read's result, kept for doctor and logged when it
-   * changes: its count and last id, or its error (logged by troubled()).
-   * Ids and counts only, never a comment's text.
-   */
   private notePoll(r: { list: unknown[] } | { error: string }): void {
     const at = this.now();
     if ("error" in r) {
@@ -561,17 +378,6 @@ export class DeliveryLoop {
     this.healthChanged();
   }
 
-  /**
-   * The stream is open but the cursor hasn't moved for
-   * hub.delivery_stale_hours: read Hub's list (at most once a poll
-   * interval, doubling after an empty answer or an error up to
-   * max(staleMs / 6, 10 min); back to the interval when the cursor moves
-   * or comments wait). Not until the stream has been open a poll interval:
-   * after a restart its first chunks carry the backlog. Comments waiting
-   * after the cursor: stale, said once. Nothing waiting: a quiet Hub,
-   * never stale. A delivery that moves the cursor clears it (cursorTo),
-   * or an empty list.
-   */
   private async checkStale(): Promise<void> {
     const ms = this.d.staleMs?.() ?? 0;
     const poll = this.d.pollMs ?? 30_000;
@@ -610,11 +416,6 @@ export class DeliveryLoop {
     this.healthChanged();
   }
 
-  /**
-   * What a Den restart left: queued comments queue again; typed ones are
-   * active again, so the agent's state settles them (its turn may still be
-   * running: sessions outlive Den).
-   */
   private restore(): void {
     this.persisted = JSON.stringify(this.d.seen.held ?? null);
     const h = this.d.seen.held as {
@@ -647,8 +448,6 @@ export class DeliveryLoop {
       });
       for (const id of ids) this.states.set(id, "working");
     }
-    // #248: say what a restart brought back, so a later typing of it
-    // isn't a mystery.
     for (const [agent, q] of this.queue)
       this.d.log?.(
         `hub delivery: restored ${q.length} held Hub item${q.length === 1 ? "" : "s"} for ${agent}; typed when it's idle`,
@@ -659,7 +458,6 @@ export class DeliveryLoop {
       );
   }
 
-  /** Save what's held, for restore(). */
   private persist(): void {
     const queue: Record<string, unknown[]> = {};
     for (const [a, q] of this.queue)
@@ -674,14 +472,12 @@ export class DeliveryLoop {
     for (const [a, v] of this.active) active[a] = v;
     const empty = !Object.keys(queue).length && !Object.keys(active).length;
     const next = empty ? null : { queue, active };
-    // The tick calls this every 2 s: write only what changed.
     const key = JSON.stringify(next);
     if (key === this.persisted) return;
     this.persisted = key;
     this.d.seen.setHeld(next);
   }
 
-  /** The card line's numbers for `agent`, or null when there's nothing. */
   work(agent: string): AgentHubWork | null {
     const a = this.active.get(agent);
     const q = this.queue.get(agent)?.length ?? 0;
@@ -691,7 +487,6 @@ export class DeliveryLoop {
     return {
       working: a?.ids.length ?? 0,
       queued: q,
-      // Issue 962: or why() found a list or a question on its screen.
       ...(q &&
       (this.notAtPrompt.has(agent) ||
         this.heldCode.get(agent) === "not_at_prompt")
@@ -712,7 +507,6 @@ export class DeliveryLoop {
     o: { reason?: string; version?: number } = {},
   ): Promise<void> {
     if (this.superseded.has(id)) return;
-    // Made from Hub's inbox (issue 166): Hub has no ack for it.
     if (id.startsWith(LOCAL_PREFIX)) {
       this.states.set(id, state);
       return;
@@ -723,9 +517,6 @@ export class DeliveryLoop {
     try {
       await this.d.hub.ack(id, ackBody(state, o));
     } catch (e) {
-      // Hub sent it again under a new id (Try again), or withdrew it: this
-      // id is done with. Dropped from what's held, so a held one isn't
-      // typed as well as its new copy; never acked again.
       const sup = (e as { status?: number; body?: Record<string, unknown> })
         ?.body?.superseded_by;
       if (
@@ -738,20 +529,17 @@ export class DeliveryLoop {
         );
         return;
       }
-      // Issue 701: Hub has no such delivery: nothing to type it for.
       if ((e as { status?: number })?.status === 404) {
         this.drop(id);
         this.d.log?.(`hub delivery ${id}: not on Hub (404): dropped`);
         return;
       }
-      // Unacked: Hub sends it again, and the repeat is re-acked.
       this.d.log?.(
         `hub delivery ${id}: ack ${state} failed: ${String((e as Error)?.message ?? e).slice(0, 200)}`,
       );
     }
   }
 
-  /** Forget a delivery Hub superseded: out of every queue and turn. */
   private drop(id: string): void {
     this.superseded.add(id);
     this.heldReason.delete(id);
@@ -763,21 +551,18 @@ export class DeliveryLoop {
     }
     for (const [agent, act] of this.active) {
       if (!act.ids.includes(id)) continue;
-      // A new array: a loop acking the old one goes on undisturbed.
       act.ids = act.ids.filter((x) => x !== id);
       if (!act.ids.length) this.active.delete(agent);
     }
     this.persist();
   }
 
-  /** One delivery from Hub (the stream or the list). */
   async take(raw: unknown): Promise<void> {
     const dv = parseDelivery(raw, this.readOpts());
     if (!dv) return;
     if (this.d.seen.has(dv.id) || this.states.has(dv.id)) {
       this.note(dv.id, "repeat", dv);
       const st = this.states.get(dv.id);
-      // A repeat: Hub didn't get the ack; say it again (never twice to the agent).
       const why = this.heldReason.get(dv.id);
       if (st)
         await this.ack(
@@ -794,7 +579,7 @@ export class DeliveryLoop {
       try {
         this.d.held?.(dv);
       } catch {
-        /* the hook's own trouble never stops a delivery */
+        /* empty */
       }
     }
     this.checkApproval(dv);
@@ -807,11 +592,6 @@ export class DeliveryLoop {
     await this.hold(dv);
   }
 
-  /**
-   * 0.4.51 (issue 166): an item Den made from Hub's inbox (its id starts
-   * LOCAL_PREFIX, its text is Den's). Held and typed like a delivery; never
-   * acked. False when it was seen before (a restart never repeats it).
-   */
   async takeLocal(dv: Delivery): Promise<boolean> {
     if (!dv.id.startsWith(LOCAL_PREFIX)) return false;
     if (this.seenOf(dv.id).has(dv.id) || this.states.has(dv.id)) return false;
@@ -820,35 +600,27 @@ export class DeliveryLoop {
     return true;
   }
 
-  /** Whether an inbox item was seen (taken, or passed over). */
   seenLocal(id: string): boolean {
     return this.seenOf(id).has(id);
   }
 
-  /** Mark an inbox item seen without typing it (older, or a delivery had it). */
   passLocal(id: string): void {
     if (!id.startsWith(LOCAL_PREFIX)) return;
     this.seenOf(id).add(id);
     this.note(id, "passed");
   }
 
-  /**
-   * Whether Hub's own delivery already brought this thread's comment at
-   * `at` or later (a mention is both a delivery and an inbox item).
-   */
   coveredThread(thread: string, at: number): boolean {
     const t = this.threadsAt.get(thread);
     return t !== undefined && t >= at;
   }
 
-  /** Issue 459: the seen store an id belongs in. */
   private seenOf(id: string): SeenDeliveries {
     return id.startsWith(FEED_PREFIX) && this.d.feedSeen
       ? this.d.feedSeen
       : this.d.seen;
   }
 
-  /** Issue 459: whether `id` waits in a queue or is in a running turn. */
   holds(id: string): boolean {
     for (const q of this.queue.values())
       if (q.some((dv) => dv.id === id)) return true;
@@ -866,8 +638,6 @@ export class DeliveryLoop {
       });
       return;
     }
-    // Hub's Try again on one still held here: the new copy takes its
-    // place, so the comment is typed once.
     const same = (a: Delivery) =>
       !dv.id.startsWith(LOCAL_PREFIX) &&
       !a.id.startsWith(LOCAL_PREFIX) &&
@@ -893,12 +663,6 @@ export class DeliveryLoop {
     await this.pumpAgent(dv.agent, s);
   }
 
-  /** Every agent with work: hand over, beat, finish. Run on a tick. */
-  /**
-   * P0-D2: tell Den of an owner's approval. Before Den knows its person
-   * (Hub's whoami), a delivery is kept and checked at the next pump that
-   * does, so an approval that came early still counts, once.
-   */
   private checkApproval(dv: Delivery): void {
     const o = this.d.owner();
     if (!o) {
@@ -916,14 +680,10 @@ export class DeliveryLoop {
     try {
       this.d.approved?.(dv);
     } catch {
-      /* the bell's trouble never stops a delivery */
+      /* empty */
     }
   }
 
-  /**
-   * P0-D2: Den's person may have changed (a new connection): approvals
-   * kept for the old one are forgotten.
-   */
   ownerReset(): void {
     this.approvalLater = [];
     this.earlyDropSaid = false;
@@ -935,14 +695,12 @@ export class DeliveryLoop {
         const later = this.approvalLater;
         this.approvalLater = [];
         for (const dv of later) this.checkApproval(dv);
-      } else this.d.ownerWanted?.(); // the agent may be busy for hours
+      } else this.d.ownerWanted?.();
     }
     const agents = new Set([...this.queue.keys(), ...this.active.keys()]);
-    // Issue 701: each on its own; one that hangs never holds the others.
     await Promise.all([...agents].map((a) => this.pumpAgent(a)));
   }
 
-  /** Issue 701: `p`, or LATE once `ms` passed (p goes on unheard). */
   private within<T>(p: Promise<T>, ms: number): Promise<T | typeof LATE> {
     return new Promise((resolve) => {
       const t = setTimeout(() => resolve(LATE), ms);
@@ -954,7 +712,6 @@ export class DeliveryLoop {
     });
   }
 
-  /** Issue 701: the agent's state, "busy" when it can't be read in time. */
   private async stateOf(agent: string): Promise<AgentState> {
     const s = await this.within(this.d.agents.state(agent), this.stateMs);
     if (s !== LATE) {
@@ -969,11 +726,6 @@ export class DeliveryLoop {
     return "busy";
   }
 
-  /**
-   * Issue 701: pump one agent, unless it is still being pumped. Waits at
-   * most its time limits; a paste still under way goes on, and the agent
-   * waits for it (never typed twice).
-   */
   private async pumpAgent(agent: string, known?: AgentState): Promise<void> {
     if (this.inflight.has(agent)) return;
     this.inflight.add(agent);
@@ -991,7 +743,6 @@ export class DeliveryLoop {
   }
 
   private async pumpOne(agent: string, s: AgentState): Promise<void> {
-    // Another pump is typing into this agent: it settles the rest.
     if (this.typing.has(agent)) return;
     try {
       await this.pumpOneNow(agent, s);
@@ -1001,14 +752,8 @@ export class DeliveryLoop {
     }
   }
 
-  /**
-   * Issue 664: an agent's queue waits because its turn is over but its
-   * input prompt doesn't show: its row and the bell say so, for as long
-   * as it lasts.
-   */
   private noteHeld(agent: string, s: AgentState): void {
     const q = this.queue.get(agent)?.length ?? 0;
-    // Issue 701: whatever holds it, said with its reason.
     const code = q > 0 ? this.heldCode.get(agent) : undefined;
     const away =
       q > 0 &&
@@ -1036,7 +781,7 @@ export class DeliveryLoop {
         this.d.heldNote?.(agent, 0, 0);
       }
     } catch {
-      // The bell's trouble never stops delivery.
+      /* empty */
     }
   }
 
@@ -1044,8 +789,6 @@ export class DeliveryLoop {
     const now = this.now();
     const act = this.active.get(agent);
     if (act && now - act.typedAt >= this.answerMs && s !== "idle") {
-      // Issue 701: a turn that never shows as ended stops holding the
-      // agent's next comments: Hub and the bell hear "no answer yet".
       this.active.delete(agent);
       for (const id of act.ids) this.note(id, "no-answer");
       const minutes = Math.round((now - act.typedAt) / 60_000);
@@ -1066,7 +809,7 @@ export class DeliveryLoop {
             ...(act.url ? { url: act.url } : {}),
           });
       } catch {
-        // The bell's trouble never stops delivery.
+        /* empty */
       }
     } else if (act) {
       if (s === "busy") {
@@ -1081,7 +824,6 @@ export class DeliveryLoop {
         this.active.delete(agent);
         for (const id of act.ids) this.note(id, "done");
         for (const id of act.ids) await this.ack(id, "done");
-        // Issue 334: a relayed message is no Hub comment for the bell.
         const hubIds = act.ids.filter((id) => !id.startsWith(EMBED_PREFIX));
         try {
           if (hubIds.length)
@@ -1091,7 +833,7 @@ export class DeliveryLoop {
               ...(act.url ? { url: act.url } : {}),
             });
         } catch {
-          // The bell's trouble never stops delivery.
+          /* empty */
         }
       } else if (s === "stopped" || s === "missing") {
         this.active.delete(agent);
@@ -1112,8 +854,6 @@ export class DeliveryLoop {
       await this.ackHeld(waiting, "stopped");
       return;
     }
-    // Issue 750: its Hub tools didn't load: Hub's deliveries wait (it
-    // couldn't answer them in Hub) and Hub hears why; Den's own items go on.
     let q = waiting;
     let toolsHeld: Delivery[] = [];
     if (this.d.agents.hubTools?.(agent) === false) {
@@ -1140,7 +880,6 @@ export class DeliveryLoop {
             ? "not_at_prompt"
             : "busy"),
       );
-      // #248: say once that it waits, and on what.
       if (!this.waitSaid.has(agent)) {
         this.waitSaid.add(agent);
         this.d.log?.(
@@ -1149,8 +888,6 @@ export class DeliveryLoop {
       }
       return;
     }
-    // Den's own items (an inbox item, issue 334's relayed message) carry
-    // their text: only Hub's need to know who the person is.
     const o = this.d.owner();
     if (!o && q.some((dv) => dv.text === undefined)) {
       this.d.ownerWanted?.();
@@ -1158,8 +895,6 @@ export class DeliveryLoop {
       return;
     }
     const all = q.map((dv) => dv.text ?? deliveryText(dv, o!));
-    // Issue 459: one paste holds at most pasteMaxChars (the first item
-    // always goes); the rest wait for the next paste.
     let n = q.length;
     const cap = this.d.pasteMaxChars?.() ?? 0;
     if (cap > 0) {
@@ -1179,8 +914,6 @@ export class DeliveryLoop {
             `${batch.length} ${relayed ? "messages" : "Hub comments"}:`,
             ...texts,
           ].join("\n\n---\n\n");
-    // Claim them before the paste: the queue keeps only what comes after
-    // (issue 750: and what waits for its Hub tools).
     const keep = [...toolsHeld, ...rest];
     if (keep.length) this.queue.set(agent, keep);
     else this.queue.delete(agent);
@@ -1226,8 +959,6 @@ export class DeliveryLoop {
       await this.ack(dv.id, "delivered");
       await this.ack(dv.id, "working");
     }
-    // Issue 701: the person's own comment answers a question the agent
-    // asked them (its waiting mark goes).
     if (
       o &&
       batch.some(
@@ -1237,23 +968,14 @@ export class DeliveryLoop {
       try {
         this.d.answered?.(agent);
       } catch {
-        // The bell's trouble never stops delivery.
+        /* empty */
       }
     }
   }
 
-  /**
-   * Issue 701: tell Hub why these wait (`queued`, with the reason in
-   * plain words), once per reason. Den's own items have no ack.
-   */
-  /**
-   * Issue 1311: how many items wait for agent `agent` on its person's
-   * unsent draft (0 when something else holds them, or nothing does).
-   */
   waitingOnDraft(agent: string): number {
     if (this.heldCode.get(agent) !== "draft") return 0;
     const q = this.queue.get(agent) ?? [];
-    // Issue 750: Hub's items wait on its tools, not on the draft.
     return this.d.agents.hubTools?.(agent) === false
       ? q.filter((dv) => dv.id.startsWith(LOCAL_PREFIX)).length
       : q.length;
@@ -1261,7 +983,6 @@ export class DeliveryLoop {
 
   private async ackHeld(q: Delivery[], code: HeldCode): Promise<void> {
     if (q[0]) this.heldCode.set(q[0].agent, code);
-    // Issue 750: no Hub tools: `held` to a Hub that takes it, else `queued`.
     const { state, reason } =
       code === "hub_tools"
         ? toolsHeldAck(this.d.ackHeld?.() ? [ACK_HELD_FEATURE] : [])
@@ -1279,11 +1000,6 @@ export class DeliveryLoop {
     }
   }
 
-  /**
-   * Read Hub until `signal` aborts: the stream, reconnecting from the last
-   * id with backoff; when Hub has no stream (a 4xx refusal), the list
-   * every pollMs.
-   */
   async run(signal: AbortSignal): Promise<void> {
     const sleep =
       this.d.sleep ??
@@ -1301,7 +1017,6 @@ export class DeliveryLoop {
     this.h.since = this.now();
     this.healthChanged();
     while (!signal.aborted) {
-      // Issue 703: one stream's own abort, for the silence watch.
       const one = new AbortController();
       const up = () => one.abort();
       signal.addEventListener("abort", up, { once: true });
@@ -1327,8 +1042,6 @@ export class DeliveryLoop {
           this.d.seen.last,
           one.signal,
         )) {
-          // Issue 702/703: the stream opened, or sent bytes (Hub's
-          // keep-alive too): a good read.
           arm();
           this.streamIs(true);
           this.readOk(chunks++ === 0 ? "open" : "bytes");
@@ -1372,8 +1085,6 @@ export class DeliveryLoop {
       const lived = this.now() - openedAt >= SHORT_LIFE_MS;
       if (lived) wait = first;
       if (silent) {
-        // Issue 703: no bytes, not even Hub's keep-alive: a half-dead
-        // connection. Read the list once, then open a new stream at once.
         this.troubled(
           "silent",
           `no bytes on the comment stream for ${Math.round(silenceMs / 1000)}s: reopening it`,
@@ -1381,23 +1092,19 @@ export class DeliveryLoop {
         await this.poll();
         continue;
       }
-      // Issue 703: Hub ends a long stream itself: reopen at once.
       if (outcome === "ended" && lived) continue;
       if (outcome === "ended") this.troubled("closed", TROUBLE_TEXT.closed);
-      // Issue 702: whatever happened to the stream, the list still runs.
       await this.poll();
       await sleep(wait, signal);
       wait = Math.min(max, wait * 2);
     }
   }
 
-  /** The list after the last id, oldest first (Hub has no stream). */
   async poll(): Promise<void> {
     let list: unknown[];
     try {
       list = await this.d.hub.list(this.d.seen.last);
     } catch (e) {
-      // Issue 702: never swallowed: kept for doctor and the bell.
       this.notePoll({ error: String((e as Error)?.message ?? e) });
       this.troubled(
         troubleOf(e),

@@ -1,24 +1,3 @@
-/**
- * 0.4.48: Den on the Docker bridge, for the edge, on Linux.
- *
- * The edge container reaches Den as host.docker.internal (`host-gateway`).
- * On macOS Docker Desktop and OrbStack deliver that to loopback, where Den
- * listens. On Linux it is the Docker bridge's gateway (172.17.0.1), where
- * nothing listened: every request through the edge got a 502, unless the
- * person set DEN_BIND_HOST by hand. Now, with an edge set up here, Den also
- * listens on the bridge's gateway address, read again at every start (the
- * bridge can change), and says where (start-up log, doctor).
- *
- * `web.bridge_listen`: auto (the default) or off. DEN_BIND_HOST set: the
- * person chose the bind; nothing more. A request on the bridge is never
- * this machine: the request checks place it by its peer (a bridge address,
- * beyond loopback), and only the edge's proof makes X-Forwarded-For
- * believed (H1).
- *
- * No docker CLI, a daemon that doesn't answer, an address outside
- * 172.16.0.0/12: Den stays on 127.0.0.1 and says why. Never a crash, never
- * a wait: the probe runs after Den listens, within its timeout.
- */
 import { execFile } from "child_process";
 import * as fs from "fs";
 import * as path from "path";
@@ -27,18 +6,12 @@ import { writeFileAtomic } from "../atomic-write.js";
 
 export type BridgeListen = "auto" | "off";
 
-/** Why Den isn't on the bridge, or where it is. */
 export type BridgeOutcome =
   | { state: "listening"; address: string; plainHttp: boolean }
   | { state: "skipped"; why: string };
 
-/** What the probe found: the gateway's address, or why there is none. */
 export type GatewayProbe = { address: string } | { why: string };
 
-/**
- * Whether to look for the bridge at all, or why not (null: look). A
- * platform other than Linux, or no edge here, says nothing (no line).
- */
 export function bridgeWanted(o: {
   platform: NodeJS.Platform;
   setting: BridgeListen;
@@ -58,7 +31,6 @@ export function bridgeWanted(o: {
   return null;
 }
 
-/** Runs a command: its stdout, or an error carrying `code` (ENOENT…). */
 export type Run = (
   cmd: string,
   args: string[],
@@ -75,10 +47,6 @@ const realRun: Run = (cmd, args, timeoutMs) =>
     );
   });
 
-/**
- * The Docker bridge's gateway address (`docker network inspect bridge`),
- * or why there is none, in words for the log and doctor.
- */
 export async function bridgeGateway(
   run: Run = realRun,
   timeoutMs = 10_000,
@@ -115,7 +83,6 @@ export async function bridgeGateway(
     : { why: "the Docker bridge has no gateway address" };
 }
 
-/** The line the start-up log and doctor say. */
 export function bridgeLine(o: BridgeOutcome, title: string): string {
   if (o.state === "listening")
     return (
@@ -125,7 +92,6 @@ export function bridgeLine(o: BridgeOutcome, title: string): string {
   return `Not on the Docker bridge: ${o.why}. The edge reaches ${title} only if it can reach 127.0.0.1.`;
 }
 
-/** Where the running Den records what it did (doctor reads it). */
 export const bridgeStateFile = (stateDir: string) =>
   path.join(stateDir, "web-bridge.json");
 

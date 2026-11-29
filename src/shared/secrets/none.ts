@@ -1,21 +1,10 @@
-/**
- * The `none` strategy: no secrets backend. What a distribution gets when it
- * sets no `secrets.provider`. It resolves nothing, never spawns a CLI, and
- * every secret-backed feature reports "not configured" instead of failing.
- */
 import { product } from "../product.js";
 import type { PreflightResult, SecretRef, SecretsProvider } from "./types.js";
 
-/**
- * "not configured: set secrets.provider and secrets.refs.<name> in
- * config/<cli>.yml" — the one message every surface shows for a secret Den
- * has no configured place for.
- */
 export function notConfiguredMessage(refName = "<name>"): string {
   return `not configured: set secrets.provider and secrets.refs.${refName} in ${product().configFile}`;
 }
 
-/** Thrown when a secret is asked of a backend or ref that is not configured. */
 export class SecretsNotConfiguredError extends Error {
   readonly code = "not-configured";
   constructor(message = notConfiguredMessage()) {
@@ -46,7 +35,6 @@ export class NoneProvider implements SecretsProvider {
   }
 
   async preflight(): Promise<PreflightResult> {
-    // Nothing to sign in to: `up` and `web` run as they are.
     return { ok: true, message: "no secrets backend configured" };
   }
 

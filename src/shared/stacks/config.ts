@@ -1,10 +1,3 @@
-/**
- * Stacks come from two places:
- *  - a repo's own `.den.yml` `compose:` section (preferred), for every
- *    repo in the focused workspace;
- *  - `stacks:` in config/den.yml, for repos that don't carry a manifest.
- * A manifest stack wins over a config stack of the same name.
- */
 import * as fs from "fs";
 import * as path from "path";
 import * as yaml from "yaml";
@@ -78,7 +71,6 @@ function toStack(
   };
 }
 
-/** Stack name for a repo's manifest compose section. */
 export function manifestStackName(
   manifest: { name: string; compose?: ManifestComposeConfig },
   repoName: string,
@@ -86,7 +78,6 @@ export function manifestStackName(
   return manifest.compose?.name ?? manifest.name ?? repoName;
 }
 
-/** `compose:` stacks declared by repos in a workspace (default: focused). */
 export function readManifestStacks(
   workspace?: string,
 ): Record<string, StackConfig> {
@@ -131,7 +122,6 @@ export function readStacks(
   if (opts.manifests !== false)
     Object.assign(out, readManifestStacks(opts.workspace));
 
-  // `uses` may name a stack or the repo that declares it.
   const byRepo = new Map(Object.values(out).map((s) => [s.repo, s.name]));
   for (const s of Object.values(out)) {
     s.uses = s.uses.map((u) => (out[u] ? u : (byRepo.get(u) ?? u)));

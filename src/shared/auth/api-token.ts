@@ -1,27 +1,3 @@
-/**
- * API JWT Token Manager
- *
- * Mints access tokens for direct API calls through the environment's token
- * provider (auth0 password grant, cognito, local-jwt — see
- * ./token-providers). Tokens are cached to disk and reused until 5 minutes
- * before expiry.
- *
- * Prerequisites when the provider is auth0 (one-time Auth0 Dashboard setup):
- *   1. Applications → [App] → Settings → Advanced Settings → Grant Types
- *      → enable "Password"
- *   2. Auth0 Dashboard → Settings → API Authorization Settings
- *      → Default Directory = "Username-Password-Authentication"
- *
- * Credential sources (same priority as headless browser login):
- *   1. ENV vars:  E2E_ADMIN_EMAIL / E2E_ADMIN_PASSWORD  (CI only)
- *   2. Secrets backend (Doppler / 1Password / env — src/shared/secrets),
- *      at the accounts named by `test_accounts` in the org config
- *
- * Note: social-login (e.g. Google) accounts cannot be used — the password
- * grant requires email+password.
- *
- * Cache location: playwright/.auth/api-token-{role}-{env}.json  (gitignored)
- */
 
 import * as fs from "fs";
 import { writeFileAtomic } from "../atomic-write.js";
@@ -34,15 +10,9 @@ import { PLAYWRIGHT_AUTH_DIR } from "../credential-paths.js";
 import { envSelector } from "../environment/env-selector.js";
 
 import { product } from "../product.js";
-// Anchored to the den root, NOT process.cwd(): token caches are WRITTEN
-// here, and `den test ...` can be invoked from any directory (bin/den
-// never cds; spawned playwright children inherit the user's cwd).
 const AUTH_DIR = path.resolve(getDistRoot(), PLAYWRIGHT_AUTH_DIR);
-const EXPIRY_BUFFER_MS = 5 * 60 * 1000; // refresh 5 min before actual expiry
+const EXPIRY_BUFFER_MS = 5 * 60 * 1000;
 
-// Per-environment Auth0 client secrets (gitignored).
-// Keys are environment names; values are client_secret strings.
-// Created by: echo '{"staging":"<secret>"}' > config/local/auth0-client-secrets.json
 const AUTH0_SECRETS_FILE = path.resolve(
   getDistRoot(),
   "config/local/auth0-client-secrets.json",
@@ -60,10 +30,6 @@ function loadAuth0ClientSecret(environment: string): string | undefined {
   }
 }
 
-/**
- * Parse a .env / .env.local file and return key→value pairs.
- * Handles quoted values, inline comments, and blank/comment lines.
- */
 function parseDotEnv(filePath: string): Record<string, string> {
   try {
     if (!fs.existsSync(filePath)) return {};
@@ -77,7 +43,7 @@ function parseDotEnv(filePath: string): Record<string, string> {
       const value = trimmed
         .slice(eqIdx + 1)
         .trim()
-        .replace(/^["']|["']$/g, ""); // strip surrounding quotes
+        .replace(/^["']|["']$/g, "");
       result[key] = value;
     }
     return result;
@@ -89,7 +55,7 @@ function parseDotEnv(filePath: string): Record<string, string> {
 interface CachedToken {
   accessToken: string;
   tokenType: string;
-  expiresAt: number; // epoch ms
+  expiresAt: number;
   role: string;
   email: string;
 }
@@ -105,7 +71,7 @@ function loadCache(filePath: string): CachedToken | null {
   try {
     if (!fs.existsSync(filePath)) return null;
     const data = JSON.parse(fs.readFileSync(filePath, "utf-8")) as CachedToken;
-    if (Date.now() >= data.expiresAt - EXPIRY_BUFFER_MS) return null; // expired / near-expiry
+    if (Date.now() >= data.expiresAt - EXPIRY_BUFFER_MS) return null;
     return data;
   } catch {
     return null;
@@ -113,17 +79,11 @@ function loadCache(filePath: string): CachedToken | null {
 }
 
 function saveCache(filePath: string, token: CachedToken): void {
-  // Cached JWTs are secrets — keep the dir and file owner-only (0700/0600).
   if (!fs.existsSync(AUTH_DIR))
     fs.mkdirSync(AUTH_DIR, { recursive: true, mode: 0o700 });
   writeFileAtomic(filePath, JSON.stringify(token, null, 2), { mode: 0o600 });
 }
 
-/**
- * The dotenv file named by the environment config's
- * `auth0.clientSecretEnvFile` (relative to the den root, e.g. an app
- * checkout's `.env.local`), or undefined when none is configured.
- */
 async function clientSecretEnvFile(
   environment: Environment,
 ): Promise<string | undefined> {
@@ -136,12 +96,6 @@ async function clientSecretEnvFile(
   }
 }
 
-/**
- * Resolve the Auth0 client secret from the file-based local-dev fallbacks
- * (config/local/auth0-client-secrets.json keyed by environment, else
- * AUTH0_CLIENT_SECRET in the configured `auth0.clientSecretEnvFile`), with
- * a label naming where it came from. Pure read — never mutates process.env.
- */
 async function resolveFileClientSecret(
   environment: Environment,
 ): Promise<{ secret: string; source: string } | undefined> {
@@ -161,13 +115,6 @@ async function resolveFileClientSecret(
     : undefined;
 }
 
-/**
- * Wrap `mintAuth0JWT` with operator-friendly error hints for the well-known
- * Auth0 misconfigurations hit when first enabling the password grant.
- * Keeps the elaborate setup guidance attached to the shared test-user flow,
- * while the loadtest per-user flow uses the bare `mintAuth0JWT` (its operators
- * are already familiar with the setup).
- */
 async function fetchRopcToken(
   environment: Environment,
   email: string,
@@ -231,22 +178,12 @@ async function fetchRopcToken(
   }
 }
 
-/**
- * Get a JWT access token for the given role, suitable for
- * Authorization: Bearer <token> headers when calling the app's API directly.
- *
- * Checks disk cache first. Fetches a fresh token via ROPC only when the
- * cache is missing or within 5 minutes of expiry.
- *
- * @throws if credentials are unavailable or Auth0 ROPC fails
- */
 export async function getApiToken(
   role: "admin" | "user" | "beta" | "root_admin",
   environment: Environment,
 ): Promise<string> {
   const cache = cachePath(role, environment);
 
-  // Return cached token if still valid
   const cached = loadCache(cache);
   if (cached) {
     const minsLeft = Math.round((cached.expiresAt - Date.now()) / 60000);
@@ -258,7 +195,6 @@ export async function getApiToken(
 
   console.log(`  Fetching API token for ${role}...`);
 
-  // Load credentials (ENV vars or credentials file)
   const creds = await getCredentials(role, environment);
   if (!creds) {
     const hint =
@@ -275,13 +211,6 @@ export async function getApiToken(
     );
   }
 
-  // Client secret priority (surfaced via E2E_AUTH0_CLIENT_SECRET env var):
-  //   1. E2E_AUTH0_CLIENT_SECRET env var (CI) — passed through unchanged
-  //   2. config/local/auth0-client-secrets.json keyed by environment (gitignored)
-  //   3. AUTH0_CLIENT_SECRET in the environment's auth0.clientSecretEnvFile
-  //
-  // mintAuth0JWT reads E2E_AUTH0_CLIENT_SECRET, so we set it here from the
-  // file-based fallbacks if not already in the env.
   if (!process.env.E2E_AUTH0_CLIENT_SECRET) {
     const fromFile = await resolveFileClientSecret(environment);
     if (fromFile) {
@@ -313,22 +242,11 @@ export async function getApiToken(
   return data.access_token;
 }
 
-/** Injectable collaborators for {@link mintFreshApiToken} (unit tests). */
 export interface MintFreshApiTokenDeps {
   getCredentials?: typeof getCredentials;
   mintJwt?: typeof mintAccessToken;
 }
 
-/**
- * Mint a fresh JWT for the given role, MEMORY-ONLY: unlike
- * {@link getApiToken}, this path never reads or writes the disk cache
- * under playwright/.auth and never mutates process.env — the Auth0 client
- * secret (env var first, else the file-based local-dev fallbacks) is
- * passed explicitly into the mint. Built for the journeys runner, whose
- * captured secrets must not outlive the run in any persistent store.
- *
- * @throws if credentials are unavailable or Auth0 ROPC fails
- */
 export async function mintFreshApiToken(
   role: "admin" | "user" | "beta" | "root_admin",
   environment: Environment,
@@ -370,10 +288,6 @@ export async function mintFreshApiToken(
   return data.access_token;
 }
 
-/**
- * Delete the cached API token for a role/environment, forcing a fresh
- * ROPC fetch on the next call to getApiToken().
- */
 export function clearApiTokenCache(
   role: "admin" | "user" | "beta" | "root_admin",
   environment: Environment,
@@ -387,10 +301,6 @@ export function clearApiTokenCache(
   }
 }
 
-/**
- * Return status info about the cached token for a role/environment.
- * Used by make int-jwt-status.
- */
 export function getApiTokenCacheStatus(
   role: "admin" | "user" | "beta" | "root_admin",
   environment: string,
