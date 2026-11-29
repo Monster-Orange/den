@@ -168,7 +168,7 @@ async function open(next: string): Promise<Page> {
     const res = await r.fetch();
     r.fulfill({ response: res, body: (await res.text()) + kitPseudo("es") });
   });
-  // Issue 1025: the bell imports the kit's strings.js, the pop-ups its
+  // The bell imports the kit's strings.js, the pop-ups its
   // dialog-nav.js, as modules: those copies get the pseudo-locale's words too.
   await p.route(`${s!.base}/kit/strings.js*`, (r) => {
     const a = kitAsset("/kit/strings.js", "es")!;

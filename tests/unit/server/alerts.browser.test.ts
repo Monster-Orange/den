@@ -266,7 +266,7 @@ describe("issue 172 S1: desktop alerts from an open tab", () => {
       permission: "default",
       front: true,
     });
-    const sw = p.locator(`${ROW("desktop")} input.set-check`);
+    const sw = p.locator(`${ROW("desktop")} input[type="checkbox"]`);
     await sw.waitFor();
     // Not allowed in this browser yet: off.
     expect(await sw.isChecked()).toBe(false);
@@ -278,7 +278,7 @@ describe("issue 172 S1: desktop alerts from an open tab", () => {
       () =>
         (
           document.querySelector(
-            'dialog[data-dn-param="account"] [data-setting="notifications.desktop"] input.set-check',
+            'dialog[data-dn-param="account"] [data-setting="notifications.desktop"] input[type="checkbox"]',
           ) as HTMLInputElement | null
         )?.checked === true,
       null,

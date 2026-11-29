@@ -335,7 +335,7 @@ describe("bell v6: a quieter bell", () => {
     const p = await open("/?account=notifications");
     const sw = (k: string) =>
       p.locator(
-        `dialog[data-dn-param="account"] [data-setting="notifications.${k}"] input.set-check`,
+        `dialog[data-dn-param="account"] [data-setting="notifications.${k}"] input[type="checkbox"]`,
       );
     await sw("waiting").waitFor();
     for (const k of ["waiting", "hub", "pr", "release", "pick", "shared"])

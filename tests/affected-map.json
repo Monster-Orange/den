@@ -1206,6 +1206,7 @@
         "tests/unit/server/approval-dialog.browser.test.ts",
         "tests/unit/server/bell-allow-review.browser.test.ts",
         "tests/unit/server/bell-decide-746.browser.test.ts",
+        "tests/unit/server/bell-v6.browser.test.ts",
         "tests/unit/server/config-invalid-page.browser.test.ts",
         "tests/unit/server/confirm-busy.browser.test.ts",
         "tests/unit/server/d67-remote-approve.browser.test.ts",
@@ -1278,6 +1279,7 @@
       "run": [
         "tests/unit/den-ui/kit-csp.browser.test.ts",
         "tests/unit/server/config-invalid-page.browser.test.ts",
+        "tests/unit/server/d67-remote-approve.browser.test.ts",
         "tests/unit/server/fresh-create-ui.browser.test.ts",
         "tests/unit/server/i18n-pages.browser.test.ts",
         "tests/unit/server/light-contrast.browser.test.ts",
