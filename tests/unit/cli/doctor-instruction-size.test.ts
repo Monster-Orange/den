@@ -1,9 +1,3 @@
-/**
- * Issue 278 clause 2 in doctor: each running agent's instruction files
- * (stat only) against a share of its model's context; over it, a
- * warning naming the largest file relative to the agent's folder, and its
- * size. A warning, never a failure. Temp dirs, invented names.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -66,7 +60,6 @@ describe("issue 278 clause 2: doctor's instruction-size check", () => {
     });
   });
 
-  // Issue 291 item 3.
   it("the user's own ~/.claude/CLAUDE.md is named from home, with CLAUDE_CONFIG_DIR set elsewhere", () => {
     const { home, cwd, rec } = setup();
     fs.rmSync(path.join(home, "work", "north", "CLAUDE.md"));

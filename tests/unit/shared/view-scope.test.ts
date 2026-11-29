@@ -1,8 +1,3 @@
-/**
- * The view scope's pure parts (src/shared/environment-manager/scope.ts):
- * which workspaces are in view, what a client may store, the `--scope`
- * flag and the line `status` prints.
- */
 import { describe, expect, it } from "@jest/globals";
 import {
   ownersSuffix,

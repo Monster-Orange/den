@@ -1,11 +1,3 @@
-/**
- * Issue 601's live check (gate/601.mjs) finds Den's loopback port from
- * the bed's host address (ctx.hostUrl), so it needs no signed-in call:
- * once the address is proven, a loopback sign-in is sent to the address
- * and the bed's signed calls on loopback can't sign in. With no port, the
- * loopback clauses report "not run", never a failure.
- * The gate file is ESM: run in a child node.
- */
 import { describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
 import * as path from "path";

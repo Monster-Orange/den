@@ -1,10 +1,3 @@
-/**
- * The shared GitHub watcher: one loop for the install, at most one GitHub
- * call per repo per tick however many watches there are, a backoff that
- * doubles while nothing changes, the API budget floor, Retry-After, and
- * one message per finished watch. GitHub is a fake (fake-github.ts): no
- * network. Invented names only.
- */
 import { beforeEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -81,15 +74,12 @@ describe("one call per repo per tick", () => {
       expect((await w.create(ask({ pr }))).ok).toBe(true);
     for (const pr of [7, 8])
       expect((await w.create(ask({ repo: B, pr }))).ok).toBe(true);
-    // A second agent watching the same pull request adds no call.
     expect((await w.create(ask({ agent: "tester", pr: 1 }))).ok).toBe(true);
     gh.calls = [];
     await w.tick();
     expect(gh.calls).toHaveLength(2);
     expect(gh.calls.filter((c) => c.startsWith(`repos/${A}/`))).toHaveLength(1);
     expect(gh.calls.filter((c) => c.startsWith(`repos/${B}/`))).toHaveLength(1);
-    // Several heads in a repo: the batched list of workflow runs, not one
-    // call per head.
     expect(gh.calls.find((c) => c.startsWith(`repos/${A}/`))).toMatch(
       /^repos\/acme\/north\/actions\/runs\?/,
     );
@@ -128,7 +118,6 @@ describe("backoff", () => {
     }
     expect(seen).toEqual([120, 240, 300, 300]);
     expect(w.nextAt).toBe(t + 300_000);
-    // A check moves: back to the start.
     gh.check(A, SHA1, {
       id: 12,
       name: "unit",
@@ -171,12 +160,11 @@ describe("the API budget floor", () => {
   it("pauses polling until the reset, says so, and refuses new watches", async () => {
     const w = watcher();
     await w.create(ask({ pr: 1 }));
-    gh.remaining = 420; // under the floor of 500
+    gh.remaining = 420;
     gh.reset = Math.floor(t / 1000) + 900;
     await w.tick();
     const resetIso = new Date(gh.reset * 1000).toISOString();
     gh.calls = [];
-    // Past the interval, still before the reset: nothing is asked.
     t += 5 * 60_000;
     await w.tick();
     expect(gh.calls).toEqual([]);
@@ -194,7 +182,6 @@ describe("the API budget floor", () => {
       resetAt: resetIso,
       active: 1,
     });
-    // After the reset GitHub has a fresh budget: polling goes on.
     gh.remaining = 5000;
     t = gh.reset * 1000 + 1000;
     await w.tick();
@@ -311,7 +298,6 @@ describe("the final message", () => {
     expect(one.state).toBe("done");
     expect(one.checks).toEqual({ pass: 1, fail: 2, skip: 1, pending: 0 });
     expect(one.failed).toHaveLength(2);
-    // Done: polled no more.
     gh.calls = [];
     t = w.nextAt + 1;
     await w.tick();
@@ -364,7 +350,6 @@ describe("the final message", () => {
       [14, "deploy", "skipped"],
     ] as const)
       gh.job(A, 900, { id, name, status: "completed", conclusion });
-    // Another workflow's failed check on the same head: not this run's.
     finishedChecks();
     gh.check(A, SHA1, {
       id: 20,
@@ -472,7 +457,6 @@ describe("scope, list and cancel", () => {
     expect(w.cancel("planner", theirs.watch.id).ok).toBe(false);
     expect(w.cancel("planner", mine.watch.id).ok).toBe(true);
     expect(w.list("planner")).toEqual([]);
-    // Cancelled: no longer polled; the other repo head alone is.
     gh.calls = [];
     await w.tick();
     expect(gh.calls).toEqual([
@@ -482,14 +466,13 @@ describe("scope, list and cancel", () => {
 
   it("queues a watch past the cap (issue 1166), and refuses one only when the queue is full too", async () => {
     settings = { ...settings, watchesMax: 2 };
-    gh.remaining = 520; // little over the floor: the budget can't raise the cap
+    gh.remaining = 520;
     const w = watcher();
     await w.create(ask({ pr: 1 }));
     await w.create(ask({ pr: 2 }));
     const r = await w.create(ask({ pr: 3 }));
     expect(r.ok).toBe(true);
     expect(r.watch?.state).toBe("queued");
-    // 1000 queued (the most): one more is refused, saying what is open.
     for (let n = 100; n < 1099; n++)
       expect((await w.create(ask({ pr: n }))).watch?.state).toBe("queued");
     const full = await w.create(ask({ pr: 5000 }));
@@ -520,7 +503,6 @@ describe("the status line and the kept watches", () => {
         intervalSeconds: 60,
       });
       expect(typeof s.resetAt).toBe("string");
-      // A restarted server keeps its watches.
       const again = watcher({ file: path.join(dir, "watches.json") });
       expect(again.list("planner")).toHaveLength(1);
     } finally {

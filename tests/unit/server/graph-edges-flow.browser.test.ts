@@ -1,19 +1,3 @@
-/**
- * Graph edges on top, and flowing when selected (R22b, 0.3.0-dev.35, Ward's
- * QA of dev.34): "the connections between cards should animate in the
- * direction of the relationship. And the arrows need to stay on top of
- * boundaries and groupings so that they stay visible."
- *
- * R22b-1: the edge layer paints above the group frames and the cards and
- * takes no pointer events (cards stay clickable under it).
- * R22b-2: a highlighted edge carries a marching-dash overlay that moves
- * from data-f to data-t; under reduced motion it doesn't move.
- *
- * The real web server in a throwaway distribution (one workspace, two
- * repos; shop's api depends on its worker, so an intra edge crosses the
- * shop frame), driven by Playwright's headless Chromium.
- * Needs Playwright's chromium; DEN_SKIP_BROWSER_TESTS=1 skips it.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { type ChildProcess } from "child_process";
 import * as fs from "fs";
@@ -124,7 +108,6 @@ afterAll(async () => {
 const EDGE = 'path.dg-e[data-f="shop/api"][data-t="shop/worker"]';
 const FLOW = 'path.dg-flow[data-f="shop/api"][data-t="shop/worker"]';
 
-/** The Graph page at 1440×900, its intra edge drawn. */
 async function graph(o: BrowserContextOptions = {}): Promise<Page> {
   const ctx = await browser!.newContext({
     viewport: { width: 1440, height: 900 },
@@ -135,17 +118,15 @@ async function graph(o: BrowserContextOptions = {}): Promise<Page> {
     try {
       localStorage.setItem("den-changelog-seen", v);
     } catch {
-      /* none */
+      /* empty */
     }
   }, latest);
   const p = await ctx.newPage();
   await p.goto(api("/graph?ws=main"));
-  // (A straight vertical edge has a zero-width box: attached, not "visible".)
   await p.waitForSelector(EDGE, { state: "attached" });
   await p.waitForTimeout(300);
   return p;
 }
-/** Select a card by clicking it (the details panel may open). */
 async function select(p: Page, id: string): Promise<void> {
   await p.click(`.dg-card[data-id="${id}"]`, { timeout: 8_000 });
   await p.waitForTimeout(200);
@@ -160,16 +141,13 @@ describe("R22b-2: a selected card's edges flow from data-f to data-t", () => {
         const cs = getComputedStyle(e);
         return { name: cs.animationName, display: cs.display };
       });
-    // Nothing selected: no flow.
     expect(await anim()).toEqual({ name: "none", display: "none" });
 
-    // Its dependency flows out of the selected card, and into its dependent.
     for (const id of ["shop/api", "shop/worker"]) {
       await select(p, id);
       expect(await p.$eval(EDGE, (e) => e.classList.contains("hl"))).toBe(true);
       expect(await anim()).toEqual({ name: "dg-flow", display: "inline" });
     }
-    // The overlay keeps its kind's colour (intra: --muted), the base's.
     const colours = await p.evaluate(
       ([a, b]) => [
         getComputedStyle(document.querySelector(a)!).stroke,
@@ -179,8 +157,6 @@ describe("R22b-2: a selected card's edges flow from data-f to data-t", () => {
     );
     expect(colours[1]).toBe(colours[0]);
 
-    // Visible (Ward QA of dev.35): the lit base fades to a track and the
-    // overlay is full strength and wider, so the dashes stand out from it.
     const look = await p.evaluate(
       ([a, b]) => {
         const base = getComputedStyle(document.querySelector(a)!);
@@ -197,8 +173,6 @@ describe("R22b-2: a selected card's edges flow from data-f to data-t", () => {
     expect(look.flowOpacity).toBe(1);
     expect(look.wider).toBe(true);
 
-    // From → to: the dashoffset falls over time (it wraps 0 → 20 once a
-    // second, so a fall is a small step and a wrap a big jump).
     const offs: number[] = [];
     for (let i = 0; i < 6; i++) {
       offs.push(
@@ -249,8 +223,6 @@ describe("R22b-1: the edge layer paints above the frames and the cards", () => {
   it("at the arrowhead over the shop frame, the edge layer is on top; cards under it stay clickable", async () => {
     if (!browser) return;
     const p = await graph();
-    // The arrowhead: the path's end, a few px back along it (it sits over
-    // the shop repo frame, just outside the worker card's border).
     const tip = await p.$eval(EDGE, (e) => {
       const path = e as SVGPathElement;
       const len = path.getTotalLength();
@@ -258,7 +230,6 @@ describe("R22b-1: the edge layer paints above the frames and the cards", () => {
       const m = path.getScreenCTM()!;
       return { x: pt.x * m.a + m.e, y: pt.y * m.d + m.f };
     });
-    // The layer takes no pointer events: what's under it gets the hit.
     const under = await p.evaluate(
       ({ x, y }) =>
         document.elementFromPoint(x, y)?.closest(".dg-grp, .dg-card")
@@ -266,8 +237,6 @@ describe("R22b-1: the edge layer paints above the frames and the cards", () => {
       tip,
     );
     expect(under).toMatch(/dg-(grp|card)/);
-    // Stacking order: with hit-testing switched on for the check, the
-    // topmost element at the arrowhead is the edge layer, not the frame.
     const top = await p.evaluate(({ x, y }) => {
       const svg = document.querySelector<SVGElement>(".dg-world > svg")!;
       svg.style.pointerEvents = "auto";
@@ -277,8 +246,6 @@ describe("R22b-1: the edge layer paints above the frames and the cards", () => {
     }, tip);
     expect(top).toBe(true);
 
-    // The card the arrow points at, clicked right under the arrowhead,
-    // still takes the click (the layer is pointer-events: none).
     const box = (await (await p.$(
       '.dg-card[data-id="shop/worker"]',
     ))!.boundingBox())!;

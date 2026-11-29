@@ -1,13 +1,3 @@
-/**
- * Issue 869: the held write web_url_set. Den's own agent proposes this
- * install's address (web.url) when it finds it wrong or missing; the
- * person Allows it in the browser. It writes through the path Settings ›
- * Den's address uses (web-url-routes.ts): the address must answer as this
- * Den through its name (the one-time probe, which only reaches this server
- * when the edge routes the name here), at the ask and again at the Allow.
- * An address that doesn't answer is never written. Saved, it is confirmed
- * and audited, and takes effect without a restart.
- */
 import { line, reviewLines } from "../../shared/review-lines.js";
 import { isServerScope } from "../../shared/agents/server-agent.js";
 import { checkWebUrl } from "../../shared/web/web-url-check.js";
@@ -23,16 +13,7 @@ export interface WebUrlHeldDeps extends Pick<
   "ping" | "checkMs"
 > {
   read: () => WebUrl | null;
-  /** Save it, as Settings does (confirmed, audited, live at once). */
   set: (url: string, how: WebUrlChange) => string;
-  /**
-   * Whether `host` is this machine (it resolves to one of its own
-   * addresses, the mesh's too) or a host Den already serves (the current
-   * address, the edge's names). "Answers as this Den" can't tell this Den
-   * from a proxy passing requests through to it, so a host that is none of
-   * those gets a warning first on the card: every sign-in and link would
-   * go through it. Never a refusal (a real tunnel is allowed).
-   */
   knownHost?: (host: string) => Promise<boolean>;
 }
 
@@ -55,7 +36,6 @@ export function webUrlSetAction(d: WebUrlHeldDeps): HeldAction {
       const from = now?.url ?? null;
       return {
         ok: true,
-        // The address every link and Hub use: the person's own Allow.
         personOnly: true,
         args: { url: ok.url },
         summary: `make ${ok.url} this Den's address`,
@@ -91,8 +71,6 @@ export function webUrlSetAction(d: WebUrlHeldDeps): HeldAction {
         ]),
       };
     },
-    // The queue checks again first: an address that stopped answering
-    // since the ask is refused, and nothing is written.
     run(a, asked) {
       const url = d.set(String(a.url), {
         path: WEB_URL_HELD_PATH,

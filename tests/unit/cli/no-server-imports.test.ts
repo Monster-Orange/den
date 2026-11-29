@@ -1,9 +1,3 @@
-/**
- * The CLI (src/ui/cli) imports no web-server module (src/ui/server): a
- * command that only talks to the server over HTTP must not load its code.
- * Shared helpers both need live in src/shared (e.g. confirm-code.ts, the
- * `web login` confirmation code).
- */
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";

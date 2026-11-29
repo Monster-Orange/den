@@ -1,42 +1,11 @@
 #!/usr/bin/env node
-/**
- * The release dry run's box watch (issue 1492). The dry run's plan, checks
- * and pack may run on the self-hosted runners (release-dry-run.yml). This
- * runs in a GitHub-hosted job beside them, and makes sure a dry run never
- * waits forever for a box that is offline, or whose runner group won't take
- * the job:
- *
- *   node scripts/release-box-watch.mjs watch
- *     Every 30 s, read this run's jobs. When a box job has waited in the
- *     queue for its minutes and no box job is running, start the dry run
- *     again by hand on the same tag (a run by hand is always GitHub-hosted),
- *     and stop: the dry run's concurrency group cancels this run. When the
- *     last job (gates / pack) has finished, stop; or when everything listed
- *     has stayed finished for two polls (plan failed, so nothing more comes).
- *     Env: GH_TOKEN (actions: write), GITHUB_REPOSITORY, GITHUB_RUN_ID,
- *     GITHUB_REF_NAME, WAIT_MINUTES (default 10).
- *     Exit 0: the box ran its jobs, or the hosted run was started. 1: the
- *     API or the new run failed (said in one line).
- *
- *   node scripts/release-box-watch.mjs decide <jobs.json> <now> <minutes> [yes]
- *     The rule alone, for the tests: prints wait, done, or fallback and why.
- *     "yes": everything listed was finished on the poll before too.
- *     Exit 2: the jobs file can't be read.
- *
- * Only actions: write is needed (read the run's jobs; start a run). It reads
- * no secret, and prints job names and minutes only.
- */
 import { execFileSync } from "node:child_process";
 import * as fs from "node:fs";
 
-// The watch's own job, by its key in release-dry-run.yml (it has no name:,
-// so the jobs API lists it by the key). Never GITHUB_JOB: the tests run in
-// CI inside a job of their own, and the rule must not take that name.
 const SELF = "box-watch";
 const WORKFLOW = "release-dry-run.yml";
 const QUEUED = new Set(["queued", "waiting", "pending", "requested"]);
 
-/** The minutes a box job may wait, from text; a bad value is 10. */
 export function minutesOf(text) {
   const n = Number(text);
   return text !== "" && text !== undefined && Number.isFinite(n) && n > 0
@@ -44,21 +13,8 @@ export function minutesOf(text) {
     : 10;
 }
 
-// The dry run's last job: the watch is done only once it has finished.
 const LAST = "gates / pack";
 
-/**
- * wait | done | { fallback: why }, from the run's jobs (as the API lists
- * them: name, status, labels, created_at, completed_at).
- *
- * - A box job's wait starts at the later of its own creation and the end of
- *   the newest box job: one runner takes a matrix's legs one after another,
- *   and a leg that waited behind a long one is healthy, not stuck.
- * - The API lists only the jobs that exist so far (the gates' jobs appear a
- *   moment after plan ends), so done means the last job has finished, or
- *   everything listed was finished on the poll before too (plan failed, and
- *   nothing more will come). `idleBefore` says the poll before was so.
- */
 export function decide(jobs, nowMs, minutes, idleBefore = false, self = SELF) {
   const others = jobs.filter((j) => j.name !== self);
   const box = others.filter((j) => (j.labels ?? []).includes("self-hosted"));
@@ -89,7 +45,6 @@ export function decide(jobs, nowMs, minutes, idleBefore = false, self = SELF) {
   return "wait";
 }
 
-/** Everything listed (but the watch) has finished: the next poll may say done. */
 export function idle(jobs, self = SELF) {
   const others = jobs.filter((j) => j.name !== self);
   return others.length > 0 && others.every((j) => j.status === "completed");
@@ -133,7 +88,6 @@ async function watch() {
       jobs = jobsOf(repo, run);
       misses = 0;
     } catch {
-      // a blip in the API isn't a verdict; five in a row is
       if (++misses >= 5) {
         console.error(
           "box watch: couldn't read this run's jobs 5 times in a row",

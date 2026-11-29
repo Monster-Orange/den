@@ -1,7 +1,3 @@
-/**
- * Entry point for `<cli> mcp` (bin/den routes `mcp` here). Kept apart from
- * the main CLI so nothing but the MCP protocol is ever written to stdout.
- */
 import "./mcp-stdout-guard.js";
 import { runMcp } from "../mcp/server.js";
 

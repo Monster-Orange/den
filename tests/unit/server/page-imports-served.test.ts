@@ -1,9 +1,3 @@
-/**
- * Issue 750's red CI: agents-page.js imported a new module (/agent-groups.js)
- * the server didn't serve, so the import failed and the whole agents page
- * died. Every module a page's script imports by URL ("/x.js", "/kit/x.js")
- * must be one Den serves (UI_MODULES, KIT_FILES).
- */
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -13,7 +7,6 @@ import { agentsSource } from "./helpers/agents-source.js";
 
 const PUBLIC = path.join(process.cwd(), "src", "ui", "server", "public");
 
-/** A file served by a route of its own (index.ts: /workspace-picker.js). */
 const ownRoute = (u: string) =>
   ROUTES.some((r) => r.path === u && r.methods.includes("GET"));
 

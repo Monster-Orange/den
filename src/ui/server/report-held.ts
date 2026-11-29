@@ -1,23 +1,3 @@
-/**
- * Issue 565: agents use Report. The held write `report` (the MCP tool
- * `report`, and `<cli> report` run by an agent) files through the page's
- * own path (report-routes.ts): the same destinations, each with the same
- * visibility label (reportDestinations), the same scrub (compose: the
- * redactor every preview and send runs), the same send (fileReport) and
- * an optional screenshot.
- *
- *   - To a public destination, or one whose visibility is not known, it
- *     is the person's own Allow (personOnly): they see what will be
- *     posted, and nothing is sent without it.
- *   - To a private (or internal) one it follows the approval policy like
- *     any other routine write (notify by default).
- *   - The screenshot is the agent's own report draft's (POST
- *     /api/report/drafts, which keeps it here): `draftId`. Only a PNG;
- *     another agent's draft is refused. Filed, the draft goes.
- *   - The audit says who filed it (the agent) and where it went.
- *
- * Filed as the person on GitHub (their `gh`), as the page's Send is.
- */
 import type { HeldAction, HeldCheck } from "./approval-routes.js";
 import type { AskedBy } from "./approvals.js";
 import {
@@ -32,7 +12,6 @@ import { REPORT_ID, pngOfDataUrl } from "../../shared/report-shots.js";
 import { visibilityWords, visibleToEveryone } from "../../shared/feedback.js";
 import { line, reviewLines } from "../../shared/review-lines.js";
 
-/** Issue 205: the visibility line, as the Allow dialog's key says it. */
 const VISIBILITY_LINE: Record<DestinationVisibility, string> = {
   public:
     "Public repository: the text is visible to everyone; the screenshot isn't posted there. Secrets, tokens, emails, IP addresses and store references are removed first.",
@@ -47,7 +26,6 @@ const VISIBILITY_LINE: Record<DestinationVisibility, string> = {
 const str = (v: unknown): string | undefined =>
   typeof v === "string" && v.trim() ? v.trim() : undefined;
 
-/** The form an ask carries, as the page's send has it. */
 function formOf(a: Record<string, unknown>) {
   const page = str(a.page)?.slice(0, 2000);
   return {
@@ -55,16 +33,13 @@ function formOf(a: Record<string, unknown>) {
     title: a.title,
     description: typeof a.description === "string" ? a.description : "",
     repo: a.repo,
-    // An agent's report is always scrubbed: it can't turn that off.
     redact: true,
-    // The Den version always; the page when one is named.
     sections: { Den: true, ...(page ? { Page: true } : {}) },
     client: page ? { Page: page } : {},
     page,
   };
 }
 
-/** The agent's own draft's screenshot, or why not. */
 function draftShot(
   d: ReportRouteDeps,
   id: unknown,
@@ -134,7 +109,6 @@ export function reportHeld(d: ReportRouteDeps): HeldAction {
         },
         summary: `file a report on ${where}: ${c.title}`,
         params: { repo, vis: visibilityWords(vis), title: c.title },
-        // Issue 205: each line beside its key (review-lines.ts).
         ...reviewLines([
           line(`Goes to: ${repo}`, "ap.det.report.to", { repo }),
           line(VISIBILITY_LINE[vis], `ap.det.report.${visKey}`),
@@ -161,7 +135,6 @@ export function reportHeld(d: ReportRouteDeps): HeldAction {
               ]
             : []),
         ]),
-        // Issue 565: a public (or not known) destination is the person's own.
         personOnly: visibleToEveryone(vis),
       };
     },
@@ -178,7 +151,6 @@ export function reportHeld(d: ReportRouteDeps): HeldAction {
           ...(a.fileNew === true ? { fileNew: true } : {}),
           ...(shot ? { shot: shot.shot, draftId: shot.id } : {}),
         },
-        // The hour's limit is the person's: it is filed as them.
         "person",
         by,
       );

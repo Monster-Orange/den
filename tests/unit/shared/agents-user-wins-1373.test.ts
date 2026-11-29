@@ -1,11 +1,3 @@
-/**
- * Issue 1373: the agents' limits (agents.max_concurrent and the other
- * AGENTS_USER_LIMIT_KEYS) set in user.yml win over the distribution's
- * den.yml, key by key, as issue 532 did for sessions.*. Settings and
- * `config` write them to user.yml, checked with den-config's own words.
- * Keys that widen what an agent may do are never taken from user.yml's
- * agents block here. Invented names only.
- */
 import { afterAll, beforeAll, describe, expect, it, jest } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -75,8 +67,6 @@ describe("issue 1373: user.yml's agent limits win", () => {
       expect(cfg.AGENTS_USER_LIMIT_KEYS).not.toContain(widen);
   });
 
-  // Issue 1417: every agent limit has an agent ask path, so Settings,
-  // config and setting_change set them all (before, max_concurrent only).
   it("Settings and config set every agent limit", () => {
     expect([...cfg.AGENTS_SETTINGS_KEYS]).toEqual([
       ...cfg.AGENTS_USER_LIMIT_KEYS,
@@ -162,7 +152,6 @@ describe("issue 1373: user.yml's agent limits win", () => {
     expect(r.lines).toContain(
       "  agents  ℹ  agents.max_concurrent: user.yml's 14 wins over the distribution's 8",
     );
-    // A note, not a problem.
     expect(r.problem).toBe(false);
     expect(
       doctor.configLines(
@@ -180,7 +169,6 @@ describe("issue 1373: user.yml's agent limits win", () => {
       rows.patchCliRows(user, { agents_limits: { max_concurrent: 14 } }),
     ).toEqual({ ok: true });
     expect(user.agents).toEqual({ max_concurrent: 14 });
-    // Other keys of the person's agents block stay.
     const kept: Record<string, unknown> = { agents: { sandbox: "off" } };
     rows.patchCliRows(kept, { agents_limits: { max_concurrent: 5 } });
     expect(kept.agents).toEqual({ sandbox: "off", max_concurrent: 5 });

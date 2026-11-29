@@ -1,12 +1,3 @@
-/**
- * Issue 193, 0.4.57: Den restarts an idle Claude Code agent to load a tool
- * Hub added, and its session takes longer to end than stop's own wait
- * (5 s). Den waits for the stop to finish, then resumes the same
- * conversation (--resume <its token>): never an agent left stopped and
- * marked as tried. One restart, one audit row.
- *
- * The scripted PTY: no real claude. Invented names.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as http from "http";
@@ -133,7 +124,6 @@ const seen = (): Record<string, { conv: string; hash: string }> => {
   }
 };
 
-/** Its conversation's transcript: a turn that ended (so after-turn can tell). */
 function endedTurn(token: string, cwd: string): void {
   const dir = path.join(s.tmp, "home", ".claude", "projects", "-north");
   fs.mkdirSync(dir, { recursive: true });
@@ -183,7 +173,6 @@ describe("issue 193, 0.4.57: a slow stop during Den's restart for Hub's tools", 
 
     hub.tools = AS;
     await until(() => s.made[first].signals.length > 0, 30_000);
-    // Its session ends well after stop's own 5 s wait.
     await new Promise((r) => setTimeout(r, 7_000));
     s.made[first].exit(143);
 

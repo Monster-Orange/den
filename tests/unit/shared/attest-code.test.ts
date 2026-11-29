@@ -1,8 +1,3 @@
-/**
- * D17 fix A: the "This is my computer" code. Bound to its edge host and to
- * web.secret, short-lived, its own context (never a login or claim code);
- * `return` only to this server's own edge hosts.
- */
 import { describe, expect, it } from "@jest/globals";
 import { randomBytes } from "crypto";
 import {
@@ -26,7 +21,6 @@ describe("the attest code", () => {
       ok: true,
       expiresAt: T0 + ATTEST_CODE_TTL_MS,
     });
-    // The host is compared case-insensitively.
     expect(checkAttestCode(c, secret, HOST.toUpperCase(), T0).ok).toBe(true);
   });
 
@@ -72,7 +66,6 @@ describe("return", () => {
     expect(attestReturn(`https://${HOST}:8443/`, hosts)?.origin).toBe(
       `https://${HOST}:8443`,
     );
-    // Back to /auth would loop: the page goes to / instead.
     expect(attestReturn(`https://${HOST}/auth?c=x`, hosts)?.next).toBe("/");
   });
 

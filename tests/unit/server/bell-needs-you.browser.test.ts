@@ -1,12 +1,3 @@
-/**
- * Issue 101, on the real page: the bell's panel opens on "Needs you" (an
- * agent waiting, with no Mark read), then "Earlier" (Updates); in Spanish
- * the kit says "Te necesitan" and "Antes".
- *
- * The demo distribution; items written to the store here. Invented names
- * only. Needs Playwright's chromium (DEN_PW_WS to connect to one);
- * DEN_SKIP_BROWSER_TESTS=1 skips it.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import type { Browser, Page } from "playwright";
 import { signInPage } from "./helpers/signed-in.js";
@@ -44,10 +35,6 @@ beforeAll(async () => {
     scope: "workspace/north",
     text: "Release 1 shipped",
   });
-  // The question's agent is a real one (issue 424, as bell-v6): the
-  // server's first attention check withdraws an unread "asked" row whose
-  // agent has no record (issue 369), and whether that check came before or
-  // after this row was timing.
   s.seed({ id: "asker", workspace: "north" });
   st.add({
     kind: "waiting",
@@ -73,7 +60,7 @@ async function open(path: string): Promise<Page> {
       for (const k of ["den-changelog-seen", "acme-changelog-seen"])
         localStorage.setItem(k, v);
     } catch {
-      /* none */
+      /* empty */
     }
   }, latest);
   const p = await ctx.newPage();

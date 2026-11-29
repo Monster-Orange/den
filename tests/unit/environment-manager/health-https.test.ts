@@ -10,9 +10,6 @@ import {
   pingHttp,
 } from "../../../src/shared/environment-manager/health.js";
 
-// A real TLS server with a self-signed cert for a *.localhost name. The check
-// must connect to 127.0.0.1 but verify the certificate against the NAME: the
-// old code rewrote the URL host to the IP, so every https check failed.
 const NAME = "svc.health-test.localhost";
 let dir: string;
 let server: https.Server;

@@ -1,16 +1,3 @@
-/**
- * Issue 922: release.yml publishes the tested dev tag's tree, never main's
- * HEAD.
- *
- * - A release starts by hand (workflow_dispatch) with `promote`: the
- *   release's version commit. scripts/release-promote.sh decides (its own
- *   test: release-promote.test.ts). Nothing else publishes: a push to main,
- *   such as merging the release's version commit afterwards, runs nothing
- *   here, so main takes merges at any time.
- * - The gates, the tag, the publish and the kit all build that commit.
- * - The tarball carries release.json, and SHA256SUMS names the dev tag
- *   and its commit (scripts/release-record.mjs).
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { execFileSync } from "child_process";
 import * as fs from "fs";
@@ -48,7 +35,6 @@ const text = (f: string): string => fs.readFileSync(path.join(DIR, f), "utf8");
 const wf = (f: string): Workflow => yaml.parse(text(f)) as Workflow;
 const checkouts = (j: Job): Step[] =>
   (j.steps ?? []).filter((s) => s.uses?.startsWith("actions/checkout@"));
-/** The checkouts of the tree a job works on: not main's own scripts (.release-main). */
 const treeCheckouts = (j: Job): Step[] =>
   checkouts(j).filter((s) => s.with?.path !== ".release-main");
 const REF = "${{ needs.check.outputs.ref }}";
@@ -80,7 +66,6 @@ describe("release.yml: a release is a promoted dev tag (issue 922)", () => {
       expect(String(check.outputs?.[k])).toBe(
         `\${{ steps.promote.outputs.${k} }}`,
       );
-    // The tags and full history, to find the dev tag and diff against it.
     const co = checkouts(check)[0];
     expect(co?.with).toMatchObject({ "fetch-depth": 0, "fetch-tags": true });
   });
@@ -94,7 +79,6 @@ describe("release.yml: a release is a promoted dev tag (issue 922)", () => {
     for (const j of ["tag", "den-ui"])
       for (const co of treeCheckouts(w.jobs[j]))
         expect([j, co.with?.ref]).toEqual([j, REF]);
-    // The tag goes on the promoted commit, never on the run's own commit.
     const tagText = JSON.stringify(w.jobs.tag);
     expect(tagText).not.toContain("GITHUB_SHA");
     expect(tagText).toContain("needs.check.outputs.ref");
@@ -104,7 +88,6 @@ describe("release.yml: a release is a promoted dev tag (issue 922)", () => {
     const tested = w.jobs.tested;
     const cos = treeCheckouts(tested);
     expect(cos.length).toBeGreaterThan(0);
-    // release-tree-check.mjs checks HEAD: HEAD must be what publishes.
     for (const co of cos) expect(co.with?.ref).toBe(REF);
     expect(
       (tested.steps ?? []).some((st) =>
@@ -202,12 +185,9 @@ describe("release.yml: a release is a promoted dev tag (issue 922)", () => {
 
   it("the check passes the signers file, the bed's context and its testers to the script", () => {
     const step = w.jobs.check.steps?.find((s) => s.id === "promote");
-    // The testers are a secret: a login can be a person's own account, and
-    // the logs are public (a secret is masked in them).
     expect(step?.env).toMatchObject({
       RELEASE_BED_CREATORS: "${{ secrets.RELEASE_BED_CREATORS }}",
     });
-    // The signers file is the default one, from main's own checkout.
     expect(step?.env?.RELEASE_SIGNERS).toBeUndefined();
   });
 

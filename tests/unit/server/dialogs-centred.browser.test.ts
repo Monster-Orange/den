@@ -1,12 +1,3 @@
-/**
- * D68: every Den dialog opens centred in the window: its centre within
- * 2 px of the viewport's, or, taller than the window, top-aligned with
- * 16 px margins. At 1280×800 and 390×844, scrolled and not. The kinds:
- * the approval dialog's (pe-dlg den-ap-dlg), the Agents page's (ag-dlg:
- * Start, Rename, Move), Restart Den's (rd-dlg) and the workspace
- * delete's (wsd-dlg). Chromium by default; DEN_DIALOGS_BROWSER=webkit
- * (with DEN_PW_WS) runs WebKit. DEN_SKIP_BROWSER_TESTS=1 skips it.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import type { Browser, Page } from "playwright";
 import { signInPage } from "./helpers/signed-in.js";
@@ -45,7 +36,6 @@ const SIZES = [
   { width: 390, height: 844 },
 ];
 
-/** Open dialog kind `k` on page `p`; its selector. */
 async function openKind(p: Page, k: string): Promise<string> {
   return p.evaluate(async (kind) => {
     const filler = (n: number) =>

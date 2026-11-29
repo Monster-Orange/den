@@ -1,10 +1,3 @@
-/**
- * Issue 936, the rollout: the sandbox is on for agents started after the
- * update. An agent that existed before it keeps starting as before until
- * the person turns the sandbox on: doctor warns ("Sandbox is off for N
- * agents"), and Den asks once, as a held write in the bell, to turn it on
- * (agents.sandbox: on in user.yml). An agent's own `off` still wins.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -27,7 +20,6 @@ const record = (r: Rig) =>
     sandbox?: Record<string, unknown>;
   };
 
-/** A planner that started before the update: its record has no sandbox. */
 async function fromBefore(): Promise<Rig> {
   const r = await rig();
   const packs = path.join(r.dir, "personas");

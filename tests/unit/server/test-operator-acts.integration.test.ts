@@ -1,14 +1,3 @@
-/**
- * Issue 814 (option B): the test operator's acts on an operator install
- * (the demo distribution, the scripted PTY, made as a new test install).
- * A fixture session may start a terminal (in the project's folder, its
- * Den CLI sending no person credential, on this install only), use and
- * close its own shells (never a person's or an agent's), message an agent
- * and relaunch one, each audited as the test operator. Anything else stays
- * the fixture person's. Invented names only; no code, cookie or secret is
- * printed. Its subjects: test-operator.ts, request-guard.ts,
- * agent-routes.ts and agent-ops.ts.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as http from "http";
@@ -74,7 +63,7 @@ function raw(
           try {
             json = JSON.parse(buf) as Record<string, unknown>;
           } catch {
-            /* a page */
+            /* empty */
           }
           resolve({
             status: res.statusCode ?? 0,
@@ -91,7 +80,6 @@ function raw(
   });
 }
 
-/** A fixture session's write, shaped as the page's own. */
 const asOperator = (method: string, p: string, body: unknown = {}) =>
   raw(
     method,
@@ -103,7 +91,6 @@ const asOperator = (method: string, p: string, body: unknown = {}) =>
     },
     body,
   );
-/** The person's own call (the CLI's bearer). */
 const asPerson = (method: string, p: string, body: unknown = {}) =>
   raw(method, p, denAuth(s.stateDir), body);
 
@@ -237,7 +224,6 @@ describe("a shell's name reused by an agent never lets the operator in", () => {
   it("a session an agent record owns is refused, even under an id the operator holds", async () => {
     const open = await asOperator("POST", "/api/workspaces/north/sessions");
     const { id, name } = open.json.session as { id: string; name: string };
-    // An agent now owns that very session (its record names it).
     s.seed({
       id: "shell",
       workspace: "north",
@@ -297,7 +283,6 @@ describe("the gate order with the test-person path (issue 636)", () => {
 
 describe("the test operator's messages and relaunch", () => {
   it("a message to an agent passes the person-only check, audited as the test operator", async () => {
-    // Issue 956: one of the bed's own agents (Den marked it at start).
     s.seed({ id: "planner", workspace: "north", testBed: true });
     const r = await asOperator(
       "POST",
@@ -326,12 +311,6 @@ describe("the test operator's messages and relaunch", () => {
   });
 });
 
-/**
- * Issue 956: the operator's message and relaunch reach only the bed's own
- * agents: those Den marked testBed when it started them on the test-person
- * path (issue 943). Any other agent on the install is refused, as a
- * person-only act is, and nothing reaches it.
- */
 describe("the test operator reaches only the bed's own agents", () => {
   it.each(["say", "relaunch"])(
     "%s to an agent Den didn't mark: refused",
@@ -356,10 +335,6 @@ describe("the test operator reaches only the bed's own agents", () => {
   });
 });
 
-/**
- * Issue 1407: gate/1407 restarts the bed's own agents (a row's Restart,
- * Restart now, and the bulk restart-stale), under agent-relaunch's rules.
- */
 describe("issue 1407: the test operator's restarts", () => {
   it("a restart of one of the bed's own agents passes the gate, audited as the test operator", async () => {
     s.seed({ id: "planner", workspace: "north", testBed: true });
@@ -441,13 +416,6 @@ describe("what the test operator still can't do here", () => {
   });
 });
 
-/**
- * The test operator may Allow and Undo a held write that one
- * of the bed's own agents asked for (its record's testBed), on this test
- * install, on loopback. Another agent's: refused. The trail names the test
- * operator. One started agent: unmarked first, then marked as Den marks
- * the bed's (the record's testBed).
- */
 describe("issue 1414: the operator's Allow and Undo", () => {
   const AGENT = "reviewer";
   let token = "";
@@ -480,7 +448,6 @@ describe("issue 1414: the operator's Allow and Undo", () => {
   };
 
   beforeAll(async () => {
-    // Routine limits run at once on personal: an Undo waits in the bell.
     const m = await asPerson("POST", "/api/settings", {
       install_mode: "personal",
     });
@@ -501,7 +468,6 @@ describe("issue 1414: the operator's Allow and Undo", () => {
       decision: "allow",
     });
     expect(a.status).toBe(403);
-    // The asker reads its own ask (a person's read needs a signed-in browser).
     const one = await raw("GET", `/api/approvals/${held}`, {
       authorization: `Bearer ${token}`,
     });

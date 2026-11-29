@@ -51,13 +51,6 @@ export function findInvocationRepoRoot(
   return null;
 }
 
-/**
- * The canonical repo-system the cwd belongs to (and its repo root), identified by
- * IDENTITY not exact path — so it resolves whether you're in a sibling checkout
- * or a managed clone. Tries, in order: the repo's `.den.yml` name, the
- * folder name, the parent folder name (managed clones live at `<repo>/<branch>/`).
- * Returns null when the cwd isn't inside a known repo.
- */
 export function resolveCwdRepo(
   alias: AliasResolver = loadAliasResolver(),
 ): { repo: string; root: string } | null {

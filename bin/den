@@ -1,25 +1,19 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Two roots (see src/shared/paths.ts):
-#   DEN_ENGINE_ROOT  Den's own package: this script's parent directory, which
-#                    in a distribution is node_modules/@monster-orange/den.
-#   DEN_ROOT         the distribution: the directory holding den.yml. A
-#                    distribution's bin/<cli> shim sets it; in Den's own
-#                    checkout (where the engine dir holds den.yml) it is set
-#                    here. Otherwise it is left unset and Den walks up from
-#                    the entry script to find den.yml.
 DEN_ENGINE_ROOT="$(cd "$(dirname "$(realpath "$0")")/.." && pwd)"
 export DEN_ENGINE_ROOT
 if [ -z "${DEN_ROOT:-}" ] && [ -f "$DEN_ENGINE_ROOT/den.yml" ]; then
   DEN_ROOT="$DEN_ENGINE_ROOT"
   export DEN_ROOT
 fi
+if [ ! -d "$PWD" ]; then
+  echo "den: the folder you ran den from is gone (\"$PWD\"), so den runs from $HOME." >&2
+  cd "$HOME"
+  PWD="$HOME"
+fi
 export DEN_INVOKE_CWD="$PWD"
-# No backend account of its own (SEC-0): the 1password strategy sets
-# OP_ACCOUNT from the distribution's config, or the caller's own is kept.
 
-# tsx: Den's own (a checkout) or hoisted into the distribution's node_modules.
 find_tsx() {
   local dir="$DEN_ENGINE_ROOT"
   while :; do
@@ -32,8 +26,6 @@ find_tsx() {
   done
 }
 
-# `create` scaffolds a new distribution: it needs no den.yml, so it runs on
-# its own entry point rather than the full CLI.
 entry="src/ui/cli/index.ts"
 built="dist/src/ui/cli/index.js"
 if [ "${1:-}" = "create" ]; then
@@ -41,32 +33,22 @@ if [ "${1:-}" = "create" ]; then
   entry="src/ui/cli/create-main.ts"
   built="dist/src/ui/cli/create-main.js"
 fi
-# `mcp` speaks the MCP protocol on stdout: its own entry point, so nothing
-# the full CLI prints can reach the protocol stream. Its setup subcommands
-# (connect, disconnect, clients, config) are ordinary CLI commands.
 if [ "${1:-}" = "mcp" ] && ! case "${2:-}" in connect|disconnect|clients|config) true ;; *) false ;; esac; then
   shift
   entry="src/ui/cli/mcp-main.ts"
   built="dist/src/ui/cli/mcp-main.js"
 fi
 
-# A DEN_ROOT that names no distribution is a usage error, not a crash: say
-# so here, before any module resolves paths from it at import time.
-# (`create` needs no distribution.)
 if [ -n "${DEN_ROOT:-}" ] && [ "$entry" != "src/ui/cli/create-main.ts" ] && [ ! -f "$DEN_ROOT/den.yml" ]; then
   echo "den: DEN_ROOT is set to \"$DEN_ROOT\" but that directory has no den.yml." >&2
   echo "     Point it at your distribution's checkout, or unset it." >&2
   exit 2
 fi
 
-# Escape hatch: force the compiled build (e.g. to test the prod artifact).
 if [ "${DEN_USE_DIST:-}" = "1" ] && [ -f "$DEN_ENGINE_ROOT/$built" ]; then
   exec node "$DEN_ENGINE_ROOT/$built" "$@"
 fi
 
-# Prefer live TypeScript source (the package ships src/ and runs it with tsx).
-# A built dist/ is gitignored and only refreshed by `npm run build`, so
-# preferring it would silently shadow local source edits with a stale build.
 if tsx="$(find_tsx)"; then
   exec "$tsx" "$DEN_ENGINE_ROOT/$entry" "$@"
 fi

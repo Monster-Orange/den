@@ -1,12 +1,3 @@
-/**
- * Review H1 (0.4.46): a peer on a Docker bridge is not the edge just for
- * being there. A container on the bridge Den binds to can send the edge
- * hostname and its own X-Forwarded-For; without the edge's proof, the
- * forwarded client is never believed: it signs in, on every route, and
- * web.edge_unattested: local doesn't open it. Fails closed.
- *
- * Pure guard, no server. Invented names only.
- */
 import { describe, expect, it } from "@jest/globals";
 import type * as http from "http";
 import {
@@ -56,8 +47,6 @@ describe("a bridge peer that claims this machine without the edge's proof", () =
             req(url, peer),
             ctx({ edgeUnattested: unattested }),
           );
-          // Beyond this machine: a sign-in is asked (or, on a route that
-          // never needs one, it is let through as beyond).
           const signsIn = out.ok
             ? out.beyond
             : out.code === "signin_required" && out.beyond === true;

@@ -1,12 +1,3 @@
-/**
- * 0.4.12: an agent never gets a way to sign a browser in as the person.
- * Inside an agent's session (DEN_AGENT or DEN_ACTOR_TOKEN set), every
- * command that mints a person's credential refuses before it touches
- * web.secret: `web login` (both forms), `web approve <code>` (pairs a
- * device), `web owner link|unlink`, and `web claim-link`. Without this an
- * agent runs `web login --no-wait`, opens the link with curl, keeps the
- * cookie, and approves its own change.
- */
 import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -41,9 +32,7 @@ function io() {
       out: (s: string) => (o.out += s),
       err: (s: string) => (o.err += s),
       stateDir: tmp,
-      // Sign-in: the person's own terminal.
       person: { tty: true, line: () => [process.pid, 1] },
-      // D80: the install's address the links are on.
       webUrl: () => ({ url: "https://den.acme.example.com", confirmed: true }),
     },
   };
@@ -63,7 +52,6 @@ describe.each(AGENT_ENVS)("inside an agent's session (%s set)", (k, v) => {
     expect(code).toBe(1);
     expect(o.out).toBe("");
     expect(o.err).toMatch(/can't let a browser in from here/);
-    // Nothing touched web.secret: no file was made.
     expect(fs.existsSync(path.join(tmp, "web.secret"))).toBe(false);
   };
 
@@ -77,8 +65,6 @@ describe.each(AGENT_ENVS)("inside an agent's session (%s set)", (k, v) => {
     expectRefused(await cmdWebLoginWait([], i), o);
   });
 
-  // Issue 819: a code is approved only from a signed-in browser, never
-  // from the CLI, so `web approve <code>` refuses everywhere.
   it("web approve <code> refuses (only a signed-in browser approves)", async () => {
     const { o, io: i } = io();
     const code = await cmdWebApprove(["K7Q-42M"], i);

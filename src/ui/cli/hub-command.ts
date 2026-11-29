@@ -1,27 +1,3 @@
-/**
- * `<cli> hub push <dir> [--request "<why>"]` (D52): an agent sends an
- * import pack to Hub, through Den. It runs inside an agent Den started and
- * calls Den's proxy to Hub (`http://localhost:<port>/hub`) with that
- * agent's own Den token (DEN_ACTOR_TOKEN); Den attaches the install's Hub
- * token and who is calling. This command never reads, holds or prints a
- * Hub token.
- *
- * A pack is a folder: pack.json, and blobs/<sha256> for each file. Four
- * calls, as Hub's import API asks (its sizes are Hub's own; its errors are
- * shown as Hub words them):
- *   1. POST /api/import/packs (pack.json) → { pack, files, missing }
- *   2. PUT  /api/import/packs/<pack>/files/<sha> for each missing file,
- *      four at a time
- *   3. POST /api/import/packs/<pack>/dry-run → what would change
- *   4. with --request: POST /api/import/packs/<pack>/request { reason }
- *      → a held action a person approves in Hub (its link is printed)
- * Nothing here applies anything.
- *
- * `<cli> hub put <file|dir> hub:<slug>` and `<cli> hub pull
- * hub:<slug>@vN|latest <dir>` (den#49): an artifact's version as files,
- * in parts, through the same proxy (hub-files.ts, shared with the MCP
- * tools hub_put and hub_pull).
- */
 import * as fs from "fs";
 import * as path from "path";
 import { actorTokenOf } from "../../shared/actor-token.js";
@@ -90,16 +66,12 @@ type Fetch = (url: string, init: RequestInit) => Promise<Response>;
 
 export interface HubCommandDeps {
   env?: Record<string, string | undefined>;
-  /** Den's web server as this agent reaches it (http://localhost:<port>). */
   denBase?: () => string;
   fetch?: Fetch;
   out?: (line: string) => void;
   err?: (line: string) => void;
-  /** Uploads at once. */
   parallel?: number;
-  /** Whose server answers at the base (den#182). Default identifyServer. */
   identify?: (base: string) => Promise<ServerIdentity>;
-  /** Issue 750: the groups read's deps (default: this install's). */
   groupsDeps?: () => Promise<
     import("../../shared/hub/hub-groups-view.js").HubGroupsDeps
   >;
@@ -115,10 +87,6 @@ function identifyBase(base: string): Promise<ServerIdentity> {
   );
 }
 
-/**
- * den#182: the agent's token goes only to this Den. Whatever answers at
- * the base says whose it is first; anything else gets no request.
- */
 async function thisDen(
   verb: string,
   base: string,
@@ -165,7 +133,6 @@ export async function cmdHub(
     const { cmdHubLink } = await import("./hub-link-command.js");
     return cmdHubLink(args.slice(1), { env, out, err });
   }
-  // Issue 750: the groups read, as the Agents page reads it.
   if (args[0] === "groups") {
     const rest = args.slice(1);
     if (rest.some((a) => a !== "--fresh")) return usage();
@@ -318,7 +285,6 @@ export async function cmdHub(
   }
 }
 
-/** `hub put` / `hub pull` (den#49): hub-files.ts does the steps. */
 async function cmdHubFiles(
   verb: "put" | "pull",
   args: readonly string[],

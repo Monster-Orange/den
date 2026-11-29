@@ -5,12 +5,9 @@ import { releaseFixturesForConsumer } from "./cleanup.js";
 import { getDistRoot } from "../../shared/paths.js";
 
 import { product } from "../../shared/product.js";
-// Den-root anchored: writes the fixture-handoff file that
-// ensure-smoke-teardown.ts re-derives — the two must agree from any cwd.
 const PROJECT_ROOT = getDistRoot();
 const SMOKE_RUN_DIR = path.resolve(PROJECT_ROOT, ".smoke-run");
 
-/** Persisted between global setup and teardown (same Playwright parent process). */
 export const SMOKE_FIXTURE_HANDOFF_PATH = path.join(
   SMOKE_RUN_DIR,
   "smoke-fixture-handoff.json",
@@ -41,7 +38,6 @@ export function registerSmokeFixtureReleaseHandles(
 
 export type SmokeFixtureHandoffPayload = {
   version: 1;
-  /** Acquisition order; teardown releases in reverse (LIFO across consumers). */
   consumersInAcquireOrder: string[];
   bindings: Array<{
     consumerKey: string;
@@ -66,10 +62,6 @@ async function releaseAllRegisteredFixtures(): Promise<void> {
   }
 }
 
-/**
- * Releases fixtures registered for this run, using the persisted consumer order
- * (release-driven: refcount / shared instances, not per-repo shell hooks).
- */
 export async function releaseSmokeFixturesFromHandoff(): Promise<void> {
   try {
     if (!fs.existsSync(SMOKE_FIXTURE_HANDOFF_PATH)) {
@@ -106,8 +98,6 @@ export async function releaseSmokeFixturesFromHandoff(): Promise<void> {
         await releaseFixturesForConsumer(handles);
       }
     }
-    // Safety net: any consumer registered in-memory but missing from handoff
-    // order still must release (release fns are idempotent if already run).
     await releaseAllRegisteredFixtures();
     console.log(
       `[${product().cli}] smoke global teardown: storage fixture releases completed`,
@@ -118,7 +108,7 @@ export async function releaseSmokeFixturesFromHandoff(): Promise<void> {
     try {
       fs.unlinkSync(SMOKE_FIXTURE_HANDOFF_PATH);
     } catch {
-      // ignore
+      /* empty */
     }
   }
 }
@@ -128,7 +118,7 @@ export function resetSmokeFixtureBridgeForTests(): void {
   try {
     fs.unlinkSync(SMOKE_FIXTURE_HANDOFF_PATH);
   } catch {
-    // ignore
+    /* empty */
   }
 }
 

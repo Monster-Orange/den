@@ -1,21 +1,3 @@
-/**
- * What starting a repo runs (0.3.0-dev.35; backported to 0.2.8): the one
- * decision `up <repo>` (its dependency closure) and `up -a` / `-A` share.
- *
- *   - the repo's own `up`                → the repo
- *   - none, but its services have one    → those services: all of them, or,
- *                                          for a repo started only as a
- *                                          dependency, the ones its
- *                                          dependents name (`depends_on:
- *                                          [acme/api]`); every one when any
- *                                          dependent needs the repo as a
- *                                          whole
- *   - no up at all                       → skipped ("no local up command")
- *
- * A repo that can't be resolved in the workspace is passed through
- * unchanged, so the runner reports it as before. Reads manifests from disk:
- * call it once the start set's clones exist.
- */
 import { readManifest } from "../manifest/read-manifest.js";
 import { depService } from "../manifest/deps.js";
 import type { DerivedGraph } from "./derivation/types.js";
@@ -26,28 +8,14 @@ import {
 } from "./service-runner.js";
 
 export interface UpTargets {
-  /** The start order, a repo replaced by its services where it has no up. */
   order: string[];
-  /** Repos with no up at all (said and skipped, never fatal). */
   skippedNoUp: string[];
-  /** repo → the service addresses that start in its place. */
   expanded: Map<string, string[]>;
-  /**
-   * A list of dependency repos as the start set has them: an expanded repo
-   * becomes its services, a skipped one is dropped (nothing to wait on).
-   */
   depsAs(deps: string[]): string[];
 }
 
-/** The repo part of an address ("acme/api" → "acme"). */
 export const repoOfAddress = (address: string): string => address.split("/")[0];
 
-/**
- * @param order   repos in start order
- * @param opts.targets   repos started for their own sake (the seed, or every
- *                       `-a` candidate): all their services start
- * @param opts.graph     the derived graph: who depends on whom
- */
 export function resolveUpTargets(
   order: string[],
   workspace: string,
@@ -95,11 +63,6 @@ export function resolveUpTargets(
   };
 }
 
-/**
- * The services of `repo` its dependents in `order` name, or null when one
- * of them needs the repo as a whole (names it bare, or depends on it by a
- * derived edge with no `depends_on` naming a service of it).
- */
 function namedByDependents(
   repo: string,
   order: string[],

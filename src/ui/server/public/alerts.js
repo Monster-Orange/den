@@ -1,8 +1,3 @@
-/**
- * Alerts outside the bell from an open tab; the front tab claims first. The alert's id
- * is the notification's tag. A browser that gets push (a service worker
- * subscription) leaves the notification to the push unless the tab shows.
- */
 import { playAlertSound, primeAlertSounds } from "./alert-sounds.js";
 import { tabCount } from "./tab-count.js";
 
@@ -10,11 +5,9 @@ const POLL_MS = 5000;
 const CLAIMED = "den-alerts-shown";
 const BEHIND_WAIT_MS = 1500;
 
-/** Only Den's own pages: an alert's link. */
 export const alertLink = (l) =>
   typeof l === "string" && /^\/(?!\/)/.test(l) ? l : "/agents";
 
-/** True the first time this browser sees alert `id` (two tabs: one shows it). */
 function claim(win, id) {
   try {
     const seen = JSON.parse(win.localStorage.getItem(CLAIMED) || "[]");
@@ -22,12 +15,11 @@ function claim(win, id) {
     seen.push(id);
     win.localStorage.setItem(CLAIMED, JSON.stringify(seen.slice(-100)));
   } catch {
-    /* no storage: the tag still folds two into one */
+    /* empty */
   }
   return true;
 }
 
-/** Whether this browser gets alerts by push already (issue 172 S2). */
 async function pushed(win) {
   try {
     const reg = await win.navigator.serviceWorker?.getRegistration?.("/");
@@ -37,7 +29,6 @@ async function pushed(win) {
   }
 }
 
-/** Show `a` as a notification; a click opens its page in this tab. */
 export function showAlert(win, a) {
   const n = new win.Notification(a.body || a.title || "", {
     body: a.project || "",
@@ -48,7 +39,7 @@ export function showAlert(win, a) {
       win.focus();
       n.close?.();
     } catch {
-      /* the page still opens */
+      /* empty */
     }
     win.location.assign(alertLink(a.link));
   };
@@ -77,14 +68,14 @@ export async function deliverAlert(win, a, prefs, env, deps) {
     try {
       deps.show(a);
     } catch {
-      /* the bell has it */
+      /* empty */
     }
   }
   if (plan.sound) {
     try {
       deps.play(plan.sound);
     } catch {
-      /* no sound: the bell has it */
+      /* empty */
     }
   }
   return plan;
@@ -148,11 +139,9 @@ export function pageAgent(win) {
   }
 }
 
-/** Start reading alerts on this page (every page with the header). */
 export function initAlerts(win = window) {
   const doc = win.document;
   if (!doc) return;
-  // SEC-1b: a refusal page (421, signed out) makes no /api call.
   if (win.denShell?.apiOff?.() === true) return;
   const tab = tabCount(win);
   let seq = null;
@@ -187,7 +176,7 @@ export function initAlerts(win = window) {
       try {
         void st.onEvent(JSON.parse(m.data));
       } catch {
-        /* not ours */
+        /* empty */
       }
     };
     doc.addEventListener("visibilitychange", () => void st.presence());
@@ -224,7 +213,7 @@ export function initAlerts(win = window) {
       if (env.permission === "granted") env.pushed = await pushed(win);
       for (const a of list) void deliverAlert(win, a, prefs, env, deps);
     } catch {
-      /* next tick */
+      /* empty */
     } finally {
       busy = false;
     }
@@ -234,12 +223,7 @@ export function initAlerts(win = window) {
   win.addEventListener("pagehide", () => win.clearInterval(timer));
 }
 
-// ── S2: push, for a phone or a closed tab ─────────────────────────────
-// The device subscribes with this install's public key (VAPID) through
-// its service worker (/den-sw.js); the server keeps the subscription and
-// pushes each alert, encrypted for the device (web-push.ts).
 
-/** Whether this browser can get push at all (an iPhone: from its home screen). */
 export function pushSupported(win = window) {
   return (
     !!win.navigator?.serviceWorker &&
@@ -248,7 +232,6 @@ export function pushSupported(win = window) {
   );
 }
 
-/** This browser's push subscription, or null. */
 export async function pushSubscription(win = window) {
   try {
     const reg = await win.navigator.serviceWorker?.getRegistration?.("/");
@@ -263,13 +246,6 @@ const keyBytes = (b64u) => {
   return Uint8Array.from(s, (c) => c.charCodeAt(0));
 };
 
-/**
- * Subscribe this browser: the browser's permission, the service worker,
- * the subscription, then the server keeps it. "ok", "denied" or
- * "unsupported"; throws on a server refusal. `api` reads; `send(path,
- * body)` writes, through the page's working pop-up (BUSY-1), and
- * resolves with the answer's data or null when it didn't succeed.
- */
 export async function pushOn(api, send, win = window) {
   if (!pushSupported(win)) return "unsupported";
   if (win.Notification.permission !== "granted") {
@@ -293,12 +269,11 @@ export async function pushOn(api, send, win = window) {
   try {
     win.dispatchEvent(new win.Event("den:push-on"));
   } catch {
-    /* the next page opens it */
+    /* empty */
   }
   return "ok";
 }
 
-/** Stop push to this browser (other devices keep theirs); `send` as pushOn's. */
 export async function pushOff(send, win = window) {
   const sub = await pushSubscription(win);
   if (!sub) return;

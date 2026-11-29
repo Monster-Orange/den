@@ -1,19 +1,3 @@
-/**
- * A fake GitHub for SEC-2a's tests: the device-flow endpoints and `GET
- * /user`, on localhost (DEN_TEST_GITHUB_URL points Den at it). No test ever
- * reaches github.com.
- *
- *   POST /login/device/code         a device code and a user code
- *   POST /login/oauth/access_token  authorization_pending until a test
- *                                   approves (as an account), denies, or
- *                                   expires the code; then a token, once
- *   GET  /user                      the approving account's id and login
- *   GET  /users/<login>             a public profile (`profiles`), no token
- *
- * It records every request's form fields, so a test can check that no
- * client secret and no scope (offline_access least of all) was ever sent.
- * Every answer closes its connection (no keep-alive).
- */
 import { randomBytes } from "crypto";
 import * as http from "http";
 import type { AddressInfo } from "net";
@@ -21,7 +5,6 @@ import type { AddressInfo } from "net";
 export interface FakeAccount {
   id: number;
   login: string;
-  /** The display name `/user` answers (`.name`); unset: null, as GitHub does. */
   name?: string;
 }
 
@@ -39,33 +22,17 @@ interface Code {
 
 export interface FakeGithub {
   url: string;
-  /** Every request: its path and form fields (or the Authorization header's presence). */
   requests: { path: string; fields: Record<string, string>; auth: boolean }[];
-  /** Codes handed out, newest last. */
   codes: Code[];
-  /** Tokens issued (a test checks none reaches Den's state or output). */
   tokens: string[];
   approve(userCode: string, account: FakeAccount): void;
   deny(userCode: string): void;
   expire(userCode: string): void;
-  /** The next N polls of this code answer slow_down. */
   slowDown(userCode: string, n: number): void;
-  /**
-   * The app has "Expire user authorization tokens" on: a token answer
-   * carries expires_in and a refresh_token (a misconfiguration Den warns of).
-   */
   expiringTokens: boolean;
-  /** Refresh tokens issued (none may reach Den's state or output). */
   refreshTokens: string[];
-  /**
-   * D17: org memberships, by org then login. `private` is read by the
-   * token's own membership call only when `readable` (the app has the
-   * org's Members permission); `public` is on the public list too.
-   */
   orgs: Record<string, Record<string, "public" | "private">>;
-  /** The token may read its own org membership (default true). */
   membershipReadable: boolean;
-  /** Public profiles by login (`GET /users/<login>`, no token); else 404. */
   profiles: Record<string, FakeAccount>;
   close(): Promise<void>;
 }
@@ -138,7 +105,6 @@ export async function startFakeGithub(
         if (o.kind === "approved") {
           const token = `ghu_${randomBytes(18).toString("hex")}`;
           tokens.set(token, o.account);
-          // A device code is good for one token.
           c.outcome = { kind: "expired" };
           if (!state.expiring)
             return send(200, {
@@ -245,6 +211,5 @@ export async function startFakeGithub(
   };
 }
 
-/** What a failure may print about a code or token: never the value. */
 export const masked = (v: string | undefined | null): string =>
   v ? `<${v.length} chars>` : String(v);

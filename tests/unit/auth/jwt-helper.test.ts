@@ -1,6 +1,3 @@
-/**
- * Tests for JWTHelper
- */
 
 import { describe, it, expect } from "@jest/globals";
 import jwt from "jsonwebtoken";
@@ -67,7 +64,7 @@ describe("JWTHelper", () => {
     });
 
     it("should return true for expired token", () => {
-      const payload = { sub: "123", exp: Math.floor(Date.now() / 1000) - 10 }; // Expired 10 seconds ago
+      const payload = { sub: "123", exp: Math.floor(Date.now() / 1000) - 10 };
       const token = createToken(payload);
 
       const isExpired = jwtHelper.isExpired(token);
@@ -93,7 +90,6 @@ describe("JWTHelper", () => {
 
       const remaining = jwtHelper.getRemainingTime(token);
 
-      // Should be approximately 3600 seconds (1 hour)
       expect(remaining).toBeGreaterThan(3590);
       expect(remaining).toBeLessThan(3610);
     });
@@ -292,7 +288,6 @@ describe("JWTHelper", () => {
     });
 
     it("should return null for token without iat claim", () => {
-      // JWT library always adds iat, so we need to manually create a token without it
       const payloadWithoutIat = { sub: "123" };
       const token = jwt.sign(payloadWithoutIat, secret, { noTimestamp: true });
 

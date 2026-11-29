@@ -1,35 +1,3 @@
-/**
- * Issue 819 (tests first): a new device is approved from a signed-in
- * browser. Written before the build, on real servers reached beyond
- * loopback (a plain-http LAN bind, as sec2a-pair's suite does) and on
- * localhost. The design (the owner's yes, 11-20, on the issue):
- *
- *  1. A `web login` link opened in a fresh browser lands on the pairing
- *     screen, which shows a code; no session until it is approved.
- *  2. A signed-in browser (Settings › Access) sees the waiting device;
- *     approving signs the new browser in, denying ends it.
- *  3. First run, only on an install that has never had a person signed in:
- *     the setup link on this computer, or a `web login` link printed in a
- *     real terminal (over `ssh -t` too, so a Den with no screen can be set
- *     up), signs the person in with no second browser. Once a person has
- *     signed in, it never comes back, not even after signing everyone out.
- *  4. A link or a code alone, without that approval, never yields a
- *     session, whatever made it (here: minted straight from the install's
- *     secret, and the CLI's bearer read from it).
- *  5. An agent's token, or a fixture session, can't approve a device.
- *  6. Each wait and refusal says what to do next.
- *
- * Two servers: the main one (its first run is the setup link on this
- * computer; every later test uses that person's browser), and a second,
- * never signed in, for the first-run `web login` link from another
- * computer. Printing to a real terminal is the CLI's check (PR 818); the
- * server sees the link `web login` registers.
- *
- * The shapes asserted (the page's `signin.pair`, the poll's states) are the
- * existing pairing flow's (pair-routes.ts), reused for the link.
- *
- * No code, cookie or link is printed: a failure shows booleans and states.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { createHmac, randomBytes } from "crypto";
 import type { ChildProcess } from "child_process";
@@ -59,10 +27,8 @@ const TSX = path.join(ENGINE, "node_modules", ".bin", "tsx");
 const NAME = os.hostname().toLowerCase();
 const UA =
   "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15";
-/** A pairing code, as the signed-out page shows it (pair-requests.ts). */
 const PAIR_CODE = /^[0-9A-HJKMNP-TV-Z]{3}-[0-9A-HJKMNP-TV-Z]{3}$/;
 
-/** A Den server this suite started, with its own state. */
 interface Den {
   tmp: string;
   stateDir: string;
@@ -70,7 +36,6 @@ interface Den {
   server: ChildProcess;
 }
 let main: Den | null = null;
-/** The server the helpers below talk to (main, unless a test says). */
 let stateDir = "";
 let port = 0;
 function use(d: Den): void {
@@ -187,7 +152,6 @@ const cookieOf = (r: Reply) =>
       .concat(r.headers["set-cookie"] ?? [])
       .find((c) => c.startsWith(`den_session_${port}=`)) ?? ""
   ).split(";")[0];
-/** The signed-out page's data (the JSON the server fills in), or {}. */
 function signinOf(r: Reply): Record<string, unknown> {
   const m =
     /<script type="application\/json" id="den-error">\s*([\s\S]*?)\s*<\/script>/.exec(
@@ -200,20 +164,17 @@ function signinOf(r: Reply): Record<string, unknown> {
 }
 const pairCodeOf = (r: Reply) =>
   PAIR_CODE.test(String((signinOf(r).pair as { code?: unknown })?.code));
-/** A fresh browser on another computer, on this machine's LAN name. */
 const lan = (extra: Record<string, string> = {}) => ({
   origin: `http://${NAME}:${port}`,
   "user-agent": UA,
   ...extra,
 });
-/** A browser on this computer (localhost). */
 const local = (extra: Record<string, string> = {}) => ({
   host: `localhost:${port}`,
   "user-agent": UA,
   ...extra,
 });
 const page = { accept: "text/html" };
-/** The CLI's bearer, read from the install's own secret. */
 const bearer = () => ({
   authorization: cliAuthHeaders(stateDir).Authorization ?? "",
 });
@@ -225,7 +186,6 @@ const secret = () => {
 const setupLink = () =>
   `/auth?claim=${encodeURIComponent(mintClaimCode(secret()))}`;
 
-/** The person's browser on this computer, signed in on first run (test 3). */
 interface Person {
   cookie: string;
   csrf: string;
@@ -236,7 +196,6 @@ function signedInPerson(): Person {
   if (!person) throw new Error("no person signed in on first run (test 3)");
   return person;
 }
-/** The page's own headers for an approve or deny from that browser. */
 const asPerson = (p: Person) =>
   local({
     cookie: p.cookie,
@@ -245,10 +204,6 @@ const asPerson = (p: Person) =>
     "x-den-approve-key": p.approveKey,
   });
 
-/**
- * What `web login` does once its link is printed in a real terminal: a
- * link, and its wait registered with the server.
- */
 async function webLoginLink(): Promise<{
   where: string;
   typed: string;
@@ -259,8 +214,6 @@ async function webLoginLink(): Promise<{
   const c = checkLoginCode(code, s);
   if (!c.ok) throw new Error("could not mint a login code");
   const typed = newConfirmCode();
-  // As the CLI calls it: on this machine's loopback name (PR 821: the
-  // server registers a link only for a caller on this machine).
   const reg = await call(
     "POST",
     "/api/web/logins",
@@ -274,10 +227,8 @@ async function webLoginLink(): Promise<{
     id: String(json(reg).id ?? ""),
   };
 }
-/** A link minted straight from the secret, nothing registered. */
 const bareLink = () => `/auth?c=${encodeURIComponent(mintLoginCode(secret()))}`;
 
-/** A link opened in a fresh browser: the page, and the pairing it shows. */
 async function openOnNewDevice(where: string): Promise<{
   page: Reply;
   pair: { id?: unknown; code?: unknown };
@@ -288,7 +239,6 @@ async function openOnNewDevice(where: string): Promise<{
 }
 const poll = (id: unknown) =>
   call("GET", `/api/signin/code/${String(id)}`, lan());
-/** `web login`'s wait, as the CLI polls it. */
 const loginWait = async (id: string) =>
   json(
     await call("GET", `/api/web/logins/${id}`, {
@@ -296,7 +246,6 @@ const loginWait = async (id: string) =>
       ...bearer(),
     }),
   );
-/** Settings › Access's list, from the person's browser. */
 async function waitingRows(p: Person): Promise<Record<string, unknown>[]> {
   const r = await call(
     "GET",
@@ -342,7 +291,6 @@ describe("3. first run, on an install that has never had a person signed in", ()
 
   describe("a Den with no screen (first run, away from the Den computer)", () => {
     let fresh: Den | null = null;
-    /** A link item 8 left unspent. */
     let unspent = "";
     beforeAll(async () => {
       fresh = await startDen();
@@ -371,8 +319,6 @@ describe("3. first run, on an install that has never had a person signed in", ()
     });
 
     it("item 4: a `web login` link opened on the Den computer by a process in an agent's session asks for the code too", async () => {
-      // Registered from the person's terminal; then opened by a process in
-      // a running session (its tree holds this test's process).
       const { where } = await webLoginLink();
       const dir = sessionPaths(stateDir).dir;
       fs.mkdirSync(dir, { recursive: true });
@@ -391,15 +337,12 @@ describe("3. first run, on an install that has never had a person signed in", ()
 
     it("hardening (issue 362): a `web login` link whose wait was pushed out by newer runs never signs in without its code", async () => {
       const first = await webLoginLink();
-      // MAX_LOGIN_WAITS newer runs: the first one's wait is dropped, as a
-      // restart drops them all.
       for (let i = 0; i < MAX_LOGIN_WAITS; i++) await webLoginLink();
       const r = await call("GET", first.where, lan(page));
       expect({
         signedIn: cookieOf(r) !== "",
         lead: signinOf(r).lead,
       }).toEqual({ signedIn: false, lead: "err.signin.firstRunHere" });
-      // Its code, right as it is, signs nothing in either.
       const typed = await call(
         "POST",
         first.where,
@@ -495,7 +438,6 @@ describe("1. a `web login` link doesn't sign in by itself", () => {
 describe("2. a signed-in browser approves or denies the waiting device", () => {
   it("item 1: Settings › Access lists it with no code, the link's request first, marked with its web login run", async () => {
     const person = signedInPerson();
-    // An unlinked request first, then the link's: the link's is listed first.
     json(await call("POST", "/api/signin/code", lan(), "{}"));
     const { where } = await webLoginLink();
     const { pair } = await openOnNewDevice(where);
@@ -662,7 +604,6 @@ describe("4. a link or a code alone never yields a session, whatever made it", (
 
   it("a pairing code approved with the CLI's bearer (read from the install's secret) signs nothing in", async () => {
     const { page: opened, pair } = await openOnNewDevice(bareLink());
-    // The link page's code, else the signed-out page's own request.
     let code = pair.code;
     let id = pair.id;
     if (cookieOf(opened) !== "" || !PAIR_CODE.test(String(code))) {
@@ -704,8 +645,6 @@ describe("5. only a person's browser approves a device", () => {
   });
 
   it("a fixture session (signed in for live checks, approval key and all) can't approve", async () => {
-    // A fixture session as the store keeps one (issue 810's via), written
-    // straight into the session file from the install's secret.
     const id = randomBytes(32).toString("base64url");
     const ak = randomBytes(32).toString("base64url");
     const csrf = randomBytes(32).toString("base64url");
@@ -845,7 +784,6 @@ describe("item 2: new requests are limited per address (a Setting)", () => {
       "web:\n  allow_plain_http_remote: true\n  pair_requests_per_minute: 1\n",
     );
     try {
-      // Past the limit (one more request, if none was made this minute).
       await call("POST", "/api/signin/code", lan(), "{}");
       const refused = await call("GET", where, lan(page));
       const refusedSetup = await call("GET", setup, local(page));
@@ -867,8 +805,6 @@ describe("item 2: new requests are limited per address (a Setting)", () => {
     try {
       const again = await call("GET", where, lan(page));
       const againSetup = await call("GET", setup, local(page));
-      // The setup link may be refused again (too many waiting), but it is
-      // never the used-or-expired page: it was not spent.
       expect({
         link: pairCodeOf(again),
         wait: (await loginWait(id)).state,

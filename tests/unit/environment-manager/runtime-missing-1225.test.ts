@@ -1,8 +1,3 @@
-/**
- * Issue 1225: doctor says so when a recorded service lists containers but
- * this machine has no container runtime on PATH: a restart can't bring it
- * back until one is installed. Invented names only.
- */
 import { describe, expect, it } from "@jest/globals";
 import { runtimeMissingDoctorLine } from "../../../src/shared/environment-manager/restore-on-boot.js";
 

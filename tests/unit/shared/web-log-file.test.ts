@@ -1,13 +1,3 @@
-/**
- * Issue 1344: the server's lifecycle, warn and error lines always reach
- * its own log file (web.log), whatever its stdout is, and never twice.
- *  - stdout a file (`web up` and a service send it to web.log): the line
- *    goes to stdout, once, also under --silent.
- *  - stdout a terminal or a pipe: the line is also appended to the
- *    install's web.log.
- * Other kinds (a request line, info) are left as they were. A secret in a
- * line never reaches the file. Invented names only.
- */
 import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -53,7 +43,6 @@ describe("issue 1344: the server's own log file", () => {
     const x = writer(true);
     for (const kind of ["lifecycle", "warn", "error"]) x.w(kind, LINE, false);
     expect(x.stdout).toEqual([`${LINE}\n`, `${LINE}\n`, `${LINE}\n`]);
-    // Never by its path as well: stdout is the file.
     expect(x.onDisk()).toBe("");
   });
 
@@ -115,7 +104,6 @@ describe("issue 1344: the server's own log file", () => {
     expect(got).not.toContain("abcDEF123456");
     expect(got.endsWith("\n")).toBe(true);
     expect(stdoutLine(LINE)).toBe(`${LINE}\n`);
-    // A colored line keeps its colors when nothing in it is a secret.
     const green = "\x1b[32m  ready\x1b[0m";
     expect(stdoutLine(green)).toBe(`${green}\n`);
   });

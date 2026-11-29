@@ -1,21 +1,3 @@
-/**
- * The rail (0.3.0-dev.17; R11, R11a, R12, R13, R14) in a real browser:
- * shell.js mounted on a bare page served by a stub origin, so the test
- * sees exactly what the registry renders.
- *
- * - groups in GROUPS order with their headings, each Den page in its
- *   spec group (Develop / Verify / Ship), Settings and the collapse button
- *   last;
- * - Pinned first, from the prefs (`/api/settings` shell.pins), with a dot
- *   from the shared rollup;
- * - a distribution's group and page, registered at runtime, in order and
- *   tagged;
- * - badges from state (Services: down services, bad; Logs: open streams);
- * - one tab stop (the current page); collapse keeps the headings for
- *   screen readers and saves the pref.
- *
- * Needs Playwright's chromium; DEN_SKIP_BROWSER_TESTS=1 skips it.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -45,7 +27,6 @@ afterAll(async () => {
   });
 });
 
-/** A page on a stub origin with the shell for `page`; records POSTs. */
 async function mount(
   page: string,
   settings: unknown = { shell: { pins: [], collapsed: false } },
@@ -62,7 +43,6 @@ async function mount(
   });
   await p.route("http://den.test/**", async (r) => {
     const url = new URL(r.request().url());
-    // Issue 95: the kit's shell, as Den serves it.
     const kit = kitAsset(url.pathname);
     if (kit) return r.fulfill(kit);
     if (url.pathname === "/shell.js")
@@ -87,11 +67,6 @@ async function mount(
   return { p, posts, warnings };
 }
 
-/**
- * Waits until `posts` holds `n` saves (each is a request the page sends on
- * its own time), or `ms` pass. A fixed short wait raced them on a busy
- * runner (issue 424).
- */
 async function postsAtLeast(
   p: Page,
   posts: unknown[],
@@ -104,8 +79,6 @@ async function postsAtLeast(
 
 const rail = (p: Page) =>
   p.evaluate(() =>
-    // The foot's entries are listed one by one (issue 1341: they sit in
-    // one .den-rail-foot after the spacer).
     [
       ...document.querySelectorAll(
         ".den-rail > :not(.den-rail-foot), .den-rail > .den-rail-foot > *",
@@ -141,7 +114,6 @@ describe("the rail", () => {
       "settings",
       "collapse",
     ]);
-    // Each group is named for assistive tech by its heading.
     expect(
       await p.getAttribute(
         '[role="group"][aria-labelledby="den-gh-verify"]',
@@ -293,7 +265,6 @@ describe("the rail", () => {
         e.map((x) => (x as HTMLElement).dataset.nav),
       );
     expect(await stops()).toEqual(["environments"]);
-    // Tab from the skip link lands on the current page, not the first item.
     await p.focus("#version-pill").catch(() => {});
     await p.focus(".den-skip");
     for (let i = 0; i < 20; i++) {
@@ -328,7 +299,6 @@ describe("the rail", () => {
         document.body.classList.contains("den-rail-collapsed"),
       ),
     ).toBe(true);
-    // The heading (its label span names the group).
     const gh = await p.$eval("#den-gh-develop", (label) => {
       const e = label.closest(".den-gh") as HTMLElement;
       const cs = getComputedStyle(e);
@@ -341,8 +311,6 @@ describe("the rail", () => {
     expect(gh.display).not.toBe("none");
     expect(gh.width).toBeLessThanOrEqual(1);
     expect(gh.text).toBe("Develop");
-    // 56px content + 8px padding each side (+ the 1px border, which needs
-    // the theme's --border; this bare page has no theme).
     expect(
       await p.$eval(".den-rail", (e) => e.getBoundingClientRect().width),
     ).toBeGreaterThanOrEqual(72);
@@ -361,12 +329,10 @@ describe("the rail", () => {
     );
     expect(await p.textContent(".den-toast")).toBe("Pinned shop");
     await p.waitForSelector('[data-pin="shop"]');
-    // 0.4.18: no hover ×; Delete on the row (or its panel's Unpin).
     await p.focus('[data-pin="shop"]');
     await p.keyboard.press("Delete");
     expect(await p.$$('[data-pin="shop"]')).toHaveLength(0);
     await postsAtLeast(p, posts, 2);
-    // Issue 402: a pin is { item, project }; no project picked here: none.
     expect(posts).toEqual([
       { shell: { pins: [{ item: "shop", project: null }] } },
       { shell: { pins: [] } },
@@ -379,7 +345,6 @@ describe("the top bar's scope", () => {
   it("names the org as the prototype does: brand / ORG name / WORKSPACE / ENV", async () => {
     if (!browser) return;
     const { p } = await mount("services");
-    // Unknown until header.js reports it: no empty part, no stray "/".
     expect(await p.isVisible("#org-crumb")).toBe(false);
     await p.evaluate(() =>
       (
@@ -401,7 +366,6 @@ describe("the top bar's scope", () => {
         ),
     );
     expect(parts.slice(0, 3)).toEqual(["/", "Company:Acme Corp", "/"]);
-    // The brand precedes the scope; nothing before the product name.
     const brand = await p.evaluate(
       () =>
         document.querySelector(".den-top .den-brand")?.previousElementSibling
@@ -415,7 +379,6 @@ describe("the top bar's scope", () => {
   });
 });
 
-// ── 0.3.0-dev.18 ─────────────────────────────────────────────────────────
 
 type Shell = {
   setOrg(o: unknown): boolean;
@@ -442,7 +405,6 @@ const shell = (p: Page, fn: string, ...args: unknown[]) =>
       )(...args),
     { fn, args },
   );
-/** Stub the Workspace menu as header.js feeds it; records picks. */
 async function stubWorkspaces(p: Page, items: unknown[], extra = {}) {
   await p.evaluate(
     ({ items, extra }) => {
@@ -458,8 +420,6 @@ async function stubWorkspaces(p: Page, items: unknown[], extra = {}) {
         title: "View",
         items,
         ...extra,
-        // onSelect(value, focus): header.js makes a workspace the CLI
-        // default too (0.4.11); the shell passes the current focus.
         onSelect: (v: string, f: string | null) => {
           w.picked.push(v);
           w.focused.push(String(f));
@@ -500,8 +460,6 @@ describe("the scope breadcrumb (R4)", () => {
       [{ value: "solo", label: "solo", checked: true, focused: true }],
       { label: "solo" },
     );
-    // The org part is outside anything that hides: visible with a single
-    // active workspace (ORG-SPEC C4), static, no ▾.
     expect(await visibleScope(p)).toEqual([
       "/",
       "label:Company Acme Corp",
@@ -510,7 +468,6 @@ describe("the scope breadcrumb (R4)", () => {
       "/",
       "button:Env local ▾",
     ]);
-    // Each part is the prototype's .ib with an 11px mono uppercase .k.
     for (const sel of ["#ws-pill", "#env-btn"]) {
       expect(await p.getAttribute(sel, "aria-haspopup")).toBe("menu");
       expect(await p.getAttribute(sel, "aria-expanded")).toBe("false");
@@ -572,27 +529,23 @@ describe("the scope breadcrumb (R4)", () => {
       { text: "ws-b", role: "menuitemradio", checked: "true" },
       { text: "Manage projects…", role: "menuitem", checked: null },
     ]);
-    // ✓ on the checked row (R18), and focus starts there.
     expect(
       await p.$eval(
         '.den-pop [aria-checked="true"]',
         (e) => getComputedStyle(e, "::after").content,
       ),
-    ).toBe('"✓" / ""'); // drawn, with no alt text: aria-checked says it
+    ).toBe('"✓" / ""');
     expect(await focusedText(p)).toBe("ws-b");
-    // ↑/↓ move (wrapping), Home and End.
     await p.keyboard.press("ArrowDown");
     expect(await focusedText(p)).toBe("Manage projects…");
     await p.keyboard.press("Home");
     expect(await focusedText(p)).toBe("All active (2)");
     await p.keyboard.press("ArrowUp");
     expect(await focusedText(p)).toBe("Manage projects…");
-    // Escape closes and gives focus back to the button.
     await p.keyboard.press("Escape");
     expect(await p.$$(".den-pop")).toHaveLength(0);
     expect(await p.evaluate(() => document.activeElement?.id)).toBe("ws-pill");
     expect(await p.getAttribute("#ws-pill", "aria-expanded")).toBe("false");
-    // ↓ on the button opens it; Enter picks, with the current focus.
     await p.keyboard.press("ArrowDown");
     await p.keyboard.press("Home");
     await p.keyboard.press("Enter");
@@ -602,7 +555,6 @@ describe("the scope breadcrumb (R4)", () => {
         return [w.picked, w.focused];
       }),
     ).toEqual([["all"], ["ws-a"]]);
-    // A click outside closes.
     await p.click("#ws-pill");
     expect(await p.$$(".den-pop")).toHaveLength(1);
     await p.mouse.click(900, 600);
@@ -669,7 +621,6 @@ describe("the scope breadcrumb (R4)", () => {
     await p.click("#org-crumb");
     expect(await menuRows(p)).toEqual([
       { text: "Acme3 projects", role: "menuitemradio", checked: "true" },
-      // en's .one (0.3.0-dev.40): it said "1 workspaces".
       { text: "Globex1 project", role: "menuitemradio", checked: "false" },
     ]);
     await p.click('.den-pop .den-mi:has-text("Globex")');
@@ -677,8 +628,6 @@ describe("the scope breadcrumb (R4)", () => {
       await p.evaluate(() => (window as unknown as { orgs: string[] }).orgs),
     ).toEqual(["globex"]);
     expect(await p.textContent("#org-crumb")).toBe("Company Globex ▾");
-    // 0.4.45: orgs that are only repos' GitHub owners (none configured)
-    // are "Repo owner", not a company.
     await shell(
       p,
       "setOrgs",
@@ -736,7 +685,6 @@ describe("pins (a consumer's dev.17 run)", () => {
         b.getAttribute("aria-label"),
       ]);
     expect(await toggle()).toEqual(["★", "true", "Unpin shop-web"]);
-    // Unpin from the rail (Delete): the page's toggle follows, no reload.
     await p.waitForSelector('[data-pin="shop-web"]');
     await p.focus('[data-pin="shop-web"]');
     await p.keyboard.press("Delete");
@@ -776,7 +724,6 @@ describe("pins (a consumer's dev.17 run)", () => {
       shell: { pins: ["shop-web"], collapsed: false },
     });
     await p.waitForSelector('[data-pin="shop-web"]');
-    // Issue 307: the kit's SERVICE tag at the row's end, read with the name.
     expect(
       await p
         .getByRole("link", { name: "shop-web · Service", exact: true })
@@ -790,13 +737,10 @@ describe("pins (a consumer's dev.17 run)", () => {
     expect(
       await p.getAttribute('[data-pin="shop-web"]', "aria-keyshortcuts"),
     ).toBe("Delete");
-    // It opens its service panel (a dialog); the link stays for ⌘-click.
     expect(await p.getAttribute('[data-pin="shop-web"]', "aria-haspopup")).toBe(
       "dialog",
     );
     expect(await p.$$("[data-unpin], .den-pin-x")).toHaveLength(0);
-    // No URL known: no Visit ↗. With one: "Visit <id> (opens a new tab)",
-    // outside the link, out of the tab order, its glyph hidden from readers.
     expect(await p.$$('[data-visit="shop-web"]')).toHaveLength(0);
     await p.evaluate(() =>
       (
@@ -815,7 +759,6 @@ describe("pins (a consumer's dev.17 run)", () => {
     ).toBe(1);
     expect(
       await p.$eval('[data-visit="shop-web"]', (x) => [
-        // D27: a link of its own, not inside the row's link.
         x.parentElement?.closest("a") === null,
         x.getAttribute("tabindex"),
         x.getAttribute("title"),
@@ -840,7 +783,6 @@ describe("registration (a consumer's dev.17 run)", () => {
     expect(
       await p.evaluate(() => (window as unknown as { ready: number }).ready),
     ).toBe(1);
-    // A later push runs at once.
     await p.evaluate(() =>
       (
         window as unknown as { denShellQueue: { push(f: unknown): void } }
@@ -895,7 +837,6 @@ describe("registration (a consumer's dev.17 run)", () => {
       href: "/p/early",
     });
     expect(await p.$$('[data-nav="early"]')).toHaveLength(0);
-    // A group still missing a tick after the queue has drained warns.
     await p.waitForTimeout(50);
     await shell(p, "registerGroup", { id: "later", label: "Later", order: 50 });
     expect(await p.$$('[data-nav="early"]')).toHaveLength(1);
@@ -907,7 +848,6 @@ describe("registration (a consumer's dev.17 run)", () => {
   });
 });
 
-/** Chrome's own accessible names for a role (its accessibility tree). */
 async function axNames(p: Page, role: string): Promise<string[]> {
   const cdp = await p.context().newCDPSession(p);
   const { nodes } = (await cdp.send("Accessibility.getFullAXTree")) as {
@@ -926,8 +866,6 @@ async function axNames(p: Page, role: string): Promise<string[]> {
 describe("a consumer's dev.18 run (two consumers)", () => {
   it("a page queued before its group warns nothing; a truly unknown group warns a tick after ready", async () => {
     if (!browser) return;
-    // A consumer's order: the page, then (another script) its group, both queued
-    // before shell.js. Legitimate: no warning.
     const { p, warnings } = await mount("services", undefined, {
       before:
         "<script>(window.denShellQueue = window.denShellQueue || []).push(function (sh) {" +
@@ -951,7 +889,6 @@ describe("a consumer's dev.18 run (two consumers)", () => {
     await p.setViewportSize({ width: 700, height: 700 });
     await p.click("#den-menu-btn");
     expect(await p.getAttribute("#den-menu-btn", "aria-expanded")).toBe("true");
-    // The dialog is the rail's box; the rail stays a nav.
     expect(
       await p.evaluate(() => {
         const box = document.getElementById("den-rail-box")!;
@@ -975,7 +912,6 @@ describe("a consumer's dev.18 run (two consumers)", () => {
         document.getElementById("den-content")!.hasAttribute("inert"),
       ]),
     ).toEqual([true, true]);
-    // Tab stays inside.
     await p.keyboard.press("Tab");
     expect(
       await p.evaluate(() =>
@@ -994,7 +930,6 @@ describe("a consumer's dev.18 run (two consumers)", () => {
         document.getElementById("den-content")!.hasAttribute("inert"),
       ),
     ).toBe(false);
-    // The scrim closes it too.
     await p.click("#den-menu-btn");
     await p.mouse.click(690, 400);
     expect(await p.getAttribute("#den-menu-btn", "aria-expanded")).toBe(
@@ -1028,7 +963,6 @@ describe("a consumer's dev.18 run (two consumers)", () => {
       { value: "ws-b", label: "ws-b", checked: false },
     ]);
     const groups = await axNames(p, "group");
-    // (Chrome names it as drawn: uppercase.) Not "Globexglobex".
     expect(
       groups.filter((g) => /globex/i.test(g)).map((g) => g.toLowerCase()),
     ).toEqual(["globex"]);
@@ -1037,7 +971,6 @@ describe("a consumer's dev.18 run (two consumers)", () => {
     await p.click("#ws-pill");
     await p.waitForSelector(".den-pop");
     const items = await axNames(p, "menuitemradio");
-    // Issue 897: the row is named by the project alone, no "CLI default".
     expect(items).toContain("default");
     await p.context().close();
   });
@@ -1072,7 +1005,6 @@ describe("Navigation prefs (R21)", () => {
       shell: {
         pins: [],
         collapsed: false,
-        // Both Verify pages hidden: the empty group goes too.
         hidden: ["verify", "tests"],
         order: ["logs", "local-dev"],
       },
@@ -1091,7 +1023,6 @@ describe("Navigation prefs (R21)", () => {
       "settings",
       "collapse",
     ]);
-    // The Settings page is current on /settings.
     expect(await p.getAttribute('[data-nav="settings"]', "aria-current")).toBe(
       "page",
     );
@@ -1112,7 +1043,6 @@ describe("Navigation prefs (R21)", () => {
         { shell: { hidden: [], order: ["environments"] } },
         {
           shell: {
-            // Issue 402: no project picked here, so pins of none.
             pins: [
               { item: "shop", project: null },
               { item: "billing/api", project: null },

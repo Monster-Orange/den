@@ -1,18 +1,3 @@
-/**
- * Issue 1395: gate_settings_set, the held write an agent uses to ask for
- * a change to the machine's gate slot settings (the gates folder's
- * settings.json, which setting_change can't reach). Same keys and ranges
- * as Settings › Gate (checkGatePatch). The card shows each key's value now
- * and the one asked for. Gate keys are Limits and performance:
- *  - a personal install: every key is routine (Den Builder's ruling),
- *    so it is written at once and the person is told;
- *  - a strict install: they follow the person's choice for Limits (by
- *    default written and told; "Ask me" holds it for Allow), every key
- *    alike: none of them widens what agents may do.
- * On Allow the one writer (GateStore.writeSettings, under the gate's
- * lock) writes them; a refused value writes nothing. A temp gates
- * folder; invented names only.
- */
 import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -58,7 +43,6 @@ function deps(mode: InstallMode, limits?: "auto" | "ask" | "never") {
   return d;
 }
 
-/** What the approval routes do with a checked ask (approval-routes.ts). */
 function outcome(
   mode: InstallMode,
   c: { personOnly?: boolean; category?: string },
@@ -85,7 +69,6 @@ describe("issue 1395: gate_settings_set", () => {
   it("is a placed held write", () => {
     expect(GATE_SETTINGS_SET_ACTION).toBe("gate_settings_set");
     expect(Object.hasOwn(HELD_WRITE_RISK, "gate_settings_set")).toBe(true);
-    // Not kept held on personal installs (Den Builder's ruling).
     expect(HELD_WRITE_RISK.gate_settings_set!.personal).toBeUndefined();
   });
 
@@ -119,7 +102,6 @@ describe("issue 1395: gate_settings_set", () => {
     if (!c.ok) return;
     expect(c.personOnly).toBeUndefined();
     expect(outcome("personal", c)).toBe("written and told");
-    // priority_agents too: every gate key is routine on personal.
     const pa = checkGateSettingsSet(deps("personal"), {
       settings: { priority_agents: 0 },
       reason: "people only tonight",
@@ -131,7 +113,6 @@ describe("issue 1395: gate_settings_set", () => {
     });
     expect(r).toMatchObject({ ok: true });
     expect(store.settings().cpuSlots).toBe(3);
-    // The slot log names who asked, with the key's before and after.
     const row = store.settingsChanges().pop()!;
     expect(row.by).toMatch(/gate-tuner/);
     expect(row.changes.cpu_slots).toEqual({ from: 2, to: 3 });
@@ -153,13 +134,11 @@ describe("issue 1395: gate_settings_set", () => {
     if (!c.ok) return;
     expect(outcome("strict", c, "ask")).toBe("held");
     expect(store.settings().cpuSlots).toBe(2);
-    // The person's Allow runs it.
     await runGateSettingsSet(deps("strict", "ask"), ASK, { agent: "agent:x" });
     expect(store.settings().cpuSlots).toBe(3);
   });
 
   it("a strict install: priority_agents follows the Limits choice too (it doesn't widen)", () => {
-    // Off first (a person's choice), so the ask turns it back on.
     store.writeSettings({ priority_agents: 0 }, "a person");
     const c = checkGateSettingsSet(deps("strict"), {
       settings: { priority_agents: 1 },
@@ -194,7 +173,6 @@ describe("issue 1395: gate_settings_set", () => {
       const r = await runGateSettingsSet(deps("personal"), bad);
       expect(r.ok).toBe(false);
     }
-    // No change: refused at the ask; on Allow, done with nothing written.
     const same = { settings: { cpu_slots: 2 }, reason: "x" };
     expect(checkGateSettingsSet(deps("personal"), same).ok).toBe(false);
     expect(await runGateSettingsSet(deps("personal"), same)).toMatchObject({
@@ -237,7 +215,6 @@ describe("issue 1395: every gate key is placed for the approval policy", () => {
 
 describe("issue 1395: the policy sees each value as it'd be in effect", () => {
   it("a key put back to its default is judged by that default, which depends on the platform", () => {
-    // Not a Mac: browser_requires_container defaults to 0.
     const linux = new GateStore({ dir, lockWaitMs: 1_000, platform: "linux" });
     linux.writeSettings({ browser_requires_container: 1 }, "a person");
     const seen: [string, unknown, unknown][] = [];
@@ -259,7 +236,6 @@ describe("issue 1395: the policy sees each value as it'd be in effect", () => {
       expect(c.details).toContain(
         "gate.browser_requires_container: 1 → default (0)",
       );
-    // The preview wrote nothing.
     expect(linux.settings().browserRequiresContainer).toBe(true);
   });
 });
@@ -325,10 +301,8 @@ describe("issue 1395: Vision's ruling, a browser run on the host", () => {
     expect(settingKind(k, "strict", 1, 0).widens).toBe(false);
     expect(settingKind(k, "strict", 2, 1).widens).toBe(false);
     expect(settingKind(k, "strict", false, true).widens).toBe(true);
-    // No old value known: off widens, on doesn't.
     expect(settingKind(k, "strict", 0).widens).toBe(true);
     expect(settingKind(k, "strict", 1).widens).toBe(false);
-    // Personal: routine whatever the values.
     expect(settingKind(k, "personal", 0, 1).widens).toBe(false);
   });
 
@@ -348,7 +322,6 @@ describe("issue 1395: what was judged at the ask is what runs (Reviewer C, Build
     expect(c.ok).toBe(true);
     if (!c.ok) return;
     expect(c.args.seen).toEqual({ cpu_slots: 2 });
-    // The person changes it by hand before the Allow.
     store.writeSettings({ cpu_slots: 4 }, "a person");
     const rows = store.settingsChanges().length;
     const r = await runGateSettingsSet(
@@ -387,7 +360,6 @@ describe("issue 1395: what was judged at the ask is what runs (Reviewer C, Build
     expect(auto.ok).toBe(false);
     if (!auto.ok) expect(auto.error).toMatch(/needs the person/);
     expect(store.settings().cpuSlots).toBe(2);
-    // The person's own Allow runs it.
     const person = await runGateSettingsSet(
       d,
       { ...c.args },

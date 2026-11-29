@@ -1,13 +1,3 @@
-/**
- * Docker state unknown is not "not running" (0.2.5), for container checks
- * as for Den's compose checks: when `docker ps` fails, both are `ok: null`
- * with the reason in `error`, and stay so cycle after cycle (never "twice in
- * a row" down). `<cli> status` does not call them down either.
- *
- * Real web server, throwaway distribution: one compose repo and one repo of
- * container checks, and a `docker` that always fails as a stopped daemon
- * does.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
 import * as fs from "fs";
@@ -114,7 +104,6 @@ beforeAll(async () => {
       "",
     ].join("\n"),
   );
-  // A docker whose daemon is down: every call fails at once.
   write(
     path.join(tmp, "shim", "docker"),
     `#!/bin/sh\necho ${JSON.stringify(DAEMON_DOWN)} >&2\nexit 1\n`,
@@ -131,7 +120,6 @@ afterAll(async () => {
 describe("docker not answering at all", () => {
   it("two cycles in a row: container checks stay unknown (ok null), as compose checks do", async () => {
     const cycles = [await cycle(srv.port), await cycle(srv.port)];
-    // Both cycles first: a repeat must not turn unknown into down.
     expect(
       cycles.map((rs) =>
         Object.fromEntries(rs.map((r) => [`${r.repo}/${r.service}`, r.ok])),

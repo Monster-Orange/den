@@ -1,11 +1,6 @@
 import { formatTime } from "/kit/time.js";
 import { perfLabel, perfStatus } from "/value-words.js";
 
-/**
- * A word in the page's language (issue 171): shell.js's catalog, "perf.*".
- * Without the shell (a test that installs none) the key comes back. A
- * report's own names (metrics, modules, checks) are data, never translated.
- */
 const t = (key, vars) => globalThis.window?.denShell?.t?.(key, vars) ?? key;
 
 function escapeHtml(value) {
@@ -173,9 +168,6 @@ function renderTable(headers, rows, emptyMessage = t("perf.noData")) {
 
 export function buildReportPaneModel({ pillar, selectedView, perfReportUrl }) {
   if (pillar === "journeys") {
-    // Journeys produce per-run markdown reports + snapshot galleries under
-    // reports/journeys/<run-id>/ (no Playwright HTML report); the pane
-    // shows the raw run output which links to those artifacts.
     return {
       title: t("perf.pane.journeys"),
       activeView: "raw",
@@ -186,8 +178,6 @@ export function buildReportPaneModel({ pillar, selectedView, perfReportUrl }) {
   }
 
   if (pillar === "security") {
-    // ZAP writes report.json/report.html per scan under
-    // reports/security/<env>/<run>/ (no Playwright HTML report).
     return {
       title: t("perf.pane.security"),
       activeView: "raw",

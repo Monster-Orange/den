@@ -1,9 +1,3 @@
-/**
- * Issue 1328: setUserAgentSandbox writes only agents.<id>.sandbox in
- * user.yml, keeping comments and every other key. Its own file, with no
- * static import of Den's modules: den-config freezes its paths at load,
- * so DEN_ROOT is set first, then it is imported. Temp install root.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -48,7 +42,6 @@ describe("setUserAgentSandbox: only agents.<id>.sandbox (issue 1328)", () => {
     cfg.setUserAgentSandbox("ana", false);
     cfg.setUserAgentSandbox("bo", false);
     const text = fs.readFileSync(userFile(), "utf-8");
-    // The temp root's file, never another install's.
     expect(text).toContain("bo:\n    sandbox: off");
     expect(text).toContain("# my notes, keep these");
     expect(text).toContain("sandbox: on # the default");
@@ -93,7 +86,6 @@ describe("setUserAgentSandbox: only agents.<id>.sandbox (issue 1328)", () => {
     expect(after).not.toContain("bo:");
     expect(after).toContain("cy:\n    model: x");
     expect(after).not.toContain("sandbox");
-    // Nothing to clear: nothing written.
     const at = fs.statSync(userFile()).mtimeMs;
     expect(cfg.clearUserAgentSandbox("dee")).toBe(false);
     expect(fs.statSync(userFile()).mtimeMs).toBe(at);

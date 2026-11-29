@@ -1,14 +1,3 @@
-/**
- * Issue 242: an agent's own calls (its attention hook, the Hub inbox)
- * were refused as from "a process Den couldn't place" when Den was busy.
- * The caller's pid was looked up late, in the request, by then the hook
- * had given up and its connection was gone. Now the lookup starts when
- * the connection arrives (watchPeer) and the request waits for it, at
- * most agents.token_peer_wait_ms (peerSettled). Binding stays on.
- *
- * A real loopback server here; the lookup is a fake that answers what it
- * saw when it was asked (as lsof does), a little later.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as http from "http";
 import * as net from "net";
@@ -21,7 +10,6 @@ const OTHER = 5151;
 const AGENT = "den_at_TESTONLY_242";
 
 type Deps = tb.BindingDeps;
-/** Present after the fix; before it, the server had no connection step. */
 const watch = (s: net.Socket, d: Deps) =>
   (tb as { watchPeer?: (s: net.Socket, d: Deps) => void }).watchPeer?.(s, d);
 const settled = (r: http.IncomingMessage, ms: number, d: Deps) =>
@@ -42,15 +30,8 @@ afterEach(async () => {
   server = null;
 });
 
-/**
- * Client ports that have closed. A lookup sees any port not closed yet, as
- * lsof does: the socket exists from the kernel's accept, even before the
- * client's own "connect" callback runs (on Linux the server's "connection"
- * often comes first).
- */
 const closed = new Set<number>();
 
-/** Answers, after `ms`, the pid it saw when asked (null: nobody there). */
 const lateLookup =
   (pid: number, ms = 30) =>
   (port: number): Promise<number | null> => {
@@ -60,10 +41,6 @@ const lateLookup =
 
 const descends = (pid: number, root: number) => root === ROOT && pid === CALLER;
 
-/**
- * A server as Den's: the lookup starts on "connection"; each request
- * waits `before` (a busy Den), then for the lookup, then is judged.
- */
 async function serve(
   d: Deps,
   before: () => Promise<void> = async () => undefined,
@@ -97,7 +74,6 @@ async function serve(
   return { port: (server.address() as AddressInfo).port, judged };
 }
 
-/** Connects, sends an agent's call, and keeps its port in `open` while connected. */
 function agentCall(port: number, closeAfterSend = false): net.Socket {
   const c = net.connect(port, "127.0.0.1");
   c.on("connect", () => {
@@ -119,7 +95,6 @@ describe("issue 242: the caller is found when it connects", () => {
     const closed = new Promise<void>((r) => (gone = r));
     const { port, judged } = await serve(
       { peer: lateLookup(CALLER), descends },
-      // Busy: the request is read only after the caller has gone.
       () => closed,
     );
     const c = agentCall(port, true);

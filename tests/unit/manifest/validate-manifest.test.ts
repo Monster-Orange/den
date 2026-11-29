@@ -1,7 +1,6 @@
 import { describe, expect, it } from "@jest/globals";
 import { validateManifest } from "../../../src/shared/manifest/validate-manifest.js";
 
-// ── Helpers ───────────────────────────────────────────────────────────────────
 
 const VALID_MINIMAL = { name: "my-service" };
 
@@ -43,7 +42,6 @@ const VALID_FULL = {
 
 const VALID_MINIMAL_YAML = "name: my-service";
 
-// ── Valid manifests ───────────────────────────────────────────────────────────
 
 describe("validateManifest — valid inputs", () => {
   it("accepts a minimal manifest with only name", () => {
@@ -157,7 +155,6 @@ describe("validateManifest — valid inputs", () => {
   });
 });
 
-// ── journeys block ────────────────────────────────────────────────────────────
 
 describe("validateManifest — journeys block", () => {
   it("accepts a top-level journeys block with testDir and testMatch", () => {
@@ -216,7 +213,6 @@ describe("validateManifest — journeys block", () => {
   });
 });
 
-// ── Errors ────────────────────────────────────────────────────────────────────
 
 describe("validateManifest — errors", () => {
   it("returns invalid when name is missing", () => {
@@ -332,7 +328,6 @@ describe("validateManifest — errors", () => {
   });
 });
 
-// ── Warnings ─────────────────────────────────────────────────────────────────
 
 describe("validateManifest — warnings", () => {
   it("returns valid but warns on unknown future version number", () => {
@@ -347,7 +342,6 @@ describe("validateManifest — warnings", () => {
   });
 });
 
-// ── YAML string input ─────────────────────────────────────────────────────────
 
 describe("validateManifest — YAML string input", () => {
   it("returns invalid with a parse error when YAML is malformed", () => {
@@ -376,7 +370,6 @@ describe("validateManifest — YAML string input", () => {
   });
 });
 
-// ── security block ────────────────────────────────────────────────────────────
 
 describe("validateManifest — security block", () => {
   const withSecurity = (svc: Record<string, unknown>) => ({
@@ -553,7 +546,6 @@ describe("validateManifest — placement (runs, target)", () => {
   });
 
   it("uses the org config's environments by default", () => {
-    // No org config in tests: Den's built-in environment list applies.
     expect(
       validateManifest(
         withCore({
@@ -604,7 +596,6 @@ describe("validateManifest — placement (runs, target)", () => {
   });
 });
 
-// ── Container health checks ──────────────────────────────────────────────────
 
 describe("validateManifest — health type container", () => {
   const withHealth = (local: Record<string, unknown>) =>
@@ -690,8 +681,6 @@ describe("its messages (den#145: zod v4 dropped `received`)", () => {
     ]);
   });
 
-  // Issue 1412: a value not in the list is named by its kind and length,
-  // never quoted (a file read by path may hold anything at that key).
   it("a value not in the list names its kind and length, and the list", () => {
     expect(
       errs({

@@ -1,13 +1,4 @@
 #!/bin/sh
-# The release job's ancestry check: every gated candidate of <version> (its
-# tags v<version>-dev.N, pushed when a candidate is packed for a gate) is in
-# <sha>'s history. A candidate that passed its gate but never merged would
-# otherwise ship as nothing while its version goes to other work.
-#
-#   sh scripts/release-ancestry.sh <version> <sha>
-#
-# Exit 0: every candidate is in, or none was tagged (a warning). Exit 1: one
-# or more is not (named). Exit 2: bad arguments.
 set -eu
 version=${1:-}
 sha=${2:-}

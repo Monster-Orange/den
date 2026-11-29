@@ -1,8 +1,3 @@
-/**
- * Default-workspace seeding: builds the out-of-the-box `default` workspace from
- * config/den.yml `defaults.workspace` (all repos managed) and derives
- * catalog clone URLs from github_org. Uses real fs in a temp DEN_ROOT.
- */
 
 import { describe, it, expect, beforeAll, afterAll } from "@jest/globals";
 import * as fs from "fs";
@@ -75,7 +70,6 @@ describe("default workspace seeding", () => {
       "shop",
       "shop-web",
     ]);
-    // Blueprint autostart_off repos get the toggle stamped; others don't.
     expect(services["shop"]).toEqual({
       mode: "managed",
       branch: "main",
@@ -89,8 +83,6 @@ describe("default workspace seeding", () => {
     }
     expect(ws.active).toEqual(["default"]);
     expect(ws.focus).toBe("default");
-    // Seeding records the blueprint it applied — top-up converges on deltas
-    // against this list, so later removals stick.
     expect(ws.workspaces.default.seeded_repos).toEqual([
       "shop-web",
       "shop",
@@ -109,9 +101,6 @@ describe("default workspace seeding", () => {
 });
 
 describe("default workspace top-up (blueprint grows after seeding)", () => {
-  // Self-contained fixtures: each test writes the exact blueprint + workspace
-  // state it needs — no test chains on another's leftovers, so `it.only` and
-  // reordering stay safe.
   const writeBlueprint = (repos: string[], autostartOff: string[] = []) =>
     fs.writeFileSync(
       path.join(tmp, "config", "den.yml"),
@@ -131,7 +120,6 @@ describe("default workspace top-up (blueprint grows after seeding)", () => {
 
   const wsPath = () => path.join(tmp, "config", "local", "workspaces.yml");
 
-  /** Write a default workspace of managed entries (+ optional seeded_repos). */
   const writeWorkspace = (repos: string[], seededRepos?: string[]) =>
     fs.writeFileSync(
       wsPath(),
@@ -159,15 +147,12 @@ describe("default workspace top-up (blueprint grows after seeding)", () => {
     writeWorkspace(["alpha", "beta"], ["alpha", "beta"]);
     const before = fs.readFileSync(wsPath(), "utf-8");
     expect(mod.topUpDefaultWorkspace()).toEqual([]);
-    // Read-only commands run top-up on every invocation — converged means
-    // byte-identical file, not a rewrite of equal content.
     expect(fs.readFileSync(wsPath(), "utf-8")).toBe(before);
   });
 
   it("adds a repo that newly joined the blueprint, preserving user edits", () => {
     writeBlueprint(["alpha", "beta", "tasks-api"]);
     writeWorkspace(["alpha", "beta"], ["alpha", "beta"]);
-    // User flipped alpha to a dev-managed checkout — must survive top-up.
     fs.writeFileSync(
       wsPath(),
       fs
@@ -185,11 +170,10 @@ describe("default workspace top-up (blueprint grows after seeding)", () => {
       mode: "managed",
       branch: "main",
     });
-    expect(def.services["alpha"].mode).toBe("dev-managed"); // untouched
+    expect(def.services["alpha"].mode).toBe("dev-managed");
     expect(def.seeded_repos).toEqual(["alpha", "beta", "tasks-api"]);
     expect(readCatalog()["tasks-api"]).toEqual({ gh: "TestOrg/tasks-api" });
 
-    // Converged — second run adds nothing.
     expect(mod.topUpDefaultWorkspace()).toEqual([]);
   });
 
@@ -207,8 +191,6 @@ describe("default workspace top-up (blueprint grows after seeding)", () => {
   });
 
   it("does NOT resurrect a standard repo the user removed", () => {
-    // billing-api was applied once (in seeded_repos) and then removed from
-    // the workspace — top-up must respect the removal, not re-add it.
     writeBlueprint(["alpha", "billing-api"]);
     writeWorkspace(["alpha"], ["alpha", "billing-api"]);
     expect(mod.topUpDefaultWorkspace()).toEqual([]);
@@ -218,11 +200,8 @@ describe("default workspace top-up (blueprint grows after seeding)", () => {
   });
 
   it("migrates pre-seeded_repos workspaces once; afterwards removals stick", () => {
-    // A workspace from before seeded_repos existed: the migration cannot
-    // tell "removed" from "seeded before the repo joined", so missing
-    // blueprint repos are added ONCE and the blueprint is recorded.
     writeBlueprint(["alpha", "beta", "gamma"]);
-    writeWorkspace(["alpha", "beta"]); // no seeded_repos
+    writeWorkspace(["alpha", "beta"]);
     expect(mod.topUpDefaultWorkspace()).toEqual(["gamma"]);
     expect(readWorkspacesFile().workspaces.default.seeded_repos).toEqual([
       "alpha",
@@ -230,7 +209,6 @@ describe("default workspace top-up (blueprint grows after seeding)", () => {
       "gamma",
     ]);
 
-    // User removes gamma — with the blueprint now recorded, it stays gone.
     writeWorkspace(["alpha", "beta"], ["alpha", "beta", "gamma"]);
     expect(mod.topUpDefaultWorkspace()).toEqual([]);
     expect(
@@ -239,8 +217,6 @@ describe("default workspace top-up (blueprint grows after seeding)", () => {
   });
 
   it("never adds a duplicate bare entry for a subsystem-keyed repo", () => {
-    // A repo held as `repo/subsystem` addresses has no bare key — presence
-    // must resolve at repo level or shop would be added a second time.
     writeBlueprint(["shop", "extra"]);
     fs.writeFileSync(
       wsPath(),
@@ -299,7 +275,7 @@ describe("default workspace top-up (blueprint grows after seeding)", () => {
 
   it("records a blueprint repo removed from default so top-up never re-adds it", () => {
     writeBlueprint(["alpha", "beta"]);
-    writeWorkspace(["alpha", "beta"]); // predates seeded_repos
+    writeWorkspace(["alpha", "beta"]);
     const file = readWorkspacesFile();
     mod.recordRemovedFromWorkspace(file, "default", "beta");
     mod.recordRemovedFromWorkspace(file, "default", "not-in-blueprint");

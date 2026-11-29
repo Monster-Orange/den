@@ -1,17 +1,3 @@
-/**
- * WS-6.4: health is known for every workspace, whatever is in focus. The
- * Workspaces page showed "unknown" for a workspace outside the view: the
- * view scope fed both what the health poll checked and what was shown.
- * Now the poll covers every active workspace, and the scope filters only
- * what the top bar counts.
- *
- * The demo distribution (examples/distribution, product acme): workspace
- * north (the focus, repo notes) and south (repo blog), both active, the view
- * scope north. blog's check is an HTTP probe of a local server this test
- * runs, so it is healthy; notes' probe is a closed port, so it is down.
- * Nothing else runs: `docker` is a shim that fails.
- * Needs Playwright's chromium; DEN_SKIP_BROWSER_TESTS=1 skips it.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import type { ChildProcess } from "child_process";
 import * as fs from "fs";
@@ -81,7 +67,6 @@ beforeAll(async () => {
       "",
     ].join("\n"),
   );
-  // The view shows north only: south is outside it.
   write(
     path.join(root, "config", "local", "user.yml"),
     "view:\n  scope: north\n",
@@ -155,7 +140,6 @@ afterAll(async () => {
   });
 });
 
-/** The Workspaces page for `ws`, its repo table drawn. */
 async function open(ws: string): Promise<Page> {
   const ctx = await browser!.newContext({
     viewport: { width: 1440, height: 900 },
@@ -170,12 +154,9 @@ async function open(ws: string): Promise<Page> {
       localStorage.setItem("acme-changelog-seen", v);
       localStorage.setItem("den-changelog-seen", v);
     } catch {
-      /* none */
+      /* empty */
     }
   }, latest);
-  // Issue 87: each painted health cycle (header.js paints the chip, then
-  // says so with acme:health-update), so the test waits for the poll's
-  // answer, not for painted text within a fixed time.
   await ctx.addInitScript(() => {
     const w = window as unknown as {
       __healthPaints?: { repo: string; ok?: boolean | null }[][];
@@ -198,12 +179,6 @@ async function open(ws: string): Promise<Page> {
   return p;
 }
 
-/**
- * Issue 87: the first health cycle that answered for both repos (notes
- * down, blog up) has been painted. A loaded machine can take longer than
- * a poll interval or two; this waits on that answer, bounded only by the
- * test's own timeout, never on a painted word.
- */
 async function healthPainted(p: Page): Promise<void> {
   await p.waitForFunction(
     () =>
@@ -223,7 +198,6 @@ async function healthPainted(p: Page): Promise<void> {
   );
 }
 
-/** A repo row's health cell, once a health round has landed: its state and text. */
 async function healthOf(p: Page, repo: string) {
   await healthPainted(p);
   const cell = `#repo-table tr.repo[data-repo="${repo}"] .tbl-health`;
@@ -248,9 +222,6 @@ describe("WS-6.4: a workspace outside the view", () => {
     const blog = await healthOf(p, "blog");
     expect(blog.text).toBe("1/1 healthy");
     expect(blog.cls).not.toMatch(/\bunk\b/);
-    // The status chip counts the view (north: notes is down), never blog.
-    // It is painted with the cycle healthOf waited for (issue 87).
-    // notes only: 0/1 (with blog it would read 1/2).
     const chip = (await p.textContent("#den-status"))?.trim() ?? "";
     expect(chip).toBe("0/1 healthy · 1 down");
     await p.context().close();

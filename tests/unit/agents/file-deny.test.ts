@@ -1,8 +1,3 @@
-/**
- * AG-DROP-2: agents.files.deny, globs below an agent's roots that are never
- * a link or a download. A glob without `/` matches any one part; with `/`
- * the whole path below the root. The list replaces the defaults.
- */
 import { describe, expect, it } from "@jest/globals";
 import {
   denied,
@@ -23,7 +18,6 @@ describe("agents.files.deny (AG-DROP-2)", () => {
       "deploy/id_rsa",
       "deploy/id_ed25519.pub",
       ".env/inner.txt",
-      // Any case: macOS opens .ENV as .env.
       "APP/.ENV",
       "certs/A.PEM",
       "ID_RSA",

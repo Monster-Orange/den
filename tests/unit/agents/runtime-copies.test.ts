@@ -1,20 +1,3 @@
-/**
- * Issue 456: Den finds the CLI the person's terminal runs, lists the other
- * copies it found, and never runs a copy it didn't choose or one macOS
- * has quarantined.
- *
- *   1. the interactive shell's PATH (`$SHELL -ilc`) is the first choice,
- *      asked once; the login shell, PATH and install directories are
- *      fallbacks;
- *   2. more than one copy: the chosen one, and the others with the
- *      version their install says (read from files, never run);
- *   3. a copy with com.apple.quarantine is never run: "quarantined, not
- *      run" (the attribute is read by an injectable reader; here a fake);
- *   4. the version command runs on the chosen copy only.
- *
- * Fake `codex` scripts in temp dirs and a fake shell only: no test runs a
- * vendor's real CLI, this machine's shell or the real xattr.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -49,29 +32,18 @@ function write(file: string, content: string, mode = 0o755): string {
   return file;
 }
 
-/** A codex that prints its version for --version and records every run. */
 const fakeCodex = (ran: string, version: string) =>
   `#!/bin/sh\necho "$@" >> "${ran}"\nif [ "$1" = "--version" ]; then echo "codex-cli ${version}"; exit 0; fi\nexit 1\n`;
 
 interface Copies {
   r: Rig;
-  /** The newer codex, first on the interactive shell's PATH. */
   newer: string;
   newerRan: string;
-  /** The older codex: a Homebrew-style keg, linked from a well-known dir. */
   older: string;
   olderRan: string;
-  /** What the fake shell was asked, one flag per line. */
   asked: string;
 }
 
-/**
- * Two codex copies. The older one is Homebrew-style
- * (`Cellar/codex/0.30.0/bin/codex`, linked from `homebrew/bin`), and
- * `homebrew/bin` is a well-known dir (and on the plain login shell's
- * PATH). The newer one is first on the interactive shell's PATH only (an
- * rc file's PATH).
- */
 async function twoCopies(): Promise<Copies> {
   const r = await rig();
   const keg = path.join(r.dir, "Cellar", "codex", "0.30.0", "bin", "codex");
@@ -117,11 +89,9 @@ describe("issue 456: the copy the terminal runs", () => {
       source: "interactive-shell",
       version: "0.60.0",
     });
-    // The other copy: where, from which search, and its install's version.
     expect(row.others).toEqual([
       { path: c.older, source: "well-known", version: "0.30.0" },
     ]);
-    // The interactive shell was asked once, though nothing was missing.
     await listRuntimes(d);
     expect(ranLines(c.asked)).toEqual(["-ilc"]);
   });
@@ -143,7 +113,6 @@ describe("issue 456: the copy the terminal runs", () => {
     expect(row.version).toBeUndefined();
     expect(looked).toContain(c.newer);
     expect(fs.existsSync(c.newerRan)).toBe(false);
-    // Pinning it with a click runs its version command first: refused, not run.
     await expect(
       setRuntimePath(d, { id: "codex", scope: "global", bin: c.newer }),
     ).rejects.toThrow(/quarantined, not run/);
@@ -197,7 +166,6 @@ describe("issue 456: the copy the terminal runs", () => {
 describe("issue 456: the copies' versions and the quarantine, read without running", () => {
   it("an npm install's version is its package.json's; the reader is asked once per file", async () => {
     const r = await rig();
-    // Under nvm's node directory: node's version is never taken for its.
     const pkg = path.join(
       r.dir,
       "versions",
@@ -214,8 +182,6 @@ describe("issue 456: the copies' versions and the quarantine, read without runni
       0o644,
     );
     const bin = write(path.join(pkg, "bin", "cli.js"), "#!/bin/sh\nexit 0\n");
-    // Written a minute ago: an answer from a file written just now is asked
-    // again (statSettled).
     const old = new Date(Date.now() - 60_000);
     fs.utimesSync(bin, old, old);
     expect(installVersion(bin)).toBe("1.2.3");
@@ -227,7 +193,6 @@ describe("issue 456: the copies' versions and the quarantine, read without runni
     expect(isQuarantined(bin)).toBe(false);
     expect(isQuarantined(bin)).toBe(false);
     expect(asked).toBe(1);
-    // A reader that throws reads as not quarantined.
     setQuarantineReader(() => {
       throw new Error("no xattr");
     });
@@ -267,7 +232,6 @@ describe("issue 456: Settings › Agents › Runtimes shows the copies", () => {
     expect(h).toMatch(
       /data-copy="\/usr\/local\/bin\/codex".*version unknown.*quarantined, not run.*data-bin="\/usr\/local\/bin\/codex"/,
     );
-    // The one used is not offered again.
     expect(h).not.toContain('data-bin="/u/rc-bin/codex"');
   });
 

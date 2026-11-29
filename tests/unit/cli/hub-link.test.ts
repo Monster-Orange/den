@@ -1,9 +1,3 @@
-/**
- * H5 (Ward: "how do I reconnect a project ... with the project in den
- * hub?!"): `hub link -p <project> [<hub project> | --none]` shows, sets or
- * clears the Hub project a project works on. Hub's suggestions are shown;
- * the person names one. A person's ask only.
- */
 import { describe, expect, it } from "@jest/globals";
 import {
   cmdHubLink,
@@ -84,7 +78,6 @@ describe("hub link (H5)", () => {
     });
     expect(await cmdHubLink(["-p", "back-office", "--none"], r.deps)).toBe(0);
     expect(r.store.get("back-office")).toBeNull();
-    // 0.4.44: each write names who asked, for the audit row.
     expect(by).toEqual([
       expect.stringMatching(/ hub link$/),
       expect.stringMatching(/ hub link$/),

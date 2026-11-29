@@ -1,9 +1,3 @@
-/**
- * The routers in the edge's included dynamic files (PL-SPEC §10, a consumer
- * review): Traefik serves them, so `edge routes`, /api/edge and the
- * Edge page list them, each marked by its source file. Read-only: the
- * files are parsed, never written; Docker is never asked.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -61,13 +55,10 @@ beforeAll(() => {
   dyn = path.join(tmp, "dist", "edge", "dynamic");
   fs.mkdirSync(dyn, { recursive: true });
   fs.writeFileSync(path.join(dyn, "vpn-routes.yml"), VPN_ROUTES);
-  // Middlewares only: no routers, nothing listed.
   fs.writeFileSync(
     path.join(dyn, "middlewares.yaml"),
     "http:\n  middlewares:\n    gz: { compress: {} }\n",
   );
-  // Not copied in by `edge up`, so not listed: Den's own file and a
-  // stack's route file.
   fs.writeFileSync(
     path.join(dyn, "edge.yml"),
     "http:\n  routers:\n    own: { rule: Host(`x`), service: x }\n",
@@ -193,7 +184,6 @@ describe("edgeStatus", () => {
 });
 
 describe("the stacks' routers (a consumer's finding, 0.3.0-dev.32)", () => {
-  // `stack up` writes stack-<project>.yml into the edge's dynamic dir.
   const stackState = () => {
     const stateDir = path.join(tmp, "stack-state");
     const d = path.join(stateDir, "dynamic");
@@ -204,7 +194,6 @@ describe("the stacks' routers (a consumer's finding, 0.3.0-dev.32)", () => {
         "  services:\n    stack-shop-web:\n      loadBalancer:\n        servers: [{ url: http://shop-main-web-1:3000 }]\n",
     );
     fs.writeFileSync(path.join(d, "stack-bad.yml"), "http: [unclosed\n");
-    // Den's own and a copied-in included file: not a stack's.
     fs.writeFileSync(
       path.join(d, "edge.yml"),
       "http:\n  routers:\n    own: { rule: Host(`x`), service: x }\n",
@@ -231,9 +220,6 @@ describe("the stacks' routers (a consumer's finding, 0.3.0-dev.32)", () => {
     expect(out.errors.map((e) => e.file)).toEqual(["stack-bad.yml"]);
   });
 
-  // A consumer's dogfood finding (0.3.0-dev.33): the stack rows showed
-  // no scheme and the Traefik service's name, where Den's own rows show
-  // https://… and the upstream URL.
   it("a router on websecure is secure without a tls block; the upstream is its service's loadBalancer URL", () => {
     const stateDir = path.join(tmp, "stack-state-lb");
     const d = path.join(stateDir, "dynamic");
@@ -361,7 +347,6 @@ describe("`edge routes`", () => {
     );
     expect(text).toMatch(/broken\.yml: not read/);
     expect(text).not.toMatch(/\bown\b|\bshop\b/);
-    // Nothing was written: no state dir.
     expect(fs.existsSync(path.join(tmp, "edge-state"))).toBe(false);
   });
 });

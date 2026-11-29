@@ -17,7 +17,6 @@ describe("secrets preflight", () => {
   });
 
   it("runs the engine's setup-secrets gate with tsx, from the distribution root", () => {
-    // A distribution: Den installed under node_modules, tsx hoisted beside it.
     const dist = fs.mkdtempSync(path.join(os.tmpdir(), "den-preflight-"));
     const engine = path.join(dist, "node_modules", "@monster-orange", "den");
     const bin = path.join(dist, "node_modules", ".bin");

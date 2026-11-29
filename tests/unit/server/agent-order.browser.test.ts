@@ -1,28 +1,3 @@
-/**
- * Issue 96: the Agents page puts a project's agents in the person's
- * order, in Chromium and WebKit. A row moves inside its group (its
- * project, running or Stopped); the server stores the order in the
- * person's user config, so a reload and a Den restart keep it, and the
- * Projects page's agents follow it.
- *
- *   1. A pointer drag by the grip onto a row's upper half puts it before
- *      that row; it holds through a reload and a Den restart; the
- *      Projects page lists the same order.
- *   2. Alt+↑ on a focused row moves it up one; focus stays on it, and a
- *      polite live region says "<name> moved to position N of M". The
- *      grip has an accessible name.
- *   3. At 375 px: a touch drag (pointer events) moves a row; Alt+↓ moves
- *      one and is announced; Reorder shows 44 px Up and Down; nothing
- *      scrolls sideways.
- *   4. Issue 226, at 375 px: the Stopped group offers Reorder too, with
- *      44 px Up and Down on each stopped agent that can move; a stopped
- *      agent moves, and the order holds through a reload.
- *
- * The demo distribution with a session host in this process and a
- * scripted PTY: nothing really runs. DEN_PW_WS connects to a running
- * Playwright server; DEN_SKIP_BROWSER_TESTS=1 skips it. Invented names
- * only.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -61,7 +36,6 @@ beforeAll(async () => {
   await run("ada", "2026-11-15T01:00:00.000Z");
   await run("bo", "2026-11-15T02:00:00.000Z");
   await run("cy", "2026-11-15T03:00:00.000Z");
-  // Issue 226: two stopped agents in north (their sessions are gone).
   for (const [id, at] of [
     ["dee", "2026-11-15T04:00:00.000Z"],
     ["eve", "2026-11-15T05:00:00.000Z"],
@@ -82,7 +56,6 @@ afterAll(async () => {
   });
 });
 
-/** A running agent `id` in north, as `agents start` leaves one. */
 async function run(id: string, startedAt: string): Promise<void> {
   const info = await host!.start({
     name: `acme-north:${id}`,
@@ -109,7 +82,6 @@ const userYml = () =>
     agents?: { order?: Record<string, string[]> };
   };
 
-/** No saved order: by start time again. */
 function resetOrder(): void {
   const u = userYml();
   delete u.agents?.order;
@@ -129,7 +101,6 @@ async function open(
   });
   await seeWhatsNew(ctx, s!.base);
   await ctx.addInitScript(() => {
-    // No What's new over the list.
     document.addEventListener("DOMContentLoaded", () => {
       const st = document.createElement("style");
       st.textContent = "#cl-overlay{display:none!important}";
@@ -138,7 +109,7 @@ async function open(
     try {
       localStorage.removeItem("den-agents-open");
     } catch {
-      /* none */
+      /* empty */
     }
   });
   const p = await ctx.newPage();
@@ -177,18 +148,7 @@ async function until(p: Page, want: string[]): Promise<void> {
   expect(await order(p)).toEqual(want);
 }
 
-/**
- * `act`, a move, to its end: the server has answered its POST (it writes
- * the person's user config first), and the page has shown the list from
- * the server again and announced the move (then focus is back on a moved
- * row). A slow save's working pop-up holds the page until then.
- *
- * The list shows a move before its save, so a test that checked only the
- * list could end with the save in flight, to land in the next test's
- * reset order (issue 452).
- */
 async function moved(p: Page, act: () => Promise<unknown>): Promise<void> {
-  // Cleared, so this move's announcement is waited for, not the last one.
   await p.evaluate(() => {
     const el = document.querySelector("#ag-order-live");
     if (el) el.textContent = "";
@@ -209,7 +169,6 @@ async function moved(p: Page, act: () => Promise<unknown>): Promise<void> {
   );
 }
 
-/** A touch drag: pointer events with pointerType "touch", as a finger sends. */
 async function touchDrag(p: Page, from: string, to: string): Promise<void> {
   await p.evaluate(
     ([g, r]) => {
@@ -286,23 +245,18 @@ describe.each(ENGINES)(
       await moved(p, () => mouseDrag(p, sid.cy, sid.ada));
       await until(p, ["cy", "ada", "bo"]);
       expect(await p.locator("#agl [data-drop]").count()).toBe(0);
-      // Stored in the person's user config, by agent id.
-      // (Issue 226's stopped dee and eve are saved in it too.)
       expect(
         userYml().agents?.order?.north?.filter((x) => sid[x] !== undefined),
       ).toEqual(["cy", "ada", "bo"]);
-      // A Den restart reads it again.
       await s!.webDown();
       await s!.webUp();
       await signInPage(p, s!.stateDir, s!.base, "/agents?ws=north");
       await p.locator(row(sid.cy)).waitFor({ timeout: 20_000 });
       await until(p, ["cy", "ada", "bo"]);
-      // The Projects page's agents follow the same order.
       await signInPage(p, s!.stateDir, s!.base, "/?ws=north");
       const projectRows =
         '#agents-section[data-ws="north"] #agent-table tr[data-agent]';
       await p.waitForSelector(projectRows, { timeout: 20_000 });
-      // (Its running ones; issue 226's stopped dee and eve are listed too.)
       expect(
         (
           await p.$$eval(projectRows, (rs) =>
@@ -319,7 +273,6 @@ describe.each(ENGINES)(
       resetOrder();
       const p = await open(engine);
       await until(p, ["ada", "bo", "cy"]);
-      // Named for its agent (its name, else its persona).
       const grip = p.locator(`${row(sid.cy)} [data-grip]`);
       expect(await grip.getAttribute("aria-label")).toBe(
         await p.evaluate(() =>
@@ -343,7 +296,6 @@ describe.each(ENGINES)(
       expect(await p.getAttribute("#ag-order-live", "aria-live")).toBe(
         "polite",
       );
-      // No working pop-up for a quick move.
       expect(await p.locator("den-busy[open]").count()).toBe(0);
       let posts = 0;
       p.on("request", (r) => {
@@ -365,7 +317,6 @@ describe.each(ENGINES)(
       resetOrder();
       const p = await open(engine);
       expect(await order(p)).toEqual(["ada", "bo", "cy"]);
-      // The save is held here, then refused: no wait judged by the clock.
       let release: () => void = () => {};
       const go = new Promise<void>((r) => (release = r));
       await p.route(
@@ -377,7 +328,6 @@ describe.each(ENGINES)(
           await r.fulfill({
             status: 409,
             contentType: "application/json",
-            // A made-up refusal, so the line is known to be the server's.
             body: JSON.stringify({ error: "order-refused-1054" }),
           });
         },
@@ -386,9 +336,6 @@ describe.each(ENGINES)(
       await p.keyboard.press("Alt+ArrowUp");
       try {
         await p.locator(`${row(sid.cy)}[aria-busy="true"]`).waitFor();
-        // The kit's dots at the row's end: three dots, hidden from a
-        // screen reader (aria-busy says it). aria-busy is set at once; the
-        // dots come when the kit's module has loaded.
         await p.waitForFunction(
           (sel) =>
             document
@@ -473,7 +420,6 @@ describe.each(ENGINES)(
         }
         expect(await names()).toEqual(want);
       };
-      // Open, whatever a person left it as.
       await p.evaluate((sel) => {
         const d = document.querySelector(sel) as HTMLDetailsElement | null;
         if (d) d.open = true;
@@ -497,11 +443,9 @@ describe.each(ENGINES)(
       expect(await down.getAttribute("aria-disabled")).toBe("true");
       await moved(p, () => up.click());
       await untilStopped(["eve", "dee"]);
-      // Its save has been answered, so the file has it.
       const north = userYml().agents?.order?.north ?? [];
       expect(north).toContain("eve");
       expect(north.indexOf("eve")).toBeLessThan(north.indexOf("dee"));
-      // The running ones keep theirs.
       expect(await order(p)).toEqual(["ada", "bo", "cy"]);
       await reorder.click();
       expect(await p.locator(`${stopped} .agord`).count()).toBe(0);

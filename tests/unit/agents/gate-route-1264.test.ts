@@ -1,11 +1,3 @@
-/**
- * Issue 1264: a test, typecheck or browser run an agent starts outside the
- * gate goes through it. Den's PreToolUse hook rewrites such a Bash command
- * to run under `gate run` (cpu, or browser for Playwright), and gives jest
- * and vitest the gate's worker share when the command names none, so no
- * run starts cores − 1 workers. A command it isn't sure of stays as it is.
- * Pure: routeCommand (guardrails/gate-route.mjs) with the hook's parser.
- */
 import { describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
 import * as path from "path";
@@ -24,7 +16,6 @@ interface Case {
   badParse?: boolean;
 }
 
-/** routeCommand for these cases, in one node process (it's an .mjs). */
 function call(cases: Case[]): {
   results: (Routed | null)[];
   ROUTE_DEFAULT: string[];
@@ -44,7 +35,6 @@ const GATE = "'/opt/den/bin/den' gate run";
 const route = (command: string, programs?: readonly string[]): Routed | null =>
   call([{ command, gate: GATE, programs }]).results[0];
 
-/** The command a rewrite runs inside the gate (after `--kind <k> --`). */
 function inner(rewritten: string): string {
   const m = /^.* gate run --kind (?:cpu|browser) -- (.*)$/s.exec(rewritten);
   expect(m).not.toBeNull();

@@ -1,41 +1,13 @@
-/**
- * Issue 441: an outside runner's gate results, imported as a Verify run.
- *
- * A runner that runs a repo's live checks (`gate/<issue>.mjs`, the shape
- * in CONTRIBUTING.md, "Live checks") writes one verdict file per build:
- *
- *   { tag, sha?, startedAt, endedAt,
- *     clauses: [{ issue, clause, verdict PASS|FAIL|NOT_RUN|ERROR, ms, note? }] }
- *
- * `<cli> verify import <file> --env <env>` keeps it as a normal run record
- * on an environment Verify alone knows (the org config's
- * `verify.environments`): the tag is the run's id, each gate file is one
- * check (`gate/<issue>`) holding its clauses.
- *
- * The file is untrusted: it is checked against a schema, with a size and a
- * count cap (settings), long texts are cut, and evidence paths are dropped
- * (a later step serves them from under the import's own folder).
- *
- *   verify:
- *     environments: [bed]            default none
- *     import: { max_bytes: 5000000, max_clauses: 5000, max_text: 2000 }
- *
- * These are the `verify:` keys this file reads (IMPORT_KEYS); the run,
- * flaky, history and security keys belong to the run settings' reader.
- */
 import { z } from "zod";
 import type { RunActor, RunRecord } from "./records.js";
 import { VERDICT_EXIT, type ModuleRun } from "./run.js";
 
-/** The `verify:` keys this reader owns. */
 export const IMPORT_KEYS = ["environments", "import"] as const;
 
 export interface ImportSettings {
-  /** Environments Verify shows and imports into; nothing else in Den sees them. */
   environments: string[];
   maxBytes: number;
   maxClauses: number;
-  /** The longest clause name or note kept, in characters. */
   maxText: number;
 }
 
@@ -47,7 +19,6 @@ export const IMPORT_DEFAULTS: Readonly<ImportSettings> = {
 };
 
 const ENV_RE = /^[a-z0-9][a-z0-9._-]{0,39}$/;
-/** A run's id (records.ts): the tag must be one. */
 const RUN_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$/;
 
 const obj = (v: unknown): Record<string, unknown> =>
@@ -64,14 +35,12 @@ function whole(v: unknown, name: string, fallback: number): number {
   return v;
 }
 
-/** `verify:` from the org config: the import's part, defaults filled in. */
 export function readImportSettings(raw: unknown): ImportSettings {
   const v = obj(raw);
   const d = IMPORT_DEFAULTS;
   let environments = d.environments;
   const asMap = obj(v.environments);
   if (Object.keys(asMap).length) {
-    // Issue 214: the map form (VERIFY-SPEC section 6), with `imported: true`.
     const names = Object.keys(asMap);
     const bad = names.find((e) => !ENV_RE.test(e));
     if (bad)
@@ -148,11 +117,9 @@ const SCHEMA = z.object({
   ),
 });
 
-/** One line, at most `max` characters. Text only: never markup. */
 const cut = (s: string, max: number) =>
   s.replace(/\s+/g, " ").trim().slice(0, max);
 
-/** A runner's verdict file, checked; never trusted past this. */
 export function parseGateVerdict(
   text: string,
   lim: ImportSettings,
@@ -202,7 +169,6 @@ export function parseGateVerdict(
   };
 }
 
-/** A clause as a check keeps it. */
 export interface ClauseRecord {
   clause: string;
   result: ClauseResult;
@@ -210,11 +176,6 @@ export interface ClauseRecord {
   ms?: number;
 }
 
-/**
- * A NOT_RUN's reason: the runner's note without its "skip: …" tail; with
- * no other words, the skip itself in words ("needs-second-device" → "needs
- * second device"). Its result: a person's act, or what the bed lacks.
- */
 function notRun(note: string): { result: ClauseResult; note: string } {
   const m = /(?:^|\s·\s|\s)skip:\s*([A-Za-z0-9-]+)\s*$/.exec(note);
   const skip = m?.[1] ?? "";
@@ -247,7 +208,6 @@ function clauseOf(c: GateClause): ClauseRecord {
 
 const RUNNER: RunActor = { kind: "runner" };
 
-/** The run record an import keeps: one check per gate file. */
 export function importRecord(
   project: string,
   env: string,
@@ -267,7 +227,6 @@ export function importRecord(
     const failed = first("failed");
     const error = first("error");
     const ran = clauses.some((c) => c.result === "passed");
-    // Issue 441, clause 3: any FAIL means failed, then an ERROR means error.
     const state: ModuleRun["state"] = failed
       ? "failed"
       : error
@@ -285,8 +244,6 @@ export function importRecord(
             : undefined;
     const ms = Math.max(0, ...clauses.map((c) => c.ms ?? 0));
     return {
-      // `<repo>:gate/<issue>`, as a declared module's id; the project
-      // stands for the repo the runner checked.
       id: `${project}:gate/${issue}`,
       name: `gate/${issue}`,
       repo: project,
@@ -310,7 +267,6 @@ export function importRecord(
     source: "import",
     verdict,
     exitCode: VERDICT_EXIT[verdict],
-    // ISO always: records sort by these as text.
     startedAt: new Date(v.startedAt).toISOString(),
     endedAt: new Date(v.endedAt).toISOString(),
     startedBy: RUNNER,

@@ -1,29 +1,3 @@
-/**
- * Issue 406: the rail's account entry is the kit's, value for value: the
- * name on line 1 at the nav item's size, @login on line 2, smaller and
- * muted; @login alone when no name is known. The other product draws its
- * entry with the same kit function and the kit's shell.css, without an
- * override, so the kit's own entry, drawn on a bare kit page, is the
- * reference.
- *
- * Den's server (a fake GitHub on localhost, never github.com; no gh) with
- * an owner linked before names were kept:
- *  1. on start, Den reads the owner's public GitHub profile (the fake) and
- *     keeps the name; a browser on this machine shows two lines;
- *  2. a browser on another machine with a GitHub session from before names
- *     were kept shows the same two lines (the owner's name);
- *  3. the owner signs in with GitHub and GitHub has no name: Den forgets
- *     the name it kept, and the entry is one line, the kit's one-line one;
- *  4. GitHub has no name, Den is connected to Hub, and Hub has a name for
- *     the same login: Hub's name, two lines; Hub's name for another login
- *     is never used (one line).
- * Each measured in Chromium and WebKit, at 1280 and at 390 (in ☰'s
- * drawer), against the kit's entry with the same words at the same width.
- *
- * ACCT_REF_OUT=<file> appends each reference measured, as JSON lines.
- * DEN_PW_WS=ws://…/ uses a browser behind a Playwright run-server.
- * DEN_SKIP_BROWSER_TESTS=1 skips it. No link, code or cookie is printed.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { type ChildProcess } from "child_process";
 import * as fs from "fs";
@@ -49,9 +23,7 @@ import { launchBrowser } from "../helpers/browser.js";
 const ENGINE = path.resolve(__dirname, "../../..");
 const KIT = path.join(ENGINE, "packages", "den-ui", "src");
 const EDGE = "den.acme.localhost";
-/** The edge's X-Forwarded-For for a client on another machine. */
 const AWAY = { "x-forwarded-for": "203.0.113.7", ...EDGE_PROOF };
-/** An invented person. */
 const OWNER = { id: 4242, login: "octo-lead" };
 const NAME = "Odette Lead";
 const BROWSERS = ["chromium", "webkit"] as const;
@@ -79,9 +51,7 @@ beforeAll(async () => {
     throw err;
   }
   gh = await startFakeGithub({ interval: 0 });
-  // The owner's public profile on (the fake) GitHub has a name.
   gh.profiles[OWNER.login] = { ...OWNER, name: NAME };
-  // Issue 1555: the profile route answers before Den starts and asks it.
   const pre = await fetch(`${gh.url}/users/${OWNER.login}`);
   expect([pre.status, ((await pre.json()) as { name?: string }).name]).toEqual([
     200,
@@ -108,7 +78,6 @@ beforeAll(async () => {
     path.join(root, "config", "local", "user.yml"),
     "web:\n  github_client_id: Iv23liAcmeTest\n",
   );
-  // An owner linked before display names were kept: no name.
   writeWebOwner(OWNER, stateDir);
   expect(readWebOwner(stateDir)?.name).toBeUndefined();
   const edgeDir = path.join(tmp, "edge-state");
@@ -149,7 +118,6 @@ afterAll(async () => {
 
 const skip = () => !browsers.chromium || !browsers.webkit;
 
-/** What the entry draws, measured: every value the issue lists. */
 interface Measured {
   lines: string[];
   type: {
@@ -161,7 +129,6 @@ interface Measured {
     textOverflow: string;
     whiteSpace: string;
     height: number;
-    /** Line 1: a nav entry's colour (--muted); line 2: --faint. */
     tone: string;
   }[];
   entry: {
@@ -176,7 +143,6 @@ interface Measured {
   icon: { width: number; height: number };
 }
 
-/** Opens the rail (☰'s drawer when narrow) and measures the entry. */
 async function measure(p: Page, sel: string): Promise<Measured> {
   await p.waitForSelector(sel, { state: "attached" });
   const btn = p.locator("#den-menu-btn");
@@ -196,8 +162,6 @@ async function measure(p: Page, sel: string): Promise<Measured> {
     const el = document.querySelector(s) as HTMLElement;
     const cs = (e: Element) => getComputedStyle(e);
     const round = (n: number) => Math.round(n * 100) / 100;
-    // The colours to tell the lines by, resolved in the rail: a nav
-    // entry's (--muted), the theme's --faint, and --text (a current entry).
     const tone = (v: string) => {
       const probe = document.createElement("span");
       probe.style.color = `var(${v})`;
@@ -253,7 +217,6 @@ async function measure(p: Page, sel: string): Promise<Measured> {
   }, sel);
 }
 
-/** A bare kit page: the kit's shell with the kit's own account entry. */
 const KIT_PAGE = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -279,7 +242,6 @@ window.shell = DenUI.mount(document.getElementById("den-shell"), model);
 window.ready = true;
 `;
 
-/** The kit's entry for `account` in `b` at `width`: the reference. */
 async function kitReference(
   b: Browser,
   width: number,
@@ -322,7 +284,6 @@ async function kitReference(
   }
 }
 
-/** Den's /settings in `b` at `width`, as `open` makes the context. */
 async function denEntry(
   b: Browser,
   width: number,
@@ -348,7 +309,6 @@ async function denEntry(
   }
 }
 
-/** Every browser and width: Den's entry equals the kit's for `account`. */
 async function sameAsKit(
   account: { name?: string; login: string },
   open: (ctx: BrowserContext) => Promise<Page>,
@@ -361,14 +321,11 @@ async function sameAsKit(
     for (const width of WIDTHS) {
       const b = browsers[name]!;
       const ref = await kitReference(b, width, account);
-      // ACCT_REF_OUT=<file>: the reference, one JSON line each (issue 406's table).
       if (process.env.ACCT_REF_OUT)
         fs.appendFileSync(
           process.env.ACCT_REF_OUT,
           `${JSON.stringify({ browser: name, width, ...ref })}\n`,
         );
-      // The kit itself: line 1 a nav entry's colour and size, line 2 smaller and
-      // muted (--faint), each one line, cut with an ellipsis.
       expect(ref.lines).toEqual(lines);
       expect(ref.type.map((t) => t.tone)).toEqual(
         account.name ? ["muted", "faint"] : ["muted"],
@@ -392,10 +349,6 @@ async function sameAsKit(
 describe("issue 406: the account entry is the kit's, name over @login", () => {
   it("an owner linked before names were kept: the name from GitHub's public profile, on start; two lines on this machine", async () => {
     if (skip()) return;
-    // Den reads the public profile once, after it starts listening, without
-    // a token, and keeps the name.
-    // Issue 1555: wait for Den to say how it went (kept, or not kept and
-    // why), not a fixed time: a miss then names its step.
     const said = /Owner's GitHub display name (kept|not kept: .*)/;
     const deadline = Date.now() + 60_000;
     while (Date.now() < deadline && !said.test(serverOut()))
@@ -413,7 +366,6 @@ describe("issue 406: the account entry is the kit's, name over @login", () => {
     expect(asked).toHaveLength(1);
     expect(asked[0].auth).toBe(false);
     await sameAsKit({ name: NAME, login: OWNER.login }, async (ctx) => {
-      // Sign-in on this machine too: a local browser opens the one-time link first.
       await signIn(ctx, stateDir, `http://localhost:${port}`);
       const p = await ctx.newPage();
       await p.goto(`http://localhost:${port}/settings`);
@@ -488,7 +440,6 @@ describe("issue 406: the account entry is the kit's, name over @login", () => {
     await ctx.close();
     expect(readWebOwner(stateDir)?.name).toBeUndefined();
     await sameAsKit({ login: OWNER.login }, async (c) => {
-      // Sign-in on this machine too: a local browser opens the one-time link first.
       await signIn(c, stateDir, `http://localhost:${port}`);
       const pg = await c.newPage();
       await pg.goto(`http://localhost:${port}/settings`);
@@ -500,7 +451,6 @@ describe("issue 406: the account entry is the kit's, name over @login", () => {
     if (skip()) return;
     expect(readWebOwner(stateDir)?.name).toBeUndefined();
     const HUB_NAME = "Odette from Hub";
-    /** Den's page, with the rail's Hub look answering as `hub` would. */
     const withHub =
       (login: string) =>
       async (c: BrowserContext): Promise<Page> => {
@@ -519,11 +469,9 @@ describe("issue 406: the account entry is the kit's, name over @login", () => {
             }),
           }),
         );
-        // Sign-in on this machine too: a local browser opens the one-time link first.
         await signIn(c, stateDir, `http://localhost:${port}`);
         const pg = await c.newPage();
         await pg.goto(`http://localhost:${port}/settings`);
-        // The rail's first Hub look (0.8 s after load) has landed.
         await pg.waitForFunction(
           () => !!document.querySelector('[data-hub="connected"]'),
           undefined,

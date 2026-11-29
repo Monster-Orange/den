@@ -1,15 +1,3 @@
-/**
- * Issue 334, server keys (embed-server-keys.ts) and what the state route
- * says (embed-routes.ts embedStateView):
- *
- *   - only the key's hash is stored; the key is returned once, at create;
- *   - a near miss, another key or none grants nothing; a revoked key says
- *     key_revoked;
- *   - last-used is kept, written at most once a minute;
- *   - the state: stopped, busy, idle, or waiting with what it waits on.
- *
- * Invented names only.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -61,7 +49,6 @@ describe("server keys", () => {
       key.slice(0, -1),
       `${key}x`,
       `${key.slice(0, -1)}${key.endsWith("A") ? "B" : "A"}`,
-      // Another key's secret under this key's id.
       `${key.slice(0, 24)}${other.slice(24)}`,
       "den_sk_",
       "den_ek_abc",
@@ -134,7 +121,6 @@ describe("the state an app's server reads", () => {
       state: "waiting",
       waiting: w,
     });
-    // A stopped agent waits on nobody.
     expect(embedStateView("stopped", w)).toEqual({
       running: false,
       state: "stopped",

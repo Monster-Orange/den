@@ -1,11 +1,3 @@
-/**
- * Secrets preflight for `den up` / `restart` / `logs`.
- *
- * Backend-agnostic: shells out to `scripts/setup-secrets.ts --gate`, which
- * dispatches to the configured strategy (Doppler, 1Password or env — see
- * src/shared/secrets). A backend that is not ready only warns unless
- * `secrets.required` is true. Synchronous so the CLI can gate before spawning work.
- */
 import {
   spawnSync,
   type SpawnSyncOptionsWithStringEncoding,
@@ -44,10 +36,6 @@ export function shouldSkipSecretsPreflight(
   return truthy(env.DEN_SKIP_SECRETS);
 }
 
-/**
- * The gate runs Den's own script (engine root) against the distribution
- * (cwd = its root, where the org config lives).
- */
 export function buildSecretsPreflightInvocation(
   root = getDistRoot(),
   platform: NodeJS.Platform = process.platform,

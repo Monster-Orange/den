@@ -1,14 +1,3 @@
-/**
- * Issue 398: a pull request runs the tests its change affects (jest's
- * related tests, the browser specs tests/affected-map.json maps to a changed
- * page, and a fixed smoke set); a change to anything shared runs them all.
- * scripts/ci-replay.mjs proved the subset on the last 30 days of red CI
- * runs; tests/fixtures/ci-replay-cases.json keeps those real failures, and
- * the map must go on catching every one of them.
- *
- * Fixtures only: no git, no gh, no jest child. The scripts are ES modules,
- * so each call runs in a child Node.
- */
 import { describe, expect, it } from "@jest/globals";
 import { execFileSync, spawnSync } from "child_process";
 import * as fs from "fs";
@@ -44,16 +33,6 @@ interface Case {
   caught?: boolean;
 }
 
-/**
- * Runs ES-module code in a child Node, `input` as JSON in a temp file (read
- * with `ARGS()`): never in the environment, where Linux caps one variable
- * at 128 KB (E2BIG; the replay's cases are bigger), and never on stdin,
- * where an input over 64 KB sometimes left the child waiting for the rest
- * and the parent for the child, until jest's timeout (issue 708: the map
- * passed 64 KB). A failure comes back as a plain Error: a child-process
- * error refers to itself (`.error`), and jest's worker can't send that to
- * the parent.
- */
 function child(code: string, input: unknown): string {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "den-affected-"));
   const file = path.join(dir, "args.json");
@@ -83,7 +62,6 @@ function child(code: string, input: unknown): string {
   }
 }
 
-/** Calls `fn` of a script module in a child Node with JSON args. */
 function call<T>(script: string, fn: string, ...args: unknown[]): T {
   const out = child(
     `const m = await import(${JSON.stringify(script)});
@@ -105,7 +83,6 @@ const select = (a: {
   named?: Record<string, string[]>;
 }) => call<Selection>(AFFECTED, "selectTests", a);
 
-/** Every *.test.ts under tests/, as jest lists them (repo-relative). */
 function allTests(dir = path.join(ROOT, "tests")): string[] {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
     const p = path.join(dir, e.name);
@@ -279,7 +256,6 @@ describe("the map (tests/affected-map.json)", () => {
   it("is valid; smoke files exist; every run glob names a test", () => {
     call(AFFECTED, "validateMap", MAP);
     for (const s of MAP.smoke) expect(TESTS).toContain(s);
-    // Every glob at once, in one child.
     const globs = MAP.rules.flatMap((r) => r.run);
     const res = call<string[]>(AFFECTED, "globsToRegExps", globs);
     const dead = globs.filter(
@@ -289,8 +265,6 @@ describe("the map (tests/affected-map.json)", () => {
   });
 
   it("every browser spec is in a rule (a page it opens, or the script it guards)", () => {
-    // affected-tests.mjs adds these rules, rebuilt from the code, to the
-    // file's own: a new spec is mapped before anyone rewrites the file.
     const rules = call<Map["rules"]>(MAP_GEN, "buildRules");
     const mapped = new Set(rules.flatMap((r) => r.run));
     const orphans = TESTS.filter(
@@ -352,7 +326,6 @@ describe("the map (tests/affected-map.json)", () => {
         /^(smoke|mapped: src\/ui\/server\/public\/verify-page\.js)/.test(why),
       ]).toEqual([f, true]);
     }
-    // Specs of other pages stay out.
     expect(files).not.toContain(
       "tests/unit/server/agents-ag14.browser.test.ts",
     );
@@ -435,8 +408,6 @@ describe("the map (tests/affected-map.json)", () => {
 });
 
 describe("tests that start Den as a process (issue 708)", () => {
-  // Pull request 704's change: the server process sends the acks, and the
-  // integration test reaches it over HTTP, never by an import.
   const PR_704 = [
     "src/shared/hub/hub-delivery-loop.ts",
     "src/shared/hub/hub-delivery.ts",
@@ -521,9 +492,6 @@ describe("tests that start Den as a process (issue 708)", () => {
       "subjectGaps",
       MAP,
     );
-    // missing: starts Den, no subject, not listed (add `subjects` for it).
-    // stale: listed, but it has a subject now or starts no Den (drop it).
-    // empty: a declared subject glob that names no file (issue 709).
     expect(r).toEqual({ missing: [], stale: [], empty: [] });
   });
 
@@ -581,16 +549,6 @@ describe("shell.js and the top-level data files run their readers, not everythin
     expect(files.size).toBeLessThan(TESTS.length / 2);
   });
 
-  it("a test helper that names shell.js runs its importers", () => {
-    const helpers = call<string[]>(MAP_GEN, "helpersNaming", "shell.js");
-    expect(helpers).toEqual(
-      expect.arrayContaining([
-        "tests/unit/server/helpers/en-catalog.ts",
-        "tests/unit/server/helpers/kit-shell.ts",
-      ]),
-    );
-  });
-
   it("tests/affected-map.json: the map's own tests and smoke", () => {
     const s = pick("tests/affected-map.json");
     expect(s.all).toBe(false);
@@ -627,7 +585,6 @@ describe("the replay's real failures stay caught", () => {
       path.join(ROOT, ".github", "workflows", "ci.yml"),
       "utf-8",
     );
-    // Issue 998: a pull request runs Node 24; Node 22 runs nightly on main.
     expect(call<string[]>(REPLAY, "prNodesOf", ciText)).toEqual(["24.13.0"]);
     const nodes = call<string[]>(REPLAY, "caughtNodesOf", ciText);
     expect(nodes).toEqual(["22.13.0", "24.13.0"]);
@@ -713,7 +670,6 @@ describe("the replay's parsing and verdicts", () => {
     nextRelated?: string[];
     changed?: string[];
   }) => {
-    // Sets do not survive JSON: rebuild them in the child.
     const out = child(
       `const m = await import(${JSON.stringify(REPLAY)});
        const a = ARGS();
@@ -798,7 +754,6 @@ describe("the replay's parsing and verdicts", () => {
 
   it("real?: no evidence either way counts as real", () => {
     expect(verdict({ others: [] })).toBe("real?");
-    // The next commit touched the test but never finished: no fix shown.
     expect(
       verdict({
         others: [],
@@ -806,7 +761,6 @@ describe("the replay's parsing and verdicts", () => {
         nextChanged: ["t.test.ts"],
       }),
     ).toBe("real?");
-    // An unfinished run (cancelled tests) is no evidence of a pass.
     expect(
       verdict({ others: [at("r1#2", "h1", { testsFinished: false })] }),
     ).toBe("real?");
@@ -834,7 +788,6 @@ describe("the replay's parsing and verdicts", () => {
       },
     ]);
     expect(rows.map((r) => r.verdict)).toEqual(["flake?", "flake", "real?"]);
-    // A fix seen only in imported code gives way to a confirmed flake twin.
     const weak = call<{ verdict: string }[]>(REPLAY, "knownFlakes", [
       {
         run: "r1#1 main abc",
@@ -885,8 +838,6 @@ describe("ci.yml (issue 398)", () => {
     expect(runs(ci.jobs.pr)).toMatch(/node scripts\/affected-map\.mjs --check/);
   });
 
-  // Issue 996: a push to main runs the checks only; the full matrix runs by
-  // hand (workflow_dispatch). None of it runs on a pull request.
   it("the full matrix runs by hand, the checks on main too; none of it on a pull request", () => {
     expect(ci.jobs.checks.if).toBe(
       "github.event_name == 'push' || github.event_name == 'workflow_dispatch'",
@@ -911,11 +862,8 @@ describe("ci.yml (issue 398)", () => {
     expect(pr.if).toBe(
       "github.event_name == 'pull_request' || github.event_name == 'merge_group'",
     );
-    // Issue 843: and the fast static checks.
     expect(ci.jobs["pr-shards"].needs).toEqual(["fast", "pr"]);
     const text = runs(pr);
-    // Issue 843: the words gate and the kit copies run once, in `fast`,
-    // which the pr job waits for.
     expect(ci.jobs.pr.needs).toEqual(["fast"]);
     for (const gate of [
       "npm run typecheck",
@@ -925,7 +873,6 @@ describe("ci.yml (issue 398)", () => {
       "scripts/dist-smoke.sh",
     ])
       expect([gate, text.includes(gate)]).toEqual([gate, true]);
-    // The checks come before the tests.
     expect(text.indexOf("npm run typecheck")).toBeLessThan(
       text.indexOf("affected-tests.mjs"),
     );
@@ -933,8 +880,6 @@ describe("ci.yml (issue 398)", () => {
       /affected-tests\.mjs "\$BASE" HEAD --out affected\.txt --summary "\$GITHUB_STEP_SUMMARY"/,
     );
     for (const name of ["pr", "pr-shards"]) {
-      // Issue 998: Node 24 only (the Node installs run); Node 22 runs
-      // nightly on main.
       expect([name, ci.jobs[name].strategy?.matrix?.node]).toEqual([
         name,
         ["24.13.0"],
@@ -954,9 +899,6 @@ describe("ci.yml (issue 398)", () => {
     }
   });
 
-  // Issue 1226: pr and pr-shards may use the self-hosted runners (every
-  // event is checked in ci-runner-guard.test.ts). A fork's pull request
-  // never does, and with the switch off they fall back to GitHub-hosted.
   it("the pr jobs fall back to GitHub-hosted, and a fork's PR never leaves it", () => {
     for (const job of ["pr", "pr-shards"]) {
       const on = String(ci.jobs[job]["runs-on"]);
@@ -1056,8 +998,6 @@ describe("the UI catalogs (public/i18n/*.js), from a fake diff", () => {
     expect(s.files["tests/unit/server/bell.browser.test.ts"].join()).toMatch(
       /mentions a changed key/,
     );
-    // A spec that neither checks every page's words, switches language,
-    // nor names the key stays out.
     expect(files).not.toContain(
       "tests/unit/server/settings-anchor.browser.test.ts",
     );

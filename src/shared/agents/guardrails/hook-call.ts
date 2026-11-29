@@ -1,16 +1,3 @@
-/**
- * Issue 609: how an agent's hooks call Den (the attention mark, the Hub
- * inbox check). Each try waits `timeoutMs`; a try that failed (no
- * answer, a refusal, Den busy) is tried again `retries` times, the pause
- * doubling from `backoffMs`. A request Den rejects as wrong (400, 401,
- * 404, 422) is never repeated.
- *
- * Settings with permissive defaults (user.yml agent_hooks.*), passed to
- * the hook at launch as flags. A wait long enough for a loaded machine:
- * the call stays connected until Den has placed it.
- *
- * Kept small: the hooks load it on every event.
- */
 
 export const HOOK_CALL_LIMITS = {
   timeout_seconds: { min: 1, max: 600, default: 20 },
@@ -19,11 +6,8 @@ export const HOOK_CALL_LIMITS = {
 } as const;
 
 export interface HookCall {
-  /** One try's wait (agent_hooks.timeout_seconds). */
   timeoutMs: number;
-  /** Tries after the first (agent_hooks.retries). */
   retries: number;
-  /** The first pause between tries, doubling (agent_hooks.backoff_seconds). */
   backoffMs: number;
 }
 
@@ -41,7 +25,6 @@ const within = (v: unknown, l: Limit, int = false): v is number =>
   v <= l.max &&
   (!int || Number.isInteger(v));
 
-/** user.yml agent_hooks.*; a missing or wrong value is its default. */
 export function hookCallSettings(
   read: () => { agent_hooks?: unknown },
 ): HookCall {
@@ -51,7 +34,7 @@ export function hookCallSettings(
     if (v && typeof v === "object" && !Array.isArray(v))
       b = v as Record<string, unknown>;
   } catch {
-    /* defaults */
+    /* empty */
   }
   const L = HOOK_CALL_LIMITS;
   return {
@@ -73,7 +56,6 @@ const FLAGS = {
   backoffMs: "--call-backoff-ms",
 } as const;
 
-/** The flags a hook's command line carries. */
 export function hookCallFlags(c: HookCall): string[] {
   return (Object.keys(FLAGS) as (keyof HookCall)[]).flatMap((k) => [
     FLAGS[k],
@@ -81,7 +63,6 @@ export function hookCallFlags(c: HookCall): string[] {
   ]);
 }
 
-/** A hook's flags back; a missing or wrong one is its default. */
 export function hookCallOf(argv: readonly string[]): HookCall {
   const num = (k: keyof HookCall, l: Limit, scale: number, int: boolean) => {
     const i = argv.indexOf(FLAGS[k]);
@@ -96,26 +77,17 @@ export function hookCallOf(argv: readonly string[]): HookCall {
   };
 }
 
-/**
- * Seconds the runtime must allow the hook (its own limit on a hook):
- * every try, every pause, and a margin to start and finish.
- */
 export function hookCallBudgetSeconds(c: HookCall): number {
   let ms = c.timeoutMs * (c.retries + 1);
   for (let i = 0; i < c.retries; i++) ms += c.backoffMs * 2 ** i;
   return Math.ceil(ms / 1000) + 5;
 }
 
-/** Statuses a try may be repeated after: refused, busy, or failed. */
 const RETRY = (s: number) =>
   s === 403 || s === 408 || s === 425 || s === 429 || s >= 500;
 
 type FetchFn = (url: string, init: RequestInit) => Promise<Response>;
 
-/**
- * `url` with the hook's tries. Den's answer (a success, or a status
- * not to repeat), or null when every try failed. Never throws.
- */
 export async function callDen(
   url: string,
   init: RequestInit,
@@ -123,7 +95,6 @@ export async function callDen(
   d: {
     fetch?: FetchFn;
     sleep?: (ms: number) => Promise<void>;
-    /** Every try failed: the last one's reason ("no answer", a refusal). */
     onMiss?: (reason: string) => void;
   } = {},
 ): Promise<Response | null> {

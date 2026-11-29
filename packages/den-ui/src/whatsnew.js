@@ -1,29 +1,3 @@
-/**
- * den-ui What's new: the release notes pop-up, opened from the version
- * chip (or on a new version's first visit). Its look is whatsnew.css.
- *
- *   configureWhatsNew({ lang, changelog, reportButton, onClose })
- *     lang          the kit's words' language (a string or a function)
- *     changelog()   the product's adapter: Promise of the entries, newest
- *                   first: [{ version, date, note?, raw?, sections:
- *                   { "Added": [{ text, sub? }] } }]
- *     reportButton()  the footer's Report button HTML ("" when reports
- *                   are off); default the kit's
- *     onClose(latest) after a close: the newest version, to remember it
- *                   as seen (the chip's dot goes)
- *   loadWhatsNew()     asks changelog() and keeps the entries
- *   setEntries(list)   or gives them directly
- *   openWhatsNew()     opens it at the newest release; focus on its heading
- *   closeWhatsNew()    closes it; focus back where it was (else the chip),
- *                      unless the page put it in a control of its own meanwhile
- *   changelogView(entries, showAll)  what it shows (pure)
- *
- * Issue 793: it is the kit's dialog frame (dialog.js: dialogHtml, kind
- * "panel", and mountDialog), so it has the frame's look and its own font,
- * never the page's or the browser's serif. A modal: Tab stays in it,
- * Escape, Close, Got it and a click on the backdrop close it; Report is
- * first in its footer. Markdown and Slack copy buttons on each version.
- */
 import { esc, kitT } from "./strings.js";
 import { reportButtonHtml } from "./shell-html.js";
 import { dialogHtml, mountDialog, onAsk, openerOf } from "./dialog.js";
@@ -36,11 +10,8 @@ const cfg = {
 };
 let entries = [];
 let showAll = false;
-/** The open frame (mountDialog's handle); null while closed. */
 let frame = null;
-/** Waiting for another pop-up to close before opening. */
 let waiting = false;
-/** Closed to make way for a question (issue 864): not read, not seen. */
 let aside = false;
 
 const lang = () => (typeof cfg.lang === "function" ? cfg.lang() : cfg.lang);
@@ -51,11 +22,6 @@ export function configureWhatsNew(o = {}) {
   Object.assign(cfg, o);
 }
 
-/**
- * What the pop-up shows: the newest release only, or every version once
- * the reader asks for them, plus the one button that toggles between the
- * two (null when there is nothing earlier to show).
- */
 export function changelogView(list, all) {
   const l = Array.isArray(list) ? list : [];
   const earlier = l.length - 1;
@@ -84,14 +50,8 @@ export async function loadWhatsNew() {
   return entries;
 }
 
-/**
- * Kept for hosts that call it at load: the dialog is made when it opens
- * and taken off the page when it closes (issue 793), like the kit's other
- * pop-ups, so nothing of it is on the page while closed.
- */
 export function ensureWhatsNew() {}
 
-/** The dialog, made for one opening. */
 function makeFrame() {
   const report = cfg.reportButton
     ? cfg.reportButton()
@@ -105,7 +65,6 @@ function makeFrame() {
     title: t("kit.whatsnew.title"),
     closeLabel: close,
     closeAttrs: { id: "cl-close-btn", title: close, "aria-label": close },
-    // Report, as in every pop-up (none when reports are off).
     report: report || "",
     attrs: report ? null : { "data-dk-report": true },
     actions: [
@@ -137,7 +96,6 @@ function makeFrame() {
     const body = document.getElementById("cl-body");
     if (body) body.scrollTop = 0;
   });
-  // A click on the backdrop (outside the box) closes it.
   d.addEventListener("click", (e) => {
     if (e.target !== d) return;
     const r = d.getBoundingClientRect();
@@ -151,7 +109,6 @@ function makeFrame() {
   });
 }
 
-/** After it closes, however: remember the newest version as seen. */
 function closed() {
   frame?.dialog.classList.remove("open");
   frame = null;
@@ -185,7 +142,6 @@ const renderItem = (s) =>
     .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
     .replace(/`([^`]+)`/g, "<code>$1</code>");
 
-/** The body: the release(s) shown, and the footer's toggle. */
 export function renderBody() {
   const body = document.getElementById("cl-body");
   if (!body) return;
@@ -259,8 +215,6 @@ export function renderBody() {
     )
     .join("");
 
-  // The toggle lives in the footer, so it is in view however long the
-  // newest entry is.
   const more = document.getElementById("cl-more");
   if (more) {
     more.hidden = !view.toggle;
@@ -291,7 +245,6 @@ export function renderBody() {
         }
       });
     });
-  // Markdown copy: plain text for GitHub, MD editors, etc.
   copyBtn(
     ".cl-copy-btn",
     COPY_ICON,
@@ -299,8 +252,6 @@ export function renderBody() {
     (e) => e.raw || buildMarkdown(e),
     copyText,
   );
-  // Rich copy: a DOM selection's HTML, which Slack (and Notion, Docs)
-  // trusts and renders as formatted text.
   copyBtn(
     ".cl-slack-btn",
     SLACK_ICON,
@@ -310,10 +261,6 @@ export function renderBody() {
   );
 }
 
-/**
- * Plain text to the clipboard: navigator.clipboard where it can (secure
- * contexts), else execCommand('copy') (an http:// origin).
- */
 export function copyText(text) {
   if (navigator.clipboard?.writeText)
     return navigator.clipboard.writeText(text);
@@ -336,11 +283,6 @@ export function copyText(text) {
   });
 }
 
-/**
- * Rich HTML to the clipboard through a hidden contenteditable: the "copy
- * from a web page" path, whose HTML Slack's paste trusts (a ClipboardItem's
- * it ignores).
- */
 function writeRich(html) {
   return new Promise((resolve, reject) => {
     const el = document.createElement("div");
@@ -366,7 +308,6 @@ function writeRich(html) {
   });
 }
 
-/** Slack's HTML: bold paragraphs for headings, <code>, bullets. */
 export function buildRichHtml(entry) {
   const sections = Object.entries(entry.sections ?? {})
     .map(([sec, items]) => {
@@ -380,7 +321,6 @@ export function buildRichHtml(entry) {
   return `<p><strong>v${escHtml(entry.version)} — ${escHtml(entry.date)}</strong></p>${sections}`;
 }
 
-/** Markdown rebuilt from an entry (when it has no `raw`). */
 export function buildMarkdown(entry) {
   const lines = [`## [${entry.version}] — ${entry.date}`];
   for (const [sec, items] of Object.entries(entry.sections ?? {})) {
@@ -393,7 +333,6 @@ export function buildMarkdown(entry) {
   return lines.join("\n");
 }
 
-/** Another pop-up of the page's that is open as a modal, if any. */
 function otherModal() {
   return [...document.querySelectorAll("dialog[open]")].find(
     (d) => d.id !== "cl-overlay" && d.matches(":modal"),
@@ -401,8 +340,6 @@ function otherModal() {
 }
 
 export function openWhatsNew() {
-  // Issue 793: never over a question or pop-up already open (a modal sits
-  // on top of the one before it): it opens once that one closes.
   const other = otherModal();
   if (other) {
     if (!waiting) {
@@ -410,7 +347,6 @@ export function openWhatsNew() {
       other.addEventListener(
         "close",
         () => {
-          // Closed (or seen) meanwhile: nothing to open.
           if (!waiting) return;
           waiting = false;
           setTimeout(openWhatsNew, 0);
@@ -425,28 +361,18 @@ export function openWhatsNew() {
   renderBody();
   const d = frame.dialog;
   if (!d.open) {
-    // Focus goes back to what opened it; nothing focused (a first-visit
-    // open): the version chip.
     const at = openerOf();
     frame.show(
       at && !d.contains(at) ? at : document.getElementById("version-pill"),
     );
-    // The page's own style hides it: the frame closed it again.
     if (!d.open) return;
   }
   d.classList.add("open");
-  // Always at the newest release.
   const body = document.getElementById("cl-body");
   if (body) body.scrollTop = 0;
-  // The heading first, so a screen reader starts at the latest notes.
   document.getElementById("cl-title")?.focus();
 }
 
-/**
- * Issue 864: a kit question (askConfirm, askText, tell) asked while this
- * is open: it steps aside, so the question is the only pop-up, and opens
- * again once the question is answered. It isn't counted as seen.
- */
 function stepAside(ask) {
   if (!frame?.dialog.open) return;
   aside = true;
@@ -455,7 +381,6 @@ function stepAside(ask) {
   ask.addEventListener(
     "close",
     () => {
-      // Closed by the page meanwhile (closeWhatsNew): it stays closed.
       if (!waiting) return;
       waiting = false;
       setTimeout(openWhatsNew, 0);
@@ -466,9 +391,6 @@ function stepAside(ask) {
 if (typeof document !== "undefined") onAsk(stepAside);
 
 export function closeWhatsNew() {
-  // Issue 143: a field of the page's own that wanted the keyboard while
-  // this was open (a deep link's composer) gets it now (focusWhenFree);
-  // else what opened it, else the version chip.
   waiting = false;
   if (frame?.dialog.open) frame.close("cancel");
   else closed();

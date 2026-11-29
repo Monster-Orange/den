@@ -1,13 +1,3 @@
-/**
- * Issue 726: a Hub change, on the server. Whatever path changed hub.url
- * (Settings › Hub, POST /api/settings, the hub_connect held write, or a
- * config edit noticed at start), the old token is revoked on the Hub that
- * issued it and removed here, or kept on record for doctor when it can't
- * be (clause 3); the old Hub's bell items go (clause 4); the projects that
- * had links are offered again ("N projects need your pick", clause 1); the
- * running delivery loop drops what it held in memory before the archive
- * (clause 2). Fakes for Hub, the store and the bell; a temp state dir.
- */
 import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -131,7 +121,6 @@ describe("issue 726 clause 4: no bell item from the old Hub remains", () => {
       msg: { key: "bell.m.hubNoAnswer", vars: { n: 1 } },
     });
     add({ subject: "agent:a4", kind: "waiting" });
-    // list() is newest first: every item but the agent's own is Hub's.
     for (const n of store.list())
       expect(isHubBellItem(n)).toBe(n.subject !== "agent:a4");
 
@@ -218,7 +207,7 @@ describe("issue 726 clause 3: revoke on every path, or doctor names it", () => {
       deps({
         revoke: async (url) => {
           if (url === NEW) throw new HubCallError("unreachable", "still down");
-          return false; // already revoked there
+          return false;
         },
       }),
     );

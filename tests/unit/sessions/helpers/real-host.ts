@@ -1,8 +1,3 @@
-/**
- * Issue 503: a session host in its own process with the real PTY module
- * behind the seam: `node --import <tsx loader> real-host.ts <stateDir>`.
- * Its open PTY masters are counted from outside (lsof, /proc).
- */
 import { runSessionHost } from "../../../../src/shared/sessions/host.js";
 import { loadPty } from "../../../../src/shared/sessions/pty.js";
 

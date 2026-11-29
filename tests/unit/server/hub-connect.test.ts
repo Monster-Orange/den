@@ -1,13 +1,3 @@
-/**
- * HUB-1.7: Connect to Hub, the server half (src/ui/server/hub-connect.ts).
- * PKCE and a single-use state; what comes back from Hub (approved,
- * declined, too old, replayed, a refused code); where the token is kept
- * (the install's store, else Den's own 0600 file) and what user.yml says;
- * a token that can't be kept is revoked; Disconnect revokes, then removes;
- * the callback page and the last result never carry the token.
- *
- * Fakes for Hub and the store; a temp state dir. Invented names only.
- */
 import { afterAll, describe, expect, it } from "@jest/globals";
 import * as crypto from "crypto";
 import * as fs from "fs";
@@ -86,7 +76,6 @@ function harness(over: Partial<HubConnectDeps> = {}) {
   };
 }
 
-/** Start, then read back what Den sent Hub. */
 function start(h: ReturnType<typeof harness>, url: unknown = HUB) {
   const r = h.hc.start(ORIGIN, url);
   if (!r.ok) throw new Error(r.error);
@@ -243,7 +232,6 @@ describe("finish: what comes back from Hub", () => {
     const { q } = start(h);
     const r = await h.hc.finish(back({ state: q.state, code: "c1" }));
     expect(r).toMatchObject({ ok: true, team: "Acme Co" });
-    // PKCE: what Den sent Hub at /connect/token matches the challenge.
     const x = h.exchanged[0];
     expect(x).toMatchObject({
       url: HUB,
@@ -366,7 +354,6 @@ describe("finish: what comes back from Hub", () => {
   });
 
   it("issue 646: Connect links nothing itself; it says how many projects wait for the review", async () => {
-    // Issue 648: the count is data; Settings words it (en/es/ja).
     for (const [after, review] of [
       [{ review: 3 }, { n: 3 }],
       [{ review: 1 }, { n: 1 }],
@@ -382,7 +369,6 @@ describe("finish: what comes back from Hub", () => {
         words: { team: "Acme Co", review },
       });
     }
-    // A review count that throws never fails the Connect.
     const h = harness({
       reviewAfter: async () => {
         throw new Error("boom");
@@ -525,7 +511,6 @@ describe("the pieces", () => {
     expect(callbackOriginProblem("https://den.example.test")).toBeNull();
     expect(callbackOriginProblem("http://localhost:7000")).toBeNull();
     expect(callbackOriginProblem("http://127.0.0.1:7000")).toBeNull();
-    // RFC 6761: a .localhost name is this machine (an edge reached over http).
     expect(callbackOriginProblem("http://den.north.localhost")).toBeNull();
     expect(callbackOriginProblem("http://DEN.North.Localhost:8080")).toBeNull();
     expect(callbackOriginProblem("http://localhost.example.test")).toMatch(

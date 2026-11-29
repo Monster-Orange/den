@@ -1,12 +1,3 @@
-/**
- * Issue 563: the real web server, started on a distribution whose terminal
- * host outlived an update: the host says it loaded a native PTY module
- * that is no longer on disk (npm deleted its folder). Every new agent or
- * terminal would fail to start in it ("posix_spawnp failed"). At its
- * start, the web server restarts that host the way `sessions host --stop`
- * does, says so in the log and the audit, and a host on the installed
- * version answers after.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -21,13 +12,12 @@ let srv: AgentsPageServer | null = null;
 
 afterEach(async () => {
   if (!srv) return;
-  // The host the web server started in place of the stale one.
   try {
     const c = await connectHost(sessionPaths(srv.stateDir).socket);
     await c.shutdown();
     c.close();
   } catch {
-    /* none */
+    /* empty */
   }
   await srv.stop();
   srv = null;
@@ -64,7 +54,6 @@ describe("issue 563: web start-up and a terminal host left on a deleted module",
         ),
       ) as { version: string };
       expect(c.hostDen).toBe(pkg.version);
-      // A module it loads is the installed one, on disk.
       if (c.hostPty) expect(fs.existsSync(c.hostPty.path)).toBe(true);
     } finally {
       c.close();

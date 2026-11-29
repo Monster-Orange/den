@@ -16,7 +16,6 @@ function commandText(commandDef: CommandDef): string {
 
 const UNDEFINED_SENTINEL = "__fixture_manager_undefined__";
 
-/** Recursively sort object keys so serialization is stable for arbitrary payloads. */
 function stableSortValue(value: unknown): unknown {
   if (value === undefined) {
     return UNDEFINED_SENTINEL;
@@ -35,10 +34,6 @@ function stableSortValue(value: unknown): unknown {
   return sorted;
 }
 
-/**
- * Deterministic identity for a managed fixture instance: stable serialization of
- * fixtureKey + resolvedPayload.
- */
 export function fixtureInstanceId(
   fixtureKey: string,
   resolvedPayload: Record<string, unknown>,
@@ -119,11 +114,6 @@ function enqueueForInstance<T>(
   return result as Promise<T>;
 }
 
-/**
- * Acquire a shared fixture: runs `setup` once per instance identity, increments refCount.
- * Returns a release function — call it in `finally` so teardown runs even when work fails.
- * The release function is idempotent (safe to call at most once; repeats are no-ops).
- */
 export async function acquireFixture(
   spec: ManagedFixtureSpec,
 ): Promise<() => Promise<void>> {
@@ -188,10 +178,6 @@ export async function acquireFixture(
   });
 }
 
-/**
- * Release multiple acquire handles in LIFO order (typical nested `try/finally` stack).
- * Runs every release even when one fails, then throws {@link AggregateError} if any failed.
- */
 export async function releaseFixturesForConsumer(
   releases: ReadonlyArray<() => Promise<void>>,
 ): Promise<void> {

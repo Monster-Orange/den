@@ -1,14 +1,3 @@
-/**
- * Issue 989 (sandbox, slice 3): a person-only CLI verb goes through the
- * running server, so the server's person check is its boundary, not the
- * CLI's own. With the server answering, the server makes the change and
- * the CLI writes nothing; a refusal is said and nothing is written (never
- * a fall back to writing it here); with no server answering, the CLI
- * writes as before (inside the agent sandbox, issue 936, an agent's
- * direct write is refused).
- *
- * A fake server records each call. Invented names.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
 import * as fs from "fs";
@@ -36,7 +25,6 @@ interface Call {
   body: unknown;
 }
 
-/** A server that answers `answer` to every call, and logs them. */
 function fake(answer: ServerAnswer | null): {
   server: PersonServer;
   calls: Call[];
@@ -107,7 +95,6 @@ describe("issue 989: throughServer", () => {
     await expect(
       throughServer(fake({ status: 401, json: null }).server, "POST", "/x", {}),
     ).rejects.toThrow(/401/);
-    // ok: false in a 200 is a refusal too.
     await expect(
       throughServer(
         fake({ status: 200, json: { ok: false, error: "no" } }).server,
@@ -321,7 +308,6 @@ describe("issue 989: agents permission -w <project> goes through the server", ()
   });
 });
 
-/** Everything a verb may write here: Den's state and the user config. */
 function written(r: Rig): string {
   const out: string[] = [];
   const walk = (d: string) => {
@@ -346,7 +332,6 @@ describe("issue 989: keep, set and rotate go through the server", () => {
     path: string;
     body: unknown;
     said: RegExp;
-    /** Makes the verb's own write show (it is a no-op on a fresh agent). */
     prep?: (r: Rig) => Promise<void>;
   }[] = [
     {
@@ -530,7 +515,6 @@ describe("issue 989: restart, persona and move go through the server", () => {
       expect(yes.calls).toEqual([
         { method: "POST", path: c.path, body: c.body },
       ]);
-      // Nothing written here, not even the CLI's own audit row; no session.
       expect(written(r)).toBe(before);
       expect(r.made.length).toBe(made);
       expect(r.out.join("\n")).toMatch(c.said);
@@ -549,7 +533,6 @@ describe("issue 989: restart, persona and move go through the server", () => {
 
 describe("issue 989: the agents' sign-in goes through the server", () => {
   const TOKEN = "fake-token-for-989-0123456789abcdef";
-  /** The token deps: each local write is counted; the input is TOKEN. */
   function tokenRig(r: Rig, server: PersonServer) {
     const local = { saved: 0, cleared: 0 };
     const run = (...args: string[]) =>
@@ -599,7 +582,6 @@ describe("issue 989: the agents' sign-in goes through the server", () => {
     expect(t.local.saved).toBe(0);
     expect(r.out.at(-1)).toMatch(/saved in Keychain/);
 
-    // A server that echoes it back: still never printed here.
     const no = fake({
       status: 500,
       json: { ok: false, error: `store said no to ${TOKEN}` },
@@ -642,7 +624,6 @@ describe("issue 989: the agents' sign-in goes through the server", () => {
 
   it("accounts add, order and set-token: the server makes each; nothing is written here", async () => {
     const r = await rig();
-    // Two accounts made here first (no server), to order and to set.
     const local = tokenRig(r, fake(null).server);
     expect(await local.run("accounts", "add", "--name", "one")).toBe(0);
     expect(await local.run("accounts", "add", "--name", "two")).toBe(0);
@@ -673,7 +654,6 @@ describe("issue 989: the agents' sign-in goes through the server", () => {
     expect(
       await tokenRig(r, no.server).run("accounts", "add", "--name", "four"),
     ).not.toBe(0);
-    // A server that echoes the token sent: still never printed here.
     const echo = fake({
       status: 500,
       json: { ok: false, error: `nope ${TOKEN}` },
@@ -824,7 +804,6 @@ describe("issue 989: notifications read and clear go through the server", () => 
 });
 
 describe("issue 989: web owner link and unlink go through the server", () => {
-  /** A server answering each call with the next of `answers`. */
   function seq(answers: (ServerAnswer | null)[]) {
     const calls: Call[] = [];
     const server: PersonServer = async (method, p, body) => {
@@ -889,7 +868,6 @@ describe("issue 989: web owner link and unlink go through the server", () => {
     ]);
     expect(a.out).toContain("ABCD-1234");
     expect(a.out).toMatch(/Linked @octo/);
-    // The server keeps the owner; nothing is written here.
     expect(fs.existsSync(path.join(a.r.stateDir, "web-owner.json"))).toBe(
       false,
     );
@@ -1107,8 +1085,6 @@ describe("issue 989: gate end and gate box go through the server", () => {
       expect(snap(dir)).toBe(before);
       expect(g2.err.join("\n")).toContain("only a person can do that");
 
-      // No server: the CLI changes the store itself (a box to change, a
-      // slot to end, first).
       const g3 = await gate(fake(null).server, dir);
       g3.store.setBox({
         name: "box1",
@@ -1309,13 +1285,6 @@ describe("issue 989: an agent can't reset projects with workspace seed or init",
   });
 });
 
-/**
- * Issue 989 with the agent sandbox (issue 936): an agent that clears its
- * token variables looks like a person to the CLI, and with no server
- * answering the CLI writes the change itself. In the sandbox that write
- * fails and nothing changes. Outside it the same command writes, so the
- * sandbox is what stops it.
- */
 const sandboxTool =
   (process.platform === "darwin" && fs.existsSync("/usr/bin/sandbox-exec")) ||
   (process.platform === "linux" &&
@@ -1344,11 +1313,9 @@ describe("issue 989: in the agent sandbox, with no server", () => {
       path.join(l.distRoot, "config", "local", "user.yml"),
       "local_dev: true\n",
     );
-    // No server: nothing listens on port 1.
     fs.writeFileSync(path.join(l.stateDir, "web.json"), '{"port":1}\n');
     return l;
   }
-  /** An agent's env with its token variables cleared. */
   function clearedEnv(l: ReturnType<typeof install>): NodeJS.ProcessEnv {
     const e: NodeJS.ProcessEnv = {
       ...process.env,

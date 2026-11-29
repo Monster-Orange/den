@@ -1,11 +1,3 @@
-/**
- * #267: the Den agent's held write hub_connect. Set, change or clear Hub's
- * address through the same code as Settings › Hub's Save: the check
- * (patchHubUrl), the person's Allow, the write to user.yml, a disconnect
- * from the old Hub first when connected (so it revokes its token), and a
- * restart so every check and agent reads it anew. The token still needs
- * the person's own Connect, in a browser: the agent never handles one.
- */
 import { isServerScope } from "../../shared/agents/server-agent.js";
 import { patchHubUrl } from "../../shared/hub.js";
 import type { HeldOpCheck } from "../cli/agent-ops.js";
@@ -14,16 +6,10 @@ import type { HeldAsker } from "./approval-routes.js";
 export interface HubAddressDeps {
   readUser: () => Record<string, unknown>;
   writeUser: (user: Record<string, unknown>) => void;
-  /** Revoke on the connected Hub (force: remove here anyway). */
   disconnect: (
     force: boolean,
   ) => Promise<{ ok: boolean; error?: string; message?: string }>;
-  /**
-   * Issue 726: the address was written: the old Hub's state is archived
-   * and its bell items go (hub-change.ts noteHub).
-   */
   changed?: (url: string | null) => Promise<unknown>;
-  /** Restart Den after answering. */
   restart: (reason: string) => Promise<{ ok: boolean; error?: string }>;
   switching: (s: {
     to: string;
@@ -39,7 +25,6 @@ const current = (user: Record<string, unknown>): string => {
 const connected = (user: Record<string, unknown>): boolean =>
   !!(user.hub as Record<string, unknown> | undefined)?.token;
 
-/** "none" or empty clears; anything else is an address to check. */
 function wanted(a: Record<string, unknown>): string | null {
   const v = typeof a.url === "string" ? a.url.trim() : "";
   return !v || v === "none" ? null : v;
@@ -68,7 +53,6 @@ export function checkHubAddress(
     };
   const leaving = connected(d.readUser());
   const switching = !!(leaving && p.url && was);
-  // Issue 205: each Review line with its message key.
   type Line = [string, { key: string; vars?: Record<string, string> }];
   const lines: Line[] = [
     p.url
@@ -127,7 +111,6 @@ export function checkHubAddress(
   ];
   return {
     ok: true,
-    // A different Hub, or none: agents lose Hub's tools until Connect.
     personOnly: true,
     args: { url: p.url },
     summary: p.url ? `set Hub's address to ${p.url}` : "clear Hub's address",

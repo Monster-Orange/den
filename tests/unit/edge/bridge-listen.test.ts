@@ -1,7 +1,3 @@
-/**
- * 0.4.48: Den on the Docker bridge for the edge, on Linux (bridge-listen.ts).
- * The probe's runner is injected: nothing here runs docker.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -62,7 +58,6 @@ describe("whether Den looks for the bridge", () => {
       why: "DEN_BIND_HOST is set (172.17.0.1): only that address",
       quiet: false,
     });
-    // Blank is unset.
     expect(bridgeWanted({ ...base, bindHost: " " })).toBeNull();
   });
 });

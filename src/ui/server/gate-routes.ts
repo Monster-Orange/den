@@ -1,59 +1,3 @@
-/**
- * Issue 144 GATE-SLOT: the machine's gate slots on the web.
- *   GET  /api/gate-slots       who holds a slot and who waits, with the
- *                              machine's settings (gates/view.ts)
- *   POST /api/gate-slots/end   {id}: a person ends a slot early. Refused
- *                              with an agent's token (or an agent's claim):
- *                              an agent gives back only its own, over MCP.
- *                              Recorded in the slot log with who, and
- *                              in this install's audit, pointing there.
- * Ending a slot never stops the run that held it; it frees the slot.
- *
- * Issue 621: a CI job in a runner VM (no Den there, no process here) takes
- * a slot with a gate-only runner token (shared/gates/runner-tokens.ts).
- * request-guard.ts lets that token reach these three routes only:
- *   POST /api/gate-slots/ask      {kind, estimate_minutes, label?,
- *                                 wait_seconds?, priority?, reason?}: waits
- *                                 up to wait_seconds (at most the lapse
- *                                 time) for the slot, then answers granted,
- *                                 or its place in line. Issue 739:
- *                                 priority "release" with a reason goes
- *                                 ahead of its kind's plain waiting runs
- *                                 (issue 715's rules), if the machine lets
- *                                 runners ask (priority_runners).
- *                                 browser_endpoint (or browserEndpoint):
- *                                 a browser run's container browser,
- *                                 ws:// or wss://, or "self" (the run
- *                                 starts its own); on a macOS host a
- *                                 browser ask needs one (a Setting)
- *   POST /api/gate-slots/renew    {id}: renews the lease (holding or
- *                                 waiting) and says where it stands: the poll
- *   POST /api/gate-slots/release  {id}: gives it back
- * The same queue, kinds and slot log as a local holder; it holds by lease,
- * not by a process, and a lease not renewed in time is taken back.
- * A person lists and revokes the tokens (Settings):
- *   GET  /api/gate-slots/runners          names and dates, never a token
- *   POST /api/gate-slots/runners/revoke   {id}
- * A token is made only by the held write gate_runner_token_create, on the
- * person's Allow (gateRunnerTokenOp).
- *
- * Issue 625: test boxes, a browser slot source each (gates/boxes.ts). A
- * person lists, sets and removes them (Settings):
- *   GET  /api/gate-slots/boxes          the boxes as set
- *   POST /api/gate-slots/boxes          {box}: adds or replaces one
- *   POST /api/gate-slots/boxes/remove   {name}
- *   POST /api/gate-slots/boxes/enable   {name, enabled}: on or off
- * A runner's ask may say `where`: "any", or a box's name (a runner on
- * that box). The box is checked just before its slot is given.
- *
- * Issue 642: CI runner entries, one repo's jobs on one test box
- * (gates/runner-entries.ts). Settings only; nothing starts a runner yet:
- *   GET  /api/gate-slots/runner-entries          the entries, and the boxes
- *   POST /api/gate-slots/runner-entries          {entry}: adds or replaces
- *   POST /api/gate-slots/runner-entries/remove   {repo, box}
- * A person's only. An agent asks with the held write gate_runner_entry_set
- * (gateRunnerEntryOp), which always waits for the person's Allow.
- */
 import { line, reviewLines } from "../../shared/review-lines.js";
 import type * as http from "http";
 import {
@@ -120,28 +64,20 @@ export const isGatePath = (p: string) =>
 
 export interface GateRouteDeps {
   store: () => GateStore;
-  /** Who a person is, in words, for the record. */
   title: string;
-  /** This install's audit (recordAction); tests pass a recorder. */
   audit?: typeof recordAction;
-  /** Issue 621: this install's runner tokens. */
   runners?: () => RunnerTokens;
-  /** Issue 621: how often a waiting ask looks again, ms (default 1000). */
   pollMs?: number;
-  /** Issue 1349: how long a route waits for the gate-slot lock (tests). */
   lockWait?: { waitMs?: number; stepMs?: number };
 }
 
-/** Issue 1349: gateLocked with this route's wait. */
 const lockOf =
   (d: Pick<GateRouteDeps, "lockWait">) =>
   <T>(fn: () => T): Promise<T> =>
     gateLocked(fn, d.lockWait);
 
-/** The largest body a gate route reads, bytes. */
 const BODY_MAX = 4096;
 
-/** A JSON body, {} when it isn't one; null when it is over BODY_MAX. */
 async function bodyOf(
   req: http.IncomingMessage,
 ): Promise<Record<string, unknown> | null> {
@@ -159,18 +95,11 @@ async function bodyOf(
 
 const TOO_BIG = { ok: false, error: `the body is at most ${BODY_MAX} bytes` };
 
-/** C0 and C1 control characters (after whitespace became plain spaces). */
 // eslint-disable-next-line no-control-regex
 const CONTROL = /[\u0000-\u001f\u007f-\u009f]/g;
 
-/** Issue 621: asks waiting on an answer, per runner token (this process). */
 const ASKING = new Map<string, number>();
 
-/**
- * Issue 621: a person revokes a runner token. Its slots, held or waiting,
- * are taken back at once (the slot log says so), and an ask in flight
- * answers 401 at its next look.
- */
 export function revokeRunner(
   d: Pick<GateRouteDeps, "store" | "runners">,
   id: unknown,
@@ -182,8 +111,6 @@ export function revokeRunner(
       store.takeBackToken(v.id);
     } catch (e) {
       if (!(e instanceof GateLockBusy)) throw e;
-      // Issue 1339: the lock is busy; take them back by timer. An ask in
-      // flight still answers 401 at its next look (the token is gone).
       void gateLocked(() => store.takeBackToken(v.id)).catch(() => {});
     }
   }
@@ -196,14 +123,11 @@ const REVOKED = {
   error: "This runner token was revoked. Ask the person for a new one.",
 };
 
-/** Whether the runner's token is still live (unset: no store to ask). */
 const tokenLive = (d: GateRouteDeps, id: string) =>
   d.runners ? d.runners().live(id) : true;
 
-/** How many cheap looks between two locked renews of a waiting ask. */
 const LOOKS_PER_RENEW = 5;
 
-/** Issue 621: where a runner's slot stands, as the runner reads it. */
 function standing(store: GateStore, e: GateEntry): Record<string, unknown> {
   const all = store.list();
   const s = store.settings();
@@ -213,7 +137,6 @@ function standing(store: GateStore, e: GateEntry): Record<string, unknown> {
     id: now.id,
     kind: now.kind,
     granted: !!now.grantedAt,
-    // The machine's priority settings and clock (issue 739).
     place: store.place(now.id),
     ...(now.grantedAt
       ? { expected_end: new Date(expectedEnd(now)).toISOString() }
@@ -283,15 +206,10 @@ async function askAndWait(
       );
     throw err;
   }
-  // Waits a bounded time for the slot, keeping the lease while it does.
-  // Each tick is a cheap look at the slot's own file; a locked renew (the
-  // queue settled) comes every few looks. The token is checked each tick:
-  // a revoke ends the wait with 401, never a grant.
   const until = Date.now() + a.waitMs;
   let closed = false;
   res.on("close", () => (closed = true));
   let looks = 0;
-  // Issue 625: a box a slot is about to be given on is checked first.
   const boxes = !!a.where && a.where !== "local";
   if (boxes && !e.grantedAt) {
     await store.checkBoxes();
@@ -313,13 +231,11 @@ async function askAndWait(
     if (!closed) sendJson(res, REVOKED, 401);
     return;
   }
-  // A caller that hung up never hears the slot's id: give it back.
   if (closed) {
     if (e) await lockOf(d)(() => store.releaseRemote(e!.id, runner.id));
     return;
   }
   if (!e) return sendJson(res, NO_SLOT, 410);
-  // A cheap look may be stale: renew under the lock before answering.
   const now = await lockOf(d)(() => store.renew(e!.id, runner.id));
   if (!now) return sendJson(res, NO_SLOT, 410);
   return sendJson(res, await lockOf(d)(() => standing(store, now)));
@@ -376,7 +292,6 @@ async function handleRunnerRoute(
             .trim()
             .slice(0, 120) || "CI job"
         : "CI job";
-    // Issue 739: release priority, as `gate run --priority release`.
     let reason: string | undefined;
     if (body.priority !== undefined) {
       if (body.priority !== "release")
@@ -408,8 +323,6 @@ async function handleRunnerRoute(
         { ok: false, error: "wait_seconds is a number of seconds, 0 or more" },
         400,
       );
-    // Issue 625: where the run may go: this machine (the default), any
-    // test box, or one box by name (a runner on that box).
     const where = body.where;
     if (
       where !== undefined &&
@@ -434,7 +347,6 @@ async function handleRunnerRoute(
         { ok: false, error: "where goes with kind browser" },
         400,
       );
-    // On macOS a browser ask declares a container browser (a Setting).
     const rawEndpoint = body.browser_endpoint ?? body.browserEndpoint;
     const endpoint =
       rawEndpoint === undefined ? undefined : String(rawEndpoint).trim();
@@ -442,8 +354,6 @@ async function handleRunnerRoute(
       kind,
       ...(endpoint !== undefined ? { endpoint } : {}),
       ...(typeof where === "string" ? { where } : {}),
-      // Issue 1198: a runner's "any" waits only for a box that could
-      // ever take it (its Playwright version isn't known here).
       ...(where === "any"
         ? { boxCouldServe: boxCouldServe(store.boxes(), undefined) }
         : {}),
@@ -463,10 +373,8 @@ async function handleRunnerRoute(
         },
         400,
       );
-    // At most the lapse time (a Setting): the caller hears back in time.
     const waitMs =
       Math.min(waitRaw, store.settings().remoteLapseSeconds) * 1000;
-    // Asks waiting on an answer are capped per token (a Setting).
     const s = store.settings();
     const asking = ASKING.get(runner.id) ?? 0;
     if (asking >= s.remoteMaxAsks)
@@ -503,7 +411,6 @@ async function handleRunnerRoute(
   if (pathname === "/api/gate-slots/renew") {
     const e = await lockOf(d)(() => store.renew(id, runner.id));
     if (!e) return sendJson(res, NO_SLOT, 404);
-    // Issue 1349: standing() reads the queue under the lock too.
     return sendJson(res, await lockOf(d)(() => standing(store, e)));
   }
   if (!(await lockOf(d)(() => store.releaseRemote(id, runner.id))))
@@ -527,8 +434,6 @@ async function handleRunnerTokens(
       },
       403,
     );
-  // A signed-out page (a plain read on loopback passes the checks) is
-  // told to sign in, as for any person's data.
   if (!principalOf(req)?.startsWith("person:"))
     return sendJson(
       res,
@@ -563,11 +468,6 @@ async function handleRunnerTokens(
   return sendJson(res, { ok: true, runners: d.runners().list() });
 }
 
-/**
- * Issue 625: a person lists, sets and removes the test boxes. An agent, an
- * agent's claim or a runner token is refused; a signed-out page is told to
- * sign in. Each change goes in this install's audit.
- */
 async function handleBoxes(
   req: http.IncomingMessage,
   res: http.ServerResponse,
@@ -632,12 +532,6 @@ async function handleBoxes(
   return sendJson(res, { ok: true, boxes: store.boxes() });
 }
 
-/**
- * Issue 642: a person lists, sets and removes the CI runner entries. An
- * agent, an agent's claim or a runner token is refused (an agent asks
- * with gate_runner_entry_set); signed out is told to sign in. Each change
- * goes in this install's audit.
- */
 async function handleRunnerEntries(
   req: http.IncomingMessage,
   res: http.ServerResponse,
@@ -675,8 +569,6 @@ async function handleRunnerEntries(
     return sendJson(res, view());
   if (req.method !== "POST")
     return sendJson(res, { ok: false, error: "POST only" }, 405);
-  // A test bed's CLI (the test person) reads them, never changes them: an
-  // entry widens what runs on a box (issue 642 review).
   if (testPersonOf(req))
     return sendJson(
       res,
@@ -713,17 +605,10 @@ async function handleRunnerEntries(
   return sendJson(res, view());
 }
 
-/** An entry's reach, in words, for the audit and the Allow card. */
 function entryWords(e: RunnerEntry): string {
   return `${e.heavy ? "heavy" : "light"}, ${e.slots} at a time, labels ${e.labels.join(",")}, routing variable ${e.routing_variable}, owner ${e.owner}`;
 }
 
-/**
- * Issue 642: the held write gate_runner_entry_set. An agent asks to let a
- * repo's CI jobs run on a test box (or to change that entry); it widens
- * what runs on the box, so it always waits for the person's own Allow.
- * Deny sets nothing. Nothing starts a runner here (slice 1).
- */
 export function gateRunnerEntryOp(d: {
   store: () => GateStore;
   audit?: typeof recordAction;
@@ -818,13 +703,6 @@ export function gateRunnerEntryOp(d: {
   };
 }
 
-/**
- * Issue 621: the held write gate_runner_token_create. An agent (or a
- * person) asks; only the person's own Allow makes the token (critical:
- * it touches a secret). The token goes back once, to the asker only
- * (the run's forAsker part, approval-routes.ts): never to the Allow's
- * answer, the bell, a log or the activity trail. Deny makes nothing.
- */
 export function gateRunnerTokenOp(d: {
   runners: () => RunnerTokens;
   audit?: typeof recordAction;
@@ -844,7 +722,6 @@ export function gateRunnerTokenOp(d: {
           error: `the runner ${name} has a token already: revoke it in Settings first`,
         };
       const asker = who?.agent ?? "";
-      // Critical by its name (a token) and its placement (approval-policy.ts).
       return {
         ok: true,
         personOnly: true,
@@ -900,8 +777,6 @@ export async function handleGateRoutes(
   try {
     await gateRoute(req, res, pathname, d);
   } catch (e) {
-    // Issue 1349: the gate-slot lock stayed held past the route's wait:
-    // busy, not broken, so a runner or the CLI tries again.
     if (!(e instanceof GateLockBusy) || res.headersSent) throw e;
     res.setHeader("Retry-After", "1");
     sendJson(
@@ -923,7 +798,6 @@ async function gateRoute(
   pathname: string,
   d: GateRouteDeps,
 ): Promise<void> {
-  // The runner token's routes (request-guard.ts RUNNER_ROUTES).
   if (
     pathname === "/api/gate-slots/ask" ||
     pathname === "/api/gate-slots/renew" ||
@@ -972,8 +846,6 @@ async function gateRoute(
   const by = `${d.title} · ${principalOf(req) ?? "a person in the browser"}`;
   const row = await lockOf(d)(() => d.store().endEarly(id, by));
   if (!row) return sendJson(res, { ok: false, error: "no such slot" }, 404);
-  // This install's own record says who did it, and points to the slot
-  // log's entry (the machine's record of the slot).
   (d.audit ?? recordAction)(
     null,
     {
@@ -988,10 +860,6 @@ async function gateRoute(
   });
 }
 
-/**
- * Issue 625: set one test box and record it. The person's route and the
- * held write gate_box_set both come here.
- */
 export function setTestBox(
   store: GateStore,
   box: GateBox,
@@ -1003,7 +871,6 @@ export function setTestBox(
   return set;
 }
 
-/** Issue 625: remove one test box and record it (false: no such box). */
 export function removeTestBox(
   store: GateStore,
   name: string,
@@ -1015,7 +882,6 @@ export function removeTestBox(
   return true;
 }
 
-/** The fields of a box the Allow card shows, in order (snake_case → key). */
 const BOX_CARD_FIELDS: readonly [keyof GateBox, string][] = [
   ["ssh", "ssh"],
   ["ssh_port", "ssh_port"],
@@ -1029,7 +895,6 @@ const BOX_CARD_FIELDS: readonly [keyof GateBox, string][] = [
   ["playwright_endpoints", "playwright_endpoints"],
 ];
 
-/** The English line for each field on the Allow card. */
 const BOX_CARD_WORDS: Record<string, string> = {
   ssh: "SSH",
   ssh_port: "SSH port",
@@ -1043,28 +908,16 @@ const BOX_CARD_WORDS: Record<string, string> = {
   playwright_endpoints: "Playwright by version",
 };
 
-/** Unset on the card: the same in every language. */
 const UNSET = "—";
 
-/** Issue 1017: a box's endpoints on the card, `1.61 → ws://…, …`. */
 const endpointsText = (m: Record<string, string>) =>
   Object.entries(m)
     .map(([v, ws]) => `${v} → ${ws}`)
     .join(", ");
 
-/**
- * Issue 625 follow-up: the held writes gate_box_set and gate_box_remove.
- * An agent asks to add, replace or remove a test box; only the person's
- * own Allow changes it (critical: it widens where agents' runs go, and a
- * remove deletes). The box is checked at ask time with checkBox, and the
- * Allow card shows every field. On Allow it runs through setTestBox or
- * removeTestBox, as the person's route does, and the audit says who
- * asked and who allowed.
- */
 export function gateBoxOps(d: {
   store: () => GateStore;
   audit?: typeof recordAction;
-  /** Issue 1403: the install is personal. Unknown: strict. */
   personal?: () => boolean;
 }): { set: HeldOp; remove: HeldOp } {
   const audit = (detail: string) =>
@@ -1140,8 +993,6 @@ export function gateBoxOps(d: {
         return { ok: false, error: `no test box ${name}` };
       return {
         ok: true,
-        // Issue 1403: a box can be added back, so on a personal install
-        // an agent's ask is routine; strict keeps it the person's.
         ...(isPersonal(d.personal) ? {} : { personOnly: true as const }),
         args: { name },
         summary: `remove the test box "${name}"`,

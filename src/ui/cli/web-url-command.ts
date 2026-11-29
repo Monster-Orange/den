@@ -1,15 +1,3 @@
-/**
- * D80: `<cli> web url [<address>]`: this install's address (web.url), the
- * one people are given. With no address it says what is set, and whether
- * a one-time migration wrote it (then giving it confirms it). A person's
- * only: an agent's session can read it, never set it.
- *
- * MODE-5 (0.4.46): the page's rules. A loopback name is refused, and the
- * running web server checks the address answers as this Den (its one-time
- * probe, web-url-routes.ts) and saves it only then. `--no-check` saves it
- * unchecked, for an install whose web server hasn't run yet (set the
- * address first, then start it).
- */
 import { product } from "../../shared/product.js";
 import { DEFAULT_PORT } from "../../shared/constants.js";
 import { readWebPort } from "../../shared/edge/config.js";
@@ -33,10 +21,6 @@ interface Io {
   env: NodeJS.ProcessEnv;
   read: () => WebUrl | null;
   set: (address: string) => string;
-  /**
-   * The running web server checks `url` answers as this Den and saves it
-   * (POST /api/web-url). `down`: no web server answered.
-   */
   checkAndSave: (
     url: string,
   ) => Promise<
@@ -44,7 +28,6 @@ interface Io {
   >;
 }
 
-/** POST /api/web-url on this install's own web server, as the person. */
 async function serverCheckAndSave(
   url: string,
 ): Promise<
@@ -62,7 +45,6 @@ async function serverCheckAndSave(
       method: "POST",
       headers: { "content-type": "application/json", ...cliAuthHeaders() },
       body: JSON.stringify({ url }),
-      // The server's own check waits web.url_check_seconds; this, a bit more.
       signal: AbortSignal.timeout(120_000),
     });
   } catch {

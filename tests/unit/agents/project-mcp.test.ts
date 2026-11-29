@@ -1,13 +1,3 @@
-/**
- * Issue 335: a project's extra HTTP MCP servers (agents.mcp_servers) reach
- * that project's agents only, as Hub's entry does: an HTTP entry whose
- * headersHelper reads the bearer from the install's store at each connect.
- * The bearer (a secrets.refs name in config) is never in the MCP file, the
- * agent's env, a record or the CLI's output.
- *
- * A real host on a temp socket and a scripted PTY; a fake secrets store
- * (files in a temp dir). Invented names and values only.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -33,7 +23,6 @@ afterEach(async () => {
   await cleanupRigs();
 });
 
-/** A fake secrets store: one file per secrets.refs name, in a temp dir. */
 function fakeStore(values: Record<string, string>) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "den-fake-store-"));
   stores.push(dir);
@@ -96,7 +85,6 @@ describe("issue 335: a project's extra MCP server in its agents' --mcp-config", 
     expect(Object.keys(cfgOf(r, "reviewer").mcpServers)).not.toContain(
       "tracker",
     );
-    // Den's own server is still first.
     expect(Object.keys(cfgOf(r, "planner").mcpServers)[0]).toBe("acme");
   });
 
@@ -135,7 +123,6 @@ describe("issue 335: a project's extra MCP server in its agents' --mcp-config", 
     expect(a.ok && JSON.parse(a.json)).toEqual({
       Authorization: `Bearer ${BEARER}`,
     });
-    // Project B's agent can't name A's server: its token says south.
     const b = await projectMcpHeaders(
       "tracker",
       deps(r.made[1].opts.env as NodeJS.ProcessEnv),
@@ -144,7 +131,6 @@ describe("issue 335: a project's extra MCP server in its agents' --mcp-config", 
       ok: false,
       error: 'project south has no MCP server "tracker"',
     });
-    // Not an agent: nothing.
     const none = await projectMcpHeaders("tracker", deps({}));
     expect(none.ok).toBe(false);
     expect(JSON.stringify(none)).not.toContain(BEARER);

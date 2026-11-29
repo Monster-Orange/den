@@ -1,20 +1,3 @@
-/**
- * Issue 1395: gate_settings_set, the held write an agent uses to ask for
- * a change to this machine's gate slot settings (the gates folder's
- * settings.json, which setting_change can't reach: it writes user.yml).
- *
- * The keys and ranges are Settings › Gate's (checkGatePatch). The card
- * shows each key's value in effect now and the one asked for. Each key is
- * named gate.<key> for the approval policy, where gate keys are Limits
- * and performance (issue 1391), scheduling on the person's own machine:
- * on a personal install the change is written at once and the person is
- * told; on a strict one it follows the person's choice for Limits. A
- * change that widens what agents may do (issue 1264: routing off, or a
- * program dropped from it) needs the person's own Allow on both. On
- * Allow it's checked again and written by the gate's one writer,
- * GateStore.writeSettings, under the gate-slot lock; a refused value
- * writes nothing.
- */
 import {
   settingChoice,
   type PolicySetting,
@@ -31,35 +14,23 @@ import {
 import type { GateSettings } from "./rules.js";
 
 export const GATE_SETTINGS_SET_ACTION = "gate_settings_set";
-/** The longest reason an ask may give (one line). */
 export const GATE_REASON_MAX = 300;
 
 export interface GateSettingsSetArgs {
   settings: GateSettingsPatch;
   reason: string;
-  /**
-   * Each changing key's value in effect at the ask (the card's "now").
-   * Kept in the held write's args: on Allow a key that moved since is
-   * refused, so what runs is what the person saw and was judged.
-   */
   seen: Record<string, number | string | null>;
 }
 
 export interface GateSettingsSetDeps {
-  /** The settings in effect now, or (with a patch) as they'd be after it. */
   settings: (patch?: GateSettingsPatch) => GateSettings;
-  /** The one writer: GateStore.writeSettings under the gate-slot lock. */
   write: (patch: GateSettingsPatch, by: string) => Promise<void>;
-  /** The install's mode (issue 1391). */
   installMode: () => InstallMode;
-  /** A dotted key's kind for the policy (setting-change.ts settingKind). */
   kind: (
     key: string,
     value: number | string | null,
-    /** The value in effect now. */
     before: number | string | null,
   ) => { category: SettingCategory; widens: boolean };
-  /** The person's per-category choices (approvals.settings). */
   choices: () => PolicySetting["settings"];
 }
 
@@ -77,7 +48,6 @@ export type GateSettingsSetCheck =
   | {
       ok: false;
       error: string;
-      /** Every value asked for is already in effect. */
       inEffect?: true;
     };
 
@@ -99,7 +69,6 @@ export function checkGateSettingsSet(
       return no(
         `reason must be ${GATE_REASON_MAX} characters or fewer (got ${reason.length})`,
       );
-    // Each key as Settings › Gate names it, or as gate.<key>.
     const asked =
       raw.settings &&
       typeof raw.settings === "object" &&
@@ -114,7 +83,6 @@ export function checkGateSettingsSet(
     if (!c.ok) return no(c.error.replace(/^gate_slots/, "settings"));
     if (!Object.values(c.patch).some((v) => v !== undefined))
       return no("settings is empty: name at least one key and its value");
-    // The values the card showed, when this is the check on Allow.
     const seenRaw = raw.seen;
     if (
       seenRaw !== undefined &&
@@ -123,8 +91,6 @@ export function checkGateSettingsSet(
       return no("seen is the values in effect at the ask, by key");
     const seen = seenRaw as Record<string, unknown> | undefined;
     const now = d.settings();
-    // Each value as it'd be in effect after the change (a cleared key's
-    // default included, which may differ by platform).
     const after = d.settings(c.patch);
     const patch: GateSettingsPatch = {};
     const changes: {
@@ -208,7 +174,6 @@ export function checkGateSettingsSet(
   }
 }
 
-/** On Allow (or at once, by the policy): checked again, then written. */
 export async function runGateSettingsSet(
   d: GateSettingsSetDeps,
   raw: Record<string, unknown>,
@@ -217,14 +182,9 @@ export async function runGateSettingsSet(
   { ok: true; changed: string[]; note?: string } | { ok: false; error: string }
 > {
   const c = checkGateSettingsSet(d, raw);
-  // An Allow that finds it all in place already (set by hand since the
-  // ask) is done: nothing to write, and no error.
   if (!c.ok && c.inEffect)
     return { ok: true, changed: [], note: "already in effect" };
   if (!c.ok) return { ok: false, error: c.error };
-  // Builder 2 (as issue 1404's den_update and host_restart): run by the
-  // policy at once, and it now widens what agents may do: it needs the
-  // person's own Allow, so nothing is written.
   if (c.personOnly && asked?.decidedBy?.startsWith("auto:") === true)
     return {
       ok: false,

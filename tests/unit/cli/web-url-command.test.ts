@@ -1,11 +1,3 @@
-/**
- * MODE-5 (0.4.46): `<cli> web url <address>` follows the page's rules. A
- * loopback name is refused; the running web server checks the address
- * answers as this install and saves it only then (it says why when not);
- * with no web server it says so and how to go on; `--no-check` saves it
- * unchecked (an install whose web server hasn't run yet); an agent's
- * session never sets it. Every effect is injected: nothing is written.
- */
 import { describe, expect, it } from "@jest/globals";
 import { cmdWebUrl } from "../../../src/ui/cli/web-url-command.js";
 import { ACTOR_TOKEN_ENV } from "../../../src/shared/actor-token.js";
@@ -91,8 +83,6 @@ describe("MODE-5: web url <address> checks before it saves", () => {
   });
 
   it("once saved, it's in use: no restart to type (checked or --no-check)", async () => {
-    // Every server reader of web.url reads it per call (the server's own
-    // save clears its short cache), so nothing waits for a restart.
     for (const args of [
       ["https://acme.local.example.com"],
       ["https://acme.local.example.com", "--no-check"],

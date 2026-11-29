@@ -1,10 +1,3 @@
-/**
- * Issue 459: the delivery loop and app feed pointers: a pointer waits
- * while the agent is mid-turn and is typed once it is idle; pointers keep
- * their own seen store; one
- * paste holds at most pasteMaxChars (the rest go next); holds() says
- * whether an id still waits. Invented names only.
- */
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";

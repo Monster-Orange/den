@@ -1,13 +1,3 @@
-/**
- * Restart --now on a brand-new agent: started, someone pressed Enter (the
- * runtime's first-run question), nothing saved yet. Its session counts as
- * prompted, so the restart tries the runtime's resume; the runtime says no
- * conversation, and Den starts it fresh under the same id, once. It comes
- * up either way.
- *
- * A real host on a temp socket and a scripted PTY: the test plays what the
- * runtime prints. Invented names only.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import { connectHost } from "../../../src/shared/sessions/client.js";
 import { sessionPaths } from "../../../src/shared/sessions/paths.js";
@@ -20,7 +10,6 @@ afterEach(cleanupRigs);
 const agents = (r: Rig, ...args: string[]) => cmdAgents(args, r.deps);
 const head = (r: Rig, i: number) => r.made[i].args.slice(0, 2);
 
-/** Each program ends shortly after a TERM, as a real one does. */
 function endOnTerm(r: Rig): void {
   r.deps.stopWaitMs = 3_000;
   const push = r.made.push.bind(r.made);
@@ -36,7 +25,6 @@ function endOnTerm(r: Rig): void {
   };
 }
 
-/** A person presses Enter in the agent's terminal (no conversation yet). */
 async function pressEnter(r: Rig): Promise<void> {
   const c = await connectHost(sessionPaths(r.stateDir).socket);
   try {
@@ -48,7 +36,6 @@ async function pressEnter(r: Rig): Promise<void> {
   }
 }
 
-/** When launch number `i` appears, it prints `text` and exits 1. */
 function answers(r: Rig, i: number, text: string): Promise<void> {
   return (async () => {
     for (let n = 0; n < 200 && r.made.length <= i; n++) await settle(10);

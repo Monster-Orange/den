@@ -1,8 +1,3 @@
-/**
- * P0-D2: the delivery loop tells Den about an owner's approval when it
- * arrives (once per delivery), not when it is typed: the agent may be
- * busy for hours. Fake Hub, fake agents. Invented names only.
- */
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -115,7 +110,6 @@ describe("P0-D2: approvals reach Den on arrival", () => {
     await loop.take(raw("c4", { body: "nice work" }));
     await loop.pump();
     expect(approved).toEqual([]);
-    // The agent is busy: the loop asks for its person itself.
     expect(who.asked).toBeGreaterThan(0);
     who.known = true;
     await loop.pump();

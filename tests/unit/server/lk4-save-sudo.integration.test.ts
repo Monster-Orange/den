@@ -1,16 +1,3 @@
-/**
- * LK-4 (WS-AG-UX spec, "save without editing YAML") on the real server:
- * with `secrets.provider: 1password` and no `secrets.refs.sudo`, the admin
- * password's vault status offers saving (`canSave`), and saving it
- * creates the item and writes `secrets.refs.sudo` to the person's user.yml.
- * After a restart the server loads it from the vault, so nobody is asked
- * again. A distribution's own ref still wins.
- *
- * No real vault and no real sudo: recording fakes of `op` (items kept in a
- * temp dir) and `sudo` (one right password) come first on PATH. The test
- * password is a test value and is never printed; a failure says whether it
- * leaked, not what it is.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { type ChildProcess } from "child_process";
 import * as fs from "fs";
@@ -25,7 +12,6 @@ const ENGINE = path.resolve(__dirname, "../../..");
 const PW = "lk4-test-admin-pw";
 let tmp = "";
 
-/** The fakes: `op` keeps items as files; `sudo` knows one password. */
 function writeFakes(bin: string, items: string): void {
   fs.mkdirSync(bin, { recursive: true });
   fs.mkdirSync(items, { recursive: true });
@@ -113,7 +99,6 @@ function makeDist(name: string, refs?: Record<string, unknown>): Dist {
     env: {
       ...process.env,
       PATH: [bin, process.env.PATH ?? ""].join(path.delimiter),
-      // The pinned sudo (0.4.8) is this fake, never the system's.
       DEN_SYSTEM_SUDO: path.join(bin, "sudo"),
       FAKE_OP_ITEMS: items,
       DEN_ROOT: root,
@@ -176,7 +161,7 @@ function call(
           try {
             json = JSON.parse(buf) as Record<string, unknown>;
           } catch {
-            /* not json */
+            /* empty */
           }
           resolve({ status: res.statusCode ?? 0, json, text: buf });
         });
@@ -263,7 +248,6 @@ describe("LK-4: saving the admin password with no secrets.refs.sudo", () => {
     expect((userYml(d).secrets as Record<string, unknown>)?.refs).toEqual({
       sudo: { item: "Den admin password", field: "password" },
     });
-    // The fake vault holds it: the item was created (edit failed first).
     expect(
       fs.readFileSync(
         path.join(d.items, ".Den admin password.password"),
@@ -272,7 +256,6 @@ describe("LK-4: saving the admin password with no secrets.refs.sudo", () => {
     ).toBe(PW);
     const calls = fs.readFileSync(path.join(d.items, "calls.log"), "utf8");
     expect(calls).toMatch(/item get\nitem create\n/);
-    // 0.4.26: the password went on op's stdin, never in its argv.
     expect(
       fs.readFileSync(path.join(d.items, "argv.log"), "utf8"),
     ).not.toContain(PW);
@@ -301,7 +284,6 @@ describe("LK-4: saving the admin password with no secrets.refs.sudo", () => {
     expect(
       (await call(s.port, "GET", "/api/sudo-password/status")).json.set,
     ).toBe(true);
-    // The password never reached the server's output.
     expect(s.log().includes(PW)).toBe(false);
   }, 60_000);
 });
@@ -313,7 +295,6 @@ describe("LK-4: a distribution's own ref still wins", () => {
     d = makeDist("dist-ref", {
       sudo: { vault: "Team", item: "Dist Keys", field: "ADMIN_PWD" },
     });
-    // The person's ref from an earlier save, and the distribution's item.
     fs.writeFileSync(
       path.join(d.root, "config", "local", "user.yml"),
       yaml.stringify({

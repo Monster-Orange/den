@@ -1,12 +1,3 @@
-/**
- * Issue 96: POST /api/workspaces/:ws/agents/:id/order {to}: a person
- * moves an agent up, down, to the top or bottom, or to a place, and every
- * list of the project's agents follows. The order is the person's: it is
- * stored in their user config (config/local/user.yml), never in the
- * agent's record or the project setup. A person's only. The agents' route
- * handler on a rig (nothing runs), under a temp install root. Invented
- * names only.
- */
 import {
   afterAll,
   afterEach,
@@ -48,7 +39,6 @@ beforeAll(async () => {
   root = path.join(tmp, "den");
   fs.mkdirSync(path.join(root, "config", "local"), { recursive: true });
   fs.writeFileSync(path.join(root, "den.yml"), "product:\n  name: den\n");
-  // Anchor BEFORE importing: workspaces.ts freezes its path at load.
   saved = process.env.DEN_ROOT;
   process.env.DEN_ROOT = root;
   m = {
@@ -158,8 +148,6 @@ describe("Issue 96: POST .../agents/:id/order", () => {
       of: 3,
     });
     expect(await a.list()).toEqual(["fixer", "scout", "coder"]);
-    // The person's user config holds it; the project setup and the
-    // agent's record don't.
     expect(userYml()).toMatch(
       /order:\s*\n\s*north:\s*\n\s*- fixer\s*\n\s*- scout\s*\n\s*- coder/,
     );
@@ -213,10 +201,8 @@ describe("Issue 96: POST .../agents/:id/order", () => {
       USER_FILE(),
       "agents:\n  order:\n    north: [ghost, fixer, ../x, coder, nobody]\n",
     );
-    // scout isn't in the stored order (a new agent): after the others.
     expect(await a.list()).toEqual(["fixer", "coder", "scout"]);
     await a.move("scout", { to: "top" });
-    // The stored order is the agents there now: the unknown ids are gone.
     expect(userYml()).not.toMatch(/ghost|nobody|\.\.\/x/);
     expect(await a.list()).toEqual(["scout", "fixer", "coder"]);
   });

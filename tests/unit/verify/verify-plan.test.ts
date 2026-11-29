@@ -1,14 +1,3 @@
-/**
- * Issue 208: the plan (VERIFY-SPEC sections 5 to 7).
- *
- *   T8   the plan marks each module enforced, declared read-only, reads
- *        code only, or declared by the service
- *   T14  the default plan is "what changed": smoke, plus modules whose
- *        `watch` paths changed, plus the layers that depend on them; a
- *        module with no `watch` is affected by any change in its repo
- *
- * The plan is pure: what changed is handed in. Invented names only.
- */
 import { describe, expect, it } from "@jest/globals";
 import { readVerifyModules } from "../../../src/shared/verify/config.js";
 import {
@@ -69,14 +58,12 @@ expect(shop.errors).toEqual([]);
 const all = shop.modules;
 const ids = (xs: { name: string }[]) => xs.map((x) => x.name);
 
-/** A git with these files changed in the repo since any result. */
 function git(files: string[]): GitProbe {
   return {
     head: () => "c0ffee1",
     changedSince: () => files,
   };
 }
-/** Each module's latest result on the environment, at an older commit. */
 const ran = (names: string[]) =>
   Object.fromEntries(
     names.map((n) => [
@@ -99,13 +86,13 @@ describe("T8: each module's mark", () => {
       [...p.modules, ...p.cantRun].map((m) => [m.name, m.mark]),
     );
     expect(mark).toEqual({
-      "web/smoke": "enforced", // built-in: GET and HEAD only
-      "web/checkout": "declared-read-only", // a cmd: Den can't see inside
-      "web/headers": "enforced", // ZAP baseline: passive only
+      "web/smoke": "enforced",
+      "web/checkout": "declared-read-only",
+      "web/headers": "enforced",
       "api/orders": "declared-read-only",
       "api/load": "declared-read-only",
       "code/deps": "reads-code-only",
-      "web/devices": "declared-by-service", // an outside adapter
+      "web/devices": "declared-by-service",
     });
   });
 });
@@ -127,8 +114,6 @@ describe("the plan's order and what can't run", () => {
       "web/checkout",
       "api/load",
     ]);
-    // Built-in adapters other than smoke and cmd come later: said before
-    // anything starts, never a silent skip.
     expect(p.cantRun.map((c) => [c.name, c.reason])).toEqual([
       ["web/devices", "environment"],
       ["web/headers", "adapter-later"],
@@ -180,9 +165,6 @@ describe("T14: the default scope is what changed", () => {
       layers: shop.layers,
       changes,
     });
-    // api/orders watches api/**; web depends on api, so web's modules
-    // come too; code/deps has no watch, so any change counts; api/load
-    // watches perf/** only and stays out.
     expect(ids(p.modules)).toEqual([
       "code/deps",
       "web/smoke",

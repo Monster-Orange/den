@@ -1,13 +1,3 @@
-/**
- * Issues 1036 and 1026: a run started inside a Den install (an agent's
- * session, or a gate run) inherited that install's markers: DEN_ROOT,
- * DEN_ENGINE_ROOT and DEN_INVOKE_CWD. A test's in-process session host then
- * hashed the running install's code, not this checkout's, so every test
- * server restarted its terminal host and the bell gained a row no test
- * seeded; gate-command named the running install. CI sets none of them.
- * Jest's global setup now removes them before any worker starts, so a
- * local run sees what CI sees.
- */
 import { beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";

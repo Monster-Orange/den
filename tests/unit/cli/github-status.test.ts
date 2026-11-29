@@ -1,10 +1,3 @@
-/**
- * The shared GitHub watcher's one status line, for doctor and for
- * `<cli> github status`: GitHub calls left, the reset time, the active
- * watches and the current interval; paused, why and until when. Read from
- * the server's <state>/github/watch-status.json; nothing when the server
- * hasn't written it. No network.
- */
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";

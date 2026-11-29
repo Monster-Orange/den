@@ -1,11 +1,3 @@
-/**
- * `<cli> workspace --help` lists every subcommand (activate, deactivate and
- * focus too), and says deactivate releases only tracked services. And
- * `workspace deactivate` says which compose stacks of the workspace's repos
- * it left running, with the command that stops them.
- *
- * Real bin/den in a throwaway distribution; `docker` is a shim on PATH.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
 import * as fs from "fs";
@@ -26,10 +18,8 @@ function write(file: string, content: string, mode?: number): void {
   fs.writeFileSync(file, content, mode ? { mode } : undefined);
 }
 
-/** A running Compose project as `docker ps` labels it. */
 type Row = { project: string; workingDir: string };
 
-/** A docker whose `ps` reports `rows` (or that fails, when null). */
 function dockerShim(rows: Row[] | null): string {
   const dir = fs.mkdtempSync(path.join(tmp, "shim-"));
   write(
@@ -62,10 +52,6 @@ function den(args: string[], shim?: string): string {
   return `${r.stdout}${r.stderr}`;
 }
 
-/**
- * Two active workspaces. default holds `shop`, a Den stack (`compose:` named
- * shopdb), and `site`, which runs its own compose project from `make up`.
- */
 function resetWorkspaces(): void {
   write(
     path.join(root, "config", "local", "workspaces.yml"),
@@ -87,7 +73,6 @@ function resetWorkspaces(): void {
   );
 }
 
-/** The project Den runs `shop`'s stack as in `default`. */
 const SHOP_PROJECT = projectName("shopdb", stackWorkspace("default"));
 
 beforeAll(() => {
@@ -156,7 +141,6 @@ describe("workspace deactivate", () => {
       ["workspace", "deactivate", "default"],
       dockerShim([
         { project: SHOP_PROJECT, workingDir: path.join(repos, "shop") },
-        // Started by the repo itself, from a subdirectory of its checkout.
         { project: "site", workingDir: path.join(repos, "site", "deploy") },
         { project: "unrelated", workingDir: path.join(tmp, "elsewhere") },
       ]),
@@ -170,7 +154,6 @@ describe("workspace deactivate", () => {
   }, 60_000);
 
   it("never tells you to stop a stack another active workspace still holds", () => {
-    // ws-a also holds site (same checkout): its stack is still in use.
     write(
       path.join(root, "config", "local", "workspaces.yml"),
       [

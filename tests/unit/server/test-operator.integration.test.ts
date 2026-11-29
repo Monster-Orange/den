@@ -1,17 +1,3 @@
-/**
- * Issue 814 (option B) on real servers: the test operator. Three installs,
- * each marked web.test_install: true in its distribution config:
- *  - fresh: a new, empty state folder and the launcher's flag. Created as a
- *    test install: the creation record and the fixture person exist at
- *    once, with no person's click, and a fixture session there may make
- *    the test operator's few person-only requests, audited as such.
- *  - later: the flag, its own state folder, but the folder already held an
- *    install (marked later by a config edit). A test install for the
- *    fixture person (issue 810), never for the test operator.
- *  - normal: no launch flag (a normal install). The role is refused, even
- *    with a creation record and key sealed with its own secret.
- * No code, cookie or secret is printed: failures show statuses and codes.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { spawnSync, type ChildProcess } from "child_process";
 import * as fs from "fs";
@@ -61,7 +47,6 @@ let later: Den;
 let normal: Den;
 let webup: Den;
 let copied: Den;
-/** The sealed record copied into `copied`, as it was. */
 let copiedRecord = "";
 
 interface Reply {
@@ -106,7 +91,7 @@ function call(
           try {
             json = JSON.parse(buf) as Record<string, unknown>;
           } catch {
-            /* a page */
+            /* empty */
           }
           resolve({
             status: res.statusCode ?? 0,
@@ -123,7 +108,6 @@ function call(
   });
 }
 
-/** A WebSocket upgrade's status and refusal body (the server answers and closes). */
 function upgrade(
   den: Den,
   p: string,
@@ -174,9 +158,7 @@ async function startDen(
     flag: boolean;
     ownState: boolean;
     existing?: boolean;
-    /** Issue 1407: what `web up` writes before the server starts. */
     webUpLog?: boolean;
-    /** Issue 1407: another install's sealed record, copied in. */
     copyRecordFrom?: string;
   },
 ): Promise<Den> {
@@ -189,8 +171,6 @@ async function startDen(
   fs.mkdirSync(home, { recursive: true });
   fs.writeFileSync(path.join(root, "den.yml"), "product:\n  name: den\n");
   fs.writeFileSync(path.join(root, "config", "den.yml"), MARKED.join("\n"));
-  // An install that already ran (its state folder holds its secret), and
-  // was marked a test install later.
   if (o.existing) ensureWebSecret(stateDir);
   if (o.webUpLog) {
     fs.mkdirSync(path.join(stateDir, "logs", "den"), { recursive: true });
@@ -198,8 +178,6 @@ async function startDen(
       path.join(stateDir, "logs", "den", "web.log"),
       "\n--- den web start ---\n",
     );
-    // `web up` writes web.json (the server's pid) as soon as it starts the
-    // server, before the server's first look (a probe of the real `web up`).
     fs.writeFileSync(
       path.join(stateDir, "web.json"),
       `${JSON.stringify({ pid: 4242, port: 4317, root, logPath: "web.log" }, null, 2)}\n`,
@@ -243,7 +221,6 @@ const sessionCookie = (r: Reply) =>
     .concat(r.headers["set-cookie"] ?? [])
     .map((c) => c.split(";")[0])
     .find((c) => /^(__Host-)?den_session_/.test(c)) ?? "";
-/** The fixture person's page headers on `den`: signed in by its code. */
 async function fixtureSignIn(den: Den) {
   const code = mintFixtureCode(readFixtureKey(den.stateDir)!);
   const r = await call(
@@ -273,7 +250,6 @@ async function signOut(den: Den, headers: Record<string, string>) {
   expect(r.status).toBe(200);
 }
 
-/** The test operator's acts, each as a request a live check makes. */
 const ACTS: [string, string, unknown][] = [
   ["POST", "/api/workspaces/notes/sessions", {}],
   ["POST", "/api/workspaces/notes/agents/a1/say", { text: "hi" }],
@@ -292,7 +268,6 @@ function auditRows(den: Den): Record<string, unknown>[] {
   }
 }
 
-/** A fixture session's request: its cookie, Origin and CSRF. */
 async function asFixture(den: Den, m: string, p: string, body?: unknown) {
   const f = await fixtureSignIn(den);
   return call(
@@ -308,8 +283,6 @@ async function asFixture(den: Den, m: string, p: string, body?: unknown) {
 
 beforeAll(async () => {
   tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "den-op814-")));
-  // Another install's sealed record (its own folder and secret), to copy
-  // into a real install's folder.
   const other = path.join(tmp, "other-state");
   writeCreationRecord(other, ensureWebSecret(other));
   copiedRecord = fs.readFileSync(creationRecordPath(other), "utf-8");
@@ -325,8 +298,6 @@ beforeAll(async () => {
       copyRecordFrom: other,
     }),
   ]);
-  // The acts' agent: one of the bed's own (Den marked it testBed), so the
-  // operator's say, relaunch and restart reach it (issues 956, 1407).
   writeRecord(fresh.stateDir, {
     id: "a1",
     workspace: "notes",
@@ -338,7 +309,6 @@ beforeAll(async () => {
     startedAt: "2026-11-06T09:30:00.000Z",
     testBed: true,
   });
-  // The later install: a person sets the fixture person up (issue 810).
   const p = await signedIn(later.stateDir, later.base);
   const r = await call(later, "POST", "/api/web/fixture-person", p.headers, {});
   expect([r.status, r.json.ok]).toEqual([200, true]);
@@ -409,11 +379,6 @@ describe("a new test install is made with its fixture person", () => {
   });
 });
 
-/**
- * Issue 1407 (Vision's ruling): the birth is the flagged start that makes
- * the install's secret, whatever `web up` wrote first; a real install's
- * folder never becomes one, even with another install's record in it.
- */
 describe("issue 1407: a test install started by `web up`", () => {
   it("its log there first: still created as a test install, record sealed, fixture person made", () => {
     expect(
@@ -492,9 +457,6 @@ describe("the test operator, on a new test install", () => {
     expect(r.status).toBe(403);
   });
 
-  // Issue 1407: the operator may restart the bed's own agents only. An id
-  // that isn't there answers the same 403 as one Den didn't mark, so it
-  // can't learn which agents exist; the server agent's is refused too.
   it.each([
     ["an agent that isn't there", "notes", "none1407a", null],
     ["an agent Den didn't mark", "notes", "real1407", false],
@@ -538,10 +500,6 @@ describe("the test operator is refused everywhere else", () => {
     },
   );
 
-  // Issue 1407: on a test install with no test operator (marked later),
-  // the fixture person may restart the bed's own agents only (the bed's
-  // own Den, gate/1407's page row). Every other agent, the server agent's
-  // and an id that isn't there: the same 403.
   it.each([
     ["one Den marked testBed", "notes", "bed1407", true, false],
     ["an agent Den didn't mark", "notes", "real1407b", false, true],

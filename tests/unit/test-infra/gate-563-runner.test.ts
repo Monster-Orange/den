@@ -1,11 +1,3 @@
-/**
- * Issue 563's live check, run as the bed runs it (runLikeBed) on a fake
- * bed: a Den whose web start restarted the terminal host passes; one that
- * left the host from before the update running fails; without the bed's
- * keep-host mark every clause is skipped with its reason. Issue 597: one
- * that kept the host because its code didn't change (told the new
- * version, audit "host kept: code unchanged") passes too.
- */
 import { describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
 import * as path from "path";

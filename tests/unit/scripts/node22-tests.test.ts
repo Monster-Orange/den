@@ -1,18 +1,3 @@
-/**
- * A pull request runs its version-sensitive tests on Node 22 too (the
- * `pr-node22` job, scripts/node22-tests.mjs). The pr job runs Node 24 (npm
- * 11) only, so a change to
- * tests/unit/scripts/org-names-not-packed.test.ts can pass there and fail
- * only in a release dry run, on Node 22: npm 10 prints
- * husky's prepare line before `npm pack --json`'s JSON.
- *
- *   - a change to that test picks it for Node 22;
- *   - with ALL, every test over Den's scripts and every test that runs npm,
- *     never a browser test and never a test that runs neither;
- *   - a change that touches none of them picks nothing;
- *   - ci.yml runs the job on every pull request on Node 22, with the
- *     script's list, and ci-ok requires it.
- */
 import { describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
 import * as fs from "fs";
@@ -24,7 +9,6 @@ const ROOT = process.cwd();
 const SCRIPT = path.join(ROOT, "scripts", "node22-tests.mjs");
 const PACKED = "tests/unit/scripts/org-names-not-packed.test.ts";
 
-/** The script's list for these affected lines. */
 function pick(lines: string[]): string[] {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "den-node22-"));
   try {
@@ -44,8 +28,6 @@ function pick(lines: string[]): string[] {
 
 describe("the tests a pull request runs again on Node 22", () => {
   it("a change to the packed-files test runs it on Node 22", () => {
-    // What scripts/affected-tests.mjs lists for that change: the changed tests
-    // and the words gate's.
     expect(
       pick([
         PACKED,
@@ -58,14 +40,12 @@ describe("the tests a pull request runs again on Node 22", () => {
   it("ALL: every scripts test and every test that runs npm, no browser test, nothing else", () => {
     const all = pick(["ALL"]);
     expect(all).toContain(PACKED);
-    // Runs npm itself (npm pack of the kit), outside tests/unit/scripts.
     expect(all).toContain("tests/unit/den-ui/pin-nav-fonts-esm.test.ts");
     expect(all).not.toContain(
       "tests/unit/scripts/doc-shots-guard.browser.test.ts",
     );
     expect(all).not.toContain("tests/unit/server/approvals.test.ts");
     expect(all.some((f) => f.endsWith(".browser.test.ts"))).toBe(false);
-    // A small set: Node 22 never doubles a run.
     expect(all.length).toBeLessThan(60);
   });
 
@@ -112,7 +92,6 @@ describe("ci.yml's pr-node22 job", () => {
     expect(pick).toMatch(
       /ci-force-all\.mjs "\$GITHUB_EVENT_NAME" "\$BASE"\)" = yes \]; then echo ALL > affected\.txt/,
     );
-    // Before the pick, so ALL reaches it.
     expect(pick!.indexOf("ci-force-all.mjs")).toBeLessThan(
       pick!.indexOf("node22-tests.mjs"),
     );

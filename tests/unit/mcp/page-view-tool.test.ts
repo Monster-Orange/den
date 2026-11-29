@@ -1,8 +1,3 @@
-/**
- * Issue 1243: page_view's link is a localhost link on purpose (it opens on
- * this machine only, as the agent). The tool says so, and says the link is
- * never given to a person; the answer carries the same note beside `url`.
- */
 import { describe, expect, it } from "@jest/globals";
 import { assertAllowedRequest, type DenApi } from "../../../src/ui/mcp/api.js";
 import { callTool, toolsFor } from "../../../src/ui/mcp/tools.js";
@@ -24,7 +19,6 @@ describe("issue 1243: page_view says its link is the agent's own", () => {
     expect(d).toMatch(/your own browser on this machine/);
     expect(d).toMatch(/never give it to a person/i);
     expect(d).toMatch(/web\.url/);
-    // One text: the description carries the answer's note, word for word.
     expect(d).toContain(AGENT_VIEW_LINK_NOTE);
   });
 

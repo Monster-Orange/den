@@ -1,10 +1,3 @@
-/**
- * issue_write, the MCP side: always registered (a direct, audited action,
- * not a held write and not an mcp.actions one), it checks its input and
- * its project, then asks the web server once (POST
- * /api/agents/self/issue-write), which runs it as the agent. Refused
- * input, a closing action or another project's name: nothing is sent.
- */
 import { describe, expect, it } from "@jest/globals";
 import {
   callTool,

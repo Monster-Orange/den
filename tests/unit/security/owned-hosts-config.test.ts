@@ -1,8 +1,3 @@
-/**
- * The security pillar's owned-host allowlist is config-driven:
- * config/den.yml `security.owned_hosts`, defaulting to the local edge
- * domains only. fs is mocked — no real config is read.
- */
 
 import { afterEach, describe, expect, it, jest } from "@jest/globals";
 

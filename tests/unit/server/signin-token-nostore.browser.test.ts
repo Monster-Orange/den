@@ -1,10 +1,3 @@
-/**
- * Issue 163 (gate, 0.4.63-dev.1): Settings › Agents › Keep agents running
- * after logout › Sign-in token, on an install with no secrets store
- * (secrets.provider none). Before any paste the field says there is no
- * secrets store and Save is off; nothing is sent, and no 500 is ever
- * shown. The demo distribution (helpers/agents-page-server.ts).
- */
 import { afterAll, beforeAll, describe, expect, it, jest } from "@jest/globals";
 import type { Browser } from "playwright";
 import { signInPage } from "./helpers/signed-in.js";
@@ -64,8 +57,6 @@ describe("no secrets store: the sign-in token field says so", () => {
     expect(JSON.stringify(await s!.settingsGet())).toMatch(
       /"agent_signin":\{[^}]*"no_store":true/,
     );
-    // Not in mode always: the row's line points to secrets.provider first
-    // and says nothing about signing in after logout.
     const row = p.locator("[data-keep-token]");
     expect(await row.getAttribute("data-keep-token")).toBe("missing");
     const said = (await row.textContent()) ?? "";

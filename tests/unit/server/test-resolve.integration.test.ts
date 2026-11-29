@@ -1,15 +1,3 @@
-/**
- * Issue 1073 on real servers. Both installs are started with
- * DEN_TEST_RESOLVE mapping the edge name `den.bed.test` (which no DNS
- * resolves) to 127.0.0.1:
- *  - test: a test install (the mark, the launch flag, its own state
- *    folder). Den's address check resolves the name through the map, so
- *    Check and save proves and saves `http://den.bed.test:<port>`.
- *  - real: the mark and its own state folder, no launch flag. The map is
- *    ignored: the name doesn't resolve, nothing is saved, and the server
- *    says the map was ignored.
- * A `test_resolve` key in the config is never read.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { type ChildProcess } from "child_process";
 import * as fs from "fs";
@@ -70,7 +58,6 @@ async function startDen(
       "environments: [local]",
       "web:",
       "  test_install: true",
-      // Never read: the map comes from the start environment only.
       ...(o.configMap ? [`  test_resolve: "${NAME}=127.0.0.1"`] : []),
       "edge:",
       "  org: bed",
@@ -101,7 +88,6 @@ async function startDen(
   return { stateDir, port: s.port, server: s.server, out: s.out };
 }
 
-/** Check and save, as the person's CLI bearer on this machine. */
 function save(
   den: Den,
   url: string,
@@ -131,7 +117,7 @@ function save(
           try {
             json = JSON.parse(buf) as Record<string, unknown>;
           } catch {
-            /* not json */
+            /* empty */
           }
           resolve({ status: res.statusCode ?? 0, json });
         });

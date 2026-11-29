@@ -1,9 +1,3 @@
-/**
- * NT-1 (3): the terminal's own "look at me" signals in a session's output:
- * a bare BEL, OSC 9 (a desktop notification; not OSC 9;4, which is a
- * progress bar) and OSC 777;notify. A BEL that ends an OSC (a title, a
- * link) is not one. Split across chunks, it still counts once.
- */
 import { BellScanner } from "../../../src/shared/sessions/bell";
 
 const ESC = "\u001b";

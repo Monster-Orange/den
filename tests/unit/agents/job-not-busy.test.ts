@@ -1,12 +1,3 @@
-/**
- * Issue 732: a background job an agent left running (a Claude Code
- * background shell: a watcher, a gate) doesn't make it busy for typing.
- * What Den types (Hub comments, the bell's "busy") goes by its turn alone;
- * restarts still wait for the job, or ask about it, as 0.4.48 meant.
- *
- * A real host on a temp socket with a scripted PTY: nothing runs. The
- * processes under the agent are a fake list. Invented names only.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -39,7 +30,6 @@ afterEach(async () => {
 
 const line = (o: unknown) => `${JSON.stringify(o)}\n`;
 
-/** Its transcript: a turn that ended, or one still under way. */
 function transcript(r: Rig, ended: boolean): void {
   const token = readRecord(r.stateDir, "planner")!.resumeToken!;
   const claude = path.join(r.dir, "claude-config");
@@ -68,11 +58,6 @@ function transcript(r: Rig, ended: boolean): void {
   r.deps.env = { ...r.deps.env, CLAUDE_CONFIG_DIR: claude };
 }
 
-/**
- * Agent planner, at its input prompt, with a background shell of
- * `minutes` running under its session (`tail -f`, as Claude Code starts
- * one). `ended`: whether its transcript says the turn ended.
- */
 async function withShell(minutes: number, ended = true) {
   const r = await rig();
   r.deps.stopWaitMs = 3_000;
@@ -142,7 +127,6 @@ const hub: DeliveryHub = {
   ack: async () => undefined,
 };
 
-/** A delivery loop on agent planner's real input state. */
 function loopOn(
   d: ReturnType<typeof resolveAgentsDeps>,
   seenFile: string,
@@ -188,7 +172,6 @@ describe("issue 732: typing goes by the turn", () => {
     const { d } = await withShell(600);
     tmp = fs.mkdtempSync(path.join(os.tmpdir(), "den-732-"));
     const seenFile = path.join(tmp, "seen.json");
-    // Held before the update (as the old rule held them).
     const before = new DeliveryLoop({
       hub,
       agents: { state: async () => "busy", type: async () => true },

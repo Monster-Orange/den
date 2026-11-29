@@ -1,13 +1,3 @@
-/**
- * configure-aws-profiles
- *
- * Interactively maps den environments to AWS CLI profiles.
- * Writes the selection to config/local/aws-profiles.json (gitignored).
- *
- * Usage:
- *   make aws-configure
- *   npx tsx src/scripts/configure-aws-profiles.ts
- */
 
 import * as fs from "fs";
 import * as path from "path";
@@ -18,13 +8,10 @@ import { getDistRoot } from "../shared/paths.js";
 
 import { product } from "../shared/product.js";
 import { plural } from "../shared/plural.js";
-// Den-root anchored: WRITES config/local/aws-profiles.json, and the reader
-// (shared/environment/aws-profiles.ts) already anchors at getDistRoot().
 const ROOT = getDistRoot();
 const CONFIG_DIR = path.join(ROOT, "config", "local");
 const PROFILES_FILE = path.join(CONFIG_DIR, "aws-profiles.json");
 
-/** Environments that may need AWS credentials (local uses Docker). */
 const AWS_ENVS: Environment[] = ["dev", "sandbox", "staging", "production"];
 
 function listAwsProfiles(): string[] {
@@ -59,7 +46,6 @@ async function main() {
     );
   }
 
-  // Load existing config
   let existing: Partial<Record<Environment, string>> = {};
   if (fs.existsSync(PROFILES_FILE)) {
     try {
@@ -70,7 +56,7 @@ async function main() {
       }
       console.log("");
     } catch {
-      /* start fresh */
+      /* empty */
     }
   }
 
@@ -89,7 +75,6 @@ async function main() {
 
   const answers = await inquirer.prompt<Record<Environment, string>>(questions);
 
-  // Build result, dropping empty selections
   const result: Partial<Record<Environment, string>> = {};
   for (const env of AWS_ENVS) {
     if (answers[env]) result[env] = answers[env];

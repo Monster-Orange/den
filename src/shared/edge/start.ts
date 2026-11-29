@@ -14,8 +14,6 @@ export type EdgeStartOutcome = "synced" | "recreated" | "held" | "unsure";
 const why = (e: unknown): string =>
   (e instanceof Error ? e.message : String(e)).split("\n")[0];
 
-// An edge serving Traefik's API is stopped before any proof is written; a
-// check, stop or recreate that fails holds trust back (fails closed).
 export async function edgeStart(d: EdgeStartDeps): Promise<EdgeStartOutcome> {
   let api = false;
   try {

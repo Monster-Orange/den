@@ -1,11 +1,3 @@
-/**
- * Issue 1480: an app's event feed is added and removed through Den, never
- * by editing workspaces.yml by hand: the held writes
- * project_event_feed_add and project_event_feed_remove (applied at once
- * with Undo on a personal install, held for the Allow on a strict one),
- * and the Settings row's own Add and Remove. The bearer is a secrets.refs
- * name, never a value, and a value is never echoed. Invented names only.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as http from "http";
 import type { AddressInfo } from "net";
@@ -35,14 +27,12 @@ afterEach(async () => {
   await cleanupRigs();
 });
 
-/** A rig whose feeds live in memory, with agent "planner" in north. */
 async function withFeeds(): Promise<{
   r: Rig;
   saved: Record<string, Record<string, unknown>[]>;
 }> {
   const saved: Record<string, Record<string, unknown>[]> = {};
   const r = await rig({
-    // Issue 1480: invented names resolve to one public address here.
     feedLookup: async () => [{ address: "93.184.216.34", family: 4 }],
     feedOwnAddresses: async () => ({ hosts: [], domains: [], ports: [] }),
     workspaceEventFeeds: (ws) => saved[ws],
@@ -85,7 +75,6 @@ describe("issue 1480: project_event_feed_add and _remove", () => {
     const c = await ask({ bearer: "chat_feed_token" });
     expect(c.ok).toBe(true);
     if (!c.ok) return;
-    // Den sends that secret to the url: the person's own Allow (Lane 1).
     expect(c.personOnly).toBe(true);
     expect(c.params).toEqual({
       project: "north",
@@ -173,7 +162,6 @@ describe("issue 1480: the approval policy, as issue 1391's", () => {
     expect(held(withRef)).toBe("critical");
     expect(held(plain)).toBeNull();
     expect(plain.personOnly).toBeUndefined();
-    // Run by the policy anyway, the bearer add writes nothing.
     expect(
       await runEventFeedAdd(
         d,
@@ -268,7 +256,6 @@ describe("issue 1480: the approval policy, as issue 1391's", () => {
     expect(saved.north).toEqual([
       { name: "chat", agent: "planner", url: URL_A },
     ]);
-    // A feed of that name came back since: nothing to put back.
     expect(
       undoEventFeed(
         d,

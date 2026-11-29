@@ -1,43 +1,26 @@
-/**
- * SRV-P6 (0.4.48): the update check's state file and doctor's line, shared
- * by the web server (src/ui/server/update-check.ts writes the file after
- * each pass) and the CLI (doctor reads it).
- */
 import * as fs from "fs";
 import * as path from "path";
 import { writeFileAtomic } from "./atomic-write.js";
 
-/** What one update-check pass did. */
 export type UpdateTick =
   | { did: "current" }
   | { did: "skipped"; version?: string; why: string }
   | {
       did: "asked" | "updating";
       version: string;
-      /** Issue 562: a security release, updated past an open question. */
       security?: boolean;
     }
-  /** #251: why it waits, in words (doctor and Settings say it). */
   | {
       did: "waiting";
       version: string;
       why?: string;
-      /** #251: the reason's code (UpdateWait), for the page's words. */
       wait?: string;
     }
   | { did: "failed"; version: string; why: string };
 
-/**
- * SRV-P6 (0.4.48): the update check's last pass and next one, written by
- * the running Den after each pass so doctor (its own process) and
- * Settings can say them.
- */
 export interface CheckState {
-  /** server_agent.update_check_minutes as the running Den read it. */
   everyMinutes: number;
-  /** When the next pass is due (ISO), or null when checks are off. */
   next: string | null;
-  /** The last pass, absent before the first. */
   last?: { at: string } & UpdateTick;
 }
 
@@ -117,7 +100,6 @@ export function scheduleUpdateChecks(o: {
   return { next: new Date(o.now + first).toISOString() };
 }
 
-/** A local date and time, minutes only: 2026-11-14 18:34. */
 function when(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
@@ -125,7 +107,6 @@ function when(iso: string): string {
   return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}`;
 }
 
-/** What a pass did, in a few words. */
 export function tickText(t: UpdateTick): string {
   switch (t.did) {
     case "current":
@@ -145,11 +126,6 @@ export function tickText(t: UpdateTick): string {
   }
 }
 
-/**
- * Doctor's line (SRV-P6): self_update, where it came from, and the
- * checks' last and next pass. `warn` when a pass is well overdue (Den
- * isn't running, or its check stopped).
- */
 export function selfUpdateSummary(
   cfg: {
     selfUpdate: "ask" | "auto";

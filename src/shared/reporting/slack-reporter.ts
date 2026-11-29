@@ -1,7 +1,3 @@
-/**
- * Slack Reporter
- * Sends test results to Slack via webhook
- */
 
 import { readBrand } from "../brand.js";
 import { IncomingWebhook, IncomingWebhookSendArguments } from "@slack/webhook";
@@ -27,12 +23,7 @@ export class SlackReporter {
   private webhook: IncomingWebhook | null = null;
   private config: SlackConfig | null = null;
 
-  /**
-   * Load Slack configuration
-   */
   async loadConfig(): Promise<void> {
-    // cwd-derived path is READ-ONLY: optional notify config lookup; nothing is
-    // ever written here (and the unit test pins cwd via jest).
     const configPath = resolve(process.cwd(), "config/slack.json");
 
     try {
@@ -50,16 +41,10 @@ export class SlackReporter {
     }
   }
 
-  /**
-   * Check if Slack reporting is enabled and configured
-   */
   isEnabled(): boolean {
     return this.webhook !== null && this.config !== null && this.config.enabled;
   }
 
-  /**
-   * Send test summary to Slack
-   */
   async sendTestSummary(
     pillar: Pillar,
     environment: string,
@@ -95,9 +80,6 @@ export class SlackReporter {
     }
   }
 
-  /**
-   * Send test failure notification
-   */
   async sendTestFailure(
     pillar: Pillar,
     environment: string,
@@ -127,9 +109,6 @@ export class SlackReporter {
     }
   }
 
-  /**
-   * Determine if we should send notification based on config
-   */
   private shouldNotify(
     summary: TestSummary,
     failurePercentage: number,
@@ -138,7 +117,6 @@ export class SlackReporter {
       return false;
     }
 
-    // Always notify on threshold exceeded
     if (
       this.config.notifyOn.thresholdExceeded &&
       failurePercentage >= this.config.thresholds.failurePercentage
@@ -146,12 +124,10 @@ export class SlackReporter {
       return true;
     }
 
-    // Notify on test complete if enabled
     if (this.config.notifyOn.testComplete) {
       return true;
     }
 
-    // Notify on any failure if enabled
     if (this.config.notifyOn.testFailure && summary.failed > 0) {
       return true;
     }
@@ -159,9 +135,6 @@ export class SlackReporter {
     return false;
   }
 
-  /**
-   * Format test summary as Slack message
-   */
   private formatTestSummary(
     pillar: Pillar,
     environment: string,
@@ -237,9 +210,6 @@ export class SlackReporter {
     };
   }
 
-  /**
-   * Format test failure as Slack message
-   */
   private formatTestFailure(
     pillar: Pillar,
     environment: string,
@@ -282,9 +252,6 @@ export class SlackReporter {
     };
   }
 
-  /**
-   * Format pillar name for display
-   */
   private formatPillar(pillar: Pillar): string {
     const pillarNames: Record<Pillar, string> = {
       synthetic: "Synthetic (Browser)",
@@ -299,9 +266,6 @@ export class SlackReporter {
     return pillarNames[pillar] || pillar;
   }
 
-  /**
-   * Format duration in human-readable format
-   */
   private formatDuration(ms: number): string {
     if (ms < 1000) {
       return `${ms}ms`;
@@ -324,9 +288,6 @@ export class SlackReporter {
     return `${seconds}s`;
   }
 
-  /**
-   * Truncate error message if too long
-   */
   private truncateError(error: string, maxLength: number = 500): string {
     if (error.length <= maxLength) {
       return error;
@@ -336,5 +297,4 @@ export class SlackReporter {
   }
 }
 
-// Export singleton instance
 export const slackReporter = new SlackReporter();

@@ -1,8 +1,3 @@
-/**
- * Tests for the up-plan discovery logic: command resolution precedence, the
- * interactive classifier (prereq-following + TTY-gate awareness), and health URL
- * resolution. These take a ResolvedService directly, so no workspace is needed.
- */
 
 import { describe, it, expect, beforeAll, afterAll } from "@jest/globals";
 import * as fs from "fs";
@@ -36,7 +31,6 @@ function svcFor(dir: string, subsystem = "api"): ResolvedService {
 beforeAll(() => {
   tmp = fs.mkdtempSync(path.join(os.tmpdir(), "den-upplan-"));
 
-  // billing-like: `up` is an alias for `dev`, whose recipe has an unguarded osascript + stripe login.
   write(
     path.join(tmp, "billing", "Makefile"),
     [
@@ -50,7 +44,6 @@ beforeAll(() => {
     ].join("\n"),
   );
 
-  // notes-like: `up` calls a script whose tab spawn is TTY/USE_TABS gated.
   write(
     path.join(tmp, "notes", "Makefile"),
     ["up:", "\t@./scripts/start-up.sh", ""].join("\n"),
@@ -64,37 +57,31 @@ beforeAll(() => {
       "",
     ].join("\n"),
   );
-  // the actual osascript lives one level deeper, behind the gate
   write(
     path.join(tmp, "notes", "scripts", "run_in_tab.sh"),
     ["#!/usr/bin/env bash", "osascript -e 'create tab'", ""].join("\n"),
   );
 
-  // clean: headless make up.
   write(
     path.join(tmp, "clean", "Makefile"),
     ["up:", "\t@opctl run dev", ""].join("\n"),
   );
 
-  // stripe-only: an unguarded `stripe login` with no osascript → kind "stripe".
   write(
     path.join(tmp, "stripeonly", "Makefile"),
     ["up:", "\tstripe login", "\topctl run dev", ""].join("\n"),
   );
 
-  // prompt-only: an unguarded `read -r` → kind "prompt" (the fallback label).
   write(
     path.join(tmp, "promptonly", "Makefile"),
     ["up:", '\t@read -r -p "continue? " ans', "\topctl run dev", ""].join("\n"),
   );
 
-  // opctl-only: no make up target, but a dev op with a container.name.
   write(
     path.join(tmp, "opctlonly", ".opspec", "dev", "op.yml"),
     ["name: dev", "run:", "  container:", "    name: opctlonly", ""].join("\n"),
   );
 
-  // manifest-only: no Makefile up, no op — only a .den.yml up command.
   write(
     path.join(tmp, "manifestonly", ".den.yml"),
     [
@@ -122,8 +109,6 @@ describe("resolveUpCommand", () => {
   });
 
   it("surfaces a den.yml override when it differs from make up", () => {
-    // billing has both a make up AND a manifest up would differ; here no
-    // manifest, so just assert make wins with no override note.
     const r = resolveUpCommand(svcFor(path.join(tmp, "billing")));
     expect(r.source).toBe("make");
   });
@@ -147,7 +132,7 @@ describe("classifyInteractive", () => {
     const r = classifyInteractive(svcFor(path.join(tmp, "billing")), "make up");
     expect(r.interactive).toBe(true);
     expect(r.reason).toMatch(/osascript|stripe/);
-    expect(r.kind).toBe("tabs"); // osascript matches first in billing's dev recipe
+    expect(r.kind).toBe("tabs");
   });
 
   it("does NOT flag a TTY/USE_TABS-gated tab one level deeper", () => {

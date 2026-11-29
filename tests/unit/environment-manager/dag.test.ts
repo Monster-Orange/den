@@ -12,12 +12,10 @@ import type {
   RawManifest,
 } from "../../../src/shared/types/index.js";
 
-// ── Module mocks ──────────────────────────────────────────────────────────────
 
 jest.mock("../../../src/shared/manifest/read-manifest.js");
 jest.mock("../../../src/shared/environment-manager/workspaces.js");
 
-// ── Imports (after mocks) ─────────────────────────────────────────────────────
 
 import {
   topoSort,
@@ -46,7 +44,6 @@ const mockResolveDepAddress = resolveDepAddress as jest.MockedFunction<
   typeof resolveDepAddress
 >;
 
-// ── Helpers ───────────────────────────────────────────────────────────────────
 
 function makeCatalog(...names: string[]): ServiceCatalog {
   return Object.fromEntries(names.map((n) => [n, { gh: `Globex-Corp/${n}` }]));
@@ -74,7 +71,6 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 
-// ── topoSort ──────────────────────────────────────────────────────────────────
 
 describe("topoSort", () => {
   it("returns an empty array for an empty graph", () => {
@@ -87,7 +83,6 @@ describe("topoSort", () => {
   });
 
   it("orders db before api before web (linear chain)", () => {
-    // web → api → db
     const graph = new Map<string, string[]>([
       ["web", ["api"]],
       ["api", ["db"]],
@@ -112,7 +107,6 @@ describe("topoSort", () => {
   });
 
   it("handles a diamond dependency (db before both api and worker, both before web)", () => {
-    // web → [api, worker] → db
     const graph = new Map<string, string[]>([
       ["web", ["api", "worker"]],
       ["api", ["db"]],
@@ -127,7 +121,6 @@ describe("topoSort", () => {
   });
 
   it("throws an error containing 'cycle' when a cycle is detected", () => {
-    // a → b → c → a
     const graph = new Map<string, string[]>([
       ["a", ["b"]],
       ["b", ["c"]],
@@ -152,7 +145,6 @@ describe("topoSort", () => {
   });
 
   it("places deps before their dependents when there are multiple dependency layers", () => {
-    // d → c → b → a
     const graph = new Map<string, string[]>([
       ["a", []],
       ["b", ["a"]],
@@ -164,16 +156,13 @@ describe("topoSort", () => {
   });
 });
 
-// ── buildDependencyGraph ──────────────────────────────────────────────────────
 
 describe("buildDependencyGraph", () => {
   beforeEach(() => {
-    // Default: parseAddress returns a simple bare-name split
     mockParseAddress.mockImplementation((address: string) => ({
       repoName: address.includes("/") ? address.split("/")[0] : address,
       subsystem: address.includes("/") ? address.split("/")[1] : address,
     }));
-    // resolveDepAddress is a pass-through in tests — normalization is unit-tested separately.
     mockResolveDepAddress.mockImplementation((dep: string) => dep);
   });
 
@@ -205,7 +194,6 @@ describe("buildDependencyGraph", () => {
       api: { mode: "dev-managed", path: "/repos/api" },
     });
 
-    // resolveServiceSource returns null → deps = []
     mockResolveServiceSource.mockReturnValue(null);
 
     const graph = buildDependencyGraph(["api"], catalog, workspace, "default");
@@ -242,7 +230,7 @@ describe("buildDependencyGraph", () => {
   });
 
   it("filters out deps that are NOT in the catalog", () => {
-    const catalog = makeCatalog("api"); // "external-svc" not in catalog
+    const catalog = makeCatalog("api");
     const workspace = makeWorkspace({
       api: { mode: "dev-managed", path: "/repos/api" },
     });
@@ -259,15 +247,14 @@ describe("buildDependencyGraph", () => {
 
     const graph = buildDependencyGraph(["api"], catalog, workspace, "default");
 
-    expect(graph.get("api")).toEqual([]); // external-svc filtered out (not in catalog)
+    expect(graph.get("api")).toEqual([]);
     expect(graph.has("external-svc")).toBe(false);
   });
 
   it("filters out deps that are NOT in the workspace services", () => {
-    const catalog = makeCatalog("api", "db"); // db in catalog
+    const catalog = makeCatalog("api", "db");
     const workspace = makeWorkspace({
       api: { mode: "dev-managed", path: "/repos/api" },
-      // db intentionally absent from workspace
     });
 
     mockResolveServiceSource.mockReturnValue({
@@ -282,7 +269,7 @@ describe("buildDependencyGraph", () => {
 
     const graph = buildDependencyGraph(["api"], catalog, workspace, "default");
 
-    expect(graph.get("api")).toEqual([]); // db filtered out (not in workspace)
+    expect(graph.get("api")).toEqual([]);
   });
 
   it("does not re-process a node already in the graph (avoids infinite loops)", () => {
@@ -305,7 +292,6 @@ describe("buildDependencyGraph", () => {
       return makeManifest([]);
     });
 
-    // Pass "api" twice in seeds — should not duplicate or loop
     const graph = buildDependencyGraph(
       ["api", "api"],
       catalog,
@@ -322,7 +308,6 @@ describe("buildDependencyGraph", () => {
       db: { mode: "dev-managed", path: "/repos/db" },
     });
 
-    // parseAddress: "shop/api" → repoName=shop, subsystem=api
     mockParseAddress.mockImplementation((address: string) => {
       if (address === "shop/api") return { repoName: "shop", subsystem: "api" };
       return { repoName: address, subsystem: address };
@@ -398,7 +383,6 @@ describe("buildDependencyGraph", () => {
   });
 });
 
-// ── resolveStartupOrder ───────────────────────────────────────────────────────
 
 describe("resolveStartupOrder", () => {
   beforeEach(() => {
@@ -456,7 +440,6 @@ describe("resolveStartupOrder", () => {
 
     mockResolveServiceSource.mockReturnValue(null);
 
-    // Should not throw — workspaceName is forwarded
     expect(() =>
       resolveStartupOrder(["svc"], catalog, workspace, "my-feature-ws"),
     ).not.toThrow();
@@ -493,7 +476,6 @@ describe("resolveStartupOrder", () => {
   });
 
   it("accepts mixed string + object depends_on entries in buildDependencyGraph", () => {
-    // Mirrors a manifest where only one dep opts into wait:true.
     const catalog = makeCatalog("api", "db", "cache");
     const workspace = makeWorkspace({
       api: { mode: "dev-managed", path: "/repos/api" },
@@ -520,7 +502,6 @@ describe("resolveStartupOrder", () => {
   });
 });
 
-// ── getWaitDeps ───────────────────────────────────────────────────────────────
 
 describe("getWaitDeps", () => {
   beforeEach(() => {
@@ -562,7 +543,6 @@ describe("getWaitDeps", () => {
       branch: null,
       mode: "dev-managed",
     });
-    // string form and object form without wait — both default wait:false
     mockReadManifest.mockReturnValue(
       makeManifest(["cache", { service: "db" }]),
     );
@@ -590,7 +570,6 @@ describe("getWaitDeps", () => {
         { service: "queue", wait: false },
       ]),
     );
-    // Simulate entrypoint resolution: bare "db" → "db/api"
     mockResolveDepAddress.mockImplementation((dep: string) =>
       dep === "db" ? "db/api" : dep,
     );
@@ -611,12 +590,6 @@ describe("getWaitDeps", () => {
   });
 });
 
-// ── expandSameRepoWaitDeps ────────────────────────────────────────────────────
-//
-// Regression: card ▶ up on links-api/api deadlocked — the exec runner
-// waited on the health of links-api/localstack (a `wait: true` sibling),
-// but only that sibling's own `up` provisions the KMS alias its health check
-// asserts. Explicit starts must prepend failing same-repo wait-deps.
 
 describe("expandSameRepoWaitDeps", () => {
   const repoOf = (addr: string): string => addr.split("/")[0];
@@ -667,14 +640,13 @@ describe("expandSameRepoWaitDeps", () => {
 
     expect(res.ordered).toEqual(["a/api"]);
     expect(res.added).toEqual([]);
-    // Cross-repo deps are excluded before any health check runs.
     expect(healthChecked).toEqual([]);
   });
 
   it("leaves healthy and unknown deps alone", async () => {
     const { deps } = harness({
       waitDeps: { "a/api": ["a/pg", "a/redis"] },
-      failing: [], // both report not-failing (ok or unknown)
+      failing: [],
     });
 
     const res = await expandSameRepoWaitDeps(["a/api"], deps);
@@ -707,11 +679,7 @@ describe("expandSameRepoWaitDeps", () => {
     expect(res.added).toEqual(["a/y"]);
   });
 
-  // #68: whole-workspace starts pass EVERY service, so the expansion can only
-  // reorder — but two address spellings can name one service, and treating
-  // them as distinct would start it twice.
   it("collapses two spellings of the same service via identityOf", async () => {
-    // Manifest dep written as "R/R" while the listed address is bare "R".
     const { deps, healthChecked } = harness({
       waitDeps: { "R/api": ["R/R"] },
       failing: ["R/R"],
@@ -719,13 +687,11 @@ describe("expandSameRepoWaitDeps", () => {
 
     const res = await expandSameRepoWaitDeps(["R", "R/api"], {
       ...deps,
-      // Both "R" and "R/R" resolve to the repo-root service.
       identityOf: (a: string) => (a === "R" || a === "R/R" ? "R/root" : a),
     });
 
     expect(res.ordered).toEqual(["R", "R/api"]);
     expect(res.added).toEqual([]);
-    // Already queued under its other spelling — must not cost a probe either.
     expect(healthChecked).toEqual([]);
   });
 
@@ -740,36 +706,27 @@ describe("expandSameRepoWaitDeps", () => {
       identityOf: (a: string) => (a === "R" || a === "R/R" ? "R/root" : a),
     });
 
-    // Hoisted under the CALLER's spelling ("R"), not the manifest's ("R/R").
-    // Downstream keys off the exact string — isPrimaryAddr compares the full
-    // address — so emitting a dep-only spelling would stop the live log
-    // auto-attaching for the repo's primary service.
     expect(res.ordered).toEqual(["R", "R/api"]);
     expect(res.added).toEqual([]);
   });
 
-  // A dep already in the run list is hoisted regardless of health. `restart`
-  // takes every listed service down and back up in order, so leaving a
-  // currently-HEALTHY dep after its dependent means it is torn down and
-  // recreated underneath a service already restarted against it.
   it("hoists a healthy dep that is already in the run list", async () => {
     const { deps, healthChecked } = harness({
       waitDeps: { "a/api": ["a/pg"] },
-      failing: [], // healthy right now — irrelevant, it is going down anyway
+      failing: [],
     });
 
     const res = await expandSameRepoWaitDeps(["a/api", "a/pg"], deps);
 
     expect(res.ordered).toEqual(["a/pg", "a/api"]);
     expect(res.added).toEqual([]);
-    // Listed deps are hoisted on the strength of the manifest alone — no probe.
     expect(healthChecked).toEqual([]);
   });
 
   it("still requires a probe before ADDING a dep the caller did not list", async () => {
     const { deps, healthChecked } = harness({
       waitDeps: { "a/api": ["a/pg"] },
-      failing: [], // healthy and unlisted → must not be pulled into the run
+      failing: [],
     });
 
     const res = await expandSameRepoWaitDeps(["a/api"], deps);
@@ -780,8 +737,6 @@ describe("expandSameRepoWaitDeps", () => {
   });
 
   it("is a pure no-op when every manifest already reads deps-first", async () => {
-    // The real shape of this workspace: deps precede dependents, so nothing is
-    // probed and the order is returned untouched.
     const { deps, healthChecked } = harness({
       waitDeps: { "a/api": ["a/pg"], "b/api": ["b/db"] },
       failing: ["a/pg", "b/db"],
@@ -806,15 +761,11 @@ describe("expandSameRepoWaitDeps", () => {
       deps,
     );
 
-    // b's dep moves ahead of b/api only — a and c keep their positions.
     expect(res.ordered).toEqual(["a/svc", "b/localstack", "b/api", "c/svc"]);
     expect(res.added).toEqual([]);
   });
 
   it("reorders a dep the caller listed AFTER its dependent (added is empty)", async () => {
-    // The helper both ADDS and REORDERS. When every failing dep is already in
-    // the explicit list, `added` is empty but the reorder is still the thing
-    // that prevents the deadlock — a caller that gates on `added` drops it.
     const { deps } = harness({
       waitDeps: { "a/api": ["a/localstack"] },
       failing: ["a/localstack"],
@@ -834,7 +785,6 @@ describe("expandSameRepoWaitDeps", () => {
 
     await expandSameRepoWaitDeps(["a/x"], deps);
 
-    // a/y probed once; a/x is in-stack, so it must not cost a live check.
     expect(healthChecked).toEqual(["a/y"]);
   });
 

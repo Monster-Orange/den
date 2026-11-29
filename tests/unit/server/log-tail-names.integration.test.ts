@@ -1,10 +1,3 @@
-/**
- * The live log route (/api/service/taillog) takes only catalog-shaped repo
- * and service names, as the history and search routes do, and starts its
- * tail with an argument list, never a command line. Against the real server
- * in a throwaway distribution (helpers/error-frame-server.ts). A name that
- * isn't one is refused with 400 before anything runs or any folder is made.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as http from "http";
@@ -46,7 +39,6 @@ function get(
       `${s!.base}/api/service/taillog?${new URLSearchParams(query)}`,
       {
         agent: false,
-        // 0.4.71: a log route runs a command: the CLI's token.
         headers: denAuth(path.join(s!.tmp, "den-home")),
       },
       (res) => {

@@ -1,11 +1,3 @@
-/**
- * The page's Close for a shell: POST /api/sessions/<id>/close stops a
- * plain session the way closing a terminal does (HUP, then KILL after
- * sessions.close_grace_seconds) and forgets it, so closing tabs never
- * fills sessions.max_concurrent. An agent's session is refused (Stop is
- * its way); an agent's token is refused. The demo distribution,
- * the scripted PTY. Invented names only.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { denAuth } from "./helpers/den-auth.js";
 import {

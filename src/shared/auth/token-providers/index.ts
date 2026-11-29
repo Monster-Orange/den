@@ -1,16 +1,3 @@
-/**
- * Token-provider strategy — how Den mints a bearer token for a test user.
- *
- * Selected per environment by `auth.provider` in config/environments/<env>.json:
- *
- *   auth0      Resource Owner Password grant against an Auth0 tenant
- *   cognito    AWS Cognito InitiateAuth (USER_PASSWORD_AUTH) over HTTPS — no SDK
- *   local-jwt  self-signed HS256 token for local stacks that trust a shared secret
- *   none       environment has no auth; minting throws
- *
- * When `auth` is omitted, an `auth0` block implies "auth0", else "none".
- * Adding a provider = implement TokenProvider and register it in PROVIDERS.
- */
 import jwt from "jsonwebtoken";
 import { envSelector } from "../../environment/env-selector.js";
 import { getSecretsProvider } from "../../secrets/index.js";
@@ -115,8 +102,6 @@ const localJwtProvider: TokenProvider = {
     const l = cfg.auth?.localJwt;
     if (!l) throw new Error(`auth.localJwt is not set for ${cfg.name}`);
     const env = o.env ?? process.env;
-    // An explicit key the environment file names: not a default ref, so it
-    // resolves as it always has (env first, then the selected backend).
     const fromEnv = env[l.secretKey];
     const backend = fromEnv ? null : getSecretsProvider();
     const secret =
@@ -136,7 +121,6 @@ const localJwtProvider: TokenProvider = {
     const claims = { email: username, ...l.claims };
     const accessToken = jwt.sign(claims, secret, {
       algorithm: "HS256",
-      // A configured `sub` claim (e.g. a user id) wins over the username.
       ...("sub" in claims ? {} : { subject: username }),
       expiresIn: ttl,
       ...(l.issuer ? { issuer: l.issuer } : {}),
@@ -169,7 +153,6 @@ export function getTokenProvider(name: AuthProviderName): TokenProvider {
   return p;
 }
 
-/** Mint a token for `env` with whatever provider that environment configures. */
 export async function mintAccessToken(
   env: Environment,
   username: string,

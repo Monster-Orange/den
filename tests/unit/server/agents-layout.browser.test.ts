@@ -1,31 +1,3 @@
-/**
- * The Agents tab's layouts (AG-4b, AG spec "AG-4b: Agents tab layout") in
- * a real browser, with four agents running:
- *
- *   - the page fills the window: the list and the panes end 14px above the
- *     runs dock at 1440x900 and 1440x1300, in every layout, with the dock
- *     shut or open (no 100vh guess);
- *   - Focus (the default), Tabs and Tile, from the page header's switch,
- *     ⌃⇧1 / ⌃⇧2 / ⌃⇧3 (never ⌘1-3 or Ctrl+1-3: the browser's tabs) or ⌘K
- *     "Layout: …"; inside a terminal the keys never reach the agent; the
- *     URL says it (&layout=), and it is saved for the person (POST
- *     /api/settings agents_layout), so a reload keeps it;
- *   - Focus: a click replaces the pane, Shift-click adds one alongside;
- *     Tabs: one pane under a tab strip, each tab the agent's name, then
- *     its persona and workspace, and a dot when it is waiting; Tile: a
- *     real grid, 1 full, 2 side by side, 3-4 as 2x2, never three columns;
- *   - double-click a tab to rename it: the name is the agent record's, and
- *     the list, the pane's bar and ⌘K show it; Esc keeps the old one; the
- *     id never changes;
- *   - at 390px Focus and Tile are Tabs;
- *   - every terminal fits its pane in every layout: xterm's screen inside
- *     the pane, less than a cell (and xterm's 14px scrollbar) to spare.
- *
- * The demo distribution (acme; north, south) with a session host in this
- * process and a scripted PTY (helpers/agents-page-server.ts): nothing
- * really runs. DEN_AGENTS_SHOTS=<dir> writes screenshots.
- * Needs Playwright's chromium; DEN_SKIP_BROWSER_TESTS=1 skips it.
- */
 import {
   afterAll,
   afterEach,
@@ -57,7 +29,6 @@ let latest = "";
 const SHOTS = process.env.DEN_AGENTS_SHOTS;
 const errors: string[] = [];
 
-/** The four agents: id, persona, workspace. */
 const AGENTS = [
   ["planner", "planner", "north"],
   ["reviewer", "reviewer", "north"],
@@ -68,14 +39,12 @@ const sid: Record<string, string> = {};
 
 beforeAll(async () => {
   try {
-    // DEN_HELPERS_BROWSER=webkit|firefox runs it there (Safari too).
     const pw = await import("playwright");
     const engine = (
       ["firefox", "webkit"].includes(process.env.DEN_HELPERS_BROWSER ?? "")
         ? process.env.DEN_HELPERS_BROWSER
         : "chromium"
     ) as "chromium" | "firefox" | "webkit";
-    // DEN_PW_WS: Den's own Playwright server instead of a local browser.
     browser = await launchBrowser(pw[engine]);
   } catch (err) {
     if (process.env.DEN_SKIP_BROWSER_TESTS === "1") return;
@@ -120,17 +89,10 @@ afterAll(async () => {
 });
 
 const skip = () => !browser;
-/** Agent `id`'s scripted PTY (what the page typed into it). #70: by start order, as all carry this process's pid. */
 const ptys: Record<string, AgentsPageServer["made"][number]> = {};
 const ptyOf = (id: string) => ptys[id];
 const all = () => AGENTS.map(([id]) => sid[id]).join(",");
 
-/**
- * Every page a test opened, closed after it whatever happened. A page
- * still open stays attached to the agents' sessions, so the next test's
- * panes count another viewer and follow that view's size (D54) instead
- * of fitting their boxes.
- */
 const contexts: BrowserContext[] = [];
 afterEach(async () => {
   for (const c of contexts.splice(0)) await c.close().catch(() => {});
@@ -151,7 +113,7 @@ async function page(
       for (const k of ["den-changelog-seen", "acme-changelog-seen"])
         localStorage.setItem(k, v);
     } catch {
-      /* none */
+      /* empty */
     }
   }, latest);
   const p = await ctx.newPage();
@@ -159,7 +121,6 @@ async function page(
   p.on("console", (m) => {
     if (m.type() === "error") errors.push(`${url}: console: ${m.text()}`);
   });
-  // The host knows nothing of approvals yet (AG-6a): one agent waits here.
   if (opts.waiting)
     await p.route("**/api/sessions", async (r) => {
       const res = await r.fetch();
@@ -172,7 +133,6 @@ async function page(
     });
   await p.goto(`${s!.base}${url}`);
   await p.waitForSelector("#agl:not([aria-busy]) .agr", { timeout: 20_000 });
-  // Issue 143: and the panes the address opens, all of them.
   await p.waitForSelector("#agr:not([aria-busy])", { timeout: 20_000 });
   return p;
 }
@@ -188,7 +148,6 @@ async function eventually(
   }
 }
 
-/** The panes on screen, in the page's order. */
 const shown = (p: Page) =>
   p.$$eval("#agr .pane", (ps) =>
     ps
@@ -210,15 +169,6 @@ const saved = async () =>
     }
   ).agents_layout;
 
-/**
- * Each pane on screen: its terminal fits it. xterm's screen sits inside
- * the pane, and what is left beside and below it is less than one cell
- * (beside: and the scrollbar xterm's fit leaves room for). The cell is
- * the one xterm drew with (its renderer's CSS cell, sub-pixel: the pane's
- * data-cell-w and data-cell-h), never the screen's size over its rows,
- * which rounds; the space is what xterm's fit reads (whole pixels, as
- * parseInt reads its computed size) of the .term's content box.
- */
 async function fits(p: Page): Promise<string[]> {
   return p.$$eval("#agr .pane", (ps) =>
     ps
@@ -235,7 +185,6 @@ async function fits(p: Page): Promise<string[]> {
         const cs = getComputedStyle(term);
         const tr = term.getBoundingClientRect();
         const px = (k: string) => parseFloat(cs.getPropertyValue(k)) || 0;
-        // The .term's content box, in CSS pixels (not clientWidth: it rounds).
         const w =
           tr.width -
           px("padding-left") -
@@ -259,11 +208,9 @@ async function fits(p: Page): Promise<string[]> {
           out.push(
             `${id}: the screen (${sr.width}x${sr.height}) is bigger than its box (${w}x${h})`,
           );
-        // xterm's fit leaves 14px for its scrollbar (addon-fit 0.11).
         const beside = Math.floor(w) - 14 - cols * cw;
         if (beside < 0 || beside >= cw)
           out.push(`${id}: ${beside}px beside it (a cell is ${cw})`);
-        // A whole cell left below is a missed row.
         const below = Math.floor(h) - rows * ch;
         if (below < 0 || below >= ch)
           out.push(`${id}: ${below}px below it (a cell is ${ch})`);
@@ -280,7 +227,6 @@ async function expectFits(p: Page): Promise<void> {
       h: (e as HTMLElement).dataset.cellH,
       dpr: devicePixelRatio,
     }));
-    // Measured: xterm's CSS cell on this machine.
     process.stdout.write(
       `AG-4b cell: ${c.w} x ${c.h} css px (devicePixelRatio ${c.dpr})\n`,
     );
@@ -293,7 +239,6 @@ async function expectFits(p: Page): Promise<void> {
   }
 }
 
-/** Each pane's terminal is up (its screen drawn). */
 async function termsUp(p: Page, n: number): Promise<void> {
   await p.waitForFunction(
     (k) =>
@@ -309,7 +254,6 @@ async function termsUp(p: Page, n: number): Promise<void> {
 
 const shot = async (p: Page, name: string) => {
   if (!SHOTS) return;
-  // Each pane in sight has drawn its scrollback ("<id> ready") first.
   await p
     .waitForFunction(
       () =>
@@ -368,13 +312,11 @@ describe("the Agents tab's layouts (AG-4b)", () => {
             rect(p, "#agl"),
             rect(p, "#agr"),
           ]);
-          // Measured, not eyeballed (getBoundingClientRect).
           process.stdout.write(
             `AG-4b fill 1440x${height} ${layout} dock ${dock}: dock top ${d.y}, list bottom ${l.b}, panes bottom ${r.b}\n`,
           );
           expect(d.y - l.b).toBeCloseTo(14, 0);
           expect(d.y - r.b).toBeCloseTo(14, 0);
-          // Every pane on screen fills the panes' box to its foot.
           for (const id of await shown(p)) {
             const pr = await rect(p, `.pane[data-id="${id}"]`);
             expect(pr.b).toBeLessThanOrEqual(r.b + 0.5);
@@ -382,7 +324,6 @@ describe("the Agents tab's layouts (AG-4b)", () => {
           await expectFits(p);
           await shot(p, `fill-1440x${height}-${layout}-dock-${dock}`);
         }
-        // Shut it again for the next layout (the dock is a saved pref).
         const shutSaved = p.waitForResponse(
           (r) =>
             r.request().method() === "POST" &&
@@ -392,7 +333,6 @@ describe("the Agents tab's layouts (AG-4b)", () => {
         );
         await p.click('.den-dock [data-act="dock"]');
         await shutSaved;
-        // The window resized: the panes follow, and each terminal fits.
         await p.setViewportSize({ width: 1180, height: height - 120 });
         await eventually(async () => {
           const [d, r] = await Promise.all([
@@ -419,8 +359,6 @@ describe("the Agents tab's layouts (AG-4b)", () => {
     contexts.push(ctx);
     await signIn(ctx, s!.stateDir, s!.base);
     const p = await ctx.newPage();
-    // A slow terminal module (a loaded machine): the panes after the first
-    // wait for it, so start-up takes a while.
     let release = () => {};
     const held = new Promise<void>((z) => (release = z));
     await p.route("**/vendor/xterm.mjs*", async (r) => {
@@ -465,7 +403,6 @@ describe("the Agents tab's layouts (AG-4b)", () => {
     expect(
       await seg.locator("button").evaluateAll((bs) => bs.map((b) => b.title)),
     ).toEqual(["Focus (⌃⇧1)", "Tabs (⌃⇧2)", "Tile (⌃⇧3)"]);
-    // Focus shows one: the last opened.
     expect(await shown(p)).toEqual([sid.scout]);
 
     await seg.getByRole("button", { name: "Tile" }).click();
@@ -476,7 +413,6 @@ describe("the Agents tab's layouts (AG-4b)", () => {
     await termsUp(p, 4);
     await expectFits(p);
 
-    // ⌘2 and Ctrl+2 are the browser's (its tabs): the page leaves them.
     await p.keyboard.press("Meta+2");
     await p.keyboard.press("Control+2");
     expect(await layoutOf(p)).toBe("tile");
@@ -487,8 +423,6 @@ describe("the Agents tab's layouts (AG-4b)", () => {
     expect(await shown(p)).toEqual([sid.scout]);
     await expectFits(p);
 
-    // The keys work with a terminal focused too, and the agent never
-    // sees them.
     await p.click(`.pane[data-id="${sid.scout}"] .term`);
     const pty = ptyOf("scout");
     const wrote = pty.writes.length;
@@ -500,7 +434,6 @@ describe("the Agents tab's layouts (AG-4b)", () => {
     await new Promise((r) => setTimeout(r, 300));
     expect(pty.writes.slice(wrote).map((b) => b.toString())).toEqual([]);
 
-    // ⌘K: "Layout: Tile".
     await p.click("#den-search");
     await p.fill("#den-pal-q", "layout");
     await p.waitForSelector('#den-pal-list li[role="option"]');
@@ -516,19 +449,16 @@ describe("the Agents tab's layouts (AG-4b)", () => {
     await eventually(async () => (await layoutOf(p)) === "tile");
     await eventually(async () => (await saved()) === "tile");
 
-    // Saved for the person: a page with no &layout= opens in it.
     await p.keyboard.press("Control+Shift+Digit2");
     await eventually(async () => (await saved()) === "tabs");
     await p.goto(`${s!.base}/agents?open=${sid.planner}`);
     await p.waitForSelector("#agl:not([aria-busy]) .agr");
     expect(await layoutOf(p)).toBe("tabs");
     expect(urlLayout(p)).toBe("tabs");
-    // A link's &layout= wins for that page, and saves nothing.
     await p.goto(`${s!.base}/agents?open=${sid.planner}&layout=tile`);
     await p.waitForSelector("#agl:not([aria-busy]) .agr");
     expect(await layoutOf(p)).toBe("tile");
     expect(await saved()).toBe("tabs");
-    // The hint under the list says how this layout works.
     expect(await p.textContent("#agl-hint")).toContain("up to 4");
     await s!.settings({ agents_layout: null });
     await p.context().close();
@@ -608,18 +538,15 @@ describe("the Agents tab's layouts (AG-4b)", () => {
     );
     expect(await tab(sid.builder).locator(".den-dot.warn").count()).toBe(1);
     expect(await tab(sid.scout).locator(".den-dot.warn").count()).toBe(0);
-    // A tab shows its pane; the others stay attached, out of sight.
     await tab(sid.reviewer).click();
     await eventually(async () => (await shown(p)).join() === sid.reviewer);
     await expectFits(p);
     expect(await tab(sid.reviewer).getAttribute("aria-selected")).toBe("true");
-    // Its × closes it (the session keeps running).
     await p
       .locator(`#agr .agtab-w[data-id="${sid.builder}"] [data-act="close"]`)
       .click();
     expect(await tabs.count()).toBe(2);
     await shot(p, "tabs-waiting");
-    // Issue 297: × is the pointer's; the keyboard's is Delete on the tab.
     const x = p.locator(
       `#agr .agtab-w[data-id="${sid.scout}"] [data-act="close"]`,
     );
@@ -673,7 +600,6 @@ describe("the Agents tab's layouts (AG-4b)", () => {
     expect(
       (await p.textContent(`.pane[data-id="${sid.scout}"] .bar2 b`))?.trim(),
     ).toBe("Night watch");
-    // ⌘K names it too.
     await p.click("#den-search");
     await p.fill("#den-pal-q", "night watch");
     await p.waitForSelector('#den-pal-list li[role="option"]');
@@ -684,11 +610,9 @@ describe("the Agents tab's layouts (AG-4b)", () => {
         .textContent(),
     ).toBe("Agents › south / Night watch");
     await p.keyboard.press("Escape");
-    // The input takes no more than a name may be (40).
     await tab.dblclick();
     await input.fill("x".repeat(60));
     expect((await input.inputValue()).length).toBe(40);
-    // Cleared: back to its id.
     await input.fill("");
     await input.press("Enter");
     await eventually(
@@ -718,7 +642,6 @@ describe("the Agents tab's layouts (AG-4b)", () => {
       await termsUp(p, 1);
       expect(await layoutOf(p)).toBe("tabs");
       expect(await p.locator('#agr [role="tab"]').count()).toBe(4);
-      // The switch still says the person's choice.
       expect(
         await p
           .locator('.ph [data-layouts] button[aria-pressed="true"]')
@@ -742,9 +665,6 @@ describe("the Agents tab's layouts (AG-4b)", () => {
 
   it("0.4.44: the list, the bar and the input all name the tab in front", async () => {
     if (skip()) return;
-    // All active, a north and a south agent's tab open: a message once went
-    // to the tab in front while the list marked another project's agent.
-    // (#80: a project's own view no longer holds another project's tab.)
     const p = await page(
       `/agents?layout=tabs&open=${sid.planner},${sid.builder}`,
     );
@@ -753,7 +673,6 @@ describe("the Agents tab's layouts (AG-4b)", () => {
       tab: await p
         .locator('#agr [role="tab"][aria-selected="true"]')
         .getAttribute("data-id"),
-      // The list's mark: one row, the tab in front's.
       marked: await p.$$eval('#agl .agr[aria-current="true"]', (rs) =>
         rs.map((r) => (r as HTMLElement).dataset.id),
       ),
@@ -780,11 +699,9 @@ describe("the Agents tab's layouts (AG-4b)", () => {
       expect(f.bar).toMatch(new RegExp(`^${id} · ${ws}( · |$)`));
       expect(f.to).toBe(`To ${id} · ${ws}`);
     }
-    // A row's click brings its tab to the front, and the mark with it.
     await p.click(`#agl .agr[data-id="${sid.planner}"]`);
     await eventually(async () => (await front()).tab === sid.planner);
     expect((await front()).marked).toEqual([sid.planner]);
-    // The input's line has the project's colour, a different one per project.
     const hue = (id: string) =>
       p.$eval(
         `#agr .pane[data-id="${sid[id]}"] .agto`,
@@ -794,8 +711,6 @@ describe("the Agents tab's layouts (AG-4b)", () => {
     await p.context().close();
   }, 60_000);
 
-  // Review shots only (DEN_AGENTS_SHOTS): the tab in front, each in turn,
-  // at 1440 and 390 px, light and dark, in en and ja.
   it("0.4.44: review shots of the tab in front (DEN_AGENTS_SHOTS only)", async () => {
     if (skip() || !SHOTS) return;
     try {
@@ -803,7 +718,6 @@ describe("the Agents tab's layouts (AG-4b)", () => {
         expect(
           await s!.settings({ language: lang === "en" ? null : lang }),
         ).toBe(200);
-        // es once, at 390 in light: the longest words, on a phone.
         for (const scheme of lang === "es"
           ? (["light"] as const)
           : (["light", "dark"] as const))
@@ -820,7 +734,7 @@ describe("the Agents tab's layouts (AG-4b)", () => {
                 for (const k of ["den-changelog-seen", "acme-changelog-seen"])
                   localStorage.setItem(k, v);
               } catch {
-                /* none */
+                /* empty */
               }
             }, latest);
             const p = await ctx.newPage();
@@ -838,7 +752,6 @@ describe("the Agents tab's layouts (AG-4b)", () => {
               );
               await shot(p, `front-${id}-${width}-${scheme}-${lang}`);
               if (width < 400) {
-                // Narrow: the tabs, the bar and the To line, scrolled into sight.
                 await p.evaluate(() => {
                   const to = [
                     ...document.querySelectorAll("#agr .pane .agto"),
@@ -911,8 +824,6 @@ describe("the Agents tab's layouts (AG-4b)", () => {
     expect(wide).toMatchObject({ project: "south", whole: true, beside: true });
   }, 90_000);
 
-  // Issue 170 (a phone, 390 px): the runs dock covered the pane's To line
-  // (the pane ran on under it), and tags cut the project's name.
   it("issue 170: at 390x844 the runs dock never covers the To line and tags never cut the project's name", async () => {
     if (skip()) return;
     await s!.settings({ agents_layout: null, shell: { dock: null } });
@@ -927,17 +838,13 @@ describe("the Agents tab's layouts (AG-4b)", () => {
         for (const k of ["den-changelog-seen", "acme-changelog-seen"])
           localStorage.setItem(k, v);
       } catch {
-        /* none */
+        /* empty */
       }
     }, latest);
     const p = await ctx.newPage();
     p.on("pageerror", (e) => errors.push(`issue 170: ${e.message}`));
-    // Every tag the bar can carry, on every agent.
     let tagged: string | null = null;
     await ctx.route(/\/api\/sessions(\?|$)/, async (r) => {
-      // The page polls the list. A forward can fail under load (a CI
-      // shard saw "read ECONNRESET"): answer with the last tagged list,
-      // or let the server answer the first one itself. Never throw here.
       let res;
       try {
         res = await r.fetch();
@@ -1009,7 +916,6 @@ describe("the Agents tab's layouts (AG-4b)", () => {
       expect(m.to.t).toBeGreaterThanOrEqual(0);
       expect(m.hit).toBe(0);
       expect(m.cut).toBeLessThanOrEqual(0);
-      // Whole inside its box and the pane: nothing clips it.
       expect(m.name.r).toBeLessThanOrEqual(m.where.r + 0.5);
       expect(m.name.r).toBeLessThanOrEqual(m.paneBox.r + 0.5);
       expect(m.side).toBeLessThanOrEqual(0);
@@ -1020,14 +926,9 @@ describe("the Agents tab's layouts (AG-4b)", () => {
         c.scrollTop = c.scrollHeight;
         window.scrollTo(0, document.documentElement.scrollHeight);
       });
-    // The dock shut (its bar): the pane ends above it, no scrolling.
     await check("shut");
-    // Scrolled to the bottom: still above it.
     await toBottom();
     await check("scrolled");
-    // The dock open (half the window at most): scrolled to the bottom,
-    // the pane still ends above it.
-    // Opening it saves the choice; the next page to load starts with it.
     const saved = p.waitForResponse(
       (r) =>
         r.url().endsWith("/api/settings") && r.request().method() === "POST",
@@ -1037,9 +938,6 @@ describe("the Agents tab's layouts (AG-4b)", () => {
     await saved;
     await toBottom();
     await check("dock open, scrolled");
-    // The dock left open (a saved choice) and the page loaded again, not
-    // scrolled: what a person sees first (a dogfood gate on 0.4.49-dev.1).
-    // A second tab, as a person opening Agents again.
     const p2 = await ctx.newPage();
     p2.on("pageerror", (e) => errors.push(`issue 170: ${e.message}`));
     await p2.goto(`${s!.base}/agents?layout=tabs&open=${all()}`);
@@ -1055,9 +953,6 @@ describe("the Agents tab's layouts (AG-4b)", () => {
     await s!.settings({ shell: { dock: null } });
   }, 60_000);
 
-  // Issue 194 (a phone, 390x844): with the runs dock open, the "server
-  // isn't responding" banner pushed the page down about 59px, and the
-  // pane's To line sat under the dock until the banner went.
   it("issue 194: at 390x844 with the dock open, the server-down banner never pushes the To line under the dock", async () => {
     if (skip()) return;
     await s!.settings({ agents_layout: null, shell: { dock: true } });
@@ -1072,7 +967,7 @@ describe("the Agents tab's layouts (AG-4b)", () => {
         for (const k of ["den-changelog-seen", "acme-changelog-seen"])
           localStorage.setItem(k, v);
       } catch {
-        /* none */
+        /* empty */
       }
     }, latest);
     const p = await ctx.newPage();
@@ -1085,7 +980,6 @@ describe("the Agents tab's layouts (AG-4b)", () => {
     if (!(await p.$("#den-dock-out")))
       await p.click('#den-dock [data-act="dock"]');
     await p.waitForSelector("#den-dock-out");
-    // Den's server stops answering: every call fails as a network error.
     await ctx.route(/\/api\//, (r) => r.abort("connectionrefused"));
     await p.evaluate(() => fetch("/api/server-info").catch(() => undefined));
     await p.waitForSelector('#den-banners:not([hidden]) [data-banner="net"]');
@@ -1123,7 +1017,6 @@ describe("the Agents tab's layouts (AG-4b)", () => {
       rect(p, "#den-content"),
     ]);
     expect(d.b).toBeCloseTo(900, 0);
-    // Under the content column, beside the rail, its full width.
     expect(d.x).toBeCloseTo(c.x, 0);
     expect(d.x + d.w).toBeCloseTo(1440, 0);
     expect(d.y - r.b).toBeCloseTo(14, 0);

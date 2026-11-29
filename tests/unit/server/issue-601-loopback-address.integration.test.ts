@@ -1,20 +1,3 @@
-/**
- * Issue 601 clause 2, on a real server, with an address only this machine
- * opens (an https edge name under `.localhost`, as an install made before
- * issue 666 kept it, with no alias to take in its place).
- *
- * Once that address is proven, a browser on this machine that opens the
- * loopback sign-in page is sent there: a 303 to the same path, no cookie.
- * Never a bare 401 page. Issue 666 stays true: the address is never sent
- * to a device that isn't this machine, and a request on the address
- * itself is answered there (no loop).
- *
- * Subject (issue 708): src/ui/server/named-address.ts, src/ui/server/index.ts.
- *
- * The edge is modelled with its headers (helpers/edge-proof.ts): the
- * edge's proven https request for the address is what proves it. No code,
- * cookie or token is printed.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import type { ChildProcess } from "child_process";
 import * as fs from "fs";
@@ -34,7 +17,6 @@ import { EDGE_PROOF, writeTestEdgeProof } from "./helpers/edge-proof.js";
 
 const ENGINE = path.resolve(__dirname, "../../..");
 const TSX = path.join(ENGINE, "node_modules", ".bin", "tsx");
-/** An address only this machine opens. */
 const LOOP_NAMED = "den.acme.localhost";
 const EDGE = {
   ...EDGE_PROOF,
@@ -165,11 +147,6 @@ afterAll(async () => {
 
 describe("issue 601 clause 2 with an address only this machine opens", () => {
   it("the address is proven: a sign-in on it holds a __Host- cookie", async () => {
-    // Issue 819: the install's first sign-in, with a link `web login`
-    // registered from the person's terminal (here: this process, on
-    // loopback, with the CLI's bearer). Opened through the edge (not this
-    // machine's own loopback) it asks for the code that terminal printed;
-    // that code signs in on the address.
     const secret = readWebSecret(stateDir)!;
     const c = mintLoginCode(secret);
     const k = checkLoginCode(c, secret);

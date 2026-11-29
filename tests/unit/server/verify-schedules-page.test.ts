@@ -1,15 +1,3 @@
-/**
- * Issue 214: the Schedules screen (S11), pure HTML from
- * GET /api/verify/schedules, in en's words; the approved mock's frames:
- *   1  the way in: a Schedules link beside the answer's heading
- *   2  the list, each state: allowed, no Allow needed, plan changed,
- *      Allow expiring
- *   3  Allow this schedule: the plan card, fixed to its modules, expiry shown
- *   4  the plan changed: what changed, and what was missed
- *   6  empty: no schedules, with the one-line snippet
- * State is never colour alone: a symbol plus a word. Schedules come from the
- * repo: the page shows and allows them, never edits them.
- */
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -141,7 +129,6 @@ const SV = {
 
 const rowOf = (html: string, id: string) => {
   const at = html.indexOf(`id="sch-${id}"`);
-  // A row holds lists of its own: it ends where the next row starts.
   const next = html.indexOf('<li class="vf-sch ', at);
   return html.slice(at, next < 0 ? undefined : next);
 };
@@ -172,7 +159,6 @@ describe("issue 214: Schedules (S11)", () => {
     expect(speed).toContain("Every day at 02:00");
     expect(speed).toContain("01:00 to 05:00");
     expect(speed).toMatch(/Allowed until /);
-    // Every state has a symbol and a word, not only the paused ones.
     expect(speed).toMatch(
       /<span class="vf-st vf-ok"><span class="vf-mk" aria-hidden="true">✓<\/span>[^<]+<\/span> Allowed until /,
     );
@@ -206,11 +192,9 @@ describe("issue 214: Schedules (S11)", () => {
     );
     expect(prod).toMatch(/data-sch-ask="production-smoke-3a4b5c6d"/);
     expect(prod).toMatch(/<span class="vf-mk" aria-hidden="true">◔<\/span>/);
-    // Never colour alone: a symbol and a word.
     expect(prod).toMatch(
       /<span class="vf-st [^"]*"><span class="vf-mk" aria-hidden="true">✕<\/span>failed<\/span>/,
     );
-    // From the repo: no add, edit or remove.
     expect(html).toContain("Schedules come from <code>schedule:</code>");
     expect(html).not.toMatch(/data-sch-(edit|add|remove)/);
   });
@@ -224,7 +208,6 @@ describe("issue 214: Schedules (S11)", () => {
     expect(card).toContain("<code>web/checkout</code>");
     expect(card).toContain("enforced by Den");
     expect(card).toContain("declared by the service");
-    // What it will touch: each module says whether it writes.
     expect(card).toMatch(
       /<code>web\/checkout<\/code>.*?data-part="touch">writes</s,
     );

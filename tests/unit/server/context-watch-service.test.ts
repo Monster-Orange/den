@@ -1,13 +1,3 @@
-/**
- * Issue 278, as the server runs it:
- *   1. a running agent whose automatic compactions loop rings the bell
- *      once per episode, with one log line naming it (and the likely
- *      cause, when its start's instruction check warned);
- *   3. with pause_after_loop on, it is among the agents Den doesn't type
- *      into (deliveries wait) until a person clears it; off, it never is.
- *
- * Temp dirs, invented names, synthetic compactions; nothing runs.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -98,7 +88,6 @@ function rigOf(
     notes,
     logs,
     deps,
-    /** An automatic compaction now (minutes from T0). */
     compact: (id: string, min: number, auto = true) => {
       now = T0 + min * 60_000;
       comp.set(id, [...(comp.get(id) ?? []), { at: now, auto }]);
@@ -130,7 +119,6 @@ describe("issue 278 clause 1: the compaction-loop bell", () => {
       active: true,
       count: 8,
     });
-    // Quiet, then a new loop: a second bell.
     r.at(60);
     checkCompactions(r.deps);
     for (const m of [61, 62, 63, 64]) {
@@ -192,7 +180,6 @@ describe("issue 278 clause 3: the optional pause", () => {
     expect(r.logs[0]).toContain("new deliveries wait until a person clears it");
     let paused = pausedAgents(r.stateDir, () => records, T0 + 10 * 60_000);
     expect(typingHeld(new Map(), [], paused).has("scout")).toBe(true);
-    // The loop ends: still held for its person.
     r.at(60);
     checkCompactions(r.deps);
     paused = pausedAgents(r.stateDir, () => records, T0 + 70 * 60_000);

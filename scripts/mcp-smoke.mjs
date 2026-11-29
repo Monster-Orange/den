@@ -1,13 +1,4 @@
 #!/usr/bin/env node
-/**
- * mcp-smoke: start `<bin> mcp`, send initialize then tools/list over stdio,
- * and check both answer with every stdout line a JSON-RPC message. The web
- * server need not run: neither request reaches it.
- *
- *   node scripts/mcp-smoke.mjs ./bin/acme
- *
- * Prints the tool names; exits non-zero on any failure.
- */
 import { spawn } from "node:child_process";
 
 const bin = process.argv[2];

@@ -1,58 +1,3 @@
-/**
- * FB (den#81): Report an issue, the server's side. Every report is filed
- * as the person on GitHub (their `gh`); Den ships no secret of its own and
- * files nothing by itself. Nothing is sent without the person's click
- * after a preview of exactly what will be posted.
- *
- *   GET    /api/report              destinations (each with its visibility
- *                                    on GitHub, issue 415), GitHub sign-in,
- *                                    the limit
- *   GET    /api/report/diagnostics  the server's sections, as exact text
- *   POST   /api/report/preview      {form, sections, redact, repo} → the
- *                                    exact title and body (redacted)
- *   POST   /api/report/send         a person's only. Over the hour's limit:
- *                                    429 (F7). Not signed in to GitHub: 409
- *                                    need github, nothing sent (F4), with
- *                                    the browser-tab path. The same title
- *                                    open: 409 duplicate (F5), unless
- *                                    `addTo` (a comment there) or `fileNew`
- *   GET    /api/report/drafts       Finish later's and agents' drafts
- *   POST   /api/report/drafts       save one (an agent's stays a draft)
- *   GET    /api/report/drafts/<id>  one, with its screenshot
- *   DELETE /api/report/drafts/<id>  a person discards one
- *   GET    /api/report/mine         My reports: the person's issues on the
- *                                    destinations, live from GitHub through
- *                                    their own gh (Den keeps no copy)
- *   POST   /api/report/github-send  no `gh`: the same send, through Den's
- *                                    GitHub App's device flow. The report is
- *                                    held here; the person's approval files
- *                                    it with that one token, then the token
- *                                    is dropped. GitHub refusing (the app
- *                                    not installed there, or no Issues:
- *                                    write) ends it refused: the page keeps
- *                                    the filled-in new-issue link
- *   GET    /api/report/github-send/<id>  that flow, for the page's poll
- *   GET    /api/report/shot-share?repo=  issue 403: whether a screenshot
- *                                    for that destination goes on to Hub
- *                                    ({ share, recipient }), for Review
- *   GET    /api/report/shots/<id>   issue 403: a filed report's kept
- *                                    screenshot (base64 PNG): the person
- *                                    (CLI token, or a signed-in browser
- *                                    with its approval key) or this
- *                                    install's own agent; 401 with no
- *                                    proof, 403 a project agent (shotReaderOf)
- *
- * Issue 403: a send (either way) may carry `shot`, the masked PNG as a
- * data URL, and `shareShot`. Nothing about it leaves until the issue (or
- * comment) is filed: then the PNG is kept here, keyed by the report id
- * (report-shots.ts), and, ticked and Hub-connected, sent to Hub
- * (report-shot-hub.ts), and the filed body's screenshot line is updated
- * to say so. The GitHub App's way does that after the person approved
- * and GitHub filed it. Hub saying no never stops the filing. The line
- * names the tool that reads it, never a URL, a path or Hub's recipient.
- *
- * `gh` runs through `deps.gh` (tests pass a fake: never the real one).
- */
 import type { FiledHit, FiledText } from "../../shared/filed-text-check.js";
 import * as http from "http";
 import * as os from "os";
@@ -94,12 +39,6 @@ export interface GhResult {
   stderr: string;
 }
 
-/**
- * Issue 565: who a report request comes from, as drafts are matched
- * (`agent:<id>`, the bare agent id): an agent's token gives its id; a
- * claim with no agent token (the fixture person, a header) is never the
- * person, so it is named by its client; null is the person.
- */
 export function reportAgentOf(
   principal: { actor: string } | null,
   actor: { client?: string; agent?: string } | null,
@@ -110,101 +49,47 @@ export function reportAgentOf(
 }
 
 export interface ReportRouteDeps {
-  /**
-   * Issue 1127: the listed-names check (shared/filed-text-check.ts) for the
-   * person's own text (the title and description) in its destination: the
-   * refusal (its hits and a plain line), or null to file it. The server
-   * checks public destinations and those whose visibility isn't known;
-   * none given, nothing is checked.
-   */
   wordsCheck?: (
     repo: string,
     texts: FiledText[],
   ) => Promise<{ error: string; hits: FiledHit[] } | null>;
-  /**
-   * Issue 1127: the sections Den adds (the page, the version…) with each
-   * listed name masked, so what Den writes never holds one and the person
-   * is never asked to rewrite it. None given: as they are.
-   */
   maskListed?: (text: string) => string;
   settings: () => FeedbackSettings;
   stateDir: () => string;
-  /** Runs `gh` with `args` (stdin: the body), as the person. */
   gh: (args: string[], stdin?: string) => Promise<GhResult>;
-  /** The names to redact (this install's hosts, orgs, projects, …). */
   names: () => RedactNames;
-  /** The server's diagnostics sections, as text. */
   diagnostics: () => Promise<Record<string, unknown>>;
-  /** The agent asking (its id), or null for a person. */
   agentOf: (req: http.IncomingMessage) => string | null;
-  /** Who counts for the hour's limit: the browser's session, or the CLI. */
   personOf: (req: http.IncomingMessage) => string;
   readBody: (req: http.IncomingMessage) => Promise<string>;
   sendJson: (res: http.ServerResponse, body: unknown, status?: number) => void;
   now?: () => number;
-  /** The device flows (Den's GitHub App), for a person with no `gh`. */
   flows?: {
     start(
       purpose: "report",
     ): Promise<FlowView | { error: "busy" | "no_client_id" }>;
     get(id: string, purpose: "report"): FlowView | null;
   };
-  /**
-   * Issue 403: Hub, for a report's screenshot (report-shot-hub.ts); absent,
-   * every screenshot stays here.
-   */
   shotHub?: Pick<ReportShotHub, "preflight" | "upload">;
-  /** Issue 403: the largest screenshot kept here (bytes; a Setting). */
   shotMaxBytes?: () => number;
-  /**
-   * Issue 403: whether this caller may read a kept screenshot
-   * (shotReaderOf with the request's guard). Absent: nobody may.
-   */
   shotReader?: (req: http.IncomingMessage) => ShotReader;
-  /**
-   * Issue 946: whether this filing comes from the fixture person's session
-   * (its kept screenshot is marked so). Absent: never.
-   */
   filedByFixture?: (req: http.IncomingMessage) => boolean;
-  /**
-   * Issue 415: GitHub's tokenless answer for a repo's visibility, the
-   * fallback when the person's `gh` can't say ("public" or null). None:
-   * not asked.
-   */
   publicRepo?: PublicLookup;
-  /**
-   * Issue 565: the activity trail's line for a filed report: who filed it
-   * (the person, or `agent:<id>` through the held `report`) and where.
-   */
   audit?: (e: {
     by: string;
     repo: string;
     url: string;
     added: boolean;
   }) => void;
-  /** An open issue with this title, read without a token (F5), or null. */
   searchOpen?: (
     repo: string,
     title: string,
   ) => Promise<{ number: number; url: string; title: string } | null>;
 }
 
-/** Who may read a kept screenshot (issue 403), or why not. */
 export type ShotReader =
-  /** fixture: the fixture person, who reads only what a fixture session filed (issue 946). */
   { ok: true; fixture?: true } | { ok: false; status: 401 | 403; who?: string };
 
-/**
- * Issue 403: whether this request may read a kept screenshot. The route is
- * readonly, so on loopback the guard lets an anonymous request through;
- * that is never the person here (a project agent can leave its token off,
- * and report ids are in public issues). The person proves it as approvals
- * ask: their command-line token, or a signed-in browser with its CSRF
- * token and approval key (approverAllowed, "read"). This install's own
- * agent reads with its token; a project agent's token gets 403. The
- * fixture person (a test install, issue 810) reads with its session and
- * CSRF token. Anything else: 401.
- */
 export function shotReaderOf(
   req: http.IncomingMessage,
   guard: GuardResult,
@@ -218,26 +103,17 @@ export function shotReaderOf(
   if (p?.kind === "person") return { ok: true };
   const browser = approverAllowed(req, guard, "read");
   if (browser.ok) return { ok: true };
-  // The fixture person (a test install's live checks, issue 810) never
-  // decides what waits for a person, but a read decides nothing: once its
-  // session and CSRF token are proven, it is the person who runs the install.
   if (browser.code === "fixture_cannot_approve")
     return { ok: true, fixture: true };
   return { ok: false, status: 401 };
 }
 
-/**
- * The label each kind is filed with: GitHub's default labels. A repo
- * without it gets the report without a label; Den only looks labels up
- * and never makes one in someone's repo.
- */
 const KIND_LABEL: Record<ReportKind, string> = {
   bug: "bug",
   idea: "enhancement",
   question: "question",
 };
 
-/** A report waiting for its person's approval in the device flow. */
 interface Held {
   repo: string;
   title: string;
@@ -246,26 +122,19 @@ interface Held {
   addTo: number | null;
   who: string;
   draftId?: string;
-  /** Issue 403: the screenshot, kept and sent only once it is filed. */
   shot?: PendingShot;
-  /** Issue 403: Hub, for that screenshot. */
   shotHub?: ReportRouteDeps["shotHub"];
   stateDir: string;
   maxPerHour: number;
   at: number;
 }
 const HELD = new Map<string, Held>();
-/** Longer than any device code lasts (GitHub's are 15 minutes). */
 const HELD_MS = 20 * 60_000;
 
 function sweepHeld(now: number): void {
   for (const [id, h] of HELD) if (now - h.at > HELD_MS) HELD.delete(id);
 }
 
-/**
- * The device flow's decision for a held report: file it as the person who
- * approved, with that flow's token (`ctx.api`), once.
- */
 export async function decideReport(
   ctx: {
     id: string;
@@ -283,7 +152,6 @@ export async function decideReport(
   const log = sentLog(h.stateDir);
   if (log.recent(h.who, now()) >= h.maxPerHour)
     return { refused: `at most ${h.maxPerHour} reports an hour` };
-  // A lookup only: GitHub makes a label that is sent but missing.
   const labelled =
     h.addTo === null &&
     (
@@ -310,8 +178,6 @@ export async function decideReport(
     };
   log.add(h.who, now());
   if (h.draftId) draftStore(h.stateDir).remove(h.draftId);
-  // Issue 403: filed, so now the screenshot: kept, then to Hub, then the
-  // filed body's line updated (the issue, or the comment, by its id).
   const shot = h.shot
     ? await afterFiling(
         h.shot,
@@ -343,38 +209,28 @@ export async function decideReport(
   };
 }
 
-/** Where a report's screenshot went (issue 403). */
 type ShotOutcome =
   | {
       where: "hub";
-      /** The report id (Den's). */
       report: string;
-      /** Hub's id, or null when Hub already held one for this report. */
       id: string | null;
       recipient: string | null;
     }
   | { where: "local"; id: string; why?: UploadWhy };
 
-/** A send's screenshot, waiting for its report to be filed. */
 interface PendingShot {
   id: string;
   png: Buffer;
   share: boolean;
-  /** Issue 946: filed by the fixture person's session. */
   byFixture: boolean;
 }
 
-/** The page's view of it: Hub's recipient, or why it stayed here. */
 function pageOutcome(o: ShotOutcome): Record<string, unknown> {
   return o.where === "hub"
     ? { where: "hub", recipient: o.recipient ?? "Den Hub" }
     : { where: "local", id: o.id, ...(o.why ? { why: o.why } : {}) };
 }
 
-/**
- * The issue body's screenshot line (issue 403): the tool, never a URL, a
- * path, or who Hub sends it to (that stays in Den's page and record).
- */
 export function shotLine(o: ShotOutcome): string {
   return o.where === "hub"
     ? o.id
@@ -383,17 +239,10 @@ export function shotLine(o: ShotOutcome): string {
     : `Screenshot: kept on the reporting install; its agent can read it with report_screenshot(${o.id})`;
 }
 
-/** Issue 957: the filed line when this send's screenshot wasn't kept. */
 export const NOT_KEPT_LINE = "Screenshot: not kept on the reporting install";
 
-/** Hub's id goes in a public issue: its own shape only. */
 const HUB_ID = /^[A-Za-z0-9_-]{1,64}$/;
 
-/**
- * Issue 403: a send's screenshot, checked before anything is filed: its
- * report id (the draft's, else a new one) and bytes. Nothing is kept or
- * sent yet. null when the send has none; a string when it isn't a PNG.
- */
 function pendingShot(
   b: Record<string, unknown>,
   maxBytes: number,
@@ -408,8 +257,6 @@ function pendingShot(
     typeof b.draftId === "string" && REPORT_ID.test(b.draftId)
       ? b.draftId
       : newReportId();
-  // Issue 957: a filing never replaces a kept screenshot of another kind of
-  // filer (the fixture person's, or anyone else's): nothing is filed.
   const kept = stateDir ? shotStore(stateDir).get(id) : null;
   if (kept && (kept.record.byFixture === true) !== byFixture)
     return {
@@ -419,17 +266,9 @@ function pendingShot(
   return { id, png, share: b.shareShot === true, byFixture };
 }
 
-/** The line a body is filed with: kept here (true once it is filed). */
 const filedLine = (p: PendingShot | null) =>
   p ? `\n\n${shotLine({ where: "local", id: p.id })}` : "";
 
-/**
- * Issue 403: after the issue (or comment) exists. Kept here always; ticked
- * and Hub-connected, sent to Hub; when Hub has it, `update` rewrites the
- * filed body's line (given the new line block). Hub saying no is an
- * outcome, not a failure. "conflict" means Hub already holds this
- * report's screenshot: Hub's, never "stayed here".
- */
 async function afterFiling(
   p: PendingShot,
   repo: string,
@@ -439,13 +278,8 @@ async function afterFiling(
   update: (line: string) => Promise<void>,
 ): Promise<ShotOutcome | null> {
   const store = shotStore(stateDir);
-  // Issue 957: checked again here, at the save. A held filing saves only
-  // after the person's approval, and another kind of filer may have kept
-  // a screenshot under this id meanwhile: that one stays, nothing kept.
   const kept = store.get(p.id);
   if (kept && (kept.record.byFixture === true) !== p.byFixture) {
-    // The filed line named this id: it says now that none was kept, so no
-    // filed issue names an id that holds another filer's screenshot.
     await update(`\n\n${NOT_KEPT_LINE}`).catch(() => undefined);
     return null;
   }
@@ -484,22 +318,17 @@ async function afterFiling(
   return o;
 }
 
-/** GET /api/report/github-send/<id>. */
 const FLOW_PATH = /^\/api\/report\/github-send\/([A-Za-z0-9_-]{16,64})$/;
-/** GET /api/report/shots/<id> (issue 403). */
 const SHOT_PATH = /^\/api\/report\/shots\/([a-f0-9]{16})$/;
-/** GET and DELETE /api/report/drafts/<id>. */
 const DRAFT_PATH = /^\/api\/report\/drafts\/([a-f0-9]{16})$/;
 
 const KINDS: readonly ReportKind[] = ["bug", "idea", "question"];
 
-/** What the client sends for a preview or a send. */
 export interface Draftish {
   kind?: unknown;
   title?: unknown;
   description?: unknown;
   sections?: unknown;
-  /** The browser's own sections (Browser, Page), as text. */
   client?: unknown;
   redact?: unknown;
   repo?: unknown;
@@ -523,9 +352,7 @@ function formOf(b: Draftish): ReportForm | string {
   return { kind, title: b.title, description, sections };
 }
 
-/** The browser-tab path: a new-issue page with the text filled in. */
 export function newIssueUrl(repo: string, title: string, body: string): string {
-  // GitHub refuses very long URLs: the body is cut, and says so.
   const max = 6000;
   const cut =
     body.length > max
@@ -534,7 +361,6 @@ export function newIssueUrl(repo: string, title: string, body: string): string {
   return `https://github.com/${repo}/issues/new?title=${encodeURIComponent(title)}&body=${encodeURIComponent(cut)}`;
 }
 
-/** The exact title and body that would be posted. */
 export async function compose(
   b: Draftish,
   d: ReportRouteDeps,
@@ -544,7 +370,6 @@ export async function compose(
       body: string;
       repo: string;
       label: string;
-      /** Issue 1127: the person's own text, redacted as filed. */
       own: FiledText[];
     }
   | string
@@ -562,7 +387,6 @@ export async function compose(
   const diag: Record<string, unknown> = { ...server };
   for (const [k, v] of Object.entries(client))
     if (typeof v === "string") diag[k] = v.slice(0, 20_000);
-  // Issue 1127: Den's sections never carry a listed name.
   const mask = d.maskListed;
   if (mask)
     for (const [k, v] of Object.entries(diag)) diag[k] = maskDeep(v, mask);
@@ -583,7 +407,6 @@ export async function compose(
   };
 }
 
-/** Issue 1127: every string inside `v` (objects, lists) through `mask`. */
 function maskDeep(v: unknown, mask: (s: string) => string): unknown {
   if (typeof v === "string") return mask(v);
   if (Array.isArray(v)) return v.map((x) => maskDeep(x, mask));
@@ -594,11 +417,6 @@ function maskDeep(v: unknown, mask: (s: string) => string): unknown {
   return v;
 }
 
-/**
- * Issue 1127: the listed-names refusal for a composed report: 400 with
- * code "words", the hits (the page says them in the person's language)
- * and a plain line (for den report and the tool); or null to go on.
- */
 async function wordsRefusal(
   d: ReportRouteDeps,
   c: { repo: string; own: FiledText[] },
@@ -611,7 +429,6 @@ async function wordsRefusal(
   };
 }
 
-/** Whether `gh` is signed in to GitHub (`gh auth status`). */
 async function ghSignedIn(d: ReportRouteDeps): Promise<boolean> {
   try {
     return (
@@ -622,16 +439,8 @@ async function ghSignedIn(d: ReportRouteDeps): Promise<boolean> {
   }
 }
 
-/** A destination's visibility as the form shows it (issue 415). */
 export type DestinationVisibility = RepoVisibility | "unknown";
 
-/**
- * Issue 415: each destination's visibility, so the form says who can see
- * it: the person's `gh` first, GitHub's tokenless answer after. Still not
- * known: "unknown", never "public" (the form then says not known, with the
- * caution). The wait is short and bounded. Issue 565: `den report` and the
- * agents' `report` show the same list and labels.
- */
 export async function reportDestinations(d: ReportRouteDeps): Promise<{
   signedIn: boolean;
   repos: { repo: string; visibility: DestinationVisibility }[];
@@ -658,32 +467,22 @@ export async function reportDestinations(d: ReportRouteDeps): Promise<{
   };
 }
 
-/** What a send answers: the route's status and body. */
 export interface FiledReport {
   status: number;
   body: Record<string, unknown>;
 }
 
-/**
- * The send, as the person on GitHub (their `gh`): the page's Send and the
- * command line's (POST /api/report/send), and issue 565's held `report`
- * once the person (or the approval policy) allowed it. `who` counts for
- * the hour's limit; `by` is who filed it, for the audit.
- */
 export async function fileReport(
   d: ReportRouteDeps,
   b: Draftish & Record<string, unknown>,
   who: string,
   by: string,
-  // Issue 946: filed by the fixture person's session (its kept screenshot
-  // is marked so, and only such a one is the fixture person's to read).
   opts: { byFixture?: boolean } = {},
 ): Promise<FiledReport> {
   const now = d.now ?? Date.now;
   const c = await compose(b, d);
   if (typeof c === "string")
     return { status: 400, body: { ok: false, error: c } };
-  // Issue 1127: listed names, before anything is counted or sent.
   const words = await wordsRefusal(d, c);
   if (words) return words;
   const s = d.settings();
@@ -753,20 +552,17 @@ export async function fileReport(
       body: {
         ok: false,
         error: `GitHub refused it: ${(r.stderr || r.stdout).trim().split("\n")[0] || `gh exited ${r.code}`}`,
-        // Nothing was kept or sent: the tab's issue has no screenshot line.
         newIssueUrl: newIssueUrl(c.repo, c.title, c.body),
       },
     };
   log.add(who, now());
   if (typeof b.draftId === "string") draftStore(d.stateDir()).remove(b.draftId);
   const url = r.stdout.trim().split("\n").pop() ?? "";
-  // Issue 565: who filed it and where it went, in the activity trail.
   try {
     d.audit?.({ by, repo: c.repo, url, added: addTo !== null });
   } catch {
-    /* the trail is best effort: the issue is filed */
+    /* empty */
   }
-  // Issue 403: filed, so now the screenshot (kept, to Hub, line updated).
   const shot = pending
     ? await afterFiling(
         pending,
@@ -809,7 +605,6 @@ export async function fileReport(
   };
 }
 
-/** My reports' one search: the person's issues, each with its last reply. */
 const MINE_QUERY =
   "query($q:String!,$n:Int!){viewer{login} search(query:$q,type:ISSUE,first:$n){nodes{... on Issue{number title url state updatedAt repository{nameWithOwner} comments(last:1){totalCount nodes{bodyText createdAt author{login}}}}}}}";
 
@@ -824,7 +619,6 @@ export interface MyReport {
   lastReply?: { text: string; at: string; by: string };
 }
 
-/** GitHub's search answer as My reports rows; anything else is left out. */
 export function myReportsOf(raw: unknown): MyReport[] {
   const nodes = (raw as { data?: { search?: { nodes?: unknown[] } } } | null)
     ?.data?.search?.nodes;
@@ -866,7 +660,6 @@ export function myReportsOf(raw: unknown): MyReport[] {
   return out;
 }
 
-/** Whether `repo` has `label` (read only: a missing one is never made). */
 async function hasLabel(
   d: ReportRouteDeps,
   repo: string,
@@ -882,7 +675,6 @@ async function hasLabel(
   }
 }
 
-/** An open issue on `repo` with exactly this title, if there is one. */
 async function sameTitle(
   d: ReportRouteDeps,
   repo: string,
@@ -989,8 +781,6 @@ export function handleReportRoutes(
           403,
         );
       const b = await json();
-      // Issue 565: one send for the page, the command line and the held
-      // `report` an agent asks for.
       const r = await fileReport(d, b, d.personOf(req), "person", {
         byFixture: d.filedByFixture?.(req) === true,
       });
@@ -1010,12 +800,9 @@ export function handleReportRoutes(
       const c = await compose(b, d);
       if (typeof c === "string")
         return d.sendJson(res, { ok: false, error: c }, 400);
-      // Issue 1127: listed names, as the send through `gh` checks them.
       const words = await wordsRefusal(d, c);
       if (words) return d.sendJson(res, words.body, words.status);
       const link = newIssueUrl(c.repo, c.title, c.body);
-      // Issue 403: held with the report; nothing kept or sent before the
-      // person approves and GitHub files it (decideReport).
       const pending = pendingShot(
         b,
         d.shotMaxBytes?.() ?? MAX_KEPT_BYTES,
@@ -1128,8 +915,6 @@ export function handleReportRoutes(
           who.status,
         );
       const kept = shotStore(d.stateDir()).get(sm[1]!);
-      // Issue 946: the fixture person sees only what a fixture session
-      // filed; anything else answers as if none were kept.
       const got = kept && (!who.fixture || kept.record.byFixture) ? kept : null;
       if (!got)
         return d.sendJson(
@@ -1154,7 +939,6 @@ export function handleReportRoutes(
 
   if (pathname === "/api/report/drafts" && req.method === "GET")
     return run(async () => {
-      // The list leaves screenshots out: one is read when it is opened.
       const drafts = draftStore(d.stateDir())
         .list()
         .map(({ shot, ...rest }) => (shot ? { ...rest, hasShot: true } : rest));
@@ -1200,9 +984,8 @@ export function handleReportRoutes(
       try {
         raw = JSON.parse(r.stdout);
       } catch {
-        /* not JSON: none */
+        /* empty */
       }
-      // `me`: the person's login, so their own replies aren't new ones.
       const me = (raw as { data?: { viewer?: { login?: unknown } } } | null)
         ?.data?.viewer?.login;
       d.sendJson(res, {
@@ -1234,7 +1017,6 @@ export function handleReportRoutes(
         title: form.title,
         description: form.description,
         sections: form.sections,
-        // An agent's draft is always scrubbed: it can't turn that off.
         redact: agent ? true : b.redact !== false,
         ...(typeof b.repo === "string" ? { repo: b.repo } : {}),
         ...(shot ? { shot } : {}),
@@ -1274,7 +1056,6 @@ export function handleReportRoutes(
   return false;
 }
 
-/** The machine's section: what it runs on, never who or where. */
 export function machineSection(): string {
   return [
     `os: ${os.type()} ${os.release()} (${os.platform()}/${os.arch()})`,
@@ -1284,10 +1065,6 @@ export function machineSection(): string {
   ].join("\n");
 }
 
-/**
- * The real `gh`, as the person running this server (never in tests: they
- * pass a fake). `stdin` is the body; a minute at most.
- */
 export function runGh(args: string[], stdin?: string): Promise<GhResult> {
   return new Promise((ok) => {
     let stdout = "";
@@ -1316,10 +1093,6 @@ export function runGh(args: string[], stdin?: string): Promise<GhResult> {
   });
 }
 
-/**
- * F5 with no `gh`: an open issue with this exact title, from GitHub's
- * public search (no token: public repositories only; a failure is null).
- */
 export function publicSearchOpen(apiBase: string) {
   return async (
     repo: string,

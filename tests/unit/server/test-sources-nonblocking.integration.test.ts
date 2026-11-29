@@ -1,14 +1,3 @@
-/**
- * Issue 132: the Tests page must not hold up the rest of the server. Its
- * /api/test-sources request reads each repo's branch and short SHA with git;
- * those reads ran synchronously, one repo after another, so every other
- * page waited for them.
- *
- * Here `git` on the server's PATH is a shim whose `rev-parse` takes
- * GIT_DELAY_S. With four repos and two reads each, a synchronous build
- * blocks the event loop for ~3.2s. /api/server-info must answer in
- * milliseconds meanwhile. Real server, throwaway distribution.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import type { ChildProcess } from "child_process";
 import * as fs from "fs";
@@ -29,7 +18,6 @@ function write(file: string, content: string, mode?: number): void {
   fs.writeFileSync(file, content, mode ? { mode } : undefined);
 }
 
-/** GET `p`; resolves with how long the full response took, in ms. */
 function timed(
   p: string,
 ): Promise<{ ms: number; status: number; body: string }> {
@@ -99,7 +87,6 @@ beforeAll(async () => {
       ].join("\n"),
     );
 
-  // Every `git rev-parse` is slow; the branch is main, the SHA abc1234.
   const realGit = fs.existsSync("/usr/bin/git") ? "/usr/bin/git" : "git";
   const shimDir = path.join(tmp, "shim");
   write(
@@ -142,7 +129,6 @@ afterAll(async () => {
 describe("/api/test-sources does not block the server (issue 132)", () => {
   it("server-info answers quickly while the git reads are in flight", async () => {
     const sources = timed("/api/test-sources?pillar=smoke");
-    // Let the request reach the server and start its git reads.
     await new Promise((r) => setTimeout(r, 150));
     const info = await timed("/api/server-info");
     const done = await sources;
@@ -156,9 +142,7 @@ describe("/api/test-sources does not block the server (issue 132)", () => {
     expect(list.map((s) => s.repoName).sort()).toEqual([...REPOS].sort());
     expect(list.every((s) => s.branch === "main")).toBe(true);
     expect(list.every((s) => s.shortSha === "abc1234")).toBe(true);
-    // The git reads are slow ...
     expect(done.ms).toBeGreaterThanOrEqual(GIT_DELAY_S * 1000);
-    // ... yet server-info is not stuck behind them.
     expect(info.status).toBe(200);
     expect(info.ms).toBeLessThan(300);
   }, 20_000);

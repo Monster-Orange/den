@@ -1,29 +1,12 @@
 #!/usr/bin/env node
-/**
- * Issue 397: the evidence a quarantine entry needs (tests/quarantine.json).
- *
- *   node scripts/flake-evidence.mjs <run-id> [--repo owner/name]
- *
- * For a red CI run: each failed job's failing tests (from its log), and a
- * run on the same head sha where that job passed (another run, or another
- * attempt of this one). It prints one ready-to-paste entry per failing
- * test. With no such run, the entry says so in evidence.note, and names a
- * sibling job of the same run (same shard, other Node) that passed, if one
- * did: weaker evidence, written down as such, never passed off as a rerun.
- *
- * Read-only: GETs on the Actions API through `gh api`. It re-runs, cancels
- * and changes nothing. The tests call evidenceFor() with fake API data.
- */
 import { execFileSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
 
-/** Jest's failing tests in a job log: [{ file, test }] (test = full name). */
 export function failingTests(log) {
   const out = [];
   let file = null;
   const seen = new Set();
   for (const raw of log.split("\n")) {
-    // Each log line starts with a timestamp; colour codes go too.
     const line = raw
       .replace(new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, "g"), "")
       .replace(/^\d{4}-\d\d-\d\dT[\d:.]+Z ?/, "");
@@ -45,7 +28,6 @@ export function failingTests(log) {
   return out;
 }
 
-/** "tests (22.13.0, 4)" → { node: "22.13.0", shard: "4" }, else null. */
 function matrixOf(name) {
   const m = /^(.+) \(([^,]+), ([^)]+)\)$/.exec(name);
   return m ? { job: m[1], node: m[2], shard: m[3] } : null;
@@ -53,10 +35,6 @@ function matrixOf(name) {
 
 const day = (iso) => (iso ?? "").slice(0, 10);
 
-/**
- * The entries for one red run. `api(path)` answers a GET on
- * repos/<repo>/<path>: parsed JSON, or a log's text.
- */
 export async function evidenceFor(runId, api, issue = 397) {
   const run = await api(`actions/runs/${runId}`);
   const sha = run.head_sha;
@@ -69,7 +47,6 @@ export async function evidenceFor(runId, api, issue = 397) {
       )
     ).jobs;
 
-  // Every attempt of every run of the same workflow on this sha.
   const others = (
     await api(`actions/runs?head_sha=${sha}&per_page=100`)
   ).workflow_runs.filter((r) => r.workflow_id === run.workflow_id);
@@ -91,7 +68,6 @@ export async function evidenceFor(runId, api, issue = 397) {
       logs.set(id, String(await api(`actions/jobs/${id}/logs`)));
     return logs.get(id);
   };
-  /** Did this test pass in job `j`? A green job, or its file ran and the test isn't red. */
   const passedIn = async (j, t) => {
     if (j.conclusion === "success") return true;
     if (j.conclusion !== "failure") return false;
@@ -114,7 +90,6 @@ export async function evidenceFor(runId, api, issue = 397) {
         job: job.name,
         sha,
       };
-      // Best: the same job on the same sha, in another run or attempt.
       let found = null;
       for (const x of attempts) {
         if (x.run === mine.run && x.attempt === mine.attempt) continue;
@@ -129,7 +104,6 @@ export async function evidenceFor(runId, api, issue = 397) {
         if (found.x.attempt > 1) evidence.passed_attempt = found.x.attempt;
         evidence.passed_job = found.j.id;
       } else {
-        // Weaker, and said so: the same shard on the other Node, this run.
         let sib = null;
         for (const j of mine.jobs) {
           const o = matrixOf(j.name);

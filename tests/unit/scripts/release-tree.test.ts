@@ -1,13 +1,3 @@
-/**
- * The release job's tree check (scripts/release-tree.sh): the release
- * commit is its newest gated candidate with the release commit's own edits
- * applied (release-dry-run.mjs apply: Den's version in package.json, the
- * lockfile and the example distribution, the kit's version in the kit and
- * the lockfile), and nothing else; the changelog may differ. Found when a
- * pull request merged straight to main after the candidate was tagged: the
- * ancestry check passed, and the release would have shipped work no gate
- * had run. A temp git repo shaped like Den's, no signing, no global config.
- */
 import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
 import * as fs from "fs";
@@ -44,7 +34,6 @@ const write = (file: string, text: string) => {
 };
 const read = (file: string) => fs.readFileSync(path.join(repo, file), "utf8");
 
-/** The release-commit files, in the line shapes release-dry-run.mjs edits. */
 type V = {
   den: string;
   kit: string;
@@ -82,7 +71,6 @@ const out = (r: ReturnType<typeof check>) => r.stdout + r.stderr;
 beforeEach(() => {
   repo = fs.mkdtempSync(path.join(os.tmpdir(), "den-reltree-"));
   git("init", "-q", "-b", "main");
-  // the candidate line carries the last release's version, as next/queue does
   files({ den: "1.1.0", kit: "0.5.0" });
   write("CHANGELOG.md", "# Changelog\n");
   write("app.js", "one\n");
@@ -90,9 +78,7 @@ beforeEach(() => {
 });
 afterEach(() => fs.rmSync(repo, { recursive: true, force: true }));
 
-/** A candidate v1.2.0-dev.N on the current commit. */
 const candidate = (n: number) => git("tag", `v1.2.0-dev.${n}`);
-/** The release commit as the release makes it: the version edits and the changelog. */
 const releaseCommit = (v: Partial<V> = {}) => {
   const kit = JSON.parse(read("packages/den-ui/package.json"))
     .version as string;

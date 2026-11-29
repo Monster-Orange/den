@@ -1,57 +1,10 @@
-/**
- * The top bar's chips and overlays (0.3.0-dev.20): shell.js draws the bar,
- * this module drives it. header.js imports it on every page.
- *
- *   ⌘K search (R5)   the kit's search field (den-ui 0.7.0): a click, ⌘K
- *                     or Ctrl+K opens the command palette (R17)
- *   status (R6)       #den-status: "All N healthy" / "ok/N healthy · k down",
- *                     from the same rollup as the rail's Services badge; it
- *                     opens the status drawer (R15)
- *   Runs (R7)         #den-runs: a pulsing dot and "N running" while a run
- *                     streams. It shows and hides the runs dock (R16,
- *                     shell.js's denShell.runs, dev.30), where every page's
- *                     output lands; an empty dock links to the page that ran
- *                     the last run
- *   sudo (R8, LK-0)   #den-lock: shown only while a run waits for the admin
- *                     password because a command it runs needs sudo; it
- *                     opens the password prompt (in the top layer)
- *
- * Exports for pages (through header.js): askSudo(need) (the prompt for a
- * run's needs-sudo event: true once the password is set), sudoRun() (a
- * run's needs-sudo, then the action again after the password),
- * unlockWith(password), setServiceRunner(fn) (the page that runs Start
- * and Restart itself), takePendingAction().
- *
- * The admin password is for sudo, and nothing else (LK-0): no action asks
- * for it up front, and it is no access check. The server says when a
- * command is about to run sudo without it; then the page asks the server
- * again first (another tab or device may have set it, LK-2), then, when a
- * password is stored in the vault, loads it from there (LK-3; a page view
- * alone never wakes the vault), and only then shows the field. The prompt
- * is in the top layer (a popover, or its own modal <dialog> when a modal
- * is open), so no modal ever covers it (LK-1).
- *
- * The pure parts (statusSummary, statusChip, problemCards, drawerGroups,
- * checkLine, rankCommands, runOf) take plain data, so tests need no
- * browser. Opening the palette, the drawer or a popover only reads: no
- * route, container, daemon or server process changes. Start and Restart
- * are the explicit actions, through the page's own runner.
- */
 import { terminalName } from "./terminals-list.js";
 import { hydrateSearch } from "/kit/shell-client.js";
 import { isMac } from "./term-input.js";
 import { formatTime } from "/kit/time.js";
 import { healthReason } from "./value-words.js";
 
-// ── pure parts ──────────────────────────────────────────────────────────────
 
-/**
- * The status chip's numbers from buildRow's row (health-fit.js), or null
- * before the first complete cycle. The rules are the rail badge's
- * (shellHealth): a service counts as down only once its repo's checks have
- * all answered (`down` is the rollup's), a pending check is never down, an
- * unchecked one is never a problem. `n` is the checked services.
- */
 export function statusSummary(row) {
   if (!row || !Array.isArray(row.flat))
     return {
@@ -97,11 +50,6 @@ export function statusSummary(row) {
   return { state, n, ok, down, unchecked, pending, awaiting };
 }
 
-/**
- * What the chip shows for a summary: its dot, `bad` (the border tint),
- * `lead` (the part that hides below 860px), `text` and a title that says
- * what was and wasn't checked. `t` is the shell's message lookup.
- */
 export function statusChip(sum, t = tr) {
   const extra = [
     sum.unchecked ? t("status.unchecked", { n: sum.unchecked }) : "",
@@ -155,12 +103,6 @@ export function statusChip(sum, t = tr) {
   };
 }
 
-/**
- * The shell's catalog (shell.js MESSAGES, R19) does every lookup in a page.
- * These are the en strings of this module's pure exports, for where there
- * is no shell (a unit test, a script): the same text as shell.js's en
- * (i18n.test.ts holds them equal).
- */
 export const EN_FALLBACK = {
   "status.checking": "Checking…",
   "status.none": "No services",
@@ -191,7 +133,6 @@ export const EN_FALLBACK = {
   "row.name": "{id}, {state}",
   "row.nameMs": "{id}, {state}, {ms}",
 };
-/** t: the shell's, else the en fallback. */
 function tr(key, vars) {
   const s = typeof window !== "undefined" ? window.denShell : null;
   if (s?.t) return s.t(key, vars);
@@ -200,10 +141,6 @@ function tr(key, vars) {
   );
 }
 
-/**
- * What a check said, for a tooltip or a card: "http://shop/healthz → 200",
- * "http://shop/healthz — connect ECONNREFUSED", "pending", "not checked".
- */
 export function checkLine(i) {
   const what = i.url ?? i.check ?? null;
   if (i.awaiting) return tr("chk.awaiting");
@@ -211,18 +148,12 @@ export function checkLine(i) {
     return i.pending
       ? tr("chk.pending", { what: what ?? tr("chk.check") })
       : tr("chk.unchecked");
-  // Issue 171: the check's reason in the page's language.
   const why = i.error ? (healthReason(i.error, i.ms) ?? i.error) : null;
   if (!what) return i.ok ? tr("chk.healthy") : (why ?? tr("chk.down"));
   if (why) return `${what} — ${why}`;
   return i.status != null ? `${what} → ${i.status}` : what;
 }
 
-/**
- * The drawer's "Needs attention": one card per down service, problem
- * repos first (row.flat's order), only repos whose checks have all
- * answered.
- */
 export function problemCards(row) {
   if (!row || !row.flat) return [];
   const out = [];
@@ -242,12 +173,6 @@ export function problemCards(row) {
   return out;
 }
 
-/**
- * What a problem card says and offers (R15), the one source for the status
- * drawer and the Workspaces table's problem rows (R24d): its text (what the
- * check said, when it failed) and its fix buttons, each with an accessible
- * name that names the service. `at` is the check's time, or "".
- */
 export function problemFix(c, at = "") {
   return {
     text: at ? tr("fix.failedAt", { line: c.line, at }) : c.line,
@@ -268,7 +193,6 @@ export function problemFix(c, at = "") {
   };
 }
 
-/** A service's state in the drawer: ok, down, pending, unchecked or awaiting. */
 function serviceState(r, i) {
   if (i.awaiting || r.rollup.awaiting) return "awaiting";
   if (i.ok === true) return "ok";
@@ -276,12 +200,6 @@ function serviceState(r, i) {
   return i.pending ? "pending" : "unchecked";
 }
 
-/**
- * The drawer's "Everything": one group per application box (or per repo
- * outside one), each "ok/N" over its checked services and every service
- * with its state, ms and what its check said. `groups` is header.js's
- * groupReposByApplication output (`[{ app, repos: [name] }]`).
- */
 export function drawerGroups(row, groups) {
   if (!row || !row.flat) return [];
   const byRepo = new Map(row.flat.map((r) => [r.repo, r]));
@@ -328,13 +246,6 @@ export function drawerGroups(row, groups) {
     .filter((u) => u.services.length);
 }
 
-/**
- * The palette's ranking: every word of the query must match a row's label,
- * keywords or kind; a label that starts with it ranks first, then a word
- * in the label, then anywhere in it, then keywords and kind, then a fuzzy
- * match (the letters in order). Ties keep the list's order. An empty
- * query lists the rows not marked `hideEmpty`, up to `emptyLimit`.
- */
 export function rankCommands(items, query, opts = {}) {
   const { limit = 40, emptyLimit = 14 } = opts;
   const q = String(query ?? "")
@@ -376,7 +287,6 @@ function wordScore(w, label, keys, kind) {
 function escRe(s) {
   return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
-/** The letters of `w` in order in `s`: 1..9, tighter is higher; 0 if not. */
 function fuzzy(w, s) {
   let at = -1;
   let first = -1;
@@ -389,7 +299,6 @@ function fuzzy(w, s) {
   return Math.max(1, 9 - Math.floor((span - w.length) / 2));
 }
 
-/** The run endpoints: a stream to one of these is a run (R7). */
 const RUN_PATHS = [
   "/api/service/exec",
   "/api/workspace/exec",
@@ -398,11 +307,6 @@ const RUN_PATHS = [
   "/api/release/deploy",
 ];
 
-/**
- * A run's label from its stream URL ("restart shop/web", "sync billing",
- * "tests", "deploy"), or null when the URL is not a run (a log tail, the
- * health stream). `base` resolves a relative URL.
- */
 export function runOf(url, base = "http://localhost/") {
   let u;
   try {
@@ -425,7 +329,6 @@ export function runOf(url, base = "http://localhost/") {
   return "deploy";
 }
 
-// ── the UI ──────────────────────────────────────────────────────────────────
 
 const LS_LAST_RUN = "__DEN_CLI__-last-run";
 const SS_PENDING = "__DEN_CLI__-pending-action";
@@ -434,7 +337,6 @@ const KIND = [
   "service",
   "app",
   "agent",
-  // Issue 482: a terminal is its own kind, on its own page.
   "terminal",
   "workspace",
   "action",
@@ -464,16 +366,10 @@ function go(href) {
   window.location.assign(href);
 }
 
-/**
- * H4: a palette row that goes to a page: `href`, and run() going there.
- * ⌘/Ctrl-Enter (or -click) opens `href` in a new tab instead, on every
- * such row, as Hub's own palette does.
- */
 function page(href) {
   return { href, run: () => go(href) };
 }
 
-/** D51: `href` in a new tab, through a real link's click (never window.open). */
 function openNewTab(href) {
   const a = document.createElement("a");
   a.href = href;
@@ -485,12 +381,10 @@ function openNewTab(href) {
   a.remove();
 }
 
-/** What paintStatus last saw: the row, the application groups, the env. */
 const health = { row: null, groups: [], env: "local", at: null };
 let hooks = {};
 let inited = false;
 
-/** One overlay at a time: { kind, close(refocus) }. */
 let overlay = null;
 function closeOverlay(refocus = true) {
   if (!overlay) return;
@@ -499,7 +393,6 @@ function closeOverlay(refocus = true) {
   o.close(refocus);
 }
 
-/** Tab and Shift+Tab stay inside `box` (a modal). */
 function trapTab(e, box) {
   const stops = [
     ...box.querySelectorAll(
@@ -522,13 +415,7 @@ function trapTab(e, box) {
   }
 }
 
-// ── status chip (R6) ────────────────────────────────────────────────────────
 
-/**
- * Health data from header.js's poll, painted through its gate (a cold load
- * paints once, complete: no partial red, no flash). `row` is buildRow's,
- * `groups` the application grouping, `env` the env checked.
- */
 export function paintStatus({ row, groups = [], env = "local" }) {
   health.row = row;
   health.groups = groups;
@@ -539,20 +426,16 @@ export function paintStatus({ row, groups = [], env = "local" }) {
   if (overlay?.kind === "palette") overlay.redraw?.();
 }
 
-/** The chip while a re-check runs (an env switch): neutral, never red. */
 export function paintChecking() {
   health.row = null;
   paintChip();
 }
 
-/** R26d: the server isn't answering, so nothing about health is known. */
 let serverDown = false;
 
 function paintChip() {
   const chip = $("den-status");
   if (!chip) return;
-  // R26d, and SEC-1b's refusal pages (421, signed out: sh().apiOff), where
-  // no health is asked for: unknown, neutral, never "Checking…" forever.
   if (serverDown || sh()?.apiOff?.() === true) {
     chip.classList.remove("bad");
     chip.setAttribute("aria-busy", "false");
@@ -571,7 +454,6 @@ function paintChip() {
     `<span class="den-n">${c.lead ? `<span class="den-lbl-l">${esc(c.lead)}</span>` : ""}${esc(c.text)}</span>`;
 }
 
-// ── status drawer (R15) ─────────────────────────────────────────────────────
 
 function openDrawer() {
   if (overlay?.kind === "drawer") return;
@@ -639,11 +521,6 @@ function msText(s) {
   return tr("chk.unchecked");
 }
 
-/**
- * A drawer row's accessible name: service, state and latency. What the
- * check ran (a URL, or a whole shell command) is its description, not its
- * name (SA's dev.20 run).
- */
 export function rowName(s) {
   const word = s.state === "ok" ? tr("chk.healthy") : msText(s);
   return s.state === "ok" && s.ms != null
@@ -660,7 +537,6 @@ function renderDrawerBody() {
     : null;
   const row = health.row;
   const pinned = (id) => !!sh()?.isPinned?.(id);
-  // issue 206: the person's own zone and the page's language.
   const at = health.at ? formatTime(health.at, { style: "time" }) : "";
   let html;
   if (!row) {
@@ -761,28 +637,13 @@ function onDrawerClick(e) {
   }
 }
 
-// ── service actions: Start, Restart, Logs ───────────────────────────────────
 
 let serviceRunner = null;
 
-/**
- * The page that runs a service command itself (Local Dev: its runCmd, with
- * its output pane) registers `fn(cmd, svc)`; `svc` is
- * `{ repo, service, address, workspaces }`.
- */
 export function setServiceRunner(fn) {
   serviceRunner = typeof fn === "function" ? fn : null;
 }
 
-/**
- * Start (`up`) or Restart from the drawer or the palette: an explicit
- * action. The page's runner does it where there is one. Elsewhere the
- * action is handed to Local Dev, where the command runs with its output
- * (and asks for the admin password only if it runs sudo, LK-0) (a run stops when its page
- * closes, so it can't run on a page that is about to be left): the page
- * stores it for this tab (sessionStorage, not a link anyone could open)
- * and Local Dev takes it once (takePendingAction).
- */
 export function runServiceAction(cmd, svc) {
   if (serviceRunner) return serviceRunner(cmd, svc);
   try {
@@ -797,7 +658,6 @@ export function runServiceAction(cmd, svc) {
   go("/local-dev");
 }
 
-/** The action another page handed to this one (once, if under a minute old). */
 export function takePendingAction() {
   try {
     const raw = sessionStorage.getItem(SS_PENDING);
@@ -816,13 +676,7 @@ function openLogs(svc) {
   go(`/logs?open=${encodeURIComponent(`${svc.repo}/${svc.service}`)}`);
 }
 
-// ── command palette (R17) ───────────────────────────────────────────────────
 
-/**
- * The sessions and agents in view (GET /api/sessions), asked when the
- * palette opens: each is "Agents › <ws> / <name>", which opens its pane on
- * the Agents page (AG-4a-term).
- */
 let palSessions = [];
 function askPaletteSessions(redraw) {
   if (sh()?.apiOff?.()) return;
@@ -833,17 +687,14 @@ function askPaletteSessions(redraw) {
       redraw();
     })
     .catch(() => {
-      /* no sessions to offer */
+      /* empty */
     });
 }
 
-/** Every palette row: pages, apps, services, their actions, then commands. */
 function paletteItems() {
   const s = sh();
   const items = [];
   const st = s?.getState?.() ?? {};
-  // D51: Hub first, when one is set up. Greyed with why when it can't be
-  // opened (D49): then it goes to Settings › Hub, as the rail's does.
   const hub = s?.hubLink?.();
   if (hub)
     items.push({
@@ -918,17 +769,13 @@ function paletteItems() {
     });
   }
   for (const x of palSessions) {
-    // ON-6: the server agent is "Ask <name>" below, not a workspace's.
     if (x.server) continue;
-    // AG-4b: the name a person gave the agent, else its persona.
     const base =
       x.kind === "agent" ? x.displayName || (x.persona ?? x.label) : x.label;
-    // AG-4b: the session's name (a /rename, or Den's), when it says more.
     const sn = x.kind === "agent" ? (x.sessionTitle ?? "").trim() : "";
     const extra =
       sn && sn !== base && sn !== x.persona && sn !== x.label ? sn : "";
     const name = extra ? `${base} · ${extra}` : base;
-    // Issue 482: a terminal is listed as one, and opens on Terminals.
     if (x.kind === "session") {
       const tn = terminalName(x);
       items.push({
@@ -962,12 +809,9 @@ function paletteItems() {
       ...page(`/agents?open=${encodeURIComponent(x.id)}`),
     });
   }
-  // 0.4.17: Go to workspace <ws>, for every workspace, the front agent's
-  // first (on the Agents page); an agent's name finds its workspace too.
   const byWs = new Map();
   const front = document.querySelector("#agr")?.dataset.ws;
   if (front) byWs.set(front, []);
-  // Every workspace: the Workspace menu's list (the header read it).
   for (const ws of s?.workspaceNames?.() ?? [])
     if (!byWs.has(ws)) byWs.set(ws, []);
   for (const x of palSessions) {
@@ -995,8 +839,6 @@ function paletteItems() {
       keywords: ["agents", "start", "persona"],
       ...page("/agents?start=1"),
     });
-  // ON-6: Ask the <name> agent, the server agent's page. 0.4.45: off the
-  // rail, so here wherever there is an Agents page.
   if (s?.nav?.().some((n) => n.id === "agents"))
     items.push({
       key: "agent:ask-server",
@@ -1069,11 +911,7 @@ function openPalette() {
   };
   const pick = (x, newTab = false) => {
     if (!x) return;
-    // Focus goes back first; then the row runs (it may navigate).
     closeOverlay(true);
-    // D51, H4: ⌘/Ctrl-Enter (or -click) opens any page row in a new tab,
-    // through a real link (D35: Safari blocks window.open outside a
-    // click). A row that only acts (Restart, Logs) just runs.
     if (newTab && x.href) return openNewTab(x.href);
     x.run();
   };
@@ -1124,7 +962,6 @@ function openPalette() {
   });
 }
 
-// ── Runs chip (R7) ──────────────────────────────────────────────────────────
 
 const running = new Map();
 let runSeq = 0;
@@ -1150,7 +987,7 @@ function runStarted(label) {
       }),
     );
   } catch {
-    /* a convenience only */
+    /* empty */
   }
   paintRuns();
   return id;
@@ -1159,11 +996,6 @@ function runEnded(id) {
   if (running.delete(id)) paintRuns();
 }
 
-/**
- * The chip's count: the runs dock's running tabs (R16) or the run streams
- * open on the page, whichever is more (a page registers each run in the dock;
- * a workspace-wide command is one stream feeding several tabs).
- */
 function paintRuns() {
   const chip = $("den-runs");
   if (!chip) return;
@@ -1185,10 +1017,6 @@ function paintRuns() {
     `<span class="den-n den-lbl-l">${esc(n ? t("runs.n", { n }) : t("runs.title"))}</span>`;
 }
 
-/**
- * The Runs chip shows and hides the runs dock (R16); returns whether it is
- * open now. Without the dock (no shell), a toast says where output goes.
- */
 export function showRuns() {
   const runs = sh()?.runs;
   if (runs?.toggle) return runs.toggle() ? "open" : "closed";
@@ -1196,12 +1024,6 @@ export function showRuns() {
   return "none";
 }
 
-/**
- * A run is an open stream to a run endpoint (RUN_PATHS): EventSource is
- * wrapped once, before any page script opens one (pages import header.js
- * first), and counts each run until the page closes it, the server says
- * "done", or the connection ends.
- */
 function trackRuns() {
   const Native = window.EventSource;
   if (!Native || Native.__denRuns) return;
@@ -1217,7 +1039,7 @@ function trackRuns() {
         try {
           if (JSON.parse(e.data)?.type === "done") end();
         } catch {
-          /* not JSON: not the end */
+          /* empty */
         }
       });
       this.addEventListener("error", () => {
@@ -1233,18 +1055,7 @@ function trackRuns() {
   window.EventSource = DenEventSource;
 }
 
-// ── the admin password, for sudo (R8, LK-0) ───────────────────────────────
 
-/*
- * LK-0 (Ward, 2026-11-06): the admin password is for sudo, and nothing
- * else. Nothing asks for it up front: a run that is about to run sudo
- * without it streams a `needs-sudo` event (the server decides), and only
- * then does the page ask, saying "<command> needs your admin password".
- * The chip (#den-lock) shows only while such an ask is waiting. Asking
- * goes: the server first (another tab or device may have set it, LK-2),
- * then the vault when a password is stored there (LK-3, Touch ID), then
- * the field, in the top layer (LK-1).
- */
 const sudo = {
   vault: {
     backend: "none",
@@ -1252,14 +1063,9 @@ const sudo = {
     backendAvailable: false,
     hasStored: false,
   },
-  /** The ask that is waiting: { need, promise, resolve }, or null. */
   waiting: null,
 };
 
-/**
- * Set the admin password (the prompt's form): { ok, savedToVault?,
- * vaultError?, error? }. Never logs the password.
- */
 export async function unlockWith(password, { saveToVault = false } = {}) {
   if (!password) return { ok: false, error: t("lock.wrong") };
   try {
@@ -1271,7 +1077,6 @@ export async function unlockWith(password, { saveToVault = false } = {}) {
     });
     const data = await r.json().catch(() => ({}));
     if (r.ok) {
-      // LK-4: a first save also wrote the ref, so it is configured now.
       if (data.savedToVault)
         sudo.vault = { ...sudo.vault, hasStored: true, configured: true };
       return {
@@ -1280,8 +1085,6 @@ export async function unlockWith(password, { saveToVault = false } = {}) {
         ...(data.vaultError ? { vaultError: data.vaultError } : {}),
       };
     }
-    // A wrong password is said in the page's language; another refusal
-    // is the server's own message.
     return {
       ok: false,
       error: r.status === 401 || !data.error ? t("lock.wrong") : data.error,
@@ -1291,18 +1094,10 @@ export async function unlockWith(password, { saveToVault = false } = {}) {
   }
 }
 
-/** What needed sudo, for the prompt: the command, else the step. */
 function needWhat(need) {
   return need?.command || need?.step || t("lock.cmd");
 }
 
-/**
- * The run's server said sudo needs the password (`need` is its needs-sudo
- * event: { command?, step? }). Resolves true once the password is set
- * (from another tab, the vault or the field), false when the person
- * closes the prompt. One ask at a time: a second need while one waits
- * shares it.
- */
 export function askSudo(need = {}) {
   if (sudo.waiting) return sudo.waiting.promise;
   let resolve;
@@ -1336,13 +1131,6 @@ function settleSudo(ok) {
   w.resolve(ok);
 }
 
-/**
- * For a page's run (an EventSource): `see(msg)` on every message (true
- * for a needs-sudo one, which starts the ask), and `done(retry)` when the
- * run ends: after the password, the action runs again (resolves to what
- * `retry()` returns; undefined when nothing needed sudo, or the person
- * said no).
- */
 export function sudoRun() {
   let asked = null;
   return {
@@ -1359,7 +1147,6 @@ export function sudoRun() {
   };
 }
 
-/** The chip: only while an ask is waiting (LK-0). */
 function paintLock() {
   const chip = $("den-lock");
   if (!chip) return;
@@ -1386,15 +1173,8 @@ async function getJson(url, fallback, init) {
   }
 }
 
-/**
- * What the secrets backend can do here (`backend`, `backendAvailable`,
- * `reason`): asked once a page, when sudo first needs the password (a
- * page view never wakes the vault), then kept. Not configured or
- * unavailable means no save option and no auto-load.
- */
 let vaultAsked = null;
 function checkVault() {
-  // 0.4.1: it reads the config's secrets refs; an invalid one answers 422.
   if (window.denShell?.configInvalid?.() === true)
     return Promise.resolve(sudo.vault);
   vaultAsked ??= getJson("/api/sudo-password/vault-status", {
@@ -1404,7 +1184,6 @@ function checkVault() {
     hasStored: false,
   }).then((v) => {
     sudo.vault = v;
-    // Only the save option changes: what's typed stays.
     const label = document.querySelector("#den-lock-pop .den-lock-save");
     const save = saveLabel();
     if (label) {
@@ -1421,15 +1200,9 @@ function checkVault() {
   return vaultAsked;
 }
 
-/**
- * Why there is no save option, when the sudo ref is not configured: the
- * server's reason, which names the distribution's real config file
- * (`configFile`, e.g. config/acme.yml), never a placeholder.
- */
 function notConfiguredNote() {
   const v = sudo.vault;
   if (!v || v.configured !== false || !v.configFile) return null;
-  // LK-4: saving writes the ref itself; nothing to edit.
   if (v.canSave === true) return null;
   return t("lock.cfg", { file: v.configFile });
 }
@@ -1441,10 +1214,6 @@ function saveLabel() {
     : t("lock.saveTo", { s: sudo.vault.label || sudo.vault.backend });
 }
 
-/**
- * "<command> needs your admin password", one string (so a language can
- * put the command where it reads right), then the step it ran in.
- */
 function needsHtml(need) {
   const step =
     need?.command && need?.step
@@ -1481,15 +1250,11 @@ function openLock() {
   closeOverlay(false);
   sh()?.closeMenu?.();
   void checkVault();
-  // LK-1: in the top layer, so no modal covers it. Under an open modal
-  // <dialog> only another modal is reachable (a popover there is inert),
-  // so it opens as its own modal; elsewhere it is a popover.
   const pop = document.createElement("dialog");
   pop.className = "den-pop den-lock-pop";
   pop.id = "den-lock-pop";
   pop.setAttribute("role", "dialog");
   pop.setAttribute("aria-labelledby", "den-lock-t");
-  // den#143: its Report footer drawn with it, there when it opens.
   pop.innerHTML = lockFormHtml(w.need) + (sh()?.reportFoot?.() ?? "");
   const onSubmit = async (e) => {
     e.preventDefault();
@@ -1499,8 +1264,6 @@ function openLock() {
     const saveCb = $("den-lock-vault");
     const pw = input.value;
     if (!pw) return;
-    // Issue 698: the kit's dots on the button until the answer; a wrong
-    // password is said under it.
     const release = sh()?.holdDots?.(btn) ?? (async () => {});
     btn.disabled = true;
     err.hidden = true;
@@ -1547,8 +1310,6 @@ function openLock() {
   } catch {
     pop.setAttribute("open", "");
   }
-  // Escape (or a modal's cancel) says no: the action doesn't run again
-  // (its run already said why it failed), and the chip goes.
   const decline = () => {
     closeOverlay(true);
     settleSudo(false);
@@ -1572,8 +1333,6 @@ function openLock() {
   overlay = {
     kind: "lock",
     el: pop,
-    // Another overlay closing it leaves the ask waiting: the chip
-    // stays, and opens the prompt again.
     close(refocus) {
       pop.remove();
       chip.setAttribute("aria-expanded", "false");
@@ -1587,19 +1346,12 @@ function openLock() {
   ).focus();
 }
 
-// ── wiring ──────────────────────────────────────────────────────────────────
 
-/**
- * Wire the bar (once). `opts` are header.js's: refreshHealth(env, opts),
- * healthEnv() and storeOpenLog(repo, service, env).
- */
 export function initTopbar(opts = {}) {
   hooks = { ...hooks, ...opts };
   if (inited || typeof document === "undefined") return;
   inited = true;
   trackRuns();
-  // R26d: while the server doesn't answer, the chip reads unknown (never a
-  // stale green); it repaints from the last health once it is back.
   serverDown = sh()?.serverUp ? !sh().serverUp() : false;
   window.addEventListener("den:server", (e) => {
     serverDown = e.detail?.up === false;
@@ -1609,8 +1361,6 @@ export function initTopbar(opts = {}) {
   paintRuns();
   sh()?.runs?.onChange?.(paintRuns);
   paintLock();
-  // The kit's search (den-ui 0.7.0): a click and ⌘K / Ctrl+K open the
-  // palette.
   hydrateSearch($("den-search"), { onActivate: () => openPalette() });
   $("den-status")?.addEventListener("click", () =>
     overlay?.kind === "drawer" ? closeOverlay(true) : openDrawer(),
@@ -1619,8 +1369,6 @@ export function initTopbar(opts = {}) {
   $("den-lock")?.addEventListener("click", () =>
     overlay?.kind === "lock" ? closeOverlay(true) : openLock(),
   );
-  // LK-2: back on this tab while an ask waits, the password may have
-  // been given elsewhere (another tab or device): the action goes on.
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState !== "visible" || !sudo.waiting) return;
     if (sh()?.apiOff?.() === true) return;
@@ -1636,7 +1384,6 @@ export function initTopbar(opts = {}) {
   });
 }
 
-/** For tests and plugins: open an overlay by name. */
 export const overlays = {
   palette: () => openPalette(),
   drawer: () => openDrawer(),

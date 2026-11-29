@@ -1,10 +1,3 @@
-/**
- * Unit tests for the daemon-registry recovery sweep
- * (src/ui/server/daemon-reaper.ts) — review finding 11: a single
- * transient timeout/5xx must never unregister a possibly-running daemon.
- * Removal requires a missing service or TWO consecutive "error" health
- * checks separated by a retry delay.
- */
 
 import { describe, expect, it, jest } from "@jest/globals";
 import {
@@ -158,8 +151,6 @@ describe("reapDeadDaemons", () => {
   });
 
   it("keeps a daemon owned by a workspace that isn't the focused one", async () => {
-    // The focused workspace doesn't define this service (no-arg resolve fails);
-    // only its owner does. Dropping it would orphan its running containers.
     const { deps, unregister } = makeDeps(["ok"], {
       listDaemons: () => [{ ...makeDaemon(), workspaces: ["files-api"] }],
       resolveService: (_address, workspace) =>
@@ -173,9 +164,6 @@ describe("reapDeadDaemons", () => {
   });
 
   it("keeps a legacy record (no owners) whose service lives in a non-focused active workspace", async () => {
-    // Pre-multi-active records carry no `workspaces`, so the owner loop has
-    // nothing to try; without the active-set fallback the reaper would drop a
-    // running service just because focus sits elsewhere.
     const { deps, unregister } = makeDeps(["ok"], {
       listDaemons: () => [{ ...makeDaemon(), workspaces: [] }],
       getActiveWorkspaces: () => ["focus-ws", "files-api"],
@@ -189,8 +177,6 @@ describe("reapDeadDaemons", () => {
     expect(result.kept).toEqual([ADDRESS]);
   });
 
-  // All roots of a product share one daemons file: another root's records
-  // are its server's to sweep, never ours.
   it("never touches another root's daemon, resolvable or not", async () => {
     for (const resolve of [() => null, () => SERVICE]) {
       const { deps, unregister, healthCalls } = makeDeps(["error", "error"], {
@@ -241,10 +227,6 @@ describe("reapDeadDaemons", () => {
     expect(result.removed).toEqual([ADDRESS]);
   });
 
-  // A consumer's dev.32 dogfood finding: a relocated repo's record (no pid,
-  // containers: []) whose service now runs as an unrelated compose
-  // container. Its address resolves and that container is healthy, so the
-  // health sweep kept it forever (a permanent Runs tab).
   describe("stale records (0.3.0-dev.33)", () => {
     const staleWith =
       (deps: Parameters<typeof daemonStaleReason>[2]) =>

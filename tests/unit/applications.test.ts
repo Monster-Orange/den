@@ -33,7 +33,6 @@ describe("resolveApplications", () => {
       owner: "Team A",
       description: "The shop",
     });
-    // Application == Repo: titled after the repo, no owner.
     expect(apps[1].title).toBe("db");
     expect(apps[1].owner).toBeUndefined();
   });

@@ -1,25 +1,3 @@
-/**
- * The Agents tab's server side (AG-4a-term, AG spec §5d) on the real
- * server: GET /api/sessions, and /api/sessions/<id>/io as a WebSocket
- * bridged to the session host's attach.
- *
- *   - the list: plain sessions (kind "session") and agents (kind "agent",
- *     persona, runtime), workspace by workspace; an agent whose token
- *     `web logout --all` revoked is marked;
- *   - attach replays the scrollback, then live output; input and resize
- *     reach the PTY; two browsers and the CLI attach at once and each sees
- *     every byte; closing the socket detaches and never kills, and a
- *     reattach replays what was missed; the session's exit is reported;
- *   - the request checks on the upgrade: a sign-in on this machine too
- *     (0.4.71: no session and no bearer is 401 signin_required), then Host,
- *     Origin (a cross-origin upgrade), the session's CSRF subprotocol, an
- *     agent's token on another session's io; a plain GET is 426;
- *   - the attach and the detach are in the audit trail.
- *
- * The demo distribution (acme; workspaces north and south), a session host
- * in this process with a scripted PTY: nothing really runs, so no native
- * module is needed. No token, cookie or CSRF value is printed.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -63,18 +41,14 @@ const start = async (ws: string, name: string) => {
   ptys[name] = s.made[s.made.length - 1];
   return ptys[name];
 };
-/** Each session's scripted PTY (#70: they all carry this process's pid). */
 const ptys: Record<string, AgentsPageServer["made"][number]> = {};
 const pty = (name: string) => ptys[name];
 
 beforeAll(async () => {
-  // west: in workspaces.yml, not active (0.4.17: its sessions open too).
   s = await startAgentsPageServer({ inactive: ["west"] });
   host = await connectHost(sessionPaths(s.stateDir).socket);
   (await start("north", "shell")).emit("hello from north\r\n");
   await start("south", "logs");
-  // An agent bound to a live session, whose token `web logout --all`
-  // revoked (SEC-1 §6c.2).
   await start("north", "scout");
   s.seed({
     id: "scout",
@@ -90,7 +64,6 @@ beforeAll(async () => {
   });
   bindActorSession(s.stateDir, k.key, sess.scout.ref.id);
   revokeAllActorTokens(s.stateDir);
-  // An agent with a live token: its own session's io only.
   await start("north", "planner");
   const t = mintActorToken(s.stateDir, {
     agentId: "planner",
@@ -99,8 +72,6 @@ beforeAll(async () => {
   });
   bindActorSession(s.stateDir, t.key, sess.planner.ref.id);
   agentToken = t.token;
-  // A signed-in browser: an upgrade needs a sign-in on this machine too
-  // (0.4.71), and its CSRF token is that session's own.
   const signed = await signedIn(s.stateDir, s.base);
   csrf = signed.csrf;
   cookie = signed.cookie;
@@ -111,13 +82,11 @@ afterAll(async () => {
   await s?.stop();
 });
 
-/** What a page on this server sends with no sign-in: its Origin and the CSRF subprotocol. */
 const unsigned = (extra: Record<string, string> = {}) => ({
   origin: s.base,
   "sec-websocket-protocol": `den.io, den.csrf.${csrf}`,
   ...extra,
 });
-/** What a signed-in page on this server sends: its cookie too. */
 const browser = (extra: Record<string, string> = {}) =>
   unsigned({ cookie, ...extra });
 const io = (name: string) => `/api/sessions/${sess[name].ref.id}/io`;
@@ -185,14 +154,12 @@ describe("GET /api/sessions", () => {
     });
     expect(by("planner")).toMatchObject({ kind: "session" });
     expect(by("planner")).not.toHaveProperty("tokenRevoked");
-    // Grouped by workspace, in the active order.
     expect(j.sessions.map((x) => x.workspace)).toEqual([
       "north",
       "north",
       "north",
       "south",
     ]);
-    // Nothing the host doesn't know: no approval state yet (AG-6a).
     expect(j.sessions.some((x) => "waiting" in x)).toBe(false);
   });
 });
@@ -223,7 +190,6 @@ describe("the io WebSocket", () => {
     ws.sendBinary("ls -la\r");
     ws.sendText(JSON.stringify({ type: "input", data: "pwd\r" }));
     ws.sendText(JSON.stringify({ type: "resize", cols: 132, rows: 41 }));
-    // Out of range or not JSON: ignored, the socket stays.
     ws.sendText(JSON.stringify({ type: "resize", cols: 0, rows: 99999 }));
     ws.sendText("not json");
     await eventually(() => p.writes.length >= before + 2);
@@ -232,7 +198,6 @@ describe("the io WebSocket", () => {
     );
     await eventually(() => p.resizes.some(([c, r]) => c === 132 && r === 41));
     expect(p.resizes.some(([c]) => c === 0)).toBe(false);
-    // A fragmented message is one input.
     ws.raw(
       Buffer.concat([
         clientFrame(0x2, Buffer.from("ech"), false),
@@ -268,13 +233,11 @@ describe("the io WebSocket", () => {
     await a.until(() => sizes(a).length === 2);
     expect(sizes(a).at(-1)).toEqual([150, 40]);
     await b.until(() => sizes(b).at(-1)?.[0] === 150);
-    // Another client of the host (a CLI attach) resizes: both hear it.
     const cli = await connectHost(sessionPaths(s.stateDir).socket);
     cli.resize(sess.logs.ref.id, 100, 30);
     await a.until(() => sizes(a).length === 3);
     await b.until(() => sizes(b).at(-1)?.[0] === 100);
     expect(sizes(b).at(-1)).toEqual([100, 30]);
-    // Under 2x2 is refused: a pane that wasn't laid out yet.
     a.sendText(JSON.stringify({ type: "resize", cols: 1, rows: 1 }));
     await settle(150);
     expect(pty("logs").resizes.some(([c]) => c === 1)).toBe(false);
@@ -326,9 +289,7 @@ describe("the io WebSocket", () => {
       (x) => x.ref.id === sess.shell.ref.id,
     )!;
     expect(listed.exited).toBeFalsy();
-    // Output while nobody is attached is kept (the scrollback).
     pty("shell").emit("while you were away\r\n");
-    // A socket that just drops (no closing handshake) detaches too.
     const dropped = await attach("shell");
     await dropped.until(() => dropped.output().includes("while you were away"));
     expect(dropped.output()).toMatch(/hello from north[\s\S]*live line/);
@@ -365,8 +326,6 @@ describe("the io WebSocket", () => {
   });
 
   it("a plain GET is 426 (it is a WebSocket); an unknown session or another distribution's is 404", async () => {
-    // A shell-grade GET needs a sign-in on this machine too (0.4.71), then
-    // same-origin only (the mutating-GET check), then 426.
     const none = await fetch(`${s.base}${io("shell")}`);
     expect([
       none.status,
@@ -408,7 +367,6 @@ describe("a workspace that isn't active (0.4.17)", () => {
     const ws = await attach("night");
     await ws.until(() => ws.output().includes("from west"));
     ws.close();
-    // A plain GET says what its upgrade would get: 426, it would open.
     const r = await fetch(`${s.base}${io("night")}`, {
       headers: { "sec-fetch-site": "same-origin", cookie },
     });
@@ -424,7 +382,6 @@ describe("a workspace that isn't active (0.4.17)", () => {
       code: "not_found",
       error: 'no session "nope" here',
     });
-    // A workspace workspaces.yml doesn't name: still not served.
     await host.start({
       name: "acme-gone:shell",
       cwd: s.wsDir("north"),
@@ -487,11 +444,7 @@ describe("the request checks on the io upgrade", () => {
     expect(
       await refusal(io("shell"), browser({ host: "evil.example" })),
     ).toEqual([421, "misdirected"]);
-    // The edge hostname, when the edge attests this machine (its
-    // X-Forwarded-For is loopback), is local (0.4.3): the terminal opens
-    // with the page's Origin and CSRF, as on localhost.
     const edgeHost = "acme.acme.localhost";
-    // H1: the real edge adds its proof to every request it forwards.
     writeTestEdgeProof(path.join(s.tmp, "edge-state"));
     expect(
       await refusal(
@@ -504,16 +457,12 @@ describe("the request checks on the io upgrade", () => {
         }),
       ),
     ).toEqual([101, "upgraded"]);
-    // SEC-2a (0.4.5): a client the edge can't place (no X-Forwarded-For)
-    // signs in first, so no terminal without a session.
     expect(
       await refusal(
         io("shell"),
         unsigned({ host: edgeHost, origin: `http://${edgeHost}` }),
       ),
     ).toEqual([401, "signin_required"]);
-    // For another machine (its X-Forwarded-For) it is beyond loopback: no
-    // session, no terminal.
     expect(
       await refusal(
         io("shell"),
@@ -534,7 +483,6 @@ describe("the request checks on the io upgrade", () => {
       "x-forwarded-for": "127.0.0.1",
       "x-forwarded-proto": "https",
     };
-    // Signed in over https there: the session is the __Host- cookie.
     const there = await signedIn(s.stateDir, s.base, {
       host: edgeHost,
       edge,
@@ -603,13 +551,11 @@ describe("the audit trail", () => {
         /attach acme-north:planner \(browser\) · by agent:planner/.test(l),
       ),
     ).toBe(true);
-    // The CLI's call is the person's.
     expect(
       lines.some((l) =>
         /attach acme-north:shell \(browser\) · as person:/.test(l),
       ),
     ).toBe(true);
-    // Never a token or the CSRF value.
     expect(s.log().includes(agentToken)).toBe(false);
     expect(s.log().includes(csrf)).toBe(false);
     expect(path.basename(s.stateDir)).toBe(".acme");

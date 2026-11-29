@@ -1,8 +1,3 @@
-/**
- * Issue 503: the words a terminal that got no PTY shows (public/
- * pty-refusal.js), in en, es and ja, without a browser: Terminal's toast
- * and the start dialog's error line carry the terminal host's reason.
- */
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -13,7 +8,6 @@ import {
 
 const PUBLIC = path.resolve(__dirname, "../../../src/ui/server/public");
 
-/** A language's string for `key`, read from its catalog's source. */
 function catalogString(file: string, key: string): string {
   const src = fs.readFileSync(path.join(PUBLIC, file), "utf-8");
   const m = new RegExp(`"${key.replace(/\./g, "\\.")}":\\s*"([^"]+)"`).exec(
@@ -61,8 +55,6 @@ describe("issue 503: a terminal with no PTY says so", () => {
   });
 });
 
-// Issue 89: an agent that exited at once: the start dialog shows the
-// lines it printed (the server's tail, redacted there), in every language.
 describe("issue 89: the lines a failed start printed", () => {
   const exited = Object.assign(new Error("agent planner exited at once"), {
     code: "exited_at_once",

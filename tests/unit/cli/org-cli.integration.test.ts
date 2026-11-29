@@ -1,17 +1,3 @@
-/**
- * ORG-1a on the CLI, with the real bin/den (no TTY) in throwaway
- * distributions:
- *   - `setup --plan` prints each repo's resolved org and clone URL and
- *     changes nothing: on a fresh machine it plans the blueprint (a client
- *     workspace's `org:` gives its own owner), seeded it plans the focused
- *     workspace. No clone, no gh, no catalog or workspaces.yml written.
- *   - `up --plan` adds the same repo / clone URL lines, also read-only.
- *   - `org list` shows each org's label, workspaces and the default;
- *     `workspace list` has an ORG column and `--org` filters it; org rule
- *     breaks are warnings in both (C1), never errors.
- *
- * git, gh, op, doppler, mkcert and docker are shims that record every call.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
 import * as fs from "fs";
@@ -24,7 +10,6 @@ let tmp = "";
 
 const shimDir = () => path.join(tmp, "shim");
 const callLog = () => path.join(tmp, "calls.log");
-/** Recorded calls, minus the git reads Den's own telemetry makes. */
 const calls = (): string[] =>
   (fs.existsSync(callLog())
     ? fs.readFileSync(callLog(), "utf-8").split("\n").filter(Boolean)
@@ -71,7 +56,7 @@ function den(
   const r = spawnSync(path.join(ENGINE, "bin", "den"), args, {
     cwd: root,
     encoding: "utf-8",
-    stdio: ["ignore", "pipe", "pipe"], // no TTY
+    stdio: ["ignore", "pipe", "pipe"],
     env: {
       ...process.env,
       DEN_ROOT: root,
@@ -86,11 +71,6 @@ function den(
   return { out: `${r.stdout}${r.stderr}`, code: r.status };
 }
 
-/**
- * Every file under config/ and the clone dir, with size and mtime. The
- * derived graph's own cache (written by any graph read, `up --plan`
- * included, before this change too) is not config and is left out.
- */
 function snapshot(root: string): Record<string, string> {
   const out: Record<string, string> = {};
   const walk = (d: string): void => {
@@ -159,7 +139,6 @@ describe("setup --plan", () => {
     expect(setup.out).not.toContain("From the blueprint");
     expect(setup.out).toMatch(/Project main {2}org: acme/);
     expect(setup.out).toContain("https://github.com/acme/acme-web.git");
-    // The client workspace is not planned, only named in the hint (0.2.8).
     expect(setup.out).not.toMatch(/Project client/);
     expect(setup.out).not.toMatch(/globex-web {2}managed/);
     expect(setup.out).toContain(
@@ -189,16 +168,11 @@ describe("setup --plan", () => {
 });
 
 describe("setup --plan picks its workspaces (0.2.8)", () => {
-  /**
-   * A seeded machine: main (focused, with a dev-managed checkout on a
-   * feature branch), client (active) and spare (inactive).
-   */
   function machine(): { root: string; mine: string } {
     const root = makeRoot(
       `pick-${Math.random().toString(36).slice(2)}`,
       ["environments: [local]", "github_org: acme", ""].join("\n"),
     );
-    // A checkout Den doesn't manage: its branch is read from .git/HEAD.
     const mine = path.join(root, "checkouts", "mine");
     write(path.join(mine, ".git", "HEAD"), "ref: refs/heads/feature/plan-w\n");
     write(
@@ -331,7 +305,6 @@ describe("up --plan resolving nothing exits 1 (0.2.8)", () => {
     const named = den(root, ["up", "--plan", "no-such-repo"]);
     expect(named.code).toBe(1);
     const all = den(root, ["up", "-a", "--plan"]);
-    // Issue 300 (PR 885): the line names the project, not "the active project".
     expect(all.out).toContain(
       "Nothing to start in project main: it has no services.",
     );
@@ -384,7 +357,6 @@ describe("register <path> -w (0.2.8)", () => {
 });
 
 describe("org list and workspace list", () => {
-  /** A seeded machine: a mixed workspace, and one naming an unknown org. */
   function machine(): string {
     const root = makeRoot(
       `lists-${Math.random().toString(36).slice(2)}`,

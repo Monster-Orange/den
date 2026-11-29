@@ -1,15 +1,3 @@
-/**
- * Issue 167 (mock v6 A6): Settings › Project setup › Name, linked to Hub,
- * when Den's last check of Hub's names failed: the last name, how old it
- * is, and Try again (the working pop-up while Den asks Hub). Hub answering
- * again takes the line away. Rename (A1-A3): Rename… opens New name, Ask
- * Hub to rename and Cancel; asking posts the new name, then the row says
- * the rename waits in Hub with Open in Hub and Rename off, and the name
- * shown is still Hub's. Hub refusing: its words inline, the name as it was.
- *
- * The demo distribution (helpers/agents-page-server.ts). Needs Playwright's
- * chromium; DEN_SKIP_BROWSER_TESTS=1 skips it. Invented names only.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import type { Browser, Page, Route } from "playwright";
 import { signInPage } from "./helpers/signed-in.js";
@@ -28,7 +16,6 @@ const errors: string[] = [];
 beforeAll(async () => {
   try {
     const { chromium } = await import("playwright");
-    // DEN_PW_WS: Den's own Playwright server instead of a local browser.
     browser = await launchBrowser(chromium);
   } catch (err) {
     if (process.env.DEN_SKIP_BROWSER_TESTS === "1") return;
@@ -54,10 +41,6 @@ const skip = () => !browser;
 const STAR = { id: "proj_star1", slug: "north-star", name: "North Star" };
 const ROW = '[data-setting="workspace.name"]';
 
-/**
- * Settings for project north, linked to STAR; `extra` answers more routes
- * (a glob → its handler).
- */
 async function page(
   extra: Record<string, (r: Route) => unknown> = {},
   pending: () => unknown = () => null,
@@ -71,7 +54,7 @@ async function page(
       for (const k of ["den-changelog-seen", "acme-changelog-seen"])
         localStorage.setItem(k, v);
     } catch {
-      /* none */
+      /* empty */
     }
   }, latest);
   const p = await ctx.newPage();
@@ -165,7 +148,6 @@ describe("Settings › Project setup › Name, Hub not reachable (A6)", () => {
     expect(await p.textContent(`${ROW} #pname-new-help`)).toBe(
       "This sends a held change to Hub. The name here stays as it is until it is approved.",
     );
-    // Cancel: back as it was, nothing sent.
     await p.click(`${ROW} [data-pname-cancel]`);
     expect(await p.$(`${ROW} #pname-new`)).toBeNull();
     expect(posts).toEqual([]);

@@ -1,9 +1,3 @@
-/**
- * Vendored browser libraries (the graph's ELK layout) are served by Den's own
- * server from node_modules, never a CDN, so the UI works offline. npm hoists
- * Den's dependencies into a distribution's node_modules, so the lookup walks
- * up from the engine root.
- */
 import { afterAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -52,7 +46,6 @@ describe("vendorAssetFile", () => {
       ["/vendor/xterm.mjs", "@xterm/xterm/lib/xterm.mjs"],
       ["/vendor/xterm.css", "@xterm/xterm/css/xterm.css"],
       ["/vendor/addon-fit.mjs", "@xterm/addon-fit/lib/addon-fit.mjs"],
-      // AG-4b: plain URLs in a pane are links.
       [
         "/vendor/addon-web-links.mjs",
         "@xterm/addon-web-links/lib/addon-web-links.mjs",
@@ -64,7 +57,6 @@ describe("vendorAssetFile", () => {
     const pkg = JSON.parse(fs.readFileSync("package.json", "utf-8")) as {
       dependencies: Record<string, string>;
     };
-    // Pinned, exact: the served bytes change only with Den itself.
     expect(pkg.dependencies["@xterm/xterm"]).toMatch(/^\d+\.\d+\.\d+$/);
     expect(pkg.dependencies["@xterm/addon-fit"]).toMatch(/^\d+\.\d+\.\d+$/);
     expect(pkg.dependencies["@xterm/addon-web-links"]).toMatch(
@@ -82,7 +74,6 @@ describe("vendorAssetFile", () => {
           ) as { license: string }
         ).license,
       ).toBe("MIT");
-    // An ES module with no import of its own: it loads offline as it is.
     expect(
       fs.readFileSync(vendorAssetFile("/vendor/xterm.mjs")!, "utf-8"),
     ).not.toMatch(/^\s*import\s/m);
@@ -110,20 +101,14 @@ describe("UI_MODULES", () => {
 });
 
 describe("UI_MODULES: what the served modules import", () => {
-  // D32's first cut imported two new modules (agent-helpers.js,
-  // transcript-view.js) that weren't listed: the server answered 404, the
-  // Agents page's import failed, and its list never drew.
   it("every same-origin import of a served module is served too", () => {
     const pub = path.resolve("src/ui/server/public");
-    // Also served: the vendored libraries, and a page script with a
-    // route of its own in index.ts (`pathname === "/x.js"`).
     const own = fs
       .readFileSync(path.resolve("src/ui/server/index.ts"), "utf8")
       .matchAll(/pathname === "(\/[\w.-]+\.m?js)"/g);
     const served = new Set([
       ...UI_MODULES,
       ...Object.keys(VENDOR_ASSETS),
-      // UK-2: the UI kit's files, at /kit/<file>.
       ...KIT_FILES.map((f) => `/kit/${f}`),
       ...[...own].map((x) => x[1]),
     ]);
@@ -142,8 +127,6 @@ describe("UI_MODULES: what the served modules import", () => {
   });
 });
 
-// Issue 95: /den-ui-shell.js is the kit's files made one classic script;
-// what it strips must never take code with it.
 describe("the kit's classic script (den-ui-shell.js)", () => {
   it("parses, and defines every name it gives window.DenUIShell", () => {
     const script = kitShellScript(process.cwd());

@@ -1,9 +1,3 @@
-/**
- * D18/D20: doctor's "where it runs" rows: the web server's and the session
- * host's launchd session (Aqua ends at logout), and a service whose plist
- * is present but whose job launchd has not loaded (with the bootstrap fix).
- * Every probe is injected: nothing here reaches launchd.
- */
 import { describe, expect, it } from "@jest/globals";
 import {
   formatWhere,
@@ -66,7 +60,6 @@ describe("whereRows", () => {
       ["server", "info"],
       ["session host", "info"],
       ["service", "ok"],
-      // Issue 163: login mode stops agents at logout, said plainly.
       ["survives logout", "warn"],
     ]);
     expect(formatWhere(rows, "Acme").join("\n")).toMatch(/server\s+Aqua\s+ℹ/);
@@ -351,13 +344,6 @@ describe("serviceJobState", () => {
   });
 });
 
-/**
- * Issue 163: one row that answers "does this install survive a logout?",
- * yes or no, with why and the fix in words. An install from before
- * keep-running was the default stays in login mode after an update: the
- * row says so plainly, and the fix is Den's own Apply (one admin
- * password), not a terminal chore.
- */
 describe("survives logout", () => {
   const logout = async (over: Partial<WhereDeps> = {}) =>
     (await whereRows(base(over))).find((r) => r.what === "survives logout");
@@ -377,7 +363,6 @@ describe("survives logout", () => {
       detail:
         "agents keep running when you log out, and are still running when you log back in",
     });
-    // No host yet: it starts under the service, so still yes.
     expect((await logout({ host: async () => null }))!.session).toBe("yes");
   });
 
@@ -396,7 +381,6 @@ describe("survives logout", () => {
       "Settings › Agents › Keep agents running after logout › Apply",
     );
     expect(row!.detail).toContain("one admin password");
-    // The fix is Den's, not a terminal line.
     expect(row!.detail).not.toContain("acme service install");
     expect(row!.detail).not.toContain("acme config");
   });

@@ -1,9 +1,3 @@
-/**
- * SEC-2a's approve-with-a-code requests (pair-requests.ts), with a fake
- * clock: the code's format and how a typed code is read, the poll id
- * apart from the code, the 10-minute expiry, single use, the cap (the
- * oldest drops) and the rate limit on approve attempts.
- */
 import { describe, expect, it } from "@jest/globals";
 import {
   APPROVE_WINDOW_MS,
@@ -44,7 +38,6 @@ describe("the code", () => {
   it("typed in any case, with or without the dash, or with look-alikes, it reads the same", () => {
     for (const typed of ["K7Q-42M", "k7q42m", " k7q - 42m ", "K7Q 42M"])
       expect([typed, normalizePairCode(typed)]).toEqual([typed, "K7Q42M"]);
-    // Crockford: O is 0, I and L are 1.
     expect(normalizePairCode("O1I-L00")).toBe("01110" + "0");
     for (const bad of ["", "K7Q-42", "K7Q-42MM", "K7Q-4UM", "K7Q_42M"])
       expect([bad, normalizePairCode(bad)]).toEqual([bad, null]);
@@ -73,7 +66,6 @@ describe("a request", () => {
         expiresAt: c.now() + PAIR_TTL_MS,
       },
     ]);
-    // The code doesn't poll: only the id does.
     expect(pairs.get(r.code)).toBeNull();
     expect(pairs.claim(r.code)).toBeNull();
   });
@@ -81,7 +73,7 @@ describe("a request", () => {
   it("approved, its poll claims it once: a second claim, or approving the code again, fails", () => {
     const pairs = new PairRequests({ now: clock().now });
     const r = pairs.create({ userAgent: UA });
-    expect(pairs.claim(r.id)).toBeNull(); // not approved yet
+    expect(pairs.claim(r.id)).toBeNull();
     expect(pairs.approve(r.code.toLowerCase())).toMatchObject({ ok: true });
     expect(pairs.get(r.id)?.state).toBe("approved");
     expect(pairs.claim(r.id)).toMatchObject({ device: "Chrome on macOS" });
@@ -101,7 +93,6 @@ describe("a request", () => {
 
   it("expires after 10 minutes: its page is told, approving it says expired, then it is forgotten", () => {
     const c = clock();
-    // Its page polls all along (issue 320: else it ends unseen first).
     const pairs = new PairRequests({ now: c.now, unseenMs: Infinity });
     const r = pairs.create({ userAgent: UA });
     c.advance(PAIR_TTL_MS - 1);
@@ -145,7 +136,6 @@ describe("the cap and the rate limit", () => {
     }
     const left = pairs.waiting().map((w) => w.code);
     expect(left).toHaveLength(MAX_PENDING_PAIRS);
-    // Issue 819: the newest first.
     expect(left).toEqual(
       made
         .slice(2)
@@ -161,7 +151,6 @@ describe("the cap and the rate limit", () => {
 
   it("past 10 attempts in the window, every attempt is refused (a right code too) until the window passes", () => {
     const c = clock();
-    // Its page polls all along (issue 320: else it ends unseen first).
     const pairs = new PairRequests({ now: c.now, unseenMs: Infinity });
     const r = pairs.create({ userAgent: UA });
     const wrong = r.code === "000-000" ? "000-001" : "000-000";
@@ -197,7 +186,6 @@ describe("issue 819: approving needs the code from the device's screen", () => {
       ok: false,
       error: "malformed",
     });
-    // Another request's code is wrong for this one.
     expect(pairs.approve({ ref: a.ref, code: b.code })).toEqual({
       ok: false,
       error: "wrong",
@@ -349,11 +337,9 @@ describe("issue 819: who may make requests", () => {
     c.advance(1);
     const plain = pairs.create({ userAgent: UA });
     c.advance(1);
-    // The plain one goes, not the older link's.
     const l2 = pairs.create({ userAgent: UA, link: "b".repeat(22) });
     expect(pairs.get(plain.id)).toBeNull();
     expect(pairs.get(l1.id)?.state).toBe("pending");
-    // Full of links: a plain one is refused, and nothing is dropped.
     expect(pairs.tryCreate({ userAgent: UA })).toEqual({
       ok: false,
       error: "full",
@@ -375,8 +361,6 @@ describe("D67: only codes a page still waits on", () => {
     pairs.get(kept.id);
     c.advance(2000);
     expect(pairs.waiting().map((w) => w.code)).toEqual([kept.code]);
-    // Issue 320: ended, not just hidden: `web approve` says so, and a late
-    // poll (a background tab) gets nothing, so its page makes a new code.
     expect(pairs.approve(left.code)).toEqual({ ok: false, error: "ended" });
     expect(pairs.get(left.id)).toBeNull();
     expect(pairs.waiting().map((w) => w.code)).toEqual([kept.code]);
@@ -390,7 +374,6 @@ describe("D67: only codes a page still waits on", () => {
     expect(pairs.waiting()).toEqual([]);
     expect(pairs.get(r.id)).toBeNull();
     expect(pairs.withdraw(r.id)).toBe(false);
-    // #320: approving it after does nothing, and says it ended.
     expect(pairs.approve(r.code)).toEqual({ ok: false, error: "ended" });
     expect(pairs.deny(r.code)).toEqual({ ok: false, error: "ended" });
     expect(pairs.claim(r.id)).toBeNull();
@@ -435,10 +418,8 @@ describe("issue 320: a request its page stopped asking for has ended", () => {
     expect(pairs.approve(r.code)).toEqual({ ok: false, error: "ended" });
     expect(pairs.deny(r.code)).toEqual({ ok: false, error: "ended" });
     expect(pairs.waiting()).toEqual([]);
-    // A background tab that polls late: gone, so its page makes a new code.
     expect(pairs.get(r.id)).toBeNull();
     expect(pairs.claim(r.id)).toBeNull();
-    // Like a withdrawn one: it says ended for a minute, then is forgotten.
     c.advance(60_000);
     expect(pairs.approve(r.code)).toEqual({ ok: false, error: "unknown" });
   });

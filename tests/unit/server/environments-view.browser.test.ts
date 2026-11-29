@@ -1,20 +1,3 @@
-/**
- * Environments and Releases (0.4.17, the 0.4.14 walk's bugs 8 and 9) on the
- * real server and the demo distribution (acme; north: notes, south: blog),
- * in a real browser:
- *
- *   - one rule for org and workspace: neither page has an org picker of
- *     its own; both follow the top bar's View and say so with the same
- *     note, and Environments asks for the View's workspace only;
- *   - Environments renders every row at once, each cell pulsing
- *     "checking…" until its result streams in; the controls never wait
- *     (Re-check works while checks run); a check that ran out of time
- *     says "timed out after 10 s" in its own cell.
- *
- * The health stream is the page's route (Playwright), so the test decides
- * when a result lands. Needs Playwright's chromium; DEN_SKIP_BROWSER_TESTS=1
- * skips it.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import type { Browser, Page, Route } from "playwright";
 import { denAuth } from "./helpers/den-auth.js";
@@ -63,13 +46,12 @@ async function page(): Promise<Page> {
     reducedMotion: "no-preference",
   });
   await signIn(ctx, s!.stateDir, s!.base);
-  // What's new stays shut: it would cover the controls.
   await ctx.addInitScript((v) => {
     try {
       for (const k of ["den-changelog-seen", "acme-changelog-seen"])
         localStorage.setItem(k, v);
     } catch {
-      /* none */
+      /* empty */
     }
   }, latest);
   const p = await ctx.newPage();
@@ -96,7 +78,6 @@ async function setView(scope: string): Promise<void> {
     method: "POST",
     headers: {
       "content-type": "application/json",
-      // SEC-1a: a mutation carries the CLI's credential.
       ...denAuth(s!.stateDir),
     },
     body: JSON.stringify({ scope }),
@@ -120,7 +101,6 @@ describe("Environments (0.4.17)", () => {
       held.push(r);
     });
     await p.goto(`${s!.base}/environments`);
-    // Both services' rows, before any result: each cell checking.
     await p.waitForSelector('tr[data-svc="notes/notes"] [data-checking]');
     await p.waitForSelector('tr[data-svc="blog/blog"] [data-checking]');
     expect(
@@ -130,28 +110,23 @@ describe("Environments (0.4.17)", () => {
       ),
     ).toBe("env-pulse");
     expect(await p.textContent("#status")).toMatch(/^checking /);
-    // No org picker of its own: the View's note instead.
     expect(await p.$("#org-filter")).toBeNull();
     expect(await p.textContent("#view-note")).toBe(
       "Shows all active projects, as the top bar's View. Change it there.",
     );
-    // The controls never wait: Re-check works while the checks run.
     expect(await p.isEnabled("#refresh")).toBe(true);
     await p.click("#refresh");
-    // Re-check's own stream (refresh=1; the top bar's dots never send it).
     const recheck = () =>
       held.find(
         (r) => new URL(r.request().url()).searchParams.get("refresh") === "1",
       );
     await until(() => !!recheck());
-    // Results land: one up, one timed out, each in its own row.
     const last = recheck()!;
     await last.fulfill({
       status: 200,
       contentType: "text/event-stream",
       body: sse([
         result("notes", { ok: true, ms: 12, url: "http://localhost:1/h" }),
-        // A hosted check's own timeout ("timeout", after 10 s).
         result("blog", { ok: false, ms: 10_004, error: "timeout" }),
         { type: "done" },
       ]),
@@ -187,8 +162,6 @@ describe("Environments (0.4.17)", () => {
       await p.goto(`${s!.base}/environments`);
       await p.waitForSelector('tr[data-svc="blog/blog"]');
       expect(await p.$('tr[data-svc="notes/notes"]')).toBeNull();
-      // The page's own stream asks for the View's workspace (the top
-      // bar's dots use the same route for their own).
       expect(
         asked.some((u) => new URL(u).searchParams.get("workspace") === "south"),
       ).toBe(true);

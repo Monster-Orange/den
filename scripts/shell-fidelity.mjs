@@ -1,48 +1,4 @@
 #!/usr/bin/env node
-/**
- * Shell fidelity (0.3.0-dev.17): measure Den's real shell against the shell
- * prototype, element by element, instead of eyeballing screenshots.
- *
- *   node scripts/shell-fidelity.mjs --proto <den-shell.html> --real <url>
- *        [--page /services] [--widths 1440,1024] [--brand den|mo]
- *        [--mode dark|light] [--theme <id>] [--shots <dir>] [--json <file>]
- *        [--proto-fonts 1] [--cli <path>]
- *
- * Its settings writes carry the person's token: DEN_WEB_TOKEN, else
- * `<--cli> web token --print` (default `den`).
- *
- * Loads the prototype (file) and the real page (a running Den, demo data)
- * at the same viewport, finds matched element pairs (the top bar, brand,
- * scope parts (org, workspace, env, a part's hover) and the open
- * Workspace menu (.pop, its .ml label, an .mi row, the ✓), What's new,
- * the user menu, the search field and its ⌘K, the Status, Runs and lock
- * chips (0.3.0-dev.20), the open user menu, lock popover, status drawer
- * and ⌘K palette, the rail, its group
- * headings, items in their default, hover and current states, the icon,
- * the current bar, a pinned row and its dot, a badge, and the collapsed
- * rail; the runs dock open with one running run (0.3.0-dev.30, R16: the
- * dock, its bar, title, run list, a run tab and its pulsing dot, Show/Hide
- * runs and the 170px output); on --page /settings also the Settings page: page header, title
- * and sub line, the search box, sections and their headings and text, the
- * segmented buttons, a row and its label, the swatches and the navigation
- * list) and compares their computed font-size, font-weight, line-height,
- * letter-spacing, text-transform, padding, gap, border radius, height and
- * width. A mismatch beyond 1px (0.5px for type) fails, unless the
- * ALLOWLIST below names it with a reason. Colors are themes' business: a
- * state's color is checked against the page's own token (hover is
- * --sunken, the current bar is --accent) rather than across the two.
- *
- * --theme sets the real page's theme for the run (through /api/settings,
- * restored after); --brand picks the prototype's (den or mo).
- * --shots writes each pair of full-page screenshots side by side, and a
- * second pair with the Workspace menu open (-menu), and one each with the
- * user menu, the lock popover, the status drawer and the palette open
- * (-user, -lock, -drawer, -palette), and one with the runs dock open
- * (-dock). The
- * prototype's web fonts are blocked (both sides use the fallbacks) unless
- * --proto-fonts 1: fonts are a theme's assets, not the shell's CSS.
- * Exit code 1 on any failure. Needs Playwright's chromium.
- */
 /* eslint-env node, browser */
 /* global DATA */
 import { chromium } from "playwright";
@@ -68,18 +24,10 @@ const BRAND = args.brand ?? "den";
 const MODE = args.mode ?? "dark";
 const REAL = args.real.replace(/\/$/, "");
 
-/**
- * A settings write to the real Den, with the person's token (a write needs
- * a sign-in or the CLI's token): DEN_WEB_TOKEN, else `<--cli> web token
- * --print` (default `den`). Never printed. A refused write stops the run:
- * a measurement on the wrong settings is no measurement.
- */
 let TOKEN = process.env.DEN_WEB_TOKEN ?? null;
 async function postSettings(body) {
   if (!TOKEN) {
     const { execFileSync } = await import("child_process");
-    // Sign-in: the token is printed only in a terminal (script(1); macOS
-    // and util-linux spell it differently).
     const cmd = [args.cli ?? "den", "web", "token", "--print"];
     const shown = execFileSync(
       "script",
@@ -106,7 +54,6 @@ async function postSettings(body) {
     throw new Error(`shell-fidelity: POST /api/settings answered ${r.status}`);
 }
 
-/** Den page → the prototype's page id. */
 const PROTO_PAGE = {
   "/": "overview",
   "/local-dev": "overview",
@@ -120,8 +67,6 @@ const PROTO_PAGE = {
   "/settings": "settings",
 };
 
-// The plain rail item the pairs measure: Tests, or Logs on the Tests page
-// itself (hovering the current page would measure its current tint).
 const ITEM = PAGE === "/tests" ? "logs" : "tests";
 
 const TYPE = [
@@ -139,10 +84,6 @@ const BOX = [
   "height",
 ];
 
-/**
- * Matched pairs: [name, prototype selector, real selector, props, opts].
- * opts.state: "hover" | "collapsed"; opts.pseudo: "::before".
- */
 const PAIRS = [
   [
     "top bar",
@@ -161,7 +102,6 @@ const PAIRS = [
   [
     "brand title",
     ".brand",
-    // A span, not an h1 (dev.20): the page's own h1 is its one.
     ".den-brand > span.den-title",
     ["fontSize", "fontWeight", "letterSpacing", "textTransform"],
   ],
@@ -200,7 +140,6 @@ const PAIRS = [
     [...TYPE, ...BOX, "columnGap"],
   ],
   ["scope key (env)", '.scope [data-pop="env"] .k', "#env-btn .den-k", TYPE],
-  // The Workspace menu, open (R18 .pop, .ml, .mi and the ✓).
   [
     "popover",
     ".pop",
@@ -260,7 +199,6 @@ const PAIRS = [
     ".den-top .appearance-btn",
     [...TYPE, ...BOX],
   ],
-  // The search field and the chips (0.3.0-dev.20: R5, R6, R7, R8).
   [
     "search",
     ".search",
@@ -329,7 +267,6 @@ const PAIRS = [
     "#den-lock",
     [...TYPE, ...BOX, "columnGap", "borderTopLeftRadius", "borderTopWidth"],
   ],
-  // The user menu, open (R10).
   [
     "user menu (open)",
     ".pop",
@@ -373,7 +310,6 @@ const PAIRS = [
     ["height", "marginTop", "marginBottom", "@bg=--border"],
     { state: "user" },
   ],
-  // The lock popover, locked (R8).
   [
     "lock form",
     ".pop form",
@@ -409,7 +345,6 @@ const PAIRS = [
     ["fontSize", "lineHeight", "@color=--muted"],
     { state: "lock" },
   ],
-  // The status drawer (R15).
   [
     "drawer",
     ".drawer",
@@ -495,7 +430,6 @@ const PAIRS = [
     ["backgroundColor"],
     { state: "drawer" },
   ],
-  // The ⌘K palette (R17).
   [
     "palette",
     ".pal",
@@ -645,7 +579,6 @@ const PAIRS = [
     ".den-ni[data-pin] .den-lbl",
     ["fontSize", "lineHeight"],
   ],
-  // The runs dock, open, one run running (R16).
   [
     "dock",
     ".dock",
@@ -730,12 +663,6 @@ const PAIRS = [
   ],
 ];
 
-/**
- * The Settings page (R21, dev.19). The prototype's settings page has no
- * row (.row/.l) or search box; their CSS is in the prototype, so the pair
- * measures an element made with the prototype's classes, injected into its
- * page (opts.inject: [parent selector, html]).
- */
 const SETTINGS_PAIRS = [
   [
     "main padding",
@@ -898,11 +825,6 @@ const SETTINGS_PAIRS = [
 ];
 if (PAGE === "/settings") PAIRS.push(...SETTINGS_PAIRS);
 
-/**
- * The page header on every other page (R20, 0.3.0-dev.32): the shell's
- * .ph (h1, 13px sub line), inset as the prototype's .main insets it. Edge
- * draws its own .ph in a padded main, as Settings does.
- */
 const HEADER_PAIRS = [
   PAGE === "/edge"
     ? [
@@ -933,22 +855,13 @@ const HEADER_PAIRS = [
 ];
 if (PAGE !== "/settings") PAIRS.push(...HEADER_PAIRS);
 
-/**
- * Deliberate deviations, each with its reason. Keyed "pair|prop".
- */
 const ALLOWLIST = {
-  // An entry reads "pair|prop": "why the real shell differs (real data or
-  // a11y)". Checked at 1440 and 1024.
   "menu item (checked ✓)|content":
     'the ✓ has alt text "" (content: "✓" / ""): drawn, not read; aria-checked says it (SA dev.18)',
   "run tab|paddingRight":
     "22px, not 8px: room for the tab's × (a run closes from its tab, as Local Dev's tabs did; the prototype's runs can't close)",
 };
 
-/**
- * Deliberate deviations with no pair to measure: what the real pages add
- * that the prototype has no counterpart for. Listed with each run.
- */
 const UNPAIRED = {
   "R23 Graph page Maximize (⤢ in the zoom group, F, Esc restores)":
     "Ward QA 2026-11-05: room for the graph; the prototype has no maximize control",
@@ -977,7 +890,6 @@ function compare(prop, a, b) {
   return Math.abs(na - nb) <= tol;
 }
 
-/** Computed values for `props` of `sel` (or "missing"). */
 async function measure(p, sel, props, pseudo, anchor) {
   return p.evaluate(
     ({ sel, props, pseudo, anchor }) => {
@@ -985,16 +897,12 @@ async function measure(p, sel, props, pseudo, anchor) {
       if (!el) return null;
       const cs = getComputedStyle(el, pseudo || null);
       const r = el.getBoundingClientRect();
-      // Resolve a token to the color the browser computes for it here.
-      // (An input has no rendered children: probe beside it.) "--a 16%"
-      // is the token mixed into transparent, as a selected row's tint.
       const token = (name) => {
         const probe = document.createElement("span");
         const [tok, pct] = name.split(" ");
         probe.style.backgroundColor = pct
           ? `color-mix(in srgb, var(${tok}) ${pct}, transparent)`
           : `var(${tok})`;
-        // A void element (an input) renders no children: probe beside it.
         (el.matches("input, textarea, select, img")
           ? el.parentElement
           : el
@@ -1010,7 +918,6 @@ async function measure(p, sel, props, pseudo, anchor) {
           const got = Math.round(r.top);
           out[prop] = Math.abs(got - want) <= 1 ? "12vh" : `${got}px`;
         } else if (prop.startsWith("@below")) {
-          // The gap between the menu and the button that opened it.
           const btn = document.querySelector(
             anchor ?? '[aria-expanded="true"], [data-pop="ws"]',
           );
@@ -1044,15 +951,11 @@ async function openProto(browser, width) {
     },
     { brand: BRAND, mode: MODE },
   );
-  // Web fonts are a theme's assets, not the shell's CSS: the prototype's
-  // come from Google Fonts, so both sides measure with the fallbacks unless
-  // --proto-fonts is given (a "normal" line-height follows the font).
   if (!args["proto-fonts"])
     await ctx.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
   const p = await ctx.newPage();
   await p.goto(pathToFileURL(path.resolve(args.proto)).href);
   await p.waitForSelector(".rail .ni");
-  // One pin: the prototype's first demo service (its pins must exist).
   await p.evaluate(() => {
     const s = DATA.services[0];
     localStorage.setItem(
@@ -1073,10 +976,8 @@ async function openReal(browser, width) {
     viewport: { width, height: 800 },
     colorScheme: MODE,
   });
-  // The rail expanded, as the prototype starts.
   await postSettings({ shell: { collapsed: false } });
   const p = await ctx.newPage();
-  // Demo health: everything up but one, so the Services badge shows.
   const real = await (await fetch(`${REAL}/api/health`)).json().catch(() => []);
   const rows = real.map((r, i) => ({
     ...r,
@@ -1093,7 +994,6 @@ async function openReal(browser, width) {
     r.fulfill({ status: 200, contentType: "text/event-stream", body: sse }),
   );
   await p.route(/\/api\/health(\?|$)/, (r) => r.fulfill({ json: rows }));
-  // Locked, as the prototype starts (this machine's sudo state aside).
   await p.route("**/api/sudo-password/status", (r) =>
     r.fulfill({ json: { set: false, passwordless: false } }),
   );
@@ -1105,9 +1005,7 @@ async function openReal(browser, width) {
   await p.waitForTimeout(1800);
   await p.evaluate(() => window.closeChangelog?.());
   await p.evaluate(() => document.activeElement?.blur());
-  // The Workspace part shows once header.js has the workspaces.
   await p.waitForSelector("#ws-pill:not([hidden])").catch(() => {});
-  // The prototype always shows the unread dot; show ours to measure it.
   await p.evaluate(() => {
     const pip = document.getElementById("v-pip");
     if (pip) pip.style.display = "block";
@@ -1240,13 +1138,11 @@ async function main() {
   process.exit(failed ? 1 : 0);
 }
 
-/** Open the Workspace menu on both sides (the prototype's and Den's). */
 async function openMenus(protoPage, realPage) {
   await protoPage.click('.scope [data-pop="ws"]');
   await realPage.click("#ws-pill");
   await protoPage.waitForSelector(".pop");
   await realPage.waitForSelector(".den-pop");
-  // Measure rest states: no row hovered or focused-tinted.
   await protoPage.mouse.move(0, 0);
   await realPage.mouse.move(0, 0);
   await realPage.evaluate(() => document.querySelector(".den-pop")?.focus());
@@ -1257,11 +1153,6 @@ async function closeMenus(protoPage, realPage) {
   await protoPage.waitForTimeout(50);
 }
 
-/**
- * Collapse or expand the rail on both sides, waiting for Den to store it:
- * two toggles in flight can land out of order and leave the fixture's
- * user.yml collapsed for the next run.
- */
 async function toggleRail(protoPage, realPage) {
   await protoPage.click('[data-act="collapse"]');
   await Promise.all([
@@ -1278,10 +1169,6 @@ async function toggleRail(protoPage, realPage) {
   await realPage.waitForTimeout(100);
 }
 
-/**
- * The top bar's overlays (0.3.0-dev.20): what opens each on both sides,
- * and what to wait for.
- */
 const OVERLAYS = {
   user: ['[data-pop="user"]', ".pop", "#appearance-btn", ".den-pop"],
   lock: ['[data-pop="lock"]', ".pop form", "#den-lock", "#den-lock-pop form"],
@@ -1299,11 +1186,6 @@ async function openOverlay(protoPage, realPage, state) {
   await protoPage.waitForTimeout(50);
 }
 
-/**
- * The runs dock open with one run running, on both sides: the prototype's
- * state (S) set directly (its Restart asks to unlock first), Den's through
- * denShell.runs. Closing removes the run again.
- */
 async function openDock(protoPage, realPage) {
   await protoPage.evaluate(() => {
     /* global S, renderDock, renderTop */
@@ -1325,7 +1207,6 @@ async function openDock(protoPage, realPage) {
     r.start("fid", "restart shop/web");
     r.append("fid", "$ den restart shop/web");
     r.append("fid", "› resolving manifest… ok");
-    // A run leaves the dock collapsed (R16a): open it, as the engineer would.
     r.show();
   });
   await protoPage.waitForSelector(".dock pre");
@@ -1348,7 +1229,6 @@ async function closeDock(protoPage, realPage) {
   });
 }
 
-/** One PNG: the prototype on the left, the real page on the right. */
 async function sideBySide(browser, protoPage, realPage, width, suffix = "") {
   fs.mkdirSync(args.shots, { recursive: true });
   const a = (await protoPage.screenshot()).toString("base64");

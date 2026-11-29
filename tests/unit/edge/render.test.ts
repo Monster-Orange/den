@@ -54,9 +54,9 @@ describe("certificate names", () => {
       routes: {
         "app.shop": "http://host.docker.internal:5173",
         "api.shop": "http://host.docker.internal:3001",
-        "app.webapp": "http://x", // already a subzone: no duplicate
-        "webapp.main": "http://x", // a workspace zone: no duplicate
-        den: "http://x", // undotted: covered by *.<domain>
+        "app.webapp": "http://x",
+        "webapp.main": "http://x",
+        den: "http://x",
       },
     };
     expect(certNames(cfg)).toEqual([
@@ -162,7 +162,6 @@ describe("renderEdgeDynamic", () => {
     expect(doc.http.serversTransports).toEqual({
       "den-upstream": { forwardingTimeouts: { idleConnTimeout: "3s" } },
     });
-    // The default: 1 s, below Node's 5 s and gunicorn's 2 s keep-alive.
     expect(
       yaml.parse(renderEdgeDynamic({ ...edge, routes: { a: "http://a:1" } }))
         .http.serversTransports["den-upstream"].forwardingTimeouts
@@ -223,7 +222,6 @@ describe("renderEdgeCompose", () => {
       "den.edge.root": "/real/edge-dir",
       "den.edge.org": "acme",
     });
-    // Its own state dir by default.
     expect(
       yaml.parse(renderEdgeCompose(edge)).services.edge.labels["den.edge.root"],
     ).toBe(edge.stateDir);

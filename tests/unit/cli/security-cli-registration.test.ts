@@ -1,7 +1,3 @@
-/**
- * Security pillar registration in the interactive CLI: the pillar picker
- * offers it, and the results summary sweep includes it.
- */
 
 import { afterEach, describe, expect, it, jest } from "@jest/globals";
 import inquirer from "inquirer";

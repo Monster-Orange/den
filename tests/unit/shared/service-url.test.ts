@@ -48,10 +48,6 @@ const shellHealthManifest: RawManifest = {
   },
 };
 
-/**
- * A repo whose pillar modules are named for what they test rather than for the
- * service they hit — the shape that previously resolved to null on every module.
- */
 const tieredSmokeManifest: RawManifest = {
   name: "tasks-api",
   entrypoint: "api",
@@ -147,8 +143,6 @@ describe("resolveManifestBaseUrl", () => {
   });
 
   it("falls back to the entrypoint when neither serviceName nor repoName matches", () => {
-    // `tier1` is a smoke module, not a service; the repo is `tasks-api` but the
-    // service is keyed `api`. Both prior lookups miss.
     expect(
       resolveManifestBaseUrl({
         manifest: tieredSmokeManifest,

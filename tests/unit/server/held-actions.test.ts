@@ -1,9 +1,3 @@
-/**
- * The held writes' own logic (held-actions.ts), with fake deps: the
- * server agent's workspace_create makes the workspace active, and
- * service_try on an inactive workspace says it activates it and does, on
- * the one Allow. Nothing an agent calls activates a workspace otherwise.
- */
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -297,7 +291,6 @@ describe("issue 160: agent_import and approval_policy are held writes", () => {
     expect(brought).toEqual([
       { project: "repos", session: "abc-123", persona: "planner" },
     ]);
-    // Another project's, a bad id, no persona: refused before anything waits.
     for (const [args, err] of [
       [{ session: "abc", persona: "p", project: "default" }, /own project/],
       [{ session: "../x", persona: "p" }, /conversation id/],
@@ -306,7 +299,6 @@ describe("issue 160: agent_import and approval_policy are held writes", () => {
       expect(
         await a.check({ ...args }, { agent: "lead", project: "repos" }),
       ).toMatchObject({ ok: false, error: expect.stringMatching(err) });
-    // A Den without the bring-in refuses.
     expect(
       await heldActions(fakes().deps).agent_import.check(
         { session: "abc", persona: "p" },
@@ -375,7 +367,6 @@ describe("issue 160: agent_import and approval_policy are held writes", () => {
         setting: { policy: "auto", watch: ["repo:api"] },
       },
     ]);
-    // A project's agent can't ask about the install's, or another project's.
     expect(
       await a.check(
         { approvals: { policy: "auto" } },
@@ -388,7 +379,6 @@ describe("issue 160: agent_import and approval_policy are held writes", () => {
         { agent: "lead", project: "repos" },
       ),
     ).toMatchObject({ ok: false });
-    // A bad setting is refused, naming the key.
     expect(
       await a.check({ project: "repos", approvals: { policy: "always" } }, {}),
     ).toMatchObject({ ok: false, error: expect.stringMatching(/policy/) });
@@ -424,7 +414,6 @@ describe("issue 160: pr_close, closing a stale or superseded PR after a Hub note
     expect(closed).toEqual([
       { repo: "acme/api", pr: 42, comment: "Superseded by 57 (Hub note)" },
     ]);
-    // A bad repo, a bad number, no comment, another project: refused first.
     for (const [args, err] of [
       [{ repo: "api", pr: 1, comment: "x" }, /owner\/name/],
       [{ repo: "acme/api; rm", pr: 1, comment: "x" }, /owner\/name/],
@@ -440,7 +429,6 @@ describe("issue 160: pr_close, closing a stale or superseded PR after a Hub note
       expect(
         await a.check({ ...args }, { agent: "lead", project: "repos" }),
       ).toMatchObject({ ok: false, error: expect.stringMatching(err) });
-    // A Den without the close refuses.
     expect(
       await heldActions(fakes().deps).pr_close.check(
         { repo: "acme/api", pr: 1, comment: "x" },
@@ -450,8 +438,6 @@ describe("issue 160: pr_close, closing a stale or superseded PR after a Hub note
   });
 });
 
-// A repo that folds into another path in a URL is refused
-// before gh is asked.
 describe("issue 1568: pr_close refuses a repo GitHub would refuse", () => {
   it.each(["acme/..", "acme/.", "../api", "-acme/api"])("%s", async (repo) => {
     const f = fakes();

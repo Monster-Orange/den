@@ -1,8 +1,3 @@
-/**
- * Issue 629: the bell item while Den's reconnected-tools note waits for
- * the agent's person: in the agent's project, one per agent, its words
- * keyed for en/es/ja.
- */
 import { describe, expect, it } from "@jest/globals";
 import {
   TOOLS_LIST_FAILED_SUBJECT,

@@ -1,20 +1,11 @@
-/**
- * Issue 707: doctor's row for the server's warning lines on disk (kept
- * while the server runs as a service): where the file is, how large it
- * is against its cap, and the Setting that sets the cap.
- */
 import * as fs from "fs";
 import * as path from "path";
 import type { OnboardCheck } from "./doctor-onboard.js";
 
 export interface ServerLogFacts {
-  /** The file (shared/server-log-file.ts serverLogPath). */
   path: string;
-  /** Its size now, or null when there is none yet. */
   bytes: number | null;
-  /** server_log.max_mb now. */
   maxMb: number;
-  /** The CLI's name, for the config line. */
   cli: string;
 }
 
@@ -40,7 +31,6 @@ export function serverLogLines(
   };
 }
 
-/** The facts for this install's state folder and user.yml. */
 export function serverLogFacts(
   file: string,
   maxBytes: number,
@@ -50,7 +40,7 @@ export function serverLogFacts(
   try {
     bytes = fs.statSync(file).size;
   } catch {
-    /* none yet */
+    /* empty */
   }
   return { path: file, bytes, maxMb: maxBytes / (1024 * 1024), cli };
 }

@@ -1,34 +1,3 @@
-/**
- * den-ui: the filter bar (issue 552) and the bulk bar (issue 553) in a
- * browser, with no product around them: a bare page loads tokens.css,
- * base.css, both bars' CSS and JS, and a host script that passes data and
- * callbacks. The page is served under `script-src 'self'; style-src
- * 'self'`, and any violation fails. Playwright's own headless Chromium.
- *
- * Filter bar:
- *   - the accessibility tree: "Filters (2)" (expanded false) controls a
- *     group named Filters; "Chosen filters" lists the chips
- *   - keys: Enter opens, Esc in the panel closes and focus goes back to
- *     Filters; Space on an option chooses it, focus stays on it; removing
- *     a chip focuses the next one, then the one before, then Filters;
- *     Clear all focuses Filters; a facet's Clear focuses its first option;
- *     a host's update() keeps focus where it was
- *   - 1280: the host's find box, Filters and the host's Sort on one line,
- *     the chips under it (wrapping), the panel under them
- *   - 390: no sideways page scroll; the find box on its own line; the chips
- *     scroll in their own row (one line); every control is 44px tall
- * Bulk bar:
- *   - hidden at 0; with 3 a region named "3 selected", said once by a
- *     polite live region; Clear, then the actions, a disabled one skipped
- *   - sticky: 12px over the bottom of the window while the list scrolls
- *   - an action calls the host, which opens the kit's dialog with the
- *     button as opener: Esc brings focus back to the button
- *   - Clear: the bar hides, the host hears it, focus goes where the host
- *     says, "Selection cleared" is said
- *   - 390: no sideways scroll; each action the bar's width, 44px tall
- * Both, light and dark: colours come from the kit's tokens of that mode
- * and each text passes WCAG AA on what is behind it.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -78,7 +47,6 @@ const PAGE = (lang: string, mode: string) => `<!doctype html>
 <div id="bulk"></div>
 </main><script type="module" src="/page.js"></script></body></html>`;
 
-// The host's own page: its look and its script, both 'self'.
 const PAGE_CSS = `body { margin: 0; background: var(--bg); color: var(--text);
   font-family: var(--sans); font-size: var(--fs-m); }
 main { padding: 16px; }
@@ -210,7 +178,6 @@ const lastChange = (p: Page) =>
     const c = (window as unknown as { changes: Change[] }).changes;
     return c[c.length - 1] ?? null;
   });
-/** What has focus: its class and accessible text. */
 const focused = (p: Page) =>
   p.evaluate(() => {
     const a = document.activeElement as HTMLElement | null;
@@ -253,7 +220,6 @@ describe("filter bar in a browser", () => {
         .getByRole("button", { pressed: true })
         .count(),
     ).toBe(1);
-    // A count of 0 can't be chosen.
     expect(
       await panel.getByRole("button", { name: /Images/ }).isDisabled(),
     ).toBe(true);
@@ -297,7 +263,6 @@ describe("filter bar in a browser", () => {
         selected: { kind: ["doc"], made: ["mine"], status: ["draft"] },
       }),
     );
-    // The middle chip: Made: Mine.
     await p
       .locator('.den-fb-chip[data-facet="made"][data-value="mine"]')
       .focus();
@@ -342,7 +307,6 @@ describe("filter bar in a browser", () => {
         document.activeElement?.getAttribute("data-value"),
       ),
     ).toBe("draft");
-    // The host sends new counts: focus stays on the same option.
     await p.evaluate(() => {
       const w = window as unknown as {
         fb: { update: (d: object) => void };
@@ -479,7 +443,6 @@ describe("bulk bar in a browser", () => {
     expect(await p.locator(".den-bulk-live").getAttribute("aria-live")).toBe(
       "polite",
     );
-    // From the last row, Tab goes into the bar.
     await p.getByRole("checkbox", { name: "Row 60", exact: true }).focus();
     const order: string[] = [];
     for (let i = 0; i < 4; i++) {
@@ -530,7 +493,6 @@ describe("bulk bar in a browser", () => {
     expect(
       await p.evaluate(() => document.activeElement!.textContent!.trim()),
     ).toBe("Replaced by… 3");
-    // A disabled action never reaches the host.
     await p.locator('.den-bulk-act[data-action="move"]').click({ force: true });
     expect(
       await p.evaluate(() => (window as unknown as { acts: string[] }).acts),
@@ -586,7 +548,6 @@ describe("bulk bar in a browser", () => {
   });
 });
 
-/** Every text on the bars passes AA on what is behind it, in this mode. */
 async function themeCheck(mode: "light" | "dark") {
   const p = await open({ mode });
   await toggle(p).click();
@@ -614,7 +575,6 @@ async function themeCheck(mode: "light" | "dark") {
       });
       return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
     };
-    /** The first opaque background up the tree. */
     const behind = (el: Element | null): number[] => {
       for (let e = el; e; e = e.parentElement) {
         const c = rgb(getComputedStyle(e).backgroundColor);

@@ -1,24 +1,10 @@
-/**
- * Issue 1263: doctor's row for throwaway containers (den.ephemeral=1) left
- * over from gate runs. One whose run has no live slot is ⚠: Den's sweeper
- * removes it within minutes of the run's end, so one still here means Den
- * isn't running, or docker refused. One started outside a gate run (no run
- * label) is listed, never removed and never a warning: it may be a test
- * running now. Issue 1289: a kept container (den.ephemeral=stop) stopped is
- * counted apart, never as left over; one running with no live run from its
- * checkout is listed (someone's own use outside the gate, or one the
- * sweeper is about to stop), never a warning. Doctor only reads; it
- * removes nothing.
- */
 import type { OnboardCheck } from "./doctor-onboard.js";
 import type { Throwaway } from "../../shared/gates/ephemeral.js";
 
 export function throwawayLines(
   list: Throwaway[] | null,
   live: Set<string>,
-  /** This machine's slot store tag: another store's runs aren't judged. */
   tag?: string,
-  /** Issue 1289: the checkouts with a live slot. */
   liveCheckouts: Set<string> = new Set(),
   sweep = true,
 ): { lines: string[]; check: OnboardCheck } {

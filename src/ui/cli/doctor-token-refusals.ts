@@ -1,11 +1,3 @@
-/**
- * Issue 1131, item 3: doctor's row for agents' refused calls: each
- * agent's token used from a process Den couldn't place, or from outside
- * its own processes, counted over the last hour from the audit
- * (audit.jsonl, verb agent-token, outcome refused), with the last one
- * refused and what to do. A caller that had gone isn't counted: nothing
- * was refused. Never a token: anything shaped like one is cut out.
- */
 import * as fs from "fs";
 import * as path from "path";
 import {
@@ -27,7 +19,6 @@ export interface RefusalEntry {
 }
 
 const HOUR_MS = 60 * 60 * 1000;
-/** Den's tokens (den_at_…, den_pt_…, …): never shown. */
 const TOKEN = /\bden_[a-z]{2}_[A-Za-z0-9_-]+/g;
 const noToken = (s: string) => s.replace(TOKEN, "[token]");
 
@@ -76,11 +67,6 @@ export function tokenRefusalLines(
   };
 }
 
-/**
- * The audit's tail (at most `maxBytes`, 4 MB: far more than an hour of
- * entries), as entries; bad lines skipped. The audit only grows, so doctor
- * never reads the whole file.
- */
 export function readRefusalEntries(
   file: string,
   maxBytes = 4 * 1024 * 1024,
@@ -92,21 +78,12 @@ export function readRefusalEntries(
       if (e && typeof e.ts === "string" && typeof e.verb === "string")
         out.push(e);
     } catch {
-      /* not an entry */
+      /* empty */
     }
   }
   return out;
 }
 
-/**
- * Issue 1509: the refusals doctor counts, from `stateDir`. The live trail;
- * and, for the hour after the first start that redacts the audit moved
- * the trail aside (issue 1391's marker says when), the set-aside trail
- * too, so a refusal written just before an update isn't lost from the
- * row. From that folder, which may hold values never redacted, only
- * refused agent tokens are kept, only from plain files (never a link),
- * and each is redacted (redactSecrets) before doctor shows it.
- */
 export function readRefusalTrail(
   stateDir: string,
   now: Date = new Date(),
@@ -122,8 +99,6 @@ export function readRefusalTrail(
   } catch {
     return out;
   }
-  // Only within the hour after the move: a marker ahead of now (a clock
-  // set back) never opens the folder for good.
   const since = now.getTime() - at;
   if (!Number.isFinite(since) || since < 0 || since > HOUR_MS) return out;
   let names: string[] = [];
@@ -143,7 +118,6 @@ export function readRefusalTrail(
   return out;
 }
 
-/** A set-aside row with its text redacted (issue 1391: never trusted). */
 function redactedRow(e: RefusalEntry): RefusalEntry {
   const r = (v: unknown) =>
     typeof v === "string" ? redactSecrets(v) : undefined;

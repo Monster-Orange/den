@@ -1,14 +1,3 @@
-/**
- * Issue 479's live check (gate/479.mjs) on a fake bed: a fake Den and a fake
- * page. The fixed Den refuses start, resume and restart of a runtime whose
- * pinned copy is quarantined (409 runtime_quarantined, with the path), before
- * anything runs; its Start dialog shows the quarantine line with Copy path
- * and Start off, and a refused Resume offers Open Settings › Runtimes. The
- * Den before the fix runs the copy (the stub's log says so), restart stops
- * the agent first, and the page shows nothing of it.
- * Quarantine is a fake xattr (DEN_GATE_XATTR): a file beside the stub.
- * A fake ctx (no bed, no browser), in a child node: the gate file is ESM.
- */
 import { afterAll, describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
 import * as fs from "fs";
@@ -235,7 +224,6 @@ describe("gate/479.mjs on a fake bed", () => {
     expect(r.left).toEqual([]);
     expect(r.agents).toBe(0);
     expect(r.pins).toEqual([]);
-    // The quarantined stub lived under ctx.evidenceDir, and is deleted.
     expect(r.stubs.length).toBeGreaterThan(0);
     expect(r.stubs.every((x) => x.under && !x.there)).toBe(true);
   }, 120_000);

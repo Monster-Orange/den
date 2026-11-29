@@ -1,10 +1,3 @@
-/**
- * The Edge page's view (public/edge-page.js, PL-SPEC §10): HTML from
- * /api/edge's JSON. The TLS strategy with where it came from (edge.tls, the
- * legacy keys, or implicit), CA trust, the included routers marked by
- * source file, and nothing to click but links. Its words come from the
- * shell's catalog (den#171); here, en's.
- */
 import { describe, expect, it } from "@jest/globals";
 import {
   certHeading,
@@ -94,7 +87,6 @@ describe("edgeView", () => {
     expect(html).toContain(
       '<span class="src" title="included dynamic file">vpn-routes.yml</span>',
     );
-    // No hosts: the rule, as text. Names are escaped.
     expect(html).toContain("PathPrefix(`/p`)");
     expect(html).toContain("&lt;b&gt;odd&lt;/b&gt;");
     expect(html).toMatch(/broken\.yml<\/span>: not read \(bad indent\)/);
@@ -161,7 +153,6 @@ describe("the stacks' routes (a consumer's finding, 0.3.0-dev.32)", () => {
     expect(html).toMatch(
       /<td><span class="src" title="written by stack up" translate="no">stack<\/span> <span class="mono sub">stack-shop-main\.yml<\/span><\/td>/,
     );
-    // After Den's own and the included routers.
     expect(html.indexOf("stack-shop-web")).toBeGreaterThan(
       html.indexOf("vpn-web"),
     );
@@ -177,7 +168,6 @@ describe("stack routes: the scheme and the upstream (a consumer's dogfood findin
   const html = edgeView({
     ...st,
     stacks: [
-      // websecure, no tls block: https, like Den's own rows.
       {
         name: "stack-shop-web",
         file: "stack-shop-main.yml",
@@ -189,7 +179,6 @@ describe("stack routes: the scheme and the upstream (a consumer's dogfood findin
         secure: true,
         upstream: "http://shop-main-web-1:3000",
       },
-      // web, no tls: http; no loadBalancer in its file: the name.
       {
         name: "stack-shop-admin",
         file: "stack-shop-main.yml",
@@ -211,7 +200,6 @@ describe("stack routes: the scheme and the upstream (a consumer's dogfood findin
     expect(row(html, "stack-shop-admin")).toContain(
       '<a href="http://admin.shop.acme.localhost" target="_blank" rel="noopener noreferrer">http://admin.shop.acme.localhost</a>',
     );
-    // As Den's own rows do.
     expect(row(html, "acme")).toContain(">https://acme.acme.localhost</a>");
   });
 

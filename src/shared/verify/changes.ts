@@ -1,32 +1,17 @@
-/**
- * Issue 208: "what changed" (VERIFY-SPEC section 5, "Not all at once").
- *
- * Each module's latest result on an environment is kept with the commit
- * it ran at (<state>/verify/<project>/latest.json). A module changed
- * when its repo's tracked files changed since that commit (committed,
- * staged, or not yet committed) and its `watch` globs match one; with no `watch`, any
- * change in its repo counts. A module with no result yet was never
- * checked, so it counts too.
- */
 import { execFileSync } from "child_process";
 import * as fs from "fs";
 import * as path from "path";
 import { writeFileAtomic } from "../atomic-write.js";
 
-/** "notrun": an imported check where nothing ran (issue 441, clause 3). */
 export type ResultState = "passed" | "failed" | "error" | "blocked" | "notrun";
 
-/** A module's latest result on one environment. */
 export interface LatestResult {
-  /** The commit it ran at (null: not a git checkout). */
   commit: string | null;
   state: ResultState;
-  /** ISO time. */
   at: string;
   runId?: string;
 }
 
-/** Latest results by environment, then by module id. */
 export type LatestByEnv = Record<string, Record<string, LatestResult>>;
 
 const PROJECT_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
@@ -37,7 +22,6 @@ function latestFile(stateDir: string, project: string): string {
   return path.join(stateDir, "verify", project, "latest.json");
 }
 
-/** The project's latest results ({} when there are none yet). */
 export function readLatest(stateDir: string, project: string): LatestByEnv {
   try {
     const v: unknown = JSON.parse(
@@ -51,7 +35,6 @@ export function readLatest(stateDir: string, project: string): LatestByEnv {
   }
 }
 
-/** Records these results as the latest on `env` (others stay). */
 export function writeLatest(
   stateDir: string,
   project: string,
@@ -65,14 +48,8 @@ export function writeLatest(
   writeFileAtomic(file, JSON.stringify(all, null, 2) + "\n");
 }
 
-/** What Den asks git about a repo. */
 export interface GitProbe {
-  /** The checked-out commit, or null (not a git checkout). */
   head(repoPath: string): string | null;
-  /**
-   * Files (from the repo's root) changed since `commit`, committed or
-   * not; null when git can't say (the commit is gone): counts as changed.
-   */
   changedSince(repoPath: string, commit: string): string[] | null;
 }
 
@@ -92,8 +69,6 @@ export const realGit: GitProbe = {
     }
   },
   changedSince(repoPath, commit) {
-    // Tracked files only: an untracked file that stays (a local .env)
-    // would count as a change on every run.
     try {
       return git(repoPath, ["diff", "--name-only", commit, "--"])
         .split("\n")
@@ -105,10 +80,8 @@ export const realGit: GitProbe = {
   },
 };
 
-/** A watch glob as a regular expression: `**` any folders, `*` and `?` in one. */
 export function globRegExp(glob: string): RegExp {
   let g = glob.replace(/^\.\//, "");
-  // A plain folder ("web/src" or "web/src/") stands for what is in it.
   if (!/[*?[]/.test(g)) g = g.replace(/\/$/, "") + "{,/**}";
   let re = "";
   for (let i = 0; i < g.length; i++) {
@@ -131,10 +104,6 @@ export function globRegExp(glob: string): RegExp {
 
 export type ChangeState = "changed" | "never" | "unchanged";
 
-/**
- * For each module (by id): changed since its latest result here, never
- * checked here, or unchanged. `latest`: the environment's latest results.
- */
 export function moduleChanges(
   modules: readonly {
     id: string;

@@ -1,40 +1,26 @@
-/**
- * Issue 936, the rollout. The agent sandbox is on for agents started after
- * the update. An agent that existed before it (its record has no sandbox
- * yet, or says it is from before) keeps starting outside it until the
- * person turns it on: `agents.sandbox: on` in user.yml, which Den asks for
- * once as a held write (den_sandbox_on) and doctor names. A setting the
- * person made, for all agents or for one, always decides.
- */
 
 import { type DetailKey, line, reviewLines } from "../review-lines.js";
 
-/** Why an agent from before the sandbox starts outside it. */
 export const LEGACY_SANDBOX_REASON =
   "it started before the agent sandbox; Allow Turn on in the bell, or set agents.sandbox: on in config/local/user.yml";
 
-/** The held write Den asks for, and who asks (Den itself). */
 export const SANDBOX_ON_ACTION = "den_sandbox_on";
 export const SANDBOX_ON_ACTOR = "den:sandbox";
 
-/** What a record says of its sandbox (records.ts). */
 interface WithSandbox {
   id: string;
   sandbox?: { applied: boolean; legacy?: boolean };
 }
 
-/** The setting as den-config resolves it: undefined where none was set. */
 interface SandboxSettings {
   sandbox?: boolean;
   agents?: Record<string, { sandbox?: boolean } | undefined>;
 }
 
-/** Whether a record is from before the sandbox (no sandbox recorded yet). */
 export function isFromBefore(rec: WithSandbox): boolean {
   return rec.sandbox === undefined || rec.sandbox.legacy === true;
 }
 
-/** Whether the person set the sandbox, for all agents or for this one. */
 export function sandboxSetByPerson(
   cfg: SandboxSettings,
   agentId: string,
@@ -44,7 +30,6 @@ export function sandboxSetByPerson(
   );
 }
 
-/** The agents that start outside it as from before, by id. */
 export function legacyAgentIds(
   recs: readonly WithSandbox[],
   cfg: SandboxSettings,
@@ -54,7 +39,6 @@ export function legacyAgentIds(
     .map((r) => r.id);
 }
 
-/** Issue 1403: whether `personal` says so; a throw or none is strict. */
 export function isPersonal(personal?: () => boolean): boolean {
   try {
     return personal?.() === true;
@@ -63,7 +47,6 @@ export function isPersonal(personal?: () => boolean): boolean {
   }
 }
 
-/** "1 agent" / "2 agents". */
 export function agentsCount(n: number): string {
   return `${n} agent${n === 1 ? "" : "s"}`;
 }
@@ -76,7 +59,6 @@ export type SandboxOnCheck =
       params: { count: string };
       details: string[];
       detailKeys: DetailKey[];
-      /** Not on a personal install, where it is routine (issue 1403). */
       personOnly?: true;
     }
   | { ok: false; error: string };
@@ -86,16 +68,9 @@ export interface SandboxOnOp {
   run(args: Record<string, unknown>): Promise<{ ok: boolean; error?: string }>;
 }
 
-/**
- * den_sandbox_on: sets agents.sandbox: on in user.yml. It only narrows
- * what agents may do; still the person's call on a strict install, since
- * it changes how each of those agents starts. On a personal one an
- * agent's ask is routine, the person told (issue 1403).
- */
 export function sandboxOnHeldOp(d: {
   count: () => number;
   turnOn: () => void;
-  /** Issue 1403: the install is personal. Unknown: strict. */
   personal?: () => boolean;
 }): SandboxOnOp {
   return {
@@ -125,7 +100,6 @@ export function sandboxOnHeldOp(d: {
             "ap.det.den_sandbox_on.off",
           ),
         ]),
-        // The person's own Allow on strict: never an auto-allow setting.
         ...(isPersonal(d.personal) ? {} : { personOnly: true as const }),
       };
     },
@@ -140,7 +114,6 @@ export function sandboxOnHeldOp(d: {
   };
 }
 
-/** The part of the approval queue Den asks through. */
 export interface SandboxOnQueue {
   pending(): readonly { action: string }[];
   request(r: {
@@ -154,10 +127,6 @@ export interface SandboxOnQueue {
   }): unknown;
 }
 
-/**
- * Den asks once: when an agent starts outside the sandbox as from before
- * and no Turn on waits. True when it asked now.
- */
 export async function askSandboxOn(
   queue: SandboxOnQueue,
   op: SandboxOnOp,

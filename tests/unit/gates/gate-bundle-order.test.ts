@@ -1,11 +1,3 @@
-/**
- * Issues 715/739, 803, 795, 625 and 714 together: the queue applies every
- * rule at once, in this precedence. A granted slot is never pre-empted;
- * release priority goes first, past any class; then classes; then yields,
- * which never move a run past one that outranks it (other than the
- * yielder); then first come. A window's hold applies last, and 625's box
- * assignment honours it. Pure rules, plus one store bed for 714 with 625.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -123,10 +115,7 @@ describe("the gate queue, every rule together", () => {
       }),
       entry("c", 2),
     ];
-    // rel goes first (priority); a then lets c ahead of it.
     expect(order(es)).toEqual(["rel", "c", "a"]);
-    // Issue 751: however long the yielder has waited, the priority run
-    // goes ahead of it, and the run it lets through goes just ahead of it.
     const es2 = [
       entry("y", 0, { yields: [{ to: "c", at: at(80) }] }),
       entry("rel", 70, {
@@ -151,7 +140,6 @@ describe("the gate queue, every rule together", () => {
   });
 
   it("625's assign skips a run its window holds, and it blocks no one", () => {
-    // 19:10 local, outside p2's 22:00-06:00 window; a p0 run waits.
     const c = classes("p2=22:00-06:00/30");
     const es = [
       entry("long", 0, { project: "low", estimateMin: 60, kind: "cpu" }),
@@ -160,9 +148,7 @@ describe("the gate queue, every rule together", () => {
     const s = { ...GATE_DEFAULTS, cpuSlots: 2, classes: c };
     const box = [{ name: "box1", slots: 1, open: true }];
     const now = T0 + 10 * 60_000;
-    // top takes the box; this machine is free, yet long still waits.
     expect(assign(es, s, now, box)).toEqual([{ id: "top", box: "box1" }]);
-    // No higher class waits or holds: it starts at once.
     expect(assign([es[0]!], s, now, box)).toEqual([{ id: "long" }]);
   });
 });
@@ -199,7 +185,6 @@ describe("714 with 625: an unclaimed slot gives its box back", () => {
     store.release(holder.id);
     const granted = store.get(mcp.id)!;
     expect(granted.mcp?.claimBy).toBeDefined();
-    // A third run waits behind it.
     const next = store.ask({
       kind: "browser",
       who: "w",
@@ -208,12 +193,10 @@ describe("714 with 625: an unclaimed slot gives its box back", () => {
       estimateMin: 5,
     });
     expect(next.grantedAt).toBeUndefined();
-    // As if 625 had put it on a box when it was granted while waiting.
     fs.writeFileSync(
       path.join(dir, "slots", `${mcp.id}.json`),
       JSON.stringify({ ...granted, box: "box1", boxTimeScale: 2 }),
     );
-    // The claim time runs out.
     now += (GATE_DEFAULTS.claimMinutes + 1) * 60_000;
     const back = store.list().find((e) => e.id === mcp.id)!;
     expect(store.events().some((r) => r.event === "passed-unclaimed")).toBe(

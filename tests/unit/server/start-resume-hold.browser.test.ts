@@ -127,15 +127,34 @@ describe("Start › Resume it holds its dialog open", () => {
     await p.evaluate(() => {
       const w = window as unknown as { order: string[] };
       w.order = [];
-      document
-        .getElementById("ag-dlg")!
-        .addEventListener("close", () => w.order.push("close"));
-      new MutationObserver((_m, o) => {
-        if (!document.querySelector('[data-id="s-scout-new"]:not(#agl *)'))
-          return;
-        w.order.push("pane");
-        o.disconnect();
-      }).observe(document.body, { childList: true, subtree: true });
+      const dlg = document.getElementById("ag-dlg")!;
+      const pane = '[data-id="s-scout-new"]:not(#agl *)';
+      new MutationObserver((records) => {
+        for (const r of records) {
+          if (
+            r.type === "attributes" &&
+            r.target === dlg &&
+            !dlg.hasAttribute("open") &&
+            !w.order.includes("close")
+          )
+            w.order.push("close");
+          if (
+            r.type === "childList" &&
+            !w.order.includes("pane") &&
+            [...r.addedNodes].some(
+              (n) =>
+                n instanceof Element &&
+                (n.matches(pane) || n.querySelector(pane) !== null),
+            )
+          )
+            w.order.push("pane");
+        }
+      }).observe(document.body, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ["open"],
+      });
     });
     await resumes[0]!.route.fulfill({
       status: 200,

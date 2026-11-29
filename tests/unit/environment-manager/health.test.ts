@@ -1,12 +1,3 @@
-/**
- * Unit tests for the shared health primitives in `environment-manager/health.ts`.
- *
- * Focus: the status-to-ok mapping. 3xx responses must not be treated as healthy
- * since `redirect: "manual"` means we see the redirect but never confirm the
- * destination. The VPN / /etc/hosts case where a hostname resolves to an AWS
- * ALB and returns 301 for unknown routes is the specific regression this
- * guards against.
- */
 
 import { rollupReasonText } from "../../../src/ui/cli/health-display.js";
 import {
@@ -46,10 +37,6 @@ function createTempRoot(): string {
 beforeEach(() => {
   mockFetch = jest.fn() as unknown as MockFetch;
   global.fetch = mockFetch as unknown as typeof fetch;
-  // Identity resolver: pingOnce rewrites the URL's hostname to whatever this
-  // returns, so returning the name unchanged leaves the URL exactly as the
-  // caller wrote it. Keeps these assertions about fallback semantics rather
-  // than about this machine's DNS, and stops the suite touching the network.
   __setResolveHostForTests(async (hostname: string) => hostname);
 });
 
@@ -80,8 +67,6 @@ describe("pingHttp — ok mapping by status", () => {
     expect(r.ok).toBe(true);
   });
 
-  // A 301 from an AWS ALB (the regression) must never be green; since
-  // MCP-2.4 it is a redirect (ok null, its status and target), not down.
   it("never ok for 301 — redirect from an AWS ALB (the regression): a redirect, ok null", async () => {
     mockFetch.mockResolvedValueOnce(mockResponse(301));
     const r = await pingHttp("http://localhost:8080/healthz");
@@ -149,8 +134,6 @@ describe("pingHttp — localhost fallback for Docker hostnames", () => {
     const r = await pingHttp("http://tasks-runner:8080/healthz");
     expect(r.ok).toBe(true);
     expect(mockFetch).toHaveBeenCalledTimes(2);
-    // Second call should target 127.0.0.1 with the same port AND the same
-    // path/query (the fallback must ping the real endpoint, not the root).
     const secondUrl = mockFetch.mock.calls[1][0] as string;
     expect(secondUrl).toBe("http://127.0.0.1:8080/healthz");
   });
@@ -185,13 +168,13 @@ describe("pingHttp — localhost fallback for Docker hostnames", () => {
     mockFetch.mockRejectedValueOnce(new Error("ENOTFOUND billing-api"));
     const r = await pingHttp("http://billing-api/healthz");
     expect(r.ok).toBe(false);
-    expect(mockFetch).toHaveBeenCalledTimes(1); // no localhost fallback probe
+    expect(mockFetch).toHaveBeenCalledTimes(1);
   });
 
   it("treats a 4xx on the LOCALHOST FALLBACK as down — it may be a different service answering", async () => {
     mockFetch
       .mockRejectedValueOnce(new Error("ENOTFOUND tokens"))
-      .mockResolvedValueOnce(mockResponse(404)); // a stranger's 404 page on localhost
+      .mockResolvedValueOnce(mockResponse(404));
     const r = await pingHttp("http://tokens:8080/healthz");
     expect(r.ok).toBe(false);
     expect(r.error).toMatch(/fallback got non-2xx/);
@@ -200,11 +183,6 @@ describe("pingHttp — localhost fallback for Docker hostnames", () => {
 
 describe("pingHttp — name resolution happens before fetch", () => {
   it("reports error 'dns' without calling fetch when the name will not resolve", async () => {
-    // Resolution failure is reported directly instead of handing a hostname to
-    // fetch. fetch would call getaddrinfo, whose requests are uncancellable —
-    // aborted lookups pile up on the libuv pool and eventually wedge every
-    // lookup in the process (the bug this replaced: 84k pending lookups, every
-    // check falsely reporting "timeout").
     __setResolveHostForTests(async () => null);
     const r = await pingHttp("http://gone-away/healthz");
     expect(r.ok).toBe(false);
@@ -213,8 +191,6 @@ describe("pingHttp — name resolution happens before fetch", () => {
   });
 
   it("connects to the resolved IP while preserving the Host header", async () => {
-    // Connecting by IP is what keeps getaddrinfo out of the path; the Host
-    // header keeps name-based routing working at the other end.
     __setResolveHostForTests(async () => "172.18.0.99");
     mockFetch.mockResolvedValueOnce(mockResponse(200));
     const r = await pingHttp("http://notes-api/healthz");
@@ -226,8 +202,6 @@ describe("pingHttp — name resolution happens before fetch", () => {
   });
 
   it("re-resolves per call so a restarted service's new IP is picked up", async () => {
-    // Deliberately uncached: opctl containers take dynamic IPs, so a restart
-    // can move a service. DNS stays authoritative.
     const ips = ["172.18.0.10", "172.18.0.44"];
     __setResolveHostForTests(async () => ips.shift() ?? null);
     mockFetch.mockResolvedValue(mockResponse(200));
@@ -446,12 +420,11 @@ describe("rollupRepoHealth", () => {
       row("files-api", "db", "ok"),
       row("files-api", "pg", "ok"),
       row("files-api", "redis", "ok"),
-      row("files-api", "api", "error"), // the real app is down
+      row("files-api", "api", "error"),
     ];
     const out = rollupRepoHealth(results, () => "api");
     expect(out).toHaveLength(1);
     expect(out[0].address).toBe("files-api");
-    // Entrypoint is down → repo reads down, despite healthy shared-infra sidecars.
     expect(out[0].health).toBe("error");
   });
 
@@ -477,7 +450,6 @@ describe("rollupRepoHealth", () => {
     ];
     const out = rollupRepoHealth(results, () => undefined);
     expect(out.map((r) => r.address)).toEqual(["infra-stack"]);
-    // The service named like the repo is its entry: up, so degraded.
     expect(out[0].rollup).toMatchObject({
       state: "degraded",
       down: ["localstack"],
@@ -547,7 +519,7 @@ describe("rollupRepoHealth", () => {
 
   it("one row even when the declared entrypoint is not among them", () => {
     const results = [row("weird", "pg", "ok"), row("weird", "redis", "ok")];
-    const out = rollupRepoHealth(results, () => "api"); // entrypoint absent
+    const out = rollupRepoHealth(results, () => "api");
     expect(out).toHaveLength(1);
     expect(out[0].rollup!.state).toBe("ok");
   });

@@ -1,18 +1,3 @@
-/**
- * Issue 1328: agent_sandbox_set, a held write that turns one agent's
- * sandbox off or on, so the person never edits user.yml by hand.
- *
- * - Off widens what the agent may do: only the person's own Allow runs it
- *   (personOnly). The Review names the agent, the change and the reason,
- *   and says plainly when the agent asks for itself.
- * - On narrows: no Allow needed (the policy's default runs it at once).
- * - On Allow it writes only agents.<id>.sandbox in user.yml, keeping
- *   comments and every other key, notes when and why, and restarts a
- *   running agent after its turn on the same conversation.
- * - agents doctor lists every agent whose sandbox is off, when and why.
- *
- * Temp install root, injected records; invented names only.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";

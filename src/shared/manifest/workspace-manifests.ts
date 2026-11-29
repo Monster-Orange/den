@@ -1,10 +1,3 @@
-/**
- * Every service of the active workspaces, with its repo's manifest: the one
- * list the security scan, the repo suites and the release check walk.
- *
- * Mirrors the server's health walk: the focused workspace first, then the
- * other active ones; an address listed twice keeps its first owner.
- */
 
 import { readCatalog } from "../environment-manager/catalog.js";
 import {
@@ -71,7 +64,6 @@ export function listServicesWithManifests(
   return out;
 }
 
-/** One entry per repo (its first service carries the manifest). */
 export function listReposWithManifests(
   workspaceName?: string | null,
   catalog: ServiceCatalog = readCatalog(),

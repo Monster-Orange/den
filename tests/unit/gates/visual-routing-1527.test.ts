@@ -41,29 +41,23 @@ const tmp = () => {
 };
 
 const T0 = Date.parse("2026-11-25T12:00:00Z");
-/** The references' build (CI's, amd64) and an Apple-silicon box's. */
 const REF = "149.0.7827.55";
 const ARM = "149.0.7827.0";
 const FONTS = { "400 14px sans-serif": 442.016, "400 14px monospace": 469 };
-/** The references' record: CI's amd64 browser. */
 const REF_ENV: VisualEnv = {
   platform: "linux/amd64",
   chromium: REF,
   fonts: FONTS,
 };
-/** What each box's server says of its browser. */
 const ENVS: Record<string, VisualEnv> = {
-  // An Apple-silicon box: the image's arm64 build.
   "ws://arm.test:3000": {
     platform: "linux/arm64",
     chromium: ARM,
     fonts: FONTS,
   },
-  // CI's browser.
   "ws://amd.test:3000": REF_ENV,
 };
 
-/** A repo whose pinned Playwright installs Chromium REF, with tests. */
 function repo(): string {
   const r = tmp();
   const pc = path.join(r, "node_modules", "playwright-core");
@@ -100,7 +94,6 @@ function storeWith(dir = tmp()) {
     now: () => T0,
     probe,
   });
-  // The arm64 box first: a default pick would take it.
   for (const name of ["arm", "amd"])
     store.setBox({
       name,
@@ -111,7 +104,6 @@ function storeWith(dir = tmp()) {
   return store;
 }
 
-/** This machine's browser slot, held by another run. */
 const holdHost = (store: GateStore) =>
   store.ask({
     kind: "browser",
@@ -182,7 +174,6 @@ describe("which tests are visual-reference tests", () => {
     expect(visualRecordOf(tag)).toBe("tests/ui/visual-env.json");
     expect(hasVisualTag("/** a plain test */")).toBe(false);
     expect(visualRecordOf("/** @visual-reference */")).toBeUndefined();
-    // Only the head is read: a mention deep in the body isn't the tag.
     expect(hasVisualTag("x".repeat(5000) + "@visual-reference")).toBe(false);
   });
 
@@ -239,7 +230,6 @@ describe("a box matches the record only on platform, build and every font", () =
   });
 });
 
-/** The two boxes plus one more, whose server says `env`. */
 function withThird(env: VisualEnv) {
   const store = storeWith();
   store.setBox({
@@ -336,7 +326,6 @@ describe("a run with a visual-reference test goes only to a box matching its rec
     const r = repo();
     const store = storeWith();
     store.writeSettings({ box_check_timeout_seconds: 1 });
-    // Connected, then never answers (newPage, the probe: nothing settles).
     const t = deps(store, r, () => new Promise<VisualEnv>(() => {}));
     const started = Date.now();
     expect(await cmdGate(run(TAGGED, ["--box", "amd"]), t.d)).toBe(2);
@@ -388,10 +377,8 @@ describe("a run with a visual-reference test goes only to a box matching its rec
     const r = repo();
     const store = storeWith();
     store.removeBox("amd");
-    // This machine is busy: the default pick would take the arm box.
     holdHost(store);
     const t = deps(store, r);
-    // It waits here instead (the stub ends the wait), never on the arm box.
     await cmdGate(run(TAGGED), t.d).catch(() => undefined);
     expect(t.ran).toEqual([]);
     expect(store.list().some((e) => e.box === "arm")).toBe(false);

@@ -1,9 +1,3 @@
-/**
- * findServiceContainer: a compose-stack service's container comes from the
- * stacks naming helpers (`<stack>-<workspace>-<service>-1`); everything else
- * falls through to opctl's convention. Also checks `<cli> logs` (resolveTailSources)
- * streams that container.
- */
 import { describe, expect, it, jest, beforeEach } from "@jest/globals";
 
 jest.mock("../../../src/shared/environment-manager/opctl.js", () => ({

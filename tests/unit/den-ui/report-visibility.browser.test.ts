@@ -1,23 +1,3 @@
-/**
- * den-ui: the Report form says who can see the report (issue 415).
- *
- * Each of the host's info.repos[] may say its `visibility` ("public",
- * "private", "internal" or "unknown"; missing or anything else is unknown)
- * and an `audience` (who can see it, as the host's own words).
- *
- * - Public: the "Public repository" pill and the "visible to everyone"
- *   warning above Send, as before.
- * - Private or Internal: that pill, then the audience, and no public
- *   warning: a quiet line instead, saying only people with access see it.
- * - Unknown: a "Visibility not known" pill and a caution (mask anything
- *   private): never "Public repository", never a private claim.
- * - With two targets, changing the select changes the pill and the line.
- * - en, es and ja.
- *
- * On a bare page built from the kit's own files, in Chromium and WebKit.
- * DEN_PW_WS: Den's own Playwright server instead of a local browser.
- * DEN_SKIP_BROWSER_TESTS=1 skips it.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -104,7 +84,6 @@ async function open(b: Browser): Promise<Page> {
 
 type Repo = { repo: string; visibility?: string; audience?: string };
 
-/** Opens Report with these targets and walks to Review. */
 async function review(b: Browser, lang: string, repos: Repo[]) {
   const p = await open(b);
   await p.evaluate(
@@ -127,7 +106,6 @@ async function review(b: Browser, lang: string, repos: Repo[]) {
   return p;
 }
 
-/** What Review shows about who can see it. */
 const seen = (p: Page) =>
   p.evaluate(() => {
     const d = document.querySelector("dialog.fb-dlg")!;
@@ -138,7 +116,6 @@ const seen = (p: Page) =>
       dest: txt(d.querySelector(".fb-dest")),
       warn: [...d.querySelectorAll(".fb-warn")].map(txt),
       note: [...d.querySelectorAll("[data-vis-note]")].map(txt),
-      // The audience is text, never markup.
       injected: d.querySelectorAll(".fb-dest b.x, [data-vis-note] b.x").length,
     };
   });
@@ -257,7 +234,6 @@ describe.each(["chromium", "webkit"])(
       s = await seen(p);
       expect(s.warn).toEqual([`Public repository. ${PUB_W}`]);
       expect(s.note).toEqual([]);
-      // A target the host couldn't learn: not known, the caution kept.
       await sel.selectOption("acme-eng/misc");
       await p.waitForFunction(
         () =>

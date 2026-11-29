@@ -1,11 +1,3 @@
-/**
- * An idle agent got no Hub deliveries: Claude Code's "waiting for your
- * input" notice (sent when an agent sits idle after its turn) marks it
- * waiting, and Den held every delivery for a waiting agent, as it would
- * for one at a permission prompt. Typing into an idle agent is exactly
- * what a delivery should do. A permission prompt, an ask_human question
- * or a held Allow still holds it: typed text would answer them.
- */
 import { describe, expect, it } from "@jest/globals";
 import * as attention from "../../../src/ui/server/attention.js";
 
@@ -44,11 +36,6 @@ describe("which agents Den won't type into", () => {
   });
 });
 
-/**
- * Issue 701: an ask_human question held the person's own comments, which
- * were its answer, for good. Delivery holds only on a dialog, a held Allow
- * or a pause; a question isn't one (its answer is what's delivered).
- */
 const deliveryHeld = (
   why: Map<string, string>,
   approvals: string[],

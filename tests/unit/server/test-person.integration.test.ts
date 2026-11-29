@@ -1,16 +1,3 @@
-/**
- * Issue 636 on real servers: a supported test-person path for the CLI.
- * A driver inside an agent-like environment (DEN_AGENT and an agent's
- * token set) runs `<cli> --test-person <command>`:
- *  1. on an install not marked a test bed, or marked but not bound (no
- *     launch flag), it is refused with a clear error, nothing runs, and the
- *     audit shows nothing done (refused rows only);
- *  2. on a test bed it acts as the person (a person-only command runs),
- *     and its audit row names the test-person path;
- *  3. the mark can't be set or cleared through an agent's token (403);
- *  4. (doctor: test-person.test.ts.)
- * No token or secret is printed: failures show statuses and codes.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { spawnSync, type ChildProcess } from "child_process";
 import * as fs from "fs";
@@ -89,7 +76,6 @@ async function startDen(name: string, flag: boolean): Promise<Den> {
     },
     { timeoutMs: 40_000 },
   );
-  // The CLI finds its server by web.port.
   fs.writeFileSync(
     path.join(d.root, "config", "local", "user.yml"),
     `web:\n  port: ${s.port}\n`,
@@ -97,7 +83,6 @@ async function startDen(name: string, flag: boolean): Promise<Den> {
   return { ...d, port: s.port, server: s.server };
 }
 
-/** A live agent's token on `den` (its session record says it runs). */
 function agentToken(den: Den): string {
   fs.mkdirSync(den.stateDir, { recursive: true, mode: 0o700 });
   const { token, key } = mintActorToken(den.stateDir, {
@@ -116,10 +101,6 @@ function agentToken(den: Den): string {
   return token;
 }
 
-/**
- * `<cli> <args>` on `den` with the environment a CLI on the test-person
- * path leaves its children: no agent markers, the path's own tag.
- */
 function cliAsChild(den: Den, args: string[]) {
   return spawnSync(
     TSX,
@@ -142,7 +123,6 @@ function cliAsChild(den: Den, args: string[]) {
   );
 }
 
-/** `<cli> <args>` on `den`, from an agent-like environment. */
 function cliAsAgent(den: Den, args: string[]) {
   const token = agentToken(den);
   return spawnSync(
@@ -176,7 +156,6 @@ function auditRows(den: Den): Record<string, unknown>[] {
     .filter(Boolean)
     .map((l) => JSON.parse(l) as Record<string, unknown>);
 }
-/** Rows that say something was done (not refused). */
 const doneRows = (den: Den) =>
   auditRows(den).filter((r) => r.outcome !== "refused");
 
@@ -217,7 +196,7 @@ function call(
           try {
             json = JSON.parse(buf) as Record<string, unknown>;
           } catch {
-            /* not JSON */
+            /* empty */
           }
           resolve({ status: res.statusCode ?? 0, json });
         });
@@ -288,7 +267,6 @@ describe("1. not a test bed: --test-person is refused and nothing is done", () =
 
 describe("2. on a test bed --test-person acts as the person, on the record", () => {
   it("a person-only command runs from an agent's environment, and its row names the path", () => {
-    // Without the flag, the agent's environment is refused it.
     const plain = cliAsAgent(bed, ["notifications", "clear"]);
     expect(plain.status).toBe(1);
     expect(plain.stderr).toMatch(/the bell is the person's/);
@@ -315,9 +293,6 @@ describe("2. on a test bed --test-person acts as the person, on the record", () 
       { authorization: `Bearer ${token}`, "x-den-test-person": "1" },
       { command: "agents stop" },
     );
-    // Refused before any route: by the path's own check, or first by the
-    // token's binding to its agent's processes (request-guard-test-person
-    // has the path's check alone).
     expect(r.status).toBe(403);
     expect(["test_person_refused", "agent_token_elsewhere"]).toContain(
       r.json.code,
@@ -376,7 +351,6 @@ describe("3. the mark can't be set or cleared through an agent's token", () => {
       expect(r.status).toBe(403);
     }
     expect(fs.readFileSync(file, "utf-8")).toBe(before);
-    // Still a test bed: the path still works for the person.
     const ok = cliAsAgent(bed, ["--test-person", "notifications", "clear"]);
     expect(ok.status).toBe(0);
   }, 120_000);

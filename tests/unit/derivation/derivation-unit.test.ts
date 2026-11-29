@@ -1,9 +1,3 @@
-/**
- * Unit tests for the dependency-derivation building blocks: alias normalization,
- * the three discovery rule families, the Makefile-target parser, the per-repo
- * fingerprint cache, the file scanner, the pure graph assembler, and the
- * `den graph` renderers. All hermetic (synthetic inputs / temp dirs).
- */
 
 import { describe, it, expect, beforeAll, afterAll } from "@jest/globals";
 import * as fs from "fs";
@@ -54,7 +48,6 @@ function repo(
   };
 }
 
-/** The sample org's shared local infra (graph.infra in its config). */
 const SAMPLE_INFRA = {
   repo: "infra-stack",
   signals: [
@@ -100,14 +93,13 @@ describe("alias resolver", () => {
       },
     });
     expect(merged.resolve("my-backend")).toBe("shop");
-    expect(merged.resolve("backend")).toBe("shop"); // default preserved
+    expect(merged.resolve("backend")).toBe("shop");
   });
 
   it("marks repos with a `*-events` alias as event sinks", () => {
-    expect(alias.eventSinks.has("notes-api")).toBe(true); // notes-events
-    expect(alias.eventSinks.has("files-api")).toBe(false); // files-sdk
+    expect(alias.eventSinks.has("notes-api")).toBe(true);
+    expect(alias.eventSinks.has("files-api")).toBe(false);
     expect(alias.eventSinks.has("links-api")).toBe(false);
-    // A config-added `*-events` alias also flags a sink.
     const m = buildAliasResolver({
       aliases: {
         ...SAMPLE_ALIASES,
@@ -150,9 +142,6 @@ describe("rule A — infra", () => {
   });
 
   it("prefers a strong endpoint signal over a bare-name mention in another file", () => {
-    // Regression: shop's .den.yml mentions "infra-stack" only inside a
-    // shell echo string, while apps/backend/.env carries the real :4566 wiring.
-    // The evidence should cite the real reference, not the echo.
     const edges = deriveInfraEdges(
       repo("shop", [
         {
@@ -211,7 +200,7 @@ describe("rule B — http/jwks", () => {
     expect(pairs).toContain("notes-api:http");
     expect(pairs).toContain("links-api:http");
     expect(pairs).toContain("shop:jwks");
-    expect(pairs).not.toContain("files-api:http"); // self skipped
+    expect(pairs).not.toContain("files-api:http");
     expect(edges.every((e) => e.blocking === "soft")).toBe(true);
   });
 
@@ -231,18 +220,15 @@ describe("rule B — http/jwks", () => {
       alias,
     );
     const ev = Object.fromEntries(edges.map((e) => [e.to, e.evidence]));
-    // No giant api-specs path — just the version.
     expect(ev["files-api"]).toContain("files-sdk 0.2.18");
     expect(ev["files-api"]).not.toContain("api-specs");
     expect(ev["files-api"]).not.toContain(".tgz");
     expect(ev["billing-api"]).toContain("billing-sdk 0.5.0");
-    expect(ev["notes-api"]).toContain("0.1.9"); // go module version, no `v`, clean
+    expect(ev["notes-api"]).toContain("0.1.9");
     expect(ev["notes-api"]).toContain("go.mod:");
   });
 
   it("cites the value-bearing occurrence of an env key, not the empty declaration", () => {
-    // stack.yml declares keys empty in config.defaults and fills them per-env;
-    // evidence should show `TOKEN_SERVICE_URL: http://tokens`, not a bare key.
     const edges = deriveHttpEdges(
       repo("billing-api", [
         {
@@ -269,7 +255,7 @@ describe("rule B — http/jwks", () => {
         .map((e) => [`${e.to}:${e.kind}`, e.evidence]),
     );
     expect(ev["tokens:http"]).toContain("http://tokens");
-    expect(ev["shop:jwks"]).toContain("jwks.json"); // kind mapping preserved
+    expect(ev["shop:jwks"]).toContain("jwks.json");
     expect(ev["shop-web:http"]).toContain("http://shop-web");
   });
 
@@ -310,8 +296,8 @@ describe("rule B — http/jwks", () => {
       alias,
     );
     const targets = edges.map((e) => e.to);
-    expect(targets).toContain("notes-api"); // real line
-    expect(targets).not.toContain("files-api"); // commented out
+    expect(targets).toContain("notes-api");
+    expect(targets).not.toContain("files-api");
   });
 
   it("go.mod: skips '// indirect' requires and replace targets", () => {
@@ -339,10 +325,10 @@ describe("rule B — http/jwks", () => {
       alias,
     );
     const targets = edges.map((e) => e.to);
-    expect(targets).toContain("notes-api"); // direct require
-    expect(targets).not.toContain("links-api"); // // indirect
-    expect(targets).not.toContain("tokens"); // replace target
-    expect(targets).not.toContain("billing-api"); // block-form replace target
+    expect(targets).toContain("notes-api");
+    expect(targets).not.toContain("links-api");
+    expect(targets).not.toContain("tokens");
+    expect(targets).not.toContain("billing-api");
   });
 
   it("derives peers from Pulumi stack refs (both ref shapes)", () => {
@@ -393,7 +379,6 @@ describe("rule C — events", () => {
         alias,
       ),
     ).toHaveLength(0);
-    // A rule consuming its own source produces no self-edge.
     expect(
       deriveEventEdges(
         repo("control-plane", [
@@ -430,7 +415,6 @@ describe("rule D — readiness probe", () => {
   });
 
   it("ignores non-handler files and own/infra references", () => {
-    // A peer mentioned outside a dedicated handler file is not a readiness edge.
     expect(
       deriveReadinessEdges(
         repo("files-api", [
@@ -439,7 +423,6 @@ describe("rule D — readiness probe", () => {
         alias,
       ),
     ).toHaveLength(0);
-    // Own-only readiness (today's reality) yields nothing.
     expect(
       deriveReadinessEdges(
         repo("links-api", [
@@ -454,8 +437,6 @@ describe("rule D — readiness probe", () => {
   });
 
   it("ignores bare alias words in prose and comments (no spurious hard edges)", () => {
-    // "app", "backend", "token", "links" all alias-resolve, but none may
-    // mint a hard startup gate from an inline comment or a log string.
     expect(
       deriveReadinessEdges(
         repo("shop", [
@@ -515,10 +496,10 @@ describe("make-targets", () => {
         "setup:\n\t@echo s",
         "up: build\n\t@echo u",
         "down:\n\t@echo d",
-        "include make/extra.mk", // resolvable include
-        "include $(GEN)/dyn.mk", // variable path — skipped
-        "include make/extra.mk", // duplicate — skipped via seen
-        "-include make/missing.mk", // absent file — readSafe null
+        "include make/extra.mk",
+        "include $(GEN)/dyn.mk",
+        "include make/extra.mk",
+        "-include make/missing.mk",
         "",
       ].join("\n"),
     );
@@ -563,7 +544,6 @@ describe("scan + fingerprint", () => {
     dir = fs.mkdtempSync(path.join(os.tmpdir(), "scan-"));
     fs.writeFileSync(path.join(dir, ".den.yml"), "name: x\n");
     fs.writeFileSync(path.join(dir, "Makefile"), "up:\n");
-    // Dedicated health handlers (Go fixed path + Python src/* glob).
     fs.mkdirSync(path.join(dir, "internal/apis/health"), { recursive: true });
     fs.writeFileSync(
       path.join(dir, "internal/apis/health/readyz_get.go"),
@@ -593,8 +573,6 @@ describe("scan + fingerprint", () => {
     fs.writeFileSync(path.join(dir, "Makefile"), "up:\n\t@echo changed\n");
     const b = repoFingerprint(dir);
     expect(a).not.toBe(b);
-    // v3: bumped when cache keys became checkout-scoped (multi-active
-    // workspaces); bump this together with CACHE_VERSION on future changes.
     expect(emptyCache().version).toBe(3);
   });
 });
@@ -665,7 +643,7 @@ describe("assembleGraph", () => {
     const g = assembleGraph({ scope: "all", ...common });
     const ab = g.edges.filter((e) => e.from === "a" && e.to === "b");
     expect(ab).toHaveLength(1);
-    expect(ab[0].blocking).toBe("hard"); // override applied
+    expect(ab[0].blocking).toBe("hard");
     expect(g.nodes).toEqual(["a", "b", "c", "infra"]);
   });
 
@@ -693,7 +671,7 @@ describe("assembleGraph", () => {
   it("closure follows non-event edges and excludes event-only nodes", () => {
     const g = assembleGraph({ scope: "closure", seed: "a", ...common });
     expect(g.nodes).toEqual(["b", "infra", "a"].sort());
-    expect(g.nodes).not.toContain("c"); // only reachable via an event edge
+    expect(g.nodes).not.toContain("c");
   });
 
   it("throws when closure has no seed", () => {
@@ -720,11 +698,9 @@ describe("assembleGraph", () => {
         r === "a" ? [e("b", "http"), e("b", "jwks"), e("c", "http")] : [],
       repoExists: () => true,
     });
-    // a→b had both http and jwks (same JWKS URL) → collapsed to jwks only.
     const ab = g.edges.filter((x) => x.from === "a" && x.to === "b");
     expect(ab).toHaveLength(1);
     expect(ab[0].kind).toBe("jwks");
-    // a→c marked non-ordering by the `ignore` override.
     expect(g.edges.find((x) => x.from === "a" && x.to === "c")?.ordering).toBe(
       false,
     );
@@ -748,7 +724,6 @@ describe("assembleGraph", () => {
       scope: "all",
       knownRepos: new Set(["a", "b"]),
       edgesOverride: {},
-      // Soft http edge is derived BEFORE the hard readiness edge (rule order).
       deriveEdges: (r) =>
         r === "a"
           ? [
@@ -931,7 +906,7 @@ describe("graph renderers", () => {
   });
 
   it("diffs derived vs declared and renders both states", () => {
-    const derived = [graph.edges[0]]; // a->b (sync)
+    const derived = [graph.edges[0]];
     const declared: DerivedEdge[] = [
       {
         from: "a",
@@ -945,8 +920,8 @@ describe("graph renderers", () => {
     ];
     const diffs = diffEdges(derived, declared, ["a", "b", "c"]);
     const a = diffs.find((d) => d.repo === "a")!;
-    expect(a.undeclared).toContain("b"); // derived but not declared
-    expect(a.stale).toContain("c"); // declared but not derived
+    expect(a.undeclared).toContain("b");
+    expect(a.stale).toContain("c");
     expect(renderDiff(diffs)).toContain("a");
     expect(renderDiff([])).toContain("✓");
   });

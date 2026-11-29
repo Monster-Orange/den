@@ -1,44 +1,3 @@
-/**
- * The hand-back check: is a hand-back to a person complete and plain?
- * `<cli> agents handback-check <file|->` runs it, and so does the Stop hook
- * Den gives default-pack personas (guardrails/stop-hook.ts). The template
- * is in guardrails/instructions.md:
- *
- *   ## Hand-back
- *   - URL: <the link to open>
- *   - Machine: <the machine it runs on>
- *   - Branch: <the branch>
- *   - What changed: <what is different now>
- *   - What to click: <the steps to see it>
- *   - Decisions:
- *     1. <a yes/no question>?
- *
- * It rejects a hand-back when:
- *
- * 1. A part is missing or empty. A part is a line that starts with its
- *    label and a colon (`URL:`, `- **Branch:** …`) or a heading that is its
- *    label (`### What changed`). Its content is the rest of the line and
- *    the lines after it, up to the next part. URL must hold a link (`://`)
- *    or say `none` (work with no page), optionally with a reason.
- *    Decisions may say `none`.
- * 2. It has a bare ID. An ID is `#<digits>` or 1-4 capitals, an optional
- *    `-`, digits and an optional `.<digits>` (`R12`, `AG-14`, `KB-4.1`).
- *    URLs, `inline code` and code blocks, and the URL and Branch parts are
- *    not scanned: they are literal. An ID is glossed (not bare) when:
- *      a. a parenthetical of at least two words follows it:
- *         `#5 (the hooks issue)`;
- *      b. a colon or dash, then at least two words, follows it:
- *         `R12: plain writing`, `R12 - plain writing`;
- *      c. it sits inside a parenthetical right after a word, and that
- *         parenthetical holds no other words: `plain writing (R12)`,
- *         `the issues (#5, #6)`;
- *      d. or the same ID was glossed earlier in the text.
- *    A word is a run of letters (an ID is not a word).
- * 3. A decision isn't a numbered yes/no question. Each item under
- *    Decisions must be numbered (`1.` or `1)`), end in `?`, not start
- *    with a question word (what, which, how, why, when, where, who), and
- *    not offer a choice (` or `).
- */
 
 export const HANDBACK_PARTS = [
   "URL",
@@ -52,11 +11,9 @@ export type HandbackPart = (typeof HANDBACK_PARTS)[number];
 
 export interface HandbackResult {
   ok: boolean;
-  /** One line each, plain, naming what to fix. */
   problems: string[];
 }
 
-/** The ID patterns the check looks for. */
 export const ID_PATTERNS = [/#\d+/g, /\b[A-Z]{1,4}-?\d+(?:\.\d+)?\b/g];
 
 const LABEL = new RegExp(
@@ -66,17 +23,14 @@ const LABEL = new RegExp(
   "i",
 );
 
-/** The hand-back's heading, which marks a message as one. */
 export const HANDBACK_HEADING = /^\s*#{1,6}\s*hand-?\s?back\b/im;
 
-/** Does this message present itself as a hand-back (its heading)? */
 export function looksLikeHandback(text: string): boolean {
   return HANDBACK_HEADING.test(text);
 }
 
 interface Parts {
   found: Map<HandbackPart, string[]>;
-  /** Line numbers (0-based) of the URL and Branch parts' content. */
   literal: Set<number>;
 }
 
@@ -93,7 +47,6 @@ function splitParts(lines: string[]): Parts {
   lines.forEach((line, n) => {
     if (/^\s*(```|~~~)/.test(line)) fence = !fence;
     const m = fence ? null : LABEL.exec(line);
-    // A label needs a colon, or to be the whole heading.
     if (m && (m[3] || (m[1] && !m[4].trim()))) {
       cur = canonical(m[2]);
       const body = m[4].trim();
@@ -112,21 +65,14 @@ function splitParts(lines: string[]): Parts {
   return { found, literal };
 }
 
-/** A run with a slash in it, brackets and quotes left out: a path, maybe. */
 const SLASHED = /[^\s()[\]{}<>"'`,;]*\/[^\s()[\]{}<>"'`,;]*/g;
 
-/**
- * Is this slashed run a file path? It is when something besides IDs is left
- * once the IDs, slashes and punctuation are taken out: "/tmp/x-AB12/a.md"
- * is a path, "#12/#13" is two IDs (issue 1021).
- */
 function isPath(run: string): boolean {
   let t = run;
   for (const re of ID_PATTERNS) t = t.replace(new RegExp(re.source, "g"), " ");
   return /[A-Za-z0-9]/.test(t);
 }
 
-/** Text with URLs, file paths and code replaced by spaces (offsets kept). */
 function prose(line: string): string {
   const blank = (s: string) => " ".repeat(s.length);
   return line
@@ -138,23 +84,18 @@ function prose(line: string): string {
 
 const WORD = /[A-Za-z][A-Za-z'’]*(?:-[A-Za-z]+)*/g;
 
-/** Words in s: runs of letters, once the IDs are taken out. */
 function wordCount(s: string): number {
   let t = s;
   for (const re of ID_PATTERNS) t = t.replace(new RegExp(re.source, "g"), " ");
   return (t.match(WORD) ?? []).length;
 }
 
-/** Is the ID at [start, end) in this line glossed (rules a-c)? */
 export function isGlossed(line: string, start: number, end: number): boolean {
   const after = line.slice(end);
-  // a. "(two or more words)" right after.
   const paren = /^\s*\(([^)]*)\)/.exec(after);
   if (paren && wordCount(paren[1]) >= 2) return true;
-  // b. ": two words" or " - two words" right after.
   const colon = /^\s*(?::|\s[-–—])\s*(.*)$/.exec(after);
   if (colon && wordCount(colon[1].split(/[.;!?]/)[0]) >= 2) return true;
-  // c. inside "(…)" right after a word, the parenthetical only IDs.
   const open = line.lastIndexOf("(", start);
   const close = line.indexOf(")", end);
   if (open >= 0 && close >= 0 && line.slice(open, start).indexOf(")") < 0) {
@@ -166,11 +107,6 @@ export function isGlossed(line: string, start: number, end: number): boolean {
   return false;
 }
 
-/**
- * The ID-shaped words in names Den itself gives (the product's title, the
- * workspace): a Den named "den-t2" is "Den T2", and its agent says so.
- * They are names, not IDs to explain.
- */
 export function idsInNames(names: readonly (string | undefined)[]): string[] {
   const out = new Set<string>();
   for (const n of names)
@@ -180,7 +116,6 @@ export function idsInNames(names: readonly (string | undefined)[]): string[] {
   return [...out];
 }
 
-/** Bare IDs in the text, in order, each once. `known` are names, never bare. */
 export function bareIds(
   text: string,
   skipLines: Set<number> = new Set(),
@@ -212,7 +147,6 @@ export function bareIds(
 
 const QUESTION_WORD = /^(what|which|how|why|when|where|who|whom|whose)\b/i;
 
-/** Problems with the Decisions part's items. */
 function decisionProblems(items: string[]): string[] {
   if (items.length === 1 && /^(none|no decisions?|nothing)\.?$/i.test(items[0]))
     return [];
@@ -237,7 +171,6 @@ function decisionProblems(items: string[]): string[] {
   return out;
 }
 
-/** Check a hand-back. Pure: the text in, the problems out. */
 export function checkHandback(
   text: string,
   known: ReadonlySet<string> = new Set(),

@@ -1,12 +1,3 @@
-/**
- * FB (den#81): Report an issue in Den. The form is the UI kit's
- * (/kit/report.js, issue 95), on Den's adapter (den-kit.js: /api/report/*,
- * the working pop-up, the device flow, Finish later). My reports stays
- * Den's (below) until the kit has it.
- *
- *   openReport({ draft?, prefill? })   the kit's form
- *   openMyReports()                    My reports
- */
 import { formatTime, formatTitle } from "/kit/time.js";
 import { openReport } from "/kit/report.js";
 import "./den-kit.js";
@@ -25,7 +16,6 @@ const esc = (s) =>
   );
 
 async function api(method, url, body, extra = {}) {
-  // The shell's fetch adds X-Den-CSRF to a same-origin change (SEC-1a).
   const headers = { "content-type": "application/json", ...extra.headers };
   const r = await fetch(url, {
     method,
@@ -36,20 +26,11 @@ async function api(method, url, body, extra = {}) {
   try {
     data = await r.json();
   } catch {
-    /* not JSON */
+    /* empty */
   }
   return { status: r.status, data };
 }
 
-/*
- * My reports (E2): the person's reports on the destinations, live from
- * GitHub through their own gh (Den keeps no copy), and the drafts: their
- * own Finish later ones beside them, agents' on the second tab, each to
- * continue (the form opens with it) or discard. A dot marks a reply the
- * person hasn't opened yet, remembered in this browser.
- *
- *   openMyReports()   opens it
- */
 const SEEN_KEY = "den.report.seen";
 function loadSeen() {
   try {
@@ -63,11 +44,10 @@ function saveSeen(v) {
   try {
     localStorage.setItem(SEEN_KEY, JSON.stringify(v));
   } catch {
-    /* storage off: dots come back */
+    /* empty */
   }
 }
 
-/** "2 hours ago", "yesterday": the page's language (the kit's, issue 206). */
 const ago = (iso) => formatTime(iso, { style: "relative" });
 
 let mine = null;
@@ -77,7 +57,6 @@ export async function openMyReports() {
     mine.dlg.querySelector("h2")?.focus();
     return mine;
   }
-  // Issue 670: the kit's large dialog, no dialog of its own.
   const frame = mountDialog(
     dialogHtml({
       kind: "panel",
@@ -132,7 +111,6 @@ export async function openMyReports() {
     const dot = unseen(r)
       ? `<span class="fb-dot" role="img" aria-label="${esc(t("fb.myNew"))}"></span>`
       : `<span class="fb-nodot"></span>`;
-    // issue 206: the reply's local date-time, in full, on hover.
     const tip = r.lastReply ? formatTitle(r.lastReply.at) : "";
     return `<li class="fb-row" data-report="${esc(`${r.repo}#${r.number}`)}">${dot}<div><b>${esc(r.title || t("fb.untitled"))}</b><span class="fb-fine"${tip ? ` title="${esc(tip)}"` : ""}>${esc(status)}</span></div><a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer" data-open="${esc(`${r.repo}#${r.number}`)}">${esc(t("fb.openL"))} ↗</a></li>`;
   }
@@ -252,7 +230,6 @@ export async function openMyReports() {
       if (r?.lastReply?.at) {
         ms.seen[k] = r.lastReply.at;
         saveSeen(ms.seen);
-        // The dot goes; the link still opens (no re-render under the click).
         o.closest(".fb-row")
           ?.querySelector(".fb-dot")
           ?.replaceWith(

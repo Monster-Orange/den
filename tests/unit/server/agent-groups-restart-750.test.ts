@@ -1,10 +1,3 @@
-/**
- * Issue 750 step 3: a running agent whose Hub tools failed to load (issue
- * 749's mcpFailed, the one source) has Restart on its row, not only on its
- * pane bar. The row's callout draws it (rowHtml, which By project and By
- * group both use); one already restarting, or stopped, has none.
- * Invented names only.
- */
 import { describe, expect, it } from "@jest/globals";
 import {
   toolsRestartButton,

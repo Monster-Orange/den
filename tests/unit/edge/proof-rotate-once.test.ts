@@ -1,10 +1,3 @@
-/**
- * Issue 728: once agents can't read the edge's state folder, Den rotates
- * the edge's proof once (a marker in that folder, so installs sharing one
- * itself; sessions are kept. Stacks' generated secrets are never
- * regenerated (that would lock a stack out of its data): doctor lists them
- * for each owning project's agent.
- */
 import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";

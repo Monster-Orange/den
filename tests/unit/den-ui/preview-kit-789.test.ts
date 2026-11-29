@@ -1,10 +1,3 @@
-/**
- * Issue 789: the kit's preview helper (preview.js), the parts that need no
- * browser: the frame's document, the checks on what goes into it, its
- * package export and Den serving it. The frame itself (sandbox,
- * width, theme, a script inside can't reach the host) is
- * preview-kit-789.browser.test.ts.
- */
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";

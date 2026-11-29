@@ -1,16 +1,3 @@
-/**
- * No test, and no CI run, opens a real browser (0.4.48). Test runs left
- * tens of sign-in tabs in a person's browser: `DEN_NO_OPEN=1` was set by
- * many tests, but nothing read it.
- *
- * - `DEN_NO_OPEN=1` is `--no-open`.
- * - Under Jest (JEST_WORKER_ID) or CI, Den never opens or focuses a
- *   browser unless DEN_ALLOW_OPEN=1 says so.
- * - The guard is in the opener itself, so every path through it holds; a
- *   refused open mints no sign-in link.
- *
- * Stubbed openers only: nothing here reaches a browser.
- */
 import { describe, expect, it } from "@jest/globals";
 import { browserOpenRefusal } from "../../../src/shared/browser-open.js";
 import {
@@ -69,7 +56,6 @@ describe("web up's browser", () => {
     expect(r).toEqual({ status: "skipped", why: "a test run" });
     expect(calls).toEqual([]);
     expect(minted).toBe(0);
-    // Outside a test (a person's own `web up`): it opens.
     const ok = openOrFocusDenWebUrl(link, 4000, true, { ...deps, env: {} });
     expect(ok).toEqual({ status: "opened" });
     expect(calls).toEqual(["focus", "open http://den.test/auth?c=x"]);

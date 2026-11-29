@@ -1,12 +1,3 @@
-/**
- * Issue 52: the Coach's routes, for the platform agent's Coach tab.
- *
- *   GET  /api/coach      its settings and the last report (null: none yet)
- *   POST /api/coach/run  Run now: a person only, the Coach on, one at a time
- *
- * The request guard has already checked the sign-in, Origin and CSRF; these
- * add the person-only and the Coach-on checks, and audit each run.
- */
 import { describe, expect, it } from "@jest/globals";
 import { COACH_DEFAULTS } from "../../../src/shared/coach/settings.js";
 import type { CoachReport } from "../../../src/shared/coach/breakdown.js";

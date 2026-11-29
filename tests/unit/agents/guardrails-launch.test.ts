@@ -1,10 +1,3 @@
-/**
- * Guardrails reach a launch (den#5): a default-pack persona's den-claude
- * launch carries Den's hooks in its own --settings file (PreToolUse on Bash
- * and Read, and Stop), and its role prompt carries the shared persona
- * instructions. A distribution's pack gets neither unless it opts in, and
- * any persona or pack can turn either off.
- */
 import { afterAll, describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
 import * as fs from "fs";
@@ -60,7 +53,6 @@ function input(persona: Persona, stateDir?: string): LaunchInput {
   };
 }
 
-/** The hooks a launch of `id` carries: its rotation counted in its files dir (den#4). */
 const agentHooks = (id: string) =>
   mergeHooks(
     guardrailHooks(
@@ -76,11 +68,9 @@ const agentHooks = (id: string) =>
         true,
         undefined,
         undefined,
-        // Issue 1264: this install's CLI and the gate's settings.
         gateRouteArgs(),
       ),
     ),
-    // Issue 936: the sandbox's refusal note rides with Den's hooks.
     sandboxRefusalHooks(),
   );
 
@@ -129,7 +119,6 @@ describe("a default-pack persona's launch", () => {
     );
     expect(l.settings!.permissions).toBeDefined();
     expect(hooks).toEqual(agentHooks("planner"));
-    // Never the user's own Claude Code config.
     expect(JSON.stringify(l.settings)).not.toContain(".claude/settings");
   });
 
@@ -138,15 +127,12 @@ describe("a default-pack persona's launch", () => {
     expect(l.argv).toContain("--settings");
     const files = path.join(root, "files", "planner");
     expect(l.settings).toEqual({
-      // Issue 362: the files it was launched with are denied to its edits.
       permissions: {
         deny: [
           ...ownFilesDenyRules([
             path.join(files, "settings.json"),
             path.join(files, "mcp.json"),
           ]),
-          // Issue 1264: the gate's settings (route_agents and route_commands
-          // among them) are a person's: denied to the agent's edits.
           ...ownFilesDenyRules([gateRouteArgs()!.settings]),
         ],
       },
@@ -361,8 +347,6 @@ describe("a Den whose name looks like an ID", () => {
 });
 
 describe("the server agent's launch (ON-6): it talks with the person, it hands nothing back", () => {
-  // What it said after the service came up in a real run: a hand-back
-  // whose decision asks, then says what to do if yes.
   const AFTER_UP = [
     "Your repo ra is running at http://localhost:47511/.",
     "",

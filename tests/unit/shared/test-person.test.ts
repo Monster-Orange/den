@@ -1,15 +1,3 @@
-/**
- * Issue 636: the test-person path, the parts that need no server.
- *  - In test-person mode the CLI sends the person's token and the
- *    test-person header, even from an agent's environment; never the
- *    agent's token.
- *  - Every audit row made on that path says so (`via: "test-person"`):
- *    the server's (a request that came by it) and the CLI's own.
- *  - The CLI refuses `--test-person` on an install not marked a test bed,
- *    before anything runs, and when the test bed's server refuses it.
- *  - `doctor` says whether the install is a test bed.
- *  - `create --test-bed` marks a new install (install time).
- */
 import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -125,9 +113,7 @@ describe("audit rows name the test-person path", () => {
   it("the CLI's own rows on the path say so", () => {
     useTestPerson(true);
     auditConfig({ verb: "agents", detail: "stop stub in p: stopped" }, tmp);
-    // Issue 1369: queued for the server.
     const [row] = readAuditRows(tmp);
-    // As the writer's report (no server took it here).
     expect(row).toMatchObject({
       verb: "agents",
       unverified: true,

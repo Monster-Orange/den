@@ -1,8 +1,3 @@
-/**
- * A project's repos as owner/repo (HUB-1.5's X-Den-Repos; H5's Hub
- * suggestions): its services' catalog entries, each repo once. [] when the
- * project is gone or a file can't be read.
- */
 import { readCatalog } from "./environment-manager/catalog.js";
 import {
   listWorkspaceServices,

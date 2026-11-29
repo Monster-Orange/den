@@ -1,31 +1,10 @@
-/**
- * Issue 1018: a test install's fixture person without a browser session.
- *
- * A throwaway test install (one an automated job starts) has no person to
- * press Settings › Set up test person. Its launcher may instead pass a
- * one-time setup value, `<PREFIX>_FIXTURE_SETUP_SECRET`, in the server's
- * own start environment (never a file, never a setting):
- *
- *  - The server takes it out of its environment at start, so nothing it
- *    starts inherits it, and keeps it only when the test-install binding
- *    holds then (the mark, the launch flag, its own state folder, no
- *    owner). On any other install it is dropped unread.
- *  - `<cli> web fixture-person --from-setup-secret` sends the CLI's own
- *    copy once. The server compares it in constant time and, on a match,
- *    makes the sealed key exactly as Set up test person does.
- *  - The value is spent by the first try that reaches it, matched or not.
- *    No answer echoes it.
- */
 import { createHash, timingSafeEqual } from "crypto";
 import * as fs from "fs";
 import * as path from "path";
 import { writeFileAtomic } from "./atomic-write.js";
 
-/** The launcher's value, `<PREFIX>_FIXTURE_SETUP_SECRET` (profile readEnv). */
 export const FIXTURE_SETUP_SECRET_ENV_KEY = "FIXTURE_SETUP_SECRET";
-/** The CLI flag that sends it. */
 export const FROM_SETUP_SECRET_FLAG = "--from-setup-secret";
-/** The audit line when it made the key. */
 export const SETUP_SECRET_AUDIT = "fixture person made from the setup secret";
 
 export type SetupSecretRefusal =
@@ -35,12 +14,6 @@ export type SetupSecretRefusal =
 
 const digest = (v: string) => createHash("sha256").update(v, "utf8").digest();
 
-/**
- * Spent values, in the state folder (one tag a line, 0600), so a restart
- * with the same value doesn't bring it back. A tag is a hash of the value
- * under its own context, never the value; the launcher's value is random,
- * so a tag can't be turned back into it.
- */
 export const SETUP_SECRET_SPENT_FILE = "fixture-setup-secret.spent";
 const SPENT_CONTEXT = "den-fixture-setup-spent-v1:";
 const spentTag = (v: string) =>
@@ -62,12 +35,6 @@ function spentTags(stateDir: string): Set<string> {
   }
 }
 
-/**
- * The value, held in memory only, as a digest. `take` compares once: the
- * first call that reaches it spends it, whatever the answer, and (with a
- * state folder) records it spent there before it compares. take() is
- * synchronous, so two tries can't both reach it.
- */
 export class SetupSecret {
   private held: Buffer | null;
   private tag: string | null;
@@ -84,12 +51,10 @@ export class SetupSecret {
     if (this.spent) this.held = null;
   }
 
-  /** Whether a value was kept at start and not yet spent. */
   get waiting(): boolean {
     return this.held !== null;
   }
 
-  /** Drops the value unread (the install isn't a test install). */
   drop(): void {
     this.held = null;
     this.tag = null;
@@ -112,8 +77,6 @@ export class SetupSecret {
           { mode: 0o600 },
         );
       } catch {
-        // Not recorded: a match still makes no key (caller checks), and a
-        // restart with this value would be let in once more. Refuse.
         return { ok: false, code: "setup_secret_used" };
       }
     }
@@ -124,7 +87,6 @@ export class SetupSecret {
   }
 }
 
-/** Each refusal's own words; none of them names or echoes the value. */
 export function setupSecretRefusal(
   code: SetupSecretRefusal,
   cli: string,
@@ -149,7 +111,6 @@ export function setupSecretRefusal(
   }
 }
 
-/** How the fixture key was made, kept beside it for doctor. */
 export type FixtureMadeBy = "setup-secret" | "settings" | "creation" | "grant";
 export const FIXTURE_MADE_BY_FILE = "fixture-person.made-by";
 const MADE_BY = new Set<FixtureMadeBy>([
@@ -165,7 +126,7 @@ export function writeFixtureMadeBy(stateDir: string, how: FixtureMadeBy): void {
       mode: 0o600,
     });
   } catch {
-    /* doctor then says it can't tell */
+    /* empty */
   }
 }
 
