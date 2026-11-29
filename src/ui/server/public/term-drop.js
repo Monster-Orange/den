@@ -1,27 +1,9 @@
-/**
- * AG-DROP: drop or paste a file onto an agent's terminal pane, or pick one
- * with its Attach button (touch). The browser may be on another machine,
- * so the file goes to Den's server over Den's own HTTPS
- * (`POST /api/sessions/<id>/uploads`), which writes it where the agent can
- * read it; then its absolute path is typed at the cursor, shell-quoted,
- * several space-separated, with a trailing space and no Enter: what a
- * native terminal's drop types. A paste of plain text stays a paste.
- *
- *   wireDrop(el, { id, name, typeIn, csrf, t })   on a pane's element
- *   attachFiles(el, files, opts)                   the Attach button's pick
- *   shellQuote(path)                               one shell word
- */
 
-/** A path as a shell reads it back as one word (shared/agents/uploads.ts). */
 export function shellQuote(p) {
   if (/^[A-Za-z0-9_@%+=:,./-]+$/.test(p)) return p;
   return `'${String(p).replace(/'/g, `'\\''`)}'`;
 }
 
-/**
- * The files a paste carries: its files, else its items of kind "file" (a
- * copied screenshot is only an item in some browsers).
- */
 export function clipboardFiles(cd) {
   const files = Array.from(cd?.files ?? []);
   if (files.length) return files;
@@ -31,7 +13,6 @@ export function clipboardFiles(cd) {
     .filter(Boolean);
 }
 
-/** Whether a drag carries files (not text or a link). */
 export function dragHasFiles(dt) {
   return !!dt && Array.from(dt.types ?? []).includes("Files");
 }
@@ -45,7 +26,6 @@ const esc = (s) =>
       ],
   );
 
-/** How long a done or failed chip stays. */
 const DONE_MS = 2_500;
 const FAIL_MS = 12_000;
 
@@ -82,7 +62,6 @@ function chip(el, name) {
   };
 }
 
-/** A pasted image's name: Chrome calls each "image.png". */
 function fileName(f, i) {
   const n = f.name && f.name !== "image.png" ? f.name : "";
   if (n) return n;
@@ -90,10 +69,6 @@ function fileName(f, i) {
   return `pasted${i ? `-${i + 1}` : ""}.${ext}`;
 }
 
-/**
- * Send one file; resolves to its path on the server, or throws with the
- * server's reason. A stale CSRF token is asked for again once.
- */
 function send(id, file, name, csrf, onProgress, fresh = false) {
   return csrf(fresh).then(
     (token) =>
@@ -117,7 +92,7 @@ function send(id, file, name, csrf, onProgress, fresh = false) {
           try {
             b = JSON.parse(x.responseText);
           } catch {
-            /* not JSON */
+            /* empty */
           }
           if (x.status === 200 && typeof b?.path === "string")
             return resolve(b.path);
@@ -135,10 +110,6 @@ function send(id, file, name, csrf, onProgress, fresh = false) {
   );
 }
 
-/**
- * Send `files` for the pane `el`, one chip each, then type every path that
- * arrived, in order. Resolves to the paths typed.
- */
 export async function attachFiles(el, files, opts) {
   const { id, typeIn, csrf, t } = opts;
   const list = Array.from(files ?? []);
@@ -173,14 +144,6 @@ export async function attachFiles(el, files, opts) {
   return ok;
 }
 
-/**
- * A pane takes drops and pasted files: an overlay while a file is over it,
- * then attachFiles. `opts.name()` is the agent's name now (the overlay's
- * words). `opts.can()` says whether the pane takes one now (a live session).
- * The whole pane takes the drag (its bar, terminal and To line). One that
- * can't take a file now still takes the drag and says why (`opts.why()`,
- * on the overlay, then `opts.say` when let go): never a silent drop.
- */
 export function wireDrop(el, opts) {
   const { t } = opts;
   const term = el.querySelector(".term");
@@ -233,7 +196,6 @@ export function wireDrop(el, opts) {
     }
     void attachFiles(el, e.dataTransfer.files, opts);
   });
-  // Before xterm's own paste: files are ours, text stays its.
   el.addEventListener(
     "paste",
     (e) => {
@@ -252,11 +214,6 @@ export function wireDrop(el, opts) {
   );
 }
 
-/**
- * A drop that misses every pane must not open the file in place of the
- * page (the browser's default): it is refused, and `onMiss` says where to
- * drop. A pane that took the drop has already prevented it.
- */
 export function guardPageDrops(doc = document, onMiss) {
   doc.addEventListener("dragover", (e) => {
     if (dragHasFiles(e.dataTransfer)) e.preventDefault();
@@ -269,7 +226,6 @@ export function guardPageDrops(doc = document, onMiss) {
   });
 }
 
-/** The Attach button's hidden picker, made once. */
 export function pickFiles(onPick, doc = document) {
   let input = doc.getElementById("ag-attach-input");
   if (!input) {

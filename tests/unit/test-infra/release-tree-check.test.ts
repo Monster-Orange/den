@@ -1,17 +1,3 @@
-/**
- * Issue 996: one change runs its tests once, on its pull request.
- *
- * - ci.yml runs no test suite on a push to main. Main's tree is a pull
- *   request's tested tree. Its fast checks (lint, types, the org-name gate)
- *   still run there, as a tripwire. The full suite can still be run by hand
- *   (workflow_dispatch).
- * - release.yml runs no test suite either. It publishes only a tree that was
- *   tested: the release commit must be the newest dev tag of its version
- *   with the release's versions applied (scripts/release-dry-run.mjs
- *   apply), and that tag's tree must have a green pull-request ci.yml run
- *   and a successful bed status (den/bed, posted from the bed's verdict).
- *   scripts/release-tree-check.mjs decides; it is tested here with no network.
- */
 import { describe, expect, it } from "@jest/globals";
 import { execFileSync } from "child_process";
 import * as fs from "fs";
@@ -19,7 +5,6 @@ import * as path from "path";
 import * as yaml from "yaml";
 
 const SCRIPTS = path.join(process.cwd(), "scripts");
-/** One export of an .mjs script, called in a child Node (Jest here runs CommonJS). */
 function call(file: string, fn: string, ...args: unknown[]): unknown {
   const out = execFileSync(
     process.execPath,
@@ -34,7 +19,6 @@ function call(file: string, fn: string, ...args: unknown[]): unknown {
   );
   return JSON.parse(out);
 }
-/** The script's rule. */
 function decide(o: unknown): { ok: boolean; line: string } {
   return call("release-tree-check.mjs", "decide", {
     required: true,
@@ -43,12 +27,9 @@ function decide(o: unknown): { ok: boolean; line: string } {
   }) as { ok: boolean; line: string };
 }
 
-// The bed's poster (DEN_BED_POSTER): an app or bot login, never a person's.
 const POSTER = "bed-poster[bot]";
 const T = "a".repeat(40);
 const OTHER = "b".repeat(40);
-// A green run as its `tested` artifact recorded it: the tree CI checked out
-// (on a pull request, the merge of head and base), the selection, the attempt.
 const green = [
   {
     tree: T,
@@ -288,7 +269,6 @@ describe("release-tree-check: the bed's status is required only when DEN_BED_REQ
 
 describe("release-tree-check: the tree CI tested, with the whole suite (its `tested` artifact)", () => {
   it("a PR run whose base moved on doesn't count for the head's tree", () => {
-    // CI tested the merge of head and the newer base (MERGE), not the head (T).
     const MERGE = "c".repeat(40);
     const r = decide({
       tree: T,
@@ -615,14 +595,11 @@ describe("ci.yml: tests run on the pull request, not again on main", () => {
     expect(ci.jobs.pr.if).toBe(
       "github.event_name == 'pull_request' || github.event_name == 'merge_group'",
     );
-    // pr-shards follows pr (it needs pr's shard list), and the fast
-    // static checks (issue 843)
     expect(([] as string[]).concat(ci.jobs["pr-shards"].needs ?? [])).toEqual([
       "fast",
       "pr",
     ]);
     const raw = fs.readFileSync(path.join(DIR, "ci.yml"), "utf8");
-    // every base the pr jobs diff against has the queue's base too
     for (const m of raw.matchAll(
       /github\.event\.pull_request\.base\.sha[^}]*/g,
     ))
@@ -635,7 +612,6 @@ describe("release.yml: no test suite, only a tested tree", () => {
   const rel = wf("release.yml");
 
   it("calls the gates without their tests", () => {
-    // Issue 922: and the promoted commit to build (ref, dev-tag, dev-commit).
     expect(rel.jobs.gates.with).toMatchObject({ tests: false });
   });
 

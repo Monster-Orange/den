@@ -1,12 +1,3 @@
-/**
- * D32 test data: Claude Code's files for an agent's helpers, written under
- * a test's own HOME (never this machine's), and the agent's record.
- *
- *   <home>/.claude/projects/-work-north/<token>.jsonl             the conversation
- *   <home>/.claude/projects/-work-north/<token>/subagents/agent-<id>.{meta.json,jsonl}
- *
- * Invented ids, workspaces and prompts only.
- */
 import * as fs from "fs";
 import * as path from "path";
 import { writeRecord } from "../../../../src/shared/agents/records.js";
@@ -18,14 +9,12 @@ export const H0 = "a4f0c0ffee0000004";
 
 const AT = Date.parse("2026-11-01T10:00:00.000Z");
 
-/** One finished helper of conversation `token`: a prompt, then `lines - 1` steps. */
 export function writeHelper(
   home: string,
   token: string,
   id: string,
   description: string,
   lines = 3,
-  /** When its first line was written (default 2026-11-01 10:00 UTC). */
   at = AT,
 ): void {
   const proj = path.join(home, ".claude", "projects", "-work-north");
@@ -65,11 +54,6 @@ export function writeHelper(
   );
 }
 
-/**
- * A stopped agent "scout" in north with helper H1 ("Count the notes") in
- * its conversation; with `earlier`, it relaunched once, and its earlier
- * conversation had helper H0 ("Sort the notes").
- */
 export function seedScout(
   stateDir: string,
   cwd: string,

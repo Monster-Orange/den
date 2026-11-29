@@ -1,11 +1,5 @@
-/**
- * The Start agent form's readiness line (public/agent-start.js, AG-0.2):
- * a bad agents.runtimes.<id>.bin says the setting's own reason, never
- * "not found. Searched: no directories" (a 0.4.3 candidate finding).
- */
 import { describe, expect, it } from "@jest/globals";
 import { readiness } from "../../../src/ui/server/public/agent-start.js";
-/** Echoes the key and its values: what was said, not how. */
 const t = (key: string, vars?: Record<string, unknown>) =>
   [key, ...Object.values(vars ?? {}).map(String)].join(" ");
 const text = (html: string) => html.replace(/<[^>]+>/g, "");

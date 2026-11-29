@@ -1,13 +1,3 @@
-/**
- * Issue 796, clause 6: an agent's view session opens Agents, Settings and
- * the terminal page read-only, in a real browser. The page says it is a
- * read-only view and no write control is live; each write the page could
- * send is refused by the server and logged as the agent.
- *
- * Chromium and WebKit; DEN_PW_WS connects to a Playwright server instead
- * of launching. The demo distribution (helpers/agents-page-server.ts).
- * Invented names only. No code, cookie or token is printed.
- */
 import { afterAll, beforeAll, describe, expect, it, jest } from "@jest/globals";
 import * as fs from "fs";
 import * as http from "http";
@@ -42,8 +32,6 @@ beforeAll(async () => {
     throw err;
   }
   s = await startAgentsPageServer();
-  // The agent's token, bound to a session that runs from this process (as
-  // Den's start binds it to the agent's own).
   const dir = sessionPaths(s.stateDir).dir;
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(
@@ -66,7 +54,6 @@ afterAll(async () => {
   });
 });
 
-/** The agent's one-time view link (MCP page_view's call). */
 function viewLink(next: string): Promise<string> {
   const body = JSON.stringify({ next });
   return new Promise((resolve, reject) => {
@@ -91,7 +78,7 @@ function viewLink(next: string): Promise<string> {
             const j = JSON.parse(buf) as { url?: string };
             if (res.statusCode === 200 && j.url) return resolve(j.url);
           } catch {
-            /* refused below */
+            /* empty */
           }
           reject(new Error(`view link refused: ${res.statusCode}`));
         });
@@ -174,7 +161,6 @@ describe.each(ENGINES)("issue 796 in %s: an agent's read-only view", (e) => {
           document.documentElement.getAttribute("data-den-view"),
         ),
       ).toBe("read-only");
-      // Once the page has drawn its rows, nothing that writes may be live.
       await p.waitForLoadState("networkidle");
       expect(await liveWrites(p, sel)).toEqual([]);
       await p.context().close();

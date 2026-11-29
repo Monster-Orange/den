@@ -1,10 +1,3 @@
-/**
- * Issue 296: a test file that starts Docker containers is listed in
- * tests/docker-suites.mjs, so CI runs it after the browser tests and never
- * beside them (a container's interface change fails a page's requests in
- * Chromium with net::ERR_NETWORK_CHANGED). And CI's test jobs run the two
- * halves one after the other.
- */
 import { describe, expect, it } from "@jest/globals";
 import { execFileSync } from "child_process";
 import * as fs from "fs";
@@ -13,7 +6,6 @@ import * as yaml from "yaml";
 
 const ROOT = path.join(__dirname, "../../..");
 
-/** The list, as jest.config.js reads it (an ES module: a child Node). */
 const DOCKER_SUITES = JSON.parse(
   execFileSync(
     process.execPath,
@@ -26,7 +18,6 @@ const DOCKER_SUITES = JSON.parse(
   ),
 ) as string[];
 
-/** Every *.test.ts under tests/, relative to the checkout. */
 function testFiles(dir = path.join(ROOT, "tests")): string[] {
   const out: string[] = [];
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -38,7 +29,6 @@ function testFiles(dir = path.join(ROOT, "tests")): string[] {
   return out;
 }
 
-/** Starts a container: `docker run`, or the edge helpers' dockerOk(). */
 const STARTS = /dockerOk\(|["']docker["'],\s*\[\s*["']run["']/;
 
 describe("test files that start Docker containers (issue 296)", () => {
@@ -51,7 +41,6 @@ describe("test files that start Docker containers (issue 296)", () => {
   });
 
   it("run after the rest in CI's and the release's test jobs", () => {
-    // the release's tests: release-gates.yml, which release.yml and its dry run call (issue 615)
     for (const f of ["ci.yml", "release-gates.yml"]) {
       const doc = yaml.parse(
         fs.readFileSync(path.join(ROOT, ".github", "workflows", f), "utf-8"),
@@ -83,7 +72,6 @@ describe("test files that start Docker containers (issue 296)", () => {
       const n = doc.jobs[j]?.needs ?? [];
       return typeof n === "string" ? [n] : n;
     };
-    /** Every job `j` waits on, directly or through another job. */
     const upstream = (j: string, seen = new Set<string>()): Set<string> => {
       for (const n of needs(j))
         if (!seen.has(n)) {
@@ -92,8 +80,6 @@ describe("test files that start Docker containers (issue 296)", () => {
         }
       return seen;
     };
-    // A failed step fails the tests job (in release-gates.yml, the gates
-    // job here), and every publishing job waits on it.
     for (const j of ["publish", "den-ui"])
       expect([j, upstream(j).has("gates")]).toEqual([j, true]);
     expect((doc.jobs.gates as { uses?: string } | undefined)?.uses).toBe(

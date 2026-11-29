@@ -1,7 +1,3 @@
-/**
- * Issue 1018: the one-time setup value, held in memory and spent by the
- * first try that reaches it; and doctor's words for how the key was made.
- */
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";

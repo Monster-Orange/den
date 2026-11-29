@@ -1,6 +1,3 @@
-// Live check for #331: doctor warns when edge.image is a Traefik major below 3, or a tag Den can't read a
-// version from, naming what's missing and the default image to move to.
-// The bed's own edge only (ctx.edge.swap, as in 330); teardown and the harness put its image back.
 import { doctorChecks } from "./lib/read-json.mjs";
 export const issue = 331;
 export const clauses = [

@@ -1,20 +1,3 @@
-/**
- * DOC-1's graph and Services findings (0.3.0-dev.40):
- *
- *   - before the first health round a card says "checking…", as the
- *     Workspaces table does (dev.37), not "no health check";
- *   - a service card's red "down" border goes when it recovers (graphHealth
- *     toggled the class on repo cards only);
- *   - preflight run as the Services page runs it (/api/service/exec) is
- *     one-shot: the run finishes (`done`, exit 0) instead of detaching.
- *
- * The real web server in a throwaway distribution (one workspace, repo
- * shop: api and worker, worker with a preflight), a minimal env (HOME,
- * PATH, DEN_*), driven by Playwright's headless Chromium. The page's
- * health is held back (routed, never answered) so the test decides each
- * round through graph.js's own graphHealth.
- * Needs Playwright's chromium; DEN_SKIP_BROWSER_TESTS=1 skips it.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { type ChildProcess } from "child_process";
 import * as fs from "fs";
@@ -88,7 +71,6 @@ beforeAll(async () => {
     [path.join(ENGINE, "src", "ui", "server", "index.ts")],
     {
       cwd: root,
-      // A minimal env: nothing of the developer's beyond PATH.
       env: {
         HOME: path.join(tmp, "home"),
         PATH: process.env.PATH ?? "/usr/bin:/bin",
@@ -105,11 +87,6 @@ beforeAll(async () => {
   server = started.server;
   port = started.port;
   serverOut = started.out;
-  // Issue 197: the one failure was the first cold page load drawing no
-  // card in 30 s on a starved CI shard. The server's first-time work for
-  // the Graph page (deriving the graph, the services, the deps check) is
-  // done here, once, before any browser waits on it; the waits are the
-  // same as before.
   const headers = denAuth(path.join(tmp, "home", ".den"));
   for (const p of [
     "/api/workspaces",
@@ -124,7 +101,6 @@ beforeAll(async () => {
   }
   try {
     const { chromium } = await import("playwright");
-    // DEN_PW_WS: Den's own Playwright server instead of a local browser.
     browser = await launchBrowser(chromium);
   } catch (err) {
     if (process.env.DEN_SKIP_BROWSER_TESTS !== "1") throw err;
@@ -141,13 +117,11 @@ afterAll(async () => {
 
 const CARD = (id: string) => `.dg-card[data-id="${id}"]`;
 
-/** The Graph page with no health round answered yet. */
 async function graph(): Promise<Page> {
   const ctx = await browser!.newContext({
     viewport: { width: 1440, height: 900 },
   });
   await signIn(ctx, path.join(tmp, "home", ".den"), `http://localhost:${port}`);
-  // What's new stays shut: it would cover the cards.
   const latest =
     (
       (await (await fetch(api("/api/changelog"))).json()) as {
@@ -158,17 +132,13 @@ async function graph(): Promise<Page> {
     try {
       localStorage.setItem("den-changelog-seen", v);
     } catch {
-      /* none */
+      /* empty */
     }
   }, latest);
   const p = await ctx.newPage();
-  // Health is held back: the test plays each round.
   await p.route(/\/api\/health(\/stream)?(\?|$)/, () => {
-    /* never answered */
+    /* empty */
   });
-  // issue 197: a first load that never drew its cards (one CI run) said
-  // only "Timeout 30000ms". Now it says what the page was still waiting
-  // for, what it showed, and what the server logged.
   const inFlight = new Map<object, string>();
   const t0 = Date.now();
   p.on("request", (r) =>
@@ -194,7 +164,6 @@ async function graph(): Promise<Page> {
   }
   return p;
 }
-/** One health round, through graph.js's own graphHealth. */
 async function round(p: Page, rows: object[]): Promise<void> {
   await p.evaluate(
     `${pageImport("/graph.js")}.then((g) => g.graphHealth(${JSON.stringify(rows)}))`,
@@ -250,9 +219,7 @@ describe("graph cards and health", () => {
     ]);
     expect(saved.status()).toBe(200);
     expect(await p.getAttribute(star, "aria-pressed")).toBe("true");
-    // Pinning doesn't open the card's details.
     expect(await p.$(".dg-card.sel")).toBeNull();
-    // A health round repaints the card: the star stays on.
     await round(p, [{ repo: "shop", service: "api", ok: true }]);
     expect(await p.getAttribute(star, "aria-pressed")).toBe("true");
     await p.reload();
@@ -282,7 +249,6 @@ describe("graph cards and health", () => {
       },
       { repo: "shop", service: "worker", ok: true },
     ]);
-    // D35: a real link (Safari blocks window.open from a delegated click).
     const visit = (id: string) =>
       `${CARD(id)} .dg-acts a[data-action-link="open"]`;
     await p.waitForSelector(visit("shop/api"), { state: "attached" });
@@ -319,7 +285,6 @@ describe("preflight from the Services page", () => {
     const ctl = new AbortController();
     const timer = setTimeout(() => ctl.abort(), 15_000);
     try {
-      // SEC-1a: a GET that runs something carries the CLI's credential.
       const r = await fetch(api(`/api/service/exec?${q}`), {
         signal: ctl.signal,
         headers: denAuth(path.join(tmp, "home", ".den")),
@@ -339,7 +304,7 @@ describe("preflight from the Services page", () => {
         if (events.some((e) => e.type === "done")) break;
       }
     } catch {
-      /* aborted: no done within the time */
+      /* empty */
     } finally {
       clearTimeout(timer);
     }

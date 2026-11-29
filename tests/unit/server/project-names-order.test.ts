@@ -1,10 +1,3 @@
-/**
- * 0.4.45 project names v5 (LOGICAL-ERD, Ward-approved mock v5): a project
- * linked to Hub shows Hub's name; an unlinked one its own. The picker lists
- * projects A to Z by the name shown (case- and accent-insensitive), "All
- * active" first, unless this person saved an order; a project not in that
- * order slots in A to Z among the others until it is moved.
- */
 import { describe, expect, it } from "@jest/globals";
 import {
   buildScopeMenuModel,
@@ -57,16 +50,14 @@ describe("project order", () => {
     const d = data();
     expect(orderProjects(d.active, d)).toEqual([
       "alpha",
-      "beta", // Écrin
-      "north", // North Star
+      "beta",
+      "north",
       "zeta",
     ]);
   });
 
   it("a saved order wins; a project not in it slots in A to Z", () => {
     const d = data(["zeta", "alpha"]);
-    // Each new one goes before the first saved project whose name sorts
-    // after its own: Écrin and North Star both before zeta.
     expect(orderProjects(d.active, d, d.projectOrder)).toEqual([
       "beta",
       "north",

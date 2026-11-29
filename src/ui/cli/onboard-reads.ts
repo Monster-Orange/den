@@ -1,28 +1,3 @@
-/**
- * ON-3's read actions, as data: what the MCP tools `onboard_status`,
- * `repos_detect` and `manifest_draft` answer, what the web server's
- * /api/onboard/* routes serve, and what their CLI twins print
- * (`onboard status`, `repo detect`, `repo add --dry-run`). One copy, so a
- * person, the browser and an agent get the same answer.
- *
- * All three only read. Nothing here writes a file, runs a repo's tools, or
- * follows a symlink while scanning.
- *
- * **The path rule** (checkOnboardPath), for `repos_detect` and
- * `manifest_draft`: a path is required, absolute (or `~/…`), resolved with
- * its symlinks, and must be a folder inside the person's home folder and
- * outside Den's own state folder. Anything else is refused with the reason.
- *
- * **The scan** (reposDetect): the folder itself when it is a git repo (it
- * has `.git`), else its subfolders one and two levels down. A repo's own
- * subfolders are not scanned. Skipped: symlinks (never followed), dot-folders,
- * node_modules and vendor. At most `maxRepos` repos (default 50) and
- * MAX_ENTRIES folder entries are read; past either, `truncated` is true.
- *
- * **Suggested workspaces:** the repos in one parent folder go in one
- * workspace named after that folder. A repo directly in the scanned folder
- * gets the scanned folder's name; `<folder>/<group>/<repo>` gets `<group>`.
- */
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
@@ -50,12 +25,9 @@ import {
   type RepoAddResult,
 } from "./repo-command.js";
 
-// ── The path rule ───────────────────────────────────────────────────────────
 
 export interface PathRules {
-  /** The person's home folder. */
   home: string;
-  /** Den's own state folder (getStateDir()): never scanned. */
   stateDir: string;
 }
 
@@ -63,7 +35,6 @@ export type PathCheck =
   | { ok: true; dir: string }
   | { ok: false; error: string };
 
-/** `child` is `parent` or inside it. */
 function within(child: string, parent: string): boolean {
   const rel = path.relative(parent, child);
   return rel === "" || (!rel.startsWith("..") && !path.isAbsolute(rel));
@@ -77,7 +48,6 @@ function real(p: string): string {
   }
 }
 
-/** The folder `p` names, when the path rule allows it (see the module comment). */
 export function checkOnboardPath(
   p: string | undefined,
   rules: PathRules,
@@ -121,25 +91,19 @@ export function checkOnboardPath(
   return { ok: true, dir };
 }
 
-/** The rules for this process: its home and Den's state folder. */
 export function processPathRules(stateDir: string): PathRules {
   return { home: os.homedir(), stateDir };
 }
 
-// ── repos_detect ────────────────────────────────────────────────────────────
 
-/** Folder names never scanned (besides every dot-folder). */
 export const SKIP_DIRS: readonly string[] = ["node_modules", "vendor"];
-/** Default and ceiling for how many repos one scan reports. */
 export const MAX_REPOS = 50;
-/** How many folder entries one scan reads, at most. */
 export const MAX_ENTRIES = 5000;
 
 export const WORKSPACE_RULE =
   "The repos in one parent folder go in one project named after that folder; " +
   "a repo directly in the scanned folder gets the scanned folder's name.";
 
-/** A repo already in a workspace (a dev-managed entry's path). */
 export interface RegisteredRepo {
   path: string;
   workspace: string;
@@ -149,18 +113,12 @@ export interface RegisteredRepo {
 export interface DetectedRepo {
   name: string;
   path: string;
-  /** 0: the scanned folder itself; 1 or 2: how far down. */
   depth: number;
-  /** Where its manifest comes from: its own, a side-car Den holds, or none yet. */
   manifest: "repo" | "sidecar" | "none";
-  /** With no manifest: how it runs, when detection decided. */
   runs?: Omit<DetectedCommands, "composeFile"> & { composeFile?: string };
-  /** With no manifest and no single answer: the question and the choices. */
   ask?: string;
   choices?: string[];
-  /** The workspace suggested for it. */
   workspace: string;
-  /** The workspaces it is already in. */
   registered?: { workspace: string; repo: string }[];
 }
 
@@ -177,7 +135,6 @@ export type ReposDetectResult =
     }
   | { ok: false; error: string };
 
-/** A folder name as a workspace name: other characters become "-". */
 export function workspaceNameFrom(folder: string): string {
   const name = folder
     .replace(/[^A-Za-z0-9._-]+/g, "-")
@@ -188,7 +145,6 @@ export function workspaceNameFrom(folder: string): string {
 
 function isRepo(dir: string): boolean {
   try {
-    // A worktree's `.git` is a file; a symlinked `.git` is not trusted.
     const st = fs.lstatSync(path.join(dir, ".git"));
     return st.isDirectory() || st.isFile();
   } catch {
@@ -230,7 +186,6 @@ function describeRepo(
   return out;
 }
 
-/** The git repos in `p` (see the module comment). Reads only. */
 export function reposDetect(
   p: string | undefined,
   rules: PathRules,
@@ -252,7 +207,6 @@ export function reposDetect(
   let entries = 0;
   let truncated = false;
 
-  /** The subfolders worth looking in, never through a symlink. */
   const subdirs = (dir: string): string[] => {
     let list: fs.Dirent[];
     try {
@@ -325,12 +279,7 @@ export function reposDetect(
   };
 }
 
-// ── manifest_draft ──────────────────────────────────────────────────────────
 
-/**
- * The side-car manifest `repo add` would write for the repo at `p`, checked
- * by the same validator, and nothing written (`repo add --dry-run`).
- */
 export function manifestDraft(
   p: string | undefined,
   rules: PathRules,
@@ -358,7 +307,6 @@ export function manifestDraft(
   );
 }
 
-// ── onboard_status ──────────────────────────────────────────────────────────
 
 export type StepStatus = "ok" | "warn" | "todo";
 
@@ -376,20 +324,12 @@ export interface McpRegistrationEnv {
   home: string;
   platform: NodeJS.Platform;
   appData?: string;
-  /** The distribution's folder: a project-scope config there counts. */
   projectDir: string;
   which: (bin: string) => boolean;
   read: (file: string) => string | null;
-  /** The request came through Den's own MCP server. */
   viaMcp?: boolean;
 }
 
-/**
- * Whether an agent has Den's MCP: asked through it, or a client's config
- * file names this distribution's server. A client Den registers by running
- * its own CLI (Claude Code, Codex) is never run to check: that is a warning
- * pointing at `<cli> mcp clients`, not a guess.
- */
 export function mcpRegistration(e: McpRegistrationEnv): StatusCheck {
   const fixFor = (runtime: string) =>
     `${e.cli} mcp connect --runtime ${runtime} --json`;
@@ -463,29 +403,18 @@ export function mcpRegistration(e: McpRegistrationEnv): StatusCheck {
 }
 
 export interface OnboardStatusDeps {
-  /** The command a person runs, e.g. `./bin/acme`. */
   bin: string;
-  /** This is a distribution (it has its bin/<cli> shim), not Den's own folder. */
   distribution: boolean;
-  /** doctor's ON-2 probes: node, git, docker and the web server. */
   doctor: OnboardDeps;
-  /** Workspace names, the active ones, and every registered repo's name. */
   workspaces: () => { names: string[]; active: string[]; repos: string[] };
-  /** The services Den started that are running (addresses). */
   running: () => string[];
-  /** Whether an agent has Den's MCP (mcpRegistration). */
   mcp: () => StatusCheck;
-  /**
-   * Drill (a), 0.4.48: a warning when the service has no host job and a
-   * host runs (it won't come back after a restart), else null.
-   */
   hostOwner?: () => Promise<StatusCheck | null>;
 }
 
 export interface OnboardStatus {
   ok: boolean;
   checks: StatusCheck[];
-  /** The one next step, in plain words, with its command. */
   next: { id: string; step: string; command?: string };
 }
 
@@ -498,7 +427,6 @@ const fromDoctor = (c: OnboardCheck): StatusCheck => ({
   ...(c.url ? { url: c.url } : {}),
 });
 
-/** The next step for each check that isn't ok, in plain words. */
 const STEPS: Record<string, string> = {
   distribution:
     "Create your own Den first: it gets its own folder, name and command.",
@@ -513,16 +441,12 @@ const STEPS: Record<string, string> = {
   host: "Install the service again, so your agents come back after a restart.",
 };
 
-/** What is set up, and the one next step (see the module comment). */
 export async function onboardStatus(
   d: OnboardStatusDeps,
 ): Promise<OnboardStatus> {
-  // doctor's own MCP check runs `<cli> mcp --call`, a child process that
-  // asks the web server back; the status reads config instead (d.mcp).
   const doctor = (
     await onboardingChecks({ ...d.doctor, mcpCall: () => ({ ok: true }) })
   )
-    // mcp:approvals is doctor's; the status's own mcp check is d.mcp.
     .filter((c) => c.id !== "mcp" && c.id !== "mcp:approvals")
     .map(fromDoctor);
   const ws = d.workspaces();
@@ -592,7 +516,6 @@ export async function onboardStatus(
   ];
   const host = (await d.hostOwner?.().catch(() => null)) ?? null;
   if (host) checks.push(host);
-  // The order a person does them in: a repo needs the web server up first.
   const order = [
     "node",
     "git",

@@ -1,10 +1,3 @@
-/**
- * ON-3's read routes (onboard-routes.ts): GET /api/onboard/status,
- * /api/onboard/repos and /api/onboard/manifest, what the MCP tools
- * onboard_status, repos_detect and manifest_draft read and a page can
- * show. They are reads in the route table, refuse anything but GET, and
- * apply the path rule (inside home, outside Den's state folder).
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as http from "http";

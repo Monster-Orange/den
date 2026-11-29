@@ -1,13 +1,3 @@
-/**
- * DOC-1's capture guard (scripts/doc-shots-guard.js) in a real browser: before a
- * screenshot, everything a viewer could read on the page (innerText, every
- * title / alt / aria-label, SVG text) goes through the org-name gate's own
- * matcher (scripts/org-names.js). A planted org name anywhere on the page
- * must abort the capture with an error naming the shot and the term, and
- * never the text around it.
- *
- * Needs Playwright's chromium; DEN_SKIP_BROWSER_TESTS=1 skips it.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -55,7 +45,6 @@ afterAll(async () => {
   });
 });
 
-// A fictional org; the context around it stands in for anything sensitive.
 const PATTERNS = [/acme-corp-sample/i, /initrode/i];
 const CONTEXT = "private-context-7f3a";
 
@@ -105,7 +94,6 @@ describe("the capture guard", () => {
       expect(msg).toContain('shot "hero-dark.png"');
       expect(msg).toContain("pattern #2 (initrode)");
       expect(msg).toContain("no image written");
-      // Never the text around the match.
       expect(msg).not.toContain(CONTEXT);
     },
   );

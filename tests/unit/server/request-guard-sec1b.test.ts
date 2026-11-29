@@ -1,9 +1,3 @@
-/**
- * SEC-1b (SEC-1 spec §4): the route classes as the request checks apply
- * them, a pure function of the request (its Host, its peer, its cookie's
- * session, its headers). The real server's wiring is
- * sec1b-signin.integration.test.ts.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import type * as http from "http";
 import {
@@ -27,7 +21,6 @@ const ctx = (opts: { lan?: string[] } = {}): GuardContext => ({
   edgeHosts: () => [EDGE],
   lanHosts: () => opts.lan ?? [],
   verifyBearer: (t) => (t === "den_pt_good" ? "person:someone" : null),
-  // The cookie's value names the session; "good" is the live one.
   session: (req) =>
     /den_session_\d+=good/.test(String(req.headers.cookie ?? ""))
       ? SESSION
@@ -48,7 +41,6 @@ const req = (
     socket: { remoteAddress: peer },
   }) as unknown as http.IncomingMessage;
 const cookie = { cookie: `den_session_${PORT}=good` };
-/** The edge's X-Forwarded-For for a client on another machine. */
 const AWAY = { "x-forwarded-for": "203.0.113.7" };
 const START = "/api/workspaces/north/agents";
 
@@ -90,13 +82,10 @@ describe("on loopback", () => {
           p,
           { ok: false, status: 401, code: "signin_required", beyond: false },
         ]);
-    // /signin is read-only and sign-in free (§6b.3): its handler decides,
-    // on loopback and beyond.
     for (const host of [local, EDGE])
       expect(
         checkRequest(req("GET", "/signin", { host }), ctx()),
       ).toMatchObject({ ok: true, session: null });
-    // The person's CLI token reaches it, as before.
     expect(
       checkRequest(
         req("POST", START, {
@@ -335,8 +324,6 @@ describe("beyond loopback", () => {
 
 describe("HTTPS (the cookie's Secure)", () => {
   const xfp = { "x-forwarded-proto": "https" };
-  // The edge's header counts only with its proof now (the session's Secure
-  // name is read over https only): the third argument says it was proved.
   afterEach(() => setEdgeAddresses(null));
   it("the edge Host from the edge's peer, with X-Forwarded-Proto https and the edge's proof: HTTPS", () => {
     setEdgeAddresses(["172.18.0.5", "192.168.65.1"]);

@@ -1,15 +1,3 @@
-/**
- * Issue 459: the server's app event feeds against a fake app (fetch):
- * - the bearer goes only into the request's Authorization header (never a
- *   log, the Settings view /api serves, a file or what the agent sees);
- * - the agent is typed a pointer, never the app's text, and only while
- *   the feed's agent is in the feed's project;
- * - app_feed_read serves only the caller's own project's feeds that name
- *   it, capped per call;
- * - a missing secret, the stream limit and the store's cap are said in
- *   the project's notifications; the list form is bounded and timed out.
- * Invented names only.
- */
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -70,7 +58,6 @@ function setup(
     url: string;
     headers: Record<string, string>;
     signal?: AbortSignal | null;
-    /** Issue 1491: the checked address a pinned request went to. */
     address?: string;
   }[] = [];
   const logs: string[] = [];
@@ -121,8 +108,6 @@ function setup(
     bell: (n) => bells.push(n),
     stateDir: dir,
     fetch: fakeFetch,
-    // Issue 1491: a public_only feed's pinned request, recorded with the
-    // address it was pinned to and answered as the fake app does.
     pinned: async (url, init) => {
       const r = await fakeFetch(url, init as RequestInit);
       calls[calls.length - 1]!.address = init.address;
@@ -135,7 +120,6 @@ function setup(
   return { svc, calls, logs, bells, relayed, projectOf };
 }
 
-/** Wait (a real, short one) until `f` holds. */
 async function until(f: () => boolean, ms = 3000): Promise<void> {
   const end = Date.now() + ms;
   while (!f()) {
@@ -352,14 +336,12 @@ describe("app feed service: pointer delivery", () => {
     });
     s.svc.sync();
     await until(() => s.calls.length === 1);
-    // Between syncs, the feed's agent is in another project.
     s.projectOf["north-helper"] = "south";
     release();
     await until(() => s.logs.some((l) => l.includes("is not in north now")));
     await s.svc.tick();
     s.svc.stop();
     expect(s.relayed).toEqual([]);
-    // Nor can the new agent read north's feed.
     const r = s.svc.readFor("north-helper", "chat", null, 10);
     expect(r).toMatchObject({ ok: false, code: "no_feed" });
     expect(JSON.stringify(r)).not.toContain("north only");
@@ -528,7 +510,6 @@ describe("app feed service: a public_only feed's address (issues 1480, 1491)", (
       },
     ],
   });
-  /** A lookup that answers each call in turn, then the last again. */
   const answers = (...list: string[][]) => {
     const asked: string[] = [];
     const lookup = async (host: string) => {
@@ -555,14 +536,11 @@ describe("app feed service: a public_only feed's address (issues 1480, 1491)", (
   });
 
   it("issue 1491: a name that answers public at the check and 127.0.0.1 after connects to the checked address only", async () => {
-    // A rebind: the first answer is public, every later one is loopback.
     const l = answers(["93.184.216.34"], ["127.0.0.1"]);
     const s = setup({ feeds: feed({ public_only: true }), lookup: l.lookup });
     s.svc.sync();
     await until(() => s.calls.length >= 1);
     s.svc.stop();
-    // One lookup for the connect, and the request went to its answer:
-    // nothing looked the name up again to reach 127.0.0.1.
     expect(l.asked).toEqual(["app.example.test"]);
     expect(s.calls.map((c) => [c.url, c.address])).toEqual([
       ["https://app.example.test/events", "93.184.216.34"],

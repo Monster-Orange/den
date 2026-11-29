@@ -1,20 +1,3 @@
-/**
- * `doctor --json`'s onboarding checks (ON-2): what an agent setting Den up
- * needs to know, each `ok`, `warn` or `fail`, with a command the agent can
- * run (`fix`) or a question for the person (`ask`).
- *
- * - node: Node 22.13 or later.
- * - git: on PATH.
- * - docker: only when a registered repo needs it (a compose file or block,
- *   or a docker command), then installed and its daemon answering.
- * - web: the web server answers at its URL (and is this distribution's).
- * - mcp: Den's MCP one-shot (`<cli> mcp --call workspaces`) gets an answer
- *   from that web server: the path every agent's tools take.
- *
- * Every probe is injected (OnboardDeps), so tests never depend on this
- * machine's Docker, Node or web server. defaultOnboardDeps() wires the real
- * ones; only the docker and mcp probes spawn, each bounded by a timeout.
- */
 import { spawnSync } from "child_process";
 import * as fs from "fs";
 import * as path from "path";
@@ -40,86 +23,51 @@ export interface OnboardCheck {
   id: string;
   status: CheckStatus;
   detail: string;
-  /** A command the agent can run to fix it. */
   fix?: string;
   notes?: string[];
-  /** A question for the person, when only they can fix it. */
   ask?: string;
-  /**
-   * The web check: this install's address (web.url, D80), never the
-   * loopback it is dialled at; unset, `url` is absent and `settings` links
-   * Settings' address row.
-   */
   url?: string;
   port?: number;
-  /** A Settings link (a path with ?q=) where a person fixes it. */
   settings?: string;
-  /**
-   * Issue 563: the terminal host's own answer (its pid, start, Den version
-   * and loaded terminal module), on its doctor row.
-   */
   host?: {
     pid: number | null;
     startedAt: string | null;
     den: string | null;
-    /** Issue 597: the id of the code the host runs (null: unknown). */
     code?: string | null;
     pty: { path: string; version: string | null; id: string | null } | null;
   };
-  /**
-   * Issue 731: Den's own refresh of the terminal host: waiting for agents
-   * mid-turn since `since` (ISO UTC, for a page to show in the viewer's
-   * zone), at most `waitSeconds`; or failed, with why.
-   */
   refresh?: {
     state: "waiting" | "failed";
     since: string;
     waitSeconds: number;
-    /** Issue 732: agents a background job they started holds it for. */
     jobs?: { agent: string; minutes: number }[];
     endedAt?: string;
     why?: string;
   };
-  /**
-   * Issue 731: the held write that fixes it (an MCP tool of the same name,
-   * or POST /api/approvals { action }), never a CLI line.
-   */
   held?: { action: string; title: string };
 }
 
-/** The web row's words when the sign-in lives on a host other local apps share. */
 export const SIGNIN_HOST_RISK =
   "the sign-in lives on this machine's own name, so other apps you open on it could see the sign-in: set up the https address";
 
-/** Settings' row for this install's address (web.url), as a ?q= link. */
 export const ADDRESS_SETTINGS_LINK = "/settings?q=web.url";
 
 export interface OnboardDeps {
-  /** process.versions.node */
   nodeVersion: string;
   platform: NodeJS.Platform;
-  /** Whether an executable is on PATH. */
   which: (bin: string) => boolean;
-  /** The registered repos that need Docker. */
   dockerRepos: () => string[];
-  /** Whether the Docker daemon answers (`docker info`). */
   dockerUp: () => boolean;
-  /** Where the web server is dialled (denWebBase): checks only. */
   webUrl: string;
-  /** This install's address (web.url, D80): what a person is shown. */
   address?: () => string | null;
   probeWeb: (url: string) => Promise<WebProbe>;
-  /** The MCP one-shot against the web server: exit 0, or why not. */
   mcpCall: () => { ok: boolean; detail?: string };
-  /** `mcp.approvals` (throws on a bad value): whether the held writes are on. */
   approvals: () => boolean;
-  /** The command an agent runs, e.g. `./bin/acme`. */
   bin: string;
 }
 
 export const MIN_NODE = [22, 13] as const;
 
-/** Whether `version` ("22.13.0", "v24.1.0") is at least 22.13. */
 export function nodeOk(version: string): boolean {
   const [maj, min] = version.replace(/^v/, "").split(".").map(Number);
   if (!Number.isFinite(maj)) return false;
@@ -190,7 +138,6 @@ export async function onboardingChecks(
   const probe = await d.probeWeb(d.webUrl);
   const webPort = Number(new URL(d.webUrl).port) || 80;
   const webFix = `${d.bin} web up --no-open --json`;
-  // D80: a person is shown the install's address, never the loopback.
   let address: string | null = null;
   try {
     address = d.address?.() ?? null;
@@ -203,8 +150,6 @@ export async function onboardingChecks(
   const unset = address
     ? ""
     : `; this install's address is not set (Settings › Den's address, ${ADDRESS_SETTINGS_LINK})`;
-  // Without an https address the sign-in lives on a host other local apps
-  // share (browsers share a host's cookies across its ports).
   const risk = address?.startsWith("https:") ? "" : `; ${SIGNIN_HOST_RISK}`;
   if (probe.kind === "up")
     out.push({
@@ -267,7 +212,6 @@ export async function onboardingChecks(
   return out;
 }
 
-/** `mcp:approvals`: which state the held writes are in. Never needs the server. */
 function approvalsCheck(d: OnboardDeps): OnboardCheck {
   let on: boolean;
   try {
@@ -294,13 +238,12 @@ function onPath(bin: string): boolean {
       fs.accessSync(path.join(dir, bin), fs.constants.X_OK);
       return true;
     } catch {
-      /* next */
+      /* empty */
     }
   }
   return false;
 }
 
-/** The repos in every active workspace whose manifest or files need Docker. */
 export function registeredDockerRepos(): string[] {
   const out: string[] = [];
   let file;
@@ -327,7 +270,6 @@ export function registeredDockerRepos(): string[] {
   return out;
 }
 
-/** The command an agent runs from the distribution root. */
 export function runnableCli(): string {
   const cli = product().cli;
   return fs.existsSync(path.join(getDistRoot(), "bin", cli))
@@ -360,7 +302,6 @@ export function defaultOnboardDeps(
     address: () => readWebUrl()?.url ?? null,
     probeWeb,
     mcpCall: () => {
-      // The shim when there is one (a distribution), else this Den's bin.
       const cmd = fs.existsSync(shim)
         ? shim
         : path.join(getDistRoot(), "bin", "den");

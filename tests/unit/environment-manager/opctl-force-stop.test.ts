@@ -1,7 +1,3 @@
-/**
- * Coverage for forceStopOpctlContainers — the docker fallback when
- * `opctl container down` can't elevate (sudo -E / missing SETENV).
- */
 import { describe, expect, it, jest, beforeEach } from "@jest/globals";
 
 jest.mock("child_process");
@@ -55,8 +51,6 @@ describe("forceStopOpctlContainers", () => {
   });
 
   it("never claims a container whose base merely STARTS WITH the requested one", () => {
-    // `docker rm -f` on the wrong container is an unrecoverable failure mode:
-    // base "api" must not sweep away "api_v2"'s container.
     mockExec.mockReturnValue(
       ["opctl_api_11111111", "opctl_api_v2_22222222"].join("\n") + "\n",
     );

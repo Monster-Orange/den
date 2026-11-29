@@ -1,21 +1,3 @@
-/**
- * The plugin contract, den.plugin/v1 (PL-1a): a `den-plugin.json` naming what
- * a plugin provides (one entry per extension point) and the capabilities it
- * needs. See schemas/den.plugin.v1.json.
- *
- * A directory that holds only a `den-theme.json` is an implicit theme plugin,
- * `{provides: [{kind: "theme", manifest: "den-theme.json"}], capabilities: []}`,
- * so every published and local theme keeps working unchanged.
- *
- * validatePluginDir checks the schema, each provided kind with its own
- * validator (a theme with the den.theme/v1 validator, a page's entry module
- * on disk) and admission rules 1-3:
- *   1. it names a maintainer (the schema requires one);
- *   2. a README says its tier, what it may touch and what it must never do
- *      (files-tier plugins, themes among them, are exempt);
- *   3. an SPDX license (the rule den.theme/v1 has), and every bundled font
- *      licensed (the theme validator's rule).
- */
 import * as fs from "fs";
 import * as path from "path";
 import Ajv2020 from "ajv/dist/2020.js";
@@ -32,19 +14,14 @@ import {
 
 export const PLUGIN_SCHEMA_ID = "den.plugin/v1";
 export const PLUGIN_FILE = "den-plugin.json";
-/** A plugin id, and so its directory's name. */
 export const PLUGIN_ID = /^[a-z][a-z0-9-]{1,39}$/;
-/** What list and validate say about a plugins/<name>/ with no manifest. */
 export const PLUGIN_NOT_A_PLUGIN = `no ${PLUGIN_FILE} or ${THEME_FILE}, so it isn't a plugin`;
-/** PLUGIN_ID in words, for messages that refuse a name. */
 export const PLUGIN_ID_RULE =
   "2–40 characters: lowercase letters, digits or dashes, starting with a letter";
-/** Den's own id: its built-in theme. A distribution plugin may not use it. */
 export const BUILTIN_ID = "den";
 
 export type PluginTier = "files" | "browser" | "server";
 
-/** Every kind, by tier (PL-SPEC §4). */
 export const KIND_TIERS: Readonly<Record<string, PluginTier>> = {
   theme: "files",
   catalog: "files",
@@ -58,16 +35,12 @@ export const KIND_TIERS: Readonly<Record<string, PluginTier>> = {
   secrets: "server",
   identity: "server",
   "health-source": "server",
-  // den#6: reads a runtime's own transcripts on this machine, for tokens
-  // and outcomes per agent; never sends them anywhere.
   usage: "server",
 };
 
 export interface PluginProvide {
   kind: string;
-  /** kind theme: the den-theme.json, relative to the plugin. */
   manifest?: string;
-  /** kind page: the ES module, relative to the plugin. */
   entry?: string;
   nav?: { group: string; label: string; icon?: string };
   [field: string]: unknown;
@@ -88,45 +61,32 @@ export interface PluginManifest {
   capabilities?: string[];
 }
 
-/** A plugin as Den sees it, whichever manifest it came from. */
 export interface PluginInfo {
   id: string;
   name: string;
   version: string;
-  /** Derived from provides, in order, once each (the lock's `kinds`). */
   kinds: string[];
-  /** Declared capabilities; for a local plugin, its approved set. */
   capabilities: string[];
   tier: PluginTier;
-  /** The file it was read from: den-plugin.json or den-theme.json. */
   manifestFile: string;
-  /** True for a directory holding only a den-theme.json. */
   implicit: boolean;
-  /** The parsed den-plugin.json (absent for an implicit theme plugin). */
   manifest?: PluginManifest;
-  /** The theme it provides, when it validated. */
   theme?: ThemeManifest;
 }
 
 export interface PluginIssue {
-  /** Where: a file in the plugin, with a JSON pointer ("den-plugin.json#/id"). */
   at: string;
   message: string;
 }
 
 export interface PluginValidation {
   ok: boolean;
-  /** The manifest it was read from, or null when the dir has neither. */
   manifestFile: string | null;
   plugin?: PluginInfo;
   issues: PluginIssue[];
   contrast: ContrastFailure[];
 }
 
-/**
- * Capabilities that act, rather than only read or add a nav entry. A local
- * plugin declaring one gets the git warning (see plugin validate).
- */
 export function actingCapabilities(capabilities: string[]): string[] {
   return capabilities.filter((c) =>
     /^(api\.actions|secrets|exec|net|send):/.test(c),
@@ -153,8 +113,6 @@ function schemaValidator() {
     ) as object;
   const ajv = new Ajv2020({ allErrors: true, strict: false });
   addFormats(ajv);
-  // den.plugin/v1 takes its id, version and SPDX license rules from
-  // den.theme/v1 by $ref, so the two never diverge.
   ajv.addSchema(read("den.theme.v1.json"));
   validator = ajv.compile(read("den.plugin.v1.json"));
   return validator;
@@ -172,10 +130,6 @@ function pluginMessage(e: {
   return null;
 }
 
-/**
- * Files in `dir` that are symlinks, relative. A plugin is vendored and
- * served by path, so a link could reach outside it.
- */
 function symlinksIn(dir: string): string[] {
   const out: string[] = [];
   const walk = (rel: string): void => {
@@ -192,17 +146,11 @@ function symlinksIn(dir: string): string[] {
   return out;
 }
 
-/** `rel` inside `root` as an absolute path, or null when it escapes. */
 function inside(root: string, rel: string): string | null {
   const abs = path.resolve(root, rel);
   return abs.startsWith(path.resolve(root) + path.sep) ? abs : null;
 }
 
-/**
- * Admission rule 2: a browser- or server-tier plugin has a README that says
- * its tier, what it may touch and what it must never do. Den can check the
- * file is there, names the tier and says "never"; the words are for review.
- */
 function readmeIssues(
   dir: string,
   m: PluginManifest,
@@ -228,12 +176,6 @@ function readmeIssues(
     : [];
 }
 
-/**
- * Validate the plugin in `dir`: den-plugin.json, or an implicit theme plugin
- * (den-theme.json only). With `expectId`, the manifest's id must match its
- * directory. A directory with neither manifest is an error, never skipped
- * (PL-1a): an id can't collide unseen.
- */
 export function validatePluginDir(
   dir: string,
   opts: { expectId?: string } = {},
@@ -252,8 +194,6 @@ export function validatePluginDir(
         ],
         contrast: [],
       };
-    // An implicit theme plugin: the theme validator is the whole check, plus
-    // rule 1: a den-theme.json's `author` is its maintainer (PL-SPEC d4).
     const v = validateThemeDir(dir, opts);
     const issues = [...v.issues];
     if (v.theme && !v.theme.author?.trim())
@@ -327,8 +267,6 @@ export function validatePluginDir(
       message: `id "${m.id}" does not match its directory "${opts.expectId}"`,
     });
 
-  // Each kind's own validator. Kinds without one yet (catalog, persona-pack,
-  // the server tier) are checked by the schema only, until their slice.
   m.provides.forEach((p, i) => {
     const at = `${PLUGIN_FILE}#/provides/${i}`;
     if (p.kind === "theme" && p.manifest) {
@@ -380,13 +318,6 @@ export function validatePluginDir(
   };
 }
 
-/**
- * The directory holding the theme a plugin provides: the plugin itself for
- * an implicit theme plugin, else the directory of its theme provide's
- * manifest. Null when it provides no theme. Reads den-plugin.json without
- * the schema (the runtime validates the theme itself), so it only trusts a
- * manifest path that stays inside the plugin.
- */
 export function themeDirIn(pluginDir: string): string | null {
   const file = path.join(pluginDir, PLUGIN_FILE);
   if (!fs.existsSync(file))

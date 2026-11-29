@@ -1,18 +1,6 @@
-/**
- * Secret redaction, in two forms:
- *
- * - Known values (`redactValues`, `containsValue`): a run holds the live
- *   secret it minted (a bearer token, an agent key) and strips or refuses
- *   that exact string. The journeys and security pillars use these.
- * - Secret-shaped values (`redactSecrets`): text from somewhere we don't
- *   control (service logs, command output) is scrubbed by pattern before it
- *   leaves Den, e.g. through the MCP server. Patterns err on the side of
- *   redacting: a hidden harmless value costs less than a leaked key.
- */
 
 export const REDACTED = "[REDACTED]";
 
-/** Replace every occurrence of each non-empty value in `text`. */
 export function redactValues(
   text: string,
   values: readonly (string | undefined)[],
@@ -22,7 +10,6 @@ export function redactValues(
   return out;
 }
 
-/** Whether `text` contains any non-empty value. */
 export function containsValue(
   text: string,
   values: readonly (string | undefined)[],
@@ -30,7 +17,6 @@ export function containsValue(
   return values.some((v) => !!v && text.includes(v));
 }
 
-/** Key names whose values are secrets (matched anywhere in the key). */
 const SECRET_KEY =
   "[\\w.-]*(?:password|passwd|pwd|secret|token|api[_-]?key|apikey|access[_-]?key|private[_-]?key|credentials?|cookie)[\\w.-]*";
 
@@ -40,10 +26,6 @@ interface Pattern {
   replace: string | ((...m: string[]) => string);
 }
 
-/**
- * Order matters: whole blocks first, then structured forms (URLs, auth
- * headers), then bare token shapes, then generic key=value.
- */
 export const SECRET_PATTERNS: readonly Pattern[] = [
   {
     name: "private-key block",
@@ -52,7 +34,6 @@ export const SECRET_PATTERNS: readonly Pattern[] = [
       `-----BEGIN ${kind}PRIVATE KEY-----${REDACTED}-----END ${kind}PRIVATE KEY-----`,
   },
   {
-    // A block cut off by a tail window: redact to the end of the text.
     name: "private-key block (unterminated)",
     re: /-----BEGIN ([A-Z0-9 ]*)PRIVATE KEY-----(?![\s\S]*-----END)(?!\[REDACTED\])[\s\S]*$/g,
     replace: (_m, kind) => `-----BEGIN ${kind}PRIVATE KEY-----${REDACTED}`,
@@ -96,7 +77,6 @@ export const SECRET_PATTERNS: readonly Pattern[] = [
   },
 ];
 
-/** Redact every secret-shaped value in `text` (see SECRET_PATTERNS). */
 export function redactSecrets(text: string): string {
   let out = text;
   for (const p of SECRET_PATTERNS) {

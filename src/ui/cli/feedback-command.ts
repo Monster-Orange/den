@@ -1,17 +1,3 @@
-/**
- * FB (den#81): `<cli> feedback`, Report an issue from a shell. It uses the
- * page's own routes on this install's web server, as the person: the
- * server's preview (/api/report/preview) is printed, exactly what will be
- * posted, then y/N, then /api/report/send. Off a terminal it is refused
- * unless --yes.
- *
- * Issue 565: `<cli> report` is the same command. Each destination shows
- * the page's visibility label; the Den version, the page (--page) and a
- * PNG screenshot (--screenshot) go with it. An agent never sends: it asks
- * the held write `report` (POST /api/approvals), which waits for the
- * person's Allow on a public destination (on a private one the approval
- * policy decides), and is filed through the same send when allowed.
- */
 import { product } from "../../shared/product.js";
 import { DEFAULT_PORT } from "../../shared/constants.js";
 import { readWebPort } from "../../shared/edge/config.js";
@@ -28,7 +14,6 @@ export interface FeedbackIo {
   out: (s: string) => void;
   err: (s: string) => void;
   env: NodeJS.ProcessEnv;
-  /** Both ends are a terminal: a person can read the preview and answer. */
   tty: boolean;
   ask: (question: string) => Promise<string>;
   api: (
@@ -36,9 +21,7 @@ export interface FeedbackIo {
     path: string,
     body?: unknown,
   ) => Promise<{ status: number; data: Record<string, unknown> }>;
-  /** Issue 565: an agent's wait for the person's answer (tests: none). */
   sleep?: (ms: number) => Promise<void>;
-  /** Issue 565: how long an agent waits for it (default 2 minutes). */
   waitMs?: number;
 }
 
@@ -62,7 +45,6 @@ export const FEEDBACK_HELP = {
   ],
 };
 
-/** The line saying who can see a report sent to `repo`. */
 function audienceLine(visibility: unknown): string {
   return visibleToEveryone(visibility)
     ? visibility === "public"
@@ -71,7 +53,6 @@ function audienceLine(visibility: unknown): string {
     : `${visibilityWords(visibility)}: only people with access to it can see it`;
 }
 
-/** Issue 565: how long an agent waits for the person by default. */
 const AGENT_WAIT_MS = 120_000;
 
 const KINDS = ["bug", "idea", "question"] as const;
@@ -158,7 +139,6 @@ export async function cmdFeedback(
     io.err(`${cli}: ${msg}\n`);
     return code;
   };
-  // Issue 565: an agent asks the person (the held write `report`).
   const agent = isAgentTokenEnv(io.env);
   const yes = flags.has("--yes");
   const preview = flags.has("--preview");
@@ -237,13 +217,11 @@ export async function cmdFeedback(
       2,
     );
   const visibility = dests.find((r) => r.repo === repo)?.visibility;
-  // The Den version always, as the page sends it; the page when named.
   const form = {
     kind,
     title,
     description: description ?? "",
     repo,
-    // An agent's report is always scrubbed (the server does so too).
     redact: agent || !flags.has("--no-redact"),
     sections: { Den: true, ...(page ? { Page: true } : {}) },
     client: page ? { Page: page } : {},
@@ -334,13 +312,6 @@ export async function cmdFeedback(
   }
 }
 
-/**
- * Issue 565: an agent's report. Its screenshot is kept as its own draft
- * first (POST /api/report/drafts); then the held write `report` is asked
- * (POST /api/approvals), and the answer waited for a while: filed, denied,
- * or still waiting for the person's Allow (the request id, for the MCP
- * tool approval_check).
- */
 async function agentAsk(
   io: FeedbackIo,
   fail: (msg: string, code?: number) => number,

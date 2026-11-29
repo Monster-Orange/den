@@ -1,12 +1,3 @@
-/**
- * H1 (0.4.48): the edge's proof. A secret only Den and its edge know, in
- * the state folder (0600, 32 random bytes). The edge adds it to every
- * request it forwards to Den's own web route; Den believes the edge's
- * forwarded client only with it. Rotating makes a new one at once: the
- * old one stops working.
- *
- * A temp state folder. No real secret is printed.
- */
 import {
   afterEach,
   beforeEach,
@@ -158,13 +149,10 @@ describe("Den checks the proof on each request (H1)", () => {
       await import("../../../src/shared/edge/proof.js");
     const file = edgeProofFile(dir);
     const old = ensureEdgeProof(dir);
-    // A whole-ms stamp, now: utimes keeps no sub-ms part.
     const tick = new Date();
     fs.utimesSync(file, tick, tick);
     const proved = edgeProofChecker(() => dir);
     expect(proved(req(old))).toBe(true);
-    // A new proof in the same file, at the same size, in the same tick of
-    // a coarse file clock (or a rename onto a reused inode).
     const next = "cd".repeat(32);
     fs.writeFileSync(file, `${next}\n`, { mode: 0o600 });
     fs.utimesSync(file, tick, tick);

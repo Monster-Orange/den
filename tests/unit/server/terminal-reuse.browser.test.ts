@@ -1,14 +1,3 @@
-/**
- * Issue 448: the rail's Terminal opens the project's running shell, not a
- * new one each click. Two clicks give one shell, in front and with the
- * keyboard. "New terminal" in the shell's bar starts another on purpose.
- * With several running, the rail opens the one used last.
- *
- * The demo distribution (helpers/agents-page-server.ts), a scripted PTY
- * (no real shell runs), in Chromium and WebKit. DEN_PW_WS: Den's own
- * Playwright server instead of a local browser. DEN_SKIP_BROWSER_TESTS=1
- * skips it. Invented names only.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import type { Browser, Page } from "playwright";
 import { signInPage } from "./helpers/signed-in.js";
@@ -60,7 +49,7 @@ describe.each(["chromium", "webkit"] as const)("issue 448 in %s", (name) => {
         for (const k of ["den-changelog-seen", "acme-changelog-seen"])
           localStorage.setItem(k, v);
       } catch {
-        /* none */
+        /* empty */
       }
     }, latest);
     const p = await ctx.newPage();
@@ -68,7 +57,6 @@ describe.each(["chromium", "webkit"] as const)("issue 448 in %s", (name) => {
       if (leaving.has(p) && refusedOwnFetch(e.message)) return;
       errors.push(`${name}: ${e.message}`);
     });
-    // The next page is in: the one before it starts nothing more.
     p.on("framenavigated", (f) => {
       if (f === p.mainFrame()) leaving.delete(p);
     });
@@ -76,7 +64,6 @@ describe.each(["chromium", "webkit"] as const)("issue 448 in %s", (name) => {
     return p;
   }
 
-  /** The pane with the keyboard: its session id, or null. */
   const keyed = (p: Page) =>
     p.evaluate(
       () =>
@@ -84,27 +71,17 @@ describe.each(["chromium", "webkit"] as const)("issue 448 in %s", (name) => {
           ?.dataset.id ?? null,
     );
 
-  /**
-   * WebKit refuses a fetch a page starts after a click has begun loading
-   * the next page, and reports it as a page error ("Fetch API cannot load
-   * <url> due to access control checks."). The page's polls (the rail's
-   * helpers count first, 1.5 s after load) run on timers, so one can start
-   * in that gap. Only that message, for this server's own URL, and only
-   * while the test's own click is loading the next page.
-   */
   const leaving = new Set<Page>();
   const refusedOwnFetch = (msg: string) =>
     msg.endsWith(" due to access control checks.") &&
     msg.includes(`/${new URL(s!.base).host}/`);
 
-  /** The rail's Terminal, once the page has used ?terminal=. */
   async function railTerminal(p: Page) {
     leaving.add(p);
     await p.locator('#den-rail [data-nav="terminal"]').click();
     await p.waitForURL(/terminal=1/).catch(() => {});
     await p.waitForFunction(() => !location.search.includes("terminal="));
     await p.waitForSelector(".pane[data-id] .xterm-rows");
-    // The page is done with the link when a pane has the keyboard.
     await p
       .waitForFunction(
         () => Boolean(document.activeElement?.closest(".pane[data-id]")),
@@ -131,7 +108,6 @@ describe.each(["chromium", "webkit"] as const)("issue 448 in %s", (name) => {
     expect(s!.made.length).toBe(before + 1);
     first = openIds(p)[0] ?? "";
     expect(first).toBeTruthy();
-    // Clause 1: the second click opens that shell again, no new session.
     await railTerminal(p);
     expect(s!.made.length).toBe(before + 1);
     expect(openIds(p)).toEqual([first]);
@@ -162,14 +138,12 @@ describe.each(["chromium", "webkit"] as const)("issue 448 in %s", (name) => {
   it("with two running, the rail opens the one used last", async () => {
     if (skip() || !first || !second) return;
     const before = s!.made.length;
-    // The first one is used last: the rail opens it.
     const p = await open(`/terminals?ws=north&open=${first}`);
     await p.waitForSelector(`.pane[data-id="${first}"] .xterm-screen`);
     await p.click(`.pane[data-id="${first}"] .xterm-screen`);
     await p.waitForTimeout(300);
     await railTerminal(p);
     expect(await keyed(p)).toBe(first);
-    // Now the second one: the rail opens that.
     const q = await open(`/terminals?ws=north&open=${second}`);
     await q.waitForSelector(`.pane[data-id="${second}"] .xterm-screen`);
     await q.click(`.pane[data-id="${second}"] .xterm-screen`);
@@ -188,7 +162,6 @@ describe.each(["chromium", "webkit"] as const)("issue 448 in %s", (name) => {
     expect(s!.made.at(-1)!.opts.cwd).toBe(s!.wsDir("south"));
     const south = openIds(p)[0] ?? "";
     expect(south).toBeTruthy();
-    // The address no longer names the project: still south's shell.
     await railTerminal(p);
     expect(s!.made.length).toBe(before + 1);
     expect(await keyed(p)).toBe(south);

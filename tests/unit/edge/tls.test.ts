@@ -1,10 +1,3 @@
-/**
- * edge.tls (TLS-1a): the built-in strategies none, mkcert and files are
- * registered strategies of kind "tls"; the config selects one; detect()
- * comes before any mkcert use; `none` serves http only; trust and untrust
- * exist only under mkcert. mkcert is never the real one: tests put a fake
- * that records its calls on PATH, or none at all.
- */
 import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -42,7 +35,6 @@ beforeEach(() => {
   savedPath = process.env.PATH;
   savedEdgeDir = process.env.DEN_EDGE_DIR;
   process.env.DEN_EDGE_DIR = path.join(tmp, "state");
-  // No mkcert anywhere on PATH unless a test adds the fake.
   process.env.PATH = ["/usr/bin", "/bin"].join(path.delimiter);
   __resetTlsWarningForTests();
 });
@@ -62,7 +54,6 @@ function cfgFor(team: string, user?: string): EdgeConfig {
   return readEdgeConfig(root);
 }
 
-/** A fake mkcert on PATH that records calls; returns the call log. */
 function fakeMkcert(): string {
   const bin = path.join(tmp, "fake-bin");
   const log = path.join(tmp, "mkcert-calls");
@@ -93,7 +84,7 @@ describe("the registry", () => {
     });
     const log = fakeMkcert();
     expect(tlsStrategy("mkcert")!.detect()).toEqual({ available: true });
-    expect(fs.existsSync(log)).toBe(false); // detect never runs it
+    expect(fs.existsSync(log)).toBe(false);
   });
 
   it("none and files need nothing", () => {

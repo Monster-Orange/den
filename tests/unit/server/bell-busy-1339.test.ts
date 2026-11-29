@@ -1,12 +1,3 @@
-/**
- * Issue 1339: the bell's panel while "Mark all read" or "Clear read" runs.
- *
- *   1. The button that was pressed stays with its own label, marked
- *      data-bell-held for the kit's dots (issues 1054 and 698: the page
- *      draws no busy state of its own); the other one is disabled.
- *   2. bellAfter shows the bell as it will be: every row read (Mark all
- *      read), or the read rows gone (Clear read), the counts to match.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 
 const g = globalThis as unknown as { window?: unknown };
@@ -110,13 +101,11 @@ describe("bellAfter (issue 1339)", () => {
     expect(b.older.groups).toEqual([]);
     expect(b.older.count).toBe(0);
     expect(b.unread).toBe(2);
-    // What a failed POST goes back to.
     expect(ids(before.groups)).toEqual(["a", "b", "c"]);
     expect(ids(before.groups, false)).toEqual(["a", "b"]);
   });
 });
 
-/** Two projects: north and south, each with unread Updates. */
 const inScope = (scope: string, n: ReturnType<typeof item>) => ({
   ...n,
   scope,
@@ -201,7 +190,6 @@ describe("a project's Mark read (issue 1339)", () => {
     expect(b.unread).toBe(1);
     expect(b.updates.unread).toBe(1);
     expect(b.updates.count).toBe(3);
-    // What a failed POST goes back to.
     expect(ids(before.updates.groups, false)).toEqual(["d", "g", "e"]);
   });
 
@@ -213,8 +201,6 @@ describe("a project's Mark read (issue 1339)", () => {
         unread: 3,
         groups: [
           {
-            // A group named for another scope: its item's own scope is the
-            // one asked, so it is marked; the one without a scope is not.
             scope: "workspace/north",
             subjects: [
               {
@@ -225,8 +211,6 @@ describe("a project's Mark read (issue 1339)", () => {
             ],
           },
           {
-            // Named for the scope asked, but its item has no scope: the
-            // server leaves it unread, so the page does too.
             scope: "workspace/south",
             subjects: [{ subject: "agent:h", items: [bare] }],
           },

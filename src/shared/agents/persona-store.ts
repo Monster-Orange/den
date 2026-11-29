@@ -1,17 +1,3 @@
-/**
- * A person's own personas (AG-10.3, AG-10.7): <state_dir>/personas/<id>.md,
- * each 0600 in a 0700 directory, written in the same format a pack uses
- * (Claude Code's agent markdown plus Den's keys: personas.ts), so a file
- * made here reads like one made by hand.
- *
- * Only these files are ever written or removed: a built-in or a
- * distribution's persona is read-only, and editing one makes a local
- * duplicate first (the caller's choice: the routes do). Every field is
- * checked strictly (checkPersonaInput): an unknown key, a control
- * character, a role, category, runtime, model or version that isn't
- * registered, or a command that isn't a plain prefix is refused, naming
- * the field. Nothing here runs a command or passes text to a shell.
- */
 import * as fs from "fs";
 import * as path from "path";
 import * as yaml from "yaml";
@@ -26,12 +12,10 @@ import type { RuntimeModel } from "./runtime.js";
 import { checkSubagentModel } from "./subagents.js";
 import { writeFileAtomic } from "../atomic-write.js";
 
-/** Where a person's own personas live. */
 export function localPersonasDir(stateDir: string): string {
   return path.join(stateDir, "personas");
 }
 
-/** What New persona and Edit send, checked. */
 export interface PersonaInput {
   displayName?: string;
   role: string;
@@ -43,15 +27,10 @@ export interface PersonaInput {
   version: string;
   permission: PermissionIntent;
   allowedCommands: string[];
-  /**
-   * Issue 110: its subagents' model (`subagent_model`). Written only when
-   * given: an edit that leaves it out keeps the file's own.
-   */
   subagentModel?: string;
   skillPacks?: "off" | null;
 }
 
-/** What a field may name: the registries and runtimes it is checked against. */
 export interface PersonaChoices {
   roles: readonly string[];
   categories: readonly string[];
@@ -62,7 +41,6 @@ export const MAX_INSTRUCTIONS = 20_000;
 export const MAX_DESCRIPTION = 200;
 export const MAX_PERSONA_NAME = 40;
 
-/** The fields a persona takes (the page's, persona_update's). */
 export const PERSONA_KEYS = [
   "displayName",
   "role",
@@ -79,7 +57,6 @@ export const PERSONA_KEYS = [
 ] as const;
 const KEYS = PERSONA_KEYS;
 
-/** A usage error: a field a person sent isn't what it may be. */
 export class PersonaInputError extends Error {
   constructor(message: string) {
     super(message);
@@ -122,10 +99,6 @@ function oneOf(key: string, v: unknown, list: readonly string[]): string {
   return v;
 }
 
-/**
- * A model and version for runtime `rt` (AG-12.3): the model one it offers
- * (none: no model), the version "latest" or one of that model's.
- */
 export function checkModelChoice(
   rt: { id: string; models: readonly RuntimeModel[]; fullModel?: RegExp },
   model: unknown,
@@ -141,8 +114,6 @@ export function checkModelChoice(
   }
   if (!rt.models.length)
     throw new PersonaInputError(`${rt.id} takes no model choice from Den`);
-  // A full model name (what a transcript records, or `--model` took): a
-  // known version is its alias, pinned to it; another one stays as given.
   if (
     typeof model === "string" &&
     !rt.models.some((x) => x.id === model) &&
@@ -170,10 +141,6 @@ export function checkModelChoice(
   return { model: m.id, version: ver as string };
 }
 
-/**
- * A persona as New persona or Edit sends it, checked against `choices`.
- * Throws PersonaInputError naming the first field that is wrong.
- */
 export function checkPersonaInput(
   raw: unknown,
   choices: PersonaChoices,
@@ -212,7 +179,6 @@ export function checkPersonaInput(
     throw new PersonaInputError(
       `instructions must be at most ${MAX_INSTRUCTIONS} characters`,
     );
-  // Newlines and tabs only: no escape sequences, no bidi overrides.
   // eslint-disable-next-line no-control-regex
   if (/[\x00-\x08\x0b-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069]/.test(text))
     throw new PersonaInputError("instructions can't have control characters");
@@ -250,7 +216,6 @@ export function checkPersonaInput(
   };
 }
 
-/** The persona file for `input`: front matter (YAML) and its instructions. */
 export function personaMarkdown(
   id: string,
   input: PersonaInput,
@@ -264,10 +229,6 @@ export function personaMarkdown(
     description: input.description,
     runtime: input.runtime,
     ...(input.model ? { model: input.model } : {}),
-    // PSN-2: the model's version key, and (while older Dens in a team
-    // still read only it) the old `version`, with the same value: a
-    // follower on an older Den would otherwise run a pinned persona on
-    // "latest". Drop `version` from writes once no supported Den needs it.
     model_version: input.version,
     version: input.version,
     permission_mode: input.permission,
@@ -277,7 +238,6 @@ export function personaMarkdown(
     ...(input.subagentModel ? { subagent_model: input.subagentModel } : {}),
     ...(input.skillPacks === "off" ? { skill_packs: "off" } : {}),
   };
-  // Issue 978: the keys the form doesn't manage, as the file had them.
   for (const [k, v] of Object.entries(kept))
     if (
       !(k in fm) &&
@@ -288,12 +248,6 @@ export function personaMarkdown(
   return `---\n${yaml.stringify(fm).trimEnd()}\n---\n\n${input.instructions}\n`;
 }
 
-/**
- * Issue 978: the front-matter keys the form writes, and the other
- * spellings the reader takes for them. Every other key is the file's own.
- * Issue 110: subagent_model is written only when given, so a file's
- * own is kept otherwise.
- */
 const MANAGED_KEYS: ReadonlySet<string> = new Set([
   "name",
   "id",
@@ -309,10 +263,6 @@ const MANAGED_KEYS: ReadonlySet<string> = new Set([
   "allowed_commands",
 ]);
 
-/**
- * Issue 978: the front matter of the persona file at `file` (none, or
- * unreadable: {}), so a rewrite keeps the keys the form doesn't manage.
- */
 function keptFrontMatter(file: string): Record<string, unknown> {
   try {
     const m = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(
@@ -333,12 +283,10 @@ function fileOf(stateDir: string, id: string): string {
   return path.join(localPersonasDir(stateDir), `${id}.md`);
 }
 
-/** Whether a local persona file `id` exists. */
 export function localPersonaExists(stateDir: string, id: string): boolean {
   return PERSONA_ID_RE.test(id) && fs.existsSync(fileOf(stateDir, id));
 }
 
-/** Write local persona `id` (0600, atomically). */
 export function writeLocalPersona(
   stateDir: string,
   id: string,
@@ -349,21 +297,12 @@ export function writeLocalPersona(
   return file;
 }
 
-/**
- * PSN-1: project persona `id`'s file in persona folder `dir` (a repo's
- * `.den/personas`).
- */
 export function projectPersonaFile(dir: string, id: string): string {
   if (!PERSONA_ID_RE.test(id))
     throw new PersonaInputError(`"${shown(id)}" is not a persona id`);
   return path.join(dir, `${id}.md`);
 }
 
-/**
- * PSN-1: write project persona `id` in `dir` (a repo's .den/personas),
- * atomically, readable by the project's people: it is the repo's to
- * commit. Returns its file.
- */
 export function writeProjectPersona(
   dir: string,
   id: string,
@@ -377,7 +316,6 @@ export function writeProjectPersona(
   return file;
 }
 
-/** Remove local persona `id`; false when there was none. Only that file. */
 export function deleteLocalPersona(stateDir: string, id: string): boolean {
   const file = fileOf(stateDir, id);
   try {
@@ -389,10 +327,6 @@ export function deleteLocalPersona(stateDir: string, id: string): boolean {
   }
 }
 
-/**
- * A new persona's id: from its name (else its role), lowercased, made of
- * what an id may hold; "-2", "-3", … when taken.
- */
 export function newPersonaId(
   input: Pick<PersonaInput, "displayName" | "role">,
   taken: ReadonlySet<string>,

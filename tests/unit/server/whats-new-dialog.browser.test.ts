@@ -1,14 +1,3 @@
-/**
- * The "What's new" pop-up in a real browser (0.3.0-dev.17): it is a modal
- * dialog (role, aria-modal, a label), it takes focus and keeps Tab inside,
- * it gives focus back on close (to the version pill after a first-visit
- * auto-open), and every reopen starts at the top, however it was closed
- * (Escape, ×, Got it) and whether it was collapsed or expanded.
- *
- * The reopen-at-top half needs real layout: a scrollTop set while the
- * overlay is display:none does not stick, which no fake DOM reproduces.
- * Needs Playwright's chromium; DEN_SKIP_BROWSER_TESTS=1 skips it.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { type ChildProcess } from "child_process";
 import * as fs from "fs";
@@ -31,8 +20,6 @@ beforeAll(async () => {
     const { chromium } = await import("playwright");
     browser = await launchBrowser(chromium);
   } catch (err) {
-    // No browser: fail loudly, never pass by skipping (set
-    // DEN_SKIP_BROWSER_TESTS=1 where none can be installed).
     if (process.env.DEN_SKIP_BROWSER_TESTS === "1") return;
     throw err;
   }
@@ -90,7 +77,6 @@ const state = (p: Page) =>
     };
   });
 
-/** Open from the version pill, as a person does. */
 async function openFromPill(p: Page): Promise<void> {
   await p.focus("#version-pill");
   await p.keyboard.press("Enter");
@@ -105,7 +91,6 @@ async function scrollBody(p: Page): Promise<number> {
   });
 }
 
-/** A Den with a repo in a workspace: no longer fresh (ON-6). */
 function addRepo(): void {
   fs.writeFileSync(
     path.join(tmp, "dist", "config", "local", "workspaces.yml"),
@@ -122,7 +107,6 @@ describe("the What's new dialog", () => {
     await signIn(ctx, path.join(tmp, "home"), `http://127.0.0.1:${port}`);
     const p = await ctx.newPage();
     await p.goto(`http://127.0.0.1:${port}/services`);
-    // The pill's label comes from the same read: wait for it.
     await p.waitForFunction(
       () => !!localStorage.getItem("den-changelog-seen"),
       null,
@@ -130,7 +114,6 @@ describe("the What's new dialog", () => {
     );
     expect((await state(p)).open).toBe(false);
     await ctx.close();
-    // Every test below runs on a Den that has a repo.
     addRepo();
   }, 40_000);
 
@@ -142,19 +125,15 @@ describe("the What's new dialog", () => {
     await signIn(ctx, path.join(tmp, "home"), `http://127.0.0.1:${port}`);
     const p = await ctx.newPage();
     await p.goto(`http://127.0.0.1:${port}/services`);
-    // First visit: it opens by itself.
     await p.waitForSelector("#cl-overlay.open", { timeout: 10_000 });
     const box = p.locator("#cl-overlay");
     expect(await box.getAttribute("role")).toBe("dialog");
     expect(await box.getAttribute("aria-modal")).toBe("true");
     const labelledBy = await box.getAttribute("aria-labelledby");
     expect(await p.locator(`#${labelledBy}`).textContent()).toBe("What's new");
-    // Focus is on the heading, so a screen reader starts at the latest notes.
     expect(await state(p)).toEqual(
       expect.objectContaining({ focusInside: true, focus: "cl-title" }),
     );
-    // Shift+Tab from the heading (not a tab stop) wraps to the last control,
-    // never out to the page behind.
     await p.keyboard.press("Shift+Tab");
     expect(await state(p)).toEqual(
       expect.objectContaining({ focusInside: true, focus: "cl-got-it-btn" }),
@@ -164,12 +143,10 @@ describe("the What's new dialog", () => {
       await p.keyboard.press("Tab");
       expect((await state(p)).focusInside).toBe(true);
     }
-    // Closing an auto-open hands focus to the version pill.
     await p.keyboard.press("Escape");
     expect(await state(p)).toEqual(
       expect.objectContaining({ open: false, focus: "version-pill" }),
     );
-    // Opened from the pill: focus goes back to the pill.
     await openFromPill(p);
     await p.click("#cl-close-btn");
     expect((await state(p)).focus).toBe("version-pill");
@@ -187,14 +164,11 @@ describe("the What's new dialog", () => {
     "reopens at the top after %s (expanded: %s)",
     async (how, expand) => {
       if (!browser) return;
-      // A short window so even the newest release scrolls.
       const ctx = await browser.newContext({
         viewport: { width: 1024, height: 300 },
       });
       await signIn(ctx, path.join(tmp, "home"), `http://127.0.0.1:${port}`);
       const p = await ctx.newPage();
-      // The newest release's notes can be one line: give it enough bullets
-      // that the dialog scrolls whatever CHANGELOG.md says today.
       await p.route("**/api/changelog", async (route) => {
         const res = await route.fetch();
         const list = (await res.json()) as {

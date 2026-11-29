@@ -1,7 +1,6 @@
 import { paintSub } from "/agents-list.js";
 import { LAYOUTS, MAX_PANES, PHONE, rowOf, st } from "/agents-core.js";
 
-/** ?layout=, when it names one; else null. */
 export function layoutFromUrl(search) {
   const l = new URLSearchParams(search).get("layout");
   return LAYOUTS.includes(l) ? l : null;
@@ -9,12 +8,10 @@ export function layoutFromUrl(search) {
 
 const phone = () => !!window.matchMedia?.(PHONE).matches;
 
-/** The layout drawn: the person's, except at phone width (Tabs). */
 function shownLayout() {
   return phone() ? "tabs" : st.layout;
 }
 
-/** The panes in sight, in the URL's order. */
 function visibleIds() {
   const l = shownLayout();
   if (l === "tile") return [...st.open];
@@ -23,7 +20,6 @@ function visibleIds() {
   return st.open.filter((id) => id === st.cur || st.side.has(id));
 }
 
-/** The ids ?open= names (at most MAX_PANES, in order, no repeats). */
 export function openFromUrl(search) {
   const raw = new URLSearchParams(search).get("open") ?? "";
   const ids = [];
@@ -33,12 +29,6 @@ export function openFromUrl(search) {
   return ids.slice(-MAX_PANES);
 }
 
-/**
- * Issue 103: a deep link, /p/<project>/agents/<id>[?context=<url>]: the
- * page's own address for it (?agent=<id>&ws=<project>, which D43 opens),
- * and the context for the composer. Null when the path isn't one. The
- * server checked the project, the agent and the context before the page.
- */
 export function deepLinkOf(pathname, search) {
   const m = /^\/p\/([^/]+)\/agents\/([^/]+)\/?$/.exec(pathname || "");
   if (!m) return null;
@@ -57,18 +47,12 @@ export function deepLinkOf(pathname, search) {
   return { ws, agent, context, href: `/agents?${q.toString()}` };
 }
 
-/**
- * Issue 482: which page this is: "terminal" (the Terminals page, served
- * from this file at /terminals) or "agents". Each lists its own kind.
- */
 const PAGE =
   typeof document !== "undefined" &&
   document.getElementById?.("den-shell")?.dataset?.page === "terminal"
     ? "terminal"
     : "agents";
 
-/** D73: the panes this browser has open, so a Terminal link adds a tab. */
-// Issue 482: each page keeps its own.
 const OPEN_KEY = PAGE === "terminal" ? "den-terminals-open" : "den-agents-open";
 
 function rememberedOpen() {
@@ -79,12 +63,6 @@ function rememberedOpen() {
   }
 }
 
-/**
- * Issue 448: when this browser last used each shell (a person clicked or
- * typed in its pane), so the rail's Terminal opens the one used last. The
- * server keeps when each was last typed in from any browser (inputAt);
- * this adds a click here. A shell never used counts from its start.
- */
 const SHELL_USED_KEY = "den-shell-used";
 
 function shellUsed() {
@@ -96,21 +74,14 @@ function shellUsed() {
   }
 }
 
-/** A link that names one agent (?agent=): it picks the pane itself. */
 const linkedAgentAsked = () =>
   new URLSearchParams(location.search).has("agent");
 
-/** ?ws=: the one workspace the page was asked for, or null. */
 const urlWorkspace = () => {
-  // #80: ?project=, with ?ws= read as its old name.
   const q = new URLSearchParams(location.search);
   return q.get("project") || q.get("ws");
 };
 
-/**
- * The workspaces to show: ?ws= (always that one, even when it isn't active
- * or isn't known: never All in its place), else the scope bar's view.
- */
 function viewWorkspaces() {
   return pickedWorkspace() ? [pickedWorkspace()] : (st.data?.workspaces ?? []);
 }
@@ -128,7 +99,6 @@ function markShellUsed(id) {
   const r = rowOf(id);
   if (r?.kind !== "session") return;
   const was = shellUsed();
-  // Every key calls here: once a second is enough.
   if (typeof was[id] === "number" && Date.now() - was[id] < 1000) return;
   const live = new Set((st.data?.sessions ?? []).map((x) => x.id));
   const used = {};
@@ -138,26 +108,22 @@ function markShellUsed(id) {
   try {
     localStorage.setItem(SHELL_USED_KEY, JSON.stringify(used));
   } catch {
-    /* none: the newest shell instead */
+    /* empty */
   }
 }
 
 function writeUrl() {
   try {
-    // #80: the browser's tabs, every project's: a project's view only
-    // leaves the others out (st.hiddenOpen), so a Terminal link brings
-    // them back in All active.
     localStorage.setItem(
       OPEN_KEY,
       [...new Set([...st.hiddenOpen, ...st.open])].join(","),
     );
   } catch {
-    /* none: the URL alone */
+    /* empty */
   }
   const u = new URL(location.href);
   if (st.open.length) u.searchParams.set("open", st.open.join(","));
   else u.searchParams.delete("open");
-  // #80: the tab in front, so a reload keeps the pane the keyboard was in.
   if (st.open.length > 1 && st.open.includes(st.cur))
     u.searchParams.set("front", st.cur);
   else u.searchParams.delete("front");

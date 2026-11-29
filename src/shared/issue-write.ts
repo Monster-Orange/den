@@ -1,28 +1,4 @@
-/**
- * issue_write: an agent creates and updates GitHub issues in its own
- * project's repos, as a direct, audited action (no person, no held write).
- * One action per call:
- *
- *   create     title (1–256), body (optional), labels, milestone
- *   comment    issue, body
- *   label      issue, add and/or remove
- *   milestone  issue, milestone (its title)
- *
- * Closing, reopening, deleting, transferring and locking are never done
- * here: they are a person's (Den has no held write for them yet).
- *
- * The settings (user.yml, Settings › Agents; else den.yml `agents:`):
- *   agents.issue_writes           the persona roles allowed (a list;
- *                                 default ISSUE_WRITE_DEFAULT_ROLES; [] none)
- *   agents.issue_writes_per_hour  writes per hour for the whole install,
- *                                 every agent counted (default 60)
- *
- * This file is the pure part: the checks, the settings, the `gh` arguments,
- * the footer and the limit. The route (ui/server/issue-write-routes.ts)
- * runs it as the agent its token proves.
- */
 
-/** The actions issue_write does. */
 import { isRepoName } from "./repo-name.js";
 import { needsFiledCheck } from "./filed-text-check.js";
 
@@ -34,7 +10,6 @@ export const ISSUE_WRITE_ACTIONS = [
 ] as const;
 export type IssueWriteAction = (typeof ISSUE_WRITE_ACTIONS)[number];
 
-/** What it never does: refused, pointing to a person. */
 export const ISSUE_WRITE_REFUSED_ACTIONS = [
   "close",
   "reopen",
@@ -46,13 +21,6 @@ export const ISSUE_WRITE_REFUSED_ACTIONS = [
   "unpin",
 ] as const;
 
-/**
- * The roles allowed when agents.issue_writes is unset: those whose work
- * files and tends issues (Den's planner, orchestrator, sde and reviewer;
- * "lead" and "builder", the names a distribution gives an orchestrator and
- * an implementer), and "install", Den's own agent (the install's). Tester and designer are
- * off: they report through the others.
- */
 export const ISSUE_WRITE_DEFAULT_ROLES: readonly string[] = [
   "planner",
   "orchestrator",
@@ -63,21 +31,14 @@ export const ISSUE_WRITE_DEFAULT_ROLES: readonly string[] = [
   "install",
 ];
 
-/** Den's own agent's role here (its persona has none): the install's agent. */
 export const SERVER_AGENT_ROLE = "install";
 
-/** agents.issue_writes_per_hour: default and range. */
 export const ISSUE_WRITES_PER_HOUR = {
   default: 60,
   min: 1,
   max: 10_000,
 } as const;
 
-/**
- * Issue 1127: agents.issue_writes_visibility_minutes, how old a repo's
- * visibility may be when the words check asks it (a repo made public is
- * checked from then on, at most this late). Default and range.
- */
 export const ISSUE_WRITES_VISIBILITY_MINUTES = {
   default: 10,
   min: 1,
@@ -86,30 +47,20 @@ export const ISSUE_WRITES_VISIBILITY_MINUTES = {
 
 export const ISSUE_WRITES_PUBLIC_DEFAULT = true;
 
-/** A title's length, GitHub's own limit. */
 export const ISSUE_TITLE_MAX = 256;
-/** A body's or comment's length, in characters (GitHub's own limit). */
 export const ISSUE_BODY_MAX = 65_536;
-/** A label's or milestone's length. */
 const NAME_MAX = 100;
-/** Labels on one call. */
 const LABELS_MAX = 20;
 
 export interface IssueWriteSettings {
   roles: string[];
   perHour: number;
-  /** Issue 1127: agents.issue_writes_visibility_minutes. */
   visibilityMinutes: number;
   publicRepos: boolean;
 }
 
 type UserLike = { agents?: Record<string, unknown> | null } | null | undefined;
 
-/**
- * agents.issue_writes and agents.issue_writes_per_hour: user.yml's, else
- * the distribution's (den.yml `agents:`), else the defaults. A wrong value
- * throws naming its key and file.
- */
 export function issueWriteSettings(
   readUser: () => unknown,
   readDen: () => unknown = () => ({}),
@@ -173,7 +124,6 @@ export function issueWriteSettings(
   return { roles, perHour, visibilityMinutes, publicRepos };
 }
 
-/** One checked write. */
 export type IssueOp =
   | {
       action: "create";
@@ -197,7 +147,6 @@ export type IssueCheck =
   | { ok: true; op: IssueOp }
   | { ok: false; error: string; action?: string };
 
-/** Why a closing (or similar) action is refused. */
 export function refusedActionReason(action: string): string {
   return `issue_write doesn't ${action} issues: that is a person's call. Ask your person to do it on GitHub; Den has no held write for it yet.`;
 }
@@ -205,7 +154,6 @@ export function refusedActionReason(action: string): string {
 const isObj = (v: unknown): v is Record<string, unknown> =>
   v !== null && typeof v === "object" && !Array.isArray(v);
 
-/** A name (label or milestone): one line, 1–100, no comma for a label. */
 function nameOk(v: unknown, label: boolean): v is string {
   return (
     typeof v === "string" &&
@@ -258,7 +206,6 @@ function bodyOf(
   return { ok: true, body: v };
 }
 
-/** The checks at the boundary: one action and its fields, or why not. */
 export function checkIssueWrite(a: unknown): IssueCheck {
   if (!isObj(a)) return { ok: false, error: "give an action and its fields" };
   const action = typeof a.action === "string" ? a.action.trim() : "";
@@ -270,7 +217,6 @@ export function checkIssueWrite(a: unknown): IssueCheck {
       error: `action: one of ${ISSUE_WRITE_ACTIONS.join(", ")}`,
     };
   const repo = typeof a.repo === "string" ? a.repo.trim() : "";
-  // Never "." or ".." (a URL would fold it into another path).
   if (!isRepoName(repo))
     return { ok: false, error: "repo: a GitHub repo, owner/name", action };
   if (action === "create") {
@@ -350,7 +296,6 @@ export function checkIssueWrite(a: unknown): IssueCheck {
   };
 }
 
-/** A name as the footer says it: one line, printable, no @-mention. */
 function plainName(v: string, max: number): string {
   return (
     [...v.replace(/[\r\n]+/g, " ")]
@@ -362,7 +307,6 @@ function plainName(v: string, max: number): string {
   );
 }
 
-/** The footer every created issue and comment carries (in English: GitHub's). */
 export function issueWriteFooter(
   agent: string,
   install: string,
@@ -372,16 +316,11 @@ export function issueWriteFooter(
   return `— written by agent ${plainName(agent, 60)} in ${plainName(install, 60)}`;
 }
 
-/** The body as posted: the text, then the footer. */
 export function withFooter(body: string, footer: string): string {
   const b = body.replace(/\s+$/, "");
   return b ? `${b}\n\n${footer}` : footer;
 }
 
-/**
- * The `gh` call for one write, and its stdin (the body, footer and all):
- * the body goes through stdin (--body-file -), never the command line.
- */
 export function ghIssueArgs(
   op: IssueOp,
   footer: string,
@@ -443,7 +382,6 @@ export function ghIssueArgs(
   }
 }
 
-/** The issue number in `gh issue create`'s answer (its URL), or undefined. */
 export function createdIssue(
   stdout: string,
 ): { issue: number; url: string } | undefined {
@@ -451,7 +389,6 @@ export function createdIssue(
   return m ? { issue: Number(m[1]), url: m[0] } : undefined;
 }
 
-/** The audit's short summary: what was done, never the body. */
 export function issueWriteSummary(op: IssueOp, issue?: number): string {
   const n = issue ?? ("issue" in op ? op.issue : undefined);
   const which = n !== undefined ? `issue ${n}` : "an issue";
@@ -469,10 +406,6 @@ export function issueWriteSummary(op: IssueOp, issue?: number): string {
   return s.length > 200 ? `${s.slice(0, 199)}…` : s;
 }
 
-/**
- * GitHub's error as a plain line: its HTTP status when gh names one, and
- * the last lines of what it said, with anything like a token taken out.
- */
 export function ghFailure(r: {
   code: number;
   stdout: string;
@@ -502,11 +435,6 @@ export function ghFailure(r: {
   };
 }
 
-/**
- * The install's limit: writes in the last hour by every agent. take()
- * counts one and says ok, or says how long until the oldest leaves the
- * hour.
- */
 export class IssueWriteLimit {
   private readonly at: number[] = [];
   constructor(private readonly now: () => number = Date.now) {}

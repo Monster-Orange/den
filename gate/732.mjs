@@ -1,28 +1,3 @@
-// gate/732.mjs: a background job an agent left running doesn't make it
-// busy for typing; restarts still wait for, or ask about, the job.
-//
-// A stub in the bed's workspace linked to Hub's e2e project ends its turn,
-// then gets the stub's `/bg <secs>` verb (typed in as a message from the
-// page): it forks a detached shell under the stub's own process that
-// sources a file under shell-snapshots/ and sleeps, as Claude Code's
-// background shells look to Den.
-//
-// First, whether Den sees that job at all: a Restart after its turn, as
-// the Agents page asks it, must answer 409 job_running with the job's
-// minutes, and nothing restarts (clause 3). If it doesn't (a bed whose
-// stub has no /bg verb, or a job outside its session), every
-// clause skips (needs-background-job): the restart then goes ahead on
-// this check's own stub, and teardown removes it.
-//
-// Clause 1: with the job still running and the turn ended, a Hub comment
-// for it is typed in within seconds. Clause 2: a turn starts (a prompt
-// record appended to its transcript, as the runtime writes one); a second
-// comment waits, with Den's held reason "the agent is busy with a turn";
-// once the turn ends it is typed. A second Restart probe after clause 2
-// shows the job was still running through it.
-//
-// Without a Hub on the bed, every clause skips (needs-hub). Names are new
-// each run.
 
 export const issue = 732;
 export const clauses = [
@@ -53,7 +28,6 @@ const parse = (b) => {
 const fresh = (p) =>
   `${p}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
-/** What was typed into the stub's terminal since `since`: text, or null. */
 async function typedOf(a, since) {
   try {
     const rows = await a.typed({ since });
@@ -64,7 +38,6 @@ async function typedOf(a, since) {
   }
 }
 
-/** Den's held file: the reason it last told Hub for `id`'s comments. */
 function heldReason(ctx, id) {
   const f = parse(ctx.readBed("state:hub/deliveries-seen.json"));
   const q = f?.held?.queue?.[id];
@@ -72,12 +45,10 @@ function heldReason(ctx, id) {
   return q.map((r) => r?.held_reason).find((x) => typeof x === "string") ?? "";
 }
 
-/** The agent's session id, from its record. */
 function sessionOf(ctx, id) {
   return parse(ctx.readBed(`state:agents/${id}.json`))?.session?.id ?? null;
 }
 
-/** A message from the page (POST …/say): { status, code }. */
 async function say(ctx, id, text) {
   const r = await ctx.fetch(
     `/api/workspaces/${encodeURIComponent(WS)}/agents/${encodeURIComponent(id)}/say`,
@@ -90,7 +61,6 @@ async function say(ctx, id, text) {
   return { status: r?.status ?? null, code: parse(r?.body)?.code ?? null };
 }
 
-/** Restart after its turn, as the page asks it: { status, code, job }. */
 async function restartProbe(ctx, id) {
   const r = await ctx.fetch(
     `/api/workspaces/${encodeURIComponent(WS)}/agents/${encodeURIComponent(id)}/restart`,
@@ -110,7 +80,6 @@ async function restartProbe(ctx, id) {
 
 const line = (o) => JSON.stringify(o).replace(/'/g, "");
 
-/** Appends one record to the stub's transcript, from inside its session. */
 async function append(ctx, a, id, rec) {
   const file = ctx.transcriptPath(id);
   if (!file) return false;
@@ -165,17 +134,12 @@ export async function run(ctx, s) {
   r.transcript = !!ctx.transcriptPath(s.id);
   await endTurn(ctx, a, s.id, "Watching the build log in the background.");
 
-  // The background shell: the stub's `/bg <secs>` verb, typed in as a
-  // message from the page, forks a detached shell of its own that sources
-  // a file under shell-snapshots/ and sleeps, as Claude Code's background
-  // shells look to Den. Its turn ends at once.
   const bg = await say(ctx, s.id, `/bg ${JOB_S} g732`);
   r.bg = { status: bg.status, code: bg.code };
   await ctx.sleep(2000);
   await endTurn(ctx, a, s.id, "Started the watcher in the background.");
   await ctx.sleep(2000);
 
-  // Clause 3, and whether Den sees the job at all.
   r.session = sessionOf(ctx, s.id);
   r.probe = await restartProbe(ctx, s.id);
   for (
@@ -190,11 +154,9 @@ export async function run(ctx, s) {
   }
   r.seen = r.probe.code === "job_running";
   if (!r.seen) return r;
-  // Nothing restarted: the same session a few seconds on.
   await ctx.sleep(3000);
   r.sameSession = sessionOf(ctx, s.id) === r.session && !!r.session;
 
-  // Clause 1: turn ended, job running: typed within seconds.
   const t1 = `g732idle-${Date.now()}`;
   const since1 = Date.now();
   try {
@@ -214,7 +176,6 @@ export async function run(ctx, s) {
   );
   r.delivery1 = r.id1 ? await ctx.hub.delivery(r.id1).catch(() => null) : null;
 
-  // Clause 2: mid-turn, the same job: it waits, then is typed.
   if (!r.transcript) return r;
   await ctx.sleep(2000);
   r.turnStarted = await append(ctx, a, s.id, {
@@ -252,12 +213,11 @@ export async function teardown(ctx, s) {
   try {
     const a = ctx.agent(s.id, { workspace: WS });
     if (a.state()) {
-      // The stub's exit ends its background shells too; /bg-stop first.
       await say(ctx, s.id, "/bg-stop").catch(() => null);
       a.remove();
     }
   } catch {
-    /* none */
+    /* empty */
   }
 }
 

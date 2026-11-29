@@ -3,7 +3,6 @@ import { EventEmitter } from "events";
 import * as path from "path";
 import { getDistRoot } from "../../src/shared/paths.js";
 
-// k6 summary paths are den-root anchored (absolute) since the cwd audit.
 const anchored = (p: string) => path.resolve(getDistRoot(), p);
 
 const spawnMock = jest.fn();
@@ -35,7 +34,6 @@ jest.mock("../../src/pillars/smoke/fixtures.js", () => ({
   resolvePerformanceStorageFixture: resolvePerformanceStorageFixtureMock,
 }));
 
-/** Mocked k6 never writes summary JSON; real writeCurrentPerfRunReport would throw and warn. */
 jest.mock("../../src/shared/perf/report-store.js", () => ({
   resetCurrentPerfRunReport: jest.fn(),
   writeCurrentPerfRunReport: jest.fn(() => ({
@@ -52,7 +50,6 @@ import {
   resolveBaseUrlFromManifest,
 } from "../../src/pillars/perf/run.js";
 
-/** Generic registered repo + perf modules — must not mirror any real product repo. */
 const SAMPLE_REPO = "sample-repo";
 const SAMPLE_SERVICE = "sample-service";
 const SAMPLE_ROOT = `/work/${SAMPLE_REPO}`;
@@ -515,7 +512,6 @@ describe("resolveBaseUrlFromManifest", () => {
 
     const url = resolveBaseUrlFromManifest(SAMPLE_REPO, "alpha", "local");
 
-    // No service-specific config entry → null, so CLI --base-url takes effect
     expect(url).toBeNull();
   });
 });

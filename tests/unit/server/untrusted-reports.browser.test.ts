@@ -1,15 +1,3 @@
-/**
- * 0.4.12: files an agent can write are never served as Den's own origin.
- * The approval key lives in this origin's localStorage (web-session.ts);
- * a page Den serves from a repo's test output (the Playwright report at
- * /report/, ZAP's at /reports/security/) is written by whatever ran the
- * tests, an agent included. Each is served sandboxed (CSP `sandbox`
- * without allow-same-origin, nosniff): its scripts run in an opaque
- * origin and can't read Den's storage or call its API as the page.
- *
- * The real server (helpers/error-frame-server.ts) and Chromium;
- * DEN_SKIP_BROWSER_TESTS=1 skips it.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -26,7 +14,6 @@ import { launchBrowser } from "../helpers/browser.js";
 let s: FrameServer | null = null;
 let browser: Browser | null = null;
 
-/** A report page that tries to read Den's storage and says what it got. */
 const PROBE = `<!doctype html><html><body><pre id="out"></pre><script>
 let read;
 try { read = String(localStorage.getItem("den.approveKey")); } catch (e) { read = "blocked"; }
@@ -68,7 +55,6 @@ describe("a report a test run wrote", () => {
       const context = await browser.newContext();
       await signIn(context, path.join(s!.tmp, "den-home"), s!.base);
       const page = await context.newPage();
-      // Den's page holds an approval key.
       await page.goto(`${s!.base}/services`);
       await page.evaluate(() =>
         localStorage.setItem("den.approveKey", "k".repeat(43)),

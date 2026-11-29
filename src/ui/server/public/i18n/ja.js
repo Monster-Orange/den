@@ -1,10 +1,3 @@
-/**
- * The UI's Japanese catalog (R19, 0.3.0-dev.39). A classic script the
- * server loads before shell.js for a page in Japanese (ui-language.ts); it
- * adds its table to window.denMessages, and shell.js's t() reads it. Every
- * key of shell.js's en is here (tests/unit/server/i18n.test.ts). Japanese
- * has one plural form, so no key has a `.one` variant.
- */
 (function (m) {
   m.ja = {
     "g.pinned": "ピン留め",
@@ -195,7 +188,6 @@
     "v.sch_allowed": "許可しました。次の時刻に実行されます。",
     "v.sch_declined": "断りました。スケジュールは一時停止のままです。",
     "v.sch_err": "うまくいきませんでした: {e}",
-    // Issue 441: an outside runner's gate results on Checks.
     "v.m_ran": "{a}〜{b}に実行。",
     "v.m_runner": "外部ランナーから。",
     "v.i_nothing":
@@ -245,7 +237,6 @@
     "n.releases": "リリース",
     "n.edge": "エッジ",
     "n.settings": "設定",
-    // FB (den#81): Report an issue.
     "fb.rail": "問題を報告",
     "fb.tip": "問題を報告 (⌘⇧F)",
     "fb.word": "報告",
@@ -472,7 +463,6 @@
     "act.unpin": "ピン留めを外す",
     "act.visit": "開く",
     "act.visitX": "{s} を開く(新しいタブ)",
-    // 0.4.18: the service panel (svc-panel.js) and Start's Folder.
     "svp.label": "{s}: クイックパネル",
     "svp.more": "{s} のクイックパネル",
     "svp.notRunning": "停止中",
@@ -662,8 +652,6 @@
     "wsd.stopHelp": "会話は残ります。元に戻すと 1 時間以内なら復元できます。",
     "wsd.cancel": "キャンセル",
     "wsd.go": "プロジェクトを削除",
-    // issue 133: the kit's dialogs (dialog-den.js), in place of confirm(),
-    // prompt() and alert().
     "dlg.ok": "OK",
     "dlg.cancel": "キャンセル",
     "dlg.close": "閉じる",
@@ -1022,7 +1010,6 @@
       "このリンクはもう使えません。{host} で web login をもう一度実行して新しいリンクを取得してください。",
     "err.signin.confirmWhy":
       "リンクだけでは足りません。{host} に表示されたコードも必要なので、他の人がリンクを見てもサインインできません。",
-    // Issue 868: the ways in this install has, on the signed-out page.
     "err.signin.methods.title": "{name} にサインインする方法",
     "err.signin.methods.ready": "ここで設定済み",
     "err.signin.methods.notReady": "ここでは未設定",
@@ -1670,7 +1657,6 @@
     "hubp.linkProject": "{project} を Hub プロジェクトにリンク",
     "hubp.scope":
       "リンクされるのはプロジェクト「{project}」だけです。ほかのプロジェクトは変わりません。",
-    // Issue 271: リンクの選択肢から Hub プロジェクトを作成。
     "hubp.createOpt": "Hub プロジェクト「{name}」を作成",
     "hubp.newName": "Hub での名前",
     "hubp.create": "作成",
@@ -2072,7 +2058,6 @@
     "ag.new.title": "エージェントを開始",
     "rt.missingLine": "このマシンで見つからないもの:",
     "rt.install": "インストール…",
-    // The Start dialog and personas (AG-10 to AG-13).
     "ag.new.what": "ペルソナとは？",
     "ag.new.details": "詳細: {n}",
     "ag.new.hide": "詳細を隠す",
@@ -2098,7 +2083,6 @@
     "ag.new.modelDef": "ペルソナの既定（{m}）",
     "ag.new.ver": "バージョン",
     "ag.new.verDef": "ペルソナの既定（{v}）",
-    // AG-17.1, Bring in.
     "ag.bring": "取り込む",
     "ag.bring.title": "会話を取り込む",
     "ag.bring.conv": "会話",
@@ -2629,7 +2613,6 @@
     "ap.pm.own": "これらは独自のモードを保ち、プロジェクトに従いません: {list}",
     "ap.pm.follow":
       "さらに、これらをプロジェクトに従わせます: 独自のモードは消去されます。",
-    // Issue 208: a Verify run's Allow (verify-routes.ts).
     "ap.do.verify_run": "プロジェクト {project} の {env} で確認を実行: {list}",
     "ap.vr.scope.changed":
       "範囲: 変更分(スモークと、前回の結果以降にファイルが変わったチェック)。",
@@ -2965,7 +2948,6 @@
     "set.agents.personas": "ペルソナ",
     "set.agents.rotation": "交代",
     "set.agents.hub": "Hub",
-    // The Agents tab (AG-4a-term, agents-page.js).
     "n.agents": "エージェント",
     "n.terminal": "ターミナル",
     "n.terminalTip":
@@ -2977,7 +2959,6 @@
       "Den はターミナルを開けませんでした: このマシンが PTY を割り当てませんでした ({e})。不要なターミナルを閉じるか、doctor を実行してください。",
     "ag.term.noWs": "有効なプロジェクトがありません。先に有効にしてください。",
     "ws.termHere": "新しいターミナル",
-    // Issue 482: ターミナルのページ。
     "ws.termHereTip":
       "このプロジェクトのフォルダーで新しいターミナルを Den 内に開く",
     "tm.count": "ターミナル {n}",
@@ -3453,7 +3434,6 @@
     "ag.pal": "エージェント › {ws} / {name}",
     "tm.pal": "ターミナル › {ws} / {name}",
     "ag.palStart": "エージェントを開始…",
-    // ON-6: the server agent (server-agent-page.js, the rail, ⌘K).
     "n.serverAgent": "__DEN_TITLE__ エージェント",
     "ag.server": "サーバー",
     "pal.askServer": "__DEN_TITLE__ エージェントに聞く",
@@ -3494,7 +3474,6 @@
     "sa.runsOn": "実行するランタイム",
     "sa.openAgents": "エージェントで開く",
     "sa.saved": "保存しました。次回の起動から使われます。",
-    // Issue 52: the Coach tab (mock v2).
     "co.tabs": "エージェントの表示",
     "co.tab.terminal": "ターミナル",
     "co.tab.coach": "Coach",
@@ -3763,7 +3742,6 @@
     "busy.delProjW": "{name} を削除しています…",
     "busy.delProjS": "{name} を削除しました。",
     "busy.delProjF": "{name} を削除できませんでした。",
-    // Issue 144: エージェント画面のテスト順番チップ。
     "gate.chip": "順番: {kind} · {who} · {at} まで",
     "gate.chipWaiting": " · {n} 件待ち",
     "gate.kind.browser": "ブラウザーテスト",
@@ -3879,7 +3857,6 @@
       "プロジェクトで独自の CLI として動きます。Den のツールと権限モードは今後対応します。",
     "ag.rt.notInstalled": "未インストール",
     "ag.rt.needsArgv": "ペルソナに argv テンプレートがありません",
-    // issue 479: a quarantined runtime copy is never started.
     "ag.rt.quarantined":
       "{name} を開始できません: macOS がこのコピーを隔離しているため、Den は実行しておらず、macOS の警告も出ていません:",
     "ag.rt.useOther": "見つかった別のコピーを使う:",
@@ -4826,7 +4803,6 @@
     "set.ui.rt.fixConfig":
       "先に設定を直してください。ランタイムは設定から読み込まれます。",
     "set.ui.rt.noLoad": "ランタイムを読み込めませんでした。",
-    // issue 171: the Edge page.
     "edge.reading": "エッジを読み込み中…",
     "edge.tls.implicit":
       "暗黙: edge.tls は未設定です（ローカル CA の mkcert、非推奨）",
@@ -4871,7 +4847,6 @@
     "edge.cert.none": "なし: 証明書は取り込んだ設定にあります。",
     "edge.notConfigured": "未設定",
     "edge.unreachable": "接続できません",
-    // Issue 455: Den's address when another server holds its port.
     "edgeAddr.busy.checkW": "__DEN_TITLE__ のアドレスを確認しています…",
     "edgeAddr.busy.checkS": "確認しました",
     "edgeAddr.busy.checkF": "確認が終わりませんでした。",
@@ -4945,7 +4920,6 @@
     "edgeAddr.answers.as": "{owner} として応答",
     "edgeAddr.answers.notDen": "__DEN_TITLE__ ではありません",
     "edgeAddr.answers.nothing": "応答なし",
-    // issue 171: values the pages show (value-words.js, log-history.ts).
     "val.docker.created": "作成済み",
     "val.docker.running": "実行中",
     "val.docker.paused": "一時停止中",
@@ -5007,7 +4981,6 @@
     "lg.why.noProject": "{name} がどのプロジェクトにあるか分かりません",
     "lg.why.noSource": "{name} には実行中のコンテナもログファイルもありません",
     "lg.why.noSnapshot": "コンテナのログをコピーできませんでした",
-    // issue 171: the Environments page.
     "env.recheck": "再チェック",
     "env.checking": "チェック中…",
     "env.note.a": "各リポジトリの",
@@ -5033,7 +5006,6 @@
     "env.checked": "{time} にチェック",
     "env.failing": "{n} 件が失敗",
     "env.nothingFailing": "失敗なし",
-    // issue 171: the Logs page.
     "lg.streams": "ストリーム",
     "lg.cols.title": "横に並べる",
     "lg.cols": "列",
@@ -5070,7 +5042,6 @@
     "lg.aws.retry": "再試行",
     "lg.aws.failed": "ログインに失敗しました",
     "lg.aws.connErr": "接続エラー",
-    // issue 171: the Services page.
     "svc.loading": "サービスを読み込み中…",
     "svc.ws.none": "まだサービスはありません。",
     "svc.ws.devManaged": "開発用に管理 · {path}",
@@ -5115,7 +5086,6 @@
     "svc.failed": "✗ {time} で失敗",
     "svc.closed": "接続が切れました",
     "svc.openTab": "{url} を新しいタブで開く",
-    // issue 171: the Tests page's report pane.
     "perf.noMetrics": "メトリクスは記録されていません。",
     "perf.noValues": "値は記録されていません",
     "perf.noData": "データは記録されていません。",
@@ -5164,7 +5134,6 @@
     "perf.modules": "モジュール: {n}",
     "perf.started": "開始: {at}",
     "perf.finished": "終了: {at}",
-    // issue 171: the Tests page.
     "tst.openApp": "アプリを開く",
     "tst.openApp.link": "アプリを開く",
     "tst.idle": "待機中",
@@ -5224,7 +5193,6 @@
     "tst.detached": "切り離しました",
     "tst.stopped": "停止しました",
     "tst.runningCmd": "{what} を実行中…",
-    // issue 171: the Release page.
     "rel.deployTo": "デプロイ先:",
     "rel.target": "デプロイ先",
     "rel.refresh.title": "デプロイ状態を再チェック",
@@ -5326,7 +5294,6 @@
     "rel.busy.ext": "{repo} → {env} の CD 実行がすでに進行中です",
     "rel.busy.extUnknown":
       "{repo} の CD 実行が進行中です。デプロイ先の環境がわからないため、新しいデプロイはできません",
-    // issue 171: a release status line (release-service.ts).
     "rel.st.noBranch": "{branch} ブランチを読み込めませんでした",
     "rel.st.noSource": "? {file} に {env} のリリース元がありません",
     "rel.st.versionErr": "✗ バージョンエンドポイント: {error}",
@@ -5345,7 +5312,6 @@
     "rel.src.version": "バージョンエンドポイント",
     "rel.src.run": "ワークフロー実行",
     "rel.src.deployment": "GitHub のデプロイ",
-    // issue 171: the View note (view-scope.js, Environments and Release).
     "view.all": "すべてのアクティブなプロジェクト",
     "view.one": "プロジェクト {name}",
     "view.note":

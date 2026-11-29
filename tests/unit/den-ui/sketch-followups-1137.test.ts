@@ -1,18 +1,3 @@
-/**
- * Issue 1137: the sketch theme's follow-ups, in the kit's CSS and tokens.
- * Each comes with a kit token whose default draws exactly as today; the
- * sketch theme (outline buttons) sets it.
- *  1. Danger stands apart: its edge's width and style are tokens; sketch's
- *     danger is a solid 2px edge, the one solid edge in the theme.
- *  3. One hover tint (--hover-tint) on every button, as a layer over its
- *     own background; disabled keeps its edge, its label goes to
- *     --btn-disabled-text, and it has no hover tint.
- *  4. Every kit focus ring is --focus-ring at --focus-offset; sketch draws
- *     it in --text, 2px out.
- *  5. The dividers between rows in a list stay solid when edges are dashed.
- * (2, status never by colour alone, is the browser test
- * status-not-colour-1137.browser.test.ts.)
- */
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -29,7 +14,6 @@ const sketch = JSON.parse(
   read(path.join(KIT, "themes/sketch/den-theme.json")),
 ) as ThemeManifest;
 const sketchTokens = propsOf(renderThemeTokens("sketch", sketch), /^:root$/);
-/** The kit's own defaults (tokens.css), with no theme. */
 const kitTokens = propsOf(kit("tokens.css"), /:root/);
 
 describe("issue 1137 (1): danger stands apart from primary", () => {
@@ -82,7 +66,6 @@ describe("issue 1137 (3): one hover tint, and a disabled cue", () => {
     const opacity = declOf(css, DIS, "opacity")!;
     expect(opacity).toBe("var(--btn-disabled-opacity, 0.6)");
     expect(resolve(opacity, kitTokens)).toBe("0.6");
-    // Each kind keeps its own label colour by default.
     const label: [string, string, string][] = [
       ["button.css", ".den-btn:disabled", "var(--text)"],
       [

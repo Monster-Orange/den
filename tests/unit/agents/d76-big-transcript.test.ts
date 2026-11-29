@@ -1,13 +1,3 @@
-/**
- * D76: an agent's transcript of gigabytes never takes the list or the web
- * server down. Its helpers' states are read from its end only
- * (agents.helpers.read_max_mb, default 64 MB), then only what it appends;
- * what is kept from it shares no memory with the chunks read.
- *
- * A sparse transcript over 1 GB, a task notification in every 8 MB chunk,
- * read in a child with a 512 MB heap: once (`agents list`), and polled
- * while it grows (the web server). It must finish, and under 300 MB.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
 import * as fs from "fs";
@@ -24,13 +14,12 @@ const MODULE = pathToFileURL(
   path.join(ENGINE, "src/shared/agents/claude-helpers.ts"),
 ).href;
 const CHUNK = 8 * 1024 * 1024;
-const CHUNKS = 150; // 1.2 GB
+const CHUNKS = 150;
 const MB = 1024 * 1024;
 
 let dir = "";
 let transcript = "";
 
-/** A real tool-use id's length (a short one is copied, never a slice). */
 const toolId = (k: number) => `toolu_01${String(k).padStart(22, "0")}`;
 
 const note = (k: number) =>
@@ -62,7 +51,6 @@ beforeAll(() => {
   dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "den-d76-")));
   transcript = path.join(dir, "0a1b2c3d.jsonl");
   const fd = fs.openSync(transcript, "w");
-  // Holes between the lines: one long "line" each, past the longest read.
   for (let k = 0; k < CHUNKS; k++) {
     const line = `\n${note(k)}\n`;
     fs.writeSync(fd, line, k * CHUNK + CHUNK - line.length - 1);
@@ -106,7 +94,6 @@ describe("D76: a transcript of gigabytes", () => {
     const { out, peak } = run("default", 1);
     expect(Object.fromEntries(out)).toEqual({
       recent: "done",
-      // Its notification is a gigabyte back: from its own files instead.
       early: "running",
     });
     expect(peak).toBeLessThan(300 * MB);

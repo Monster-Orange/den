@@ -1,10 +1,3 @@
-/**
- * D32's routes: GET /api/workspaces/:ws/agents/:id/helpers (the list) and
- * …/helpers/:helper (one transcript, its last `?limit` lines), read-only.
- * The agents' route handler on a rig (a scripted PTY, nothing runs), with
- * Claude Code's files under the rig's own HOME, never this machine's.
- * Invented workspaces and helpers only.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as http from "http";
 import type { AddressInfo } from "net";
@@ -43,7 +36,6 @@ afterEach(async () => {
 
 async function api() {
   const r = await rig();
-  // Claude Code's files: under the rig's own HOME.
   const home = path.join(r.dir, "home");
   r.deps.env = { ...r.deps.env, HOME: home };
   const server = http.createServer((req, res) => {
@@ -229,7 +221,6 @@ describe("D34: POST .../agents/:id/clear-helpers (Clear done)", () => {
       [],
       [H0, H1].sort(),
     ]);
-    // A cleared helper's transcript still reads (read-only, as now).
     expect((await a.call("GET", `${LIST}/${H1}`)).status).toBe(200);
   });
 
@@ -257,7 +248,6 @@ describe("D34: POST .../agents/:id/clear-helpers (Clear done)", () => {
       "helpers-cleared.json",
     );
     expect(fs.statSync(mark).mode & 0o777).toBe(0o600);
-    // A new server over the same state: still cleared.
     resetHelperCache();
     expect((await a.call("GET", LIST)).json.clearedCount).toBe(1);
   });

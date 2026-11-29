@@ -1,9 +1,3 @@
-/**
- * The web pages are product-neutral: every product name in them is a
- * placeholder serveFile fills from the running profile. Guards both halves:
- * no page names a product, and no page carries a placeholder serveFile
- * does not know.
- */
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";

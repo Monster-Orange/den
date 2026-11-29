@@ -1,24 +1,3 @@
-/**
- * Issue 335: a project's extra HTTP MCP servers, for its agents only.
- *
- *   # config/local/workspaces.yml
- *   workspaces:
- *     north:
- *       agents:
- *         mcp_servers:
- *           - name: tracker                    # its name in the MCP config
- *             url: https://mcp.tracker.example  # Streamable HTTP
- *             bearer: tracker_token             # optional: a secrets.refs name
- *
- * Den adds each one to the --mcp-config it writes for that project's
- * agents, as Hub's entry is (runtime.ts): an HTTP entry whose headersHelper
- * runs `<cli> mcp headers <name>` at each connect. That command proves the
- * caller with the agent's own token (its file), takes the project from
- * what the token was minted for (never from an argument), and reads the
- * bearer from the install's secrets store then. The bearer is never in
- * the MCP file, the agent's env, a record, a page or a log: Settings and
- * doctor show a server's name and url only.
- */
 import { actorTokenOf, verifyActorToken } from "../actor-token.js";
 import { shellQuote } from "../cli-command.js";
 import { redactSecrets } from "../redact.js";
@@ -26,16 +5,12 @@ import { redactSecrets } from "../redact.js";
 export interface ProjectMcpServer {
   name: string;
   url: string;
-  /** The name of a secrets.refs entry; never a value. */
   bearer?: string;
 }
 
-/** A server's name: what the agent's tools are called by (mcp__<name>__…). */
 export const PROJECT_MCP_NAME_RE = /^[a-z0-9][a-z0-9_-]{0,39}$/;
-/** A secrets.refs entry's name. */
 export const SECRET_REF_NAME_RE = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,79}$/;
 
-/** A URL Den sends a bearer to: https, or http to this machine. */
 export function projectMcpUrlProblem(url: string): string | null {
   let u: URL;
   try {
@@ -53,10 +28,6 @@ export function projectMcpUrlProblem(url: string): string | null {
   return null;
 }
 
-/**
- * One entry checked: the server, or why it is refused (naming its key).
- * `taken`: names it may not use (Den's own server, Hub's).
- */
 export function checkProjectMcpServer(
   raw: unknown,
   taken: readonly string[] = [],
@@ -88,10 +59,6 @@ export function checkProjectMcpServer(
   return { ok: true, server: { name, url, bearer: b.trim() } };
 }
 
-/**
- * A project's `agents.mcp_servers`, checked: the good ones, and a line for
- * each one refused (no value in it). A repeated name keeps the first.
- */
 export function parseProjectMcpServers(
   raw: unknown,
   taken: readonly string[] = [],
@@ -113,11 +80,6 @@ export function parseProjectMcpServers(
   return { servers, problems };
 }
 
-/**
- * The headersHelper for server `name`: `<cli> mcp headers <name>`, with
- * the distribution's location (paths, never a secret) for that command
- * only. The agent's env is an allowlist; this keeps it so.
- */
 export function projectMcpHeadersHelper(
   bin: readonly string[],
   env: Record<string, string>,
@@ -134,17 +96,10 @@ export function projectMcpHeadersHelper(
 export interface McpHeadersDeps {
   env: NodeJS.ProcessEnv;
   stateDir: string;
-  /** Project `ws`'s servers (checked). */
   servers: (ws: string) => ProjectMcpServer[];
-  /** The value of secrets.refs entry `ref`, from the install's store. */
   secret: (ref: string) => Promise<string>;
 }
 
-/**
- * `<cli> mcp headers <name>`: the headers JSON for the calling agent's
- * project's server `name`, or why not. The project is the one the agent's
- * token was minted for. An error never holds the bearer.
- */
 export async function projectMcpHeaders(
   name: string,
   d: McpHeadersDeps,
@@ -166,7 +121,6 @@ export async function projectMcpHeaders(
   try {
     value = (await d.secret(server.bearer)).trim();
   } catch (e) {
-    // A store's own words, secret-shaped values scrubbed (redact.ts).
     const why = redactSecrets(String((e as Error)?.message ?? e));
     return {
       ok: false,

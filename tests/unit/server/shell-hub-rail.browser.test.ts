@@ -1,24 +1,3 @@
-/**
- * The rail's Hub link (0.4.28, beside HUB-1.7's Connect): above Settings,
- * only once this install is connected.
- *
- *   - connected: "Hub", in this tab (D51: a plain link; ⌘- and
- *     middle-click give a new one) to the company's page on
- *     Hub, the company in its tooltip, and a count of what waits on the
- *     person (whoami's unread); none at 0;
- *   - a token Hub rejects, or a role it forbids: greyed, to Settings › Hub,
- *     saying why (issue 326: Den passes `off`, the kit words it);
- *   - not configured, no token, Hub unreachable, or a company URL that is
- *     neither https nor this machine: no link;
- *   - collapsed: icon only, its name and count still read out; ↑/↓ reach it;
- *   - at 375 (the drawer) nothing scrolls sideways; no page errors.
- *
- * GET /api/hub?rail=1 is answered from the test (the shell's look; it never
- * takes Connect's one-time result: agent-routes' test checks that).
- * The demo distribution (helpers/agents-page-server.ts). Needs Playwright's
- * chromium (DEN_HUB_RAIL_BROWSER=webkit: WebKit); DEN_SKIP_BROWSER_TESTS=1
- * skips it. Invented names only.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import type { Browser, Page } from "playwright";
 import {
@@ -48,9 +27,6 @@ const CONNECTED = {
 beforeAll(async () => {
   try {
     const pw = await import("playwright");
-    // DEN_HUB_RAIL_BROWSER=webkit (Safari's engine) runs the same tests
-    // there. DEN_PW_WS=ws://localhost:<port>/ uses a browser behind a
-    // Playwright run-server; its localhost is this machine's.
     browser = await launchBrowser(pw[engine]);
   } catch (err) {
     if (process.env.DEN_SKIP_BROWSER_TESTS === "1") return;
@@ -72,7 +48,6 @@ afterAll(async () => {
   });
 });
 
-/** /settings with the rail's /api/hub look answered by `answer`. */
 async function open(
   answer: unknown,
   opts: { width?: number; collapsed?: boolean } = {},
@@ -87,7 +62,7 @@ async function open(
       for (const k of ["den-changelog-seen", "acme-changelog-seen"])
         localStorage.setItem(k, v);
     } catch {
-      /* none */
+      /* empty */
     }
   }, latest);
   const p = await ctx.newPage();
@@ -108,7 +83,6 @@ async function open(
         window as unknown as { denShell: { setCollapsed(b: boolean): void } }
       ).denShell.setCollapsed(true),
     );
-  // The answer is drawn on the next render.
   await p.waitForTimeout(150);
   return { p, errors };
 }
@@ -125,8 +99,6 @@ describe("the rail's Hub link", () => {
       "https://hub.example.test/c/acme-co",
     );
     expect(await a.getAttribute("target")).toBeNull();
-    // Issue 307: Den passes data (the company, kind "hub", the count);
-    // the kit words the tooltip and name and draws the HUB tag.
     expect(await a.getAttribute("title")).toBe("Acme Co · Hub");
     expect((await a.locator(".den-lbl").textContent())?.trim()).toBe("Acme Co");
     expect(
@@ -136,7 +108,6 @@ describe("the rail's Hub link", () => {
     ).toBe("HUB");
     expect(await a.locator(".den-bdg").textContent()).toBe("3");
     expect(await a.getAttribute("aria-label")).toBe("Acme Co · Hub, 3 waiting");
-    // Above Settings, in the footer.
     const order = await p.$$eval(".den-rail .den-ni", (els) =>
       els.map((e) => e.getAttribute("data-nav")),
     );
@@ -171,8 +142,6 @@ describe("the rail's Hub link", () => {
       expect(await a.getAttribute("href")).toBe("/settings#agents.hub");
       expect(await a.getAttribute("target")).toBeNull();
       expect(await a.getAttribute("class")).toContain("den-off");
-      // Issue 326: Den passes `off` (data); the kit says why, in its own
-      // words, in the tooltip and the name.
       expect([
         await a.getAttribute("title"),
         await a.getAttribute("aria-label"),
@@ -201,8 +170,6 @@ describe("the rail's Hub link", () => {
       const { p } = await open(answer);
       await link(p).waitFor({ timeout: 10_000 });
       expect(
-        // The foot's first entry (issue 1341: the foot is one
-        // .den-rail-foot, right after the spacer), then Settings.
         await link(p).evaluate((a) => [
           a.parentElement?.previousElementSibling?.className,
           a.parentElement?.className,
@@ -234,7 +201,6 @@ describe("the rail's Hub link", () => {
       [{ ...base, state: "unreachable" }, "can't be reached right now"],
       [{ ...base, state: "bad_config" }, "check Settings"],
       [{ ...base, state: "something_new" }, "can't be reached right now"],
-      // Connected, but no address Den will open (neither its company's nor Hub's).
       [
         {
           ...CONNECTED,
@@ -252,7 +218,6 @@ describe("the rail's Hub link", () => {
         "/settings#agents.hub",
       ]);
       expect(await a.getAttribute("class")).toContain("den-off");
-      // Issue 326: the greyed link says why again, in the kit's words.
       const named = (answer as { team?: string }).team
         ? `${(answer as { team?: string }).team} · Hub`
         : "Hub";
@@ -270,7 +235,6 @@ describe("the rail's Hub link", () => {
     if (!browser) return;
     const { p, errors } = await open(CONNECTED);
     const ctx = p.context();
-    // Hub, answered from here: the page the link goes to.
     await ctx.route("https://hub.example.test/**", (r) =>
       r.fulfill({ contentType: "text/html", body: "<title>Hub</title>Hub" }),
     );
@@ -279,13 +243,9 @@ describe("the rail's Hub link", () => {
     for (const how of ["mod", "middle"] as const) {
       const opened = ctx.waitForEvent("page");
       if (how === "mod")
-        // The browser's own platform (DEN_PW_WS: a Linux browser).
         await a.click({ modifiers: ["ControlOrMeta"] });
       else await a.click({ button: "middle" });
       const tab = await opened;
-      // WebKit under Playwright leaves a tab opened by a modifier or
-      // middle click blank when its address is routed (a bare probe does
-      // the same): there, the new tab opening is the check.
       if (engine !== "webkit")
         await tab.waitForURL("https://hub.example.test/c/acme-co");
       await tab.close();
@@ -307,7 +267,7 @@ describe("the rail's Hub link", () => {
       r.fulfill({ contentType: "text/html", body: "<title>Hub</title>Hub" }),
     );
     await link(p).waitFor({ timeout: 10_000 });
-    const mod = "ControlOrMeta"; // the browser's own OS picks it
+    const mod = "ControlOrMeta";
     const palette = async () => {
       await p.keyboard.press(`${mod}+k`);
       await p.locator("#den-pal-list li[data-i]").first().waitFor();
@@ -317,7 +277,6 @@ describe("the rail's Hub link", () => {
     expect(await first.locator(".den-pal-l").textContent()).toBe("Hub");
     expect(await first.locator(".den-sub").textContent()).toBe("Acme Co");
     expect(await first.getAttribute("data-off")).toBeNull();
-    // Typed: found by its name.
     await p.keyboard.type("hub");
     expect(
       await p
@@ -349,7 +308,7 @@ describe("the rail's Hub link", () => {
       state: "unreachable",
     });
     await link(p).waitFor({ timeout: 10_000 });
-    const mod = "ControlOrMeta"; // the browser's own OS picks it
+    const mod = "ControlOrMeta";
     await p.keyboard.press(`${mod}+k`);
     const first = p.locator("#den-pal-list li[data-i]").first();
     await first.waitFor();
@@ -367,7 +326,7 @@ describe("the rail's Hub link", () => {
   it("D51: with no Hub set up, ⌘K has no Hub", async () => {
     if (!browser) return;
     const { p } = await open({ configured: false });
-    const mod = "ControlOrMeta"; // the browser's own OS picks it
+    const mod = "ControlOrMeta";
     await p.keyboard.press(`${mod}+k`);
     await p.locator("#den-pal-list li[data-i]").first().waitFor();
     expect(
@@ -418,7 +377,6 @@ describe("the rail's Hub link", () => {
     const box = await a.locator(".den-lbl").boundingBox();
     expect(box === null || box.width <= 1).toBe(true);
     expect(await a.getAttribute("aria-label")).toBe("Acme Co · Hub, 3 waiting");
-    // From Settings, ↑ moves to Hub.
     await p.locator('.den-rail [data-nav="settings"]').focus();
     await p.keyboard.press("ArrowUp");
     expect(

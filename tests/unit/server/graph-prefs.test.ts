@@ -1,7 +1,3 @@
-/**
- * Graph preferences: the `graph` block of /api/settings (direction, grouping,
- * card density, panel width), stored in the user config.
- */
 import { describe, expect, it } from "@jest/globals";
 import {
   GRAPH_DEFAULTS,

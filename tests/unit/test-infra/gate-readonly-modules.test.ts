@@ -1,14 +1,3 @@
-/**
- * Issue 845, clause 2: a live check that only reads Den's state says so with
- * `export const readOnly = true;`. The bed runs those together (a few at a
- * time, each in its own browser context, inside one test slot), so one that
- * writes would change what the others see. This test reads the source of
- * every gate/<issue>.mjs marked readOnly and fails on any call that writes:
- * a write request, a CLI command that is not a known read, the stub agent,
- * the edge or address, Hub writes, a second Den, files, child processes,
- * a faked route or a sign-out. CONTRIBUTING.md, "Live checks", says what
- * readOnly means.
- */
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -16,7 +5,6 @@ import * as path from "path";
 const ROOT = path.resolve(__dirname, "../../..");
 const GATE = path.join(ROOT, "gate");
 
-/** CLI commands that only read, by their leading words. */
 const READ_CLI = [
   ["doctor"],
   ["agents", "list"],
@@ -28,7 +16,6 @@ const READ_CLI = [
   ["web", "status"],
 ];
 
-/** [what, pattern]: any match in a readOnly module is a write. */
 const WRITES: Array<[string, RegExp]> = [
   [
     "a write request (method other than GET or HEAD)",
@@ -65,14 +52,12 @@ const WRITES: Array<[string, RegExp]> = [
   ["a restart", /\.restart\(|\bden_restart_server\b/g],
 ];
 
-/** The source without comments, so prose about writes never counts. */
 function code(src: string): string {
   return src
     .replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, " "))
     .replace(/(^|[\s;,{}()])\/\/[^\n]*/g, "$1");
 }
 
-/** Every write call in a module's source, as "line N: what (`text`)". */
 function writesIn(src: string): string[] {
   const text = code(src);
   const lineOf = (i: number) => text.slice(0, i).split("\n").length;
@@ -80,7 +65,6 @@ function writesIn(src: string): string[] {
   for (const [what, re] of WRITES)
     for (const m of text.matchAll(re))
       out.push([lineOf(m.index ?? 0), `${what} (\`${m[0].trim()}\`)`]);
-  // Each literal CLI call: its leading words must be a known read.
   for (const m of text.matchAll(/\bcli\(\s*\[([^\]]*)\]/g)) {
     const words = [...m[1].matchAll(/["'`]([^"'`]*)["'`]/g)].map((w) => w[1]);
     const read = READ_CLI.some((r) => r.every((w, i) => words[i] === w));
@@ -170,8 +154,6 @@ describe("live checks marked readOnly write nothing (issue 845)", () => {
   });
 
   it("readOnly is only ever `export const readOnly = true;`", () => {
-    // Anything else (false, a variable, another spelling) the bed reads as
-    // not read-only, but this test would not check it: say it plainly.
     const odd = modules()
       .filter(
         (m) => /\breadOnly\b\s*=/.test(code(m.src)) && !READ_ONLY.test(m.src),

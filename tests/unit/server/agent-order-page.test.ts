@@ -1,8 +1,3 @@
-/**
- * Issue 96: where a move on the Agents page goes (public/agent-order.js).
- * A row moves inside its group: the same project, and the same side of
- * the list (running, or Stopped).
- */
 import { describe, expect, it } from "@jest/globals";
 import {
   dropTo,

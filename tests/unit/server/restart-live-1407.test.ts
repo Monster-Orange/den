@@ -1,12 +1,3 @@
-/**
- * After "Restart N agents at their next idle", the
- * status is live per agent (restarted, waiting and why, failed and why) and
- * clears when done; never a fixed line. A wait that runs out says so in
- * the bell, not only in the audit; a job found when the turn ends does too.
- * An agent restarted later takes its bell row with it.
- *
- * Invented names only.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";

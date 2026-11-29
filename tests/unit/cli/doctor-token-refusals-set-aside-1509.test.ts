@@ -1,10 +1,3 @@
-/**
- * Issue 1509: the first start that redacts the audit (issue 1391) moves
- * the trail into audit-before-redaction/. A refusal written just before
- * that move must still count in doctor's last-hour row, so for the hour
- * after the move doctor also reads the set-aside trail: its refused agent
- * tokens only, nothing else from that folder.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -34,7 +27,6 @@ const row = (agent: string, min: number, extra: object = {}) =>
     ...extra,
   });
 
-/** A state dir whose trail was set aside `movedMin` minutes ago. */
 function state(movedMin: number, aside: string[], live: string[] = []) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "t1509-"));
   dirs.push(dir);

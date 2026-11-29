@@ -1,7 +1,3 @@
-/**
- * Issue 963: on the Settings page, each gate row says what it means (en,
- * es, ja), and setting release priority to 0 asks first.
- */
 import { describe, expect, it, jest } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";

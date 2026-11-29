@@ -1,17 +1,3 @@
-/**
- * Issue 283: nothing under the Runs bar. The shell mock (den-shell.html)
- * draws the page as a full-height grid whose last row is the dock, so the
- * Runs bar's bottom edge is the window's bottom edge. With the top bar
- * fixed and the body padded by its height (den-ui 0.6.3), pages showed an
- * empty band about 48 px tall under it. Measured, not eyeballed: on every
- * page, in Chromium and WebKit, at 1280 and 390 px, once the page has
- * settled and again after a person's wheel scroll, the gap between the
- * dock's bottom and the window's is 0. (It didn't reproduce on 0.4.89 or
- * on the release it was found in; this guard pins the mock's 0 px.)
- *
- * The distribution is the demo's (examples/distribution); nothing runs.
- * Needs Playwright's chromium and webkit; DEN_SKIP_BROWSER_TESTS=1 skips it.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { type ChildProcess } from "child_process";
 import * as fs from "fs";
@@ -89,7 +75,6 @@ afterAll(async () => {
   });
 });
 
-/** The px between the dock's bottom and the window's: settled, then wheeled. */
 async function bandUnderDock(
   b: Browser,
   url: string,
@@ -129,11 +114,8 @@ async function bandUnderDock(
       );
     const settled = await band();
     const before = await scrolls();
-    // Over the page's main area, below the top bar and right of the rail.
     await p.mouse.move(WHEEL_AT.x(width), WHEEL_AT.y);
     for (let i = 0; i < 6; i++) await p.mouse.wheel(0, 2000);
-    // Settled: two equal readings of both scroll positions in a row
-    // (WebKit's smooth scroll can still be moving after a frame or two).
     await p.waitForFunction(
       ([sel, pane]) => {
         const w = window as unknown as { __scroll283?: string };

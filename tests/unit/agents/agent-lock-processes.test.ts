@@ -1,12 +1,3 @@
-/**
- * Issue 218: one change per agent across processes, not only within one.
- * The CLI and the web server are separate processes; each change to one
- * agent takes a lock file in the agent's state folder, so a second process
- * waits for the first. A lock left by a process that died is taken over.
- *
- * Real child processes (node with tsx) on a temp state folder. Invented
- * names only; nothing real runs.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import { spawn, spawnSync } from "child_process";
 import * as fs from "fs";
@@ -40,7 +31,6 @@ function tmp(): string {
   return d;
 }
 
-/** A tiny script: take the lock on agent a1, note enter and exit times. */
 function script(dir: string): string {
   const f = path.join(dir, "contend.mts");
   fs.writeFileSync(
@@ -70,7 +60,6 @@ function run(file: string, args: string[]): Promise<number> {
   });
 }
 
-/** A pid that no process has any more. */
 function deadPid(): number {
   const r = spawnSync(process.execPath, [
     "-e",
@@ -98,13 +87,11 @@ describe("the agent lock across processes (issue 218)", () => {
       .filter(Boolean)
       .map((l) => JSON.parse(l) as { tag: string; at: string; t: number });
     expect(rows).toHaveLength(6);
-    // In time order, each enter is followed by its own exit.
     rows.sort((a, b) => a.t - b.t);
     for (let i = 0; i < rows.length; i += 2) {
       expect(rows[i].at).toBe("enter");
       expect(rows[i + 1]).toMatchObject({ tag: rows[i].tag, at: "exit" });
     }
-    // Released: no lock file left behind.
     expect(fs.existsSync(path.join(stateDir, "agents", "a1.lock"))).toBe(false);
   }, 30_000);
 
@@ -153,7 +140,6 @@ describe("the agent lock across processes (issue 218)", () => {
     expect(String((err as Error)?.message)).toMatch(
       /agent a1 is busy with another change/,
     );
-    // Someone else's lock: left as it was.
     expect(JSON.parse(fs.readFileSync(lock, "utf-8"))).toMatchObject({
       pid: live.pid,
     });

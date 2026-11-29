@@ -1,24 +1,3 @@
-/**
- * Guardrails (den#5): what Den adds to a launch of a default-pack persona,
- * from Den-owned files in guardrails/:
- *
- *   instructions.md  the shared persona instructions (plain writing, reading
- *                    and waiting, the hand-back template). Appended to the
- *                    role prompt (personas.ts rolePrompt), so every runtime
- *                    gets them.
- *   hooks.json       a Claude Code settings fragment: a PreToolUse hook on
- *                    Bash and Read (pretooluse.mjs), a Stop hook
- *                    (stop-hook.ts, the hand-back check), and PreCompact
- *                    and SessionStart (compact, resume) hooks
- *                    (rotation-hook.ts, session rotation: den#4). den-claude
- *                    merges it into the agent's own --settings file; Den
- *                    never writes the user's ~/.claude.
- *
- * On by default for Den's default pack, off for a distribution's packs.
- * A distribution turns them off or on per pack (agents.default_pack, a
- * persona_packs entry's `hooks` / `instructions`) and per persona (front
- * matter `den_hooks` / `den_instructions`), the persona winning.
- */
 import { ATTENTION_EVENTS } from "./guardrails/attention-hook.js";
 import {
   HOOK_CALL_DEFAULT,
@@ -31,25 +10,20 @@ import * as path from "path";
 import { enginePath, scriptEntrypoint, type EngineCommand } from "../engine.js";
 
 export interface Guardrails {
-  /** Den's Claude Code hooks (PreToolUse reads and sleeps, Stop hand-back). */
   hooks: boolean;
-  /** The shared persona instructions in the role prompt. */
   instructions: boolean;
 }
 
-/** Den's default pack: both on. */
 export const DEFAULT_PACK_GUARDRAILS: Guardrails = {
   hooks: true,
   instructions: true,
 };
 
-/** A distribution's pack: both off unless it opts in. */
 export const PACK_GUARDRAILS: Guardrails = {
   hooks: false,
   instructions: false,
 };
 
-/** Where the guardrail files ship (src/ ships whole). */
 export const GUARDRAILS_DIR = enginePath(
   "src",
   "shared",
@@ -57,18 +31,12 @@ export const GUARDRAILS_DIR = enginePath(
   "guardrails",
 );
 
-/** What the server agent reads in place of "Handing work back" (ON-6). */
 export const NO_HANDBACK_SECTION = `### Talking with the person
 
 You talk with the person as you go; there is no work to hand back, so don't
 write a hand-back. End each turn with a plain sentence or one question.
 Every message you end a turn with is read by a person: explain each ID in it.`;
 
-/**
- * The shared persona instructions, as Den ships them. `handback: false`
- * (the server agent, ON-6) swaps the "Handing work back" section, a build
- * agent's template (URL, Branch, yes/no decisions), for NO_HANDBACK_SECTION.
- */
 export function sharedInstructions(
   dir: string = GUARDRAILS_DIR,
   opts: { handback?: boolean } = {},
@@ -87,7 +55,6 @@ export function sharedInstructions(
   ).trim();
 }
 
-/** One argument for a POSIX shell, single-quoted when it needs it. */
 export function shellQuote(s: string): string {
   return /^[A-Za-z0-9_./:@%+=,-]+$/.test(s)
     ? s
@@ -98,78 +65,49 @@ const commandLine = (c: EngineCommand): string =>
   [c.command, ...c.args].map(shellQuote).join(" ");
 
 export interface HookCommands {
-  /** The PreToolUse hook's command line. */
   pretooluse: string;
-  /** The Stop hook's command line. */
   stop: string;
-  /** The PreCompact and SessionStart hooks' command line (den#4). */
   rotation: string;
 }
 
-/**
- * Where an agent's rotation state lives and its limit (den#4): its files
- * dir, and the compactions after which it rotates (0: never).
- */
 export interface RotationArgs {
   files: string;
   after: number;
 }
 
-/**
- * D47: the rules file the PreToolUse hook reads on each call (services
- * agents may reach only through their API), and the audit file it writes
- * a denial to.
- */
 export interface ApiOnlyArgs {
   rules: string;
   audit: string;
 }
 
-/**
- * D41: what the Stop hook needs for Hub's inbox: Den's proxy to Hub (D52).
- * Never a token: the hook sends the agent's own, from its env.
- */
 export interface InboxHookArgs {
   base: string;
-  /** Issue 609: how the check calls Den (user.yml agent_hooks.*). */
   call?: HookCall;
 }
 
-/**
- * Issue 1264: what the PreToolUse hook needs to send an agent's heavy runs
- * through the gate: this install's own CLI (absolute path) and the gate's
- * settings.json, read on each call (route_agents, route_commands).
- */
 export interface GateRouteArgs {
   cli: string;
   settings: string;
 }
 
-/** `--hub-inbox <base>` and, given, issue 609's call flags. */
 const inboxFlags = (inbox: InboxHookArgs): string[] => [
   "--hub-inbox",
   inbox.base,
   ...(inbox.call ? hookCallFlags(inbox.call) : []),
 ];
 
-/** The tools the PreToolUse hook sees: with D47 rules, the file tools too. */
 export const PRETOOL_MATCHER = "Bash|Read";
 export const PRETOOL_MATCHER_API_ONLY =
   "Bash|Read|Write|Edit|MultiEdit|NotebookEdit|Grep|Glob";
 
-/** The command lines Den's hooks run: this node, Den's own scripts. */
 export function hookCommands(
   dir: string = GUARDRAILS_DIR,
   node: string = process.execPath,
   rotation?: RotationArgs,
-  /** ID-shaped words in Den's own names, for the Stop hook (stop-hook.ts). */
   known: readonly string[] = [],
-  /** false: the Stop hook never runs the hand-back check (the server agent). */
   handback: boolean = true,
   apiOnly?: ApiOnlyArgs,
-  /** D41: Den's proxy to Hub, for the inbox check. */
   inbox?: InboxHookArgs,
-  /** Issue 1264: route heavy runs through the gate. */
   gate?: GateRouteArgs,
 ): HookCommands {
   const more = (c: EngineCommand): EngineCommand =>
@@ -213,15 +151,9 @@ export function hookCommands(
   };
 }
 
-/**
- * The `hooks` block of the agent's settings file: hooks.json with each
- * `{pretooluse}` / `{stop}` / `{rotation}` placeholder replaced by its
- * command line.
- */
 export function guardrailHooks(
   dir: string = GUARDRAILS_DIR,
   cmds: HookCommands = hookCommands(dir),
-  /** D47 rules are on: the PreToolUse hook sees the file tools too. */
   apiOnly: boolean = false,
 ): Record<string, unknown> {
   const fragment = JSON.parse(
@@ -247,19 +179,9 @@ export function guardrailHooks(
   return hooks;
 }
 
-/**
- * NT-1: the attention hooks every agent gets (whatever its persona):
- * PermissionRequest and Notification → waiting, PostToolUse,
- * UserPromptSubmit and SessionStart (issue 327) → resumed, Stop →
- * finished, posted to Den
- * (attention-hook.ts). Merged beside Den's other hooks. PermissionRequest
- * prints nothing, so Claude Code still asks the person.
- */
 export function attentionHooks(
   base: string,
-  /** Issue 609: each try's wait, retries, pause (user.yml agent_hooks.*). */
   call: HookCall = HOOK_CALL_DEFAULT,
-  /** Issue 609: where a lost mark is recorded, and for which agent. */
   lost?: { file: string; agent: string },
 ): Record<string, unknown[]> {
   const cmd = commandLine(
@@ -274,7 +196,6 @@ export function attentionHooks(
       ],
     }))(scriptEntrypoint("src/shared/agents/guardrails/attention-hook.ts")),
   );
-  // The runtime's own limit on the hook covers every try (issue 609).
   const entry = {
     hooks: [
       {
@@ -287,11 +208,6 @@ export function attentionHooks(
   return Object.fromEntries(ATTENTION_EVENTS.map((e) => [e, [entry]]));
 }
 
-/**
- * Issue 936: every agent's note for a write its sandbox refused, after a
- * tool and after a failed one (guardrails/sandbox-refusal.ts). It says
- * nothing outside the sandbox.
- */
 export function subagentHooks(
   base: string,
   call: HookCall = HOOK_CALL_DEFAULT,
@@ -331,10 +247,6 @@ export function sandboxRefusalHooks(): Record<string, unknown[]> {
   return { PostToolUse: [entry], PostToolUseFailure: [entry] };
 }
 
-/**
- * Issue 609: at least `seconds` for each of `event`'s hooks (the Stop
- * hook's inbox check makes the same tries as the attention hook).
- */
 export function widenHookTimeouts(
   hooks: Record<string, unknown> | null,
   event: string,
@@ -348,7 +260,6 @@ export function widenHookTimeouts(
         h.timeout = seconds;
 }
 
-/** Two `hooks` blocks as one: each event's entries, the first's first. */
 export function mergeHooks(
   a: Record<string, unknown> | null,
   b: Record<string, unknown[]> | null,
@@ -411,16 +322,10 @@ export function withoutEnvGuard(hooks: Record<string, unknown>): void {
         h.command = `${h.command} ${NO_ENV_GUARD_FLAG}`;
 }
 
-/**
- * D47 for an agent whose persona has no guardrail hooks: the PreToolUse
- * hook with the API-only check alone (`--no-guardrails`: no log or sleep
- * checks).
- */
 export function apiOnlyHooks(
   apiOnly: ApiOnlyArgs | undefined,
   dir: string = GUARDRAILS_DIR,
   node: string = process.execPath,
-  /** D41: the Stop hook's inbox check alone (`--inbox-only`). */
   inbox?: InboxHookArgs & { files: string },
 ): Record<string, unknown> {
   const stop = inbox

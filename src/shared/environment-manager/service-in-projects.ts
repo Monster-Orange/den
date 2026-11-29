@@ -1,8 +1,3 @@
-/**
- * Resolve one service for a route that reads it (logs, log history), across
- * projects (issue 235). Without a project the focused one alone hid a repo
- * that lives in another project: its manifest's log command never ran.
- */
 import type { ResolvedService } from "../types/index.js";
 import { resolveService } from "./service-runner.js";
 import {
@@ -15,12 +10,6 @@ export type ServiceInProjects =
   | { resolved: ResolvedService; workspace: string | null; error?: undefined }
   | { resolved: null; error?: string };
 
-/**
- * `addresses` are tried in order inside each project. With `workspaceName`,
- * only that project. Without it: the focused project, then the one other
- * active project that lists the service. Several such projects is an error
- * naming them, never a guess.
- */
 export function resolveServiceInProjects(
   addresses: readonly string[],
   workspaceName?: string | null,

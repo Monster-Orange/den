@@ -1,13 +1,3 @@
-/**
- * Issue 1022: health checks poll slowly when nobody is looking.
- *
- *  - Two Settings (user.yml health_poll.*): how often a visible page polls
- *    (5 s by default) and a hidden one (60 s by default), never hard-wired.
- *  - The server re-runs the checks for a hidden page's poll only once its
- *    last answer is a slow interval old; a visible page keeps the short
- *    cache.
- *  - Settings shows both, in en, es and ja, and `den config` sets them.
- */
 import { describe, expect, it } from "@jest/globals";
 import {
   HEALTH_CACHE_TTL_MS,

@@ -1,9 +1,3 @@
-/**
- * Hardening: a GitHub sign-in start replaces only the same browser's
- * pending one. Its start sets a browser tag (an HttpOnly cookie Den signs);
- * two people behind one address each keep their own sign-in. An address
- * still can't fill every slot: past its share, its oldest makes room.
- */
 import { describe, expect, it } from "@jest/globals";
 import {
   DeviceFlows,

@@ -1,11 +1,3 @@
-/**
- * Issue 1369: the audit file has one writer, the web server. A process
- * outside it sends each entry over its own authenticated call, and the
- * server records who the credential says sent it, at its own time. Each
- * entry is first queued in <state>/audit/cli-queue (the one state folder
- * an agent's sandbox may write) and removed once sent; what is left, the
- * server takes in later as a report: unverified, never anyone's word.
- */
 import {
   afterEach,
   beforeEach,
@@ -56,7 +48,7 @@ afterEach(() => {
   try {
     fs.chmodSync(state, 0o700);
   } catch {
-    /* gone */
+    /* empty */
   }
   fs.rmSync(state, { recursive: true, force: true });
 });
@@ -70,9 +62,7 @@ const list = (d: string) => {
     return [];
   }
 };
-/** Both queues: the person's CLI's own, and the one agents may write. */
 const queued = () => [...list(personQueue()), ...list(queue())];
-/** Where a queued file is, in either queue. */
 const queuedPath = (n: string) =>
   fs.existsSync(path.join(personQueue(), n))
     ? path.join(personQueue(), n)
@@ -287,7 +277,6 @@ describe("issue 1369: the intake is capped, and says what it dropped", () => {
         perHour: 2,
         onDropped: (c) => told.push(c.dropped),
       });
-      // Past the hour's cap the rest wait pending; none is dropped.
       expect(got).toEqual(["a0", "a1"]);
       auditConfig({ verb: "agents", detail: "b" }, state);
       jest.advanceTimersByTime(1000);
@@ -347,7 +336,6 @@ describe("issue 1369: a queued copy of an entry the server already took is dropp
 
   it("the sender sends the entry's id; a copy left behind (the CLI ended first) never comes in twice", async () => {
     const ids: string[] = [];
-    // The server took it, but this process ends before removing its copy.
     setAuditSender(async (r) => {
       ids.push(String(r.id));
       rememberSentAuditCopy(String(r.id), PERSON, auditRowHash(r));
@@ -446,7 +434,6 @@ describe("issue 1369: a queued copy is left to settle before it's taken in", () 
     });
     expect(got.map((r) => r.detail)).toEqual(["old"]);
     expect(c.waiting).toBe(1);
-    // Nothing is put back where an agent may write.
     expect(queued()).toEqual([]);
     const next: QueuedAuditRow[] = [];
     takeQueuedAuditRows(state, (r) => next.push(r), undefined, {
@@ -481,7 +468,6 @@ describe("issue 1369: a queued copy is left to settle before it's taken in", () 
     takeQueuedAuditRows(state, () => undefined, undefined, {
       settleMs: 15_000,
     });
-    // The send lands after the intake moved the copy.
     rememberSentAuditCopy(
       id,
       "person:someone",
@@ -550,14 +536,11 @@ describe("issue 1369: a queued copy is left to settle before it's taken in", () 
       t,
       t,
     );
-    // An agent swaps the queue for a link mid-pass (as an entry is recorded).
     const swap = () => {
       fs.rmSync(queue(), { recursive: true, force: true });
       fs.symlinkSync(outside, queue());
     };
     takeQueuedAuditRows(state, swap, undefined, { settleMs: 15_000 });
-    // After its move, the pass never goes back to the queue's path: the
-    // link is as the agent left it, and nothing went through it.
     expect(fs.lstatSync(queue()).isSymbolicLink()).toBe(true);
     expect(fs.readdirSync(outside)).toEqual([]);
     swap();
@@ -657,7 +640,6 @@ describe("issue 1369: nothing is removed unread, and the server's arrival orders
 
   it("an entry that arrived first is taken first, whatever name a later one has", () => {
     auditConfig({ verb: "agents", detail: "first" }, state);
-    // Moved in, none taken (the hour's cap reached).
     takeQueuedAuditRows(state, () => undefined, 0);
     put("000000000000000-1-000000000-00000000.json", {
       verb: "agents",
@@ -688,7 +670,6 @@ describe("issue 1369: nothing is removed unread, and the server's arrival orders
     expect(list(queue())).toEqual([
       "000000000000000-1-000000010-00000000.json",
     ]);
-    // Room again: all four come in, none lost.
     const got: string[] = [];
     for (let p = 0; p < 6; p++)
       takeQueuedAuditRows(state, (r) => got.push(r.detail), 200, {
@@ -742,11 +723,9 @@ describe("issue 1369: the server never walks into a folder an agent made", () =>
     fs.writeFileSync(path.join(outside, "inner", "keep2"), "x");
     fs.mkdirSync(path.join(queue(), "sub", "inner"), { recursive: true });
     fs.writeFileSync(path.join(queue(), "sub", "inner", "f"), "x");
-    // In: the queue moved, "sub" sent to trash.
     takeQueuedAuditRows(state, () => undefined);
     const [x] = fs.readdirSync(intake("trash"));
     expect(x).toBeDefined();
-    // An agent holding "sub" open swaps its subfolder for a link.
     fs.rmSync(path.join(intake("trash"), x, "inner"), { recursive: true });
     fs.symlinkSync(outside, path.join(intake("trash"), x, "inner"));
     for (let p = 0; p < 6; p++) takeQueuedAuditRows(state, () => undefined);

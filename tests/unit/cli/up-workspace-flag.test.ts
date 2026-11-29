@@ -1,9 +1,3 @@
-/**
- * `up --plan -w <ws>` with no repo and no `-a`: `-w` picks the workspace
- * but not what in it to start, so the plan came back "No services
- * specified and no invocation target resolvable" (0.2.8-dev.0). It is
- * now a one-line usage error, exit 2, naming the forms that work.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
 import * as fs from "fs";

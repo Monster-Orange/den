@@ -1,12 +1,4 @@
 /* eslint-env browser */
-// Live check for issue 402, the model set on 11-18: a pin is (company, project or none, person,
-// item). The company and the person are the bed's own install and its person; the stored pin is
-// { item, project }. Needs two active projects whose Services pages list a service the other's
-// doesn't. A person's acts go through the page: the Services page's ☆/★, the rail, and the Undo
-// in the toast. The view (the top bar's project) is set the way the menu sets it, POST /api/scope,
-// so the CLI default never moves. Each cell starts with an empty save; the person's own pins, which
-// a fixture save never removes (issue 946), are set aside and left out of every comparison, and
-// their items are never tested. Teardown puts the person's pins and view back as they were.
 export const issue = 402;
 export const clauses = [
   "pinning records the project picked at that moment; pinned under All projects, the project is none",
@@ -27,14 +19,6 @@ const json = (body) => ({
 const savePins = (ctx, pins) =>
   ctx.api("/api/settings", json({ shell: { pins } }));
 const setView = (ctx, scope) => ctx.api("/api/scope", json({ scope }));
-/**
- * The person's own pins: a save by the fixture person never removes them
- * (issue 946), so a bed that has some keeps them through every clause.
- * The check leaves them out of what it compares, and never tests their
- * items. Set at the start of each run, from what an empty save left.
- * Module-level is safe only because cells run one at a time, as they must:
- * every cell writes the same person's pins.
- */
 let base = { keys: new Set(), items: new Set() };
 const allPins = async (ctx) => {
   const p = (await ctx.api("/api/settings"))?.shell?.pins;
@@ -52,7 +36,6 @@ const sameSet = (a, b) =>
   JSON.stringify([...new Set(a)].sort()) ===
   JSON.stringify([...new Set(b)].sort());
 
-/** The projects whose repos include the item's repo (the store's migration rule). */
 function ownersOf(data, item) {
   const repo = String(item).split("/")[0];
   const out = [];
@@ -81,7 +64,6 @@ export async function setup(ctx) {
   return s;
 }
 
-/** The page's own state: the pins arrived from the server, and the project it reads as picked. */
 const pageState = (ctx) =>
   ctx.page.evaluate(() => {
     const st = window.denShell?.getState?.();
@@ -108,7 +90,6 @@ const railPins = async (ctx) =>
     )
   ).filter((i) => !base.items.has(i));
 
-/** View `scope`, open Services, and wait until the page has the pins and reads the same project. */
 async function open(ctx, scope) {
   await setView(ctx, scope);
   await ctx.goto(ctx.page, "/services");
@@ -120,19 +101,13 @@ async function open(ctx, scope) {
   return ms !== null;
 }
 
-/** ☆/★ for `id` on this page: true, false, or null (no toggle for it here). */
 async function starOf(ctx, id) {
   const t = (await toggles(ctx)).find((x) => x.id === id);
   return t ? t.on : null;
 }
-/** What every ☆/★ for `id` reads on this page (an item no toggle here shows). */
 const pinnedHere = (ctx, id) =>
   ctx.page.evaluate((i) => window.denShell?.isPinned?.(i) === true, id);
 
-/**
- * Press ☆/★ for `id` as a person does; with no toggle for it on this page (an item of another
- * project), the same call the toggle makes. Then wait for the store to be `want`.
- */
 async function press(ctx, id, want) {
   const sel = `[data-pin-toggle="${id}"]`;
   let via = "click";
@@ -153,7 +128,6 @@ async function press(ctx, id, want) {
   return { via, ms, stored: await storedPins(ctx) };
 }
 
-/** The rail's pins once they are `want` (as a set), or what they were at the time limit. */
 async function railWhen(ctx, want) {
   const ms = await ctx.until(
     async () => sameSet(await railPins(ctx), want),
@@ -169,7 +143,6 @@ export async function run(ctx, s) {
   const r = { A, B };
   base = { keys: new Set(), items: new Set() };
   await savePins(ctx, []);
-  // What an empty save leaves is the person's own (issue 946): kept aside.
   const own = (await allPins(ctx)) ?? [];
   base = {
     keys: new Set(own.map(key)),
@@ -177,7 +150,6 @@ export async function run(ctx, s) {
   };
   r.personsPins = own.map(key);
 
-  // The items each project's Services page offers to pin.
   if (!(await open(ctx, A))) return { skipped: "needs-services-page" };
   const free = (list) =>
     list.map((x) => x.id).filter((i) => !base.items.has(i));
@@ -189,11 +161,10 @@ export async function run(ctx, s) {
   const onlyA = idsA.find((i) => !idsB.includes(i));
   const onlyB = idsB.find((i) => !idsA.includes(i));
   if (!onlyA || !onlyB) return { skipped: "needs-two-projects" };
-  const x = onlyA; // pinned under A and under B: one item, two pins
+  const x = onlyA;
   const loose = idsAll.find((i) => i !== onlyA && i !== onlyB) ?? null;
   Object.assign(r, { onlyA, onlyB, x, loose });
 
-  // Clause 2: each pin records the project picked when it was made.
   let want = [];
   await open(ctx, A);
   want = [{ item: onlyA, project: A }];
@@ -211,7 +182,6 @@ export async function run(ctx, s) {
   r.wantAfterPins = want;
   r.afterPins = await storedPins(ctx);
 
-  // Clause 3: a project picked, only its pins. Clause 5: ★ for the project in view.
   await open(ctx, A);
   r.railA = await railWhen(ctx, [onlyA]);
   r.starXA = await starOf(ctx, x);
@@ -220,14 +190,12 @@ export async function run(ctx, s) {
   r.railB = await railWhen(ctx, [onlyB, x]);
   await ctx.shot(`view-b-${tag}`);
 
-  // Clause 4: All, every pin whatever its project, each item once.
   await open(ctx, "all");
   r.railAllWant = [onlyA, onlyB, ...(loose ? [loose] : [])];
   r.railAll = await railWhen(ctx, r.railAllWant);
   r.starXAll = await starOf(ctx, x);
   await ctx.shot(`view-all-${tag}`);
 
-  // Clause 5: unpin x under A; B's pin of x stays, and ★ there.
   await open(ctx, A);
   const noXA = want.filter((p) => !(p.item === x && p.project === A));
   r.unpinXA = await press(ctx, x, noXA);
@@ -235,11 +203,9 @@ export async function run(ctx, s) {
   await open(ctx, B);
   r.railBAfter = await railWhen(ctx, [onlyB, x]);
   r.starXBAfter = await pinnedHere(ctx, x);
-  // Pin x under A again: two pins of one item.
   await open(ctx, A);
   r.repinXA = await press(ctx, x, want);
 
-  // The decision: ★ under All unpins every pin of x; Undo puts exactly those back.
   await open(ctx, "all");
   const noX = want.filter((p) => p.item !== x);
   r.unpinAll = await press(ctx, x, noX);
@@ -255,7 +221,6 @@ export async function run(ctx, s) {
   r.afterUndo = await storedPins(ctx);
   r.wantAfterUndo = want;
 
-  // Clause 6: an old id-only list (an older page's save) takes each item's one project, else none.
   const legacy = [onlyA, onlyB, ...(loose ? [loose] : [])];
   await savePins(ctx, legacy);
   r.migratedWant = legacy.map((item) => {

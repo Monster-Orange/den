@@ -1,48 +1,3 @@
-/**
- * NT-1 / NT-2 / NT-3: the bell's routes.
- *   POST /api/agents/self/attention  an agent (its actor token only) says it
- *        waits for its person, went on, or finished its turn:
- *        {event: waiting|resumed|finished, why?, from?, text?, question?,
- *        hooked?}.
- *        Which agent comes from the token, never the body.
- *   GET  /api/notifications          the bell: {unread, groups, older,
- *                                     off, foldDays, mutes}. Bell v6: only
- *                                     the person's kinds that are on;
- *                                     items older than foldDays in
- *                                     `older`; unread counts what is shown.
- *                                     `done`: agents done since they looked.
- *   POST /api/notifications/read     {id} | {subject} | {scope} | {all: true}
- *                                     (all: what is shown only)
- *   POST /api/notifications/clear    the read ones ({scope} or all).
- *   POST /api/notifications/mute     {target, minutes}; {target, minutes: 0}
- *                                     unmutes.
- *   POST /api/notifications/looking  NT-2: a page shows these agents now,
- *                                     visible and focused: {agents: [...]}.
- *                                     The person has seen their
- *                                     finished work (the seen mark).
- *   GET  /api/alerts?after=<seq>     issue 172: the alerts after `after`
- *                                     for an open tab to show (alert-feed.ts),
- *                                     {seq, alerts, prefs, count}; theirs only.
- *   GET  /api/alerts/push-key        S2: this install's VAPID public key.
- *   POST /api/alerts/subscribe       S2: {subscription} (a device's
- *                                     PushSubscription.toJSON()).
- *   POST /api/alerts/unsubscribe     S2: {endpoint}.
- *   GET  /api/alerts/devices         the person's devices that get push:
- *                                     {devices: [{id, service, device, at}]};
- *                                     never an endpoint or its keys.
- *   POST /api/alerts/test            a test alert to each device: the
- *                                     devices, each with {status, reached,
- *                                     gone} (gone: dropped).
- *   POST /api/alerts/forget          {id}: stop push to that device.
- *   POST /api/notifications/withdraw issue 1008: {id, reason}: a question
- *                                     settled elsewhere leaves Needs you;
- *                                     the bell keeps it, saying why, who
- *                                     and when. The agent that asked (its
- *                                     token) or the person only; another
- *                                     agent's is refused and recorded.
- * An agent reads the bell (notifications_list) but changes nothing in it
- * but its own attention and its own questions.
- */
 import type * as http from "http";
 import {
   type AskLimit,
@@ -83,7 +38,6 @@ import { agentSubject, personKey, type DoneAgent } from "./agent-state.js";
 import { listRecords } from "../../shared/agents/records.js";
 import { getStateDir } from "../../shared/paths.js";
 
-/** Issue 1008: a withdraw's reason, one line. */
 export const WITHDRAW_REASON_MAX = 200;
 
 export const NOTIFICATION_PATHS = [
@@ -113,29 +67,16 @@ export interface NotificationRouteDeps {
   agentProjects?: () => ReadonlyMap<string, string>;
   store: NotificationStore;
   attention: Attention;
-  /** ask_human's limit (notifications.asks_per_hour); absent, none. */
   asks?: { limit: AskLimit; perHour: () => number };
-  /** Bell v6: the person's kinds and fold (absent: the defaults). */
   prefs?: () => BellPrefs;
-  /** Issue 172: the alerts an open tab shows (absent: none). */
   alerts?: AlertFeed;
-  /** Issue 172 S2: the person's devices, and this install's public key. */
   push?: {
     subs: PushSubscriptions;
     publicKey: () => string;
-    /** A test alert to every device: each one's push service's answer. */
     test?: () => Promise<{ endpoint: string; status: number }[]>;
   };
   handoff?: AlertHandoff;
-  /**
-   * Issue 746: the held writes waiting on the person (the approval
-   * queue's pending()); they lead `waiting`, kind "allow".
-   */
   held?: () => readonly Approval[];
-  /**
-   * Issue 993: the gate slots held past the overrun multiple of their
-   * estimate; they follow the held writes in `waiting`, kind gate_overrun.
-   */
   gateOverruns?: () => readonly GateOverrunWaiting[];
   seen?: SeenMarks;
   doneAgents?: (person: string) => DoneAgent[];
@@ -143,7 +84,6 @@ export interface NotificationRouteDeps {
   needsYou?: () => number | Promise<number>;
 }
 
-/** A device as a page sees it: no endpoint, no keys. */
 const deviceView = (s: PushSubscription) => ({
   id: deviceId(s.endpoint),
   service: pushService(s.endpoint),
@@ -182,12 +122,9 @@ function tabPerson(req: http.IncomingMessage, agent: unknown): string | null {
 
 const str = (v: unknown, max = 300) =>
   typeof v === "string" && v ? v.slice(0, max) : undefined;
-/** Issue 609: a tool input's hash (attention-hook.ts inputKey), or undefined. */
 const inputKeyOf = (v: unknown) =>
   typeof v === "string" && /^[0-9a-f]{16}$/.test(v) ? v : undefined;
 
-/** Issue 746: what waits on the person's Allow now; best effort. */
-/** Issue 993: the overrun slots, or none when the store can't be read. */
 function gateOverrunsNow(
   deps: NotificationRouteDeps,
 ): readonly GateOverrunWaiting[] {
@@ -258,9 +195,6 @@ export async function handleNotificationRoutes(
       return true;
     }
     const id = agent.actor.slice("agent:".length);
-    // Issue 828: a question on the agent's screen (its hook says so). It
-    // counts toward the ask limit like any question: the flag is the
-    // agent's own word.
     const dialog = ev === "waiting" && why === "asked" && b?.dialog === true;
     if (ev === "waiting" && why === "asked" && deps.asks) {
       let perHour: number;
@@ -288,10 +222,7 @@ export async function handleNotificationRoutes(
             event: "waiting",
             why: why as WaitingWhy,
             text: str(b?.text),
-            // Issue 327: what the wait saw (a tool, a notice), and the
-            // idle notice that says no dialog is open.
             what: str(b?.what, 80),
-            // Issue 609: which tool use a dialog is for (its input's hash).
             input: inputKeyOf(b?.input),
             idle: b?.idle === true,
             hooked: b?.hooked === true,
@@ -302,18 +233,15 @@ export async function handleNotificationRoutes(
               event: "resumed",
               from:
                 b?.from === "prompt" || b?.from === "session" ? b.from : "tool",
-              // Issue 609: the tool that ran, so its own dialog clears.
               what: str(b?.what, 80),
               input: inputKeyOf(b?.input),
             }
           : {
               event: "finished",
               text: str(b?.text),
-              // Issue 142: the question its turn ended on (the hook's).
               question: str(b?.question),
             },
     );
-    // Issue 1008: the question's bell row, for a withdraw.
     const askId =
       ev === "waiting" && why === "asked" && !routed
         ? deps.store
@@ -326,7 +254,6 @@ export async function handleNotificationRoutes(
                 rowWhy(n) === "asked",
             )?.id
         : undefined;
-    // Issue 101: the question went to the project's lead (its name).
     sendJson(res, {
       ok: true,
       ...(routed ? { lead: deps.attention.nameOf(routed.lead) } : {}),
@@ -360,7 +287,6 @@ export async function handleNotificationRoutes(
           (n.kind === "waiting" || n.kind === "finished") &&
           n.subject.startsWith("agent:"),
       );
-    // Issue 1058: a question routed to the lead is its "asked the lead" row.
     const isAsk = (n: NonNullable<typeof row>) =>
       n.kind === "waiting"
         ? rowWhy(n) === "asked"
@@ -513,14 +439,14 @@ export async function handleNotificationRoutes(
       try {
         done = deps.doneAgents?.(personKey(req)) ?? [];
       } catch {
-        /* the bell is best effort: no Done section this time */
+        /* empty */
       }
     let seenDone: DoneAgent[] = [];
     if (!prefs.finishedChosenOff)
       try {
         seenDone = deps.seenDone?.(personKey(req)) ?? [];
       } catch {
-        /* best effort: no seen rows this time */
+        /* empty */
       }
     const inDone = new Set(
       [...done, ...seenDone].map((d) => agentSubject(d.agent)),
@@ -536,8 +462,6 @@ export async function handleNotificationRoutes(
       unread: v.unread,
       done: mine(done),
       seenDone: mine(seenDone),
-      // Issue 746: a held write waiting for the person's Allow first,
-      // then (issue 327) each agent waiting, what on, since when.
       waiting: [
         ...heldWaiting(heldNow(deps)),
         ...gateOverrunsNow(deps),
@@ -552,7 +476,6 @@ export async function handleNotificationRoutes(
         }),
       ],
       groups: groupNotifications(v.recent),
-      // ATTN-5 (den#142): updates, collapsed; never in the badge.
       updates: {
         count: v.updates.length,
         unread: v.updates.filter((n) => !n.read).length,
@@ -680,8 +603,6 @@ export async function handleNotificationRoutes(
       for (const a of agents)
         deps.seen.markSeen({ subject: agentSubject(a), person });
     }
-    // ATTN-5 (den#142): opening an agent clears its updates (they leave
-    // the list, and its count drops); what needs you stays until answered.
     const opened = new Set(agents.map((a) => `agent:${a}`));
     if (opened.size)
       deps.store.remove((n) => opened.has(n.subject) && !needsYou(n.kind));
@@ -717,7 +638,6 @@ export async function handleNotificationRoutes(
     refuse(res, 400, "bad_which", "id, subject, scope, or all: true.");
     return true;
   }
-  // Bell v6: Mark all read marks what is shown (kinds off stay unread).
   const peek =
     pathname === "/api/notifications/read" &&
     b.seen === true &&
@@ -726,7 +646,6 @@ export async function handleNotificationRoutes(
       ? which.subject
       : null;
   if (peek) deps.seen?.markSeen({ subject: peek, person: personKey(req) });
-  // Issue 1339: one view build, one write for the whole set.
   const prefs = (deps.prefs ?? bellPrefs)(null);
   const markShown = (keep: (x: { subject: string }) => boolean) => {
     const v = bellView(deps.store.list(), prefs);
@@ -737,7 +656,7 @@ export async function handleNotificationRoutes(
     );
   };
   const n = peek
-    ? // A peek marks only what the bell showed for the agent.
+    ?
       markShown((x) => x.subject === peek)
     : pathname === "/api/notifications/read" && "all" in which
       ? markShown(() => true)
@@ -747,7 +666,6 @@ export async function handleNotificationRoutes(
   sendJson(res, {
     ok: true,
     changed: n,
-    // The badge's number: what is shown.
     unread: bellView(deps.store.list(), prefs).unread,
   });
   return true;

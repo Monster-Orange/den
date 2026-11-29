@@ -1,12 +1,3 @@
-/**
- * Issue 455, after 0.4.68 (a live check against the approved mock v3):
- *
- * - The Edge page's sub line said "· running" above a card that says Den's
- *   proxy isn't running. The sub line follows the same state as the card:
- *   /api/edge/address's answer, once it is known.
- * - When nothing answers at Den's address, the Edge page says so the way
- *   the command line does: "Not reachable yet: nothing answers at …".
- */
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -99,7 +90,6 @@ describe("the Edge page's sub line follows the card's state", () => {
       "utf-8",
     );
     const script = html.slice(html.indexOf('<script type="module">'));
-    // One fetch of /api/edge/address feeds both: the card's state.
     expect(script).toMatch(/mountEdge\([\s\S]*?card[\s\S]*?\)/);
     expect(script).toMatch(/mountAddressCard\([\s\S]*?onState/);
   });

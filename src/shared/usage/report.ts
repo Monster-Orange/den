@@ -1,26 +1,3 @@
-/**
- * The usage report (den#6, ported from the agent-usage report): per agent,
- * its tokens and its outcome, joined on the agent record's resumeToken; and
- * per week, the numbers to move, diffed against the last report.
- *
- * An agent session is "attributed" when its transcripts were found and
- * counted (tokens) and its outcome is known (at least its wall-clock). The
- * share of attributed sessions is the scorecard metric: before this, no
- * agent's tokens or outcome were joined to it (~0).
- *
- * Session rotation (den#4) adds, per agent, its compactions (this
- * conversation's) and its rotations (how many times Den relaunched it from
- * a handoff); and per week, two numbers to move:
- *   - long_session_context_k: the highest average context per call (input,
- *     cache reads and cache writes, over calls) of any main session in the
- *     window, in thousands of tokens;
- *   - never_ending_reread_pct: the share of context re-reads (cache reads)
- *     that came from never-ending sessions: main sessions that compacted
- *     more often than the rotation limit (agents.rotate.after_compactions,
- *     default 3).
- *
- * Everything is read and written on this machine; nothing is sent.
- */
 import type {
   AgentOutcome,
   AgentRecord,
@@ -34,20 +11,15 @@ export interface AgentUsageRow {
   workspace: string;
   persona: string;
   runtime: string;
-  /** No source reads its runtime, or it has no resume token. */
   why?: string;
-  /** How many transcripts were found (its own and its subagents'). */
   transcripts: number;
   usage?: AgentUsage;
   outcome?: AgentOutcome;
   attributed: boolean;
-  /** Its current conversation's compactions (den#4), when counted. */
   compactions?: number;
-  /** How many times Den relaunched it from a handoff (den#4). */
   rotations: number;
 }
 
-/** The sum of transcripts' counts, as the record keeps them. */
 export function sumUsage(stats: readonly TranscriptStats[]): AgentUsage {
   const u: AgentUsage = {
     calls: 0,
@@ -68,7 +40,6 @@ export function sumUsage(stats: readonly TranscriptStats[]): AgentUsage {
   return u;
 }
 
-/** An agent's outcome from its transcripts and its record. */
 export function outcomeOf(
   rec: AgentRecord,
   stats: readonly TranscriptStats[],
@@ -94,7 +65,6 @@ export function outcomeOf(
   }
   const pr = [...all].reverse().find((s) => s.prOpened)?.prOpened;
   if (pr) out.prOpened = pr;
-  // The last test run: of the transcript that ended last and ran tests.
   const tested = all
     .filter((s) => s.testsGreen !== undefined)
     .sort((a, b) => (a.last ?? 0) - (b.last ?? 0));
@@ -102,24 +72,13 @@ export function outcomeOf(
   return out;
 }
 
-/**
- * What a pull request check answers: its state ("MERGED"), and its number
- * when gh gave one (a bare `gh pr merge` is the branch's PR: the number is
- * how it is kept).
- */
 export type PrStateAnswer = string | { state: string; number?: number };
 
-/** Checks one pull request's state (gh pr view), in the agent's folder. */
 export type PrStateCheck = (
   ref: string,
   o: { repo?: string; cwd: string },
 ) => Promise<PrStateAnswer | undefined>;
 
-/**
- * Whether one of the transcripts' `gh pr merge` claims is a pull request
- * gh says is MERGED. A bare `gh pr merge` (the branch's PR) is checked by
- * the PR the agent opened, else in its folder.
- */
 async function mergeVerified(
   rec: AgentRecord,
   stats: readonly TranscriptStats[],
@@ -140,31 +99,21 @@ async function mergeVerified(
       });
       const state = typeof st === "string" ? st : st?.state;
       if (state?.trim().toUpperCase() !== "MERGED") continue;
-      // Kept by its ref, or by the number gh gave; never by "".
       const n = typeof st === "object" ? st.number : undefined;
       const key = ref || (Number.isInteger(n) && n! > 0 ? String(n) : "");
       if (key) return key;
     } catch {
-      // Not checked: not marked.
+      /* empty */
     }
   }
   return undefined;
 }
 
-/**
- * Each record's usage and outcome, from its runtime's transcripts (by its
- * resumeToken). `source` picks the reader (default: the one for its runtime).
- */
 export async function agentUsage(
   records: readonly AgentRecord[],
   opts: {
     env?: NodeJS.ProcessEnv;
     source?: (runtime: string) => UsageSource | undefined;
-    /**
-     * A pull request's state (`gh pr view <ref> --json number,state`), run in the
-     * agent's folder: "MERGED" marks the outcome merged. Without it, or on
-     * any error, nothing is marked: a merge is never taken from text.
-     */
     prState?: PrStateCheck;
   } = {},
 ): Promise<AgentUsageRow[]> {
@@ -210,7 +159,6 @@ export async function agentUsage(
     }
     const usage = sumUsage(stats);
     const outcome = outcomeOf(rec, stats);
-    // Confirmed once, kept: GitHub is not asked again.
     const confirmed =
       rec.outcome?.prMerged && rec.outcome.prMergeConfirmed
         ? rec.outcome.prMergeConfirmed
@@ -231,7 +179,6 @@ export async function agentUsage(
   return rows;
 }
 
-/** The share of agent sessions attributed, in percent (0 with none). */
 export function attributedPct(rows: readonly AgentUsageRow[]): number {
   if (!rows.length) return 0;
   return Math.round(
@@ -239,7 +186,6 @@ export function attributedPct(rows: readonly AgentUsageRow[]): number {
   );
 }
 
-/** The week's numbers (lower is better for all but calls, output, prompts). */
 export interface UsageMetrics {
   calls: number;
   cache_read_B: number;
@@ -254,23 +200,17 @@ export interface UsageMetrics {
   prompts: number;
   correction_pct: number;
   subagent_opus_pct: number;
-  /** den#6: the share of agent sessions with attributed tokens and outcome. */
   attributed_pct?: number;
-  /** den#4: the highest average context per call of a main session (k tokens). */
   long_session_context_k: number;
-  /** den#4: the share of cache reads from never-ending main sessions. */
   never_ending_reread_pct: number;
-  /** den#4: relaunches from a handoff, over the agents listed. */
   rotations?: number;
 }
 
-/** A main session's average context per call, in tokens. */
 export function contextPerCall(s: TranscriptStats): number {
   const t = s.tokens.input + s.tokens.cacheRead + s.tokens.cacheWrite;
   return s.calls ? t / s.calls : 0;
 }
 
-/** Never-ending: a main session that compacted more often than the limit. */
 export function isNeverEnding(s: TranscriptStats, after: number): boolean {
   return !s.subagent && s.compactions > after;
 }
@@ -283,7 +223,6 @@ const round = (n: number, d = 0) => {
 export function weeklyMetrics(
   stats: readonly TranscriptStats[],
   agents?: readonly AgentUsageRow[],
-  /** The rotation limit (agents.rotate.after_compactions, default 3). */
   after = 3,
 ): UsageMetrics {
   const sum = (
@@ -324,7 +263,6 @@ export function weeklyMetrics(
     top15_share_pct: round(
       (100 * sum(top15, (s) => s.tokens.cacheRead)) / Math.max(1, reads),
     ),
-    // The usual price ratios: a cache read a tenth of input, a write 1.25x, output 5x.
     reread_share_pct: round(
       (100 * reads * 0.1) / Math.max(1, reads * 0.1 + writes * 1.25 + out * 5),
     ),
@@ -357,11 +295,9 @@ export function weeklyMetrics(
   return m;
 }
 
-/** Higher is better for these; context only for calls, output and prompts. */
 const BETTER_HIGH = new Set(["attributed_pct"]);
 const CONTEXT = new Set(["calls", "output_M", "prompts", "rotations"]);
 
-/** The report as markdown: this week, last week, and the change. */
 export function renderReport(
   m: UsageMetrics,
   date: string,

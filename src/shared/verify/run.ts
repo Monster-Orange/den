@@ -1,19 +1,3 @@
-/**
- * Issue 208: running a plan (VERIFY-SPEC section 5), in its order.
- *
- *   - built-in smoke sends GET to each of the repo's health URLs for the
- *     environment: up when it answers below 400
- *   - a `cmd` module runs its command in its repo, with DEN_ENV,
- *     DEN_RUN_ID and DEN_RESULTS_DIR; exit 0 passes
- *   - a layer whose smoke failed blocks the rest of that layer ("blocked
- *     by smoke"); a layer that depends on one that failed is blocked by
- *     it ("blocked by api"). Blocked is never a pass
- *
- * The verdict and exit code (the one table): passed 0, failed 1 (any
- * module failed, errored or was blocked), nothing ran 3. A plan with
- * nothing to run runs nothing, writes nothing, and hands back the latest
- * answer, so a page keeps showing it.
- */
 import { spawn } from "child_process";
 import * as fs from "fs";
 import * as path from "path";
@@ -51,13 +35,10 @@ export interface ModuleRun {
   kind: string;
   mark: string;
   state: ModuleState;
-  /** Blocked: "smoke" (its layer's), or the layer it depends on. */
   blockedBy?: string;
   exitCode?: number | null;
-  /** The first failure, in one line. */
   message?: string;
   ms: number;
-  /** Issue 214: on a read-only run, every request smoke sent or the guard blocked. */
   requests?: RequestLog[];
 }
 
@@ -71,7 +52,6 @@ export interface RunResult {
   exitCode: number;
   reason?: VerifyPlan["reason"];
   modules: ModuleRun[];
-  /** Each module's latest result on this environment, after this run. */
   latest: Record<string, LatestResult>;
 }
 
@@ -88,27 +68,20 @@ export interface RunDeps {
     m: VerifyModule,
     ctx: CmdContext,
   ) => Promise<{ exitCode: number | null; lines?: string[] }>;
-  /** GET `url` (or `method`): its HTTP status (it throws when nothing answers). */
   probe: (url: string, method?: string) => Promise<number>;
-  /** Issue 214: the method rule for a read-only run (production); every request goes through it. */
   methods?: MethodRules;
-  /** Built-in smoke's method: GET. A seam for the guard's tests only. */
   smokeMethod?: string;
   runId?: () => string;
   now?: () => Date;
-  /** Issue 209: who started the run and who allowed it, for its record. */
   by?: { startedBy?: RunActor; allowedBy?: RunActor };
-  /** Issue 214: the schedule this run is for. */
   schedule?: string;
 }
 
-/** The verdict of a set of module states (VERIFY-SPEC section 5). */
 export function verdictOf(states: readonly ModuleState[]): Verdict {
   if (states.some((s) => s !== "passed")) return "failed";
   return states.length ? "passed" : "nothing ran";
 }
 
-/** Each layer's dependencies, direct or through others. */
 function dependsOn(layers: Record<string, string[]>, l: string): string[] {
   const out: string[] = [];
   const walk = (x: string) => {
@@ -227,7 +200,6 @@ export async function runPlan(
     let r: Omit<ModuleRun, keyof typeof row | "ms">;
     if (blocker) r = { state: "blocked", blockedBy: blocker };
     else if (m.adapter === "smoke") {
-      // Issue 214: a read-only run's requests go through the guard, logged.
       const rules =
         d.methods ?? (plan.readOnly ? methodRules(undefined, plan.env) : null);
       if (rules) {
@@ -314,10 +286,8 @@ export async function runPlan(
   );
 }
 
-/** The last lines a command's output keeps for its result. */
 const KEEP_LINES = 20;
 
-/** Runs a `cmd` module's command in its repo (DEN_* in its environment). */
 export function spawnCmd(
   m: VerifyModule,
   ctx: CmdContext,
@@ -349,7 +319,6 @@ export function spawnCmd(
   });
 }
 
-/** GET a health URL: its status (redirects are answers, not followed). */
 export async function httpProbe(url: string, method = "GET"): Promise<number> {
   const res = await fetch(url, { method, redirect: "manual" });
   await res.body?.cancel();

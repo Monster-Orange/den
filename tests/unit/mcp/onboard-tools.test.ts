@@ -1,11 +1,3 @@
-/**
- * ON-3's MCP read tools: onboard_status, repos_detect and manifest_draft.
- * Each is a read (always registered, never gated by mcp.actions) and a thin
- * call to its /api/onboard/* route; the API client reaches those routes by
- * GET only. A scoped (workspace) server can't scan folders, and drafts only
- * inside its workspace's repos, as manifest_validate does. The API is a fake
- * that records what was asked of it.
- */
 import { describe, expect, it } from "@jest/globals";
 import {
   READ_TOOL_NAMES,
@@ -172,7 +164,6 @@ describe("repos_detect", () => {
     expect(r.isError).toBe(true);
     expect(r.text).toMatch(/scoped to project "north"/);
     expect(calls.map((c) => c.path)).not.toContain("/api/onboard/repos");
-    // The attempt lands in the activity trail.
     expect(
       calls.some((c) => c.path === "/api/activity" && c.method === "POST"),
     ).toBe(true);

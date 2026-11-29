@@ -1,20 +1,3 @@
-/**
- * D67: approving from another computer, all in browsers. No terminal, no
- * command, no ssh.
- *
- *  - A browser that isn't signed in (through the edge, a browser Den
- *    can't place) shows a code. A browser signed in to Den (here on the
- *    Den machine) asks "Allow this computer?" with the same code. Allow
- *    there signs the first one in by itself.
- *  - A held write waits. A signed-in browser without the approval key sees
- *    the banner with a Sign in button, not a command. Sign in shows the
- *    signed-out page with a code, even though it has a session. Allowed
- *    from the other browser, it comes back to the page it was on, and the
- *    approval dialog opens there. Allow runs the write.
- *
- * Real chromium; DEN_SKIP_BROWSER_TESTS=1 skips it. No code or key is
- * printed.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { type ChildProcess } from "child_process";
 import * as fs from "fs";
@@ -62,7 +45,6 @@ beforeAll(async () => {
       "",
     ].join("\n"),
   );
-  // Sign in with GitHub off: the code is the only way in.
   fs.writeFileSync(
     path.join(root, "config", "local", "user.yml"),
     'web:\n  github_client_id: ""\n',
@@ -112,9 +94,7 @@ async function open(): Promise<Page> {
   return p;
 }
 
-/** What an MCP tool with no agent token does: ask the server to hold a write. */
 async function ask(action: string, args: unknown): Promise<string> {
-  // The CLI's credential, as the MCP server sends it (mcp/api.ts).
   const r = await fetch(`${local()}/api/approvals`, {
     method: "POST",
     headers: {
@@ -136,10 +116,6 @@ const workspaces = async () =>
     ).workspaces ?? {},
   );
 
-/**
- * Issue 819: the other browser's pop-up never shows the code; the person
- * types it there (as read off the new computer's screen), then Allows it.
- */
 async function typeCodeIn(a: Page, code: string): Promise<void> {
   await a.waitForSelector("#den-pair-dlg[open]", { timeout: 15_000 });
   expect(await a.textContent("#den-pair-dlg")).not.toContain(code);
@@ -159,9 +135,7 @@ async function allowFrom(a: Page, code: string): Promise<void> {
   );
 }
 
-/** The signed-out page's code: the browser way first, commands folded. */
 async function codeOn(b: Page): Promise<string> {
-  // Issue 1333: the page asks for a code only on its button.
 
   await b.waitForSelector("#den-pair-start, #den-pair-code");
 
@@ -175,16 +149,13 @@ async function codeOn(b: Page): Promise<string> {
 describe("D67: approve from another computer, in browsers only", () => {
   it("a signed-in browser allows the other one in, then its held write", async () => {
     if (skip()) return;
-    // A: signed in on the Den machine.
     const a = await open();
-    // Issue 819: first run, then approved by a signed-in browser.
     await signInPage(a, stateDir, local());
     await a.waitForFunction(
       () => localStorage.getItem("den.approveKey")?.length === 43,
     );
     await a.goto(`${local()}/`);
 
-    // B: another computer, not signed in.
     const b = await open();
     const r = await b.goto(`${edge()}/settings`);
     expect(r?.status()).toBe(401);
@@ -196,11 +167,6 @@ describe("D67: approve from another computer, in browsers only", () => {
       () => localStorage.getItem("den.approveKey")?.length === 43,
     );
 
-    // B loses its approval key (another tab, cleared storage): signed in,
-    // but it can't see what waits.
-    // (Navigated first: the landing page may still be settling.)
-    // CI, dev.3: the landing page's own move to /settings can interrupt
-    // this one; go again once it has.
     for (let i = 0; ; i++) {
       try {
         await b.goto(`${edge()}/logs?tab=access#top`);
@@ -214,7 +180,6 @@ describe("D67: approve from another computer, in browsers only", () => {
     await b.evaluate(() => localStorage.removeItem("den.approveKey"));
     await b.reload();
     const id = await ask("workspace_create", { name: "far" });
-    // A shows the approval too; Later there, as if no one is at it.
     await a.waitForSelector("#den-ap-dlg[open]", { timeout: 15_000 });
     await a.click("#den-ap-later");
 
@@ -222,7 +187,6 @@ describe("D67: approve from another computer, in browsers only", () => {
     await b.waitForSelector(banner, { timeout: 15_000 });
     const says = (await b.textContent(banner)) ?? "";
     expect(says).toMatch(/sign in on this browser/i);
-    // No command to run anywhere.
     expect(says).not.toMatch(/web login|web approve|\bden\b /);
     await b.click(`${banner} button`);
     await b.waitForURL(/\/signin\?again=1/, { timeout: 15_000 });
@@ -255,7 +219,6 @@ describe("D67: approve from another computer, in browsers only", () => {
   it("#320: Allow on a code that has ended does nothing and says so; no new session", async () => {
     if (skip()) return;
     const a = await open();
-    // Issue 819: first run, then approved by a signed-in browser.
     await signInPage(a, stateDir, local());
     await a.waitForFunction(
       () => localStorage.getItem("den.approveKey")?.length === 43,
@@ -265,8 +228,6 @@ describe("D67: approve from another computer, in browsers only", () => {
     expect((await b.goto(`${edge()}/settings`))?.status()).toBe(401);
     const code = await codeOn(b);
     await typeCodeIn(a, code);
-    // Another tab of A asks the server; A's own list stays as it was (as
-    // between two polls) while B's page goes.
     const q = await a.context().newPage();
     await q.goto(`${local()}/api/session`);
     const getJson = <T>(url: string) =>
@@ -308,7 +269,6 @@ describe("D67: approve from another computer, in browsers only", () => {
   it("0.4.71: a browser on this machine with no session: one line and Sign in; its code's Allow says it is this computer, via localhost", async () => {
     if (skip()) return;
     const a = await open();
-    // Issue 819: first run, then approved by a signed-in browser.
     await signInPage(a, stateDir, local());
     await a.waitForFunction(
       () => localStorage.getItem("den.approveKey")?.length === 43,
@@ -322,7 +282,6 @@ describe("D67: approve from another computer, in browsers only", () => {
     expect(await line.textContent()).toContain("Sign in to make changes here.");
     await line.getByRole("button", { name: "Sign in" }).click();
     await b.waitForURL(/\/signin\?next=/);
-    // Worded for this machine; the code first, `web up` last, folded.
     expect(await b.textContent("#den-signin-where")).toContain(
       "runs on this computer",
     );

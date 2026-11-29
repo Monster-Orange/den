@@ -1,7 +1,3 @@
-/**
- * OpenAPI Schema Validator
- * Validates API responses against OpenAPI schemas
- */
 
 import Ajv from "ajv";
 import addFormats from "ajv-formats";
@@ -22,18 +18,13 @@ export class OpenAPIValidator {
     addFormats(this.ajv);
   }
 
-  /**
-   * Load OpenAPI spec from file
-   */
   async loadSpec(specPath: string): Promise<void> {
-    // read-only schema load from Den's own files, so worker cwd is irrelevant
     const fullPath = resolve(enginePath("src/pillars/api/schemas"), specPath);
 
     try {
       const content = await readFile(fullPath, "utf-8");
       const spec = JSON.parse(content);
 
-      // Extract schemas from OpenAPI spec
       if (spec.components && spec.components.schemas) {
         for (const [name, schema] of Object.entries(spec.components.schemas)) {
           this.schemas.set(name, schema as object);
@@ -47,9 +38,6 @@ export class OpenAPIValidator {
     }
   }
 
-  /**
-   * Validate response data against a schema
-   */
   validate(
     schemaName: string,
     data: unknown,
@@ -79,9 +67,6 @@ export class OpenAPIValidator {
     return { valid: true, errors: [] };
   }
 
-  /**
-   * Validate and throw if invalid
-   */
   validateOrThrow(schemaName: string, data: unknown): void {
     const result = this.validate(schemaName, data);
 
@@ -92,20 +77,13 @@ export class OpenAPIValidator {
     }
   }
 
-  /**
-   * Get list of available schemas
-   */
   getAvailableSchemas(): string[] {
     return Array.from(this.schemas.keys());
   }
 
-  /**
-   * Check if schema exists
-   */
   hasSchema(schemaName: string): boolean {
     return this.schemas.has(schemaName);
   }
 }
 
-// Export singleton instance
 export const openApiValidator = new OpenAPIValidator();

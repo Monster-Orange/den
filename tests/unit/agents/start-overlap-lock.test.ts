@@ -1,11 +1,3 @@
-/**
- * Review M1 (0.4.46): two starts of one agent at once (two Start fresh
- * clicks, or one beside a relaunch) never both run. One starts it; the
- * other, waiting its turn, finds it running and is refused. The running
- * agent keeps its Den token.
- *
- * A real host on a temp socket, a scripted PTY. Invented names only.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import {
   actorTokenOf,
@@ -41,7 +33,6 @@ describe("two starts of one agent at once", () => {
     );
     expect([ok.length, no.length]).toEqual([1, 1]);
     expect(String(no[0].reason?.message)).toMatch(/running/);
-    // Two sessions in all: the first (exited) and the one that runs.
     expect(r.made).toHaveLength(2);
     const token = actorTokenOf(r.made[1].opts.env);
     expect(token).toBeTruthy();

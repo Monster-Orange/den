@@ -1,21 +1,3 @@
-/**
- * den#171: Edge, Tests, Release, Logs, Environments and Services read in
- * the page's language. The pseudo-locale lint (i18n-pages.browser.test.ts)
- * needs a browser and sees only what the demo draws; this reads each
- * page's source instead, so a literal on a path the demo never takes (an
- * error line, an empty state) fails here too.
- *
- * What counts as a word people read:
- *   - the page's static markup (outside <head>, <script> and <style>): a
- *     text node not under data-t, and a title, aria-label, placeholder or
- *     alt not named in data-t-attr;
- *   - in its scripts (read by the TypeScript parser): an HTML fragment's
- *     text and those attributes, and a plain string that reads as prose
- *     (two words, or a capitalised word). A lowercase single word is a
- *     value (a state, a class), not a message.
- * Strings handed to t(), compared, used as keys, or given to the DOM's and
- * the network's own calls are code, not words.
- */
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -25,7 +7,6 @@ import { enCatalog } from "./helpers/en-catalog.js";
 const PUBLIC = path.join(process.cwd(), "src", "ui", "server", "public");
 const read = (f: string) => fs.readFileSync(path.join(PUBLIC, f), "utf-8");
 
-/** Each page, and the modules of its own that draw it. */
 const PAGES: Record<string, string[]> = {
   Edge: ["edge.html", "edge-page.js"],
   Tests: ["index.html", "perf-report.js"],
@@ -33,19 +14,12 @@ const PAGES: Record<string, string[]> = {
   Logs: ["logs.html"],
   Environments: ["environments.html", "view-scope.js"],
   Services: ["services.html", "svc-panel.js"],
-  // Issue 806: Projects' Add Service dialog.
   "Add Service": ["add-service.js"],
 };
 
-/**
- * Shown by their own names in every language: tools and formats, units,
- * keys on the keyboard, and the names the build fills in. Taken out before
- * the words are looked for.
- */
 const NAMES = [
   "__DEN_CLI__",
   "__DEN_TITLE__",
-  // Tools, formats and protocols.
   "Den",
   "git",
   "npm",
@@ -66,12 +40,10 @@ const NAMES = [
   "API",
   "ID",
   "OK",
-  // Units.
   "ms",
   "KB",
   "MB",
   "GB",
-  // Keys.
   "Enter",
   "Esc",
   "Shift",
@@ -80,7 +52,6 @@ const NAMES = [
   "Cmd",
 ];
 
-/** Calls whose string arguments are code: lookups, selectors, events, I/O. */
 const CODE_CALLS = new Set([
   "t",
   "tr",
@@ -150,14 +121,11 @@ const CODE_CALLS = new Set([
   "localeCompare",
   "Event",
   "CustomEvent",
-  // The native dialogs on Projects and Services are their own item
-  // (den#133): they become the shell's own dialogs there.
   "confirm",
   "prompt",
   "alert",
 ]);
 
-/** Properties a person reads: any word assigned to one is a message. */
 const SHOWN_PROPS = new Set([
   "textContent",
   "title",
@@ -165,7 +133,6 @@ const SHOWN_PROPS = new Set([
   "innerText",
 ]);
 
-/** Properties whose strings are code: classes, ids, links, styles. */
 const CODE_PROPS = new Set([
   "className",
   "id",
@@ -177,7 +144,6 @@ const CODE_PROPS = new Set([
   "method",
 ]);
 
-/** A text with names, placeholders, paths, URLs and code taken out. */
 function bare(s: string): string {
   let r = s
     .replace(/&[a-z]+;|&#\d+;/g, " ")
@@ -193,30 +159,19 @@ const words = (s: string) => /[A-Za-z]{2,}/.test(bare(s));
 const prose = (s: string) => {
   const b = bare(s).trim();
   if (!/[A-Za-z]{2,}/.test(b)) return false;
-  // CSS, selectors and identifiers.
   if (/[{};]|^[.#[:@]|^--\w|^[\w-]+\(|=>|^[\w.-]+=/.test(b)) return false;
-  // A media query: "(max-width: 639px)".
   if (/^\([\w-]+:/.test(b)) return false;
-  // A class list: lowercase names, one with a hyphen.
   if (/-/.test(b) && b.split(/\s+/).every((w) => /^[a-z0-9_-]*$/.test(w)))
     return false;
   return (
     /[A-Za-z]{2,}[^\s]*\s+[^\s]*[A-Za-z]{2,}/.test(b) ||
-    // "Ports", "✕ Close", "filter…"
     /^[^\w\s]*\s*[A-Z][a-z]/.test(b) ||
     /[A-Za-z]{2,}…$/.test(b)
   );
 };
 
-/** Elements whose text is code or data, not words (as the browser lint). */
 const RAW = /^<(code|kbd|pre|samp)\b|\stranslate="no"/i;
 
-/**
- * The words an HTML fragment shows: text outside tags (not under a RAW
- * element) and the attributes people read. A template's pieces come
- * joined with "{x}" for each `${…}`; one may start inside a tag (its first
- * ">" before any "<").
- */
 function fragmentWords(html: string): string[] {
   const out: string[] = [];
   const lt = html.indexOf("<");
@@ -244,7 +199,6 @@ function fragmentWords(html: string): string[] {
   return out;
 }
 
-/** A tag's title, aria-label, placeholder and alt (none under translate="no"). */
 function attrWords(tag: string, out: string[]): void {
   if (/\stranslate="no"/i.test(tag)) return;
   for (const m of tag.matchAll(
@@ -262,7 +216,6 @@ const calleeName = (e: ts.Expression): string =>
         ? calleeName(e.expression)
         : "";
 
-/** Whether a literal is assigned straight to a property a person reads. */
 function shown(n: ts.Node): boolean {
   let p = n.parent;
   while (
@@ -279,11 +232,9 @@ function shown(n: ts.Node): boolean {
   );
 }
 
-/** Whether a literal sits where strings are code. */
 function isCode(n: ts.Node): boolean {
   let p = n.parent;
   let child: ts.Node = n;
-  // Climb through templates and string-building to the use.
   while (
     p &&
     (ts.isTemplateSpan(p) ||
@@ -327,10 +278,6 @@ function isCode(n: ts.Node): boolean {
   return false;
 }
 
-/**
- * The words a script's literals show; with `first` (the script's first
- * line in its file), each says its line.
- */
 function scriptWords(src: string, file: string, first?: number): string[] {
   const sf = ts.createSourceFile(
     file,
@@ -360,7 +307,6 @@ function scriptWords(src: string, file: string, first?: number): string[] {
       return;
     }
     if (ts.isTemplateExpression(n)) {
-      // Each piece on its own: the page's own fragments split by ${…}.
       const anyTag = [n.head, ...n.templateSpans.map((s) => s.literal)].some(
         (l) => /[<>]/.test(l.text),
       );
@@ -382,10 +328,6 @@ function scriptWords(src: string, file: string, first?: number): string[] {
   return found;
 }
 
-/**
- * The words a page's static markup shows; with `lines`, each says its
- * line. Scripts, styles and comments are blanked line for line.
- */
 function markupWords(html: string, lines = false): string[] {
   const blank = (m: string) => m.replace(/[^\n]/g, " ");
   const from = html.search(/<body[\s>]/);
@@ -423,7 +365,6 @@ function markupWords(html: string, lines = false): string[] {
   return found;
 }
 
-/** Every English literal a page's sources show. */
 function literals(file: string): string[] {
   const src = read(file);
   if (file.endsWith(".js")) return scriptWords(src, file, 1);
@@ -439,8 +380,6 @@ function literals(file: string): string[] {
 }
 
 describe("den#171: no English literal on these pages", () => {
-  // i18n.test.ts holds every key the .js modules look up to en; the pages'
-  // inline scripts and data-t keys are held here.
   it("every key these pages look up is in en", () => {
     const en = enCatalog();
     const keys = new Set<string>();

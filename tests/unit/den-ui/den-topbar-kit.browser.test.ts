@@ -1,29 +1,3 @@
-/**
- * Issue 95 (den-ui 0.7.0): every element in Den's top bar is the kit's
- * markup, in the kit's order. Den draws none of the bar itself: it gives
- * the kit words, values and callbacks, and puts its own markup only in
- * the kit's slots.
- *
- * How: before Den's shell.js runs, the kit's classic script
- * (window.DenUIShell) is wrapped, so every piece the kit draws is recorded
- * as it leaves the kit. Then, on Den's real page:
- *
- * 1. Each slot Den gave shellHtml is made of the kit's own output only:
- *    `start` is exactly the kit's scope crumbs and search field; `bell` is
- *    exactly the kit's bell; `account` is the kit's ◐ ▾ in one plain
- *    container (#den-user). Only `end` holds Den's own chips (status, Runs,
- *    the admin-password ask): host content, in the kit's slot for it.
- * 2. The live bar is the kit's bar: drawn again by the kit from the same
- *    model, its element tree (tags, ids, classes) is the live one's, in
- *    the same order, except inside the end slot (Den's chips), the brand
- *    mark (Den's theme draws its mark into the kit's slot) and the kit's
- *    update-waiting pill (shown only while the server is out of date).
- *
- * Kept red-first: Den drawing one piece of its old crumb markup itself
- * fails check 1.
- *
- * DEN_PW_WS: Den's own Playwright server. DEN_SKIP_BROWSER_TESTS=1 skips.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import type { Browser, Page } from "playwright";
 import { signInPage } from "../server/helpers/signed-in.js";
@@ -55,7 +29,6 @@ afterAll(async () => {
   await closeBrowserSuite({ browsers: Object.values(browsers), servers: [s] });
 }, 90_000);
 
-/** The kit's pieces of the bar, recorded as the kit draws them. */
 const PIECES = [
   "scopeHtml",
   "scopeCrumbHtml",
@@ -64,7 +37,6 @@ const PIECES = [
   "appearanceButtonHtml",
 ];
 
-/** Wraps window.DenUIShell as the kit's classic script sets it. */
 function spy(pieces: string[]): void {
   type Fn = (...a: unknown[]) => unknown;
   const w = window as unknown as {
@@ -106,7 +78,6 @@ async function open(b: Browser): Promise<Page> {
   await p.waitForFunction(() => "denShell" in window, undefined, {
     timeout: 20_000,
   });
-  // The org and project crumbs are filled in (header.js), the bell wired.
   await p
     .waitForFunction(
       () =>
@@ -119,7 +90,6 @@ async function open(b: Browser): Promise<Page> {
   return p;
 }
 
-/** Check 1: what Den put in each slot, against what the kit drew. */
 const slotCheck = (p: Page) =>
   p.evaluate(() => {
     const w = window as unknown as {
@@ -130,7 +100,6 @@ const slotCheck = (p: Page) =>
       w.__kit.filter((k) => k.fn === fn).map((k) => k.out);
     const slots = w.__shellModel?.slots ?? {};
     const problems: string[] = [];
-    // start: the kit's crumbs, then the kit's search, and nothing else.
     const starts = outs("scopeHtml").flatMap((sc) =>
       outs("searchHtml").map((se) => sc + se),
     );
@@ -151,19 +120,16 @@ const slotCheck = (p: Page) =>
     return problems;
   });
 
-/** Check 2: the live bar's tree against the kit drawing the same model. */
 const treeCheck = (p: Page) =>
   p.evaluate(() => {
     const w = window as unknown as {
       __shellModel: Record<string, unknown>;
       DenUIShell: { topBarHtml: (m: unknown) => string };
     };
-    // Where Den's own content is allowed, and the kit's state-only pill.
     const own = (el: Element) => el.id === "den-mark" || el.id === "stale-pill";
     const endIds = new Set(["den-status", "den-runs", "den-lock"]);
     const sig = (el: Element, path: string, out: string[]) => {
       if (el.id === "stale-pill") return;
-      // The mark's look is the theme's: its tag and id only.
       const cls =
         el.id === "den-mark" ? "" : [...el.classList].sort().join(".");
       const here = `${path}/${el.tagName.toLowerCase()}${el.id ? "#" + el.id : ""}${cls ? "." + cls : ""}`;
@@ -249,14 +215,12 @@ for (const name of BROWSERS)
       try {
         const { live, kit } = await treeCheck(p);
         expect(live).toEqual(kit);
-        // The kit's order, top level and the right group.
         const tops = live.filter((x) => x.split("/").length === 3);
         expect(tops.map((x) => x.replace(/^\/header[^/]*\//, ""))).toEqual([
           "div.den-left",
           "button#den-search.den-search",
           "div.den-chips",
         ]);
-        // The left part (issue 303): ☰, the brand, the crumbs.
         const left = live
           .filter((x) => /\/div\.den-left\/[^/]+$/.test(x))
           .map((x) => x.split("/").pop());
@@ -275,7 +239,6 @@ for (const name of BROWSERS)
           "button#version-pill.den-ib.v-pill",
           "span#den-user.den-user",
         ]);
-        // The host's chips, in the kit's group for them.
         expect(
           live
             .filter((x) => /\/div\.den-end\/[^/]+$/.test(x))

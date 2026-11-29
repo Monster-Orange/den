@@ -1,9 +1,3 @@
-/**
- * Issue 95: pinNavFonts as another product runs it. The packed kit,
- * installed by its name in a folder of its own, imported as a plain ES
- * module (no __dirname, no test runner): it finds its own font files
- * beside itself and serves one, with no guess from the working folder.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { execFileSync } from "child_process";
 import * as fs from "fs";
@@ -51,7 +45,6 @@ await routes[0]({
 console.log(JSON.stringify({ type: got.contentType, bytes: got.body.length }));
 `;
 
-/** Runs SCRIPT as app/run.mjs (it imports the kit by name) from `cwd`. */
 function run(cwd: string): string {
   const file = path.join(tmp, "app", "run.mjs");
   fs.writeFileSync(file, SCRIPT);

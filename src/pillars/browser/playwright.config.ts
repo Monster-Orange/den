@@ -1,15 +1,3 @@
-/**
- * Playwright Configuration for Staged Synthetic Tests
- *
- * Runs test files from .synth-run/<repo>/ (staged by pillars/browser/setup.ts).
- *   - chromium             regular tests (no saved auth)
- *   - chromium-admin       admin-named tests (saved admin session)
- *   - chromium-user        user-named tests (saved user session)
- *   - firefox              cross-browser (no saved auth)
- *   - webkit               cross-browser (no saved auth)
- *   - chromium-last        *.last.spec.ts tests, run LAST (via dependencies) —
- *                          for suites that change shared state other tests read
- */
 
 import { defineConfig, devices } from "@playwright/test";
 import type {
@@ -32,7 +20,6 @@ import * as os from "os";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-// Auto-detect: SYNTH_REPO env, or the first directory in .synth-run/
 const repoName = (() => {
   if (process.env.SYNTH_REPO) return process.env.SYNTH_REPO;
   const synthRunDir = distPath(".synth-run");
@@ -41,7 +28,7 @@ const repoName = (() => {
     const dir = entries.find((e) => e.isDirectory());
     if (dir) return dir.name;
   } catch {
-    /* .synth-run doesn't exist yet */
+    /* empty */
   }
   throw new Error(
     "SYNTH_REPO is not set and nothing is staged in .synth-run/ — run the " +
@@ -49,20 +36,16 @@ const repoName = (() => {
   );
 })();
 const env = resolveEnv("local");
-// The distribution root: setup.ts stages .synth-run there; auth lives there.
 const repoRoot = getDistRoot();
 
 const adminAuthPath = resolveAuthPath("admin", env, repoRoot);
 const userAuthPath = resolveAuthPath("user", env, repoRoot);
 const betaAuthPath = resolveAuthPath("beta", env, repoRoot);
 
-// repoRoot-anchored in lockstep with setup.ts (the .synth-run writer).
 const stagingDir = path.resolve(repoRoot, `.synth-run/${repoName}`);
 
-// Specs that must run after every other project (they change shared state).
 const LAST_SPECS = /.*\.last\.spec\.ts$/;
 
-// Inline JSONL Reporter
 class JSONLReporter implements Reporter {
   async onTestEnd(test: TestCase, result: PlaywrightTestResult) {
     try {
@@ -136,7 +119,6 @@ export default defineConfig({
   },
 
   projects: [
-    // Regular tests (no saved auth)
     {
       name: "chromium",
       use: { ...devices["Desktop Chrome"] },
@@ -148,7 +130,6 @@ export default defineConfig({
       ],
     },
 
-    // Admin tests (saved admin session)
     {
       name: "chromium-admin",
       use: {
@@ -158,7 +139,6 @@ export default defineConfig({
       testMatch: /.*admin.*.spec.ts/,
     },
 
-    // User tests (saved user session)
     {
       name: "chromium-user",
       use: {
@@ -168,7 +148,6 @@ export default defineConfig({
       testMatch: /.*user.*\.spec\.ts$/,
     },
 
-    // Beta tests (saved beta session) — restricted-access user
     {
       name: "chromium-beta",
       use: {
@@ -190,7 +169,6 @@ export default defineConfig({
       testIgnore: [LAST_SPECS, /.*beta.*\.spec\.ts$/],
     },
 
-    // *.last.spec.ts — runs AFTER all others complete
     {
       name: "chromium-last",
       use: { ...devices["Desktop Chrome"] },

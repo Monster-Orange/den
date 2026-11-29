@@ -1,8 +1,3 @@
-/**
- * Hardening (issue 362): the server log never holds a sign-in or pairing
- * request's id. Each id route is written with ":id" in its place; other
- * routes are written as they came.
- */
 import { describe, expect, it } from "@jest/globals";
 import { loggedPath } from "../../../src/ui/server/logged-path.js";
 

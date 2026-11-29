@@ -1,18 +1,3 @@
-/**
- * Issue 97: agents run on the Antigravity runtime (Google's Antigravity
- * CLI, `agy`), as a catalog entry beside Codex CLI, Gemini CLI and Grok
- * Build (AG-8a). From Google's docs:
- *
- *   - the binary is `agy`, put at ~/.local/bin/agy by the installer;
- *   - `agy --version` checks it;
- *   - plain `agy` starts the interactive CLI in the current directory;
- *   - Ctrl+J inserts a newline (Shift+Enter in a pane sends it);
- *   - sign-in is a Google account.
- *
- * Its screen is read with herdr's agy rules: a dialog is Blocked, a turn
- * is Working. herdr has no idle rule for it, so an idle screen is left to
- * Den's other signals (unknown, never a guess).
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -68,7 +53,6 @@ describe("the Antigravity entry", () => {
       launch: { argv: ["{bin}"] },
       screenRules: "antigravity",
     });
-    // After the others: the catalog's order is the lists' order.
     expect(BUILTIN_CATALOG.at(-1)!.id).toBe("antigravity");
   });
 

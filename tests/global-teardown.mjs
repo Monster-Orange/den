@@ -1,11 +1,3 @@
-/**
- * Jest global teardown: every test process of this run has finished, so a
- * child server still recorded for it was never stopped (a test killed by a
- * timeout, a failure before its afterAll, --forceExit): stop its group.
- * Then remove global setup's stand-ins (its own temp dir only). Then the
- * home folder (home-strays.cjs): a folder this run left there
- * fails the run, and is removed; ended runs' folders are listed.
- */
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
@@ -35,9 +27,6 @@ export default function globalTeardown() {
         `  rm -rf ${strays.ended.map((p) => JSON.stringify(path.join(home, p))).join(" ")}`,
       ].join("\n") + "\n",
     );
-  // Issue 163: the real-CLI sentinel (tests/sentinel.ts). Any logged call
-  // fails the run, even one whose caller swallowed the exit 99. setup.ts
-  // already failed the test file; the names it recorded are listed here.
   const calls = [];
   const files = [];
   if (stubs) {

@@ -1,12 +1,3 @@
-/**
- * Issue 816: setting up a test install's test person from your own Den.
- * The pieces the server routes are built on, tested alone:
- *  - the announcement a waiting test install writes on this computer
- *    (0600, in a 0700 folder, no secret), and its removal;
- *  - the one-use grant your Den mints at the person's Allow, and how the
- *    test install checks it (MAC, its own id, expiry, spent first, fails
- *    closed). The grant is bound to the install that minted it.
- */
 import { beforeEach, describe, expect, it } from "@jest/globals";
 import { createHmac } from "crypto";
 import * as fs from "fs";
@@ -159,7 +150,6 @@ describe("the grant", () => {
 describe("review: the announcement is untrusted input", () => {
   const own = () => path.join(tmp, "own-den");
   const live = () => listAnnounced(dir, { ownStateDir: own() });
-  /** A test install's state folder as one really looks: 0700, its web.secret. */
   function realState(name: string): string {
     const s = path.join(tmp, name);
     fs.mkdirSync(s, { recursive: true, mode: 0o700 });

@@ -1,18 +1,7 @@
-/**
- * The edge container's owner labels (`den.edge.root`, `den.edge.org`,
- * 0.3.0-dev.40) and its entrypoints' forwarded-header trust (SEC-2a,
- * 0.4.5) came after the golden files: those are older engines' own bytes.
- * Byte comparisons drop exactly these lines and nothing else; the labels and
- * the trust are asserted in render.test.ts.
- */
 const OWNER_LABELS =
   /^ {4}labels:\n {6}den\.edge\.root: [^\n]*\n {6}den\.edge\.org: [^\n]*\n/m;
 const EDGE_TRUST =
   /^ {6}- --entrypoints\.[a-z]+\.forwardedHeaders\.trustedIPs=[^\n]*\n/gm;
-/**
- * #67 (0.4.44): the edge's default upstream idle limit, for routes Den
- * didn't write (Docker labels), also came after the golden files.
- */
 const EDGE_IDLE =
   /^ {6}- --serversTransport\.forwardingTimeouts\.idleConnTimeout=\d+s\n/m;
 
@@ -29,11 +18,6 @@ export function withoutOwnerLabels(compose: string): string {
     .replace(EDGE_IDLE, "");
 }
 
-/**
- * #67 (0.4.42): every generated service names the `den-upstream` servers
- * transport, defined once, after the golden files too. Byte comparisons of
- * the dynamic config drop exactly those lines; render.test.ts asserts them.
- */
 const SERVICE_TRANSPORT = /^ {8}serversTransport: den-upstream\n/gm;
 const TRANSPORTS =
   /^ {2}serversTransports:\n {4}den-upstream:\n {6}forwardingTimeouts:\n {8}idleConnTimeout: \d+s\n/m;

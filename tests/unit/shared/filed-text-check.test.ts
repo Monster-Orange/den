@@ -1,10 +1,3 @@
-/**
- * Issue 1127: text Den's tooling files on GitHub (an issue's title and body,
- * a comment) passes the same org-name check as commits and files, before it
- * is sent. A hit refuses the write and quotes the writer's own phrase,
- * with its field and line, and neutral words to use: never the list.
- * Invented names only.
- */
 import { describe, expect, it } from "@jest/globals";
 import * as path from "path";
 import {

@@ -1,9 +1,3 @@
-/**
- * Issue 1225: after a restart, the bell says how many services came back,
- * and names each one that didn't with its reason, in the person's language
- * (a key and its values; `text` is the English). Nothing to say: no item.
- * Invented names only.
- */
 import { describe, expect, it } from "@jest/globals";
 import {
   RESTORE_NOTE_SUBJECT,

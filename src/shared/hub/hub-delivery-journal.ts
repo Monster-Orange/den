@@ -1,25 +1,18 @@
-/**
- * P0-D4: what happened to each Hub delivery, one JSON line per event, so a
- * gap (a decision Hub said it sent and no agent saw) can be timed from
- * Den's side. Ids, the agent, the kind, the doc's link, held ids and the
- * outcome only: never a body, a name or a token. 0600, capped (the newer
- * half kept). Doctor sums the last 24 h (journalSummary).
- */
 import * as fs from "fs";
 import * as path from "path";
 import { writeFileAtomic } from "../atomic-write.js";
 
 export type JournalOutcome =
-  | "received" // Den took it from Hub (or made it, an inbox item)
-  | "repeat" // Hub sent it again: never typed twice
-  | "refused" // no such agent here
-  | "replaced" // Hub's Try again: the new copy takes its place
-  | "held" // it waits (why: the reason's code)
-  | "typed" // typed into the agent
-  | "done" // the agent's turn ended
-  | "failed" // the agent stopped before it ended
-  | "no-answer" // typed, and its turn never showed as ended
-  | "passed"; // an inbox item passed over (older, or a delivery had it)
+  | "received"
+  | "repeat"
+  | "refused"
+  | "replaced"
+  | "held"
+  | "typed"
+  | "done"
+  | "failed"
+  | "no-answer"
+  | "passed";
 
 export interface JournalEntry {
   at: string;
@@ -30,12 +23,10 @@ export interface JournalEntry {
   version?: number;
   thread?: string;
   url?: string;
-  /** Held write ids Hub's text names. */
   held?: string[];
   why?: string;
 }
 
-/** 1 MB: weeks of deliveries. */
 export const JOURNAL_MAX_BYTES = 1 << 20;
 
 export function appendJournal(
@@ -50,7 +41,7 @@ export function appendJournal(
     try {
       size = fs.statSync(file).size;
     } catch {
-      /* a new file */
+      /* empty */
     }
     const bytes = (t: string) => Buffer.byteLength(t, "utf8");
     const n = bytes(line);
@@ -63,7 +54,7 @@ export function appendJournal(
     } else fs.appendFileSync(file, line, { mode: 0o600 });
     fs.chmodSync(file, 0o600);
   } catch {
-    /* the log's trouble never stops a delivery */
+    /* empty */
   }
 }
 
@@ -73,7 +64,6 @@ export interface JournalSummary {
   file: string;
 }
 
-/** The last `windowMs` (24 h) by outcome; null when there is no file. */
 export function journalSummary(
   file: string,
   now: number,

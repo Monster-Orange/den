@@ -1,24 +1,3 @@
-/**
- * Placement (R13): where each service runs for the env being viewed.
- *
- *   services:
- *     core:
- *       runs: { local: remote, dev: remote }   # per env: local | remote
- *       target: { env: dev, account: AWS, url: https://…/health, expect: 401 }
- *
- * `runs` is "local" (on this machine), "remote" (deployed elsewhere: Den never
- * starts, stops, scans or execs it) or "none" (no runtime Den knows about).
- * When the manifest does not say, for the viewed env:
- *   - local  if the service has commands there (locally: or the repo is a
- *            compose stack);
- *   - remote if it has an HTTP health URL there and no commands;
- *   - none   otherwise.
- *
- * `target` is set only for a remote service. The manifest's target applies
- * when viewing locally or its own env; any other env stands for itself.
- *
- * Pure: callers pass the manifest, and the production test where it matters.
- */
 
 import type {
   RawManifest,
@@ -29,12 +8,10 @@ import type {
 
 export type Runs = "local" | "remote" | "none";
 
-/** What /api/services, /api/health and /api/applications serve. */
 export interface PlacementTarget {
   env: string;
   account?: string;
   url?: string;
-  /** The status codes that count as up for `url`, as declared. */
   expect?: number | number[];
 }
 
@@ -43,10 +20,8 @@ export interface Placement {
   target: PlacementTarget | null;
 }
 
-/** Status codes that count as up for a target.url probe. */
 export type Expect = readonly number[] | "2xx";
 
-/** Is this env treated as production by the org? */
 export type IsProduction = (env: string) => boolean;
 
 const LOCAL = "local";
@@ -62,9 +37,6 @@ function hasCommands(
 ): boolean {
   if (ownCommands(svc, env)) return true;
   if (env !== LOCAL) return false;
-  // Every service of a compose repo runs in the local stack, and so does
-  // every service of a repo whose own up runs here: one repo-level up starts
-  // services that declare no commands of their own.
   return (
     !!manifest.compose ||
     Object.values(manifest.services ?? {}).some((s) => ownCommands(s, env))
@@ -90,7 +62,6 @@ function targetFor(svc: ServiceManagementConfig, env: string): PlacementTarget {
   };
 }
 
-/** Where `service` of `manifest` runs when viewing `env`. */
 export function servicePlacement(
   manifest: RawManifest | null | undefined,
   service: string,
@@ -108,25 +79,19 @@ export function servicePlacement(
   return { runs: "none", target: null };
 }
 
-/** "dev · AWS": where a remote service is, for labels. */
 export function targetLabel(t: PlacementTarget): string {
   return t.account ? `${t.env} · ${t.account}` : t.env;
 }
 
-/** "☁ remote (dev)" for a remote service; "" otherwise. */
 export function placementSuffix(p: Placement): string {
   return p.runs === "remote" && p.target ? `☁ remote (${p.target.env})` : "";
 }
 
-// ── Health ──────────────────────────────────────────────────────────────────
 
 export interface HealthCheckPlan {
   placement: Placement;
-  /** The check to run, or undefined for none. */
   check?: ServiceHealthConfig;
-  /** Set when probing target.url: the codes that count as up. */
   expect?: Expect;
-  /** A remote service's row label: its target ("dev · AWS"). */
   label?: string;
 }
 
@@ -135,13 +100,6 @@ function expectOf(e: number | number[] | undefined): Expect {
   return Array.isArray(e) ? e : [e];
 }
 
-/**
- * The health check for `service` viewed in `env`. The one resolution path for
- * the web health row and `<cli> status`.
- *   - local / none: the env's declared check, else `composeShell` (locally);
- *   - remote: the check declared for target.env, else a GET of target.url
- *     (up when the status is in target.expect, default any 2xx).
- */
 export function resolveHealthCheck(
   manifest: RawManifest | null | undefined,
   service: string,
@@ -171,7 +129,6 @@ export function resolveHealthCheck(
   return { placement };
 }
 
-/** Whether `status` counts as up under `expect`. */
 export function expectMatches(
   status: number | undefined,
   expect: Expect,
@@ -182,14 +139,11 @@ export function expectMatches(
     : expect.includes(status);
 }
 
-// ── Guards ──────────────────────────────────────────────────────────────────
 
-/** A remote service whose target env counts as production. */
 export function isProtectedRemote(p: Placement, isProduction: IsProduction) {
   return p.runs === "remote" && !!p.target && isProduction(p.target.env);
 }
 
-/** How a refusal names the command: up → "start", exec → `run "exec" on`. */
 function refusedVerb(command: string): string {
   if (command === "up" || command === "start") return "start";
   if (command === "down" || command === "stop") return "stop";
@@ -197,10 +151,6 @@ function refusedVerb(command: string): string {
   return `run "${command}" on`;
 }
 
-/**
- * Why Den must not run `command` on `address`, or null. Every command on a
- * remote service is refused ("runs in dev (AWS); nothing to restart here").
- */
 export function placementRefusal(
   address: string,
   p: Placement,
@@ -218,7 +168,6 @@ export function placementRefusal(
   return `${address} runs in ${where}; nothing to ${verb} here${prod}`;
 }
 
-// ── Rollups ─────────────────────────────────────────────────────────────────
 
 export type RollupPlacement = Runs | "hybrid";
 
@@ -243,10 +192,6 @@ function envsOf(rows: Placement[]): string[] {
   ].sort();
 }
 
-/**
- * An application's placement and a summary per repo, e.g.
- * "shop-frontend local · shop-core remote (dev)".
- */
 export function rollupPlacement(rows: readonly PlacementRow[]): {
   placement: RollupPlacement;
   summary: string;
@@ -277,7 +222,6 @@ export function rollupPlacement(rows: readonly PlacementRow[]): {
   };
 }
 
-/** A repo's placement over its manifest's services, and its remote envs. */
 export function repoPlacement(
   manifest: RawManifest | null | undefined,
   env: string,
@@ -288,17 +232,11 @@ export function repoPlacement(
   return { placement: rollup(list.map((p) => p.runs)), envs: envsOf(list) };
 }
 
-// ── Validation ──────────────────────────────────────────────────────────────
 
 function isMap(v: unknown): v is Record<string, unknown> {
   return v !== null && typeof v === "object" && !Array.isArray(v);
 }
 
-/**
- * Placement errors the schema cannot see: env names in `runs` and
- * `target.env` must be among `environments` (the org's), and a service run
- * remote locally must say where (`target`).
- */
 export function placementErrors(
   manifest: unknown,
   environments: readonly string[],

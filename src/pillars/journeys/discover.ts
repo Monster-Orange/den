@@ -1,21 +1,3 @@
-/**
- * Journey spec discovery (journeys pillar).
- *
- * Manifest-driven, mirroring how synthetics resolve their spec home: each
- * registered repo may declare a top-level `journeys: {testDir, testMatch}`
- * block in its .den.yml. Discovery iterates discoverRepos(), resolves
- * testDir against the registered local checkout, globs testMatch, and
- * validates every matching file through the journey spec loader.
- *
- * Failure posture is LOUD by design:
- * - a declared testDir that does not exist on disk throws (misconfigured
- *   manifest or unregistered checkout — never silently zero specs);
- * - an invalid spec file throws JourneySpecError carrying the file path —
- *   invalid specs are never skipped.
- *
- * Deployed-SHA clone parity for non-local environments is deferred to the
- * jrn-manifest-ci packet; v1 always reads from the registered checkout.
- */
 
 import * as fs from "fs";
 import * as path from "path";
@@ -29,29 +11,16 @@ import type { JourneySpec } from "./spec/schema.js";
 import type { DiscoveredRepo } from "../../shared/types/index.js";
 
 import { product } from "../../shared/product.js";
-// ── Result shape ─────────────────────────────────────────────────────────────
 
-/** A validated journey spec with its source repo/path metadata. */
 export interface DiscoveredJourneySpec {
-  /** Manifest name of the repo the spec came from. */
   repoName: string;
-  /** Absolute path of the registered repo checkout. */
   repoPath: string;
-  /** Absolute path of the *.journey.yml file. */
   specPath: string;
-  /** The loader-validated spec. */
   spec: JourneySpec;
-  /** The app under test, from the repo manifest's `journeys.app` ({} if absent). */
   app: JourneysAppConfig;
 }
 
-// ── Glob matching (dependency-free) ──────────────────────────────────────────
 
-/**
- * Convert a testMatch glob (e.g. "**\/*.journey.yml") to a RegExp over
- * POSIX-style relative paths. Supports `**` (any depth, including zero),
- * `*` (within one segment), and `?` (single char within a segment).
- */
 export function globToRegExp(pattern: string): RegExp {
   let out = "";
   let i = 0;
@@ -59,8 +28,6 @@ export function globToRegExp(pattern: string): RegExp {
     const ch = pattern[i];
     if (ch === "*") {
       if (pattern[i + 1] === "*") {
-        // `**/` matches zero or more whole segments; a trailing `**` matches
-        // anything (including slashes).
         if (pattern[i + 2] === "/") {
           out += "(?:[^/]+/)*";
           i += 3;
@@ -83,7 +50,6 @@ export function globToRegExp(pattern: string): RegExp {
   return new RegExp(`^${out}$`);
 }
 
-/** Recursively collect all regular files under `dir` (absolute paths). */
 function walkFiles(dir: string): string[] {
   const files: string[] = [];
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -97,16 +63,7 @@ function walkFiles(dir: string): string[] {
   return files;
 }
 
-// ── Discovery ────────────────────────────────────────────────────────────────
 
-/**
- * Discover and validate journey specs across registered repos.
- *
- * @param repos Repo list to scan; defaults to discoverRepos() (workspace or
- *   registry). Injectable for tests.
- * @throws Error when a repo declares journeys but its testDir is missing.
- * @throws JourneySpecError when any matched spec file fails validation.
- */
 export function discoverJourneySpecs(
   repos: DiscoveredRepo[] = discoverRepos(),
 ): DiscoveredJourneySpec[] {
@@ -129,7 +86,6 @@ export function discoverJourneySpecs(
       );
     }
 
-    // An invalid app block throws loudly, like an invalid spec.
     const app = parseJourneysAppConfig(
       journeys.app,
       `${repo.repoName}'s manifest`,
@@ -143,8 +99,6 @@ export function discoverJourneySpecs(
       .sort((a, b) => a.localeCompare(b));
 
     for (const specPath of specPaths) {
-      // loadJourneySpec throws JourneySpecError (with the file path) on any
-      // invalid spec — discovery deliberately does not catch it.
       const spec = loadJourneySpec(specPath);
       results.push({
         repoName: repo.repoName,

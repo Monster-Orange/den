@@ -1,4 +1,3 @@
-/** Issue 1334: doctor's push row counts subscriptions without the server. */
 import { afterAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";

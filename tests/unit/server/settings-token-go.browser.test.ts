@@ -1,18 +1,3 @@
-/**
- * Issue 399: Settings › Agents › Keep agents running after logout never
- * says "make one with claude setup-token, then <cli> agents token set".
- * With no token (or an old one), its line says where the token comes from
- * in plain words, links the vendor's sign-in docs (the runtime catalog's
- * signIn.docs, as the server sends it), and "Sign-in token" in "paste it
- * into Sign-in token below" focuses that field.
- *
- * The row is shown on, under the always-on service, by the page's own
- * GET /api/settings answer with keep_running_after_logout and the
- * agent_signin mode changed; everything else is the server's. Chromium
- * and WebKit; DEN_PW_WS connects to a Playwright server instead of
- * launching. The demo distribution (helpers/agents-page-server.ts).
- * Invented values only.
- */
 import { afterAll, beforeAll, describe, expect, it, jest } from "@jest/globals";
 import type { Browser, Page } from "playwright";
 import { signInPage } from "./helpers/signed-in.js";
@@ -58,7 +43,6 @@ afterAll(async () => {
   });
 });
 
-/** Settings, the row on, with this sign-in state over the server's. */
 async function open(
   e: (typeof ENGINES)[number],
   signin: Record<string, unknown>,
@@ -113,11 +97,9 @@ describe.each(ENGINES)("issue 399 in %s: the sign-in token line", (e) => {
       expect(says).toContain(
         `Claude Code makes ${state === "old" ? "a new one" : "one"} when you sign in to it (its sign-in docs); paste it into Sign-in token below.`,
       );
-      // The catalog's page, as the server sent it.
       const docs = line.locator("a[data-keep-token-docs]");
       expect(await docs.getAttribute("href")).toBe(DOCS);
       expect(await docs.getAttribute("target")).toBe("_blank");
-      // The description says it in plain words too.
       const row = (await p.locator("body").textContent()) ?? "";
       expect(row).not.toMatch(/claude setup-token, then/);
 
@@ -133,7 +115,6 @@ describe.each(ENGINES)("issue 399 in %s: the sign-in token line", (e) => {
         undefined,
         { timeout: 5000 },
       );
-      // A link to the field, not a page change.
       expect(p.url()).toBe(before);
       await p.context().close();
     },

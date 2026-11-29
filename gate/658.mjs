@@ -1,30 +1,3 @@
-// gate/658.mjs: Resume of a conversation that was never written starts the
-// agent fresh under the same id, with its last handoff, and never a 502.
-//
-// Clauses 1 and 2: a stub agent runs and writes its handoff (as an agent
-// does: from inside its own session, into its files folder, with the five
-// headings and a token new each run). It is stopped and, when its
-// rotation counts compactions, rotated (rotation.json at its limit, as
-// Den's hook writes it) and relaunched (POST .../relaunch); otherwise
-// relaunched from that handoff ({fromHandoff: true}, as the ⋯ menu does).
-// Either way the stub's next start is in mode "unwritten"
-// (ctx.stub.nextStart): it exits 1 before writing any conversation.
-// Clause 2: handoff.md comes back (with the token) and the rotation is
-// due again; from a handoff with none due, it is as it was before (a
-// relaunch from a handoff never makes one due). Clause 1: Resume (POST
-// .../resume) then answers 200, never 502, and starts the agent from the
-// handoff: the answer says it relaunched or used the handoff, the agent
-// runs, its new conversation is written, and handoff.md is kept aside
-// again (in handoffs/, with the token). The stub's log drops a start's
-// multi-line arguments, so the prompt's own text isn't read here.
-//
-// Clause 3: a new agent whose first start is "unwritten" (no handoff
-// ever). Resume answers 200, never 502, says "nothing to resume yet"
-// (and no handoff), and the stub starts fresh (not --resume) under the
-// same conversation id the failed start had.
-//
-// A bed without the stub's start modes skips every clause
-// (needs-stub-start-modes).
 export const issue = 658;
 export const clauses = [
   "after a relaunch that exits before its conversation exists, Resume starts the agent with its handoff as the first prompt, never a 502",
@@ -52,7 +25,6 @@ const fresh = (p) =>
 const recordOf = (ctx, id) => parse(ctx.readBed(`state:agents/${id}.json`));
 const files = (id, rel) => `state:agent-files/${id}/${rel}`;
 
-/** A handoff that passes Den's check, with this run's token. */
 const handoffText = (token) =>
   [
     "## Objective",
@@ -72,7 +44,6 @@ const handoffText = (token) =>
     "",
   ].join("\n");
 
-/** POST a lifecycle verb through the page's route: { status, body }. */
 async function verb(ctx, ws, id, v, body = {}) {
   const r = await ctx.fetch(
     `/api/workspaces/${encodeURIComponent(ws)}/agents/${encodeURIComponent(id)}/${v}`,
@@ -98,7 +69,6 @@ const kept = (ctx, id, token) =>
     (ctx.readBed(files(id, `handoffs/${n}`)) ?? "").includes(token),
   );
 
-/** Clauses 1 and 2. */
 async function withHandoff(ctx, id) {
   const a = ctx.agent(id);
   const r = { agent: id };
@@ -108,7 +78,6 @@ async function withHandoff(ctx, id) {
   r.ws = rec?.workspace ?? null;
   if (!r.running || !r.ws) return r;
   await ctx.sleep(2000);
-  // Its files folder, as its runtime was given it (the stub's start log).
   const st = (ctx.stubLog(id, { k: "start" }) ?? []).pop();
   const dir = st?.v?.filesDir ?? null;
   if (!dir) {
@@ -116,7 +85,6 @@ async function withHandoff(ctx, id) {
     return r;
   }
   r.token = `g658-${Date.now().toString(36)}`;
-  // One control line: the newlines go as \n, printf %b makes them lines.
   const doc = handoffText(r.token).replace(/'/g, "").split("\n").join("\\n");
   r.wrote = (
     await a.sh(`printf '%b' '${doc}' > '${dir}/handoff.md'`, 30000)
@@ -126,10 +94,6 @@ async function withHandoff(ctx, id) {
   a.stop();
   await ctx.until(() => a.state() !== "running", 30000);
   r.firstToken = recordOf(ctx, id)?.resumeToken ?? null;
-  // Rotate it, as Den's compaction hook does (the count reaches its
-  // limit), when its rotation counts at all (after > 0). Otherwise none
-  // can be due: it relaunches from its handoff ({ fromHandoff: true }) and
-  // its rotation must come back as it was before.
   const pre = parse(ctx.readBed(files(id, "rotation.json")));
   if (pre && pre.after > 0 && pre.conversation === r.firstToken) {
     const due = JSON.stringify({
@@ -152,7 +116,6 @@ async function withHandoff(ctx, id) {
         (rot?.due ?? null) === (r.rotationBefore?.due ?? null) &&
         (rot?.relaunchWanted ?? null) ===
           (r.rotationBefore?.relaunchWanted ?? null);
-  // The relaunch's start writes nothing and exits 1.
   ctx.stub.nextStart({ mode: "unwritten" });
   r.relaunch = await verb(
     ctx,
@@ -165,8 +128,6 @@ async function withHandoff(ctx, id) {
   r.relaunchExit = JSON.stringify(
     (ctx.stubLog(id, { k: "exit" }) ?? []).map((x) => x?.v),
   ).slice(0, 120);
-  // Clause 2: handoff.md back, the rotation due again (or, from a
-  // handoff with none due, as it was).
   r.backMs = await ctx.until(() => {
     const h = ctx.readBed(files(id, "handoff.md")) ?? "";
     const rot = parse(ctx.readBed(files(id, "rotation.json")));
@@ -180,7 +141,6 @@ async function withHandoff(ctx, id) {
   r.rotation = rot
     ? { due: rot.due ?? null, relaunchWanted: rot.relaunchWanted ?? null }
     : null;
-  // Clause 1: Resume.
   r.resume = await verb(ctx, r.ws, id, "resume");
   r.runningAfter = (await a.running(30000)) != null;
   r.tokenAfter = recordOf(ctx, id)?.resumeToken ?? null;
@@ -193,7 +153,6 @@ async function withHandoff(ctx, id) {
   return r;
 }
 
-/** Clause 3. */
 async function noHandoff(ctx, id) {
   const a = ctx.agent(id);
   const r = { agent: id };
@@ -233,7 +192,7 @@ export async function run(ctx, s) {
     ctx.stub.clearNextStart?.();
     ctx.agent(s.hand).remove();
   } catch {
-    /* teardown tries again */
+    /* empty */
   }
   out.none = await noHandoff(ctx, s.none);
   ctx.log?.(`658: ${JSON.stringify(out)}`);
@@ -244,7 +203,7 @@ export async function teardown(ctx, s) {
   try {
     ctx.stub?.clearNextStart?.();
   } catch {
-    /* none */
+    /* empty */
   }
   for (const id of [s?.hand, s?.none]) {
     if (!id) continue;
@@ -252,7 +211,7 @@ export async function teardown(ctx, s) {
       const a = ctx.agent(id);
       if (a.state()) a.remove();
     } catch {
-      /* none */
+      /* empty */
     }
   }
 }

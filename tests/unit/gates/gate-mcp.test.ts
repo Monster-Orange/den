@@ -1,8 +1,3 @@
-/**
- * Issue 144 GATE-SLOT: the MCP tools. An agent reads the queue, holds a
- * slot across commands, sees who holds the machine and until when, and
- * gives back only its own. It can never end someone else's.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -107,12 +102,10 @@ describe("gate slots over MCP", () => {
         expectedEnd: a.expectedEnd,
       }),
     ]);
-    // Asking again only waits: the first keeps its slot.
     expect(
       json(await callTool("gate_slot_request", { id: b.id }, second)),
     ).toMatchObject({ granted: false });
     expect(first.gates!.get(String(a.id))?.grantedAt).toBeDefined();
-    // The first gives it back; the second has it.
     expect(
       json(await callTool("gate_slot_release", { id: a.id }, first)),
     ).toEqual({ released: true });
@@ -140,10 +133,8 @@ describe("gate slots over MCP", () => {
       cpuSlots: 2,
       cpuSlotsBesideBrowser: 2,
       cpuSlotsBesideReleaseBrowser: 0,
-      // Issue 1009: cores × 4 / 3 on the machine the test runs on.
       cpuHoldLoad: GATE_DEFAULTS.cpuHoldLoad,
       loadHoldPerCore: 3,
-      // Issue 1132: cores × 1.5 on the machine the test runs on.
       maxStartLoad: GATE_DEFAULTS.maxStartLoad,
       maxStartWaitMinutes: 10,
       reapGraceSeconds: 10,
@@ -168,7 +159,6 @@ describe("gate slots over MCP", () => {
       browserContainerStrict: false,
       browserBoxDefault: "any",
       browserHostOnly: "",
-      // Issue 1264: Den's agent hook routes heavy runs, with the default list.
       routeAgents: true,
       routeCommands: GATE_DEFAULTS.routeCommands,
       remoteRenewSeconds: 30,
@@ -201,7 +191,6 @@ describe("gate slots over MCP", () => {
 });
 
 describe("issue 1023: gate_slot_release and a gate run's own entry", () => {
-  /** An entry as `gate run` from an agent's shell makes it. */
   const cliEntry = (c: ToolContext, actor?: string) =>
     c.gates!.ask({
       kind: "browser",

@@ -1,11 +1,3 @@
-/**
- * Issue 1274, slice 2: what the gate sees of memory is shown where people
- * look. A run waiting on low memory says so (gate status, the Gate pop-up,
- * the JSON); the machine block lists free memory and what running VMs have
- * reserved, beside the slots, and says when they promise more than the
- * share of RAM allows. A runtime that couldn't be read is "not counted".
- * Invented names only.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";

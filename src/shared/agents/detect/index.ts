@@ -1,8 +1,3 @@
-/**
- * Issue 770: the screen rule sets Den ships, by name, and how a screen's
- * reading combines with hook status. The rules are files in ./rules,
- * vendored per release: nothing here reads the network.
- */
 import {
   detect,
   type DetectLimits,
@@ -33,7 +28,6 @@ export {
   type ScreenState,
 } from "./engine.js";
 
-/** Every rule set, by the name a catalog entry's `screenRules` gives. */
 export const RULE_SETS: Readonly<Record<string, RuleSet>> = {
   claude: CLAUDE_RULES,
   codex: CODEX_RULES,
@@ -42,12 +36,10 @@ export const RULE_SETS: Readonly<Record<string, RuleSet>> = {
   antigravity: ANTIGRAVITY_RULES,
 };
 
-/** The rule set a name gives, if Den ships it. */
 export function ruleSet(name: string | undefined): RuleSet | undefined {
   return name && Object.hasOwn(RULE_SETS, name) ? RULE_SETS[name] : undefined;
 }
 
-/** What Den shows for an agent: working, needs you, or idle. */
 export type AgentStatus = "working" | "blocked" | "idle";
 
 export interface TermStatus {
@@ -90,14 +82,12 @@ export function agentStatus(input: {
     const later =
       input.screenAt !== undefined &&
       Date.parse(input.screenAt) > Date.parse(input.term.at);
-    // A 7501 only raises: a screen's blocked wins, a later screen lowers it.
     if (seen === "blocked") return seen;
     if (!seen || seen === t || !later) return t;
   }
   return seen;
 }
 
-/** A named rule set's reading of a screen; undefined with no such set. */
 export function detectScreen(
   name: string | undefined,
   screen: Screen,

@@ -1,13 +1,3 @@
-/**
- * Sign-in on this machine too (0.4.71), in a browser on the real server
- * (helpers/error-frame-server.ts): the one-time link `web up` opens signs
- * the browser in, the page then changes things, and a reload keeps the
- * session. A browser on this machine that never opened one reads every
- * page, says so in one line with a Sign in button, and changes nothing.
- *
- * No code, cookie or token is printed. Needs Playwright's chromium;
- * DEN_SKIP_BROWSER_TESTS=1 skips it.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as path from "path";
 import type { Browser, Page } from "playwright";
@@ -43,7 +33,6 @@ afterAll(async () => {
   });
 });
 
-/** A write through the page's own shell: "ok", or the refusal's status. */
 function write(p: Page): Promise<string> {
   return p.evaluate(() =>
     (

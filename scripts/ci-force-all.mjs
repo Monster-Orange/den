@@ -1,18 +1,4 @@
 #!/usr/bin/env node
-/**
- * Issue 996: some CI runs always run the whole suite, never only the tests
- * a change affects, because a release may be cut from what they tested:
- *
- * - every merge-queue run (merge_group: the base and the pull request
- *   together, the tree that lands);
- * - a pull request that changes package.json's "version" (a dev-tag or
- *   release version commit).
- *
- *   node scripts/ci-force-all.mjs <event> <base-sha>
- *     Prints "yes" when HEAD's run must be the whole suite, else "no".
- *
- * `forceAll` is the rule; the tests call it.
- */
 import { execFileSync } from "node:child_process";
 import * as fs from "node:fs";
 import { pathToFileURL } from "node:url";

@@ -1,16 +1,3 @@
-/**
- * `<cli> web down|restart` when lsof and ps never answer in time (a busy
- * machine): "couldn't tell", exit 1, and the server left as it was. Never
- * "not running", never `stopped: true`, never `ok: true` from a restart
- * that didn't happen (0.4.29-dev.1's and dev.2's gates).
- *
- * Real bin/den in a throwaway distribution, against a stand-in server run
- * from that distribution that says it is ours (/api/server-info). lsof and
- * ps on PATH are shims that answer after 1 s; DEN_LOOKUP_TIMEOUTS_MS gives
- * each lookup 200 ms then 300 ms, so every lookup times out. As on a busy
- * machine, once a lookup has run the server is slow too: its server-info
- * answers after 3 s (the probe waits 1.5 s), so a probe can't see it.
- */
 import { afterAll, afterEach, describe, expect, it } from "@jest/globals";
 import { spawnSync, type ChildProcess } from "child_process";
 import * as fs from "fs";
@@ -31,8 +18,6 @@ const ROOT = path.join(tmpBase, "dist");
 write(path.join(ROOT, "den.yml"), "product:\n  name: den\n");
 write(path.join(ROOT, "config", "den.yml"), "environments: [local]\n");
 
-// Slow lsof and ps: each answers after 1 s (the real one, then), and
-// marks the machine busy for the stand-in server.
 const SLOW = path.join(tmpBase, "slow-bin");
 const BUSY = path.join(tmpBase, "busy");
 for (const [tool, real] of [
@@ -84,7 +69,6 @@ interface Fake {
 }
 const fakes: Fake[] = [];
 
-/** The stand-in, run from our distribution, saying it is ours. */
 async function startOurs(): Promise<Fake> {
   const child = spawnServer(
     process.execPath,
@@ -120,7 +104,6 @@ async function startOurs(): Promise<Fake> {
 const alive = (f: Fake) =>
   f.child.exitCode === null && f.child.signalCode === null;
 
-/** `bin/den web <args>` with the slow lookups; stdout, all output, status. */
 function den(args: string[]): {
   stdout: string;
   out: string;

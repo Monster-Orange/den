@@ -1,18 +1,3 @@
-/**
- * ON-3's read routes (GET only; reads in route-classes.ts):
- *
- *   /api/onboard/status    what's set up and the one next step
- *                          (onboard-reads.ts onboardStatus)
- *   /api/onboard/repos     ?path=<folder>[&max=<n>]: the git repos in a
- *                          folder, how each runs, suggested workspaces
- *   /api/onboard/manifest  ?path=<repo>[&name&run&no_run=1&down&health]: the side-car
- *                          manifest `repo add` would write, validated, and
- *                          nothing written
- *
- * The MCP tools onboard_status, repos_detect and manifest_draft read these,
- * and a page can show them as they are. A path outside the person's home
- * folder, or in Den's state folder, is a 400 with the reason.
- */
 import * as http from "http";
 import { AUDIT_HEADERS } from "../../shared/agent-actor.js";
 import { getStateDir } from "../../shared/paths.js";
@@ -42,7 +27,6 @@ export interface OnboardRouteDeps {
   status: (o: { viaMcp: boolean }) => Promise<OnboardStatus>;
 }
 
-/** The web server's own deps; `validate` comes from its entry (index.ts). */
 export function defaultOnboardRouteDeps(
   validate: ManifestValidator,
   version: string,
@@ -59,7 +43,6 @@ export function defaultOnboardRouteDeps(
       } catch {
         port = DEFAULT_PORT;
       }
-      // This server is the web server asked about: it is answering.
       return onboardStatus(
         await defaultStatusDeps({
           webUrl: denWebBase(port),
@@ -74,7 +57,6 @@ export function defaultOnboardRouteDeps(
 const param = (url: URL, k: string): string | undefined =>
   url.searchParams.get(k) ?? undefined;
 
-/** Handles the routes above; false when `pathname` is not one of them. */
 export async function handleOnboardRoutes(
   req: http.IncomingMessage,
   res: http.ServerResponse,

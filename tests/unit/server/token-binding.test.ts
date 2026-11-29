@@ -1,9 +1,3 @@
-/**
- * #70: which callers an agent's token counts from. Only "ok" (a process
- * inside the agent's session) gets in; the server refuses "elsewhere" and
- * "unknown" alike (403 agent_token_elsewhere, index.ts verifyBearer). So a
- * lookup that fails is a refusal, never an allow.
- */
 import { describe, expect, it } from "@jest/globals";
 import type * as http from "http";
 import { tokenCaller } from "../../../src/ui/server/token-binding.js";

@@ -1,11 +1,3 @@
-/**
- * Issue 978: an edit (the Personas page's Edit, or a held persona_update)
- * rewrites only the fields the form has. Every other front-matter key
- * (subagent_model, persona_version, tools, context, den_hooks …) is kept:
- * before, any edit dropped them. Local and project personas alike.
- *
- * Invented names only.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -40,7 +32,6 @@ const mine = {
 const EXTRA =
   "subagent_model: haiku\npersona_version: v3\ntools: Read, Grep\ncontext:\n  - docs/specs\nden_hooks: false\n";
 
-/** Add keys the page doesn't manage to `file`'s front matter, by hand. */
 function handEdit(file: string): void {
   const s = fs.readFileSync(file, "utf-8");
   fs.writeFileSync(file, s.replace(/^---\n/, `---\n${EXTRA}`));

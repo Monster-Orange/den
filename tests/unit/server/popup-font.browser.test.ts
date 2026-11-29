@@ -44,7 +44,6 @@ let base = "";
 let server: ChildProcess;
 let browser: Browser | null = null;
 
-/** A local theme: Den's own, with another id, name and type. */
 function addTheme(
   dist: string,
   id: string,
@@ -81,7 +80,6 @@ beforeAll(async () => {
     path.join(dist, "config", "den.yml"),
     "environments: [local]\n",
   );
-  // A repo in a project: not a fresh Den (ON-6), so What's new opens.
   fs.writeFileSync(
     path.join(dist, "config", "local", "workspaces.yml"),
     "active: [default]\nfocus: default\nworkspaces:\n  default:\n    services:\n      shop:\n        mode: dev-managed\n        path: /nowhere/shop\n",
@@ -143,10 +141,6 @@ afterAll(async () => {
   });
 });
 
-/**
- * The themes. `strip` takes --sans out of the theme's CSS, and with "all"
- * out of the kit's tokens.css too.
- */
 const THEMES: { label: string; id: string; strip?: "theme" | "all" }[] = [
   { label: "the built-in theme", id: "den" },
   { label: "a web-font theme", id: "webfont" },
@@ -157,7 +151,6 @@ const THEMES: { label: string; id: string; strip?: "theme" | "all" }[] = [
   { label: "no --sans anywhere", id: "den", strip: "all" },
 ];
 
-/** Each piece of text in the pop-up `sel`, with its font and the body's. */
 type Fonts = {
   body: string;
   mono: string;
@@ -186,7 +179,6 @@ function fontsOf(p: Page, sel: string): Promise<Fonts> {
         font: norm(getComputedStyle(el).fontFamily),
       });
     }
-    // The theme's monospace, resolved as the browser resolves it.
     const probe = document.createElement("span");
     probe.style.fontFamily = "var(--mono)";
     document.body.append(probe);
@@ -203,17 +195,12 @@ function fontsOf(p: Page, sel: string): Promise<Fonts> {
 const GENERIC =
   /^(sans-serif|serif|monospace|cursive|fantasy|system-ui|ui-sans-serif|ui-serif|ui-monospace|ui-rounded|math|emoji)$/i;
 
-/**
- * Serif: a serif generic in the list, or no generic at all (the browser's
- * default face, a serif, is what's left when the named fonts are missing).
- */
 export function isSerif(font: string): boolean {
   const list = font.split(",").map((s) => s.trim());
   if (list.some((f) => /^(serif|ui-serif)$/i.test(f))) return true;
   return !list.some((f) => GENERIC.test(f));
 }
 
-/** What's wrong with a pop-up's fonts ([] when nothing). */
 function problems(f: Fonts, mustMatchBody: boolean): string[] {
   const out: string[] = [];
   if (!f.texts.length) out.push("no text found in the pop-up");
@@ -235,12 +222,11 @@ async function pageOn(
     reducedMotion: "reduce",
   });
   await signIn(ctx, path.join(tmp, "home"), base);
-  // This version unseen: What's new opens on its own.
   await ctx.addInitScript(() => {
     try {
       localStorage.setItem("den-changelog-seen", "0.0.0-unseen");
     } catch {
-      /* none */
+      /* empty */
     }
   });
   if (theme.strip) {
@@ -275,7 +261,6 @@ async function pageOn(
   return p;
 }
 
-/** The page's globals this file uses. */
 type PageWin = {
   denShell?: { api: (m: string, u: string, b?: unknown) => Promise<unknown> };
   toggleAutostart?: (repo: string, on: boolean) => unknown;
@@ -283,10 +268,6 @@ type PageWin = {
 
 const WHATS_NEW = "#cl-overlay.open";
 
-/**
- * For review: a screenshot into DEN455_SHOTS (CI uploads that folder as
- * an artifact); nothing when it isn't set.
- */
 const SHOTS = process.env.DEN455_SHOTS?.trim() || "";
 async function shot(p: Page, name: string): Promise<void> {
   if (!SHOTS) return;
@@ -339,7 +320,6 @@ describe("issue 793: every pop-up draws in the page's font, on every theme", () 
         await p.locator(WHATS_NEW).waitFor({ timeout: 20_000 });
         await p.keyboard.press("Escape");
         await p.locator(WHATS_NEW).waitFor({ state: "detached" });
-        // A string, so the browser does the import (not the test's compiler).
         await p.evaluate(
           `${pageImport("/dialog-den.js")}.then((m) => void m.askConfirm({ title: "Turn it off?", message: "Two systems need it." }))`,
         );
@@ -354,14 +334,13 @@ describe("issue 793: every pop-up draws in the page's font, on every theme", () 
     it("Local Dev's turn-off-auto-start question", async () => {
       if (!browser) return;
       const p = await pageOn(theme, "/settings");
-      // Another system needs this one (a hard edge): the question shows.
       await p.route("**/api/graph?*", async (r) => {
         let g: { nodes?: unknown[]; edges?: unknown[] } = {};
         try {
           const res = await r.fetch();
           if (res.ok()) g = (await res.json()) as typeof g;
         } catch {
-          /* the edge below is enough */
+          /* empty */
         }
         await r.fulfill({
           json: {
@@ -381,7 +360,6 @@ describe("issue 793: every pop-up draws in the page's font, on every theme", () 
       const pop = `#autostart-confirm-overlay, ${CONFIRM}`;
       const t0 = Date.now();
       while (!(await p.$(pop)) && Date.now() - t0 < 20_000) {
-        // Not awaited: it answers only once the question is answered.
         await p.evaluate(() => {
           void (window as unknown as PageWin).toggleAutostart?.("shop", false);
         });
@@ -392,7 +370,6 @@ describe("issue 793: every pop-up draws in the page's font, on every theme", () 
       await p.context().close();
     }, 60_000);
 
-    // Issue 806: Projects' Add Service, on the kit's dialog.
     it("Projects' Add Service", async () => {
       if (!browser) return;
       const p = await pageOn(theme, "/local-dev?ws=default");
@@ -434,13 +411,6 @@ describe("issue 793: every pop-up draws in the page's font, on every theme", () 
   });
 });
 
-/**
- * Vision's root-cause gate: every Den page's <body> is in the theme's
- * --sans (base.css), so anything a script adds to <body> inherits it.
- * Before, Agents, Settings, Verify, Edge, Server agent, the error page and
- * Embed's connect page set their font on #den-content only, and <body>
- * was the browser's serif.
- */
 const PAGES = [
   "/local-dev",
   "/graph",

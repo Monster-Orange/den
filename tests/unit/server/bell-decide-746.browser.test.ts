@@ -1,12 +1,3 @@
-/**
- * Issue 746: Allow and Deny in the bell's "Needs you" row decide the held
- * write, through the working pop-up. They went through busyAction names
- * busy-den.js didn't list, so the kit threw and nothing was decided
- * (busy-names-registered.test.ts keeps every name listed).
- *
- * Real chromium; DEN_SKIP_BROWSER_TESTS=1 skips it. The setup is the
- * approval dialog's (approval-dialog.browser.test.ts).
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { type ChildProcess } from "child_process";
 import * as fs from "fs";
@@ -30,7 +21,6 @@ const errors: string[] = [];
 beforeAll(async () => {
   try {
     const { chromium } = await import("playwright");
-    // DEN_PW_WS: Den's own Playwright server instead of a local browser.
     browser = await launchBrowser(chromium);
   } catch (err) {
     if (process.env.DEN_SKIP_BROWSER_TESTS === "1") return;
@@ -77,7 +67,6 @@ afterAll(async () => {
 });
 
 const skip = () => !browser;
-/** The dialog is shut (a closed <dialog> is hidden, so wait on `open`). */
 const closed = (p: Page) =>
   p.waitForFunction(
     () =>
@@ -88,16 +77,13 @@ const closed = (p: Page) =>
   );
 const base = () => `http://localhost:${port}`;
 
-/** The ask's ticket per id: what lets the asker read its own request. */
 const tickets = new Map<string, string>();
 
-/** What an MCP tool with no agent token does: ask the server to hold a write. */
 async function ask(
   action: string,
   args: unknown,
   note?: string,
 ): Promise<string> {
-  // The CLI's credential, as the MCP server sends it (mcp/api.ts).
   const r = await fetch(`${base()}/api/approvals`, {
     method: "POST",
     headers: {
@@ -136,11 +122,8 @@ async function page(signIn: boolean): Promise<Page> {
   });
   const p = await ctx.newPage();
   p.on("pageerror", (e) => errors.push(String(e)));
-  // A refused poll is a console error; the dialog's polling must make none.
   p.on("console", (m) => {
     if (m.type() !== "error") return;
-    // A signed-out page's refused read or write (401) is expected (0.4.71):
-    // only that line, and only on the signed-out page.
     if (
       !signIn &&
       m.text() ===
@@ -150,7 +133,6 @@ async function page(signIn: boolean): Promise<Page> {
     errors.push(`console: ${m.text()}`);
   });
   if (signIn) {
-    // Issue 819: first run, then approved by a signed-in browser.
     await signInPage(p, stateDir, base());
     await p.waitForFunction(
       () => localStorage.getItem("den.approveKey")?.length === 43,
@@ -160,7 +142,6 @@ async function page(signIn: boolean): Promise<Page> {
   return p;
 }
 
-/** Click `which` in the row and wait for the bell's decide answer. */
 async function decide(p: Page, row: Locator, which: "allow" | "deny") {
   const answered = p.waitForResponse(
     (r) => r.url().includes("/decide") && r.request().method() === "POST",
@@ -170,7 +151,6 @@ async function decide(p: Page, row: Locator, which: "allow" | "deny") {
   expect((await answered).status()).toBe(200);
 }
 
-/** Put off the Allow pop-up, then open the bell at the request's row. */
 async function bellRow(p: Page, id: string) {
   await p.waitForSelector("#den-ap-dlg[open]", { timeout: 15_000 });
   await p.click("#den-ap-later");

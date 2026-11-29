@@ -1,16 +1,3 @@
-/**
- * Issue 864: What's new waited behind a pop-up already open (issue 793),
- * but a kit confirm opened over What's new. A confirm that does async work
- * before it asks (Services' Delete project fetches first) could open on
- * top of a What's new that came up meanwhile: two modals, two primary
- * buttons. Now a kit ask (askConfirm, askText, tell) asked while What's
- * new is open steps it aside: one pop-up at a time, the person's question
- * first. What's new is not counted as seen, and it comes back once the
- * question is answered.
- *
- * The kit's own whatsnew.js and dialog.js, from source, on a page of their
- * own, in Chromium and WebKit.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -103,7 +90,6 @@ type W = {
   seen: unknown[];
 };
 
-/** The modal dialogs open now, by id ("" for the ask, which has none). */
 const modals = (p: Page) =>
   p.evaluate(() =>
     [...document.querySelectorAll("dialog[open]")]
@@ -111,7 +97,6 @@ const modals = (p: Page) =>
       .map((d) => (d.id === "cl-overlay" ? "whatsnew" : "ask")),
   );
 const seen = (p: Page) => p.evaluate(() => (window as unknown as W).seen);
-/** A turn of the event loop and a frame, for close events and focus. */
 const settle = (p: Page) =>
   p.evaluate(
     () =>
@@ -138,9 +123,7 @@ for (const engine of ENGINES)
       await p.evaluate(() => (window as unknown as W).ask("askConfirm"));
       await settle(p);
       expect(await modals(p)).toEqual(["ask"]);
-      // The keyboard is in the question, not left behind on the page.
       expect(await focusIn(p)).toBe("ask");
-      // Stepped aside, not read: it isn't counted as seen.
       expect(await seen(p)).toEqual([]);
       await p.context().close();
     });
@@ -159,7 +142,6 @@ for (const engine of ENGINES)
       expect(await modals(p)).toEqual(["whatsnew"]);
       expect(await focusIn(p)).toBe("whatsnew");
       expect(await seen(p)).toEqual([]);
-      // Read and closed by the person: now it counts as seen, once.
       await p.click("#cl-got-it-btn");
       await settle(p);
       expect(await modals(p)).toEqual([]);

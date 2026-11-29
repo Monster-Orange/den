@@ -1,10 +1,3 @@
-/**
- * 0.4.40 comment delivery, the loop, against a fake Hub and fake agents:
- * who gets what, and when; the acks Hub sees (delivered, queued, refused,
- * working with heartbeats, done, failed); de-dup across a restart; the
- * stream from Last-Event-ID, and the list when Hub has no stream.
- * Invented names only.
- */
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -128,7 +121,6 @@ describe("who gets a delivery, and when", () => {
     let asked = 0;
     const s = setup({ owner: () => owner, ownerWanted: () => void asked++ });
     await s.loop.take(dv("d1"));
-    // Never typed as "someone else": the person's edit request waits.
     expect(s.typed).toEqual([]);
     expect(s.of("d1")).not.toContain("delivered");
     expect(asked).toBeGreaterThan(0);
@@ -139,7 +131,6 @@ describe("who gets a delivery, and when", () => {
     expect(s.typed[0].text).toContain(
       "This is an edit request from your person",
     );
-    // Issue 701: Hub was told why it waited.
     expect(s.of("d1")).toEqual(["queued", "delivered", "working"]);
   });
 
@@ -163,7 +154,6 @@ describe("who gets a delivery, and when", () => {
     s.states["ag-1"] = "idle";
     await s.loop.pump();
     expect(s.typed).toHaveLength(1);
-    // Issue 701: queued again when the reason changed (stopped, then busy).
     expect(s.of("d1")).toEqual(["queued", "queued", "delivered", "working"]);
   });
 
@@ -172,7 +162,6 @@ describe("who gets a delivery, and when", () => {
     await s.loop.take(dv("d1"));
     await s.loop.take(dv("d2"));
     expect(s.typed).toEqual([]);
-    // Issue 701: Hub is told why, once each.
     expect(s.acks).toEqual([
       { id: "d1", state: "queued", reason: "the agent is busy with a turn" },
       { id: "d2", state: "queued", reason: "the agent is busy with a turn" },
@@ -216,11 +205,9 @@ describe("progress (§4b)", () => {
     await s.loop.pump();
     expect(s.of("d1").at(-1)).toBe("done");
     expect(s.loop.work("ag-1")).toBeNull();
-    // NT: the bell hears it once, with the count and the artifact.
     expect(s.finished).toEqual([
       { agent: "ag-1", count: 1, artifact: "Pricing page" },
     ]);
-    // The turn ended: no more heartbeats.
     const n = s.acks.length;
     s.tick(60_000);
     await s.loop.pump();
@@ -241,7 +228,6 @@ describe("progress (§4b)", () => {
     expect(last.state).toBe("failed");
     expect(String(last.reason)).toContain("stopped");
     expect(s.loop.work("ag-1")).toBeNull();
-    // Failed isn't finished: the bell hears nothing.
     expect(s.finished).toEqual([]);
   });
 
@@ -263,7 +249,6 @@ describe("at least once, never twice to the agent", () => {
     await s.loop.take(dv("d1"));
     expect(s.typed).toHaveLength(1);
     expect(s.of("d1").slice(-1)).toEqual(["working"]);
-    // A new loop over the same file (Den restarted): not typed again.
     const typed: string[] = [];
     const again = new DeliveryLoop({
       hub: s.hub,
@@ -378,7 +363,6 @@ describe("the 0.4.40 gate's delivery bugs", () => {
       },
       agents: {
         state: async () => "idle",
-        // A paste that takes a while, as a real one does (about 1.7 s).
         type: (_a, text) =>
           new Promise((r) => {
             typed.push(text);
@@ -391,7 +375,6 @@ describe("the 0.4.40 gate's delivery bugs", () => {
     const nap = () => new Promise((r) => setTimeout(r, 5));
     const taking = loop.take(dv("d1"));
     await nap();
-    // Two ticks during the paste (not awaited: a second paste would wait too).
     const ticks = [loop.pump(), loop.pump()];
     await nap();
     expect(typed).toHaveLength(1);
@@ -429,7 +412,6 @@ describe("the 0.4.40 gate's delivery bugs", () => {
     const t = setup();
     await t.loop.take(dv("d1"));
     expect(t.of("d1")).toEqual(["delivered", "working"]);
-    // Den restarts mid-turn: a new loop on the same file.
     const acks: { id: string; state: string }[] = [];
     let state: AgentState = "busy";
     const loop2 = new DeliveryLoop({
@@ -441,8 +423,6 @@ describe("the 0.4.40 gate's delivery bugs", () => {
       agents: { state: async () => state, type: async () => true },
       owner: () => ({ ownerId: "u_me" }),
       seen: new SeenDeliveries(t.seenFile),
-      // A minute later on the first loop's clock (issue 701: a turn with
-      // no end after hub.delivery_answer_minutes is settled otherwise).
       now: () => 1_060_000,
     });
     expect(loop2.work("ag-1")).toMatchObject({ working: 1 });
@@ -450,7 +430,6 @@ describe("the 0.4.40 gate's delivery bugs", () => {
     state = "idle";
     await loop2.pump();
     expect(acks.map((a) => a.state)).toEqual(["done"]);
-    // Nothing held now: a third start has nothing to settle.
     const loop3 = new DeliveryLoop({
       hub: t.hub,
       agents: { state: async () => "idle", type: async () => true },
@@ -482,7 +461,6 @@ describe("the 0.4.40 gate's delivery bugs", () => {
 });
 
 describe("Hub's Try again (a new delivery id for the same comment)", () => {
-  /** Hub's 410 for an id it sent again (hub.ts's HubCallError shape). */
   const gone = (to: string) =>
     Object.assign(new Error("Hub refused it (410)"), {
       kind: "refused",
@@ -505,7 +483,6 @@ describe("Hub's Try again (a new delivery id for the same comment)", () => {
       }
       return ack(id, body);
     };
-    // Same thread, author and words, a new id.
     await s.loop.take(
       dv("d2", "ag-1", {
         thread: dv("d1").thread,
@@ -519,7 +496,6 @@ describe("Hub's Try again (a new delivery id for the same comment)", () => {
     expect(s.typed[0].text.split("comment d1")).toHaveLength(2);
     expect(s.typed[0].text).not.toContain("2 Hub comments");
     expect(s.of("d2")).toEqual(["queued", "delivered", "working"]);
-    // The old id: one ack, Hub's 410, then never again.
     s.states["ag-1"] = "busy";
     s.tick(16_000);
     await s.loop.pump();
@@ -642,7 +618,6 @@ describe("#248: the log says where held comments went", () => {
     await s.loop.take(dv("d2"));
     await s.loop.pump();
     expect(s.logs.filter((l) => /holding .* for ag-1/.test(l))).toHaveLength(1);
-    // A restart while held: the new loop says what it brought back.
     const logs: string[] = [];
     const again = new DeliveryLoop({
       hub: s.hub,
@@ -713,8 +688,6 @@ describe("issue 664: held because the agent isn't at its prompt", () => {
     clock += 90_000;
     await loop.pump();
     expect(notes.at(-1)).toEqual(["ag-1", 1, 90_000, "not_at_prompt"]);
-    // Mid-turn instead: it waits, but not for that reason (issue 701:
-    // the note says the new one).
     away = false;
     await loop.pump();
     expect(loop.work("ag-1")?.held).toBeUndefined();
@@ -739,7 +712,6 @@ describe("issue 664: held because the agent isn't at its prompt", () => {
       agents: {
         state: async (a) => states[a] ?? "missing",
         type: async () => true,
-        // The list reads as a dialog: inputState never marks it.
         notAtPrompt: () => false,
         why: async () => "not_at_prompt",
       },

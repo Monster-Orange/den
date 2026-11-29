@@ -1,47 +1,4 @@
 #!/usr/bin/env node
-/**
- * Issue 839: a ratchet on brittle patterns in browser tests and live checks.
- *
- * Counts, per file, four patterns that break when a page changes but its
- * behaviour doesn't:
- *
- *   sleeps          waitForTimeout(…), and a fixed sleep of 100 ms or more
- *                   (new Promise((r) => setTimeout(r, 500)), or an awaited
- *                   setTimeout/sleep/delay(500))
- *   positional      .nth(), .first(), .last(), :nth-child and friends, and
- *                   an index read on a call's result or a list ()[2],
- *                   .split(…)[1], rows[3] (match/exec groups, and arrays
- *                   not named as rows, lines, cells… don't count)
- *   classSelectors  a string selector with a .class token, passed to
- *                   locator, $, $$, waitForSelector, querySelector…
- *   englishAsserts  toBe/toEqual/toContain/toMatch/toHaveText… with plain
- *                   English of two words or more, or getByText("English")
- *
- * A change is judged against its merge base, never a hand-kept file. For
- * each matching file the change touched (git diff <merge base> HEAD), the
- * check counts the file at the merge base (zero for a new file; a renamed
- * file's old path) and at HEAD. It fails when a count goes up. A count
- * going down never fails, and a file the change didn't touch is never
- * judged. Two changes, each green alone, can't turn main red by merging in
- * turn: they share no baseline to race on.
- *
- *   node scripts/brittle-ratchet.mjs --base <ref> [--root dir] [--files glob]… [--json]
- *
- *   --base      the branch the change goes into (a pull request's base sha,
- *               or origin/main). Needs the history back to the merge base:
- *               a shallow clone without it is an error (exit 2), never a pass.
- *   --report    totals per kind, and per file, of the files as they are now.
- *               Never fails (a push to main; the weekly numbers).
- *   --files     a glob relative to --root (** any folders, * any name part);
- *               repeat for more. Default: tests/**\/*.browser.* and gate/*.mjs
- *   --json      print the result as JSON
- *
- * --baseline, --update and --init (the hand-kept baseline) were replaced by
- * --base; they are refused with a note saying so.
- *
- * Plain Node, no imports but node:*, so another repo can copy it alone.
- * Exit 0 when nothing went up, 1 when something did, 2 on a usage or git error.
- */
 import { spawnSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as path from "node:path";
@@ -75,15 +32,7 @@ const ADVICE = {
     "i18n key's text, not a literal English sentence",
 };
 
-// ---------------------------------------------------------------- scanning
 
-/**
- * Blanks the inside of string, template and regex literals with spaces,
- * and comments with "\u0001" (newlines kept), so offsets line up with the
- * source. Code
- * patterns are searched in this text; a literal's own text is read from
- * the source at the same offset.
- */
 export function codeOnly(src) {
   const out = src.split("");
   const blank = (a, b, ch = " ") => {
@@ -91,19 +40,18 @@ export function codeOnly(src) {
   };
   let i = 0;
   const n = src.length;
-  const tmplDepth = []; // brace depth at each open ${ in a template
+  const tmplDepth = [];
   let braces = 0;
-  let lastSig = ""; // last significant code char, for regex detection
+  let lastSig = "";
   const readString = (q, from) => {
     let j = from + 1;
     while (j < n && src[j] !== q && src[j] !== "\n") {
       if (src[j] === "\\") j++;
       j++;
     }
-    return j; // at the closing quote (or end of line)
+    return j;
   };
   const readTemplate = (from) => {
-    // from: index after ` or after a } closing ${…}; returns [end, opened]
     let j = from;
     while (j < n) {
       if (src[j] === "\\") j += 2;
@@ -146,7 +94,6 @@ export function codeOnly(src) {
       c === "/" &&
       (lastSig === "" || /[(,=:[!&|?{};+\-*%<>~^]/.test(lastSig))
     ) {
-      // A regex literal.
       let j = i + 1;
       let cls = false;
       while (j < n && src[j] !== "\n") {
@@ -183,7 +130,6 @@ export function codeOnly(src) {
       }
     } else {
       if (!/\s/.test(c)) {
-        // Identifier/number ends: a "/" after it is division.
         lastSig = /[\w$)\]]/.test(c) ? "a" : c;
       }
       i++;
@@ -192,7 +138,6 @@ export function codeOnly(src) {
   return out.join("");
 }
 
-/** The literal starting at `at` in src ("…", '…', `…` or /…/): [text, kind]. */
 function literalAt(src, at) {
   const q = src[at];
   if (q !== '"' && q !== "'" && q !== "`" && q !== "/") return null;
@@ -218,7 +163,6 @@ const lineOf = (starts, idx) => {
 
 const num = (s) => Number(String(s).replace(/_/g, ""));
 
-/** A selector string with a .class token (attribute values and quoted parts ignored). */
 export function hasClassToken(sel) {
   const s = sel
     .replace(/\$\{[^}]*\}/g, "x")
@@ -230,7 +174,6 @@ export function hasClassToken(sel) {
   );
 }
 
-/** Plain English: words of letters, `min` of them or more, nothing code-like. */
 export function isEnglish(text, min = 2) {
   const t = text.trim();
   if (!t || /[/\\=<>{}[\]_$#@|`*^]/.test(t)) return false;
@@ -250,7 +193,6 @@ const LIST_INDEX =
   /(?<![\w$.])(?:rows|lines|cells|items|cols|columns|parts|boxes|els|elements|nodes|buttons|btns|links|tabs|cards|options|texts|labels|words|fields|out|output|stdout)\s*\[\s*\d+\s*\]/g;
 const TEXT_FINDERS = /\b(getByText)\s*\([\s\u0001]*/g;
 
-/** Counts each kind in one file's source: { kind: [line, …] }. */
 export function scan(src) {
   const code = codeOnly(src);
   const starts = [0];
@@ -259,7 +201,6 @@ export function scan(src) {
   const add = (kind, idx) => hits[kind].push(lineOf(starts, idx));
   let m;
 
-  // Sleeps.
   for (m of code.matchAll(/\bwaitForTimeout\s*\(/g)) add("sleeps", m.index);
   for (m of code.matchAll(
     /\bnew\s+Promise\s*(?:<[^>]*>)?\s*\(\s*\(?\s*(\w+)\s*\)?\s*=>\s*\{?\s*setTimeout\s*\(\s*\1\s*,\s*([\d_]+)\s*\)/g,
@@ -270,15 +211,13 @@ export function scan(src) {
   ))
     if (num(m[1]) >= 100) add("sleeps", m.index);
 
-  // Positional picks.
   for (m of code.matchAll(/\.(?:nth\s*\(|(?:first|last)\s*\(\s*\))/g))
     add("positional", m.index);
   for (m of src.matchAll(
     /:(?:nth-child|nth-of-type|nth-last-child|first-child|last-child|first-of-type|last-of-type)\b/g,
   ))
-    if (code[m.index] === " ") add("positional", m.index); // in a string
+    if (code[m.index] === " ") add("positional", m.index);
   for (m of code.matchAll(/\)\s*\[\s*\d+\s*\]/g)) {
-    // Walk back to the call's "(" and read the name before it.
     let depth = 0;
     let j = m.index;
     for (; j >= 0; j--) {
@@ -289,11 +228,8 @@ export function scan(src) {
     if (name && /^(match|exec|matchAll|if|while|for)$/.test(name[1])) continue;
     add("positional", m.index);
   }
-  // A list of rows, lines or elements read by position (a name that says
-  // so; other arrays, like a live check's clause names, don't count).
   for (m of code.matchAll(LIST_INDEX)) add("positional", m.index);
 
-  // Raw class selectors.
   for (m of code.matchAll(SELECTOR_CALLS)) {
     const at = m.index + m[0].length;
     const lit = literalAt(src, at);
@@ -301,7 +237,6 @@ export function scan(src) {
       add("classSelectors", m.index);
   }
 
-  // English-text asserts.
   for (m of code.matchAll(ASSERT_CALLS)) {
     const at = m.index + m[0].length;
     const lit = literalAt(src, at);
@@ -325,9 +260,7 @@ export function scan(src) {
   return hits;
 }
 
-// ------------------------------------------------------------------ files
 
-/** A glob ("**" any folders, "*" any part of a name) as a RegExp. */
 export function globRe(glob) {
   let re = "";
   for (let i = 0; i < glob.length; i++) {
@@ -366,14 +299,12 @@ function listFiles(root, globs) {
   return out.sort();
 }
 
-// --------------------------------------------------------------- ratchet
 
 const countOf = (src) => {
   const hits = scan(src);
   return Object.fromEntries(KINDS.map((k) => [k, hits[k]]));
 };
 
-/** Totals per kind over { file: { kind: n } }. */
 export function totals(files) {
   const t = Object.fromEntries(KINDS.map((k) => [k, 0]));
   for (const c of Object.values(files))
@@ -381,10 +312,6 @@ export function totals(files) {
   return t;
 }
 
-/**
- * Compares one file's counts at the merge base ({ kind: n }) with its hits
- * at HEAD ({ kind: [line, …] }): { failures, lower }.
- */
 export function compareFile(file, base, head, newFile = false) {
   const failures = [];
   const lower = [];
@@ -424,7 +351,6 @@ const NO_BASE_HINT =
   "In CI, check out with fetch-depth: 0 (or fetch the base ref deep enough); " +
   "locally, git fetch --unshallow.";
 
-/** The merge base of `base` and HEAD, or a GitError that says why not. */
 export function mergeBase(root, base) {
   const git = gitIn(root);
   const ref = git("rev-parse", "--verify", "--quiet", `${base}^{commit}`);
@@ -443,12 +369,6 @@ export function mergeBase(root, base) {
   return mb.stdout.trim();
 }
 
-/**
- * The files matching `globs` that changed between the merge base and HEAD:
- * [{ file, from }] where `from` is the path at the merge base (a rename's
- * old path), or null for a new file. Deleted files are left out (a count
- * that drops to nothing never fails).
- */
 export function changedFiles(root, mb, globs) {
   const res = globs.map(globRe);
   const r = gitIn(root)("diff", "--name-status", "-z", "-M", mb, "HEAD", "--");
@@ -479,7 +399,6 @@ function showAt(root, rev, file) {
   return r.stdout;
 }
 
-/** Judges a change: { mergeBase, files, failures, lower }. */
 export function judge(root, base, globs) {
   const mb = mergeBase(root, base);
   const files = {};
@@ -539,7 +458,6 @@ export function reportSince(root, rev, globs) {
   };
 }
 
-/** Counts every matching file as it is now: { totals, files }. */
 export function report(root, globs) {
   const files = {};
   for (const f of listFiles(root, globs)) {

@@ -1,10 +1,3 @@
-/**
- * Hardening (issue 362): the api_only guardrail judges a path by where it
- * really is, not only by how it is spelled. A link that leads into a
- * protected folder is that folder; a protected folder named through a
- * link is matched however the agent spells it. The hook runs as Claude
- * Code runs it: a process reading the call on stdin; 2 is a deny.
- */
 import { afterAll, describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
 import * as fs from "fs";

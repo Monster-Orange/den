@@ -1,8 +1,3 @@
-/**
- * Issue 963 follow-up: the two lines that say release priority is off
- * (`gate status`'s last line, and `gate run --priority release`'s notice)
- * are in the person's language (en, es, ja), as the --yes warning is.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";

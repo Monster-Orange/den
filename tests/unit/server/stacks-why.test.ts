@@ -1,9 +1,3 @@
-/**
- * MCP-2.4: `stacks: []` came back with no reason, and an agent took it for
- * a broken docker. /api/stacks says why an empty list is empty: nothing in
- * the org config's `stacks:`, and no repo of the workspace with a
- * `compose:` block (or no such workspace at all).
- */
 import { describe, expect, it } from "@jest/globals";
 import * as http from "http";
 import type { AddressInfo } from "net";

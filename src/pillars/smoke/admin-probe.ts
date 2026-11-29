@@ -1,23 +1,8 @@
-/**
- * Pre-flight check: storage teardown scripts often call admin HTTP APIs (e.g. a service's
- * `POST /api/v1/admin/purge`). If admin routes are disabled, fail before Playwright/k6.
- * The probe path and 403 hint come from the manifest fixture (`adminProbePath`,
- * `adminProbe403Hint`).
- *
- * Service-specific error hints belong to the caller via `hintOn403` — this module stays
- * generic and has no knowledge of any particular service's error format.
- */
 
 export interface AssertStorageAdminProbeOptions {
   baseUrl: string;
-  /** e.g. `/api/v1/admin/status` (GET, idempotent, passes admin guard only when enabled). */
   adminProbePath: string;
-  /** Shown in errors (e.g. `files-api / api`). */
   label: string;
-  /**
-   * Optional callback invoked on a 403 response to produce a service-specific remediation hint.
-   * Return a non-empty string to append it to the error message; return "" for generic output.
-   */
   hintOn403?: (body: string) => string;
 }
 
@@ -27,10 +12,6 @@ function joinBaseUrlAndProbePath(baseUrl: string, probePath: string): string {
   return `${trimmedBase}${path}`;
 }
 
-/**
- * GET `{baseUrl}{adminProbePath}` — expect 2xx when admin APIs are allowed for this deployment.
- * Throws with a clear error (and optional caller-supplied hint) on non-2xx.
- */
 export async function assertStorageAdminProbe(
   options: AssertStorageAdminProbeOptions,
 ): Promise<void> {

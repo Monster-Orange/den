@@ -1,9 +1,3 @@
-/**
- * The doctor's and Settings' GitHub access line, when the ask fails: a
- * 404 is a Hub that hasn't the route yet ("not available on this Hub
- * yet"), not "refused (404)"; anything else keeps Hub's words, the token
- * scrubbed.
- */
 import { afterAll, describe, expect, it } from "@jest/globals";
 import * as http from "http";
 import type { AddressInfo } from "net";

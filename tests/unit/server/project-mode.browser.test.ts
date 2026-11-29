@@ -1,16 +1,3 @@
-/**
- * Issue 225: Settings › Project › Agents' mode. Each agent's actual mode
- * and where it comes from ("from its own setting", "from the project");
- * a process in another mode says "Runs as … until restarted". Changing
- * the project's mode sends it through the working pop-up; with agents
- * that have their own setting, "Also apply to the N agents with their own
- * setting" is offered with the right N and, pressed, sends follow and the
- * list then shows them following the project.
- *
- * The demo distribution (helpers/agents-page-server.ts), the agent-modes
- * route answered by the test (a stateful fake). Needs Playwright's
- * chromium; DEN_SKIP_BROWSER_TESTS=1 skips it. Invented names only.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import type { Browser, Page } from "playwright";
 import { signInPage } from "./helpers/signed-in.js";
@@ -59,7 +46,6 @@ interface AgentMode {
   running?: string;
 }
 
-/** A project on edits: lead follows, scout runs as ask, two own settings. */
 function fakeServer() {
   const st = {
     mode: "edits" as string | null,
@@ -112,7 +98,7 @@ async function page(): Promise<{ p: Page; posts: unknown[] }> {
       for (const k of ["den-changelog-seen", "acme-changelog-seen"])
         localStorage.setItem(k, v);
     } catch {
-      /* none */
+      /* empty */
     }
   }, latest);
   const p = await ctx.newPage();

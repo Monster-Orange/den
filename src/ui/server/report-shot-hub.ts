@@ -1,32 +1,10 @@
-/**
- * Issue 403: every Hub call about a report's screenshot, in one place, so
- * how Hub stores and shares it can change without Den changing.
- *
- *   preflight(target)   GET  <hub>PREFLIGHT_PATH?target=<owner/name>
- *                       → { ok, share, recipient, why? } | { ok: false, reason }
- *   upload(png, { draftId, targetRepo })
- *                       POST <hub>UPLOAD_PATH, the raw masked PNG, with
- *                       X-Den-Report: <draft id> (Hub keeps one per id) and
- *                       X-Den-Target: <owner/name>
- *                       201 → { ok, id, tool, sha256, expires, recipient,
- *                       confirmed } (sha256 64 hex, expires a date; confirmed:
- *                       Hub's sha256 is the one of the bytes sent)
- *                       else { ok: false, why, status? }
- *
- * Both with the install's connection Bearer (as the project sync and the
- * deliveries call Hub). Nothing here throws, and nothing logs the token or
- * the image: a failure is an outcome the filing falls back from.
- */
 
 import { createHash } from "crypto";
 import { isRepoName } from "../../shared/repo-name.js";
 
-/** Hub's answer to "would a screenshot for this repo be shared?". */
 export const PREFLIGHT_PATH =
   "/api/installs/self/reports/screenshots/preflight";
-/** Where a report's masked screenshot is sent. */
 export const UPLOAD_PATH = "/api/installs/self/reports/screenshots";
-/** The largest screenshot sent to Hub by default (a Setting: shotLimits). */
 export const MAX_SHOT_BYTES = 6 * 1024 * 1024;
 
 export type Preflight =
@@ -36,7 +14,6 @@ export type Preflight =
       reason: "not-connected" | "bad-target" | "unreachable" | "refused";
     };
 
-/** Why an upload didn't happen: each a plain, non-fatal outcome. */
 export type UploadWhy =
   | "not-connected"
   | "unreachable"
@@ -57,18 +34,14 @@ export type Upload =
       sha256: string;
       expires: string;
       recipient: string;
-      /** Hub's sha256 is the one of the bytes Den sent. */
       confirmed: boolean;
     }
   | { ok: false; why: UploadWhy; status?: number };
 
 export interface ReportShotHubDeps {
-  /** Hub's address and this install's token, or null when not connected. */
   hub: () => Promise<{ url: string; token: string } | null>;
   fetch?: typeof fetch;
-  /** How long to wait for Hub (ms), read at each call: a Setting. */
   timeoutMs?: number | (() => number);
-  /** The largest PNG sent (bytes), read at each call: a Setting. */
   maxBytes?: () => number;
 }
 
@@ -96,7 +69,7 @@ export function reportShotHub(d: ReportShotHubDeps) {
         const v = (await res.json()) as unknown;
         if (v && typeof v === "object") body = v as Record<string, unknown>;
       } catch {
-        /* not JSON */
+        /* empty */
       }
       return { status: res.status, body };
     } catch {

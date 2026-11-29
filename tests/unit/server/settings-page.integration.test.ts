@@ -64,7 +64,6 @@ function get(p: string): Promise<{ status: number; location?: string }> {
   });
 }
 
-/** Every file under tmp → sha256. */
 function snapshot(): Record<string, string> {
   const out: Record<string, string> = {};
   const walk = (dir: string): void => {
@@ -72,9 +71,6 @@ function snapshot(): Record<string, string> {
       const abs = path.join(dir, e.name);
       if (e.isDirectory()) walk(abs);
       else if (e.isFile()) {
-        // The running server writes its own state atomically (a .tmp file
-        // renamed into place), so a file listed here can be gone a moment
-        // later: it was never there to compare.
         let body: Buffer;
         try {
           body = fs.readFileSync(abs);
@@ -91,11 +87,6 @@ function snapshot(): Record<string, string> {
   walk(tmp);
   return out;
 }
-/**
- * R21 is about config: the files a save changed, and the audit row that
- * names the writer. Den's other state (home/.den: the UK-2 request ledger,
- * sessions) changes as the server runs and is not what a save writes.
- */
 const STATE = "home/.den/";
 const AUDIT = "home/.den/audit.jsonl";
 const CACHE = /\/\.graph-cache\.json$/;
@@ -151,7 +142,6 @@ beforeAll(async () => {
       active: ["ws-a", "ws-b"],
       focus: "ws-a",
       workspaces: {
-        // One service, so the workspace view shows its tabs.
         "ws-a": {
           services: {
             shop: {
@@ -165,8 +155,6 @@ beforeAll(async () => {
       },
     }),
   );
-  // A fake sudo that needs a password (sudo -n fails): never this
-  // machine's (the real-CLI sentinel, tests/sentinel.ts).
   const fakeSudo = path.join(tmp, "bin", "sudo");
   fs.mkdirSync(path.dirname(fakeSudo), { recursive: true });
   fs.writeFileSync(fakeSudo, "#!/bin/sh\nexit 1\n", { mode: 0o755 });
@@ -196,7 +184,7 @@ beforeAll(async () => {
     try {
       if ((await get("/api/server-info")).status === 200) return;
     } catch {
-      /* not up yet */
+      /* empty */
     }
     await new Promise((r) => setTimeout(r, 250));
   }
@@ -213,13 +201,11 @@ afterAll(async () => {
 /** The pop-up, open on a pane, recording every POST the page sends. */
 async function open(
   url = "/settings",
-  /** Runs once the browser is signed in, before the page loads. */
   signedIn?: () => void,
 ): Promise<{ p: Page; posts: { url: string; body: unknown }[] }> {
   const ctx = await browser!.newContext({
     viewport: { width: 1440, height: 900 },
   });
-  // The person's browser, signed in as `web up` does (0.4.71).
   await signIn(ctx, path.join(tmp, "home", ".den"), BASE);
   signedIn?.();
   const p = await ctx.newPage();
@@ -231,7 +217,6 @@ async function open(
         body: JSON.parse(r.postData() ?? "null"),
       });
   });
-  // What's new would open over the page on a first visit.
   await p.route("**/api/changelog", (r) => r.fulfill({ json: [] }));
   await p.goto(BASE + url);
   await p.waitForSelector(SHOWN);
@@ -465,7 +450,6 @@ describe("the Settings page writes only what you change (R21)", () => {
     ) as { workspaces: Record<string, { editor?: string }> };
     expect(wsFile.workspaces["ws-a"].editor).toBeUndefined();
 
-    // The distribution's tracked config never changed.
     const now = snapshot();
     expect(TRACKED.map((f) => now[f])).toEqual(tracked);
     await p.context().close();
@@ -480,7 +464,6 @@ describe("the Settings page's rows (R21)", () => {
       `${PANE("distribution")} [data-setting][data-scope="distribution"]`,
     );
     expect(await rows.count()).toBeGreaterThanOrEqual(6);
-    // No control that could write: an <output>, never an input or a button.
     expect(await rows.locator("input, select, button, textarea").count()).toBe(
       0,
     );
@@ -536,7 +519,6 @@ describe("the Settings page's rows (R21)", () => {
       /Not saved/,
     );
     expect(posts.map((x) => x.url)).toEqual(["/api/web-url"]);
-    // Not saved: the row still shows what was there.
     expect(await row.locator("[data-addr-now]").textContent()).toBe(before);
     await p.context().close();
   }, 60_000);
@@ -565,7 +547,6 @@ describe("the Settings page's rows (R21)", () => {
 
   it("each entry point, clicked, shows its pane with focus in the search; the rail lands on Appearance", async () => {
     if (!browser) return;
-    // Old bookmarks: redirected by the server, before any page loads.
     expect(await get("/local-dev?settings=1")).toEqual({
       status: 302,
       location: "/local-dev?settings=editor",
@@ -612,7 +593,6 @@ describe("the Settings page's rows (R21)", () => {
       const ctx = await browser.newContext({
         viewport: { width: 1440, height: 900 },
       });
-      // Signed in, as `web up` does (0.4.71).
       await signIn(ctx, path.join(tmp, "home", ".den"), BASE);
       const p = await ctx.newPage();
       await p.route("**/api/changelog", (r) => r.fulfill({ json: [] }));
@@ -870,7 +850,6 @@ describe("one h1 per page (the brand is not a heading)", () => {
       const ctx = await browser.newContext({
         viewport: { width: 1440, height: 900 },
       });
-      // Signed in, as `web up` does (0.4.71).
       await signIn(ctx, path.join(tmp, "home", ".den"), BASE);
       const p = await ctx.newPage();
       await p.route("**/api/changelog", (r) => r.fulfill({ json: [] }));

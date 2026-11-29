@@ -1,24 +1,3 @@
-/**
- * Issue 209: Verify's answer for each environment (VERIFY-SPEC section
- * 12; handoff S1, S4, S7, S8), from each module's latest result there and
- * the runs that left them.
- *
- * An environment is:
- *   failed    a check that runs there failed, errored or was blocked
- *   nothing   no check runs there, or its latest run ran nothing
- *   notrun    checks run there, but none has a result yet
- *   partly    some checks passed and the rest have no result yet
- *   ready     every check that runs there passed
- *
- * Nothing ran is never a pass. The answers come worst first, in that
- * order. Freshness against the current commit is issue 213's.
- *
- * Issue 441: an imported environment (verify.environments) answers from
- * its newest imported run alone: failed when a clause failed or errored,
- * ready when clauses passed and none failed, nothing when none ran, and
- * not run before any import. Its clauses are counted and listed: what
- * failed first, what needs a person, what couldn't run there.
- */
 import type { LatestByEnv, ResultState } from "./changes.js";
 import type { VerifyModule } from "./config.js";
 import type { ClauseRecord, ClauseResult } from "./imports.js";
@@ -26,7 +5,6 @@ import type { ModuleRecord, RunActor, RunRecord } from "./records.js";
 
 export type EnvAnswer = "failed" | "nothing" | "notrun" | "partly" | "ready";
 
-/** Worst first. */
 export const ANSWER_ORDER: readonly EnvAnswer[] = [
   "failed",
   "nothing",
@@ -44,12 +22,10 @@ export interface RunSummary {
   allowedBy?: RunActor;
   commit?: string | null;
   checks: number;
-  /** Issue 441: an imported run's tag (its id), and when it started. */
   tag?: string;
   startedAt?: string;
 }
 
-/** Issue 441: one clause of an imported check, for the answer's lists. */
 export interface ClauseItem {
   check: string;
   clause: string;
@@ -60,7 +36,6 @@ export interface ClauseItem {
 export interface EnvOverview {
   env: string;
   answer: EnvAnswer;
-  /** Why nothing: no check runs here, or the latest run ran nothing. */
   nothing?: "none-here" | "nothing-ran";
   counts: {
     passed: number;
@@ -70,18 +45,15 @@ export interface EnvOverview {
     notrun: number;
     total: number;
   };
-  /** The latest run on this environment. */
   run?: RunSummary;
   failures: {
     module: string;
     state: "failed" | "error";
     message?: string;
     runId?: string;
-    /** Its run kept output to open. */
     report: boolean;
   }[];
   blocked: { module: string; blockedBy: string }[];
-  /** Issue 441: an imported environment (its answer is its newest import's). */
   imported?: true;
   clauses?: {
     passed: number;
@@ -91,11 +63,9 @@ export interface EnvOverview {
     cantRun: number;
     total: number;
   };
-  /** Failed and errored clauses, in the runner's order. */
   clauseFailures?: ClauseItem[];
   needsPerson?: ClauseItem[];
   cantRun?: ClauseItem[];
-  /** Each check on the newest import, with its clauses in order. */
   gateChecks?: {
     module: string;
     state: ModuleRecord["state"];
@@ -103,7 +73,6 @@ export interface EnvOverview {
   }[];
 }
 
-/** A check's state on one environment: "off" where it doesn't run. */
 export type CheckState = ResultState | "none" | "off";
 
 export interface CheckRow {
@@ -127,11 +96,8 @@ export interface ActivityItem {
 
 export interface VerifyOverview {
   project: string;
-  /** The environments in the install's order (the table's columns). */
   envOrder: string[];
-  /** The latest runs, newest first: who started, allowed and ended each. */
   activity: ActivityItem[];
-  /** How many checks the project declares (0: the empty page). */
   modules: number;
   envs: EnvOverview[];
   checks: CheckRow[];
@@ -143,13 +109,10 @@ export interface OverviewInput {
   modules: readonly VerifyModule[];
   layers: Record<string, string[]>;
   latest: LatestByEnv;
-  /** The project's run records, newest first. */
   runs: readonly RunRecord[];
-  /** Issue 441: the environments whose answer comes from imports. */
   imported?: readonly string[];
 }
 
-/** How many runs the activity shows. */
 const ACTIVITY_RUNS = 8;
 
 const runsHere = (m: VerifyModule, env: string) =>
@@ -169,7 +132,6 @@ function summary(r: RunRecord): RunSummary {
   };
 }
 
-/** Issue 441: an imported environment's answer, from its newest import. */
 function importedOverview(i: OverviewInput, env: string): EnvOverview {
   const last = i.runs.find((r) => r.env === env && r.source === "import");
   const counts = {
@@ -251,7 +213,6 @@ function importedOverview(i: OverviewInput, env: string): EnvOverview {
   };
 }
 
-/** Issue 441: the checks the newest import on each imported environment holds. */
 function importedChecks(i: OverviewInput): ModuleRecord[][] {
   return (i.imported ?? []).map(
     (env) =>
@@ -319,7 +280,6 @@ function envOverview(i: OverviewInput, env: string): EnvOverview {
   };
 }
 
-/** The project's answer on each environment, worst first. */
 export function verifyOverview(i: OverviewInput): VerifyOverview {
   const imported = new Set(i.imported ?? []);
   const envs = i.envs
@@ -342,7 +302,6 @@ export function verifyOverview(i: OverviewInput): VerifyOverview {
       states: Object.fromEntries(
         i.envs.map((e): [string, CheckState] => [
           e,
-          // An imported environment's checks are its imports' own.
           !imported.has(e) && runsHere(m, e)
             ? (i.latest[e]?.[m.id]?.state ?? "none")
             : "off",
@@ -350,7 +309,6 @@ export function verifyOverview(i: OverviewInput): VerifyOverview {
       ),
     }),
   );
-  // Issue 441: a row for each imported check, off everywhere else.
   const seen = new Set(i.modules.map((m) => m.id));
   const importedEnvs = i.imported ?? [];
   importedChecks(i).forEach((mods, n) => {

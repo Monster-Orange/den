@@ -1,8 +1,3 @@
-/**
- * D80: what counts as an install's address (web.url), with no imports, so
- * `create` (which runs outside any distribution) can check `--url`.
- */
-/** A name that means this machine only: never the install's address (D80). */
 export function isLoopbackName(host: string): boolean {
   const h = host.toLowerCase().replace(/^\[|\]$/g, "");
   return (
@@ -14,14 +9,12 @@ export function isLoopbackName(host: string): boolean {
   );
 }
 
-/** Why `url` (an origin checkWebUrl gave) can't be the address; else null. */
 export function loopbackRefusal(url: string): string | null {
   return isLoopbackName(new URL(url).hostname)
     ? `${url} names this machine only: the address is the name other devices open`
     : null;
 }
 
-/** `s` as an address Den gives people: an http(s) origin; else why not. */
 export function checkWebUrl(s: unknown): { url: string } | { error: string } {
   if (typeof s !== "string" || !s.trim())
     return { error: "the address is empty" };
@@ -45,7 +38,6 @@ export function checkWebUrl(s: unknown): { url: string } | { error: string } {
   return { url: u.origin };
 }
 
-/** Whether `url` (any string) is an address naming this machine only. */
 export function isLoopbackUrl(url: string | null | undefined): boolean {
   if (!url) return false;
   try {
@@ -55,10 +47,6 @@ export function isLoopbackUrl(url: string | null | undefined): boolean {
   }
 }
 
-/**
- * Issue 666: of an install's edge addresses, the ones that can be its
- * address: valid origins, never loopback, https first.
- */
 export function aliasCandidates(urls: readonly string[]): string[] {
   const ok = urls
     .map((u) => checkWebUrl(u))

@@ -1,18 +1,3 @@
-/**
- * Issue 402's live check (gate/402.mjs) proves the 11-18 model, clauses
- * 2 to 6: a pin is (company, project or none, person, item). The gate's
- * setup, run, teardown and expect on a fake bed (tests/fixtures/
- * gate402-fake-den.mjs: a Playwright-like page over a fake Den), in a
- * child node: the gate file is ESM. The fake's ctx.until answers the ms
- * it took (0 counts) or null, as the real bed's does.
- *
- * - a Den that keeps the model passes every clause, and teardown puts the
- *   person's pins and view back;
- * - 0.4.66's model (ids only, filtered by the item's own project) fails
- *   clauses 2 and 4's neighbours: 2, 3 and 5;
- * - ★ under All that unpins one pin and offers no Undo fails the Undo clause;
- * - an old id-only pin that always becomes none fails clause 6.
- */
 import { describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
 import * as path from "path";
@@ -84,8 +69,6 @@ describe("gate/402.mjs: the pin is (project or none, item)", () => {
   });
 
   it("the person already has pins, which a fixture save never removes (issue 946): every clause still passes, and their pins stay", () => {
-    // As on the bed: old id-only pins in the person's user.yml, one of an
-    // item the check would otherwise test (shop/db, north's alone).
     const persons = ["shop/db", "common"];
     const r = runGate("good", persons);
     expect(r.error).toBeNull();

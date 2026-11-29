@@ -1,12 +1,3 @@
-/**
- * Issue 172 S1 on the real path: an open Den tab in the background shows
- * a desktop notification when an agent starts to need its person, in the
- * bell's words, and a click opens the agent. A tab in front shows none
- * (the bell and the Allow dialog say it). Settings › Notifications ›
- * Desktop alerts asks the browser, and saves alerts.desktop.
- * The browser's Notification is a stub (the permission granted by the
- * test); nothing reaches a real notification service. Invented names.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import type { Browser, Page } from "playwright";
 import { denAuth } from "./helpers/den-auth.js";
@@ -67,17 +58,12 @@ const asAgent = (p: string, body: unknown) =>
     body: JSON.stringify(body),
   });
 
-/**
- * A page whose Notification is a stub: `permission` to start with, each
- * one shown kept in window.__shown; `front`: whether the tab has focus.
- */
 async function open(
   path: string,
   o: {
     permission: string;
     front: boolean;
     hidden?: boolean;
-    /** S2: the device's subscription a stubbed PushManager hands out. */
     sub?: PushStub["subscription"];
   },
 ): Promise<Page> {
@@ -91,7 +77,7 @@ async function open(
         for (const k of ["den-changelog-seen", "acme-changelog-seen"])
           localStorage.setItem(k, v);
       } catch {
-        /* none */
+        /* empty */
       }
       const w = window as unknown as Record<string, unknown>;
       const shown: Record<string, unknown>[] = [];
@@ -123,8 +109,6 @@ async function open(
           get: () => "hidden",
         });
       if (sub) {
-        // S2: a service worker and PushManager that never reach a real
-        // push service: the subscription is the test's local stub.
         let subscribed = false;
         const subscription = {
           endpoint: sub.endpoint,
@@ -225,7 +209,6 @@ describe("issue 172 S1: desktop alerts from an open tab", () => {
     await p.waitForURL(/\/agents\?project=north&agent=planner$/, {
       timeout: 15_000,
     });
-    // Answered: the next need can alert again.
     await asAgent("/api/agents/self/attention", {
       event: "resumed",
       from: "session",
@@ -244,7 +227,6 @@ describe("issue 172 S1: desktop alerts from an open tab", () => {
       note: "pick a name",
     });
     expect(r.status).toBe(202);
-    // Two reads after it: still nothing shown.
     for (let i = 0; i < 2; i++)
       await p.waitForResponse((x) => x.url().includes("/api/alerts?after="), {
         timeout: 15_000,
@@ -254,7 +236,6 @@ describe("issue 172 S1: desktop alerts from an open tab", () => {
         () => (window as unknown as { __shown: unknown[] }).__shown.length,
       ),
     ).toBe(0);
-    // The person says no, so the next page has no dialog in front.
     await p.locator("#den-ap-deny").click();
     await p.locator("#den-ap-dlg").waitFor({ state: "hidden" });
     await p.context().close();
@@ -268,7 +249,6 @@ describe("issue 172 S1: desktop alerts from an open tab", () => {
     });
     const sw = p.locator(`${ROW("desktop")} input[type="checkbox"]`);
     await sw.waitFor();
-    // Not allowed in this browser yet: off.
     expect(await sw.isChecked()).toBe(false);
     await sw.click();
     await p.waitForFunction(
@@ -338,8 +318,6 @@ describe("issue 172 S1: desktop alerts from an open tab", () => {
       await sw.waitFor();
       expect(await sw.isChecked()).toBe(false);
       await sw.click();
-      // The click checks the box at once; done is the server keeping this
-      // device (the switch drawn again, enabled, from its subscription).
       await p.waitForFunction(
         () => {
           const w = window as unknown as Record<string, unknown>;
@@ -367,7 +345,6 @@ describe("issue 172 S1: desktop alerts from an open tab", () => {
           return [w.__swUrl, w.__appKey, w.__asked];
         }),
       ).toEqual([
-        // The version stamp: a new Den brings its worker up to date.
         expect.stringMatching(/^\/den-sw\.js(\?v=.+)?$/),
         65,
         1,
@@ -392,7 +369,6 @@ describe("issue 172 S1: desktop alerts from an open tab", () => {
         body: "north",
         link: "/agents?project=north&agent=planner",
       });
-      // The tab leaves it to the push: no second notification.
       for (let i = 0; i < 2; i++)
         await p.waitForResponse((x) => x.url().includes("/api/alerts?after="), {
           timeout: 15_000,
@@ -402,7 +378,6 @@ describe("issue 172 S1: desktop alerts from an open tab", () => {
           () => (window as unknown as { __shown: unknown[] }).__shown.length,
         ),
       ).toBe(0);
-      // Off on this device: it stops; the server forgets it.
       const forgot = p.waitForResponse((x) =>
         x.url().endsWith("/api/alerts/unsubscribe"),
       );
@@ -465,7 +440,6 @@ describe("issue 172 S1: desktop alerts from an open tab", () => {
         body: "Test alert: this device gets alerts when an agent needs you.",
         link: "/settings#notifications",
       });
-      // The phone is lost: Forget it here.
       await device.locator("[data-forget]").click();
       await row.locator("#set-push-none").waitFor({ timeout: 15_000 });
       expect(

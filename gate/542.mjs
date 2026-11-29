@@ -1,27 +1,3 @@
-// Live check for PR 542: sign-in on this machine too. A request with no
-// session and no token, even from this machine, changes nothing and runs
-// nothing: a write or a GET that runs a command is asked to sign in (401).
-// A plain read still answers. The signed-in person is unaffected.
-//
-// Look only, on this machine (542's promise: "a browser that isn't signed
-// in can still read every page ... in one plain line with a Sign in
-// button"): the bed has no browser on this machine (its browser lives in
-// the box), so this checks, from the bed's loopback, what the shell shows
-// that line from: GET / serves the page (200, not the sign-in page), and
-// GET /api/session answers signedIn false with no actor and no CSRF token,
-// the exact case shell.js's signinBanner shows the line and Sign in for.
-// The line itself, in a real browser on this machine, is pinned by
-// tests/unit/server/signin-this-machine.browser.test.ts.
-//
-// A browser from beyond this machine: the box's browser reaches Den
-// through the edge from a container network, which Den can't place, so it
-// signs in by design (docs/distributions.md, "web.edge_unattested": a
-// container or VM network's address "signs in"; request-guard.ts, the
-// `beyond` rule). It gets the sign-in page, which starts no sign-in
-// request until asked (issue 1333).
-//
-// Nothing here changes the bed: the only write is a sign-out with no
-// session.
 export const issue = 542;
 export const clauses = [
   "with no session or token, a write on this machine is asked to sign in (401)",
@@ -34,16 +10,8 @@ export const clauses = [
 export const matrix = { browsers: ["chromium"], widths: [1280] };
 export const timeoutMs = 90000;
 
-// The sign-in page's marks (error-page.js): its heading line, and the
-// button that starts a request. A request already on screen shows its code
-// (#den-pair-code) and countdown (#den-pair-left).
 const SIGNED_OUT_SUB = "This browser isn't signed in";
 
-/**
- * A request with nothing: no cookie, no bearer, no Origin. It runs on the
- * host, so it goes to the bed's own loopback address (ctx.hostUrl), never the
- * browser's address (ctx.url), which only resolves inside the browser's box.
- */
 async function bare(ctx, path, method = "GET") {
   if (!ctx.hostUrl) return { status: 0, code: "no-host-url" };
   try {
@@ -57,7 +25,7 @@ async function bare(ctx, path, method = "GET") {
     try {
       code = String((await r.json())?.code ?? "");
     } catch {
-      /* not JSON */
+      /* empty */
     }
     return { status: r.status, code };
   } catch (e) {
@@ -65,12 +33,6 @@ async function bare(ctx, path, method = "GET") {
   }
 }
 
-/**
- * GET / with nothing, from the bed's loopback: the page itself, read as
- * text. The sign-in page is served inside the shell too, but with its
- * polls off (`data-api-off="1"` on #den-shell, index.ts sendErrorPage) and
- * its code, signin_required; a page to look at has neither.
- */
 async function lookPage(ctx) {
   if (!ctx.hostUrl) return { status: 0 };
   try {
@@ -78,7 +40,6 @@ async function lookPage(ctx) {
     const html = await r.text().catch(() => "");
     return {
       status: r.status,
-      // An installed Den stamps its asset URLs (asset-stamp.ts: ?v=<version>).
       shell: /<script src="\/shell\.js(\?v=[^"]*)?"><\/script>/.test(html),
       apiOff: html.includes('data-api-off="1"'),
       signin: html.includes("signin_required"),
@@ -88,7 +49,6 @@ async function lookPage(ctx) {
   }
 }
 
-/** GET /api/session with nothing, from the bed's loopback, as the shell asks. */
 async function session(ctx) {
   if (!ctx.hostUrl) return { status: 0 };
   try {
@@ -116,8 +76,6 @@ export async function run(ctx) {
   const write = await bare(ctx, "/api/session/logout", "POST");
   const runs = await bare(ctx, "/api/github/repos");
   const read = await bare(ctx, "/api/health");
-  // Look only, on this machine: the shell page itself, from the bed's own
-  // loopback address with nothing (issue 542's look-only clause).
   const look = await lookPage(ctx);
   const lookSession = await session(ctx);
   const signedRepos = (await ctx.fetch("/api/github/repos")).status;
@@ -133,8 +91,6 @@ export async function run(ctx) {
         (await out.page.locator("#den-pair-start").count()) > 0,
       15000,
     );
-    // A request started by itself showed its code at once (before issue
-    // 1333): watch a while for its code or countdown.
     const askedMs = await ctx.until(
       async () =>
         (await out.page.locator("#den-pair-code, #den-pair-left").count()) > 0,

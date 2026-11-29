@@ -1,7 +1,3 @@
-/**
- * Issue 214: a schedule's cron and window. Times are the host's local time,
- * so every test builds dates with the local Date constructor.
- */
 import { describe, expect, it } from "@jest/globals";
 import {
   parseCron,
@@ -52,14 +48,12 @@ describe("nextRun", () => {
   });
 
   it("weekdays: Tuesdays and Fridays at 22:00", () => {
-    // 2026-11-21 is a Saturday.
     expect(nextRun("0 22 * * 2,5", at(2026, 11, 21, 12))).toEqual(
       at(2026, 11, 24, 22, 0),
     );
   });
 
   it("day of the month or day of the week, when both are set", () => {
-    // The 1st, or any Monday: the Monday 2026-11-23 comes first.
     expect(nextRun("0 3 1 * 1", at(2026, 11, 21))).toEqual(
       at(2026, 11, 23, 3, 0),
     );
@@ -104,7 +98,6 @@ describe("windows", () => {
     const w = parseWindow("20:00-06:00");
     expect(windowEnd(w, at(2026, 11, 21, 22))).toEqual(at(2026, 11, 22, 6));
     expect(windowEnd(w, at(2026, 11, 22, 1))).toEqual(at(2026, 11, 22, 6));
-    // Due at noon, outside the window: it waits for the window and runs by 06:00.
     expect(windowEnd(w, at(2026, 11, 21, 12))).toEqual(at(2026, 11, 22, 6));
   });
 });

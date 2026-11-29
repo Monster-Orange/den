@@ -1,9 +1,3 @@
-/**
- * Hardening (issue 362): a service start's Allow is for the command the
- * dialog showed. The check names the service's "up" command and keeps its
- * fingerprint in the request; the check again before it runs refuses when
- * the command changed while the request waited.
- */
 import { describe, expect, it } from "@jest/globals";
 import {
   heldActions,

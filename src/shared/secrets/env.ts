@@ -1,8 +1,3 @@
-/**
- * Environment-variable strategy — reads flat keys from process.env.
- * Selected with `secrets.provider: env`. Intended for CI and for engineers who
- * inject secrets themselves (direnv, `doppler run -- den …`, CI secrets).
- */
 import { flatKeyFor } from "./keys.js";
 import type { PreflightResult, SecretRef, SecretsProvider } from "./types.js";
 
@@ -34,7 +29,6 @@ export class EnvProvider implements SecretsProvider {
   }
 
   async set(ref: SecretRef, value: string): Promise<void> {
-    // Process-local only: the env backend has no durable store.
     this.env[this.keyFor(ref)] = value;
   }
 

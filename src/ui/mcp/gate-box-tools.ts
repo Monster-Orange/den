@@ -1,11 +1,3 @@
-/**
- * Issue 625 follow-up: the held writes gate_box_set and gate_box_remove.
- * Changing the test boxes is a person's (Settings › Server › Test boxes,
- * `gate box add|remove`); an agent asks for it here, and nothing changes
- * until the person Allows it in the browser (gate-routes.ts gateBoxOps).
- * A bad box is refused before anything is asked, in checkBox's words; the
- * web server checks it again at the ask.
- */
 import { z } from "zod";
 import { BOX_LIMITS, checkBox } from "../../shared/gates/boxes.js";
 import { Refusal } from "./guards.js";
@@ -13,7 +5,6 @@ import type { DenTool, ToolContext } from "./tools.js";
 
 type Args = Record<string, unknown>;
 
-/** What tools.ts lends: its ask-and-wait, its note and ask args, its HELD words. */
 export interface GateBoxToolKit {
   ask: (
     tool: string,
@@ -29,7 +20,6 @@ export interface GateBoxToolKit {
 
 const L = BOX_LIMITS;
 
-/** The box from the tool's args (`slots` is the box's browser_slots). */
 function boxOf(a: Args): Args {
   const keys = [
     "name",
@@ -46,7 +36,6 @@ function boxOf(a: Args): Args {
   const box: Args = {};
   for (const k of keys) if (a[k] !== undefined) box[k] = a[k];
   if (a.slots !== undefined) box.browser_slots = a.slots;
-  // checkBox's order, so the person's card and the ask read the same.
   const c = checkBox(box);
   if (!c.ok) throw new Refusal(`gate_box_set: ${c.error}; nothing was asked.`);
   return c.box as unknown as Args;

@@ -1,22 +1,11 @@
-/**
- * The server's test-run history (0.4.17): every `/api/run` from every
- * browser, kept in `<state>/run-history.jsonl`, one JSON line per start and
- * one per end. Workspaces' "Last test run" column reads each repo's latest
- * from it, so it fills in whoever ran it and survives a restart.
- *
- * The file is bounded: past MAX_LINES it keeps the newest KEEP_LINES.
- * Never throws: a history it can't read or write is an empty one.
- */
 import * as fs from "fs";
 import * as path from "path";
 import { writeFileAtomic } from "../../shared/atomic-write.js";
 
-/** One test run, as its lines describe it. */
 export interface RunEntry {
   id: string;
   pillar: string;
   env: string;
-  /** The repos it tested (the pillar's sources), when known. */
   repos: string[];
   startedAt: string;
   endedAt?: string;
@@ -34,23 +23,13 @@ type Line =
     }
   | { t: "end"; id: string; at: string; exitCode: number };
 
-/** What `reposOfRun` asks about the repos (index.ts gives the real ones). */
 export interface RunRepoSources {
-  /** synthetic, smoke, journeys, security: the repos the pillar reads. */
   pillarSources(pillar: string): string[];
-  /** suites: the repos whose `tests:` suites the run will run. */
   suiteRepos(env: string, only: string[]): string[];
-  /** performance: every module's name (a repo's is `<repo>/<module>`). */
   perfModules(): Promise<string[]>;
-  /** Every repo's name. */
   repoNames(): string[];
 }
 
-/**
- * The repos a run tests, for its history (0.4.17): every run kind that
- * runs a repo's own tests fills its Last test run. integration is Den's
- * own: no repo. Never throws: a source it can't read gives none.
- */
 export async function reposOfRun(
   pillar: string,
   env: string,
@@ -73,7 +52,7 @@ export async function reposOfRun(
       );
     }
   } catch {
-    /* no repos known: the history still has the run */
+    /* empty */
   }
   return [];
 }
@@ -98,11 +77,10 @@ function append(stateDir: string, line: Line): void {
       });
     }
   } catch {
-    /* no history: the column says "—" */
+    /* empty */
   }
 }
 
-/** A run began: its pillar, environment and the repos it tests. */
 export function recordRunStart(
   stateDir: string,
   run: { id: string; pillar: string; env: string; repos: string[] },
@@ -111,7 +89,6 @@ export function recordRunStart(
   append(stateDir, { t: "start", ...run, at: now.toISOString() });
 }
 
-/** A run ended with `exitCode`. */
 export function recordRunEnd(
   stateDir: string,
   id: string,
@@ -121,7 +98,6 @@ export function recordRunEnd(
   append(stateDir, { t: "end", id, at: now.toISOString(), exitCode });
 }
 
-/** Every run in the file, oldest first. */
 export function readRuns(stateDir: string): RunEntry[] {
   let text = "";
   try {
@@ -158,11 +134,6 @@ export function readRuns(stateDir: string): RunEntry[] {
   return [...byId.values()];
 }
 
-/**
- * Each repo's latest run. A run that never ended counts as running only
- * while this server runs it (`live`); one a restart cut off has no end and
- * is skipped for an earlier one.
- */
 export function lastRunsByRepo(
   stateDir: string,
   live: ReadonlySet<string> = new Set(),

@@ -1,17 +1,3 @@
-/**
- * Every word a page shows goes through the catalog, inside the page too
- * (0.4.45, after the project names review found English in es and ja on
- * Settings and Manage projects that no gate saw). The shell's pseudo-locale
- * lint (i18n-shell.browser.test.ts) checks only outside <main>, and the
- * parity test only compares catalog keys, so a page that draws an English
- * literal (a registry row's label, a hard-wired button) passed both.
- *
- * Here the real pages run on the demo distribution in Spanish, with the
- * Spanish catalog swapped for en wrapped in ⟦…⟧: anything visible in the
- * page's <main> (text, title, aria-label, placeholder) left unwrapped once
- * names are cut away is a literal that skipped the catalog. Needs
- * Playwright's chromium; DEN_SKIP_BROWSER_TESTS=1 skips it.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -31,7 +17,6 @@ const PUBLIC = path.join(process.cwd(), "src", "ui", "server", "public");
 let browser: Browser | null = null;
 let s: AgentsPageServer | null = null;
 
-/** shell.js's en, every text wrapped in ⟦…⟧ (its placeholders kept). */
 function pseudo(): Record<string, string> {
   const window: Record<string, unknown> = {};
   const ctx = vm.createContext({
@@ -45,15 +30,13 @@ function pseudo(): Record<string, string> {
       ctx,
     );
   } catch {
-    // shell.js stops at its first DOM use; its catalog is set before it.
+    /* empty */
   }
   const en = (window.denMessages as Record<string, Record<string, string>>).en;
   return Object.fromEntries(Object.entries(en).map(([k, v]) => [k, `⟦${v}⟧`]));
 }
 
-/** What the demo serves by name, and what a page may show untranslated. */
 const NAMES = [
-  // The demo's edge domain (before "acme": longest first).
   "acme.localhost",
   "north",
   "south",
@@ -67,7 +50,6 @@ const NAMES = [
   "Den",
   "GitHub",
   "Hub",
-  // Products, languages and tokens shown by their own names.
   "VS Code",
   "Cursor",
   "WebStorm",
@@ -94,7 +76,6 @@ const NAMES = [
   "Swift",
   "English",
   "Español",
-  // A device's label, stored by the server at sign-in (web-session.ts).
   "Chrome on macOS",
   "Chrome",
   "macOS",
@@ -108,22 +89,18 @@ const NAMES = [
   "text",
   "__DEN_CLI__",
   "__DEN_TITLE__",
-  // A terminal's own name (agent-ops: "shell", "shell-2").
   "shell",
-  // A unit (a check's time: "2 ms"), as the literal check's NAMES.
   "ms",
 ];
 
 beforeAll(async () => {
   try {
-    // DEN_HELPERS_BROWSER=webkit|firefox runs it there (Safari too).
     const pw = await import("playwright");
     const engine = (
       ["firefox", "webkit"].includes(process.env.DEN_HELPERS_BROWSER ?? "")
         ? process.env.DEN_HELPERS_BROWSER
         : "chromium"
     ) as "chromium" | "firefox" | "webkit";
-    // DEN_PW_WS: Den's own Playwright server instead of a local browser.
     browser = await launchBrowser(pw[engine]);
   } catch (err) {
     if (process.env.DEN_SKIP_BROWSER_TESTS === "1") return;
@@ -131,8 +108,6 @@ beforeAll(async () => {
   }
   s = await startAgentsPageServer({
     inactive: ["alpha", "zeta"],
-    // Issue 171: a service that is down, so Environments shows a reason.
-    // Port 9 (discard) has nothing listening here.
     health: { notes: "http://127.0.0.1:9/health" },
   });
   const yml = path.join(s.tmp, "dist", "config", "local", "workspaces.yml");
@@ -163,7 +138,6 @@ async function open(next: string): Promise<Page> {
       body: `(window.denMessages = window.denMessages || {}).es = ${qps};`,
     }),
   );
-  // Issue 95: the kit's own words (Report, say) in the pseudo-locale too.
   await p.route(`${s!.base}/den-ui-shell.js*`, async (r) => {
     const res = await r.fetch();
     r.fulfill({ response: res, body: (await res.text()) + kitPseudo("es") });
@@ -194,8 +168,6 @@ async function open(next: string): Promise<Page> {
 
 /** Unwrapped text in <main>: each visible text node (with the rest of its message, when one spans nodes) and title/label/placeholder. */
 async function leaks(p: Page, root = "#den-content"): Promise<string[]> {
-  // Sections that draw after a fetch (Settings' runtimes, personas) draw
-  // first, or the check races them and passes on a slow-to-draw literal.
   await p.waitForLoadState("networkidle").catch(() => {});
   await p.waitForTimeout(300);
   return p.evaluate(
@@ -213,9 +185,7 @@ async function leaks(p: Page, root = "#den-content"): Promise<string[]> {
             new RegExp(`(^|[^\\w-])${n}(?![\\w-])`, "g"),
             "$1",
           );
-        // Paths, URLs and commands are data, not words.
         rest = rest.replace(/(\/[\w.@~-]+)+\/?|https?:\S+|`[^`]*`/g, " ");
-        // CSS tokens and colours (--accent #557a2a), addresses (127.0.0.1).
         rest = rest.replace(
           /--[\w-]+|#[0-9a-fA-F]{3,8}\b|\b\d{1,3}(\.\d{1,3}){3}\b/g,
           " ",
@@ -342,7 +312,6 @@ describe("pages in a pseudo-locale: no literal inside <main>", () => {
       await p.waitForSelector(ready);
       await p.waitForLoadState("networkidle").catch(() => {});
       await p.waitForTimeout(1500);
-      // The page's own URL line is data.
       for (const l of await leaks(p))
         if (!l.startsWith("<span#ag-url>")) found.add(`${url} ${l}`);
       await p.close();
@@ -352,9 +321,6 @@ describe("pages in a pseudo-locale: no literal inside <main>", () => {
 
   it("the bell, open", async () => {
     if (!browser) return;
-    // Issue 1025: a row in Earlier (ten days old, so folded as older), so
-    // the bell draws its section headings (the kit's own words) every run,
-    // not only when a run left one.
     new NotificationStore(
       s!.stateDir,
       () => new Date(Date.now() - 10 * 86_400_000),
@@ -375,8 +341,6 @@ describe("pages in a pseudo-locale: no literal inside <main>", () => {
 });
 
 describe("den#171: Edge, Tests, Release, Logs, Environments and Services in es and ja", () => {
-  // The real catalogs this time: words these pages drew in English before
-  // den#171, each now through the catalog, must not show in either language.
   const PAGES = [
     "/edge",
     "/verify",
@@ -450,10 +414,6 @@ describe("den#171: Edge, Tests, Release, Logs, Environments and Services in es a
 });
 
 describe("issue 171: values the server sends, in es and ja", () => {
-  // Edge's container state and TLS strategy, and a down service's reason
-  // on Environments, read in the page's language (value-words.js). Edge's
-  // status is the server's JSON (the demo runs no edge); Environments runs
-  // its real health checks against a port with nothing on it.
   const EDGE = {
     configured: true,
     org: "acme",

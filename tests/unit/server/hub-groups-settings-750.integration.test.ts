@@ -1,13 +1,3 @@
-/**
- * Issue 750: Settings › Hub › Groups from Hub (POST /api/settings
- * hub_groups) is a person's setting, like the other Settings › Hub rows:
- * an agent's claim, or the fixture person's, is refused before anything
- * is written (PERSON_ONLY_SETTINGS; FIXTURE_PAGE_SETTINGS doesn't name
- * it). A person's save lands in user.yml as every Den reads it: on and
- * off as true and false, auto as no key.
- *
- * The demo distribution in a temp folder. Invented names only.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";

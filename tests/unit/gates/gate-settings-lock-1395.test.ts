@@ -1,10 +1,3 @@
-/**
- * Issue 1395: the gate's settings.json has one writer, GateStore's
- * writeSettings, and it writes under the gate-slot lock the grant
- * decision holds, so a change never lands in the middle of a decision.
- * The file is replaced whole (written aside, then renamed): a reader
- * never sees half of it. A temp gates folder; invented names only.
- */
 import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
 import { spawn } from "child_process";
 import * as fs from "fs";
@@ -25,7 +18,6 @@ describe("issue 1395: one writer for the gate's settings, under its lock", () =>
     const store = new GateStore({ dir, lockWaitMs: 0 });
     store.writeSettings({ cpu_slots: 2 }, "a person");
     const before = fs.readFileSync(settingsFile(), "utf-8");
-    // A live holder: this process's own pid, so it is never taken back.
     const lock = path.join(dir, "lock");
     fs.mkdirSync(lock);
     fs.writeFileSync(path.join(lock, "pid"), String(process.pid));
@@ -39,14 +31,12 @@ describe("issue 1395: one writer for the gate's settings, under its lock", () =>
     }
     store.writeSettings({ cpu_slots: 3 }, "a person");
     expect(store.settings().cpuSlots).toBe(3);
-    // The lock is given back after the write.
     expect(fs.existsSync(lock)).toBe(false);
   });
 
   it("a reader in another process never sees half a file while it is rewritten", async () => {
     const store = new GateStore({ dir, lockWaitMs: 5_000 });
     store.writeSettings({ cpu_slots: 1 }, "a person");
-    // A long value makes a torn write likely if the file were written in place.
     const long = "x".repeat(200_000);
     const reader = spawn(
       process.execPath,

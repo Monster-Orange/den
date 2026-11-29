@@ -1,14 +1,3 @@
-/**
- * Issue 339: in a browser, Settings › Agents › Keep agents running after
- * logout › the sign-in accounts. A person adds an account to Claude Code
- * (Claude account B), sets its token in the same hidden field as today, and moves
- * it first. The token goes to its own item in the install's secrets store
- * (Doppler here, its CLI a shim that keeps what it gets on stdin in the
- * server's temp dir, per key), never account one's; the order stays after
- * a reload; the token is in no response, the page or the server's log.
- *
- * The demo distribution (helpers/agents-page-server.ts). Invented values.
- */
 import { afterAll, beforeAll, describe, expect, it, jest } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -76,13 +65,12 @@ describe("issue 339: Settings › sign-in accounts", () => {
       try {
         bodies.push(await r.text());
       } catch {
-        /* no body */
+        /* empty */
       }
     });
     await signInPage(p, s!.stateDir, s!.base, "/?settings=agents");
     const vendor = p.locator('[data-acct-runtime="den-claude"]');
     await vendor.waitFor({ state: "attached" });
-    // One account, as today: today's field, and Add account.
     expect(await vendor.locator("[data-acct]").count()).toBe(0);
     await vendor.locator("[data-acct-add]").click();
     const b = vendor.locator('[data-acct="2"]');
@@ -90,7 +78,6 @@ describe("issue 339: Settings › sign-in accounts", () => {
     expect(await vendor.locator("[data-acct]").count()).toBe(2);
     expect(await b.textContent()).toContain("Claude account B");
     expect(await b.getAttribute("data-acct-state")).toBe("missing");
-    // Today's single field steps aside: each account has its own.
     expect(await p.locator("[data-keep-token-input]").isVisible()).toBe(false);
     const input = b.locator("[data-acct-token]");
     expect(await input.getAttribute("type")).toBe("password");
@@ -98,14 +85,12 @@ describe("issue 339: Settings › sign-in accounts", () => {
     await b.locator("[data-acct-save]").click();
     await p.waitForSelector('[data-acct="2"][data-acct-state="set"]');
     expect(await input.inputValue()).toBe("");
-    // Its own item: the one key in the store is account 2's.
     const kept = fs.readdirSync(path.join(s!.tmp, "kept"));
     expect(kept).toHaveLength(1);
     expect(kept[0]).toMatch(/AGENT_SIGNIN_TOKEN_DEN_CLAUDE_2$/);
     expect(fs.readFileSync(path.join(s!.tmp, "kept", kept[0]!), "utf-8")).toBe(
       TOKEN,
     );
-    // Move it first: kept after a reload.
     await b.locator("[data-acct-up]").click();
     await p.waitForFunction(
       () =>
@@ -123,7 +108,6 @@ describe("issue 339: Settings › sign-in accounts", () => {
         .first()
         .getAttribute("data-acct"),
     ).toBe("2");
-    // Never shown back.
     for (const x of bodies) expect(x).not.toContain(TOKEN);
     expect(await p.content()).not.toContain(TOKEN);
     expect(JSON.stringify(await s!.settingsGet())).not.toContain(TOKEN);

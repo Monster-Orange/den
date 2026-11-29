@@ -1,6 +1,4 @@
 /* eslint-env browser */
-// Live check for #271: Settings › Project › Hub project offers "Create a Hub project named <name>" first,
-// with the name editable. Read only: Create is never pressed (it asks Hub, and Hub's Allow is a person's).
 export const issue = 271;
 export const clauses = [
   "the link picker's first option is \"Create a Hub project named <this project's name>\", with the name editable",
@@ -12,7 +10,6 @@ export const clauses = [
 export const matrix = { browsers: ["chromium", "webkit"], widths: [1280, 390] };
 export const timeoutMs = 120000;
 
-// Read only (issue 845): reads Settings › Project's Hub project picker; Create is never pressed.
 export const readOnly = true;
 
 export async function setup() {

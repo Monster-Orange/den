@@ -1,36 +1,3 @@
-/**
- * Journeys runner — runJourney(spec, env, deps): one @cursor/sdk local
- * agent per journey, confined to the mounted custom tools with shell
- * denied by the beforeShellExecution hook (the OS sandbox is disabled —
- * it blocks the custom-tool MCP calls; see the Agent.create call below).
- * (plan: jrn-runner packet). Library only: no CLI
- * entrypoint, no teardown invocation — the caller (jrn-pilot-journeys)
- * orchestrates runJourney → verify → report → teardown.
- *
- * Isolation ordering (load-bearing, pinned by tests/unit/journeys/
- * isolation.test.ts): captureSecrets → provisionBrowserSession (browser|
- * mixed surfaces — getCredentials/headlessLogin read E2E_* env vars in CI)
- * → sanitizeEnvironment → Agent.create (apiKey passed explicitly); env
- * restored and agent + browser context disposed in finally.
- *
- * Budgets are FAIL-CLOSED (Approach §Budget enforcement):
- * - max_turns counts the guaranteed turn-ended InteractionUpdate (onDelta),
- *   never optional usage events;
- * - max_total_tokens is enforced on ONE monotonic cumulative total at
- *   each turn-ended, reconciled via max() across per-turn payload sums
- *   and the run handle's cumulative usage (never undercounts after a
- *   missing-usage turn);
- * - a turn-ended with NO usage and NO cumulative run.usage cancels the run
- *   as budget_unverifiable — unverifiable spend never continues;
- * - timeout_s is a harness wall-clock timer → run.cancel().
- *
- * Failure kinds are disjoint: policy refusals THROW JourneyPolicyError
- * (caller bugs, not run outcomes); CursorAgentError at startup →
- * infra_error; result.status === "error" → agent_error; budget
- * cancellations → budget_exceeded / budget_unverifiable; transcript secret
- * leaks → infra_error. RunOutcome deliberately has NO pass field — the
- * deterministic verifier (jrn-verifier) is the sole pass/fail authority.
- */
 
 import * as fs from "fs";
 import * as path from "path";
@@ -88,9 +55,7 @@ import {
   sdkMessageToEvents,
 } from "./observability/sdk-mapper.js";
 
-// ── SDK-facing structural types (unit tests provide plain fakes) ────────────
 
-/** Cumulative token usage as reported by the SDK run. */
 export interface RunUsage {
   inputTokens: number;
   outputTokens: number;
@@ -100,7 +65,6 @@ export interface RunUsage {
   reasoningTokens?: number;
 }
 
-/** Per-turn usage payload on a turn-ended InteractionUpdate. */
 export interface TurnUsage {
   inputTokens: number;
   outputTokens: number;
@@ -109,7 +73,6 @@ export interface TurnUsage {
   reasoningTokens?: number;
 }
 
-/** Structural subset of the SDK's InteractionUpdate the runner consumes. */
 export interface InteractionUpdateLike {
   type: string;
   usage?: TurnUsage;
@@ -139,29 +102,18 @@ export interface AgentLike {
   close(): void;
 }
 
-/** Options the runner passes to Agent.create (structural subset). */
 export interface AgentCreateOptionsLike {
   apiKey: string;
   model: { id: string };
   local: {
     cwd: string;
-    // Load the staged `.cursor/` config (hooks.json + permissions.json).
-    // Defaults to [] ("inline only") in the SDK, which would ignore the
-    // sandbox's shell-deny hook AND the custom-tools mcpAllowlist.
     settingSources: string[];
     sandboxOptions: { enabled: boolean };
     customTools: Record<string, unknown>;
   };
 }
 
-// ── Policy ───────────────────────────────────────────────────────────────────
 
-/**
- * A journey was refused before anything ran: production target, env not in
- * the spec's allowlist, no model (neither spec `model` nor JOURNEYS_MODEL),
- * or a spec without budgets.
- * Thrown (never a RunOutcome) — these are operator/config mistakes.
- */
 export class JourneyPolicyError extends Error {
   constructor(message: string) {
     super(message);
@@ -169,7 +121,6 @@ export class JourneyPolicyError extends Error {
   }
 }
 
-// ── Runner deps / outcome ────────────────────────────────────────────────────
 
 export type FailureKind =
   | "infra_error"
@@ -180,21 +131,13 @@ export type FailureKind =
 export interface RunOutcome {
   runId: string;
   transcriptPath: string;
-  /** Absolute path of the structured harness event log (events.jsonl). */
   eventsPath: string;
-  /** Structured timeline (tool calls, bindings, denials, agent error). */
   events: readonly JourneyEvent[];
   snapshotIndex: readonly SnapshotIndexEntry[];
   ledger: RunLedger;
   usage?: RunUsage;
   durationMs: number;
-  /** Absent on a clean run. NO pass verdict here — the verifier owns it. */
   failure_kind?: FailureKind;
-  /**
-   * Secret-redacted message of the error that produced an infra_error
-   * outcome (review finding 8: post-ledger failures return the ledger
-   * instead of throwing, so the caller always tears down + reports).
-   */
   error?: string;
 }
 
@@ -222,50 +165,24 @@ export interface RunnerDeps {
     role: JourneyPersonaRole,
     env: Environment,
   ) => Promise<string>;
-  /**
-   * Derive the API assertion token from the browser session. Called with
-   * the auth-file path produced by provisionBrowserSession and the app's
-   * `session_token` config, BEFORE sanitizeEnvironment (it reaches the web
-   * origin over the session cookies). Returns the real-user token + any
-   * session-derived headers.
-   */
   deriveApiToken: (
     authFilePath: string,
     env: Environment,
     sessionToken?: JourneysSessionTokenConfig,
   ) => Promise<SessionApiToken>;
-  /**
-   * The app under test (`journeys.app` in the spec-hosting repo's
-   * manifest): tracked resources, web-origin API feed, session token.
-   * Defaults to {} — nothing tracked, no web-origin feed.
-   */
   app: JourneysAppConfig;
-  /**
-   * `baseline` is the process-env snapshot taken BEFORE captureSecrets;
-   * restore() reinstates from it so secrets introduced during capture
-   * are never restored.
-   */
   sanitizeEnvironment: (baseline: NodeJS.ProcessEnv) => SanitizeResult;
   prepareSandbox: (journeyName: string) => StagedSandbox;
   createAgent: (options: AgentCreateOptionsLike) => Promise<AgentLike>;
   buildHttpTool: (options: ScopedHttpToolOptions) => unknown;
   buildBrowserToolset: (options: BrowserToolsetOptions) => BrowserToolset;
-  /**
-   * Build the structured observability sink for one run. Writes
-   * `<reportDir>/events.jsonl`, records the in-memory timeline the report
-   * reads, and (when JOURNEYS_VERBOSE is truthy) live-prints one condensed
-   * line per event to stdout. Injectable so tests get a silent recorder.
-   */
   buildEventSink: (options: {
     filePath: string;
     verbose: boolean;
     secrets: readonly string[];
   }) => JourneyEventSink;
-  /** Root for per-run report dirs; reports land in <reportRoot>/<runId>/. */
   reportRoot: string;
-  /** Env-var source for runner configuration (JOURNEYS_MODEL override). */
   env: NodeJS.ProcessEnv;
-  /** Injectable wall-clock timer (budget timeout_s). */
   timers: RunnerTimers;
 }
 
@@ -276,7 +193,6 @@ async function defaultCreateAgent(
   return (await Agent.create(options as never)) as unknown as AgentLike;
 }
 
-/** Production wiring — every collaborator is the real den machinery. */
 export function defaultRunnerDeps(): RunnerDeps {
   return {
     loadEnvironment: (env) => envSelector.loadEnvironment(env),
@@ -306,14 +222,7 @@ export function defaultRunnerDeps(): RunnerDeps {
   };
 }
 
-// ── Helpers ──────────────────────────────────────────────────────────────────
 
-/**
- * Narrow an opaque stream item to a mappable SDK message. The stream is
- * typed `unknown` (fakes in tests push plain objects); the mapper only
- * reads `type` + shape-guarded fields, so a structural `type: string`
- * check is sufficient — unknown types map to [] harmlessly.
- */
 function isSdkMessage(message: unknown): message is SDKMessage {
   return (
     typeof message === "object" &&
@@ -322,7 +231,6 @@ function isSdkMessage(message: unknown): message is SDKMessage {
   );
 }
 
-/** Truthy JOURNEYS_VERBOSE values enable the live event stream to stdout. */
 function isVerbose(value: string | undefined): boolean {
   if (value === undefined) return false;
   const v = value.trim().toLowerCase();
@@ -387,10 +295,6 @@ function enforcePolicy(
   }
 }
 
-/**
- * Mount tools per the spec's surface: browser => browser toolset only,
- * api => scoped HTTP tool only, mixed => both.
- */
 function mountToolsForSurface(
   spec: JourneySpec,
   httpTool: unknown,
@@ -418,7 +322,6 @@ function turnTotalTokens(usage: TurnUsage): number {
   );
 }
 
-/** The run's wall-clock deadline (budgets.timeout_s) expired. */
 export class DeadlineExceededError extends Error {
   constructor() {
     super(
@@ -430,25 +333,13 @@ export class DeadlineExceededError extends Error {
 }
 
 interface RunDeadline {
-  /** Aborts when the deadline fires; threaded into tool fetches. */
   signal: AbortSignal;
   clear(): void;
-  /** Await `work`, rejecting with DeadlineExceededError on expiry. */
   race<T>(work: Promise<T>): Promise<T>;
 }
 
-/**
- * Cap on post-deadline / teardown-side cleanup waits (review finding
- * R2-2): run cancellation and browser disposal are best-effort — a hung
- * cleanup must never stall the outcome past this bound.
- */
 export const CLEANUP_TIMEOUT_MS = 5_000;
 
-/**
- * Await a cleanup promise for at most `ms` (review finding R2-2). Never
- * rejects; the work's eventual settlement is always observed so an
- * abandoned cleanup can never unhandled-reject later.
- */
 async function settleBounded(
   work: Promise<unknown> | undefined,
   ms: number,
@@ -469,12 +360,6 @@ async function settleBounded(
   }
 }
 
-/**
- * Wall-clock deadline covering the WHOLE run — provisioning, agent
- * lifecycle waits, and (via `signal`) tool fetches (review finding 6).
- * Started BEFORE provisioning so a hung secret capture or browser mint
- * can never stall past budgets.timeout_s.
- */
 function startDeadline(
   ms: number,
   timers: RunnerTimers,
@@ -482,8 +367,6 @@ function startDeadline(
 ): RunDeadline {
   const controller = new AbortController();
   const handle = timers.setTimeout(() => {
-    // onExpire first so the budget violation is recorded before any
-    // race() rejection handler observes the abort.
     onExpire();
     controller.abort(new DeadlineExceededError());
   }, ms);
@@ -494,12 +377,6 @@ function startDeadline(
       timers.clearTimeout(handle);
     },
     race<T>(work: Promise<T>): Promise<T> {
-      // On expiry the orphaned `work` keeps running: neither Agent.create
-      // nor the provisioning collaborators accept an AbortSignal today
-      // (residual orphan risk — the process-level bound is the caller's
-      // overall lifecycle). Its eventual settlement is OBSERVED here so a
-      // late rejection can never surface as an unhandled rejection
-      // (review finding R2-2).
       const observeOrphan = (): void => {
         work.then(
           () => undefined,
@@ -532,19 +409,8 @@ function startDeadline(
   };
 }
 
-/**
- * Fail-closed budget accounting over turn-ended updates. The enforcer only
- * decides; the runner owns cancelling the active run.
- */
 class BudgetEnforcer {
   private turns = 0;
-  /**
-   * ONE monotonic cumulative total across both usage sources (review
-   * finding 5): each turn advances it to
-   * max(prevTotal, prevTotal + turnUsage, run.usage.totalTokens) — so a
-   * missing-usage turn covered only by the run handle's cumulative
-   * counter can never make a later per-turn sum undercount total spend.
-   */
   private cumulativeTotal: number | undefined;
   violation: Extract<
     FailureKind,
@@ -556,7 +422,6 @@ class BudgetEnforcer {
     private readonly cumulativeRunUsage: () => RunUsage | undefined,
   ) {}
 
-  /** The monotonic cumulative total (undefined until any usage evidence). */
   get reportedUsage(): RunUsage | undefined {
     if (this.cumulativeTotal === undefined) return undefined;
     return {
@@ -568,7 +433,6 @@ class BudgetEnforcer {
     };
   }
 
-  /** Process one turn-ended update; returns true when the run must cancel. */
   onTurnEnded(update: InteractionUpdateLike): boolean {
     if (this.violation !== null) return false;
     this.turns += 1;
@@ -590,7 +454,6 @@ class BudgetEnforcer {
     }
 
     if (candidates.length === 0) {
-      // FAIL-CLOSED: spend we cannot verify never continues.
       this.violation = "budget_unverifiable";
       return true;
     }
@@ -603,7 +466,6 @@ class BudgetEnforcer {
     return false;
   }
 
-  /** Wall-clock expiry (timeout_s). */
   onTimeout(): void {
     if (this.violation === null) {
       this.violation = "budget_exceeded";
@@ -611,12 +473,6 @@ class BudgetEnforcer {
   }
 }
 
-/**
- * Render the scrubbed transcript as Markdown, interleaving SnapshotIndex
- * references at their action positions: whenever a message mentions a
- * browser_* tool, the next unconsumed snapshot entry is attached to it.
- * Remaining snapshots (e.g. failure frames) are appended at the end.
- */
 export function renderTranscriptMarkdown(
   runId: string,
   messages: readonly string[],
@@ -648,13 +504,7 @@ export function renderTranscriptMarkdown(
   return lines.join("\n");
 }
 
-// ── runJourney ───────────────────────────────────────────────────────────────
 
-/**
- * Execute one journey against one environment. Returns a RunOutcome with
- * deliberately NO pass field — deterministic assertions (jrn-verifier) are
- * the sole pass/fail authority. Never invokes teardown.
- */
 export async function runJourney(
   spec: JourneySpec,
   env: Environment,
@@ -663,8 +513,6 @@ export async function runJourney(
   const resolved: RunnerDeps = { ...defaultRunnerDeps(), ...deps };
   const startedAt = Date.now();
 
-  // Model resolution: JOURNEYS_MODEL (operator override, e.g. CI cost
-  // pinning) wins over the spec's declared default; neither → policy refusal.
   const modelId =
     resolved.env.JOURNEYS_MODEL?.trim() || (spec.model?.trim() ?? "");
   enforcePolicy(spec, env, modelId);
@@ -675,9 +523,6 @@ export async function runJourney(
   const eventsPath = path.join(reportDir, "events.jsonl");
   const snapshotStore = new SnapshotStore(reportDir);
 
-  // Structured observability timeline: live-prints under JOURNEYS_VERBOSE and
-  // is persisted to events.jsonl + surfaced in report.md. Constructed with
-  // the Cursor key already redacted; the session token is added post-derive.
   const verbose = isVerbose(resolved.env.JOURNEYS_VERBOSE);
   const events = resolved.buildEventSink({
     filePath: eventsPath,
@@ -685,9 +530,6 @@ export async function runJourney(
     secrets: [],
   });
 
-  // The ledger feeds bindings/unmanaged-mutations/interception-errors into
-  // the event timeline the instant they are recognized — this is how the
-  // `{<type>_id}` binding question is answered live, not only at teardown.
   const ledger = new RunLedger(ledgerRegistryFromApp(resolved.app), {
     onResource: (entry) =>
       events.emit({
@@ -721,25 +563,17 @@ export async function runJourney(
 
   const enforcer = new BudgetEnforcer(spec.budgets, () => activeRun?.usage);
 
-  // The wall-clock deadline starts BEFORE provisioning (review finding
-  // 6): a hung secret capture, browser mint, or SDK lifecycle wait can
-  // never stall the journey past budgets.timeout_s. Its AbortSignal is
-  // threaded into the scoped HTTP tool's fetches.
   const deadline = startDeadline(
     spec.budgets.timeout_s * 1000,
     resolved.timers,
     () => {
       enforcer.onTimeout();
-      // Fire-and-forget cancel: rejection observed so it can never
-      // unhandled-reject (the catch path re-cancels with a bound).
       void activeRun?.cancel().catch(() => undefined);
     },
   );
 
   const redactSecrets = (message: string): string => {
     let redacted = message;
-    // Cursor key (captureSecrets) + the session-derived API token, once
-    // available. Session-derived headers are not secrets, so not redacted.
     for (const value of [secrets?.cursorApiKey, sessionToken?.apiToken]) {
       if (value !== undefined && value.length > 0) {
         redacted = redacted.split(value).join("[REDACTED]");
@@ -778,30 +612,17 @@ export async function runJourney(
   try {
     const envConfig = await deadline.race(resolved.loadEnvironment(env));
 
-    // ── Provisioning (BEFORE sanitization — reads E2E_* env vars in CI) ──
-    // Env snapshot BEFORE capture: restore() reinstates from this
-    // baseline, so any secret a capture path exports into process.env is
-    // deleted at sanitize time and never restored afterwards.
     const envBaseline: NodeJS.ProcessEnv = { ...process.env };
     secrets = await deadline.race(
       resolved.captureSecrets(spec.persona.role, env),
     );
 
-    // Every journey mints a real browser session and derives its API
-    // assertion token from that same session — navigation and deterministic
-    // assertions share
-    // one real-user credential. The browser TOOLSET is mounted only for
-    // browser|mixed; api-surface journeys still need the session to obtain
-    // the token, but drive nothing through the UI.
     const authFilePath = await deadline.race(
       resolved.provisionBrowserSession(spec.persona.role, env),
     );
     sessionToken = await deadline.race(
       resolved.deriveApiToken(authFilePath, env, resolved.app.session_token),
     );
-    // The session-derived API token is the second live secret — register it
-    // with the event sink so no event line can ever carry it (the sink also
-    // fails closed if one slips through).
     events.addSecret(sessionToken.apiToken);
     events.addSecret(secrets.cursorApiKey);
     events.emit({
@@ -812,7 +633,6 @@ export async function runJourney(
       model: modelId,
     });
 
-    // ── Sanitize env, then build the sandboxed agent ──
     sanitized = resolved.sanitizeEnvironment(envBaseline);
 
     const scrubber = new TranscriptScrubber([
@@ -827,14 +647,9 @@ export async function runJourney(
     const httpTool = resolved.buildHttpTool({
       allowedBaseUrls: allowedBaseUrlsFromEnv(envConfig),
       tokenProvider: async () => derivedToken.apiToken,
-      // Session-derived scoping headers (journeys.app.session_token.headers).
       headersProvider: async () => derivedToken.headers,
       ledger,
-      // Per-journey method capability derives from the spec surface;
-      // DELETE is structurally impossible (harness-only teardown).
       allowedMethods: allowedMethodsForSurface(spec.surface),
-      // Mutating grants come from the spec's http_capabilities (review
-      // finding R2-1); an absent field means read-only for mutations.
       capabilities: (spec.http_capabilities ?? []).map((grant) => ({
         methods: grant.methods,
         pathPattern: grant.path_pattern,
@@ -842,9 +657,6 @@ export async function runJourney(
       signal: deadline.signal,
     });
 
-    // The browser toolset is mounted only for surfaces that travel the UI.
-    // An api-surface journey holds a session (for the token) but exposes no
-    // browser tools to the agent.
     if (spec.surface === "browser" || spec.surface === "mixed") {
       browserToolset = resolved.buildBrowserToolset({
         env: envConfig,
@@ -861,21 +673,7 @@ export async function runJourney(
         model: { id: modelId },
         local: {
           cwd: sandbox.dir,
-          // Load the staged .cursor/ config from the cwd so the
-          // beforeShellExecution deny hook (+ the custom-tools mcpAllowlist)
-          // take effect. settingSources defaults to [] ("inline only"),
-          // which would ignore both.
           settingSources: ["project"],
-          // Sandbox is DISABLED on purpose. Custom tools are exposed as the
-          // `custom-user-tools` MCP server, and the SDK's OS-level sandbox
-          // does not run MCP tools inside it: with the sandbox ON, every
-          // browser_*/http_request call is blocked outright (verified on two
-          // staging runs — "MCP calls rejected by sandbox policy despite
-          // permissions allowing custom-user-tools", 0 snapshots). Journeys
-          // need the network anyway (browser navigation + API probes), so an
-          // OS sandbox is the wrong tool here. The threat model — no arbitrary
-          // shell, confine the agent to the mounted tools — is enforced by the
-          // fail-closed beforeShellExecution deny hook instead.
           sandboxOptions: { enabled: false },
           customTools: mountToolsForSurface(spec, httpTool, browserToolset),
         },
@@ -901,19 +699,12 @@ export async function runJourney(
           const line = JSON.stringify(message);
           await transcriptWriter.append(message);
           scrubbedMessages.push(line);
-          // Interpret the raw SDK message into condensed timeline events
-          // (tool calls with results, thinking, assistant text, per-turn
-          // usage). transcript.jsonl keeps the raw line; events.jsonl gets
-          // the harness's own reading.
           if (isSdkMessage(message)) {
             for (const body of sdkMessageToEvents(message, mapperState)) {
               events.emit(body);
             }
           }
         }
-        // The mapper buffers streamed assistant text (one token per SDK
-        // frame) and flushes on the next non-text signal; a reply that ends
-        // the stream has no following signal, so flush the tail here.
         for (const body of flushAssistantText(mapperState)) {
           events.emit(body);
         }
@@ -921,11 +712,8 @@ export async function runJourney(
     );
     const result = await deadline.race(run.wait());
 
-    // Interception feeds are async — drain them so every ledger record
-    // lands before the outcome is returned (review finding 7).
     await browserToolset?.drain();
 
-    // Rendered transcript with snapshot references at action positions.
     fs.mkdirSync(reportDir, { recursive: true });
     const rendered = renderTranscriptMarkdown(
       runId,
@@ -939,9 +727,6 @@ export async function runJourney(
     let agentErrorMessage: string | undefined;
     if (result.status === "error") {
       failureKind = "agent_error";
-      // Capture the SDK's terminal error detail (previously dropped): the
-      // message is what turns "agent_error" from an opaque verdict into an
-      // actionable line in the report header + event timeline.
       agentErrorMessage = result.error?.message ?? "agent run failed";
       events.emit({
         kind: "agent_error",
@@ -967,12 +752,8 @@ export async function runJourney(
       agentErrorMessage,
     );
   } catch (error) {
-    // Best-effort, BOUNDED cancel (review finding R2-2): a hung SDK
-    // cancel must never stall the outcome past the cleanup cap.
     await settleBounded(activeRun?.cancel(), CLEANUP_TIMEOUT_MS);
     if (error instanceof SecretLeakError) {
-      // Layer 4: a live secret was about to be persisted — fail the run
-      // (never rethrow: the message is safe but the run is compromised).
       return outcome(activeRun?.usage, undefined, "infra_error");
     }
     if (error instanceof DeadlineExceededError) {
@@ -983,13 +764,8 @@ export async function runJourney(
       );
     }
     if (error instanceof CursorAgentError) {
-      // Startup/config failure (bad key, invalid model, transport).
       return outcome(undefined, undefined, "infra_error", error.message);
     }
-    // Review finding 8: ANY other post-policy failure (stream errors,
-    // transcript I/O, SDK surprises) becomes an infra_error outcome that
-    // CARRIES the ledger — never a rethrow that would skip the caller's
-    // teardown + reporting for already-created resources.
     return outcome(
       activeRun?.usage,
       undefined,
@@ -998,10 +774,6 @@ export async function runJourney(
     );
   } finally {
     deadline.clear();
-    // Ensure the event log always closes with a terminal event, even on the
-    // failure paths above (infra_error / budget / secret leak) that return
-    // before the happy-path run_ended. Best-effort — a sink write failure
-    // must never mask the real outcome.
     if (!runEndedEmitted) {
       try {
         events.emit({
@@ -1009,13 +781,10 @@ export async function runJourney(
           durationMs: Date.now() - startedAt,
         });
       } catch {
-        // Sink already failed (e.g. EventLeakError); the outcome stands.
+        /* empty */
       }
     }
     if (browserToolset !== undefined) {
-      // Best-effort drain on failure paths too (drain is internally
-      // bounded — review finding R2-2), then a bounded dispose: a hung
-      // browser close must never stall the outcome.
       await browserToolset.drain().catch(() => undefined);
       await settleBounded(browserToolset.dispose(), CLEANUP_TIMEOUT_MS);
     }

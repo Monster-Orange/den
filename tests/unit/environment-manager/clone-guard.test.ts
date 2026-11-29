@@ -1,14 +1,3 @@
-/**
- * assertSafeCloneDestination: the defense-in-depth preflight behind every
- * den clone (Jun 29 incident: cwd-derived destinations bulk-cloned 13
- * repos into an unrelated checkout).
- *
- * Uses REAL fs + git against a temp tree:
- *
- *   tmp/                     ← repos root (parent of the den root)
- *     den/                ← DEN_ROOT (git repo, like a real checkout)
- *     infra-stack/         ← a foreign git working tree
- */
 import { describe, expect, it, beforeAll, afterAll } from "@jest/globals";
 import { execSync } from "child_process";
 import * as fs from "fs";
@@ -34,8 +23,6 @@ beforeAll(async () => {
   fs.mkdirSync(foreignRepo);
   execSync("git init -q", { cwd: foreignRepo });
 
-  // Anchor BEFORE importing: workspaces.ts / den-config.ts freeze their
-  // roots at module load.
   savedDistRoot = process.env.DEN_ROOT;
   process.env.DEN_ROOT = distRoot;
   const mod =

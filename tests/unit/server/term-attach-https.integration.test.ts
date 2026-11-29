@@ -1,22 +1,3 @@
-/**
- * Terminal attach on Den's named https address, on a real server.
- *
- * The pane opens `wss://<address>/api/sessions/<id>/io` with the
- * subprotocols ["den.io", "den.csrf.<token>"]. Through the edge, a
- * WebSocket upgrade over TLS arrives with X-Forwarded-Proto `wss` (the
- * edge's forwarded headers say ws/wss for an upgrade, never http/https).
- * The upgrade is still over https: the session the page signed in with
- * there must count for it, as it does for the page's own requests. The
- * guard passing is what this checks; with no session host running, the
- * io route itself then answers that there is no such session.
- *
- * An upgrade refused for want of a sign-in leaves a trace: an audit row
- * (the route's template, the status and the code, never the cookie) and a
- * WS line on stderr, which is web.log even when the server runs --silent.
- *
- * The edge is modelled with its headers (helpers/edge-proof.ts). No code,
- * cookie or token is printed.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import type { ChildProcess } from "child_process";
 import { randomBytes } from "crypto";
@@ -31,7 +12,6 @@ import { signedIn, type SignedIn } from "./helpers/signed-in.js";
 const ENGINE = path.resolve(__dirname, "../../..");
 const TSX = path.join(ENGINE, "node_modules", ".bin", "tsx");
 const NAMED = "den.acme.test";
-/** What the edge adds for a browser on this machine, over https. */
 const EDGE = {
   ...EDGE_PROOF,
   "x-forwarded-for": "127.0.0.1",
@@ -54,7 +34,6 @@ interface UpgradeReply {
   code: string | null;
 }
 
-/** The pane's upgrade, through the edge's headers, on the named Host. */
 function attach(headers: Record<string, string>): Promise<UpgradeReply> {
   return new Promise((resolve, reject) => {
     const r = http.request({
@@ -87,7 +66,7 @@ function attach(headers: Record<string, string>): Promise<UpgradeReply> {
         try {
           code = (JSON.parse(out) as { code?: string }).code ?? null;
         } catch {
-          /* no JSON */
+          /* empty */
         }
         resolve({ status: res.statusCode ?? 0, code });
       });
@@ -151,8 +130,6 @@ beforeAll(async () => {
   server = started.server;
   port = started.port;
   out = started.out;
-  // Signed in on the named address: the address is proven, the session
-  // lives there, under the __Host- cookie.
   s = await signedIn(stateDir, `http://localhost:${port}`, {
     host: NAMED,
     edge: EDGE,

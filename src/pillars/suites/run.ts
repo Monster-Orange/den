@@ -1,12 +1,3 @@
-/**
- * `den suites`: run the test suites each repo declares in its manifest.
- *
- *   tsx src/pillars/suites/run.ts --env local [--suite repo/name ...]
- *
- * A suite is a shell command run from the repo's checkout (or `cwd` under
- * it). It gets DEN_ENV and BASE_URL (the repo entrypoint's URL for the env).
- * Local only unless the suite lists other environments; prod never.
- */
 
 import { spawn } from "child_process";
 import * as path from "path";
@@ -38,7 +29,6 @@ export function suiteRefusal(
     : `declared for ${allowed.join(", ")} only`;
 }
 
-/** Every repo suite runnable on env; `only` narrows to repo/name or repo. */
 export function planSuites(
   services: ReturnType<typeof listServicesWithManifests>,
   env: Environment,
@@ -112,7 +102,6 @@ export async function main(argv = process.argv.slice(2)): Promise<number> {
 
   const { run, skipped } = planSuites(listServicesWithManifests(), env, only);
   for (const s of skipped) console.log(`– ${s.id}: skipped (${s.why})`);
-  // Nothing ran is its own result, never a pass (0.4.45).
   if (run.length === 0) {
     console.log(
       skipped.length

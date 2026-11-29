@@ -1,17 +1,3 @@
-/**
- * Issue 268: an agent's mode has two settings a person sets, the
- * Den-wide default (Settings › Agents) and a project's override of it
- * (Settings › Project setup). Each row names both layers the same way,
- * says which wins, shows what is in effect and where it comes from, and
- * links to the other; the Agents list says the same words.
- *
- * The real web server on the demo distribution (helpers/agents-page-
- * server.ts), nothing faked: the Den-wide default is Auto mode, north
- * overrides it with Ask for everything, south follows it. One agent in
- * each, running in the test's session host (nothing really runs).
- * Needs Playwright's chromium; DEN_SKIP_BROWSER_TESTS=1 skips it.
- * Invented names only.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -61,10 +47,8 @@ beforeAll(async () => {
         version: string;
       }[]
     )[0]?.version ?? "";
-  // The modes first, so no running agent is moved to them.
   expect(await s.settings({ agents_default_mode: "auto" })).toBe(200);
   await projectMode("north", "ask");
-  // A persona, so each agent's mode resolves (and says where from).
   fs.mkdirSync(path.join(s.stateDir, "personas"), { recursive: true });
   fs.writeFileSync(
     path.join(s.stateDir, "personas", "builder.md"),
@@ -114,13 +98,12 @@ async function open(url: string, ready: string): Promise<Page> {
       for (const k of ["den-changelog-seen", "acme-changelog-seen"])
         localStorage.setItem(k, v);
     } catch {
-      /* none */
+      /* empty */
     }
   }, latest);
   const p = await ctx.newPage();
   p.on("pageerror", (e) => errors.push(e.message));
   await signInPage(p, s!.stateDir, s!.base, url);
-  // Signing in keeps the path, not the #: open the link itself.
   if (new URL(p.url()).hash !== new URL(url, s!.base).hash)
     await p.goto(`${s!.base}${url}`);
   await p.waitForSelector(ready);
@@ -155,7 +138,6 @@ describe("issue 268: the Den-wide default and a project's override say which is 
     expect(await p.getAttribute(`${DW} [data-dw-overrides] a`, "href")).toBe(
       "/settings?project=north#workspace.agents_mode",
     );
-    // A row's id in the URL lands on its row's category.
     await p.waitForFunction(
       () =>
         document
@@ -237,7 +219,6 @@ describe("issue 268: the Den-wide default and a project's override say which is 
       ((await s!.settingsGet()) as { agents_mode_overrides?: unknown })
         .agents_mode_overrides,
     ).toEqual([]);
-    // The Den-wide row says no project overrides it now.
     await p.goto(`${s!.base}/settings#agents.default_mode`);
     await p.waitForSelector(`${DW} [data-dw-overrides]`);
     expect(await text(p, `${DW} [data-dw-overrides]`)).toBe(

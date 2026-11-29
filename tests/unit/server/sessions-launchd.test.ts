@@ -1,8 +1,3 @@
-/**
- * D20: GET /api/sessions rows carry the launchd session their host stamped
- * (Aqua ends at logout), so the agents page can tag them. The 0.4.22-dev.0
- * gate found the tags never rendered: the rows dropped it.
- */
 import { afterAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";

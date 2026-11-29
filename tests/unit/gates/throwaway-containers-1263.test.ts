@@ -1,22 +1,3 @@
-/**
- * Issue 1263: containers a gate run starts are removed when its slot ends,
- * and leftovers never outlive their run.
- *
- *  1. `gate run` names the run (DEN_GATE_SLOT); a test helper labels what
- *     it starts with ephemeralLabels(): den.ephemeral=1, den.gate.run and
- *     den.gate.store (which slot store the run is in).
- *  2. When `gate run`'s slot ends, its run's containers are removed, and the
- *     slot log records the count and the image names (never args or env).
- *  3. The server's gate tick sweeps throwaway containers whose run has no
- *     live slot: a slot taken back, lapsed or ended by a person. An
- *     unlabelled container is never touched; a live run's is kept.
- *  4. After a restart, the sweep before services come back removes them;
- *     nothing is ever started.
- *  5. `gate status` (text and --json) and `den doctor` show them.
- *
- * Docker is a fake that applies its label filters, so a container the
- * filter would not list is never seen.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -57,7 +38,6 @@ interface Box {
   created?: string;
 }
 
-/** A fake docker over `boxes`: ps applies its label filters; rm -f removes. */
 function world(boxes: Box[]) {
   const calls: string[][] = [];
   const docker: Docker = async (args) => {
@@ -81,7 +61,6 @@ function world(boxes: Box[]) {
               b.labels[RUN_LABEL] ?? "",
               b.created ?? "",
               b.labels[STORE_LABEL] ?? "",
-              // Issue 1289: the mode, the state and the checkout.
               b.labels[EPHEMERAL_LABEL] ?? "",
               "running",
               "",
@@ -102,7 +81,6 @@ function world(boxes: Box[]) {
   return { boxes, calls, docker };
 }
 
-/** A throwaway container; with a run, labelled with `store`'s tag too. */
 const throwaway = (
   id: string,
   run: string | null,
@@ -118,7 +96,6 @@ const throwaway = (
   },
 });
 
-/** A store in use (its slots folder made, as the first ask makes it). */
 const newStore = (alive: (pid: number) => boolean = () => true) => {
   const dir = tmp();
   fs.mkdirSync(path.join(dir, "slots"), { recursive: true });
@@ -138,7 +115,6 @@ describe("issue 1263 (1): a helper labels what it starts", () => {
       "--label",
       `${STORE_LABEL}=${storeTag(dir)}`,
     ]);
-    // A tag, never the folder's path.
     expect(storeTag(dir)).toMatch(/^[0-9a-f]{12}$/);
   });
 
@@ -184,7 +160,6 @@ describe("issue 1263 (2): a run's containers go when its slot ends", () => {
       count: 2,
       images: ["postgres:16", "redis:7"],
     });
-    // Image names only: no command line, no environment.
     expect(Object.keys(row!).sort()).toEqual(
       ["at", "count", "event", "id", "images", "kind", "label", "who"].sort(),
     );
@@ -213,9 +188,7 @@ describe("issue 1263 (2): a run's containers go when its slot ends", () => {
       err: () => {},
       now: Date.now,
       sleep: () => Promise.resolve(),
-      // The command starts a labelled container and exits 0.
       exec: (_c, _a, env) => {
-        // gate run gives the command its run and its store's tag.
         expect(env!.DEN_GATE_STORE).toBe(storeTag(s.dir));
         w.boxes.push(throwaway("c9", env!.DEN_GATE_SLOT!, s));
         return { pid: 5151, kill: () => {}, done: Promise.resolve(0) };
@@ -254,7 +227,6 @@ describe("issue 1263 (2): a run's containers go when its slot ends", () => {
 describe("issue 1263 (3): the sweep removes leftovers, carefully", () => {
   const T0 = Date.parse("2026-11-22T21:00:00Z");
 
-  /** Two sweeps a minute apart: an orphan goes only on the second. */
   async function twice(s: GateStore, docker: Docker) {
     const seen = new Map<string, number>();
     const first = await sweepThrowaway(s, docker, seen, T0);
@@ -276,7 +248,7 @@ describe("issue 1263 (3): the sweep removes leftovers, carefully", () => {
       throwaway("c5", null),
       throwaway("c6", "cpu-abcdefabcd", other),
     ]);
-    dead.add(11); // its run died: the next settle takes the slot back
+    dead.add(11);
     const { first, second } = await twice(s, w.docker);
     expect(first).toEqual([]);
     expect(second!.map((r) => r.id)).toEqual([gone.id]);
@@ -342,7 +314,6 @@ describe("issue 1263 (3): the sweep removes leftovers, carefully", () => {
     const docker: Docker = async (args) => {
       const r = await w.docker(args);
       if (args[0] === "ps" && !started) {
-        // A run starts and makes its container just after the listing.
         started = s.ask({ kind: "cpu", who: "c", label: "new", pid: 13 }).id;
         w.boxes.push(throwaway("c5", started, s));
       }
@@ -378,25 +349,25 @@ describe("issue 1263 (3b): the server's sweeper looks only when it should", () =
       timing,
     );
     const looks = () => w.calls.filter((c) => c[0] === "ps").length;
-    await sw.tick(false); // start
+    await sw.tick(false);
     expect(looks()).toBe(1);
     t += 10_000;
     await sw.tick(false);
-    expect(looks()).toBe(1); // nothing ended: no docker call
+    expect(looks()).toBe(1);
     await sw.tick(true);
-    expect(looks()).toBe(2); // a slot ended
+    expect(looks()).toBe(2);
     w.boxes.push(throwaway("c1", "cpu-0000000009", s));
     t += 10_000;
-    await sw.tick(true); // seen once
+    await sw.tick(true);
     t += 30_000;
     await sw.tick(false);
-    expect(looks()).toBe(3); // its second look isn't due yet
+    expect(looks()).toBe(3);
     t += 31_000;
-    await sw.tick(false); // due: removed
+    await sw.tick(false);
     expect(w.boxes).toEqual([]);
     t += 600_000;
     await sw.tick(false);
-    expect(looks()).toBe(5); // the fallback
+    expect(looks()).toBe(5);
   });
 
   it("backs off after docker fails, doubling", async () => {
@@ -416,13 +387,13 @@ describe("issue 1263 (3b): the server's sweeper looks only when it should", () =
     await sw.tick(true);
     t += 20_000;
     await sw.tick(true);
-    expect(calls).toBe(1); // held 30 s
+    expect(calls).toBe(1);
     t += 15_000;
     await sw.tick(true);
     expect(calls).toBe(2);
     t += 45_000;
     await sw.tick(true);
-    expect(calls).toBe(2); // held 60 s now
+    expect(calls).toBe(2);
   });
 
   it("the gate tick never waits on a slow docker", async () => {
@@ -443,7 +414,6 @@ describe("issue 1263 (3b): the server's sweeper looks only when it should", () =
     n.start();
     dead.add(11);
     void gone;
-    // Resolves although docker hasn't answered.
     await n.tick();
     release();
     await n.sweeping;
@@ -458,7 +428,6 @@ describe("issue 1263 (4): across a restart", () => {
     const a = s.ask({ kind: "cpu", who: "a", label: "a", pid: 21 });
     const b = s.ask({ kind: "cpu", who: "b", label: "b", pid: 22 });
     const w = world([throwaway("c1", a.id, s), throwaway("c2", b.id, s)]);
-    // The machine restarted: those pids are gone.
     const after = new GateStore({
       platform: "linux",
       dir: s.dir,
@@ -476,7 +445,6 @@ describe("issue 1263 (4): across a restart", () => {
     const s = newStore(() => true);
     const run = s.ask({ kind: "cpu", who: "a", label: "a", pid: 21 });
     const w = world([throwaway("c1", run.id, s)]);
-    // The server restarted; the run's own process (pid 21) did not.
     const reopened = new GateStore({
       platform: "linux",
       dir: s.dir,

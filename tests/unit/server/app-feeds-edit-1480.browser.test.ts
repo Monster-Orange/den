@@ -1,16 +1,3 @@
-/**
- * Issue 1480: Settings › Project › App event feeds, the row's own Add and
- * Remove, in Chromium and WebKit. The row shows each feed's last delivery
- * (time and state). Add sends { name, agent, url, bearer } with the agent
- * picked from the project's own; Remove asks first (the kit's dialog):
- * Cancel sends nothing, Remove sends DELETE and the feed goes. Busy shows
- * in the button.
- *
- * The demo distribution (helpers/agents-page-server.ts), the event-feeds
- * routes answered by the test (a stateful fake). Needs Playwright's
- * chromium and webkit; DEN_SKIP_BROWSER_TESTS=1 skips it. Invented names
- * only.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import type { Browser, Page } from "playwright";
 import { signInPage } from "./helpers/signed-in.js";
@@ -71,7 +58,7 @@ async function page(
       for (const k of ["den-changelog-seen", "acme-changelog-seen"])
         localStorage.setItem(k, v);
     } catch {
-      /* none */
+      /* empty */
     }
   }, latest);
   const p = await ctx.newPage();
@@ -150,8 +137,6 @@ describe.each(["chromium", "webkit"] as const)(
     it("shows a feed's last delivery; Add sends the feed, busy in the button, and the row shows it", async () => {
       if (!b()) return;
       const { p, sent, slow } = await page(b()!);
-      // Its last delivery: the state, and the time of its last event
-      // (the i18n text for "none yet" only on a feed with none).
       const none = await p.evaluate(() =>
         (
           window as unknown as { denShell: { t: (k: string) => string } }
@@ -196,7 +181,6 @@ describe.each(["chromium", "webkit"] as const)(
       ]);
       expect(await names(p)).toEqual(["chat", "tasks"]);
       expect(await last("tasks")).toContain(none);
-      // The bearer is a ref's name; no value is ever on the page.
       expect(await p.textContent(ROW)).not.toContain("tasks_feed_token");
       expect(
         await p.evaluate(

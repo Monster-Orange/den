@@ -1,24 +1,3 @@
-/**
- * Personas in the page (AG-10.4 to 10.7, AG-11, AG-12, AG-13): what the
- * Start dialog (agents-page.js) and Settings › Personas share.
- *
- *   - the filter bar (search, category chips, source chips) and the list,
- *     grouped by category when no filter is set (AG-10.4);
- *   - a persona's row: "Rita (reviewer)", its source badge, its one-line
- *     description, and "not installed" when its runtime isn't (AG-12.2);
- *   - Details: its instructions, runtime, model and version, permission
- *     mode, preset and extra commands (AG-10.6);
- *   - the permission block: the mode (AG-13.1), the role's preset as chips
- *     (13.3), extra commands (13.4) and the preview of what the runtime is
- *     given (13.2), from the runtime's own translation (GET /api/personas:
- *     runtimes[].permissions). A runtime that takes none from Den says
- *     "not supported on <runtime>" for each command, never drops one;
- *   - the persona editor (New persona, Edit, Duplicate: AG-10.7), a dialog
- *     of its own, and the Settings › Personas row.
- *
- * Every string a person or a pack wrote is escaped; every write goes to
- * the persona routes (agent-routes.ts), which check every field again.
- */
 
 const t = (key, vars) => window.denShell?.t?.(key, vars) ?? key;
 export const esc = (s) =>
@@ -31,17 +10,13 @@ export const esc = (s) =>
   );
 const api = (method, url, body) => window.denShell.api(method, url, body);
 
-/** Den's permission intents (permissions.ts), in the switch's order. */
 export const INTENTS = ["ask", "edits", "auto", "all"];
-/** The sources a filter offers (hub: later, once Den Hub exists). */
 export const ORIGINS = ["builtin", "distribution", "project", "local"];
 
-// The same rule as permissions.ts (the server checks again).
 const PREFIX_RE = /^[A-Za-z0-9][A-Za-z0-9 ._/:=@%+,-]*$/;
 const PATTERN_RE = /[*?[\]^$(){}|]/;
 const MAX_COMMAND_LEN = 120;
 
-/** Den's categories (roles.ts), for an answer that names none. */
 const DEN_CATEGORIES = [
   "engineering",
   "design",
@@ -50,13 +25,7 @@ const DEN_CATEGORIES = [
   "operations",
 ].map((id) => ({ id, label: id, source: "den" }));
 
-/**
- * GET /api/personas' answer, filled in where an older or partial one
- * leaves a field out: every persona has a category and a description,
- * and there is a category list.
- */
 export function normalizeData(data) {
-  // A role that isn't a registry key is an older answer's description.
   const key = (r) => typeof r === "string" && /^[a-z][a-z0-9-]{0,31}$/.test(r);
   const personas = (data?.personas ?? []).map((p) => ({
     ...p,
@@ -74,7 +43,6 @@ export function normalizeData(data) {
   };
 }
 
-/** Why `c` isn't a plain prefix ("pattern", "invalid", "long"), or null. */
 export function commandProblem(c) {
   if ([...c].length > MAX_COMMAND_LEN) return "long";
   if (PATTERN_RE.test(c)) return "pattern";
@@ -83,7 +51,6 @@ export function commandProblem(c) {
   return null;
 }
 
-/** One command per line, trimmed, blank lines dropped, each once. */
 export function splitCommands(text) {
   return [
     ...new Set(
@@ -95,22 +62,18 @@ export function splitCommands(text) {
   ];
 }
 
-/** A category's label: Den's in the page's language, a distribution's as given. */
 export function categoryLabel(categories, id) {
   const c = (categories ?? []).find((x) => x.id === id);
   if (!c) return id ?? "";
   return c.source === "den" ? t(`cat.${c.id}`) : c.label;
 }
 
-/** A persona's name as HTML: "Rita <role>(reviewer)</role>", else its id (role). */
 export function personaNameHtml(p) {
-  // A persona's name and role are its own words (translate="no").
   if (p.displayName)
     return `<span translate="no">${esc(p.displayName)} <span class="role">(${esc(p.role || p.id)})</span></span>`;
   return `<span translate="no">${esc(p.id)}${p.role && p.role !== p.id ? ` <span class="role">(${esc(p.role)})</span>` : ""}</span>`;
 }
 
-/** A persona's name as text. */
 export function personaName(p) {
   if (!p) return "";
   return p.displayName ? `${p.displayName} (${p.role || p.id})` : p.id;
@@ -118,13 +81,11 @@ export function personaName(p) {
 
 const originOf = (p) => (ORIGINS.includes(p.origin) ? p.origin : "builtin");
 
-/** Its source badge (AG-10.3): built-in, distribution, mine (hub later). */
 export function originBadge(p) {
   const o = originOf(p);
   return `<span class="tagx src-${o}" title="${esc(t(`pe.src.${o}.p`))}">${esc(t(`pe.src.${o}`))}</span>`;
 }
 
-/** Whether persona `p` matches filter `f` ({ q, cat, src }). */
 export function matchPersona(p, f, categories) {
   if (f.cat && p.category !== f.cat) return false;
   if (f.src && originOf(p) !== f.src) return false;
@@ -147,11 +108,9 @@ export function matchPersona(p, f, categories) {
 
 const noFilter = (f) => !f.q && !f.cat && !f.src;
 
-/** The filter bar (AG-10.4): search, then the category and source chips. */
 export function filterBarHtml(f, ctx, personas, categories) {
   const chip = (k, v, label, n) =>
     `<button type="button" class="pfc" data-pf="${k}" data-v="${esc(v)}" aria-pressed="${(f[k] || "") === v}">${esc(label)}${n != null ? `<span class="c">${n}</span>` : ""}</button>`;
-  // Only the categories some persona is in.
   const cats = (categories ?? []).filter((c) =>
     personas.some((p) => p.category === c.id),
   );
@@ -174,10 +133,6 @@ export function filterBarHtml(f, ctx, personas, categories) {
   );
 }
 
-/**
- * The list: grouped under category headings with no filter set, else the
- * matches alone; "No persona matches" when none does.
- */
 export function personaListHtml(f, personas, categories, rowFn) {
   const xs = personas.filter((p) => matchPersona(p, f, categories));
   if (!xs.length)
@@ -199,32 +154,26 @@ export function personaListHtml(f, personas, categories, rowFn) {
 const runtimeOf = (data, id) => (data?.runtimes ?? []).find((r) => r.id === id);
 const runtimeLabel = (data, id) => runtimeOf(data, id)?.label || id || "";
 
-/** The runtime a persona runs on (its own, else the default). */
 export function personaRuntime(data, p) {
   return p?.runtime || (data?.runtimes ?? []).find((r) => r.default)?.id || "";
 }
 
-/** Whether persona `p`'s own runtime is installed here. */
 export function runtimeInstalled(data, p) {
   return runtimeOf(data, personaRuntime(data, p))?.available !== false;
 }
 
-/** A role's preset (AG-13.3), from the registry. */
 export function rolePreset(data, role) {
   return (data?.roles ?? []).find((r) => r.id === role)?.preset ?? [];
 }
 
-/** "latest" or a version, for people. */
 export function versionLabel(v) {
   return !v || v === "latest" ? t("ver.latest") : v;
 }
 
-/** The model a runtime offers by id, or undefined. */
 export function modelOf(data, runtime, model) {
   return (runtimeOf(data, runtime)?.models ?? []).find((m) => m.id === model);
 }
 
-/** Whether a pinned version is older than its model's newest (AG-12.4). */
 export function isStale(data, runtime, model, version) {
   const m = modelOf(data, runtime, model);
   return Boolean(m && version && version !== "latest" && version !== m.latest);
@@ -233,7 +182,6 @@ export function isStale(data, runtime, model, version) {
 const newerBadge = () =>
   `<span class="tagx warn" data-newer title="${esc(t("ver.newerP"))}">${esc(t("ver.newer"))}</span>`;
 
-/** A row of the Start list (a radio). */
 export function personaRowHtml(p, checked, data) {
   const missing = !runtimeInstalled(data, p)
     ? ` <span class="tagx warn">${esc(t("rt.notInst", { r: runtimeLabel(data, personaRuntime(data, p)) }))}</span>`
@@ -245,7 +193,6 @@ export function personaRowHtml(p, checked, data) {
   );
 }
 
-/** The permission preview (AG-13.2): what runtime `rt` is given. */
 export function permPreviewHtml(data, rtId, intent, preset, extras) {
   const rt = runtimeOf(data, rtId);
   const name = runtimeLabel(data, rtId);
@@ -283,11 +230,6 @@ const presetChips = (preset) =>
     ? preset.map((c) => `<span class="pchip">${esc(c)}</span>`).join("")
     : `<span class="faint">—</span>`;
 
-/**
- * The permission block: mode, preset chips, extra commands (collapsed),
- * the preview and the raw config stub (AG-13.5). `s` is
- * { intent, role, extras, runtime, disabled }.
- */
 export function permBlockHtml(ctx, data, s) {
   const dis = s.disabled ? " disabled" : "";
   const preset = rolePreset(data, s.role);
@@ -306,7 +248,6 @@ export function permBlockHtml(ctx, data, s) {
   );
 }
 
-/** Keep a permission block's preview, count and preset in step. */
 export function syncPermBlock(root, ctx, data, s) {
   const preset = rolePreset(data, s.role);
   const pv = root.querySelector(`#${ctx}-pv`);
@@ -324,7 +265,6 @@ export function syncPermBlock(root, ctx, data, s) {
   }
 }
 
-/** Model options for runtime `rt`: "" first (labelled `first`), then its models. */
 export function modelOptionsHtml(data, rt, cur, first) {
   const ms = runtimeOf(data, rt)?.models ?? [];
   return (
@@ -338,7 +278,6 @@ export function modelOptionsHtml(data, rt, cur, first) {
   );
 }
 
-/** Version options for a model: "" (labelled `first`) when given, Latest, then each. */
 export function versionOptionsHtml(data, rt, model, cur, first) {
   const m = modelOf(data, rt, model);
   const opts = [
@@ -354,7 +293,6 @@ export function versionOptionsHtml(data, rt, model, cur, first) {
     .join("");
 }
 
-/** Details (AG-10.6): `p` with its instructions (GET /api/personas/<id>). */
 export function personaDetailHtml(p, data) {
   const rt = personaRuntime(data, p);
   const intent = p.permission || "ask";
@@ -376,10 +314,6 @@ export function personaDetailHtml(p, data) {
 }
 
 const detailAsked = new Map();
-/**
- * A persona with its instructions, asked once per page. `ws` (PSN-1): a
- * project, whose own personas (its repos') are among them.
- */
 export function personaDetail(id, ws) {
   const key = `${ws || ""}\n${id}`;
   if (!detailAsked.has(key))
@@ -397,21 +331,10 @@ export function personaDetail(id, ws) {
     );
   return detailAsked.get(key);
 }
-/** Forget what was asked (after a save or delete). */
 export function forgetPersonaDetails() {
   detailAsked.clear();
 }
 
-/**
- * The tags a session's row carries (AG-10.9, AG-12.4, AG-13.1): what it
- * overrides of its persona, Auto-approve all always, and "newer available"
- * when it is pinned to an older version. HTML.
- */
-/**
- * Issue 199: a running agent's mode is its own, not its project's. Issue
- * 225 words it as a source: "mode: Auto, from its own setting (project:
- * All)". Empty when it follows.
- */
 export function ownModeLabel(r) {
   if (r?.kind !== "agent" || !r.modeOwn || !r.mode) return "";
   const name = (m) => t(`pm.name.${m}`);
@@ -420,10 +343,6 @@ export function ownModeLabel(r) {
     : t("ag.mode.own", { m: name(r.mode) });
 }
 
-/**
- * Issue 225: a running agent's mode and where it comes from: "mode: Auto,
- * from the project". A row without a source (an older Den) says its mode.
- */
 export function modeLabel(r) {
   if (r?.kind !== "agent" || !r.mode) return "";
   const own = ownModeLabel(r);
@@ -434,17 +353,8 @@ export function modeLabel(r) {
     : t("ag.mode.tag", { m });
 }
 
-/** The four modes a person can choose, in the order every picker shows. */
 const AGENT_MODES = ["ask", "edits", "auto", "all"];
 
-/**
- * Issue 252: one agent's mode, set in the page (its ⋯ and its Settings
- * row). `a`: { workspace, agent, name?, own?, mode?, project?, stopped? },
- * where `own` is its own setting (none: it follows) and `project` the mode
- * Follow project gives it. Opens the choices under `anchor`; a pick goes
- * through the working pop-up and says the result. Resolves with the
- * route's answer, or undefined (nothing picked, the same one, a failure).
- */
 export function openAgentModeMenu(anchor, a, onDone) {
   const sh = window.denShell;
   const id = a.name || a.agent;
@@ -507,13 +417,10 @@ export function overrideTagsHtml(r) {
         : t("ver.pinned", { v: r.version }),
       "version",
     ]);
-  // MODE-3 (0.4.48): a running agent's row says its mode itself
-  // (agents-page.js modeTagHtml), from the mode its process runs in.
   if (r.mode) {
-    /* said there */
+    /* empty */
   } else if (r.permission === "all")
     tags.push(["warn", t("pm.tag.all"), "permission"]);
-  // den#48: auto mode always shows: its peers' mode, not the persona's.
   else if (r.permission === "auto")
     tags.push(["", t("pm.tag.auto"), "permission"]);
   else if (ov.includes("permission") && r.permission)
@@ -532,9 +439,7 @@ export function overrideTagsHtml(r) {
     .join("");
 }
 
-// ── The persona editor (AG-10.7) ─────────────────────────────────────────
 
-/** The fields the editor sends (persona-store.ts KEYS). */
 function editorBody(dlg, s) {
   const v = (sel) => dlg.querySelector(sel)?.value ?? "";
   return {
@@ -568,12 +473,6 @@ function runtimeOptionsHtml(data, cur) {
   );
 }
 
-/**
- * Open the persona editor. `o`: { data (GET /api/personas), src (a
- * persona with instructions, to edit or duplicate; none: New), dup,
- * view (read-only), onSaved(persona), onClosed() }. A persona that isn't
- * local opens as View, with Duplicate.
- */
 export function openPersonaEditor(o) {
   const data = o.data;
   const src = o.src ?? null;
@@ -672,8 +571,6 @@ export function openPersonaEditor(o) {
     s.runtime = $("#pe-rt").value;
     syncPermBlock(dlg, "pe", data, s);
   };
-  // A role fills a new persona in from its template, never over what is
-  // already typed (AG-11.2).
   const prev = { instr: d.instructions, intent: s.intent, cat: d.category };
   const prefill = () => {
     if (!isNew || o.dup) return;
@@ -805,13 +702,7 @@ export function openPersonaEditor(o) {
   return dlg;
 }
 
-// ── Settings › Personas (AG-10.7) ────────────────────────────────────────
 
-/**
- * The Settings › Personas row: the filter bar, the list (View or Edit,
- * Duplicate, Delete for your own), "+ New persona", and "newer
- * available" on one pinned to an older version (AG-12.4).
- */
 export function renderPersonasSettings(host, ctx) {
   const f = { q: "", cat: "", src: "" };
   let data = null;
@@ -837,8 +728,6 @@ export function renderPersonasSettings(host, ctx) {
       l.innerHTML = personaListHtml(f, data.personas, data.categories, row);
   };
   const draw = () => {
-    // A group, not a list (issue 297): category headings sit among the
-    // rows, and a list owns only list items.
     host.innerHTML =
       `<div class="pe-set"><div class="fldh"><span class="helpl">${esc(t("pe.what"))}</span><span class="sp"></span><button type="button" class="den-btn sm" data-x="new">${esc(t("ag.new.newP"))}</button></div>` +
       filterBarHtml(f, "set", data.personas, data.categories) +
@@ -846,7 +735,6 @@ export function renderPersonasSettings(host, ctx) {
     drawList();
   };
   const load = async () => {
-    // Under an invalid config the personas answer 422: say why, ask nothing.
     if ((ctx?.shell ?? window.denShell)?.configInvalid?.() === true) {
       host.innerHTML = `<div class="set-note">${esc(t("pe.configFirst"))}</div>`;
       return;
@@ -885,7 +773,6 @@ export function renderPersonasSettings(host, ctx) {
     if (x === "new") return void openPersonaEditor({ data, onSaved: reload });
     const id = b.closest("[data-pid]")?.dataset.pid;
     if (!id) return;
-    // The pressed row button holds the kit's dots until the answer.
     const release = window.denShell?.holdDots
       ? window.denShell.holdDots(b)
       : () => {};

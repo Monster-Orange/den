@@ -1,9 +1,3 @@
-/**
- * Issue 1326: inside the agent sandbox, a setuid program (ps, top, sudo)
- * can't start and Docker's socket is refused. Both are the sandbox working
- * as designed; the refusal note says so, and what to use instead, rather
- * than the state note (or nothing).
- */
 import * as fs from "fs";
 import * as path from "path";
 
@@ -15,7 +9,6 @@ import {
 
 const IN = { DEN_AGENT_SANDBOX: "1" } as NodeJS.ProcessEnv;
 
-/** The note a failed Bash call with `error` gets inside the sandbox. */
 const noteFor = (error: string, env = IN) =>
   refusalNote(
     { hook_event_name: "PostToolUseFailure", tool_name: "Bash", error },
@@ -23,7 +16,6 @@ const noteFor = (error: string, env = IN) =>
   )?.hookSpecificOutput.additionalContext ?? null;
 
 describe("issue 1326: setuid programs in the sandbox", () => {
-  // As zsh and bash print it when exec is refused.
   it.each([
     ["ps", "(eval):1: operation not permitted: ps"],
     ["top", "zsh:1: operation not permitted: top"],
@@ -79,12 +71,10 @@ describe("issue 1326: Docker in the sandbox", () => {
       const note = noteFor(error)!;
       expect(note).toMatch(/Docker/);
       expect(note).toMatch(/daemons' sockets/);
-      // The remedy only with its cost: no sandbox lifts every limit.
       expect(note).toMatch(/without its sandbox/);
       expect(note).toMatch(/full control of the machine/);
       expect(note).toMatch(/every other limit/);
       expect(note).toMatch(/person/);
-      // Never the install-wide socket list.
       expect(note).not.toMatch(/sandbox_sockets/);
     },
   );

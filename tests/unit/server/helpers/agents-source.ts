@@ -1,7 +1,3 @@
-/**
- * The agents page's code for tests that read its text: the entry and every
- * /agents-*.js part it imports, joined, with comments removed.
- */
 import * as fs from "fs";
 import * as path from "path";
 

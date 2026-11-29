@@ -1,11 +1,3 @@
-/**
- * MODE-5 (0.4.46): in a browser, Settings changes what only the command
- * line could: Local environment and Terminal tabs are switches, Log pane
- * lines and the six reconnect and restart-guard limits are numbers. Each
- * change is saved (POST /api/settings) and shows after a reload.
- *
- * The demo distribution (helpers/agents-page-server.ts). Invented names.
- */
 import { afterAll, beforeAll, describe, expect, it, jest } from "@jest/globals";
 import type { Browser, Page } from "playwright";
 import { signInPage } from "./helpers/signed-in.js";
@@ -23,8 +15,6 @@ let s: AgentsPageServer | null = null;
 
 beforeAll(async () => {
   try {
-    // DEN_HELPERS_BROWSER=webkit runs it there; DEN_PW_WS connects to a
-    // Playwright server instead of launching one here.
     const pw = await import("playwright");
     const engine =
       process.env.DEN_HELPERS_BROWSER === "webkit" ? "webkit" : "chromium";
@@ -81,12 +71,6 @@ async function show(p: Page, cat: string, first: string) {
 const ctl = (p: Page, id: string) =>
   p.locator(`[data-setting="${id}"] [data-focus-key]`);
 
-/**
- * Waits for a row's "Saved" mark. The page redraws the category after a save
- * and only then marks the row, so the next step can't type into an input
- * that the redraw is about to replace (CI run 43597828404: the late redraw
- * swapped the input between fill and change, and the old value was saved).
- */
 async function savedMark(p: Page, id: string) {
   await p.waitForFunction(
     (row) =>
@@ -97,14 +81,6 @@ async function savedMark(p: Page, id: string) {
   );
 }
 
-/**
- * Changes a number row as a person does (types, then leaves the field) and
- * waits for its save and the page's redraw. One change, so one save: a
- * dispatched change on top of the typed one saved the row twice, and the
- * second save's redraw could land while the next row was being typed into,
- * putting that row back to its old value before its change (issue 424).
- * The wait is armed before the change and matches this row's own value.
- */
 async function setNumber(p: Page, id: string, v: number) {
   const saved = p.waitForResponse(
     (r) =>
@@ -123,13 +99,11 @@ describe("MODE-5: Settings rows that were the command line's", () => {
   it("switches and numbers, saved, and shown again after a reload", async () => {
     if (skip()) return;
     const p = await settings();
-    // Every save the page sends: one per change (issue 424).
     const posts: unknown[] = [];
     p.on("request", (r) => {
       if (r.url().endsWith("/api/settings") && r.method() === "POST")
         posts.push(r.postDataJSON());
     });
-    // Terminal tabs: off by default; on saves true.
     expect(await ctl(p, "cli.cli_tabs").isChecked()).toBe(false);
     const tabs = p.waitForResponse(
       (r) =>
@@ -164,7 +138,6 @@ describe("MODE-5: Settings rows that were the command line's", () => {
     expect(await ctl(p, "cli.log_window_lines").inputValue()).toBe("50000");
     await show(p, "agents", "agents.pane_reconnect");
     expect(await ctl(p, "agents.pane_reconnect").inputValue()).toBe("20");
-    // Back to the defaults for the other tests in this server.
     await s!.settings({
       cli_tabs: null,
       log_window_lines: null,
@@ -177,7 +150,6 @@ describe("MODE-5: Settings rows that were the command line's", () => {
   it("a redraw while a save is out keeps the new value, so one change saves once (issue 424)", async () => {
     if (skip()) return;
     const p = await settings();
-    // Every save the page sends; while `hold` is set, held until let go.
     const posts: unknown[] = [];
     let hold: Promise<void> | null = null;
     let release = () => {};
@@ -195,16 +167,11 @@ describe("MODE-5: Settings rows that were the command line's", () => {
         await new Promise((r) => setTimeout(r, 25));
       expect(posts.length).toBe(n);
     };
-    // A redraw from elsewhere (a plugin's rows) while the save is out.
     const redraw = () =>
       p.evaluate(() => window.dispatchEvent(new CustomEvent("den:settings")));
-    // The working pop-up of a slow save, closed again.
     const popupGone = () =>
       p.waitForSelector(".bz-dlg[open]", { state: "detached" });
     try {
-      // A switch: one click, a redraw before the save answers. The row
-      // still shows on, so a second check (a person who sees it off
-      // again, or Playwright re-finding the replaced box) does nothing.
       holdSaves();
       expect(await ctl(p, "cli.cli_tabs").isChecked()).toBe(false);
       await ctl(p, "cli.cli_tabs").click();
@@ -215,7 +182,6 @@ describe("MODE-5: Settings rows that were the command line's", () => {
       release();
       await savedMark(p, "cli.cli_tabs");
       await popupGone();
-      // A number: typed and left, a redraw before the save answers.
       holdSaves();
       await ctl(p, "cli.log_window_lines").fill("40000");
       await ctl(p, "cli.log_window_lines").blur();

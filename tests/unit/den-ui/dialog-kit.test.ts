@@ -1,19 +1,3 @@
-/**
- * den#133: the kit's ask-and-tell dialogs (packages/den-ui/src/dialog.js),
- * the checks that need no browser:
- *
- *   - dialog.js names no product and has no colour of its own;
- *   - its shared words have the same keys in en, es and ja;
- *   - the markup: role, names, the danger OK, Cancel's place, the field,
- *     the product's Report in the footer, everything escaped;
- *   - where focus starts and what each kind answers;
- *   - Den serves it (/kit/dialog.js, /dialog-den.js);
- *   - the Projects and Services pages call no native confirm(), prompt()
- *     or alert(), and every dlg.* key they use is in Den's en catalog.
- *
- * The browser half (es and ja, Esc, focus, Report, 375 px) is
- * tests/unit/server/kit-dialog.browser.test.ts.
- */
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -36,15 +20,11 @@ const SRC = fs.readFileSync(
 );
 const PUBLIC = path.join(ROOT, "src/ui/server/public");
 
-/** Each product name in a source. */
 const productNames = (src: string): string[] =>
-  // The kit's one button's class (den-btn, issue 673) is taken out first,
-  // as busy-kit takes out its element's tag.
   [
     ...src.replace(/den-btn/g, "").matchAll(/\b[dD]en(?:[A-Z_$][\w$]*)?\b/g),
   ].map((m) => m[0]);
 
-/** Native dialog calls left in a page's code, comments taken out. */
 export function nativeCalls(src: string): string[] {
   const code = src
     .replace(/\/\*[\s\S]*?\*\//g, "")
@@ -99,7 +79,6 @@ describe("den#133 kit: the words and the markup", () => {
       { title: "Gone <b>?", message: 'a "b"\nc', danger: true, okLabel: "Go" },
       ids,
     );
-    // Issues 669, 670: the inside of the kit's frame; every answer a submit.
     expect(html).toContain('<h2 id="h1" tabindex="-1">Gone &lt;b&gt;?</h2>');
     expect(html).toContain(
       '<div class="dk-msg" id="m1"><p class="dk-text">a &quot;b&quot;\nc</p></div>',
@@ -190,8 +169,6 @@ describe("den#133: Den serves it and its pages use it", () => {
   });
 });
 
-// Issue 1054 (review): a held action that fails says why in the dialog;
-// with no message of its own, the kit's words, never an empty alert.
 describe("issue 1054: a held action's failure line", () => {
   it("is the error's own message", () => {
     expect(failedLine(new Error("The project is in use."))).toBe(

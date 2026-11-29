@@ -1,7 +1,3 @@
-/**
- * H5: a project's Hub project, written to and read from a real
- * config/local/workspaces.yml (a temp DEN_ROOT), next to its other keys.
- */
 import { afterAll, beforeAll, describe, expect, it, jest } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -57,7 +53,6 @@ describe("setHubProject / hubProjectOf (a real file)", () => {
   });
 
   it("0.4.45: unlink keeps Hub's last name as the project's name", () => {
-    // The screen doesn't change: the name shown was Hub's, and stays.
     m.setHubProject("north", {
       id: "proj_back1",
       slug: "back-office",
@@ -102,11 +97,6 @@ describe("a Hub project id (H5)", () => {
   });
 });
 
-/**
- * Issue 167 (mock v6 A3): a rename asked of Hub waits next to the link,
- * `<ws>.hub_rename: {to, held, url, askedAt}`, until a sync brings that
- * name. Unlinking, or linking another Hub project, drops it.
- */
 describe("a rename waiting in Hub (a real file)", () => {
   const STAR = { id: "proj_star1", slug: "north-star", name: "North Star" };
   const ASK = {

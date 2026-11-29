@@ -1,19 +1,3 @@
-/**
- * `<cli> usage` (den#6): how agents spend tokens and time, read from the
- * runtimes' own transcripts on this machine (usage sources, plugin kind
- * `usage`). None of it is sent anywhere: it reads local files and writes
- * local files. The one question it asks outside: when an agent ran
- * `gh pr merge`, `gh pr view <ref> --json number,state` confirms the merge
- * (gh-pr-state.ts) before it counts.
- *
- *   agents [-w <ws>] [--json]    each agent's tokens and outcome (PR opened
- *                                or merged, tests green, wall-clock), joined
- *                                on its record's resumeToken, and kept in its
- *                                record; the share attributed
- *   report [--days N] [--json]   the week's numbers (default 7 days), written
- *                                to <state dir>/usage/<date>.{json,md} and
- *                                compared with the last report there
- */
 import * as fs from "fs";
 import * as path from "path";
 import {
@@ -75,19 +59,10 @@ export interface UsageDeps {
   out?: (line: string) => void;
   err?: (line: string) => void;
   cli?: string;
-  /** agents.rotate (default: the org config's). */
   rotateAfter?: () => { afterCompactions: number } | undefined;
-  /**
-   * A pull request's state, to confirm a `gh pr merge` the agent ran
-   * (default: `gh pr view <ref> --json number,state` in the agent's folder).
-   */
   prState?: PrStateCheck;
 }
 
-/**
- * The check, counting how often gh ran (`asked`) and how often it could not
- * run because gh is not installed (`missing`); the summary says both.
- */
 function counted(
   f: NonNullable<UsageDeps["prState"]>,
 ): NonNullable<UsageDeps["prState"]> & { asked: number; missing: number } {
@@ -136,11 +111,6 @@ const mins = (ms?: number) =>
       ? `${Math.round(ms / 60_000)}m`
       : `${(ms / 3_600_000).toFixed(1)}h`;
 
-/**
- * Save each attributed row's usage and outcome in its agent record. An
- * agent whose pull request merged has its rotation marked due (den#4): its
- * Stop hook then asks it for its handoff.
- */
 function save(stateDir: string, rows: readonly AgentUsageRow[]): void {
   for (const r of rows) {
     if (!r.usage) continue;
@@ -153,13 +123,11 @@ function save(stateDir: string, rows: readonly AgentUsageRow[]): void {
     });
     if (r.outcome?.prMerged)
       markDue(agentFilesDir(stateDir, rec.id), "pr-merged", rec.resumeToken);
-    // A mark gh no longer confirms is dropped, and its rotation with it.
     else if (rec.outcome?.prMerged)
       clearDue(agentFilesDir(stateDir, rec.id), "pr-merged");
   }
 }
 
-/** agents.rotate.after_compactions; the default when the config can't be read. */
 function rotateLimit(d: UsageDeps): number {
   try {
     return (
@@ -247,7 +215,6 @@ async function agents(
   return 0;
 }
 
-/** The newest report in `dir` dated before `date`, if any. */
 function previous(
   dir: string,
   date: string,
@@ -319,7 +286,6 @@ async function report(
   return 0;
 }
 
-/** `<cli> usage ...`; returns the exit code. */
 export async function cmdUsage(
   args: string[],
   deps: UsageDeps = {},

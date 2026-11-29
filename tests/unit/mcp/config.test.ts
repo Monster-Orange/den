@@ -1,7 +1,3 @@
-/**
- * `mcp:` in the org config: actions are opt-in, run_tests envs default to
- * [local], remote logs default off. fs is mocked; no real config is read.
- */
 import { afterEach, describe, expect, it, jest } from "@jest/globals";
 
 jest.mock("fs");
@@ -50,7 +46,6 @@ describe("readMcpConfig", () => {
         "    remote: true",
       ].join("\n"),
     );
-    // Issue 1072: actions come from user.yml only; the org's are named.
     expect(readMcpConfig(undefined, {})).toEqual({
       actions: [],
       notReadFromOrg: ["mcp.actions"],

@@ -1,10 +1,3 @@
-/**
- * The UI's Spanish catalog (R19, 0.3.0-dev.39). A classic script the
- * server loads before shell.js for a page in Spanish (ui-language.ts); it
- * adds its table to window.denMessages, and shell.js's t() reads it. Every
- * key of shell.js's en is here (tests/unit/server/i18n.test.ts). A `.one`
- * key is the form for n = 1 (Intl.PluralRules("es")).
- */
 (function (m) {
   m.es = {
     "g.pinned": "Fijados",
@@ -198,7 +191,6 @@
     "v.sch_allowed": "Permitida. Corre en su próxima hora.",
     "v.sch_declined": "Rechazada. La programación sigue en pausa.",
     "v.sch_err": "No funcionó: {e}",
-    // Issue 441: an outside runner's gate results on Checks.
     "v.m_ran": "Se ejecutó de {a} a {b}.",
     "v.m_runner": "De un ejecutor externo.",
     "v.i_nothing":
@@ -255,7 +247,6 @@
     "n.releases": "Versiones",
     "n.edge": "Edge",
     "n.settings": "Ajustes",
-    // FB (den#81): Report an issue.
     "fb.rail": "Informar de un problema",
     "fb.tip": "Informar de un problema (⌘⇧F)",
     "fb.word": "Informar",
@@ -485,7 +476,6 @@
     "act.unpin": "Quitar",
     "act.visit": "Visitar",
     "act.visitX": "Visitar {s} (se abre en una pestaña nueva)",
-    // 0.4.18: the service panel (svc-panel.js) and Start's Folder.
     "svp.label": "{s}: panel rápido",
     "svp.more": "Panel rápido de {s}",
     "svp.notRunning": "No está en marcha",
@@ -684,8 +674,6 @@
       "Sus conversaciones se conservan. Deshacer recupera uno durante una hora.",
     "wsd.cancel": "Cancelar",
     "wsd.go": "Eliminar el proyecto",
-    // issue 133: the kit's dialogs (dialog-den.js), in place of confirm(),
-    // prompt() and alert().
     "dlg.ok": "Aceptar",
     "dlg.cancel": "Cancelar",
     "dlg.close": "Cerrar",
@@ -1044,7 +1032,6 @@
       "Este enlace ya no funciona. En {host}, ejecuta web login de nuevo para obtener uno nuevo.",
     "err.signin.confirmWhy":
       "El enlace solo no basta: también hace falta el código que se muestra en {host}, así que alguien que vea el enlace no puede iniciar sesión.",
-    // Issue 868: the ways in this install has, on the signed-out page.
     "err.signin.methods.title": "Formas de iniciar sesión en {name}",
     "err.signin.methods.ready": "Configurado aquí",
     "err.signin.methods.notReady": "No configurado aquí",
@@ -1729,7 +1716,6 @@
     "hubp.linkProject": "Vincular {project} a un proyecto de Hub",
     "hubp.scope":
       "Vincular solo afecta al proyecto {project}. Tus otros proyectos no cambian.",
-    // Issue 271: Crear un proyecto de Hub desde el selector.
     "hubp.createOpt": "Crear un proyecto de Hub llamado {name}",
     "hubp.newName": "Nombre en Hub",
     "hubp.create": "Crear",
@@ -2151,7 +2137,6 @@
     "ag.new.title": "Iniciar un agente",
     "rt.missingLine": "No encontrados en esta máquina:",
     "rt.install": "Instalar…",
-    // The Start dialog and personas (AG-10 to AG-13).
     "ag.new.what": "¿Qué es una persona?",
     "ag.new.details": "Detalles: {n}",
     "ag.new.hide": "Ocultar detalles",
@@ -2176,7 +2161,6 @@
     "ag.new.modelDef": "Predeterminado de la persona ({m})",
     "ag.new.ver": "Versión",
     "ag.new.verDef": "Predeterminado de la persona ({v})",
-    // AG-17.1, Bring in.
     "ag.bring": "Traer",
     "ag.bring.title": "Traer una conversación",
     "ag.bring.conv": "Conversación",
@@ -2705,7 +2689,6 @@
     "ap.pm.own":
       "Estos conservan su propio modo y no seguirán el proyecto: {list}",
     "ap.pm.follow": "Y hace que sigan el proyecto: se borra su propio modo.",
-    // Issue 208: a Verify run's Allow (verify-routes.ts).
     "ap.do.verify_run":
       "Ejecutar comprobaciones en {env} en el proyecto {project}: {list}",
     "ap.vr.scope.changed":
@@ -3048,7 +3031,6 @@
     "set.agents.personas": "Personas",
     "set.agents.rotation": "Rotación",
     "set.agents.hub": "Hub",
-    // The Agents tab (AG-4a-term, agents-page.js).
     "n.agents": "Agentes",
     "n.terminal": "Terminales",
     "n.terminalTip":
@@ -3060,7 +3042,6 @@
       "Den no pudo abrir una terminal: esta máquina no le dio un PTY ({e}). Cierra las terminales que ya no uses o ejecuta doctor.",
     "ag.term.noWs": "no hay ningún proyecto activo. Activa uno primero.",
     "ws.termHere": "Nueva terminal",
-    // Issue 482: la página Terminales.
     "ws.termHereTip":
       "Abrir una terminal nueva en la carpeta de este proyecto, en Den",
     "tm.count": "{n} terminales",
@@ -3587,7 +3568,6 @@
     "ag.pal": "Agentes › {ws} / {name}",
     "tm.pal": "Terminales › {ws} / {name}",
     "ag.palStart": "Iniciar agente…",
-    // ON-6: the server agent (server-agent-page.js, the rail, ⌘K).
     "n.serverAgent": "Agente de __DEN_TITLE__",
     "ag.server": "Servidor",
     "pal.askServer": "Preguntar al agente de __DEN_TITLE__",
@@ -3628,7 +3608,6 @@
     "sa.runsOn": "Se ejecuta en",
     "sa.openAgents": "Abrir en Agentes",
     "sa.saved": "Guardado. El agente lo usa desde su próximo inicio.",
-    // Issue 52: the Coach tab (mock v2).
     "co.tabs": "Vistas del agente",
     "co.tab.terminal": "Terminal",
     "co.tab.coach": "Coach",
@@ -3898,7 +3877,6 @@
     "busy.delProjW": "Eliminando {name}…",
     "busy.delProjS": "Se eliminó {name}.",
     "busy.delProjF": "No se pudo eliminar {name}.",
-    // Issue 144: el chip de turnos de pruebas en Agentes.
     "gate.chip": "Turno: {kind} · {who} · hasta {at}",
     "gate.chipWaiting": " · {n} en espera",
     "gate.kind.browser": "pruebas de navegador",
@@ -4018,7 +3996,6 @@
       "Se ejecuta como su propia CLI en el proyecto: las herramientas y los modos de permiso de Den llegarán más adelante.",
     "ag.rt.notInstalled": "no instalado",
     "ag.rt.needsArgv": "la persona no tiene plantilla argv",
-    // issue 479: a quarantined runtime copy is never started.
     "ag.rt.quarantined":
       "{name} no puede iniciarse: macOS puso esta copia en cuarentena, así que Den no la ejecutó y macOS no mostró ningún aviso:",
     "ag.rt.useOther": "Usar otra copia encontrada:",
@@ -4974,7 +4951,6 @@
     "set.ui.rt.fixConfig":
       "Corrige primero la configuración: los motores se leen de ella.",
     "set.ui.rt.noLoad": "Los motores no se cargaron.",
-    // issue 171: the Edge page.
     "edge.reading": "Leyendo el edge…",
     "edge.tls.implicit":
       "implícito: edge.tls no está definido (mkcert con una CA local, obsoleto)",
@@ -5022,7 +4998,6 @@
       "Ninguno: los certificados están en la configuración incluida.",
     "edge.notConfigured": "Sin configurar",
     "edge.unreachable": "inaccesible",
-    // Issue 455: Den's address when another server holds its port.
     "edgeAddr.busy.checkW": "Comprobando la dirección de __DEN_TITLE__…",
     "edgeAddr.busy.checkS": "Comprobado",
     "edgeAddr.busy.checkF": "La comprobación no terminó.",
@@ -5094,7 +5069,6 @@
     "edgeAddr.answers.as": "responde como {owner}",
     "edgeAddr.answers.notDen": "no es __DEN_TITLE__",
     "edgeAddr.answers.nothing": "nada responde",
-    // issue 171: values the pages show (value-words.js, log-history.ts).
     "val.docker.created": "creado",
     "val.docker.running": "en marcha",
     "val.docker.paused": "en pausa",
@@ -5156,7 +5130,6 @@
     "lg.why.noSource":
       "{name} no tiene un contenedor en marcha ni un archivo de registro",
     "lg.why.noSnapshot": "no se pudo copiar el registro del contenedor",
-    // issue 171: the Environments page.
     "env.recheck": "Volver a comprobar",
     "env.checking": "comprobando…",
     "env.note.a": "Las comprobaciones de salud de",
@@ -5183,7 +5156,6 @@
     "env.checked": "comprobado a las {time}",
     "env.failing": "{n} con fallos",
     "env.nothingFailing": "nada falla",
-    // issue 171: the Logs page.
     "lg.streams": "flujos",
     "lg.cols.title": "En columnas",
     "lg.cols": "columnas",
@@ -5230,7 +5202,6 @@
     "lg.aws.retry": "Reintentar",
     "lg.aws.failed": "no se pudo iniciar sesión",
     "lg.aws.connErr": "error de conexión",
-    // issue 171: the Services page.
     "svc.loading": "Cargando servicios…",
     "svc.ws.none": "Aún no hay servicios.",
     "svc.ws.devManaged": "gestionado en desarrollo · {path}",
@@ -5274,7 +5245,6 @@
     "svc.failed": "✗ Falló en {time}",
     "svc.closed": "Conexión cerrada",
     "svc.openTab": "Abrir {url} en una pestaña nueva",
-    // issue 171: the Tests page's report pane.
     "perf.noMetrics": "No se registraron métricas.",
     "perf.noValues": "No se registraron valores",
     "perf.noData": "No se registraron datos.",
@@ -5322,7 +5292,6 @@
     "perf.modules": "Módulos: {n}",
     "perf.started": "Inicio: {at}",
     "perf.finished": "Fin: {at}",
-    // issue 171: the Tests page.
     "tst.openApp": "Abrir la app",
     "tst.openApp.link": "abrir app",
     "tst.idle": "inactivo",
@@ -5384,7 +5353,6 @@
     "tst.detached": "Desconectado",
     "tst.stopped": "Detenido",
     "tst.runningCmd": "ejecutando {what}…",
-    // issue 171: the Release page.
     "rel.deployTo": "desplegar en:",
     "rel.target": "Destino del despliegue",
     "rel.refresh.title": "Volver a comprobar lo desplegado",
@@ -5490,7 +5458,6 @@
     "rel.busy.ext": "Ya hay una ejecución de CD de {repo} → {env} en curso",
     "rel.busy.extUnknown":
       "Hay una ejecución de CD de {repo} en curso; no se sabe su entorno de destino, así que no se puede volver a desplegar",
-    // issue 171: a release status line (release-service.ts).
     "rel.st.noBranch": "no se pudo leer la rama {branch}",
     "rel.st.noSource": "? no hay fuente de versión para {env} en {file}",
     "rel.st.versionErr": "✗ endpoint de versión: {error}",
@@ -5514,7 +5481,6 @@
     "rel.src.version": "endpoint de versión",
     "rel.src.run": "ejecución del workflow",
     "rel.src.deployment": "despliegue de GitHub",
-    // issue 171: the View note (view-scope.js, Environments and Release).
     "view.all": "todos los proyectos activos",
     "view.one": "el proyecto {name}",
     "view.note":

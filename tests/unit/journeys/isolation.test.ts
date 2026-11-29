@@ -1,26 +1,3 @@
-/**
- * Unit tests for journey credential sourcing + isolation
- * (src/pillars/journeys/sandbox.ts + runner.ts ordering).
- *
- * Contract under test (plan: jrn-runner packet, Approach §Credential
- * isolation — four ordered layers):
- * (a) captureSecrets() sources CURSOR_API_KEY env-first (CI), else via
- *     `op read` from the System Integrations vault "Den API Keys" item (op CLI
- *     mocked through DI); neither source → loud actionable error naming
- *     both sources; nothing written to disk.
- * (b) provisioning-before-sanitization: captureSecrets (JWT mint) AND
- *     provisionBrowserSession (storageState mint) complete BEFORE
- *     sanitizeEnvironment(); only the auth-file PATH flows onward.
- * (c) sanitizeEnvironment() runs BEFORE Agent.create: at create time
- *     process.env lacks CURSOR_API_KEY / E2E_* / SMOKE_*_TOKEN / AUTH0
- *     secrets; restored in finally; apiKey passed explicitly.
- * (d) the staged cwd's generated .cursor/hooks.json contains a
- *     beforeShellExecution hook with a concrete deny command AND
- *     failClosed: true — exact file content asserted.
- * (e) the deny hook script, unit-executed, emits the deny decision.
- * (f) transcript-sentinel: persisting a stream carrying a live secret
- *     value fails loudly and never writes the secret to disk.
- */
 
 import { spawnSync } from "child_process";
 import * as fs from "fs";
@@ -49,7 +26,6 @@ const DENY_SCRIPT_SRC = path.resolve(
   "src/pillars/journeys/hooks/deny-shell.cjs",
 );
 
-// ── Helpers ──────────────────────────────────────────────────────────────────
 
 function makeSpec(overrides: Partial<JourneySpec> = {}): JourneySpec {
   return {
@@ -152,9 +128,7 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 
-// ── (a) captureSecrets ───────────────────────────────────────────────────────
 
-/** A distribution's configured agent-key ref (Den has no built-in one). */
 const AGENT_KEY_REF = {
   vault: "Team Vault",
   item: "Agent Keys",
@@ -231,8 +205,6 @@ describe("captureSecrets", () => {
     });
 
     expect(secrets.cursorApiKey).toBe("k");
-    // The assertion token is derived from the browser session later, so
-    // captureSecrets must not expose an apiToken field anymore.
     expect((secrets as { apiToken?: string }).apiToken).toBeUndefined();
   });
 
@@ -258,9 +230,6 @@ describe("captureSecrets", () => {
   });
 
   it("writes nothing to disk (auth/config dirs untouched)", async () => {
-    // fs namespace exports can't be spied under ESM, so assert the
-    // observable contract: the places a key could plausibly be cached
-    // (playwright/.auth, config/local) are byte-identical after capture.
     const watchedDirs = ["playwright/.auth", "config/local"].map((dir) =>
       path.resolve(process.cwd(), dir),
     );
@@ -276,7 +245,6 @@ describe("captureSecrets", () => {
   });
 });
 
-// ── sanitizeEnvironment: executor allowlist + baseline restore ───────────────
 
 describe("sanitizeEnvironment (executor allowlist)", () => {
   it("removes ambient credentials that are not on the allowlist (review finding 3)", () => {
@@ -297,7 +265,6 @@ describe("sanitizeEnvironment (executor allowlist)", () => {
     expect(env.SENTRY_AUTH_TOKEN).toBeUndefined();
     expect(env.GH_TOKEN).toBeUndefined();
     expect(env.OP_SESSION_myaccount).toBeUndefined();
-    // Allowlisted basics + toolchain + journeys config survive.
     expect(env.PATH).toBe("/usr/bin");
     expect(env.HOME).toBe("/Users/dev");
     expect(env.JOURNEYS_MODEL).toBe("test-model");
@@ -328,8 +295,6 @@ describe("sanitizeEnvironment (executor allowlist)", () => {
   it("restore() with a baseline never reintroduces keys absent from it (review finding 2)", () => {
     const env: NodeJS.ProcessEnv = { PATH: "/usr/bin" };
     const baseline = { ...env };
-    // A secret exported into the env DURING secret capture (the
-    // getApiToken E2E_AUTH0_CLIENT_SECRET side effect of the finding).
     env.E2E_AUTH0_CLIENT_SECRET = "minted-mid-capture-sentinel";
 
     const result = sanitizeEnvironment(env, baseline);
@@ -341,7 +306,6 @@ describe("sanitizeEnvironment (executor allowlist)", () => {
   });
 });
 
-// ── (b) + (c) ordering through runJourney ────────────────────────────────────
 
 describe("runJourney isolation ordering", () => {
   function orderingHarness() {
@@ -363,14 +327,11 @@ describe("runJourney isolation ordering", () => {
       },
       provisionBrowserSession: async () => {
         order.push("provisionBrowserSession");
-        // Provisioning must still see the E2E_* vars (CI reads them here).
         expect(process.env.E2E_USER_EMAIL).toBe(SENSITIVE_SEED.E2E_USER_EMAIL);
         return "/tmp/playwright/.auth/user-local.json";
       },
       deriveApiToken: async () => {
         order.push("deriveApiToken");
-        // Must run AFTER provisioning (needs the auth file) but BEFORE
-        // sanitization (reaches the web origin over session cookies).
         return { apiToken: "session-jwt", headers: { "X-Org-ID": "org-abc" } };
       },
       sanitizeEnvironment: () => {
@@ -458,8 +419,6 @@ describe("runJourney isolation ordering", () => {
       throw new Error("boom");
     };
 
-    // Post-policy failures return an outcome carrying the ledger (review
-    // finding 8) instead of throwing, so teardown/reporting always run.
     const outcome = await runJourney(
       makeSpec(),
       "local",
@@ -490,11 +449,9 @@ describe("runJourney isolation ordering", () => {
     seedSensitiveEnv();
     delete process.env.E2E_AUTH0_CLIENT_SECRET;
     const harness = orderingHarness();
-    // Default runner wiring: baseline snapshot flows into sanitize.
     harness.deps.sanitizeEnvironment = ((baseline: NodeJS.ProcessEnv) =>
       sanitizeEnvironment(process.env, baseline)) as never;
     harness.deps.captureSecrets = async () => {
-      // Simulate the getApiToken side effect the finding describes.
       process.env.E2E_AUTH0_CLIENT_SECRET = "minted-mid-capture-sentinel";
       return { cursorApiKey: "captured-key" };
     };
@@ -502,7 +459,6 @@ describe("runJourney isolation ordering", () => {
     await runJourney(makeSpec(), "local", harness.deps as never);
 
     expect(process.env.E2E_AUTH0_CLIENT_SECRET).toBeUndefined();
-    // Pre-existing seeded vars are still restored from the baseline.
     expect(process.env.E2E_USER_EMAIL).toBe(SENSITIVE_SEED.E2E_USER_EMAIL);
     expect(process.env.CURSOR_API_KEY).toBe(SENSITIVE_SEED.CURSOR_API_KEY);
   });
@@ -522,7 +478,6 @@ describe("runJourney isolation ordering", () => {
       expect(envAtCreate.AWS_SECRET_ACCESS_KEY).toBeUndefined();
       expect(envAtCreate.SENTRY_AUTH_TOKEN).toBeUndefined();
       expect(envAtCreate.PATH).toBeDefined();
-      // Restored after the run (they were in the baseline).
       expect(process.env.AWS_SECRET_ACCESS_KEY).toBe("aws-secret-sentinel");
       expect(process.env.SENTRY_AUTH_TOKEN).toBe("sentry-token-sentinel");
     } finally {
@@ -541,7 +496,6 @@ describe("runJourney isolation ordering", () => {
   });
 });
 
-// ── (d) generated hooks.json ─────────────────────────────────────────────────
 
 describe("prepareSandbox", () => {
   it("generates .cursor/hooks.json with a beforeShellExecution deny hook and failClosed: true — exact content", () => {
@@ -593,7 +547,6 @@ describe("prepareSandbox", () => {
     expect(staged.permissionsJsonPath).toBe(permissionsJsonPath);
     const parsed = JSON.parse(fs.readFileSync(permissionsJsonPath, "utf-8"));
     expect(parsed).toEqual({ mcpAllowlist: ["custom-user-tools:*"] });
-    // No terminal/shell allowlist — shell stays denied by the hook.
     expect(parsed.terminalAllowlist).toBeUndefined();
   });
 
@@ -602,7 +555,6 @@ describe("prepareSandbox", () => {
     const staged = prepareSandbox("user-first-item", { baseDir });
 
     expect(fs.readdirSync(staged.dir)).toEqual([".cursor"]);
-    // Inside .cursor: hooks.json + permissions.json + hooks/ (the deny script).
     expect(fs.readdirSync(path.join(staged.dir, ".cursor")).sort()).toEqual([
       "hooks",
       "hooks.json",
@@ -611,7 +563,6 @@ describe("prepareSandbox", () => {
   });
 });
 
-// ── (e) deny hook script ─────────────────────────────────────────────────────
 
 describe("deny-shell.cjs", () => {
   it("emits the deny decision for any shell command", () => {
@@ -640,7 +591,6 @@ describe("deny-shell.cjs", () => {
   });
 });
 
-// ── (f) transcript sentinel ──────────────────────────────────────────────────
 
 describe("transcript scrubber", () => {
   const SENTINEL = "live-secret-value-sentinel-1234";
@@ -664,7 +614,6 @@ describe("transcript scrubber", () => {
       }
     }).rejects.toThrow(SecretLeakError);
 
-    // Nothing containing the sentinel may have reached disk.
     if (fs.existsSync(transcriptPath)) {
       expect(fs.readFileSync(transcriptPath, "utf-8")).not.toContain(SENTINEL);
     }

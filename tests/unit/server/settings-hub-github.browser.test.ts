@@ -1,19 +1,3 @@
-/**
- * H5: Den Hub's GitHub access (GITHUB-COVERAGE-API.md).
- *
- * Settings › Distribution and Settings › Agents show, per org, what Den Hub
- * can read (all, N of M, none), live from Hub, with GitHub's link: "Give
- * Den Hub access" when none, "Change repos" when some. Coming back to the
- * page with ?hub=installed sends the projects to Hub again and redraws, so
- * the org reads "all repos" with no other step. A link that isn't https
- * github.com is never drawn.
- *
- * Project setup › Hub project: each repo Hub can't see, with one button per
- * org; after the install (the next answer) the line is gone.
- *
- * Hub is faked at Den's own routes (/api/hub/github, /api/hub/sync,
- * /api/workspaces/…/hub-project). Invented org names only.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import type { Browser, Page, Route } from "playwright";
 import { signInPage } from "./helpers/signed-in.js";
@@ -74,7 +58,7 @@ async function open(
       for (const k of ["den-changelog-seen", "acme-changelog-seen"])
         localStorage.setItem(k, v);
     } catch {
-      /* none */
+      /* empty */
     }
   }, latest);
   const p = await ctx.newPage();

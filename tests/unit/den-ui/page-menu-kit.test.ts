@@ -1,21 +1,3 @@
-/**
- * den-ui, issue 555: the page action menu, and the row builder the kit's
- * own menus use (menuRowHtml, now exported), the checks that need no
- * browser.
- *
- *   - menuRowHtml is exported, and the kit's own menus (◐ ▾ and the
- *     account menu) draw exactly what they drew before: the same HTML,
- *     byte for byte (captured from the kit before the export).
- *   - pageMenuButtonHtml: "More ▾", the kit's button, a menu button.
- *   - pageMenuHtml draws the host's items from data: a link or a button
- *     each, a label as words or as a key in the kit's tables (a host adds
- *     its own keys with addStrings), a rule; a disabled item says so
- *     (aria-disabled) and is described by its note line, under it; a note
- *     with an href is a row of its own you can follow.
- *
- * The browser half (keys, focus back, a disabled item does nothing, the
- * look in light and dark at 1280 and 390) is kit-button-menu-row.browser.test.ts.
- */
 import { describe, expect, it } from "@jest/globals";
 import {
   accountMenuHtml,
@@ -29,7 +11,6 @@ import * as strings from "../../../packages/den-ui/src/strings.js";
 type Table = Record<string, string>;
 const { en, es, ja } = strings as unknown as Record<string, Table>;
 
-// The kit's own menus, drawn before menuRowHtml was exported.
 const APPEARANCE_BEFORE =
   '<div class="den-ml" aria-hidden="true">Apariencia</div><button class="den-mi" tabindex="-1" role="menuitemradio" aria-checked="false" type="button" data-kind="mode" data-value="system"><span class="den-mi-l">Sistema</span></button><button class="den-mi" tabindex="-1" role="menuitemradio" aria-checked="true" type="button" data-kind="mode" data-value="dark"><span class="den-mi-l">Oscuro</span></button><button class="den-mi" tabindex="-1" role="menuitemradio" aria-checked="false" type="button" data-kind="mode" data-value="light"><span class="den-mi-l">Claro</span></button><div class="den-hr" role="separator"></div><div class="den-ml" aria-hidden="true">Tema</div><button class="den-mi" tabindex="-1" role="menuitemradio" aria-checked="true" type="button" data-kind="theme" data-value="den"><span class="den-mi-l">Den</span></button><button class="den-mi" tabindex="-1" role="menuitemradio" aria-checked="false" type="button" data-kind="theme" data-value="x"><span class="den-mi-l">X &lt;y&gt;</span></button><p class="den-mnote" role="status">A note</p><div class="den-hr" role="separator"></div><div class="den-ml" aria-hidden="true">Idioma</div><button class="den-mi" tabindex="-1" role="menuitemradio" aria-checked="true" type="button" data-kind="language" data-value="en"><span class="den-mi-l">English</span></button><button class="den-mi" tabindex="-1" role="menuitemradio" aria-checked="false" type="button" data-kind="language" data-value="ja"><span class="den-mi-l">日本語</span></button><div class="den-hr" role="separator"></div><a class="den-mi" tabindex="-1" role="menuitem" href="/settings" data-kind="item"><span class="den-mi-l">Settings</span></a><button class="den-mi" tabindex="-1" role="menuitem" type="button" data-kind="item" data-value="help"><span class="den-mi-l">Help</span></button>';
 const ACCOUNT_BEFORE =
@@ -87,7 +68,6 @@ describe("menuRowHtml, exported: the kit's own menus are unchanged", () => {
     expect(menuRowHtml({ label: "A & B", href: "/a" })).toBe(
       '<a class="den-mi" tabindex="-1" role="menuitem" href="/a"><span class="den-mi-l">A &amp; B</span></a>',
     );
-    // New, for the page menu: disabled, its description, an id, a class.
     expect(
       menuRowHtml({
         label: "Download",
@@ -101,7 +81,6 @@ describe("menuRowHtml, exported: the kit's own menus are unchanged", () => {
     ).toBe(
       '<button class="den-mi den-pmi" tabindex="-1" role="menuitem" type="button" data-kind="page" data-value="dl" id="m-dl" aria-disabled="true" aria-describedby="m-dl-note"><span class="den-mi-l">Download</span></button>',
     );
-    // A disabled link is a button: nothing to follow.
     expect(menuRowHtml({ label: "Open", href: "/o", disabled: true })).toBe(
       '<button class="den-mi" tabindex="-1" role="menuitem" type="button" aria-disabled="true"><span class="den-mi-l">Open</span></button>',
     );
@@ -156,15 +135,12 @@ describe("the page action menu", () => {
 
   it("a disabled item: aria-disabled, described by its note right under it", () => {
     const h = pageMenuHtml({ id: "doc-more", items, lang: "en" });
-    // A note with an href is a row of its own, to follow.
     expect(h).toContain(
       '<button class="den-mi den-pmi" tabindex="-1" role="menuitem" type="button" data-kind="page" data-value="dl" id="doc-more-dl" aria-disabled="true" aria-describedby="doc-more-dl-note"><span class="den-mi-l">Download v3 (.md)</span></button><a class="den-mi den-mwhy" tabindex="-1" role="menuitem" href="/settings#downloads" data-kind="note" data-value="dl" id="doc-more-dl-note"><span class="den-mi-l">Downloads are off. An admin can turn them on in Settings.</span></a>',
     );
-    // A note with no href is a line, not a stop.
     expect(h).toContain(
       'id="doc-more-pause" aria-disabled="true" aria-describedby="doc-more-pause-note"><span class="den-mi-l">Pause…</span></button><p class="den-mnote den-mwhy" id="doc-more-pause-note">Waits on 2 reviews.</p>',
     );
-    // No note: disabled, described by nothing.
     expect(h).toMatch(/id="doc-more-gone" aria-disabled="true"><span/);
   });
 

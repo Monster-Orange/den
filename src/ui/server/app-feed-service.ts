@@ -1,21 +1,3 @@
-/**
- * Issue 459: the server's app event feeds (shared/agents/app-feeds.ts).
- *
- * Reads every project's `agents.event_feeds` each tick and keeps one
- * reader (shared/app-feed-reader.ts) per feed, up to embed.feed_max_streams
- * for the install. Events go into the feed's store: one small file each,
- * at most embed.feed_keep_events (the oldest go, and the bell says when an
- * unread one did). The agent is typed only a pointer (feedPointerText),
- * through the delivery loop that types Hub's comments (relayMessage):
- * typed when it is idle, never mid-turn, one pointer at a time per feed.
- * It reads the events with the app_feed_read tool (readFor), which serves
- * only feeds of the caller's own project that name the caller.
- *
- * The bearer is read from the install's secrets store at each connect and
- * goes only into the request's Authorization header: never a log line, a
- * status, an /api answer, a file or the agent's text (an error that might
- * hold it is scrubbed first). Redirects are never followed.
- */
 import fs from "node:fs";
 import path from "node:path";
 import { createHash, randomBytes } from "node:crypto";
@@ -48,47 +30,31 @@ export interface AppFeedLimits {
   maxStreams: number;
   eventMaxKb: number;
   perMinute: number;
-  /** Events one feed keeps. */
   keepEvents: number;
-  /** What one app_feed_read call returns, in KB. */
   readMaxKb: number;
   listTimeoutSeconds: number;
   listMaxMb: number;
 }
 
 export interface AppFeedServiceDeps {
-  /** Every project's name. */
   projects(): string[];
-  /** Project `ws`'s `agents.event_feeds` as written. */
   feedsOf(ws: string): unknown;
-  /** The project an agent is in here, or null when there's no such agent. */
   agentProject(agent: string): string | null;
-  /** The value of secrets.refs entry `ref`, or null when unset or unreadable. */
   secret(ref: string): Promise<string | null>;
-  /** Hold a delivery for its agent; false when the loop isn't ready. */
   relay(dv: Delivery): Promise<boolean>;
-  /** Whether the delivery loop has seen this id. */
   seen(id: string): boolean;
-  /** Whether the delivery loop still waits to type (or is typing) this id. */
   holds(id: string): boolean;
   limits(): AppFeedLimits;
   bell(n: Parameters<NotificationStore["add"]>[0]): void;
   stateDir: string;
   fetch?: typeof fetch;
-  /**
-   * Issues 1480, 1491: resolves a public_only feed's name at each connect
-   * (default: the system's resolver). Every answer must be public, and the
-   * request is pinned to the first.
-   */
   lookup?: FeedLookup;
-  /** Issue 1491: a public_only feed's request, pinned to its checked address. */
   pinned?: PinnedFetch;
   log?: (line: string) => void;
   retryMs?: { first: number; max: number };
   now?: () => number;
 }
 
-/** What Settings shows for a feed: never its bearer or its ref. */
 export interface AppFeedView {
   name: string;
   agent: string;
@@ -100,14 +66,12 @@ export interface AppFeedView {
   problem: string | null;
 }
 
-/** The events one app_feed_read call returns. */
 export interface FeedRead {
   feed: string;
   events: (Omit<StoredEvent, "data"> & {
     data: string | null;
     note?: string;
   })[];
-  /** More unread events after these: call again. */
   more: boolean;
   unread: number;
 }
@@ -118,11 +82,6 @@ const FILE = /^(\d{1,15})-([0-9a-f]{16})-(\d{1,12}|x)\.json$/;
 const kh = (key: string) =>
   createHash("sha256").update(key).digest("hex").slice(0, 16);
 
-/**
- * A feed's events on disk: one file each, named by its sequence number,
- * its key's hash and its size, so opening the store reads no event. The
- * read mark, the last pointer's sequence and the store's epoch go in meta.
- */
 export class FileFeedStore implements FeedStore {
   private readonly seqs: number[] = [];
   private readonly files = new Map<number, string>();
@@ -210,7 +169,7 @@ export class FileFeedStore implements FeedStore {
         try {
           fs.unlinkSync(path.join(this.dir, name));
         } catch {
-          /* gone already */
+          /* empty */
         }
       }
       if (old > this.meta.read) dropped++;
@@ -234,7 +193,6 @@ export class FileFeedStore implements FeedStore {
     return this.seqs.filter((s) => s > this.meta.read);
   }
 
-  /** The unread events in brief (for the pointer), or null when none. */
   unread(): FeedPointer | null {
     const u = this.unreadSeqs();
     if (!u.length) return null;
@@ -252,7 +210,6 @@ export class FileFeedStore implements FeedStore {
     return this.unreadSeqs().length;
   }
 
-  /** Whether a pointer already names every event up to the last. */
   pointedAll(): boolean {
     return this.meta.pointed >= this.lastSeq();
   }
@@ -262,11 +219,6 @@ export class FileFeedStore implements FeedStore {
     this.saveMeta();
   }
 
-  /**
-   * Events after `after` (the read mark when null), up to `maxBytes` of
-   * data in all and `limit` events. One alone past `maxBytes` comes
-   * without its data. Without `after`, the read mark moves past them.
-   */
   read(
     after: number | null,
     maxBytes: number,
@@ -309,7 +261,6 @@ export class FileFeedStore implements FeedStore {
   }
 }
 
-/** Every occurrence of `secret` out of `s` (an error may echo a header). */
 function scrub(s: string, secret: string | null): string {
   return secret ? s.split(secret).join("[redacted]") : s;
 }
@@ -324,9 +275,7 @@ interface Running {
   project: string;
   reader: AppFeedReader | null;
   ctl: AbortController | null;
-  /** The last pointer relayed (the next waits until it's typed). */
   pointer?: string;
-  /** When the feed isn't read: why. */
   idle?: { state: "over_limit" | "no_agent"; problem: string; since: number };
 }
 
@@ -363,7 +312,6 @@ export class AppFeeds {
     return s;
   }
 
-  /** The Authorization header for `feed`, read now; throws when it can't be. */
   private async auth(feed: AppFeedConfig): Promise<string | null> {
     if (!feed.bearer) return null;
     let v: string | null = null;
@@ -386,11 +334,6 @@ export class AppFeeds {
     headers: Record<string, string>,
     signal?: AbortSignal,
   ): Promise<{ res: Response; bearer: string | null }> {
-    // Issue 1480: a feed checked public when it was added is resolved
-    // again before each connect: one whose name now gives a private
-    // address is never opened (nor sent its bearer). Issue 1491: the
-    // request then goes to exactly that checked address, so no second
-    // lookup (a DNS rebind) can send it somewhere else.
     let pin: Awaited<ReturnType<typeof checkedAddress>> = null;
     if (feed.publicOnly) {
       try {
@@ -408,7 +351,6 @@ export class AppFeeds {
     if (bearer) headers.Authorization = `Bearer ${bearer}`;
     let res: Response;
     try {
-      // Never followed: a redirect would carry the bearer somewhere else.
       res = pin
         ? await (this.d.pinned ?? pinnedFetch)(url, {
             headers,
@@ -441,7 +383,6 @@ export class AppFeeds {
     return { res, bearer };
   }
 
-  /** The list form's body, read up to `max` bytes (else refused). */
   private static async bodyUpTo(res: Response, max: number): Promise<string> {
     if (!res.body) return "";
     const parts: Uint8Array[] = [];
@@ -543,11 +484,6 @@ export class AppFeeds {
 
   private pointing = new Set<string>();
 
-  /**
-   * Type the agent one pointer for what is unread: only when the last one
-   * was typed, only when there is something new, and only when the
-   * feed's agent is in the feed's project now.
-   */
   private async point(key: string): Promise<void> {
     const r = this.feeds.get(key);
     if (!r?.reader || this.pointing.has(key)) return;
@@ -609,11 +545,10 @@ export class AppFeeds {
         link: "/settings",
       });
     } catch {
-      /* best effort: Settings still shows it */
+      /* empty */
     }
   }
 
-  /** Read the config again: start new feeds, stop gone or changed ones. */
   sync(): void {
     const want: { key: string; project: string; feed: AppFeedConfig }[] = [];
     for (const ws of this.d.projects().slice().sort()) {
@@ -699,13 +634,11 @@ export class AppFeeds {
     }
   }
 
-  /** The service's tick: config again, then a pointer where one is due. */
   async tick(): Promise<void> {
     this.sync();
     for (const k of this.feeds.keys()) await this.point(k);
   }
 
-  /** Project `ws`'s feeds as Settings shows them. */
   view(ws: string): { feeds: AppFeedView[]; problems: string[] } {
     let raw: unknown;
     try {
@@ -739,12 +672,6 @@ export class AppFeeds {
     return { feeds, problems: parsed.problems };
   }
 
-  /**
-   * What app_feed_read serves `agent`: only feeds of its own project now
-   * that name it. No `feed`: those feeds and their unread counts. With
-   * `feed`: its events after `after` (unread when null, which marks them
-   * read), up to embed.feed_read_max_kb of data and `limit` events.
-   */
   readFor(
     agent: string,
     feed: string | null,
@@ -799,10 +726,8 @@ export class AppFeeds {
 let current: AppFeeds | null = null;
 let timer: NodeJS.Timeout | null = null;
 
-/** How often the server reads the config again and points, ms. */
 export const APP_FEED_TICK_MS = 5_000;
 
-/** The server's feeds: one AppFeeds, ticked every APP_FEED_TICK_MS. */
 export function startAppFeeds(d: AppFeedServiceDeps): AppFeeds {
   current?.stop();
   const feeds = (current = new AppFeeds(d));
@@ -825,7 +750,6 @@ export function startAppFeeds(d: AppFeedServiceDeps): AppFeeds {
   return feeds;
 }
 
-/** Project `ws`'s feeds for Settings; none before the server started them. */
 export function appFeedsView(ws: string): {
   feeds: AppFeedView[];
   problems: string[];
@@ -833,7 +757,6 @@ export function appFeedsView(ws: string): {
   return current ? current.view(ws) : { feeds: [], problems: [] };
 }
 
-/** app_feed_read for `agent`; null before the server started the feeds. */
 export function appFeedRead(
   agent: string,
   feed: string | null,

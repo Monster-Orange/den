@@ -1,43 +1,14 @@
-/**
- * Issue 642, slice 1: CI runner entries on test boxes. Settings and a
- * plan only: nothing here starts a runner, reaches a box or calls GitHub.
- *
- *   runner_entries (gate settings.json): a list, empty by default. Each
- *     entry says one repo's CI jobs may run on one test box (issue 625's
- *     `boxes`): the repo, the runner labels its jobs ask for, the repo
- *     variable that routes its jobs to the box or to hosted runners, the
- *     box, how many of its jobs may run there at once, whether a job
- *     takes the box's heavy slot (its gate slots, `browser_slots`), and
- *     who answers for it.
- *
- * An entry widens what runs on a box, so an agent's add or change is a
- * held write the person Allows (gate_runner_entry_set); a person changes
- * them in Settings or with `gate runner`.
- *
- * planRunners is pure: given the queued jobs, the boxes, what runs now
- * and the entries, it says which job may start on which box, and why
- * each other one waits. The box's slot count is its "one heavy job at a
- * time" rule: two repos on a box with one heavy slot never run at once.
- */
 import type { BoxCap } from "./boxes.js";
 import { BOX_NAME_RE } from "./boxes.js";
 import { isRepoName } from "../repo-name.js";
 
-/** One repo's runner entry on one box (settings.json, snake_case). */
 export interface RunnerEntry {
-  /** owner/name on the forge. */
   repo: string;
-  /** The runner labels the repo's jobs ask for (runs-on). */
   labels: string[];
-  /** The repo variable that routes jobs to the box or to hosted runners. */
   routing_variable: string;
-  /** A test box's name (issue 625). */
   box: string;
-  /** How many of this repo's jobs may run on the box at once. */
   slots: number;
-  /** A job takes one of the box's gate slots (default: yes). */
   heavy: boolean;
-  /** Who answers for it: a person, an agent or a team, in words. */
   owner: string;
 }
 
@@ -47,16 +18,13 @@ export const RUNNER_ENTRY_LIMITS = {
 } as const;
 
 const LABEL_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
-/** A forge variable's name: letters, digits, underscore; not a digit first. */
 const VAR_RE = /^[A-Za-z_][A-Za-z0-9_]{0,99}$/;
 // eslint-disable-next-line no-control-regex
 const OWNER_RE = /^[^\u0000-\u001f\u007f]{1,64}$/;
 
-/** The key of an entry: its repo and box, case-folded. */
 export const entryKey = (e: { repo: string; box: string }) =>
   `${e.repo.toLowerCase()}@${e.box}`;
 
-/** An entry from the web, the CLI, an agent or the file; or what is wrong. */
 export function checkRunnerEntry(
   v: unknown,
 ): { ok: true; entry: RunnerEntry } | { ok: false; error: string } {
@@ -127,7 +95,6 @@ export function checkRunnerEntry(
   };
 }
 
-/** The entries a settings.json holds; a malformed or repeated one is left out. */
 export function runnerEntriesOf(raw: unknown): RunnerEntry[] {
   if (!Array.isArray(raw)) return [];
   const out: RunnerEntry[] = [];
@@ -141,36 +108,25 @@ export function runnerEntriesOf(raw: unknown): RunnerEntry[] {
   return out;
 }
 
-/** A CI job waiting for a runner, oldest first as given. */
 export interface QueuedJob {
   id: string;
   repo: string;
-  /** Its runs-on labels: every one must be on the runner. */
   labels: string[];
 }
 
-/** A runner job already on a box (started by the plan earlier). */
 export interface RunningJob {
   repo: string;
   box: string;
   heavy: boolean;
 }
 
-/**
- * A box as the plan sees it: its gate slots, how many are taken now (by
- * any gate holder on it, running heavy runner jobs included), and
- * whether it is open (not held, answering).
- */
 export interface PlanBox extends BoxCap {
   used: number;
 }
 
 export type PlanWait =
-  /** No entry for the job's repo carries all its labels. */
   | "no_entry"
-  /** Every box it may use is held, unreachable or not set. */
   | "box_closed"
-  /** A box it may use is open, but its slots (or the entry's) are taken. */
   | "full";
 
 export interface RunnerPlan {
@@ -178,7 +134,6 @@ export interface RunnerPlan {
   wait: { job: string; why: PlanWait }[];
 }
 
-/** The entries a job may use: its repo, and every label it asks for. */
 export function entriesFor(job: QueuedJob, entries: RunnerEntry[]) {
   const repo = job.repo.toLowerCase();
   return entries.filter(
@@ -188,12 +143,6 @@ export function entriesFor(job: QueuedJob, entries: RunnerEntry[]) {
   );
 }
 
-/**
- * Which queued jobs may start now, and on which box. First come, first
- * served: each job, in the order given, takes the first entry (in the
- * entries' order) whose box is open with a free gate slot (for a heavy
- * entry) and whose own slot count is not reached.
- */
 export function planRunners(
   jobs: QueuedJob[],
   boxes: PlanBox[],

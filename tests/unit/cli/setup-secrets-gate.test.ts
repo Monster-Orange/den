@@ -1,13 +1,3 @@
-/**
- * `scripts/setup-secrets.ts --gate` (the up / web secrets preflight), with a
- * fake `doppler` that records every call.
- *
- * - Nothing required (no `secrets.required`): the gate passes silently,
- *   whatever the provider, and never calls the backend (0.3.0-dev.23).
- * - `secrets.required: true`: the backend must be ready; signed out fails
- *   with the remediation, and a CLI that is not on PATH fails with
- *   detect()'s reason instead of a spawn error.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
 import * as fs from "fs";
@@ -30,7 +20,6 @@ beforeAll(() => {
 });
 afterAll(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
-/** PATH without any real doppler; with the fake one when `fake` is set. */
 function pathWithout(fake: boolean): string {
   const dirs = (process.env.PATH ?? "")
     .split(path.delimiter)

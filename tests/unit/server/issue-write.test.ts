@@ -1,18 +1,3 @@
-/**
- * issue_write: an agent creates and updates GitHub issues in its own
- * project's repos, as a direct, audited action (not a held write). The
- * server runs `gh issue …` through the same call path pr_close's close
- * uses (runGh: the person's own gh and its credentials); here that call is
- * a fake that records what was asked, at the same seam pr_close's tests
- * fake (a dep the route is given).
- *
- * One action per call: create, comment, label, milestone. Closing,
- * deleting, transferring and locking are refused. Only the agent's own
- * project's repos; only roles the setting (agents.issue_writes) allows;
- * at most agents.issue_writes_per_hour per install. Every create and
- * comment carries a footer naming the agent and the install; the audit
- * row names the agent, project, repo, issue and action, never the body.
- */
 import { describe, expect, it } from "@jest/globals";
 import {
   ISSUE_WRITE_DEFAULT_ROLES,
@@ -54,7 +39,6 @@ function fakes(
     perHour?: number;
     gh?: (args: string[]) => { code: number; stdout: string; stderr: string };
     now?: () => number;
-    /** Issue 1127: the listed names (none: nothing refused). */
     names?: string;
     visibility?: "public" | "private" | "internal" | null;
     publicRepos?: boolean;
@@ -340,7 +324,6 @@ describe("issue_write: who may (agents.issue_writes)", () => {
       visibilityMinutes: 10,
       publicRepos: true,
     });
-    // Issue 1127: how long a repo's visibility is kept for the words check.
     expect(
       issueWriteSettings(() => ({
         agents: { issue_writes_visibility_minutes: 3 },
@@ -357,7 +340,6 @@ describe("issue_write: who may (agents.issue_writes)", () => {
     expect(() =>
       issueWriteSettings(() => ({ agents: { issue_writes: "sde" } })),
     ).toThrow(/agents\.issue_writes/);
-    // The distribution's config is the fallback; user.yml wins.
     const den = () => ({
       agents: { issue_writes: ["sde"], issue_writes_per_hour: 9 },
     });
@@ -395,7 +377,6 @@ describe("issue_write: the per-install rate limit", () => {
     t += 60_000;
     const r = await ask();
     expect(r.status).toBe(429);
-    // The first write leaves the window 58 minutes from now.
     expect(String(r.body.error)).toMatch(/2 issue writes in the last hour/);
     expect(String(r.body.error)).toMatch(/try again in 58 minutes/);
     expect(f.calls).toHaveLength(2);
@@ -918,7 +899,6 @@ describe("issue_write: its Settings rows", () => {
       scope: "user",
       control: { type: "number", min: 1, max: 10000 },
     });
-    // A person's only: an agent never widens who writes issues.
     expect(PERSON_ONLY_SETTINGS).toContain("agent_issue_writes");
     const user: Record<string, unknown> = { agents: { git: { key: "k" } } };
     expect(
@@ -937,7 +917,6 @@ describe("issue_write: its Settings rows", () => {
       visibilityMinutes: 10,
       publicRepos: true,
     });
-    // Issue 1127: the words check's visibility age, its own row.
     expect(
       rows.find((r) =>
         r.keys?.includes("agent_issue_writes.visibility_minutes"),
@@ -965,7 +944,6 @@ describe("issue_write: its Settings rows", () => {
       { roles: ["Not A Role"] },
     ])
       expect(patchCliRows(user, { agent_issue_writes: bad }).ok).toBe(false);
-    // null clears both, back to the defaults; the rest of agents stays.
     patchCliRows(user, { agent_issue_writes: { roles: null, per_hour: null } });
     expect(user.agents).toEqual({ git: { key: "k" } });
   });

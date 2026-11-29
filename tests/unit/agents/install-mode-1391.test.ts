@@ -1,15 +1,3 @@
-/**
- * Issue 1391: an install has a mode, `install_mode` in user.yml (PR 1394's
- * readInstallMode): personal (one person's own machine; the default) or
- * strict (team and enterprise).
- *
- * On a personal install an agent may read the install's own activity
- * trail (redacted, never editable), once the older trail is set aside;
- * on a strict one the trail stays as 0.4.88 left it: denied by the rules
- * and unreadable in the sandbox. A mode that can't be read counts as
- * strict. Other installs' trails are denied in every mode. Read when an
- * agent's rules and sandbox are built: a change applies at its next start.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";

@@ -1,13 +1,3 @@
-/**
- * Issue 1274, review of slice 2: the Gate page's request reads the gate
- * view, and the view showed the VMs. Reading them ran `orbctl` and `docker`
- * synchronously, up to 5 s each, on the web server's request path; under
- * memory pressure those are what turn slow. Now a request never shells out:
- * the view reads the last VM reading, and a stale one starts a refresh in
- * the background (one at a time, at most every 30 s). `gate status` and
- * doctor still read them on the spot.
- * Invented names only.
- */
 import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -36,7 +26,6 @@ const reading: VmReading = {
   notCounted: [],
 };
 
-/** A reader that answers only when told to. */
 function slowReader() {
   let calls = 0;
   let answer: (r: VmReading) => void = () => {};

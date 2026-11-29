@@ -1,30 +1,9 @@
-/**
- * The general button (issue 556): `.den-btn` from button.css, for any page,
- * inside the frame or not. Pure (no DOM): it runs in Node and in the page.
- *
- *   buttonHtml({
- *     label,                       the host's words (escaped)
- *     variant: "secondary" | "primary" | "danger",   default secondary
- *                                  (the base); danger takes something away
- *     size: "md" | "sm",           default md
- *     href,                        a link drawn as a button
- *     type: "button" | "submit" | "reset",   default button
- *     disabled,                    a disabled button; a link with no href
- *                                  and aria-disabled
- *     id,
- *     attrs: { "data-x": "…", "aria-…": "…" },   data- and aria- only
- *   })
- *
- * Any other variant, size or attribute is dropped. Link button.css after
- * tokens.css.
- */
 import { esc } from "./strings.js";
 
 const VARIANTS = { secondary: "", primary: "primary", danger: "danger" };
 const SIZES = { md: "", sm: "sm" };
 const TYPES = ["button", "submit", "reset"];
 
-/** The extra data-/aria- attributes, escaped; anything else is dropped. */
 function extra(attrs) {
   if (!attrs || typeof attrs !== "object") return "";
   let s = "";
@@ -34,14 +13,12 @@ function extra(attrs) {
   return s;
 }
 
-/** The class list for a variant and size: "den-btn primary sm". */
 export function buttonClass(variant, size) {
   return ["den-btn", VARIANTS[variant] || "", SIZES[size] || ""]
     .filter(Boolean)
     .join(" ");
 }
 
-/** A `.den-btn`: a button, or a link drawn as one (see the top). */
 export function buttonHtml({
   label,
   variant,

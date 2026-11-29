@@ -1,20 +1,6 @@
-/**
- * Unit tests for token-refresh.ts
- *
- * isTokenExpired() is a pure exported function — tested directly.
- *
- * refreshAuthIfNeeded() orchestrates file I/O + a headless browser check.
- * fs/promises and @playwright/test are mocked so no browser ever launches.
- *
- * Key behaviours guarded:
- *  - isTokenExpired: expiry maths, 5-min buffer, invalid JWT format
- *  - refreshAuthIfNeeded: file-not-found, valid session, connection-refused
- *    graceful degradation, bad JSON, failed refresh path
- */
 
 import { describe, it, expect, jest, beforeEach } from "@jest/globals";
 
-// ─── Mocks (must precede the imports they replace) ───────────────────────────
 
 jest.mock("fs/promises", () => ({
   access: jest.fn(),
@@ -33,29 +19,21 @@ import {
   refreshAuthIfNeeded,
 } from "../../../src/shared/auth/token-refresh.js";
 
-// ─── Helpers ─────────────────────────────────────────────────────────────────
 
 const mockAccess = fsPromises.access as jest.Mock;
 const mockReadFile = fsPromises.readFile as jest.Mock;
 const mockLaunch = chromium.launch as jest.Mock;
 
-/** Build a JWT with the given exp claim (Unix seconds). */
 function makeJwt(exp: number): string {
   const header = Buffer.from('{"alg":"HS256"}').toString("base64url");
   const payload = Buffer.from(JSON.stringify({ exp })).toString("base64url");
   return `${header}.${payload}.fakesig`;
 }
 
-/** Unix seconds, offset from now. */
 const nowSecs = () => Math.floor(Date.now() / 1000);
 
 const MOCK_STORAGE_STATE = JSON.stringify({ cookies: [], origins: [] });
 
-/**
- * Build a mock chromium browser chain.
- * @param pageUrl  URL that page.url() returns after navigation
- * @param gotoErr  If set, page.goto() throws this error
- */
 function makeMockBrowser(pageUrl: string, gotoErr?: Error) {
   const mockPage = {
     goto: jest.fn(async () => {
@@ -79,26 +57,25 @@ beforeEach(() => {
   jest.clearAllMocks();
 });
 
-// ─── isTokenExpired ───────────────────────────────────────────────────────────
 
 describe("isTokenExpired", () => {
   it("returns false for a token that expires well in the future", () => {
-    const exp = nowSecs() + 3600; // 1 hour from now
+    const exp = nowSecs() + 3600;
     expect(isTokenExpired(makeJwt(exp))).toBe(false);
   });
 
   it("returns true for a token that has already expired", () => {
-    const exp = nowSecs() - 60; // 1 minute ago
+    const exp = nowSecs() - 60;
     expect(isTokenExpired(makeJwt(exp))).toBe(true);
   });
 
   it("returns true when within the 5-minute buffer window", () => {
-    const exp = nowSecs() + 240; // 4 minutes from now (inside 5-min buffer)
+    const exp = nowSecs() + 240;
     expect(isTokenExpired(makeJwt(exp))).toBe(true);
   });
 
   it("returns false when just outside the 5-minute buffer window", () => {
-    const exp = nowSecs() + 360; // 6 minutes from now (outside buffer)
+    const exp = nowSecs() + 360;
     expect(isTokenExpired(makeJwt(exp))).toBe(false);
   });
 
@@ -118,7 +95,6 @@ describe("isTokenExpired", () => {
   });
 });
 
-// ─── refreshAuthIfNeeded ─────────────────────────────────────────────────────
 
 describe("refreshAuthIfNeeded", () => {
   it("returns false when the auth file does not exist", async () => {
@@ -150,11 +126,9 @@ describe("refreshAuthIfNeeded", () => {
     mockAccess.mockResolvedValue(undefined);
     mockReadFile.mockResolvedValue(MOCK_STORAGE_STATE);
 
-    // First launch: checkTokenValidity — ends at the IdP (invalid)
     const { mockBrowser: invalidBrowser } = makeMockBrowser(
       "https://login.example.com/authorize",
     );
-    // Second launch: attemptRefresh — back on the app (success)
     const { mockBrowser: refreshedBrowser } = makeMockBrowser(
       "http://localhost:3000/home",
     );
@@ -174,7 +148,6 @@ describe("refreshAuthIfNeeded", () => {
     mockAccess.mockResolvedValue(undefined);
     mockReadFile.mockResolvedValue(MOCK_STORAGE_STATE);
 
-    // Both launches end at the IdP
     const { mockBrowser: invalidBrowser1 } = makeMockBrowser(
       "https://login.example.com/authorize",
     );
@@ -209,14 +182,12 @@ describe("refreshAuthIfNeeded", () => {
       "/playwright/.auth/admin.json",
       "http://localhost:3000",
     );
-    // Cannot reach app → assume valid so tests can fail naturally
     expect(result).toBe(true);
   });
 
   it("returns false when the auth file contains invalid JSON", async () => {
     mockAccess.mockResolvedValue(undefined);
     mockReadFile.mockResolvedValue("not valid json {{{");
-    // The function logs console.warn on parse failure — suppress it in tests
     const warnSpy = jest.spyOn(console, "warn").mockImplementation(() => {});
 
     const result = await refreshAuthIfNeeded(
@@ -249,7 +220,6 @@ describe("refreshAuthIfNeeded", () => {
   });
 });
 
-// ─── isSignedInUrl ───────────────────────────────────────────────────────────
 
 describe("isSignedInUrl", () => {
   const base = "http://localhost:3000";

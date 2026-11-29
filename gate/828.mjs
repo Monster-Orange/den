@@ -1,19 +1,3 @@
-/**
- * Live check for issue 828: a notice that needs the person is read by its
- * type, and a pending AskUserQuestion is its question. Issue 1104 gave the
- * bed's stub agent the signals Claude Code sends for one: a PermissionRequest
- * for AskUserQuestion with its `questions`, then the `permission_prompt`
- * notice (ctx.agent: askUserQuestion), and a Notification of any type
- * (ctx.agent: notice).
- *
- * Bed stub agents only, made as gate-828-* and removed in teardown, one at
- * a time (the bed's agent cap). The bed's web server is taken down and
- * brought back once (as gate/609.mjs does); teardown brings it up if it
- * isn't answering. Answering is the agent going on (the tool runs), as
- * Claude Code reports it: no person's act is run.
- *
- * Unit tests for the same paths: tests/unit/server/notice-type-828.test.ts.
- */
 export const issue = 828;
 export const items = [828, 1104];
 export const clauses = [
@@ -28,15 +12,11 @@ const ASK = "gate-828-ask";
 const ELICIT = "gate-828-elicit";
 export const QUESTION = "Gate check 828: which colour, red or blue?";
 const ELICIT_TEXT = "Claude needs your input: gate check 828";
-/** How long one wait may take to show (the hooks wait 20 s a try). */
 const SHOW_MS = 30000;
-/** One raise's wait: longer than a hook's try, so a slow bed's wait isn't raised twice. */
 export const TRY_MS = SHOW_MS;
-/** Raises before giving up: an early SessionStart ends a question on screen. */
 export const TRIES = 3;
 const KEPT_MS = 20000;
 
-/** ctx.api's answer as JSON, whether it gives a Response or the body. */
 async function body(r) {
   return r && typeof r.json === "function" ? r.json() : r;
 }
@@ -50,7 +30,6 @@ const answering = async (ctx) => {
   }
 };
 
-/** The bell's items about agent `id` (Needs you, then Updates). */
 export function bellItems(n, id) {
   return [...(n?.groups || []), ...(n?.updates?.groups || [])]
     .flatMap((g) => g.subjects || [])
@@ -59,7 +38,6 @@ export function bellItems(n, id) {
     .map((i) => ({ kind: i.kind, text: i.text ?? "" }));
 }
 
-/** What waits on the person for agent `id`: `{ why, what }` rows. */
 async function waits(a) {
   return ((await a.waiting()) ?? []).map((w) => ({
     why: w.why,
@@ -67,7 +45,6 @@ async function waits(a) {
   }));
 }
 
-/** Agent `id`'s row in the Agents list: whether it waits, and why. */
 export async function agentRow(ctx, id) {
   const d = await body(await ctx.api("/api/sessions"));
   const s = (d?.sessions ?? []).find(
@@ -82,7 +59,6 @@ export async function keptWaits(ctx, a) {
   return w;
 }
 
-/** Raise with `raise` until `seen` holds; the ms it took, or null. */
 async function raiseUntil(ctx, raise, seen) {
   for (let i = 0; i < TRIES; i++) {
     await raise();
@@ -100,7 +76,7 @@ async function removeAgent(ctx, id) {
     const a = await ctx.agent(id);
     if (await a.state()) await a.remove();
   } catch {
-    /* none */
+    /* empty */
   }
 }
 
@@ -115,7 +91,6 @@ export async function run(ctx, s) {
   const r = { start: s.start, runningMs: s.runningMs };
   const a = await ctx.agent(ASK);
 
-  // Clause 1: the question, as Claude Code sends it.
   r.raised = await raiseUntil(
     ctx,
     () => a.askUserQuestion(QUESTION),
@@ -125,7 +100,6 @@ export async function run(ctx, s) {
   r.row = await agentRow(ctx, ASK);
   r.bell = bellItems(await body(await ctx.api("/api/notifications")), ASK);
 
-  // Clause 3: around a web restart, the question still waits.
   r.down = (await ctx.cli(["web", "down", "--json"]))?.code ?? null;
   r.downMs = await ctx.until(async () => !(await answering(ctx)), 30000);
   r.up = (await ctx.cli(["web", "up", "--no-open"]))?.code ?? null;
@@ -133,7 +107,6 @@ export async function run(ctx, s) {
   r.afterWaits = await keptWaits(ctx, a);
   r.afterBell = bellItems(await body(await ctx.api("/api/notifications")), ASK);
 
-  // Clause 4: the person answers in the dialog; the tool runs.
   const input = { questions: [{ question: QUESTION }] };
   await a.hook("PostToolUse", {
     tool_name: "AskUserQuestion",
@@ -145,7 +118,6 @@ export async function run(ctx, s) {
   );
   await removeAgent(ctx, ASK);
 
-  // Clause 2: an elicitation notice, from a second agent (one at a time).
   const e = await ctx.agent(ELICIT);
   r.eStart = (await e.start("tester"))?.code ?? null;
   r.eRunningMs = await e.running(30000);

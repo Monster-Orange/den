@@ -1,10 +1,3 @@
-/**
- * Issue 231: after Den updates, a tab left open or Safari's back-forward
- * cache must not keep an old stylesheet or script. The real server: every
- * page it serves (from its own route list), and every Den script those
- * pages reach through imports, names each same-origin .css/.js/.mjs with
- * `?v=<the running version>`. The UI kit's scripts too.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as http from "http";
@@ -52,21 +45,18 @@ function get(p: string, accept = "text/html"): Promise<Got> {
   });
 }
 
-/** Every quoted same-origin asset URL in `text`, with what follows it. */
 function assetRefs(text: string): { url: string; stamped: boolean }[] {
   const re =
     /(["'`])((?:\.{1,2})?\/(?!\/)[A-Za-z0-9_\-./]*\.(?:css|m?js))(\?[^"'`\s]*)?(?=\1|\$\{)/g;
   const out: { url: string; stamped: boolean }[] = [];
   for (const m of text.matchAll(re)) {
     const query = m[3] ?? "";
-    // /theme.css?t=… is a fresh sheet on a theme switch: already its own URL.
     if (query && !query.startsWith("?v=")) continue;
     out.push({ url: m[2], stamped: query === STAMP });
   }
   return out;
 }
 
-/** The page paths in the server's route list. */
 const PAGES = SERVED_PAGES;
 
 beforeAll(async () => {
@@ -155,8 +145,6 @@ describe("served pages and scripts carry the running version", () => {
         const abs = r.url.startsWith("/")
           ? r.url
           : new URL(r.url, `http://x${where}`).pathname;
-        // Den's own scripts: follow their imports. Vendored libraries are
-        // third-party bytes, served as they are.
         if (/\.m?js$/.test(abs) && !abs.startsWith("/vendor/"))
           if (!seen.has(abs)) {
             seen.add(abs);
@@ -165,7 +153,6 @@ describe("served pages and scripts carry the running version", () => {
       }
     };
     let pages = 0;
-    // Each page, and an error page (a 404 a browser navigates to).
     for (const p of [...PAGES, "/no-such-page"]) {
       const r = await get(p);
       if (!r.type.startsWith("text/html")) continue;

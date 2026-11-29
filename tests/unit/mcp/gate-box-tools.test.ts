@@ -1,9 +1,3 @@
-/**
- * Issue 625 follow-up: gate_box_set and gate_box_remove are held writes.
- * Each only asks (POST /api/approvals) and waits for the person; it never
- * reaches the boxes route itself. A bad box is refused before anything is
- * asked, in checkBox's words. The API is a fake that records what was asked.
- */
 import { describe, expect, it } from "@jest/globals";
 import {
   callTool,

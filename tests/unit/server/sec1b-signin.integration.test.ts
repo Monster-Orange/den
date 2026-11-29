@@ -1,14 +1,3 @@
-/**
- * SEC-1b (SEC-1 spec §2, §4) on a real server: the login link, the cookie,
- * the signed-out page, the route classes, `web login`, `web sessions` and
- * `web logout`, and the start-time refusals.
- *
- * A throwaway distribution with an edge block (org acme, tls none, so
- * Den's route is den.acme.localhost; HTTPS through it is simulated with
- * X-Forwarded-Proto). No code, cookie, token or secret is printed: bodies
- * and the server's output are searched for them, and a failure shows only
- * booleans, statuses and hashes.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { spawnSync, type ChildProcess } from "child_process";
 import { createHash } from "crypto";
@@ -42,7 +31,6 @@ let stateDir = "";
 let port = 0;
 let server: ChildProcess;
 let serverOut = "";
-/** Every login code and cookie this suite made: none may reach the log. */
 const minted: string[] = [];
 
 interface Reply {
@@ -105,17 +93,13 @@ const code = () => {
   return c;
 };
 const nav = { "sec-fetch-site": "none", accept: "text/html" };
-/** The edge's X-Forwarded-For for a client on another machine (0.4.3). */
 const AWAY = { "x-forwarded-for": "203.0.113.7", ...EDGE_PROOF };
-/** The edge's X-Forwarded-For for a browser on this machine (it attests loopback). */
 const HERE = { "x-forwarded-for": "127.0.0.1", ...EDGE_PROOF };
 const cookieName = () => `den_session_${port}`;
-/** The Set-Cookie line for the session cookie, or "". */
 const setCookie = (r: Reply) =>
   ([] as string[])
     .concat(r.headers["set-cookie"] ?? [])
     .find((c) => c.startsWith(`${cookieName()}=`)) ?? "";
-/** A 303's Location without its fragment (a sign-in's carries the approval key). */
 const where = (r: Reply) => String(r.headers.location ?? "").split("#")[0];
 const flags = (line: string) =>
   line
@@ -124,12 +108,10 @@ const flags = (line: string) =>
     .map((f) => f.trim().split("=")[0].toLowerCase())
     .sort();
 
-/** Any session cookie's Set-Cookie line (either name), or "". */
 const anyCookie = (r: Reply) =>
   ([] as string[])
     .concat(r.headers["set-cookie"] ?? [])
     .find((c) => /^(__Host-)?den_session_\d+=[^;]/.test(c)) ?? "";
-/** The pairing screen's request a page shows (issue 819), or undefined. */
 function pairOf(r: Reply): { id: string; code: string } | undefined {
   const m =
     /<script type="application\/json" id="den-error">\s*([\s\S]*?)\s*<\/script>/.exec(
@@ -140,7 +122,6 @@ function pairOf(r: Reply): { id: string; code: string } | undefined {
         .signin?.pair
     : undefined;
 }
-/** Issue 819: the person's signed-in browser here, which approves devices. */
 let person: SignedIn | null = null;
 async function approve(code: string): Promise<void> {
   const send = () =>
@@ -156,19 +137,12 @@ async function approve(code: string): Promise<void> {
     );
   let r = person ? await send() : null;
   if (r?.status !== 200) {
-    // Signed out since (a test ends every session): a person signs in again.
     person = await signedIn(stateDir, `http://localhost:${port}`);
     minted.push(person.value, person.approveKey);
     r = await send();
   }
   expect(r.status).toBe(200);
 }
-/**
- * A sign-in link opened with `extra` (its Host, the edge's headers): first
- * run signs in at once (a 303); after that (issue 819) the link opens the
- * pairing screen, a person's browser approves the device, and its page's
- * poll sets the cookie. The reply that set it.
- */
 async function signInReply(
   extra: Record<string, string> = {},
   next?: string,
@@ -189,7 +163,6 @@ async function signInReply(
     "sec-fetch-site": "same-origin",
   });
 }
-/** Sign in on `host` (localhost by default): the `cookie:` header to send. */
 async function signIn(
   extra: Record<string, string> = {},
 ): Promise<Record<string, string>> {
@@ -207,7 +180,6 @@ async function sessionCsrf(c: Record<string, string>, host?: string) {
   });
   return json(r);
 }
-/** /api/session's answer with its token masked: a failure never prints it. */
 const view = (o: Record<string, unknown>) => ({
   csrf: typeof o.csrf === "string" ? "<token>" : o.csrf,
   actor: o.actor,
@@ -229,7 +201,6 @@ async function freePort(): Promise<number> {
   return p;
 }
 function serverEnv(dist: string, home: string, p: number) {
-  // H1: the edge's proof, as the real edge sends it.
   writeTestEdgeProof(path.join(tmp, "edge-state"));
   return {
     ...process.env,
@@ -294,8 +265,6 @@ afterAll(async () => {
 });
 
 describe("the login link", () => {
-  // Issue 819: the install's first sign-in (this computer, nobody signed
-  // in yet). Every later link opens the pairing screen.
   it("first run: a valid code: a session cookie (HttpOnly, SameSite=Lax, Path=/, no Secure on http) and a 303 to next", async () => {
     const r = await call(
       "GET",
@@ -310,8 +279,6 @@ describe("the login link", () => {
     expect(flags(line)).toEqual(["httponly", "max-age", "path", "samesite"]);
     expect(line).toMatch(/; Path=\//);
     expect(line).toMatch(/; SameSite=Lax/);
-    // A session never expires: the cookie lasts as long as a browser keeps
-    // one (400 days), not the old 30-day absolute lifetime.
     expect(line).toMatch(/; Max-Age=34560000/);
     expect(r.headers["cache-control"]).toBe("no-store");
   });
@@ -365,8 +332,6 @@ describe("the login link", () => {
     "/\\evil.example",
     "https:evil.example",
   ])("next=%p goes to /", async (n) => {
-    // A browser already signed in goes on to next (issue 819: the one
-    // place a link still answers with a 303 once the install is set up).
     const c = await signIn();
     const r = await call(
       "GET",
@@ -384,28 +349,21 @@ describe("the login link", () => {
   });
 
   it("Secure only over HTTPS from the edge: X-Forwarded-Proto counts on the edge Host, with the edge's proof, only", async () => {
-    // The edge's header counts only with its proof now: sent as the edge sends it.
-    // Issue 819: the session is set by the approved device's poll.
     const edge = await signInReply({
       host: EDGE,
       "x-forwarded-proto": "https",
       ...EDGE_PROOF,
     });
     expect(edge.status).toBe(200);
-    // Over https the cookie is the __Host- one (host-only, Secure): where the session lives.
     const line =
       ([] as string[])
         .concat(edge.headers["set-cookie"] ?? [])
         .find((c) => c.startsWith(`__Host-${cookieName()}=`)) ?? "";
     expect(flags(line)).toContain("secure");
-    // A spoofed header from loopback with a localhost Host: no Secure.
     const spoof = await signInReply({ "x-forwarded-proto": "https" });
     expect(spoof.status).toBe(200);
-    // A cookie was set (so "no Secure" can't pass on no cookie at all).
     expect(setCookie(spoof).length).toBeGreaterThan(0);
     expect(flags(setCookie(spoof))).not.toContain("secure");
-    // The edge Host with the header but without the edge's proof: not https,
-    // so the plain cookie, no Secure.
     const unproved = await signInReply({
       host: EDGE,
       "x-forwarded-proto": "https",
@@ -423,8 +381,6 @@ describe("the setup link (0.4.12: /auth?claim=)", () => {
     return c;
   };
 
-  // Issue 819: first run is over here (the login link's first test), so
-  // the setup link no longer signs in by itself.
   it("once set up: spent as it opens the pairing screen, which says so; no cookie, no referrer", async () => {
     const c = claim();
     const r = await call("GET", `/auth?claim=${encodeURIComponent(c)}`, nav);
@@ -472,13 +428,11 @@ describe("the setup link (0.4.12: /auth?claim=)", () => {
   });
 
   it("end to end: the cookie and the CSRF token /api/session hands out are not enough to let a browser in; the approval key is", async () => {
-    // A person's browser (issue 819: approved by a signed-in one).
     const me = await signedIn(stateDir, `http://localhost:${port}`);
     const key = me.approveKey;
     minted.push(key, me.value);
     const cookie = { cookie: me.cookie };
     const sess = await sessionCsrf(cookie);
-    // /api/session never returns the key.
     expect(JSON.stringify(sess).includes(key)).toBe(false);
     const page = {
       ...cookie,
@@ -486,14 +440,11 @@ describe("the setup link (0.4.12: /auth?claim=)", () => {
       "x-den-csrf": String(sess.csrf),
     };
     const body = JSON.stringify({ host: "nope.example" });
-    // What a dev server on another localhost port could replay: refused.
     const without = await call("POST", "/api/web/pair", page, body);
     expect([without.status, json(without).code]).toEqual([
       403,
       "signin_to_approve",
     ]);
-    // No sign-in on loopback (any agent's curl): a write needs a sign-in on
-    // this machine too (0.4.71), and /api/session hands out no token.
     const anon = json(await call("GET", "/api/session"));
     expect(anon.csrf).toBeNull();
     const a = await call(
@@ -503,7 +454,6 @@ describe("the setup link (0.4.12: /auth?claim=)", () => {
       body,
     );
     expect([a.status, json(a).code]).toEqual([401, "signin_required"]);
-    // With the key the page holds: past the gate (to the route's own answer).
     const withKey = await call(
       "POST",
       "/api/web/pair",
@@ -512,7 +462,6 @@ describe("the setup link (0.4.12: /auth?claim=)", () => {
     );
     expect(withKey.status).toBe(400);
     expect(json(withKey).code).toBe("unknown_host");
-    // The person's own CLI (its bearer): past the gate too.
     const cli = await call("POST", "/api/web/pair", bearer(), body);
     expect(json(cli).code).toBe("unknown_host");
   });
@@ -534,7 +483,6 @@ describe("/api/session", () => {
       actor: "person-browser",
       signedIn: true,
     });
-    // Each session its own token.
     const other = await sessionCsrf(await signIn());
     expect(hash(String(mine.csrf))).not.toBe(hash(String(other.csrf)));
   });
@@ -581,8 +529,6 @@ describe("the route classes", () => {
       startBody,
     );
     expect([r.status, json(r).code]).toEqual([401, "signin_required"]);
-    // The browser-session admin route too, from this server's own page:
-    // signed out, refused; signed in, it answers.
     const list = await call("GET", "/api/web/sessions", {
       "sec-fetch-site": "same-origin",
     });
@@ -603,9 +549,7 @@ describe("the route classes", () => {
       { origin: `http://localhost:${port}`, "x-den-csrf": csrf, ...c },
       startBody,
     );
-    // Past the checks: whatever the route says (no such workspace here).
     expect([401, 403].includes(r.status)).toBe(false);
-    // Another session's token isn't this session's: refused.
     const start0 = await call(
       "POST",
       start,
@@ -637,10 +581,8 @@ describe("the route classes", () => {
     expect(page.status).toBe(401);
     expect(page.body).toContain('"code":"signin_required"');
     expect(page.body).toContain('data-api-off="1"');
-    // Its command names the edge's origin (where the cookie must be set).
     expect(page.body).toContain(`den web login --origin http://${EDGE}`);
     expect(page.body).not.toMatch(/<input[^>]*type="password"/);
-    // The page's scripts still load.
     expect(
       (await call("GET", "/shell.js", { host: EDGE, ...AWAY })).status,
     ).toBe(200);
@@ -739,12 +681,9 @@ describe("the route classes", () => {
     expect(edge.body).toContain('"code":"signin_required"');
     expect(edge.body).toContain('"scope":"den"');
     expect(edge.body).toContain("web login");
-    // SEC-2a: the Monster Orange Den app is the default client id, so Sign
-    // in with GitHub is offered; with no owner linked yet, it says so.
     expect(edge.body).toContain('"github":{"state":"no_owner"');
     expect(edge.body).not.toMatch(/<input[^>]*type="password"/);
     expect(edge.body).not.toMatch(/<form/i);
-    // Signed in: a same-origin `next` only.
     const c = await signIn();
     const evil = await call("GET", "/signin?next=%2F%2Fevil.example", {
       ...nav,
@@ -770,9 +709,6 @@ describe("the route classes", () => {
 
 describe("the CLI: web login, web sessions, web logout", () => {
   it("`web login --no-wait` prints one link on stdout (the origin asked for, /auth, a code); once set up it opens the pairing screen, once (issue 819)", async () => {
-    // Issue 666: this install's only edge name is a loopback one, which is
-    // never its address, so it has none: the link names its origin.
-    // Sign-in: a link is printed only in a terminal.
     const r = await inTerminal(
       TSX,
       [
@@ -802,9 +738,7 @@ describe("the CLI: web login, web sessions, web logout", () => {
       "/settings",
     ]);
     expect(r.text).toMatch(/within 5 minutes/);
-    // The code is in the link alone, once.
     expect(r.text.split(u.searchParams.get("c") ?? "\0").length).toBe(2);
-    // Not in a terminal: no link.
     const piped = cli([
       "web",
       "login",
@@ -859,7 +793,6 @@ describe("the CLI: web login, web sessions, web logout", () => {
     const r = cli(["web", "logout", "--all", "--port", String(port)]);
     expect(r.status).toBe(0);
     expect(r.stdout).toMatch(/web\.secret rotated/);
-    // And (§6c.2) every agent token: none run here.
     expect(r.stdout).toMatch(
       /Revoked 0 agent tokens: a running agent must be restarted or resumed/,
     );
@@ -868,7 +801,6 @@ describe("the CLI: web login, web sessions, web logout", () => {
       0o600,
     );
 
-    // Old cookies: signed out (no session on loopback, 401 on the edge).
     expect(view(await sessionCsrf(c)).signedIn).toBe(false);
     const edge = await call("GET", "/api/settings", {
       host: EDGE,
@@ -876,10 +808,8 @@ describe("the CLI: web login, web sessions, web logout", () => {
       ...edgeCookie,
     });
     expect([edge.status, json(edge).code]).toEqual([401, "signin_required"]);
-    // The old person token: 401.
     const stale = await call("GET", "/api/web/sessions", oldToken);
     expect([stale.status, json(stale).code]).toEqual([401, "unauthorized"]);
-    // The CLI reads the new secret: it still works.
     const list = cli(["web", "sessions", "--port", String(port), "--json"]);
     expect(list.status).toBe(0);
     expect(JSON.parse(list.stdout)).toEqual([]);
@@ -898,10 +828,6 @@ describe("nothing leaks", () => {
 });
 
 describe("a plain-http LAN bind (DEN_BIND_HOST=0.0.0.0, web.allow_plain_http_remote)", () => {
-  // Chromium sends a plain-http origin that isn't localhost no Sec-Fetch-*
-  // headers, and a top-level navigation has no Origin: the link must still
-  // sign in. The server is reached on localhost, with this machine's own
-  // name as the Host (a LAN name, so beyond loopback).
   const name = os.hostname().toLowerCase();
   let lanDist = "";
   let lanHome = "";
@@ -939,7 +865,7 @@ describe("a plain-http LAN bind (DEN_BIND_HOST=0.0.0.0, web.allow_plain_http_rem
         const r = await call("GET", "/api/server-info", {}, undefined, lanPort);
         if (r.status === 200) break;
       } catch {
-        /* not up yet */
+        /* empty */
       }
       if (Date.now() > deadline) throw new Error("LAN server did not start");
       await new Promise((r) => setTimeout(r, 200));
@@ -951,10 +877,6 @@ describe("a plain-http LAN bind (DEN_BIND_HOST=0.0.0.0, web.allow_plain_http_rem
 
   it("first run: a `web login --origin http://<this machine>:<port>` link with no fetch-metadata headers asks for the code it printed; that code signs in", async () => {
     if (!name) return;
-    // Sign-in: a link is printed only in a terminal. Issue 819: `web login`
-    // registers it from this terminal with a code it prints on first run;
-    // opened from another computer, the link asks for that code. It waits
-    // until it is used.
     const t = inTerminal(
       TSX,
       [
@@ -990,7 +912,6 @@ describe("a plain-http LAN bind (DEN_BIND_HOST=0.0.0.0, web.allow_plain_http_rem
     expect([u.host, u.pathname]).toEqual([`${name}:${lanPort}`, "/auth"]);
     {
       const host = { host: u.host, accept: "text/html" };
-      // A foreign page's request still can't use it.
       const cross = await call(
         "GET",
         `${u.pathname}${u.search}`,
@@ -1031,11 +952,6 @@ describe("a plain-http LAN bind (DEN_BIND_HOST=0.0.0.0, web.allow_plain_http_rem
 });
 
 describe("a plain-http bind to one LAN address (DEN_BIND_HOST=<LAN IPv4>)", () => {
-  // `web up`'s readiness probe asks the bound address, which is beyond
-  // loopback, so the server answers an unsigned probe 401 signin_required.
-  // The probe carries the CLI's bearer, as `web sessions` does: `web up`
-  // sees the running server as ready ("already running", exit 0) instead of
-  // starting another and reporting "did not become ready".
   const lanV4 = Object.values(os.networkInterfaces())
     .flatMap((l) => l ?? [])
     .find((a) => a.family === "IPv4" && !a.internal)?.address;
@@ -1044,7 +960,6 @@ describe("a plain-http bind to one LAN address (DEN_BIND_HOST=<LAN IPv4>)", () =
   let v4Port = 0;
   let v4: ChildProcess | null = null;
 
-  /** Any answer from the server on the LAN address, or null. */
   function status(p: string): Promise<number | null> {
     return new Promise((resolve) => {
       const req = http.get(
@@ -1073,7 +988,6 @@ describe("a plain-http bind to one LAN address (DEN_BIND_HOST=<LAN IPv4>)", () =
     write(path.join(v4Dist, "den.yml"), "product:\n  name: den\n");
     write(path.join(v4Dist, "config", "den.yml"), "environments: [local]\n");
     v4Port = await freePort();
-    // D80: the install's address is the LAN one, the one `web up` names.
     write(
       path.join(v4Dist, "config", "local", "user.yml"),
       `web:\n  allow_plain_http_remote: true\n  url: http://${lanV4}:${v4Port}\n`,
@@ -1129,10 +1043,6 @@ describe("a plain-http bind to one LAN address (DEN_BIND_HOST=<LAN IPv4>)", () =
 });
 
 describe("refusing to start", () => {
-  /**
-   * Start a server on a fresh distribution: its exit code, or (with
-   * `untilListening`) "listening" once it answers, then it is stopped.
-   */
   async function start(
     name: string,
     opts: {
@@ -1184,7 +1094,7 @@ describe("refusing to start", () => {
               return;
             }
           } catch {
-            /* not up yet */
+            /* empty */
           }
           setTimeout(() => void poll(), 200);
         };

@@ -1,17 +1,3 @@
-/**
- * Issue 415's live check, run as the bed runs it (runLikeBed: setup, run
- * per matrix cell, expect(result), checkRows, teardown) on a fake bed
- * (tests/fixtures/gate415-fake-den.mjs; GitHub's API stood in, no network).
- * Beyond clauses 1–3 it must answer:
- *   4. unknown visibility shows "not known" with the caution kept: never
- *      the Public repository pill, never a private claim (the bed's
- *      visibility cache says which target Den couldn't learn);
- *   5. with several repos in the drop-down, the pill and note follow the
- *      selected repo;
- *   6. en/es/ja text for the pill, the warning and the note.
- * Each broken part fails its own clause; nothing is sent; the language is
- * put back.
- */
 import { describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
 import * as path from "path";
@@ -43,7 +29,6 @@ const UNK = {
   real: "not-public",
   unknown: true,
 };
-/** The old contract: Den said public for a target it couldn't learn. */
 const UNK_AS_PUBLIC = { ...UNK, visibility: "public" };
 
 function runGate(opts: Record<string, unknown> = {}) {

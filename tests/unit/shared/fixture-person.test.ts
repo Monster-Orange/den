@@ -1,12 +1,3 @@
-/**
- * Issue 810: live checks sign in as a fixture person on a test install,
- * never as an agent with its identity stripped. The pure parts: the
- * test-install mark and what binds it to a test install, the fixture
- * person's secret (made by the server for a person, sealed with the
- * install's own secret, 0600, never printed), its one-time sign-in code,
- * the session's lifetime, and the short list a fixture session may reach.
- * No secret or code is printed: a failure shows booleans and reasons.
- */
 import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -238,22 +229,12 @@ describe("what a fixture session may reach: an allow-list", () => {
     ["POST", "/api/session/logout", "mutating"],
     ["POST", "/api/notifications/read", "mutating"],
     ["POST", "/api/workspaces/notes/agents/a1/stop", "mutating"],
-    // Issue 1215: a live check makes, activates, deactivates and removes
-    // its own project (test installs only: a fixture session exists only
-    // there, and the route checks the mark again).
     ["POST", "/api/workspaces/create", "mutating"],
     ["POST", "/api/workspaces", "mutating"],
     ["DELETE", "/api/workspaces", "mutating"],
-    // Issue 1391 (the bed's 542): the signed-in person lists repos. A
-    // read, though it runs gh (the route table classes it mutating).
     ["GET", "/api/github/repos", "mutating"],
-    // Issue 1391 (the bed's 573): checks posted manifest text, writes
-    // nothing.
     ["POST", "/api/manifest/validate", "mutating"],
-    // Issue 1391 (the bed's 573, Vision's ruling): by path too; the route
-    // still reads only inside a project's repos.
     ["GET", "/api/manifest/validate", "mutating"],
-    // Issue 1407: a restart (the route allows only the bed's own agents).
     ["POST", "/api/workspaces/notes/agents/a1/restart", "mutating"],
     ["POST", "/api/workspaces/notes/agents/a1/mode", "mutating"],
   ] as const)("%s %s passes", (m, p, cls) => {
@@ -275,16 +256,13 @@ describe("what a fixture session may reach: an allow-list", () => {
     ["GET", "/api/hub/github", "readonly"],
     ["GET", "/api/web/sessions", "shell-grade"],
     ["GET", "/api/nowhere", null],
-    // Issue 1215: the rest of the project family stays the person's.
     ["POST", "/api/workspaces/rename", "mutating"],
     ["POST", "/api/workspaces/settings", "mutating"],
     ["POST", "/api/workspaces/services", "mutating"],
     ["POST", "/api/workspaces/notes/hub-create", "mutating"],
-    // Hardening: agent writes that are refused to a fixture session anyway.
     ["POST", "/api/workspaces/notes/agents/a1/say", "mutating"],
     ["GET", "/api/workspaces/notes/agents/a1/restart/x", "mutating"],
     ["POST", "/api/workspaces/notes/agents/a1/restart/x", "mutating"],
-    // Issue 1391: only the list and the checks, nothing near them.
     ["GET", "/api/github/branches", "mutating"],
     ["GET", "/api/manifest/validate/x", "mutating"],
     ["POST", "/api/github/repos", "mutating"],

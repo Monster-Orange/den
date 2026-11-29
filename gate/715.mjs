@@ -1,13 +1,3 @@
-// gate/715.mjs: `gate run --priority release --reason <why>` (issue 715).
-// The machine's queue is shared, so this check never asks for a slot in
-// it. It makes a gate folder of its own (gate715-*, in the OS temp dir)
-// and runs the bed's own CLI against it with DEN_GATE_DIR set for that run
-// only. In that folder it writes four slots, each held by a `sleep` this
-// check starts: a browser holder (ends in ~10 s), an ordinary waiter "a",
-// a release run "first" marked with priority, and an ordinary waiter "b"
-// that asked after it. Then the bed's `gate status` (text and --json), and
-// a real `gate run --priority release` ("second"). It reads the slot log
-// the bed's CLI wrote. Teardown stops its sleeps and removes the folder.
 import { execFileSync } from "child_process";
 import * as fs from "fs";
 import * as os from "os";
@@ -15,7 +5,6 @@ import * as path from "path";
 
 import { readJson } from "./lib/read-json.mjs";
 export const issue = 715;
-// It is also 991's live check: a box run goes through the gate's queue (Den 0.4.84).
 export const items = [715, 991];
 export const clauses = [
   "a release run marked with priority goes to the front of its kind's queue, never ahead of a holder",
@@ -47,9 +36,6 @@ export async function setup() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "gate715-"));
   fs.mkdirSync(path.join(dir, "slots"), { recursive: true });
   const kids = [];
-  // Each sleep is started by a shell that exits at once, so the sleep is
-  // never this process's child: when it ends, the system reaps it (a child
-  // left unreaped while ctx.cli blocks would still look alive).
   const sleeper = (s) => {
     const pid = Number(
       execFileSync(
@@ -77,8 +63,6 @@ export async function setup() {
         ...o,
       }),
     );
-  // The holder ends first; "first" holds a while once it starts; "a" and
-  // "b" outlive the check (teardown stops them).
   slot(ID.holder, {
     label: "715-holder",
     pid: sleeper(10),
@@ -105,8 +89,6 @@ export async function run(ctx, state) {
   });
   const view = json?.code === 0 ? readJson(json, "gate status") : { slots: [] };
   const slots = Array.isArray(view?.slots) ? view.slots : [];
-  // Never run `gate run` unless the CLI reads this check's own folder:
-  // otherwise it would ask in the machine's shared queue.
   r.ownDir = slots.some((s) => s.id === ID.first);
   r.statusCode = json?.code ?? null;
   if (!r.ownDir) {
@@ -148,7 +130,7 @@ export async function run(ctx, state) {
   try {
     log = fs.readFileSync(path.join(state.dir, "events.jsonl"), "utf-8");
   } catch {
-    /* none written */
+    /* empty */
   }
   r.events = log
     .split("\n")
@@ -179,7 +161,7 @@ export async function teardown(_ctx, state) {
     try {
       process.kill(pid, "SIGKILL");
     } catch {
-      /* already gone */
+      /* empty */
     }
   if (state?.dir) fs.rmSync(state.dir, { recursive: true, force: true });
 }

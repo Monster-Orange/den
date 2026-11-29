@@ -1,36 +1,3 @@
-// gate/1407.mjs: a restart for out-of-date tools answers per agent and
-// never waits silently on a background job (issue 1407).
-//
-// On a throwaway second Den (ctx.den2(), a test install: its page and API
-// run as the fixture person), never the bed's own. Two stub agents start
-// in the check's own project there and end their turn:
-//
-//   idle  nothing left running
-//   job   the stub's `/bg <secs> g1407` verb leaves a background shell
-//         under it (it sources a file under shell-snapshots/ and sleeps,
-//         as Claude Code's background shells look to Den)
-//
-// Both are made out of date the way an update leaves them: their record's
-// denVersion is set to an older Den's (issue 1223), in den2's own state
-// folder. Then:
-//
-//   1. POST /api/agents/restart-stale answers per agent: idle "now", and it
-//      comes back on the same conversation (its record keeps its resume
-//      token, its session is new, and it is no longer out of date).
-//   2. job "job", with the job's command (the sleep) and its minutes; it
-//      is not restarted: the same session a few seconds on.
-//   3. The Agents page (one browser read), on the bed's own Den, since a
-//      bed browser can't reach den2's loopback: the check's own stub agent
-//      there, with its own background job and made out of date the same
-//      way. Its row's Restart (that one agent) shows the answer under the
-//      row (data-rs-state "job", the command) with Restart now, which
-//      restarts it and ends its job. Nothing else on the bed is touched.
-//   4. On den2, Restart now (the agent route's when: now) ends the job and
-//      restarts it: a new session, and the sleep is gone.
-//
-// Every row skips by name while the bed lacks what it needs (den2, the
-// stub's /bg verb, a transcript Den can read). Teardown stops the job,
-// removes both agents and closes den2, which removes it.
 import { execFileSync } from "child_process";
 import * as fs from "fs";
 import * as path from "path";
@@ -64,21 +31,16 @@ const parse = (b) => {
     return null;
   }
 };
-// An error's text, with every URL's query cut (a one-time sign-in link
-// carries its code there), short.
 const clean = (t) => String(t ?? "").replace(/\?[^\s"'<>]*/g, "?…");
 const msg = (e) => clean(e?.message ?? e).slice(0, 200);
-// The idle agent's conversation id, kept here, never in a result or a log.
 let IDLE_RESUME = null;
 const skipAll = (skip, detail) =>
   clauses.map((clause) => ({ clause, ok: null, skip, detail }));
 
-/** An agent's record on den2 (its state folder). */
 function recordOf(d2, id) {
   return parse(d2.readBed(`state:agents/${id}.json`));
 }
 
-/** Its record's denVersion set to an older Den's: out of date (issue 1223). */
 function makeOld(d2, id) {
   const home = d2.o?.denHome;
   if (!home) return false;
@@ -93,7 +55,6 @@ function makeOld(d2, id) {
   }
 }
 
-/** Whether the stub's background shell (its sleep) still runs. */
 function jobAlive() {
   try {
     execFileSync("pgrep", ["-f", `snapshot-zsh-[0-9]+-${JOB_NAME}\\.sh`], {
@@ -176,8 +137,6 @@ export async function setup(ctx) {
       (await endTurn(d2, idle, IDLE, "Done for now.")) &&
       (await endTurn(d2, job, JOB, "Done for now."));
     if (!s.transcript) return { ...s, skip: "needs-transcript" };
-    // Typed straight into the stub (agent.line), never Den's /say: a
-    // test install's fixture person may not send an agent a message.
     if (!job.line) return { ...s, skip: "needs-stub-line" };
     job.line(`/bg ${JOB_S} ${JOB_NAME}`);
     s.bg = "line";
@@ -205,12 +164,10 @@ export async function setup(ctx) {
     });
     s.status = go?.status ?? null;
     s.agents = parse(go?.body)?.agents ?? null;
-    // Clause 2: nothing waits, nothing restarts: the same session on.
     await ctx.sleep(4000);
     s.jobSameSession =
       !!s.before.job.session && sessionOf(d2, JOB) === s.before.job.session;
     s.jobAliveAfter = jobAlive();
-    // Clause 1: the idle one came back, same conversation, current tools.
     s.idleBackMs = await ctx.until(() => {
       const r = recordOf(d2, IDLE);
       return (
@@ -237,7 +194,6 @@ const PAGE_AGENT = "g1407-page";
 const PAGE_JOB = "g1407p";
 let PAGE_STARTED = false;
 
-/** Whether a background shell named `name` (the stub's /bg) still runs. */
 function jobAliveNamed(name) {
   try {
     execFileSync("pgrep", ["-f", `snapshot-zsh-[0-9]+-${name}\\.sh`], {
@@ -249,7 +205,6 @@ function jobAliveNamed(name) {
   }
 }
 
-/** The bed's own Den's state folder, as readBed reads it. */
 function bedHome(ctx) {
   return (
     ctx.o?.denHome ||
@@ -257,7 +212,6 @@ function bedHome(ctx) {
   );
 }
 
-/** Its record's denVersion set to an older Den's, on the bed's own Den. */
 function makeOldOnBed(ctx, id) {
   const f = path.join(bedHome(ctx), "agents", `${id}.json`);
   try {
@@ -270,11 +224,6 @@ function makeOldOnBed(ctx, id) {
   }
 }
 
-/**
- * Clause 3 on the bed's own Den: a stub agent whose turn ended with a
- * background shell, out of date; its row's Restart on the Agents page.
- * What the row shows, then its Restart now.
- */
 async function pageRow(ctx) {
   const r = {};
   const a = ctx.agent(PAGE_AGENT, { workspace: BED_WS });
@@ -319,7 +268,7 @@ async function pageRow(ctx) {
     try {
       await ctx.shotOf?.(p, "1407-row-job");
     } catch {
-      /* a missing screenshot fails nothing */
+      /* empty */
     }
     if (r.now === 1) {
       await p.click(`${ans} [data-rs-now]`);
@@ -339,10 +288,6 @@ export async function run(ctx, s) {
   const out = { ...s };
   if (s?.skip || s?.fail || !D2) return out;
   const d2 = D2;
-  // Clause 3: the Agents page, on the bed's own Den (a bed browser can't
-  // reach den2, which listens on loopback only). Its own stub agent only,
-  // with its own background job, made out of date the same way; the row's
-  // own Restart (one agent, the person's page), never the bulk one.
   if (ctx.page) out.page = await pageRow(ctx).catch((e) => ({ error: msg(e) }));
   out.nowStatus = await restartNowApi(d2, JOB).catch(() => null);
   out.nowBy = "api";
@@ -363,11 +308,11 @@ export async function teardown(ctx) {
       try {
         a.line?.("/bg-stop");
       } catch {
-        /* its exit ends its jobs too */
+        /* empty */
       }
       if (a.state()) a.remove();
     } catch {
-      /* none */
+      /* empty */
     }
   }
   const d = D2;
@@ -378,14 +323,14 @@ export async function teardown(ctx) {
     try {
       d.agent(JOB, { workspace: WS }).line?.("/bg-stop");
     } catch {
-      /* the stub's exit ends its jobs too */
+      /* empty */
     }
     for (const id of [IDLE, JOB]) {
       try {
         const a = d.agent(id, { workspace: WS });
         if (a.state()) a.remove();
       } catch {
-        /* none */
+        /* empty */
       }
     }
   } finally {
@@ -394,7 +339,6 @@ export async function teardown(ctx) {
 }
 
 export function expect(cells) {
-  // With a matrix the bed passes [{ cell, result }]: one cell here.
   const [only] = Array.isArray(cells) ? cells : [{ result: cells }];
   const r = only?.result ?? {};
   if (r.skip === "needs-den2")
@@ -444,7 +388,6 @@ export function expect(cells) {
       r.jobAliveAfter === true,
     detail: `answer ${JSON.stringify(job ?? null)}; same session after 4 s ${r.jobSameSession}; job still running ${r.jobAliveAfter}`,
   };
-  // Clause 3 ran on the bed's own Den (pageRow): its own stub agent.
   const pg = r.page ?? null;
   const row3 = !pg
     ? {

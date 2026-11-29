@@ -1,9 +1,3 @@
-/**
- * LOGICAL-ERD.md "Words people see": the words gate's rules
- * (scripts/words.js). A string people read never says the "never shown"
- * words; code a person may see (flags, `code`, command names, paths, keys)
- * and the protocol's name ("MCP server") stay.
- */
 import { execFileSync } from "node:child_process";
 
 import { describe, expect, it } from "@jest/globals";
@@ -18,7 +12,6 @@ describe("the words gate's rules", () => {
   it.each([
     ["Workspace north does not exist", ["workspace"]],
     ["Ask your team to sign in", ["team"]],
-    // The edition's name is a name (0.4.45); "teams" around it still counts.
     ["Den Hub for Teams: a shared Hub", []],
     ["Den Hub for Teams, for teams", ["team"]],
     ["the org's repos", ["org"]],
@@ -67,9 +60,6 @@ describe("the words gate's rules", () => {
     expect(neverShownIn("Un bot de la empresa", "es")).toEqual(["bot"]);
   });
 
-  // 2026-11-17 (issue 339): a vendor's own account is the vendor's word,
-  // as "MCP server" is the protocol's: allowed only right after a vendor's
-  // name or a {placeholder}. A bare account is still never shown.
   it.each([
     "Add {vendor} account",
     "{vendor} account A",
@@ -110,7 +100,6 @@ describe("the words gate's rules", () => {
         e.id,
         VENDOR_NAMES.includes(e.vendor),
         VENDOR_NAMES.includes(e.name),
-        // Issue 339: what the vendor calls the account (every built-in has one).
         VENDOR_NAMES.includes(e.accountName),
       ]).toEqual([e.id, true, true, true]);
   });
@@ -149,16 +138,9 @@ describe("a tag's attributes (dev.6)", () => {
   });
 });
 
-/**
- * The words-ok ratchet (0.4.45): each exemption under src/ is counted, so a
- * new one is a one-line change here that review sees. Lower it when you
- * remove one; raise it only with the exemption it pays for.
- */
 const WORDS_OK_MAX = 68;
 
 describe("lines only moved or re-indented (0.4.48)", () => {
-  // A diff where one string moved in a file (re-indented under a new
-  // block) and another is new. Only the new one is read.
   const diff = [
     "diff --git a/src/a.ts b/src/a.ts",
     "+++ b/src/a.ts",

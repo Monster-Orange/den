@@ -1,11 +1,3 @@
-/**
- * The server agent's MCP (ON-6): `<cli> mcp --workspace den-server --actor
- * agent:server`. Its scope is the whole Den, not a workspace: its tools are
- * unpinned, and the onboarding writes a workspace's agent is refused
- * (workspace_create, repo_add) are open to it. They are still held for the
- * person's Allow (POST /api/approvals): nothing writes by itself. The API
- * is a fake that records what was asked.
- */
 import { describe, expect, it } from "@jest/globals";
 import { runOneShot } from "../../../src/ui/mcp/server.js";
 import { DenHttpError, type DenApi } from "../../../src/ui/mcp/api.js";
@@ -24,7 +16,6 @@ function fakeApi() {
         return { active: ["north"], workspaces: { north: {} } };
       if (path === "/api/approvals" && method === "POST")
         return { id: ID, state: "pending" };
-      // The person allowed it.
       if (path === `/api/approvals/${ID}`)
         return { id: ID, state: "done", result: { ok: true, name: "web" } };
       if (path === "/api/activity") return { ok: true };

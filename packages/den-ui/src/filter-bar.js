@@ -1,46 +1,5 @@
-/**
- * The filter bar (issue 552): one "Filters (n)" button that opens a panel
- * of facets, and what is chosen as chips under the row, each removable,
- * then Clear all. Framework-free and data-only: the host passes its facets,
- * their options with counts, what is chosen and a callback; the kit draws
- * the markup and owns every word (kit.filter.* in strings.js).
- *
- *   filterBarHtml({ id, facets, selected, open, lang }) → string   (pure)
- *   const bar = mountFilterBar(el, {
- *     id: "docs-filter",           ids: <id>-panel, <id>-f-<n>
- *     facets: [{ id, label, options: [{ value, label, count? }] }],
- *     selected: { [facetId]: [value, …] },
- *     onChange: (selected, change) => …,
- *              change: { facet, value, on } (an option or a chip),
- *                      { clear: facetId } (a facet's Clear),
- *                      { clear: null } (Clear all)
- *     start, end,                  the host's own nodes for the row (a find
- *                                  box before Filters, Sort and the page's
- *                                  buttons after it): moved in, kept
- *     open: false,                 the panel drawn open
- *     lang: "en" | () => "en",     default: <html lang>
- *   })
- *   bar.update({ facets?, selected? })   new counts or choices from the host;
- *                                         focus stays where it was
- *   bar.selected()  bar.open()  bar.close()  bar.destroy()
- *
- * A facet's label and an option's label are the host's own words (its
- * data, as a rail page's label is); everything else is the kit's. An
- * option with a count of 0 can't be chosen, unless it is chosen. A value
- * chosen that has no option shows as itself.
- *
- * Keys: Filters is a disclosure (aria-expanded, aria-controls); Esc in
- * the panel or on Filters closes it, focus on Filters. Removing a chip
- * focuses the next chip, else the one before, else Filters; Clear all
- * focuses Filters; a facet's Clear focuses its first option.
- *
- * Its look is filter-bar.css (link it after tokens.css). Under 720px the
- * start node takes its own line and the chips scroll in their own row;
- * there, and on a touch screen, every control is 44px tall.
- */
 import { esc, kitT } from "./strings.js";
 
-/** How many values are chosen, across every facet. */
 export function chosenCount(selected) {
   let n = 0;
   for (const v of Object.values(selected || {}))
@@ -59,7 +18,6 @@ const numberIn = (lang, n) => {
 const chosenOf = (selected, facet) =>
   Array.isArray(selected?.[facet]) ? selected[facet] : [];
 
-/** The chips: one per chosen value, in the facets' order, then Clear all. */
 function chipsHtml(facets, selected, lang) {
   const items = [];
   for (const f of facets) {
@@ -82,7 +40,6 @@ function chipsHtml(facets, selected, lang) {
   return `<ul class="den-fb-chips" aria-label="${esc(kitT(lang, "kit.filter.chosen"))}">${items.join("")}</ul>`;
 }
 
-/** The panel's insides: a named group per facet, its options toggles. */
 function facetsHtml(id, facets, selected, lang) {
   return facets
     .map((f, i) => {
@@ -125,7 +82,6 @@ const toggleWords = (selected, lang) => {
     : kitT(lang, "kit.filter.button");
 };
 
-/** The whole bar as markup (see the top of this file). Pure: runs in Node. */
 export function filterBarHtml({
   id = "den-fb",
   facets = [],
@@ -146,7 +102,6 @@ export function filterBarHtml({
   );
 }
 
-/** A copy of `selected` with only non-empty lists. */
 function tidy(selected) {
   const out = {};
   for (const [k, v] of Object.entries(selected || {}))
@@ -154,7 +109,6 @@ function tidy(selected) {
   return out;
 }
 
-/** The filter bar in `el` (see the top of this file). */
 export function mountFilterBar(el, opts = {}) {
   let facets = opts.facets || [];
   let selected = tidy(opts.selected);
@@ -186,7 +140,6 @@ export function mountFilterBar(el, opts = {}) {
     row.append(n);
   }
 
-  /** What has focus, as something that survives a redraw. */
   function focusKey() {
     const a = document.activeElement;
     if (!a || !root.contains(a)) return null;

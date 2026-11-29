@@ -1,8 +1,3 @@
-/**
- * The MCP server's guards. Each one throws a Refusal (the tool then returns
- * an error naming the rule) before anything reaches the web API. They sit on
- * top of the web server's own checks, which still apply.
- */
 import type { Environment } from "../../shared/types/index.js";
 import {
   isProductionEnv,
@@ -13,7 +8,6 @@ import {
   type Placement,
 } from "../../shared/manifest/placement.js";
 
-/** A guard said no. The message says which rule and how to change it. */
 export class Refusal extends Error {
   constructor(message: string) {
     super(message);
@@ -21,7 +15,6 @@ export class Refusal extends Error {
   }
 }
 
-/** The only manifest commands an agent may run. */
 export const LIFECYCLE_CMDS = ["up", "down", "restart"] as const;
 export type LifecycleCmd = (typeof LIFECYCLE_CMDS)[number];
 
@@ -32,7 +25,6 @@ export function assertLifecycleCmd(cmd: string): asserts cmd is LifecycleCmd {
     );
 }
 
-/** Service lifecycle actions run on this machine only. */
 export function assertLocalEnv(env: string): void {
   if (env !== "local")
     throw new Refusal(
@@ -40,22 +32,15 @@ export function assertLocalEnv(env: string): void {
     );
 }
 
-/** The fields of an /api/services entry the guards read. */
 export interface ServiceEntryLike {
   repo?: string;
   service?: string;
   commands: string[];
   mode?: string;
-  /** R13: where the service runs (absent from an older web server). */
   runs?: Placement["runs"];
   target?: Placement["target"];
 }
 
-/**
- * Whether Den runs this service on this machine: the served `runs` is
- * "local" and it has a local `up` command. A web server that does not serve
- * `runs` yet is judged by the `up` command alone.
- */
 export function runsLocally(entry: ServiceEntryLike): boolean {
   if (entry.runs !== undefined && entry.runs !== "local") return false;
   return entry.commands.includes("up");
@@ -83,11 +68,6 @@ export function assertRunsLocally(
 
 const PRODUCTION: readonly string[] = ["production", "prod"];
 
-/**
- * run_tests: production never; otherwise only the envs the org listed in
- * `mcp.run_tests.envs` (default [local]). Security `full` (active attacks) is
- * local only.
- */
 export function assertRunTestsAllowed(
   args: { pillar: string; env: string; mode?: string },
   cfg: ResolvedMcpConfig,
@@ -108,13 +88,11 @@ export function assertRunTestsAllowed(
     );
 }
 
-/** The security CLI's dry-run verdict, from /api/security/plan. */
 export interface SecurityPlanLike {
   ok: boolean;
   errors?: string[];
 }
 
-/** A security run must pass the CLI's own plan: owned hosts, mode ceiling. */
 export function assertSecurityPlanOk(plan: SecurityPlanLike): void {
   if (!plan.ok)
     throw new Refusal(
@@ -122,7 +100,6 @@ export function assertSecurityPlanOk(plan: SecurityPlanLike): void {
     );
 }
 
-/** workspace_sync <repo>: the repo must be a managed clone in the workspace. */
 export function assertSyncableRepo(
   repo: string,
   services: readonly ServiceEntryLike[],
@@ -136,7 +113,6 @@ export function assertSyncableRepo(
     );
 }
 
-/** Log tools read local sources unless the org set `mcp.logs.remote: true`. */
 export function assertLogsEnv(env: string, cfg: ResolvedMcpConfig): void {
   if (env !== "local" && !cfg.logsRemote)
     throw new Refusal(

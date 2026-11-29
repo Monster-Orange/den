@@ -1,8 +1,3 @@
-/**
- * Issue 335: adding a project's extra MCP server is a held write with
- * Allow (project_mcp_add, always the person's own); Settings and doctor
- * list the servers by name and url only. Invented names and values only.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as http from "http";
@@ -32,7 +27,6 @@ afterEach(async () => {
   await cleanupRigs();
 });
 
-/** A rig whose projects' mcp_servers live in memory; one ref is set. */
 async function withStore(): Promise<{
   r: Rig;
   saved: Record<string, ProjectMcpServer[]>;

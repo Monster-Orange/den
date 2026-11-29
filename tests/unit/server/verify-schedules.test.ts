@@ -1,17 +1,3 @@
-/**
- * Issue 214 on the server: the schedule loop and its routes.
- *
- *   T18  a staging schedule runs only with a standing Allow; a plan change
- *        lapses it; a local or code-only schedule runs without one.
- *   T19  (the loop's part) a scheduled production run sends only GET, HEAD
- *        and OPTIONS plus write_allow pairs.
- *   T20  the bell shows each scheduled run's result and warns once, 3 days
- *        before an Allow expires; the 3 days come from a setting.
- *
- * Fake repos, a fake command runner and probe, fake time; the routes over a
- * real HTTP server with a signed-in person's guard (or an agent's).
- * Invented names only.
- */
 import { afterAll, beforeEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as http from "http";
@@ -36,15 +22,12 @@ afterAll(() => {
 
 let clock = new Date(2026, 10, 21, 12, 0);
 let verifyBlock: Record<string, unknown> = {};
-// A repo with the script the scheduled commands run (Den follows only a
-// command whose files it can find).
 const REPO = fs.mkdtempSync(path.join(os.tmpdir(), "den-sched-repo-"));
 fs.mkdirSync(path.join(REPO, "scripts"));
 fs.writeFileSync(path.join(REPO, "scripts/speed.sh"), "echo ok\n");
 const ON = { shared_commands: true };
 let speedCmd = "./scripts/speed.sh";
 let cmds: string[] = [];
-// Issue 964: where each command ran, and the fake commit pin.
 let cmdDirs: string[] = [];
 let head: string | null = "c0ffee1";
 let dirty: string[] = [];
@@ -53,7 +36,6 @@ const PIN = fs.mkdtempSync(path.join(os.tmpdir(), "den-sched-pin-"));
 let probes: string[] = [];
 let bell: BellNote[] = [];
 let stateDir = "";
-// Runs at each read of the repos' manifests (the tick reads them, then the run).
 let onRepos: (() => void) | null = null;
 
 function deps(): ScheduleServerDeps {
@@ -149,7 +131,6 @@ const tick = async (t: Date) => {
   return tickSchedules(deps());
 };
 
-// A server with a person's guard (or an agent's), for the routes.
 const AK = "k".repeat(43);
 const PERSON = {
   ok: true as const,
@@ -180,8 +161,6 @@ const get = async () =>
   (
     await fetch(`${base}/api/verify/schedules?project=north`)
   ).json() as Promise<any>;
-// An Allow sends what the page showed (its hash and commits), as the page
-// does; `raw` sends the body as given.
 const post = async (p: string, body0: Record<string, unknown>) => {
   let body: Record<string, unknown> = { ...body0 };
   if (body.raw) delete body.raw;
@@ -257,8 +236,6 @@ describe("T18: the standing Allow", () => {
       (await post("/api/verify/schedules/allow", { project: "north", id }))
         .status,
     ).toBe(200);
-    // The tick reads the allowed plan; by the time the run reads the
-    // manifests again, the command is another.
     let reads = 0;
     onRepos = () => {
       if (++reads === 2) speedCmd = "curl -X DELETE https://shop.example/";
@@ -271,8 +248,7 @@ describe("T18: the standing Allow", () => {
   });
 
   it("staging runs only with an Allow; a plan change lapses it; code-only runs without one", async () => {
-    await tick(at(21, 12)); // first sight: baselines
-    // 02:01: speed (staging) is skipped, no Allow; 03:01: the code scan runs.
+    await tick(at(21, 12));
     let notes = await tick(at(22, 2, 1));
     expect(
       notes.find((n) => n.schedule.startsWith("nightly-speed")),
@@ -287,7 +263,6 @@ describe("T18: the standing Allow", () => {
     ).toMatchObject({ action: "run" });
     expect(cmds).toEqual(["code/deps"]);
 
-    // The person allows it (signed-in browser): the next night it runs.
     clock = at(22, 12);
     const id = await idOf("Nightly speed");
     const allowed = await post("/api/verify/schedules/allow", {
@@ -313,7 +288,6 @@ describe("T18: the standing Allow", () => {
       env: "staging",
     });
 
-    // The plan changes (its command): the Allow lapses, and it is skipped.
     speedCmd = "./scripts/speed.sh --all";
     cmds = [];
     notes = await tick(at(24, 2, 1));
@@ -374,7 +348,6 @@ describe("issue 964: a scheduled command runs from the allowed commit", () => {
     expect(readAllows(stateDir, "north")[id].commits).toEqual({
       shop: "c0ffee1",
     });
-    // A newer commit lands after the Allow: the run still uses the allowed one.
     head = "beef002";
     await tick(at(22, 2, 1));
     expect(cmds).toEqual(["web/speed"]);
@@ -407,7 +380,6 @@ describe("issue 964: a scheduled command runs from the allowed commit", () => {
     const row = ((await get()).schedules as any[]).find((x) => x.id === id);
     expect(row.commits).toEqual({ shop: "c0ffee1" });
     expect(typeof row.hash).toBe("string");
-    // An agent commits between the page load and the click.
     head = "beef002";
     const r = await post("/api/verify/schedules/allow", {
       project: "north",
@@ -419,7 +391,6 @@ describe("issue 964: a scheduled command runs from the allowed commit", () => {
     expect(r.body.code).toBe("stale");
     expect(r.body.schedule.commits).toEqual({ shop: "beef002" });
     expect(readAllows(stateDir, "north")[id]).toBeUndefined();
-    // The plan changed since the page showed it.
     const r2 = await post("/api/verify/schedules/allow", {
       project: "north",
       id,
@@ -427,7 +398,6 @@ describe("issue 964: a scheduled command runs from the allowed commit", () => {
       commits: { shop: "beef002" },
     });
     expect(r2.body.code).toBe("stale");
-    // No hash at all: refused too.
     const r3 = await post("/api/verify/schedules/allow", {
       raw: true,
       project: "north",
@@ -484,7 +454,6 @@ describe("issue 964: another server on the same state folder", () => {
     clock = at(21, 13);
     const id = await idOf("Nightly speed");
     await post("/api/verify/schedules/allow", { project: "north", id });
-    // Another live process holds the lock (this test's own pid stands in for it).
     const lock = path.join(stateDir, "verify", "schedules.lock");
     fs.writeFileSync(lock, `${process.pid} ${Date.now()} other\n`);
     expect(await tick(at(22, 2, 1))).toEqual([]);
@@ -541,8 +510,6 @@ describe("issue 964: Run now", () => {
     clock = at(21, 13);
     const id = await idOf("Nightly speed");
     await post("/api/verify/schedules/allow", { project: "north", id });
-    // Run now at 02:00:30: tonight's 02:00 run is due, and the tick
-    // hasn't handled it yet. The scheduled run still goes.
     clock = new Date(2026, 10, 22, 2, 0, 30);
     expect(
       (await post("/api/verify/schedules/run", { project: "north", id }))
@@ -584,7 +551,6 @@ describe("T19: a scheduled production run is read-only", () => {
   it("only GET goes out, through the guard, and the run's log keeps it", async () => {
     verifyBlock = { schedule: { ...ON, production: { enabled: true } } };
     await tick(at(21, 12));
-    // Production is shared: it runs under its Allow too.
     await post("/api/verify/schedules/allow", {
       project: "north",
       id: await idOf("Production smoke"),
@@ -614,14 +580,12 @@ describe("T20: the bell", () => {
       scope: "workspace/north",
       msg: { vars: { env: "local", n: 1 } },
     });
-    // A failing nightly run on staging, under its Allow.
     clock = at(22, 12);
     await post("/api/verify/schedules/allow", {
       project: "north",
       id: await idOf("Nightly speed"),
     });
     speedCmd = "./scripts/speed.sh fail";
-    // Its Allow was for "make speed": allow the failing plan too.
     await post("/api/verify/schedules/allow", {
       project: "north",
       id: await idOf("Nightly speed"),
@@ -639,7 +603,6 @@ describe("T20: the bell", () => {
       project: "north",
       id: await idOf("Nightly speed"),
     });
-    // Expires Nov 11, 12:00. 4 days before: Nov 7, 12:00.
     await tick(at(7, 11, 0));
     expect(
       bell.filter((b) => b.msg.key === "bell.m.vschedExpire"),

@@ -1,9 +1,3 @@
-/**
- * `<cli> sessions start|list|kill` and `<cli> agents list` (AG-3a) in
- * process, against a real session host on a temp socket with a scripted
- * PTY: workspace scoping, --json, the cap from sessions.max_concurrent, the
- * den-pty unavailable reason, and what start hands the host.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -36,7 +30,6 @@ afterEach(async () => {
 interface Rig {
   deps: SessionsDeps;
   made: ScriptedPty[];
-  /** The host's log lines. */
   hostLog: string[];
   out: string[];
   err: string[];
@@ -66,7 +59,6 @@ async function rig(over: Partial<SessionsDeps> = {}): Promise<Rig> {
       return connectHost(sessionPaths(dir).socket);
     },
     pty: () => load,
-    // Agent records are read from here: never the developer's state dir.
     stateDir: () => dir,
     workspaceExists: (ws) => ["north", "south"].includes(ws),
     maxConcurrent: () => 4,
@@ -110,7 +102,6 @@ describe("sessions start", () => {
     expect(p.opts.cwd).toBe(r.deps.invokeCwd!());
     expect(p.opts.env.PATH).toBe("/usr/bin:/bin");
     expect(p.opts.env.TERM).toBe("xterm-256color");
-    // Den's own plumbing stays out of the session.
     for (const k of [
       "DEN_INVOKE_CWD",
       "DEN_ENGINE_ROOT",
@@ -132,7 +123,6 @@ describe("sessions start", () => {
       LC_CTYPE: "UTF-8",
     };
     expect(await start(r, "north", "planner")).toBe(0);
-    // Key names only: a failure never prints a value.
     const keys = Object.keys(r.made[0].opts.env).sort();
     expect(keys).toEqual(["HOME", "LANG", "LC_CTYPE", "PATH", "TERM"]);
     const line = r.out.filter((l) => /dropped from its environment/.test(l));
@@ -147,7 +137,6 @@ describe("sessions start", () => {
       expect(line[0]).toContain(k);
     const all = [...r.out, ...r.err, ...r.hostLog].join("\n");
     expect(all).not.toContain("probe-value-xyz");
-    // A long environment: the first eight names, then a count.
     const many = Object.fromEntries(
       Array.from({ length: 20 }, (_, i) => [
         `VAR_${String(i).padStart(2, "0")}`,
@@ -183,7 +172,6 @@ describe("sessions start", () => {
           "--keep-env",
           "FAKE_PROBE_TOKEN",
           "--keep-env=FOO",
-          // A runtime's scrubEnv wins, even over --keep-env.
           "--keep-env",
           "CLAUDE_CODE_SESSION_ID",
           "--",
@@ -203,7 +191,6 @@ describe("sessions start", () => {
     );
     const all = [...r.out, ...r.err, ...r.hostLog].join("\n");
     expect(all).not.toContain("probe-value-xyz");
-    // A long environment: the first eight names, then a count.
     const many = Object.fromEntries(
       Array.from({ length: 20 }, (_, i) => [
         `VAR_${String(i).padStart(2, "0")}`,
@@ -217,7 +204,6 @@ describe("sessions start", () => {
     expect(long.split(",").length).toBe(8);
     expect(long).toMatch(/ and \d+ more \(keep one with --keep-env NAME\)$/);
     expect(all).not.toContain("foo-value-qq");
-    // One exact name per flag: no globs, no lists.
     for (const bad of ["CLAUDE_*", "A,B", "a b"])
       expect(
         await cmdSessions(
@@ -321,7 +307,6 @@ describe("sessions start", () => {
     const keys = Object.keys(r.made[0].opts.env);
     expect(keys).not.toContain("DEN_PERSON_TOKEN");
     expect(keys).not.toContain("DEN_ACTOR_TOKEN");
-    // LANG is in the allowlist, but its value is a person token.
     expect(keys).not.toContain("LANG");
   });
 
@@ -456,7 +441,6 @@ describe("sessions kill", () => {
   it("by default HUP, as closing a terminal does; one that ignores it gets KILL after --grace", async () => {
     const r = await rig();
     await start(r, "north", "planner");
-    // The scripted PTY ignores every signal, as a shell ignores TERM.
     expect(
       await cmdSessions(["kill", "planner", "--grace", "0.2"], r.deps),
     ).toBe(0);

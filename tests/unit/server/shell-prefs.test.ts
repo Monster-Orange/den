@@ -1,8 +1,3 @@
-/**
- * The rail's prefs (R14): pins and collapse, as /api/settings stores them;
- * and (R21 Navigation, 0.3.0-dev.19) the pages hidden from the rail and
- * their order.
- */
 import { describe, expect, it } from "@jest/globals";
 import {
   MAX_NAV_IDS,
@@ -39,7 +34,6 @@ describe("shellPrefs", () => {
         order: ["logs", "services"],
       }),
     ).toEqual({
-      // Issue 402: an old id-only pin with no project map is none.
       pins: [
         { item: "shop", project: null },
         { item: "a/b", project: null },

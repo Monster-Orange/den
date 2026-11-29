@@ -1,21 +1,3 @@
-/**
- * Unit tests for the browser network-interception ledger feed
- * (src/pillars/journeys/tools/browser-tool.ts — context.on("response")).
- * Playwright is fully mocked.
- *
- * Contract under test (plan: jrn-browser-tool packet):
- * - Mutating API calls (POST/PUT/PATCH/DELETE to allowlisted API origins)
- *   the web app makes feed the SAME ResourceDescriptor matcher as the HTTP
- *   tool, source-tagged "browser".
- * - Unrecognized successful mutations become unmanaged-mutation warnings.
- * - DATA MINIMIZATION: an interception record retains ONLY {method,
- *   sanitized path (query stripped), status, extracted id, source tag} —
- *   never headers, cookies, Authorization values, or bodies. Bodies are
- *   parsed transiently for id extraction and discarded.
- * - Sentinel tests: fake Authorization / Set-Cookie / password values
- *   pushed through the interception path never reach ledger entries or
- *   warnings.
- */
 
 import { afterEach, describe, expect, it, jest } from "@jest/globals";
 import * as fs from "fs";
@@ -48,14 +30,11 @@ interface Feed {
   ledger: RunLedger;
   toolset: BrowserToolset;
   emit: (response: ResponseLike) => Promise<void>;
-  /** Fire the handlers WITHOUT awaiting them (in-flight simulation). */
   emitNoAwait: (response: ResponseLike) => void;
 }
 
-/** Build the toolset over a mock context and return the response feed. */
 async function makeFeed(
   timeouts?: BrowserToolsetTimeouts,
-  /** null = the app declares no web_api. */
   webApi: JourneysWebApiConfig | null = TEST_APP.web_api ?? null,
 ): Promise<Feed> {
   const responseHandlers: Array<(response: ResponseLike) => unknown> = [];
@@ -140,12 +119,8 @@ function makeResponse(options: {
     status: () => options.status ?? 201,
     request: () => ({
       method: () => options.method ?? "POST",
-      // A real Playwright request would expose headers — the feed must
-      // never read them. They exist here purely as sentinel bait.
       headers: () => ({ authorization: AUTH_SENTINEL }),
     }),
-    // Only content-type/content-length are metadata the feed may consult
-    // (review finding R2-2); set-cookie stays sentinel bait.
     headers: () => ({
       "set-cookie": COOKIE_SENTINEL,
       "content-type": options.contentType ?? "application/json",
@@ -291,11 +266,6 @@ describe("browser network interception — ledger feed", () => {
   });
 
   it("records web-origin API creations under web_api.prefix, applying the declared rewrites", async () => {
-    // An app whose browser code calls its API through its own web origin
-    // (a backend-for-frontend proxy) POSTs to <web>/api/folders — it NEVER
-    // hits an API origin. The declared rewrite maps the path to
-    // /api/v1/folders so it matches the same descriptor the verifier
-    // probes and {folder_id} binds.
     const feed = await makeFeed();
     await feed.emit(
       makeResponse({
@@ -420,8 +390,6 @@ describe("browser network interception — ledger feed", () => {
       );
 
       expect(json).not.toHaveBeenCalled();
-      // Recognized creation without an extractable id degrades to a
-      // reported warning — never a hang, never a guessed delete.
       expect(feed.ledger.entries).toHaveLength(0);
       expect(feed.ledger.warnings).toHaveLength(1);
     });
@@ -460,15 +428,12 @@ describe("browser network interception — ledger feed", () => {
       expect(feed.ledger.interceptionErrors).toEqual([
         expect.stringContaining("timed out"),
       ]);
-      // The record still lands (body unknown → unmanaged warning).
       expect(feed.ledger.entries).toHaveLength(0);
       expect(feed.ledger.warnings).toHaveLength(1);
     });
 
     it("drain() resolves at its cap even when a handler never settles, with a drain warning", async () => {
       jest.useFakeTimers();
-      // Body timeout far beyond the drain cap so the handler stays
-      // genuinely pending while drain's own bound fires.
       const feed = await makeFeed({ bodyMs: 60_000, drainMs: 1_000 });
 
       feed.emitNoAwait(

@@ -1,46 +1,3 @@
-/**
- * #176: after Den updates itself, Den commits and pushes the distribution's
- * new pin (package.json, package-lock.json) as its own step. It was the
- * server agent's job, and an agent that was resumed, busy or not running
- * dropped it (2026-11-16: a person pushed the pin by hand).
- *
- * The update check (update-check.ts) calls commitPin once the new version
- * is verified (the watch wrote "good" and this Den runs it), on the lead
- * install only (LEAD-1..4: a follower applies the pin, never moves it):
- *
- *   1. Only the two pin files go in, from a scratch index read from the
- *      branch's tip on the remote (issue 1195: fetched first, or the last
- *      one fetched; never local HEAD, so commits not pushed yet never ride
- *      along). Anything else dirty or staged in the checkout stays as it
- *      was. In push mode the checkout's branch takes the pin commit only
- *      when it was on that tip.
- *   2. Signing as the install is set up: agents.git.signing_key signs it
- *      (an SSH key, gpg.format ssh, ssh-keygen as the signer); with no key
- *      set it is unsigned (commit.gpgsign false). Never the person's GPG
- *      key, never a prompt (GIT_TERMINAL_PROMPT 0).
- *   3. It pushes to the branch's own upstream (branch.<b>.remote and
- *      branch.<b>.merge; origin and the same name when unset).
- *   4. A push that fails (offline, rejected) keeps the commit and its sha
- *      in <state>/server-agent/update/pin.json; the next check pushes it
- *      again. `first` is true once per version, so the bell says it once.
- *   5. server_agent.pin_commit: pr: the commit goes on its own branch,
- *      den/pin-<version> (the checkout's branch and index don't move), and
- *      gh opens the pull request. If gh
- *      can't, the branch is pushed and the bell links where to open one;
- *      the next check tries gh again.
- *   6. Issue 160: the approval policy decides (held write den_pin_commit,
- *      routine). When it says ask, Den holds the commit for the person's
- *      Allow, once per version, and commits nothing until then.
- *   7. Issue 1189: set to push, Den first asks GitHub for the branch's
- *      rules (gh api repos/<owner>/<repo>/rules/branches/<branch>). Rules
- *      that need a status check or a pull request: this update goes the
- *      pr way, with no push tried. A push a branch rule still rejects
- *      (GH006, GH013, a required check or review) falls back the same way:
- *      the checkout's branch goes back off the pin commit (only if it is
- *      still on it), and the pin goes to den/pin-<version> and its pull
- *      request. The step says why (`via`), so the bell and doctor say so
- *      every time. Any other push failure (offline, auth) keeps step 4.
- */
 import { execFile } from "child_process";
 import * as fs from "fs";
 import * as path from "path";
@@ -57,27 +14,22 @@ import {
 import { parseRepoName } from "../../shared/repo-name.js";
 import { safeLine } from "../../shared/redact.js";
 
-// Moved to src/shared/pin-record.ts (doctor reads it too); kept here.
 export { pinRecordFile, readPinRecord, type PinRecord, type PinVia };
 
 export const PIN_FILES = ["package.json", "package-lock.json"] as const;
 
-/** git with its arguments (and extra env), run in the distribution's root. */
 export type GitRun = (
   args: string[],
   env?: Record<string, string>,
 ) => Promise<Ran>;
 
-/** How the pin leaves: pushed to the branch, or a pull request. */
 export type PinMode = "push" | "pr";
 
 export type PinStep =
-  /** Committed (now or before) and pushed. */
   | {
       did: "pushed";
       version: string;
       sha: string;
-      /** Issue 1202: the checkout is behind and couldn't catch up. */
       why?: string;
     }
   | {
@@ -89,9 +41,7 @@ export type PinStep =
       branchWhy?: string;
     }
   | { did: "commit_failed"; version: string; why: string; first: boolean }
-  /** The pin files had nothing to commit (someone committed them). */
   | { did: "clean"; version: string }
-  /** pr: the branch is pushed and its pull request open. */
   | {
       did: "pr";
       version: string;
@@ -99,29 +49,23 @@ export type PinStep =
       branch: string;
       url: string;
       unsignedRequired?: true;
-      /** Issue 1189: set to push, it went this way, and why. */
       via?: PinVia;
       branchWhy?: string;
     }
-  /** pr: the branch is pushed, but gh couldn't open the pull request. */
   | {
       did: "branch_pushed";
       version: string;
       sha: string;
       branch: string;
       why: string;
-      /** Where to open it by hand (a GitHub remote), or null. */
       link: string | null;
       first: boolean;
       unsignedRequired?: true;
       via?: PinVia;
       branchWhy?: string;
     }
-  /** Issue 160: held for the person's Allow (the approval policy). */
   | { did: "held"; version: string; first: boolean }
-  /** Done before, at an earlier check: nothing to do. */
   | { did: "done"; version: string; how?: PinMode }
-  /** Not a git checkout, or no branch to push: nothing Den can do. */
   | { did: "skipped"; version: string; why: string };
 
 function writePinRecord(stateDir: string, r: PinRecord): void {
@@ -135,20 +79,14 @@ const tail = (s: string) =>
   "no output";
 
 export interface PinCommitDeps {
-  /** The distribution's root (where the pin files are). */
   root: string;
   stateDir: string;
   git: GitRun;
   now?: () => number;
-  /** server_agent.pin_commit (push by default). */
   mode?: PinMode;
-  /** pr: gh as [cmd, ...args] before its own arguments. */
   gh?: string[];
-  /** Runs [cmd, ...args] in root (gh); default: execFile. */
   run?: (argv: string[], cwd: string) => Promise<Ran>;
-  /** Issue 160: what the approval policy says for den_pin_commit. */
   allow?: () => "run" | "ask";
-  /** Issue 160: hold den_pin_commit of `version` for the person. */
   ask?: (version: string) => Promise<boolean> | boolean;
   signed?: boolean;
   signaturesRequired?: (
@@ -157,7 +95,6 @@ export interface PinCommitDeps {
   ) => Promise<boolean | null>;
 }
 
-/** The pull request's branch for `version`. */
 export const pinBranch = (version: string): string => `den/pin-${version}`;
 
 export const pinBranchFree = (version: string, n = 1): string =>
@@ -206,7 +143,6 @@ export async function choosePinBranch(
   return { branch: want };
 }
 
-/** A GitHub remote's compare page for `head` onto `base`, or null. */
 export function compareLink(
   remoteUrl: string,
   base: string,
@@ -218,13 +154,6 @@ export function compareLink(
     : null;
 }
 
-/**
- * A GitHub remote's owner and repo, or null. The host must be github.com
- * itself (issue 1189): an https or ssh address whose host is github.com,
- * or scp-style user@github.com:owner/repo. A look-alike host
- * (notgithub.com, github.com.example) or a path with github.com in it is
- * not GitHub.
- */
 export function githubRepo(
   remoteUrl: string,
 ): { owner: string; repo: string } | null {
@@ -233,13 +162,10 @@ export function githubRepo(
     .match(
       /^(?:(?:https?|ssh):\/\/(?:[^@/]+@)?github\.com\/|[^@/:]+@github\.com:)([A-Za-z0-9._-]+)\/([A-Za-z0-9._-]+?)(?:\.git)?\/?$/,
     );
-  // The remote comes from a repo's .git/config, which an agent there can
-  // edit; a "." or ".." would fold the API path the person's token goes to.
   const r = m ? parseRepoName(`${m[1]}/${m[2]}`) : null;
   return r ? { owner: r.owner, repo: r.name } : null;
 }
 
-/** Issue 1189: the branch rule types that a direct push can't satisfy. */
 const PR_RULES = new Set([
   "pull_request",
   "required_status_checks",
@@ -248,28 +174,17 @@ const PR_RULES = new Set([
   "workflows",
 ]);
 
-/**
- * Issue 1189: a push rejected by a branch rule (GitHub's GH006 for a
- * protected branch, GH013 for a ruleset, or the words they use), not by
- * the network or the sign-in.
- */
 export function ruleRejected(out: string): boolean {
   return /\bGH0(?:06|13)\b|protected branch|required status check|repository rule violations|changes must be made through a pull request|review is required/i.test(
     out,
   );
 }
 
-/** The remote's address as configured (before any insteadOf). */
 async function remoteUrl(git: GitRun, remote: string): Promise<string> {
   const r = await git(["config", "--get", `remote.${remote}.url`]);
   return r.code === 0 ? r.out.trim() : "";
 }
 
-/**
- * Issue 1189: does `branch` on this GitHub remote have rules a direct push
- * can't meet? true, false, or null when GitHub can't say (not GitHub, no
- * gh, offline): then the push goes ahead, and a rejection still falls back.
- */
 async function branchNeedsPr(
   url: string,
   branch: string,
@@ -324,7 +239,6 @@ function runArgv(argv: string[], cwd: string): Promise<Ran> {
   );
 }
 
-/** Where the checkout's branch pushes: its upstream, or origin and its name. */
 async function upstream(
   git: GitRun,
 ): Promise<{ remote: string; branch: string } | null> {
@@ -340,10 +254,6 @@ async function upstream(
   };
 }
 
-/**
- * #176: commit the pin of `version` (only the pin files) and push it, or
- * push a commit an earlier check couldn't. Never throws.
- */
 export async function commitPin(
   version: string,
   d: PinCommitDeps,
@@ -357,7 +267,6 @@ export async function commitPin(
   if (same?.state === "pr_opened") return { did: "done", version, how: "pr" };
   let mode: PinMode = d.mode ?? "push";
   let unsignedRequired = false;
-  // Issue 1189: a pull request this version fell back to stays one.
   let via: PinVia | undefined =
     same?.state === "branch_pushed" ? same.via : undefined;
   if (via) mode = "pr";
@@ -390,18 +299,13 @@ export async function commitPin(
         unsignedRequired = true;
       }
     }
-    // Issue 1195: the remote branch's tip, fetched once per pass.
     let tipRead: Promise<RemoteTip | null> | undefined;
     const tipOf = () => (tipRead ??= remoteTip(d.git, up));
 
-    // A commit an earlier pass made (its push or its pull request failed).
     let sha =
       same?.state === "push_failed" || same?.state === "branch_pushed"
         ? same.sha
         : undefined;
-    // Issue 1195: a pin whose push failed, built on a tip the remote has
-    // since moved past, is built again on the new tip (its push would only
-    // ever be refused). A checkout's branch that took it steps back first.
     if (sha && same?.state === "push_failed") {
       const t = await tipOf();
       const parent = await d.git(["rev-parse", "--verify", "-q", `${sha}^`]);
@@ -433,7 +337,6 @@ export async function commitPin(
         });
         return { did: "commit_failed", version, why, first };
       };
-      // Issue 160: the policy says ask: hold it, once per version.
       if (d.allow?.() === "ask") {
         if (same?.state === "held")
           return { did: "held", version, first: false };
@@ -446,7 +349,6 @@ export async function commitPin(
         });
         return { did: "held", version, first: true };
       }
-      // Issue 1189: rules that need a pull request: go that way at once.
       if (
         mode === "push" &&
         (await branchNeedsPr(await remoteUrl(d.git, up.remote), up.branch, d))
@@ -454,18 +356,12 @@ export async function commitPin(
         mode = "pr";
         via = "rules";
       }
-      // Issue 1195: the pin goes on the branch's tip on the remote, fetched
-      // now, never local HEAD: commits not pushed yet never ride along.
       const t = await tipOf();
       if (!t)
         return failCommit(
           `can't reach ${up.remote} to find the tip of ${up.branch}, and it was never fetched`,
         );
       const tip = t.sha;
-      // Issue 1195: a checkout with commits the remote doesn't have: a push
-      // of the pin alone would leave it ahead with the pin files dirty, so
-      // the pin goes to a pull request, and says why. (A check that fails
-      // counts as ahead.)
       if (mode === "push") {
         const a = await d.git(["merge-base", "--is-ancestor", "HEAD", tip]);
         if (a.code !== 0) {
@@ -476,9 +372,6 @@ export async function commitPin(
       const subject = `Den ${version}: pin the distribution to Den ${version}`;
       const body =
         "Den committed this pin itself after its update to this version was verified.";
-      // A scratch index from the tip: the checkout's branch and index stay
-      // as they are, and the commit's tree is the tip's with only the pin
-      // files from the checkout.
       const idx = path.join(
         path.dirname(pinRecordFile(d.stateDir)),
         "pin-index",
@@ -509,9 +402,6 @@ export async function commitPin(
       } finally {
         fs.rmSync(idx, { force: true });
       }
-      // Push mode, a checkout on that tip (nothing unpushed): its branch
-      // takes the pin commit, as a commit there would have, and the pin
-      // files' index entries match it. Behind or ahead: it stays as it is.
       if (mode === "push") await takePin(d.git, tip, sha);
     }
 
@@ -540,10 +430,7 @@ export async function commitPin(
       });
       return { did: "pushed", version, sha, ...(why ? { why } : {}) };
     }
-    // Issue 1189: a branch rule said no: the pin goes to a pull request.
     if (ruleRejected(p.out)) {
-      // A branch that took the pin commit steps back off it; one that moved
-      // meanwhile keeps it, and the record says so (doctor shows it).
       const h = await d.git(["rev-parse", "HEAD"]);
       const onPin = h.code === 0 && h.out.trim() === sha;
       const back = onPin ? await stepBack(d.git, sha) : true;
@@ -583,23 +470,13 @@ export async function commitPin(
   }
 }
 
-/** The remote branch's tip, and whether it was fetched just now. */
 interface RemoteTip {
   sha: string;
   fresh: boolean;
 }
 
-/** Issue 1195: Den's own ref for the fetched tip (never FETCH_HEAD). */
 const PIN_TIP_REF = "refs/den/pin-tip";
 
-/**
- * Issue 1195: the tip of the branch the pin goes to, on the remote:
- * fetched now into Den's own ref (FETCH_HEAD is shared with every other
- * fetch in the checkout, so another fetch could swap it for another
- * branch), or the last one fetched when the remote can't be reached. null
- * when there is neither (a pin built on local HEAD could carry commits
- * that were never pushed).
- */
 async function remoteTip(
   git: GitRun,
   up: { remote: string; branch: string },
@@ -617,11 +494,6 @@ async function remoteTip(
   return r.code === 0 && r.out.trim() ? { sha: r.out.trim(), fresh } : null;
 }
 
-/**
- * Issue 1195: the checkout's branch takes the pin commit only when it is
- * on `tip` (update-ref checks it); the pin files' index entries then match
- * it, as `git commit --only` left them. Nothing else moves.
- */
 async function takePin(git: GitRun, tip: string, sha: string): Promise<void> {
   const b = await git(["symbolic-ref", "-q", "HEAD"]);
   const ref = b.code === 0 ? b.out.trim() : "";
@@ -631,17 +503,6 @@ async function takePin(git: GitRun, tip: string, sha: string): Promise<void> {
   await git(["reset", "-q", "--", ...PIN_FILES]);
 }
 
-/**
- * Issue 1202: after the pin is pushed, a checkout whose branch is behind
- * it (an ancestor, not the pin itself) fast-forwards to the pin commit, so
- * its next pull isn't stopped by the pin files it still has changed. The
- * pin commit holds those files as the working tree has them, so they are
- * put back to HEAD's first and nothing is lost. When git won't
- * fast-forward (another local change in the way) the files go back as
- * they were, the branch stays, and the answer says why (doctor shows it).
- * Only the branch the pin was pushed for: one checked out since, even from
- * the same base, never moves (Reviewer E).
- */
 async function catchUp(
   git: GitRun,
   sha: string,
@@ -656,8 +517,6 @@ async function catchUp(
   if (behind.code !== 0) return undefined;
   const later =
     "the checkout is behind and has local changes, so pull to get the pin";
-  // Only when the pin files are exactly the pin's, in the working tree and
-  // in the index: a staged copy of the person's own is never dropped.
   const same = await git(["diff", "--quiet", sha, "--", ...PIN_FILES]);
   if (same.code !== 0) return later;
   const staged = await git([
@@ -684,21 +543,11 @@ async function catchUp(
     const ff = await git(["merge", "--ff-only", "--quiet", sha]);
     if (ff.code === 0) return undefined;
   }
-  // Back as they were: the pin's content in the working tree, the index at
-  // HEAD's. A pin file the person had staged is unstaged here (its content
-  // is unchanged, and it is in the pushed pin).
   await git(["checkout", "-q", sha, "--", ...PIN_FILES]);
   await git(["reset", "-q", "--", ...PIN_FILES]);
   return later;
 }
 
-/**
- * Issue 1189: the push of the pin commit was refused by a branch rule, so
- * the checkout's branch goes back to the commit before it, the pin still
- * in its files, as it was before the commit. Only when the branch is still
- * on that commit (update-ref checks it), and only the pin files' index
- * entries move; nothing else the person has staged or changed.
- */
 async function stepBack(git: GitRun, sha: string): Promise<boolean> {
   const b = await git(["symbolic-ref", "-q", "HEAD"]);
   const ref = b.code === 0 ? b.out.trim() : "";
@@ -742,7 +591,6 @@ function pushFailed(
   };
 }
 
-/** pr: push the pin's branch (unless pushed), then gh opens the PR. */
 async function openPr(
   version: string,
   sha: string,
@@ -752,7 +600,6 @@ async function openPr(
   d: PinCommitDeps,
   at: () => string,
   via?: PinVia,
-  /** Issue 1189: something the person should know (kept as `why`). */
   note?: string,
 ): Promise<PinStep> {
   let branchWhy = same?.state === "branch_pushed" ? same.branchWhy : undefined;
@@ -848,18 +695,12 @@ async function openPr(
   };
 }
 
-/** The fallback author when the checkout has no user.email set. */
 const DEN_IDENT = { name: "Den agent", email: "den-agent@den.invalid" };
 
-/**
- * #176: the real git for commitPin, in `root`. Signing as configured
- * (agents.git.signing_key, or unsigned); never a prompt.
- */
 export function pinGit(
   root: string,
   o: {
     env?: NodeJS.ProcessEnv;
-    /** agents.git.signing_key's absolute path, or undefined (unsigned). */
     signingKey?: string;
     timeoutMs?: number;
   } = {},
@@ -870,9 +711,6 @@ export function pinGit(
     GIT_TERMINAL_PROMPT: "0",
     ...agentGitEnv(o.signingKey ? { signingKey: o.signingKey } : undefined),
   };
-  // Signing configured: ssh-keygen with the agents' key, whatever signer
-  // the person's own config names. Not configured: never sign (a person's
-  // commit.gpgsign would reach for their GPG key).
   const pre = o.signingKey
     ? ["-c", "gpg.ssh.program=ssh-keygen"]
     : ["-c", "commit.gpgsign=false"];
@@ -904,7 +742,6 @@ export function pinGit(
   return async (args, extra) => {
     if (args[0] !== "commit" && args[0] !== "commit-tree")
       return raw(args, extra);
-    // commit-tree signs only when told to (-S): with the key set, it is.
     const a =
       args[0] === "commit-tree" && o.signingKey
         ? ["commit-tree", "-S", ...args.slice(1)]
@@ -987,7 +824,6 @@ export function ghSignaturesRequired(
   };
 }
 
-/** The bell item for a pin step: its English text, its key and words, its link. */
 export interface PinBell {
   text: string;
   key: string;
@@ -995,11 +831,6 @@ export interface PinBell {
   link: string;
 }
 
-/**
- * #176: what the bell says for a pin step (one item, the newest replacing
- * it), or null for a step it doesn't announce. `t` is the product's title.
- * Issue 1189: a pin set to push that went to a pull request says why.
- */
 export function pinBellMessage(step: PinStep, t: string): PinBell | null {
   const v = step.version;
   const item = (
@@ -1011,7 +842,6 @@ export function pinBellMessage(step: PinStep, t: string): PinBell | null {
   switch (step.did) {
     case "pushed": {
       const sha = step.sha.slice(0, 12);
-      // Issue 1202: pushed, but the checkout is behind and couldn't catch up.
       if (step.why)
         return item(
           `${t} updated to ${v}: its pin is pushed (${sha}), but the checkout is behind and has local changes, so pull to get the pin`,

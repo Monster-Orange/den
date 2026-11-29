@@ -1,21 +1,3 @@
-/**
- * #80 (0.4.45): an agent's helpers are a badge you open, not rows that
- * jump in. Before, the agent in front showed its helpers as rows under it,
- * so the list moved each time one started or ended. Now:
- *
- *   1. Closed by default, the agent in front too; a reload starts closed.
- *   2. The badge is a toggle button (aria-expanded). Open, it shows the
- *      first agents.helpers_shown (default 3) running helpers, in start
- *      order, oldest first.
- *   3. More running: "Show all (M)" opens the Helpers list. A helper that
- *      starts later never moves the rows already shown.
- *   4. Open stays open across the list's refreshes.
- *   5. The dot doesn't pulse under reduced motion.
- *
- * The demo distribution with a session host in this process and a
- * scripted PTY. The helpers are Claude Code's files on disk, written here.
- * Needs Playwright's chromium; DEN_SKIP_BROWSER_TESTS=1 skips it.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -37,7 +19,6 @@ let sid = "";
 let sessionFrom = 0;
 let n = 0;
 
-/** The helpers' folder of agent "many". */
 const dir = () =>
   path.join(
     s.tmp,
@@ -49,7 +30,6 @@ const dir = () =>
     "subagents",
   );
 
-/** A running helper that started `secondsAgo` ago; its id. */
 function helper(secondsAgo: number): string {
   const id = `aef0c0ffee0000${String(100 + n++).padStart(3, "0")}`;
   fs.writeFileSync(
@@ -72,7 +52,6 @@ function helper(secondsAgo: number): string {
   return id;
 }
 
-/** Oldest first: the order an open badge shows them in. */
 const started: string[] = [];
 
 beforeAll(async () => {
@@ -106,9 +85,7 @@ beforeAll(async () => {
     resumeToken: TOKEN,
   });
   fs.mkdirSync(dir(), { recursive: true });
-  // Wait a moment so the helpers' times fall after the session's start.
   await new Promise((r) => setTimeout(r, 1200));
-  // Six running, written newest first; started holds them oldest first.
   for (let i = 0; i < 6; i++) started.unshift(helper(i * 0.1));
 }, 90_000);
 
@@ -132,12 +109,10 @@ async function open(width = 1280): Promise<Page> {
     });
   });
   const p = await ctx.newPage();
-  // "many" in front: before 0.4.45 its helpers showed as rows by now.
   await signInPage(p, s.stateDir, s.base, `/agents?open=${sid}&layout=focus`);
   await p.waitForSelector(`#agl .agr-hpb[data-agent="many"]`, {
     timeout: 20_000,
   });
-  // This version's release notes open once over a new browser: seen.
   await p.evaluate(() =>
     (window as unknown as { closeChangelog?: () => void }).closeChangelog?.(),
   );
@@ -179,7 +154,6 @@ describe("#80: helpers are a badge you open", () => {
     await p.waitForFunction(
       () => !(document.getElementById("hp-dlg") as HTMLDialogElement)?.open,
     );
-    // Pressed again: closed.
     await toggle(p).click();
     await p.waitForSelector('#agl .aghs[data-helpers-of="many"]', {
       state: "detached",
@@ -194,7 +168,6 @@ describe("#80: helpers are a badge you open", () => {
     await p.waitForSelector('#agl .aghs[data-helpers-of="many"] button.agh');
     const before = await rows(p);
     started.push(helper(0));
-    // The list's poll picks it up: the count changes in place.
     await p.waitForFunction(
       () =>
         /7 helpers/.test(

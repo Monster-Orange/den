@@ -1,12 +1,3 @@
-/**
- * Settings: a segmented control's pressed button moves the moment its
- * value saves, with no reload (0.4.13). "Agents tab layout" and "Open
- * file links in" saved, but the page merged only a fixed list of the
- * reply's keys, so the old button stayed pressed until a reload.
- *
- * The demo distribution (helpers/agents-page-server.ts). Needs
- * Playwright's chromium; DEN_SKIP_BROWSER_TESTS=1 skips it.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import type { Browser, Page } from "playwright";
 import { signInPage } from "./helpers/signed-in.js";
@@ -58,12 +49,11 @@ async function page(url: string): Promise<Page> {
       for (const k of ["den-changelog-seen", "acme-changelog-seen"])
         localStorage.setItem(k, v);
     } catch {
-      /* none */
+      /* empty */
     }
   }, latest);
   const p = await ctx.newPage();
   p.on("pageerror", (e) => errors.push(`${url}: ${e.message}`));
-  // Issue 819: an approved browser, landing on `url`.
   await signInPage(p, s!.stateDir, s!.base, url);
   return p;
 }

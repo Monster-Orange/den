@@ -1,11 +1,3 @@
-/**
- * Guard-behavior tests for make/security.mk. Scans send attack traffic, so
- * env=<name> must be stated on the command line ($(origin env) == "command
- * line"); the root Makefile's `env ?= local` default is rejected.
- *
- * Every invocation here either fails at the guard or is `make -n` (dry run
- * of make itself) — nothing ever executes npx, docker, or a scan.
- */
 
 import { describe, expect, it } from "@jest/globals";
 import { execFile } from "child_process";

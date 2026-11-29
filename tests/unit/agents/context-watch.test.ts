@@ -1,18 +1,3 @@
-/**
- * Issue 278: agents stuck compacting, and instruction files that eat the
- * context.
- *
- *   1. Compactions are read from the transcript's own compact_boundary
- *      records (followed, never the whole file at once); more than N
- *      automatic ones in M minutes is one episode: one ring, not one per
- *      compaction. Manual ones never count.
- *   2. The instruction files Claude Code loads for a folder are found by
- *      stat (never read) up to home, and measured against a share of the
- *      context (bytes / 4 tokens), naming the largest.
- *   3. With pause on, the episode holds deliveries until a person clears it.
- *
- * Temp dirs and invented names only; synthetic transcript lines.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -109,11 +94,9 @@ describe("issue 278 clause 1: compactions from the transcript", () => {
     mins.map((m) => ({ at: T0 + m * 60_000, auto: true }));
 
   it("more than N automatic ones in M minutes rings once per episode", () => {
-    // 3 in 10 minutes: not yet.
     let r = stepCompacting(null, autos([0, 1, 2]), "c1", T0 + 3 * 60_000, s);
     expect(r.ring).toBe(false);
     expect(r.state.active).toBe(false);
-    // The 4th: rings.
     r = stepCompacting(
       r.state,
       autos([0, 1, 2, 3]),
@@ -123,7 +106,6 @@ describe("issue 278 clause 1: compactions from the transcript", () => {
     );
     expect(r.ring).toBe(true);
     expect(r.state).toMatchObject({ active: true, count: 4 });
-    // The 5th, 6th: the same episode, no new ring.
     r = stepCompacting(
       r.state,
       autos([0, 1, 2, 3, 4]),
@@ -141,7 +123,6 @@ describe("issue 278 clause 1: compactions from the transcript", () => {
     );
     expect(r.ring).toBe(false);
     expect(r.state.count).toBe(6);
-    // Quiet for M minutes: over.
     r = stepCompacting(
       r.state,
       autos([0, 1, 2, 3, 4, 5]),
@@ -150,7 +131,6 @@ describe("issue 278 clause 1: compactions from the transcript", () => {
       s,
     );
     expect(r.state.active).toBe(false);
-    // A new loop later: a new episode, a new ring.
     const later = autos([0, 1, 2, 3, 4, 5, 40, 41, 42, 43]);
     r = stepCompacting(r.state, later, "c1", T0 + 43.5 * 60_000, s);
     expect(r.ring).toBe(true);
@@ -192,7 +172,6 @@ describe("issue 278 clause 3: optional pause", () => {
     expect(r.state.paused).toBe(true);
     const c = clearCompacting("c1", new Date(T0 + 61 * 60_000));
     expect(c.paused).toBeUndefined();
-    // What came before the clear never counts again.
     r = stepCompacting(c, list, "c1", T0 + 62 * 60_000, s);
     expect(r.ring).toBe(false);
     expect(r.state.paused).toBeUndefined();
@@ -213,7 +192,6 @@ describe("issue 278 clause 2: instruction files", () => {
     fs.writeFileSync(path.join(cwd, ".claude", "CLAUDE.md"), "c".repeat(30));
     fs.writeFileSync(path.join(repo, "AGENTS.md"), "d".repeat(840 * 1024));
     fs.writeFileSync(path.join(home, "CLAUDE.md"), "e".repeat(5));
-    // Not loaded at start: a folder below, and a file of another name.
     fs.mkdirSync(path.join(cwd, "src"));
     fs.writeFileSync(path.join(cwd, "src", "CLAUDE.md"), "f".repeat(999));
     fs.writeFileSync(path.join(cwd, "README.md"), "g".repeat(999));
@@ -302,7 +280,6 @@ describe("issue 278 clause 2: instruction files", () => {
     expect(c.largest?.path).toBe(path.join("~", ".claude", "CLAUDE.md"));
   });
 
-  // Issue 291 item 3: the user's file never shows as ../../../.claude/CLAUDE.md.
   it("with CLAUDE_CONFIG_DIR set elsewhere, ~/.claude/CLAUDE.md reached from the folder is still named from home", () => {
     const home = tmp();
     const cfg = tmp();
@@ -344,7 +321,6 @@ describe("issue 278 clause 2: instruction files", () => {
     fs.writeFileSync(path.join(real, ".claude", "CLAUDE.md"), "u".repeat(4000));
     const link = path.join(top, "home");
     fs.symlinkSync(real, link);
-    // The agent's folder as the OS spells it (the real path); HOME by the link.
     const cwd = path.join(real, "work", "north");
     fs.mkdirSync(cwd, { recursive: true });
     const files = instructionFiles(cwd, { HOME: link });

@@ -1,12 +1,3 @@
-/**
- * den#3: the pane bar says what an agent's subagents run on, and where
- * that came from, through GET /api/sessions (no mocked route): "subagents:
- * sonnet" with Den's default in its tip; a persona's inherit as "the
- * runtime's"; nothing for an agent whose record has none (a runtime that
- * takes no subagent model). The demo distribution with a session host in
- * this process (helpers/agents-page-server.ts). Needs Playwright's
- * chromium; DEN_SKIP_BROWSER_TESTS=1 skips it.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import type { Browser, Page } from "playwright";
 import { connectHost } from "../../../src/shared/sessions/client.js";
@@ -40,7 +31,6 @@ afterAll(async () => {
   });
 });
 
-/** A server with one running agent whose record has `subagents`. */
 async function withAgent(subagents?: { model?: string; from: string }) {
   const s = await startAgentsPageServer({});
   servers.push(s);
@@ -104,7 +94,6 @@ describe("an agent's subagent model, in its pane bar (den#3)", () => {
     await tag.waitFor({ timeout: 10_000 });
     expect(await tag.getAttribute("data-subagents")).toBe("inherit");
     expect((await tag.textContent())?.trim()).toBe("subagents: the runtime's");
-    // Said plainly: Den sets none, and why (the dev.0 gate's nit).
     expect(await tag.getAttribute("title")).toContain(
       "Den sets no model for its subagents: its persona's subagent_model is inherit",
     );

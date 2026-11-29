@@ -1,6 +1,4 @@
 /* eslint-env browser */
-// Live check for #339: `agents accounts list` and Settings › Agents show each vendor's sign-in accounts by
-// label and status, never a token or an email. Nothing is added, set, ordered or removed. Read only.
 import { readJson } from "./lib/read-json.mjs";
 export const issue = 339;
 export const clauses = [
@@ -15,7 +13,6 @@ export const timeoutMs = 90000;
 const EMAIL = /[^\s@]+@[^\s@]+\.[a-z]{2,}/i;
 const TOKENISH = /\b(sk-[A-Za-z0-9_-]{12,}|[A-Za-z0-9_-]{40,})\b/;
 
-// Read only (issue 845): reads `agents accounts list` and Settings › Agents' accounts.
 export const readOnly = true;
 
 export async function setup(ctx) {

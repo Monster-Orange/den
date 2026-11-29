@@ -1,10 +1,3 @@
-/**
- * D45: a stopped agent's details beyond its row (agentDetails, GET
- * .../agents/:id/details): what a person last asked it, by D39's turn
- * rules, and how its session ended (exit code, last line, redacted). A rig
- * (a scripted PTY, nothing runs); Claude Code's files under the rig's own
- * config dir, never this machine's. Invented names only.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -39,7 +32,6 @@ const answer = line({
   message: { role: "assistant", stop_reason: "end_turn", content: [] },
 });
 
-/** A started agent whose conversation's transcript is `body`. */
 async function started(r: Rig, body: string, id = "planner"): Promise<void> {
   expect(await agents(r, "start", "-w", "north", "--persona", id)).toBe(0);
   const sid = (record(r, id).session as { id: string }).id;

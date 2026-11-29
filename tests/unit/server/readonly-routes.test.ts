@@ -1,8 +1,3 @@
-/**
- * The read-only endpoints the MCP `stacks`, `edge_status` and `run_tests`
- * (security pre-flight) tools read: /api/stacks, /api/edge and
- * /api/security/plan. Every collaborator is injected; nothing runs docker.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as http from "http";
 import type { AddressInfo } from "net";
@@ -146,7 +141,7 @@ async function get(path: string, method = "GET") {
   try {
     json = JSON.parse(text);
   } catch {
-    /* not JSON */
+    /* empty */
   }
   return { status: res.status, json, text };
 }

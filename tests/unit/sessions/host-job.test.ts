@@ -1,9 +1,3 @@
-/**
- * D18: when `service install` set up the session host as a launchd job,
- * `<cli> sessions` waits for that job and never starts a host of its own
- * (which would run in the caller's launchd session: a desktop one ends at
- * logout). A stale job file (its plist gone) is ignored.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";

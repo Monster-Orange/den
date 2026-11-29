@@ -1,25 +1,3 @@
-/**
- * Where the session cookie lives, on a real server. Browsers share a
- * host's cookies across its ports, so a session cookie on localhost
- * reaches every other app the person opens on localhost. Once Den's own
- * named https address (web.url, through the edge) works, the session
- * lives only there:
- *
- *  - before it is known to work, the loopback sign-in works as before
- *    (an install with no working https address is never locked out);
- *  - on the named address: a `__Host-` cookie, host-only, Secure, Path=/;
- *  - then a loopback /auth or /signin sends the browser to the named
- *    address (a 303, no cookie, the one-time code unspent);
- *  - a loopback session cookie no longer counts: a write is 401
- *    signin_required, and GET /api/session hands it no CSRF token;
- *  - the CLI's bearer on loopback works; a plain read there stays open;
- *  - the shared test helper signs in on the named address.
- *
- * The edge is modelled with its headers (helpers/edge-proof.ts); the edge
- * config is tls none, so the server's own check of the address can't
- * reach it: what proves the address works is the edge's https request.
- * No code, cookie or token is printed.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import type { ChildProcess } from "child_process";
 import * as fs from "fs";
@@ -46,7 +24,6 @@ import { signedIn, type SignedIn } from "./helpers/signed-in.js";
 const ENGINE = path.resolve(__dirname, "../../..");
 const TSX = path.join(ENGINE, "node_modules", ".bin", "tsx");
 const NAMED = "den.acme.test";
-/** What the edge adds for a browser on this machine, over https. */
 const EDGE = {
   ...EDGE_PROOF,
   "x-forwarded-for": "127.0.0.1",
@@ -120,16 +97,8 @@ const codeOf = (r: Reply) => {
     return null;
   }
 };
-/**
- * Issue 819: once a person has signed in, a link opens the pairing screen
- * on the address. `q` opened there, approved from a person's browser on
- * the address, and claimed by its page's poll: that reply (its
- * Set-Cookie). The link's own reply when it showed no pairing screen.
- */
 const people = new Map<string, SignedIn>();
 async function signInThere(q: string): Promise<Reply> {
-  // Issue 819: a person signed in first (first run over), so the link
-  // opens the pairing screen for that person's browser to approve.
   let person = people.get(stateDir);
   if (!person) {
     person = await signedIn(stateDir, `http://localhost:${port}`, {
@@ -170,7 +139,6 @@ const flags = (line: string) =>
     .slice(1)
     .map((f) => f.trim().split("=")[0].toLowerCase())
     .sort();
-/** A write a signed-in page makes (its Origin and CSRF), on `host`. */
 const WRITE = {
   method: "POST",
   path: "/api/settings",
@@ -182,14 +150,9 @@ function write(file: string, content: string): void {
   fs.writeFileSync(file, content);
 }
 
-/** The loopback session made before the named address was known to work. */
 let loopCookie = "";
 let loopCsrf = "";
 
-/**
- * A fresh server on a fresh install. `lan`: a plain-http LAN bind, so this
- * machine's LAN name reaches it too (and every edge request is beyond).
- */
 async function boot(lan: boolean): Promise<void> {
   tmp = fs.realpathSync(
     fs.mkdtempSync(path.join(os.tmpdir(), "den-session-host-")),
@@ -206,7 +169,6 @@ async function boot(lan: boolean): Promise<void> {
       "  org: acme",
       "  domain: acme.test",
       "  tls: none",
-      // Issue 796: an agent's token from this test process.
       "agents:",
       "  token_binding: false",
       "",
@@ -292,7 +254,6 @@ describe("before the named address is known to work (no lockout)", () => {
 
 describe("issue 1299: a held sessions lock never stalls the server", () => {
   it("a sign-in waits for the lock, while another request answers at once", async () => {
-    // Another live process (this test) holds the lock.
     const lock = path.join(stateDir, "web-sessions.lock");
     fs.writeFileSync(lock, `${process.pid}\n`, { mode: 0o600 });
     try {
@@ -312,8 +273,6 @@ describe("issue 1299: a held sessions lock never stalls the server", () => {
       });
       expect(other.status).toBeGreaterThan(0);
       expect(Date.now() - t0).toBeLessThan(100);
-      // The sign-in is still waiting; the holder lets go and it goes on
-      // (what it answers then is this file's sign-in rules, never a 503).
       expect(answeredAt).toBe(0);
       const letGo = Date.now();
       fs.unlinkSync(lock);
@@ -328,7 +287,6 @@ describe("issue 1299: a held sessions lock never stalls the server", () => {
 
 describe("on the named https address", () => {
   it("the sign-in sets a __Host- cookie: host-only, Secure, Path=/", async () => {
-    // Issue 819: the link's device, approved, then its page's poll.
     const r = await signInThere(`/auth?c=${encodeURIComponent(code())}`);
     expect(r.status).toBe(200);
     const line = sessionLine(r);
@@ -366,14 +324,11 @@ describe("once it works: no session on a loopback name", () => {
     const c = code();
     const q = `/auth?c=${encodeURIComponent(c)}&next=${encodeURIComponent("/settings")}`;
     const r = await call("GET", q, { ...local(), ...nav });
-    // Compared, never shown: the location carries the one-time code.
     expect([
       r.status,
       String(r.headers.location) === `https://${NAMED}${q}`,
       sessionLine(r),
     ]).toEqual([303, true, ""]);
-    // The same link, on the named address: it signs in there (issue 819:
-    // its device approved).
     const there = await signInThere(q);
     expect(there.status).toBe(200);
     expect(sessionLine(there).startsWith("__Host-")).toBe(true);
@@ -436,7 +391,6 @@ describe("once it works: no session on a loopback name", () => {
 });
 
 describe("once it works: an agent's read-only view stays on loopback", () => {
-  /** An agent's token, bound to a session that runs, as Den's start does. */
   const agentToken = () => {
     const dir = sessionPaths(stateDir).dir;
     fs.mkdirSync(dir, { recursive: true });
@@ -476,7 +430,6 @@ describe("once it works: an agent's read-only view stays on loopback", () => {
       view?: { readOnly?: boolean };
     };
     expect(body.view?.readOnly).toBe(true);
-    // Signed out again: the install holds only the sessions the rest make.
     const out = await call(
       "POST",
       "/api/session/logout",
@@ -516,8 +469,6 @@ describe("once it works: a session made on loopback counts nowhere", () => {
     expect(hosts.filter((h) => h === NAMED).length).toBeGreaterThan(0);
   });
 
-  // A local app holding the copied loopback cookie sends it to Den's port
-  // with the named Host and X-Forwarded-Proto, with and without the proof.
   const value = () => loopCookie.slice(loopCookie.indexOf("=") + 1);
   for (const [what, extra] of [
     ["no proof", {}],
@@ -567,7 +518,6 @@ describe("once it works: a session made on loopback counts nowhere", () => {
       },
       '{"code":"ABCD-EFGH"}',
     );
-    // Compared, never shown: the location carries the one-time code.
     expect([
       r.status,
       String(r.headers.location) === `https://${NAMED}${q}`,
@@ -621,7 +571,6 @@ describe('once it works: "This is my computer" (/attest), with no loop', () => {
     });
     expect(back.status).toBe(303);
     expect(loc(back).startsWith(`${RET}#den-attest=a1.`)).toBe(true);
-    // The hop works once.
     const again = await call("GET", hop.pathname + hop.search, {
       ...local(),
       ...nav,
@@ -631,13 +580,10 @@ describe('once it works: "This is my computer" (/attest), with no loop', () => {
 });
 
 describe("once it works: sessions count only when minted on the proven address", () => {
-  // The address's name on Den's own port: plain http, no edge proof.
   const plainNamed = () => ({ host: `${NAMED}:${port}` });
   let plain = "";
   let plainCsrf = "";
   beforeAll(() => {
-    // A record not minted over the address (sign-in there now goes to the
-    // address, so one is made as before 0.4.72 would have made it).
     const made = new WebSessionStore({
       stateDir: () => stateDir,
       secret: () => readWebSecret(stateDir),
@@ -711,12 +657,10 @@ describe("once it works: sessions count only when minted on the proven address",
 });
 
 describe("once it works: sign-in on every other name goes to the address", () => {
-  // Its own server, bound to the LAN too, its address proven by the edge.
   beforeAll(async () => {
     await stopServer(server);
     fs.rmSync(tmp, { recursive: true, force: true });
     await boot(true);
-    // A sign-in page through the edge, with its proof: the address is proven.
     const p = await call("GET", "/signin", { ...named(), ...nav });
     expect(p.status).not.toBe(303);
   }, 60_000);
@@ -756,8 +700,6 @@ describe("once it works: sign-in on every other name goes to the address", () =>
           sessionLine(r) === "",
         ]).toEqual([303, true, true]);
       }
-      // The code still works on the address: nothing was spent (issue
-      // 819: its device approved there).
       const there = await signInThere(`/auth?c=${encodeURIComponent(c)}`);
       expect(sessionLine(there).startsWith("__Host-")).toBe(true);
     });

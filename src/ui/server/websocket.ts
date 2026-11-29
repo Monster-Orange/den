@@ -1,24 +1,3 @@
-/**
- * A small WebSocket server side (RFC 6455), for the one route that needs
- * one: a session's terminal io (`/api/sessions/<id>/io`, AG-4a-term). Den
- * has no `ws` dependency and needs very little of one: a handshake on the
- * http server's `upgrade` event, then masked client frames in and unmasked
- * frames out. Nothing here knows about sessions or credentials: the
- * request checks (request-guard.ts) ran before acceptWebSocket is called.
- *
- * What it takes, and what it refuses:
- *  - version 13 only; a key that is 16 bytes of base64;
- *  - text, binary, continuation (a fragmented message is reassembled),
- *    ping (answered with pong), pong, close (answered, then the socket
- *    ends);
- *  - a client frame that isn't masked: close 1002; a control frame over
- *    125 bytes or fragmented: 1002; a reserved bit or opcode: 1002;
- *  - a message over `maxMessageBytes` (default 1 MiB): 1009;
- *  - a peer that stops reading (more than `maxBacklogBytes` queued): the
- *    socket is destroyed, as the session host drops a slow client.
- * A ping goes out every `pingMs` (default 30 s); a peer that hasn't answered
- * the last one by the next is gone: it closes as going away, then is dropped.
- */
 import { createHash } from "crypto";
 import { EventEmitter } from "events";
 import type * as http from "http";
@@ -35,14 +14,12 @@ export const WS_CLOSE = {
   internal: 1011,
 } as const;
 
-/** The Sec-WebSocket-Accept value for a client's key. */
 export function acceptKey(key: string): string {
   return createHash("sha1")
     .update(key + GUID)
     .digest("base64");
 }
 
-/** The subprotocols a client offered (Sec-WebSocket-Protocol), in order. */
 export function offeredProtocols(req: http.IncomingMessage): string[] {
   const raw = req.headers["sec-websocket-protocol"];
   const v = Array.isArray(raw) ? raw.join(",") : (raw ?? "");
@@ -52,7 +29,6 @@ export function offeredProtocols(req: http.IncomingMessage): string[] {
     .filter(Boolean);
 }
 
-/** Why an upgrade request is not a WebSocket handshake Den takes, or null. */
 export function handshakeRefusal(req: http.IncomingMessage): string | null {
   if ((req.method ?? "GET").toUpperCase() !== "GET")
     return "a WebSocket handshake is a GET";
@@ -67,18 +43,12 @@ export function handshakeRefusal(req: http.IncomingMessage): string | null {
 }
 
 export interface WebSocketOptions {
-  /** The subprotocol to answer with (it must be one the client offered). */
   protocol?: string;
   maxMessageBytes?: number;
   maxBacklogBytes?: number;
-  /** 0: never ping. */
   pingMs?: number;
 }
 
-/**
- * One accepted connection. Events: `message` (data: Buffer, binary:
- * boolean), `close` (code: number, reason: string), once, whoever closed.
- */
 export class WsConnection extends EventEmitter {
   private buf: Buffer = Buffer.alloc(0);
   private parts: Buffer[] = [];
@@ -119,7 +89,6 @@ export class WsConnection extends EventEmitter {
     if (head.length) this.onData(head);
   }
 
-  /** Whether frames can still be sent. */
   get open(): boolean {
     return !this.closing && !this.closed;
   }
@@ -130,7 +99,6 @@ export class WsConnection extends EventEmitter {
     else this.frame(0x2, data);
   }
 
-  /** Start the closing handshake; the socket ends once the peer answers. */
   close(code: number = WS_CLOSE.normal, reason = ""): void {
     if (this.closing || this.closed) return;
     this.closing = true;
@@ -139,13 +107,11 @@ export class WsConnection extends EventEmitter {
     body.writeUInt16BE(code, 0);
     r.copy(body, 2);
     this.frame(0x8, body);
-    // A peer that never answers the close is let go of anyway.
     const t = setTimeout(() => this.socket.destroy(), 2000);
     t.unref();
     this.finish(code, reason);
   }
 
-  /** Drop the connection without a closing handshake. */
   terminate(): void {
     this.socket.destroy();
     this.finish(1006, "");
@@ -222,7 +188,6 @@ export class WsConnection extends EventEmitter {
     }
   }
 
-  /** One frame; false once the connection is done with. */
   private handle(fin: boolean, opcode: number, payload: Buffer): boolean {
     switch (opcode) {
       case 0x8: {
@@ -281,10 +246,6 @@ export class WsConnection extends EventEmitter {
   }
 }
 
-/**
- * Answer the handshake (101) and return the connection. The caller checked
- * handshakeRefusal and the request checks first.
- */
 export function acceptWebSocket(
   req: http.IncomingMessage,
   socket: Duplex,
@@ -307,7 +268,6 @@ export function acceptWebSocket(
   return new WsConnection(socket, head, o);
 }
 
-/** An http answer on an upgrade's raw socket (a refusal), then the end. */
 export function refuseUpgrade(
   socket: Duplex,
   status: number,

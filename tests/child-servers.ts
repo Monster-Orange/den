@@ -1,15 +1,3 @@
-/**
- * Start and stop a test's child server so it never outlives the run.
- *
- * - `spawnServer` starts it as the leader of its own process group
- *   (`detached`), so a wrapper (the `tsx` CLI) and the server under it are
- *   stopped together, and records the group (tests/child-reaper.mjs).
- * - `stopServer` SIGTERMs the group, waits, then SIGKILLs whatever is left
- *   of it, and drops the record.
- * - A test process that ends without its afterAll (a timeout, a failure,
- *   --forceExit, a kill) leaves the record behind: the run's global teardown
- *   stops the group, or the next run's global setup does.
- */
 import { spawn, type ChildProcess, type SpawnOptions } from "child_process";
 import * as fs from "fs";
 import * as http from "http";
@@ -30,16 +18,10 @@ function killGroup(pgid: number, signal: NodeJS.Signals): void {
   try {
     process.kill(-pgid, signal);
   } catch {
-    /* the group is gone */
+    /* empty */
   }
 }
 
-/**
- * What a test's server asks of gh and sudo on its own (`gh auth status`,
- * `gh api user`, `sudo -n true`): not signed in, and a password needed.
- * A test that needs other answers puts its own fakes first on PATH, or
- * names its own DEN_SYSTEM_SUDO.
- */
 const SERVER_FAKES: Record<string, string> = {
   gh: "#!/bin/sh\n# A test server's gh (child-servers.ts): not signed in.\nexit 1\n",
   sudo: "#!/bin/sh\n# A test server's sudo (child-servers.ts): a password is needed.\nexit 1\n",
@@ -57,17 +39,6 @@ function serverFakesDir(): string | null {
   return fakes;
 }
 
-/**
- * Issue 163: the env a test's server is started with: `env`, with
- *
- * - gh and sudo answered by inert fakes (not signed in, a password needed)
- *   wherever its PATH would find this machine's (CI's Linux runners have
- *   both), and DEN_SYSTEM_SUDO the fake sudo unless the env names one;
- * - its PATH keeping the real-CLI sentinel (tests/sentinel.ts) after the
- *   test's own temp fake folders and before everything else, so no server
- *   a test starts can run this machine's claude, op, doppler, security,
- *   launchctl, sudo, mkcert or gh, even when a helper sets its own PATH.
- */
 export function serverEnv(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
   const fakes = serverFakesDir();
   if (!fakes) return env;
@@ -87,19 +58,12 @@ export function serverEnv(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
   }
   out.PATH = withSentinel(out.PATH);
   if (out.PATH === undefined) delete out.PATH;
-  // The sentinel's sudo (the default every test env carries) is for a test
-  // that reaches sudo itself; a server asking on its own gets the fake.
   const sentinelSudo = path.join(sentinelDir()!, "sudo");
   if (!out.DEN_SYSTEM_SUDO || out.DEN_SYSTEM_SUDO === sentinelSudo)
     out.DEN_SYSTEM_SUDO = path.join(fakes, "sudo");
   return out;
 }
 
-/**
- * `spawn(cmd, args, opts)` in a process group of its own, recorded. `marker`
- * (default: the last argument, the entry script) is what the reaper checks
- * the group still runs before it signals it.
- */
 export function spawnServer(
   cmd: string,
   args: string[],
@@ -125,7 +89,6 @@ export function spawnServer(
   return child;
 }
 
-/** Whether the group led by `pgid` still has a process in it. */
 export function groupAlive(pgid: number): boolean {
   try {
     process.kill(-pgid, 0);
@@ -135,10 +98,6 @@ export function groupAlive(pgid: number): boolean {
   }
 }
 
-/**
- * SIGTERM `child`'s group; after `graceMs` without the group ending,
- * SIGKILL it. Resolves once the group is gone (or after the SIGKILL).
- */
 export async function stopServer(
   child: ChildProcess | undefined,
   graceMs = 5_000,
@@ -219,17 +178,15 @@ async function stopSessionHost(
   }
 }
 
-/** Drop `child`'s record (its group was stopped some other way). */
 export function forgetServer(child: ChildProcess | undefined): void {
   if (!child?.pid) return;
   try {
     fs.unlinkSync(recordOf(child.pid));
   } catch {
-    /* not recorded */
+    /* empty */
   }
 }
 
-/** A port nothing listened on a moment ago (it may be taken again). */
 export function freePort(): Promise<number> {
   return new Promise((resolve, reject) => {
     const s = net.createServer();
@@ -241,7 +198,6 @@ export function freePort(): Promise<number> {
   });
 }
 
-/** GET /api/server-info on `port`: its status and JSON, or null. */
 function serverInfo(
   port: number,
 ): Promise<{ code: number; body: Record<string, unknown> | null } | null> {
@@ -257,7 +213,7 @@ function serverInfo(
           try {
             body = JSON.parse(text) as Record<string, unknown>;
           } catch {
-            /* not JSON */
+            /* empty */
           }
           resolve({ code: res.statusCode ?? 0, body });
         });
@@ -279,30 +235,9 @@ const real = (p: string): string => {
 export interface StartedServer {
   server: ChildProcess;
   port: number;
-  /** Everything it printed so far. */
   out: () => string;
 }
 
-/**
- * Start a Den web server for a test on a free port and wait until it is up.
- *
- * A port found free can be taken by another test's server before this one
- * binds it, and then /api/server-info answers 200 from that other server:
- * the test talks to the wrong one (its web.secret is missing, its state is
- * someone else's). So "up" means /api/server-info names `root` (the test's
- * distribution root) as its own. A port someone else took, or a server
- * that exits before it is up, is tried again on another port.
- *
- * `opts.env` gets PORT; `root` defaults to opts.env.DEN_ROOT, then opts.cwd.
- */
-/**
- * A server's own gate folder. tests/setup.ts gives each Jest worker one
- * DEN_GATE_DIR; a server that inherits it sees every slot the worker's other
- * tests left there, and (issue 993) shows one past its estimate as a row in
- * its bell. So a server whose env still names the worker's folder gets a
- * fresh empty one, removed when it exits; a folder the test set itself is
- * kept.
- */
 export function serverGateEnv(
   env: NodeJS.ProcessEnv,
   shared: string | undefined = process.env.DEN_GATE_DIR,
@@ -342,7 +277,6 @@ export async function startDenServer(
     root?: string;
     timeoutMs?: number;
     tries?: number;
-    /** How a port is picked (tests of this helper). */
     pickPort?: () => Promise<number>;
     logFile?: string;
     edgeSettled?: boolean;
@@ -371,7 +305,6 @@ export async function startDenServer(
     server.stderr?.on("data", (d: Buffer) => (piped += d.toString()));
     server.once("exit", (code, signal) => {
       exited = true;
-      // den#143: say how it ended, so a flake names its cause.
       how = signal ? ` (signal ${signal})` : ` (exit code ${code})`;
     });
     const waitMs = o.timeoutMs ?? 20_000;
@@ -388,8 +321,6 @@ export async function startDenServer(
             await new Promise((r) => setTimeout(r, 200));
             continue;
           }
-          // Issue 991: this run's own Den answers here, so a box run's
-          // "host:*" may reach it.
           boxOwnPort(port);
           return { server, port, out };
         }
@@ -398,8 +329,6 @@ export async function startDenServer(
       }
       await new Promise((r) => setTimeout(r, 200));
     }
-    // Read before the stop: our own stop ends it too (exit 143), and a
-    // server that never answered must not read as one that exited.
     const ended = exited;
     await stopServer(server);
     const said = out();
@@ -415,9 +344,6 @@ export async function startDenServer(
             ? `its edge start never settled within ${waitMs / 1000} s`
             : `it never answered within ${waitMs / 1000} s`
     }\n${shown}`;
-    // A server that exits for its own reasons, or never answers, fails now;
-    // only a port someone else holds is worth another try.
-    // Den says it in words ("Port N is already in use."), not EADDRINUSE.
     const portTaken = foreign || /EADDRINUSE|is already in use/.test(said);
     if (!portTaken) break;
   }

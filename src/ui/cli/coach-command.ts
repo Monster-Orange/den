@@ -1,16 +1,3 @@
-/**
- * `<cli> coach` (issue 52, TUNE-1): the Coach's read-only run, by hand.
- *
- *   run [--json]    read this Den's own agents' conversations in the window
- *                   (agents.coach.window_days, default 7), save the report
- *                   (<state dir>/coach/latest.json and coach/runs/), and
- *                   print it
- *   show [--json]   print the last saved report
- *
- * Off by default: `run` refuses until agents.coach.enabled is true. It
- * reads files on this machine, keeps counts only, calls no model and sends
- * nothing anywhere.
- */
 import type { AgentRecord } from "../../shared/agents/records.js";
 import type { CoachReport } from "../../shared/coach/breakdown.js";
 import {
@@ -61,7 +48,6 @@ const DAY_FMT = new Intl.DateTimeFormat("en-US", {
   day: "numeric",
 });
 
-/** The report in short lines, for a person. */
 export function renderCoachReport(
   r: CoachReport,
   open: readonly CoachFinding[] = r.findings ?? [],

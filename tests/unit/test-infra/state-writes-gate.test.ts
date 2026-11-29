@@ -1,9 +1,3 @@
-/**
- * Issue 786 clause 2: a check fails on any new plain fs.writeFileSync under
- * src/ that doesn't go through atomic-write (scripts/state-writes-gate.mjs).
- * The allow-list names a reason per entry. The script is plain Node, so each
- * run is a child Node over a temp tree; the last case runs it on this repo.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
 import * as fs from "fs";
@@ -19,7 +13,6 @@ afterEach(() => {
     fs.rmSync(d, { recursive: true, force: true });
 });
 
-/** A temp repo with these files (path → text) and this allow-list. */
 function tree(files: Record<string, string>, allow: unknown = {}): string {
   const d = fs.mkdtempSync(path.join(os.tmpdir(), "den-state-writes-"));
   tmps.push(d);

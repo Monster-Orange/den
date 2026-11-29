@@ -1,30 +1,9 @@
-/**
- * Issue 208: the plan (VERIFY-SPEC sections 5 to 7): exactly what a run
- * would do on one environment, in order, before anything starts. The
- * same plan answers the page, the CLI, an agent and the person's Allow.
- *
- * Scope:
- *   changed (the default)  smoke, plus the modules whose `watch` paths
- *                          changed since their latest result here (no
- *                          `watch`: any change in the repo), plus every
- *                          module of the layers that depend on theirs.
- *                          Nothing changed anywhere: nothing to run, not
- *                          even smoke ("nothing ran", exit 3)
- *   all                    every module of the project, by choice only
- *   chosen modules         exactly those (what a person allowed)
- *
- * Order: scans of the code first (they never touch the environment), then
- * by kind (smoke, integration, synthetic, security, performance), a layer
- * after the layers it depends on. A module that can't run here says why
- * before anything starts. Pure: the caller hands in what changed.
- */
 import type { ChangeState } from "./changes.js";
 import { VERIFY_KINDS, type VerifyMark, type VerifyModule } from "./config.js";
 
 export type VerifyScope = "changed" | "all";
 export const VERIFY_SCOPES: readonly VerifyScope[] = ["changed", "all"];
 
-/** Why a module is in the plan. */
 export type PlanWhy =
   | "smoke"
   | "changed"
@@ -33,15 +12,9 @@ export type PlanWhy =
   | "chosen"
   | "all";
 
-/**
- * Why it can't run here: not listed for this environment; production
- * (its opt-in comes later; scans of the code are fine); an adapter Den
- * doesn't run yet; built-in smoke with no health URL here.
- */
 export type CantReason =
   | "environment"
   | "production"
-  /** Issue 214: a scheduled production run takes only checks Den keeps read-only. */
   | "production-declared"
   | "adapter-later"
   | "no-health-url";
@@ -57,23 +30,16 @@ export interface CantRunModule extends PlanModule {
 export interface VerifyPlan {
   project: string;
   env: string;
-  /** Any environment but local: a run waits for a person's Allow. */
   shared: boolean;
   allow: "needed" | "none";
   scope: VerifyScope;
-  /** The module ids asked for, when it was a choice of modules. */
   chosen?: string[];
-  /** What runs, in order. */
   modules: PlanModule[];
   cantRun: CantRunModule[];
-  /** Each layer and the layers it depends on (a run blocks by them). */
   layers: Record<string, string[]>;
   nothingToRun: boolean;
-  /** Issue 214: production, under the read-only method rule. */
   readOnly: boolean;
-  /** Issue 214: how the run started; by hand when absent. */
   trigger?: "schedule";
-  /** Why nothing runs: nothing changed, none declared, none can run here. */
   reason?: "unchanged" | "none-declared" | "none-here";
 }
 
@@ -81,17 +47,13 @@ export interface PlanInput {
   project: string;
   env: string;
   scope?: VerifyScope;
-  /** Module ids (repo:layer/name) or names (layer/name): exactly these. */
   chosen?: string[];
   modules: readonly VerifyModule[];
   layers: Record<string, string[]>;
-  /** By module id; a module not listed counts as never checked. */
   changes: Record<string, ChangeState>;
-  /** Issue 214: a schedule's run. */
   trigger?: "schedule";
 }
 
-/** Den runs these itself today: a command, and built-in smoke. */
 const RUNS_NOW = new Set(["cmd", "smoke"]);
 
 export const PRODUCTION = "production";
@@ -105,9 +67,6 @@ function cantReason(
     return "environment";
   if (env === PRODUCTION) {
     if (trigger === "schedule") {
-      // Issue 214: on a schedule, production takes built-in smoke (GET and
-      // HEAD, through the guard) and built-in code scans; any command, and
-      // anything else Den can't see inside, is left out.
       if (m.cmd !== undefined) return "production-declared";
       if (
         m.mark !== "reads-code-only" &&
@@ -122,7 +81,6 @@ function cantReason(
   return null;
 }
 
-/** Layers in an order where each comes after those it depends on. */
 function layerOrder(layers: Record<string, string[]>): Map<string, number> {
   const order = new Map<string, number>();
   const visit = (l: string, on: Set<string>) => {
@@ -135,7 +93,6 @@ function layerOrder(layers: Record<string, string[]>): Map<string, number> {
   return order;
 }
 
-/** The layers that depend on `l`, directly or through others. */
 function dependents(layers: Record<string, string[]>, l: string): string[] {
   const out = new Set<string>();
   const walk = (x: string) => {
@@ -190,7 +147,6 @@ export function planVerify(input: PlanInput): VerifyPlan {
       picked = [];
       if (all.length) reason = "unchanged";
     } else {
-      // The layers of what changed (smoke aside), and those depending on them.
       const affected = new Set<string>();
       for (const m of touched)
         if (m.kind !== "smoke")
@@ -239,7 +195,6 @@ export function planVerify(input: PlanInput): VerifyPlan {
   };
 }
 
-/** A mark as the Allow says it in English. */
 export const MARK_WORDS: Readonly<Record<VerifyMark, string>> = {
   enforced: "enforced",
   "declared-read-only": "declared read-only",

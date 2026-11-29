@@ -1,15 +1,3 @@
-/**
- * doctor's owner check (D17): who can connect their GitHub account to this
- * instance from the browser.
- *
- *  - An owner is linked: ok, naming it.
- *  - No owner, but web.owner_github or web.allowed_github_org says who may
- *    claim it: ok, naming them.
- *  - Neither, and the edge is reachable from other machines: ✗ (a fail):
- *    nobody can get in from a browser there, and the page can only name
- *    the settings.
- *  - Neither, edge not reachable beyond this machine: a warning.
- */
 import { readWebOwner } from "../../shared/web/web-owner.js";
 import {
   readWebAuthConfig,
@@ -26,17 +14,11 @@ import { ghLogin, ghNotSignedInHint } from "../../shared/owner-github.js";
 export interface OwnerCheckDeps {
   owner?: () => { login: string } | null;
   web?: () => WebAuthConfig;
-  /** Why the edge is reachable beyond this machine, or null. */
   exposed?: () => Promise<string | null>;
   configFile?: string;
-  /** The login gh is signed in as here, or null (default: ask gh). */
   ghLogin?: () => string | null;
 }
 
-/**
- * What to do when web.owner_github isn't set: gh is signed in but nothing
- * recorded it yet (a restart does), or gh isn't signed in.
- */
 export function ownerGithubHint(login: string | null, cli: string): string {
   return login
     ? `gh is signed in as @${login}: run \`${cli} web restart\` to record it as this Den's owner (web.owner_github), then connect your GitHub account from any browser.`
@@ -54,7 +36,7 @@ async function defaultExposed(): Promise<string | null> {
       cfg.ports ? edgeNames(cfg.org).container : null,
     );
   } catch {
-    return null; // no edge
+    return null;
   }
 }
 
@@ -87,8 +69,6 @@ export async function ownerCheck(
         ]
       : []),
   ];
-  // D17: owner_github carries most people (org memberships are usually
-  // private); without it, say how to get it.
   const ghHint = web.ownerGithub
     ? {}
     : { ask: ownerGithubHint((deps.ghLogin ?? ghLogin)(), product().cli) };
@@ -100,8 +80,6 @@ export async function ownerCheck(
       ...ghHint,
     };
   const exposed = await (deps.exposed ?? defaultExposed)();
-  // Only this machine reaches it: a note, not a warning (every fresh
-  // install starts this way, D12).
   return {
     id: "web:owner",
     status: exposed ? "fail" : "ok",
@@ -114,7 +92,6 @@ export async function ownerCheck(
   };
 }
 
-/** The check as doctor prints it. */
 export function ownerLine(c: OnboardCheck): string {
   const mark =
     c.status === "fail" ? "✗" : c.status === "warn" ? "⚠" : c.ask ? "ℹ" : "✓";

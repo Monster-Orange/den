@@ -1,46 +1,3 @@
-/**
- * The Agents tab's routes (AG-4a-term, AG spec §5d):
- *
- *   GET /api/sessions            every session and agent in the active
- *                                workspaces (read-only class)
- *   WS  /api/sessions/<id>/io    a session's terminal (shell-grade)
- *   POST /api/sessions/<id>/uploads?name=<file>
- *                                AG-DROP: a file dropped or pasted onto
- *                                its terminal (shell-grade, the same
- *                                principal and checks as the io route).
- *                                The body is the file's bytes; the answer
- *                                is { ok, path }, the absolute path the
- *                                page types at the cursor. Past
- *                                agents.uploads.max_bytes: 413, naming it.
- *
- * The list joins the session host's sessions to the agent records, as
- * `<cli> agents list` does (agent-ops.ts agentRows), and adds the plain
- * sessions (`sessions start`), labelled kind "session". An agent whose
- * actor token `web logout --all` revoked is marked (tokenRevoked). The
- * agent with one of Den's held writes waiting for the person (ON-3,
- * approval-routes.ts) is `waiting` (AG-6a); a runtime's own permission
- * prompts are not seen here yet. Asking never starts a session host.
- *
- * The io route bridges one WebSocket to one attachment on the session host
- * (its own connection to the host, so a browser and the CLI, or two
- * browsers, attach at once and each gets every byte):
- *   - on attach, the scrollback replay, then live output: binary frames;
- *   - a text frame `{"type":"session",…}` first (what is attached), and
- *     `{"type":"exit","exitCode":n}` when the session ends;
- *   - `{"type":"size","cols":c,"rows":r}`: the PTY's size, on attach and
- *     each time any viewer resizes it. The last active browser view sets it
- *     (term-size-lead.ts); another's resize is answered with `"lead":false`;
- *   - in: binary frames are input; a text frame is JSON control:
- *     `{"type":"resize","cols":c,"rows":r[,"claim":true]}` or `{"type":"input","data":s}`.
- * Closing the socket detaches. Nothing here ever signals a session: leaving
- * the tab never kills it.
- *
- * The request checks ran before (index.ts, request-guard.ts): Host, Origin
- * on the upgrade, CSRF (the `den.csrf.<token>` subprotocol: a browser's
- * WebSocket can't send a header), a signed-in session beyond loopback, and
- * an agent token's own session only. The attach and the detach are audited
- * with the actor from the credential.
- */
 import { denToolsOld } from "../../shared/agents/den-tools-version.js";
 import { apiOnlyNames } from "../../shared/agents/api-only.js";
 import { SizeLead } from "./term-size-lead.js";
@@ -172,37 +129,18 @@ function skillPacksOf(v: unknown): { skillPacks?: "off" | "on" | string[] } {
 
 export interface SessionRouteDeps {
   stateDir?: () => string;
-  /** The distribution's name: the `<dist>` of a session name. */
   dist?: () => string;
-  /** A client of the running host, or null (never starts one). */
   connectExisting?: () => Promise<HostClient | null>;
   activeWorkspaces?: () => string[];
-  /** Whether workspaces.yml names `ws` (active or not). */
   workspaceExists?: (ws: string) => boolean;
   pty?: () => PtyLoad;
-  /** The agent ids with an approval waiting for the person (AG-6a, ON-3). */
   waitingAgents?: () => ReadonlySet<string>;
-  /**
-   * NT-3b: why each waiting agent waits: "approval" (a held Allow),
-   * "permission", "input" or "asked" (its hooks, ask_human).
-   */
   waitingWhy?: () => ReadonlyMap<string, string>;
   activity?: () => ReadonlyMap<string, "working" | "idle">;
-  /** The person typed into session `id` (its pane): its agent's wait ends. */
   typed?: (id: string) => void;
-  /**
-   * Issue 1311: how many messages wait for agent `agent` while its
-   * person's unsent draft is on its input line (its terminal says so).
-   */
   draftWaiting?: (agent: string) => number;
-  /** D28: each agent's effective rotation settings (one resolver per list). */
   rotationPolicy?: () => (rec: AgentRecord) => RotationPolicy | undefined;
-  /** D59: whether each agent resumes on its own after a restart. */
   restartResume?: () => (rec: AgentRecord) => boolean;
-  /**
-   * MODE-3 (0.4.48): a running agent's mode (`want`) and the mode its
-   * process runs in (`running`), one resolver per list.
-   */
   modeOf?: () => (
     rec: AgentRecord,
     pid?: number,
@@ -215,30 +153,22 @@ export interface SessionRouteDeps {
         followed?: string;
       }
     | undefined;
-  /** D32: agents.helpers (default: the agents config's, else its defaults). */
   helperSettings?: () => HelperSettings | undefined;
   helperRows?: HelperRows | null;
   rowHelpers?: typeof rowHelpers;
-  /** 0.4.45: agents.exited_shell_minutes (0: an exited shell stays). */
   exitedShellMinutes?: () => number;
-  /** D44: the Hub server URL an agent would get now (null: none). */
   hubNow?: () => Promise<string | null>;
-  /** AG-DROP: agents.uploads (default: the agents config's). */
   uploadSettings?: () => UploadSettings;
-  /** sessions.close_grace_seconds: Close's wait between HUP and KILL. */
   closeGrace?: () => number;
   sizeClaimGraceMs?: () => number;
   sizeLeaveGraceMs?: () => number;
   ioPingMs?: () => number;
-  /** D65 v2: workspace `ws`'s repo names (null: it can't be read). */
   repoNames?: (ws: string) => ReadonlySet<string> | null;
   now?: () => Date;
-  /** den#156: the Agents list's waits, in seconds (user.yml agents_list). */
   listWaits?: () => ListWaits;
   agentStates?: () => AgentStateDeps;
 }
 
-/** den#156: how long a list waits for the host, and the page for a list. */
 interface ListWaits {
   host_timeout_seconds: number;
   refresh_timeout_seconds: number;
@@ -274,7 +204,6 @@ interface Resolved {
   listWaits: () => ListWaits;
 }
 
-/** A workspace name as `?ws=` may give it. */
 const WS_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
 
 function resolve(d: SessionRouteDeps = {}): Resolved {
@@ -288,7 +217,6 @@ function resolve(d: SessionRouteDeps = {}): Resolved {
         try {
           return agentsListWaits();
         } catch {
-          // A wrong value in user.yml: Settings says so; the defaults hold.
           return { host_timeout_seconds: 10, refresh_timeout_seconds: 15 };
         }
       }),
@@ -378,16 +306,11 @@ function resolve(d: SessionRouteDeps = {}): Resolved {
   };
 }
 
-/** The subprotocol the io route answers with. */
 export const IO_PROTOCOL = "den.io";
 
 const IO_PATH = /^\/api\/sessions\/([^/]+)\/io$/;
 const UPLOAD_PATH = /^\/api\/sessions\/([^/]+)\/uploads$/;
 const CLOSE_PATH = /^\/api\/sessions\/([^/]+)\/close$/;
-/**
- * D54: the browsers viewing each session now (by session id). Each hears
- * how many there are when that changes: one left alone sizes the PTY.
- */
 const VIEWERS = new Map<
   string,
   Set<{ open: boolean; send(d: string): void }>
@@ -415,11 +338,6 @@ function tellLead(id: string): void {
       );
 }
 
-/**
- * Issue 1311: Den's typing queue's and Hub's held messages for `agent`
- * while its person's draft holds them. Loaded on first use (the server's
- * own modules); 0 until then.
- */
 let draftCounts: ((agent: string) => number) | null = null;
 let draftCountsLoading = false;
 function defaultDraftWaiting(agent: string): number {
@@ -439,7 +357,6 @@ function defaultDraftWaiting(agent: string): number {
   return draftCounts ? draftCounts(agent) : 0;
 }
 
-/** Issue 1311: how often an open terminal's "N waiting" is looked at. */
 const DRAFT_WAITING_LOOK_MS = 1000;
 
 function tellViewers(id: string): void {
@@ -449,134 +366,73 @@ function tellViewers(id: string): void {
   for (const v of set) if (v.open) v.send(frame);
 }
 
-/** One row of the Agents tab's list. */
 export interface ListedSession {
-  /** The session host's id; for an agent with no session, its last one. */
   id: string;
   place?: number;
-  /** `<dist>-<ws>:<name>`. */
   name: string;
   workspace: string;
-  /** ON-6: the server agent's row (its workspace is the server scope). */
   server?: boolean;
   kind: "agent" | "session";
-  /** D20: the launchd session its host runs in (Aqua ends at logout). */
   launchd?: string;
-  /** The `<name>` part: an agent's id, a plain session's name. */
   label: string;
   agent?: string;
-  /** The name a person gave the agent (AG-4b), when one did. */
   displayName?: string;
-  /**
-   * The name its session shows (AG-4b): the latest of Den's rename and the
-   * runtime's (Claude Code's /rename), when there is one. Its handle is
-   * `name`.
-   */
   sessionTitle?: string;
-  /**
-   * What Shift+Enter sends to it (AG-4b, its catalog entry's softNewline):
-   * ESC CR unless the runtime says otherwise. A plain session: Enter (CR).
-   */
   softNewline?: string;
-  /** D65 v2: its project and the repo it works on (its record's). */
   project?: string;
   repo?: string;
   repoMissing?: boolean;
-  /** D56: started outside its project; cwd is that folder. */
   outside?: boolean;
-  /** D71: its workspace was deleted; Move gives it one. */
   orphan?: boolean;
   persona?: string;
   runtime?: string;
   runtimeLabel?: string;
   model?: string;
-  /** Issue 340: the label of the vendor account it runs on (never an email). */
   signIn?: string;
   hubBound?: boolean;
-  /** den#3: its subagents' model ("inherit": the runtime decides). */
   subagentModel?: string;
   subagentModelFrom?: "persona" | "org" | "default";
-  /** A pinned model version (AG-12), and the newer one when there is. */
   version?: string;
   newer?: string;
-  /** Its permission intent (AG-13): ask, edits, all. */
   permission?: string;
-  /** MODE-3: the mode it should run in now (running agents). */
   mode?: string;
-  /** Issue 225: where `mode` comes from: own, project, install, persona, default. */
   modeSource?: string;
-  /** MODE-3: the mode its process runs in, when known. */
   modeRunning?: string;
-  /** Issue 199: its mode is its own, not its project's. */
   modeOwn?: boolean;
   skillPacks?: "off" | "on" | string[];
-  /** Issue 199: with its own: the project's mode it doesn't follow. */
   modeFollowed?: string;
-  /** Extra allowed commands it was started with (AG-13.3). */
   allow?: string[];
-  /** What it overrides of its persona (AG-10.9): its row's tags. */
   overrides?: Override[];
-  /** D59: its own Resume after a restart (unset: its persona's). */
   resumeOnRestart?: boolean;
-  /** D59: whether it resumes on its own after a restart, all told. */
   resumesOnRestart?: boolean;
   cwd?: string;
-  /** Issue 482: a shell's cwd with the home folder as ~ (its row says it). */
   folder?: string;
-  /** running, stopping, exited (<code>), stopped, interrupted (AG-14). */
   state: string;
   exited: boolean;
   exitCode?: number;
   startedAt?: string;
-  /** The host has it (running, or ended with its scrollback): a pane can attach. */
   attachable: boolean;
   resumable?: boolean;
-  /** AG-18: Change persona… applies (its runtime can resume). */
   personaChange?: boolean;
-  /** Why only Start fresh applies (AG-14.2): "<runtime> can't resume a conversation". */
   noResume?: string;
-  /** When it was stopped, seen to end, or found interrupted (AG-14.1). */
   stoppedAt?: string;
   endedAt?: string;
   interruptedAt?: string;
-  /** Its actor token was revoked (`web logout --all`): restart or resume it. */
   tokenRevoked?: boolean;
-  /** An approval is pending (AG-6a; only when the host knows). */
   waiting?: boolean;
-  /**
-   * NT-3b: why ("approval", "permission", "input", "asked", and issue
-   * 659's "trust": its folder-trust question), when known.
-   */
   waitingWhy?: string;
   activity?: "working" | "idle";
-  /** Issue 659: it ended because its folder-trust question was declined. */
   trustDeclined?: true;
-  /** Issue 658: Relaunch from its last handoff is offered (none ready). */
   handoffOnFile?: true;
-  /** Issue 631: it didn't come back after a restart, and why. */
   restartFailed?: { at: string; why: string };
-  /** 0.4.40: the Hub comments it's working on or has waiting (its card line). */
   hubWork?: import("../../shared/hub/hub-delivery-loop.js").AgentHubWork;
-  /**
-   * Session rotation (den#4): why it rotates and its handoff.md. `ready`:
-   * Relaunch from handoff is its action, not Resume.
-   */
   rotation?: RotationInfo;
-  /** D28: the last relaunch from a handoff (the page toasts one Den did by itself). */
   lastRotation?: RotationEntry;
-  /** D32: its helpers (counts and the recent ones). */
   helpers?: AgentRow["helpers"];
   helpersPending?: true;
-  /** D44: running with MCP servers out of date (Hub since it launched). */
   mcpStale?: AgentRow["mcpStale"];
-  /** Issue 749: MCP servers whose tools failed to load in its session. */
   mcpFailed?: AgentRow["mcpFailed"];
-  /** Issue 193: Den is restarting it to load Hub's new tools. */
   toolsRestarting?: true;
-  /**
-   * Issue 278: it is compacting repeatedly (active), or its deliveries
-   * wait for a person after a loop (paused): its row's tag and callout.
-   */
   compacting?: {
     active: boolean;
     count: number;
@@ -586,7 +442,6 @@ export interface ListedSession {
   attn?: "needs" | "done" | "working" | "idle";
   attnSince?: string;
   attnWhat?: string;
-  /** Issue 278: its instruction files were over the share at its last start. */
   instructions?: {
     totalBytes: number;
     tokens: number;
@@ -596,7 +451,6 @@ export interface ListedSession {
   };
 }
 
-/** Issue 278: an agent's compaction loop and instruction check, for its row. */
 export function contextFields(
   stateDir: string,
   id: string,
@@ -605,7 +459,6 @@ export function contextFields(
   const dir = agentFilesDir(stateDir, id);
   const out: Pick<ListedSession, "compacting" | "instructions"> = {};
   const c = readCompacting(dir);
-  // A stopped agent's loop is over (Stop was the way out); a hold stays.
   if (c && ((c.active && !stopped) || c.paused))
     out.compacting = {
       active: c.active && !stopped,
@@ -625,11 +478,6 @@ export function contextFields(
   return out;
 }
 
-/**
- * 0.4.45: a plain shell that exited agents.exited_shell_minutes ago, with
- * nothing unread, leaves by itself: the host forgets it (as Remove does).
- * An agent's session never: its record keeps it. 0: none leaves.
- */
 export async function leaveExitedShells(
   c: Pick<HostClient, "forget">,
   sessions: SessionInfo[],
@@ -651,20 +499,18 @@ export async function leaveExitedShells(
       await c.forget(s.ref.id);
       gone.add(s.ref.id);
     } catch {
-      /* listed again; the next look tries again */
+      /* empty */
     }
   }
   return sessions.filter((s) => !gone.has(s.ref.id));
 }
 
-/** Issue 482: `dir` with the home folder written as ~ (a row's folder). */
 export function homeTilde(dir: string, home = os.homedir()): string {
   if (!home || home === "/") return dir;
   if (dir === home) return "~";
   return dir.startsWith(`${home}/`) ? `~${dir.slice(home.length)}` : dir;
 }
 
-/** The list, from the host's sessions and the agent records. */
 export function listedSessions(
   sessions: SessionInfo[],
   d: Pick<Resolved, "stateDir" | "dist" | "activeWorkspaces"> &
@@ -676,29 +522,20 @@ export function listedSessions(
     > &
     Partial<Pick<Resolved, "helperSettings" | "repoNames">> &
     Pick<SessionRouteDeps, "rotationPolicy" | "restartResume" | "modeOf"> & {
-      /** #57 (tests): the projects, by key; default the workspaces file. */
       workspaces?: () => Record<string, { name?: unknown }>;
-      /** 0.4.40: an agent's Hub comments (hub-delivery-service.ts). */
       hubWork?: (
         id: string,
       ) => import("../../shared/hub/hub-delivery-loop.js").AgentHubWork | null;
       helpersOf?: HelpersOf;
     },
-  /** A workspace asked for by name (`?ws=`), listed even when inactive. */
   also?: string,
-  /** D44: the Hub server URL agents get now; undefined: not checked. */
   hubUrl?: string | null,
 ): ListedSession[] {
   const dist = d.dist();
   const active = new Set(d.activeWorkspaces());
   if (also) active.add(also);
-  // ON-6: the server agent belongs to no workspace, and is always listed.
   active.add(SERVER_SCOPE);
-  // D71: an agent whose workspace was deleted is listed too (orphan), so
-  // it can be moved; it never runs unseen.
   let all = listRecords(d.stateDir());
-  // #57: a record naming a project by its pre-D70 key ("den hub") follows
-  // the project to its slug, once; it isn't an orphan.
   if (
     d.workspaceExists &&
     all.some(
@@ -713,7 +550,7 @@ export function listedSessions(
       if (healRecordWorkspaces(d.stateDir(), ws, isServerScope).length)
         all = listRecords(d.stateDir());
     } catch {
-      /* the file unreadable: listed as it is */
+      /* empty */
     }
   }
   const orphanWs = new Set<string>();
@@ -778,8 +615,6 @@ export function listedSessions(
       softNewline: softNewlineSeq(getRuntime(rec.runtime)?.catalog),
       ...(rec.project ? { project: rec.project } : {}),
       ...(rec.repo ? { repo: rec.repo } : {}),
-      // D65 v2: its repo is no longer one of its project's: never dropped
-      // silently, the row says so and offers a re-link.
       ...(rec.repo && repoGone(rec.workspace, rec.repo)
         ? { repoMissing: true }
         : {}),
@@ -791,7 +626,6 @@ export function listedSessions(
         ? { runtimeLabel: getRuntime(rec.runtime)?.label }
         : {}),
       ...(rec.model ? { model: rec.model } : {}),
-      // den#3: its subagents' model and where it came from.
       ...(r.subagentModel
         ? {
             subagentModel: r.subagentModel,
@@ -802,14 +636,12 @@ export function listedSessions(
       ...(rec.version ? { version: rec.version } : {}),
       ...newerOf(rec),
       ...(rec.permission ? { permission: rec.permission } : {}),
-      // MODE-3: the mode it should run in, and the one it runs in.
       ...(() => {
         if (!modeOf || !s || s.exited) return {};
         const m = modeOf(rec, s.pid);
         return m
           ? {
               mode: m.want,
-              // Issue 225: where it comes from (effective-mode.ts).
               ...(m.source ? { modeSource: m.source } : {}),
               ...(m.running ? { modeRunning: m.running } : {}),
               ...(m.own ? { modeOwn: true } : {}),
@@ -820,7 +652,6 @@ export function listedSessions(
       ...skillPacksOf(ownPacks[rec.id]?.skillPacks),
       ...(rec.allow?.length ? { allow: [...rec.allow] } : {}),
       ...(rec.overrides?.length ? { overrides: [...rec.overrides] } : {}),
-      // D59: its own Resume after a restart, and the setting all told.
       ...(rec.resumeOnRestart !== undefined
         ? { resumeOnRestart: rec.resumeOnRestart }
         : {}),
@@ -838,7 +669,6 @@ export function listedSessions(
       ...(r.stoppedAt ? { stoppedAt: r.stoppedAt } : {}),
       ...(r.endedAt ? { endedAt: r.endedAt } : {}),
       ...(r.interruptedAt ? { interruptedAt: r.interruptedAt } : {}),
-      // D28: always (its effective settings show), due or not.
       ...(r.rotation ? { rotation: r.rotation } : {}),
       ...(r.lastRotation ? { lastRotation: r.lastRotation } : {}),
       ...(revoked.has(rec.id) && s && !s.exited ? { tokenRevoked: true } : {}),
@@ -848,8 +678,6 @@ export function listedSessions(
             ...(why.has(rec.id) ? { waitingWhy: why.get(rec.id) } : {}),
           }
         : {}),
-      // Issue 659: its folder-trust question waits for its person (its
-      // record says so: trustTick), over any other wait.
       ...(r.trustWait && s && !s.exited
         ? { waiting: true, waitingWhy: "trust" }
         : {}),
@@ -875,7 +703,6 @@ export function listedSessions(
             : mcpStaleOf(agentFilesDir(d.stateDir(), rec.id), hubUrl, {
                 waiting: hubUrl === null && hubTokenProblem() !== null,
               });
-        // Issue 1223: its Den tools are an older Den's.
         const st = withDenTools(
           hub,
           denToolsOld(rec, r.startedAt, d.stateDir()),
@@ -893,9 +720,7 @@ export function listedSessions(
       ...(toolsRestarting.has(rec.id)
         ? { toolsRestarting: true as const }
         : {}),
-      // Issue 278: compacting repeatedly, and instructions over the share.
       ...contextFields(d.stateDir(), rec.id, isStoppedState(r.state)),
-      // D32: the helpers it started in its own session.
       ...(() => {
         const live = !isStoppedState(r.state);
         const clearedAt = readClearedAt(agentFilesDir(d.stateDir(), rec.id));
@@ -923,18 +748,13 @@ export function listedSessions(
       workspace: p.workspace,
       kind: "session",
       label: p.name,
-      // D66: every row says what Shift+Enter sends; a plain session's is
-      // Enter.
       softNewline: "\r",
       state: sessionState(s),
       exited: s.exited === true,
       ...(s.exitCode !== undefined ? { exitCode: s.exitCode } : {}),
       ...(s.launchd ? { launchd: s.launchd } : {}),
       startedAt: s.startedAt,
-      // Issue 448: when a person last typed in it (the rail's Terminal).
       ...(s.inputAt ? { inputAt: s.inputAt } : {}),
-      // Issue 482: its folder, and the same with the home folder as ~ (the
-      // Terminals list's row).
       ...(s.cwd ? { cwd: s.cwd, folder: homeTilde(s.cwd) } : {}),
       attachable: true,
     });
@@ -950,8 +770,6 @@ export function listedSessions(
       const place = placeInOrder(orderOf, r.workspace, r.agent);
       if (place !== undefined) r.place = place;
     }
-  // Issue 96: within a project, the person's order for its agents (one helper
-  // for every list: the page, the rail, the flyout read this one).
   return inAgentOrder(
     out.sort(
       (a, b) =>
@@ -1040,14 +858,8 @@ async function listWithHelpers(
   );
 }
 
-/** D32: the helpers count, under /api/sessions/ but no session's route. */
 export const SESSION_HELPERS_PATH = "/api/sessions/helpers";
 
-/**
- * `GET /api/sessions`; false when `pathname` isn't it. `ioAllowed` is what
- * the request checks say about this browser: beyond loopback without a
- * session, the page lists but can't open a terminal.
- */
 export async function handleSessionList(
   req: http.IncomingMessage,
   res: http.ServerResponse,
@@ -1074,8 +886,6 @@ export async function handleSessionList(
     if (c) {
       host = true;
       try {
-        // den#156: a host that doesn't answer is an error, never a wait
-        // that holds this list (and the page's next one) for good.
         const listed = await c.list({
           timeoutMs: waits.host_timeout_seconds * 1000,
         });
@@ -1087,8 +897,6 @@ export async function handleSessionList(
   } catch (e) {
     hostError = (e as Error).message;
   }
-  // `?ws=<name>`: that workspace's too, active or not, and whether it is
-  // active and known (the page says so rather than show all of them).
   const asked = new URL(req.url ?? "/", "http://localhost").searchParams.get(
     "ws",
   );
@@ -1123,19 +931,16 @@ export async function handleSessionList(
     host,
     ...(hostError ? { hostError } : {}),
     ...(rows.some((r) => r.helpersPending) ? { helpersPending: true } : {}),
-    // den#156: how long the page waits for its next list.
     refreshTimeoutSeconds: waits.refresh_timeout_seconds,
     backend: pty.available
       ? { id: "den-pty", available: true }
       : { id: "den-pty", available: false, reason: pty.reason },
     io: { allowed: ioAllowed },
-    // D47: the services agents reach only through their API (den-claude).
     apiOnly: apiOnlyNames(d.stateDir()),
   });
   return true;
 }
 
-/** Whether `pathname` is a session's io route. */
 export function isSessionIoPath(pathname: string): boolean {
   return IO_PATH.test(pathname);
 }
@@ -1149,12 +954,6 @@ const TEXT = (code: number) =>
         ? "Upgrade Required"
         : "Service Unavailable";
 
-/**
- * Whether a session is one the io route serves: this distribution's, in a
- * workspace workspaces.yml names, active or not (0.4.17: an agent you can
- * start and see, you can open). The person's and the agent's checks are
- * the request guard's, before this.
- */
 function servedSession(
   s: SessionInfo,
   target: string,
@@ -1171,11 +970,6 @@ function servedSession(
   );
 }
 
-/**
- * Why the io route would refuse `target`, or null when it would open it:
- * what a browser can't read from a refused upgrade (it sees only a close),
- * so the page asks this with a plain GET (0.4.17).
- */
 async function ioRefusal(
   target: string,
   d: Resolved,
@@ -1219,13 +1013,6 @@ async function ioRefusal(
   }
 }
 
-/** The served session `target` names, or why there is none. */
-/**
- * Issue 814: the test operator attaches only to a live shell it started,
- * named by that shell's exact host id, that no agent's record owns (a
- * name an agent reused never counts). A shell that ended is forgotten.
- * Null for anyone else's request, or when it may attach.
- */
 function operatorAttachRefusal(
   req: http.IncomingMessage,
   s: SessionInfo,
@@ -1296,7 +1083,6 @@ async function servedTarget(
   }
 }
 
-/** When uploads were last pruned (once an hour at most). */
 let lastPrune = 0;
 
 const mb = (n: number) =>
@@ -1304,12 +1090,6 @@ const mb = (n: number) =>
     ? `${Math.round((n / (1024 * 1024)) * 10) / 10} MB`
     : `${Math.ceil(n / 1024)} KB`;
 
-/**
- * AG-DROP: `POST /api/sessions/<id>/uploads?name=<file>`. The request
- * checks ran before (CSRF, sign-in, an agent's own session only). The body
- * streams to a 0600 file in a 0700 folder; past max_bytes it stops and
- * answers 413. Audited with the credential's actor.
- */
 async function handleUpload(
   req: http.IncomingMessage,
   res: http.ServerResponse,
@@ -1327,7 +1107,6 @@ async function handleUpload(
   })();
   let sessionName = target;
   let ws: string | undefined = undefined;
-  // Every upload is audited, a refusal too (its reason the code sent).
   const audit = (detail: string, refused?: string) =>
     recordAction(
       auditActorOf(req),
@@ -1346,8 +1125,6 @@ async function handleUpload(
     audited = false,
   ) => {
     if (!audited) audit(`${sessionName}: ${nameAsked ?? "(no name)"}`, code);
-    // A refusal before the body is read: the browser still sends it, so
-    // drop it rather than leave the connection to time out.
     req.resume();
     sendJson(res, { ok: false, error, code }, status);
   };
@@ -1396,7 +1173,6 @@ async function handleUpload(
   try {
     fs.mkdirSync(root, { recursive: true, mode: 0o700 });
     fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
-    // A folder or link in the way is never written through.
     if (!fs.lstatSync(dir).isDirectory())
       throw new Error(`${dir} is not a folder`);
     fd = fs.openSync(
@@ -1435,13 +1211,13 @@ async function handleUpload(
   try {
     fs.closeSync(fd);
   } catch {
-    /* closed */
+    /* empty */
   }
   if (!ok) {
     try {
       fs.unlinkSync(part);
     } catch {
-      /* none */
+      /* empty */
     }
     audit(`${s.name}: ${path.basename(file)}`, over ? "too_large" : "aborted");
     if (over) {
@@ -1471,20 +1247,12 @@ async function handleUpload(
     try {
       pruneUploads(root, set.keepDays, now.getTime());
     } catch {
-      /* next time */
+      /* empty */
     }
   }
   sendJson(res, { ok: true, path: file, bytes });
 }
 
-/**
- * The page's Close for a shell: `POST /api/sessions/<id>/close`. A plain
- * session stops as closing its terminal does (HUP, then KILL after
- * sessions.close_grace_seconds) and is forgotten, its scrollback with it,
- * so closed tabs never count toward sessions.max_concurrent. An agent's
- * session is refused (Stop keeps its record right); so is an agent's
- * token: closing is the person's. Audited.
- */
 async function handleClose(
   req: http.IncomingMessage,
   res: http.ServerResponse,
@@ -1533,7 +1301,6 @@ async function handleClose(
     const result = s.exited
       ? "gone"
       : await stopSession(c, s.ref.id, grace * 1000);
-    // KILL lands at once; give the host its moment to see the end.
     for (let i = 0; i < 30; i++) {
       const now = (await c.list()).find((x) => x.ref.id === s.ref.id);
       if (!now || now.exited) break;
@@ -1551,11 +1318,6 @@ async function handleClose(
   }
 }
 
-/**
- * A plain HTTP request to an io route: it is a WebSocket. For a GET, the
- * refusal its upgrade would get (404, 503), else 426; 404 for anything
- * else under /api/sessions/.
- */
 export async function sendSessionHttp(
   req: http.IncomingMessage,
   res: http.ServerResponse,
@@ -1568,7 +1330,7 @@ export async function sendSessionHttp(
     try {
       target = decodeURIComponent(target);
     } catch {
-      /* as given */
+      /* empty */
     }
     await handleClose(req, res, target, resolve(deps));
     return;
@@ -1579,7 +1341,7 @@ export async function sendSessionHttp(
     try {
       target = decodeURIComponent(target);
     } catch {
-      /* as given */
+      /* empty */
     }
     await handleUpload(req, res, target, resolve(deps));
     return;
@@ -1590,7 +1352,7 @@ export async function sendSessionHttp(
     try {
       target = decodeURIComponent(target);
     } catch {
-      /* as given */
+      /* empty */
     }
     const rd = resolve(deps);
     let why = await ioRefusal(target, rd);
@@ -1626,11 +1388,6 @@ export async function sendSessionHttp(
   );
 }
 
-/**
- * `GET /api/sessions/<id>/io` with an upgrade, after the request checks.
- * `<id>` is the host's id or the full session name. Refusals answer as
- * HTTP on the raw socket; past them, the WebSocket bridge above.
- */
 export async function handleSessionUpgrade(
   req: http.IncomingMessage,
   socket: Duplex,
@@ -1654,7 +1411,7 @@ export async function handleSessionUpgrade(
   try {
     target = decodeURIComponent(target);
   } catch {
-    /* as given */
+    /* empty */
   }
   const d = resolve(deps);
   let c: HostClient | null;
@@ -1714,8 +1471,6 @@ export async function handleSessionUpgrade(
   const since = Date.now();
   audit(`attach ${s.name} (browser)`);
   const p = parseSessionName(s.name, d.dist())!;
-  // D54: how many browsers view this session now, this one included: a
-  // lone viewer sizes the PTY; another one follows the size in use.
   const set = VIEWERS.get(s.ref.id) ?? new Set();
   VIEWERS.set(s.ref.id, set);
   set.add(ws);
@@ -1764,7 +1519,6 @@ export async function handleSessionUpgrade(
       ...(s.exitCode !== undefined ? { exitCode: s.exitCode } : {}),
     }),
   );
-  // The others hear there's one more (it follows: D54).
   tellViewers(s.ref.id);
   if (lead.leader() !== ledBefore) tellLead(s.ref.id);
   let exited = s.exited === true;
@@ -1776,7 +1530,6 @@ export async function handleSessionUpgrade(
     },
     onExit: (exitCode) => {
       exited = true;
-      // Issue 1311: a draft dies with its session.
       clearDraft(s.ref.id);
       ws.send(
         JSON.stringify({
@@ -1795,10 +1548,8 @@ export async function handleSessionUpgrade(
       if (!exited && data.length) {
         if (!terminalReportOnly(data)) relead(() => lead.input(view()));
         client.write(s.ref.id, data);
-        // Issue 142: the terminal's own answers aren't the person.
         if (!terminalReportOnly(data)) {
           d.typed(s.ref.id);
-          // Issue 1311: the person's draft on its input line, if any.
           noteInput(s.ref.id, data);
         }
       }
@@ -1817,7 +1568,6 @@ export async function handleSessionUpgrade(
       return;
     }
     if (msg?.type === "resize") {
-      // Never below 2x2: a pane measured before it was laid out.
       const ok = (n: unknown): n is number =>
         typeof n === "number" && Number.isInteger(n) && n >= 2 && n <= 1000;
       if (!exited && ok(msg.cols) && ok(msg.rows)) {
@@ -1842,8 +1592,6 @@ export async function handleSessionUpgrade(
       }
     }
   });
-  // Issue 1311: messages waiting on the person's draft: the pane says how
-  // many (sent when it changes; 0 clears it).
   let waitingSaid = 0;
   const waitingTimer = setInterval(() => {
     if (!ws.open) return;
@@ -1884,7 +1632,6 @@ export async function handleSessionUpgrade(
       };
       arm((lead.left() ?? 0) + 50);
     }
-    // Detach only: the session keeps running in the host.
     att.detach();
     client.close();
     audit(
@@ -1898,11 +1645,6 @@ export async function handleSessionUpgrade(
   });
 }
 
-/**
- * D32: `GET /api/sessions/helpers`: how many helpers the active
- * workspaces' agents have running now, `{ running }` (the rail's Agents
- * badge on every page). Names and counts only, never a transcript.
- */
 async function helpersRunning(
   req: http.IncomingMessage,
   res: http.ServerResponse,
@@ -1924,7 +1666,7 @@ async function helpersRunning(
         c.close();
       }
   } catch {
-    /* no host: nothing runs, so no helper runs */
+    /* empty */
   }
   const keep = agentRowFilter(req);
   const rows = await listWithHelpers(sessions, d);

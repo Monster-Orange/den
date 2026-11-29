@@ -1,20 +1,3 @@
-/**
- * register-repos — where test discovery gets its repos.
- *
- * With Local Dev enabled (the default), smoke/performance/synthetics
- * discovery follows the ACTIVE WORKSPACE (see pillars/smoke/discover.ts):
- * the same repos you develop against are the repos tests run against, and a
- * fresh clone seeds every standard system repo managed out of the box.
- * In that mode there is nothing to register — this script just reports the
- * effective test sources.
- *
- * The legacy sibling-directory scan (interactive checkbox → writes
- * config/local/registered-repos.json, gitignored) remains for hosted /
- * no-local setups, where the workspace doesn't exist:
- *
- *   make register-repos                # report (or legacy scan when local off)
- *   make register-repos args=--legacy  # force the interactive sibling scan
- */
 
 import * as fs from "fs";
 import * as path from "path";
@@ -30,8 +13,6 @@ import {
 
 import { product } from "../shared/product.js";
 import { plural } from "../shared/plural.js";
-// Anchored to the den root, NOT process.cwd() — this script WRITES
-// config/local/* and a cwd-derived root once put den files in another repo.
 const ROOT = getDistRoot();
 const CONFIG_DIR = path.join(ROOT, "config", "local");
 const REGISTERED_FILE = path.join(CONFIG_DIR, "registered-repos.json");
@@ -40,7 +21,6 @@ const MANIFEST_NAMES = [
   `${product().manifestJson}`,
 ] as const;
 
-// ── Mode selection (pure — unit tested) ───────────────────────────────────────
 
 export type RegistrationPlan =
   | {
@@ -51,13 +31,6 @@ export type RegistrationPlan =
   | { mode: "defaults"; repos: string[] }
   | { mode: "legacy" };
 
-/**
- * Decide what running register-repos should do.
- *
- * Workspace-driven discovery makes registration a no-op, so the only reasons
- * to run the legacy sibling scan are an explicit --legacy or Local Dev being
- * disabled (hosted setups, where no workspace exists to follow).
- */
 export function planRegistration(opts: {
   localEnabled: boolean;
   legacyRequested: boolean;
@@ -68,17 +41,12 @@ export function planRegistration(opts: {
   defaultRepos: string[];
 }): RegistrationPlan {
   if (opts.legacyRequested || !opts.localEnabled) return { mode: "legacy" };
-  // An EMPTY workspace (declined seed, or user-emptied) reports like no
-  // workspace: the defaults message says what the first den command will
-  // do, where a zero-row workspace table says nothing actionable.
   if (opts.workspace && Object.keys(opts.workspace.services).length > 0) {
     return {
       mode: "workspace",
       workspaceName: opts.workspace.name,
       repos: Object.entries(opts.workspace.services).map(([name, svc]) => ({
         name,
-        // Missing mode means dev-managed everywhere else in the system
-        // (normalizeMode in workspaces.ts) — mirror that, never invert it.
         managed: svc.mode === "managed",
       })),
     };
@@ -86,7 +54,6 @@ export function planRegistration(opts: {
   return { mode: "defaults", repos: opts.defaultRepos };
 }
 
-// ── Legacy sibling scan (hosted / no-local setups) ────────────────────────────
 
 interface Candidate {
   name: string;
@@ -110,7 +77,6 @@ function scanForManifests(searchDir: string): Candidate[] {
 
     const repoPath = path.join(searchDir, entry.name);
 
-    // Skip den itself
     try {
       if (fs.realpathSync(repoPath) === fs.realpathSync(ROOT)) continue;
     } catch {
@@ -157,7 +123,6 @@ function scanForManifests(searchDir: string): Candidate[] {
           : "(no capabilities)",
       });
     } catch {
-      // Malformed manifest — still offer it
       candidates.push({
         name: entry.name,
         repoPath,
@@ -172,7 +137,6 @@ function scanForManifests(searchDir: string): Candidate[] {
 async function legacyScanAndSelect(): Promise<void> {
   console.log(`\n  ${product().cli} · Register Repos (legacy sibling scan)\n`);
 
-  // Load current registrations
   let existing: string[] = [];
   if (fs.existsSync(REGISTERED_FILE)) {
     try {
@@ -183,11 +147,10 @@ async function legacyScanAndSelect(): Promise<void> {
         `  Current: ${plural(existing.length, "repo")} registered for testing\n`,
       );
     } catch {
-      /* corrupt file — start fresh */
+      /* empty */
     }
   }
 
-  // Scan the configured repos root (defaults to the den root's parent)
   const parentDir = getReposRoot();
   console.log(
     `  Scanning ${parentDir} for ${product().manifestYml} / ${product().manifestJson} ...\n`,
@@ -204,7 +167,6 @@ async function legacyScanAndSelect(): Promise<void> {
     return;
   }
 
-  // Prompt
   const { selected } = await inquirer.prompt<{ selected: string[] }>([
     {
       type: "checkbox",
@@ -219,7 +181,6 @@ async function legacyScanAndSelect(): Promise<void> {
     },
   ]);
 
-  // Persist
   fs.mkdirSync(CONFIG_DIR, { recursive: true });
   fs.writeFileSync(REGISTERED_FILE, JSON.stringify(selected, null, 2) + "\n");
 
@@ -229,17 +190,11 @@ async function legacyScanAndSelect(): Promise<void> {
   console.log("  Run `make register-repos` again at any time to update.\n");
 }
 
-// ── Entry ─────────────────────────────────────────────────────────────────────
 
 async function main(): Promise<void> {
   const legacyRequested = process.argv.includes("--legacy");
   const localEnabled = isLocalEnabled();
 
-  // Converge first: a workspace seeded before a repo joined the blueprint
-  // (tasks-api, say) is missing a first-class system repo — add it so the
-  // report below shows the true standard set, not a stale snapshot. Skipped
-  // on the legacy / no-local paths, which never read the workspace and must
-  // not write it either.
   const toppedUp =
     legacyRequested || !localEnabled ? [] : topUpDefaultWorkspace();
   if (toppedUp.length > 0) {
@@ -295,8 +250,6 @@ async function main(): Promise<void> {
   await legacyScanAndSelect();
 }
 
-// Direct-run guard: jest imports this module for planRegistration — only run
-// the CLI when executed as a script (jest's argv[1] is the jest binary).
 const isDirectRun = Boolean(
   process.argv[1] && /register-repos\.(ts|js)$/.test(process.argv[1]),
 );

@@ -1,9 +1,3 @@
-/**
- * Unit tests for mintFreshApiToken (src/shared/auth/api-token.ts) — the
- * NON-CACHING JWT mint path used by the journeys runner (review finding 2:
- * the journeys "memory-only" guarantee must not route through the disk
- * cache under playwright/.auth or mutate process.env).
- */
 
 import * as fs from "fs";
 import * as path from "path";

@@ -1,40 +1,3 @@
-/**
- * The bulk bar (issue 553): what a list says while rows are selected.
- * "{n} selected", Clear, then the host's actions with their counts
- * ("Pause 3"), sticky at the bottom of the list. Framework-free and
- * data-only: the host passes the count, its actions and callbacks; the
- * kit draws the markup and owns its words (kit.bulk.* in strings.js).
- *
- *   bulkBarHtml({ count, actions, lang }) → string   (pure; hidden at 0)
- *   const bar = mountBulkBar(el, {
- *     count: 3,
- *     actions: [{ id, label, count?, disabled? }],
- *     onAction: (id, button) => …,  an action pressed; a host that opens a
- *                                   dialog passes `button` as its opener
- *                                   (askConfirm({ …, opener: button })),
- *                                   so focus comes back to it
- *     onClear: () => …,             Clear pressed: the host unselects its
- *                                   rows; the bar hides at once
- *     returnFocus: el | () => el,   where focus goes when the bar hides
- *                                   with focus in it (a Select all, say)
- *     lang: "en" | () => "en",      default: <html lang>
- *   })
- *   bar.update({ count?, actions? })   bar.destroy()
- *
- * An action's label is the host's own word (its data); the kit adds the
- * count in the language's form ("Pause 3", ja "一時停止（3）"). A disabled
- * action is a disabled button and never reaches the host.
- *
- * `el` becomes the bar: <div class="den-bulk" role="region"
- * aria-label="3 selected">, hidden at 0. A visually hidden polite live
- * region beside it says the count when it changes, and "Selection
- * cleared" after Clear.
- *
- * Its look is bulk-bar.css (link it after tokens.css): sticky, 12px over
- * the bottom of the scrolling list (and over the safe area). Under 720px
- * each action takes the bar's width; there, and on a touch screen, every
- * button is 44px tall.
- */
 import { esc, kitT } from "./strings.js";
 
 const selectedWords = (count, lang) =>
@@ -63,7 +26,6 @@ function innerHtml(count, actions, lang) {
   );
 }
 
-/** The bar as markup (see the top of this file). Pure: runs in Node. */
 export function bulkBarHtml({ count = 0, actions = [], lang = "en" } = {}) {
   const n = Math.max(0, Number(count) || 0);
   return (
@@ -73,7 +35,6 @@ export function bulkBarHtml({ count = 0, actions = [], lang = "en" } = {}) {
   );
 }
 
-/** The bulk bar in `el` (see the top of this file). */
 export function mountBulkBar(el, opts = {}) {
   let count = Math.max(0, Number(opts.count) || 0);
   let actions = opts.actions || [];
@@ -108,7 +69,6 @@ export function mountBulkBar(el, opts = {}) {
       to?.focus?.({ preventScroll: true });
       return;
     }
-    // A redraw keeps focus on the same control.
     const again = focusAct
       ? el.querySelector(`.den-bulk-act[data-action="${CSS.escape(focusAct)}"]`)
       : focusClear

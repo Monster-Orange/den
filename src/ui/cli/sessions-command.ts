@@ -1,21 +1,3 @@
-/**
- * `<cli> sessions start|list|attach|kill|host` (AG-3a): terminals that
- * outlive the web server, from the CLI. `<cli> agents` (agents-command.ts)
- * builds on the helpers exported here.
- *
- * Every command but `host` is a client of the distribution's session host
- * (src/shared/sessions/host.ts) and starts it on demand. The host is a
- * detached process of its own (its own session and process group), so it
- * survives the web server and the CLI that started it.
- *
- * Usage errors exit 2; a refusal (the cap, a name in use, den-pty
- * unavailable, an unknown session) exits 1.
- *
- * The R8 lock is the web UI's (an in-memory admin password in the web
- * server); CLI service actions (up, down) do not consult it, so neither do
- * these. sessions.max_concurrent caps the plain sessions running at once;
- * agents count against agents.max_concurrent instead, never this one.
- */
 import { resolveWorkspaceInput } from "../../shared/environment-manager/workspaces.js";
 import { stopSession } from "../../shared/sessions/stop.js";
 import { spawn } from "child_process";
@@ -62,7 +44,6 @@ import {
 import * as os from "os";
 import { AGENT_ACTOR_RE, WORKSPACE_NAME_RE } from "../../shared/agent-actor.js";
 
-/** ctrl-]: leaves the session running (as telnet's escape does). */
 export const DETACH_KEY = 0x1d;
 
 export const SESSIONS_HELP = {
@@ -90,27 +71,18 @@ export const SESSIONS_HELP = {
   ],
 };
 
-/** A usage error: exit 2, with the command's usage line. */
 export class UsageError extends Error {}
 
 export interface SessionsDeps {
-  /** The distribution's state dir (getStateDir). */
   stateDir?: () => string;
-  /** The distribution's name: the `<dist>` of a session name. */
   dist?: string;
-  /** The distribution's CLI, for messages. */
   cli?: string;
-  /** A client of the running host, started when none answers. */
   connect?: () => Promise<HostClient>;
-  /** A client of the host if one is running, else null (never starts one). */
   connectExisting?: () => Promise<HostClient | null>;
   pty?: () => PtyLoad;
   workspaceExists?: (ws: string) => boolean;
-  /** agents.max_concurrent: the agents running at once. */
   maxConcurrent?: () => number;
-  /** sessions.max_concurrent: the plain sessions running at once. */
   maxSessions?: () => number;
-  /** sessions.close_grace_seconds: HUP, then KILL after this long. */
   closeGrace?: () => number;
   invokeCwd?: () => string;
   env?: NodeJS.ProcessEnv;
@@ -128,9 +100,7 @@ export interface Resolved {
   connectExisting: () => Promise<HostClient | null>;
   pty: () => PtyLoad;
   workspaceExists: (ws: string) => boolean;
-  /** agents.max_concurrent: the agents running at once. */
   maxConcurrent: () => number;
-  /** sessions.max_concurrent: the plain sessions running at once. */
   maxSessions: () => number;
   closeGrace: () => number;
   invokeCwd: () => string;
@@ -141,12 +111,6 @@ export interface Resolved {
   stdout: NodeJS.WriteStream;
 }
 
-/**
- * D18: the session host's launchd job, when `service install` set one up
- * and its plist is still there: then the job starts the host (in the
- * session its mode chose), never a process of ours, which would run in
- * this caller's launchd session (D20: a desktop one ends at logout).
- */
 export function hostJob(
   stateDir: string,
   home: string = process.env.HOME ?? "",
@@ -168,7 +132,6 @@ export function hostJob(
   }
 }
 
-/** Start `<cli> sessions host` in the background, detached, logging to the state dir. */
 function spawnHost(stateDir: string): void {
   const cmd = cliEntrypoint();
   const logDir = path.join(stateDir, "logs", product().cli);
@@ -179,8 +142,6 @@ function spawnHost(stateDir: string): void {
     delete env.DEN_WORKSPACE_OVERRIDE;
     const child = spawn(cmd.command, [...cmd.args, "sessions", "host"], {
       cwd: getDistRoot(),
-      // Its own session and process group: a web server's or a terminal's
-      // end (and `down`'s group signals) never reach it.
       detached: true,
       stdio: ["ignore", fd, fd],
       env,
@@ -203,7 +164,6 @@ export function resolveDeps(d: SessionsDeps): Resolved {
         const job = hostJob(stateDir());
         return ensureHost({
           socket: sessionPaths(stateDir()).socket,
-          // D18: launchd starts (and restarts) the host job; wait for it.
           spawnHost: job ? () => undefined : () => spawnHost(stateDir()),
           logHint: job
             ? `its launchd job ${job.label} (${job.mode}): ${product().cli} service status`
@@ -249,19 +209,15 @@ export async function loadWorkspaces(d: SessionsDeps): Promise<void> {
       await import("../../shared/environment-manager/workspaces.js");
 }
 
-// ── argument parsing ──────────────────────────────────────────────────────────
 
 export interface FlagSpec {
-  /** Canonical name → takes a value ("repeat": a value, any number of times). */
   [flag: string]: boolean | "repeat";
 }
 
 export interface Parsed {
   flags: Record<string, string | true>;
-  /** Each "repeat" flag's values, in order. */
   repeated: Record<string, string[]>;
   positional: string[];
-  /** After `--`, or null when there was none. */
   rest: string[] | null;
 }
 
@@ -316,14 +272,12 @@ export function noExtra(where: string, p: Parsed, maxPositional = 0): void {
 export function workspaceFlag(where: string, p: Parsed): string | undefined {
   const ws = p.flags["--workspace"];
   if (ws === undefined) return undefined;
-  // D70: a workspace's name or its slug.
   const name = resolveWorkspaceInput(String(ws));
   if (!WORKSPACE_NAME_RE.test(name))
     throw new UsageError(`${where}: "${String(ws)}" is not a project`);
   return name;
 }
 
-// ── output ────────────────────────────────────────────────────────────────────
 
 export function state(s: SessionInfo): string {
   if (!s.exited) return "running";
@@ -342,7 +296,6 @@ export function columns(rows: string[][]): string[] {
   );
 }
 
-/** A record as the contract defines it: nothing more goes into --json. */
 export function contractInfo(s: SessionInfo): SessionInfo {
   return {
     ref: { backend: s.ref.backend, id: s.ref.id },
@@ -351,18 +304,11 @@ export function contractInfo(s: SessionInfo): SessionInfo {
     startedAt: s.startedAt,
     ...(s.exited ? { exited: true } : {}),
     ...(s.exitCode !== undefined ? { exitCode: s.exitCode } : {}),
-    // D20: where its host ran (Aqua: it ends at logout).
     ...(s.launchd ? { launchd: s.launchd } : {}),
   };
 }
 
-// ── subcommands ───────────────────────────────────────────────────────────────
 
-/**
- * A plain session's env (AG spec §5a-env): the allowlist (its PATH with
- * the runtime search's directories, AG-0.1), the names the user kept, then
- * every runtime's scrubEnv. `doctor --probe` checks it.
- */
 export function plainSessionEnv(
   caller: NodeJS.ProcessEnv,
   keep: readonly string[] = [],
@@ -374,14 +320,13 @@ export function plainSessionEnv(
   });
 }
 
-/** Who ran the CLI, for an audit line: a login name, printable. */
 function cliUser(env: NodeJS.ProcessEnv): string {
   let name = env.USER ?? env.LOGNAME ?? "";
   if (!name)
     try {
       name = os.userInfo().username;
     } catch {
-      /* none */
+      /* empty */
     }
   return name.replace(/[^A-Za-z0-9._-]/g, "").slice(0, 64) || "unknown";
 }
@@ -439,8 +384,6 @@ async function start(args: string[], d: Resolved): Promise<number> {
       throw new UsageError(
         `${where}: --keep-env "${k}" is not an environment variable name (one exact name per flag)`,
       );
-  // An agent's env is its allowlist and its runtime's, never widened by
-  // the agent itself (`agents start` has no --keep-env).
   const actor = d.env[AGENT_ACTOR_ENV];
   if (keep.length && actor !== undefined) {
     d.err(
@@ -448,9 +391,6 @@ async function start(args: string[], d: Resolved): Promise<number> {
     );
     return 1;
   }
-  // SEC-1 §5: a person's credential (DEN_PERSON_TOKEN, a person token, a
-  // path to web.secret) or an actor token is never forwarded. Refused, and
-  // audited by the session host (names only).
   const forbidden = keep.filter(
     (k) =>
       k === ACTOR_TOKEN_ENV ||
@@ -479,7 +419,6 @@ async function start(args: string[], d: Resolved): Promise<number> {
     return 1;
   }
   const env = plainSessionEnv(d.env, keep);
-  // Names only, never values: what was left out, so it can be asked for.
   const dropped = Object.keys(d.env)
     .filter((k) => d.env[k] !== undefined && !(k in env))
     .sort();
@@ -513,8 +452,6 @@ async function start(args: string[], d: Resolved): Promise<number> {
         {
           limit,
           pool: "sessions",
-          // Audited by the host: each name, and whether it is
-          // credential-shaped; never a value.
           ...(kept.length
             ? { keptEnv: kept, actor: `user ${cliUser(d.env)}` }
             : {}),
@@ -535,8 +472,6 @@ async function start(args: string[], d: Resolved): Promise<number> {
         return 0;
       }
       d.out(`started ${info.name} (id ${info.ref.id}, pid ${info.pid})`);
-      // With an allowlist nearly everything is left out: the first few
-      // names, then a count, so the line stays readable.
       if (dropped.length)
         d.out(
           `  dropped from its environment: ${dropped.slice(0, 8).join(", ")}` +
@@ -649,7 +584,6 @@ async function kill(args: string[], d: Resolved): Promise<number> {
     }
     try {
       if (sig === null) {
-        // As closing its terminal does: HUP, then KILL if it ignores it.
         const first: { sig: "HUP" | "TERM" } = { sig: "HUP" };
         const r = await stopSession(
           c,
@@ -658,7 +592,6 @@ async function kill(args: string[], d: Resolved): Promise<number> {
           undefined,
           (sig) => (first.sig = sig),
         );
-        // An older host can't send HUP: say what went (the 0.4.40 gate).
         const ignored =
           first.sig === "TERM"
             ? `ignored TERM for ${grace} s (this host can't send HUP)`
@@ -695,10 +628,6 @@ async function attach(args: string[], d: Resolved): Promise<number> {
   return attachTerminal(c, s, d);
 }
 
-/**
- * Raw passthrough between this terminal and the session: keys go in as
- * typed, output comes out as sent, SIGWINCH resizes, ctrl-] detaches.
- */
 function attachTerminal(
   c: HostClient,
   s: SessionInfo,
@@ -721,13 +650,11 @@ function attachTerminal(
       process.off("SIGWINCH", resize);
       if (raw) stdin.setRawMode(false);
       stdin.pause();
-      // A paused pipe still holds the event loop open: let go of it.
       (stdin as { unref?: () => void }).unref?.();
       d.err(message);
       c.close();
       resolve(code);
     };
-    // The banner comes first: the replay that follows is the session's own.
     if (!s.exited) d.err(`[attached to ${s.name}; detach: ctrl-]]`);
     const att = c.attach(id, {
       onData: (data) => stdout.write(data),
@@ -769,19 +696,16 @@ async function host(args: string[], d: Resolved): Promise<number> {
   const p = parseArgs(where, args, { "--stop": false, "--stand-by": false });
   noExtra(where, p);
   if (!p.flags["--stop"]) {
-    // Issue 503: a config it can't read keeps the default (0 s): the host
-    // still starts, and the config's own error shows elsewhere.
     let ptyCloseMs = 0;
     try {
       ptyCloseMs = readSessionsConfig().ptyCloseSeconds * 1000;
     } catch {
-      /* the default */
+      /* empty */
     }
     return runSessionHost({
       stateDir: d.stateDir(),
       pty: () => loadPty(),
       ptyCloseMs,
-      // D18: the launchd job's: wait out a host started before it.
       standBy: Boolean(p.flags["--stand-by"]),
     });
   }
@@ -790,7 +714,6 @@ async function host(args: string[], d: Resolved): Promise<number> {
     d.out("no session host is running");
     return 0;
   }
-  // Issue 563: the same stop the web server uses after an update.
   const { pid, ended: running } = await stopHost(
     c,
     sessionPaths(d.stateDir()).socket,
@@ -834,7 +757,6 @@ export async function guarded(
   }
 }
 
-/** `<cli> sessions ...`; returns the exit code. */
 export async function cmdSessions(
   args: string[],
   deps: SessionsDeps = {},

@@ -1,48 +1,3 @@
-/**
- * The save-state line: what an autosaving editor says about its text.
- * Framework-free, and blind to the editor: any input, textarea or editor
- * that tells it "changed" works. The host gives the save and what Copy
- * text copies:
- *
- *   const line = createSaveState(el, {
- *     save: () => Promise<void>,   the host's save (rejects on failure)
- *     copyText: () => string,      error's Copy text: the title and body,
- *                                  say (none: no Copy text)
- *     watch: field,                optional: its `input` is changed(), its
- *                                  `focusout` (blur) is flush()
- *     lang: "en" | () => "en",     default: <html lang>
- *     words: { saving, saved, error, copy, savedAt },  optional overrides
- *                                  of the kit's words (strings.js)
- *     css: "/kit/savestate.css",   where savestate.css is, for a page that
- *                                  doesn't link it (default: beside another
- *                                  kit stylesheet on the page)
- *   })
- *   line.changed()   the text changed: a save SAVE_AFTER_MS after the last
- *   line.flush()     save now, when anything changed (→ Promise)
- *   line.retry()     after a failure, try again now (→ Promise)
- *   line.state()     "idle" | "saving" | "saved" | "error"
- *   line.destroy()   timers and listeners off; the live region removed
- *
- * The element becomes <p class="den-savestate" data-state="…"
- * role="status" aria-live="off">: a dot, then the words. aria-live="off"
- * keeps the routine "Saved" quiet; a separate, visually hidden polite
- * region beside it says only the error and its recovery.
- *
- *   idle    nothing (the line keeps its height)
- *   saving  "Saving…", only when a save takes more than SAVING_AFTER_MS
- *   saved   "Saved", title "Saved at {time}"; stays until the next save
- *   error   "Not saved. Retrying…" and Copy text; retries at RETRY_MS,
- *           then every RETRY_EVERY_MS, and at once when the browser is
- *           back online; a success is "saved" again
- *
- * A page going hidden (visibilitychange) saves at once.
- *
- * saveScheduler({ save, onChange }) is the same timing with no DOM (a
- * server, a test, a host's own view): onChange({ state, at?, announce? })
- * on each change of state; announce is "error" or "recovered", else null.
- *
- * Its look is savestate.css (linked from beside this file).
- */
 import { kitT } from "./strings.js";
 import { formatTime } from "./time.js";
 
@@ -51,7 +6,6 @@ export const SAVING_AFTER_MS = 400;
 export const RETRY_MS = [2000, 4000, 8000];
 export const RETRY_EVERY_MS = 30_000;
 
-/** The timing of saves and their states, with no DOM. */
 export function saveScheduler({ save, onChange }) {
   let state = "idle";
   let dirty = false;
@@ -71,7 +25,6 @@ export function saveScheduler({ save, onChange }) {
 
   function run() {
     if (dead) return Promise.resolve();
-    // A save is out: save again as soon as it ends.
     if (running) {
       again = true;
       return running;
@@ -79,7 +32,6 @@ export function saveScheduler({ save, onChange }) {
     clearTimeout(retryTimer);
     retryTimer = 0;
     dirty = false;
-    // While in error the line keeps saying "Retrying…".
     const show = failing ? 0 : setTimeout(() => set("saving"), SAVING_AFTER_MS);
     running = (async () => {
       let ok = true;
@@ -149,12 +101,6 @@ export function saveScheduler({ save, onChange }) {
   };
 }
 
-/**
- * The look is savestate.css: linked, never injected, so a page under
- * style-src 'self' takes it. A page that links it (in its <head>) keeps
- * its own link. Else it is linked from opts.css, or from the folder of
- * another kit stylesheet on the page (tokens.css, say), as dialog.js does.
- */
 const KIT_SHEET =
   /(^|\/)(tokens|base|fonts|busy|dialog|shell|update-pill)\.css$/;
 function ensureCss(css) {
@@ -176,11 +122,6 @@ function ensureCss(css) {
   document.head.append(l);
 }
 
-/**
- * Plain text to the clipboard. Kept here rather than imported from
- * whatsnew.js, which brings the shell's modules with it. The fallback
- * never focuses its textarea: focus stays on Copy text.
- */
 function copy(text) {
   if (navigator.clipboard?.writeText)
     return navigator.clipboard.writeText(text);
@@ -201,7 +142,6 @@ function copy(text) {
   });
 }
 
-/** The save-state line in `el` (see the top of this file). */
 export function createSaveState(el, opts = {}) {
   const { save, copyText, watch, words = {} } = opts;
   const lang = () => {
@@ -227,7 +167,6 @@ export function createSaveState(el, opts = {}) {
   el.after(live);
   let btn = null;
 
-  // The error and the recovery alternate, so each is new words to say.
   const say = (s) => {
     live.textContent = s;
   };

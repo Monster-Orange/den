@@ -1,5 +1,3 @@
-// Live check for #330 (a): a Traefik v2 edge with the access log on starts with no request-id (tracing) flags.
-// The bed's own edge only; teardown and the harness put its image back.
 export const issue = 330;
 export const clauses = [
   "edge up says the access log runs without request ids on traefik:v2.11",

@@ -1,10 +1,3 @@
-/**
- * Issue 441: `<cli> verify import <file> --env <env> --project <p>`, an
- * outside runner's gate results kept as a Verify run, and `verify remove
- * <run>` for an imported run only. A person's or the CLI's: an agent's
- * session is refused. The environment must be one of verify.environments.
- * Invented names.
- */
 import { afterAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -171,7 +164,6 @@ describe("issue 441 review: what an import may touch", () => {
       expect.stringMatching(/already imported to bed/),
     ]);
     expect(readRunRecord(stateDir, "north", "v9.9.9-dev.2")?.env).toBe("bed");
-    // The same environment again replaces it.
     expect((await imp("bed", { verify })).code).toBe(0);
   });
 

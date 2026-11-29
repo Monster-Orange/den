@@ -1,8 +1,3 @@
-/**
- * Issue 209: every Verify run leaves a record the page reads (who started
- * it, who allowed it, each module's state, the first failure and the last
- * lines of output), including a run where nothing ran.
- */
 import { afterAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";

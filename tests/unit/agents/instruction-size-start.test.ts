@@ -1,12 +1,3 @@
-/**
- * Issue 278 clause 2: at each agent start (and resume), Den measures the
- * instruction files Claude Code will load for the agent's folder (stat
- * only) against a share of its model's context. Over it: a warning in the
- * start's output, kept beside the agent's files for its row. The share
- * and the context are settings.
- *
- * The rig's scripted PTY; nothing runs. Temp dirs, invented names.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -92,7 +83,6 @@ describe("issue 278 clause 2: the instruction-size check at agent start", () => 
       ...CONTEXT_WATCH_DEFAULTS,
       sharePercent: 1,
     });
-    // 10 KB is about 2,560 tokens: over 1% of 200k (2,000).
     fs.writeFileSync(
       path.join(r.wsDir("north"), "AGENTS.md"),
       "z".repeat(10 * 1024),

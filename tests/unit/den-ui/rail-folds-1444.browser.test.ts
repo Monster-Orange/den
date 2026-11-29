@@ -1,13 +1,3 @@
-/**
- * Issue 1444: the rail's sections fold, in Chromium and WebKit. A plain
- * page with the kit's own CSS and kit.js (DenUI.mount), its default store
- * (localStorage). The whole header is the toggle: a click, Enter or Space
- * folds it, aria-expanded says which, the chevron turns, and a folded
- * header shows its entries' count. The state is kept across a reload. A
- * section holding the current page opens. At 390 wide the header is at
- * least 44 px tall. With DEN_1444_SHOTS set to a folder, it saves the
- * open and folded rail at 1280 and 375. Invented names only.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -51,7 +41,6 @@ ${STYLES.map((s) => `<link rel="stylesheet" href="/kit/${s}.css">`).join("\n")}
 <script type="module" src="/app.js"></script>
 </body></html>`;
 
-/** Three sections; Tools has two counted entries (one waiting on you). */
 const APP = `
 import DenUI from "/kit/kit.js";
 const q = new URLSearchParams(location.search);
@@ -127,7 +116,7 @@ async function open(
           sessionStorage.setItem("seeded", "1");
         }
       } catch {
-        /* no storage */
+        /* empty */
       }
     }, store);
   await p.goto(`${ORIGIN}/${query}`);
@@ -151,7 +140,6 @@ interface Head {
   height: number;
 }
 
-/** A section's header and which of its entries show. */
 const head = (p: Page, id: string): Promise<Head> =>
   p.evaluate((id) => {
     const g = document
@@ -203,7 +191,6 @@ describe.each(["chromium", "webkit"])("rail sections fold (%s)", (name) => {
     });
     expect(after.chevron).not.toBe(before.chevron);
     expect(await stored(p)).toEqual(["tools"]);
-    // Folding moves nothing above the section.
     expect((await head(p, "work")).shown).toEqual(["home", "runs"]);
     await p.close();
   });
@@ -213,7 +200,7 @@ describe.each(["chromium", "webkit"])("rail sections fold (%s)", (name) => {
     await p.focus('[data-den-fold="more"]');
     await p.keyboard.press("Enter");
     expect((await head(p, "more")).expanded).toBe("false");
-    expect((await head(p, "more")).count).toBeNull(); // nothing to count
+    expect((await head(p, "more")).count).toBeNull();
     await p.keyboard.press("Space");
     expect(await head(p, "more")).toMatchObject({
       expanded: "true",
@@ -246,7 +233,6 @@ describe.each(["chromium", "webkit"])("rail sections fold (%s)", (name) => {
     expect(await at()).toBe("more");
     await p.keyboard.press("Home");
     expect(await at()).toBe("home");
-    // End: the rail's last entry (its foot's), as before.
     await p.keyboard.press("End");
     expect(
       await p.evaluate(() => {
@@ -327,8 +313,6 @@ describe.each(["chromium", "webkit"])("rail sections fold (%s)", (name) => {
   if (SHOTS)
     it("saves the frames review asks for", async () => {
       fs.mkdirSync(SHOTS, { recursive: true });
-      // Every transition (the drawer's slide, the chevrons' turn) ends
-      // before a picture.
       const settle = (p: Page) =>
         p.waitForFunction(() =>
           document.getAnimations().every((a) => a.playState !== "running"),
@@ -357,7 +341,6 @@ describe.each(["chromium", "webkit"])("rail sections fold (%s)", (name) => {
         await fold(p);
         await shot(p, `${width}-folded`);
         if (width < 720) {
-          // The drawer closed again: the page is not left dim.
           await p.keyboard.press("Escape");
           await shot(p, `${width}-drawer-closed`);
         }

@@ -1,11 +1,3 @@
-/**
- * Doctor says where the browser sign-in lives. With a working https
- * address (web.url, through the edge) the session cookie lives only there.
- * Without one, it lives on the host the person uses, and browsers share a
- * host's cookies across ports: doctor says other apps on that host could
- * see it, and to set up the https address. So does the web row, where the
- * address is shown. Invented addresses only.
- */
 import { describe, expect, it } from "@jest/globals";
 import { sessionHostLines } from "../../../src/ui/cli/doctor-command.js";
 import {

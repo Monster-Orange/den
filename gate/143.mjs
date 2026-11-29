@@ -1,6 +1,4 @@
 /* eslint-env browser */
-// Live check for #143: the readiness waits that were a fixed 1.5 s (and 45 s) are settings with permissive
-// defaults, shown on Settings › Server; the clean-run clause reads CI's first attempt on the bed's commit.
 export const issue = 143;
 export const clauses = [
   "a fixed wait that is product behaviour becomes a setting with a permissive default",
@@ -10,7 +8,6 @@ export const matrix = { browsers: ["chromium", "webkit"], widths: [1280] };
 export const timeoutMs = 90000;
 const ROWS = ["server.ready_probe", "server.start_wait"];
 
-// Read only: reads /api/settings, Settings › Server's wait rows and GitHub's CI runs.
 export const readOnly = true;
 
 const GH = "https://api.github.com";

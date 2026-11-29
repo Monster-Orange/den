@@ -1,14 +1,3 @@
-/**
- * Issue 225: one rule for an agent's mode and where it comes from: its
- * own setting, its project's, the mode for every agent, its persona's,
- * else Den's default. Every start, resume, restart and page reads it.
- *
- * And the held write project_mode: when agents keep a mode of their own
- * that is stricter than the project's, the Allow's offer to make them
- * follow widens them, so the ask is the person's own Allow (issue 160).
- *
- * The rig's scripted PTY; nothing runs. Invented names only.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -63,7 +52,6 @@ describe("issue 225: resolveMode, each source", () => {
       mode: "edits",
       source: "persona",
     });
-    // A mode Den doesn't know: no intent, still the persona's.
     expect(resolveMode({ persona: "plan" })).toEqual({
       mode: undefined,
       source: "persona",
@@ -113,7 +101,6 @@ describe("issue 225: effectiveMode on a record", () => {
     expect(now()).toEqual({ mode: "all", source: "project" });
     expect(await agents(r, "permission", "scout", "ask")).toBe(0);
     expect(now()).toEqual({ mode: "ask", source: "own" });
-    // What it would follow without its own setting.
     expect(
       effectiveMode(d, readRecord(r.stateDir, "scout")!, p, rt, {
         ignoreOwn: true,
@@ -132,7 +119,6 @@ describe("issue 225: project_mode with agents that have their own setting", () =
     expect(await agents(r, "permission", "pinned", "ask")).toBe(0);
     r.wsPermission.north = "auto";
     const d = resolveAgentsDeps(r.deps);
-    // auto → edits narrows the project, but pinned (ask) would widen.
     const c = checkProjectMode(d, { project: "north", mode: "edits" });
     expect(c.ok && c.personOnly).toBe(true);
     expect(c.ok && c.choices).toEqual(["follow"]);

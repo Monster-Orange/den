@@ -1,8 +1,3 @@
-/**
- * Issue 963: what each gate setting means, in plain words, for `gate
- * settings` (the Settings page's rows carry their own). One line each, in
- * every language Den speaks.
- */
 import type { UiLanguage } from "./browser-container.js";
 
 export type GateSettingKey =
@@ -237,31 +232,24 @@ export const GATE_MEANINGS: Record<
   },
 };
 
-/** Issue 963: the warning before release priority is turned off. */
 export const PRIORITY_OFF_WARNING: Record<UiLanguage, string> = {
   en: "priority_max 0 turns release priority off for every repo on this machine: a release run then waits behind plain runs. To go ahead, run it again with --yes.",
   es: "priority_max 0 desactiva la prioridad de versión para todos los repositorios de esta máquina: una ejecución de versión espera entonces detrás de las normales. Para seguir, ejecútalo de nuevo con --yes.",
   ja: "priority_max 0 は、このマシンのすべてのリポジトリでリリース優先をオフにします。リリース実行は通常の実行の後ろで待つことになります。続けるには --yes を付けてもう一度実行してください。",
 };
 
-/** Issue 963: `gate status`'s last line while release priority is off. */
 export const PRIORITY_OFF_STATUS: Record<UiLanguage, string> = {
   en: "release priority: off (priority_max 0)",
   es: "prioridad de versión: desactivada (priority_max 0)",
   ja: "リリース優先: オフ (priority_max 0)",
 };
 
-/** Issue 963: a release ask while release priority is off. */
 export const PRIORITY_OFF_RUN: Record<UiLanguage, string> = {
   en: "taken as an ordinary run: release priority is off on this machine (priority_max 0)",
   es: "se toma como una ejecución normal: la prioridad de versión está desactivada en esta máquina (priority_max 0)",
   ja: "通常の実行として扱います: このマシンではリリース優先がオフです (priority_max 0)",
 };
 
-/**
- * Issue 867: the lines about a place kept for a waiting run whose run is
- * gone (a restart): taken back, let go, and kept until when.
- */
 export const KEPT_PLACE_WORDS: Record<
   UiLanguage,
   {
@@ -290,7 +278,6 @@ export const KEPT_PLACE_WORDS: Record<
   },
 };
 
-/** Issue 1132: a run held by the start ceiling, for gate status and run. */
 export const START_HOLD_WORDS: Record<
   UiLanguage,
   (load: number, limit: number) => string
@@ -301,7 +288,6 @@ export const START_HOLD_WORDS: Record<
     `負荷 (${load}) が ${limit} 未満に下がるのを待っています`,
 };
 
-/** Issue 1132: what was stopped of an ended run, for gate status. */
 export const LEFTOVER_WORDS: Record<
   UiLanguage,
   (n: number, label: string, cmd: string) => string

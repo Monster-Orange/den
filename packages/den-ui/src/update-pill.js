@@ -1,9 +1,3 @@
-// den-ui: the shared update pill (see update-pill.css). No framework.
-// - text is written only when it changes (WebKit drops a click whose
-//   mouse-down node is replaced);
-// - the words show at once (no layout shift under a click); a hidden status,
-//   filled just after, is what a screen reader hears;
-// - a text past one line turns the pill into a card, re-measured on resize.
 /**
  * @param {{ message: string, reloadLabel: string, dismissLabel: string, cancelLabel?: string,
  *   askFirst?: { message: string } | null | (() => ({ message: string } | null)),
