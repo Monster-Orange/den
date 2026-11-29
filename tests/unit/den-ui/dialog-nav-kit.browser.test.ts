@@ -10,6 +10,7 @@ const SRC = path.join(__dirname, "../../../packages/den-ui/src");
 const ORIGIN = "http://kit.test";
 const RO = "RO-LINE";
 const FIELD = "Display name";
+const DESC = "DESC-LINE";
 const browsers: Record<string, Browser | null> = {};
 const launchErr: Record<string, unknown> = {};
 const browserFor = (engine: string): Browser | null => {
@@ -61,7 +62,7 @@ document.getElementById("host").innerHTML = dialogNavHtml({
   href: location.pathname + location.search,
   shown: false,
   groups: [{ label: "Yours", panes: [
-    { id: "general", title: "General", html: ${JSON.stringify(GENERAL)} },
+    { id: "general", title: "General", desc: ${JSON.stringify(DESC)}, html: ${JSON.stringify(GENERAL)} },
     { id: "keys", title: "Keys", html: ${JSON.stringify(KEYS)} },
     { id: "locked", title: "Company", readOnly: ${JSON.stringify(RO)}, html: ${JSON.stringify(LOCKED)} },
   ] }],
@@ -259,7 +260,101 @@ for (const engine of ["chromium", "webkit"]) {
       await p.context().close();
     }, 60_000);
 
-    it("at 390px: the list, then the pane with a 44px ← and ✕, and ← back to the list", async () => {
+    it("Close is the close word, a ghost button within the 56px header", async () => {
+      const b = browserFor(engine);
+      if (!b) return;
+      const { p } = await load(b);
+      await openAt(p, "general");
+      const head = p.locator("#kit-dn > header");
+      const x = p.locator("#kit-dn > header > [data-dn-close]");
+      expect(await x.textContent()).toBe(DIALOG_NAV_WORDS.en!.close);
+      expect(await x.getAttribute("aria-label")).toBeNull();
+      const hb = (await head.boundingBox())!;
+      const xb = (await x.boundingBox())!;
+      expect(Math.round(hb.height)).toBe(56);
+      expect([xb.y >= hb.y, xb.y + xb.height <= hb.y + hb.height]).toEqual([
+        true,
+        true,
+      ]);
+      expect(
+        await x.evaluate((el) => getComputedStyle(el).backgroundColor),
+      ).toBe("rgba(0, 0, 0, 0)");
+      await p.context().close();
+    }, 60_000);
+
+    it("the open row: a 3px --accent bar on its inner start edge, mirrored right to left", async () => {
+      const b = browserFor(engine);
+      if (!b) return;
+      const { p } = await load(b);
+      await openAt(p, "general");
+      const bar = () =>
+        p.evaluate(() => {
+          const row = document.querySelector(
+            '#kit-dn a[data-dn-pane][aria-current="true"]',
+          )!;
+          const probe = document.createElement("i");
+          probe.style.color = "var(--accent)";
+          row.append(probe);
+          const accent = getComputedStyle(probe).color;
+          probe.remove();
+          const cs = getComputedStyle(row);
+          return {
+            shadow: cs.boxShadow,
+            accent,
+            weight: cs.fontWeight,
+            height: row.getBoundingClientRect().height,
+          };
+        });
+      const ltr = await bar();
+      expect(ltr.shadow).toBe(`${ltr.accent} 3px 0px 0px 0px inset`);
+      expect([ltr.weight, Math.round(ltr.height)]).toEqual(["500", 36]);
+      await p.evaluate(() =>
+        document.getElementById("kit-dn")!.setAttribute("dir", "rtl"),
+      );
+      const rtl = await bar();
+      expect(rtl.shadow).toBe(`${rtl.accent} -3px 0px 0px 0px inset`);
+      await p.context().close();
+    }, 60_000);
+
+    it("a pane's description shows under its title in --muted", async () => {
+      const b = browserFor(engine);
+      if (!b) return;
+      const { p } = await load(b);
+      await openAt(p, "general");
+      const got = await p.evaluate(() => {
+        const sec = document.querySelector(
+          '#kit-dn section[data-dn-pane="general"]',
+        )!;
+        const h = sec.querySelector("h3")!;
+        const d = h.parentElement!.querySelector("p")!;
+        const probe = document.createElement("i");
+        probe.style.color = "var(--muted)";
+        sec.append(probe);
+        const muted = getComputedStyle(probe).color;
+        probe.remove();
+        const hb = h.getBoundingClientRect();
+        const db = d.getBoundingClientRect();
+        return {
+          text: d.textContent,
+          color: getComputedStyle(d).color,
+          muted,
+          below: db.top >= hb.bottom - 0.5,
+          start: Math.abs(db.left - hb.left) < 0.5,
+          shown: db.height > 0,
+        };
+      });
+      expect(got).toEqual({
+        text: DESC,
+        color: got.muted,
+        muted: got.muted,
+        below: true,
+        start: true,
+        shown: true,
+      });
+      await p.context().close();
+    }, 60_000);
+
+    it("at 390px: the list, then the pane with a 44px ← and Close, and ← back to the list", async () => {
       const b = browserFor(engine);
       if (!b) return;
       const { p } = await load(b, true);
@@ -283,6 +378,11 @@ for (const engine of ["chromium", "webkit"]) {
           true,
         ]);
       }
+      expect(
+        await p
+          .locator('#kit-dn section[data-dn-pane="general"] [data-dn-close]')
+          .textContent(),
+      ).toBe(DIALOG_NAV_WORDS.en!.close);
       await p.click('#kit-dn section[data-dn-pane="general"] [data-dn-back]');
       await p.waitForSelector('#kit-dn[data-dn-screen="list"]', {
         timeout: 5_000,
@@ -291,7 +391,7 @@ for (const engine of ["chromium", "webkit"]) {
       await p.context().close();
     }, 60_000);
 
-    it("at 390px: ✕ unwinds the whole history it added", async () => {
+    it("at 390px: Close unwinds the whole history it added", async () => {
       const b = browserFor(engine);
       if (!b) return;
       const { p } = await load(b, true);

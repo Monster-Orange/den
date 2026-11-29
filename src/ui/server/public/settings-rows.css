@@ -878,9 +878,8 @@
 }
 .dn:where([data-set-scope]) .set-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) fit-content(50%);
-  grid-template-areas: "l c" "d c" "s s";
-  grid-template-rows: auto 1fr auto;
+  grid-template-columns: 180px minmax(0, 1fr);
+  grid-template-areas: "l c" ". d" ". s";
   column-gap: var(--space-4);
   align-items: start;
 }
@@ -896,8 +895,8 @@
 }
 .dn:where([data-set-scope]) .set-row .ctl {
   grid-area: c;
-  justify-self: end;
-  flex: none;
+  justify-self: start;
+  min-width: 0;
 }
 .dn:where([data-set-scope]) .set-row > .d {
   grid-area: d;
@@ -910,14 +909,8 @@
   grid-area: s;
   padding-left: 0;
 }
-.dn:where([data-set-scope]) .set-row:has(.set-custom) {
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-areas: "l" "d" "c" "s";
-  grid-template-rows: none;
-}
 .dn:where([data-set-scope]) .set-row:has(.set-custom) .ctl {
   justify-self: stretch;
-  margin-top: var(--space-2);
 }
 @media (max-width: 560px) {
   .dn:where([data-set-scope]) .set-row {

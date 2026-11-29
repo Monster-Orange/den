@@ -2,12 +2,7 @@
   font-size: var(--fs-s);
 }
 .setd.dn .set-row {
-  grid-template-areas: "l c" "d c" "t c" "s s";
-  grid-template-rows: auto auto 1fr auto;
-}
-.setd.dn .set-row:has(.set-custom) {
-  grid-template-areas: "l" "d" "t" "c" "s";
-  grid-template-rows: none;
+  grid-template-areas: "l c" ". d" ". t" ". s";
 }
 .setd .set-row .set-scope {
   grid-area: t;

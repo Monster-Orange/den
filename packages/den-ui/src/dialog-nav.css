@@ -46,6 +46,15 @@
   font-size: var(--fs-l);
   font-weight: 600;
 }
+.dn :is(.dn-x, .dn-pane-x) {
+  border-color: transparent;
+  background: none;
+  color: var(--text);
+}
+.dn :is(.dn-x, .dn-pane-x):not([aria-busy="true"]):hover {
+  border-color: transparent;
+  background: var(--surface);
+}
 .dn-rail {
   grid-area: rail;
   display: flex;
@@ -131,21 +140,10 @@
 .dn-row[aria-current="true"] {
   background: var(--surface);
   font-weight: 500;
-  box-shadow: 0 0 0 1px var(--border);
+  box-shadow: inset 3px 0 0 var(--accent);
 }
-.dn-ic {
-  flex: none;
-  width: 16px;
-  height: 16px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.75;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  color: var(--muted);
-}
-.dn-row[aria-current="true"] .dn-ic {
-  color: var(--text);
+.dn-row[aria-current="true"]:dir(rtl) {
+  box-shadow: inset -3px 0 0 var(--accent);
 }
 .dn-row-t {
   flex: 1 1 auto;
@@ -390,7 +388,8 @@
     border-radius: 0;
     font-size: var(--fs-m);
   }
-  .dn-row[aria-current="true"] {
+  .dn-row[aria-current="true"],
+  .dn-row[aria-current="true"]:dir(rtl) {
     background: none;
     font-weight: 400;
     box-shadow: none;

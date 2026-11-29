@@ -1004,7 +1004,7 @@ pop-up.
   With `shown: false` it is drawn closed and kept out of view until
   `open()`: build it once, append it, and open it from a button.
 - A link in a pane to another pane: `<a href="?<param>=<pane>"
-  data-dn-to="<pane>" data-dn-at="<entry>">` (`data-dn-at` optional)
+data-dn-to="<pane>" data-dn-at="<entry>">` (`data-dn-at` optional)
   switches panes in place; ⌘-, Ctrl- or Shift-click still opens the
   address. `data-dn-hit` is the search's own and not for pane links.
 - A `<form>` in a pane saves in place: through `onSave(form, pane)` when
@@ -1015,8 +1015,11 @@ pop-up.
   through their own code don't submit, so the kit leaves them alone.
 - A field marked `data-dn-typed` that differs from its saved value makes
   closing ask "Discard your change to {field}?" (the kit's confirm).
+- Rail rows are text only. The open one has a 3px accent bar on its
+  inner start edge. A pane's `desc` is its one line under its title.
+  Close is the kit's close word, in the header and each phone pane head.
 - At 600px or less: full screen, the list first (44px rows with ›), then
-  the pane with ← (back to the list, as the phone's Back does) and ✕.
+  the pane with ← (back to the list, as the phone's Back does) and Close.
   Search results are a flat "Pane › match" list.
 - Words in en, es and ja (`DIALOG_NAV_WORDS`), or `words`.
 

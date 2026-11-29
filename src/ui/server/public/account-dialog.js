@@ -1,20 +1,17 @@
 import { dialogNavHtml, hydrateDialogNav } from "/kit/dialog-nav.js";
 
-const ICONS = {
-  profile: "person",
-  access:
-    '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
-  devices:
-    '<rect x="3" y="5" width="18" height="11" rx="1.5"/><path d="M8 20h8M12 16v4"/>',
-  notifications:
-    '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/>',
-};
-
 const TITLES = {
   profile: "acd.profile",
   access: "acd.access",
   devices: "acd.devices",
   notifications: "acd.notifications",
+};
+
+const DESCS = {
+  profile: "acd.profileD",
+  access: "acd.accessD",
+  devices: "acd.devicesD",
+  notifications: "acd.notificationsD",
 };
 
 const shell = () => window.denShell;
@@ -100,8 +97,7 @@ async function build() {
         panes: ids.map((id) => ({
           id,
           title: TITLES[id] ? t(TITLES[id]) : id,
-          icon: ICONS[id],
-          desc: id === "profile" && !use ? t("acd.profileD") : undefined,
+          desc: DESCS[id] ? t(DESCS[id]) : undefined,
           lazy: true,
         })),
       },

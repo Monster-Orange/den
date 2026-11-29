@@ -1944,7 +1944,13 @@
     "acd.login": "GitHub",
     "acd.role": "Rol",
     "acd.local": "Este equipo",
-    "acd.profileD": "Quién ha iniciado sesión en este Den, aquí.",
+    "acd.profileD":
+      "Quién eres en este Den: tu enlace con GitHub y el inicio de sesión de este navegador. Solo tú los cambias.",
+    "acd.accessD":
+      "Cómo demuestra este navegador que eres tú, y tu enlace con GitHub. El propietario decide quién puede iniciar sesión.",
+    "acd.devicesD":
+      "Los navegadores con la sesión iniciada en este Den, y cómo emparejar uno nuevo. Puedes cerrar la sesión de cualquiera.",
+    "acd.notificationsD": "De qué te avisa Den, y dónde. Solo para ti.",
     "set.access.approveNeedsBrowser":
       "Para aprobar un dispositivo hace falta un navegador con la sesión iniciada. Vuelve a iniciar sesión en esta página y apruébalo.",
     "set.access.approveNotAgent":

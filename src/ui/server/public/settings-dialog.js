@@ -6,7 +6,7 @@ import {
 import * as appearance from "/appearance.js";
 import { registerDenSettings } from "/settings-registry.js";
 import { localizeCategory, localizeRow, sections } from "/settings-page.js";
-import { drawRows, helpHtml, settingsCtx } from "/settings-rows.js";
+import { drawRows, helpFold, settingsCtx, splitHelp } from "/settings-rows.js";
 
 export const SETTINGS_GROUPS = [
   {
@@ -314,6 +314,10 @@ async function build(shell) {
   const readOnly =
     session?.signedIn === true ? undefined : shell.t("setd.readOnly");
   const lang = shell.lang?.() ?? "en";
+  const help = (id) => {
+    const d = cats.get(id)?.description;
+    return d ? splitHelp(d) : null;
+  };
   const groups = SETTINGS_GROUPS.map((g) => ({
     label: shell.t(`setd.g.${g.id}`),
     panes: g.panes
@@ -321,6 +325,7 @@ async function build(shell) {
       .map((id) => ({
         id,
         title: cats.get(id).label,
+        desc: help(id)?.lead,
         lazy: true,
         readOnly: PANES[id].check === PANE_CHECKS.person ? readOnly : undefined,
       })),
@@ -348,9 +353,8 @@ async function build(shell) {
   }
   document.body.append(dialog);
   const descOf = (pane) => {
-    const d = cats.get(pane)?.description;
-    const html = d && helpHtml(d, `setd-${pane}-desc`, "", (k) => shell.t(k));
-    return d ? `<div class="setd-desc">${html}</div>` : "";
+    const fold = help(pane) && helpFold(help(pane), (k) => shell.t(k));
+    return fold ? `<div class="setd-desc">${fold}</div>` : "";
   };
   const load = (pane, body) => {
     body.innerHTML =

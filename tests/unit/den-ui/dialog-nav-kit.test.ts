@@ -70,7 +70,7 @@ describe("den-ui dialog-nav: the markup", () => {
     expect(attr(section(html, "a").tag, "data-dn-lazy")).toBeNull();
   });
 
-  it("a nav row per pane: data-dn-pane, the param in its href with at dropped, aria-current on the open one, the pane's icon", () => {
+  it("a nav row per pane: data-dn-pane, the param in its href with at dropped, aria-current on the open one, text only", () => {
     const html = dialogNavHtml(
       spec({ open: "b", param: "set", href: "/p?x=1&at=z#h" }),
     );
@@ -93,11 +93,47 @@ describe("den-ui dialog-nav: the markup", () => {
       new Set(["/p?x=1#h"]),
     );
     expect(attr(dialogTag(html), "data-dn-param")).toBe("set");
-    const withIcon = html.match(
-      /<a class="dn-row"[^>]*data-dn-pane="a"[^>]*>(<svg [^>]*>)/,
+    const rail = html.slice(html.indexOf("<nav "), html.indexOf("</nav>"));
+    expect(rail).not.toContain("<svg");
+    expect(
+      rows(html).map((r) =>
+        html.slice(html.indexOf(r) + r.length).replace(/<\/a>[\s\S]*$/, ""),
+      ),
+    ).toEqual(
+      ["Alpha", "Beta", "Gamma"].map(
+        (t) =>
+          `<span class="dn-row-t">${t}</span><span class="dn-chev" aria-hidden="true">›</span>`,
+      ),
     );
-    expect(attr(withIcon![1]!, "aria-hidden")).toBe("true");
-    expect(html).not.toMatch(/data-dn-pane="b"[^>]*><svg/);
+  });
+
+  it("Close is the kit's close word, in the header and each pane's head, still a link that closes", () => {
+    for (const lang of ["en", "es", "ja"] as const) {
+      const html = dialogNavHtml(spec({ lang, href: "/p?settings=a" }));
+      const closes = [
+        ...html.matchAll(/<a ([^>]*data-dn-close[^>]*)>([\s\S]*?)<\/a>/g),
+      ];
+      expect(closes.length).toBe(4);
+      for (const [, tag, text] of closes) {
+        expect([lang, text]).toEqual([lang, DIALOG_NAV_WORDS[lang]!.close]);
+        expect(attr(`<a ${tag}>`, "href")).toBe("/p");
+        expect(attr(`<a ${tag}>`, "class")!.split(" ")).toEqual(
+          expect.arrayContaining(["den-btn", "ghost"]),
+        );
+        expect(attr(`<a ${tag}>`, "class")!.split(" ")).not.toContain("icon");
+      }
+      expect(html).not.toContain("✕");
+    }
+  });
+
+  it("a pane's description is a line under its title in the pane's head", () => {
+    const head = (html: string, id: string) =>
+      section(html, id).body.match(/<header [^>]*>([\s\S]*?)<\/header>/)![1]!;
+    const html = dialogNavHtml(spec());
+    expect(head(html, "b")).toMatch(
+      /<h3 [^>]*>Beta<\/h3>[\s\S]*<p class="dn-pane-d">About beta<\/p>$/,
+    );
+    expect(head(html, "a")).not.toContain("dn-pane-d");
   });
 
   it("the screen: pane when a pane is named, list when not; drawn open only when shown", () => {

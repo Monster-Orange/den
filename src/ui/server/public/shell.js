@@ -2793,7 +2793,13 @@
     "acd.login": "GitHub",
     "acd.role": "Role",
     "acd.local": "This computer",
-    "acd.profileD": "Who is signed in to this Den, here.",
+    "acd.profileD":
+      "Who you are on this Den: your GitHub link and this browser's sign-in. Only you change these.",
+    "acd.accessD":
+      "How this browser proves it is you, and your GitHub link. The owner sets who may sign in.",
+    "acd.devicesD":
+      "The browsers signed in to this Den, and pairing a new one. You can sign any of them out.",
+    "acd.notificationsD": "What Den tells you about, and where. Yours only.",
     "set.access.waiting": "Waiting devices",
     "set.embed.url_max": "Longest link context",
     "set.embed.app_keys": "App keys",
@@ -6527,8 +6533,7 @@
       ],
       after:
         '<select id="env-sel" hidden aria-hidden="true" tabindex="-1"><option value="local">local</option></select>',
-    }) +
-    DUI.searchHtml({ lang: lang });
+    }) + DUI.searchHtml({ lang: lang });
   var slotEnd =
     '<button type="button" class="den-chip" id="den-status" aria-haspopup="dialog" aria-expanded="false" aria-busy="true">' +
     '<span class="den-dot off" aria-hidden="true"></span><span class="den-n">' +

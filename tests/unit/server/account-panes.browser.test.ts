@@ -54,4 +54,51 @@ describe("the Account pop-up's panes", () => {
     expect(asked).toContain("/account-panes.js");
     await context.close();
   }, 60_000);
+
+  it("each pane has its one line under its title, and Profile's labels sit in a 180px column", async () => {
+    if (!browser) return;
+    const context = await browser.newContext({
+      viewport: { width: 1280, height: 900 },
+    });
+    await signIn(context, path.join(s!.tmp, "den-home"), s!.base);
+    const page = await context.newPage();
+    await page.goto(`${s!.base}/?account=profile`);
+    await page.waitForSelector(`${DIALOG}[open]`);
+    const lines = await page.$$eval(
+      `${DIALOG} section[data-dn-pane] > header > p`,
+      (els) =>
+        els.map((e) => {
+          const id = e.closest("section")!.getAttribute("data-dn-pane")!;
+          const t = (
+            window as unknown as { denShell: { t(k: string): string } }
+          ).denShell.t;
+          const key = `acd.${id}D`;
+          return [id, e.textContent, t(key) !== key ? t(key) : null];
+        }),
+    );
+    expect(lines.map((l) => l[0])).toEqual([
+      "profile",
+      "access",
+      "devices",
+      "notifications",
+    ]);
+    for (const [id, text, want] of lines)
+      expect([id, want !== null, text]).toEqual([id, true, want]);
+    await page.waitForSelector(
+      `${DIALOG} section[data-dn-pane="profile"] [data-setting="cli.signin"] [id^="l-"]`,
+    );
+    const widths = await page.$eval(
+      `${DIALOG} section[data-dn-pane="profile"]`,
+      (sec) => {
+        const body = sec.querySelector("header")!.nextElementSibling!;
+        const kv = body.firstElementChild!.firstElementChild!;
+        const row = sec.querySelector(
+          '[data-setting="cli.signin"] [id^="l-"]',
+        )!;
+        return [kv, row].map((el) => el.getBoundingClientRect().width);
+      },
+    );
+    expect(widths.map(Math.round)).toEqual([180, 180]);
+    await context.close();
+  }, 60_000);
 });

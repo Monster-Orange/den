@@ -5,7 +5,6 @@ export interface DialogNavPane {
   html?: string;
   lazy?: boolean;
   readOnly?: string;
-  icon?: string;
 }
 export interface DialogNavGroup {
   label?: string;

@@ -151,16 +151,18 @@ function cmdHtml(p) {
     : `<p>${esc(p)}</p>`;
 }
 
-export function helpHtml(text, did, after, L) {
-  const { lead, more, cmd } = splitHelp(text);
-  const fold =
-    more.length || cmd.length
-      ? `<details class="set-more"><summary>${esc(L(more.length ? "set.ui.more" : "set.ui.cmd"))}</summary>` +
+export function helpFold({ more, cmd }, L) {
+  return more.length || cmd.length
+    ? `<details class="set-more"><summary>${esc(L(more.length ? "set.ui.more" : "set.ui.cmd"))}</summary>` +
         more.map((p) => `<p>${esc(p)}</p>`).join("") +
         cmd.map(cmdHtml).join("") +
         "</details>"
-      : "";
-  return `<div class="d"><span id="${did}">${esc(lead)}${after}</span>${fold}</div>`;
+    : "";
+}
+
+export function helpHtml(text, did, after, L) {
+  const help = splitHelp(text);
+  return `<div class="d"><span id="${did}">${esc(help.lead)}${after}</span>${helpFold(help, L)}</div>`;
 }
 
 export function rowKit(

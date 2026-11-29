@@ -1878,7 +1878,14 @@
     "acd.login": "GitHub",
     "acd.role": "役割",
     "acd.local": "このコンピューター",
-    "acd.profileD": "この Den に、ここでサインインしている人。",
+    "acd.profileD":
+      "この Den でのあなた: GitHub との連携と、このブラウザーのサインイン。変更できるのはあなただけです。",
+    "acd.accessD":
+      "このブラウザーがあなたであることをどう示すかと、あなたの GitHub との連携。誰がサインインできるかはオーナーが決めます。",
+    "acd.devicesD":
+      "この Den にサインインしているブラウザーと、新しいデバイスのペアリング。どれでもサインアウトできます。",
+    "acd.notificationsD":
+      "Den が何を、どこに知らせるか。あなただけの設定です。",
     "set.access.approveNeedsBrowser":
       "デバイスの承認には、サインイン済みのブラウザーが必要です。このページで改めてサインインしてから承認してください。",
     "set.access.approveNotAgent":
