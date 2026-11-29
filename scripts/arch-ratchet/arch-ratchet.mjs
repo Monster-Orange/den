@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { loadTypeScript } from "./strip-comments.mjs";
 
 export const CONFIG_FILE = ".arch-ratchet.json";
@@ -410,7 +411,8 @@ function report(r, cfg, top) {
   for (const c of r.domainCycles) console.log(`domain cycle: ${c.join(" <-> ")}`);
 }
 
-const self = resolve(new URL(import.meta.url).pathname);
-if (process.argv[1] && resolve(process.argv[1]) === self) {
+const real = (p) => { try { return realpathSync(p); } catch { return resolve(p); } };
+const self = real(fileURLToPath(import.meta.url));
+if (process.argv[1] && real(process.argv[1]) === self) {
   try { process.exitCode = main(); } catch (e) { console.error(`arch-ratchet: ${e.message}`); process.exitCode = 2; }
 }

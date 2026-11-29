@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { readFileSync, readdirSync, statSync, writeFileSync, existsSync } from "node:fs";
+import { readFileSync, readdirSync, realpathSync, statSync, writeFileSync, existsSync } from "node:fs";
 import { createRequire } from "node:module";
 import { extname, join, relative, resolve } from "node:path";
-import { pathToFileURL } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { stripCss, proveCss, stripShell, proveShell, isShellFile, isCssFile, linenoTrapOnly } from "./strip-other.mjs";
 
 export const EXTS = [".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs"];
@@ -26,6 +26,7 @@ export const KEEP = [
   /\bwebpack[A-Z][A-Za-z]*\s*:|@vite-ignore|\bvite-ignore\b/,
   /^\/\/[#@]\s*source(Mapping)?URL=/,
   /^\/\/\s*@flow\b|^\/\*\s*@flow\b/,
+  /^\/\/\s*effect:\s*\S/,
 ];
 const JSDOC_TYPES = /@(type|typedef|param|returns?|template|satisfies|import|callback|enum|extends|augments|implements|this|overload|property|prop)\b/;
 
@@ -393,4 +394,5 @@ export function main(argv) {
   return 0;
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) process.exitCode = main(process.argv.slice(2));
+const real = (p) => { try { return realpathSync(p); } catch { return p; } };
+if (process.argv[1] && real(fileURLToPath(import.meta.url)) === real(process.argv[1])) process.exitCode = main(process.argv.slice(2));
