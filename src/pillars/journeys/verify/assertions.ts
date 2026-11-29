@@ -1,83 +1,29 @@
-/**
- * Journeys deterministic assertion engine (plan: jrn-verifier packet,
- * Approach §Assertion contract).
- *
- * Plain code, zero LLM involvement: every JourneyAssertion is evaluated by
- * executing its probe request ({method, path, body?}) through an
- * allowlisted + JWT-authenticated probe client (mirroring the scoped HTTP
- * tool's contract — the credential is injected harness-side and never
- * appears in errors or results), then checking the response
- * deterministically.
- *
- * `{placeholders}` in probe paths bind to ledger-extracted resource ids
- * from EITHER feed (http-tool or browser network interception). Binding
- * convention: `{<resourceType>_id}` binds to the MOST RECENT ledger entry
- * of that resourceType. A missing binding fails the assertion with a clear
- * message — it never crashes the verifier and never issues the probe.
- *
- * Assertions are API probes even for browser-surface journeys: the UI
- * writes app state; the verifier reads it back through the API, which
- * keeps the verdict independent of UI markup.
- */
 
 import type { JourneyAssertion, JourneyProbeRequest } from "../spec/schema.js";
 import { resolveExtraHeaders } from "../tools/http-tool.js";
 import type { RunLedger } from "../tools/ledger.js";
 
-// ── Probe client (http-tool contract mirror, harness-side) ──────────────────
 
-// Per-request transport cap applied to every probe fetch even when no
-// deadline signal is provided (review finding 6) — verification and
-// teardown requests can never hang a journey run indefinitely.
 export const DEFAULT_PROBE_TIMEOUT_MS = 30_000;
 
-/** Response the probe client hands to the evaluator. */
 export interface ProbeResponse {
   status: number;
-  /** Parsed JSON body when the response is JSON; raw text otherwise. */
   body: unknown;
 }
 
-/** Executes one bound probe request. Thrown errors never carry the token. */
 export type VerifierProbeClient = (
   request: JourneyProbeRequest,
 ) => Promise<ProbeResponse>;
 
 export interface VerifierProbeClientOptions {
-  /**
-   * Base URLs the probes may reach; relative paths resolve against the
-   * first entry (the API base URL by convention) — same contract as the
-   * scoped HTTP tool.
-   */
   allowedBaseUrls: string[];
-  /** Harness-held JWT source; the value never leaves the client. */
   tokenProvider: () => Promise<string>;
-  /**
-   * Optional extra-header source (the app's session-derived scoping
-   * headers), matching the scoped HTTP tool. Derived from the same browser
-   * session as the token.
-   */
   headersProvider?: () => Promise<Record<string, string>>;
-  /** Injectable fetch (unit tests stub it; defaults to global fetch). */
   fetchImpl?: typeof fetch;
-  /**
-   * Optional deadline AbortSignal; combined with the per-request timeout
-   * so in-flight probes abort when the caller's budget expires.
-   */
   signal?: AbortSignal;
-  /** Per-request transport cap; defaults to DEFAULT_PROBE_TIMEOUT_MS. */
   requestTimeoutMs?: number;
 }
 
-/**
- * Build the verifier's probe client: allowlist resolution + harness-side
- * `Authorization: Bearer <jwt>` (plus any session-derived headers)
- * injection, mirroring the scoped HTTP tool. Unlike the tool (agent-facing,
- * never throws), this client is
- * harness-facing and throws typed errors — the assertion engine converts
- * them into structured failures; the token is redacted from any
- * transport-error message before it propagates.
- */
 export function buildVerifierProbeClient(
   options: VerifierProbeClientOptions,
 ): VerifierProbeClient {
@@ -116,8 +62,6 @@ export function buildVerifierProbeClient(
       ...(await resolveExtraHeaders(headersProvider)),
       Authorization: `Bearer ${token}`,
     };
-    // Every probe fetch is bounded (finding 6): per-request timeout
-    // always, plus the caller's deadline signal when provided.
     const timeoutSignal = AbortSignal.timeout(requestTimeoutMs);
     const init: RequestInit = {
       method: request.method,
@@ -135,8 +79,6 @@ export function buildVerifierProbeClient(
     try {
       response = await fetchImpl(url.toString(), init);
     } catch (error) {
-      // Redact the credential from transport-error messages before they
-      // propagate into assertion diagnostics.
       const message = error instanceof Error ? error.message : String(error);
       throw new Error(
         `Probe ${request.method} ${url.pathname} failed: ` +
@@ -158,7 +100,6 @@ export function buildVerifierProbeClient(
   };
 }
 
-// ── Placeholder binding ──────────────────────────────────────────────────────
 
 const PLACEHOLDER_PATTERN = /\{([A-Za-z0-9_]+)\}/g;
 const ID_SUFFIX = "_id";
@@ -167,12 +108,6 @@ export type PlaceholderBinding =
   | { ok: true; path: string }
   | { ok: false; missing: string[] };
 
-/**
- * Bind every `{placeholder}` in a probe path from the run ledger.
- * `{<resourceType>_id}` binds to the MOST RECENT ledger entry of that
- * resourceType, regardless of which feed recorded it. Unresolvable
- * placeholders are reported (assertion failure), never thrown.
- */
 export function bindPlaceholders(
   path: string,
   ledger: RunLedger,
@@ -183,8 +118,6 @@ export function bindPlaceholders(
     const resourceType = name.endsWith(ID_SUFFIX)
       ? name.slice(0, -ID_SUFFIX.length)
       : name;
-    // Most recent entry wins when a journey created several resources of
-    // one type — the assertion targets what the agent just finished with.
     for (let i = ledger.entries.length - 1; i >= 0; i -= 1) {
       if (ledger.entries[i].resourceType === resourceType) {
         return ledger.entries[i].id;
@@ -199,13 +132,7 @@ export function bindPlaceholders(
     : { ok: true, path: bound };
 }
 
-// ── Minimal JSONPath evaluator ───────────────────────────────────────────────
 
-/**
- * Result of resolving a JSONPath: the value at the path, or a reason it
- * could not be resolved. Filter expressions resolve to the ARRAY of
- * matching items (so array_* assertion kinds operate on the match set).
- */
 export type JsonPathResult =
   | { resolved: true; value: unknown }
   | { resolved: false; reason: string };
@@ -215,8 +142,6 @@ type PathSegment =
   | { kind: "index"; index: number }
   | { kind: "filter"; field: string; equals: string | number | boolean };
 
-// Segment grammar: .prop | [n] | [?(@.field=='literal')] (single-field
-// equality filters — the subset the journey specs use).
 const SEGMENT_PATTERN =
   /\.([A-Za-z0-9_-]+)|\[(\d+)\]|\[\?\(@\.([A-Za-z0-9_-]+)\s*==\s*(?:'([^']*)'|"([^"]*)"|(true|false)|(-?\d+(?:\.\d+)?))\)\]/y;
 
@@ -247,13 +172,6 @@ function parseJsonPath(path: string): PathSegment[] | undefined {
   return segments;
 }
 
-/**
- * Evaluate the JSONPath subset used by journey assertions against a
- * response body: `$`, dotted properties (`$.items`), numeric indices
- * (`$.items[0]`), and single-field equality filters over arrays
- * (`$[?(@.role=='assistant')]` — resolves to the array of matches).
- * Never throws: malformed paths and unresolvable steps report a reason.
- */
 export function evaluateJsonPath(body: unknown, path: string): JsonPathResult {
   const segments = parseJsonPath(path);
   if (segments === undefined) {
@@ -308,9 +226,7 @@ export function evaluateJsonPath(body: unknown, path: string): JsonPathResult {
   return { resolved: true, value: current };
 }
 
-// ── Assertion evaluation ─────────────────────────────────────────────────────
 
-/** Structured outcome of one assertion (diagnostics for the report). */
 export interface AssertionResult {
   assertion: JourneyAssertion;
   passed: boolean;
@@ -454,13 +370,6 @@ function evaluateAssertion(
   }
 }
 
-/**
- * Evaluate every assertion against live probe responses. ALL assertions
- * run (a failure never short-circuits the rest — the report wants the
- * full picture); the verdict composer applies all-must-pass semantics.
- * Probe failures — missing placeholder bindings, thrown client errors —
- * become structured assertion failures, never crashes.
- */
 export async function runAssertions(
   assertions: readonly JourneyAssertion[],
   ledger: RunLedger,

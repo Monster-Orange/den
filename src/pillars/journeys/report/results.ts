@@ -1,21 +1,3 @@
-/**
- * Journeys JSONL result rows — collect → finalize (plan: jrn-reporting
- * packet; critique carry-over R3-1).
- *
- * The split is load-bearing for the entrypoint's ordering contract
- * (runJourney → verify → report → teardown in finally):
- * - `collectJourneyReport()` runs right after verification and normalizes
- *   everything known at that point (verdict, usage, snapshots, friction);
- * - teardown runs;
- * - `finalizeJourneyReport()` runs in the same finally, folding the
- *   TeardownReport (deletion failures + unmanaged-mutation warnings) into
- *   the JSONL row, the JUnit case, and the rendered markdown report — so
- *   teardown outcomes are part of every persisted output.
- *
- * Verdict discipline: the row's status comes EXCLUSIVELY from the
- * deterministic verifier's Verdict. Friction points ride along as metadata
- * and can never flip it (pinned by test).
- */
 
 import { mkdir, writeFile } from "fs/promises";
 import * as os from "os";
@@ -33,7 +15,6 @@ import type { FrictionPoint } from "./friction.js";
 import { renderJourneyReportMarkdown } from "./render.js";
 import type { JourneysJUnitCase } from "./junit.js";
 
-/** Spec fields the report consumes (full JourneySpec accepted). */
 export type ReportableSpec = Pick<JourneySpec, "name" | "surface" | "budgets">;
 
 export interface CollectJourneyReportInput {
@@ -42,13 +23,10 @@ export interface CollectJourneyReportInput {
   outcome: RunOutcome;
   verdict: Verdict;
   frictionPoints: readonly FrictionPoint[];
-  /** Defaults to the current OS user. */
   user?: string;
-  /** Defaults to now (injectable for deterministic tests). */
   timestamp?: string;
 }
 
-/** Budget consumption snapshot for the JSONL row. */
 export interface BudgetConsumption {
   tokensUsed?: number;
   maxTotalTokens: number;
@@ -56,7 +34,6 @@ export interface BudgetConsumption {
   maxTurns: number;
 }
 
-/** Everything known after verification, before teardown. */
 export interface CollectedJourneyReport {
   journeyName: string;
   surface: JourneySpec["surface"];
@@ -76,19 +53,11 @@ export interface CollectedJourneyReport {
   snapshotIndex: readonly SnapshotIndexEntry[];
   frictionPoints: readonly FrictionPoint[];
   assertionResults: readonly AssertionResult[];
-  /** Structured harness timeline (tool calls, bindings, denials, error). */
   events: readonly JourneyEvent[];
-  /** Basename of the events.jsonl sidecar (for the report header). */
   eventsFile: string;
-  /** SDK terminal error detail on an agent_error run (previously dropped). */
   agentError?: string;
 }
 
-/**
- * Normalize one verified journey into report data. Pure — writes nothing.
- * Called BEFORE teardown so the collected data is safe even if teardown
- * itself fails catastrophically.
- */
 export function collectJourneyReport(
   input: CollectJourneyReportInput,
 ): CollectedJourneyReport {
@@ -130,7 +99,6 @@ export function collectJourneyReport(
   return collected;
 }
 
-/** Teardown block embedded in the JSONL row metadata. */
 export interface TeardownRowMetadata {
   attempted: number;
   failed: number;
@@ -147,7 +115,6 @@ export interface TeardownRowMetadata {
     status: number;
     source: string;
   }>;
-  /** Browser interception-processing failures (finding 7 — never silent). */
   interception_errors: string[];
 }
 
@@ -157,7 +124,6 @@ export interface FinalizedJourneyReport {
   reportPath: string;
 }
 
-/** Injectable output sinks (real writers by default). */
 export interface FinalizeJourneyReportDeps {
   writeResult: (row: TestResult) => Promise<void>;
   writeFile: (filePath: string, contents: string) => Promise<void>;
@@ -210,7 +176,6 @@ function failedAssertionMessages(
     );
 }
 
-/** Snapshot-capture failures (finding 9) — missing required evidence. */
 function snapshotCaptureErrorStrings(
   snapshotIndex: CollectedJourneyReport["snapshotIndex"],
 ): string[] {
@@ -243,13 +208,6 @@ function teardownWarningStrings(metadata: TeardownRowMetadata): string[] {
   ];
 }
 
-/**
- * Finalize one journey's persisted outputs AFTER teardown: the JSONL row
- * (via the shared resultWriter → results/journeys-<env>-<date>.jsonl), the
- * JUnit case (aggregated across journeys by the entrypoint), and the
- * rendered markdown report with the snapshot gallery. Teardown warnings —
- * deletion failures and unmanaged mutations — are folded into all three.
- */
 export async function finalizeJourneyReport(
   collected: CollectedJourneyReport,
   teardown: TeardownReport | undefined,

@@ -1,26 +1,3 @@
-/**
- * Synthetic Test Staging Setup
- *
- * Creates .synth-run/{repo}/ before each test run:
- *
- *   1. Copies all *.spec.ts files + fixture assets from the repo's testDir
- *   2. Creates node_modules/@playwright/test → den's playwright
- *   3. Creates node_modules/@den/test → den's pillars/browser/fixtures/
- *
- * Why: service repos usually have their own @playwright/test in
- * node_modules. If Playwright's test runner loads test files from those
- * directories, Node resolves @playwright/test to the repo's copy — which is
- * a different module instance than the runner's, causing the "Requiring
- * @playwright/test second time" error.
- *
- * Staging the files inside den (with a node_modules shim) ensures
- * there is exactly one @playwright/test instance: den's.
- *
- * The @den/test shim lets test files import from `@den/test`
- * instead of fragile relative paths like `../../fixtures/index.js`.
- *
- * The staged dir is gitignored (.synth-run/) and re-created fresh each run.
- */
 
 import * as fs from "fs";
 import * as path from "path";
@@ -34,8 +11,6 @@ import { getDistRoot } from "../../shared/paths.js";
 
 import { product } from "../../shared/product.js";
 import { enginePath } from "../../shared/engine.js";
-// Den-root anchored, NOT process.cwd(): stages (rm -rf + mkdir + symlink
-// + copy) .synth-run, and CLI-spawned runs inherit the user's cwd.
 const PROJECT_ROOT = getDistRoot();
 
 const SYNTH_RUN_DIR = path.resolve(PROJECT_ROOT, ".synth-run");
@@ -56,8 +31,6 @@ interface SyntheticsManifest {
 function findSyntheticsManifest(
   repoName: string,
 ): { repoPath: string; synthetics: SyntheticsManifest; name: string } | null {
-  // Use workspace-aware discovery (active workspace when Local Dev is enabled,
-  // registered-repos.json + .den/ symlinks otherwise).
   const discovered = findManifest(repoName);
   if (!discovered) return null;
 
@@ -70,10 +43,8 @@ function findSyntheticsManifest(
   };
 }
 
-// SPEC_RE matches .spec.ts files but not .spec.ts.skip files
 const SPEC_RE = /\.spec\.ts$/;
 
-// Asset extensions that should be copied alongside spec files (fixtures)
 const ASSET_RE =
   /\.(png|jpg|jpeg|gif|webp|pdf|glb|npy|zip|json|txt|csv|mp4|mp3|wav|svg)$/i;
 
@@ -98,10 +69,6 @@ function copyDir(src: string, dst: string): number {
   return count;
 }
 
-/**
- * Auto-detect which discovered repo has a synthetics section with a valid
- * testDir. Returns the first match, or null if none found.
- */
 function autoDetectSyntheticsRepo(): {
   repoPath: string;
   synthetics: SyntheticsManifest;
@@ -126,9 +93,6 @@ async function main() {
   const explicitRepo = process.env.SYNTH_REPO;
   const environment = (process.env.E2E_ENVIRONMENT || "local") as Environment;
 
-  // If SYNTH_REPO is set, look up that specific repo. Otherwise auto-detect
-  // from the active workspace (or registered repos) by finding the first repo
-  // whose synthetics.testDir actually exists on disk.
   const discovered = explicitRepo
     ? findSyntheticsManifest(explicitRepo)
     : autoDetectSyntheticsRepo();
@@ -149,9 +113,6 @@ async function main() {
 
   const repoName = discovered.name;
 
-  // For non-local environments, read test files from the SHA-pinned clone
-  // so tests always match the deployed code (no drift).
-  // setup-env.ts must have been run first to create the clone.
   let repoPath = discovered.repoPath;
   if (environment !== "local") {
     const repo = findManifest(repoName);
@@ -175,14 +136,9 @@ async function main() {
 
   const stagingDir = path.join(SYNTH_RUN_DIR, repoName);
 
-  // Clean the entire .synth-run/ dir (not just this repo's subdir) so that
-  // stale dirs from a previous repo don't confuse auto-detection downstream.
   fs.rmSync(SYNTH_RUN_DIR, { recursive: true, force: true });
   fs.mkdirSync(stagingDir, { recursive: true });
 
-  // ── Node modules shim ──────────────────────────────────────────────────────
-  // @playwright/test → den's playwright (prevents "second time" error)
-  // @den/test  → den's pillars/browser/fixtures/ (clean fixture import)
   const nmDir = path.join(stagingDir, "node_modules");
   const pwScopeDir = path.join(nmDir, "@playwright");
   const denScopeDir = path.join(nmDir, `@${product().cli}`);
@@ -197,11 +153,9 @@ async function main() {
   const pwDst = path.join(nmDir, "playwright");
   fs.symlinkSync(pwSrc, pwDst);
 
-  // @den/test — current import name
   const denTestDst = path.join(denScopeDir, "test");
   fs.symlinkSync(SYNTHETIC_FIXTURES, denTestDst);
 
-  // ── Copy test files + assets ───────────────────────────────────────────────
   const count = copyDir(testDir, stagingDir);
   if (count === 0) {
     console.warn(`  ⚠  No .spec.ts or asset files found in ${testDir}`);

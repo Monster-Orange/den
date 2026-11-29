@@ -1,15 +1,3 @@
-/**
- * Integration Test Global Setup
- *
- * Checks API reachability before any tests run.
- * Fails fast with clear, actionable messages so developers immediately
- * know whether the issue is a missing VPN connection, Docker service down,
- * or a network problem — rather than watching all tests fail with cryptic errors.
- *
- * Non-local environments (dev/sandbox/staging/production) use internal VPN URLs
- * (api.internal.ENV.example.dev). Connect to VPN before running integration tests
- * against those environments.
- */
 
 import { type FullConfig } from "@playwright/test";
 import { envSelector } from "../../shared/environment/env-selector.js";
@@ -21,20 +9,17 @@ async function globalSetup(_config: FullConfig) {
   const environment = (process.env.E2E_ENVIRONMENT as Environment) || "local";
   const envConfig = await envSelector.loadEnvironment(environment);
 
-  // BASE_API_URL env var takes precedence (useful for one-off overrides)
   const apiUrl = process.env.BASE_API_URL || envConfig.baseUrls.api;
 
   console.log(`\n🔌 Integration API Health Check`);
   console.log(`   Environment: ${environment}`);
   console.log(`   API URL:     ${apiUrl}\n`);
 
-  // ── Reachability check ──────────────────────────────────────────────────
   const isDockerUrl =
     apiUrl.includes("localhost") || apiUrl.startsWith("http://");
   const needsVpn = apiUrl.includes(".internal.");
 
   try {
-    // Try /healthz first (standard health endpoint), fall back to root
     let response: Response;
     try {
       response = await fetch(`${apiUrl}/healthz`, {
@@ -48,7 +33,6 @@ async function globalSetup(_config: FullConfig) {
       });
     }
 
-    // Any HTTP response (including 401, 403, 404) means the server is up
     console.log(`✅ API is reachable (status: ${response.status})`);
   } catch (error: unknown) {
     console.error(`❌ Cannot reach API: ${apiUrl}`);
@@ -71,17 +55,12 @@ async function globalSetup(_config: FullConfig) {
     process.exit(1);
   }
 
-  // ── Pre-warm JWT token cache ─────────────────────────────────────────────
-  // Fetch tokens once here so all parallel workers get a cache hit.
-  // Without this, workers race to fetch on first run — parallel token mints
-  // can hit IdP rate limits or lose the write race.
   console.log(`\n🔑 Warming JWT token cache...`);
   for (const role of ["admin", "user"] as const) {
     try {
       await getApiToken(role, environment);
     } catch (err: unknown) {
       if ((err as Error).message?.includes("No credentials available")) {
-        // Credentials not present — unauthenticated tests can still run
         console.warn(
           `  ⚠  No credentials for ${role} — authenticated ${role} tests will fail`,
         );
@@ -89,7 +68,6 @@ async function globalSetup(_config: FullConfig) {
           `     set E2E_${role.toUpperCase()}_EMAIL / _PASSWORD, or set up the secrets backend (secrets.provider)`,
         );
       } else {
-        // Token mint failure, IdP misconfiguration, etc. — fail fast
         console.error(
           `\n❌ Failed to fetch ${role} JWT: ${(err as Error).message}\n`,
         );

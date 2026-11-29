@@ -1,15 +1,3 @@
-/**
- * Playwright Configuration — All Smoke Tests, All Repos
- *
- * Used by: make test-smk-global
- *
- * Creates one Playwright project per service per registered repo.
- * All results appear in a single combined report.
- *
- * Environment variables:
- *   E2E_ENVIRONMENT   — env config to load (default: local)
- *   BASE_API_URL      — override API base URL
- */
 
 import { defineConfig } from "@playwright/test";
 import * as fs from "fs";
@@ -24,7 +12,6 @@ import { getDistRoot } from "../../shared/paths.js";
 import { distPath, enginePath } from "../../shared/engine.js";
 
 import { product } from "../../shared/product.js";
-// Den-root anchored in lockstep with setup-global.ts (the manifest writer).
 const PROJECT_ROOT = getDistRoot();
 const SMOKE_RUN_DIR = path.resolve(PROJECT_ROOT, ".smoke-run");
 const environment = (process.env.E2E_ENVIRONMENT || "local") as Environment;
@@ -44,7 +31,6 @@ try {
   process.exit(1);
 }
 
-// Read exactly what setup-global.ts staged — no second discoverRepos() call
 const globalManifestPath = path.join(SMOKE_RUN_DIR, "global-manifest.json");
 if (!fs.existsSync(globalManifestPath)) {
   console.error(
