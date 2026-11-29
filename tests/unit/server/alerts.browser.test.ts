@@ -342,11 +342,7 @@ describe("issue 172 S1: desktop alerts from an open tab", () => {
           const w = window as unknown as Record<string, unknown>;
           return [w.__swUrl, w.__appKey, w.__asked];
         }),
-      ).toEqual([
-        expect.stringMatching(/^\/den-sw\.js(\?v=.+)?$/),
-        65,
-        1,
-      ]);
+      ).toEqual([expect.stringMatching(/^\/den-sw\.js(\?v=.+)?$/), 65, 1]);
       expect(await s!.settingsGet()).toMatchObject({ alerts: { phone: true } });
       await firstRead(p);
       expect(

@@ -136,7 +136,6 @@ async function allowFrom(a: Page, code: string): Promise<void> {
 }
 
 async function codeOn(b: Page): Promise<string> {
-
   await b.waitForSelector("#den-pair-start, #den-pair-code");
 
   if (await b.$("#den-pair-start")) await b.click("#den-pair-start");

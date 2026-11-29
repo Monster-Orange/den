@@ -1,4 +1,3 @@
-
 import { rowKit, settingsCtx } from "./settings-rows.js";
 
 export function terms(q) {
@@ -118,7 +117,6 @@ export function scopeText(row, workspace, t = enT) {
   return t("set.ui.scopeUser");
 }
 
-
 const esc = (s) =>
   String(s ?? "").replace(
     /[&<>"']/g,
@@ -135,7 +133,7 @@ export async function mountSettings(deps) {
   const shell = deps.shell;
   const L = (k, v) => shell.t(k, v);
   let ctx = null;
-  const wsName = (slug) => ctx?.wsName ? ctx.wsName(slug) : slug;
+  const wsName = (slug) => (ctx?.wsName ? ctx.wsName(slug) : slug);
   const $ = (id) => document.getElementById(id);
   const body = $("set-body");
   const navEl = $("set-nav");

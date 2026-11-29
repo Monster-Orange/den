@@ -210,7 +210,6 @@ function updateCheckText(data) {
 const effective = (list, chosen) =>
   chosen ?? (list || []).find((e) => e.available)?.key ?? null;
 
-
 function escHtml(v) {
   return String(v ?? "").replace(
     /[&<>"']/g,
@@ -228,7 +227,6 @@ function L(key, en, vars) {
     vars && vars[k] != null ? String(vars[k]) : m,
   );
 }
-
 
 function bellRows() {
   const BELL_ROWS = [
@@ -6043,7 +6041,6 @@ export const DEN_SETTINGS = [
   ),
 ];
 
-
 const escR = (s) =>
   String(s ?? "").replace(
     /[&<>"']/g,
@@ -6628,8 +6625,7 @@ export function hubHtml(b, flash, t = (k) => k) {
   }[state] || ["warn", L("set.ui.hub.notConnected", "Not connected")];
   const team = b.team
     ? b.teamUrl && /^https?:\/\//i.test(b.teamUrl)
-      ?
-        `<a href="${escR(b.teamUrl)}">${escR(b.team)}</a>`
+      ? `<a href="${escR(b.teamUrl)}">${escR(b.team)}</a>`
       : escR(b.team)
     : "";
   const first = state === "connected" && !!team;
@@ -6670,8 +6666,7 @@ export function hubHtml(b, flash, t = (k) => k) {
           )
         : state === "unreachable"
           ? b.problem || L("set.ui.hub.noAnswer", "Hub didn't answer.")
-          :
-            b.legacy
+          : b.legacy
             ? t("hub.legacy")
             : "";
   const tools =
@@ -6688,8 +6683,7 @@ export function hubHtml(b, flash, t = (k) => k) {
     `<div class="hub-acts">` +
     (state === "rejected" || b.legacy
       ? `<button type="button" class="den-btn sm primary" data-hub-action="connect">${escR(t("hub.reconnect"))}</button> `
-      :
-        state === "connected"
+      : state === "connected"
         ? switchBtn
         : "") +
     (first

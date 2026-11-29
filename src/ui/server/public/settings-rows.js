@@ -143,7 +143,9 @@ function cmdHtml(p) {
   const code =
     (i === 0 && rest === p) ||
     (i >= 0 &&
-      /^\S+ (config \S+|gate settings( \S+)+|gate (box|runner) .+)$/.test(rest));
+      /^\S+ (config \S+|gate settings( \S+)+|gate (box|runner) .+)$/.test(
+        rest,
+      ));
   return code
     ? `<p>${esc(p.slice(0, i))}<code>${esc(rest)}</code></p>`
     : `<p>${esc(p)}</p>`;

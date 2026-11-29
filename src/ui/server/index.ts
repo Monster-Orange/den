@@ -1,4 +1,3 @@
-
 import { BORN_AS_TEST_INSTALL } from "./test-install-birth.js";
 import {
   takeTestInstallLaunchFlag,
@@ -1691,8 +1690,6 @@ const subagentGate = new SubagentGate({
   running: () => [],
 });
 
-
-
 interface TestSource {
   repoName: string;
   repoPath: string;
@@ -1745,7 +1742,6 @@ function formatSourceLine(src: TestSource): string {
   return `${src.repoName}${wsTag} · ${branch}${sha} — ${src.repoPath}`;
 }
 
-
 function formatDuration(ms: number): string {
   if (ms < 1000) return `${ms}ms`;
   const s = ms / 1000;
@@ -1763,7 +1759,6 @@ function mirrorLine(runId: string, text: string): void {
   if (!VERBOSE) return;
   process.stdout.write(`  ${dim(`[${runId}]`)} ${stripAnsi(text)}\n`);
 }
-
 
 function denEdgeHosts(): string[] {
   let cfg: ReturnType<typeof readEdgeConfig>;
@@ -3435,14 +3430,16 @@ function testInstallNow(except?: string): boolean {
       realOrResolved(stateDir) === realOrResolved(getProfile().stateDir),
     owned:
       !!readWebOwner(stateDir) ||
-      webSessions.list().some(
-        (s) =>
-          s.via === "github" ||
-          s.via === "claim" ||
-          ((s.via === "link" || s.via === "code" || s.via === undefined) &&
-            !s.testOperator &&
-            s.key !== except),
-      ),
+      webSessions
+        .list()
+        .some(
+          (s) =>
+            s.via === "github" ||
+            s.via === "claim" ||
+            ((s.via === "link" || s.via === "code" || s.via === undefined) &&
+              !s.testOperator &&
+              s.key !== except),
+        ),
   }).ok;
 }
 setFixtureTestInstall(() => testInstallNow());
@@ -3657,7 +3654,6 @@ function handleFixtureAuth(
   });
   res.end();
 }
-
 
 const AGENT_VIEW_CODES = new AgentViewCodes();
 
@@ -5617,7 +5613,6 @@ function embedWaitingOf(agent: string): EmbedWaiting | null {
 }
 
 const SAFE_MODULE_RE = /^[A-Za-z0-9_@][A-Za-z0-9._@/-]{0,127}$/;
-
 
 let gateStore: GateStore | undefined;
 const gates = (): GateStore => {
@@ -11660,7 +11655,6 @@ async function printBanner(address: { url: string } | null): Promise<void> {
   checkEdgeExposure();
   readEdgeNetworks();
 }
-
 
 async function stopDaemons(): Promise<void> {
   const daemons = listDaemons();
