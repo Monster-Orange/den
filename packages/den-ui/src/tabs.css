@@ -1,7 +1,3 @@
-/* den-ui: tabs, the segmented control (DS component #1), tabs.js. Tokens
-   only. Linked, never injected: clean under style-src 'self'. The block
-   takes the width it is given (a flex item grows into its row): that is
-   the room the segments are measured against before they fold. */
 .den-tabs {
   display: block;
   flex: 1 1 auto;
@@ -112,7 +108,6 @@
 .den-tab[aria-disabled="true"] .den-tab-n {
   color: var(--faint);
 }
-/* Folded: one select with the host's label before it, the field look. */
 .den-tabs-fold {
   position: static;
   display: inline-flex;

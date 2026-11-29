@@ -1,13 +1,3 @@
-/* den-ui: the dialog frame's look (dialog.js: dialogHtml, mountDialog,
-   askConfirm, askText, tell). Issues 669, 670: one look for every
-   product's Yes/No questions and large dialogs. Tokens only (UK-1): the
-   theme's radius, backdrop and font, no number of its own for them.
-   Linked, never injected: clean under style-src 'self'. */
-/* Issue 673: the actions are the kit's one button (button.css). The page
-   links button.css itself (Den: on every page, KIT_PAGE_CSS), never an
-   @import here: that would ask for it by a second URL (issue 231). */
-/* Issue 793: its own font, so it never takes the page's (or the
-   browser's serif); the kit's stack when a theme has no --sans. */
 .dk-dlg {
   /* prettier-ignore */
   font-family: var(--sans, -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif);
@@ -34,7 +24,6 @@
 .dk-dlg::backdrop {
   background: var(--kit-scrim);
 }
-/* Issue 651: fields and buttons in the dialog's font, never the browser's. */
 .dk-dlg :where(button, input, select, textarea) {
   font: inherit;
 }
@@ -42,7 +31,6 @@
   display: none;
 }
 
-/* A Yes/No question (kind "confirm"). */
 .dk-b {
   padding: var(--space-4) calc(var(--space-4) + 2px);
   display: grid;
@@ -75,7 +63,6 @@
 .dk-text {
   white-space: pre-wrap;
 }
-/* One choice of several (a radio and its words). */
 .dk-opt {
   display: flex;
   gap: var(--space-2);
@@ -100,8 +87,6 @@
   outline-offset: var(--focus-offset, 1px);
 }
 
-/* A large dialog (kind "panel"): the header and footer stay, the body
-   scrolls. */
 .dk-panel {
   width: min(820px, calc(100vw - 32px));
   display: flex;
@@ -111,7 +96,6 @@
 .dk-panel:not([open]) {
   display: none;
 }
-/* Issue 791: a panel that is a full-screen sheet on a phone (sheet: true). */
 @media (max-width: 640px) {
   .dk-panel.dk-sheet {
     width: 100vw;
@@ -175,7 +159,6 @@
   flex: none;
 }
 
-/* The footer: the product's Report first, on the left; the actions after. */
 .dk-ft {
   display: flex;
   flex-wrap: wrap;
@@ -186,16 +169,11 @@
 .dk-ft > :first-child:not(.dk-btn) {
   margin-right: auto;
 }
-/* Issue 673: each action is the kit's one button (.den-btn, button.css,
-   imported above); the footer sets only its size here. A dialog's
-   danger is filled: the one step it asks about takes something away. */
 .dk-btn {
   font-size: var(--fs-s);
   min-height: var(--tap-min);
   padding: 0 var(--space-3);
 }
-/* Issue 1054: why a held action failed, above the footer; 2013: beside
-   the button holdOpen held, in a menu or popover. */
 .dk-err,
 .dk-hold-err {
   margin: 0;
@@ -207,7 +185,6 @@
   background: var(--danger-bg, var(--bad));
   border-color: var(--danger-border, var(--bad));
   color: var(--danger-text, var(--on-accent));
-  /* Issue 1137: its edge's width and style (sketch: a solid 2px edge). */
   border-width: var(--danger-edge-width, 1px);
   border-style: var(--danger-edge-style, var(--edge-style, solid));
 }

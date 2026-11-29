@@ -1,10 +1,4 @@
-/*
- * den-ui base: what every page using the kit gets. Load after tokens.css.
- * Zero specificity (:where), so a product's own rules win.
- */
 
-/* Motion: every animation and transition uses the duration tokens, so
-   one rule stops them all when the person asks for less motion. */
 @media (prefers-reduced-motion: reduce) {
   :where(:root) {
     --dur-fast: 0ms;
@@ -13,10 +7,6 @@
   }
 }
 
-/* Japanese: keep words whole, break a run only where it would overflow,
-   strict kinsoku. Chromium keeps phrases whole (auto-phrase); WebKit has
-   keep-all. break-word, not anywhere: anywhere lets a table column shrink
-   to one character, so a short header breaks inside its word. */
 :where(:lang(ja)) {
   word-break: keep-all;
   overflow-wrap: break-word;
@@ -28,16 +18,6 @@
   }
 }
 
-/* Issue 651: no pop-up or form control falls back to the browser's font.
-   A modal dialog is put in <body>, but a page may set its font on a
-   wrapper (Den's #den-content), so a dialog that set no font of its own
-   drew in the browser's serif. Every dialog gets the kit's sans and its
-   parent's colour; form controls take their parent's font instead of the
-   browser's control font. Zero specificity: a dialog's own font wins. */
-/* Issue 793: <body> too, so anything a script puts in <body> (a pop-up,
-   a menu, a toast) is in the kit's sans on a page whose own font is on a
-   wrapper. Each names the kit's stack after var(--sans): with no --sans
-   at all (a theme or page without tokens.css), still never a serif. */
 :where(body),
 :where(dialog) {
   /* prettier-ignore */
@@ -53,19 +33,6 @@
   font: inherit;
 }
 
-/* An open modal dialog is as tall as its content, and centred. The
-   browser's own box (inset-block 0, height fit-content) is not enough: on
-   an iPad a pop-up still ran the window's full height, even with height:
-   fit-content. So the box is placed by hand and owes nothing to the
-   browser's inset or height:
-   - fixed, top 50%, moved up by half its own height; bottom auto, so no
-     inset pair can stretch it;
-   - height auto, capped at the window less 32 px (vh first, for an older
-     iPad without dvh), and it scrolls inside.
-   Each dialog keeps its own width and its own smaller max-height. Zero
-   specificity, so a sheet's own rules win; a bottom sheet sets
-   transform: none (Report at phone width). A dialog placed by its anchor
-   (.den-pop, .den-toplayer: the admin-password prompt) is left alone. */
 :where(dialog:modal:not(.den-pop):not(.den-toplayer)) {
   position: fixed;
   inset-block: auto;
@@ -79,14 +46,6 @@
   overflow: auto;
 }
 
-/* UK-3, one placement for Report (issue 94). Where it sits is the kit's,
-   for every page and pop-up, in Den and in any product on the kit:
-   - top bar: right group, in the order Report, bell, account, at every
-     width; the shortcut shows beside the word only where there is room
-     (the tooltip always has it);
-   - dialog, drawer and popover: first in the footer, on the left, and
-     the pop-up's other buttons follow;
-   - never only in a menu. */
 :where(.den-rb-top) {
   flex: none;
   margin: 0;

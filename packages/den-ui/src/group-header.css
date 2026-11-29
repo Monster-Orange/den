@@ -1,7 +1,3 @@
-/* den-ui: the group header (issue 750), one group's line in a list of
-   agents by group. Tokens only. The name opens the group in Hub; the lead
-   is marked; Message group is a small link-button (button.css). At phone
-   width it wraps, and its button keeps the 44px tap. */
 .den-grph {
   display: flex;
   flex-wrap: wrap;
