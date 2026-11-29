@@ -1,23 +1,3 @@
-/**
- * SEC-1b (SEC-1 spec §2): the browser's sign-in.
- *
- *  - The login code: one-time, valid for `web.login_link_ttl` (D16: 5
- *    minutes unless set; it was 60 s), derived from web.secret.
- *    `v1.<nonce>.<expiry>.<mac>`, the mac HMAC-SHA256(secret, the rest). The
- *    CLI mints it (it reads the secret as the same OS user); the server
- *    checks the mac in constant time and the expiry, and records the nonce
- *    as used, so a second use is refused. It is printed only on the one
- *    link line a person asked for, and never logged (the request log
- *    records the path, never the query).
- *  - The session: an opaque random id in the `den_session_<port>` cookie;
- *    the record lives in `<state dir>/web-sessions.json` (0600), keyed by
- *    HMAC(secret, id), so the file holds no cookie value and rotating the
- *    secret (`web logout --all`) ends every session at once.
- *  - Lifetime: none (Ward, 2026-11-06). A session ends only at sign-out,
- *    `web logout [<id>]`, or `web logout --all` (which rotates the secret).
- *    The 0.4.1-dev `web.session.idle` / `web.session.max` keys are ignored,
- *    with a warning at start.
- */
 import { createHash, createHmac, randomBytes, timingSafeEqual } from "crypto";
 import * as fs from "fs";
 import * as path from "path";
@@ -27,37 +7,23 @@ import { getStateDir } from "../paths.js";
 import { githubDisplayName } from "./web-owner.js";
 import { writeFileAtomic } from "../atomic-write.js";
 
-/** D16: how long a sign-in link lasts unless `web.login_link_ttl` says. */
 export const LOGIN_CODE_TTL_MS = 5 * 60_000;
-/** The longest `web.login_link_ttl` may be (and the most a code is believed). */
 export const LOGIN_CODE_MAX_TTL_MS = 60 * 60_000;
-/** The shortest `web.login_link_ttl` may be. */
 export const LOGIN_CODE_MIN_TTL_MS = 30_000;
-/** Clock skew allowed between the CLI that mints a code and the server. */
 const LOGIN_CODE_SKEW_MS = 5_000;
 const LOGIN_CONTEXT = "den-login-v1:";
 const SESSION_CONTEXT = "den-session-v1:";
 export const WEB_SESSIONS_FILE = "web-sessions.json";
-/**
- * lastSeenAt is written at most this often per session (so a page load
- * doesn't rewrite the file): `web sessions` shows it to the minute.
- */
 export const SESSION_TOUCH_MS = 60_000;
 const TOUCH_EVERY_MS = SESSION_TOUCH_MS;
 const UA_MAX = 120;
 
-/**
- * The cookie's Max-Age: the most a browser keeps one (RFC 6265bis caps it
- * at 400 days). The session itself never expires server-side.
- */
 export const SESSION_COOKIE_MAX_AGE_S = 400 * 86_400;
 
-/** The cookie's name: per port, so two distributions on one machine never share one. */
 export function sessionCookieName(port: number): string {
   return `den_session_${port}`;
 }
 
-// ── The login code ─────────────────────────────────────────────────────────
 
 function mac(secret: Buffer, body: string): Buffer {
   return createHmac("sha256", secret)
@@ -65,7 +31,6 @@ function mac(secret: Buffer, body: string): Buffer {
     .digest();
 }
 
-/** A fresh login code, valid for `ttlMs` (web.login_link_ttl) from `now`. */
 export function mintLoginCode(
   secret: Buffer,
   now: number = Date.now(),
@@ -80,11 +45,6 @@ export type LoginCodeCheck =
   | { ok: true; nonce: string; expiresAt: number }
   | { ok: false; reason: "malformed" | "bad_mac" | "expired" };
 
-/**
- * Whether `code` is one this secret minted and still in its time (at most
- * LOGIN_CODE_MAX_TTL_MS: web.login_link_ttl's ceiling). The mac is
- * compared in constant time. Single use is the caller's (consumeCode).
- */
 export function checkLoginCode(
   code: string,
   secret: Buffer,
@@ -109,7 +69,6 @@ export function checkLoginCode(
   return { ok: true, nonce: m[2], expiresAt };
 }
 
-/** A login code's nonce, from its shape alone (unverified), or null. */
 export function loginCodeNonce(code: string): string | null {
   const m = /^v1\.([A-Za-z0-9_-]{22})\.[0-9a-z]{1,11}\.[A-Za-z0-9_-]{43}$/.exec(
     code,
@@ -117,11 +76,6 @@ export function loginCodeNonce(code: string): string | null {
   return m ? m[1] : null;
 }
 
-/**
- * Where a sign-in may send the browser: a same-origin relative path, else
- * `/`. `//evil`, `/\evil`, `http://evil`, a control character or a path back
- * to /auth all go to `/`.
- */
 export function safeNext(raw: string | null | undefined): string {
   const v = String(raw ?? "");
   const control = [...v].some((c) => c.charCodeAt(0) < 0x20 || c === "\x7f");
@@ -138,7 +92,6 @@ export function safeNext(raw: string | null | undefined): string {
   return `${u.pathname}${u.search}${u.hash}`;
 }
 
-/** The sign-in link: `<origin>/auth?c=<code>&next=<path>`. */
 export function loginLink(origin: string, code: string, next = "/"): string {
   const n = safeNext(next);
   return (
@@ -147,16 +100,11 @@ export function loginLink(origin: string, code: string, next = "/"): string {
   );
 }
 
-/** `http://localhost:<port>`: the canonical loopback origin (§2). */
 export function localhostOrigin(port: number): string {
   // eslint-disable-next-line no-restricted-syntax -- a browser's origin (cookies are per name), not dialled by Den
   return `http://localhost:${port}`;
 }
 
-/**
- * An origin a person passed to `web login --origin`: http(s), a host, no
- * path, query or credentials. Null when it isn't one.
- */
 export function parseOrigin(raw: string): string | null {
   let u: URL;
   try {
@@ -170,177 +118,53 @@ export function parseOrigin(raw: string): string | null {
   return u.origin;
 }
 
-// ── Remote-access config ───────────────────────────────────────────────────
 
 export interface WebAuthConfig {
-  /** `web.allow_plain_http_remote` (config/local/user.yml only). */
   allowPlainHttpRemote: boolean;
-  /**
-   * Config keys read and ignored, each with its file: the 0.4.1-dev
-   * session lifetimes (`web.session.idle`, `web.session.max`), since a
-   * session never expires. The server warns about each at start.
-   */
   ignored: string[];
-  /**
-   * The distribution config's file when it sets
-   * `web.allow_plain_http_remote`: ignored there (a per-machine choice,
-   * never the distribution's), and warned about at start.
-   */
   plainHttpInDistribution?: string;
-  /**
-   * `web.github_client_id` (SEC-2a): the GitHub App whose device flow signs
-   * the owner in. user.yml over the distribution config; unset: the MO Den
-   * app's (github-app.ts).
-   */
   githubClientId?: string;
-  /**
-   * `web.edge_unattested` (SEC-2a, user.yml only): what an edge request
-   * whose client Den can't place gets. `signin` (the default): it signs in;
-   * `local`: it is treated as this machine (0.4.4's allow).
-   */
   edgeUnattested: EdgeUnattested;
-  /** The distribution config's file when it sets `web.edge_unattested`: ignored there. */
   edgeUnattestedInDistribution?: string;
-  /**
-   * `web.bridge_listen` (0.4.48; user.yml over the distribution's): on
-   * Linux with an edge here, also listen on the Docker bridge's gateway
-   * address, for the edge. `auto` (the default) or `off`.
-   */
   bridgeListen: "auto" | "off";
-  /** `web.bridge_probe_seconds`: how long the bridge probe waits (default 10). */
   bridgeProbeSeconds: number;
-  /**
-   * `web.owner_name_timeout_seconds` (issue 406): how long the start waits
-   * for the owner's public GitHub profile (default 10).
-   */
   ownerNameTimeoutSeconds: number;
-  /**
-   * `web.ready_probe_seconds` (den#143; user.yml over the distribution's):
-   * how long one readiness probe of `web up` (and of every "is Den
-   * running here" check) waits for the server's answer. Default 10: a busy
-   * machine answers late, and a late answer is still a running server.
-   */
   readyProbeSeconds: number;
-  /**
-   * `web.start_wait_seconds` (den#143): how long `web up` waits for a
-   * server it started to be ready. Default 120. A server that exits stops
-   * the wait at once.
-   */
   startWaitSeconds: number;
   toolsProbeSeconds: number;
-  /**
-   * Issue 819: `web.pair_requests_per_minute` (user.yml over the
-   * distribution's): how many new-device requests one client address may
-   * make a minute. Default 30.
-   */
   pairRequestsPerMinute: number;
-  /**
-   * Issue 819: `web.approve_attempts` and `web.approve_window_seconds`: how
-   * many wrong codes a signed-in browser may type within the window before
-   * approving waits for it to pass. Defaults 10 and 30 s: short, so a
-   * person mistyping is never held up for long.
-   */
   approveAttempts: number;
   approveWindowSeconds: number;
-  /**
-   * `web.machine_name` (SEC-2a, user.yml only): the name the signed-out
-   * page gives this machine ("runs on <name>"). Unset: the short hostname.
-   */
   machineName?: string;
-  /**
-   * `web.ssh_user` (SEC-2a-UX; user.yml, else the distribution's): the
-   * account the signed-out page's ssh link logs in as. Unset: the account
-   * Den runs as. "": no account on the page.
-   */
   sshUser?: string;
-  /**
-   * `web.owner_github` (D17, user.yml only): the GitHub login of the person
-   * who runs this instance, recorded from `gh` at `web up` or `service
-   * install`. With no owner linked, that login's GitHub sign-in, from any
-   * machine, becomes the owner.
-   */
   ownerGithub?: string;
-  /**
-   * `web.owner_github_name` (user.yml only): that person's GitHub display
-   * name, kept with the login from the same `gh api user` (the account
-   * entry on a browser on this machine). Unset: none known.
-   */
   ownerGithubName?: string;
-  /**
-   * `web.allowed_github_org` (D17; the distribution config, or user.yml):
-   * with no owner linked, a member of this GitHub org who proves they are
-   * at this machine ("This is my computer") becomes the owner.
-   */
   allowedGithubOrg?: string;
-  /** The file `web.allowed_github_org` came from. */
   allowedGithubOrgFile?: string;
-  /**
-   * `web.login_link_ttl` (D16; user.yml over the distribution config): how
-   * long a sign-in link lasts, in ms. Unset: LOGIN_CODE_TTL_MS (5 minutes).
-   */
   loginLinkTtlMs: number;
-  /**
-   * Issue 810: `web.test_install: true`, from the distribution config only:
-   * a person marks a test install by hand, and only then may live checks
-   * sign in as the fixture person (fixture-person.ts). Never written by
-   * Settings, `config` or any agent.
-   */
   testInstall: boolean;
-  /** `web.test_install` in user.yml: ignored there (warned at start). */
   testInstallInUser?: true;
-  /**
-   * Issue 1210: `web.fixture_person: { name, login }`, from the distribution
-   * config only: an invented name and login the rail shows for the fixture
-   * person on a test install. Never a real person's; never in the audit.
-   */
   fixturePerson?: FixturePersonName;
-  /** `web.fixture_person` ignored (in user.yml, or a wrong value), with why. */
   fixturePersonIgnored?: { file: string; why: string };
-  /**
-   * Issue 810: `web.fixture_session_minutes` (user.yml over the
-   * distribution's): how long a fixture person's session lasts.
-   */
   fixtureSessionMinutes: number;
-  /**
-   * Issue 796: `web.agent_view` (user.yml over the distribution's): an
-   * agent may open a read-only view of this Den's pages (agent-view.ts).
-   * On unless set to false.
-   */
   agentView: boolean;
-  /** Issue 796: `web.agent_view_minutes`: how long an agent's view lasts. */
   agentViewMinutes: number;
-  /**
-   * Issue 1299: `web.sessions_lock_wait_ms` (user.yml over the
-   * distribution's): how long a write to the sessions file waits for
-   * another process's lock before it is refused ("try again").
-   */
   sessionsLockWaitMs: number;
 }
 
-/** Issue 796: `web.agent_view_minutes`' default (agent-view.ts). */
 export const AGENT_VIEW_MINUTES = 10;
-/** Its bounds, in minutes. */
 export const AGENT_VIEW_RANGE = { min: 1, max: 60 } as const;
 
-/** Issue 810: `web.fixture_session_minutes`' default. */
 export const FIXTURE_SESSION_MINUTES = 60;
-/** Its bounds, in minutes. */
 export const FIXTURE_SESSION_RANGE = { min: 1, max: 24 * 60 } as const;
 
-/** Issue 1210: the fixture person's invented name and login. */
 export interface FixturePersonName {
   name: string;
   login: string;
 }
 
-/** `web.fixture_person`'s name: at most this many characters. */
 export const FIXTURE_PERSON_NAME_MAX = 64;
 
-/**
- * Issue 1210: `web.fixture_person` from one file, or why it is ignored. A
- * wrong value never throws: on an install that isn't a test install it must
- * do nothing, so it is warned about at start instead.
- */
 export function parseFixturePerson(
   v: unknown,
 ): { person: FixturePersonName } | { why: string } | undefined {
@@ -366,10 +190,8 @@ export function parseFixturePerson(
   return { person: { name, login } };
 }
 
-/** A GitHub login (or org name): letters, digits, single dashes, ≤ 39. */
 const GITHUB_NAME = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/;
 
-/** `web.owner_github` or `web.allowed_github_org`: a GitHub name, or unset. */
 export function parseGithubName(
   v: unknown,
   key: string,
@@ -385,10 +207,6 @@ export function parseGithubName(
   return s;
 }
 
-/**
- * `web.login_link_ttl`: `90s`, `5m`, `1h`, or a number of seconds, between
- * 30 s and 60 min. Unset: undefined. Throws naming the key otherwise.
- */
 export function parseLoginLinkTtl(
   v: unknown,
   file: string,
@@ -417,7 +235,6 @@ export function parseLoginLinkTtl(
   return ms;
 }
 
-/** `web.edge_unattested`'s values. */
 export type EdgeUnattested = "local" | "signin";
 
 function readYaml(file: string): Record<string, unknown> {
@@ -438,7 +255,6 @@ function webBlock(doc: Record<string, unknown>, file: string) {
   return w as Record<string, unknown>;
 }
 
-/** `web.session`'s keys in one file, as `web.session.<key> (<file>)`. */
 function ignoredSessionKeys(
   w: Record<string, unknown>,
   file: string,
@@ -453,10 +269,6 @@ function ignoredSessionKeys(
     : [`web.session (${file})`];
 }
 
-/**
- * Issue 1210: doctor's line when web.fixture_person is set on an install
- * that isn't marked a test install (it does nothing there), or null.
- */
 export function fixturePersonOffInstallWarning(
   cfg: WebAuthConfig,
 ): string | null {
@@ -467,7 +279,6 @@ export function fixturePersonOffInstallWarning(
     : null;
 }
 
-/** The start-up warning for the ignored keys, or null when there are none. */
 export function ignoredConfigWarning(cfg: WebAuthConfig): string | null {
   const lines: string[] = [];
   if (cfg.ignored.length)
@@ -501,11 +312,6 @@ export function ignoredConfigWarning(cfg: WebAuthConfig): string | null {
   return lines.length ? lines.join("\n  ") : null;
 }
 
-/**
- * `web.allow_plain_http_remote` (user.yml only: a choice for this machine,
- * never the distribution's), and the ignored `web.session` keys of either
- * file. Throws naming the key when a value is wrong.
- */
 export function readWebAuthConfig(
   root: string,
   configFile = path.join("config", "den.yml"),
@@ -709,28 +515,17 @@ export function readWebAuthConfig(
   };
 }
 
-/**
- * Issue 819: the new-device limits (user.yml web.*, over the
- * distribution's): their ranges and permissive defaults.
- */
 export const PAIR_LIMITS = {
   pair_requests_per_minute: { min: 1, max: 10_000, int: true, dflt: 30 },
   approve_attempts: { min: 1, max: 1000, int: true, dflt: 10 },
   approve_window_seconds: { min: 1, max: 3600, int: false, dflt: 30 },
 } as const;
 
-/** den#143: `web.ready_probe_seconds`'s default. */
 export const WEB_READY_PROBE_SECONDS = 10;
-/** den#143: `web.start_wait_seconds`'s default. */
 export const WEB_START_WAIT_SECONDS = 120;
 export const WEB_TOOLS_PROBE_SECONDS = 30;
-/** den#143: the readiness waits' range, in seconds. */
 export const WEB_WAIT_RANGE = { min: 1, max: 3600 } as const;
 
-/**
- * den#143: one of `web up`'s waits (user.yml over the distribution's), in
- * seconds, or unset. A wrong value throws, naming the key.
- */
 function waitSeconds(
   user: Record<string, unknown>,
   team: Record<string, unknown>,
@@ -750,7 +545,6 @@ function waitSeconds(
   return v;
 }
 
-/** `web.github_client_id` in one file: a GitHub App client id, or unset. */
 function clientIdOf(
   w: Record<string, unknown>,
   file: string,
@@ -764,28 +558,14 @@ function clientIdOf(
   return v.trim();
 }
 
-// ── The approval key (0.4.15) ─────────────────────────────────────────────
 
-/**
- * Why a cookie alone can't approve an agent's change: browsers send a
- * localhost cookie to every localhost port (cookies ignore ports), so a
- * dev server an agent runs on another port receives Den's session cookie,
- * and GET /api/session gives any cookie holder the session's CSRF token.
- * The approval key is a second secret only the signed-in page holds: it
- * comes in the sign-in's own answer (a 303's URL fragment, which never
- * reaches a server, or the sign-in poll's JSON), the page keeps it in its
- * localStorage (per origin, port included), and sends it as
- * X-Den-Approve-Key.
- */
 export const APPROVE_KEY_HEADER = "x-den-approve-key";
-/** The fragment parameter a sign-in's 303 carries it in. */
 export const APPROVE_KEY_FRAGMENT = "ak";
 
 export function approveKeyHash(key: string): string {
   return createHash("sha256").update(`den-approve-v1:${key}`).digest("hex");
 }
 
-/** Whether `given` is the key whose hash the session keeps (constant time). */
 export function approveKeyMatches(
   storedHash: string | undefined,
   given: string | undefined | null,
@@ -796,17 +576,11 @@ export function approveKeyMatches(
   return a.length === b.length && a.length > 0 && timingSafeEqual(a, b);
 }
 
-/** `next` with the approval key in its fragment (a sign-in's 303). */
 export function withApproveKey(next: string, key: string): string {
   return `${next.split("#")[0]}#${APPROVE_KEY_FRAGMENT}=${key}`;
 }
 
-// ── The session store ──────────────────────────────────────────────────────
 
-/**
- * How a session signed in. "fixture": the fixture person (issue 810);
- * "agent-view": an agent's read-only view (issue 796). Neither is a person.
- */
 export type SessionVia =
   | "github"
   | "link"
@@ -819,65 +593,29 @@ export interface SessionRecord {
   createdAt: number;
   lastSeenAt: number;
   userAgent: string;
-  /** This session's CSRF token (X-Den-CSRF). */
   csrf: string;
-  /** The Host it was issued on. */
   host: string;
-  /**
-   * How the sign-in reached Den (request-guard's via): a loopback name, the
-   * edge, or a LAN name. Unset before 0.4.72: read from `host`.
-   */
   reach?: "loopback" | "edge" | "lan";
-  /**
-   * Minted over https through the edge with its proof (its cookie is
-   * `__Host-`). Once Den's own address is proven, only such a session
-   * counts. Unset: minted elsewhere, or before 0.4.72.
-   */
   secure?: true;
-  /** SEC-2a: how it signed in: a GitHub sign-in, a one-time link, a code (pairing), or the install's setup link (claim, 0.4.15). Unset: a link (before 0.4.5). */
   via?: SessionVia;
-  /**
-   * Issue 796: an agent's view (via "agent-view"): the agent's actor and
-   * its project. Never set on any other session.
-   */
   agent?: string;
   agentWorkspace?: string;
-  /**
-   * Issue 810: a fixture session's key fingerprint (fixtureKeyFingerprint,
-   * never the key). It stands only while that key is the current one.
-   */
   fixtureKey?: string;
-  /**
-   * Issue 810: the person's link session that pressed Set up test person
-   * on a test install: it doesn't make the install count as owned.
-   */
   testOperator?: true;
-  /** SEC-2a: the client's address when Den could attest it. */
   client?: string;
-  /** SEC-2a: a GitHub sign-in's login (the account entry's "@login"). */
   login?: string;
-  /** A GitHub sign-in's display name, from the same `/user` (the account entry's first line). */
   name?: string;
-  /** SEC-2a: not yet greeted ("This device is signed in…", once). */
   welcome?: true;
-  /**
-   * 0.4.15: sha256 of this session's approval key (approvalKeyMatches).
-   * The key itself is handed over once, at the end of the sign-in, and
-   * never by GET /api/session. Unset: a session from before 0.4.15, which
-   * must sign in again to approve.
-   */
   approveKeyHash?: string;
 }
 
 interface StoreFile {
   v: 1;
   sessions: Record<string, SessionRecord>;
-  /** sha256(nonce) → the code's expiry: codes already used. */
   usedCodes: Record<string, number>;
 }
 
 export interface SessionView extends SessionRecord {
-  /** HMAC(secret, id), hex: the record's key (its prefix is what `web sessions` shows). */
   key: string;
 }
 
@@ -887,18 +625,8 @@ export function webSessionsPath(stateDir: string = getStateDir()): string {
 
 const empty = (): StoreFile => ({ v: 1, sessions: {}, usedCodes: {} });
 
-/**
- * Issue 1299: what went wrong with the sessions file. "unreadable": a read
- * failed and writes wait; "moved-aside": a damaged file was set aside and
- * every browser signs in again.
- */
 export type SessionStoreProblem = "unreadable" | "moved-aside";
 
-/**
- * Issue 1299: the sessions file couldn't be read or locked just now (too
- * many open files under load, another process writing it), so a write was
- * refused rather than saving over every other session.
- */
 export class SessionStoreUnreadable extends Error {
   constructor(readonly code: string) {
     super(`Couldn't read the sign-ins just now (${code}); try again`);
@@ -906,19 +634,11 @@ export class SessionStoreUnreadable extends Error {
   }
 }
 
-/**
- * Issue 1299 (shared with issue 1300): held while any process writes the
- * sessions file; it holds the holder's pid, then (issue 1582) a random
- * nonce for that take. A lock whose pid no longer runs is taken over.
- */
 export const WEB_SESSIONS_LOCK = "web-sessions.lock";
 
-/** Issue 1299: `web.sessions_lock_wait_ms`' default. */
 export const SESSIONS_LOCK_WAIT_MS = 2000;
-/** Its bounds, in ms (0: never wait). */
 export const SESSIONS_LOCK_WAIT_RANGE = { min: 0, max: 30_000 } as const;
 
-/** Issue 1300: another running process holds the sessions lock. */
 export class WebSessionsBusy extends Error {
   constructor(readonly holder: number) {
     super(
@@ -928,12 +648,9 @@ export class WebSessionsBusy extends Error {
   }
 }
 
-/** Issue 1300: a lock with no pid in it this old was left by a crash. */
 const LOCK_UNREAD_STALE_MS = 5_000;
-/** Issue 1299: how often a writer looks again at a held lock. */
 const LOCK_POLL_MS = 10;
 
-/** Whether `pid` runs (EPERM: it runs, as another user). */
 function pidRuns(pid: number): boolean {
   if (!(Number.isInteger(pid) && pid > 0)) return false;
   try {
@@ -944,18 +661,10 @@ function pidRuns(pid: number): boolean {
   }
 }
 
-/** Issue 1582: the holder's pid, the lock's first word (an older lock has no nonce). */
 function lockPid(text: string): number {
   return Number(text.trim().split(/\s+/)[0]) || 0;
 }
 
-/**
- * Issue 1299 review: unlinks a stale lock only when it is still the file
- * `seen` described (same inode and modified time): two writers that both
- * found it stale never delete the lock the first of them took since.
- * Issue 1582: and the same text (`seenText`, the pid and its nonce): a
- * lock taken over within one time tick can keep the inode and mtime.
- */
 export function lockUnlinkIfUnchanged(
   file: string,
   seen: fs.Stats,
@@ -973,10 +682,6 @@ export function lockUnlinkIfUnchanged(
   }
 }
 
-/**
- * Who holds the sessions lock: free (no file, or a holder that left it
- * behind) or held by a running process. `seen` is the file as looked at.
- */
 function lockHolder(file: string): {
   free: boolean;
   holder: number;
@@ -998,47 +703,33 @@ function lockHolder(file: string): {
     return { free: true, holder: 0 };
   }
   const live = holder !== 0 && holder !== process.pid && pidRuns(holder);
-  // No pid yet: a holder between making it and writing it, unless it is
-  // older than that takes (one that died there).
   const young =
     holder === 0 && Date.now() - seen.mtimeMs <= LOCK_UNREAD_STALE_MS;
   return { free: !live && !young, holder, seen, seenText };
 }
 
-/** Blocks this thread `ms` (the CLI's writer waiting a few ms for the lock). */
 function sleepSync(ms: number): void {
   Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 }
 
-/** A field that's there but isn't a plain object (null, a list, a number). */
 const notRecord = (x: unknown): boolean =>
   x !== undefined && !(x && typeof x === "object" && !Array.isArray(x));
 
-/**
- * The browser sessions, server-side. The file is re-read when it changes
- * (the CLI edits it while the server is down), written atomically, 0600,
- * each write under web-sessions.lock from a fresh read (issue 1299).
- */
 export class WebSessionStore {
   private cache: { key: string; data: StoreFile } | null = null;
   private readonly stateDir: () => string;
   private readonly secret: () => Buffer | null;
   private readonly now: () => number;
 
-  /** Issue 1299: why the last read failed; set, every write is refused. */
   private unreadable: string | null = null;
-  /** Issue 1299: told when a read fails or a bad file is moved aside. */
   private readonly onProblem?: (msg: string, kind: SessionStoreProblem) => void;
-  /** Issue 1299: how long a write waits for another process's lock (ms). */
   private readonly lockWaitMs: () => number;
 
   constructor(opts: {
     stateDir?: () => string;
     secret: () => Buffer | null;
     now?: () => number;
-    /** Issue 1299: told when a read fails (the server log); never contents. */
     onProblem?: (msg: string, kind: SessionStoreProblem) => void;
-    /** Issue 1299: web.sessions_lock_wait_ms (default 2000). */
     lockWaitMs?: () => number;
   }) {
     this.stateDir = opts.stateDir ?? getStateDir;
@@ -1052,7 +743,7 @@ export class WebSessionStore {
     try {
       this.onProblem?.(msg, kind);
     } catch {
-      /* the log is best effort */
+      /* empty */
     }
   }
 
@@ -1060,16 +751,10 @@ export class WebSessionStore {
     return webSessionsPath(this.stateDir());
   }
 
-  /**
-   * Issue 1582: the cache's key, a hash of the file's text. Its inode,
-   * size and mtime don't prove it unchanged: rewritten within one time
-   * tick, it can keep all three, and an ended session would stay.
-   */
   private static textKey(text: string): string {
     return createHash("sha256").update(text).digest("hex");
   }
 
-  /** Issue 1299: a read that failed: no sessions now, and writes wait. */
   private failedRead(code: string): StoreFile {
     if (this.unreadable !== code)
       this.problem(
@@ -1081,8 +766,6 @@ export class WebSessionStore {
   }
 
   private load(): StoreFile {
-    // Issue 1299: only a missing file is a fresh store; any other stat
-    // error is a read that failed.
     try {
       fs.statSync(this.file());
     } catch (e) {
@@ -1091,9 +774,6 @@ export class WebSessionStore {
       this.unreadable = null;
       return empty();
     }
-    // Issue 1299: a read that fails is never cached, and every write is
-    // refused until a read works: a write now would save over every
-    // session the file holds.
     let text: string;
     try {
       text = fs.readFileSync(this.file(), "utf-8");
@@ -1103,16 +783,11 @@ export class WebSessionStore {
       );
     }
     this.unreadable = null;
-    // Issue 1582: the same text is the same data (read, it's parsed only
-    // when it changed).
     const key = WebSessionStore.textKey(text);
     if (this.cache?.key === key) return this.cache.data;
     let raw: Partial<StoreFile> | null = null;
     try {
       const parsed: unknown = JSON.parse(text);
-      // Issue 1299 review: a valid object of the wrong shape (a newer
-      // version's, sessions null or a list) is damage too: read as empty,
-      // the next write would save over every session.
       if (
         parsed &&
         typeof parsed === "object" &&
@@ -1123,12 +798,9 @@ export class WebSessionStore {
       )
         raw = parsed as Partial<StoreFile>;
     } catch {
-      /* not JSON */
+      /* empty */
     }
     if (raw === null) {
-      // Read whole (writes are atomic renames) but not valid: it can't be
-      // made sense of, so it's kept aside for a person and the store
-      // starts empty rather than refusing sign-in for good.
       const aside = `${this.file()}.bad-${this.now()}`;
       try {
         fs.renameSync(this.file(), aside);
@@ -1172,13 +844,6 @@ export class WebSessionStore {
     this.cache = { key: WebSessionStore.textKey(text), data };
   }
 
-  /**
-   * Issue 1299: every write. Under web-sessions.lock, re-reads the file
-   * (never a copy from before the lock), lets `change` edit it, and saves
-   * when it says so. Refused (SessionStoreUnreadable, nothing changed)
-   * when the file can't be read or another running process keeps the
-   * lock past web.sessions_lock_wait_ms.
-   */
   private write<R>(
     change: (data: StoreFile) => { save: boolean; value: R },
     waitMs = this.waitMs(),
@@ -1207,7 +872,6 @@ export class WebSessionStore {
     }
   }
 
-  /** web.sessions_lock_wait_ms, within its bounds. */
   private waitMs(): number {
     let ms: number;
     try {
@@ -1222,20 +886,6 @@ export class WebSessionStore {
     );
   }
 
-  /**
-   * Issue 1299 (issue 1300's lock): takes web-sessions.lock (O_EXCL, its
-   * pid in it); returns its release. A running holder is waited for up to
-   * `waitMs`, then WebSessionsBusy; a lock its holder left behind (that
-   * pid no longer runs, or no pid after LOCK_UNREAD_STALE_MS) is taken
-   * over.
-   */
-  /**
-   * Issue 1299 review: for the server, before a write. Resolves true once
-   * the sessions lock is free (or its holder left it behind), false when
-   * a running holder still keeps it after `waitMs`. Waits on timers, so
-   * every other request is served meanwhile; the write then takes the
-   * lock without waiting.
-   */
   async whenFree(waitMs: number): Promise<boolean> {
     const file = path.join(this.stateDir(), WEB_SESSIONS_LOCK);
     const until = Date.now() + Math.max(0, waitMs);
@@ -1257,8 +907,6 @@ export class WebSessionStore {
     for (;;) {
       try {
         const fd = fs.openSync(file, "wx", 0o600);
-        // Issue 1582: this take's own text, so its release (and a writer
-        // taking a stale lock over) tells it from any other take.
         const mine = `${process.pid} ${randomBytes(8).toString("hex")}\n`;
         try {
           fs.writeSync(fd, mine);
@@ -1269,7 +917,7 @@ export class WebSessionStore {
           try {
             if (fs.readFileSync(file, "utf-8") === mine) fs.unlinkSync(file);
           } catch {
-            /* already gone */
+            /* empty */
           }
         };
       } catch (e) {
@@ -1282,7 +930,6 @@ export class WebSessionStore {
         tookOver = false;
         continue;
       }
-      // Left behind: take it over, unless it changed since it was read.
       tookOver = true;
       if (h.seen) lockUnlinkIfUnchanged(file, h.seen, h.seenText);
     }
@@ -1296,7 +943,6 @@ export class WebSessionStore {
       .digest("hex");
   }
 
-  /** Drop used codes past their expiry (a session never expires). */
   private prune(data: StoreFile, now: number): boolean {
     let changed = false;
     for (const [k, exp] of Object.entries(data.usedCodes))
@@ -1307,10 +953,6 @@ export class WebSessionStore {
     return changed;
   }
 
-  /**
-   * Record a login code's nonce as used. False when it was used already
-   * (the code is refused).
-   */
   consumeCode(nonce: string, expiresAt: number): boolean {
     const now = this.now();
     const h = createHash("sha256").update(nonce).digest("hex");
@@ -1322,7 +964,6 @@ export class WebSessionStore {
     });
   }
 
-  /** A new session: its id (the cookie's value) and record. */
   create(meta: {
     userAgent?: string;
     host?: string;
@@ -1338,7 +979,6 @@ export class WebSessionStore {
   }): {
     id: string;
     session: SessionView;
-    /** The approval key, for the sign-in's answer only (never stored). */
     approveKey: string;
   } {
     const id = randomBytes(32).toString("base64url");
@@ -1380,11 +1020,6 @@ export class WebSessionStore {
     return { id, session: { key, ...rec }, approveKey };
   }
 
-  /**
-   * The session a cookie value names, its lastSeenAt slid forward
-   * (written at most once a minute). Null when unknown, ended, or the
-   * secret has rotated since.
-   */
   lookup(id: string | undefined | null): SessionView | null {
     if (!id || !/^[A-Za-z0-9_-]{43}$/.test(id)) return null;
     const key = this.keyOf(id);
@@ -1394,8 +1029,6 @@ export class WebSessionStore {
     if (!rec) return null;
     const now = this.now();
     if (now - rec.lastSeenAt >= TOUCH_EVERY_MS) {
-      // Under the lock from a fresh read: a session ended meanwhile (by
-      // another process) is never written back.
       this.tryWrite((d) => {
         if (!d.sessions[key]) return false;
         d.sessions[key] = { ...d.sessions[key], lastSeenAt: now };
@@ -1406,20 +1039,14 @@ export class WebSessionStore {
     return { key, ...rec };
   }
 
-  /** A write that may fail (a read-only state dir, the lock busy): the caller still answers. */
   private tryWrite(change: (data: StoreFile) => boolean): void {
     try {
-      // Best effort: never waits for a held lock (issue 1299 review).
       this.write((d) => ({ save: change(d), value: null }), 0);
     } catch {
-      /* the lookup still answers */
+      /* empty */
     }
   }
 
-  /**
-   * Whether this session is yet to be greeted, once: true the first time
-   * after its sign-in, and never again (the flag is cleared).
-   */
   takeWelcome(key: string): boolean {
     if (!this.load().sessions[key]?.welcome) return false;
     this.tryWrite((d) => {
@@ -1430,10 +1057,6 @@ export class WebSessionStore {
     return true;
   }
 
-  /**
-   * Issue 810: mark a person's link session as the one that set up the
-   * test person (SessionRecord.testOperator). False: no such session.
-   */
   markTestOperator(key: string): boolean {
     return this.write((d) => {
       if (!d.sessions[key]) return { save: false, value: false };
@@ -1442,14 +1065,12 @@ export class WebSessionStore {
     });
   }
 
-  /** Every session, newest first. */
   list(): SessionView[] {
     return Object.entries(this.load().sessions)
       .map(([key, r]) => ({ key, ...r }))
       .sort((a, b) => b.createdAt - a.createdAt);
   }
 
-  /** End the session with this key. */
   end(key: string): boolean {
     return this.write((d) => {
       if (!d.sessions[key]) return { save: false, value: false };
@@ -1458,7 +1079,6 @@ export class WebSessionStore {
     });
   }
 
-  /** End every session `which` picks, in one write. Returns their keys. */
   endWhere(which: (s: SessionView) => boolean): string[] {
     return this.write((d) => {
       const keys = Object.entries(d.sessions)
@@ -1469,10 +1089,6 @@ export class WebSessionStore {
     });
   }
 
-  /**
-   * End the one session whose key starts with `prefix` (4 hex at least).
-   * Throws when none or several match.
-   */
   endByPrefix(prefix: string): SessionView {
     const p = prefix.trim().toLowerCase();
     if (!/^[0-9a-f]{4,64}$/.test(p))
@@ -1490,7 +1106,6 @@ export class WebSessionStore {
     return hits[0];
   }
 
-  /** End every browser session; how many there were. */
   endAll(): number {
     return this.write((d) => {
       const n = Object.keys(d.sessions).length;
@@ -1500,15 +1115,10 @@ export class WebSessionStore {
   }
 }
 
-/** A session's id as `web sessions` shows it: the first 8 hex of its key. */
 export function sessionIdPrefix(key: string): string {
   return key.slice(0, 8);
 }
 
-/**
- * A linked device's name from its User-Agent (SEC-2a: "Chrome on macOS"),
- * or "Unknown browser".
- */
 export function deviceName(userAgent: string | undefined): string {
   const ua = String(userAgent ?? "");
   const browser = /Edg\//.test(ua)

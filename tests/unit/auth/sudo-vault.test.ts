@@ -1,29 +1,9 @@
-/**
- * The secrets-backed sudo password store.
- *
- * There is no built-in location (0.3.0-dev.23): the `sudo` ref comes from
- * `secrets.refs.sudo` in the distribution's config, or (LK-4, 0.4.5) in the
- * person's user.yml, written by saving. With it, the 1password strategy
- * reads and writes exactly that item and field; without it, every helper
- * says "not configured" and nothing is spawned, whatever the backend (none,
- * doppler, env, 1password), until the password is saved where a backend
- * keeps it: then the item is created and the ref written to user.yml. The
- * distribution's ref still wins over the person's.
- *
- * Mocks `child_process.execFile` via util.promisify.custom so no real `op`
- * or `doppler` ever runs, and the org config via den-config.
- */
 
 import { describe, it, expect, jest, beforeEach } from "@jest/globals";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const mockExecFileAsync = jest.fn() as jest.MockedFunction<() => Promise<any>>;
 
-/**
- * 1Password writes (0.4.26) go through spawn, the value on stdin: each
- * call is recorded (bin, argv, stdin) and exits with the next queued code
- * (default 0), printing its stderr.
- */
 const spawned: { bin: string; args: string[]; input: string }[] = [];
 const exits: { code: number; stderr?: string }[] = [];
 const mockSpawn = jest.fn((bin: string, args: string[]) => {
@@ -74,7 +54,6 @@ jest.mock("../../../src/shared/den-config.js", () => ({
   },
 }));
 
-// detect(): the backend's CLI is "on PATH" unless a test says otherwise.
 let cliOnPath = true;
 jest.mock("../../../src/shared/strategies/registry.js", () => ({
   ...jest.requireActual<object>("../../../src/shared/strategies/registry.js"),
@@ -147,7 +126,6 @@ describe("with secrets.refs.sudo configured (1password)", () => {
   });
 
   it("saves to the configured item and rethrows backend errors", async () => {
-    // op item get (JSON), then op item edit with the edited JSON on stdin.
     mockExecFileAsync.mockResolvedValueOnce({
       stdout: JSON.stringify({
         id: "abc",
@@ -183,9 +161,7 @@ describe("with secrets.refs.sudo configured (1password)", () => {
       { label: "OTHER", value: "keep" },
       { label: "DEN_LOCAL_ADMIN_PWD", value: "sekret", type: "CONCEALED" },
     ]);
-    // 0.4.26: the password is never in any argv.
     expect(JSON.stringify(spawned.map((c) => c.args))).not.toContain("sekret");
-    // A read that fails, then a create that fails: the read's error.
     mockExecFileAsync.mockRejectedValueOnce(new Error("vault not found"));
     exits.push({ code: 1, stderr: "create failed" });
     await expect(saveSudoToVault("x")).rejects.toThrow("vault not found");
@@ -194,8 +170,8 @@ describe("with secrets.refs.sudo configured (1password)", () => {
 
   it("vault-status is neutral: backend, backendAvailable, opAvailable alias", async () => {
     mockExecFileAsync
-      .mockResolvedValueOnce({ stdout: "user@x", stderr: "" }) // whoami
-      .mockResolvedValueOnce({ stdout: "pw", stderr: "" }); // item get
+      .mockResolvedValueOnce({ stdout: "user@x", stderr: "" })
+      .mockResolvedValueOnce({ stdout: "pw", stderr: "" });
     await expect(sudoVaultStatus()).resolves.toEqual({
       backend: "1password",
       label: "1Password",
@@ -204,7 +180,6 @@ describe("with secrets.refs.sudo configured (1password)", () => {
       backendAvailable: true,
       hasStored: true,
       opAvailable: true,
-      // The real config file, for the UI's not-configured note.
       configFile: "config/den.yml",
     });
   });
@@ -226,10 +201,8 @@ describe("with secrets.refs.sudo configured (1password)", () => {
 });
 
 describe.each([
-  // [name, config, backendAvailable with the CLI on PATH, canSave (LK-4)]
   ["1password", onePassword(), true, true],
   ["doppler", { secrets: { provider: "doppler" } }, true, true],
-  // env keeps nothing past the process: no save.
   ["env", { secrets: { provider: "env" } }, true, false],
   ["none", { secrets: { provider: "none" } }, false, false],
   ["unset (implicit doppler)", {}, false, false],
@@ -242,12 +215,9 @@ describe.each([
   it("reports not configured, pointing at secrets.refs.sudo; spawns nothing", async () => {
     const st = await sudoVaultStatus();
     expect(st.configured).toBe(false);
-    // An explicit backend whose CLI is installed is available (the alias
-    // keeps its 0.2.x meaning); not configured is `configured`'s job.
     expect(st.backendAvailable).toBe(available);
     expect(st.opAvailable).toBe(available);
     expect(st.hasStored).toBe(false);
-    // LK-4: saving works without editing YAML where a backend keeps it.
     expect(st.canSave).toBe(canSave);
     expect(st.reason).toMatch(
       /^not configured: set secrets\.provider and secrets\.refs\.sudo in config\//,
@@ -309,7 +279,6 @@ describe("LK-4: saving with no secrets.refs.sudo (1password)", () => {
         },
       ],
     });
-    // The person's user.yml, keeping what was there.
     expect(userWrites).toEqual([
       {
         local_dev: true,

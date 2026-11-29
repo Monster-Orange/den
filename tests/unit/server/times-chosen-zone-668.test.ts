@@ -1,13 +1,3 @@
-/**
- * issue 668 (harmony): every date or time Den's pages draw reads in the
- * person's chosen zone (<html data-den-tz>), else the browser's, in the
- * page's language, through the kit's time.js. One kit way, no local one.
- *
- *   T1  guard: no file in src/ui/server/public formats a date itself
- *       (toLocale*String, Intl.DateTimeFormat) outside the allow-list.
- *   T2  parity: one stamp drawn Den's way and the kit's way, for the same
- *       zone and language, is identical (en, es, ja × three zones).
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -15,16 +5,8 @@ import { formatTime } from "../../../packages/den-ui/src/time.js";
 
 const PUBLIC = path.resolve(__dirname, "../../../src/ui/server/public");
 
-/**
- * Real non-display uses (or a fallback that already honours the pick):
- * each with why.
- */
 const ALLOW: Record<string, string> = {
-  // A classic script: until the kit's module loads it draws with the
-  // browser's Intl and <html data-den-tz>, then hands over to the kit.
   "shell.js": "fallback before /kit/time.js loads, with data-den-tz",
-  // The log column: 24 hours with seconds so the column stays even, in the
-  // kit's currentTimeZone().
   "logs.html": "fixed-width log clock in the kit's zone",
 };
 
@@ -68,8 +50,6 @@ describe("T1 guard: public/ never formats a date itself", () => {
   });
 });
 
-// A page in Node: <html lang data-den-tz> and the shell's words, which hand
-// back the value a line would show.
 const g = globalThis as Record<string, unknown>;
 const saved = { document: g.document, window: g.window };
 function page(lang: string, zone: string) {
@@ -119,7 +99,6 @@ describe("T2 parity: Den's way = the kit's way, same zone and language", () => {
         const time = formatTime(ISO, { style: "time" });
         const datetime = formatTime(ISO);
         const date = formatTime(ISO, { style: "date" });
-        // The kit itself reads the page's zone (sanity: not the process's).
         expect(time).toBe(
           formatTime(ISO, { style: "time", zone, locale: lang }),
         );

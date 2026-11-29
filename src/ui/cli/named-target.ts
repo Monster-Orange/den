@@ -1,7 +1,3 @@
-/**
- * Whether `address` ("repo" or "repo/service") is something the user named on
- * the command line: the address itself, or the repo it belongs to.
- */
 export function isNamedTarget(
   address: string,
   named: readonly string[],

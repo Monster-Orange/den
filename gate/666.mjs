@@ -1,21 +1,3 @@
-// Live check for issue 666: Den never takes a loopback name (localhost,
-// *.localhost, 127.x, ::1) as its address, doctor fails one, and a browser
-// on the install's edge alias while the address is wrong is offered "Make
-// <alias> Den's address" after the owner's sign-in, never locked out.
-//
-// Clause 1 only asks for writes that are refused before anything is saved
-// (Settings' Check and save, the alias offer's adopt, and `web url`), and
-// reads the address before and after: it never changes the bed. Even if
-// the rule were gone, a loopback name never answers the check as this Den,
-// so nothing would be saved (a 422 there is a FAIL: the wrong refusal).
-// Clause 2 reads doctor, and runs only when the bed's own address is a
-// loopback name (the paths above refuse to make one). Clause 3 runs last:
-// on an edge alias of the bed (https, not loopback, not the address), it
-// makes the address wrong for a bounded window with ctx.addressDead (the
-// harness puts it back), then opens the alias signed out and signed in as
-// the owner and looks for the offer. It never presses it (the owner's act,
-// and it would change the bed's address for good).
-// The loopback /signin redirect is issue 601's, not asserted here.
 import { doctorChecks, readJson } from "./lib/read-json.mjs";
 export const issue = 666;
 export const clauses = [
@@ -48,8 +30,6 @@ export async function setup() {
 export async function run(ctx) {
   const before = where(await ctx.api("/api/web-url").catch(() => null));
 
-  // Clause 1: each form, through Settings' Check and save and the adopt
-  // route; one through the CLI.
   const tries = [];
   for (const url of LOOPS) {
     for (const path of ["/api/web-url", "/api/web-url/adopt"]) {
@@ -80,11 +60,9 @@ export async function run(ctx) {
   };
   const after = where(await ctx.api("/api/web-url").catch(() => null));
 
-  // Clause 2: doctor's address row.
   const d = await ctx.cli(["doctor", "--json"]);
   const row = doctorChecks(d).find((x) => x?.id === "address") ?? null;
 
-  // Clause 3: what this browser is offered, on the address it is on.
   const look = async () => {
     await ctx.goto(ctx.page, "/settings?q=web.url");
     return ctx.page
@@ -96,8 +74,6 @@ export async function run(ctx) {
   };
   let here = await look();
   const origin = new URL(ctx.page.url()).origin;
-  // Den offers only an alias that isn't loopback, and only to a browser on
-  // a name other than the address itself (offeredAlias).
   const onAlias =
     origin.startsWith("https:") &&
     !LOOP_HOST(new URL(origin).hostname) &&
@@ -105,8 +81,6 @@ export async function run(ctx) {
   let dead = null;
   if (!(here?.offer && here.offer === origin) && onAlias) {
     if (typeof ctx.addressDead === "function") {
-      // Last: the address is wrong (not answering) for a bounded window
-      // after this, and the harness puts it back.
       try {
         dead = await ctx.addressDead({ keepSeconds: 30, maxMs: 180000 });
       } catch (e) {
@@ -118,8 +92,6 @@ export async function run(ctx) {
   let offer = null;
   if (here?.offer && here.offer === origin) {
     offer = { alias: here.offer };
-    // Signed out on the alias: the sign-in page leads with the offer,
-    // never the device-code page.
     const out = await ctx.signedOut(ctx.browser, ctx.width);
     try {
       await ctx.goto(out.page, "/");
@@ -139,7 +111,6 @@ export async function run(ctx) {
         .close()
         .catch(() => {});
     }
-    // Signed in as the owner (the harness's page): Settings offers it.
     await ctx.goto(ctx.page, "/settings?q=web.url");
     const btn = ctx.page.locator(`[data-addr-adopt="${here.offer}"]`);
     offer.shown = await btn
@@ -161,8 +132,6 @@ export async function run(ctx) {
     after,
     tries,
     cli,
-    // The whole detail is tested; only the line shown is cut (doctor leads with
-    // other words, so the fix can sit past 200 characters).
     row: row
       ? { status: row.status, detail: String(row.detail ?? "").slice(0, 2000) }
       : null,

@@ -1,24 +1,3 @@
-/**
- * Issue 648: one approval for the connection, every link and every create.
- * The contract agreed with Hub (on issue 648; Hub's half is its issue 258):
- *
- *   Den → Hub's Connect page: `review=1&projects=<base64url JSON>`, the
- *   JSON `[{key, name, repos}]`: at most 50 projects and 6 KB encoded, keys
- *   [a-z0-9-]{1,64} once each, never the catch-all `default` (issue 649).
- *   Den keeps the sha256 of the `projects` value it sent. The list goes in
- *   the Connect page's URL (so the browser's history keeps it): it never
- *   carries anything but these project keys, names and owner/name repos;
- *   no tokens, no paths.
- *
- *   Hub → POST /connect/token adds `review: {version: 1, projects_hash,
- *   links: [{key, project: {id, slug, name}, how: linked|created}],
- *   skipped: [{key, why: person|failed|permission, detail?}]}`, every key
- *   sent exactly once. `projects_hash` is the sha256 of the `projects`
- *   bytes Hub received: a different one means another list, and Den drops
- *   the review.
- *
- * Anything else (no review, an older Hub, a cap passed): issue 646's flow.
- */
 import { createHash } from "crypto";
 import { isCatchAllProject } from "../catch-all-project.js";
 
@@ -31,11 +10,9 @@ export interface ReviewProject {
   key: string;
   name: string;
   repos: string[];
-  /** Issue 1334: no repos, services or agents; Hub's page never gets it. */
   empty?: boolean;
 }
 
-/** Why a review falls back to issue 646's flow; the page words each one. */
 export type FallbackCode =
   | "empty"
   | "too-many"
@@ -51,7 +28,6 @@ export type ReviewParam =
   | { ok: true; param: string; hash: string; keys: string[] }
   | { ok: false; why: string; code: FallbackCode };
 
-/** What Connect sends, or why it sends nothing (then issue 646's flow). */
 export function reviewParam(projects: ReviewProject[]): ReviewParam {
   const list = projects.filter((p) => !isCatchAllProject(p.key) && !p.empty);
   if (!list.length)
@@ -116,7 +92,6 @@ const bad = (
   code: FallbackCode = "bad-answer",
 ) => ({ ok: false, why, code }) as const;
 
-/** Hub's `review`, checked against what Den sent; else why it's dropped. */
 export function parseGrantReview(
   raw: unknown,
   sent: { hash: string; keys: string[] },

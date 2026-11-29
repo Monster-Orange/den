@@ -1,22 +1,3 @@
-/**
- * AG-14: resume a stopped or interrupted agent, start it fresh, remove it.
- *
- *   - Resume is always the runtime's own resume with the record's token
- *     (den-claude: `--resume <token>`), in the record's cwd and workspace
- *     with the grants it had, never more than the config gives now: after
- *     a normal stop, and after a restart (the session host gone).
- *   - A record with no token, or a runtime that can't resume, is never
- *     resumed: its row says why, and only Start fresh applies.
- *   - A restart marks agents Interrupted (never dropped); a host that
- *     survived marks nothing. Standing personas and `resume_on_restart:
- *     true` resume on their own; others wait.
- *   - Remove forgets a stopped agent (Undo brings it back), never a
- *     running one; `rm --stopped`, `list --stopped`, and the user.yml
- *     setting that forgets old stopped ones (interrupted ones never).
- *
- * A real host on a temp socket, a scripted PTY (nothing runs), and a
- * `claude` shim that must never run. Invented names only.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -50,7 +31,6 @@ const record = (r: Rig, id: string) =>
   ) as Record<string, unknown>;
 const ops = (r: Rig) => resolveAgentsDeps(r.deps);
 
-/** The MCP server's argv in the agent's own config (its scope). */
 function mcpArgs(r: Rig, id: string): string[] {
   const cfg = JSON.parse(
     fs.readFileSync(
@@ -67,7 +47,6 @@ async function typeInto(r: Rig, id: string, text: string): Promise<void> {
   c.write(sid, Buffer.from(text));
   await settle();
   c.close();
-  // Claude Code writes the conversation's transcript once prompted.
   const token = record(r, id).resumeToken as string | undefined;
   if (token) {
     const claude = path.join(r.dir, "claude-config");
@@ -94,7 +73,6 @@ function persona(r: Rig, name: string, extra: string): void {
   r.config.personaPacks = ["personas"];
 }
 
-/** A started, prompted agent with a grant: there is a conversation. */
 async function prompted(r: Rig, id = "planner"): Promise<string> {
   r.config.agents = { [id]: { grants: ["south"] } };
   expect(await agents(r, "start", "-w", "north", "--persona", id)).toBe(0);
@@ -197,12 +175,6 @@ describe("Resume keeps the conversation, the folder and the scope", () => {
     expect(record(r, "planner").persona).toBe("planner");
   });
 
-  // Ward, 0.4.36: relaunch refused `model: "claude-opus-5-5" is not one of
-  // den-claude's (opus, sonnet, haiku)` for agents whose record kept the
-  // transcript's full model name. The same choices go to Relaunch.
-  // #56: ten records on the 0.4.36 install came from a CLI start that
-  // named `--model claude-opus-5-5` (kept as given, no version) in a
-  // project with a default mode (the permission override).
   it("agents start --model <full name> stores its alias, pinned; it runs on the same model", async () => {
     const r = await rig();
     const code = await agents(
@@ -298,7 +270,6 @@ describe("after a restart (AG-14.3)", () => {
       planner: "running",
       reviewer: "interrupted",
     });
-    // Each resumed with its own conversation.
     const resumed = r.made.slice(3);
     for (const p of resumed) expect(p.args[0]).toBe("--resume");
   });
@@ -339,7 +310,6 @@ describe("after a restart (AG-14.3)", () => {
     await r.restartHost();
     const found = await markInterrupted(ops(r));
     expect(found.resumed).toEqual(["reviewer"]);
-    // Default: the persona's again (standing: on).
     expect(
       await agents(r, "set", "planner", "resume_on_restart", "default"),
     ).toBe(0);
@@ -367,12 +337,6 @@ describe("after a restart (AG-14.3)", () => {
     expect(record(r, "planner").resumeOnRestart).toBeUndefined();
   });
 
-  // den#48, as Vision ruled 11-13 (live: a project set to auto, then a
-  // restart ran --permission-mode default): a mode nobody chose for the
-  // agent is not kept. It is resolved again at every start, resume and
-  // restart: the project's, else the persona's. A mode a person chose for
-  // it (--permission, `agents permission <id>`) stays, whatever the
-  // project or persona says later.
   const FLAG: Record<string, string> = {
     ask: "default",
     edits: "acceptEdits",
@@ -381,7 +345,6 @@ describe("after a restart (AG-14.3)", () => {
   };
   const modeOf = (args: string[]) =>
     args[args.indexOf("--permission-mode") + 1];
-  /** A stopped session ends on TERM, as a real one does. */
   const endOnTerm = (r: Rig) => {
     r.deps.stopWaitMs = 3_000;
     const push = r.made.push.bind(r.made);
@@ -406,20 +369,17 @@ describe("after a restart (AG-14.3)", () => {
     await typeInto(r, "planner", "go\r");
     expect(modeOf(r.made[0].args)).toBe("auto");
     expect(record(r, "planner").overrides ?? []).not.toContain("permission");
-    // Later, the persona asks and the project says edits: the project's.
     persona(r, "planner", "permission_mode: ask\nstanding: true\n");
     r.wsPermission.north = "edits";
     await r.restartHost();
     expect((await markInterrupted(ops(r))).resumed).toEqual(["planner"]);
     expect(modeOf(r.made.at(-1)!.args)).toBe(FLAG.edits);
     expect(record(r, "planner").permission).toBe("edits");
-    // The project's cleared: the persona's.
     delete r.wsPermission.north;
     await r.restartHost();
     await markInterrupted(ops(r), { autoResume: false });
     expect(await agents(r, "resume", "--all-interrupted")).toBe(0);
     expect(modeOf(r.made.at(-1)!.args)).toBe(FLAG.ask);
-    // A click.
     r.wsPermission.north = "auto";
     expect(await agents(r, "stop", "planner")).toBe(0);
     r.made.at(-1)!.exit(0);
@@ -438,16 +398,13 @@ describe("after a restart (AG-14.3)", () => {
     ).toBe(0);
     await typeInto(r, "planner", "go\r");
     const last = () => r.made.at(-1)!;
-    // The live case: the project set to auto, then a restart.
     r.wsPermission.north = "auto";
     expect(await agents(r, "restart", "planner", "--now")).toBe(0);
     expect(last().args[0]).toBe("--resume");
     expect(modeOf(last().args)).toBe("auto");
-    // agents move: the new project's mode.
     r.wsPermission.south = "edits";
     expect(await agents(r, "move", "planner", "-w", "south", "--now")).toBe(0);
     expect(modeOf(last().args)).toBe(FLAG.edits);
-    // Start fresh: south's, still.
     expect(await agents(r, "stop", "planner")).toBe(0);
     await settle();
     await startFresh(ops(r), "planner");
@@ -459,7 +416,6 @@ describe("after a restart (AG-14.3)", () => {
     const r = await rig();
     endOnTerm(r);
     persona(r, "planner", "permission_mode: ask\nstanding: true\n");
-    // The Start dialog's Advanced: a mode chosen for this agent.
     await startAgent(ops(r), {
       workspace: "north",
       persona: "planner",
@@ -556,7 +512,6 @@ describe("Remove (AG-14.1b)", () => {
     r.deps.forgetSandbox = (id) => void forgot.push(id);
     const gone = await removeAgent(ops(r), "planner");
     expect(gone).toEqual([{ agent: "planner", workspace: "north" }]);
-    // Issue 1328: its agents.<id>.sandbox setting and note go with it.
     expect(forgot).toEqual(["planner"]);
     expect(fs.existsSync(path.join(r.stateDir, "agents", "planner.json"))).toBe(
       false,

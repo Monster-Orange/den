@@ -1,17 +1,3 @@
-/**
- * The session lives only on Den's own named address (when an https one
- * works): the request checks don't take a session cookie presented on a
- * loopback name then. Browsers share a host's cookies across ports, so a
- * cookie on localhost reaches every other local app the person opens.
- *
- *  - a session cookie on a loopback-host write: 401 signin_required;
- *  - GET /api/session's caller there is not signed in (no session);
- *  - the CLI's bearer on loopback works as before;
- *  - a plain read on loopback stays open;
- *  - the named host's session works;
- *  - an install with no working https address: the loopback session
- *    works as before (no lockout).
- */
 import { describe, expect, it } from "@jest/globals";
 import type * as http from "http";
 import {
@@ -24,13 +10,11 @@ import {
 const PORT = 41237;
 const local = `localhost:${PORT}`;
 const NAMED = "den.acme.test";
-// Minted over the proven https address (its __Host- cookie).
 const SESSION: GuardSession = {
   key: "k".repeat(64),
   csrf: "session-csrf",
   secure: true,
 };
-// Minted anywhere else: a loopback name, or plain http on any name.
 const LOOP_SESSION: GuardSession = {
   key: "l".repeat(64),
   csrf: "loop-csrf",
@@ -42,8 +26,6 @@ const ctx = (namedWorks: boolean): GuardContext => ({
   loopbackNames: ["localhost", "127.0.0.1", "[::1]"],
   edgeHosts: () => [NAMED],
   verifyBearer: (t) => (t === "den_pt_good" ? "person:someone" : null),
-  // "good": a session made on the named host; "loop": one made on a
-  // loopback name (its cookie copied, sent anywhere).
   session: (req) =>
     /den_session_\d+=good/.test(String(req.headers.cookie ?? ""))
       ? SESSION
@@ -219,7 +201,6 @@ describe("X-Forwarded-Proto counts only with the edge's proof", () => {
   it("with it: https", () => {
     expect(requestIsHttps(r, "edge", true)).toBe(true);
   });
-  // The edge says wss for a WebSocket upgrade over TLS (the terminal pane).
   const up = req("GET", "/api/sessions/x/io", {
     host: NAMED,
     "x-forwarded-proto": "wss",

@@ -43,7 +43,7 @@ describe("issue 773: seen marks of a removed agent", () => {
     writeRecord(st, rec("builder"));
     finishedAndSeen("builder");
     expect(removeRecord(st, "builder")).toBe(true);
-    purgeRemoved(st); // inside the window: nothing purged
+    purgeRemoved(st);
     expect(
       new SeenMarks(st).latest(agentSeenSubject("builder")),
     ).not.toBeNull();

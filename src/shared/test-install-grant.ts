@@ -1,22 +1,3 @@
-/**
- * Issue 816: setting up a test install's test person from your own Den,
- * in any browser.
- *
- * - A waiting test install whose launcher opts in (`<PREFIX>_TEST_ANNOUNCE=1`)
- *   announces itself on this computer: a 0600 file in a 0700 folder under
- *   the person's home, with its state folder, port and pid. No secret.
- * - The person's Den lists announcements, treating each as untrusted input
- *   (any process of this user can write one): the folder must be a real,
- *   0700, owned state folder with a web.secret, not the Den's own; the id is
- *   recomputed from it; the port is a whole number in 1024-65535 on
- *   127.0.0.1; the file is 0600, owned, at most 4 KB, never a symlink.
- * - At the person's Allow, the person's Den mints a one-use grant under a key
- *   derived from the test install's own web.secret (its own label, never the
- *   identity key's), good for 30 s by default (at most the Setting's
- *   maximum), and sends it once over loopback. The test install checks the
- *   MAC, its own id and the expiry, spends the grant first (failing closed),
- *   and only then writes the fixture key.
- */
 import { createHash, createHmac, randomBytes, timingSafeEqual } from "crypto";
 import * as fs from "fs";
 import * as os from "os";
@@ -25,13 +6,6 @@ import { writeFileAtomic } from "./atomic-write.js";
 import { product } from "./product.js";
 
 export const TEST_ANNOUNCE_ENV_KEY = "TEST_ANNOUNCE";
-/**
- * One marker file per grant taken, in this folder of the test install's
- * state folder, made with O_EXCL so two racing takes of one grant can't
- * both pass. It only grows: a test install takes a grant once, or a
- * handful of times over its life (Set up again), and its state folder
- * goes with it.
- */
 export const SETUP_GRANT_SPENT_DIR = "fixture-grant.spent.d";
 export const SETUP_GRANT_DEFAULT_SECONDS = 30;
 export const SETUP_GRANT_MAX_SECONDS = 120;
@@ -50,12 +24,10 @@ const real = (p: string): string => {
 const uid = (): number | null =>
   typeof process.getuid === "function" ? process.getuid() : null;
 
-/** Where this user's test installs announce themselves: ~/.<cli>/test-installs. */
 export function announceDir(home: string = os.homedir()): string {
   return path.join(home, `.${product().cli}`, "test-installs");
 }
 
-/** The install's id: sha256 of its state folder's real path, 16 hex. */
 export function installIdOf(stateDir: string): string {
   return createHash("sha256").update(real(stateDir)).digest("hex").slice(0, 16);
 }
@@ -68,7 +40,6 @@ export interface Announced {
   startedAt: string;
 }
 
-/** Write this test install's announcement (0600, in a 0700 folder). */
 export function announceTestInstall(
   dir: string,
   o: { stateDir: string; port: number; pid: number; now?: Date },
@@ -89,14 +60,13 @@ export function announceTestInstall(
   });
 }
 
-/** Remove it (set up, no longer a test install, or exiting). */
 export function unannounceTestInstall(dir: string, stateDir: string): void {
   try {
     fs.rmSync(path.join(dir, `${installIdOf(stateDir)}.json`), {
       force: true,
     });
   } catch {
-    /* gone already */
+    /* empty */
   }
 }
 
@@ -109,7 +79,6 @@ function alive(pid: number): boolean {
   }
 }
 
-/** One file, read without following a link, checked; or null. */
 function readAnnouncement(file: string): Announced | null {
   let fd: number | null = null;
   try {
@@ -146,7 +115,6 @@ function readAnnouncement(file: string): Announced | null {
   }
 }
 
-/** Whether `stateDir` looks like a test install's own state folder. */
 function stateDirOk(stateDir: string, ownStateDir: string): boolean {
   try {
     const st = fs.lstatSync(stateDir);
@@ -161,10 +129,6 @@ function stateDirOk(stateDir: string, ownStateDir: string): boolean {
   }
 }
 
-/**
- * The announcements that pass every check, each id recomputed; a live pid
- * only. The caller still proves each port with the identity probe.
- */
 export function listAnnounced(
   dir: string,
   o: { ownStateDir: string },
@@ -184,7 +148,6 @@ export function listAnnounced(
   return out;
 }
 
-/** The grant's key: its own label, never the identity key's. */
 export function setupGrantKey(secret: Buffer): Buffer {
   return createHmac("sha256", secret).update(GRANT_KEY_LABEL).digest();
 }
@@ -192,7 +155,6 @@ export function setupGrantKey(secret: Buffer): Buffer {
 const macOf = (secret: Buffer, msg: string) =>
   createHmac("sha256", setupGrantKey(secret)).update(msg).digest("base64url");
 
-/** `v1.<id>.<from>.<nonce>.<exp>.<mac>`: minted in memory, sent once. */
 export function mintSetupGrant(o: {
   secret: Buffer;
   id: string;
@@ -221,16 +183,10 @@ export type GrantRefusal =
 const spentTag = (g: string) =>
   createHash("sha256").update(`den-816-grant-spent-v1:${g}`).digest("hex");
 
-/** Where taking `grant` leaves its marker. */
 export function spentMarkerPath(stateDir: string, grant: string): string {
   return path.join(stateDir, SETUP_GRANT_SPENT_DIR, spentTag(grant));
 }
 
-/**
- * Check a grant for this install (its secret and state folder) and spend
- * it. Spent first: its marker is made (O_EXCL) before success; a marker
- * already there is spent, and one that can't be made refuses.
- */
 export function takeSetupGrant(
   grant: string,
   o: { secret: Buffer; stateDir: string; now?: number; maxSeconds?: number },

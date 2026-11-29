@@ -1,12 +1,3 @@
-/**
- * Integration: `bin/den mcp --workspace <ws> --actor agent:<id> --call …`,
- * the real entry (bin/den → mcp-main → runMcp), against a stub web server.
- * A scoped one-shot goes through the scoped path the stdio server uses:
- * it says its scope on stderr, a call naming another workspace is refused
- * before anything of it is read, a bare `services` is the scope's own (with
- * its scope block), and `graph` is the workspace's map. With a grant from
- * the org config, an ungranted workspace still gets Den's refusal.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { spawn } from "child_process";
 import * as fs from "fs";
@@ -29,7 +20,6 @@ beforeAll(async () => {
     path.join(root, "config", "den.yml"),
     "environments: [local]\n",
   );
-  // Issue 1072: an agent's grants come from this install's user.yml only.
   fs.mkdirSync(path.join(root, "config", "local"));
   fs.writeFileSync(
     path.join(root, "config", "local", "user.yml"),

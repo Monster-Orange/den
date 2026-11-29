@@ -1,20 +1,3 @@
-/**
- * Where the 1Password service-account token comes from, and why `op` failed.
- *
- * A Den running as a service (launchd, systemd) does not read a login shell,
- * so `op` has no OP_SERVICE_ACCOUNT_TOKEN of its own. `secrets.onepassword.token`
- * in config/local/user.yml (per machine, never the distribution's) says
- * where to read one:
- *
- *   keychain:<service>   macOS: `security find-generic-password -s <service> -w`
- *   file:<path>          a file whose mode is exactly 600; `~` expands
- *   env:<VAR>            an env var of this process (the default is
- *                        env:OP_SERVICE_ACCOUNT_TOKEN)
- *
- * The token is read when a ref is resolved, never cached, and goes only into
- * the `op` child's env. Nothing here returns it in text: every message names
- * the source, never the token.
- */
 import { execFile, execFileSync } from "child_process";
 import * as fs from "fs";
 import * as os from "os";
@@ -39,7 +22,6 @@ export const DEFAULT_OP_TOKEN_SOURCE: OpTokenSource = {
 const SHAPE =
   "must be keychain:<service>, file:<path> or env:<VAR> (for example env:OP_SERVICE_ACCOUNT_TOKEN)";
 
-/** Why `raw` is not a valid token source, or null. Never echoes `raw`. */
 export function opTokenSourceError(raw: unknown): string | null {
   if (typeof raw !== "string") return SHAPE;
   const m = /^(keychain|file|env):(.*)$/s.exec(raw);
@@ -55,7 +37,6 @@ export function opTokenSourceError(raw: unknown): string | null {
   return null;
 }
 
-/** The source `raw` names (unset: the default). Throws, naming `where`. */
 export function parseOpTokenSource(
   raw: unknown,
   where = "secrets.onepassword.token",
@@ -72,7 +53,6 @@ export function parseOpTokenSource(
   return { kind: "env", name: rest };
 }
 
-/** "keychain: <service>", "file: <path>" or "env: <VAR>": what people see. */
 export function describeOpTokenSource(src: OpTokenSource): string {
   if (src.kind === "keychain") return `keychain: ${src.service}`;
   if (src.kind === "file") return `file: ${src.path}`;
@@ -136,10 +116,6 @@ function fromEnv(src: { kind: "env"; name: string }, env: NodeJS.ProcessEnv) {
 
 const NOT_MAC = "the macOS keychain is not available on this system";
 
-/**
- * Read the token now. Never cached. The failure reason names the source,
- * never the token.
- */
 export async function readOpToken(
   src: OpTokenSource,
   deps: OpTokenDeps = {},
@@ -163,11 +139,6 @@ export async function readOpToken(
   }
 }
 
-/**
- * Whether the source yields a token, for `doctor`: the same checks, but a
- * keychain item is only looked up (no `-w`), so nothing is read and no
- * keychain prompt can appear. Returns the reason, or null when it works.
- */
 export function opTokenSourceProblem(
   src: OpTokenSource,
   deps: OpTokenDeps = {},
@@ -206,14 +177,9 @@ export type OpFailureCode =
 
 export interface OpFailureInfo {
   code: OpFailureCode;
-  /** Plain words, safe to show. */
   text: string;
 }
 
-/**
- * Map `op`'s stderr to one plain reason. Pure. `redact` lists strings (the
- * token) to blank out of the unknown case's summary.
- */
 export function mapOpFailure(
   stderr: string,
   redact: readonly string[] = [],
@@ -258,7 +224,6 @@ export function mapOpFailure(
   };
 }
 
-/** A failed 1Password read, with a reason that is safe to show. */
 export class OpFailure extends Error {
   constructor(
     readonly code: OpFailureCode,

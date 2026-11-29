@@ -1,8 +1,3 @@
-/**
- * Issue 214 (T18, the loop's choice): when a schedule's run is due, Den runs
- * it in its window, under its standing Allow; without one it skips it,
- * named, and never runs it unallowed. Times are local.
- */
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -24,12 +19,9 @@ import { tempDirs } from "../../temp-dirs.js";
 
 const tempDir = tempDirs();
 
-// A repo with the script the scheduled commands run (Den follows only a
-// command whose files it can find).
 const REPO = tempDir("den-sched-repo-");
 fs.mkdirSync(path.join(REPO, "scripts"));
 fs.writeFileSync(path.join(REPO, "scripts/speed.sh"), "echo ok\n");
-// Commands on a shared environment: on (off is Den's default; its own tests).
 const ON = { ...SCHEDULE_DEFAULTS, sharedCommands: true };
 const at = (d: number, h: number, mi = 0) => new Date(2026, 10, d, h, mi);
 const DAY = 86_400_000;
@@ -80,7 +72,6 @@ describe("decide", () => {
       action: "skip",
       reason: "commands-off",
     });
-    // Local is the person's own machine: no limit there.
     expect(
       decide(local, undefined, r, at(22, 2, 1), SCHEDULE_DEFAULTS).action,
     ).toBe("run");

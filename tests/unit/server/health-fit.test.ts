@@ -1,9 +1,3 @@
-/**
- * The health poll's model (health-fit.js): the problem-first order, the
- * paint gate, one poll's cycle and the rail's share. The header's dot row
- * and its "+N" chip (0.3.0-dev.9 to dev.18) gave way to the status chip
- * and drawer in dev.20 (topbar.test.ts).
- */
 import {
   afterEach,
   beforeEach,
@@ -82,7 +76,6 @@ describe("buildRow", () => {
 });
 
 describe("paintGate: the first fit waits for the first full cycle", () => {
-  // A fake clock: the stream lands batches at 0.6s, 1.2s, 2.4s and 3.6s.
   beforeEach(() => jest.useFakeTimers());
   afterEach(() => jest.useRealTimers());
   const at = (ms: number, now: { t: number }) => {
@@ -121,7 +114,6 @@ describe("paintGate: the first fit waits for the first full cycle", () => {
     expect(paints).toEqual([0]);
     at(5550, now);
     expect(paints).toEqual([0, 5250]);
-    // The end of a later cycle is a data change too.
     gate.done(() => paints.push(6000));
     expect(paints).toEqual([0, 5250]);
     at(5850, now);
@@ -155,8 +147,6 @@ describe("paintGate: the first fit waits for the first full cycle", () => {
 });
 
 describe("healthCycle: the first paint waits for every check", () => {
-  // A fake clock and a fake stream: api and web answer at 0.1s, a remote
-  // probe (remote/web) only at 5s.
   beforeEach(() => jest.useFakeTimers());
   afterEach(() => jest.useRealTimers());
   type R = { repo: string; service: string; ok: boolean | null };
@@ -252,8 +242,6 @@ describe("healthCycle: the first paint waits for every check", () => {
     await jest.advanceTimersByTimeAsync(1);
     expect(paints).toHaveLength(1);
     expect(paints[0].at).toBe(8000);
-    // What landed is drawn, but a repo no complete cycle has described is
-    // unknown until one does: the cycle may still hold its other checks.
     const row = buildRow(paints[0].rows, null);
     expect(row.flat.map((x) => [x.repo, x.state]).sort()).toEqual([
       ["api", "unknown"],
@@ -262,8 +250,6 @@ describe("healthCycle: the first paint waits for every check", () => {
     expect(downAt(paints, "remote")).toBe(false);
   });
 
-  // 0.3.0-dev.17: one cold load in twenty painted an app red for ~100ms,
-  // its one down service (mailpit) the only one answered so far.
   const m = (service: string, ok: boolean | null) => ({
     repo: "mail",
     service,
@@ -273,8 +259,6 @@ describe("healthCycle: the first paint waits for every check", () => {
     buildRow(rows, null).flat.map((x) => [x.repo, x.state]);
 
   it("a partial paint never shows an app down before its other checks answer", async () => {
-    // Nothing seeded, and the gate opened by an overlapping poll that
-    // completed first (its done() ends the hold this cycle asked for).
     const gate = paintGate({ delay: 0 });
     const paints: R[][] = [];
     setTimeout(() => gate.done(), 50);

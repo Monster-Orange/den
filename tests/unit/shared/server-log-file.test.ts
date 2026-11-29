@@ -1,9 +1,3 @@
-/**
- * Issue 707: while Den's web server runs silent (as a service), its
- * warning lines also go to a file in Den's state folder, so they survive
- * a restart. Capped by a Setting (server_log.max_mb, 20 by default) and
- * rotated once: server.log, then server.log.1, never more.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -48,7 +42,6 @@ describe("issue 707: the server's warning lines on disk", () => {
       "2026-11-22T12:00:00.000Z warn   hub delivery: holding 2 Hub items for planner\n" +
         "2026-11-22T12:00:00.000Z error something broke\n",
     );
-    // Only the person reads it: the folder and the file are theirs alone.
     expect(fs.statSync(serverLogPath(st)).mode & 0o777).toBe(0o600);
     expect(fs.statSync(path.dirname(serverLogPath(st))).mode & 0o777).toBe(
       0o700,

@@ -1,7 +1,3 @@
-/**
- * H5: GET /api/hub/github (Den Hub's GitHub access, live from Hub) and
- * POST /api/hub/sync (send the projects to Hub now, answer Hub's reply).
- */
 import { afterAll, describe, expect, it } from "@jest/globals";
 import * as http from "http";
 import type { AddressInfo } from "net";

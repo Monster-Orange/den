@@ -1,9 +1,3 @@
-/**
- * 0.4.44: every change to workspaces.yml is an audit row naming its
- * writer, and every Hub link change is its own row (project, old → new,
- * who). Doctor's lost-link check reads what was seen. Real fs in a temp
- * DEN_ROOT and DEN_HOME, nothing mocked.
- */
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -24,7 +18,6 @@ const B = { id: "proj_def", slug: "def", name: "Def" };
 
 type Row = { verb: string; detail: string; principal?: string; actor: string };
 const rows = (): Row[] => {
-  // Issue 1369: the file and the CLI's queue.
   return readAuditRows(state) as unknown as Row[];
 };
 
@@ -113,7 +106,6 @@ describe("workspaces.yml rows", () => {
     expect(w[0].detail).toMatch(/^workspaces\.yml by setFocusedWorkspace \(/);
     expect(w[0].detail).toContain("focus alpha → beta");
     expect(w[0].actor).toBe("user");
-    // Issue 1369: queued with no server here, so the writer's report.
     expect(
       (w[0] as unknown as { reported: { principal: string } }).reported
         .principal,
@@ -137,7 +129,6 @@ describe("workspaces.yml rows", () => {
 describe("links seen (doctor's lost-link check)", () => {
   it("a link lost without an unlink is reported; an unlink is not", () => {
     hub.setHubProject("alpha", A, "Settings");
-    // beta's link was on disk before any write: the first write notes it.
     expect(Object.keys(seen.readLinksSeen()).sort()).toEqual(["alpha", "beta"]);
 
     hub.setHubProject("alpha", null, "Settings");

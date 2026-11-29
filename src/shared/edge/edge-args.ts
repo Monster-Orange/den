@@ -84,8 +84,6 @@ function refuse(entry: string, what: string): never {
   );
 }
 
-// An allow-list: Traefik's API would show the proof, so any flag outside
-// the list is refused.
 export function parseEdgeArgs(args: readonly string[]): EdgeArgs {
   const keep: string[] = [];
   const dropped: string[] = [];

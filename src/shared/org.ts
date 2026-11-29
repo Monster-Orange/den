@@ -1,11 +1,3 @@
-/**
- * The org this den instance serves: the root of
- * Org > Application > Repo > Services. One instance = one org.
- *
- *   org:
- *     id: globex      # defaults to edge.org
- *     title: Globex   # defaults to the github_org's `orgs:` label, then the id
- */
 import * as fs from "fs";
 import * as path from "path";
 import * as yaml from "yaml";
@@ -22,7 +14,6 @@ export interface Org {
   title: string;
 }
 
-/** Pure: the org from a parsed config/den.yml, or undefined if unnamed. */
 export function resolveOrg(
   parsed: { org?: OrgConfig; edge?: { org?: string } } | null | undefined,
 ): Org | undefined {
@@ -45,20 +36,12 @@ export function readOrg(root: string = getDistRoot()): Org | undefined {
   }
 }
 
-/** Where the shell's org label came from (0.3.0-dev.18, additive). */
 export type OrgTitleSource = "org.title" | "orgs" | "id";
 
-/** The org as the shell labels it: `title` plus where it came from. */
 export interface OrgView extends Org {
   title_source: OrgTitleSource;
 }
 
-/**
- * Pure: the org's display label for the top bar. `org.title` first, then
- * the `orgs:` label of the GitHub org (`github_org`, the label the
- * Environments page shows), then the id. A distribution with only
- * `edge.org: <id>` no longer shows its bare id when it has a label.
- */
 export function resolveOrgView(
   parsed:
     | {

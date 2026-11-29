@@ -14,20 +14,14 @@ function reorderBandHtml(b) {
   return `<div class="agord-sb"><button type="button" class="den-btn sm agord-t" data-act="reorder" data-band="${esc(b.state)}" aria-pressed="${on}" aria-label="${esc(on ? t("ag.ord.done") : t("ag.ord.reorderBand", { band }))}">${esc(on ? t("ag.ord.done") : t("ag.ord.reorder"))}</button></div>`;
 }
 
-/**
- * Issue 226: a phone's Reorder (or Done) for the Stopped group, when one
- * of its projects has two stopped agents to order.
- */
 function reorderStoppedHtml(rows) {
   if (!phone() || !rows.some(stoppedMovable)) return "";
   const on = st.reorderStopped;
   return `<div class="agord-sb"><button type="button" class="den-btn sm agord-t" data-act="reorder" data-stopped="" aria-pressed="${on}" aria-label="${esc(on ? t("ag.ord.done") : t("ag.ord.reorderStopped"))}">${esc(on ? t("ag.ord.done") : t("ag.ord.reorder"))}</button></div>`;
 }
 
-/** Issue 226: a stopped row that can move: its group has two or more. */
 const stoppedMovable = (r) => orderable(r, SERVER_WS) && groupOf(r).length >= 2;
 
-/** `html`, the row of `r`; with its Up and Down beside it when `on`. */
 function orderRowHtml(html, r, on) {
   if (!on) return html;
   const ids = groupOf(r);

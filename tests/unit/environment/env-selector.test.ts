@@ -1,6 +1,3 @@
-/**
- * Tests for EnvironmentSelector
- */
 
 import { describe, it, expect, beforeEach, afterEach } from "@jest/globals";
 import { mkdir, writeFile, rm } from "fs/promises";
@@ -33,19 +30,16 @@ describe("EnvironmentSelector", () => {
   };
 
   beforeEach(async () => {
-    // Create test config directory
     await mkdir(testConfigDir, { recursive: true });
     envSelector = new EnvironmentSelector(testConfigDir);
   });
 
   afterEach(async () => {
-    // Clean up test directory
     await rm(testConfigDir, { recursive: true, force: true });
   });
 
   describe("loadEnvironment", () => {
     it("should load valid environment configuration", async () => {
-      // Write test config
       await writeFile(
         join(testConfigDir, "dev.json"),
         JSON.stringify(validDevConfig),
@@ -67,7 +61,7 @@ describe("EnvironmentSelector", () => {
       const config1 = await envSelector.loadEnvironment("dev");
       const config2 = await envSelector.loadEnvironment("dev");
 
-      expect(config1).toBe(config2); // Same object reference (cached)
+      expect(config1).toBe(config2);
     });
 
     it("should throw error for non-existent environment", async () => {
@@ -227,7 +221,6 @@ describe("EnvironmentSelector", () => {
       const config1 = await envSelector.loadEnvironment("dev");
       envSelector.clearCache();
 
-      // Modify the file
       const modifiedConfig = { ...validDevConfig, name: "dev" };
       modifiedConfig.baseUrls.web = "https://modified.example.app";
       await writeFile(

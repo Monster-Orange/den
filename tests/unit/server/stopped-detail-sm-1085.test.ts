@@ -3,7 +3,6 @@ import { agentsSource } from "./helpers/agents-source.js";
 
 const SRC = agentsSource();
 
-/** detailsHtml's text: from its declaration to the next top-level one. */
 function detailsHtml(): string {
   const i = SRC.indexOf("function detailsHtml(");
   expect(i).toBeGreaterThan(-1);
@@ -12,7 +11,6 @@ function detailsHtml(): string {
   return SRC.slice(i, end < 0 ? undefined : i + 1 + end);
 }
 
-/** Each data-agd action button's class list (not Close, an icon button). */
 function actions(src: string): Record<string, string> {
   const out: Record<string, string> = {};
   for (const m of src.matchAll(
@@ -39,7 +37,6 @@ describe("issue 1085: a stopped agent's detail actions are the kit's small size"
     ]);
     for (const [act, cls] of Object.entries(acts))
       expect([act, cls.split(/\s+/).includes("sm")]).toEqual([act, true]);
-    // The kit's sizes only: no size of the page's own.
     for (const cls of Object.values(acts))
       expect(cls).toMatch(/^den-btn sm( primary)?$/);
   });

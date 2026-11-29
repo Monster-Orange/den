@@ -1,10 +1,3 @@
-/**
- * AG-14's routes: Start fresh, Remove and its Undo, Clear stopped, and
- * Resume all after a restart. Each the CLI's own operation (agent-ops.ts),
- * a person's only, audited. A real session host on a temp socket with a
- * scripted PTY (nothing runs) and a `claude` shim that must never run.
- * Never the admin password (LK-0). Invented workspaces only.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as http from "http";
@@ -236,7 +229,6 @@ describe("an agent's token (SEC-1c)", () => {
     await started(a, "orchestrator");
     await started(a, "planner");
     await stopped(a, "planner", 1);
-    // The orchestrator's token, as its session has it.
     const tokens = JSON.parse(
       fs.readFileSync(path.join(a.r.stateDir, "actor-tokens.json"), "utf-8"),
     ) as unknown;

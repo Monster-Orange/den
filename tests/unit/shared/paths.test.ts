@@ -1,14 +1,3 @@
-/**
- * getDistRoot: the filesystem anchor every write path (clones, config)
- * derives from. A distribution root is a directory holding den.yml.
- *
- * Incident-driven invariant (Jun 29): when the walk fails, the root must
- * NEVER silently degrade to process.cwd() — that once bulk-cloned 13 repos
- * into an unrelated checkout. Failure must be loud and name the escape hatch.
- *
- * The suite runs as Den (tests/setup.ts), so DEN_ROOT is the
- * product root variable here.
- */
 import { describe, expect, it, beforeEach, afterEach } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -67,8 +56,6 @@ describe("getDistRoot", () => {
   });
 
   it("REJECTS a DEN_ROOT with no den.yml (stale/mistyped env)", () => {
-    // A wrong root would anchor every write (and the clone-guard allowlist)
-    // at an arbitrary directory.
     process.env.DEN_ROOT = tmpDir;
     process.argv[1] = path.join(tmpDir, "x.js");
     expect(() => getDistRoot()).toThrow(/DEN_ROOT is set to/);

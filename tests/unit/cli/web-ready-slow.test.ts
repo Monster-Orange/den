@@ -1,14 +1,3 @@
-/**
- * den#143: `web up`'s readiness probe on a busy machine. Each probe request
- * gave up after a fixed 1.5 s, so a server that answered in 2 s (a loaded
- * machine, a cold start) was "not running": `web up` said "did not become
- * ready", and the web-ready-invalid-config suite failed in full runs.
- * Now the probe waits `web.ready_probe_seconds` (default 10), and `web up`
- * waits `web.start_wait_seconds` (default 120) for the server: both
- * Settings › Server rows and `config` keys.
- *
- * A stub Den that answers late stands in for the loaded server.
- */
 import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as http from "http";
@@ -19,7 +8,6 @@ import { isDenWebRunning } from "../../../src/ui/cli/web-command.js";
 import { addDenUiMarker } from "../../../src/shared/ui-marker.js";
 import { readWebAuthConfig } from "../../../src/shared/web/web-session.js";
 
-/** How late the stub answers: past the old 1.5 s, under the default. */
 const LATE_MS = 2_000;
 
 let server: http.Server | null = null;
@@ -48,7 +36,6 @@ afterEach(async () => {
   fs.rmSync(root, { recursive: true, force: true });
 });
 
-/** A stub Den that answers each request `ms` late; its port. */
 async function lateDen(ms: number): Promise<number> {
   const s = http.createServer((req, res) => {
     setTimeout(() => {

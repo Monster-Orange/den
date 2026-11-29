@@ -1,15 +1,9 @@
-/* Local Dev graph: toolbar, pannable canvas of HTML cards over an SVG edge
-   layer, and the details panel (side panel, pop-up, or a bottom sheet on a
-   phone). Every class is dg-prefixed so the page's own styles never collide. */
-/* .dg-layer: a layer on <body> that holds the open More menu, so no panel
-   (a scrolling side panel, the pop-up) can clip it. */
 .dg,
 .dg-layer {
   --dg-raised: var(--raised);
   --dg-border-strong: var(--border-strong);
   --dg-faint: var(--faint);
   --dg-remote: var(--remote);
-  /* No event token: a hue between remote and bad, in any theme. */
   --dg-event: color-mix(in oklab, var(--remote) 50%, var(--bad));
   font-family: var(--sans);
   font-size: 14px;
@@ -33,7 +27,6 @@
   outline-offset: 2px;
 }
 
-/* toolbar */
 .dg-bar {
   display: flex;
   flex-wrap: wrap;
@@ -93,9 +86,6 @@
   flex: 1;
 }
 
-/* canvas */
-/* overflow: clip, not hidden: a focused or scrolled-into-view card must never
-   scroll the stage itself (that slid the legend and zoom off their corners). */
 .dg-stage {
   position: relative;
   overflow: clip;
@@ -120,10 +110,6 @@
   top: 0;
   transform-origin: 0 0;
 }
-/* R22b-1 (Ward QA of dev.34): the edge layer paints above the org and
-   repo frames and the cards (positioned, z-index auto, in DOM order), so
-   a line or an arrowhead crossing a frame is never hidden. It takes no
-   pointer events: cards and frames stay clickable under it. */
 .dg-world > svg {
   position: absolute;
   left: 0;
@@ -184,7 +170,6 @@
   vertical-align: middle;
   margin-right: 6px;
 }
-/* Open in Graph for a service outside the View: one line, Show <ws>. */
 .dg-out {
   position: absolute;
   top: 12px;
@@ -211,7 +196,6 @@
   font-size: 13px;
 }
 
-/* groups */
 .dg-grp {
   position: absolute;
   border: 1px solid var(--border);
@@ -219,8 +203,6 @@
   box-sizing: border-box;
 }
 .dg-grp.dg-org {
-  /* The org's config color is a border and a dot, never the ground or
-     text: it was picked for one mode and fails contrast in the other. */
   background: color-mix(in srgb, var(--surface) 55%, transparent);
   border-color: color-mix(in srgb, var(--oc) 45%, var(--border));
 }
@@ -274,8 +256,6 @@
   color: var(--muted);
   white-space: nowrap;
 }
-/* Drawn as a link, so underlined like one: never color alone (a theme's
-   accent text can be as red as --bad). */
 .dg-lnk {
   background: none;
   border: 0;
@@ -307,7 +287,6 @@
   text-decoration: underline;
 }
 
-/* cards */
 .dg-card {
   position: absolute;
   display: flex;
@@ -352,7 +331,6 @@
 .dg-card .r1 .dg-dot {
   margin-top: 5px;
 }
-/* The favourite star (0.4.17): top-right, the shell's pins. */
 .dg-star {
   margin-left: auto;
   flex: none;
@@ -370,8 +348,6 @@
   color: var(--accent-text);
   background: var(--sunken);
 }
-/* 0.4.18: ⋯ opens the service panel (svc-panel.js), as a pinned row does.
-   It sits before the star, which stays top-right. */
 .dg-svp {
   margin-left: auto;
   flex: none;
@@ -406,7 +382,6 @@
 .dg-dot.bad {
   background: var(--bad);
 }
-/* A repo with a checked service down that isn't its entry (health-rollup.js). */
 .dg-dot.warn {
   background: var(--warn);
 }
@@ -439,8 +414,6 @@
   color: var(--warn);
   border-color: color-mix(in srgb, var(--warn) 55%, transparent);
 }
-/* the text rows keep their height; a long label (es, ja) shortens the
-   actions row instead of clipping the repo line */
 .dg-card .r1,
 .dg-card .r2,
 .dg-card .r3 {
@@ -569,7 +542,6 @@
   box-shadow: 0 0 0 2px var(--warn);
 }
 
-/* edges */
 path.dg-e {
   fill: none;
   stroke: var(--faint);
@@ -597,10 +569,6 @@ path.dg-e.intra {
   stroke: var(--muted);
   stroke-width: 1.5;
 }
-/* A lit edge's base becomes a faint track in its kind's colour, so the
-   flow overlay on top of it reads (Ward QA of dev.35: dashes in the same
-   colour on a full-strength line were barely visible). The arrowhead's
-   fill is its own and stays full strength. */
 path.dg-e.hl {
   stroke-width: 2.6;
   stroke-opacity: 0.3;
@@ -608,10 +576,6 @@ path.dg-e.hl {
 path.dg-e.dim {
   opacity: 0.12;
 }
-/* R22b-2: a highlighted edge flows from data-f to data-t (the arrow's
-   way): a marching-dash overlay in the base path's colour, wider than the
-   track, one 20px dash cycle a second. Decreasing dashoffset moves the
-   dashes toward the end. */
 path.dg-flow {
   fill: none;
   display: none;
@@ -646,7 +610,6 @@ path.dg-flow.cross {
   }
 }
 
-/* panel */
 .dg-panel {
   position: relative;
   width: 440px;
@@ -806,7 +769,7 @@ path.dg-flow.cross {
   border: 1px solid var(--dg-border-strong);
   border-radius: 10px;
   padding: 6px;
-  z-index: 1000; /* above the pop-up (900) */
+  z-index: 1000;
   box-shadow: var(--shadow);
 }
 .dg-menu[hidden] {
@@ -1136,7 +1099,6 @@ path.dg-flow.cross {
   .dg * {
     transition: none !important;
   }
-  /* No motion: the lit edge stays thicker, in the accent colour. */
   path.dg-flow.on {
     animation: none;
     display: none;

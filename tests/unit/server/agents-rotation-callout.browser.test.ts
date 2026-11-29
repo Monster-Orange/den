@@ -1,21 +1,3 @@
-/**
- * D28: a due agent's callout has buttons, running or stopped, on its row
- * and in its pane bar, and says what happens from its on_due:
- *
- *   - before, a running agent whose rotation was due got a tag and nothing
- *     to press (Relaunch only rendered on a stopped row);
- *   - auto (the default): "Den asks it for its handoff when it is idle,
- *     then relaunches it", with Relaunch now, Write handoff, Keep this
- *     conversation (+ don't ask again) and Settings;
- *   - Keep with "don't ask again": the count starts again and the agent's
- *     override is never; the callout goes;
- *   - Settings › Agents › Rotation: this install's values and overrides,
- *     saved to agent-rotation.json.
- *
- * At 1280 and 375 px, no horizontal scroll. The demo distribution with a
- * session host in this process (helpers/agents-page-server.ts). Needs
- * Playwright's chromium; DEN_SKIP_BROWSER_TESTS=1 skips it.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -112,7 +94,7 @@ async function open(
       for (const k of ["den-changelog-seen", "acme-changelog-seen"])
         localStorage.setItem(k, v);
     } catch {
-      /* none */
+      /* empty */
     }
   }, latest);
   const p: Page = await ctx.newPage();
@@ -172,8 +154,6 @@ describe("a due agent's callout (D28)", () => {
           .locator("[data-act]")
           .evaluateAll((bs) => bs.map((b) => (b as HTMLElement).dataset.act)),
       ).toEqual(["relaunch", "rot-write", "rot-keep"]);
-      // At 375 px: the callout takes a line of its own below the bar's
-      // own buttons, so a long name never puts Stop over Write handoff.
       if (width === 375)
         expect(
           await p
@@ -185,7 +165,6 @@ describe("a due agent's callout (D28)", () => {
                 b.querySelector(".x")!.getBoundingClientRect().bottom - 1,
             ),
         ).toBe(true);
-      // At 375 px: no callout button lies under another bar control (Stop).
       expect(
         await p.locator(`.pane[data-id="${sessionId}"] .bar2`).evaluate((b) => {
           const box = (e: Element) => e.getBoundingClientRect();
@@ -295,7 +274,6 @@ describe("a due agent's callout (D28)", () => {
     await p.waitForSelector("#agl:not([aria-busy]) .agr", { timeout: 20_000 });
     expect(await row(p).count()).toBe(0);
     expect(await p.locator("[data-rot-bar]").count()).toBe(0);
-    // Nor a "Handoff due" tag: under off nothing will happen.
     expect(
       await p
         .locator(
@@ -314,8 +292,6 @@ describe("the add override form (D30)", () => {
     it(`picks an agent by its name with the keyboard; the table shows names, a gone one greyed (${width} px)`, async () => {
       if (!browser) return;
       fs.rmSync(path.join(s!.stateDir, "agent-rotation.json"), { force: true });
-      // An agent with a name a person gave it, and an override for one
-      // that no longer exists.
       s!.seed({
         id: "scout",
         persona: "builder",
@@ -345,7 +321,6 @@ describe("the add override form (D30)", () => {
           new URL(r.url()).pathname === "/api/agents/rotation" &&
           r.request().method() === "PUT",
       );
-      // Agent is the first scope; its picker lists names, not ids.
       await p.focus("#rot-a-agent");
       await p.keyboard.type("scou");
       const opts = p.locator("#rot-a-agent-list [role=option]");
@@ -359,7 +334,6 @@ describe("the add override form (D30)", () => {
       await p.keyboard.press("Enter");
       expect(await p.inputValue("#rot-a-agent")).toBe("Scout the builder");
       await p.keyboard.press("Tab");
-      // Setting: When due; the value is a choice, not free text.
       await p.selectOption("#rot-a-key", "on_due");
       expect(await p.isVisible("#rot-a-due")).toBe(true);
       expect(await p.isVisible("#rot-a-n")).toBe(false);
@@ -377,7 +351,6 @@ describe("the add override form (D30)", () => {
       expect(
         (await row.first().locator('[data-l="Value"]').textContent())?.trim(),
       ).toBe("Ask");
-      // No id is shown anywhere for it.
       expect(await p.locator(".rot-ov").textContent()).not.toMatch(/\bscout\b/);
       expect(await hScroll(p)).toBe(false);
       expect(errors).toEqual([]);
@@ -409,7 +382,6 @@ describe("Settings › Agents › Rotation (D28)", () => {
           hasText: "this install",
         })
         .waitFor();
-      // D30: the persona is picked by name (type, Enter), never typed as an id.
       await p.selectOption("#rot-a-scope", "persona");
       await p.click("#rot-a-persona");
       await p.keyboard.type("be-d");
@@ -420,8 +392,6 @@ describe("Settings › Agents › Rotation (D28)", () => {
       await p.getByRole("button", { name: "Add override" }).click();
       expect((await res).status()).toBe(200);
       await p.locator("[data-rot-row]").first().waitFor();
-      // Lines of the overrides table: no word (a header, or a key like
-      // after_compactions) is split across two lines.
       expect(
         await p.locator(".rot-ov").evaluate((t) => {
           const split: string[] = [];
@@ -440,7 +410,6 @@ describe("Settings › Agents › Rotation (D28)", () => {
               if (tops.size > 1) split.push(m[0]);
             }
           }
-          // Header labels drawn by CSS (narrow cards) are checked too.
           return split;
         }),
       ).toEqual([]);

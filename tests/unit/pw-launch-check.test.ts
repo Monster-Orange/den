@@ -1,15 +1,3 @@
-/**
- * Issue 463: every test gets its browser through one helper
- * (tests/unit/helpers/browser.ts), and a check finds any that does not.
- *
- * - The check: no file under tests/ launches a browser, or connects to
- *   DEN_PW_WS, by itself. A suite that did would start a local browser on a
- *   machine whose browsers must come from the shared Playwright server.
- * - The helper: DEN_PW_WS set connects (the loopback shared) and never
- *   launches, even when the server is unreachable; unset, it launches with
- *   the suite's options; openBrowser gives null when it can't open one and
- *   DEN_SKIP_BROWSER_TESTS=1.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -24,7 +12,6 @@ import {
 } from "./helpers/browser.js";
 
 const TESTS = path.resolve(__dirname, "..");
-// The helper, and this file (its examples open browsers on purpose).
 const SKIP = [path.join(__dirname, "helpers", "browser.ts"), __filename];
 
 function sources(dir: string): string[] {
@@ -78,7 +65,6 @@ const { chromium } = await import("playwright");
 // chromium.launch() in a comment is fine
 browser = await launchBrowser(chromium, { args: [] });`;
     expect(directBrowserOpens(ok)).toEqual([]);
-    // An agent runtime's launch() in a file with no Playwright.
     expect(directBrowserOpens(`const out = rt.launch(input);`)).toEqual([]);
   });
 });
@@ -89,7 +75,6 @@ describe("launchBrowser", () => {
     process.env = { ...env };
   });
 
-  /** A connected browser: its contexts say whether a guard routed them. */
   function remoteBrowser() {
     const routes: string[] = [];
     return {
@@ -125,7 +110,6 @@ describe("launchBrowser", () => {
       args: ["--x"],
     })) as unknown as ReturnType<typeof remoteBrowser>;
     expect(b.name).toBe("remote");
-    // Issue 1205: it comes back guarded (the loopback is shared).
     await (b as unknown as Browser).newContext();
     expect(b.routes).toEqual(["**/*"]);
     expect(calls).toEqual([
@@ -135,7 +119,6 @@ describe("launchBrowser", () => {
 
   it("launches with the suite's options when DEN_PW_WS is unset", async () => {
     delete process.env.DEN_PW_WS;
-    // A local WebKit on a Mac needs the person's own yes (see below).
     process.env.DEN_HOST_WEBKIT = "1";
     const { type, calls } = fakeType();
     expect(await launchBrowser(type, { args: ["--x"] })).toBe("local");
@@ -158,7 +141,6 @@ describe("launchBrowser", () => {
     process.env.DEN_SKIP_BROWSER_TESTS = "1";
     const { type } = fakeType(true);
     expect(await openBrowser(type)).toBeNull();
-    // It opens normally when it can.
     expect(
       ((await openBrowser(fakeType().type)) as unknown as { name: string })
         .name,
@@ -166,9 +148,6 @@ describe("launchBrowser", () => {
   });
 });
 
-// A local WebKit on a shared Mac took down its window server and logged every
-// session out. On macOS, WebKit comes from DEN_PW_WS (the Linux image) or CI;
-// a person on their own Mac opts in with DEN_HOST_WEBKIT=1.
 describe("no local WebKit on a Mac without DEN_PW_WS", () => {
   const env = { ...process.env };
   afterEach(() => {
@@ -194,7 +173,7 @@ describe("no local WebKit on a Mac without DEN_PW_WS", () => {
   });
 
   it("launchBrowser never launches a refused WebKit", async () => {
-    if (process.platform !== "darwin") return; // the rule is macOS's
+    if (process.platform !== "darwin") return;
     delete process.env.DEN_PW_WS;
     delete process.env.CI;
     delete process.env.DEN_HOST_WEBKIT;

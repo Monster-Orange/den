@@ -1,19 +1,3 @@
-/**
- * A runtime from a catalog entry (AG-0.5, catalog.ts): found by AG-0.1's
- * search with the entry's binary names and install directories, and
- * launched as its interactive CLI in the agent's directory (the entry's
- * launch argv, "{bin}" the path found).
- *
- * These don't get Den's tools yet: no MCP config, no permission mode
- * (AG-12 and AG-13 wire them per runtime). Lists tag them "Den tools:
- * coming" (denTools: false). Claude Code is den-claude, which takes its
- * search from the catalog and keeps its own launch.
- *
- * checkRuntimeBin is what "Set path…" runs: the entry's version command,
- * and the entry's identity (its output names it, it resolves into the
- * vendor's npm package, or under the vendor's install directory), so a
- * path that isn't that runtime is refused.
- */
 import * as fs from "fs";
 import * as path from "path";
 import { configuredRuntimeBin } from "../den-config.js";
@@ -33,7 +17,6 @@ import {
   type RuntimeFind,
 } from "./runtime-search.js";
 
-/** An entry as AG-0.1's search takes it. */
 export function catalogFind(e: CatalogEntry): RuntimeFind {
   return {
     bins: e.bins,
@@ -42,7 +25,6 @@ export function catalogFind(e: CatalogEntry): RuntimeFind {
   };
 }
 
-/** Find an entry's CLI: a setting (workspace or global), else the search. */
 export function detectEntry(
   e: CatalogEntry,
   find: RuntimeFind,
@@ -69,12 +51,10 @@ export function detectEntry(
   };
 }
 
-/** The launch argv: the entry's template, "{bin}" the path found. */
 export function launchArgv(e: CatalogEntry, bin: string): string[] {
   return e.launch.argv.map((a) => a.split("{bin}").join(bin));
 }
 
-/** A runtime for a catalog entry other than Claude Code (den-claude). */
 export function catalogRuntime(e: CatalogEntry): Runtime {
   const find = catalogFind(e);
   const detect = (
@@ -107,17 +87,11 @@ export function catalogRuntime(e: CatalogEntry): Runtime {
     },
     approvals: "terminal",
     scrubEnv: [],
-    // Issue 664: the repo has no capture of what these draw at their
-    // input prompt, so none is declared: today's rule (no dialog on
-    // screen, no waiting mark, an idle turn or quiet output).
-    inputPrompt: undefined, // unproven: today's rule
-    // Issue 338: its sign-in data's variable, set from the install's
-    // secrets store under the always-on service, for its agents only.
+    inputPrompt: undefined,
     ...(e.signIn ? { signInTokenEnv: e.signIn.env } : {}),
   };
 }
 
-/** The npm package a file resolves into (the nearest package.json's name). */
 function packageOf(real: string): string | undefined {
   for (let dir = path.dirname(real), i = 0; i < 8; i++) {
     try {
@@ -126,7 +100,7 @@ function packageOf(real: string): string | undefined {
       ) as { name?: unknown };
       if (typeof pkg.name === "string") return pkg.name;
     } catch {
-      /* not here */
+      /* empty */
     }
     const up = path.dirname(dir);
     if (up === dir) break;
@@ -139,12 +113,6 @@ export type BinCheck =
   | { ok: true; path: string; version: string }
   | { ok: false; why: string };
 
-/**
- * Whether `bin` is entry `e`'s runtime: an absolute path to an executable
- * file whose version command exits 0 and prints a version, and whose
- * output, npm package or real location names it. Runs only that command
- * (stdin closed, under a timeout). Never throws.
- */
 export async function checkRuntimeBin(
   e: CatalogEntry,
   bin: string,

@@ -1,18 +1,8 @@
-/**
- * Issue 403: MCP report_screenshot(id), a read tool on Den's own MCP
- * server. It returns a filed report's kept, masked PNG (base64 and its
- * type) to the person who runs this install (the CLI) or this install's
- * own server agent (unscoped). A project agent's scoped server refuses it
- * before any call, naming who can; the web route refuses anyone else too
- * (report-shot-routes.test.ts). The API here is a fake that checks each
- * request as the real client does (assertAllowedRequest).
- */
 import { describe, expect, it } from "@jest/globals";
 import { assertAllowedRequest, type DenApi } from "../../../src/ui/mcp/api.js";
 import { callTool, toolsFor } from "../../../src/ui/mcp/tools.js";
 import type { ResolvedMcpConfig } from "../../../src/shared/den-config.js";
 
-/** A real 1×1 PNG, and base64 that looks like a secret to a careless redactor. */
 const PNG =
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
 

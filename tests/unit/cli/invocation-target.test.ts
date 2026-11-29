@@ -129,7 +129,7 @@ describe("resolveCwdRepo", () => {
     tmpRoots.push(base);
     const repo = path.join(base, "tokens");
     fs.mkdirSync(repo);
-    fs.writeFileSync(path.join(repo, ".git"), ""); // repo marker, no .den.yml
+    fs.writeFileSync(path.join(repo, ".git"), "");
     process.env.DEN_INVOKE_CWD = repo;
     expect(resolveCwdRepo(alias(["tokens"]))?.repo).toBe("tokens");
   });

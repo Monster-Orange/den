@@ -1,28 +1,7 @@
-/**
- * Issue 172: alerts outside the bell. When an agent starts to need its
- * person (a permission prompt, a question, a held write waiting for the
- * Allow), the person is told on the desktop (an open Den tab shows a
- * browser notification) and on a phone or a closed tab (Web Push).
- *
- * - The words are the bell's own and never the details: who, and what it
- *   waits on. Never the tool line, the question's text or the write's
- *   summary (any of them can hold a secret or a code).
- * - The person's switches (user.yml `alerts:`) and quiet hours decide
- *   before anything goes out.
- *
- *   alerts:
- *     desktop: true          # an open tab shows them (default on)
- *     phone: true            # push to subscribed devices (default on)
- *     quiet: { from: "22:00", to: "07:00" }   # none by default
- *     push_timeout_seconds: 30     # how long one push may take (1..3600)
- *     push_ttl_seconds: 86400      # how long a push service keeps it
- *                                  # (0..2419200); both Settings rows (#367)
- */
 import { agentPagePath } from "./agent-links.js";
 import type { UserConfig } from "./den-config.js";
 import type { UiLanguage } from "./ui-language.js";
 
-/** What the agent waits on. */
 export type AlertWhy = "permission" | "asked" | "allow" | "finished";
 
 export const ALERT_KINDS: Readonly<
@@ -37,7 +16,6 @@ export const ALERT_KINDS: Readonly<
   finished: { alert: "opt-in", sound: "finished", count: false },
 };
 
-/** The words, in each language the UI ships (a test keeps them even). */
 export const ALERT_WORDS: Readonly<
   Record<UiLanguage, Readonly<Record<AlertWhy, string>>>
 > = {
@@ -61,17 +39,12 @@ export const ALERT_WORDS: Readonly<
   },
 };
 
-/**
- * A test alert's words (Settings › Notifications › Devices that get push:
- * Send a test alert), in each language the UI ships. No agent in it.
- */
 export const ALERT_TEST_WORDS: Readonly<Record<UiLanguage, string>> = {
   en: "Test alert: this device gets alerts when an agent needs you.",
   es: "Aviso de prueba: este dispositivo recibe avisos cuando un agente te necesita.",
   ja: "テスト通知: エージェントがあなたを必要とするとき、このデバイスに通知が届きます。",
 };
 
-/** An agent's name as an alert says it: plain, one line, short. */
 export function alertName(name: string): string {
   const s = String(name ?? "")
     // eslint-disable-next-line no-control-regex
@@ -81,7 +54,6 @@ export function alertName(name: string): string {
   return (s || "An agent").slice(0, 64);
 }
 
-/** The alert's line in `lang`. */
 export function alertBody(
   lang: UiLanguage,
   why: AlertWhy,
@@ -91,7 +63,6 @@ export function alertBody(
   return words.replace("{name}", alertName(name));
 }
 
-/** The agent's page, as the bell's row links it. */
 export function agentLink(workspace: string, agent: string): string {
   return agentPagePath(workspace, agent);
 }
@@ -99,10 +70,8 @@ export function agentLink(workspace: string, agent: string): string {
 export interface AlertPrefs {
   desktop: boolean;
   phone: boolean;
-  /** "HH:MM" each, or null (no quiet hours). */
   quiet: { from: string; to: string } | null;
   pushTimeoutSeconds: number;
-  /** How long a push service keeps an alert for a device that is off. */
   pushTtlSeconds: number;
   finished: boolean;
   sound: boolean;
@@ -134,7 +103,6 @@ const SWITCHES = {
 
 const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
 
-/** The person's alert prefs from user.yml; a hand-broken value is its default. */
 export function alertPrefs(user: unknown): AlertPrefs {
   const a = ((user as { alerts?: Record<string, unknown> } | null)?.alerts ??
     {}) as Record<string, unknown>;
@@ -198,11 +166,8 @@ function within(
     : fallback;
 }
 
-/** What /api/settings serves as `alerts`. */
 export function alertSettings(user: UserConfig): Record<string, unknown> {
   const p = alertPrefs(user);
-  // Each side as stored (a start alone shows, and the page says it needs
-  // an end); quiet hours count only with both.
   const q = ((user as { alerts?: { quiet?: Record<string, unknown> } }).alerts
     ?.quiet ?? {}) as Record<string, unknown>;
   const side = (v: unknown) => (typeof v === "string" && HHMM.test(v) ? v : "");
@@ -211,7 +176,6 @@ export function alertSettings(user: UserConfig): Record<string, unknown> {
     phone: p.phone,
     quiet_from: side(q.from),
     quiet_to: side(q.to),
-    // Issue 367: the push limits, their defaults when unset.
     push_timeout_seconds: p.pushTimeoutSeconds,
     push_ttl_seconds: p.pushTtlSeconds,
     finished: p.finished,
@@ -222,13 +186,6 @@ export function alertSettings(user: UserConfig): Record<string, unknown> {
   };
 }
 
-/**
- * A POSTed `alerts`: {desktop?, phone?, finished?, sound?, tab_count?: boolean; quiet_from?, quiet_to?:
- * "HH:MM" or "" (none); push_timeout_seconds? (1..3600),
- * push_ttl_seconds? (0..2419200), tab_first_seconds? (1..10),
- * max_streams? (1..200): whole numbers}; null clears one (back
- * to its default).
- */
 export function patchAlerts(
   user: UserConfig,
   v: unknown,
@@ -272,7 +229,6 @@ export function patchAlerts(
   return { ok: true };
 }
 
-/** "HH:MM" now in `zone` (the person's), else this machine's. */
 function clockOf(at: Date, zone: string | null): string {
   try {
     const f = new Intl.DateTimeFormat("en-GB", {
@@ -288,7 +244,6 @@ function clockOf(at: Date, zone: string | null): string {
   }
 }
 
-/** Whether `at` is inside the person's quiet hours (from inclusive, to not). */
 export function inQuietHours(
   prefs: Pick<AlertPrefs, "quiet">,
   at: Date,

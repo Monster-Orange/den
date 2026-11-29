@@ -54,7 +54,7 @@ export class SeenMarks {
         };
       }
     } catch {
-      /* none yet, or unreadable: no marks */
+      /* empty */
     }
     this.data = v;
     return v;
@@ -66,7 +66,7 @@ export class SeenMarks {
         mode: 0o600,
       });
     } catch {
-      /* best effort: the marks in memory hold until the next write */
+      /* empty */
     }
   }
 

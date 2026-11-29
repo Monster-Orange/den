@@ -1,12 +1,3 @@
-/**
- * Smoke Test Global Setup — All Repos, All Services
- *
- * Used by playwright-global.config.ts (make test-smk-global).
- * Runs once before any worker starts:
- *   1. Health-checks every service's base URL across all registered repos
- *   2. Pre-warms JWT tokens for all unique auth roles
- *   3. Exports tokens to process.env so all workers inherit them
- */
 
 import { type FullConfig } from "@playwright/test";
 import { envSelector } from "../../shared/environment/env-selector.js";
@@ -48,7 +39,6 @@ async function globalSetupGlobal(_config: FullConfig) {
     `   Services:    ${allServices.map((s) => `${s.repo}/${s.svcName}`).join(", ")}\n`,
   );
 
-  // ── Resolve base URLs once per service (used for both reachability + admin probe) ─────────
   const baseUrlByService = new Map(
     allServices.map(({ repo, manifest, svcName, svc }) => [
       `${repo}/${svcName}`,
@@ -64,7 +54,6 @@ async function globalSetupGlobal(_config: FullConfig) {
     ]),
   );
 
-  // ── Reachability check per service ─────────────────────────────────────────
   for (const { repo, svcName } of allServices) {
     const baseUrl = baseUrlByService.get(`${repo}/${svcName}`)!;
     const needsVpn = baseUrl.includes(".internal.");
@@ -159,7 +148,6 @@ async function globalSetupGlobal(_config: FullConfig) {
     });
   }
 
-  // ── Pre-warm JWT tokens (deduplicated across all services) ──────────────────
   const optionalRoles = new Set(["beta", "root_admin"]);
   const allRoles = new Set<"admin" | "user" | "beta" | "root_admin">();
   for (const { svc } of allServices) {
@@ -190,8 +178,6 @@ async function globalSetupGlobal(_config: FullConfig) {
     }
   }
 
-  // ── Cleanup fixtures (teardown-only sweeps) — after token warming so the
-  // teardown env snapshot includes SMOKE_*_TOKEN ──────────────────────────────
   for (const { repo, manifest, svcName, svc } of allServices) {
     if (!svc.fixtures?.cleanup?.[environment]) {
       continue;

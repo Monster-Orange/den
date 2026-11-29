@@ -1,18 +1,3 @@
-/**
- * SRV-P4 (0.4.48): two held writes for Den's agent, and a project's agent
- * in its own project.
- *
- * - project_mode: a project's mode (or none). The Allow shows the change
- *   and says running agents switch after their current turn, in the same
- *   conversation (Den's mode check, since 0.4.46).
- * - agent_folder: an agent's folder (a repo of its project, or a folder in
- *   it). A running agent is stopped, moved and started fresh there. An
- *   agent may move itself (the Allow says so); Den's own agent's folder is
- *   never moved.
- *
- * A real host on a temp socket, a scripted PTY (nothing runs). Invented
- * names only.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -46,8 +31,6 @@ async function repoRig(): Promise<Rig> {
         : [],
   });
   wsDir = r.wsDir;
-  // A stop waits for the scripted session to end, which ends on TERM, as
-  // in gap 7's tests.
   r.deps.stopWaitMs = 3_000;
   const push = r.made.push.bind(r.made);
   r.made.push = (...ps) => {
@@ -155,8 +138,6 @@ describe("SRV-P4: project_mode", () => {
       "This lets agents in north act without asking you. Set project north's mode: none → auto",
     );
     r.wsPermission.north = "auto";
-    // With no install mode either, agents follow their persona's, which
-    // may be wider: a loosening.
     const clear = checkProjectMode(d, { project: "north", mode: null });
     expect(clear.ok && clear.summary).toBe(
       "This lets agents in north act without asking you. Set project north's mode: auto → none",

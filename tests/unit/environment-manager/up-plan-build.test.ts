@@ -1,13 +1,3 @@
-/**
- * End-to-end test for `buildUpPlan` over a fixture workspace.
- *
- * `buildUpPlan` resolves each ordered repo through the active workspace
- * (`resolveService`), so this sets DEN_ROOT to a temp den dir with a
- * service-catalog + workspaces file and dev-managed repos on disk, then asserts
- * the per-node plan: command/source resolution, optional/interactive/no-command
- * flags, the den.yml override note, default action, and the unresolvable-repo
- * fallback. Imports are dynamic so the modules capture the temp DEN_ROOT.
- */
 
 import { describe, it, expect, beforeAll, afterAll } from "@jest/globals";
 import * as fs from "fs";
@@ -33,14 +23,12 @@ beforeAll(async () => {
   const distRoot = path.join(tmp, "den");
   const repos = path.join(tmp, "repos");
 
-  // clean: headless `make up`; opt: identical, but auto-start off via opts.
   for (const r of ["clean", "opt"]) {
     write(
       path.join(repos, r, "Makefile"),
       ["up:", "\t@opctl run dev", ""].join("\n"),
     );
   }
-  // billing: `up` aliases `dev`, whose recipe runs an unguarded osascript → interactive (tabs).
   write(
     path.join(repos, "billing", "Makefile"),
     [
@@ -52,12 +40,10 @@ beforeAll(async () => {
       "",
     ].join("\n"),
   );
-  // nocmd: no `up` target, no op, no manifest up command → no resolvable command.
   write(
     path.join(repos, "nocmd", "Makefile"),
     ["setup:", "\t@echo s", ""].join("\n"),
   );
-  // withoverride: has `make up` AND a differing `.den.yml up:` → surfaces an override note.
   write(
     path.join(repos, "withoverride", "Makefile"),
     ["up:", "\t@opctl run dev", ""].join("\n"),
@@ -74,7 +60,6 @@ beforeAll(async () => {
     ].join("\n"),
   );
 
-  // remote: has `make up`, but its manifest places it in dev (R13).
   write(
     path.join(repos, "remote", "Makefile"),
     ["up:", "\t@opctl run dev", ""].join("\n"),
@@ -116,7 +101,6 @@ beforeAll(async () => {
       workspaces: { test: { services } },
     }),
   );
-  // getDistRoot() validates that DEN_ROOT points at a den checkout.
   write(path.join(distRoot, "den.yml"), "product:\n  name: den\n");
 
   process.env.DEN_ROOT = distRoot;
@@ -137,7 +121,6 @@ describe("buildUpPlan", () => {
     const plans = buildUpPlan(graph, order, { noAutostart: new Set(["opt"]) });
     const by = Object.fromEntries(plans.map((p) => [p.repo, p]));
 
-    // Headless make up → start by default.
     expect(by.clean).toMatchObject({
       upCommand: "make up",
       upSource: "make",
@@ -147,11 +130,9 @@ describe("buildUpPlan", () => {
     });
     expect(by.clean.flags).toEqual([]);
 
-    // Optional prior → flagged + skipped.
     expect(by.opt).toMatchObject({ noAutostart: true, defaultAction: "skip" });
     expect(by.opt.flags).toContain("auto-start off");
 
-    // Unguarded osascript → interactive (tabs) → skipped.
     expect(by.billing).toMatchObject({
       interactive: true,
       interactiveKind: "tabs",
@@ -159,7 +140,6 @@ describe("buildUpPlan", () => {
     });
     expect(by.billing.flags).toContain("interactive");
 
-    // No up target anywhere → no command → skipped.
     expect(by.nocmd).toMatchObject({
       upCommand: null,
       upSource: "none",
@@ -167,11 +147,9 @@ describe("buildUpPlan", () => {
     });
     expect(by.nocmd.flags).toContain("no-command");
 
-    // make up wins, but the differing manifest up is surfaced as a note.
     expect(by.withoverride.upCommand).toBe("make up");
     expect(by.withoverride.notes.join(" ")).toMatch(/override available/i);
 
-    // Unregistered repo → unresolvable fallback plan.
     expect(by.ghost).toMatchObject({
       upCommand: null,
       upSource: "none",

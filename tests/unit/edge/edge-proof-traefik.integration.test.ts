@@ -1,23 +1,3 @@
-/**
- * H1 (0.4.48) on the real path: a real Traefik, in a throwaway container,
- * in front of a real Den web server, with an edge set up before 0.4.48
- * (its dynamic/edge.yml has no proof). Den adds the proof at its start;
- * the edge picks the file up by watching it, and from then on:
- *
- *   - a request from this machine through the edge hostname needs no
- *     sign-in (the edge carries the proof, so Den believes where it says
- *     the request came from; with web.edge_unattested: local, as a Docker
- *     gateway's address has needed since SEC-2a);
- *   - the same request straight to Den's port, with X-Forwarded-For set by
- *     hand and no proof (what a peer on the Docker network could send),
- *     signs in: 401 signin_required;
- *   - a proof the client sends through the edge is replaced by the edge's.
- *
- * Each Traefik image an install may run (the pinned default and v2.11).
- * Needs Docker; DEN_SKIP_DOCKER_TESTS=1 (or no Docker) skips it. Never
- * touches any other edge: its containers have their own names and are
- * removed, and every port is a free one.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { execFileSync } from "child_process";
 import * as crypto from "crypto";
@@ -46,7 +26,6 @@ const EDGE_NAME = edgeNames(ORG).container;
 
 let ok = false;
 let tmp = "";
-/** The fake install and its home: not shared with Docker, so os.tmpdir(). */
 let local = "";
 let denPort = 0;
 let server: ChildProcess | null = null;
@@ -92,7 +71,6 @@ const denText = () => {
     return "";
   }
 };
-/** Den's route's hostname (the product's name on the edge's domain). */
 const denHost = () => "den.acme.localhost";
 
 function cfg(): EdgeConfig {
@@ -119,7 +97,6 @@ function cfg(): EdgeConfig {
 beforeAll(async () => {
   ok = dockerOk();
   if (!ok) return;
-  // Only the edge's dynamic folder is mounted: it alone needs Docker's share.
   tmp = fs.realpathSync(dockerShareTmp("edge-proof-"));
   local = fs.realpathSync(
     fs.mkdtempSync(path.join(os.tmpdir(), "den-edge-proof-")),
@@ -141,15 +118,11 @@ beforeAll(async () => {
       "",
     ].join("\n"),
   );
-  // Docker Desktop and OrbStack hand the edge their gateway's address for
-  // this machine (and Linux its bridge's): a client Den can't place, which
-  // signs in unless the person says local (SEC-2a, before H1).
   fs.mkdirSync(path.join(root, "config", "local"), { recursive: true });
   fs.writeFileSync(
     path.join(root, "config", "local", "user.yml"),
     "web:\n  edge_unattested: local\n",
   );
-  // An edge set up before 0.4.48: an edge.yml, no proof yet.
   fs.mkdirSync(path.dirname(edgeYml()), { recursive: true });
   fs.writeFileSync(edgeYml(), "# set up before 0.4.48\n");
   const home = path.join(local, "home");
@@ -170,11 +143,9 @@ beforeAll(async () => {
         PORT: String(denPort),
       },
     },
-    // The port the edge's route names (web.port), not one of its own.
     { timeoutMs: 40_000, pickPort: () => Promise.resolve(denPort) },
   );
   server = started.server;
-  // Den adds the proof to the edge's file once it listens, on its route.
   const until = Date.now() + 20_000;
   while (!denText().includes("X-Den-Edge-Proof"))
     if (Date.now() > until) throw new Error("Den never wrote the proof");
@@ -189,7 +160,7 @@ afterAll(async () => {
         timeout: 60_000,
       });
     } catch {
-      /* already gone */
+      /* empty */
     }
   if (server) await stopServer(server);
   if (tmp) fs.rmSync(tmp, { recursive: true, force: true });
@@ -226,7 +197,6 @@ async function startEdge(
     ],
     { stdio: "ignore", timeout: 240_000 },
   );
-  // Up when Den's route answers through it.
   const until = Date.now() + 60_000;
   for (;;) {
     const r = await get(port, "/api/health", { host: denHost() }).catch(
@@ -262,7 +232,7 @@ function stopEdge(): void {
       timeout: 60_000,
     });
   } catch {
-    /* already gone */
+    /* empty */
   }
 }
 
@@ -297,7 +267,7 @@ describe.each(IMAGES)("H1 on a real edge (%s)", (image) => {
         { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] },
       );
     } catch {
-      /* 404 or nothing listening: wget fails */
+      /* empty */
     }
     expect(inside).not.toContain("X-Den-Edge-Proof");
   }, 30_000);
@@ -312,12 +282,6 @@ describe.each(IMAGES)("H1 on a real edge (%s)", (image) => {
   }, 30_000);
 });
 
-/**
- * 0.4.48: another container on this machine's Docker network, straight to
- * Den (on Linux, Den's listener on the bridge's gateway; on macOS, Docker
- * delivers host.docker.internal to loopback), with X-Forwarded-For set by
- * hand and no proof. `000`: nothing answered (Linux before 0.4.48).
- */
 function fromContainer(
   host: string,
   proof?: string,
@@ -371,7 +335,6 @@ describe("Den on the Docker bridge (0.4.48)", () => {
   }, 300_000);
 
   it("on Linux, a container sending Host 127.0.0.1 by hand: still beyond loopback, 401", async () => {
-    // macOS: Docker hands host.docker.internal to loopback; no bridge peer.
     if (!ok || process.platform !== "linux") return;
     expect(fromContainer(`127.0.0.1:${denPort}`)).toBe("401");
   }, 300_000);
@@ -392,7 +355,7 @@ describe("on Linux, the edge's address after the edge is gone", () => {
         );
         at = { network, ip: `${net}.10` };
       } catch {
-        /* that subnet is taken here: another */
+        /* empty */
       }
     }
     if (!at) throw new Error("couldn't make a Docker network for the test");
@@ -406,7 +369,7 @@ describe("on Linux, the edge's address after the edge is gone", () => {
         timeout: 60_000,
       });
     } catch {
-      /* already gone */
+      /* empty */
     }
   }, 120_000);
 
@@ -414,12 +377,10 @@ describe("on Linux, the edge's address after the edge is gone", () => {
     if (!ok || process.platform !== "linux" || !at) return;
     const edgePort = await startEdge(DEFAULT_TRAEFIK_IMAGE, at);
     const through = await get(edgePort, "/api/settings", { host: denHost() });
-    // A 200 through it: Den took that address for the edge's.
     expect(through.status).toBe(200);
     const proof = fs
       .readFileSync(path.join(edgeState(), "den-edge-proof"), "utf8")
       .trim();
-    // The edge gone, a new container on its address, with the proof.
     stopEdge();
     expect(fromContainer(denHost(), proof, at)).toBe("421");
   }, 300_000);

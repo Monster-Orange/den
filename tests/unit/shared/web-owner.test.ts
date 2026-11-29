@@ -1,8 +1,3 @@
-/**
- * SEC-2a: the owner's GitHub identity, `<state dir>/web-owner.json`: mode
- * 0600, `github:<numeric id>` plus the login for display, and never a
- * token. readWebOwner refuses a file that isn't one.
- */
 import { afterAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";

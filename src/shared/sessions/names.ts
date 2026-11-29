@@ -1,12 +1,6 @@
-/**
- * Session names: `<dist>-<workspace>:<name>` (AG spec §2, MD-1). The
- * distribution prefix keeps two distributions apart on one machine; the
- * workspace part is what scopes a list to one workspace (§5c gate).
- */
 import { WORKSPACE_NAME_RE } from "../agent-actor.js";
 import type { SessionInfo } from "./types.js";
 
-/** A session's own name: the same rules as a workspace name. */
 export const SESSION_NAME_RE = WORKSPACE_NAME_RE;
 
 export function sessionName(
@@ -25,7 +19,6 @@ export function sessionName(
   return `${dist}-${workspace}:${name}`;
 }
 
-/** The workspace and name in `full`, or null when it isn't one of `dist`'s. */
 export function parseSessionName(
   full: string,
   dist: string,
@@ -42,7 +35,6 @@ export function parseSessionName(
   return { workspace, name };
 }
 
-/** Whether `s` belongs to `workspace` of `dist`. */
 export function inWorkspace(
   s: Pick<SessionInfo, "name">,
   dist: string,
@@ -51,11 +43,6 @@ export function inWorkspace(
   return parseSessionName(s.name, dist)?.workspace === workspace;
 }
 
-/**
- * The session `target` names: an id, a full name, `<workspace>:<name>`, or
- * a bare name that only one session has (within `workspace` when given). A
- * running session wins over an exited one of the same name.
- */
 export function resolveSession(
   sessions: SessionInfo[],
   dist: string,

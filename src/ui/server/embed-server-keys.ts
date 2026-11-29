@@ -1,21 +1,3 @@
-/**
- * Issue 334: server keys. A web app on this computer that hosts its own
- * chats relays a person's message to one project agent, and reads that
- * agent's state, with a key its server holds (never a browser):
- *
- *   - one key per project + agent + origin, made by the person in
- *     Settings › Embedding (a held write: it runs on their Allow), shown
- *     to them once and never again;
- *   - `den_sk_<id>_<secret>`; only the whole key's sha256 is kept, in
- *     <state>/embed/server-keys.json (0600), and it is compared in
- *     constant time;
- *   - revoked by the person (a held write too): it answers 401 at once;
- *   - it rides in X-Den-Embed-Key, and reaches only the embed routes
- *     (EMBED_KEY_ROUTES), for its one agent.
- *
- * The file is read on every check, so a revoke counts at once, on every
- * server reading the same state.
- */
 import { createHash, randomBytes, timingSafeEqual } from "crypto";
 import * as fs from "fs";
 import * as path from "path";
@@ -24,18 +6,15 @@ import { writeFileAtomic } from "../../shared/atomic-write.js";
 export const SERVER_KEY_PREFIX = "den_sk_";
 const KEY_RE = /^den_sk_([0-9a-f]{16})_[A-Za-z0-9_-]{43}$/;
 const ID_RE = /^[0-9a-f]{16}$/;
-/** How often last-used is written for one key, at most. */
 const TOUCH_MS = 60_000;
 
 export interface ServerKeyGrant {
   project: string;
   agent: string;
   origin: string;
-  /** The person's own name for it ("staging app"), one line. */
   label?: string;
 }
 
-/** A key as it is listed: never its hash, never the key. */
 export interface ServerKeyView extends ServerKeyGrant {
   id: string;
   createdAt: string;
@@ -48,7 +27,6 @@ interface Stored extends ServerKeyView {
 }
 
 const sha = (key: string) => createHash("sha256").update(key).digest();
-/** A hash no key has: a lookup that misses still compares once. */
 const NONE = Buffer.alloc(32);
 
 const view = (r: Stored): ServerKeyView => {
@@ -105,7 +83,6 @@ export class ServerKeys {
     private readonly now: () => number = Date.now,
   ) {}
 
-  /** The store under a state dir. */
   static at(stateDir: string, now?: () => number): ServerKeys {
     return new ServerKeys(
       path.join(stateDir, "embed", "server-keys.json"),
@@ -122,7 +99,7 @@ export class ServerKeys {
         ? v.keys.map(parse).filter((r): r is Stored => !!r)
         : [];
     } catch {
-      return []; // none yet, or broken: no key works
+      return [];
     }
   }
 
@@ -133,7 +110,6 @@ export class ServerKeys {
     });
   }
 
-  /** A new key for `g`. The key is returned here only, never again. */
   create(g: ServerKeyGrant): { key: string; view: ServerKeyView } {
     const keys = this.read();
     let id: string;
@@ -153,7 +129,6 @@ export class ServerKeys {
     return { key, view: view(rec) };
   }
 
-  /** Every key, newest first, revoked ones too (marked). */
   list(): ServerKeyView[] {
     return this.read().reverse().map(view);
   }
@@ -164,7 +139,6 @@ export class ServerKeys {
     return r ? view(r) : null;
   }
 
-  /** Revoke `id`: null when there is none, or it was revoked already. */
   revoke(id: unknown): ServerKeyView | null {
     if (typeof id !== "string" || !ID_RE.test(id)) return null;
     const keys = this.read();
@@ -175,10 +149,6 @@ export class ServerKeys {
     return view(r);
   }
 
-  /**
-   * What `key` grants, or why not. The hashes are compared in constant
-   * time, and a key with no record compares once too.
-   */
   check(key: unknown): ServerKeyCheck {
     if (typeof key !== "string" || key.length > 200)
       return { ok: false, code: "bad_key" };
@@ -191,7 +161,6 @@ export class ServerKeys {
     return { ok: true, key: view(r) };
   }
 
-  /** Mark `id` used now (written at most once a minute). */
   touch(id: string): void {
     const keys = this.read();
     const r = keys.find((k) => k.id === id);
@@ -203,7 +172,7 @@ export class ServerKeys {
     try {
       this.write(keys);
     } catch {
-      /* last-used is best effort */
+      /* empty */
     }
   }
 }

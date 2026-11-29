@@ -1,14 +1,3 @@
-/**
- * SEC-1c (SEC-1 spec §5): an agent's actor token. `agents start` mints a
- * random `den_at_…`, stores only its hash (actor-tokens.json, 0600) with
- * {actor, workspace, grants, session}, and hands it to the session as
- * DEN_ACTOR_TOKEN (the §5a-env allowlist's Den markers). Stop and the
- * session's end revoke it; resume mints a fresh one and the old one stops
- * working. A real host on a temp socket, a scripted PTY, a `claude` shim
- * that never runs.
- *
- * No token is printed: a failure shows only booleans or `<token>`.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -35,10 +24,8 @@ import { cleanupRigs, rig, settle, type Rig } from "./helpers/rig.js";
 afterEach(cleanupRigs);
 
 const agents = (r: Rig, ...args: string[]) => cmdAgents(args, r.deps);
-/** The token the i-th session was started with, from its file (never printed). */
 const tokenOf = (r: Rig, i: number): string =>
   actorTokenOf(r.made[i].opts.env) ?? "";
-/** A token as a failure may show it. */
 const mask = (t: string | null | undefined) =>
   typeof t === "string" && /^den_at_[A-Za-z0-9_-]{43}$/.test(t)
     ? "<token>"
@@ -76,7 +63,6 @@ describe("agents start mints an actor token", () => {
       }),
     ]);
     expect(verified(r, token)).toMatchObject({ actor: "agent:planner" });
-    // Nothing the CLI printed carries it.
     expect([...r.out, ...r.err].join("\n").includes(token)).toBe(false);
   });
 
@@ -85,7 +71,6 @@ describe("agents start mints an actor token", () => {
     await agents(r, "start", "-w", "north", "--persona", "planner");
     const env = r.made[0].opts.env;
     expect(ACTOR_TOKEN_ENV in env).toBe(false);
-    // No value in it is a token (what ps would show).
     expect(Object.values(env).some((v) => /den_at_/.test(String(v)))).toBe(
       false,
     );
@@ -93,7 +78,6 @@ describe("agents start mints an actor token", () => {
     expect(file.startsWith(r.stateDir)).toBe(true);
     expect(fs.statSync(file).mode & 0o777).toBe(0o600);
     expect(fs.statSync(path.dirname(file)).mode & 0o777).toBe(0o700);
-    // Both owned by the user the agent runs as (Den's own).
     const uid = process.getuid!();
     expect(fs.statSync(file).uid).toBe(uid);
     expect(fs.statSync(path.dirname(file)).uid).toBe(uid);
@@ -118,7 +102,6 @@ describe("agents start mints an actor token", () => {
     r.made[0].exit(1);
     await settle();
     expect(verified(r, token)).toBeNull();
-    // Removed from the store when it was presented.
     expect(fs.readFileSync(actorTokensPath(r.stateDir), "utf-8")).not.toMatch(
       /agent:planner/,
     );
@@ -250,13 +233,11 @@ describe("the CLI's credential inside an agent (cliAuthHeaders)", () => {
     });
     const asAgent = cliAuthHeaders(r.stateDir, { [ACTOR_TOKEN_ENV]: token });
     expect(asAgent.Authorization === `Bearer ${token}`).toBe(true);
-    // #70: from the file its session names (0.4.43 sessions).
     const file = writeActorTokenFile(r.stateDir, "planner", token);
     expect(
       cliAuthHeaders(r.stateDir, { [ACTOR_TOKEN_FILE_ENV]: file })
         .Authorization === `Bearer ${token}`,
     ).toBe(true);
-    // A file it can't read: no credential, never the person's.
     expect(
       cliAuthHeaders(r.stateDir, { [ACTOR_TOKEN_FILE_ENV]: file + ".gone" }),
     ).toEqual({});

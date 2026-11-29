@@ -1,9 +1,3 @@
-/**
- * 0.4.45 project names v5: Settings › Project setup › Name. Linked to Hub:
- * Hub's name, read-only, marked "Named in Hub" in words (not colour). Not
- * linked: an input and Save name, off until the name changed and is not
- * empty; an empty name says so. 1 to 60 characters, trimmed.
- */
 import { describe, expect, it } from "@jest/globals";
 import {
   hubProjectHtml,
@@ -201,18 +195,10 @@ describe("Navigation › Project order", () => {
   });
 });
 
-/**
- * Issue 167 (mock v6 A0): Settings › Project setup › Hub project. Linked:
- * the read-only pair, how it was linked, where the work goes, and the rare
- * changes (switch, unlink, the terminal command) behind More. Waiting for
- * a pick: a button to Unclear matches. Not linked: a select and Link. Not
- * connected: Connect.
- */
 describe("the Hub project row (A0)", () => {
   const BACK = { id: "proj_back1", slug: "back-office", name: "Back office" };
   const BLOG = { id: "proj_blog2", slug: "blog", name: "Blog" };
   const nm = (p: { name: string }) => p.name;
-  // Vars in brackets: nothing the row escapes.
   const t = (k: string, v?: Record<string, string>) =>
     k + (v ? `(${Object.values(v).join("|")})` : "");
 
@@ -232,7 +218,6 @@ describe("the Hub project row (A0)", () => {
     expect(h).toMatch(/data-hubp-pair[\s\S]*north[\s\S]*↔[\s\S]*Back office/);
     expect(h).toContain("hubp.linkedWhen");
     expect(h).toContain("hubp.does(north|Back office)");
-    // The rare changes sit in a closed More.
     const more = h.slice(h.indexOf("<details"));
     expect(h).toMatch(/<details[^>]*data-hubp-more(?![^>]*open)/);
     expect(more).toContain("hubp.more");
@@ -241,7 +226,6 @@ describe("the Hub project row (A0)", () => {
     expect(more).toContain("hubp.switch");
     expect(more).toContain('data-hubp-action="unlink"');
     expect(more).toContain("hubp.cli");
-    // The linked one isn't offered again.
     expect(more).not.toContain(`value="${BACK.id}"`);
     expect(more).toContain(`value="${BLOG.id}"`);
   });

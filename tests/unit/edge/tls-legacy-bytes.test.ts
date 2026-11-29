@@ -1,9 +1,3 @@
-/**
- * EXT-1 rule 6: every edge config that existed before edge.tls renders
- * byte-identical to 0.3.0-dev.24 (the fixtures are that version's own
- * output), and the explicit edge.tls form of each renders byte-identical to
- * its legacy shape. See helpers/legacy-shapes.ts.
- */
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";

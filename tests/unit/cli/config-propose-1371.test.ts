@@ -1,8 +1,3 @@
-/**
- * Issue 1371: `config propose <key>=<value> --reason "<why>"` asks Den for
- * the held write setting_change, as the MCP tool does: the value parsed as
- * YAML (null for Den's default), a refusal printed as it comes back.
- */
 import { describe, expect, it } from "@jest/globals";
 import {
   proposeSetting,

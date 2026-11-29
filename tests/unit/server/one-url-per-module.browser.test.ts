@@ -1,21 +1,3 @@
-/**
- * Issue 231: Den names each same-origin script and stylesheet with
- * `?v=<version>`. If a page reaches one module by two URLs (stamped and
- * bare, or stamped two ways), the browser loads two copies, each with its
- * own state. This loads every page Den serves (the server's own route
- * list), signed in, in Chromium and WebKit, opens the cheap lazy parts
- * (the Agents page's terminal, Report, the bell; the graph draws on
- * /graph), records every same-origin .js/.mjs/.css request from before
- * the first byte, and fails when one path was asked for under more than
- * one URL.
- *
- * Not an exception here: the xterm retry (`again()` in agents-page.js and
- * server-agent-page.js) adds &try=N only after a failed load, which a
- * normal load never has.
- *
- * The demo distribution (helpers/agents-page-server.ts). Invented names.
- * DEN_SKIP_BROWSER_TESTS=1 skips it.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import type { Browser, Page } from "playwright";
 import {
@@ -32,7 +14,6 @@ import { SERVED_PAGES } from "./helpers/served-pages.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { launchBrowser } from "../helpers/browser.js";
 
-/** Each page once: a `.html` twin serves the same file as its bare path. */
 const PAGES = SERVED_PAGES.filter(
   (p) => !(p.endsWith(".html") && SERVED_PAGES.includes(p.slice(0, -5))),
 );
@@ -41,7 +22,6 @@ const ENGINES = ["chromium", "webkit"] as const;
 const browsers: Partial<Record<(typeof ENGINES)[number], Browser>> = {};
 let s: AgentsPageServer | null = null;
 let host: HostClient | null = null;
-/** What a page is opened with, so its lazy part shows (pathname kept). */
 const QUERY: Record<string, string> = { "/graph": "?ws=north" };
 let latest = "";
 
@@ -54,7 +34,6 @@ beforeAll(async () => {
     throw err;
   }
   s = await startAgentsPageServer();
-  // One running agent, so the Agents page opens a terminal (xterm).
   host = await connectHost(sessionPaths(s.stateDir).socket);
   const info = await host.start({
     name: "acme-north:planner",
@@ -82,8 +61,6 @@ beforeAll(async () => {
     )[0]?.version ?? "";
 }, 90_000);
 
-// Two remote browsers and a seeded server to close: more than Jest's
-// default 10 s on a loaded runner, as the setup above has its own 90 s.
 afterAll(async () => {
   await closeBrowserSuite({
     browsers: Object.values(browsers),
@@ -93,7 +70,6 @@ afterAll(async () => {
 
 const skip = () => !s;
 
-/** Opens what a page loads late, where it has it; misses are fine. */
 async function openLazy(p: Page, route: string): Promise<void> {
   const quiet = { timeout: 5_000 };
   if (route === "/agents")
@@ -118,7 +94,6 @@ async function openLazy(p: Page, route: string): Promise<void> {
   await p.waitForLoadState("networkidle").catch(() => {});
 }
 
-/** pathname -> every distinct URL it was asked for under, on one page. */
 async function loads(
   engine: (typeof ENGINES)[number],
   route: string,
@@ -131,13 +106,12 @@ async function loads(
   const seen = new Map<string, Set<string>>();
   const origin = new URL(s!.base).origin;
   try {
-    // What's new stays shut: it would cover the buttons clicked below.
     await ctx.addInitScript((v) => {
       try {
         for (const k of ["den-changelog-seen", "acme-changelog-seen"])
           localStorage.setItem(k, v);
       } catch {
-        /* none */
+        /* empty */
       }
     }, latest);
     const p = await ctx.newPage();
@@ -183,7 +157,6 @@ describe("issue 231: one URL per module on every page", () => {
         for (const path of seen.keys()) all.add(path);
         for (const d of doubles(seen)) bad.push(`${route} ${d}`);
       }
-      // The lazy parts really loaded: the terminal, Report, the graph.
       const lazy = [
         "/vendor/xterm.mjs",
         "/kit/report.js",

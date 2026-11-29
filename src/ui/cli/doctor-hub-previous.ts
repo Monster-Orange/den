@@ -1,14 +1,3 @@
-/**
- * Issue 726: doctor's rows for state from an earlier Hub. Read from Den's
- * files only (no server, no Hub, never a token):
- *
- *   hub previous  ✓ archived state (which Hub, when, the project links it
- *                   took, and the folder), or ⚠ state still bound to
- *                   another Hub than hub.url (a change Den hasn't applied:
- *                   it does at its next start).
- *   hub token     ⚠ a token an earlier Hub couldn't revoke (which Hub, when
- *                   and why). Den tries again at each start.
- */
 import type {
   ArchivedHub,
   HubBinding,
@@ -21,7 +10,6 @@ const hubName = (b: HubBinding | null) =>
   b ? `${b.origin}${b.company ? ` (${b.company})` : ""}` : "an earlier Hub";
 
 export function previousHubLines(o: {
-  /** hub.url now, or null. */
   current: string | null;
   bound: HubBinding | null;
   previous: ArchivedHub[];
@@ -65,7 +53,6 @@ export function previousHubLines(o: {
   return { lines, checks };
 }
 
-/** The rows for this install, from its state dir and hub.url. */
 export async function previousHubDoctor(
   stateDir: string,
   current: string | null,

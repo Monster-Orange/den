@@ -1,11 +1,3 @@
-/**
- * P0-D2 on the real server: the agent's turn ended on a question that
- * names its doc's Hub link (the turn-end hook, as attention-hook.ts posts
- * it), and the agent is busy. The person's plain comment on the doc
- * leaves the question; their approval clears it on arrival, through the
- * real delivery service. A fake Hub on 127.0.0.1, the scripted PTY.
- * Invented names only.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as http from "http";
@@ -28,7 +20,6 @@ const hub = {
   streams: [] as http.ServerResponse[],
   acks: [] as { id: string; state: string; reason?: string }[],
   lastEventIds: [] as (string | undefined)[],
-  // Hub can't say who this Den's person is while Den starts.
   whoamiDown: true,
   whoamiCalls: 0,
 };
@@ -119,7 +110,6 @@ beforeAll(async () => {
       });
       return;
     }
-    // H5 sync and anything else: answered plainly.
     res.writeHead(404, { "content-type": "application/json" });
     res.end('{"error":"not_found"}');
   });
@@ -139,7 +129,6 @@ beforeAll(async () => {
   });
   for (let i = 0; i < 100 && !hub.streams.length; i++)
     await new Promise((r) => setTimeout(r, 100));
-  // Den asked while Hub was down; Hub answers from now on.
   expect(hub.whoamiCalls).toBeGreaterThan(0);
   hub.whoamiDown = false;
 }, 90_000);
@@ -221,7 +210,6 @@ describe("P0-D2 on the real server", () => {
     );
     expect(ended.status).toBe(200);
     expect(await asks()).toHaveLength(1);
-    // Someone else's comment on the doc: Den takes it (an ack), the question stays.
     push(
       delivery("ap-0", "planner", "Nice.", {
         author: {
@@ -241,7 +229,6 @@ describe("P0-D2 on the real server", () => {
     );
     await until(async () => acked("ap-0"));
     expect(await asks()).toHaveLength(1);
-    // The owner approves it: the question goes, though the agent is busy.
     push(
       delivery("ap-1", "planner", "", {
         kind: "approve",
@@ -255,7 +242,6 @@ describe("P0-D2 on the real server", () => {
       }),
     );
     await until(async () => (await asks()).length === 0);
-    // P0-D4: Den's delivery log names both, with no body or name.
     const log = path.join(s.stateDir, "hub", "deliveries.jsonl");
     await until(async () => fs.existsSync(log));
     const text = fs.readFileSync(log, "utf8");

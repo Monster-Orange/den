@@ -1,9 +1,3 @@
-/**
- * P0-D2: an owner's approval arrived (the delivery loop's `approved`). The
- * agent's open question about that doc or held write goes, and so does
- * the question of another agent in the same Den project that names it:
- * Den tells that agent, with an item of its own (never acked to Hub).
- */
 import {
   approvalKeys,
   approvalNoticeText,
@@ -20,9 +14,7 @@ export interface SettleDeps {
     keys: string[],
     version?: number,
   ) => { agent: string; key: string }[];
-  /** An audit line per question cleared: who, which delivery, which key. */
   log: (line: string) => void;
-  /** The agent's Den project, or null when Den has no record of it. */
   workspaceOf: (agent: string) => string | null;
   owner: () => DeliveryOwner | null;
   takeLocal: (dv: Delivery) => Promise<boolean>;

@@ -1,9 +1,3 @@
-/**
- * ON-3's read actions, as data (onboard-reads.ts): the path rule every one
- * takes, `repos_detect`'s scan, `manifest_draft`'s draft and
- * `onboard_status`'s checks. Everything is in temp folders with invented
- * repos; nothing runs a repo's tools or a real agent CLI.
- */
 import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
 import { createHash } from "crypto";
 import * as fs from "fs";
@@ -46,7 +40,6 @@ afterEach(() => {
 
 const rules = () => ({ home, stateDir: state });
 
-/** A folder with a `.git` and the files given. */
 function repo(rel: string, files: Record<string, string> = {}): string {
   const dir = path.join(home, rel);
   fs.mkdirSync(path.join(dir, ".git"), { recursive: true });
@@ -55,7 +48,6 @@ function repo(rel: string, files: Record<string, string> = {}): string {
   return dir;
 }
 
-/** Every path, mode and byte under `root`. */
 function digest(root: string): string {
   const h = createHash("sha256");
   const walk = (rel: string) => {
@@ -97,7 +89,6 @@ describe("checkOnboardPath", () => {
     const r = checkOnboardPath(outside, rules());
     expect(r.ok).toBe(false);
     expect(r.ok === false && r.error).toMatch(/outside your home folder/);
-    // ../ that climbs out is outside too.
     expect(checkOnboardPath(path.join(home, ".."), rules()).ok).toBe(false);
   });
 
@@ -147,7 +138,6 @@ describe("reposDetect", () => {
       workspace: "code",
     });
     expect(r.repos[1].runs).toMatchObject({ up: "npm run dev" });
-    // Two ways to start it: the question, with the choices.
     expect(r.repos[2]).toMatchObject({
       workspace: "work",
       choices: [
@@ -270,7 +260,6 @@ describe("manifestDraft", () => {
     expect(manifestDraft(own, rules(), validate).draft).toMatch(
       /url: http:\/\/localhost:4410\//,
     );
-    // No port anywhere: no health URL is guessed.
     const plain = repo("code/plain", {
       "package.json": JSON.stringify({
         name: "plain",
@@ -318,7 +307,6 @@ describe("manifestDraft", () => {
       "it runs nothing",
     ]);
     expect(r.draft).toBeUndefined();
-    // Naming one drafts it.
     const r2 = manifestDraft(dir, rules(), validate, { run: "npm run dev" });
     expect(r2).toMatchObject({ ok: true, manifest: { detected: "--run" } });
   });
@@ -500,7 +488,6 @@ describe("onboardStatus", () => {
     const r = await onboardStatus(deps({ hostOwner: async () => warn }));
     expect(r.checks.at(-1)).toEqual(warn);
     expect(r.ok).toBe(false);
-    // The setup steps come first: a fresh Den's next step is still a repo.
     expect(r.next.id).toBe("repos");
     const set = await onboardStatus(
       deps({

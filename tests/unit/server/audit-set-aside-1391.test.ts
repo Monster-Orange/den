@@ -1,14 +1,3 @@
-/**
- * Issue 1391: agents may now read the activity trail, and rows written
- * before this version were never redacted (a setting's raw value, an
- * older CLI's command line as its principal). At the server's start,
- * before the trail is read or anything is added to it, the old trail and
- * every copy beside it move into <state>/audit-before-redaction/, a
- * folder agents are denied in every mode. Once: a marker in the folder,
- * written whole; a start that stopped part-way finishes the move and
- * never overwrites what was moved. The fresh trail says the older one
- * was set aside.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";

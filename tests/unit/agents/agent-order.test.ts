@@ -1,6 +1,3 @@
-/**
- * Issue 96: a project's agents in the person's order (agents/order.ts).
- */
 import { describe, expect, it } from "@jest/globals";
 import {
   agentOrderIn,
@@ -130,7 +127,6 @@ describe("the store: per person, in their user config", () => {
     const bo2 = withAgentOrder(bo, "north", ["b", "a"]);
     expect(agentOrderIn(ada2, "north")).toEqual(["c", "a", "b"]);
     expect(agentOrderIn(bo2, "north")).toEqual(["b", "a"]);
-    // The input isn't changed; the layout pref is kept.
     expect(ada).toEqual({ agents: { layout: "tabs" } });
     expect((ada2.agents as { layout?: string }).layout).toBe("tabs");
     const both = withAgentOrder(ada2, "south", ["z"]);

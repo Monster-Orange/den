@@ -1,12 +1,3 @@
-/**
- * Issue 52, Coach slice T-c (TUNE-5, the counted parts): an agent's asks
- * to a person, checked against the plain-writing rule (R12) as the
- * hand-back check reads it; how long the person's answer took; and the
- * health of its messages to other agents (the same text sent twice, sends
- * that got no reply). Read from the agent's own transcripts, read-only.
- * Each finding keeps up to three samples, each short and with secrets
- * taken out, so a person can check it.
- */
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
@@ -139,7 +130,6 @@ describe("mineAsks: asks and messages from one transcript", () => {
     expect(s.asks).toHaveLength(1);
     expect(s.asks[0].tool).toBe("AskUserQuestion");
     expect(s.asks[0].answeredAt).toBe(t0 + 5 * MIN);
-    // The options are the tool's own: only the questions' words are read.
     expect(s.asks[0].problems.join(" ")).toMatch(/#12/);
   });
 

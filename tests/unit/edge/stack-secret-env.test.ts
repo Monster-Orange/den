@@ -1,8 +1,3 @@
-/**
- * R16 compose.secret_env: values go only into the env of the docker compose
- * process that starts containers, never into the override file, the
- * `compose config` call that feeds it, or an error message.
- */
 import {
   describe,
   it,
@@ -159,7 +154,6 @@ describe("stackUp with secret_env", () => {
     const config = calls().find((c) => c.args.includes("config"));
     expect(up?.env.OPENAI_API_KEY).toBe(FAKE);
     expect(config?.env.OPENAI_API_KEY).not.toBe(FAKE);
-    // No argv carries a value.
     for (const c of calls()) expect(c.args.join(" ")).not.toContain(FAKE);
     const override = fs.readFileSync(
       path.join(ctx.edge.stateDir, "stacks", "webapp-main", "override.yml"),

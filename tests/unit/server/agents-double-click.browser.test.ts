@@ -1,14 +1,3 @@
-/**
- * The double-click fix. Start fresh, Resume (and Relaunch, Stop, Write
- * handoff) hold the agent's buttons while the server answers: a redraw of
- * the list (its poll) keeps them disabled, the pressed one held with the
- * kit's pulsing dots (issue 698; no "Working…" label of its own), so
- * a second click sends nothing. Success clears it; an error is shown and
- * the buttons come back. The server answers two at once with one result.
- *
- * The demo distribution (helpers/agents-page-server.ts), a scripted PTY.
- * Invented names only.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import type { Browser, BrowserContext, Page, Route } from "playwright";
 import { signInPage } from "./helpers/signed-in.js";
@@ -40,7 +29,6 @@ beforeAll(async () => {
         version: string;
       }[]
     )[0]?.version ?? "";
-  // fresh-one can't resume (no token): Start fresh is its first button.
   s.seed({
     id: "fresh-one",
     persona: "planner",
@@ -97,7 +85,7 @@ async function open(
       for (const k of ["den-changelog-seen", "acme-changelog-seen"])
         localStorage.setItem(k, v);
     } catch {
-      /* none */
+      /* empty */
     }
   }, latest);
   const p = await ctx.newPage();
@@ -116,14 +104,12 @@ async function open(
 const btn = (agent: string, act: string) =>
   `.agst[data-agent="${agent}"] button[data-act="${act}"]`;
 
-/** Redraw the row as the list's poll does: a new button, enabled. */
 const redraw = (p: Page, agent: string) =>
   p.evaluate((a) => {
     const row = document.querySelector(`.agst[data-agent="${a}"]`);
     if (row) row.outerHTML = row.outerHTML.replace(/ disabled(="")?/g, "");
   }, agent);
 
-/** Hold every POST to `verb` until release(); count them. */
 async function hold(p: Page, verb: string) {
   const seen: Route[] = [];
   let release!: () => void;
@@ -137,20 +123,16 @@ async function hold(p: Page, verb: string) {
   return { seen, release };
 }
 
-/** Until `seen` has `n` requests (the click's request has left). */
 async function waitForSeen(p: Page, seen: Route[], n: number, ms = 15_000) {
   const end = Date.now() + ms;
   while (seen.length < n && Date.now() < end) await p.waitForTimeout(25);
 }
 
 describe("the double-click fix", () => {
-  // Issue 274: the working pop-up's code loads while the page is idle, so
-  // a first click's request leaves at once, not after that code's download.
   it("the first click's request doesn't wait for the pop-up's code", async () => {
     if (skip()) return;
     const SLOW = 2_000;
     const p = await open("north", (ctx) =>
-      // Its URL carries the version (?v=…).
       ctx.route(
         (u) => u.pathname === "/busy-den.js",
         async (r) => {
@@ -159,7 +141,6 @@ describe("the double-click fix", () => {
         },
       ),
     );
-    // The page has been open longer than the slow download.
     await p.waitForTimeout(SLOW + 1_000);
     const h = await hold(p, "fresh");
     const t0 = Date.now();
@@ -187,12 +168,10 @@ describe("the double-click fix", () => {
         (sel) => (document.querySelector(sel) as HTMLButtonElement)?.disabled,
         btn(agent, act),
       );
-      // Issue 698: the redrawn button shows the kit's dots, its label kept.
       await p.waitForFunction(
         (sel) => {
           const b = document.querySelector(sel);
           return (
-            // The kit's dots: the button's own aria-hidden span.
             !!b?.querySelector(':scope > span[aria-hidden="true"]') &&
             b.getAttribute("aria-busy") === "true"
           );
@@ -202,8 +181,6 @@ describe("the double-click fix", () => {
       expect(await p.textContent(btn(agent, act))).not.toContain("Working…");
       await p.click(btn(agent, act), { force: true }).catch(() => undefined);
       await p.dblclick(btn(agent, act), { force: true }).catch(() => undefined);
-      // Issue 274: the first request has left (however slow the machine),
-      // then the extra clicks have had time to send theirs: none did.
       await waitForSeen(p, h.seen, 1);
       await p.waitForTimeout(300);
       expect(h.seen).toHaveLength(1);
@@ -230,7 +207,6 @@ describe("the double-click fix", () => {
       }),
     );
     await p.click(btn("fail-one", "fresh"));
-    // BUSY-1: the working pop-up's Failure says why; Close gives it back.
     await p.waitForFunction(() =>
       (document.querySelector("dialog.bz-dlg")?.textContent ?? "").includes(
         "at its limit of 4",

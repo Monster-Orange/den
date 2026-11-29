@@ -1,19 +1,3 @@
-/**
- * Issue 271: POST /api/workspaces/:ws/hub-create {name}. Settings ›
- * Project › Hub project's "Create a Hub project named …": Den asks Hub for
- * a new project with its project plan path (held for an owner in Hub),
- * and keeps the ask next to the project (shared/hub/hub-project-create.ts).
- * GET /api/workspaces/:ws/hub-project then says what became of it, and
- * links it once an owner allowed it.
- *
- *   → { ok, project, ask }   asked; nothing linked yet
- *   400 an empty or too long name; 404 no such project;
- *   409 already linked, an ask waiting, or Hub not connected;
- *   502 Hub refused it or didn't answer (its words); nothing is kept.
- *
- * A person's only: an agent asks with the held write hub_project_create,
- * which runs the same code.
- */
 import type * as http from "http";
 import {
   askHubCreate,
@@ -96,7 +80,6 @@ export async function hubCreateRoute(
   return true;
 }
 
-/** The deps on this install: its projects, its links, Hub with its token. */
 export async function defaultHubCreateDeps(): Promise<HubCreateDeps> {
   const [link, w, sync] = await Promise.all([
     import("../../shared/hub/hub-project-link.js"),
@@ -130,12 +113,6 @@ export async function defaultHubCreateDeps(): Promise<HubCreateDeps> {
   };
 }
 
-/**
- * Issue 271: settle every project's waiting ask (applied → linked). Den
- * runs it on the project sync's check, and when Hub's push says a held
- * change was decided, so a project links on its own with no page open.
- * Asks Hub only for projects with an ask waiting.
- */
 export async function settleAllHubCreates(
   d?: HubCreateDeps,
 ): Promise<string[]> {
@@ -157,21 +134,13 @@ export async function settleAllHubCreates(
   return linked;
 }
 
-/** What the held write's check reads: the projects, their links and asks. */
 export type HubCreateLook = Pick<
   HubCreateDeps,
   "exists" | "linked" | "asked"
 > & {
-  /** The name project `ws` shows (the default name). */
   name: (ws: string) => string;
 };
 
-/**
- * Issue 271: hub_project_create's check, for the Allow: the project (a
- * project's agent its own only; Den's own agent any), the name (default:
- * the project's), refused before anyone is asked when the project is
- * linked already (1:1) or has an ask waiting.
- */
 export function checkHubCreateHeld(
   s: HubCreateLook,
   a: Record<string, unknown>,
@@ -222,11 +191,6 @@ export function checkHubCreateHeld(
   };
 }
 
-/**
- * Issue 271: hub_project_create's run, after the Allow (or the policy):
- * the same ask Settings makes (askHubCreate), as the agent that asked, so
- * Hub's push about the owner's decision reaches it.
- */
 export async function runHubCreateHeld(
   d: HubCreateDeps,
   a: Record<string, unknown>,
@@ -251,7 +215,6 @@ export async function runHubCreateHeld(
   };
 }
 
-/** What the held write's check reads on this install; null: unreadable. */
 export function hubCreateLook(): HubCreateLook | null {
   try {
     const file = readWorkspacesFile();
@@ -266,7 +229,6 @@ export function hubCreateLook(): HubCreateLook | null {
   }
 }
 
-/** The name Hub shows for agent `id` (its session's), else none. */
 export function agentNameOf(id: string): string | undefined {
   return readRecord(getStateDir(), id)?.sessionName || undefined;
 }

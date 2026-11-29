@@ -1,11 +1,3 @@
-/**
- * Issue 1214: a watch on a workflow run counts that run's own jobs (the
- * latest attempt, actions/runs/<id>/jobs), never the check runs on its
- * head commit, where filter=latest lets a push run's jobs with the same
- * names hide them and a busy head pushes them off page one. A re-run
- * reopens the watch. A pull request's watch pages past 100 check runs.
- * GitHub is a fake (fake-github.ts): no network. Invented names only.
- */
 import { beforeEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -87,8 +79,6 @@ beforeEach(() => {
 
 describe("a run watch counts the run's own jobs", () => {
   it("a dispatched run whose head also has a push run with the same job names: its 27 jobs and 1 failure", async () => {
-    // The push run on the same head: the same 27 job names, all passed,
-    // newer (filter=latest on the commit would keep these).
     run(800, "completed", "success");
     for (let i = 0; i < 27; i++)
       gh.check(A, SHA1, {
@@ -98,7 +88,6 @@ describe("a run watch counts the run's own jobs", () => {
         conclusion: "success",
         suite: 1800,
       });
-    // The dispatched run, still going.
     run(900, "in_progress", null);
     for (let i = 0; i < 27; i++)
       gh.job(A, 900, {
@@ -111,7 +100,6 @@ describe("a run watch counts the run's own jobs", () => {
     expect((await w.create(ask({ run: 900 }))).ok).toBe(true);
     await minutes(w, 2);
     expect(w.list("planner")[0].state).toBe("running");
-    // It finishes: 26 passed, 1 failed.
     run(900, "completed", "failure");
     for (let i = 0; i < 27; i++)
       gh.job(A, 900, {
@@ -127,7 +115,6 @@ describe("a run watch counts the run's own jobs", () => {
     expect(sent[0].text).toContain(
       `job-13 (https://github.example/${A}/actions/runs/900/job/9013)`,
     );
-    // Never the head's check runs.
     expect(gh.calls.some((c) => c.includes("/check-runs"))).toBe(false);
   });
 
@@ -175,7 +162,6 @@ describe("a run watch counts the run's own jobs", () => {
     await minutes(w, 2);
     expect(sent).toHaveLength(1);
     expect(sent[0].text).toContain("0 passed, 1 failed");
-    // Re-run: attempt 2 starts, then passes.
     run(902, "in_progress", null, 2);
     gh.job(A, 902, {
       id: 2,
@@ -230,7 +216,6 @@ describe("upgrades and odd endings (review notes)", () => {
     await w1.create(ask({ run: 903 }));
     await minutes(w1, 2);
     expect(sent).toHaveLength(1);
-    // As an older Den saved it: no attempt on the watch.
     const j = JSON.parse(fs.readFileSync(file, "utf-8"));
     for (const x of j.watches) delete x.attempt;
     fs.writeFileSync(file, JSON.stringify(j));
@@ -264,7 +249,6 @@ describe("looking for a re-run costs little", () => {
     await w.create(ask({ run: 903 }));
     await minutes(w, 2);
     expect(sent).toHaveLength(1);
-    // Told at minute 1: no look until minute 6.
     gh.calls = [];
     await minutes(w, 3);
     expect(gh.calls.filter((c) => c === `repos/${A}/actions/runs/903`)).toEqual(

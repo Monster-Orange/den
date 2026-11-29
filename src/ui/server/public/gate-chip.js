@@ -1,23 +1,3 @@
-/**
- * Issue 144 GATE-SLOT: the Agents page's gate chip. Heavy test runs on this
- * machine take turns (`<cli> gate run`); the chip says who holds the
- * machine now ("Gate: browser tests · Den · repo · agent:coder · until
- * 06:14") and how many wait. A press opens the queue: each run, when it
- * should end or start, and End early (a person's only: the route refuses
- * an agent). End early asks first (the kit's dialog), then goes through
- * the working pop-up. Ending a slot frees it; the run itself is not
- * stopped. Issue 715: a release run with priority says so, and why. The queue is a dialog on the body, so Report finds it.
- * Issue 795: a waiting run that let another go ahead says which, until it starts.
- * Issue 803: with classes set, each run's class, and a wait for its window.
- * Issue 1132: a run whose command waits for the load to drop under the
- * start ceiling says so; what was stopped of ended runs (last hour) shows
- * under the queue.
- *
- *   const chip = startGateChip({ button, t, api, busyAction, confirm, onChange });
- *   chip.refresh();          ask again now
- *   chip.tagFor("agent:x")   the row tag's text for an agent holding or
- *                            waiting, or ""
- */
 import { formatTime } from "/kit/time.js";
 import { dismissable } from "/popover.js";
 
@@ -30,7 +10,6 @@ const esc = (s) =>
       ],
   );
 
-/** A slot's time in the person's chosen zone: the kit's (issue 668). */
 export const gateTime = (iso) => formatTime(iso, { style: "time" });
 const hm = gateTime;
 
@@ -41,7 +20,6 @@ export function removedAt(iso, now = Date.now()) {
     : formatTime(iso, { style: "datetime" });
 }
 
-/** Issue 1132: a granted run held by the start ceiling, in words ("" if not). */
 export function startHoldWords(s, t) {
   return s.startHold
     ? t("gate.startHold", {
@@ -59,7 +37,6 @@ export function removedWords(r, t) {
     : t("gate.removedBare", { n: r.count, label });
 }
 
-/** Issue 1132: what was stopped of an ended run, in words. */
 export function leftoverWords(l, t) {
   return t("gate.leftovers", { n: l.count, cmd: l.cmd, label: l.label });
 }
@@ -72,7 +49,6 @@ export function startGateChip(o) {
   let boxes = [];
   let leftovers = [];
   let removed = [];
-  // Issue 1274: this machine's free memory and what its VMs reserve.
   let machine = null;
   let pop = null;
   let release = null;
@@ -106,7 +82,6 @@ export function startGateChip(o) {
         ? t("gate.holds", { kind: kind(s.kind), at: hm(s.expectedEnd) }) +
           (s.overrun ? " · " + t("gate.over") : "")
         : t("gate.waits", { kind: kind(s.kind), at: hm(s.expectedStart) })) +
-      // Issue 625: the test box a slot is on, or may go to.
       (s.box
         ? " · " + t("gate.onBox", { box: s.box })
         : s.where === "any"
@@ -114,11 +89,9 @@ export function startGateChip(o) {
           : s.where
             ? " · " + t("gate.onBox", { box: s.where })
             : "");
-    // Issue 625 clause 11: a box this run can't use, and why.
     const skips = (s.skips || [])
       .map((x) => t("gate.boxSkip", { box: x.box, reason: x.reason }))
       .join(" · ");
-    // Issue 715: a release run a person waits on, and why.
     const pri = s.priority
       ? t(
           s.granted || s.priority.holds
@@ -127,17 +100,14 @@ export function startGateChip(o) {
           { reason: s.priority.reason },
         )
       : "";
-    // Issue 795: the waiting runs it let go just ahead of it.
     const ylds = (s.yieldedTo ?? [])
       .map((id) => slots.find((x) => x.id === id)?.label ?? id)
       .join(", ");
     const yld = ylds ? t("gate.yielded", { to: ylds }) : "";
-    // Issue 803: its class (from settings), and a wait for its window.
     const cls = s.class
       ? t("gate.class", { name: s.class }) +
         (s.window ? " · " + t("gate.window", { window: s.window }) : "")
       : "";
-    // Issues 1009, 1048: a cpu run held by the machine's load.
     const hold = !s.loadHold
       ? ""
       : s.loadHold.why === "cores"
@@ -151,8 +121,6 @@ export function startGateChip(o) {
             load: String(s.loadHold.load),
             limit: String(s.loadHold.limit),
           });
-    // Issue 1274: a run here held by low memory.
-    // Issue 1349: an unknown reading holds, and says so (no number).
     const mem = s.memoryHold?.unavailable
       ? t("gate.memoryUnavailableHold")
       : s.memoryHold
@@ -199,7 +167,6 @@ export function startGateChip(o) {
       (sw
         ? '<div class="gate-pri" data-gate-swap-hold>' + esc(sw) + "</div>"
         : "") +
-      // Issue 999: a padded estimate, and what the queue uses instead.
       (s.padded && s.expected
         ? '<div class="gate-pri" data-gate-padded>' +
           esc(
@@ -216,15 +183,10 @@ export function startGateChip(o) {
     );
   }
 
-  /**
-   * Issue 1274: this machine: its free memory, and what running VMs
-   * reserve against the share of its RAM ("not counted" when unread).
-   */
   function machineHtml(m) {
     if (!m) return "";
     const gb = (b) => String(Math.round(b / 1024 ** 3));
     const rows = [];
-    // Issue 1349: the guard is off on this platform, or its reading is unknown.
     if (m.notMeasured) rows.push(esc(t("gate.memoryNotMeasured")));
     else if (m.unavailable) rows.push(esc(t("gate.memoryUnavailable")));
     if (typeof m.freeMemory === "number")
@@ -263,9 +225,7 @@ export function startGateChip(o) {
       : "";
   }
 
-  /** Issue 625: a test box: its slots held, or why it is skipped. */
   function boxHtml(b) {
-    // Turned off, or outside its window (shown in this viewer's time).
     const text =
       b.state === "off"
         ? t("gate.boxOff", { box: b.name })
@@ -380,8 +340,6 @@ export function startGateChip(o) {
     pop.setAttribute("role", "dialog");
     pop.setAttribute("aria-labelledby", "gate-pop-h");
     paintPop();
-    // On the body, as every Den pop-up is (Report finds it there), under
-    // the chip.
     const r = button.getBoundingClientRect();
     pop.style.top = `${Math.round(r.bottom + 6)}px`;
     pop.style.left = `${Math.round(Math.max(16, Math.min(r.left, window.innerWidth - 16 - Math.min(420, window.innerWidth - 32))))}px`;
@@ -418,7 +376,7 @@ export function startGateChip(o) {
         if (JSON.stringify(slots) !== before) o.onChange?.();
       }
     } catch {
-      /* the last view stays */
+      /* empty */
     }
     timer = setTimeout(refresh, document.hidden ? 60_000 : 15_000);
   }

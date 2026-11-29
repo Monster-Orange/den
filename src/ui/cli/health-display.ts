@@ -64,10 +64,6 @@ export function formatHealthReason(result: HealthReasonInput): string {
   return reason ? chalk.gray(reason.slice(0, 48)) : "";
 }
 
-/**
- * A repo row's rolled-up state (rollupRepoHealth), the one the web UI's
- * header and graph show: "● down", "● degraded", "● ok", "● unknown".
- */
 export function formatRollupLabel(r: RepoRollup): string {
   if (r.state === "down") return chalk.red("● down");
   if (r.state === "degraded") return chalk.yellow("● degraded");
@@ -75,12 +71,6 @@ export function formatRollupLabel(r: RepoRollup): string {
   return chalk.gray("● unknown");
 }
 
-/**
- * Why, for a repo row: the down services ("mailpit down"), and how many
- * services aren't checked ("25 not checked"), and how many answered with a
- * redirect ("1 redirect": answering, so neither down nor unchecked).
- * Unchecked never means down.
- */
 export function rollupReasonText(r: RepoRollup): string {
   return [
     r.down.length ? `${r.down.join(", ")} down` : "",

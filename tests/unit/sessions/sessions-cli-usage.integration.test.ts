@@ -1,8 +1,3 @@
-/**
- * `<cli> sessions` and `<cli> agents` usage (AG-3a) through the real
- * bin/den: every usage error exits 2 with the command's usage line, under
- * the distribution's own CLI name, and starts no session host.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";

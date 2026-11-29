@@ -1,8 +1,3 @@
-/**
- * Issue 936: a write the agent sandbox refused shows the agent a plain
- * reason (Den's state is read-only to it, and what to use instead), never
- * a bare permission error. Only inside the sandbox; nothing otherwise.
- */
 import { describe, expect, it } from "@jest/globals";
 import { refusalNote } from "../../../src/shared/agents/guardrails/sandbox-refusal.js";
 

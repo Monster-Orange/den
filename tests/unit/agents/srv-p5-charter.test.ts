@@ -1,10 +1,3 @@
-/**
- * SRV-P5 (0.4.48): Den's own agent's charter (server-pack/server.md) says
- * it works alongside the person, and lists its tools. Every tool Den
- * registers is in its "Your tools" list; no tool it names anywhere is one
- * Den doesn't register (a charter once said "call doctor": there is no
- * such tool).
- */
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -18,14 +11,12 @@ const CHARTER = path.join(
 const text = fs.readFileSync(CHARTER, "utf-8");
 const body = text.replace(/^---[\s\S]*?\n---\n/, "");
 
-/** Every tool Den can register: reads, held writes, and each action. */
 const registered = new Set(
   toolsFor({ approvals: true, actions: [...MCP_ACTIONS] } as never).map(
     (t) => t.name,
   ),
 );
 
-/** Settings and file names the charter may name: not tools. */
 const NOT_TOOLS = new Set([
   "server_agent",
   "self_update",
@@ -64,10 +55,8 @@ describe("SRV-P5: the charter lists the tools", () => {
 
   it("names no tool Den doesn't register", () => {
     const named = new Set<string>();
-    // snake_case words (not a setting's key after a dot)
     for (const m of body.matchAll(/(?<![.\w])([a-z]+(?:_[a-z0-9]+)+)\b/g))
       if (!NOT_TOOLS.has(m[1])) named.add(m[1]);
-    // "call X": the word after it is a tool.
     for (const m of body.matchAll(/\bcall\s+`?([a-z]+)`?\b/g))
       if (!["it", "the", "a", "an", "one", "its"].includes(m[1]))
         named.add(m[1]);
@@ -76,14 +65,7 @@ describe("SRV-P5: the charter lists the tools", () => {
   });
 });
 
-/**
- * Vision 11-14: a refusal told agents "agents use MCP agent_spawn", a tool
- * that never was. Every tool Den's own text names after MCP, call or tool
- * (errors, refusals, descriptions, and the comments beside them) is one
- * Den registers, or another server's that Den's text names on purpose.
- */
 describe("Den's text names only tools that exist", () => {
-  /** Other servers' tools Den's text names on purpose (Hub, Playwright). */
   const ELSEWHERE = new Set([
     "hub_inbox",
     "hub_artifact_update",

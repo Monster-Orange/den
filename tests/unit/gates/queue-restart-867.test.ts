@@ -1,11 +1,3 @@
-/**
- * Issue 867: a queued gate entry keeps its place across a Den restart.
- * A waiter that is gone (a restart ended its `gate run`) leaves its entry
- * in line, kept for `waiter_return_minutes` (default 10). The same run
- * asking again (same kind, asker, label and place) takes it back, in the
- * same place. One that never comes back is released with a reason in the
- * slot log, and its asker is told when it next asks. Never silently lost.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -21,7 +13,6 @@ afterEach(() => {
 const T0 = Date.parse("2026-11-22T20:00:00Z");
 const MIN = 60_000;
 
-/** A store on `dir`; `live` holds the pids still running. */
 function world() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "den-gate867-"));
   tmps.push(dir);
@@ -46,14 +37,12 @@ function world() {
 
 type W = ReturnType<typeof world>;
 
-/** Each ask a second after the last, so the queue's order is plain. */
 function ask(w: W, s: GateStore, who: string, label: string, pid: number) {
   w.advance(1000);
   w.live.add(pid);
   return s.ask({ kind: "browser", who, label, pid, estimateMin: 10 });
 }
 
-/** A holder and three waiters, in order; then a restart ends the waiters. */
 function queued(w: W) {
   const s = w.open();
   const h = ask(w, s, "den · a · a person", "holder", 100);
@@ -61,7 +50,6 @@ function queued(w: W) {
   const b = ask(w, s, "den · c · agent:two", "full check", 102);
   const c = ask(w, s, "den · d · a person", "unit", 103);
   expect(h.grantedAt).toBeDefined();
-  // The restart: every waiter's gate run ends; the holder's run goes on.
   for (const p of [101, 102, 103]) w.live.delete(p);
   return { h, a, b, c };
 }
@@ -76,7 +64,7 @@ describe("issue 867: the queue survives a restart", () => {
   it("after a restart the waiters keep the same order, marked as gone", () => {
     const w = world();
     const { a, b, c } = queued(w);
-    const s = w.open(); // the restarted server's store
+    const s = w.open();
     const list = s.list();
     expect(order(s)).toEqual(["release check", "full check", "unit"]);
     for (const id of [a.id, b.id, c.id])
@@ -122,7 +110,6 @@ describe("issue 867: the queue survives a restart", () => {
     expect(back.id).toBe(c.id);
     s.release(h.id);
     const now = s.list();
-    // The two ahead of it are still gone: "unit" starts, they keep places.
     expect(now.find((e) => e.id === c.id)!.grantedAt).toBeDefined();
     expect(order(s)).toEqual(["release check", "full check"]);
   });
@@ -139,14 +126,12 @@ describe("issue 867: the queue survives a restart", () => {
       .events()
       .find((r) => r.id === a.id && r.event === "taken-back-gone");
     expect(row).toMatchObject({ reason: "waiter-gone" });
-    // Its asker, asking again later, hears what became of its place.
     const next = ask(w, s, "den · b · agent:one", "release check", 401);
     expect(next.id).not.toBe(a.id);
     expect(s.droppedFor(next)).toMatchObject({
       id: a.id,
       reason: "waiter-gone",
     });
-    // Told once.
     expect(s.droppedFor(next)).toBeNull();
   });
 
@@ -156,7 +141,7 @@ describe("issue 867: the queue survives a restart", () => {
     let s = w.open();
     s.list();
     expect(s.list().find((e) => e.id === a.id)!.orphanedAt).toBeDefined();
-    w.live.add(101); // another process now has that pid number
+    w.live.add(101);
     w.advance(10 * MIN + 1);
     s = w.open();
     expect(s.list().find((e) => e.id === a.id)).toBeUndefined();

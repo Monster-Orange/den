@@ -1,20 +1,3 @@
-/**
- * Secrets strategy selection.
- *
- * Resolution order for the backend:
- *   1. DEN_SECRETS_PROVIDER env var (none | doppler | 1password | env)
- *   2. `secrets.provider` in config/local/user.yml (per-engineer)
- *   3. `secrets.provider` in the org config (team default)
- *   4. "doppler" — implicit and deprecated: a warning says to set it.
- *
- * Every backend is a strategy registered in the strategy registry
- * (./strategies.ts); a new one registers there, like a plugin.
- *
- * Den assumes nothing about where a distribution keeps its secrets: no
- * vault, item, field or account is built in. The engine's own named secrets
- * (`sudo`, `journeys_agent_key`) exist only when `secrets.refs.<name>` says
- * where they are; otherwise the feature reports "not configured".
- */
 import { readDenConfig, readUserConfig } from "../den-config.js";
 import type { DetectResult } from "../strategies/registry.js";
 import { ConfigError } from "../config-error.js";
@@ -47,65 +30,27 @@ export * from "./op-token.js";
 
 export interface SecretsConfig {
   provider?: SecretsProviderName;
-  /**
-   * When true, `den up` / `make web` refuse to start until the backend is
-   * ready. Default false: a missing backend is a warning, because each repo's
-   * own `make up` manages its own secrets and den only needs this backend
-   * for test logins and the saved sudo password.
-   */
   required?: boolean;
   doppler?: { project?: string; config?: string };
   onepassword?: {
     account?: string;
-    /**
-     * Where the service-account token comes from: `keychain:<service>`,
-     * `file:<path>` (mode 600) or `env:<VAR>` (the default,
-     * `env:OP_SERVICE_ACCOUNT_TOKEN`). Per machine: read from
-     * config/local/user.yml only, never from the distribution's config.
-     */
     token?: string;
   };
-  /** `"vault/item/field": FLAT_KEY` overrides for doppler/env. */
   keys?: Record<string, string>;
-  /**
-   * Where the engine's own named secrets live (see {@link namedSecretRef}).
-   * There are no built-in defaults: a name with no entry here is "not
-   * configured" and its feature stays off. Names in use: `sudo` (the saved
-   * local-dev sudo password) and `journeys_agent_key` (the journeys
-   * pillar's agent API key).
-   *
-   *   refs:
-   *     sudo: { vault: Private, item: Dev Keys, field: ACME_LOCAL_ADMIN_PWD }
-   *     journeys_agent_key: { key: CURSOR_API_KEY }   # doppler / env
-   */
   refs?: Record<string, Partial<SecretRef>>;
-  /**
-   * The per-engineer developer keys `make <cli>-setup-1password` collects
-   * into the developer-keys item (see scripts/setup-1password.ts). Default:
-   * only the keys the engine itself uses.
-   */
   developer_keys?: DeveloperKeysConfig;
 }
 
-/** One developer key the setup script prompts for. */
 export interface DeveloperKeyDef {
-  /** Field label in the item (= the env-var name). */
   field: string;
   description?: string;
-  /** Where to create one. */
   url?: string;
   required?: boolean;
 }
 
 export interface DeveloperKeysConfig {
-  /** The 1Password vault holding the developer-keys item (no default). */
   vault?: string;
-  /** The developer-keys item (no default). */
   item?: string;
-  /**
-   * A dotenv file (relative to the den root, e.g. an app checkout's
-   * `.env`) whose values are offered as defaults.
-   */
   env_file?: string;
   fields?: DeveloperKeyDef[];
 }
@@ -117,7 +62,6 @@ export const SECRETS_PROVIDERS: readonly SecretsProviderName[] = [
   "env",
 ];
 
-/** The backend an unset `secrets.provider` falls back to (deprecated). */
 export const IMPLICIT_SECRETS_PROVIDER: SecretsProviderName = "doppler";
 
 function isProviderName(v: unknown): v is SecretsProviderName {
@@ -128,22 +72,19 @@ function isProviderName(v: unknown): v is SecretsProviderName {
   );
 }
 
-/** Effective secrets config (team file, then per-engineer override). */
 export function readSecretsConfig(): SecretsConfig {
   let team: SecretsConfig = {};
   let user: SecretsConfig = {};
   try {
     team = readDenConfig().secrets ?? {};
   } catch {
-    /* unreadable config → defaults */
+    /* empty */
   }
   try {
     user = readUserConfig().secrets ?? {};
   } catch {
-    /* no user config */
+    /* empty */
   }
-  // The token source is this machine's: the distribution's config never
-  // names one, and a bad one is refused here, naming the key.
   const tokenErr =
     user.onepassword?.token === undefined || user.onepassword.token === null
       ? null
@@ -173,7 +114,6 @@ export function readSecretsConfig(): SecretsConfig {
   };
 }
 
-/** Whether `ref` gives backend `name` enough to address a secret. */
 export function refIsComplete(
   name: SecretsProviderName,
   ref: Partial<SecretRef> | undefined,
@@ -182,12 +122,6 @@ export function refIsComplete(
   return secretsStrategy(name)?.capabilities.refComplete(ref) ?? false;
 }
 
-/**
- * The engine-named secret `name`, exactly as `secrets.refs.<name>` gives it,
- * or null when the distribution has not configured it (or configured too
- * little for the selected backend). There are no built-in defaults: Den
- * never assumes a vault, item, field or key of its own.
- */
 export function namedSecretRef(
   name: string,
   cfg: SecretsConfig = readSecretsConfig(),
@@ -207,7 +141,6 @@ export function namedSecretRef(
 
 export interface ResolvedProvider {
   name: SecretsProviderName;
-  /** True when nothing chose it: the deprecated implicit doppler default. */
   implicit: boolean;
 }
 
@@ -241,7 +174,6 @@ export function resolveProviderName(
   return resolveProvider(cfg, env).name;
 }
 
-/** The registered strategy for `name` (always registered for a valid name). */
 export function strategyFor(name: SecretsProviderName): SecretsStrategy {
   const s = secretsStrategy(name);
   if (!s) throw new Error(`secrets strategy "${name}" is not registered`);
@@ -255,12 +187,6 @@ export function createSecretsProvider(
   return strategyFor(name).capabilities.create(cfg);
 }
 
-/**
- * The provider behind detect(): while the strategy reports its backend
- * unavailable (its CLI is not on PATH), nothing is spawned. Reads report
- * null / not ready, and get, set and preflight give detect()'s reason
- * instead of a spawn error.
- */
 class DetectedProvider implements SecretsProvider {
   constructor(
     private readonly inner: SecretsProvider,
@@ -271,8 +197,6 @@ class DetectedProvider implements SecretsProvider {
     return this.inner.name;
   }
   private unavailable(): string | null {
-    // The implicit default is resolved lazily: only a secret actually being
-    // read or written gets here, and only then does it warn (once).
     if (this.implicit) warnImplicitOnce();
     const d = this.strategy.detect();
     return d.available ? null : `not available: ${d.reason ?? "unavailable"}`;
@@ -309,7 +233,6 @@ class DetectedProvider implements SecretsProvider {
     return this.inner.delete(ref, opts);
   }
   async preflight(): Promise<PreflightResult> {
-    // Nothing chose a backend, so nothing requires one to be ready.
     if (this.implicit) return { ok: true };
     const why = this.unavailable();
     if (why)
@@ -322,7 +245,6 @@ class DetectedProvider implements SecretsProvider {
     return this.inner.preflight();
   }
   runPrefix(): string[] {
-    // Never wrap a command in an implicit backend.
     if (this.implicit) return [];
     return this.unavailable() ? [] : this.inner.runPrefix();
   }
@@ -338,10 +260,6 @@ function warnImplicitOnce(): void {
 let cached: SecretsProvider | null = null;
 let cachedKey = "";
 
-/**
- * The configured backend, behind its strategy's detect(). Re-resolves when
- * DEN_SECRETS_PROVIDER or the config changes.
- */
 export function getSecretsProvider(): SecretsProvider {
   const cfg = readSecretsConfig();
   const { name, implicit } = resolveProvider(cfg);
@@ -358,17 +276,12 @@ export function getSecretsProvider(): SecretsProvider {
 }
 
 export interface SecretsStatus {
-  /** The selected strategy id. */
   backend: SecretsProviderName;
-  /** Name people see ("1Password"). */
   label: string;
-  /** True when secrets.provider is unset (the deprecated doppler default). */
   implicit: boolean;
-  /** detect() of the selected strategy. */
   detect: DetectResult;
 }
 
-/** The selected strategy and its detect() result. Never spawns, never throws. */
 export function secretsStatus(
   cfg: SecretsConfig = readSecretsConfig(),
   env: NodeJS.ProcessEnv = process.env,
@@ -390,7 +303,6 @@ export function secretsStatus(
     backend: r.name,
     label: s.capabilities.label,
     implicit: r.implicit,
-    // detect:false: report the choice without probing (nothing needs it).
     detect:
       opts.detect === false
         ? { available: false, reason: "not checked: nothing needs it" }
@@ -398,11 +310,6 @@ export function secretsStatus(
   };
 }
 
-/**
- * Env vars the selected strategy gives the processes Den starts (the web
- * server). Only 1password gives any (OP_ACCOUNT, from the distribution's
- * config or the engineer's shell); every other backend gives none.
- */
 export function secretsProcessEnv(
   cfg: SecretsConfig = readSecretsConfig(),
   env: NodeJS.ProcessEnv = process.env,
@@ -416,11 +323,6 @@ export function secretsProcessEnv(
   return strategyFor(name).capabilities.env?.(cfg, env) ?? {};
 }
 
-/**
- * Settings › Secrets: where the 1Password token comes from, as text
- * ("keychain: <service>", "file: <path>", "env: <VAR>") or "not set". The
- * source only, never the token; reads nothing from the keychain or the file.
- */
 export function opTokenSourceSetting(
   cfg: SecretsConfig | (() => SecretsConfig) = readSecretsConfig,
 ): string {
@@ -434,20 +336,12 @@ export function opTokenSourceSetting(
   }
 }
 
-/** The engine's own named refs, for the legacy warning. */
 export const ENGINE_SECRET_REFS = ["sudo", "journeys_agent_key"] as const;
 
 export const IMPLICIT_PROVIDER_WARNING =
   "secrets.provider is not set; the implicit doppler default is deprecated and will be removed in a later minor. " +
   "Set it explicitly: doppler, 1password, env or none.";
 
-/**
- * Config warnings about secrets, for the server's startup log and
- * `validate`: a 1password distribution with no refs (the old built-in
- * vault/item/field are gone). The implicit doppler default warns lazily,
- * the first time it resolves a secret (see getSecretsProvider), so a
- * distribution that needs no secrets never hears about it.
- */
 export function secretsConfigWarnings(
   cfg?: SecretsConfig,
   env: NodeJS.ProcessEnv = process.env,
@@ -481,10 +375,6 @@ export function secretsConfigWarnings(
   return out;
 }
 
-/**
- * Throw "not configured" for engine ref `name`, or return it. For features
- * that cannot run without it.
- */
 export function requireNamedSecretRef(
   name: string,
   cfg: SecretsConfig = readSecretsConfig(),
@@ -494,7 +384,6 @@ export function requireNamedSecretRef(
   return ref;
 }
 
-/** Test hook. */
 export function resetSecretsProviderCache(): void {
   cached = null;
   cachedKey = "";

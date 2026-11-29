@@ -1,7 +1,3 @@
-/**
- * Issue 144 GATE-SLOT: `<cli> gate`. A fake runner, a fake clock and a temp
- * store; the two real-process tests run a node sleeper, never a suite.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import { spawn, type ChildProcess } from "child_process";
 import * as fs from "fs";
@@ -25,7 +21,7 @@ afterEach(() => {
     try {
       process.kill(p, "SIGKILL");
     } catch {
-      /* already gone */
+      /* empty */
     }
   for (const d of tmps.splice(0))
     fs.rmSync(d, { recursive: true, force: true });
@@ -37,7 +33,6 @@ const tmp = () => {
   return d;
 };
 
-/** A fake run: ends with `code` when `end` is called, or when killed. */
 function fakeRun(pid = 5151) {
   let end: (c: number) => void = () => {};
   const killed: NodeJS.Signals[] = [];
@@ -152,7 +147,6 @@ describe("gate run", () => {
 
   it("waits while another run holds the machine, saying who and until when, then runs", async () => {
     const t = deps();
-    // Issue 751: a browser run runs alone only at 0 beside it.
     t.d.store.writeSettings({ cpu_slots_beside_browser: 0 });
     const other = t.d.store.ask({
       kind: "browser",
@@ -177,7 +171,6 @@ describe("gate run", () => {
     );
     expect(t.ran).toEqual([["jest", "a.test.ts"]]);
     expect(t.d.store.list()).toEqual([]);
-    // The other run was never stopped: it gave its slot back itself.
     expect(t.d.store.events().filter((e) => e.event === "released")).toEqual([
       expect.objectContaining({ id: other.id }),
       expect.anything(),
@@ -232,8 +225,6 @@ describe("gate run", () => {
           ...process.env,
           DEN_GATE_DIR: dir,
           TSX_DISABLE_CACHE: "1",
-          // A browser run declares a container browser (macOS hosts), not on
-          // this machine (a loopback one needs a container on its port).
           DEN_PW_WS: "ws://192.0.2.1:9",
         },
         stdio: ["ignore", "ignore", "pipe"],
@@ -257,7 +248,6 @@ describe("gate run", () => {
       k.kill("SIGTERM");
     });
     expect(code).toBe(143);
-    // The command got the signal too: no run goes on without its slot.
     expect(alive(sleeper)).toBe(false);
     expect(store.events().map((e) => e.event)).toEqual([
       "asked",
@@ -280,8 +270,6 @@ describe("gate run", () => {
           ...process.env,
           DEN_GATE_DIR: dir,
           TSX_DISABLE_CACHE: "1",
-          // A browser run declares a container browser (macOS hosts), not on
-          // this machine (a loopback one needs a container on its port).
           DEN_PW_WS: "ws://192.0.2.1:9",
         },
         stdio: ["ignore", "ignore", "pipe"],
@@ -297,9 +285,6 @@ describe("gate run", () => {
     );
     const sleeper = Number(/sleeper (\d+)/.exec(err)?.[1]);
     strays.push(sleeper);
-    // The wrapper records the run's pid just after it starts it; the run
-    // can print first. Kill the wrapper only once the slot names the run,
-    // which is the case this test is about.
     for (let i = 0; i < 250 && store.list()[0]?.runPid !== sleeper; i++)
       await new Promise((r) => setTimeout(r, 20));
     expect(store.list()[0]?.runPid).toBe(sleeper);
@@ -454,12 +439,10 @@ describe("gate status", () => {
   it("lists holders then waiters; --json carries overrun", async () => {
     const t = deps();
     expect(await cmdGate(["status"], t.d)).toBe(0);
-    // Issue 1274: the machine line (tests/setup.ts pins 100% free, 0 swap).
     expect(t.out).toEqual([
       "No gate runs hold or wait.",
       "This machine: 100% of memory free.",
     ]);
-    // Issue 751: a browser run runs alone only at 0 beside it.
     t.d.store.writeSettings({ cpu_slots_beside_browser: 0 });
     const a = t.d.store.ask({
       kind: "browser",

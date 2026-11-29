@@ -13,8 +13,6 @@ import {
 } from "../../../src/shared/manifest/placement.js";
 import type { RawManifest } from "../../../src/shared/types/index.js";
 
-// The hybrid case R13 came from: the frontend runs here, the backend is the
-// team's dev deployment, which the local frontend calls.
 const hybrid: RawManifest = {
   name: "shop",
   services: {
@@ -40,7 +38,6 @@ const hybrid: RawManifest = {
   },
 };
 
-// A repo nothing here starts: no local commands and no compose.
 const standalone: RawManifest = {
   name: "ops",
   services: {
@@ -63,8 +60,6 @@ describe("servicePlacement", () => {
   });
 
   it("is local for every service of a repo whose up runs locally", () => {
-    // One repo-level up starts the whole stack: the other services declare
-    // no commands of their own, some only a health URL on the local edge.
     const repo: RawManifest = {
       name: "shop",
       services: {
@@ -84,7 +79,6 @@ describe("servicePlacement", () => {
       runs: "local",
       target: null,
     });
-    // Another env still stands for itself.
     expect(servicePlacement(repo, "mailpit", "dev").runs).toBe("none");
   });
 
@@ -132,7 +126,6 @@ describe("servicePlacement", () => {
       runs: "none",
       target: null,
     });
-    // A shell check is not a health URL.
     expect(servicePlacement(standalone, "db", "local").runs).toBe("none");
     expect(servicePlacement(standalone, "missing", "local").runs).toBe("none");
     expect(servicePlacement(null, "web", "local").runs).toBe("none");
@@ -171,7 +164,6 @@ describe("servicePlacement", () => {
 describe("resolveHealthCheck", () => {
   it("a local service keeps its own env's check", () => {
     const h = resolveHealthCheck(hybrid, "web", "local", null);
-    // The declaration itself, unchanged.
     expect(h.check).toEqual({ url: "https://shop.acme.localhost/healthz" });
     expect(h.expect).toBeUndefined();
     expect(h.label).toBeUndefined();
@@ -190,7 +182,6 @@ describe("resolveHealthCheck", () => {
   it("a remote service uses its health declaration for target.env", () => {
     const h = resolveHealthCheck(hybrid, "core", "local", "unused");
     expect(h.check).toEqual({ url: "https://api.dev.acme.example/health" });
-    // The declared check keeps its own status rules; expect is for target.url.
     expect(h.expect).toBeUndefined();
     expect(h.label).toBe("dev · AWS");
   });
@@ -223,7 +214,6 @@ describe("resolveHealthCheck", () => {
       200, 401,
     ]);
     const one = resolveHealthCheck(hybrid, "core", "dev", null);
-    // In dev the declaration for dev still wins over target.url.
     expect(one.check).toEqual({ url: "https://api.dev.acme.example/health" });
   });
 

@@ -1,22 +1,3 @@
-/**
- * Issue 52, Coach slice T-d (TUNE-5, the judged parts). Counted rules pick
- * the items; the cheap model judges them; each judgement keeps its
- * evidence and the model's reason, so a person can check it.
- *
- *   repeat_ask   a person's prompt with repeat words ("still", "again",
- *                "I asked") that restates an earlier prompt of theirs, to
- *                this agent or another; the context is their closest
- *                earlier prompts
- *   trivial_ask  an ask the agent should have decided itself
- *   relay        a message to another agent that passes a person's request
- *                on as if it were the agent's own
- *
- * Off unless agents.coach.judge.enabled: judging sends short samples to the
- * model provider, through the runtime's own CLI (print mode, no tools, no
- * MCP servers, no settings, no saved session). Every text is run through
- * redactSecrets again before it leaves. A run stops before a call that
- * would pass budget_tokens, and the report states what judging cost.
- */
 import { spawn } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
@@ -32,15 +13,12 @@ import type { JudgeSettings } from "./settings.js";
 export type JudgeKind = "repeat_ask" | "trivial_ask" | "relay";
 
 export interface JudgeItem {
-  /** `<kind>:<agent>:<n>`. */
   id: string;
   kind: JudgeKind;
   agent: string;
   workspace: string;
-  /** ms since the epoch. */
   at: number;
   text: string;
-  /** What the model compares it with (earlier prompts, for a repeat). */
   context: string[];
 }
 
@@ -50,7 +28,6 @@ export interface Verdict {
   why: string;
 }
 
-/** A model call: the prompt in, its answer and the tokens it used out. */
 export type ModelRun = (
   prompt: string,
   o: { model: string },
@@ -75,17 +52,12 @@ function overlap(a: Set<string>, b: Set<string>): number {
   return n;
 }
 
-/**
- * Control and direction-changing characters out: a model's reason, or an
- * agent's words, are shown as plain text on a terminal and a page.
- */
 // eslint-disable-next-line no-control-regex
 const CONTROL = /[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]+/g;
 export const plainText = (t: string) => t.replace(CONTROL, " ");
 const clean = (t: string) =>
   plainText(redactSecrets(String(t ?? ""))).slice(0, 300);
 
-/** The items the model judges, at most `max`: repeats, relays, then asks. */
 export function judgeCandidates(report: CoachReport, max: number): JudgeItem[] {
   const prompts = report.agents.flatMap((a) =>
     (a.asks?.stats?.prompts ?? []).map((p) => ({ ...p, agent: a.agent })),
@@ -141,7 +113,6 @@ const ASK: Record<JudgeKind, string> = {
     "Each item is a message one AI agent sent another. yes: it passes on a person's request as if it were the agent's own, or asks the other agent to do what the person did not approve.",
 };
 
-/** The prompt for one batch. */
 function promptFor(kind: JudgeKind, items: JudgeItem[]): string {
   return [
     ASK[kind],
@@ -156,7 +127,6 @@ function promptFor(kind: JudgeKind, items: JudgeItem[]): string {
   ].join("\n\n");
 }
 
-/** The verdicts in `text` for `ids`; anything else is dropped. */
 function verdictsOf(text: string, ids: Set<string>): Verdict[] {
   const a = text.indexOf("[");
   const b = text.lastIndexOf("]");
@@ -187,7 +157,6 @@ function verdictsOf(text: string, ids: Set<string>): Verdict[] {
   });
 }
 
-/** Tokens a call is expected to use: its prompt, the CLI's own context (about 650 measured), and the answer. */
 const estimate = (prompt: string) => Math.ceil(prompt.length / 4) + 1200;
 
 const TITLE: Record<JudgeKind, (who: string, n: number) => string> = {
@@ -208,10 +177,6 @@ const PROPOSAL: Record<JudgeKind, string> = {
     "Have it say whose request it is, and send the person's decision only after the person makes it.",
 };
 
-/**
- * Judge `report`'s items and add the judged findings to it, with the cost.
- * Calls no model when judging is off.
- */
 export async function judgeReport(
   report: CoachReport,
   s: JudgeSettings,
@@ -302,7 +267,6 @@ export async function judgeReport(
 const SYSTEM =
   "You judge short samples for a report. Answer only with the JSON asked for.";
 
-/** The runtime CLI's arguments: print mode, the prompt alone, nothing kept. */
 export function claudeArgs(model: string): string[] {
   return [
     "-p",
@@ -323,10 +287,8 @@ export function claudeArgs(model: string): string[] {
 
 const CALL_MS = 120_000;
 
-/** Where the runtime's CLI is: the way agent launches find it. */
 export type LocateCli = () => Located;
 
-/** Runs the CLI at `file` in `cwd` with the prompt on stdin; its stdout. */
 export type SpawnCli = (
   file: string,
   args: string[],
@@ -362,11 +324,6 @@ const spawnCli: SpawnCli = (file, args, cwd, input) =>
     child.stdin.end(input);
   });
 
-/**
- * A model call through the runtime's CLI. It runs in a fresh empty folder
- * (removed after), so no project's CLAUDE.md is near it; a CLI it can't
- * find is a named reason, not a bare failure.
- */
 export function makeClaudeRun(
   d: { locate?: LocateCli; spawn?: SpawnCli } = {},
 ): ModelRun {
@@ -407,5 +364,4 @@ export function makeClaudeRun(
   };
 }
 
-/** The default model call: the runtime's CLI, found as agent launches find it. */
 export const claudeRun: ModelRun = makeClaudeRun();

@@ -1,22 +1,3 @@
-/**
- * 0.4.8: a resume never loses the conversation.
- *
- *   - Every launch on a token marks the record `launched`; every resume
- *     after it is the runtime's own (`--resume <token>`), however many
- *     times it was stopped without typing. Never `--session-id` again,
- *     which Claude Code refuses once the conversation exists.
- *   - The runtime's transcript (<token>.jsonl under its projects dir) is a
- *     fast path for a record without the flag.
- *   - Only a record from before 0.4.8 (no flag, no transcript) whose
- *     session nobody prompted starts fresh under the same id.
- *   - A resume told "no conversation found" falls back once to a fresh
- *     start (same token, folder and scope) and says so; a fresh start told
- *     "already in use" retries once with --resume; both failing is a clear
- *     error naming Start fresh (CLI exit 1; the route 502 resume_failed).
- *
- * A real host on a temp socket and a scripted PTY: a test plays what the
- * runtime prints. Invented names only.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as http from "http";
@@ -43,14 +24,12 @@ const agents = (r: Rig, ...args: string[]) => cmdAgents(args, r.deps);
 const rec = (r: Rig) => readRecord(r.stateDir, "planner")!;
 const head = (r: Rig, i: number) => r.made[i].args.slice(0, 2);
 
-/** Stop planner without typing; its program ends on TERM. */
 async function stopIt(r: Rig): Promise<void> {
   expect(await agents(r, "stop", "planner")).toBe(0);
   r.made[r.made.length - 1].exit(143);
   await settle();
 }
 
-/** When launch number `i` appears, it prints `text` and exits 1. */
 function answers(r: Rig, i: number, text: string): Promise<void> {
   return (async () => {
     for (let n = 0; n < 200 && r.made.length <= i; n++) await settle(10);
@@ -59,7 +38,6 @@ function answers(r: Rig, i: number, text: string): Promise<void> {
   })();
 }
 
-/** The MCP server's argv in the agent's own config (its scope). */
 function mcpArgs(r: Rig): string[] {
   const cfg = JSON.parse(
     fs.readFileSync(
@@ -70,7 +48,6 @@ function mcpArgs(r: Rig): string[] {
   return Object.values(cfg.mcpServers)[0].args;
 }
 
-/** Claude Code's transcript for `token`, as it writes it once prompted. */
 function transcript(r: Rig, token: string): void {
   const claude = path.join(r.dir, "claude-config");
   fs.mkdirSync(path.join(claude, "projects", "-work-north"), {
@@ -83,7 +60,6 @@ function transcript(r: Rig, token: string): void {
   r.deps.env = { ...r.deps.env, CLAUDE_CONFIG_DIR: claude };
 }
 
-/** What Claude Code 2.1.319 prints on a resume with nothing to continue. */
 const NO_CONVERSATION =
   "\x1b[2mNo conversation found with session ID: x\x1b[0m\r\n\x1b(B\x1b7\x1b8\x1b(B\x1b7\x1b8";
 
@@ -101,7 +77,6 @@ describe("the conversation survives stop and resume without typing", () => {
     const token = await started(r);
     expect(rec(r).launched).toBe(true);
     expect(head(r, 0)).toEqual(["--session-id", token]);
-    // The first session was prompted: Claude Code wrote its transcript.
     transcript(r, token);
     for (let i = 1; i <= 3; i++) {
       await stopIt(r);
@@ -130,7 +105,6 @@ describe("the conversation survives stop and resume without typing", () => {
     const r = await rig();
     r.deps.exitWatchMs = 300;
     const token = await started(r);
-    // A transcript Den sees, but the runtime still finds nothing.
     transcript(r, token);
     await stopIt(r);
     const said = answers(r, 1, NO_CONVERSATION);

@@ -1,8 +1,3 @@
-/**
- * Agent audit: the MCP server sends who it is as headers; the web server
- * records each action with actor "agent", the client's self-reported name
- * and version (a label, never authorization) and the MCP pid + session.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import {
   AUDIT_HEADERS,
@@ -31,7 +26,6 @@ describe("agent audit headers", () => {
   it("round-trip: the client's headers become an agent actor on the server", () => {
     const headers = agentAuditHeaders(info);
     expect(headers[AUDIT_HEADERS.actor]).toBe("agent");
-    // Node lower-cases incoming header names.
     const lower = Object.fromEntries(
       Object.entries(headers).map(([k, v]) => [k.toLowerCase(), v]),
     );
@@ -145,7 +139,6 @@ describe("refusals are recorded too (F2)", () => {
       { tool: "run_tests", reason: "production is never a run_tests env" },
     );
     expect(e.verb).toBe("run_tests");
-    // The refusal is the detail; a call that named no service has no address.
     expect(e.detail).toBe("production is never a run_tests env");
     expect(e.addresses).toBeUndefined();
   });

@@ -1,8 +1,3 @@
-/**
- * SEC-1a: web.secret (32 random bytes, 0600 in the state dir) and the
- * person token derived from it. No secret or token is ever printed: the
- * assertions compare lengths, modes and hashes.
- */
 import { afterAll, describe, expect, it } from "@jest/globals";
 import { createHash } from "crypto";
 import * as fs from "fs";
@@ -28,7 +23,6 @@ const fresh = () => path.join(tmp, `state-${n++}`);
 const hash = (s: string | Buffer) =>
   createHash("sha256").update(s).digest("hex");
 
-/** Issue 1582: a whole-second time both files are pinned to (utimes drops sub-ms). */
 const T = 1_700_000_000;
 describe("web.secret", () => {
   it("is 32 bytes, mode 0600, in a 0700 state dir it creates", () => {
@@ -37,7 +31,6 @@ describe("web.secret", () => {
     expect(s.length).toBe(32);
     expect(fs.statSync(webSecretPath(dir)).mode & 0o777).toBe(0o600);
     expect(fs.statSync(dir).mode & 0o777).toBe(0o700);
-    // The same secret on every later read.
     expect(hash(ensureWebSecret(dir))).toBe(hash(s));
     expect(hash(readWebSecret(dir)!)).toBe(hash(s));
   });
@@ -101,8 +94,6 @@ describe("the person token", () => {
     fs.utimesSync(file, T, T);
     const first = hash(store.current()!);
     const before = fs.statSync(file);
-    // Rewritten in place (same inode, 32 bytes), its times put back: a
-    // stat can't tell it from the old file; only its content can.
     fs.writeFileSync(file, Buffer.alloc(32, 7));
     fs.utimesSync(file, T, T);
     const after = fs.statSync(file);
@@ -124,11 +115,8 @@ describe("the person token", () => {
     fs.utimesSync(file, T, T);
     const before = fs.statSync(file);
     expect(store.current()).not.toBeNull();
-    // Missing for a moment...
     fs.renameSync(file, aside);
     expect(store.current()).toBeNull();
-    // ...then back with other bytes, its inode (a rename keeps it), size
-    // and mtime the old file's.
     fs.writeFileSync(aside, Buffer.alloc(32, 9));
     fs.utimesSync(aside, T, T);
     fs.renameSync(aside, file);
@@ -151,11 +139,9 @@ describe("<cli> web token --print", () => {
       out: (s) => out.push(s),
       err: (s) => err.push(s),
       stateDir: dir,
-      // Sign-in: the person's own terminal.
       person: { tty: true, line: () => [process.pid, 1] },
     });
     expect(code).toBe(0);
-    // Created on first need, and the token is the one the server derives.
     const s = readWebSecret(dir)!;
     expect(out.join("")).toMatch(/^den_pt_[A-Za-z0-9_-]{43}\n$/);
     expect(hash(out.join("").trim())).toBe(hash(personToken(s)));

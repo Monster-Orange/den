@@ -1,11 +1,3 @@
-/**
- * Issue 646 (point 1): Connect sends Hub's Connect page this Den's
- * projects' repos (`repos=<owner/repo>,…`, at most 50, the same list Den
- * reports for its projects), so Hub ranks the person's companies by them
- * and pre-selects one clear match. Hub does the ranking with the person's
- * own session; Den only sends the list. An older Hub ignores the
- * parameter. Fakes for Hub; invented names only.
- */
 import { describe, expect, it } from "@jest/globals";
 import {
   CONNECT_REPOS_MAX,

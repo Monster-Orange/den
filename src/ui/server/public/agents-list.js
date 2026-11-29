@@ -11,10 +11,6 @@ import { PAGE, phone, pickedWorkspace, shellUsed, shownLayout, urlWorkspace, vie
 import { belongsOn, movedNoteHtml, terminalGroups, terminalRowHtml, terminalsCountText } from "/terminals-list.js";
 import { focusBack, refindKey } from "/transcript-view.js";
 
-/**
- * #80: each helpers badge sits over its placeholder on its row's second
- * line (the row is a button, and a button can't hold one).
- */
 function placeHelperToggles(root) {
   for (const w of root.querySelectorAll(".agrw")) {
     const ph = w.querySelector(".agr-hp-ph");
@@ -27,8 +23,6 @@ function placeHelperToggles(root) {
   }
 }
 
-/** Where focus was in the list, as a selector that finds it again once
- * the list is redrawn: a helper row or button, an agent's row, a link. */
 function listFocusKey(el) {
   const key = refindKey(el);
   if (key) return key;
@@ -38,7 +32,6 @@ function listFocusKey(el) {
   if (el.matches("button.agr[data-id]"))
     return `#agl button.agr[data-id="${q(el.dataset.id)}"]`;
   if (el.matches("[data-act]")) {
-    // Issue 96: a phone's Up and Down sit in the row's .agord, beside .agst.
     const row = el.closest(".agst[data-agent], .agord[data-agent]");
     const cls = row?.classList.contains("agord") ? "agord" : "agst";
     const act = `[data-act="${q(el.dataset.act)}"]`;
@@ -49,11 +42,7 @@ function listFocusKey(el) {
   return "";
 }
 
-/** The list's HTML, written only when it changed; focus inside it is kept
- * (the refresh poll redraws it every few seconds). */
 function setList(el, html) {
-  // Issue 96: never under a drag (its rows and drop line would go); a drop or
-  // its end paints the list again.
   if (st.drag) return;
   if (el.denHtml === html) return;
   el.denHtml = html;
@@ -78,7 +67,6 @@ function paintList() {
     notes.push(
       `<div class="agnote" data-note="backend">${esc(t("ag.noBackend", { cli: CLI }))}</div>`,
     );
-  // den#156: the host didn't answer in time: this list may be old.
   if (st.hostDown)
     notes.push(
       `<div class="agnote" data-note="host" role="status">${esc(t("ag.hostDown"))}</div>`,
@@ -93,7 +81,6 @@ function paintList() {
     );
     return;
   }
-  // D71: agents whose workspace was deleted, under its old name.
   const orphans = st.data.sessions.filter(
     (s) => s.orphan && belongsOn(PAGE, s),
   );
@@ -112,13 +99,11 @@ function paintList() {
         esc(
           t(orphans.length === 1 ? "ag.orphan.one" : "ag.orphan.many", {
             n: orphans.length,
-            // The agent, not its persona: its given name, else its id.
             names: orphans.map((r) => r.displayName || r.agent).join(", "),
           }),
         ) +
         `</div>`,
     );
-  // #80: an agent opened on purpose switched the project: say so.
   const now = viewWorkspaces();
   if (st.switchedFrom && now.length === 1 && now[0] !== st.switchedFrom)
     notes.push(
@@ -126,7 +111,6 @@ function paintList() {
         esc(t("ag.switchedTo", { ws: now[0] })) +
         ` · <button type="button" class="lnk" data-act="switch-back">${esc(t("ag.backTo", { ws: st.switchedFrom }))}</button></div>`,
     );
-  // #80: tabs ?open= named from other projects, left out of this view.
   if (st.hiddenOpen.length)
     notes.push(
       `<div class="agnote" data-note="other-tabs" role="status">` +
@@ -137,7 +121,6 @@ function paintList() {
         ) +
         ` · <button type="button" class="lnk" data-act="show-all">${esc(t("ag.showAllActive"))}</button></div>`,
     );
-  // ?ws= names a workspace that isn't active: say so, and offer the switch.
   const asked = st.data.requested;
   if (asked && !asked.active)
     notes.push(
@@ -148,7 +131,6 @@ function paintList() {
           : ` ${esc(t("ag.unknownWs"))}`) +
         `</div>`,
     );
-  // AG-14.3: one line after a restart, for the agents it interrupted.
   const hit = visibleRows().filter((r) => r.state === "interrupted");
   if (hit.length)
     notes.push(
@@ -159,7 +141,6 @@ function paintList() {
           : "") +
         ` · <button type="button" class="lnk" data-act="review">${esc(t("ag.review"))}</button></div>`,
     );
-  // Issue 482: the Agents page says once where the shells went.
   if (PAGE !== "terminal") notes.push(movedNote());
   const inView = shown.flatMap((ws) =>
     st.data.sessions.filter((s) => s.workspace === ws && belongsOn(PAGE, s)),
@@ -239,40 +220,23 @@ function paintList() {
   const clear = st.root.querySelector("#ag-clear");
   if (clear)
     clear.hidden = PAGE === "terminal" || !visibleRows().some(inStopped);
-  // No such workspace: nothing to start an agent in.
   const start = st.root.querySelector("#ag-start");
   if (start) start.hidden = st.data.requested?.known === false;
   fitListFloor();
 }
 
-/** How many whole rows the list keeps in view over an open pane (narrow). */
 const LIST_FLOOR_ROWS = 3;
 
-/** The floor's least, as before (6rem): the list scrolls under it. */
 const LIST_FLOOR_MIN_PX = 96;
 
-/**
- * On a narrow screen the list sits above the panes, and its height has a
- * floor (agents.html: --agl-floor). The floor holds the list's notes and
- * its view switch, then LIST_FLOOR_ROWS whole rows: the notes never take
- * the rows' room. But an open pane keeps its own minimum (its To line stays
- * above the runs dock shut, with no page scroll): where both
- * don't fit, the list gets what's left, never less than 6rem, and scrolls.
- * With the dock open the page scrolls to the To line anyway: the list keeps
- * its first whole row. Measured after
- * each paint and on resize; the CSS caps it.
- */
 function fitListFloor() {
   const agx = st.root?.querySelector("#agx");
   const el = st.root?.querySelector("#agl");
   if (!agx || !el) return;
-  // The floor is used at 860px and below only: wider, read no layout.
   if (!matchMedia("(max-width: 860px)").matches) {
     agx.style.removeProperty("--agl-floor");
     return;
   }
-  // Only rows that are drawn: not those in a shut Stopped (n), which some
-  // engines still give a box (content-visibility), nor any hidden one.
   const rows = Array.from(el.querySelectorAll(".agr")).filter(
     (r) => !r.closest("details:not([open])") && r.getClientRects().length > 0,
   );
@@ -291,8 +255,6 @@ function fitListFloor() {
     if (document.querySelector(".den-dock.open"))
       px = Math.max(LIST_FLOOR_MIN_PX, upTo(rows[0]));
     const gap = parseFloat(getComputedStyle(agx).rowGap) || 0;
-    // The right side's least: the pane's minimum, plus what sits beside it
-    // there (the tab strip in Tabs).
     const beside =
       right.getBoundingClientRect().height -
       pane.getBoundingClientRect().height;
@@ -309,11 +271,6 @@ function fitListFloor() {
   );
 }
 
-/**
- * Issue 482: the Terminals page's list: Running, then Exited, each by
- * last used, newest first; under All projects each row names its
- * project. Empty: says so, and how to open one.
- */
 function terminalsBodyHtml() {
   const used = shellUsed();
   const { running, exited } = terminalGroups(visibleRows(), used);
@@ -342,7 +299,6 @@ function terminalsBodyHtml() {
   return group("running", running) + group("exited", exited);
 }
 
-/** Issue 482: the Agents page's note, once per browser (until dismissed). */
 const MOVED_KEY = "den-terminals-moved-seen";
 
 function movedSeen() {
@@ -362,13 +318,8 @@ function movedNote() {
   return movedNoteHtml(n, t);
 }
 
-/** Issue 750: how often the page asks Den for Hub's groups again (ms). */
 const GROUPS_EVERY_MS = 30_000;
 
-/**
- * Issue 750: Hub's groups for the By group view (Den reads them from Hub,
- * keeps them in memory only). `fresh`: Try again, past Den's copy.
- */
 async function loadGroups(fresh = false) {
   st.groupsAt = Date.now();
   try {
@@ -385,22 +336,18 @@ async function loadGroups(fresh = false) {
 
 const STOPPED_OPEN_KEY = "den-agents-stopped-open";
 
-/** D37: whether "Stopped (n)" is open: as a person left it, else open
- * for 3 or fewer. */
 function stoppedOpen(n) {
   try {
     const v = localStorage.getItem(STOPPED_OPEN_KEY);
     if (v === "1" || v === "0") return v === "1";
   } catch {
-    /* none: the default */
+    /* empty */
   }
   return n <= 3;
 }
 
-/** D37: the agents that aren't running, one line each, in one group. */
 function stoppedGroupHtml(rows) {
   if (!rows.length) return "";
-  // More than one workspace among them: each row names its own.
   const wsTag = new Set(rows.map((r) => r.workspace)).size > 1;
   return (
     `<details class="wsg agstg" data-stopped${stoppedOpen(rows.length) ? " open" : ""}>` +
@@ -410,7 +357,7 @@ function stoppedGroupHtml(rows) {
       .map((r) =>
         exitedShell(r)
           ? exitedShellHtml(r, wsTag)
-          : // Issue 226: a phone's Reorder gives stopped agents Up and Down too.
+          :
             orderRowHtml(
               stoppedHtml(r, wsTag),
               r,
@@ -422,17 +369,8 @@ function stoppedGroupHtml(rows) {
   );
 }
 
-/**
- * #80: whether session `s` belongs in this view: the view's projects, the
- * server agent (it spans projects; in All projects only) and an agent whose project was deleted
- * (D71). 0.4.44 added the open tabs' projects too, which mixed another
- * project's agents into a project's list; a tab from another project is
- * now left out instead (hideOtherProjects), so the list always has the
- * session in front.
- */
 function inView(s) {
   if (!s) return false;
-  // Issue 482: a shell is on the Terminals page, an agent on Agents.
   if (!belongsOn(PAGE, s)) return false;
   if (s.server || s.workspace === SERVER_WS) return !pickedWorkspace();
   if (s.orphan) return true;
@@ -451,10 +389,6 @@ function followingAgent(p, r) {
   return true;
 }
 
-/**
- * #80: the open panes of sessions outside this view leave the tabs (and
- * ?open=), kept in st.hiddenOpen for "Show in All active".
- */
 function hideOtherProjects() {
   if (!st.data) return;
   const out = st.open.filter((id) => {
@@ -462,7 +396,6 @@ function hideOtherProjects() {
     return r && !inView(r) && !followingAgent(st.panes.get(id), r);
   });
   if (!out.length) return;
-  // Issue 482: the other page's kind leaves quietly (it is on its page).
   const other = out.filter((id) => belongsOn(PAGE, rowOf(id)));
   st.hiddenOpen = [...new Set([...st.hiddenOpen, ...other])];
   for (const id of out)
@@ -471,10 +404,6 @@ function hideOtherProjects() {
   writeUrl();
 }
 
-/**
- * #80: opening another project's session from elsewhere (a link, ⌘K, a
- * bell item) switches this page to that project first.
- */
 async function switchToProjectOf(r) {
   if (!r || inView(r)) return;
   const was = viewWorkspaces();
@@ -482,7 +411,6 @@ async function switchToProjectOf(r) {
   await showProject(r.workspace);
 }
 
-/** This page shows project `ws`: the address, the stored view, the top bar. */
 async function showProject(ws) {
   const u = new URL(location.href);
   u.searchParams.delete("ws");
@@ -493,12 +421,12 @@ async function showProject(ws) {
     // busy-ok: the stored view follows the page, which shows it already
     await window.denShell?.api?.("POST", "/api/scope", { scope: ws });
   } catch {
-    /* the address still says it, for this page */
+    /* empty */
   }
   try {
     await (await import("/header.js")).refreshWorkspacePill?.();
   } catch {
-    /* the top bar repaints on the next load */
+    /* empty */
   }
   await refresh();
 }
@@ -517,8 +445,6 @@ function paintSub() {
           );
   const url = st.root.querySelector("#ag-url");
   if (url) url.textContent = location.pathname + location.search;
-  // Issue 482: the rail lights the page's own item (Terminals or Agents):
-  // each page holds only its own kind.
 }
 
 function scopeLabelFor(shown) {

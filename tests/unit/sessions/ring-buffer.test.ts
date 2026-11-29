@@ -1,8 +1,3 @@
-/**
- * Scrollback (AG-3a): a ring buffer per session that keeps the newest
- * bytes, and its log in the state dir, from which a host that restarted
- * rebuilds the ring.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";

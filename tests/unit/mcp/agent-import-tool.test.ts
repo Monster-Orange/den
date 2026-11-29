@@ -1,11 +1,3 @@
-/**
- * MCP agent_import (AG-17.1): scoped like agent_resume (its own
- * workspace, or a granted one). With no session it lists the conversations
- * to bring in (opted in through mcp.actions); with one it asks the person
- * to bring it in: a held write (issue 160). The web
- * server checks the same rule again (agent-resume-grant.ts). The API is a
- * fake that records what was asked of it.
- */
 import { describe, expect, it } from "@jest/globals";
 import { MCP_ACTIONS } from "../../../src/shared/den-config.js";
 import { assertAllowedRequest, type DenApi } from "../../../src/ui/mcp/api.js";
@@ -32,7 +24,6 @@ function fakeApi(): { api: DenApi; calls: Call[] } {
         query,
         ...(body !== undefined ? { body } : {}),
       });
-      // Issue 160: the bring-in is a held write; this one was allowed.
       if (path === "/api/approvals" && method === "POST")
         return { id: "r1", state: "done", result: { ok: true, id: "planner" } };
       if (path === "/api/workspaces")
@@ -69,7 +60,6 @@ describe("the agent_import tool", () => {
     const names = (c: typeof on) => toolsFor(c).map((t) => t.name);
     expect(names(off)).toContain("agent_import");
     expect(names(on).filter((n) => n === "agent_import")).toHaveLength(1);
-    // Held writes off: only the opt-in registers it (its list).
     expect(names({ ...off, approvals: false })).not.toContain("agent_import");
   });
 
@@ -95,7 +85,6 @@ describe("the agent_import tool", () => {
       { api: bring.api, cfg: on, cli: "acme", scope: { ...SCOPE } },
     );
     expect(r.isError).toBe(false);
-    // Never the import route itself: POST /api/approvals, held for the person.
     expect(bring.calls.some((c) => /\/import$/.test(c.path))).toBe(false);
     const post = bring.calls.find((c) => c.path === "/api/approvals");
     expect(post).toMatchObject({
@@ -155,8 +144,6 @@ describe("the agent_import tool", () => {
     expect(
       agentRefusal(p, "GET", "/api/workspaces/north/conversations", "read"),
     ).toMatch(/agent_import/);
-    // Issue 160: the import route is never an agent's, opted in or not:
-    // it asks with the held write.
     expect(
       agentRefusal(
         p,

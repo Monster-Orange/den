@@ -1,32 +1,3 @@
-/**
- * #176: every tool Den names to its own server agent is one it has. The
- * server agent once read "Then check with doctor." after Den updated
- * itself, but it has no doctor tool, so it fell back to onboard_status.
- *
- * The text read here: the server agent's persona and pack
- * (src/shared/agents/server-pack/*.md), every line Den types into its
- * conversation when Den is back (backMessage, each branch), and the MCP
- * tool descriptions (and their parameters') and instructions. Each tool
- * name found must be in the server agent's MCP tool list: toolsFor() with
- * every action on and the held writes on, unpinned (ON-6).
- *
- * A tool name, as text names one:
- *   - a lowercase snake_case word (`onboard_status`, den_update), not part
- *     of a dotted setting key or a path (server_agent.pin_commit, a/b_c);
- *   - "doctor" where it is called as a tool: `doctor` in backticks, or
- *     after "with", "call", "use" or "run" ("check with doctor").
- * NOT_TOOLS lists the snake_case words in that text that aren't tools,
- * each with what it is. Add one only for a word that is not a tool.
- *
- * #384: a named tool must also give what the text says it gives, to that
- * caller. FIELD_PROMISES finds "<tool> has <field>" in the text; each one
- * is called the way the server agent calls it (its MCP server, with its
- * real scope: --workspace den-server --actor agent:server) after a recorded
- * update, and its answer must hold the field. A line Den types when it is
- * back is read by tools that started before the update (the agent's MCP
- * server outlives it), so such a line promises no tool field at all: what
- * it says of the update, it says itself.
- */
 import { describe, expect, it } from "@jest/globals";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
@@ -50,22 +21,15 @@ import { SERVER_SCOPE } from "../../../src/shared/agents/server-agent.js";
 const ROOT = path.resolve(__dirname, "../../..");
 const PACK = path.join(ROOT, "src/shared/agents/server-pack");
 
-/** snake_case words in this text that are not tools. */
 const NOT_TOOLS: Readonly<Record<string, string>> = {
-  // server.md's frontmatter keys.
   permission_mode: "a persona's frontmatter key",
   resume_on_restart: "a persona's frontmatter key",
-  // Settings named without their block (server_agent.self_update).
   self_update: "the server_agent.self_update setting",
   pin_commit: "the server_agent.pin_commit setting",
-  // A parameter of repo_add and manifest_draft, and a folder.
   no_run: "repo_add's and manifest_draft's parameter",
-  // A parameter of gate_slot_request (a browser slot's container browser).
   browser_endpoint: "gate_slot_request's parameter",
-  // Issue 642: a parameter of gate_runner_entry_set (the repo variable).
   routing_variable: "gate_runner_entry_set's parameter",
   node_modules: "npm's folder",
-  // A value of Den's update state (release_status's denUpdate.state).
   rolled_back: "an update's state",
   pr_opened: "a pin step's state (release_status's denUpdate.pin.state)",
   push_failed: "a pin step's state (release_status's denUpdate.pin.state)",
@@ -78,14 +42,12 @@ const cfg = (): ResolvedMcpConfig => ({
   approvals: true,
 });
 
-/** The server agent's tools: the whole Den's, unpinned (ON-6). */
 const TOOLS = toolsFor(cfg());
 const NAMES = new Set(TOOLS.map((t) => t.name));
 
 const SNAKE = /(?<![\w./-])([a-z][a-z0-9]*(?:_[a-z0-9]+)+)(?![\w/-]|\.\w)/g;
 const DOCTOR = /`doctor`|\b(?:with|call|use|run)\s+`?doctor\b/gi;
 
-/** The tool names `text` mentions. */
 function toolNamesIn(text: string): string[] {
   const out = new Set<string>();
   for (const m of text.matchAll(SNAKE))
@@ -95,7 +57,6 @@ function toolNamesIn(text: string): string[] {
   return [...out];
 }
 
-/** Each name `text` gives that the server agent has no tool for. */
 function missing(text: string): string[] {
   return toolNamesIn(text).filter((n) => !NAMES.has(n));
 }
@@ -110,7 +71,6 @@ const marker = (over: Partial<RestartMarker> = {}): RestartMarker => ({
   ...over,
 });
 
-/** The update Den recorded (state.json and doctor.json), as the route reads it. */
 const UPDATE: LastUpdate = {
   state: "good",
   from: "0.4.41",
@@ -130,7 +90,6 @@ const ROLLED: LastUpdate = {
   doctor: UPDATE.doctor!,
 };
 
-/** backMessage's every branch (with the update it is back from, if any). */
 const BACK_LINES: Record<string, string> = {
   "Den updated itself": backMessage(
     marker({ by: "den" }),
@@ -166,7 +125,6 @@ const BACK_LINES: Record<string, string> = {
   "the agent's restart, the same version": backMessage(marker(), "0.4.41", 222),
 };
 
-/** What the MCP instructions say, as each kind of caller gets them. */
 function instructions(): Record<string, string> {
   const fn = (mcpServer as Record<string, unknown>).mcpInstructions as
     | ((o: {
@@ -192,7 +150,6 @@ function instructions(): Record<string, string> {
   };
 }
 
-/** A zod type's description, and its wrapped types' (optional, default). */
 function describedIn(z: ZodTypeAny | undefined, out: string[] = []): string[] {
   let t: ZodTypeAny | undefined = z;
   for (let i = 0; t && i < 6; i++) {
@@ -208,11 +165,9 @@ describe("#176: what Den tells its server agent names only tools it has", () => 
     expect(missing("Then call `doctor`.")).toEqual(["doctor"]);
     expect(missing("Call onboard_status, then release_status.")).toEqual([]);
     expect(missing("call made_up_tool now")).toEqual(["made_up_tool"]);
-    // Setting keys and paths are not tool names.
     expect(
       missing("server_agent.pin_commit and config/local/user_x.yml"),
     ).toEqual([]);
-    // Den's doctor, said as what Den runs, is not a call.
     expect(missing("the new Den's doctor results")).toEqual([]);
   });
 
@@ -266,11 +221,6 @@ describe("#176: what Den tells its server agent names only tools it has", () => 
   });
 });
 
-/**
- * #384: "<tool> has <field>": the field path an answer must hold. A text
- * names release_status for Den's last update (`denUpdate`) or for the new
- * Den's doctor results (`denUpdate.doctor`).
- */
 const FIELD_PROMISES: { re: RegExp; tool: string; field: string[] }[] = [
   {
     re: /\brelease_status\b[^.]*?(?:\bdoctor results\b)/gi,
@@ -284,7 +234,6 @@ const FIELD_PROMISES: { re: RegExp; tool: string; field: string[] }[] = [
   },
 ];
 
-/** What `text` promises a tool's answer holds. */
 function promisesIn(text: string): { tool: string; field: string[] }[] {
   const out = new Map<string, { tool: string; field: string[] }>();
   for (const p of FIELD_PROMISES)
@@ -296,14 +245,12 @@ function promisesIn(text: string): { tool: string; field: string[] }[] {
   return [...out.values()];
 }
 
-/** The web server's answers after a recorded update (UPDATE). */
 function updatedApi(): DenApi {
   return {
     baseUrl: "http://localhost:1",
     async get(p) {
       if (p === "/api/server-agent/update") return { update: UPDATE };
       if (p === "/api/release/runs") return { runs: [] };
-      // A project's agent's scope is checked against the projects.
       if (p === "/api/workspaces")
         return {
           active: ["north"],
@@ -318,10 +265,6 @@ function updatedApi(): DenApi {
   };
 }
 
-/**
- * Call `tool` as an agent calls it: through the MCP server Den starts for
- * it (`--workspace <ws> --actor <actor>`), over the protocol.
- */
 async function callAs(
   scope: { workspace: string; actor: string },
   tool: string,
@@ -349,7 +292,6 @@ async function callAs(
   }
 }
 
-/** Whether `body` holds the field path. */
 function holds(body: unknown, field: string[]): boolean {
   let v: unknown = body;
   for (const k of field) {
@@ -373,8 +315,6 @@ describe("#384: a named tool gives what the text says, as the server agent calls
       promisesIn("release_status has Den's last update of itself."),
     ).toEqual([{ tool: "release_status", field: ["denUpdate"] }]);
     expect(promisesIn("Call onboard_status, then status.")).toEqual([]);
-    // A project's agent's release_status leaves Den's update out (by design):
-    // the check would catch a text promising it to that caller.
     const project = await callAs(
       { workspace: "north", actor: "agent:planner" },
       "release_status",
@@ -402,7 +342,6 @@ describe("#384: a named tool gives what the text says, as the server agent calls
         if (!holds(await callAs(SERVER_AGENT, p.tool), p.field))
           broken.push(`${where}: ${p.tool} has no ${p.field.join(".")}`);
       }
-    // Not vacuous: the pack and the instructions do promise them.
     expect(found.length).toBeGreaterThan(0);
     expect(broken).toEqual([]);
   });

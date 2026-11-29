@@ -1,19 +1,3 @@
-/**
- * MCP-2: a scoped agent gets a whole, honest picture through Den's MCP.
- *
- *   - MCP-2.1: `org_summary`, for every agent: every workspace and repo
- *     with status counts, the graph, the edge and the environments, and
- *     nothing from outside the agent's workspace but names and counts.
- *   - MCP-2.2: a scoped answer states its scope and how much it hides; a
- *     pinned server's tools say "this workspace only" and take no
- *     `workspace`; `graph` is the workspace's, or labelled org-wide.
- *   - MCP-2.3: a refusal names the grant and how a person gives it.
- *   - MCP-2.4: every health row has a state, and one with no verdict says
- *     why; a redirect is "redirect", not down; an empty `stacks` explains
- *     itself.
- *
- * The web API is a fake: three workspaces, one inactive.
- */
 import { describe, expect, it } from "@jest/globals";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
@@ -28,7 +12,6 @@ import type { McpScope } from "../../../src/ui/mcp/scope.js";
 import type { DenApi, Query } from "../../../src/ui/mcp/api.js";
 import type { ResolvedMcpConfig } from "../../../src/shared/den-config.js";
 
-/** Strings only south's (or east's) details carry: none may reach north. */
 const SECRETS = [
   "SOUTH-URL-SENTINEL",
   "SOUTH-CHECK-SENTINEL",
@@ -74,7 +57,6 @@ const NORTH_HEALTH = [
     isEntrypoint: true,
     workspaces: ["north"],
   },
-  // A login redirect: answering, not down.
   {
     repo: "shop",
     service: "admin",
@@ -86,7 +68,6 @@ const NORTH_HEALTH = [
     target: null,
     workspaces: ["north"],
   },
-  // An older web server's unchecked rows: no `why`, so the MCP says it.
   {
     repo: "cart",
     service: "api",
@@ -336,8 +317,6 @@ describe("the gate: a scoped agent asks “what are our servers?”", () => {
       },
     ]);
     expect(s.summary).toMatch(/^3 projects \(2 active\), 5 repos\./);
-    // Every active workspace's graph, merged (here both answer the same);
-    // a startup order is one workspace's, so a merged map has none.
     expect(s.graph).toEqual({
       map: "org-wide",
       workspaces: ["north", "south"],
@@ -364,8 +343,6 @@ describe("the gate: a scoped agent asks “what are our servers?”", () => {
     expect(s.environments).toEqual(["local", "beta", "prod"]);
     expect(s.scope).toEqual({ workspace: "north", actor: "agent:planner" });
 
-    // Its own workspace in full: every service has a state, and any
-    // without a plain up/down says why.
     const yours = s.yours as {
       workspace: string;
       services: Record<string, unknown>[];
@@ -391,8 +368,6 @@ describe("the gate: a scoped agent asks “what are our servers?”", () => {
     for (const secret of SECRETS) expect(r.text).not.toContain(secret);
     expect(r.text).not.toContain("token=abc");
     expect(r.text).not.toContain("API_KEY");
-    // Nothing that holds logs, env values or another workspace's services
-    // was asked for: one org-wide health read, and north's own.
     expect(calls.map((c) => c.path).sort()).toEqual(
       [
         "/api/edge",
@@ -477,12 +452,10 @@ describe("scoped answers say so (MCP-2.2)", () => {
       expect(t.description).toContain('This project only ("north")');
       expect(t.shape).not.toHaveProperty("workspace");
     }
-    // The org's own tools are not workspace data.
     for (const name of ["environments", "edge_status", "org_summary"])
       expect(tools.find((x) => x.name === name)!.description).not.toContain(
         "This project only",
       );
-    // Unscoped, nothing changes.
     expect(
       toolsFor(cfg).find((x) => x.name === "status")!.shape,
     ).toHaveProperty("workspace");
@@ -499,8 +472,6 @@ describe("scoped answers say so (MCP-2.2)", () => {
       safeParse: (v: unknown) => { success: boolean };
     };
     expect(ws.safeParse("south").success).toBe(true);
-    // Any name passes the schema: an ungranted one is Den's refusal, which
-    // names the grant (MCP-2.3), not a schema error.
     expect(ws.safeParse("east").success).toBe(true);
   });
 
@@ -611,7 +582,6 @@ describe("honest health (MCP-2.4)", () => {
     expect(rows[1].why).toBe(
       "not checked: not deployed in prod (the manifest has no commands and no health check for prod)",
     );
-    // The web server's own reason wins.
     expect(rows[2].why).toBe(
       "not checked: no health check in the manifest for local",
     );
@@ -631,7 +601,6 @@ describe("honest health (MCP-2.4)", () => {
     expect(own.stacks).toEqual([]);
     expect(own.why).toMatch(/^no stacks: the org config/);
 
-    // The stacks listed are another workspace's repos': hidden, and said.
     const { api: api2 } = fakeApi();
     const hidden = await call("stacks", {}, ctx(api2, NORTH));
     expect(hidden.stacks).toEqual([]);
@@ -640,7 +609,6 @@ describe("honest health (MCP-2.4)", () => {
     );
     expect(hidden.scope).toMatchObject({ hidden: { repos: 3, stacks: 1 } });
 
-    // An older web server's bare empty list.
     const { api: api3 } = fakeApi({
       stacks: { workspace: "x", stackWorkspace: "x", stacks: [] },
     });

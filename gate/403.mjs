@@ -1,7 +1,4 @@
 /* eslint-env browser */
-// Live check for #403: a filed report's screenshot reaches whoever fixes it, and is never downloaded.
-// Nothing is filed: the page's send is answered by the check itself (page.route), so no issue is posted
-// and Hub is never sent a screenshot. Everything else is a read.
 export const issue = 403;
 export const clauses = [
   "No download. Filing never saves the screenshot to the person's computer",
@@ -38,13 +35,7 @@ export async function run(ctx) {
   r.enabled = info?.enabled !== false;
   const settings = await ctx.api("/api/settings");
   r.keepDays = settings?.reports?.screenshot_keep_days ?? null;
-  // An id no report has: the operator gets 404 (allowed, nothing kept), never 403.
   r.shotStatus = (await ctx.fetch("/api/report/shots/ffffffffffffffff")).status;
-  // An agent that leaves its token off (loopback, no credential, a claimed
-  // name only) and one with a token this install never minted: both refused
-  // before any lookup (401), so the unknown id never answers 404 to them.
-  // A plain fetch runs on the host: the bed's host address (ctx.hostUrl),
-  // never the browser's (ctx.url), which reaches the live edge from here.
   const bare = await fetch(
     new URL("/api/report/shots/ffffffffffffffff", ctx.hostUrl),
     { headers: { "x-den-actor": "agent:gate-403-probe" } },
@@ -57,7 +48,6 @@ export async function run(ctx) {
   ).status;
   if (!r.enabled) return r;
 
-  // Count clipboard writes; nothing may copy the screenshot on its own.
   await page.addInitScript(() => {
     window.__gate403Copies = 0;
     const c = navigator.clipboard;
@@ -116,7 +106,6 @@ export async function run(ctx) {
       ).trim();
       r.box = await dlg.locator('[data-f="shareshot"]').count();
       if (r.box) {
-        // A tick per report: it starts unticked, and the check leaves it so.
         r.boxChecked = await dlg.locator('[data-f="shareshot"]').isChecked();
       }
     }

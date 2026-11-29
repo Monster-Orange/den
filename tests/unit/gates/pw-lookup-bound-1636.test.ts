@@ -21,7 +21,6 @@ const tmp = () => {
   return d;
 };
 
-/** Playwright declared and installed in `dir`, at `version`. */
 function playwrightIn(dir: string, version: string): void {
   fs.mkdirSync(path.join(dir, "node_modules", "@playwright", "test"), {
     recursive: true,

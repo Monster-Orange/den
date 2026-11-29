@@ -1,10 +1,3 @@
-/**
- * `stack ls | up <name…> [--build] | down <name…> [--force] | restart <name…> | health <name…> | ps <name> | logs <name> [args]`
- *
- * Runs repos' Docker Compose projects with no host ports, each as its own
- * project (`<stack>-<workspace>`), served by the edge at
- * https://<route>.<stack>.<edge.domain>.
- */
 import chalk from "chalk";
 import { routeUrl } from "../../shared/edge/render.js";
 import { edgeUp } from "../../shared/edge/runtime.js";
@@ -46,11 +39,6 @@ function serviceFlag(args: string[]): { service?: string; rest: string[] } {
   return { service, rest };
 }
 
-/**
- * Every named stack's `secret_env`, resolved before anything starts or
- * stops: one missing key fails the whole command with nothing changed.
- * The provider is only asked when some stack declares secret_env.
- */
 export async function resolveStacksSecretEnv(
   targets: StackConfig[],
   provider: () => SecretsProvider = getSecretsProvider,
@@ -69,12 +57,6 @@ export async function resolveStacksSecretEnv(
   return out;
 }
 
-/**
- * `stack health <name…>`: exit 0 when every stack is healthy, 1 when one is
- * not, and STACK_HEALTH_UNKNOWN_EXIT when none failed but one could not be
- * told (docker did not answer, the config could not be read). The web
- * server's health row reads that as unknown, never as down.
- */
 function stackHealthCommand(args: string[], service?: string): void {
   let failed = false;
   let unknown = false;
@@ -111,16 +93,12 @@ export async function cmdStack(argv: string[]): Promise<void> {
   const { service, rest } = serviceFlag(argv);
   const [sub = "ls", ...args] = rest;
   if (sub === "health") return stackHealthCommand(args, service);
-  // The global -w/--workspace is parsed (and checked) before we run and
-  // arrives as DEN_WORKSPACE_OVERRIDE; loadStackContext reads it.
   const ctx = loadStackContext();
   const { edge, stacks } = ctx;
   const names = args.filter((a) => !a.startsWith("-"));
-  // workspaces.yml overriding a different blueprint stack_namespace.
   if (ctx.denWorkspace && ctx.namespaceSource === "workspace")
     for (const w of resolveStackNamespace(ctx.denWorkspace).warnings)
       console.error(chalk.yellow(`⚠ ${w}`));
-  /** Each stack's other live owners; throws on a checkout mismatch. */
   const claims = (targets: string[]): Map<string, string[]> => {
     const out = new Map<string, string[]>();
     if (!stackRefcounted(ctx)) return out;
@@ -153,11 +131,8 @@ export async function cmdStack(argv: string[]): Promise<void> {
       }
       return;
     case "up": {
-      // Re-render the edge so its cert covers every stack, then start the stacks.
       const order = startOrder(pick(), stacks);
       const secrets = await resolveStacksSecretEnv(order.map((n) => stacks[n]));
-      // A shared namespace: refused before anything starts when another
-      // workspace runs one of these projects from a different checkout.
       const shared = claims(order);
       await edgeUp(edge);
       rejoinRunningStacks();
@@ -181,12 +156,10 @@ export async function cmdStack(argv: string[]): Promise<void> {
       return;
     }
     case "restart": {
-      // Resolved before the down: a missing secret leaves the stack running.
       const secrets = await resolveStacksSecretEnv(
         pick().map((n) => stacks[n]),
       );
       if (service) {
-        // One compose service, in place: no edge re-render, no recreate.
         for (const n of pick()) {
           console.log(chalk.cyan(`↻ ${n} ${service}`));
           stackRestartService(ctx, stacks[n], service, {
@@ -220,8 +193,6 @@ export async function cmdStack(argv: string[]): Promise<void> {
       for (const n of startOrder(pick(), stacks)
         .reverse()
         .filter((n) => names.includes(n))) {
-        // A shared namespace: the last live owner stops it; any other
-        // detaches. `--force` stops it whoever else holds it.
         if (stackRefcounted(ctx) && !args.includes("--force")) {
           const r = releaseStackOwner(ctx, stacks[n], ctx.denWorkspace);
           if (!r.stop) {

@@ -1,33 +1,3 @@
-/**
- * Den's own settings (R21, 0.3.0-dev.19): every setting Den has, as rows
- * of the SETTINGS registry in shell.js (window.denShell.registerSetting).
- * The Settings page (/settings, settings-page.js) draws only what the
- * registry holds; no row is written anywhere else. A distribution or a
- * plugin adds its own the same way (through window.denShellQueue).
- *
- * A category: { id, label, order, description?, from? }.
- * A row: { id, category, label, description, keywords, scope, control,
- *   read(ctx), write?(value, ctx), keys?, shown?(ctx) }
- *   shown    false hides the row in this browser (it has no use here)
- *   scope    "user" (config/local/user.yml), "workspace" (the workspace's
- *            entry in config/local/workspaces.yml) or "distribution" (the
- *            distribution's tracked config: read-only, so no write).
- *   control  { type: seg | radio | select | number | toggle | langmap |
- *            theme | navlist | pins | workspace-editor | readonly |
- *            custom, … } (settings-page.js draws each)
- *   keys     the /api/settings keys the row stores; every key POST
- *            /api/settings accepts has a row (settings-inventory.test.ts)
- *
- * ctx (settings-page.js): { data (GET /api/settings), appearance (the
- * themes and your prefs), scope (GET /api/scope), workspace (the one the
- * Workspace rows are about), wsSettings, shell (denShell), post(body),
- * setAppearance(patch), saveWorkspace(body) }.
- *
- * Writes go only to per-user, gitignored state: POST /api/settings
- * (config/local/user.yml) and POST /api/workspaces/settings
- * (config/local/workspaces.yml). Nothing here writes the distribution's
- * config.
- */
 import { themeNotice, themeOptions } from "./appearance.js";
 import {
   browserTimeZone,
@@ -98,8 +68,6 @@ export const DEN_SETTING_CATEGORIES = [
       "The runtimes agents run on, installed first. Paths you set are this machine's only: everywhere (config/local/user.yml) or for one project (config/local/workspaces.yml), which wins.",
   },
   {
-    // issue 267: Hub has a section of its own: its address, the connection,
-    // what agents get from it, and its notifications.
     id: "hub",
     label: "Hub",
     order: 55.5,
@@ -107,7 +75,6 @@ export const DEN_SETTING_CATEGORIES = [
       "Den Hub is where your company's docs, mocks, comments and approvals live. Connect this install, and every agent can search and publish there, and gets the comments and decisions on its work. See docs/hub.md in Den's docs.",
   },
   {
-    // Bell v6 (0.4.45): the person's bell.
     id: "notifications",
     label: "Notifications",
     order: 56,
@@ -115,7 +82,6 @@ export const DEN_SETTING_CATEGORIES = [
       "What shows in the bell and counts on its badge. These are your own choices. Off means no bell item and no badge. The activity trail still records it.",
   },
   {
-    // SEC-2a: who may come in from other devices.
     id: "access",
     label: "Access",
     order: 57,
@@ -123,7 +89,6 @@ export const DEN_SETTING_CATEGORIES = [
       "Reach this Den from your other devices: sign in with GitHub as its owner, or pair a device with a one-time link. On localhost nothing asks.",
   },
   {
-    // Issue 103: other web apps reach an agent (links, the embedded pane).
     id: "embed",
     label: "Embedding",
     order: 57.5,
@@ -138,7 +103,6 @@ export const DEN_SETTING_CATEGORIES = [
       "Where this machine gets the credentials Den resolves secrets with. Per machine (config/local/user.yml); only the source is shown, never a secret.",
   },
   {
-    // D64: the server this page talks to; Restart Den is always here.
     id: "server",
     label: "Server",
     order: 59,
@@ -184,9 +148,7 @@ const distRow = (id, label, description, keywords, value) => ({
   control: { type: "readonly" },
   read: (ctx) => value(ctx.data.distribution || {}),
 });
-/** SRV-P6: a time from the update check, in the person's zone (issue 206). */
 const shortTime = (iso) => formatTime(iso) || iso;
-/** SRV-P6: the Update checks row's text. */
 function updateCheckText(data) {
   const from = data.server_agent_self_update_from ?? "default";
   const parts = [
@@ -250,9 +212,6 @@ function updateCheckText(data) {
 const effective = (list, chosen) =>
   chosen ?? (list || []).find((e) => e.available)?.key ?? null;
 
-// ── Access (SEC-2a) ──────────────────────────────────────────────────────
-// What these rows draw, and the routes they use (github-routes.ts). Pure
-// helpers are exported for tests.
 
 function escHtml(v) {
   return String(v ?? "").replace(
@@ -264,11 +223,6 @@ function escHtml(v) {
   );
 }
 
-/**
- * A built-in word in the page's language (0.4.45): the catalog's when its
- * en is `en` word for word (denShell.tr), else `en` (and in a unit test,
- * where there is no shell). {name} placeholders filled from `vars`.
- */
 function L(key, en, vars) {
   const sh = typeof window !== "undefined" ? window.denShell : null;
   const s = sh && typeof sh.tr === "function" ? sh.tr(key, en) : en;
@@ -277,14 +231,8 @@ function L(key, en, vars) {
   );
 }
 
-/**
- * Bell v6 (0.4.45): Settings › Notifications: one switch per kind (all on
- * but "finished its turn"), and when items fold as older. user.yml's
- * notifications.kinds and notifications.fold_days, via /api/settings.
- */
 
 function bellRows() {
-  // Here, not at the top: the registry's list calls this as it loads.
   const BELL_ROWS = [
     [
       "waiting",
@@ -317,7 +265,6 @@ function bellRows() {
   return [
     ...BELL_ROWS.map(([k, label, description]) => ({
       id: `notifications.${k}`,
-      // issue 267: Hub's own kinds sit in Settings › Hub.
       category: HUB_BELL_KINDS.has(k) ? "hub" : "notifications",
       label,
       description,
@@ -325,7 +272,6 @@ function bellRows() {
       scope: "user",
       control: {
         type: "toggle",
-        // "Waiting for you" is the one kind not to hide by accident.
         ...(k === "waiting"
           ? {
               notice: (ctx) =>
@@ -361,11 +307,6 @@ function bellRows() {
   ];
 }
 
-/**
- * Issue 172: alerts outside the bell (alerts.js). Desktop alerts is on
- * when the person has it on (user.yml alerts.desktop, default on) and
- * this browser lets the page notify; turning it on asks the browser.
- */
 const notifyApi = () =>
   typeof window !== "undefined" && typeof window.Notification === "function"
     ? window.Notification
@@ -450,7 +391,6 @@ function alertRows() {
       write: (v, ctx) => ctx.post({ alerts: { tab_count: v === true } }),
     },
     {
-      // S2: push, to this device (a phone, or a computer with no tab open).
       id: "notifications.phone",
       category: "notifications",
       label: "Alerts on this device by push",
@@ -472,8 +412,6 @@ function alertRows() {
       write: (v, ctx) => ctx.post({ alerts: { phone: v === true } }),
     },
     {
-      // Issue 172: which devices get push, a test alert to each, and
-      // Forget for one no longer used (a lost phone).
       id: "notifications.push_devices",
       category: "notifications",
       label: "Devices that get push",
@@ -534,7 +472,6 @@ function alertRows() {
       write: (v, ctx) => ctx.post({ alerts: { [k]: v || null } }),
     })),
     {
-      // Issue 367: the push limits (user.yml alerts.push_*).
       id: "notifications.push_timeout",
       category: "notifications",
       label: "Push wait",
@@ -604,15 +541,8 @@ function drawSounds(host, ctx, io) {
     b.addEventListener("click", () => playAlertSound(window, b.dataset.sound));
 }
 
-/**
- * Issue 172 S2: this device's push switch. On: the browser's permission,
- * the service worker, the subscription (alerts.js pushOn), and
- * alerts.phone on. Off: this device only stops; others keep theirs.
- */
 function drawPush(host, ctx, io) {
   const api = (m, p, b) => ctx.shell.api(m, p, b);
-  // BUSY-1: the subscription's write goes through the working pop-up,
-  // the switch held while it runs; data, or null when it didn't succeed.
   const send = (path, body) => {
     const run = (headers) => ctx.shell.api("POST", path, body, { headers });
     if (!ctx.shell.busyAction) return run({}).catch(() => null);
@@ -661,7 +591,6 @@ function drawPush(host, ctx, io) {
   });
 }
 
-/** A push service, as the device list says it. */
 const pushServiceName = (svc) =>
   ({
     apple: () => L("set.notifications.svc.apple", "Apple push"),
@@ -670,7 +599,6 @@ const pushServiceName = (svc) =>
     microsoft: () => L("set.notifications.svc.microsoft", "Microsoft push"),
   })[svc]?.() ?? L("set.notifications.svc.other", "Other push service");
 
-/** This browser's device id (the server's: a hash of its endpoint), or "". */
 async function thisDeviceId() {
   try {
     const sub = await pushSubscription();
@@ -688,15 +616,8 @@ async function thisDeviceId() {
   }
 }
 
-/**
- * Issue 172: the person's devices that get push. Each one: what it is,
- * its push service, when it was added (local time), "this device", and
- * Forget. Send a test alert pushes to each and says, per device, whether
- * its push service took it. Both writes go through the working pop-up.
- */
 export function drawPushDevices(host, ctx) {
-  let result = null; // the last test's answer, by device id
-  // The pressed button, named ({ button }), holds the kit's dots (issue 698).
+  let result = null;
   const busy = (name, path, body, { button }) => {
     const run = (headers) => ctx.shell.api("POST", path, body, { headers });
     return ctx.shell.busyAction
@@ -791,7 +712,6 @@ export function drawPushDevices(host, ctx) {
     }
     if (host.isConnected !== false) draw(devices, await thisDeviceId());
   };
-  // This device's push switch (drawPush) changed the list: read it again.
   const changed = () =>
     host.isConnected === false
       ? window.removeEventListener("den:push-devices", changed)
@@ -801,7 +721,6 @@ export function drawPushDevices(host, ctx) {
   void load();
 }
 
-/** "3 min ago", "2 h ago", "5 d ago", or "just now"; `now` for tests. */
 export function seenAgo(iso, now = Date.now()) {
   const t = Date.parse(iso);
   if (!Number.isFinite(t)) return "";
@@ -814,11 +733,6 @@ export function seenAgo(iso, now = Date.now()) {
   return L("set.ui.dAgo", "{n} d ago", { n: Math.round(s / 86400) });
 }
 
-/**
- * 0.4.45: a device's name (the server's English: "Chrome on Linux", "A
- * browser on macOS", "Unknown browser") in the page's words; the browser's
- * and the system's names stay as they are.
- */
 export function deviceWords(name, tr = L) {
   const s = String(name ?? "").trim();
   if (!s || s === "Unknown browser")
@@ -834,12 +748,6 @@ export function deviceWords(name, tr = L) {
   return s;
 }
 
-/**
- * One linked device's line (SEC-2a: every sign-in, whatever the method):
- * its browser and OS, "This device" for this browser, then how it signed
- * in, when, from where (the client address and the browser), and when it
- * was last seen.
- */
 export function deviceLine(d, now = Date.now()) {
   const how =
     d.via === "github"
@@ -862,7 +770,6 @@ export function deviceLine(d, now = Date.now()) {
   return {
     title: name,
     current: !!d.current,
-    // issue 206: the full local date-times, on hover.
     tip: [
       d.createdAt
         ? L("set.ui.created", "created {ago}", {
@@ -895,7 +802,6 @@ const ROW_STYLE =
 const CODE_STYLE =
   "font:22px/1.4 var(--mono);letter-spacing:0.12em;padding:6px 12px;border:1px solid var(--border);border-radius:var(--radius-button);background:var(--sunken)";
 
-/** Linking the owner in the page: start, show the code, poll the server. */
 function drawOwner(host, ctx) {
   const api = (m, p, b) => ctx.shell.api(m, p, b);
   let timer = null;
@@ -907,7 +813,6 @@ function drawOwner(host, ctx) {
         `<button type="button" class="den-btn" id="set-owner-unlink">${escHtml(L("set.ui.unlink", "Unlink"))}</button>`;
       const unlink = host.querySelector("#set-owner-unlink");
       unlink.addEventListener("click", () => {
-        // Issue 1054: the button shows the kit's dots until the answer.
         const release = window.denShell?.holdDots?.(unlink) ?? (async () => {});
         api("POST", "/api/web/owner/unlink", {})
           .then(load)
@@ -954,8 +859,6 @@ function drawOwner(host, ctx) {
       );
   function startLink() {
     const b = host.querySelector("#set-owner-link");
-    // Issue 1054: the dots until the code comes; then it stays off while
-    // the code is shown (fail() turns it on again).
     const release = window.denShell?.holdDots?.(b) ?? (async () => {});
     api("POST", "/api/web/owner/link", {})
       .then(
@@ -1026,7 +929,6 @@ function drawDevices(host, ctx) {
             })
             .join("") +
           "</div>" +
-          // MODE-5: `web logout` (and --all) from the page, asked first.
           `<div data-signout-box style="margin-top:10px"><button type="button" class="den-btn" data-signout-all>${escHtml(L("set.ui.signOutAll", "Sign out everywhere"))}</button></div>`;
         const box = host.querySelector("[data-signout-box]");
         const idle = box.innerHTML;
@@ -1063,14 +965,12 @@ function drawDevices(host, ctx) {
                 { button: b },
               )
               .then((r) => {
-                // This browser is signed out too: the page shows sign-in.
                 if (r !== undefined) location.reload();
               });
           }
         });
         host.querySelectorAll("[data-revoke]").forEach((btn) =>
           btn.addEventListener("click", () => {
-            // Issue 1054: the kit's dots until the answer.
             const release =
               window.denShell?.holdDots?.(btn) ?? (async () => {});
             ctx.shell
@@ -1087,16 +987,10 @@ function drawDevices(host, ctx) {
   load();
 }
 
-/** "10:42" in the person's chosen time zone (the kit's). */
 function clockOf(iso) {
   return formatTime(iso, { style: "time" });
 }
 
-/**
- * One waiting device's line: its browser and OS, address, age, and the
- * `web login` run it came from. Issue 819: never its code (the person reads
- * that off the new device's own screen and types it).
- */
 export function waitingLine(w, now = Date.now()) {
   return {
     title: deviceWords(w.device),
@@ -1117,26 +1011,16 @@ export function waitingLine(w, now = Date.now()) {
   };
 }
 
-/**
- * Issue 819: a typed pairing code as the server reads it: any case, spaces
- * and dashes ignored. Approve is offered once it has six characters.
- */
 export function typedPairCode(v) {
   return String(v ?? "")
     .toUpperCase()
     .replace(/[\s-]/g, "");
 }
 
-/** Issue 819: whether a typed code can be sent (six characters). */
 export function pairCodeReady(v) {
   return typedPairCode(v).length === 6;
 }
 
-/**
- * Issue 819: an Approve or Deny refused, in this page's language when the
- * server says why (only a person's signed-in browser approves a device,
- * with the code that device's screen shows).
- */
 export function approveRefusal(e) {
   const code = e && e.code;
   if (code === "approve_not_agent" || code === "fixture_cannot_approve")
@@ -1167,13 +1051,6 @@ export function approveRefusal(e) {
   return String((e && e.message) || e);
 }
 
-/**
- * Waiting devices (SEC-2a; issue 819): the computers whose signed-out page
- * shows a code (a sign-in link opened there among them), each with a field
- * for that code, Approve and Deny. Approving needs the code typed off that
- * computer's own screen; it then signs in by itself. Only a person's
- * signed-in browser may. A request past its time is dropped.
- */
 function drawWaiting(host, ctx) {
   let timer = null;
   let shown = "";
@@ -1194,10 +1071,8 @@ function drawWaiting(host, ctx) {
             !(w.expiresAt && Date.parse(w.expiresAt) <= now),
         );
         const refs = list.map((w) => w.ref).join(",");
-        // A new request shows up without a reload.
         timer = setTimeout(load, 5000);
         if (refs === shown && list.length) {
-          // The same requests: only their ages change; typed codes stay.
           list.forEach((w) => {
             const el = host.querySelector(
               `.set-waiting[data-ref="${CSS.escape(w.ref)}"] .set-note`,
@@ -1206,7 +1081,6 @@ function drawWaiting(host, ctx) {
           });
           return;
         }
-        // Typed codes survive a redraw (a request came or went).
         const typed = {};
         host.querySelectorAll("input[data-code-for]").forEach((i) => {
           typed[i.dataset.codeFor] = i.value;
@@ -1238,7 +1112,6 @@ function drawWaiting(host, ctx) {
           : `<output class="set-ro" id="set-waiting">${escHtml(L("set.ui.noWaiting", "No computers are waiting. A signed-out page on another computer shows a code; it appears here to approve."))}</output>`;
         const act = (btn, path, body) => {
           btn.disabled = true;
-          // Issue 698: the kit's dots on the button until the server answers.
           const release = window.denShell?.holdDots?.(btn) ?? (async () => {});
           ctx.shell
             .api("POST", path, body)
@@ -1282,7 +1155,6 @@ function drawWaiting(host, ctx) {
           );
           if (focused === ref) input.focus();
         });
-        // The first (newest, or a link's) request's field is ready to type.
         if (first && list.length && !focused) {
           host.querySelector("input[data-code-for]")?.focus();
           first = false;
@@ -1329,7 +1201,6 @@ function drawPair(host, ctx) {
       const out = host.querySelector("#set-pair-out");
       const go = () => {
         clearTimeout(timer);
-        // Issue 1054: Pair shows the kit's dots until the link comes.
         const release =
           window.denShell?.holdDots?.(host.querySelector("#set-pair-go")) ??
           (async () => {});
@@ -1370,12 +1241,6 @@ function drawPair(host, ctx) {
     });
 }
 
-/**
- * Issue 395: Start the edge (Apply, when it runs): what `edge up` runs, on
- * the server (POST /api/edge/up, a person's only), with the working pop-up
- * until it answers; then what it did: started, up to date (nothing
- * restarted), or recreated and why, and about how long it was unreachable.
- */
 function edgeUpText(o) {
   if (o?.kind === "started") return L("set.ui.edgeStarted", "Edge started");
   if (o?.kind === "current")
@@ -1402,7 +1267,6 @@ function drawEdgeUp(host, ctx) {
   host.appendChild(box);
   const btn = box.querySelector("#set-edge-up");
   const out = box.querySelector("#set-edge-up-out");
-  // Running already: the button applies the config to it.
   fetch("/api/edge", { cache: "no-store" })
     .then((r) => (r.ok ? r.json() : null))
     .then((b) => {
@@ -1430,10 +1294,6 @@ function drawEdgeUp(host, ctx) {
   });
 }
 
-/**
- * Issue 103: the web apps that may frame the embedded agent pane: one
- * origin a line, saved as a list (the server checks each, exactly).
- */
 export function skillPackEdits(pack, checked) {
   const on = new Set(checked);
   const dflt = pack.skills.filter((s) => s.byDefault).map((s) => s.name);
@@ -1541,14 +1401,7 @@ function drawOrigins(host, ctx, api) {
     });
 }
 
-/**
- * Issue 334: app keys, for a web app's own server: it relays its person's
- * messages to one agent (typed after the agent's turn) and reads that
- * agent's state. Make and Revoke are held writes: Den's Allow dialog asks
- * the person, and the new key is shown here once, after the Allow.
- */
 function drawAppKeys(host, ctx) {
-  // Under an invalid config the agents and the keys answer 422: ask nothing.
   if (ctx.shell?.configInvalid?.() === true) {
     host.innerHTML = "";
     return;
@@ -1666,7 +1519,6 @@ function drawAppKeys(host, ctx) {
       out.innerHTML = `<span class="set-note set-warn" role="alert">${escHtml(e.message)}</span>`;
     });
   });
-  // The shell's Allow says what ran; a new key is in it once (never again).
   window.addEventListener("den:approval-done", (ev) => {
     const d = ev.detail || {};
     if (!asked || d.id !== asked || !host.isConnected) return;
@@ -1689,15 +1541,6 @@ function drawAppKeys(host, ctx) {
   draw();
 }
 
-/**
- * Issue 621: the gate-only runner tokens (names and dates; never a token).
- * An agent asks for one with a held write the person allows; the person
- * revokes one here, and it answers 401 at once.
- */
-/**
- * Issue 1264: today's runs outside the gate, per agent (GET
- * /api/gate-slots outsideToday), most first.
- */
 function drawGateOutside(host, ctx) {
   host.innerHTML = `<div id="set-outside-list" style="flex-basis:100%" aria-live="polite"></div>`;
   const list = host.querySelector("#set-outside-list");
@@ -1792,14 +1635,6 @@ function drawRunnerTokens(host, ctx) {
   draw();
 }
 
-/**
- * Issue 625: the test boxes, browser slots on other machines. A person
- * adds one (its name, how Den reaches it, its slots, its hold file and
- * time scale, its window in this machine's time, its recheck time, on or
- * off), turns one on or off, and removes one. Saving a box of the same
- * name replaces it.
- * Never a key: ssh names a key file on this machine.
- */
 function drawGateBoxes(host, ctx) {
   const shell = ctx.shell;
   const field = (id, key, en, type, extra) =>
@@ -1910,7 +1745,6 @@ function drawGateBoxes(host, ctx) {
       const p = part.trim();
       if (!p) continue;
       const eq = p.indexOf("=");
-      // A pair without "=" goes to the server as is, which says what is wrong.
       if (eq < 1) map[p] = "";
       else map[p.slice(0, eq).trim()] = p.slice(eq + 1).trim();
     }
@@ -2017,7 +1851,6 @@ function drawGateBoxes(host, ctx) {
       time_scale: num("#set-box-scale"),
       min_free_mem_mb: num("#set-box-mem"),
       playwright_version: val("#set-box-pwv") || undefined,
-      // Issue 1017: "1.61=ws://…, 1.63=ws://…" → version → address.
       playwright_endpoints: pwPairs(val("#set-box-pws")),
       window: val("#set-box-window") || undefined,
       recheck_seconds: num("#set-box-recheck"),
@@ -2028,12 +1861,6 @@ function drawGateBoxes(host, ctx) {
   draw();
 }
 
-/**
- * Issue 642: the CI runner entries, one repo's jobs on one test box. A
- * person adds one (repo, box, labels, routing variable, at a time, heavy
- * or light, who answers for it) and removes one. Saving the same repo on
- * the same box replaces it. Settings only: nothing starts a runner yet.
- */
 function drawRunnerEntries(host, ctx) {
   const shell = ctx.shell;
   const field = (id, key, en, type, extra) =>
@@ -2175,7 +2002,6 @@ function drawRunnerEntries(host, ctx) {
   draw();
 }
 
-/** Issue 103: Settings › Embedding (user.yml embed.*, embed-settings.ts). */
 const EMBED_ROWS = [
   {
     id: "embed.app_keys",
@@ -2241,7 +2067,6 @@ const EMBED_ROWS = [
     write: (v, ctx) => ctx.post({ embed: { app_key_audit_window_seconds: v } }),
   },
   {
-    // Issue 459: app event feeds read at once, across every project.
     id: "embed.feed_max_streams",
     category: "embed",
     label: "App feeds read at once",
@@ -2395,7 +2220,6 @@ const ACCESS_ROWS = [
     read: () => null,
   },
   {
-    // Issue 819: how many new devices one address may ask for a minute.
     id: "access.pair_requests",
     category: "access",
     label: "New sign-in requests per address, a minute",
@@ -2416,7 +2240,6 @@ const ACCESS_ROWS = [
     write: (v, ctx) => ctx.post({ web_pairing: { requests_per_minute: v } }),
   },
   {
-    // Issue 819: wrong codes approving a device may take, per window.
     id: "access.approve_attempts",
     category: "access",
     label: "Wrong codes allowed when approving",
@@ -2449,7 +2272,6 @@ const ACCESS_ROWS = [
     write: (v, ctx) => ctx.post({ web_pairing: { approve_window_seconds: v } }),
   },
   {
-    // Issue 796: an agent's read-only view of these pages (MCP page_view).
     id: "access.agent_view",
     category: "access",
     label: "Agents may view pages, read-only",
@@ -2476,8 +2298,6 @@ const ACCESS_ROWS = [
     write: (v, ctx) => ctx.post({ web_agent_view: { minutes: v } }),
   },
   {
-    // Issue 1299: how long a sign-in waits while another process writes
-    // the sign-ins file, before it says "try again".
     id: "access.sessions_lock_wait",
     category: "access",
     label: "Sign-in waits for the sign-ins file, in ms",
@@ -2539,10 +2359,6 @@ const ACCESS_ROWS = [
   },
 ];
 
-/**
- * Issue 816: the row's list. `installs`: GET /api/web/test-installs's,
- * each {id, where, port}. `t(key, en, vars)` words it.
- */
 export function testInstallsHereHtml(installs, t = (_k, en) => en) {
   if (!installs || !installs.length)
     return `<output class="set-ro" id="set-test-installs" data-count="0">${escHtml(t("set.ui.testInstallsNone", "No test install on this computer is waiting for its test person."))}</output>`;
@@ -2559,11 +2375,6 @@ export function testInstallsHereHtml(installs, t = (_k, en) => en) {
   );
 }
 
-/**
- * Issue 816: Settings › Access › Test installs on this computer. Set up
- * test person asks for the held write test_person_setup; the shell's Allow
- * dialog takes it from there, and the list is read again when it's done.
- */
 function drawTestInstallsHere(host, ctx) {
   const load = () =>
     fetch("/api/web/test-installs", { cache: "no-store" })
@@ -2609,11 +2420,6 @@ function drawTestInstallsHere(host, ctx) {
   });
 }
 
-/**
- * Issue 810: Settings › Access › Test install. Read only: whether this is a
- * test install (set by hand in the distribution config) and whether its
- * test person is set up. Set up test person shows on a test install only.
- */
 function drawTestInstall(host, ctx) {
   const draw = (b) => {
     const lines = [
@@ -2661,13 +2467,6 @@ function drawTestInstall(host, ctx) {
     });
 }
 
-/**
- * Issue 163: Apply for Keep agents running after logout. The server says
- * when sudo needs the password (needsSudo, LK-0); only then the page asks
- * (askSudo), and applies again. Applied: Den re-installs its jobs and
- * restarts, and the page waits for it (waitBack). Resolves with
- * { state: applied | saved | refused | failed, mode? }.
- */
 export async function applyKeepRunning(on, { post, askSudo, waitBack }) {
   let r = await post({ on });
   if (r?.needsSudo) {
@@ -2680,16 +2479,7 @@ export async function applyKeepRunning(on, { post, askSudo, waitBack }) {
   return { state: "applied", mode: r.mode };
 }
 
-/**
- * Issue 163 (b): what the Settings row says about the agents' sign-in
- * token under the always-on service: none set (agents will not be able to
- * sign in after logout), the store's credential in the login keychain,
- * old, or when it was set. Never the token: the
- * server sends whether one is configured and when it was set.
- */
 export function keepTokenLine(s, t) {
-  // Issue 163 (dev.2 gate): per mode, as the CLI says it. No store comes
-  // first; not under the always-on service, nothing about logout.
   if (!s || !s.configured)
     return {
       state: "missing",
@@ -2698,11 +2488,8 @@ export function keepTokenLine(s, t) {
         : s && s.mode !== "token"
           ? t("keep.noTokenNotNeeded")
           : t("keep.noToken", { runtime: tokenRuntime(s, t) }),
-      // Issue 399: the line points at the Sign-in token field below.
       ...(s?.no_store || (s && s.mode !== "token") ? {} : { go: true }),
     };
-  // The store's own credential in the login keychain: the daemon may not
-  // reach it, so the token can't be read either.
   if (s.cred_keychain) return { state: "cred", text: t("keep.credKeychain") };
   if (s.old)
     return {
@@ -2720,33 +2507,20 @@ export function keepTokenLine(s, t) {
   return { state: "set", text: t("keep.tokenStore", { store: s.store || "" }) };
 }
 
-/**
- * A set date in the person's chosen zone and the page's language, the
- * kit's way (issue 668); the ISO date when it can't be read.
- */
 function localDay(iso) {
   return formatTime(iso, { style: "date" }) || String(iso ?? "").slice(0, 10);
 }
 
-/** An app key's used or revoked time, the kit's way (issue 668). */
 export function appKeyWhen(iso) {
   return iso ? formatTime(iso) : "";
 }
 
-/**
- * Issue 339: what an account's row says (never a token): no token, or
- * when it was set.
- */
 export function accountLine(a, t) {
   if (!a?.configured) return { state: "missing", text: t("acct.none") };
   if (!a.set_at) return { state: "set", text: t("acct.setUnknown") };
   return { state: "set", text: t("acct.set", { date: localDay(a.set_at) }) };
 }
 
-/**
- * Issue 339: an account's name, or "<vendor> account A" in the reader's
- * words (a vendor's own account, never a person: words.js, 2026-11-17).
- */
 export function accountName(a, t, vendor) {
   return (
     a.name ||
@@ -2754,10 +2528,6 @@ export function accountName(a, t, vendor) {
   );
 }
 
-/**
- * Issue 339: a vendor shows its rows once it has more than one account
- * (or isn't Claude Code, whose account one is today's single field).
- */
 function accountRows(v) {
   return v.runtime !== "den-claude" || v.accounts.length > 1;
 }
@@ -2795,12 +2565,6 @@ function renderAccountList(list, t) {
     .join("");
 }
 
-/**
- * Issue 339: Settings' sign-in accounts, per vendor: Add account, Set
- * sign-in token (the same hidden field as today, cleared before the
- * answer comes, never filled from the server) and Move up / down. Each
- * answer is the new list, drawn again.
- */
 function wireAccounts(host, ctx, t) {
   const box = host.querySelector("[data-acct-list]");
   if (!box) return;
@@ -2808,9 +2572,7 @@ function wireAccounts(host, ctx, t) {
   const draw = (list) => {
     ctx.data.agent_accounts = list;
     box.innerHTML = renderAccountList(list, t);
-    // Claude Code with more than one account: each has its own field.
     const claude = (list || []).find((v) => v.runtime === "den-claude");
-    // (Its inline display: flex would win over the hidden attribute.)
     if (legacyRow)
       legacyRow.style.display = claude && accountRows(claude) ? "none" : "flex";
   };
@@ -2875,17 +2637,10 @@ function wireAccounts(host, ctx, t) {
   });
 }
 
-/** Issue 399: the runtime that makes the token (the catalog's name). */
 function tokenRuntime(s, t) {
   return s?.runtime || t("keep.runtimeAny");
 }
 
-/**
- * Issue 399: the token line as HTML. A line that says where the token
- * comes from links the vendor's own sign-in docs ({docs}, the runtime
- * catalog's signIn.docs, never a URL of the page's own) and the Sign-in
- * token field below ({field}, which focuses it): no command to run.
- */
 export function keepTokenHtml(l, s, t) {
   const html = escR(l.text);
   if (!l.go) return html;
@@ -2897,15 +2652,8 @@ export function keepTokenHtml(l, s, t) {
   return html.replace("{docs}", docs).replace("{field}", field);
 }
 
-/** Issue 299: the only terminal step for the agents' sign-in token. */
 export const SETUP_TOKEN_CMD = "claude setup-token";
 
-/**
- * Issue 299: Settings' Sign-in token field. Save sends the pasted token once
- * (the working pop-up), clears the field before the answer comes, and
- * shows what the server says: set <date>, or why not. The token is never
- * put back in the page.
- */
 function wireTokenField(host, ctx, line, t) {
   const input = host.querySelector("[data-keep-token-input]");
   const save = host.querySelector("[data-keep-token-save]");
@@ -2913,8 +2661,6 @@ function wireTokenField(host, ctx, line, t) {
   host.querySelector("[data-keep-copy]").addEventListener("click", () => {
     void navigator.clipboard?.writeText(SETUP_TOKEN_CMD);
   });
-  // No secrets store: nothing can keep the token, so the field says so
-  // before any paste and Save stays off (the server answers 409 besides).
   const noStore = () => {
     note.textContent = t("keep.noStore");
     note.hidden = false;
@@ -2922,11 +2668,7 @@ function wireTokenField(host, ctx, line, t) {
     save.disabled = true;
   };
   if (ctx.data.agent_signin?.no_store) noStore();
-  // Issue 163: Clear removes it from the store, the way it was kept; the
-  // kit's confirm dialog first. A person's only (the server refuses an agent).
   const clear = host.querySelector("[data-keep-token-clear]");
-  // Issue 399: "paste it into Sign-in token below" goes to the field; with
-  // more than one Claude Code account (issue 339), the first one's.
   line.addEventListener("click", (e) => {
     const go = e.target?.closest?.("[data-keep-token-go]");
     if (!go) return;
@@ -3020,16 +2762,12 @@ function wireTokenField(host, ctx, line, t) {
   });
 }
 
-/** Issue 163: the switch, Apply, and what it means under the daemon. */
 function renderKeepRunning(host, ctx) {
   const t = (k, v) => ctx.shell.t(k, v);
   const on0 = ctx.data.keep_running_after_logout === true;
   const mode = ctx.data.service_mode;
-  // Set one way, running the other: Apply hasn't run (or didn't take).
   const pending = mode && (mode === "always") !== on0;
-  // Issue 163 (a): an existing login install, the Setting never set.
   const offer = ctx.data.keep_running_unset === true;
-  // Issue 163 (b): the agents' sign-in token, when it is on.
   const signLine = keepTokenLine(ctx.data.agent_signin, t);
   host.innerHTML =
     `<div data-keep style="display:grid;gap:8px">` +
@@ -3037,13 +2775,10 @@ function renderKeepRunning(host, ctx) {
     `<p class="set-note" data-keep-offer${offer ? "" : " hidden"}>${escR(t("keep.offer"))}</p>` +
     `<p class="set-note" data-keep-warn${on0 ? "" : " hidden"}>${escR(t("keep.warn"))}</p>` +
     `<p class="set-note" data-keep-token="${signLine.state}"${on0 ? "" : " hidden"}>${keepTokenHtml(signLine, ctx.data.agent_signin, t)}</p>` +
-    // Issue 299: the token is pasted here; the one terminal step is named, with
-    // a copy button. The field is never filled from the server.
     `<div data-keep-signin style="display:grid;gap:6px"${on0 ? "" : " hidden"}>` +
     `<p class="set-note" data-keep-setup style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">${escR(t("keep.setup"))} <code>${escR(SETUP_TOKEN_CMD)}</code> <button type="button" class="den-btn sm" data-keep-copy>${escR(t("keep.copy"))}</button></p>` +
     `<label class="set-note" data-keep-token-row style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">${escR(t("keep.tokenLabel"))} <input type="password" autocomplete="off" spellcheck="false" data-keep-token-input aria-label="${escR(t("keep.tokenLabel"))}"> <button type="button" class="den-btn sm" data-keep-token-save>${escR(t("keep.tokenSave"))}</button> <button type="button" class="den-btn sm" data-keep-token-clear${signLine.state === "missing" ? " hidden" : ""}>${escR(t("keep.tokenClear"))}</button></label>` +
     `<p class="set-note" data-keep-token-note hidden></p>` +
-    // Issue 339: the sign-in accounts, per vendor.
     `<div data-acct-list style="display:grid;gap:10px"></div>` +
     `</div>` +
     `<div><button type="button" class="den-btn sm" data-keep-apply>${escR(t("keep.apply"))}</button></div>` +
@@ -3072,7 +2807,6 @@ function renderKeepRunning(host, ctx) {
     say("");
     try {
       const r = await applyKeepRunning(on, {
-        // The kit's dots on Apply while the server answers (issue 1054).
         post: (body) =>
           ctx.shell.busyAction(
             "keep-running",
@@ -3091,7 +2825,6 @@ function renderKeepRunning(host, ctx) {
             },
           ),
         askSudo: async (need) => (await import("/topbar.js")).askSudo(need),
-        // Den restarts under its new jobs: wait for it, in place.
         waitBack: () => restartDen({ confirm: false, post: false }),
       });
       say(
@@ -3109,7 +2842,6 @@ function renderKeepRunning(host, ctx) {
   });
 }
 
-/** D64: Settings › Server's Restart Den button. */
 function drawRestart(host) {
   const label = window.denShell?.t?.("rd.setButton") ?? "Restart Den";
   host.innerHTML = `<button type="button" class="den-btn sm" id="set-restart-den">${escR(label)}</button>`;
@@ -3118,12 +2850,10 @@ function drawRestart(host) {
     .addEventListener("click", () => void restartDen({ from: "settings" }));
 }
 
-/** issue 267: the bell's kinds that come from Hub, shown in Settings › Hub. */
 const HUB_BELL_KINDS = new Set(["hub", "pick", "shared"]);
 
 export const DEN_SETTINGS = [
   {
-    // MODE-5: the web app's crash-loop guard (user.yml web.crash_loop_*).
     id: "server.crash_loop",
     category: "server",
     label: "Restart guard",
@@ -3177,8 +2907,6 @@ export const DEN_SETTINGS = [
     write: (v, ctx) => ctx.post({ crash_loop: { max_wait_seconds: v } }),
   },
   {
-    // Issue 403: a filed report's masked screenshot, kept on this install
-    // (user.yml reports.screenshot_keep_days). A person's only.
     id: "server.report_screenshot_days",
     category: "server",
     label: "Report screenshots, kept for",
@@ -3192,8 +2920,6 @@ export const DEN_SETTINGS = [
     write: (v, ctx) => ctx.post({ reports: { screenshot_keep_days: v } }),
   },
   {
-    // Issue 707: the server's warning lines on disk while it runs as a
-    // service (user.yml server_log.max_mb), rotated once. A person's only.
     id: "server.server_log_max",
     category: "server",
     label: "Warnings log, largest size",
@@ -3241,7 +2967,6 @@ export const DEN_SETTINGS = [
     write: (v, ctx) => ctx.post({ server_log: { event_loop_lag_ms: v } }),
   },
   {
-    // Issue 403: the largest report screenshot kept here (reports.*).
     id: "server.report_screenshot_max",
     category: "server",
     label: "Report screenshots, largest kept",
@@ -3255,7 +2980,6 @@ export const DEN_SETTINGS = [
     write: (v, ctx) => ctx.post({ reports: { screenshot_max_mb: v } }),
   },
   {
-    // Issue 403: the largest report screenshot sent to Hub.
     id: "server.report_screenshot_hub_max",
     category: "server",
     label: "Report screenshots, largest sent to Hub",
@@ -3269,7 +2993,6 @@ export const DEN_SETTINGS = [
     write: (v, ctx) => ctx.post({ reports: { hub_screenshot_max_mb: v } }),
   },
   {
-    // Issue 403: how long a report's screenshot waits for Hub.
     id: "server.report_screenshot_hub_wait",
     category: "server",
     label: "Report screenshots, wait for Hub",
@@ -3283,8 +3006,6 @@ export const DEN_SETTINGS = [
     write: (v, ctx) => ctx.post({ reports: { hub_timeout_seconds: v } }),
   },
   {
-    // Issue 415: Report says who can see a report: each destination's
-    // visibility on GitHub, kept and waited for (user.yml feedback.*).
     id: "server.report_visibility_cache",
     category: "server",
     label: "Report: repository visibility kept for",
@@ -3325,7 +3046,6 @@ export const DEN_SETTINGS = [
     write: (v, ctx) => ctx.post({ feedback: { visibility_retry_seconds: v } }),
   },
   {
-    // Issue 609: how long Den's process lookups wait (user.yml process_lookup.*).
     id: "server.lookup_first",
     category: "server",
     label: "Process lookup wait",
@@ -3365,7 +3085,6 @@ export const DEN_SETTINGS = [
     write: (v, ctx) => ctx.post({ menu_load: { timeout_ms: v } }),
   },
   {
-    // Issue 455: the address check's limits (user.yml web.address_check_*).
     id: "server.address_check_timeout",
     category: "server",
     label: "Address check wait",
@@ -3405,8 +3124,6 @@ export const DEN_SETTINGS = [
     write: (v, ctx) => ctx.post({ address_check: { cache_seconds: v } }),
   },
   {
-    // The sign-in lives on __DEN_TITLE__'s own address once it is proven:
-    // how many definite failures in a row move it back.
     id: "server.address_check_drop_after",
     category: "server",
     label: "Address failures before sign-in moves back",
@@ -3433,8 +3150,6 @@ export const DEN_SETTINGS = [
     write: (v, ctx) => ctx.post({ address_check: { unknown_keep_seconds: v } }),
   },
   {
-    // 0.4.48: on Linux, Den also listens on the Docker bridge for the edge
-    // (user.yml web.bridge_listen). A person's only.
     id: "server.bridge_listen",
     category: "server",
     label: "Docker bridge, for the edge",
@@ -3478,7 +3193,6 @@ export const DEN_SETTINGS = [
     write: (v, ctx) => ctx.post({ web_bridge: { probe_seconds: v } }),
   },
   {
-    // Issue 406: the owner's display name, for the account entry.
     id: "server.owner_name_timeout",
     category: "server",
     label: "GitHub name check at start, in seconds",
@@ -3499,7 +3213,6 @@ export const DEN_SETTINGS = [
     write: (v, ctx) =>
       ctx.post({ web_github: { owner_name_timeout_seconds: v } }),
   },
-  // The shared GitHub watcher (MCP github_watch): its pace and API budget.
   {
     id: "server.github_watch_interval",
     category: "server",
@@ -3574,8 +3287,6 @@ export const DEN_SETTINGS = [
     write: (v, ctx) => ctx.post({ github: { watches_max: v } }),
   },
   {
-    // Issue 1166: a watch with no progress this long ends (user.yml
-    // github.watch_stale_minutes). A person's only.
     id: "server.github_watch_stale",
     category: "server",
     label: "GitHub watch: minutes with no progress",
@@ -3589,8 +3300,6 @@ export const DEN_SETTINGS = [
     write: (v, ctx) => ctx.post({ github: { watch_stale_minutes: v } }),
   },
   {
-    // Issue 1194: any watch open this long ends (user.yml
-    // github.watch_max_open_hours). A person's only.
     id: "server.github_watch_max_open",
     category: "server",
     label: "GitHub watch: most hours open",
@@ -3604,8 +3313,6 @@ export const DEN_SETTINGS = [
     write: (v, ctx) => ctx.post({ github: { watch_max_open_hours: v } }),
   },
   {
-    // Issue 1214: how often a finished run is looked at for a re-run
-    // (user.yml github.rerun_look_minutes). A person's only.
     id: "server.github_rerun_look",
     category: "server",
     label: "GitHub watch: minutes between re-run looks",
@@ -3619,8 +3326,6 @@ export const DEN_SETTINGS = [
     write: (v, ctx) => ctx.post({ github: { rerun_look_minutes: v } }),
   },
   {
-    // den#143: how long `web up` waits for the server (user.yml
-    // web.ready_probe_seconds, web.start_wait_seconds). A person's only.
     id: "server.ready_probe",
     category: "server",
     label: "Readiness check, in seconds",
@@ -3681,8 +3386,6 @@ export const DEN_SETTINGS = [
     write: (v, ctx) => ctx.post({ web_ready: { tools_probe_seconds: v } }),
   },
   {
-    // Issue 144: the machine's gate slots (gates/store.ts settings.json),
-    // shared by every install here. A person's only.
     id: "server.gate_cpu",
     category: "server",
     label: "Unit test runs at once, on this machine",
@@ -3696,7 +3399,6 @@ export const DEN_SETTINGS = [
     write: (v, ctx) => ctx.post({ gate_slots: { cpu_slots: v } }),
   },
   {
-    // Issue 751: cpu runs beside a browser run on this machine.
     id: "server.gate_cpu_beside",
     category: "server",
     label: "Unit test runs beside a browser test run",
@@ -3711,7 +3413,6 @@ export const DEN_SETTINGS = [
       ctx.post({ gate_slots: { cpu_slots_beside_browser: v } }),
   },
   {
-    // Issue 751 follow-up: cpu runs beside a release browser run (0).
     id: "server.gate_cpu_beside_release",
     category: "server",
     label: "Unit test runs beside a release browser test run",
@@ -3736,7 +3437,6 @@ export const DEN_SETTINGS = [
       ctx.post({ gate_slots: { cpu_slots_beside_release_browser: v } }),
   },
   {
-    // Issue 1048: new cpu runs wait while the load is over this × cores.
     id: "server.gate_load_hold_per_core",
     category: "server",
     label: "Hold new unit test runs over this load per core",
@@ -3759,7 +3459,6 @@ export const DEN_SETTINGS = [
     write: (v, ctx) => ctx.post({ gate_slots: { load_hold_per_core: v } }),
   },
   {
-    // Issue 1274: new runs here wait while free memory is under this.
     id: "server.gate_memory_free_min_percent",
     category: "server",
     label: "Hold new runs here under this much free memory (%)",
@@ -3773,7 +3472,6 @@ export const DEN_SETTINGS = [
     write: (v, ctx) => ctx.post({ gate_slots: { memory_free_min_percent: v } }),
   },
   {
-    // Issue 1274: new runs here wait while swap in use is over this.
     id: "server.gate_swap_hold_gb",
     category: "server",
     label: "Hold new runs here over this much swap in use (GB)",
@@ -3787,7 +3485,6 @@ export const DEN_SETTINGS = [
     write: (v, ctx) => ctx.post({ gate_slots: { swap_hold_gb: v } }),
   },
   {
-    // Issue 1349: a failed memory reading's last good value stands this long.
     id: "server.gate_memory_reading_keep_seconds",
     category: "server",
     label: "If a memory reading fails, keep the last one for (seconds)",
@@ -3802,7 +3499,6 @@ export const DEN_SETTINGS = [
       ctx.post({ gate_slots: { memory_reading_keep_seconds: v } }),
   },
   {
-    // Issue 1274: doctor warns over this share of RAM promised to VMs.
     id: "server.gate_vm_memory_share",
     category: "server",
     label: "Warn when VMs promise more than this share of memory",
@@ -3816,7 +3512,6 @@ export const DEN_SETTINGS = [
     write: (v, ctx) => ctx.post({ gate_slots: { vm_memory_share: v } }),
   },
   {
-    // Issue 1009: cpu runs wait at this load under a release browser run.
     id: "server.gate_cpu_hold_load",
     category: "server",
     label:
@@ -3840,7 +3535,6 @@ export const DEN_SETTINGS = [
     write: (v, ctx) => ctx.post({ gate_slots: { cpu_hold_load: v } }),
   },
   {
-    // Issue 1132: the start ceiling, its wait limit, and leftovers' grace.
     id: "server.gate_max_start_load",
     category: "server",
     label: "Machine load at which no test run starts",
@@ -3854,7 +3548,6 @@ export const DEN_SETTINGS = [
     write: (v, ctx) => ctx.post({ gate_slots: { max_start_load: v } }),
   },
   {
-    // Issue 1132: the start ceiling, its wait limit, and leftovers' grace.
     id: "server.gate_max_start_wait_minutes",
     category: "server",
     label: "Minutes a run waits for the load",
@@ -3868,7 +3561,6 @@ export const DEN_SETTINGS = [
     write: (v, ctx) => ctx.post({ gate_slots: { max_start_wait_minutes: v } }),
   },
   {
-    // Issue 1132: the start ceiling, its wait limit, and leftovers' grace.
     id: "server.gate_reap_grace_seconds",
     category: "server",
     label: "Seconds before leftovers are killed",
@@ -3890,7 +3582,6 @@ export const DEN_SETTINGS = [
     write: (v, ctx) => ctx.post({ gate_slots: { reap_grace_seconds: v } }),
   },
   {
-    // Browser runs that may hold this machine at once (each in a container).
     id: "server.gate_local_browser",
     category: "server",
     label: "Browser runs at once on this machine",
@@ -3917,7 +3608,6 @@ export const DEN_SETTINGS = [
     write: (v, ctx) => ctx.post({ gate_slots: { overrun_margin_minutes: v } }),
   },
   {
-    // Issue 993: a slot past this many times its estimate: the bell.
     id: "server.gate_overrun_bell",
     category: "server",
     label: "Test slot in the bell past this many times its estimate",
@@ -3931,7 +3621,6 @@ export const DEN_SETTINGS = [
     write: (v, ctx) => ctx.post({ gate_slots: { overrun_bell_multiple: v } }),
   },
   {
-    // Issue 621: a CI runner (a job in a VM) holds its slot by lease.
     id: "server.gate_remote_renew",
     category: "server",
     label: "CI runner renews its gate slot every, in seconds",
@@ -3984,8 +3673,6 @@ export const DEN_SETTINGS = [
     write: (v, ctx) => ctx.post({ gate_slots: { remote_max_asks: v } }),
   },
   {
-    // Issue 715: release runs a person waits on (`gate run --priority
-    // release --reason <why>`) go to the front of their kind's queue.
     id: "server.gate_priority_max",
     category: "server",
     label: "Release priority runs at a time, per kind",
@@ -3996,8 +3683,6 @@ export const DEN_SETTINGS = [
     keys: ["gate_slots.priority_max"],
     control: { type: "number", min: 0, max: 16, step: 1 },
     read: (ctx) => ctx.data.gate_slots?.priorityMax ?? 1,
-    // Issue 963: 0 turns release priority off for the whole machine: it
-    // asks first, saying what it does. Cancelled, nothing changes.
     write: async (v, ctx) => {
       if (Number(v) === 0 && (ctx.data.gate_slots?.priorityMax ?? 1) !== 0) {
         const t = (k, x) => ctx.shell.t(k, x);
@@ -4057,7 +3742,6 @@ export const DEN_SETTINGS = [
     write: (v, ctx) => ctx.post({ gate_slots: { priority_agents: v ? 1 : 0 } }),
   },
   {
-    // Issue 739: a CI runner's ask over HTTP may carry release priority.
     id: "server.gate_priority_runners",
     category: "server",
     label: "CI runners may ask for release priority",
@@ -4072,7 +3756,6 @@ export const DEN_SETTINGS = [
       ctx.post({ gate_slots: { priority_runners: v ? 1 : 0 } }),
   },
   {
-    // A browser run on a macOS host declares a container browser.
     id: "server.gate_browser_container",
     category: "server",
     label: "Browser runs need a container",
@@ -4091,7 +3774,6 @@ export const DEN_SETTINGS = [
     keys: ["gate_slots.browser_requires_container"],
     control: { type: "toggle" },
     read: (ctx) => ctx.data.gate_slots?.browserRequiresContainer === true,
-    // On keeps the strict level (2, set with gate settings) if it was set.
     write: (v, ctx) =>
       ctx.post({
         gate_slots: {
@@ -4104,7 +3786,6 @@ export const DEN_SETTINGS = [
       }),
   },
   {
-    // Issue 714: an agent's gate slot held over MCP.
     id: "server.gate_claim",
     category: "server",
     label: "An agent's gate slot: minutes to claim it",
@@ -4118,7 +3799,6 @@ export const DEN_SETTINGS = [
     write: (v, ctx) => ctx.post({ gate_slots: { claim_minutes: v } }),
   },
   {
-    // Issue 714: an agent's gate slot held over MCP.
     id: "server.gate_mcp_renew",
     category: "server",
     label: "An agent's gate slot: renew it every, in minutes",
@@ -4132,7 +3812,6 @@ export const DEN_SETTINGS = [
     write: (v, ctx) => ctx.post({ gate_slots: { mcp_renew_minutes: v } }),
   },
   {
-    // Issue 714: an agent's gate slot held over MCP.
     id: "server.gate_mcp_lapse",
     category: "server",
     label: "An agent's gate slot lapses unrenewed after, in minutes",
@@ -4146,7 +3825,6 @@ export const DEN_SETTINGS = [
     write: (v, ctx) => ctx.post({ gate_slots: { mcp_lapse_minutes: v } }),
   },
   {
-    // Issue 714: an agent's gate slot held over MCP.
     id: "server.gate_mcp_grace",
     category: "server",
     label: "An agent's gate slot: grace past its estimate, in minutes",
@@ -4160,7 +3838,6 @@ export const DEN_SETTINGS = [
     write: (v, ctx) => ctx.post({ gate_slots: { mcp_grace_minutes: v } }),
   },
   {
-    // Issue 867: a waiting run ended by a restart keeps its place a while.
     id: "server.gate_waiter_return",
     category: "server",
     label:
@@ -4175,7 +3852,6 @@ export const DEN_SETTINGS = [
     write: (v, ctx) => ctx.post({ gate_slots: { waiter_return_minutes: v } }),
   },
   {
-    // Issue 803: priority classes per project; empty is first-come.
     id: "server.gate_class_order",
     category: "server",
     label: "Gate classes, highest first",
@@ -4222,8 +3898,6 @@ export const DEN_SETTINGS = [
       }),
   },
   {
-    // Issue 621: the gate-only runner tokens; an agent asks for one (a
-    // held write the person allows), and the person revokes one here.
     id: "server.gate_runners",
     category: "server",
     label: "CI runner tokens",
@@ -4235,7 +3909,6 @@ export const DEN_SETTINGS = [
     read: () => null,
   },
   {
-    // Issue 625: test boxes, a browser slot source each.
     id: "server.gate_boxes",
     category: "server",
     label: "Test boxes",
@@ -4257,7 +3930,6 @@ export const DEN_SETTINGS = [
     read: () => null,
   },
   {
-    // Issue 642: a repo's CI jobs on a test box (settings only, slice 1).
     id: "server.gate_runner_entries",
     category: "server",
     label: "CI runner entries",
@@ -4296,7 +3968,6 @@ export const DEN_SETTINGS = [
     write: (v, ctx) => ctx.post({ gate_slots: { box_recheck_seconds: v } }),
   },
   {
-    // Issue 1033: a browser run with no --box takes a test box by default.
     id: "server.gate_box_default",
     category: "server",
     label: "Browser runs go to",
@@ -4339,8 +4010,6 @@ export const DEN_SETTINGS = [
       }),
   },
   {
-    // Issue 1264: Den's agent hook sends an agent's heavy runs through
-    // the gate; off, they run as written and are counted.
     id: "server.gate_route_agents",
     category: "server",
     label: "Agents' heavy runs go through the gate",
@@ -4354,7 +4023,6 @@ export const DEN_SETTINGS = [
     write: (v, ctx) => ctx.post({ gate_slots: { route_agents: v ? 1 : 0 } }),
   },
   {
-    // Issue 1264: the programs the hook routes.
     id: "server.gate_route_commands",
     category: "server",
     label: "Programs sent through the gate",
@@ -4384,7 +4052,6 @@ export const DEN_SETTINGS = [
     write: (v, ctx) => ctx.post({ gate_slots: { throwaway_sweep: v ? 1 : 0 } }),
   },
   {
-    // Issue 1264: today's runs outside the gate, per agent.
     id: "server.gate_outside",
     category: "server",
     label: "Runs outside the gate today",
@@ -4396,8 +4063,6 @@ export const DEN_SETTINGS = [
     read: () => null,
   },
   {
-    // SRV-P6 (0.4.48): how this install takes a new version
-    // (user.yml server_agent.self_update). A person's only.
     id: "server.self_update",
     category: "server",
     label: "New versions",
@@ -4414,8 +4079,6 @@ export const DEN_SETTINGS = [
     write: (v, ctx) => ctx.post({ server_agent_self_update: v }),
   },
   {
-    // SRV-P6: where that choice came from, and the checks' last and next
-    // pass (the running Den writes them; doctor says the same).
     id: "server.update_check",
     category: "server",
     label: "Update checks",
@@ -4427,8 +4090,6 @@ export const DEN_SETTINGS = [
     read: (ctx) => updateCheckText(ctx.data),
   },
   {
-    // MODE-5 (0.4.46): this install's address (web.url, D80) as a page
-    // control: Check and save asks the address to answer first.
     id: "server.address",
     category: "server",
     label: "__DEN_TITLE__'s address",
@@ -4440,7 +4101,6 @@ export const DEN_SETTINGS = [
     read: () => null,
   },
   {
-    // Issue 532: the terminal limits (user.yml sessions.*, over den.yml).
     id: "server.sessions_max",
     category: "server",
     label: "Terminals at once",
@@ -4583,7 +4243,6 @@ export const DEN_SETTINGS = [
     control: { type: "custom", render: drawRestart },
     read: () => null,
   },
-  // ── Appearance ─────────────────────────────────────────────────────────
   {
     id: "appearance.mode",
     category: "appearance",
@@ -4634,9 +4293,6 @@ export const DEN_SETTINGS = [
     read: (ctx) => ctx.appearance.prefsTheme || "",
     write: (v, ctx) => ctx.setAppearance({ theme: v || null }),
   },
-  // The UI's language (R19, R21; 0.3.0-dev.39): a user pref, `language`
-  // in user.yml. Each is named in itself. A change reloads the page, which
-  // the server then serves with that language's catalog.
   {
     id: "language",
     category: "appearance",
@@ -4666,9 +4322,6 @@ export const DEN_SETTINGS = [
     read: (ctx) => ctx.data.language ?? ctx.shell?.lang?.() ?? "en",
     write: (v, ctx) => ctx.shell.setLanguage(v),
   },
-  // issue 206: the time zone date-times are shown in, a pref like
-  // `language` (user.yml time_zone). Unset is the browser's own zone. A
-  // change redraws every date-time on the page in place, no reload.
   {
     id: "time_zone",
     category: "appearance",
@@ -4726,7 +4379,6 @@ export const DEN_SETTINGS = [
     },
   },
 
-  // ── Editor & terminal ──────────────────────────────────────────────────
   {
     id: "editor",
     category: "editor",
@@ -4833,7 +4485,6 @@ export const DEN_SETTINGS = [
     write: (v, ctx) => ctx.post({ terminal: v || null }),
   },
 
-  // ── Navigation ─────────────────────────────────────────────────────────
   {
     id: "shell.pages",
     category: "navigation",
@@ -4842,8 +4493,6 @@ export const DEN_SETTINGS = [
     keywords: ["rail", "sidebar", "hide", "order", "reorder", "pages", "menu"],
     scope: "user",
     control: { type: "navlist" },
-    // Issue 1444: the rail's folded sections are the rail's layout too;
-    // they are set from the rail's own section headers.
     keys: ["shell.hidden", "shell.order", "shell.folded"],
     read: (ctx) => {
       const s = ctx.shell.getState();
@@ -4852,7 +4501,6 @@ export const DEN_SETTINGS = [
     write: (v, ctx) => ctx.shell.setNavPrefs(v),
   },
   {
-    // 0.4.45: this person's project order (Manage projects); never Hub's.
     id: "shell.projectOrder",
     category: "navigation",
     label: "Project order",
@@ -4863,7 +4511,6 @@ export const DEN_SETTINGS = [
     control: { type: "custom", render: renderProjectOrder },
     keys: ["shell.projectOrder"],
     read: (ctx) => ctx.data?.shell?.projectOrder ?? [],
-    // null is A to Z (Reset).
     write: (v, ctx) =>
       ctx.post({ shell: { projectOrder: v && v.length ? v : null } }),
   },
@@ -4907,7 +4554,6 @@ export const DEN_SETTINGS = [
     write: (v, ctx) => ctx.shell.setDock(v),
   },
 
-  // ── Graph ──────────────────────────────────────────────────────────────
   graphRow(
     "workspaces",
     "Project list",
@@ -4976,16 +4622,12 @@ export const DEN_SETTINGS = [
     { type: "number", min: 360, max: 760, step: 10, unit: "px" },
   ),
 
-  // ── Workspace ──────────────────────────────────────────────────────────
   {
-    // 0.4.45 project names v5: Hub's name when linked, else its own.
     id: "workspace.name",
     category: "workspace",
     label: "Name",
     description:
       "The name Den shows for this project in the header, lists and pages. Linked to a Hub project, it is Hub's name. The slug never changes.",
-    // Mock v6: one help line on screen, the state's own (the control
-    // draws it); this one is for search and screen readers.
     helpInControl: true,
     keywords: ["name", "rename", "project", "hub", "slug", "title"],
     scope: "workspace",
@@ -4993,8 +4635,6 @@ export const DEN_SETTINGS = [
     read: () => null,
   },
   {
-    // Issue 168: the project's colour, the person's own (Manage projects
-    // has the same control on its dot).
     id: "workspace.colour",
     category: "workspace",
     label: "Colour",
@@ -5005,8 +4645,6 @@ export const DEN_SETTINGS = [
     control: { type: "custom", render: renderProjectColour },
     keys: ["shell.projectColours"],
     read: () => null,
-    // The control saves through the choice (project-colour-picker.js);
-    // a write sets this project's colour, "" or null for Automatic.
     write: (v, ctx) =>
       ctx.post({
         shell: { projectColours: { [ctx.workspace]: v || null } },
@@ -5026,7 +4664,6 @@ export const DEN_SETTINGS = [
   },
 
   {
-    // H5: the Hub project this project's agents file their Hub work in.
     id: "workspace.hub",
     category: "workspace",
     label: "Hub project",
@@ -5039,7 +4676,6 @@ export const DEN_SETTINGS = [
   },
 
   {
-    // Issue 158: the Hub delivery loop for this project, over the install.
     id: "workspace.hub_delivery_loop",
     category: "workspace",
     label: "Hub delivery loop: this project",
@@ -5071,7 +4707,6 @@ export const DEN_SETTINGS = [
       }),
   },
   {
-    // Issue 158: the project's own text after Den's copy of the loop.
     id: "workspace.hub_delivery_loop_extra",
     category: "workspace",
     label: "Added to the Hub delivery loop",
@@ -5079,7 +4714,6 @@ export const DEN_SETTINGS = [
       "This project's own text, added after Den's copy of the loop in its agents' instructions. Den's copy can't be edited. Empty adds nothing.",
     keywords: ["hub", "delivery", "loop", "add", "project", "instructions"],
     scope: "workspace",
-    // The server's limit (HUB_LOOP_EXTRA_MAX), so a long paste stops here.
     control: { type: "text", maxLength: 2000 },
     read: (ctx) => ctx.wsSettings?.hub_delivery_loop_extra ?? "",
     write: (v, ctx) =>
@@ -5104,9 +4738,6 @@ export const DEN_SETTINGS = [
       }),
   },
   {
-    // Issue 225: the project's mode, and each agent's actual mode with
-    // where it comes from; agents with their own setting can follow it.
-    // Issue 268: named as the override of the Den-wide default.
     id: "workspace.agents_mode",
     category: "workspace",
     label: "Agents' mode: this project (overrides the Den-wide default)",
@@ -5128,8 +4759,6 @@ export const DEN_SETTINGS = [
   },
 
   {
-    // Issue 160: this project's approval policy (workspaces.yml
-    // <project>.approvals), over the install's. A person's only.
     id: "workspace.approvals_policy",
     category: "workspace",
     label: "Agents' writes here",
@@ -5176,9 +4805,6 @@ export const DEN_SETTINGS = [
       }),
   },
   {
-    // Issue 335: the project's extra HTTP MCP servers, names and
-    // addresses only. An agent adds one with a held write; the person
-    // Allows it.
     id: "workspace.mcp_servers",
     category: "workspace",
     label: "Agents' extra MCP servers: this project",
@@ -5190,9 +4816,6 @@ export const DEN_SETTINGS = [
     read: () => null,
   },
   {
-    // Issue 459: the project's app event feeds (agents.event_feeds in
-    // workspaces.yml), each with its state. Names, agents and addresses
-    // only: a bearer is read from the install's secrets store and never shown.
     id: "workspace.event_feeds",
     category: "workspace",
     label: "App event feeds: this project",
@@ -5204,10 +4827,7 @@ export const DEN_SETTINGS = [
     read: () => null,
   },
 
-  // ── Agents ─────────────────────────────────────────────────────────────
   {
-    // Issue 160: the install's approval policy (user.yml approvals). A
-    // person's only: an agent asks with approval_policy.
     id: "agents.approvals_policy",
     category: "agents",
     label: "Agent writes",
@@ -5225,7 +4845,6 @@ export const DEN_SETTINGS = [
     write: (v, ctx) => ctx.post({ approvals_policy: v }),
   },
   {
-    // Issue 1371 Part 2: an agent's setting_change for limits settings.
     id: "agents.settings_limits",
     category: "agents",
     label: "Agents changing settings: Limits and performance",
@@ -5250,7 +4869,6 @@ export const DEN_SETTINGS = [
     write: (v, ctx) => ctx.post({ approvals_settings: { limits: v } }),
   },
   {
-    // Issue 1371 Part 2: an agent's setting_change for look settings.
     id: "agents.settings_look",
     category: "agents",
     label: "Agents changing settings: Look and layout",
@@ -5275,7 +4893,6 @@ export const DEN_SETTINGS = [
     write: (v, ctx) => ctx.post({ approvals_settings: { look: v } }),
   },
   {
-    // Issue 1371 Part 2: an agent's setting_change for integrations settings.
     id: "agents.settings_integrations",
     category: "agents",
     label: "Agents changing settings: Integrations",
@@ -5300,7 +4917,6 @@ export const DEN_SETTINGS = [
     write: (v, ctx) => ctx.post({ approvals_settings: { integrations: v } }),
   },
   {
-    // Issue 1371 Part 2: an agent's setting_change for network settings.
     id: "agents.settings_network",
     category: "agents",
     label: "Agents changing settings: Network and access",
@@ -5325,7 +4941,6 @@ export const DEN_SETTINGS = [
     write: (v, ctx) => ctx.post({ approvals_settings: { network: v } }),
   },
   {
-    // Issue 1371 Part 2: an agent's setting_change for agent_powers settings.
     id: "agents.settings_agent_powers",
     category: "agents",
     label: "Agents changing settings: Agent powers",
@@ -5377,8 +4992,6 @@ export const DEN_SETTINGS = [
       ctx.post({ approvals_critical: String(v ?? "").trim() || null }),
   },
   {
-    // Issue 742: how long an agent's request waits for your Allow
-    // (user.yml held_writes.wait_minutes). A person's only.
     id: "agents.held_wait",
     category: "agents",
     label: "Requests wait for your Allow",
@@ -5400,8 +5013,6 @@ export const DEN_SETTINGS = [
     write: (v, ctx) => ctx.post({ held_writes: { wait_minutes: v } }),
   },
   {
-    // Issue 1391: personal (one person's own machine, the default) or
-    // strict (team and enterprise installs). A person's only.
     id: "server.install_mode",
     category: "server",
     label: "This install is",
@@ -5418,7 +5029,6 @@ export const DEN_SETTINGS = [
     write: (v, ctx) => ctx.post({ install_mode: v }),
   },
   {
-    // Issue 1225: 0.4.46's services.restore_on_boot, now in Settings.
     id: "server.restore_services",
     category: "server",
     label: "Bring back services after a restart",
@@ -5432,7 +5042,6 @@ export const DEN_SETTINGS = [
     write: (v, ctx) => ctx.post({ restore_services_on_boot: !!v }),
   },
   {
-    // Issue 1129: the restart queue (user.yml agents.resume.*).
     id: "agents.resume_batch",
     category: "agents",
     label: "Agents restarted at a time",
@@ -5485,8 +5094,6 @@ export const DEN_SETTINGS = [
     write: (v, ctx) => ctx.post({ agents_resume: { max_wait_seconds: v } }),
   },
   {
-    // Issue 1022: how often a visible page checks health (user.yml
-    // health_poll.visible_seconds).
     id: "server.health_poll",
     category: "server",
     label: "Health checks while you look",
@@ -5500,8 +5107,6 @@ export const DEN_SETTINGS = [
     write: (v, ctx) => ctx.post({ health_poll: { visible_seconds: v } }),
   },
   {
-    // Issue 1022: how often a hidden page checks health; the server keeps
-    // its answer this long (user.yml health_poll.hidden_seconds).
     id: "server.health_poll_hidden",
     category: "server",
     label: "Health checks in a hidden tab",
@@ -5536,8 +5141,6 @@ export const DEN_SETTINGS = [
     write: (v, ctx) => ctx.post({ git_reads: { at_once: v } }),
   },
   {
-    // issue_write: which persona roles write GitHub issues in their
-    // project's repos (user.yml agents.issue_writes). A person's only.
     id: "agents.issue_writes",
     category: "agents",
     label: "Who writes GitHub issues",
@@ -5587,7 +5190,6 @@ export const DEN_SETTINGS = [
     read: (ctx) => ctx.data.agent_issue_writes?.per_hour ?? 60,
     write: (v, ctx) => ctx.post({ agent_issue_writes: { per_hour: v } }),
   },
-  // Issue 1127: how old a repo's visibility may be for the words check.
   {
     id: "agents.issue_writes_visibility_minutes",
     category: "agents",
@@ -5631,9 +5233,6 @@ export const DEN_SETTINGS = [
     write: (v, ctx) => ctx.post({ agent_issue_writes: { public: !!v } }),
   },
   {
-    // 0.4.46 MODE-UI: one mode for every agent, set once. Issue 268:
-    // named as the Den-wide default, with what is in effect and the
-    // projects that override it.
     id: "agents.default_mode",
     category: "agents",
     label: "Agents' mode: Den-wide default",
@@ -5658,7 +5257,6 @@ export const DEN_SETTINGS = [
       ctx.post({ agents_default_mode: v === "persona" ? null : v }),
   },
   {
-    // MODE-5: how a terminal pane reconnects on its own (user.yml panes.*).
     id: "agents.pane_reconnect",
     category: "agents",
     label: "Terminal reconnect tries",
@@ -5698,8 +5296,6 @@ export const DEN_SETTINGS = [
     write: (v, ctx) => ctx.post({ panes_reconnect: { max_seconds: v } }),
   },
   {
-    // Issue 1373: how many agents run at once (user.yml agents.max_concurrent,
-    // over the distribution's den.yml).
     id: "agents.max_concurrent",
     category: "agents",
     label: "Agents at once",
@@ -5810,7 +5406,6 @@ export const DEN_SETTINGS = [
     write: (v, ctx) => ctx.post({ skill_packs: v }),
   },
   {
-    // den#156: the Agents list's waits (user.yml agents_list.*).
     id: "agents.list_host_wait",
     category: "agents",
     label: "Terminal host wait",
@@ -5824,7 +5419,6 @@ export const DEN_SETTINGS = [
     write: (v, ctx) => ctx.post({ agents_list: { host_timeout_seconds: v } }),
   },
   {
-    // Issue 456: how long Den waits for your shell's PATH (-lc and -ilc).
     id: "agents.shell_path_wait",
     category: "agents",
     label: "Shell PATH wait",
@@ -5838,7 +5432,6 @@ export const DEN_SETTINGS = [
     write: (v, ctx) => ctx.post({ agents_shell: { path_timeout_seconds: v } }),
   },
   {
-    // Issue 1311: messages held on a person's unsent draft; the bell after this.
     id: "agents.draft_hold_max",
     category: "agents",
     label: "Draft hold before the bell",
@@ -5874,7 +5467,6 @@ export const DEN_SETTINGS = [
       ctx.post({ agents_list: { refresh_timeout_seconds: v } }),
   },
   {
-    // Issue 609: how agents' hooks wait for Den, and retry (agent_hooks.*).
     id: "agents.hook_wait",
     category: "agents",
     label: "Agent hook wait",
@@ -5914,7 +5506,6 @@ export const DEN_SETTINGS = [
     write: (v, ctx) => ctx.post({ agent_hooks: { backoff_seconds: v } }),
   },
   {
-    // Issue 278: agents stuck compacting; instruction size (agent_context.*).
     id: "agents.compaction_loop",
     category: "agents",
     label: "Compacting repeatedly: compactions",
@@ -6104,7 +5695,6 @@ export const DEN_SETTINGS = [
   },
 
   {
-    // Issue 158: the Hub delivery loop, built into every Den.
     id: "agents.hub_delivery_loop",
     category: "hub",
     label: "Hub delivery loop",
@@ -6119,7 +5709,6 @@ export const DEN_SETTINGS = [
       ctx.post({ hub_delivery_loop: v === true ? null : false }),
   },
   {
-    // Issue 750: groups from Hub on the agents page (user.yml hub.groups).
     id: "agents.hub_groups",
     category: "hub",
     label: "Groups from Hub",
@@ -6138,7 +5727,6 @@ export const DEN_SETTINGS = [
       ctx.post({ hub_groups: { mode: v === "auto" ? null : v } }),
   },
   {
-    // Issue 750: how long Den keeps Hub's groups in memory.
     id: "agents.hub_groups_cache",
     category: "hub",
     label: "Groups kept for",
@@ -6155,7 +5743,6 @@ export const DEN_SETTINGS = [
   {
     id: "agents.hub_link_all",
     category: "hub",
-    // Issue 167 (mock v6 B): the anchor stays; the row is Unclear matches.
     label: "Unclear matches",
     description:
       "Linking ties a project to its Hub project, so its agents file docs, mocks and comments there. Den lists a project here only when it can't tell which Hub project fits. Pick one and press Link. Until then, nothing is filed for that project.",
@@ -6199,9 +5786,6 @@ export const DEN_SETTINGS = [
   },
 
   {
-    // Issue 163: on by default for a new install (0.4.63); an existing one
-    // is offered it. Apply re-installs Den's launchd jobs: on, as
-    // LaunchDaemons (mode always) that outlive a logout.
     id: "agents.keep_running",
     category: "agents",
     label: "Keep agents running after logout",
@@ -6220,7 +5804,6 @@ export const DEN_SETTINGS = [
     read: () => null,
   },
 
-  // ── Command line ───────────────────────────────────────────────────────
   {
     id: "cli.local_dev",
     category: "cli",
@@ -6232,7 +5815,6 @@ export const DEN_SETTINGS = [
     keys: ["local_dev"],
     control: { type: "toggle" },
     read: (ctx) => ctx.data.local_dev !== false,
-    // On is the default: it is stored only when off.
     write: (v, ctx) => ctx.post({ local_dev: v ? null : false }),
   },
   {
@@ -6276,12 +5858,6 @@ export const DEN_SETTINGS = [
         : L("set.ui.portUnset", "Not set: the distribution's applies"),
   },
   {
-    // SEC-1b: whether this browser is signed in, and Sign out. Issue 393:
-    // signed out, a Sign in button opens Den's own sign-in page (GitHub,
-    // or a code another device approves). `again=1` shows that page even
-    // on loopback, where nothing asks (D67's approvals banner does the
-    // same); after it, back here. `web login` stays in the description,
-    // a bare equivalent.
     id: "cli.signin",
     category: "cli",
     label: "Browser sign-in",
@@ -6309,7 +5885,6 @@ export const DEN_SETTINGS = [
               ),
             );
           host.querySelector("#set-signout")?.addEventListener("click", (e) => {
-            // Issue 1054: Sign out shows the kit's dots until the answer.
             const release =
               window.denShell?.holdDots?.(e.currentTarget) ?? (async () => {});
             ctx.shell
@@ -6318,10 +5893,6 @@ export const DEN_SETTINGS = [
               .catch(() => release());
           });
         };
-        // Until /api/session answers, an unseen button holds the row at its
-        // drawn height: a row that grows later moves the sections below it,
-        // and a link to the last one (#distribution) would end short of the
-        // foot, with the category above it marked current.
         host.innerHTML = `<button type="button" class="den-btn" style="visibility:hidden" aria-hidden="true" tabindex="-1">${escR(L("set.ui.signIn", "Sign in"))}</button>`;
         fetch("/api/session", { cache: "no-store" })
           .then((r) => (r.ok ? r.json() : null))
@@ -6332,9 +5903,6 @@ export const DEN_SETTINGS = [
     read: () => null,
   },
   {
-    // R8, LK-0: the admin password is for sudo, and nothing else. Den asks
-    // for it only when a command it runs needs sudo; here is whether it is
-    // saved, and Forget. Reading never wakes the vault.
     id: "cli.sudo",
     category: "cli",
     label: "Admin password",
@@ -6364,7 +5932,6 @@ export const DEN_SETTINGS = [
           host
             .querySelector("#set-sudo-forget")
             ?.addEventListener("click", (e) => {
-              // Issue 1054: Forget shows the kit's dots until the answer.
               const release =
                 window.denShell?.holdDots?.(e.currentTarget) ??
                 (async () => {});
@@ -6386,9 +5953,6 @@ export const DEN_SETTINGS = [
   },
 
   {
-    // 1Password for a Den running as a service: where its service-account
-    // token comes from (secrets.onepassword.token in user.yml). The source
-    // only, never the token.
     id: "cli.op_token",
     category: "secrets",
     label: "1Password token source",
@@ -6406,7 +5970,6 @@ export const DEN_SETTINGS = [
   ...ACCESS_ROWS,
   ...EMBED_ROWS,
 
-  // ── Distribution (read-only) ───────────────────────────────────────────
   distRow(
     "brand",
     "Product name",
@@ -6422,7 +5985,6 @@ export const DEN_SETTINGS = [
     (d) => d.github_org || L("set.ui.notSet", "not set"),
   ),
   {
-    // H5: how much of the org Den Hub's GitHub App can read, live from Hub.
     id: "distribution.hub_github",
     category: "hub",
     label: "Den Hub's GitHub access",
@@ -6482,7 +6044,6 @@ export const DEN_SETTINGS = [
   ),
 ];
 
-// ── Settings › Agents › Runtimes (AG-0.5) ────────────────────────────────
 
 const escR = (s) =>
   String(s ?? "").replace(
@@ -6493,7 +6054,6 @@ const escR = (s) =>
       ],
   );
 
-/** Where a runtime's path came from, as the row says it (en; see rtSource). */
 export const RUNTIME_SOURCE = {
   workspace: "project",
   setting: "global",
@@ -6503,16 +6063,13 @@ export const RUNTIME_SOURCE = {
   "interactive-shell": "detected · interactive shell",
 };
 
-/** Where a runtime's path came from, in the page's language. */
 const rtSource = (src) =>
   RUNTIME_SOURCE[src]
     ? L(`set.ui.rt.src.${src}`, RUNTIME_SOURCE[src])
     : src || "";
 
-/** One runtime's row (r: GET /api/agents/runtimes' entry). */
 export function runtimeRowHtml(r, scopeWs) {
   const id = escR(r.id);
-  // A runtime's and its maker's names are names (translate="no").
   const name =
     `<b translate="no">${escR(r.label || r.id)}</b>` +
     (r.vendor
@@ -6522,7 +6079,6 @@ export function runtimeRowHtml(r, scopeWs) {
       ? ` <span class="set-tag" data-den-tools="coming">${escR(L("set.ui.rt.toolsComing", "Den tools: coming"))}</span>`
       : "");
   const set = r.source === "workspace" || r.source === "setting";
-  // Issue 456: a quarantined CLI is never run, so it has no checked version.
   const status = r.available
     ? r.quarantined
       ? `<span class="rt-bad" data-quarantined="true">${escR(r.version ? `${r.version} · ` : "")}${escR(rtQuarantined())}</span>`
@@ -6533,7 +6089,6 @@ export function runtimeRowHtml(r, scopeWs) {
     : set
       ? `<span class="set-tag" data-src="${escR(r.source)}">${escR(rtSource(r.source))}</span>`
       : "";
-  // A path set at the scope shown can be cleared from here.
   const mine = scopeWs ? r.source === "workspace" : r.source === "setting";
   return (
     `<div class="rt" role="listitem" data-runtime="${id}" data-available="${r.available ? "true" : "false"}">` +
@@ -6557,11 +6112,6 @@ export function runtimeRowHtml(r, scopeWs) {
 
 const rtQuarantined = () => L("set.ui.rt.quarantined", "quarantined, not run");
 
-/**
- * Issue 456: the other copies of a runtime Den found, each with the
- * version its install says (never run) and a button that pins it
- * (agents.runtimes.<id>.bin at the scope shown).
- */
 function otherCopiesHtml(r) {
   const others = r.others || [];
   if (!others.length) return "";
@@ -6590,11 +6140,6 @@ function otherCopiesHtml(r) {
   );
 }
 
-/** The Runtimes row: the list, a workspace selector, Set path… and Clear. */
-/**
- * Issue 479: the runtime row a link opens (?runtime=<id>), and the project
- * whose paths to show (?project=<ws>, when it is one; else every project).
- */
 export function runtimeFocusFrom(search, wss) {
   const p = new URLSearchParams(search || "");
   const ws = p.get("project") || "";
@@ -6623,7 +6168,6 @@ function renderRuntimes(host, ctx) {
       `<div class="rt-list" role="list">${rows.map((r) => runtimeRowHtml(r, ws)).join("")}</div>`;
   };
   const load = () => {
-    // Under an invalid config the runtimes answer 422: say why, ask nothing.
     if (ctx.shell?.configInvalid?.() === true)
       return draw(
         [],
@@ -6638,7 +6182,6 @@ function renderRuntimes(host, ctx) {
         `/api/agents/runtimes${ws ? `?workspace=${encodeURIComponent(ws)}` : ""}`,
       )
       .then((b) => {
-        // Only what has a CLI to find: generic is the persona's argv.
         draw((b?.runtimes || []).filter((r) => r.setting));
         showFocused();
       })
@@ -6649,8 +6192,6 @@ function renderRuntimes(host, ctx) {
         ),
       );
   };
-  // Issue 479: a link to a runtime's row (a refused start): scrolled to
-  // and marked once.
   function showFocused() {
     if (!focus.runtime) return;
     const row = [...host.querySelectorAll(".rt[data-runtime]")].find(
@@ -6681,7 +6222,6 @@ function renderRuntimes(host, ctx) {
     } else if (b.dataset.clearPath) {
       await savePath(b.dataset.clearPath, null, form, b);
     } else if (b.dataset.pinPath && b.dataset.bin) {
-      // Issue 456: one click pins that copy; a refusal shows under the list.
       await savePath(b.dataset.pinPath, b.dataset.bin, b.closest(".rt-o"), b);
     }
   });
@@ -6697,7 +6237,6 @@ function renderRuntimes(host, ctx) {
     const err = form?.querySelector(".rt-err");
     const btns = form ? [...form.querySelectorAll("button")] : [];
     btns.forEach((x) => (x.disabled = true));
-    // Issue 1054: the pressed button shows the kit's dots until the answer.
     const release = window.denShell?.holdDots?.(pressed) ?? (async () => {});
     try {
       await ctx.shell.api(
@@ -6711,7 +6250,6 @@ function renderRuntimes(host, ctx) {
       );
       await load();
     } catch (x) {
-      // Its refusal is shown here, under the field, not as a toast.
       if (err) {
         err.textContent = x?.message || L("set.ui.notSaved", "Not saved");
         err.hidden = false;
@@ -6724,7 +6262,6 @@ function renderRuntimes(host, ctx) {
   void load();
 }
 
-/** "an agent", "a persona": the article for a lowercase noun. */
 export const withArticle = (w) => `${/^[aeiou]/.test(w) ? "an" : "a"} ${w}`;
 
 const ROT_SCOPES = [
@@ -6740,7 +6277,6 @@ const ROT_KEYS = [
   ["on_pr_merged", "When its PR merges", "true or false"],
 ];
 const rotVal = (v) => (v === undefined ? "" : String(v));
-/** A rotation scope's or setting's name in the page's language (0.4.45). */
 const rotScope = (v) => {
   const x = ROT_SCOPES.find((r) => r[0] === v);
   return x ? L(`set.ui.rot.scope.${v}`, x[1]) : v;
@@ -6754,7 +6290,6 @@ const rotAsk = () => L("set.ui.rot.ask", "Ask");
 const rotOff = () => L("set.ui.off", "Off");
 const rotRelaunch = () => L("set.ui.rot.relaunch", "Relaunch");
 const rotKeep = () => L("set.ui.rot.keep", "Keep going");
-/** A value as a person reads it (D30): "never", "Auto", "Relaunch". */
 function rotValText(k, v) {
   if (k === "on_due")
     return { auto: rotAuto, ask: rotAsk, off: rotOff }[v]?.() ?? rotVal(v);
@@ -6763,10 +6298,6 @@ function rotValText(k, v) {
   return rotVal(v);
 }
 
-/**
- * D30: an override's target as a name, from the pickers' choices. One that
- * no longer exists: its id, and gone.
- */
 export function rotTargetName(scope, target, c = {}) {
   const find = (list, id) => (list || []).find((x) => x.id === id);
   if (scope === "agent") {
@@ -6793,7 +6324,6 @@ export function rotTargetName(scope, target, c = {}) {
   return x ? { name: x.name } : { name: target, gone: true };
 }
 
-/** D30: each picker's rows, from GET /api/agents/rotation?choices=1. */
 export function rotPickItems(kind, c = {}) {
   if (kind === "agent")
     return (c.agents || []).map((a) => ({
@@ -6816,7 +6346,6 @@ export function rotPickItems(kind, c = {}) {
   }));
 }
 
-/** A value typed in the overrides form, as the key takes it. */
 export function rotationValue(key, raw) {
   const v = String(raw ?? "").trim();
   if (key === "after_compactions")
@@ -6830,7 +6359,6 @@ export function rotationValue(key, raw) {
   return v;
 }
 
-/** The Rotation row's HTML (b: GET /api/agents/rotation). */
 export function rotationHtml(b) {
   const inherited = (k) =>
     b.org?.[k] !== undefined
@@ -6894,7 +6422,6 @@ export function rotationHtml(b) {
     `</tbody></table></div>` +
     `<form class="rot-add" data-rot-add>` +
     `<span class="rot-pick"><label for="rot-a-scope">${escR(L("set.ui.rot.thScope", "Scope"))}</label> <select id="rot-a-scope">${ROT_SCOPES.map(([v]) => `<option value="${v}">${escR(rotScope(v))}</option>`).join("")}</select></span>` +
-    // The target: picked by name, never typed as an id (D30).
     `<span class="rot-pick" data-for="agent">${comboHtml({ id: "rot-a-agent", label: rotScope("agent"), placeholder: L("set.ui.rot.findAgent", "Type to find an agent") })}</span>` +
     `<span class="rot-pick" data-for="persona persona-workspace" hidden>${comboHtml({ id: "rot-a-persona", label: rotScope("persona"), placeholder: L("set.ui.rot.findPersona", "Type to find a persona") })}</span>` +
     `<span class="rot-pick" data-for="workspace persona-workspace" hidden>${comboHtml({ id: "rot-a-ws", label: rotScope("workspace"), placeholder: L("set.ui.rot.findProject", "Type to find a project") })}</span>` +
@@ -6909,7 +6436,6 @@ export function rotationHtml(b) {
   );
 }
 
-/** HUB-1.7: what came back from Hub's redirect (?hub=…), when the server has no words for it. */
 const HUB_FLASH = {
   connected: [true, "Connected to Hub."],
   denied: [false, "Not connected: the request was declined on Hub."],
@@ -6920,17 +6446,8 @@ const HUB_FLASH = {
   failed: [false, "Connect didn't finish: press Connect again."],
 };
 
-/**
- * HUB-1.5/1.7: Settings › Hub (b: GET /api/hub; flash: what the
- * last Connect came to). Not connected: Hub's address and Connect.
- * Connected: the company (a link), role, who signed in, this install,
- * Disconnect. A token Hub refuses offers Reconnect; a role that no longer
- * may connect says to ask an admin (never a retry).
- */
-/** A distribution's own note after an edition's line (no default). */
 const eNote = (n) => (n ? ` ${escR(n)}` : "");
 
-/** 0.4.45: den.yml hub_editions as lines; a line without its value goes. */
 function editionsHtml(e) {
   if (!e) return "";
   const lines = [];
@@ -6949,11 +6466,6 @@ function editionsHtml(e) {
   return lines.length ? `<div class="hub-eds">${lines.join("")}</div>` : "";
 }
 
-/**
- * issue 267: what's wrong with an address for Hub, in the person's words, or
- * null. The same rule as the server's hubUrlProblem: https, or http only
- * to this machine. Empty is fine (it clears the address).
- */
 export function hubAddressProblem(v) {
   const url = String(v ?? "").trim();
   if (!url) return null;
@@ -6977,7 +6489,6 @@ export function hubAddressProblem(v) {
   return null;
 }
 
-/** issue 267: Hub's address, with Save and Clear, in every state but the first. */
 function hubAddressHtml(b) {
   return (
     `<form class="hub-addr" data-hub-addr>` +
@@ -6993,12 +6504,6 @@ function hubAddressHtml(b) {
   );
 }
 
-/**
- * Issue 648: Connect's summary, worded here in the page's language from
- * the data the server sends (lastResult().words), never words built on
- * the server. `head` adds "Connected to Hub (…)." first. Plain sentences:
- * the caller escapes them (a project's key and Hub's detail are data).
- */
 const HUB_FALLBACK_KEYS = {
   "old-hub": "hub.cw.fb.oldHub",
   "other-list": "hub.cw.fb.otherList",
@@ -7054,10 +6559,6 @@ export function hubConnectWords(w, t = (k) => k, head = true) {
   return out;
 }
 
-/**
- * Issue 869: Hub refused this Den's address when Den last told it (400,
- * 401, 403): what Hub said, until a later tell goes through.
- */
 export function hubDenUrlHtml(d) {
   if (!d || !d.url) return "";
   return `<p class="set-note set-warn" data-hub-den-url="refused" role="status">${escR(
@@ -7078,8 +6579,6 @@ export function hubHtml(b, flash, t = (k) => k) {
     ? b.state || (b.connected ? "connected" : "no_token")
     : "no_token";
   const note = (t, attr) => `<p class="set-note" ${attr}>${escR(t)}</p>`;
-  // Issue 648: Connect's words come as data and are worded here; an older
-  // server (or Disconnect's flash) sends only a message.
   const flashText = flash
     ? flash.words
       ? hubConnectWords(flash.words, t).join(" ")
@@ -7095,7 +6594,6 @@ export function hubHtml(b, flash, t = (k) => k) {
         b.problem || L("set.ui.hub.badConfig", "hub in user.yml is not valid"),
         "data-hub-problem",
       ) +
-      // issue 267: fix it here, no file to edit.
       hubAddressHtml(b) +
       `<div class="rt-err" role="alert" hidden></div>`
     );
@@ -7112,14 +6610,11 @@ export function hubHtml(b, flash, t = (k) => k) {
         : "") +
       `</form>` +
       `<p class="set-note set-warn" data-hub-addr-problem role="status" hidden></p>` +
-      // issue 267: with no Hub yet, what it is.
       (b.url
         ? ""
         : `<p class="set-note" data-hub-empty>${escR(L("set.ui.hub.empty", "No Hub yet. Type your company's Hub address, then Connect. Save only keeps the address."))}</p>`) +
       `<p class="set-note" data-hub-connect-does>${escR(L("set.ui.hub.connectLinks", "After Connect, each project here shows its suggested Hub project. Check them, then press Connect and link all."))}</p>` +
       `<p class="set-note">${escR(L("set.ui.hub.connectNote", "Connect opens Hub. Sign in there and approve this install; you come back here connected. The token is kept in this install's secrets store, never shown."))}</p>` +
-      // 0.4.45: the two editions, until this install is connected, where
-      // the distribution says they are. The names stay in English.
       editionsHtml(b.editions) +
       (b.problem && b.url && !/^not connected yet/.test(b.problem)
         ? note(b.problem, "data-hub-problem")
@@ -7134,13 +6629,10 @@ export function hubHtml(b, flash, t = (k) => k) {
   }[state] || ["warn", L("set.ui.hub.notConnected", "Not connected")];
   const team = b.team
     ? b.teamUrl && /^https?:\/\//i.test(b.teamUrl)
-      ? // D51: Den → Hub is a plain link, in this tab (⌘-click: a new one).
+      ?
         `<a href="${escR(b.teamUrl)}">${escR(b.team)}</a>`
       : escR(b.team)
     : "";
-  // Issue 646 (mock v2, 1b): connected to a known company, it comes first
-  // and big, with "<host> · you are owner|member · signed in as <login>"
-  // under it, and the address waits behind Hub address….
   const first = state === "connected" && !!team;
   const host = String(b.url || "").replace(/^https?:\/\//, "");
   const coSub = [
@@ -7179,7 +6671,7 @@ export function hubHtml(b, flash, t = (k) => k) {
           )
         : state === "unreachable"
           ? b.problem || L("set.ui.hub.noAnswer", "Hub didn't answer.")
-          : // #71: a token Den can't replace itself; Reconnect moves it over.
+          :
             b.legacy
             ? t("hub.legacy")
             : "";
@@ -7197,7 +6689,7 @@ export function hubHtml(b, flash, t = (k) => k) {
     `<div class="hub-acts">` +
     (state === "rejected" || b.legacy
       ? `<button type="button" class="den-btn sm primary" data-hub-action="connect">${escR(t("hub.reconnect"))}</button> `
-      : // Issue 646: the same Connect flow, to pick another company.
+      :
         state === "connected"
         ? switchBtn
         : "") +
@@ -7206,9 +6698,6 @@ export function hubHtml(b, flash, t = (k) => k) {
       : "") +
     `<button type="button" class="den-btn sm" data-hub-action="disconnect">${escR(L("set.ui.hub.disconnect", "Disconnect"))}</button>` +
     `</div>`;
-  // Issue 646 (mock v2, 1c): right after Connect, one line naming the
-  // company, with Switch company; a later visit has no flash, so no line.
-  // Issue 648: what the one approval did follows it, in its own line.
   const justMore =
     first && flash?.ok && flash.words
       ? hubConnectWords(flash.words, t, false).join(" ")
@@ -7248,7 +6737,6 @@ export function hubHtml(b, flash, t = (k) => k) {
     (why ? note(why, "data-hub-problem") : "") +
     hubDenUrlHtml(b.denUrl) +
     (first ? "" : acts) +
-    // Disconnect asks first, saying what it does (Hub revokes the key).
     `<div class="hub-confirm" data-hub-confirm hidden>` +
     `<p class="set-note set-warn">${escR(L("set.ui.hub.disconnectWarn", "This revokes this Den's Hub key on Hub. Agents lose Hub until you Connect again."))}</p>` +
     `<button type="button" class="den-btn sm primary" data-hub-action="disconnect-yes">${escR(L("set.ui.hub.disconnect", "Disconnect"))}</button> ` +
@@ -7259,12 +6747,6 @@ export function hubHtml(b, flash, t = (k) => k) {
   );
 }
 
-/**
- * issue 267: Hub's address. The check as you type; Save writes it to your
- * settings and restarts Den, then the row says where it stands. Clear
- * disconnects first (Hub revokes the key; unreachable, it's removed here
- * anyway), clears it and restarts.
- */
 function wireHubAddress(host, ctx, err, busy) {
   const input =
     host.querySelector("#hub-addr") || host.querySelector("#hub-url");
@@ -7286,9 +6768,6 @@ function wireHubAddress(host, ctx, err, busy) {
   const t = (k, v) => ctx.shell.t(k, v);
   const connected = !!host.querySelector("[data-hub]");
   const was = input.defaultValue.trim().replace(/\/+$/, "");
-  // One working pop-up for the whole step. Connected and moving away: the
-  // old Hub revokes its token first (unreachable: removed here anyway; the
-  // server drops a token whose address changed too). Then the address.
   const apply = async (url, button) => {
     busy(true);
     err("");
@@ -7318,7 +6797,6 @@ function wireHubAddress(host, ctx, err, busy) {
         { button, onFail: (e) => err(e?.message || t("busy.saveF")) },
       );
       if (!r) return busy(false);
-      // Den reads Hub's address at start: restart it, and wait.
       await restartDen({ confirm: false, from: "settings" });
       await drawHub(host, ctx, null, {
         ok: true,
@@ -7344,14 +6822,7 @@ function wireHubAddress(host, ctx, err, busy) {
   clear?.addEventListener("click", () => void apply(null, clear));
 }
 
-/**
- * D44: running agents whose tools predate Hub's Connect or Disconnect
- * (from GET /api/agents/stale), and the offer to restart them at their
- * next idle, each keeping its conversation. "" when there are none.
- */
 export function restartOfferHtml(all) {
-  // Issue 1223: Hub's section, Hub's stale agents only (an older Den's
-  // tools are the bell's to restart).
   const agents = (Array.isArray(all) ? all : []).filter(
     (a) => a?.stale?.adds?.length || a?.stale?.drops?.length,
   );
@@ -7370,7 +6841,6 @@ export function restartOfferHtml(all) {
   );
 }
 
-/** Issue 1407: wire the per-agent result's Restart now and Restart all now. */
 function wireRestartResult(box, ctx) {
   wireRestartNow(box, {
     api: (...a) => ctx.shell.api(...a),
@@ -7380,10 +6850,6 @@ function wireRestartResult(box, ctx) {
   });
 }
 
-/**
- * The answer box follows its agents live (restarted,
- * a wait that ran out, failed) and goes once they are all done.
- */
 function followRestartResult(box, ctx, plan) {
   let shown = Array.isArray(plan) ? plan : [];
   if (!shown.length) return;
@@ -7415,13 +6881,11 @@ function offerRestart(host, ctx, fresh) {
       const box = host.querySelector("[data-hub-restart]");
       const btn = box?.querySelector('[data-hub-action="restart-stale"]');
       btn?.addEventListener("click", () => {
-        // Issue 1054: the kit's dots until the answer.
         const release = window.denShell?.holdDots?.(btn) ?? (async () => {});
         ctx.shell
           .api("POST", "/api/agents/restart-stale", { only: "hub" })
           .finally(release)
           .then((x) => {
-            // Issue 1407: each agent's own answer, never a fixed line.
             box.innerHTML = restartResultHtml(x?.agents, (k, v) =>
               ctx.shell.t(k, v),
             );
@@ -7439,7 +6903,6 @@ function offerRestart(host, ctx, fresh) {
     .catch(() => undefined);
 }
 
-/** Read and clear ?hub=… (set by Hub's redirect back through /hub/callback). */
 function takeHubFlash() {
   try {
     const u = new URL(location.href);
@@ -7453,25 +6916,13 @@ function takeHubFlash() {
   }
 }
 
-/** HUB-1.5/1.7: the Hub row: always shown, so a person can Connect. */
-/**
- * H5: Settings › Project setup › Hub project (hubProjectHtml has its
- * states). Nothing is linked until the person presses Link or Switch, and
- * Unlink asks first.
- */
 const PMODES = ["none", "ask", "edits", "auto", "all"];
 
 const DW_MODES = ["persona", "ask", "edits", "auto", "all"];
 
-/** Issue 268: a mode's words in the status lines (none: each persona's). */
 const modeWords = (m, t) =>
   m && m !== "persona" ? t(`pm.${m}`) : t("dwmode.persona");
 
-/**
- * Issue 268: Settings › Agents › the Den-wide default. `v` is its value
- * ("persona": unset); `overrides` the projects that override it
- * (agents_mode_overrides), each a link to its own row.
- */
 export function denWideModeHtml(v, overrides, t) {
   const now = DW_MODES.includes(v) ? v : "persona";
   const btns = DW_MODES.map(
@@ -7510,13 +6961,6 @@ function renderDenWideMode(host, ctx, api) {
   );
 }
 
-/**
- * Issue 225: Settings › Project › Agents' mode. `v` is GET
- * /api/workspaces/:ws/agent-modes: { mode, install, agents, own }. The
- * project's mode as buttons; each agent's mode and where it comes from
- * ("runs as Ask until restarted" when its process differs); and, when
- * agents have their own setting, the offer to make them follow.
- */
 export function projectModeHtml(v, t) {
   const now = v?.mode ?? "none";
   const name = (m) => t(`pm.name.${m}`);
@@ -7535,8 +6979,6 @@ export function projectModeHtml(v, t) {
       const line = a.running
         ? t("pmode.runsAs", { ...vars, running: name(a.running) })
         : t("pmode.agent", vars);
-      // Issue 252: the whole row opens its mode (the choices and Follow
-      // project).
       return (
         `<li data-pmode-agent="${escR(a.agent)}" data-pmode-source="${escR(a.source)}"${a.running ? ` data-pmode-running="${escR(a.running)}"` : ""}>` +
         `<button type="button" class="pmode-row" data-pmode-pick="${escR(a.agent)}" aria-haspopup="menu" aria-expanded="false" aria-label="${escR(`${line}. ${t("ag.mode.pick", { id: a.name || a.agent })}`)}">` +
@@ -7552,7 +6994,6 @@ export function projectModeHtml(v, t) {
   const offer = n
     ? `<div data-pmode-offer="${n}"><button type="button" class="den-btn sm primary" data-pmode-follow>${escR(t("pmode.follow", { n }))}</button></div>`
     : "";
-  // Issue 268: what is in effect for this project, and where from.
   const dw = modeWords(v?.install, t);
   const status = v?.mode
     ? t("pmode.setHere", { m: modeWords(v.mode, t), dw })
@@ -7645,12 +7086,6 @@ function renderProjectMode(host, ctx) {
     });
 }
 
-/**
- * Issue 335: Settings › Project › Agents' extra MCP servers. `v` is GET
- * /api/workspaces/:ws/mcp-servers: { servers: [{ name, url }] }. Issue
- * 352: each row has Change (its url, or its bearer's secrets.refs name)
- * and Remove; a bearer's name is never shown, and a value never asked.
- */
 export function projectMcpHtml(v, t) {
   const servers = Array.isArray(v?.servers) ? v.servers : [];
   if (!servers.length)
@@ -7679,11 +7114,6 @@ export function projectMcpHtml(v, t) {
   );
 }
 
-/**
- * Issue 459: Settings › Project setup › App event feeds, as GET
- * /api/workspaces/:ws/event-feeds serves them: each feed's name, agent,
- * address and state, with its last event's time. `fmt`: a time's words.
- */
 export function appFeedsHtml(
   v,
   t,
@@ -7713,7 +7143,6 @@ export function appFeedsHtml(
       `<span data-feed-text>${escR(t("feed.row", { name: f.name, agent: f.agent, url: f.url }))}</span> ` +
       `<strong data-feed-st>${escR(t(`feed.st.${state}`))}</strong>` +
       ` <span data-feed-last>${escR(last)}${escR(waiting)}</span>` +
-      // Issue 1480: Remove, when the row is the person's to change.
       (edit
         ? ` <button type="button" class="den-btn sm" data-feed-remove="${escR(f.name)}" data-feed-agent="${escR(f.agent)}" aria-label="${escR(t("feed.removeL", { name: f.name }))}">${escR(t("feed.remove"))}</button>`
         : "") +
@@ -7730,7 +7159,6 @@ export function appFeedsHtml(
   return list + bad + (edit ? appFeedAddHtml(v, t) : "");
 }
 
-/** Issue 1480: the row's Add form: name, the agent, the address, a bearer ref. */
 function appFeedAddHtml(v, t) {
   const agents = Array.isArray(v?.agents)
     ? v.agents.filter((a) => typeof a === "string")
@@ -7765,8 +7193,6 @@ function renderAppFeeds(host, ctx) {
     err.hidden = false;
     err.textContent = e?.message || fallback;
   };
-  // Issue 1480: a person's own click is the decision; the server checks
-  // it as the held writes are, and the row is read again after.
   const send = (kind, method, url, body, button, fallback) =>
     ctx.shell
       .busyAction(
@@ -7849,8 +7275,6 @@ function renderProjectMcp(host, ctx) {
     err.hidden = false;
     err.textContent = e?.message || fallback;
   };
-  // Issue 352: a person's own click is the decision; the server checks
-  // it as the held writes are, and answers the list as it is now.
   const send = (kind, method, name, body, button) =>
     ctx.shell
       .busyAction(
@@ -7950,7 +7374,6 @@ function renderHubProject(host, ctx) {
     });
 }
 
-/** 0.4.45: Navigation › Project order: its state, Reset, and where to move. */
 export function projectOrderHtml(custom, t, href = "/local-dev") {
   return (
     `<div data-porder data-porder-state="${custom ? "mine" : "az"}">` +
@@ -7987,13 +7410,8 @@ function renderProjectOrder(host, ctx) {
   return Promise.resolve();
 }
 
-/** The longest project name Settings takes (mock v5). */
 const PNAME_MAX = 60;
 
-/**
- * 0.4.45: a typed project name, checked: trimmed, 1 to 60 characters, and
- * not the name it has now.
- */
 export function projectNameCheck(raw, current) {
   const name = String(raw ?? "").trim();
   if (!name) return { ok: false, why: "empty" };
@@ -8002,11 +7420,6 @@ export function projectNameCheck(raw, current) {
   return { ok: true, name };
 }
 
-/**
- * Issue 167 (mock v6 A6): whether Hub's names are stale: Den's last check
- * of them failed, after the last that worked. "never": Hub never answered.
- * Else the whole minutes since Hub last answered.
- */
 export function hubNamesStale(check, now = Date.now()) {
   const ok = Date.parse(check?.okAt ?? "");
   const fail = Date.parse(check?.failAt ?? "");
@@ -8015,14 +7428,6 @@ export function hubNamesStale(check, now = Date.now()) {
   return Math.max(0, Math.round((now - ok) / 60000));
 }
 
-/**
- * 0.4.45 Settings › Project setup › Name (mock v5 A1, A4). `p` is
- * { slug, cfg, check?, now? } with cfg the project's workspaces.yml entry
- * and check GET /api/hub/names-check's answer. Linked to Hub: Hub's name,
- * read-only, "Named in Hub" in words; Hub not reachable (issue 167, A6):
- * how old the name is, and Try again. Not linked: an input and Save name,
- * off until the name changed.
- */
 export function projectNameHtml(p, t) {
   const hub = p?.cfg?.hub_project?.name;
   if (typeof hub === "string" && hub.trim()) {
@@ -8036,8 +7441,6 @@ export function projectNameHtml(p, t) {
               : t("pname.offline", { n: stale }),
           )}</p>` +
           `<button type="button" class="den-btn sm" data-pname-retry>${escR(t("pname.retry"))}</button>`;
-    // Issue 167 (A3): a rename asked of Hub, waiting there. Withdraw
-    // waits on mo-den-hub issue 72 (Hub has no API to take it back yet).
     const ask = p?.cfg?.hub_rename;
     const waiting =
       ask && typeof ask.to === "string" && ask.to
@@ -8074,10 +7477,6 @@ export function projectNameHtml(p, t) {
   );
 }
 
-/**
- * Issue 167 (mock v6 A2): Rename for a linked project: a new name, sent to
- * Hub as a held change; the name here stays until a person approves it.
- */
 export function pnameRenameHtml(current, t) {
   return (
     `<form class="pname-held" data-pname-ask-form novalidate>` +
@@ -8091,7 +7490,6 @@ export function pnameRenameHtml(current, t) {
   );
 }
 
-/** Issue 167: Rename… opens the form; Ask Hub to rename sends it. */
 function wireHubRename(host, ctx, ws, current, t) {
   const btn = host.querySelector("[data-pname-rename]");
   const slot = host.querySelector("[data-pname-slot]");
@@ -8150,11 +7548,6 @@ function wireHubRename(host, ctx, ws, current, t) {
   });
 }
 
-/**
- * Issue 168: Settings › Project setup › Colour: the project's dot and its
- * colour's name (Automatic, or the one chosen), and Change colour, which
- * opens the same choice as Manage projects.
- */
 export function projectColourHtml(data, slug, t) {
   const c = projectColour(data, slug);
   if (!c) return "";
@@ -8201,7 +7594,6 @@ function renderProjectName(host, ctx) {
     .api("GET", "/api/workspaces")
     .then((b) => {
       const cfg = b?.workspaces?.[ws] ?? {};
-      // Issue 167: linked, when Hub last answered (A6).
       return cfg?.hub_project
         ? ctx.shell
             .api("GET", "/api/hub/names-check")
@@ -8260,7 +7652,6 @@ function renderProjectName(host, ctx) {
           say(c.why === "empty" ? t("pname.empty") : "");
           return;
         }
-        // Issue 1054: Save shows the kit's dots until the answer.
         const release = window.denShell?.holdDots?.(save) ?? (async () => {});
         ctx.shell
           .api("POST", "/api/workspaces/rename", {
@@ -8283,13 +7674,10 @@ function renderProjectName(host, ctx) {
     });
 }
 
-/** MODE-5: the address row's HTML (its value, the field, the note). */
 export function addressHtml(w, t) {
   const now = w?.url
     ? `<p class="set-status" data-addr-now>${escR(t("addr.now", { url: w.url }))}</p>`
     : `<p class="set-status" data-addr-now><span class="rt-dot warn"></span> ${escR(t("addr.unset"))}</p>`;
-  // Issue 666: a loopback address is said as a problem, and this install's
-  // own alias is offered in one click (the owner's only, server-checked).
   const loop =
     w?.url && w.loopback
       ? `<p class="set-status" data-addr-loopback><span class="rt-dot bad"></span> ${escR(t("addr.loopback", { url: w.url }))}</p>`
@@ -8358,8 +7746,6 @@ function renderAddress(host, ctx) {
         if (!url) return say(t("addr.empty"), true);
         say("");
         input.disabled = true;
-        // BUSY-1: the working pop-up says it is checking, then what happened;
-        // issue 698: Check shows the kit's dots until the answer.
         ctx.shell
           .busyAction(
             "check-address",
@@ -8392,11 +7778,9 @@ function renderAddress(host, ctx) {
     });
 }
 
-/** H5: repos Den Hub can't see, with one button per org. */
 export function hubUncoveredHtml(list, t) {
   const un = Array.isArray(list) ? list : [];
   if (!un.length) return "";
-  // Issue 526: org names match whatever their case: one button per org.
   const seen = new Set();
   const orgs = un
     .map((u) => u.org)
@@ -8427,31 +7811,12 @@ export function hubUncoveredHtml(list, t) {
   );
 }
 
-/** Issue 271: the picker's Create option, and the longest name Hub takes. */
 export const HUBP_CREATE = "__create";
 const HUBP_NAME_MAX = 80;
-/** Issue 271: how often a waiting create is read again while it shows. */
 const HUBP_POLL_MS = 5000;
 
-/** Where a person picks a Hub project for an unclear one (issue 167). */
 export const HUB_PICK_HREF = "/settings#agents.hub_link_all";
 
-/**
- * Issue 167 (mock v6 A0): Settings › Project setup › Hub project. `b` is
- * GET /api/workspaces/:ws/hub-project's answer; `name(p)` a Hub project's
- * name as HTML. Linked: the read-only pair, how it was linked and where the
- * work goes; the rare changes (another Hub project, Unlink, the terminal
- * command) sit behind More. Waiting for a pick (b.pick): a button to
- * Unclear matches. Not linked: a select (Hub's suggestion first, picked)
- * and Link. Not connected to Hub: Connect.
- *
- * Issue 271: not linked, the picker's first option is "Create a Hub
- * project named <b.name>" (picked when Hub suggests nothing), with the
- * name editable below it. A create asked of Hub and waiting (b.create, no
- * outcome): "creating", with Hub's Allow in the row for an owner
- * (b.owner), else who must allow it. Declined or ended: said, and Create
- * is offered again.
- */
 const hubHostOf = (u) => String(u || "").replace(/^https?:\/\//, "");
 
 export function hubProjectHtml(b, t, name) {
@@ -8485,15 +7850,12 @@ export function hubProjectHtml(b, t, name) {
           .join("")}</optgroup>`
       : "");
   const own = String(b?.name || ws).slice(0, HUBP_NAME_MAX);
-  // Issue 271: unlinked, Create comes first; picked when nothing is suggested.
   const createOpt = (on) =>
     `<option value="${HUBP_CREATE}"${on ? " selected" : ""}>${escR(t("hubp.createOpt", { name: own }))}</option>`;
   const newName = (on) =>
     `<div class="hubp-new" data-hubp-newrow${on ? "" : " hidden"}>` +
     `<label for="hubp-new">${escR(t("hubp.newName"))}</label> ` +
     `<input id="hubp-new" type="text" value="${escR(own)}" maxlength="${HUBP_NAME_MAX}" autocomplete="off"></div>`;
-  // Issue 651: linked, Unlink rides in the Switch row (one row beside the
-  // list, wrapping only on a narrow screen).
   const unlinkBtn = linked
     ? `<button type="button" class="den-btn sm" data-hubp-action="unlink">${escR(t("hubp.unlink"))}</button>`
     : "";
@@ -8570,8 +7932,6 @@ export function hubProjectHtml(b, t, name) {
           }),
         )}</p>`
       : "";
-  // Issue 646 (mock v2, 3b): a link to another Hub counts as not linked:
-  // say both Hubs, Relink on this company's projects, or Unlink.
   const away =
     b.elsewhere && typeof b.elsewhere === "object" ? b.elsewhere : null;
   if (away)
@@ -8615,12 +7975,7 @@ export function hubProjectHtml(b, t, name) {
   );
 }
 
-/**
- * Issue 167 (mock v6 H3): Unlink asks first, in a dialog with its own
- * Report button. Resolves true on "Yes, unlink".
- */
 async function askHubUnlink(ctx, t, project, hub) {
-  // Issue 669: the kit's confirm frame (its Report too), no dialog of its own.
   const html = dialogHtml({
     kind: "confirm",
     id: "hubp-dlg",
@@ -8657,7 +8012,6 @@ function wireHubProject(host, ctx, url, t, b) {
   const put = (hub, pressed) => {
     host.querySelectorAll("button, select").forEach((x) => (x.disabled = true));
     err("");
-    // Issue 1054: the pressed button shows the kit's dots until the answer.
     const release = window.denShell?.holdDots?.(pressed) ?? (async () => {});
     return ctx.shell
       .api("PUT", url, { hub })
@@ -8675,7 +8029,6 @@ function wireHubProject(host, ctx, url, t, b) {
   const newRow = host.querySelector("[data-hubp-newrow]");
   const go = host.querySelector('[data-hubp-form] [data-hubp-action="link"]');
   const createOpt = sel?.querySelector(`option[value="${HUBP_CREATE}"]`);
-  // Issue 271: Create shows the name, and the button says Create.
   const sync = () => {
     const on = sel?.value === HUBP_CREATE;
     if (newRow) newRow.hidden = !on;
@@ -8723,8 +8076,6 @@ function wireHubProject(host, ctx, url, t, b) {
     }
     if (v) put(v, go);
   });
-  // Issue 271: a create waiting in Hub: read again while it shows, so the
-  // row links on its own once an owner allows it.
   if (host.querySelector('[data-hubp-state="creating"]')) {
     clearTimeout(host._hubpPoll);
     host._hubpPoll = setTimeout(() => {
@@ -8748,14 +8099,6 @@ function wireHubProject(host, ctx, url, t, b) {
   );
 }
 
-/**
- * Issue 167 (mock v6 B): Settings › Agents › Unclear matches. Each project
- * Den can't match in its own group: why (b.projects[].reason), that
- * nothing is filed for it yet, one radio per Hub project (none picked),
- * and its own Link, off until a pick. Nothing unclear: the empty line. A
- * clear one not linked yet (Hub didn't answer at Connect) keeps its own
- * Link, below.
- */
 export function hubLinkAllHtml(b, t) {
   if (!b || !b.connected)
     return (
@@ -8816,7 +8159,6 @@ export function hubLinkAllHtml(b, t) {
   );
 }
 
-/** "a, b and c" in the page's language (BUSY-1's success lines). */
 function listWords(names) {
   try {
     return new Intl.ListFormat(document.documentElement.lang || "en", {
@@ -8827,10 +8169,6 @@ function listWords(names) {
   }
 }
 
-/**
- * Issue 164: one result line for a link run: how many were linked, then
- * the ones that couldn't be and what to do. "Already linked" is no failure.
- */
 export function hubLinkResultText(result, t, join = (n) => n.join(", ")) {
   const n = (result?.linked ?? []).length;
   const failed = (result?.skipped ?? [])
@@ -8847,7 +8185,6 @@ function renderHubLinkAll(host, ctx) {
   return drawHubLinkAll(host, ctx, null);
 }
 
-/** `result`: the last Link ticked's answer, shown under the list. */
 function drawHubLinkAll(host, ctx, result) {
   if (ctx.shell?.configInvalid?.() === true) {
     host.innerHTML = "";
@@ -8864,7 +8201,6 @@ function drawHubLinkAll(host, ctx, result) {
         out.textContent = hubLinkResultText(result, t, listWords);
         out.hidden = false;
       }
-      // A project's Link is on once it has a pick (a clear one has it).
       const picked = (project) =>
         [...host.querySelectorAll("input[data-hubla-pick]")].find(
           (r) => r.dataset.hublaPick === project && r.checked,
@@ -8884,7 +8220,6 @@ function drawHubLinkAll(host, ctx, result) {
           const hub = btn.dataset.hublaHub || picked(project);
           if (!hub) return;
           const links = [{ project, hub }];
-          // BUSY-1: the working pop-up says it is linking, then what happened.
           const lock = (on) => {
             host
               .querySelectorAll("button, input")
@@ -8928,12 +8263,6 @@ function drawHubLinkAll(host, ctx, result) {
     });
 }
 
-/**
- * H5: Den Hub's GitHub access, one line per org: all repos, N of M, or no
- * access, live from Hub, with GitHub's link (Hub gives only github.com
- * https links; the server drops anything else). Coming back to the window,
- * or to ?hub=installed, sends the projects to Hub again and redraws.
- */
 export function hubGithubHtml(b, t) {
   if (!b || !b.connected)
     return `<p class="set-note" data-hubgh data-hubgh-state="offline">${escR(t("hubgh.offline"))}</p>`;
@@ -8946,8 +8275,6 @@ export function hubGithubHtml(b, t) {
     `<div data-hubgh data-hubgh-state="orgs">` +
     orgs
       .map((o) => {
-        // Issue 526: Hub couldn't ask GitHub. Its reason as text, Check
-        // again, and never a link, even when Hub sends one.
         if (o.access === "error") {
           const reason = typeof o.error === "string" ? o.error : "";
           return (
@@ -8963,8 +8290,6 @@ export function hubGithubHtml(b, t) {
             : o.access === "some"
               ? t("hubgh.some", { n: o.covered, m: o.total })
               : t("hubgh.none");
-        // none: give access when there's no installation; one that leaves
-        // these repos out sends only manage_url, and that's Change repos.
         const give = o.access === "none" && !!o.installUrl;
         const href =
           o.access === "some"
@@ -8988,8 +8313,6 @@ export function hubGithubHtml(b, t) {
   );
 }
 
-// ?hub=installed: back from GitHub's install, read once at load (the page
-// rewrites its URL). One re-sync, shared by every row that shows access.
 let hubBackFromInstall = (() => {
   try {
     return new URLSearchParams(location.search).get("hub") === "installed";
@@ -9000,7 +8323,6 @@ let hubBackFromInstall = (() => {
 let hubResync = null;
 
 function renderHubGithub(host, ctx) {
-  // A config Den can't read: no Hub to ask (its routes answer 422).
   if (ctx.shell?.configInvalid?.() === true) {
     host.innerHTML = "";
     return Promise.resolve();
@@ -9016,7 +8338,6 @@ function renderHubGithub(host, ctx) {
             host.dataset.hubghAway = "1";
           }),
         );
-        // Issue 526: Check again asks Hub once more.
         host.querySelectorAll("[data-hubgh-retry]").forEach((btn) =>
           btn.addEventListener("click", () => {
             btn.disabled = true;
@@ -9055,9 +8376,7 @@ function renderHub(host, ctx) {
   return drawHub(host, ctx, takeHubFlash(), null);
 }
 
-/** Draw the row; `back` is ?hub=… from Hub's redirect, `flash` words to show. */
 function drawHub(host, ctx, back, flash) {
-  // Under an invalid config /api/hub answers 422: ask nothing, show nothing.
   if (ctx.shell?.configInvalid?.() === true) {
     host.innerHTML = "";
     return Promise.resolve();
@@ -9072,7 +8391,6 @@ function drawHub(host, ctx, back, flash) {
       host.innerHTML = hubHtml(b, f, (k, v) => ctx.shell.t(k, v));
       if (b && b.connectNext) host.dataset.hubConnectNext = b.connectNext;
       wireHub(host, ctx);
-      // Issue 646: connected: Connect's review, a row per project.
       if (
         b &&
         b.configured &&
@@ -9093,7 +8411,6 @@ function drawHub(host, ctx, back, flash) {
           result: null,
         });
       }
-      // D44: agents started before Hub changed keep their old tools.
       return offerRestart(host, ctx, Boolean(f || back));
     })
     .catch(() => {
@@ -9154,7 +8471,6 @@ function wireHub(host, ctx) {
     const typed = host.querySelector("#hub-url");
     busy(true);
     err("");
-    // BUSY-1: the working pop-up while Den asks Hub.
     const t = (k, v) => ctx.shell.t(k, v);
     const body = next
       ? { url: next }
@@ -9171,7 +8487,6 @@ function wireHub(host, ctx) {
         {
           button:
             button || host.querySelector('button[data-hub-action="connect"]'),
-          // Off to Hub: sign in and approve there; Hub sends the person back.
           onDone: (r) => location.assign(r.location),
           onFail: (e) =>
             e?.code === "state_folder_shared"
@@ -9186,7 +8501,6 @@ function wireHub(host, ctx) {
   const disconnect = (force, btn) => {
     busy(true);
     err("");
-    // Issue 1054: the pressed button shows the kit's dots until the answer.
     const release = window.denShell?.holdDots?.(btn) ?? (async () => {});
     ctx.shell
       .api("POST", "/api/hub/disconnect", force ? { force: true } : {})
@@ -9210,7 +8524,6 @@ function wireHub(host, ctx) {
     delete host.dataset.hubConnectNext;
     connect(undefined, next);
   }
-  // Issue 646 (mock v2, 1b): Hub address… shows the address form.
   const addrBtn = host.querySelector('[data-hub-action="address"]');
   const addrWrap = host.querySelector("[data-hub-addr-wrap]");
   addrBtn?.addEventListener("click", () => {
@@ -9219,7 +8532,6 @@ function wireHub(host, ctx) {
     addrBtn.setAttribute("aria-expanded", String(!addrWrap.hidden));
     if (!addrWrap.hidden) addrWrap.querySelector("#hub-addr")?.focus();
   });
-  // Issue 646: Switch company runs the same Connect flow from a connected card.
   host
     .querySelectorAll(
       'button[data-hub-action="connect"], button[data-hub-action="switch"]',
@@ -9277,11 +8589,6 @@ function wireHub(host, ctx) {
     });
 }
 
-/**
- * Issue 646: what Connect and link all sends for each row: the person's
- * choice (sel), else the proposal (a pick waits for a choice). A linked row
- * goes only when the person changed it.
- */
 export function hubReviewAsks(rows, sel) {
   const out = [];
   for (const r of rows || []) {
@@ -9300,7 +8607,6 @@ export function hubReviewAsks(rows, sel) {
 
 const hostOf = (u) => String(u || "").replace(/^https?:\/\//, "");
 
-/** Issue 646: the words under a row's target: why it is proposed or linked. */
 function reviewWhy(r, c, projects, t) {
   if (c?.hub) {
     const s = (r.proposal?.choices || []).find((x) => x.id === c.hub);
@@ -9336,7 +8642,6 @@ function reviewWhy(r, c, projects, t) {
   return ["", ""];
 }
 
-/** Issue 646: a row's target: the Hub project it gets, or Create <name>. */
 function reviewTarget(r, c, projects, t) {
   const named = (id) =>
     (projects || []).find((p) => p.id === id)?.name ||
@@ -9352,12 +8657,6 @@ function reviewTarget(r, c, projects, t) {
   return "—";
 }
 
-/**
- * Issue 646 (point 7, mock v3 picker): choose a Hub project for one
- * project, as a list to pick from: a search, the suggestion(s) on top, a
- * whole-row choice, then Use, Create instead and Cancel. `pickedId`: the
- * row chosen in the list so far.
- */
 export function hubPickerHtml(o, t) {
   const sugg = (o.suggestions || []).filter((s) => s && s.id);
   const sIds = new Set(sugg.map((s) => s.id));
@@ -9393,13 +8692,6 @@ export function hubPickerHtml(o, t) {
   );
 }
 
-/**
- * Issue 646: Connect's review in Settings › Hub (shape B): a row per
- * project with its Hub project or the proposal and why, Change on each
- * (the picker opens in the row), and one button, Connect and link all.
- * `v`: { data (GET /api/hub/connect-review), sel, open, picked, company,
- * owner, result }.
- */
 export function hubReviewHtml(v, t) {
   const d = v.data || {};
   const rows = Array.isArray(d.rows) ? d.rows : [];
@@ -9410,7 +8702,6 @@ export function hubReviewHtml(v, t) {
   const todo = rows.some((r) => r.proposal || sel[r.project]);
   const creates = asks.filter((a) => a.create).length;
   const offline = d.connected === false;
-  // Mock v4, 2d: every row a clear match (no pick, no create left).
   const allClear =
     !offline &&
     rows.every((r) => {
@@ -9418,7 +8709,6 @@ export function hubReviewHtml(v, t) {
       if (c) return !c.create;
       return r.linked || r.waiting || r.proposal?.kind === "link";
     });
-  // Mock v4, 2a: "<host> · you are owner|member · signed in as <login>".
   const sub = [
     v.host || "",
     v.role === "owner" || v.role === "member"
@@ -9480,7 +8770,6 @@ export function hubReviewHtml(v, t) {
       );
     })
     .join("");
-  // Mock v4, 2e: Hub not answering keeps the button on screen, off.
   const bar =
     !offline && !todo
       ? ""
@@ -9501,7 +8790,6 @@ export function hubReviewHtml(v, t) {
   );
 }
 
-/** Issue 646: Done: what Connect and link all came to, a line per project. */
 export function hubReviewResultHtml(r, company, t) {
   const lines = [
     ...(r.linked || []).map(
@@ -9532,7 +8820,6 @@ export function hubReviewResultHtml(r, company, t) {
   );
 }
 
-/** Issue 646: draw and wire Connect's review under the Hub row. */
 function drawHubReview(host, ctx, v) {
   const t = (k, x) => ctx.shell.t(k, x);
   const paint = () => {
@@ -9624,7 +8911,6 @@ function drawHubReview(host, ctx, v) {
       host
         .querySelectorAll("button, input")
         .forEach((x) => (x.disabled = true));
-      // BUSY-1: the working pop-up says it is linking, then what happened.
       ctx.shell
         .busyAction(
           "link",
@@ -9668,7 +8954,6 @@ function drawHubReview(host, ctx, v) {
   return load();
 }
 
-/** The Rotation row: this install's values, the overrides, + Add override. */
 function renderRotation(host, ctx) {
   const err = () => host.querySelector(".rt-err");
   const fail = (x) => {
@@ -9693,7 +8978,6 @@ function renderRotation(host, ctx) {
         host.innerHTML = `<div class="set-note">${escR(x?.message || L("set.ui.rot.loadFailed", "The rotation settings did not load."))}</div>`;
       });
   };
-  // D30: the add form's pickers, filled from live data.
   let picks = {};
   const wireAdd = (c) => {
     picks = {};
@@ -9732,9 +9016,7 @@ function renderRotation(host, ctx) {
     if (host.querySelector("#rot-a-never").checked) return "never";
     return Number(host.querySelector("#rot-a-n").value);
   };
-  // A select saves on change (no button); Save, Clear and Add pass theirs.
   const put = async (body, pressed) => {
-    // Issue 1054: the pressed button shows the kit's dots until the answer.
     const release = window.denShell?.holdDots?.(pressed) ?? (async () => {});
     try {
       await ctx.shell.api("PUT", "/api/agents/rotation", body);
@@ -9811,7 +9093,6 @@ function renderRotation(host, ctx) {
   void load();
 }
 
-/** Register Den's categories and rows with the shell's SETTINGS registry. */
 export function registerDenSettings(shell) {
   for (const c of DEN_SETTING_CATEGORIES) shell.registerSettingsCategory(c);
   for (const r of DEN_SETTINGS) shell.registerSetting(r);

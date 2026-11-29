@@ -1,12 +1,3 @@
-/**
- * D53: Den acts only on the Compose projects it started. A repo's manifest
- * can name a project something else runs: a stand-in manifest whose stack
- * renders to project "tools-hub", the name of a Hub started outside Den,
- * had ⌘K offer "Restart tools-hub/hub", which would have restarted that
- * Hub's real containers. Every container Den starts carries its owner
- * label; `up`, `down` and `restart` refuse a project holding any container
- * without this stack's mark.
- */
 import {
   describe,
   it,
@@ -43,7 +34,6 @@ import type { EdgeConfig } from "../../../src/shared/edge/types.js";
 let tmp: string;
 let ctx: StackContext;
 let s: StackConfig;
-/** What `docker ps` lists for the project: name, owner label, config files. */
 let rows: string[][];
 let psFails = false;
 
@@ -52,7 +42,6 @@ const resolved: ResolvedProject = {
   services: { hub: { ports: [{ target: 8080 }] } },
 };
 
-/** The compose calls that act: up, down, restart. */
 const acted = () =>
   mockSpawnSync.mock.calls
     .map((c) => c[1] as string[])
@@ -68,7 +57,6 @@ beforeEach(() => {
   );
   fs.mkdirSync(path.join(tmp, "repo"));
   fs.mkdirSync(path.join(tmp, "state", "dynamic"), { recursive: true });
-  // The case: stack "tools" in namespace "hub" is project "tools-hub".
   s = {
     name: "tools",
     repo: "stand-in",
@@ -115,7 +103,6 @@ beforeEach(() => {
 
 afterEach(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
-/** The real Hub's container: started from its own checkout, no Den mark. */
 const realHub = () => [
   "tools-hub-hub-1",
   "",
@@ -184,7 +171,6 @@ describe("D53: a Compose project Den didn't start", () => {
     expect(projectOwnership(ctx, s)).toMatchObject({ ours: 1, foreign: [] });
     stackRestartService(ctx, s, "hub");
     expect(acted()).toHaveLength(1);
-    // The same override with another repo's compose file is not.
     rows = [["tools-hub-hub-1", "", `/other/docker-compose.yml,${override}`]];
     expect(projectOwnership(ctx, s).foreign).toEqual(["tools-hub-hub-1"]);
   });
@@ -221,13 +207,10 @@ describe("D53: doctor names the projects Den's stacks can't call their own", () 
       stacks: Object.fromEntries(stacks.map((x) => [x.name, x])),
     });
     const contexts = [
-      // "a-b" in namespace "c" and "a" in "b-c": both "a-b-c".
       at("c", "one", [st("a-b", "r1")]),
       at("b-c", "two", [st("a", "r2")]),
-      // Two workspaces sharing namespace "team" on one checkout.
       at("team", "three", [st("web", "r3")]),
       at("team", "four", [st("web", "r3")]),
-      // A stand-in whose project another tool's Hub runs.
       at("hub", "five", [st("tools", "stand-in")]),
     ];
     const clashes = stackProjectClashes(contexts, (c, x) => ({

@@ -1,18 +1,3 @@
-/**
- * Whether the web server answering on a port is THIS distribution's.
- *
- * Several distributions can run a Den web server on one machine (each with
- * its own root), so something answering on the configured port is not
- * proof it is ours: `<cli> web up` once printed "already running" for
- * another distribution's server, and `web down` could have signalled it.
- * /api/server-info names the distribution root it serves and the product
- * (since 0.2.6); every command that acts on "our" server asks this module
- * first and refuses to act on a foreign one.
- *
- * A server from before 0.2.6 has no `root`. It does report its pid, and it
- * runs with its distribution root as its working directory (`web up` and
- * the launchd service both start it there), so that decides instead.
- */
 import { spawnSync } from "child_process";
 import * as fs from "fs";
 import * as http from "http";
@@ -27,40 +12,22 @@ import {
   WEB_TOOLS_PROBE_SECONDS,
 } from "../../shared/web/web-session.js";
 
-/** The distribution a command acts for. */
 export interface OwnServer {
   root: string;
   product: string;
 }
 
-/** What answers on a port, from this distribution's point of view. */
 export type ServerIdentity =
-  /** Nothing listens there. */
   | { kind: "none" }
-  /** Something accepted the connection but sent no answer: `why`, after `waitedMs`. */
   | {
       kind: "unresponsive";
       why?: "timeout" | "error" | "empty";
       code?: string;
       waitedMs?: number;
     }
-  /**
-   * `pid`: the server's own pid (server-info reports it). Identity is what
-   * makes it ours, so a stop signals this pid even when its command line
-   * names no entry point we recognise (an older Den installed elsewhere, a
-   * hand-started server).
-   */
   | { kind: "ours"; version?: string; pid?: number }
-  /** Someone else's server. `who` reads "acme-ops at /srv/acme-ops". */
   | { kind: "foreign"; who: string };
 
-/**
- * den#143: `web up`'s waits, read now: one readiness probe's
- * (web.ready_probe_seconds) and the whole start's (web.start_wait_seconds),
- * in ms. Settings with permissive defaults, never a fixed number: a busy
- * machine answers late, and a cold tsx start is slow. The defaults when
- * the config can't be read.
- */
 export function webReadyWaits(): {
   probeMs: number;
   startMs: number;
@@ -82,7 +49,6 @@ export function webReadyWaits(): {
   }
 }
 
-/** This distribution: its root and product name. */
 export function ownServer(): OwnServer {
   return { root: getDistRoot(), product: product().name };
 }
@@ -99,7 +65,6 @@ export function samePath(a: string, b: string): boolean {
   return canonical(a) === canonical(b);
 }
 
-/** A process's working directory (lsof), or null when it can't be read. */
 export function processCwd(pid: number): string | null {
   const r = spawnSync("lsof", ["-a", "-p", String(pid), "-d", "cwd", "-Fn"], {
     encoding: "utf-8",
@@ -110,10 +75,6 @@ export function processCwd(pid: number): string | null {
   return line ? line.slice(1) : null;
 }
 
-/**
- * Classify a parsed /api/server-info body. `cwdOf` reads a pid's working
- * directory, for servers from before `root` was reported.
- */
 export function classifyServerInfo(
   body: unknown,
   own: OwnServer,
@@ -158,14 +119,12 @@ export function classifyServerInfo(
   };
 }
 
-/** Classify a raw /api/server-info answer (status and body text). */
 export function classifyServerInfoResponse(
   statusCode: number,
   text: string,
   own: OwnServer,
   cwdOf?: (pid: number) => string | null,
 ): ServerIdentity {
-  // A server still starting answers 200 with an empty body: not up yet.
   if (statusCode >= 200 && statusCode < 300 && text.trim() === "")
     return { kind: "unresponsive", why: "empty" };
   if (statusCode < 200 || statusCode >= 300)
@@ -179,7 +138,6 @@ export function classifyServerInfoResponse(
   return classifyServerInfo(body, own, cwdOf);
 }
 
-/** GET /api/server-info on `port` (at `host`) and say whose server answered. */
 export function identifyServer(
   port: number,
   own: OwnServer = ownServer(),
@@ -235,12 +193,10 @@ export function identifyServer(
   });
 }
 
-/** "port 7001 is in use by acme-ops at /srv/acme-ops". */
 export function foreignServerMessage(port: number, who: string): string {
   return `port ${port} is in use by ${who}`;
 }
 
-/** How to get out of the way: another port, for once or for good. */
 export function pickAnotherPortHint(cli: string = product().cli): string {
   return (
     `pick another port: \`${cli} web up --port <n>\` for once, or set ` +
@@ -248,7 +204,6 @@ export function pickAnotherPortHint(cli: string = product().cli): string {
   );
 }
 
-/** The error a command raises instead of acting on a foreign server. */
 export class ForeignServerError extends Error {
   constructor(
     readonly port: number,
@@ -261,7 +216,6 @@ export class ForeignServerError extends Error {
   }
 }
 
-/** Throw ForeignServerError when `port` is served by another distribution. */
 export async function refuseForeignServer(
   port: number,
   own: OwnServer = ownServer(),

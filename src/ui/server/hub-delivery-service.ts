@@ -1,15 +1,3 @@
-/**
- * 0.4.40 comment delivery, as this server runs it: one DeliveryLoop over
- * Hub's stream (or its list), handing comments to this install's agents
- * (agent-ops: agentInputState, typeIntoAgent), with a pump every 2 s for
- * heartbeats, queued deliveries and finished turns. Started when Hub is
- * set; stopped and started again on connect and disconnect. Who "your
- * person" is comes from whoami (person.id, else login), read at start.
- *
- * Issue 334: the loop and its pump run with or without Hub: a web app's
- * relayed message (relayMessage) is held and typed by the same loop, after
- * the agent's turn, never mid-turn. Hub's own deliveries need Hub.
- */
 import { agentPagePath } from "../../shared/agent-links.js";
 import path from "node:path";
 import type * as AgentOps from "../cli/agent-ops.js";
@@ -49,12 +37,9 @@ import { embedSettings } from "./embed-settings.js";
 import { fixtureTestInstall } from "./fixture-projects.js";
 
 const PUMP_MS = 2000;
-/** Issue 702: how often the bell checks hub.delivery_alert_minutes. */
 const ALERT_CHECK_MS = 30_000;
-/** Issue 702: doctor's copy of the delivery path's health. */
 const healthFile = () =>
   path.join(getStateDir(), "hub", "deliveries-health.json");
-/** Issue 702: the Hub the stream last opened to (doctor shows it). */
 let streamUrl: string | null = null;
 let alertTimer: NodeJS.Timeout | null = null;
 let bell: ReturnType<typeof hubCommentsBell> | null = null;
@@ -62,37 +47,19 @@ let bell: ReturnType<typeof hubCommentsBell> | null = null;
 let loop: DeliveryLoop | null = null;
 let ctl: AbortController | null = null;
 let pumpTimer: NodeJS.Timeout | null = null;
-/** NT-6: Hub's notifications into the bell, while Hub is connected. */
 let notesTimer: NodeJS.Timeout | null = null;
-/**
- * Who this Den's person is in Hub (whoami), or null until Hub has said.
- * Null holds deliveries, so a person's edit request never reads as
- * "someone else" because Hub was down when Den started.
- */
 let owner: DeliveryOwner | null = null;
 let ownerAsking = false;
 let ownerAskedAt = 0;
 let ownerWanted: () => void = () => undefined;
-/** #65: the inbox kinds Hub's feed carries (whoami features). */
 let feedCarries: ReadonlySet<string> = new Set();
-/** Issue 750: Hub takes the `held` ack (whoami lists deliveries.ack_held). */
 let ackHeldOn = false;
 interface StartOpts {
   heartbeatSeconds: number;
   pollSeconds: number;
-  /** Issue 664: hub.delivery_held_note_seconds (default 60). */
   heldNoteSeconds?: number;
   waiting: () => ReadonlySet<string>;
-  /**
-   * Issue 701: what `agent` waits on for its person ("permission",
-   * "approval", "paused"), or null.
-   */
   waitingWhy?: (agent: string) => string | null;
-  /**
-   * Issue 701: hub.delivery_state_timeout_seconds (60),
-   * hub.delivery_type_timeout_seconds (120), hub.delivery_held_bell_minutes
-   * (5), hub.delivery_answer_minutes (30).
-   */
   stateTimeoutSeconds?: number;
   typeTimeoutSeconds?: number;
   heldBellMinutes?: number;
@@ -100,19 +67,12 @@ interface StartOpts {
   log: (line: string) => void;
 }
 
-/** Issue 701: the reasons the install's waiting marks give. */
 const MARK_CODES: ReadonlySet<string> = new Set([
   "permission",
   "approval",
   "paused",
 ]);
 
-/**
- * Issue 701, 962: why a busy agent holds its Hub deliveries, or null
- * (mid-turn). A trust or permission dialog by its name; then Den's own
- * holds (an Allow, a pause); then a list or a question on its screen,
- * which the screen check reads as a dialog: the agent isn't at its prompt.
- */
 export async function heldWhyOf(
   ops: Pick<
     typeof AgentOps,
@@ -126,19 +86,16 @@ export async function heldWhyOf(
   if (dialog) return dialog;
   const why = waitingWhy?.(id) ?? null;
   if (why && MARK_CODES.has(why)) return why as HeldCode;
-  // Issue 1311: its person's unsent draft on the line.
   if (ops.heldForDraft(id)) return "draft";
   return (await ops.agentScreenShowsDialog(d, id)) ? "not_at_prompt" : null;
 }
 
-/** Issue 701: how long a held item waits before the bell says so, in s. */
 function heldBellAfter(why: HeldCode | undefined): number {
   if (!why || why === "not_at_prompt") return lastOpts?.heldNoteSeconds ?? 60;
   return (lastOpts?.heldBellMinutes ?? 5) * 60;
 }
 let lastOpts: StartOpts | null = null;
 
-/** Issue 1311: agents.draft_hold_max_minutes, in s (its default if unreadable). */
 function draftBellAfter(d: AgentsResolved): number {
   try {
     return (d.agentsConfig().draftHoldMaxMs ?? 30 * 60_000) / 1000;
@@ -147,14 +104,9 @@ function draftBellAfter(d: AgentsResolved): number {
   }
 }
 
-/**
- * Issue 1311: how many Hub items wait for agent `agent` on its person's
- * unsent draft (the terminal's "N messages waiting").
- */
 export function hubWaitingOnDraft(agent: string): number {
   return loop?.waitingOnDraft(agent) ?? 0;
 }
-/** Issue 166: Hub's inbox, read for this install's agents. */
 let inbox: InboxWatcher | null = null;
 let inboxTimer: NodeJS.Timeout | null = null;
 
@@ -180,7 +132,6 @@ async function syncAgentGrant(url: string): Promise<void> {
   }
 }
 
-/** The body of a fetch Response as text chunks. */
 async function* chunks(res: Response): AsyncIterable<string> {
   const reader = res.body!.getReader();
   const dec = new TextDecoder();
@@ -195,17 +146,13 @@ async function* chunks(res: Response): AsyncIterable<string> {
   }
 }
 
-/** What an agent's card shows, or null (the sessions list reads it). */
 export function agentHubWork(agent: string): AgentHubWork | null {
   return loop?.work(agent) ?? null;
 }
 
-/** Stop reading Hub (disconnect, shutdown). Queued work is kept in memory. */
 export function stopDeliveries(): void {
   ctl?.abort();
   ctl = null;
-  // Issue 334: the pump goes on (relayed messages need no Hub); Hub's own
-  // deliveries wait until Hub says again who the person is.
   owner = null;
   if (notesTimer) clearInterval(notesTimer);
   notesTimer = null;
@@ -213,17 +160,9 @@ export function stopDeliveries(): void {
   inboxTimer = null;
   if (alertTimer) clearInterval(alertTimer);
   alertTimer = null;
-  // Issue 702: not reading Hub (disconnected): nothing to say.
   bell?.(null);
 }
 
-/**
- * Issue 726: the Hub changed. Stop reading it, and drop what the loops
- * hold in memory (seen ids, the cursor, held comments, the inbox's since),
- * so the next start reads the fresh files and nothing from the old Hub is
- * typed or reported to the new one. A relay's next message makes a new
- * loop at once (Den's own relays were kept in the fresh file).
- */
 export function dropDeliveryState(): void {
   stopDeliveries();
   if (pumpTimer) clearInterval(pumpTimer);
@@ -234,7 +173,6 @@ export function dropDeliveryState(): void {
   heldSaid.clear();
 }
 
-/** hub.delivery_alert_minutes, read each time (a bad hub block: 15). */
 async function alertMinutes(): Promise<number> {
   const hub = await import("../../shared/hub.js");
   try {
@@ -244,10 +182,6 @@ async function alertMinutes(): Promise<number> {
   }
 }
 
-/**
- * Issue 702: say "Hub comments aren't arriving" in the bell after
- * hub.delivery_alert_minutes with no good read; withdrawn on the next.
- */
 function startDeliveryAlert(l: DeliveryLoop): void {
   if (alertTimer) clearInterval(alertTimer);
   const check = async () => {
@@ -263,7 +197,6 @@ function startDeliveryAlert(l: DeliveryLoop): void {
   alertTimer.unref();
 }
 
-/** hub.inbox_* read each time (a bad hub block: the defaults). */
 async function inboxSettings(): Promise<InboxSettings> {
   const hub = await import("../../shared/hub.js");
   try {
@@ -276,12 +209,11 @@ async function inboxSettings(): Promise<InboxSettings> {
         readsPerSecond: c.inboxReadsPerSecond,
       };
   } catch {
-    /* doctor says so; the defaults meanwhile */
+    /* empty */
   }
   return { on: true, pollSeconds: 30, backoffMaxSeconds: 600 };
 }
 
-/** notifications.hub_poll_seconds, read each time (0: off; bad: 60). */
 async function hubPollSeconds(): Promise<number> {
   const { readDenConfig, readUserConfig } =
     await import("../../shared/den-config.js");
@@ -291,15 +223,10 @@ async function hubPollSeconds(): Promise<number> {
     return readNotificationConfig(readDenConfig(), readUserConfig())
       .hubPollSeconds;
   } catch {
-    return 60; // a bad value: doctor says so; the default meanwhile
+    return 60;
   }
 }
 
-/**
- * NT-6: read Hub's notifications every `notifications.hub_poll_seconds`,
- * first right away. A 10 s beat checks whether a pass is due, so a change
- * to the setting counts without a restart.
- */
 function startHubNotes(log: (line: string) => void): void {
   let busy = false;
   let lastSaid = "";
@@ -323,7 +250,6 @@ function startHubNotes(log: (line: string) => void): void {
         owner: () => owner?.ownerLogin ?? null,
         list: () => hub.hubNotifications(at.url, at.token),
         markRead: (ids) => hub.hubMarkNotificationsRead(at.url, at.token, ids),
-        // Once per different reason, not every pass.
         log: (line) => {
           if (line !== lastSaid) log(line);
           lastSaid = line;
@@ -341,7 +267,6 @@ function startHubNotes(log: (line: string) => void): void {
   notesTimer.unref();
 }
 
-/** Issue 664: when each agent's held-text bell item was last said. */
 const heldSaid = new Map<string, number>();
 
 type HeldStore = Pick<
@@ -393,13 +318,6 @@ export function badDeliveryFile(
   }
 }
 
-/**
- * Issue 664: the bell's item for text held because `agent` isn't at its
- * input prompt: added once it has waited `afterSeconds`, said again each
- * minute while it waits (how long, and why), withdrawn when n is 0.
- * Issue 701: the same item for every reason it waits (`why`; none: not at
- * its prompt).
- */
 export function heldBell(
   agent: string,
   n: number,
@@ -451,7 +369,7 @@ export function heldBell(
     try {
       go(o.store);
     } catch {
-      /* the bell is best effort: the row still says it */
+      /* empty */
     }
     return;
   }
@@ -460,10 +378,6 @@ export function heldBell(
     .catch(() => undefined);
 }
 
-/**
- * The loop and its pump, made once (issue 334: with or without Hub). Hub's
- * calls look Hub up each time: no Hub, nothing is read or acked.
- */
 async function ensureLoop(o: StartOpts): Promise<DeliveryLoop> {
   if (loop && pumpTimer) return loop;
   const hub = await import("../../shared/hub.js");
@@ -484,7 +398,6 @@ async function ensureLoop(o: StartOpts): Promise<DeliveryLoop> {
           const res = await hub.hubOpenDeliveryStream(a.url, a.token, lastId, {
             signal,
           });
-          // Issue 702: the stream opened: a good read before any bytes.
           yield "";
           yield* chunks(res);
         })(),
@@ -499,18 +412,14 @@ async function ensureLoop(o: StartOpts): Promise<DeliveryLoop> {
     },
     agents: {
       state: (id) => ops.agentInputState(d, id, o.waiting()),
-      // Issue 1311: a draft on the line: false at once; this queue keeps
-      // the items, in order, and types them once the draft is gone.
       type: (id, text) => ops.typeIntoAgent(d, id, text, { onDraft: "refuse" }),
       notAtPrompt: (id) => ops.heldNotAtPrompt(id),
       why: (id) => heldWhyOf(ops, d, id, (x) => o.waitingWhy?.(x) ?? null),
-      // Issue 750: its Hub tools failed to load (issue 749's record).
       hubTools: (id) => {
         const rec = readRecord(getStateDir(), id);
         return rec && hubToolsFailed(getStateDir(), rec) ? false : null;
       },
     },
-    // Issue 701: the person's comment answers the agent's question.
     testInstall: fixtureTestInstall,
     answered: (agent) => {
       void import("./notification-service.js")
@@ -519,8 +428,6 @@ async function ensureLoop(o: StartOpts): Promise<DeliveryLoop> {
         )
         .catch(() => undefined);
     },
-    // P0-D2: an owner's approval clears the questions that name it, on
-    // arrival; another agent whose question named it is told.
     approved: (dv) => {
       void Promise.all([
         import("./notification-service.js"),
@@ -539,12 +446,6 @@ async function ensureLoop(o: StartOpts): Promise<DeliveryLoop> {
         )
         .catch(() => undefined);
     },
-    // Issue 664: text held because the agent isn't at its prompt: the
-    // bell says so once it has waited hub.delivery_held_note_seconds, and
-    // keeps saying it (refreshed each minute) until it's typed.
-    // Issue 701: and for every other reason, after
-    // hub.delivery_held_bell_minutes.
-    // Issue 1311: held on a draft, after agents.draft_hold_max_minutes.
     heldNote: (agent, n, waitedMs, why) =>
       heldBell(
         agent,
@@ -556,7 +457,6 @@ async function ensureLoop(o: StartOpts): Promise<DeliveryLoop> {
     stateTimeoutMs: (o.stateTimeoutSeconds ?? 60) * 1000,
     typeTimeoutMs: (o.typeTimeoutSeconds ?? 120) * 1000,
     answerTimeoutMs: (o.answerMinutes ?? 30) * 60_000,
-    // Issue 701: typed comments with no answer yet: the bell says so.
     noAnswer: (agent, w) => {
       void import("./notification-service.js")
         .then(({ notificationDeps }) => {
@@ -577,7 +477,6 @@ async function ensureLoop(o: StartOpts): Promise<DeliveryLoop> {
           badDeliveryFile(aside, { held, code, log: o.log }),
       },
     ),
-    // Issue 459: app feed pointers keep their own seen ids.
     feedSeen: new SeenDeliveries(
       path.join(getStateDir(), "hub", "feed-pointers-seen.json"),
       5000,
@@ -586,7 +485,6 @@ async function ensureLoop(o: StartOpts): Promise<DeliveryLoop> {
           badDeliveryFile(aside, { held, code, log: o.log }),
       },
     ),
-    // Issue 459: one paste holds at most embed.paste_max_kb.
     pasteMaxChars: () => {
       try {
         return embedSettings(readUserConfig()).paste_max_kb * 1024;
@@ -597,20 +495,16 @@ async function ensureLoop(o: StartOpts): Promise<DeliveryLoop> {
     heartbeatMs: o.heartbeatSeconds * 1000,
     pollMs: o.pollSeconds * 1000,
     log: o.log,
-    // P0-D4: every delivery's outcome, for doctor (no body or name).
     journal: (e) =>
       appendJournal(path.join(getStateDir(), "hub", "deliveries.jsonl"), e),
-    // Issue 702: doctor reads the path's health from a file.
     onHealth: (h) => writeDeliveryHealth(healthFile(), h, streamUrl),
     health0: (() => {
       const h0 = readDeliveryHealth(healthFile());
       return {
         lastDeliveryAt: h0?.lastDeliveryAt ?? null,
-        // A restart keeps how long the cursor has been still.
         cursorAt: h0?.cursorAt ?? null,
       };
     })(),
-    // hub.delivery_stale_hours, read at each check.
     staleMs: () => {
       try {
         return (hub.readHubConfig()?.deliveryStaleHours ?? 6) * 3_600_000;
@@ -618,7 +512,6 @@ async function ensureLoop(o: StartOpts): Promise<DeliveryLoop> {
         return 6 * 3_600_000;
       }
     },
-    // Issue 703: hub.delivery_stream_silence_seconds, read at each open.
     silenceMs: () => {
       try {
         return (hub.readHubConfig()?.deliveryStreamSilenceSeconds ?? 75) * 1000;
@@ -626,14 +519,11 @@ async function ensureLoop(o: StartOpts): Promise<DeliveryLoop> {
         return 75_000;
       }
     },
-    // Issue 271: an owner decided a held change an agent asked for: read
-    // the waiting new-project asks again now (one links on its own).
     held: () => {
       void import("./hub-create-routes.js")
         .then((m) => m.settleAllHubCreates())
         .catch(() => undefined);
     },
-    // NT: the bell says it, from the agent's own record's project.
     finished: (agent, w) => {
       void import("./notification-service.js").then(({ notificationDeps }) => {
         const rec = readRecord(getStateDir(), agent);
@@ -653,12 +543,6 @@ async function ensureLoop(o: StartOpts): Promise<DeliveryLoop> {
   return l;
 }
 
-/**
- * Issue 750 step 4: what Hub's whoami lists, kept for the loop: the inbox
- * kinds its feed carries (#65), and whether an agent whose Hub tools
- * failed gets a `held` ack (deliveries.ack_held) or `queued` (an older
- * Hub, or no answer). Reads only whoami: hub.groups never changes it.
- */
 export function noteWhoami(
   w: { features?: readonly string[] } | null | undefined,
 ): void {
@@ -666,16 +550,10 @@ export function noteWhoami(
   ackHeldOn = toolsHeldAck(w?.features).state === "held";
 }
 
-/** Issue 750 step 4: whether the loop acks `held` (else `queued`). */
 export function deliveryAckHeld(): boolean {
   return ackHeldOn;
 }
 
-/**
- * Start (or restart) reading Hub's deliveries. `waiting`: the agents with
- * a held Allow, a permission prompt or an ask_human question waiting for
- * their person (never typed into then); an idle one is not among them.
- */
 export async function startDeliveries(o: StartOpts): Promise<void> {
   lastOpts = o;
   stopDeliveries();
@@ -683,8 +561,6 @@ export async function startDeliveries(o: StartOpts): Promise<void> {
   const at = await hubAndToken().catch(() => null);
   if (!at) return;
   const hub = await import("../../shared/hub.js");
-  // Ask Hub who this Den's person is; again when a delivery waits on it,
-  // at most once per poll interval (hub.delivery_poll_seconds).
   const askOwner = async (): Promise<void> => {
     if (ownerAsking) return;
     ownerAsking = true;
@@ -702,7 +578,7 @@ export async function startDeliveries(o: StartOpts): Promise<void> {
       void syncAgentGrant(a.url);
       noteWhoami(w);
     } catch {
-      /* Hub unreachable now: deliveries wait until it answers */
+      /* empty */
     } finally {
       ownerAsking = false;
     }
@@ -710,16 +586,12 @@ export async function startDeliveries(o: StartOpts): Promise<void> {
   ownerWanted = () => {
     if (Date.now() - ownerAskedAt >= o.pollSeconds * 1000) void askOwner();
   };
-  // A new connection may be a different person: never keep the old one.
-  // Issue 750: nor the old Hub's features (until it says, `queued`).
   owner = null;
   loop?.ownerReset();
   ackHeldOn = false;
   ownerAskedAt = 0;
   await askOwner();
   startHubNotes(o.log);
-  // Issue 166: Hub's inbox (approvals, requested changes, comments) into
-  // the same loop, so they wake an idle agent or wait for its next turn.
   let settings: InboxSettings = await inboxSettings();
   inbox ??= new InboxWatcher({
     fetchInbox: async (agent) => {
@@ -757,33 +629,24 @@ export async function startDeliveries(o: StartOpts): Promise<void> {
     );
 }
 
-/**
- * Issue 334: hold a web app's relayed message for its agent: typed after
- * the agent's turn, at its next start when it's stopped, never while it
- * waits on its person. False before the server started the loop.
- */
 export async function relayMessage(dv: Delivery): Promise<boolean> {
   if (!lastOpts) return false;
   const l = await ensureLoop(lastOpts);
   return l.takeLocal(dv);
 }
 
-/** Issue 459: whether the loop has taken (or passed over) Den's own item `id`. */
 export function relaySeen(id: string): boolean {
   return loop?.seenLocal(id) ?? false;
 }
 
-/** Issue 459: whether the loop still waits to type (or is typing) `id`. */
 export function relayHolds(id: string): boolean {
   return loop?.holds(id) ?? false;
 }
 
-/** Issue 334: how many relayed messages wait for `agent`. */
 export function relayedWaiting(agent: string): number {
   return loop?.work(agent)?.queued ?? 0;
 }
 
-/** Connect (or reconnect): start again with the options last given. */
 export function restartDeliveries(): void {
   if (lastOpts) void startDeliveries(lastOpts);
 }

@@ -1,9 +1,3 @@
-/**
- * Issue 455: the parts behind "Den never prints an address it hasn't
- * proven": the identity challenge, who holds a port, the words (en, es,
- * ja, even), the routes for another proxy, doctor's lines, the server's
- * routes (identity, the check, Check again, Take over).
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as http from "http";
 import type { AddressInfo } from "net";
@@ -209,7 +203,6 @@ describe("the routes for another proxy", () => {
   });
 });
 
-/** A stand-in probe: `den` for the listed origins, a 404 from nginx for the rest. */
 function fakeProbe(den: string[], other: string[] = []) {
   return async (url: string) => {
     const origin = new URL(url).origin;
@@ -245,10 +238,6 @@ const WANTED = "http://den.acme.localhost";
 const DIAL = denWebBase(7777, undefined);
 
 describe("the port Den states and every route's port are one (Den Design)", () => {
-  // One source: the port Den's server listens on. The address Den gives
-  // (direct) and the upstream of the nginx, Caddy and Traefik routes all
-  // come from it, so a card or notice can never name one port while its
-  // snippet sends to another.
   for (const webPort of [7777, 8088, 55429]) {
     it(`port ${webPort}`, async () => {
       const direct = `http://localhost:${webPort}`;
@@ -325,7 +314,6 @@ describe("the check", () => {
     const d = doctorAddressLines(s, { lang: "en", title: "Den", cli: "den" });
     expect(d.status).toBe("warn");
     expect(d.lines).toEqual([
-      // The Edge card's words for it (after 0.4.68: not "container").
       "Edge: not running. Port 80 is held by nginx (Docker container web-proxy-1).",
       "Den answers at http://localhost:7777. That address was checked just now: it is this Den.",
       "Options: free port 80, or add Den to that proxy (route below).",
@@ -372,7 +360,6 @@ describe("the check", () => {
       timeoutMs: 5000,
       retries: 2,
       cacheMs: 60_000,
-      // How many definite failures move a proven address back (the sign-in's).
       dropAfter: 2,
       unknownKeepMs: 300_000,
     });

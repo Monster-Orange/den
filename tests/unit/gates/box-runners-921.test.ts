@@ -1,11 +1,3 @@
-/**
- * Issue 921, box side, slice A: what Den runs on a test box for one CI
- * job. A fresh ephemeral runner container per job, its CPU cap set once,
- * the token only on the container's stdin, and a job hold that clears
- * only its own mark. Nothing here reaches a box: the box's line runs for
- * real under sh, in a temp folder, with a stand-in docker. Invented repo
- * and box names.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import { execFileSync } from "child_process";
 import * as fs from "fs";
@@ -119,7 +111,6 @@ describe("runnerScript: the token comes from stdin only", () => {
     expect(script).not.toMatch(/--token/);
     const all = argv.join(" ");
     expect(all).not.toMatch(/--token/);
-    // Only ever assigned from what stdin gave ("$t"), never a value.
     expect(all).not.toMatch(/ACTIONS_RUNNER_INPUT_TOKEN=(?!"\$t")/);
     expect(all).not.toMatch(/--env-file|\s-e\s/);
   });
@@ -151,11 +142,6 @@ describe("remoteLine: Den keeps the runner's mark on the box, not the job", () =
       fs.rmSync(d, { recursive: true, force: true });
   });
 
-  /**
-   * Runs the box's line under sh in a temp home, with a stand-in docker
-   * that records the marks folder while "the container" runs, then exits
-   * with `code`.
-   */
   const onBox = (id: string, code: number, pre: string[] = []) => {
     const home = fs.mkdtempSync(path.join(os.tmpdir(), "den-921-"));
     dirs.push(home);

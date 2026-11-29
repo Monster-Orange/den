@@ -1,11 +1,3 @@
-/**
- * D32: GET /api/sessions/helpers (the rail's running count) sits under
- * /api/sessions/ but is no session's route. The first cut sent it to the
- * terminal routes (404 "No such session route"), and an agent's token
- * would have been refused it as "another session". It is read-grade, the
- * list's, for a person and an agent alike; a session's own io stays
- * shell-grade and its own agent's only.
- */
 import { describe, expect, it } from "@jest/globals";
 import {
   agentRefusal,

@@ -1,15 +1,3 @@
-/**
- * #142: the bell's badge counts only what needs the person. Live, idle
- * agents (Claude Code's "waiting for your input", sent after a turn) were
- * counted; Den's own "Allow the update" ask was filed as an update; and
- * opening an agent left its updates listed. Now:
- *   permission prompt → needs you;  ask_human → needs you;
- *   a turn ending on a question to the person → needs you;
- *   plain idle → nothing new (its turn's end is already an update);
- *   Den's update ask → needs you, one at a time, gone once running;
- *   opening an agent removes its updates.
- * A temp store; fake transcripts and clock. Invented names only.
- */
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -81,7 +69,6 @@ describe("#142: the badge counts only what needs the person", () => {
     await a.event("t", "w", { event: "waiting", why: "input", hooked: true });
     expect([...a.waitingNow()]).toEqual([["t", "asked"]]);
     expect(badge()).toBe(1);
-    // The person answers: a prompt clears it.
     clock += 2_000;
     await a.event("t", "w", { event: "resumed", from: "prompt" });
     expect(badge()).toBe(0);

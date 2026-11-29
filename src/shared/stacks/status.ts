@@ -1,8 +1,3 @@
-/**
- * Read-only stack status: what `stack ls` and `stack health` show, as data.
- * The CLI prints it; the web server serves it at /api/stacks (and through it
- * the MCP `stacks` tool).
- */
 import { product } from "../product.js";
 import { spawnSync } from "child_process";
 import * as fs from "fs";
@@ -34,7 +29,6 @@ import {
 export interface StackRoute {
   name: string;
   url: string;
-  /** `<service>:<container port>`. */
   target: string;
 }
 
@@ -42,25 +36,12 @@ export interface StackStatus {
   name: string;
   repo: string;
   dir: string | null;
-  /** The Compose project: `<stack>-<workspace>`. */
   project: string;
   routes: StackRoute[];
   uses: string[];
-  /** Container health (only when asked for: it runs `docker ps`). */
-  /** `ok: null`: docker could not be asked, so the state is unknown. */
   health?: { ok: boolean | null; detail: string };
 }
 
-/**
- * The den workspace stacks read their manifests from, and the Compose
- * project suffix they run under. `denWorkspace` defaults to the CLI's
- * -w override, then the focused workspace, then `default`. The suffix is
- * the workspace's stack namespace (namespace.ts); DEN_STACK_WORKSPACE, a
- * per-command override, wins over it for this one process (source `env`).
- *
- * The one place a den workspace becomes a Compose project suffix: every
- * stack path (status, runtime, health, container lookup) comes through here.
- */
 export function resolveStackWorkspaces(
   denWorkspace?: string | null,
   env: NodeJS.ProcessEnv = process.env,
@@ -88,7 +69,6 @@ export function resolveStackWorkspaces(
   };
 }
 
-/** The edge, the known stacks and the project suffix for one workspace. */
 export function loadStackContext(denWorkspace?: string | null): StackContext {
   const {
     denWorkspace: fkWs,
@@ -96,7 +76,6 @@ export function loadStackContext(denWorkspace?: string | null): StackContext {
     source,
   } = resolveStackWorkspaces(denWorkspace);
   const edge = readEdgeConfig();
-  // Repo manifests come from that den workspace's checkouts.
   const stacks = readStacks(undefined, {
     workspace: getWorkspaceByName(fkWs) ? fkWs : undefined,
   });
@@ -109,22 +88,12 @@ export function loadStackContext(denWorkspace?: string | null): StackContext {
   };
 }
 
-/** D53: a Compose project name two of Den's stacks, or something else, use. */
 export interface ProjectClash {
   project: string;
-  /** Den's stacks rendering to it: `<stack> (<den workspace>)`. */
   stacks: string[];
-  /** Running containers in it no listed stack started. */
   foreign: string[];
 }
 
-/**
- * D53: every Compose project name the focused and active workspaces' stacks
- * render to that is not theirs alone: two stacks with different checkouts
- * (stack "a-b" in namespace "c" and "a" in "b-c" are both "a-b-c"), or a
- * project already running containers Den didn't start for it. Workspaces
- * sharing a namespace on one checkout are one stack, not a clash.
- */
 export function stackProjectClashes(
   contexts: StackContext[] = allStackContexts(),
   ownership: typeof projectOwnership = projectOwnership,
@@ -149,8 +118,6 @@ export function stackProjectClashes(
     }
   const out: ProjectClash[] = [];
   for (const [project, e] of [...by].sort(([a], [b]) => a.localeCompare(b))) {
-    // Two stacks: each one's containers are foreign to the other; the
-    // clash says it all.
     const foreign = e.owners.size > 1 ? [] : [...e.foreign].sort();
     if (e.owners.size > 1 || foreign.length)
       out.push({ project, stacks: [...e.stacks].sort(), foreign });
@@ -158,39 +125,26 @@ export function stackProjectClashes(
   return out;
 }
 
-/** The focused and active workspaces' stack contexts (unreadable: skipped). */
 export function allStackContexts(): StackContext[] {
   const contexts: StackContext[] = [];
   for (const ws of new Set([null, ...getActiveWorkspaces()]))
     try {
       contexts.push(loadStackContext(ws));
     } catch {
-      /* unreadable */
+      /* empty */
     }
   return contexts;
 }
 
-/**
- * After edge up: the edge back on the routed networks of every running
- * stack it routes (rejoinEdgeNetworks), across the focused and active
- * workspaces' stack namespaces. A workspace whose stacks cannot be read is
- * skipped.
- */
 export function rejoinRunningStacks(
   onLine: (line: string) => void = console.log,
 ): string[] {
   return rejoinEdgeNetworks(allStackContexts(), onLine);
 }
 
-/**
- * Why a workspace has no stacks (MCP-2.4): an empty list with no reason
- * reads as "docker is broken". A stack is a `stacks:` entry in the org
- * config, or a repo of the workspace whose manifest has a `compose:` block.
- */
 export function emptyStacksReason(o: {
   workspace: string;
   workspaceExists: boolean;
-  /** How many stacks the org config itself declares. */
   configStacks: number;
 }): string {
   const cfg = `the org config (${product().configFile}) declares no stacks:`;
@@ -205,7 +159,6 @@ export function emptyStacksReason(o: {
   );
 }
 
-/** Each stack's name, project, routes and (optionally) container health. */
 export function stackStatuses(
   ctx: StackContext,
   opts: { health?: boolean; healthOf?: typeof stackHealth } = {},
@@ -235,25 +188,17 @@ export function stackStatuses(
   });
 }
 
-/** A running Compose project started from one of a workspace's repos. */
 export interface WorkspaceStack {
-  /** The Den stack name, or the project name for a stack the repo runs. */
   name: string;
   repo: string;
   project: string;
 }
 
-/** A running Compose project and the directory it was started from. */
 export interface RunningProject {
   project: string;
-  /** `com.docker.compose.project.working_dir`; "" when unlabelled. */
   workingDir: string;
 }
 
-/**
- * The Compose projects with running containers, from one `docker ps`; null
- * when docker can't be asked (not installed, daemon down, too slow).
- */
 export function runningComposeProjects(): RunningProject[] | null {
   const r = spawnSync(
     "docker",
@@ -274,7 +219,6 @@ export function runningComposeProjects(): RunningProject[] | null {
   return [...seen.values()];
 }
 
-/** `p` and its realpath (compose may record either form). */
 function pathForms(p: string): string[] {
   try {
     const real = fs.realpathSync(p);
@@ -284,14 +228,6 @@ function pathForms(p: string): string[] {
   }
 }
 
-/**
- * `workspace`'s running compose stacks: what `workspace deactivate` leaves
- * up, since it releases only the daemons Den tracks. A project counts when
- * it is a Den stack one of the workspace's repos declares (`compose:`, named
- * by projectName), or when Compose started it from inside one of the
- * workspace's checkouts (its working_dir label): the stacks a repo runs
- * itself, e.g. from `make up`. Null when docker could not be asked.
- */
 export function runningWorkspaceStacks(
   workspace: string,
   running: () => RunningProject[] | null = runningComposeProjects,
@@ -314,7 +250,7 @@ export function runningWorkspaceStacks(
         checkouts.push({ repo: svc.repoName, forms: pathForms(svc.repoPath) });
       }
   } catch {
-    return null; // an unreadable manifest or workspace name: can't tell
+    return null;
   }
   if (denStacks.size === 0 && checkouts.length === 0) return [];
   const up = running();

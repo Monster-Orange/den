@@ -1,17 +1,3 @@
-/**
- * A person's own requests, and the claim an unverified
- * `mcp --actor agent:<id>` (no agent token) sends.
- *  - GET /api/approvals?mine=1: the caller's own requests, for
- *    `<cli> approvals list --mine`. A person's bearer sees only its own;
- *    nobody signed in is refused.
- *  - A person's ask that carries the agent claim headers keeps the person as
- *    the asker and records the claim as `claimedAs`; the person withdraws it,
- *    the claimed agent's own token can't. A verified agent's ask has no
- *    claimedAs.
- *  - The bell item and the Needs you row say "You asked, as <agent> (not
- *    verified)".
- * Same in-process harness as approval-withdraw.test.ts. Invented names only.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as http from "http";
@@ -54,11 +40,6 @@ let changes = 0;
 let server: http.Server;
 let base = "";
 
-/**
- * Who each request is: `x-test-agent: <id>` an agent's token,
- * `x-test-person: <user>` a person's bearer, `x-test-anon: 1` nobody,
- * else a signed-in browser.
- */
 function principalFor(req: http.IncomingMessage): Principal | null {
   const id = req.headers["x-test-agent"];
   if (typeof id === "string")
@@ -192,7 +173,6 @@ describe("issue 1293: an unverified agent claim on a person's ask", () => {
     expect(a.actor).toBe("person:pat");
     expect(a.agent).toBeUndefined();
     expect(a.claimedAs).toBe("agent:helper");
-    // What `approvals list --mine` reads carries it too.
     const j = (await (
       await fetch(`${base}/api/approvals?mine=1`, as(PAT, undefined, "GET"))
     ).json()) as { mine: { id: string; claimedAs?: string }[] };
@@ -215,8 +195,6 @@ describe("issue 1293: an unverified agent claim on a person's ask", () => {
   });
 
   it("nobody signed in: a claim is dropped, so no anonymous ask reads as the person's or the agent's", async () => {
-    // Any local program with no credential can send the audit headers.
-    // Its ask stays anonymous: no claimedAs, the plain bell wording.
     const id = await ask({ ...ANON, ...CLAIM }, "fen");
     const a = queue.pending().find((x) => x.id === id)!;
     expect(a.actor).toBe("loopback");
@@ -238,8 +216,6 @@ describe("issue 1293: an unverified agent claim on a person's ask", () => {
   });
 
   it("the bell trusts a claim only on a person's own ask", () => {
-    // A record that somehow carries a claim on a non-person ask (an older
-    // queue file, say) still reads as anonymous.
     const added: Record<string, unknown>[] = [];
     syncHeldBell(
       {
@@ -271,8 +247,6 @@ describe("issue 1293: an unverified agent claim on a person's ask", () => {
   });
 
   it("a request's view shows a claim only on a person's own ask", () => {
-    // The view the routes answer with (the Needs you list, an agent's
-    // `mine`), as the bell: a claim on any other asker reads as no claim.
     const base = { ...queue.pending()[0], agent: undefined };
     for (const actor of ["loopback", "fixture:person", "test:operator"]) {
       expect(

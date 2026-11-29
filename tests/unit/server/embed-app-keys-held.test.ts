@@ -1,13 +1,3 @@
-/**
- * Issue 334: Settings › Embedding's app keys are held writes. A person
- * asks; only their Allow makes or revokes one; an agent can't ask. The new
- * key is in the run's result once: the decide route hands it to the
- * Allow's browser, then forgets it (forgetOnce). The list never holds a
- * key or its hash.
- *
- * The queue and the handler, in process (deciding over HTTP needs a
- * signed-in browser: approval-routes.integration). Invented names.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as http from "http";

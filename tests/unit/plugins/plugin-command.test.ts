@@ -1,11 +1,3 @@
-/**
- * PL-1a and PL-2a: `<cli> plugin list | validate | add | update | remove`.
- *
- * Every plugins/<id>/ is a plugin, local (no lock entry) or added (vendored
- * at an exact ref, pinned in plugins.lock.json), and needs a manifest. A
- * file:// source is refused; plugins.allow in den.yml limits where add may
- * fetch from.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { execFileSync } from "child_process";
 import * as fs from "fs";
@@ -39,7 +31,6 @@ function gitInit(dir: string): void {
   run(dir, "config", "tag.gpgsign", "false");
 }
 
-/** A fresh distribution in tmp, optionally seeded from a fixture dist. */
 function dist(name: string, from?: string): string {
   const d = path.join(tmp, name);
   if (from) fs.cpSync(path.join(FIXTURES, from), d, { recursive: true });
@@ -61,7 +52,6 @@ const runbook = () =>
     ),
   ) as Record<string, unknown>;
 
-/** A copy of the runbook fixture with its manifest changed. */
 function runbookWith(dir: string, patch: Record<string, unknown>): string {
   fs.cpSync(path.join(FIXTURES, "local-dist", "plugins", "runbook"), dir, {
     recursive: true,
@@ -75,8 +65,6 @@ function runbookWith(dir: string, patch: Record<string, unknown>): string {
 beforeAll(() => {
   tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "den-plugin-")));
   process.env.DEN_ENGINE_ROOT = ROOT;
-  // `add` refuses file://, so the test repo is reached at an https URL that
-  // git rewrites to it.
   repo = path.join(tmp, "plugins-repo");
   fs.mkdirSync(repo);
   gitInit(repo);
@@ -93,7 +81,6 @@ beforeAll(() => {
   run(repo, "commit", "-q", "-m", "plugins");
   run(repo, "tag", "runbook/v1.0.0");
   run(repo, "tag", "signal/v1.0.1");
-  // v1.1.0 asks for more.
   runbookWith(path.join(repo, "plugins", "runbook"), {
     version: "1.1.0",
     capabilities: ["ui.nav", "api.read", "net:status.example.com"],
@@ -275,7 +262,6 @@ describe("PL-1a: den.plugin/v1 and admission rules 1-3", () => {
       tier: "files",
       implicit: false,
     });
-    // The nested theme is held to den.theme/v1: contrast, files, its id.
     const m = JSON.parse(fs.readFileSync(t, "utf-8")) as {
       modes: { light: Record<string, string> };
     };
@@ -356,11 +342,9 @@ describe("PL-1a: the git warning for a local plugin that acts", () => {
     const d = dist("git-dist", "local-dist");
     gitInit(d);
     const mf = path.join(d, "plugins", "runbook", "den-plugin.json");
-    // Read-only (ui.nav, api.read) and untracked: no warning.
     lines.length = 0;
     expect(await cmdPlugin(["validate"], { distRoot: d, log })).toBe(0);
     expect(out()).not.toMatch(/WARNING/);
-    // Acting and untracked: a warning, still a pass.
     fs.writeFileSync(
       mf,
       JSON.stringify({ ...runbook(), capabilities: ["ui.nav", "exec:git"] }),
@@ -372,7 +356,6 @@ describe("PL-1a: the git warning for a local plugin that acts", () => {
     );
     expect(out()).toMatch(/→ commit them/);
     expect(out()).not.toMatch(/WARNING plugins\/signal/);
-    // Committed: no warning. Modified again: the warning is back.
     run(d, "add", "-A");
     run(d, "commit", "-qm", "dist");
     lines.length = 0;
@@ -507,7 +490,6 @@ describe("PL-2a: plugin add, update, remove", () => {
       ref: "runbook/v1.1.0",
       approved_capabilities: ["ui.nav", "api.read", "net:status.example.com"],
     });
-    // Back down: a smaller set needs no --yes.
     expect(
       await cmdPlugin(["update", "runbook", "@runbook/v1.0.0"], {
         distRoot: d,

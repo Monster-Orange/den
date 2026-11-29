@@ -1,18 +1,3 @@
-/**
- * The edge counts as local (0.4.3) when it shows the client is this
- * machine; since 0.4.5 any other client signs in (unless
- * web.edge_unattested: local). When Den can tell the edge is
- * reachable beyond this machine it says so, once in web.log and in a
- * banner on every page (the shell, dismissible per browser).
- *
- * How it tells (read-only, once at start):
- *  - an edge hostname that routes to Den resolves to an address that isn't
- *    loopback (a LAN or a VPN address, such as Tailscale's 100.x); or
- *  - the edge's container publishes a port on every interface (a
- *    PortBindings HostIp of "", 0.0.0.0 or ::), from `docker inspect`.
- * Neither (an edge on `*.localhost`, published on 127.0.0.1, or not
- * running): no warning.
- */
 import { execFile } from "child_process";
 import { promises as dns } from "dns";
 import * as net from "net";
@@ -26,37 +11,24 @@ import {
 import { parseEdgeInspect } from "./spec.js";
 import type { EdgeConfig } from "./types.js";
 
-/** A loopback IP (127/8, ::1, or either IPv4-mapped); request-guard.ts has the same. */
 function isLoopbackAddress(addr: string): boolean {
   const a = addr.toLowerCase().replace(/^::ffff:/, "");
   return a === "::1" || (net.isIPv4(a) && a.startsWith("127."));
 }
 
-/**
- * The warning, by `web.edge_unattested` (SEC-2a): with `signin` (the
- * default) a browser the edge can't place as this machine signs in first;
- * with `local` it is let in, as in 0.4.3.
- */
 export function edgeExposedMessage(unattested: "local" | "signin"): string {
   return unattested === "local"
     ? "Your edge is reachable from other machines, and web.edge_unattested is local: anyone it can't place can use terminals. Remove the key to have them sign in."
     : "Your edge is reachable from other machines. A browser it can't place as this one signs in first (Sign in with GitHub, or a pairing link).";
 }
 
-/**
- * D80: the normal setup (web.edge_unattested: signin): other devices reach
- * this Den at its address, and each signs in first. A note, not an alarm.
- */
 export const EDGE_SIGNIN_NOTE =
   "Other devices reach this Den at its address; each one signs in first (Sign in with GitHub, or a pairing link).";
 
-/** 0.4.5's default wording (web.edge_unattested: signin). */
 export const EDGE_EXPOSED_MESSAGE = edgeExposedMessage("signin");
 
 export interface ExposureDeps {
-  /** Every address a hostname resolves to (none when it doesn't). */
   lookup?: (host: string) => Promise<string[]>;
-  /** The edge container's `docker inspect` PortBindings, or null. */
   portBindings?: (container: string) => Promise<unknown>;
 }
 
@@ -86,7 +58,6 @@ function inspectPortBindings(container: string): Promise<unknown> {
   });
 }
 
-/** A published port bound on every interface, from PortBindings. */
 export function publishedOnAllInterfaces(bindings: unknown): string | null {
   if (!bindings || typeof bindings !== "object") return null;
   for (const [port, list] of Object.entries(bindings as object)) {
@@ -100,10 +71,6 @@ export function publishedOnAllInterfaces(bindings: unknown): string | null {
   return null;
 }
 
-/**
- * Why the edge is reachable beyond this machine, or null when Den can't
- * tell that it is.
- */
 export async function edgeExposure(
   hosts: readonly string[],
   container: string | null,
@@ -119,15 +86,6 @@ export async function edgeExposure(
   return publishedOnAllInterfaces(bindings);
 }
 
-/**
- * The IPv4 subnets of the edge's Docker networks (`<org>-edge` and the
- * external networks it joins), from `docker network inspect`, read-only,
- * once at start. On OrbStack and Docker Desktop a user-defined network is
- * no host interface, so localNet can't see it: a proxy container on it, or
- * its gateway, is this machine's container network ("can't tell", so
- * local), not another machine. None when Docker or the network isn't
- * there.
- */
 export async function edgeNetworkSubnets(
   names: readonly string[],
   inspect: (name: string) => Promise<unknown> = inspectNetworkIpam,
@@ -144,7 +102,6 @@ export async function edgeNetworkSubnets(
   return out;
 }
 
-/** "192.168.214.0/24" → { address, netmask }; null for IPv6 or junk. */
 export function cidrToSubnet(
   cidr: string,
 ): { address: string; netmask: string } | null {

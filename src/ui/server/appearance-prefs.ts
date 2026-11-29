@@ -1,20 +1,8 @@
-/**
- * Appearance preferences: the theme and mode this engineer chose. Stored in
- * the user config as `appearance:` and served by /api/settings, like the
- * graph prefs. A pure UI preference: changing it writes this block of
- * config/local/user.yml and nothing else (no edge, services or restart).
- */
 
 export type ModePref = "system" | "dark" | "light";
 
 export interface AppearancePrefs {
-  /**
-   * A theme id, or null to follow the org default (the org config's
-   * `brand.theme`, else den). A named theme is pinned even when it is the
-   * org default today: you keep it when the org changes `brand.theme`.
-   */
   theme: string | null;
-  /** system follows prefers-color-scheme. */
   mode: ModePref;
 }
 
@@ -29,11 +17,6 @@ const THEME_ID = /^[a-z][a-z0-9-]{1,39}$/;
 const isObject = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null && !Array.isArray(v);
 
-/**
- * The stored block, normalised. A stored theme id is kept even when that
- * theme is not installed now (resolution warns and falls back), so a theme
- * that is briefly missing does not lose the preference.
- */
 export function appearancePrefs(stored: unknown): AppearancePrefs {
   const out: AppearancePrefs = { ...APPEARANCE_DEFAULTS };
   if (!isObject(stored)) return out;
@@ -44,15 +27,6 @@ export function appearancePrefs(stored: unknown): AppearancePrefs {
   return out;
 }
 
-/**
- * Merge a POSTed (partial) block. `theme` must name an installed theme that
- * validates; null or "" clears it ("Org default": follow the org); any bad
- * field fails the whole patch.
- *
- * A theme picked by name is stored by name, even one that is the org
- * default now (0.3.0-dev.11): that is a pin, and the menu shows it as one.
- * Only "Org default" follows the org when it changes `brand.theme`.
- */
 export function mergeAppearancePrefs(
   current: AppearancePrefs,
   patch: unknown,
@@ -63,7 +37,6 @@ export function mergeAppearancePrefs(
   const out: AppearancePrefs = { ...current };
   for (const [key, v] of Object.entries(patch)) {
     if (key === "mode") {
-      // null clears it to the default (0.3.0-dev.32), as theme's does.
       if (v === null) out.mode = APPEARANCE_DEFAULTS.mode;
       else if (!MODES.includes(v as ModePref))
         return {
@@ -84,7 +57,6 @@ export function mergeAppearancePrefs(
   return { ok: true, value: out };
 }
 
-/** What user.yml stores: only what differs from the defaults. */
 export function storedAppearance(
   p: AppearancePrefs,
 ): { theme?: string; mode?: ModePref } | undefined {

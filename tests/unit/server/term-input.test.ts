@@ -1,16 +1,3 @@
-/**
- * The Agents tab's terminal input and links (AG-4b), term-input.js:
- *
- *   - which URLs open (http and https only; javascript:, data:, file: and
- *     the rest never);
- *   - the modifier that opens a link: ⌘ on a Mac, Ctrl elsewhere;
- *   - the path matcher: `src/foo.ts:42`, `./a/b.js:3:7`, absolute paths;
- *     not URLs, not bare words;
- *   - the editor's URL for a path and line (vscode, cursor, zed; none:
- *     no URL, the path is copied);
- *   - Shift+Enter (no other modifier) is the soft newline; ⌃⇧1/2/3 are the
- *     layouts, by the key's code (Shift+1 is "!" on a US keyboard).
- */
 import { describe, expect, it } from "@jest/globals";
 import {
   editorUrl,
@@ -94,7 +81,6 @@ describe("the path matcher", () => {
       ["src/b.ts", "src/b.ts", null, null],
       ["src/c.ts", "src/c.ts", null, null],
     ]);
-    // A file name with a line, no directory.
     expect(paths("foo.ts:12 failed")).toEqual([
       ["foo.ts:12", "foo.ts", 12, null],
     ]);

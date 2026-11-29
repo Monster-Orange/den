@@ -1,23 +1,3 @@
-/**
- * The Settings page (R21, 0.3.0-dev.19) against a real server on a fixture
- * distribution, in a real browser.
- *
- * Writes go only to per-user, gitignored state: config/local/user.yml
- * (POST /api/settings) and config/local/workspaces.yml (POST
- * /api/workspaces/settings). Nothing writes except an explicit change:
- * loading the page, searching, moving between categories, changing the
- * hash or the query, reload and back/forward write nothing at all (no
- * POST, no file). A user setting changes only user.yml; the workspace
- * editor (on change) only workspaces.yml; the distribution's tracked config
- * never.
- *
- * Also: the search is labelled and / focuses it; the categories are a nav
- * with aria-current; the count is announced; every control has a name;
- * distribution rows are read-only with their file named; the old entry
- * points land on the matching category.
- *
- * Needs Playwright's chromium; DEN_SKIP_BROWSER_TESTS=1 skips it.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { type ChildProcess } from "child_process";
 import { createHash } from "crypto";
@@ -60,7 +40,6 @@ function get(p: string): Promise<{ status: number; location?: string }> {
   });
 }
 
-/** Every file under tmp → sha256. */
 function snapshot(): Record<string, string> {
   const out: Record<string, string> = {};
   const walk = (dir: string): void => {
@@ -68,9 +47,6 @@ function snapshot(): Record<string, string> {
       const abs = path.join(dir, e.name);
       if (e.isDirectory()) walk(abs);
       else if (e.isFile()) {
-        // The running server writes its own state atomically (a .tmp file
-        // renamed into place), so a file listed here can be gone a moment
-        // later: it was never there to compare.
         let body: Buffer;
         try {
           body = fs.readFileSync(abs);
@@ -87,11 +63,6 @@ function snapshot(): Record<string, string> {
   walk(tmp);
   return out;
 }
-/**
- * R21 is about config: the files a save changed, and the audit row that
- * names the writer. Den's other state (home/.den: the UK-2 request ledger,
- * sessions) changes as the server runs and is not what a save writes.
- */
 const STATE = "home/.den/";
 const AUDIT = "home/.den/audit.jsonl";
 const changedSince = (before: Record<string, string>) => {
@@ -145,7 +116,6 @@ beforeAll(async () => {
       active: ["ws-a", "ws-b"],
       focus: "ws-a",
       workspaces: {
-        // One service, so the workspace view shows its tabs.
         "ws-a": {
           services: {
             shop: {
@@ -159,8 +129,6 @@ beforeAll(async () => {
       },
     }),
   );
-  // A fake sudo that needs a password (sudo -n fails): never this
-  // machine's (the real-CLI sentinel, tests/sentinel.ts).
   const fakeSudo = path.join(tmp, "bin", "sudo");
   fs.mkdirSync(path.dirname(fakeSudo), { recursive: true });
   fs.writeFileSync(fakeSudo, "#!/bin/sh\nexit 1\n", { mode: 0o755 });
@@ -190,7 +158,7 @@ beforeAll(async () => {
     try {
       if ((await get("/api/server-info")).status === 200) return;
     } catch {
-      /* not up yet */
+      /* empty */
     }
     await new Promise((r) => setTimeout(r, 250));
   }
@@ -204,16 +172,13 @@ afterAll(async () => {
   if (tmp) fs.rmSync(tmp, { recursive: true, force: true });
 });
 
-/** A page on /settings that records every POST it sends. */
 async function open(
   url = "/settings",
-  /** Runs once the browser is signed in, before the page loads. */
   signedIn?: () => void,
 ): Promise<{ p: Page; posts: { url: string; body: unknown }[] }> {
   const ctx = await browser!.newContext({
     viewport: { width: 1440, height: 900 },
   });
-  // The person's browser, signed in as `web up` does (0.4.71).
   await signIn(ctx, path.join(tmp, "home", ".den"), BASE);
   signedIn?.();
   const p = await ctx.newPage();
@@ -225,14 +190,12 @@ async function open(
         body: JSON.parse(r.postData() ?? "null"),
       });
   });
-  // What's new would open over the page on a first visit.
   await p.route("**/api/changelog", (r) => r.fulfill({ json: [] }));
   await p.goto(BASE + url);
   await p.waitForSelector("#set-body section");
   return { p, posts };
 }
 
-/** Chrome's accessible names for the page's form controls. */
 async function controlNames(p: Page): Promise<[string, string][]> {
   const cdp = await p.context().newCDPSession(p);
   const { nodes } = (await cdp.send("Accessibility.getFullAXTree")) as {
@@ -265,20 +228,11 @@ const sectionIds = (p: Page) =>
 describe("the Settings page writes only what you change (R21)", () => {
   it("loading, searching, categories, hash, query, reload and back/forward write nothing", async () => {
     if (!browser) return;
-    // No wait for start-up writes (den#143): the server writes nothing
-    // after it answers server-info (0 files changed in 8 s, Den's own
-    // state included), and changedSince leaves Den's state aside. The
-    // 500 ms sleep here predates that filter. A late start-up write to a
-    // config file would show as a change, never be hidden.
-    // Taken once the browser is signed in: the sign-in's own audit rows
-    // (the grant, the request, its approval) are this test's setup, not
-    // what loading the page writes.
     let before: Record<string, string> = {};
     const { p, posts } = await open("/settings", () => {
       before = snapshot();
     });
 
-    // The page header, the labelled search, the category nav.
     expect(await p.textContent(".ph h1")).toBe("Settings");
     const q = p.getByRole("searchbox", { name: "Search settings" });
     expect(await q.count()).toBe(1);
@@ -294,12 +248,9 @@ describe("the Settings page writes only what you change (R21)", () => {
       "graph",
       "workspace",
       "agents",
-      // Issue 267: Settings › Hub.
       "hub",
-      // Bell v6 (0.4.45).
       "notifications",
       "access",
-      // Issue 103: Settings › Embedding.
       "embed",
       "secrets",
       "server",
@@ -307,14 +258,8 @@ describe("the Settings page writes only what you change (R21)", () => {
       "distribution",
     ]);
 
-    // Search: matches stay under their headings, the count is announced,
-    // the URL keeps ?q=.
     expect(await p.getAttribute("#set-count", "aria-live")).toBe("polite");
     await q.fill("terminal");
-    // Agents › the terminals' reconnect limits, the wait for the terminal
-    // host, the draft hold, Agents at once (plain terminals never count) and
-    // Agents changing settings (editors, terminals) match. So do Server ›
-    // the terminal limits and the terminal connection check.
     expect(await sectionIds(p)).toEqual(["editor", "agents", "server", "cli"]);
     expect(await p.textContent("#set-count")).toBe("17 settings match");
     expect(new URL(p.url()).searchParams.get("q")).toBe("terminal");
@@ -330,12 +275,10 @@ describe("the Settings page writes only what you change (R21)", () => {
     expect(await q.inputValue()).toBe("");
     expect(new URL(p.url()).searchParams.has("q")).toBe(false);
 
-    // `/` focuses the search from anywhere but a field.
     await p.click(".ph h1");
     await p.keyboard.press("/");
     expect(await p.evaluate(() => document.activeElement?.id)).toBe("set-q");
 
-    // Categories: the hash, aria-current, back/forward, reload.
     await nav.getByRole("link", { name: "Graph" }).click();
     expect(new URL(p.url()).hash).toBe("#graph");
     expect(
@@ -360,7 +303,6 @@ describe("the Settings page writes only what you change (R21)", () => {
     await p.waitForSelector("#set-body section");
     expect(await q.inputValue()).toBe("dark");
 
-    // The Workspace asker (View is All active) chooses, never writes.
     await q.fill("");
     await p.selectOption("#set-ws", "ws-b");
     await p.waitForTimeout(200);
@@ -377,7 +319,6 @@ describe("the Settings page writes only what you change (R21)", () => {
     let before = snapshot();
     const tracked = TRACKED.map((f) => before[f]);
 
-    // A user setting: the graph's direction (a segmented control).
     const dir = p.locator('[data-setting="graph.direction"]');
     await dir.getByRole("button", { name: "Left to right" }).click();
     await dir.locator(".set-saved", { hasText: "✓ Saved" }).waitFor();
@@ -398,7 +339,6 @@ describe("the Settings page writes only what you change (R21)", () => {
         .getAttribute("aria-pressed"),
     ).toBe("true");
 
-    // Navigation: hide a page (user.yml's shell block only); the rail follows.
     before = snapshot();
     posts.length = 0;
     const pages = p.locator('[data-setting="shell.pages"]');
@@ -410,8 +350,6 @@ describe("the Settings page writes only what you change (R21)", () => {
     expect(await p.$$('.den-rail [data-nav="tests"]')).toHaveLength(0);
     expect(changedSince(before)).toEqual([USER_YML]);
 
-    // The workspace editor saves on change, like every other row, for
-    // the workspace the asker names (the focus, ws-a). No Save button.
     before = snapshot();
     posts.length = 0;
     const ws = p.locator('[data-setting="workspace.editor"]');
@@ -428,7 +366,6 @@ describe("the Settings page writes only what you change (R21)", () => {
         body: { workspace: "ws-a", editor: null },
       },
     ]);
-    // 0.4.44: and the audit row that names the writer.
     expect(changedSince(before)).toEqual([WS_YML, "home/.den/audit.jsonl"]);
     const lastRow = JSON.parse(
       fs
@@ -444,7 +381,6 @@ describe("the Settings page writes only what you change (R21)", () => {
     ) as { workspaces: Record<string, { editor?: string }> };
     expect(wsFile.workspaces["ws-a"].editor).toBeUndefined();
 
-    // The distribution's tracked config never changed.
     const now = snapshot();
     expect(TRACKED.map((f) => now[f])).toEqual(tracked);
     await p.context().close();
@@ -457,7 +393,6 @@ describe("the Settings page's rows (R21)", () => {
     const { p } = await open("/settings#distribution");
     const rows = p.locator('#set-body .set-row[data-scope="distribution"]');
     expect(await rows.count()).toBeGreaterThanOrEqual(6);
-    // No control that could write: an <output>, never an input or a button.
     expect(await rows.locator("input, select, button, textarea").count()).toBe(
       0,
     );
@@ -474,7 +409,6 @@ describe("the Settings page's rows (R21)", () => {
         .locator('[data-setting="distribution.orgs"] output')
         .textContent(),
     ).toBe("acme-corp: Acme, globex: globex");
-    // The org default theme is a distribution row; your pick is a user row.
     expect(
       await p
         .locator('[data-setting="appearance.org-theme"] .set-scope')
@@ -508,7 +442,6 @@ describe("the Settings page's rows (R21)", () => {
       /Not saved/,
     );
     expect(posts.map((x) => x.url)).toEqual(["/api/web-url"]);
-    // Not saved: the row still shows what was there.
     expect(await row.locator("[data-addr-now]").textContent()).toBe(before);
     await p.context().close();
   }, 60_000);
@@ -519,7 +452,6 @@ describe("the Settings page's rows (R21)", () => {
     const unnamed = (await controlNames(p)).filter(([, n]) => !n.trim());
     expect(unnamed).toEqual([]);
     expect(await p.$$("#set-body .swatches .sw")).toHaveLength(7);
-    // Mode is a group of pressed buttons named by its label.
     expect(
       await p
         .getByRole("group", { name: "Mode", exact: true })
@@ -531,13 +463,10 @@ describe("the Settings page's rows (R21)", () => {
 
   it("each entry point, clicked, shows its category with focus on the heading; the rail lands at the top", async () => {
     if (!browser) return;
-    // Old bookmarks: redirected by the server, before any page loads.
     expect(await get("/local-dev?settings=1")).toEqual({
       status: 302,
       location: "/settings#editor",
     });
-    // `null`: plain /settings. You land at the top, on the title and the
-    // search box, with Appearance current and nothing scrolled or focused.
     const entries: [string, (p: Page) => Promise<void>, string | null][] = [
       [
         "the rail's Settings item",
@@ -555,8 +484,6 @@ describe("the Settings page's rows (R21)", () => {
         },
         "appearance",
       ],
-      // (The list's ⚙ footer is gone, R24b; the workspace's Settings tab
-      // moved into its ⋯ menu, R24c.)
       [
         "Project setup in the workspace's ⋯ menu",
         async (p) => {
@@ -580,7 +507,6 @@ describe("the Settings page's rows (R21)", () => {
       const ctx = await browser.newContext({
         viewport: { width: 1440, height: 900 },
       });
-      // Signed in, as `web up` does (0.4.71).
       await signIn(ctx, path.join(tmp, "home", ".den"), BASE);
       const p = await ctx.newPage();
       await p.route("**/api/changelog", (r) => r.fulfill({ json: [] }));
@@ -628,8 +554,6 @@ describe("the Settings page's rows (R21)", () => {
       expect(await p.locator(".ph h1").textContent()).toBe("Settings");
       await ctx.close();
     }
-    // The rail marks the page; the user menu's All settings, on the page,
-    // moves to Appearance.
     const { p } = await open("/settings#editor");
     expect(
       await p.getAttribute('.den-rail [data-nav="settings"]', "aria-current"),
@@ -658,9 +582,6 @@ describe("the current category (SA's dev.20 run)", () => {
             .querySelector('#set-nav [aria-current="true"]')
             ?.getAttribute("data-cat") ?? null,
       );
-    // den#143: wait for the condition, never a fixed time (a loaded
-    // machine scrolled later than 600/900 ms): `id` is marked and the
-    // scroll has stood still for 6 polls.
     const settledOn = async (p: Page, id: string) => {
       await p
         .waitForFunction(
@@ -675,8 +596,6 @@ describe("the current category (SA's dev.20 run)", () => {
             return cur === want && w.still > 6;
           },
           id,
-          // Only how long before it reports what was marked (3 waits
-          // within the test's 30 s); passing never waits for it.
           { polling: 100, timeout: 8000 },
         )
         .catch(() => undefined);
@@ -686,7 +605,6 @@ describe("the current category (SA's dev.20 run)", () => {
     const { p } = await open("/settings#distribution");
     const end = await last(p);
     expect(await settledOn(p, end)).toEqual({ id: end, current: end });
-    // A click on the one before, then the last: each wins over the spy.
     const ids = await sectionIds(p);
     for (const id of [ids.at(-2)!, ids.at(-1)!]) {
       await p.click(`#set-nav [data-cat="${id}"]`);
@@ -701,7 +619,6 @@ describe("aria-current holds your pick while the page scrolls (SA's dev.21 run)"
     if (!browser) return;
     const { p } = await open("/settings");
     const ids = await sectionIds(p);
-    // Record every category marked current from now on.
     const watch = () =>
       p.evaluate(() => {
         const w = window as unknown as { marks: string[] };
@@ -732,20 +649,16 @@ describe("aria-current holds your pick while the page scrolls (SA's dev.21 run)"
         undefined,
         { polling: 100, timeout: 5000 },
       );
-    // From the top, a click on a category far down the page: the scroll
-    // passes every one between, and none of them is marked.
     const far = ids.at(-2)!;
     await watch();
     await p.click(`#set-nav [data-cat="${far}"]`);
     await settled();
     expect(await marks()).toEqual([far]);
-    // Back up with Enter on the first: the same.
     await watch();
     await p.focus(`#set-nav [data-cat="${ids[0]}"]`);
     await p.keyboard.press("Enter");
     await settled();
     expect(await marks()).toEqual([ids[0]]);
-    // Then the spy is back: a scroll of your own moves aria-current.
     await watch();
     await p.evaluate((id) => {
       document.getElementById(`cat-${id}`)!.scrollIntoView({ block: "start" });
@@ -778,8 +691,6 @@ describe("den#143: the page grows while it scrolls to your pick", () => {
       });
     });
     await p.click(`#set-nav [data-cat="${far}"]`);
-    // Rows above it load late, mid-scroll (SA's and the suite's runs:
-    // the page grew ~1600px while it scrolled).
     await p.waitForTimeout(80);
     await p.evaluate(() => {
       const grow = document.createElement("div");
@@ -801,7 +712,6 @@ describe("den#143: the page grows while it scrolls to your pick", () => {
     expect(
       await p.evaluate(() => (window as unknown as { marks: string[] }).marks),
     ).toEqual([far]);
-    // Where a click puts a category: its top at the sticky header's foot.
     const off = await p.evaluate((id) => {
       const sc = document.getElementById("den-content")!;
       const under =
@@ -811,7 +721,6 @@ describe("den#143: the page grows while it scrolls to your pick", () => {
         document.getElementById(`cat-${id}`)!.getBoundingClientRect().top -
         sc.getBoundingClientRect().top -
         under;
-      // At the foot, a short last section stops below the header: in view.
       return atEnd && top > 0 && top < sc.clientHeight ? 0 : Math.abs(top);
     }, far);
     expect(off).toBeLessThan(40);
@@ -848,14 +757,10 @@ describe("R21a (Ward QA 2026-11-05): the search and the category list stay put",
     await p.waitForTimeout(300);
     const t1 = await at();
     expect(t1.scroll).toBeGreaterThan(300);
-    // The search: in view, below the top bar, where it was (within the
-    // content's 20px padding).
     expect(t1.q).toBeGreaterThanOrEqual(t1.top);
     expect(Math.abs(t1.q - t0.q)).toBeLessThanOrEqual(20);
-    // The categories: in view, below the header, not under it.
     expect(t1.nav).toBeGreaterThanOrEqual(t1.ph);
     expect(t1.navBottom).toBeLessThanOrEqual(900);
-    // Nothing covers the search: a real click types into it.
     await p.click("#set-q");
     await p.keyboard.type("dock");
     await p.waitForFunction(
@@ -875,7 +780,6 @@ describe("one h1 per page (the brand is not a heading)", () => {
       const ctx = await browser.newContext({
         viewport: { width: 1440, height: 900 },
       });
-      // Signed in, as `web up` does (0.4.71).
       await signIn(ctx, path.join(tmp, "home", ".den"), BASE);
       const p = await ctx.newPage();
       await p.route("**/api/changelog", (r) => r.fulfill({ json: [] }));
@@ -891,7 +795,6 @@ describe("one h1 per page (the brand is not a heading)", () => {
         url,
         h1s: [{ text: title, inMain: true }],
       });
-      // The brand title is still drawn, as text.
       expect(await p.locator(".den-top .den-title").count()).toBe(1);
       await ctx.close();
     }

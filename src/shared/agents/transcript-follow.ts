@@ -1,51 +1,24 @@
-/**
- * Reading a session's name from what a runtime writes (AG-4b), without
- * ever reading a whole file at once:
- *
- *   - transcriptTitle(file): the latest `{"type":"custom-title",
- *     "customTitle":…}` record in a JSON-lines transcript (Claude Code's
- *     `/rename`). Each ask reads on from where the last one stopped, at
- *     most FOLLOW_MAX_BYTES, so a long transcript is caught up over a few
- *     asks; a file that got shorter is read again from the start. Only
- *     lines that mention "custom-title" are parsed. Any failure is null.
- *   - transcriptCompactions(file, readMaxBytes) (issue 278): the
- *     compactions Claude Code recorded (its compact_boundary records),
- *     followed the same way, starting near the end of a long transcript.
- *   - oscTitles(chunk, carry): the terminal titles (OSC 0 and OSC 2) in a
- *     PTY's output, for runtimes the catalog marks `titleFromOsc`.
- *
- * A name is cleaned for the page: control, format and line-separator
- * characters go, spaces are squeezed, and it is cut at MAX_NAME.
- */
 import * as fs from "fs";
 
-/** The most one ask reads of a transcript. */
 export const FOLLOW_MAX_BYTES = 1024 * 1024;
 const CHUNK = 64 * 1024;
-/** A line longer than this is no record Den reads here: skipped to its end. */
 const MAX_LINE = 64 * 1024;
-/** The longest name kept. */
 export const MAX_NAME = 80;
 const FOLLOW_CACHE_BYTES = 64 * 1024 * 1024;
 
 interface Follow<T> {
   offset: number;
   state: T;
-  /** The start of a line whose newline hasn't come yet. */
   rest: Buffer;
-  /** Inside a line too long to be a record Den reads: drop bytes to its newline. */
   skipping: boolean;
   bytes: number;
 }
 
-/** One kind of record followed through transcripts: its files and how far each is read. */
 interface Follower<T> {
   files: Map<string, Follow<T>>;
   bytes: number;
-  /** Only lines with this in them are parsed. */
   needle: string;
   init: () => T;
-  /** The state after `line` (one whole line, without its newline). */
   onLine: (line: Buffer, state: T) => T;
 }
 
@@ -57,7 +30,6 @@ const titles: Follower<string | null> = {
   onLine: (line, state) => titleOf(line) ?? state,
 };
 
-/** A name as the page may show it, or null when nothing is left. */
 export function cleanName(v: unknown): string | null {
   if (typeof v !== "string") return null;
   const s = v
@@ -88,11 +60,6 @@ function unfollow<T>(f: Follower<T>, file: string): void {
   f.files.delete(file);
 }
 
-/**
- * Reads `file` on from where `f` last stopped (at most `maxBytes` per ask;
- * a first ask starts `startBack` bytes from the end, or at the start), and
- * returns the follower's state for it, or null on any failure.
- */
 function follow<T>(
   f: Follower<T>,
   file: string,
@@ -110,7 +77,6 @@ function follow<T>(
     if (!s || st.size < s.offset) {
       unfollow(f, file);
       const offset = Math.max(0, st.size - startBack);
-      // Started mid-file: the first line read is a piece of one.
       s = {
         offset,
         state: f.init(),
@@ -174,30 +140,22 @@ function follow<T>(
       try {
         fs.closeSync(fd);
       } catch {
-        /* closed */
+        /* empty */
       }
   }
 }
 
-/** The latest custom-title in `file` (read on from the last ask), or null. */
 export function transcriptTitle(file: string): string | null {
   return follow(titles, file);
 }
 
-/** One compaction Claude Code recorded: when, and whether it was automatic. */
 export interface Compaction {
-  /** ms since the epoch. */
   at: number;
   auto: boolean;
 }
 
-/** The most compactions kept per transcript (the newest). */
 const MAX_COMPACTIONS = 200;
 
-/**
- * Issue 278: a `{"type":"system","subtype":"compact_boundary",
- * "compactMetadata":{"trigger":"auto"|"manual",…},"timestamp":…}` record.
- */
 function compactionOf(line: Buffer): Compaction | undefined {
   try {
     const rec = JSON.parse(line.toString("utf-8")) as {
@@ -230,12 +188,6 @@ const compactions: Follower<Compaction[]> = {
   },
 };
 
-/**
- * Issue 278: the compactions recorded in `file` (its compact_boundary
- * records), oldest first. A first ask reads only the last `readMaxBytes`
- * (the caller's D39 limit): older ones can't be part of a loop happening now. Each
- * later ask reads on from where the last stopped. Null on any failure.
- */
 export function transcriptCompactions(
   file: string,
   readMaxBytes: number,
@@ -244,13 +196,11 @@ export function transcriptCompactions(
   return got ? [...got] : null;
 }
 
-/** Where a followed file is up to (tests). */
 export function followState(file: string): { offset: number } | undefined {
   const f = titles.files.get(file);
   return f ? { offset: f.offset } : undefined;
 }
 
-/** Forget every followed file (tests). */
 export function resetFollowers(): void {
   titles.files.clear();
   compactions.files.clear();
@@ -258,15 +208,9 @@ export function resetFollowers(): void {
   compactions.bytes = 0;
 }
 
-/** The most of an unended OSC kept between chunks. */
 const MAX_CARRY = 1024;
 const OSC_START = "\u001b]";
 
-/**
- * The terminal titles (OSC 0 and OSC 2, ended by BEL or ST) in `chunk`,
- * with `carry` the unended OSC the last chunk left; returns what this one
- * leaves. Every other OSC (a link, the cwd) is not a title.
- */
 export function oscTitles(
   chunk: string,
   carry: string,
@@ -277,7 +221,6 @@ export function oscTitles(
   for (;;) {
     const at = s.indexOf(OSC_START, i);
     if (at < 0) {
-      // A lone ESC at the very end may start an OSC in the next chunk.
       return { titles, carry: s.endsWith("\u001b") ? "\u001b" : "" };
     }
     const bel = s.indexOf("\u0007", at + 2);

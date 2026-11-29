@@ -1,25 +1,3 @@
-/**
- * The Verify page (issue 209; VERIFY-SPEC section 12, direction C "Can we
- * ship?"): one plain answer for each environment, worst first, and why.
- *
- *   S1  the answer: a card per environment (a status dot and word, one
- *       sentence, who started and allowed the last run, its commit), the
- *       activity beside it, and every check folded under "All checks"
- *   S4  why (?why=<env>): what failed with its first line and its report,
- *       what waits on it, and what passed; answer → why → report is two
- *       clicks
- *   S7  empty: no checks declared yet, with the three lines to add one
- *   S8  nothing ran, or no check runs on an environment: never a pass
- *   S9  an agent's run says the agent started it and a person allowed it
- *   441 an imported environment (an outside runner's gate results, such
- *       as "bed"): the tag's answer and its clause counts; failed, couldn't
- *       run and needs you; each check as one row; ?why=<env> adds a
- *       clauses table per check. A runner's text is untrusted: esc() only
- *
- * Reads GET /api/verify/overview (verify-routes.ts). The views are pure
- * (HTML from that JSON), so tests need no server. Words come from the
- * shell's catalog ("v.*"); environment and module names stay as they are.
- */
 import { formatTime } from "/kit/time.js";
 
 const t = (key, vars) => globalThis.window?.denShell?.t?.(key, vars) ?? key;
@@ -34,7 +12,6 @@ function esc(v) {
   );
 }
 
-/** An environment's name: the three Den knows, in the page's language. */
 export function envName(env) {
   const k = {
     local: "v.env_local",
@@ -44,7 +21,6 @@ export function envName(env) {
   return k ? t(k) : String(env);
 }
 
-/** Each answer's badge word and its tone (worst first). */
 const ANSWER = {
   failed: { word: "v.v_notready", tone: "bad" },
   nothing: { word: "v.v_nothing", tone: "neutral" },
@@ -54,7 +30,6 @@ const ANSWER = {
 };
 const RANK = Object.keys(ANSWER);
 
-/** Environments worst first (the server sends them so; this keeps it). */
 export function worstFirst(envs) {
   return [...(envs ?? [])]
     .map((e, i) => ({ e, i }))
@@ -75,7 +50,6 @@ const STATE = {
   off: { word: "v.s_off", tone: "neutral", mark: "·" },
 };
 
-/** A state as a dot and a word: never colour alone. */
 export function stateTag(state) {
   const s = STATE[state] ?? STATE.none;
   return `<span class="vf-st vf-${s.tone}"><span class="vf-mk" aria-hidden="true">${s.mark}</span>${esc(t(s.word))}</span>`;
@@ -86,12 +60,10 @@ function badge(answer, word) {
   return `<span class="vf-badge vf-${a.tone}" data-badge="${esc(answer)}"><span class="vf-dot" aria-hidden="true"></span>${esc(t(word ?? a.word))}</span>`;
 }
 
-/** In the person's chosen zone and the page's language (issue 668). */
 function when(iso) {
   return formatTime(iso);
 }
 
-/** The one sentence on an environment's card. */
 export function answerSentence(e) {
   const env = envName(e.env);
   const c = e.counts ?? {};
@@ -122,7 +94,6 @@ export function answerSentence(e) {
   }
 }
 
-/** Who started the last run, who allowed it, its commit and when (S9). */
 export function metaLine(run) {
   if (!run) return "";
   const parts = [];
@@ -139,12 +110,10 @@ export function metaLine(run) {
   return parts.join(" ");
 }
 
-/** A time of day alone (the end of an imported run's span), in the chosen zone (issue 668). */
 function clock(iso) {
   return formatTime(iso, { style: "time" });
 }
 
-/** Issue 441: an import's line: its commit, when it ran, where it came from. */
 function runnerMeta(run) {
   const parts = [];
   if (run.commit)
@@ -157,11 +126,6 @@ function runnerMeta(run) {
   return parts.join(" ");
 }
 
-/**
- * An imported environment's answer (issue 441, clause 6): "<tag> on <env>
- * passed: N clauses passed, M need a person, 0 failed". The tag is bold;
- * the rest plain text.
- */
 function importedSentence(e) {
   const env = envName(e.env);
   const c = e.clauses ?? {};
@@ -196,13 +160,11 @@ const CLAUSE = {
   "cant-run": { word: "v.c_cantrun", tone: "neutral", mark: "‖" },
 };
 
-/** The issue a gate check is for ("gate/327" → "issue 327"). */
 function issueOf(check) {
   const m = /^gate\/(\d+)$/.exec(String(check ?? ""));
   return m ? t("v.i_issue", { n: m[1] }) : String(check ?? "");
 }
 
-/** Failed, couldn't run or needs you: each clause with its note. */
 function clauseList(kind, title, items, lede) {
   if (!items?.length) return "";
   const rows = items
@@ -223,7 +185,6 @@ function clauseList(kind, title, items, lede) {
   );
 }
 
-/** The clause counts: passed, failed, needs you, couldn't run. */
 function clauseCounts(c) {
   const item = (k, n, tone, word) =>
     `<li data-count="${k}"><b class="vf-${tone}">${esc(n ?? 0)}</b>${esc(t(word))}</li>`;
@@ -237,7 +198,6 @@ function clauseCounts(c) {
   );
 }
 
-/** The three lists: failures, then needs you (clause 6), then couldn't run. */
 function clauseLists(e) {
   return (
     clauseList("failed", "v.i_failed_h", e.clauseFailures) +
@@ -251,12 +211,10 @@ function clauseLists(e) {
   );
 }
 
-/** A check's DOM id on the why view ("gate/327" → "gate-327"). */
 function checkId(module) {
   return String(module).replace(/[^A-Za-z0-9_-]+/g, "-");
 }
 
-/** One row a check: the whole row opens its clauses. */
 function checkRows(e) {
   if (!e.gateChecks?.length) return "";
   const rows = e.gateChecks
@@ -277,14 +235,12 @@ function checkRows(e) {
   return `<div class="vf-clist"><h3>${esc(t("v.i_checks_h"))}</h3><p class="vf-meta" data-part="from">${esc(t("v.i_from"))}</p><ul class="vf-rows">${rows}</ul></div>`;
 }
 
-/** The badge on an imported environment: what the tag did. */
 function importedBadge(e) {
   if (e.answer === "failed") return badge("failed", "v.i_b_failed");
   if (e.answer === "ready") return badge("ready", "v.i_b_passed");
   return badge(e.answer);
 }
 
-/** The card's top: the answer, the meta line, the counts. */
 function importedTop(e) {
   if (!e.run)
     return `<p class="vf-say" data-part="say">${importedSentence(e)}</p>`;
@@ -296,7 +252,6 @@ function importedTop(e) {
   );
 }
 
-/** Issue 441: an imported environment's card. */
 function importedCard(e) {
   const a = ANSWER[e.answer] ?? ANSWER.notrun;
   return (
@@ -308,11 +263,9 @@ function importedCard(e) {
   );
 }
 
-/** A clause's time: ms under a second, else seconds. */
 function took(ms) {
   if (typeof ms !== "number" || !Number.isFinite(ms)) return "—";
   if (ms < 1000) return t("v.t_ms", { n: Math.round(ms) });
-  // Under ten seconds, one decimal (1.3 s); after that, whole seconds.
   const sec = ms / 1000;
   let n = String(Math.round(sec));
   try {
@@ -321,12 +274,11 @@ function took(ms) {
       { maximumFractionDigits: sec < 10 ? 1 : 0 },
     ).format(sec);
   } catch {
-    // An unknown language: whole seconds, as above.
+    /* empty */
   }
   return t("v.t_s", { n });
 }
 
-/** Issue 441: one check's clauses on the why view. */
 function clauseTable(e, g) {
   const rows = g.clauses
     .map((c) => {
@@ -352,7 +304,6 @@ function clauseTable(e, g) {
   );
 }
 
-/** Issue 441: why an imported environment says what it says. */
 function importedWhy(e) {
   const back = `<p class="vf-back" data-part="back"><a href="?">${esc(t("v.back"))}</a></p>`;
   return (
@@ -420,7 +371,6 @@ const VERDICT_WORD = {
   cancelled: "v.v_cancelled",
 };
 
-/** The activity beside the answers: each run, newest first. */
 export function feedView(activity) {
   const items = [];
   for (const r of activity ?? []) {
@@ -469,7 +419,6 @@ function kindWord(k) {
   return t(`v.k_${k}`);
 }
 
-/** Every check, folded: its kind and its state on each environment. */
 export function allChecks(ov, open) {
   const order = ov.envOrder ?? (ov.envs ?? []).map((e) => e.env);
   const rows = (ov.checks ?? [])
@@ -501,7 +450,6 @@ const SNIPPET = `verify:
   modules:
     api/smoke: { kind: smoke }`;
 
-/** S7: no checks declared yet. */
 export function emptyView() {
   return (
     `<section class="vf-ans vf-neutral" data-answer="empty"><div class="vf-env"><b>${esc(t("v.em_h"))}</b>${badge("notrun", "v.v_none")}</div>` +
@@ -514,7 +462,6 @@ function oldKinds() {
   return `<p class="vf-old">${esc(t("v.old_t"))} <a href="/test-runs">${esc(t("v.old_link"))}</a></p>`;
 }
 
-/** S1: the answer on each environment, the activity, every check. */
 export function answerView(ov, { wide = true } = {}) {
   const head =
     `<div class="vf-head"><div><h2 tabindex="-1">${esc(t("v.ov_t"))}</h2>` +
@@ -536,7 +483,6 @@ function reportHref(project, f) {
   return `/api/verify/runs/${encodeURIComponent(f.runId)}/report?project=${encodeURIComponent(project)}&module=${encodeURIComponent(f.module)}`;
 }
 
-/** S4: why an environment is not ready, down to each failure's report. */
 export function whyView(ov, env) {
   const e = (ov.envs ?? []).find((x) => x.env === env);
   const back = `<p class="vf-back" data-part="back"><a href="?">${esc(t("v.back"))}</a></p>`;
@@ -588,9 +534,7 @@ export function whyView(ov, env) {
   );
 }
 
-// ── Issue 214: Schedules (S11), checks that run on their own ─────────────
 
-/** Sunday first, as cron counts. */
 const DAYS = [
   "v.sch_d0",
   "v.sch_d1",
@@ -610,7 +554,6 @@ function listOf(items) {
   }
 }
 
-/** The cron in words, or the cron itself when it has no plain shape. */
 function cronWords(row) {
   const w = row.words ?? { kind: "raw" };
   if (w.kind === "hourly") return esc(t("v.sch_hourly"));
@@ -636,7 +579,6 @@ function windowWords(win) {
 
 const day = (iso) => formatTime(iso, { style: "date" });
 
-/** A schedule's state, as a symbol and a word. */
 const SCH_STATE = {
   allowed: { tone: "ok", mark: "✓", word: "v.sch_st_allowed" },
   "no-allow-needed": { tone: "ok", mark: "✓", word: "v.sch_st_free" },
@@ -662,10 +604,6 @@ function allowLine(row) {
   return esc(t("v.sch_allow_until", { t: day(row.allow.expiresAt) }));
 }
 
-/**
- * The body of a schedule POST. An Allow carries the plan's fingerprint and
- * commits the page showed (issue 964), so the person allows what they saw.
- */
 export function allowBody(sv, path, id) {
   const row = (sv?.schedules ?? []).find((r) => r.id === id);
   return path === "allow" && row
@@ -678,7 +616,6 @@ export function allowBody(sv, path, id) {
     : { project: sv?.project, id };
 }
 
-/** Issue 964: production limits, the page's words and the line to show. */
 const LIMIT_KEYS = {
   "production-off": [
     "v.sch_lim_prod_off",
@@ -730,7 +667,6 @@ const SKIP_WORD = {
 const modName = (row, id) =>
   row.modules.find((m) => m.id === id)?.name ?? id.split(":").pop();
 
-/** Frame 4: what changed since the Allow, and the runs it missed. */
 function changeCard(row) {
   const c = row.change;
   if (!c) return "";
@@ -765,7 +701,6 @@ function changeCard(row) {
   );
 }
 
-/** Frame 3: Allow this schedule, its plan fixed to its modules. */
 function askCard(row, sv) {
   const until = new Date(
     Date.parse(sv.now) + (sv.settings?.allowExpiryMs ?? 30 * 86_400_000),
@@ -793,7 +728,6 @@ function askCard(row, sv) {
 }
 
 const ASKS = new Set(["needs-allow", "plan-changed", "expired", "expiring"]);
-/** States whose flag already carries the symbol and word. */
 const FLAGGED = new Set(["needs-allow", "plan-changed", "expired"]);
 
 function scheduleRow(row, sv, open) {
@@ -896,8 +830,6 @@ export function errorView() {
   );
 }
 
-/** Mounts the page in `root`, reading the overview and following ?why=. */
-/** Mounts the page in `root`, reading the overview and following ?why= and ?schedules=. */
 export async function mountVerify(root, { fetchImpl = globalThis.fetch } = {}) {
   const narrow = () =>
     globalThis.matchMedia?.("(max-width: 700px)")?.matches ?? false;
@@ -906,7 +838,6 @@ export async function mountVerify(root, { fetchImpl = globalThis.fetch } = {}) {
   let sv = null;
   let open = null;
   let note = "";
-  /** `opts.headers`: the working pop-up's (its request id), on a write. */
   const getJson = async (url, init, opts) => {
     const res = await fetchImpl(url, {
       ...init,
@@ -958,7 +889,6 @@ export async function mountVerify(root, { fetchImpl = globalThis.fetch } = {}) {
       failed();
     }
   };
-  /** Allow or Run now: a person's POST, through the working pop-up (BUSY-1). */
   const act = async (path, id, button) => {
     const run = async (headers) =>
       getJson(
@@ -991,7 +921,7 @@ export async function mountVerify(root, { fetchImpl = globalThis.fetch } = {}) {
     try {
       sv = await getJson("/api/verify/schedules");
     } catch {
-      // The list stays as it was; the pop-up said what happened.
+      /* empty */
     }
     draw();
     root.querySelector(`#sch-${CSS.escape(id)}`)?.focus?.();
@@ -1040,7 +970,6 @@ export async function mountVerify(root, { fetchImpl = globalThis.fetch } = {}) {
     draw();
     focusTarget();
   });
-  // A check's row opens the why view at that check's clauses.
   const focusTarget = () => {
     const id = decodeURIComponent(
       String(globalThis.location?.hash ?? "").slice(1),

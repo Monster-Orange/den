@@ -1,28 +1,3 @@
-/**
- * The Agents tab (AG-4a-term, AG spec §5d) in a real browser:
- *
- *   - the layout, measured against the prototype (den-shell.html's
- *     /agents at 1440x900: a 300px list beside the panes, 14px apart; the
- *     row fills the window to 14px above the runs dock (AG-4b, Ward
- *     2026-11-07: not the prototype's 100vh - 300px); at 390px one column,
- *     no sideways scroll);
- *   - the list, grouped by workspace and following ?ws=, plain sessions
- *     labelled "session", a revoked token marked;
- *   - a pane: the scrollback first, then live output, keystrokes to the
- *     session; up to four tile, the URL holds them (?open=), a fifth closes
- *     the oldest; Close detaches and never kills; an agent's pane is
- *     titled with its id, never its persona;
- *   - leaving the page detaches, and coming back reattaches with what was
- *     missed;
- *   - ⌘K offers each session ("Agents › <ws> / <name>") and Start agent;
- *   - no page errors.
- *
- * The demo distribution (acme; north, south) with a session host in this
- * process and a scripted PTY (helpers/agents-page-server.ts): nothing
- * really runs. The page signs in through the one-time link first, as
- * `web up` does. No token, cookie or CSRF value is printed. DEN_AGENTS_SHOTS=<dir> writes screenshots.
- * Needs Playwright's chromium; DEN_SKIP_BROWSER_TESTS=1 skips it.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -53,7 +28,6 @@ let browser: Browser | null = null;
 let latest = "";
 const sess: Record<string, SessionInfo> = {};
 const SHOTS = process.env.DEN_AGENTS_SHOTS;
-// The server checks the PTY module is there before it starts an agent.
 const PTY = loadPty().available;
 
 const start = async (ws: string, name: string) => {
@@ -69,7 +43,6 @@ const start = async (ws: string, name: string) => {
   ptyAt[name] = s!.made.length - 1;
   return s!.made[ptyAt[name]];
 };
-/** By start order: every scripted PTY's pid is this process's. */
 const ptyAt: Record<string, number> = {};
 const pty = (name: string) => s!.made[ptyAt[name]]!;
 const id = (name: string) => sess[name].ref.id;
@@ -77,13 +50,11 @@ const id = (name: string) => sess[name].ref.id;
 beforeAll(async () => {
   try {
     const { chromium } = await import("playwright");
-    // DEN_PW_WS: Den's own Playwright server instead of a local browser.
     browser = await launchBrowser(chromium);
   } catch (err) {
     if (process.env.DEN_SKIP_BROWSER_TESTS === "1") return;
     throw err;
   }
-  // west: in workspaces.yml, not active.
   s = await startAgentsPageServer({ inactive: ["west"] });
   host = await connectHost(sessionPaths(s.stateDir).socket);
   latest =
@@ -96,7 +67,6 @@ beforeAll(async () => {
   (await start("south", "logs")).emit("tail of south\r\n");
   await start("north", "build");
   await start("south", "watch");
-  // An agent on a live session whose token `web logout --all` revoked.
   await start("north", "scout");
   s.seed({
     id: "scout",
@@ -139,13 +109,12 @@ async function page(
       for (const k of ["den-changelog-seen", "acme-changelog-seen"])
         localStorage.setItem(k, v);
     } catch {
-      /* none */
+      /* empty */
     }
   }, latest);
   const p = await ctx.newPage();
   p.on("pageerror", (e) => errors.push(`${url}: ${e.message}`));
   p.on("console", (m) => {
-    // The browser's own line for the 401 the signed-out test answers.
     if (m.type() === "error" && !/status of 401/.test(m.text()))
       errors.push(`${url}: console: ${m.text()}`);
   });
@@ -172,7 +141,6 @@ async function waitTerm(p: Page, sid: string, text: string): Promise<void> {
     { timeout: 10_000 },
   );
 }
-/** The page's own text for an i18n key (the shell's t), in English here. */
 const tx = (p: Page, key: string, vars: Record<string, unknown> = {}) =>
   p.evaluate(
     ([k, v]) =>
@@ -206,7 +174,6 @@ describe("the Agents tab", () => {
       Math.abs(agr.x + agr.width - (agx.x + agx.width)),
     ).toBeLessThanOrEqual(1);
     expect(Math.abs(agr.width - 765)).toBeLessThanOrEqual(24);
-    // The rail: Agents under Develop, after Graph, current here.
     expect(
       await p.$$eval(".den-rail [data-nav]", (as) =>
         as.map((a) => (a as HTMLElement).dataset.nav),
@@ -248,7 +215,6 @@ describe("the Agents tab", () => {
     expect(await p.textContent("#ag-count")).toBe(
       "1 agent · 1 idle · all projects",
     );
-    // Dismiss: the note goes, and stays gone in this browser.
     await p.click('#agl [data-act="dismiss-moved"]');
     await p.waitForSelector('#agl [data-note="moved"]', { state: "detached" });
     await p.goto(`${s!.base}/terminals`);
@@ -274,14 +240,11 @@ describe("the Agents tab", () => {
 
   it("a pane: scrollback, then live output; keys reach the session; up to four tile in the URL, a fifth closes the oldest; Close detaches", async () => {
     if (skip()) return;
-    // Tile (AG-4b): each click adds a pane. Issue 482: shells are on the
-    // Terminals page.
     const p = await page("/terminals?layout=tile");
     await p.click(`.agr[data-id="${id("shell")}"]`);
     await waitTerm(p, id("shell"), "hello from north");
     expect(openIds(p)).toEqual([id("shell")]);
     expect(await p.getAttribute("#agr", "class")).toBe("agp n1");
-    // The pane fills the row.
     const [agr, pane] = await Promise.all([
       box(p, "#agr"),
       box(p, `.pane[data-id="${id("shell")}"]`),
@@ -294,7 +257,6 @@ describe("the Agents tab", () => {
     await expectEventually(() =>
       Buffer.concat(pty("shell").writes).toString().includes("ls"),
     );
-    // The terminal's size followed the pane.
     await expectEventually(() => pty("shell").resizes.length > 0);
     const [cols, rows] = pty("shell").resizes.at(-1)!;
     expect(cols).toBeGreaterThan(40);
@@ -310,7 +272,6 @@ describe("the Agents tab", () => {
       id("build"),
       id("watch"),
     ]);
-    // 2x2: two columns, two rows, the same size.
     const boxes = await Promise.all(
       ["shell", "logs", "build", "watch"].map((n) =>
         box(p, `.pane[data-id="${id(n)}"]`),
@@ -322,7 +283,6 @@ describe("the Agents tab", () => {
     if (SHOTS)
       await p.screenshot({ path: path.join(SHOTS, "agents-light.png") });
 
-    // A fifth: the oldest pane closes (its session keeps running).
     (await start("south", "tail")).emit("$ ");
     await p.click(`.agr[data-id="${id("tail")}"]`);
     await p.waitForSelector(`.pane[data-id="${id("tail")}"]`);
@@ -339,14 +299,12 @@ describe("the Agents tab", () => {
         "aria-label",
       ),
     ).toBe("Close tail's pane (it keeps running)");
-    // A plain session's pane has no Stop (an agent's has: its own page).
     expect(
       await p
         .locator(`.pane[data-id="${id("logs")}"] [data-act="stop"]`)
         .count(),
     ).toBe(0);
 
-    // Close: the pane goes, the URL follows, the session still runs.
     await p
       .getByRole("button", { name: "Close logs's pane (it keeps running)" })
       .click();
@@ -416,8 +374,6 @@ describe("the Agents tab", () => {
     await waitTerm(p, id("shell"), "hello from north");
     expect(await p.getAttribute("html", "data-mode")).toBe("dark");
     const [bg, sunken] = await p.evaluate((sid) => {
-      // xterm draws on its scrollable element; its viewport (xterm.css:
-      // black) must not show at the edges either.
       const els = [".xterm-scrollable-element", ".xterm-viewport"].map((c) =>
         document.querySelector(`.pane[data-id="${sid}"] ${c}`),
       );
@@ -442,14 +398,12 @@ describe("the Agents tab", () => {
     const p = await page("/agents");
     await p.click("#den-search");
     await p.fill("#den-pal-q", "scout");
-    // North's one agent (scout): its row, then its kind at the row's end.
     const agentOpt = p
       .locator("#den-pal-list")
       .getByRole("option")
       .filter({ has: p.getByText(/^Agents › north \//) });
     await agentOpt.waitFor();
     expect(await agentOpt.textContent()).toMatch(/Agent$/);
-    // Issue 482: a terminal is named by its folder, and is a Terminal.
     const folder = path.basename(s!.wsDir("north"));
     await p.fill("#den-pal-q", `north / ${folder}`);
     await p.waitForSelector('#den-pal-list li[role="option"]');
@@ -467,7 +421,6 @@ describe("the Agents tab", () => {
     await p.fill("#den-pal-q", `north / ${folder}`);
     await p.waitForSelector('#den-pal-list li[role="option"]');
     await p.keyboard.press("Enter");
-    // North runs two (shell, build): the first listed opens, on Terminals.
     await p.waitForURL(
       (u) =>
         u.pathname === "/terminals" &&
@@ -493,8 +446,6 @@ describe("the Agents tab", () => {
     );
     expect(await p.locator(".pane").count()).toBe(0);
     expect(openIds(p)).toEqual([]);
-    // The PTY module absent (DIST_SMOKE_OMIT_OPTIONAL): the list still
-    // shows, with the note, and nothing breaks.
     await p.unroute("**/api/sessions");
     await p.route("**/api/sessions", async (r) => {
       const res = await r.fetch();
@@ -522,13 +473,11 @@ describe("the Agents tab", () => {
     "AG-10.0: with a 200-character description, Cancel and Start sit inside the Start dialog at %ix%i",
     async (width, height) => {
       if (skip()) return;
-      // An older answer: a role sentence and no category (normalized).
       const role = `${"Reviews every change for correctness ".repeat(6)}`.slice(
         0,
         200,
       );
       const p = await page("/agents", { width, height });
-      // AG-0.5: the dialog asks for its workspace's (?workspace=).
       await p.route(/\/api\/personas(\?|$)/, (route) =>
         route.fulfill({
           json: {
@@ -577,8 +526,6 @@ describe("the Agents tab", () => {
         expect(b.x + b.width).toBeLessThanOrEqual(dlg.x + dlg.width + 0.5);
         expect(b.y + b.height).toBeLessThanOrEqual(dlg.y + dlg.height + 0.5);
       }
-      // AG-10.2: each row is the id with its one-line description, which
-      // wraps inside the list; a pick checks it.
       expect(
         await p.$$eval("#ag-persona .pr .pn", (os) =>
           os.map((o) => o.textContent),
@@ -597,7 +544,6 @@ describe("the Agents tab", () => {
           "aria-checked",
         ),
       ).toBe("true");
-      // The runtime names what it resolves to; one that can't run says why.
       expect(
         await p.$$eval("#ag-runtime option", (os) =>
           os.map((o) => [o.textContent, (o as HTMLOptionElement).disabled]),
@@ -607,7 +553,6 @@ describe("the Agents tab", () => {
         ["Claude Code", false],
         ["Generic command — no argv", true],
       ]);
-      // Esc cancels.
       await p.keyboard.press("Escape");
       expect(await p.isVisible("#ag-dlg")).toBe(false);
       await p.context().close();
@@ -616,7 +561,6 @@ describe("the Agents tab", () => {
 
   it("Start agent (?start=1 opens the dialog): asks for the workspace under All, starts it, and opens its pane", async () => {
     if (skip() || !PTY) return;
-    // Room under the host's cap (agents.max_concurrent): two sessions end.
     pty("build").exit(0);
     pty("watch").exit(0);
     const p = await page("/agents?start=1");
@@ -635,7 +579,6 @@ describe("the Agents tab", () => {
           new URL(r.url()).pathname === "/api/workspaces/south/agents",
         { timeout: 20_000 },
       ),
-      // AG-10.0: Enter on a field starts it.
       p.press("#ag-runtime", "Enter"),
     ]);
     expect(res.status()).toBe(200);
@@ -655,7 +598,6 @@ describe("the Agents tab", () => {
     await p.waitForSelector(head);
     expect(await p.getAttribute(head, "href")).toBe("/local-dev?project=north");
     expect(await p.textContent(head)).toBe("north");
-    // ⌘K: an agent's name finds its workspace.
     await p.click("#den-search");
     await p.fill("#den-pal-q", "scout");
     await p.waitForFunction(() =>
@@ -686,7 +628,6 @@ describe("the Agents tab", () => {
     );
     await p.click("#den-search");
     await p.fill("#den-pal-q", "go to project");
-    // west has no agents (and isn't active): it's listed too.
     await p.waitForFunction(() =>
       [...document.querySelectorAll("#den-pal-list .den-pal-l")].some(
         (e) => e.textContent === "Go to project west",
@@ -714,12 +655,9 @@ describe("the Agents tab", () => {
     await waitTerm(p, id("night"), "from west");
     await p.context().close();
 
-    // A session the list shows but the io route refuses: its real reason.
     const url = "/terminals?open=gone1";
     const q = await page(url);
     await q.route("**/api/sessions", async (r) => {
-      // The goto below navigates away from a page whose own list call may
-      // still be in flight: its response is then disposed (CI, dev.6).
       let res: Awaited<ReturnType<typeof r.fetch>>;
       let body: { sessions: Record<string, unknown>[] };
       try {
@@ -750,7 +688,6 @@ describe("the Agents tab", () => {
     await q.goto(`${s!.base}${url}`);
     await waitTerm(q, "gone1", 'disconnected: no session "gone1" here');
     expect(await termText(q, "gone1")).not.toContain("Sign in");
-    // Signed out (the route answers 401): then, and only then, Sign in.
     await q.route("**/api/sessions/gone1/io", (r) =>
       r.fulfill({
         status: 401,
@@ -761,7 +698,6 @@ describe("the Agents tab", () => {
     await q.reload();
     await waitTerm(q, "gone1", "Sign in to open terminals: run acme web login");
     await q.context().close();
-    // The refusals the browser logs on its own are this test's, expected.
     for (let i = errors.length - 1; i >= 0; i--)
       if (errors[i].startsWith(`${url}:`)) errors.splice(i, 1);
   }, 60_000);

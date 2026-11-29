@@ -1,8 +1,3 @@
-/**
- * The top bar's ORG label (0.3.0-dev.18, a consumer's dev.17 run): `org.title`,
- * then the GitHub org's `orgs:` label, then the id, with `title_source`
- * saying which (added beside the existing fields, ORG-SPEC C3).
- */
 import { describe, expect, it } from "@jest/globals";
 import { resolveOrg, resolveOrgView } from "../../../src/shared/org.js";
 

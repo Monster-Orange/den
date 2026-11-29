@@ -1,12 +1,3 @@
-/**
- * AG-DROP: POST /api/sessions/<id>/uploads, through sendSessionHttp on a
- * real HTTP server with a stand-in session host. The file lands under
- * <uploads>/<session id>/ (0600 in a 0700 folder) and the answer is its
- * absolute path; past agents.uploads.max_bytes it is 413 naming the
- * setting and nothing is left; an unknown or ended session is refused.
- * The request checks (CSRF, sign-in, an agent's own session) are the
- * guard's, before this: its route class is shell-grade.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as http from "http";
@@ -126,7 +117,6 @@ describe("POST /api/sessions/<id>/uploads (AG-DROP)", () => {
     expect(fs.statSync(want).mode & 0o777).toBe(0o600);
     expect(fs.statSync(path.dirname(want)).mode & 0o777).toBe(0o700);
     expect(fs.statSync(path.join(tmp, "uploads")).mode & 0o777).toBe(0o700);
-    // The session's full name reaches the same session.
     const r2 = await post("acme-north:scout", "b.txt", "hi");
     expect(r2.status).toBe(200);
     expect(((await r2.json()) as { path: string }).path).toContain(
@@ -144,7 +134,6 @@ describe("POST /api/sessions/<id>/uploads (AG-DROP)", () => {
     const b = (await r.json()) as { error: string; code: string };
     expect(b.code).toBe("too_large");
     expect(b.error).toContain("agents.uploads.max_bytes");
-    // No Content-Length: the stream is cut past the cap.
     const chunks = [new Uint8Array(600), new Uint8Array(600)];
     const stream = new ReadableStream({
       pull(c) {
@@ -182,7 +171,6 @@ describe("POST /api/sessions/<id>/uploads (AG-DROP)", () => {
       /^3 KB is over agents\.uploads\.max_bytes \(1 KB\)/,
     );
     expect(fs.existsSync(path.join(tmp, "uploads", "d00dfeed"))).toBe(false);
-    // Refused before the body: audited all the same, naming the file.
     expect(
       recentActions().some(
         (e) =>
@@ -199,7 +187,6 @@ describe("POST /api/sessions/<id>/uploads (AG-DROP)", () => {
     expect((await post("e5f6a7b8", "x.png", "x")).status).toBe(409);
     expect((await post("a1b2c3d4", null, "x")).status).toBe(400);
     expect(fs.existsSync(path.join(tmp, "uploads", "e5f6a7b8"))).toBe(false);
-    // Each refusal is audited with the code it sent.
     const reasons = recentActions()
       .filter((e) => e.verb === "upload" && e.outcome === "refused")
       .map((e) => e.reason);

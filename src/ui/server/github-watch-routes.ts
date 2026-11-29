@@ -1,19 +1,3 @@
-/**
- * The shared GitHub watcher's routes (github-watch/watcher.ts), an agent's
- * own: its actor token says which agent, never the body.
- *
- *   POST /api/agents/self/github-watches          { repo, pr | run }: a
- *        watch id and where it stands now; the agent is told in its session
- *        when the checks or the run finish
- *   GET  /api/agents/self/github-watches          { watches }: its own
- *   POST /api/agents/self/github-watches/cancel   { id }: one of its own
- *
- * The repo must be one of its projects' repos (its project and the ones
- * granted to it; the server agent's scope reaches every project's). A
- * person's request is refused: a watch tells an agent. Refusals: 400 a bad
- * ask, 403 another project's repo, 404 no such pull request or run, 409 too
- * many watches, 429 GitHub's API budget is under the floor (with the reset).
- */
 import type * as http from "http";
 import { isServerScope } from "../../shared/agents/server-agent.js";
 import type { GithubWatcher } from "../../shared/github-watch/watcher.js";
@@ -30,11 +14,8 @@ export const isGithubWatchPath = (p: string): boolean =>
 
 export interface GithubWatchRouteDeps {
   watcher: () => GithubWatcher;
-  /** A project's repos as owner/name (project-repos.ts projectRepos). */
   reposOf: (project: string) => string[];
-  /** The server agent's scope: every project's repos. */
   allRepos?: () => string[];
-  /** Tests pass one; the server reads the request's actor token. */
   principal?: (req: http.IncomingMessage) => AgentPrincipal | null;
 }
 
@@ -68,9 +49,7 @@ async function jsonBody(
   }
 }
 
-/** The repos an agent may watch: its project's and its grants'. */
 function scopeRepos(p: AgentPrincipal, d: GithubWatchRouteDeps): string[] {
-  // A server-scope agent works across the install's projects.
   if (isServerScope(p.workspace) && d.allRepos) return d.allRepos();
   const out: string[] = [];
   for (const ws of [p.workspace, ...(p.grants ?? [])])

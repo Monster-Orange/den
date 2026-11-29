@@ -1,20 +1,3 @@
-/**
- * Issue 1189: with server_agent.pin_commit at its default "push", a branch
- * whose rules need a status check or a pull request rejected the pin's
- * push, and the pin sat unpushed until a person opened a pull request by
- * hand. Now Den asks GitHub for the branch's rules first and goes straight
- * to a pull request when they need one; a push a branch rule still
- * rejects falls back to a pull request; and both say so in the bell and in
- * doctor. Other push failures (offline, auth) keep the commit and retry.
- *
- * Real git, in temp dirs only. The remote is a bare repo reached through a
- * GitHub-looking address (url.<path>.insteadOf), so Den sees a GitHub
- * remote; its pre-receive hook answers a protected branch the way GitHub
- * does (GH006). gh is a stand-in script: `gh api` answers the branch rules
- * from a file, `gh pr create` prints a pull request's address. HOME and
- * the global config point into the temp dir; no real key or config is
- * read. Invented names only.
- */
 import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
 import { execFileSync } from "child_process";
 import * as fs from "fs";
@@ -63,7 +46,6 @@ beforeEach(() => {
   root = path.join(tmp, "dist");
   stateDir = path.join(tmp, "state");
   git(tmp, "init", "-q", "--bare", "-b", "main", remote);
-  // GitHub's answer to a push onto a protected branch, when `protect` is there.
   const hook = path.join(remote, "hooks", "pre-receive");
   fs.writeFileSync(
     hook,
@@ -85,18 +67,15 @@ exit 0
   fs.writeFileSync(path.join(root, "package-lock.json"), '{"lock":"1.0.0"}\n');
   git(root, "add", "-A");
   git(root, "commit", "-q", "-m", "the distribution");
-  // The remote looks like GitHub to Den; git reaches the bare repo.
   git(root, "remote", "add", "origin", GH_URL);
   git(root, "config", `url.${remote}.insteadOf`, GH_URL);
   git(root, "push", "-q", "-u", "origin", "main");
   fs.rmSync(path.join(tmp, "pushed.log"), { force: true });
-  // The self-update wrote the new pin.
   fs.writeFileSync(path.join(root, "package.json"), pkgJson("1.1.0"));
   fs.writeFileSync(path.join(root, "package-lock.json"), '{"lock":"1.1.0"}\n');
 });
 afterEach(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
-/** gh, faked: its calls, and `gh api`'s answer (rules JSON, or a failure). */
 function fakeGh(rules: unknown[] | "fail") {
   const log = path.join(tmp, "gh.log");
   const answer = path.join(tmp, "rules.json");
@@ -178,7 +157,6 @@ describe("issue 1189: a pin push a branch rule rejects goes to a pull request", 
       url: "https://github.com/acme/dist/pull/7",
       via: "rules",
     });
-    // The rules were asked for the branch the pin goes to.
     expect(gh.calls()[0]).toEqual([
       "api",
       "repos/acme/dist/rules/branches/main",
@@ -186,9 +164,7 @@ describe("issue 1189: a pin push a branch rule rejects goes to a pull request", 
     expect(gh.calls()[1]).toEqual(
       expect.arrayContaining(["pr", "create", "--head", "den/pin-1.1.0"]),
     );
-    // Only the pin's own branch was pushed; main was never tried.
     expect(pushed()).toEqual(["refs/heads/den/pin-1.1.0"]);
-    // The checkout's branch didn't move; the pin is still in its files.
     expect(git(root, "rev-parse", "HEAD")).toBe(head);
     expect(readPinRecord(stateDir)).toMatchObject({
       state: "pr_opened",
@@ -206,7 +182,6 @@ describe("issue 1189: a pin push a branch rule rejects goes to a pull request", 
   it("a push rejected with a protected-branch message: den/pin-<version> and a pull request; the bell and doctor say so", async () => {
     const head = git(root, "rev-parse", "HEAD");
     fs.writeFileSync(path.join(tmp, "protect"), "");
-    // The rules API says nothing (classic branch protection isn't in it).
     const gh = fakeGh([]);
     const step = await commitPin("1.1.0", deps(gh.argv));
 
@@ -221,8 +196,6 @@ describe("issue 1189: a pin push a branch rule rejects goes to a pull request", 
       "Den 1.1.0: pin the distribution to Den 1.1.0",
     );
     expect(git(remote, "rev-parse", "den/pin-1.1.0~1")).toBe(head);
-    // The checkout is back on the commit it was on, the pin in its files,
-    // so it doesn't sit one commit ahead of a branch it can't push to.
     expect(git(root, "rev-parse", "HEAD")).toBe(head);
     expect(git(root, "status", "--porcelain").split("\n").sort()).toEqual([
       " M package-lock.json",
@@ -234,7 +207,6 @@ describe("issue 1189: a pin push a branch rule rejects goes to a pull request", 
       url: "https://github.com/acme/dist/pull/7",
     });
 
-    // The bell: one item, saying the branch needs a pull request, and which.
     const bell = pinBellMessage(step, "Den");
     expect(bell).toMatchObject({
       key: "bell.m.pinPrFallback",
@@ -245,7 +217,6 @@ describe("issue 1189: a pin push a branch rule rejects goes to a pull request", 
       "Den updated to 1.1.0: the branch needs a pull request; opened #7 for its pin (den/pin-1.1.0)",
     );
 
-    // Doctor, from what the pin step recorded.
     const doc = selfUpdateLines("Den", {
       config: () => ({
         selfUpdate: "auto",
@@ -270,7 +241,6 @@ describe("issue 1189: a pin push a branch rule rejects goes to a pull request", 
   });
 
   it("an offline push: no pull request, the commit kept, tried again at the next check", async () => {
-    // Offline: the remote can't be reached (the rules can't be asked either).
     git(
       root,
       "config",
@@ -290,7 +260,6 @@ describe("issue 1189: a pin push a branch rule rejects goes to a pull request", 
     expect(gh.calls().filter((c) => c[0] === "pr")).toEqual([]);
     expect(pinBellMessage(step, "Den")?.key).toBe("bell.m.pinPushFailed");
 
-    // Back online: the same commit is pushed.
     git(root, "config", `url.${remote}.insteadOf`, GH_URL);
     git(
       root,

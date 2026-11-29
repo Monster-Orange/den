@@ -1,10 +1,3 @@
-/**
- * Review M4 (0.4.46): a Claude Code agent is denied editing the person's
- * own config (config/local/: user.yml, where self_update and the person's
- * settings live). It binds a cooperating agent only, as the state-dir
- * rules do: the server's token rules are the boundary. The team file
- * stays editable (the server agent's job may include it).
- */
 import { describe, expect, it } from "@jest/globals";
 import { personConfigDenyRules } from "../../../src/shared/agents/den-claude.js";
 
@@ -43,7 +36,6 @@ describe("issue 810 hardening: a shell command naming the distribution config is
       "${HOME}/acme/config/den.yml",
     ])
       expect(rules).toContain(`Bash(*${spelling}*)`);
-    // Never the person's own folder by Bash (its writes are Edit-denied).
     expect(
       rules.some((r) => r.startsWith("Bash(") && /config\/local/.test(r)),
     ).toBe(false);

@@ -1,14 +1,3 @@
-/**
- * AG-18, change a running agent's persona: Den stops its session and
- * resumes the same conversation (`--resume <token>`) with the new
- * persona's role prompt and permissions. The id, name, workspace, folder
- * and model stay. Mid-turn it never stops a turn unasked: refused, or
- * after this turn, or stop now. A person's only: an agent's token is
- * refused, in the CLI and the API. A runtime that can't resume can't.
- *
- * A real host on a temp socket with a scripted PTY: nothing runs, and the
- * `claude` shim must never run. A temp CLAUDE_CONFIG_DIR, never ~/.claude.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as http from "http";
@@ -41,10 +30,6 @@ afterEach(async () => {
 const agents = (r: Rig, ...args: string[]) => cmdAgents(args, r.deps);
 const argAfter = (args: string[], flag: string) => args[args.indexOf(flag) + 1];
 
-/**
- * Stop waits for the session to end (as it does for real), and each
- * scripted session ends on TERM.
- */
 function endOnTerm(r: Rig): void {
   r.deps.stopWaitMs = 3_000;
   const made = r.made;
@@ -61,7 +46,6 @@ function endOnTerm(r: Rig): void {
   };
 }
 
-/** Its conversation's transcript: a prompt, then `last` (one record). */
 function transcript(r: Rig, token: string, last: unknown): void {
   const claude = path.join(r.dir, "claude-config");
   const dir = path.join(claude, "projects", "-work");
@@ -98,7 +82,6 @@ const WORKING = {
   },
 };
 
-/** A planner on opus, named, prompted: its conversation is `last`. */
 async function planner(r: Rig, last: unknown): Promise<string> {
   endOnTerm(r);
   expect(
@@ -120,7 +103,6 @@ async function planner(r: Rig, last: unknown): Promise<string> {
   return token;
 }
 
-/** The planner never prompted: no transcript, nothing to resume yet. */
 async function unprompted(r: Rig): Promise<void> {
   endOnTerm(r);
   const claude = path.join(r.dir, "claude-config");
@@ -168,7 +150,6 @@ describe("agents persona (CLI)", () => {
     expect(r.made).toHaveLength(2);
     expect(r.made[0].signals).toContain("SIGTERM");
     const p = r.made[1];
-    // The same conversation: what it said before is still its history.
     expect(p.args.slice(0, 2)).toEqual(["--resume", token]);
     expect(p.opts.cwd).toBe(before.cwd);
     expect(argAfter(p.args, "--model")).toBe("opus");
@@ -209,7 +190,6 @@ describe("agents persona (CLI)", () => {
         "p1",
       ),
     ).toBe(0);
-    // As if it had been started with its own mode and commands.
     const f = path.join(r.stateDir, "agents", "p1.json");
     const rec = JSON.parse(fs.readFileSync(f, "utf-8")) as Record<
       string,
@@ -227,7 +207,6 @@ describe("agents persona (CLI)", () => {
     transcript(r, rec.resumeToken as string, ENDED);
     expect(await agents(r, "persona", "p1", "reviewer")).toBe(0);
     const after = readRecord(r.stateDir, "p1")!;
-    // den#48: the record says the mode it runs with now, never the old one.
     expect(after.permission).not.toBe("all");
     expect(after.allow).toBeUndefined();
     expect(after.overrides).toBeUndefined();
@@ -323,7 +302,6 @@ describe("agents persona (CLI)", () => {
     const r = await rig();
     await planner(r, WORKING);
     const d = resolveAgentsDeps(r.deps);
-    // What a server that stopped mid-wait leaves behind.
     const { writeRecord } =
       await import("../../../src/shared/agents/records.js");
     writeRecord(r.stateDir, {

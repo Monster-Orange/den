@@ -1,8 +1,3 @@
-/**
- * Session names are `<dist>-<workspace>:<name>` (AG spec §2, MD-1), and a
- * workspace's list holds only its own sessions (the §5c gate: a session
- * started in one workspace is not listed under another).
- */
 import { describe, expect, it } from "@jest/globals";
 import {
   inWorkspace,
@@ -70,7 +65,6 @@ describe("resolveSession", () => {
       "a4",
     );
     expect(resolveSession(all, "acme", "south:reviewer").ref.id).toBe("a3");
-    // A running session wins over an exited one of the same name.
     expect(resolveSession(all, "acme", "planner").ref.id).toBe("a2");
   });
 

@@ -1,9 +1,3 @@
-/**
- * proc-lookup: a lookup that times out is retried with a longer limit, and
- * one that never answers is "couldn't tell" (LookupTimeoutError), never
- * "found nothing" (0.4.29-dev.1's gate: `web down` read a timed-out lookup
- * as no server). No real lsof or ps runs.
- */
 import { describe, expect, it } from "@jest/globals";
 import {
   LOOKUP_TIMEOUTS_MS,

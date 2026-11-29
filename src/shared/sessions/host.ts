@@ -1,20 +1,3 @@
-/**
- * The session host (AG-3a, AG spec §3): one small detached process per
- * distribution that owns every PTY and serves them on a unix socket in the
- * state dir (`<stateDir>/sessions.sock`, mode 0600). The CLI and, later,
- * the web server are its clients, so restarting the web server leaves every
- * session running. A reboot (or stopping the host) ends them; their records
- * and scrollback stay, listed as exited, until forgotten.
- *
- * Starting is idempotent: a host that finds another one answering on the
- * socket stands down ("already-running"). A socket nobody answers on is
- * stale (its host died) and is replaced. A lock file held only while
- * starting keeps two hosts from both replacing it at once.
- *
- * The host never logs or stores a session's env or argv: a record holds
- * its name, cwd, pid, times, exit code and whether it was ever prompted
- * (input with a line end written to it), never the input itself.
- */
 import { randomBytes } from "crypto";
 import { BellScanner } from "./bell.js";
 import * as fs from "fs";
@@ -50,53 +33,23 @@ import { writeFileAtomic } from "../atomic-write.js";
 
 export const BACKEND_ID = "den-pty";
 
-/** A client this far behind on output is dropped (it can reattach). */
 const MAX_BACKLOG_BYTES = 8 * 1024 * 1024;
-/** Output can trail a PTY's exit; the exit is reported after this. */
 const EXIT_SETTLE_MS = 50;
 const LOCK_WAIT_MS = 5000;
 
 export interface SessionHostOptions {
   stateDir: string;
-  /** The PTY module, asked at each start (it may be installed later). */
   pty: () => PtyLoad;
   scrollbackBytes?: number;
-  /** Scrollback log flush delay (0: at exit and close only). */
   flushMs?: number;
   log?: (line: string) => void;
-  /** Called after a `shutdown` request has closed the host. */
   onShutdown?: () => void;
-  /** D20: the launchd session it runs in (default: asked; null off macOS). */
   launchdSession?: string | null;
-  /**
-   * D18: whether this process has Full Disk Access (default: it can list
-   * macOS's TCC folder, which only such a process can; null off macOS).
-   * What it starts inherits it, so the agents have it too.
-   */
   fullDiskAccess?: () => boolean | null;
-  /**
-   * Issue 503: how long after a session's process exits its PTY master is
-   * closed, in ms (sessions.pty_close_seconds; default 0: at once). The
-   * scrollback stays, in memory and in its log.
-   */
   ptyCloseMs?: number;
-  /** Issue 503: the PTY masters this process holds (default: counted). */
   openPtys?: () => number | null;
-  /**
-   * Issue 563: the Den version this host runs (default: its engine's, read
-   * when it starts), for `hello`: the web server restarts a host that runs
-   * another version than the one installed.
-   */
   denVersion?: string | null;
-  /**
-   * Issue 563: the native PTY module this process loaded (default: what
-   * loadPty loaded; null: none yet), for `hello`.
-   */
   ptyModule?: () => PtyModuleInfo | null;
-  /**
-   * Issue 597: the id of the code it runs (default: hostCodeId of its
-   * engine, as it starts; null: it can't tell), for `hello`.
-   */
   codeId?: string | null;
 }
 
@@ -105,16 +58,11 @@ interface Session {
   cwd: string;
   pty: PtyProcess | null;
   log: ScrollbackLog;
-  /** aid → its connection. */
   attachments: Map<string, Conn>;
-  /** The attachments that asked for size events (attach `sizes: true`). */
   sizeAids?: Set<string>;
-  /** The PTY's size: the start's, then the last resize's (any client's). */
   size?: { cols: number; rows: number };
-  /** The cap it counts against (start's `pool`), when one was named. */
   pool?: SessionPool;
   project?: string;
-  /** NT-1: reads its output for a bell. */
   bell: BellScanner;
 }
 
@@ -140,11 +88,6 @@ class Refusal extends Error {
 const isInt = (n: unknown, min: number, max: number): n is number =>
   typeof n === "number" && Number.isInteger(n) && n >= min && n <= max;
 
-/**
- * The cap refusal: "2 agents are running and agents.max_concurrent is 2".
- * With no pool (an older client's limit) every session counts, and the key
- * is agents.max_concurrent, as it was.
- */
 function capMessage(live: number, limit: number, pool?: unknown): string {
   const noun = pool === "agents" ? "agent" : "session";
   const key = pool === "sessions" ? "sessions" : "agents";
@@ -160,7 +103,6 @@ function pidAlive(pid: number): boolean {
   }
 }
 
-/** Whether something answers on the socket. */
 export function socketAnswers(sock: string, ms = 1000): Promise<boolean> {
   return new Promise((resolve) => {
     const s = net.connect(sock);
@@ -175,10 +117,6 @@ export function socketAnswers(sock: string, ms = 1000): Promise<boolean> {
   });
 }
 
-/**
- * The audit of a start's `--keep-env` names: "A, B (credential-shaped)",
- * or "" for none. Names only: a value never reaches the host's log.
- */
 function keptEnvAudit(v: unknown): string {
   if (!Array.isArray(v)) return "";
   return v
@@ -195,7 +133,6 @@ function keptEnvAudit(v: unknown): string {
     .join(", ");
 }
 
-/** A start's refused `--keep-env` names, printable: "A, B", or "". */
 function refusedEnvAudit(v: unknown): string {
   if (!Array.isArray(v)) return "";
   return v
@@ -216,12 +153,6 @@ function printableActor(v: unknown): string {
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-/**
- * Issue 448: what a terminal sends on its own, never a person: replies to
- * the program's queries (device attributes, a cursor or status report, a
- * mode report), focus in and out, and OSC or DCS answers (a colour query).
- * A key that starts with ESC (an arrow, F1) is none of these.
- */
 const TERMINAL_REPLY =
   // eslint-disable-next-line no-control-regex
   /^(?:\x1b\[[?>=]?[\d;]*[cRn]|\x1b\[\??[\d;]*\$y|\x1b\[[IO]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1bP[^\x1b]*\x1b\\)+$/;
@@ -230,11 +161,6 @@ function terminalReply(bytes: Buffer): boolean {
   return TERMINAL_REPLY.test(bytes.toString("latin1"));
 }
 
-/**
- * D18: Full Disk Access, as macOS grants it to this executable: only such
- * a process may list ~/Library/Application Support/com.apple.TCC. null off
- * macOS, or when the folder is not there to ask.
- */
 export function hasFullDiskAccess(
   home: string = process.env.HOME ?? "",
   platform: NodeJS.Platform = process.platform,
@@ -258,14 +184,8 @@ export class SessionHost {
   private server: net.Server | null = null;
   private readonly startedAt = new Date().toISOString();
   private closed = false;
-  /** D20: where it runs; stamped on every session it starts. */
   private readonly launchd: string | null;
-  /**
-   * Issue 563: the Den version it runs, as it started; issue 597: or the
-   * one an update that left its code alone recorded (`adopt`).
-   */
   private denVersion: string | null;
-  /** Issue 597: the id of its code, as it started. */
   private readonly codeId: string | null;
 
   constructor(private readonly opts: SessionHostOptions) {
@@ -274,7 +194,6 @@ export class SessionHost {
       opts.launchdSession !== undefined
         ? opts.launchdSession
         : launchdSession();
-    // "unknown" (launchctl said nothing) is no stamp at all.
     this.launchd = where === "unknown" ? null : where;
     let v: string | null = null;
     if (opts.denVersion !== undefined) v = opts.denVersion;
@@ -297,13 +216,6 @@ export class SessionHost {
     return this.opts.scrollbackBytes ?? DEFAULT_SCROLLBACK_BYTES;
   }
 
-  /**
-   * Calls `onGone` once its state dir no longer exists (checked every
-   * `everyMs`): nothing it owns can be kept any more, so the host should
-   * end. A test that deletes its temp state dir no longer leaves a host
-   * running; a real install never deletes its state dir under a running
-   * host. Returns a stop function.
-   */
   watchStateDir(everyMs: number, onGone: () => void): () => void {
     const t = setInterval(() => {
       if (fs.existsSync(this.opts.stateDir)) return;
@@ -314,10 +226,6 @@ export class SessionHost {
     return () => clearInterval(t);
   }
 
-  /**
-   * D18: serve once no other host answers on the socket, checking every
-   * `everyMs`; resolves once it listens.
-   */
   async listenWhenFree(everyMs: number): Promise<"listening"> {
     for (;;) {
       if ((await this.listen()) === "listening") return "listening";
@@ -325,7 +233,6 @@ export class SessionHost {
     }
   }
 
-  /** Serve on the socket, or stand down when a host already answers there. */
   async listen(): Promise<"listening" | "already-running"> {
     const { socket } = this.paths;
     if (Buffer.byteLength(socket) > MAX_SOCKET_PATH)
@@ -338,10 +245,10 @@ export class SessionHost {
     try {
       if (await socketAnswers(socket)) return "already-running";
       try {
-        fs.unlinkSync(socket); // stale: nobody answers on it
+        fs.unlinkSync(socket);
         this.log(`replaced a stale socket at ${socket}`);
       } catch {
-        /* none there */
+        /* empty */
       }
       this.load();
       await this.bind(socket);
@@ -350,12 +257,11 @@ export class SessionHost {
       try {
         fs.unlinkSync(this.paths.lock);
       } catch {
-        /* gone */
+        /* empty */
       }
     }
   }
 
-  /** The start lock; false when another host came up while waiting for it. */
   private async takeLock(): Promise<boolean> {
     const deadline = Date.now() + LOCK_WAIT_MS;
     for (;;) {
@@ -371,7 +277,7 @@ export class SessionHost {
       try {
         holder = Number(fs.readFileSync(this.paths.lock, "utf-8").trim());
       } catch {
-        continue; // released between the two calls
+        continue;
       }
       if (
         !Number.isInteger(holder) ||
@@ -381,7 +287,7 @@ export class SessionHost {
         try {
           fs.unlinkSync(this.paths.lock);
         } catch {
-          /* someone else took it over */
+          /* empty */
         }
         continue;
       }
@@ -394,7 +300,6 @@ export class SessionHost {
     const server = net.createServer((s) => this.accept(s));
     this.server = server;
     return new Promise((resolve, reject) => {
-      // Owner-only from the moment the socket exists.
       const umask = process.umask(0o177);
       server.once("error", (e) => {
         process.umask(umask);
@@ -408,7 +313,6 @@ export class SessionHost {
     });
   }
 
-  /** Records from an earlier host: their PTYs ended with it. */
   private load(): void {
     let files: string[] = [];
     try {
@@ -442,15 +346,12 @@ export class SessionHost {
             name: rec.name,
             pid: rec.pid,
             startedAt: rec.startedAt,
-            // Issue 482: its folder (the Terminals list says it).
             ...(typeof rec.cwd === "string" ? { cwd: rec.cwd } : {}),
             exited: true,
             ...(typeof rec.exitCode === "number"
               ? { exitCode: rec.exitCode }
               : {}),
             ...(rec.prompted === true ? { prompted: true } : {}),
-            // 0.4.45: one that ended with the last host had no viewer at
-            // its end: its last output counts as unread.
             ...(rec.exited
               ? {
                   ...(typeof rec.exitedAt === "string"
@@ -479,7 +380,7 @@ export class SessionHost {
         this.sessions.set(rec.id, s);
         if (!rec.exited) this.persist(s);
       } catch {
-        /* an unreadable record is skipped, not fatal */
+        /* empty */
       }
     }
   }
@@ -500,8 +401,6 @@ export class SessionHost {
       ...(s.info.launchd ? { launchd: s.info.launchd } : {}),
     };
     try {
-      // Whole or not at all: a reader (an agent token's check) never sees
-      // it half-written.
       const file = path.join(this.paths.dir, `${s.info.ref.id}.json`);
       writeFileAtomic(file, JSON.stringify(rec, null, 2) + "\n", {
         mode: 0o600,
@@ -581,10 +480,7 @@ export class SessionHost {
           pid: process.pid,
           startedAt: this.startedAt,
           launchd: this.launchd,
-          // Issue 563: what it runs, so a client can tell it is current.
           den: this.denVersion,
-          // Issue 597: the code it runs (it restarts only when that or its
-          // module changed).
           code: this.codeId,
           pty: (() => {
             try {
@@ -615,11 +511,7 @@ export class SessionHost {
         if (s.pty && !s.info.exited && typeof req.data === "string") {
           const bytes = Buffer.from(req.data, "base64");
           s.pty.write(bytes);
-          // Issue 448: a person used it (the rail's Terminal opens the
-          // shell used last, whichever browser typed).
           if (!terminalReply(bytes)) s.info.inputAt = new Date().toISOString();
-          // A line end is a prompt sent; a terminal's own replies to the
-          // program's queries (escape sequences) carry none.
           if (
             !s.info.prompted &&
             (bytes.includes(0x0d) || bytes.includes(0x0a))
@@ -634,8 +526,6 @@ export class SessionHost {
         const s = this.session(req.ref);
         if (!isInt(req.cols, 1, 10_000) || !isInt(req.rows, 1, 10_000))
           throw new Refusal("bad-request", "resize needs whole cols and rows");
-        // Last writer wins: every viewer that asked hears the new size,
-        // so one out of step knows to say its own again.
         if (
           s.pty &&
           !s.info.exited &&
@@ -678,8 +568,6 @@ export class SessionHost {
         return {};
       }
       case "adopt": {
-        // Issue 597: an update that left its code and module alone: it
-        // runs the installed version now, without a restart.
         const den = req.den;
         if (typeof den !== "string" || !den || den.length > 64)
           throw new Refusal("bad-request", "adopt needs den: a version");
@@ -687,10 +575,8 @@ export class SessionHost {
         return { den };
       }
       case "ptys":
-        // Issue 503: the PTY masters it holds (doctor shows them).
         return { open: (this.opts.openPtys ?? countPtyMasters)() };
       case "access":
-        // D18: what this host (and every agent in it) may reach.
         return {
           exe: process.execPath,
           fullDiskAccess: (this.opts.fullDiskAccess ?? hasFullDiskAccess)(),
@@ -706,7 +592,7 @@ export class SessionHost {
       try {
         fs.unlinkSync(path.join(this.paths.dir, `${s.info.ref.id}${ext}`));
       } catch {
-        /* never written */
+        /* empty */
       }
   }
 
@@ -715,8 +601,6 @@ export class SessionHost {
     const { name, cwd, argv, env } = spec;
     if (typeof name !== "string" || !name)
       throw new Refusal("bad-request", "start needs a name");
-    // SEC-1 §5: a --keep-env the caller refused (a person's credential) is
-    // audited here, names only, and nothing starts.
     const refusedEnv = refusedEnvAudit(req.refusedEnv);
     if (refusedEnv || Array.isArray(req.refusedEnv)) {
       this.log(
@@ -755,9 +639,6 @@ export class SessionHost {
     );
     if (same.some((s) => !s.info.exited))
       throw new Refusal("exists", `${name} is already running`);
-    // A cap counts its own pool's running sessions: agents.max_concurrent
-    // the agents, sessions.max_concurrent the plain ones. A limit with no
-    // pool (an older client) counts every running session, as before.
     const pool = req.pool;
     if (pool !== undefined && !SESSION_POOLS.includes(pool as SessionPool))
       throw new Refusal(
@@ -804,7 +685,6 @@ export class SessionHost {
         rows,
       });
     } catch (e) {
-      // Issue 503: never silent: the reason goes back and into the log.
       const why = String((e as Error)?.message ?? e).split("\n")[0];
       this.log(
         `terminal ${printableActor(name)} could not open a PTY for ${printableActor(argv[0])}: ${why}`,
@@ -822,7 +702,6 @@ export class SessionHost {
         name,
         pid: pty.pid,
         startedAt: new Date().toISOString(),
-        // Issue 482: its folder (the Terminals list says it).
         cwd,
         ...(this.launchd ? { launchd: this.launchd } : {}),
       },
@@ -861,9 +740,6 @@ export class SessionHost {
         s.info.exitCode = signal ? 128 + signal : exitCode;
         s.info.exitedAt = new Date().toISOString();
         s.pty = null;
-        // Issue 503: its master closes (after sessions.pty_close_seconds),
-        // or a long-running host holds one per exited session until the
-        // machine has none left.
         this.closePty(pty);
         s.log.flush();
         if (this.sessions.get(id) === s) this.persist(s);
@@ -883,7 +759,6 @@ export class SessionHost {
     return s.info;
   }
 
-  /** Issue 503: close an exited session's master, after the delay. */
   private closePty(pty: PtyProcess): void {
     const close = () => {
       try {
@@ -908,7 +783,6 @@ export class SessionHost {
     const replay = s.log.ring.snapshot(max);
     if (replay.length)
       conn.send({ ev: "data", aid, data: replay.toString("base64") });
-    // 0.4.45: someone sees it now.
     if (s.info.unread) {
       delete s.info.unread;
       if (s.info.exited) this.persist(s);
@@ -926,7 +800,6 @@ export class SessionHost {
     return s.info;
   }
 
-  /** Tell each attachment that asked the session's current size. */
   private sendSize(s: Session): void {
     if (!s.size || !s.sizeAids?.size) return;
     for (const aid of s.sizeAids) {
@@ -940,7 +813,6 @@ export class SessionHost {
     return this.sessions.get(id)?.attachments.size ?? 0;
   }
 
-  /** Stop serving: running sessions get SIGHUP, scrollback is flushed. */
   async close(): Promise<void> {
     if (this.closed) return;
     this.closed = true;
@@ -949,7 +821,7 @@ export class SessionHost {
         try {
           s.pty.kill("SIGHUP");
         } catch {
-          /* gone */
+          /* empty */
         }
       }
       s.log.flush();
@@ -960,23 +832,10 @@ export class SessionHost {
   }
 }
 
-/**
- * `<cli> sessions host`: serve until stopped (SIGTERM, SIGINT, or a
- * `shutdown` request). Resolves 0 once listening, or at once when a host is
- * already running; 1 when it cannot listen.
- */
 export async function runSessionHost(
   opts: Omit<SessionHostOptions, "onShutdown"> & {
-    /**
-     * D18: the launchd job's host. While another host answers on the
-     * socket (one started before the job, from a terminal or the web
-     * server), wait for it to end, then serve, instead of exiting at once
-     * (launchd would restart it every few seconds). Checks every
-     * standByMs (default 5 s).
-     */
     standBy?: boolean;
     standByMs?: number;
-    /** How often it checks its state dir still exists (default 10 s). */
     stateDirCheckMs?: number;
   },
 ): Promise<number> {
@@ -1015,9 +874,7 @@ export async function runSessionHost(
     process.on("SIGTERM", stop);
     process.on("SIGINT", stop);
   }
-  // No terminal to hang up on: it was started detached.
   process.on("SIGHUP", () => undefined);
-  // Sign-in: the session host is one of Den's own processes while it runs.
   try {
     registerDenProcess(opts.stateDir, "sessions-host");
   } catch (e) {

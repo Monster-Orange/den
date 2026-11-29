@@ -1,11 +1,3 @@
-/**
- * An opted-in CLI run sends its invocation event (den#2 follow-up).
- *
- * The CLI records its run in the process `exit` handler, where an async
- * fetch never gets to run: the event went to the JSONL buffer and was never
- * sent. It is now handed to a short-lived detached sender, bounded at 2s.
- * Not opted in, nothing is sent.
- */
 import { describe, it, expect, beforeAll, afterAll } from "@jest/globals";
 import { spawnSync } from "child_process";
 import fs from "fs";

@@ -1,20 +1,3 @@
-/**
- * Issue 1205: pw-guard's connectGuarded returns a browser that's already
- * guarded. A setup that calls it alone, with the loopback exposed
- * (DEN_PW_EXPOSE), must not get a box browser that can load any port on
- * this machine.
- *
- *  1. Exposed: every context it makes (newContext and newPage) loads only
- *     DEN_GATE_ALLOW's host:ports, and each block is reported.
- *  2. Exposed with no DEN_GATE_ALLOW: it blocks everything; never
- *     exposed and unguarded.
- *  3. guardBrowser on the result again changes nothing (one route per
- *     context, the same answers).
- *  Not exposed: the browser is as Playwright gave it.
- *
- * A fake browser with Playwright's shapes: the guard works through route
- * handlers, so no real browser is needed.
- */
 import { describe, expect, it } from "@jest/globals";
 import {
   connectGuarded,
@@ -49,7 +32,6 @@ function fakeCtx(options: Record<string, unknown> = {}): FakeCtx {
   return ctx;
 }
 
-/** Playwright's shapes: newPage makes its own context, not via newContext. */
 function fakeBrowser() {
   const made: FakeCtx[] = [];
   const b = {
@@ -68,7 +50,6 @@ function fakeBrowser() {
   return b;
 }
 
-/** What the context's route handlers do with `url`. */
 async function load(ctx: FakeCtx, url: string): Promise<string> {
   if (!ctx.handlers.length) return "unguarded";
   let out = "";
@@ -245,7 +226,6 @@ describe("issue 1205: connectGuarded returns a guarded browser", () => {
 
   it("if guarding fails after the connect, the browser is closed and the error thrown", async () => {
     let closed = 0;
-    // No newContext: guardBrowser cannot wrap it, so guarding throws.
     const broken = { close: () => Promise.resolve(void closed++) };
     await expect(
       connectGuarded(

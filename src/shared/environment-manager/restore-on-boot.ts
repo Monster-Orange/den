@@ -1,20 +1,3 @@
-/**
- * 0.4.46 services.restore_on_boot: after the machine restarts, every
- * project's services that were up come back up, with no person.
- *
- * The record is Den's own registry of what runs (daemons.json): `up`
- * writes a service there and a person's `down` takes it off, while a
- * restart of the machine (or of Den under launchd) leaves it. So when the
- * web server starts, a service still on the record but no longer running
- * was up before and nobody stopped it. Those come back through the same
- * Up a person presses (its order, its dependencies, its secrets), one
- * project at a time. `autostart` plays no part: it only filters a
- * project-wide Up.
- *
- * Left alone: what still runs; a record whose checkout is gone or moved
- * (the startup prune says "stale" or "unresolved"); and a record Den can't
- * tell is down (no container it can check, no process group).
- */
 import * as fs from "fs";
 import * as path from "path";
 import { writeFileAtomic } from "../atomic-write.js";
@@ -31,13 +14,8 @@ import {
   type DaemonRecord,
 } from "./service-runner.js";
 
-/** Why the startup prune dropped a record (service-runner.ts). */
 export type PrunedWhy = "unresolved" | "stale" | "dead";
 
-/**
- * services.restore_wait_seconds: how long the restore waits for Docker at
- * boot (300, at least 0).
- */
 export function servicesRestoreWaitSeconds(
   read: () => UserConfig = readUserConfig,
 ): number {
@@ -49,7 +27,6 @@ export function servicesRestoreWaitSeconds(
   );
 }
 
-/** services.restore_on_boot in user.yml (true when unset). */
 export function servicesRestoreOnBoot(
   read: () => UserConfig = readUserConfig,
 ): boolean {
@@ -61,11 +38,6 @@ export function servicesRestoreOnBoot(
   );
 }
 
-/**
- * Of the records from before the startup prune, the services to bring
- * back, by project (in the record's order). `running` is the container
- * listing (null without Docker: nothing container-based is judged down).
- */
 export async function servicesToRestore(
   before: readonly DaemonRecord[],
   opts: {
@@ -96,14 +68,6 @@ export async function servicesToRestore(
   return plan;
 }
 
-/**
- * Issue 1225: whether the restore waits for the container runtime first.
- * A record that lists containers needs it; so may a service recorded only
- * as a process group, whose own command starts containers (Den can't see
- * that from the record). So when this machine has a runtime (`runtime`:
- * detected, never assumed), the restore waits for it whatever the record
- * says. No runtime and no containers on the record: no wait.
- */
 export function shouldWaitForContainers(
   records: readonly DaemonRecord[],
   o: { runtime: boolean },
@@ -111,11 +75,6 @@ export function shouldWaitForContainers(
   return o.runtime || records.some((d) => (d.containers?.length ?? 0) > 0);
 }
 
-/**
- * Issue 1225: whether a container runtime (`docker`) is on `pathVar`: the
- * restore waits for one only when this machine has one. Detected, never
- * assumed.
- */
 export async function containerRuntimeOnPath(
   pathVar: string = process.env.PATH ?? "",
 ): Promise<boolean> {
@@ -125,22 +84,14 @@ export async function containerRuntimeOnPath(
       await fs.promises.access(path.join(dir, "docker"), fs.constants.X_OK);
       return true;
     } catch {
-      /* next */
+      /* empty */
     }
   }
   return false;
 }
 
-/**
- * Issue 1225: the container listing for the wait, null until the runtime
- * answers. The plain listing returns an empty set when the runtime doesn't
- * answer yet (at boot), which the wait took for "ready" and so never
- * waited.
- */
 export function containerListingOnceReady(d: {
-  /** The runtime's own listing; null when it doesn't answer. */
   dockerNames: () => Promise<string[] | null>;
-  /** The listing the restore judges by, once the runtime answers. */
   bases: () => Promise<Set<string> | null>;
 }): () => Promise<Set<string> | null> {
   return async () => {
@@ -149,10 +100,6 @@ export function containerListingOnceReady(d: {
   };
 }
 
-/**
- * Wait for Docker (the container listing) up to `seconds`: at boot it may
- * start after Den. Null when it never answered.
- */
 export async function waitForContainers(
   seconds: number,
   list: () => Promise<Set<string> | null>,
@@ -169,45 +116,28 @@ export async function waitForContainers(
 }
 
 export interface RestoreResult {
-  /** Projects whose services came back. */
   restored: string[];
   failed: { workspace: string; why: string }[];
-  /** Projects no longer active: left down. */
   skipped: string[];
-  /** Issue 1225: each service that came back and stayed up. */
   brought: string[];
-  /** Issue 1225: each service that didn't, and why. */
   failedServices: { address: string; why: string }[];
 }
 
-/** The restore's level for a line: a failure is a warning (kept on disk). */
 export type RestoreLogLevel = "lifecycle" | "warn";
 
 export type HealthVerdict = "ok" | "error" | null;
 
-/** Bring each project's services back, one project at a time. */
 export async function restoreServicesOnBoot(
   plan: ReadonlyMap<string, string[]>,
   deps: {
     enabled: boolean;
     isActive: (workspace: string) => boolean;
-    /**
-     * Drop a record judged down, so Up doesn't take it for running (the
-     * prune keeps what it can't check).
-     */
     forget: (address: string) => void;
-    /** Den's own Up for these services of the project; its exit code. */
     exec: (workspace: string, addresses: string[]) => Promise<number>;
     log: (line: string, level?: RestoreLogLevel) => void;
-    /**
-     * Issue 1225: of `addresses`, those down again once they've settled.
-     * Without it, an Up that exits 0 counts as brought back (as before).
-     */
     stillDown?: (workspace: string, addresses: string[]) => Promise<string[]>;
     health?: (workspace: string, address: string) => Promise<HealthVerdict>;
-    /** Tries per project, the first included (default 3). */
     tries?: number;
-    /** The wait before each check, and between tries (ms). */
     settleMs?: number;
     sleep?: (ms: number) => Promise<void>;
   },
@@ -299,7 +229,6 @@ export async function restoreServicesOnBoot(
         deps.log(
           `${ws}: stopped again after it started, trying again (${t + 1} of ${tries}): ${down.join(", ")}`,
         );
-        // The started ones are on the record again: forget only what died.
         for (const a of down) forgotten.delete(a);
         todo = down;
       }
@@ -312,10 +241,6 @@ export async function restoreServicesOnBoot(
   return out;
 }
 
-/**
- * Issue 1225: the bell's line for a restore: how many came back, and each
- * one that didn't, with its reason. Null when there was nothing to do.
- */
 export function restoreSummary(
   r: Pick<RestoreResult, "brought" | "failedServices">,
 ): { count: number; text: string } | null {
@@ -329,11 +254,6 @@ export function restoreSummary(
   return { count: n, text };
 }
 
-/**
- * Issue 1225: of `addresses`, those down again: no record any more (the
- * startup reaper drops a service that died), or a record judged down as
- * the restore judges one (servicesToRestore).
- */
 export async function stillDownOf(
   addresses: readonly string[],
   o: {
@@ -348,7 +268,6 @@ export async function stillDownOf(
     groupState: o.groupState,
   });
   const judgedDown = new Set([...plan.values()].flat());
-  // A record with no project still counts: servicesToRestore files by project.
   for (const r of mine)
     if (!(r.workspaces ?? []).length) {
       const p = await servicesToRestore([{ ...r, workspaces: ["-"] }], {
@@ -362,7 +281,6 @@ export async function stillDownOf(
   );
 }
 
-/** Issue 1225: the last restore's result, for doctor. */
 export const LAST_RESTORE_FILE = "services-restore.json";
 
 export interface LastRestore {
@@ -410,7 +328,6 @@ export function readLastRestore(stateDir: string): LastRestore | null {
   }
 }
 
-/** Issue 1225: doctor's line for the restore; null when there's nothing to say. */
 export function restoreDoctorLine(o: {
   enabled: boolean;
   last: LastRestore | null;
@@ -423,12 +340,6 @@ export function restoreDoctorLine(o: {
     : null;
 }
 
-/**
- * Issue 1225: doctor's line when a recorded service lists containers but
- * this machine has no container runtime on PATH (`runtime`, detected by
- * containerRuntimeOnPath). A service recorded only as a process group may
- * need one too, but its record doesn't say, so only listed containers count.
- */
 export function runtimeMissingDoctorLine(o: {
   runtime: boolean;
   records: readonly Pick<DaemonRecord, "address" | "containers">[];
@@ -446,11 +357,6 @@ export function runtimeMissingDoctorLine(o: {
   );
 }
 
-/**
- * Issue 1225: a project's Up through the restart queue (issue 1129), so
- * services come back a few at a time and under its load ceiling, beside
- * the agents. One job per project: `service:<project>`.
- */
 export function throughQueue(
   q: Pick<RestartQueue, "add">,
   exec: (workspace: string, addresses: string[]) => Promise<number>,

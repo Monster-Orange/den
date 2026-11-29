@@ -21,9 +21,6 @@ interface WriteCurrentPerfRunReportInput {
 export function writeCurrentPerfRunReport(
   input: WriteCurrentPerfRunReportInput,
 ): PerfRunReport {
-  // Default anchored to the den root, NOT process.cwd(): this WRITES
-  // .perf-report/, and perf children spawned by the CLI inherit an arbitrary
-  // user cwd (bin/den never cds).
   const rootDir = input.rootDir ?? getDistRoot();
   const report = buildPerfRunReport({
     environment: input.environment,
@@ -57,8 +54,6 @@ export function loadCurrentPerfRunReport(
     return null;
   }
 
-  // A truncated/corrupt report.json must not crash the request handler — treat
-  // an unparseable report as "no report yet".
   try {
     return JSON.parse(fs.readFileSync(reportPath, "utf-8")) as PerfRunReport;
   } catch {
@@ -66,22 +61,11 @@ export function loadCurrentPerfRunReport(
   }
 }
 
-/**
- * Remove the previous run's normalized report + raw summary artifacts at the
- * START of a run.
- *
- * `.perf-report/current/` is reused across runs, so without this the prior
- * run's `report.json` (and per-module `*.summary.json`) linger. If the report
- * is read before the current run regenerates it — or a threshold-breaching run
- * never regenerates it — `loadCurrentPerfRunReport` silently serves STALE prior
- * results (the back-to-back staleness bug). Clearing here makes such a read
- * return `null` ("no report yet", loud) instead of stale data.
- */
 export function resetCurrentPerfRunReport(rootDir = getDistRoot()): void {
   try {
     fs.rmSync(path.join(rootDir, PERF_CURRENT_REPORT_FILE), { force: true });
   } catch {
-    /* nothing to remove */
+    /* empty */
   }
   try {
     const dir = path.join(rootDir, PERF_CURRENT_REPORT_DIR);
@@ -91,7 +75,7 @@ export function resetCurrentPerfRunReport(rootDir = getDistRoot()): void {
       }
     }
   } catch {
-    /* dir may not exist yet */
+    /* empty */
   }
 }
 
@@ -104,7 +88,5 @@ function readSummaryArtifact(rootDir: string, moduleName: string): K6Summary {
     throw new Error(`Missing k6 summary artifact for module "${moduleName}"`);
   }
 
-  // JSON boundary: k6 wrote this artifact, so the shape is trusted here and
-  // every field access in the normalizer is already optional/defensive.
   return JSON.parse(fs.readFileSync(artifactPath, "utf-8")) as K6Summary;
 }

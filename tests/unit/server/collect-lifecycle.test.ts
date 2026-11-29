@@ -1,9 +1,3 @@
-/**
- * ON-3's service_try runs `up` as /api/service/exec does
- * (streamLifecycleExec), collected instead of streamed
- * (collectLifecycleExec): it ends at the launcher's exit, at `done`, or
- * once a detached start is ready, and then lets go of the log tail only.
- */
 import { describe, expect, it } from "@jest/globals";
 import { EventEmitter } from "events";
 import type { ChildProcess } from "child_process";

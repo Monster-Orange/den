@@ -1,10 +1,3 @@
-/**
- * Issue 168 (mock v2, approved 11-15): each project has a colour, and its
- * agents inherit it. Eight colours, none orange or red. Each project gets
- * one on its own, the same every time; a person may choose another (or
- * Automatic) for themselves: user settings, shell.projectColours, never
- * shared and never sent to Hub. Invented names only.
- */
 import { describe, expect, it } from "@jest/globals";
 import {
   PROJECT_COLOURS as SERVER_COLOURS,
@@ -19,7 +12,6 @@ import {
   projectColours as pickerColours,
 } from "../../../src/ui/server/public/workspace-picker.js";
 
-/** The page's colours, by slug (workspace-picker.js is untyped JS). */
 const projectColours = (data: unknown) =>
   pickerColours(data) as Record<string, string>;
 
@@ -89,7 +81,6 @@ describe("a project's colour on the page", () => {
       ),
     };
     expect(projectColours(rev)).toEqual(one);
-    // On its own, a project has the same colour it has beside the others.
     for (const s of Object.keys(data.workspaces))
       expect(projectColour({ workspaces: { [s]: {} } }, s)).toBe(one[s]);
   });

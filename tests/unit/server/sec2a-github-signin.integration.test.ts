@@ -1,20 +1,3 @@
-/**
- * SEC-2a on a real server, with a fake GitHub on localhost
- * (DEN_TEST_GITHUB_URL; never github.com) and `web.github_client_id` in
- * user.yml:
- *  - through the edge, a client Den can't place gets the signed-out page,
- *    which offers Sign in with GitHub (or says to link an owner first);
- *  - the owner is linked on localhost (shell-grade, no sign-in there);
- *  - the owner's GitHub sign-in sets the never-expiring session cookie,
- *    once, and records the device; another account is refused by name;
- *  - Settings › Access's routes: the devices (with Revoke), the owner,
- *    Pair a device (a one-time link for an edge hostname);
- *  - at most 3 device flows pending at once.
- *
- * A throwaway distribution with an edge block (org acme, tls none:
- * den.acme.localhost). No code, token or cookie is printed: bodies and the
- * server's output are searched for them, and a failure shows booleans.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { type ChildProcess } from "child_process";
 import * as fs from "fs";
@@ -26,7 +9,6 @@ import { startDenServer, stopServer } from "../../child-servers.js";
 import { startFakeGithub, type FakeGithub } from "./helpers/fake-github.js";
 import { EDGE_PROOF, writeTestEdgeProof } from "./helpers/edge-proof.js";
 import { signedIn } from "./helpers/signed-in.js";
-/** The edge folder, with the invented proof in it (H1). */
 const edgeProofDir = (d: string) => (writeTestEdgeProof(d), d);
 
 const ENGINE = path.resolve(__dirname, "../../..");
@@ -41,7 +23,6 @@ let server: ChildProcess;
 let serverLog: () => string = () => "";
 let gh: FakeGithub;
 let dockerAnswers = "";
-/** Every cookie and link this suite saw: none may reach the server's log. */
 const secrets: string[] = [];
 
 interface Reply {
@@ -104,22 +85,16 @@ const cookieOf = (r: Reply) => {
   if (pair) secrets.push(pair.split("=")[1] ?? "");
   return pair;
 };
-/** The edge, for a browser it can't place (no X-Forwarded-For). */
 const edge = (extra: Record<string, string> = {}) => ({
   host: EDGE,
   origin: `http://${EDGE}`,
   "sec-fetch-site": "same-origin",
-  // H1: the real edge adds its proof to every request it forwards.
   ...EDGE_PROOF,
   ...extra,
 });
 const bearer = () => ({
   authorization: cliAuthHeaders(stateDir).Authorization ?? "",
 });
-/**
- * A localhost page with no sign-in: Origin and what /api/session hands it
- * (no CSRF token since 0.4.71).
- */
 async function localCsrf(): Promise<Record<string, string>> {
   const s = json(
     await call("GET", "/api/session", { "sec-fetch-site": "same-origin" }),
@@ -130,12 +105,10 @@ async function localCsrf(): Promise<Record<string, string>> {
     "sec-fetch-site": "same-origin",
   };
 }
-/** A signed-in localhost page: its cookie, Origin and its session's CSRF token. */
 async function localPage(): Promise<Record<string, string>> {
   const s = await signedIn(stateDir, `http://localhost:${port}`);
   return { ...s.headers, "sec-fetch-site": "same-origin" };
 }
-/** Poll `p` (the server's view of a flow) until it isn't pending. */
 async function settle(
   p: string,
   headers: Record<string, string>,
@@ -242,7 +215,6 @@ describe("before an owner is linked", () => {
     });
     expect(r.status).toBe(401);
     expect(r.body).toContain('"code":"signin_required"');
-    // The command that runs on this server: `den`, or its absolute path.
     expect(r.body).toMatch(
       /"github":\{"state":"no_owner","owner":"(den|\/[^"]*\/bin\/den) web owner link","learnMore":"https:\/\/github\.com\/Monster-Orange\/den\/blob\/main\/docs\/distributions\.md#signing-in-with-github","message":"This Den has no owner yet, and nothing says who may claim it\. Set web\.allowed_github_org/,
     );
@@ -302,7 +274,6 @@ describe("before an owner is linked", () => {
     expect(fs.statSync(file).mode & 0o777).toBe(0o600);
     const saved = fs.readFileSync(file, "utf-8");
     for (const t of gh.tokens) expect(saved.includes(t)).toBe(false);
-    // Linking again is refused while one is linked.
     const again = await call("POST", "/api/web/owner/link", h, "{}");
     expect([again.status, json(again).code]).toEqual([409, "already_linked"]);
   });
@@ -317,7 +288,6 @@ describe("Sign in with GitHub through the edge", () => {
     });
     expect(r.status).toBe(401);
     expect(r.body).toContain('"github":{"state":"ready"');
-    // SEC-2a-UX: step 1 is done, and names the owner.
     expect(r.body).toContain('"ownerLogin":"octo-owner"');
   });
 
@@ -351,13 +321,10 @@ describe("Sign in with GitHub through the edge", () => {
       .concat(done.headers["set-cookie"] ?? [])
       .find((c) => c.startsWith(`den_session_${port}=`))!;
     expect(line).toMatch(/; HttpOnly; SameSite=Lax; Max-Age=34560000/);
-    // Signed in: the edge serves it.
     const page = await call("GET", "/api/settings", edge({ cookie }));
     expect(page.status).toBe(200);
-    // Claimed once: the same id makes no second session.
     const twice = await call("GET", `/api/github/signin/${id}`, edge());
     expect([twice.status, cookieOf(twice)]).toEqual([404, ""]);
-    // Listed as a linked device: its name, how it signed in.
     const list = json(await call("GET", "/api/web/sessions", bearer()))
       .sessions as Record<string, unknown>[];
     expect(list[0]).toMatchObject({
@@ -365,7 +332,6 @@ describe("Sign in with GitHub through the edge", () => {
       via: "github",
       host: EDGE,
     });
-    // The edge couldn't place it: no address recorded.
     expect(list[0].client).toBeUndefined();
   });
 
@@ -436,7 +402,6 @@ describe("Sign in with GitHub through the edge", () => {
     }
     const busy = await call("POST", "/api/github/signin", edge(), "{}");
     expect([busy.status, json(busy).code]).toEqual([429, "busy"]);
-    // Ending one frees a place.
     for (const f of flows) gh.deny(f.code);
     for (const f of flows)
       expect(
@@ -454,7 +419,6 @@ describe("the app's token expiry (a misconfiguration Den names)", () => {
     /switch off .Expire user authorization tokens. in the app's settings/;
 
   it("a token answer without expires_in or a refresh_token: no warning, and Access says token expiry is off", async () => {
-    // The sign-ins above got plain tokens.
     expect(serverLog()).not.toMatch(WARNING);
     const o = json(await call("GET", "/api/web/owner", await localCsrf()));
     expect(o.tokenExpiry).toBe(false);
@@ -513,7 +477,6 @@ describe("Settings › Access", () => {
     const mine = json(await call("GET", "/api/web/sessions", edge({ cookie })))
       .sessions as { id: string; current?: boolean }[];
     const me = mine.find((s) => s.current)!;
-    // A signed-in localhost page (a write needs a sign-in on this machine too, 0.4.71).
     const h = await localPage();
     const r = await call(
       "POST",
@@ -527,9 +490,6 @@ describe("Settings › Access", () => {
   });
 
   it("Pair a device: a one-time link for an edge hostname, which opens the pairing screen there once (issue 819)", async () => {
-    // 0.4.12: an anonymous localhost page can't make one (a write needs a
-    // sign-in on this machine too, 0.4.71), nor a signed-in page without
-    // its approval key; the person can.
     const anon = await call(
       "POST",
       "/api/web/pair",
@@ -573,8 +533,6 @@ describe("Settings › Access", () => {
           | undefined
       )?.length ?? 0;
     const before = await count();
-    // Issue 819: the link alone signs nothing in: it opens the pairing
-    // screen, and a signed-in browser approves the device.
     const first = await call("GET", url.pathname + url.search, nav);
     expect([first.status, cookieOf(first)]).toEqual([401, ""]);
     expect(first.body).toMatch(
@@ -608,8 +566,6 @@ describe("secrets", () => {
       ...secrets.filter(Boolean),
     ].filter((s) => serverLog().includes(s));
     expect(leaked.length).toBe(0);
-    // Only a client id ever went to GitHub: no secret, no scope, and
-    // never offline_access (it would force an expiring token).
     expect(
       gh.requests.some((r) =>
         Object.keys(r.fields).some((k) => /secret|scope/i.test(k)),

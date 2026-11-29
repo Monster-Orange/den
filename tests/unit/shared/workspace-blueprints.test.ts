@@ -1,7 +1,3 @@
-/**
- * readWorkspaceBlueprints: `defaults.workspace` (one, named `default`) or
- * `defaults.workspaces` (named), validated; both at once is an error.
- */
 import { describe, expect, it } from "@jest/globals";
 import {
   readWorkspaceBlueprints,
@@ -54,7 +50,6 @@ describe("readWorkspaceBlueprints", () => {
     ]);
   });
 
-  // ORG-1a: `org` is the one new blueprint key; it is kept as given (trimmed).
   it("accepts org: on a named workspace, and leaves it off when unset", () => {
     const bp = readWorkspaceBlueprints(
       cfg({

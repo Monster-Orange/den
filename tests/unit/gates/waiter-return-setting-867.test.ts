@@ -1,7 +1,3 @@
-/**
- * Issue 867: `waiter_return_minutes` says what it means in `gate settings`
- * (en, es, ja), and has its own row on the Settings page.
- */
 import { describe, expect, it, jest } from "@jest/globals";
 
 jest.mock("/dialog-den.js", () => ({ askConfirm: async () => true }));

@@ -1,11 +1,3 @@
-/**
- * Issue 816 follow-up: the two test-install routes' own person check, given
- * the principal the request guard settled on. Through a real server an
- * agent's token usually stops at the guard (401: no live session holds it),
- * so the integration test can't show the route itself refusing an agent.
- * Here the agent principal reaches the route's check: it gets person_only.
- * Invented names only.
- */
 import { describe, expect, it } from "@jest/globals";
 import {
   fixtureGrantAccess,

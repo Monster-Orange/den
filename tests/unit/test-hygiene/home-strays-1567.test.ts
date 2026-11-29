@@ -1,15 +1,3 @@
-/**
- * The Docker edge suites make their folders in the home folder
- * (Docker's VM sees only it), under ~/.den-test-docker. A run that never
- * reached a suite's afterAll left them for good, and nothing said so.
- *
- * Global teardown, run here as jest runs it (a process of its own, HOME a
- * temp folder): a folder this run left fails the run, named, and is
- * removed; the share folder goes once it's empty; another run's folder is
- * left alone while that run lives; folders of ended runs, and the older
- * ones straight in the home folder, are listed with the line that removes
- * them, never removed.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
 import * as fs from "fs";
@@ -18,7 +6,6 @@ import * as path from "path";
 
 const ROOT = path.resolve(__dirname, "../../..");
 const SHARE = ".den-test-docker";
-/** No process has this pid (macOS's most is 99998, Linux's 4194304). */
 const DEAD = "4194399";
 
 let home = "";
@@ -27,11 +14,6 @@ afterEach(() => {
   home = "";
 });
 
-/**
- * Runs `suites` (code that makes and maybe removes folders, as a suite
- * would, with its own run's `run`), then global teardown, in one process
- * whose home is a temp folder.
- */
 function teardownAfter(suites: string) {
   home = fs.mkdtempSync(path.join(os.tmpdir(), "den-1567-home-"));
   const js = `

@@ -1,9 +1,3 @@
-/**
- * Issue 701: doctor shows the Hub comments this install holds, per agent,
- * with how long and why, and a typed one with no answer yet. ⚠ once one
- * has waited past hub.delivery_held_bell_minutes. Read from Den's held
- * file only (no server, no Hub). Invented names.
- */
 import { describe, expect, it } from "@jest/globals";
 import { heldLines } from "../../../src/ui/cli/doctor-hub-held";
 

@@ -1,10 +1,3 @@
-/**
- * Issue 991: the ports a box run's "host:*" covers are the ones this test
- * process is serving on now, plus those a helper claimed for a child server
- * it saw answer. A port bound and closed (freePort's pick before a child
- * takes it) stops counting when it closes, so a port nobody of ours holds
- * is never left allowed.
- */
 import { describe, expect, it } from "@jest/globals";
 import * as net from "net";
 import { boxOwnPort, ownPorts } from "@monster-orange/den/pw-guard";

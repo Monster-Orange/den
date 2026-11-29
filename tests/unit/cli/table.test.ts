@@ -1,7 +1,3 @@
-/**
- * CLI tables carry no ANSI when colour is off (piped `status`), and keep
- * cli-table3's colours when it is on.
- */
 import { describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
 import * as fs from "fs";
@@ -28,8 +24,6 @@ describe("newTable", () => {
     expect(out).not.toContain(ESC);
   });
 
-  // Whether @colors/colors then emits ANSI depends on the terminal (none in
-  // CI), so the check is that the styles reach cli-table3 untouched.
   it("colour on: keeps cli-table3's colours", () => {
     const t = newTable(
       { head: ["Service", "Health"], style: { head: ["cyan"] } },

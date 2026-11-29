@@ -1,7 +1,3 @@
-/* den-ui: the switch (issue 551), switch.js. Tokens only: no colour of
-   its own. Linked, never injected: clean under style-src 'self'. The row
-   is 44px tall and all of it is the tap; the track is the accent's fill
-   when on, the strong border when off; the knob slides over --dur-fast. */
 .den-switch {
   display: flex;
   align-items: center;
@@ -35,7 +31,6 @@
   width: 44px;
   height: 26px;
   margin: 0;
-  /* Transparent: seen only in forced colours, where the fills are not. */
   border: 1px solid transparent;
   border-radius: 13px;
   background-color: var(--border-strong);
@@ -65,7 +60,6 @@
   outline: 2px solid var(--focus-ring, var(--accent));
   outline-offset: var(--focus-offset, 2px);
 }
-/* Disabled: the quiet border for the track, faint words, no pointer. */
 .den-switch[data-disabled] {
   color: var(--faint);
   cursor: not-allowed;

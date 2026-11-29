@@ -1,38 +1,3 @@
-/**
- * Issue 103: the embedded agent pane (/embed/p/<project>/agents/<id>),
- * inside another web app's frame. Only the origins in Settings ›
- * Embedding can frame it (the server's frame-ancestors). docs/embedding.md
- * is the contract.
- *
- * The handshake:
- *   1. Den → host   { type: "den:ready", version: 1 }, posted to each
- *                   listed origin (the browser delivers it only to the one
- *                   that is the parent);
- *   2. host → Den   { type: "den:hello" }. Den takes it only from its own
- *                   parent window, and only when event.origin is on the
- *                   list, exactly (never a prefix, never a part, never
- *                   `*`). That origin is the host from then on: anything
- *                   from another is ignored;
- *   3. Den mints a short-lived key for the person (POST /api/embed/keys:
- *      the frame has no session, so the person allows it in a Den pop-up,
- *      which hands the key back with postMessage to Den's own origin). The key stays in this page's memory: never in a URL,
- *      never in storage, never sent to the host. The frame sends no
- *      cookie (credentials: "omit");
- *   4. Den → host   { type: "den:connected", agent: { id, project, name } }.
- *
- * Share this page: host → Den { type: "den:context", url, title, text?,
- * html? }, only from the host of the handshake. Its size (as JSON) is
- * checked before anything else is read: past Settings › Embedding's
- * limit it is refused with a reason (den:error context_too_large). HTML
- * is reduced to text with DOMParser and textContent (inert: it runs no
- * script and is never put in this page). The page shows as a chip, title
- * and URL as text, which the person may remove; it reaches the agent with
- * their next Send, quoted as data from the host's origin.
- *
- * Then: { type: "den:size", height } whenever the pane's height changes,
- * { type: "den:sent" } after each Send, and { type: "den:error", code,
- * message } when something fails.
- */
 import { makeComposer } from "/agent-composer.js";
 
 let cfg = {};
@@ -49,14 +14,12 @@ const LIMITS = {
   url: Number(cfg.limits?.url_max_chars) || 8192,
 };
 
-/** Whether `origin` is on `list`: exactly. */
 export function originListed(origin, list) {
   return typeof origin === "string" && origin !== "" && list.includes(origin);
 }
 
 const MESSAGES = window.denMessages ?? {};
 const LANG = document.documentElement.lang || "en";
-/** The page's catalog (shell.js's MESSAGES), English the fallback. */
 function t(key, vars) {
   const s = MESSAGES[LANG]?.[key] ?? MESSAGES.en?.[key] ?? key;
   return String(s).replace(/\{(\w+)\}/g, (m, k) =>
@@ -72,7 +35,6 @@ let agent = null;
 let popup = null;
 let composer = null;
 let connecting = null;
-/** Pages shared before the composer was there. */
 let pending = [];
 
 function post(msg) {
@@ -101,7 +63,6 @@ function sendSize() {
   post({ type: "den:size", height });
 }
 
-/** The person signs in in a Den pop-up; it posts the key back. */
 function needSignin() {
   key = null;
   state(t("emb.signinWhy"));
@@ -135,7 +96,6 @@ async function readJson(r) {
   }
 }
 
-/** Ask Den for a key, for this host's origin. */
 function connect() {
   connecting ??= (async () => {
     state(t("emb.connecting"));
@@ -201,8 +161,6 @@ async function say(body) {
   });
 }
 
-/** The composer's Send: once more with a new key if this one expired. */
-// The composer hands its Send button too (issue 698); it stays here.
 async function send({ button, ...body }) {
   if (!key) await connect();
   if (!key) throw new Error(t("emb.signinWhy"));
@@ -221,7 +179,6 @@ async function send({ button, ...body }) {
   post({ type: "den:sent" });
 }
 
-/** A page's HTML as text: parsed inert, read with textContent. */
 export function htmlText(html) {
   const doc = new DOMParser().parseFromString(String(html), "text/html");
   for (const el of doc.querySelectorAll("script, style, noscript, template"))
@@ -238,7 +195,6 @@ export function htmlText(html) {
     .trim();
 }
 
-/** JSON's size in bytes (shared-page.ts sharedSize measures the same). */
 function sizeOf(v) {
   try {
     return new TextEncoder().encode(JSON.stringify(v)).length;
@@ -262,9 +218,7 @@ function refuse(code, message, extra = {}) {
   post({ type: "den:error", code, message, ...extra });
 }
 
-/** den:context from the host: checked, then a chip in the composer. */
 function onContext(d) {
-  // Its size first: nothing of a page past the limit is read.
   const size = sizeOf(d);
   if (size > LIMITS.bytes)
     return refuse(
@@ -291,19 +245,16 @@ function onContext(d) {
 }
 
 window.addEventListener("message", (e) => {
-  // The pop-up's key: from Den's own origin, from the window it opened.
   if (popup && e.source === popup) {
     if (e.origin === location.origin && e.data?.type === "den:key")
       gotKey(e.data);
     return;
   }
-  // The host: this frame's parent, on the list, the same one each time.
   if (!framed || e.source !== window.parent) return;
   if (!originListed(e.origin, ORIGINS)) return;
   if (host && e.origin !== host) return;
   const d = e.data;
   if (!d || typeof d !== "object") return;
-  // Shared pages: only from the host of the handshake.
   if (d.type === "den:context") {
     if (host && e.origin === host) onContext(d);
     return;

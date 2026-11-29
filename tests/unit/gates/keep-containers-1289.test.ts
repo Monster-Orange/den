@@ -1,20 +1,3 @@
-/**
- * Issue 1289: a throwaway container kept per checkout (a test database set
- * up once, slow to make) is stopped, never removed, when its checkout's
- * runs end.
- *
- *  1. den.ephemeral=stop: stopped, never removed; den.ephemeral=1 keeps the
- *     remove from issue 1263.
- *  2. Owned by a checkout, not a run: `gate run` gives DEN_GATE_CHECKOUT
- *     and records it on its slot; the container carries den.gate.checkout.
- *     It is stopped only when running and no live slot has its checkout.
- *  3. The store guard; no checkout label: never stopped.
- *  4. An already-stopped container: no stop. One started after its
- *     checkout's last slot ended is someone's own use outside the gate:
- *     never stopped (docker inspect's start time against the slot log).
- *  5. Doctor counts stopped-and-kept ones apart, and warns about a running
- *     one whose checkout has no live run.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -52,11 +35,9 @@ interface Box {
   image: string;
   state: "running" | "exited";
   labels: Record<string, string>;
-  /** Docker's StartedAt (nanoseconds, as docker prints it). */
   startedAt?: string;
 }
 
-/** A fake docker: ps applies label filters (key or key=value); stop; rm -f. */
 function world(boxes: Box[], inspectDown = false) {
   const calls: string[][] = [];
   const docker: Docker = async (args) => {
@@ -120,22 +101,18 @@ function world(boxes: Box[], inspectDown = false) {
 }
 
 const T0 = Date.parse("2026-11-22T22:00:00Z");
-/** Docker's way of printing a time: nanoseconds. */
 const dockerTime = (ms: number) =>
   new Date(ms).toISOString().replace(/\.(\d{3})Z$/, ".$1456789Z");
 
-/** A store in use (its slots folder made), its clock at T0. */
 const newStore = (alive: (pid: number) => boolean = () => true) => {
   const dir = tmp();
   fs.mkdirSync(path.join(dir, "slots"), { recursive: true });
   return new GateStore({ platform: "linux", dir, alive, now: () => T0 });
 };
 
-/** A run from `checkout` that asked and ended (at T0). */
 const ended = (s: GateStore, checkout: string) =>
   s.release(s.ask({ kind: "cpu", who: "a", label: "a", pid: 9, checkout }).id);
 
-/** A kept container for `checkout` (a tag), made by run `run`. */
 const kept = (
   id: string,
   store: GateStore,
@@ -192,7 +169,6 @@ describe("issue 1289 (1, 2): labels and the checkout", () => {
     fs.mkdirSync(path.join(repo, ".git"));
     fs.mkdirSync(path.join(repo, "packages", "a"), { recursive: true });
     expect(checkoutOf(path.join(repo, "packages", "a"))).toBe(repo);
-    // A worktree's .git is a file: still its top folder.
     const wt = tmp();
     fs.writeFileSync(path.join(wt, ".git"), "gitdir: /elsewhere\n");
     expect(checkoutOf(wt)).toBe(wt);
@@ -246,8 +222,6 @@ describe("issue 1289 (2-4): stopped, never removed", () => {
 
   it("kept running while a run from the same checkout holds a slot, even one that didn't make it", async () => {
     const s = newStore();
-    // A later run from the same checkout uses the container an earlier
-    // (now gone) run made: the container's run label names the gone one.
     s.ask({
       kind: "cpu",
       who: "b",
@@ -271,7 +245,7 @@ describe("issue 1289 (2-4): stopped, never removed", () => {
 
   it("one restarted after its checkout's last run ended is someone's own use: never stopped", async () => {
     const s = newStore();
-    ended(s, "aaaaaaaaaaaa"); // the last run ended at T0
+    ended(s, "aaaaaaaaaaaa");
     const w = world([
       kept(
         "k1",
@@ -328,7 +302,7 @@ describe("issue 1289 (2-4): stopped, never removed", () => {
   });
 
   it("slots it can't read: nothing is stopped", async () => {
-    const s = new GateStore({ platform: "linux", dir: tmp() }); // no slots folder
+    const s = new GateStore({ platform: "linux", dir: tmp() });
     const w = world([kept("k1", s, "aaaaaaaaaaaa")]);
     expect(await twice(s, w.docker)).toEqual([]);
     expect(w.boxes[0]!.state).toBe("running");

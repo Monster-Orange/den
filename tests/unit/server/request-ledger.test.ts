@@ -4,7 +4,6 @@ import {
   validRequestId,
 } from "../../../src/ui/server/request-ledger.js";
 
-// BUSY-1: Try again resends the same request id; Den runs the action once.
 describe("request ledger (BUSY-1)", () => {
   const owner = "s:abc";
 
@@ -36,7 +35,6 @@ describe("request ledger (BUSY-1)", () => {
     const later = l.begin(owner, "req-00001");
     expect(later.kind).toBe("wait");
     if (later.kind === "wait") expect((await later.done).status).toBe(201);
-    // UK-2 Settled 1: done carries the answer and when it ended.
     expect(l.status(owner, "req-00001")).toEqual({
       state: "done",
       result: { ok: true },

@@ -1,12 +1,3 @@
-/**
- * Doppler strategy — reads/writes flat keys with the `doppler` CLI.
- * Selected with `secrets.provider: doppler`.
- *
- * Project/config come from `secrets.doppler.{project,config}` in
- * config/den.yml, else from the directory's `doppler setup` scope,
- * else from DOPPLER_PROJECT / DOPPLER_CONFIG / DOPPLER_TOKEN. A scoped ref
- * (a `secret_env` value, `<project>/<config>/<key>`) names its own.
- */
 import { execFile, spawn } from "child_process";
 import { promisify } from "util";
 import { flatKeyFor } from "./keys.js";
@@ -20,7 +11,6 @@ export interface DopplerOptions {
   config?: string;
   keys?: Record<string, string>;
   timeoutMs?: number;
-  /** The doppler CLI to run (default: `doppler` on PATH; tests: a fake by full path). */
   bin?: string;
 }
 
@@ -35,10 +25,6 @@ export class DopplerProvider implements SecretsProvider {
     this.bin = opts.bin ?? "doppler";
   }
 
-  /**
-   * `--project/--config` flags: a scoped ref's own vault/item, else the
-   * configured ones (when set explicitly).
-   */
   scopeArgs(ref?: SecretRef): string[] {
     if (ref?.scoped) return ["--project", ref.vault, "--config", ref.item];
     const a: string[] = [];
@@ -81,7 +67,6 @@ export class DopplerProvider implements SecretsProvider {
     }
   }
 
-  /** Value goes over stdin so it never appears in the process table. */
   async set(ref: SecretRef, value: string): Promise<void> {
     const key = this.keyFor(ref);
     await new Promise<void>((resolve, reject) => {
@@ -104,7 +89,6 @@ export class DopplerProvider implements SecretsProvider {
     });
   }
 
-  /** `doppler secrets delete KEY --yes`: the secret is gone. */
   async delete(ref: SecretRef): Promise<void> {
     const key = this.keyFor(ref);
     try {

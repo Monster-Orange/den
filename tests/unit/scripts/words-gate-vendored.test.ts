@@ -1,12 +1,3 @@
-/**
- * Issue 770: the words gate (scripts/words-gate.mjs) leaves out
- * src/shared/agents/detect/rules, which holds other products' screen text
- * (herdr's rule sets, matched against what an agent's CLI prints): those
- * words are theirs, and a rule must match them exactly. Narrowly: only
- * that folder, and every file in it must start with the header that says
- * it holds vendored screen text and where it came from, or the gate fails.
- * Everything else, the engine beside it included, is still read.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
 import * as fs from "fs";
@@ -52,7 +43,6 @@ afterAll(() => {
   if (repo) fs.rmSync(repo, { recursive: true, force: true });
 });
 
-/** The gate's verdict on one commit over the base that adds `files`. */
 function gate(files: Record<string, string>) {
   git("checkout", "-q", "--detach", "HEAD");
   const base = git("rev-parse", "HEAD").stdout.trim();
@@ -78,7 +68,6 @@ function gate(files: Record<string, string>) {
     encoding: "utf8",
     env: { ...process.env, DEN_WORDS_BASE: base },
   });
-  // Back to the base, the files gone, for the next case.
   git("checkout", "-q", base);
   for (const f of Object.keys(files))
     fs.rmSync(path.join(repo, f), { force: true });

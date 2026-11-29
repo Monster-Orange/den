@@ -1,21 +1,12 @@
-/**
- * Issue 701: doctor's rows for the Hub comments this install holds: per
- * agent, how many, the oldest's age and why (the reason Hub was told), and
- * typed ones with no answer yet. ⚠ once one has waited past
- * hub.delivery_held_bell_minutes. Read from Den's held file only (no
- * server, no Hub, no token).
- */
 import * as fs from "fs";
 import * as path from "path";
 import type { OnboardCheck } from "./doctor-onboard.js";
 
-/** The `held` block of hub/deliveries-seen.json, as Den writes it. */
 export interface HeldFile {
   queue?: Record<string, unknown[]>;
   active?: Record<string, { ids?: unknown[]; typedAt?: unknown }>;
 }
 
-/** The held block, or null (none, or unreadable). */
 export function readHeldFile(stateDir: string): HeldFile | null {
   try {
     const raw = JSON.parse(

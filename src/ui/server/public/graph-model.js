@@ -1,35 +1,14 @@
-/**
- * The Local Dev graph's model: pure and DOM-free (like workspace-picker.js),
- * so it is unit-testable under Jest; graph.js and panel.js own the DOM.
- *
- * Input is what the page already loads for a workspace:
- *   services  /api/services rows      health  /api/health rows
- *   graph     /api/graph (repo edges)  apps    /api/applications .applications
- *   orgs      /api/orgs?repos=1        depsMap /api/workspaces/deps-check
- *
- * Placement (R13): each row may carry `runs` ("local" | "remote" | "none")
- * and `target` ({ env, account?, url? }, remote only). A row without them is
- * local with no target, so the graph works before the API sends them.
- */
 
-/** Real card sizes; there is no shrink-to-fit. */
 import { rollupRepo } from "./health-rollup.js";
 
-/**
- * 0.4.45: the words this module returns, in the page's language. graph.js
- * passes the shell's lookup (setGraphWords); without one (a node test),
- * the English with its {vars} filled. Nothing here reads window.
- */
 const fillEn = (en, v) =>
   String(en).replace(/\{(\w+)\}/g, (m, k) =>
     v && v[k] != null ? String(v[k]) : m,
   );
 let W = (_key, en, v) => fillEn(en, v);
-/** `fn(key, en, vars)` → the words; null puts English back. */
 export function setGraphWords(fn) {
   W = typeof fn === "function" ? fn : (_key, en, v) => fillEn(en, v);
 }
-/** The current lookup, for panel.js and graph.js. */
 export const gw = (key, en, vars) => W(key, en, vars);
 
 export const SIZE = {
@@ -39,7 +18,6 @@ export const SIZE = {
 
 const RUNS = ["local", "remote", "none"];
 
-/** `runs`/`target` for a row, with the contract's fallbacks. */
 export function placementOf(r) {
   const runs = RUNS.includes(r?.runs) ? r.runs : "local";
   const t = r?.target;
@@ -50,8 +28,6 @@ export function placementOf(r) {
   return { runs, target };
 }
 
-// An org's color when the org config names none. Org labels are text, so
-// only text tokens (each 4.5:1 on every ground) and mixes of two of them.
 const PALETTE = [
   "var(--accent-text)",
   "var(--ok)",
@@ -69,13 +45,6 @@ function colorFor(name) {
   return PALETTE[Math.abs(h) % PALETTE.length];
 }
 
-/** Build the model the graph and panel render from. */
-/**
- * 0.4.45: the word for grouping by org, as [catalog key, en]: "Company" for
- * Den's own orgs (orgs: in the config); "Repo owner" when none is
- * configured and the groups are only the repos' GitHub owners (a GitHub
- * org isn't a company). `orgData` is /api/orgs?repos=1's body, or null.
- */
 export function orgGroupWord(orgData, prefix = "gr") {
   const orgs = orgData?.orgs ?? [];
   return orgs.length && orgs.every((o) => o.configured === false)
@@ -93,7 +62,6 @@ export function buildModel({
   workspace = "",
 } = {}) {
   const appOfRepo = new Map();
-  // Declared applications first, then a repo that is its own application.
   for (const a of apps || [])
     if (a.source === "declared")
       for (const r of a.repos || []) if (!appOfRepo.has(r)) appOfRepo.set(r, a);
@@ -108,7 +76,6 @@ export function buildModel({
       org: orgs?.repos?.[r.repo] || "",
       app: a ? a.title || a.name : r.repo,
       ...placementOf(r),
-      // No health round has reached it yet (0.3.0-dev.40): "checking…".
       health: { ok: null, checked: false },
       open: null,
       entry: !!r.isEntrypoint,
@@ -129,7 +96,6 @@ export function buildModel({
     };
   });
   const byId = new Map(list.map((s) => [s.id, s]));
-  // A dep is an address, or a bare service name inside the same repo.
   for (const s of list)
     s.deps = s.deps
       .map((d) =>
@@ -160,20 +126,16 @@ export function buildModel({
     apps: apps || [],
     mixed: false,
   };
-  // null: no health round yet, so every card says "checking…".
   if (health) applyHealth(m, health);
   return m;
 }
 
-/** Fold /api/health rows into the model (health, open link, placement). */
 export function applyHealth(m, results) {
   const byKey = new Map(
     (results || []).map((h) => [`${h.repo}/${h.service}`, h]),
   );
   for (const s of m.services) {
-    // Health rows name repo + service; a single-service repo's address is the bare repo.
     const h = byKey.get(`${s.repo}/${s.name}`) || byKey.get(s.id);
-    // A round without a row for it still counts as its first check.
     if (!h) {
       s.health = { ...s.health, checked: true };
       continue;
@@ -217,7 +179,6 @@ export const statusWord = (s) =>
       ? W("gr.st.down", "down")
       : W("gr.st.unknown", "unknown");
 
-/** local | remote | hybrid | none for a repo's services. */
 export function repoPlacement(m, repo) {
   const p = new Set((m.byRepo.get(repo) || []).map((s) => s.runs));
   return p.size > 1 ? "hybrid" : [...p][0] || "local";
@@ -251,7 +212,6 @@ export const fmtMs = (ms) =>
   ms == null ? "" : ms >= 1000 ? (ms / 1000).toFixed(1) + " s" : ms + " ms";
 
 export function healthLine(s) {
-  // Before the first health round, as the Workspaces table says (dev.37).
   if (s.health.checked === false) return W("gr.h.checking", "checking…");
   const ms = s.health.ms != null ? " · " + fmtMs(s.health.ms) : "";
   if (s.runs === "remote")
@@ -268,11 +228,6 @@ export function healthLine(s) {
   );
 }
 
-/**
- * A repo's health from its services: health-rollup.js's rule, the one the
- * header row and `<cli> status` use, so a repo card never disagrees with
- * them. Unchecked services don't count.
- */
 export function repoRollup(m, repo) {
   return rollupRepo(
     repo,
@@ -285,10 +240,8 @@ export function repoRollup(m, repo) {
   );
 }
 
-/** The rollup as a .dg-dot class, and in words. */
 export const repoStatus = (r) =>
   ({ down: "bad", degraded: "warn", ok: "ok", unknown: "unk" })[r.state];
-/** health-rollup.js describeRollup's words, through the lookup (0.4.45). */
 export function repoStatusWord(r) {
   const extra = [
     r.redirected
@@ -315,17 +268,11 @@ export function repoStatusWord(r) {
   });
 }
 
-/** A repo's representative service: entrypoint, root-named, else first. */
 export function entryOf(m, repo) {
   const l = m.byRepo.get(repo) || [];
   return l.find((s) => s.entry) || l.find((s) => s.name === repo) || l[0];
 }
 
-/**
- * Find (the Graph page's, and the Workspaces table's, R24d): does `key` (a
- * service address, "repo:<name>", or a repo name) match the query? Case
- * apart, a substring; an empty query matches nothing (nothing is a hit).
- */
 export function findHit(key, query) {
   const q = String(query ?? "")
     .trim()
@@ -342,7 +289,6 @@ export const nodeFor = (m, collapsed, id) => {
 
 const KIND = { hard: "hard", soft: "soft", event: "event" };
 
-/** Display edges: repo edges between entry services, plus intra-repo deps. */
 export function edgeModel(m, collapsed) {
   const out = new Map();
   const add = (a, b, kind) => {
@@ -362,16 +308,6 @@ export function edgeModel(m, collapsed) {
   return [...out.values()];
 }
 
-/** The ELK graph: outer group (org or application) › repo › service. */
-/**
- * A compound node's minimum size, as elk.nodeSize.minimum. ELK's layered
- * layout with INCLUDE_CHILDREN reads a compound node's minimum in its own
- * layout axes: top-down, the first value bounds the height and the second
- * the width. Passed as (width, height) there, a repo box's minimum width
- * (386px) became its height, and a box with one row of cards drew about
- * twice the height it needs (a consumer's dev.32 finding). So top-down
- * swaps the pair; left-right it is (width, height) as written.
- */
 export function groupMinimum(w, h, direction = "down") {
   return direction === "right" ? `(${w},${h})` : `(${h},${w})`;
 }
@@ -448,7 +384,6 @@ export function buildElkGraph(
     children,
     edges: [],
   };
-  // Each edge lives on its endpoints' lowest common ancestor.
   const anc = (id) => {
     const a = [];
     let c = id;
@@ -483,29 +418,9 @@ export function buildElkGraph(
   return root;
 }
 
-// ── Wrapping the top-level groups (0.3.0-dev.34) ─────────────────────────
-// A consumer's distribution with 31 services in 10 org groups: one layered
-// layout put every top-level group in one row (top-down), so the whole
-// graph fitted only at 15–24%, where cards are hard to read. ELK's own
-// options did not help: with INCLUDE_CHILDREN the root is one layered
-// graph, and elk.aspectRatio (its component packing) left the row as it
-// was. So each top-level group is laid out on its own, by the same layered
-// layout with the same options (a group's inside is as before), the groups
-// are wrapped into rows (top-down) or columns (left-right) sized for the
-// stage, and the few edges between groups are routed here, orthogonally,
-// through the gaps between rows (or columns).
 
-/** Gap between wrapped groups: elk.spacing.componentComponent. */
 export const GROUP_GAP = 48;
 
-/**
- * Split buildElkGraph's root into one ELK graph per top-level group (the
- * root's options, the group, the edges inside it) and the edges between
- * groups (the root's own). Groups are ordered so that an edge's source
- * comes first where the edges allow (stable otherwise): in reading order
- * a dependency then sits after, below or to the right of, its user, as the
- * layered layout puts it.
- */
 export function splitTopLevel(root) {
   const groups = root.children || [];
   const cross = root.edges || [];
@@ -530,7 +445,6 @@ export function splitTopLevel(root) {
   const order = [];
   const done = new Set();
   while (order.length < groups.length) {
-    // The first group with nothing before it; on a cycle, the first left.
     let i = groups.findIndex((_, k) => !done.has(k) && indeg[k] === 0);
     if (i < 0) i = groups.findIndex((_, k) => !done.has(k));
     done.add(i);
@@ -549,19 +463,11 @@ export function splitTopLevel(root) {
   };
 }
 
-/**
- * Wrap groups of the given sizes, in order, into rows (direction "down")
- * or columns ("right"), choosing the wrap that lets the whole fit the
- * area (width × height) at the highest zoom. Returns each group's place
- * ({ x, y, band }) and the size of the whole ({ w, h }), from 0,0.
- * Without an area, a 16:10 one.
- */
 export function packGroups(
   sizes,
   { direction = "down", width = 1600, height = 1000, gap = GROUP_GAP } = {},
 ) {
   const down = direction !== "right";
-  // Along: the axis a row runs along (x top-down); across: the other.
   const along = sizes.map((s) => (down ? s.w : s.h));
   const across = sizes.map((s) => (down ? s.h : s.w));
   const lay = (limit) => {
@@ -586,7 +492,6 @@ export function packGroups(
     });
     return { pos, A: maxA, C: c + depth };
   };
-  // Every row width a greedy wrap can end on: a run of consecutive groups.
   const limits = new Set();
   for (let i = 0; i < along.length; i++) {
     let w = 0;
@@ -595,7 +500,6 @@ export function packGroups(
       limits.add(w);
     }
   }
-  // Widest first, so a tie keeps fewer rows.
   let best = null;
   for (const limit of [...limits].sort((x, y) => y - x)) {
     const l = lay(limit);
@@ -616,16 +520,6 @@ export function packGroups(
   };
 }
 
-/**
- * An edge between two wrapped groups, as orthogonal points. s and t are
- * the endpoint cards' boxes ({ x, y, w, h }); sBand and tBand their
- * groups' row (or column) spans across the wrap ({ from, to, band }).
- * A target in a later row: down out of the source, along the gap above
- * the target's row, down into the target. In an earlier row: up, along
- * the gap above the source's row, up into the target's foot. In the same
- * row: out of the facing side, across the gap between them. Left-right
- * is the same with the axes swapped.
- */
 export function routeCross(
   s,
   t,
@@ -635,7 +529,6 @@ export function routeCross(
   gap = GROUP_GAP,
 ) {
   const down = direction !== "right";
-  // Work top-down; swap axes for left-right and swap back at the end.
   const sw = (b) => (down ? b : { x: b.y, y: b.x, w: b.h, h: b.w });
   const S = sw(s),
     T = sw(t);
@@ -675,18 +568,12 @@ export function routeCross(
   return down ? pts : pts.map(([x, y]) => [y, x]);
 }
 
-/** Manifest commands that destroy state confirm inline, in Careful. */
 export const DANGER_CMD = /reset|drop|wipe|clean|destroy|purge/;
 export const commandTier = (cmd) =>
   DANGER_CMD.test(cmd) ? "danger" : "commands";
 
 export const TIERS = ["common", "commands", "tools", "danger"];
 
-/**
- * Tiering: the primary is the first action whose primaryWhen holds (and is
- * enabled); up to two common actions sit beside it; everything else goes in
- * More, grouped by tier.
- */
 export function resolveActions(actions, x, kind) {
   const all = actions.filter((a) => a.for.includes(kind) && a.when(x));
   const primary =
@@ -701,7 +588,6 @@ export function resolveActions(actions, x, kind) {
   return { primary, common, groups, all };
 }
 
-/** Service ids (or repo:<r> node keys) adjacent to a node. */
 export function neighbours(edges, id) {
   const set = new Set([id]);
   for (const e of edges) {
@@ -711,7 +597,6 @@ export function neighbours(edges, id) {
   return set;
 }
 
-/** Depends on / Used by for a service or a repo ({ repo, services }). */
 export function connections(m, x) {
   if (x.services) {
     return {
@@ -741,18 +626,6 @@ export function connections(m, x) {
   };
 }
 
-/**
- * The Graph page with the top bar's "All active" (0.3.0-dev.33): every
- * workspace in view, as the Services page shows them (one /api/services
- * list, a service several define listed once with `inWorkspaces`). The
- * per-workspace /api/graph, /api/applications and deps-check payloads
- * are merged here, in view order (focus first):
- *
- *   graph    nodes and `order` once each, in first-seen order; an edge
- *            once per from → to and kind (the first workspace's)
- *   apps     one per name, its repos the union
- *   depsMap  an address's missing deps, the union
- */
 export function mergeWorkspaceViews({
   graphs = [],
   apps = [],
@@ -798,7 +671,6 @@ export function mergeWorkspaceViews({
   };
 }
 
-/** Each repo's owning workspace (the first in view that defines it). */
 export function ownerOfRepos(services = []) {
   const out = new Map();
   for (const s of services)

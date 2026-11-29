@@ -1,8 +1,3 @@
-/**
- * D70: `/api/workspaces/<name>/…`, `?ws=<name>` and `?workspace=<name>` with
- * a workspace's name (any case, or the slug of what was typed) become its
- * key (slug), so every route takes either. Anything else is unchanged.
- */
 import { resolveWorkspaceKey } from "../../shared/workspace-name.js";
 
 export function workspaceUrl(

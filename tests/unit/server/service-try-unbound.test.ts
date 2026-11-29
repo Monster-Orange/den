@@ -1,10 +1,3 @@
-/**
- * Hardening: a service start runs only on a request that names the
- * command it was asked for. The ask's check adds the command's
- * fingerprint; the check again at the Allow refuses a request with none
- * (one made before Den kept it, or args changed on the way), so an Allow
- * is never for a command the dialog didn't show.
- */
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";

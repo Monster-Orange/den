@@ -1,15 +1,3 @@
-/**
- * Issue 750: GET /api/hub/groups, for the agents page's By group view.
- * Den reads the install's groups from Hub (a stub here) and adds each
- * group's links into Hub (Open, Message group: Hub's composer) from Den's
- * own Hub connection (its URL, the company's slug). Den stores no groups:
- * at most a copy in memory for hub.groups_cache_seconds.
- * - no Hub connected: state "none" (the page's quiet line, no group UI);
- * - 403 groups_not_in_plan: state "unavailable" (the same line);
- * - 403 install_refused (a guest): state "refused", none of Hub's words;
- * - any other 403, a code-less one included: state "unreachable".
- * Invented names only.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as http from "http";
 import type { AddressInfo } from "net";
@@ -123,15 +111,12 @@ describe("issue 750: GET /api/hub/groups", () => {
     expect(r.json).toEqual({ ok: true, state: "off" });
     expect(hub.calls()).toBe(0);
     expect(whoami).toBe(0);
-    // No Hub connected and off: still off (no "Groups come with Den Hub").
     expect((await call(deps({ url: null, mode: () => "off" }))).json).toEqual({
       ok: true,
       state: "off",
     });
   });
 
-  // Auto (the default): on when the connected Hub's whoami lists
-  // groups.read, else off.
   const auto = (url: string | null, features: string[] | null) => {
     let whoami = 0;
     const d = deps({
@@ -152,7 +137,6 @@ describe("issue 750: GET /api/hub/groups", () => {
     expect(r.json.state).toBe("ok");
     expect(r.json.groups[0].lead.here).toBe(true);
     expect(hub.calls()).toBe(1);
-    // Kept in memory with the groups: neither asked again.
     await call(a.d);
     expect(hub.calls()).toBe(1);
     expect(a.whoami()).toBe(1);
@@ -160,13 +144,10 @@ describe("issue 750: GET /api/hub/groups", () => {
   it("auto, a Hub without groups.read: off, and its groups are never asked for", async () => {
     const hub = await stubHub(() => [200, GROUPS]);
     const a = auto(hub.url, ["deliveries.ack_held"]);
-    // Off, saying why: Hub doesn't list groups.read (a check can tell a
-    // Hub without groups from a Den that never asks).
     const why = { ok: true, state: "off", why: "hub-lacks-groups-read" };
     expect((await call(a.d)).json).toEqual(why);
     expect((await call(a.d)).json).toEqual(why);
     expect(hub.calls()).toBe(0);
-    // That answer is kept like any other.
     expect(a.whoami()).toBe(1);
   });
   it("a mode change isn't served the other mode's kept read", async () => {
@@ -177,10 +158,8 @@ describe("issue 750: GET /api/hub/groups", () => {
       mode: () => mode,
       self: async () => ({ install: "Bench", login: "pat", features: [] }),
     });
-    // Auto without groups.read: off, kept.
     expect((await call(d)).json).toMatchObject({ state: "off" });
     mode = "on";
-    // On, inside the cache's seconds: Hub is read, not auto's answer.
     expect((await call(d)).json).toMatchObject({ state: "ok" });
     expect(hub.calls()).toBe(1);
   });

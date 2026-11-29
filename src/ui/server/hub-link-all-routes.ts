@@ -1,20 +1,3 @@
-/**
- * #68: link projects to Hub's suggestion (Settings › Agents › Unclear
- * matches, issue 167; `<cli> hub link --suggested` sends the person
- * there).
- *
- *   GET  /api/hub/link-suggestions → { connected, projects: [{project,
- *        hub, suggestion, unclear?, reason?}] }: each project, its Hub
- *        project (or null), and Hub's first suggestion for an unlinked one
- *        (the same repos, then the same name); one Den can't match lists
- *        each choice (unclear) and why (reason, unclearReason). Nothing is
- *        written.
- *   POST { links: [{project, hub: <Hub project id>}] } → { linked,
- *        skipped }: links each pair that is still that project's
- *        suggestion and still unlinked; the rest are skipped, saying why.
- *        One sync to Hub after. Each link is audited. A person's only: an
- *        agent's token or an MCP caller is refused.
- */
 import type * as http from "http";
 import type {
   HubProjectChoice,
@@ -30,43 +13,24 @@ export const HUB_LINK_ALL_PATH = "/api/hub/link-suggestions";
 type Suggestion = HubProjectChoice & { why?: "repo" | "name" };
 
 export interface HubLinkAllDeps {
-  /** Every project here (the server agent's scope is never one). */
   projects: () => string[];
-  /** Issue 1334: an empty project (no repos, services or agents); never offered. */
   empty?: (ws: string) => boolean;
-  /** Hub's projects and suggestions for `ws`; null: Hub isn't connected. */
   choices: (ws: string) => Promise<{
     suggestions: Suggestion[];
     projects: HubProjectChoice[];
   } | null>;
   read: (ws: string) => HubProjectLink | null;
   write: (ws: string, link: HubProjectLink) => void;
-  /** After any link: send the project list to Hub again. */
   changed: () => void;
-  /** One line per link, for the audit trail. */
   audit: (line: string) => void;
-  /**
-   * Issue 167: `n` projects Den couldn't match were just picked; the
-   * bell's "N projects need your pick" counts down (pickDone).
-   */
   picked?: (n: number) => void;
 }
 
 const MAX_LINKS = 200;
 
-/**
- * Issue 649: the projects Den may link on Hub's suggestion. Never the
- * catch-all project: a person links it by hand in Project setup.
- */
 const linkable = (d: HubLinkAllDeps) =>
   d.projects().filter((p) => !isCatchAllProject(p) && !d.empty?.(p));
 
-/**
- * 0.4.45: which Hub project fits a project, from Hub's suggestions. Clear:
- * one by its repos (a name pointing there too is fine), or, with none by
- * repos, one by its name. Unclear: two by repos, or its repos and its name
- * point to different ones; a person picks. None: Hub suggests nothing.
- */
 export function hubMatchOf(
   suggestions: Suggestion[],
 ): { clear: Suggestion } | { unclear: Suggestion[] } | { none: true } {
@@ -79,11 +43,6 @@ export function hubMatchOf(
   return { unclear: all };
 }
 
-/**
- * Issue 167: why a match is unclear, for Settings › Agents › Unclear
- * matches. repos: two Hub projects share its repos. split: its repos
- * match one Hub project, its name another. names: two have its name.
- */
 export function unclearReason(
   unclear: Suggestion[],
 ): "repos" | "split" | "names" {
@@ -107,7 +66,6 @@ export async function hubLinkAllRoute(
         if (hub) return { project, hub, suggestion: null };
         const c = await d.choices(project).catch(() => null);
         if (c === null) connected = false;
-        // 0.4.45: an unclear one offers each choice and ticks none.
         const m = c ? hubMatchOf(c.suggestions) : null;
         if (m && "unclear" in m)
           return {
@@ -137,7 +95,6 @@ export async function hubLinkAllRoute(
         };
       }),
     );
-    // With every project linked, ask Hub once whether it is there at all.
     if (rows.every((r) => r.hub) && projects.length)
       connected = (await d.choices(projects[0]).catch(() => null)) !== null;
     sendJson(res, { ok: true, connected, projects: rows });
@@ -191,7 +148,6 @@ export async function hubLinkAllRoute(
   const known = new Set(projects);
   const linked: { project: string; hub: HubProjectLink }[] = [];
   let picks = 0;
-  // code: what the page translates; why: the same in words, for the CLI.
   const skipped: {
     project: string;
     code: "unknown" | "linked" | "offline" | "stale";
@@ -206,7 +162,6 @@ export async function hubLinkAllRoute(
       skipped.push({ project, code: "linked", why: "already linked" });
       continue;
     }
-    // Checked against Hub now: only what Hub still suggests for it.
     const c = await d.choices(project).catch(() => null);
     if (c === null) {
       skipped.push({ project, code: "offline", why: "Hub didn't answer" });
@@ -233,11 +188,6 @@ export async function hubLinkAllRoute(
   return true;
 }
 
-/**
- * The deps on this install's own files: the projects in workspaces.yml
- * (never the server agent's scope), Hub's suggestions, and the link in
- * each project's entry. `why` names who linked, for the file's note.
- */
 export async function defaultLinkAllDeps(
   why: string,
   audit: (line: string) => void,
@@ -272,12 +222,10 @@ export async function defaultLinkAllDeps(
   };
 }
 
-/** Where a person picks: Settings › Agents › Unclear matches. */
 export const HUB_PICK_LINK = "/settings#agents.hub_link_all";
 
 const PICK_SUBJECT = "record:hub-pick";
 
-/** The bell's one pick item: "N projects need your pick" (0.4.45). */
 export function pickNote(n: number) {
   return {
     kind: "decision" as const,
@@ -289,10 +237,6 @@ export function pickNote(n: number) {
   };
 }
 
-/**
- * Issue 167 (mock v6 B3): `n` picks were made: the unread pick item counts
- * down, and goes at the last. None waiting: nothing changes.
- */
 export function pickDone(
   store: Pick<NotificationStore, "list" | "add" | "withdraw">,
   n: number,
@@ -305,7 +249,6 @@ export function pickDone(
   if (!item) return;
   const was = Number(item.msg?.vars?.n);
   const left = (Number.isFinite(was) ? was : 0) - n;
-  // Issue 646: it keeps where it opened (Connect's review, or here).
   if (left > 0)
     store.add({ ...pickNote(left), link: item.link || HUB_PICK_LINK });
   else store.withdraw(PICK_SUBJECT, "decision");

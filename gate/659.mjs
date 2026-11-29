@@ -1,31 +1,3 @@
-// gate/659.mjs: Claude Code's folder-trust question is never answered by
-// Den's typing, and the agent's row, pane and bell name it.
-//
-// Clause 1: a running stub draws Claude Code 2.1.329's trust question
-// (the captured screen in tests/fixtures/claude-code-screens/1-trust.raw,
-// without its colours: "No, exit" highlighted first, so a bare Enter would
-// pick it). A message from the page (POST .../agents/<id>/say) then
-// answers 409 dialog_open, and nothing at all reaches the stub's terminal
-// (no text, no Enter). The stub then clears its screen.
-//
-// Clause 2: a stub starts on the trust screen (ctx.stub.nextStart, mode
-// "trust", "No, exit" highlighted, so a bare Enter would decline), once
-// in each shape: "1. Yes, I trust this folder" (a) and "1. Yes, proceed"
-// (b). No conversation is written until it's answered. While it shows:
-// the agent's row (/api/sessions) is waiting with waitingWhy "trust" (the
-// pane reads the same row), the bell has its "Waiting: trust this
-// folder?" item, and the stub's log shows no key with Enter from Den.
-// Shape a is then answered Yes by the stub's own stand-in for the person
-// (ctx.stub.trust: its control channel, never Den's terminal or page),
-// and the wait leaves the row and the bell.
-//
-// Clause 3: shape b is answered No the same way. The stub exits 1 with
-// nothing written. The row says trustDeclined, and the bell has the
-// "Didn't start: this folder isn't trusted. Resume and choose Yes." item.
-//
-// A bed without the stub's start modes skips clauses 2 and 3
-// (needs-stub-start-modes). Without ctx.stub.trust, the answers (and so
-// clause 3) skip as the person's.
 export const issue = 659;
 export const clauses = [
   "Den never answers the folder-trust question: a message to an agent showing it answers 409 dialog_open and types nothing, not even Enter",
@@ -40,12 +12,8 @@ const PROBE = "gate 659 probe: a message while the trust question shows";
 const WAITING = "Waiting: trust this folder?";
 const DECLINED =
   "Didn't start: this folder isn't trusted. Resume and choose Yes.";
-// Den looks every agents.trust_check_seconds (5 by default).
 const LOOK_MS = 30000;
-// How long the screen is watched for a key from Den.
 const QUIET_MS = 12000;
-// Claude Code 2.1.329's trust question, as the stub's /print takes it
-// (JSON string escapes, one line). "No, exit" is highlighted (❯).
 const TRUST = [
   "\\u001b[2J\\u001b[H",
   " Accessing workspace:\\r\\n\\r\\n",
@@ -72,7 +40,6 @@ const parse = (b) => {
 const fresh = (p) =>
   `${p}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
-/** Everything typed into the stub's terminal since `since`, or null. */
 async function typedOf(a, since) {
   try {
     const rows = await a.typed({ since });
@@ -83,7 +50,6 @@ async function typedOf(a, since) {
   }
 }
 
-/** Keys Den sent with Enter since `since` (the stub's log), or null. */
 function entersOf(ctx, id, since) {
   try {
     const rows = ctx.stubLog(id, { since, k: "keys" });
@@ -94,14 +60,12 @@ function entersOf(ctx, id, since) {
   }
 }
 
-/** The person's answer on the trust screen: the stub's own stand-in. */
 function answer(ctx, id, yes) {
   if (typeof ctx.stub?.trust !== "function") return false;
   ctx.stub.trust(id, yes);
   return true;
 }
 
-/** The agent's row, and its bell items' words. */
 async function seen(ctx, id, ws) {
   const d = await ctx
     .api(`/api/sessions?ws=${encodeURIComponent(ws)}`)
@@ -137,7 +101,6 @@ async function seen(ctx, id, ws) {
 const onTrust = (v) =>
   v.row?.waiting === true && v.row?.waitingWhy === "trust" && v.bellWaiting;
 
-/** Clause 1: a message while the trust question shows. */
 async function message(ctx) {
   const a = ctx.agent(NAME);
   const r = { start: a.start("tester")?.code ?? null };
@@ -149,7 +112,6 @@ async function message(ctx) {
   if (!r.running || !r.ws) return r;
   await ctx.sleep(2500);
   a.print(TRUST);
-  // The stub takes its control file every 500 ms: let it draw.
   await ctx.sleep(3000);
   const since = Date.now();
   const res = await ctx.fetch(
@@ -170,10 +132,6 @@ async function message(ctx) {
   return r;
 }
 
-/**
- * Clauses 2 and 3: a start on the trust screen in `shape`, answered Yes
- * (a) or No (b) by the stub's stand-in for the person.
- */
 async function trustStart(ctx, id, shape, yes) {
   const a = ctx.agent(id);
   const r = { agent: id, shape };
@@ -191,7 +149,6 @@ async function trustStart(ctx, id, shape, yes) {
     async () => onTrust(await seen(ctx, id, r.ws)),
     LOOK_MS,
   );
-  // Watched a while: Den sends no Enter (no key at all) to the question.
   const left = QUIET_MS - (Date.now() - since);
   if (left > 0) await ctx.sleep(left);
   r.whileShown = await seen(ctx, id, r.ws);
@@ -230,7 +187,7 @@ export async function run(ctx, s) {
   try {
     ctx.agent(NAME).remove();
   } catch {
-    /* teardown tries again */
+    /* empty */
   }
   out.modes = typeof ctx.stub?.nextStart === "function";
   if (out.modes) {
@@ -238,7 +195,7 @@ export async function run(ctx, s) {
     try {
       ctx.agent(s.a).remove();
     } catch {
-      /* teardown tries again */
+      /* empty */
     }
     out.b = await trustStart(ctx, s.b, "b", false);
   }
@@ -250,7 +207,7 @@ export async function teardown(ctx, s) {
   try {
     ctx.stub?.clearNextStart?.();
   } catch {
-    /* none */
+    /* empty */
   }
   for (const id of [NAME, s?.a, s?.b]) {
     if (!id) continue;
@@ -258,16 +215,13 @@ export async function teardown(ctx, s) {
       const a = ctx.agent(id);
       if (a.state()) a.remove();
     } catch {
-      /* none */
+      /* empty */
     }
   }
 }
 
-/** Clause 2 for one shape: the words while it shows, and no Enter. */
 const shown = (x) =>
   !!x?.ws &&
-  // The stub's log is read (its start took the trust mode): a log that
-  // can't be read never passes as "no Enter".
   /"mode":"trust"/.test(x.startMode ?? "") &&
   x.waitMs != null &&
   onTrust(x.whileShown ?? {}) &&

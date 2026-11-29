@@ -1,15 +1,3 @@
-/**
- * Issue 103, framing and the embedded pane's keys:
- *
- *   - an origin is exact: scheme://host[:port] as the browser writes it,
- *     http or https; never `*`, a path, a prefix or a part;
- *   - every page is framed by Den only (frame-ancestors 'self',
- *     X-Frame-Options SAMEORIGIN); the embedded pane only by the listed
- *     origins (none: 'none');
- *   - a key is bound to its project, agent and origin, and expires.
- *
- * Invented names only.
- */
 import { describe, expect, it } from "@jest/globals";
 import { EmbedKeys } from "../../../src/ui/server/embed-keys.js";
 import {

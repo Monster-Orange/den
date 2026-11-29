@@ -1,16 +1,3 @@
-/**
- * Issue 448's live check (gate/448.mjs) must prove the clauses found live
- * on 11-18, not only the four per-project ones:
- *   5. under All projects, Terminal opens the running shell used most
- *      recently, across projects;
- *   6. Terminal never opens an exited shell; with none running in scope,
- *      it starts one.
- * The gate's run() and expect() on a fake bed (tests/fixtures/
- * gate448-fake-den.mjs: a Playwright-like page over a fake Den), in a
- * child node: the gate file is ESM. A fake Den that opens the first shell
- * listed must fail clause 5; one that opens an exited shell must fail
- * clause 6. The gate puts the view back and closes only its own shells.
- */
 import { describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
 import * as path from "path";
@@ -28,7 +15,6 @@ interface Row {
   detail?: string;
 }
 
-/** gate/448 on a fake bed whose rail Terminal follows `policy`. */
 function runGate(policy: "good" | "first" | "exited", pre: string[] = []) {
   const js = `
     const g = await import("./gate/448.mjs");

@@ -1,22 +1,10 @@
-/**
- * Issue 455: who holds a host port, when Den can see it. First a Docker
- * container publishing it (`docker ps --filter publish=<port>`), named by
- * its image ("nginx") and its container name; else a process listening on
- * it (`lsof`), named by its command and pid. Null when neither says: the
- * words then say "something Den cannot name".
- *
- * Read only: Den never stops, edits or signals what it finds.
- */
 import { EDGE_ROOT_LABEL } from "./render.js";
 import { sh } from "./exec.js";
 
 export interface PortOwner {
-  /** What it is, shortly: an image's name ("nginx") or a command. */
   owner: string;
   kind: "container" | "process";
-  /** The container's name, or the process's pid. */
   name: string;
-  /** A container that is an old Den edge (it carries the edge's label). */
   denEdge: boolean;
 }
 
@@ -30,18 +18,16 @@ const runSafe: Run = (cmd, args) => {
     const r = sh(cmd, args);
     return { code: r.code, out: r.out };
   } catch {
-    return { code: 127, out: "" }; // not installed
+    return { code: 127, out: "" };
   }
 };
 
-/** "registry.example/library/nginx:1.27@sha256:…" → "nginx". */
 export function imageShortName(image: string): string {
   const noDigest = image.split("@")[0] ?? image;
   const last = noDigest.split("/").pop() ?? noDigest;
   return last.split(":")[0] || image;
 }
 
-/** The container publishing `port`, from `docker ps`. */
 export function containerOnPort(
   port: number,
   run: Run = runSafe,
@@ -66,7 +52,6 @@ export function containerOnPort(
   };
 }
 
-/** The process listening on `port`, from `lsof` (macOS, most Linux). */
 export function processOnPort(
   port: number,
   run: Run = runSafe,
@@ -83,7 +68,6 @@ export function processOnPort(
   return { owner: cmd, kind: "process", name: pid, denEdge: false };
 }
 
-/** Who holds `port`, when it can be seen; null when not. */
 export function portOwner(port: number, run: Run = runSafe): PortOwner | null {
   return containerOnPort(port, run) ?? processOnPort(port, run);
 }

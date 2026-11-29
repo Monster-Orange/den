@@ -1,4 +1,3 @@
-// The kit's holdOpen per container kind, and mountDialog's form= post, in Chromium and WebKit.
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";

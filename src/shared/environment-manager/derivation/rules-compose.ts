@@ -1,9 +1,3 @@
-/**
- * Rule — declared compose dependencies.
- *
- * A repo's `.den.yml` `compose.uses` names the stacks it calls. That is an
- * explicit declaration, so each entry is a hard http edge.
- */
 import { parse as parseYaml } from "yaml";
 import type { AliasResolver } from "./alias.js";
 import type { DerivedEdge, ScannedRepo } from "./types.js";

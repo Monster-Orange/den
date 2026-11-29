@@ -1,22 +1,3 @@
-/**
- * den-ui 0.7.2 (issue 311): on a phone, the rail's drawer never slides on
- * page load. Before, `.den-rail` carried `transition: transform` from the
- * start, so in WebKit the rail showed over the page as it loaded and then
- * slid shut. Now the transition sits only under a class the kit adds when
- * the person first opens or closes the drawer.
- *
- * At 390×844, motion allowed: the rail's x is sampled on every frame from
- * the first one (an init script's requestAnimationFrame loop), for a page
- * whose shell came with the HTML and for one the kit mounts. Every sample
- * is fully off-screen. Then ☰ opens the drawer and Esc closes it: both
- * run their slide to the end (its transition events, on a page kept busy
- * as a loaded runner's is), and the slide held halfway has the rail between
- * shut and open (issue 1495). With reduced motion, neither slides.
- *
- * On a bare page built from the kit's own files, in Chromium and WebKit.
- * DEN_PW_WS: Den's own Playwright server instead of a local browser.
- * DEN_SKIP_BROWSER_TESTS=1 skips it.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -70,7 +51,6 @@ const MODEL = {
   ],
 };
 
-/** The page: `server` has the shell in its HTML (as Den serves it), else the kit mounts it. */
 const page = (server: boolean) => `<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -92,7 +72,6 @@ else DenUI.mount(root, model);
 window.ready = true;
 `;
 
-/** Every frame from the first: the rail's left edge and width, or null before it exists. */
 function sampleFrames() {
   const w = window as unknown as {
     railX: Array<[number, number] | null>;
@@ -155,9 +134,7 @@ async function open(
   return p;
 }
 
-/** The samples of the page's first frames (waits for the 1.5 s window to end). */
 async function loadSamples(p: Page) {
-  // The sampler stops itself when its window ends.
   await p.waitForFunction(
     () => {
       const w = window as unknown as { railX: unknown[]; sampling: boolean };
@@ -172,10 +149,6 @@ async function loadSamples(p: Page) {
   );
 }
 
-/**
- * The rail's x on every frame while `act` runs, until it holds still: no
- * animation on the rail, and the same x on the last 3 frames after `act`.
- */
 async function xsDuring(p: Page, act: () => Promise<void>) {
   await p.evaluate(() => {
     const w = window as unknown as { xs: number[]; on: boolean };
@@ -230,18 +203,12 @@ for (const engine of ["chromium", "webkit"]) {
         const xs = await loadSamples(p);
         const seen = xs.filter((s) => s !== null);
         expect(seen.length).toBeGreaterThan(0);
-        // Every frame: the rail's right edge is at or left of the screen's.
         expect(xs.filter((s) => !offScreen(s))).toEqual([]);
-        // And it never moved: one x from the first frame on.
         expect(new Set(seen.map((s) => s![0])).size).toBe(1);
         await p.context().close();
       });
     }
 
-    // The same move as a load whose first style is wider than the phone
-    // (the media query flips after the rail was drawn docked): a phone
-    // turned from landscape to portrait. The rail goes straight from
-    // docked to shut, no frame in between.
     it("the window narrows past 720 before anyone touched ☰: the rail goes straight to shut", async () => {
       const b = browsers[engine];
       if (!b) return;
@@ -261,9 +228,6 @@ for (const engine of ["chromium", "webkit"]) {
       await p.context().close();
     });
 
-    // Issue 1495: these two don't sample frames. On a busy runner the
-    // browser can skip every frame of a 0.18 s slide, so "an in-between x
-    // was seen" failed there with the slide working.
     it("opening and closing the drawer each run the slide to its end, on a busy page too", async () => {
       const b = browsers[engine];
       if (!b) return;
@@ -283,13 +247,11 @@ for (const engine of ["chromium", "webkit"]) {
             if ((e as TransitionEvent).propertyName === "transform")
               w.tx.push(t);
           });
-        // A loaded runner: the page is busy for 400 ms (longer than the
-        // slide) right after each slide starts.
         const busy = () => {
           void getComputedStyle(r).transform;
           const t0 = performance.now();
           while (performance.now() - t0 < 400) {
-            /* busy */
+            /* empty */
           }
         };
         window.addEventListener("click", busy);
@@ -329,7 +291,6 @@ for (const engine of ["chromium", "webkit"]) {
         "transitionend",
       ]);
       expect(await railX()).toBe(rail.x);
-      // After a person's open and close, the transition is still there.
       expect(
         await p.evaluate(
           () =>
@@ -350,8 +311,6 @@ for (const engine of ["chromium", "webkit"]) {
           document.getElementById("den-rail")!.getBoundingClientRect().x,
         ),
       );
-      // Start the slide, hold it at 90 ms of its 180, read x, let it end:
-      // all in one task, so no frame timing comes into it.
       const midway = (start: string) =>
         p.evaluate((start) => {
           if (start === "open")

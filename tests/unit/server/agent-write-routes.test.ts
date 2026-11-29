@@ -1,14 +1,3 @@
-/**
- * Every route that changes something (route-classes.ts: `mutating` or
- * `shell-grade`), walked as an agent's token: each is refused to it (a
- * person's), or listed below with why an agent may call it. A new write
- * route that an agent reaches and that isn't listed fails, and so does a
- * listed one that is now refused (the list stays true).
- *
- * The walk asks the request guard's own check (agentRefusal), the one a
- * request with an actor token meets before any handler runs. It sends no
- * request: a route an agent may call runs real things.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -23,7 +12,6 @@ let ROUTES: typeof import("../../../src/ui/server/route-classes.js").ROUTES;
 let agentRefusal: typeof import("../../../src/ui/server/request-guard.js").agentRefusal;
 
 beforeAll(async () => {
-  // A distribution with no mcp.actions: no agent action is opted in.
   root = fs.realpathSync(
     fs.mkdtempSync(path.join(os.tmpdir(), "den-agent-writes-")),
   );
@@ -46,7 +34,6 @@ afterAll(() => {
   fs.rmSync(root, { recursive: true, force: true });
 });
 
-/** `METHOD /path` (route-classes.ts's spelling) → why an agent may. */
 const AGENTS_MAY: Record<string, string> = {
   "POST /api/approvals":
     "asks the person to allow a held write; nothing runs until they do",
@@ -60,8 +47,6 @@ const AGENTS_MAY: Record<string, string> = {
   "HEAD /api/service/exec": "as GET",
   "GET /api/run": "MCP tests_run: starts a test run",
   "HEAD /api/run": "as GET",
-  // 0.4.71: log reads run a command for their output, so they need a
-  // credential; an agent's token still reads them (MCP logs_tail, logs_search).
   "GET /api/service/logs": "MCP logs_tail: follows a service's log",
   "HEAD /api/service/logs": "as GET",
   "GET /api/service/taillog": "MCP logs_tail: tails a service's log",
@@ -108,7 +93,6 @@ const agent = {
   session: { name: "walker-1", id: "walker-1" },
 } as const;
 
-/** A route's path as a request would have it: one value per parameter. */
 const concrete = (p: string) =>
   p.replace(/:[A-Za-z]+/g, "x1").replace(/\*$/, "x1");
 
@@ -119,7 +103,6 @@ function writes() {
     for (const m of r.methods)
       out.push({
         key: `${m} ${r.path}`,
-        // Service exec's query as the MCP tool sends it (its rule: below).
         open:
           agentRefusal(
             agent,

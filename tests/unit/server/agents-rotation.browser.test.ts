@@ -1,22 +1,3 @@
-/**
- * Session rotation (den#4) on the Agents page, in a real browser:
- *
- *   - a rotated agent with a handoff that passes reads "Ready to relaunch
- *     (3 compactions)" or "(PR merged)", with Relaunch from handoff as its
- *     primary button (the 0.4.8 stopped row's den-btn sm primary), then
- *     Start fresh and Remove; no Resume;
- *   - Relaunch from handoff starts a fresh conversation (--session-id, a
- *     new id) whose first prompt is the handoff, in the agent's folder,
- *     and opens its pane;
- *   - a rotated agent with no handoff.md says so, and keeps Resume and
- *     Start fresh;
- *   - no page errors.
- *
- * The demo distribution (acme; north, south) with a session host in this
- * process and a scripted PTY (helpers/agents-page-server.ts): nothing
- * really runs. No token, cookie or login code is printed.
- * Needs Playwright's chromium; DEN_SKIP_BROWSER_TESTS=1 skips it.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -61,8 +42,6 @@ beforeAll(async () => {
         version: string;
       }[]
     )[0]?.version ?? "";
-  // relay rotated after 3 compactions and wrote its handoff; drift rotated
-  // and wrote none; merger's pull request merged, with a handoff.
   for (const [id, compactions] of [
     ["relay", 3],
     ["drift", 3],
@@ -113,7 +92,7 @@ async function open(ws: string): Promise<Page> {
       for (const k of ["den-changelog-seen", "acme-changelog-seen"])
         localStorage.setItem(k, v);
     } catch {
-      /* none */
+      /* empty */
     }
   }, latest);
   const p = await ctx.newPage();
@@ -130,7 +109,6 @@ const row = (p: Page, id: string) =>
   p.locator(`#agl .agst[data-agent="${id}"]`);
 const acts = (p: Page, id: string) =>
   row(p, id)
-    // D37: the one-line row's buttons, then its callout's.
     .locator(".agacts [data-act], .agcallout [data-act]")
     .evaluateAll((bs) => bs.map((b) => (b as HTMLElement).dataset.act));
 const text = async (p: Page, id: string, sel: string) =>
@@ -185,8 +163,6 @@ describe("rotated agents on the Agents page (den#4)", () => {
       "relaunch",
       "rot-keep",
     ]);
-    // The 0.4.8 stopped row's buttons: den-btn sm, the primary first, the
-    // mock's .btn.sm (2px 9px, 12.5px).
     const btn = row(p, "relay").locator('[data-act="relaunch"]');
     expect(await btn.getAttribute("class")).toBe("den-btn sm primary");
     expect((await btn.textContent())?.trim()).toBe("Relaunch now");
@@ -196,7 +172,6 @@ describe("rotated agents on the Agents page (den#4)", () => {
         return { padding: c.padding, size: c.fontSize };
       }),
     ).toEqual({ padding: "2px 9px", size: "12.5px" });
-    // The same look as Resume on a plain stopped row.
     const [relaunchBg, freshBg] = await Promise.all([
       btn.evaluate((b) => getComputedStyle(b).backgroundColor),
       row(p, "relay")
@@ -251,8 +226,6 @@ describe("rotated agents on the Agents page (den#4)", () => {
     expect(args[1]).not.toBe(TOKEN.relay);
     expect(args).not.toContain("--resume");
     expect(args[args.length - 1]).toContain(GOOD_HANDOFF);
-    // Issue 658: a new conversation in the folder it ran in (the one its
-    // runtime knows and trusts), never moved to a repo by a relaunch.
     expect(made[0].opts.cwd).toBe(path.join(s!.tmp, "workspaces", "north"));
     await p.waitForSelector(
       '#agl .agr[data-kind="agent"][data-state="running"]',

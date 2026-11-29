@@ -1,15 +1,3 @@
-/**
- * ORG-1d on the web API (ORG-SPEC §1, C1-C3):
- *   - With no ORG-1d keys, `/api/orgs`, `?repos=1` and `/api/release/config`
- *     are byte-identical to 0.2.8-dev.0: the goldens below were captured
- *     from HEAD 3185e9d against this same distribution.
- *   - With them: an org spanning two GitHub owners, one owner split across
- *     two orgs by an explicit `repos`, an org with no source whose repo has
- *     only a `remote:`, and the legacy fallback. A claimed owner is not
- *     listed, and the no-source org's repo is hidden from releases.
- *
- * The real web server in throwaway distributions; invented orgs only.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -160,7 +148,6 @@ afterAll(async () => {
   fs.rmSync(tmp, { recursive: true, force: true });
 });
 
-// Captured from HEAD 3185e9d (0.2.8-dev.0) against the "legacy" distribution.
 const GOLDEN_ORGS =
   "[" +
   '{"id":"globex","label":"Globex Corp","color":"#0af","default":false,"workspaces":["client"]},' +
@@ -176,11 +163,6 @@ const GOLDEN_REPOS =
 const GOLDEN_RELEASE_REPOS =
   '[{"workflow":"cd.yml","wave":0,"name":"acme-api"},{"workflow":"cd.yml","wave":1,"name":"widget"}]';
 
-/**
- * 0.4.45 adds one key to each org, `configured` (an org of Den's own: a
- * company; else a repo's owner): the body less that key, in its order, is
- * still the golden one.
- */
 const lessConfigured = (body: string): string =>
   JSON.stringify(JSON.parse(body), (k, v) =>
     k === "configured" ? undefined : v,
@@ -235,7 +217,6 @@ describe("ORG-1d: orgs are Den's own; sources are bindings", () => {
       ["initech", "initech", ["lab"]],
       ["hooli", "hooli", ["hooli"]],
     ]);
-    // No source key leaks onto the entries (C3).
     for (const o of orgs)
       expect(Object.keys(o).sort()).toEqual(
         expect.arrayContaining(["default", "id", "label", "workspaces"]),
@@ -247,12 +228,12 @@ describe("ORG-1d: orgs are Den's own; sources are bindings", () => {
     const r = await model.timed("/api/orgs?repos=1");
     const body = JSON.parse(r.body) as { repos: Record<string, string> };
     expect(body.repos).toEqual({
-      "acme-api": "acme-group", // a source claims acme
-      "labs-tool": "acme-group", // …and acme-labs, case-insensitively
-      "globex-billing": "globex-red", // listed outright: beats globex-blue's source
-      "globex-web": "globex-blue", // the rest of owner globex
-      widget: "initech", // no source, a plain remote:
-      "hooli-app": "hooli", // the legacy fallback, unchanged
+      "acme-api": "acme-group",
+      "labs-tool": "acme-group",
+      "globex-billing": "globex-red",
+      "globex-web": "globex-blue",
+      widget: "initech",
+      "hooli-app": "hooli",
     });
   }, 30_000);
 

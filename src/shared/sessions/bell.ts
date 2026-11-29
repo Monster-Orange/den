@@ -1,10 +1,3 @@
-/**
- * NT-1 (3): a session's output asking for attention the terminal's way:
- * a bare BEL (0x07), OSC 9 (a desktop notification; OSC 9;4 is a progress
- * bar, not one) or OSC 777;notify. A BEL that ends an OSC (a title, a
- * link) is not a bell. Fed chunk by chunk: a sequence split across chunks
- * is read whole. An OSC with no end is dropped after 512 bytes.
- */
 const ESC = 0x1b;
 const BEL = 0x07;
 const OSC_MAX = 512;
@@ -22,7 +15,6 @@ export interface TermStatus {
   id?: string;
 }
 
-/** `ESC ] 7501 ; state=<state>[;id=<id>]` after "7501"; null if malformed. */
 export function parseStatus(rest: string): TermStatus | null {
   if (!rest.startsWith(";")) return null;
   const kv = new Map<string, string>();
@@ -58,7 +50,6 @@ export class BellScanner {
     return st;
   }
 
-  /** True when this chunk asks for attention. */
   feed(chunk: Buffer | Uint8Array): boolean {
     let rang = false;
     for (const b of chunk) {
@@ -89,7 +80,6 @@ export class BellScanner {
         case S.OscEsc:
           if (b === 0x5c) rang = this.ended() || rang;
           else {
-            // Another escape began: this OSC is over, unread.
             this.osc = [];
             this.s = b === 0x5d ? S.Osc : b === ESC ? S.Esc : S.Text;
           }

@@ -1,20 +1,3 @@
-/**
- * Issue 750: the agents page's By group view (agent-groups.js), the parts
- * that need no browser (Spec GR v6, frame g-den-nohub; GR-T12, GR-T19).
- * Without Hub's groups, By project shows as today, with no By group switch
- * and no Message group, and one line by Hub's answer:
- * - no Hub: "Groups come with Den Hub." with Connect Den Hub;
- * - 403 groups_not_in_plan: not in the plan, with Open Hub;
- * - any other 403 (a guest): a guest, not shown here;
- * - no answer or 5xx: Can't reach Den Hub, with Try again.
- * With Hub's groups: a By project / By group switch; each group's kit
- * header (lead marked, opens the group in Hub, Message group to Hub's
- * composer); its members that are this Den's own agents (`here`), the
- * lead first; "Not in a group" for the rest; none at all: No groups yet,
- * with Open Groups in Hub.
- * An agent whose Hub tools failed to load: "Can't reach Hub" with Restart.
- * The browser half is gate/750.mjs. Invented names only.
- */
 import { describe, expect, it } from "@jest/globals";
 import { byNeed } from "../../../src/ui/server/public/agent-bands.js";
 import {
@@ -78,7 +61,6 @@ const OK = {
           agentId: "review",
           here: true,
         },
-        // Another person's agent with an id this Den also has: not ours.
         {
           role: "solo",
           address: "web-delivery/solo",
@@ -200,7 +182,6 @@ describe("issue 750 (GR-T12): By group", () => {
       ["web-delivery", ["s-review", "s-planner"]],
       ["docs", []],
     ]);
-    // "solo" shares an id with another person's agent: not in the group.
     expect(s.none.map((r: { id: string }) => r.id)).toEqual(["s-solo", "sh-1"]);
   });
 

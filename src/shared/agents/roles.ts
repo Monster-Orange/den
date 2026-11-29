@@ -1,47 +1,17 @@
-/**
- * Roles and persona categories (AG-10.5, AG-11): two small registries.
- *
- * A role is a template and a dispatch key. Den owns planner, orchestrator,
- * sde, reviewer, tester and designer. Each has default instructions, a
- * permission mode and a command preset (plain command prefixes the agent
- * may run without asking). Picking a role in New persona fills the form in
- * (never over text already there), and the role adds nothing hidden to an
- * agent's prompt: what it receives is the persona's instructions.
- *
- * A distribution adds roles in its config (`agents.roles`), and may extend
- * a Den role's preset there, never redefine it:
- *
- *   agents:
- *     roles:
- *       copywriter: { description: …, instructions: …, mode: ask, preset: [], category: marketing }
- *       reviewer: { preset: [semgrep] }      # adds to Den's preset only
- *
- * Categories group personas in the Start list and Settings › Personas.
- * Den's are Engineering, Design, Product, Marketing and Operations; a
- * distribution adds more (`agents.categories: [{ id, label }]`).
- */
 import { checkCommands, PERMISSION_INTENTS } from "./permissions.js";
 import type { PermissionIntent } from "./permissions.js";
 
-/** Where a role or category came from (hub: later, once Den Hub exists). */
 export type RegistrySource = "den" | "distribution" | "project" | "hub";
 
 export interface RoleTemplate {
   id: string;
   source: RegistrySource;
-  /** One line: what a persona of this role does. */
   description: string;
-  /** The starting instructions New persona fills in. */
   instructions: string;
-  /** The starting permission mode. */
   mode: PermissionIntent;
-  /** Plain command prefixes allowed without asking (AG-13.3). */
   preset: string[];
-  /** The category a new persona of this role starts in. */
   category: string;
-  /** Set when a distribution extended a Den role's preset. */
   extendedBy?: RegistrySource;
-  /** The commands that extension added (shown apart from Den's). */
   extension?: string[];
 }
 
@@ -51,10 +21,8 @@ export interface Category {
   source: RegistrySource;
 }
 
-/** A role or category id: lowercase letters, digits and "-", 1-32 long. */
 export const REGISTRY_ID_RE = /^[a-z][a-z0-9-]{0,31}$/;
 
-/** Den's categories, in the order lists show them. */
 export const DEN_CATEGORIES: readonly Category[] = [
   { id: "engineering", label: "Engineering", source: "den" },
   { id: "design", label: "Design", source: "den" },
@@ -63,11 +31,6 @@ export const DEN_CATEGORIES: readonly Category[] = [
   { id: "operations", label: "Operations", source: "den" },
 ];
 
-/**
- * Den's roles. The presets are read-only commands only: a preset is
- * allowed without asking, so Den's defaults never let an agent change
- * anything unasked.
- */
 export const DEN_ROLES: readonly RoleTemplate[] = [
   {
     id: "planner",
@@ -152,10 +115,6 @@ function line(where: string, v: unknown, max: number): string {
   return v.trim();
 }
 
-/**
- * `agents.categories` checked: a list of { id, label }. A Den category's
- * id is refused (it can't be renamed). Anything else throws, naming it.
- */
 export function checkCategoriesConfig(raw: unknown): Category[] {
   if (raw === undefined || raw === null) return [];
   if (!Array.isArray(raw))
@@ -183,19 +142,11 @@ export function checkCategoriesConfig(raw: unknown): Category[] {
   });
 }
 
-/** What `agents.roles` holds, checked (merged with Den's by roleRegistry). */
 export interface RolesConfig {
-  /** New roles. */
   added: RoleTemplate[];
-  /** Den roles' preset extensions, by role id. */
   extended: Record<string, string[]>;
 }
 
-/**
- * `agents.roles` checked. A Den role takes `preset` only (an extension);
- * a new role takes description, instructions, mode, preset and category.
- * `categories` are the ids a new role's category may name.
- */
 export function checkRolesConfig(
   raw: unknown,
   categories: readonly string[] = DEN_CATEGORIES.map((c) => c.id),
@@ -257,7 +208,6 @@ export function checkRolesConfig(
   return out;
 }
 
-/** Den's roles with a distribution's extensions, then its new roles. */
 export function roleRegistry(
   cfg: RolesConfig = { added: [], extended: {} },
 ): RoleTemplate[] {
@@ -274,12 +224,10 @@ export function roleRegistry(
   return [...den, ...cfg.added];
 }
 
-/** Den's categories, then a distribution's. */
 export function categoryRegistry(extra: readonly Category[] = []): Category[] {
   return [...DEN_CATEGORIES, ...extra];
 }
 
-/** A role's command preset ([] for none, or a role that isn't registered). */
 export function rolePreset(
   roles: readonly RoleTemplate[],
   role: string | undefined,

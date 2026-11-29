@@ -1,9 +1,3 @@
-/**
- * Issue 1002: an ask's measured estimate (issue 999) reads only the slot
- * log's tail, so its cost doesn't grow with the log. It reads back from the
- * end until it has the label's last 10 and the asker's last 10, and never
- * more than a fixed amount, and finds the same median as a full read.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -31,7 +25,6 @@ function store(dir: string) {
   });
 }
 
-/** A log of `n` rows: mostly other runs, with `label`'s released runs. */
 function bigLog(dir: string, n: number, recent: number[]) {
   const lines: string[] = [];
   for (let i = 0; i < n; i++) {
@@ -48,7 +41,6 @@ function bigLog(dir: string, n: number, recent: number[]) {
       }),
     );
   }
-  // An old run of the label, then a settings change, then the recent runs.
   lines.splice(
     10,
     0,
@@ -92,7 +84,6 @@ function tmp() {
   return dir;
 }
 
-/** Today's answer: the same rule over a full read of the log. */
 function fullRead(s: GateStore, label: string) {
   const done = s
     .events()
@@ -116,10 +107,8 @@ describe("the measured estimate reads the log's tail (issue 1002)", () => {
     const m = s.measured({ kind: "browser", label: "full check", who: WHO });
     const full = fullRead(s, "full check");
     expect(full).toHaveLength(10);
-    // Today's rule over the whole log: the median of the label's last 10.
     const want = Math.round((full[4]! + full[5]!) / 2);
     expect(m).toEqual({ minutes: want, from: "label" });
-    // measured() alone, before the full read above added its own bytes.
     const t = store(dir);
     t.measured({ kind: "browser", label: "full check", who: WHO });
     expect(t.logBytesRead).toBeGreaterThan(0);
@@ -138,7 +127,6 @@ describe("the measured estimate reads the log's tail (issue 1002)", () => {
     const dir = tmp();
     bigLog(dir, 200, [70, 74]);
     const s = store(dir);
-    // Old 999 + two recent: the label's 3, median 74.
     expect(
       s.measured({ kind: "browser", label: "full check", who: WHO }),
     ).toEqual({ minutes: 74, from: "label" });

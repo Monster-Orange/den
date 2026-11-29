@@ -1,10 +1,3 @@
-/**
- * Issue 52, the Coach tab's data (mock v2, "Coach tab: what your agents
- * used this week", in Hub): each agent's conversations in the window for
- * the row detail, newest first; how far a run has got, for the Running
- * state; and the last failed run, for the Failed state, with the report
- * before it still shown.
- */
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";

@@ -1,29 +1,10 @@
-/**
- * Graph preferences: how the graph is laid out for this engineer, and the
- * Workspaces page's own view prefs (its list, its table's grouping).
- * Stored in the user config as `graph:` and served by /api/settings, so the
- * layout is remembered between sessions (the page mirrors it to localStorage
- * so the first paint does not wait on the server).
- */
 
 export interface GraphPrefs {
-  /** Layout direction: top-down or left-right. */
   direction: "down" | "right";
-  /** The outer frames: by org or by application. */
   group: "org" | "app";
-  /** Card size: detailed (236×104) or compact (176×52). */
   density: "detailed" | "compact";
-  /** Details panel width in px. */
   panelWidth: number;
-  /**
-   * The Workspaces page's workspace list: open, or collapsed to a 40px strip (R23,
-   * 0.3.0-dev.30, Ward QA 2026-11-05), so the graph gets the width.
-   */
   workspaces: "open" | "collapsed";
-  /**
-   * The Workspaces page's repo table (R24d, 0.3.0-dev.35): grouped by
-   * nothing, by application (as `<cli> apps`) or by org.
-   */
   groupBy: "none" | "app" | "org";
 }
 
@@ -74,7 +55,6 @@ function panelError(): string {
 const isObject = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null && !Array.isArray(v);
 
-/** The stored block, normalised: a missing or hand-broken field is its default. */
 export function graphPrefs(stored: unknown): GraphPrefs {
   const out: GraphPrefs = { ...GRAPH_DEFAULTS };
   if (!isObject(stored)) return out;
@@ -86,7 +66,6 @@ export function graphPrefs(stored: unknown): GraphPrefs {
   return out;
 }
 
-/** Merge a POSTed (partial) block over the current prefs; any bad field fails it. */
 export function mergeGraphPrefs(
   current: GraphPrefs,
   patch: unknown,
@@ -103,12 +82,6 @@ export function mergeGraphPrefs(
   return { ok: true, value: out };
 }
 
-/**
- * The stored block after a POSTed patch (0.3.0-dev.32, a consumer's nit):
- * only the keys someone set are kept, and a key set to null is removed, so
- * setting a pref and clearing it again leaves user.yml as it was. Nothing
- * left: undefined (the caller drops `graph:`). Any bad field fails it.
- */
 export function patchStoredGraph(
   stored: unknown,
   patch: unknown,

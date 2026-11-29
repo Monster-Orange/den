@@ -1,14 +1,3 @@
-/**
- * `web up`'s readiness probe asks the address the server is bound to
- * (DEN_BIND_HOST), not always 127.0.0.1: a server bound to one specific
- * address (a LAN IP with web.allow_plain_http_remote, or ::1) doesn't
- * answer on 127.0.0.1, and `web up` said "did not become ready" and exited
- * non-zero while it served. 0.0.0.0 and :: still answer on loopback. The
- * Host header names the probed address, which the Host allowlist accepts.
- *
- * A stub server stands in for Den (server-info and the shell's marker); it
- * listens on ::1 and, when this machine has one, a LAN IPv4 address.
- */
 import { afterEach, describe, expect, it, jest } from "@jest/globals";
 import * as http from "http";
 import type { AddressInfo } from "net";
@@ -54,7 +43,6 @@ describe("isDenWebRunning against a server bound to one address", () => {
     }
   });
 
-  /** A stub Den on `addr`: the Host headers it saw, or null if it can't bind. */
   async function stub(addr: string): Promise<{
     port: number;
     hosts: string[];
@@ -91,7 +79,7 @@ describe("isDenWebRunning against a server bound to one address", () => {
     "DEN_BIND_HOST=%s: ready, asked with Host %s:<port>",
     async (addr, name) => {
       const s = await stub(addr);
-      if (!s) return; // no such address here (an IPv6-less runner)
+      if (!s) return;
       process.env.DEN_BIND_HOST = addr;
       expect(await isDenWebRunning(s.port)).toBe(true);
       expect(s.hosts.length).toBeGreaterThan(0);

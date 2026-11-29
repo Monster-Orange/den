@@ -1,9 +1,3 @@
-/**
- * Issue 335: Settings › Project › Agents' extra MCP servers
- * (settings-registry.js projectMcpHtml): one row per server, its name and
- * url only; none, a line that says so. Every word in English (shell.js),
- * Spanish and Japanese, and the Allow dialog's lines for project_mcp_add.
- */
 import { beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -43,7 +37,6 @@ describe("issue 335: the project's extra MCP servers in Settings", () => {
       },
       t,
     );
-    // Issue 352: each row also has Change and Remove (project-mcp-row).
     expect(
       [...html.matchAll(/data-pmcp-text>([^<]*)</g)].map((m) => text(m[1])),
     ).toEqual([
@@ -70,7 +63,6 @@ describe("issue 335: the project's extra MCP servers in Settings", () => {
     "ap.mcp.bearer",
     "ap.mcp.noBearer",
     "ap.mcp.next",
-    // Issue 352.
     "ap.do.project_mcp_remove",
     "ap.do.project_mcp_update",
     "ap.mcp.removeWarn",

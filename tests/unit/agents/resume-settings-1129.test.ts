@@ -1,9 +1,3 @@
-/**
- * Issue 1129 part B: agents.resume (the restart queue) is in Settings and
- * `config`: four rows in the Agents category, the page's POST field
- * agents_resume writing user.yml agents.resume.* (the rest of agents
- * stays), and the same ranges for `config agents.resume.batch=…`.
- */
 import { describe, expect, it } from "@jest/globals";
 import * as cliRows from "../../../src/shared/settings-cli-rows.js";
 import { DOTTED } from "../../../src/ui/cli/config-command.js";
@@ -35,7 +29,6 @@ describe("issue 1129: agents.resume in Settings and config", () => {
         scope: "user",
         control: { type: "number", min, max, ...(unit ? { unit } : {}) },
       });
-      // It reads what GET /api/settings says.
       const sub = key.split(".")[1]!;
       expect(r!.read!({ data: { agents_resume: { [sub]: v } } })).toBe(v);
     },
@@ -54,7 +47,6 @@ describe("issue 1129: agents.resume in Settings and config", () => {
       restore_on_boot: true,
       resume: { batch: 2, gap_seconds: 45, max_wait_seconds: 0 },
     });
-    // null clears one key; clearing the last one drops resume, not agents.
     cliRows.patchCliRows(user, {
       agents_resume: { batch: null, gap_seconds: null, max_wait_seconds: null },
     });
@@ -117,7 +109,6 @@ describe("issue 1129: agents.resume is a setting, never an agent", () => {
           resume: { batch: 2, gap_seconds: 10 },
         } as unknown as Record<string, never>,
       },
-      // Issue 1072: an agent's grants come from user.yml only.
       { agents: { planner: { grants: ["south"] } } } as never,
     );
     expect(r.agents).toEqual({ planner: { grants: ["south"] } });

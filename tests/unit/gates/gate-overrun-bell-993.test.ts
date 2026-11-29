@@ -1,12 +1,3 @@
-/**
- * Issue 993: a gate slot held past twice its estimate (the setting
- * overrun_bell_multiple, default 2) puts one line in the bell's Needs you:
- * who holds it, what it runs, since when, and the estimate, with End for
- * the person (the person-only POST /api/gate-slots/end, which records who;
- * an agent's End is refused there, gate-routes.test.ts). When the slot is
- * an agent's, Den types one line at that agent's prompt, once per slot. The
- * line leaves the bell when the slot ends, however it ends.
- */
 import {
   afterAll,
   afterEach,
@@ -53,7 +44,6 @@ function setup() {
   };
 }
 
-/** An agent's gate run (the CLI's: no lease), 10 min estimate. */
 const agentRun = (s: GateStore, actor = "agent:coder") =>
   s.ask({
     kind: "browser",
@@ -64,7 +54,6 @@ const agentRun = (s: GateStore, actor = "agent:coder") =>
     agent: true,
     actor,
   });
-/** A person's gate run, 10 min estimate. */
 const personRun = (s: GateStore) =>
   s.ask({
     kind: "cpu",
@@ -93,11 +82,9 @@ describe("the rule and its setting (issue 993)", () => {
     const s = t.store.settings();
     expect(overrunBell(e, s, T0 + 19 * MIN)).toBe(false);
     expect(overrunBell(e, s, T0 + 21 * MIN)).toBe(true);
-    // The multiple is the setting's.
     expect(overrunBell(e, { overrunBellMultiple: 3 }, T0 + 21 * MIN)).toBe(
       false,
     );
-    // A waiter is never overrun.
     const w = agentRun(t.store, "agent:other");
     expect(w.grantedAt).toBeUndefined();
     expect(overrunBell(w, s, T0 + 60 * MIN)).toBe(false);
@@ -170,7 +157,6 @@ describe("the bell's row (issue 993)", () => {
       agent: "coder",
     };
     const p = bellPanel({ groups: [], waiting: [w], unread: 0 });
-    // The panel is one of two shapes (items, or sections): it has sections.
     if (!("sections" in p)) throw new Error("the bell has no sections");
     const needs = p.sections.needs as string;
     expect(needs).toContain('data-kind="gate_overrun"');

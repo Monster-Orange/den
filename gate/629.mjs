@@ -1,46 +1,3 @@
-// gate/629.mjs: Den never types into an agent while its screen ends with a
-// dialog for its person (a permission dialog or its trust question).
-//
-// Clause 1 (the note after a restart): the bed's server agent stub (record
-// "server", project den-server; resumed, never started anew) shows Claude
-// Code's permission dialog. ui.restart_wait_seconds is set to 10 for this
-// check (ctx.userYml, put back after). The agent's own den_restart_server
-// restarts Den at once only when the person's server_agent.self_update is
-// auto; the check never changes it (a person's setting). Otherwise the
-// restart waits for the person's Allow, so the clause is not run (skip
-// person), never a FAIL. Restarted so, the next server has a note for it. Past the wait, nothing was
-// typed into its terminal, the bell has the record:den-back-note-held
-// item, and the agent's waiting row is still there. Then the stub itself
-// clears its dialog (its screen back at its prompt; Den never answers
-// it): the note is typed and the bell item goes. A restart held for an
-// Allow fails the clause; the check never presses one.
-//
-// Clause 4: a message from the page (POST .../agents/<id>/say) to a stub
-// showing the dialog answers 409 dialog_open and types nothing. The page's
-// say is refused to the fixture person (issue 810, 403 fixture_scope), and
-// the test operator's say reaches only an agent Den marked testBed when it
-// started it on the test-person path (issues 943, 956; a plain 403).
-//   403 fixture_scope                not run: the operator path is off here
-//   plain 403, stub not marked       not run: not started with --test-person
-//   plain 403, mark unreadable       not run, and the detail says so
-//   plain 403, stub marked testBed   FAIL: issue 956 or the mark is broken
-// (skip needs-fixture-say for each not run; the detail names the code.)
-//
-// Clauses 2 (a Hub comment) and 3 (the tools note): the bed has no Hub and
-// can't change a tool list (needs-hub, needs-tool-list-change). With a Hub, clause 2's stub
-// answers its dialog as a real agent does: its screen clears, then its
-// PostToolUse hook (the waiting mark Den holds the comment on clears only
-// on a hook). Its name is new each run, so a comment an earlier run left
-// held can't reach it.
-//
-// Clauses 2 and 4 first wait (DIALOG_MS) for the stub's waiting mark in
-// the bell. A stub mid-turn draws no dialog: then the clause is not run
-// (skip needs-dialog, "the dialog never came up"), nothing is posted, and
-// it is never a FAIL.
-// Hub's delivery list doesn't show a delivery's answer yet: `ack` reads null
-// whatever Hub stored. A delivery that has left Hub's unanswered list
-// (`acked: true`) was answered; Den's side (row, reason, doctor) says how.
-// When Hub shows the answer, the answer itself is checked.
 const hubBlind = (d) => d != null && d.ack == null && d.acked === true;
 
 export const issue = 629;
@@ -54,19 +11,15 @@ export const timeoutMs = 420000;
 
 const SERVER = "server";
 const SAY = "gate-629-say";
-// Clause 2's stub: in the bed's workspace linked to Hub's e2e project.
-// A prefix: each run adds its own suffix (setup).
 const HUB = "gate-629-hub";
 const HUB_WS = "proj-gate";
 const HUB_QUIET_MS = 20000;
-// How long a stub's dialog has to show in the bell before a clause.
 const DIALOG_MS = 10000;
 const NO_DIALOG = `the dialog never came up: no waiting mark in the bell within ${DIALOG_MS} ms (the stub mid-turn?)`;
 const HELD = "record:den-back-note-held";
 const WAIT_S = 10;
 const MARGIN_MS = 20000;
 const PROBE = "gate 629 probe: a message from the page";
-// The stub answers its own dialog: the screen clears back to its prompt.
 const PROMPT = "\\u001b[2J\\u001b[H> ";
 
 const parse = (b) => {
@@ -86,10 +39,8 @@ const answering = async (ctx) => {
   }
 };
 
-/** The bell: the held-note item, and the agent's waiting row. */
 async function bellOf(ctx, id) {
   const n = await ctx.api("/api/notifications").catch(() => ({}));
-  // A "service" item (the held note) is listed under updates, not groups.
   const subjects = [
     ...(n?.groups ?? []),
     ...(n?.updates?.groups ?? []),
@@ -104,7 +55,6 @@ async function bellOf(ctx, id) {
   };
 }
 
-/** What was typed into the stub's terminal since `since`: text, or null. */
 async function typedOf(a, since) {
   try {
     const rows = await a.typed({ since });
@@ -117,13 +67,11 @@ async function typedOf(a, since) {
 
 const recordOf = (ctx, id) => parse(ctx.readBed(`state:agents/${id}.json`));
 
-/** Raise the stub's dialog and wait for its waiting mark: ms, or null. */
 async function raise(ctx, a, id) {
   a.permissionRequest("Bash", { command: "npm test" });
   return ctx.until(async () => (await bellOf(ctx, id)).waitingRow, DIALOG_MS);
 }
 
-/** This run's Hub stub name: new each run. */
 const hubName = () =>
   `${HUB}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 const server = (ctx) => ctx.agent(SERVER, { workspace: "den-server" });
@@ -132,13 +80,11 @@ export async function setup(ctx) {
   const s = {};
   const set = await ctx.api("/api/settings").catch(() => null);
   s.selfUpdateWas = set?.server_agent_self_update ?? null;
-  // The bed's server agent: put back as found (running, or not) in teardown.
   try {
     s.serverWasRunning = server(ctx).state() === "running";
   } catch {
     s.serverWasRunning = null;
   }
-  // A short restart wait for this check; put back byte for byte after.
   s.yml = ctx.userYml({ ui: { restart_wait_seconds: WAIT_S } });
   const b = ctx.agent(SAY);
   s.sayStart = b.start("tester")?.code ?? null;
@@ -156,15 +102,12 @@ export async function setup(ctx) {
 async function restartNote(ctx) {
   const a = server(ctx);
   const r = {};
-  // The person's setting, read only. Not auto: the restart would wait for
-  // the person's Allow, which a check never presses.
   const set = await ctx.api("/api/settings").catch(() => null);
   r.selfUpdate = set?.server_agent_self_update ?? null;
   if (r.selfUpdate !== "auto") {
     r.needsAllow = true;
     return r;
   }
-  // The bed's server agent: resumed, never started anew.
   r.runningMs = await a.running(30000);
   r.runtime = recordOf(ctx, SERVER)?.runtime ?? null;
   if (r.runningMs === null || r.runningMs === undefined) return r;
@@ -184,7 +127,6 @@ async function restartNote(ctx) {
   } catch (e) {
     r.mcpThrew = String(e?.message ?? e).slice(0, 200);
   }
-  // Down, then back on a new process.
   r.backMs = await ctx.until(async () => {
     const i = await ctx.api("/api/server-info").catch(() => null);
     return !!i?.startedAt && i.startedAt !== r.startedBefore;
@@ -198,19 +140,15 @@ async function restartNote(ctx) {
   const upAt = Date.now();
   const info = await ctx.api("/api/server-info").catch(() => null);
   r.waitS = Number(info?.restartWaitSeconds) || WAIT_S;
-  // The bell says the note waits, once the wait has run out.
   r.heldMs = await ctx.until(
     async () => (await bellOf(ctx, SERVER)).held,
     r.waitS * 1000 + 30000,
   );
-  // Past the wait by a margin: still nothing typed.
   const left = r.waitS * 1000 + MARGIN_MS - (Date.now() - upAt);
   if (left > 0) await ctx.sleep(left);
   r.waitedMs = Date.now() - upAt;
   r.typedWhileOpen = await typedOf(a, since);
   r.bellWhileOpen = await bellOf(ctx, SERVER);
-  // The stub answers its own dialog: its screen goes back to its prompt
-  // (a print, never typed input; Den never answers it).
   const answered = Date.now();
   a.print(PROMPT);
   r.toldMs = await ctx.until(
@@ -222,7 +160,6 @@ async function restartNote(ctx) {
     async () => !(await bellOf(ctx, SERVER)).held,
     30000,
   );
-  // Its audit row is written once the note is typed: look until it lands.
   const told = /"verb":"server-back","detail":"[^"]*agent:server told/;
   r.auditTold =
     (await ctx.until(
@@ -264,13 +201,11 @@ async function sayRefused(ctx, s) {
   r.typed = await typedOf(b, since);
   const audit = ctx.readBed("state:audit.jsonl") ?? "";
   r.auditSent = audit.includes(`send ${SAY} a message`);
-  // The stub's mark: true, false, or null when its record can't be read.
   const rec2 = recordOf(ctx, SAY);
   r.testBed = rec2 ? rec2.testBed === true : null;
   return r;
 }
 
-/** Clause 2: a Hub comment for an agent showing a dialog waits for it. */
 async function hubHeld(ctx, s) {
   if (!ctx.hub) return { skip: true };
   const h = ctx.agent(s.hub, { workspace: HUB_WS });
@@ -300,14 +235,9 @@ async function hubHeld(ctx, s) {
     r.postThrew = String(e?.message ?? e).slice(0, 200);
     return r;
   }
-  // Well past Den's 2 s pump: nothing typed while the dialog is open.
   await ctx.sleep(HUB_QUIET_MS);
   r.typedWhileOpen = await typedOf(h, since);
   r.stateWhileOpen = (await ctx.hub.delivery?.(r.id).catch(() => null)) ?? null;
-  // The stub answers its dialog as a real agent does: its screen goes
-  // back to its prompt, then the allowed tool runs and its PostToolUse
-  // hook says it went on ("resumed"). Den's waiting mark is set by a hook
-  // and clears only on one, never on the screen.
   const answered = Date.now();
   h.print(PROMPT);
   await h.hook("PostToolUse", { tool_name: "Bash" });
@@ -317,7 +247,6 @@ async function hubHeld(ctx, s) {
   );
   const after = (await typedOf(h, answered)) ?? "";
   r.typedTimes = after.split(token).length - 1;
-  // Den acks once it has typed it: Hub then says delivered (when it can say).
   if (r.stateWhileOpen)
     await ctx.until(async () => {
       const d = await ctx.hub.delivery(r.id).catch(() => null);
@@ -345,23 +274,20 @@ export async function teardown(ctx, s) {
   try {
     await s?.yml?.close?.();
   } catch {
-    /* none */
+    /* empty */
   }
   try {
-    // The bed's server agent: its screen goes back to its prompt, and it is
-    // left as found. Stopped before the check, stopped again after (a running
-    // one would hold one of the bed's agent slots for the next modules).
     server(ctx).print(PROMPT);
     if (s?.serverWasRunning === false) server(ctx).stop();
   } catch {
-    /* none */
+    /* empty */
   }
   try {
     if (ctx.agent(SAY).state()) ctx.agent(SAY).remove();
     if (ctx.hub && s?.hub && ctx.agent(s.hub, { workspace: HUB_WS }).state())
       ctx.agent(s.hub, { workspace: HUB_WS }).remove();
   } catch {
-    /* none */
+    /* empty */
   }
 }
 
@@ -386,8 +312,6 @@ function hubRow(h) {
     h.typedWhileOpen === "" &&
     h.toldMs != null &&
     h.typedTimes === 1 &&
-    // Hub's own view, when the hook can read it: held, then delivered.
-    // A delivery Hub can't show the answer of (see hubBlind) counts on Den's side.
     (h.stateWhileOpen == null ||
       h.stateWhileOpen.state === "held" ||
       hubBlind(h.stateWhileOpen)) &&

@@ -1,25 +1,12 @@
-/**
- * den-ui base: no pop-up or form control falls back to the browser's
- * default font (issue 651).
- *
- * A modal dialog sits in the top layer but inherits from <body>, and a
- * page may set its font on a wrapper rather than on <body>; a dialog that
- * didn't set its own font then drew in the browser's serif. So the kit's
- * base gives every `dialog` the kit's sans font and the text colour of
- * its parent, and `button`, `input`, `select` and `textarea` inherit the
- * font. Both products load base.css, so Hub gets it too.
- */
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
 
 const BASE = path.join(__dirname, "../../../packages/den-ui/src/base.css");
 const TOKENS = path.join(__dirname, "../../../packages/den-ui/src/tokens.css");
-/** The kit's font: the theme's --sans, else the kit's own stack. */
 const KIT_SANS =
   'var(--sans, -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif)';
 
-/** Each rule's selectors (split on commas) and its declarations. */
 function rules(css: string): { sel: string[]; decl: Record<string, string> }[] {
   const out: { sel: string[]; decl: Record<string, string> }[] = [];
   const flat = css.replace(/\/\*[\s\S]*?\*\//g, "");
@@ -38,7 +25,6 @@ function rules(css: string): { sel: string[]; decl: Record<string, string> }[] {
   return out;
 }
 
-/** The declarations that apply to a bare `el` (inside :where()). */
 function declsFor(el: string): Record<string, string> {
   const css = fs.readFileSync(BASE, "utf-8");
   const hit: Record<string, string> = {};
@@ -68,9 +54,6 @@ describe("den-ui base: pop-ups and form controls use the kit's font (issue 651)"
     expect(d["color"]).toBe("inherit");
   });
 
-  // Issue 793: <body> too (a pop-up a script puts in <body> on a page whose
-  // font is on a wrapper), and both name the kit's stack after var(--sans),
-  // so a theme or page with no --sans still never draws in serif.
   it("body: the kit's sans font, with the kit's stack when --sans is missing", () => {
     expect(declsFor("body")["font-family"]).toBe(KIT_SANS);
     const tokens = /--sans\s*:\s*([^;]+);/.exec(

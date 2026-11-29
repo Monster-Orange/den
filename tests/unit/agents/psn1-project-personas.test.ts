@@ -1,17 +1,3 @@
-/**
- * PSN-1 and PSN-3 (0.4.48, den#135).
- *
- * PSN-1: a project's personas live in its repos, `.den/personas/*.md`, read
- * from what each repo has checked out (main, a branch, or a worktree the
- * repo points at). Per id: local > project > distribution > built-in; with
- * two repos naming one id, the first repo's. Only that project sees them.
- *
- * PSN-3: an agent's record keeps the persona id, origin and content hash
- * it started with (for the newer-version prompt, PSN-4).
- *
- * A real host on a temp socket, a scripted PTY (nothing runs). Invented
- * names only.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import { createHash } from "crypto";
 import * as fs from "fs";
@@ -28,7 +14,6 @@ afterEach(cleanupRigs);
 
 const agents = (r: Rig, ...args: string[]) => cmdAgents(args, r.deps);
 
-/** north has notes (first) and shop; south has none. */
 async function repoRig(): Promise<Rig> {
   let wsDir: (ws: string) => string = () => "";
   const r = await rig({

@@ -1,7 +1,3 @@
-/**
- * issue 206: the person's time zone pick (user.yml time_zone) and the
- * page's first paint in it (<html data-den-tz>).
- */
 import { describe, expect, it } from "@jest/globals";
 import {
   isTimeZone,

@@ -68,8 +68,6 @@ export const GEMINI_RULES: RuleSet = {
       visible_working: true,
       contains: ["esc to cancel"],
     },
-    // Added by Den: the input box is up and nothing runs. Below herdr's
-    // working (100) and blocked (300) rules, so either wins over it.
     {
       id: "den_prompt_box_idle",
       state: "idle",

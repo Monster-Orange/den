@@ -1,13 +1,3 @@
-/**
- * Issue 235: the log routes (/api/service/taillog, /api/logs/search, what
- * the MCP tools logs_tail and logs_search read) find a service in any
- * project, not only the focused one. Against the real server in a
- * throwaway distribution (helpers/error-frame-server.ts). Three projects:
- * alpha (focused), beta holding repo r, and repo dup in beta and gamma.
- * Nothing real runs: the manifests' log commands are printf then sleep
- * (the route shows a command's lines once it has lived 3 s), and docker is
- * a shim that knows one invented container.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as http from "http";
@@ -37,7 +27,6 @@ function write(file: string, content: string): void {
   fs.writeFileSync(file, content);
 }
 
-/** A manifest whose `svc` logs print `said`, then wait. */
 function manifest(said: string, extra: Record<string, unknown> = {}): string {
   return JSON.stringify({
     services: {
@@ -93,7 +82,6 @@ beforeAll(async () => {
       },
     }),
   );
-  // r/svc's daemon log: what a search of a host-run service reads.
   write(
     path.join(s.tmp, "den-home", "logs", "r", "svc.log"),
     "boot\nneedle in svc\n",
@@ -105,10 +93,6 @@ afterAll(async () => {
   removeFrameTmp(s);
 });
 
-/**
- * Read a taillog stream until `want` shows, the fallback marker shows, or
- * a few seconds pass. The status, and every line seen.
- */
 function tail(
   query: Record<string, string>,
   want: RegExp,
@@ -119,7 +103,6 @@ function tail(
       `${s!.base}/api/service/taillog?${new URLSearchParams(query)}`,
       {
         agent: false,
-        // 0.4.71: a log route runs a command: the CLI's token.
         headers: denAuth(path.join(s!.tmp, "den-home")),
       },
       (res) => {
@@ -145,7 +128,7 @@ function tail(
               const e = JSON.parse(chunk) as { text?: string };
               if (typeof e.text === "string") lines.push(e.text);
             } catch {
-              /* not an event */
+              /* empty */
             }
           }
           if (lines.some((l) => want.test(l) || /log unavailable/.test(l)))

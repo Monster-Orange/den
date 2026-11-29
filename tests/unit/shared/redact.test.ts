@@ -1,8 +1,3 @@
-/**
- * Secret redaction (src/shared/redact.ts): the literal-value helpers the
- * journeys and security pillars use, and the secret-SHAPED patterns the MCP
- * server applies to every log line it returns. One case per pattern.
- */
 import { describe, expect, it } from "@jest/globals";
 import {
   REDACTED,
@@ -61,7 +56,6 @@ describe("redactSecrets (secret-shaped values)", () => {
     expect(redactSecrets("GET https://user:pa55@api.example.com/x")).toBe(
       `GET https://user:${REDACTED}@api.example.com/x`,
     );
-    // A URL with no credentials is untouched.
     expect(redactSecrets("https://api.example.com/x?y=1")).toBe(
       "https://api.example.com/x?y=1",
     );
@@ -81,7 +75,6 @@ describe("redactSecrets (secret-shaped values)", () => {
     expect(redactSecrets("?access_token=abc&x=1")).toBe(
       `?access_token=${REDACTED}&x=1`,
     );
-    // Ordinary key=value pairs survive.
     expect(redactSecrets("status=200 user=sam")).toBe("status=200 user=sam");
   });
 

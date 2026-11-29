@@ -1,10 +1,3 @@
-/**
- * Issue 1127: the org-name matcher ships in the package
- * (src/shared/org-names.js), so Den's own tooling can check what it files.
- * The list it matches never does: it lives in a secret or a file outside
- * the repo. The packed file list holds no list file, and no packed file
- * holds the configured list's lines (when one is configured here).
- */
 import { describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
 import * as fs from "fs";
@@ -24,11 +17,6 @@ function packedFiles(): string[] {
   return pack.files.map((f) => f.path);
 }
 
-/**
- * npm 10 (Node 22's) runs the prepare script on `pack --dry-run` even with
- * --ignore-scripts, and husky prints into stdout before the JSON. So the
- * JSON starts at the first line that opens an array.
- */
 function packJson(out: string): { files: { path: string }[] }[] {
   const at = out.search(/^\[/m);
   if (at < 0) throw new Error(`npm pack printed no JSON: ${out.slice(0, 300)}`);
@@ -63,8 +51,6 @@ describe("issue 1127: the package holds the matcher, never the list", () => {
   });
 
   it("no packed file holds a configured pattern's source line", () => {
-    // The list as configured here: the variable, the file it names, or the
-    // per-user file. None configured (most CI jobs): nothing to look for.
     const listFile =
       process.env.DEN_ORG_NAMES_FILE ||
       (fs.existsSync(userNamesFile()) ? userNamesFile() : "");
@@ -79,12 +65,9 @@ describe("issue 1127: the package holds the matcher, never the list", () => {
         continue;
       }
       if (text.includes("\0")) continue;
-      // A pattern's source as the list writes it, on a line of its own:
-      // the shape a copied list would have.
       const lines = new Set(text.split("\n").map((l) => l.trim()));
       if (sources.some((s) => lines.has(s))) where.push(f);
     }
-    // Name the files only, never the pattern.
     expect([listFile ? "list configured" : "list from env", where]).toEqual([
       listFile ? "list configured" : "list from env",
       [],

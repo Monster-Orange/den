@@ -1,17 +1,6 @@
-/*
- * The Start dialog's persona picker, the persona editor and Settings ›
- * Personas (persona-ui.js). Sizes are the Den Shell prototype's
- * (den-merge-notes/shell-proto/den-shell.html: .dlg.wide, .plist, .pr,
- * .pfbar, .pgh, .pmode, .pv, .pdet), its colors mapped onto the theme's
- * tokens (--r-btn is --radius-button). tests/unit/server/
- * start-dialog.browser.test.ts measures them.
- */
 
-/* The editor's frame where agents.html's dialog styles aren't loaded. */
 dialog.pe-dlg {
   box-sizing: border-box;
-  /* The prototype's base (.app: 14px/1.45): labels, rows and chips take
-     their line height from it. */
   font: 14px/1.45 var(--sans);
   width: min(638px, calc(100vw - 32px));
   max-width: none;
@@ -52,7 +41,6 @@ dialog.pe-dlg::backdrop {
   color: var(--bad);
   overflow-wrap: anywhere;
 }
-/* Hidden wins over a field's grid. */
 .pe-dlg [hidden] {
   display: none !important;
 }
@@ -61,7 +49,6 @@ dialog.pe-dlg::backdrop {
   gap: 8px;
   align-items: center;
   flex-wrap: wrap;
-  /* AG-10.0: the footer stays in sight while the dialog scrolls. */
   position: sticky;
   bottom: -14px;
   margin-bottom: -14px;
@@ -72,7 +59,6 @@ dialog.pe-dlg::backdrop {
   margin-right: auto;
 }
 
-/* A field: the 11px mono caps label over its control (.dlg .fld). */
 .pe-dlg .fld {
   display: grid;
   gap: 6px;
@@ -103,8 +89,6 @@ dialog.pe-dlg::backdrop {
 .pe-dlg input[type="text"],
 .pe-dlg input[type="search"] {
   box-sizing: border-box;
-  /* The prototype's controls keep the browser's own line box: 31px for a
-     select, 30 for a text field (padding 6, a 1px border). */
   height: 31px;
   width: 100%;
   min-width: 0;
@@ -181,7 +165,6 @@ dialog.pe-dlg::backdrop {
 .helpl.warn {
   color: var(--warn);
 }
-/* AG-17.1c, AG-18: what a persona changes, under the list. */
 .den-keep {
   margin: 8px 0 0;
   padding-left: 18px;
@@ -220,7 +203,6 @@ dialog.pe-dlg::backdrop {
   cursor: default;
 }
 
-/* The filter bar (AG-10.4). */
 .pfbar {
   display: grid;
   gap: 6px;
@@ -272,7 +254,6 @@ dialog.pe-dlg::backdrop {
   margin-left: 4px;
 }
 
-/* The list: radios grouped by category (.plist, .pr, .pgh). */
 .plist {
   display: grid;
   gap: 4px;
@@ -326,7 +307,6 @@ dialog.pe-dlg::backdrop {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* Bring in: the title is cut, never its badge ("Agent reviewer"). */
 .pr .pn.pnc {
   display: flex;
   align-items: center;
@@ -345,8 +325,6 @@ dialog.pe-dlg::backdrop {
   color: var(--faint);
   font-weight: 400;
 }
-/* On the chosen row's tint, faint text falls under 4.5:1 (light): the
-   role and a plain tag read in muted there. */
 .pr[aria-checked="true"] .pn .role,
 .pr[aria-checked="true"]
   .tagx:not(.warn, .src-local, .src-distribution, .src-project, .src-hub) {
@@ -371,7 +349,6 @@ dialog.pe-dlg::backdrop {
   color: var(--muted);
   font-size: 12.5px;
 }
-/* A tag (agents.html's, for the pages that don't have it: Settings). */
 .tagx {
   font: 10px var(--mono);
   color: var(--faint);
@@ -406,7 +383,6 @@ dialog.pe-dlg::backdrop {
   );
 }
 
-/* Details (AG-10.6) and "What's a persona?". */
 .pdet {
   border: 1px solid var(--border);
   border-radius: var(--radius-button);
@@ -442,7 +418,6 @@ dialog.pe-dlg::backdrop {
   font-family: var(--mono);
 }
 
-/* The permission block (AG-13). */
 .seg.pmode {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -519,7 +494,6 @@ dialog.pe-dlg::backdrop {
   color: var(--faint);
 }
 
-/* Settings › Personas. */
 .pe-set {
   display: grid;
   gap: 8px;
@@ -570,8 +544,6 @@ dialog.pe-dlg::backdrop {
   }
 }
 
-/* AG-17.1, Bring in: a conversation that can't be picked (open elsewhere,
-   or an agent already continues it). */
 .pr[aria-disabled="true"] {
   opacity: 0.6;
   cursor: default;
@@ -580,15 +552,11 @@ dialog.pe-dlg::backdrop {
   background: none;
 }
 
-/* ON-3's approval dialog (shell.js, every page): the Start dialog's frame,
-   the request in the body text's size and weight, and Review's lines in
-   the mono box the persona Details use. */
 .den-ap-dlg .den-ap-what {
   color: var(--text);
   font: 600 14.5px/1.45 var(--sans);
   overflow-wrap: anywhere;
 }
-/* Issue 199: the agents that keep their own mode, and the choice. */
 .den-ap-dlg .den-ap-own-list {
   margin: 4px 0 8px;
   padding-left: 20px;

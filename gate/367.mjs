@@ -1,7 +1,4 @@
 /* eslint-env browser */
-// Live check for #367: the push timeout and time-to-live are Settings › Notifications rows with permissive
-// defaults, and doctor names the contact push services get (warning when there is no https address).
-// Read only.
 import { doctorChecks } from "./lib/read-json.mjs";
 export const issue = 367;
 export const clauses = [
@@ -17,7 +14,6 @@ const ROWS = {
   "notifications.push_ttl": [0, 2419200],
 };
 
-// Read only (issue 845): reads doctor's push line and Settings › Notifications' rows.
 export const readOnly = true;
 
 export async function setup(ctx) {

@@ -1,16 +1,3 @@
-/**
- * D32: an agent's helpers (Claude Code's Agent and Workflow subagents),
- * read from Claude Code's own files, read-only.
- *
- * The fixture (tests/fixtures/claude-helpers/real-shape) is a real
- * helper's meta and transcript, scrubbed: every key, type, entry and
- * block type, stop reason and built-in tool name is as Claude Code wrote
- * it; every other string is a placeholder. Each case copies it into a
- * temp projects dir and changes only what the case is about. The parent's
- * notifications and the workflow file follow the shapes Claude Code
- * writes (<task-notification> in a user turn; wf_*.json with
- * workflowProgress). Invented names only.
- */
 import { afterAll, beforeEach, describe, expect, it } from "@jest/globals";
 import * as crypto from "crypto";
 import * as fs from "fs";
@@ -33,7 +20,6 @@ const realLines = fs
   .readFileSync(path.join(FIX, `agent-${REAL_ID}.jsonl`), "utf-8")
   .split("\n")
   .filter(Boolean);
-/** The fixture's own clock: its first and last timestamps. */
 const T0 = Date.parse("2026-01-05T09:00:00.000Z");
 const T_LAST = Math.max(
   ...realLines.map((l) => Date.parse(JSON.parse(l).timestamp ?? "") || 0),
@@ -55,7 +41,6 @@ beforeEach(() => {
   fs.mkdirSync(sub, { recursive: true });
 });
 
-/** A helper from the real shape: its meta changed by `meta`, its lines by `lines`. */
 function helper(
   id: string,
   meta: Record<string, unknown> | null | string,
@@ -73,12 +58,9 @@ function helper(
     lines(realLines.map((l) => l.split(REAL_ID).join(id))).join("\n") + "\n",
   );
 }
-/** The fixture without its finished answer: it is mid-turn. */
 const midTurn = (l: string[]) => l.slice(0, -2);
-/** The real meta less key `k` (JSON drops an undefined value). */
 const without = (k: string): Record<string, unknown> => ({ [k]: undefined });
 
-/** What the parent's transcript gets: a task notification, as Claude Code writes it. */
 function notify(toolUseId: string, status: string): void {
   const content = `<task-notification>\n<task-id>t-${toolUseId}</task-id>\n<tool-use-id>${toolUseId}</tool-use-id>\n<output-file>/work/out.txt</output-file>\n<status>${status}</status>\n<summary>Agent finished</summary>\n</task-notification>`;
   fs.appendFileSync(
@@ -93,7 +75,6 @@ function notify(toolUseId: string, status: string): void {
     }) + "\n",
   );
 }
-/** A foreground helper's answer: the tool result for its Agent call. */
 function toolResult(toolUseId: string, isError: boolean): void {
   fs.appendFileSync(
     transcript,
@@ -127,7 +108,6 @@ describe("the real shape", () => {
       id: REAL_ID,
       description: "Write the north report",
       type: "general-purpose",
-      // The model it ran on (its transcript's), not the alias it was asked for.
       model: "claude-sonnet-5-5",
       branch: `worktree-agent-${REAL_ID}`,
       worktree: `/work/north/.claude/worktrees/agent-${REAL_ID}`,
@@ -242,7 +222,6 @@ describe("status, strongest evidence first", () => {
       status: "done",
       statusFrom: "its last answer",
     });
-    // An answer that just ended may be followed by more (under 30 s).
     expect(one("quiet", { now: T_LAST + 10_000 })).toMatchObject({
       status: "running",
       statusFrom: "recent activity",
@@ -253,7 +232,6 @@ describe("status, strongest evidence first", () => {
     });
     const later = T_LAST + 11 * 60_000;
     expect(one("busy", { now: later })).toMatchObject({ status: "idle" });
-    // agents.helpers.active_minutes is a setting.
     expect(
       one("busy", { now: later, settings: { activeMinutes: 30 } }).status,
     ).toBe("running");
@@ -267,8 +245,6 @@ describe("status, strongest evidence first", () => {
     });
   });
 
-  // the dev.2 gate: a 4-hour-old helper of an earlier session showed as
-  // "idle · 4h 35m" under the running agent; the CLI said stopped.
   it("a helper quiet since before the agent's running session started is that earlier session's: stopped", () => {
     helper("old", without("finished"), midTurn);
     const later = T_LAST + 4 * 60 * 60_000;
@@ -281,7 +257,6 @@ describe("status, strongest evidence first", () => {
       status: "stopped",
       statusFrom: "an earlier session's (the agent restarted since)",
     });
-    // Active since the session started: still this session's.
     expect(
       one("old", { now: T_LAST + 1_000, agentLive: true, liveSince: T0 })
         .status,
@@ -346,12 +321,10 @@ describe("workflows", () => {
       "workflows",
       "wf_0a1b2c3d-4e5.json",
     );
-    // A whole-ms stamp, now: utimes keeps no sub-ms part.
     const tick = new Date();
     workflow([{ agentId: "w9", state: "done" }]);
     fs.utimesSync(file, tick, tick);
     expect(one("w9").status).toBe("done");
-    // The run marks it failed in the same tick of a coarse file clock.
     workflow([{ agentId: "w9", state: "error" }]);
     fs.utimesSync(file, tick, tick);
     expect(one("w9").status).toBe("failed");
@@ -413,17 +386,13 @@ describe("format drift", () => {
     const odd = one("odd");
     expect(odd.description).toBeUndefined();
     expect(odd.depth).toBe(1);
-    // A forced subagent model (den#3): the meta's pickedEffortModel says
-    // the agent's own model, the transcript what it ran on.
     expect(odd.model).toBe("claude-sonnet-5-5");
-    // No answer yet: the model its agent's call asked for, not the meta's pick.
     helper("fresh", { pickedEffortModel: "claude-opus-5-5" }, (l) =>
       l.filter(
         (x) => (JSON.parse(x) as { type?: string }).type !== "assistant",
       ),
     );
     expect(one("fresh").model).toBe("sonnet");
-    // Claude Code's own stand-in turns (an API error) name no model.
     helper(
       "synth",
       { model: undefined, pickedEffortModel: "claude-opus-5-5" },
@@ -440,7 +409,6 @@ describe("format drift", () => {
   });
 
   it("a big transcript: the model from its first answer, though neither 64 KB end holds one; never the meta's pick", () => {
-    // As a helper reading many files: big tool results at both ends.
     const big = (ts: string) =>
       JSON.stringify({
         type: "user",
@@ -554,7 +522,6 @@ describe("a helper's transcript", () => {
         description: "List files",
       }),
     ).toBe("List files");
-    // A search: what it looks for first (the gate saw "manifests", its path).
     expect(
       summarizeToolInput("Grep", { pattern: "TODO", path: "manifests" }),
     ).toBe("TODO in manifests");

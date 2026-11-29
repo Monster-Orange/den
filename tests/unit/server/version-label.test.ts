@@ -1,9 +1,4 @@
-/**
- * The header's version pill names the running build, prerelease suffix and
- * all: a 0.3.0-dev.5 build says "v0.3.0-dev.5", not the changelog's "0.3.0".
- */
 import { describe, expect, it } from "@jest/globals";
-// Issue 95: the version chip is the UI kit's (den-ui version.js).
 import { versionLabel } from "../../../packages/den-ui/src/version.js";
 
 describe("versionLabel", () => {

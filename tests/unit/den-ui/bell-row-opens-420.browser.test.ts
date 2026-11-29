@@ -1,13 +1,3 @@
-/**
- * Issue 420: the kit's bell row (bellRowHtml) opened only from its text
- * link; a click on its time, its dot or the space around did nothing. Den's
- * own bell opens on a click anywhere on the row (den#93). Now the kit's
- * hydrateBell does the same, except on the row's own controls (a button
- * stays a button).
- *
- * The kit's own hydrateBell, from its source, on a page of its own, in
- * Chromium and WebKit, at 1280 and 390 (touch).
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -120,7 +110,6 @@ const reads = (p: Page) =>
 const presses = (p: Page) =>
   p.evaluate(() => (window as unknown as { presses: string[] }).presses);
 
-/** A click (or a tap, on touch) at a point of the element, not its middle. */
 async function hit(
   p: Page,
   sel: string,
@@ -157,7 +146,6 @@ for (const engine of ENGINES)
         if (skip()) return;
         const p = await page(engine, phone);
         await p.click("#bell");
-        // The row's own padding: neither its link nor its time.
         await hit(p, '.den-bell-row[data-id="n1"]', phone, "left");
         expect(await opens(p)).toEqual(["#open-n1"]);
         await p.context().close();
@@ -216,7 +204,6 @@ for (const engine of ENGINES)
         await p.click("#bell");
         const cur = (sel: string) =>
           p.$eval(sel, (el) => getComputedStyle(el).cursor);
-        // As Den's bell (issue 187): every part of the row, not only its link.
         for (const part of ["", " a", " time"])
           expect(await cur(`.den-bell-row[data-id="n1"]${part}`)).toBe(
             "pointer",

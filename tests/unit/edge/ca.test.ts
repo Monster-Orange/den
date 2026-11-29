@@ -123,7 +123,6 @@ describe("syncIncluded", () => {
       "tls.yml",
     ]);
 
-    // Dropping include entirely removes the copies, still never the stacks'.
     syncIncluded({ ...base, stateDir: state, include: null });
     expect(names(dynOf(state))).toEqual([
       "edge.yml",

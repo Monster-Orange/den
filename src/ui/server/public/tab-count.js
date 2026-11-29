@@ -77,7 +77,7 @@ export function tabCount(win = window) {
         drawn = c.toDataURL("image/png");
         l.setAttribute("href", drawn);
       } catch {
-        /* the title still has the count */
+        /* empty */
       }
     };
     img.src = base;
@@ -104,7 +104,7 @@ export function tabCount(win = window) {
         attributeFilter: ["href"],
       });
   } catch {
-    /* no observer: the next count paints again */
+    /* empty */
   }
 
   return {
