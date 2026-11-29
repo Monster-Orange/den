@@ -1,25 +1,4 @@
 #!/usr/bin/env node
-/**
- * Issue 998: split a test run into shards by measured time, so every shard
- * finishes under a limit. A shard's load is its files' seconds divided by
- * its jest workers, or its slowest file if that is longer (one file runs in
- * one worker). Files go longest-first to the least-loaded shard; the plan
- * takes the fewest shards, at least the minimum, whose loads all fit. A file
- * slower than the limit can't fit anywhere: it runs in a shard of its own
- * and is named. A file with no recorded time counts as the median.
- *
- * The times are tests/shard-times.json ({ files: { "<path>": seconds } }),
- * refreshed from the per-shard artifacts CI uploads (--merge).
- *
- *   node scripts/shard-plan.cjs --files affected.txt --count     → N
- *   node scripts/shard-plan.cjs --files affected.txt --shard 3   → shard 3's files
- *   node scripts/shard-plan.cjs --files affected.txt --summary   → the plan
- *   node scripts/shard-plan.cjs --merge out.json a.json b.json   → times from jest --json
- *
- * Options: --times <file> (tests/shard-times.json), --limit-min (9, or
- * DEN_SHARD_LIMIT_MIN), --workers (2, or DEN_TEST_WORKERS), --min (6), --max (24).
- * The same input always gives the same plan: each shard job plans alone.
- */
 "use strict";
 const fs = require("fs");
 const path = require("path");
@@ -51,7 +30,6 @@ function pack(files, timeOf, n, workers) {
   }));
 }
 
-/** The plan for `files`: { count, shards, loads, oversized, timeOf }. */
 function plan({
   files,
   times,
@@ -65,7 +43,6 @@ function plan({
   const med = median(known);
   const timeOf = (f) => (typeof times[f] === "number" ? times[f] : med);
   const uniq = [...new Set(files)];
-  // Longest first; equal times by name, so the input's order never matters.
   const sorted = uniq.sort(
     (a, b) => timeOf(b) - timeOf(a) || (a < b ? -1 : a > b ? 1 : 0),
   );
@@ -91,7 +68,6 @@ function plan({
   };
 }
 
-/** Per-file seconds from jest --json result files (the slowest seen wins). */
 function mergeTimes(results, root) {
   const out = {};
   for (const r of results)
@@ -131,8 +107,6 @@ function main(argv) {
     fs.writeFileSync(out, JSON.stringify({ files: sorted }, null, 2) + "\n");
     return;
   }
-  // Issue 843: the jest files CI's `fast` job ran (scripts/fast-checks.json)
-  // are left out; the shards wait for `fast`, so each check runs once.
   const fastList = path.join(root, "scripts", "fast-checks.json");
   const ranFirst = new Set(
     fs.existsSync(fastList)

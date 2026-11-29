@@ -1,19 +1,3 @@
-/**
- * Per-engineer admin 1Password setup — for environments with no shared admin.
- *
- * Environments where the org config declares a shared admin account
- * (`test_accounts.roles.admin`, optionally limited by its `environments`)
- * need no setup.
- *
- * Elsewhere you need a personal account with admin access. This script lets
- * you point the test pillars at your own 1Password item for those envs.
- *
- * Saves config/local/admin-auth[-{env}].json  (gitignored — no password stored)
- *
- * Usage:
- *   make auth-configure env=staging     # your personal staging admin account
- *   make auth-configure env=production  # your personal production admin account
- */
 
 import { execFile, spawnSync } from "child_process";
 import { promisify } from "util";
@@ -30,8 +14,6 @@ import {
   testAccountsVault,
 } from "../src/shared/auth/test-accounts.js";
 
-// op uses the distribution's account (secrets.onepassword.account) or the
-// engineer's own OP_ACCOUNT; Den has none of its own.
 Object.assign(
   process.env,
   secretsStrategy("1password")?.capabilities.env?.(
@@ -42,7 +24,6 @@ Object.assign(
 
 const execFileAsync = promisify(execFile);
 
-// ─── 1Password types ──────────────────────────────────────────────────────────
 
 interface OpVault {
   id: string;
@@ -69,7 +50,6 @@ interface OpItemDetail {
   fields?: OpField[];
 }
 
-// ─── Helpers ─────────────────────────────────────────────────────────────────
 
 async function opJson<T>(args: string[]): Promise<T> {
   const { stdout } = await execFileAsync("op", [...args, "--format=json"]);
@@ -103,9 +83,7 @@ async function pickFromList<T>(
   return selected;
 }
 
-// ─── Defaults ────────────────────────────────────────────────────────────────
 
-/** The org's shared admin item (test_accounts.roles.admin), offered first. */
 function sharedAdminDefault():
   | { vault: string; item: string; field: string }
   | undefined {
@@ -119,7 +97,6 @@ function sharedAdminDefault():
   };
 }
 
-// ─── Main ────────────────────────────────────────────────────────────────────
 
 async function main() {
   const environment = process.env.E2E_ENVIRONMENT;
@@ -156,7 +133,6 @@ async function main() {
 
   console.log();
 
-  // ── Check op is installed ────────────────────────────────────────────────
   try {
     await execFileAsync("op", ["--version"]);
   } catch {
@@ -165,7 +141,6 @@ async function main() {
     process.exit(1);
   }
 
-  // ── Check signed in (auto-sign-in if not) ───────────────────────────────
   try {
     await execFileAsync("op", ["whoami"]);
   } catch {
@@ -175,7 +150,6 @@ async function main() {
       console.error("❌ 1Password sign-in failed.");
       process.exit(1);
     }
-    // Verify it worked
     try {
       await execFileAsync("op", ["whoami"]);
     } catch {
@@ -190,7 +164,6 @@ async function main() {
   });
 
   try {
-    // ── Step 1: Select vault ────────────────────────────────────────────────
     console.log("Fetching vaults...");
     const vaults = await opJson<OpVault[]>(["vault", "list"]);
     if (vaults.length === 0) {
@@ -198,7 +171,6 @@ async function main() {
       process.exit(1);
     }
 
-    // Offer the org's shared admin item (if configured) before the full picker
     const SHARED_ADMIN = sharedAdminDefault();
     if (SHARED_ADMIN) {
       const defaultVault = vaults.find((v) => v.name === SHARED_ADMIN.vault);
@@ -282,7 +254,6 @@ async function main() {
       "Vault number: ",
     );
 
-    // ── Step 2: Select item ─────────────────────────────────────────────────
     console.log();
     console.log(`Fetching items from "${vault.name}"...`);
     const allItems = await opJson<OpItem[]>([
@@ -292,7 +263,6 @@ async function main() {
       vault.id,
     ]);
 
-    // Prefer Login items, but show all if none; sort alphabetically
     const loginItems = allItems.filter((i) => i.category === "LOGIN");
     const items = (loginItems.length > 0 ? loginItems : allItems).sort((a, b) =>
       a.title.localeCompare(b.title),
@@ -306,7 +276,6 @@ async function main() {
     console.log("Select item:");
     const item = await pickFromList(rl, items, (i) => i.title, "Item number: ");
 
-    // ── Step 3: Inspect fields ──────────────────────────────────────────────
     console.log();
     console.log(`Fetching fields for "${item.title}"...`);
     const detail = await opJson<OpItemDetail>([
@@ -319,7 +288,6 @@ async function main() {
 
     const fields = detail.fields ?? [];
 
-    // Detect email from USERNAME / EMAIL fields
     const emailField = fields.find(
       (f) =>
         f.purpose === "USERNAME" ||
@@ -328,7 +296,6 @@ async function main() {
         f.label?.toLowerCase() === "email",
     );
 
-    // Find secret fields for the op:// reference
     const secretFields = fields.filter(
       (f) => f.type === "CONCEALED" || f.purpose === "PASSWORD",
     );
@@ -346,7 +313,6 @@ async function main() {
         "Field number: ",
       );
     } else {
-      // Fallback: show all fields
       console.log();
       console.log("No password field detected. Select the credential field:");
       const allNamed = fields.filter((f) => f.label);
@@ -365,7 +331,6 @@ async function main() {
 
     const opRef = `op://${vault.name}/${item.title}/${passwordField.label}`;
 
-    // ── Step 4: Confirm / enter email ───────────────────────────────────────
     let email: string;
     console.log();
     if (emailField?.value) {
@@ -380,10 +345,6 @@ async function main() {
       process.exit(1);
     }
 
-    // ── Step 5: Save ────────────────────────────────────────────────────────
-    // Store item ID + field label alongside opRef.
-    // headless-login.ts uses the IDs (via `op item get`) which is robust against
-    // special characters in vault/item names that can break `op read op://...`.
     const configDir = path.join(getDistRoot(), "config", "local");
     const configFile = path.join(configDir, configFilename);
     fs.mkdirSync(configDir, { recursive: true });

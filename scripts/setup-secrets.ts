@@ -1,22 +1,3 @@
-/**
- * Backend-agnostic developer-secrets setup.
- *
- * Dispatches to the `setup` capability of the strategy selected by
- * `secrets.provider` in the org config (override: DEN_SECRETS_PROVIDER or
- * config/local/user.yml). See src/shared/secrets/strategies.ts.
- *
- * Usage:
- *   make den-setup-secrets                 — interactive setup
- *   npx tsx scripts/setup-secrets.ts --check    — non-interactive; exit 0 when ready
- *   npx tsx scripts/setup-secrets.ts --cli      — print "<provider> <binary> <formula>"
- *   npx tsx scripts/setup-secrets.ts --provider — print the selected strategy id
- *   npx tsx scripts/setup-secrets.ts --gate     — the up / web gate: passes
- *                                                 silently unless secrets.required
- *                                                 is true, then like --check
- *
- * With `secrets.provider: none` there is nothing to set up: it says so and
- * exits 0.
- */
 import { spawnSync } from "child_process";
 import * as path from "path";
 import { fileURLToPath } from "url";
@@ -47,25 +28,17 @@ async function main(): Promise<number> {
   const strategy = strategyFor(resolved.name);
   const label = `secrets backend: ${resolved.name}`;
 
-  // `--provider`: print the selected strategy id (make reads it to offer
-  // backend-specific targets). Never probes the backend.
   if (process.argv.includes("--provider")) {
     console.log(resolved.name);
     return 0;
   }
 
-  // `--cli`: print "<provider> <binary> <brew formula>" for make setup's
-  // install step ("<provider> - -" when the backend needs no CLI). An unset
-  // provider needs nothing installed until something asks for a secret.
   if (process.argv.includes("--cli")) {
     const cli = resolved.implicit ? undefined : strategy.capabilities.cli;
     console.log(`${resolved.name} ${cli?.bin ?? "-"} ${cli?.formula ?? "-"}`);
     return 0;
   }
 
-  // The up / web gate: only a distribution that requires its backend
-  // (secrets.required) is checked. Nothing required: pass, silently, whatever
-  // the provider; a feature that needs a secret reports it when it asks.
   if (gate && !cfg.required) return 0;
 
   if (check || gate) {
@@ -86,7 +59,6 @@ async function main(): Promise<number> {
     return 0;
   }
   if (resolved.implicit && !cfg.required) {
-    // Nothing chose a backend and nothing requires one: no store to set up.
     console.log(
       "secrets.provider is not set, so there is nothing to set up.\n" +
         `To use a backend, set secrets.provider (doppler | 1password | env | none) in ${product().configFile}.`,
