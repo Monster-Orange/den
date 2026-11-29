@@ -33,6 +33,7 @@ function seed(extra: Record<string, unknown> = {}, active = ["alpha", "beta"]) {
 const disk = () =>
   yaml.parse(fs.readFileSync(wsPath, "utf-8")) as {
     workspaces: Record<string, Record<string, unknown>>;
+    active?: string[];
   };
 function expectLinks(a = "alpha", b = "beta") {
   const w = disk().workspaces;
