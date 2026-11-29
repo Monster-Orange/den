@@ -4,6 +4,7 @@ import * as path from "path";
 import { KIT_FILES, UI_MODULES } from "../../../src/ui/server/ui-assets.js";
 import { ROUTES } from "../../../src/ui/server/route-classes.js";
 import { agentsSource } from "./helpers/agents-source.js";
+import { browserEntries } from "../helpers/browser-files.js";
 
 const PUBLIC = path.join(process.cwd(), "src", "ui", "server", "public");
 
@@ -23,7 +24,7 @@ function importsIn(src: string): string[] {
 }
 
 describe("every page module's URL imports are served", () => {
-  const files = fs.readdirSync(PUBLIC).filter((f) => f.endsWith(".js"));
+  const files = browserEntries(PUBLIC).filter((f) => f.endsWith(".js"));
 
   it("finds the agents page's imports, the By group view's among them", () => {
     expect(importsIn(agentsSource())).toEqual(

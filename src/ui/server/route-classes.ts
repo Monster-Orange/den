@@ -1,4 +1,3 @@
-
 export type RouteClass = "readonly" | "mutating" | "shell-grade";
 export type RouteMethod = "GET" | "HEAD" | "POST" | "PUT" | "PATCH" | "DELETE";
 
@@ -61,6 +60,7 @@ export const ROUTES: readonly RouteEntry[] = [
     "/workspace-picker.js",
     "/project-colour-picker.js",
     "/health-rollup.js",
+    "/:domain/ui/:file",
     "/favicon.ico",
     "/favicon.svg",
     "/apple-touch-icon.png",

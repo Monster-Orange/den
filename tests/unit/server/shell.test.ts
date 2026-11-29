@@ -1,6 +1,7 @@
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
+import { browserEntries } from "../helpers/browser-files.js";
 
 const PUBLIC = path.join(process.cwd(), "src", "ui", "server", "public");
 const read = (f: string) => fs.readFileSync(path.join(PUBLIC, f), "utf-8");
@@ -43,8 +44,7 @@ describe("every page mounts the shell", () => {
     const listed = [...Object.keys(PAGES), ...Object.keys(NO_SHELL)];
     expect(new Set(listed).size).toBe(listed.length);
     expect(
-      fs
-        .readdirSync(PUBLIC)
+      browserEntries(PUBLIC)
         .filter((f) => f.endsWith(".html"))
         .sort(),
     ).toEqual(listed.sort());
@@ -272,7 +272,7 @@ describe("the old settings entry points go to the Settings page (R21)", () => {
     const page = read("settings-page.js");
     expect(page).toMatch(/shell\.settings\(\)/);
     expect(page).not.toMatch(/registerSetting\(/);
-    for (const f of fs.readdirSync(PUBLIC))
+    for (const f of browserEntries(PUBLIC))
       if (
         !["settings-registry.js", "shell.js"].includes(f) &&
         fs.statSync(path.join(PUBLIC, f)).isFile()

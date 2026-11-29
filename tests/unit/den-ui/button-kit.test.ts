@@ -3,6 +3,7 @@ import * as fs from "fs";
 import * as path from "path";
 import { buttonHtml } from "../../../packages/den-ui/src/button.js";
 import { KIT_FILES, KIT_PAGE_CSS } from "../../../src/ui/server/ui-assets.js";
+import { browserEntries } from "../helpers/browser-files.js";
 
 const SRC = path.join(process.cwd(), "packages", "den-ui", "src");
 const DEN_PUBLIC = path.join(process.cwd(), "src", "ui", "server", "public");
@@ -125,8 +126,7 @@ describe("Den keeps no copy of the button", () => {
   });
 
   it("no stylesheet or page of Den's starts a rule with .den-btn", () => {
-    const own = fs
-      .readdirSync(DEN_PUBLIC)
+    const own = browserEntries(DEN_PUBLIC)
       .filter((f) => /\.(css|html)$/.test(f))
       .flatMap((f) =>
         fs

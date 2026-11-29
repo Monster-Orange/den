@@ -327,12 +327,30 @@ export function uiModuleFile(
     : null;
 }
 
+const DOMAIN_UI =
+  /^\/([a-z][a-z0-9-]*)\/ui\/([a-z0-9][a-z0-9._-]*\.(?:js|css|html))$/;
+
+export function domainUiFile(
+  pathname: string,
+  publicDir: string,
+): string | null {
+  const m = DOMAIN_UI.exec(pathname);
+  if (!m) return null;
+  const file = path.join(publicDir, "..", "..", "..", m[1], "ui", m[2]);
+  try {
+    return fs.statSync(file).isFile() ? file : null;
+  } catch {
+    return null;
+  }
+}
+
 export function serveUiAsset(
   res: http.ServerResponse,
   pathname: string,
   publicDir: string,
 ): boolean {
-  const ui = uiModuleFile(pathname, publicDir);
+  const ui =
+    uiModuleFile(pathname, publicDir) ?? domainUiFile(pathname, publicDir);
   if (ui) {
     serveFile(res, ui);
     return true;
@@ -392,7 +410,6 @@ export function serveUiAsset(
   res.end(fs.readFileSync(file));
   return true;
 }
-
 
 export function kitSiteDir(engineRoot: string = getEngineRoot()): string {
   return path.join(engineRoot, "packages", "den-ui", "src", "site");
