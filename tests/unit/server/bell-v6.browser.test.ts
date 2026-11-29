@@ -332,11 +332,11 @@ describe("bell v6: a quieter bell", () => {
 
   it("Settings › Notifications: a switch per kind, finished off; waiting off warns", async () => {
     if (skip()) return;
-    const p = await open("/settings#notifications");
+    const p = await open("/?account=notifications");
     const sw = (k: string) =>
-      p.locator(`#setting-notifications-${k} input.set-check`);
-    // Signing in drops the #: the category from its link in the nav.
-    await p.click('#set-nav a[data-cat="notifications"]');
+      p.locator(
+        `dialog[data-dn-param="account"] [data-setting="notifications.${k}"] input.set-check`,
+      );
     await sw("waiting").waitFor();
     for (const k of ["waiting", "hub", "pr", "release", "pick", "shared"])
       expect(await sw(k).isChecked()).toBe(true);

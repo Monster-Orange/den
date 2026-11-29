@@ -218,9 +218,6 @@ describe("#267: Settings › Hub, a section of its own, with Hub's address", () 
       "agents.hub",
       "agents.hub_link_all",
       "distribution.hub_github",
-      "notifications.hub",
-      "notifications.pick",
-      "notifications.shared",
     ])
       expect(
         await p.$eval(`[data-setting="${id}"]`, (el) =>
@@ -235,6 +232,21 @@ describe("#267: Settings › Hub, a section of its own, with Hub's address", () 
     expect(await p.textContent('section[data-dn-pane="hub"]')).toMatch(
       /docs\/hub\.md/,
     );
+    await p.goto(new URL("/?account=notifications", p.url()).href);
+    const acct = 'dialog[data-dn-param="account"]';
+    for (const id of [
+      "notifications.hub",
+      "notifications.pick",
+      "notifications.shared",
+    ]) {
+      const row = `${acct} [data-setting="${id}"]`;
+      await p.waitForSelector(row);
+      expect(
+        await p.$eval(row, (el) =>
+          el.closest("section[data-dn-pane]")?.getAttribute("data-dn-pane"),
+        ),
+      ).toBe("notifications");
+    }
     await p.context().close();
   });
 

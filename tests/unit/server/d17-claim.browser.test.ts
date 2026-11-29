@@ -315,8 +315,11 @@ describe("Connect your GitHub account, on this computer", () => {
       },
     );
     expect(readWebOwner(stateDir)).toMatchObject({ login: "octo-owner" });
-    // Signed in, the Settings pop-up itself loads (its first pane's rows),
-    // with no script error: its rows are drawn by scripts, none when they failed.
+    // Signed in, the Settings pop-up opens on its list (a phone); its first pane
+    // draws its rows by script, with no script error (none when they failed).
+    await p.click(
+      'dialog[data-dn-param="settings"][open] nav [data-dn-pane="appearance"]',
+    );
     await p.waitForSelector(
       'dialog[data-dn-param="settings"][open] [data-setting]',
       {

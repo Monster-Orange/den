@@ -203,7 +203,7 @@ describe("D67: approve from another computer, in browsers only", () => {
     // this one; go again once it has.
     for (let i = 0; ; i++) {
       try {
-        await b.goto(`${edge()}/settings?tab=access#top`);
+        await b.goto(`${edge()}/logs?tab=access#top`);
         break;
       } catch (e) {
         if (i >= 2 || !/interrupted by another navigation/.test(String(e)))
@@ -231,7 +231,7 @@ describe("D67: approve from another computer, in browsers only", () => {
     await allowFrom(a, second);
 
     // Back where it was, and the approval dialog opens there.
-    await b.waitForURL(`${edge()}/settings?tab=access#top`, {
+    await b.waitForURL(`${edge()}/logs?tab=access#top`, {
       timeout: 15_000,
     });
     await b.waitForSelector("#den-ap-dlg[open]", { timeout: 15_000 });

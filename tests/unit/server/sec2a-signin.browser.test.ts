@@ -292,6 +292,7 @@ describe("Settings › Access", () => {
     expect((await p.textContent("#set-owner"))?.replace(/\s+/g, " ")).toBe(
       "Owner: @octo-owner (github:4242)",
     );
+    await p.goto(`http://localhost:${port}/?account=devices`);
     await p.waitForSelector(".set-device");
     const before = await p.locator(".set-device").count();
     expect(before).toBeGreaterThanOrEqual(1);
@@ -304,11 +305,13 @@ describe("Settings › Access", () => {
         // This browser, with Revoke (issue 819: approved from a signed-in
         // browser, or on first run its one-time link).
         expect.stringMatching(
-          /This device.*(approved with a code|signed in with a one-time link) · created just now.*Revoke/,
+          /^This browser(approved with a code|signed in with a one-time link) · created just now.*Revoke/,
         ),
       ]),
     );
-    const section = p.locator("#setting-access-owner");
+    const section = p.locator(
+      'dialog[data-dn-param="account"] [data-setting="access.devices"]',
+    );
     const access = () =>
       p
         .waitForSelector(".set-device")
@@ -358,7 +361,7 @@ describe("Settings › Access", () => {
     await b.p.waitForSelector("#den-gh-code");
     gh.approve(lastCode(), { id: 4242, login: "octo-owner" });
     await b.p.waitForFunction(() => !document.querySelector("#den-signin"));
-    await a.p.goto(`http://localhost:${port}/settings#access`);
+    await a.p.goto(`http://localhost:${port}/?account=devices`);
     await a.p.waitForSelector(".set-device");
     const secret = readWebSecret(stateDir)!.toString("hex");
     // First a question, and Cancel ends nothing.

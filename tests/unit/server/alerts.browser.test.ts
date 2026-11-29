@@ -165,6 +165,9 @@ async function open(
   return p;
 }
 
+const ROW = (k: string) =>
+  `dialog[data-dn-param="account"] [data-setting="notifications.${k}"]`;
+
 /** The tab read the feed once (it starts from now). */
 const firstRead = (p: Page) =>
   p.waitForResponse((r) => r.url().includes("/api/alerts"), {
@@ -259,12 +262,11 @@ describe("issue 172 S1: desktop alerts from an open tab", () => {
 
   it("Settings › Notifications › Desktop alerts asks the browser and saves", async () => {
     if (skip()) return;
-    const p = await open("/settings#notifications", {
+    const p = await open("/?account=notifications", {
       permission: "default",
       front: true,
     });
-    await p.click('#set-nav a[data-cat="notifications"]');
-    const sw = p.locator("#setting-notifications-desktop input.set-check");
+    const sw = p.locator(`${ROW("desktop")} input.set-check`);
     await sw.waitFor();
     // Not allowed in this browser yet: off.
     expect(await sw.isChecked()).toBe(false);
@@ -276,7 +278,7 @@ describe("issue 172 S1: desktop alerts from an open tab", () => {
       () =>
         (
           document.querySelector(
-            "#setting-notifications-desktop input.set-check",
+            'dialog[data-dn-param="account"] [data-setting="notifications.desktop"] input.set-check',
           ) as HTMLInputElement | null
         )?.checked === true,
       null,
@@ -286,15 +288,11 @@ describe("issue 172 S1: desktop alerts from an open tab", () => {
       alerts: { desktop: true },
     });
     // Quiet hours: a start alone says it needs an end.
-    await p
-      .locator("#setting-notifications-quiet_from select")
-      .selectOption("22:00");
+    await p.locator(`${ROW("quiet_from")} select`).selectOption("22:00");
     await p
       .locator(".set-warn", { hasText: "need a start and an end" })
       .waitFor();
-    await p
-      .locator("#setting-notifications-quiet_to select")
-      .selectOption("07:00");
+    await p.locator(`${ROW("quiet_to")} select`).selectOption("07:00");
     await p
       .locator(".set-warn", { hasText: "need a start and an end" })
       .waitFor({ state: "detached" });
@@ -302,14 +300,14 @@ describe("issue 172 S1: desktop alerts from an open tab", () => {
       alerts: { quiet_from: "22:00", quiet_to: "07:00" },
     });
     await s!.settings({ alerts: { quiet_from: null, quiet_to: null } });
-    const fin = p.locator('[data-focus-key="notifications-alert_finished"]');
+    const fin = p.locator(`${ROW("alert_finished")} input[type="checkbox"]`);
     expect(await fin.isChecked()).toBe(false);
     await fin.click();
     await p.locator("#set-alert-sound").click();
     await p
-      .locator("#setting-notifications-alert_sound button[data-sound=finished]")
+      .locator(`${ROW("alert_sound")} button[data-sound=finished]`)
       .click();
-    const count = p.locator('[data-focus-key="notifications-tab_count"]');
+    const count = p.locator(`${ROW("tab_count")} input[type="checkbox"]`);
     expect(await count.isChecked()).toBe(true);
     const end = Date.now() + 10_000;
     while (
@@ -330,13 +328,12 @@ describe("issue 172 S1: desktop alerts from an open tab", () => {
     if (skip()) return;
     const stub = await startPushStub();
     try {
-      const p = await open("/settings#notifications", {
+      const p = await open("/?account=notifications", {
         permission: "default",
         front: false,
         hidden: true,
         sub: stub.subscription,
       });
-      await p.click('#set-nav a[data-cat="notifications"]');
       const sw = p.locator("#set-phone-push");
       await sw.waitFor();
       expect(await sw.isChecked()).toBe(false);
@@ -442,13 +439,12 @@ describe("issue 172 S1: desktop alerts from an open tab", () => {
     if (skip()) return;
     const stub = await startPushStub();
     try {
-      const p = await open("/settings#notifications", {
+      const p = await open("/?account=notifications", {
         permission: "granted",
         front: true,
         sub: stub.subscription,
       });
-      await p.click('#set-nav a[data-cat="notifications"]');
-      const row = p.locator("#setting-notifications-push_devices");
+      const row = p.locator(ROW("push_devices"));
       // None yet: it says how to add a phone, and the test waits for one.
       await row.locator("#set-push-none").waitFor();
       expect(await row.locator("#set-push-test").isDisabled()).toBe(true);

@@ -64,7 +64,12 @@ describe("Den's Account pop-up", () => {
     const p = await page("/?account=profile");
     await p.waitForSelector(`${DIALOG}[open]`, { timeout: 10_000 });
     await filled(p, "profile");
-    expect(await panes(p)).toEqual(["profile"]);
+    expect(await panes(p)).toEqual([
+      "profile",
+      "access",
+      "devices",
+      "notifications",
+    ]);
     expect(
       await p.evaluate(() =>
         new URLSearchParams(location.search).get("account"),
@@ -77,6 +82,20 @@ describe("Den's Account pop-up", () => {
     if (!browser) return;
     const p = await page("/");
     expect(await p.locator(DIALOG).count()).toBe(0);
+    await p.evaluate(() =>
+      (
+        window as unknown as {
+          denShell: { openAccount: (pane: string) => Promise<unknown> };
+        }
+      ).denShell.openAccount("profile"),
+    );
+    await p.waitForSelector(`${DIALOG}[open]`, { timeout: 10_000 });
+    await p.keyboard.press("Escape");
+    await p.waitForFunction(
+      (sel) => !(document.querySelector(sel) as HTMLDialogElement | null)?.open,
+      DIALOG,
+      { timeout: 5_000 },
+    );
     await p.evaluate(`(async () => {
       const shellJs = document.querySelector('script[src*="/shell.js"]');
       const m = await import("/account-dialog.js" + new URL(shellJs.src).search);

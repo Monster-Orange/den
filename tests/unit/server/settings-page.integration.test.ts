@@ -98,10 +98,12 @@ function snapshot(): Record<string, string> {
  */
 const STATE = "home/.den/";
 const AUDIT = "home/.den/audit.jsonl";
+const CACHE = /\/\.graph-cache\.json$/;
 const changedSince = (before: Record<string, string>) => {
   const after = snapshot();
   return Object.keys({ ...before, ...after })
     .filter((f) => !f.startsWith(STATE) || f === AUDIT)
+    .filter((f) => !CACHE.test(f))
     .filter((f) => before[f] !== after[f])
     .sort();
 };

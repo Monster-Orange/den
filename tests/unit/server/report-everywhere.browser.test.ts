@@ -320,7 +320,7 @@ describe("the Report button in every pop-up (FB, den#81)", () => {
 
   it("the palette, the status drawer, the bell and the admin password ask", async () => {
     if (skip()) return;
-    const p = await open("/?settings=cli");
+    const p = await open("/");
     await hideWhatsNew(p);
     await p.keyboard.press("Control+k");
     await p.waitForSelector(".den-pal");

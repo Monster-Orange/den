@@ -168,11 +168,18 @@ async function open(next: string): Promise<Page> {
     const res = await r.fetch();
     r.fulfill({ response: res, body: (await res.text()) + kitPseudo("es") });
   });
-  // Issue 1025: the bell imports the kit as modules, with their own
-  // strings.js: that copy gets the pseudo-locale's words too.
+  // Issue 1025: the bell imports the kit's strings.js, the pop-ups its
+  // dialog-nav.js, as modules: those copies get the pseudo-locale's words too.
   await p.route(`${s!.base}/kit/strings.js*`, (r) => {
     const a = kitAsset("/kit/strings.js", "es")!;
     r.fulfill({ contentType: a.contentType, body: a.body });
+  });
+  await p.route(`${s!.base}/kit/dialog-nav.js*`, (r) => {
+    const a = kitAsset("/kit/dialog-nav.js")!;
+    const wrap =
+      "\nfor (const [k, v] of Object.entries(DIALOG_NAV_WORDS.en))" +
+      ' DIALOG_NAV_WORDS.es[k] = "⟦" + v + "⟧";\n';
+    r.fulfill({ contentType: a.contentType, body: a.body + wrap });
   });
   await p.addInitScript(() => {
     document.addEventListener("DOMContentLoaded", () => {
@@ -185,7 +192,7 @@ async function open(next: string): Promise<Page> {
   return p;
 }
 
-/** Unwrapped text in <main>: each visible text node and title/label/placeholder. */
+/** Unwrapped text in <main>: each visible text node (with the rest of its message, when one spans nodes) and title/label/placeholder. */
 async function leaks(p: Page, root = "#den-content"): Promise<string[]> {
   // Sections that draw after a fetch (Settings' runtimes, personas) draw
   // first, or the check races them and passes on a slow-to-draw literal.
@@ -223,14 +230,51 @@ async function leaks(p: Page, root = "#den-content"): Promise<string[]> {
         !!e.closest(
           "script, style, code, pre, kbd, [hidden], [aria-hidden=true], input, textarea, [translate=no]",
         );
+      const depth = (t: string) =>
+        (t.match(/⟦/g) ?? []).length - (t.match(/⟧/g) ?? []).length;
+      const textOf = (a: Element, upTo?: Node) => {
+        const parts: string[] = [];
+        const w = document.createTreeWalker(a, NodeFilter.SHOW_TEXT);
+        for (let t = w.nextNode(); t && t !== upTo; t = w.nextNode()) {
+          const str = t.textContent ?? "";
+          const off = !t.parentElement || skip(t.parentElement);
+          parts.push(off ? str.replace(/[^⟦⟧]/g, "") : str);
+        }
+        return parts.join(" ");
+      };
+      const inside = (n: Node) => {
+        for (
+          let a = n.parentElement;
+          a && main.contains(a);
+          a = a.parentElement
+        ) {
+          const all = textOf(a);
+          if (all.includes("⟦") && !depth(all))
+            return depth(textOf(a, n)) > 0 ? a : null;
+        }
+        return null;
+      };
+      const judged = new Set<Element>();
       const walker = document.createTreeWalker(main, NodeFilter.SHOW_TEXT);
       for (let n = walker.nextNode(); n; n = walker.nextNode()) {
         const el = n.parentElement;
         if (!el || skip(el) || !visible(el)) continue;
-        check(
-          n.textContent,
-          `<${el.tagName.toLowerCase()}${el.id ? "#" + el.id : ""}>`,
-        );
+        let at: Element = el;
+        let text = n.textContent ?? "";
+        const wrapper = depth(text) ? null : inside(n);
+        if (wrapper) {
+          if (judged.has(wrapper)) continue;
+          judged.add(wrapper);
+          [at, text] = [wrapper, textOf(wrapper)];
+        } else if (depth(text)) {
+          text = textOf(at);
+          while (depth(text) && at !== main && at.parentElement)
+            text = textOf((at = at.parentElement));
+          if (depth(text)) [at, text] = [el, n.textContent ?? ""];
+          else if (judged.has(at)) continue;
+          else judged.add(at);
+        }
+        check(text, `<${at.tagName.toLowerCase()}${at.id ? "#" + at.id : ""}>`);
       }
       for (const el of Array.from(
         main.querySelectorAll("[title], [aria-label], [placeholder]"),

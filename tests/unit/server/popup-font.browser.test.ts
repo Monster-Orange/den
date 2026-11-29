@@ -300,7 +300,7 @@ const ON_SETTINGS = "/?settings=appearance";
 async function closeSettings(p: Page, where: string): Promise<void> {
   if (where !== ON_SETTINGS) return;
   await p.locator(SETTINGS).waitFor({ timeout: 20_000 });
-  await p.locator(`${SETTINGS} [data-dn-close]`).click();
+  await p.locator(`${SETTINGS} > header [data-dn-close]`).click();
   await p.locator(SETTINGS).waitFor({ state: "detached" });
 }
 
