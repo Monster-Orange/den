@@ -40,12 +40,6 @@ export async function settingsCtx(deps) {
     if (!r.ok) throw new Error(`${url}: ${r.status}`);
     return r.json();
   }
-  /**
-   * BUSY-1: a save through the working pop-up: nothing shows for a fast
-   * one (the row says Saved itself); a slow one says it is saving, and a
-   * failure says so with Try again. The control pressed waits with it.
-   * The answer's data, or null.
-   */
   function busySave(url, body) {
     const sh = window.denShell;
     const run = (headers) => sh.api("POST", url, body, { headers });
@@ -55,12 +49,9 @@ export async function settingsCtx(deps) {
       el && el !== document.body && "disabled" in el ? el : undefined;
     return sh.busyAction("save", run, { button, toastFast: false });
   }
-  /** POST /api/settings; merges the reply. true when saved. */
   async function post(patch) {
     const reply = await busySave("/api/settings", patch);
     if (!reply) return false;
-    // Every setting the reply returns (0.4.13): a fixed list here left a
-    // new row's pressed button on its old value until a reload.
     for (const [k, v] of Object.entries(reply))
       if (k !== "ok" && v !== undefined) ctx.data[k] = v;
     return true;
@@ -72,13 +63,11 @@ export async function settingsCtx(deps) {
       ...patch,
     });
     if (!reply) return false;
-    // Every field the reply returns (issue 160: the policy rows too).
     const { ok: _ok, ...fields } = reply;
     ctx.wsSettings = { ...(ctx.wsSettings || {}), ...fields };
     return true;
   }
   async function loadWorkspaceSettings() {
-    // 0.4.1: under an invalid config it answers 422; the rows show none.
     if (window.denShell?.configInvalid?.() === true) {
       ctx.wsSettings = null;
       return;
@@ -90,13 +79,11 @@ export async function settingsCtx(deps) {
       : null;
   }
 
-  // Everything the rows read, read once (GET only).
   const [data, appearance, scope] = await Promise.all([
     getJson("/api/settings").catch(() => null),
     deps.appearance.ensureAppearance().catch(() => ({})),
     getJson("/api/scope").catch(() => null),
   ]);
-  // 0.4.1: under an invalid config /api/workspaces answers 422; slugs then.
   wsPayload =
     shell.configInvalid?.() === true
       ? null
@@ -105,11 +92,9 @@ export async function settingsCtx(deps) {
   ctx.data = data;
   ctx.appearance = appearance;
   ctx.scope = scope;
-  // The Workspace rows follow the view; with All active, they ask which.
   ctx.workspaces = scope?.inView || [];
   const askWs = !scope || scope.scope === "all";
   const q = new URLSearchParams(location.search);
-  // #80: ?project=, with ?ws= read as its old name.
   const wanted = q.get("project") || q.get("ws");
   ctx.workspace = !askWs
     ? scope.scope
@@ -193,12 +178,6 @@ export function rowKit(
       ? ` <span class="den-tagx" title="${esc(L("set.ui.from", { from }))}">${esc(from)}</span>`
       : "";
   }
-  /**
-   * A row's value while its save is out: { v }. A redraw then (a plugin's
-   * rows, the appearance, the hash) draws what was just chosen, not the
-   * old value, so a switch doesn't flip back and get a second save
-   * (issue 424). Only single-value controls: a list row saves a part.
-   */
   const pending = new Map();
   const PENDING_TYPES = [
     "toggle",
@@ -221,9 +200,6 @@ export function rowKit(
     const v = typeof o === "function" ? o(ctx) : o;
     return Array.isArray(v) ? v : [];
   }
-  // A custom control draws itself (it may act through its own API rather
-  // than save a value: Settings › Access), so it renders whether or not the
-  // row has a write.
   function drawsItself(r) {
     return (
       r.control?.type === "custom" && typeof r.control.render === "function"
@@ -287,7 +263,6 @@ export function rowKit(
           )
           .join("") +
         "</select>";
-      // Issue 172: a select may say what its value means (quiet hours).
       const notice = r.control.notice?.(ctx);
       if (notice) ctl += `<p class="set-warn" role="status">${esc(notice)}</p>`;
     } else if (t === "number") {
@@ -302,13 +277,11 @@ export function rowKit(
           ? `<span class="set-unit" aria-hidden="true">${esc(c.unit)}</span>`
           : "");
     } else if (t === "text") {
-      // Issue 158: a field may stop at the server's limit.
       const ml = r.control.maxLength;
       const max = Number.isInteger(ml) ? ` maxlength="${ml}"` : "";
       ctl = `<input type="text" id="${cid}" data-focus-key="${id}" value="${esc(v)}"${max} ${desc}>`;
     } else if (t === "toggle") {
       ctl = `<input type="checkbox" class="set-check" id="${cid}" data-focus-key="${id}"${v ? " checked" : ""} ${desc}>`;
-      // Bell v6: a switch may say what being off means (waiting).
       const notice = r.control.notice?.(ctx);
       if (notice) ctl += `<p class="set-warn" role="status">${esc(notice)}</p>`;
     } else if (t === "langmap") {
@@ -371,8 +344,6 @@ export function rowKit(
         ? `<span class="set-scope" data-scope="${esc(r.scope)}">${esc(scopeText(r, ctx.workspace ? wsName(ctx.workspace) : null, L))}</span>`
         : "") +
       "</div>" +
-      // helpInControl: the control shows its own help line (mock v6);
-      // the description stays for screen readers.
       (r.helpInControl
         ? `<div class="d den-sr" id="${did}">${esc(r.description)}${note}${tag(r.from)}</div>`
         : helpHtml(r.description, did, note + tag(r.from), L)) +
@@ -437,7 +408,6 @@ export function rowKit(
     }).join("");
   }
 
-  // ── writing: only on an explicit change ────────────────────────────────
   async function save(r, v) {
     const el = $(`s-${rid(r)}`);
     let ok = false;
@@ -448,7 +418,6 @@ export function rowKit(
     } catch {
       ok = false;
     } finally {
-      // A later save of the same row keeps its own.
       if (pending.get(r.id) === mine) pending.delete(r.id);
     }
     redraw();
@@ -545,8 +514,6 @@ export function rowKit(
         }
       });
     else if (t === "workspace-editor")
-      // Saves on change, like every other row (SA's dev.20 run: a
-      // separate Save gave no sign that a choice was not saved yet).
       row.addEventListener("change", (e) => {
         if (e.target.type === "radio" && e.target.checked)
           save(r, e.target.value);

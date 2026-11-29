@@ -137,7 +137,6 @@ for (const name of ["chromium", "webkit"] as const) {
       expect((await bell.textContent())?.trim()).toBe(LA);
       expect(await bell.getAttribute("title")).toMatch(/Pacific/);
 
-      // A link opens Settings › Time zone over the open bell: Tokyo, no reload.
       await signInPage(p, s!.stateDir, s!.base, "/");
       await p.waitForFunction(
         () => !!(window as { denShell?: unknown }).denShell,

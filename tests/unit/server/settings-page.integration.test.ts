@@ -1,22 +1,3 @@
-/**
- * Settings (R21), the pop-up over the page you're on, against a real
- * server on a fixture distribution, in a real browser.
- *
- * Writes go only to per-user, gitignored state: config/local/user.yml
- * (POST /api/settings) and config/local/workspaces.yml (POST
- * /api/workspaces/settings). Nothing writes except an explicit change:
- * opening the pop-up, searching, moving between panes, changing the
- * query, reload and back/forward write nothing at all (no POST, no
- * file). A user setting changes only user.yml; the workspace editor (on
- * change) only workspaces.yml; the distribution's tracked config never.
- *
- * Also: the search is labelled and / focuses it; the panes are a nav
- * with aria-current; a search with no match says so; every control has
- * a name; distribution rows are read-only with their file named; the
- * old entry points land on the matching pane.
- *
- * Needs Playwright's chromium; DEN_SKIP_BROWSER_TESTS=1 skips it.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { type ChildProcess } from "child_process";
 import { createHash } from "crypto";
@@ -198,7 +179,6 @@ afterAll(async () => {
   if (tmp) fs.rmSync(tmp, { recursive: true, force: true });
 });
 
-/** The pop-up, open on a pane, recording every POST the page sends. */
 async function open(
   url = "/settings",
   signedIn?: () => void,
@@ -223,7 +203,6 @@ async function open(
   return { p, posts };
 }
 
-/** Chrome's accessible names for the pop-up's form controls. */
 async function controlNames(p: Page): Promise<[string, string][]> {
   const cdp = await p.context().newCDPSession(p);
   await cdp.send("Accessibility.enable");
@@ -256,7 +235,6 @@ async function controlNames(p: Page): Promise<[string, string][]> {
   return out;
 }
 
-/** The panes the pop-up's list shows, in order (a search hides some). */
 const sectionIds = (p: Page) =>
   p.$$eval(`${POP} a[data-dn-pane]`, (s) =>
     s
@@ -275,7 +253,6 @@ const hitsIn = (p: Page, pane: string) =>
   p.$$eval(`${POP} [data-dn-hit="${pane}"]`, (h) =>
     h.map((x) => (x as HTMLElement).dataset.dnAt),
   );
-/** Shows `id` from the pop-up's list and waits for its rows. */
 async function showPane(p: Page, id: string): Promise<void> {
   await p.click(RAIL(id));
   await p.waitForSelector(`${PANE(id)}:not([hidden])`);
@@ -284,19 +261,11 @@ async function showPane(p: Page, id: string): Promise<void> {
 describe("the Settings page writes only what you change (R21)", () => {
   it("loading, searching, categories, hash, query, reload and back/forward write nothing", async () => {
     if (!browser) return;
-    // No wait for start-up writes (den#143): the server writes nothing
-    // after it answers server-info (0 files changed in 8 s, Den's own
-    // state included), and changedSince leaves Den's state aside. A late
-    // start-up write to a config file would show as a change, never be hidden.
-    // Taken once the browser is signed in: the sign-in's own audit rows
-    // (the grant, the request, its approval) are this test's setup, not
-    // what loading the page writes.
     let before: Record<string, string> = {};
     const { p, posts } = await open("/settings", () => {
       before = snapshot();
     });
 
-    // The pop-up's title, the labelled search, the pane list.
     const pop = p.locator(POP);
     expect(await pop.getByRole("heading", { level: 2 }).textContent()).toBe(
       "Settings",
@@ -324,7 +293,6 @@ describe("the Settings page writes only what you change (R21)", () => {
     ];
     expect(await sectionIds(p)).toEqual(all);
 
-    // Search: the panes with a match stay in the list, each with its rows.
     await q.fill("terminal");
     expect(await sectionIds(p)).toEqual(expect.arrayContaining(["editor"]));
     expect(await hitsIn(p, "editor")).toEqual(
@@ -337,7 +305,6 @@ describe("the Settings page writes only what you change (R21)", () => {
     expect(await sectionIds(p)).toEqual(all);
     expect(await p.isVisible(`${POP} [data-dn-none]`)).toBe(false);
 
-    // `/` focuses the search from anywhere but a field.
     await p.focus(RAIL("appearance"));
     await p.keyboard.press("/");
     expect(
@@ -346,7 +313,6 @@ describe("the Settings page writes only what you change (R21)", () => {
       ),
     ).toBe(true);
 
-    // Panes: the address, aria-current, back/forward, reload.
     await showPane(p, "graph");
     expect(new URL(p.url()).searchParams.get("settings")).toBe("graph");
     expect(await currentPane(p)).toBe("graph");
@@ -366,7 +332,6 @@ describe("the Settings page writes only what you change (R21)", () => {
     await p.waitForSelector(SHOWN);
     expect(await q.inputValue()).toBe("dark");
 
-    // Another project's Project setup (?project=) reads, never writes.
     await p.goto(`${BASE}/?project=ws-b&settings=workspace`);
     await p.waitForSelector(`${PANE("workspace")} [data-setting]`);
 
@@ -382,7 +347,6 @@ describe("the Settings page writes only what you change (R21)", () => {
     let before = snapshot();
     const tracked = TRACKED.map((f) => before[f]);
 
-    // A user setting: the graph's direction (a segmented control).
     const dir = p.locator(`${POP} [data-setting="graph.direction"]`);
     await dir.getByRole("button", { name: "Left to right" }).click();
     await dir.locator(".set-saved", { hasText: "✓ Saved" }).waitFor();
@@ -403,7 +367,6 @@ describe("the Settings page writes only what you change (R21)", () => {
         .getAttribute("aria-pressed"),
     ).toBe("true");
 
-    // Navigation: hide a page (user.yml's shell block only); the rail follows.
     await showPane(p, "navigation");
     before = snapshot();
     posts.length = 0;
@@ -416,8 +379,6 @@ describe("the Settings page writes only what you change (R21)", () => {
     expect(await p.$$('.den-rail [data-nav="tests"]')).toHaveLength(0);
     expect(changedSince(before)).toEqual([USER_YML]);
 
-    // The workspace editor saves on change, like every other row, for
-    // the focus workspace (ws-a). No Save button.
     await showPane(p, "workspace");
     before = snapshot();
     posts.length = 0;
@@ -434,7 +395,6 @@ describe("the Settings page writes only what you change (R21)", () => {
         body: { workspace: "ws-a", editor: null },
       },
     ]);
-    // And the audit row that names the writer.
     expect(changedSince(before)).toEqual([WS_YML, "home/.den/audit.jsonl"]);
     const lastRow = JSON.parse(
       fs
@@ -480,7 +440,6 @@ describe("the Settings page's rows (R21)", () => {
         .locator(`${POP} [data-setting="distribution.orgs"] output`)
         .textContent(),
     ).toBe("acme-corp: Acme, globex: globex");
-    // The org default theme is a distribution row; your pick is a user row.
     await showPane(p, "appearance");
     expect(
       await p
@@ -492,7 +451,6 @@ describe("the Settings page's rows (R21)", () => {
         .locator(`${POP} [data-setting="appearance.theme"] .set-scope`)
         .textContent(),
     ).toBe("User");
-    // Every pane's rows, each drawn once its pane is shown.
     for (const id of await sectionIds(p)) await showPane(p, id!);
     const scopes = await p.$$eval(`${POP} [data-setting]`, (r) =>
       r.map((x) => (x as HTMLElement).dataset.scope),
@@ -527,7 +485,6 @@ describe("the Settings page's rows (R21)", () => {
     if (!browser) return;
     const { p } = await open();
     expect(await p.$$(`${PANE("appearance")} .swatches .sw`)).toHaveLength(7);
-    // Mode is a group of pressed buttons named by its label.
     expect(
       await p
         .locator(POP)
@@ -551,8 +508,6 @@ describe("the Settings page's rows (R21)", () => {
       status: 302,
       location: "/local-dev?settings=editor",
     });
-    // Each opens the pop-up over the page, on its pane, at the pane's top,
-    // with focus in the search box.
     const entries: [string, (p: Page) => Promise<void>, string][] = [
       [
         "the rail's Settings item",
@@ -645,7 +600,6 @@ describe("the Settings page's rows (R21)", () => {
       ).toBe("Settings");
       await ctx.close();
     }
-    // The rail marks Settings while the pop-up is open.
     const { p } = await open("/settings#editor");
     expect(
       await p.getAttribute('.den-rail [data-nav="settings"]', "aria-current"),
@@ -657,8 +611,6 @@ describe("the Settings page's rows (R21)", () => {
 describe("the current category (SA's dev.20 run)", () => {
   it("#distribution, or a click on the last short section, marks it current after the scroll settles", async () => {
     if (!browser) return;
-    // Wait for the condition, never a fixed time: `id` is marked and its
-    // pane is the one shown.
     const settledOn = async (p: Page, id: string) => {
       await p
         .waitForFunction(
@@ -671,8 +623,6 @@ describe("the current category (SA's dev.20 run)", () => {
             return cur === want && !!sec && !(sec as HTMLElement).hidden;
           },
           { want: id, pop: POP },
-          // Only how long before it reports what was marked (3 waits
-          // within the test's 30 s); passing never waits for it.
           { polling: 100, timeout: 8000 },
         )
         .catch(() => undefined);
@@ -682,7 +632,6 @@ describe("the current category (SA's dev.20 run)", () => {
     const { p } = await open("/settings#distribution");
     const end = await last(p);
     expect(await settledOn(p, end)).toEqual({ id: end, current: end });
-    // A click on the one before, then the last: each is marked.
     const ids = await sectionIds(p);
     for (const id of [ids.at(-2)!, ids.at(-1)!]) {
       await p.click(RAIL(id));
@@ -692,7 +641,6 @@ describe("the current category (SA's dev.20 run)", () => {
   }, 30_000);
 });
 
-/** Records every pane marked current in the pop-up's list from now on. */
 const watchMarks = (p: Page) =>
   p.evaluate((pop) => {
     const w = window as unknown as { marks: string[] };
@@ -723,20 +671,16 @@ describe("aria-current holds your pick while the page scrolls (SA's dev.21 run)"
     if (!browser) return;
     const { p } = await open("/settings");
     const ids = await sectionIds(p);
-    // From the top, a click on a pane far down the list: none of the
-    // panes between is marked.
     const far = ids.at(-2)!;
     await watchMarks(p);
     await p.click(RAIL(far));
     await markedLast(p, far);
     expect(await marksOf(p)).toEqual([far]);
-    // Back up with Enter on the first: the same.
     await watchMarks(p);
     await p.focus(RAIL(ids[0]!));
     await p.keyboard.press("Enter");
     await markedLast(p, ids[0]!);
     expect(await marksOf(p)).toEqual([ids[0]]);
-    // Then the arrow keys move aria-current, one pane at a time.
     await watchMarks(p);
     await p.keyboard.press("ArrowDown");
     await p.keyboard.press("ArrowDown");
@@ -754,7 +698,6 @@ describe("den#143: the page grows while it scrolls to your pick", () => {
     const far = ids.at(-2)!;
     await watchMarks(p);
     await p.click(RAIL(far));
-    // Rows in it load late, after it is shown (the page grew ~1600px).
     await p.waitForTimeout(80);
     await p.evaluate((sel) => {
       const grow = document.createElement("div");
@@ -774,7 +717,6 @@ describe("den#143: the page grows while it scrolls to your pick", () => {
       { polling: 100, timeout: 8000 },
     );
     expect(await marksOf(p)).toEqual([far]);
-    // Where a pick puts a pane: its heading at the top of the pane area.
     const off = await p.evaluate((sel) => {
       const sec = document.querySelector(sel)!;
       const sc = sec.parentElement!;
@@ -820,13 +762,10 @@ describe("R21a (Ward QA 2026-11-05): the search and the category list stay put",
     await p.waitForTimeout(300);
     const t1 = await at();
     expect(t1.scroll).toBeGreaterThan(300);
-    // The search: in view, in the pop-up, where it was.
     expect(t1.q).toBeGreaterThanOrEqual(t1.top);
     expect(Math.abs(t1.q - t0.q)).toBeLessThanOrEqual(20);
-    // The pane list: in view, below the title, not under it.
     expect(t1.nav).toBeGreaterThanOrEqual(t1.ph);
     expect(t1.navBottom).toBeLessThanOrEqual(900);
-    // Nothing covers the search: a real click types into it.
     await p.click(`${POP} [data-dn-search]`);
     await p.keyboard.type("dock");
     await p.waitForFunction(
@@ -855,8 +794,6 @@ describe("one h1 per page (the brand is not a heading)", () => {
       await p.route("**/api/changelog", (r) => r.fulfill({ json: [] }));
       await p.goto(BASE + url);
       await p.waitForSelector(".den-rail .den-ni");
-      // Settings opens over the page behind it: that page's one h1 stays
-      // the only one, and the pop-up's title is an h2.
       if (!title) await p.waitForSelector(SHOWN);
       const h1s = await p.$$eval("h1", (hs) =>
         hs.map((h) => ({
@@ -874,7 +811,6 @@ describe("one h1 per page (the brand is not a heading)", () => {
           await p.locator(POP).getByRole("heading", { level: 2 }).textContent(),
         ).toBe("Settings");
       }
-      // The brand title is still drawn, as text.
       expect(await p.locator(".den-top .den-title").count()).toBe(1);
       await ctx.close();
     }

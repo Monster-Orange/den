@@ -23,8 +23,6 @@ const PAGES = [
   LONG,
 ] as const;
 const PANE = 'dialog[data-dn-param="settings"] section[data-dn-pane="server"]';
-/** Where the wheel turns: the main area (the rail is 233 px wide at 1280,
- *  a drawer below 720). */
 const WHEEL_AT = { x: (w: number) => (w > 720 ? 760 : w / 2), y: 400 };
 const browsers: Partial<Record<(typeof BROWSERS)[number], Browser>> = {};
 let tmp = "";
@@ -82,7 +80,6 @@ async function bandUnderDock(
 ): Promise<{
   settled: number;
   wheeled: number;
-  /** The main area's (or pane's) scrollTop and scrollY, before and after. */
   scroll: { before: [number, number]; after: [number, number] };
 }> {
   const ctx = await b.newContext({ viewport: { width, height: 800 } });
@@ -151,8 +148,6 @@ describe("issue 283: the Runs bar sits at the window's bottom edge", () => {
           const worst =
             Math.abs(m.settled) >= Math.abs(m.wheeled) ? m.settled : m.wheeled;
           seen[url] = Math.abs(worst) <= 0.5 ? 0 : worst;
-          // The wheel case isn't vacuous: on a long Settings pane the wheel
-          // scrolls the pane, and never the window.
           if (url === LONG) {
             expect(m.scroll.after[0]).toBeGreaterThan(m.scroll.before[0]);
             expect(m.scroll.after[1]).toBe(0);

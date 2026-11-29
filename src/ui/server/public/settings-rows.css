@@ -1,4 +1,3 @@
-/* 0.4.45 mock v6: where the project's name comes from, in words. */
 :where([data-set-scope]) .pname-chip {
   display: inline-flex;
   align-items: center;
@@ -16,7 +15,6 @@
   border-radius: 50%;
   background: var(--accent);
 }
-/* Issue 167 (mock v6 A2, A3): Rename asked of Hub, and waiting. */
 :where([data-set-scope]) .pname-nm {
   display: flex;
   flex-wrap: wrap;
@@ -42,8 +40,6 @@
   flex-wrap: wrap;
   gap: 8px;
 }
-/* Issue 167 (mock v6 A0): the Hub project row's read-only pair, its
-   More, and the Unlink question. */
 :where([data-set-scope]) .hubp-pair {
   display: flex;
   flex-wrap: wrap;
@@ -63,9 +59,6 @@
 :where([data-set-scope]) .hubp-pair b {
   overflow-wrap: anywhere;
 }
-/* Issue 651: the list and its buttons (Link or Create; linked, Switch
-   and Unlink) in one row, wrapping only where the row runs out. The
-   new name, when it shows, takes a line of its own. */
 :where([data-set-scope]) .hubp-pick {
   display: flex;
   flex-wrap: wrap;
@@ -89,8 +82,6 @@
   display: flex;
   align-items: center;
 }
-/* Issue 167 (mock v6 B): Unclear matches, one group per project;
-   40px touch targets; at 600px and under the rows stack. */
 :where([data-set-scope]) .hubla-group {
   margin: 0 0 12px;
   padding: 8px 12px 12px;
@@ -123,8 +114,6 @@
     min-height: 40px;
   }
 }
-/* Issue 646: Connect's review (mock v4, shape B): a row per project,
-   the picker opens in the row; at 700px and under the rows stack. */
 :where([data-set-scope]) .hub-rv {
   margin: 12px 0 0;
   padding: 12px 14px;
@@ -287,7 +276,6 @@
   font-weight: 400;
   vertical-align: middle;
 }
-/* .seg: segmented buttons */
 :where([data-set-scope]) .seg {
   display: inline-flex;
   border: 1px solid var(--border);
@@ -307,7 +295,6 @@
   color: var(--text);
   font-weight: 500;
 }
-/* .row: label | control */
 :where([data-set-scope]) .set-row + .set-row {
   border-top: 1px solid var(--border);
   margin-top: 6px;
@@ -359,8 +346,6 @@
   color: var(--muted);
   font-size: 12.5px;
 }
-/* Issue 252: an agent's row in a project's Agents' mode opens its
-   mode on a click anywhere on it. */
 :where([data-set-scope]) .pmode-row {
   display: block;
   width: 100%;
@@ -425,8 +410,6 @@
 :where([data-set-scope]) .set-radio:hover {
   background: var(--sunken);
 }
-/* Not installed: the option stays readable (WCAG AA); only its
-   radio dims. */
 :where([data-set-scope]) .set-radio.off {
   color: var(--muted);
   cursor: default;
@@ -448,12 +431,10 @@
   border-radius: 999px;
   padding: 0 6px;
 }
-/* Settings › Agents › Runtimes (AG-0.5): one row per runtime. */
 :where([data-set-scope]) .set-custom {
   flex: 1 1 100%;
   min-width: 0;
 }
-/* Issue 774: Sounds' switch, then a play button for each sound. */
 :where([data-set-scope]) .set-sound-try {
   display: inline-flex;
   flex-wrap: wrap;
@@ -491,8 +472,6 @@
 :where([data-set-scope]) .rt-v {
   color: var(--muted);
 }
-/* The tag stays in its cell: on a line of its own when the name
-   takes the room, wrapping inside it when the cell is narrow. */
 :where([data-set-scope]) .rt-n .set-tag {
   display: inline-block;
   max-width: 100%;
@@ -525,7 +504,6 @@
 :where([data-set-scope]) .rt-err[hidden] {
   display: none;
 }
-/* Issue 456: the other copies found, under the one used. */
 :where([data-set-scope]) .rt-o {
   grid-column: 1 / -1;
   display: grid;
@@ -544,7 +522,6 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
-/* D28: Settings › Agents › Rotation. */
 :where([data-set-scope]) .rot-inst {
   display: grid;
   gap: 8px;
@@ -569,15 +546,12 @@
   min-width: 0;
   max-width: 100%;
 }
-/* A select never cuts its own words: it wraps to its own line. */
 :where([data-set-scope]) .rot-f select {
   min-width: min(100%, max-content);
 }
 :where([data-set-scope]) .rot-add {
   margin-top: 10px;
 }
-/* HUB-1.5: Settings › Hub. */
-/* Issue 646 (mock v2, 1b): the connected company first and big. */
 :where([data-set-scope]) .hub-co {
   display: flex;
   flex-wrap: wrap;
@@ -608,7 +582,6 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
-/* HUB-1.7: Connect / Disconnect. */
 :where([data-set-scope]) .hub-connect {
   display: flex;
   flex-wrap: wrap;
@@ -637,7 +610,6 @@
   align-items: center;
   margin-top: 10px;
 }
-/* D30: the add form: each control with its label, wrapping. */
 :where([data-set-scope]) .rot-pick {
   display: inline-flex;
   align-items: center;
@@ -661,7 +633,6 @@
 :where([data-set-scope]) .rot-gone {
   color: var(--muted);
 }
-/* The shared picker (combobox.js). */
 :where([data-set-scope]) .den-combo {
   display: inline-flex;
   align-items: center;
@@ -728,15 +699,12 @@
 :where([data-set-scope]) .rot-ov td {
   padding: 4px 10px 4px 0;
   text-align: left;
-  /* Break a key at its "_", never mid-word. */
   overflow-wrap: normal;
   word-break: normal;
 }
 :where([data-set-scope]) .rot-ov th {
   word-break: keep-all;
 }
-/* Narrow: each override is a card of label/value lines, so no
-   column is squeezed into breaking words mid-letter. */
 @media (max-width: 560px) {
   :where([data-set-scope]) .rot-ov thead {
     position: absolute;
@@ -834,11 +802,9 @@
   color: var(--muted);
   font-size: 13px;
 }
-/* Buttons are the kit's .den-btn (issue 673). */
 :where([data-set-scope]) .set-save {
   margin-top: 6px;
 }
-/* .navlist: Navigation's pages and pins */
 :where([data-set-scope]) .navlist {
   display: grid;
   gap: 4px;
@@ -869,7 +835,6 @@
   font-family: var(--mono);
   font-size: 12.5px;
 }
-/* .swatches */
 :where([data-set-scope]) .swatches {
   display: flex;
   gap: 6px;
@@ -879,7 +844,6 @@
   flex-basis: 100%;
 }
 :where([data-set-scope]) .sw {
-  /* The prototype's swatch is content-box: 34px plus its border. */
   box-sizing: content-box;
   width: 34px;
   height: 34px;
@@ -895,7 +859,6 @@
   color: var(--faint);
   white-space: nowrap;
 }
-/* .empty */
 :where([data-set-scope]) .empty {
   border: 1px solid var(--border);
   background: var(--sunken);

@@ -8605,13 +8605,6 @@ async function handleRequest(
     });
   }
 
-  // ── API: server info + staleness (drives the header "stale server" pill) ────
-  // ── API: the browser's session (SEC-1a, SEC-1b) ──────────────────────────
-  // The CSRF token the shell sends on mutating calls (X-Den-CSRF), for a
-  // same-origin caller only: the session's own when signed in
-  // (actor "person-browser"); else, on loopback, this server start's.
-  // Beyond loopback without a session there is none to hand out (every
-  // route there needs a session first).
   if (pathname === "/api/account" && req.method === "GET") {
     res.setHeader("Cache-Control", "no-store");
     return sendJson(res, { owner: adoptOwner(req).ok, adminHref: null });

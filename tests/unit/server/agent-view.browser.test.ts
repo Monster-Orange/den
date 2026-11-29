@@ -105,7 +105,6 @@ async function open(e: (typeof ENGINES)[number]): Promise<Page> {
   return ctx.newPage();
 }
 
-/** The live write controls in `root`: what an agent's view must not have. */
 const liveWrites = (p: Page, root: string) =>
   p.evaluate((root) => {
     const keep =

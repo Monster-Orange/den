@@ -194,7 +194,6 @@ describe("D67: approve from another computer, in browsers only", () => {
     expect(second).not.toBe(first);
     await allowFrom(a, second);
 
-    // Back where it was, and the approval dialog opens there.
     await b.waitForURL(`${edge()}/logs?tab=access#top`, {
       timeout: 15_000,
     });
@@ -274,7 +273,6 @@ describe("D67: approve from another computer, in browsers only", () => {
       () => localStorage.getItem("den.approveKey")?.length === 43,
     );
     await a.goto(`${local()}/`);
-    // B: this machine, never signed in. It reads, and says so in one line.
     const b = await open();
     expect((await b.goto(`${local()}/settings`))?.status()).toBe(200);
     const line = b.locator('[data-banner="signin"]');
@@ -293,7 +291,6 @@ describe("D67: approve from another computer, in browsers only", () => {
     );
     expect(await a.textContent("#den-pair-what")).not.toContain("127.0.0.1");
     await allowFrom(a, code);
-    // B lands back where it was, signed in: no line, and a write works.
     await b.waitForURL(
       (u) =>
         u.origin === local() &&

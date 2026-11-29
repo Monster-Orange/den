@@ -53,12 +53,6 @@ async function settings(): Promise<Page> {
   return p;
 }
 
-/**
- * Settings' pane `cat` in the same pop-up, picked from its list as a
- * person does; the pane draws its rows when it is first shown, so wait
- * for its first row's control to be visible before typing into one,
- * or the typing lands before the row is drawn.
- */
 async function show(p: Page, cat: string, first: string) {
   await p.click(`dialog[data-dn-param="settings"] a[data-dn-pane="${cat}"]`);
   await p
@@ -67,7 +61,6 @@ async function show(p: Page, cat: string, first: string) {
     .waitFor();
 }
 
-/** A row's control: the one control inside the row marked with its id. */
 const ctl = (p: Page, id: string) =>
   p.locator(`[data-setting="${id}"] [data-focus-key]`);
 

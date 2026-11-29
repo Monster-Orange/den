@@ -1,6 +1,3 @@
-/* den-ui: the dialog with left nav and search (DS component #5),
-   dialog-nav.js. Tokens only. A fixed size, so switching panes never
-   resizes it; at 600px or less, full screen: the list, then the pane. */
 .dn {
   box-sizing: border-box;
   width: min(960px, 100vw - 64px);

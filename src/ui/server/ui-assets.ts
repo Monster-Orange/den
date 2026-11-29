@@ -80,7 +80,6 @@ export const UI_MODULES: readonly string[] = [
   "/pty-refusal.js",
   "/restart-den.js",
   "/account-dialog.js",
-  // UK-2: Den's actions on the kit's working pop-up (/kit/busy.js).
   "/busy-den.js",
   "/dialog-den.js",
   "/report-den.js",
@@ -130,7 +129,6 @@ export const KIT_FILES: readonly string[] = [
   "dialog.css",
   "dialog-nav.js",
   "dialog-nav.css",
-  // The save-state line for autosaving editors, and its look.
   "savestate.js",
   "savestate.css",
   "panel-fold.js",

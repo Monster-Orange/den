@@ -227,8 +227,6 @@ describe("issue 268: the Den-wide default and a project's override say which is 
     await p.context().close();
   }, 60_000);
 
-  // Found in a release gate: a deep link scrolled the row to the very top, under
-  // the pop-up's header and its pane's header, with its label hidden.
   for (const [name, url, sel] of [
     ["the Den-wide row", "/settings#agents.default_mode", DW],
     ["a project's row", "/settings?project=south#workspace.agents_mode", PR],

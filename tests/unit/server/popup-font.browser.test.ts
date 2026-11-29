@@ -1,31 +1,3 @@
-/**
- * Issue 793: no pop-up draws in a serif font. Each of Den's pop-ups is
- * opened on each theme, in a real browser, and every piece of its text
- * must be in the page's own font: the same computed font-family as
- * document.body, and never a serif (a list with a serif generic, or with no
- * generic at all, which falls back to the browser's default serif).
- * Monospace text that is meant to be (code, a key, a version) is the
- * theme's --mono and is left out.
- *
- * The pop-ups: What's new (on its own the first time a version is unseen,
- * then from the version chip), a Yes/No question (the kit's confirm),
- * Local Dev's "turn off auto-start" question, and Projects' Add Service
- * (issue 806). Each on the Agents page and
- * under the Settings pop-up, closed first (What's new waits for it). A
- * pop-up put in <body> that sets no font of its own draws in the browser's
- * serif on a page whose <body> has no font, which is what the owner saw.
- *
- * The themes: Den's built-in theme, and local themes standing for the kinds
- * the published themes are: a web font first in the stack, a light theme
- * whose display and Japanese faces are serif, a monospace UI face, a theme
- * with no `type` at all; then a theme whose CSS has no --sans (the kit's
- * tokens.css still has it), and no --sans anywhere (the kit's own
- * fallback is all there is: the pop-up still never draws in serif). The
- * theme's CSS is theme-runtime.ts's; the kit's sheets are served as
- * ui-assets.ts lists them.
- *
- * Needs Playwright's chromium; DEN_SKIP_BROWSER_TESTS=1 skips it.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { type ChildProcess } from "child_process";
 import * as fs from "fs";

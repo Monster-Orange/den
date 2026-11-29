@@ -284,7 +284,6 @@ async function kitReference(
   }
 }
 
-/** Den's rail in `b` at `width`, as `open` makes the context. */
 async function denEntry(
   b: Browser,
   width: number,
@@ -473,7 +472,6 @@ describe("issue 406: the account entry is the kit's, name over @login", () => {
         await signIn(c, stateDir, `http://localhost:${port}`);
         const pg = await c.newPage();
         await pg.goto(`http://localhost:${port}/`);
-        // The rail's first Hub look (0.8 s after load) has landed.
         await pg.waitForFunction(
           () => !!document.querySelector('[data-hub="connected"]'),
           undefined,

@@ -152,7 +152,6 @@ async function open(
 const ROW = (k: string) =>
   `dialog[data-dn-param="account"] [data-setting="notifications.${k}"]`;
 
-/** The tab read the feed once (it starts from now). */
 const firstRead = (p: Page) =>
   p.waitForResponse((r) => r.url().includes("/api/alerts"), {
     timeout: 15_000,
@@ -267,7 +266,6 @@ describe("issue 172 S1: desktop alerts from an open tab", () => {
     expect(await s!.settingsGet()).toMatchObject({
       alerts: { desktop: true },
     });
-    // Quiet hours: a start alone says it needs an end.
     await p.locator(`${ROW("quiet_from")} select`).selectOption("22:00");
     await p
       .locator(".set-warn", { hasText: "need a start and an end" })
@@ -420,7 +418,6 @@ describe("issue 172 S1: desktop alerts from an open tab", () => {
         sub: stub.subscription,
       });
       const row = p.locator(ROW("push_devices"));
-      // None yet: it says how to add a phone, and the test waits for one.
       await row.locator("#set-push-none").waitFor();
       expect(await row.locator("#set-push-test").isDisabled()).toBe(true);
       await p.locator("#set-phone-push").click();

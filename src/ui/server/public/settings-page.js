@@ -1,5 +1,4 @@
 
-/** The search's terms: lower-case words, every one of which must match. */
 import { rowKit, settingsCtx } from "./settings-rows.js";
 
 export function terms(q) {
@@ -129,12 +128,6 @@ const esc = (s) =>
       ],
   );
 const slug = (id) => String(id).replace(/[^a-zA-Z0-9_-]/g, "-");
-/**
- * Issue 163: how long a link to a row or category keeps it in view while
- * content above it loads late (the persona list), at most. Any scroll,
- * key, click or touch of yours ends it sooner. A page-only constant, not
- * a Setting: it never limits anything, it only stops holding a place.
- */
 export const ANCHOR_MS = 10_000;
 export const MARK_MS = 2_500;
 
@@ -163,7 +156,6 @@ export async function mountSettings(deps) {
   let state = readLocation(location);
   search.value = state.q;
 
-  // ── drawing ─────────────────────────────────────────────────────────
   function currentCategory(list) {
     const ids = list.map((s) => s.category.id);
     if (ids.includes(state.category)) return state.category;

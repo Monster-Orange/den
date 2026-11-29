@@ -772,7 +772,6 @@ export function deviceLine(d, now = Date.now()) {
     title: name,
     current: !!d.current,
     unnamed,
-    // issue 206: the full local date-times, on hover.
     tip: [
       d.createdAt
         ? L("set.ui.created", "created {ago}", {
@@ -1526,7 +1525,6 @@ function drawAppKeys(host, ctx) {
       out.innerHTML = `<span class="set-note set-warn" role="alert">${escHtml(e.message)}</span>`;
     });
   });
-  // The shell's Allow says what ran; a new key is in it once (never again).
   window.addEventListener("den:approval-done", function done(ev) {
     if (!host.isConnected)
       return window.removeEventListener("den:approval-done", done);

@@ -67,8 +67,6 @@ function misfits(
         document.querySelector('dialog[data-dn-param="settings"][open]') ??
         document.querySelector("#den-content") ??
         document.body;
-      // Shown to the eye: not hidden, and not clipped away for screen
-      // readers only (clip: rect(0 0 0 0), as .den-sr does).
       const clipped = (e: Element) => {
         for (let a: Element | null = e; a; a = a.parentElement)
           if (

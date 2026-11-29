@@ -1,17 +1,3 @@
-/**
- * Issue 395: Account › Devices, with no edge hostname, never says "then
- * `edge up`": it has a Start the edge button (Apply, when the edge runs).
- * The button shows the working pop-up until the server answers, then says
- * what happened: started, up to date (nothing restarted), or recreated and
- * why (#385).
- *
- * The edge runner is faked at the page's network: the answers of
- * GET /api/web/pair, GET /api/edge and POST /api/edge/up are the test's,
- * so nothing reaches Docker (the demo's docker is a failing shim anyway).
- * Chromium and WebKit; DEN_PW_WS connects to a Playwright server instead
- * of launching. The demo distribution (helpers/agents-page-server.ts).
- * Invented names only.
- */
 import { afterAll, beforeAll, describe, expect, it, jest } from "@jest/globals";
 import type { Browser, Page } from "playwright";
 import {
