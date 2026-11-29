@@ -83,13 +83,21 @@ describe("issue 788: themes without the new keys draw as before", () => {
     expect(root["--danger-bg"]).toBe("var(--bad)");
   });
 
+  const ROW_DIVIDERS = new Set([
+    "report.css .fb-row",
+    "shell.css .den-bell-sec + .den-bell-sec",
+    "whatsnew.css .cl-divider",
+  ]);
+
   it("every kit border that was solid reads --edge-style, falling back to solid", () => {
     for (const f of fs.readdirSync(KIT).filter((f) => f.endsWith(".css"))) {
       const css = read(path.join(KIT, f));
-      const left = css
-        .split("\n")
-        .filter((l) => /\bsolid var\(--border/.test(l))
-        .filter((l) => !l.includes("issue 1137: a row divider stays solid"));
+      let rule = "";
+      const left: string[] = [];
+      for (const l of css.split("\n")) {
+        if (/^\S.*\{\s*$/.test(l)) rule = l.replace(/\s*\{\s*$/, "");
+        if (/\bsolid var\(--border/.test(l) && !ROW_DIVIDERS.has(`${f} ${rule}`)) left.push(l.trim());
+      }
       expect({ f, left }).toEqual({ f, left: [] });
       for (const m of css.matchAll(/var\(--edge-style([^)]*)\)/g))
         expect({ f, use: m[0] }).toEqual({
