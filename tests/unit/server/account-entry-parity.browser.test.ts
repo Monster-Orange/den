@@ -322,7 +322,7 @@ async function kitReference(
   }
 }
 
-/** Den's Settings pop-up in `b` at `width`, as `open` makes the context. */
+/** Den's rail in `b` at `width`, as `open` makes the context. */
 async function denEntry(
   b: Browser,
   width: number,
@@ -416,7 +416,7 @@ describe("issue 406: the account entry is the kit's, name over @login", () => {
       // Sign-in on this machine too: a local browser opens the one-time link first.
       await signIn(ctx, stateDir, `http://localhost:${port}`);
       const p = await ctx.newPage();
-      await p.goto(`http://localhost:${port}/?settings=appearance`);
+      await p.goto(`http://localhost:${port}/`);
       return p;
     });
   }, 240_000);
@@ -449,7 +449,7 @@ describe("issue 406: the account entry is the kit's, name over @login", () => {
           },
         ]);
         const p = await ctx.newPage();
-        await p.goto(`http://${EDGE}:${port}/?settings=appearance`);
+        await p.goto(`http://${EDGE}:${port}/`);
         return p;
       },
       { extraHTTPHeaders: AWAY },
@@ -491,7 +491,7 @@ describe("issue 406: the account entry is the kit's, name over @login", () => {
       // Sign-in on this machine too: a local browser opens the one-time link first.
       await signIn(c, stateDir, `http://localhost:${port}`);
       const pg = await c.newPage();
-      await pg.goto(`http://localhost:${port}/?settings=appearance`);
+      await pg.goto(`http://localhost:${port}/`);
       return pg;
     });
   }, 240_000);
@@ -522,7 +522,7 @@ describe("issue 406: the account entry is the kit's, name over @login", () => {
         // Sign-in on this machine too: a local browser opens the one-time link first.
         await signIn(c, stateDir, `http://localhost:${port}`);
         const pg = await c.newPage();
-        await pg.goto(`http://localhost:${port}/?settings=appearance`);
+        await pg.goto(`http://localhost:${port}/`);
         // The rail's first Hub look (0.8 s after load) has landed.
         await pg.waitForFunction(
           () => !!document.querySelector('[data-hub="connected"]'),

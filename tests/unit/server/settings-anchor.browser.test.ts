@@ -98,7 +98,10 @@ async function open(e: Engine): Promise<{ p: Page; landed: Promise<void> }> {
 const rowBox = (p: Page) =>
   p.$eval(ROW, (el) => {
     const r = el.getBoundingClientRect();
-    return { top: r.top, height: r.height };
+    const box = el
+      .closest("section[data-dn-pane]")!
+      .parentElement!.getBoundingClientRect();
+    return { top: r.top - box.top, height: r.height, view: box.height };
   });
 
 describe("issue 163: a link to a Settings row stays on it while late content loads", () => {
@@ -117,8 +120,8 @@ describe("issue 163: a link to a Settings row stays on it while late content loa
       await landed;
       await p.waitForSelector('[data-setting="agents.personas"] .plist');
       await p.waitForTimeout(300);
-      const { top, height } = await rowBox(p);
-      expect({ e, top, inView: top >= 0 && top < 900 - height }).toEqual({
+      const { top, height, view } = await rowBox(p);
+      expect({ e, top, inView: top >= 0 && top <= view - height }).toEqual({
         e,
         top,
         inView: true,

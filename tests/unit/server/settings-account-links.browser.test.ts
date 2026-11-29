@@ -38,11 +38,11 @@ afterAll(async () => {
   await closeBrowserSuite({ browsers: Object.values(browsers), servers: [s] });
 }, 60_000);
 
-const CASES = [
+const CASES: [string, string][] = [
   ["cli.signin", "profile"],
   ["access.devices", "devices"],
   ["access.pair", "devices"],
-] as const;
+];
 
 describe.each(["chromium", "webkit"])(
   "an old Settings link to a row that moved to Account, in %s",

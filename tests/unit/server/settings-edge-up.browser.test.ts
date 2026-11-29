@@ -1,5 +1,5 @@
 /**
- * Issue 395: Settings › Access, with no edge hostname, never says "then
+ * Issue 395: Account › Devices, with no edge hostname, never says "then
  * `edge up`": it has a Start the edge button (Apply, when the edge runs).
  * The button shows the working pop-up until the server answers, then says
  * what happened: started, up to date (nothing restarted), or recreated and
@@ -109,12 +109,12 @@ describe.each(ENGINES)("issue 395 in %s: Start the edge", (e) => {
       up: false,
       answers: [{ kind: "started", changes: [], downSeconds: null }],
     });
-    await p.goto(`${s.base}/settings#access`);
+    await p.goto(`${s.base}/?account=devices`);
     const btn = p.locator("#set-edge-up");
     await btn.waitFor({ timeout: 20_000 });
     const says = (await p.locator("#set-pair").textContent()) ?? "";
     expect(says).not.toMatch(/\brun\b|then [^.]*edge up/i);
-    expect(says).toContain("use the button below");
+    expect(says).toContain("then start the edge");
     expect(await btn.textContent()).toBe("Start the edge");
 
     expect(await press(p)).toBe("Edge started");
@@ -142,7 +142,7 @@ describe.each(ENGINES)("issue 395 in %s: Start the edge", (e) => {
         { kind: "current", changes: [], downSeconds: null },
       ],
     });
-    await p.goto(`${s.base}/settings#access`);
+    await p.goto(`${s.base}/?account=devices`);
     const btn = p.locator("#set-edge-up");
     await btn.waitFor({ timeout: 20_000 });
     await p.waitForFunction(

@@ -198,6 +198,11 @@ for (const name of BROWSERS)
       if (!b || !s) return;
       const p = await open(b);
       try {
+        await p.waitForFunction(
+          () => !!document.getElementById("den-mark")?.dataset.mark,
+          undefined,
+          { timeout: 15_000 },
+        );
         const r = await p.evaluate(() => {
           const w = window as unknown as {
             DenUIShell: {

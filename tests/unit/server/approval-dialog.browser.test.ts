@@ -162,6 +162,9 @@ async function page(signIn: boolean): Promise<Page> {
     );
   }
   await p.goto(`${base()}/?settings=appearance`);
+  await p.waitForSelector('dialog[data-dn-param="settings"][open]', {
+    timeout: 20_000,
+  });
   return p;
 }
 

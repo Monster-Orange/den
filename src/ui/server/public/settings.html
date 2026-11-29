@@ -311,12 +311,6 @@
         import { registerDenSettings } from "/settings-registry.js";
         import { mountSettings } from "/settings-page.js";
         import { settingsRedirect } from "/settings-dialog.js";
-        void Promise.all([
-          initHealth(),
-          initWorkspacePill(),
-          applyDenConfig(),
-          initChangelog(),
-        ]).then(initLogBadge);
         // R21a: the category list sticks just below the sticky header.
         const ph = document.querySelector("#den-content > .ph");
         const setTop = () =>
@@ -331,11 +325,18 @@
           location.replace(
             settingsRedirect(location, window.denShell.settings()),
           );
-        else
+        else {
+          void Promise.all([
+            initHealth(),
+            initWorkspacePill(),
+            applyDenConfig(),
+            initChangelog(),
+          ]).then(initLogBadge);
           void mountSettings({
             shell: window.denShell,
             appearance: { appearanceState, ensureAppearance, setAppearance },
           });
+        }
       </script>
     </main>
   </body>

@@ -246,6 +246,19 @@ export function hydrateDialogNav(dialog, opts = {}) {
     );
     if (!row) return;
     row.scrollIntoView({ block: "center" });
+    if (win.ResizeObserver) {
+      const ro = new win.ResizeObserver(() =>
+        row.scrollIntoView({ block: "center" }),
+      );
+      const ends = ["wheel", "keydown", "pointerdown", "touchstart"];
+      const stop = () => {
+        ro.disconnect();
+        for (const e of ends) s.removeEventListener(e, stop);
+      };
+      for (const e of ends) s.addEventListener(e, stop, { passive: true });
+      ro.observe(s);
+      win.setTimeout(stop, 10_000);
+    }
     row.classList.remove("dn-flash");
     void row.offsetWidth;
     row.classList.add("dn-flash");

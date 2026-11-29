@@ -164,7 +164,7 @@ for (const name of ["chromium", "webkit"] as const) {
       );
       const bell2 = await bellTime(p);
       expect((await bell2.textContent())?.trim()).toBe(LA);
-      await p.waitForSelector('link[href="/settings-dialog.css"]', {
+      await p.waitForSelector('link[href^="/settings-dialog.css"]', {
         state: "attached",
       });
       await p.evaluate(() => {
