@@ -65,7 +65,10 @@ describe("the org whose repos Den lists", () => {
   });
 
   it("the CLI no longer derives a root from its own file to find the org", () => {
-    const src = fs.readFileSync(path.resolve("src/ui/cli/index.ts"), "utf-8");
+    const src = fs.readFileSync(
+      path.resolve("src/startup/cli/workspace-cli.ts"),
+      "utf-8",
+    );
     const body = src.slice(
       src.indexOf("private async registerManaged("),
       src.indexOf("gh repo list"),
