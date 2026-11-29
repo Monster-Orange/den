@@ -135,7 +135,6 @@ import {
   type PersonServer,
 } from "./person-server.js";
 interface WebCommandOptions {
-  /** `open` is `up` that always opens a fresh sign-in tab (SEC-1b). */
   action: "up" | "down" | "restart" | "open";
   port: number;
   openBrowser: boolean;
@@ -146,7 +145,6 @@ interface WebCommandOptions {
 interface StartedServer {
   pid: number | undefined;
   logPath: string;
-  /** Where this start's output begins in the log. */
   logOffset?: number;
 }
 
@@ -169,7 +167,6 @@ type BrowserFocusResult =
   | {
       status: "focused";
       app: string;
-      /** The focused tab's URL (0.4.71: where its sign-in link goes back to). */
       url?: string;
     }
   | { status: "not-found" }
@@ -220,7 +217,6 @@ export function parseWebCommandArgs(
   const options: WebCommandOptions = {
     action: "up",
     port: parsePort(env.PORT),
-    // DEN_NO_OPEN=1 is --no-open (0.4.48: tests set it; nothing read it).
     openBrowser: env.DEN_NO_OPEN !== "1",
     silent: true,
     setupBrowserAccess: false,
@@ -234,8 +230,8 @@ export function parseWebCommandArgs(
       arg === "open" ||
       arg === "down" ||
       arg === "restart" ||
-      arg === "start" || // legacy alias for up
-      arg === "stop" // legacy alias for down
+      arg === "start" ||
+      arg === "stop"
     ) {
       if (actionSeen) throw new Error("Only one web action may be specified");
       options.action = arg === "start" ? "up" : arg === "stop" ? "down" : arg;
@@ -318,11 +314,6 @@ export function buildDenWebUrl(
   return `http://${resolveDenWebHost(hostsContent)}:${port}`;
 }
 
-/**
- * The address `web up` names: the bound one when DEN_BIND_HOST is a
- * specific address beyond loopback (a LAN-only bind doesn't answer on
- * localhost), else buildDenWebUrl's.
- */
 export function webUpUrl(
   port: number,
   bind: string | undefined = process.env.DEN_BIND_HOST,
@@ -353,7 +344,6 @@ export function isDenWebTabUrl(
 ): boolean {
   try {
     const parsed = new URL(rawUrl);
-    // D80: a tab on the install's address is this Den's too.
     if (address && parsed.origin === new URL(address).origin) return true;
     return (
       parsed.protocol === "http:" &&
@@ -396,8 +386,6 @@ async function getHttpText(
         timeout: timeoutMs,
         agent: false,
         setHost: false,
-        // The CLI's bearer, as serverCall sends: an address beyond loopback
-        // answers an unsigned probe 401 signin_required, never ready.
         headers: { host: to.hostHeader, ...cliAuthHeaders() },
       },
       (res) => {
@@ -424,12 +412,6 @@ async function getHttpText(
   });
 }
 
-/**
- * The API is up: /api/server-info answers whatever the config holds
- * (0.3.0-dev.42: /api/health answers 422 under an invalid config, so
- * `web up` reported a running server as not ready). A server too old for
- * server-info is asked /api/health, as before.
- */
 async function isDenWebApiRunning(
   port: number,
   probeMs: number,
@@ -459,14 +441,12 @@ async function isDenWebUiReady(
 ): Promise<boolean> {
   const response = await getHttpText(port, "/index.html", probeMs);
   return (
-    // 422: the "Config is invalid" page, the shell serving as it should.
     (response?.statusCode === 200 || response?.statusCode === 422) &&
     /<html[\s>]/i.test(response.body) &&
     hasDenUiMarker(response.body)
   );
 }
 
-/** Den's web server answers on `port`; each probe waits `probeMs` (web.ready_probe_seconds). */
 export async function isDenWebRunning(
   port: number,
   probeMs = webReadyWaits().probeMs,
@@ -486,11 +466,6 @@ function pidAlive(pid: number): boolean {
   }
 }
 
-/**
- * Why a server that just started refused to (its `✗ <reason>` line: the
- * bind refusal, a wrong web.session value), read from this start's part of
- * its log, secret-shaped values redacted. Null when it said none.
- */
 export function startupRefusal(logPath: string, offset = 0): string | null {
   let text: string;
   try {
@@ -515,29 +490,17 @@ export function startupRefusal(logPath: string, offset = 0): string | null {
   return last ? redactSecrets(last).slice(0, 600) : null;
 }
 
-/** What `web up`'s wait found (issue 804). */
 export type ReadyWait =
   | { ready: true; afterAll?: true }
   | { ready: false; refusal?: string };
 
-/**
- * Issue 804: waits for a server just started to answer as Den, until
- * `startMs` (web.start_wait_seconds) runs out. The pid it started exiting
- * is never, by itself, a failure: it may be a launcher or wrapper that
- * exits once the real server is up. Only a pid that has exited AND a
- * refusal in this start's part of the server's log (startupRefusal) ends
- * the wait early. When the wait runs out, one more probe: a Den that
- * answers then is ready, after all.
- */
 export async function waitForReady(d: {
   startMs: number;
   pollMs: number;
   now: () => number;
   sleep: (ms: number) => Promise<void>;
   probe: () => Promise<boolean>;
-  /** Whether the started pid still runs (true when there is none). */
   alive: () => boolean;
-  /** The server's own refusal line for this start, or null. */
   refusal: () => string | null;
 }): Promise<ReadyWait> {
   const deadline = d.now() + d.startMs;
@@ -569,36 +532,16 @@ async function waitForDenWeb(
   });
 }
 
-/**
- * How to run the web server: Den's own files, from the engine root.
- *
- * The TypeScript source runs as `node --import <tsx loader> index.ts`, never
- * through the `tsx` CLI. The CLI is a parent process that relays signals to
- * the server and, if the server has not acknowledged a SIGTERM within about
- * 60ms (two 30ms windows), SIGKILLs it and exits 143. Under load the server
- * misses that window, so `<cli> web down` killed it without its shutdown.
- * With the loader there is one process, and the signal reaches the
- * server's own handler. (The launchd service, service/install.sh, already
- * runs this way.)
- */
 export function resolveServerEntrypoint(engine: string = getEngineRoot()): {
   cmd: string;
   args: string[];
 } {
   const builtServer = path.join(engine, "dist/src/ui/server/index.js");
 
-  // Escape hatch: force the compiled build (e.g. to test the prod artifact).
   if (process.env.DEN_USE_DIST === "1" && fs.existsSync(builtServer)) {
     return { cmd: process.execPath, args: [builtServer] };
   }
 
-  // Prefer live TypeScript source in a dev checkout (tsx present). A built dist/
-  // is gitignored and only refreshed by `npm run build`, so preferring it
-  // silently runs a stale server AND serves stale web assets
-  // (dist/src/ui/server/public) — the footgun that makes UI edits appear not to
-  // take effect. The server resolves PUBLIC_DIR relative to its own module, so
-  // running from src/ serves src/ui/server/public directly. Fall back to the
-  // compiled build only when devDependencies (tsx) aren't installed.
   const loader = engineModuleFile("tsx/dist/loader.mjs", engine);
   const srcServer = path.join(engine, "src/ui/server/index.ts");
   if (loader && fs.existsSync(srcServer)) {
@@ -618,12 +561,6 @@ export function resolveServerEntrypoint(engine: string = getEngineRoot()): {
   };
 }
 
-/**
- * The env the web server daemon starts with: the caller's, its port, and
- * whatever the selected secrets strategy gives (only 1password gives one,
- * OP_ACCOUNT, from the distribution's `secrets.onepassword.account` or the
- * caller's own OP_ACCOUNT). Den adds no account of its own.
- */
 export function webServerEnv(
   port: number,
   base: NodeJS.ProcessEnv = process.env,
@@ -681,11 +618,6 @@ function startDenWebServer(options: WebCommandOptions): StartedServer {
   }
 }
 
-/**
- * How to run this Den's CLI, as the server runs it: this node with tsx's
- * loader (or the built CLI). SRV-1b's update reuses it for doctor and the
- * rollback's restart.
- */
 export function denCliCommand(): { cmd: string; baseArgs: string[] } {
   const engine = getEngineRoot();
   const tsxBin = engineBin(process.platform === "win32" ? "tsx.cmd" : "tsx");
@@ -694,10 +626,6 @@ export function denCliCommand(): { cmd: string; baseArgs: string[] } {
 
   let cmd: string;
   let baseArgs: string[];
-  // SRV-1a: this node, with tsx's loader, as resolveServerEntrypoint runs
-  // the server: never the tsx bin, whose `#!/usr/bin/env node` needs node
-  // on PATH (a launchd service's PATH may not have it; the restart then
-  // died at once and Den stayed down).
   const loader = engineModuleFile("tsx/dist/loader.mjs", engine);
   if (process.env.DEN_USE_DIST === "1" && fs.existsSync(builtCli)) {
     cmd = process.execPath;
@@ -718,13 +646,6 @@ export function denCliCommand(): { cmd: string; baseArgs: string[] } {
   return { cmd, baseArgs };
 }
 
-/**
- * Spawn `den web restart` as a DETACHED child so a running server can
- * restart ITSELF (e.g. from the "stale server" UI): the child stops whatever is
- * listening on `port` — the current server — then starts a fresh daemon,
- * surviving the current process's death. Returns the short-lived driver pid.
- * Mirrors resolveServerEntrypoint's preference for live tsx source.
- */
 export function spawnDetachedWebRestart(port: number): number | undefined {
   const root = getDistRoot();
   const { cmd, baseArgs } = denCliCommand();
@@ -793,11 +714,10 @@ function removeWebServerState(): void {
   try {
     fs.unlinkSync(webServerStatePath());
   } catch {
-    /* absent or already removed */
+    /* empty */
   }
 }
 
-/** Throws LookupTimeoutError when lsof can't answer (proc-lookup.ts). */
 function listListeningPids(port: number): number[] {
   const out = lookup("lsof", [`-tiTCP:${port}`, "-sTCP:LISTEN"]);
   return Array.from(
@@ -810,16 +730,10 @@ function listListeningPids(port: number): number[] {
   );
 }
 
-/** Throws LookupTimeoutError when ps can't answer (proc-lookup.ts). */
 function commandForPid(pid: number): string {
   return lookup("ps", ["-p", String(pid), "-o", "command="]).trim();
 }
 
-/**
- * Whether `command` is this Den web server: its entry point, run from one of
- * `roots` — the distribution root (an npm install lives under it) or the
- * engine root (a linked checkout, `npm i ../den`, lives outside it).
- */
 export function isDenWebCommand(
   command: string,
   roots: string[] = webRoots(),
@@ -836,7 +750,7 @@ function webRoots(root: string = getDistRoot()): string[] {
   try {
     roots.push(getEngineRoot());
   } catch {
-    /* no engine root found: the distribution root alone */
+    /* empty */
   }
   return roots;
 }
@@ -847,7 +761,6 @@ async function waitForPortRelease(port: number): Promise<boolean> {
     try {
       if (listListeningPids(port).length === 0) return true;
     } catch (err) {
-      // Couldn't tell: not released yet, as far as we know.
       if (!(err instanceof LookupTimeoutError)) throw err;
     }
     await new Promise((resolve) => setTimeout(resolve, 150));
@@ -872,13 +785,6 @@ async function waitForPidsExit(pids: number[]): Promise<boolean> {
   return false;
 }
 
-/**
- * Whether `pid` may be this distribution's server by where it runs: a web
- * server runs from its distribution root, so one whose working directory
- * is another root is never ours, even when its command line matches (two
- * distributions on one linked engine run the same entry point). An
- * unreadable directory does not decide.
- */
 function runsFromRoot(pid: number, root: string): boolean {
   const cwd = processCwd(pid);
   if (!cwd) return true;
@@ -894,21 +800,11 @@ function isOurWebPid(pid: number, root: string): boolean {
   );
 }
 
-/**
- * Our server's pids on `port`. `vouched` is the pid of a server the
- * identity check (server-info: our root, or an older server run from our
- * root) found ours: it is stopped when it listens on the port even if its
- * command line names no entry point we recognise. Before, an older Den
- * installed elsewhere, or a hand-started server, matched no command line,
- * so `web down` said "not running" and `web restart` "already running".
- */
 function findDenWebPids(port: number, vouched?: number): number[] {
   const root = getDistRoot();
   const pids = new Set<number>();
   const state = readWebServerState();
   const listeners = listListeningPids(port);
-  // The state file may be shared by distributions of one product name: a
-  // record of another root's server is not ours to stop.
   if (
     state?.port === port &&
     state.pid &&
@@ -926,25 +822,16 @@ function findDenWebPids(port: number, vouched?: number): number[] {
   return Array.from(pids);
 }
 
-/**
- * Signal a den-web process AND its process group. The server is spawned with
- * `detached: true` (a process-group leader) and spawns `tail -F` log streamers
- * as children in that group; signalling only the server pid leaves those tails
- * orphaned (reparented to init, `tail -F` runs forever). Signal the whole group
- * (negative pid) first, then the pid itself as a fallback. Detached daemon
- * SERVICES are their own group leaders, so they're untouched — only the web
- * server and its streamers stop.
- */
 export function killWebProcess(pid: number, signal: NodeJS.Signals): void {
   try {
-    process.kill(-pid, signal); // whole process group
+    process.kill(-pid, signal);
   } catch {
-    /* not a group leader, or already gone */
+    /* empty */
   }
   try {
     process.kill(pid, signal);
   } catch {
-    /* already gone */
+    /* empty */
   }
 }
 
@@ -1019,7 +906,6 @@ function appleScriptString(value: string): string {
 }
 
 function appleScriptUrlPredicate(varName: string, port: number): string {
-  // D80: the install's address first: the tab a person has open.
   const address = readWebUrl()?.url;
   return [...(address ? [address] : []), ...denWebUrlAliases(port)]
     .flatMap((url) => [
@@ -1128,10 +1014,6 @@ function focusExistingBrowserTab(port: number): BrowserFocusResult {
   return { status: "not-found" };
 }
 
-/**
- * 0.4.71: send the tab focusTab just brought forward to `url` (its sign-in
- * link). False when it can't (the browser said no, or isn't scriptable).
- */
 function navigateFocusedTab(app: string, url: string): boolean {
   if (process.platform !== "darwin") return false;
   const kind = BROWSER_APPS.find((a) => a.name === app)?.kind;
@@ -1150,12 +1032,10 @@ function navigateFocusedTab(app: string, url: string): boolean {
   }
 }
 
-/** The path, query and hash of a tab's URL, for its sign-in's `next`. */
 function tabNext(url: string | undefined): string | undefined {
   if (!url) return undefined;
   try {
     const u = new URL(url);
-    // An open sign-in or auth page goes home after, not back to itself.
     if (u.pathname === "/auth" || u.pathname === "/signin") return "/";
     return u.pathname + u.search + u.hash;
   } catch {
@@ -1163,18 +1043,12 @@ function tabNext(url: string | undefined): string | undefined {
   }
 }
 
-/** Where a Linux system keeps xdg-open (never the caller's PATH). */
 const XDG_OPEN_PATHS = [
   "/usr/bin/xdg-open",
   "/usr/local/bin/xdg-open",
   "/bin/xdg-open",
 ];
 
-/**
- * Sign-in: the program that opens the browser, by absolute path: macOS's
- * /usr/bin/open, the first xdg-open of a fixed system list elsewhere (null
- * when there is none). Windows: its own cmd.exe.
- */
 export function browserOpener(
   platform: NodeJS.Platform = process.platform,
   exists: (p: string) => boolean = (p) => fs.existsSync(p),
@@ -1188,7 +1062,6 @@ export function browserOpener(
 let OPENER: string | null | undefined;
 
 function openUrl(url: string): BrowserOpenResult {
-  // Resolved once per run.
   if (OPENER === undefined) OPENER = browserOpener();
   const cmd = OPENER;
   if (!cmd) return { status: "open-failed", error: "no browser opener found" };
@@ -1204,18 +1077,10 @@ function openUrl(url: string): BrowserOpenResult {
   return { status: "open-failed", error };
 }
 
-/**
- * Focus a tab already on this server, else open `url()` (SEC-1b: the
- * sign-in link, minted only when it is opened). `focus: false` (`web
- * open`) always opens. 0.4.71: a focused tab is sent to a fresh link too,
- * back to the page it was on, so it is signed in whatever it held; when
- * it can't be, the link opens in a new tab.
- */
 export function openOrFocusDenWebUrl(
   url: (next?: string) => string,
   port: number,
   focus = true,
-  /** A test's stubs; the env says whether it may open at all. */
   deps: {
     focus?: (port: number) => BrowserFocusResult;
     navigate?: (app: string, url: string) => boolean;
@@ -1223,16 +1088,12 @@ export function openOrFocusDenWebUrl(
     env?: NodeJS.ProcessEnv;
   } = {},
 ): BrowserOpenResult {
-  // 0.4.48: never under a test or CI run (browser-open.ts); nothing is
-  // focused, opened or minted.
   const why = browserOpenRefusal(deps.env ?? process.env);
   if (why) return { status: "skipped", why };
   if (focus) {
     const focusResult = (deps.focus ?? focusExistingBrowserTab)(port);
     if (focusResult.status === "focused") {
       const link = url(tabNext(focusResult.url));
-      // Inside an agent's session the "link" is the plain page: the
-      // focused tab stays as it is.
       if (!/\/auth\?/.test(link))
         return { status: "focused", app: focusResult.app };
       if ((deps.navigate ?? navigateFocusedTab)(focusResult.app, link))
@@ -1357,7 +1218,6 @@ function setupBrowserAccess(): void {
   console.log(chalk.gray(`  ${product().cli} web --setup-browser-access\n`));
 }
 
-/** `web` subcommands that answer their own --help (cmdWeb dispatches them first). */
 export const WEB_SUBCOMMANDS_WITH_HELP = [
   "token",
   "login",
@@ -1448,11 +1308,6 @@ export function displayWebHelp(): void {
   console.log();
 }
 
-/**
- * `<cli> web token --print` (SEC-1a): the person token, for curl. The token
- * alone on stdout; a one-line note on stderr that it grants the user's
- * access. Creates web.secret on first need.
- */
 export function cmdWebToken(args: string[], io: CliIo = stdIo): number {
   const usage =
     `Usage: ${product().cli} web token --print\n` +
@@ -1466,7 +1321,6 @@ export function cmdWebToken(args: string[], io: CliIo = stdIo): number {
     io.err(usage);
     return 2;
   }
-  // Sign-in: the token is the person's, printed only to their terminal.
   const refused = printRefusal(io);
   if (refused) {
     io.err(`${product().cli}: ${refused}\n`);
@@ -1481,7 +1335,6 @@ export function cmdWebToken(args: string[], io: CliIo = stdIo): number {
   return 0;
 }
 
-/** Tests: the launchd service seams (web-service.ts); never the real launchctl. */
 let webServiceDeps: WebServiceDeps | undefined;
 export function setWebServiceDepsForTest(d: WebServiceDeps | undefined): void {
   webServiceDeps = d;
@@ -1491,27 +1344,22 @@ export async function cmdWeb(args: string[]): Promise<void> {
   try {
     await runWeb(args);
   } catch (err) {
-    // A lookup that never answered (proc-lookup.ts): say so, the same way
-    // for down, restart and up (0.4.29-dev.2's gate).
     if (!(err instanceof LookupTimeoutError)) throw err;
     let port = DEFAULT_PORT;
     try {
       port = parseWebCommandArgs(args).port;
     } catch {
-      /* the default */
+      /* empty */
     }
     throw new Error(couldntTell(port, err));
   }
 }
 
-/** "Couldn't tell whether … is running on port N: lsof took too long …". */
 export function couldntTell(port: number, err: LookupTimeoutError): string {
   return `Couldn't tell whether ${product().title} web is running on port ${port}: ${err.message}. The machine may be busy; run it again.`;
 }
 
 async function runWeb(args: string[]): Promise<void> {
-  // A subcommand with its own help answers its own --help (it is
-  // dispatched first); the rest (up, down, restart, open) share this one.
   if (args[0] === "token") {
     process.exitCode = cmdWebToken(args.slice(1));
     return;
@@ -1563,18 +1411,12 @@ async function runWeb(args: string[]): Promise<void> {
     return;
   }
 
-  // Probes and signals use the loopback address (webProbeTarget); what a
-  // person reads and opens is the install's address (D80), never localhost.
   const addr = readWebUrl();
   const shown = addr?.url ?? `(${notSetLine(product().cli)})`;
 
-  // Never act on another distribution's server: not "already running", and
-  // never a signal to it (down, restart).
   const identity = await refuseForeignServer(options.port, ownServer());
   const vouched = identity.kind === "ours" ? identity.pid : undefined;
 
-  // With the launchd service installed, it owns the server: restart and up
-  // go through launchd, down is refused (launchd would start it again).
   const svc = await webServiceAction(
     options.action,
     options.port,
@@ -1591,7 +1433,7 @@ async function runWeb(args: string[]): Promise<void> {
   }
 
   if (svc.handled) {
-    /* the service runs it: on to opening the browser */
+    /* empty */
   } else if (options.action === "down") {
     const stopped = await stopDenWebServer(options.port, vouched);
     if (stopped.stopped) {
@@ -1614,8 +1456,6 @@ async function runWeb(args: string[]): Promise<void> {
     return;
   }
 
-  // D17: whoever starts it can connect their GitHub account from any
-  // browser (web.owner_github, from gh), before the server reads it.
   if (options.action === "up" || options.action === "restart") {
     const line = ownerGithubLine(recordOwnerGithub(), product().cli);
     if (line) console.log(chalk.dim(`\n  ${line}`));
@@ -1638,10 +1478,6 @@ async function runWeb(args: string[]): Promise<void> {
     );
   }
 
-  // SEC-1b: a wrong web.allow_plain_http_remote would stop the server at
-  // start; say so here, naming the key, instead of "did not become ready".
-  // A key read and ignored (the distribution's web.allow_plain_http_remote:
-  // only user.yml counts) is said here too, not only in the server's log.
   const ignored = ignoredConfigWarning(
     readWebAuthConfig(getDistRoot(), product().configFile),
   );
@@ -1671,10 +1507,8 @@ async function runWeb(args: string[]): Promise<void> {
   }
 
   if (!running) {
-    // D20: started from an ssh (Background) shell, it lives there.
     const where = webUpWarning(launchdSession(), product().cli);
     if (where) console.log(chalk.yellow(`\n  ⚠ ${where}`));
-    // Issue 455: no address yet; it is said once it is proven.
     console.log(
       chalk.cyan(
         `\n  Starting ${product().cli} web on port ${options.port}...`,
@@ -1691,7 +1525,6 @@ async function runWeb(args: string[]): Promise<void> {
           ),
         );
       if (!wait.ready) {
-        // The server's own reason, when it gave one, then where to look.
         const why =
           wait.refusal ?? startupRefusal(started.logPath, started.logOffset);
         throw new Error(
@@ -1714,9 +1547,6 @@ async function runWeb(args: string[]): Promise<void> {
     recordRunningDenWebServer(options.port);
   }
 
-  // Issue 455: only an address just proven to reach this Den is printed or
-  // opened. When the install's address isn't Den (another server holds its
-  // port), Den's own port here, said once per change with what holds it.
   const proven = addr
     ? await checkAddress({
         webPort: options.port,
@@ -1725,11 +1555,6 @@ async function runWeb(args: string[]): Promise<void> {
         cli: product().cli,
       })
     : null;
-  // When web.url is the edge address and it hasn't answered as this Den
-  // (nothing answers, another server does, or no answer in time), Visit
-  // and what opens are the checked address, as doctor and web.log give it,
-  // and one line names the edge address as not checked yet. Once it is
-  // proven, it is the address (D80).
   const said =
     proven && addr ? statedAddress(proven, isEdgeAddressHere(addr.url)) : null;
   const origin =
@@ -1744,7 +1569,6 @@ async function runWeb(args: string[]): Promise<void> {
         `\n  OK ${product().title} web is already running at ${shownNow}`,
       ),
     );
-  // Nothing answers the address: said plainly, next to the checked one.
   if (proven && addr)
     for (const l of upAddressLines(
       proven,
@@ -1780,21 +1604,11 @@ async function runWeb(args: string[]): Promise<void> {
     return;
   }
   if (!addr || !origin) {
-    // D80: nothing to open until the install has its address.
     console.log(chalk.yellow(`  Nothing opened: ${shown.slice(1, -1)}\n`));
     return;
   }
 
-  // SEC-1b: what opens is a sign-in link (localhost, one-time, D16:
-  // web.login_link_ttl). It
-  // is printed only when the browser couldn't be opened: the one line the
-  // person then needs.
-  // Inside an agent's session: the plain page, never a sign-in link.
-  // Sign-in: a link only where `web login` would print one.
   let link: string | null = webOpenRefusal(getStateDir()) ? origin : null;
-  // Issue 819: its code registered with the server from this terminal, so
-  // on first run (nobody signed in yet) it signs this browser in, on the
-  // address too. The tab's own path rides along as `next`.
   let code: string | null = null;
   if (link === null) {
     code = new URL(freshLoginLink(options.port, "/", origin)).searchParams.get(
@@ -1812,7 +1626,6 @@ async function runWeb(args: string[]): Promise<void> {
     options.action !== "open",
   );
   if (browser.status === "skipped") {
-    // Its origin (never the link): which run tried to open what.
     console.log(
       chalk.gray(
         `  Browser open skipped (${browser.why}): ${origin.replace(/\/+$/, "")}\n`,
@@ -1851,7 +1664,6 @@ async function runWeb(args: string[]): Promise<void> {
   } else {
     console.log(chalk.yellow("\n  Could not open a browser automatically."));
   }
-  // Sign-in: a link is printed only to a terminal.
   if (terminalRefusal(onTerminal())) {
     console.log(chalk.gray(`  ${noLinkHereLine(origin, product().cli)}\n`));
     return;
@@ -1861,12 +1673,7 @@ async function runWeb(args: string[]): Promise<void> {
   );
 }
 
-// ── SEC-1b: sign-in (`web login`, `web sessions`, `web logout`) ─────────────
 
-/**
- * A fresh one-time sign-in link for `origin` (D80: the install's address,
- * web.url, by default; an Error saying it isn't set when it isn't).
- */
 export function freshLoginLink(
   port: number,
   next = "/",
@@ -1874,7 +1681,7 @@ export function freshLoginLink(
   stateDir: string = getStateDir(),
   person: PersonCheck = {},
 ): string {
-  void port; // the link is on the address, whatever port serves it
+  void port;
   const refused = personHereRefusal({ ...person, stateDir });
   if (refused) throw new Error(refused);
   return loginLink(
@@ -1884,13 +1691,6 @@ export function freshLoginLink(
   );
 }
 
-/**
- * `<cli> web claim-link [--json] [--port <port>]` (0.4.15): a one-time
- * setup link, `http://localhost:<port>/?claim=<code>` (30 minutes), on
- * stdout alone. Opening it signs that browser in, so it can approve an
- * agent's changes from the first page. Refused inside an agent's session:
- * the person opens it, never an agent. Never logged.
- */
 export function cmdWebClaimLink(args: string[], io: CliIo = stdIo): number {
   const usage = `Usage: ${product().cli} web claim-link [--json] [--port <port>]\n`;
   if (isHelp(args)) {
@@ -1921,12 +1721,6 @@ export function cmdWebClaimLink(args: string[], io: CliIo = stdIo): number {
     return 2;
   }
   const now = Date.now();
-  // D80: on the install's address, the one the person's browsers use.
-  // Issue 666's one exception: while it is unset (a fresh install whose
-  // only edge name is a loopback one, never written as web.url), this
-  // link alone is on this machine's own origin, since it is opened in the
-  // browser on this machine. It writes nothing, and says the address isn't
-  // set. A session made there is a localhost one only.
   const cli = product().cli;
   const w = (io.webUrl ?? readWebUrl)();
   const origin = w ? w.url : localhostOrigin(port);
@@ -1955,28 +1749,19 @@ interface CliIo {
   out: (s: string) => void;
   err: (s: string) => void;
   stateDir?: string;
-  /** D80: the install's address (web.url); readWebUrl by default. */
   webUrl?: () => WebUrl | null;
-  /** Issue 455: the address check's parts (tests swap the owner lookup). */
   addressDeps?: Partial<CheckDeps>;
-  /** Sign-in: where this runs (tests give its parents and the terminal). */
   person?: PersonCheck;
 }
 
-/** Sign-in: personHereRefusal's parts, and whether output is a terminal. */
 type PersonCheck = Omit<PersonHereDeps, "stateDir" | "env"> & {
   tty?: boolean;
 };
 
-/** Sign-in: `web up`'s line where it prints no link: the address, and what to run. */
 export function noLinkHereLine(origin: string, cli: string): string {
   return `${origin.replace(/\/+$/, "")} (a sign-in link is printed only in a terminal: run \`${cli} web login\` in one)`;
 }
 
-/**
- * Sign-in: why `web up` / `web open` won't make a sign-in link here (it
- * opens the plain page instead), or null: the checks `web login` makes.
- */
 export function webOpenRefusal(
   stateDir: string,
   person: PersonCheck = {},
@@ -1987,12 +1772,10 @@ export function webOpenRefusal(
   );
 }
 
-/** Whether this process's output is on a terminal (stdout and stderr). */
 function onTerminal(): boolean {
   return !!process.stdout.isTTY && !!process.stderr.isTTY;
 }
 
-/** Sign-in: why this command won't let a browser in from here, or null. */
 function grantRefusal(io: CliIo): string | null {
   return personHereRefusal({
     ...io.person,
@@ -2000,18 +1783,10 @@ function grantRefusal(io: CliIo): string | null {
   });
 }
 
-/** grantRefusal, then: a link or code is printed only to a terminal. */
 function printRefusal(io: CliIo): string | null {
   return grantRefusal(io) ?? terminalRefusal(io.person?.tty ?? onTerminal());
 }
 
-/**
- * Issue 455: the origin a link may carry. The install's address (web.url)
- * when it was just proven to reach this Den; else Den's own port here
- * when that was, with the one sentence that says why (once per change).
- * When nothing answers as this Den (its server isn't running), `wanted`
- * as before: nothing was proven either way.
- */
 export async function provenOrigin(
   port: number,
   wanted: string,
@@ -2027,7 +1802,6 @@ export async function provenOrigin(
     ...deps,
   });
   const given = givenAddress(state) ?? wanted;
-  // Nothing answers it: still given (D80), said plainly next to it.
   for (const l of upAddressLines(
     state,
     { lang: cliLanguage(), title: product().title, cli: product().cli },
@@ -2044,22 +1818,16 @@ export async function provenOrigin(
   }
   return { origin: given, state };
 }
-/** Whether `url` is the edge address here (issue 455: isEdgeAddress). */
 function isEdgeAddressHere(url: string): boolean {
   let domains: string[] = [];
   try {
     domains = edgeDomains(readEdgeConfig());
   } catch {
-    domains = []; // no edge configured: only a loopback name counts
+    domains = [];
   }
   return isEdgeAddress(url, domains);
 }
 
-/**
- * Whether the edge that serves `wanted` is down, when Den can tell: the
- * install has an edge publishing the address's port, and its container
- * isn't running. null when Den can't tell (no edge config, another port).
- */
 export function edgeDownFor(wanted: string): boolean | null {
   let cfg: ReturnType<typeof readEdgeConfig>;
   try {
@@ -2088,12 +1856,10 @@ const stdIo: CliIo = {
   err: (s) => process.stderr.write(s),
 };
 
-/** `--help` or `-h` among a subcommand's args. */
 function isHelp(args: readonly string[]): boolean {
   return args.includes("--help") || args.includes("-h");
 }
 
-/** `--port <p>` / `--port=<p>` / `-p <p>`, and the rest of `args`. */
 function takePort(args: string[]): { port: number; rest: string[] } {
   let port = parsePort(process.env.PORT);
   const rest: string[] = [];
@@ -2111,7 +1877,6 @@ function takePort(args: string[]): { port: number; rest: string[] } {
 const LOGIN_USAGE = () =>
   `Usage: ${product().cli} web login [--next <path>] [--host <name> | --origin <url>] [--no-wait] [--port <port>]\n`;
 
-/** `web login`'s arguments, or an exit code (usage or a bad value, already said). */
 function parseLoginArgs(
   args: string[],
   io: CliIo,
@@ -2185,13 +1950,6 @@ const LOGIN_HELP = () =>
   "  --no-wait       print the link and exit (for scripts); it shows a code for\n" +
   "                  a signed-in browser to approve\n";
 
-/**
- * `<cli> web login --no-wait`: a fresh sign-in link on stdout, alone (the
- * only place a login code is ever printed); a note on stderr. `--host` for
- * an edge hostname (its URL from the edge config), `--origin` for any
- * allowed origin (a LAN name), where the cookie must be set (the
- * signed-out page there says which). The link signs in when opened.
- */
 export async function cmdWebLogin(
   args: string[],
   io: CliIo = stdIo,
@@ -2216,8 +1974,6 @@ export async function cmdWebLogin(
     return 1;
   }
   const stateDir = io.stateDir ?? getStateDir();
-  // Issue 455: an origin the person named (--origin, --host) is theirs;
-  // the install's address is checked first.
   if (!a.origin)
     ({ origin } = await provenOrigin(
       a.port,
@@ -2234,7 +1990,6 @@ export async function cmdWebLogin(
   return 0;
 }
 
-/** D16: web.login_link_ttl, read now (LOGIN_CODE_TTL_MS when unreadable). */
 export function loginLinkTtl(): number {
   try {
     return readWebAuthConfig(getDistRoot(), product().configFile)
@@ -2244,7 +1999,6 @@ export function loginLinkTtl(): number {
   }
 }
 
-/** "5 minutes", "90 seconds", "1 minute". */
 export function ttlText(ms: number): string {
   const s = Math.round(ms / 1000);
   if (s % 60 !== 0) return `${s} seconds`;
@@ -2252,13 +2006,11 @@ export function ttlText(ms: number): string {
   return m === 1 ? "1 minute" : `${m} minutes`;
 }
 
-/** D16: the countdown's text, "4:59 left". */
 export function countdownLeft(ms: number): string {
   const s = Math.max(0, Math.ceil(ms / 1000));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")} left`;
 }
 
-/** "10:42" in this machine's time. */
 function clockTime(iso: string): string {
   const d = new Date(iso);
   return Number.isNaN(d.getTime())
@@ -2266,12 +2018,6 @@ function clockTime(iso: string): string {
     : `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
 }
 
-/**
- * Issue 819: register a sign-in link's code with the running server (the
- * CLI's bearer, from this terminal), as `web login` does: on first run it
- * then signs in wherever it is opened. Whether it was registered; nothing
- * is printed.
- */
 async function registerLoginLink(
   stateDir: string,
   port: number,
@@ -2287,19 +2033,9 @@ async function registerLoginLink(
   return reg?.status === 200;
 }
 
-/** Issue 819: what a link opened after the first sign-in asks for. */
 const APPROVE_IN_BROWSER =
   "Once someone has signed in here, it shows a code: approve it in a browser that is signed in (Settings › Access).";
 
-/**
- * `<cli> web login` (SEC-2a; issue 819): the link, then a wait until it is
- * used, approved or denied, or expires. The CLI registers the link's nonce
- * with the running server (its bearer, from this terminal) and polls that
- * wait. On first run (nobody has signed in here yet) the registered link
- * signs its browser in; after that, it opens the pairing screen and a
- * signed-in browser approves it. With no server running (or `--no-wait`)
- * it prints the link alone, unregistered.
- */
 export async function cmdWebLoginWait(
   args: string[],
   io: CliIo = stdIo,
@@ -2321,7 +2057,6 @@ export async function cmdWebLoginWait(
       args.filter((x) => x !== "--no-wait"),
       io,
     );
-  // D80: the link is on the install's address (or --host/--origin's).
   let origin: string;
   try {
     origin =
@@ -2331,7 +2066,6 @@ export async function cmdWebLoginWait(
     return 1;
   }
   const stateDir = io.stateDir ?? getStateDir();
-  // Issue 455: the install's address only when it reaches this Den.
   if (!a.origin)
     ({ origin } = await provenOrigin(
       a.port,
@@ -2349,8 +2083,6 @@ export async function cmdWebLoginWait(
     io.err(`${product().cli}: could not make a sign-in link\n`);
     return 1;
   }
-  // Issue 819: on first run, a link opened away from this computer asks
-  // for this code (printed below only then).
   const confirm = newConfirmCode();
   const reg = await serverCall(stateDir, a.port, "POST", "/api/web/logins", {
     nonce: checked.nonce,
@@ -2380,7 +2112,6 @@ export async function cmdWebLoginWait(
       : `${product().cli}: open this link within ${ttlText(ttl)}, in the browser to sign in. ${APPROVE_IN_BROWSER}\n`,
   );
   io.out(`${link}\n`);
-  // D16: on a terminal, the time left, in place.
   const tty = opts.countdown ?? (io === stdIo && !!process.stderr.isTTY);
   const waiting = `${product().cli}: waiting for the link to be used…`;
   const tick = () =>
@@ -2388,8 +2119,6 @@ export async function cmdWebLoginWait(
   if (tty) tick();
   else io.err(`${waiting}\n`);
   const pollMs = opts.pollMs ?? 1000;
-  // The link's own time, then the 10 minutes an opened link's device has
-  // to be approved (pair-requests.ts).
   const deadline = Date.now() + (opts.maxWaitMs ?? ttl + 11 * 60_000);
   let toldPairing = false;
   for (;;) {
@@ -2407,7 +2136,6 @@ export async function cmdWebLoginWait(
       client?: string;
       usedAt?: string;
     };
-    // The countdown's line ends before the outcome's.
     const over =
       !r ||
       j.state === "used" ||
@@ -2417,14 +2145,11 @@ export async function cmdWebLoginWait(
       r.status === 404 ||
       Date.now() > deadline;
     if (tty && over) io.err("\n");
-    // Issue 819: opened once the install is set up: its device waits for
-    // a signed-in browser's approval.
     if (r && j.state === "pairing" && !toldPairing) {
       toldPairing = true;
       if (tty) io.err("\n");
       io.err(
         `${product().cli}: opened in ${j.device ?? "a browser"}${j.client ? ` (${j.client})` : ""}. ` +
-          // Issue 819: the pairing code stays on that device's screen.
           "Read the code on that device's screen, and type it in a browser that is signed in, at Settings › Access.\n",
       );
     }
@@ -2439,7 +2164,6 @@ export async function cmdWebLoginWait(
       io.err("Denied in a signed-in browser; the link no longer works\n");
       return 1;
     }
-    // A server from before issue 819 (its page asked for a code).
     if (r && j.state === "refused") {
       io.err("Refused: too many wrong codes; the link no longer works\n");
       return 1;
@@ -2464,11 +2188,6 @@ export async function cmdWebLoginWait(
   }
 }
 
-/**
- * `web login --host <name>`: the origin a browser uses for an edge hostname
- * that routes to this server (edge.routes under any edge domain or alias),
- * or why there is none and what to add.
- */
 export function edgeOriginFor(
   name: string,
   port: number,
@@ -2504,10 +2223,6 @@ interface SessionRow {
   host: string;
 }
 
-/**
- * A call to the running server with the person token, or null when no
- * server answers on the port (the caller then edits the state files).
- */
 function serverCall(
   stateDir: string,
   port: number,
@@ -2546,7 +2261,7 @@ function serverCall(
           try {
             json = JSON.parse(out);
           } catch {
-            /* not JSON */
+            /* empty */
           }
           resolve({ status: res.statusCode ?? 0, json });
         });
@@ -2570,7 +2285,6 @@ function apiError(r: { status: number; json: unknown }): string {
   return typeof e === "string" ? e : `the server answered ${r.status}`;
 }
 
-/** `<cli> web sessions [--json]`: the signed-in browsers. */
 export async function cmdWebSessions(
   args: string[],
   io: CliIo = stdIo,
@@ -2628,7 +2342,6 @@ export async function cmdWebSessions(
     io.out("No signed-in browsers.\n");
     return 0;
   }
-  // issue 206: a person reads these in this machine's zone (--json: ISO).
   const when = (iso: string) => localDateTime(iso);
   const table = [
     ["ID", "CREATED", "LAST SEEN", "HOST", "USER AGENT"],
@@ -2655,12 +2368,6 @@ export async function cmdWebSessions(
   return 0;
 }
 
-/**
- * `<cli> web logout [<id prefix>] [--all]`: sign out one browser, or every
- * browser; `--all` also rotates web.secret, which ends every session and
- * every person token (the CLI re-reads it, so it keeps working), and
- * revokes every agent's actor token (SEC-1 §6c.2).
- */
 export async function cmdWebLogout(
   args: string[],
   io: CliIo = stdIo,
@@ -2712,7 +2419,6 @@ export async function cmdWebLogout(
     ended = (j.ended ?? []).length;
     if (typeof j.agentTokens === "number") agentTokens = j.agentTokens;
   } else {
-    // No server: the state files themselves (the same OS user's).
     const store = offlineStore(stateDir);
     try {
       ended = id ? (store.endByPrefix(id), 1) : store.endAll();
@@ -2736,9 +2442,7 @@ export async function cmdWebLogout(
   return 0;
 }
 
-// ── SEC-2a: approve this computer with a code (`web approve`) ──────────────
 
-/** Issue 819: `web approve <code>`'s answer. */
 export const APPROVE_ONLY_IN_BROWSER =
   "A device is approved only from a browser that is signed in: open Settings › Access there and type the code that device's screen shows. `web approve --list` shows the ones waiting.";
 
@@ -2752,19 +2456,11 @@ interface WaitingRow {
   expiresAt: string;
 }
 
-/** "3 min ago" for a list: whole minutes, or "just now". */
 function agoText(iso: string, now = Date.now()): string {
   const s = Math.max(0, Math.round((now - Date.parse(iso)) / 1000));
   return s < 60 ? "just now" : `${Math.round(s / 60)} min ago`;
 }
 
-/**
- * `<cli> web approve --list [--json]`: the computers whose signed-out page
- * shows a code, waiting. It asks the running server, with this CLI's
- * bearer: the requests live in its memory only. Issue 819: approving one
- * is a person's signed-in browser's (Settings › Access); `web approve
- * <code>` says so and changes nothing.
- */
 export async function cmdWebApprove(
   args: string[],
   io: CliIo = stdIo,
@@ -2802,7 +2498,6 @@ export async function cmdWebApprove(
     return 2;
   }
   if (!list) {
-    // Issue 819: only a person's signed-in browser approves a device.
     io.err(`${product().cli}: ${APPROVE_ONLY_IN_BROWSER}\n`);
     return 1;
   }
@@ -2837,7 +2532,6 @@ export async function cmdWebApprove(
       w.device,
       w.client ?? "",
       agoText(w.createdAt),
-      // Issue 819: no code here (it is read off that computer's screen).
       w.fromLogin
         ? `web login run at ${clockTime(w.fromLogin)}`
         : w.fromLink
@@ -2860,26 +2554,13 @@ export async function cmdWebApprove(
   return 0;
 }
 
-// ── SEC-2a: the owner (`web owner link`, `show`, `unlink`) ─────────────────
 
-/**
- * `<cli> web owner [link|show|unlink] [--json]`: the GitHub account this
- * Den belongs to, which Sign in with GitHub admits.
- *  - link: GitHub's device flow, here in the terminal: the code and
- *    github.com/login/device, then a wait while you approve it. Den keeps
- *    `github:<id>` and the login (a 0600 file in the state dir) and drops
- *    the token at once. Refused while an owner is linked.
- *  - show (the default): who it is.
- *  - unlink: forget it. Signed-in browsers stay signed in.
- * `client` and `sleep` are a test's.
- */
 export async function cmdWebOwner(
   args: string[],
   io: CliIo & {
     client?: GithubDeviceClient;
     sleep?: (ms: number) => Promise<void>;
     clientId?: string;
-    /** Issue 989: the running server (default: this install's). */
     server?: PersonServer;
   } = stdIo,
 ): Promise<number> {
@@ -2921,9 +2602,6 @@ export async function cmdWebOwner(
       );
     return 0;
   }
-  // Issue 989: the running server links and unlinks the owner when it
-  // answers (a person's grant there); its refusal is final. No server:
-  // the CLI does it here, as before.
   const server = io.server ?? personServerFor(stateDir);
   const ask = async (
     method: "GET" | "POST",
@@ -3033,14 +2711,8 @@ export async function cmdWebOwner(
   return 0;
 }
 
-/** How often `web owner link` asks the server for the flow's outcome. */
 const LINK_POLL_MS = 2_000;
 
-/**
- * Issue 989: `web owner link` through the server: it runs GitHub's device
- * flow and keeps the owner; the CLI shows the code and asks for the
- * outcome until it is approved, refused or expired.
- */
 async function linkThroughServer(
   started: Record<string, unknown>,
   ask: (
@@ -3087,12 +2759,9 @@ async function linkThroughServer(
   }
 }
 
-// ── Issue 810: the fixture person (live checks on a test install) ──────────
 
-/** What the fixture commands read: the CLI's io, and the test-install mark. */
 type FixtureIo = CliIo & { testInstall?: () => boolean };
 
-/** `web.test_install` from the distribution config (false when unreadable). */
 function testInstallNow(io: FixtureIo): boolean {
   if (io.testInstall) return io.testInstall();
   try {
@@ -3114,12 +2783,6 @@ const FIXTURE_PERSON_HELP = () =>
 const setupSecretEnvName = () =>
   envName(getProfile(), FIXTURE_SETUP_SECRET_ENV_KEY);
 
-/**
- * Issue 1018: `web fixture-person --from-setup-secret`: sends the CLI's
- * own copy of the launcher's setup value (from its environment, never an
- * argument, which other processes can read) to the server, once. The
- * server checks everything; this never prints the value.
- */
 async function fixturePersonFromSetupSecret(
   args: string[],
   io: FixtureIo,
@@ -3176,11 +2839,6 @@ async function fixturePersonFromSetupSecret(
   return 1;
 }
 
-/**
- * `<cli> web fixture-person` (issue 810): setup is Settings' Set up test
- * person, a person's browser session only. This says so and fails; it
- * never asks the server (which refuses every CLI bearer there).
- */
 export function cmdWebFixturePerson(
   args: string[],
   io: FixtureIo = stdIo,
@@ -3204,12 +2862,6 @@ const FIXTURE_LOGIN_HELP = () =>
   "  link as the fixture person (for live checks; an agent may run it). Refused\n" +
   "  on any install not marked a test install.\n";
 
-/**
- * `<cli> web fixture-login` (issue 810): the gate runner's one-time link
- * as the fixture person, on stdout alone. An agent may run it: it never
- * signs in as the person. Refused off a test install, or with no fixture
- * person set up.
- */
 export async function cmdWebFixtureLogin(
   args: string[],
   io: FixtureIo = stdIo,

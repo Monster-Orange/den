@@ -1,55 +1,3 @@
-/**
- * `<cli> gate` (issue 144 GATE-SLOT): one machine, many heavy test runs,
- * taken in turn. The slots are the machine's (gates/store.ts), shared by
- * every install and repo here, and need no running Den.
- *
- *   run [--kind browser|cpu] [--estimate 6m] [--label <l>]
- *       [--priority release --reason <why>] -- <cmd> [args]
- *       waits for a slot (saying who holds it and until when, each
- *       minute), runs the command, gives the slot back when it ends however
- *       it ends; exits with the command's code. Issue 715: --priority
- *       release puts a release run a person waits on at the front of its
- *       kind's queue (never ahead of a holder), recorded with why
- *       Issue 625: --box any lets a browser run take a test box's slot
- *       (whichever frees first); the run gets DEN_GATE_BOX, DEN_PW_WS.
- *       Issue 1033: with no --box it does so by default (the setting
- *       browser_box_default, any or local); one that can't go to a box
- *       (no --base-url, no matching Playwright, host-only) stays here and
- *       says why in one line
- *       --browser-endpoint ws://…|self: where a browser run's browser
- *       runs (a container's Playwright endpoint, or a container the run
- *       starts itself); also read from DEN_PW_WS, HUB_PW_WEBKIT_WS,
- *       E2E_WEBKIT_WS. On macOS a browser run without one is refused
- *       (gates/browser-container.ts; a Setting)
- *   status [--json]          who holds, who waits, overruns, test boxes
- *   box <list|add|remove|enable|disable>  the test boxes (a person's)
- *   runner <list|add|remove> issue 642: CI runner entries, one repo's jobs
- *                            on one test box (a person changes them; an
- *                            agent asks with gate_runner_entry_set)
- *   end <id>                 a person ends a slot early (refused for an
- *                            agent); recorded with who
- *   yield <my-id> --to <id>  issue 795: your waiting entry lets another
- *                            waiting entry go just ahead of it (yours only)
- *   settings [--cpu-slots N] [--cpu-slots-beside-browser N]
- *            [--local-browser-slots N] [--cpu-hold-load N]
- *            [--max-start-load N] [--max-start-wait-minutes N]
- *            [--reap-grace-seconds N]   issue 1132
- *            [--overrun-margin-minutes N] [--overrun-bell-multiple X]
- *            [--remote-renew-seconds N] [--remote-lapse-seconds N]
- *            [--remote-max-slots N] [--remote-max-asks N]
- *            [--priority-max N] [--priority-pass-limit-minutes N]
- *            [--priority-agents 0|1] [--priority-runners 0|1]
- *            [--claim-minutes N]
- *            [--mcp-renew-minutes N] [--mcp-lapse-minutes N]
- *            [--mcp-grace-minutes N]
- *            [--box-check-timeout-seconds N] [--box-recheck-seconds N]
- *            [--class-order <l>] [--class-map <l>] [--class-windows <l>]
- *            [--browser-requires-container 0|1]
- *            [--browser-box-default any|local] [--browser-host-only <l>]
- *            [--route-agents 0|1] [--route-commands <programs>] [--throwaway-sweep 0|1]
- *                            the machine's; a person changes them. Issue
- *                            803: priority classes per project ("" clears)
- */
 import type { Writable } from "stream";
 import { spawn } from "child_process";
 import * as os from "os";
@@ -219,84 +167,42 @@ export const GATE_HELP = {
   ],
 };
 
-/** The command gate run started. */
 export interface GateRun {
   pid: number | undefined;
   kill: (s: NodeJS.Signals) => void;
-  /** Resolves with its exit code when it ends. */
   done: Promise<number>;
-  /**
-   * Issue 1023: true once the command can run no more, though it has not
-   * ended: it is writing a core dump (SIGQUIT, on Linux). Its threads are
-   * stopped for good, and the dump can take seconds (a crash handler reads
-   * all of it), so its slot is given back then, not at its exit.
-   */
   dumping?: () => boolean;
-  /**
-   * Issue 1132: the process group the command leads (it was started in
-   * its own), stopped when the slot ends. Absent: none was made.
-   */
   group?: number;
-  /**
-   * Lets the command start. Until then it waits, held, so it
-   * can't exit (or leave workers) before its group is recorded. Absent:
-   * it started at once.
-   */
   start?: () => void;
 }
 
 export interface GateDeps {
   store: GateStore;
-  /** Issue 1048: this machine's cores (the worker cap); default the host's. */
   cores?: number;
   env: NodeJS.ProcessEnv;
   out: (line: string) => void;
   err: (line: string) => void;
   now: () => number;
   sleep: (ms: number) => Promise<void>;
-  /** Starts the command; `env` adds to its environment, `held` holds it until `start()`. */
   exec: (
     cmd: string,
     args: string[],
     env?: Record<string, string>,
     opts?: { held?: boolean },
   ) => GateRun;
-  /** Runs `fn` every `ms` until the returned stop is called. */
   every: (ms: number, fn: () => void) => () => void;
-  /** Calls `h` on each of GATE_RUN_SIGNALS; returns a stop. */
   onSignal: (h: (signal: NodeJS.Signals) => void) => () => void;
-  /** Leaves at once with `code` (a signal while waiting). */
   exit: (code: number) => void;
   pid: number;
   cwd: string;
-  /** The language refusals are in (default: the person's, from user.yml). */
   lang?: UiLanguage;
-  /** Issue 928: whether process `pid` runs under `root` (default: ps). */
   descends?: (pid: number, root: number) => boolean;
-  /**
-   * Issue 1132: whether the run's folder was deleted, or the process that
-   * started gate run is gone. Absent: not watched.
-   */
   watch?: { folderGone: () => boolean; parentGone: () => boolean };
-  /** Issue 989: the running server (default: this install's). */
   server?: PersonServer;
-  /**
-   * Issue 1263: the docker CLI, to remove the run's throwaway containers
-   * when its slot ends (absent: nothing is removed; tests pass a fake).
-   */
   docker?: Docker;
-  /**
-   * Issue 1527: reads a box's Chromium build through its Playwright
-   * server (default: one connect; tests pass a stub).
-   */
   browserRead?: BrowserRead;
 }
 
-/**
- * Issue 989: a person's change sent to the running server: true when it
- * made it, false when it refused (said here), null with no server (the
- * CLI changes the store itself, as before).
- */
 async function viaServer(
   d: GateDeps,
   where: string,
@@ -317,23 +223,14 @@ async function viaServer(
   }
 }
 
-/** Issue 928: how often a nested run checks its slot still holds. */
 const NESTED_LOOK_MS = 5_000;
 
-/** Issue 1132: how often a run looks whether its folder or parent is gone. */
 const WATCH_LOOK_MS = 1_000;
 
-/** Issue 1132: how often a held run looks at the load again. */
 const HOLD_LOOK_MS = 2_000;
 
-/**
- * Issue 1198: a default pick's base URL when the run gives none: any port
- * on 127.0.0.1 but 80 and 443, and in the box guard (issue 991) only the
- * ports the run itself opens.
- */
 const DEFAULT_BASE = "http://127.0.0.1:*";
 
-/** Whether a Playwright endpoint is on this machine's loopback. */
 function loopbackEndpoint(raw: string): boolean {
   try {
     return isLoopbackHost(new URL(raw).hostname);
@@ -342,13 +239,8 @@ function loopbackEndpoint(raw: string): boolean {
   }
 }
 
-/** Issue 1023: how often a run looks whether its command is dumping core. */
 const DUMP_LOOK_MS = 100;
 
-/**
- * Issue 1023: whether a process is writing a core dump, from Linux's
- * /proc/<pid>/status ("CoreDumping: 1"). False where there is no /proc.
- */
 export function coreDumping(pid: number, read = fs.readFileSync): boolean {
   try {
     return /^CoreDumping:\s*1\s*$/m.test(
@@ -359,16 +251,10 @@ export function coreDumping(pid: number, read = fs.readFileSync): boolean {
   }
 }
 
-/** Issue 928: what `gate run` tells its command about the slot it holds. */
 export const GATE_SLOT_ENV = "DEN_GATE_SLOT";
 export const GATE_SLOT_KIND_ENV = "DEN_GATE_SLOT_KIND";
 export const GATE_SLOT_BOX_ENV = "DEN_GATE_SLOT_BOX";
 
-/**
- * Issue 928: the slot this run is nested in, when it may run inside it:
- * DEN_GATE_SLOT names a slot that holds, of this kind and place, and this
- * process runs under that slot's run (naming the id alone is not enough).
- */
 function heldSlotFor(
   d: GateDeps,
   kind: GateKind,
@@ -386,18 +272,12 @@ function heldSlotFor(
   return roots.some((r) => under(d.pid, r)) ? e : undefined;
 }
 
-/** Issue 1033: whether a --box name is this machine's own. */
 function isThisMachine(name: string): boolean {
   const full = os.hostname().toLowerCase();
   const n = name.toLowerCase();
   return n === full || n === full.split(".")[0];
 }
 
-/**
- * The machine a held slot is on, in words: a box's name; this machine
- * for a browser run that could have gone to a box (issue 1033); else
- * nothing, as before.
- */
 function machineWords(e: GateEntry): string {
   if (e.box) return ` on box ${e.box}`;
   return e.kind === "browser" && (e.where || e.hostWhy)
@@ -405,17 +285,11 @@ function machineWords(e: GateEntry): string {
     : "";
 }
 
-/** A signal's exit code, as a shell gives it (128 + its number). */
 const signalCode = (s: NodeJS.Signals | null) => {
   const n = s ? os.constants.signals[s] : undefined;
   return typeof n === "number" ? 128 + n : 143;
 };
 
-/**
- * Issue 1023: the signals `gate run` passes to its command (or, while it
- * waits, that give its place back). Each one that would end it: any of
- * them reaching gate run ends its command, and so frees its slot.
- */
 export const GATE_RUN_SIGNALS: NodeJS.Signals[] = [
   "SIGINT",
   "SIGTERM",
@@ -423,19 +297,10 @@ export const GATE_RUN_SIGNALS: NodeJS.Signals[] = [
   "SIGQUIT",
 ];
 
-/**
- * The shim a command starts through. It waits for a line on fd
- * 3, which gate run writes once the group is recorded, then becomes the
- * command (exec keeps its pid, group and start time, which the record
- * holds). If gate run is gone first, the pipe closes, and nothing runs.
- * POSIX sh only: macOS, Linux boxes and WSL all have /bin/sh.
- */
 export const GATE_HOLD_SHIM =
   "IFS= read -r go <&3 || exit 125; exec 3<&-; " +
-  // a missing command is 127 on every shell, as spawn's error was
   'command -v "$1" >/dev/null 2>&1 || { echo "gate run: $1: not found" >&2; exit 127; }; ' +
   'exec "$@"';
-/** What the shim exits with when gate run never let it start. */
 export const GATE_HOLD_NEVER_STARTED = 125;
 
 const realExec = (
@@ -444,9 +309,6 @@ const realExec = (
   env?: Record<string, string>,
   opts?: { held?: boolean },
 ): GateRun => {
-  // Issue 1132: in its own process group (it leads it), so what it
-  // starts can be stopped with it, and nothing else is. Signals reach it
-  // through gate run, which passes them on to the whole group.
   const held = opts?.held === true && process.platform !== "win32";
   const how = {
     detached: true,
@@ -459,7 +321,6 @@ const realExec = (
       })
     : spawn(cmd, args, { ...how, stdio: "inherit" });
   const go = held ? (k.stdio[3] as Writable | null) : null;
-  // a write after the shim died is no error of gate run's
   go?.on("error", () => {});
   const running = () => k.exitCode === null && k.signalCode === null;
   const group = process.platform === "win32" ? undefined : k.pid;
@@ -497,9 +358,6 @@ const realExec = (
 
 const realOnSignal = (h: (s: NodeJS.Signals) => void) => {
   for (const s of GATE_RUN_SIGNALS) process.on(s, h);
-  // Issue 1023: a closed stdout or stderr (the terminal or the agent that
-  // started it went away) never ends gate run before its command, so the
-  // slot is still given back when the command ends.
   const quiet = () => {};
   process.stdout.on("error", quiet);
   process.stderr.on("error", quiet);
@@ -533,11 +391,6 @@ export function realGateDeps(): GateDeps {
   };
 }
 
-/**
- * Issue 1132: the run's folder deleted (it was where gate run started),
- * or the process that started gate run gone (gate run was handed to
- * another parent).
- */
 function realWatch(cwd: string, ppid: number): GateDeps["watch"] {
   return {
     folderGone: () => !fs.existsSync(cwd),
@@ -560,7 +413,6 @@ const readJson = (file: string): Record<string, unknown> | undefined => {
   }
 };
 
-/** The Playwright version installed for `dir` (its node_modules, or above). */
 function installedPlaywright(dir: string, stop: string): string | undefined {
   for (let d = dir; ; d = path.dirname(d)) {
     for (const p of PW_PACKAGES) {
@@ -573,7 +425,6 @@ function installedPlaywright(dir: string, stop: string): string | undefined {
   }
 }
 
-/** Whether a package.json depends on Playwright (its range; never a version). */
 function declaredPlaywright(dir: string): string | undefined | null {
   const pkg = readJson(path.join(dir, "package.json"));
   if (!pkg) return null;
@@ -593,7 +444,6 @@ function declaredPlaywright(dir: string): string | undefined | null {
   return null;
 }
 
-/** The repo's top folder: the nearest at or above `dir` with a .git; else `dir`. */
 function repoTop(dir: string): string {
   for (let d = path.resolve(dir); ; d = path.dirname(d)) {
     if (fs.existsSync(path.join(d, ".git"))) return d;
@@ -601,16 +451,6 @@ function repoTop(dir: string): string {
   }
 }
 
-/**
- * The run's exact Playwright version, from an installed package only
- * (a range is never a version). First for the run's folder: node_modules
- * there or above, up to the repo's top folder. Else for the nearest
- * package.json below that depends on Playwright, fewest folders down,
- * skipping node_modules and dot folders. The look below is bounded: none
- * from the root folder, home or above home (a launchd job starts in /, and
- * a mount there can block a listing for good), at most PW_DOWN_DEPTH
- * levels and PW_DOWN_DIRS listings. Nothing found: unknown (undefined).
- */
 function mayLookBelow(cwd: string, home: string): boolean {
   const here = path.resolve(cwd);
   if (path.dirname(here) === here) return false;
@@ -662,7 +502,6 @@ export function playwrightVersion(
   return undefined;
 }
 
-/** "6m", "90s", "1h", "10" (minutes) → minutes. */
 export function parseEstimate(v: string): number {
   const m = /^(\d+(?:\.\d+)?)(s|m|h)?$/.exec(v.trim());
   if (!m) throw new GateUsage(`--estimate is a time like 6m, 90s or 1h`);
@@ -672,11 +511,9 @@ export function parseEstimate(v: string): number {
   return min;
 }
 
-/** An agent runs this (its token, or Den's agent marker), not a person. */
 export const isAgentEnv = (env: NodeJS.ProcessEnv): boolean =>
   isAgentTokenEnv(env) || !!env[AGENT_ACTOR_ENV]?.trim();
 
-/** Who asks, in words: the install, the repo folder, an agent or a person. */
 export function whoAsks(env: NodeJS.ProcessEnv, cwd: string): string {
   const agent = env[AGENT_ACTOR_ENV]?.trim();
   const by = agent ? agent : isAgentTokenEnv(env) ? "an agent" : "a person";
@@ -684,7 +521,7 @@ export function whoAsks(env: NodeJS.ProcessEnv, cwd: string): string {
   try {
     title = product().title;
   } catch {
-    /* no profile: the default */
+    /* empty */
   }
   return `${title} · ${path.basename(cwd)} · ${by}`;
 }
@@ -692,7 +529,6 @@ export function whoAsks(env: NodeJS.ProcessEnv, cwd: string): string {
 const hm = (ms: number) =>
   new Date(ms).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 
-/** Issue 715: a marked run's words: why, and whether it holds priority. */
 function priorityWords(
   e: GateEntry,
   all: GateEntry[],
@@ -704,40 +540,33 @@ function priorityWords(
   return `  ${why} (waits behind the one ahead)`;
 }
 
-/** Issue 1048: the workers a cpu slot's run may use. */
 export const GATE_WORKERS_ENV = "DEN_GATE_WORKERS";
 
-/** Issues 1009, 1048: why a cpu run waits on the load, in words. */
 export function holdWords(h: LoadHold): string {
   return h.why === "release"
     ? `waiting: load ${Math.round(h.load)} ≥ ${h.limit} while a release run holds the browser slot`
     : `waiting: this machine's load is ${h.load.toFixed(1)}, over ${h.perCore} × ${h.cores} cores (${h.limit}), while another unit test run is going; it starts once the load drops or that run ends`;
 }
 
-/** Issue 1274: why a run here waits on swap, in words. */
 export function swapHoldWords(h: SwapHold): string {
   if (h.unavailable) return memoryUnavailableHoldWords();
   return `waiting: this machine has ${h.usedGb} GB of swap in use, over ${h.limitGb} GB, while another run here is going; it starts once swap drops or that run ends (test boxes still take runs)`;
 }
 
-/** Issue 1274: why a run here waits on memory, in words. */
 export function memoryHoldWords(h: MemoryHold): string {
   if (h.unavailable) return memoryUnavailableHoldWords();
   return `waiting: this machine has ${Math.round(h.free)}% of its memory free, under ${h.limit}%, while another run here is going; it starts once memory frees or that run ends (test boxes still take runs)`;
 }
 
-/** Issue 1349: an unknown memory reading holds; why, in words. */
 export function memoryUnavailableHoldWords(): string {
   return "waiting: memory reading unavailable (this machine's free memory or swap couldn't be read), while another run here is going; it starts once a reading comes back or that run ends (test boxes still take runs)";
 }
 
 const gbWords = (b: number) => `${Math.round(b / 1024 ** 3)} GB`;
 
-/** Issue 1274: gate status's lines for this machine's memory and VMs. */
 export function machineLines(m: GateMachineView | undefined): string[] {
   if (!m) return [];
   const out: string[] = [];
-  // Issue 1349: the guard is off here, or its reading is unknown: say so.
   if (m.notMeasured) out.push(`This machine: ${MEMORY_NOT_MEASURED_WORDS}.`);
   else if (m.unavailable)
     out.push(
@@ -767,31 +596,23 @@ export function machineLines(m: GateMachineView | undefined): string[] {
   return out;
 }
 
-/** One line for a holder or waiter. */
 export function slotLine(
   e: GateEntry,
   all: GateEntry[],
   now: number,
   margin: { overrunMarginMinutes: number } & Partial<GateSettings> & {
-      /** Issue 1009: the machine's 5-minute load, when read. */
       load?: number;
-      /** Issue 867: the person's language, for the kept-place words. */
       lang?: UiLanguage;
-      /** Issue 1048: the machine's cores. */
       cores?: number;
-      /** Issue 1274: this machine's free memory, percent. */
       freeMemory?: number | null;
-      /** Issue 1274: swap in use here, GB. */
       swapUsedGb?: number | null;
     },
 ): string {
   const yields = yieldedTo(e, all);
-  // Issue 1009: a cpu waiter held by the load under a release run.
   const hold =
     !e.grantedAt && e.kind === "cpu" && !e.priority
       ? loadHold(all, margin, margin.load, margin.cores)
       : undefined;
-  // Issue 1274: a run here held by low memory.
   const mem =
     !e.grantedAt && (!e.where || e.where === "local" || e.where === "any")
       ? memoryHold(all, margin, margin.freeMemory)
@@ -800,7 +621,6 @@ export function slotLine(
     !e.grantedAt && (!e.where || e.where === "local" || e.where === "any")
       ? swapHold(all, margin, margin.swapUsedGb)
       : undefined;
-  // Issue 803: its class, and a wait for its class's window.
   const cls = classOf(e, margin.classes);
   const win = windowHeld(all, margin.classes, now).get(e.id);
   const pri =
@@ -810,14 +630,12 @@ export function slotLine(
     (hold ? `  ${holdWords(hold)}` : "") +
     (mem ? `  ${memoryHoldWords(mem)}` : "") +
     (swap ? `  ${swapHoldWords(swap)}` : "") +
-    // Issue 1132: granted, its command waiting for the load to drop.
     (e.grantedAt && e.startHold
       ? `  ${START_HOLD_WORDS[margin.lang ?? "en"](e.startHold.load, e.startHold.limit)}`
       : "") +
     (yields.length ? `  let ${yields.join(", ")} go ahead` : "") +
     (e.browserEndpoint ? `  browser ${e.browserEndpoint}` : "") +
     (e.hostWhy ? `  stays here: ${e.hostWhy}` : "") +
-    // Issue 999: a padded estimate, and what the queue uses instead.
     (e.padded && e.expectedMin !== undefined
       ? `  estimate ${e.estimateMin} min; this usually takes ${e.expectedMin}`
       : "");
@@ -826,30 +644,25 @@ export function slotLine(
     const on = machineWords(e);
     return `${e.id}  holds ${e.kind}${on}  ${e.who}  "${e.label}"  until about ${hm(queueEnd(e))}${late}${pri}`;
   }
-  // Issue 625: a waiter that may go to a test box says so.
   const where =
     e.where === "any"
       ? " (this machine or a test box)"
       : e.where
         ? ` (box ${e.where})`
         : "";
-  // Issue 867: a waiter whose run is gone, its place kept a while.
   const kept = e.orphanedAt
     ? `  ${KEPT_PLACE_WORDS[margin.lang ?? "en"].kept(hm(Date.parse(e.orphanedAt) + (margin.waiterReturnMinutes ?? GATE_DEFAULTS.waiterReturnMinutes) * 60_000))}`
     : "";
   return `${e.id}  waits for ${e.kind}${where}  ${e.who}  "${e.label}"  starts about ${hm(expectedStart(all, e.id, now, margin))}${pri}${kept}`;
 }
 
-/** Issue 625: one line per test box: its slots, or why it is skipped. */
 export function boxStatusLines(store: GateStore, all: GateEntry[]): string[] {
-  // Issue 1527: each box's Chromium build, as last read.
   const browsers = readBoxBrowsers(store.dir);
   return gateBoxesView(
     store,
     all.map((e) => ({ granted: !!e.grantedAt, box: e.box })),
   ).map((b) => {
     const base = `box ${b.name}: ${b.held} of ${b.slots} browser slots held`;
-    // Issue 1017: the Playwright versions it serves.
     const read = browsers[b.name];
     const pw =
       (b.playwrightVersions?.length
@@ -860,7 +673,6 @@ export function boxStatusLines(store: GateStore, all: GateEntry[]): string[] {
         : read?.error
           ? ", chromium unread"
           : "");
-    // A run already on it finishes; it shows beside why the box is skipped.
     const still = b.held ? `; ${b.held} of ${b.slots} browser slots held` : "";
     const off = boxOffWords(b);
     if (off) return `box ${b.name}: skipped, ${off}${still}${pw}`;
@@ -875,7 +687,6 @@ export function boxStatusLines(store: GateStore, all: GateEntry[]): string[] {
   });
 }
 
-/** Issue 1017: `--pw <version>=<ws>`, repeated, as version → address. */
 function pwPairs(v: string | true | string[]): Record<string, string> {
   const map: Record<string, string> = {};
   for (const p of Array.isArray(v) ? v : [String(v)]) {
@@ -889,7 +700,6 @@ function pwPairs(v: string | true | string[]): Record<string, string> {
   return map;
 }
 
-/** A flag that takes no value (false), one (true), or repeats ("many"). */
 function flags(args: string[], known: Record<string, boolean | "many">) {
   const f: Record<string, string | true | string[]> = {};
   const pos: string[] = [];
@@ -900,7 +710,6 @@ function flags(args: string[], known: Record<string, boolean | "many">) {
       return { f, pos, rest: true };
     }
     if (a.startsWith("--")) {
-      // --flag=value, for a flag that takes one.
       const eq = a.indexOf("=");
       const put = (k: string, v: string) => {
         if (known[k] !== "many") return void (f[k] = v);
@@ -960,9 +769,7 @@ async function run(args: string[], d: GateDeps): Promise<number> {
       `this ${everything} run names no test files and no filter, so it would run every test. ` +
         "Name the files (build the list first and check it isn't empty), or pass --all-tests when a full run is meant",
     );
-  // Issue 625: a browser run that can use a test box's browser says so.
   let where = typeof f["--box"] === "string" ? f["--box"] : undefined;
-  // Issue 1033: this machine's own name (not a box's) is local.
   if (
     where !== undefined &&
     isThisMachine(where) &&
@@ -988,22 +795,16 @@ async function run(args: string[], d: GateDeps): Promise<number> {
   }
   const label =
     typeof f["--label"] === "string" ? f["--label"] : path.basename(pos[0]!);
-  // Issue 1033: with no --box, a browser run may go anywhere (the
-  // setting browser_box_default).
   const anyByDefault =
     where === undefined &&
     kind === "browser" &&
     d.store.settings().browserBoxDefault === "any";
-  // Issue 1033: a host-only run never goes to a box, nor runs inside a
-  // box's slot: checked before the nested look.
   const hostOnly =
     anyByDefault &&
     !!hostOnlyMatch(
       { label, project: path.basename(d.cwd) },
       d.store.settings().browserHostOnly,
     );
-  // Issue 928: inside a held slot of this kind and place: run in it, at
-  // once. The outer run checked the browser and keeps the slot.
   const inside = heldSlotFor(
     d,
     kind as GateKind,
@@ -1019,9 +820,6 @@ async function run(args: string[], d: GateDeps): Promise<number> {
       );
     const child = d.exec(pos[0]!, pos.slice(1));
     const off = d.onSignal((sig) => child.kill(sig));
-    // Never past its slot: when the outer run gives it back (it ended),
-    // this command stops too, so two runs never share a slot unheld.
-    // A command that ignores TERM gets KILL at the next look.
     let gone = false;
     let ended = false;
     void child.done.then(() => (ended = true));
@@ -1044,8 +842,6 @@ async function run(args: string[], d: GateDeps): Promise<number> {
       off();
     }
   }
-  // On macOS a browser run declares a container browser (a Setting):
-  // --browser-endpoint, else the run's environment. Checked before it asks.
   const flagEndpoint =
     typeof f["--browser-endpoint"] === "string"
       ? f["--browser-endpoint"].trim()
@@ -1059,17 +855,12 @@ async function run(args: string[], d: GateDeps): Promise<number> {
     .split(",")
     .map((x) => x.trim())
     .filter(Boolean);
-  // Issue 1198: a loopback container named in the run's environment is
-  // what this machine's browser runs use here; a box replaces it. One on
-  // another host, or one given with --browser-endpoint, the run keeps.
   const envLoopback =
     flagEndpoint === undefined &&
     fromEnv !== undefined &&
     loopbackEndpoint(fromEnv.endpoint);
   const pwFlag =
     typeof f["--pw-version"] === "string" ? f["--pw-version"] : undefined;
-  // Issue 1033: no --box: the first free browser slot, here or on a test
-  // box; or here, saying why in one line (never a failure for it).
   let hostWhy: string | undefined;
   let onlyBoxes: string[] | undefined;
   if (anyByDefault && d.store.boxes().length) {
@@ -1082,11 +873,8 @@ async function run(args: string[], d: GateDeps): Promise<number> {
           label,
           project: path.basename(d.cwd),
           boxes: d.store.boxes(),
-          // Issue 1198: none given: the ports the run opens (DEFAULT_BASE).
           baseUrl: true,
           pwVersion: pwFlag ?? playwrightVersion(d.cwd),
-          // A run that brings its own browser (the flag, or its
-          // environment) keeps it: a box would only change DEN_PW_WS.
           ...(endpoint !== undefined && !envLoopback
             ? {
                 ownBrowser:
@@ -1103,10 +891,6 @@ async function run(args: string[], d: GateDeps): Promise<number> {
     if (hostWhy) d.err(`gate: stays on this machine: ${hostWhy}`);
     if (pick.skipped) d.err(`gate: skips ${pick.skipped}`);
   }
-  // Issue 1527: a run with a visual-reference test goes only to a box whose
-  // Chromium is the build its references were taken on (the one the
-  // run's pinned Playwright installs). Another build is skipped, saying
-  // why, or refused when named; never assumed to match.
   if (kind === "browser" && where && where !== "local") {
     const visual = visualFilesInRun(
       d.cwd,
@@ -1146,7 +930,6 @@ async function run(args: string[], d: GateDeps): Promise<number> {
             throw new GateUsage(
               `${none}. ${what} runs on such a box, or in CI`,
             );
-          // The default pick: it stays here, saying why (never a failure).
           d.err(`gate: stays on this machine: ${none}`);
           where = undefined;
           onlyBoxes = undefined;
@@ -1158,8 +941,6 @@ async function run(args: string[], d: GateDeps): Promise<number> {
     kind: kind as GateKind,
     ...(endpoint !== undefined ? { endpoint } : {}),
     ...(where ? { where } : {}),
-    // Issue 1198: "any" with none of its own waits only for a box that
-    // could ever take it; else it is refused at once.
     ...(where === "any"
       ? {
           boxCouldServe: boxCouldServe(
@@ -1180,9 +961,6 @@ async function run(args: string[], d: GateDeps): Promise<number> {
         ...(endpoint !== undefined ? { value: endpoint } : {}),
       }),
     );
-  // Clause 9: a run that may use a box's browser declares its base URLs,
-  // each loopback with an explicit port other than 80 or 443. The run is
-  // handed them (DEN_GATE_ALLOW) to guard every browser context.
   const allow: string[] = [];
   if (where && where !== "local") {
     if (!urls.length)
@@ -1195,16 +973,12 @@ async function run(args: string[], d: GateDeps): Promise<number> {
       allow.push(allowOf(u));
     }
   }
-  // Clause 11: the run's Playwright client version (a box whose server
-  // differs is skipped, saying why).
   const pwVersion =
     pwFlag !== undefined
       ? pwFlag
       : where && where !== "local"
         ? playwrightVersion(d.cwd)
         : undefined;
-  // Issue 1017: a box with several Playwright servers can't pick one for a
-  // run whose version is unknown: said plainly, before it asks.
   const named =
     where && where !== "any" && where !== "local"
       ? d.store.boxes().find((b) => b.name === where)
@@ -1213,12 +987,10 @@ async function run(args: string[], d: GateDeps): Promise<number> {
     throw new GateUsage(
       `box ${named.name} serves Playwright ${Object.keys(named.playwright_endpoints).join(", ")} and this run's Playwright version is unknown: pass --pw-version`,
     );
-  // Issue 999: none given: the gate measures it from the label's runs.
   const estimateMin =
     typeof f["--estimate"] === "string"
       ? parseEstimate(f["--estimate"])
       : undefined;
-  // Issue 715: a release run a person waits on, and why.
   const priority = f["--priority"];
   const reason = typeof f["--reason"] === "string" ? f["--reason"].trim() : "";
   if (priority !== undefined && priority !== "release")
@@ -1231,7 +1003,6 @@ async function run(args: string[], d: GateDeps): Promise<number> {
     throw new GateUsage("--reason goes with --priority release");
   const s = d.store;
   const actor = d.env[AGENT_ACTOR_ENV]?.trim();
-  // Issue 1289: the checkout this run is in (its kept containers' owner).
   const checkout = checkoutTag(checkoutOf(d.cwd));
   let e: GateEntry | null;
   try {
@@ -1257,8 +1028,6 @@ async function run(args: string[], d: GateDeps): Promise<number> {
     if (err instanceof GatePriorityRefused) throw new GateUsage(err.message);
     throw err;
   }
-  // Issue 867: back in a place kept since a restart, or told what became
-  // of the earlier one.
   const kw = KEPT_PLACE_WORDS[d.lang ?? personLanguage()];
   if (s.lastAskReattached)
     d.err(`gate: ${kw.back(e.id, hm(Date.parse(e.askedAt)))}`);
@@ -1269,7 +1038,6 @@ async function run(args: string[], d: GateDeps): Promise<number> {
         `gate: ${kw.letGo(hm(Date.parse(was.askedAt)), hm(Date.parse(was.at)), s.settings().waiterReturnMinutes)}`,
       );
   }
-  // Issue 963: asked for release priority, but it is off here.
   if (priority && s.settings().priorityMax === 0)
     d.err(`gate: ${PRIORITY_OFF_RUN[d.lang ?? personLanguage()]}`);
   const id = e.id;
@@ -1282,11 +1050,6 @@ async function run(args: string[], d: GateDeps): Promise<number> {
     if (!released) s.release(id);
     released = true;
   };
-  // While waiting, a signal gives the place back and leaves. While the
-  // command runs, it goes to the command, whose end gives the slot back:
-  // a slot is never free while the run it was for goes on.
-  // Issue 867: a hang-up or terminate while waiting (a restart ending
-  // this run) keeps the place for the run's return; Ctrl-C gives it back.
   const off = d.onSignal((sig) => {
     if (child) return child.kill(sig);
     const keep =
@@ -1305,13 +1068,11 @@ async function run(args: string[], d: GateDeps): Promise<number> {
         const set = s.settings();
         for (const h of all.filter((x) => x.grantedAt))
           d.err(`waiting: ${slotLine(h, all, d.now(), set)}`);
-        // Issue 1009: a cpu run held by the load says so.
         const hold =
           e.kind === "cpu" && !e.priority
             ? loadHold(all, set, s.load(), s.cores())
             : undefined;
         if (hold) d.err(holdWords(hold));
-        // Issue 1274: a run here held by low memory says so.
         const mem =
           !where || where === "local"
             ? memoryHold(all, set, s.freeMemory())
@@ -1326,30 +1087,23 @@ async function run(args: string[], d: GateDeps): Promise<number> {
       }
       await d.sleep(2_000);
       if (cancelled !== undefined) return cancelled;
-      // Issue 625: a box a slot is about to be given on is checked first.
       if (where && where !== "local") await s.checkBoxes();
       e = s.get(id);
       if (!e) throw new Error(`the slot ${id} was ended while waiting`);
     }
     const box = e.box ? s.boxes().find((b) => b.name === e!.box) : undefined;
-    // Issue 1132: no start at or over the load ceiling; past the wait
-    // limit it starts anyway, recorded as busy.
     const held = await waitForLoad(d, id, label);
     if (cancelled !== undefined) return cancelled;
     if (held === "gone")
       throw new Error(`the slot ${id} was ended while waiting`);
     d.err(`gate: ${id} holds ${kind}${machineWords(e)}; running ${label}`);
-    // Issue 928: the command knows the slot it runs in.
     const slotEnv: Record<string, string> = {
       [GATE_SLOT_ENV]: id,
       [GATE_SLOT_KIND_ENV]: kind,
       [GATE_SLOT_BOX_ENV]: e.box ?? "local",
-      // Issue 1263: the store's tag, for a throwaway container's labels.
       [GATE_STORE_ENV]: storeTag(s.dir),
-      // Issue 1289: the checkout's tag, for a kept container's label.
       [GATE_CHECKOUT_ENV]: checkout,
     };
-    // Issue 1048: a cpu run here uses its share of the cores, no more.
     if (kind === "cpu" && !e.box)
       slotEnv[GATE_WORKERS_ENV] = String(
         gateWorkers(d.cores ?? realCores(), s.settings().cpuSlots),
@@ -1360,7 +1114,6 @@ async function run(args: string[], d: GateDeps): Promise<number> {
           pos[0]!,
           pos.slice(1),
           {
-            // The box's endpoint for this run's version.
             ...boxEnv(box, e.pwVersion),
             DEN_GATE_ALLOW: allow.join(","),
             ...slotEnv,
@@ -1368,7 +1121,7 @@ async function run(args: string[], d: GateDeps): Promise<number> {
           hold,
         )
       : flagEndpoint && flagEndpoint !== "self" && kind === "browser"
-        ? // The address given on the command line reaches the run.
+        ?
           d.exec(
             pos[0]!,
             pos.slice(1),
@@ -1378,10 +1131,7 @@ async function run(args: string[], d: GateDeps): Promise<number> {
         : d.exec(pos[0]!, pos.slice(1), slotEnv, hold);
     if (child.pid !== undefined)
       s.setRunPid(id, child.pid, { group: child.group, cmd: pos[0] });
-    // Only now, with its group recorded, may the command run.
     child.start?.();
-    // Issue 1132: the group as the store recorded it (with its leader's
-    // record and the boot), for a reap after a dump gave the slot back.
     const recorded = s.get(id);
     const mine = {
       id,
@@ -1397,8 +1147,6 @@ async function run(args: string[], d: GateDeps): Promise<number> {
         : {}),
       cmd: path.basename(pos[0]!).slice(0, 60),
     };
-    // Issue 1132: the run's folder deleted, or its parent gone: the slot
-    // ends with that reason, and its group is stopped (the command too).
     const watch = d.watch;
     const noWatch = watch
       ? d.every(WATCH_LOOK_MS, () => {
@@ -1416,13 +1164,9 @@ async function run(args: string[], d: GateDeps): Promise<number> {
           released = true;
         })
       : () => {};
-    // Issue 1023: a command that took SIGQUIT (from gate run or anyone)
-    // and is dumping core can run no more: its slot is given back then,
-    // not after the dump, which a crash handler may take seconds to read.
     const dumping = child.dumping;
     const noDump = dumping
       ? d.every(DUMP_LOOK_MS, () => {
-          // Its dump is left to finish: what it started is stopped after.
           if (!released && dumping()) {
             s.release(id, { reap: false });
             released = true;
@@ -1430,7 +1174,6 @@ async function run(args: string[], d: GateDeps): Promise<number> {
           }
         })
       : () => {};
-    // Past its estimate plus the margin, it says so once; never stopped.
     let flagged = false;
     const stop = d.every(60_000, () => {
       const now = s.get(id);
@@ -1448,9 +1191,6 @@ async function run(args: string[], d: GateDeps): Promise<number> {
       noWatch();
       stop();
     }
-    // Issue 1132: the slot ends, and what the command left in its group
-    // is stopped: TERM now, KILL after the grace. gate run stays until it
-    // is done (or a little past the grace), so its end means the tree's.
     release();
     if (dumped) s.reap(mine, "ended");
     if (mine.group !== undefined) {
@@ -1461,19 +1201,10 @@ async function run(args: string[], d: GateDeps): Promise<number> {
   } finally {
     off();
     release();
-    // Issue 1263: the run's throwaway containers go with its slot (a box
-    // run's are on the box, swept there). Never fails the run.
     if (d.docker && !onBox) await cleanRun(s, id, d.docker, checkout);
   }
 }
 
-/**
- * Issue 1132: before a granted run's command starts, it waits while the
- * machine's load is at or over gates.max_start_load, saying why (and in
- * its record, for gate status and the Gate page). Past
- * gates.max_start_wait_minutes it starts anyway, recorded as busy.
- * "gone": the slot was ended while it waited.
- */
 async function waitForLoad(
   d: GateDeps,
   id: string,
@@ -1518,7 +1249,6 @@ function status(args: string[], d: GateDeps): number {
     return 0;
   }
   const all = d.store.list();
-  // Issue 1009: the load, so a held cpu waiter's line says why.
   const set = {
     ...d.store.settings(),
     load: d.store.load(),
@@ -1530,35 +1260,24 @@ function status(args: string[], d: GateDeps): number {
   if (all.length === 0) d.out("No gate runs hold or wait.");
   for (const e of all) d.out(slotLine(e, all, d.now(), set));
   for (const l of boxStatusLines(d.store, all)) d.out(l);
-  // Issue 1274: free memory, and what running VMs reserve.
   for (const l of machineLines(
     gateView(d.store, d.now(), { vmsNow: true }).machine,
   ))
     d.out(l);
-  // Issue 1263: throwaway containers removed after their run ended.
   for (const r of removedView(d.store, d.now()))
     d.out(
       `Gate: removed ${r.count} container${r.count === 1 ? "" : "s"} for ${r.label} (${r.id}) at ${localDateTime(r.at)}${r.images.length ? `: ${r.images.join(", ")}` : ""}`,
     );
-  // Issue 1132: what was stopped of ended runs in the last hour.
   for (const r of d.store.stoppedLeftovers(d.now() - 60 * 60_000))
     if (r.signal !== "KILL")
       d.out(
         `${hm(Date.parse(r.at))}  ${LEFTOVER_WORDS[set.lang](r.count ?? 0, r.label, r.cmd ?? "")}${r.reason && r.reason !== "ended" ? `  (${r.reason})` : ""}`,
       );
-  // Issue 963: said plainly, so a release run waiting in line has a why.
   if (set.priorityMax === 0)
     d.out(PRIORITY_OFF_STATUS[d.lang ?? personLanguage()]);
   return 0;
 }
 
-/**
- * Issue 625: the test boxes. `box list`; `box add <name> --ssh <dest>
- * [--ssh-port N] [--ssh-identity <key file>] [--playwright ws://…]
- * [--slots N] [--hold-file <path>] [--time-scale X] [--window HH:MM-HH:MM]
- * [--off] [--recheck-seconds N]` (adds or replaces); `box remove <name>`;
- * `box enable|disable <name>`. Changing them is a person's.
- */
 async function boxCmd(args: string[], d: GateDeps): Promise<number> {
   const [verb, ...rest] = args;
   if (verb === "list" || verb === undefined) {
@@ -1718,12 +1437,6 @@ async function end(args: string[], d: GateDeps): Promise<number> {
   return 0;
 }
 
-/**
- * Issue 795: your waiting entry lets another waiting entry go just ahead
- * of it. Yours: an agent's (its DEN_AGENT) or, for a person, one no agent
- * asked for. It only moves your own place back, so it is not a person's
- * only.
- */
 function yieldPlace(args: string[], d: GateDeps): number {
   const { f, pos } = flags(args, { "--to": true });
   const [id, extra] = pos;
@@ -1747,7 +1460,6 @@ function yieldPlace(args: string[], d: GateDeps): number {
   return 0;
 }
 
-/** Issue 642: one runner entry, in words. */
 export function runnerEntryLine(e: RunnerEntry): string {
   return (
     `${e.repo} on ${e.box}  ${e.heavy ? "heavy" : "light"}, ${e.slots} at a time` +
@@ -1756,14 +1468,6 @@ export function runnerEntryLine(e: RunnerEntry): string {
   );
 }
 
-/**
- * Issue 642: CI runner entries. `runner list`; `runner add <owner/repo>
- * --box <name> --labels a,b --routing-variable NAME --owner <who>
- * [--slots N] [--light]` (adds, or replaces that repo's entry on that
- * box); `runner remove <owner/repo> --box <name>`. Settings only: no
- * runner starts here. An entry widens what runs on a box: a person
- * changes them; an agent asks with the held write gate_runner_entry_set.
- */
 function runnerCmd(args: string[], d: GateDeps): number {
   const [verb, ...rest] = args;
   if (verb === "list" || verb === undefined) {
@@ -1860,7 +1564,6 @@ async function settings(args: string[], d: GateDeps): Promise<number> {
     "--throwaway-sweep": true,
     "--route-commands": true,
     "--yes": false,
-    // Issue 1395: an agent's ask says why.
     "--reason": true,
   });
   const raw: Record<string, number | string | null> = {};
@@ -1888,7 +1591,6 @@ async function settings(args: string[], d: GateDeps): Promise<number> {
     ["--priority-pass-limit-minutes", "priority_pass_limit_minutes"],
     ["--release-pass-other-kind-minutes", "release_pass_other_kind_minutes"],
     ["--priority-agents", "priority_agents"],
-    // Issue 1264: Den's agent hook routes heavy runs; 1 yes, 0 no.
     ["--route-agents", "route_agents"],
     ["--throwaway-sweep", "throwaway_sweep"],
     ["--priority-runners", "priority_runners"],
@@ -1905,15 +1607,12 @@ async function settings(args: string[], d: GateDeps): Promise<number> {
     if (typeof v === "string")
       raw[key] = key === "route_agents" ? v : Number(v);
   }
-  // Issue 803: a line of text each; "" clears it.
   for (const [flag, key] of [
     ["--class-order", "class_order"],
     ["--class-map", "class_map"],
     ["--class-windows", "class_windows"],
-    // Issue 1033: where a browser run with no --box goes.
     ["--browser-box-default", "browser_box_default"],
     ["--browser-host-only", "browser_host_only"],
-    // Issue 1264: the programs Den's agent hook routes.
     ["--route-commands", "route_commands"],
   ] as const) {
     const v = f[flag];
@@ -1922,13 +1621,11 @@ async function settings(args: string[], d: GateDeps): Promise<number> {
   if (Object.keys(raw).length) {
     const c = checkGatePatch(raw);
     if (!c.ok) throw new GateUsage(c.error);
-    // Issue 1395: an agent asks for gate_settings_set; never writes here.
     if (isAgentEnv(d.env)) {
       const done = await askGateSettings(d, c.patch, f["--reason"]);
       if (done !== 0) return done;
       return showSettings(d);
     }
-    // Issue 963: turning release priority off warns first; --yes goes on.
     const lang = d.lang ?? personLanguage();
     if (
       (c.patch as GateSettingsPatch).priority_max === 0 &&
@@ -1938,9 +1635,6 @@ async function settings(args: string[], d: GateDeps): Promise<number> {
       d.err(`gate settings: ${PRIORITY_OFF_WARNING[lang]}`);
       return 1;
     }
-    // Issue 1182: the running server saves it, audited as the person
-    // (POST /api/settings, which refuses agents); with none listening the
-    // CLI writes it as before.
     const via = await viaServer(d, "gate settings", "/api/settings", {
       gate_slots: c.patch,
     });
@@ -1954,12 +1648,6 @@ async function settings(args: string[], d: GateDeps): Promise<number> {
   return showSettings(d);
 }
 
-/**
- * Issue 1395: an agent's `gate settings` change, asked of Den as the held
- * write gate_settings_set (the approval policy decides: written at once,
- * or held for the person's Allow). 0 when written or held; 1 when refused
- * or no server answered. The CLI writes nothing itself for an agent.
- */
 async function askGateSettings(
   d: GateDeps,
   patch: GateSettingsPatch,
@@ -2011,10 +1699,8 @@ async function askGateSettings(
   return 0;
 }
 
-/** The settings, each with its meaning and value, and the summary line. */
 function showSettings(d: GateDeps): number {
   const s = d.store.settings();
-  // Issue 963: each setting, its value and what it means.
   const meanings = GATE_MEANINGS[d.lang ?? personLanguage()];
   for (const [k, m] of Object.entries(meanings)) {
     const camel = k.replace(/_([a-z])/g, (_x, c: string) => c.toUpperCase());

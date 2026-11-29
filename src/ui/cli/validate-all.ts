@@ -1,21 +1,3 @@
-/**
- * Bare `<cli> validate` in the distribution root: every manifest the
- * distribution uses, without cloning anything.
- *
- * - Each repo of every workspace, once per distinct checkout path: its
- *   layered manifest (own or held, then the override, then the merge).
- * - A repo with no checkout on disk (a managed clone not made yet, a
- *   dev-managed path that is gone) falls back to its held manifest, marked
- *   "held only, no checkout"; with no held manifest either it is a warning,
- *   not a failure.
- * - Each held manifest (and override) in manifests/ that no repo above used.
- *
- * The layered validator comes in as `validate` (validateManifestLayers), so
- * this file stays under the typecheck gate (see validate-layers.ts).
- *
- * `--held` checks only manifests/, as if nothing were checked out: a result
- * that does not depend on the machine (an upgrade gate).
- */
 import * as fs from "fs";
 import * as path from "path";
 import { product } from "../../shared/product.js";
@@ -32,23 +14,14 @@ import type { LayeredValidation } from "../../shared/manifest/validate-layers.js
 
 export interface RepoValidation {
   repo: string;
-  /** The checkout validated, or null when only manifests/ was read. */
   checkout: string | null;
-  /** Workspaces that use this checkout. */
   workspaces: string[];
-  /** own | held, plus "+ override" when one layered on. */
   source: string;
-  /** Set when there was no checkout and the held manifest stood in. */
   note?: string;
-  /** No checkout and no held manifest: reported, not failed. */
   missing?: boolean;
   result: LayeredValidation;
 }
 
-/**
- * A path that never exists, named after the repo, so the layer lookup finds
- * only manifests/<repo>… and never a checkout's own manifest.
- */
 function heldOnlyPath(repo: string): string {
   return path.join(heldManifestsDir(), ".held-only", repo);
 }
@@ -63,7 +36,6 @@ function sourceOf(result: LayeredValidation): string {
     : own;
 }
 
-/** The repo keys manifests/ holds a manifest or an override for. */
 function heldKeys(): string[] {
   const dir = heldManifestsDir();
   if (!fs.existsSync(dir)) return [];
@@ -98,8 +70,6 @@ export function validateAll(opts: {
   if (opts.held)
     return heldKeys().map((k) => {
       const r = heldOnly(k, validate);
-      // An override with no held base layers onto the repo's own manifest,
-      // which --held deliberately does not read: noted, not failed.
       const overrideOnly =
         r.result.layers.length > 0 &&
         r.result.layers.every((l) => l.layer === "override");
@@ -115,7 +85,6 @@ export function validateAll(opts: {
 
   const file = readWorkspacesFile();
   const catalog = readCatalog();
-  // repo + checkout path → the workspaces that use it.
   const seen = new Map<
     string,
     { repo: string; path: string; workspaces: string[] }
@@ -165,7 +134,6 @@ export function validateAll(opts: {
   return out;
 }
 
-/** Whether the run fails: any layer invalid, ignoring `missing` entries. */
 export function validateAllFailed(results: RepoValidation[]): boolean {
   return results.some((r) => !r.missing && !r.result.valid);
 }

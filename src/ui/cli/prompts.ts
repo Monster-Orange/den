@@ -1,7 +1,3 @@
-/**
- * CLI Prompts
- * Interactive prompts for user input
- */
 
 import inquirer from "inquirer";
 import chalk from "chalk";
@@ -17,15 +13,10 @@ import { readManifestAsync } from "../../shared/manifest/read-manifest.js";
 
 import { product } from "../../shared/product.js";
 import { getDistRoot } from "../../shared/paths.js";
-// Linked repos (.<name>/<repo>) live at the distribution root, wherever the
-// CLI was launched from.
 const linkedRepo = (...parts: string[]): string =>
   path.join(getDistRoot(), `.${product().name}`, ...parts);
 
 export class CLIPrompts {
-  /**
-   * Prompt for environment selection
-   */
   async promptForEnvironment(): Promise<Environment> {
     const availableEnvs = await envSelector.getAvailableEnvironments();
 
@@ -46,9 +37,6 @@ export class CLIPrompts {
     return environment;
   }
 
-  /**
-   * Prompt for test pillar selection
-   */
   async promptForPillar(): Promise<Pillar> {
     const { pillar } = await inquirer.prompt<{ pillar: Pillar }>([
       {
@@ -91,15 +79,9 @@ export class CLIPrompts {
     return pillar;
   }
 
-  /**
-   * Prompt for test module selection (works for all pillars)
-   * Auto-discovers modules from filesystem
-   */
   async promptForModule(pillar: Pillar): Promise<string | null | "back"> {
-    // Scan for available modules
     const modules = await moduleScanner.scanModules(pillar);
 
-    // Pillar-specific labels
     const labels: Record<Pillar, { all: string; message: string }> = {
       synthetic: {
         all: "🎯 All Modules (complete test suite)",
@@ -131,7 +113,6 @@ export class CLIPrompts {
       },
     };
 
-    // Build choices dynamically
     const choices: Array<
       | { name: string; value: string | null }
       | InstanceType<typeof inquirer.Separator>
@@ -147,10 +128,7 @@ export class CLIPrompts {
       new inquirer.Separator("━".repeat(40)),
     ];
 
-    // Add discovered modules (show count and tags)
     for (const module of modules) {
-      // For performance/journeys/security: no count (a journeys module IS
-      // one journey; a security module IS one scan target). For smoke: count files not test cases.
       const unit = pillar === "smoke" ? "file" : "test";
       const countStr =
         pillar === "performance" ||
@@ -163,7 +141,6 @@ export class CLIPrompts {
                 `(${module.testCount} ${unit}${module.testCount > 1 ? "s" : ""})`,
               );
 
-      // Show tags if present
       const tagsStr =
         module.tags.length > 0
           ? chalk.gray(` [${module.tags.join(", ")}]`)
@@ -188,10 +165,6 @@ export class CLIPrompts {
     return module === "all" ? null : module;
   }
 
-  /**
-   * Prompt for a smoke collection (suite) within a service
-   * moduleName format: "shop/api"
-   */
   async promptForSmokeCollection(
     moduleName: string,
   ): Promise<string | null | "back"> {
@@ -205,12 +178,11 @@ export class CLIPrompts {
             .smoke?.[service]?.testDir ?? "")
         : "";
     } catch {
-      // manifest unreadable — fall through with empty testDir
+      /* empty */
     }
 
     const collectionsDir = linkedRepo(repo, testDir);
 
-    // Discover collection subdirectories
     const collections: Array<{
       name: string;
       icon: string;
@@ -223,16 +195,14 @@ export class CLIPrompts {
         if (!entry.isDirectory()) continue;
         if (entry.name.startsWith("_") || entry.name.startsWith(".")) continue;
 
-        // Count .smoke.ts files in this collection
         let testCount = 0;
         try {
           const files = await fs.readdir(path.join(collectionsDir, entry.name));
           testCount = files.filter((f) => f.endsWith(".smoke.ts")).length;
         } catch {
-          /* ignore */
+          /* empty */
         }
 
-        // Load manifest.yml for icon/name
         let icon = "📦";
         let displayName = entry.name;
         try {
@@ -244,13 +214,13 @@ export class CLIPrompts {
           if (m?.icon) icon = m.icon;
           if (m?.name) displayName = m.name;
         } catch {
-          /* no manifest */
+          /* empty */
         }
 
         collections.push({ name: entry.name, icon, displayName, testCount });
       }
     } catch {
-      /* dir unreadable */
+      /* empty */
     }
 
     collections.sort((a, b) => a.name.localeCompare(b.name));
@@ -291,9 +261,6 @@ export class CLIPrompts {
     return collection === "back" ? "back" : collection;
   }
 
-  /**
-   * Prompt for credentials setup
-   */
   async promptForCredentials(environment: Environment): Promise<{
     username: string;
     password: string;
@@ -338,9 +305,6 @@ export class CLIPrompts {
     return answers;
   }
 
-  /**
-   * Prompt for elevated credentials
-   */
   async promptForElevatedCredentials(environment: Environment): Promise<{
     username: string;
     password: string;
@@ -392,9 +356,6 @@ export class CLIPrompts {
     return answers;
   }
 
-  /**
-   * Confirm action
-   */
   async confirm(
     message: string,
     defaultValue: boolean = true,
@@ -411,9 +372,6 @@ export class CLIPrompts {
     return confirmed;
   }
 
-  /**
-   * Prompt for main menu action
-   */
   async promptForMainAction(): Promise<
     "run" | "results" | "environment" | "exit"
   > {
@@ -444,9 +402,6 @@ export class CLIPrompts {
     return action;
   }
 
-  /**
-   * Prompt for number of days for results
-   */
   async promptForResultsDays(): Promise<number> {
     const { days } = await inquirer.prompt<{ days: string }>([
       {
@@ -545,7 +500,6 @@ export class CLIPrompts {
     const reposRoot = getReposRoot();
     const MANUAL_ENTRY = "__manual__";
 
-    // Recursively discover repos under reposRoot (dirs with .den.yml), up to depth 4.
     type RepoCandidate = {
       relPath: string;
       absPath: string;
@@ -570,7 +524,7 @@ export class CLIPrompts {
           if (!e.isDirectory() && !e.isSymbolicLink()) return;
           if (e.name.startsWith(".")) return;
           const absPath = path.join(dir, e.name);
-          if (absPath === getDistRoot()) return; // skip this distribution itself
+          if (absPath === getDistRoot()) return;
           const relPath = relPrefix ? `${relPrefix}/${e.name}` : e.name;
           const hasManifest = await fs
             .access(path.join(absPath, `${product().manifestYml}`))
@@ -745,9 +699,6 @@ export class CLIPrompts {
     return selected;
   }
 
-  /**
-   * Format environment name for display
-   */
   private formatEnvironmentName(env: Environment): string {
     const names: Record<Environment, string> = {
       local: "🏠 Local",
@@ -763,5 +714,4 @@ export class CLIPrompts {
   }
 }
 
-// Export singleton instance
 export const cliPrompts = new CLIPrompts();

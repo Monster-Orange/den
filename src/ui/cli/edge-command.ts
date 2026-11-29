@@ -1,14 +1,3 @@
-/**
- * `route --for nginx|caddy|traefik` (issue 455): the block another proxy
- * that already owns port 80 needs so Den's name reaches Den. Printed for
- * the person to paste; Den never edits another project's files.
- *
- * This org's edge: routes at `<name>.<edge.domain>`, TLS as `edge.tls` says
- * (none, mkcert or files). `trust` / `untrust` exist only under mkcert.
- * `routes` lists Den's own routes, then the routers in the included
- * dynamic files, each with its source file, then the stacks' routers
- * (`stack-*.yml`, 0.3.0-dev.32), each marked "stack" with its file.
- */
 import chalk from "chalk";
 import { readBrand } from "../../shared/brand.js";
 import { readEdgeConfig, readWebPort } from "../../shared/edge/config.js";
@@ -50,11 +39,6 @@ import { cliLanguage } from "../../shared/edge/address-check.js";
 import { readWebUrl, type WebUrl } from "../../shared/web/web-url.js";
 import { isLoopbackUrl } from "../../shared/web/web-url-check.js";
 
-/**
- * `edge route`'s target: Den's own route on the edge (`edgeHost`, on the
- * edge's http port). Issue 666: a loopback web.url is never the address,
- * so the route is never built on it (`loopback` says one was set).
- */
 export function denRouteTarget(
   w: WebUrl | null,
   edgeHost: string,
@@ -68,7 +52,6 @@ export function denRouteTarget(
 }
 import { product } from "../../shared/product.js";
 
-/** `edge route --for <proxy>`'s proxy, from `--for x` or `--for=x`. */
 export function routeFor(args: readonly string[]): string | null {
   for (let i = 0; i < args.length; i++) {
     if (args[i] === "--for") return args[i + 1] ?? null;
@@ -77,7 +60,6 @@ export function routeFor(args: readonly string[]): string | null {
   return null;
 }
 
-/** An included router's URLs (the hosts its rule names), else its name. */
 function includedUrl(r: IncludedRouter): string {
   return r.hosts.length ? routerUrls(r).join(", ") : r.name;
 }
@@ -93,14 +75,7 @@ export async function cmdEdge(args: string[]): Promise<void> {
     : `not published (reach it on Docker network ${n.network})`;
   switch (sub) {
     case "up": {
-      // --take-over: the only way to replace an edge another state dir
-      // owns (0.3.0-dev.40); never implied.
-      // --rotate-proof (H1): a new edge proof; the old one stops working
-      // at once. Den's web app picks the new one up with no restart.
       const rotateProof = args.includes("--rotate-proof");
-      // The same function Settings' Start the edge runs (issue 395); it
-      // prints what it did (#385), and running stacks rejoin the edge's
-      // networks so their routes stay up.
       const { certs } = await runEdgeUp({
         cfg,
         takeOver: args.includes("--take-over"),
@@ -194,13 +169,11 @@ export async function cmdEdge(args: string[]): Promise<void> {
     case "routes": {
       for (const r of edgeRoutes(cfg))
         console.log(`${r.url.padEnd(52)} → ${r.upstream}`);
-      // Routers in the included dynamic files: Traefik serves them too.
       const inc = includedRouters(cfg);
       for (const r of inc.routers)
         console.log(
           `${includedUrl(r).padEnd(52)} → ${r.upstream || "?"}  (${r.file})`,
         );
-      // Routers the stacks wrote (stack up): neither Den's nor included.
       const stk = stackRouters(cfg);
       for (const r of stk.routers)
         console.log(
@@ -221,8 +194,6 @@ export async function cmdEdge(args: string[]): Promise<void> {
       );
       if (cfg.tls.strategy !== "none")
         console.log(
-          // Fronted (edge.publish: false): the proxy in front owns
-          // browser trust (BOOT-1), so this machine's trust is moot.
           `  CA         ${caDir(cfg)} — ${!st.ports ? "not needed: fronted" : st.caTrusted === null ? "unknown" : st.caTrusted ? "trusted" : "NOT trusted"}`,
         );
       if (st.certIssuedByDen)
@@ -231,11 +202,9 @@ export async function cmdEdge(args: string[]): Promise<void> {
         console.log(
           "  cert       the distribution's (tls: files): not minted by Den",
         );
-      // MCP-2.5: whether HTTPS is actually serving, not only configured.
       console.log(
         `  https      ${st.https.serving === null ? "not probed" : st.https.serving ? "serving" : "NOT serving"} — ${st.https.detail}`,
       );
-      // #63: the masked access log, and whether Den is keeping up with it.
       console.log(
         `  access log ${st.accessLog.enabled ? `on — masked into ${st.accessLog.log}` : "off (edge.access_log)"}`,
       );
