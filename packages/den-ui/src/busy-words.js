@@ -1,9 +1,3 @@
-/**
- * UK-2: the working pop-up's shared words (Settled 9), in every language
- * the kit speaks. Each product registers its own actions' words (working,
- * success, failure) with registerActions; a product may add or override a
- * shared key through configureBusy({ words }).
- */
 export const BUSY_WORDS = {
   en: {
     wait: "Waiting for {who}…",
