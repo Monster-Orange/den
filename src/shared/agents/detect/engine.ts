@@ -24,7 +24,6 @@
 
 export type ScreenState = "idle" | "working" | "blocked" | "unknown";
 
-/** Matchers. A rule is a gate with a state, a priority and a region. */
 export interface Gate {
   contains?: string[];
   regex?: string[];
@@ -42,7 +41,6 @@ export interface Rule extends Gate {
   visible_idle?: boolean;
   visible_blocker?: boolean;
   visible_working?: boolean;
-  /** A screen this rule matches (a transcript viewer) changes nothing. */
   skip_state_update?: boolean;
 }
 
@@ -55,35 +53,20 @@ export interface RuleSet {
   rules: Rule[];
 }
 
-/** What the engine reads: the screen, and the latest OSC title and progress. */
 export interface Screen {
   text: string;
-  /** The latest OSC 0/2 title ("" for none). */
   oscTitle?: string;
-  /** The latest OSC 9 payload after "9;", such as "4;1;-1" ("" for none). */
   oscProgress?: string;
 }
 
 export interface Detection {
   state: ScreenState;
-  /** The rule that decided it; null when none matched. */
   rule: string | null;
-  /** No rule matched: unknown; Den keeps today's signals. */
   fallback: boolean;
-  /** A matched skip_state_update rule: leave the agent's state as it is. */
   skip: boolean;
-  /** The screen shows a dialog that needs the person. */
   visibleBlocker: boolean;
 }
 
-/**
- * How much of a screen detect() reads: its last rows, and at most this
- * many KB of them. herdr reads one viewport (24 rows by default); some
- * rules scan their region more than once, so an unbounded screen would
- * cost time growing with its square, on the event loop. The bounds are
- * Settings once the bell reads screens (issue 770, slice 2): these are
- * their defaults and ranges.
- */
 export const DETECT_LIMITS = {
   maxRows: { default: 200, min: 24, max: 2000 },
   maxKb: { default: 64, min: 4, max: 1024 },
@@ -94,7 +77,6 @@ export interface DetectLimits {
   maxKb?: number;
 }
 
-/** The screen's last rows within the bounds (a cut row starts the text). */
 export function boundScreen(screen: Screen, limits: DetectLimits = {}): Screen {
   const rows = limits.maxRows ?? DETECT_LIMITS.maxRows.default;
   const chars = (limits.maxKb ?? DETECT_LIMITS.maxKb.default) * 1024;
@@ -110,7 +92,6 @@ export function boundScreen(screen: Screen, limits: DetectLimits = {}): Screen {
   return text === screen.text ? screen : { ...screen, text };
 }
 
-/** The engine version this port carries (herdr's MANIFEST_ENGINE_VERSION). */
 export const ENGINE_VERSION = 3;
 
 const FIXED_REGIONS = new Set([
@@ -130,7 +111,6 @@ const FIXED_REGIONS = new Set([
 const COUNTED =
   /^(bottom_lines|bottom_non_empty_lines|top_non_empty_lines)\(([1-9]\d{0,4})\)$/;
 
-/** Rust's str::lines(): split on "\n", no trailing empty line, "\r" dropped. */
 function lines(text: string): string[] {
   if (!text) return [];
   const out = text.split("\n");
@@ -138,7 +118,6 @@ function lines(text: string): string[] {
   return out.map((l) => (l.endsWith("\r") ? l.slice(0, -1) : l));
 }
 
-/** Where line `index` starts (each line counts its "\n"). */
 function lineStart(text: string, ls: string[], index: number): number {
   let n = 0;
   for (let i = 0; i < Math.min(index, ls.length); i++) n += ls[i].length + 1;
@@ -151,7 +130,6 @@ const fromLine = (text: string, ls: string[], i: number) =>
 const promptLine = (l: string) => l === "›" || l.startsWith("› ");
 const blockMarkerLine = (l: string) => /^[•■✗✓]/u.test(l);
 
-/** The last prompt line with no block marker after it, if one. */
 function currentPrompt(ls: string[]): number | undefined {
   let i = ls.length - 1;
   while (i >= 0 && !promptLine(ls[i])) i--;
@@ -171,7 +149,6 @@ function isRule(line: string): boolean {
   return t.slice(n).trimStart() === "" || n >= 3;
 }
 
-/** The prompt box's top border: the second rule from the bottom. */
 function boxTop(ls: string[]): number | undefined {
   let seen = 0;
   for (let i = ls.length - 1; i >= 0; i--)
@@ -179,7 +156,6 @@ function boxTop(ls: string[]): number | undefined {
   return undefined;
 }
 
-/** The text a rule's region names. */
 export function region(screen: Screen, spec = "whole_recent"): string {
   const name = spec.trim();
   if (name === "osc_title") return screen.oscTitle ?? "";
@@ -255,12 +231,6 @@ export function region(screen: Screen, spec = "whole_recent"): string {
 
 const compiled = new Map<string, RegExp>();
 
-/**
- * A Rust regex as a JavaScript one: leading inline flags ((?i), (?m),
- * (?s)) become flags, \A and \z the text's very start and end, and
- * \x{…} a code point. Always Unicode. (JavaScript's \b and \d are ASCII,
- * Rust's Unicode: the vendored rules use them on ASCII words only.)
- */
 export function toRegExp(pattern: string): RegExp {
   const hit = compiled.get(pattern);
   if (hit) return hit;
@@ -316,7 +286,6 @@ function matches(g: Gate, text: string): boolean {
   return true;
 }
 
-/** A rule set's state for a screen. */
 export function detect(
   set: RuleSet,
   whole: Screen,
@@ -328,7 +297,6 @@ export function detect(
     if (best && (best.priority ?? 0) >= (r.priority ?? 0)) continue;
     if (matches(r, region(screen, r.region))) best = r;
   }
-  // No rule: unknown (herdr says idle here; Den keeps today's signals).
   if (!best)
     return {
       state: "unknown",
@@ -366,7 +334,6 @@ function gateProblems(g: Gate, where: string, out: string[], top: boolean) {
     );
 }
 
-/** What is wrong with a rule set ([] for nothing). */
 export function ruleSetProblems(set: RuleSet): string[] {
   const out: string[] = [];
   if ((set.min_engine_version ?? 1) > ENGINE_VERSION)

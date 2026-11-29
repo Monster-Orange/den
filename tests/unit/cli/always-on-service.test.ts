@@ -1,21 +1,3 @@
-/**
- * Issue 163 (a), (b), (c): the always-on service, proved without a logout.
- *
- *   - install.sh under mode always writes both LaunchDaemons with
- *     DEN_AGENT_SIGNIN=token (agents sign in with the store's token) and
- *     never a token value; login writes neither.
- *   - On by default: a new install (no job yet, the Setting unset) installs
- *     mode always; an explicit false is kept; an existing install with the
- *     Setting unset keeps its mode (it needs sudo) and is offered Apply
- *     once, in the bell and in doctor.
- *   - doctor says when always-on is set but no token is configured, and
- *     when it was set.
- *   - `agents token set` reads the token from stdin or a prompt, never
- *     argv; a person's only; nothing printed carries it.
- *
- * launchctl and sudo are shims on PATH in temp dirs: nothing reaches this
- * machine's launchd, root, keychain or secrets store. Invented values only.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
 import * as fs from "fs";
@@ -48,7 +30,6 @@ const tmp = (p: string) => {
 };
 const mac = process.platform === "darwin" ? it : it.skip;
 
-/** install.sh with launchctl and sudo shims on PATH (service-modes' rig). */
 function shimRig() {
   const t = tmp("den-always-on-");
   const bin = path.join(t, "shims");
@@ -71,7 +52,6 @@ function shimRig() {
     `echo "designated => identifier node and certificate leaf[subject.OU] = TEAM1"`,
   );
   shim("otool", `echo "$2:"`);
-  // A `security` that records any run: the keychain is never asked.
   shim("security", `echo "security $*" >> "${calls}"\nexit 1`);
   const node = path.join(t, "node-a");
   fs.writeFileSync(node, "#!/bin/sh\necho 22\n", { mode: 0o755 });
@@ -95,7 +75,6 @@ function shimRig() {
       DEN_SERVICE_DAEMON_DIR: daemons,
       DEN_SERVICE_SUDO: path.join(bin, "fakesudo"),
       DEN_SERVICE_READY_CHECK: "external",
-      // Even with a token in the installer's env, no plist carries it.
       CLAUDE_CODE_OAUTH_TOKEN: TOKEN,
     } as Record<string, string>,
   };
@@ -150,7 +129,6 @@ describe("the always-on jobs' plists carry the token sign-in, never a token", ()
 });
 
 describe("on by default (a)", () => {
-  /** cmdService install --plan with a recording runner: the mode it picks. */
   async function modeFor(
     installed: "login" | "always" | null,
     keep: boolean | undefined,
@@ -216,8 +194,6 @@ describe("the one-time offer for an existing install (a)", () => {
     expect(s.added[0]!.msg?.key).toBe("bell.m.keepOffer");
   });
 
-  // Issue 163: an offer the person must act on is in "needs you": counted
-  // on the badge, never folded under Updates.
   it("needs you: on the badge, not folded under Updates", () => {
     const added: Omit<Notification, "id" | "source" | "at" | "read">[] = [];
     noteKeepRunningOffer(
@@ -367,7 +343,6 @@ describe("agents token set (b)", () => {
     expect(r.code).toBe(2);
     expect(r.saved).toEqual([]);
     expect(r.err.join("\n")).toMatch(/never on the command line/);
-    // Not even the refused value is echoed.
     expect(r.err.join("\n")).not.toContain(TOKEN);
   });
 

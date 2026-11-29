@@ -1,10 +1,3 @@
-/**
- * D65 v2: POST /api/workspaces/:ws/agents/:id/link {repo}: the repo of its
- * project an agent works on (null: none), on its record. A person's only:
- * an agent could list itself under any service. GET /api/personas?workspace=
- * lists the repos the Start dialog and Change offer. The agents' route
- * handler on a rig (nothing runs). Invented names only.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as http from "http";

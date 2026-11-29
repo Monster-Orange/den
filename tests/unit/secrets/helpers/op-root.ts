@@ -1,8 +1,3 @@
-/**
- * A throwaway distribution root for op-token.test.ts, set as DEN_ROOT on
- * import (Den resolves its config paths when its modules load, so this must
- * be imported before them).
- */
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";

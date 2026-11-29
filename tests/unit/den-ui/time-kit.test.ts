@@ -1,8 +1,3 @@
-/**
- * issue 206: the kit's date-times for people (packages/den-ui/src/time.js).
- * A stamp is stored in UTC and read in the person's own zone. Runs in Node
- * (no document): a fixed zone, locale and now each time.
- */
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -15,7 +10,6 @@ import {
 
 const ISO = "2026-11-16T00:32:05Z";
 const NOW = "2026-11-16T01:00:00Z";
-// ICU's spaces (a narrow no-break before AM/PM) read as plain ones here.
 const plain = (s: string) => s.replace(/[\u202f\u00a0]/g, " ");
 const f = (o: Record<string, unknown>, iso: unknown = ISO) =>
   plain(formatTime(iso as string, { now: NOW, ...o }));
@@ -65,7 +59,6 @@ describe("formatTime: the person's zone, never UTC", () => {
     expect(f({ zone: "UTC", locale: "en" }, "2025-03-01T12:00:00Z")).toBe(
       "Mar 1, 2025, 12:00 PM",
     );
-    // Jan 1 03:00 UTC is still Dec 31 last year in Los Angeles.
     expect(
       f({ zone: "America/Los_Angeles", locale: "en" }, "2026-01-01T03:00:00Z"),
     ).toBe("Dec 31, 2025, 7:00 PM");
@@ -129,8 +122,6 @@ describe("setTimeZone", () => {
 });
 
 describe("upgradeTimes: each <time> in the language of the part it sits in", () => {
-  // A host page in ja with one part still in English (lang="en"): a time in
-  // that part reads in English, text and title; elsewhere the page's own.
   const el = (lang: string | null) => {
     const near = lang === null ? null : { getAttribute: () => lang };
     return {

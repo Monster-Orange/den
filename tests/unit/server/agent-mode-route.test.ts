@@ -1,10 +1,3 @@
-/**
- * Issue 199: POST /api/workspaces/:ws/agents/:id/mode { mode }: a mode of
- * an agent's own, or null to clear it (it follows its project's again). A
- * person's only: an agent's direct write is refused, and asks through the
- * held write agent_mode instead. The agents' route handler on a rig
- * (nothing runs). Invented names only.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as http from "http";

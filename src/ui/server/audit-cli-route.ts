@@ -1,9 +1,3 @@
-/**
- * Issue 1369: POST /api/audit/cli, a CLI's audit entry sent over its own
- * authenticated call. The credential says who sent it; the body gives
- * only what happened (cliAuditRowOf). At most 8 KB of a body is read: past
- * it the entry is refused, never parsed.
- */
 import type * as http from "http";
 import {
   auditRowHash,
@@ -16,17 +10,10 @@ import { readBodyCapped } from "./http-helpers.js";
 export const CLI_AUDIT_BODY_MAX = 8192;
 
 export interface CliAuditDeps<A> {
-  /** The credential's principal, or null without one. */
   principal: string | null | undefined;
-  /** Its audit actor (an agent's id, or the person). */
   actor: A;
-  /** True while this principal may send another entry this hour. */
   budget: (principal: string) => boolean;
   record: (actor: A, row: CliAuditRow, principal: string) => { ts: string };
-  /**
-   * Its queued copy's id, with who sent it and its words' hash, so a copy
-   * left behind (and only that copy) is dropped.
-   */
   remember: (id: string, principal: string, hash: string) => void;
 }
 

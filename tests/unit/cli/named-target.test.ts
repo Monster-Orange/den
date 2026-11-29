@@ -1,7 +1,3 @@
-/**
- * B3: a remote service the user named directly is a failed command; one
- * reached through a workspace or app run is not.
- */
 import { describe, expect, it } from "@jest/globals";
 import { isNamedTarget } from "../../../src/ui/cli/named-target.js";
 

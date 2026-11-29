@@ -1,9 +1,3 @@
-/**
- * #70: the process on the other end of a loopback connection, and
- * whether it runs inside a process tree. Real processes on this machine
- * (a child that calls a server here, its own child); and Linux's /proc,
- * as a fake tree, wherever the test runs.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { spawn, type ChildProcess } from "child_process";
 import * as http from "http";
@@ -19,7 +13,6 @@ const real = process.platform === "darwin" || process.platform === "linux";
 
 let server: http.Server;
 let port = 0;
-/** What the server saw per request: the caller's pid, by the header it sent. */
 const seen = new Map<string, number | null>();
 
 beforeAll(async () => {
@@ -37,7 +30,6 @@ afterAll(async () => {
   await new Promise((r) => server.close(r));
 });
 
-/** A node child that calls the server (once, as `who`), then waits for stdin to end. */
 function caller(
   who: string,
   grandchild = false,
@@ -69,13 +61,11 @@ describe("the caller of a loopback connection (this machine)", () => {
     const pa = await a.pids;
     const pb = await b.pids;
     try {
-      // The grandchild made the call: its own pid, not its parent's.
       expect(seen.get("a")).toBe(pa.caller);
       expect(pa.caller).not.toBe(pa.parent);
       expect(seen.get("b")).toBe(pb.caller);
       expect(descendsFrom(pa.caller, pa.parent)).toBe(true);
       expect(descendsFrom(pa.caller, pa.caller)).toBe(true);
-      // Another tree: not under a's.
       expect(descendsFrom(pb.caller, pa.parent)).toBe(false);
       expect(descendsFrom(pa.parent, pa.caller)).toBe(false);
     } finally {
@@ -111,7 +101,6 @@ describe("the caller of a loopback connection (this machine)", () => {
       );
       const line = await lines[0];
       expect(line?.[0]).toBe(pid);
-      // Its parent is this process: the line reaches it.
       expect(line).toContain(process.pid);
     } finally {
       child.stdin!.end();
@@ -127,7 +116,6 @@ describe("the caller of a loopback connection (this machine)", () => {
 });
 
 describe("Linux: /proc, as a fake tree", () => {
-  // 127.0.0.1:0xCE2A (52778) → 127.0.0.1:0x1F40, ESTABLISHED, inode 4242.
   const tcp = [
     "  sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode",
     "   0: 0100007F:1F40 0100007F:CE2A 01 00000000:00000000 00:00000000 00000000   501        0 4141 1",
@@ -180,12 +168,10 @@ describe("Linux: /proc, as a fake tree", () => {
     expect(descendsFrom(400, 200, d)).toBe(true);
     expect(descendsFrom(400, 300, d)).toBe(true);
     expect(descendsFrom(500, 200, d)).toBe(false);
-    // A parent it can't read: not proved.
     expect(descendsFrom(999, 200, d)).toBe(false);
   });
 
   it("a lookup that fails or races refuses, never allows", () => {
-    // The caller's parent exits mid-walk (its stat is gone): not proved.
     const gone = {
       ...d,
       read: (p: string) => {
@@ -194,13 +180,11 @@ describe("Linux: /proc, as a fake tree", () => {
       },
     };
     expect(descendsFrom(400, 200, gone)).toBe(false);
-    // A stat that doesn't parse: not proved.
     const junk = {
       ...d,
       read: (p: string) => (p.endsWith("/stat") ? "garbage" : d.read(p)),
     };
     expect(descendsFrom(400, 200, junk)).toBe(false);
-    // The socket's inode is in no process's fds (it closed): no pid.
     const closed = {
       ...d,
       readlink: () => {
@@ -208,7 +192,6 @@ describe("Linux: /proc, as a fake tree", () => {
       },
     };
     expect(loopbackPeerPid(0xce2a, closed)).toBeNull();
-    // /proc/net/tcp unreadable: no pid.
     const noNet = {
       ...d,
       read: () => {
@@ -220,9 +203,6 @@ describe("Linux: /proc, as a fake tree", () => {
 });
 
 describe("issue 196: a client port shared with another loopback connection", () => {
-  // Linux reuses an ephemeral port for a connect() to another destination:
-  // 127.0.0.1:0xCE2A → :0x1F40 (our server, pid 400) and → :0x2328 (another
-  // server, pid 500), both ESTABLISHED. The server's own port picks ours.
   const tcp = [
     "  sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode",
     "   0: 0100007F:CE2A 0100007F:1F40 01 00000000:00000000 00:00000000 00000000   501        0 4242 1",
@@ -254,7 +234,6 @@ describe("issue 196: a client port shared with another loopback connection", () 
   it("Linux: the row to this server's port is the caller's", () => {
     expect(loopbackPeerPid(0xce2a, d, 0x1f40)).toBe(400);
     expect(loopbackPeerPid(0xce2a, d, 0x2328)).toBe(500);
-    // A server port no row goes to: no pid.
     expect(loopbackPeerPid(0xce2a, d, 0x1234)).toBeNull();
   });
 
@@ -274,7 +253,6 @@ describe("macOS: lsof's rows", () => {
     expect(loopbackPeerPid(52921, { platform: "darwin", self: 100, run })).toBe(
       400,
     );
-    // Two processes on it (a shared socket): can't tell.
     const two = () =>
       "p400\nn[::1]:52921->[::1]:8000\np401\nn[::1]:52921->[::1]:8000\n";
     expect(

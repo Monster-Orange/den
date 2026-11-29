@@ -1,32 +1,3 @@
-/**
- * Sudo password store.
- *
- * Keeps the user's sudo password in memory so spawned service commands
- * (make up / down / etc.) can authenticate without a terminal.
- *
- * LK-0 (Ward, 2026-11-06): the password is for sudo, and nothing else. It
- * is never an access check. Den asks for it only at the moment a command
- * it runs is about to run sudo: every service command gets a `sudo` shim
- * first on its PATH (getSudoEnv). With a password held, the shim feeds it
- * to the real sudo. Without one, sudo that needs no password (NOPASSWD, a
- * warm cache) still runs; anything else never prompts, it prints one
- * needs-sudo line naming the command and fails. The route turns that line
- * (or sudo's own "a password is required") into a `needs-sudo` event
- * (watchSudo), and the page asks for the password, then runs it again.
- *
- * Strategy: pre-warm the sudo credential cache immediately before every
- * service spawn. This is more reliable than SUDO_ASKPASS env-var injection
- * because intermediate launchers (opctl, make, etc.) may reset the environment
- * before sudo is invoked. The cache is valid for ~5 min by default, which is
- * more than enough for a service to finish its startup sudo calls.
- *
- * SEC-1c (R8, SEC-1 §5): an agent's request never passes the lock. The
- * server runs every request in its own lock scope (inRequestLockScope) and
- * closes it for an agent's actor token (closeLockForThisRequest): inside a
- * closed scope, and in everything the request starts (its spawned
- * commands' callbacks included), the store reads as locked and hands out
- * no sudo wrapper and warms no sudo cache.
- */
 import { AsyncLocalStorage } from "async_hooks";
 
 import * as fs from "fs";
@@ -39,30 +10,21 @@ import { product } from "../../shared/product.js";
 let _sudoPassword: string | null = null;
 const lockScope = new AsyncLocalStorage<{ closed: boolean }>();
 
-/** Run one request in its own lock scope (open unless closed below). */
 export function inRequestLockScope<T>(fn: () => T): T {
   return lockScope.run({ closed: false }, fn);
 }
 
-/** This request is an agent's: the lock stays shut for all it starts. */
 export function closeLockForThisRequest(): void {
   const s = lockScope.getStore();
   if (s) s.closed = true;
 }
 
-/** Whether the current request's lock scope is closed (an agent's). */
 export function lockClosedHere(): boolean {
   return lockScope.getStore()?.closed === true;
 }
 let _sudoDir: string | null = null;
 let _askDir: string | null = null;
 
-/**
- * Issue 121: what is wrong with a temp folder to make the shim folder in,
- * or null. Nobody else may rename things in it. A folder's owner always
- * can, sticky or not, so it is this user's, or root's and either sticky
- * (like /tmp) or written by root only.
- */
 export function tempParentProblem(
   dir: string,
   uid: number | undefined = process.getuid?.(),
@@ -81,30 +43,20 @@ export function tempParentProblem(
   return "others can write to it and it has no sticky bit";
 }
 
-/** The temp folders to try, in order: TMPDIR first. */
 function tempCandidates(): string[] {
-  // os.tmpdir() is TMPDIR when set; read here as well, so the setting this
-  // process holds now (a test's too) is the one used.
   const tmp = process.env.TMPDIR?.replace(/\/+$/, "") || os.tmpdir();
   return [...new Set([tmp, os.tmpdir(), "/tmp"])];
 }
 
-/** The first temp folder that passes tempParentProblem, or null. */
 function safeTempParent(): string | null {
   return tempCandidates().find((d) => tempParentProblem(d) === null) ?? null;
 }
 
-/** Den's own sudo shim dirs (never the real sudo). */
 function shimDirPrefix(): string {
   const tmp = safeTempParent() ?? tempCandidates()[0];
   return path.join(tmp, `${product().cli}-sudo-`);
 }
 
-/**
- * Issue 121: what is wrong with a folder for the shims, or null: it must be
- * a real folder (not a link), this user's, and 0700. Read with lstat, so a
- * link is never followed.
- */
 export function privateDirProblem(
   dir: string,
   uid: number | undefined = process.getuid?.(),
@@ -122,11 +74,6 @@ export function privateDirProblem(
   return null;
 }
 
-/**
- * Issue 121: a fresh shim folder with a name nobody can guess (mkdtemp, so
- * never one that was already there), checked, with this process's id in
- * it for the sweep. Throws when the check fails.
- */
 function makeShimDir(): string {
   const parent = safeTempParent();
   if (!parent)
@@ -142,7 +89,7 @@ function makeShimDir(): string {
     try {
       fs.rmSync(dir, { recursive: true, force: true });
     } catch {
-      /* left for the sweep */
+      /* empty */
     }
     throw new Error(`The sudo store's folder can't be used: ${problem}.`);
   }
@@ -153,7 +100,6 @@ function makeShimDir(): string {
   return dir;
 }
 
-/** Whether process `pid` still runs (EPERM: it runs, as another user). */
 function alive(pid: number): boolean {
   try {
     process.kill(pid, 0);
@@ -163,22 +109,15 @@ function alive(pid: number): boolean {
   }
 }
 
-/**
- * Issue 121: at start, removes this user's shim folders whose process is
- * gone (a crash leaves them, the password file with them): the old names
- * (`-<pid>`, `-<pid>-ask`) and mkdtemp's (their `pid` file). Never a link,
- * never another user's folder, never a live process's.
- */
 export function sweepStaleSudoDirs(): void {
   try {
     sweep();
   } catch {
-    /* a cleanup: never stops the server */
+    /* empty */
   }
 }
 
 function sweep(): void {
-  // Only in a temp folder nobody else can swap things in.
   if (!safeTempParent()) return;
   const prefix = shimDirPrefix();
   const parent = path.dirname(prefix);
@@ -199,19 +138,18 @@ function sweep(): void {
       try {
         pid = Number(fs.readFileSync(path.join(dir, "pid"), "utf-8").trim());
       } catch {
-        continue; // no owner known: left alone
+        continue;
       }
     }
     if (!Number.isSafeInteger(pid) || pid <= 0 || alive(pid)) continue;
     try {
       fs.rmSync(dir, { recursive: true, force: true });
     } catch {
-      /* next start */
+      /* empty */
     }
   }
 }
 
-/** A real folder of this user's (old folders may not be 0700). */
 function ownFolder(dir: string): boolean {
   try {
     const st = fs.lstatSync(dir);
@@ -225,14 +163,8 @@ function ownFolder(dir: string): boolean {
   }
 }
 
-/** The system's sudo: what Den runs whenever it is there. */
 export const SYSTEM_SUDO = "/usr/bin/sudo";
 
-/**
- * Where the system's sudo is: /usr/bin/sudo, or DEN_SYSTEM_SUDO when set
- * to an absolute path (a machine whose sudo lives elsewhere, and the
- * tests' fake sudo). Never a name looked up on PATH.
- */
 export function systemSudo(env: NodeJS.ProcessEnv = process.env): string {
   const v = env.DEN_SYSTEM_SUDO;
   return v && path.isAbsolute(v) ? v : SYSTEM_SUDO;
@@ -247,13 +179,6 @@ function isExecutableFile(file: string): boolean {
   }
 }
 
-/**
- * The real sudo: /usr/bin/sudo (systemSudo), pinned, so a `sudo` earlier
- * on PATH (a directory a user or a tool can write to) never receives the
- * admin password. Only where there is none there: the first `sudo` on
- * PATH that isn't one of Den's shims. Read when a shim is written, and by
- * every check Den runs itself.
- */
 export function realSudoPath(
   envPath: string = process.env.PATH ?? "",
   system: string = systemSudo(),
@@ -267,20 +192,17 @@ export function realSudoPath(
       fs.accessSync(file, fs.constants.X_OK);
       if (fs.statSync(file).isFile()) return file;
     } catch {
-      /* not here */
+      /* empty */
     }
   }
   return system;
 }
 
-/** A path inside single quotes, for a shim. */
 function shq(s: string): string {
   return `'${s.replace(/'/g, `'\\''`)}'`;
 }
 
 export function setSudoPassword(password: string): void {
-  // Issue 121: the folder already made, if it still checks out; else a
-  // fresh one. Never a folder at a known name.
   const dir =
     _sudoDir && !privateDirProblem(_sudoDir) ? _sudoDir : makeShimDir();
   _sudoPassword = password;
@@ -295,14 +217,8 @@ export function setSudoPassword(password: string): void {
   _sudoDir = dir;
 }
 
-/** What the no-password shim prints before it fails (LK-0). */
 export const NEEDS_SUDO_MARK = "needs-sudo:";
 
-/**
- * The shim for when no password is held (LK-0): sudo that needs none runs
- * as it would; anything else prints `<cli>: needs-sudo: sudo <args>` and
- * fails, never prompting. It holds no secret.
- */
 function askShim(): string {
   const real = shq(realSudoPath());
   const mark = `${product().cli}: ${NEEDS_SUDO_MARK}`;
@@ -310,7 +226,6 @@ function askShim(): string {
     "#!/bin/sh",
     `# ${product().title}: no admin password is held (LK-0).`,
     `REAL=${real}`,
-    // A caller feeding its own password, or a passwordless sudo: as is.
     'case " $* " in *" -S "*) exec "$REAL" "$@";; esac',
     'if "$REAL" -n true >/dev/null 2>&1; then exec "$REAL" -n "$@"; fi',
     'err=$(mktemp "${TMPDIR:-/tmp}/sudo-err.XXXXXX") || exit 1',
@@ -328,7 +243,7 @@ function askShim(): string {
 function ensureAskDir(): string | null {
   if (_askDir) return _askDir;
   try {
-    const dir = makeShimDir(); // issue 121
+    const dir = makeShimDir();
     fs.writeFileSync(path.join(dir, "sudo"), askShim(), { mode: 0o700 });
     _askDir = dir;
   } catch {
@@ -343,30 +258,24 @@ export function clearSudoPassword(): void {
     try {
       fs.rmSync(_sudoDir, { recursive: true });
     } catch {
-      /* ignore */
+      /* empty */
     }
     _sudoDir = null;
   }
 }
 
-/** On exit: the password and the shims go. */
 export function clearSudoShims(): void {
   clearSudoPassword();
   if (_askDir) {
     try {
       fs.rmSync(_askDir, { recursive: true });
     } catch {
-      /* ignore */
+      /* empty */
     }
     _askDir = null;
   }
 }
 
-/**
- * Returns env additions that prepend our sudo shim to PATH so that any
- * 'sudo' call in the spawned process tree uses the stored password, or,
- * with none, says it needs one instead of prompting (LK-0).
- */
 export function getSudoEnv(): NodeJS.ProcessEnv {
   if (lockClosedHere()) return {};
   const dir = _sudoDir ?? ensureAskDir();
@@ -375,12 +284,9 @@ export function getSudoEnv(): NodeJS.ProcessEnv {
   return { PATH: `${dir}:${currentPath}` };
 }
 
-/** A run's needs-sudo event (LK-0): what needed sudo, and in which step. */
 export interface NeedsSudo {
   type: "needs-sudo";
-  /** The sudo command, when the shim saw it (`sudo <args>`). */
   command?: string;
-  /** The service address (or step) that ran it. */
   step?: string;
 }
 
@@ -388,11 +294,6 @@ const MAX_COMMAND = 200;
 const NATIVE_ASK =
   /^\s*sudo: (?:a password is required|a terminal is required to read the password)/;
 
-/**
- * Whether one output line says sudo needed the password: the shim's own
- * line (with the command), or sudo's own refusal when a launcher reset the
- * PATH (no command). Null otherwise.
- */
 export function needsSudoOf(line: string): { command?: string } | null {
   const i = line.indexOf(NEEDS_SUDO_MARK);
   if (i >= 0) {
@@ -405,12 +306,6 @@ export function needsSudoOf(line: string): { command?: string } | null {
   return NATIVE_ASK.test(line) ? {} : null;
 }
 
-/**
- * Wrap a run's SSE `emit`: a `line` that says sudo needed the password is
- * followed by one `needs-sudo` event (once per step and command). The step
- * is the last `label` event's text (a workspace run's service), else
- * `step`.
- */
 export function watchSudo(
   emit: (obj: unknown) => void,
   step?: string,
@@ -440,10 +335,6 @@ export function watchSudo(
   };
 }
 
-/**
- * Refreshes the sudo credential cache in den's own process as a
- * belt-and-suspenders fallback alongside the PATH wrapper.
- */
 export function prewarmSudo(): void {
   if (!_sudoPassword || lockClosedHere()) return;
   try {
@@ -453,11 +344,10 @@ export function prewarmSudo(): void {
       timeout: CLI_SPAWN_TIMEOUT_MS,
     });
   } catch {
-    /* best-effort */
+    /* empty */
   }
 }
 
-/** True when a sudo password has been set. */
 export function hasSudoPassword(): boolean {
   return _sudoDir !== null && !lockClosedHere();
 }
@@ -465,14 +355,6 @@ export function hasSudoPassword(): boolean {
 let _passwordlessCache: { value: boolean; at: number } | null = null;
 const PASSWORDLESS_TTL_MS = 60_000;
 
-/**
- * True when sudo runs without a password prompt right now — a NOPASSWD sudoer,
- * or a warm sudo credential cache. Detected with `sudo -n true` (`-n` =
- * non-interactive: exits 0 only if no password is needed, never prompts). When
- * true, service commands' own `sudo` calls succeed with no stored password, so
- * the web UI can skip the admin-login gate entirely. Cached briefly so the
- * status endpoint doesn't spawn sudo on every check.
- */
 export function hasPasswordlessSudo(): boolean {
   if (lockClosedHere()) return false;
   const now = Date.now();

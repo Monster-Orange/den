@@ -1,43 +1,3 @@
-/**
- * den-ui 0.7.3 (issue 307): a rail entry's kind tag. A pin or a link into
- * another product sets `kind` (project, den, service, hub, or an artifact
- * pin's own word) and the kit draws a small uppercase tag at the row's
- * end, in the scope labels' look (.den-k: the same token, no new colour).
- * Collapsed, its tooltip and accessible name read "<label> · <Kind>". A
- * project pin may show its initial in a disc in place of the icon. The nav
- * inventory records each entry's kind, so compareNav names a tag that
- * differs between two products.
- *
- *   L1  kind "project": the uppercase tag at the row's end, the kit token
- *   L2  no kind: no tag, the tooltip is the label alone
- *   L3  collapsed: tooltip and accessible name "<label> · Project"
- *   L4  es and ja words
- *   L5  the project's initial disc in place of the icon
- *   L6  the nav inventory reports the kind; compareNav fails when two
- *       products' tags differ
- *   L7  the kit owns the words: a host's tip, title or aria-label on an
- *       entry with a kind is not used ("<label> · <Kind>"); a badge says
- *       what it counts as data (`what`), in the kit's words
- *   L8  host text on any rail entry (title, aria-label, aria-labelledby,
- *       aria-description in attrs; a badge's label): navWarnings lists it
- *       and compareNav fails on it; data-* attrs stay allowed
- *   L9  a pin row's Delete shortcut is the kit's: no host attrs needed
- *   L10 a label that is its kind word (any case, in the language) reads
- *       once: "Hub", never "Hub · Hub"
- *   L11 (0.7.4, issue 326) `off`: the kit greys the entry (.den-off) and
- *       says why in its own words, in the tooltip and accessible name:
- *       "Acme Co · Hub, reconnect in Settings"; no `off`, not greyed
- *   L12 the off words in es and ja
- *   L13 an `off` the kit doesn't know is dropped (not greyed, no words); a
- *       host's own reason text is never needed; an entry without a kind
- *       reads "<label>, <why>"
- *   L14 the nav inventory records `off`; compareNav reports an `off`
- *       difference between two products
- *
- * On a bare page built from the kit's own files, in Chromium and WebKit.
- * DEN_PW_WS: Den's own Playwright server instead of a local browser.
- * DEN_SKIP_BROWSER_TESTS=1 skips it.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -87,13 +47,6 @@ ${STYLES.map((s) => `<link rel="stylesheet" href="/kit/${s}.css">`).join("\n")}
 <script type="module" src="/app.js"></script>
 </body></html>`;
 
-/**
- * The app: `?lang=es|ja` the kit's language; `?other` a second product
- * whose North pin says DEN, not PROJECT; `?red` a second product whose
- * tag is drawn in another colour; `?host` a host that passes its own
- * tooltip and name text (which the kit must not use, and the inventory
- * must flag); `?off=<why>` the company's Hub link is off for that reason.
- */
 const APP = `
 import DenUI from "/kit/kit.js";
 const q = new URLSearchParams(location.search);
@@ -180,7 +133,6 @@ async function open(b: Browser, query = "", width = 1280): Promise<Page> {
   return p;
 }
 
-/** One entry's tag: its words as drawn, its look, and where it sits. */
 const tagOf = (p: Page, id: string) =>
   p.evaluate((id) => {
     const a = document.querySelector(`.den-rail [data-nav="${id}"]`)!;
@@ -231,13 +183,10 @@ for (const engine of ["chromium", "webkit"]) {
       expect(t!.last).toBe(true);
       expect(t!.afterLabel).toBe(true);
       expect(t!.atEnd).toBe(true);
-      // The scope labels' look, in the --faint token.
       expect(t!.look).toEqual(t!.scopeLook);
       expect(t!.look.color).toBe(t!.faint);
       expect(t!.look.transform).toBe("uppercase");
-      // The tag is not read on its own: the entry's name says the kind.
       expect(t!.hidden).toBe("true");
-      // Every fixed kind, and an artifact's own word, uppercase.
       expect((await tagOf(p, "d-north"))!.text).toBe("DEN");
       expect((await tagOf(p, "s-api"))!.text).toBe("SERVICE");
       expect((await tagOf(p, "a-spec"))!.text).toBe("MOCK");
@@ -296,7 +245,6 @@ for (const engine of ["chromium", "webkit"]) {
         tagShown: false,
       });
       expect(got.den).toEqual({ title: "North · Den", tagShown: false });
-      // The accessible names, as a screen reader gets them.
       expect(
         await p
           .getByRole("link", { name: "North · Project", exact: true })
@@ -363,7 +311,6 @@ for (const engine of ["chromium", "webkit"]) {
         disc: true,
         svg: false,
         first: true,
-        // One letter, uppercase, from what the host gave.
         text: "N",
         hidden: "true",
         w: got.iconW,
@@ -395,15 +342,12 @@ for (const engine of ["chromium", "webkit"]) {
       expect(
         a.elements.find((e) => e.key === '[data-nav="home"]')?.kind,
       ).toBeUndefined();
-      // The tag itself is listed, as the kit's "kind" role.
       expect(a.elements.some((e) => e.host?.role === "kind")).toBe(true);
 
-      // The same product twice: no kind difference.
       const same = compareNav(await snap(""), a);
       expect(same.filter((d) => /kind/.test(d.property))).toEqual([]);
       expect(same).toEqual([]);
 
-      // Another product calls North a Den: the kind differs.
       const other = compareNav(await snap("?other"), a);
       expect(
         other.filter(
@@ -419,7 +363,6 @@ for (const engine of ["chromium", "webkit"]) {
         },
       ]);
 
-      // Another product draws its tag in another colour: that fails too.
       const red = compareNav(await snap("?red"), a);
       expect(
         red.some(
@@ -447,9 +390,7 @@ for (const engine of ["chromium", "webkit"]) {
         };
       });
       expect(got.project).toEqual(["North · Project", "North · Project"]);
-      // The badge's words are the kit's, from what it counts.
       expect(got.den).toEqual(["North · Den", "North · Den, 3 waiting"]);
-      // A badge's own label (host text) is not used; its count still reads.
       expect(got.api).toEqual(["api · Service", "api · Service, 2"]);
       await p.context().close();
       for (const [lang, words] of [
@@ -511,7 +452,6 @@ for (const engine of ["chromium", "webkit"]) {
           },
         ]),
       );
-      // A data-* attribute is data: kept, and not flagged.
       expect(diffs.some((d) => d.key === '[data-nav="d-north"]')).toBe(false);
     });
 
@@ -705,7 +645,6 @@ for (const engine of ["chromium", "webkit"]) {
               .getAttribute("aria-label"),
           ),
         );
-        // The kind word from the kit's own table for that language.
         const hub = STRINGS[lang]["kit.kind.hub"];
         expect(hub).toBeTruthy();
         expect({ lang, got }).toEqual({

@@ -1,4 +1,3 @@
-/** A complete, plain handoff.md (den#4), for the rotation tests. */
 export const GOOD_HANDOFF = [
   "# Handoff",
   "## Objective",

@@ -1,10 +1,4 @@
-/* den-ui: the panel fold toggle (issue 548) and the folded panel's edge
-   strip (issue 549), panel-fold.js. Tokens only: no colour of its own.
-   Linked, never injected: clean under style-src 'self'. The host shows or
-   hides each with the hidden attribute and lays its page out itself. */
 
-/* The fold toggle: an icon and a word; pressed (the panel shows) is the
-   sunken fill and the strong border. */
 .den-fold {
   display: inline-flex;
   align-items: center;
@@ -50,8 +44,6 @@
   height: 14px;
 }
 
-/* The edge strip: 40px wide where the folded panel was; Show panel, then
-   the count under it. */
 .den-strip {
   display: flex;
   flex-direction: column;
@@ -103,7 +95,6 @@
   text-align: center;
   color: var(--accent-text);
 }
-/* The count's words: heard, never seen. */
 .den-strip-sr {
   position: absolute;
   width: 1px;
@@ -122,9 +113,6 @@
   outline-offset: var(--focus-offset, 2px);
 }
 
-/* A phone or a touch screen: the toggle is a 44px row; Show panel keeps
-   its 32px look inside the 40px strip, with a 44×44px tap centred on it
-   (as .den-hit). */
 @media (pointer: coarse), (max-width: 720px) {
   .den-fold {
     min-height: var(--tap);

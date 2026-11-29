@@ -1,12 +1,3 @@
-/**
- * Issue 252's live check, run as the bed runs it (runLikeBed: setup, run
- * per matrix cell, expect(result), checkRows, teardown) on a fake bed
- * (tests/fixtures/gate252-fake-den.mjs). A person sets one stub agent's
- * mode from its ⋯ menu: Den restarts it at idle in that mode with an audit
- * row, and the row says "from its own setting"; Follow project returns
- * it. No restart, no audit row, or the old CLI wording each fail; a stub
- * runtime without modes is not run, saying why. The agent is removed after.
- */
 import { describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
 import * as path from "path";

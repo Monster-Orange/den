@@ -1,16 +1,3 @@
-/**
- * den-ui strings: every word the kit shows, in en, es and ja, keyed
- * "kit.<component>.<word>". Pure data plus a lookup: it runs in Node too,
- * so a server can render the kit in the right language from the first
- * byte. A product adds or overrides words with addStrings(lang, table)
- * (DenUI.strings(lang, table) in the page).
- *
- *   {name}   a var; a number is formatted for the language
- *   key.one  the form for n where Intl.PluralRules says "one"
- *   {product} the product name (setProduct, or vars.product)
- *
- * tests/unit/den-ui/strings-kit.test.ts fails when a language lacks a key.
- */
 export const en = {
   "kit.update.msg": "A new version of {product} is available.",
   "kit.update.reload": "Reload",
@@ -224,7 +211,6 @@ export const en = {
   "kit.report.copyFailed":
     "Could not copy. Select the text and copy it yourself.",
   "kit.report.copyH": "Copy the report",
-  // The Markdown editor (markdown-editor.js, 0.7.5): its toolbar.
   "kit.md.toolbar": "Formatting",
   "kit.md.toolKey": "{name} ({key})",
   "kit.md.bold": "Bold",
@@ -236,19 +222,14 @@ export const en = {
   "kit.md.numbered": "Numbered list",
   "kit.md.quote": "Quote",
   "kit.md.linkText": "text",
-  // The save-state line (savestate.js). "Saved" has no closing stop.
   "kit.savestate.saving": "Saving…",
   "kit.savestate.saved": "Saved",
   "kit.savestate.error": "Not saved. Retrying…",
   "kit.savestate.copy": "Copy text",
   "kit.savestate.savedAt": "Saved at {time}",
-  // The panel fold toggle and its edge strip (panel-fold.js). The strip's
-  // count is worded by kit.badge.*.
   "kit.fold.panel": "Panel",
   "kit.fold.show": "Show panel",
   "kit.fold.hidden": "Panel, hidden",
-  // The filter bar (filter-bar.js). A facet's and an option's labels are
-  // the host's; {facet} and {value} are those.
   "kit.filter.button": "Filters",
   "kit.filter.buttonN": "Filters ({n})",
   "kit.filter.chosen": "Chosen filters",
@@ -257,12 +238,10 @@ export const en = {
   "kit.filter.clear": "Clear",
   "kit.filter.clearFacet": "Clear {facet}",
   "kit.filter.clearAll": "Clear all",
-  // The bulk bar (bulk-bar.js). {label} is the host's action.
   "kit.bulk.selected": "{n} selected",
   "kit.bulk.clear": "Clear",
   "kit.bulk.cleared": "Selection cleared",
   "kit.bulk.action": "{label} {n}",
-  // The page action menu (issue 555) and the settings row (issue 554).
   "kit.pmenu.more": "More",
   "kit.setrow.save": "Save",
   "kit.setrow.who": "{who} can change this",
@@ -270,7 +249,6 @@ export const en = {
   "kit.setrow.last": "Last changed {time} by {who}",
   "kit.setrow.never": "No changes yet",
   "kit.setrow.error": "Not saved. Try again.",
-  // Issue 584: the shared button verbs.
   "kit.verb.save": "Save",
   "kit.verb.cancel": "Cancel",
   "kit.verb.delete": "Delete",
@@ -808,22 +786,15 @@ export const ja = {
   "kit.verb.tryAgain": "再試行",
 };
 
-/** The kit's tables, by language (en is the fallback for any key). */
 export const STRINGS = { en, es, ja };
 
-/** What a product added (addStrings), by language. */
 const added = {};
 let productName = "";
 
-/** The product name {product} fills in (Den, say). */
 export function setProduct(name) {
   productName = String(name ?? "");
 }
 
-/**
- * A product's own words, or its own versions of the kit's, for `lang`:
- * { key: text }. Later calls add to earlier ones.
- */
 export function addStrings(lang, table) {
   if (!lang || !table || typeof table !== "object") return;
   added[lang] = Object.assign(added[lang] || {}, table);
@@ -859,7 +830,6 @@ function lookup(lang, key, vars) {
   return null;
 }
 
-/** The word for `key` in `lang` (else en, else the key), vars filled in. */
 export function kitT(lang, key, vars) {
   const l = has(STRINGS, lang) || has(added, lang) ? lang : "en";
   let s = lookup(l, key, vars);
@@ -875,8 +845,6 @@ export function kitT(lang, key, vars) {
   );
 }
 
-/** HTML-escaped text (for attributes and content). */
-/** An id safe in an attribute and a CSS selector: letters, digits, _ and -. */
 export function safeId(v) {
   return String(v).replace(/[^A-Za-z0-9_-]/g, "-");
 }

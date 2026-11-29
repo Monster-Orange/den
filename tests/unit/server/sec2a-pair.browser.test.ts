@@ -1,20 +1,3 @@
-/**
- * SEC-2a's signed-out page in a real browser, through the edge (a browser
- * Den can't place), with Sign in with GitHub turned off
- * (`web.github_client_id: ""`):
- *  - no Sign in with GitHub button; the page shows a code to approve this
- *    computer with, from a signed-in browser (issue 819: no command
- *    approves it), and every command on it names the machine it runs on;
- *  - a copy button says "Copied";
- *  - approval from a signed-in browser signs the page in by itself: no
- *    reload, no link; the CLI's bearer can't approve it;
- *  - approval in Settings › Access › Waiting devices on localhost does too;
- *  - the countdown, with Playwright's fake clock: it runs out at 10
- *    minutes, says the code expired, and a new code is a click away.
- *
- * DEN_SEC2_SHOTS=<dir> also saves screenshots. Needs Playwright's
- * chromium; DEN_SKIP_BROWSER_TESTS=1 skips it. No code is printed.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { type ChildProcess } from "child_process";
 import * as fs from "fs";
@@ -69,8 +52,6 @@ beforeAll(async () => {
       "",
     ].join("\n"),
   );
-  // An explicit empty client id turns Sign in with GitHub off (the
-  // default is the Monster Orange Den app's).
   fs.writeFileSync(
     path.join(root, "config", "local", "user.yml"),
     'web:\n  github_client_id: ""\n',
@@ -108,11 +89,9 @@ afterAll(async () => {
 });
 
 const skip = () => !browser;
-/** What every printed command starts with on this server (its PATH). */
 const prefix = () =>
   cliPrefix("den", root, ENGINE, { pathEnv: process.env.PATH ?? "" });
 
-/** The edge's signed-out page in a fresh browser; `before` runs first (a fake clock). */
 async function edgePage(
   before?: (p: Page) => Promise<void>,
   userAgent?: string,
@@ -125,11 +104,8 @@ async function edgePage(
   if (before) await before(p);
   const r = await p.goto(`http://${EDGE}:${port}/settings?x=1`);
   expect(r?.status()).toBe(401);
-  // Issue 1333: the page asks for a code only on its button.
   await p.waitForSelector("#den-pair-start, #den-pair-code");
   if (await p.$("#den-pair-start")) await p.click("#den-pair-start");
-  // D67: the browser way, with the code shown big. Issue 819: it is the
-  // only way; no command approves this computer.
   await p.waitForSelector("#den-pair-code");
   expect(await p.isVisible("#den-pair-browser")).toBe(true);
   const code = (await p.textContent("#den-pair-code"))?.trim() ?? "";
@@ -137,7 +113,6 @@ async function edgePage(
   return { ctx, p, code };
 }
 
-/** POST to the server as the CLI does: its bearer, on localhost. */
 async function asCli(p: string, body: unknown): Promise<number> {
   const r = await fetch(`http://localhost:${port}${p}`, {
     method: "POST",
@@ -156,12 +131,7 @@ const signedIn = (p: Page) =>
     return ((await r.json()) as { signedIn?: boolean }).signedIn === true;
   });
 
-/**
- * 0.4.12: sign a localhost browser in with a setup link (letting another
- * device in needs a signed-in browser holding its approval key).
- */
 async function claimIn(page: Page): Promise<void> {
-  // Issue 819: first run, then approved by a signed-in browser.
   await signInPage(page, stateDir, `http://localhost:${port}`);
   await page.waitForFunction(
     () => localStorage.getItem("den.approveKey")?.length === 43,
@@ -185,12 +155,8 @@ describe("the signed-out page through the edge, with an empty GitHub client id",
     expect(await p.textContent("#den-signin-where")).toBe(
       `You're opening Den from another computer. Den runs on ${SHORT}, so it needs to know this is you.`,
     );
-    // Issue 819: no command approves this computer.
     expect(await p.locator("#den-pair-cmd, #den-pair-ssh").count()).toBe(0);
     expect(await p.textContent("#den-pair")).not.toMatch(/web approve/);
-    // Every command (Other ways: a new sign-in link): its own copy button,
-    // and the line before it names the machine (the server's, or "From
-    // this computer" for ssh).
     await p.click("#den-signin-other > summary");
     const lines = await p.$$eval(".den-cmd", (els) =>
       els.map((el) => ({
@@ -209,7 +175,6 @@ describe("the signed-out page through the edge, with an empty GitHub client id",
         true,
         true,
       ]);
-      // What runs on the server starts with what runs there.
       const remote = l.id?.endsWith("-ssh")
         ? (/'(.*)'$/.exec(l.cmd)?.[1] ?? "")
         : l.cmd;
@@ -252,7 +217,6 @@ describe("the signed-out page through the edge, with an empty GitHub client id",
   it("approval from a signed-in browser signs the page in by itself, onto the page it asked for; the CLI's bearer can't approve", async () => {
     if (skip()) return;
     const { ctx, p, code } = await edgePage();
-    // Issue 819: only a person's signed-in browser approves.
     expect(await asCli("/api/web/approve", { code })).toBe(403);
     const local = await browser!.newContext();
     const s = await local.newPage();
@@ -297,14 +261,10 @@ describe("the signed-out page through the edge, with an empty GitHub client id",
     const s = await local.newPage();
     await claimIn(s);
     await s.goto(`http://localhost:${port}/settings#access`);
-    // A brand-new Den never opens What's new: it marks it seen (ON-6).
     await s.waitForFunction(() =>
       Object.keys(localStorage).some((k) => k.endsWith("-changelog-seen")),
     );
     expect(await s.$("#cl-overlay.open")).toBeNull();
-    // Issue 819: the row has no code: the person types the code that
-    // computer's screen shows. Found by its request's handle (its page
-    // keeps it).
     const ref = await p.evaluate(
       () => sessionStorage.getItem("den-pair-mine") ?? "",
     );
@@ -314,10 +274,6 @@ describe("the signed-out page through the edge, with an empty GitHub client id",
     expect(await row.textContent()).toMatch(/Chrome on \w+/);
     expect(await row.textContent()).not.toContain(code);
     expect(await row.locator("[data-approve]").isDisabled()).toBe(true);
-    // The shell's own "Allow this computer?" pop-up can open over the page
-    // for the same request (modal, its own code field focused): this checks
-    // Settings' field and Approve, so the code goes into that field and the
-    // click to its button directly, as typed input does.
     await row
       .locator("input[data-code-for]")
       .evaluate((el: HTMLInputElement, v: string) => {

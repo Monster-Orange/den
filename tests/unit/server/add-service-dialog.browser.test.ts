@@ -1,15 +1,3 @@
-/**
- * Issue 806: Projects' Add Service is the kit's dialog (dialogHtml and
- * mountDialog, through dialog-den.js), not a full-window pop-up of the
- * page's own, and it keeps what it did: choose a repo (Local or GitHub),
- * fill the GitHub one's mode and branches, Add, Esc, focus in and back,
- * and the Report button inside it. Its words are the page's language.
- *
- * The repos it lists and the add itself are routed here (invented names),
- * so nothing is cloned or written. The module is served as ui-assets.ts
- * lists it. Needs Playwright's chromium;
- * DEN_SKIP_BROWSER_TESTS=1 skips it.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { type ChildProcess } from "child_process";
 import * as fs from "fs";
@@ -116,7 +104,6 @@ type Win = {
 
 const DLG = "dialog#add-svc-dlg";
 
-/** /local-dev signed in, the repos routed, each add recorded in `adds`. */
 async function open(lang = "en"): Promise<{
   p: Page;
   adds: Record<string, unknown>[];
@@ -126,8 +113,6 @@ async function open(lang = "en"): Promise<{
     reducedMotion: "reduce",
   });
   await signIn(ctx, path.join(tmp, "home"), base);
-  // What's new stays shut: with no release notes there is nothing to open
-  // (it opens on a version not seen yet, matched exactly, over the page).
   await ctx.route("**/api/changelog", (r) => r.fulfill({ json: [] }));
   const adds: Record<string, unknown>[] = [];
   await ctx.route("**/api/workspaces/available-repos*", (r) =>

@@ -1,12 +1,3 @@
-/**
- * The MCP tools. Read tools are always registered; action tools only when the
- * org names them in `mcp.actions`. Every tool is a thin call to the web API
- * (see api.ts); the guards (guards.ts) run first, and all text returned is
- * passed through the secret redactor. The gate-slot tools (issue 144) are
- * the exception: the slots are the machine's, not an install's, and work
- * with no Den running, so they read and write the machine's slot store
- * directly, and give back only the agent's own.
- */
 import * as path from "path";
 import { z } from "zod";
 import { visibilityWords, visibleToEveryone } from "../../shared/feedback.js";
@@ -89,34 +80,16 @@ import {
 export interface ToolContext {
   api: DenApi;
   cfg: ResolvedMcpConfig;
-  /** The CLI name, for messages (`<cli> web up`). */
   cli: string;
-  /**
-   * A scoped server's workspace and actor (AG-2a-core); absent, every tool
-   * behaves as it always has. `actor` is also the server agent's (1807).
-   */
   scope?: McpScope;
   actor?: string;
-  /**
-   * How a write waits for the person's answer (ON-3, approvals): poll
-   * every `intervalMs` for up to `waitMs`. Tests pass a short one.
-   */
   approvalWait?: {
     intervalMs: number;
     waitMs: number;
     sleep?: (ms: number) => Promise<void>;
   };
-  /**
-   * Where hub_put / hub_pull find the agent's own Den token
-   * (DEN_ACTOR_TOKEN); default this process's env. Tests pass one.
-   */
   env?: Record<string, string | undefined>;
-  /** The machine's gate slots (issue 144); tests pass a temp store. */
   gates?: GateStore;
-  /**
-   * Issue 714: this install (its state dir), recorded on an MCP slot so
-   * only this Den tells the agent about it. Default getStateDir().
-   */
   install?: string;
 }
 
@@ -152,7 +125,6 @@ const PILLARS = [
 
 const envArg = z.enum(ENVS).optional().describe("Environment (default local)");
 
-/** Issue 277: a repo that runs nothing joins with no services. */
 const noRunArg = z
   .boolean()
   .optional()
@@ -169,30 +141,15 @@ const str = (v: unknown): string | undefined =>
   typeof v === "string" && v.length > 0 ? v : undefined;
 const envOf = (args: Args): string => str(args.env) ?? "local";
 
-/**
- * The project a logs tool reads in (issue 235): a scoped server's own, since
- * a grant never widens logs (assertServicesInScope checks that project);
- * else the one named, else none and the server finds it.
- */
 const logsProject = (a: Args, scope?: McpScope): string | undefined =>
   scope ? scope.workspace : str(a.workspace);
 
-/** Keep the last `n` lines of a stream's output. */
 function tail(r: StreamResult, n: number): string[] {
   return r.lines.slice(-n);
 }
 
-/** One line per stream: how it ended and its exit code. */
-/**
- * A refusal the web server already recorded in the activity trail (it
- * refused the call itself): said as any refusal, never reported again.
- */
 class ServerRefusal extends Refusal {}
 
-/**
- * Whether a streamed action failed: a non-zero exit, a detached service whose
- * launcher exited non-zero, or a run that never finished (timeout).
- */
 export function streamFailed(r: StreamResult): boolean {
   if (r.ended === "timeout") return true;
   if (r.exitCode !== undefined && r.exitCode !== 0) return true;
@@ -204,7 +161,6 @@ export function streamFailed(r: StreamResult): boolean {
   );
 }
 
-/** An action that ran and failed: its output goes back with isError set. */
 export class ActionFailed extends Error {
   constructor(readonly out: Record<string, unknown>) {
     super("action failed");
@@ -212,10 +168,6 @@ export class ActionFailed extends Error {
   }
 }
 
-/**
- * How the call ended, in words an agent reads about the service: a stream
- * stopped at `ready` is "ready", at a launcher's exit "handed-off".
- */
 function endedLabel(r: StreamResult): string {
   if (r.ended !== "stopped") return r.ended;
   const last = r.events.at(-1)?.type;
@@ -233,7 +185,6 @@ function streamSummary(r: StreamResult, keep: number) {
   };
 }
 
-/** The action's result; thrown as ActionFailed when the stream failed. */
 function actionResult(
   r: StreamResult,
   keep: number,
@@ -244,31 +195,20 @@ function actionResult(
   return out;
 }
 
-// ── Gate slots (issue 144) ──────────────────────────────────────────────────
 
-/**
- * The slots this MCP server asked for (the only ones it may give back),
- * and the store each is in.
- */
 const mySlots = new Map<string, GateStore>();
 let defaultGates: GateStore | undefined;
 const gatesOf = (ctx: ToolContext): GateStore =>
   ctx.gates ?? (defaultGates ??= new GateStore());
 
-/**
- * Issue 714: the agent's own slots that lapsed since its last call (their
- * lease not renewed, past their estimate): said once, at its next tool
- * call. A slot gone another way (released, ended early) is just dropped.
- */
 function lapseNotices(): string[] {
   const out: string[] = [];
-  // Settle each store once: a lease that lapsed by now is taken back.
   const live = new Map<GateStore, Set<string>>();
   for (const store of new Set(mySlots.values())) {
     try {
       live.set(store, new Set(store.list().map((e) => e.id)));
     } catch {
-      live.set(store, new Set(mySlots.keys())); // the lock stayed held
+      live.set(store, new Set(mySlots.keys()));
     }
   }
   for (const [id, store] of mySlots) {
@@ -286,20 +226,15 @@ function lapseNotices(): string[] {
   return out;
 }
 
-/** Your slot, and who holds the machine now and until when. */
 function slotView(store: GateStore, id: string) {
   const v = gateView(store);
   const mine = v.slots.find((x) => x.id === id);
-  // Issue 1048: a cpu run here uses its share of the cores (one waiting
-  // on the machine's load has it in loadHold, from the view).
   const cpu = mine?.kind === "cpu";
   return {
     ...mine,
     ...(cpu && mine?.granted && !mine.box
       ? { workers: gateWorkers(store.cores(), v.settings.cpuSlots) }
       : {}),
-    // Issue 714: renew it this often while you work (gate_slot_request
-    // with its id), or it lapses once past its estimate.
     renewEveryMinutes: v.settings.mcpRenewMinutes,
     heldBy: v.slots
       .filter((x) => x.granted && x.id !== id)
@@ -315,7 +250,6 @@ function slotView(store: GateStore, id: string) {
   };
 }
 
-// ── Read tools ──────────────────────────────────────────────────────────────
 
 const read = (
   name: string,
@@ -325,11 +259,6 @@ const read = (
   run: DenTool["run"],
 ): DenTool => ({ name, title, description, action: false, shape, run });
 
-/**
- * #176: Den's last update of itself and the new Den's doctor results (GET
- * /api/server-agent/update), or why there is none. A web server older than
- * the route says so; release_status still answers its runs.
- */
 async function denUpdateOf(api: DenApi): Promise<unknown> {
   try {
     const body = (await api.get("/api/server-agent/update")) as {
@@ -345,13 +274,8 @@ async function denUpdateOf(api: DenApi): Promise<unknown> {
   }
 }
 
-/**
- * Issue 742: stands for the held-write window in a tool's text; toolsFor
- * puts the configured one in (held_writes.wait_minutes, heldWaitText).
- */
 const HELD_WAIT = "[held_writes.wait_minutes]";
 
-/** The shared GitHub watcher tells an agent: a scoped (agent's) server only. */
 function githubWatchAgent(tool: string, ctx: ToolContext): void {
   if (!(ctx.scope?.actor ?? ctx.actor)?.startsWith("agent:"))
     throw new Refusal(
@@ -359,7 +283,6 @@ function githubWatchAgent(tool: string, ctx: ToolContext): void {
     );
 }
 
-/** The watcher's refusal (scope, budget, limits) as the agent's refusal. */
 async function githubWatchCall(
   tool: string,
   call: () => Promise<unknown>,
@@ -373,7 +296,7 @@ async function githubWatchCall(
         const j = JSON.parse(e.body) as { error?: unknown };
         if (typeof j.error === "string") why = j.error;
       } catch {
-        /* the body as is */
+        /* empty */
       }
       if (e.status === 403) throw new ScopeRefusal(`${tool}: ${why}`);
       throw new Refusal(`${tool}: ${why}`);
@@ -430,8 +353,6 @@ const READ_TOOLS: DenTool[] = [
         );
       const base = `/api/workspaces/${encodeURIComponent(ws)}/agents/${encodeURIComponent(agent)}/helpers`;
       if (!helper) return api.get(base, a.all === true ? { all: "1" } : {});
-      // The limit as a query, never in the path (the client's allowlist
-      // matches the path alone).
       return api.get(
         `${base}/${encodeURIComponent(helper)}`,
         typeof a.limit === "number" ? { limit: String(a.limit) } : {},
@@ -477,13 +398,10 @@ const READ_TOOLS: DenTool[] = [
         why: "asked",
         text: question,
       })) as { lead?: unknown; askId?: unknown } | null;
-      // Issue 1008: its id, to withdraw it if it is settled elsewhere.
       const id =
         typeof r?.askId === "string" && r.askId
           ? ` Its id is ${r.askId}: if it is settled another way, withdraw it with ask_withdraw.`
           : "";
-      // Issue 101: a project with a lead: the question went to it. Issue
-      // 1058: it has an id too.
       if (typeof r?.lead === "string" && r.lead)
         return `Asked. It went to your project's lead, ${r.lead}, who decides it or asks the person; end your turn.${id}`;
       return `Asked. Your person has it in their bell; end your turn, and their answer comes as your next input.${id}`;
@@ -689,7 +607,6 @@ const READ_TOOLS: DenTool[] = [
       if (id) {
         if (!mySlots.has(id))
           throw new Refusal("gate_slot_request: that slot isn't yours.");
-        // Issue 714: asking again claims a granted slot and renews it.
         if (!store.renewMcp(id) && !store.get(id)) {
           mySlots.delete(id);
           throw new Refusal(
@@ -699,7 +616,6 @@ const READ_TOOLS: DenTool[] = [
         return slotView(store, id);
       }
       const kind = a.kind === "browser" ? "browser" : "cpu";
-      // On macOS a browser slot declares a container browser (a Setting).
       const endpoint = str(a.browser_endpoint)?.trim();
       const verdict = await browserSlotCheckOn(store, {
         kind,
@@ -721,14 +637,12 @@ const READ_TOOLS: DenTool[] = [
           who: `${ctx.scope?.actor ?? "an agent"} · ${ctx.scope?.workspace ?? "no project"}`,
           label: (str(a.label) ?? "tests").slice(0, 120),
           pid: process.pid,
-          // Issue 999: none given: the gate measures it from the label.
           ...(typeof a.estimate_minutes === "number"
             ? { estimateMin: a.estimate_minutes }
             : {}),
           agent: true,
           ...(ctx.scope?.actor ? { actor: ctx.scope.actor } : {}),
           mcp: { install: ctx.install ?? path.resolve(getStateDir()) },
-          // Issue 803: the agent's project gives the class (settings).
           ...(ctx.scope?.workspace ? { project: ctx.scope.workspace } : {}),
           ...(a.priority === "release" && reason
             ? { priority: { reason } }
@@ -818,9 +732,6 @@ const READ_TOOLS: DenTool[] = [
       const id = str(a.id) ?? "";
       const store = gatesOf(ctx);
       const actor = ctx.scope?.actor;
-      // Issue 1023: a slot this agent's own `gate run` made (the CLI marks
-      // it with the agent's DEN_AGENT), never a runner's or an MCP ask
-      // from elsewhere.
       const fromMyShell = (): boolean => {
         if (!actor || !/^[a-z0-9-]{1,64}$/.test(id)) return false;
         const e = store.get(id);
@@ -945,8 +856,6 @@ const READ_TOOLS: DenTool[] = [
       workspace: workspaceArg,
     },
     async (a, { api, scope }) => {
-      // Unscoped and naming nothing: the org-wide map, every active
-      // workspace's graph merged (the web server derives one per workspace).
       if (!scope && !str(a.seed) && !str(a.workspace))
         return orgGraph(api, (p, q) => api.get(p, q));
       const graph = await api.get("/api/graph", {
@@ -1007,7 +916,6 @@ const READ_TOOLS: DenTool[] = [
       const workspaces = await api.get("/api/workspaces");
       const [health, graph, edge, environments, own] = await Promise.all([
         api.get("/api/health", { env: "local" }),
-        // Names and edge kinds only (orgSummary drops the evidence).
         orgGraph(api, (p, q) => softGet(api, p, q), workspaces),
         softGet(api, "/api/edge"),
         api.get("/api/environments"),
@@ -1158,8 +1066,6 @@ const READ_TOOLS: DenTool[] = [
       ...(str(a.env)
         ? { status: await api.get("/api/release/status", { env: str(a.env) }) }
         : {}),
-      // #176: Den's own update and its doctor results, for the whole Den's
-      // callers (the server agent); a project's agent has no part in it.
       ...(scope ? {} : { denUpdate: await denUpdateOf(api) }),
     }),
   ),
@@ -1259,8 +1165,6 @@ const READ_TOOLS: DenTool[] = [
         .describe("At most this many repos (default and ceiling 50)"),
     },
     async (a, { api, scope }) => {
-      // Scanning folders is Den-wide, not one workspace's: the server's own
-      // (unscoped) agent does onboarding.
       if (scope)
         throw new ScopeRefusal(
           `repos_detect: this MCP server is scoped to project "${scope.workspace}" (${scope.actor}), and scanning folders reaches outside any project; nothing was read. Den's own unscoped MCP server does onboarding.`,
@@ -1321,7 +1225,6 @@ const READ_TOOLS: DenTool[] = [
         edge && typeof edge === "object"
           ? (edge as Record<string, unknown>)
           : null;
-      // A web server before 0.4.4: say what certIssued means.
       if (e && e.certIssued !== undefined && e.https === undefined)
         return {
           ...e,
@@ -1353,7 +1256,6 @@ const READ_TOOLS: DenTool[] = [
   ),
 ];
 
-/** The `path` argument, or a refusal before anything is asked. */
 function needPath(tool: string, a: Args): string {
   const p = str(a.path)?.trim();
   if (!p)
@@ -1361,7 +1263,6 @@ function needPath(tool: string, a: Args): string {
   return p;
 }
 
-/** The web server's 400 (the path rule said no) as a refusal naming why. */
 async function refusedOn400(
   tool: string,
   call: () => Promise<unknown>,
@@ -1375,10 +1276,6 @@ async function refusedOn400(
   }
 }
 
-/**
- * The /api/workspaces body a scoped answer is counted against, read at most
- * once every few seconds per scope (one tool call often makes several).
- */
 const WORKSPACES_TTL_MS = 5_000;
 const workspacesSeen = new WeakMap<McpScope, { at: number; body: unknown }>();
 async function scopeWorkspacesBody(
@@ -1392,7 +1289,6 @@ async function scopeWorkspacesBody(
   return body;
 }
 
-/** `answer` with the scope it was served under (MCP-2.2). */
 async function withScope(
   api: DenApi,
   scope: McpScope,
@@ -1414,7 +1310,6 @@ async function withScope(
   };
 }
 
-/** A read whose HTTP error is part of the answer, not the whole call's. */
 async function softGet(
   api: DenApi,
   path: string,
@@ -1429,11 +1324,6 @@ async function softGet(
   }
 }
 
-/**
- * The org-wide graph: each active workspace's /api/graph, merged
- * (mergeGraphs). With no active workspace, the web server's default one.
- * `read`: an /api/workspaces body already read.
- */
 async function orgGraph(
   api: DenApi,
   get: (path: string, query?: Query) => Promise<unknown>,
@@ -1461,9 +1351,7 @@ async function orgGraph(
   return mergeGraphs(graphs);
 }
 
-// ── Action tools ────────────────────────────────────────────────────────────
 
-/** Find the /api/services entry an action names (repo + optional service). */
 async function findService(
   api: DenApi,
   repo: string,
@@ -1534,9 +1422,6 @@ function lifecycleTool(cmd: LifecycleCmd): DenTool {
           method: "GET",
           maxLines: 2000,
           timeoutMs: 180_000,
-          // A detached start keeps streaming the service's log. It is done
-          // when the server says it is ready (health green, or still running
-          // with no check), or when its launch script exits (the hand-off).
           stopOn: (e) => e.type === "ready" || e.type === "service-exited",
         },
       );
@@ -1552,14 +1437,8 @@ function lifecycleTool(cmd: LifecycleCmd): DenTool {
   };
 }
 
-/** An agent id or workspace name (WORKSPACE_NAME_RE). */
 const NAME_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
 
-/**
- * MCP agent_resume (AG-14.4): resume a stopped or interrupted agent of this
- * workspace (or a granted one) in its own conversation. Opt-in through
- * mcp.actions; for orchestrators. The web server checks the scope again.
- */
 const agentResumeTool: DenTool = {
   name: "agent_resume",
   title: "Resume an agent",
@@ -1583,8 +1462,6 @@ const agentResumeTool: DenTool = {
     }
     if (!ws || !NAME_RE.test(ws))
       throw new Refusal("agent_resume: name the agent's project");
-    // Scoped: callTool's scopeArgs pinned `workspace` to the scope (or a
-    // granted one, reported) before this runs.
     if (scope && ws !== scope.workspace && !(scope.grants ?? []).includes(ws))
       throw new ScopeRefusal(
         `agent_resume: project "${ws}" is outside this agent's scope ("${scope.workspace}")`,
@@ -1600,16 +1477,8 @@ const agentResumeTool: DenTool = {
   },
 };
 
-/** A runtime's conversation id (Claude Code: a uuid). */
 const SESSION_RE = /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/;
 
-/**
- * MCP agent_import (AG-17.1): bring in a conversation started outside Den
- * as an agent of this workspace (or a granted one). No session: the list,
- * opted in through mcp.actions. Issue 160: the bring-in is a held write
- * (POST /api/approvals) that asks the person by default; it is registered
- * with the held writes. The web server checks the scope again.
- */
 const agentImportTool: DenTool = {
   name: "agent_import",
   title: "Bring in a conversation",
@@ -1651,7 +1520,6 @@ const agentImportTool: DenTool = {
     const persona = str(a.persona);
     if (!persona || !NAME_RE.test(persona))
       throw new Refusal("agent_import: name the persona to run it as");
-    // Issue 160: a held write; the person allows it (by default).
     return askPerson(
       "agent_import",
       "agent_import",
@@ -1677,8 +1545,6 @@ const ACTION_TOOLS: Record<McpAction, DenTool> = {
     },
     async run(a, { api, scope }) {
       const repo = str(a.repo);
-      // Scoped: the sync names the scoped workspace (the web server's own
-      // default is the focused one).
       const ws = scope ? { workspace: scope.workspace } : {};
       if (repo) {
         const services = (await api.get("/api/services", {
@@ -1747,8 +1613,6 @@ const ACTION_TOOLS: Record<McpAction, DenTool> = {
         },
         { method: "GET", maxLines: 20_000, timeoutMs: 60 * 60_000 },
       );
-      // The verdict by name, the same table as the CLI (issue 207):
-      // nothing ran and cancelled are their own results, never a pass.
       const done = r.events.find((e) => e.type === "done");
       const none = !!done?.nothingRan;
       const cancelled = !!done?.cancelled;
@@ -1773,20 +1637,13 @@ const ACTION_TOOLS: Record<McpAction, DenTool> = {
   agent_import: agentImportTool,
 };
 
-// ── den#49: an artifact's files to and from Hub, in parts ───────────────────
-// The same steps as `<cli> hub put` / `hub pull` (hub-files.ts), through
-// Den's proxy with the agent's own Den token: never a Hub token here. They
-// answer with the pointer, never a file's body.
 
-/** How a hub_* file tool reaches Hub: Den's proxy, as this agent. */
 async function hubVia(tool: string, ctx: ToolContext): Promise<HubVia> {
   const token = actorTokenOf(ctx.env ?? process.env);
   if (!token)
     throw new Refusal(
       `${tool} is for an agent Den started: it calls Hub through Den as that agent.`,
     );
-  // The token goes only to this Den: a first call through the API checks
-  // whose it is on the port (its identity check), as every tool's does.
   await ctx.api.get("/api/server-info");
   return { denBase: ctx.api.baseUrl, token };
 }
@@ -1873,14 +1730,7 @@ const HUB_FILE_TOOLS: DenTool[] = [
   },
 ];
 
-// ── Direct writes: audited, no person (issue_write) ────────────────────────
 
-/**
- * issue_write: an agent writes GitHub issues in its own project's repos,
- * at once and audited (shared/issue-write.ts; the server's checks are the
- * gate: the role setting, the project's repos and the install's limit).
- * Always registered, whatever mcp.actions and mcp.approvals say.
- */
 const DIRECT_WRITE_TOOLS: DenTool[] = [
   {
     name: "issue_write",
@@ -1953,7 +1803,7 @@ const DIRECT_WRITE_TOOLS: DenTool[] = [
           const j = JSON.parse(e.body) as { error?: unknown };
           if (typeof j.error === "string") said = j.error;
         } catch {
-          /* the body as it came */
+          /* empty */
         }
         throw new ServerRefusal(`issue_write: ${said} (${e.status})`);
       }
@@ -1973,19 +1823,12 @@ export const HUB_FILE_TOOL_NAMES: readonly string[] = HUB_FILE_TOOLS.map(
 export const READ_TOOL_NAMES: readonly string[] = READ_TOOLS.map((t) => t.name);
 export const ACTION_TOOL_NAMES: readonly McpAction[] = MCP_ACTIONS;
 
-// ── Writes held for the person (ON-3, 0.4.15) ──────────────────────────────
 
-/** How long a write waits for the person by default, and how often it looks. */
 const APPROVAL_WAIT: NonNullable<ToolContext["approvalWait"]> = {
   intervalMs: 2_000,
   waitMs: 120_000,
 };
 
-/**
- * The tickets this MCP server was handed for its own asks (id → ticket):
- * with no agent token, a ticket is what lets it read its own request.
- * Never shown to the agent. Bounded; the oldest go first.
- */
 const TICKETS = new Map<string, string>();
 const MAX_TICKETS = 200;
 function keepTicket(id: string, ticket: unknown): void {
@@ -1994,7 +1837,6 @@ function keepTicket(id: string, ticket: unknown): void {
   while (TICKETS.size > MAX_TICKETS)
     TICKETS.delete(TICKETS.keys().next().value as string);
 }
-/** GET one approval, with its ticket when this server asked for it. */
 function getApproval(api: DenApi, id: string): Promise<unknown> {
   const t = TICKETS.get(id);
   return api.get(
@@ -2006,22 +1848,13 @@ function getApproval(api: DenApi, id: string): Promise<unknown> {
   );
 }
 
-/**
- * Ask the web server to hold `action` for the person (POST /api/approvals),
- * then wait for the answer. Allowed: what the server's run said (an error
- * when it failed). Denied, expired, the agent stopped: a refusal. Still
- * pending: a plain answer naming approval_check.
- */
 async function askPerson(
   tool: string,
   action: string,
   args: Args,
-  /** The tool's own args: its `note`, and `ask` (issue 160: ask anyway). */
   own: { note?: unknown; ask?: unknown },
   ctx: ToolContext,
-  /** SRV-1a: the answer when Den stops answering after the ask (it restarted). */
   lostAfterAsk?: string,
-  /** The answer while it still waits (default: waitingText). */
   waiting: (id: string) => string = waitingText,
 ): Promise<unknown> {
   const clean = Object.fromEntries(
@@ -2043,8 +1876,6 @@ async function askPerson(
   }
   const id = String(asked?.id ?? "");
   keepTicket(id, asked?.ticket);
-  // Issue 1016: the full Allow link on Den's address, when the server
-  // gives one (web.url set); never made up here.
   const allowLink =
     typeof asked?.allowLink === "string" && peopleAddress(asked.allowLink)
       ? asked.allowLink
@@ -2066,7 +1897,6 @@ async function askPerson(
   }
 }
 
-/** A held write's answer while it still waits for the person. */
 function waitingText(id: string): string {
   return `Waiting for the person to approve in Den (request ${id}); call approval_check with this id later.`;
 }
@@ -2082,7 +1912,6 @@ async function waitForPerson(
   const sleep =
     w.sleep ?? ((ms: number) => new Promise((r) => setTimeout(r, ms)));
   const until = Date.now() + w.waitMs;
-  // SRV-1a: a request the setting allowed at once answers in the ask.
   let first: unknown = [
     "done",
     "denied",
@@ -2115,12 +1944,10 @@ async function waitForPerson(
       throw new Refusal(
         `${tool}: nobody answered in time (request ${id}); nothing ran. Ask again when the person is at Den.`,
       );
-    // Issue 142: its asker took it back.
     if (a.state === "withdrawn")
       throw new Refusal(
         `${tool}: the request was withdrawn by the one that asked (request ${id}); nothing ran.`,
       );
-    // Issue 742: a restart could not bring it back.
     if (a.state === "lost")
       throw new Refusal(
         `${tool}: the request was lost at a restart (request ${id}); nothing ran from it. Ask again if it is still needed.`,
@@ -2131,17 +1958,12 @@ async function waitForPerson(
   return waiting(id);
 }
 
-/** A required string argument, or a refusal before anything is asked. */
 function needArg(tool: string, a: Args, k: string, what: string): string {
   const v = str(a[k])?.trim();
   if (!v) throw new Refusal(`${tool}: give ${k} (${what}).`);
   return v;
 }
 
-/**
- * Issues 335, 352: the project a project_mcp_* ask is for: a project's
- * agent's own (it may name only that one); Den's own agent names it.
- */
 function projectMcpProject(tool: string, a: Args, ctx: ToolContext): string {
   const project = ctx.scope
     ? (str(a.project) ?? ctx.scope.workspace)
@@ -2161,7 +1983,6 @@ const noteArg = z
     'One line for the person on why (shown quoted as "Agent says"; Den writes the request itself)',
   );
 
-/** Issue 160: ask the person even when the approval policy would run it. */
 const askArg = z
   .boolean()
   .optional()
@@ -2169,7 +1990,6 @@ const askArg = z
     "true: wait for the person's Allow even when the approval policy would run it at once. Give note: why",
   );
 
-/** Onboarding writes are the unscoped server agent's. */
 function refuseScoped(tool: string, scope: McpScope | undefined): void {
   if (scope)
     throw new ScopeRefusal(
@@ -2177,24 +1997,17 @@ function refuseScoped(tool: string, scope: McpScope | undefined): void {
     );
 }
 
-/** SRV-1a: what the agent does after den_restart_server. */
 const RESTART_NEXT =
   'End your turn now. When Den is back it types "Server is back on <version> (pid …)" to you.'; // words-ok: SRV-1's own line, for the agent
 
-/**
- * A project's agent's den_update, while it waits: it changes Den beyond
- * the project, so it runs only on a person's Allow (never a setting).
- */
 const updateWaitingScoped = (id: string): string =>
   `Held for a person's Allow: Den is not updated until a person Allows it in Den's browser (the Allow dialog, and Needs you in the bell) (request ${id}). Carry on with other work; call approval_check with this id later. Once it is allowed, Den updates, restarts and tells you when it is back.`;
 
-/** SRV-1b: what the agent does after den_update. */
 const UPDATE_NEXT =
   'End your turn now. When Den is back it types "Server is back on <version> (pid …)" to you. On the new version Den commits and pushes the new pin (package.json, package-lock.json) itself; commit it yourself only when server_agent.pin_commit is off. If Den says it rolled back, commit nothing and tell your person why.'; // words-ok: SRV-1's own line, for the agent
 
 const HELD = ` Den's approval policy decides: a change that widens what an agent may do waits for the person's Allow in Den's browser dialog; others may run at once (the answer says done). Give ask: true and a note saying why to wait for the Allow anyway. A request waits up to ${HELD_WAIT} for the person (held_writes.wait_minutes); this call waits up to 2 minutes for the answer, then returns the request id for approval_check.`;
 
-/** SRV-P2: a persona's fields, as the Personas page's form has them. */
 function personaShape(update: boolean) {
   const need = <T extends z.ZodTypeAny>(t: T) => (update ? t.optional() : t);
   return {
@@ -2256,7 +2069,6 @@ const PERSONA_FIELDS = [
   "allowedCommands",
 ] as const;
 
-/** The persona fields given, as they were given (Den checks them). */
 function personaArgs(a: Args): Args {
   return Object.fromEntries(
     PERSONA_FIELDS.filter((k) => a[k] !== undefined).map((k) => [k, a[k]]),
@@ -2420,9 +2232,6 @@ const APPROVAL_TOOLS: DenTool[] = [
       ask: askArg,
     },
     async run(a, ctx) {
-      // A project's agent may ask too: den_update is critical (approval
-      // policy), and server_agent.self_update covers Den's own agent only,
-      // so its ask always waits for a person's Allow.
       const reason = needArg("den_update", a, "reason", "one line: why update");
       const r = await askPerson(
         "den_update",
@@ -2473,8 +2282,6 @@ const APPROVAL_TOOLS: DenTool[] = [
       ask: askArg,
     },
     async run(a, ctx) {
-      // A project's agent asks for its own project (the default); Den
-      // checks the same from its token.
       const project = ctx.scope
         ? (str(a.project) ?? ctx.scope.workspace)
         : needArg("agent_create", a, "project", "the project");
@@ -2652,7 +2459,6 @@ const APPROVAL_TOOLS: DenTool[] = [
     },
   },
   {
-    // Issue 271: the same ask as Settings › Project › Hub project's Create.
     name: "hub_project_create",
     title: "Create a Hub project for a project",
     description:
@@ -2691,7 +2497,6 @@ const APPROVAL_TOOLS: DenTool[] = [
     },
   },
   {
-    // Issue 647: the same link as `hub link` and Settings › Project setup.
     name: "hub_link",
     title: "Link a project to an existing Hub project",
     description:
@@ -3125,7 +2930,6 @@ const APPROVAL_TOOLS: DenTool[] = [
       );
     },
   },
-  // Issue 625: an agent asks to add or remove a test box (gate-box-tools.ts).
   ...gateBoxTools({ ask: askPerson, noteArg, askArg, held: HELD }),
   {
     name: "host_restart",
@@ -3249,8 +3053,6 @@ const APPROVAL_TOOLS: DenTool[] = [
     },
   },
   {
-    // Issue 208: on a shared environment it is held (the person's Allow
-    // shows the plan); on local it runs at once, as run_tests does.
     name: "verify_run",
     title: "Run Verify checks",
     description:
@@ -3294,7 +3096,6 @@ const APPROVAL_TOOLS: DenTool[] = [
           );
         return ctx.api.get("/api/verify/run", {}, "POST", body);
       }
-      // What changed with no changes asks nobody: nothing runs.
       const plan = (await ctx.api.get(
         "/api/verify/plan",
         {},
@@ -3315,7 +3116,6 @@ const APPROVAL_TOOLS: DenTool[] = [
       return askPerson("verify_run", "verify_run", body, a, ctx);
     },
   },
-  // Issue 160: agent_import's bring-in is a held write (asks by default).
   {
     ...agentImportTool,
     description: agentImportTool.description + HELD,
@@ -3354,8 +3154,6 @@ const APPROVAL_TOOLS: DenTool[] = [
       );
     },
   },
-  // Issue 160: closing a stale or superseded PR after a Hub note. Auto
-  // unless the person watches or pinned the repo.
   {
     name: "pr_close",
     title: "Close a pull request",
@@ -3405,7 +3203,6 @@ const APPROVAL_TOOLS: DenTool[] = [
       );
     },
   },
-  // Issue 565: an agent files a report the way the page's Report does.
   {
     name: "report",
     title: "Report an issue",
@@ -3499,7 +3296,6 @@ const APPROVAL_TOOLS: DenTool[] = [
             `report: ${(e as Error).message}; nothing was asked.`,
           );
         }
-        // Kept as this agent's own draft until the report is filed.
         const saved = (await ctx.api.get("/api/report/drafts", {}, "POST", {
           kind,
           title,
@@ -3521,15 +3317,10 @@ const APPROVAL_TOOLS: DenTool[] = [
   },
 ];
 
-/**
- * The held writes: registered unless `mcp.approvals: false` (the person's
- * Allow is the gate, so they are on by default).
- */
 export const APPROVAL_TOOL_NAMES: readonly string[] = APPROVAL_TOOLS.map(
   (t) => t.name,
 );
 
-/** One line saying whether the held writes are on (MCP instructions, --list, doctor). */
 export function approvalsState(
   cfg: Pick<ResolvedMcpConfig, "approvals">,
 ): string {
@@ -3538,17 +3329,14 @@ export function approvalsState(
     : `held writes off (mcp.approvals: false): ${APPROVAL_TOOL_NAMES.join(", ")} are not registered`;
 }
 
-/** The tools to register: every read tool, hub_put and hub_pull, the held writes (unless turned off), plus the actions the org named. */
 export function toolsFor(cfg: ResolvedMcpConfig, scope?: McpScope): DenTool[] {
   const held = cfg.approvals ? APPROVAL_TOOLS : [];
-  // Issue 742: the held-write window as the person set it.
   const wait = heldWaitText(cfg.heldWaitMinutes ?? heldWriteWaitMinutes());
   const tools = [
     ...READ_TOOLS,
     ...HUB_FILE_TOOLS,
     ...DIRECT_WRITE_TOOLS,
     ...held,
-    // Issue 160: agent_import is a held write too; registered once.
     ...MCP_ACTIONS.filter((a) => cfg.actions.includes(a))
       .map((a) => ACTION_TOOLS[a])
       .filter((t) => !held.some((h) => h.name === t.name)),
@@ -3560,11 +3348,6 @@ export function toolsFor(cfg: ResolvedMcpConfig, scope?: McpScope): DenTool[] {
   return scope ? tools.map((t) => pinnedTool(t, scope)) : tools;
 }
 
-/**
- * Tools that answer about one workspace, and so are "this workspace only"
- * on a scoped server. The rest are the org's (environments, the edge,
- * releases, security scans, the org summary) or take no workspace data.
- */
 const WORKSPACE_TOOLS = new Set([
   "status",
   "services",
@@ -3588,13 +3371,6 @@ const WORKSPACE_TOOLS = new Set([
   "agent_helpers",
 ]);
 
-/**
- * A tool as a scoped server registers it (MCP-2.2): its description says
- * "this workspace only", and its `workspace` parameter is dropped, since it
- * can only be the pinned one. With grants the parameter stays, to name a
- * granted workspace, and says which those are. callTool still refuses a
- * `workspace` naming another one (a one-shot or an old client may send it).
- */
 export function pinnedTool(t: DenTool, scope: McpScope): DenTool {
   if (!WORKSPACE_TOOLS.has(t.name)) return t;
   const grants = scope.grants ?? [];
@@ -3606,9 +3382,6 @@ export function pinnedTool(t: DenTool, scope: McpScope): DenTool {
   if ("workspace" in t.shape) {
     const rest = { ...t.shape };
     delete rest.workspace;
-    // A string, not an enum of the allowed names: a schema rejection
-    // ("expected one of …") would hide Den's refusal, which names
-    // agents.<id>.grants and how a person grants one (MCP-2.3).
     shape = grants.length
       ? {
           ...rest,
@@ -3624,11 +3397,6 @@ export function pinnedTool(t: DenTool, scope: McpScope): DenTool {
   return { ...t, description: t.description + only, shape };
 }
 
-/**
- * The Den version that added each web route a tool reads. The web server keeps
- * running its old code until it is restarted, so an MCP server can be newer
- * than the web server it talks to.
- */
 export const ROUTE_SINCE: Readonly<Record<string, string>> = {
   "/api/approvals": "0.4.15",
   "/api/onboard/status": "0.4.15",
@@ -3644,7 +3412,6 @@ export const ROUTE_SINCE: Readonly<Record<string, string>> = {
   "/api/agents/self/issue-write": "0.4.81",
 };
 
-/** `a` is older than `b`, by major.minor.patch (a pre-release counts as its release). */
 export function versionBefore(a: string, b: string): boolean {
   const core = (v: string) =>
     v
@@ -3657,7 +3424,6 @@ export function versionBefore(a: string, b: string): boolean {
   return false;
 }
 
-/** The running web server's /api/server-info, or null when it has none. */
 async function readServerInfo(
   api: DenApi,
 ): Promise<Record<string, unknown> | null> {
@@ -3672,11 +3438,6 @@ async function readServerInfo(
   }
 }
 
-/**
- * What a 404 means for `tool`. For a route newer than the web server (read
- * from /api/server-info only now, once a call has 404'd), the restart that
- * fixes it; otherwise the plain error.
- */
 async function notFoundMessage(
   e: DenHttpError,
   tool: string,
@@ -3695,15 +3456,6 @@ async function notFoundMessage(
   );
 }
 
-/**
- * Run one tool: its result as (redacted) text, or an error naming the guard
- * that refused, how to start the web server, or (when it runs an older Den
- * than the tool needs) how to restart it.
- */
-/**
- * Tell the web server a guard refused an action, so the activity trail shows
- * the attempt (F2). Best effort: a report that fails changes nothing.
- */
 async function reportRefusal(
   ctx: ToolContext,
   tool: string,
@@ -3716,21 +3468,14 @@ async function reportRefusal(
       ...(typeof args.repo === "string" ? { repo: args.repo } : {}),
       ...(typeof args.service === "string" ? { service: args.service } : {}),
       ...(Array.isArray(args.targets) ? { targets: args.targets } : {}),
-      // A path (manifest_validate): the server records it under the catalog
-      // repo it is inside, never as the path itself.
       ...(typeof args.path === "string" ? { path: args.path } : {}),
       reason,
     });
   } catch {
-    /* the refusal is still returned to the agent */
+    /* empty */
   }
 }
 
-/**
- * MD-2: when the web server runs an older engine than the one on disk (a
- * pin upgraded Den under it), every failed call says so, naming both
- * versions and the restart. Null when the engines agree or it can't tell.
- */
 function staleEngineMessage(
   tool: string,
   ctx: ToolContext,
@@ -3750,11 +3495,6 @@ function staleEngineMessage(
   );
 }
 
-/**
- * A scoped server's arguments: the workspace exists (checked once per
- * server), and a tool that takes a workspace gets the scoped one; naming
- * another is refused.
- */
 const verifiedScopes = new WeakSet<McpScope>();
 async function scopeArgs(
   tool: DenTool,
@@ -3763,7 +3503,6 @@ async function scopeArgs(
   scope: McpScope,
 ): Promise<Args> {
   if (!verifiedScopes.has(scope)) {
-    // The body is the one scoped answers count against (one read).
     await assertScopeExists(
       ctx.api,
       scope,
@@ -3781,11 +3520,6 @@ async function scopeArgs(
   return pinned;
 }
 
-/**
- * A call into a granted workspace (AG-2a, §5b) is recorded before it runs,
- * with both workspaces named: the server's entry takes the scoped one from
- * the actor's headers and the target from this report.
- */
 async function reportCrossWorkspace(
   api: DenApi,
   tool: string,
@@ -3794,7 +3528,6 @@ async function reportCrossWorkspace(
   await api.get("/api/activity", {}, "POST", { tool, crossWorkspace: target });
 }
 
-/** Report `ws` when it is a granted workspace, not the scope's own. */
 async function crossIfGranted(
   ctx: { api: DenApi; scope: McpScope },
   tool: string,
@@ -3814,7 +3547,6 @@ export async function callTool(
       text: `Unknown or disabled tool "${name}". Actions must be named in mcp.actions.`,
       isError: true,
     };
-  // Issue 714: a slot of the agent's that lapsed is said at its next call.
   const said = mySlots.size ? lapseNotices() : [];
   const told = (r: { text: string; isError: boolean }) =>
     said.length ? { ...r, text: [...said, r.text].join("\n\n") } : r;
@@ -3840,7 +3572,6 @@ async function runTool(
         text: redactSecrets(JSON.stringify(e.out, null, 2)),
         isError: true,
       };
-    // server-info is read lazily, once, and only after a call failed.
     let infoRead: Promise<Record<string, unknown> | null> | null = null;
     const info = () => (infoRead ??= readServerInfo(ctx.api).catch(() => null));
     if (e instanceof DenHttpError) {
@@ -3859,8 +3590,6 @@ async function runTool(
       );
       return { text: redactSecrets(text), isError: true };
     }
-    // A call outside a scoped server's workspace is recorded whatever the
-    // tool: it is an attempt to cross the boundary (AG-2a-core).
     if (
       e instanceof Refusal &&
       !(e instanceof ServerRefusal) &&

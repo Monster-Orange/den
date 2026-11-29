@@ -1,20 +1,3 @@
-/**
- * Issue 726: changing a Den's Hub is one clean step, whatever changed
- * hub.url: Settings › Hub, POST /api/settings, the hub_connect held write,
- * or a config edit (noticed at start).
- *
- *   - The old token is revoked on the Hub that issued it and removed here
- *     (Connect's own file or store item). One that Hub couldn't hear is
- *     kept on record (hub-binding.ts recordUnrevoked): doctor lists it, and
- *     each start tries the revoke again until that Hub answers.
- *   - The Hub state is archived (hub-binding.ts bindHub): the delivery
- *     seen-store, the inbox watch, the tools and links seen, and every
- *     project's link. The running loops drop what they hold in memory
- *     first, so nothing from the old Hub is typed or reported to the new one.
- *   - The old Hub's bell items go, and the projects that had a link are
- *     offered again: "N projects need your pick" (Connect links the clear
- *     ones and counts the rest).
- */
 import {
   bindHub,
   decideHubBinding,
@@ -42,21 +25,17 @@ export interface HubChangeDeps {
   readWorkspaces: () => WorkspacesFile;
   writeWorkspaces: (f: WorkspacesFile, by: string) => void;
   bell: () => Pick<NotificationStore, "remove" | "add">;
-  /** Stop the delivery, inbox and tools loops and drop what they hold. */
   stopLoops: () => Promise<void>;
   audit: (detail: string) => void;
   readToken: (cfg: HubConfig) => Promise<string | null>;
   revoke: (url: string, token: string) => Promise<boolean>;
-  /** Remove a token Connect stored (its file or store item). */
   forget: (cfg: HubConfig) => Promise<void>;
-  /** Whether `cfg`'s token is one Connect stored (Den's to drop). */
   owns: (cfg: HubConfig) => boolean;
   config: () => HubConfig | null;
   readUser: () => Record<string, unknown>;
   writeUser: (u: Record<string, unknown>) => void;
 }
 
-/** Where a person picks after a change: Settings › Hub, to Connect first. */
 export const HUB_CHANGE_PICK_LINK = "/settings#agents.hub";
 
 const HUB_KEYS = new Set([
@@ -66,7 +45,6 @@ const HUB_KEYS = new Set([
   "bell.m.notAtPrompt",
 ]);
 
-/** A bell item about Hub: Hub's own, or Den's about Hub's comments. */
 export function isHubBellItem(n: Notification): boolean {
   if (n.source === "hub") return true;
   if (n.subject.startsWith("record:hub-")) return true;
@@ -82,11 +60,6 @@ const hubWords = (
     ? `${b.origin || hubOrigin(b.url ?? "") || "none"}${b.company ? ` (${b.company})` : ""}`
     : "none";
 
-/**
- * The Hub is now `now`: bind its state, or archive the old Hub's and start
- * fresh. `cleared`: no Hub now; the state stays (the same Hub again loses
- * nothing), the bell's Hub items go.
- */
 export async function noteHub(
   d: HubChangeDeps,
   now: HubNow,
@@ -128,11 +101,6 @@ export async function noteHub(
   return { kind: "change", archived: r.archived, repick };
 }
 
-/**
- * Revoke `cfg`'s token on the Hub that issued it, then remove it here.
- * Hub didn't hear it: removed here anyway, and kept on record (doctor, and
- * a retry at each start). Hub had already revoked it: done.
- */
 export async function retireHubToken(
   d: Pick<
     HubChangeDeps,
@@ -165,7 +133,6 @@ export async function retireHubToken(
   return { revoked, recorded };
 }
 
-/** Try each kept revoke again; how many that Hub now revoked (or had). */
 export async function retryUnrevoked(
   d: Pick<HubChangeDeps, "stateDir" | "revoke">,
 ): Promise<number> {
@@ -176,7 +143,7 @@ export async function retryUnrevoked(
     try {
       if (token) await d.revoke(u.url, token);
     } catch {
-      continue; // still unreachable: kept, doctor still says so
+      continue;
     }
     dropUnrevoked(stateDir, u.id);
     n++;
@@ -187,11 +154,6 @@ export async function retryUnrevoked(
 const hasToken = (c: HubConfig | null): c is HubConfig =>
   !!c && !!(c.tokenRef || c.tokenSource);
 
-/**
- * POST /api/settings saved hub.url (Settings › Hub, or a bare API call):
- * the token `before` names, when it's still there and for another Hub, is
- * revoked and removed; then the state follows the new Hub.
- */
 export async function hubUrlSaved(
   d: HubChangeDeps,
   before: HubConfig | null,
@@ -203,13 +165,6 @@ export async function hubUrlSaved(
   if (moved) await noteHub(d, { url });
 }
 
-/**
- * At start, before the Hub loops: a hub.url edited in the config file to
- * another Hub is a change. Den's own token (Connect's) is the old Hub's:
- * revoked there and dropped here, so it never goes to the new one. A token
- * the distribution set is left as it is. Then the earlier revokes that
- * failed are tried again.
- */
 export async function hubChangeAtStart(
   d: HubChangeDeps,
 ): Promise<{ kind: string }> {
@@ -243,7 +198,6 @@ export async function hubChangeAtStart(
   return { kind };
 }
 
-/** The server's own: its state dir, workspaces, bell, loops and Hub. */
 export async function defaultHubChangeDeps(): Promise<HubChangeDeps> {
   const [paths, wsm, hub, connect, audit, notes, cfg] = await Promise.all([
     import("../../shared/paths.js"),

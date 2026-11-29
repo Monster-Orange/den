@@ -1,9 +1,3 @@
-/**
- * A scoped MCP server (AG-2a-core): `<cli> mcp --workspace <ws> --actor
- * agent:<id>` pins one workspace, refuses a call naming another, filters
- * lists to it and stamps the actor on every web API call. Unscoped, every
- * tool behaves as before. The web API is a fake that records each call.
- */
 import { describe, expect, it } from "@jest/globals";
 import {
   ACTION_TOOL_NAMES,
@@ -105,7 +99,6 @@ function ctx(api: DenApi, scope?: McpScope): ToolContext {
   return { api, cfg, cli: "acme", ...(scope ? { scope: { ...scope } } : {}) };
 }
 
-/** Calls beyond the scope's one existence check and any refusal report. */
 const work = (calls: Call[]) =>
   calls.filter(
     (c) => c.path !== "/api/workspaces" && c.path !== "/api/activity",
@@ -281,7 +274,6 @@ describe("a scoped server refuses another workspace", () => {
       ctx(api, SCOPE),
     );
     expect(search.text).toMatch(/billing\/api is not a service/);
-    // Pinned to north, a repo only south has is not found there.
     const up = await callTool(
       "service_up",
       { repo: "billing" },
@@ -348,7 +340,6 @@ describe("a scoped server pins and filters", () => {
       "stacks",
     ])
       expect((await callTool(tool, {}, ctx(api, SCOPE))).isError).toBe(false);
-    // Naming its own workspace is fine too.
     await callTool("status", { workspace: "north" }, ctx(api, SCOPE));
     for (const c of work(calls))
       expect((c.query as Query).workspace).toBe("north");
@@ -384,7 +375,6 @@ describe("a scoped server pins and filters", () => {
       workspaces: { north: WORKSPACES.workspaces.north },
       resolvedDirs: { north: "/w/north" },
       codeWorkspacePaths: {},
-      // MCP-2.2: it says how much it leaves out, never naming it.
       scope: {
         workspace: "north",
         actor: "agent:planner",

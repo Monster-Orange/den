@@ -1,10 +1,3 @@
-/**
- * D41: before an agent stops, its Stop hook asks Hub how many comments wait
- * on it, and blocks once when that number went up: "N Hub comments wait on
- * you: call hub_inbox". D52: it asks Den's proxy to Hub with the agent's
- * own Den token (its session's DEN_ACTOR_TOKEN); the install's Hub token is
- * never the agent's. Any failure lets the agent stop.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as http from "http";
@@ -29,7 +22,6 @@ const root = fs.realpathSync(
 );
 afterAll(() => fs.rmSync(root, { recursive: true, force: true }));
 
-/** An agent's own Den token, as its session's env has it. */
 const denToken = (k: number) => `den_at_TESTONLY${k}`;
 let yours: unknown = 0;
 let status = 200;
@@ -51,7 +43,6 @@ beforeAll(async () => {
     }, delayMs);
   });
   await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
-  // Den's proxy to Hub (D52): the fake answers as Hub would through it.
   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/hub`;
 });
 afterAll(
@@ -63,15 +54,12 @@ afterAll(
 );
 
 let n = 0;
-/** A fresh agent: its files dir, and its session's env (its Den token). */
 function agent(at = base) {
   const files = path.join(root, `a${++n}`);
   fs.mkdirSync(files, { recursive: true });
   return { base: at, files } satisfies InboxArgs;
 }
 const env = () => ({ DEN_ACTOR_TOKEN: denToken(n) });
-/** The check as the agent's Stop hook runs it. */
-/** One try, as before issue 609's retries (hook-call.test covers those). */
 const check = (a: InboxArgs, more: { timeoutMs?: number } = {}) =>
   inboxBlock(a, {
     env: env(),
@@ -103,7 +91,6 @@ describe("D41: the inbox check", () => {
     reset(1);
     const out = await check(a);
     expect(out).toMatch(/1 Hub comment waits on you/);
-    // Den's proxy sets the agent id; the hook sends only the bearer.
     expect(seen).toEqual([
       { auth: `Bearer ${denToken(n)}`, url: "/hub/api/inbox" },
     ]);
@@ -142,9 +129,7 @@ describe("D41: the inbox check", () => {
     delayMs = 500;
     expect(await check(agent(), { timeoutMs: 50 })).toBe("");
     reset(2);
-    // Den isn't there.
     expect(await check(agent("http://127.0.0.1:1/hub"))).toBe("");
-    // No Den token in the session (or a bad one): nothing to ask.
     expect(await inboxBlock(agent(), { env: {} })).toBe("");
     expect(
       await inboxBlock(agent(), { env: { DEN_ACTOR_TOKEN: "a b\nc" } }),
@@ -161,10 +146,6 @@ describe("D41: the inbox check", () => {
   });
 });
 
-// 2026-11-22: after a reboot ~96 agents resumed at once, and every turn
-// end asked Hub again. One agent's answer is now kept for a short while
-// (`--hub-inbox-cache <s>`, default 30 s from the Stop hook): turn ends
-// inside it reuse the count and send nothing.
 describe("the inbox check reuses a recent answer", () => {
   it("a second turn end inside the cache asks nothing; after it, asks again", async () => {
     let now = Date.parse("2026-11-22T20:30:00Z");
@@ -181,7 +162,6 @@ describe("the inbox check reuses a recent answer", () => {
     now += 10_000;
     expect(await ask()).toBe("");
     expect(seen).toHaveLength(1);
-    // Past the cache: asks Hub again, and a new comment nudges.
     reset(2);
     now += 25_000;
     expect(await ask()).toMatch(/2 Hub comments wait on you/);
@@ -224,7 +204,6 @@ describe("D41: in the Stop hook", () => {
       return "INBOX";
     };
     expect(await stopHook(msg(), argv, fake)).toBe("INBOX");
-    // 2026-11-22: turn ends share Hub's answer for 30 s.
     expect(calls).toEqual([{ ...a, cacheSeconds: 30 }]);
     expect(await stopHook(msg({ stop_hook_active: true }), argv, fake)).toBe(
       "",

@@ -1,13 +1,3 @@
-/**
- * Issue 1371 Part 2, with issue 1391: every setting an agent may ask to
- * change has a category; the person chooses per category whether an
- * agent's change runs without asking (and tells them), asks, or is
- * refused. Agent powers only ask or are refused. The defaults follow the
- * install's mode: on a personal install editors, terminals and runtimes
- * change at once; network and agent powers still ask.
- *
- * The writes go to a temp folder, never to a checkout's config/local.
- */
 import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -93,11 +83,8 @@ describe("every key has a category and a severity (issue 1371 Part 2)", () => {
     expect(settingKind(k, "strict", 0).widens).toBe(true);
     expect(settingKind(k, "strict", false).widens).toBe(true);
     expect(settingKind(k, "strict", 1).widens).toBe(false);
-    // With no value given, the key alone: a plain limit.
     expect(settingKind(k, "strict").widens).toBe(false);
-    // Personal: every gate key stays routine, 0 included.
     expect(settingKind(k, "personal", 0).widens).toBe(false);
-    // Another gate key at 0 is still a limit.
     expect(settingKind("gate.cpu_slots", "strict", 0).widens).toBe(false);
   });
 
@@ -381,7 +368,6 @@ describe("Undo, in the bell, of a setting changed without asking (issue 1371 Par
     const u = undoSettingChange(deps(), a);
     if (!u.ok) throw new Error(u.error);
     expect(read()).toMatch(/close_grace_seconds: 30/);
-    // A second Undo would lose nothing new, but is refused: it is done.
     expect(undoSettingChange(deps(), a).ok).toBe(false);
   });
 
@@ -570,7 +556,6 @@ describe("concurrency raises measured from the person's baseline (Den Builder, i
       k("agents.resume.load_ceiling", 20),
       k("agents.resume.load_ceiling", 21),
     ]).toEqual([false, true]);
-    // 0 is no ceiling at all: a raise past any baseline.
     expect(k("agents.resume.load_ceiling", 0)).toBe(true);
   });
 

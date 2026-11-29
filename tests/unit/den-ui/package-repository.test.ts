@@ -1,9 +1,3 @@
-/**
- * The UI kit is published from this repository by npm's trusted
- * publishing, whose provenance is checked against the package's
- * `repository.url`: a missing or different URL is refused (E422). So the
- * kit names the same repository as Den's own package.json, with its folder.
- */
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";

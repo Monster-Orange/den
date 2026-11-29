@@ -1,20 +1,3 @@
-/**
- * Issue 199: a project mode change says which agents keep their own mode,
- * and can make them follow.
- *
- * - project_mode: the Allow lists the agents with their own mode ("own
- *   mode: auto") and offers one choice, "follow" (off by default). Allow
- *   without it leaves their own mode; with it, clears it. The result says
- *   which agents follow now and which keep their own.
- * - The Agents page row: an agent's own mode, and the project's it does
- *   not follow.
- * - agent_mode: an agent (or Den's own) asks to clear another agent's own
- *   mode; the person's Allow only; Den restarts it on the same
- *   conversation, in the project's mode.
- *
- * A real host on a temp socket, a scripted PTY (nothing runs). Invented
- * names only.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -61,7 +44,6 @@ function persona(r: Rig, name: string): void {
   r.config.personaPacks = ["personas"];
 }
 
-/** A turn that ended: its transcript, so after-turn sees it idle. */
 async function endedTurn(r: Rig, id: string): Promise<void> {
   const sid = (record(r, id).session as { id: string }).id;
   const c = await connectHost(sessionPaths(r.stateDir).socket);
@@ -94,7 +76,6 @@ async function endedTurn(r: Rig, id: string): Promise<void> {
   r.deps.env = { ...r.deps.env, CLAUDE_CONFIG_DIR: claude };
 }
 
-/** Stop waits for the session to end; each scripted one ends on TERM. */
 function endOnTerm(r: Rig): void {
   r.deps.stopWaitMs = 3_000;
   const made = r.made;
@@ -111,7 +92,6 @@ function endOnTerm(r: Rig): void {
   };
 }
 
-/** Project north on auto: scout follows it, pinned has its own mode (auto). */
 async function twoAgents(): Promise<Rig> {
   const r = await rig();
   endOnTerm(r);
@@ -140,7 +120,6 @@ describe("issue 199: project_mode names the agents that keep their own mode", ()
     expect(c.details).toContain(
       "These keep their own mode and won't follow the project: pinned (auto)",
     );
-    // Off by default: the args don't clear anything.
     expect(c.args).toEqual({ project: "north", mode: "all" });
   }, 30_000);
 
@@ -218,7 +197,6 @@ describe("issue 199: the Agents page row says an agent's own mode", () => {
     const follows = of(record(r, "scout") as never);
     expect(follows?.want).toBe("all");
     expect(follows).not.toHaveProperty("own");
-    // The row the Agents page draws.
     const c = await connectHost(sessionPaths(r.stateDir).socket);
     const live = await c.list();
     c.close();
@@ -262,8 +240,6 @@ describe("issue 199: agent_mode, an ask to make an agent follow its project", ()
     expect(c.details.join("\n")).toMatch(
       /Den restarts it after its turn, on the same conversation, in all/,
     );
-    // A tightening says it plainly; issue 160: it narrows, so it follows
-    // the approval policy (no Allow under the defaults).
     r.wsPermission.north = "ask";
     const tight = checkAgentMode(resolveAgentsDeps(r.deps), {
       agent: "pinned",

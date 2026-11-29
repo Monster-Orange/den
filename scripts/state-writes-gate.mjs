@@ -1,26 +1,4 @@
 #!/usr/bin/env node
-/**
- * Issue 786: every state file is written whole, through
- * src/shared/atomic-write.ts (a temp file, flushed, then renamed). A plain
- * fs.writeFileSync empties the file first: a crash, a power loss or a full
- * disk in that window leaves the person's state empty or half-written.
- *
- * The check counts plain whole-file writes (`writeFileSync(`, and the async
- * fs.promises.writeFile / writeFile from fs/promises) per source file under
- * src/ (tests left out) and fails when a file has more than its allow-list entry lets it
- * have. A file with no entry may have none. Each entry names a reason: a
- * temp file, a file in the person's repo, a one-off export, test tooling.
- * An entry that allows more than the file now has is reported, so the list
- * shrinks with the code; it never fails the check.
- *
- *   node scripts/state-writes-gate.mjs [--root dir] [--allow file] [--json]
- *
- * The allow-list (scripts/state-writes-allow.json):
- *   { "src/path/file.ts": { "count": 1, "reason": "…" }, … }
- *
- * Plain Node, no imports but node:*. Exit 0 when clean, 1 when a file has a
- * write the list doesn't allow, 2 on a usage error or a bad list.
- */
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -29,28 +7,18 @@ const SOURCE = /\.(ts|tsx|mts|cts|js|mjs|cjs)$/;
 const TEST = /(\.test\.|\.spec\.|\.browser\.|__tests__)/;
 const SKIP_DIRS = new Set(["node_modules", ".git", "dist", "coverage"]);
 const CALL = /\bwriteFileSync\s*\(/g;
-/** An async whole-file write through a namespace: fs.promises.writeFile(, fsp.writeFile(. */
 const ASYNC_NS = /\b(?:promises|fsp|fs)\.writeFile\s*\(/g;
-/** writeFile imported by name from fs/promises (or fs): then a bare writeFile( counts. */
 const ASYNC_IMPORT =
   /\bimport\s*\{[^}]*\bwriteFile\b[^}]*\}\s*from\s*["'](?:node:)?fs(?:\/promises)?["']/;
 const ASYNC_BARE = /(?<![.\w])writeFile\s*\(/g;
-/** The one file that may write plainly: it is the safe way. */
 export const ATOMIC_WRITE = "src/shared/atomic-write.ts";
 
-/** Comments out, so a doc line that names the call never counts. */
 function stripComments(text) {
   return text
     .replace(/\/\*[\s\S]*?\*\//g, "")
     .replace(/(^|[^:\\])\/\/.*$/gm, "$1");
 }
 
-/**
- * Plain whole-file writes in `text`, comments left out: `writeFileSync(`,
- * and the async ones (fs.promises.writeFile, writeFile from fs/promises),
- * which empty the file first in the same way. appendFileSync never counts:
- * a log is appended to, never replaced.
- */
 export function countWrites(text) {
   const t = stripComments(text);
   const n = (re) => (t.match(re) ?? []).length;
@@ -72,7 +40,6 @@ function walk(dir, out) {
   }
 }
 
-/** Reads and checks the allow-list; throws with a plain reason when it's bad. */
 export function readAllow(file) {
   const v = JSON.parse(fs.readFileSync(file, "utf8"));
   if (!v || typeof v !== "object" || Array.isArray(v))
@@ -86,10 +53,6 @@ export function readAllow(file) {
   return v;
 }
 
-/**
- * The check itself. `root` is the repo; `allow` the parsed list.
- * Returns { over: [{file, count, allowed}], stale: [{file, count, allowed}] }.
- */
 export function check(root, allow) {
   const files = [];
   walk(path.join(root, "src"), files);

@@ -1,10 +1,3 @@
-/**
- * The session host (AG-3a), in process, over its real unix socket, with a
- * scripted PTY behind the factory seam: start, list, attach fan-out,
- * scrollback replay, write/resize/signal, the concurrency cap, the stale
- * socket, idempotent start, history across a host restart, and the
- * protocol version check.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import { spawn } from "child_process";
 import * as fs from "fs";
@@ -112,7 +105,6 @@ describe("session host", () => {
     expect(await c.list()).toEqual([info]);
     c.close();
     await first.host.close();
-    // The record keeps where it ran, after its host is gone.
     await host(dir, undefined, "Background");
     const c2 = await client(dir);
     expect(c2.hostLaunchd).toBe("Background");
@@ -207,8 +199,6 @@ describe("session host", () => {
     const { ref } = await c.start(spec("acme-north:planner"));
     const att = c.attach(ref.id, { onData: () => undefined });
     await att.ready;
-    // What xterm answers on its own: a device attributes reply, a cursor
-    // report, focus in and out, a colour query's answer.
     for (const reply of [
       "\u001b[?1;2c",
       "\u001b[12;40R",
@@ -221,7 +211,6 @@ describe("session host", () => {
       ((await c.list())[0] as { inputAt?: string }).inputAt;
     await until(() => made[0].writes.length === 5);
     expect(await inputAt()).toBeUndefined();
-    // A key (an arrow key starts with ESC too).
     c.write(ref.id, Buffer.from("\u001b[A"));
     await until(() => made[0].writes.length === 6);
     const first = (await inputAt()) ?? "";
@@ -298,14 +287,11 @@ describe("session host", () => {
       onData: () => undefined,
       onSize: (c, r) => sizesA.push([c, r]),
     }).ready;
-    // The start's size, on attach.
     expect(sizesA).toEqual([[80, 24]]);
     await b.attach(ref.id, {
       onData: () => undefined,
       onSize: (c, r) => sizesB.push([c, r]),
     }).ready;
-    // An older client (no `sizes`): an unknown event would read as the
-    // session's exit, so it never gets one.
     const raw = net.connect(sessionPaths(dir).socket);
     const lines: string[] = [];
     raw.on("data", (d) => lines.push(...d.toString().split("\n")));
@@ -320,7 +306,6 @@ describe("session host", () => {
       }) + "\n",
     );
     await until(() => lines.some((l) => l.includes('"id":1')));
-    // b resizes: both hear it; the same size again says nothing.
     b.resize(ref.id, 132, 41);
     await until(() => sizesA.length === 2 && sizesB.length === 2);
     expect(sizesA.at(-1)).toEqual([132, 41]);
@@ -382,7 +367,6 @@ describe("session host", () => {
     await expect(c.start(spec("acme-north:c"), plain)).rejects.toThrow(
       /^1 session is running and sessions\.max_concurrent is 1$/,
     );
-    // A limit with no pool (an older client) still counts every session.
     await expect(
       c.start(spec("acme-north:d"), { limit: 2 }),
     ).rejects.toMatchObject({ code: "cap" });
@@ -412,7 +396,6 @@ describe("the socket", () => {
   it("replaces a stale socket left by a host that died", async () => {
     const dir = stateDir();
     const sock = sessionPaths(dir).socket;
-    // A listener killed with SIGKILL leaves its socket file behind.
     const child = spawn(
       process.execPath,
       [
@@ -543,7 +526,6 @@ describe("D18: Full Disk Access, as the host has it", () => {
       "Application Support",
       "com.apple.TCC",
     );
-    // No folder: cannot tell.
     expect(hasFullDiskAccess(home, "darwin")).toBeNull();
     fs.mkdirSync(tcc, { recursive: true });
     expect(hasFullDiskAccess(home, "darwin")).toBe(true);

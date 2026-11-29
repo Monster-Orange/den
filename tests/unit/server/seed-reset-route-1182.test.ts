@@ -1,16 +1,3 @@
-/**
- * Issue 1182: `workspace seed` and `init` with a reset go through the
- * server.
- *
- *   POST /api/workspaces/seed { reset: true }: resets the blueprint's
- *       projects to the committed config, a person's (request-guard's
- *       AGENT_PERSON_WRITES too), audited
- *
- * The CLI's side (seedResetViaServer) sends it with the person token; a
- * refusal changes nothing, and with no server the CLI resets as before.
- *
- * Invented names.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as http from "http";
 import type { AddressInfo } from "net";

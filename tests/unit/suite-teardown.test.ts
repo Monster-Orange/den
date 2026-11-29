@@ -1,19 +1,3 @@
-/**
- * Issue 233: browser suites tear down through one helper
- * (tests/browser-teardown.ts), and a check finds any that does not.
- *
- * - The check: every *.browser.test.ts under tests/ closes through
- *   closeBrowserSuite; a suite with a bare afterAll fails it.
- * - The order: contexts (routes dropped, ignoring errors, then closed),
- *   then browsers, then servers in the order given, then `after`; a failing
- *   step does not skip the later ones.
- * - The time limit: a browser suite whose teardown takes past Jest's
- *   default 10 s still passes (the browser suites' setting, tests/setup.ts).
- * - Why a stop took seconds: an in-process server's bare close() waits for
- *   every open connection, and an event stream never ends by itself. The
- *   helper closes the connections first. A test's Den server (a child
- *   process) stops at once with an event stream open too.
- */
 import { describe, expect, it } from "@jest/globals";
 import { spawn } from "child_process";
 import * as fs from "fs";
@@ -62,19 +46,16 @@ afterAll(async () => {
       "line 4: an afterAll closes without closeBrowserSuite",
       "it opens a browser and no afterAll calls closeBrowserSuite",
     ]);
-    // A nested afterAll that stops a server alone is bare too.
     expect(
       bareTeardowns(
         `describe("x", () => {\n  afterAll(() => stopServer(s));\n});`,
       ),
     ).toEqual(["line 2: an afterAll closes without closeBrowserSuite"]);
-    // A browser and no teardown at all.
     expect(
       bareTeardowns(
         `beforeAll(async () => { b = await pw.chromium.connect(ws); });`,
       ),
     ).toEqual(["it opens a browser and no afterAll calls closeBrowserSuite"]);
-    // A browser from the helper (tests/unit/helpers/browser.ts) too.
     expect(
       bareTeardowns(
         `beforeAll(async () => { b = await launchBrowser(chromium); });`,
@@ -172,7 +153,6 @@ describe("closeBrowserSuite", () => {
     const server = http.createServer((_req, res) => {
       res.writeHead(200, { "content-type": "text/event-stream" });
       res.write("data: hi\n\n");
-      // Never ends: as a page's event stream.
     });
     await new Promise<void>((r) => server.listen(0, "127.0.0.1", () => r()));
     const { port } = server.address() as { port: number };
@@ -220,8 +200,6 @@ describe("closeBrowserSuite", () => {
 
 describe("the time limit", () => {
   it("a browser suite whose teardown takes past 10 s still passes", async () => {
-    // A browser suite of its own, in a temp dir, run by its own Jest with
-    // this checkout's setup: its one teardown step takes 10.5 s.
     const root = path.resolve(TESTS, "..");
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "den-slow-teardown-"));
     const helper = path.join(root, "tests", "browser-teardown.js");

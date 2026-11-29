@@ -1,11 +1,3 @@
-/**
- * A due agent must be relaunched after its turn ends. Whether
- * a turn is going is kept per transcript while its size and mtime stay the
- * same. A file's mtime ticks coarsely (a few ms on Linux, 2 s on some
- * shares), so a rewrite inside one tick, of the same size, looked unchanged
- * and the old "busy" stood. A verdict read while the file was that fresh is
- * never kept: the file is read again.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -33,7 +25,6 @@ function file(): string {
   return path.join(d, "c1593.jsonl");
 }
 
-/** The file's mtime, set to this ms (a whole one, as utimes keeps it). */
 function tick(f: string): Date {
   const t = new Date(Date.now());
   fs.utimesSync(f, t, t);
@@ -47,7 +38,6 @@ describe("issue 1593: a turn that ends inside one mtime tick", () => {
     fs.writeFileSync(f, record("tool_use"));
     const mtime = tick(f);
     expect(transcriptBusy(f)).toBe(true);
-    // The turn ends: same length, and the clock hadn't ticked.
     fs.writeFileSync(f, record("end_turn"));
     fs.utimesSync(f, mtime, mtime);
     expect(fs.statSync(f).size).toBe(record("tool_use").length);

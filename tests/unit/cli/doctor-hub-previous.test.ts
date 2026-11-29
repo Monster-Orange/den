@@ -1,9 +1,3 @@
-/**
- * Issue 726: doctor's rows for state from an earlier Hub. Archived state
- * is fine (✓, with where it went); state still bound to another Hub than
- * hub.url (a change Den hasn't applied yet) warns; a token an earlier Hub
- * couldn't revoke warns, naming the Hub and why, never the token.
- */
 import { describe, expect, it } from "@jest/globals";
 import { previousHubLines } from "../../../src/ui/cli/doctor-hub-previous";
 

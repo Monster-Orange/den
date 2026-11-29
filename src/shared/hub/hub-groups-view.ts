@@ -1,10 +1,3 @@
-/**
- * Issue 750: Den's read of this install's groups from Hub, as the Agents
- * page gets it: GET /api/hub/groups (hub-groups-routes.ts) and `den hub
- * groups` (hub-command.ts) both answer with groupsView. The answers, and
- * how Den links into Hub, are described in hub-groups-routes.ts. Shared,
- * so the CLI imports no server module.
- */
 import type { HubGroupsMode } from "../hub.js";
 import {
   fetchHubGroups,
@@ -17,24 +10,15 @@ import {
 } from "./hub-groups.js";
 
 export interface HubGroupsDeps {
-  /** Den's Hub connection now, or null with none. */
   hub: () => Promise<{ url: string; token: string } | null>;
-  /** The company's slug from Den's Hub binding, or null when not known. */
   company: () => string | null;
-  /**
-   * Who this install is on Hub (whoami), for `here`, and what Hub lists
-   * (features, for auto); {} when not known. Throws with no answer.
-   */
   self: () => Promise<{
     install?: string;
     login?: string;
     features?: readonly string[];
   }>;
-  /** hub.groups_cache_seconds. */
   cacheSeconds: () => number;
-  /** hub.groups: auto (the default), on or off. */
   mode: () => HubGroupsMode;
-  /** The in-memory copy, by Hub URL (never written anywhere). */
   cache: Map<
     string,
     { at: number; read: GroupsRead; self: { install?: string; login?: string } }
@@ -42,24 +26,17 @@ export interface HubGroupsDeps {
   now?: () => number;
 }
 
-/** One copy for this server: the page's last read, per Hub. */
 const memory: HubGroupsDeps["cache"] = new Map();
 
-/** The company's page in Hub: <hub>/<company>. */
 function companyUrl(hubUrl: string, company: string): string | null {
   const g = groupHubUrl(hubUrl, company, "x");
   return g ? g.replace(/\/groups\/x$/, "") : null;
 }
 
-/**
- * The groups read's answer (the route's body; `den hub groups` prints
- * it). `fresh`: read Hub now, past the copy in memory.
- */
 export async function groupsView(
   d: HubGroupsDeps,
   { fresh = false }: { fresh?: boolean } = {},
 ): Promise<Record<string, unknown>> {
-  // hub.groups off: nothing new on the page, Hub not asked.
   const mode = d.mode();
   if (mode === "off") {
     d.cache.clear();
@@ -68,7 +45,6 @@ export async function groupsView(
   const hub = await d.hub().catch(() => null);
   if (!hub) {
     d.cache.clear();
-    // Auto with no Hub: nothing about groups. On: the Connect line.
     return { ok: true, state: mode === "auto" ? "off" : "none" };
   }
   const now = (d.now ?? Date.now)();
@@ -79,9 +55,6 @@ export async function groupsView(
     read = kept.read;
     self = kept.self;
   } else if (mode === "auto") {
-    // Auto: Hub's groups only when its whoami lists groups.read; a Hub
-    // without it reads as one with no groups route (kept), and no
-    // whoami answer as off (asked again next time).
     const w = await d.self().catch(() => null);
     d.cache.clear();
     if (!w) {
@@ -97,7 +70,6 @@ export async function groupsView(
     read = await fetchHubGroups(hub.url, hub.token);
     self = read.state === "ok" ? await d.self().catch(() => ({})) : {};
     d.cache.clear();
-    // Only an answer is kept: a Hub that didn't answer is asked again.
     if (read.state !== "unreachable")
       d.cache.set(`${mode} ${hub.url}`, { at: now, read, self });
   }
@@ -108,7 +80,6 @@ export async function groupsView(
       ? read.groups.team
       : "";
   const home = companyUrl(hub.url, company);
-  // A Hub with no groups route: the same as off.
   if (read.state === "absent") {
     return {
       ok: true,
@@ -143,7 +114,6 @@ export async function groupsView(
   };
 }
 
-/** The deps on this install: Den's Hub config, token and binding. */
 export async function defaultHubGroupsDeps(): Promise<HubGroupsDeps> {
   const [hub, binding, paths] = await Promise.all([
     import("../hub.js"),
@@ -180,7 +150,6 @@ export async function defaultHubGroupsDeps(): Promise<HubGroupsDeps> {
       };
     },
     cacheSeconds: () => cfg?.groupsCacheSeconds ?? 30,
-    // Without a Hub address (no hub config): the default, auto.
     mode: () => cfg?.groups ?? "auto",
     cache: memory,
   };

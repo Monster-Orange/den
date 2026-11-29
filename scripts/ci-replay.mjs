@@ -1,39 +1,4 @@
 #!/usr/bin/env node
-/**
- * Issue 398: replays the red ci.yml runs of the last N days against the
- * pull-request test subset (scripts/affected-tests.mjs), to prove the subset
- * would have caught every real failure before CI switches to it.
- *
- *   node scripts/ci-replay.mjs [--days 30] [--repo owner/name]
- *        [--cache <dir>] [--map tests/affected-map.json] [--out replay.md]
- *
- * Read only: `gh api` GETs and local git reads. It never re-runs, cancels or
- * changes anything. Every API answer is cached in --cache (default
- * $TMPDIR/den-ci-replay), so a second pass with a changed map is offline
- * apart from new runs.
- *
- * Which runs: every red run on main, and every red pull-request run whose
- * head commit (or a commit with the same tree) later reached main. Earlier
- * attempts of a re-run are read too (a red first attempt hides behind a
- * green re-run).
- *
- * Real or flake, per failing test file (the rule, in this order):
- *   flake  the same head (sha or tree) passed that file in another run or
- *          attempt (the run went green, or its test jobs all finished
- *          without that file failing);
- *   real   it failed again on the same head (a re-run or another run), or
- *          on the next commit of the branch (main: the next push), or the
- *          next commit changed the test file or a file the test imports (a
- *          fix followed);
- *   real?  none of the above (no re-run, and the next commit went green
- *          without touching it). Counted as real: the subset must catch it.
- *
- * For each real failure, the change is the pull request's (main at the
- * run's time ... head, three-dot) or the push's (the previous main push
- * ... head), from `gh api compare`. The subset is computed at that head's
- * tree (jest --listTests and --findRelatedTests in an extracted copy) with
- * today's map. The script exits 1 when any real failure is missed.
- */
 import { execFile, execFileSync } from "node:child_process";
 import { promisify } from "node:util";
 import * as fs from "node:fs";
@@ -50,13 +15,10 @@ import {
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
-// --- pure parts (unit-tested) ---------------------------------------------
 
-/** Drops ANSI colour codes and the Actions timestamp at the start of a line. */
 export function cleanLog(text) {
   return (
     text
-      // ESC starts a colour code: intentional.
       // eslint-disable-next-line no-control-regex
       .replace(/\x1b\[[0-9;]*m/g, "")
       .split("\n")
@@ -65,11 +27,6 @@ export function cleanLog(text) {
   );
 }
 
-/**
- * The failing test files in a jest log, each with its failing test names.
- * Jest prints `FAIL <file>` then `  ● <suite> › <name>` per failure (and
- * the whole block again in its summary; duplicates fold).
- */
 export function parseJestFailures(log) {
   const out = new Map();
   let current = null;
@@ -91,18 +48,8 @@ export function parseJestFailures(log) {
   return [...out].map(([file, tests]) => ({ file, tests: [...tests] }));
 }
 
-/** A run attempt's jobs whose names say they run jest. */
 export const isTestJob = (name) => /^tests\b|^den-ui-nav\b/.test(name);
 
-/**
- * Real or flake for one failing file at one head.
- * attempt: { key, head, tree, branch, event, at }
- * others: every other attempt read, each { key, head, tree, branch, at,
- *   green, testsFinished, failedFiles: Set }
- * next: the next commit's attempts on the same branch (same shape), and
- * nextChanged: that commit's changed files, nextRelated: the test files
- * related to them (jest --findRelatedTests at the next head).
- */
 export function classify({
   file,
   attempt,
@@ -157,8 +104,6 @@ export function classify({
       verdict: "real",
       why: `failed again on the next commit (${nextFail.key})`,
     };
-  // A fix followed: the next commit changed the test or code it imports,
-  // and passed it. (A next commit that never finished shows no fix.)
   if (nextPassed && (nextChanged ?? []).includes(file))
     return {
       verdict: "real",
@@ -177,13 +122,6 @@ export function classify({
   return { verdict: "real?", why: "no re-run and no finished next commit" };
 }
 
-/**
- * A known flaky test, not this change: an unconfirmed failure (real?) whose
- * test failed the same way as a flake in another change; or one whose only
- * sign of a fix is a next commit touching code it imports (a broad merge
- * does that), when the same test is a confirmed flake (same head passed)
- * elsewhere.
- */
 export function knownFlakes(rows) {
   return rows.map((r) => {
     const weak =
@@ -206,16 +144,8 @@ export function knownFlakes(rows) {
   });
 }
 
-/** Real failures: the ones the pull-request subset has to catch. */
 export const isReal = (r) => r.verdict === "real" || r.verdict === "real?";
 
-/**
- * Whether the subset (with `map`) runs each real failure's test, from the
- * saved case alone: the change's files, and whether jest related the test
- * to them. A case: { run, file, verdict, why, changed, related: boolean }.
- * (Only the failing file's own selection matters, so it is the only test
- * file the check needs.)
- */
 export function recheck(cases, map, prNodes = null) {
   return cases.map((c) => {
     const src = path.join(ROOT, c.file);
@@ -230,16 +160,12 @@ export function recheck(cases, map, prNodes = null) {
       named,
     });
     const selected = sel.all || sel.files.has(c.file);
-    // Per Node: caught only if a pull request runs it on a Node it failed
-    // on (prNodes: the pr job's matrix; null skips the check). A failure
-    // seen only on Node 22 needs a Node 22 run.
     const failedOn = c.nodes ?? [];
     const missingNodes =
       prNodes && failedOn.length && !failedOn.some((n) => prNodes.includes(n))
         ? failedOn
         : [];
     const caught = selected && missingNodes.length === 0;
-    // The same without the everything list: what the map itself catches.
     const narrow = selectTests({
       changed: c.changed,
       allTests: [c.file],
@@ -262,7 +188,6 @@ export function recheck(cases, map, prNodes = null) {
   });
 }
 
-/** The Nodes a failing file failed on, from its job names. den-ui-nav runs on 24. */
 export function nodesOf(jobs) {
   const out = new Set();
   for (const j of jobs ?? []) {
@@ -272,18 +197,12 @@ export function nodesOf(jobs) {
   return [...out].sort();
 }
 
-/** The Nodes ci.yml's pull-request job runs (its node matrix). */
 export async function prNodesOf(ciText) {
   const { parse } = await import("yaml");
   const doc = parse(ciText);
   return doc.jobs?.pr?.strategy?.matrix?.node ?? [];
 }
 
-/**
- * Issue 998: the Nodes a failure is caught on, the pull request's and the
- * nightly run's on main (jobs that run on a schedule). A Node-22-only
- * failure is caught the night it merges, not before.
- */
 export async function caughtNodesOf(ciText) {
   const { parse } = await import("yaml");
   const doc = parse(ciText);
@@ -294,11 +213,9 @@ export async function caughtNodesOf(ciText) {
   return [...out].sort();
 }
 
-/** The real failures the subset misses. */
 export const missedFailures = (rows) =>
   rows.filter((r) => isReal(r) && !r.caught);
 
-/** The replay as Markdown: the counts, the rule, one row per failing file. */
 export function renderReplay(rows, meta) {
   const real = rows.filter(isReal);
   const count = (v) => rows.filter((r) => r.verdict === v).length;
@@ -335,7 +252,6 @@ export function renderReplay(rows, meta) {
   return lines.join("\n") + "\n";
 }
 
-// --- I/O ------------------------------------------------------------------
 
 function args(argv) {
   const o = {
@@ -390,7 +306,6 @@ function makeApi(cache) {
         );
         break;
       } catch (e) {
-        // GitHub answers 502 now and then; a few tries, then give up.
         if (tryNo >= 4 || !/HTTP 5\d\d/.test(String(e.stderr))) throw e;
         Atomics.wait(
           new Int32Array(new SharedArrayBuffer(4)),
@@ -405,7 +320,6 @@ function makeApi(cache) {
   };
 }
 
-/** Fills the cache for many routes at once (a few gh calls in flight). */
 async function prefetch(api, cache, routes, { raw = false, width = 6 } = {}) {
   const run = promisify(execFile);
   const todo = routes.filter(
@@ -435,7 +349,7 @@ async function prefetch(api, cache, routes, { raw = false, width = 6 } = {}) {
           stdout,
         );
       } catch {
-        // The one-at-a-time pass retries it.
+        /* empty */
       }
     }
   };
@@ -467,7 +381,6 @@ function listRuns(api, repo, since) {
   return runs.filter((r) => r.status === "completed");
 }
 
-/** Every attempt of a run, with its jobs and the jest failures of its red test jobs. */
 function readAttempts(api, repo, run) {
   const out = [];
   for (let n = 1; n <= run.run_attempt; n++) {
@@ -497,7 +410,7 @@ function readAttempts(api, repo, run) {
             api(`repos/${repo}/actions/jobs/${job.id}/logs`, { raw: true }),
           );
         } catch {
-          // Logs expire; the job still counts as red with no file named.
+          /* empty */
         }
         for (const f of found) {
           const e = failedFiles.get(f.file) ?? { tests: new Set(), jobs: [] };
@@ -534,7 +447,6 @@ function readAttempts(api, repo, run) {
   return out;
 }
 
-/** Extracts the tree at <sha> (git archive) and lists tests there with jest. */
 function jestAt(sha, cache, changed) {
   const dir = path.join(cache, "trees", sha);
   if (!fs.existsSync(path.join(dir, "package.json"))) {
@@ -595,7 +507,6 @@ function report(rows) {
   return 0;
 }
 
-/** --nodes 22.13.0,24.13.0, or ci.yml's pr and nightly Nodes (issue 998). */
 async function readPrNodes(flag) {
   if (flag) return flag.split(",");
   return caughtNodesOf(
@@ -607,7 +518,6 @@ async function main() {
   const o = args(process.argv.slice(2));
   const prNodes = await readPrNodes(o.nodes);
   if (o.recheck) {
-    // Offline: the saved real failures against a map (no gh, no git).
     const rows = recheck(
       JSON.parse(fs.readFileSync(o.recheck, "utf-8")),
       loadMap(o.map),
@@ -647,8 +557,6 @@ async function main() {
     return Boolean(t && mainTrees.has(t));
   };
 
-  // Every attempt of every red or re-run run: the red ones are the cases,
-  // the rest are evidence.
   const reads = runs.filter(
     (r) =>
       !(r.conclusion === "success" && r.run_attempt === 1) &&
@@ -737,9 +645,6 @@ async function main() {
     if (!jestCache.has(k)) jestCache.set(k, jestAt(sha, o.cache, changed));
     return jestCache.get(k);
   };
-  // Main's tip when a run started: the newest main push run before it (a
-  // fast-forward merge keeps the branch's commit dates, so commit dates
-  // alone would put the pull request's own head on main already).
   const mainPushes = runs.filter(
     (r) => r.event === "push" && r.head_branch === "main",
   );
@@ -753,10 +658,9 @@ async function main() {
         `${a.key} (${a.event} ${a.branch} ${a.head.slice(0, 7)}): ${r}`,
       );
     if (!a.failedFiles.size) continue;
-    // The change under test.
     const base =
       a.event === "push"
-        ? git("rev-parse", `${a.head}^1`) // overwritten below by the previous push when known
+        ? git("rev-parse", `${a.head}^1`)
         : mainAt(a.at);
     let changeBase = base;
     if (a.event === "push") {
@@ -777,7 +681,6 @@ async function main() {
       changeBase,
       a.head,
     );
-    // The next commit on the same branch.
     const later = evidence.filter(
       (e) =>
         e.branch === a.branch &&
@@ -811,7 +714,6 @@ async function main() {
         nextRelated,
       });
       const row = {
-        // Run id#attempt (actions/runs/<id>/attempts/<n>), branch, head.
         run: `${a.key} ${a.event === "push" ? "main" : a.branch} ${a.head.slice(0, 7)}`,
         file,
         tests: [...info.tests],
@@ -826,7 +728,6 @@ async function main() {
     }
   }
 
-  // Only now is every verdict known: a real? can turn out a known flake.
   const final = knownFlakes(rows).map((r) => {
     if (!isReal(r)) return r;
     const t = jestFor(r.head, r.changed);

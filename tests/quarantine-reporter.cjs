@@ -1,11 +1,3 @@
-/**
- * Issue 397: with DEN_TEST_QUARANTINE set, a table of the quarantined tests
- * this run saw, each with its result, its issue and its age. It goes to
- * the job summary ($GITHUB_STEP_SUMMARY) when there is one, and to the log.
- *
- * "exclude" (the blocking run): each one is listed as left out.
- * "only" (the non-blocking step): each one passed, failed or was skipped.
- */
 "use strict";
 const fs = require("fs");
 const q = require("./quarantine.cjs");

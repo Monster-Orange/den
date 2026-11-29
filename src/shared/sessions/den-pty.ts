@@ -1,14 +1,3 @@
-/**
- * den-pty: Den's built-in session backend (AG-3a). Its sessions live in the
- * session host (host.ts), and this side is a client of it, so whoever holds
- * a DenPtyBackend (the CLI now, the web server from AG-4a) can restart
- * without ending a session.
- *
- * Registered as strategy kind `session-backend`, so `<cli> doctor` shows
- * whether it can work here and why not. A workspace picking a backend in
- * config (`sessions.backend`) comes with the second backend (tmux, AG-3b);
- * until then den-pty is the implicit choice.
- */
 import {
   registerStrategy,
   type StrategyEntry,
@@ -31,11 +20,8 @@ export const SESSION_BACKEND_KIND = "session-backend";
 export { BACKEND_ID as DEN_PTY_ID };
 
 export interface DenPtyOptions {
-  /** A client of the running host (ensureHost). */
   client: HostClient;
-  /** Applied to every start, counting `pool`'s running sessions. */
   limit?: number;
-  /** agents (agents.max_concurrent) or sessions (sessions.max_concurrent). */
   pool?: SessionPool;
 }
 
@@ -83,7 +69,6 @@ export class DenPtyBackend implements SessionBackend {
 }
 
 export interface SessionBackendCapabilities {
-  /** Whether the backend can start sessions here (the PTY module). */
   pty(): PtyLoad;
 }
 

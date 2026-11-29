@@ -1,23 +1,3 @@
-/**
- * Unit tests for the journeys report modules
- * (src/pillars/journeys/report/{results,junit,render}.ts) and the
- * 'journeys' Pillar union widening (src/shared/types).
- *
- * Contract under test (plan: jrn-reporting packet, Approach §Reporting;
- * critique carry-over R3-1):
- * - collect → finalize split: report data is COLLECTED first, teardown runs,
- *   then outputs are FINALIZED so teardown warnings (incl. unmanaged
- *   mutations) appear in the JSONL/JUnit row;
- * - JSONL row shape: pillar, environment, journey name, surface, verdict,
- *   failure_kind, duration, usage tokens, budget consumption, transcript
- *   path, snapshot count + snapshots dir, friction_points[], teardown
- *   warnings;
- * - JUnit XML: one testcase per journey with failure detail (hand-rolled —
- *   journeys are not Playwright-run);
- * - rendered per-run markdown report embeds the snapshot gallery (relative
- *   image links) alongside the friction section;
- * - friction NEVER flips a passing verdict (by construction + test).
- */
 
 import { describe, expect, it, jest } from "@jest/globals";
 import * as path from "path";
@@ -140,10 +120,6 @@ describe("Pillar union — 'journeys'", () => {
     expect(result.pillar).toBe("journeys");
   });
 
-  // NOTE: scanModules('journeys') behavior is covered with mocked discovery
-  // in tests/unit/perf/module-scanner.test.ts — the compile-stub-era "empty
-  // list" pin that lived here depended on the developer machine having no
-  // journeys-declaring repos registered.
 });
 
 describe("collectJourneyReport", () => {
@@ -555,10 +531,8 @@ describe("renderJourneysJUnitXml", () => {
     expect(xml).toContain('failures="1"');
     expect(xml).toContain('<testcase name="user-first-item"');
     expect(xml).toContain('<testcase name="folder-create-and-browse"');
-    // Duration in seconds, JUnit convention.
     expect(xml).toContain('time="42"');
     expect(xml).toContain('time="65.5"');
-    // Failure detail present for the failing case only.
     expect(xml.match(/<failure/g)).toHaveLength(1);
     expect(xml).toContain("agent_error");
     expect(xml).toContain("expected HTTP 200, got 404");
@@ -630,7 +604,6 @@ describe("renderJourneyReportMarkdown", () => {
 
     expect(markdown).toContain("![001-navigate](snapshots/001-navigate.png)");
     expect(markdown).toContain("![003-click](snapshots/003-click.png)");
-    // Absolute paths never leak into the rendered gallery links.
     expect(markdown).not.toContain(`](${REPORT_DIR}`);
   });
 

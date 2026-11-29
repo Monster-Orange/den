@@ -1,9 +1,3 @@
-/**
- * Issue 163: Settings › Keep agents running after logout, stored as
- * agents.keep_running_after_logout in user.yml. Off by default (unset);
- * true or false once a person sets it; null clears it. A person's only.
- * `config agents.keep_running_after_logout=true` sets it the same way.
- */
 import { describe, expect, it } from "@jest/globals";
 import {
   PERSON_ONLY_SETTINGS,

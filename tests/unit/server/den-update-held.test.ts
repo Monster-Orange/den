@@ -1,14 +1,3 @@
-/**
- * den_update asked by a project's agent: a held write a person Allows.
- * The ask holds it and Den does not update; no setting runs it at once
- * (server_agent.self_update: auto covers Den's own agent only, and no
- * approval policy runs a critical write); no agent Allows it, its own or
- * another's; the person's Allow runs the same held den_update as every
- * other way in (the update path with its doctor and rollback).
- *
- * The queue and the handler in process, with Den's own held actions and
- * its self_update rule; the update itself is a fake that records.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as http from "http";
@@ -71,9 +60,7 @@ beforeAll(async () => {
         queue,
         actions,
         autoAllow: (action, agent, workspace) =>
-          // server_agent.self_update: auto, the loosest it gets.
           selfUpdateAutoAllow(action, agent, workspace, () => true),
-        // The loosest policy there is: it must never reach a critical write.
         policy: () => ({ kind: "auto", from: "a policy that runs all" }),
       },
     ).then((handled) => {

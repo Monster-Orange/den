@@ -8,8 +8,6 @@ import type { DeployedRef } from "../../../src/shared/smoke/branch-resolver.js";
 
 jest.mock("child_process");
 jest.mock("fs");
-// The clone-destination preflight does real fs/git probing — covered by its
-// own suite (clone-guard.test.ts); neutralize it under the fs/cp mocks here.
 jest.mock("../../../src/shared/environment-manager/clone-guard.js");
 
 const mockExecSync = execSync as jest.MockedFunction<typeof execSync>;
@@ -49,7 +47,6 @@ describe("ensureRepoAtSha", () => {
   afterEach(() => logSpy.mockRestore());
 
   it("fast-path: returns immediately when .deployed-sha matches target SHA", () => {
-    // shaFile exists and matches
     mockFs.existsSync.mockReturnValue(true);
     mockFs.readFileSync.mockReturnValue(REF.sha as unknown as Buffer);
 
@@ -66,12 +63,10 @@ describe("ensureRepoAtSha", () => {
   });
 
   it("clones the repo and writes the SHA stamp on a fresh install", () => {
-    // No .deployed-sha and no cloneDir
     mockFs.existsSync.mockReturnValue(false);
     mockFs.mkdirSync.mockImplementation(() => undefined);
     mockFs.writeFileSync.mockImplementation(() => undefined);
 
-    // git rev-parse HEAD returns target SHA → no fetch needed
     mockExecSync.mockImplementation((cmd: string) => {
       if (String(cmd).includes("rev-parse"))
         return (REF.sha + "\n") as unknown as Buffer;
@@ -88,7 +83,6 @@ describe("ensureRepoAtSha", () => {
     expect(result).toMatch(/app[/\\]staging$/);
     const cmds = mockExecSync.mock.calls.map(([c]) => String(c));
     expect(cmds.some((c) => c.includes("git clone"))).toBe(true);
-    // Written whole (#380): a temp file beside it, renamed over the stamp.
     expect(mockFs.writeFileSync).toHaveBeenCalledWith(
       expect.stringContaining(".deployed-sha."),
       REF.sha,
@@ -102,13 +96,11 @@ describe("ensureRepoAtSha", () => {
   });
 
   it("fetches and checks out the new SHA when the existing clone is stale", () => {
-    // shaFile exists with an old SHA; cloneDir also exists
     mockFs.existsSync.mockReturnValue(true);
     mockFs.readFileSync.mockReturnValue(OLD_SHA as unknown as Buffer);
     mockFs.mkdirSync.mockImplementation(() => undefined);
     mockFs.writeFileSync.mockImplementation(() => undefined);
 
-    // rev-parse returns old SHA → triggers fetch + checkout
     mockExecSync.mockImplementation((cmd: string) => {
       if (String(cmd).includes("rev-parse"))
         return (OLD_SHA + "\n") as unknown as Buffer;
@@ -120,7 +112,6 @@ describe("ensureRepoAtSha", () => {
     const cmds = mockExecSync.mock.calls.map(([c]) => String(c));
     expect(cmds.some((c) => c.includes("fetch"))).toBe(true);
     expect(cmds.some((c) => c.includes("checkout"))).toBe(true);
-    // Written whole (#380): a temp file beside it, renamed over the stamp.
     expect(mockFs.writeFileSync).toHaveBeenCalledWith(
       expect.stringContaining(".deployed-sha."),
       REF.sha,
@@ -152,11 +143,10 @@ describe("ensureRepoAtSha", () => {
     ensureRepoAtSha("app", "staging", "https://github.com/org/app.git", REF);
 
     const cmds = mockExecSync.mock.calls.map(([c]) => String(c));
-    // Fallback fetch should use the branch name
     expect(cmds.some((c) => c.includes("fetch") && c.includes(REF.ref))).toBe(
       true,
     );
-    expect(fetchCalls).toBe(1); // SHA fetch was attempted once before fallback
+    expect(fetchCalls).toBe(1);
   });
 
   it("uses gh auth git-credential in git commands", () => {

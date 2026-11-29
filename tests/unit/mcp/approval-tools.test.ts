@@ -1,13 +1,3 @@
-/**
- * ON-3's MCP write tools (0.4.15): workspace_create, repo_add and
- * service_try. None writes by itself: each asks the web server to hold
- * the change for the person (POST /api/approvals), then waits a while for
- * the answer (GET /api/approvals/<id>). Allowed: the server ran it and
- * this is what it said. Denied, expired, or the agent stopped since: a
- * plain refusal. Still waiting: a plain answer saying to call
- * approval_check later. Always registered (the person's approval is the
- * gate, not mcp.actions). The API is a fake that records what was asked.
- */
 import { describe, expect, it } from "@jest/globals";
 import {
   READ_TOOL_NAMES,
@@ -34,7 +24,6 @@ interface Call {
 
 const ID = "AbCdEfGhIjKlMnOp";
 
-/** A fake web server: POST /api/approvals answers pending; each GET walks `states`. */
 function fakeApi(
   states: Record<string, unknown>[],
   post: () => unknown = () => ({
@@ -97,7 +86,6 @@ describe("registration", () => {
     expect(() =>
       assertAllowedRequest("GET", `/api/approvals/${ID}`, {}),
     ).not.toThrow();
-    // Deciding is a person's: never reachable from MCP.
     expect(() =>
       assertAllowedRequest("POST", `/api/approvals/${ID}/decide`, {}),
     ).toThrow(Refusal);
@@ -345,7 +333,6 @@ describe("SRV-1b: den_update", () => {
       action: "den_update",
       args: { version: "0.4.44", reason: "a fix we need" },
     });
-    // Asked and read back; never decided from here.
     expect(calls.some((c) => /\/decide$/.test(c.path))).toBe(false);
     expect(r.text).toMatch(/Den is not updated until a person Allows it/);
     expect(r.text).toMatch(/Den's browser/);
@@ -636,7 +623,6 @@ describe("SRV-1a: den_restart_server", () => {
       action: "den_restart",
       args: { reason: "new pin" },
     });
-    // The ask's own answer was the outcome: no read of the request.
     expect(calls.some((c) => c.path === `/api/approvals/${ID}`)).toBe(false);
     expect(JSON.parse(r.text)).toMatchObject({
       approved: true,
@@ -924,7 +910,6 @@ describe("issue 565: report", () => {
       { repo: "acme-eng/inside", visibility: "private" },
     ],
   };
-  /** The fake, plus Report's own routes: destinations and drafts. */
   function reportApi() {
     const f = fakeApi([], () => ({
       id: ID,
@@ -953,7 +938,6 @@ describe("issue 565: report", () => {
     expect(() =>
       assertAllowedRequest("POST", "/api/report/drafts", {}),
     ).not.toThrow();
-    // Never the person's own send.
     expect(() => assertAllowedRequest("POST", "/api/report/send", {})).toThrow(
       Refusal,
     );
@@ -1017,7 +1001,6 @@ describe("issue 565: report", () => {
         args: Record<string, unknown>;
       };
       expect(asked.args.draftId).toBe("0123456789abcdef");
-      // Not a PNG: refused before anything is kept or asked.
       const txt = pth.join(dir, "notes.txt");
       fs.writeFileSync(txt, "not an image");
       const b = reportApi();

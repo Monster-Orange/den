@@ -1,10 +1,3 @@
-/**
- * Issue 843: `ci-ok` is the one check the merge queue requires. It needs
- * every job a pull request runs, and passes only when each passed, or was
- * skipped because `pr` said it had nothing to run (no nav change: no
- * den-ui-nav; no shards: no pr-shards). Any other skip, a failure or a
- * cancel fails it, so the ruleset never needs the shard count.
- */
 import { describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
 import * as fs from "fs";

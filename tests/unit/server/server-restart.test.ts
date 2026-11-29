@@ -1,10 +1,3 @@
-/**
- * SRV-1a: the server agent restarts its own Den and carries on. The
- * held den_restart (its check; its run hands over who asked), the marker
- * the next server takes once, the line it types, and when it types it.
- * The setting, server_agent.self_update. A temp state dir; fakes for the
- * session and the clock.
- */
 import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -261,7 +254,6 @@ describe("telling the agent", () => {
     expect((await run(["missing"])).typed).toEqual([]);
     expect((await run(["stopped"])).told).toBe("stopped");
   });
-  /** A dialog for its person stays open for `open` reads, then is answered. */
   const runDialog = async (open: number, after: string[] = []) => {
     let clock = 0;
     let reads = 0;
@@ -326,7 +318,6 @@ describe("telling the agent", () => {
     const typed: string[] = [];
     const told = await tellBack("back", {
       state: async () => "idle" as never,
-      // Open only when the type found it (its second read), then answered.
       dialog: async () => tries === 1 && clock < 5000,
       type: async (t) => {
         tries++;
@@ -379,9 +370,6 @@ describe("server_agent.self_update", () => {
         server_agent: { self_update: "auto" },
       }).selfUpdate,
     ).toBe("auto");
-    // 0.4.48: before the first start copies it, the team file's choice
-    // holds (never a silent ask); once user.yml has one, the team file's
-    // does nothing.
     const pending = readServerAgentConfig(
       { server_agent: { self_update: "auto" } } as never,
       undefined,

@@ -1,12 +1,3 @@
-/**
- * Deactivating a workspace releases the daemons it owns, judged by the
- * CURRENT workspaces.yml membership, not the owners recorded when the daemon
- * started. A repo moved out of `default` into `ws-b` while its daemon ran
- * belongs to `ws-b` now: deactivating `default` must not stop it. A repo only
- * `default` contains is still stopped.
- *
- * Real workspaces file and daemon registry in a throwaway distribution.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -94,7 +85,6 @@ afterAll(() => {
 
 describe("releaseWorkspaceDaemons after a repo moved workspace", () => {
   it("does not stop a daemon whose repo now lives in another active workspace", async () => {
-    // 1. Both daemons start in default.
     workspaces(["default"], {
       default: ["moved", "stays"],
       "ws-b": [],
@@ -102,12 +92,10 @@ describe("releaseWorkspaceDaemons after a repo moved workspace", () => {
     startedIn("moved", ["default"]);
     startedIn("stays", ["default"]);
 
-    // 2. `moved` moves into ws-b while its daemon keeps running.
     workspaces(["default"], {
       default: ["stays"],
       "ws-b": ["moved"],
     });
-    // 3. Activate ws-b, deactivate default.
     ws.activateWorkspace("ws-b");
     ws.deactivateWorkspace("default");
     const releases = await runner.releaseWorkspaceDaemons("default");
@@ -118,12 +106,10 @@ describe("releaseWorkspaceDaemons after a repo moved workspace", () => {
       outcome: "detached",
       remaining: ["ws-b"],
     });
-    // Its owners are the current ones now.
     const left = runner.listDaemons();
     expect(left.map((d) => [d.address, d.workspaces])).toEqual([
       ["moved", ["ws-b"]],
     ]);
-    // The control: a repo only default contains is released.
     expect(byAddress.stays?.outcome).toBe("stopped");
   }, 20_000);
 });

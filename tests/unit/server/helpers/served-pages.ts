@@ -1,9 +1,3 @@
-/**
- * The page paths in the server's own route list (route-classes.ts): GET,
- * no parameters, not an API, a page (.html or no extension). Not Den's
- * pages: the test runner's own report and the theme favicon. Shared by
- * the asset-stamp test and the one-URL-per-module browser test.
- */
 import { ROUTES } from "../../../../src/ui/server/route-classes.js";
 
 export const SERVED_PAGES: string[] = ROUTES.filter(

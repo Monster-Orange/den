@@ -1,49 +1,14 @@
-/**
- * Issue 193: an agent Den restarts with the same conversation (--resume)
- * keeps the tool list its client read when that conversation began: a
- * parameter Hub added since (hub_artifact_upload_part's base64) stays
- * unknown to it, though Den's /hub/mcp proxy serves Hub's live list.
- *
- * Den keeps, per agent, the conversation it saw and the shape of Hub's
- * tools/list then ({tool: {params, required}}, and its hash), in a state
- * file (mode 0600). When Hub's list differs, the agent gets one short note
- * on its next idle turn, written from the live list; then the stored list
- * is the live one, so the note is never repeated, even after a restart. A
- * new conversation records the current list and gets no note.
- *
- * Reopened (0.4.56): a runtime that reads its tool list once, at launch
- * (Claude Code), can't use a tool Hub added while it runs. Den also keeps
- * the list each agent's launch read. When that is older than Hub's, Den
- * restarts the agent at its next idle, on the same conversation, and
- * types nothing; its new launch reads Hub's list, and then the note is
- * true. One restart per new list per agent: a restart that fails, or comes
- * back on the old launch, gets the note that says a restart is needed
- * instead. So does every agent of a project with hub.tools_restart off.
- *
- * 0.4.57: only a launch records the list it read; a note never does. A
- * seen entry carries the time it was recorded. A launch Den never saw
- * (a state file from before 0.4.57) takes its seen list only when that was
- * recorded at or before the launch; otherwise its list is unknown, so it
- * restarts once at idle. A restart counts as tried for a list only once
- * it has succeeded or definitely failed: one refused while the agent is
- * still busy is tried again later.
- *
- * Hub and the agents are injected (tests use fakes); no timers of its own.
- */
 import { createHash } from "node:crypto";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { writeFileAtomic } from "../atomic-write.js";
 
-/** Each Hub tool's parameters and the required ones, sorted. */
 export type ToolShape = Record<
   string,
   { params: string[]; required: string[] }
 >;
 
-/** A tool or parameter name as Hub may send it: an identifier, bounded. */
 const NAME = /^[A-Za-z0-9_.-]{1,64}$/;
-/** The longest note typed into a pane. */
 const NOTE_MAX = 1500;
 
 const names = (v: unknown): string[] =>
@@ -55,7 +20,6 @@ const names = (v: unknown): string[] =>
       ].sort()
     : [];
 
-/** The shape of a tools/list's `tools` (anything else is left out). */
 export function toolShape(list: unknown): ToolShape {
   const out: ToolShape = {};
   if (!Array.isArray(list)) return out;
@@ -81,7 +45,6 @@ export function toolShape(list: unknown): ToolShape {
   return out;
 }
 
-/** A stable hash of a shape (order-free). */
 export function toolsHash(s: ToolShape): string {
   const canon = Object.keys(s)
     .sort()
@@ -92,18 +55,12 @@ export function toolsHash(s: ToolShape): string {
     .slice(0, 32);
 }
 
-/**
- * How a note ends. `loaded`: the agent's tool list has Hub's current one
- * (its launch read it, or its runtime reloads in place). `restart`: it
- * doesn't, so the note never says it can use them.
- */
 export const NOTE_END = {
   loaded: "Your tool list has Hub's current tools now.",
   restart:
     "Your tool list is still the one you started with, so you can't use these yet. A restart loads them and keeps this conversation: ask your person to press Restart on you in Den.",
 } as const;
 
-/** The note for an agent whose conversation began on `was`; null when nothing changed. */
 export function toolsChangeNote(
   was: ToolShape,
   now: ToolShape,
@@ -142,7 +99,6 @@ export function toolsChangeNote(
 
 type FetchFn = typeof fetch;
 
-/** One JSON-RPC message out of an MCP answer: JSON, or SSE's data lines. */
 async function rpcAnswer(res: Response, id: number): Promise<unknown> {
   const text = (await res.text()).slice(0, 4 * 1024 * 1024);
   const type = res.headers.get("content-type") ?? "";
@@ -175,11 +131,6 @@ async function rpcAnswer(res: Response, id: number): Promise<unknown> {
   throw new Error("Hub's MCP gave no answer");
 }
 
-/**
- * Hub's tools/list as Den itself reads it, with the install's token:
- * initialize, initialized, then tools/list (every page), carrying Hub's
- * Mcp-Session-Id when it gives one. Throws when Hub doesn't answer.
- */
 export async function fetchHubTools(
   mcpUrl: string,
   token: string,
@@ -250,26 +201,13 @@ export async function fetchHubTools(
 type AgentState = "missing" | "stopped" | "busy" | "idle";
 
 export interface HubToolsWatchDeps {
-  /** Hub's tools/list now; throws when Hub doesn't answer; null: no Hub here. */
   fetchTools(): Promise<unknown[] | null>;
-  /** This install's agents: `conv` names the conversation (null: none yet). */
   agents(): { id: string; conv: string | null; launchedAt: string }[];
-  /** busy: mid-turn, or Den can't tell (never typed into then). */
   state(id: string): Promise<AgentState>;
   type(id: string, text: string): Promise<boolean>;
-  /**
-   * Whether the agent's runtime reloads its MCP tool list while it runs
-   * (Runtime.reloadsToolsInPlace). False: the list its launch read stays.
-   */
   reloadsInPlace(id: string): boolean;
-  /**
-   * Restart it at its next idle, on the same conversation, so its launch
-   * reads Hub's list (Den's own action). Settles when done; throws when not.
-   */
   restart(id: string): Promise<unknown>;
-  /** hub.tools_restart for its project (default: on). Off: the note only. */
   restartOn?(id: string): boolean;
-  /** The state file (mode 0600). */
   file: string;
   log?: (line: string) => void;
 }
@@ -278,27 +216,19 @@ interface Seen {
   conv: string;
   hash: string;
   tools: ToolShape;
-  /** When it was recorded (0.4.57; absent: before, so unknown). */
   at?: string;
 }
 
-/**
- * A list hash no list has: a launch whose list Den can't know (and its
- * seen entry then), so it counts as older than Hub's.
- */
 const UNKNOWN = "unknown";
 
-/** The state file's version: 2 since 0.4.57 (seen entries carry `at`). */
 const STATE_V = 2;
 
-/** `at` is a time at or before `than` (both ISO; unparseable: no). */
 const atOrBefore = (at: string | undefined, than: string): boolean => {
   const a = at ? Date.parse(at) : NaN;
   const b = Date.parse(than);
   return Number.isFinite(a) && Number.isFinite(b) && a <= b;
 };
 
-/** An agent's launch, and the hash of Hub's list it read (absent: unknown). */
 interface Launch {
   at: string;
   hash?: string;
@@ -312,18 +242,11 @@ const isRecord = (v: unknown): v is Record<string, unknown> =>
 export class HubToolsWatch {
   private live: { hash: string; tools: ToolShape } | null = null;
   private seen: Record<string, Seen> = {};
-  /** Each agent's launch as last seen: a new one wants a fresh list. */
   private readonly launches = new Map<string, Launch>();
-  /** The list hash each agent was restarted for: one restart per list. */
   private tried: Record<string, string> = {};
-  /** Restarts under way. */
   private readonly running = new Map<string, Promise<void>>();
   private checking: Promise<void> | null = null;
   private lastSaid = "";
-  /**
-   * Issue 1129: whether Hub answered the last read (null: not read yet).
-   * An agent launched while it didn't has none of Hub's tools.
-   */
   private answered: boolean | null = null;
 
   constructor(private readonly d: HubToolsWatchDeps) {
@@ -335,8 +258,6 @@ export class HubToolsWatch {
         tried?: Record<string, string>;
       };
       if (isRecord(raw?.agents)) this.seen = raw.agents;
-      // 0.4.56's launches may hold a list a note recorded, and its tried a
-      // restart that never came back: neither is trusted (issue 193).
       if (raw?.v !== STATE_V) return;
       if (isRecord(raw?.launches))
         for (const [id, l] of Object.entries(raw.launches))
@@ -349,21 +270,18 @@ export class HubToolsWatch {
         for (const [id, h] of Object.entries(raw.tried))
           if (typeof h === "string") this.tried[id] = h;
     } catch {
-      /* none yet, or unreadable: start empty */
+      /* empty */
     }
   }
 
-  /** The agents Den is restarting to load Hub's tools (their rows say so). */
   restarting(): string[] {
     return [...this.running.keys()];
   }
 
-  /** Restarts under way, settled (tests). */
   async settled(): Promise<void> {
     await Promise.all([...this.running.values()]);
   }
 
-  /** Read Hub's list now (one read at a time; it serves every agent). */
   check(): Promise<void> {
     this.checking ??= (async () => {
       try {
@@ -375,7 +293,6 @@ export class HubToolsWatch {
         this.lastSaid = "";
       } catch (e) {
         this.answered = false;
-        // Once per different reason, not every check.
         const why = `Hub's tools not checked: ${String((e as Error)?.message ?? e).slice(0, 200)}`;
         if (why !== this.lastSaid) this.d.log?.(why);
         this.lastSaid = why;
@@ -384,15 +301,9 @@ export class HubToolsWatch {
     return this.checking;
   }
 
-  /**
-   * One pass: record new conversations; restart an idle agent whose launch
-   * read an older list than Hub's (when its runtime doesn't reload); tell
-   * idle agents what changed once their tool list has it.
-   */
   async pump(): Promise<void> {
     const agents = this.d.agents().filter((a) => a.conv);
     let dirty = false;
-    // A started or resumed agent: read Hub's list first (once for all).
     const launched = agents.filter(
       (a) => this.launches.get(a.id)?.at !== a.launchedAt,
     );
@@ -401,14 +312,8 @@ export class HubToolsWatch {
       for (const a of launched) {
         const prev = this.launches.get(a.id);
         const s = this.seen[a.id];
-        // Issue 1129: launched while Hub didn't answer: no Hub tools at
-        // all, so it restarts once Hub does (a restart tried before
-        // doesn't count for this launch).
         let hash = this.answered === false ? UNKNOWN : this.live?.hash;
         if (hash === UNKNOWN) delete this.tried[a.id];
-        // A launch Den never saw, on a conversation it knew (a state file
-        // from before 0.4.57): it read the seen list only when that was
-        // recorded at or before it. Else unknown: older than Hub's.
         if (!prev && s?.conv === a.conv && !this.d.reloadsInPlace(a.id)) {
           if (atOrBefore(s.at, a.launchedAt)) hash = s.hash;
           else {
@@ -424,9 +329,7 @@ export class HubToolsWatch {
       dirty = true;
     }
     const live = this.live;
-    if (!live) return; // nothing known yet: nothing to save
-    // Issue 1129: Hub doesn't answer: a restart now would launch without
-    // its tools again. Wait until it does (launches seen are kept).
+    if (!live) return;
     if (this.answered === false) {
       if (dirty) this.persist();
       return;
@@ -445,20 +348,15 @@ export class HubToolsWatch {
       }
     for (const a of agents) {
       let s = this.seen[a.id];
-      // Hub's list as its tool list has it: its launch's (unknown: Hub's).
       const loaded =
         this.d.reloadsInPlace(a.id) ||
         (this.launches.get(a.id)?.hash ?? live.hash) === live.hash;
       if (!s || s.conv !== a.conv) {
         s = this.seen[a.id] = { conv: a.conv!, ...live, at: now() };
         dirty = true;
-        // Issue 1129: a new conversation needs no note, but a launch
-        // without Hub's tools (Hub was down) still restarts below.
         if (loaded) continue;
       }
       if (this.running.has(a.id)) continue;
-      // Issue 1129: told Hub's list, and its launch has it: nothing to do.
-      // A launch without it (Hub was down) still restarts.
       if (s.hash === live.hash && loaded) continue;
       const restartOn = this.d.restartOn?.(a.id) ?? true;
       if (!loaded && restartOn && this.tried[a.id] !== live.hash) {
@@ -467,8 +365,6 @@ export class HubToolsWatch {
         continue;
       }
       const end = loaded ? "loaded" : "restart";
-      // Told before 0.4.57 what changed, but its list was unknown: no
-      // list to compare, so the note says only how it ends.
       const note =
         toolsChangeNote(s.tools, live.tools, end) ??
         (s.hash === UNKNOWN
@@ -481,18 +377,12 @@ export class HubToolsWatch {
           `agent ${a.id}: told Hub's tools changed${loaded ? "" : " (a restart loads them)"}`,
         );
       }
-      // Seen, never launched: a note records no launch's list.
       this.seen[a.id] = { conv: a.conv!, ...live, at: now() };
       dirty = true;
     }
     if (dirty) this.persist();
   }
 
-  /**
-   * Den restarts agent `id` (same conversation) to load Hub's list `hash`.
-   * Tried for it once the restart succeeded or definitely failed; refused
-   * as still busy (its turn, or another change to it), tried again later.
-   */
   private restartFor(id: string, hash: string): void {
     this.d.log?.(`agent ${id}: restarting to load Hub's tools`);
     const p = (async () => {

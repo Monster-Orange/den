@@ -1,25 +1,3 @@
-/**
- * Issue 208: Verify's plan and run, for a page, the CLI and agents.
- *
- *   POST /api/verify/plan   { project?, env?, scope?, modules? }: the plan
- *                           (shared/verify/plan.ts); runs nothing
- *   POST /api/verify/run    the same body, on local only: runs the plan
- *                           at once and answers the verdict and exit code
- *
- * A run on a shared environment (any but local) is the held write
- * `verify_run` (held-actions.ts): the person's Allow shows the plan, each
- * module with its mark, and what can't run and why. Nothing runs until
- * Allow; Decline runs nothing. The args it stores name the modules, so
- * the run is the plan that was allowed.
- *
- * An agent plans and runs in its own project only.
- *
- * Issue 209, what the Verify page reads (GET):
- *   /api/verify/overview?project=       the answer on each environment
- *   /api/verify/runs/:id?project=       one run's record
- *   /api/verify/runs/:id/report?project=&module=
- *                                       a module's kept output, as text
- */
 import type * as http from "http";
 import {
   moduleChanges,
@@ -72,28 +50,19 @@ import {
 export interface VerifyServerDeps {
   stateDir: () => string;
   projectExists: (project: string) => boolean;
-  /** The project a person's ask is about when it names none. */
   focusedProject: () => string | null;
-  /** The project's repos, each with its manifest. */
   repos: (project: string) => {
     repo: string;
     repoPath: string;
     manifest: ManifestLike;
   }[];
-  /** The org's environments (unchecked when absent). */
   environments?: () => readonly string[];
   git?: GitProbe;
   runCmd?: RunDeps["runCmd"];
   probe?: RunDeps["probe"];
-  /** Issue 441: the org config's `verify:` block (read per request). */
   verifyConfig?: () => unknown;
 }
 
-/**
- * Issue 441: the environments whose results are imported. A bad block, or a
- * name the org already uses, touches only them: the error is returned, never
- * thrown, so the org's own environments still answer and plan.
- */
 function importedEnvs(d: VerifyServerDeps): { envs: string[]; error?: string } {
   let listed: string[];
   try {
@@ -117,14 +86,12 @@ function importedEnvs(d: VerifyServerDeps): { envs: string[]; error?: string } {
     : { envs };
 }
 
-/** The runs the overview reads (its activity and answers). */
 const RECENT_RUNS = 50;
 
 export interface VerifyRunArgs {
   project: string;
   env: string;
   scope: VerifyScope;
-  /** The module ids the person allowed. */
   modules: string[];
 }
 
@@ -137,7 +104,6 @@ type PlanOf =
 
 type ProjectOf = { ok: true; project: string } | { ok: false; error: string };
 
-/** The project an ask is about: the agent's own, the one named, or the focused one. */
 export function projectOf(
   d: VerifyServerDeps,
   raw: unknown,
@@ -162,7 +128,6 @@ type ModulesOf =
   | { ok: true; modules: VerifyModule[]; layers: Record<string, string[]> }
   | { ok: false; error: string };
 
-/** Every module the project's repos declare, and their layers. */
 export function modulesOf(d: VerifyServerDeps, project: string): ModulesOf {
   const envs = d.environments?.();
   const modules: VerifyModule[] = [];
@@ -184,12 +149,10 @@ export function modulesOf(d: VerifyServerDeps, project: string): ModulesOf {
   return { ok: true, modules, layers };
 }
 
-/** The plan for an ask ({ project?, env?, scope?, modules? }). */
 export function verifyPlanOf(
   d: VerifyServerDeps,
   raw: Record<string, unknown>,
   who: Who = {},
-  /** Issue 214: Den's own schedule loop; never from a request's body. */
   opts: { trigger?: "schedule" } = {},
 ): PlanOf {
   const no = (error: string): PlanOf => ({ ok: false, error });
@@ -199,7 +162,6 @@ export function verifyPlanOf(
   const env = raw.env === undefined ? "local" : raw.env;
   if (typeof env !== "string" || !NAME_RE.test(env))
     return no("env is an environment's name, like local or staging");
-  // Issue 441: Den runs nothing on an imported environment.
   const imported = importedEnvs(d).envs;
   if (imported.includes(env))
     return no(
@@ -244,7 +206,6 @@ export function verifyPlanOf(
   }
 }
 
-/** A can't-run line, in English and as its key. */
 function cantLine(c: CantRunModule, env: string): [string, DetailKey] {
   const envs = c.environments === "all" ? "all" : c.environments.join(", ");
   switch (c.reason) {
@@ -286,10 +247,6 @@ const SCOPE_LINES: Record<string, string> = {
   chosen: "Scope: the checks chosen by name.",
 };
 
-/**
- * The held write's check: a run on a shared environment, with the plan
- * in the Review. Local runs at once (POST /api/verify/run), never held.
- */
 export function checkVerifyRun(
   d: VerifyServerDeps,
   raw: Record<string, unknown>,
@@ -331,8 +288,6 @@ export function checkVerifyRun(
   const list = p.modules.map((m) => m.name).join(", ");
   return {
     ok: true,
-    // Always the person's own Allow: a shared environment is critical
-    // (CRITICAL_HELD_ACTIONS in held-actions.ts).
     personOnly: true,
     summary: `run checks on ${p.env} in project ${p.project}: ${list}`,
     params: { env: p.env, project: p.project, list },
@@ -347,12 +302,6 @@ export function checkVerifyRun(
   };
 }
 
-/** Runs the plan for these args (the held write's run, and local's). */
-/**
- * Runs the plan for an ask. `asked`: a held run's request (the agent that
- * asked, the session that allowed it); without it, whoever called started
- * it (an agent, or a person). The run's record keeps both (issue 209).
- */
 export async function runVerify(
   d: VerifyServerDeps,
   raw: Record<string, unknown>,
@@ -383,7 +332,6 @@ export async function runVerify(
 const RUN_PATH =
   /^\/api\/verify\/runs\/([A-Za-z0-9][A-Za-z0-9._-]{0,79})(\/report)?$/;
 
-/** Issue 209: the page's reads (GET); false when `pathname` is none of them. */
 function handleVerifyReads(
   req: http.IncomingMessage,
   res: http.ServerResponse,
@@ -416,10 +364,7 @@ function handleVerifyReads(
     }
     const { envs: imported, error: importError } = importedEnvs(deps);
     const org = deps.environments?.() ?? ["local"];
-    // Issue 441: the imported environments after the org's own.
     const envs = [...org, ...imported];
-    // The newest 50 runs, and each imported environment's newest import
-    // however old (many local runs must not hide it), read newest first.
     const { runs } = recentRuns(stateDir, p.project, RECENT_RUNS, imported);
     sendJson(res, {
       ok: true,
@@ -479,16 +424,6 @@ export async function bodyOf(
   }
 }
 
-/**
- * Issue 1182: a person's import or remove of an outside runner's run.
- *
- *   POST /api/verify/import  { project, env, text }: the verdict file's text,
- *                            checked as `verify import` checks it, kept as a
- *                            run on the imported environment
- *   POST /api/verify/remove  { project, run }: an imported run, gone
- *
- * An agent is refused (request-guard's AGENT_PERSON_WRITES too). Audited.
- */
 async function verifyPersonWrite(
   req: http.IncomingMessage,
   res: http.ServerResponse,
@@ -509,8 +444,6 @@ async function verifyPersonWrite(
     sendJson(res, { ok: false, error }, status);
     return true as const;
   };
-  // An agent's token, or a person's session carrying an agent's claim, as
-  // every person-only handler checks (not request-guard alone).
   if (agentPrincipalOf(req) || auditActorOf(req))
     return refuse(
       403,
@@ -522,7 +455,6 @@ async function verifyPersonWrite(
   } catch (e) {
     return refuse(400, (e as Error).message);
   }
-  // The text travels JSON-escaped: room for that, and the other fields.
   const cap =
     verb === "verify-import" ? settings.maxBytes * 2 + 64 * 1024 : 32 * 1024;
   const raw = await readBodyCapped(req, cap);
@@ -583,7 +515,6 @@ async function verifyPersonWrite(
   return true;
 }
 
-/** The routes above; false when `pathname` is none of them. */
 export async function handleVerifyRoutes(
   req: http.IncomingMessage,
   res: http.ServerResponse,

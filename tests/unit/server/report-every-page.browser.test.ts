@@ -1,13 +1,3 @@
-/**
- * FB (den#81), Done when line 1: every page shows a Report button with no
- * menu opened: in the rail on a wide screen, in the top bar on a phone.
- * The page list is read from the server's own routes (index.ts), so a new
- * page that isn't swept here fails. The config-invalid page too: a report
- * matters most when Den can't start right.
- *
- * The demo distribution (helpers/agents-page-server.ts) and the 422 frame
- * server (helpers/error-frame-server.ts). Invented names.
- */
 import { afterAll, beforeAll, describe, expect, it, jest } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -27,7 +17,6 @@ import { launchBrowser } from "../helpers/browser.js";
 
 jest.setTimeout(60_000);
 
-/** Every page the server serves, swept below. */
 const PAGES = [
   "/",
   "/settings",
@@ -43,7 +32,6 @@ const PAGES = [
   "/logs",
   "/local-dev",
 ];
-/** Served pages that aren't Den's own: the test runner's HTML report. */
 const NOT_DEN = ["/report"];
 
 let browser: Browser | null = null;
@@ -75,11 +63,6 @@ afterAll(async () => {
 
 const skip = () => !browser;
 
-/**
- * The Report buttons a person can see now, with nothing opened: the
- * rail's (data-act="report") and the top bar's and footers'
- * ([data-den-report]).
- */
 function visibleReports(p: Page): Promise<string[]> {
   return p.evaluate(() =>
     [
@@ -95,7 +78,6 @@ function visibleReports(p: Page): Promise<string[]> {
         const cs = getComputedStyle(b);
         if (cs.visibility === "hidden" || Number(cs.opacity) === 0)
           return false;
-        // Not inside a menu or pop-up that is closed or would need opening.
         return !b.closest(
           '[hidden], [role="menu"], dialog:not([open]), .den-drawer',
         );

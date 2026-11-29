@@ -1,11 +1,3 @@
-/**
- * Raster marks and the theme favicon (0.3.0-dev.22) on the theme routes:
- * /theme/<id>/<file> serves a PNG or WebP mark with its type, and only the
- * files the manifest names; /theme-favicon/<id>?mode= serves the theme's
- * tab icon for a mode (its `favicon`, else its mark's file, the dark
- * variant in dark mode, else Den's own icon); /api/themes gives the
- * versioned favicon URL per mode.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as http from "http";
@@ -25,7 +17,6 @@ import { png, webp } from "../../fixtures/images.js";
 
 const ENGINE = process.cwd();
 const DEN_DIR = path.join(ENGINE, "themes", "den");
-// Issue 644: Den's own tab icon is the kit's.
 const DEN_ICON = path.join(
   ENGINE,
   "packages",
@@ -49,7 +40,6 @@ const SVG =
 const SVG_DARK =
   '<svg xmlns="http://www.w3.org/2000/svg"><circle r="2"/></svg>';
 
-/** A copy of den as plugins/<id>/ with its mark (and files) replaced. */
 function plugin(
   id: string,
   mark: Record<string, string>,
@@ -201,7 +191,6 @@ describe("/theme-favicon/<id>", () => {
       type: "image/png",
       body: PNG_DARK,
     });
-    // No dark variant: the base file in both modes.
     expect((await fav("wbp", "dark")).type).toBe("image/webp");
   });
 
@@ -251,11 +240,9 @@ describe("/theme-favicon/<id>", () => {
             `^/theme-favicon/${id}\\?mode=${mode}&v=\\d+\\.\\d+\\.\\d+-[0-9a-f]{10}$`,
           ),
         );
-    // A dark variant is another file: another hash.
     expect(urls.vec.light.split("v=")[1]).not.toBe(
       urls.vec.dark.split("v=")[1],
     );
-    // Each URL serves what it names.
     expect((await get(urls.vec.dark)).body.toString()).toBe(SVG_DARK);
     expect((await get(urls.pix.light)).headers["content-type"]).toBe(
       "image/png",

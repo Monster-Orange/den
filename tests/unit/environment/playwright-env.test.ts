@@ -1,11 +1,3 @@
-/**
- * Unit tests for the sync Playwright-config env helpers
- * (src/shared/environment/playwright-env.ts).
- *
- * These helpers were previously untested; the journeys browser-session
- * module now consumes resolveAuthPath, pulling the file into coverage
- * scope, so its contract is pinned here.
- */
 
 import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
@@ -67,9 +59,6 @@ describe("resolveBrowserBaseUrl", () => {
     fs.mkdirSync(path.join(tmpDir, "config/environments"), {
       recursive: true,
     });
-    // resolveBrowserBaseUrl reads config/environments/<env>.json anchored at
-    // the den root (never cwd) — getDistRoot() validates DEN_ROOT
-    // points at a package.json named "den".
     fs.writeFileSync(path.join(tmpDir, "den.yml"), "product:\n  name: den\n");
     process.env.DEN_ROOT = tmpDir;
   });

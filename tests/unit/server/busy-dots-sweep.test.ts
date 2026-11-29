@@ -1,20 +1,3 @@
-/**
- * Issue 698: a Den button that sends a request and waits for the server
- * shows the kit's pulsing dots in place of its label until the answer
- * (den-ui issue 699). This sweep reads every Den page script (*.js and
- * *.html under public/) and fails on:
- *
- *   1. a busyAction call that hands the kit no button (so no dots), unless
- *      it is named in NO_BUTTON with the reason no button stays on screen;
- *   2. `dots: false` (the old hold, without dots);
- *   3. a page that writes its own in-progress words ("Saving…",
- *      "Checking…") over a button's label;
- *   4. a plain POST form with no watchForms (the kit's listener that holds
- *      its submitter).
- *
- * Writes that don't yet go through busyAction at all are BUSY-1's count
- * (busy-writes-ratchet.test.ts), which only shrinks.
- */
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -22,19 +5,11 @@ import { readSettingsSources } from "./helpers/settings-sources.js";
 
 const PUBLIC = path.join(process.cwd(), "src", "ui", "server", "public");
 
-/**
- * busyAction calls with no button, by "file action", each with why no
- * button stays on screen to hold. The pop-up still says what is happening.
- */
-// Issue 1054: the drag's save holds its row (holdRow) and Delete project
-// holds its last dialog's button; neither goes through busyAction now
-// (busy-button-sweep-1054.test.ts checks both). Restart alone stays.
 const NO_BUTTON: Record<string, string> = {
   "restart-den.js restart-den":
     "asked from a confirm dialog, the menu or the update pill; reconnect mode's pop-up opens at once",
 };
 
-/** The page scripts Den serves. */
 function pages(): Record<string, string> {
   const out: Record<string, string> = {};
   for (const f of fs.readdirSync(PUBLIC))
@@ -43,7 +18,6 @@ function pages(): Record<string, string> {
   return out;
 }
 
-/** The call's text from its opening paren to the matching close. */
 function callAt(src: string, open: number): string {
   let d = 0;
   for (let i = open; i < src.length; i++) {
@@ -54,7 +28,6 @@ function callAt(src: string, open: number): string {
   return src.slice(open);
 }
 
-/** Each busyAction("name", …) call: its action and whether it holds a button. */
 export function busyCalls(
   src: string,
 ): { action: string; line: number; button: boolean; dotsOff: boolean }[] {
@@ -66,7 +39,6 @@ export function busyCalls(
     out.push({
       action: m[1]!,
       line: src.slice(0, m.index!).split("\n").length,
-      // `button: x` or the shorthand `button,`; never `button: null`.
       button:
         /\bbutton\s*:\s*(?!null\b|undefined\b)[\w$]/.test(call) ||
         /[{,]\s*button\s*[,}]/.test(call),
@@ -76,7 +48,6 @@ export function busyCalls(
   return out;
 }
 
-/** en words that say "in progress" ("Saving…"), from every catalog. */
 function progressWords(all: Record<string, string>): Set<string> {
   const keys = new Set<string>();
   for (const src of Object.values(all))
@@ -87,7 +58,6 @@ function progressWords(all: Record<string, string>): Set<string> {
 
 const BUTTONISH = /^(b|btn|go|button|\w*Btn|\w*Button)$/;
 
-/** A page writing in-progress words over a button's label. */
 export function labelSwaps(src: string, progress: Set<string>): string[] {
   const out: string[] = [];
   const re =
@@ -98,7 +68,6 @@ export function labelSwaps(src: string, progress: Set<string>): string[] {
   return out;
 }
 
-/** A plain POST form in markup, with no watchForms on the page or shell. */
 export function postFormsUnwatched(src: string, shellWatches: boolean) {
   const forms = src.match(/<form\b[^>]*\bmethod\s*=\s*["']?post\b/gi) ?? [];
   return shellWatches || /\bwatchForms\s*\(/.test(src) ? [] : forms;
@@ -133,7 +102,6 @@ describe("issue 698: the sweep can fail (planted buttons)", () => {
     expect(labelSwaps(`go.textContent = t("busy.saveW");`, words)).toHaveLength(
       1,
     );
-    // A status line may say it; a button's own label may come back.
     expect(labelSwaps(`msg.textContent = t("busy.saveW");`, words)).toEqual([]);
     expect(labelSwaps(`btn.textContent = t("addr.check");`, words)).toEqual([]);
   });
@@ -162,7 +130,6 @@ describe("issue 698: every Den button that waits shows the kit's dots", () => {
       }
     }
     expect(bad).toEqual([]);
-    // An exemption whose call is gone (or now has its button) goes too.
     expect([...used].sort()).toEqual(Object.keys(NO_BUTTON).sort());
   });
 
@@ -203,8 +170,6 @@ describe("issue 698: the approval buttons hold the dots", () => {
   it("the Allow card's Allow and Deny (apDecide) hold the pressed button's dots", () => {
     const f = body(read("shell.js"), /function apDecide\(/, /\n {2}function /);
     expect(f).toMatch(/holdDots\(/);
-    // shell.js's $ helper isn't in apDecide's scope: a bare $( throws before
-    // the decision is sent, and the dialog never closes.
     expect(f).not.toMatch(/[^\w.$]\$\(/);
   });
 

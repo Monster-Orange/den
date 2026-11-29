@@ -1,29 +1,4 @@
-/**
- * One repo's health from its services' checks: the single rule the header
- * row, its "+N" chip, the graph's repo cards and `<cli> status` all use, so
- * they never disagree (0.3.0-dev.10).
- *
- * A signal is one service's check: `ok` true (up), false (down or failing)
- * or null (not checked: no probe, not probed yet, or nothing to say). Only
- * checked signals count, so a repo of 26 remote services with one probe is
- * judged by that one probe.
- *
- *   down      the entry service (the repo's own health URL) is down
- *   degraded  another checked service is down
- *   ok        at least one signal is checked and none fails
- *   unknown   nothing about the repo is checked (neutral, never green), or
- *             a check hasn't answered yet (`awaiting`, 0.3.0-dev.17): until
- *             every check has answered (a pending one has), one answered
- *             down service never paints the repo down or degraded
- *
- * The entry service is the one marked `isEntrypoint` (the manifest's
- * `entrypoint`), else the service named like the repo, else the only one.
- *
- * Plain ES module with no imports: the browser loads it as /health-rollup.js,
- * and the server and CLI import it from TypeScript.
- */
 
-/** Sort rank: problems first, then healthy, then unknown (nothing checked). */
 export const STATE_RANK = { down: 0, degraded: 1, ok: 2, unknown: 3 };
 
 /**
@@ -53,15 +28,10 @@ export function entrySignal(repo, signals) {
  * @returns {RepoRollup}
  */
 export function rollupRepo(repo, signals) {
-  // A check that hasn't answered yet (`awaiting`) holds the whole repo at
-  // unknown: with only some answers in, the one that did can't be judged
-  // (a lone down sidecar would even read as the entry service).
   const awaiting = signals.filter((s) => s.awaiting).length;
   const answered = signals.filter((s) => !s.awaiting);
   const entry = entrySignal(repo, answered);
   const checked = answered.filter((s) => s.ok === true || s.ok === false);
-  // A redirect (ok null, `redirect`) answered: not down, not up, and not
-  // "not checked" either; counted on its own.
   const redirected = answered.filter(
     (s) => s.redirect && s.ok !== true && s.ok !== false,
   ).length;

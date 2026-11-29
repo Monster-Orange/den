@@ -1,9 +1,3 @@
-/**
- * Issue 367: the contact push services are given (VAPID's subject). The
- * install's https address (web.url) when it has one; else a mailto
- * fallback some services refuse, so doctor says push may not reach phones
- * and what to set. Invented addresses only.
- */
 import { describe, expect, it } from "@jest/globals";
 import { pushContactLines } from "../../../src/ui/cli/doctor-command.js";
 import {
@@ -21,7 +15,6 @@ describe("issue 367: the contact push services are given", () => {
       null,
       undefined,
       "http://den.example.com",
-      // This machine's own name: no push service can reach it.
       "https://localhost:8443",
       "https://127.0.0.1",
     ])

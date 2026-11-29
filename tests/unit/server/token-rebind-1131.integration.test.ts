@@ -1,18 +1,3 @@
-/**
- * Issue 1131: an agent's own calls must still be placed after its process
- * tree changes, and a call from outside its tree must still be refused.
- *
- *   - Restarted by Den (stop, then resume): the session is new, so is its
- *     token, bound to the new session. Its first call is placed; the token
- *     from before is no longer good; a process outside the tree is still
- *     refused.
- *   - A session that goes on in a new tree under the same agent (a fresh
- *     helper and its child, as after a conversation continues from a
- *     summary): placed. An orphan with the same token: refused.
- *
- * The real server, the demo distribution, the scripted PTY, whose session
- * root is this test process (fake-pty.ts). Invented names only.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { spawn, spawnSync } from "child_process";
 import * as path from "path";
@@ -47,11 +32,9 @@ async function post(p: string, body?: unknown): Promise<number> {
   return r.status;
 }
 
-/** The call, as the agent's MCP server makes it: its own attention. */
 const CALL = (tok: string) =>
   `fetch(${JSON.stringify(s.base + "/api/agents/self/attention")},{method:"POST",headers:{authorization:"Bearer "+${JSON.stringify(tok)},"content-type":"application/json"},body:JSON.stringify({event:"finished"})}).then(async r=>{const b=await r.json().catch(()=>({}));return r.status+" "+(b.code||"")})`;
 
-/** From this process, the session's root. */
 async function fromRoot(tok: string): Promise<number> {
   const r = await fetch(`${s.base}/api/agents/self/attention`, {
     method: "POST",
@@ -64,10 +47,6 @@ async function fromRoot(tok: string): Promise<number> {
   return r.status;
 }
 
-/**
- * A new tree under the session: a fresh helper that starts its own child,
- * and the child calls while the helper still runs.
- */
 function fromNewTree(tok: string): string {
   const child = `${CALL(tok)}.then(x=>console.log(x))`;
   const helper = `const c=require("child_process").spawnSync(process.execPath,["-e",${JSON.stringify(child)}],{encoding:"utf8"});process.stdout.write(c.stdout)`;
@@ -78,7 +57,6 @@ function fromNewTree(tok: string): string {
   return r.stdout.trim();
 }
 
-/** A process outside this tree: orphaned, then it calls. */
 async function fromOrphan(tok: string): Promise<string> {
   const out = path.join(s.tmp, `orphan-${Date.now()}.txt`);
   const write = writeAnswerJs(out, `x`);
@@ -103,8 +81,6 @@ describe("issue 1131: an agent's calls after its process tree changes", () => {
     expect(first).toBeTruthy();
     expect(await fromRoot(first)).toBe(200);
 
-    // Stop waits for the session to end (202 while it still runs); the
-    // scripted session ends when told.
     const stopping = post("/api/workspaces/north/agents/planner/stop");
     await settle();
     s.made.at(-1)!.exit(143);
@@ -114,7 +90,6 @@ describe("issue 1131: an agent's calls after its process tree changes", () => {
     second = actorTokenOf(s.made.at(-1)!.opts.env) ?? "";
     expect(second).toBeTruthy();
     expect(second).not.toBe(first);
-    // Its first call after the restart.
     expect(await fromRoot(second)).toBe(200);
   }, 60_000);
 

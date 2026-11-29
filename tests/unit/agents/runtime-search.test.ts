@@ -1,14 +1,3 @@
-/**
- * AG-0.1: a runtime's CLI is found the way the person's terminal would
- * find it, not only on the server's own PATH (a launchd service's leaves
- * out ~/.local/bin, where Claude Code's native installer puts `claude`).
- *
- * Fake bins in temp dirs (`#!/bin/sh` scripts) and a fake login shell
- * only: no test runs this machine's login shell or the real `claude`.
- * tests/setup.ts turns the login shell and the install directories off
- * for every other suite; the cases here that need them turn them back on
- * for themselves.
- */
 import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -62,7 +51,6 @@ function write(file: string, content: string, mode = 0o755): string {
   return file;
 }
 
-/** A fake `claude` in `dir` that answers --version and records any other run. */
 function claudeIn(
   dir: string,
   version = "9.9.9",
@@ -74,10 +62,6 @@ function claudeIn(
   };
 }
 
-/**
- * A fake login shell: prints startup noise (as a profile might), puts
- * `loginDir` first on PATH, then runs the command it is given (`-lc cmd`).
- */
 function fakeShell(root: string, loginDir: string, before = ""): string {
   return write(
     path.join(root, "fake-shell"),
@@ -112,17 +96,14 @@ describe("AG-0.1: install directories", () => {
     });
     expect(det.searched?.slice(0, 3)).toEqual(["/usr/bin", "/bin", local]);
 
-    // The agent's env: its PATH keeps the caller's, then the directory.
     const agentEnv = agentSessionEnv(env, {}, {}, "planner");
     expect(agentEnv.PATH!.split(":").slice(0, 3)).toEqual([
       "/usr/bin",
       "/bin",
       local,
     ]);
-    // A plain session gets the same PATH.
     expect(plainSessionEnv(env).PATH).toBe(agentEnv.PATH);
 
-    // `agents start` end to end: the session runs that claude, with it on PATH.
     const r = await rig();
     r.deps.env = { ...env, SOME_TOKEN: "secret-value-123" };
     expect(
@@ -165,7 +146,6 @@ describe("AG-0.1: the login shell's PATH", () => {
       path: bin,
       source: "login-shell",
     });
-    // Sessions get it too, before the caller's own.
     expect(agentSessionEnv(env, {}, {}, "planner").PATH).toBe(
       [loginDir, "/usr/bin:/bin"].join(":"),
     );
@@ -179,7 +159,6 @@ describe("AG-0.1: the login shell's PATH", () => {
     claudeIn(loginDir);
     const pathDir = path.join(root, "path-bin");
     const { bin } = claudeIn(pathDir);
-    // A shell whose startup never finishes.
     const shell = fakeShell(root, loginDir, "exec sleep 30");
     const env = { SHELL: shell, PATH: `${pathDir}:/usr/bin:/bin` };
 
@@ -221,7 +200,6 @@ describe("AG-0.1: agents.runtimes.<id>.bin (user.yml)", () => {
     const read = () => yaml.parse(fs.readFileSync(userYml, "utf-8"));
     const setting = configuredRuntimeBin("den-claude", read);
     expect(setting).toBe(chosen.bin);
-    // Issue 456: the copy the search finds is listed, never run.
     expect(rt().detect(env, { bin: setting })).toEqual({
       available: true,
       path: chosen.bin,
@@ -230,7 +208,6 @@ describe("AG-0.1: agents.runtimes.<id>.bin (user.yml)", () => {
       searched: [],
     });
     expect(fs.existsSync(onPath.ran)).toBe(false);
-    // Another runtime's block is not this one's.
     expect(configuredRuntimeBin("generic", read)).toBeUndefined();
   });
 
@@ -264,7 +241,6 @@ describe("AG-0.1: agents.runtimes.<id>.bin (user.yml)", () => {
       expect(det.why).toMatch(why);
       expect(det.path).toBeUndefined();
     }
-    // A block that is no mapping says so.
     const read = () => ({
       agents: { runtimes: { "den-claude": "/x/claude" } },
     });
@@ -280,13 +256,10 @@ describe("AG-0.2: the version", () => {
   it("runs the CLI's version command once and keeps the answer", async () => {
     const { bin, ran } = claudeIn(path.join(tmp(), "bin"), "2.3.4");
     const counter = path.join(path.dirname(bin), "count");
-    // Count each --version run.
     write(
       bin,
       `#!/bin/sh\necho x >> "${counter}"\n[ "$1" = "--version" ] && { echo "2.3.4 (Claude Code)"; exit 0; }\nexit 1\n`,
     );
-    // Written a minute ago: a CLI written just now is asked again (issue
-    // 1598, statSettled).
     const old = new Date(Date.now() - 60_000);
     fs.utimesSync(bin, old, old);
     expect(await runtimeVersion(bin, ["--version"], {})).toBe("2.3.4");

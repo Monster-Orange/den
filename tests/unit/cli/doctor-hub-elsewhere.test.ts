@@ -1,9 +1,3 @@
-/**
- * Issue 646 (clause 3, point 5): doctor fails a project link whose Hub isn't
- * the connected one (another Hub, or another company on it), naming where
- * it points and where to link it again. Connected or not: the link is
- * wrong either way. Pure: hubProjectLines over invented projects.
- */
 import { describe, expect, it } from "@jest/globals";
 import { hubProjectLines } from "../../../src/ui/cli/doctor-command.js";
 
@@ -27,7 +21,6 @@ describe("issue 646: doctor and a link to another Hub", () => {
     expect(c?.detail).toContain("acme");
     expect(c?.detail).toContain("Settings › Hub");
     expect(r.lines.join("\n")).toMatch(/hub project {2}✗ {2}north:/);
-    // One row for it: never also "not linked".
     expect(r.checks.filter((x) => x.id === "hub:project:north")).toHaveLength(
       1,
     );

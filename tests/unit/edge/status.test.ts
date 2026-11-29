@@ -1,8 +1,3 @@
-/**
- * Read-only status for stacks and the edge: what `stack ls/health` and
- * `edge status` print, as data (and what /api/stacks and /api/edge return).
- * Docker and the keychain are injected; nothing is run.
- */
 import { describe, expect, it } from "@jest/globals";
 import { stackStatuses } from "../../../src/shared/stacks/status.js";
 import {

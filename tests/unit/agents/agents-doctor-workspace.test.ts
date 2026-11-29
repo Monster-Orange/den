@@ -1,10 +1,3 @@
-/**
- * `<cli> agents doctor -w <ws>` with the CLI's own workspace lookup (no
- * injected `workspaceExists`): the workspaces config is loaded first, as
- * `agents start` and `agents resume` do. It used to answer "workspaces not
- * loaded" for any -w. The workspaces file is a stub; nothing else of the
- * machine is read (the rig's deps).
- */
 import { afterEach, describe, expect, it, jest } from "@jest/globals";
 
 jest.mock("../../../src/shared/environment-manager/workspaces.js", () => ({

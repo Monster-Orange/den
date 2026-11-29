@@ -1,6 +1,4 @@
 /* eslint-env browser */
-// Live check for #327: the permission wait names its prompt, and a stopped or removed agent leaves no wait.
-// Bed stub agents only; answering the prompt is a person's act and is not run.
 export const issue = 327;
 export const clauses = [
   'the bell row names the prompt: "<agent> needs your permission: Bash"',
@@ -30,7 +28,6 @@ export async function run(ctx) {
   r.what = (await a.waiting("permission"))[0]?.what ?? null;
   await ctx.goto(ctx.page, "/agents");
   r.bell = await ctx.bell(ctx.page);
-  // Bell rows exist only while the panel is open (bell.js): open it, read, close.
   await ctx.page.click("#den-bell").catch(() => {});
   await ctx.page
     .waitForSelector(".den-bell-row", { timeout: 3000 })
@@ -64,7 +61,6 @@ export async function run(ctx) {
   await ctx.goto(ctx.page, "/agents");
   await ctx.shot(`after-stop-${tag}`);
 
-  // remove: an agent whose session ended still holds a question; forgetting it clears that wait
   const b = ctx.agent(`gauto327${ctx.browser[0]}`);
   b.start("tester");
   await b.running(20000);

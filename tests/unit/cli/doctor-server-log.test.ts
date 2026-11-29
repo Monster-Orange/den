@@ -1,7 +1,3 @@
-/**
- * Issue 707: doctor says where the server's warning lines are kept while
- * Den runs as a service, how large the file may grow, and the Setting.
- */
 import { describe, expect, it } from "@jest/globals";
 import { serverLogLines } from "../../../src/ui/cli/doctor-server-log.js";
 

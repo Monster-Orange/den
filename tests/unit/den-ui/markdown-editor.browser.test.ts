@@ -1,21 +1,3 @@
-/**
- * den-ui 0.7.5: the kit's Markdown editor in a browser, with no product
- * around it: a bare page loads tokens.css, markdown-editor.css and
- * markdown-editor.js, which loads CodeMirror from an import map (the
- * packages in node_modules, as a consumer's bundler would split them).
- *
- *   - typing goes in as Markdown, byte for byte, and the preview is drawn
- *     in place: markers hidden on lines being read, shown on the line
- *     being edited, no preview pane, no HTML;
- *   - Enter continues a list; the toolbar and ⌘B format the selection;
- *   - IME: an Enter while composing, and Safari's confirming Enter just
- *     after compositionend, never send; a later Enter does;
- *   - until CodeMirror arrives a plain textarea takes the typing, and the
- *     editor goes on from its text, caret and selection; its toolbar works;
- *   - setValue from outside never calls onChange; destroy takes it away;
- *   - touch sizes: 44px buttons and 16px text on a narrow screen;
- *   - ja words, and a strict CSP with a nonce: no violation.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -46,7 +28,6 @@ afterAll(async () => {
 
 const skip = () => !browser;
 
-/** Each package CodeMirror needs, at its ES module entry in node_modules. */
 function importMap(): Record<string, string> {
   const map: Record<string, string> = {};
   const scopes = ["@codemirror", "@lezer", "@marijn"];
@@ -111,7 +92,6 @@ interface Opened {
   bad: string[];
 }
 
-/** A page; `hold` keeps CodeMirror's view module back until release(). */
 async function open(
   o: {
     lang?: string;
@@ -227,22 +207,17 @@ describe("den-ui Markdown editor in a browser", () => {
     const typed = "Hello **world** and `code`";
     expect(await value(p)).toBe(typed);
     expect((await seen(p)).changes.at(-1)).toBe(typed);
-    // The line being edited shows its markers, muted.
     expect(await p.locator("#host .md-marker").allTextContents()).toEqual([
       "**",
       "**",
       "`",
       "`",
     ]);
-    // Read (focus elsewhere): the markers hide; the words are formatted.
     await p.locator("#away").click();
-    // CodeMirror reports a focus change on its own timer (10 ms): wait for
-    // the redraw it brings, not for a time.
     await p.waitForFunction(() => !document.querySelector("#host .md-marker"));
     expect(await content(p).innerText()).toBe("Hello world and code");
     expect(await p.locator("#host .md-strong").innerText()).toBe("world");
     expect(await p.locator("#host .md-code").innerText()).toBe("code");
-    // One text, no preview pane and no HTML made from it.
     expect(await p.locator("#host strong, #host b, #host code").count()).toBe(
       0,
     );
@@ -287,7 +262,6 @@ describe("den-ui Markdown editor in a browser", () => {
     await ready(p);
     expect(await p.locator("#host [role=toolbar]").count()).toBe(0);
     await content(p).click();
-    // When the composition ended, as the editor sees it.
     await p.evaluate(() =>
       window.addEventListener(
         "compositionend",
@@ -301,7 +275,6 @@ describe("den-ui Markdown editor in a browser", () => {
       selectionStart: 3,
       selectionEnd: 3,
     });
-    // An Enter the IME owns (keyCode 229) while the composition is open.
     await cdp.send("Input.dispatchKeyEvent", {
       type: "rawKeyDown",
       key: "Enter",
@@ -314,14 +287,10 @@ describe("den-ui Markdown editor in a browser", () => {
       code: "Enter",
       windowsVirtualKeyCode: 229,
     });
-    // Confirm the conversion, then Safari's order: a plain Enter just
-    // after compositionend.
     await cdp.send("Input.insertText", { text: "漢字" });
     await p.keyboard.press("Enter");
     expect((await seen(p)).submits).toBe(0);
     expect(await value(p)).toBe("漢字");
-    // Past the editor's grace after compositionend (its own constant): an
-    // Enter from here on is the person's, not the IME's.
     const grace = (await p.evaluate(
       'import("/markdown-editor.js").then((m) => m.COMPOSITION_GRACE_MS)',
     )) as number;
@@ -366,7 +335,6 @@ describe("den-ui Markdown editor in a browser", () => {
     const standIn = p.locator("#host textarea.md-fallback");
     await standIn.click();
     await p.keyboard.type("Old words.");
-    // The stand-in follows the same Enter rule: an IME's Enter never sends.
     await standIn.dispatchEvent("keydown", { key: "Enter", keyCode: 229 });
     expect((await seen(p)).submits).toBe(0);
     await p.keyboard.press("ControlOrMeta+a");
@@ -524,7 +492,6 @@ describe("den-ui Markdown editor in a browser", () => {
         .getByRole("button", { name: /^太字/ })
         .getAttribute("aria-label"),
     ).toMatch(/^太字（(⌘|Ctrl\+)B）$/);
-    // CodeMirror's own styles are in (its nonce'd <style>).
     expect(
       await p
         .locator("#host .cm-editor")

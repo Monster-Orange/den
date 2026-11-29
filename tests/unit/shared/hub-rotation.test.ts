@@ -1,10 +1,3 @@
-/**
- * #71: Hub rotates an install's token (its Postgres cutover carries old
- * tokens as "legacy"). Den asks for a new one (whoami ?rotate=true) only
- * when Den keeps the token itself, writes it in place, and confirms it with
- * a second whoami. A token Den doesn't keep stays, and Settings and doctor
- * say to reconnect. A fake Hub on localhost, a temp token file.
- */
 import {
   afterAll,
   afterEach,
@@ -30,7 +23,6 @@ import {
 import { hubTokenRotation } from "../../../src/ui/server/hub-connect.js";
 import { hubLines } from "../../../src/ui/cli/doctor-command.js";
 
-// 0.4.47: each test starts with nothing kept from the last one.
 beforeEach(() => {
   resetHubTokenCache();
 });
@@ -42,10 +34,6 @@ const NEW = "hubt_TESTONLYrotated222";
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "den-hubrot-"));
 afterAll(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
-/**
- * A Hub that carries OLD as a legacy token. whoami ?rotate=true as OLD
- * offers NEW (pending); NEW's first use makes it current and ends OLD.
- */
 interface FakeHub {
   url: string;
   seen: { path: string; auth: string }[];
@@ -103,7 +91,6 @@ const hub = async (o?: { refuseNew?: boolean }) => {
   return h;
 };
 
-/** Den's own token file (Connect's), holding `tok`. */
 function denFile(tok: string): string {
   const dir = fs.mkdtempSync(path.join(tmp, "st-"));
   const f = path.join(dir, "hub", "token");
@@ -197,7 +184,6 @@ describe("#71 hubStatus with rotation (the server's /api/hub)", () => {
     expect("legacy" in st).toBe(false);
     expect(readFile(f)).toBe(NEW);
     expect((fs.statSync(f).mode & 0o777).toString(8)).toBe("600");
-    // The second whoami is the new token's first use, without rotate.
     expect(h.seen.map((x) => [x.path, x.auth])).toEqual([
       ["/connect/whoami?rotate=true", `Bearer ${OLD}`],
       ["/connect/whoami", `Bearer ${NEW}`],
@@ -205,12 +191,10 @@ describe("#71 hubStatus with rotation (the server's /api/hub)", () => {
     expect(rows).toEqual([
       { detail: "Den stored the new token Hub rotated to, and Hub took it" },
     ]);
-    // Next time: current, nothing to rotate, and the file is what's read.
     expect(await readHubToken(cfg)).toBe(NEW);
     const again = await hubStatus({ config: () => cfg, rotation: r });
     expect(again).toMatchObject({ connected: true });
     expect("rotated" in again || "legacy" in again).toBe(false);
-    // Never a token in what the status says, or the audit's words.
     expect(JSON.stringify([st, again, rows])).not.toMatch(/TESTONLY/);
   });
 
@@ -306,7 +290,6 @@ describe("#71 two processes (Hub replaces a pending token when asked again)", ()
   it("a 401 on the old token: Den reads the store again and uses the newer one before saying Reconnect", async () => {
     const f = denFile(OLD);
     const { r } = rotation(f);
-    // Another process rotated and wrote T2 after this read the file.
     let reads = 0;
     const st = await hubStatus({
       config: () => cfgFor("http://localhost:9", f),
@@ -331,7 +314,6 @@ describe("#71 two processes (Hub replaces a pending token when asked again)", ()
         if (t === OLD && o?.rotate)
           return { token: "legacy", rotatedToken: NEW };
         if (t === NEW) {
-          // Meanwhile the other process stored T2, and Hub took it.
           fs.writeFileSync(f, `${T2}\n`, { mode: 0o600 });
           throw rejected();
         }

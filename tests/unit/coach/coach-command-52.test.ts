@@ -1,8 +1,3 @@
-/**
- * Issue 52: `<cli> coach run|show`, the Coach's read-only run by hand.
- * Off by default; on, it saves the report under the state dir and prints
- * it in short lines.
- */
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";

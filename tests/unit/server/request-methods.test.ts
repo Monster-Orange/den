@@ -1,9 +1,3 @@
-/**
- * Only GET and HEAD are reads. Any other method (OPTIONS, PROPFIND, PURGE,
- * a made-up one) on any route is checked as a change: Origin and CSRF, a
- * credential where one is needed. A method a route doesn't list never
- * falls back to the read class.
- */
 import { describe, expect, it } from "@jest/globals";
 import type * as http from "http";
 import {
@@ -29,7 +23,6 @@ const req = (method: string, url: string, headers: Record<string, string>) =>
     socket: { remoteAddress: "127.0.0.1" },
   }) as unknown as http.IncomingMessage;
 
-/** A concrete path for a route pattern (":id" and "*" filled in). */
 const concrete = (p: string) =>
   p.replace(/:[A-Za-z]+/g, "x").replace(/\*$/, "x");
 

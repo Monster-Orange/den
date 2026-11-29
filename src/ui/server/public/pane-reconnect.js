@@ -1,32 +1,4 @@
-/**
- * 0.4.46: a terminal pane whose socket closed reconnects on its own.
- *
- * The agents keep running in the sessions host when the web server
- * restarts, the laptop sleeps, the network changes, or a tablet's browser
- * drops the socket of a tab in the background. So a pane never waits for
- * a click unless it must:
- *
- *   - a close after the socket had opened: try again after `baseMs`;
- *   - a try that fails (it never opened, and was no refusal): one failure;
- *     the next try waits twice as long, up to `maxMs`;
- *   - `maxFailures` failures within `windowMs`: stop ("tripped"). The pane
- *     says how many tries, with a Reconnect button and the last reason;
- *   - a refusal (sign in, an upgrade the server refused, an ended
- *     session): stop at once, with the button;
- *   - a close while the page is hidden: quiet, counted apart, never
- *     toward the cap. It reconnects when the page is shown again;
- *   - the page shown again, restored from the back-forward cache, or the
- *     browser back online: one try at once, even after the cap tripped;
- *   - a socket that opens clears the count.
- *
- * A try that succeeds within `quietMs` shows nothing ("Reconnecting…"
- * only after it), so a return to the tab never flashes.
- *
- * No DOM here: the page wires `connect` and `paint`; the clock and the
- * timers are passed in so the rules are tested without a browser.
- */
 
-/** The defaults: user.yml panes.* (GET /api/settings panes_reconnect). */
 export const PANE_RECONNECT_DEFAULTS = Object.freeze({
   seconds: 1,
   max_seconds: 30,
@@ -35,7 +7,6 @@ export const PANE_RECONNECT_DEFAULTS = Object.freeze({
   connect_timeout_seconds: 10,
 });
 
-/** The settings from GET /api/settings, the defaults for what's missing. */
 export function reconnectOptions(s) {
   const d = PANE_RECONNECT_DEFAULTS;
   const n = (v, dv, min) =>
@@ -51,12 +22,6 @@ export function reconnectOptions(s) {
   };
 }
 
-/**
- * One pane's reconnects. `connect()` opens a new socket; the page calls
- * `opened()`, `closed({opened, refused, why})` from its socket, and
- * `nudge()` on visible, pageshow and online. `paint(state)` gets
- * {kind: "live"|"quiet"|"retrying"|"tripped"|"refused", tries, why}.
- */
 export function paneReconnect({
   connect,
   paint = () => {},
@@ -97,7 +62,6 @@ export function paneReconnect({
   const tryNow = () => {
     cancel();
     if (s.stopped) return;
-    // Quiet first: "Reconnecting…" only if the try takes longer.
     if (s.kind !== "retrying") s.kind = "quiet";
     s.quietTimer = setTimer(() => {
       s.quietTimer = null;
@@ -135,7 +99,6 @@ export function paneReconnect({
       s.why = why || s.why;
       if (refused) return show("refused");
       if (hidden()) {
-        // A tablet drops a background tab's socket: normal, no message.
         s.hiddenCloses++;
         s.kind = "quiet";
         return;
@@ -149,12 +112,10 @@ export function paneReconnect({
       if (recent() >= maxFailures) return show("tripped");
       later(Math.min(maxMs, baseMs * 2 ** s.streak));
     },
-    /** Visible again, back from the cache, or online: one try at once. */
     nudge() {
       if (s.stopped || s.kind === "live" || s.kind === "refused") return;
       tryNow();
     },
-    /** The person's Reconnect: a fresh start. */
     retry() {
       s.failures = [];
       s.streak = 0;

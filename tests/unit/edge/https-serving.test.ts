@@ -1,11 +1,3 @@
-/**
- * MCP-2.5: `edge_status.certIssued` read `false` while HTTPS worked: under
- * `tls: files` the distribution supplies the cert, so Den never minted one.
- * It is renamed `certIssuedByDen` (the old name kept for one release, with
- * a deprecation note), and `https` says the TLS strategy, who supplies the
- * cert and whether HTTPS is actually serving (a TLS handshake on the
- * edge's https port). /api/edge serves the probed status.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { execFileSync } from "child_process";
 import * as fs from "fs";
@@ -173,11 +165,9 @@ describe("tlsHandshake (real sockets)", () => {
       },
       (s) => s.end(),
     );
-    // Speaks plain text, not TLS: an http-only listener on the https port.
     tcpServer = net.createServer((s) =>
       s.end("HTTP/1.1 400 Bad Request\r\n\r\n"),
     );
-    // Every accepted socket is destroyed at the end, whatever state it is in.
     for (const srv of [tlsServer, tcpServer])
       srv.on("connection", (sock: net.Socket) => sockets.add(sock));
     await new Promise<void>((r) => tlsServer.listen(0, "127.0.0.1", r));

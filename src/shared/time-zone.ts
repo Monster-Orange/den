@@ -1,6 +1,5 @@
 import { readUserConfig, type UserConfig } from "./den-config.js";
 
-/** True when `v` is a zone this runtime can format in. */
 export function isTimeZone(v: unknown): v is string {
   if (typeof v !== "string" || !v || v.length > 64) return false;
   try {
@@ -11,7 +10,6 @@ export function isTimeZone(v: unknown): v is string {
   }
 }
 
-/** The stored value, normalised: unknown or missing is null (the browser's). */
 export function timeZonePref(stored: unknown): string | null {
   return isTimeZone(stored) ? stored : null;
 }

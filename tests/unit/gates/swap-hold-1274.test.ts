@@ -1,12 +1,3 @@
-/**
- * Issue 1274: at 21:21 on 11-22 the build machine showed 91% of its memory
- * free (the kernel's own level) while 9.3 of its 10 GB of swap was used,
- * and minutes later swap reached 40 of 40 GB. The free-memory floor alone
- * missed it. New runs here also wait while swap in use is over
- * swap_hold_gb (default 8; 0 turns it off), only while another run here is
- * going, and the waiter says so.
- * Invented names only.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -89,7 +80,6 @@ describe("new runs here wait while swap is high (issue 1274)", () => {
       swapUsedGb: 9.3,
     });
     expect(line).toMatch(/9\.3 GB of swap in use, over 8 GB/);
-    // The slot log keeps the reading that held it.
     const waits = fs
       .readFileSync(store.eventsFile, "utf-8")
       .trim()

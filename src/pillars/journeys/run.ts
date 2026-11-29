@@ -1,35 +1,3 @@
-/**
- * Journeys CLI entrypoint (plan: jrn-pilot-journeys packet).
- *
- *   npx tsx src/pillars/journeys/run.ts --env=<env> [--journey=<repo/name>]
- *
- * `--journey` accepts a repo-qualified "<repo>/<name>" (exact) or a bare
- * spec name; bare names duplicated across repos are refused loudly.
- *
- * The FIRST executable surface of the journeys pillar — every library
- * packet (runner, verifier, reporting, teardown) already landed, and this
- * module only orchestrates them:
- *
- * - `--env` is REQUIRED and exactly one environment per invocation
- *   (Approach §Explicit environment targeting; the make targets add the
- *   command-line-origin guard on top).
- * - Discovery is manifest-driven via discoverJourneySpecs() — specs live
- *   in registered repos (the app's own repo), never a den-local dir. Specs whose
- *   `environments` allowlist excludes the target env are skipped with a
- *   logged reason; zero runnable specs exits with the distinct loud code
- *   {@link EXIT_NO_SPECS} — never silent green.
- * - Per journey, the STRICT order is runJourney → verify → collect report
- *   → teardown (in finally, strictly AFTER the verification probes so they
- *   observe created state) → finalize report (teardown warnings folded
- *   in). Reporting is guaranteed in the same finally on every outcome.
- * - Sequential in v1; exit codes: 0 all passed / 1 infra error / 2 any
- *   journey failed / 3 no specs discovered.
- * - In-process transcript secret scan: the secrets captured for the run
- *   are compared FROM MEMORY against the persisted transcript artifacts —
- *   they never pass through argv or a child process. A hit fails the
- *   journey as infra_error (belt and suspenders over the runner's
- *   persist-path scrubber).
- */
 
 import * as fs from "fs";
 import * as path from "path";
@@ -69,15 +37,12 @@ import {
 import { verifyJourney, type Verdict } from "./verify/verdict.js";
 
 import { product } from "../../shared/product.js";
-// ── Exit codes ───────────────────────────────────────────────────────────────
 
 export const EXIT_ALL_PASSED = 0;
 export const EXIT_INFRA_ERROR = 1;
 export const EXIT_JOURNEY_FAILED = 2;
-/** Zero specs discovered/runnable — loud and distinct, never silent green. */
 export const EXIT_NO_SPECS = 3;
 
-// ── CLI args ─────────────────────────────────────────────────────────────────
 
 const KNOWN_ENVIRONMENTS: readonly Environment[] = [
   "local",
@@ -89,7 +54,6 @@ const KNOWN_ENVIRONMENTS: readonly Environment[] = [
   "production",
 ];
 
-/** Operator/usage mistake — maps to {@link EXIT_INFRA_ERROR}. */
 export class CliUsageError extends Error {
   constructor(message: string) {
     super(message);
@@ -102,11 +66,6 @@ export interface ParsedCliArgs {
   journey?: string;
 }
 
-/**
- * Parse `--env=<env> [--journey=<name>]`. `--env` is required and must
- * appear exactly once (one environment per invocation); unknown arguments
- * are rejected loudly rather than ignored.
- */
 export function parseCliArgs(argv: readonly string[]): ParsedCliArgs {
   const envValues: string[] = [];
   let journey: string | undefined;
@@ -151,13 +110,7 @@ export function parseCliArgs(argv: readonly string[]): ParsedCliArgs {
   return parsed;
 }
 
-// ── Secret scan ──────────────────────────────────────────────────────────────
 
-/**
- * In-process scan: does `contents` contain any live secret value? Values
- * are compared from memory — never serialized to argv, a temp file, or a
- * child process. Empty values are ignored (they would match everything).
- */
 export function transcriptContainsSecret(
   contents: string,
   secrets: readonly string[],
@@ -167,26 +120,14 @@ export function transcriptContainsSecret(
   );
 }
 
-// ── Injectable dependencies ──────────────────────────────────────────────────
 
 export interface EntrypointDeps {
   discoverSpecs: () => DiscoveredJourneySpec[];
   loadEnvironment: (env: Environment) => Promise<RunnerEnvConfigLike>;
-  /**
-   * The persona-secret source (Cursor key only). The entrypoint passes a
-   * caching wrapper of this into runJourney's deps so the captured value
-   * remains available — in memory only — for the transcript secret scan.
-   */
   captureSecrets: (
     role: JourneyPersonaRole,
     env: Environment,
   ) => Promise<CapturedSecrets>;
-  /**
-   * Derive the API assertion token + session headers from the browser
-   * session. The entrypoint passes a caching wrapper into runJourney's deps
-   * so the SAME real-user token + headers back the verifier probe client and
-   * the teardown client — one credential for navigation and assertions.
-   */
   deriveApiToken: (
     authFilePath: string,
     env: Environment,
@@ -209,7 +150,6 @@ export interface EntrypointDeps {
   ) => ReturnType<typeof finalizeJourneyReport>;
   writeJUnit: (cases: readonly JourneysJUnitCase[]) => Promise<string>;
   extractFriction: typeof extractFrictionPoints;
-  /** Read a text file, or undefined when it does not exist. */
   readFileIfExists: (filePath: string) => string | undefined;
   log: (message: string) => void;
   logError: (message: string) => void;
@@ -220,7 +160,6 @@ function defaultReadFileIfExists(filePath: string): string | undefined {
   return fs.readFileSync(filePath, "utf8");
 }
 
-/** Production wiring — every collaborator is the real den machinery. */
 export function defaultEntrypointDeps(): EntrypointDeps {
   return {
     discoverSpecs: () => discoverJourneySpecs(),
@@ -253,7 +192,6 @@ export function defaultEntrypointDeps(): EntrypointDeps {
   };
 }
 
-// ── Per-journey execution ────────────────────────────────────────────────────
 
 type JourneyStatus = "passed" | "failed" | "infra";
 
@@ -262,7 +200,6 @@ interface JourneyExecution {
   junitCase?: JourneysJUnitCase;
 }
 
-/** Parse the persisted transcript JSONL into lines for friction analysis. */
 function parseTranscriptLines(contents: string | undefined): unknown[] {
   if (contents === undefined) return [];
   const lines: unknown[] = [];
@@ -271,7 +208,7 @@ function parseTranscriptLines(contents: string | undefined): unknown[] {
     try {
       lines.push(JSON.parse(line));
     } catch {
-      // Non-JSON lines carry no structured signal; friction skips them.
+      /* empty */
     }
   }
   return lines;
@@ -291,8 +228,6 @@ async function executeJourney(
   const { spec } = discovered;
   deps.log(`▶ journey ${spec.name} (${spec.surface}) — env=${env}`);
 
-  // Held in memory for verify/teardown/scan; populated by the caching
-  // wrappers the runner invokes during its provisioning phase.
   let secrets: CapturedSecrets | undefined;
   let sessionToken: SessionApiToken | undefined;
   const cachingCaptureSecrets = async (
@@ -302,9 +237,6 @@ async function executeJourney(
     secrets = await deps.captureSecrets(role, targetEnv);
     return secrets;
   };
-  // The browser-session-derived API token + headers. Cached
-  // here so the verifier probe client and teardown client reuse the SAME
-  // real-user credential the agent navigated with.
   const cachingDeriveApiToken = async (
     authFilePath: string,
     targetEnv: Environment,
@@ -352,32 +284,22 @@ async function executeJourney(
       app: discovered.app,
     });
 
-    // Post-ledger runner failures come back as outcomes carrying the
-    // ledger (review finding 8) — loud in the log, and the normal
-    // verify → report → teardown pipeline below still runs.
     if (outcome.error !== undefined) {
       deps.logError(
         `✖ journey ${spec.name} run error (${outcome.failure_kind ?? "unknown"}): ${outcome.error}`,
       );
     }
 
-    // Verification probes run strictly BEFORE teardown so they observe
-    // the created state; even a failed run gets probed for diagnostics.
     verdict = await deps.verifyJourney(
       spec.success.assertions,
       outcome,
       buildClient(),
     );
 
-    // In-process secret scan over the persisted transcript artifacts
-    // (JSONL + rendered markdown), secrets compared from memory.
     const transcriptContents = deps.readFileIfExists(outcome.transcriptPath);
     const renderedContents = deps.readFileIfExists(
       path.join(path.dirname(outcome.transcriptPath), "transcript.md"),
     );
-    // The event log is scrubbed at emit time by the bus, but scan it here
-    // too — defense in depth alongside the transcript scan (same failure
-    // mode: a live secret in a persisted artifact fails the run closed).
     const eventsContents = deps.readFileIfExists(outcome.eventsPath);
     const secretValues = [secrets?.cursorApiKey, sessionToken?.apiToken].filter(
       (value): value is string => value !== undefined,
@@ -413,11 +335,7 @@ async function executeJourney(
     crashed = error instanceof Error ? error : new Error(String(error));
     deps.logError(`✖ journey ${spec.name} crashed: ${crashed.message}`);
   } finally {
-    // Teardown strictly AFTER verification; a run that never produced an
-    // outcome has no ledger to tear down (and nothing persisted to report).
     let teardown: TeardownReport | undefined;
-    // Teardown needs the session-derived token/headers to authenticate its
-    // DELETE probes; skip cleanly if the run never got that far.
     if (outcome !== undefined && sessionToken !== undefined) {
       try {
         teardown = await deps.teardownLedger(
@@ -444,8 +362,6 @@ async function executeJourney(
       }
     }
 
-    // Reporting guaranteed on every outcome: when the pipeline crashed
-    // after producing an outcome, persist a failed infra report anyway.
     if (outcome !== undefined) {
       if (collected === undefined) {
         verdict = {
@@ -465,8 +381,6 @@ async function executeJourney(
         const finalized = await deps.finalizeReport(collected, teardown);
         junitCase = finalized.junitCase;
         deps.log(`  report: ${finalized.reportPath}`);
-        // Point operators at the structured timeline for post-mortem; the
-        // report embeds it too, but the raw JSONL is the forensic source.
         if (outcome !== undefined) {
           deps.log(`  events: ${outcome.eventsPath}`);
         }
@@ -500,12 +414,7 @@ async function executeJourney(
   return execution;
 }
 
-// ── CLI orchestration ────────────────────────────────────────────────────────
 
-/**
- * Run the journeys pillar once against one environment. Returns the
- * process exit code (see the EXIT_* constants).
- */
 export async function runJourneysCli(
   argv: readonly string[],
   deps: EntrypointDeps = defaultEntrypointDeps(),
@@ -529,10 +438,6 @@ export async function runJourneysCli(
     return EXIT_INFRA_ERROR;
   }
 
-  // Repo-qualified filtering (review finding 10): --journey accepts
-  // "<repo>/<name>" (exact) or a bare name — bare names must be
-  // unambiguous across repos, else the run refuses loudly instead of
-  // executing an arbitrary duplicate.
   if (args.journey !== undefined) {
     const requested = args.journey;
     const slash = requested.indexOf("/");
@@ -613,7 +518,6 @@ export async function runJourneysCli(
     return EXIT_INFRA_ERROR;
   }
 
-  // Sequential in v1 — one agent, one browser context at a time.
   const executions: JourneyExecution[] = [];
   for (const entry of runnable) {
     executions.push(await executeJourney(entry, args.env, envConfig, deps));
@@ -643,18 +547,12 @@ export async function runJourneysCli(
       `error(s) — env=${args.env}`,
   );
 
-  // Infra errors dominate: the result set is unreliable, not merely red.
   if (infra > 0) return EXIT_INFRA_ERROR;
   if (failed > 0) return EXIT_JOURNEY_FAILED;
   return EXIT_ALL_PASSED;
 }
 
-// ── Main-module gate ─────────────────────────────────────────────────────────
 
-// No import.meta here: ts-jest compiles this module to CJS for the unit
-// tests, where import.meta is a syntax error. Matching argv[1] against this
-// module's stable repo path keeps the gate inert under jest (argv[1] is the
-// jest binary) while firing under `npx tsx src/pillars/journeys/run.ts`.
 const isMainModule = /[\\/]pillars[\\/]journeys[\\/]run\.(ts|js)$/.test(
   process.argv[1] ?? "",
 );

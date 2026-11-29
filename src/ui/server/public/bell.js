@@ -1,30 +1,4 @@
-/**
- * NT-3: the bell in the top bar (shell.js draws #den-bell; header.js
- * calls initBell on every page). It reads GET /api/notifications every
- * 5 s and on focus, shows the unread count, and opens a panel grouped by
- * project, then agent, newest first (a waiting agent first). A row opens
- * the agent (its link) and marks it read. Mark all read, Clear read, per
- * project Mark read. Esc or a click outside closes it; focus goes back to
- * the bell.
- *
- * Bell v6 (0.4.45): only the kinds the person has on (Settings ›
- * Notifications) show, and the badge counts only those. Repeats of a kind
- * from one agent fold into one row with ×N; items older than the fold
- * days fold into one "Older than N days" row. A row's ⊘ asks once, then
- * stops showing its kind, with Undo and a link to the settings.
- *
- * ATTN-5 (den#142): only what needs the person (an agent waiting, a
- * decision, a mention) shows open and counts on the badge. The rest
- * (finished, answers, releases and checks) folds into one Updates row;
- * opening the agent clears its updates.
- *
- * The agents Done, not seen (GET /api/notifications `done`, this
- * person's) have their own section under Needs you; a row opens the agent,
- * and opening it is seen. The badge counts Needs you plus Done, not seen.
- */
 import { formatTime, formatTitle } from "/kit/time.js";
-// den-ui 0.7.0: the bell, its badge and its panel are the kit's; Den
-// gives what is in it and what a row does.
 import { bellPanelHtml } from "/kit/shell-html.js";
 import { hydrateBell } from "/kit/shell-client.js";
 import { openPeek, peekOpen, peekRefresh, peekTarget } from "/peek.js";
@@ -41,7 +15,6 @@ const esc = (s) =>
       ],
   );
 
-/** "now", "3 min", "2 h", or the date in the person's zone (issue 206). */
 export function bellAgo(iso, now = Date.now()) {
   const ms = now - Date.parse(iso);
   if (!Number.isFinite(ms)) return "";
@@ -53,26 +26,16 @@ export function bellAgo(iso, now = Date.now()) {
   return formatTime(iso, { style: "date", now });
 }
 
-/**
- * A scope's heading: a project's name, Server, or "Hub · <project>" (the
- * name Hub sends, else its slug).
- */
 function scopeLabel(scope, name) {
   if (scope === "workspace/den-server") return tr("bell.server");
   if (scope.startsWith("workspace/")) return scope.slice("workspace/".length);
   if (scope.startsWith("hub/")) {
-    // NT-6: Hub's scope is "hub/<project>/<space>": the project names it.
     const project = name || scope.slice("hub/".length).split("/")[0];
     return project ? tr("bell.hub", { project }) : tr("bell.hubAll");
   }
   return scope;
 }
 
-/**
- * Issue 168: a project's group heading carries its colour, a dot beside its
- * name (the shell knows the colours: denShell.projectColour); "" for the
- * server, Hub and anything else.
- */
 function scopeDot(scope) {
   if (!scope.startsWith("workspace/")) return "";
   const pc =
@@ -84,30 +47,18 @@ function scopeDot(scope) {
     : "";
 }
 
-/** The name Hub gave a group's project, from any of its items. */
 const groupName = (g) =>
   g.subjects
     ?.flatMap((s) => s.items ?? [])
     .find((n) => typeof n.scopeName === "string" && n.scopeName)?.scopeName ??
   "";
 
-/**
- * Issue 327: a `since` value (an ISO time) reads in the person's chosen
- * zone and the page's language, the kit's way (issue 668); anything else
- * as given.
- */
 function localVars(vars) {
   const since = vars?.since;
   if (typeof since !== "string" || Number.isNaN(Date.parse(since))) return vars;
   return { ...vars, since: formatTime(since) };
 }
 
-/**
- * Issue 746: a held write's item (a lapsed request) keeps its action and
- * params: `what` in the page's language, as the Allow dialog words it
- * (shell.js apWhat). An item from before, or a page without apWhat, keeps
- * the stored English `what`.
- */
 function heldWhat(vars) {
   const words = window.denApWhat;
   if (typeof vars?.action !== "string" || typeof words !== "function")
@@ -124,7 +75,6 @@ function heldWhat(vars) {
   };
 }
 
-/** Issue 746: a Needs you entry's request in the page's words. */
 function allowWhat(w) {
   const words = window.denApWhat;
   return typeof words === "function"
@@ -132,10 +82,6 @@ function allowWhat(w) {
     : String(w.what ?? w.action ?? "");
 }
 
-/**
- * What a row says: Den's own items in the page's language (their key and
- * values), else the stored text (Hub's, or an item from before keys).
- */
 export function noteText(n) {
   const m = n?.msg;
   if (m && typeof m.key === "string" && /^bell\.m\./.test(m.key)) {
@@ -145,10 +91,6 @@ export function noteText(n) {
   return n?.text ?? "";
 }
 
-/**
- * Issue 167 (mock v6 B3): a line under an item's title that says what it
- * is about; only the pick item has one.
- */
 export function noteSub(n) {
   const m = n?.msg;
   if (m?.key !== "bell.m.pick") return "";
@@ -156,7 +98,6 @@ export function noteSub(n) {
   return said && said !== "bell.pickBody" ? said : "";
 }
 
-/** The switch a kind is shown by (src/shared/notifications.ts switchOf). */
 const KIND_SWITCH = {
   waiting: "waiting",
   finished: "finished",
@@ -164,23 +105,18 @@ const KIND_SWITCH = {
   mention: "hub",
   decision: "pick",
   service: "release",
-  // Issue 581: Hub's "shared with you".
   shared: "shared",
 };
 export const switchOf = (kind) => KIND_SWITCH[kind] ?? "release";
-/** A switch's name: its Settings › Notifications label. */
 const switchName = (sw) => tr(`set.notifications.${sw}`);
 const SETTINGS = "/settings#notifications";
-/** An asked question this long shows two lines (its row opens it). */
 const LONG = 90;
 
-/** Only Den's own pages, or http(s): a row's link. */
 const safeLink = (l) =>
   typeof l === "string" && (/^\/(?!\/)/.test(l) || /^https?:\/\//.test(l))
     ? l
     : "";
 
-/** One item's row; `fold` is its ×N toggle and ⊘, on a kind's first. */
 function rowHtml(n, fold) {
   const link = safeLink(n.link);
   const peek = link ? peekTarget(n) : null;
@@ -188,14 +124,10 @@ function rowHtml(n, fold) {
   const sub = noteSub(n);
   const long = n.msg?.key === "bell.m.asked" && text.length > LONG;
   const sw = switchOf(n.kind);
-  // Issue 214: a failed scheduled run is an alert while it is unread.
   const alert = !n.read && n.msg?.key === "bell.m.vschedFail";
   return (
-    // Issue 187: a row that opens on a click looks it (the pointer).
     `<div class="den-bell-row${n.read ? " read" : ""}${fold?.rep ? " rep" : ""}${link ? " opens" : ""}" data-id="${esc(n.id)}" data-kind="${esc(n.kind)}" data-read="${n.read ? "true" : "false"}"${alert ? ' role="alert"' : ""}>` +
     `<span class="den-dot ${n.read ? "off" : n.kind === "waiting" || alert ? "warn" : "ok"}" aria-hidden="true"></span>` +
-    // den#93: the row opens on a click anywhere (its link holds the text,
-    // two lines at most for a long question); no separate Open link.
     (link
       ? `<a href="${esc(link)}" data-bell="open"${peek ? ` data-peek="${esc(peek.agent)}"` : ""}${long ? ' class="den-bell-tw"' : ""}>${long ? `<span class="den-bell-t long">${esc(text)}</span>` : esc(text)}${sub ? `<span class="den-bell-sub">${esc(sub)}</span>` : ""}</a>`
       : `<span class="den-bell-t${long ? " long" : ""}">${esc(text)}</span>`) +
@@ -205,11 +137,9 @@ function rowHtml(n, fold) {
     (fold?.count > 1
       ? `<button type="button" class="den-bell-x" data-bell="fold" data-key="${esc(fold.key)}" aria-expanded="${fold.open}" aria-label="${esc(tr("bell.rep", { n: fold.count - 1 }))}">×${fold.count}</button>`
       : "") +
-    // Issue 1371 Part 2: a setting an agent changed without asking.
     (n.undo?.approval
       ? `<button type="button" class="den-btn" data-bell="setting-undo" data-ap="${esc(n.undo.approval)}">${esc(tr("bell.undo"))}</button>`
       : "") +
-    // issue 206: the full local date-time on hover.
     `<time datetime="${esc(n.at)}" title="${esc(formatTitle(n.at))}">${esc(bellAgo(n.at))}</time>` +
     (fold && !fold.rep && sw !== "waiting"
       ? `<button type="button" class="den-ib" data-bell="stop" data-sw="${esc(sw)}" title="${esc(tr("bell.stop"))}" aria-label="${esc(tr("bell.stop"))}">⊘</button>`
@@ -218,7 +148,6 @@ function rowHtml(n, fold) {
   );
 }
 
-/** A subject's items: each kind's newest, its repeats folded under ×N. */
 function subjectHtml(scope, s, ui) {
   const runs = new Map();
   for (const n of s.items) {
@@ -258,26 +187,15 @@ function doneRowHtml(d, seen = false) {
   );
 }
 
-/**
- * Issue 746: the held writes waiting for the person's Allow (`waiting`
- * entries of kind "allow"), oldest first.
- */
 export function allowsOf(b) {
   return (b?.waiting ?? []).filter(
     (w) => w && w.kind === "allow" && typeof w.id === "string" && w.id,
   );
 }
 
-/**
- * Issue 746: one held write's row, first in Needs you: what it is, who
- * asked, how long it has waited and when it expires, and Allow and Deny.
- * Review opens its details lines under it, the approval dialog's own
- * (shell.js's denApDetailLines). `open`: Review is open.
- */
 function allowRowHtml(w, open) {
   if (w.coach && typeof w.coach === "object") return coachRowHtml(w);
   const what = allowWhat(w);
-  // The person asked, under an unverified agent claim.
   const text = w.agent
     ? tr("bell.ap.row", { name: w.agent, what })
     : w.claimedAs
@@ -314,12 +232,6 @@ export function bellCountOf(b) {
   return (b?.unread ?? 0) + (Array.isArray(b?.done) ? b.done.length : 0);
 }
 
-/**
- * Issue 110 (mock v3, in Hub, Den project): a Coach Apply's held write is
- * one card: who asks, the finding it came from, Change, Why, whether it is
- * reversible, then the bell's own Allow and Deny. Every word is a key, its
- * numbers the finding's (Den's, from the stored finding: never an agent's).
- */
 function coachRowHtml(w) {
   const c = w.coach;
   const kind = String(c.kind ?? "");
@@ -343,20 +255,12 @@ function coachRowHtml(w) {
   );
 }
 
-/**
- * Issue 993: the gate slots held past the overrun multiple of their
- * estimate (`waiting` entries of kind "gate_overrun"), longest first.
- */
 export function overrunsOf(b) {
   return (b?.waiting ?? []).filter(
     (w) => w && w.kind === "gate_overrun" && typeof w.id === "string" && w.id,
   );
 }
 
-/**
- * Issue 993: one overrun slot's row: who holds it, what it runs, since
- * when and its estimate, and End (the person-only end route).
- */
 function overrunRowHtml(w) {
   const text = tr("bell.go.row", {
     who: String(w.who ?? ""),
@@ -380,7 +284,6 @@ function overrunRowHtml(w) {
   );
 }
 
-/** Issue 993: the overrun slots' own group, in Needs you. */
 function overrunsHtml(list) {
   if (!list.length) return "";
   return (
@@ -390,15 +293,10 @@ function overrunsHtml(list) {
   );
 }
 
-/**
- * Issue 993: End from the bell: the person-only POST /api/gate-slots/end
- * (it records who; an agent is refused there). A toast says what happened.
- */
 async function endSlot(el) {
   const id = el.dataset.slot;
   if (!id) return;
   const shell = window.denShell;
-  // BUSY-1: through the working pop-up, as the gate chip's End.
   const run = (headers) =>
     shell.api("POST", "/api/gate-slots/end", { id }, { headers });
   try {
@@ -414,7 +312,6 @@ async function endSlot(el) {
   }
 }
 
-/** Issue 746: the Allow rows' own group, heading Needs you. */
 function allowsHtml(allows, reviews = new Set()) {
   if (!allows.length) return "";
   return (
@@ -424,7 +321,6 @@ function allowsHtml(allows, reviews = new Set()) {
   );
 }
 
-/** Issue 746: groups without the held items an Allow row already shows. */
 function withoutAllowed(groups, allows) {
   if (!allows.length) return groups;
   const shown = new Set(allows.map((w) => `record:held-${w.id}`));
@@ -436,14 +332,11 @@ function withoutAllowed(groups, allows) {
     .filter((g) => g.subjects.length);
 }
 
-/** `needs`: issue 101, a Needs you group has no Mark read. */
 function groupsHtml(groups, ui, needs = false) {
   return groups
     .map(
       (g) =>
         `<section data-scope="${esc(g.scope)}"><div class="den-bell-sc"><span>${scopeDot(g.scope)}${esc(scopeLabel(g.scope, groupName(g)))}</span>` +
-        // Issue 1339: while a Mark read runs, its button stays, held with
-        // the kit's dots (data-bell-held, issue 1054), and the others wait.
         (!needs &&
         (ui?.busy === `scope:${g.scope}` ||
           g.subjects.some((s) => s.items.some((n) => !n.read)))
@@ -456,7 +349,6 @@ function groupsHtml(groups, ui, needs = false) {
     .join("");
 }
 
-/** The ⊘'s one question, in the panel. */
 function askHtml(sw) {
   const kind = switchName(sw);
   return (
@@ -468,12 +360,6 @@ function askHtml(sw) {
   );
 }
 
-/**
- * What the kit's panel shows for GET /api/notifications's answer
- * (bellPanelHtml's options): the heading's buttons, the ⊘'s question, the
- * rows or the empty state, then Updates and Older. `ui`: the ×N folds
- * open, whether Older is open, and the ⊘ being asked about.
- */
 export function bellPanel(b, ui = {}) {
   const u = {
     folds: ui.folds ?? new Set(),
@@ -483,7 +369,6 @@ export function bellPanel(b, ui = {}) {
     ask: ui.ask,
     busy: ui.busy ?? null,
   };
-  // Issue 746: what waits for the person's Allow leads Needs you.
   const allows = allowsOf(b);
   const groups = withoutAllowed(b?.groups ?? [], allows);
   const older = b?.older ?? { count: 0, groups: [] };
@@ -491,9 +376,6 @@ export function bellPanel(b, ui = {}) {
   const all = [...groups, ...(older.groups ?? []), ...(updates.groups ?? [])];
   const done = Array.isArray(b?.done) ? b.done : [];
   const seenDone = Array.isArray(b?.seenDone) ? b.seenDone : [];
-  // Issue 1339: while its POST runs, the button stays, held with the
-  // kit's dots (data-bell-held: paint holds it, issue 1054), and the other
-  // one waits too.
   const attr = (what) =>
     u.busy === what ? " data-bell-held" : u.busy ? " disabled" : "";
   const actions =
@@ -511,7 +393,6 @@ export function bellPanel(b, ui = {}) {
     lead: u.ask ? askHtml(u.ask) : "",
   };
   const off = (b?.off ?? []).map(switchName);
-  // ATTN-5: what doesn't need the person folds into one Updates row.
   const updatesHtml = updates.count
     ? `<button type="button" class="den-bell-older den-bell-updates" data-bell="updates" aria-expanded="${u.updates}">${esc(tr("bell.updates", { n: updates.count }))}</button>` +
       (u.updates ? groupsHtml(updates.groups ?? [], u) : "")
@@ -537,9 +418,6 @@ export function bellPanel(b, ui = {}) {
           `<p><a href="${SETTINGS}" data-bell="settings">${esc(tr("bell.settings"))}</a></p>`,
       },
     };
-  // Issue 101: the kit heads the two sections; Den gives their rows.
-  // Needs you (first, no Mark read: a row stays while the agent waits),
-  // then Earlier: Updates and Older, as before.
   return {
     ...panel,
     sections: {
@@ -561,7 +439,6 @@ export function bellPanel(b, ui = {}) {
   };
 }
 
-/** The panel's HTML (the kit's bellPanelHtml of bellPanel). */
 export function bellHtml(b, ui = {}) {
   return bellPanelHtml(bellPanel(b, ui));
 }
@@ -580,11 +457,6 @@ async function load() {
   }
 }
 
-/** POST; false (after an error toast) when it failed. */
-/**
- * Issue 1371 Part 2: Undo, the person-only POST /api/settings/undo: the
- * setting goes back to its value before. Busy shows in the button.
- */
 async function undoSetting(el) {
   const approval = el.dataset.ap;
   if (!approval) return;
@@ -603,7 +475,6 @@ async function undoSetting(el) {
 async function post(path, body) {
   try {
     // busy-ok: Mark read and Clear hold their button in paint()
-    // (data-bell-held); Stop's ask closes on Yes; Undo is a toast's.
     await window.denShell?.api?.("POST", path, body);
     return true;
   } catch (err) {
@@ -612,14 +483,9 @@ async function post(path, body) {
   }
 }
 
-/**
- * Issue 1339: a project's Mark read: the server marks its items read in
- * every list (Needs you, Updates, Older); the unread counts drop to match.
- */
 function scopeRead(b, scope) {
   let marked = 0;
   const f = (n) => {
-    // The server's rule (notifications.ts, matches): the item's own scope.
     if (n.scope !== scope || n.read) return n;
     marked++;
     return { ...n, read: true };
@@ -648,7 +514,6 @@ function scopeRead(b, scope) {
   };
 }
 
-/** Each group's items through `f(n, g)` (null drops it); empty groups go. */
 function eachItem(groups, f) {
   return (groups ?? [])
     .map((g) => ({
@@ -663,11 +528,6 @@ function eachItem(groups, f) {
     .filter((g) => g.subjects.length);
 }
 
-/**
- * Issue 1339: the bell as it will be once "Mark all read" (`all`), "Clear
- * read" (`clear`) or a project's Mark read (`scope`, with its scope) is
- * done, to show at once while the POST runs.
- */
 export function bellAfter(b, what, scope) {
   if (!b) return b;
   if (what === "scope") return scopeRead(b, scope);
@@ -703,11 +563,6 @@ export function bellAfter(b, what, scope) {
   };
 }
 
-/**
- * Issue 746: Allow or Deny from a Needs you row, through the same decide
- * route as the Allow dialog (the page's fetch adds the session's CSRF
- * token and approval key). A toast says what happened.
- */
 async function decideHeld(el, decision) {
   const id = el.dataset.ap;
   if (!id) return;
@@ -719,8 +574,6 @@ async function decideHeld(el, decision) {
     for (const b of btns) b.disabled = false;
   };
   const shell = window.denShell;
-  // BUSY-1: the write goes through the working pop-up, which shows a
-  // refusal itself and resolves null then.
   const path = `/api/approvals/${encodeURIComponent(id)}/decide`;
   const run = (headers) => shell.api("POST", path, { decision }, { headers });
   let j = null;
@@ -746,7 +599,6 @@ async function decideHeld(el, decision) {
         what: j.summary ?? "",
       }),
     );
-  // The page that asked hears what ran, as from the Allow dialog.
   if (decision === "allow" && res && res.ok !== false)
     window.dispatchEvent(
       new CustomEvent("den:approval-done", {
@@ -755,17 +607,14 @@ async function decideHeld(el, decision) {
     );
 }
 
-/** Wire the bell on this page; a page without #den-bell does nothing. */
 export function initBell(doc = document) {
   const btn = doc.getElementById("den-bell");
   if (!btn || btn.dataset.wired) return;
-  // SEC-1b: a refusal page (421, signed out) makes no /api call.
   if (window.denShell?.apiOff?.() === true) {
     btn.hidden = true;
     return;
   }
   btn.dataset.wired = "1";
-  // In memory only: a reload starts with every fold closed.
   const ui = {
     folds: new Set(),
     reviews: new Set(),
@@ -774,16 +623,9 @@ export function initBell(doc = document) {
     ask: null,
     busy: null,
   };
-  // The kit's bell (den-ui 0.7.0): its panel on <body>, a click toggles
-  // it, Esc or a click outside closes it, focus back on the bell.
-  // The control a paint couldn't give the keyboard back to (its
-  // row wasn't drawn: a refresh that came back without it). The next paint
-  // that draws it again focuses it, unless the person moved on meanwhile.
   let lost = "";
   const bell = hydrateBell(btn, {
     lang: () => window.denShell?.lang?.() ?? "en",
-    // den#143: its Report footer drawn with it, so a repaint (every
-    // refresh while open) doesn't wipe it for a frame.
     panel: () => ({
       ...bellPanel(last ?? { groups: [], unread: 0 }, ui),
       foot: doc.defaultView?.denShell?.reportFoot?.() ?? "",
@@ -793,7 +635,6 @@ export function initBell(doc = document) {
       ui.ask = null;
       lost = "";
     },
-    // Esc in the ⊘'s question cancels it; the panel stays.
     onEscape: () => {
       if (!ui.ask) return false;
       const sw = ui.ask;
@@ -804,7 +645,6 @@ export function initBell(doc = document) {
     },
   });
   const pop = bell.el;
-  // Issue 1054: the button held with the kit's dots, and how to let it go.
   let heldBtn = null;
   let letGo = null;
   const loose = () => {
@@ -829,15 +669,7 @@ export function initBell(doc = document) {
             : "")
         : "";
     bell.paint();
-    // Issue 1054: the pressed button holds the kit's dots while its POST
-    // runs. A paint keeps it when the button is the same one (issue 1024
-    // patches in place), holds the new one when it isn't, and lets go of
-    // the old: none is left held once the answer is in.
     const b = ui.busy ? pop.querySelector("[data-bell-held]") : null;
-    // Issue 1524: the patch takes the drawn attributes and children, so a
-    // repaint takes the hold off the same button too (aria-busy, disabled,
-    // the dots): it is let go and held again. Letting go first keeps the
-    // kit's order: its release runs before the new hold.
     const dropped =
       b && b === heldBtn && b.getAttribute("aria-busy") !== "true";
     if (b !== heldBtn || dropped) {
@@ -858,12 +690,9 @@ export function initBell(doc = document) {
   const refresh = async () => {
     const n = ++asked;
     const b = await load();
-    // None while Mark all or Clear read runs, and none older than the
-    // answer drawn last: answers can land out of order.
     if (!b || ui.busy || n < drawn) return;
     drawn = n;
     last = b;
-    // Issue 993: an overrun slot counts until it ends (it has no item).
     bell.setCount(bellCountOf(b) + overrunsOf(b).length);
     if (bell.isOpen()) paint();
     if (peekOpen()) peekRefresh(b);
@@ -896,8 +725,6 @@ export function initBell(doc = document) {
   pop.addEventListener("click", async (e) => {
     const el = e.target.closest("[data-bell]");
     if (!el) {
-      // den#93: anywhere else on a row with a link (its dot, its time, the
-      // space between) opens it as its link does.
       const a = e.target
         .closest(".den-bell-row")
         ?.querySelector('a[data-bell="open"], a[data-bell="open-done"]');
@@ -950,7 +777,6 @@ export function initBell(doc = document) {
       return;
     }
     if (what === "review") {
-      // Issue 746: a tap opens the held write's lines; another closes them.
       const id = el.dataset.ap;
       if (id && !ui.reviews.delete(id)) ui.reviews.add(id);
       paint();
@@ -962,8 +788,6 @@ export function initBell(doc = document) {
       return;
     }
     if (what === "all" || what === "clear" || what === "scope") {
-      // Issue 1339: the rows change at once, the button shows busy in
-      // itself, and an error puts the rows back (with its toast).
       if (ui.busy || !last) return;
       const before = last;
       const scope = el.dataset.scope;
@@ -1021,7 +845,6 @@ export function initBell(doc = document) {
     }
     await refresh();
   });
-  // issue 206: a new time zone pick (Settings) redraws the open panel.
   if (typeof MutationObserver === "function")
     new MutationObserver(() => {
       if (bell.isOpen()) paint();
@@ -1029,7 +852,6 @@ export function initBell(doc = document) {
       attributes: true,
       attributeFilter: ["data-den-tz"],
     });
-  // Issue 168: a project's colour changed: the open panel's headings.
   window.addEventListener("den:project-colours-shown", () => {
     if (bell.isOpen()) paint();
   });

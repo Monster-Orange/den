@@ -1,10 +1,3 @@
-/**
- * D47: a service agents may reach only through its API. Den's PreToolUse
- * hook (guardrails/pretooluse.mjs --api-only <rules> --audit <file>), run
- * as Claude Code runs it, denies a call that goes around the API: into the
- * service's containers or volumes, its data paths, or its OrbStack
- * machine. It is a guardrail: it reads the command's words.
- */
 import { afterAll, describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
 import * as fs from "fs";
@@ -42,7 +35,6 @@ fs.writeFileSync(
         machine: "vaultvm",
       },
     ],
-    // 0.4.46: engines and their folders beyond Den's defaults (a setting).
     engines: ["boxer"],
     engineDirs: ["~/.boxer"],
   }),
@@ -67,7 +59,6 @@ const tool = (tool_name: string, tool_input: Record<string, unknown>) =>
 
 describe("D47: around the API is denied, with the API offered", () => {
   it.each([
-    // Into its containers, in any spelling.
     "docker exec vault-api-1 sqlite3 /data/db.sqlite .dump",
     "docker exec -it vault-api-1 sh",
     "docker exec -u root -w /data vault-api-1 ls",
@@ -78,19 +69,16 @@ describe("D47: around the API is denied, with the API offered", () => {
     "docker cp vault-api-1:/data/db.sqlite /tmp/x",
     "docker cp ./x vault-api-1:/data/",
     "docker --context default exec vault-api-1 ls",
-    // Its volumes.
     "docker run --rm -v vault_data:/d alpine cat /d/db",
     "docker run --rm --volume=vault-store:/d alpine ls /d",
     "docker run --rm --mount type=volume,source=vault_data,target=/d alpine ls",
     "docker create --volumes-from vault-api-1 alpine",
     "docker volume inspect vault_data",
     "docker volume rm vault-store",
-    // Its compose project.
     "docker compose -p vault exec api sh",
     "docker compose --project-name=vault cp api:/data/db .",
     "docker-compose -p vault run api sh",
     "COMPOSE_PROJECT_NAME=vault docker compose exec api sh",
-    // Wrapped.
     'sh -c "docker exec vault-api-1 ls"',
     "bash -lc 'docker exec vault-api-1 ls'",
     "sudo -u root docker exec vault-api-1 ls",
@@ -99,12 +87,10 @@ describe("D47: around the API is denied, with the API offered", () => {
     'echo "$(docker exec vault-api-1 cat /data/x)"',
     "ls && docker exec vault-api-1 ls",
     "eval docker exec vault-api-1 ls",
-    // Its data paths.
     `cat ${data}/main.sqlite`,
     `sqlite3 ${data}/main.sqlite .dump`,
     `cp ${data}/main.sqlite /tmp/`,
     `docker run -v ${data}:/d alpine ls /d`,
-    // Its machine.
     "orb -m vaultvm sqlite3 /data/db",
     "orbctl run -m vaultvm ls",
     "orb shell vaultvm",
@@ -117,7 +103,6 @@ describe("D47: around the API is denied, with the API offered", () => {
     "docker -H ssh://root@vaultvm.orb.local ps",
     "cat ~/OrbStack/vaultvm/data/db",
     "ls ~/.orbstack/run",
-    // 0.4.46: every container engine is Docker's equal, wrapped or not.
     "nerdctl exec vault-api-1 ls",
     "nerdctl run --rm -v vault_data:/d alpine ls /d",
     "nerdctl compose -p vault exec api sh",
@@ -133,7 +118,6 @@ describe("D47: around the API is denied, with the API offered", () => {
     "colima ssh -- nerdctl exec vault-api-1 ls",
     "/opt/bin/kiri exec vault-api-1 ls",
     "boxer exec vault-api-1 ls",
-    // Their own folders (VM disks, volumes).
     "cat ~/.kiri/vm/disk.img",
     "ls ~/Kiri/volumes",
     "ls ~/.colima/default",
@@ -150,11 +134,9 @@ describe("D47: around the API is denied, with the API offered", () => {
   });
 
   it("a compose call is matched by its project, as compose picks it, never by where it runs", () => {
-    // A folder named for the project, with no -p: compose's own default.
     const named = path.join(dir, "elsewhere", "vault");
     fs.mkdirSync(named, { recursive: true });
     expect(bash("docker compose exec api sh", named).code).toBe(2);
-    // The service's checkout, its compose file naming another project.
     fs.writeFileSync(
       path.join(repo, "compose.yaml"),
       "name: vault-dev\nservices: {}\n",
@@ -166,7 +148,6 @@ describe("D47: around the API is denied, with the API offered", () => {
   });
 
   it("a cd earlier in the same command counts: cd <dir> && …, (cd <dir>; …), pushd", () => {
-    // A folder named for the project: compose's default there is vault.
     const up = path.join(dir, "elsewhere");
     const named = path.join(up, "vault");
     fs.mkdirSync(named, { recursive: true });
@@ -182,7 +163,6 @@ describe("D47: around the API is denied, with the API offered", () => {
       `cd ${named} && echo "$(docker compose exec api cat /x)"`,
     ])
       expect([command, bash(command, other).code]).toEqual([command, 2]);
-    // Somewhere else: compose's default isn't vault; and a cd alone is fine.
     for (const command of [
       `cd ${other} && docker compose exec api sh`,
       `cd ${named} && echo hi`,
@@ -290,7 +270,6 @@ describe("D47: a denial is audited, without the command", () => {
     const r = bash(
       "docker exec vault-api-1 sh -c 'TOKEN=s3cr3t-value curl x'",
       other,
-      // What an agent's session carries (runtimes.ts): DEN_AGENT=agent:<id>.
       { DEN_AGENT: "agent:planner" },
     );
     expect(r.code).toBe(2);

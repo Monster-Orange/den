@@ -1,9 +1,3 @@
-/**
- * Issue 998: a pull request's big test run is split by measured time, not
- * by file count, so every shard finishes under a limit. scripts/shard-plan.cjs
- * packs files longest-first into the fewest shards (at least the minimum)
- * whose load fits; a file too slow for any shard runs alone and is named.
- */
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -57,7 +51,6 @@ describe("issue 998: the shard plan", () => {
     expect(
       plan({ files: fs_, times, workers: 2, limitMin: 9, minShards: 6 }).count,
     ).toBe(6);
-    // 60 files of 60 s on 2 workers: 30 min of load, so 4 shards of 7.5 min.
     const many = files(60);
     const t2 = Object.fromEntries(many.map((f) => [f, 60]));
     expect(
@@ -185,15 +178,12 @@ describe("issue 998: ci.yml's Nodes and shards", () => {
     const rec = doc.jobs.pr.steps.find((s) =>
       (s.run ?? "").includes("tested.json"),
     );
-    // "all" comes from the selection being ALL, the one case the shards
-    // list and run every test file.
     expect(rec?.run).toMatch(
       /sel=affected\s*\n\s*if \[ "\$\(head -1 affected\.txt\)" = ALL \]; then sel=all; fi/,
     );
     const pick = doc.jobs["pr-shards"].steps
       .map((s) => s.run ?? "")
       .find((r) => r.includes("shard-plan.cjs"));
-    // ALL becomes every test file; any other selection stays its own list.
     expect(pick).toMatch(
       /if \[ "\$\(head -1 affected\.txt\)" = ALL \]; then\s*\n\s*npx jest --listTests[^\n]*> affected\.txt/,
     );

@@ -1,46 +1,21 @@
-/**
- * Orgs are Den's own concept; sources are bindings (ORG-1d, ORG-SPEC §1).
- *
- * An org is a key of `orgs:`. It may name the git hosts its repos live on
- * (`sources: [{host: github, owner: acme}, {host: gitlab, group: globex}]`)
- * and list repos outright (`repos: [widget]`). A repo's org resolves:
- *
- *   1. an org whose `repos` lists it
- *   2. an org with a source that claims the repo's owner
- *   3. (legacy) the repo's bare GitHub owner, from `gh: owner/repo`
- *
- * An org that sets neither `sources` nor `repos` is a legacy org: the GitHub
- * owner of its own name (ORG-1a). So a config with no new keys resolves
- * exactly as before, and only the new keys can raise an error (C1).
- *
- * A source claims an owner; it never brings credentials of its own here.
- * GitHub sources clone through the user's gh, a repo with no source clones
- * from its catalog `remote:` through plain git (SEC-0).
- */
 import { ConfigError, type ConfigIssue } from "./config-error.js";
 import type { ServiceCatalog, ServiceCatalogEntry } from "./types/index.js";
 
-/** `orgs.<id>.sources[i]`: a git host and the owner (or group) it claims. */
 export interface OrgSourceConfig {
-  /** `github` (built in), or a git-host id such as `gitlab` (ORG-1e). */
   host: string;
   owner?: string;
   group?: string;
 }
 
-/** One `orgs.<id>` entry. */
 export interface WorkOrgConfig {
   label?: string;
   color?: string;
-  /** ORG-1d: the git hosts and owners this org's repos come from. */
   sources?: OrgSourceConfig[];
-  /** ORG-1d: repos that belong to this org whatever their owner. */
   repos?: string[];
 }
 
 export type WorkOrgsConfig = Record<string, WorkOrgConfig>;
 
-/** Where a repo lives: a host id (`github`, else the remote's hostname) and owner path. */
 export interface RepoOwner {
   host: string;
   hostname: string;
@@ -52,7 +27,6 @@ const HOST_RE = /^[a-z][a-z0-9-]*$/;
 const GH_OWNER_RE = /^[A-Za-z0-9][A-Za-z0-9-]*$/;
 const GROUP_RE = /^[A-Za-z0-9][A-Za-z0-9._-]*(\/[A-Za-z0-9][A-Za-z0-9._-]*)*$/;
 
-/** True when the entry uses the ORG-1d keys (its sources are then exactly `sources`). */
 export function isSourcedOrg(entry: WorkOrgConfig | undefined): boolean {
   return (
     !!entry &&
@@ -64,18 +38,9 @@ export function isSourcedOrg(entry: WorkOrgConfig | undefined): boolean {
 const sourceOwner = (s: OrgSourceConfig): string =>
   (s.owner ?? s.group ?? "").trim();
 
-/**
- * Check the ORG-1d keys of `orgs:` and throw a ConfigError listing every
- * problem (0.3.0-dev.40; it threw on the first), each naming its key. A
- * problem with a source skips the rest of that source; one with `sources`
- * or `repos` as a whole skips that key. Entries without them are not
- * looked at (C1). A repo listed by two orgs, or an owner claimed by two
- * orgs' sources (or by a source and a legacy org of that name), names both.
- */
 export function validateOrgSources(orgs: unknown, file: string): void {
   if (!orgs || typeof orgs !== "object" || Array.isArray(orgs)) return;
   const issues: ConfigIssue[] = [];
-  // `text` is the message as it reads after "<file>: ".
   const bad = (key: string, text: string): void => {
     const message = text.startsWith(key)
       ? text.slice(key.length).replace(/^:?\s*/, "")
@@ -161,8 +126,6 @@ export function validateOrgSources(orgs: unknown, file: string): void {
         }
     }
   }
-  // A legacy org is the GitHub owner of its own name: a source elsewhere that
-  // claims that owner would split it silently.
   for (const [id, raw] of entries) {
     if (isSourcedOrg(raw as WorkOrgConfig)) continue;
     const prior = ownerAt.get(`github:${lower(id)}`);
@@ -176,14 +139,12 @@ export function validateOrgSources(orgs: unknown, file: string): void {
   if (issues.length) throw new ConfigError(issues);
 }
 
-/** `gh: owner/repo`'s owner, as spelled, or "" (the legacy orgOf). */
 export function ghOwnerOf(entry: ServiceCatalogEntry | undefined): string {
   const gh = entry?.gh ?? "";
   const slash = gh.indexOf("/");
   return slash > 0 ? gh.slice(0, slash) : "";
 }
 
-/** Host, hostname and owner path of a git URL; null for a local path or an unparsable one. */
 export function parseRemote(remote: string): RepoOwner | null {
   const r = remote.trim();
   let hostname = "";
@@ -215,7 +176,6 @@ export function parseRemote(remote: string): RepoOwner | null {
   };
 }
 
-/** Where a catalogued repo lives: `gh` first (GitHub shorthand), else its `remote`. */
 export function repoOwnerOf(
   entry: ServiceCatalogEntry | undefined,
 ): RepoOwner | null {
@@ -224,11 +184,6 @@ export function repoOwnerOf(
   return entry?.remote ? parseRemote(entry.remote) : null;
 }
 
-/**
- * Whether `src` claims `owner`. A GitHub source claims a github.com owner;
- * another host's source claims the owner (or a subgroup of it) on a remote
- * whose hostname is `<host>.com` or starts with `<host>.`.
- */
 export function sourceClaims(src: OrgSourceConfig, owner: RepoOwner): boolean {
   const want = lower(sourceOwner(src));
   if (!want) return false;
@@ -240,7 +195,6 @@ export function sourceClaims(src: OrgSourceConfig, owner: RepoOwner): boolean {
   return onHost && (have === want || have.startsWith(`${want}/`));
 }
 
-/** The org that lists `repo` in its `repos`, and the org whose source claims its owner. */
 function claimsOf(
   repo: string,
   catalog: ServiceCatalog,
@@ -260,7 +214,6 @@ function claimsOf(
   return out;
 }
 
-/** The org `repo` belongs to (see the module comment), or "" when none. */
 export function orgOfRepo(
   repo: string,
   catalog: ServiceCatalog,
@@ -275,11 +228,6 @@ export function orgOfRepo(
   return remote?.host === "github" ? remote.owner : "";
 }
 
-/**
- * The source `repo` clones through: one of its own org's sources that claims
- * its owner. Null when it has none: a legacy repo (GitHub by its `gh`), or a
- * repo of an org with no matching source (it clones from `remote:`).
- */
 export function repoSource(
   repo: string,
   catalog: ServiceCatalog,
@@ -294,7 +242,6 @@ export function repoSource(
   return claimed?.source ?? null;
 }
 
-/** The org's GitHub owners: its own name for a legacy org, else its GitHub sources'. */
 export function githubOwnersOf(
   org: string,
   orgs: WorkOrgsConfig = {},
@@ -308,12 +255,10 @@ export function githubOwnersOf(
     .filter(Boolean);
 }
 
-/** True when the org reaches GitHub (discovery, branches, releases work for it). */
 export function orgHasGithub(org: string, orgs: WorkOrgsConfig = {}): boolean {
   return githubOwnersOf(org, orgs).length > 0;
 }
 
-/** The ORG-1d org whose GitHub source claims GitHub owner `owner`, if any. */
 export function orgClaimingOwner(
   owner: string,
   orgs: WorkOrgsConfig = {},

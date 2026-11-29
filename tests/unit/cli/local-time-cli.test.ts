@@ -1,9 +1,3 @@
-/**
- * issue 206: what a person reads from the CLI is in this machine's own
- * zone, never raw ISO UTC; --json keeps the ISO stamp. A child process
- * with TZ=America/Los_Angeles runs `web owner show` on a stored owner
- * linked at 2026-11-16T00:32:05Z (4:32 PM the day before in Los Angeles).
- */
 import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
 import * as fs from "fs";
@@ -21,7 +15,6 @@ beforeEach(() => {
 });
 afterEach(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
-/** `web owner show [--json]` in a child whose zone is `tz`. */
 function ownerShow(tz: string, json = false): string {
   const script = path.join(tmp, "run.mts");
   fs.writeFileSync(

@@ -1,9 +1,3 @@
-/**
- * Issue 1215: a live check makes a project as the fixture person and
- * removes it at the end, even when the check throws
- * (gate/lib/fixture-project.mjs). The module is loaded by node itself (as
- * the bed loads it), against a fake ctx.fetch that records the calls.
- */
 import { beforeAll, describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
 import * as path from "path";

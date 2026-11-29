@@ -1,19 +1,3 @@
-/**
- * SEC-2a: `<cli> web login` waits (cmdWebLoginWait), against a stand-in
- * server on a free port that answers the two calls the CLI makes
- * (POST /api/web/logins, GET /api/web/logins/<id>) as a test says: no real
- * server, no clock. It checks:
- *  - the link on stdout, its nonce registered with the server (issue 819:
- *    no code to type; once someone has signed in, a signed-in browser
- *    approves the device the link opens);
- *  - used: "Signed in: <browser> (<address>) at <time>", exit 0;
- *  - pairing (issue 819): where to approve it, then who signed in;
- *  - denied (issue 819): "Denied", exit 1;
- *  - expired: "Expired: nobody used the link", exit 1;
- *  - `--no-wait`: the link alone, nothing asked of the server;
- *  - no server: the link alone, and a note that it doesn't wait.
- * The real server's side is issue-819-device-approval.integration.test.ts.
- */
 import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as http from "http";
@@ -26,7 +10,6 @@ let tmp = "";
 let stand: http.Server | null = null;
 let seen: { method: string; path: string; body: string; auth: boolean }[] = [];
 let answer: () => Record<string, unknown> = () => ({ state: "waiting" });
-// Issue 819: whether the stand-in says nobody has signed in yet.
 let firstRun = false;
 
 beforeEach(() => {
@@ -79,9 +62,7 @@ async function login(args: string[]) {
       out: (s) => (out += s),
       err: (s) => (err += s),
       stateDir: tmp,
-      // Sign-in: the person's own terminal.
       person: { tty: true, line: () => [process.pid, 1] },
-      // D80: the install's address the link is on.
       webUrl: () => ({ url: "https://den.acme.example.com", confirmed: true }),
     },
     { pollMs: 1 },
@@ -106,18 +87,15 @@ describe("web login waits", () => {
     expect(r.code).toBe(0);
     const [link, signed] = r.out.trim().split("\n");
     expect(new URL(link).pathname).toBe("/auth");
-    // Issue 819: no code to type; where a set-up install approves it.
     expect(r.err).not.toMatch(/[0-9A-Z]{4}-[0-9A-Z]{4}/);
     expect(r.err).toMatch(/Settings › Access/);
     expect(signed).toBe("Signed in: Safari on macOS (100.64.0.7) at 10:42");
-    // Registered with the CLI's bearer: the link's nonce and expiry.
     const reg = JSON.parse(seen[0].body) as Record<string, unknown>;
     expect([seen[0].method, seen[0].path, seen[0].auth]).toEqual([
       "POST",
       "/api/web/logins",
       true,
     ]);
-    // Issue 819: a confirmation code is registered, printed on first run only.
     expect(reg.code).toMatch(/^[0-9A-Z]{4}-[0-9A-Z]{4}$/);
     expect(typeof reg.expiresAt).toBe("number");
     expect(link.includes(String(reg.nonce))).toBe(true);

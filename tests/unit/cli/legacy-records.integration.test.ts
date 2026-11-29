@@ -1,18 +1,3 @@
-/**
- * Records from before 0.3.0-dev.37 reach adoption from the CLI
- * (0.3.0-dev.39, a consumer's dev.38 finding). dev.38 decided right when
- * adoptLegacyProcess was called, but the CLI's paths skipped it: `up
- * <repo>`'s healthy-skip attached to the record and never settled it, `up
- * <repo>/<svc>` started a second server that died on EADDRINUSE and was
- * recorded, `down` of a service with an up of its own pointed at the repo's
- * down, a port held outside the repo took the healthy-skip silently, and
- * `restart` of a service with only an up was refused.
- *
- * Real bin/den in a throwaway distribution, real listener processes. Every
- * process this file starts (and every service den starts for it) carries
- * MARK on its command line and leads its own group; afterEach kills those
- * groups and nothing else.
- */
 import {
   afterAll,
   afterEach,
@@ -55,7 +40,6 @@ async function freePort(): Promise<number> {
   return p;
 }
 
-/** A distribution with one repo, `repox`: api (its entrypoint), web, bad. */
 async function dist(): Promise<Dist> {
   const dir = path.join(tmp, `d${++n}`);
   const root = path.join(dir, "dist");
@@ -81,7 +65,6 @@ async function dist(): Promise<Dist> {
   write(
     path.join(repo, ".den.yml"),
     `version: 1\nname: repox\nentrypoint: api\nservices:\n  api:\n${svc(api)}  web:\n${svc(web)}` +
-      // An up that dies during startup.
       `  bad:\n    commands:\n      local:\n        up: node -e "process.exit(3)" ${MARK}\n`,
   );
   return {
@@ -99,7 +82,6 @@ function den(d: Dist, ...args: string[]): { code: number; out: string } {
     cwd: d.root,
     encoding: "utf-8",
     input: "",
-    // A minimal env: nothing of the developer's beyond PATH.
     env: {
       HOME: path.join(d.dir, "home"),
       PATH: process.env.PATH ?? "/usr/bin:/bin:/usr/sbin:/sbin",
@@ -130,7 +112,6 @@ const records = (d: Dist): Rec[] => {
 const record = (d: Dist, address: string) =>
   records(d).find((r) => r.address === address);
 
-/** A record as an up before 0.3.0-dev.37 wrote it: no process group. */
 function legacy(d: Dist, address: string, extra: object = {}): void {
   const sub = address.includes("/") ? address.split("/")[1] : "api";
   const rest = records(d).filter((r) => r.address !== address);
@@ -157,11 +138,6 @@ function legacy(d: Dist, address: string, extra: object = {}): void {
   );
 }
 
-/**
- * A listener on `port` with its cwd in `cwd`, leading its own group; with
- * `ownGroup`, in this test's process group instead (the group bin/den runs
- * in, so Den's own).
- */
 async function listener(
   cwd: string,
   port: number,
@@ -205,7 +181,6 @@ async function until(
   return !!(await cond());
 }
 
-/** The live, marked processes: pid and pgid. */
 function marked(): { pid: number; pgid: number }[] {
   return psOut(["-A", "-o", "pid=,pgid=,stat=,command="])
     .split("\n")
@@ -215,7 +190,6 @@ function marked(): { pid: number; pgid: number }[] {
     .map((m) => ({ pid: Number(m[1]), pgid: Number(m[2]) }));
 }
 
-/** This test process's own group: never signalled as a group. */
 const OWN_PGID = Number(
   psOut(["-o", "pgid=", "-p", String(process.pid)]).trim(),
 );
@@ -226,7 +200,7 @@ afterEach(async () => {
       try {
         process.kill(pid, "SIGKILL");
       } catch {
-        /* gone */
+        /* empty */
       }
       continue;
     }
@@ -236,7 +210,7 @@ afterEach(async () => {
       try {
         process.kill(pid, "SIGKILL");
       } catch {
-        /* gone */
+        /* empty */
       }
     }
   }
@@ -259,7 +233,6 @@ describe("a pre-dev.37 record from the CLI", () => {
     expect(up.code).toBe(0);
     expect(up.out).toContain(`adopted pre-dev.37 process (pid ${pid}`);
     expect(record(d, "repox")?.pgid).toBe(pid);
-    // Nothing else was started: the one marked process is the listener.
     expect(marked().map((m) => m.pid)).toEqual([pid]);
     const down = den(d, "down", "repox");
     expect(down.code).toBe(0);
@@ -337,7 +310,6 @@ describe("restart of a service with only an up", () => {
     const second = record(d, "repox/web")?.pgid;
     expect(second).toEqual(expect.any(Number));
     expect(second).not.toBe(first);
-    // The old group is gone: one marked group runs, the new one.
     expect([...new Set(marked().map((m) => m.pgid))]).toEqual([second]);
   }, 120_000);
 });
@@ -364,7 +336,6 @@ describe("a named up whose port is held (0.3.0-dev.40)", () => {
     );
     expect(up.out).toContain("repox/web not started");
     expect(up.out).not.toContain("EADDRINUSE");
-    // Nothing was spawned: the one marked process is the listener.
     expect(marked().map((m) => m.pid)).toEqual([pid]);
     expect(record(d, "repox/web")).toBeUndefined();
   }, 120_000);
@@ -390,8 +361,6 @@ describe("a named up whose port is held (0.3.0-dev.40)", () => {
       `port ${d.web} is in use by pid ${pid} (cwd ${fs.realpathSync(d.repo)}), in Den's own process group; not adopted`,
     );
     expect(up.out).not.toContain("outside");
-    // dev.40: the first warning said "nothing running is it", which
-    // the busy line then contradicted.
     expect(up.out).not.toContain("nothing running");
     expect(up.out).toContain(
       "its port is held by a process that is not its up",
@@ -458,12 +427,10 @@ describe("down under a config that fails validation (0.3.0-dev.40)", () => {
     expect(den(d, "up", "repox/web").code).toBe(0);
     expect(await until(() => listening(d.web))).toBe(true);
     invalid(d);
-    // The config does fail: an up is refused.
     const up = den(d, "up", "repox/api");
     expect(up.code).not.toBe(0);
     expect(up.out).toContain("orgs.acme.sources");
     const down = den(d, "down", "repox/web");
-    // Said, not fatal.
     expect(down.out).toContain(
       "Stopping anyway, without the config's org data",
     );

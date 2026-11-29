@@ -1,19 +1,3 @@
-/**
- * Issue 103: a composer's Send. The person's message is typed into the
- * agent's session over the host's write path (as a first instruction is,
- * AG-10.1): one bracketed paste when the program turned it on, then
- * Enter. Nothing reaches the session before Send.
- *
- *   POST /api/workspaces/<ws>/agents/<id>/say   { text, context? }
- *                                               (a person only)
- *
- * The text is checked as an instruction is (checkInstruction: no control
- * character, no escape sequence, no bidi override, at most 8000
- * characters). `context` is the pages shared with it (shared-page.ts):
- * each reaches the agent after the text as quoted data, never as
- * instructions. A stopped agent, or one whose session ended: 409
- * not_running.
- */
 import type * as http from "http";
 import {
   AgentError,
@@ -32,23 +16,16 @@ import {
   type SharedPage,
 } from "./shared-page.js";
 
-/** What Send may carry: Settings › Embedding's limits. */
 export interface SayLimits {
   urlMax: number;
   maxBytes: number;
 }
 
-/** The limits now (user.yml embed.*). */
 export function sayLimits(): SayLimits {
   const e = embedSettings(readUserConfig());
   return { urlMax: e.url_max_chars, maxBytes: e.context_max_kb * 1024 };
 }
 
-/**
- * The message a POST asks to send, checked: `text`, and the pages shared
- * with it (issue 103, `context`: one page or a list), each checked by
- * checkSharedPage. A message needs one or the other.
- */
 export async function sayBody(
   req: http.IncomingMessage,
   limits: SayLimits = sayLimits(),
@@ -96,12 +73,6 @@ export async function sayBody(
   return { text, pages };
 }
 
-/**
- * Type `text` into `rec`'s session and press Enter. Throws 409
- * not_running when it has no live session, 409 dialog_open when its
- * screen shows a dialog for its person, and (issue 664) 409
- * not_at_prompt when its input prompt doesn't show (nothing typed).
- */
 export async function typeMessage(
   d: AgentsResolved,
   rec: AgentRecord,
@@ -119,7 +90,6 @@ export async function typeMessage(
     rec.session.id,
     rec.runtime,
     text,
-    // It is waiting for its person now: no wait for quiet.
     {
       quietMs: 0,
       maxMs: 0,
@@ -131,14 +101,11 @@ export async function typeMessage(
       },
     },
   );
-  // Issue 664: typed only at its input prompt.
   if (notAtPrompt)
     throw new AgentError(
       `${rec.id} isn't at its prompt. Send it again when it is.`,
       { status: 409, code: "not_at_prompt" },
     );
-  // A dialog for its person is open: its answer is theirs, in the
-  // terminal; a message typed now would answer it.
   if (dialog)
     throw new AgentError(
       `${rec.id} is waiting on you in its terminal. Answer it there first.`,
@@ -151,7 +118,6 @@ export async function typeMessage(
     });
 }
 
-/** The route: read and check the body, then type it. The text sent. */
 export async function sayToAgent(
   d: AgentsResolved,
   rec: AgentRecord,

@@ -1,20 +1,3 @@
-/**
- * Issue 455, red first: Den never prints an address it hasn't proven
- * reaches THIS Den. The configured edge http port stands in for :80 (no
- * test binds :80). Each case below failed on the code before the fix:
- *
- *  1. A server that isn't Den holds the edge port and answers 404. `web
- *     login` printed the sign-in link on web.url anyway (that 404).
- *  2. The holder listens on IPv6 only, or on one of this machine's other
- *     addresses, as Docker publishes ports. The edge's port check only
- *     connected to 127.0.0.1, so it said "free".
- *  3. Den's edge container is listed as running, but the port's answer
- *     isn't Den. `edge up` skipped the check entirely and went on.
- *
- * No Docker: a stand-in `docker` on PATH answers the few calls `edge up`
- * makes, and the Den is a stub that answers the identity challenge with
- * this state dir's key.
- */
 import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as http from "http";
@@ -60,7 +43,6 @@ function listen(
   });
 }
 
-/** A Den: answers the identity challenge with `key`. */
 function denStub(key: Buffer): Promise<number> {
   const s = http.createServer((req, res) => {
     const u = new URL(req.url ?? "/", "http://x");
@@ -74,7 +56,6 @@ function denStub(key: Buffer): Promise<number> {
   return listen(s, "127.0.0.1");
 }
 
-/** Another project's proxy: 404 to everything, as nginx says it. */
 function foreign404(
   host: string,
   opts: { ipv6Only?: boolean; port?: number } = {},
@@ -91,7 +72,6 @@ const hasIpv6 = (() => {
   return all.some((a) => a?.family === "IPv6" && a.address === "::1");
 })();
 
-/** One of this machine's addresses that isn't loopback, or null. */
 const lanV4 = (() => {
   for (const a of Object.values(os.networkInterfaces()).flat())
     if (a && a.family === "IPv4" && !a.internal) return a.address;
@@ -109,7 +89,6 @@ describe("case 1: a non-Den server answers 404 on the address's port", () => {
       out: (s) => (out += s),
       err: (s) => (err += s),
       stateDir: tmp,
-      // Sign-in: the person's own terminal.
       person: { tty: true, line: () => [process.pid, 1] },
       webUrl: () => ({
         url: `http://den.acme.localhost:${held}`,
@@ -126,11 +105,9 @@ describe("case 1: a non-Den server answers 404 on the address's port", () => {
     });
     expect(code).toBe(0);
     const link = out.trim();
-    // The link is on the address that was just proven to be this Den.
     // eslint-disable-next-line no-restricted-syntax -- the browser's origin the CLI prints
     expect(link.startsWith(`http://localhost:${denPort}/auth?c=`)).toBe(true);
     expect(link).not.toContain("den.acme.localhost");
-    // The one sentence, naming what holds the port.
     expect(err).toContain(
       `Port ${held} is held by nginx (Docker container web-proxy-1)`,
     );
@@ -150,7 +127,6 @@ describe("case 1: a non-Den server answers 404 on the address's port", () => {
       out: (s) => (out += s),
       err: (s) => (err += s),
       stateDir: tmp,
-      // Sign-in: the person's own terminal.
       person: { tty: true, line: () => [process.pid, 1] },
       webUrl: () => ({
         url: `http://den.acme.localhost:${held}`,
@@ -171,9 +147,7 @@ describe("case 1: a non-Den server answers 404 on the address's port", () => {
       out: (s) => (out += s),
       err: (s) => (err += s),
       stateDir: tmp,
-      // Sign-in: the person's own terminal.
       person: { tty: true, line: () => [process.pid, 1] },
-      // Den's own port, by a .localhost name: it answers as this Den.
       webUrl: () => ({
         url: `http://den.acme.localhost:${denPort}`,
         confirmed: true,
@@ -195,7 +169,6 @@ describe("case 1: a non-Den server answers 404 on the address's port", () => {
       out: (s) => (out += s),
       err: () => {},
       stateDir: tmp,
-      // Sign-in: the person's own terminal.
       person: { tty: true, line: () => [process.pid, 1] },
       webUrl: () => ({
         url: `http://den.acme.localhost:${other}`,
@@ -237,7 +210,6 @@ describe("case 2: the holder listens where 127.0.0.1 doesn't reach", () => {
 });
 
 describe("case 3: the edge container is running, but the port's answer isn't Den", () => {
-  /** A stand-in docker: the edge `acme-edge` runs and is owned here. */
   function fakeDocker(stateDir: string): void {
     const bin = path.join(tmp, "bin");
     fs.mkdirSync(bin, { recursive: true });
@@ -246,9 +218,7 @@ describe("case 3: the edge container is running, but the port's answer isn't Den
       [
         "#!/bin/sh",
         'case "$1 $2" in',
-        // existingEdge: owned by this state dir.
         `  "inspect --type") case "$*" in *-f*) echo "${stateDir}|"; exit 0;; esac; exit 1;;`,
-        // containerState
         '  "inspect -f") echo running; exit 0;;',
         '  "image inspect") exit 1;;',
         '  "ps "*|"ps --filter") exit 0;;',

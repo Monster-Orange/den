@@ -1,6 +1,3 @@
-/**
- * Unit tests for changelog-parser.ts
- */
 
 import { describe, it, expect } from "@jest/globals";
 import { parseChangelog } from "../../../src/ui/server/changelog-parser.js";

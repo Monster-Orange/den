@@ -1,17 +1,3 @@
-/**
- * Issue 208, T7: `verify_run` on a shared environment (staging) is a held
- * write. The person's Allow shows the plan: each module with its mark,
- * what can't run and why. Nothing runs until Allow; Decline runs nothing.
- * It always asks: no setting lets it through unasked (the constant the
- * approval policy reads, and personOnly for today's auto-allow).
- *
- * On local, verify_run runs at once (no Allow). The plan route answers
- * the same plan to a page, the CLI or an agent.
- *
- * The queue in process, the server glue with fake repos and a fake
- * command runner, and the MCP tool against a fake web server. Invented
- * names only.
- */
 import { afterAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as http from "http";
@@ -138,7 +124,6 @@ describe("T7: verify_run on staging is held", () => {
     if (!c.ok) throw new Error(c.error);
     const asked = (args: Record<string, unknown>) =>
       queue.request({
-        // A person's ask (an agent's needs a live token; the same hold).
         actor: "loopback",
         action: "verify_run",
         args,
@@ -156,7 +141,6 @@ describe("T7: verify_run on staging is held", () => {
     expect(ran).toEqual([]);
     const yes = await queue.decide(b.id, "allow", "s1");
     expect(yes.ok && yes.approval.state).toBe("done");
-    // The plan that was allowed, in its order.
     expect(ran).toEqual(["code/deps", "api/orders", "web/checkout"]);
     expect(yes.ok && yes.approval.result).toMatchObject({
       verdict: "passed",
@@ -237,7 +221,6 @@ describe("the routes", () => {
   });
 });
 
-// ── The MCP tool ────────────────────────────────────────────────────────────
 
 const ID = "AbCdEfGhIjKlMnOp";
 interface Call {
@@ -251,7 +234,6 @@ function fakeApi(plan: Record<string, unknown>, state = "denied") {
     baseUrl: "http://localhost:47003",
     async get(p: string, _q?: Query, method?: string, body?: unknown) {
       assertAllowedRequest(method ?? "GET", p, {});
-      // The scoped server's one check that its project is there.
       if (p === "/api/workspaces")
         return { active: ["north"], workspaces: { north: {} } };
       calls.push({ path: p, method, body });
@@ -293,7 +275,6 @@ describe("T7: the MCP tool verify_run", () => {
       "POST /api/verify/plan",
       "POST /api/approvals",
       `GET /api/approvals/${ID}`,
-      // The refusal, in the activity trail.
       "POST /api/activity",
     ]);
     expect(calls[1].body).toEqual({

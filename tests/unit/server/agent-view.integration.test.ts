@@ -1,17 +1,3 @@
-/**
- * Issue 796 on a real server: an agent's read-only view of its own Den.
- *  1. an agent's own token gets a one-time view link (no sign-in code, no
- *     person's cookie); a person's credential, a browser and a claimed
- *     agent don't;
- *  2. the view reads pages and read-only routes; Allow or Deny, settings,
- *     an agent's start or stop, and a terminal are refused by route class;
- *  3. each page view and each refusal is logged and audited as the agent;
- *  4. `web.agent_view: false` turns it off, and the refusal says so;
- *  5. the link is one-time and loopback only, the view ends with the
- *     agent's token, and it reaches no Hub route; it never counts as a
- *     person (first run, a test install's owner, the devices list).
- * No code, cookie or token is printed: failures show statuses and codes.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { type ChildProcess } from "child_process";
 import * as fs from "fs";
@@ -98,7 +84,7 @@ function call(
           try {
             json = JSON.parse(buf) as Record<string, unknown>;
           } catch {
-            /* a page */
+            /* empty */
           }
           resolve({
             status: res.statusCode ?? 0,
@@ -115,10 +101,6 @@ function call(
   });
 }
 
-/**
- * A GET's status within a few seconds; a route that streams (it answers
- * and stays open) reads as 200, one that never answers as 0.
- */
 function quick(p: string, headers: Record<string, string>): Promise<number> {
   return new Promise((resolve) => {
     const req = http.request(
@@ -197,7 +179,6 @@ const audit = (): Record<string, unknown>[] => {
 };
 
 let agentToken = "";
-/** The agent's token, bound to a session that runs (as Den's start does). */
 function agentTokenNow(): string {
   const dir = sessionPaths(stateDir).dir;
   fs.mkdirSync(dir, { recursive: true });
@@ -212,11 +193,9 @@ function agentTokenNow(): string {
 }
 const asAgent = () => ({ authorization: `Bearer ${agentToken}` });
 
-/** An agent's view link, asked for with its token. */
 async function viewLink(next = "/agents"): Promise<Reply> {
   return call("POST", "/api/agents/self/view", asAgent(), { next });
 }
-/** An agent's view: the link opened, its cookie, and its page headers. */
 async function openView(next = "/agents") {
   const link = await viewLink(next);
   expect([link.status, link.json.ok]).toEqual([200, true]);
@@ -292,7 +271,6 @@ describe("clause 1: a view for the agent's own Den, through its token", () => {
       /^http:\/\/localhost:\d+\/auth\?agent_view=/,
     );
     expect(v.link.json.minutes).toBe(10);
-    // Issue 1243: the answer says the link is the agent's own, never a person's.
     expect(String(v.link.json.note)).toMatch(
       /your own browser on this machine.*Never give it to a person/,
     );
@@ -306,7 +284,6 @@ describe("clause 1: a view for the agent's own Den, through its token", () => {
       actor: "agent:builder",
       view: { agent: "agent:builder", readOnly: true },
     });
-    // No approval key rides along: a view never approves.
     expect(String(v.r.headers.location)).not.toMatch(/#ak=/);
   });
 
@@ -346,8 +323,6 @@ describe("clause 2: viewing only, by route class", () => {
     const page = { cookie: v.cookie, ...nav };
     for (const p of ["/agents", "/settings", "/terminals"])
       expect([p, (await call("GET", p, page)).status]).toEqual([p, 200]);
-    // Issue 482: the old terminal page's address goes on to Terminals,
-    // which the view may open (above).
     const old = await call("GET", "/agents?terminal=1", page);
     expect(old.status).toBe(302);
     expect(String(old.headers.location ?? "")).toMatch(/^\/terminals(\?|$)/);
@@ -496,7 +471,6 @@ describe("a view gets nothing an agent's token is refused", () => {
       const a = await quick(p, asAgent());
       if (a !== 403) continue;
       const b = await quick(p, read);
-      // A route that never answers the view (0) is no leak.
       if (b >= 200 && b < 400) leaks.push(`${p}: agent ${a}, view ${b}`);
     }
     expect(leaks).toEqual([]);

@@ -1,13 +1,3 @@
-/**
- * A workspace's stack namespace (the Compose project suffix), first match
- * wins: `stack_namespace` in workspaces.yml, then the blueprint's, then the
- * workspace's own name (`default`: `main`). workspaces.yml overriding a
- * different blueprint value warns, naming both. A bad value is a config
- * error naming the key. The lists (`workspace list`, `/api/workspaces`) show
- * it resolved, with its source, and whether it differs from the default.
- *
- * Pure: every test builds its own context. Neutral names only.
- */
 import { describe, expect, it } from "@jest/globals";
 import {
   readBlueprintStackNamespaces,

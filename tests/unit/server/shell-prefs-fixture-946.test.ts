@@ -1,9 +1,3 @@
-/**
- * Issue 946: the fixture person's pin saves (fixtureSave). It adds pins
- * and takes off only the ones it added; the person's own pins always
- * stay, in place. A pin is (item, project): the same item in another
- * project is another pin.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";

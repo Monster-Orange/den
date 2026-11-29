@@ -1,10 +1,3 @@
-/**
- * Issue 191: on a box run, a "127.0.0.1:*" base URL covers only the run's
- * own ports (issue 991). startFrameServer starts Den as a child on a port
- * freePort bound and closed, so the port counts only once the helper
- * claims it, as startDenServer does. Unclaimed, a box run's browser is
- * refused every page of it (net::ERR_BLOCKED_BY_CLIENT).
- */
 import { afterAll, describe, expect, it } from "@jest/globals";
 import { ownPorts } from "@monster-orange/den/pw-guard";
 import {

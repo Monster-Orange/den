@@ -1,8 +1,3 @@
-/**
- * Issue 503: doctor's PTY row, from a stub host and a stub machine: the
- * host's open PTY masters, ✗ above sessions.pty_warn_above, ✗ when the
- * machine is near its PTY limit, nothing failed when no host runs.
- */
 import { describe, expect, it } from "@jest/globals";
 import { ptyLines } from "../../../src/ui/cli/doctor-ptys.js";
 

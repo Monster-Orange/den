@@ -1,11 +1,3 @@
-/**
- * Issue 327: after a self-update restart the server agent was shown
- * "waiting · permission" for hours, and every update pass said "waiting
- * on its person's Allow" without saying on what. A wait must not outlive
- * its dialog, each wait names what it saw and since when, and the update's
- * "waits" bell item goes once the update goes on, even when it was read
- * or posted before a restart. A temp store; fakes; invented versions.
- */
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -47,7 +39,6 @@ beforeEach(() => {
 });
 afterEach(() => fs.rmSync(dir, { recursive: true, force: true }));
 
-/** What the hook would post for `input`, as the route hands it on. */
 function ev(input: Record<string, unknown>) {
   const e = attentionOf(input);
   if (!e) throw new Error(`no event for ${JSON.stringify(input)}`);
@@ -64,8 +55,6 @@ describe("a permission wait doesn't outlive its dialog", () => {
     );
     expect(a.waitingNow().get("server")).toBe("permission");
     clock += 5 * 60_000;
-    // The Den restart brings the agent back in a new Claude session: no
-    // dialog from before it is on its screen.
     expect(ATTENTION_EVENTS).toContain("SessionStart");
     await a.event(
       "server",
@@ -166,7 +155,6 @@ describe("a wait names what it saw, and since when", () => {
       },
     });
     clock += 6000;
-    // The notice for the same dialog keeps what and when it began.
     await a.event(
       "server",
       "den-server",
@@ -229,7 +217,6 @@ describe("the update check names the prompt", () => {
 
 describe("the update's waits item goes when the update goes on", () => {
   it("after a restart, the first pass that doesn't wait clears an item from before it", async () => {
-    // A new process: the item an earlier one posted is still in the bell.
     const f = fake();
     f.set(null);
     const t = await updateCheck(f.d).tick();
@@ -342,7 +329,6 @@ describe("a wait doesn't outlive its agent (stopped, removed, exited)", () => {
     expect(agentEnded(null, live)).toBe("stopped");
     expect(agentEnded({ session }, live)).toBeNull();
     expect(agentEnded({ session, stoppedAt: later }, live)).toBe("stopped");
-    // A stop from before this session started is history.
     expect(
       agentEnded({ session, stoppedAt: "2026-01-02T02:00:00.000Z" }, live),
     ).toBeNull();
@@ -350,7 +336,6 @@ describe("a wait doesn't outlive its agent (stopped, removed, exited)", () => {
     expect(agentEnded({ session, stoppedAt: later }, new Map())).toBe(
       "stopped",
     );
-    // The host didn't answer: only a stop counts.
     expect(agentEnded({ session }, null)).toBeNull();
     expect(agentEnded({ session, stoppedAt: later }, null)).toBe("stopped");
   });
@@ -407,7 +392,6 @@ describe("issue 369: waiting rows kept across a restart", () => {
       ["live", "permission"],
     ]);
     expect(a.waitingDetail("live")?.what).toBe("Bash");
-    // Adopted: a hook clears it as any other wait.
     clock += 5000;
     await a.event("live", "north", { event: "resumed", from: "tool" });
     expect(subjects(store)).toEqual(["agent:back", "agent:left"]);

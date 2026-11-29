@@ -1,32 +1,3 @@
-/**
- * SEC-2a's approve-with-a-code routes (pair-requests.ts):
- *
- *   POST /api/signin/code          a new request (sign-in free; an allowed
- *                                  Origin, no CSRF token: the signed-out
- *                                  page holds none). Its poll id, handle,
- *                                  code, and expiry; one client address
- *                                  makes so many a minute (issue 819)
- *   GET  /api/signin/code/<id>     its state; approved: the session cookie,
- *                                  once (the request is consumed)
- *   DELETE /api/signin/code/<id>  D67: its page is going; a pending
- *                                  request ends (signed-out, Origin only)
- *   POST /api/signin/code/<id>/withdraw  issue 320: the same, as the
- *                                  page's sendBeacon sends it (Safari
- *                                  drops a keepalive DELETE as a page goes)
- *   GET  /api/web/waiting          the requests waiting (shell-grade): each
- *                                  one's handle, device, address, age and
- *                                  the `web login` run it came from; never
- *                                  its code (issue 819)
- *   POST /api/web/approve {ref, code}  approve one with the code typed off
- *                                  its screen (issue 819: a person's
- *                                  signed-in browser only, Settings › Access)
- *   POST /api/web/deny {ref}       deny one (the same; no code needed)
- *
- * Issue 819: approving or denying needs a person's signed-in browser
- * holding its approval key (`approver`): never the CLI's bearer, an
- * agent's token or the fixture person. Approve and deny are audited with
- * the actor; neither the code nor the poll id is logged.
- */
 import type * as http from "http";
 import type { PairRequests, PairView } from "./pair-requests.js";
 
@@ -34,29 +5,17 @@ export interface PairRouteDeps {
   pairs: PairRequests;
   sendJson: (res: http.ServerResponse, body: unknown, status?: number) => void;
   readBody: (req: http.IncomingMessage) => Promise<string>;
-  /** A new browser session for this request (via "code"): its Set-Cookie line and approval key. */
   signIn: (req: http.IncomingMessage) => { cookie: string; approveKey: string };
-  /** The client's address for a new request's record, when Den knows it. */
   client: (req: http.IncomingMessage) => string | undefined;
-  /**
-   * Issue 1333: the client address's mesh name, if it has one (a reverse
-   * lookup). Asked after the request is made; the page never waits on it.
-   */
   clientName?: (client: string) => Promise<string | null>;
-  /**
-   * Issue 819: why this request may not approve or deny a device (not a
-   * person's signed-in browser with its approval key), or null when it may.
-   */
   approver: (
     req: http.IncomingMessage,
   ) => { status: number; code: string; error: string } | null;
-  /** Issue 819: a request a sign-in link opened was decided, or signed in. */
   linkEnded?: (
     link: string,
     how: "denied" | "signed-in",
     req: http.IncomingMessage,
   ) => void;
-  /** Record an approve or deny (who, what, whether it was refused). */
   audit: (
     req: http.IncomingMessage,
     verb: "approve" | "deny",
@@ -68,7 +27,6 @@ export interface PairRouteDeps {
 const POLL_PATH = /^\/api\/signin\/code\/([A-Za-z0-9_-]{16,64})$/;
 const WITHDRAW_PATH = /^\/api\/signin\/code\/([A-Za-z0-9_-]{16,64})\/withdraw$/;
 
-/** Whether `pathname` is one of these routes' (index.ts dispatches them here). */
 export function isPairRoute(pathname: string): boolean {
   return (
     pathname === "/api/signin/code" ||
@@ -80,10 +38,6 @@ export function isPairRoute(pathname: string): boolean {
   );
 }
 
-/**
- * A waiting request as the approver sees it. Issue 819: never its code
- * (the person reads that off the new device's own screen and types it).
- */
 function waitingJson(v: PairView): Record<string, unknown> {
   return {
     ref: v.ref,
@@ -98,11 +52,6 @@ function waitingJson(v: PairView): Record<string, unknown> {
   };
 }
 
-/**
- * Issue 1333: the Den address a request opened (its Host header), kept
- * only when it is a plain host or host:port, so the approver's dialog
- * shows nothing a page could invent beyond a name.
- */
 export function denAddressOf(req: http.IncomingMessage): string | undefined {
   const h = req.headers?.host;
   if (typeof h !== "string" || h.length > 255) return undefined;
@@ -111,7 +60,6 @@ export function denAddressOf(req: http.IncomingMessage): string | undefined {
     : undefined;
 }
 
-/** Issue 819: why a new request wasn't made, for its page. */
 export const CREATE_REFUSED: Record<
   "rate_limited" | "full",
   { status: number; code: string; error: string }
@@ -136,7 +84,6 @@ const ERRORS: Record<string, { status: number; error: string }> = {
     error:
       "That isn't a code: it is six letters and digits, like K7Q-42M (the signed-out page shows it).",
   },
-  // Issue 819: the typed code isn't the one that device's screen shows.
   wrong: {
     status: 400,
     error:
@@ -152,7 +99,6 @@ const ERRORS: Record<string, { status: number; error: string }> = {
     error:
       "That code expired. On the other computer, click Get a new code and approve the new one.",
   },
-  // #320: its page withdrew it (closed, or signed in another way).
   ended: {
     status: 410,
     error:
@@ -164,7 +110,6 @@ const ERRORS: Record<string, { status: number; error: string }> = {
   },
 };
 
-/** Handles a route here; false when `pathname` is none of them. */
 export async function handlePairRoutes(
   req: http.IncomingMessage,
   res: http.ServerResponse,
@@ -192,7 +137,6 @@ export async function handlePairRoutes(
       ref: r.ref,
       code: r.code,
       expiresAt: new Date(r.expiresAt).toISOString(),
-      // What is left, for the page's own countdown (no clock skew).
       expiresIn: Math.max(0, r.expiresAt - Date.now()),
     });
     if (client && deps.clientName) {
@@ -211,7 +155,6 @@ export async function handlePairRoutes(
     deps.sendJson(res, { ok: true, withdrawn: deps.pairs.withdraw(p[1]) });
     return true;
   }
-  // Issue 320: the page's beacon (its body, if any, means nothing).
   const w = WITHDRAW_PATH.exec(pathname);
   if (w && method === "POST") {
     req.resume();
@@ -234,10 +177,6 @@ export async function handlePairRoutes(
       return true;
     }
     if (v.state === "approved") {
-      // Issue 1299: sign in first. A refused sign-in (the sessions file
-      // busy or unreadable) throws with the approval kept, so the next
-      // poll signs in. Nothing awaits between get() and claim(), so the
-      // claim cannot be lost after the session is made.
       const s = deps.signIn(req);
       const claimed = deps.pairs.claim(p[1]);
       if (!claimed) {
@@ -247,7 +186,6 @@ export async function handlePairRoutes(
       if (claimed.link) deps.linkEnded?.(claimed.link, "signed-in", req);
       res.setHeader("Set-Cookie", s.cookie);
       res.setHeader("Cache-Control", "no-store");
-      // The approval key goes to this answer only (web-session.ts).
       deps.sendJson(res, { ok: true, state: "ok", approveKey: s.approveKey });
       return true;
     }
@@ -300,7 +238,6 @@ export async function handlePairRoutes(
       );
       return true;
     }
-    // Issue 819: the request's handle (the list's) and the typed code.
     const ref = body.ref;
     const code = body.code;
     if (
@@ -327,7 +264,6 @@ export async function handlePairRoutes(
     const r =
       verb === "approve" ? deps.pairs.approve(pick) : deps.pairs.deny(pick);
     if (!r.ok) {
-      // A handle that names nothing any more: that request ended.
       const e =
         ERRORS[r.error === "unknown" && ref !== undefined ? "ended" : r.error];
       deps.audit(req, verb, "a waiting device", e.error);

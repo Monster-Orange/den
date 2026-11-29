@@ -1,8 +1,3 @@
-/**
- * log-tail: tail-source tiering (manifest logs.local → conventional container
- * → daemon startup log) and the quick-exit fallback chain used by
- * `den logs`.
- */
 import {
   describe,
   expect,
@@ -95,8 +90,6 @@ describe("tailSourceCandidates", () => {
     const [file] = tailSourceCandidates(
       inputs({ daemonLogPath: hostile, daemonLogExists: true }),
     );
-    // The path rides as a single argv element — args non-empty means
-    // spawnStreaming runs WITHOUT a shell, so $(…) is never interpreted.
     expect(file.args).toContain(hostile);
     expect(file.args.length).toBeGreaterThan(0);
   });
@@ -205,12 +198,12 @@ describe("followTailSources", () => {
     const handle = follow();
 
     spawned[0].onLine("Error: no such container");
-    spawned[0].onClose(1); // quick exit → tier 2
+    spawned[0].onClose(1);
     expect(spawned).toHaveLength(2);
     expect(spawned[1].source).toBe("docker");
     expect(spawned[1].args).toEqual(["logs", "-f", "c1"]);
 
-    spawned[1].onClose(1); // quick exit → tier 3
+    spawned[1].onClose(1);
     expect(spawned).toHaveLength(3);
     expect(spawned[2].source).toBe("tail");
     expect(spawned[2].args).toEqual(["-F", "-n", "500", DAEMON_LOG]);
@@ -255,7 +248,7 @@ describe("followTailSources", () => {
     jest.advanceTimersByTime(QUICK_EXIT_MS);
     handle.stop();
     expect(spawned[0].kill).toHaveBeenCalledWith("SIGTERM");
-    spawned[0].onClose(1); // SIGTERM'd child closes non-zero
+    spawned[0].onClose(1);
     await expect(handle.done).resolves.toBe(0);
     expect(spawned).toHaveLength(1);
   });

@@ -1,36 +1,11 @@
-/**
- * Issue 921, clause 4: a box runner's registration token, minted from the
- * project's GitHub App, in memory only.
- *
- *   1. The App's id and private key are read through Den's secrets layer
- *      (the active provider: 1Password, Doppler or env), from the item the
- *      project's `box_runner_app` setting names. Den never assumes a vault
- *      or item of its own (SEC-0).
- *   2. A short JWT signed with that key finds the repo's installation and
- *      mints an installation token scoped to that one repo, with runner
- *      admin (administration: write) only.
- *   3. The repo must be private (issue 921 review): a self-hosted runner
- *      on a public repo runs whatever a fork's pull request says. A public
- *      repo is refused unless a person's own setting allows it.
- *   4. The installation token mints the runner registration token, which
- *      goes to the caller (the box runner reads it on stdin) and nowhere
- *      else: never written, logged or put in an error.
- *   5. The installation token is revoked once used, whatever happened.
- *
- * Any part missing, unreadable or refused fails closed, naming the part
- * (doctor shows it), never a value. GitHub's own error text is left out.
- */
 import { createPrivateKey, createSign, type KeyObject } from "crypto";
 import type { SecretRef, SecretsProvider } from "../secrets/types.js";
 import { parseRepoName } from "../repo-name.js";
 
-/** The project's `box_runner_app` setting: where the App's secrets are. */
 export interface BoxRunnerAppSetting {
   vault: string;
   item: string;
-  /** The item's field with the App's numeric id (default "app_id"). */
   app_id_field?: string;
-  /** The item's field with the App's PEM private key (default "private_key"). */
   private_key_field?: string;
 }
 
@@ -39,7 +14,6 @@ export interface BoxRunnerAppRefs {
   privateKey: SecretRef;
 }
 
-/** Kept in memory only; handed to the box runner and dropped. */
 export interface BoxRunnerToken {
   value: string;
   expiresAt: string;
@@ -60,22 +34,10 @@ export type BoxRunnerTokenResult =
   | { ok: false; part: BoxRunnerTokenPart; error: string };
 
 export interface BoxRunnerTokenDeps {
-  /** The active secrets provider (getSecretsProvider()); reason when it has one. */
   provider: Partial<Pick<SecretsProvider, "tryGet" | "tryGetWithReason">>;
   fetch?: typeof globalThis.fetch;
   now?: () => number;
-  /**
-   * GitHub's API root (GitHub Enterprise Server sets its own): an https
-   * origin, with a path at most. Only from the person's own config, never
-   * a project or agent-writable setting: the App's JWT and the
-   * installation token go to it.
-   */
   api?: string;
-  /**
-   * Let a public repo have box runners. Only from a setting a person
-   * turns on for the project, never one an agent can write: a fork's
-   * pull request would choose what runs on the box.
-   */
   allowPublicRepo?: boolean;
 }
 
@@ -83,7 +45,6 @@ const NAME = /^[^\0\n\r]{1,200}$/;
 const FIELD = /^[A-Za-z0-9_.-]{1,64}$/;
 const APP_ID = /^[0-9]{1,12}$/;
 
-/** The API root without a trailing "/", or null when it won't do. */
 export function apiRoot(raw: string | undefined): string | null {
   if (raw === undefined) return "https://api.github.com";
   let u: URL;
@@ -97,7 +58,6 @@ export function apiRoot(raw: string | undefined): string | null {
   return `${u.origin}${u.pathname}`.replace(/\/+$/, "");
 }
 
-/** The two refs the setting names, or null when the setting is malformed. */
 export function boxRunnerAppRefs(raw: unknown): BoxRunnerAppRefs | null {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
   const o = raw as Record<string, unknown>;
@@ -122,7 +82,6 @@ const fail = (
 
 const b64u = (v: string | Buffer) => Buffer.from(v).toString("base64url");
 
-/** An App JWT: issued a minute back (clock skew), good for nine minutes. */
 function appJwt(appId: string, key: KeyObject, nowMs: number): string {
   const now = Math.floor(nowMs / 1000);
   const head = b64u(JSON.stringify({ alg: "RS256", typ: "JWT" }));
@@ -133,7 +92,6 @@ function appJwt(appId: string, key: KeyObject, nowMs: number): string {
   return `${head}.${body}.${b64u(sig)}`;
 }
 
-/** A read through the provider: the reason it gives, never a value. */
 async function read(
   deps: BoxRunnerTokenDeps,
   ref: SecretRef,
@@ -151,16 +109,11 @@ async function read(
   }
 }
 
-/**
- * The registration token for `repo`'s runners, or which part failed. The
- * refs come from {@link boxRunnerAppRefs}.
- */
 export async function mintBoxRunnerToken(
   repo: string,
   refs: BoxRunnerAppRefs,
   deps: BoxRunnerTokenDeps,
 ): Promise<BoxRunnerTokenResult> {
-  // The shared check; never "." or "..", which a URL folds.
   const m = parseRepoName(repo);
   if (!m) return fail("repo", `"${repo.slice(0, 80)}" is not owner/name`);
   const { owner, name } = m;
@@ -215,7 +168,6 @@ export async function mintBoxRunnerToken(
         signal: AbortSignal.timeout(30_000),
       });
     } catch {
-      // The error's own text is left out: it may carry the request.
       return fail(part, `GitHub couldn't be reached (${method} ${path})`);
     }
     if (!res.ok)
@@ -256,8 +208,6 @@ export async function mintBoxRunnerToken(
   try {
     return await withInstallToken(installToken);
   } finally {
-    // It lives an hour otherwise. Best effort: a failed revoke changes
-    // nothing for the caller, and its error isn't kept.
     try {
       await fetch(`${api}/installation/token`, {
         method: "DELETE",
@@ -269,7 +219,7 @@ export async function mintBoxRunnerToken(
         signal: AbortSignal.timeout(10_000),
       });
     } catch {
-      // Nothing to do: it expires by itself.
+      /* empty */
     }
   }
 

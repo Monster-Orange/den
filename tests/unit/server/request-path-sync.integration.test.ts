@@ -1,21 +1,3 @@
-/**
- * A deterministic guard for event-loop stalls: wall-clock tests pass on a
- * quiet machine while the same code stalls for seconds on a loaded one. So
- * count instead of time. The server runs with a preload (helpers/
- * sync-spy.mjs) that records every synchronous fs and child_process call a
- * request makes, through its whole async continuation. After a warm-up
- * request, a second request to each hot route must make:
- *
- * - no synchronous spawn (spawnSync / execSync / execFileSync), and
- * - no synchronous directory walk (readdirSync / opendirSync),
- *
- * and any other sync call must be on the allowlist below: single reads of
- * bounded config files.
- *
- * The fixture is shaped like a distribution whose repos use held manifests
- * (no manifest file in the repo itself), checked out under repos_root with
- * source trees of their own.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -37,10 +19,6 @@ interface SyncCall {
   caller: string;
 }
 
-/**
- * Sync calls a request may still make: each reads one small config file,
- * once or twice per request, and none walks a directory or spawns.
- */
 const ALLOWED: { fn: string; caller: RegExp; why: string }[] = [
   {
     fn: "readFileSync",
@@ -87,10 +65,9 @@ const ALLOWED: { fn: string; caller: RegExp; why: string }[] = [
 const SPAWNS = new Set(["spawnSync", "execSync", "execFileSync"]);
 const WALKS = new Set(["readdirSync", "opendirSync"]);
 
-/** The sync calls the second of two requests to `route` makes. */
 async function syncCallsOf(route: string): Promise<SyncCall[]> {
-  await srv.timed(route); // warm-up: first-request caches are fine
-  await srv.timed("/__sync-spy"); // clear
+  await srv.timed(route);
+  await srv.timed("/__sync-spy");
   const r = await srv.timed(route, { "x-sync-spy": "1" });
   expect(r.status).toBe(200);
   return JSON.parse((await srv.timed("/__sync-spy")).body) as SyncCall[];
@@ -145,10 +122,8 @@ beforeAll(async () => {
   for (const n of REPOS) {
     const dir = path.join(repos, n);
     gitRepo(dir, `git@github.com:acme/acme-${n}.git`);
-    // A source tree: what a walk that descends into repos would read.
     for (const sub of ["src/app/lib", "src/app/web", "docs/guide/a"])
       write(path.join(dir, sub, "index.ts"), "export {};\n");
-    // Held manifest, keyed by the origin repo name.
     write(
       path.join(root, "manifests", `acme-${n}.den.yml`),
       `name: ${n}\nservices:\n  ${n}:\n    commands:\n      local:\n        up: "true"\n`,
@@ -183,9 +158,7 @@ describe("no sync spawns or directory walks on the request path", () => {
   }, 30_000);
 
   it("the spy sees sync calls at all (control)", async () => {
-    // /api/server-info scans Den's sources for staleness on a cold cache:
-    // a sync directory walk the spy must catch, or the guard proves nothing.
-    await new Promise((r) => setTimeout(r, 2_100)); // past its 2s cache
+    await new Promise((r) => setTimeout(r, 2_100));
     await srv.timed("/__sync-spy");
     await srv.timed("/api/server-info", { "x-sync-spy": "1" });
     const calls = JSON.parse(

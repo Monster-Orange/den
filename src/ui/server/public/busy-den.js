@@ -1,23 +1,3 @@
-/**
- * UK-2: Den on the kit's working pop-up (/kit/busy.js).
- *
- * Den's actions are named here once, each with the i18n keys of its own
- * words (working, success, failure; reconnect's bodies too), so every word
- * stays in Den's catalogs (shell.js, i18n/es.js, i18n/ja.js). The kit's
- * shared words (Try again, Check again, No answer…) are the kit's own.
- *
- *   busyAction(name, run, opts)   the kit's, with Den's words and hooks
- *
- * Auto-close (a fast success says so in a toast, a slow one closes after
- * 1.2 s): save, link, connect, check-address, check-hub, ask-hub, create-hub,
- * start-agent, restart-agent, agent-mode, fresh-start, report-preview,
- * save-report-draft, discard-draft, follow-project, keep-running, edge-up,
- * check-edge-address, edge-take-over,
- * send-message, allow-web-app, ask-allow, agent-order, delete-project,
- * add-service, remove-service, remove-mcp, add-feed, remove-feed, gate-end. Waits for
- * Done: sign-out-all, send-report.
- * restart-den waits for Den to come back (reconnect mode).
- */
 import {
   busyAction as kitBusy,
   configureBusy,
@@ -27,7 +7,6 @@ import {
 const sh = () => window.denShell;
 const t = (key, vars) => sh()?.t?.(key, vars) ?? key;
 
-/** name → { who, autoClose?, mode?, keys: { working, success, failure, … } } */
 export const DEN_ACTIONS = {
   save: {
     who: "Den",
@@ -38,8 +17,6 @@ export const DEN_ACTIONS = {
       failure: "busy.saveF",
     },
   },
-  // Issue 96: a move in a project's order; fast, so no pop-up and no toast
-  // (the page says where it went in its live line).
   "agent-order": {
     who: "__DEN_TITLE__",
     autoClose: true,
@@ -49,7 +26,6 @@ export const DEN_ACTIONS = {
       failure: "busy.ordF",
     },
   },
-  // Issue 168: a project's colour, saved from its colour picker.
   "project-colour": {
     who: "__DEN_TITLE__",
     autoClose: true,
@@ -59,7 +35,6 @@ export const DEN_ACTIONS = {
       failure: "busy.pcF",
     },
   },
-  // Issue 133: the Projects and Services pages' confirm actions.
   "delete-project": {
     who: "__DEN_TITLE__",
     autoClose: true,
@@ -69,7 +44,6 @@ export const DEN_ACTIONS = {
       failure: "busy.delProjF",
     },
   },
-  // Issue 1371 Part 2: Undo in the bell, of a setting an agent changed.
   "setting-undo": {
     who: "__DEN_TITLE__",
     autoClose: true,
@@ -79,7 +53,6 @@ export const DEN_ACTIONS = {
       failure: "busy.setUndoF",
     },
   },
-  // Issue 144: a person ends a gate slot early (the run goes on).
   "gate-end": {
     who: "__DEN_TITLE__",
     autoClose: true,
@@ -89,8 +62,6 @@ export const DEN_ACTIONS = {
       failure: "busy.gateEndF",
     },
   },
-  // Issue 746: Allow and Deny in the bell's Needs you rows. The bell
-  // says what was allowed or denied itself, so no success toast here.
   "decide-allow": {
     who: "__DEN_TITLE__",
     autoClose: true,
@@ -118,7 +89,6 @@ export const DEN_ACTIONS = {
       failure: "busy.rmSvcF",
     },
   },
-  // Issue 806: Add Service's Add (it says the result in its own dialog).
   "add-service": {
     who: "__DEN_TITLE__",
     autoClose: true,
@@ -128,7 +98,6 @@ export const DEN_ACTIONS = {
       failure: "busy.addSvcF",
     },
   },
-  // Issue 1480: Settings › Project › App event feeds › Add and Remove.
   "add-feed": {
     who: "__DEN_TITLE__",
     autoClose: true,
@@ -139,7 +108,6 @@ export const DEN_ACTIONS = {
     autoClose: true,
     keys: { working: "feed.rmW", success: "feed.rmS", failure: "feed.rmF" },
   },
-  // Issue 352: Settings › Project › Agents' extra MCP servers › Remove.
   "remove-mcp": {
     who: "__DEN_TITLE__",
     autoClose: true,
@@ -176,7 +144,6 @@ export const DEN_ACTIONS = {
       failure: "addr.notSaved",
     },
   },
-  // Issue 167: Settings › Project setup › Name: Ask Hub to rename.
   "ask-hub": {
     who: "Hub",
     autoClose: true,
@@ -186,7 +153,6 @@ export const DEN_ACTIONS = {
       failure: "pname.askF",
     },
   },
-  // Issue 271: Settings › Project › Hub project: Create a Hub project.
   "create-hub": {
     who: "Hub",
     autoClose: true,
@@ -196,7 +162,6 @@ export const DEN_ACTIONS = {
       failure: "hubp.createF",
     },
   },
-  // Issue 167: Settings › Project setup › Name, Hub not reachable: Try again.
   "check-hub": {
     who: "Hub",
     autoClose: true,
@@ -215,7 +180,6 @@ export const DEN_ACTIONS = {
       failure: "busy.startF",
     },
   },
-  // Issue 479: Open a terminal there (a quarantined copy's folder).
   "open-terminal": {
     who: "Den",
     autoClose: true,
@@ -225,7 +189,6 @@ export const DEN_ACTIONS = {
       failure: "busy.termF",
     },
   },
-  // Issue 214: a schedule's standing Allow, and Run now (Verify › Schedules).
   "schedule-allow": {
     who: "Den",
     autoClose: true,
@@ -253,7 +216,6 @@ export const DEN_ACTIONS = {
       failure: "busy.restartF",
     },
   },
-  // Issue 252: one agent's mode, from its ⋯ or its Settings row.
   "agent-mode": {
     who: "Den",
     autoClose: true,
@@ -281,7 +243,6 @@ export const DEN_ACTIONS = {
       failure: "sa.fresh.fail",
     },
   },
-  // Issue 52: the Coach tab's Run now (a minute or two).
   "coach-run": {
     who: "Den",
     autoClose: true,
@@ -291,8 +252,6 @@ export const DEN_ACTIONS = {
       failure: "co.run.fail",
     },
   },
-  // Issue 52, mock v6: a Coach finding's Dismiss and Undo, and the
-  // tab's Total / Per day (dots in the button; a pop-up only when slow).
   "coach-dismiss": {
     who: "Den",
     autoClose: true,
@@ -320,8 +279,6 @@ export const DEN_ACTIONS = {
       failure: "co.counts.fail",
     },
   },
-  // Issue 110: a finding's Apply asks for the person's Allow (dots in
-  // the button; the bell then holds the change).
   "coach-apply": {
     who: "Den",
     autoClose: true,
@@ -331,7 +288,6 @@ export const DEN_ACTIONS = {
       failure: "co.ap.busy.fail",
     },
   },
-  // Issue 172: Settings › Notifications › Devices that get push.
   "push-test": {
     who: "__DEN_TITLE__",
     autoClose: true,
@@ -360,8 +316,6 @@ export const DEN_ACTIONS = {
   },
   "send-report": {
     who: "Den",
-    // FB: a quick answer shows nothing; the report dialog says what
-    // happened (Sent, F4, F5, F7, a refusal with Try again).
     autoClose: true,
     keys: {
       working: "fb.busySend",
@@ -396,9 +350,6 @@ export const DEN_ACTIONS = {
       failure: "fb.busyFailed",
     },
   },
-  // Issue 163: Keep agents running after logout › Apply.
-  // Issue 225: Settings › Project › Agents' mode: agents with their own
-  // setting follow the project.
   "follow-project": {
     who: "__DEN_TITLE__",
     autoClose: true,
@@ -408,7 +359,6 @@ export const DEN_ACTIONS = {
       failure: "pmode.followF",
     },
   },
-  // Issue 455: Edge › Check again (the address check).
   "check-edge-address": {
     who: "__DEN_TITLE__",
     autoClose: true,
@@ -418,7 +368,6 @@ export const DEN_ACTIONS = {
       failure: "edgeAddr.busy.checkF",
     },
   },
-  // Issue 455: Edge › Take over (an old Den edge holds the port).
   "edge-take-over": {
     who: "__DEN_TITLE__",
     autoClose: true,
@@ -428,7 +377,6 @@ export const DEN_ACTIONS = {
       failure: "edgeAddr.busy.takeF",
     },
   },
-  // Issue 395: Settings › Access › Start the edge (Apply): `edge up`.
   "edge-up": {
     who: "__DEN_TITLE__",
     autoClose: true,
@@ -438,7 +386,6 @@ export const DEN_ACTIONS = {
       failure: "busy.edgeF",
     },
   },
-  // Issue 810: Settings › Access › Set up test person.
   "test-person": {
     who: "__DEN_TITLE__",
     autoClose: true,
@@ -457,8 +404,6 @@ export const DEN_ACTIONS = {
       failure: "keep.failed",
     },
   },
-  // Issue 334: Settings › Embedding › App keys: Make key, Revoke (each
-  // waits for the person's Allow in Den's dialog).
   "ask-allow": {
     who: "Den",
     autoClose: true,
@@ -468,7 +413,6 @@ export const DEN_ACTIONS = {
       failure: "busy.askAllowF",
     },
   },
-  // Issue 163: Settings › Sign-in token › Clear.
   "clear-token": {
     who: "Den",
     autoClose: true,
@@ -478,7 +422,6 @@ export const DEN_ACTIONS = {
       failure: "keep.clearF",
     },
   },
-  // Issue 103: the composer's Send, under an agent's terminal.
   "send-message": {
     who: "Den",
     autoClose: true,
@@ -488,7 +431,6 @@ export const DEN_ACTIONS = {
       failure: "busy.sayF",
     },
   },
-  // Issue 103: Allow a web app (the embedded pane's pop-up page).
   "allow-web-app": {
     who: "__DEN_TITLE__",
     autoClose: true,
@@ -514,12 +456,10 @@ export const DEN_ACTIONS = {
 
 let ready = false;
 
-/** Den's words in the page's language, its Report, toast and routes. */
 function setUp() {
   const lang = sh()?.lang?.() || "en";
   const words = (keys) => {
     const w = {};
-    // {placeholders} stay for the kit to fill from opts.vars.
     for (const [k, key] of Object.entries(keys)) w[k] = t(key);
     return { [lang]: w };
   };
@@ -539,8 +479,6 @@ function setUp() {
     logUrl: "/logs",
     reconnect: {
       url: "/api/server-info",
-      // Back only on a NEW pid or start time: the old server can answer
-      // for a moment before it stops.
       back: (now, before) =>
         now?.pid != null &&
         (!before ||
@@ -551,8 +489,6 @@ function setUp() {
         Number(before?.restartWaitSeconds) > 0
           ? Number(before.restartWaitSeconds) * 1000
           : 90_000,
-      // Pages reconnect their live connections; no reload (typed text and
-      // scroll stay).
       done: (now) =>
         window.dispatchEvent(
           new CustomEvent("den:server-back", { detail: now }),
@@ -561,19 +497,9 @@ function setUp() {
   });
 }
 
-/**
- * The kit's busyAction with Den's words. Resolves with the answer's data,
- * or null when it didn't succeed (as BUSY-1 did).
- */
 export function busyAction(name, run, opts = {}) {
   setUp();
   return kitBusy(name, run, opts);
 }
 
-/**
- * Issue 698: the kit's dots alone (no pop-up), for a wait that says its
- * own words: holdDots(button), then holdDots(button, false).
- */
-// Issue 1054: holdRow too (a dragged row's dots). Every name the shell
-// calls on this module is exported here (busy-den-exports-1054.test.ts).
 export { holdDots, holdRow } from "/kit/busy.js";

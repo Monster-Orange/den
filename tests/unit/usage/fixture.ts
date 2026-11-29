@@ -1,11 +1,3 @@
-/**
- * A usage fixture (den#6): eleven agent records and the transcripts their
- * runtimes left, the way Claude Code writes them
- * (<projects>/<cwd slug>/<conversation id>.jsonl, subagents under
- * <conversation id>/subagents/). Ten are den-claude agents with a
- * transcript; one is a codex agent, which no usage source reads. Invented
- * names, ids and URLs only.
- */
 import * as fs from "fs";
 import * as path from "path";
 import {
@@ -22,7 +14,6 @@ function line(o: unknown): string {
   return JSON.stringify(o) + "\n";
 }
 
-/** One assistant call with usage, and optionally a Bash tool use. */
 function call(
   i: number,
   at: number,
@@ -92,7 +83,6 @@ export interface UsageFixture {
   records: AgentRecord[];
 }
 
-/** Write the fixture under `root`. */
 export function writeUsageFixture(root: string): UsageFixture {
   const projects = path.join(root, "claude", "projects");
   const stateDir = path.join(root, "state");
@@ -103,7 +93,6 @@ export function writeUsageFixture(root: string): UsageFixture {
     const start = T0 + i * 3_600_000;
     let text = prompt(start, "plan the release");
     text += call(i, start + 60_000, "claude-opus-5-5");
-    // Agents 1-6 run the tests: 1-4 green, 5-6 red.
     if (i <= 6) {
       const id = `toolu_t${i}`;
       text += call(i, start + 120_000, "claude-opus-5-5", {
@@ -117,7 +106,6 @@ export function writeUsageFixture(root: string): UsageFixture {
         i >= 5 ? "1 failing" : "all passed",
       );
     }
-    // Agents 1-3 open a pull request; agent 1 merges it.
     if (i <= 3) {
       const id = `toolu_pr${i}`;
       text += call(i, start + 240_000, "claude-opus-5-5", {
@@ -138,7 +126,6 @@ export function writeUsageFixture(root: string): UsageFixture {
       });
       text += result(start + 310_000, "toolu_m1", false, "merged");
     }
-    // Agent 7 polls, and is corrected.
     if (i === 7) {
       text += call(i, start + 200_000, "claude-opus-5-5", {
         id: "toolu_p7",
@@ -153,7 +140,6 @@ export function writeUsageFixture(root: string): UsageFixture {
     });
     text += call(i, start + 900_000, "claude-opus-5-5");
     fs.writeFileSync(path.join(slug, `${token(i)}.jsonl`), text);
-    // Agent 2 had a subagent, on Sonnet.
     if (i === 2) {
       const sub = path.join(slug, token(i), "subagents");
       fs.mkdirSync(sub, { recursive: true });

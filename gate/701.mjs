@@ -1,35 +1,3 @@
-// gate/701.mjs: a question an agent asked its person never holds Hub
-// comments, and a comment Den holds says why, to the person and to Hub.
-//
-// Clauses 1 and 2: a stub in the bed's workspace linked to Hub's e2e
-// project asks its person a question (ask_human, from inside its own
-// session) and ends its turn. The bell shows it asked. A Hub comment for
-// it is then typed into it, once (clause 1). Den's typed text names who
-// wrote it: "(your person · …)" for the install's own person. Only that
-// comment answers the question, so clause 2 (the question leaves the
-// bell) runs only when the bed's Hub comments as the install's person;
-// otherwise it skips (needs-owner-comment): Hub refuses a person's
-// sign-in link in an agent session, so the clause is the person's to check.
-//
-// Clause 3: a second stub shows a permission dialog (proven on screen,
-// with its hook), then a Hub comment comes for it. Nothing is typed. Hub
-// hears `queued` (ctx.hub.delivery). Den's side: the agent's row counts
-// the comment as waiting with the dialog as its reason (waitingWhy
-// "permission"), and Den's held file, which doctor reads, keeps the plain
-// reason Hub was told ("a permission question is on its screen"); doctor
-// --json lists it. The bed's Hub helper doesn't return the ack's reason,
-// so the words Hub got are read from Den's own record of what it sent.
-// The bell's item for a held comment comes only after
-// hub.delivery_held_bell_minutes (default 5), so this check reads doctor.
-//
-// A stub mid-turn draws no dialog: clause 3 is then not run (skip
-// needs-dialog), nothing is posted. Without a Hub on the bed, every
-// clause skips (needs-hub). Stub names are new each run, so a comment an
-// earlier run left can't reach them.
-// Hub's delivery list doesn't show a delivery's answer yet: `ack` reads null
-// whatever Hub stored. A delivery that has left Hub's unanswered list
-// (`acked: true`) was answered; Den's side (row, reason, doctor) says how.
-// When Hub shows the answer, the answer itself is checked.
 const answered = (d) => d != null && d.ack == null && d.acked === true;
 
 import { doctorChecks } from "./lib/read-json.mjs";
@@ -64,7 +32,6 @@ const parse = (b) => {
 const fresh = (p) =>
   `${p}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
-/** The bell, for one agent: its waiting rows and its "needs you" items. */
 async function bellOf(ctx, id) {
   const n = await ctx.api("/api/notifications").catch(() => ({}));
   const items = [
@@ -83,7 +50,6 @@ async function bellOf(ctx, id) {
   };
 }
 
-/** What was typed into the stub's terminal since `since`: text, or null. */
 async function typedOf(a, since) {
   try {
     const rows = await a.typed({ since });
@@ -94,7 +60,6 @@ async function typedOf(a, since) {
   }
 }
 
-/** The agent's row as the Agents page gets it. */
 async function rowOf(ctx, id) {
   const d = await ctx
     .api(`/api/sessions?ws=${encodeURIComponent(WS)}`)
@@ -111,7 +76,6 @@ async function rowOf(ctx, id) {
     : null;
 }
 
-/** Den's held file: the reason it last told Hub for `id`'s comments. */
 function heldReason(ctx, id) {
   const f = parse(ctx.readBed("state:hub/deliveries-seen.json"));
   const q = f?.held?.queue?.[id];
@@ -119,7 +83,6 @@ function heldReason(ctx, id) {
   return q.map((r) => r?.held_reason).find((x) => typeof x === "string") ?? "";
 }
 
-/** doctor --json's "Hub comments held" row. */
 function doctorHeld(ctx) {
   const r = ctx.cli(["doctor", "--json"], { timeout: 90000 });
   const c = doctorChecks(r).find((x) => x?.id === "hub_held_comments");
@@ -137,7 +100,6 @@ export async function setup(ctx) {
   return { ask: fresh(ASK), held: fresh(HELD), hub: !!ctx.hub };
 }
 
-/** Clauses 1 and 2. */
 async function asked(ctx, s) {
   const r = { agent: s.ask };
   const { a, code, running } = await startStub(ctx, s.ask);
@@ -146,7 +108,6 @@ async function asked(ctx, s) {
   if (!running) return r;
   await ctx.sleep(2000);
   a.askHuman(QUESTION);
-  // Its turn ends on the question, as a real agent's does.
   await a.hook("Stop", {
     stop_hook_active: false,
     last_assistant_message: QUESTION,
@@ -183,7 +144,6 @@ async function asked(ctx, s) {
   );
   const typed = (await typedOf(a, since)) ?? "";
   r.typedTimes = typed.split(token).length - 1;
-  // Den's header for the comment: who wrote it, as Den sees them.
   r.from = /\(([^·()]*)·/.exec(typed)?.[1]?.trim() ?? null;
   r.own = /\(your person\s*·/.test(typed);
   r.by = ctx.hub.by ?? null;
@@ -197,7 +157,6 @@ async function asked(ctx, s) {
   return r;
 }
 
-/** Clause 3. */
 async function held(ctx, s) {
   const r = { agent: s.held };
   const { a, code, running } = await startStub(ctx, s.held);
@@ -248,8 +207,6 @@ async function held(ctx, s) {
   const left = QUIET_MS - (Date.now() - since);
   if (left > 0) await ctx.sleep(left);
   r.typedWhileHeld = await typedOf(a, since);
-  // The stub answers its own dialog (its screen clears; its hook says the
-  // tool ran), so the comment goes in before the stub is removed.
   a.print(PROMPT);
   await a.hook("PostToolUse", { tool_name: "Bash" });
   return r;
@@ -262,7 +219,7 @@ export async function run(ctx, s) {
   try {
     ctx.agent(s.ask, { workspace: WS }).remove();
   } catch {
-    /* teardown tries again */
+    /* empty */
   }
   out.held = await held(ctx, s);
   ctx.log?.(`701: ${JSON.stringify(out)}`);
@@ -276,7 +233,7 @@ export async function teardown(ctx, s) {
       const a = ctx.agent(id, { workspace: WS });
       if (a.state()) a.remove();
     } catch {
-      /* none */
+      /* empty */
     }
   }
 }

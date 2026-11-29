@@ -1,19 +1,3 @@
-// gate/563.mjs: after an update, the terminal host runs the installed Den
-// (issue 563). The bed installs the new Den over the last one and, for a
-// tag marked `bed: keep-host`, leaves the last one's terminal host running
-// (BG_HOST_BEFORE: "<pid> <start epoch> <den version>"). The new web
-// server's start must restart that host on the installed version. The
-// check reads the host's own answer (doctor's terminal host row), starts a
-// stub agent in it, and looks for the restart in the bell or the audit.
-// The case of a host holding a native module npm deleted (the failure
-// customers hit) is proven in the PR's tests (host-refresh*.test.ts): the
-// bed's two versions share the same terminal module.
-//
-// Issue 597: the host restarts only when its own code (or module) changed.
-// When the two versions' host code is the same, the web start keeps the
-// host from before and tells it the new version; the audit says "host
-// kept: code unchanged". Either way is a pass, as long as the host, the
-// audit and the bell agree on which one happened.
 import { doctorChecks } from "./lib/read-json.mjs";
 export const issue = 563;
 export const clauses = [
@@ -35,7 +19,6 @@ const parse = (b) => {
   }
 };
 
-/** Doctor's terminal host row: { status, detail, host } or null. */
 function hostRow(ctx) {
   const d = { checks: doctorChecks(ctx.cli(["doctor", "--json"])) };
   const c = (Array.isArray(d?.checks) ? d.checks : []).find(
@@ -59,21 +42,17 @@ export async function run(ctx, s) {
     ctx.readBed("node_modules/@monster-orange/den/package.json"),
   );
   const out = { before: s.before, installed: pkg?.version ?? null };
-  // The web start may still be waiting out an agent mid-turn: give it time.
   await ctx.until(() => {
     const r = hostRow(ctx);
     return !!r?.host && r.host.den === out.installed;
   }, 90000);
   out.first = hostRow(ctx);
-  // A stub agent: it starts in the host (and makes it load its module).
   const a = ctx.agent(AGENT);
   out.start = a.start("tester")?.code ?? null;
   out.runningMs = await a.running(30000);
   out.after = hostRow(ctx);
   const p = out.after?.host?.pty?.path ?? null;
   if (p) {
-    // The folder that holds pty.node, as the installed package lays it out
-    // (the 1.2.0 betas: <platform package>/prebuilds/<platform>-<arch>/).
     const m = /(node_modules\/@lydell\/.+)\/(pty\.node)$/.exec(p);
     out.ptyRel = m ? m[1] : null;
     out.ptyListed = m ? (ctx.listBed(m[1]) ?? []).includes(m[2]) : false;
@@ -84,7 +63,6 @@ export async function run(ctx, s) {
   out.audit = /"verb":"terminal-host","detail":"terminal host restarted/.test(
     audit,
   );
-  // Issue 597: kept, its code unchanged.
   out.kept = /"verb":"terminal-host","detail":"host kept: code unchanged/.test(
     audit,
   );
@@ -96,7 +74,7 @@ export async function teardown(ctx) {
   try {
     if (ctx.agent(AGENT).state()) ctx.agent(AGENT).remove();
   } catch {
-    /* none */
+    /* empty */
   }
 }
 
@@ -112,8 +90,6 @@ export function expect(r) {
     (h.pid !== b.pid ||
       !Number.isFinite(startedEpoch) ||
       Math.abs(startedEpoch - b.epoch) > 1);
-  // Restarted: another host, and said so. Kept (issue 597): the same
-  // host, and the audit says its code was unchanged.
   const c1 = !!h && h.den === res.installed && (other || res.kept === true);
   const after = res.after ?? {};
   const c2 =

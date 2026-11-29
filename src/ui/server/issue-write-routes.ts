@@ -1,17 +1,3 @@
-/**
- * issue_write's route (shared/issue-write.ts):
- *   POST /api/agents/self/issue-write  an agent (its actor token only)
- *        creates an issue, comments, labels or sets a milestone in one of
- *        its own project's repos: {action, repo, project?, issue?, title?,
- *        body?, labels?, add?, remove?, milestone?}.
- *
- * Which agent and project come from the token, never the body. Den's own
- * agent names the project. A direct action, audited, not a held write: the
- * checks are the role (agents.issue_writes), the project's repos and the
- * install's limit (agents.issue_writes_per_hour). It runs `gh issue …`
- * through the call path pr_close's close uses (runGh: the person's own gh
- * and its credentials); Den holds no GitHub credential of its own for it.
- */
 import type * as http from "http";
 import {
   SERVER_AGENT_ROLE,
@@ -38,7 +24,6 @@ import { agentPrincipalOf } from "./request-guard.js";
 
 export const ISSUE_WRITE_PATH = "/api/agents/self/issue-write";
 
-/** One audit row: never the body. */
 export interface IssueWriteAudit {
   agent: string;
   project?: string;
@@ -51,27 +36,17 @@ export interface IssueWriteAudit {
 }
 
 export interface IssueWriteDeps {
-  /** The agent's name and its persona's role, or null when Den has no such agent. */
   agentOf: (id: string) => { name: string; role?: string } | null;
   projectExists: (project: string) => boolean;
-  /** The project's GitHub repos, owner/name. */
   projectRepos: (project: string) => string[];
-  /** agents.issue_writes and agents.issue_writes_per_hour (throws on a bad value). */
   settings: () => IssueWriteSettings;
   limit: IssueWriteLimit;
-  /** The gh call (report-routes.ts runGh; tests pass a fake). */
   gh: (
     args: string[],
     stdin?: string,
   ) => Promise<{ code: number; stdout: string; stderr: string }>;
-  /** This install's label (the footer's). */
   installLabel: () => string;
   ownNames: () => { always: string[]; named: string[] };
-  /**
-   * Issue 1127: the listed names (shared/org-names.js orgPatterns; none:
-   * nothing refused) and a repo's visibility no older than `maxAgeMs`
-   * (null: not known, so checked).
-   */
   namePatterns: () => RegExp[];
   visibility: (
     repo: string,
@@ -85,7 +60,6 @@ export interface IssueWriteAnswer {
   body: Record<string, unknown>;
 }
 
-/** One write, as agent `who.agent` of `who.workspace`. */
 export async function runIssueWrite(
   d: IssueWriteDeps,
   who: { agent: string; workspace: string },
@@ -170,9 +144,6 @@ export async function runIssueWrite(
       issueNo,
     );
 
-  // Issue 1127: the text a write files (a title, body or comment, and the
-  // names of labels and milestones), checked for listed names before it is
-  // sent (and before it counts against the limit).
   const texts: FiledText[] =
     op.action === "create"
       ? [
@@ -198,9 +169,6 @@ export async function runIssueWrite(
     try {
       patterns = d.namePatterns();
     } catch {
-      // A list file named but missing, or a line that isn't a valid
-      // pattern: fail closed, with a fixed message (the error can quote the
-      // line, and this answer can end up on GitHub).
       return refuse(
         500,
         "bad_config",
@@ -225,7 +193,6 @@ export async function runIssueWrite(
             "issue_write_words",
             filedTextRefusal(hits),
             issueNo,
-            // Issue 1127: the audit is kept, so never the agent's phrase.
             `refused for listed names: ${filedTextWhere(hits, listed)}`,
           );
       }
@@ -277,7 +244,6 @@ async function jsonBody(
 ): Promise<Record<string, unknown> | null> {
   try {
     const raw = await readBody(req);
-    // A body of 65536 characters, as JSON, fits.
     if (raw.length > 512 * 1024) return null;
     const v: unknown = JSON.parse(raw || "{}");
     return v && typeof v === "object" && !Array.isArray(v)

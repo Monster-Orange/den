@@ -1,30 +1,4 @@
 #!/usr/bin/env node
-/**
- * The release dry run on every dev tag (issue 615, CONTRIBUTING › Releasing).
- *
- *   node scripts/release-dry-run.mjs plan <tag>
- *     The versions the release will carry, as GITHUB_OUTPUT lines on stdout
- *     (den=, kit=, date=); notes on stderr.
- *     - den: the tag's version without -dev.N (v1.2.3-dev.4 → 1.2.3).
- *     - kit: packages/den-ui's own version. It is decided in the candidate,
- *       never in the release commit: when npm already has that version and
- *       the kit changed since the commit npm's copy was built from, it fails
- *       and says to bump the kit's version in the candidate (the rule is
- *       scripts/kit-version.mjs's, which CI and the release run too).
- *       When the release publishes the kit and next/queue has the same kit
- *       version with other kit files, it fails and says to bump next/queue's
- *       den-ui first (issue 1508).
- *     Exit 0: planned. 1: the kit's rule, or npm answered with an error
- *     other than a 404. 2: bad arguments.
- *
- *   node scripts/release-dry-run.mjs apply <den> <kit> <date>
- *     The release commit's edits, in the working tree (the runner's copy
- *     only): package.json, package-lock.json (lines 3 and 9, and the kit's
- *     entry), examples/distribution/package.json's dependency on Den,
- *     packages/den-ui/package.json, and the changelog entry's date.
- *     Exit 0: applied. 1: a file lacks a line it edits (named). 2: bad
- *     arguments.
- */
 import * as fs from "node:fs";
 import {
   checkKit,
@@ -46,11 +20,9 @@ class Stop extends Error {
 const readJson = (f) => JSON.parse(fs.readFileSync(f, "utf8"));
 const note = (s) => process.stderr.write(s + "\n");
 
-/** The kit's version (scripts/kit-version.mjs): its rule failing stops the plan. */
 function kitVersion() {
   try {
     const kit = checkKit();
-    // Issue 1508: a published kit carries next/queue's files at its version.
     if (kit.publish) checkKitQueue({ version: kit.version });
     return kit.version;
   } catch (e) {
@@ -77,7 +49,6 @@ function plan(tag) {
   );
 }
 
-/** Replaces the version on the first line matching `line` after the first line matching `after` (if given). */
 function setLine(file, text, { after, line, to, what }) {
   const lines = text.split("\n");
   let i = 0;
@@ -141,7 +112,6 @@ function apply(den, kit, date) {
     [KIT_PKG]: (t) =>
       setLine(KIT_PKG, t, { line: VERSION_AT("  "), to: kit, what: "version" }),
   };
-  // every edit first, then every write: a failed one leaves the tree as it was
   const out = {};
   for (const [file, edit] of Object.entries(edits))
     out[file] = edit(fs.readFileSync(file, "utf8"));
@@ -154,7 +124,6 @@ function apply(den, kit, date) {
       `::warning::CHANGELOG.md has no "## [${den}] - unreleased" entry: its date is left as it is`,
     );
   for (const [file, t] of Object.entries(out)) fs.writeFileSync(file, t);
-  // what the release commit would carry
   const lock = readJson("package-lock.json");
   const got = {
     "package.json": readJson("package.json").version,

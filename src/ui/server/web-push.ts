@@ -1,18 +1,3 @@
-/**
- * Issue 172 S2: Web Push, so a phone or a closed tab gets an alert
- * (alert-feed.ts decides what one says). Node's own crypto only:
- *
- *   - VAPID (RFC 8292): this install's P-256 key pair, made on first use
- *     in its own state dir (`push-vapid.json`, 0600, the dir 0700), the
- *     same store as web.secret. Only the public key is ever served; the
- *     private key is never printed, logged or sent.
- *   - The payload is encrypted for each device (RFC 8291, aes128gcm), so
- *     the push service carries what it can't read.
- *   - Subscriptions (a device's endpoint and keys) are kept in
- *     `push-subscriptions.json` (0600). An endpoint is https, or http on
- *     this machine (a local stub). A device the push service says is gone
- *     (404, 410) is dropped.
- */
 import {
   createECDH,
   createHash,
@@ -31,16 +16,13 @@ import { PUSH_SUBSCRIPTIONS_FILE } from "../../shared/push-subscription-count.js
 
 export const VAPID_FILE = "push-vapid.json";
 export const SUBSCRIPTIONS_FILE = PUSH_SUBSCRIPTIONS_FILE;
-/** The most devices kept; the oldest goes first. */
 export const MAX_SUBSCRIPTIONS = 20;
 
 const b64u = (b: Buffer) => b.toString("base64url");
 const unb64u = (s: string) => Buffer.from(s, "base64url");
 
 export interface VapidKeys {
-  /** The uncompressed public point, base64url (65 bytes). */
   publicKey: string;
-  /** The private key, kept as a JWK; never leaves this module's callers. */
   key: KeyObject;
 }
 
@@ -49,7 +31,6 @@ function writePrivate(file: string, text: string): void {
   writeFileAtomic(file, text, { mode: 0o600 });
 }
 
-/** This install's VAPID keys, made on first use. */
 export function vapidKeys(stateDir: string): VapidKeys {
   const file = path.join(stateDir, VAPID_FILE);
   try {
@@ -66,7 +47,7 @@ export function vapidKeys(stateDir: string): VapidKeys {
       return { publicKey: b64u(pub), key };
     }
   } catch {
-    /* none yet, or unreadable: make one */
+    /* empty */
   }
   const { privateKey } = generateKeyPairSync("ec", {
     namedCurve: "prime256v1",
@@ -80,7 +61,6 @@ export function vapidKeys(stateDir: string): VapidKeys {
   return { publicKey: b64u(pub), key: privateKey };
 }
 
-/** The Authorization header for `endpoint` (RFC 8292). */
 export function vapidAuth(
   endpoint: string,
   keys: VapidKeys,
@@ -101,7 +81,6 @@ export function vapidAuth(
   return `vapid t=${head}.${claims}.${b64u(sig)}, k=${keys.publicKey}`;
 }
 
-/** `payload` encrypted for one device (RFC 8291, aes128gcm, one record). */
 export function encryptPayload(
   payload: Buffer,
   p256dh: string,
@@ -146,23 +125,15 @@ export interface PushSubscription {
   endpoint: string;
   p256dh: string;
   auth: string;
-  /** ISO 8601: when it was added. */
   at: string;
-  /** What the device is ("iPhone", "Mac"...), from its browser; "" unknown. */
   device?: string;
   person?: string;
 }
 
-/**
- * A device's id as a page sees it: a hash of its endpoint, so a list or a
- * Forget never carries the endpoint (a capability: whoever holds it, with
- * the keys, can push to the device).
- */
 export function deviceId(endpoint: string): string {
   return createHash("sha256").update(endpoint).digest("hex").slice(0, 16);
 }
 
-/** Whose push service a device uses, from its endpoint's host. */
 export type PushService =
   | "apple"
   | "google"
@@ -185,7 +156,6 @@ export function pushService(endpoint: string): PushService {
   return "other";
 }
 
-/** What a device is, from its browser's User-Agent; "" when unknown. */
 export function deviceOf(userAgent: string | undefined): string {
   const ua = String(userAgent ?? "");
   if (/iPhone/.test(ua)) return "iPhone";
@@ -200,7 +170,6 @@ export function deviceOf(userAgent: string | undefined): string {
 
 const LOOPBACK = new Set(["127.0.0.1", "localhost", "[::1]"]);
 
-/** A device's subscription from a page (PushSubscription.toJSON()), checked. */
 export function parseSubscription(
   v: unknown,
 ): Omit<PushSubscription, "at"> | null {
@@ -234,7 +203,6 @@ export function parseSubscription(
   };
 }
 
-/** The person's devices that get alerts by push. */
 export class PushSubscriptions {
   constructor(private readonly stateDir: string) {}
 
@@ -289,7 +257,6 @@ export class PushSubscriptions {
   }
 }
 
-/** What a device's service worker gets (public/den-sw.js). */
 export interface PushMessage {
   title: string;
   body: string;
@@ -307,11 +274,6 @@ export interface PushOptions {
   only?: readonly string[];
 }
 
-/**
- * Send `msg` to every device. A gone one (404, 410) is dropped; any other
- * failure is left for the next alert. Resolves to each device's status
- * (0: no answer in time). Never throws.
- */
 export async function pushAll(
   msg: PushMessage,
   o: PushOptions,
@@ -319,7 +281,6 @@ export async function pushAll(
   return (await pushEach(msg, o)).map((r) => r.status);
 }
 
-/** pushAll, saying which device each status is (a test alert's answer). */
 export async function pushEach(
   msg: PushMessage,
   o: PushOptions,

@@ -1,16 +1,3 @@
-/**
- * Issue 714: a gate slot an agent holds over MCP. The MCP server's process
- * outlives the agent's work, so "process gone" never takes it back.
- *   Part 1: when a queued agent's slot is granted, Den tells the agent (the
- *   relayed-message path, typed only at its prompt). Granted but unclaimed
- *   for gates claim_minutes, it passes to the next in line (logged
- *   passed-unclaimed), and the agent is put back in line and told.
- *   Part 2: a lease. gate_slot_request with the id renews it; one not
- *   renewed for the lapse time AND past its estimate plus a grace is taken
- *   back (taken-back-lapsed); the agent's next tool call says so, and the
- *   bell names it. Slots held through `gate run` are unchanged.
- * Temp dirs and a moving fake clock; no Den runs.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -186,7 +173,6 @@ describe("the lease (issue 714, part 2)", () => {
     const t = setup();
     const a = agent(t.store, "agent:coder", 10);
     const n = local(t.store, "next");
-    // 10 min estimate + 15 grace = 25; lapse 15 after the last renew (0).
     t.advance(24 * MIN);
     expect(t.store.get(a.id)?.grantedAt).toBeDefined();
     t.advance(2 * MIN);

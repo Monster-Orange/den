@@ -1,18 +1,3 @@
-/**
- * Issue 441: an imported environment on the routes the Verify page reads.
- *
- *   GET /api/verify/overview   lists verify.environments after the org's,
- *                              each answered from its newest import
- *   POST /api/verify/plan      refuses an imported environment: Den runs
- *                              nothing there, its results are imported
- *   a bad verify: block        hides only the imported environments: the
- *                              org's own still answer and plan, and the
- *                              overview names the key (importError)
- *   a name the org uses        stays the org's: never answered from imports
- *   50 newer runs              the newest import still answers
- *
- * Invented names.
- */
 import { afterAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as http from "http";

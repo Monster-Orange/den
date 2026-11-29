@@ -1,12 +1,3 @@
-/**
- * Issue 214: what the schedule loop does with a schedule now, and what it
- * remembers. A run is due at the cron's next time after the last one Den
- * handled; it starts in its window, under its standing Allow, or is skipped
- * and named. Catching up after Den was down runs once, never once per
- * missed time.
- *
- * State lives in <state>/verify/<project>/schedule-runs.json (0600).
- */
 import * as fs from "fs";
 import * as path from "path";
 import { inWindow, nextRun, parseWindow, windowEnd } from "./cron.js";
@@ -29,12 +20,9 @@ export type SkipReason =
   | ScheduleLimitReason;
 
 export interface ScheduleRunState {
-  /** The last due time Den handled (or first saw the schedule at). */
   lastDue?: string;
   last?: { runId: string; verdict: string; at: string };
-  /** Newest last; at most 10. */
   skipped?: { due: string; reason: SkipReason }[];
-  /** The Allow expiry the bell last warned about. */
   warned?: string;
 }
 
@@ -82,7 +70,6 @@ export function readScheduleRuns(
   }
 }
 
-/** Merges a change into a schedule's state; a skip joins the list. */
 export function noteScheduleRun(
   stateDir: string,
   project: string,
@@ -111,11 +98,9 @@ export function noteScheduleRun(
   return next;
 }
 
-/** Issue 964: the lock that keeps two servers on one state folder from both running. */
 export const scheduleLockOf = (stateDir: string) =>
   path.join(stateDir, "verify", "schedules.lock");
 
-/** A lock older than this is taken over, whatever its process (a run that hung). */
 const LOCK_STALE_MS = 6 * 3_600_000;
 
 function alive(pid: number): boolean {
@@ -127,12 +112,6 @@ function alive(pid: number): boolean {
   }
 }
 
-/**
- * Takes the scheduled-run lock, or returns null when another run holds it
- * (in this process or another one). The lock names its process; one
- * whose process is gone, or that is older than 6 hours, is taken over.
- * Call the returned function to let it go.
- */
 export function takeScheduleLock(
   stateDir: string,
   now = Date.now(),
@@ -147,7 +126,7 @@ export function takeScheduleLock(
         try {
           if (fs.readFileSync(file, "utf-8") === mine) fs.unlinkSync(file);
         } catch {
-          /* already gone */
+          /* empty */
         }
       };
     } catch (e) {
@@ -157,7 +136,7 @@ export function takeScheduleLock(
     try {
       held = fs.readFileSync(file, "utf-8");
     } catch {
-      continue; // let go between the two calls: try again
+      continue;
     }
     const [pid, at] = held.split(" ").map(Number);
     const stale =
@@ -169,7 +148,7 @@ export function takeScheduleLock(
     try {
       if (fs.readFileSync(file, "utf-8") === held) fs.unlinkSync(file);
     } catch {
-      /* someone else took it over */
+      /* empty */
     }
   }
   return null;

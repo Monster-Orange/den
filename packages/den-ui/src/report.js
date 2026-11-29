@@ -1,55 +1,3 @@
-/**
- * den-ui Report form: Report an issue, one dialog, three steps (Write,
- * Include, Review and send). It opens on top of whatever is open
- * (showModal stacks over another dialog) without closing it. Nothing is
- * sent without the person's click on Review, which shows the exact text.
- *
- *   configureReport({ lang, adapter, busy, mine, page, screenshot })
- *     adapter   the product's server calls, all optional:
- *       fileReport(payload) → Promise<{ number, url } | { error }>
- *                 payload: the form, its preview, and `shot`: the masked
- *                 screenshot as a PNG data URL, or null ("Don't include")
- *                 the simple way: on success the form says "Filed as #N"
- *                 with the link. With no way to send, the form offers
- *                 Copy report only.
- *       info()           → { repos: [{ repo }], maxPerHour, captureSeconds }
- *                 each repo may say its visibility ("public" | "private" |
- *                 "internal" | "unknown"; missing or anything else is
- *                 "unknown": a "Visibility not known" pill and a caution,
- *                 never the public pill nor a private claim) and an
- *                 audience (who can see it, plain text)
- *       diagnostics()    → { sections: { name: text } }  shown on Include
- *       preview(form, headers)  → { status, data: { title, body } }
- *                 the text the product will post (its redactor's); else
- *                 the kit makes one from the form
- *       send(form, headers)     → { status, data }  the full way: 200 ok
- *                 (data.url, data.added), 409 duplicate / need github,
- *                 429 the hour's limit (data.nextAt, data.limit)
- *       githubSend(form, headers), githubPoll(id)   a device-flow sign-in
- *       saveDraft(form, headers) → { status, data: { draft: { id } } }
- *                 Finish later (hidden without it)
- *       shotShare(repo) → { share, recipient } | null   issue 403: whether
- *                 the masked screenshot would go on to someone (Review
- *                 shows "goes to <recipient>" with a checkbox, else "text
- *                 only"). send/githubSend then carry `shot` (the masked
- *                 PNG as a data URL) and `shareShot` (the box: unticked
- *                 until the person ticks it for this report);
- *                 their answer's `shot`: { where: "hub", recipient } or
- *                 { where: "local", why? }, said once it is sent
- *     busy(action, run, opts)   the working pop-up (busy.js's busyAction
- *               with the product's words), for the slow calls
- *     mine()    opens "My reports" (the link is hidden without it)
- *     page()    the page's name for the Page section (else its path)
- *     screenshot  false: no screenshot step (report-shot.js, loaded when
- *               a report opens)
- *     library   html-to-image's URL on the product's origin (the
- *               screenshot's library)
- *   openReport({ prefill?, draft? })   opens it (one at a time: a second
- *               call focuses the first). prefill: { kind, title,
- *               description } (a per-item "Report this …" button)
- *
- * Words: the kit's (kit.report.*, en/es/ja). Look: report.css.
- */
 import { esc as kitEsc, kitT } from "./strings.js";
 import { focusBack, openerOf } from "./dialog.js";
 
@@ -72,12 +20,6 @@ export function configureReport(o = {}) {
 
 const VIS = ["public", "private", "internal"];
 
-/**
- * Issue 1127: a refusal for a listed name (code "words") in the person's
- * language: each hit's field, line and the person's own phrase that
- * matched, with neutral words to use; never the list. No hits: the install's list can't be read. Any
- * other answer: null (not this one's).
- */
 export function reportRefusalText(data, lng) {
   if (!data || data.code !== "words") return null;
   const tr = (key, vars) => kitT(lng, key, vars);
@@ -98,14 +40,6 @@ export function reportRefusalText(data, lng) {
   return tr("kit.report.words", { where });
 }
 
-/**
- * Who can see a report sent to `repo`, one of the host's info().repos[]
- * (issue 415). Public, private and internal only when the host says so;
- * anything else is "unknown": the form then neither says public nor claims
- * private, and keeps the caution (mask anything private). The audience
- * shows only on private and internal. Gives the pill (after the
- * destination) and the note (above Send) as markup, every word escaped.
- */
 export function reportVisibility(repo, lng) {
   const r = repo || {};
   const l = lng ?? lang();
@@ -126,7 +60,6 @@ export function reportVisibility(repo, lng) {
   return { visibility, audience, pill, note };
 }
 
-/** The report as text, from the form alone (no product preview). */
 export function localPreview(f) {
   const lines = [
     `**Kind:** ${f.kind}`,
@@ -150,7 +83,6 @@ export function localPreview(f) {
   return { title: f.title, body: lines.join("\n") };
 }
 
-/** Text to the clipboard (navigator.clipboard, else a selection's copy). */
 export function copyReport(text) {
   if (navigator.clipboard?.writeText)
     return navigator.clipboard.writeText(text);
@@ -169,10 +101,6 @@ export function copyReport(text) {
     }
   });
 }
-/**
- * report.css, once: the page's own <link> to it when there is one (a
- * product loads it in its <head>), else one added beside this module.
- */
 function ensureCss() {
   if (document.querySelector('link[rel="stylesheet"][href*="report.css"]'))
     return Promise.resolve();
@@ -187,7 +115,6 @@ function ensureCss() {
 
 const KINDS = ["bug", "idea", "question"];
 
-/** The browser's own sections: what it runs, never who or where. */
 export function clientSections(win = window) {
   const n = win.navigator || {};
   const dark = win.matchMedia?.("(prefers-color-scheme: dark)")?.matches;
@@ -207,7 +134,6 @@ export function clientSections(win = window) {
   };
 }
 
-/** Remembered Include choices (Remember my choices), this browser only. */
 const PREF_KEY = "den.report.include";
 function loadPrefs() {
   try {
@@ -221,18 +147,10 @@ function savePrefs(p) {
     if (p) localStorage.setItem(PREF_KEY, JSON.stringify(p));
     else localStorage.removeItem(PREF_KEY);
   } catch {
-    /* storage off: not remembered */
+    /* empty */
   }
 }
 
-/**
- * A write through the working pop-up (cfg.busy): it shows only when the
- * answer is slow. The form's own answers (a 4xx: signed out, a duplicate,
- * the hour's limit) are its to show; no answer or a 5xx is the pop-up's
- * Failure, with Try again. `call(headers)` is the adapter's, resolving
- * with { status, data }. `action` names it for the pop-up's words.
- * Resolves with { status, data }, or null when it didn't get through.
- */
 async function write(call, action, button) {
   let got = null;
   const run = (headers) =>
@@ -261,14 +179,11 @@ async function write(call, action, button) {
 
 let current = null;
 
-/** Opens the dialog (one at a time: a second call focuses the first). */
 export async function openReport(opts = {}) {
   if (current) {
     current.dlg.querySelector("h2")?.focus();
     return current;
   }
-  // What opened it, for focus to go back to when it closes (Safari doesn't
-  // focus a clicked button, so its own dialog restore finds the body).
   const opener = openerOf(opts.opener);
   ensureCss();
   const dlg = document.createElement("dialog");
@@ -301,24 +216,14 @@ export async function openReport(opts = {}) {
     addTo: null,
     fileNew: false,
     viaApp: false,
-    // The screenshot: a canvas, or null when the page couldn't be taken.
     shot: null,
-    // Issue 1499: the form opens at once; the shot fills in when taken.
-    // shotWait: still being taken. shotFailed: taking it failed.
-    // shotSeen: shown on the first step (where the person can black it
-    // out): only then can it go.
     shotWait: false,
     shotFailed: false,
     shotSeen: false,
-    // The window's shape when Report was picked: the shot's, so its box
-    // is the right size before it's there.
     shotRatio: [window.innerWidth || 4, window.innerHeight || 3],
     masks: [],
     noShot: false,
     drag: null,
-    // Issue 403: whether the screenshot would go on (shotShare), and the
-    // person's box for this report: a tick per report, so it starts
-    // unticked (Vision, 2026-11-18).
     share: null,
     shareShot: false,
   };
@@ -331,8 +236,6 @@ export async function openReport(opts = {}) {
   const [info, diag, shotsMod] = await Promise.all([
     ad.info ? Promise.resolve(ad.info()).catch(() => ({})) : {},
     ad.diagnostics ? Promise.resolve(ad.diagnostics()).catch(() => ({})) : {},
-    // Loaded only when a report opens: a page without the screenshot
-    // module (or a failed load) still has Report, with no screenshot.
     cfg.screenshot === false
       ? null
       : import("./report-shot.js")
@@ -345,12 +248,6 @@ export async function openReport(opts = {}) {
   ]);
   st.info = info || {};
   shots = shotsMod;
-  // Started before the dialog is on the page, and never awaited before it
-  // opens (issue 1499): the form shows at once, the shot fills in. It
-  // skips the dialog, so it shows what the person saw: the page and any
-  // pop-up open over it.
-  // A draft brings its own: Finish later's from this browser (with its
-  // masks), an agent's from its record.
   const fromDraft = async () => {
     if (d.by === "person" && d.id) {
       const k = await shots.loadShot(d.id);
@@ -378,12 +275,8 @@ export async function openReport(opts = {}) {
         if (current !== self) return;
         st.shotWait = false;
         st.shotFailed = !canvas;
-        // Only the shot's own box: the words being typed, the focus and
-        // everything else stay where they are (Hub Design: no jump).
         const area = dlg.querySelector("[data-shot-area]");
         if (st.step === "review" && area) {
-          // Shown, never included by itself: masking is on the first step,
-          // so it goes only once the person chooses it there.
           st.shot = canvas || null;
           area.outerHTML = reviewShotHtml();
           return;
@@ -396,8 +289,6 @@ export async function openReport(opts = {}) {
           st.shotSeen = true;
           paintShot();
         } else {
-          // A draft's shot brings its masks and Don't include, which sit
-          // outside the box: the whole area, below the words being typed.
           area.outerHTML = shotAreaHtml();
           if (canvas) paintShot();
         }
@@ -414,28 +305,21 @@ export async function openReport(opts = {}) {
   function allSections() {
     return { ...st.diag, ...st.client };
   }
-  /** Who can see the selected repo (issue 415): see reportVisibility. */
   const selected = (repos) => repos.find((x) => x.repo === st.repo) || {};
   const visPill = (repos) => reportVisibility(selected(repos), lang()).pill;
   const visNote = (repos) => reportVisibility(selected(repos), lang()).note;
-  /** Whether a screenshot goes with the report. */
   function shotOn() {
     return !!st.shot && st.shotSeen && !st.noShot;
   }
   function maskedShot() {
     return shots.masked(st.shot, st.masks);
   }
-  /**
-   * Issue 403: where the screenshot goes, on Review, before sending: to
-   * the recipient (with the person's box), or nowhere ("text only").
-   */
   function shareHtml() {
     if (!ad.shotShare || !sends() || !st.share) return "";
     return st.share.share
       ? `<label class="fb-tools" data-share><input type="checkbox" data-f="shareshot"${st.shareShot ? " checked" : ""}> ${esc(t("kit.report.shareTo", { recipient: st.share.recipient }))}</label>`
       : `<p class="fb-fine" data-share>${esc(t("kit.report.shareNo"))}</p>`;
   }
-  /** Issue 403: where the screenshot went, once sent (and why not Hub). */
   function shotOutcomeHtml() {
     const o = st.sent?.shot;
     if (!o || typeof o !== "object") return "";
@@ -448,7 +332,6 @@ export async function openReport(opts = {}) {
     }
     return "";
   }
-  /** What a send carries for the screenshot (issue 403). */
   function shotPayload() {
     if (!shotOn()) return {};
     return {
@@ -456,7 +339,6 @@ export async function openReport(opts = {}) {
       shareShot: !!(st.share?.share && st.shareShot),
     };
   }
-  /** Asks the product whether the screenshot would go on (issue 403). */
   async function loadShare() {
     if (!ad.shotShare || !sends() || !shotOn()) return;
     const repo = st.repo;
@@ -469,15 +351,6 @@ export async function openReport(opts = {}) {
     if (st.share.share && !st.share.recipient) st.share.share = false;
   }
   const pct = (v) => Math.round(v * 100);
-  /**
-   * The shot's box (issue 1499): while it's being taken, the size of the
-   * shot to come, saying so; then the shot itself, in the same place. On
-   * the first step a canvas to black areas out on; on Review a picture.
-   */
-  /**
-   * The waiting box's size, through CSSOM: a style attribute in the HTML
-   * is an inline style, which a page's `style-src 'self'` refuses.
-   */
   function sizeShotBoxes() {
     const [w, h] = st.shotRatio;
     for (const el of dlg.querySelectorAll("[data-shot-box][data-wait]")) {
@@ -486,8 +359,6 @@ export async function openReport(opts = {}) {
     }
   }
   function shotBoxHtml(where = "write") {
-    // Review: a shot not included (still being taken, or landed since and
-    // not yet checked) is a faded thumbnail, so it doesn't read as posted.
     const late = where === "review" && !shotOn() ? " data-late" : "";
     if (st.shotWait)
       return `<div class="fb-shot" data-shot-box data-wait${late}${where === "write" && st.noShot ? " hidden" : ""}><div class="fb-shot-wait"><span class="fb-fine" role="status" data-shot-wait>${esc(t("kit.report.shotWait"))}</span></div></div>`;
@@ -495,11 +366,6 @@ export async function openReport(opts = {}) {
       return `<div class="fb-shot" data-shot-box${late}><img data-shot-review alt="${esc(late ? t("kit.report.shotNotIn") : t("kit.report.revShot", { n: st.masks.length }))}" src="${maskedShot().toDataURL("image/png")}"></div>`;
     return `<div class="fb-shot" data-shot-box${st.noShot ? " hidden" : ""}><canvas data-shot role="img" aria-label="${esc(t("kit.report.shot"))}"></canvas></div>`;
   }
-  /**
-   * The first step's screenshot part, drawn whole at once: its note, its
-   * box (being taken, then the shot) and its tools. Only a failed shot
-   * swaps it for the no-screenshot words.
-   */
   function shotAreaHtml() {
     if (!st.shotWait && !st.shot)
       return `<div data-shot-area><p class="fb-fine" role="status">${esc(t("kit.report.ncap"))}</p></div>`;
@@ -532,14 +398,6 @@ ${
         .join("")}</ul></details>`
 }</div>`;
   }
-  /**
-   * Review's screenshot part. A shot seen on the first step (where the
-   * person blacks out anything private) goes, as before. One still being
-   * taken shows its box; one that landed since shows in it, but goes only
-   * if the person picks "Include it", which opens the first step to mask
-   * it and comes back here. Otherwise the report goes without it, and
-   * this says so. A failed one says why there's none.
-   */
   function reviewShotHtml() {
     let h = "";
     if (st.noShot) h = "";
@@ -553,7 +411,6 @@ ${
       h = `<p class="fb-fine" role="status" data-shot-failed>${esc(t("kit.report.shotFailed"))}</p>`;
     return `<div data-shot-area>${h}</div>`;
   }
-  /** Draws the screenshot with its masks (and one being dragged). */
   function paintShot() {
     const c = dlg.querySelector("canvas[data-shot]");
     if (!c || !st.shot) return;
@@ -563,7 +420,6 @@ ${
     g.drawImage(maskedShot(), 0, 0);
     if (st.drag?.b) {
       const r = shots.rectOf(st.drag.a, st.drag.b);
-      // Black at 60%: a mask being drawn (a mask hides; not a theme colour).
       g.fillStyle = "black";
       g.globalAlpha = 0.6;
       g.fillRect(r.x * c.width, r.y * c.height, r.w * c.width, r.h * c.height);
@@ -604,7 +460,6 @@ ${
       t("kit.report.stepOf", { i: i + 1, n: 3 }),
     )} · <b>${esc(names[i].replace(/^\d+\s*/, ""))}</b></span></div>`;
   }
-  // Finish later only where the product keeps drafts.
   const laterBtn = (label, pri) =>
     ad.saveDraft ? btn("later", label, pri) : "";
   const btn = (act, label, pri) =>
@@ -612,7 +467,6 @@ ${
   const linkBtn = (href, label, pri) =>
     `<a href="${esc(href)}" target="_blank" rel="noopener"${pri ? ' class="fb-pri"' : ""}>${esc(label)}</a>`;
 
-  /** Draws the step; `focusSel` keeps focus where the person was. */
   function render(focusSel) {
     let h = "";
     let role = "dialog";
@@ -745,7 +599,6 @@ ${st.link ? `<p class="fb-fine">${esc(t("kit.report.siAlt"))} ${linkBtn(st.link,
     focus?.focus();
   }
 
-  /** A step, with what went wrong to show on it (none by default). */
   function go(step, error = "") {
     st.step = step;
     st.error = error;
@@ -785,7 +638,6 @@ ${st.link ? `<p class="fb-fine">${esc(t("kit.report.siAlt"))} ${linkBtn(st.link,
       return render();
     }
     st.draftId = r.data.draft?.id || st.draftId;
-    // The screenshot stays in this browser, never on the product's server.
     if (shots && st.draftId)
       await (st.shot
         ? shots.keepShot(st.draftId, st.shot, st.masks, st.noShot)
@@ -793,10 +645,6 @@ ${st.link ? `<p class="fb-fine">${esc(t("kit.report.siAlt"))} ${linkBtn(st.link,
     go("later");
   }
 
-  /**
-   * Sent. Issue 403: the screenshot went with the report (the product
-   * keeps it); nothing is saved to this computer or copied.
-   */
   function sent(data) {
     st.sent = data || {};
     if (shots && st.draftId) void shots.dropShot(st.draftId);
@@ -852,7 +700,6 @@ ${st.link ? `<p class="fb-fine">${esc(t("kit.report.siAlt"))} ${linkBtn(st.link,
     onAnswer(r);
   }
 
-  /** F4 with Den's GitHub App: show the code, wait for the approval. */
   async function viaApp() {
     st.viaApp = true;
     const r = await write(
@@ -903,13 +750,7 @@ ${st.link ? `<p class="fb-fine">${esc(t("kit.report.siAlt"))} ${linkBtn(st.link,
     setTimeout(poll, 2000);
   }
 
-  /**
-   * The simple adapter: fileReport(payload) → { number, url } or
-   * { error }. Filed: "Filed as #N" with its link.
-   */
   async function fileIt() {
-    // The masked screenshot as a PNG data URL; null with "Don't include"
-    // (or none taken).
     const payload = {
       ...form(),
       preview: st.preview,
@@ -927,7 +768,6 @@ ${st.link ? `<p class="fb-fine">${esc(t("kit.report.siAlt"))} ${linkBtn(st.link,
     sent({ filed: true, number: r.number, url: r.url || "" });
   }
 
-  /** No adapter: the report as text, to paste where the team tracks issues. */
   async function copyIt() {
     const pv = st.preview || localPreview({ ...form(), diag: st.diag });
     try {
@@ -946,7 +786,6 @@ ${st.link ? `<p class="fb-fine">${esc(t("kit.report.siAlt"))} ${linkBtn(st.link,
     focusBack(opener);
   }
 
-  /** Esc: back from "keep it?", ask when text was typed, else close. */
   const onEsc = () => {
     if (st.step === "keep") return go("write");
     if (dirty()) return go("keep");
@@ -956,10 +795,6 @@ ${st.link ? `<p class="fb-fine">${esc(t("kit.report.siAlt"))} ${linkBtn(st.link,
     e.preventDefault();
     onEsc();
   });
-  // The page's own Esc handlers may stop the dialog's cancel: Esc is
-  // handled here first.
-  // ⌘↵ (Ctrl+Enter) is the primary on Write and Include, as in every
-  // pop-up. Review is left out: nothing is sent without a click.
   dlg.addEventListener("keydown", (e) => {
     if (
       e.key === "Enter" &&
@@ -977,9 +812,6 @@ ${st.link ? `<p class="fb-fine">${esc(t("kit.report.siAlt"))} ${linkBtn(st.link,
     e.stopPropagation();
     onEsc();
   });
-  // Chrome may close a dialog even when its cancel is stopped (no user
-  // activation since the last Esc): with text typed, it opens again and
-  // asks to keep it; else it is gone.
   dlg.addEventListener("close", () => {
     if (current !== self) return;
     if (dirty() && st.step !== "keep") {
@@ -1012,7 +844,6 @@ ${st.link ? `<p class="fb-fine">${esc(t("kit.report.siAlt"))} ${linkBtn(st.link,
       void preview();
     }
   });
-  // The mask tool: drag on the screenshot to black out a rectangle.
   const frac = (e, c) => {
     const r = c.getBoundingClientRect();
     return {
@@ -1079,8 +910,6 @@ ${st.link ? `<p class="fb-fine">${esc(t("kit.report.siAlt"))} ${linkBtn(st.link,
       return render();
     }
     if (act === "shotinclude") {
-      // Issue 1499: to the first step, to see the shot and mask it; its
-      // main button then comes straight back to Review.
       st.backToReview = true;
       return go("write");
     }
@@ -1106,11 +935,8 @@ ${st.link ? `<p class="fb-fine">${esc(t("kit.report.siAlt"))} ${linkBtn(st.link,
       return void send();
     }
     if (act === "later") return void saveDraft();
-    // A failed send: the same text again. The server answered the first
-    // (nothing was filed), so it goes as a new request.
     if (act === "retry") return void send();
     if (act === "mine") {
-      // Typed text is kept or discarded first, then My reports opens.
       if (dirty()) {
         st.then = "mine";
         return go("keep");

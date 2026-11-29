@@ -1,13 +1,3 @@
-/**
- * BUSY-1: the working pop-up (UK-2: the kit's busy.js, through Den's
- * actions in busy-den.js), the spec's tests against a stubbed
- * route so the timings are the test's: it opens only for a slow answer, has
- * no buttons while working, ignores Esc, says what failed, Try again resends
- * the same id, No answer after 60 s, and Check again asks how the id ended
- * without resending. {who} is the action's (Hub, for link).
- *
- * The demo distribution (helpers/agents-page-server.ts). Invented names only.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import type { Browser, Page } from "playwright";
 import { signInPage } from "./helpers/signed-in.js";
@@ -47,7 +37,6 @@ const PROBE = "/api/busy-probe";
 
 interface Stub {
   ids: string[];
-  /** Each answer in turn: [delay ms, status]. The last repeats. */
   plan: [number, number][];
 }
 
@@ -56,9 +45,6 @@ async function page(width = 1280, clock = false): Promise<Page> {
     viewport: { width, height: 800 },
     reducedMotion: "reduce",
   });
-  // What's new off, as in the other Settings tests: since issue 793 it
-  // waits for an open pop-up (this one) to close and then opens, taking
-  // the keyboard these tests check.
   await ctx.addInitScript(() => {
     document.addEventListener("DOMContentLoaded", () => {
       const st = document.createElement("style");
@@ -71,8 +57,6 @@ async function page(width = 1280, clock = false): Promise<Page> {
   p.on("pageerror", (e) => errors.push(e.message));
   await signInPage(p, s!.stateDir, s!.base, "/settings");
   await p.waitForFunction(() => !!(window as { denShell?: unknown }).denShell);
-  // Issue 699: these tests are about the pop-up; its wait after a held
-  // button's dots is set to the old 300 ms here.
   await shortDots(p);
   return p;
 }
@@ -96,10 +80,6 @@ async function stub(p: Page, plan: [number, number][]): Promise<Stub> {
   return st;
 }
 
-/**
- * Start Den's "link" action (UK-2: the kit's pop-up, Den's words; Hub is
- * who it waits for) on a button of the page; returns at once.
- */
 const start = (p: Page) =>
   p.evaluate((url) => {
     const b = document.createElement("button");
@@ -110,8 +90,6 @@ const start = (p: Page) =>
     const shell = (
       window as unknown as { denShell: { busyAction: Fn; api: Fn } }
     ).denShell;
-    // On the page's clock (a loaded runner's round trips aren't the
-    // page's): when the action started, and when its pop-up first showed.
     const w = window as unknown as { bzT0: number; bzShownAt: number | null };
     w.bzShownAt = null;
     new MutationObserver((_r, mo) => {
@@ -126,8 +104,6 @@ const start = (p: Page) =>
       attributeFilter: ["open"],
     });
     w.bzT0 = performance.now();
-    // A probe timer of the kit's wait, started now: a loaded runner fires
-    // both late, so the pop-up is judged against it, never a wider wait.
     const wp = window as unknown as { bzProbeAt: number | null };
     wp.bzProbeAt = null;
     setTimeout(() => (wp.bzProbeAt = performance.now()), 300);
@@ -142,35 +118,23 @@ const start = (p: Page) =>
 const dlg = (p: Page) => p.locator("dialog.bz-dlg");
 
 describe("BUSY-1: the working pop-up", () => {
-  // Issue 1054: one request shows its wait on its button, never a pop-up.
   it("a slow answer: the button holds (disabled, aria-busy) with no pop-up, then Success gives it back with a toast", async () => {
     if (skip()) return;
-    // The page's clock is the test's (den#179): a loaded runner fires the
-    // page's timers late, so any wall-clock bound is a flake.
     const p = await page(1280, true);
     await stub(p, [[2000, 200]]);
-    // The kit loaded first: its load time is the page's, not its wait.
-    // A string: compiled, an import() in a function becomes a helper the page
-    // hasn't got.
     await p.evaluate(`${pageImport("/busy-den.js")}.then(() => true)`);
-    // Paused before the action starts: the kit's wait (300 ms) runs only as
-    // the test moves the page's clock. Not at 299 ms; at 300 ms, open.
     await p.clock.pauseAt((await p.evaluate(() => Date.now())) + 1000);
     await start(p);
     await expect(p.locator("#bz-btn").isDisabled()).resolves.toBe(true);
     await expect(p.locator("#bz-btn").getAttribute("aria-busy")).resolves.toBe(
       "true",
     );
-    // Past the kit's old 300 ms wait, and past 1.5 s: still no pop-up,
-    // the button still holds.
     await p.clock.runFor(1500);
     expect(await p.locator("den-busy dialog[open]").count()).toBe(0);
     await expect(p.locator("#bz-btn").getAttribute("aria-busy")).resolves.toBe(
       "true",
     );
-    // From here time flows: the answer (2 s) comes.
     await p.clock.resume();
-    // Success (Ward, UK-2): the toast says it; no pop-up ever opened.
     await p
       .locator(".den-toast", { hasText: "Done: linked." })
       .waitFor({ timeout: 5000 });
@@ -181,10 +145,6 @@ describe("BUSY-1: the working pop-up", () => {
 
   it("a fast answer (100 ms): no pop-up ever", async () => {
     if (skip()) return;
-    // den#143: on the page's clock, never the wall's. The answer comes at
-    // 100 ms of the page's time, however long a loaded runner takes to
-    // carry it (a 100 ms answer on the wall clock arrived after the kit's
-    // 300 ms wait in full runs, and the pop-up showed).
     const p = await page(1280, true);
     let answer: () => void = () => {};
     const held = new Promise<void>((r) => (answer = r));
@@ -215,13 +175,10 @@ describe("BUSY-1: the working pop-up", () => {
       () => (window as unknown as { bzDone: Promise<unknown> }).bzDone,
     );
     expect(data).toMatchObject({ ok: true });
-    // Well past the kit's wait (300 ms): it was answered, so nothing shows.
     await p.clock.runFor(1000);
     expect(await seen()).toBe(false);
   }, 30_000);
 
-  // UK-2 (UI-KIT-SPEC, request ids): an error answer was stored under its
-  // id (the ledger replays it), so Try again sends a new id, once.
   it("a 500: Failure says so; Try again sends once more, under a new id", async () => {
     if (skip()) return;
     const p = await page();
@@ -234,7 +191,6 @@ describe("BUSY-1: the working pop-up", () => {
     await expect(dlg(p).textContent()).resolves.toContain(
       "Hub answered with an error (500).",
     );
-    // Report first (when there is a form), Close, Try again last.
     const acts = await dlg(p)
       .locator(".bz-ft button")
       .evaluateAll((bs) => bs.map((b) => (b as HTMLElement).dataset.bz));
@@ -243,7 +199,6 @@ describe("BUSY-1: the working pop-up", () => {
       await p.evaluate(() => document.activeElement?.getAttribute("data-bz")),
     ).toBe("retry");
     await dlg(p).locator('[data-bz="retry"]').click();
-    // Success closes the pop-up itself (never a Done); the toast says so.
     await p
       .locator("dialog.bz-dlg[open]")
       .waitFor({ state: "detached", timeout: 5000 });
@@ -259,7 +214,6 @@ describe("BUSY-1: the working pop-up", () => {
     const p = await page(1280, true);
     const st = await stub(p, [[600_000, 200]]);
     const asked: string[] = [];
-    // UK-2 Settled 1 and 11: /requests/<id>, done with the answer.
     await p.route("**/requests/*", async (r) => {
       asked.push(r.request().url());
       await r.fulfill({
@@ -274,8 +228,6 @@ describe("BUSY-1: the working pop-up", () => {
       });
     });
     await start(p);
-    // Issue 1054: quiet until the kit's no-answer time (60 s), the button
-    // holding meanwhile; then the no-answer pop-up opens.
     await p.clock.runFor(12_000);
     expect(await p.locator("den-busy dialog[open]").count()).toBe(0);
     await expect(p.locator("#bz-btn").getAttribute("aria-busy")).resolves.toBe(
@@ -289,7 +241,6 @@ describe("BUSY-1: the working pop-up", () => {
     );
     await dlg(p).locator('[data-bz="check"]').click();
     await p.clock.runFor(1000);
-    // done: the pop-up closes itself and the toast says so.
     await p
       .locator("dialog.bz-dlg[open]")
       .waitFor({ state: "detached", timeout: 5000 });
@@ -299,8 +250,6 @@ describe("BUSY-1: the working pop-up", () => {
     expect(st.ids).toHaveLength(1);
   }, 60_000);
 
-  // UK-2: at 390 the kit puts the primary alone on the last row, full
-  // width (busy-kit.browser holds the kit to it); Den's pop-up is the kit's.
   it("at 390 the Failure footer wraps inside the pop-up, Try again alone on the last row", async () => {
     if (skip()) return;
     const p = await page(390);

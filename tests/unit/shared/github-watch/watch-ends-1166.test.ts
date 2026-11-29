@@ -1,15 +1,3 @@
-/**
- * Issue 1166: no watch holds a slot forever, and the cap never refuses a
- * watch while GitHub's budget has room.
- *  - A pull request's watch ends, and tells its agent once, when the pull
- *    request merges or closes, or a newer push replaces its head.
- *  - A watch with no progress for github.watch_stale_minutes ends, with a
- *    note, and frees its slot.
- *  - The cap is github.watches_max at least, raised by the calls left
- *    before GitHub's reset; an agent at the cap is queued ("N ahead"), and
- *    the watch starts, then delivers, once a slot frees.
- * GitHub is a fake (fake-github.ts): no network. Invented names only.
- */
 import { beforeEach, describe, expect, it } from "@jest/globals";
 import { GithubWatcher } from "../../../../src/shared/github-watch/watcher.js";
 import {
@@ -66,7 +54,6 @@ const passed = (sha: string, id = 11) =>
     suite: 5,
   });
 
-/** Ticks every minute for `mins` minutes, delivering as it goes. */
 async function minutes(w: GithubWatcher, mins: number) {
   for (let i = 0; i < mins; i++) {
     t += MIN;
@@ -153,7 +140,6 @@ describe("a watch with no progress", () => {
     const w = watcher();
     running(SHA1);
     await w.create(ask(1));
-    // GitHub stops answering for the checks: nothing changes.
     gh.get = (() => {
       const real = gh.get;
       return async (p: string) =>
@@ -177,7 +163,7 @@ describe("a watch with no progress", () => {
     running(SHA1);
     await w.create(ask(1));
     for (let i = 0; i < 4; i++) {
-      running(SHA1, 20 + i); // a new job starts every 15 minutes
+      running(SHA1, 20 + i);
       await minutes(w, 15);
     }
     expect(w.list("planner")[0].state).toBe("running");
@@ -194,11 +180,8 @@ describe("a watch with no progress", () => {
       suite: 5,
     });
     await w.create(ask(1));
-    // 90 minutes behind a full runner pool: still watched.
     await minutes(w, 90);
     expect(w.list("planner")[0].state).not.toBe("done");
-    // A runner takes it, then nothing moves: a running check is progress
-    // too, up to the backstop (4 x github.watch_stale_minutes unchanged).
     running(SHA1);
     await minutes(w, 79);
     expect(w.list("planner")[0].state).not.toBe("done");
@@ -229,7 +212,6 @@ describe("a watch with no progress", () => {
   });
 
   it("the stale bound is at least twice the interval in force, and the note says which bound fired", async () => {
-    // Den looks every 10 minutes; github.watch_stale_minutes is 5.
     settings = {
       ...settings,
       intervalSeconds: 600,
@@ -246,7 +228,6 @@ describe("a watch with no progress", () => {
           ? { status: 502, headers: gh.headers(), body: { message: "Bad" } }
           : real(p);
     })();
-    // One look with no answer: not stale only because Den didn't look.
     await minutes(w, 19);
     expect(w.list("planner")[0].state).not.toBe("done");
     await minutes(w, 2);
@@ -293,7 +274,7 @@ describe("a ceiling on any watch (issue 1194)", () => {
   it("a check pending forever: the watch ends at github.watch_max_open_hours, says why, and frees its slot", async () => {
     settings = { ...settings, maxOpenHours: 2, watchesMax: 1 };
     gh.remaining = 4900;
-    gh.reset = Math.floor(t / 1000) + 30 * 3600; // no reset in this test
+    gh.reset = Math.floor(t / 1000) + 30 * 3600;
     const w = watcher();
     gh.check(A, SHA1, {
       id: 11,
@@ -342,16 +323,15 @@ describe("the cap", () => {
     settings = { ...settings, watchesMax: 2 };
     const w = watcher();
     await w.create(ask(1));
-    // 4000 calls left, an hour to the reset, a look a minute.
     expect(w.status().cap).toBeGreaterThan(2);
-    gh.remaining = 600; // little to spare: the floor holds
+    gh.remaining = 600;
     await minutes(w, 1);
     expect(w.status().cap).toBe(2);
   });
 
   it("at the cap, a new watch is queued, then starts and delivers once a slot frees", async () => {
     settings = { ...settings, watchesMax: 1 };
-    gh.remaining = 520; // the budget can't raise the cap
+    gh.remaining = 520;
     const w = watcher();
     running(SHA1);
     running(SHA2, 12);
@@ -361,7 +341,6 @@ describe("the cap", () => {
     expect(q.watch?.state).toBe("queued");
     expect(q.watch?.note).toMatch(/queued, 0 ahead/i);
     expect(w.status()).toMatchObject({ active: 1, queued: 1 });
-    // A queued watch asks GitHub nothing.
     gh.calls = [];
     await minutes(w, 1);
     expect(gh.calls.some((c) => c.includes(SHA2) || c.endsWith("/2"))).toBe(

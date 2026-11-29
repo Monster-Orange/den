@@ -17,7 +17,6 @@ import {
   mergeManifestPreserving,
 } from "../../../src/ui/cli/init.js";
 
-// ── Helpers ───────────────────────────────────────────────────────────────────
 
 const mockReadFileSync = fs.readFileSync as jest.MockedFunction<
   typeof fs.readFileSync
@@ -28,7 +27,6 @@ const mockExistsSync = fs.existsSync as jest.MockedFunction<
 
 afterEach(() => jest.resetAllMocks());
 
-// ── detectStackConfig ─────────────────────────────────────────────────────────
 
 describe("detectStackConfig", () => {
   it("returns null when .stack.yml does not exist", () => {
@@ -96,7 +94,6 @@ describe("detectStackConfig", () => {
   });
 
   it("prefers stack.yml (no dot) over .stack.yml when both exist", () => {
-    // Both files exist — should read stack.yml (first candidate)
     mockExistsSync.mockReturnValue(true);
     mockReadFileSync.mockImplementation((p) =>
       String(p).endsWith("/stack.yml") && !String(p).endsWith("/.stack.yml")
@@ -112,7 +109,6 @@ describe("detectStackConfig", () => {
   });
 });
 
-// ── detectStackConfig: stack v2 local port discovery ──────────────────────────
 
 describe("detectStackConfig — stack v2 config.local.PORT", () => {
   it("discovers the local port from config.local.PORT when there is no services block", () => {
@@ -123,7 +119,6 @@ describe("detectStackConfig — stack v2 config.local.PORT", () => {
     const result = detectStackConfig("/repos/control-plane");
     expect(result).not.toBeNull();
     expect(result?.localPort).toBe(80);
-    // stack v2 has no top-level services: block
     expect(result?.services).toEqual([]);
   });
 
@@ -162,7 +157,6 @@ describe("detectStackConfig — stack v2 config.local.PORT", () => {
   });
 });
 
-// ── defaultLocalHealthUrl ─────────────────────────────────────────────────────
 
 describe("defaultLocalHealthUrl", () => {
   it("uses the bare-name form (opctl DNS, port 80) when the local port is 80", () => {
@@ -187,7 +181,6 @@ describe("defaultLocalHealthUrl", () => {
   });
 });
 
-// ── buildInitManifest ─────────────────────────────────────────────────────────
 
 describe("buildInitManifest", () => {
   it("builds a minimal manifest with just a name", () => {
@@ -254,14 +247,14 @@ describe("buildInitManifest", () => {
       down: "make down",
       setup: "make setup",
     });
-    expect(cmds.restart).toBeUndefined(); // not a target → not emitted
+    expect(cmds.restart).toBeUndefined();
   });
 
   it("falls back to the up/down/restart scaffold when no standard targets detected", () => {
     const manifest = buildInitManifest({
       name: "svc",
       services: [{ name: "api" }],
-      makeTargets: ["build", "lint"], // no standard lifecycle targets
+      makeTargets: ["build", "lint"],
     });
     const cmds = manifest.services?.api?.commands?.local as Record<
       string,
@@ -340,7 +333,6 @@ describe("buildInitManifest", () => {
   });
 });
 
-// ── mergeManifestPreserving ───────────────────────────────────────────────────
 
 describe("mergeManifestPreserving", () => {
   const generated = () =>
@@ -368,7 +360,6 @@ describe("mergeManifestPreserving", () => {
     } as never;
     const out = mergeManifestPreserving(existing, generated());
     const health = out.services?.worker?.health;
-    // freshly answered local wins; hand-authored dev wins; template sandbox stays
     expect(health?.local).toEqual({ url: "http://jobs-runtime/health" });
     expect(health?.dev).toEqual({
       url: "https://custom.dev.example.com/healthz",
@@ -405,10 +396,6 @@ describe("mergeManifestPreserving", () => {
     expect(mergeManifestPreserving(null, generated())).toEqual(generated());
   });
 
-  // Regression: regenerating shop-web's manifest once dropped smoke,
-  // synthetics, preflight, depends_on, and every logs block because the
-  // service key was renamed (shop-web → app) and top-level sections were
-  // never carried over.
   it("survives full regeneration of a hand-authored manifest (shop-web shape)", () => {
     const existing = {
       name: "shop-web",
@@ -470,26 +457,21 @@ describe("mergeManifestPreserving", () => {
     });
     const out = mergeManifestPreserving(existing, regenerated);
 
-    // top-level hand-authored sections survive
     expect(out.smoke).toEqual((existing as RawManifest).smoke);
     expect(out.synthetics).toEqual((existing as RawManifest).synthetics);
-    // single-service key rename still matches the old service
     const app = out.services?.app;
     expect(out.services?.["shop-web"]).toBeUndefined();
-    // commands: scaffold + hand-authored extras merge, existing wins
     expect(app?.commands?.local).toMatchObject({
       up: "make up",
       preflight: "make preflight",
       restart: "make restart",
     });
-    // logs: all envs preserved
     expect(Object.keys(app?.logs ?? {}).sort()).toEqual([
       "dev",
       "local",
       "sandbox",
       "staging",
     ]);
-    // health: fresh local wins, hand-authored dev wins, new production stays
     expect(app?.health?.local).toEqual({
       url: "http://shop-web/api/health",
     });
@@ -497,12 +479,10 @@ describe("mergeManifestPreserving", () => {
     expect(app?.health?.production).toEqual({
       url: "https://app.example.dev/api/health",
     });
-    // depends_on preserved
     expect(app?.depends_on).toEqual(["shop"]);
   });
 });
 
-// ── formatManifestYaml ────────────────────────────────────────────────────────
 
 describe("formatManifestYaml", () => {
   it("returns a YAML string", () => {
@@ -547,7 +527,6 @@ describe("formatManifestYaml", () => {
   });
 });
 
-// ── detectPulumiDeployment / buildEnvHealthUrls / detectLiveHealthPath ────────
 
 describe("detectPulumiDeployment", () => {
   it("reads app_subdomain + alb_health_check_path per env (public app)", () => {
@@ -563,7 +542,7 @@ describe("detectPulumiDeployment", () => {
       albSubdomain: undefined,
       healthPath: "/api/health",
     });
-    expect(envs.production).toBeUndefined(); // no Pulumi.prod.yaml
+    expect(envs.production).toBeUndefined();
   });
 
   it("reads alb_subdomain (internal ALB) and tolerates missing pulumi dir", () => {
@@ -652,7 +631,7 @@ describe("detectLiveHealthPath", () => {
       }),
     });
     expect(hit).toBeNull();
-    expect(calls).toHaveLength(1); // no pointless retries against a dead host
+    expect(calls).toHaveLength(1);
   });
 
   it("uses repo:port host for non-80 ports", async () => {
@@ -668,7 +647,6 @@ describe("detectLiveHealthPath", () => {
   });
 });
 
-// ── detectCloudwatchLogGroups ─────────────────────────────────────────────────
 
 describe("detectCloudwatchLogGroups", () => {
   it("finds exact <candidate>/<envToken> matches and excludes prefix-cousins", () => {
@@ -685,7 +663,7 @@ describe("detectCloudwatchLogGroups", () => {
           )
             return JSON.stringify([
               "/jobs_runtime/dev",
-              "/jobs_runtime_coldstart_test/dev", // must NOT be picked
+              "/jobs_runtime_coldstart_test/dev",
             ]);
           if (
             cmd.includes('"/jobs_runtime"') &&
@@ -698,7 +676,7 @@ describe("detectCloudwatchLogGroups", () => {
     );
     expect(groups).toEqual({
       dev: "/jobs_runtime/dev",
-      production: "/jobs_runtime/prod", // env token prod, den env key production
+      production: "/jobs_runtime/prod",
     });
   });
 
@@ -774,11 +752,11 @@ describe("mergeManifestPreserving — per-env logs merge", () => {
     });
     const out = mergeManifestPreserving(existing, generated);
     const logs = out.services?.worker?.logs;
-    expect(logs?.local).toEqual({ type: "shell", cmd: "docker logs -f x" }); // preserved
-    expect(logs?.dev).toEqual({ type: "cloudwatch", logGroup: "/custom/dev" }); // hand-authored wins
+    expect(logs?.local).toEqual({ type: "shell", cmd: "docker logs -f x" });
+    expect(logs?.dev).toEqual({ type: "cloudwatch", logGroup: "/custom/dev" });
     expect(logs?.staging).toEqual({
       type: "cloudwatch",
       logGroup: "/jobs_runtime/staging",
-    }); // detected fills gap
+    });
   });
 });

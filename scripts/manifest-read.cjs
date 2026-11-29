@@ -1,18 +1,4 @@
 #!/usr/bin/env node
-/**
- * Makefile helper — reads a .den.yml or .den.json manifest and
- * outputs a value to stdout.
- *
- * Usage:
- *   node scripts/manifest-read.cjs <repo-path> <operation>
- *
- * Operations:
- *   smoke-keys          — space-separated smoke service names
- *   smoke-testdir <svc> — testDir for a specific smoke service
- *   synth-testdir       — synthetics.testDir
- *
- * Returns empty string (exit 0) if the file/key doesn't exist.
- */
 
 "use strict";
 
@@ -27,10 +13,6 @@ if (!repoPath || !operation) {
   process.exit(1);
 }
 
-/**
- * The manifest file names, from the distribution's den.yml (`product.manifest`,
- * else `.<product.name>.yml`), found by walking up from the cwd.
- */
 function manifestNames() {
   let dir = process.cwd();
   for (;;) {

@@ -1,13 +1,3 @@
-/**
- * Drill (c), 0.4.48: `service install` on a Den whose agents run on a host
- * the service didn't start (one from a terminal or an older web server).
- * The service's host never takes a socket another host answers on: it
- * waits for that one to end. Install (and status) now say so plainly,
- * with how many it runs, instead of nothing.
- *
- * The runner is injected (nothing calls launchctl or bash); askLiveHost
- * talks to a real host on a temp state dir's socket, behind a scripted PTY.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -44,7 +34,6 @@ const job: ServiceJob = {
   domain: "gui/501",
 };
 
-/** cmdService's seams: the web job 30000, the host job `hostPid`. */
 function deps(live: LiveHost | null, hostPid: number | null) {
   const lines: string[] = [];
   return {

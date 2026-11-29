@@ -1,10 +1,3 @@
-/**
- * P0-D2: what Den does with an owner's approval. It reads the agent's
- * project, clears the questions that name the approval, writes an audit
- * line per question cleared, and tells each other agent whose question
- * named it, with a Den item (never acked to Hub), once per approval.
- * Fakes only; invented names.
- */
 import { describe, expect, it } from "@jest/globals";
 import {
   LOCAL_PREFIX,

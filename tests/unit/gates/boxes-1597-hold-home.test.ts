@@ -1,20 +1,3 @@
-/**
- * Issue 1597: a test box's hold file is the box owner's pause switch, so
- * the gate must see it whenever it is there.
- *
- * - sftp never expands "~": asked for "~/den-capacity/hold" it looks for
- *   "<home>/~/den-capacity/hold", which is never there, so a paused box
- *   read as open. A leading "~/" is now the box user's home (where sftp
- *   starts), on every way in and in settings already saved; any other "~"
- *   form is refused.
- * - The check fails closed: when the hold file's folder isn't there (or
- *   can't be read), a hold could never be seen, so the box is held, with
- *   the reason. Doctor shows it (a held box is ⚠).
- *
- * The fake sftp below answers from a small file tree the way sftp does
- * (it reads each batch line and resolves paths against the home folder,
- * with no "~" expansion): nothing reaches a real box.
- */
 import { describe, expect, it } from "@jest/globals";
 import { EventEmitter } from "events";
 import * as fs from "fs";
@@ -33,19 +16,6 @@ MemFree:        23193240 kB
 MemAvailable:   24135428 kB
 `;
 
-/**
- * sftp over a file tree, in the sftp client's own words (captured on the
- * gate host's sftp against OpenSSH's sftp-server: the client prints them;
- * the server only returns a status). Each batch line is echoed on stdout.
- * - `-ls "f"`, one file: its name; missing, or in a folder it can't read:
- *   `Can't ls: "<abs>" not found` (so a hold can't be read from that).
- * - `-cd "d"`: only a stat, so a folder it can't read passes; missing:
- *   `stat remote: No such file or directory`.
- * - `-ls -1 "d"`, a folder: `d/<name>` lines ("." gives `./<name>`);
- *   a file: its own bare name; missing: `Can't ls: "<abs>" not found`;
- *   a folder it can't read: `remote readdir("<abs>/"): Permission denied`.
- * `files` and `dirs` are absolute; `locked` dirs can't be read.
- */
 function fakeSftp(tree: {
   files: string[];
   dirs: string[];
@@ -85,14 +55,11 @@ function fakeSftp(tree: {
                   out += `${m[1]}/${rest}\n`;
               }
           } else if ((m = /^-ls "([^"]+)"$/.exec(line))) {
-            // One file: sftp says "not found" when it can't read the
-            // folder it is in, there or not (what the check used to ask).
             const f = abs(m[1]);
             const inLocked = tree.locked?.some((d) => f.startsWith(`${d}/`));
             if (tree.files.includes(f) && !inLocked) out += `${m[1]}\n`;
             else err += `Can't ls: "${f}" not found\n`;
           } else if ((m = /^-cd "([^"]+)"$/.exec(line))) {
-            // cd only stats the folder: one it can't read still passes.
             if (!tree.dirs.includes(abs(m[1])))
               err += "stat remote: No such file or directory\n";
           } else if ((m = /^-get \/proc\/meminfo "([^"]+)"$/.exec(line))) {

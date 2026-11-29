@@ -1,7 +1,3 @@
-/**
- * Issue 144 GATE-SLOT: the queue rules and the machine's store. The store
- * lives in a temp DEN_GATE_DIR; no Den runs and no suite runs.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import { spawn, spawnSync, type ChildProcess } from "child_process";
 import * as fs from "fs";
@@ -55,7 +51,6 @@ const entry = (
 });
 
 describe("the queue rules", () => {
-  // Issue 751: at cpu_slots_beside_browser 0, a browser run runs alone.
   const ALONE = { ...GATE_DEFAULTS, cpuSlotsBesideBrowser: 0 };
 
   it("a browser run holds the machine alone at 0 beside; the next one waits", () => {
@@ -137,8 +132,6 @@ describe("the store", () => {
       "released",
       "granted",
     ]);
-    // Coach reads the time lost: the wait names who held, and the grant
-    // says how long it waited.
     const waits = s.events().find((e) => e.event === "waits")!;
     expect(waits.behind).toEqual([a.id]);
     expect(typeof s.events().at(-1)!.minutes).toBe("number");
@@ -154,9 +147,7 @@ describe("the store", () => {
     now += 3 * 60_000;
     const list = s.list();
     expect(list.map((e) => e.id)).toEqual([first.id, second.id]);
-    // The second's expected start is the first's expected end.
     expect(expectedStart(list, second.id, now)).toBe(T0 + 6 * 60_000);
-    // Past the first's estimate and margin: still the first's.
     now += 60 * 60_000;
     expect(s.get(first.id)?.grantedAt).toBe(iso(0));
     expect(s.get(second.id)?.grantedAt).toBeUndefined();
@@ -267,7 +258,6 @@ describe("the store", () => {
     });
     fs.mkdirSync(lock, { recursive: true });
     fs.writeFileSync(path.join(lock, "pid"), "999999");
-    // A killed process left a fresh lock: no 30 s wait for it.
     expect(ask(dead, "cpu").grantedAt).toBeDefined();
     expect(fs.existsSync(lock)).toBe(false);
     const live = new GateStore({ dir, lockWaitMs: 200, alive: () => true });

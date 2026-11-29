@@ -1,11 +1,3 @@
-/**
- * Issue 503's live check, run as the bed runs it (runLikeBed: setup, run,
- * expect(result), checkRows, teardown) on a fake bed. A working Den passes
- * every clause it can judge; each broken part fails its own clause, so the
- * check can tell the PTY leak from a fixed host. Terminals open through
- * the CLI (the page's route is refused to the fixture person, issue 810);
- * when none opens, nothing was measured: not run, never a FAIL.
- */
 import { describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
 import * as path from "path";
@@ -99,7 +91,6 @@ describe("gate/503.mjs as the bed runs it", () => {
     ["doctor", 1],
     ["keys", 2],
     ["pty", 3],
-    // Stopped at 8 with no refusal naming the key: can't tell it was the cap.
     ["reason", 0],
   ])("a broken %s fails its clause", (broken, i) => {
     const r = runGate(broken);

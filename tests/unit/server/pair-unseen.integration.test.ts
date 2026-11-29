@@ -1,19 +1,3 @@
-/**
- * Issue 320, on a real server: a signed-out page's code request whose page
- * stopped asking has ended. Safari drops the keepalive DELETE its page sends
- * as it goes, and a closed tab may send nothing, so the server can't wait
- * to be told: a pending request it hasn't heard from for the unseen bound
- * (DEN_PAIR_UNSEEN_MS here, short; 15 s by default) is ended. Approving it
- * then says ended and allows nothing, and the page's own late poll gets
- * "gone" (so it makes a new code by itself).
- *
- * Also the page's other way out, for a browser that drops the DELETE:
- * POST /api/signin/code/<id>/withdraw, which `navigator.sendBeacon`
- * sends. It is guarded like the DELETE: an allowed Origin, no CSRF token,
- * the poll id as the proof.
- *
- * No code, cookie or poll id is printed.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { type ChildProcess } from "child_process";
 import * as fs from "fs";
@@ -55,7 +39,6 @@ async function askCode(): Promise<{ id: string; code: string }> {
 }
 const poll = (id: string) =>
   fetch(`${base()}/api/signin/code/${id}`, { headers: page() });
-/** Issue 819: a person's signed-in browser approves (its key and all). */
 let person: SignedIn | null = null;
 const approve = (code: string) =>
   fetch(`${base()}/api/web/approve`, {

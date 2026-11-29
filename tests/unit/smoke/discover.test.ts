@@ -541,7 +541,6 @@ describe("buildPerformanceFixtureEnv", () => {
   });
 });
 
-// ── discoverRepos ─────────────────────────────────────────────────────────────
 
 jest.mock("../../../src/shared/den-config.js", () => ({
   isLocalEnabled: jest.fn(),

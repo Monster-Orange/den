@@ -1,24 +1,3 @@
-/**
- * The Start agent dialog states readiness up front (AG-0.2), and never
- * asks for the admin password (LK-0), in a real browser on the real server:
- *
- *   - a runtime that can't run here disables Start, and the line under
- *     the runtime says why and how to fix it (install it, or set
- *     agents.runtimes.<id>.bin in the user.yml it names, or run
- *     `<cli> agents doctor`), in the Agents tab's dialog and on the
- *     Workspaces page's form; nothing fails only after Start;
- *   - one that can shows its version and the path it will run;
- *   - with no admin password set (and a sudo that needs one), the dialog
- *     has no password field, and Start starts the agent: it is for sudo,
- *     and starting an agent runs none (LK-0).
- *
- * The demo distribution (acme) with a scripted PTY (helpers/
- * agents-page-server.ts): nothing really runs. The `claude` shim answers
- * --version only; the `sudo` shim takes one invented password (never a
- * real sudo, never printed). Needs Playwright's chromium;
- * DEN_SKIP_BROWSER_TESTS=1 skips it. DEN_AGENTS_SHOTS=<dir> writes
- * screenshots.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as path from "path";
 import type { Browser, Page } from "playwright";
@@ -33,7 +12,6 @@ import { launchBrowser } from "../helpers/browser.js";
 
 const PTY = loadPty().available;
 const SHOTS = process.env.DEN_AGENTS_SHOTS;
-// An invented password the sudo shim takes; it is no one's.
 const PW = "open-sesame-test";
 
 let browser: Browser | null = null;
@@ -84,14 +62,12 @@ async function page(s: AgentsPageServer, url: string): Promise<Page> {
   });
   await ctx.addInitScript((v) => {
     try {
-      // No What's new dialog over the page: its latest version is seen.
       for (const k of ["den-changelog-seen", "acme-changelog-seen"])
         localStorage.setItem(k, v);
     } catch {
-      /* none */
+      /* empty */
     }
   }, latest);
-  // The person's browser, signed in as `web up` does (0.4.71).
   await signIn(ctx, s.stateDir, s.base);
   const p = await ctx.newPage();
   p.on("pageerror", (e) => errors.push(`${url}: ${e.message}`));
@@ -102,10 +78,6 @@ async function page(s: AgentsPageServer, url: string): Promise<Page> {
 const text = (p: Page, sel: string) =>
   p.$eval(sel, (e) => (e.textContent ?? "").replace(/\s+/g, " ").trim());
 
-/**
- * The line without the test harness's own folders on the server's PATH
- * (the real-CLI sentinel and its fakes, tests/sentinel.ts, child-servers.ts).
- */
 const withoutHarness = (s: string) =>
   s.replace(/, [^,]*\/den-test-global-\d+\/[^,]*/g, "");
 
@@ -115,18 +87,14 @@ describe("AG-0.2: the runtime's readiness, before Start", () => {
     const p = await page(missing!, "/agents?start=1");
     await p.waitForSelector("#ag-dlg[open]");
     await p.waitForSelector("#ag-r-ready:not([hidden])");
-    // AG-12.2: the persona's runtime isn't installed, so it starts on the
-    // first one that is, and the dialog says so.
     expect(await p.inputValue("#ag-runtime")).toBe("codex");
     expect(await text(p, "#ag-r-fb")).toMatch(
       /default runtime, Claude Code, isn't installed here, so this starts on Codex CLI\.$/,
     );
     expect(await p.isDisabled("#ag-go")).toBe(false);
-    // AG-12.1: what isn't installed, and Install… (later).
     expect(await text(p, "#ag-r-miss")).toBe(
       "Not found on this machine: Claude Code, Gemini CLI, Grok Build, Antigravity CLI · Install… later",
     );
-    // Picking the persona's own runtime: Start is disabled, and says why.
     await p.selectOption("#ag-runtime", "");
     expect(await p.isDisabled("#ag-go")).toBe(true);
     expect(await p.getAttribute("#ag-r-ready", "data-tone")).toBe("warn");
@@ -136,7 +104,6 @@ describe("AG-0.2: the runtime's readiness, before Start", () => {
         `${path.join(missing!.tmp, "bin")}, /usr/bin, /bin. ` +
         `Install it, or set agents.runtimes.den-claude.bin to its path in ${user}, or run acme agents doctor.`,
     );
-    // The disabled den-claude option says why too.
     expect(
       await p.$$eval("#ag-runtime option", (os) =>
         os.map((o) => [o.textContent, (o as HTMLOptionElement).disabled]),
@@ -150,12 +117,10 @@ describe("AG-0.2: the runtime's readiness, before Start", () => {
       ["Antigravity CLI — not installed", true],
       ["Generic command — the persona has no argv template", true],
     ]);
-    // Enter doesn't start it either.
     await p.press("#ag-q", "Enter");
     expect(await p.isVisible("#ag-dlg")).toBe(true);
     if (SHOTS)
       await p.screenshot({ path: path.join(SHOTS, "ag0-unavailable.png") });
-    // Picking a runtime that can run lifts it (AG-0.5: its own CLI, tagged).
     await p.selectOption("#ag-runtime", "codex");
     expect(await p.isDisabled("#ag-go")).toBe(false);
     expect(await p.getAttribute("#ag-r-ready", "data-tone")).toBe("");
@@ -212,7 +177,6 @@ describe("LK-0: starting an agent never asks for the admin password", () => {
     if (skip() || !PTY) return;
     const p = await page(ready!, "/agents?start=1");
     await p.waitForSelector("#ag-dlg[open]");
-    // No password field in the dialog, and no prompt or sudo chip.
     expect(await p.$$("#ag-dlg input[type=password]")).toHaveLength(0);
     expect(await p.$("#den-lock-pop")).toBeNull();
     expect(await p.isHidden("#den-lock")).toBe(true);

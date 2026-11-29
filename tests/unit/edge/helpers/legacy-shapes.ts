@@ -1,15 +1,3 @@
-/**
- * Edge config shapes that exist in the wild, and everything Den renders or
- * runs for each: the Traefik dynamic and compose files, the cert names, the
- * route URLs, the CA directory, and the exact mkcert call `ensureCerts`
- * makes (arguments and CAROOT). The fixtures under
- * tests/fixtures/edge-legacy/ were written by 0.3.0-dev.24's own code (with
- * DEN_WRITE_EDGE_LEGACY=1) before edge.tls existed; regenerate them only on
- * purpose.
- *
- * mkcert is never the real one: a fake on a minimal PATH records its call
- * and writes dummy cert and key files.
- */
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
@@ -52,7 +40,6 @@ export interface Shape {
   user?: string[];
 }
 
-/** The legacy shapes, as dev.24 read them. */
 export const LEGACY: Record<string, Shape> = {
   "no-tls": { team: BASE },
   "no-tls-unpublished": {
@@ -78,7 +65,6 @@ export const LEGACY: Record<string, Shape> = {
   },
 };
 
-/** The same configs, said with edge.tls: each renders as its legacy shape. */
 export const EXPLICIT: Record<string, { legacy: string } & Shape> = {
   "tls-mkcert": {
     legacy: "no-tls",
@@ -135,14 +121,11 @@ export interface Rendered {
   caDir: string;
   sharedCa: boolean;
   included: string[];
-  /** The mkcert call ensureCerts made (null: none). */
   mkcert: string | null;
   ensure: { issued: boolean; names: string[] };
-  /** The files ensureCerts left in <state>/certs. */
   certFiles: string[];
 }
 
-/** Render `shape` in a throwaway root; paths under it read `<ROOT>`. */
 export function renderShape(shape: Shape): Rendered {
   const root = fs.realpathSync(
     fs.mkdtempSync(path.join(os.tmpdir(), "edge-legacy-")),
@@ -171,7 +154,6 @@ export function renderShape(shape: Shape): Rendered {
     );
     fs.mkdirSync(path.join(root, "edge", "certs"), { recursive: true });
     fs.mkdirSync(fakeBin);
-    // Records the call; writes dummy files where -cert-file/-key-file say.
     fs.writeFileSync(
       path.join(fakeBin, "mkcert"),
       [

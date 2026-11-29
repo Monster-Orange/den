@@ -1,12 +1,3 @@
-/**
- * Review M5 (0.4.46): every field POST /api/settings accepts says who may
- * change it. A field that widens what agents may do, or names a program
- * Den runs, is a person's: the handler refuses it from an agent even when
- * the route guard (agent tokens never write /api/settings) is bypassed.
- * A new field fails here until it is classified.
- *
- * Reads the handler's accepted fields from its source. Invented names only.
- */
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -20,7 +11,6 @@ const SRC = fs.readFileSync(
   "utf-8",
 );
 
-/** The fields of POST /api/settings' body, as its type lists them. */
 function acceptedFields(): string[] {
   const at = SRC.indexOf(
     'if (req.method === "POST") {',
@@ -33,10 +23,8 @@ function acceptedFields(): string[] {
   );
 }
 
-/** Fields that widen agents' power or name a program Den runs. */
 const MUST_BE_PERSON = [
   "hub_allow_tools",
-  // Issue 158: an agent never drops the loop from its own instructions.
   "hub_delivery_loop",
   "agents_default_mode",
   "editor",
@@ -45,9 +33,7 @@ const MUST_BE_PERSON = [
   "shell",
   "editor_open",
   "local_dev",
-  // SRV-P6: auto lets Den update itself unasked.
   "server_agent_self_update",
-  // Issue 160: the approval policy itself (an agent asks: approval_policy).
   "approvals_policy",
   "approvals_watch",
   "approvals_critical",

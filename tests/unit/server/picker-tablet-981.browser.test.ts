@@ -1,11 +1,3 @@
-/**
- * Issue 981: on a tablet the top bar's Search box must never cover the
- * project picker. A tap on the picker (#ws-pill) opens the project
- * drop-down, not Search, in WebKit, with touch: at 768 x 1024, at 820 x 1180,
- * and at 820 x 1180 with 125% page zoom (iPad Safari's larger text). The
- * picker shows whole ("All active") at the default text size. Screenshots
- * and the bar's boxes go to $DEN_PROBE_DIR when it is set.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { type ChildProcess } from "child_process";
 import * as fs from "fs";
@@ -163,28 +155,23 @@ afterAll(async () => {
   fs.rmSync(tmp, { recursive: true, force: true });
 });
 
-/** A page of the real server; records every non-GET request. */
 async function open(
   url: string,
   size = { width: 1440, height: 800 },
   touch = false,
 ): Promise<{ p: Page; writes: string[] }> {
-  // An iPad is a touch screen: (pointer: coarse) styles apply.
   const ctx = await browser!.newContext({
     viewport: size,
     ...(touch ? { hasTouch: true, isMobile: true } : {}),
   });
-  // A signed-in browser: its picks write (a write needs a sign-in on this
-  // machine too, 0.4.71).
   await signIn(ctx, stateDir(), base());
-  // No first-visit changelog pop-up over the page: the latest is seen.
   const [newest] = await getJson<{ version: string }[]>("/api/changelog");
   const latest = newest?.version;
   await ctx.addInitScript((v) => {
     try {
       localStorage.setItem("den-changelog-seen", v);
     } catch {
-      /* none */
+      /* empty */
     }
   }, latest ?? "");
   const p = await ctx.newPage();
@@ -203,7 +190,6 @@ async function open(
   return { p, writes };
 }
 
-/** The picker's and the search's boxes, and what sits at the picker's centre. */
 async function bar(p: Page) {
   return p.evaluate(() => {
     const box = (id: string) => {
@@ -227,7 +213,6 @@ async function bar(p: Page) {
       search,
       atPill: !!at?.closest("#ws-pill"),
       pillText: document.getElementById("ws-pill")!.textContent ?? "",
-      // The picker's parts that show and are cut short ("…").
       cut: Array.from(document.querySelectorAll("#ws-pill, #ws-pill *"))
         .filter((e) => {
           const h = e as HTMLElement;
@@ -272,16 +257,9 @@ describe.each([
     }
     expect(b.coarse).toBe(true);
     expect(b.zoom).toBeCloseTo(zoom, 2);
-    // The picker is the thing under its own centre, and the search ends
-    // before it starts.
     expect(b.atPill).toBe(true);
     expect(b.pill.right).toBeLessThanOrEqual(b.search.left);
-    // And at the default text size it isn't squeezed: its words ("All
-    // active") show whole. At 125% the bar is a phone's width (656px of
-    // page), the search is its icon, and the value may end in "…", as
-    // any crumb's does.
     if (zoom === 1) expect(b.cut).toEqual([]);
-    // A real tap (hit-tested, no forcing): the projects open, Search doesn't.
     await p.tap("#ws-pill", { timeout: 5_000 });
     await p.waitForSelector('[role="menuitemradio"]', { timeout: 5_000 });
     expect(await p.getAttribute("#den-search", "aria-expanded")).not.toBe(

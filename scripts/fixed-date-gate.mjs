@@ -1,12 +1,4 @@
 #!/usr/bin/env node
-/**
- * A test case may not plant a fixed date and read the real clock: it passes
- * for a day, then fails everywhere. Flags an `it`/`test` body holding an ISO
- * date literal and `new Date()` or `Date.now()`, unless the file fakes the
- * clock.
- *
- *   node scripts/fixed-date-gate.mjs [path ...]   default: tests gate
- */
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";

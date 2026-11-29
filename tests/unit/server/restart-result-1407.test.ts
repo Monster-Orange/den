@@ -1,11 +1,3 @@
-/**
- * Issue 1407: after "Restart N agents at their next idle", the page shows
- * each agent's own answer, never a fixed "N agents restart" line:
- * restarting now, after its turn, waiting on a background job (what it
- * runs and how long) or can't tell. Those that wait on the person get
- * Restart now (ending the job), and two or more get Restart all now.
- * Every line is a message key (en/es/ja).
- */
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -133,7 +125,6 @@ describe("issue 1407 part 2: the page follows each agent live and clears", () =>
     const live = [
       { id: "bo", workspace: "north", state: "timedOut", minutes: 30 },
       { id: "cy", workspace: "south", state: "restarted" },
-      // Another run's agent: not this page's.
       { id: "di", workspace: "south", state: "turn" },
     ];
     expect(mergeLive(shown, live)).toEqual([

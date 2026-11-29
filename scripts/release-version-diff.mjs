@@ -1,20 +1,4 @@
 #!/usr/bin/env node
-/**
- * Issue 922: does <commit> change only the version since <dev commit>?
- *
- *   node scripts/release-version-diff.mjs <dev commit> <commit> <version>
- *
- * Allowed, and nothing else:
- *   - package.json: its "version" (to <version>);
- *   - package-lock.json: the root's "version" and packages[""].version;
- *   - the example distribution's package.json ($RELEASE_EXAMPLE, default
- *     examples/distribution/package.json): its pin of this package;
- *   - CHANGELOG.md: new lines, and its "## [<version>] - unreleased"
- *     heading dated.
- * Every other file, and every other change, was never tested: a refusal
- * names it (as ::error::). Exit 0: only the version; 1: more; 2: bad
- * arguments.
- */
 import { execFileSync } from "child_process";
 
 const [dev, head, version] = process.argv.slice(2);
@@ -40,7 +24,7 @@ let name = "";
 try {
   name = show(head, "package.json").name;
 } catch {
-  /* reported below */
+  /* empty */
 }
 
 for (const f of changed) {

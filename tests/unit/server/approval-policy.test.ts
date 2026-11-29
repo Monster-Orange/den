@@ -1,11 +1,3 @@
-/**
- * Issue 160: the approval policy (shared/approval-policy.ts) as the held
- * writes' route applies it (approval-routes.ts). A write that widens what
- * an agent may do always waits for the person's Allow; every other one
- * runs at once under the defaults, logged, and the person's updates say
- * so. A project's "ask" brings the Allow back; no setting lowers a
- * critical write; an agent may still ask, saying why.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as http from "http";
@@ -50,7 +42,6 @@ const ok = (summary: string, args: Record<string, unknown>) => ({
   details: [],
 });
 const actions: HeldActions = {
-  // As checkProjectMode words it: a looser mode is personOnly (widens).
   project_mode: {
     check: (a) => ({
       ...ok(`set project north's mode: edits → ${String(a.mode)}`, {
@@ -65,7 +56,6 @@ const actions: HeldActions = {
     },
   },
   repo_clone: {
-    // Issue 160: `wipe` stands in for a check that says it deletes data.
     check: (a) => ({
       ...ok(`clone ${String(a.source)} into ~/repos`, {
         source: String(a.source),
@@ -77,7 +67,6 @@ const actions: HeldActions = {
       return { ok: true };
     },
   },
-  // Issue 160: closing a stale or superseded PR after a Hub note.
   pr_close: {
     check: (a) =>
       ok(`close PR ${String(a.pr)} on ${String(a.repo)}`, {
@@ -104,10 +93,8 @@ const actions: HeldActions = {
 };
 const queue = createApprovalQueue(actions, () => stateDir);
 
-/** The settings as the server reads them: user.yml's and each project's. */
 let install: unknown = undefined;
 const projects: Record<string, unknown> = {};
-/** The person's rail pins (user.yml shell.pins): their favorites. */
 const pins: string[] = [];
 const notified: { id: string; project?: string; from: string }[] = [];
 
@@ -152,8 +139,6 @@ beforeAll(async () => {
         queue,
         actions,
         enabled: () => true,
-        // As the server wires it (index.ts): what the write is on, the
-        // person's watch lists and rail pins.
         policy: (action, project, widens, asked) =>
           policyFor(action, {
             widens,
@@ -200,7 +185,6 @@ const ask = (body: Record<string, unknown>) =>
     },
   }));
 
-/** Fresh settings and records; what still waits is denied (5 may wait). */
 const reset = async () => {
   for (const a of queue.pending()) await queue.decide(a.id, "deny", "s1");
   install = undefined;
@@ -249,7 +233,6 @@ describe("issue 160: the approval policy", () => {
     await reset();
     const r = await ask({ action: "repo_clone", args: { source: "o/r" } });
     expect(r.body.state).toBe("done");
-    // Logged: the request says what allowed it (the trail has it too).
     expect(queue.get(r.body.id)?.decidedBy).toBe(
       "auto:approvals policy: notify (default)",
     );
@@ -271,7 +254,6 @@ describe("issue 160: the approval policy", () => {
     const r = await ask({ action: "repo_clone", args: { source: "o/p" } });
     expect(r.body.state).toBe("pending");
     expect(clones).toEqual([]);
-    // One write's own: also back to ask, over a permissive install.
     await reset();
     install = { policy: "auto" };
     projects.north = { writes: { repo_clone: "ask" } };
@@ -295,7 +277,6 @@ describe("issue 160: the approval policy", () => {
     expect(
       policyFor("project_mode", { widens: true, install: { policy: "auto" } }),
     ).toEqual({ kind: "ask", from: "critical" });
-    // A held write nobody placed is critical.
     expect(isCriticalWrite("something_new", false)).toBe(true);
   });
 
@@ -324,7 +305,6 @@ describe("issue 160: the approval policy", () => {
     ]) {
       expect([w, HELD_WRITE_RISK[w]?.risk]).toEqual([w, "critical"]);
       expect([w, isCriticalWrite(w, false)]).toEqual([w, true]);
-      // project_mcp_remove's name also says "deletes" (CRITICAL_AREAS).
       const p = policyFor(w, {
         install: { policy: "auto", writes: { [w]: "auto" } },
       });
@@ -368,11 +348,8 @@ describe("issue 160: the approval policy", () => {
     const names = Object.keys(
       heldActions({} as Parameters<typeof heldActions>[0]),
     );
-    // Issue 160: pr_close too: it is a held write now, not only a kind.
     expect(names).toContain("pr_close");
-    // Issue 271: asking Hub for a new project is a held write too.
     expect(names).toContain("hub_project_create");
-    // Issue 647: linking a project to an existing Hub project too.
     expect(names).toContain("hub_link");
     expect(Object.keys(HELD_WRITE_RISK).sort()).toEqual([...names].sort());
   });
@@ -397,12 +374,10 @@ describe("issue 160 (0.4.65): watched, critical, person-only, first uses", () =>
       "watched repo:r",
     ]);
     expect(clones).toEqual([]);
-    // Another repo still runs.
     expect(
       (await ask({ action: "repo_clone", args: { source: "o/other" } })).body
         .state,
     ).toBe("done");
-    // A project's watch list: its own project, a bare name matching any kind.
     await reset();
     projects.north = { policy: "notify", watch: ["north"] };
     const m = await ask({ action: "project_mode", args: { mode: "ask" } });
@@ -448,7 +423,6 @@ describe("issue 160 (0.4.65): watched, critical, person-only, first uses", () =>
           install: { policy: "auto", writes: { [w]: "auto" } },
         }),
       ]).toEqual([w, { kind: "ask", from: `critical: ${area}` }]);
-    // A write nobody placed and that touches none of them: the fallback.
     expect(policyFor("something_new", auto)).toEqual({
       kind: "ask",
       from: "critical",
@@ -478,7 +452,6 @@ describe("issue 160 (0.4.65): watched, critical, person-only, first uses", () =>
       "pending",
       "project approvals.critical",
     ]);
-    // Over the project's own writes setting too.
     expect(
       policyFor("repo_clone", {
         project: { critical: ["repo_clone"], writes: { repo_clone: "auto" } },
@@ -525,7 +498,6 @@ describe("issue 160 (0.4.65): watched, critical, person-only, first uses", () =>
     });
     expect(r.body.state).toBe("done");
     expect(prs).toEqual(["acme/api#7"]);
-    // Watched by its local name, or by owner/name; or pinned to the rail.
     for (const set of [
       () => (install = { watch: ["repo:api"] }),
       () => (install = { watch: ["repo:acme/api"] }),
@@ -555,7 +527,6 @@ describe("issue 160 (0.4.65): watched, critical, person-only, first uses", () =>
         targets: writeTargets("pr_close", { repo: "api" }, "north"),
       }),
     ).toEqual({ kind: "ask", from: "watched repo:api" });
-    // A stricter policy wins over its own kind.
     expect(policyFor("pr_close", { install: { policy: "ask" } })).toEqual({
       kind: "ask",
       from: "approvals.policy",

@@ -1,23 +1,3 @@
-/**
- * Read-only status endpoints (GET only):
- *
- *   /api/stacks          what `stack ls` + `stack health` show
- *                        ?workspace=<den workspace>  ?health=0 skips docker
- *   /api/edge            what `edge status` shows: up/down, routes, cert names,
- *                        the included files' routers, the TLS strategy
- *                        ?probe=1  only { configured } (the rail's Edge
- *                        page asks on every load: no Docker, no keychain)
- *   /api/security/plan   the security CLI's own dry run for ?env&mode&service:
- *                        target discovery and the owned-host check, nothing run
- *   /api/activity        the audit trail for one service (?address=repo/svc) or
- *                        repo (?repo=): execs and syncs, yours and agents',
- *                        newest first (the graph panel's Activity tab);
- *                        ?address=workspace:<ws>, an agent's cross-workspace
- *                        calls (a grant) into or out of workspace <ws>
- *
- * The MCP server's `stacks`, `edge_status` and `run_tests` (its security
- * pre-flight) read these. Collaborators are injectable for tests.
- */
 import * as http from "http";
 import { readEdgeConfig } from "../../shared/edge/config.js";
 import {
@@ -56,12 +36,9 @@ export interface ReadonlyRouteDeps {
     workspace: string;
     stackWorkspace: string;
     stacks: StackStatus[];
-    /** With no stacks: why the list is empty (MCP-2.4). */
     why?: string;
   };
-  /** The edge's status; https.serving probed (MCP-2.5). */
   edge: () => EdgeStatus | Promise<EdgeStatus>;
-  /** The edge block reads (no Docker asked); throws with the reason if not. */
   edgeConfig: () => void;
   actions: () => AuditEntry[];
   securityPlan: (args: SecurityPlanArgs) => Promise<SecurityPlanResult>;
@@ -97,8 +74,6 @@ export const defaultReadonlyRouteDeps: ReadonlyRouteDeps = {
   edgeConfig: () => void readEdgeConfig(),
   actions: recentActions,
   securityPlan: async ({ env, mode, service }) => {
-    // The CLI's own entrypoint in --dry-run: the same discovery, mode
-    // ceiling and owned-host check, with no token minted and nothing run.
     const { runSecurityCli, defaultEntrypointDeps } =
       await import("../../pillars/security/run.js");
     const log: string[] = [];
@@ -116,16 +91,10 @@ export const defaultReadonlyRouteDeps: ReadonlyRouteDeps = {
 
 const SAFE_NAME = /^[A-Za-z0-9._/-]{1,128}$/;
 
-/**
- * The entries about one service or repo. An exec's detail starts with the
- * address ("shop/api up (local) [id]"); a sync names its repo ("· repo=shop").
- */
 export function activityFor(
   entries: AuditEntry[],
   target: { address?: string; repo?: string },
 ): AuditEntry[] {
-  // workspace:<ws>: a cross-workspace call has no repo or service; it is
-  // listed under the workspace it reached and the agent's own.
   const ws = workspaceAddress(target.address);
   if (ws !== null)
     return entries
@@ -135,13 +104,8 @@ export function activityFor(
           (e.targetWorkspace === ws || e.workspace === ws),
       )
       .reverse();
-  // A repo-level entry ("core down (local)") is an attempt on the repo
-  // without naming a service, as agents usually do: it shows for the repo
-  // and for each of its services.
   const repoLevel = (e: AuditEntry, repo: string): boolean =>
     e.verb === "exec" && e.detail.startsWith(repo + " ");
-  // A refused non-lifecycle call (logs_tail, logs_search, …) is listed under
-  // each service or repo it named.
   const named = (e: AuditEntry, hit: (a: string) => boolean): boolean =>
     (e.addresses ?? []).some(hit);
   const matches = (e: AuditEntry): boolean => {
@@ -165,13 +129,11 @@ export function activityFor(
 }
 const MODES = ["baseline", "api", "full", "all"];
 
-/** The workspace a `workspace:<ws>` address names, else null. */
 function workspaceAddress(address: string | undefined): string | null {
   const m = /^workspace:(.*)$/.exec(address ?? "");
   return m && WORKSPACE_NAME_RE.test(m[1]) ? m[1] : null;
 }
 
-/** Handles the routes above; false when `pathname` is not one of them. */
 export async function handleReadonlyRoutes(
   req: http.IncomingMessage,
   res: http.ServerResponse,
@@ -221,7 +183,6 @@ export async function handleReadonlyRoutes(
       }
       sendJson(res, { configured: true, ...(await deps.edge()) });
     } catch (e) {
-      // No edge configured is a state, not a server error.
       sendJson(res, { configured: false, error: (e as Error).message });
     }
     return true;
@@ -242,7 +203,6 @@ export async function handleReadonlyRoutes(
     return true;
   }
 
-  // /api/security/plan
   const env = url.searchParams.get("env") ?? "";
   const mode = url.searchParams.get("mode") ?? "baseline";
   const service = url.searchParams.get("service") ?? undefined;

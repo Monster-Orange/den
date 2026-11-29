@@ -1,22 +1,9 @@
-/**
- * Issue 731: what Den's own terminal host refresh (host-refresh.ts, run at
- * the web server's start, or on the held write host_restart) is
- * doing, for doctor to read: waiting for agents mid-turn (since when, for
- * at most how long), or how it ended. One small file in the state dir,
- * written by the server that runs the refresh:
- *
- *   <state>/host-refresh.json   { state, startedAt, waitSeconds, pid, … }
- *
- * A "waiting" written by a server that is gone is no refresh at all (it
- * died mid-wait): read as null, so doctor offers the held write.
- */
 import * as fs from "fs";
 import * as path from "path";
 import { writeFileAtomic } from "../atomic-write.js";
 
 export type HostRefreshPhase =
   | "waiting"
-  /** Issue 1403: a routine restart found a turn running: the person's. */
   | "held"
   | "restarted"
   | "failed"
@@ -26,30 +13,18 @@ export type HostRefreshPhase =
 
 export interface HostRefreshState {
   state: HostRefreshPhase;
-  /** When the refresh began (ISO UTC). */
   startedAt: string;
-  /** sessions.host_restart_wait_seconds it waits at most. */
   waitSeconds: number;
-  /** The web server's pid that runs it. */
   pid: number;
-  /** When it ended (ISO UTC); absent while waiting. */
   endedAt?: string;
-  /** Why it failed, or why the host needed the restart. */
   why?: string;
-  /** What started it: the web server's start, or the held write. */
   by?: "start" | "held";
-  /**
-   * Issue 732: while waiting, the agents whose turn has ended but a
-   * background job they started still runs (the restart would end it),
-   * each with how long it has run: doctor says so, never "mid-turn".
-   */
   jobs?: { agent: string; minutes: number }[];
 }
 
 export const hostRefreshFile = (stateDir: string): string =>
   path.join(stateDir, "host-refresh.json");
 
-/** Writes the state (atomic, 0600). Best effort: never throws. */
 export function writeHostRefreshState(
   stateDir: string,
   s: HostRefreshState,
@@ -59,7 +34,7 @@ export function writeHostRefreshState(
     fs.mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
     writeFileAtomic(file, JSON.stringify(s) + "\n", { mode: 0o600 });
   } catch {
-    /* doctor then offers the held write: never worse than before */
+    /* empty */
   }
 }
 
@@ -81,10 +56,6 @@ function pidAlive(pid: number): boolean {
   }
 }
 
-/**
- * The last refresh's state, or null when none is known (no file, a bad
- * one, or a wait whose server is gone).
- */
 export function readHostRefreshState(
   stateDir: string,
   alive: (pid: number) => boolean = pidAlive,
@@ -108,7 +79,6 @@ export function readHostRefreshState(
   if (v.state === "waiting" && !alive(v.pid)) return null;
   const out = { ...v } as HostRefreshState;
   delete out.jobs;
-  // Issue 732: only well-formed entries.
   const jobs = Array.isArray(v.jobs)
     ? v.jobs.filter(
         (j): j is { agent: string; minutes: number } =>
@@ -129,11 +99,6 @@ export function readHostRefreshState(
     : out;
 }
 
-/**
- * Issue 731: the held write that restarts the terminal host the supported
- * way (the refresh's wait for idle agents, restart, resume and audit), on
- * the person's one Allow. Doctor's fix after a failed or unknown refresh.
- */
 export const HOST_RESTART_ACTION = "host_restart";
 export const HOST_RESTART_TITLE =
   "Restart the terminal host when agents are idle";

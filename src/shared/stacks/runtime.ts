@@ -1,4 +1,3 @@
-/** Side effects for stacks: docker compose, link networks, edge routes. */
 import { createHash, randomBytes } from "crypto";
 import { spawnSync } from "child_process";
 import * as fs from "fs";
@@ -64,15 +63,11 @@ function must(
 export interface StackContext {
   edge: EdgeConfig;
   stacks: Record<string, StackConfig>;
-  /** The Compose project suffix (the stack namespace). */
   workspace: string;
-  /** The den workspace the stacks were read for (loadStackContext). */
   denWorkspace?: string;
-  /** Where the suffix came from; `env`: DEN_STACK_WORKSPACE. */
   namespaceSource?: "workspace" | "blueprint" | "default" | "env";
 }
 
-/** The project's local state: generated.env, override.yml, owners.json. */
 export function stackDir(ctx: StackContext, s: StackConfig): string {
   return path.join(
     ctx.edge.stateDir,
@@ -81,16 +76,8 @@ export function stackDir(ctx: StackContext, s: StackConfig): string {
   );
 }
 
-/**
- * D53: the label Den puts on every container of a stack it starts, and
- * the value that marks this install's stack. A Compose project's name is
- * only a name: a repo's manifest can name one that something else runs
- * (another tool's, or another install's). Den acts only on containers
- * carrying its own mark for that stack and checkout.
- */
 export { DEN_OWNER_LABEL };
 
-/** This install's mark for stack `s` in its project: install, stack, checkout. */
 export function stackOwner(ctx: StackContext, s: StackConfig): string {
   const checkout = path.resolve(
     s.repoPath ?? path.join(getReposRoot(), s.repo),
@@ -109,23 +96,13 @@ export function stackOwner(ctx: StackContext, s: StackConfig): string {
     .slice(0, 16);
 }
 
-/** Who runs a stack's Compose project now (see projectOwnership). */
 export interface ProjectOwnership {
   project: string;
-  /** Containers in the project that aren't this stack's: their names. */
   foreign: string[];
-  /** Containers that are. */
   ours: number;
-  /** False when docker couldn't be asked. */
   known: boolean;
 }
 
-/**
- * The containers of `s`'s project, sorted into this stack's and anything
- * else's. Ours: Den's owner label with this stack's mark; or, for a
- * container Den started before the label (0.4.34 and older), Compose's
- * own record of its files naming this stack's override and compose file.
- */
 export function projectOwnership(
   ctx: StackContext,
   s: StackConfig,
@@ -166,11 +143,6 @@ export function projectOwnership(
   return { project, foreign, ours, known: true };
 }
 
-/**
- * D53: refuse to act on a project with containers this stack didn't
- * start: `up`, `down` and `restart` would otherwise stop, replace or
- * restart them.
- */
 export function assertStackOwned(
   ctx: StackContext,
   s: StackConfig,
@@ -200,7 +172,6 @@ export function repoDir(s: StackConfig): string {
   return dir;
 }
 
-/** Generated local-only secrets, created once per stack + workspace. */
 function generatedEnv(
   ctx: StackContext,
   s: StackConfig,
@@ -240,11 +211,6 @@ function composeEnv(ctx: StackContext, s: StackConfig): NodeJS.ProcessEnv {
   };
 }
 
-/**
- * Resolve a stack's `secret_env` through `provider` (all or nothing). Call
- * it before anything starts or stops, and hand the env to stackUp /
- * stackRestartService. Nothing in the result's message carries a value.
- */
 export function resolveStackSecretEnv(
   s: StackConfig,
   provider: SecretsProvider,
@@ -252,11 +218,6 @@ export function resolveStackSecretEnv(
   return resolveSecretEnv(s.secretEnv, provider, `stack ${s.name}`);
 }
 
-/**
- * The resolved secrets for a compose process that starts containers. Fails
- * closed: a stack that declares `secret_env` is never started without every
- * key (that is how a plain restart used to drop one).
- */
 function secretComposeEnv(
   s: StackConfig,
   secretEnv: Record<string, string> | undefined,
@@ -303,19 +264,12 @@ function ensureNetwork(name: string): void {
     must("docker", ["network", "create", name]);
 }
 
-/** `docker network connect`, ignoring "already connected". Container-name alias only. */
 function connect(network: string, container: string): void {
   const r = run("docker", ["network", "connect", network, container]);
   if (r.code !== 0 && !/already exists|already connected/i.test(r.err))
     throw new Error(`docker network connect ${network} ${container}: ${r.err}`);
 }
 
-/**
- * Connect the edge to each of `nets` it is not on (`on`: the networks it
- * is on already; unknown, every one is connected, "already connected"
- * being fine). Returns the networks it joined. stack up and the rejoin
- * after edge up share it.
- */
 function joinEdge(
   edge: EdgeConfig,
   nets: string[],
@@ -331,22 +285,10 @@ function joinEdge(
   return joined;
 }
 
-/** The dynamic file a running stack's routes live in, under this edge's state dir. */
 function stackRoutesFile(edge: EdgeConfig, project: string): string {
   return path.join(edge.stateDir, "dynamic", `stack-${project}.yml`);
 }
 
-/**
- * After edge up (re)creates or starts the edge, put it back on every
- * running stack's routed networks (0.3.0-dev.40): a recreated container
- * starts on its own network only, and each stack's routes 502 until that
- * stack's next `stack up`. A stack counts when it has its routes file in
- * this edge's dynamic dir and its compose project has a container up;
- * stacks that are down, and projects with no routes file here (another
- * state dir's, or none of Den's), are not touched. Idempotent: a network
- * the edge is on already is left alone. One line per network joined;
- * a stack that cannot be resolved gets a line and is skipped.
- */
 export function rejoinEdgeNetworks(
   contexts: StackContext[],
   onLine: (line: string) => void = console.log,
@@ -364,7 +306,6 @@ export function rejoinEdgeNetworks(
   const joined: string[] = [];
   const seen = new Set<string>();
   for (const ctx of contexts) {
-    // Only this edge's state dir.
     if (ctx.edge.stateDir !== edge.stateDir) continue;
     for (const s of Object.values(ctx.stacks)) {
       const project = projectName(s.name, ctx.workspace);
@@ -410,15 +351,11 @@ export function stackUp(
   s: StackConfig,
   opts: {
     build?: boolean;
-    /** The stack's resolved `secret_env` (see resolveStackSecretEnv). */
     secretEnv?: Record<string, string>;
   } = {},
 ) {
   const secrets = secretComposeEnv(s, opts.secretEnv);
-  // `compose config` runs without them: its JSON (which feeds the override)
-  // must not carry a secret.
   const resolved = resolve(ctx, s);
-  // Provider side of each link: its referenced services join a private network.
   const needs = providerServices(s);
   for (const p of s.uses) {
     const net = linkNetwork(s.name, p, ctx.workspace);
@@ -454,8 +391,6 @@ export function stackUp(
       inherit: true,
     },
   );
-  // This stack as a provider: consumers already running keep their link
-  // network, but a restarted provider's new containers must rejoin it.
   for (const c of Object.values(ctx.stacks)) {
     if (!c.uses.includes(s.name)) continue;
     const net = linkNetwork(c.name, s.name, ctx.workspace);
@@ -483,12 +418,11 @@ export function stackDown(ctx: StackContext, s: StackConfig): void {
   const args = fs.existsSync(override)
     ? overrideArgs(ctx, s)
     : baseArgs(ctx, s);
-  // The edge holds a connection to the project network; let go so `down` can remove it.
   try {
     for (const n of routedNetworks(s, resolve(ctx, s)))
       run("docker", ["network", "disconnect", n, edge]);
   } catch {
-    /* compose config failed — nothing to disconnect */
+    /* empty */
   }
   must("docker", [...args, "down"], {
     cwd: dir,
@@ -509,10 +443,6 @@ export function stackDown(ctx: StackContext, s: StackConfig): void {
   }
 }
 
-/**
- * Restart one compose service of a running stack in place (`docker compose
- * restart`): the same container, so the same env; nothing is recreated.
- */
 export function stackRestartService(
   ctx: StackContext,
   s: StackConfig,
@@ -560,11 +490,6 @@ export function stackLogs(
   }).code;
 }
 
-/**
- * Health of a running stack: ok when it has containers, all are running, and
- * none reports a failing or pending Docker healthcheck. `ok: null` when
- * docker could not be asked: container state unknown is not "not running".
- */
 export function stackHealth(
   ctx: StackContext,
   s: StackConfig,
@@ -605,21 +530,14 @@ export function stackHealth(
   return judgeStackRows(rows, project, service);
 }
 
-/** One compose container, as a `docker ps` listing reports it. */
 export interface ComposeRow {
   project: string;
   service: string;
   state: string;
   status: string;
-  /** The container's name(s), comma-separated as docker lists them. */
   name?: string;
 }
 
-/**
- * The verdict `stack health` gives for `project` (and `service`): ok when it
- * has containers, all running, none with a failing or starting Docker
- * healthcheck. Shared by the CLI and the in-process check (compose-health).
- */
 export function judgeStackRows(
   rows: ComposeRow[],
   project: string,

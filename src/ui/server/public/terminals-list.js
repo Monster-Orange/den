@@ -1,10 +1,3 @@
-/**
- * Issue 482: the Terminals list's rules (model A, as mocked and approved).
- * Terminals have their own page (/terminals, the rail's Terminals); the
- * Agents list holds agents only. No DOM here, so the rules run without a
- * browser (tests/unit/server/terminals-482.test.ts). The page's words
- * never say "shell".
- */
 import { shellUsedAt } from "./shell-pick.js";
 
 function esc(v) {
@@ -13,17 +6,11 @@ function esc(v) {
   });
 }
 
-/**
- * Whether row `r` is listed on page `page` ("terminal": the Terminals
- * page, else the Agents page): a plain shell on Terminals only, an agent
- * (the server agent too) on Agents only.
- */
 export function belongsOn(page, r) {
   if (!r) return false;
   return page === "terminal" ? r.kind === "session" : r.kind !== "session";
 }
 
-/** Running first, then exited; each by last used, newest first. */
 export function terminalGroups(rows, used = {}) {
   const shells = (rows ?? []).filter((r) => r?.kind === "session");
   const byUse = (a, b) => shellUsedAt(b, used) - shellUsedAt(a, used);
@@ -33,27 +20,17 @@ export function terminalGroups(rows, used = {}) {
   };
 }
 
-/** A terminal's name: its folder's last part, else its project. */
 export function terminalName(r) {
   const dir = String(r?.folder ?? r?.cwd ?? "").replace(/\/+$/, "");
   const last = dir.split("/").pop();
   return last && last !== "~" ? last : r?.workspace || "";
 }
 
-/** The dot's tone: running is the good one, a failed exit is bad. */
 function tone(r) {
   if (!r.exited) return r.state === "stopping" ? "pending" : "";
   return /^exited \((?!0\))/.test(r.state ?? "") ? "bad" : "off";
 }
 
-/**
- * One row: a single button over the whole row opens the terminal; an
- * exited one is dimmed, with Restart and Remove beside it (never inside
- * it, so they don't open it). A running one has no Remove (Stop first).
- * `o`: { t, when(iso) → plain text, showProject, open, current, used }.
- * The time is text inside the words (one translated string, never split
- * by a <time> element).
- */
 export function terminalRowHtml(r, o) {
   const t = o.t;
   const name = terminalName(r);
@@ -92,17 +69,11 @@ export function terminalRowHtml(r, o) {
   );
 }
 
-/** "3 terminals · All projects": the Terminals page's count. */
 export function terminalsCountText(n, scope, t) {
   const c = t(n === 1 ? "tm.count1" : "tm.count", { n });
   return scope ? `${c} · ${scope}` : c;
 }
 
-/**
- * The projects New terminal offers under All projects: the one a
- * terminal was used in last first (preselected), then the others in
- * their own order.
- */
 export function newTerminalChoices(workspaces, rows, used = {}) {
   const last = new Map();
   for (const r of rows ?? [])
@@ -117,18 +88,10 @@ export function newTerminalChoices(workspaces, rows, used = {}) {
     : [...workspaces];
 }
 
-/**
- * The rail's Terminals under All projects with none running: the project
- * a terminal was used in last (running or not), else the first one.
- */
 export function lastUsedProject(rows, used, workspaces) {
   return newTerminalChoices(workspaces, rows, used)[0] ?? null;
 }
 
-/**
- * The one-time note on Agents after the release: where the terminals
- * went. Empty when there are none in view.
- */
 export function movedNoteHtml(n, t) {
   if (!n) return "";
   return (

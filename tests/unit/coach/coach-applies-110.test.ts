@@ -1,12 +1,3 @@
-/**
- * Issue 110, Coach Apply slice 2 (mock in Hub, Den project: "Coach Apply:
- * a finding's change waits for a person's Allow"):
- *   - a finding's proposal says its change and how to undo it, in words;
- *   - Den keeps which held write a finding's Apply asked for
- *     (coach/applies.json, 0600), so a row follows its held write;
- *   - the held write's state reads as the row's: waiting, applied,
- *     denied or failed.
- */
 import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";

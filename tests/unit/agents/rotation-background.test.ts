@@ -1,20 +1,3 @@
-/**
- * Issue 914: session rotation waits for the agent's running background
- * work. An agent whose rotation is due, with its turn over, is not
- * rotated while a helper it started (a background subagent, a workflow's
- * agent) or a job it left running (a gate run in a background shell)
- * still runs. It rotates right after they finish.
- *
- * If they still run after agents.rotation_wait_minutes (default 240), the
- * rotation goes ahead: Den asks for a handoff that lists each one (what it
- * was doing, its branch, its own handoff file), the handoff check refuses
- * one that leaves an item out, and the new session's first prompt says to
- * start each one again.
- *
- * A real host on a temp socket with a scripted PTY; helpers are Claude
- * Code's subagent files beside the transcript; jobs are a fake process
- * list. Invented names only.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -68,7 +51,6 @@ async function started(r: Rig): Promise<string> {
   return rec(r, "be-dev").resumeToken!;
 }
 
-/** Due after 3 compactions, its handoff written, its turn over. */
 function due(r: Rig, handoff = GOOD_HANDOFF): void {
   const token = rec(r, "be-dev").resumeToken!;
   const after = readRotation(files(r, "be-dev"))!.after;
@@ -84,10 +66,8 @@ function due(r: Rig, handoff = GOOD_HANDOFF): void {
 
 const lines = (...o: unknown[]) => o.map((x) => JSON.stringify(x)).join("\n");
 
-/** The agent's transcript goes on: `notes` task notifications, then its turn ended. */
 function endTurn(r: Rig, notes: string[] = []): void {
   fs.mkdirSync(transcriptDir(r), { recursive: true });
-  // Appended, as Claude Code writes it (Den reads it on as it grows).
   fs.appendFileSync(
     transcript(r),
     lines(
@@ -109,7 +89,6 @@ function endTurn(r: Rig, notes: string[] = []): void {
   );
 }
 
-/** A background helper (a subagent) working now. */
 function helper(
   r: Rig,
   id: string,
@@ -140,7 +119,6 @@ function helper(
   return toolUseId;
 }
 
-/** A gate run in a background shell under the agent's session. */
 async function job(r: Rig): Promise<{ on: boolean }> {
   const c = await connectHost(sessionPaths(r.stateDir).socket);
   const pid = (await c.list()).find((x) => !x.exited)!.pid;
@@ -210,10 +188,8 @@ describe("rotation waits for running background work (issue 914)", () => {
     expect(ev).toEqual([
       { kind: "waiting", agent: "be-dev", workspace: "north", running: 1 },
     ]);
-    // Still running a minute on: still waiting, and said only once.
     expect(await rotationTick(d, later(MIN), { send })).toEqual([]);
     expect(rec(r, "be-dev").resumeToken).toBe(t1);
-    // The helper finished: the next look rotates it.
     endTurn(r, [tool]);
     const next = await rotationTick(d, later(2 * MIN), { send });
     expect(next[0]).toMatchObject({ kind: "relaunched", agent: "be-dev" });
@@ -247,9 +223,6 @@ describe("rotation waits for running background work (issue 914)", () => {
     const { sent, send } = sender();
     await rotationTick(d, T0, { send });
     expect(sent).toEqual([]);
-    // Thirty minutes on, still running: forced. The handoff on file
-    // leaves the helper out, so it is refused, and Den asks for one
-    // that lists it.
     const forced = await rotationTick(d, later(31 * MIN), { send });
     expect(forced).toEqual([
       { kind: "asked", agent: "be-dev", workspace: "north", asked: 1 },
@@ -263,7 +236,6 @@ describe("rotation waits for running background work (issue 914)", () => {
     expect(h.status).toBe("invalid");
     expect(h.problems.join(" ")).toMatch(/a1b2c3/);
     expect(rec(r, "be-dev").rotations ?? []).toEqual([]);
-    // Listed, with its own handoff file: it passes, and Den relaunches.
     fs.mkdirSync(path.dirname(own), { recursive: true });
     fs.writeFileSync(own, GOOD_HANDOFF);
     fs.writeFileSync(
@@ -344,7 +316,6 @@ describe("rotation waits for running background work (issue 914)", () => {
     await started(r);
     r.config.rotationWaitMs = 30 * MIN;
     due(r);
-    // Relaunch now, asked before the wait: the handoff passed then.
     noteAsked(files(r, "be-dev"), T0, true);
     helper(r, "a1b2c3", "Build the export page", "feat/export");
     const d = resolveAgentsDeps(r.deps);
@@ -356,10 +327,8 @@ describe("rotation waits for running background work (issue 914)", () => {
       { kind: "asked", agent: "be-dev", workspace: "north", asked: 2 },
     ]);
     expect(sent[0]).toContain("a1b2c3");
-    // Asked once for this list: no more asks while it is written.
     expect(await rotationTick(d, later(32 * MIN), { send })).toEqual([]);
     expect(sent).toHaveLength(1);
-    // Written: Den relaunches, as the person asked.
     const own = helperHandoffFile(files(r, "be-dev"), "a1b2c3");
     fs.mkdirSync(path.dirname(own), { recursive: true });
     fs.writeFileSync(own, GOOD_HANDOFF);

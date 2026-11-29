@@ -1,27 +1,3 @@
-/**
- * Clone-destination preflight (defense in depth for the Jun 29 incident).
- *
- * Path anchoring (getDistRoot) is the first line of defense; this guard is
- * the second: even if some entry point regresses and computes a destination
- * from the wrong anchor, refuse to clone anywhere that could damage another
- * repo. Refusal conditions:
- *
- *  1. OUTSIDE DEN-OWNED LOCATIONS — destinations must live under the
- *     repos root, den-workspaces, .den-services, or .smoke-clones.
- *
- *  2. SELF-NESTING — the destination is inside a checkout of the same repo
- *     being cloned (e.g. ~/projects/infra-stack/infra-stack).
- *
- *  3. FOREIGN WORKING TREE — the destination sits inside an existing git
- *     working tree that den does not own. (Den's own tree is expected:
- *     .den-services/ and .smoke-clones/ live inside the den checkout.
- *     A tree that already enclosed the allowed root itself — e.g. a
- *     home-directory dotfiles repo above ~/projects — is the user's chosen
- *     layout and is allowed.)
- *
- * Refusals throw with the computed destination, cwd, and resolved den root
- * so a misconfiguration is diagnosable in one glance.
- */
 
 import { execFileSync } from "child_process";
 import * as fs from "fs";
@@ -33,11 +9,6 @@ import { DEN_SERVICES_DIR, DEN_WORKSPACES_DIR } from "./workspaces.js";
 import { envKey, product } from "../product.js";
 export class CloneDestinationError extends Error {}
 
-/**
- * Split `p` into the realpath of its nearest EXISTING ancestor plus the
- * not-yet-existing suffix. Never collapses the suffix — a collapsed path
- * compared against the allowlist would over- or under-permit.
- */
 function splitExisting(p: string): { real: string; suffix: string } {
   let probe = path.resolve(p);
   let suffix = "";
@@ -47,7 +18,7 @@ function splitExisting(p: string): { real: string; suffix: string } {
       try {
         real = fs.realpathSync(probe);
       } catch {
-        /* keep unresolved */
+        /* empty */
       }
       return { real, suffix };
     }
@@ -60,13 +31,11 @@ function splitExisting(p: string): { real: string; suffix: string } {
   }
 }
 
-/** `p` with symlinks resolved on its existing prefix (macOS /tmp → /private/tmp). */
 function realFull(p: string): string {
   const { real, suffix } = splitExisting(p);
   return suffix ? path.join(real, suffix) : real;
 }
 
-/** Toplevel of the git working tree containing existing dir `dir`, or null. */
 function gitToplevelOf(dir: string): string | null {
   try {
     const out = execFileSync(
@@ -79,7 +48,7 @@ function gitToplevelOf(dir: string): string | null {
     ).trim();
     return out ? realFull(out) : null;
   } catch {
-    return null; // not inside a git working tree (or git unavailable)
+    return null;
   }
 }
 
@@ -107,10 +76,6 @@ function refuse(
   throw new CloneDestinationError(lines.join("\n"));
 }
 
-/**
- * Throw (CloneDestinationError) unless `dest` is a safe place to create a
- * fresh clone of `repoName`. Call BEFORE any mkdir/clone side effect.
- */
 export function assertSafeCloneDestination(
   dest: string,
   repoName: string,
@@ -149,8 +114,6 @@ export function assertSafeCloneDestination(
       );
     }
     const isDenTree = enclosingTree === distRoot;
-    // A tree that encloses the allowed root itself (repos root under a
-    // dotfiles-home repo, etc.) predates den's write — user's layout.
     const enclosesAllowedRoot = isWithin(containingRoot, enclosingTree);
     if (!isDenTree && !enclosesAllowedRoot) {
       refuse(

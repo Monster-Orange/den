@@ -1,10 +1,3 @@
-/**
- * Issue 636: the request checks for the test-person path. The header
- * (x-den-test-person) counts only with the person's own token, on a test
- * bed, from this machine; with anything else the request is refused (403)
- * before any route runs. The real server's wiring is
- * test-person.integration.test.ts.
- */
 import { describe, expect, it } from "@jest/globals";
 import type * as http from "http";
 import {

@@ -1,18 +1,3 @@
-/**
- * Issue 340 (slice 3 of the always-on accounts design, issue 163): when an
- * agent starts under the always-on service, Den picks the sign-in whose
- * token it gets:
- *
- *   1. the one a sign-in source maps to the agent's folder, if a source is
- *      set and Den has that token;
- *   2. otherwise the one the source reports active;
- *   3. otherwise the first in Den's own order that is not capped.
- *
- * A capped sign-in is skipped at every step. With none, nothing is picked
- * and each sign-in says why (never a token, never an email).
- *
- * Invented tokens only; the "store" is a map of ref name to token.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import {
   accountLabel,
@@ -30,7 +15,6 @@ const T1 = "fake-pick-one-0123456789abcdef";
 const T2 = "fake-pick-two-0123456789abcdef";
 const T3 = "fake-pick-three-0123456789abcdef";
 
-/** A store of ref name to token; counts its reads. */
 function store(values: Record<string, string>) {
   const reads: string[] = [];
   return {
@@ -44,7 +28,6 @@ function store(values: Record<string, string>) {
   };
 }
 
-// The default labels, in whatever words the product uses for them.
 const A = accountLabel({ id: "1" }, vendorName("den-claude"));
 const B = accountLabel({ id: "2" }, vendorName("den-claude"));
 
@@ -76,7 +59,6 @@ describe("with no source: Den's own order", () => {
       label: A,
     });
     expect(p.picked!.account.id).toBe("1");
-    // Only the one it used is read.
     expect(s.reads).toEqual(["agent_signin_token"]);
     setAccountOrder(r.stateDir, "den-claude", ["3", "1", "2"]);
     const q = await pickAccount({
@@ -97,7 +79,6 @@ describe("with no source: Den's own order", () => {
       capped: (_rt, id) => id === "1",
     });
     expect(p.picked).toMatchObject({ token: T2, label: B });
-    // A capped one isn't even read.
     expect(s.reads).toEqual(["agent_signin_token__2"]);
     expect(p.misses).toEqual([{ id: "1", label: A, reason: "capped" }]);
   });
@@ -118,7 +99,6 @@ describe("with no source: Den's own order", () => {
 });
 
 describe("with a source", () => {
-  /** A source that maps a folder to a sign-in and reports one active. */
   const source = (
     folders: Record<string, string>,
     active: string | null,
@@ -188,7 +168,6 @@ describe("with a source", () => {
       capped: (_rt, id) => id === "2",
     });
     expect(p.picked).toMatchObject({ token: T1, from: "order" });
-    // Each sign-in is read at most once.
     expect(s.reads).toEqual(["agent_signin_token"]);
   });
 

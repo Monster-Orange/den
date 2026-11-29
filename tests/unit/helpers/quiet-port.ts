@@ -1,13 +1,3 @@
-/**
- * A port for a server a test starts later, in another process (issue 658).
- *
- * A port from listen(0) is an ephemeral one: once released, the next
- * listen(0) anywhere on the machine (another test's server) may get it
- * before the child binds it. So `quietPort` picks at random in 12000-17999:
- * below every ephemeral range (Linux 32768+, macOS 49152+) and away from
- * the bands other tests pick from (18888, 19876+, 20000-31999). It takes a
- * port only when nothing answers a connect there and a bind succeeds.
- */
 import * as net from "net";
 
 export const QUIET_LOW = 12_000;
@@ -37,7 +27,6 @@ function binds(port: number): Promise<boolean> {
   });
 }
 
-/** A random port in 12000-17999 that nothing answers on and that binds. */
 export async function quietPort(): Promise<number> {
   for (let i = 0; i < 50; i++) {
     const port =

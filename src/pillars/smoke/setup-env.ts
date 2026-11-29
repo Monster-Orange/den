@@ -1,20 +1,3 @@
-/**
- * Smoke Test Environment Setup
- *
- * For non-local environments: resolves the exact deployed SHA from the GitHub
- * Deployments API and ensures the repo is cloned at that SHA inside
- * .smoke-clones/{repo}/{env}/.
- *
- * For local: no-op — the local sibling repo is already linked via .den/.
- *
- * Usage (called by buildCommand before the staging step):
- *   npx tsx src/pillars/smoke/setup-env.ts --env staging [--repo api]
- *
- * Multiple --repo flags are accepted for global runs:
- *   npx tsx src/pillars/smoke/setup-env.ts --env staging --repo api --repo other-repo
- *
- * If --repo is omitted, all registered repos with smoke tests are resolved.
- */
 
 import { discoverRepos, findManifest } from "./discover.js";
 import { resolveDeployedRef } from "../../shared/smoke/branch-resolver.js";
@@ -47,12 +30,10 @@ async function main() {
   const { environment, repoNames } = parseArgs();
 
   if (environment === LOCAL_ENV) {
-    // Nothing to do — local tests use the sibling repo via .den/ symlink
     console.log("  ℹ  local environment: using linked repo (no clone needed)");
     return;
   }
 
-  // Gather repos to resolve
   let repos = discoverRepos().filter(
     (r) =>
       Object.keys(r.manifest.smoke ?? {}).length > 0 || !!r.manifest.synthetics,
@@ -82,7 +63,6 @@ async function main() {
   );
 
   for (const repo of repos) {
-    // Derive GitHub owner/repo from the local repo's git remote
     const coords = getGitHubCoords(repo.repoPath);
     if (!coords) {
       console.error(
@@ -92,7 +72,6 @@ async function main() {
       process.exit(1);
     }
 
-    // Allow .den.yml to override the GitHub environment name
     const githubEnv =
       repo.manifest.github?.environments?.[environment] ?? environment;
 
@@ -109,7 +88,6 @@ async function main() {
         `${ref.sha.slice(0, 8)} (${ref.ref}, deployed ${new Date(ref.deployedAt).toLocaleString()})`,
     );
 
-    // Get the git remote URL from the local symlinked/registered copy
     const originUrl = getGitRemoteOrigin(repo.repoPath);
     if (!originUrl) {
       console.error(

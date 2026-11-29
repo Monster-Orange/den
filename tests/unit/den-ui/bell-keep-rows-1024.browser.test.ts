@@ -1,14 +1,3 @@
-/**
- * Issue 1024: the open bell repaints on every refresh (its poll, focus,
- * open). It used to set the whole panel's innerHTML, so every row was
- * rebuilt and its buttons were new elements: a mousedown on Allow, a
- * repaint, then the mouseup landed on a different element, and no click
- * happened (on a phone, the same for a tap). Now a repaint leaves an
- * unchanged row's DOM alone and replaces only a row whose content changed
- * (rows matched by data-ap-row, data-go-row, data-id or id).
- *
- * The kit's own hydrateBell, from its source, on a page of its own.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -36,7 +25,6 @@ afterAll(async () => {
 
 const skip = () => !browser;
 
-/** A row waiting for Allow, as Den's bell draws one; `rev` changes it. */
 const allowRow = (id: string, rev = "1") =>
   `<div class="den-bell-row den-bell-allow" data-kind="allow" data-ap-row="${id}" data-rev="${rev}">` +
   `<span class="den-bell-t" data-line>An agent asks to add a test box (${rev})</span>` +
@@ -96,7 +84,6 @@ async function page(o: { phone?: boolean } = {}): Promise<Page> {
   return p;
 }
 
-/** Sets the panel's HTML and repaints, as a refresh does. */
 const repaint = (p: Page, html: string) =>
   p.evaluate((h) => {
     const w = window as unknown as {
@@ -110,7 +97,6 @@ const repaint = (p: Page, html: string) =>
 const panel = (...rows: string[]) =>
   `<h2 id="den-bell-h">Notifications</h2><section data-scope="allow">${rows.join("")}</section>`;
 
-/** Marks each row's element, so a later check can tell if it was kept. */
 const mark = (p: Page) =>
   p.evaluate(() => {
     document.querySelectorAll("[data-ap-row]").forEach((el, i) => {
@@ -172,9 +158,6 @@ describe("the bell keeps an unchanged row across a repaint (issue 1024)", () => 
     await p.context().close();
   });
 
-  // A guard, not a red-first test: Chromium hit-tests a tap where the
-  // finger lifts, so a tap landed on the new button even before the fix.
-  // It keeps the phone path from breaking while rows are kept.
   it("on a phone: a touch on Allow, a repaint, the lift: the tap lands", async () => {
     if (skip()) return;
     const p = await page({ phone: true });
@@ -194,8 +177,6 @@ describe("the bell keeps an unchanged row across a repaint (issue 1024)", () => 
       type: "touchEnd",
       touchPoints: [],
     });
-    // The click a tap makes comes just after touchEnd; none ever comes when
-    // the button was swapped under the finger.
     await p
       .waitForFunction(
         () => (window as unknown as { clicks: string[] }).clicks.length > 0,

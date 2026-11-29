@@ -1,16 +1,3 @@
-/**
- * Issue 1480 (Reviewer C, Lane 1): where a feed may point.
- * - Den's own addresses (web.url, its port on this machine, the edge's
- *   names) and Hub's are refused outright: a bearer there goes to Den's
- *   own routes, and the stream loops Den's own events.
- * - A feed whose address is this machine, a private or a link-local
- *   network (resolved at the check) needs the person's own Allow on
- *   every install: app_feed_read would read local services.
- * - A public https feed with no bearer stays routine on a personal
- *   install, and is written public_only: at each connect its address is
- *   resolved again, and one that now names a private address is refused.
- * Invented names only.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import {
   feedAddressLocal,
@@ -57,7 +44,6 @@ describe("issue 1480: which addresses are public", () => {
       "fe80::1",
       "fd00::5",
       "::ffff:127.0.0.1",
-      // Reviewer C: NAT64 and documentation ranges aren't public.
       "64:ff9b::7f00:1",
       "2001:db8::1",
     ])
@@ -115,7 +101,6 @@ describe("issue 1480: project_event_feed_add's address rules", () => {
       "https://DEN.example.test:443/x",
       "http://127.0.0.1:7777/api/events",
       "http://localhost:7777/api/events",
-      // Reviewer C: the IPv6-mapped loopback, on Den's port.
       "https://[::ffff:7f00:1]:7777/api/events",
       "https://[::ffff:127.0.0.1]:7777/api/events",
       "https://edge.example.test/x",

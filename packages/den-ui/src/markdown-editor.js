@@ -1,72 +1,12 @@
-/**
- * den-ui: the Markdown editor (0.7.5). CodeMirror 6 on the Markdown TEXT:
- * the document is the string that is stored, character for character, and
- * the live preview is drawn in place, as decoration only. Nothing is ever
- * converted to HTML and back, and there is no preview pane. Framework-free:
- *
- *   import { mountMarkdownEditor } from "@monster-orange/den-ui/markdown-editor";
- *   // and @monster-orange/den-ui/markdown-editor.css, after tokens.css
- *   const ed = mountMarkdownEditor(el, {
- *     value: "", onChange: (text) => save(text),
- *     label: "Notes",            the editor's name (or labelledBy)
- *     mode: "full",              "full": a form field with a toolbar;
- *                                "lite": a chat box, no toolbar
- *     onSubmit: () => send(),    full: ⌘/Ctrl+Enter; lite: Enter
- *   });
- *   ed.setValue(""); ed.focus(); ed.destroy();
- *
- * Every option and method is in markdown-editor.d.ts.
- *
- * Lazy: this file imports no CodeMirror. On mount it loads the packages
- * with import(), so a consumer's bundler puts them in their own chunk, and
- * a plain textarea (the stand-in) takes the typing until they arrive. The
- * toolbar works on the stand-in too. When the editor arrives it goes on
- * from the stand-in's text, focus, caret and selection, so nothing typed
- * is lost and what is typed next lands where the caret was.
- *
- * The preview (livePreview below): on a line the caret is NOT on, the
- * markers hide (`**`, `_`, `` ` ``, `~~`, `#`, `>`, the `[`/`](url)` around
- * a link's words, a backslash escape) and the words show formatted; `- `
- * becomes a bullet. On the line being edited every marker stays visible,
- * muted, so the caret never lands inside something hidden. Unfocused, the
- * whole field reads as the preview. The subset is CommonMark without the
- * parts a safe renderer leaves as plain text (setext headings, indented
- * code, HTML, entities, reference links, images, autolinks), plus
- * strikethrough; only an http(s) link is drawn as a link.
- *
- * IME: CodeMirror ignores key events during a composition, and on top of
- * that every Enter here checks `view.composing`, the keydown's own
- * isComposing / keyCode 229, and a confirming Enter that lands within
- * COMPOSITION_GRACE_MS of `compositionend` (Safari fires that keydown after
- * compositionend, isComposing already false). The preview's ranges are
- * frozen (mapped, not rebuilt) while a composition is open, and the line
- * being edited never has markers hidden, so the DOM around an open
- * composition is never rewritten. The length limit never cuts one.
- *
- * Words: the toolbar's are the kit's (strings.js, kit.md.*), in the
- * `uiLang` option's language, else the page's (<html lang>). Its look is
- * markdown-editor.css: tokens only. Under a strict style-src, pass the
- * page's `nonce`: CodeMirror writes its own base styles into a <style>.
- *
- * Ported from an existing editor, value for value.
- */
 import { kitT } from "./strings.js";
 
-// ------------------------------------------------------------- Enter and the IME
 
-/** True while the key belongs to an IME composition: leave it to the IME. */
 export function composingKey(e) {
   return !!e.isComposing || e.keyCode === 229;
 }
 
-/** Within this long after `compositionend`, an Enter is the composition's, not a send (Safari). */
 export const COMPOSITION_GRACE_MS = 100;
 
-/**
- * What Enter does. `lite` (a chat): Enter sends, Shift+Enter (or
- * Alt+Enter) is a new line. `full` (a form field): Enter is a new line,
- * ⌘/Ctrl+Enter submits. Never while composing: "ime".
- */
 export function enterAction(e, mode, composing = false) {
   if (e.key !== "Enter") return null;
   if (composing || composingKey(e)) return "ime";
@@ -74,26 +14,13 @@ export function enterAction(e, mode, composing = false) {
   return e.metaKey || e.ctrlKey ? "submit" : "newline";
 }
 
-// ------------------------------------------------------------------ the commands
-// The formatting commands as pure text edits. Each takes the Markdown source
-// and the selection and returns the edit to make: the markers typed into the
-// source exactly as a person would type them. The toolbar, ⌘B/⌘I/⌘E/⌘K,
-// ⌘⇧X and Enter in a list all go through here, so a formatted word is stored
-// as `**word**`, never as HTML. An edit is { changes: [{ from, to, insert }],
-// anchor, head }: changes in the OLD text's positions, the selection in the
-// new one.
 
 const MARKER = { bold: "**", italic: "*", code: "`", strike: "~~" };
 
-/**
- * Wrap the selection in the format's markers, or unwrap it when it is
- * already wrapped. An empty selection gets the pair with the caret between.
- */
 export function toggleInline(doc, from, to, format) {
   const m = MARKER[format];
   const n = m.length;
   const inner = doc.slice(from, to);
-  // `**word**` with the markers just outside the selection.
   if (
     doc.slice(from - n, from) === m &&
     doc.slice(to, to + n) === m &&
@@ -112,7 +39,6 @@ export function toggleInline(doc, from, to, format) {
       head: to - n,
     };
   }
-  // The selection includes the markers.
   if (inner.length >= 2 * n && inner.startsWith(m) && inner.endsWith(m)) {
     return {
       changes: [{ from, to, insert: inner.slice(n, inner.length - n) }],
@@ -120,7 +46,6 @@ export function toggleInline(doc, from, to, format) {
       head: to - 2 * n,
     };
   }
-  // Leading/trailing spaces stay outside the markers (`** word**` would not be bold).
   const lead = /^\s*/.exec(inner)[0].length;
   const trail = inner.length > lead ? /\s*$/.exec(inner)[0].length : 0;
   const a = from + lead,
@@ -135,11 +60,6 @@ export function toggleInline(doc, from, to, format) {
   };
 }
 
-/**
- * `[words](https://)`: the selection becomes the words and the address is
- * selected to type over; with nothing selected, the words placeholder is
- * selected first. A selected address becomes the address.
- */
 export function insertLink(doc, from, to, placeholder = "text") {
   const sel = doc.slice(from, to);
   if (/^https?:\/\/\S+$/.test(sel)) {
@@ -174,11 +94,6 @@ const IS = {
   quote: /^>\s?$/,
 };
 
-/**
- * Turn every line the selection touches into the block (`## `, `- `,
- * `1. `, `> `), replacing another block prefix; when every line already is
- * that block, take the prefix off.
- */
 export function toggleBlock(doc, from, to, format) {
   const start = doc.lastIndexOf("\n", from - 1) + 1;
   let end = doc.indexOf("\n", to);
@@ -220,12 +135,6 @@ export function toggleBlock(doc, from, to, format) {
   };
 }
 
-/**
- * Enter inside a list or a quote: the next line gets the same marker (a
- * numbered list counts on). Enter on an empty item ends the list (its
- * marker is removed). Null when the line is neither, and the caller
- * inserts a plain newline.
- */
 export function continueBlock(doc, pos) {
   const start = doc.lastIndexOf("\n", pos - 1) + 1;
   const line = doc.slice(start, pos);
@@ -256,11 +165,6 @@ export function continueBlock(doc, pos) {
   };
 }
 
-/**
- * Put a block (a snippet, a card) where the caret is, replacing any
- * selection, on lines of its own: a blank line before and after unless the
- * text there already gives one. The caret lands after the block.
- */
 export function insertBlock(doc, from, to, block) {
   const before = doc.slice(0, from),
     after = doc.slice(to);
@@ -283,12 +187,6 @@ export function insertBlock(doc, from, to, block) {
   return { changes: [{ from, to, insert }], anchor: caret, head: caret };
 }
 
-/**
- * A link to `url` where the caret is, replacing the selection: the
- * selected words become the link's words (else `label`, else the URL),
- * brackets and line breaks flattened so the Markdown stays one link. The
- * caret lands after it.
- */
 export function insertLinkTo(doc, from, to, label, url) {
   const flat = (s) =>
     s
@@ -305,7 +203,6 @@ export function insertLinkTo(doc, from, to, label, url) {
   return { changes: [{ from, to, insert }], anchor: caret, head: caret };
 }
 
-/** Apply an edit to a string (tests and the stand-in). Changes do not overlap. */
 export function applyEdit(doc, edit) {
   let out = doc;
   for (const c of [...edit.changes].sort((a, b) => b.from - a.from))
@@ -313,11 +210,9 @@ export function applyEdit(doc, edit) {
   return out;
 }
 
-// --------------------------------------------------------------- the live preview
 
 const parsers = new WeakMap();
 
-/** The preview's Markdown parser, from the @lezer/markdown module given. */
 export function markdownParser(md) {
   let p = parsers.get(md);
   if (!p) {
@@ -352,13 +247,6 @@ const INLINE = {
 const MARKS = new Set(["EmphasisMark", "CodeMark", "StrikethroughMark"]);
 const rank = (r) => (r.kind === "line" ? 0 : r.kind === "mark" ? 1 : 2);
 
-/**
- * Every drawing instruction for `text`, given the selection ranges
- * (`[from, to]`) whose lines are being edited. `hide` and `bullet` replace
- * their range; `mark` styles it; `line` styles the whole line that starts
- * at `from`. Sorted by `from`; replacing ranges never overlap. Nothing here
- * changes the text.
- */
 export function livePreview(text, selection, parser) {
   const starts = [0];
   for (let i = 0; i < text.length; i++)
@@ -413,14 +301,13 @@ export function livePreview(text, selection, parser) {
       }
       switch (name) {
         case "HeaderMark": {
-          // The `##` and the one space after it.
           const end = text[to] === " " ? to + 1 : to;
           if (
             node.node.parent?.name.startsWith("ATXHeading") &&
             from === node.node.parent.from
           )
             hide(from, end);
-          else hide(from, to); // a closing `##`
+          else hide(from, to);
           return;
         }
         case "Blockquote":
@@ -448,7 +335,6 @@ export function livePreview(text, selection, parser) {
           return;
         case "Link": {
           const url = node.node.getChild("URL");
-          // Only an http(s) address is a link to the reader; anything else stays as typed.
           if (!url || !/^https?:\/\//.test(text.slice(url.from, url.to)))
             return false;
           const marks = node.node.getChildren("LinkMark");
@@ -470,19 +356,13 @@ export function livePreview(text, selection, parser) {
   return out.sort((a, b) => a.from - b.from || rank(a) - rank(b));
 }
 
-// ------------------------------------------------------------------ the lazy chunk
 
 let loading = null;
 
-/**
- * Loads CodeMirror (once; every editor shares it). mountMarkdownEditor
- * calls it; call it earlier to warm the chunk before a field is shown.
- */
 export function loadMarkdownEditor() {
   return chunk().then(() => undefined);
 }
 
-/** The loaded modules, built once. */
 function chunk() {
   if (!loading) {
     loading = Promise.all([
@@ -491,7 +371,6 @@ function chunk() {
       import("@codemirror/commands"),
       import("@lezer/markdown"),
     ]).then(([state, view, commands, md]) => build(state, view, commands, md));
-    // A chunk that failed to load is tried again by the next editor.
     loading.catch(() => {
       loading = null;
     });
@@ -499,7 +378,6 @@ function chunk() {
   return loading;
 }
 
-/** What the editors share, made once from the loaded modules. */
 function build(state, cmView, commands, md) {
   const { EditorView, Decoration, ViewPlugin, WidgetType } = cmView;
   const parser = markdownParser(md);
@@ -523,7 +401,6 @@ function build(state, cmView, commands, md) {
   const HIDE = Decoration.replace({});
 
   function decorate(view) {
-    // Unfocused, the whole field reads as the preview; focused, the caret's lines show their markers.
     const sel = view.hasFocus
       ? view.state.selection.ranges.map((r) => [r.from, r.to])
       : [];
@@ -565,13 +442,11 @@ function build(state, cmView, commands, md) {
     ...state,
     ...cmView,
     ...commands,
-    /** A change that came from setValue, not from the person typing. */
     External: state.Annotation.define(),
     livePreviewPlugin,
   };
 }
 
-// ------------------------------------------------------------------------- mount
 
 const isMac =
   typeof navigator !== "undefined" &&
@@ -631,7 +506,6 @@ const TOOLS = [
   },
 ];
 
-/** The edit a format makes (the editor and the stand-in share it). */
 function formatEdit(doc, from, to, format, linkText) {
   return format === "link"
     ? insertLink(doc, from, to, linkText)
@@ -643,7 +517,6 @@ function formatEdit(doc, from, to, format, linkText) {
       : toggleInline(doc, from, to, format);
 }
 
-/** Two strings as one replacement (shared prefix and suffix kept). */
 function diff(a, b) {
   let s = 0;
   while (s < a.length && s < b.length && a[s] === b[s]) s++;
@@ -659,10 +532,6 @@ function diff(a, b) {
 
 let seq = 0;
 
-/**
- * Mounts a Markdown editor in `el` (appended to what is there). See
- * markdown-editor.d.ts for the options and the handle.
- */
 export function mountMarkdownEditor(el, options) {
   const o = { ...options };
   const mode = o.mode === "lite" ? "lite" : "full";
@@ -683,7 +552,6 @@ export function mountMarkdownEditor(el, options) {
   let dyn = null;
   let onKeyRec = null;
 
-  // The field's box: a form field's look (full) or a chat's (lite).
   const box = document.createElement("div");
   box.className = lite ? "md-field md-lite" : "md-field";
   for (const c of String(o.className || "").split(/\s+/))
@@ -701,17 +569,14 @@ export function mountMarkdownEditor(el, options) {
     else box.removeAttribute("data-disabled");
   };
   paint();
-  // Focus left the field, the toolbar included.
   box.addEventListener("focusout", (e) => {
     if (swapping || !o.onBlur) return;
     if (!box.contains(e.relatedTarget)) o.onBlur();
   });
-  // Escape inside is the editor's (a dialog around it stays open).
   box.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && o.onEscape) e.stopPropagation();
   });
 
-  // The toolbar (full only): it works on the stand-in too.
   let bar = null;
   const drawToolbar = () => {
     bar?.remove();
@@ -744,7 +609,6 @@ export function mountMarkdownEditor(el, options) {
       b.setAttribute("aria-label", name);
       b.title = name;
       b.innerHTML = svg(tool.icon);
-      // A toolbar press keeps the caret in the text.
       b.addEventListener("mousedown", (e) => e.preventDefault());
       b.addEventListener("click", () => run(tool.format));
       bar.append(b);
@@ -753,7 +617,6 @@ export function mountMarkdownEditor(el, options) {
   };
   drawToolbar();
 
-  // The stand-in: a plain textarea with the same value, names and limit.
   const area = document.createElement("textarea");
   area.id = id;
   area.className = "md-fallback";
@@ -804,7 +667,6 @@ export function mountMarkdownEditor(el, options) {
   el.append(box);
   if (o.autoFocus) area.focus();
 
-  /** An edit on the stand-in, as the person would make it. */
   const standInEdit = (edit) => {
     area.value = applyEdit(area.value, edit);
     o.onChange?.(area.value);
@@ -860,10 +722,8 @@ export function mountMarkdownEditor(el, options) {
       ),
     );
   }
-  /** From outside (a button): the editor when it has loaded, else the stand-in's caret. */
   const atCaret = (make) => {
     if (view) {
-      // The selection survives the blur a click outside causes: this is where the person last was.
       const { from, to } = view.state.selection.main;
       const edit = make(view.state.doc.toString(), from, to);
       view.dispatch({
@@ -877,7 +737,6 @@ export function mountMarkdownEditor(el, options) {
     standInEdit(make(area.value, area.selectionStart, area.selectionEnd));
   };
 
-  // The editor's own attributes and state, reconfigured by update().
   const dynamic = () => {
     const attrs = {
       id,
@@ -926,7 +785,6 @@ export function mountMarkdownEditor(el, options) {
       { key: "Mod-e", run: (v) => runFormat(v, "code") },
       { key: "Mod-k", run: (v) => runFormat(v, "link") },
       { key: "Mod-Shift-x", run: (v) => runFormat(v, "strike") },
-      // An Enter that belongs to the IME is swallowed here (true), so no lower keymap inserts a line either.
       lite
         ? { key: "Enter", run: (v) => imeEnter(v) || submit() || newline(v) }
         : { key: "Enter", run: (v) => imeEnter(v) || newline(v) },
@@ -958,7 +816,6 @@ export function mountMarkdownEditor(el, options) {
         tr.newDoc.length <= tr.startState.doc.length
       )
         return tr;
-      // Never cut an open IME composition: a count beside the field says it is over.
       if (tr.isUserEvent("input.type.compose")) return tr;
       const changes = [];
       tr.changes.iterChanges((fromA, toA, _fromB, _toB, inserted) =>
@@ -979,7 +836,6 @@ export function mountMarkdownEditor(el, options) {
       };
     });
 
-    // The stand-in hands over its text, focus, caret and selection as they are now.
     const doc = area.value;
     const handed = {
       focus: document.activeElement === area,
@@ -989,7 +845,6 @@ export function mountMarkdownEditor(el, options) {
     const opened = doc;
     const focus = o.autoFocus || handed.focus;
     const caret = o.initialCaret ?? (handed.focus ? handed.caret : undefined);
-    // a selection in the stand-in comes over whole (anchor at its start, head at its end)
     const end =
       o.initialCaret === undefined && handed.focus ? handed.end : undefined;
     dyn = new cm.Compartment();
@@ -1026,7 +881,6 @@ export function mountMarkdownEditor(el, options) {
             const text = u.state.doc.toString();
             if (!u.transactions.some((tr) => tr.annotation(cm.External)))
               o.onChange?.(text);
-            // Unsaved typing, for an update notice's "reload anyway?".
             if (text !== opened && text.trim())
               u.view.contentDOM.setAttribute("data-md-dirty", "");
             else u.view.contentDOM.removeAttribute("data-md-dirty");
@@ -1035,7 +889,6 @@ export function mountMarkdownEditor(el, options) {
         ],
       }),
     });
-    // Record the keydown before CodeMirror's handlers see it (keyCode 229 = an IME's key).
     onKeyRec = (e) => {
       lastKey = { isComposing: e.isComposing, keyCode: e.keyCode };
     };
@@ -1054,7 +907,7 @@ export function mountMarkdownEditor(el, options) {
     if (!destroyed) start(loaded);
   });
   ready.catch(() => {
-    /* the stand-in stays: a plain textarea that still works */
+    /* empty */
   });
 
   return {
@@ -1072,7 +925,6 @@ export function mountMarkdownEditor(el, options) {
         changes: diff(doc, next),
         annotations: cm.External.of(true),
       });
-      // A value set from outside (a send cleared it, a save answered) is the new baseline.
       view.contentDOM.removeAttribute("data-md-dirty");
     },
     focus: () => (view ? view.focus() : area.focus()),

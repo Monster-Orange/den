@@ -73,7 +73,7 @@ export class AlertHandoff {
     try {
       max = Math.max(1, Math.floor(this.d.maxTabs()));
     } catch {
-      /* the default */
+      /* empty */
     }
     const mine = [...this.tabs.values()]
       .filter((t) => t.person === person)
@@ -197,7 +197,7 @@ export class AlertHandoff {
     try {
       ms = this.d.windowMs();
     } catch {
-      /* the default */
+      /* empty */
     }
     if (!Number.isFinite(ms)) ms = 3000;
     return Math.min(WINDOW_MAX_MS, Math.max(WINDOW_MIN_MS, ms));
@@ -227,6 +227,6 @@ function safe(fn: () => void): void {
   try {
     fn();
   } catch {
-    /* a gone stream or a failed push: best effort */
+    /* empty */
   }
 }

@@ -1,8 +1,3 @@
-/**
- * The startup banner for the CLI and web server: the org's `brand.banner`
- * lines when configured, else the brand name spelled out. No product's art
- * is built in.
- */
 import { readBrand } from "./brand.js";
 
 export const DEN_BANNER_LINES: string[] = (() => {

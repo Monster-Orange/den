@@ -1,8 +1,3 @@
-/**
- * Runtimes (AG-2a, AG spec §4): den-claude and generic, registered as
- * strategy kind `runtime`. `claude` is a PATH shim that records any run, so
- * the test proves detect and launch never run it.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -36,7 +31,6 @@ function tmp(): string {
   return d;
 }
 
-/** A `claude` on PATH that only records that it ran. */
 function shim(layout: "native" | "npm" | "plain" = "native"): {
   env: NodeJS.ProcessEnv;
   bin: string;
@@ -188,7 +182,6 @@ describe("den-claude launch", () => {
       "--name",
       "acme-north:Night watch",
     ]);
-    // Without a label, no --name.
     expect(rt.launch(input({ env: s.env })).argv).not.toContain("--name");
   });
 
@@ -196,7 +189,6 @@ describe("den-claude launch", () => {
     const s = shim();
     const home = tmp();
     const work = tmp();
-    // The person's own MCP servers: user scope, and local scope for this folder.
     fs.writeFileSync(
       path.join(home, ".claude.json"),
       JSON.stringify({
@@ -207,7 +199,6 @@ describe("den-claude launch", () => {
         },
       }),
     );
-    // A project's own .mcp.json.
     fs.writeFileSync(
       path.join(work, ".mcp.json"),
       JSON.stringify({ mcpServers: { "proj-one": { command: "p" } } }),
@@ -220,14 +211,12 @@ describe("den-claude launch", () => {
     const settingsFile = on.argv[on.argv.indexOf("--settings") + 1];
     const st = JSON.parse(on.files![settingsFile]) as Record<string, unknown>;
     expect("disableClaudeAiConnectors" in st).toBe(false);
-    // Den's own server keeps its name; the rest are denied by name.
     expect(st.deniedMcpServers).toEqual([
       { serverName: "local-one" },
       { serverName: "stray" },
     ]);
     expect(st.enableAllProjectMcpServers).toBe(false);
     expect(st.disabledMcpjsonServers).toEqual(["proj-one"]);
-    // Off: strict as before, and nothing else changes.
     const off = getRuntime("den-claude")!.launch(
       input({ env, worktree: work }),
     );
@@ -268,37 +257,28 @@ describe("den-claude launch", () => {
     const prompt = out.argv[out.argv.length - 1];
     expect(prompt).toMatch(/agent planner in project north/);
     expect(prompt).toMatch(/docs\/specs/);
-    // NT-1: how it asks its person for a decision.
     expect(prompt).toMatch(/call ask_human .* then end your turn/);
-    // Issue 1371: a setting is asked for, never handed over as a YAML edit.
     expect(prompt).toMatch(
       /When one of Den's settings needs changing, ask for it with setting_change.*Never hand your person a YAML edit/,
     );
     expect(out.env).toEqual({});
     expect(Object.keys(out.files ?? {})).toEqual([mcpFile, settingsFile]);
-    // SEC-1 §6c.1: Den's state dir is denied to the agent (binds a
-    // cooperating agent only): Read, and any command naming web.secret or
-    // sessions/.
     expect(JSON.parse(out.files![settingsFile])).toEqual({
       permissions: {
         deny: [
-          // Issue 362: the files it was launched with.
           ...ownFilesDenyRules([settingsFile, mcpFile]),
           ...stateDirDenyRules("/home/someone/.acme"),
         ],
       },
-      // den#3: the account's claude.ai connectors stay out.
       disableClaudeAiConnectors: true,
     });
     expect(stateDirDenyRules("/home/someone/.acme")).toEqual(
       expect.arrayContaining([
         "Read(//home/someone/.acme/web.secret)",
         "Read(//home/someone/.acme/sessions/**)",
-        // Any command naming the path (Claude Code's wildcard form).
         "Bash(*/home/someone/.acme/web.secret*)",
         "Bash(*/home/someone/.acme/sessions/*)",
         "Bash(head */home/someone/.acme/web.secret*)",
-        // The legacy prefix form, for versions before wildcards.
         "Bash(cat /home/someone/.acme/web.secret:*)",
         "Bash(cat /home/someone/.acme/sessions/:*)",
       ]),
@@ -369,22 +349,15 @@ describe("den-claude launch", () => {
         permissions: { deny: string[] };
       }
     ).permissions.deny;
-    // Its credential files are denied (the rules did widen)…
     expect(readDenied(deny, path.join(state, "hub", "token"))).toBe(true);
-    // …but not its own MCP config and settings, which Claude Code reads.
     for (const f of [path.join(filesDir, "mcp.json"), settingsFile])
       expect([f, readDenied(deny, f)]).toEqual([f, false]);
-    // Nor the commands its start runs: Den's MCP server and the Hub
-    // headers helper (its token comes from
-    // DEN_ACTOR_TOKEN_FILE, never a path in the command).
     const mcp = JSON.parse(out.files![path.join(filesDir, "mcp.json")]) as {
       mcpServers: Record<
         string,
         { command?: string; args?: string[]; headersHelper?: string }
       >;
     };
-    // (Claude Code's own argv is not a Bash tool call, so it's left out:
-    // it names the agent's settings file, which issue 362 denies to Bash.)
     const commands = [
       ...Object.values(mcp.mcpServers).map(
         (x) => x.headersHelper ?? [x.command, ...(x.args ?? [])].join(" "),
@@ -407,7 +380,6 @@ describe("den-claude launch", () => {
         permissions: { allow?: string[]; ask?: string[]; deny: string[] };
       };
     const base = settingsOf({}).permissions;
-    // A poisoned entry naming this install's own folders, its worktree and /.
     const worktree = input().worktree;
     const poisoned = settingsOf({
       otherStateDirs: [state, worktree, "/"],
@@ -481,7 +453,6 @@ describe("den-claude launch", () => {
       expect([f, readDenied(deny, abs)]).toEqual([f, true]);
       expect([f, denied(deny, `cat ${abs}`)]).toEqual([f, true]);
     }
-    // Edit too: Traefik reloads dynamic/, and ca/ and certs/ carry TLS.
     expect(deny).toContain(`Edit(/${edge}/**)`);
   });
 
@@ -524,11 +495,9 @@ describe("den-claude launch", () => {
       ) as { permissions: { deny: string[] } }
     ).permissions.deny;
     const trail = path.join(state, "audit.jsonl");
-    // To debug "who changed this": read it, by Read or a command.
     expect(readDenied(deny, trail)).toBe(false);
     expect(denied(deny, `tail ${trail}`)).toBe(false);
     expect(denied(deny, `grep restart ${trail}`)).toBe(false);
-    // Only the server writes it (issue 1369).
     expect(deny).toContain(`Edit(/${trail})`);
   });
 
@@ -547,11 +516,9 @@ describe("den-claude launch", () => {
       ) as { permissions: { deny: string[] } }
     ).permissions.deny;
     const trail = path.join(state, "audit.jsonl");
-    // To debug "who changed this": read it, by Read or a command.
     expect(readDenied(deny, trail)).toBe(true);
     expect(denied(deny, `tail ${trail}`)).toBe(true);
     expect(denied(deny, `grep restart ${trail}`)).toBe(true);
-    // Only the server writes it (issue 1369).
     expect(deny).toContain(`Edit(/${trail})`);
   });
 

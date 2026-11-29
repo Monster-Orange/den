@@ -1,26 +1,3 @@
-/**
- * den-ui 0.7.5: the kit's Markdown editor (packages/den-ui/src/
- * markdown-editor.js), the checks that need no browser. Ported from an
- * existing editor's own tests, adapted to the kit:
- *
- *   - the editor's document IS the stored Markdown, byte for byte (no
- *     HTML, no re-serializer), through a CodeMirror transaction too;
- *   - the live preview only draws: ranges inside the text, replacements
- *     never overlapping, markers hidden on lines being read and shown on
- *     the line being edited, the safe subset only;
- *   - the formatting commands type the markers and undo them; Enter in a
- *     list continues it; a block or a link goes where the caret is;
- *   - IME: the Enter that confirms a conversion never sends or submits,
- *     every Enter binding checks the composition first, the preview
- *     freezes while composing, the length limit never cuts a composition;
- *   - the lazy chunk: the module imports no CodeMirror statically, its
- *     packages are pinned exactly, and Den's own pages never load it;
- *   - accessible (named, described, a named toolbar) and tokens only;
- *   - its words are the kit's, in en, es and ja.
- *
- * The browser half (typing, the preview in place, IME Enter, the stand-in
- * handing over) is markdown-editor.browser.test.ts.
- */
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -71,7 +48,6 @@ describe("the source", () => {
     for (const s of SAMPLES) {
       const state = EditorState.create({ doc: s });
       expect(state.doc.toString()).toBe(s);
-      // An edit elsewhere leaves every other byte alone.
       const typed = state
         .update({ changes: { from: s.length, to: s.length, insert: " ok" } })
         .state.doc.toString();
@@ -125,8 +101,6 @@ describe("the source", () => {
     expect(
       reading.some((r) => r.kind === "line" && r.cls === "md-h md-h2"),
     ).toBe(true);
-    // The caret on line 1: nothing on that line is replaced (an IME
-    // composing there is never disturbed).
     const editing = preview(s, [[3, 3]]);
     const line1 = s.indexOf("\n");
     expect(
@@ -142,7 +116,6 @@ describe("the source", () => {
           s.slice(r.from, r.to) === "**",
       ),
     ).toBe(true);
-    // ...while line 2 still reads as the preview.
     expect(editing.some((r) => r.kind === "bullet")).toBe(true);
   });
 
@@ -172,7 +145,6 @@ describe("the source", () => {
     expect(ranges.some((r) => r.kind === "line" && r.cls === "md-fence")).toBe(
       true,
     );
-    // Setext headings and indented code are off: they stay as typed.
     expect(preview("Title\n=====").some((r) => r.kind === "line")).toBe(false);
     expect(preview("    indented").some((r) => r.kind === "line")).toBe(false);
   });
@@ -213,9 +185,7 @@ describe("the commands", () => {
     expect(applyEdit(" pad ", toggleInline(" pad ", 0, 5, "bold"))).toBe(
       " **pad** ",
     );
-    // The selection holds the markers: they come off.
     expect(applyEdit("**w**", toggleInline("**w**", 0, 5, "bold"))).toBe("w");
-    // Italic inside bold markers wraps, never unwraps the bold.
     expect(applyEdit("**w**", toggleInline("**w**", 2, 3, "italic"))).toBe(
       "***w***",
     );
@@ -358,11 +328,9 @@ describe("IME", () => {
     expect(SRC).toMatch(
       /if \(u\.view\.composing \|\| u\.view\.compositionStarted\) \{\s*this\.decorations = this\.decorations\.map\(u\.changes\);\s*return;\s*\}/,
     );
-    // The length limit never cuts an open composition.
     expect(SRC).toMatch(
       /tr\.isUserEvent\("input\.type\.compose"\)\) return tr;/,
     );
-    // The stand-in textarea (while the chunk loads) uses the same rule.
     expect(SRC).toMatch(
       /enterAction\(\s*\{[^}]*isComposing: e\.isComposing,\s*keyCode: e\.keyCode,?\s*\},\s*mode,?\s*\)/,
     );
@@ -386,7 +354,6 @@ describe("the lazy chunk", () => {
       "@lezer/markdown",
     ])
       expect(code).toContain(`import("${name}")`);
-    // Its only static import is the kit's words.
     expect(
       [...code.matchAll(/^import .* from "(.*)";$/gm)].map((m) => m[1]),
     ).toEqual(["./strings.js"]);
@@ -453,9 +420,6 @@ describe("accessible, tokens only, the kit's words", () => {
     const css = CSS.replace(/\/\*[\s\S]*?\*\//g, "");
     expect(css).not.toMatch(/#[0-9a-fA-F]{3,8}\b|rgba?\(|hsl\(/);
     expect(SRC).not.toMatch(/\b[dD]en\b(?!-ui)/);
-    // Every var() it reads is a kit token, its own knob, or a theme hook
-    // (issue 1137: the kit leaves it unset, a theme such as sketch sets it,
-    // and the rule gives today's value as the fallback).
     const tokens = fs.readFileSync(path.join(KIT, "src/tokens.css"), "utf-8");
     const sketch = fs.readFileSync(
       path.join(KIT, "src/themes/sketch.css"),
@@ -472,7 +436,6 @@ describe("accessible, tokens only, the kit's words", () => {
 
   it("touch sizes: on a touch or narrow screen, 44px buttons and 16px text; desktop as before", () => {
     const css = CSS.replace(/\/\*[\s\S]*?\*\//g, "");
-    // The kit's own touch and narrow breakpoints (shell.css, base.css).
     const at = css.indexOf("@media (pointer: coarse), (max-width: 720px) {");
     expect(at).toBeGreaterThan(-1);
     let depth = 0,
@@ -494,7 +457,6 @@ describe("accessible, tokens only, the kit's words", () => {
     expect(touch).toMatch(
       /\.md-editor-host,\s*\.md-fallback,\s*\.md-field \.md-fallback \{\s*font-size: 16px;/,
     );
-    // Desktop keeps the source's values.
     const desktop = css.slice(0, at);
     expect(rule(".md-tool", desktop)).toMatch(
       /width: 28px;[\s\S]*height: 28px;/,

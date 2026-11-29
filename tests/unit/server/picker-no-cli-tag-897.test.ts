@@ -1,9 +1,3 @@
-/**
- * Issue 897: the project drop-down shows no "CLI default" tag. Picking a
- * project already makes it the CLI default, so the tag only followed the
- * checkmark. The CLI keeps its default silently. The Projects page still
- * shows its own "CLI default" tag, so ws.focus stays in en, es and ja.
- */
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";

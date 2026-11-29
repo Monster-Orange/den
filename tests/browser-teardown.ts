@@ -1,27 +1,3 @@
-/**
- * One teardown for every browser suite (issue 233).
- *
- * A browser suite's afterAll closes, in this order:
- *
- * 1. every browser context (the ones given, and every one each browser still
- *    has): its routes are dropped first (`unrouteAll` with `ignoreErrors`,
- *    so a route handler still waiting on an answer cannot hold the close),
- *    then the context is closed;
- * 2. the browsers;
- * 3. the servers, in the order given: a test's Den server (a child process,
- *    stopped with its process group), an in-process server (its open
- *    connections are closed first: a bare `close()` waits for every
- *    keep-alive socket and event stream to end, and an event stream never
- *    ends by itself), or anything with `stop()` or `close()`;
- * 4. `after` (temp dirs).
- *
- * Every step runs even when an earlier one fails; the first failure is
- * thrown at the end. The hook's time limit is the browser suites' setting
- * (DEN_BROWSER_TEST_TIMEOUT_MS, tests/setup.ts), never a number here.
- *
- * `bareTeardowns` is the check (tests/unit/suite-teardown.test.ts): a
- * browser suite that closes anything in an afterAll without this helper.
- */
 import { ChildProcess } from "child_process";
 import * as net from "net";
 import type { Browser, BrowserContext } from "playwright";
@@ -29,7 +5,6 @@ import { stopServer } from "./child-servers.js";
 
 type Maybe<T> = T | null | undefined;
 
-/** Something a browser suite stops after its browsers. */
 export type SuiteServer = Maybe<
   | ChildProcess
   | net.Server
@@ -42,11 +17,9 @@ export interface BrowserSuiteParts {
   contexts?: Iterable<Maybe<BrowserContext>>;
   browsers?: Iterable<Maybe<Browser>>;
   servers?: Iterable<SuiteServer>;
-  /** Runs last (temp dirs). */
   after?: () => unknown;
 }
 
-/** Close an in-process server: its open connections first, then it. */
 function closeNetServer(s: net.Server): Promise<void> {
   const h = s as net.Server & { closeAllConnections?: () => void };
   h.closeAllConnections?.();
@@ -76,8 +49,6 @@ export async function closeBrowserSuite(
   const contexts = new Set<BrowserContext>();
   for (const c of parts.contexts ?? []) if (c) contexts.add(c);
   for (const b of browsers) for (const c of b.contexts()) contexts.add(c);
-  // A context that is closed already, or whose browser went away, has
-  // nothing left to close: those errors are not the suite's.
   await Promise.all(
     [...contexts].map(async (c) => {
       await c.unrouteAll({ behavior: "ignoreErrors" }).catch(() => {});
@@ -90,7 +61,6 @@ export async function closeBrowserSuite(
   if (errors.length) throw errors[0];
 }
 
-/** Each `afterAll(` call in `src`: its text and line. */
 function afterAllCalls(src: string): { text: string; line: number }[] {
   const out: { text: string; line: number }[] = [];
   const re = /\bafterAll\s*\(/g;
@@ -110,15 +80,9 @@ function afterAllCalls(src: string): { text: string; line: number }[] {
   return out;
 }
 
-/** Comments out of the way (a comment may name a call). */
 const code = (s: string): string =>
   s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
 
-/**
- * Where a browser suite's source closes outside `closeBrowserSuite`: each
- * afterAll that closes or stops something without it, and a suite that
- * opens a browser and never tears it down with it. Empty when it's clean.
- */
 export function bareTeardowns(source: string): string[] {
   const src = code(source);
   const found: string[] = [];

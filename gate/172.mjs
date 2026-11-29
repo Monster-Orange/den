@@ -1,5 +1,3 @@
-// Live check for #172: when an agent needs the person, an alert goes out beyond the bell, in the bell's words.
-// One bed stub agent, made as gate-172-wait and removed in teardown. No page is open on it, so it alerts.
 export const issue = 172;
 export const clauses = [
   "when an agent needs the person, they are told on the desktop, not only in the bell",

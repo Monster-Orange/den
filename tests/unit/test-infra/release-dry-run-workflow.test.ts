@@ -1,14 +1,3 @@
-/**
- * Issue 615: every dev tag runs the release's own checks, tests and pack
- * with the release's versions, and publishes nothing.
- *
- * - release-gates.yml holds the checks, the tests and the pack, once. The
- *   release (release.yml) and the dry run (release-dry-run.yml) both call
- *   it, so their steps can't drift apart.
- * - The dry run runs on a pushed tag v*-dev.* only, reads the repository
- *   only, and has no job or step that tags, publishes or makes a GitHub
- *   release, and no npm token or OIDC token.
- */
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -129,7 +118,6 @@ describe("release-dry-run.yml: the release on every dev tag, publishing nothing"
   const w = wf("release-dry-run.yml");
   const raw = text("release-dry-run.yml");
 
-  // Issue 1492: and by hand, which only the box watch's fallback does.
   it("runs on a pushed tag v*-dev.*, or by hand (the box watch's hosted fallback)", () => {
     expect(w.on).toEqual({
       push: { tags: ["v*-dev.*"] },
@@ -137,8 +125,6 @@ describe("release-dry-run.yml: the release on every dev tag, publishing nothing"
     });
   });
 
-  // Issue 1492: the one write is the box watch's actions: write, to read
-  // this run's jobs and start the hosted run. Nothing else writes.
   it("reads the repository only: no OIDC token anywhere; the box watch alone may start a run", () => {
     expect(w.permissions).toEqual({ contents: "read" });
     for (const [name, job] of Object.entries(w.jobs))
@@ -154,8 +140,6 @@ describe("release-dry-run.yml: the release on every dev tag, publishing nothing"
     ).toEqual(["actions"]);
   });
 
-  // Issue 1492: release-box-watch.mjs knows its own job as "box-watch", the
-  // job's key; a name: would change what the jobs API lists.
   it("the box watch runs only on a pushed dev tag, hosted, under its key's name", () => {
     const bw = w.jobs["box-watch"];
     expect(bw.name).toBeUndefined();
@@ -196,7 +180,6 @@ describe("release-dry-run.yml: the release on every dev tag, publishing nothing"
     const co = (plan.steps ?? []).find((s) =>
       s.uses?.startsWith("actions/checkout@"),
     );
-    // the kit's history since the commit npm has, to see whether it changed
     expect(Number(co?.with?.["fetch-depth"])).toBe(0);
     expect(
       (plan.steps ?? []).some((s) =>
@@ -211,7 +194,6 @@ describe("release-dry-run.yml: the release on every dev tag, publishing nothing"
       "den-version": "${{ needs.plan.outputs.den }}",
       "kit-version": "${{ needs.plan.outputs.kit }}",
       "changelog-date": "${{ needs.plan.outputs.date }}",
-      // Issue 1492: checks and pack go to the box with plan; '' keeps them hosted.
       "box-labels":
         "${{ (vars.DEN_RELEASE_SELF_HOSTED == 'on' && github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && contains(github.ref, '-dev.') && vars.DEN_RELEASE_RUNNER_LABELS) && vars.DEN_RELEASE_RUNNER_LABELS || '' }}",
     });

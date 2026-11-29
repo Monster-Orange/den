@@ -1,19 +1,3 @@
-/**
- * A searchable picker (D30): a text field (role=combobox) over a listbox.
- * Type to filter (the command palette's ranking, rankCommands), ↑/↓ to
- * move, Enter (or a click) picks, Esc closes. What is picked is an id; what
- * is shown is its name. One shared control, so a form never asks a person
- * to type an id.
- *
- *   comboHtml({ id, label, placeholder })   the markup (a <label>, the
- *                                            field, its list)
- *   wireCombo(root, id, { items, onPick })  makes it work; items() is read
- *                                            each time it opens, so it
- *                                            follows live data. Returns
- *                                            { value(), set(id), clear() }.
- *
- * An item: { id, label, sub?, keywords?, off? } (off: shown, not pickable).
- */
 import { rankCommands } from "./topbar.js";
 
 const esc = (s) =>
@@ -36,7 +20,6 @@ export function comboHtml({ id, label, placeholder = "" }) {
   );
 }
 
-/** Rows ranked for `q` (every item when it is empty). */
 export function comboMatches(items, q) {
   const list = items.map((x) => ({
     ...x,
@@ -121,7 +104,6 @@ export function wireCombo(root, id, { items, onPick }) {
       }
     }
   });
-  // mousedown, not click: the field keeps its focus (no blur close first).
   ul.addEventListener("mousedown", (e) => {
     const li = e.target.closest?.("[data-i]");
     if (!li) return;
@@ -130,7 +112,6 @@ export function wireCombo(root, id, { items, onPick }) {
   });
   input.addEventListener("blur", () => {
     close();
-    // Leaving with a half-typed name: back to what was picked.
     if (input.value !== labelOf(picked)) input.value = labelOf(picked);
   });
   return {

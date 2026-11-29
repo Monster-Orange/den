@@ -1,20 +1,3 @@
-/**
- * Den runs bare: no secrets store (0.3.0-dev.23), no TLS (0.3.0-dev.25).
- *
- * A distribution made by `den create` (which scaffolds `secrets.provider:
- * none` and `edge.tls: none`), and the same distribution with NO `secrets:`
- * block at all (the implicit doppler default, resolved lazily), each run
- * through the real CLI, make, the web server and a test run. `op`,
- * `doppler`, `mkcert` and `gh` are taken off PATH, and fakes that record
- * every invocation are put on it instead: none is ever called, nothing
- * warns, and every secret-backed endpoint or command says "not configured"
- * instead of failing. An edge block with no `tls` (the implicit mkcert
- * default) reports "mkcert is not installed" instead of crashing, and warns
- * once.
- *
- * The test run is a one-iteration performance test and needs k6; without
- * k6 on PATH that one step is skipped (the rest still runs).
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
 import * as fs from "fs";
@@ -29,7 +12,6 @@ import {
 import { denAuth } from "./helpers/den-auth.js";
 
 const ENGINE = process.cwd();
-/** External CLIs taken off PATH and replaced by recording fakes. */
 const SECRET_CLIS = ["op", "doppler", "mkcert", "gh"];
 
 interface Run {
@@ -51,7 +33,6 @@ function get(
   port: number,
   p: string,
   method = "GET",
-  /** SEC-1a: a mutation carries these (the CLI's credential). */
   headers: Record<string, string> = {},
 ): Promise<Run> {
   return new Promise((resolve, reject) => {
@@ -82,12 +63,10 @@ function withoutMacNoServiceRow(doctorOut: string): string {
   return doctorOut.replace(MAC_NO_SERVICE_ROW, "");
 }
 
-/** One throwaway distribution, its fakes and its env. */
 function fixture(
   label: string,
   secretsBlock: "none" | "absent",
   tls: "none" | "absent" = "none",
-  /** CLIs with no recording fake: truly not on PATH. */
   absent: string[] = [],
 ) {
   const tmp = fs.realpathSync(
@@ -100,7 +79,6 @@ function fixture(
   });
   const cfgFile = path.join(dist, "config", "acme.yml");
   if (secretsBlock === "absent") {
-    // Drop the scaffold's secrets block (and its comment): no secrets config.
     const cfg = fs
       .readFileSync(cfgFile, "utf-8")
       .replace(/# Secrets backend:[\s\S]*?secrets:\n {2}provider: none\n/, "");
@@ -111,7 +89,6 @@ function fixture(
       /secrets:\n {2}provider: none\n/,
     );
   }
-  // The scaffold's edge has `tls: none` and no github_org.
   expect(fs.readFileSync(cfgFile, "utf-8")).toMatch(/\n {2}tls: none\n/);
   expect(fs.readFileSync(cfgFile, "utf-8")).not.toMatch(/^github_org:/m);
   if (tls === "absent") {
@@ -121,7 +98,6 @@ function fixture(
     expect(cfg).not.toMatch(/tls/);
     fs.writeFileSync(cfgFile, cfg);
   }
-  // The engine, as `npm install` of a linked checkout would place it.
   fs.mkdirSync(path.join(dist, "node_modules", "@monster-orange"), {
     recursive: true,
   });
@@ -130,7 +106,6 @@ function fixture(
     path.join(dist, "node_modules", "@monster-orange", "den"),
   );
 
-  // One repo with one service, in the active workspace.
   const repo = path.join(tmp, "repos", "shop");
   fs.mkdirSync(repo, { recursive: true });
   fs.writeFileSync(
@@ -149,7 +124,6 @@ function fixture(
     ].join("\n"),
   );
   fs.mkdirSync(path.join(dist, "config", "local"), { recursive: true });
-  // D80: this install's address (doctor fails without one).
   fs.writeFileSync(
     path.join(dist, "config", "local", "user.yml"),
     "web:\n  url: https://acme.acme.example.com\n",
@@ -171,7 +145,6 @@ function fixture(
       "",
     ].join("\n"),
   );
-  // A one-iteration k6 test of the distribution's own.
   fs.mkdirSync(path.join(dist, "tests", "pillars", "perf", "hello"), {
     recursive: true,
   });
@@ -180,7 +153,6 @@ function fixture(
     "export const options = { vus: 1, iterations: 1 };\nexport default function () {}\n",
   );
 
-  // Fakes that record any call; no real op, doppler, mkcert or gh on PATH.
   const fakeBin = path.join(tmp, "fake-bin");
   const calls = path.join(tmp, "secret-cli-calls");
   fs.mkdirSync(fakeBin);
@@ -191,8 +163,6 @@ function fixture(
       { mode: 0o755 },
     );
   }
-  // PATH without those: a dir holding any of them is replaced by a
-  // mirror of links to everything else in it (k6, git, node stay reachable).
   const realDirs = (process.env.PATH ?? "")
     .split(path.delimiter)
     .filter((d) => d && fs.existsSync(d))
@@ -232,11 +202,6 @@ function fixture(
   return { tmp, dist, repo, calls, env, run, acme };
 }
 
-/**
- * The vendor CLIs that ran, but D17's one question to gh: `web up` and
- * doctor ask which login is signed in (web.owner_github), with its display
- * name. Nothing else may.
- */
 function externalCalls(file: string): string[] {
   return fs.existsSync(file)
     ? fs
@@ -246,7 +211,6 @@ function externalCalls(file: string): string[] {
           (l) =>
             l &&
             l !== "gh api user --jq .login" &&
-            // The same question, with the display name (the account entry).
             l !== 'gh api user --jq [.login, (.name // "")] | @tsv',
         )
     : [];
@@ -260,7 +224,6 @@ describe.each([
 ] as const)("%s", (label, block) => {
   let f: ReturnType<typeof fixture>;
   let port = 0;
-  /** The pid our server reported (/api/server-info): only it is ours. */
   let ourPid = 0;
   let webLog = "";
 
@@ -270,14 +233,11 @@ describe.each([
 
   afterAll(async () => {
     if (port) f.acme("web", "down", "--port", String(port));
-    // Fallback: the server this test started, by the pid it reported. Never
-    // whatever listens on the port: a test running beside this one may
-    // have been given the same free port, and its server is not ours.
     if (ourPid)
       try {
         process.kill(ourPid, "SIGTERM");
       } catch {
-        /* gone */
+        /* empty */
       }
     fs.rmSync(f.tmp, { recursive: true, force: true });
   });
@@ -309,11 +269,10 @@ describe.each([
     expect(d.out).toMatch(
       block === "none"
         ? /secrets +none +✓ available: no secrets backend configured/
-        : /secrets +doppler \(implicit\) +✓ available/, // the recording fake
+        : /secrets +doppler \(implicit\) +✓ available/,
     );
     expect(d.out).toMatch(/tls +none +✓ available: http only/);
     expect(withoutMacNoServiceRow(d.out)).not.toMatch(/⚠|deprecated/);
-    // The implicit doppler default is used only when a secret is asked for.
     expect(d.code).toBe(0);
   }, 120_000);
 
@@ -361,12 +320,8 @@ describe.each([
   );
 
   it("web: health, the UI pages, and not-configured secret endpoints", async () => {
-    // Taken just before up, not in beforeAll: a free port isn't held, and a
-    // test beside this one may be given it in between.
     port = await freePort();
     const up = f.acme("web", "up", "--no-open", "--port", String(port));
-    // Its output with the code: a failure says why (0.4.29-dev.1's gate;
-    // toMatchObject shows only the keys it compares).
     if (up.code !== 0)
       throw new Error(`web up --port ${port} exited ${up.code}: ${up.out}`);
     const start = Date.now();
@@ -378,14 +333,12 @@ describe.each([
           break;
         }
       } catch {
-        /* not up yet */
+        /* empty */
       }
       await new Promise((r) => setTimeout(r, 250));
     }
     const health = await get(port, "/api/health");
     expect(health.code).toBe(200);
-    // The repo list runs gh as the person: with no sign-in it is refused,
-    // and nothing is listed.
     const repos = await get(port, "/api/github/repos");
     expect([repos.code, JSON.parse(repos.out).code]).toEqual([
       401,
@@ -447,7 +400,6 @@ describe("an edge block with no tls, and mkcert off PATH", () => {
   let f: ReturnType<typeof fixture>;
 
   beforeAll(() => {
-    // No fake mkcert: a call would fail to spawn, and the test sees that.
     f = fixture("implicit-tls", "none", "absent", ["mkcert"]);
   });
   afterAll(() => {
@@ -505,7 +457,6 @@ describe("no secrets.provider, but secrets.refs.sudo configured", () => {
   });
 
   it("resolves to doppler when the secret is asked for, and warns once", async () => {
-    // Taken just before up (see above).
     port = await freePort();
     expect(f.acme("web", "up", "--no-open", "--port", String(port)).code).toBe(
       0,
@@ -515,7 +466,7 @@ describe("no secrets.provider, but secrets.refs.sudo configured", () => {
       try {
         if ((await get(port, "/api/server-info")).code === 200) break;
       } catch {
-        /* not up yet */
+        /* empty */
       }
       await new Promise((r) => setTimeout(r, 250));
     }
@@ -525,7 +476,6 @@ describe("no secrets.provider, but secrets.refs.sudo configured", () => {
       const vs = JSON.parse(
         (await get(port, "/api/sudo-password/vault-status")).out,
       );
-      // The fake doppler is "signed out" (exits 1): configured, not ready.
       expect(vs).toMatchObject({
         backend: "doppler",
         configured: true,

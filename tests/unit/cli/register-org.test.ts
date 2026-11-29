@@ -1,8 +1,3 @@
-/**
- * ORG-1a: `register` (a managed clone picked from GitHub) lists the focused
- * workspace's org, with `--org <id>` to pick another. It never falls back to
- * Den's own checkout or remote (SEC-0): with no org it lists nothing.
- */
 import { describe, expect, it } from "@jest/globals";
 import type { DenConfig } from "../../../src/shared/den-config.js";
 import type { OrgContext } from "../../../src/shared/environment-manager/workspace-org.js";

@@ -83,8 +83,6 @@ export function tracked(root) {
 
 const SHA = /^[0-9a-f]{40}$/;
 
-/** The repo's lint settings, .guardrail-lint.json as the base commit has it: { "since": "<40-hex commit>" }.
- *  Read from the base's tree, never the working tree, so a change can't set the line that judges it. */
 export function baseConfig(root, base) {
   let text;
   try {
@@ -107,7 +105,6 @@ const MOVES = ["-M30%", "-C30%"];
 
 const BLOCK = { lines: 3, chars: 20, tries: 32 };
 
-/** HEAD's lines that `from` doesn't have (file -> Set of line numbers), less blocks moved in from removed lines. */
 function linesAddedSince(git, from) {
   const diff = git("diff", "-U0", "--no-color", "--no-ext-diff", ...MOVES, from, "HEAD");
   const files = new Map();
@@ -181,8 +178,6 @@ export function addedLines(root, base) {
   const mb = git("merge-base", base, "HEAD").trim();
   const { since } = baseConfig(root, git("rev-parse", "--verify", `${base}^{commit}`).trim());
   const files = linesAddedSince(git, mb);
-  // Lines already there when the rules landed never count: when `since` is in this branch's history, a line
-  // counts only if it is new against both the merge base and `since`. A branch without it is judged as usual.
   if (!since || is(since, mb) || !is(since, "HEAD")) return files;
   const sinceThen = linesAddedSince(git, since);
   for (const [p, set] of files) {
@@ -193,10 +188,6 @@ export function addedLines(root, base) {
   return files;
 }
 
-/**
- * A ratchet rule over a change's touched files, [{ path, base, head }] with null for a side the file is missing
- * from: one hit when the count across them rose. A file with no base side (a new file) counts from 0.
- */
 export function ratchetCompare(rule, files) {
   let was = 0;
   let now = 0;
@@ -216,7 +207,6 @@ export function ratchetCompare(rule, files) {
   return [{ rule, path: top.path, line: top.lines[0] ?? 0, text: `${was} -> ${now} across the files this change touched (${each})` }];
 }
 
-/** The touched files of a change, both sides, for the ratchet rules: [{ path, base, head }]. */
 export function changedPairs(root, base, excluded = () => false) {
   const git = (...a) => execFileSync("git", ["-C", root, ...a], { encoding: "utf-8", maxBuffer: 256 << 20 });
   const is = (a, b) => { try { git("merge-base", "--is-ancestor", a, b); return true; } catch { return false; } };
@@ -235,7 +225,6 @@ export function changedPairs(root, base, excluded = () => false) {
     const old = parts[i++];
     rows.push({ st, old, cur: /^[RC]/.test(st) ? parts[i++] : old });
   }
-  // Each base file counts once: a copy takes its old path's count, and the old path's own row then starts from 0.
   const copied = new Set();
   for (const r of rows) if (r.st[0] === "C" && !excluded(r.cur) && !copied.has(r.old)) { copied.add(r.old); r.takes = true; }
   const out = [];
@@ -244,7 +233,6 @@ export function changedPairs(root, base, excluded = () => false) {
     const fresh = st[0] === "A" || (st[0] === "C" ? !takes : copied.has(old));
     const baseSide = fresh ? null : show(from, old);
     const headSide = st[0] === "D" ? null : show("HEAD", cur);
-    // A side that can't be read (binary, too big) skips the file, so it can't pay for comments added elsewhere.
     if ((!fresh && baseSide === null) || (st[0] !== "D" && headSide === null)) continue;
     out.push({ path: cur, old, base: baseSide, head: headSide });
   }

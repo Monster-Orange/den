@@ -1,12 +1,3 @@
-/**
- * One repo health rollup for the status chip and drawer, the graph and
- * `<cli> status` (0.3.0-dev.10). Before, the header and status read only the
- * entry service, so a repo whose web answered but whose mailpit was down
- * read healthy while the graph showed the down service.
- *
- * Only checked signals count: a repo of 26 services with one probe is
- * judged by that probe, and a repo with nothing checked is unknown.
- */
 import { describe, expect, it } from "@jest/globals";
 import {
   compareRepos,
@@ -148,7 +139,6 @@ describe("compareRepos", () => {
 });
 
 describe("the header, the chip, the graph and status agree (one service down)", () => {
-  // The repo's own URL (web, its entrypoint) answers; mailpit is down.
   const health = [
     { repo: "arbor", service: "web", ok: true, isEntrypoint: true },
     { repo: "arbor", service: "mailpit", ok: false },
@@ -166,13 +156,10 @@ describe("the header, the chip, the graph and status agree (one service down)", 
   }));
 
   it("all say degraded, naming mailpit", () => {
-    // The header row's model, from the /api/health rows it reads.
     const { flat } = buildRow(health, null);
     const arbor = flat.find((r: { repo: string }) => r.repo === "arbor");
     expect(arbor.state).toBe("degraded");
     expect(arbor.rollup.down).toEqual(["mailpit"]);
-    // It sorts ahead of the healthy repo, and the status chip (dev.20)
-    // counts it down, its drawer card naming mailpit.
     expect(flat.map((r: { repo: string }) => r.repo)).toEqual([
       "arbor",
       "calm",
@@ -181,7 +168,6 @@ describe("the header, the chip, the graph and status agree (one service down)", 
     expect(problemCards({ flat }).map((c: { id: string }) => c.id)).toEqual([
       "arbor/mailpit",
     ]);
-    // The graph's repo card.
     const m = {
       byRepo: new Map([
         [
@@ -197,7 +183,6 @@ describe("the header, the chip, the graph and status agree (one service down)", 
       ]),
     };
     expect(repoRollup(m, "arbor")).toEqual(arbor.rollup);
-    // `<cli> status`.
     const rows = rollupRepoHealth(status, (repo) =>
       repo === "arbor" ? "web" : undefined,
     );
@@ -249,8 +234,6 @@ describe("the header, the graph and status agree on a redirect", () => {
 });
 
 describe("a repo whose checks haven't all answered (0.3.0-dev.17)", () => {
-  // One cold load in twenty painted an app red for ~100ms: only its one
-  // down service (mailpit) had answered, so it read as the entry service.
   it("one answered-down service and the others unanswered → unknown", () => {
     const r = rollupRepo("mail", [
       sig("mailpit", false),

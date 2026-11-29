@@ -1,10 +1,3 @@
-/**
- * `doctor --json`'s onboarding checks (ON-2): Node 22.13+, git, Docker only
- * when a registered repo needs it, the web server and its URL, and Den's
- * MCP through it. Each is ok, warn or fail, with a fix the agent can run or
- * a question for the person. Every probe is injected: nothing here asks
- * this machine's Docker, Node, PATH or web server.
- */
 import { ownerCheck } from "../../../src/ui/cli/doctor-owner.js";
 import { describe, expect, it } from "@jest/globals";
 import {
@@ -326,10 +319,8 @@ describe("doctorJson", () => {
       web: () => base,
       exposed: async () => null,
     });
-    // Only this machine reaches it: a note (ok, with the question), not a warning.
     expect(local).toMatchObject({ status: "ok" });
     expect(local.ask).toContain("web.allowed_github_org");
-    // gh signed in but nothing recorded it yet: run web restart.
     const signedIn = await ownerCheck({
       owner: () => null,
       web: () => ({ ...base, allowedGithubOrg: "acme" }),

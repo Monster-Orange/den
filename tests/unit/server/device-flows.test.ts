@@ -1,13 +1,3 @@
-/**
- * SEC-2a: the device flows the server runs for its pages (device-flows.ts).
- * A fake GitHub client, a hand-driven scheduler and clock: every poll is a
- * step the test takes, nothing waits for real.
- *
- *  - at most 3 pending at once (the 4th is `busy`); a pending one expires
- *    at GitHub's expiry, a finished one is forgotten a minute later;
- *  - a token is used for GET /user and dropped: it is never in a view;
- *  - an approved sign-in is claimed once.
- */
 import { describe, expect, it } from "@jest/globals";
 import {
   DeviceFlows,
@@ -62,7 +52,6 @@ function rig(
       return () => (t.live = false);
     },
   });
-  /** Run the scheduled polls due now (one round), and let them settle. */
   const tick = async () => {
     const due = timers.splice(0).filter((t) => t.live);
     for (const t of due) t.fn();
@@ -229,7 +218,6 @@ describe("hardening (issue 362): one address's GitHub sign-ins", () => {
     expect(r.flows.pending()).toBe(1);
     expect(r.flows.get(a.id)).toBeNull();
     expect(r.flows.get(b.id)).toMatchObject({ state: "pending" });
-    // Other addresses still find room.
     for (const c of ["100.64.0.10", "100.64.0.11"]) {
       const f = await r.flows.start("signin", { client: c });
       expect("error" in f).toBe(false);

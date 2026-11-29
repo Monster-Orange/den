@@ -1,7 +1,4 @@
 /* eslint-env browser */
-// Live check for #335: a project's extra HTTP MCP servers are listed in Settings › Project and in doctor,
-// by name and url only. Adding one is a held write that waits on the person's Allow, so on a bed with none
-// the clauses that need a server are not run. Read only.
 import { doctorChecks } from "./lib/read-json.mjs";
 export const issue = 335;
 export const clauses = [
@@ -14,7 +11,6 @@ export const clauses = [
 export const matrix = { browsers: ["chromium", "webkit"], widths: [1280] };
 export const timeoutMs = 120000;
 
-// Read only (issue 845): reads doctor and Settings › Project's MCP server list.
 export const readOnly = true;
 
 export async function setup(ctx) {
@@ -57,7 +53,6 @@ export async function run(ctx, s) {
   return { ...s, seen };
 }
 
-// A value that looks like a bearer (not a secrets.refs name) must never show.
 const SECRETISH =
   /\b(bearer\s+\S{12,}|sk[-_][A-Za-z0-9]{12,}|[A-Za-z0-9+/_-]{40,})/i;
 

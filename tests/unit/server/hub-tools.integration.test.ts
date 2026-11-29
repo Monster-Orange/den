@@ -1,12 +1,3 @@
-/**
- * Issue 193, end to end on this machine: the real server with a hub block
- * (a token file, 0600), a fake Hub on 127.0.0.1 whose /mcp serves
- * tools/list, and agents on the scripted PTY. An agent's conversation
- * began on Hub's old list; Hub adds a parameter; Den resumes the same
- * conversation and, once the agent waits at its prompt, types one note
- * saying what changed. Never twice, not after another resume. A new
- * agent (a new conversation) gets no note. Invented names.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as http from "http";
@@ -94,7 +85,6 @@ beforeAll(async () => {
       });
       return;
     }
-    // whoami, deliveries, H5 sync: answered plainly.
     res.writeHead(404, { "content-type": "application/json" });
     res.end('{"error":"not_found"}');
   });
@@ -172,12 +162,10 @@ describe("issue 193: a resumed agent hears what changed in Hub's tools", () => {
     );
     expect(resumed.status).toBe(200);
     const pty = s.made.length - 1;
-    // Busy (output keeps coming): nothing typed.
     const spin = setInterval(() => s.made[pty].emit("."), 200);
     await new Promise((r) => setTimeout(r, 6000));
     clearInterval(spin);
     expect(notes(pty)).toBe(0);
-    // At its prompt (on its own line): the note, once.
     s.made[pty].emit("\r\n> ");
     await until(() => notes(pty) > 0, 30_000);
     expect(typed(pty)).toContain(NOTE);
@@ -185,7 +173,6 @@ describe("issue 193: a resumed agent hears what changed in Hub's tools", () => {
     await new Promise((r) => setTimeout(r, 7000));
     expect(notes(pty)).toBe(1);
 
-    // Resumed again, the same conversation: never again.
     await call("POST", "/api/workspaces/north/agents/planner/stop");
     s.made[pty].exit(143);
     await new Promise((r) => setTimeout(r, 500));

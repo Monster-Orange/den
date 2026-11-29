@@ -1,13 +1,3 @@
-/**
- * 0.4.46 services.restore_on_boot, on the real web server: Den starts with
- * a record (daemons.json) of a service that was up and whose process is
- * gone, as after the machine restarted. It runs that service's Up by
- * itself. A service a person stopped is not on the record, so it stays
- * down; with the setting off nothing runs.
- *
- * The demo distribution (helpers/agents-page-server.ts); each `up` only
- * touches a file. Invented names only.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -26,7 +16,6 @@ afterEach(async () => {
     fs.rmSync(d, { recursive: true, force: true });
 });
 
-/** A record of a service `up` started, in `ws`, from before the restart. */
 function was(tmp: string, address: string, ws: string, pgid: number) {
   return {
     address,
@@ -36,20 +25,11 @@ function was(tmp: string, address: string, ws: string, pgid: number) {
     logPath: path.join(tmp, `${address}.log`),
     startedAt: "2026-11-13T08:00:00.000Z",
     workspaces: [ws],
-    // The process group from before the restart: gone now.
     pgid,
     pgidStartedAt: "Thu Nov 13 08:00:00 2026",
   };
 }
 
-/**
- * A Den whose last run left notes (north) up, and with `both`, blog (south)
- * too; otherwise a person stopped blog, so it's off the record. Each
- * service keeps running once up, as a real one does (issue 1225 checks that
- * it stays up), unless `blogFails`. The queue's gap, which is also the
- * settle time: 1 s. No wait for a container runtime: this test's HOME has
- * no runtime context.
- */
 async function bootAfterRestart(
   o: { userYml?: string; both?: boolean; blogFails?: boolean } = {},
 ) {
@@ -85,7 +65,6 @@ async function bootAfterRestart(
   return marks;
 }
 
-/** The bell's item after the restore, once it's there. */
 async function restoreBell(ms: number): Promise<{ text: string } | null> {
   const f = path.join(s!.stateDir, "notifications.json");
   const until = Date.now() + ms;
@@ -101,7 +80,7 @@ async function restoreBell(ms: number): Promise<{ text: string } | null> {
       );
       if (it) return it;
     } catch {
-      /* not written yet */
+      /* empty */
     }
     if (Date.now() >= until) return null;
     await new Promise((r) => setTimeout(r, 200));

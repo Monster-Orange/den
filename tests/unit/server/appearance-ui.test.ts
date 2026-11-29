@@ -1,11 +1,3 @@
-/**
- * The header's appearance UI (public/appearance.js), on a small fake DOM:
- * the theme's mark (and that a live switch redraws it), the user menu's
- * model (R10, dev.20: Appearance, Theme with "Org default", Language,
- * Restart Den…, All settings), handed to the UI kit's ◐ ▾ (den-ui 0.7.0:
- * the kit draws the button and the menu and gives Den the pick), and the
- * same choices as ⌘K palette commands (R17).
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -19,7 +11,6 @@ import {
 } from "../../../src/ui/server/public/appearance.js";
 import { markHtml } from "../../../packages/den-ui/src/shell-html.js";
 
-// ── A fake DOM: just what appearance.js touches ──────────────────────────────
 
 type Listener = (e: FakeEvent) => unknown;
 interface FakeEvent {
@@ -74,7 +65,6 @@ class El {
   }
   setAttribute(k: string, v: string) {
     this.attrs[k] = String(v);
-    // The properties a few attributes reflect.
     if (k === "class") this.className = String(v);
     else if (k === "title" || k === "src" || k === "alt" || k === "id")
       this[k] = String(v);
@@ -89,11 +79,9 @@ class El {
   get childNodes(): El[] {
     return [...this.children];
   }
-  /** A <template>'s content: its parsed children. */
   get content(): { firstElementChild: El | null } {
     return { firstElementChild: this.children[0] ?? null };
   }
-  /** Markup as the kit's markHtml writes it: elements and attributes. */
   set innerHTML(html: string) {
     this.replaceChildren();
     const stack: El[] = [this];
@@ -189,14 +177,12 @@ const doc = {
   },
 };
 
-// ── A fake server ────────────────────────────────────────────────────────────
 
 const MARKS = {
   sun: { svg: "/theme/sun/mark.svg", svg_dark: "/theme/sun/mark-dark.svg" },
   ink: { text: "Ik", shape: "circle" },
 };
 const server = {
-  /** When set, /api/themes reports this as the stored choice (an invalid one). */
   stored: null as string | null,
   theme: null as string | null,
   mode: "dark",
@@ -233,8 +219,6 @@ const fakeFetch = async (url: string, init?: { body?: string }) => {
     const a = (JSON.parse(init?.body ?? "{}") as { appearance: never })
       .appearance as { theme?: string | null; mode?: string };
     server.posts.push(a);
-    // The server stores what you picked: null for Org default, else the id
-    // (the org's own theme too: a pin).
     if ("theme" in a) server.theme = a.theme || null;
     if (a.mode) server.mode = a.mode;
     return { ok: true, json: async () => ({ ok: true }), text: async () => "" };
@@ -247,7 +231,6 @@ const saved = { document: g.document, window: g.window, fetch: g.fetch };
 let header: El;
 let mark: El;
 
-/** The shell's side (shell.js): openMenu and the COMMANDS registry. */
 interface MenuItem {
   heading?: string;
   hr?: boolean;
@@ -266,7 +249,6 @@ interface Cmd {
   kind: string;
   run: () => unknown;
 }
-/** What the kit's hydrateAppearance was handed (den-ui 0.7.0). */
 interface KitMenu {
   mode: string;
   modes: { value: string; label: string }[];
@@ -288,7 +270,6 @@ const denShell = {
   registerCommand: (c: Cmd) => cmds.set(c.id, c),
   unregisterCommand: (id: string) => cmds.delete(id),
   commands: () => [...cmds.values()],
-  // The shell's language (R19, dev.39): a pick goes to setLanguage.
   lang: () => "en",
   languages: () => [
     { id: "en", name: "English" },
@@ -304,7 +285,6 @@ beforeAll(async () => {
   mark = header.appendChild(new El("span"));
   mark.id = "den-mark";
   header.appendChild(new El("nav"));
-  // ◐ ▾ as the kit draws it in the bar's account slot.
   const um = header.appendChild(new El("button"));
   um.id = "appearance-btn";
   g.document = doc;
@@ -381,7 +361,6 @@ describe("themeOptions", () => {
       { value: "den", label: "Den", selected: false },
       { value: "paper", label: "Paper (pinned)", selected: true },
     ]);
-    // Pinned only when it is both your choice and the org's default.
     expect(themeOptions(themes, "den", org).map((o) => o.label)).toEqual([
       "Org default (Paper)",
       "Den",
@@ -391,7 +370,6 @@ describe("themeOptions", () => {
   it("never offers a theme that fails validate, even your stored choice", () => {
     const opts = themeOptions(themes, "bad", { id: "paper", name: "Paper" });
     expect(opts.map((o) => o.value)).toEqual(["", "den", "paper"]);
-    // Nothing is selected: an invalid choice must not read as Org default.
     expect(opts.some((o) => o.selected)).toBe(false);
   });
 
@@ -418,11 +396,6 @@ describe("themeOptions", () => {
   });
 });
 
-/**
- * The kit's menu as rows, in the kit's order (appearanceMenuHtml): each
- * part under its heading, a rule between parts; a row's onSelect is the
- * pick the kit would send.
- */
 function asItems(m: KitMenu): MenuItem[] {
   const pick = (kind: string, value: string | null) => () =>
     appearancePick(kind, value);
@@ -478,12 +451,11 @@ const checked = (from: string) => {
 
 describe("the user menu (initAppearance, R10)", () => {
   it("draws the active theme's mark, not the favicon", () => {
-    expect(img()?.src).toBe("/theme/sun/mark-dark.svg"); // dark mode
+    expect(img()?.src).toBe("/theme/sun/mark-dark.svg");
     expect(img()?.alt).toBe("");
   });
 
   it("hands the kit's ◐ ▾ its menu once: Appearance, Theme, Language, Restart, All settings", async () => {
-    // The kit draws ◐ ▾ (den-ui 0.7.0); Den wires it once, and only it.
     const btn = header.children.at(-1)!;
     expect(hooked).toHaveLength(1);
     expect(hooked[0]!.btn).toBe(btn);
@@ -513,14 +485,11 @@ describe("the user menu (initAppearance, R10)", () => {
       "Ink",
       "Sun",
       "--",
-      // Language (R19, dev.39): each named in itself.
       "# Language",
       "English ✓",
       "日本語",
       "--",
-      // D64: Restart Den, always here.
       "Restart Den…",
-      // The Settings page (R21), at Appearance.
       "All settings → /settings#appearance",
     ]);
   });
@@ -537,7 +506,6 @@ describe("the user menu (initAppearance, R10)", () => {
     expect(img()).toBeUndefined();
     expect(mark.textContent).toBe("Ik");
     expect(mark.className).toContain("den-mark-circle");
-    // The stylesheet is swapped for the new theme's.
     expect(head.children.filter((c) => c.tagName === "LINK")).toHaveLength(2);
     expect(checked("Theme")).toEqual(["Ink"]);
   });
@@ -551,7 +519,6 @@ describe("the user menu (initAppearance, R10)", () => {
     expect(items().find((i) => i.note)?.note).toBe(
       "Your theme bad isn't valid (/author: no author), so Ink is in use",
     );
-    // Picking any theme replaces the stored choice, as usual.
     server.stored = null;
     await row("Ink").onSelect!();
     expect(server.posts.at(-1)).toEqual({ theme: "ink" });
@@ -564,12 +531,9 @@ describe("the user menu (initAppearance, R10)", () => {
     expect(server.posts.at(-1)).toEqual({ theme: null });
     expect(checked("Theme")).toEqual(["Org default (Sun)"]);
     expect(img()?.src).toBe("/theme/sun/mark.svg");
-    // Picking the org's own theme by name pins it: that theme is checked,
-    // not Org default, and it says so.
     await row("Sun").onSelect!();
     expect(server.posts.at(-1)).toEqual({ theme: "sun" });
     expect(checked("Theme")).toEqual(["Sun (pinned)"]);
-    // Back to following the org.
     await row("Org default (Sun)").onSelect!();
     expect(checked("Theme")).toEqual(["Org default (Sun)"]);
     expect(items().find((i) => i.label?.startsWith("Sun"))?.label).toBe("Sun");
@@ -596,7 +560,6 @@ describe("the user menu (initAppearance, R10)", () => {
     await cmds.get("theme-ink")!.run();
     expect(server.posts.at(-1)).toEqual({ theme: "ink" });
     expect(mark.textContent).toBe("Ik");
-    // Only appearance writes: nothing else was posted.
     expect(
       server.posts.every((p) =>
         Object.keys(p as object).every((k) => k === "mode" || k === "theme"),
@@ -611,8 +574,6 @@ describe("pages", () => {
     "%s has the shell's mark slot and no favicon image in the header",
     (f) => {
       const page = fs.readFileSync(path.join(PUBLIC, f), "utf-8");
-      // The mark slot is the shell's (shell.js, drawn by the UI kit's
-      // shell-html.js since issue 95), on every page.
       expect(page).toContain('<script src="/shell.js"></script>');
       expect(
         fs.readFileSync(

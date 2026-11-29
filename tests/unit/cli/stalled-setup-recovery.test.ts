@@ -1,12 +1,3 @@
-/**
- * recoverStalledSetup: the four routes out of a hidden setup that stalled on
- * an interactive prompt during `den up`.
- *
- *   accept + exit 0      → recovered (true), success marker written
- *   accept + exit != 0   → not recovered, NO marker, failure guidance
- *   decline (or timeout) → not recovered, setup never re-run
- *   non-interactive      → not recovered, never even asked
- */
 import { describe, expect, it, jest } from "@jest/globals";
 import { recoverStalledSetup } from "../../../src/ui/cli/stalled-setup-recovery.js";
 
@@ -38,7 +29,7 @@ describe("recoverStalledSetup", () => {
     expect(recovered).toBe(true);
     expect(deps.runSetupInteractive).toHaveBeenCalledWith(REPO_PATH);
     expect(deps.markSetupSucceeded).toHaveBeenCalledWith(REPO_PATH);
-    expect(lines.join("\n")).toContain(PROMPT); // the stalled prompt is shown
+    expect(lines.join("\n")).toContain(PROMPT);
   });
 
   it("accept + nonzero exit → NOT recovered and NO success marker", async () => {
@@ -57,7 +48,7 @@ describe("recoverStalledSetup", () => {
     expect(recovered).toBe(false);
     expect(deps.runSetupInteractive).not.toHaveBeenCalled();
     expect(deps.markSetupSucceeded).not.toHaveBeenCalled();
-    expect(lines.join("\n")).toContain("make setup"); // do-it-yourself guidance
+    expect(lines.join("\n")).toContain("make setup");
   });
 
   it("non-interactive → NOT recovered and never prompts (CI/pipe behavior)", async () => {

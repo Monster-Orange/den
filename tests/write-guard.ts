@@ -1,23 +1,3 @@
-/**
- * Issue 1356: no test writes a real install's config or state. tests/setup.ts
- * installs this on the real fs for every test file. It is an allow-list: a
- * write (it throws at the call, and the test file fails at its end too,
- * should the writer swallow the error) may reach only
- *
- *   - the temp folders (os.tmpdir(), /tmp, $TMPDIR, CI's $RUNNER_TEMP, and
- *     DEN_FAST_JEST_CACHE, the jest cache folder fast-checks names);
- *   - the checkout under test, except any config/local in it (coverage,
- *     fixtures);
- *   - /dev (/dev/null);
- *   - Playwright's browser folder, where its launch writes a lock;
- *   - a folder a suite names (allowWrites), for that test file only.
- *
- * Everything else is refused: any other config/local (another checkout's,
- * reached through a linked node_modules), ~/.den and every install's state
- * folder wherever it lives (another volume, another OS user's home,
- * /Users/Shared), the install registry, /Library. Child processes aren't
- * covered: their own sandbox and env (DEN_HOME, …) are.
- */
 import * as fs from "fs";
 import fsModule from "fs";
 import * as os from "os";
@@ -25,11 +5,8 @@ import * as path from "path";
 import { fileURLToPath } from "url";
 
 export interface WriteGuardRoots {
-  /** The checkout under test (its config/local stays refused). */
   checkout: string;
-  /** Folders every write may reach. */
   temp: string[];
-  /** Other folders a suite needs, named one by one. */
   allow?: string[];
 }
 
@@ -38,22 +15,11 @@ const REFUSALS = Symbol.for("den.writeGuard.refusals");
 const ROOTS = Symbol.for("den.writeGuard.roots");
 const PROTECTED = Symbol.for("den.writeGuard.protected");
 
-/**
- * The refusals so far through `fsObj`'s wrappers (setup.ts fails each test
- * file on its own). The list lives on the fs module object itself, beside
- * the wrappers: the core module, and so they, outlive a test file, while
- * each test file gets its own globalThis and its own load of this module.
- */
 export function guardedWrites(fsObj: typeof fs = fsModule): string[] {
   const m = fsObj as unknown as Record<symbol, string[] | undefined>;
   return (m[REFUSALS] ??= []);
 }
 
-/**
- * Installs the guard on the real fs and fails the test file, at its end,
- * on any refusal made during it (a writer that swallowed the error too).
- * tests/setup.ts calls it for every test file.
- */
 export function armWriteGuard(
   afterAll: (fn: () => void) => void,
   roots: WriteGuardRoots = writeGuardRoots(),
@@ -61,9 +27,6 @@ export function armWriteGuard(
 ): void {
   installWriteGuard(fsObj, roots);
   const before = guardedWrites(fsObj).length;
-  // A folder the last test file named (allowWrites) was its own: this one
-  // starts without it. Not at that file's end: its own afterAll may still
-  // clean the folder up after this check's.
   const live = rootsOf(fsObj);
   if (live?.allow) live.allow.length = 0;
   afterAll(() => {
@@ -81,12 +44,6 @@ export function armWriteGuard(
 const rootsOf = (fsObj: typeof fs): WriteGuardRoots | undefined =>
   (fsObj as unknown as Record<symbol, WriteGuardRoots | undefined>)[ROOTS];
 
-/**
- * A suite names a folder it must write outside the temp folders (Docker
- * Desktop and OrbStack share only the home folder with their VM; a probe's
- * screenshot folder). Until the next test file starts; never /, the home itself or
- * a folder above it.
- */
 export function allowWrites(
   dir: string,
   fsObj: typeof fs = fsModule,
@@ -108,11 +65,6 @@ export function allowWrites(
   (roots.allow ??= []).push(real);
 }
 
-/**
- * The state folders of a real install, as the run found them before any
- * test changed the env (read once per worker, kept on the fs module):
- * ~/.den, DEN_HOME, DEN_STATE_DIR, and the install registry's folder.
- */
 function realStateDirs(): string[] {
   const m = fsModule as unknown as Record<symbol, string[] | undefined>;
   if (m[PROTECTED]) return m[PROTECTED];
@@ -135,7 +87,6 @@ function realStateDirs(): string[] {
   ].filter(Boolean));
 }
 
-/** A path's real form, for one that may not exist yet (its nearest folder). */
 function realish(p: string): string {
   let dir = path.resolve(p);
   const rest: string[] = [];
@@ -161,12 +112,6 @@ function hasConfigLocal(p: string): boolean {
   return false;
 }
 
-/**
- * The ops that act on a link itself, never on what it points to: removing,
- * moving or making a link, and lchown/lutimes. Their path is judged as the
- * link's own (its folder resolved, its last name kept); every other op
- * follows the link to where the write lands.
- */
 const LINK_OPS = new Set([
   "rmSync",
   "rmdirSync",
@@ -186,16 +131,11 @@ const LINK_OPS = new Set([
   "lutimes",
 ]);
 
-/** A link's own real path: its folder's real form, its last name kept. */
 function realLink(p: string): string {
   const abs = path.resolve(p);
   return path.join(realish(path.dirname(abs)), path.basename(abs));
 }
 
-/**
- * Whether a write to `p` is refused. `op` is the fs function's name: one
- * of LINK_OPS judges the link's own path, any other (or none) follows it.
- */
 export function refusedWrite(
   p: string,
   roots: WriteGuardRoots,
@@ -206,13 +146,11 @@ export function refusedWrite(
   if (own && hasConfigLocal(path.relative(roots.checkout, real))) return true;
   if (roots.temp.some((t) => inside(real, t))) return false;
   if (inside(real, "/dev")) return false;
-  // Before any named root: no root a suite names covers a config/local.
   if (hasConfigLocal(real)) return true;
   if ((roots.allow ?? []).some((a) => inside(real, realish(a)))) return false;
   return !inside(real, roots.checkout);
 }
 
-/** This run's roots: the checkout and the temp folders. */
 export function writeGuardRoots(
   env: NodeJS.ProcessEnv = process.env,
 ): WriteGuardRoots {
@@ -228,24 +166,15 @@ export function writeGuardRoots(
     os.tmpdir(),
     "/tmp",
     env.TMPDIR ?? "",
-    // Named roots only: CI's own temp folder (a GitHub runner's
-    // $RUNNER_TEMP is not os.tmpdir()), and the jest cache folder
-    // scripts/fast-checks.mjs passes as --cacheDirectory. Jest's own cache
-    // and report writes share the guarded fs.
     env.RUNNER_TEMP ?? "",
     env.DEN_FAST_JEST_CACHE ?? "",
-    // Playwright's own browser folder: its launch writes a lock there.
     playwrightBrowsers(env),
   ]
     .map((p) => p.trim())
     .filter(Boolean)
     .map(r)
-    // A root set too wide (/, the home, a folder above it) would turn the
-    // guard off: dropped.
     .filter((t) => t !== path.parse(t).root && !inside(home, t));
   return {
-    // tests/ sits in the checkout (never in node_modules, which may be a
-    // link into another checkout).
     checkout: r(
       typeof __dirname === "string"
         ? path.resolve(__dirname, "..")
@@ -255,7 +184,6 @@ export function writeGuardRoots(
   };
 }
 
-/** An entry inside `checkout` when its node_modules links elsewhere (a worker's own entry is there); else null. */
 export function linkedModulesEntry(checkout: string): string | null {
   let nm: string;
   try {
@@ -268,7 +196,6 @@ export function linkedModulesEntry(checkout: string): string | null {
     : path.join(checkout, "tests", "setup.ts");
 }
 
-/** Where Playwright keeps its browsers (its registry's own rule). */
 function playwrightBrowsers(env: NodeJS.ProcessEnv): string {
   const set = env.PLAYWRIGHT_BROWSERS_PATH?.trim();
   if (set && set !== "0") return set;
@@ -297,7 +224,6 @@ function message(p: string, op: string): string {
 
 type Fn = (...a: unknown[]) => unknown;
 
-/** Which arguments of each writer are paths it writes. */
 const SYNC: Record<string, number[]> = {
   writeFileSync: [0],
   appendFileSync: [0],
@@ -357,10 +283,6 @@ function pathOf(a: unknown): string | null {
   return null;
 }
 
-/**
- * Wraps `fsObj`'s writers so a refused path throws (or rejects, or calls
- * back with the error). Once per object.
- */
 export function installWriteGuard(
   fsObj: typeof fs,
   roots: WriteGuardRoots,
@@ -369,7 +291,6 @@ export function installWriteGuard(
   const mod = fsObj as unknown as Record<string | symbol, unknown>;
   if (mod[GUARDED]) return;
   mod[GUARDED] = true;
-  // The live roots: allowWrites adds to them for one test file.
   mod[ROOTS] = roots;
   const check = (op: string, args: unknown[], idx: number[]) => {
     for (const i of idx) {
@@ -403,7 +324,6 @@ export function installWriteGuard(
       }
       return orig.apply(this, args);
     };
-    // fs.promisify's custom forms (fs.exists has one) stay with the original.
     for (const k of Object.getOwnPropertySymbols(orig))
       (guarded as unknown as Record<symbol, unknown>)[k] = (
         orig as unknown as Record<symbol, unknown>
@@ -413,7 +333,6 @@ export function installWriteGuard(
   const f = fsObj as unknown as Record<string, unknown>;
   for (const [n, idx] of Object.entries(SYNC)) wrap(f, n, idx, "sync");
   for (const [n, idx] of Object.entries(CALLBACK)) wrap(f, n, idx, "callback");
-  // open / openSync: only when the flags write.
   for (const [n, kind] of [
     ["openSync", "sync"],
     ["open", "callback"],
@@ -447,6 +366,4 @@ export function installWriteGuard(
   }
 }
 
-// Read the real install's state folders now, at load: setup.ts imports this
-// before its body points DEN_HOME and DEN_INSTALLS_DIR at test folders.
 realStateDirs();

@@ -1,20 +1,3 @@
-/**
- * FB (issue 81), done when: "a test opens every page and every pop-up and
- * finds a visible Report button in each". The browser sweep
- * (report-everywhere.browser.test.ts) opens a sample; this one is static
- * and exhaustive: every pop-up the code can build, in Den's pages
- * (src/ui) and the UI kit (packages/den-ui/src), is found by what builds
- * it, and each must get Report one of two ways:
- *
- * - The injector (report-inject.js, started by shell.js on every page):
- *   the construct makes a layer it watches (a dialog, role="dialog" or
- *   "alertdialog", a .den-drawer), and not one it skips.
- * - Its own: listed in OWN below, with the mark in its file that draws
- *   the button (or why it needs none).
- *
- * A new pop-up the injector can't see, or one it skips, fails here until
- * it draws its own Report and is listed.
- */
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -23,25 +6,17 @@ const ROOT = process.cwd();
 const PUBLIC = path.join(ROOT, "src", "ui", "server", "public");
 const INJECT = path.join(PUBLIC, "report-inject.js");
 
-/** What builds a pop-up (or shows one), in code. */
 const CONSTRUCT =
   /<dialog\b|createElement\(\s*["']dialog["']\s*\)|role=\\?["'](?:alert)?dialog\\?["']|setAttribute\(\s*["']role["']\s*,\s*["'](?:alert)?dialog["']|\bden-drawer(?![\w-])|showPopover\(|\bpopover=|\.popover\s*=/;
 
-/** Of those, the ones that make a layer the injector watches (its LAYERS). */
 const LAYER =
   /<dialog\b|createElement\(\s*["']dialog["']\s*\)|role=\\?["'](?:alert)?dialog\\?["']|setAttribute\(\s*["']role["']\s*,\s*["'](?:alert)?dialog["']|\bden-drawer(?![\w-])/;
 
-/** Files that name pop-ups without building one. */
 const NOT_POPUPS: Record<string, string> = {
   "src/ui/server/public/report-inject.js": "the injector's own selectors",
   "src/ui/server/public/popover.js": "how pop-ups close: a selector list",
 };
 
-/**
- * Pop-ups that get Report their own way: `file`, an `anchor` in the lines
- * around the construct, and the `mark` in the file that draws the button
- * (null: needs none, and `why` says so).
- */
 const OWN: {
   file: string;
   anchor: string;
@@ -99,7 +74,6 @@ function walk(dir: string): string[] {
   });
 }
 
-/** The injector's skipped classes (report-inject.js SKIP). */
 function skipped(): string[] {
   const src = fs.readFileSync(INJECT, "utf-8");
   const block = /export const SKIP = \[([\s\S]*?)\]/.exec(src)?.[1] ?? "";
@@ -113,7 +87,6 @@ interface Site {
   near: string;
 }
 
-/** Every construct in code: not a comment, not a CSS rule in a string. */
 function sites(): Site[] {
   const files = [
     ...walk(path.join(ROOT, "src", "ui")),
@@ -128,7 +101,6 @@ function sites(): Site[] {
       if (!CONSTRUCT.test(text)) return;
       const t = text.trim();
       if (/^(\*|\/\/|\/\*)/.test(t)) return;
-      // A stylesheet in a string: ".den-drawer { … }".
       if (/^["'`][^"'`]*\{/.test(t)) return;
       out.push({
         file,
@@ -147,7 +119,6 @@ describe("every pop-up the code can build gets Report (issue 81)", () => {
 
   it("finds the pop-ups (the scan sees the code)", () => {
     expect(skip.length).toBeGreaterThan(0);
-    // Some of each: the pages', the kit's.
     expect(all.some((s) => s.file.startsWith("src/ui/"))).toBe(true);
     expect(all.some((s) => s.file.startsWith("packages/den-ui/"))).toBe(true);
   });
@@ -183,7 +154,6 @@ describe("every pop-up the code can build gets Report (issue 81)", () => {
 
   it("each skipped class is one that draws its own (OWN)", () => {
     const anchors = OWN.map((o) => o.anchor);
-    // The rail is drawn by the kit (.den-rail inside .den-rail-box).
     const loose = skip.filter(
       (c) =>
         !anchors.includes(c) &&

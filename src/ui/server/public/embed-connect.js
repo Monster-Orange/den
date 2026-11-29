@@ -1,11 +1,3 @@
-/**
- * Issue 103: the embedded pane's pop-up, for a browser on another
- * computer. The pane's frame carries no cookie; this page is a Den page
- * of its own (signed in, as any other), so the person can let the listed
- * web app use the agent. Allow mints the key (POST /api/embed/keys) and
- * hands it to the frame that opened this window, with postMessage to
- * Den's own origin only: no other page can read it. Then it closes.
- */
 const sh = () => window.denShell;
 const t = (key, vars) => sh()?.t?.(key, vars) ?? key;
 
@@ -29,8 +21,6 @@ function start() {
     $("emc-allow").disabled = true;
   }
   $("emc-cancel").addEventListener("click", () => window.close());
-  // BUSY-1: Allow goes through the working pop-up (this page mounts the
-  // shell). A quick refusal comes back here and is said on the page.
   $("emc-allow").addEventListener("click", async () => {
     const button = $("emc-allow");
     try {
@@ -45,7 +35,6 @@ function start() {
           ),
         { button, quietFail: true, inlineError: true, toastFast: false },
       );
-      // Closed after a failure: nothing was minted; Allow is back.
       if (!j) return;
       window.opener?.postMessage({ type: "den:key", ...j }, location.origin);
       say(t("emc.done"));

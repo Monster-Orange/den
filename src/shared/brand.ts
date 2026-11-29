@@ -1,16 +1,3 @@
-/**
- * Product identity shown to people: the banner, web page titles and the help
- * header. Read from the org config's `brand:` block, defaulting to the
- * profile's name (den.yml). Runtime names (env vars, files, directories) come
- * from the profile, never from the brand.
- *
- *   brand:
- *     name: Acme Dev                 # shown in titles and the banner
- *     tagline: Acme local dev and E2E harness
- *     banner: [ "...", "..." ]       # optional ASCII art lines
- *     theme: acme                    # the web UI's default theme (an id in
- *                                    # plugins/<id>/, or den)
- */
 import * as fs from "fs";
 import * as path from "path";
 import * as yaml from "yaml";
@@ -21,7 +8,6 @@ export interface BrandConfig {
   name: string;
   tagline: string;
   banner?: string[];
-  /** The web UI's default theme id; the user's appearance.theme wins. */
   theme?: string;
 }
 
@@ -41,7 +27,7 @@ export function readBrand(root: string = getDistRoot()): BrandConfig {
     ) as { brand?: Partial<BrandConfig> } | null;
     raw = parsed?.brand ?? {};
   } catch {
-    /* no config — defaults */
+    /* empty */
   }
   cached = {
     name: raw.name?.trim() || fallback.name,
@@ -54,7 +40,6 @@ export function readBrand(root: string = getDistRoot()): BrandConfig {
   return cached;
 }
 
-/** The brand name as a slug: "Acme Dev" → "acme-dev". Names the web route. */
 export function brandSlug(brand: BrandConfig = readBrand()): string {
   const s = brand.name
     .trim()
@@ -68,7 +53,6 @@ export function resetBrandCache(): void {
   cached = null;
 }
 
-/** Put the brand name in an HTML page's <title> (pages carry the product title). */
 export function brandHtmlTitle(html: string, brand: BrandConfig): string {
   const title = product().title;
   if (brand.name === title) return html;

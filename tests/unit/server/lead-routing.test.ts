@@ -1,11 +1,3 @@
-/**
- * Issue 101, lead routing: an agent's question goes to its project's lead
- * (a running agent whose persona's role is "lead" or "orchestrator"), not
- * to the person's Needs you; the lead sends the person only what needs
- * them. No lead, the lead asking, or a lead Den can't reach: Needs you,
- * as before. A temp store; fakes for the lead and the clock. Invented
- * names only.
- */
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -118,12 +110,10 @@ describe("issue 101: an agent's question goes to its lead", () => {
       text: "Ship it today?",
       hooked: true,
     });
-    // Issue 1058: with the "asked the lead" row's id, for a withdraw.
     expect(r).toEqual({ lead: "boss", askId: expect.any(String) });
     expect(tells).toEqual([
       { lead: "boss", text: leadAskText("DEV", "dev", "Ship it today?") },
     ]);
-    // Still waiting (every list shows it), on its lead.
     expect(a.waitingNow().get("dev")).toBe("asked");
     const v = view();
     expect(v.unread).toBe(0);

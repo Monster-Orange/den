@@ -1,9 +1,3 @@
-/**
- * The web UI's LaunchAgent must not run as a Background process: macOS
- * gives those efficiency cores and throttled I/O, so a UI people wait on
- * stalls for seconds whenever the machine is busy. `service/install.sh
- * print` writes the plist without touching launchd.
- */
 import { describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
 import * as fs from "fs";
@@ -38,7 +32,6 @@ describe("web UI LaunchAgent plist", () => {
       path.join(root, "service", "install.sh"),
       "utf-8",
     );
-    // status prints each job's (job_status).
     const status = src.slice(src.indexOf("job_status() {"));
     expect(status).toMatch(/spawn type/);
   });
@@ -46,7 +39,6 @@ describe("web UI LaunchAgent plist", () => {
 
 describe("the node the LaunchAgent runs", () => {
   const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), "den-svc-node-"));
-  /** A fake node that reports `major` for -p, at `dir/node`. */
   function fakeNode(dir: string, major: string): string {
     fs.mkdirSync(dir, { recursive: true });
     const p = path.join(dir, "node");
@@ -102,7 +94,6 @@ describe("the node the LaunchAgent runs", () => {
     });
     expect(r.status).toBe(0);
     expect(programNode(r.stdout)).toBe(nvm);
-    // print writes the plist only; install is where the warning goes.
     expect(r.stderr).toBe("");
     const src = fs.readFileSync(
       path.join(root, "service", "install.sh"),
@@ -111,8 +102,6 @@ describe("the node the LaunchAgent runs", () => {
     expect(src).toMatch(
       /if \[ "\$\{1:-\}" = install \]; then\n\s+echo "⚠ the web job will run/,
     );
-    // Once per install, not once per job: only the web job's plist passes
-    // the mode (the host job runs Den's own copy of node).
     expect(src).toContain(
       'NODE="$(pick_node "$([ "$2" = web ] && echo "$MODE")")"',
     );

@@ -1,12 +1,3 @@
-/**
- * Issue 52, Coach slice T-d (TUNE-5, the judged parts): a person's repeated
- * asks, asks an agent should have decided itself, and messages that pass a
- * person's request on as the agent's own. Counted rules pick the items;
- * the cheap model judges them, within a token budget, and every judgement
- * keeps its evidence and the model's reason. Off unless
- * agents.coach.judge.enabled: judging sends the samples to the model's
- * provider. The report states what judging cost.
- */
 import * as fs from "fs";
 import { describe, expect, it } from "@jest/globals";
 import {
@@ -213,8 +204,6 @@ describe("judgeReport: the model judges within the budget", () => {
 
 describe("judging sends no secrets", () => {
   it("takes a Den token (den_at_) out of a sample before it reaches the provider", async () => {
-    // Reviewer B, PR 1220: T-d lands before the tab, so the redactor's
-    // Den token kinds must be on this slice too.
     const token = `den_at_${"A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6"}`;
     const r = report(
       row("a1", {
@@ -544,7 +533,6 @@ describe("T-d second review: judging is the person's to switch on", () => {
         agents: { coach: { judge: { enabled: true } } },
       } as UserConfig).coach?.judge.enabled,
     ).toBe(true);
-    // user.yml's switch with no Coach block in the distribution.
     expect(
       readAgentsConfig(
         { environments: [] } as unknown as DenConfig,
@@ -607,6 +595,6 @@ describe("T-d second review: judging is the person's to switch on", () => {
     const why = r.findings![0].samples![0].problems[0];
     for (const c of ["\u001b", "\u0007", "\u202e"])
       expect(why).not.toContain(c);
-    expect(why).toContain("<b>x</b>"); // kept as text; the page sets textContent
+    expect(why).toContain("<b>x</b>");
   });
 });

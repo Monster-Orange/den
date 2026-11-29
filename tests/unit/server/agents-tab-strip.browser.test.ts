@@ -1,15 +1,3 @@
-/**
- * The agents page's tab strip (Tabs layout) shows every open agent's tab
- * whole when they can fit: the tabs give up width (their names shorten)
- * before the strip scrolls sideways, and never below 7rem.
- *
- * Three running agents, two with long names, open in Tabs, at 1280 and 390
- * wide, in Chromium and WebKit: every tab lies wholly inside the strip, and
- * the strip doesn't scroll. Four (the most open at once) at 390: each keeps
- * 7rem, so the strip scrolls.
- *
- * Invented names only. DEN_SKIP_BROWSER_TESTS=1 skips it.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import type { Browser, Page } from "playwright";
 import {
@@ -96,7 +84,6 @@ async function open(
     s!.base,
     `/agents?open=${sids.slice(0, n).join(",")}&layout=tabs`,
   );
-  // What's new, over the page on a first visit: seen.
   await p
     .getByRole("button", { name: "Got it" })
     .click({ timeout: 3000 })

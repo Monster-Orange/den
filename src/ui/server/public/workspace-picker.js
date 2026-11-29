@@ -1,21 +1,4 @@
-/**
- * The Workspace ▾ menu's model.
- *
- * Pure and DOM-free (like perf-report.js) so the shape of the header's
- * Workspace menu is unit-testable under Jest's node environment; header.js
- * owns everything that touches the DOM.
- *
- * Input is always the `/api/workspaces` payload:
- *   { workspaces: { [name]: config }, active: string[] | string, focus?: string }
- * `active` is an array since multi-active workspaces; older payloads sent a
- * single string, which both helpers still accept.
- */
 
-/**
- * The menu's en strings, for where there is no shell (a unit test). In a
- * page, header.js passes the shell's t (R19), which has the same en text
- * (i18n.test.ts holds them equal).
- */
 export const EN_FALLBACK = {
   "ws.all": "All active",
   "ws.allN": "All active ({n})",
@@ -34,68 +17,38 @@ function enT(key, vars) {
   );
 }
 
-/** Active workspace names, normalised to an array. */
 function activeNames(data) {
   const active = data?.active;
   if (Array.isArray(active)) return active.filter(Boolean);
   return active ? [active] : [];
 }
 
-/** Focused workspace name: explicit focus → first active → null. */
 function focusName(data) {
   const active = activeNames(data);
   if (data?.focus) return data.focus;
   return active[0] ?? null;
 }
 
-/**
- * The top bar's Workspace ▾ menu (R4, 0.3.0-dev.18), from the `/api/scope`
- * and `/api/workspaces` payloads. It is the view scope: what every page,
- * the health row and `status` show. Choosing a workspace also makes it the
- * focus (the CLI default, Ward's decision in 0.4.11); "All active" leaves
- * the focus where it is. The focused workspace is marked, and `focus`
- * names it, so the caller can skip a choice that is already the focus.
- *
- * "All active" is offered with two or more active workspaces; with one,
- * it and that workspace are the same view.
- */
-/** D70: a workspace's name as the person typed it, else its slug. */
 export function wsLabel(data, slug) {
   const n = data?.workspaces?.[slug]?.name;
   return typeof n === "string" && n.trim() ? n.trim() : slug;
 }
 
-/**
- * 0.4.45 (LOGICAL-ERD): the name a project shows. Hub's when it is linked
- * to a Hub project, else its own (wsLabel). The server's twin is
- * projectDisplayName in src/shared/workspace-name.ts.
- */
 export function projectLabel(data, slug) {
   const h = hubNameOf(data, slug);
   return h || wsLabel(data, slug);
 }
 
-/** Where that name comes from: "hub" or "local". */
 export function projectNameSource(data, slug) {
   return hubNameOf(data, slug) ? "hub" : "local";
 }
 
-/**
- * The linked Hub project's name, or "". Issue 646: a link to another Hub
- * (the server's hubElsewhere) counts as not linked.
- */
 function hubNameOf(data, slug) {
   if (data?.hubElsewhere?.[slug]) return "";
   const h = data?.workspaces?.[slug]?.hub_project?.name;
   return typeof h === "string" && h.trim() ? h.trim() : "";
 }
 
-/**
- * Issue 646 (mock v2, part 2): the project header's Hub chip. `hub`: the
- * shell's Hub status (team, url), or null before it answers. Linked:
- * {kind: "linked", company, project, host, href}; a link to another Hub:
- * {kind: "elsewhere", href}; not linked: null.
- */
 export function hubChipModel(data, slug, hub) {
   const href = `/settings?project=${encodeURIComponent(slug)}#workspace`;
   if (data?.hubElsewhere?.[slug]) return { kind: "elsewhere", href };
@@ -110,12 +63,6 @@ export function hubChipModel(data, slug, hub) {
   };
 }
 
-/**
- * Projects in this person's order (0.4.45): A to Z by the name shown,
- * ignoring case and accents, in the page's language; with a saved order,
- * that order, and a project not in it slots in A to Z: before the first
- * saved project whose name sorts after its own.
- */
 export function orderProjects(slugs, data, saved = [], locale) {
   let coll;
   try {
@@ -138,11 +85,6 @@ export function orderProjects(slugs, data, saved = [], locale) {
   return out;
 }
 
-/**
- * Manage projects' Move up / Move down (`by` -1 or 1) and drop
- * (`{ before: slug | null }`, null for last). A new list; the ends and an
- * unknown slug leave it as it was.
- */
 export function moveProject(list, slug, by) {
   const out = [...list];
   const i = out.indexOf(slug);
@@ -203,17 +145,9 @@ export function buildScopeMenuModel(scope, data, t = enT, locale) {
           ? projectLabel(data, one)
           : t("ws.all"),
     items,
-    // Every workspace, active or not: ⌘K's Go to workspace (0.4.17).
     names: Object.keys(data?.workspaces ?? {}),
-    // Issue 402: the project in view, whose pins the rail and every ☆/★
-    // show; null under All active. pinImplicit: the person didn't pick it
-    // (the only active project): no project is selected, so the pins of
-    // no project show too, and a new pin is of no project.
     pinProject: one ?? null,
-    // Issue 168: the project in view's colour (its chip's dot); null under
-    // All active.
     colour: one ? projectColour(data, one) : null,
-    // Issue 168: every project's colour, for what the shell draws (the bell).
     colours: projectColours(data),
     pinImplicit: !!one && !multi && scope?.scope !== one,
     focus: focus ?? null,
@@ -226,21 +160,12 @@ export function buildScopeMenuModel(scope, data, t = enT, locale) {
   };
 }
 
-/**
- * " · a, b" after a service that several workspaces in view define (it is
- * listed once); "" when one does.
- */
 export function ownersLabel(owners) {
   return Array.isArray(owners) && owners.length > 1
     ? ` · ${owners.join(", ")}`
     : "";
 }
 
-/**
- * Issue 168: the eight project colours (shell-prefs.ts lists the same).
- * No orange and no red: orange is the brand and the selection, red means
- * a problem. Each is a theme token, --pc-<name>, light and dark.
- */
 export const PROJECT_COLOURS = [
   "blue",
   "teal",
@@ -252,16 +177,10 @@ export const PROJECT_COLOURS = [
   "slate",
 ];
 
-/** The server agent's scope: no project, so no colour (neutral grey). */
 const NO_COLOUR = new Set(["den-server"]);
 
-/**
- * Issue 168: the localStorage key a colour save stamps (a time), so the
- * person's other tabs hear of it (a storage event) and repaint.
- */
 export const PROJECT_COLOURS_KEY = "den-project-colours-at";
 
-/** A stable start in the eight for `slug`: the same on every screen. */
 function colourSeed(slug) {
   let h = 2166136261;
   for (const c of String(slug)) {
@@ -271,14 +190,6 @@ function colourSeed(slug) {
   return h % PROJECT_COLOURS.length;
 }
 
-/**
- * Issue 168: every project's colour, slug to colour name. A project the
- * person gave a colour (data.projectColours, theirs only) has it. Each
- * other one has its slug's own pick (Automatic): the slug alone decides
- * it, so a project has the same colour on every screen and every device,
- * whatever other projects there are or what colours they wear. Two
- * projects may share one; the person can choose another.
- */
 export function projectColours(data) {
   const saved =
     data?.projectColours && typeof data.projectColours === "object"
@@ -294,11 +205,6 @@ export function projectColours(data) {
   return out;
 }
 
-/**
- * Issue 168: one project's colour name, or null for none (the server
- * agent, no project). A project the payload doesn't list takes its slug's
- * own pick.
- */
 export function projectColour(data, slug) {
   if (!slug || NO_COLOUR.has(slug)) return null;
   return (

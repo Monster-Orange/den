@@ -36,12 +36,6 @@ export interface EdgePeerCache {
   stop(): void;
 }
 
-/**
- * Docker hands a freed address to the next container at once, so the edge
- * container's die, stop, kill, destroy or disconnect drops its addresses.
- * Events only take trust away; addresses come only from a full read. While
- * the watch is down, an address is kept for at most twice 5 s.
- */
 export function edgePeerCache(deps: EdgePeerCacheDeps): EdgePeerCache {
   const now = deps.now ?? Date.now;
   const minGap = deps.minGapMs ?? 5_000;

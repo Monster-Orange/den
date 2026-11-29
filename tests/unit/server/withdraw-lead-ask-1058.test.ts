@@ -1,16 +1,3 @@
-/**
- * Issue 1058: withdraw a question that went to the project's lead.
- *
- *  - ask_human's answer gives an id for a question routed to the lead (its
- *    "asked the lead" row in the bell).
- *  - The asking agent (or the person) withdraws it with a reason: its
- *    waiting mark goes, that row says "settled: <reason>", and the lead is
- *    told the question is settled.
- *  - Another agent's withdraw is refused and recorded, as in issue 1008.
- *
- * The handlers in an in-process server, the principal set as request-guard
- * sets it. Invented names only; temp dirs only.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as http from "http";
@@ -167,7 +154,6 @@ describe("issue 1058: withdraw a question routed to the lead", () => {
           e.detail.includes(id!),
       ),
     ).toBe(true);
-    // Even the lead can't: it is the asker's or the person's.
     expect(
       (
         await post(

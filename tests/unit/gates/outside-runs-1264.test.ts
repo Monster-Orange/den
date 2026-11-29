@@ -1,11 +1,3 @@
-/**
- * Issue 1264, slice 2: a heavy run Den's hook leaves alone (a compound
- * command, or routing turned off) is recorded in the gate's slot log as
- * "ran outside the gate", with the program and the agent, never its
- * arguments. The gate counts those runs per agent today, and the two
- * routing settings (route_agents, route_commands) are gate settings like
- * the others.
- */
 import { afterAll, describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
 import * as fs from "fs";
@@ -23,7 +15,6 @@ const root = fs.realpathSync(
 afterAll(() => fs.rmSync(root, { recursive: true, force: true }));
 
 let n = 0;
-/** A gate folder of its own, with these settings. */
 function gateDir(settings?: Record<string, unknown>): string {
   const d = path.join(root, `g${n++}`);
   fs.mkdirSync(d);
@@ -107,7 +98,6 @@ describe("issue 1264: a heavy run the hook leaves alone is in the slot log", () 
     const d = gateDir({ route_commands: "tsc, npm test" });
     expect(hook(d, "npx tsc -p .").stdout).toContain("gate run --kind cpu");
     expect(hook(d, "npx jest a.test.ts").stdout).toBe("");
-    // jest isn't on this list: not heavy here, so not recorded either.
     expect(rows(d)).toEqual([]);
   });
 
@@ -141,11 +131,11 @@ describe("issue 1264: the gate counts outside runs per agent today", () => {
     fs.writeFileSync(
       path.join(d, "events.jsonl"),
       [
-        line(dayAt(23, -1), "den-lane-a"), // yesterday: not counted
+        line(dayAt(23, -1), "den-lane-a"),
         line(dayAt(1), "den-lane-a"),
         line(dayAt(9), "den-lane-b"),
         line(dayAt(14), "den-lane-a"),
-        line(dayAt(10), "den-lane-b", "granted"), // a gated run
+        line(dayAt(10), "den-lane-b", "granted"),
       ].join("\n") + "\n",
     );
     return new GateStore({ dir: d, now: () => now });
@@ -270,7 +260,6 @@ describe("issue 1264: the CLI and the Settings page show and change routing", ()
         expect(src).toContain(`"set.server.${k}.d":`);
       }
       expect(src).toMatch(/"set\.ui\.outsideRuns":\s*"[^"]*\{n\}/);
-      // A singular form where the language has one (not ja).
       if (f !== "i18n/ja.js")
         expect(src).toMatch(/"set\.ui\.outsideRuns\.one":\s*"[^"]*\{n\}/);
       expect(src).toContain('"set.ui.outsideNone":');

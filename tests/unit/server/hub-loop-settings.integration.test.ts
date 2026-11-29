@@ -1,12 +1,3 @@
-/**
- * Issue 158: the Hub delivery loop's Settings rows reach the config: the
- * install's (Settings › Hub: user.yml hub.delivery_loop) and a project's
- * (Project setup: workspaces.yml <project>.hub_delivery_loop and its
- * addition; both read by hub-loop.ts). A person's only: an agent's claim
- * is refused.
- *
- * The demo distribution in a temp folder. Invented names only.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -107,11 +98,9 @@ describe("issue 158: the Hub delivery loop's settings", () => {
       AGENT_CLAIM,
     );
     expect(claim.status).toBe(403);
-    // It doesn't send the agent to a tool that can't set it.
     expect(String(claim.json.error)).not.toMatch(/approval_policy/);
     expect(String(claim.json.error)).toMatch(/only a person/);
     expect(south().hub_delivery_loop).toBe(false);
-    // "As everywhere" and an empty addition clear the project's own.
     await post("/api/workspaces/settings", {
       workspace: "south",
       hub_delivery_loop: null,

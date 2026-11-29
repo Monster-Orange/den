@@ -1,11 +1,3 @@
-/**
- * Issue 646: Connect's review asks Hub for every new project as ONE plan
- * (the contract Den builds against: POST /api/projects/plan with several
- * {op: "create"} changes; one owner Apply in Hub makes them all). Slugs
- * never clash with Hub's or each other. Den links each once applied: with
- * several projects in one plan, by its own slug only. And the review says
- * which project a Hub change unlinked (previousLinkOf). Fakes only.
- */
 import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -121,7 +113,6 @@ describe("issue 646: settling one plan that made several projects", () => {
         ],
       }),
     };
-    // East's own project has no id yet: it waits, never takes Far's.
     expect((await settleHubCreate(d, "east")).state).toBe("pending");
     expect(links.get("east")).toBeUndefined();
   });
