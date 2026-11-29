@@ -327,18 +327,18 @@ export function uiModuleFile(
     : null;
 }
 
-const DOMAIN_UI =
-  /^\/([a-z][a-z0-9-]*)\/ui\/([a-z0-9][a-z0-9._-]*\.(?:js|css|html))$/;
+const DOMAIN_UI = /^\/([a-z][a-z0-9-]*)\/ui\/([a-z0-9][a-z0-9._-]*)$/;
+const DOMAIN_UI_TYPES = new Set([".js", ".css", ".html"]);
 
 export function domainUiFile(
   pathname: string,
   publicDir: string,
 ): string | null {
   const m = DOMAIN_UI.exec(pathname);
-  if (!m) return null;
+  if (!m || !DOMAIN_UI_TYPES.has(path.extname(m[2]))) return null;
   const file = path.join(publicDir, "..", "..", "..", m[1], "ui", m[2]);
   try {
-    return fs.statSync(file).isFile() ? file : null;
+    return fs.lstatSync(file).isFile() ? file : null;
   } catch {
     return null;
   }

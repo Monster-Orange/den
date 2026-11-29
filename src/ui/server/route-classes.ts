@@ -1133,6 +1133,7 @@ export const REGEX_ROUTES: Readonly<Record<string, readonly string[]>> = {
     "/api/signin/code/:id",
     "/api/signin/code/:id/withdraw",
   ],
+  "ui-assets.ts:DOMAIN_UI": ["/:domain/ui/:file"],
   "agent-link-routes.ts:LINK_PATH": ["/p/:project/agents/:id"],
   "embed-routes.ts:EMBED_PATH": ["/embed/p/:project/agents/:id"],
   "embed-routes.ts:STATE_PATH": ["/api/embed/p/:project/agents/:id/state"],

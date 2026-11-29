@@ -30,6 +30,11 @@ beforeAll(() => {
   );
   fs.writeFileSync(path.join(src, "settings", "secret.ts"), "export {};\n");
   fs.writeFileSync(path.join(src, "settings", "ui", "notes.md"), "# notes\n");
+  fs.writeFileSync(path.join(src, "outside.js"), "export {};\n");
+  fs.symlinkSync(
+    path.join(src, "outside.js"),
+    path.join(src, "settings", "ui", "linked.js"),
+  );
 });
 
 afterAll(() => fs.rmSync(src, { recursive: true, force: true }));
@@ -53,6 +58,10 @@ function fakeRes() {
 }
 
 describe("a domain's browser files, served at /<domain>/ui/<file>", () => {
+  it("refuses a link, even one inside src/<domain>/ui/", () => {
+    expect(domainUiFile("/settings/ui/linked.js", pub)).toBeNull();
+  });
+
   it("maps the URL to src/<domain>/ui/<file>", () => {
     expect(domainUiFile("/settings/ui/rows.js", pub)).toBe(
       path.join(src, "settings", "ui", "rows.js"),
