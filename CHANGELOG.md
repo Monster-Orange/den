@@ -15,6 +15,10 @@ config and manifest changes a distribution must make to move to it under
 - Start agent's "Resume it" keeps the dialog open, its button showing the wait, until the agent resumes. It closed at once before, so nothing showed that it was working. (issue 2013)
 - Change persona no longer closes the agent's pane now and then. A list read in the moment the old session still ran but no longer belonged to the agent showed it as a plain terminal, and the Agents page closed its pane before the new session was listed. The pane now waits for its agent's new session, for up to 15 s. (issue 1903)
 
+### Security
+
+- A fix for a reported issue. Details follow when the advisory publishes.
+
 ### Changed
 
 - Tests: the start-up link migration's timing test compares the worst wait with a Den that has no agents, run on the same machine, instead of a fixed 500 ms. A synchronous pass of all 140 agents still fails it by about 760 ms. (PR 2003 had set 500 ms; CI then went 26 ms over it on unrelated start-up work)

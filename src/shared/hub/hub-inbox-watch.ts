@@ -2,6 +2,7 @@ import fs from "node:fs";
 import { writeFileAtomic } from "../atomic-write.js";
 import path from "node:path";
 import {
+  cleanBody,
   LOCAL_PREFIX,
   stripLookalikes,
   type Delivery,
@@ -77,7 +78,7 @@ export function parseInbox(body: unknown, agent: string): InboxEvent[] {
       kind: kindOf(r.kind),
       by: line(str(r.by, 128) || str(r.last_by, 128)) || "someone",
       title: line(str(r.title, 200)),
-      body: str(r.body, 20_000),
+      body: cleanBody(str(r.body, 20_000)),
       url: safeUrl(r.url),
       thread,
       at: Date.parse(atRaw),
