@@ -11,7 +11,7 @@ import {
   spentMarkerPath,
   takeSetupGrant,
   unannounceTestInstall,
-} from "../../../src/shared/test-install-grant.js";
+} from "../../../src/test-installs/test-install-grant.js";
 import { identityKey } from "../../../src/shared/den-identity.js";
 import { tempDirs } from "../../temp-dirs.js";
 

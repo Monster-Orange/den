@@ -2,7 +2,7 @@ import { describe, expect, it } from "@jest/globals";
 import {
   fixtureProjectRefusal,
   type FixtureProjectAsk,
-} from "../../../src/ui/server/fixture-projects.js";
+} from "../../../src/test-installs/fixture-projects.js";
 
 const ok: FixtureProjectAsk = {
   testInstall: true,

@@ -8,7 +8,7 @@ import {
   inTestPersonScope,
   TEST_PERSON_HEADER,
   useTestPerson,
-} from "../../../src/shared/test-person.js";
+} from "../../../src/test-installs/test-person.js";
 import {
   cliAuthHeaders,
   ensureWebSecret,
@@ -20,7 +20,7 @@ import {
   enterTestPerson,
   testBedLines,
   testPersonAsked,
-} from "../../../src/ui/cli/test-person.js";
+} from "../../../src/test-installs/test-person-cli.js";
 import {
   parseCreateArgs,
   renderDistribution,

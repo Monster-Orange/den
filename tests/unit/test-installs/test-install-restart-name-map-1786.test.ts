@@ -5,7 +5,7 @@ import {
   takeTestInstallLaunchFlag,
   takeTestResolveLaunch,
   testInstallRestartEnv,
-} from "../../../src/shared/test-install-launch.js";
+} from "../../../src/test-installs/test-install-launch.js";
 import { webRestartEnv } from "../../../src/ui/cli/web-command.js";
 
 const FLAG = envName(getProfile(), "TEST_INSTALL");

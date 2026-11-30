@@ -9,11 +9,14 @@ import {
   bindActorSession,
   mintActorToken,
 } from "../../../src/shared/actor-token.js";
-import { fixturePersonPath } from "../../../src/shared/fixture-person.js";
+import { fixturePersonPath } from "../../../src/test-installs/fixture-person.js";
 import { sessionPaths } from "../../../src/shared/sessions/paths.js";
-import { TEST_PERSON_HEADER } from "../../../src/shared/test-person.js";
-import { EDGE_PROOF, writeTestEdgeProof } from "./helpers/edge-proof.js";
-import { readFixtureMadeBy } from "../../../src/shared/fixture-setup-secret.js";
+import { TEST_PERSON_HEADER } from "../../../src/test-installs/test-person.js";
+import {
+  EDGE_PROOF,
+  writeTestEdgeProof,
+} from "../server/helpers/edge-proof.js";
+import { readFixtureMadeBy } from "../../../src/test-installs/fixture-setup-secret.js";
 import {
   personToken,
   readWebSecret,

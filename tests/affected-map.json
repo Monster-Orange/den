@@ -86,15 +86,6 @@
       "src/shared/den-config.ts",
       "src/shared/settings-cli-rows.ts"
     ],
-    "tests/unit/server/fixture-grant.integration.test.ts": [
-      "src/shared/test-install-grant.ts",
-      "src/ui/server/index.ts"
-    ],
-    "tests/unit/server/test-operator-edge.integration.test.ts": [
-      "src/shared/test-operator.ts",
-      "src/ui/server/index.ts",
-      "src/ui/server/request-guard.ts"
-    ],
     "tests/unit/den-ui/nav-inventory.browser.test.ts": [
       "src/ui/server/public/header.js",
       "src/ui/server/theme-routes.ts",
@@ -1101,7 +1092,7 @@
       "src/ui/server/hub-connect-review.ts"
     ],
     "tests/unit/server/shell-poll-in-flight.browser.test.ts": [
-      "src/shared/fixture-person.ts"
+      "src/test-installs/fixture-person.ts"
     ],
     "tests/unit/server/shutdown-bounded.integration.test.ts": [
       "src/updates/shutdown-guard.ts"
@@ -1109,16 +1100,6 @@
     "tests/unit/server/signed-in-request-limit.integration.test.ts": [
       "src/ui/server/pair-requests.ts",
       "src/ui/server/pair-routes.ts"
-    ],
-    "tests/unit/server/test-operator-acts.integration.test.ts": [
-      "src/shared/test-operator.ts",
-      "src/agents/agent-ops.ts",
-      "src/agents/agent-route-base.ts",
-      "src/agents/agent-routes.ts",
-      "src/agents/agent-route-helpers.ts",
-      "src/agents/agent-upkeep.ts",
-      "src/agents/agent-config-routes.ts",
-      "src/ui/server/request-guard.ts"
     ],
     "tests/unit/server/verify-schedules.browser.test.ts": [
       "src/ui/server/verify-schedule-routes.ts"
@@ -1152,7 +1133,22 @@
     "tests/unit/test-infra/release-tree-check.test.ts": [
       "scripts/release-dry-run.mjs"
     ],
-    "tests/unit/scripts/org-name-commits.test.ts": ["scripts/fast-checks.mjs"]
+    "tests/unit/scripts/org-name-commits.test.ts": ["scripts/fast-checks.mjs"],
+    "tests/unit/test-installs/fixture-grant.integration.test.ts": [
+      "src/test-installs/test-install-grant.ts",
+      "src/ui/server/index.ts"
+    ],
+    "tests/unit/test-installs/test-operator-acts.integration.test.ts": [
+      "src/test-installs/test-operator.ts",
+      "src/agents/agent-ops.ts",
+      "src/ui/server/agent-routes.ts",
+      "src/ui/server/request-guard.ts"
+    ],
+    "tests/unit/test-installs/test-operator-edge.integration.test.ts": [
+      "src/test-installs/test-operator.ts",
+      "src/ui/server/index.ts",
+      "src/ui/server/request-guard.ts"
+    ]
   },
   "subjectless": [],
   "rules": [
@@ -4428,21 +4424,6 @@
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": ["src/shared/test-install-grant.ts", "src/ui/server/index.ts"],
-      "run": ["tests/unit/server/fixture-grant.integration.test.ts"],
-      "why": "starts Den as a process: its subject"
-    },
-    {
-      "when": ["src/shared/fixture-person.ts"],
-      "run": ["tests/unit/server/fixture-person.integration.test.ts"],
-      "why": "starts Den as a process: its subject"
-    },
-    {
-      "when": ["src/shared/fixture-setup-secret.ts"],
-      "run": ["tests/unit/server/fixture-setup-secret.integration.test.ts"],
-      "why": "starts Den as a process: its subject"
-    },
-    {
       "when": ["src/ui/cli/create.ts", "src/ui/server/github-service.ts"],
       "run": ["tests/unit/server/fresh-create-ui.browser.test.ts"],
       "why": "starts Den as a process: its subject"
@@ -5232,7 +5213,7 @@
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": ["src/shared/fixture-person.ts"],
+      "when": ["src/test-installs/fixture-person.ts"],
       "run": ["tests/unit/server/shell-poll-in-flight.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
@@ -5402,48 +5383,6 @@
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": [
-        "src/agents/agent-config-routes.ts",
-        "src/agents/agent-ops.ts",
-        "src/agents/agent-route-base.ts",
-        "src/agents/agent-route-helpers.ts",
-        "src/agents/agent-routes.ts",
-        "src/agents/agent-upkeep.ts",
-        "src/shared/test-operator.ts",
-        "src/ui/server/request-guard.ts"
-      ],
-      "run": ["tests/unit/server/test-operator-acts.integration.test.ts"],
-      "why": "starts Den as a process: its subject"
-    },
-    {
-      "when": [
-        "src/shared/test-operator.ts",
-        "src/ui/server/index.ts",
-        "src/ui/server/request-guard.ts"
-      ],
-      "run": ["tests/unit/server/test-operator-edge.integration.test.ts"],
-      "why": "starts Den as a process: its subject"
-    },
-    {
-      "when": ["src/shared/test-operator.ts"],
-      "run": ["tests/unit/server/test-operator.integration.test.ts"],
-      "why": "starts Den as a process: its subject"
-    },
-    {
-      "when": [
-        "src/shared/test-person.ts",
-        "src/ui/cli/test-person.ts",
-        "src/ui/server/test-person-held.ts"
-      ],
-      "run": ["tests/unit/server/test-person.integration.test.ts"],
-      "why": "starts Den as a process: its subject"
-    },
-    {
-      "when": ["src/shared/test-resolve.ts"],
-      "run": ["tests/unit/server/test-resolve.integration.test.ts"],
-      "why": "starts Den as a process: its subject"
-    },
-    {
       "when": ["src/ui/server/index.ts"],
       "run": ["tests/unit/server/test-sources-nonblocking.integration.test.ts"],
       "why": "starts Den as a process: its subject"
@@ -5570,6 +5509,83 @@
     {
       "when": ["tests/child-servers.ts"],
       "run": ["tests/unit/test-infra/start-den-server.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/test-installs/test-install-grant.ts",
+        "src/ui/server/index.ts"
+      ],
+      "run": ["tests/unit/test-installs/fixture-grant.integration.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/shared/fixture-person.ts",
+        "src/test-installs/fixture-person.ts"
+      ],
+      "run": ["tests/unit/test-installs/fixture-person.integration.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/shared/fixture-setup-secret.ts",
+        "src/test-installs/fixture-setup-secret.ts"
+      ],
+      "run": [
+        "tests/unit/test-installs/fixture-setup-secret.integration.test.ts"
+      ],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/agents/agent-ops.ts",
+        "src/test-installs/test-operator.ts",
+        "src/ui/server/agent-routes.ts",
+        "src/ui/server/request-guard.ts"
+      ],
+      "run": [
+        "tests/unit/test-installs/test-operator-acts.integration.test.ts"
+      ],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/test-installs/test-operator.ts",
+        "src/ui/server/index.ts",
+        "src/ui/server/request-guard.ts"
+      ],
+      "run": [
+        "tests/unit/test-installs/test-operator-edge.integration.test.ts"
+      ],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/shared/test-operator.ts",
+        "src/test-installs/test-operator.ts"
+      ],
+      "run": ["tests/unit/test-installs/test-operator.integration.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/shared/test-person.ts",
+        "src/test-installs/test-person-cli.ts",
+        "src/test-installs/test-person-held.ts",
+        "src/test-installs/test-person.ts",
+        "src/ui/cli/test-person.ts",
+        "src/ui/server/test-person-held.ts"
+      ],
+      "run": ["tests/unit/test-installs/test-person.integration.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/shared/test-resolve.ts",
+        "src/test-installs/test-resolve.ts"
+      ],
+      "run": ["tests/unit/test-installs/test-resolve.integration.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {

@@ -2,7 +2,7 @@ import { describe, expect, it } from "@jest/globals";
 import {
   fixtureGrantAccess,
   testInstallsListAccess,
-} from "../../../src/ui/server/test-installs-access.js";
+} from "../../../src/test-installs/test-installs-access.js";
 import type { Principal } from "../../../src/ui/server/request-guard.js";
 
 const agent: Principal = {

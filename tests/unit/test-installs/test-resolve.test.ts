@@ -8,7 +8,7 @@ import {
   testResolveDoctorLine,
   testResolver,
   writeTestResolveState,
-} from "../../../src/shared/test-resolve.js";
+} from "../../../src/test-installs/test-resolve.js";
 
 describe("parseTestResolve", () => {
   it("reads name=ip pairs, names in lower case", () => {
