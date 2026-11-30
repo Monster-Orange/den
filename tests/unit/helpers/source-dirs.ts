@@ -12,8 +12,8 @@ export function shimTarget(file: string): string | null {
     .filter(Boolean);
   const m = lines.map((l) => REEXPORT.exec(l));
   if (!m.length || m.some((x) => !x)) return null;
-  const pick = m.find((x) => x![1] === "*") ?? m[0];
-  const to = path.resolve(path.dirname(file), pick![2]!);
+  if (new Set(m.map((x) => x![2])).size !== 1) return null;
+  const to = path.resolve(path.dirname(file), m[0]![2]!);
   return to.endsWith(".js") && !fs.existsSync(to)
     ? to.replace(/\.js$/, ".ts")
     : to;

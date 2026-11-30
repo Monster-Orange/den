@@ -25,6 +25,10 @@ put(
   'export * from "../../dom/moved.js";\nexport { default } from "../../dom/moved.js";\n',
 );
 put(
+  "src/ui/cli/barrel.ts",
+  'export * from "../../dom/moved.js";\nexport * from "../../dom/new-routes.js";\n',
+);
+put(
   "src/ui/cli/named.ts",
   'export { MOVED as M } from "../../dom/moved.js";\n',
 );
@@ -79,11 +83,12 @@ describe("source-dirs: a test's scan follows files that moved into a domain", ()
     ]);
   });
 
-  it("a shim of several export-from lines counts; a file with its own code does not", () => {
+  it("a shim of several export-from lines to one file counts; a barrel or a file with its own code does not", () => {
     const real = (f: string) =>
       rel([realFile(path.join(root, "src", "ui", "cli", f))])[0];
     expect(real("two-line.ts")).toBe("src/dom/moved.ts");
     expect(real("named.ts")).toBe("src/dom/moved.ts");
     expect(real("mixed.ts")).toBe("src/ui/cli/mixed.ts");
+    expect(real("barrel.ts")).toBe("src/ui/cli/barrel.ts");
   });
 });
