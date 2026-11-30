@@ -409,11 +409,11 @@ describe("the map (tests/affected-map.json)", () => {
 
 describe("tests that start Den as a process (issue 708)", () => {
   const PR_704 = [
-    "src/shared/hub/hub-delivery-loop.ts",
-    "src/shared/hub/hub-delivery.ts",
+    "src/hub-link/hub-delivery-loop.ts",
+    "src/hub-link/hub-delivery.ts",
     "src/ui/cli/agent-ops.ts",
     "src/ui/server/attention.ts",
-    "src/ui/server/hub-delivery-service.ts",
+    "src/hub-link/hub-delivery-service.ts",
     "src/ui/server/index.ts",
     "tests/unit/server/attention-answered.test.ts",
     "tests/unit/server/delivery-idle-input.test.ts",
