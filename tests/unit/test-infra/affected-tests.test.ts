@@ -565,6 +565,10 @@ describe("shell.js and the top-level data files run their readers, not everythin
   it.each([
     ["tests/quarantine.json", "tests/unit/test-infra/quarantine.test.ts"],
     ["tests/shard-times.json", "tests/unit/test-infra/shard-plan.test.ts"],
+    [
+      "tests/fixtures/gate/bad/407.mjs",
+      "tests/unit/test-infra/gate-checks.test.ts",
+    ],
   ])("%s runs %s, not everything", (f, t) => {
     const s = pick(f);
     expect(s.all).toBe(false);

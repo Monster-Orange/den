@@ -2951,6 +2951,71 @@
       "why": "the live checks' own tests (runners, shape, clauses)"
     },
     {
+      "when": ["tests/fixtures/claude-code-screens/**"],
+      "run": [
+        "tests/unit/agents/agent-input-state.test.ts",
+        "tests/unit/agents/trust-prompt-capture.test.ts"
+      ],
+      "why": "tests that read tests/fixtures/claude-code-screens/"
+    },
+    {
+      "when": ["tests/fixtures/claude-helpers/**"],
+      "run": [
+        "tests/unit/agents/claude-helpers.test.ts",
+        "tests/unit/server/agents-helpers.browser.test.ts"
+      ],
+      "why": "tests that read tests/fixtures/claude-helpers/"
+    },
+    {
+      "when": ["tests/fixtures/edge/**"],
+      "run": ["tests/unit/edge/no-opt-ins-golden.test.ts"],
+      "why": "tests that read tests/fixtures/edge/"
+    },
+    {
+      "when": ["tests/fixtures/fixed-date-gate/**"],
+      "run": ["tests/unit/scripts/fixed-date-gate.test.ts"],
+      "why": "tests that read tests/fixtures/fixed-date-gate/"
+    },
+    {
+      "when": ["tests/fixtures/gate/**"],
+      "run": ["tests/unit/test-infra/gate-checks.test.ts"],
+      "why": "tests that read tests/fixtures/gate/"
+    },
+    {
+      "when": ["tests/fixtures/hub-coverage/**"],
+      "run": [
+        "tests/unit/server/hub-github-error.test.ts",
+        "tests/unit/shared/hub-project-sync.test.ts"
+      ],
+      "why": "tests that read tests/fixtures/hub-coverage/"
+    },
+    {
+      "when": ["tests/fixtures/plugins/**"],
+      "run": [
+        "tests/unit/plugins/plugin-command.test.ts",
+        "tests/unit/plugins/plugin-consumer-findings.test.ts",
+        "tests/unit/plugins/plugin-load-agrees.test.ts"
+      ],
+      "why": "tests that read tests/fixtures/plugins/"
+    },
+    {
+      "when": ["tests/fixtures/qr/**"],
+      "run": ["tests/unit/server/qr.test.ts"],
+      "why": "tests that read tests/fixtures/qr/"
+    },
+    {
+      "when": ["tests/fixtures/quarantine/**"],
+      "run": ["tests/unit/test-infra/quarantine.test.ts"],
+      "why": "tests that read tests/fixtures/quarantine/"
+    },
+    {
+      "when": ["tests/fixtures/stacks/**"],
+      "run": [
+        "tests/unit/cli/stack-namespace-default-bytes.integration.test.ts"
+      ],
+      "why": "tests that read tests/fixtures/stacks/"
+    },
+    {
       "when": ["scripts/affected-tests.mjs"],
       "run": [
         "tests/unit/test-infra/fast-checks.test.ts",
