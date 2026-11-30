@@ -357,7 +357,16 @@ export function hiddenMoves(root, mb, cfg) {
 }
 
 const MOVE_SHARE = 0.9;
-const significant = (l) => { const t = l.trim(); return t.length >= 10 && /[A-Za-z0-9]/.test(t) ? t : null; };
+const REL_SPEC = /(["'`])\.\.?\/[^"'`\n]*\1/g;
+const sameAfterMove = (t) => t.replace(REL_SPEC, '"<rel>"').replace(/^export\s+(?:default\s+)?/, "");
+const significant = (l) => { const t = sameAfterMove(l.trim()); return t.length >= 10 && /[A-Za-z0-9]/.test(t) ? t : null; };
+const pathLines = (src) => {
+  let n = 0;
+  for (const m of src.match(MODULE_STMT) ?? []) if (/["']\.\.?\//.test(m)) n += m.split("\n").length;
+  const code = src.replace(MODULE_STMT, "");
+  const inCode = (code.match(/^.*(["'`])\.\.?\/[^"'`\n]*\1.*$/gm) ?? []).length;
+  return { file: n + inCode, fn: inCode };
+};
 
 export function movedFiles(root, mb, cfg, base) {
   const inc = matcher(cfg.include), exc = matcher(cfg.exclude), data = matcher(cfg.data), test = matcher(cfg.tests);
@@ -373,12 +382,25 @@ export function movedFiles(root, mb, cfg, base) {
   const out = [];
   for (const p of added) {
     if (base.files?.[p] || !existsSync(join(root, p))) continue;
-    const sig = readFileSync(join(root, p), "utf-8").replace(MODULE_STMT, "").split("\n").map(significant).filter(Boolean);
+    const text = readFileSync(join(root, p), "utf-8");
+    const sig = text.replace(MODULE_STMT, "").split("\n").map(significant).filter(Boolean);
+    const score = new Map();
+    for (const s of sig) for (const f of new Set(removed.get(s) ?? [])) score.set(f, (score.get(f) ?? 0) + 1);
+    const rank = (f) => -(score.get(f) ?? 0);
     const from = new Map();
-    for (const s of sig) { const q = removed.get(s); if (q?.length) { const f = q.shift(); from.set(f, (from.get(f) ?? 0) + 1); } }
+    for (const s of sig) {
+      const q = removed.get(s);
+      if (!q?.length) continue;
+      let k = 0;
+      for (let i = 1; i < q.length; i++) if (rank(q[i]) < rank(q[k])) k = i;
+      const f = q.splice(k, 1)[0];
+      from.set(f, (from.get(f) ?? 0) + 1);
+    }
     const moved = [...from.values()].reduce((a, b) => a + b, 0);
     if (!sig.length || moved / sig.length < MOVE_SHARE) continue;
-    out.push({ path: p, from: [...from.keys()].sort(), moved, of: sig.length });
+    const [top, held] = [...from.entries()].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))[0];
+    const main = held * 2 > moved ? top : null;
+    out.push({ path: p, from: [...from.keys()].sort(), main, moved, of: sig.length, slack: pathLines(text) });
   }
   return out;
 }
@@ -395,7 +417,8 @@ export function groupBudget(r, base, moves, cfg) {
     const sources = members.filter((m) => !pieces.has(m)).sort();
     const name = sources.join(", ");
     const over = (lines) => Math.max(0, (lines ?? 0) - S.fileHard);
-    const capOver = sources.reduce((n, s) => n + over(base.files?.[s]?.lines), 0);
+    const slack = moves.filter((m) => members.includes(m.path)).reduce((n, m) => n + (m.slack?.file ?? 0), 0);
+    const capOver = sources.reduce((n, s) => n + over(base.files?.[s]?.lines), 0) + slack;
     const nowOver = members.reduce((n, m) => n + over(r.files[m]?.lines), 0);
     if (nowOver > capOver) errors.push(`moved code: ${name} and its pieces are ${nowOver} lines over ${S.fileHard} (cap ${capOver} at the base)`);
     const capFn = sources.reduce((n, s) => n + (base.files?.[s]?.fnOver ?? 0), 0);
@@ -411,8 +434,9 @@ export function inheritCaps(moves, base, cfg) {
     const rows = mv.from.map((f) => base.files?.[f] ?? {});
     const fnOver = rows.reduce((n, r) => n + (r.fnOver ?? 0), 0);
     const fnMax = Math.max(0, ...rows.map((r) => r.fnMax ?? 0));
-    mv.cap = Math.max(S.fileHard, ...rows.map((r) => r.lines ?? 0));
-    files[mv.path] = { lines: mv.cap, ...(fnOver ? { fnOver } : {}), ...(fnMax ? { fnMax } : {}) };
+    const slack = mv.slack ?? { file: 0, fn: 0 };
+    mv.cap = Math.max(S.fileHard, ...rows.map((r) => r.lines ?? 0)) + slack.file;
+    files[mv.path] = { lines: mv.cap, ...(fnOver ? { fnOver } : {}), ...(fnMax ? { fnMax: fnMax + slack.fn } : {}) };
     if (mv.from.some((f) => cyc.has(f))) cyc.add(mv.path);
   }
   return { ...base, files, cycleFiles: [...cyc] };
@@ -469,7 +493,7 @@ export function main(argv = process.argv.slice(2), cwd = process.cwd()) {
     const mv = movedFiles(root, git(["merge-base", o.base, "HEAD"], root).trim(), cfg, base);
     movedList = mv;
     base = inheritCaps(mv, base, cfg);
-    const src = new Map(mv.map((x) => [x.path, x.from]));
+    const src = new Map(mv.map((x) => [x.path, x.main ? [x.main] : x.from]));
     if (mv.length) {
       const grp = new Map();
       for (const x of mv) if (x.from.length === 1) { grp.set(x.path, x.from[0]); grp.set(x.from[0], x.from[0]); }
