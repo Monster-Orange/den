@@ -4,7 +4,7 @@
  * their top comment), one path per line, sorted: CI's visual job
  * (den-ui-nav) runs exactly these, in the pinned Playwright image, where
  * their references were taken. The same tag the gate reads
- * (src/shared/gates/visual.ts); a test keeps the two alike.
+ * (src/gate/visual.ts); a test keeps the two alike.
  *
  *   node scripts/visual-tests.mjs           → the tagged test files
  *   node scripts/visual-tests.mjs --in F    → those also listed in file F

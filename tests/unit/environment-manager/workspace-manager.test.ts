@@ -6,6 +6,13 @@ import * as path from "path";
 jest.mock("child_process");
 jest.mock("fs");
 jest.mock("../../../src/shared/environment-manager/clone-guard.js");
+jest.mock("../../../src/shared/environment-manager/workspaces-root.js", () => ({
+  ...jest.requireActual<object>(
+    "../../../src/shared/environment-manager/workspaces-root.js",
+  ),
+  assertOwnWorkspaceDir: jest.fn(),
+  claimOwnRoot: jest.fn(),
+}));
 
 const mockCp = cp as jest.Mocked<typeof cp>;
 const mockFs = fs as jest.Mocked<typeof fs>;
@@ -14,14 +21,12 @@ afterEach(() => {
   jest.resetAllMocks();
 });
 
-
 function stubExecSync() {
   (mockCp.execSync as jest.Mock).mockImplementation(
     (_cmd: string, opts?: Record<string, unknown>) =>
       opts?.encoding === "utf-8" ? "0" : Buffer.from(""),
   );
 }
-
 
 describe("renameWorkspaceDirectory", () => {
   let renameWorkspaceDirectory: typeof import("../../../src/shared/environment-manager/workspace-manager.js").renameWorkspaceDirectory;
@@ -127,7 +132,6 @@ describe("renameWorkspaceDirectory", () => {
   });
 });
 
-
 describe("deleteWorkspaceDirectory", () => {
   let deleteWorkspaceDirectory: typeof import("../../../src/shared/environment-manager/workspace-manager.js").deleteWorkspaceDirectory;
   let DEN_WORKSPACES_DIR: string;
@@ -181,6 +185,19 @@ describe("deleteWorkspaceDirectory", () => {
     warnSpy.mockRestore();
   });
 
+  it("issue 2040: refuses, and removes nothing, when the folder isn't this install's", async () => {
+    const guard =
+      await import("../../../src/shared/environment-manager/workspaces-root.js");
+    (guard.assertOwnWorkspaceDir as jest.Mock).mockImplementation(() => {
+      throw new Error("this install didn't create it");
+    });
+    mockFs.existsSync.mockReturnValue(true);
+    mockFs.readdirSync.mockReturnValue([] as never);
+
+    expect(() => deleteWorkspaceDirectory("Test")).toThrow(/didn't create/);
+    expect(mockFs.rmSync).not.toHaveBeenCalled();
+  });
+
   it("skips unpushed-commit check when readdirSync entry is not a directory", () => {
     mockFs.existsSync.mockReturnValue(true);
     const entry = { name: "file.txt", isDirectory: () => false } as fs.Dirent;
@@ -192,7 +209,6 @@ describe("deleteWorkspaceDirectory", () => {
     expect(mockCp.execSync).not.toHaveBeenCalled();
   });
 });
-
 
 describe("ensureManagedServiceClone", () => {
   let ensureManagedServiceClone: typeof import("../../../src/shared/environment-manager/workspace-manager.js").ensureManagedServiceClone;
@@ -239,7 +255,6 @@ describe("ensureManagedServiceClone", () => {
     expect(result).toBe(path.join(DEN_SERVICES_DIR, "my-repo", "main"));
   });
 });
-
 
 describe("ensureManagedServiceCloneNewBranch", () => {
   let ensureManagedServiceCloneNewBranch: typeof import("../../../src/shared/environment-manager/workspace-manager.js").ensureManagedServiceCloneNewBranch;
@@ -291,7 +306,6 @@ describe("ensureManagedServiceCloneNewBranch", () => {
     expect(mockCp.execSync).not.toHaveBeenCalled();
   });
 });
-
 
 describe("ensureDevManagedClone", () => {
   let ensureDevManagedClone: typeof import("../../../src/shared/environment-manager/workspace-manager.js").ensureDevManagedClone;
@@ -360,7 +374,6 @@ describe("ensureDevManagedClone", () => {
   });
 });
 
-
 describe("ensureWorkspaceClone", () => {
   let ensureWorkspaceClone: typeof import("../../../src/shared/environment-manager/workspace-manager.js").ensureWorkspaceClone;
   let DEN_WORKSPACES_DIR: string;
@@ -423,7 +436,6 @@ describe("ensureWorkspaceClone", () => {
     );
   });
 });
-
 
 describe("branch/slug validation", () => {
   let mod: typeof import("../../../src/shared/environment-manager/workspace-manager.js");
@@ -508,7 +520,6 @@ describe("branch/slug validation", () => {
     expect(calls.some(([cmd]) => cmd.includes("clone"))).toBe(true);
   });
 });
-
 
 describe("runSetupIfDefined", () => {
   let ensureManagedServiceClone: typeof import("../../../src/shared/environment-manager/workspace-manager.js").ensureManagedServiceClone;
@@ -637,7 +648,6 @@ describe("runSetupIfDefined", () => {
   });
 });
 
-
 describe("checkBehindCount", () => {
   let checkBehindCount: typeof import("../../../src/shared/environment-manager/workspace-manager.js").checkBehindCount;
 
@@ -671,7 +681,6 @@ describe("checkBehindCount", () => {
     expect(checkBehindCount("/some/repo")).toBe(-1);
   });
 });
-
 
 describe("pullRepo", () => {
   let pullRepo: typeof import("../../../src/shared/environment-manager/workspace-manager.js").pullRepo;
@@ -723,7 +732,6 @@ describe("pullRepo", () => {
   });
 });
 
-
 describe("syncManagedClone", () => {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   let syncManagedClone: (...args: any[]) => Promise<any>;
@@ -768,10 +776,7 @@ describe("syncManagedClone", () => {
   });
 
   it("returns behind=0, pulled=false when the upstream is at HEAD", async () => {
-    stageSpawn([
-      { code: 0 },
-      { stdout: "0\n", code: 0 },
-    ]);
+    stageSpawn([{ code: 0 }, { stdout: "0\n", code: 0 }]);
 
     const r = await syncManagedClone("/some/repo");
     expect(r).toEqual({ behind: 0, pulled: false });
@@ -811,9 +816,7 @@ describe("syncManagedClone", () => {
   });
 
   it("bails out with cancelled=true when isCancelled returns true between ops", async () => {
-    stageSpawn([
-      { code: 0 },
-    ]);
+    stageSpawn([{ code: 0 }]);
     let flipped = false;
     const isCancelled = () => flipped;
     (mockCp.spawn as jest.Mock).mockImplementationOnce((...args: unknown[]) => {
@@ -861,7 +864,6 @@ describe("syncManagedClone", () => {
     expect(pullIdx).toBeGreaterThan(restoreIdx);
   });
 });
-
 
 describe("fetchAndFastForward", () => {
   let fetchAndFastForward: typeof import("../../../src/shared/environment-manager/workspace-manager.js").fetchAndFastForward;

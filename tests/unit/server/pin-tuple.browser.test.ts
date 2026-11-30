@@ -79,9 +79,9 @@ async function mount(
     if (kit) return r.fulfill(kit);
     const file = /^\/([\w-]+\.js)$/.exec(url.pathname);
     const served =
-      domainUiFile(url.pathname, PUBLIC) ??
       (file &&
-        (uiModuleFile(url.pathname, PUBLIC) ?? path.join(PUBLIC, file[1])));
+        (uiModuleFile(url.pathname, PUBLIC) ?? path.join(PUBLIC, file[1]))) ||
+      domainUiFile(url.pathname, PUBLIC);
     if (served && fs.existsSync(served))
       return r.fulfill({
         contentType: "text/javascript; charset=utf-8",

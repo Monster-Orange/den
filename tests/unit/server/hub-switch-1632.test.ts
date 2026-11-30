@@ -298,7 +298,7 @@ describe("issue 1632: Settings › Hub shows a switch waiting for the sign-in", 
   const t = (k: string, v?: Record<string, unknown>) =>
     v ? `${k} ${JSON.stringify(v)}` : k;
   const load = () =>
-    import("../../../src/ui/server/public/settings-registry.js") as unknown as Promise<Mod>;
+    import("../../../src/settings/ui/settings-registry.js") as unknown as Promise<Mod>;
 
   it("names both Hubs and offers the sign-in; none waiting, no row", async () => {
     const { hubHtml } = await load();

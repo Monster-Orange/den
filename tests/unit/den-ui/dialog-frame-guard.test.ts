@@ -9,7 +9,9 @@ const MOVED = [
   "../../../updates/ui/restart-den.js",
   "ws-delete-agents.js",
   "server-agent-page.js",
-  "settings-registry.js",
+  ...fs
+    .readdirSync(path.join(PUBLIC, "../../../settings/ui"))
+    .map((f) => `../../../settings/ui/${f}`),
   "agent-helpers.js",
   "transcript-view.js",
   "report-den.js",

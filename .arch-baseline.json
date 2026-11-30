@@ -87,6 +87,22 @@
    "fnOver": 1,
    "fnMax": 900
   },
+  "src/apps/app-feed-reader.ts": {
+   "lines": 376,
+   "fnMax": 88
+  },
+  "src/apps/app-feed-service.ts": {
+   "lines": 724,
+   "fnMax": 84
+  },
+  "src/apps/embed-routes.ts": {
+   "lines": 748,
+   "fnMax": 115
+  },
+  "src/apps/feed-pinned-request.ts": {
+   "lines": 94,
+   "fnMax": 81
+  },
   "src/coach/asks.ts": {
    "lines": 261,
    "fnMax": 93
@@ -115,20 +131,164 @@
    "lines": 342,
    "fnMax": 81
   },
-  "src/gate/ui/gate-chip.js": {
-   "lines": 376,
+  "src/distribution/create.ts": {
+   "lines": 774,
    "fnOver": 1,
-   "fnMax": 340
+   "fnMax": 201
   },
-  "src/gate/ui/perf-report.js": {
-   "lines": 329,
+  "src/doctor/doctor-command.ts": {
+   "lines": 2978,
+   "fnOver": 3,
+   "fnMax": 410
+  },
+  "src/doctor/doctor-onboard.ts": {
+   "lines": 307,
    "fnOver": 1,
    "fnMax": 128
   },
-  "src/gate/ui/verify-page.js": {
-   "lines": 920,
+  "src/doctor/doctor-ptys.ts": {
+   "lines": 284,
+   "fnMax": 97
+  },
+  "src/doctor/doctor-skill-packs.ts": {
+   "lines": 144,
+   "fnMax": 72
+  },
+  "src/doctor/doctor-throwaway.ts": {
+   "lines": 78,
+   "fnMax": 70
+  },
+  "src/doctor/doctor-where.ts": {
+   "lines": 400,
    "fnOver": 1,
-   "fnMax": 154
+   "fnMax": 168
+  },
+  "src/gate/box-runner-token.ts": {
+   "lines": 239,
+   "fnOver": 1,
+   "fnMax": 138
+  },
+  "src/gate/box-runners.ts": {
+   "lines": 324,
+   "fnMax": 63
+  },
+  "src/gate/boxes.ts": {
+   "lines": 1019,
+   "fnOver": 3,
+   "fnMax": 170
+  },
+  "src/gate/cli/gate-command.ts": {
+   "lines": 1694,
+   "fnOver": 3,
+   "fnMax": 461
+  },
+  "src/gate/cli/results-viewer.ts": {
+   "lines": 334,
+   "fnMax": 67
+  },
+  "src/gate/cli/test-runner.ts": {
+   "lines": 1075,
+   "fnMax": 108
+  },
+  "src/gate/cli/verify-command.ts": {
+   "lines": 183,
+   "fnMax": 116
+  },
+  "src/gate/gate-routes.ts": {
+   "lines": 987,
+   "fnOver": 1,
+   "fnMax": 171
+  },
+  "src/gate/reporting/slack-reporter.ts": {
+   "lines": 267,
+   "fnMax": 68
+  },
+  "src/gate/rules.ts": {
+   "lines": 587,
+   "fnMax": 49
+  },
+  "src/gate/runner-entries.ts": {
+   "lines": 169,
+   "fnMax": 67
+  },
+  "src/gate/settings-set.ts": {
+   "lines": 199,
+   "fnMax": 116
+  },
+  "src/gate/smoke/repo-cloner.ts": {
+   "lines": 100,
+   "fnMax": 62
+  },
+  "src/gate/store.ts": {
+   "lines": 2229,
+   "fnOver": 1,
+   "fnMax": 158
+  },
+  "src/gate/test-discovery/module-scanner.ts": {
+   "lines": 436,
+   "fnMax": 70
+  },
+  "src/gate/verify-routes.ts": {
+   "lines": 568,
+   "fnMax": 85
+  },
+  "src/gate/verify-schedule-routes.ts": {
+   "lines": 741,
+   "fnOver": 1,
+   "fnMax": 260
+  },
+  "src/gate/verify/imports.ts": {
+   "lines": 256,
+   "fnMax": 62
+  },
+  "src/gate/verify/overview.ts": {
+   "lines": 339,
+   "fnMax": 80
+  },
+  "src/gate/verify/plan.ts": {
+   "lines": 188,
+   "fnMax": 72
+  },
+  "src/gate/verify/run.ts": {
+   "lines": 312,
+   "fnOver": 1,
+   "fnMax": 156
+  },
+  "src/gate/verify/schedules.ts": {
+   "lines": 522,
+   "fnMax": 46
+  },
+  "src/gate/view.ts": {
+   "lines": 321,
+   "fnMax": 119
+  },
+  "src/gate/visual.ts": {
+   "lines": 327,
+   "fnMax": 65
+  },
+  "src/github/github-device.ts": {
+   "lines": 277,
+   "fnOver": 1,
+   "fnMax": 130
+  },
+  "src/github/github-routes.ts": {
+   "lines": 424,
+   "fnOver": 1,
+   "fnMax": 199
+  },
+  "src/github/issue-write-routes.ts": {
+   "lines": 283,
+   "fnOver": 1,
+   "fnMax": 167
+  },
+  "src/github/issue-write.ts": {
+   "lines": 420,
+   "fnMax": 89
+  },
+  "src/github/watch/watcher.ts": {
+   "lines": 1210,
+   "fnOver": 1,
+   "fnMax": 142
   },
   "src/logs-audit/audit-queue.ts": {
    "lines": 609,
@@ -291,6 +451,70 @@
    "lines": 229,
    "fnMax": 63
   },
+  "src/sessions/host-refresh.ts": {
+   "lines": 258,
+   "fnOver": 1,
+   "fnMax": 130
+  },
+  "src/sessions/host.ts": {
+   "lines": 846,
+   "fnOver": 1,
+   "fnMax": 159
+  },
+  "src/sessions/session-routes.ts": {
+   "lines": 1699,
+   "fnOver": 3,
+   "fnMax": 254
+  },
+  "src/sessions/sessions-command.ts": {
+   "lines": 749,
+   "fnOver": 1,
+   "fnMax": 155
+  },
+  "src/settings/ui/settings-rows-agents.js": {
+   "lines": 1038,
+   "fnMax": 36
+  },
+  "src/settings/ui/settings-rows-pages.js": {
+   "lines": 779,
+   "fnMax": 15
+  },
+  "src/settings/ui/settings-rows-server.js": {
+   "lines": 1401,
+   "fnMax": 14
+  },
+  "src/settings/ui/settings-ui-access.js": {
+   "lines": 839,
+   "fnMax": 107
+  },
+  "src/settings/ui/settings-ui-devices.js": {
+   "lines": 1050,
+   "fnOver": 2,
+   "fnMax": 213
+  },
+  "src/settings/ui/settings-ui-gates.js": {
+   "lines": 702,
+   "fnOver": 3,
+   "fnMax": 225
+  },
+  "src/settings/ui/settings-ui-hub-project.js": {
+   "lines": 1275,
+   "fnOver": 4,
+   "fnMax": 170
+  },
+  "src/settings/ui/settings-ui-hub.js": {
+   "lines": 473,
+   "fnOver": 1,
+   "fnMax": 170
+  },
+  "src/settings/ui/settings-ui-projects.js": {
+   "lines": 874,
+   "fnMax": 91
+  },
+  "src/settings/ui/settings-ui-runtimes.js": {
+   "lines": 379,
+   "fnMax": 112
+  },
   "src/shared/agents/catalog.ts": {
    "lines": 481,
    "fnOver": 1,
@@ -406,10 +630,6 @@
    "lines": 238,
    "fnMax": 102
   },
-  "src/shared/app-feed-reader.ts": {
-   "lines": 376,
-   "fnMax": 88
-  },
   "src/shared/cli/prompts.ts": {
    "lines": 655,
    "fnMax": 82
@@ -465,7 +685,7 @@
    "fnMax": 75
   },
   "src/shared/environment-manager/workspace-manager.ts": {
-   "lines": 633,
+   "lines": 636,
    "fnMax": 53
   },
   "src/shared/environment-manager/workspace-org.ts": {
@@ -475,55 +695,6 @@
   "src/shared/environment-manager/workspaces.ts": {
    "lines": 888,
    "fnMax": 57
-  },
-  "src/shared/gates/box-runner-token.ts": {
-   "lines": 239,
-   "fnOver": 1,
-   "fnMax": 138
-  },
-  "src/shared/gates/box-runners.ts": {
-   "lines": 324,
-   "fnMax": 63
-  },
-  "src/shared/gates/boxes.ts": {
-   "lines": 1019,
-   "fnOver": 3,
-   "fnMax": 170
-  },
-  "src/shared/gates/rules.ts": {
-   "lines": 587,
-   "fnMax": 49
-  },
-  "src/shared/gates/runner-entries.ts": {
-   "lines": 169,
-   "fnMax": 67
-  },
-  "src/shared/gates/settings-set.ts": {
-   "lines": 199,
-   "fnMax": 116
-  },
-  "src/shared/gates/store.ts": {
-   "lines": 2229,
-   "fnOver": 1,
-   "fnMax": 158
-  },
-  "src/shared/gates/view.ts": {
-   "lines": 321,
-   "fnMax": 119
-  },
-  "src/shared/gates/visual.ts": {
-   "lines": 327,
-   "fnMax": 65
-  },
-  "src/shared/github-device.ts": {
-   "lines": 277,
-   "fnOver": 1,
-   "fnMax": 130
-  },
-  "src/shared/github-watch/watcher.ts": {
-   "lines": 1210,
-   "fnOver": 1,
-   "fnMax": 142
   },
   "src/shared/hub-agent-tokens.ts": {
    "lines": 704,
@@ -567,10 +738,6 @@
    "lines": 396,
    "fnMax": 81
   },
-  "src/shared/issue-write.ts": {
-   "lines": 420,
-   "fnMax": 89
-  },
   "src/shared/manifest/validate-layers.ts": {
    "lines": 280,
    "fnMax": 70
@@ -588,28 +755,10 @@
    "fnOver": 1,
    "fnMax": 134
   },
-  "src/shared/reporting/slack-reporter.ts": {
-   "lines": 267,
-   "fnMax": 68
-  },
-  "src/shared/sessions/host-refresh.ts": {
-   "lines": 258,
-   "fnOver": 1,
-   "fnMax": 130
-  },
-  "src/shared/sessions/host.ts": {
-   "lines": 846,
-   "fnOver": 1,
-   "fnMax": 159
-  },
   "src/shared/settings-cli-rows.ts": {
    "lines": 814,
    "fnOver": 1,
    "fnMax": 338
-  },
-  "src/shared/smoke/repo-cloner.ts": {
-   "lines": 100,
-   "fnMax": 62
   },
   "src/shared/stacks/compose-health.ts": {
    "lines": 172,
@@ -618,10 +767,6 @@
   "src/shared/stacks/runtime.ts": {
    "lines": 536,
    "fnMax": 53
-  },
-  "src/shared/test-discovery/module-scanner.ts": {
-   "lines": 436,
-   "fnMax": 70
   },
   "src/shared/theme/contract.ts": {
    "lines": 467,
@@ -635,27 +780,6 @@
    "lines": 265,
    "fnOver": 1,
    "fnMax": 150
-  },
-  "src/shared/verify/imports.ts": {
-   "lines": 256,
-   "fnMax": 62
-  },
-  "src/shared/verify/overview.ts": {
-   "lines": 339,
-   "fnMax": 80
-  },
-  "src/shared/verify/plan.ts": {
-   "lines": 188,
-   "fnMax": 72
-  },
-  "src/shared/verify/run.ts": {
-   "lines": 312,
-   "fnOver": 1,
-   "fnMax": 156
-  },
-  "src/shared/verify/schedules.ts": {
-   "lines": 522,
-   "fnMax": 46
   },
   "src/shared/web/web-session.ts": {
    "lines": 1064,
@@ -701,47 +825,10 @@
    "fnOver": 1,
    "fnMax": 133
   },
-  "src/ui/cli/create.ts": {
-   "lines": 774,
-   "fnOver": 1,
-   "fnMax": 201
-  },
-  "src/ui/cli/doctor-command.ts": {
-   "lines": 2978,
-   "fnOver": 3,
-   "fnMax": 410
-  },
-  "src/ui/cli/doctor-onboard.ts": {
-   "lines": 307,
-   "fnOver": 1,
-   "fnMax": 128
-  },
-  "src/ui/cli/doctor-ptys.ts": {
-   "lines": 284,
-   "fnMax": 97
-  },
-  "src/ui/cli/doctor-skill-packs.ts": {
-   "lines": 144,
-   "fnMax": 72
-  },
-  "src/ui/cli/doctor-throwaway.ts": {
-   "lines": 78,
-   "fnMax": 70
-  },
-  "src/ui/cli/doctor-where.ts": {
-   "lines": 400,
-   "fnOver": 1,
-   "fnMax": 168
-  },
   "src/ui/cli/edge-command.ts": {
    "lines": 216,
    "fnOver": 1,
    "fnMax": 154
-  },
-  "src/ui/cli/gate-command.ts": {
-   "lines": 1694,
-   "fnOver": 3,
-   "fnMax": 461
   },
   "src/ui/cli/graph-command.ts": {
    "lines": 452,
@@ -800,10 +887,6 @@
    "fnOver": 1,
    "fnMax": 280
   },
-  "src/ui/cli/results-viewer.ts": {
-   "lines": 334,
-   "fnMax": 67
-  },
   "src/ui/cli/server-agent-ops.ts": {
    "lines": 346,
    "fnMax": 63
@@ -812,11 +895,6 @@
    "lines": 485,
    "fnOver": 1,
    "fnMax": 226
-  },
-  "src/ui/cli/sessions-command.ts": {
-   "lines": 749,
-   "fnOver": 1,
-   "fnMax": 155
   },
   "src/ui/cli/setting-change.ts": {
    "lines": 1507,
@@ -827,10 +905,6 @@
    "lines": 223,
    "fnOver": 1,
    "fnMax": 136
-  },
-  "src/ui/cli/test-runner.ts": {
-   "lines": 1075,
-   "fnMax": 108
   },
   "src/ui/cli/theme-command.ts": {
    "lines": 104,
@@ -843,10 +917,6 @@
   "src/ui/cli/validate-all.ts": {
    "lines": 129,
    "fnMax": 66
-  },
-  "src/ui/cli/verify-command.ts": {
-   "lines": 183,
-   "fnMax": 116
   },
   "src/ui/cli/web-command.ts": {
    "lines": 2746,
@@ -878,10 +948,6 @@
    "lines": 143,
    "fnMax": 88
   },
-  "src/ui/server/app-feed-service.ts": {
-   "lines": 724,
-   "fnMax": 84
-  },
   "src/ui/server/device-flows.ts": {
    "lines": 339,
    "fnMax": 67
@@ -890,24 +956,6 @@
    "lines": 156,
    "fnOver": 1,
    "fnMax": 125
-  },
-  "src/ui/server/embed-routes.ts": {
-   "lines": 748,
-   "fnMax": 115
-  },
-  "src/ui/server/feed-pinned-request.ts": {
-   "lines": 94,
-   "fnMax": 81
-  },
-  "src/ui/server/gate-routes.ts": {
-   "lines": 987,
-   "fnOver": 1,
-   "fnMax": 171
-  },
-  "src/ui/server/github-routes.ts": {
-   "lines": 424,
-   "fnOver": 1,
-   "fnMax": 199
   },
   "src/ui/server/http-errors.ts": {
    "lines": 262,
@@ -955,14 +1003,9 @@
    "fnMax": 97
   },
   "src/ui/server/index.ts": {
-   "lines": 11415,
+   "lines": 11407,
    "fnOver": 8,
-   "fnMax": 3988
-  },
-  "src/ui/server/issue-write-routes.ts": {
-   "lines": 283,
-   "fnOver": 1,
-   "fnMax": 167
+   "fnMax": 3991
   },
   "src/ui/server/keep-running-routes.ts": {
    "lines": 375,
@@ -1060,6 +1103,11 @@
    "fnOver": 4,
    "fnMax": 186
   },
+  "src/ui/server/public/gate-chip.js": {
+   "lines": 376,
+   "fnOver": 1,
+   "fnMax": 340
+  },
   "src/ui/server/public/graph-model.js": {
    "lines": 643,
    "fnMax": 97
@@ -1088,6 +1136,11 @@
    "lines": 627,
    "fnMax": 114
   },
+  "src/ui/server/public/perf-report.js": {
+   "lines": 329,
+   "fnOver": 1,
+   "fnMax": 128
+  },
   "src/ui/server/public/persona-ui.css": {
    "lines": 576
   },
@@ -1109,11 +1162,6 @@
    "lines": 876,
    "fnOver": 2,
    "fnMax": 756
-  },
-  "src/ui/server/public/settings-registry.js": {
-   "lines": 8936,
-   "fnOver": 10,
-   "fnMax": 225
   },
   "src/ui/server/public/shell.js": {
    "lines": 10256,
@@ -1142,6 +1190,11 @@
    "fnOver": 1,
    "fnMax": 167
   },
+  "src/ui/server/public/verify-page.js": {
+   "lines": 920,
+   "fnOver": 1,
+   "fnMax": 154
+  },
   "src/ui/server/readonly-routes.ts": {
    "lines": 224,
    "fnMax": 90
@@ -1156,7 +1209,7 @@
    "fnMax": 62
   },
   "src/ui/server/route-classes.ts": {
-   "lines": 1152,
+   "lines": 1153,
    "fnMax": 13
   },
   "src/ui/server/server-agent-routes.ts": {
@@ -1169,28 +1222,14 @@
    "fnOver": 1,
    "fnMax": 186
   },
-  "src/ui/server/session-routes.ts": {
-   "lines": 1699,
-   "fnOver": 3,
-   "fnMax": 254
-  },
   "src/ui/server/theme-routes.ts": {
    "lines": 232,
    "fnOver": 1,
    "fnMax": 126
   },
   "src/ui/server/ui-assets.ts": {
-   "lines": 472,
+   "lines": 475,
    "fnMax": 62
-  },
-  "src/ui/server/verify-routes.ts": {
-   "lines": 568,
-   "fnMax": 85
-  },
-  "src/ui/server/verify-schedule-routes.ts": {
-   "lines": 741,
-   "fnOver": 1,
-   "fnMax": 260
   },
   "src/ui/server/web-url-held.ts": {
    "lines": 79,
@@ -1254,6 +1293,9 @@
   "src/agents/start-cli.ts",
   "src/coach/breakdown.ts",
   "src/coach/findings.ts",
+  "src/gate/verify/imports.ts",
+  "src/gate/verify/records.ts",
+  "src/gate/verify/run.ts",
   "src/mcp/approval-tools.ts",
   "src/mcp/tools.ts",
   "src/notifications/attention.ts",
@@ -1265,6 +1307,11 @@
   "src/reports/report-visibility.ts",
   "src/secrets/stores/index.ts",
   "src/secrets/stores/strategies.ts",
+  "src/settings/ui/settings-ui-access.js",
+  "src/settings/ui/settings-ui-gates.js",
+  "src/settings/ui/settings-ui-hub-project.js",
+  "src/settings/ui/settings-ui-hub.js",
+  "src/settings/ui/settings-ui-projects.js",
   "src/shared/agents/conversation-history.ts",
   "src/shared/agents/records.ts",
   "src/shared/agents/rotate-settings.ts",
@@ -1278,9 +1325,6 @@
   "src/shared/secrets/index.ts",
   "src/shared/stacks/owners.ts",
   "src/shared/time-zone.ts",
-  "src/shared/verify/imports.ts",
-  "src/shared/verify/records.ts",
-  "src/shared/verify/run.ts",
   "src/ui/cli/config-command.ts",
   "src/ui/cli/onboard-command.ts",
   "src/ui/cli/onboard-reads.ts",
@@ -1308,5 +1352,5 @@
  ],
  "breaks": {},
  "domainCycles": [],
- "dupPct": 0.82
+ "dupPct": 0.8
 }

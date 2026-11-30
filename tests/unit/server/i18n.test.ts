@@ -15,7 +15,7 @@ import { EN_FALLBACK as PICKER_EN } from "../../../src/ui/server/public/workspac
 import {
   DEN_SETTINGS,
   DEN_SETTING_CATEGORIES,
-} from "../../../src/ui/server/public/settings-registry.js";
+} from "../../../src/settings/ui/settings-registry.js";
 import { readSettingsSources } from "./helpers/settings-sources.js";
 import { browserEntries } from "../helpers/browser-files.js";
 

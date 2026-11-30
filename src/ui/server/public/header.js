@@ -10,7 +10,7 @@ import { buildRow, healthCycle, paintGate, shellHealth } from "./health-fit.js";
 import { initTopbar, paintChecking, paintStatus } from "./topbar.js";
 import { initBell } from "./bell.js";
 import { initAlerts } from "./alerts.js";
-import { registerDenSettings } from "./settings-registry.js";
+import { registerDenSettings } from "../../../settings/ui/settings-registry.js";
 import { initServicePanel } from "./svc-panel.js";
 import { restartDen } from "/updates/ui/restart-den.js";
 

@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
+import { sourceFiles } from "../helpers/source-dirs.js";
 import {
   ENGINE,
   removeFrameTmp,
@@ -23,8 +24,12 @@ afterAll(async () => {
 function apiRoutes(): { route: string; guard: string | null }[] {
   const dir = path.join(ENGINE, "src", "ui", "server");
   const found = new Map<string, string | null>();
-  for (const f of fs.readdirSync(dir).filter((x) => x.endsWith(".ts"))) {
-    const src = fs.readFileSync(path.join(dir, f), "utf-8");
+  for (const f of sourceFiles(dir, {
+    match: /\.ts$/,
+    domains: true,
+    root: ENGINE,
+  })) {
+    const src = fs.readFileSync(f, "utf-8");
     const re =
       /pathname\s*(?:===|!==)\s*"(\/api\/[^"]+)"([^\n{]*)|pathname\.startsWith\("(\/api\/[^"]+)"\)/g;
     let m: RegExpExecArray | null;

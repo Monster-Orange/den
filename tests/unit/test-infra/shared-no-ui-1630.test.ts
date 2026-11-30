@@ -8,9 +8,9 @@ const FIXED = [
   "src/notifications/alerts.ts",
   "src/shared/edge/address-check.ts",
   "src/shared/edge/address-words.ts",
-  "src/shared/gates/browser-container.ts",
+  "src/gate/browser-container.ts",
   "src/shared/edge/bridge-listen.ts",
-  "src/shared/health/rollup.ts",
+  "src/doctor/rollup.ts",
   "src/shared/peer-process.ts",
   "src/shared/settings-cli-rows.ts",
 ];
