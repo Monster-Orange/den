@@ -44,7 +44,7 @@ describe("pillar configs: outputs resolve from the distribution root", () => {
   });
 
   it("auth files resolve from the repo root handed in", () => {
-    expect(read("src/shared/environment/playwright-env.ts")).toMatch(
+    expect(read("src/projects/environment/playwright-env.ts")).toMatch(
       /resolve\(repoRoot,\s*`playwright\/\.auth\//,
     );
   });

@@ -12,7 +12,7 @@ import { initBell } from "/bell.js";
 import { initAlerts } from "/alerts.js";
 import { registerDenSettings } from "../../../settings/ui/settings-registry.js";
 import { initServicePanel } from "/svc-panel.js";
-import { restartDen } from "/restart-den.js";
+import { restartDen } from "/updates/ui/restart-den.js";
 
 const t = (key, vars) =>
   typeof window !== "undefined" && window.denShell?.t

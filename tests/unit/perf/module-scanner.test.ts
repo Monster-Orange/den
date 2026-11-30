@@ -14,12 +14,12 @@ jest.mock("../../../src/pillars/smoke/discover.js", () => ({
   discoverRepos: jest.fn(),
 }));
 
-jest.mock("../../../src/shared/manifest/read-manifest.js", () => ({
+jest.mock("../../../src/projects/manifest/read-manifest.js", () => ({
   readManifestAsync: jest.fn(),
 }));
 
 import { discoverRepos } from "../../../src/pillars/smoke/discover.js";
-import { readManifestAsync } from "../../../src/shared/manifest/read-manifest.js";
+import { readManifestAsync } from "../../../src/projects/manifest/read-manifest.js";
 import { ModuleScanner } from "../../../src/shared/test-discovery/module-scanner.js";
 import type {
   DiscoveredRepo,

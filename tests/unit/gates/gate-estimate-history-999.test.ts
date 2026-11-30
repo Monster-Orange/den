@@ -178,7 +178,7 @@ describe("gate status and the Gate panel show the flag (issue 999)", () => {
 
   it("the panel's row has the line in en, es and ja", () => {
     const src = fs.readFileSync(
-      path.join(process.cwd(), "src/ui/server/public/gate-chip.js"),
+      path.join(process.cwd(), "src/gate/ui/gate-chip.js"),
       "utf-8",
     );
     expect(src).toMatch(/t\("gate\.padded"/);

@@ -7,7 +7,7 @@ import {
   jest,
 } from "@jest/globals";
 
-jest.mock("../../../src/shared/environment-manager/log-tail.js", () => ({
+jest.mock("../../../src/projects/environment-manager/log-tail.js", () => ({
   resolveTailSources: jest.fn(),
   followTailSources: jest.fn(),
 }));
@@ -15,12 +15,12 @@ jest.mock("../../../src/shared/environment-manager/log-tail.js", () => ({
 import {
   followTailSources,
   resolveTailSources,
-} from "../../../src/shared/environment-manager/log-tail.js";
+} from "../../../src/projects/environment-manager/log-tail.js";
 import {
   resolveLogsTarget,
   tailServiceLogs,
 } from "../../../src/ui/cli/logs-command.js";
-import { buildAliasResolver } from "../../../src/shared/environment-manager/derivation/alias.js";
+import { buildAliasResolver } from "../../../src/projects/environment-manager/derivation/alias.js";
 import type { ResolvedService } from "../../../src/shared/types/index.js";
 
 const mockResolveSources = resolveTailSources as jest.MockedFunction<
