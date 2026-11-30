@@ -56,7 +56,7 @@ describe("774: alerts.tab_first_seconds and alerts.max_streams", () => {
     const cap = rows.find((r) => r.id === "notifications.max_streams");
     expect(first?.keys).toEqual(["alerts.tab_first_seconds"]);
     expect(cap?.keys).toEqual(["alerts.max_streams"]);
-    const en = fs.readFileSync("src/ui/server/public/shell.js", "utf-8");
+    const en = fs.readFileSync("src/page-frame/ui/shell.js", "utf-8");
     for (const k of [
       "set.notifications.tab_first",
       "set.notifications.tab_first.d",

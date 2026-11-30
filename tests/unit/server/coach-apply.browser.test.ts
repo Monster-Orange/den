@@ -93,7 +93,7 @@ afterAll(async () => {
 
 const AGAIN = /"co\.ap\.again":\s*"([^"]+)"/.exec(
   fs.readFileSync(
-    path.join(__dirname, "../../../src/ui/server/public/shell.js"),
+    path.join(__dirname, "../../../src/page-frame/ui/shell.js"),
     "utf-8",
   ),
 )![1];

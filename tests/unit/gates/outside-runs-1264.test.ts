@@ -249,7 +249,11 @@ describe("issue 1264: the CLI and the Settings page show and change routing", ()
   const read = (f: string) => fs.readFileSync(path.join(pub, f), "utf-8");
 
   it("en, es and ja have the rows' words and the count's", () => {
-    for (const f of ["shell.js", "i18n/es.js", "i18n/ja.js"]) {
+    for (const f of [
+      "../../../page-frame/ui/shell.js",
+      "i18n/es.js",
+      "i18n/ja.js",
+    ]) {
       const src = read(f);
       for (const k of [
         "gate_route_agents",

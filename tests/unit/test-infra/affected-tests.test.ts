@@ -554,7 +554,7 @@ describe("shell.js and the top-level data files run their readers, not everythin
     );
 
   it("shell.js: every browser spec, every test that names it, the helpers' importers and smoke", () => {
-    const s = pick("src/ui/server/public/shell.js", {
+    const s = pick("src/page-frame/ui/shell.js", {
       "tests/unit/server/helpers/en-catalog.ts": [
         "tests/unit/server/x.test.ts",
       ],
@@ -564,7 +564,7 @@ describe("shell.js and the top-level data files run their readers, not everythin
     const files = new Set(Object.keys(s.files));
     const want = [
       ...TESTS.filter((t) => t.endsWith(".browser.test.ts")),
-      ...readers("shell.js"),
+      ...readers("../../../page-frame/ui/shell.js"),
       ...MAP.smoke,
     ];
     expect(want.filter((t) => !files.has(t))).toEqual([]);

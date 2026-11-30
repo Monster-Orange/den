@@ -11,7 +11,7 @@ import {
   runOf,
   statusChip,
   statusSummary,
-} from "../../../src/ui/server/public/topbar.js";
+} from "../../../src/page-frame/ui/topbar.js";
 import { browserEntries } from "../helpers/browser-files.js";
 
 type R = {
@@ -306,7 +306,7 @@ describe("the pages", () => {
   const read = (f: string) => fs.readFileSync(path.join(PUBLIC, f), "utf-8");
 
   it("the bar has the search field and the three chips, in the prototype's order", () => {
-    const shell = read("shell.js");
+    const shell = read("../../../page-frame/ui/shell.js");
     const at = (s: string) => shell.indexOf(s);
     const order = [
       "DUI.searchHtml(",
@@ -336,7 +336,9 @@ describe("the pages", () => {
     expect(search).toContain(`'<kbd aria-hidden="true">⌘K</kbd>'`);
     expect(shell).toContain("DUI.searchHtml({ lang: lang })");
     expect(shell).not.toContain('id="health"');
-    expect(read("header.js")).not.toMatch(/health-more|_layoutHealthRow/);
+    expect(read("../../../page-frame/ui/header.js")).not.toMatch(
+      /health-more|_layoutHealthRow/,
+    );
   });
 
   it("the sudo banner is gone, and nothing asks for the admin password up front (LK-0)", () => {
@@ -374,7 +376,13 @@ describe("the pages", () => {
   );
 
   it("is served", async () => {
-    const { UI_MODULES } = await import("../../../src/ui/server/ui-assets.js");
-    expect(UI_MODULES).toContain("/topbar.js");
+    const { domainUiFile } =
+      await import("../../../src/ui/server/ui-assets.js");
+    expect(
+      domainUiFile(
+        "/page-frame/ui/topbar.js",
+        path.resolve("src/ui/server/public"),
+      ),
+    ).toBe(path.resolve("src/page-frame/ui/topbar.js"));
   });
 });

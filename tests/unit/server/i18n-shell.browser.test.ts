@@ -40,7 +40,10 @@ function pseudo(): Record<string, string> {
   });
   try {
     vm.runInContext(
-      fs.readFileSync(path.join(PUBLIC, "shell.js"), "utf-8"),
+      fs.readFileSync(
+        path.join(PUBLIC, "../../../page-frame/ui/shell.js"),
+        "utf-8",
+      ),
       ctx,
     );
   } catch {
@@ -173,9 +176,9 @@ async function mount(): Promise<Page> {
       body: kitPage(
         `<!doctype html><html lang="qps"><head><style>:root { --mono: monospace; --sans: sans-serif; }</style></head><body>` +
           `<script>window.denMessages = { qps: ${qps} };</script>` +
-          `<div id="den-shell" data-page="services"></div><script src="/shell.js"></script>` +
+          `<div id="den-shell" data-page="services"></div><script src="/page-frame/ui/shell.js"></script>` +
           `<main id="den-content"><h1>page</h1></main>` +
-          `<script type="module">window.__hdr = await import("/header.js"); window.__hdr.initHealth();</script></body></html>`,
+          `<script type="module">window.__hdr = await import("/page-frame/ui/header.js"); window.__hdr.initHealth();</script></body></html>`,
       ),
     });
   });
@@ -248,7 +251,7 @@ describe("the shell in a pseudo-locale", () => {
     await open("#den-status", "#den-drawer-title");
     await open("#den-search", "#den-pal-q");
     await p.evaluate(
-      `${pageImport("/topbar.js")}.then((m) => void m.askSudo({ command: "sudo true" }))`,
+      `${pageImport("/page-frame/ui/topbar.js")}.then((m) => void m.askSudo({ command: "sudo true" }))`,
     );
     await p.waitForSelector("#den-lock-pop form");
     for (const l of await leaks(p)) found.add(l);

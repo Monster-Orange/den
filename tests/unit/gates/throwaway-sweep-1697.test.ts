@@ -241,7 +241,11 @@ describe("the CLI and the Settings page", () => {
   it("a Settings row, with its words in en, es and ja", () => {
     expect(readSettingsSources()).toContain('"gate_slots.throwaway_sweep"');
     const pub = path.join(process.cwd(), "src/ui/server/public");
-    for (const f of ["shell.js", "i18n/es.js", "i18n/ja.js"]) {
+    for (const f of [
+      "../../../page-frame/ui/shell.js",
+      "i18n/es.js",
+      "i18n/ja.js",
+    ]) {
       const src = fs.readFileSync(path.join(pub, f), "utf-8");
       expect(src).toContain('"set.server.gate_throwaway_sweep":');
       expect(src).toContain('"set.server.gate_throwaway_sweep.d":');

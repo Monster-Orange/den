@@ -2,17 +2,17 @@
 import {
   buildScopeMenuModel,
   PROJECT_COLOURS_KEY,
-} from "./workspace-picker.js";
-import { initAppearance } from "./appearance.js";
+} from "/workspace-picker.js";
+import { initAppearance } from "/appearance.js";
 import DenUI from "/page-kit/ui/den-kit.js";
 import { copyText, ensureWhatsNew } from "/kit/whatsnew.js";
-import { buildRow, healthCycle, paintGate, shellHealth } from "./health-fit.js";
+import { buildRow, healthCycle, paintGate, shellHealth } from "/health-fit.js";
 import { initTopbar, paintChecking, paintStatus } from "./topbar.js";
-import { initBell } from "./bell.js";
-import { initAlerts } from "./alerts.js";
+import { initBell } from "/bell.js";
+import { initAlerts } from "/alerts.js";
 import { registerDenSettings } from "../../../settings/ui/settings-registry.js";
-import { initServicePanel } from "./svc-panel.js";
-import { restartDen } from "./restart-den.js";
+import { initServicePanel } from "/svc-panel.js";
+import { restartDen } from "/restart-den.js";
 
 const t = (key, vars) =>
   typeof window !== "undefined" && window.denShell?.t
@@ -27,7 +27,7 @@ export {
   sudoRun,
   takePendingAction,
 } from "./topbar.js";
-export { buildRow } from "./health-fit.js";
+export { buildRow } from "/health-fit.js";
 
 void initAppearance();
 if (typeof window !== "undefined")

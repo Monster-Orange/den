@@ -17,7 +17,11 @@ function catalogs(): Record<string, Table> {
     addEventListener: () => {},
   };
   const ctx = vm.createContext({ window, document, Intl });
-  for (const f of ["i18n/es.js", "i18n/ja.js", "shell.js"]) {
+  for (const f of [
+    "i18n/es.js",
+    "i18n/ja.js",
+    "../../../page-frame/ui/shell.js",
+  ]) {
     try {
       vm.runInContext(read(f), ctx, { filename: f });
     } catch {

@@ -57,7 +57,7 @@ describe("clause 2: viewing only, by route class", () => {
     ["GET", "/agents"],
     ["GET", "/settings"],
     ["GET", "/"],
-    ["GET", "/shell.js"],
+    ["GET", "/page-frame/ui/shell.js"],
     ["GET", "/api/workspaces"],
     ["GET", "/api/settings"],
     ["GET", "/api/session"],

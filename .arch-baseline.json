@@ -91,6 +91,24 @@
    "lines": 1007,
    "fnMax": 61
   },
+  "src/page-frame/ui/header.js": {
+   "lines": 615,
+   "fnMax": 45
+  },
+  "src/page-frame/ui/panel.js": {
+   "lines": 830,
+   "fnMax": 73
+  },
+  "src/page-frame/ui/shell.js": {
+   "lines": 10256,
+   "fnOver": 1,
+   "fnMax": 10256
+  },
+  "src/page-frame/ui/topbar.js": {
+   "lines": 1324,
+   "fnOver": 1,
+   "fnMax": 167
+  },
   "src/page-kit/plugin-command.ts": {
    "lines": 749,
    "fnOver": 2,
@@ -106,7 +124,7 @@
    "fnMax": 109
   },
   "src/page-kit/ui-assets.ts": {
-   "lines": 466,
+   "lines": 463,
    "fnMax": 62
   },
   "src/page-kit/ui/busy-den.js": {
@@ -978,9 +996,9 @@
    "fnMax": 97
   },
   "src/ui/server/index.ts": {
-   "lines": 11418,
+   "lines": 11415,
    "fnOver": 8,
-   "fnMax": 3991
+   "fnMax": 3988
   },
   "src/ui/server/issue-write-routes.ts": {
    "lines": 283,
@@ -1096,17 +1114,9 @@
    "fnOver": 2,
    "fnMax": 140
   },
-  "src/ui/server/public/header.js": {
-   "lines": 615,
-   "fnMax": 45
-  },
   "src/ui/server/public/pane-reconnect.js": {
    "lines": 126,
    "fnMax": 93
-  },
-  "src/ui/server/public/panel.js": {
-   "lines": 830,
-   "fnMax": 73
   },
   "src/ui/server/public/peek.js": {
    "lines": 627,
@@ -1139,11 +1149,6 @@
    "fnOver": 2,
    "fnMax": 756
   },
-  "src/ui/server/public/shell.js": {
-   "lines": 10256,
-   "fnOver": 1,
-   "fnMax": 10256
-  },
   "src/ui/server/public/svc-panel.js": {
    "lines": 623,
    "fnMax": 65
@@ -1156,11 +1161,6 @@
    "lines": 211,
    "fnOver": 1,
    "fnMax": 162
-  },
-  "src/ui/server/public/topbar.js": {
-   "lines": 1324,
-   "fnOver": 1,
-   "fnMax": 167
   },
   "src/ui/server/public/verify-page.js": {
    "lines": 920,
@@ -1195,7 +1195,7 @@
    "fnMax": 62
   },
   "src/ui/server/route-classes.ts": {
-   "lines": 1153,
+   "lines": 1152,
    "fnMax": 13
   },
   "src/ui/server/server-agent-routes.ts": {

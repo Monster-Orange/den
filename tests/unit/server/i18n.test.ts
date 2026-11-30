@@ -9,7 +9,7 @@ import {
   localizePage,
   uiLanguage,
 } from "../../../src/shared/ui-language.js";
-import { EN_FALLBACK as TOPBAR_EN } from "../../../src/ui/server/public/topbar.js";
+import { EN_FALLBACK as TOPBAR_EN } from "../../../src/page-frame/ui/topbar.js";
 import { EN_FALLBACK as APPEARANCE_EN } from "../../../src/ui/server/public/appearance.js";
 import { EN_FALLBACK as PICKER_EN } from "../../../src/ui/server/public/workspace-picker.js";
 import {
@@ -41,7 +41,7 @@ function catalogs(...files: string[]): {
       /* empty */
     }
   }
-  const shell = read("shell.js");
+  const shell = read("../../../page-frame/ui/shell.js");
   const langs = /var LANGUAGES = (\[[\s\S]*?\]);/.exec(shell);
   return {
     messages: window.denMessages as Record<string, Table>,
@@ -54,7 +54,7 @@ function catalogs(...files: string[]): {
 const NON_EN = UI_LANGUAGES.filter((l) => l !== "en");
 const { messages, languages } = catalogs(
   ...NON_EN.map((l) => `i18n/${l}.js`),
-  "shell.js",
+  "../../../page-frame/ui/shell.js",
 );
 const EN = messages.en;
 const vars = (s: string) =>
@@ -144,7 +144,7 @@ describe("the catalogs", () => {
     };
     const twice: Record<string, string[]> = {};
     for (const [file, start] of [
-      ["shell.js", /^ {2}MESSAGES\.en = \{/],
+      ["../../../page-frame/ui/shell.js", /^ {2}MESSAGES\.en = \{/],
       ["i18n/es.js", /^ {2}m\.es = \{/],
       ["i18n/ja.js", /^ {2}m\.ja = \{/],
     ] as const) {
@@ -177,7 +177,7 @@ describe("the catalogs", () => {
   });
 
   it.each([
-    ["topbar.js", TOPBAR_EN],
+    ["../../../page-frame/ui/topbar.js", TOPBAR_EN],
     ["appearance.js", APPEARANCE_EN],
     ["workspace-picker.js", PICKER_EN],
   ] as [string, Table][])("%s's EN_FALLBACK is en's words", (_f, table) => {
@@ -339,7 +339,7 @@ describe("the languages", () => {
 
 describe("localizePage", () => {
   const page =
-    '<!doctype html><html lang="en"><body><div id="den-shell"></div><script src="/shell.js"></script></body></html>';
+    '<!doctype html><html lang="en"><body><div id="den-shell"></div><script src="/page-frame/ui/shell.js"></script></body></html>';
 
   it("serves English exactly as on disk", () => {
     expect(localizePage(page, "en")).toBe(page);
@@ -349,7 +349,7 @@ describe("localizePage", () => {
     const out = localizePage(page, "ja");
     expect(out).toContain('<html lang="ja">');
     expect(out).toContain(
-      '<script src="/i18n/ja.js"></script><script src="/shell.js"></script>',
+      '<script src="/i18n/ja.js"></script><script src="/page-frame/ui/shell.js"></script>',
     );
   });
 
