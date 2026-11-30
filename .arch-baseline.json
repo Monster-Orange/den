@@ -65,6 +65,74 @@
    "lines": 533,
    "fnMax": 114
   },
+  "src/approvals/approval-policy.ts": {
+   "lines": 589,
+   "fnMax": 55
+  },
+  "src/approvals/approval-routes.ts": {
+   "lines": 803,
+   "fnOver": 2,
+   "fnMax": 299
+  },
+  "src/approvals/approvals-command.ts": {
+   "lines": 125,
+   "fnMax": 71
+  },
+  "src/approvals/approvals.ts": {
+   "lines": 909,
+   "fnMax": 91
+  },
+  "src/approvals/held-actions.ts": {
+   "lines": 1111,
+   "fnOver": 1,
+   "fnMax": 900
+  },
+  "src/coach/asks.ts": {
+   "lines": 261,
+   "fnMax": 93
+  },
+  "src/coach/breakdown.ts": {
+   "lines": 226,
+   "fnMax": 105
+  },
+  "src/coach/coach-apply-routes.ts": {
+   "lines": 161,
+   "fnMax": 70
+  },
+  "src/coach/coach-command.ts": {
+   "lines": 151,
+   "fnMax": 62
+  },
+  "src/coach/coach-routes.ts": {
+   "lines": 264,
+   "fnMax": 90
+  },
+  "src/coach/findings.ts": {
+   "lines": 319,
+   "fnMax": 76
+  },
+  "src/coach/judge.ts": {
+   "lines": 342,
+   "fnMax": 81
+  },
+  "src/logs-audit/audit-queue.ts": {
+   "lines": 609,
+   "fnOver": 1,
+   "fnMax": 196
+  },
+  "src/logs-audit/audit.ts": {
+   "lines": 377,
+   "fnMax": 70
+  },
+  "src/logs-audit/log-history.ts": {
+   "lines": 537,
+   "fnMax": 74
+  },
+  "src/logs-audit/request-ledger.ts": {
+   "lines": 319,
+   "fnOver": 1,
+   "fnMax": 121
+  },
   "src/mcp/approval-tools.ts": {
    "lines": 1275,
    "fnMax": 59
@@ -72,6 +140,28 @@
   "src/mcp/read-tools.ts": {
    "lines": 1007,
    "fnMax": 61
+  },
+  "src/notifications/attention.ts": {
+   "lines": 780,
+   "fnOver": 1,
+   "fnMax": 213
+  },
+  "src/notifications/notification-routes.ts": {
+   "lines": 702,
+   "fnOver": 1,
+   "fnMax": 506
+  },
+  "src/notifications/notification-service.ts": {
+   "lines": 440,
+   "fnMax": 79
+  },
+  "src/notifications/notifications-command.ts": {
+   "lines": 132,
+   "fnMax": 83
+  },
+  "src/notifications/notifications.ts": {
+   "lines": 913,
+   "fnMax": 82
   },
   "src/pillars/api/global-setup.ts": {
    "lines": 70,
@@ -158,6 +248,29 @@
   "src/pillars/smoke/setup-global.ts": {
    "lines": 98,
    "fnMax": 80
+  },
+  "src/reports/feedback-command.ts": {
+   "lines": 368,
+   "fnOver": 1,
+   "fnMax": 201
+  },
+  "src/reports/report-held.ts": {
+   "lines": 155,
+   "fnMax": 100
+  },
+  "src/reports/report-routes.ts": {
+   "lines": 1072,
+   "fnOver": 2,
+   "fnMax": 329
+  },
+  "src/reports/report-shot-hub.ts": {
+   "lines": 178,
+   "fnOver": 1,
+   "fnMax": 132
+  },
+  "src/reports/report-shots.ts": {
+   "lines": 199,
+   "fnMax": 96
   },
   "src/scripts/register-repos.ts": {
    "lines": 229,
@@ -302,34 +415,9 @@
    "lines": 376,
    "fnMax": 88
   },
-  "src/shared/approval-policy.ts": {
-   "lines": 589,
-   "fnMax": 55
-  },
-  "src/shared/audit-queue.ts": {
-   "lines": 609,
-   "fnOver": 1,
-   "fnMax": 196
-  },
   "src/shared/cli/prompts.ts": {
    "lines": 655,
    "fnMax": 82
-  },
-  "src/shared/coach/asks.ts": {
-   "lines": 261,
-   "fnMax": 93
-  },
-  "src/shared/coach/breakdown.ts": {
-   "lines": 226,
-   "fnMax": 105
-  },
-  "src/shared/coach/findings.ts": {
-   "lines": 319,
-   "fnMax": 76
-  },
-  "src/shared/coach/judge.ts": {
-   "lines": 342,
-   "fnMax": 81
   },
   "src/shared/den-config.ts": {
    "lines": 2542,
@@ -496,10 +584,6 @@
    "lines": 177,
    "fnMax": 69
   },
-  "src/shared/notifications.ts": {
-   "lines": 913,
-   "fnMax": 82
-  },
   "src/shared/org-sources.ts": {
    "lines": 255,
    "fnMax": 100
@@ -508,10 +592,6 @@
    "lines": 317,
    "fnOver": 1,
    "fnMax": 134
-  },
-  "src/shared/report-shots.ts": {
-   "lines": 199,
-   "fnMax": 96
   },
   "src/shared/reporting/slack-reporter.ts": {
    "lines": 267,
@@ -602,18 +682,14 @@
    "fnOver": 3,
    "fnMax": 315
   },
+  "src/test-installs/test-person-held.ts": {
+   "lines": 149,
+   "fnMax": 102
+  },
   "src/ui/cli/agents-command.ts": {
    "lines": 2777,
    "fnOver": 2,
    "fnMax": 235
-  },
-  "src/ui/cli/approvals-command.ts": {
-   "lines": 125,
-   "fnMax": 71
-  },
-  "src/ui/cli/coach-command.ts": {
-   "lines": 151,
-   "fnMax": 62
   },
   "src/ui/cli/config-command.ts": {
    "lines": 467,
@@ -657,11 +733,6 @@
    "fnOver": 1,
    "fnMax": 154
   },
-  "src/ui/cli/feedback-command.ts": {
-   "lines": 368,
-   "fnOver": 1,
-   "fnMax": 201
-  },
   "src/ui/cli/gate-command.ts": {
    "lines": 1694,
    "fnOver": 3,
@@ -700,10 +771,6 @@
    "lines": 215,
    "fnOver": 1,
    "fnMax": 142
-  },
-  "src/ui/cli/notifications-command.ts": {
-   "lines": 132,
-   "fnMax": 83
   },
   "src/ui/cli/onboard-command.ts": {
    "lines": 185,
@@ -805,32 +872,6 @@
    "lines": 724,
    "fnMax": 84
   },
-  "src/ui/server/approval-routes.ts": {
-   "lines": 803,
-   "fnOver": 2,
-   "fnMax": 299
-  },
-  "src/ui/server/approvals.ts": {
-   "lines": 909,
-   "fnMax": 91
-  },
-  "src/ui/server/attention.ts": {
-   "lines": 780,
-   "fnOver": 1,
-   "fnMax": 213
-  },
-  "src/ui/server/audit.ts": {
-   "lines": 377,
-   "fnMax": 70
-  },
-  "src/ui/server/coach-apply-routes.ts": {
-   "lines": 161,
-   "fnMax": 70
-  },
-  "src/ui/server/coach-routes.ts": {
-   "lines": 264,
-   "fnMax": 90
-  },
   "src/ui/server/device-flows.ts": {
    "lines": 339,
    "fnMax": 67
@@ -857,11 +898,6 @@
    "lines": 424,
    "fnOver": 1,
    "fnMax": 199
-  },
-  "src/ui/server/held-actions.ts": {
-   "lines": 1111,
-   "fnOver": 1,
-   "fnMax": 900
   },
   "src/ui/server/http-errors.ts": {
    "lines": 262,
@@ -926,22 +962,9 @@
    "lines": 217,
    "fnMax": 120
   },
-  "src/ui/server/log-history.ts": {
-   "lines": 537,
-   "fnMax": 74
-  },
   "src/ui/server/manifest-validate-path.ts": {
    "lines": 121,
    "fnMax": 67
-  },
-  "src/ui/server/notification-routes.ts": {
-   "lines": 702,
-   "fnOver": 1,
-   "fnMax": 506
-  },
-  "src/ui/server/notification-service.ts": {
-   "lines": 440,
-   "fnMax": 79
   },
   "src/ui/server/pair-routes.ts": {
    "lines": 278,
@@ -1128,36 +1151,17 @@
    "lines": 224,
    "fnMax": 90
   },
-  "src/ui/server/report-held.ts": {
-   "lines": 155,
-   "fnMax": 100
-  },
-  "src/ui/server/report-routes.ts": {
-   "lines": 1072,
-   "fnOver": 2,
-   "fnMax": 329
-  },
-  "src/ui/server/report-shot-hub.ts": {
-   "lines": 178,
-   "fnOver": 1,
-   "fnMax": 132
-  },
   "src/ui/server/request-guard.ts": {
    "lines": 1138,
    "fnOver": 1,
    "fnMax": 272
-  },
-  "src/ui/server/request-ledger.ts": {
-   "lines": 319,
-   "fnOver": 1,
-   "fnMax": 121
   },
   "src/ui/server/restart-queue-service.ts": {
    "lines": 148,
    "fnMax": 62
   },
   "src/ui/server/route-classes.ts": {
-   "lines": 1231,
+   "lines": 1153,
    "fnMax": 13
   },
   "src/ui/server/server-agent-routes.ts": {
@@ -1170,18 +1174,14 @@
    "fnOver": 1,
    "fnMax": 186
   },
-  "src/ui/server/test-person-held.ts": {
-   "lines": 152,
-   "fnMax": 102
-  },
   "src/ui/server/theme-routes.ts": {
    "lines": 232,
    "fnOver": 1,
    "fnMax": 126
   },
   "src/ui/server/ui-assets.ts": {
-   "lines": 460,
-   "fnMax": 61
+   "lines": 476,
+   "fnMax": 62
   },
   "src/ui/server/verify-routes.ts": {
    "lines": 568,
@@ -1252,24 +1252,30 @@
   "src/agents/relaunch-cli.ts",
   "src/agents/rows-cli.ts",
   "src/agents/start-cli.ts",
+  "src/coach/breakdown.ts",
+  "src/coach/findings.ts",
   "src/mcp/approval-tools.ts",
   "src/mcp/tools.ts",
+  "src/notifications/attention.ts",
+  "src/notifications/cap-bell.ts",
+  "src/notifications/notification-service.ts",
   "src/pillars/journeys/report/render.ts",
   "src/pillars/journeys/report/results.ts",
+  "src/reports/report-routes.ts",
+  "src/reports/report-visibility.ts",
+  "src/secrets/stores/index.ts",
+  "src/secrets/stores/strategies.ts",
   "src/shared/agents/conversation-history.ts",
   "src/shared/agents/records.ts",
   "src/shared/agents/rotate-settings.ts",
   "src/shared/agents/rotation.ts",
   "src/shared/auth/test-accounts.ts",
-  "src/shared/coach/breakdown.ts",
-  "src/shared/coach/findings.ts",
   "src/shared/den-config.ts",
   "src/shared/environment-manager/service-runner.ts",
   "src/shared/hub.ts",
   "src/shared/hub/hub-project-create.ts",
   "src/shared/hub/hub-project-link.ts",
   "src/shared/secrets/index.ts",
-  "src/shared/secrets/strategies.ts",
   "src/shared/stacks/owners.ts",
   "src/shared/time-zone.ts",
   "src/shared/verify/imports.ts",
@@ -1283,7 +1289,6 @@
   "src/ui/mcp/gate-box-tools.ts",
   "src/ui/mcp/tools.ts",
   "src/ui/server/agent-routes.ts",
-  "src/ui/server/attention.ts",
   "src/ui/server/cap-bell.ts",
   "src/ui/server/context-watch-service.ts",
   "src/ui/server/hub-change.ts",
@@ -1299,9 +1304,7 @@
   "src/ui/server/hub-sync-service.ts",
   "src/ui/server/hub-tools-service.ts",
   "src/ui/server/lead-routing.ts",
-  "src/ui/server/notification-service.ts",
-  "src/ui/server/report-routes.ts",
-  "src/ui/server/report-visibility.ts"
+  "src/ui/server/notification-service.ts"
  ],
  "breaks": {},
  "domainCycles": [],

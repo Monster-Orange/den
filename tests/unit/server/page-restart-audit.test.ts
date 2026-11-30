@@ -8,6 +8,7 @@ import {
   recordPageRestart,
 } from "../../../src/ui/server/server-restart.js";
 import { readSettingsSources } from "./helpers/settings-sources.js";
+import { browserRoots } from "../helpers/browser-files.js";
 
 const tmps: string[] = [];
 afterEach(() => {
@@ -87,9 +88,12 @@ describe("a person's restart from the page (issue 227)", () => {
 
   it("every restartDen call on the page names its action (a restart that posts nothing is the only exception)", () => {
     const dir = path.join(__dirname, "../../../src/ui/server/public");
-    const files = fs
-      .readdirSync(dir, { recursive: true })
-      .map(String)
+    const files = browserRoots(dir)
+      .flatMap((d) =>
+        fs
+          .readdirSync(d, { recursive: true })
+          .map((f) => path.relative(dir, path.join(d, String(f)))),
+      )
       .filter((f) => f.endsWith(".js") && f !== "restart-den.js");
     const unnamed: string[] = [];
     let calls = 0;

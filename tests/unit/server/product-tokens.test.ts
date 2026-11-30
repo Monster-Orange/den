@@ -6,11 +6,12 @@ import {
   productTokens,
 } from "../../../src/shared/product.js";
 import { profileFrom } from "../../../src/shared/profile.js";
+import { browserEntries } from "../helpers/browser-files.js";
 
 const PUBLIC = path.resolve("src/ui/server/public");
-const pages = fs
-  .readdirSync(PUBLIC)
-  .filter((f) => f.endsWith(".html") || f.endsWith(".js"));
+const pages = browserEntries(PUBLIC).filter(
+  (f) => f.endsWith(".html") || f.endsWith(".js"),
+);
 
 const acme = {
   ...profileFrom({ name: "acme" }),

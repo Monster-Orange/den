@@ -1,6 +1,7 @@
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
+import { browserRoots } from "../helpers/browser-files.js";
 
 const PUBLIC = path.join(__dirname, "../../../src/ui/server/public");
 
@@ -91,7 +92,9 @@ function pageFiles(dir = PUBLIC, rel = ""): string[] {
 
 function scan(count = offences): Record<string, number> {
   const out: Record<string, number> = {};
-  for (const f of pageFiles()) {
+  for (const f of browserRoots(PUBLIC).flatMap((d) =>
+    pageFiles(d).map((r) => path.relative(PUBLIC, path.join(d, r))),
+  )) {
     const n = count(fs.readFileSync(path.join(PUBLIC, f), "utf-8"));
     if (n) out[f] = n;
   }

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
+import { browserEntries } from "../helpers/browser-files.js";
 
 const PUBLIC = path.join(process.cwd(), "src", "ui", "server", "public");
 
@@ -62,9 +63,9 @@ describe("BUSY-1: writes sent outside busyAction, counted", () => {
 
   it("each page script has exactly its number of writes outside busyAction", () => {
     const now: Record<string, number> = {};
-    for (const f of fs
-      .readdirSync(PUBLIC)
-      .filter((x) => x.endsWith(".js") || x.endsWith(".html"))) {
+    for (const f of browserEntries(PUBLIC).filter(
+      (x) => x.endsWith(".js") || x.endsWith(".html"),
+    )) {
       const n = writesOffThePopup(
         fs.readFileSync(path.join(PUBLIC, f), "utf-8"),
       );
