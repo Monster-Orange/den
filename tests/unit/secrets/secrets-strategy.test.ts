@@ -21,7 +21,7 @@ import {
   DopplerProvider,
   EnvProvider,
   OnePasswordProvider,
-} from "../../../src/shared/secrets/index.js";
+} from "../../../src/secrets/stores/index.js";
 
 const REF = {
   vault: "Test Accounts",

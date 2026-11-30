@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { testInstallsHereHtml } from "../../../src/ui/server/public/settings-registry.js";
+import { testInstallsHereHtml } from "../../../src/settings/ui/settings-registry.js";
 
 const t = (k: string, _en: string, v?: Record<string, string>) =>
   k + (v ? JSON.stringify(v) : "");

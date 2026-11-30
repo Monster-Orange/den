@@ -103,7 +103,7 @@ describe("stampAssetUrls", () => {
     const v = "1.2.3-dev.4";
     const src = [
       `<link rel="stylesheet" href="/kit/base.css">`,
-      `<script type="module" src="/shell.js"></script>`,
+      `<script type="module" src="/page-frame/ui/shell.js"></script>`,
       `import { a } from "./topbar.js";`,
       `import("/report-den.js")`,
       `s.src = '/vendor/elk.bundled.js';`,
@@ -115,7 +115,7 @@ describe("stampAssetUrls", () => {
     ].join("\n");
     const out = stampAssetUrls(src, v);
     expect(out).toContain(`href="/kit/base.css?v=${v}"`);
-    expect(out).toContain(`src="/shell.js?v=${v}"`);
+    expect(out).toContain(`src="/page-frame/ui/shell.js?v=${v}"`);
     expect(out).toContain(`from "./topbar.js?v=${v}"`);
     expect(out).toContain(`import("/report-den.js?v=${v}")`);
     expect(out).toContain(`'/vendor/elk.bundled.js?v=${v}'`);

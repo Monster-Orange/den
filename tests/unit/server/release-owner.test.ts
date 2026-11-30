@@ -6,14 +6,14 @@ jest.mock("../../../src/shared/den-config.js", () => ({
   readReleaseConfig: jest.fn(),
   readExplicitReleaseOrg: jest.fn(),
 }));
-jest.mock("../../../src/shared/manifest/workspace-manifests.js", () => ({
+jest.mock("../../../src/projects/manifest/workspace-manifests.js", () => ({
   listReposWithManifests: jest.fn(() => []),
 }));
-jest.mock("../../../src/shared/environment-manager/catalog.js", () => ({
+jest.mock("../../../src/projects/environment-manager/catalog.js", () => ({
   readCatalog: jest.fn(() => ({})),
 }));
 
-import { readCatalog } from "../../../src/shared/environment-manager/catalog.js";
+import { readCatalog } from "../../../src/projects/environment-manager/catalog.js";
 import * as denConfig from "../../../src/shared/den-config.js";
 import { ReleaseService } from "../../../src/ui/server/release-service.js";
 

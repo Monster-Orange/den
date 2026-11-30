@@ -10,7 +10,7 @@ import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
 
-jest.mock("../../../src/shared/edge/config.js", () => ({
+jest.mock("../../../src/edge/config.js", () => ({
   readWebPort: () => 7777,
   readEdgeConfig: () => ({
     org: "acme",
@@ -24,7 +24,7 @@ jest.mock("../../../src/shared/edge/config.js", () => ({
     },
   }),
 }));
-import { cmdWebLogin } from "../../../src/ui/cli/web-command.js";
+import { cmdWebLogin } from "../../../src/edge/web-command.js";
 import { readWebSecret } from "../../../src/shared/web/web-secret.js";
 import { checkLoginCode } from "../../../src/shared/web/web-session.js";
 

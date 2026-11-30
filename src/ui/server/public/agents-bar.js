@@ -4,7 +4,7 @@ import { SERVER_WS, esc, restartKey, rowOf, st, t } from "/agents-core.js";
 import { compactingHtml, compactingTag, cwdText, hubBoundTag, instructionsTag, isStopped, linkTag, mcpStaleTag, modeTagHtml, paneName, projName, rotActionsHtml, rotMessage, rotationOf, rotationWhy, sessionExtra, signInTag, stateTone, stopReason, stoppedTip, subagentTag, tileHtml, whereTag, wsLinkHtml } from "/agents-rows.js";
 import { reconnectHtml } from "/agents-term.js";
 import { shownLayout } from "/agents-url.js";
-import { restartAllHtml } from "/restart-result.js";
+import { restartAllHtml } from "/updates/ui/restart-result.js";
 import { projectColour } from "/workspace-picker.js";
 
 function apiOnlyTag(r) {

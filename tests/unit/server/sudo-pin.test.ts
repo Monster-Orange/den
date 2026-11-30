@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
+import { realFile } from "../helpers/source-dirs.js";
 import {
   realSudoPath,
   SYSTEM_SUDO,
@@ -50,7 +51,7 @@ describe("the pinned sudo", () => {
     const src = ["index.ts", "sudo-store.ts"]
       .map((f) =>
         fs.readFileSync(
-          path.join(process.cwd(), "src", "ui", "server", f),
+          realFile(path.join(process.cwd(), "src", "ui", "server", f)),
           "utf-8",
         ),
       )

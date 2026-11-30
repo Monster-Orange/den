@@ -10,7 +10,14 @@ import {
 } from "../../../packages/den-ui/src/shell-html.js";
 
 const SHELL = fs.readFileSync(
-  path.join(process.cwd(), "src", "ui", "server", "public", "shell.js"),
+  path.join(
+    process.cwd(),
+    "src",
+    "ui",
+    "server",
+    "public",
+    "../../../page-frame/ui/shell.js",
+  ),
   "utf-8",
 );
 

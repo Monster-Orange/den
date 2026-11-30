@@ -5,7 +5,10 @@ import type { Browser, Page } from "playwright";
 import { kitAsset, kitPage } from "./helpers/kit-shell.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { launchBrowser } from "../helpers/browser.js";
-import { uiModuleFile } from "../../../src/ui/server/ui-assets.js";
+import {
+  domainUiFile,
+  uiModuleFile,
+} from "../../../src/ui/server/ui-assets.js";
 
 const PUBLIC = path.join(process.cwd(), "src", "ui", "server", "public");
 const browsers: Record<string, Browser> = {};
@@ -76,8 +79,9 @@ async function mount(
     if (kit) return r.fulfill(kit);
     const file = /^\/([\w-]+\.js)$/.exec(url.pathname);
     const served =
-      file &&
-      (uiModuleFile(url.pathname, PUBLIC) ?? path.join(PUBLIC, file[1]));
+      (file &&
+        (uiModuleFile(url.pathname, PUBLIC) ?? path.join(PUBLIC, file[1]))) ||
+      domainUiFile(url.pathname, PUBLIC);
     if (served && fs.existsSync(served))
       return r.fulfill({
         contentType: "text/javascript; charset=utf-8",
@@ -117,9 +121,9 @@ async function mount(
       contentType: "text/html; charset=utf-8",
       body: kitPage(
         `<!doctype html><html><head><style>:root { --mono: monospace; --sans: sans-serif; --display: sans-serif; }</style></head><body>` +
-          `<div id="den-shell" data-page="${page}"></div><script src="/shell.js"></script>` +
+          `<div id="den-shell" data-page="${page}"></div><script src="/page-frame/ui/shell.js"></script>` +
           `<main id="den-content"><button type="button" data-pin-toggle="common/web">?</button></main>` +
-          `<script type="module">const h = await import("/header.js"); await h.initWorkspacePill(); window.__hdr = h;</script></body></html>`,
+          `<script type="module">const h = await import("/page-frame/ui/header.js"); await h.initWorkspacePill(); window.__hdr = h;</script></body></html>`,
       ),
     });
   });

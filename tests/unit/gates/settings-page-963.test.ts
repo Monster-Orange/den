@@ -4,14 +4,14 @@ import * as path from "path";
 
 const asked: unknown[] = [];
 let answer = false;
-jest.mock("/dialog-den.js", () => ({
+jest.mock("/page-kit/ui/dialog-den.js", () => ({
   askConfirm: async (o: unknown) => {
     asked.push(o);
     return answer;
   },
 }));
 
-import { DEN_SETTINGS as SETTINGS } from "../../../src/ui/server/public/settings-registry.js";
+import { DEN_SETTINGS as SETTINGS } from "../../../src/settings/ui/settings-registry.js";
 
 type Row = {
   id: string;
@@ -68,9 +68,11 @@ describe("issue 963: release priority off asks first, on the page", () => {
 
 describe("issue 963: each gate row says what it means, in en, es and ja", () => {
   const pub = path.join(process.cwd(), "src/ui/server/public");
-  const files = ["shell.js", "i18n/es.js", "i18n/ja.js"].map((f) =>
-    fs.readFileSync(path.join(pub, f), "utf-8"),
-  );
+  const files = [
+    "../../../page-frame/ui/shell.js",
+    "i18n/es.js",
+    "i18n/ja.js",
+  ].map((f) => fs.readFileSync(path.join(pub, f), "utf-8"));
   const gateRows = (SETTINGS as unknown as Row[]).filter((r) =>
     (r.keys ?? []).some((k) => k.startsWith("gate_slots.")),
   );
@@ -79,10 +81,17 @@ describe("issue 963: each gate row says what it means, in en, es and ja", () => 
     expect(gateRows.length).toBeGreaterThan(10);
   });
 
-  it.each(["shell.js", "i18n/es.js", "i18n/ja.js"])(
+  it.each(["../../../page-frame/ui/shell.js", "i18n/es.js", "i18n/ja.js"])(
     "%s has every gate row's meaning, and the warning's words",
     (f) => {
-      const s = files[["shell.js", "i18n/es.js", "i18n/ja.js"].indexOf(f)];
+      const s =
+        files[
+          [
+            "../../../page-frame/ui/shell.js",
+            "i18n/es.js",
+            "i18n/ja.js",
+          ].indexOf(f)
+        ];
       for (const r of gateRows) expect(s).toContain(`"set.${r.id}.d":`);
       for (const k of [
         "gate.priorityOffTitle",

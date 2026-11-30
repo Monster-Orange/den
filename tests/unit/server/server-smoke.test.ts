@@ -1,4 +1,3 @@
-
 import { describe, it, expect, afterAll } from "@jest/globals";
 import * as fs from "fs";
 import * as http from "http";
@@ -101,7 +100,7 @@ describe("server smoke", () => {
   });
 
   it("serves the graph's modules and the vendored ELK layout", async () => {
-    for (const p of ["/graph.js", "/panel.js", "/graph.css"])
+    for (const p of ["/graph.js", "/page-frame/ui/panel.js", "/graph.css"])
       expect((await fetch(p)).status).toBe(200);
     const elk = await fetch("/vendor/elk.bundled.js");
     expect(elk.status).toBe(200);

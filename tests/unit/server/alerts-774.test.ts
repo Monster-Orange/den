@@ -22,9 +22,9 @@ import {
   badgeColors,
   badgeText,
   titleWithCount,
-} from "../../../src/ui/server/public/tab-count.js";
+} from "../../../src/page-kit/ui/tab-count.js";
 import { ALERT_SOUNDS } from "../../../src/ui/server/public/alert-sounds.js";
-import { DEN_SETTINGS } from "../../../src/ui/server/public/settings-registry.js";
+import { DEN_SETTINGS } from "../../../src/settings/ui/settings-registry.js";
 
 type Row = {
   read: (ctx: unknown) => unknown;

@@ -6,7 +6,7 @@ import {
   answerView,
   whyView,
   worstFirst,
-} from "../../../src/ui/server/public/verify-page.js";
+} from "../../../src/gate/ui/verify-page.js";
 import { installEnShell } from "./helpers/en-catalog.js";
 
 installEnShell();
@@ -25,7 +25,11 @@ function catalogs(): Record<string, Record<string, string>> {
     },
     Intl,
   });
-  for (const f of ["i18n/es.js", "i18n/ja.js", "shell.js"]) {
+  for (const f of [
+    "i18n/es.js",
+    "i18n/ja.js",
+    "../../../page-frame/ui/shell.js",
+  ]) {
     try {
       vm.runInContext(read(f), ctx);
     } catch {
@@ -129,7 +133,7 @@ const ov = {
 
 describe("issue 209: the Verify page", () => {
   it("T1: every v.* key the page uses is in en, es and ja", () => {
-    const src = read("verify-page.js");
+    const src = read("../../../gate/ui/verify-page.js");
     const keys = new Set(
       [...src.matchAll(/"(v\.[a-z0-9_]+(?:\.[a-z0-9_]+)*)"/g)].map((m) => m[1]),
     );
@@ -153,7 +157,7 @@ describe("issue 209: the Verify page", () => {
   });
 
   it('T2: the nav\'s Verify item is "Checks" at /verify; Tests stays for the older kinds', () => {
-    const shell = read("shell.js");
+    const shell = read("../../../page-frame/ui/shell.js");
     const item = (id: string) =>
       new RegExp(
         `id: "${id}",\\s*label: "(n\\.[\\w.]+)",[^}]*?href: "([^"]+)"`,

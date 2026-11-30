@@ -1,6 +1,7 @@
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
+import { browserEntries } from "../helpers/browser-files.js";
 
 const PUBLIC = path.join(process.cwd(), "src", "ui", "server", "public");
 
@@ -12,22 +13,27 @@ const LEFT: Record<string, number> = {
   "agents-section.js": 1,
   "appearance.js": 2,
   "bell.js": 1,
-  "error-page.js": 4,
+  "../../../page-kit/ui/error-page.js": 4,
   "graph.js": 1,
-  "header.js": 2,
+  "../../../page-frame/ui/header.js": 2,
   "local-dev.html": 17,
   "persona-ui.js": 5,
   "release.html": 4,
   "server-agent-page.js": 4,
   "services.html": 3,
-  "settings-registry.js": 15,
-  "shell.js": 4,
+  "../../../page-frame/ui/shell.js": 4,
   "svc-panel.js": 1,
-  "topbar.js": 2,
+  "../../../page-frame/ui/topbar.js": 2,
+  "../../../settings/ui/settings-rows-agents.js": 2,
+  "../../../settings/ui/settings-ui-devices.js": 5,
+  "../../../settings/ui/settings-ui-hub-project.js": 5,
+  "../../../settings/ui/settings-ui-hub.js": 1,
+  "../../../settings/ui/settings-ui-projects.js": 1,
+  "../../../settings/ui/settings-ui-runtimes.js": 1,
 };
 
 const NO_SHELL: Record<string, number> = {
-  "embed-page.js": 2,
+  "../../../apps/ui/embed-page.js": 2,
 };
 
 const BACKGROUND: Record<string, number> = {
@@ -62,9 +68,9 @@ describe("BUSY-1: writes sent outside busyAction, counted", () => {
 
   it("each page script has exactly its number of writes outside busyAction", () => {
     const now: Record<string, number> = {};
-    for (const f of fs
-      .readdirSync(PUBLIC)
-      .filter((x) => x.endsWith(".js") || x.endsWith(".html"))) {
+    for (const f of browserEntries(PUBLIC).filter(
+      (x) => x.endsWith(".js") || x.endsWith(".html"),
+    )) {
       const n = writesOffThePopup(
         fs.readFileSync(path.join(PUBLIC, f), "utf-8"),
       );

@@ -3,7 +3,7 @@ import {
   buildReportPaneModel,
   getNextReportViewOnPillarChange,
   renderPerfReportHtml,
-} from "../../../src/ui/server/public/perf-report.js";
+} from "../../../src/gate/ui/perf-report.js";
 import { installEnShell } from "../server/helpers/en-catalog.js";
 
 installEnShell();

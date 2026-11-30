@@ -8,6 +8,7 @@ import {
   recordPageRestart,
 } from "../../../src/ui/server/server-restart.js";
 import { readSettingsSources } from "./helpers/settings-sources.js";
+import { browserRoots } from "../helpers/browser-files.js";
 
 const tmps: string[] = [];
 afterEach(() => {
@@ -73,8 +74,8 @@ describe("a person's restart from the page (issue 227)", () => {
       );
     const route = src("index.ts").split('pathname === "/api/web/restart"')[1];
     expect(route.slice(0, 1200)).toMatch(/recordPageRestart\(/);
-    expect(src("public/restart-den.js")).toMatch(/\{ from \} : \{\}/);
-    expect(src("public/header.js")).toMatch(
+    expect(src("../../updates/ui/restart-den.js")).toMatch(/\{ from \} : \{\}/);
+    expect(src("../../page-frame/ui/header.js")).toMatch(
       /restartDen\(\{[^}]*from: "update-pill"/,
     );
     expect(src("public/appearance.js")).toMatch(
@@ -87,10 +88,15 @@ describe("a person's restart from the page (issue 227)", () => {
 
   it("every restartDen call on the page names its action (a restart that posts nothing is the only exception)", () => {
     const dir = path.join(__dirname, "../../../src/ui/server/public");
-    const files = fs
-      .readdirSync(dir, { recursive: true })
-      .map(String)
-      .filter((f) => f.endsWith(".js") && f !== "restart-den.js");
+    const files = browserRoots(dir)
+      .flatMap((d) =>
+        fs
+          .readdirSync(d, { recursive: true })
+          .map((f) => path.relative(dir, path.join(d, String(f)))),
+      )
+      .filter(
+        (f) => f.endsWith(".js") && f !== "../../../updates/ui/restart-den.js",
+      );
     const unnamed: string[] = [];
     let calls = 0;
     for (const f of files) {

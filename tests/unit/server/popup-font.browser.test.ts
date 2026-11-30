@@ -282,7 +282,7 @@ describe("issue 793: every pop-up draws in the page's font, on every theme", () 
         await p.keyboard.press("Escape");
         await p.locator(WHATS_NEW).waitFor({ state: "detached" });
         await p.evaluate(
-          `${pageImport("/dialog-den.js")}.then((m) => void m.askConfirm({ title: "Turn it off?", message: "Two systems need it." }))`,
+          `${pageImport("/page-kit/ui/dialog-den.js")}.then((m) => void m.askConfirm({ title: "Turn it off?", message: "Two systems need it." }))`,
         );
         await p.locator(CONFIRM).waitFor();
         expect(problems(await fontsOf(p, CONFIRM), strict)).toEqual([]);

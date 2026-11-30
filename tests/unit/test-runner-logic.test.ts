@@ -28,7 +28,7 @@ jest.mock("inquirer", () => ({
     .mockResolvedValue({ shouldContinue: false, shouldSetup: false }),
 }));
 
-jest.mock("../../src/shared/auth/token-refresh.js", () => ({
+jest.mock("../../src/sign-in/auth/token-refresh.js", () => ({
   refreshAuthIfNeeded: jest.fn().mockResolvedValue(true),
 }));
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
-import * as registry from "../../../src/ui/server/public/settings-registry.js";
+import * as registry from "../../../src/settings/ui/settings-registry.js";
 
 const FIXTURE = path.join(
   __dirname,

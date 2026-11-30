@@ -143,12 +143,11 @@ import { edgeProofChecker, holdEdgeTrust } from "../../shared/edge/proof.js";
 import { edgeKeyDirs } from "../../shared/edge/key-dirs.js";
 import { registerInstall, registryDir } from "../../shared/install-registry.js";
 import {
-  claimStateDir,
   giveOwnStateDir,
-  ownStateDirProblem,
   stateDirShared,
   writeConnectNext,
 } from "../../shared/state-folder.js";
+import { startupFolderWarnings } from "../../shared/startup-folders.js";
 import {
   checkStateFolderOwn,
   runStateFolderOwn,
@@ -3496,17 +3495,7 @@ try {
 } catch (e) {
   serverLog(`  ⚠ install registry: ${(e as Error).message}`, "warn");
 }
-try {
-  const ignored = ownStateDirProblem(getDistRoot());
-  if (ignored) serverLog(`  ⚠ ${ignored}`, "warn");
-  if (claimStateDir(getStateDir(), getDistRoot()).shared)
-    serverLog(
-      `  ⚠ another copy of ${product().title} on this computer uses this state folder: Settings › Hub's Connect offers to give this one its own`,
-      "warn",
-    );
-} catch (e) {
-  serverLog(`  ⚠ state folder: ${(e as Error).message}`, "warn");
-}
+for (const w of startupFolderWarnings()) serverLog(`  ⚠ ${w}`, "warn");
 
 let ANNOUNCED = false;
 function syncTestAnnouncement(): void {
@@ -6583,10 +6572,6 @@ async function handleRequest(
     return serveFile(res, path.join(PUBLIC_DIR, "logs.html"));
   }
 
-  if (pathname === "/header.js") {
-    return serveFile(res, path.join(PUBLIC_DIR, "header.js"));
-  }
-
   if (handleThemeRoutes(req, res, pathname, themeDeps)) return;
   if (
     handleWebUrlRoutes(req, res, pathname, {
@@ -6782,10 +6767,6 @@ async function handleRequest(
     return;
 
   if (serveUiAsset(res, pathname, PUBLIC_DIR)) return;
-
-  if (pathname === "/perf-report.js") {
-    return serveFile(res, path.join(PUBLIC_DIR, "perf-report.js"));
-  }
 
   if (pathname === "/workspace-picker.js") {
     return serveFile(res, path.join(PUBLIC_DIR, "workspace-picker.js"));

@@ -32,9 +32,9 @@ import {
   esc,
   renderPanel,
   runAction,
-} from "/panel.js";
+} from "/page-frame/ui/panel.js";
 import { ownersLabel } from "/workspace-picker.js";
-import { dialogHtml, mountDialog } from "/dialog-den.js";
+import { dialogHtml, mountDialog } from "/page-kit/ui/dialog-den.js";
 
 function gT(key, en, vars) {
   const v = window.denShell?.t?.(key, vars);

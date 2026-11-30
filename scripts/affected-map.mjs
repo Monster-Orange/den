@@ -79,11 +79,27 @@ export function helpersNaming(name, dir = "tests") {
 
 function imports(file) {
   const out = new Set();
-  for (const m of read(`${PUB}/${file}`).matchAll(
-    /["'`(]\.?\/(kit\/)?([a-z0-9-]+\.(?:js|css))/g,
+  const here = path.posix.dirname(file);
+  const text = read(`${PUB}/${file}`);
+  for (const m of text.matchAll(
+    /["'`(](\.?)\/(kit\/)?([a-z0-9-]+\.(?:js|css))/g,
   )) {
-    if (m[1] || m[2] === "shell.js") continue;
-    if (fs.existsSync(path.join(ROOT, PUB, m[2]))) out.add(m[2]);
+    if (m[2] || m[3] === "shell.js") continue;
+    const f = m[1] ? path.posix.join(here, m[3]) : m[3];
+    if (fs.existsSync(path.join(ROOT, PUB, f))) out.add(f);
+  }
+  for (const m of text.matchAll(
+    /["'`(]\/([a-z][a-z0-9-]*)\/ui\/([a-z0-9][a-z0-9._-]*\.(?:js|css))/g,
+  )) {
+    if (m[1] === "page-frame" && m[2] === "shell.js") continue;
+    const f = `../../../${m[1]}/ui/${m[2]}`;
+    if (fs.existsSync(path.join(ROOT, PUB, f))) out.add(f);
+  }
+  for (const m of text.matchAll(
+    /["'`]((?:\.\.\/)+[a-z0-9/._-]+\.(?:js|css))["'`]/g,
+  )) {
+    const f = path.posix.join(here, m[1]);
+    if (fs.existsSync(path.join(ROOT, PUB, f))) out.add(f);
   }
   return [...out];
 }
@@ -111,7 +127,6 @@ export function pagesOpened(text) {
     pages.add("error.html");
   return pages;
 }
-
 
 const STARTS =
   /(?<!function )startDenServer\(|["']bin["'],\s*["']den["']|["']bin\/den["']\)|["']tsx["'],\s*["']dist["']/;
@@ -268,7 +283,7 @@ export function buildRules(map = readMap()) {
     .map(([key, files]) => {
       const ps = new Set(key.split(","));
       return {
-        when: files.sort().map((f) => `${PUB}/${f}`),
+        when: files.sort().map((f) => path.posix.normalize(`${PUB}/${f}`)),
         run: specs.filter(
           (s) => unknown.includes(s) || [...opens[s]].some((p) => ps.has(p)),
         ),
@@ -298,9 +313,10 @@ export function buildRules(map = readMap()) {
     {
       when: [
         `${PUB}/settings-registry.js`,
-        `${PUB}/settings-common.js`,
-        `${PUB}/settings-ui-*.js`,
-        `${PUB}/settings-rows-*.js`,
+        "src/settings/ui/settings-registry.js",
+        "src/settings/ui/settings-common.js",
+        "src/settings/ui/settings-ui-*.js",
+        "src/settings/ui/settings-rows-*.js",
         "tests/fixtures/settings-registry-order.json",
       ],
       run: ["tests/unit/server/settings-registry-order.test.ts"],
@@ -308,11 +324,12 @@ export function buildRules(map = readMap()) {
       why: "the Settings rows: their pin and the tests that read them",
     },
     {
-      when: [`${PUB}/**`],
+      when: [`${PUB}/**`, "src/*/ui/**"],
       run: others.filter(
         (t) =>
-          /readdirSync|globSync/.test(read(t)) &&
-          /"public"|src\/ui\/server\/public|PUBLIC/.test(read(t)),
+          /helpers\/browser-files/.test(read(t)) ||
+          (/readdirSync|globSync/.test(read(t)) &&
+            /"public"|src\/ui\/server\/public|PUBLIC/.test(read(t))),
       ),
       why: "tests that read every file in public/ (ratchets, tokens, wording, i18n)",
     },
@@ -337,7 +354,7 @@ export function buildRules(map = readMap()) {
       why: "tests that read examples/",
     },
     {
-      when: [`${PUB}/shell.js`],
+      when: ["src/page-frame/ui/shell.js"],
       run: [...specs, ...others.filter((t) => read(t).includes("shell.js"))],
       importers: helpersNaming("shell.js"),
       why: "the shared shell: every spec, and the tests and helpers that read it",
@@ -364,6 +381,26 @@ export function buildRules(map = readMap()) {
       why: "the live checks' own tests (runners, shape, clauses)",
     },
   );
+  for (const d of fs
+    .readdirSync(path.join(ROOT, "tests", "fixtures"), { withFileTypes: true })
+    .filter((e) => e.isDirectory())
+    .map((e) => e.name)
+    .sort()) {
+    const esc = d.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const path_ = new RegExp(
+      `fixtures(?:/|["'\`]\\s*,\\s*["'\`])${esc}["'\`/]`,
+    );
+    const part = new RegExp(`join\\([^)]*["'\`]${esc}["'\`]`);
+    const names = (t) =>
+      path_.test(t) || (/["'`/]fixtures["'`/]/.test(t) && part.test(t));
+    const run = tests.filter((t) => t !== SELF && names(read(t)));
+    if (run.length)
+      rules.push({
+        when: [`tests/fixtures/${d}/**`],
+        run,
+        why: `tests that read tests/fixtures/${d}/`,
+      });
+  }
   for (const f of fs
     .readdirSync(path.join(ROOT, "scripts"))
     .filter((f) => /\.(m?js|cjs|sh|ts)$/.test(f))

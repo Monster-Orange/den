@@ -26,7 +26,7 @@ function shellFor(lang: string): {
   const ctx = vm.createContext({ window, document, Intl });
   const files = [
     ...UI_LANGUAGES.filter((l) => l !== "en").map((l) => `i18n/${l}.js`),
-    "shell.js",
+    "../../../page-frame/ui/shell.js",
   ];
   for (const f of files)
     try {

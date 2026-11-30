@@ -1,14 +1,17 @@
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
+import { browserRoots } from "../helpers/browser-files.js";
 
 const PUBLIC = path.join(__dirname, "../../../src/ui/server/public");
 
 const MOVED = [
-  "restart-den.js",
+  "../../../updates/ui/restart-den.js",
   "ws-delete-agents.js",
   "server-agent-page.js",
-  "settings-registry.js",
+  ...fs
+    .readdirSync(path.join(PUBLIC, "../../../settings/ui"))
+    .map((f) => `../../../settings/ui/${f}`),
   "agent-helpers.js",
   "transcript-view.js",
   "report-den.js",
@@ -20,12 +23,12 @@ const LEGACY: Record<string, number> = {
   "agents.html": 8,
   "persona-ui.css": 6,
   "persona-ui.js": 1,
-  "shell.js": 4,
-  "topbar.js": 2,
+  "../../../page-frame/ui/shell.js": 4,
+  "../../../page-frame/ui/topbar.js": 2,
 };
 
 const OVERLAYS: Record<string, { n: number; why: string }> = {
-  "shell.js": {
+  "../../../page-frame/ui/shell.js": {
     n: 1,
     why: "the command palette (.den-pal-wrap): a search field and its list over the page, not a dialog with a footer; it sets its own font (reviewed in issue 806)",
   },
@@ -91,7 +94,9 @@ function pageFiles(dir = PUBLIC, rel = ""): string[] {
 
 function scan(count = offences): Record<string, number> {
   const out: Record<string, number> = {};
-  for (const f of pageFiles()) {
+  for (const f of browserRoots(PUBLIC).flatMap((d) =>
+    pageFiles(d).map((r) => path.relative(PUBLIC, path.join(d, r))),
+  )) {
     const n = count(fs.readFileSync(path.join(PUBLIC, f), "utf-8"));
     if (n) out[f] = n;
   }

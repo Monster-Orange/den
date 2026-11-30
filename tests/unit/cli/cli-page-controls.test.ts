@@ -6,8 +6,13 @@ import { readSettingsSources } from "../server/helpers/settings-sources.js";
 
 const CLI = path.join(process.cwd(), "src", "ui", "cli");
 const PUBLIC = path.join(process.cwd(), "src", "ui", "server", "public");
-const read = (dir: string, f: string) =>
-  fs.readFileSync(path.join(dir, f), "utf-8");
+const read = (dir: string, f: string): string => {
+  const text = fs.readFileSync(path.join(dir, f), "utf-8");
+  const shim = /^export \* from "([^"]+)\.js";\s*$/.exec(text);
+  if (!shim) return text;
+  const to = path.resolve(dir, `${shim[1]}.ts`);
+  return read(path.dirname(to), path.basename(to));
+};
 const pageText = (f: string) =>
   f === "settings-registry.js"
     ? readSettingsSources()
@@ -54,16 +59,25 @@ const LISTING: Record<string, Entry> = {
   applications: R,
   mcp: script("the stdio MCP server and agent registration"),
   usage: R,
-  feedback: page("shell.js", "DUI.reportButtonHtml("),
-  report: page("shell.js", "DUI.reportButtonHtml("),
+  feedback: page("../../../page-frame/ui/shell.js", "DUI.reportButtonHtml("),
+  report: page("../../../page-frame/ui/shell.js", "DUI.reportButtonHtml("),
   onboard: R,
   repo: R,
 
   "workspace list": R,
-  "workspace activate": page("header.js", "/api/workspaces"),
-  "workspace deactivate": page("header.js", "/api/workspaces"),
-  "workspace focus": page("header.js", "/api/workspaces"),
-  "workspace use": page("header.js", "/api/workspaces"),
+  "workspace activate": page(
+    "../../../page-frame/ui/header.js",
+    "/api/workspaces",
+  ),
+  "workspace deactivate": page(
+    "../../../page-frame/ui/header.js",
+    "/api/workspaces",
+  ),
+  "workspace focus": page(
+    "../../../page-frame/ui/header.js",
+    "/api/workspaces",
+  ),
+  "workspace use": page("../../../page-frame/ui/header.js", "/api/workspaces"),
   "workspace create": page("services.html", "/api/workspaces"),
   "workspace delete": page("local-dev.html", "/api/workspaces"),
   "workspace code": script("opens the project in an editor"),
@@ -128,7 +142,7 @@ const LISTING: Record<string, Entry> = {
 
   "gate run": script("wraps a test command, in a terminal or a gate script"),
   "gate status": page("agents.html", 'id="ag-gate"'),
-  "gate end": page("gate-chip.js", "/api/gate-slots/end"),
+  "gate end": page("../../../gate/ui/gate-chip.js", "/api/gate-slots/end"),
   "gate yield": script("a waiting run's owner lets one run ahead of it"),
   "gate settings": page("settings-registry.js", 'id: "server.gate_cpu"'),
   "gate box": page("settings-registry.js", 'id: "server.gate_boxes"'),
@@ -214,12 +228,12 @@ const DISPATCH: Record<string, { file: string; not?: string[] }> = {
     not: ["foreign", "none", "ours", "unresponsive"],
   },
   stack: { file: "stack-command.ts" },
-  sessions: { file: "sessions-command.ts" },
-  notifications: { file: "notifications-command.ts" },
-  github: { file: "github-command.ts" },
-  hub: { file: "hub-command.ts" },
+  sessions: { file: "../../sessions/sessions-command.ts" },
+  notifications: { file: "../../notifications/notifications-command.ts" },
+  github: { file: "../../github/github-command.ts" },
+  hub: { file: "../../hub-link/hub-command.ts" },
   theme: { file: "theme-command.ts" },
-  plugin: { file: "plugin-command.ts" },
+  plugin: { file: "../../page-kit/plugin-command.ts" },
   usage: { file: "usage-command.ts" },
   gate: { file: "../../gate/cli/gate-command.ts" },
   repo: { file: "repo-command.ts" },
@@ -228,7 +242,7 @@ const DISPATCH: Record<string, { file: string; not?: string[] }> = {
 };
 
 function commands(): string[] {
-  const src = read(CLI, "index.ts");
+  const src = read(path.join(CLI, "../../startup"), "cli-main.ts");
   const m = /const TELEMETRY_COMMANDS = new Set<string>\(\[([\s\S]*?)\]\)/.exec(
     src,
   );

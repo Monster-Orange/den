@@ -1,4 +1,8 @@
 {
+  "src/distribution/create.ts": {
+    "count": 2,
+    "reason": "new files in the person's new repo, created exclusively (wx)"
+  },
   "src/gate/pillars/journeys/report/junit.ts": {
     "count": 1,
     "reason": "test tooling: a journeys run's JUnit report in its report folder"
@@ -47,7 +51,7 @@
     "count": 1,
     "reason": "an empty locked gate file, created once with wx so it never overwrites one (bwrap binds only what exists)"
   },
-  "src/shared/environment-manager/workspace-manager.ts": {
+  "src/projects/environment-manager/workspace-manager.ts": {
     "count": 2,
     "reason": "the setup marker in the person's repo, and a temp setup script"
   },
@@ -55,7 +59,7 @@
     "count": 1,
     "reason": "a lock folder's pid note: a lost write is covered by the 30 s rule"
   },
-  "src/shared/hub/hub-files.ts": {
+  "src/hub-link/hub-files.ts": {
     "count": 2,
     "reason": "hub pull: files written into the folder the person names, not state"
   },
@@ -67,15 +71,11 @@
     "count": 1,
     "reason": "a pin note inside a temp folder that is renamed into place whole"
   },
-  "src/ui/cli/create.ts": {
-    "count": 2,
-    "reason": "new files in the person's new repo, created exclusively (wx)"
-  },
-  "src/ui/cli/init.ts": {
+  "src/projects/init.ts": {
     "count": 1,
     "reason": "the manifest in the person's repo, written once by init"
   },
-  "src/ui/cli/repo-command.ts": {
+  "src/projects/repo-command.ts": {
     "count": 1,
     "reason": "a side-car manifest in the person's repo, created exclusively (wx)"
   },
@@ -87,7 +87,7 @@
     "count": 2,
     "reason": "temp .command scripts in the OS temp folder, removed after Terminal opens them"
   },
-  "src/ui/server/sudo-store.ts": {
+  "src/secrets/sudo-store.ts": {
     "count": 4,
     "reason": "the sudo shim's files and its pid file in a per-process temp folder, never state"
   },
@@ -95,7 +95,7 @@
     "count": 1,
     "reason": "runs alone with no Den modules (npm is replacing them); its own temp, flush and rename"
   },
-  "src/ui/server/workspace-routes.ts": {
+  "src/projects/workspace-routes.ts": {
     "count": 2,
     "reason": "the setup-pending marker in the person's repo: its content is never read"
   }

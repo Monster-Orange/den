@@ -10,6 +10,7 @@ import {
   UI_MODULES,
   KIT_FILES,
   VENDOR_ASSETS,
+  domainUiFile,
   vendorAssetFile,
 } from "../../../src/ui/server/ui-assets.js";
 
@@ -88,12 +89,7 @@ describe("vendorAssetFile", () => {
 describe("UI_MODULES", () => {
   it("names the graph's static modules, each a file in public/", () => {
     expect(UI_MODULES).toEqual(
-      expect.arrayContaining([
-        "/graph.js",
-        "/graph-model.js",
-        "/panel.js",
-        "/graph.css",
-      ]),
+      expect.arrayContaining(["/graph.js", "/graph-model.js", "/graph.css"]),
     );
     const pub = path.resolve("src/ui/server/public");
     for (const m of UI_MODULES) expect(fs.existsSync(pub + m)).toBe(true);
@@ -120,7 +116,8 @@ describe("UI_MODULES: what the served modules import", () => {
         /(?:^|[\s;])(?:import|export)\s[^'"`]*?from\s*["'](\.?\/[^/"'][^"']*)["']|import\(\s*["'](\.?\/[^/"'][^"']*)["']\s*\)/gm;
       for (const x of src.matchAll(re)) {
         const spec = (x[1] ?? x[2]).replace(/^\./, "").split("?")[0];
-        if (!served.has(spec)) missing.push(`${m} imports ${spec}`);
+        if (!served.has(spec) && !domainUiFile(spec, pub))
+          missing.push(`${m} imports ${spec}`);
       }
     }
     expect(missing).toEqual([]);

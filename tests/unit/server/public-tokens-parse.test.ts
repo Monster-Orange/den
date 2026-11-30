@@ -5,15 +5,23 @@ import * as os from "os";
 import * as path from "path";
 import { fillProductTokens, titleOf } from "../../../src/shared/product.js";
 import { profileFrom } from "../../../src/shared/profile.js";
+import { browserRoots } from "../helpers/browser-files.js";
 
 const PUBLIC = path.resolve(__dirname, "../../../src/ui/server/public");
 
-function files(dir = PUBLIC, rel = ""): string[] {
-  const out: string[] = [];
-  for (const e of fs.readdirSync(path.join(dir, rel), { withFileTypes: true }))
-    if (e.isDirectory()) out.push(...files(dir, path.join(rel, e.name)));
-    else if (/\.(js|html)$/.test(e.name)) out.push(path.join(rel, e.name));
-  return out.sort();
+function under(dir: string): string[] {
+  return fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+    const p = path.join(dir, e.name);
+    if (e.isDirectory()) return under(p);
+    return /\.(js|html)$/.test(e.name) ? [p] : [];
+  });
+}
+
+function files(): string[] {
+  return browserRoots(PUBLIC)
+    .flatMap(under)
+    .map((f) => path.relative(PUBLIC, f))
+    .sort();
 }
 
 function productOf(raw: Record<string, string>) {
@@ -62,7 +70,8 @@ function classicScripts(): Set<string> {
     const re = /<script\b([^>]*)>/gi;
     for (let m = re.exec(html); m; m = re.exec(html)) {
       const src = /\bsrc\s*=\s*["']\/?([^"']+)["']/i.exec(m[1])?.[1];
-      if (src && !/\btype\s*=\s*["']?module/i.test(m[1])) out.add(src);
+      if (src && !/\btype\s*=\s*["']?module/i.test(m[1]))
+        out.add(/^[a-z][a-z0-9-]*\/ui\//.test(src) ? `../../../${src}` : src);
     }
   }
   return out;
@@ -119,7 +128,9 @@ describe("served pages parse with any product name", () => {
       expect(parseError(dev0, tmp, true)).toMatch(/SyntaxError/);
       const bare = "let _acme-denConfig = null;\n";
       expect(parseError(bare, tmp, true)).toMatch(/SyntaxError/);
-      expect(classicScripts().has("shell.js")).toBe(true);
+      expect(classicScripts().has("../../../page-frame/ui/shell.js")).toBe(
+        true,
+      );
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true });
     }
