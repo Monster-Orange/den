@@ -46,6 +46,30 @@
    "lines": 533,
    "fnMax": 114
   },
+  "src/github/github-device.ts": {
+   "lines": 277,
+   "fnOver": 1,
+   "fnMax": 130
+  },
+  "src/github/github-routes.ts": {
+   "lines": 424,
+   "fnOver": 1,
+   "fnMax": 199
+  },
+  "src/github/issue-write-routes.ts": {
+   "lines": 283,
+   "fnOver": 1,
+   "fnMax": 167
+  },
+  "src/github/issue-write.ts": {
+   "lines": 420,
+   "fnMax": 89
+  },
+  "src/github/watch/watcher.ts": {
+   "lines": 1210,
+   "fnOver": 1,
+   "fnMax": 142
+  },
   "src/mcp/approval-tools.ts": {
    "lines": 1275,
    "fnMax": 59
@@ -389,16 +413,6 @@
    "lines": 327,
    "fnMax": 65
   },
-  "src/shared/github-device.ts": {
-   "lines": 277,
-   "fnOver": 1,
-   "fnMax": 130
-  },
-  "src/shared/github-watch/watcher.ts": {
-   "lines": 1210,
-   "fnOver": 1,
-   "fnMax": 142
-  },
   "src/shared/hub-agent-tokens.ts": {
    "lines": 704,
    "fnMax": 110
@@ -440,10 +454,6 @@
   "src/shared/hub/hub-tools.ts": {
    "lines": 396,
    "fnMax": 81
-  },
-  "src/shared/issue-write.ts": {
-   "lines": 420,
-   "fnMax": 89
   },
   "src/shared/manifest/validate-layers.ts": {
    "lines": 280,
@@ -843,11 +853,6 @@
    "fnOver": 1,
    "fnMax": 171
   },
-  "src/ui/server/github-routes.ts": {
-   "lines": 424,
-   "fnOver": 1,
-   "fnMax": 199
-  },
   "src/ui/server/held-actions.ts": {
    "lines": 1111,
    "fnOver": 1,
@@ -906,11 +911,6 @@
    "lines": 11418,
    "fnOver": 8,
    "fnMax": 3991
-  },
-  "src/ui/server/issue-write-routes.ts": {
-   "lines": 283,
-   "fnOver": 1,
-   "fnMax": 167
   },
   "src/ui/server/keep-running-routes.ts": {
    "lines": 375,
