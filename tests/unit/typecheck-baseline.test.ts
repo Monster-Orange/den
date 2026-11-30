@@ -8,7 +8,7 @@ const KNOWN = [
   "src/pillars/api/playwright.config.ts",
   "src/pillars/browser/playwright.config.ts",
   "src/pillars/smoke/playwright.config.ts",
-  "src/shared/auth/token-injection.ts",
+  "src/sign-in/auth/token-injection.ts",
   "src/pillars/browser/fixtures/index.ts",
 ];
 

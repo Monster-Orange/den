@@ -947,10 +947,6 @@
    "fnOver": 2,
    "fnMax": 223
   },
-  "src/shared/den-identity.ts": {
-   "lines": 191,
-   "fnMax": 76
-  },
   "src/shared/settings-cli-rows.ts": {
    "lines": 814,
    "fnOver": 1,
@@ -965,7 +961,29 @@
    "fnOver": 1,
    "fnMax": 150
   },
-  "src/shared/web/web-session.ts": {
+  "src/sign-in/den-identity.ts": {
+   "lines": 191,
+   "fnMax": 76
+  },
+  "src/sign-in/device-flows.ts": {
+   "lines": 339,
+   "fnMax": 67
+  },
+  "src/sign-in/pair-routes.ts": {
+   "lines": 278,
+   "fnOver": 1,
+   "fnMax": 169
+  },
+  "src/sign-in/request-guard.ts": {
+   "lines": 1138,
+   "fnOver": 1,
+   "fnMax": 272
+  },
+  "src/sign-in/route-classes.ts": {
+   "lines": 1152,
+   "fnMax": 13
+  },
+  "src/sign-in/web-session.ts": {
    "lines": 1064,
    "fnOver": 1,
    "fnMax": 199
@@ -1063,10 +1081,6 @@
    "lines": 507,
    "fnMax": 110
   },
-  "src/ui/server/device-flows.ts": {
-   "lines": 339,
-   "fnMax": 67
-  },
   "src/ui/server/http-errors.ts": {
    "lines": 262,
    "fnMax": 69
@@ -1079,11 +1093,6 @@
   "src/ui/server/keep-running-routes.ts": {
    "lines": 375,
    "fnMax": 96
-  },
-  "src/ui/server/pair-routes.ts": {
-   "lines": 278,
-   "fnOver": 1,
-   "fnMax": 169
   },
   "src/ui/server/public/address-card.js": {
    "lines": 311,
@@ -1221,18 +1230,9 @@
    "fnOver": 1,
    "fnMax": 154
   },
-  "src/ui/server/request-guard.ts": {
-   "lines": 1138,
-   "fnOver": 1,
-   "fnMax": 272
-  },
   "src/ui/server/restart-queue-service.ts": {
    "lines": 148,
    "fnMax": 62
-  },
-  "src/ui/server/route-classes.ts": {
-   "lines": 1152,
-   "fnMax": 13
   },
   "src/ui/server/server-agent-routes.ts": {
    "lines": 226,
@@ -1340,6 +1340,7 @@
   "src/shared/secrets/index.ts",
   "src/shared/stacks/owners.ts",
   "src/shared/time-zone.ts",
+  "src/sign-in/auth/test-accounts.ts",
   "src/ui/cli/config-command.ts",
   "src/ui/cli/setting-change.ts",
   "src/ui/mcp/gate-box-tools.ts",

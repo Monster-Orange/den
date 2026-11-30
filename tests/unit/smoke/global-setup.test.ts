@@ -13,7 +13,7 @@ jest.mock("../../../src/projects/environment/env-selector.js", () => ({
   },
 }));
 
-jest.mock("../../../src/shared/auth/api-token.js", () => ({
+jest.mock("../../../src/sign-in/auth/api-token.js", () => ({
   getApiToken: jest.fn(),
 }));
 
@@ -45,7 +45,7 @@ jest.mock("../../../src/pillars/smoke/global-teardown.js", () => ({
 }));
 
 import { envSelector } from "../../../src/projects/environment/env-selector.js";
-import { getApiToken } from "../../../src/shared/auth/api-token.js";
+import { getApiToken } from "../../../src/sign-in/auth/api-token.js";
 import {
   discoverRepos,
   findManifest,
