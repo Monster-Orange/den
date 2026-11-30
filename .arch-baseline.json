@@ -1,6 +1,59 @@
 {
  "v": 1,
  "files": {
+  "src/agents/deps-cli.ts": {
+   "lines": 858,
+   "fnOver": 1,
+   "fnMax": 151
+  },
+  "src/agents/held-ops-cli.ts": {
+   "lines": 1289,
+   "fnMax": 99
+  },
+  "src/agents/import-create-cli.ts": {
+   "lines": 779,
+   "fnMax": 106
+  },
+  "src/agents/input-cli.ts": {
+   "lines": 667,
+   "fnOver": 1,
+   "fnMax": 122
+  },
+  "src/agents/lifecycle-cli.ts": {
+   "lines": 1335,
+   "fnOver": 3,
+   "fnMax": 243
+  },
+  "src/agents/personas-cli.ts": {
+   "lines": 884,
+   "fnMax": 89
+  },
+  "src/agents/relaunch-cli.ts": {
+   "lines": 974,
+   "fnOver": 2,
+   "fnMax": 134
+  },
+  "src/agents/rows-cli.ts": {
+   "lines": 812,
+   "fnMax": 63
+  },
+  "src/agents/start-cli.ts": {
+   "lines": 1232,
+   "fnOver": 3,
+   "fnMax": 198
+  },
+  "src/agents/ticks-cli.ts": {
+   "lines": 533,
+   "fnMax": 114
+  },
+  "src/mcp/approval-tools.ts": {
+   "lines": 1275,
+   "fnMax": 59
+  },
+  "src/mcp/read-tools.ts": {
+   "lines": 1007,
+   "fnMax": 61
+  },
   "src/pillars/api/global-setup.ts": {
    "lines": 70,
    "fnMax": 64
@@ -491,10 +544,30 @@
    "fnOver": 1,
    "fnMax": 199
   },
-  "src/ui/cli/agent-ops.ts": {
-   "lines": 8944,
-   "fnOver": 10,
-   "fnMax": 243
+  "src/startup/cli/checks-cli.ts": {
+   "lines": 495,
+   "fnOver": 1,
+   "fnMax": 140
+  },
+  "src/startup/cli/help-cli.ts": {
+   "lines": 667,
+   "fnOver": 1,
+   "fnMax": 156
+  },
+  "src/startup/cli/service-status-cli.ts": {
+   "lines": 586,
+   "fnOver": 2,
+   "fnMax": 144
+  },
+  "src/startup/cli/services-cli.ts": {
+   "lines": 1347,
+   "fnOver": 2,
+   "fnMax": 418
+  },
+  "src/startup/cli/workspace-cli.ts": {
+   "lines": 1359,
+   "fnOver": 3,
+   "fnMax": 315
   },
   "src/ui/cli/agents-command.ts": {
    "lines": 2777,
@@ -576,9 +649,9 @@
    "fnMax": 155
   },
   "src/ui/cli/index.ts": {
-   "lines": 4907,
-   "fnOver": 10,
-   "fnMax": 418
+   "lines": 566,
+   "fnOver": 1,
+   "fnMax": 280
   },
   "src/ui/cli/init.ts": {
    "lines": 602,
@@ -699,10 +772,6 @@
   "src/ui/mcp/server.ts": {
    "lines": 507,
    "fnMax": 110
-  },
-  "src/ui/mcp/tools.ts": {
-   "lines": 3521,
-   "fnMax": 61
   },
   "src/ui/server/address-routes.ts": {
    "lines": 143,
@@ -1156,6 +1225,16 @@
   }
  },
  "cycleFiles": [
+  "src/agents/deps-cli.ts",
+  "src/agents/import-create-cli.ts",
+  "src/agents/input-cli.ts",
+  "src/agents/lifecycle-cli.ts",
+  "src/agents/personas-cli.ts",
+  "src/agents/relaunch-cli.ts",
+  "src/agents/rows-cli.ts",
+  "src/agents/start-cli.ts",
+  "src/mcp/approval-tools.ts",
+  "src/mcp/tools.ts",
   "src/pillars/journeys/report/render.ts",
   "src/pillars/journeys/report/results.ts",
   "src/shared/agents/conversation-history.ts",
@@ -1207,5 +1286,5 @@
  ],
  "breaks": {},
  "domainCycles": [],
- "dupPct": 0.81
+ "dupPct": 0.82
 }
