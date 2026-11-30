@@ -19,27 +19,29 @@ export function noteStateKept(store: Bell, k: KeptFile): void {
   });
 }
 
+function quietly(run: () => void): void {
+  try {
+    run();
+  } catch {
+    return;
+  }
+}
+
 export function startStateKeptBell(
   stateDir: string,
   store: () => Bell,
 ): () => void {
   const tell = (notes: readonly KeptFile[]) => {
     if (!notes.length) return;
-    try {
+    quietly(() => {
       const s = store();
       for (const k of notes) noteStateKept(s, k);
       markKeptTold(
         stateDir,
         notes.map((k) => k.saved),
       );
-    } catch {
-      /* empty */
-    }
+    });
   };
-  try {
-    tell(readKept(stateDir).filter((k) => !k.told));
-  } catch {
-    /* empty */
-  }
+  quietly(() => tell(readKept(stateDir).filter((k) => !k.told)));
   return onKept((k) => tell([k]));
 }
