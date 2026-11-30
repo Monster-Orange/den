@@ -423,7 +423,7 @@ describe("tests that start Den as a process (issue 708)", () => {
 
   it("issue 728: a test declared in subjects runs on its subject, though it starts a scaffolded distribution's bin the pattern can't see", () => {
     const s = select({
-      changed: ["src/ui/cli/doctor-command.ts"],
+      changed: ["src/doctor/doctor-command.ts"],
       allTests: TESTS,
       related: [],
       map: MAP,
