@@ -39,7 +39,8 @@
         "src/ui/**/*.ts",
         "src/shared/**/*.ts",
         "src/agents/**/*.ts",
-        "src/mcp/**/*.ts"
+        "src/mcp/**/*.ts",
+        "src/startup/**/*.ts"
       ],
       "rules": {
         "no-restricted-syntax": [

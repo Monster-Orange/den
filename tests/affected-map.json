@@ -251,7 +251,8 @@
       "src/shared/profile.ts"
     ],
     "tests/unit/cli/subcommand-help.integration.test.ts": [
-      "src/ui/cli/index.ts"
+      "src/ui/cli/index.ts",
+      "src/startup/cli/*.ts"
     ],
     "tests/unit/cli/up-multi-service-dep.integration.test.ts": [
       "src/shared/environment-manager/dag.ts",
@@ -260,10 +261,12 @@
     ],
     "tests/unit/cli/workspace-flag-help.test.ts": [
       "src/ui/cli/index.ts",
+      "src/startup/cli/*.ts",
       "src/ui/cli/up-args.ts"
     ],
     "tests/unit/cli/workspace-help-deactivate.integration.test.ts": [
       "src/ui/cli/index.ts",
+      "src/startup/cli/*.ts",
       "src/shared/environment-manager/workspaces.ts"
     ],
     "tests/unit/den-ui/den-topbar-kit.browser.test.ts": [
@@ -876,6 +879,7 @@
       "src/ui/cli/gate-command.ts",
       "src/ui/cli/hub-link-command.ts",
       "src/ui/cli/index.ts",
+      "src/startup/cli/*.ts",
       "src/shared/agents/sandbox.ts"
     ],
     "tests/unit/server/status-not-colour-1137.browser.test.ts": [
@@ -3435,6 +3439,7 @@
     {
       "when": [
         "src/shared/agents/sandbox.ts",
+        "src/startup/cli/*.ts",
         "src/ui/cli/agents-command.ts",
         "src/ui/cli/gate-command.ts",
         "src/ui/cli/hub-link-command.ts",
@@ -3521,7 +3526,7 @@
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": ["src/ui/cli/index.ts"],
+      "when": ["src/startup/cli/*.ts", "src/ui/cli/index.ts"],
       "run": ["tests/unit/cli/subcommand-help.integration.test.ts"],
       "why": "starts Den as a process: its subject"
     },
@@ -3560,13 +3565,18 @@
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": ["src/ui/cli/index.ts", "src/ui/cli/up-args.ts"],
+      "when": [
+        "src/startup/cli/*.ts",
+        "src/ui/cli/index.ts",
+        "src/ui/cli/up-args.ts"
+      ],
       "run": ["tests/unit/cli/workspace-flag-help.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
       "when": [
         "src/shared/environment-manager/workspaces.ts",
+        "src/startup/cli/*.ts",
         "src/ui/cli/index.ts"
       ],
       "run": ["tests/unit/cli/workspace-help-deactivate.integration.test.ts"],
