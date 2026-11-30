@@ -4104,12 +4104,16 @@
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": ["src/ui/server/coach-apply-routes.ts"],
+      "when": [
+        "src/coach/coach-apply-routes.ts",
+        "src/ui/server/coach-apply-routes.ts"
+      ],
       "run": ["tests/unit/server/coach-apply.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
       "when": [
+        "src/coach/coach-routes.ts",
         "src/pillars/security/findings.ts",
         "src/shared/coach/findings.ts",
         "src/ui/server/coach-routes.ts"
