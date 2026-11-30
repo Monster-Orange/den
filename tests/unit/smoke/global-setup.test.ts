@@ -7,7 +7,7 @@ import {
   jest,
 } from "@jest/globals";
 
-jest.mock("../../../src/shared/environment/env-selector.js", () => ({
+jest.mock("../../../src/projects/environment/env-selector.js", () => ({
   envSelector: {
     loadEnvironment: jest.fn(),
   },
@@ -44,7 +44,7 @@ jest.mock("../../../src/pillars/smoke/global-teardown.js", () => ({
   writeSmokeFixtureHandoff: jest.fn(),
 }));
 
-import { envSelector } from "../../../src/shared/environment/env-selector.js";
+import { envSelector } from "../../../src/projects/environment/env-selector.js";
 import { getApiToken } from "../../../src/shared/auth/api-token.js";
 import {
   discoverRepos,

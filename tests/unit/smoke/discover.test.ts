@@ -549,7 +549,7 @@ jest.mock("../../../src/shared/den-config.js", () => ({
   getReposRoot: jest.fn(() => "/repos"),
 }));
 
-jest.mock("../../../src/shared/environment-manager/workspaces.js", () => ({
+jest.mock("../../../src/projects/environment-manager/workspaces.js", () => ({
   getActiveWorkspace: jest.fn(),
   listWorkspaceServices: jest.fn(),
   DEN_WORKSPACES_DIR: "/workspaces",
@@ -562,7 +562,7 @@ jest.mock("../../../src/shared/environment-manager/workspaces.js", () => ({
   readManifestAnyBranch: jest.fn(),
 }));
 
-jest.mock("../../../src/shared/environment-manager/catalog.js", () => ({
+jest.mock("../../../src/projects/environment-manager/catalog.js", () => ({
   readCatalog: jest.fn(() => ({})),
 }));
 
@@ -578,12 +578,12 @@ const { isLocalEnabled } = require("../../../src/shared/den-config.js") as {
   isLocalEnabled: jest.Mock;
 };
 const { getActiveWorkspace, listWorkspaceServices } =
-  require("../../../src/shared/environment-manager/workspaces.js") as {
+  require("../../../src/projects/environment-manager/workspaces.js") as {
     getActiveWorkspace: jest.Mock;
     listWorkspaceServices: jest.Mock;
   };
 const { readCatalog } =
-  require("../../../src/shared/environment-manager/catalog.js") as {
+  require("../../../src/projects/environment-manager/catalog.js") as {
     readCatalog: jest.Mock;
   };
 const { readManifest } =

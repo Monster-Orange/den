@@ -1,0 +1,14 @@
+# Projects
+
+Projects and their services: the workspace list, the service catalog, bringing services up and down, their health, and the graph derived from each repo.
+
+## Decisions
+
+- Projects own workspaces. A project is a workspace in the code (`workspaces.ts`). The person never sees the word "workspace".
+- The index is the domain's face for other domains: workspaces, the catalog, health, the workspace's organization, the scope, and the environment selector. The service runner, the up plan and the graph derivation are not in it. Their callers import them directly, so a reader of the workspace list never pulls in process code.
+- The old paths under `src/shared/environment-manager/` and `src/shared/environment/` are one-line shims left by the move. New code imports from `src/projects/`. The shims go in a later PR, once no open PR imports the old paths.
+
+## Gotchas
+
+- A test that mocks one of these modules must mock its `src/projects/` path. The moved files import each other by their new paths, so a mock of an old shim path never applies to them.
+- The workspace manager writes state with plain writes, for a reason given in `scripts/state-writes-allow.json`. That list is keyed by path, so a move has to rename its key.

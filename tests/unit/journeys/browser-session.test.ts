@@ -13,7 +13,7 @@ jest.mock("../../../src/shared/auth/headless-login.js", () => ({
   headlessLogin: jest.fn(),
 }));
 
-jest.mock("../../../src/shared/environment/env-selector.js", () => ({
+jest.mock("../../../src/projects/environment/env-selector.js", () => ({
   envSelector: {
     loadEnvironment: jest.fn(),
   },
@@ -23,9 +23,9 @@ import {
   getCredentials,
   headlessLogin,
 } from "../../../src/shared/auth/headless-login.js";
-import { envSelector } from "../../../src/shared/environment/env-selector.js";
+import { envSelector } from "../../../src/projects/environment/env-selector.js";
 import { TEST_APP } from "./fixtures/test-app.js";
-import { resolveAuthPath } from "../../../src/shared/environment/playwright-env.js";
+import { resolveAuthPath } from "../../../src/projects/environment/playwright-env.js";
 import {
   provisionBrowserSession,
   deriveApiTokenFromSession,

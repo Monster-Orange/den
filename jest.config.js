@@ -76,7 +76,7 @@ export default {
     "!src/shared/auth/token-refresh.ts",
     "!src/shared/auth/api-token.ts",
     "!src/shared/auth/token-providers/auth0.ts",
-    "!src/shared/environment-manager/service-runner.ts",
+    "!src/projects/environment-manager/service-runner.ts",
     "!src/shared/terminal/tabs.ts",
     "!src/gate/cli/test-runner.ts",
     "!src/edge/web-command.ts",

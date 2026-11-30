@@ -51,7 +51,7 @@
     "count": 1,
     "reason": "an empty locked gate file, created once with wx so it never overwrites one (bwrap binds only what exists)"
   },
-  "src/shared/environment-manager/workspace-manager.ts": {
+  "src/projects/environment-manager/workspace-manager.ts": {
     "count": 2,
     "reason": "the setup marker in the person's repo, and a temp setup script"
   },

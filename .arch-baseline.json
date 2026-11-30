@@ -613,6 +613,47 @@
    "lines": 98,
    "fnMax": 80
   },
+  "src/projects/environment-manager/derivation/derived-up.ts": {
+   "lines": 200,
+   "fnMax": 109
+  },
+  "src/projects/environment-manager/derivation/rules-http.ts": {
+   "lines": 194,
+   "fnMax": 85
+  },
+  "src/projects/environment-manager/health.ts": {
+   "lines": 700,
+   "fnMax": 103
+  },
+  "src/projects/environment-manager/log-tail.ts": {
+   "lines": 159,
+   "fnMax": 68
+  },
+  "src/projects/environment-manager/restore-on-boot.ts": {
+   "lines": 349,
+   "fnMax": 99
+  },
+  "src/projects/environment-manager/service-runner.ts": {
+   "lines": 2099,
+   "fnOver": 1,
+   "fnMax": 575
+  },
+  "src/projects/environment-manager/up-plan.ts": {
+   "lines": 242,
+   "fnMax": 75
+  },
+  "src/projects/environment-manager/workspace-manager.ts": {
+   "lines": 636,
+   "fnMax": 53
+  },
+  "src/projects/environment-manager/workspace-org.ts": {
+   "lines": 207,
+   "fnMax": 65
+  },
+  "src/projects/environment-manager/workspaces.ts": {
+   "lines": 888,
+   "fnMax": 57
+  },
   "src/reports/feedback-command.ts": {
    "lines": 368,
    "fnOver": 1,
@@ -831,47 +872,6 @@
   "src/shared/den-identity.ts": {
    "lines": 191,
    "fnMax": 76
-  },
-  "src/shared/environment-manager/derivation/derived-up.ts": {
-   "lines": 200,
-   "fnMax": 109
-  },
-  "src/shared/environment-manager/derivation/rules-http.ts": {
-   "lines": 194,
-   "fnMax": 85
-  },
-  "src/shared/environment-manager/health.ts": {
-   "lines": 700,
-   "fnMax": 103
-  },
-  "src/shared/environment-manager/log-tail.ts": {
-   "lines": 159,
-   "fnMax": 68
-  },
-  "src/shared/environment-manager/restore-on-boot.ts": {
-   "lines": 349,
-   "fnMax": 99
-  },
-  "src/shared/environment-manager/service-runner.ts": {
-   "lines": 2099,
-   "fnOver": 1,
-   "fnMax": 575
-  },
-  "src/shared/environment-manager/up-plan.ts": {
-   "lines": 242,
-   "fnMax": 75
-  },
-  "src/shared/environment-manager/workspace-manager.ts": {
-   "lines": 636,
-   "fnMax": 53
-  },
-  "src/shared/environment-manager/workspace-org.ts": {
-   "lines": 207,
-   "fnMax": 65
-  },
-  "src/shared/environment-manager/workspaces.ts": {
-   "lines": 888,
-   "fnMax": 57
   },
   "src/shared/manifest/validate-layers.ts": {
    "lines": 280,
@@ -1316,6 +1316,7 @@
   "src/notifications/notification-service.ts",
   "src/pillars/journeys/report/render.ts",
   "src/pillars/journeys/report/results.ts",
+  "src/projects/environment-manager/service-runner.ts",
   "src/reports/report-routes.ts",
   "src/reports/report-visibility.ts",
   "src/secrets/stores/index.ts",

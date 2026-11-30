@@ -124,9 +124,9 @@
       "src/ui/cli/up-args.ts",
       "src/ui/cli/named-target.ts",
       "src/ui/cli/invocation-target.ts",
-      "src/shared/environment-manager/up-plan.ts",
-      "src/shared/environment-manager/up-targets.ts",
-      "src/shared/environment-manager/service-runner.ts"
+      "src/projects/environment-manager/up-plan.ts",
+      "src/projects/environment-manager/up-targets.ts",
+      "src/projects/environment-manager/service-runner.ts"
     ],
     "tests/unit/server/agents-ag14.browser.test.ts": [
       "src/agents/agent-route-base.ts",
@@ -157,8 +157,8 @@
     ],
     "tests/unit/cli/legacy-records.integration.test.ts": [
       "src/shared/process/legacy-adopt.ts",
-      "src/shared/environment-manager/service-runner.ts",
-      "src/shared/environment-manager/up-targets.ts"
+      "src/projects/environment-manager/service-runner.ts",
+      "src/projects/environment-manager/up-targets.ts"
     ],
     "tests/unit/server/agents-terminal.browser.test.ts": [
       "src/sessions/session-routes.ts",
@@ -178,7 +178,7 @@
       "src/ui/server/device-flows.ts"
     ],
     "tests/unit/server/health-pending.integration.test.ts": [
-      "src/shared/environment-manager/health.ts",
+      "src/projects/environment-manager/health.ts",
       "src/shared/stacks/compose-health.ts",
       "src/ui/server/health-row.ts"
     ],
@@ -197,14 +197,14 @@
     ],
     "tests/unit/server/workspaces-page.browser.test.ts": [
       "src/ui/server/workspace-routes.ts",
-      "src/shared/environment-manager/workspaces.ts",
+      "src/projects/environment-manager/workspaces.ts",
       "src/ui/server/public/coach-tab.js",
       "src/ui/server/public/server-agent-page.js",
       "src/ui/server/public/server-agent.html"
     ],
     "tests/unit/cli/workspace-seeding.integration.test.ts": [
-      "src/shared/environment-manager/default-workspace.ts",
-      "src/shared/environment-manager/workspaces.ts",
+      "src/projects/environment-manager/default-workspace.ts",
+      "src/projects/environment-manager/workspaces.ts",
       "src/ui/server/workspace-routes.ts"
     ],
     "tests/unit/server/embed-frame.browser.test.ts": [
@@ -236,8 +236,8 @@
       "src/shared/cli/flag-parser.ts"
     ],
     "tests/unit/cli/lifecycle-across-workspaces.integration.test.ts": [
-      "src/shared/environment-manager/scope.ts",
-      "src/shared/environment-manager/up-targets.ts",
+      "src/projects/environment-manager/scope.ts",
+      "src/projects/environment-manager/up-targets.ts",
       "src/ui/cli/target-workspace.ts"
     ],
     "tests/unit/cli/mcp-connect-web-line.integration.test.ts": [
@@ -245,7 +245,7 @@
     ],
     "tests/unit/cli/org-cli.integration.test.ts": [
       "src/shared/org.ts",
-      "src/shared/environment-manager/workspace-org.ts",
+      "src/projects/environment-manager/workspace-org.ts",
       "src/ui/cli/clone-plan.ts"
     ],
     "tests/unit/cli/read-only-plans.integration.test.ts": [
@@ -257,7 +257,7 @@
     ],
     "tests/unit/cli/relocate-register-w.integration.test.ts": [
       "src/ui/cli/repo-command.ts",
-      "src/shared/environment-manager/register-local.ts"
+      "src/projects/environment-manager/register-local.ts"
     ],
     "tests/unit/cli/stack-namespace-default-bytes.integration.test.ts": [
       "src/shared/stacks/namespace.ts",
@@ -273,9 +273,9 @@
       "src/hub-link/index.ts"
     ],
     "tests/unit/cli/up-multi-service-dep.integration.test.ts": [
-      "src/shared/environment-manager/dag.ts",
-      "src/shared/environment-manager/up-plan.ts",
-      "src/shared/environment-manager/up-targets.ts"
+      "src/projects/environment-manager/dag.ts",
+      "src/projects/environment-manager/up-plan.ts",
+      "src/projects/environment-manager/up-targets.ts"
     ],
     "tests/unit/cli/workspace-flag-help.test.ts": [
       "src/startup/cli-main.ts",
@@ -286,7 +286,7 @@
     "tests/unit/cli/workspace-help-deactivate.integration.test.ts": [
       "src/startup/cli-main.ts",
       "src/startup/cli/*.ts",
-      "src/shared/environment-manager/workspaces.ts",
+      "src/projects/environment-manager/workspaces.ts",
       "src/hub-link/index.ts"
     ],
     "tests/unit/den-ui/den-topbar-kit.browser.test.ts": [
@@ -296,8 +296,8 @@
       "src/edge/proof.ts",
       "src/edge/render.ts"
     ],
-    "tests/unit/environment-manager/service-alias.integration.test.ts": [
-      "src/shared/environment-manager/up-targets.ts",
+    "tests/unit/projects/environment-manager/service-alias.integration.test.ts": [
+      "src/projects/environment-manager/up-targets.ts",
       "src/ui/cli/named-target.ts"
     ],
     "tests/unit/mcp/one-shot-scope-integration.test.ts": [
@@ -404,7 +404,7 @@
     ],
     "tests/unit/server/agents-project-view.browser.test.ts": [
       "src/sessions/session-routes.ts",
-      "src/shared/environment-manager/scope.ts"
+      "src/projects/environment-manager/scope.ts"
     ],
     "tests/unit/server/agents-rotation-callout.browser.test.ts": [
       "src/shared/agents/rotation.ts",
@@ -424,7 +424,7 @@
       "src/agents/agent-config-routes.ts"
     ],
     "tests/unit/server/agents-scope.browser.test.ts": [
-      "src/shared/environment-manager/scope.ts",
+      "src/projects/environment-manager/scope.ts",
       "src/ui/server/workspace-routes.ts"
     ],
     "tests/unit/server/agents-signin.browser.test.ts": [
@@ -532,7 +532,7 @@
       "src/edge/status.ts"
     ],
     "tests/unit/server/environments-dead-host.browser.test.ts": [
-      "src/shared/environment-manager/health.ts",
+      "src/projects/environment-manager/health.ts",
       "src/ui/server/health-row.ts"
     ],
     "tests/unit/server/environments-view.browser.test.ts": [
@@ -564,14 +564,14 @@
     ],
     "tests/unit/server/health-compose-load.integration.test.ts": [
       "src/shared/stacks/compose-health.ts",
-      "src/shared/environment-manager/health.ts"
+      "src/projects/environment-manager/health.ts"
     ],
     "tests/unit/server/health-docker-down.integration.test.ts": [
       "src/shared/stacks/compose-health.ts",
-      "src/shared/environment-manager/health.ts"
+      "src/projects/environment-manager/health.ts"
     ],
     "tests/unit/server/health-repos-nonblocking.integration.test.ts": [
-      "src/shared/environment-manager/health.ts",
+      "src/projects/environment-manager/health.ts",
       "src/ui/server/workspace-routes.ts"
     ],
     "tests/unit/server/host-refresh-web.integration.test.ts": [
@@ -615,11 +615,11 @@
     ],
     "tests/unit/server/no-services-repo.integration.test.ts": [
       "src/ui/server/services-list.ts",
-      "src/shared/environment-manager/workspaces.ts"
+      "src/projects/environment-manager/workspaces.ts"
     ],
     "tests/unit/server/orgs-api.integration.test.ts": [
       "src/shared/org.ts",
-      "src/shared/environment-manager/workspace-org.ts"
+      "src/projects/environment-manager/workspace-org.ts"
     ],
     "tests/unit/server/pair-unseen.browser.test.ts": [
       "src/ui/server/pair-requests.ts",
@@ -694,7 +694,7 @@
     ],
     "tests/unit/server/runs-dock.browser.test.ts": ["src/gate/run-history.ts"],
     "tests/unit/server/scope-menus.integration.test.ts": [
-      "src/shared/environment-manager/scope.ts",
+      "src/projects/environment-manager/scope.ts",
       "src/page-frame/ui/header.js"
     ],
     "tests/unit/server/sec1a-request-checks.integration.test.ts": [
@@ -874,7 +874,7 @@
       "src/gate/verify-routes.ts"
     ],
     "tests/unit/server/view-scope.integration.test.ts": [
-      "src/shared/environment-manager/scope.ts"
+      "src/projects/environment-manager/scope.ts"
     ],
     "tests/unit/server/whats-new-dialog.browser.test.ts": [
       "src/updates/changelog-parser.ts",
@@ -885,7 +885,7 @@
     ],
     "tests/unit/server/workspace-health-unfocused.browser.test.ts": [
       "src/ui/server/health-row.ts",
-      "src/shared/environment-manager/health.ts"
+      "src/projects/environment-manager/health.ts"
     ],
     "tests/unit/server/workspaces-agents.browser.test.ts": [
       "src/ui/server/workspace-routes.ts",
@@ -1126,7 +1126,7 @@
       "src/ui/server/public/server-agent-page.js",
       "src/ui/server/public/server-agent.html"
     ],
-    "tests/unit/environment-manager/workspace-manager.test.ts": [
+    "tests/unit/projects/environment-manager/workspace-manager.test.ts": [
       "CONTRIBUTING.md",
       "README.md",
       "docs/**"
@@ -2756,7 +2756,6 @@
         "tests/unit/den-ui/site-head-kit.test.ts",
         "tests/unit/den-ui/sketch-theme-788.test.ts",
         "tests/unit/edge/ca.test.ts",
-        "tests/unit/environment/env-selector.test.ts",
         "tests/unit/gates/pw-guard-export-1010.test.ts",
         "tests/unit/hub-link/hub-binding.test.ts",
         "tests/unit/hub-link/hub-change.test.ts",
@@ -2770,6 +2769,7 @@
         "tests/unit/manifest/validate-manifest.test.ts",
         "tests/unit/mcp/approval-tools.test.ts",
         "tests/unit/plugins/plugin-command.test.ts",
+        "tests/unit/projects/environment/env-selector.test.ts",
         "tests/unit/review/review-rules-798.test.ts",
         "tests/unit/scripts/changelog-line-1611.test.ts",
         "tests/unit/scripts/docs-links.test.ts",
@@ -3737,9 +3737,9 @@
     },
     {
       "when": [
-        "src/shared/environment-manager/service-runner.ts",
-        "src/shared/environment-manager/up-plan.ts",
-        "src/shared/environment-manager/up-targets.ts",
+        "src/projects/environment-manager/service-runner.ts",
+        "src/projects/environment-manager/up-plan.ts",
+        "src/projects/environment-manager/up-targets.ts",
         "src/ui/cli/invocation-target.ts",
         "src/ui/cli/named-target.ts",
         "src/ui/cli/up-args.ts"
@@ -3799,8 +3799,8 @@
     },
     {
       "when": [
-        "src/shared/environment-manager/service-runner.ts",
-        "src/shared/environment-manager/up-targets.ts",
+        "src/projects/environment-manager/service-runner.ts",
+        "src/projects/environment-manager/up-targets.ts",
         "src/shared/process/legacy-adopt.ts"
       ],
       "run": ["tests/unit/cli/legacy-records.integration.test.ts"],
@@ -3808,8 +3808,8 @@
     },
     {
       "when": [
-        "src/shared/environment-manager/scope.ts",
-        "src/shared/environment-manager/up-targets.ts",
+        "src/projects/environment-manager/scope.ts",
+        "src/projects/environment-manager/up-targets.ts",
         "src/ui/cli/target-workspace.ts"
       ],
       "run": ["tests/unit/cli/lifecycle-across-workspaces.integration.test.ts"],
@@ -3833,7 +3833,7 @@
     },
     {
       "when": [
-        "src/shared/environment-manager/workspace-org.ts",
+        "src/projects/environment-manager/workspace-org.ts",
         "src/shared/org.ts",
         "src/ui/cli/clone-plan.ts"
       ],
@@ -3847,7 +3847,7 @@
     },
     {
       "when": [
-        "src/shared/environment-manager/register-local.ts",
+        "src/projects/environment-manager/register-local.ts",
         "src/ui/cli/repo-command.ts"
       ],
       "run": ["tests/unit/cli/relocate-register-w.integration.test.ts"],
@@ -3891,9 +3891,9 @@
     },
     {
       "when": [
-        "src/shared/environment-manager/dag.ts",
-        "src/shared/environment-manager/up-plan.ts",
-        "src/shared/environment-manager/up-targets.ts"
+        "src/projects/environment-manager/dag.ts",
+        "src/projects/environment-manager/up-plan.ts",
+        "src/projects/environment-manager/up-targets.ts"
       ],
       "run": ["tests/unit/cli/up-multi-service-dep.integration.test.ts"],
       "why": "starts Den as a process: its subject"
@@ -3931,7 +3931,7 @@
     {
       "when": [
         "src/hub-link/index.ts",
-        "src/shared/environment-manager/workspaces.ts",
+        "src/projects/environment-manager/workspaces.ts",
         "src/startup/cli-main.ts",
         "src/startup/cli/*.ts"
       ],
@@ -3940,8 +3940,8 @@
     },
     {
       "when": [
-        "src/shared/environment-manager/default-workspace.ts",
-        "src/shared/environment-manager/workspaces.ts",
+        "src/projects/environment-manager/default-workspace.ts",
+        "src/projects/environment-manager/workspaces.ts",
         "src/ui/server/workspace-routes.ts"
       ],
       "run": ["tests/unit/cli/workspace-seeding.integration.test.ts"],
@@ -3982,16 +3982,6 @@
         "src/ui/cli/index.ts"
       ],
       "run": ["tests/unit/engine-roots.test.ts"],
-      "why": "starts Den as a process: its subject"
-    },
-    {
-      "when": [
-        "src/shared/environment-manager/up-targets.ts",
-        "src/ui/cli/named-target.ts"
-      ],
-      "run": [
-        "tests/unit/environment-manager/service-alias.integration.test.ts"
-      ],
       "why": "starts Den as a process: its subject"
     },
     {
@@ -4110,6 +4100,16 @@
         "src/ui/mcp/server.ts"
       ],
       "run": ["tests/unit/mcp/stdio-scope-workspace.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/projects/environment-manager/up-targets.ts",
+        "src/ui/cli/named-target.ts"
+      ],
+      "run": [
+        "tests/unit/projects/environment-manager/service-alias.integration.test.ts"
+      ],
       "why": "starts Den as a process: its subject"
     },
     {
@@ -4367,8 +4367,8 @@
     },
     {
       "when": [
-        "src/sessions/session-routes.ts",
-        "src/shared/environment-manager/scope.ts"
+        "src/projects/environment-manager/scope.ts",
+        "src/sessions/session-routes.ts"
       ],
       "run": ["tests/unit/server/agents-project-view.browser.test.ts"],
       "why": "starts Den as a process: its subject"
@@ -4400,7 +4400,7 @@
     },
     {
       "when": [
-        "src/shared/environment-manager/scope.ts",
+        "src/projects/environment-manager/scope.ts",
         "src/ui/server/workspace-routes.ts"
       ],
       "run": ["tests/unit/server/agents-scope.browser.test.ts"],
@@ -4747,7 +4747,7 @@
     },
     {
       "when": [
-        "src/shared/environment-manager/health.ts",
+        "src/projects/environment-manager/health.ts",
         "src/ui/server/health-row.ts"
       ],
       "run": ["tests/unit/server/environments-dead-host.browser.test.ts"],
@@ -4801,7 +4801,7 @@
     },
     {
       "when": [
-        "src/shared/environment-manager/health.ts",
+        "src/projects/environment-manager/health.ts",
         "src/shared/stacks/compose-health.ts"
       ],
       "run": ["tests/unit/server/health-compose-load.integration.test.ts"],
@@ -4809,7 +4809,7 @@
     },
     {
       "when": [
-        "src/shared/environment-manager/health.ts",
+        "src/projects/environment-manager/health.ts",
         "src/shared/stacks/compose-health.ts"
       ],
       "run": ["tests/unit/server/health-docker-down.integration.test.ts"],
@@ -4817,7 +4817,7 @@
     },
     {
       "when": [
-        "src/shared/environment-manager/health.ts",
+        "src/projects/environment-manager/health.ts",
         "src/shared/stacks/compose-health.ts",
         "src/ui/server/health-row.ts"
       ],
@@ -4836,7 +4836,7 @@
     },
     {
       "when": [
-        "src/shared/environment-manager/health.ts",
+        "src/projects/environment-manager/health.ts",
         "src/ui/server/workspace-routes.ts"
       ],
       "run": ["tests/unit/server/health-repos-nonblocking.integration.test.ts"],
@@ -4952,7 +4952,7 @@
     },
     {
       "when": [
-        "src/shared/environment-manager/workspaces.ts",
+        "src/projects/environment-manager/workspaces.ts",
         "src/ui/server/services-list.ts"
       ],
       "run": ["tests/unit/server/no-services-repo.integration.test.ts"],
@@ -4980,7 +4980,7 @@
     },
     {
       "when": [
-        "src/shared/environment-manager/workspace-org.ts",
+        "src/projects/environment-manager/workspace-org.ts",
         "src/shared/org.ts"
       ],
       "run": ["tests/unit/server/orgs-api.integration.test.ts"],
@@ -5165,7 +5165,10 @@
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": ["src/shared/environment-manager/restore-on-boot.ts"],
+      "when": [
+        "src/projects/environment-manager/restore-on-boot.ts",
+        "src/shared/environment-manager/restore-on-boot.ts"
+      ],
       "run": ["tests/unit/server/restore-on-boot.integration.test.ts"],
       "why": "starts Den as a process: its subject"
     },
@@ -5187,7 +5190,7 @@
     {
       "when": [
         "src/page-frame/ui/header.js",
-        "src/shared/environment-manager/scope.ts"
+        "src/projects/environment-manager/scope.ts"
       ],
       "run": ["tests/unit/server/scope-menus.integration.test.ts"],
       "why": "starts Den as a process: its subject"
@@ -5697,7 +5700,7 @@
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": ["src/shared/environment-manager/scope.ts"],
+      "when": ["src/projects/environment-manager/scope.ts"],
       "run": ["tests/unit/server/view-scope.integration.test.ts"],
       "why": "starts Den as a process: its subject"
     },
@@ -5718,7 +5721,7 @@
     },
     {
       "when": [
-        "src/shared/environment-manager/health.ts",
+        "src/projects/environment-manager/health.ts",
         "src/ui/server/health-row.ts"
       ],
       "run": ["tests/unit/server/workspace-health-unfocused.browser.test.ts"],
@@ -5738,7 +5741,7 @@
     },
     {
       "when": [
-        "src/shared/environment-manager/workspaces.ts",
+        "src/projects/environment-manager/workspaces.ts",
         "src/ui/server/public/coach-tab.js",
         "src/ui/server/public/server-agent-page.js",
         "src/ui/server/public/server-agent.html",
@@ -5899,7 +5902,9 @@
     },
     {
       "when": ["CONTRIBUTING.md", "README.md", "docs/**"],
-      "run": ["tests/unit/environment-manager/workspace-manager.test.ts"],
+      "run": [
+        "tests/unit/projects/environment-manager/workspace-manager.test.ts"
+      ],
       "why": "runs Den as a process (declared): its subject"
     },
     {

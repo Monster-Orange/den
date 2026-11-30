@@ -2,17 +2,17 @@ import { describe, expect, it, jest, beforeEach } from "@jest/globals";
 
 jest.mock("fs");
 jest.mock("child_process");
-jest.mock("../../../src/shared/environment-manager/opctl.js", () => ({
+jest.mock("../../../src/projects/environment-manager/opctl.js", () => ({
   findConventionalContainer: jest.fn(),
   pickConventionalContainer: jest.fn(),
   runningDockerNames: jest.fn(),
   runningDockerNamesAsync: jest.fn(),
 }));
-jest.mock("../../../src/shared/environment-manager/service-runner.js", () => ({
+jest.mock("../../../src/projects/environment-manager/service-runner.js", () => ({
   resolveService: jest.fn(),
   hasRunningOpctlContainers: jest.fn(),
 }));
-jest.mock("../../../src/shared/environment-manager/health.js", () => ({
+jest.mock("../../../src/projects/environment-manager/health.js", () => ({
   checkServiceHealth: jest.fn(),
 }));
 jest.mock("../../../src/shared/process/spawn-streaming.js", () => ({
@@ -21,7 +21,7 @@ jest.mock("../../../src/shared/process/spawn-streaming.js", () => ({
 jest.mock("../../../src/shared/manifest/read-manifest.js", () => ({
   readManifest: jest.fn(),
 }));
-jest.mock("../../../src/shared/environment-manager/workspaces.js", () => ({
+jest.mock("../../../src/projects/environment-manager/workspaces.js", () => ({
   getFocusedWorkspaceName: () => null,
 }));
 
@@ -30,8 +30,8 @@ import { execFile } from "child_process";
 import {
   pickConventionalContainer,
   runningDockerNamesAsync,
-} from "../../../src/shared/environment-manager/opctl.js";
-import { resolveService } from "../../../src/shared/environment-manager/service-runner.js";
+} from "../../../src/projects/environment-manager/opctl.js";
+import { resolveService } from "../../../src/projects/environment-manager/service-runner.js";
 import { getServiceLogPath } from "../../../src/shared/process/spawn-streaming.js";
 import { readManifest } from "../../../src/shared/manifest/read-manifest.js";
 import {
