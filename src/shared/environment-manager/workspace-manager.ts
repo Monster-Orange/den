@@ -3,7 +3,7 @@ import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
 import { DEN_WORKSPACES_DIR, DEN_SERVICES_DIR } from "./workspaces.js";
-import { assertOwnWorkspaceDir, claimOwnRoot } from "./workspaces-root.js";
+import { assertOwnWorkspaceDir } from "./workspaces-root.js";
 import { getDistRoot } from "../paths.js";
 import { readManifest } from "../manifest/read-manifest.js";
 import { readUserConfig } from "../den-config.js";
@@ -465,7 +465,6 @@ export function deleteWorkspaceDirectory(workspaceName: string): void {
     }
   }
 
-  claimOwnRoot(getDistRoot(), product().workspacesDir);
   assertOwnWorkspaceDir(wsDir, getDistRoot());
   fs.rmSync(wsDir, { recursive: true, force: true });
 }

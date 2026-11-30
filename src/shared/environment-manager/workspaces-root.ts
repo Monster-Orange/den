@@ -30,7 +30,24 @@ function sharedIsMine(shared: string, me: string, ownNames: string[]): boolean {
   if (owner === me) return true;
   if (owner && isLiveCheckout(owner)) return false;
   const present = subdirs(shared);
+  if (present.some((n) => namedByAnotherInstall(shared, me, n))) return false;
   return present.length === 0 || ownNames.some((n) => present.includes(n));
+}
+
+function namedByAnotherInstall(
+  shared: string,
+  me: string,
+  name: string,
+): boolean {
+  const parent = path.dirname(shared);
+  return subdirs(parent).some((d) => {
+    const root = path.join(parent, d);
+    return (
+      real(root) !== me &&
+      isLiveCheckout(root) &&
+      ownWorkspaceNames(root).includes(name)
+    );
+  });
 }
 
 function ownerOf(dir: string): string | null {
@@ -144,7 +161,10 @@ export function assertOwnWorkspaceDir(target: string, distRoot: string): void {
     throw new Error(
       `${abs} is outside this install's projects folder; not deleting it`,
     );
-  if (!mineByName && owner !== me)
+  if (
+    !mineByName &&
+    (owner !== me || namedByAnotherInstall(parent, me, path.basename(abs)))
+  )
     throw new Error(
       `${abs} belongs to another install (${owner}); this install didn't create it, so it isn't deleted`,
     );

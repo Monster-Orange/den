@@ -130,3 +130,43 @@ describe("issue 2040: a delete refuses a folder this install didn't create", () 
     expect(() => assertOwnWorkspaceDir(p, a)).toThrow(/outside/);
   });
 });
+
+function names(root: string, ...ws: string[]): void {
+  fs.mkdirSync(path.join(root, "config", "local"), { recursive: true });
+  fs.writeFileSync(
+    path.join(root, "config", "local", "workspaces.yml"),
+    "workspaces:\n" + ws.map((w) => `  ${w}: {}\n`).join(""),
+  );
+}
+
+describe("issue 2040: an unowned shared folder another live install uses", () => {
+  it("a second install with the same project name doesn't take it, even when it starts first", () => {
+    const p = parent();
+    const live = install(p, "dist-live");
+    const scratch = install(p, "dist-scratch");
+    names(live, "x");
+    names(scratch, "x");
+    const shared = path.join(p, "den-workspaces");
+    fs.mkdirSync(path.join(shared, "x", "repo", ".git"), { recursive: true });
+    const out = claimWorkspacesRoot(scratch, "den-workspaces", ["x"]);
+    expect(out.dir).not.toBe(shared);
+    expect(fs.existsSync(path.join(shared, ".den-owner.json"))).toBe(false);
+  });
+
+  it("a delete refuses a shared project another live install names", () => {
+    const p = parent();
+    const live = install(p, "dist-live");
+    const scratch = install(p, "dist-scratch");
+    names(live, "x");
+    names(scratch, "x");
+    const shared = path.join(p, "den-workspaces");
+    fs.mkdirSync(path.join(shared, "x"), { recursive: true });
+    fs.writeFileSync(
+      path.join(shared, ".den-owner.json"),
+      JSON.stringify({ distRoot: fs.realpathSync(scratch) }) + "\n",
+    );
+    expect(() =>
+      assertOwnWorkspaceDir(path.join(shared, "x"), scratch),
+    ).toThrow(/another install/);
+  });
+});
