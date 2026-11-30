@@ -144,6 +144,26 @@
    "lines": 229,
    "fnMax": 63
   },
+  "src/sessions/host-refresh.ts": {
+   "lines": 258,
+   "fnOver": 1,
+   "fnMax": 130
+  },
+  "src/sessions/host.ts": {
+   "lines": 846,
+   "fnOver": 1,
+   "fnMax": 159
+  },
+  "src/sessions/session-routes.ts": {
+   "lines": 1699,
+   "fnOver": 3,
+   "fnMax": 254
+  },
+  "src/sessions/sessions-command.ts": {
+   "lines": 749,
+   "fnOver": 1,
+   "fnMax": 155
+  },
   "src/shared/agents/catalog.ts": {
    "lines": 481,
    "fnOver": 1,
@@ -474,16 +494,6 @@
    "lines": 267,
    "fnMax": 68
   },
-  "src/shared/sessions/host-refresh.ts": {
-   "lines": 258,
-   "fnOver": 1,
-   "fnMax": 130
-  },
-  "src/shared/sessions/host.ts": {
-   "lines": 846,
-   "fnOver": 1,
-   "fnMax": 159
-  },
   "src/shared/settings-cli-rows.ts": {
    "lines": 814,
    "fnOver": 1,
@@ -711,11 +721,6 @@
    "lines": 485,
    "fnOver": 1,
    "fnMax": 226
-  },
-  "src/ui/cli/sessions-command.ts": {
-   "lines": 749,
-   "fnOver": 1,
-   "fnMax": 155
   },
   "src/ui/cli/setting-change.ts": {
    "lines": 1507,
@@ -1177,11 +1182,6 @@
    "lines": 226,
    "fnOver": 1,
    "fnMax": 186
-  },
-  "src/ui/server/session-routes.ts": {
-   "lines": 1699,
-   "fnOver": 3,
-   "fnMax": 254
   },
   "src/ui/server/test-person-held.ts": {
    "lines": 152,
