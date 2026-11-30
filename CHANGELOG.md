@@ -4,7 +4,19 @@ All notable changes to Den are documented here. Each release lists the
 config and manifest changes a distribution must make to move to it under
 **Migrations**.
 
-## [0.4.95] - unreleased
+## [0.4.96] - unreleased
+
+### Changed
+
+- Den's source is arranged in one folder per domain under `src/` (issue 2041), and comments are out of the code. Old import paths still work through one-line forwarding files for now. Nothing changes for people or distributions.
+- Den serves a domain's browser files from `src/<domain>/ui/` at `/<domain>/ui/<file>`, so page code can move next to its domain. The build copies those folders, and the tests that read every browser file read them too. Nothing moves yet.
+- The UI kit (den-ui 0.23.2): `themes/sketch.css` no longer starts with a comment line. A new distribution's `bin/<cli>` shim from `den create` no longer has one either. Nothing else in either file changes.
+
+### Known issues
+
+- After this update, Den restarts the terminal host once. Agents pick up where they were; open shell terminals close.
+
+## [0.4.95] - 2026-11-30
 
 ### Fixed
 
@@ -14,9 +26,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Changed
 
-- Den serves a domain's browser files from `src/<domain>/ui/` at `/<domain>/ui/<file>`, so page code can move next to its domain. The build copies those folders, and the tests that read every browser file read them too. Nothing moves yet.
 - Tests: when the Agents page test "a pane already open: picking its row takes the keyboard there" times out, its message shows where the keyboard went: the row the pointer hit, each focus move and key, when each terminal's socket opened and sent its session, and the key sends and writes per terminal. It failed twice on CI and passed 14 traced rounds; the next failure says which step stalled. (issue 1992)
-- The UI kit (den-ui 0.23.2): `themes/sketch.css` no longer starts with a comment line. A new distribution's `bin/<cli>` shim from `den create` no longer has one either. Nothing else in either file changes.
 - Tests: the agents-list reader's hold test (issue 1861) compares with a run on the same machine where the reader doesn't rest, and the other request steps through the event loop, not the file system. A busy runner no longer pushes it over.
 
 ## [0.4.94] - 2026-11-29

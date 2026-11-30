@@ -73,7 +73,8 @@ beforeAll(async () => {
   s = await startAgentsPageServer({
     userYml:
       `hub:\n  url: ${hub.url}\n  token: "file:${tokenFile}"\n` +
-      "  tools_check_seconds: 5\n",
+      "  tools_check_seconds: 5\n" +
+      "agents:\n  resume:\n    load_ceiling: 0\n",
   });
 }, 90_000);
 
