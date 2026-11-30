@@ -12,6 +12,11 @@ config and manifest changes a distribution must make to move to it under
 - Den serves a domain's browser files from `src/<domain>/ui/` at `/<domain>/ui/<file>`, so page code can move next to its domain. The build copies those folders, and the tests that read every browser file read them too. Nothing moves yet.
 - The UI kit (den-ui 0.23.2): `themes/sketch.css` no longer starts with a comment line. A new distribution's `bin/<cli>` shim from `den create` no longer has one either. Nothing else in either file changes.
 
+### Fixed
+
+- 26 more of Den's state files are kept in backup when they can't be read, instead of being reset to their defaults and written over: among them the actor tokens, sign-in accounts, the GitHub watcher, the Hub binding and Hub tools, the update check and the gate's runner tokens. (issue 786)
+- A state file Den can't read is no longer reset without a word. It moves to `<state>/backup/` (the newest 3 copies per file are kept), Doctor names it with how to put it back, and the bell says so once. An agent whose record was kept this way is refused a Hub token as unreadable (503 `agent_unreadable`), not as removed. (issue 786)
+
 ### Known issues
 
 - After this update, Den restarts the terminal host once. Agents pick up where they were; open shell terminals close.
@@ -20,8 +25,6 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
-- 26 more of Den's state files are kept in backup when they can't be read, instead of being reset to their defaults and written over: among them the actor tokens, sign-in accounts, the GitHub watcher, the Hub binding and Hub tools, the update check and the gate's runner tokens. (issue 786)
-- A state file Den can't read is no longer reset without a word. It moves to `<state>/backup/` (the newest 3 copies per file are kept), Doctor names it with how to put it back, and the bell says so once. An agent whose record was kept this way is refused a Hub token as unreadable (503 `agent_unreadable`), not as removed. (issue 786)
 - Two copies of Den side by side in one folder no longer share a projects folder (issue 2040). Deleting a project in one copy could remove the other copy's clones. Now the first copy to start keeps the shared folder, and any other copy gets its own one beside it. It takes along its .code-workspace files and names any clones it left behind in its server log. A delete refuses any folder this copy didn't create.
 
 ### Changed
