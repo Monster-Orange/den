@@ -25,13 +25,7 @@
     }
   },
   "include": [
-    "src/shared/**/*",
-    "src/pillars/**/*",
-    "src/ui/**/*",
-    "src/agents/**/*",
-    "src/logs-audit/**/*",
-    "src/mcp/**/*",
-    "src/startup/**/*",
+    "src/**/*",
     "tests/**/*",
     "config/**/*"
   ],
