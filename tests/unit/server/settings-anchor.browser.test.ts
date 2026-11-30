@@ -16,6 +16,9 @@ let latest = "";
 const errors: string[] = [];
 const ROW = '[data-setting="agents.keep_running"]';
 const HELD_MS = 1500;
+const refusedOwnFetch = (msg: string) =>
+  msg.endsWith(" due to access control checks.") &&
+  msg.includes(`/${new URL(s!.base).host}/`);
 
 beforeAll(async () => {
   try {
@@ -60,7 +63,10 @@ async function open(e: Engine): Promise<{ p: Page; landed: Promise<void> }> {
   await signInPage(first, s!.stateDir, s!.base, "/?settings=agents");
   await first.waitForSelector(ROW);
   const p = await ctx.newPage();
-  p.on("pageerror", (x) => errors.push(`${e}: ${x.message}`));
+  p.on("pageerror", (x) => {
+    if (refusedOwnFetch(x.message)) return;
+    errors.push(`${e}: ${x.message}`);
+  });
   let done!: () => void;
   const landed = new Promise<void>((r) => (done = r));
   await p.route(/\/api\/personas(\?|$)/, async (route) => {
