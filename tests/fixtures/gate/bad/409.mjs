@@ -1,4 +1,3 @@
-// Optional exports with the wrong shape (fixture).
 export const issue = 409;
 export const clauses = ["x"];
 export const matrix = { browsers: ["firefox"], widths: [0] };

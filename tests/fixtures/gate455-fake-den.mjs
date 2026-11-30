@@ -1,10 +1,3 @@
-/**
- * A fake bed for gate/455.mjs: the identity route, the address, doctor and
- * the edge routes answer as a working Den does, unless `broken` names one
- * part to break. Pages are Playwright-like stubs. `address` sets what Den's
- * address does: null (it works), "nothing" (nothing answers at it) or
- * "held" (another server answers it).
- */
 export function fakeBed({ broken = null, address = null } = {}) {
   const wanted = "http://den.acme.localhost";
   // eslint-disable-next-line no-restricted-syntax -- the address Den gives

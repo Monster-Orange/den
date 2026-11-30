@@ -1,25 +1,3 @@
-// A fake bed for gate/459.mjs (tests/unit/test-infra/gate-459-runner.test.ts):
-// one stub agent in project "north", and a fake Den that reads its feeds
-// from the bed's config/local/workspaces.yml at `web up` (a real file in a
-// temp folder) and keeps each feed's server-sent events stream open over
-// real HTTP, as Den does: Last-Event-ID on a reconnect, the list form
-// (?after=<cursor>) before each open after a cursor exists, de-duplicated
-// by id, and a pointer typed once the turn is quiet (each typed idle prompt resets that). `den`:
-//   "good":       as Den does;
-//   "wrongAgent": the project's view lists the feed for another agent;
-//   "typesBait":  the pointer carries the app's own text;
-//   "redeliver":  an event sent again with the same id is delivered again;
-//   "noLastId" / "noFill": a reconnect sends no Last-Event-ID / never asks the list form;
-//   "logGone":    the stub's log can't be read once it has shown the pointer;
-//   "rawWords":   Settings shows the state's key, not the catalog's words;
-//   "pageThrows" / "hangs": Settings throws / never answers (the runner's time limit ends the run);
-//   "enterApart": Den types the pointer, then its Enter as a key of its own, as on the bed;
-//   "changedMidRun": someone else adds a project to workspaces.yml mid-run;
-//   "noComeBack": Den doesn't come back up after the bed is put back;
-//   "readOnly":   the config folder turns read-only mid-run (putting it back throws);
-//   "noSession":  the agent has no session at run time, though started.
-// `bed`: "file" (a workspaces.yml with a comment in it), "none" (no file
-// yet) or "missing" (no bed root given). Invented names only.
 import * as fs from "fs";
 import * as http from "http";
 import * as os from "os";
@@ -34,7 +12,6 @@ const REPO = path.resolve(
 const ID = "gate-459-feed";
 const WS = "north";
 const FILE = "config/local/workspaces.yml";
-// Its comment and its other project are kept only if the file's TEXT is put back.
 export const ORIGINAL = `# the bed's projects (a comment Den keeps)
 workspaces:
   north:
@@ -54,7 +31,6 @@ const t = (k, v = {}) =>
   );
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
-/** Server-sent events parsed from a growing text: [events, the rest]. */
 function sse(buf) {
   const out = [];
   let i;
@@ -129,9 +105,9 @@ export function fakeBed({ den = "good", bed = "file" } = {}) {
   const st = {
     up: true,
     agent: null,
-    feeds: new Map(), // name → reader
-    seen: new Set(), // ids stored (kept across restarts, as Den's store is)
-    log: [], // the stub's log: {t, k, v}
+    feeds: new Map(),
+    seen: new Set(),
+    log: [],
     downs: 0,
     ups: 0,
     gotos: [],
@@ -207,7 +183,7 @@ export function fakeBed({ den = "good", bed = "file" } = {}) {
 
   function webUp() {
     st.ups++;
-    if (den === "noComeBack" && st.ups >= 2) return; // it never answers again
+    if (den === "noComeBack" && st.ups >= 2) return;
     st.up = true;
     const text =
       file && fs.existsSync(file) ? fs.readFileSync(file, "utf8") : "";
@@ -257,7 +233,7 @@ export function fakeBed({ den = "good", bed = "file" } = {}) {
 
   const page = {
     async evaluate(_fn, arg) {
-      return t(arg[0], arg[1]); // denShell.t
+      return t(arg[0], arg[1]);
     },
     locator(sel) {
       const name = /data-feed="([^"]+)"/.exec(sel)?.[1];
@@ -284,7 +260,6 @@ export function fakeBed({ den = "good", bed = "file" } = {}) {
 
   const ctx = {
     url: "http://bed.invalid",
-    // The bed has no node_modules: the check finds yaml where the bed's runner does.
     o: root
       ? { bed: root, yamlFrom: REPO, denHome: path.join(root, "state") }
       : {},
@@ -365,7 +340,6 @@ export function fakeBed({ den = "good", bed = "file" } = {}) {
   return {
     ctx,
     removed: () => st.agent === null,
-    /** The bed's workspaces.yml now (null: no file), and Den's state. */
     after: () => ({
       text: file && fs.existsSync(file) ? fs.readFileSync(file, "utf8") : null,
       newLeft: file ? fs.existsSync(`${file}.new`) : false,
