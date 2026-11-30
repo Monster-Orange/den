@@ -1,19 +1,3 @@
-/**
- * den-ui: the save-state line's scheduler (savestate.js), the checks that
- * need no browser. Fake timers stand in for the clock:
- *
- *   - a save 800 ms after the last change, never before;
- *   - flush (blur, hidden) saves at once, and only when something changed;
- *   - "saving" only when the save takes more than 400 ms, else straight
- *     to "saved"; "saved" stays until the next save shows "saving";
- *   - a failure is "error" at once, then retries at 2, 4 and 8 s, then
- *     every 30 s; retry() (online) tries at once; success is "saved";
- *   - only the error and its recovery are announced.
- *   - the words: en, es and ja, from the FINAL table; "Saved" with no stop.
- *
- * The browser half (the element, its words, title, Copy text, the live
- * region, blur, hidden, online, colours) is savestate-kit.browser.test.ts.
- */
 import {
   afterEach,
   beforeEach,
@@ -35,7 +19,6 @@ import * as strings from "../../../packages/den-ui/src/strings.js";
 
 type Change = { state: string; at?: Date; announce?: string | null };
 
-/** A save that answers after `ms` (ok, or rejects), counting its calls. */
 function stubSave(plan: { ms: number; ok: boolean }[]) {
   const calls: number[] = [];
   let i = 0;
@@ -43,7 +26,6 @@ function stubSave(plan: { ms: number; ok: boolean }[]) {
     const step = plan[Math.min(i, plan.length - 1)]!;
     i++;
     calls.push(Date.now());
-    // ms 0: answers at once (no timer of its own).
     if (step.ms === 0)
       return step.ok ? Promise.resolve() : Promise.reject(new Error("down"));
     return new Promise<void>((res, rej) =>
@@ -62,7 +44,6 @@ function setup(plan: { ms: number; ok: boolean }[]) {
   return { ...s, seen, sch, states, announced };
 }
 
-/** Runs the clock and lets each settled promise's callbacks run. */
 async function tick(ms: number) {
   await jest.advanceTimersByTimeAsync(ms);
   for (let i = 0; i < 10; i++) await Promise.resolve();
@@ -108,7 +89,6 @@ describe("savestate: save 800 ms after the last change", () => {
     expect(calls).toEqual([t0 + 100]);
     await tick(10);
     await done;
-    // The pending 800 ms save was taken by the flush: no second save.
     await tick(2000);
     expect(calls.length).toBe(1);
   });
@@ -118,9 +98,9 @@ describe("savestate: save 800 ms after the last change", () => {
     sch.changed();
     await tick(800);
     sch.changed();
-    await tick(800); // the second debounce fires while the first save runs
+    await tick(800);
     expect(calls.length).toBe(1);
-    await tick(200); // the first save ends: the second starts at once
+    await tick(200);
     expect(calls).toEqual([t0 + 800, t0 + 1800]);
   });
 });
@@ -171,7 +151,6 @@ describe("savestate: failure and the retries", () => {
       800 + 44_000,
       800 + 74_000,
     ]);
-    // Error once: each failed retry leaves it as it is.
     expect(states()).toEqual(["error"]);
   });
 
@@ -205,7 +184,6 @@ describe("savestate: failure and the retries", () => {
     await tick(800 + 500);
     await sch.retry();
     expect(calls.map((c) => c - t0)).toEqual([800, 1300]);
-    // The 2 s retry was replaced; the next is the 4 s one.
     await tick(3999);
     expect(calls.length).toBe(2);
     await tick(1);

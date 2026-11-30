@@ -1,12 +1,3 @@
-/**
- * Issue 193, reopened: Claude Code reads its MCP tool list once, at launch.
- * Hub adds a tool while an idle den-claude agent runs (the scripted PTY:
- * no real claude). Den restarts it on the same conversation (--resume
- * <its token>), types nothing before that, and its new launch reaches Hub
- * through Den's /hub/mcp proxy, whose tools/list has the new tool. Then,
- * and only then, the note says its tool list has Hub's current tools.
- * Invented names.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as http from "http";
@@ -135,7 +126,6 @@ const seen = (): Record<string, { conv: string; hash: string }> => {
 const typed = (i: number) => Buffer.concat(s.made[i].writes).toString();
 const notes = (i: number) => typed(i).split("Hub's tools changed").length - 1;
 
-/** Its conversation's transcript: a turn that ended (so after-turn can tell). */
 function endedTurn(token: string, cwd: string): void {
   const dir = path.join(s.tmp, "home", ".claude", "projects", "-north");
   fs.mkdirSync(dir, { recursive: true });
@@ -173,12 +163,9 @@ describe("issue 193 reopened: Hub adds a tool while an idle Claude Code agent ru
     const first = s.made.length - 1;
     endedTurn(token, s.made[first].opts.cwd);
 
-    // Hub adds hub_artifact_status; the agent waits at its prompt.
     hub.tools = AS;
     await until(() => s.made[first].signals.length > 0, 30_000);
-    // Nothing claimed the tool to the old launch.
     expect(notes(first)).toBe(0);
-    // Its row says Den is restarting it to load Hub's tools.
     const during = (await call("GET", "/api/sessions")).json as {
       sessions: { agent?: string; toolsRestarting?: boolean }[];
     };
@@ -188,7 +175,6 @@ describe("issue 193 reopened: Hub adds a tool while an idle Claude Code agent ru
     s.made[first].exit(143);
     await until(() => s.made.length > first + 1, 30_000);
     const next = s.made.length - 1;
-    // …and stops saying so once it has restarted.
     for (let i = 0; ; i++) {
       const after = JSON.stringify((await call("GET", "/api/sessions")).json);
       if (!after.includes('"toolsRestarting":true')) break;
@@ -199,8 +185,6 @@ describe("issue 193 reopened: Hub adds a tool while an idle Claude Code agent ru
     expect(args.slice(0, 2)).toEqual(["--resume", token]);
     expect(seen().planner.conv).toBe(conv);
 
-    // Its MCP config points at Den's /hub/mcp proxy; through it, the new
-    // tool is in tools/list.
     const cfgFile = args[args.indexOf("--mcp-config") + 1];
     const cfg = JSON.parse(fs.readFileSync(cfgFile, "utf8")) as {
       mcpServers: Record<string, { url?: string }>;
@@ -229,7 +213,6 @@ describe("issue 193 reopened: Hub adds a tool while an idle Claude Code agent ru
       "hub_artifact_status",
     );
 
-    // At its prompt on the new launch: the note, now true, once.
     s.made[next].emit("> ");
     await until(() => notes(next) > 0, 30_000);
     expect(typed(next)).toContain(
@@ -237,9 +220,8 @@ describe("issue 193 reopened: Hub adds a tool while an idle Claude Code agent ru
     );
     await new Promise((res) => setTimeout(res, 7000));
     expect(notes(next)).toBe(1);
-    expect(s.made.length).toBe(next + 1); // no second restart
+    expect(s.made.length).toBe(next + 1);
 
-    // The audit says Den did it, on the same conversation.
     const audit = fs
       .readdirSync(s.stateDir, { recursive: true })
       .map(String)

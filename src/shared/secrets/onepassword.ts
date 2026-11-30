@@ -1,7 +1,3 @@
-/**
- * 1Password strategy — reads/writes item fields with the `op` CLI.
- * Selected with `secrets.provider: 1password`.
- */
 import { execFile, spawn } from "child_process";
 import { promisify } from "util";
 import type { PreflightResult, SecretRef, SecretsProvider } from "./types.js";
@@ -20,21 +16,12 @@ const execFileAsync = promisify(execFile);
 
 export interface OnePasswordOptions {
   account?: string;
-  /**
-   * Where the service-account token comes from (`secrets.onepassword.token`).
-   * Unset: the default `env:OP_SERVICE_ACCOUNT_TOKEN`, and `op` is run with
-   * this process's own env even when that has none (a signed-in desktop app
-   * still works).
-   */
   tokenSource?: OpTokenSource;
-  /** Test seam: the env, platform and home the token source is read with. */
   tokenDeps?: OpTokenDeps;
   timeoutMs?: number;
-  /** The op CLI to run (default: `op` on PATH; tests: a fake by full path). */
   bin?: string;
 }
 
-/** op's own words from a failed run (stderr), without its "[ERROR] date time" prefix. */
 function opText(err: unknown): string {
   const e = err as { stderr?: unknown; message?: unknown };
   const raw = String(e?.stderr ?? "").trim() || String(e?.message ?? err);
@@ -44,13 +31,11 @@ function opText(err: unknown): string {
       .map((l) =>
         l.replace(/^\[\w+\]\s*\d{4}\/\d\d\/\d\d \d\d:\d\d:\d\d\s*/, "").trim(),
       )
-      // execFile's message starts with the command line it ran: never shown.
       .filter((l) => l && !/^Command failed:/.test(l))
       .join(" ")
   );
 }
 
-/** The same failure, its message op's words (set's callers strip the value). */
 function opError(err: unknown): Error {
   const e = err as { killed?: boolean; code?: unknown };
   if (e?.killed) return new Error("op timed out");
@@ -58,7 +43,6 @@ function opError(err: unknown): Error {
   return new Error(opText(err) || "op failed (no detail)");
 }
 
-/** True only when op said the item isn't there (not "more than one item"). */
 export function opItemMissing(err: unknown): boolean {
   const t = opText(err);
   if (/more than one item/i.test(t)) return false;
@@ -83,12 +67,6 @@ export class OnePasswordProvider implements SecretsProvider {
     if (opts.account) process.env.OP_ACCOUNT ||= opts.account;
   }
 
-  /**
-   * The options for one `op` call. The token is read now (never cached) and
-   * goes only into the child's env. A configured source that yields none
-   * fails with its reason; the default source with no token runs `op` as
-   * before.
-   */
   private async opOptions(): Promise<{
     timeout: number;
     env?: NodeJS.ProcessEnv;
@@ -110,14 +88,12 @@ export class OnePasswordProvider implements SecretsProvider {
     };
   }
 
-  /** Run `op`; a failure carries op's reason in plain words, never the token. */
   private async run(args: string[], rawErrors = false): Promise<string> {
     const { token, ...opts } = await this.opOptions();
     try {
       const { stdout } = await execFileAsync(this.bin, args, opts);
       return String(stdout);
     } catch (err) {
-      // `set` keeps op's own error: its caller strips the value it wrote.
       if (rawErrors) throw err;
       const e = err as { stderr?: unknown; killed?: boolean; code?: unknown };
       if (e.killed)
@@ -139,7 +115,6 @@ export class OnePasswordProvider implements SecretsProvider {
   }
 
   async get(ref: SecretRef): Promise<string> {
-    // Direct CLI args rather than an op:// URI — URIs break on "(" "," etc.
     const args = ["item", "get", ref.item];
     if (ref.vault) args.push("--vault", ref.vault);
     args.push("--fields", `label=${ref.field}`, "--reveal");
@@ -166,10 +141,6 @@ export class OnePasswordProvider implements SecretsProvider {
     }
   }
 
-  /**
-   * Run `op` with `input` on its stdin. A secret goes this way, never in
-   * argv: any process on the machine can read another's command line.
-   */
   private async runWithInput(args: string[], input: string): Promise<string> {
     const { token: _t, ...opts } = await this.opOptions();
     return new Promise((resolve, reject) => {
@@ -207,15 +178,6 @@ export class OnePasswordProvider implements SecretsProvider {
     });
   }
 
-  /**
-   * Overwrite the field; an item that isn't there yet is created (a
-   * Password item). The value only ever travels on op's stdin, as the
-   * item's JSON (op item edit / op item create -), never in argv.
-   */
-  /**
-   * Remove the field (`op item edit ITEM 'FIELD[delete]'`), or with
-   * `wholeItem` the item itself (`op item delete`): one Den made for it.
-   */
   async delete(
     ref: SecretRef,
     opts: { wholeItem?: boolean } = {},
@@ -246,9 +208,6 @@ export class OnePasswordProvider implements SecretsProvider {
         ),
       ) as { id?: string; fields?: Field[] };
     } catch (err) {
-      // Create only when op says the item isn't there. Any other failure
-      // (a timeout, no access, two items by that title) is shown as it is:
-      // creating then would make a second item with the same title.
       if (!opItemMissing(err)) throw opError(err);
     }
     if (item) {
@@ -277,8 +236,6 @@ export class OnePasswordProvider implements SecretsProvider {
             value,
           }
         : { label: ref.field, type: "CONCEALED", value };
-    // A failed create shows create's own reason (a vault that isn't
-    // there, no access), never the get's "isn't an item".
     await this.runWithInput(
       ["item", "create", ...vault, "-"],
       JSON.stringify({

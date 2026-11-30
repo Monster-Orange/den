@@ -1,16 +1,3 @@
-/**
- * FB (den#81): My reports (E2) and Finish later's screenshot, in the page.
- * The person's reports, live from GitHub (here the test's answer to
- * /api/report/mine): state, last reply, a link out, a dot for a reply not
- * opened yet (their own replies never get one). Their drafts beside them,
- * agents' on the second tab, to continue or discard. Finish later keeps
- * the screenshot and its masks in this browser (IndexedDB), never on Den's
- * server, and Continue brings them back; sending forgets them. Entry
- * points: the command palette and the form's own link. en, es, ja; 390 px.
- *
- * Every /api/report call is answered by the test (never the real `gh`);
- * github.com is never reached. Invented names.
- */
 import { afterAll, beforeAll, describe, expect, it, jest } from "@jest/globals";
 import type { Browser, BrowserContext, Locator, Page, Route } from "playwright";
 import { signInPage } from "./helpers/signed-in.js";
@@ -30,7 +17,6 @@ const errors: string[] = [];
 beforeAll(async () => {
   try {
     const { chromium } = await import("playwright");
-    // DEN_PW_WS: a Linux browser (the Playwright image), as on CI.
     browser = await launchBrowser(chromium);
   } catch (err) {
     if (process.env.DEN_SKIP_BROWSER_TESTS === "1") return;
@@ -49,7 +35,6 @@ afterAll(async () => {
 
 const skip = () => !browser;
 
-/** A visible element's box: waits until it is laid out, never null. */
 async function boxOf(l: Locator) {
   await l.waitFor({ state: "visible" });
   const b = await l.boundingBox();
@@ -118,7 +103,6 @@ async function page(fake: Fake, width = 1440): Promise<Page> {
     reducedMotion: "reduce",
   });
   ctxs.push(ctx);
-  // The link out opens github.com in a new tab: answered here, never sent.
   await ctx.route("https://github.com/**", (r) =>
     r.fulfill({ status: 200, contentType: "text/html", body: "<p>issue</p>" }),
   );
@@ -218,7 +202,6 @@ const openMy = (p: Page) =>
     ).denShell.myReports(),
   );
 
-/** What this browser keeps for a draft's screenshot (IndexedDB). */
 const kept = (p: Page, id: string) =>
   p.evaluate(
     (key) =>
@@ -259,14 +242,12 @@ describe("FB: My reports", () => {
     expect(await r7.locator("a").getAttribute("rel")).toBe(
       "noopener noreferrer",
     );
-    // A reply by someone else, not opened: the dot. Their own: none.
     expect(await r7.locator(".fb-dot").getAttribute("aria-label")).toBe(
       "New reply",
     );
     const r5 = my(p).locator('[data-report="acme-eng/engine#5"]');
     expect(await r5.textContent()).toContain("Closed · last reply: “Thanks”");
     expect(await r5.locator(".fb-dot").count()).toBe(0);
-    // Opening it on GitHub: the dot goes, and stays gone next time.
     const tab = p.context().waitForEvent("page");
     await r7.locator("a").click();
     await (await tab).close();
@@ -313,7 +294,6 @@ describe("FB: My reports", () => {
     const agents = my(p).locator('[data-tab="agents"]');
     await my(p).locator("[data-report]").first().waitFor();
     expect(await agents.textContent()).toBe("Drafts from agents (2)");
-    // Mine doesn't list agents' drafts.
     expect(await my(p).locator("[data-draft]").count()).toBe(0);
     await agents.click();
     expect(await agents.getAttribute("aria-selected")).toBe("true");
@@ -403,7 +383,6 @@ describe("FB: My reports", () => {
     expect(await form(p).textContent()).toContain(
       "Find it under My reports, at the top of Report an issue or in the command palette.",
     );
-    // The text went to Den; the picture did not.
     expect(fake.posted).toHaveLength(1);
     expect(Object.keys(fake.posted[0])).not.toContain("shot");
     expect(JSON.stringify(fake.posted[0])).not.toMatch(/data:image/);
@@ -412,7 +391,6 @@ describe("FB: My reports", () => {
     expect(k!.size).toBeGreaterThan(0);
     await form(p).locator('[data-act="done"]').click();
     await form(p).waitFor({ state: "detached" });
-    // Continue from My reports: the text, the screenshot and the mask.
     await openMy(p);
     await my(p)
       .locator('[data-draft="0123456789abcdef"] [data-act="cont"]')
@@ -438,13 +416,10 @@ describe("FB: My reports", () => {
         ),
       );
     expect(px).toEqual([0, 0, 0]);
-    // Sent: the kept screenshot is forgotten.
     await form(p).locator('[data-act="next"]').click();
     await form(p).locator('[data-act="review"]').click();
     await form(p).locator('[data-act="send"]').click();
     await form(p).getByRole("heading", { name: "Report sent" }).waitFor();
-    // Issue 403: the masked screenshot goes with the send, under the
-    // draft's id (Den keeps it by that id); nothing is downloaded.
     expect(fake.sent[0]).toMatchObject({ draftId: "0123456789abcdef" });
     expect(String(fake.sent[0]!.shot)).toMatch(/^data:image\/png;base64,/);
     await p.waitForFunction(
@@ -482,7 +457,6 @@ describe("FB: My reports", () => {
     await form(p).locator('[data-f="title"]').waitFor();
     await form(p).locator('[data-f="title"]').fill("Half");
     await form(p).locator('[data-act="mine"]').click();
-    // Text typed: keep it or discard it first.
     await p.waitForFunction(
       () =>
         document.querySelector("dialog.fb-dlg")?.getAttribute("data-step") ===

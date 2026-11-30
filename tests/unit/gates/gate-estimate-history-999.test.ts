@@ -1,11 +1,3 @@
-/**
- * Issue 999: a gate run's estimate comes from its measured history. With
- * no estimate given, the gate uses the median of the label's last 10
- * finished runs (3 or more of them), else the asker's runs of that kind,
- * else the kind's default (10 min). A given estimate over twice that
- * median is kept and flagged, and the queue's wait times use the median.
- * `gate status --json` gives both values and where each came from.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -48,7 +40,6 @@ function setup() {
 type T = ReturnType<typeof setup>;
 const WHO = "den · north · agent:coder";
 
-/** Runs that finished: each held `minutes`, then released. */
 function ran(
   t: T,
   minutes: number[],
@@ -103,14 +94,12 @@ describe("no estimate given (issue 999)", () => {
     const t = setup();
     ran(t, [30, 40], { label: "full check" });
     ran(t, [20, 22, 24], { label: "unit" });
-    // A cpu run of the asker's doesn't count for a browser one.
     ran(t, [99, 99, 99], { label: "lint", kind: "cpu" });
     expect(ask(t)).toMatchObject({ estimateMin: 24, estimateFrom: "actor" });
   });
 
   it("none: the kind's default, 10 min", () => {
     const t = setup();
-    // Someone else's runs of another label: neither the label's nor ours.
     ran(t, [50, 50, 50], { who: "den · south · a person" });
     expect(ask(t, undefined, { label: "new" })).toMatchObject({
       estimateMin: 10,
@@ -131,7 +120,6 @@ describe("a given estimate against the median (issue 999)", () => {
       expectedFrom: "label",
       padded: true,
     });
-    // A waiter behind it expects to start when the median says, not 150.
     const w = ask(t, 10, { label: "other", who: "den · south · a person" });
     expect(expectedStart(t.store.list(), w.id, t.at())).toBe(t.at() + 74 * MIN);
   });
@@ -181,7 +169,6 @@ describe("gate status and the Gate panel show the flag (issue 999)", () => {
     const all = t.store.list();
     const line = slotLine(e, all, t.at(), t.store.settings());
     expect(line).toContain("estimate 150 min; this usually takes 74");
-    // Until about: the median's end, not the padded one's.
     const hm = new Date(t.at() + 74 * MIN).toLocaleTimeString([], {
       hour: "2-digit",
       minute: "2-digit",
@@ -215,10 +202,8 @@ describe("a padded slot can't hide from the bell (issue 999 with 993)", () => {
     expect(e).toMatchObject({ padded: true, expectedMin: 8 });
     const s = t.store.settings();
     const at = (m: number) => e.grantedAt && Date.parse(e.grantedAt) + m * MIN;
-    // Overrun: the measured 8 plus the 15 min margin, not 600.
     expect(overrun(e, s, at(22) as number)).toBe(false);
     expect(overrun(e, s, at(24) as number)).toBe(true);
-    // The bell: past 2 × 8 = 16 min, not 1200.
     expect(overrunBell(e, s, at(15) as number)).toBe(false);
     expect(overrunBell(e, s, at(17) as number)).toBe(true);
     const [w] = gateOverrunWaiting(t.store.list(), s, at(17) as number);

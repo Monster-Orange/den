@@ -14,7 +14,6 @@ const DEPLOYMENT = {
     "https://api.github.com/repos/acme/app/deployments/123/statuses",
 };
 
-/** Wire up execSync to return specific JSON for known gh sub-commands. */
 function mockGh(responses: Array<[pattern: string, json: string]>) {
   mockExecSync.mockImplementation((cmd: string) => {
     const s = String(cmd);
@@ -84,7 +83,6 @@ describe("resolveDeployedRef", () => {
     mockGh([
       ["auth status", ""],
       ["deployments?environment=staging", JSON.stringify([DEPLOYMENT])],
-      // empty statuses array → getLatestDeploymentState returns null
       ["deployments/123/statuses", JSON.stringify([])],
     ]);
 
@@ -122,9 +120,7 @@ describe("resolveDeployedRef", () => {
     }));
     mockGh([
       ["auth status", ""],
-      // limit=3 should be in the URL
       ["deployments?environment=staging&per_page=3", JSON.stringify(deploys)],
-      // all fail → falls back
       ...deploys.map(
         (d) =>
           [

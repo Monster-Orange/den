@@ -1,18 +1,3 @@
-/**
- * ORG-1d (ORG-SPEC §1): orgs are Den's own concept, sources are bindings.
- *   - `orgs.<id>.sources` / `.repos` are checked when den.yml is read; a bad
- *     value names its key, and a repo or owner claimed twice names both.
- *     Configs without the new keys are never rejected (C1).
- *   - orgOf resolves an explicit `repos` entry, then a source that claims
- *     the owner, then the bare GitHub owner (unchanged without new keys).
- *   - A claimed owner is not listed as an org of its own.
- *   - The clone source is the repo's source (GitHub), else its `remote:`
- *     through plain git, else the legacy slug.
- *   - Inference (§2 step 3), the GitHub owner of a workspace, and discovery
- *     (`register`) follow the org's sources.
- *
- * Pure: every test builds its own config. Invented orgs only.
- */
 import { describe, expect, it } from "@jest/globals";
 import type { DenConfig } from "../../../src/shared/den-config.js";
 import type { ServiceCatalog } from "../../../src/shared/types/index.js";
@@ -404,7 +389,6 @@ describe("every problem is listed, each with its file and key (0.3.0-dev.40)", (
     expect(err!.issues[0].message).toBe(
       "must be a list of { host, owner } or { host, group }",
     );
-    // The message is one line per issue, each as it always read.
     expect(err!.message.split("\n")).toEqual([
       `${FILE}: orgs.acme.sources must be a list of { host, owner } or { host, group }`,
       `${FILE}: orgs.globex.sources[0] needs exactly one of owner or group`,

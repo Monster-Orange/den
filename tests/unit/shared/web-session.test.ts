@@ -1,9 +1,3 @@
-/**
- * SEC-1b (SEC-1 spec §2): the login code, `next`, the session store (a
- * session never expires: Ward, 2026-11-06) and the sign-in config, as pure functions with an injected
- * clock (no test waits 60 s). No code, cookie value or secret is printed:
- * a failure shows booleans and reasons only.
- */
 import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
 import { randomBytes } from "crypto";
 import * as fs from "fs";
@@ -74,7 +68,6 @@ describe("the login code", () => {
     if (!c.ok) throw new Error("fresh code refused");
     expect(store.consumeCode(c.nonce, c.expiresAt)).toBe(true);
     expect(store.consumeCode(c.nonce, c.expiresAt)).toBe(false);
-    // A second store on the same state dir (a restarted server) agrees.
     const again = new WebSessionStore({
       stateDir: () => tmp,
       secret: () => secret,
@@ -189,12 +182,11 @@ describe("the session store", () => {
   it("never expires: idle for a year, or two years after sign-in, it is still live (it ends at sign-out)", () => {
     const s = store();
     const { id } = s.create({});
-    now = T0 + 365 * DAY; // a year without a request
+    now = T0 + 365 * DAY;
     expect(s.lookup(id)).not.toBeNull();
     now = T0 + 730 * DAY;
     expect(s.lookup(id)).not.toBeNull();
     expect(s.list().length).toBe(1);
-    // Making another session never prunes it either.
     s.create({});
     expect(s.list().length).toBe(2);
     expect(s.lookup(id)).not.toBeNull();
@@ -268,7 +260,6 @@ describe("the sign-in config (web.allow_plain_http_remote; web.session is ignore
     ["login_link_ttl: 5s", /web.login_link_ttl .* between 30s and 60m/],
     ["login_link_ttl: 2h", /web.login_link_ttl/],
     ["login_link_ttl: soon", /web.login_link_ttl/],
-    // Issue 819: the new-device limits.
     ["pair_requests_per_minute: 0", /web.pair_requests_per_minute/],
     ["approve_attempts: 2.5", /web.approve_attempts/],
     ["approve_window_seconds: soon", /web.approve_window_seconds/],
@@ -283,26 +274,20 @@ describe("the sign-in config (web.allow_plain_http_remote; web.session is ignore
 
   it("defaults: no plain-HTTP remote, nothing ignored, no warning", () => {
     const cfg = readWebAuthConfig(tmp);
-    // SEC-2a: an edge client Den can't place signs in by default.
     expect(cfg).toEqual({
       allowPlainHttpRemote: false,
       ignored: [],
       edgeUnattested: "signin",
       bridgeListen: "auto",
       bridgeProbeSeconds: 10,
-      // Issue 406: the start waits 10 s for the owner's GitHub name.
       ownerNameTimeoutSeconds: 10,
-      // den#143: `web up`'s readiness waits.
       readyProbeSeconds: 10,
       startWaitSeconds: 120,
       toolsProbeSeconds: 30,
-      // Issue 819: the new-device limits' permissive defaults.
       pairRequestsPerMinute: 30,
       approveAttempts: 10,
       approveWindowSeconds: 30,
-      // D16: a sign-in link lasts 5 minutes unless set.
       loginLinkTtlMs: 5 * 60_000,
-      // Issue 810: not a test install unless a person marks it by hand.
       testInstall: false,
       fixtureSessionMinutes: 60,
       agentView: true,
@@ -373,7 +358,6 @@ describe("the sign-in config (web.allow_plain_http_remote; web.session is ignore
     expect(ignoredConfigWarning(cfg)).toMatch(
       /web\.allow_plain_http_remote \(config\/den\.yml\): ignored\. It is a choice for one machine, read only from config\/local\/user\.yml/,
     );
-    // Not set there: no such warning.
     write("config/den.yml", "environments: [local]\n");
     expect(ignoredConfigWarning(readWebAuthConfig(tmp))).toBeNull();
   });
@@ -443,7 +427,6 @@ describe("SEC-2a: a linked device's record", () => {
       via: "github",
       client: "100.101.102.104",
     });
-    // A link's (0.4.3 and before: no via) reads as a link.
     const { session: old } = store.create({ userAgent: "curl/8.4.0" });
     expect(old.via).toBeUndefined();
     expect(old.client).toBeUndefined();

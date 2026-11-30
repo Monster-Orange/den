@@ -1,20 +1,3 @@
-// gate/1381.mjs: a macOS gate host reads a Linux test box's memory (issue 1381).
-// The machine's box list and queue are shared, so this check never adds a
-// box to them or asks for a slot in them. For each box on this gate
-// machine's own list that is reached over ssh (or those BG_1381_BOXES
-// names), it copies how the machine reaches that box (ssh, port, key file,
-// Playwright address, hold file: never the key itself) into a gate folder
-// of its own (gate1381-*, in the OS temp dir), and runs the bed's CLI with
-// DEN_GATE_DIR set to it for that run only. Two runs per box, each in a new
-// folder:
-//  - "low": the copy keeps more free memory than any box has, so its check
-//    says "box low on memory: N MB free": the box's MemAvailable, as a number.
-//  - "open": the box's own minimum; a `gate run --box` for it gets the box's
-//    browser slot. The run is `true`, which never opens a browser, and the
-//    grant is the proof (a grant clears the box's saved check).
-// It counts the check's private den-box-* folders in the OS temp dir before
-// and after. Teardown removes its gate folders. The box itself only answers
-// ssh and sftp reads; nothing is started or stopped there.
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
@@ -28,14 +11,9 @@ export const clauses = [
 ];
 export const timeoutMs = 240000;
 
-/**
- * More free memory than any box has (MB; the most a box may keep), so the
- * check reports the number.
- */
 const HUGE_MB = 1024 * 1024;
 const NAME = (box) => `gate1381-${box}`;
 
-/** This gate machine's own gate folder, as Den finds it (no DEN_GATE_DIR). */
 export function machineGateDir(env = process.env, platform = process.platform) {
   const home = env.HOME?.trim() || os.homedir();
   if (platform === "darwin")
@@ -54,10 +32,6 @@ export function machineGateDir(env = process.env, platform = process.platform) {
   );
 }
 
-/**
- * The boxes to check: those BG_1381_BOXES names (comma separated), else
- * every box on the gate machine's list that is reached over ssh.
- */
 export function boxNames(env = process.env, list = []) {
   const raw = (env.BG_1381_BOXES ?? "").trim();
   if (raw)
@@ -68,10 +42,6 @@ export function boxNames(env = process.env, list = []) {
   return list.filter((b) => b && b.ssh && b.name).map((b) => b.name);
 }
 
-/**
- * The copy of a machine box for this check's own folder: how it is reached,
- * one slot, and the given minimum. Null with why when it can't be used.
- */
 export function copyOf(box, minFreeMb) {
   if (!box) return { why: "not on this gate machine's box list" };
   if (!box.ssh) return { why: "reached without ssh (no memory read to check)" };
@@ -95,7 +65,6 @@ export function copyOf(box, minFreeMb) {
   return { box: c };
 }
 
-/** A key path as ssh reads it: a leading ~/ is the home folder. */
 export function expandHome(p, home = os.homedir()) {
   return p === "~"
     ? home
@@ -104,7 +73,6 @@ export function expandHome(p, home = os.homedir()) {
       : p;
 }
 
-/** The MB a "low on memory" reason names, or undefined. */
 export function lowMb(reason) {
   const m = /box low on memory: (\d+) MB free/.exec(reason ?? "");
   return m ? Number(m[1]) : undefined;
@@ -118,7 +86,6 @@ const readJson = (f) => {
   }
 };
 
-/** Whether the slot log has a browser slot granted on `name`. */
 export function grantedOn(events, name) {
   return events.split("\n").some((l) => {
     try {
@@ -130,7 +97,6 @@ export function grantedOn(events, name) {
   });
 }
 
-/** The check's private folders in the OS temp dir (den-box-*). */
 function boxTemps() {
   try {
     return fs.readdirSync(os.tmpdir()).filter((n) => n.startsWith("den-box-"));
@@ -143,7 +109,6 @@ export async function setup() {
   return { dirs: [] };
 }
 
-/** One run in a new gate folder holding only `box`. */
 async function phase(ctx, state, box, wait) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "gate1381-"));
   state.dirs.push(dir);
@@ -177,7 +142,7 @@ async function phase(ctx, state, box, wait) {
   try {
     events = fs.readFileSync(path.join(dir, "events.jsonl"), "utf-8");
   } catch {
-    // none written
+    /* empty */
   }
   const after = boxTemps();
   return {
@@ -243,8 +208,6 @@ const row = (clause, ok, detail, skip) =>
     ? { clause, ok: null, skip, detail, evidence: ["1381-boxes.json"] }
     : { clause, ok, detail, evidence: ["1381-boxes.json"] };
 
-// The harness passes a check with no matrix its result itself, one with
-// a matrix its cells: either is read (the dev.2 bed's cells.find throw).
 export function expect(cells) {
   const r =
     (Array.isArray(cells) ? cells.find((c) => c?.result)?.result : cells) ?? {};
@@ -291,7 +254,6 @@ export function expect(cells) {
   const mem = judged.every(
     (b) => b.low.state === "low" && Number.isFinite(b.mb),
   );
-  // A grant clears the box's saved state: the slot given is the proof.
   const open = judged.every((b) => b.open.granted && b.open.code === 0);
   const temps = judged.every(
     (b) => b.low.leftTemps === 0 && b.open.leftTemps === 0,

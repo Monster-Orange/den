@@ -1,8 +1,3 @@
-/**
- * Issue 125: a rollback that fails is reported as failed, never as a success,
- * and the update state never stays stuck at "installing". Every command is a
- * stub; real files in a temp distribution.
- */
 import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -121,7 +116,6 @@ describe("a failed rollback is reported honestly (issue 125)", () => {
   it("a pin file that can't be copied back: rollback_failed, not stuck at installing", async () => {
     const r = rig((argv) => {
       if (argv.includes("--save-exact")) {
-        // The saved pin is gone by the time the rollback copies it back.
         fs.rmSync(path.join(updateDir(stateDir), "package.json.1.0.0"));
         return { code: 1, out: "npm ERR! 404" };
       }
@@ -133,7 +127,6 @@ describe("a failed rollback is reported honestly (issue 125)", () => {
     const s = readUpdateState(stateDir);
     expect(s?.state).toBe("rollback_failed");
     expect(s?.why).toMatch(/could not put the pin files back: .*ENOENT/);
-    // No recovery install runs on a half-restored pin.
     expect(
       r.ran.filter((a) => a === "npm install --no-audit --no-fund"),
     ).toEqual([]);

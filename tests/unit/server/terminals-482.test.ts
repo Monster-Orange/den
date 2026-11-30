@@ -1,11 +1,3 @@
-/**
- * Issue 482: Terminals get their own list (model A, as mocked and
- * approved): a Terminals page at /terminals, the rail's Terminals, and the
- * Agents list with agents only. The list's rules (which rows, their order,
- * what a row says, the one-time note on Agents, the New terminal picker
- * under All projects) live in public/terminals-list.js, so they run here
- * without a browser. Invented names only.
- */
 import { afterAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -57,7 +49,6 @@ const agent = (id: string, workspace: string) => ({
   agent: id,
   state: "running",
 });
-// t() as the page has it: the key, then its vars, so a test can read both.
 const tr = (k: string, v?: Record<string, unknown>) =>
   v ? `${k}${JSON.stringify(v)}` : k;
 
@@ -78,7 +69,6 @@ describe("clause 1: each list holds its own kind", () => {
       /import \{[^}]*belongsOn[^}]*\} from "\/terminals-list\.js"/,
     );
     expect(src).toMatch(/belongsOn\(PAGE, s\)/);
-    // The rail lights the page's own item, never by the pane in front.
     expect(src).not.toMatch(/front\.kind === "session" \? "terminal"/);
   });
 });
@@ -113,7 +103,6 @@ describe("clause 2: the rows, by project filter", () => {
     const g = terminalGroups(rows, {});
     expect(g.running.map((r) => r.id)).toEqual(["b", "a"]);
     expect(g.exited.map((r) => r.id)).toEqual(["c", "old"]);
-    // This browser's own clicks count too (issue 448's rule).
     expect(
       terminalGroups(rows, { a: Date.parse(at("12:00")) }).running[0].id,
     ).toBe("a");
@@ -125,7 +114,6 @@ describe("clause 2: the rows, by project filter", () => {
     expect(all).toContain("~/north/api");
     expect(all).toContain("north");
     expect(all).toContain("ag.state.running");
-    // Escaped, one string: the time is text inside the words.
     expect(all).toContain(
       `tm.lastUsed{&quot;when&quot;:&quot;at ${at("10:00")}&quot;}`,
     );
@@ -184,7 +172,6 @@ describe("clause 3: whole row opens; exited rows dimmed with Restart and Remove"
       /<button type="button" class="agr" data-id="a" data-kind="session"/,
     );
     expect(html).not.toContain('data-act="restart-shell"');
-    // Remove on a running shell is not offered (Stop first).
     expect(html).not.toContain('data-act="remove-shell"');
   });
   it("an exited row is dimmed, with Restart and Remove outside the open button", () => {
@@ -211,7 +198,6 @@ describe("clause 4: New terminal, one click (a picker under All projects)", () =
       shell("a", "north", { inputAt: at("10:00") }),
       shell("b", "south", { exited: true, inputAt: at("11:00") }),
     ];
-    // The one used last first, then the rest in the projects' own order.
     expect(newTerminalChoices(["east", "north", "south"], rows, {})).toEqual([
       "south",
       "east",
@@ -332,7 +318,7 @@ describe("clause 7: every new word in en, es and ja, and never 'shell'", () => {
       try {
         vm.runInContext(read(f), ctx, { filename: f });
       } catch {
-        /* shell.js stops at its first DOM use */
+        /* empty */
       }
     return window.denMessages as Record<string, Record<string, string>>;
   }

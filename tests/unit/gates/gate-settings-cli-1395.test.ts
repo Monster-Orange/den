@@ -1,10 +1,3 @@
-/**
- * Issue 1395: `gate settings --<key> <value>` run by an agent asks Den for
- * gate_settings_set (POST /api/approvals) with a reason, instead of being
- * refused; the CLI never writes settings.json itself for an agent. A
- * person's run is unchanged (POST /api/settings). A temp gates folder and
- * a fake server; invented names only.
- */
 import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";

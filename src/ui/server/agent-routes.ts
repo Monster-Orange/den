@@ -1,98 +1,3 @@
-/**
- * The Workspaces page's Agents section (AG-4a, AG spec §5c), its routes:
- *
- *   GET  /api/personas[?workspace=<ws>]           personas and runtimes (each
- *                                                 with its path, where it came
- *                                                 from and its version: AG-0.2;
- *                                                 for <ws>, its own paths win)
- *   GET  /api/agents/runtimes[?workspace=<ws>]    the runtime catalog as
- *                                                 Settings › Agents lists it
- *   POST /api/agents/runtimes/<id>/path           { scope: global|workspace,
- *                                                 workspace?, bin: path|null }:
- *                                                 runs its version command and
- *                                                 refuses a path that isn't
- *                                                 that runtime (AG-0.5)
- *   GET  /api/personas/<id>                       one persona with its
- *                                                 instructions (Details)
- *   POST /api/personas                            New persona (AG-10.7): a
- *                                                 local one; a person only
- *   POST /api/personas/<id>                       Edit: a local one only
- *                                                 (409 read_only otherwise)
- *   DELETE /api/personas/<id>                     Delete: a local one only
- *   GET  /api/workspaces/<ws>/agents              the workspace's agents
- *   POST /api/workspaces/<ws>/agents              start { persona, runtime?,
- *                                                 model?, version?,
- *                                                 permission?, allow?,
- *                                                 instruction?, id? }
- *                                                 (AG-10.1): each checked
- *                                                 against the catalog; the
- *                                                 instruction is typed into
- *                                                 the session once it is
- *                                                 ready, never an argument
- *   GET  /api/workspaces/<ws>/conversations[?runtime=<r>]  Bring in
- *                                                 (AG-17.1): each runtime's
- *                                                 own conversations in the
- *                                                 workspace's folder, newest
- *                                                 first, with which runtimes
- *                                                 can bring one in
- *   POST /api/workspaces/<ws>/conversations/<id>/import  { persona,
- *                                                 runtime?, id? }: the
- *                                                 runtime's resume of it, as
- *                                                 a Den agent; 409
- *                                                 open_elsewhere when it was
- *                                                 written in the last minute
- *   POST /api/workspaces/<ws>/sessions            a plain session: the login
- *                                                 shell in the workspace's
- *                                                 folder (AG-10.1)
- *   POST /api/workspaces/<ws>/agents/<id>/stop
- *   POST /api/workspaces/<ws>/agents/<id>/resume  the same conversation (AG-14)
- *   POST /api/workspaces/<ws>/agents/<id>/fresh   a new conversation, same
- *                                                 persona and workspace
- *   POST /api/workspaces/<ws>/agents/<id>/relaunch  a rotated agent (den#4):
- *                                                 a new conversation whose
- *                                                 first prompt is its
- *                                                 handoff.md; a resume of
- *                                                 one is refused (409 rotated);
- *                                                 { fromHandoff: true }: from
- *                                                 its newest handoff on file
- *                                                 when none is due (issue 658)
- *   POST /api/workspaces/<ws>/agents/<id>/name    { name: string | null }: the
- *                                                 name its tab and the lists
- *                                                 show (AG-4b); the id never
- *                                                 changes; null or "" clears
- *   GET  /api/workspaces/<ws>/agents/<id>/paths?p=…  which printed paths are
- *                                                 links (AG-4b): inside its
- *                                                 workspace and there (stat
- *                                                 only; agent-paths.ts)
- *   POST /api/workspaces/<ws>/agents/<id>/remove  forget a stopped one (Undo:
- *                                                 /api/agents/restore)
- *   POST /api/agents/clear-stopped                { workspaces: [...] }: forget
- *                                                 every stopped one there
- *   POST /api/agents/restore                      { agents: [ids] }: Undo
- *   POST /api/agents/resume-interrupted           { workspaces: [...] }: Resume
- *                                                 all after a restart (AG-14.3)
- *
- * Each calls the CLI's own operation (cli/agent-ops.ts): neither the page
- * nor the CLI keeps state of its own, so an agent started here is the one
- * `<cli> agents list -w <ws>` shows, and the other way round. A workspace
- * lists its own agents only: another workspace's id is no agent here.
- *
- * Guards on Start, Stop and Resume:
- *   - a person only: an agent (its actor token, SEC-1c) can't start or
- *     stop agents from the page (403; an agent asks with MCP agent_create,
- *     a held write the person Allows, SRV-P1);
- *   - agents.max_concurrent (the host's cap on agents, never plain
- *     sessions: 429 cap).
- * The admin password (R8) is no guard here (LK-0): it is for sudo, and
- * nothing an agent route does runs sudo. Starting, stopping and resuming
- * an agent never asks for it.
- * The env is the CLI's (§5a-env): the allowlist and the runtime's, built
- * from this server's environment, never all of it. Every action, refused
- * or done, is audited (recordAction) with the person as its actor.
- *
- * There is no terminal here: the Agents tab's io (session-routes.ts) is
- * the only route that writes to a session or streams its output.
- */
 import * as fs from "fs";
 import * as http from "http";
 import * as os from "os";
@@ -279,54 +184,38 @@ import {
 } from "../../shared/sessions/host-refresh-state.js";
 
 export interface AgentRouteDeps {
-  /** The operations' deps (tests: an in-process host, a temp state dir). */
   agents?: AgentsDeps;
-  /** When a first instruction counts its session ready (tests: shorter). */
   instruction?: { quietMs?: number; maxMs?: number };
-  /** AG-18: how "after this turn" polls (tests: shorter). */
   personaWait?: { pollMs?: number; maxMs?: number };
-  /** HUB-1.5: GET /api/hub's answer (tests: a fake Hub). */
   hubStatus?: () => Promise<import("../../shared/hub.js").HubStatus>;
-  /** H5 (tests): Den Hub's GitHub coverage, and the project sync. */
   hubGithub?: () => Promise<
     | { orgs: import("../../shared/hub/hub-project-sync.js").OrgCoverage[] }
     | { error: string }
     | null
   >;
   projectSync?: import("../../shared/hub/hub-project-sync.js").ProjectSync;
-  /** 0.4.40 (tests): comment delivery, restarted on connect, stopped on disconnect. */
   hubDeliveries?: { restart(): void; stop(): void };
-  /** HUB-1.7: Connect to Hub's state (tests: fake Hub calls and store). */
   hubConnect?: import("./hub-connect.js").HubConnect;
-  /** H5: Settings › Project setup › Hub project (tests swap Hub and the store). */
   hubProject?: Partial<import("./hub-project-routes.js").HubProjectRouteDeps>;
 }
 
 const AGENTS_PATH =
   /^\/api\/workspaces\/([^/]+)\/agents(?:\/([^/]+)\/(stop|resume|fresh|relaunch|remove|name|paths|persona|keep|settings|mode|handoff|clear-helpers|compacting-clear|restart|link|move|folder|file|say|order))?$/;
 
-/** Issue 225: a project's mode and each of its agents' (Settings › Project). */
 const MODES_PATH = /^\/api\/workspaces\/([^/]+)\/agent-modes$/;
 const MCP_SERVERS_PATH = /^\/api\/workspaces\/([^/]+)\/mcp-servers$/;
-/** Issue 459: GET a project's app event feeds and their state. */
 const EVENT_FEEDS_PATH = /^\/api\/workspaces\/([^/]+)\/event-feeds$/;
-/** Issue 1480: one of them, removed by a person. */
 const EVENT_FEED_PATH = /^\/api\/workspaces\/([^/]+)\/event-feeds\/([^/]+)$/;
-/** Issue 352: one of them, changed or removed by a person. */
 const MCP_SERVER_PATH = /^\/api\/workspaces\/([^/]+)\/mcp-servers\/([^/]+)$/;
 
-/** D32: an agent's helpers, and one helper's transcript (read-only). */
 const HELPERS_PATH =
   /^\/api\/workspaces\/([^/]+)\/agents\/([^/]+)\/helpers(?:\/([^/]+))?$/;
-/** D45: a stopped agent's details (read-only). */
 const DETAILS_PATH = /^\/api\/workspaces\/([^/]+)\/agents\/([^/]+)\/details$/;
-/** D44: whether an agent's tools are current (read-only, for its MCP). */
 const TOOLS_PATH = /^\/api\/workspaces\/([^/]+)\/agents\/([^/]+)\/tools$/;
 const RUNTIME_PATH = /^\/api\/agents\/runtimes\/([^/]+)\/path$/;
 const PERSONA_PATH = /^\/api\/personas\/([^/]+)$/;
 const PLAIN_PATH = /^\/api\/workspaces\/([^/]+)\/sessions$/;
 
-/** The double-click fix: agent actions answered once per agent at a time. */
 const ONCE_ACTIONS = new Set([
   "stop",
   "resume",
@@ -341,16 +230,12 @@ const inFlightActions = new Map<
 >();
 const CONVERSATIONS_PATH =
   /^\/api\/workspaces\/([^/]+)\/conversations(?:\/([^/]+)\/import)?$/;
-/** A start's body: a few names, commands and a first instruction. */
 const MAX_BODY = 32 * 1024;
-/** A list of names (a page's workspaces, an Undo's agents). */
 const MANY_BODY = 64 * 1024;
 const NAME_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
 
-/** Never a TTY: a web start's terminal is 80×24. */
 const NO_TTY = { isTTY: false } as NodeJS.WriteStream;
 
-/** 0.4.40: the server's comment delivery (hub-delivery-service.ts). */
 async function deliveriesService(): Promise<{ restart(): void; stop(): void }> {
   const m = await import("./hub-delivery-service.js");
   return { restart: m.restartDeliveries, stop: m.stopDeliveries };
@@ -365,8 +250,6 @@ export function webDeps(over: AgentsDeps = {}): AgentsResolved {
       if (!cfg) throw new AgentError(`project "${ws}" does not exist`);
       return resolveWorkspaceDir(ws, cfg, getReposRoot());
     },
-    // AG-17.1: its folder and each by-path repo's, outside it too. A caller
-    // that gives its own folder (a test) gives its folders too, or just it.
     ...(over.workspaceDir
       ? {}
       : {
@@ -376,7 +259,6 @@ export function webDeps(over: AgentsDeps = {}): AgentsResolved {
             return conversationFolders(ws, cfg, getReposRoot());
           },
         }),
-    // D28: the service scope of rotation settings.
     workspaceServices: (ws) => {
       const cfg = readWorkspacesFile().workspaces[ws];
       if (!cfg) return [];
@@ -392,10 +274,8 @@ export function webDeps(over: AgentsDeps = {}): AgentsResolved {
   });
 }
 
-/** An AgentError (or the host's refusal) as the R26 answer. */
 function sendError(res: http.ServerResponse, e: unknown, ws?: string): void {
   if (e instanceof AgentError) {
-    // From another workspace, an agent isn't there at all: no name of it.
     const error =
       e.code === NOT_IN_WORKSPACE && ws
         ? `no agent here in project ${ws}`
@@ -409,7 +289,6 @@ function sendError(res: http.ServerResponse, e: unknown, ws?: string): void {
         ...(e.hints.length ? { hints: e.hints } : {}),
         ...(e.running ? { running: e.running } : {}),
         ...(e.job ? { job: e.job } : {}),
-        // Issue 479: the quarantined copy and the choices, for the page.
         ...(e.quarantined ? { quarantined: e.quarantined } : {}),
       },
       e.status,
@@ -422,7 +301,6 @@ function sendError(res: http.ServerResponse, e: unknown, ws?: string): void {
       {
         ok: false,
         error: e.message,
-        // Issue 503: no PTY to open (the page has its own words for it).
         code: e.code === "spawn" ? "pty_open" : "session_host",
       },
       e.code === "cap" ? 429 : 503,
@@ -440,15 +318,6 @@ function sessionTitleOf(
   return n ? { sessionTitle: n } : {};
 }
 
-/** A started or resumed agent's answer: its record, or its early exit. */
-/**
- * Issue 216: a restart's audit detail says when another request had
- * already restarted it (then this one didn't).
- */
-/**
- * Issue 340: the audit line's words for the sign-in a start picked (its
- * label: never an email, never a token); "" when none was.
- */
 export function onSignIn(rec: { signIn?: { label: string } }): string {
   return rec.signIn ? `; on ${rec.signIn.label}` : "";
 }
@@ -459,14 +328,8 @@ function restarted(what: string, s: { already?: { at: string } }): string {
     : what;
 }
 
-/** Issue 89: how many of its last lines the error's own words carry. */
 const EARLY_LINES_SAID = 3;
 
-/**
- * Issue 89: the answer to a start (or resume) whose agent exited at once:
- * its exit code and its last lines (redacted) in the words every page and
- * pop-up shows, and all of its tail for a page to show line by line.
- */
 export function earlyExitAnswer(
   id: string,
   early: NonNullable<Started["early"]>,
@@ -507,7 +370,6 @@ function sendStarted(
       workspace: s.rec.workspace,
       cwd: s.rec.cwd,
       session: s.rec.sessionName,
-      // The host's id: the Agents tab opens its pane by it (?open=<id>).
       sessionId: s.info.ref.id,
       startedAt: s.rec.startedAt,
       ...(s.rec.model ? { model: s.rec.model } : {}),
@@ -515,19 +377,14 @@ function sendStarted(
       ...(s.rec.permission ? { permission: s.rec.permission } : {}),
       ...(s.rec.overrides?.length ? { overrides: s.rec.overrides } : {}),
       ...(s.rec.displayName ? { displayName: s.rec.displayName } : {}),
-      // AG-4b: the name its session shows (Den's rename or the runtime's),
-      // as the lists show it (MCP agent_resume answers with this). Its
-      // handle is `session`.
       ...sessionTitleOf(s.rec, d),
     },
-    // A resume with nothing to continue yet started fresh (same id).
     ...(s.fresh ? { fresh: true } : {}),
     ...(s.warnings.length ? { warnings: s.warnings } : {}),
     ...extra,
   });
 }
 
-/** What a start's body names: optional strings, a command list, an instruction. */
 interface StartBody {
   persona?: string;
   runtime?: string;
@@ -537,11 +394,8 @@ interface StartBody {
   permission?: string;
   allow?: unknown;
   instruction?: unknown;
-  /** AG-10.10: a display name, checked as a rename's is. */
   name?: unknown;
-  /** 0.4.18: the folder it runs in (Start agent here). */
   folder?: string;
-  /** D65 v2: the repo it works on (a service card's); null: none. */
   repo?: string | null;
 }
 
@@ -614,11 +468,6 @@ async function startBody(req: http.IncomingMessage): Promise<StartBody> {
   return out as StartBody;
 }
 
-/**
- * Handles the routes above; false when `pathname` is none of them. Every
- * answer is JSON; an error is R26's { ok: false, error, code, requestId }
- * (the server's jsonApiErrors adds the requestId).
- */
 export async function handleAgentRoutes(
   req: http.IncomingMessage,
   res: http.ServerResponse,
@@ -630,7 +479,6 @@ export async function handleAgentRoutes(
   const pp = PERSONA_PATH.exec(pathname);
   const plain = PLAIN_PATH.exec(pathname);
   const conv = CONVERSATIONS_PATH.exec(pathname);
-  // AG-14's routes over many agents at once.
   const many =
     pathname === "/api/agents/clear-stopped" ||
     pathname === "/api/agents/restore" ||
@@ -662,28 +510,24 @@ export async function handleAgentRoutes(
     pathname === "/api/agents/restart-stale"
   )
     return staleRoute(req, res, pathname, webDeps(deps.agents), deps);
-  // H5: the Hub project a project works on.
   if (pathname.endsWith("/hub-project")) {
     const { HUB_PROJECT_ROUTE, hubProjectRoute } =
       await import("./hub-project-routes.js");
     const hub = HUB_PROJECT_ROUTE.exec(pathname);
     if (hub) return hubProjectRoute(req, res, hub[1], deps.hubProject);
   }
-  // Issue 167: ask Hub to rename a linked project (a held change).
   if (pathname.endsWith("/hub-rename")) {
     const m = await import("./hub-rename-routes.js");
     const hit = m.HUB_RENAME_ROUTE.exec(pathname);
     if (hit)
       return m.hubRenameRoute(req, res, hit[1], await m.defaultHubRenameDeps());
   }
-  // Issue 271: ask Hub for a new project to link to (held for an owner).
   if (pathname.endsWith("/hub-create")) {
     const m = await import("./hub-create-routes.js");
     const hit = m.HUB_CREATE_ROUTE.exec(pathname);
     if (hit)
       return m.hubCreateRoute(req, res, hit[1], await m.defaultHubCreateDeps());
   }
-  // #68: link every project to Hub's suggestion in one confirm.
   if (pathname === "/api/hub/link-suggestions") {
     const [la, audit, guard] = await Promise.all([
       import("./hub-link-all-routes.js"),
@@ -704,12 +548,10 @@ export async function handleAgentRoutes(
       ),
     );
   }
-  // Issue 750: this install's groups from Hub, for the By group view.
   if (pathname === "/api/hub/groups") {
     const m = await import("./hub-groups-routes.js");
     return m.hubGroupsRoute(req, res, await m.defaultHubGroupsDeps());
   }
-  // Issue 646: Connect's one review: a row per project, Connect and link all.
   if (pathname === "/api/hub/connect-review") {
     const [rv, audit, guard] = await Promise.all([
       import("./hub-connect-review.js"),
@@ -729,12 +571,10 @@ export async function handleAgentRoutes(
       `Settings › Hub, Connect's review (${guard.principalOf(req) ?? "person"})`,
     );
   }
-  // Issue 167: when Hub last answered a check of its names; Try again.
   if (pathname === "/api/hub/names-check") {
     const m = await import("./hub-names-routes.js");
     return m.hubNamesRoute(req, res, await m.defaultHubNamesDeps());
   }
-  // H5: Den Hub's GitHub App coverage, and a sync on demand.
   if (pathname === "/api/hub/github" || pathname === "/api/hub/sync") {
     const svc = await import("./hub-sync-service.js");
     const method = req.method ?? "GET";
@@ -753,27 +593,21 @@ export async function handleAgentRoutes(
     sendJson(res, { ok: true, last: await sync.now() });
     return true;
   }
-  // HUB-1.5: Settings › Hub. Never the token: hubStatus doesn't return it.
   if (pathname === "/api/hub") {
     const method = req.method ?? "GET";
     if (method !== "GET" && method !== "HEAD")
       return methodNotAllowed(res, "GET");
     const { hubStatus } = await import("../../shared/hub.js");
-    // #71: this is where Den takes a token Hub rotates (Settings, and the
-    // rail's look every minute); doctor and the CLI only report.
     const { hubTokenRotation } = await import("./hub-connect.js");
     const st = await (
       deps.hubStatus ?? (() => hubStatus({ rotation: hubTokenRotation() }))
     )();
-    // HUB-1.7: what the last Connect came to, once (words only). The
-    // rail's look (?rail=1) leaves it for Settings, which shows it.
     const rail =
       new URL(req.url ?? "/", "http://localhost").searchParams.get("rail") ===
       "1";
     const last = rail
       ? null
       : (deps.hubConnect ?? defaultConnect)?.lastResult();
-    // 0.4.45: the editions Settings names under Connect (den.yml).
     const { hubEditions } = await import("../../shared/hub/hub-editions.js");
     const { readDenConfig } = await import("../../shared/den-config.js");
     let editions = null;
@@ -782,7 +616,6 @@ export async function handleAgentRoutes(
     } catch {
       editions = null;
     }
-    // Issue 869: Hub refused this Den's address when it was last told.
     const tell = await import("../../shared/hub/hub-den-url.js");
     const denUrl = tell.denUrlTellProblem(tell.readDenUrlTell(getStateDir()));
     const hs = await import("./hub-switch.js");
@@ -806,7 +639,6 @@ export async function handleAgentRoutes(
     sendJson(res, last ? { ...out, connect: last } : out);
     return true;
   }
-  // HUB-1.7: Connect to Hub, and its callback (see hub-connect.ts).
   if (
     pathname === "/api/hub/connect" ||
     pathname === "/api/hub/disconnect" ||
@@ -855,7 +687,6 @@ export async function handleAgentRoutes(
         ...(pathname === "/api/personas"
           ? { personas: listPersonas(d, ws), ...registries(d) }
           : {}),
-        // AG-10.10: the id a new start of each persona takes here.
         ...(pathname === "/api/personas" && ws
           ? {
               startsAs: Object.fromEntries(
@@ -863,21 +694,18 @@ export async function handleAgentRoutes(
                   try {
                     return [[p.id, defaultId(d.stateDir(), p.id, ws)]];
                   } catch {
-                    return []; // no free id: the start says so
+                    return [];
                   }
                 }),
               ),
             }
           : {}),
         runtimes,
-        // D65 v2: the repos the Start dialog's Repo offers.
         ...(pathname === "/api/personas" && ws
           ? { repos: [...workspaceRepoFolders(d, ws).keys()].sort() }
           : {}),
         ...(ws ? { workspace: ws } : {}),
-        // den#48: the workspace's default mode, Start's first choice.
         ...(ws ? workspacePermissionField(d, ws) : {}),
-        // AG-0.2: the file a person edits to set a runtime's path.
         userConfig: d.userConfigFile(),
       });
     } catch (e) {
@@ -918,9 +746,6 @@ export async function handleAgentRoutes(
     | "order"
     | undefined;
 
-  // The double-click fix: the same start, resume, fresh, relaunch,
-  // restart or stop of one agent while the first is still running gets
-  // the first one's answer; it never runs twice.
   if (method === "POST" && id && action && ONCE_ACTIONS.has(action)) {
     const key = `${ws}\0${id}\0${action}`;
     const first = inFlightActions.get(key);
@@ -957,7 +782,6 @@ export async function handleAgentRoutes(
         });
       sendJson(res, {
         workspace: ws,
-        // Asking never starts a session host: with none, nothing runs.
         agents: await listAgents(d, ws, { startHost: false }),
         maxConcurrent: d.maxConcurrent(),
       });
@@ -966,7 +790,6 @@ export async function handleAgentRoutes(
     }
     return true;
   }
-  // AG-4b: which paths an agent printed are links (read-only: stat only).
   if (action === "paths") {
     if (method !== "GET" && method !== "HEAD")
       return methodNotAllowed(res, "GET");
@@ -993,8 +816,6 @@ export async function handleAgentRoutes(
     }
     return true;
   }
-  // AG-DROP-2: a file the agent printed (or was given), back to the
-  // browser's machine: inside its workspace, its cwd or its uploads.
   if (action === "file") {
     if (method !== "GET" && method !== "HEAD")
       return methodNotAllowed(res, "GET");
@@ -1053,7 +874,6 @@ export async function handleAgentRoutes(
   if (method !== "POST")
     return methodNotAllowed(res, action ? "POST" : "GET, POST");
 
-  // From the credential (SEC-1c): an agent's actor token, never a header.
   const actor = auditActorOf(req);
   const verb = action ?? "start";
   const audit = (detail: string, reason?: string) =>
@@ -1068,13 +888,6 @@ export async function handleAgentRoutes(
     );
   let what = `${verb} ${id ?? "?"} in ${ws}`;
   try {
-    // Issue 956: the test operator's message and relaunch reach only the
-    // bed's own agents, those Den marked when it started them on the
-    // test-person path (issue 943). Issue 1407: its restart too, and a
-    // test install's fixture person's restart. Any other agent: refused,
-    // as a person-only act is. Checked before the 404 below, so an id
-    // that doesn't exist answers the same 403: they can't learn which
-    // agents are there. Never the server agent's.
     const opAct = operatorActOf(req);
     const fixtureRestart = verb === "restart" && !opAct && fixturePersonOf(req);
     const fixtureMode = verb === "mode" && !opAct && fixturePersonOf(req);
@@ -1106,38 +919,27 @@ export async function handleAgentRoutes(
           { status: 403 },
         );
     }
-    // Another workspace's agent is no agent here: a 404 that doesn't name
-    // it, before anything else is said about it.
     if (id !== undefined) agentRecord(d, id, ws);
-    // AG-14.4: MCP agent_resume may resume another agent of its scope.
     const agent = agentPrincipalOf(req);
-    // AG-18: a persona is the person's choice: an agent could widen its
-    // own permissions with it. Any agent credential or claim is refused.
     if (verb === "persona" && (agent || actor))
       throw new AgentError(
         "only a person can change an agent's persona (an agent can't change its own or another's)",
         { status: 403 },
       );
-    // D28: an agent could keep itself from ever rotating.
     if (verb === "keep" && (agent || actor))
       throw new AgentError(
         "only a person can keep an agent's conversation past its rotation",
         { status: 403 },
       );
-    // D59: an agent could keep itself running across every restart.
     if (verb === "settings" && (agent || actor))
       throw new AgentError("only a person can change an agent's settings", {
         status: 403,
       });
-    // Issue 199: an agent's mode is what it may do without asking: a
-    // person's (an agent asks through the held write agent_mode).
     if (verb === "mode" && (agent || actor) && !fixtureMode)
       throw new AgentError(
         "only a person can change an agent's mode (an agent asks with agent_mode)",
         { status: 403 },
       );
-    // D44: a restart is the person's (it stops a session). Issue 1407: and
-    // the test operator's, for the bed's own agents only (checked above).
     if (
       verb === "restart" &&
       !fixtureRestart &&
@@ -1146,41 +948,32 @@ export async function handleAgentRoutes(
       throw new AgentError("only a person can restart an agent", {
         status: 403,
       });
-    // D72: an agent could move itself out of its scope.
     if (verb === "move" && (agent || actor))
       throw new AgentError("only a person can move an agent", {
         status: 403,
       });
-    // Issue 1182: an agent asks for a folder with the held write
-    // agent_folder; this route is the person's.
     if (verb === "folder" && (agent || actor))
       throw new AgentError(
         "only a person can change an agent's folder (an agent asks with agent_folder)",
         { status: 403 },
       );
-    // Issue 103: what a person sends from a composer; an agent never
-    // types into another agent's session.
     if (verb === "say" && !personOrOperator(req, "agent-say"))
       throw new AgentError("only a person can send an agent a message", {
         status: 403,
       });
-    // D65: what an agent is listed under is the person's call.
     if (verb === "link" && (agent || actor))
       throw new AgentError("only a person can link an agent to a repo", {
         status: 403,
       });
-    // Issue 96: the order a person sees is the person's.
     if (verb === "order" && (agent || actor))
       throw new AgentError("only a person can reorder agents", {
         status: 403,
       });
-    // Issue 278: deliveries held after a compaction loop wait for a person.
     if (verb === "compacting-clear" && (agent || actor))
       throw new AgentError(
         "only a person can clear an agent's compaction loop",
         { status: 403 },
       );
-    // D34: clearing what a person sees is a person's.
     if (verb === "clear-helpers" && (agent || actor))
       throw new AgentError("only a person can clear an agent's helpers", {
         status: 403,
@@ -1217,9 +1010,6 @@ export async function handleAgentRoutes(
       what = `start ${s.rec.id} (${s.rec.persona}, ${s.rec.runtime}${ov}) in ${ws}`;
       audit(what + onSignIn(s.rec), s.early ? "exited at once" : undefined);
       sendStarted(res, s, d, instruction ? { instruction: "pending" } : {});
-      // AG-10.1: its first message, once it is ready: typed into its
-      // session (the host's write path), never an argument. Its text is
-      // never logged; its length is.
       if (instruction && !s.early) {
         const id = s.rec.id;
         let dialog = false;
@@ -1260,11 +1050,7 @@ export async function handleAgentRoutes(
         );
       }
     } else if (verb === "stop") {
-      // The answer comes once the session has ended (200, stopped: true),
-      // or, still running after the wait, 202 with stillStopping: true.
       const s = await stopAgent(d, id!, ws);
-      // Issue 327: its wait and bell row go with it (its token is revoked:
-      // nothing it asked can be answered now).
       await forgetWait(s.rec.id);
       audit(s.stillStopping ? `${what} (still stopping)` : what);
       sendJson(
@@ -1317,8 +1103,6 @@ export async function handleAgentRoutes(
       audit(what);
       sendJson(res, { ok: true, agent: rec.id, resumeOnRestart: v });
     } else if (verb === "mode") {
-      // Issue 199: a mode of its own, or null: it follows its project's.
-      // A running agent takes it after its turn (Den's mode check).
       const body = await jsonBody(req);
       for (const k of Object.keys(body))
         if (k !== "mode")
@@ -1392,8 +1176,6 @@ export async function handleAgentRoutes(
         ...(rec.resumed ? { resumed: true } : {}),
       });
     } else if (verb === "relaunch") {
-      // Issue 658: { fromHandoff: true }: from its newest handoff on file
-      // when no rotation is due. Never a file the page names.
       const body = await jsonBody(req);
       for (const k of Object.keys(body))
         if (k !== "fromHandoff")
@@ -1408,9 +1190,6 @@ export async function handleAgentRoutes(
       audit(what + onSignIn(s.rec), s.early ? "exited at once" : undefined);
       sendStarted(res, s, d);
     } else if (verb === "say") {
-      // Issue 103: the composer's Send: typed into its session as one
-      // message, then Enter (the host's write path, as a first
-      // instruction is). Its text is never logged; its length is.
       const said = await sayToAgent(d, agentRecord(d, id!, ws), req);
       what = `send ${id} a message in ${ws} (${said.length} characters)`;
       audit(what);
@@ -1429,8 +1208,6 @@ export async function handleAgentRoutes(
         ...(rec.displayName ? { displayName: rec.displayName } : {}),
       });
     } else if (verb === "order") {
-      // Issue 96: {to: "up" | "down" | "top" | "bottom" | <1-based place> |
-      // {before: <id>} | {after: <id>}}.
       const body = await jsonBody(req);
       for (const k of Object.keys(body))
         if (k !== "to")
@@ -1448,7 +1225,6 @@ export async function handleAgentRoutes(
       audit(what);
       sendJson(res, { ok: true, agent: id, ...r });
     } else if (verb === "link") {
-      // D65 v2: the repo of its project it works on. Body {repo: <name>|null}.
       const body = await jsonBody(req);
       for (const k of Object.keys(body))
         if (k !== "repo")
@@ -1522,7 +1298,6 @@ export async function handleAgentRoutes(
           deps.personaWait ?? {},
         );
       if (when === "after-turn") {
-        // It may wait for a long turn: answer now, audit when it's done.
         agentRecord(d, id!, ws);
         void change().then(
           (s) =>
@@ -1538,8 +1313,6 @@ export async function handleAgentRoutes(
       }
       const s = await change();
       audit(what + onSignIn(s.rec), s.early ? "exited at once" : undefined);
-      // Never prompted: nothing was resumed, so it says so (not "same
-      // conversation").
       sendStarted(res, s, d, s.fresh ? { note: FRESH_NOTE } : {});
     } else if (verb === "restart") {
       const body = await jsonBody(req);
@@ -1555,12 +1328,7 @@ export async function handleAgentRoutes(
         });
       what = `restart ${id} in ${ws} (${when === "now" ? "now" : "at its next idle"}), same conversation`;
       if (when === "after-turn") {
-        // Issue 1407: where it stands first, never a silent wait. A job it
-        // left running (job_running, with what it runs and how long) or a
-        // turn Den can't read (turn_unknown) is the person's: Restart now.
         const plan = await restartStateOf(d, id!, ws);
-        // Part 2: the page and the bell follow it live, like a bulk one
-        // (a job or an unknown turn waits on the person's Restart now).
         const live = await restartLive();
         live.begin([plan]);
         if (plan.state === "job")
@@ -1573,7 +1341,6 @@ export async function handleAgentRoutes(
             `agent ${id}: Den can't tell when its turn ends, so it can't wait for it. Restart it now instead.`,
             { status: 409, code: "turn_unknown" },
           );
-        // It may wait for a long turn: answer now, audit when it's done.
         void restartAgent(d, id!, ws, "after-turn", {
           ...(deps.personaWait ?? {}),
           jobStops: true,
@@ -1638,7 +1405,6 @@ export async function handleAgentRoutes(
             : {},
       );
     } else if (verb === "folder") {
-      // Issue 1182: {repo} or {folder}: a stopped agent's folder.
       const body = await jsonBody(req);
       for (const k of Object.keys(body))
         if (k !== "repo" && k !== "folder")
@@ -1665,7 +1431,6 @@ export async function handleAgentRoutes(
         ...(rec.repo ? { repo: rec.repo, project: rec.project } : {}),
       });
     } else if (verb === "move") {
-      // D72: {to, when}: to another workspace, same conversation.
       const body = await jsonBody(req);
       for (const k of Object.keys(body))
         if (k !== "to" && k !== "when")
@@ -1685,7 +1450,6 @@ export async function handleAgentRoutes(
       what = `move ${id} from ${ws} to ${to} (${when === "now" ? "now" : "at its next idle"}), same conversation`;
       const go = () => moveAgent(d, id!, ws, to, when, deps.personaWait ?? {});
       if (when === "after-turn") {
-        // Checks first, so a bad move answers now; then it may wait.
         if (!d.workspaceExists(to))
           throw new AgentError(`there is no project "${to}"`, {
             status: 404,
@@ -1713,9 +1477,6 @@ export async function handleAgentRoutes(
       audit(what);
       sendJson(res, { ok: true, removed });
     } else {
-      // D28: a due agent under auto relaunches from its handoff instead.
-      // Issue 1129: one waiting in the restart queue leaves it and starts
-      // now, ahead of the rest (a person opened it); never twice.
       const run = () => resumeOrRelaunch(d, id!, ws);
       const { restartQueue } = await import("./restart-queue-service.js");
       const r = (await (restartQueue().openNow(id!, run) ?? run())) as Awaited<
@@ -1727,8 +1488,6 @@ export async function handleAgentRoutes(
         sendStarted(res, r.s, d, { relaunched: true });
       } else {
         audit(what);
-        // Issue 658: a conversation never written started fresh: say so,
-        // and whether its last handoff was its first prompt.
         sendStarted(
           res,
           r.s,
@@ -1750,23 +1509,14 @@ export async function handleAgentRoutes(
   return true;
 }
 
-/** Issue 327: a stopped or removed agent waits on no one. */
 async function forgetWait(id: string): Promise<void> {
   const { agentGone } = await import("./notification-service.js");
   agentGone(id);
 }
 
 const IMPORT_KEYS = ["persona", "runtime", "id", "model", "version", "outside"];
-/** AG-18: what a persona change takes. */
 const PERSONA_KEYS = ["persona", "model", "version", "when"];
 
-/**
- * Bring in (AG-17.1): GET lists the workspace's conversations, POST
- * …/<id>/import brings one in. The list: a person's, or an agent's opted
- * in through mcp.actions' agent_import inside its scope. The import: a
- * person's; an agent asks with the held write agent_import (issue 160).
- * Every import is audited.
- */
 async function conversations(
   req: http.IncomingMessage,
   res: http.ServerResponse,
@@ -1778,8 +1528,6 @@ async function conversations(
   const actor = auditActorOf(req);
   const agent = agentPrincipalOf(req);
   const allowed = () => {
-    // Issue 160: an agent never brings one in itself: it asks with the
-    // held write agent_import (the person's Allow, by default).
     if (agent && session !== undefined)
       throw new AgentError(`${agent.actor}: ${AGENT_IMPORT_HELD}`, {
         status: 403,
@@ -1798,8 +1546,6 @@ async function conversations(
         new URL(req.url ?? "/", "http://x").searchParams.get("runtime") ??
         undefined;
       const { outside, ...listed } = listConversations(d, ws, runtime);
-      // D56: those started outside every project are a person's to bring
-      // in, never an agent's to see.
       sendJson(res, {
         workspace: ws,
         folder: d.workspaceDir(ws),
@@ -1841,7 +1587,6 @@ async function conversations(
     };
     const persona = str("persona");
     if (!persona) throw new AgentError("persona is required", { usage: true });
-    // D56: the folder it started in, outside the project: a person's ask.
     const out = body.outside;
     if (out !== undefined && out !== null && out !== "") {
       if (typeof out !== "string" || !path.isAbsolute(out) || out.length > 4096)
@@ -1875,7 +1620,6 @@ async function conversations(
   return true;
 }
 
-/** The org config's mcp.actions; none when it can't be read. */
 function mcpActions(): readonly string[] {
   try {
     return readMcpConfig().actions;
@@ -1884,7 +1628,6 @@ function mcpActions(): readonly string[] {
   }
 }
 
-/** A POST body's JSON object (a usage error otherwise). */
 async function jsonBody(
   req: http.IncomingMessage,
 ): Promise<Record<string, unknown>> {
@@ -1902,7 +1645,6 @@ async function jsonBody(
   return v as Record<string, unknown>;
 }
 
-/** A body's list of names (workspaces or agent ids), each checked. */
 function names(v: unknown, key: string): string[] {
   if (!Array.isArray(v) || !v.length)
     throw new AgentError(`${key} must be a list of names`, { usage: true });
@@ -1914,10 +1656,6 @@ function names(v: unknown, key: string): string[] {
   return [...new Set(v as string[])];
 }
 
-/**
- * POST /api/agents/clear-stopped, /restore, /resume-interrupted (AG-14):
- * a person only. Each is audited, refused or done.
- */
 async function manyAgents(
   req: http.IncomingMessage,
   res: http.ServerResponse,
@@ -1981,7 +1719,6 @@ async function manyAgents(
   return true;
 }
 
-/** `?workspace=<ws>`, when it names a workspace here; else none. */
 function queryWorkspace(
   req: http.IncomingMessage,
   d: AgentsResolved,
@@ -1993,13 +1730,6 @@ function queryWorkspace(
   return ws;
 }
 
-/**
- * The persona routes (AG-10.6, 10.7): GET one (anyone who may read);
- * POST (new: `id` null; edit: a local one), DELETE (a local one): a
- * person only. An agent's token can't make or change a persona (its
- * permissions are the person's to set). Every change is audited, refused
- * or done; never the instructions themselves.
- */
 async function personaRoute(
   req: http.IncomingMessage,
   res: http.ServerResponse,
@@ -2060,10 +1790,6 @@ async function personaRoute(
   return true;
 }
 
-/**
- * POST /api/workspaces/<ws>/sessions (AG-10.1 Plain session): a person's
- * login shell in the workspace's folder. A person only; audited.
- */
 async function plainSession(
   req: http.IncomingMessage,
   res: http.ServerResponse,
@@ -2084,15 +1810,11 @@ async function plainSession(
       principalOf(req),
     );
   try {
-    // Issue 814: any agent credential or claim, and the fixture person,
-    // except as the test operator's terminal-start.
     if (!personOrOperator(req, "terminal-start"))
       throw new AgentError("an agent can't start a session from the page", {
         status: 403,
       });
     const operator = operatorActOf(req) === "terminal-start";
-    // Issue 479: an optional { cwd } (Open a terminal there). No body,
-    // or none of it: the project's folder, as before.
     const raw = await readBody(req).catch(() => "");
     if (raw.length > MAX_BODY)
       throw new AgentError("request too large", { status: 413, usage: true });
@@ -2105,13 +1827,10 @@ async function plainSession(
     const b = (v && typeof v === "object" ? v : {}) as Record<string, unknown>;
     if (b.cwd !== undefined && typeof b.cwd !== "string")
       throw new AgentError("cwd must be a string", { usage: true });
-    // Issue 482: { replaces } (Restart): the exited terminal it replaces.
     if (b.replaces !== undefined && typeof b.replaces !== "string")
       throw new AgentError("replaces must be a string", { usage: true });
     const cwd = b.cwd as string | undefined;
     const replaces = b.replaces as string | undefined;
-    // Issue 814: the test operator's terminal (Den's fixed stub, never a
-    // shell) opens in the project's folder only, remembered by host id.
     if (operator && (cwd !== undefined || replaces !== undefined))
       throw new AgentError(
         "the test operator's terminal takes no cwd or replaces",
@@ -2138,10 +1857,6 @@ async function plainSession(
   return true;
 }
 
-/**
- * POST /api/agents/runtimes/<id>/path: a person only, never an agent (it
- * runs the path given). Audited, refused or done; never the path's output.
- */
 async function runtimePath(
   req: http.IncomingMessage,
   res: http.ServerResponse,
@@ -2162,8 +1877,6 @@ async function runtimePath(
       principalOf(req),
     );
   try {
-    // Issue 814: any agent credential or claim, and the fixture person
-    // (it was let through here by its unverified claim).
     if (notAPersonOf(req))
       throw new AgentError("an agent can't set a runtime's path", {
         status: 403,
@@ -2208,11 +1921,6 @@ async function runtimePath(
   return true;
 }
 
-/**
- * The actor: a person. An agent is one its actor token proves (the request
- * checks already refuse its start and resume); an x-den-actor header alone
- * is an unverified claim, not an agent.
- */
 function guard(actor: Actor): void {
   if (actor && !actor.unverified)
     throw new AgentError(
@@ -2235,10 +1943,6 @@ function methodNotAllowed(res: http.ServerResponse, allow: string): true {
   return true;
 }
 
-/**
- * Whether Hub answers Den, or null when this Den has no Hub (nothing to
- * wait for).
- */
 async function hubAnswers(): Promise<(() => Promise<boolean>) | null> {
   try {
     const { hubAndToken } = await import("./hub-sync-service.js");
@@ -2255,7 +1959,6 @@ async function hubAnswers(): Promise<(() => Promise<boolean>) | null> {
   }
 }
 
-/** 0.4.46: the bell's "N agents started without Hub" (one item, updated). */
 export function noteStartedWithoutHub(
   store: Pick<import("../../shared/notifications.js").NotificationStore, "add">,
   ids: readonly string[],
@@ -2272,11 +1975,6 @@ export function noteStartedWithoutHub(
   });
 }
 
-/**
- * Issue 563: the bell's one note that the terminal host restarted on the
- * installed version: the agents that resumed, and that open terminals
- * ended. Issue 597: and the agents it cut mid-turn (told to carry on).
- */
 export function noteHostRestarted(
   store: Pick<import("../../shared/notifications.js").NotificationStore, "add">,
   title: string,
@@ -2286,7 +1984,6 @@ export function noteHostRestarted(
 ): void {
   const names = resumed.join(", ");
   const n = resumed.length;
-  // Issue 597: the cut agents are named when any agent resumed.
   const cutNames = n ? cut.join(", ") : "";
   const cutLine = cutNames
     ? ` Cut mid-turn, and told to check their last step and carry on: ${cutNames}.`
@@ -2306,7 +2003,6 @@ export function noteHostRestarted(
             : "No agent or terminal was running.") +
       cutLine,
     msg: {
-      // One key per case, so each language says it as a sentence.
       key:
         `bell.m.hostRestarted${n && terminals ? "" : n ? "Agents" : terminals ? "Terminals" : "None"}` +
         (cutNames ? "Cut" : ""),
@@ -2321,10 +2017,6 @@ type Restarted = Extract<
   { did: "restarted" }
 >;
 
-/**
- * Issue 597: the terminal host restart's audit row: the counts first in
- * its detail (cut at 400 characters), every agent in `agents`.
- */
 export function hostRestartAudit(r: Restarted): {
   detail: string;
   agents: {
@@ -2347,7 +2039,6 @@ export function hostRestartAudit(r: Restarted): {
   };
 }
 
-/** Issue 597: the audit row of a terminal host kept across an update. */
 export function hostKeptAudit(r: {
   did: "kept";
   from: string | null;
@@ -2356,16 +2047,10 @@ export function hostKeptAudit(r: {
   return `host kept: code unchanged (${r.from ?? "unknown"} → ${r.to ?? "unknown"})`;
 }
 
-/**
- * Issue 563: after an update, a terminal host still on the old version
- * (or the old native module) restarts, and the agents it ran resume.
- * Issue 597: only when its code or its module changed; else it is kept.
- */
 export async function refreshTerminalHost(
   d: AgentsResolved,
   log: (line: string) => void,
   by: "start" | "held" = "start",
-  /** Issue 1403: a routine host_restart: never wait and cut a turn. */
   o: { idleOnly?: boolean } = {},
 ): Promise<
   import("../../shared/sessions/host-refresh.js").RefreshResult | null
@@ -2380,11 +2065,9 @@ export async function refreshTerminalHost(
     note = s.hostRestartNote;
     checkS = s.hostRestartCheckSeconds;
   } catch {
-    /* the defaults; validate names a bad value */
+    /* empty */
   }
-  // Issue 631: no relaunch from a handoff starts while the host restarts
-  // (it would race the list of agents to resume).
-  if (hostRefreshing) return null; // Issue 731: one at a time
+  if (hostRefreshing) return null;
   hostRefreshing = true;
   try {
     return await refreshAndReport(d, log, {
@@ -2399,19 +2082,10 @@ export async function refreshTerminalHost(
   }
 }
 
-/**
- * Issue 631: a terminal host restart is under way: the rotation tick
- * leaves every agent as it is until it ends.
- */
 let hostRefreshing = false;
 
-/** Issue 731: whether a terminal host refresh runs now (the held write's check). */
 export const terminalHostRefreshing = (): boolean => hostRefreshing;
 
-/**
- * Issue 731: the server's line when its refresh failed. It names the held
- * write, never `sessions host --stop` (that stops every agent).
- */
 export function hostRefreshFailedLine(why: string): string {
   return `terminal host not restarted: ${why}; ask for "${HOST_RESTART_TITLE}" (the held write ${HOST_RESTART_ACTION}; doctor offers it)`;
 }
@@ -2434,7 +2108,6 @@ async function refreshAndReport(
   const { engineVersion } = await import("../../shared/paths.js");
   const { hostCodeId } = await import("../../shared/sessions/host-code.js");
   const { waitS, note, checkS, by } = o;
-  // Issue 731: what the refresh does, for doctor to read.
   const stateDir = d.stateDir();
   const startedAt = new Date().toISOString();
   const state = (
@@ -2447,7 +2120,6 @@ async function refreshAndReport(
       by,
       ...s,
     });
-  // Issue 732: while it waits, which agents a background job holds it for.
   let waitWhy: string | null = null;
   let heldBy = "";
   const r = await refreshSessionHost({
@@ -2483,7 +2155,6 @@ async function refreshAndReport(
     waitMs: waitS * 1000,
     cutNote: note ? HOST_RESTART_NOTE : null,
     resume: (id, n) => resumeAfterHostRestart(d, id, n),
-    // Issue 631: none missing, and a resume that didn't hold is failed.
     agentsOf: async (sessions) => agentsOfSessions(d, sessions),
     ended: (ids) => endedAfterHostRestart(d, ids),
     checkMs: checkS * 1000,
@@ -2504,7 +2175,6 @@ async function refreshAndReport(
     ...(r.did === "restarted" ? { why: r.why } : {}),
   });
   if (r.did === "kept") {
-    // Issue 597: no restart, no bell line.
     const line = hostKeptAudit(r);
     log(`  terminal ${line}`);
     recordAction(null, { verb: "terminal-host", detail: line });
@@ -2512,7 +2182,6 @@ async function refreshAndReport(
   }
   if (r.did !== "restarted") return r;
   const a = hostRestartAudit(r);
-  // The server log has the lists in full; the audit row in `agents`.
   log(
     `  ${a.detail}` +
       (r.busy.length ? `; cut mid-turn: ${r.busy.join(", ")}` : "") +
@@ -2526,8 +2195,6 @@ async function refreshAndReport(
     detail: a.detail,
     agents: a.agents,
   });
-  // Issue 631: each agent that didn't come back is marked, and the bell
-  // says so, with why.
   for (const f of r.failed)
     try {
       noteNotBackAfterHostRestart(d, f.agent, f.why);
@@ -2544,15 +2211,11 @@ async function refreshAndReport(
       r.busy,
     );
   } catch {
-    /* the bell is best effort: the audit has it */
+    /* empty */
   }
   return r;
 }
 
-/**
- * Issue 163: "ran while you were away", one bell note: the agents that kept
- * running while the web server was down, and those restored at its start.
- */
 export function noteRanWhileAway(
   store: Pick<import("../../shared/notifications.js").NotificationStore, "add">,
   kept: readonly string[],
@@ -2573,12 +2236,6 @@ export function noteRanWhileAway(
   });
 }
 
-/**
- * Issue 163: back from a logout (the web server ran on, under Keep agents
- * running after logout): one bell note naming the agents that ran while
- * the person was logged out, and one naming those that stopped meanwhile.
- * Neither when nothing ran or stopped.
- */
 export function noteRanWhileLoggedOut(
   store: Pick<import("../../shared/notifications.js").NotificationStore, "add">,
   back: ConsoleBack,
@@ -2609,11 +2266,6 @@ export function noteRanWhileLoggedOut(
   }
 }
 
-/**
- * Issue 163: one look at the console (console-away.ts). On the person's
- * return after longer than `waitMs` (ui.restart_wait_seconds: a quick user
- * switch is not an absence), the bell note. Returns the return it noted.
- */
 export function consoleTick(d: {
   stateDir: string;
   me: number;
@@ -2641,14 +2293,6 @@ type NoteStore = Pick<
   "add"
 >;
 
-/**
- * Issue 163: one tick of the logout watch, its parts passed in. Nothing
- * happens when the console can't be read, or when nothing changed (logged
- * in and not away, or still away): the running agents are asked, and the
- * store opened, only when the person has just left or just come back.
- * A web server running as root (me 0) never watches: at the login window
- * root owns the console, which would read as "logged in".
- */
 export async function logoutWatchTick(d: {
   me: number;
   owner: () => number | null;
@@ -2662,11 +2306,7 @@ export async function logoutWatchTick(d: {
   const owner = d.owner();
   if (owner === null) return null;
   const away = fs.existsSync(path.join(d.stateDir, CONSOLE_AWAY_FILE));
-  // Nothing changed: logged in and not away, or still away.
   if ((owner === d.me) !== away) return null;
-  // A failed lookup is not "nobody is running": it would save an empty
-  // record at the leave, or name every agent as stopped at the return.
-  // Leave the record as it is; the next tick tries again.
   let running: string[];
   try {
     running = await d.running();
@@ -2685,11 +2325,6 @@ export async function logoutWatchTick(d: {
   });
 }
 
-/**
- * Issue 163: on macOS, look at the console every ui.console_check_seconds
- * (30). Never off macOS, and never as root (see logoutWatchTick). Returns
- * whether the watch started.
- */
 export function startLogoutWatch(
   log: (line: string) => void,
   deps: AgentRouteDeps = {},
@@ -2732,7 +2367,7 @@ export function startLogoutWatch(
           `Ran while you were logged out (${Math.round(back.awayMs / 60_000)} min): kept running: ${back.kept.join(", ") || "none"} · started: ${back.started.join(", ") || "none"} · ended: ${back.ended.join(", ") || "none"}`,
         );
     } catch {
-      /* the bell is best effort: the next tick tries again */
+      /* empty */
     } finally {
       busy = false;
     }
@@ -2742,28 +2377,14 @@ export function startLogoutWatch(
   return true;
 }
 
-/** How often stopped agents are checked against remove_stopped_after. */
 const PRUNE_EVERY_MS = 60 * 60 * 1000;
 
-/**
- * What the web server does for agents on its own (AG-14):
- *   - once, shortly after it starts: marks interrupted the agents whose
- *     session is gone (Den or the machine went down), and resumes the
- *     standing personas and those with `resume_on_restart: true`
- *     (markInterrupted). A session host that outlived a web-server-only
- *     restart keeps every session: nothing is marked;
- *   - at start and every hour: forgets stopped and exited agents older
- *     than user.yml's agents.remove_stopped_after (never by default;
- *     interrupted ones never).
- * Nothing here asks for the admin password (LK-0).
- */
 export function startAgentUpkeep(
   log: (line: string) => void,
   deps: AgentRouteDeps & { delayMs?: number } = {},
 ): void {
   const d = webDeps(deps.agents);
   const restart = async () => {
-    // D65 v2: once, agents from before the link get it from their folder.
     try {
       const m = await migrateAgentLinksPaced(d);
       if (m.linked.length || m.unlinked.length)
@@ -2776,7 +2397,6 @@ export function startAgentUpkeep(
     } catch (e) {
       log(`  ⚠ agent links: ${(e as Error).message}`);
     }
-    // AG-18: a persona change waiting for a turn's end lived in memory.
     try {
       for (const c of cancelStalePersonaChanges(d)) {
         const what = `persona ${c.id} in ${c.workspace}: ${c.from} → ${c.to}, by ${c.by ?? "this machine"}`;
@@ -2791,16 +2411,12 @@ export function startAgentUpkeep(
     } catch (e) {
       log(`  ⚠ persona changes after the restart: ${(e as Error).message}`);
     }
-    // Issue 563: a terminal host left on the old version by an update
-    // restarts first, so what resumes below starts in the new one.
     try {
       await refreshTerminalHost(d, log);
     } catch (e) {
       log(`  ⚠ terminal host after the restart: ${(e as Error).message}`);
     }
     try {
-      // 0.4.46 agents.restore_on_boot: every agent that was running, after
-      // Hub answers (agents.restore_hub_wait_seconds) so it has Hub's tools.
       let restoreAll = true;
       let waitS = 120;
       try {
@@ -2811,7 +2427,6 @@ export function startAgentUpkeep(
         log(`  ⚠ ${(e as Error).message}`);
       }
       const hubUp = await hubAnswers();
-      // Issue 1129: a batch at a time (agents.resume), never all at once.
       const { restartQueue } = await import("./restart-queue-service.js");
       const { notificationDeps: bell } =
         await import("./notification-service.js");
@@ -2830,10 +2445,9 @@ export function startAgentUpkeep(
             await import("./notification-service.js");
           noteStartedWithoutHub(notificationDeps().store, f.withoutHub);
         } catch {
-          /* the bell is best effort */
+          /* empty */
         }
       }
-      // Issue 163: away longer than a restart: who ran on, who came back.
       try {
         const { webAwayMs } = await import("../../shared/crash-loop.js");
         const { getStateDir } = await import("../../shared/paths.js");
@@ -2852,7 +2466,7 @@ export function startAgentUpkeep(
           noteRanWhileAway(notificationDeps().store, f.kept, f.resumed);
         }
       } catch {
-        /* the bell is best effort */
+        /* empty */
       }
       if (f.interrupted.length)
         log(
@@ -2865,8 +2479,6 @@ export function startAgentUpkeep(
     } catch (e) {
       log(`  ⚠ agents after the restart: ${(e as Error).message}`);
     }
-    // Issue 369: bell waits kept from before the restart, against the
-    // agents now (their dialogs too).
     await import("./notification-service.js")
       .then((m) => m.reconcileKeptWaits())
       .catch(() => undefined);
@@ -2879,11 +2491,8 @@ export function startAgentUpkeep(
       log(`  ⚠ agents.remove_stopped_after: ${(e as Error).message}`);
     }
   };
-  // D28: due agents under on_due auto, at idle: asked for the handoff,
-  // then relaunched from it. One look at a time.
   let looking = false;
   const rotate = async () => {
-    // Issue 631: never during a terminal host restart.
     if (looking || hostRefreshing) return;
     looking = true;
     try {
@@ -2905,8 +2514,6 @@ export function startAgentUpkeep(
           );
         else log(`  ⚠ rotation of ${who}: ${e.why}`);
       }
-      // Issue 926: a session that ended without Den asking: recorded,
-      // told, and brought back once (exit 0 is left down).
       for (const e of await exitTick(d)) {
         const who = `${e.agent} in ${e.workspace}`;
         if (e.kind === "resumed" || e.kind === "relaunched")
@@ -2919,8 +2526,6 @@ export function startAgentUpkeep(
           );
         else log(`Agent ${who} quit by itself (exit 0)`);
       }
-      // Issue 658: a relaunch whose conversation was never written (it
-      // ended at the folder-trust question, say) can relaunch again.
       for (const id of await undoUnbegunRelaunches(d))
         log(
           `Agent ${id}: its relaunch never began; its handoff is back, so it can relaunch again`,
@@ -2931,8 +2536,6 @@ export function startAgentUpkeep(
       looking = false;
     }
   };
-  // Issue 659: an agent's folder-trust question, waiting or declined: its
-  // row, pane and bell say so. One look at a time.
   let trusting = false;
   const trust = async () => {
     if (trusting || hostRefreshing) return;
@@ -2949,8 +2552,6 @@ export function startAgentUpkeep(
       trusting = false;
     }
   };
-  // 0.4.46 MODE-UI: a mode change applies on its own, after the turn.
-  // Issue 252: each restart it makes is an audit row, by Den itself.
   const mc = modeCheck(d, {
     log,
     onRestarted: (e) =>
@@ -3003,18 +2604,8 @@ export function startAgentUpkeep(
   setInterval(() => void trust(), trustEvery * 1000).unref();
 }
 
-/**
- * 0.4.46 MODE-UI: look at every running agent's mode now (after a person
- * saved one), rather than at the next tick.
- */
 export let applyModesNow: () => Promise<void> = async () => undefined;
 
-/**
- * D28, `/api/agents/rotation`. GET: the settings (install, overrides,
- * defaults) and, with `?ws=&agent=`, that agent's effective values and
- * where each comes from. PUT `{ scope, target?, key, value }` sets one
- * (value null clears it): a person's only.
- */
 async function rotationRoute(
   req: http.IncomingMessage,
   res: http.ServerResponse,
@@ -3028,7 +2619,6 @@ async function rotationRoute(
       const agent = q.get("agent") ?? undefined;
       if ((ws && !NAME_RE.test(ws)) || (agent && !NAME_RE.test(agent)))
         throw new AgentError("not a name", { usage: true });
-      // D30: ?choices=1 adds what the overrides form can pick, by name.
       sendJson(res, {
         ...rotationSettings(d, agent, ws),
         ...(q.get("choices") === "1"
@@ -3055,11 +2645,6 @@ async function rotationRoute(
           { usage: true },
         );
     const out = setRotationSetting(d, body);
-    // Issue 1391: agents may read the trail, and this row holds no free
-    // text. setRotationSetting throws before it on anything unchecked: a
-    // scope from OVERRIDE_SCOPES or install, a name-shaped target, a key
-    // from ROTATE_KEYS, and a value checkRotateValue takes (1–100,
-    // "never", auto, ask, off, true, false) or null.
     recordAction(
       null,
       {
@@ -3077,7 +2662,6 @@ async function rotationRoute(
 
 let defaultConnect: import("./hub-connect.js").HubConnect | null = null;
 
-/** HUB-1.7: start a connect, finish it (Hub's redirect), or disconnect. */
 async function hubConnectRoute(
   req: http.IncomingMessage,
   res: http.ServerResponse,
@@ -3092,13 +2676,11 @@ async function hubConnectRoute(
     if (method !== "GET") return methodNotAllowed(res, "GET");
     const q = new URL(req.url ?? "/", "http://localhost").searchParams;
     const r = await hc.finish(q);
-    // H5: a new connection gets the full project list at once.
     if (r.ok) {
       const sync =
         deps.projectSync ??
         (await import("./hub-sync-service.js")).projectSync();
       sync.request();
-      // 0.4.40: comments reach agents over the new connection.
       const dl = deps.hubDeliveries ?? (await deliveriesService());
       dl.restart();
     }
@@ -3107,7 +2689,6 @@ async function hubConnectRoute(
       "Referrer-Policy": "no-referrer",
       "Cache-Control": "no-store",
     });
-    // Issue 644: a page made in code carries the kit's head snippet too.
     res.end(
       sitePage(
         m.callbackPage(product().title, {
@@ -3131,7 +2712,6 @@ async function hubConnectRoute(
     return true;
   }
   if (pathname === "/api/hub/connect") {
-    // The browser's Origin (request-guard checked it is this Den's).
     const origin = String(req.headers.origin ?? "");
     if (!origin) {
       sendJson(
@@ -3154,10 +2734,6 @@ async function hubConnectRoute(
   return true;
 }
 
-/**
- * D45: GET .../agents/:id/details: what agent :id was last asked and how
- * its session ended (agentDetails). Read-only.
- */
 async function detailsRoute(
   req: http.IncomingMessage,
   res: http.ServerResponse,
@@ -3179,12 +2755,6 @@ async function detailsRoute(
   return true;
 }
 
-/**
- * D44: GET .../agents/:id/tools: whether agent :id's MCP servers are
- * current. Hub `connected` (it would get Hub now), `loaded` (its running
- * session has Hub's tools), and `restart` (a restart brings them in line).
- * Read-only; an agent may read its own (its MCP's whoami).
- */
 async function toolsRoute(
   req: http.IncomingMessage,
   res: http.ServerResponse,
@@ -3206,7 +2776,6 @@ async function toolsRoute(
   return true;
 }
 
-/** This server's live restart status (one per server). */
 let LIVE: RestartLive | null = null;
 async function restartLive(): Promise<RestartLive> {
   if (LIVE) return LIVE;
@@ -3215,18 +2784,12 @@ async function restartLive(): Promise<RestartLive> {
     store = (await import("./notification-service.js")).notificationDeps()
       .store;
   } catch {
-    /* no bell here: the page still has it */
+    /* empty */
   }
   LIVE ??= new RestartLive({ store });
   return LIVE;
 }
 
-/**
- * GET /api/agents/restart-status: each agent of a bulk
- * restart, live (its state, and why it waits); a signed-in person's read
- * only (provenPersonOf). Restarted ones clear after a
- * moment; none, an empty list. The page polls it while it shows a run.
- */
 async function restartStatusRoute(
   req: http.IncomingMessage,
   res: http.ServerResponse,
@@ -3234,9 +2797,6 @@ async function restartStatusRoute(
   const method = req.method ?? "GET";
   if (method !== "GET" && method !== "HEAD")
     return methodNotAllowed(res, "GET");
-  // Every project's restarts (job commands, why one failed): a person's
-  // read only. An agent's token or view, the fixture, or a caller that
-  // proved nothing is refused.
   if (!provenPersonOf(req)) {
     sendJson(
       res,
@@ -3254,12 +2814,6 @@ async function restartStatusRoute(
   return true;
 }
 
-/**
- * D44: GET /api/agents/stale: the running agents whose MCP servers are out
- * of date (`?fresh=1` asks Hub's config again, after Connect or
- * Disconnect). POST /api/agents/restart-stale: restarts each at its next
- * idle, same conversation; a person's only, audited.
- */
 async function staleRoute(
   req: http.IncomingMessage,
   res: http.ServerResponse,
@@ -3300,7 +2854,6 @@ async function staleRoute(
     );
   let claimed: { id: string; workspace: string }[] = [];
   try {
-    // Issue 1407: the test operator too, for the bed's own agents only.
     const operator = operatorActOf(req) === "agents-restart-stale";
     if (!personOrOperator(req, "agents-restart-stale"))
       throw new AgentError("only a person can restart agents", {
@@ -3314,8 +2867,6 @@ async function staleRoute(
           `${k}: unknown field (restart-stale takes only: "hub")`,
           { usage: true },
         );
-    // Issue 1223: only: "hub", Settings' Hub offer (the Hub-stale only);
-    // none, every stale agent (an older Den's tools too).
     if (body.only !== undefined && body.only !== "hub")
       throw new AgentError(
         `only: "hub" or nothing (got ${JSON.stringify(body.only)})`,
@@ -3328,7 +2879,6 @@ async function staleRoute(
         a.stale.adds.length > 0 ||
         a.stale.drops.length > 0,
     );
-    // Before anything is restarted, checked or audited by name.
     const list = live.claim(
       operator
         ? testBedOnly(all, (a) => {
@@ -3343,13 +2893,8 @@ async function staleRoute(
     claimed = list;
     what = `${what}: ${list.map((a) => `${a.id} (${a.workspace})`).join(", ") || "none"}`;
     audit(what);
-    // Issue 1407: each agent is checked first and answered for: restarting
-    // now, after its turn, a background job (what, how long) or can't
-    // tell. Only the first two restart; the person decides the others
-    // (Restart now). How each restart ended reaches the trail.
     const one = (id: string, ws: string) =>
       `restart ${id} in ${ws} (at its next idle), same conversation, for its tools`;
-    // Part 2: the page and the bell follow each agent live (restartLive).
     const outcomes: RestartOutcome[] = [];
     let begun = false;
     const plan = await restartMany(
@@ -3403,11 +2948,6 @@ async function staleRoute(
   return true;
 }
 
-/**
- * Issue 335: GET /api/workspaces/:ws/mcp-servers: the project's extra MCP
- * servers, names and urls only (never a bearer or its ref). An agent adds
- * one with the held write project_mcp_add.
- */
 async function mcpServersRoute(
   req: http.IncomingMessage,
   res: http.ServerResponse,
@@ -3430,11 +2970,6 @@ async function mcpServersRoute(
   return true;
 }
 
-/**
- * Issue 459: GET /api/workspaces/:ws/event-feeds: the project's app event
- * feeds with their state (connected, retrying, last event time); names,
- * agents and urls only, never a bearer or its value.
- */
 async function eventFeedsRoute(
   req: http.IncomingMessage,
   res: http.ServerResponse,
@@ -3455,7 +2990,6 @@ async function eventFeedsRoute(
   }
   if (method === "POST") return eventFeedWrite(req, res, ws, null, d);
   const { appFeedsView } = await import("./app-feed-service.js");
-  // Issue 1480: the project's agents, for the row's Add.
   sendJson(res, {
     ok: true,
     ...appFeedsView(ws),
@@ -3464,10 +2998,6 @@ async function eventFeedsRoute(
   return true;
 }
 
-/**
- * Issue 1480: Settings › Project › App event feeds, a row's actions.
- * DELETE /api/workspaces/:ws/event-feeds/:name removes one.
- */
 async function eventFeedRoute(
   req: http.IncomingMessage,
   res: http.ServerResponse,
@@ -3489,13 +3019,6 @@ async function eventFeedRoute(
   return eventFeedWrite(req, res, ws, safeDecode(rawName), d);
 }
 
-/**
- * Issue 1480: a person adds a feed (POST { name, agent, url, bearer?,
- * list_url? }, the bearer a secrets.refs name) or removes one (name).
- * Checked as the held writes are (agent-ops.ts); a person's only: their
- * click is the decision. An agent asks with project_event_feed_add or
- * project_event_feed_remove, which the approval policy places.
- */
 async function eventFeedWrite(
   req: http.IncomingMessage,
   res: http.ServerResponse,
@@ -3529,7 +3052,6 @@ async function eventFeedWrite(
     let ask: Record<string, unknown> = { project: ws, name };
     if (!remove) {
       const body: unknown = await jsonBody(req);
-      // Reviewer E: a JSON null or a list is a usage error, not a 500.
       if (!body || typeof body !== "object" || Array.isArray(body))
         throw new AgentError("send a JSON object", { usage: true });
       for (const k of Object.keys(body))
@@ -3564,15 +3086,6 @@ async function eventFeedWrite(
   return true;
 }
 
-/**
- * Issue 352: Settings › Project › Agents' extra MCP servers, a row's
- * actions. POST /api/workspaces/:ws/mcp-servers/:name { url?, bearer?,
- * bearer?: name | null } changes its url or bearer reference (a secrets.refs name,
- * never a value); DELETE removes it. Checked as the held writes are
- * (agent-ops.ts); names and urls back. A person's only: their click is
- * the decision. An agent asks with project_mcp_update or
- * project_mcp_remove, which wait for the person's Allow.
- */
 async function mcpServerRoute(
   req: http.IncomingMessage,
   res: http.ServerResponse,
@@ -3650,16 +3163,6 @@ async function mcpServerRoute(
   return true;
 }
 
-/**
- * Issue 225: GET /api/workspaces/:ws/agent-modes: the project's mode, the
- * install's, and each agent's actual mode with where it comes from (and
- * the mode its process runs in until restarted, when that differs).
- * POST { mode?, follow? }: a person sets the project's mode (null: none)
- * and, with follow, every agent with its own setting follows the project
- * again; one audit row each. Running agents move after their turn, the
- * same conversation (Den's mode check, applyModesNow). A person's only:
- * an agent asks with the held write project_mode.
- */
 async function modesRoute(
   req: http.IncomingMessage,
   res: http.ServerResponse,
@@ -3756,12 +3259,6 @@ async function modesRoute(
   return true;
 }
 
-/**
- * D32: GET .../agents/:id/helpers: the helpers agent :id started in its
- * own session (D34: less those "Clear done" hid; ?all=1 lists them as
- * `cleared`); .../helpers/:helper: one helper's transcript (?limit=).
- * Read-only: nothing here stops or steers a helper.
- */
 async function helpersRoute(
   req: http.IncomingMessage,
   res: http.ServerResponse,
@@ -3779,7 +3276,6 @@ async function helpersRoute(
       throw new AgentError(`project "${ws}" does not exist`, { status: 404 });
     if (helper === undefined) {
       const r = await agentHelpers(d, id, ws);
-      // D34: those "Clear done" hid are a count; ?all=1 lists them too.
       const all =
         new URL(req.url ?? "/", "http://localhost").searchParams.get("all") ===
         "1";
@@ -3805,7 +3301,6 @@ async function helpersRoute(
   return true;
 }
 
-/** den#48: `{ workspacePermission }` when the workspace sets a good one. */
 function workspacePermissionField(
   d: AgentsResolved,
   ws: string,
@@ -3814,11 +3309,10 @@ function workspacePermissionField(
     const p = workspacePermissionOf(d, ws);
     return p ? { workspacePermission: p } : {};
   } catch {
-    return {}; // a bad value: the start says so
+    return {};
   }
 }
 
-/** The agent's session's uploads folder, when it has one. */
 function agentUploads(d: AgentsResolved, rec: AgentRecord): string | null {
   const sid = rec.session?.id;
   if (!sid || !UPLOAD_SESSION_RE.test(sid)) return null;
@@ -3826,19 +3320,18 @@ function agentUploads(d: AgentsResolved, rec: AgentRecord): string | null {
   try {
     set = readAgentsConfig().uploads ?? UPLOAD_DEFAULTS;
   } catch {
-    /* the defaults */
+    /* empty */
   }
   return path.join(uploadsRoot(set, d.stateDir()), sid);
 }
 
-/** What its paths may never reach (agent-paths.ts PathFence). */
 function agentFence(d: AgentsResolved, rec: AgentRecord): PathFence {
   const up = agentUploads(d, rec);
   let deny: readonly string[] = FILE_DENY_DEFAULTS;
   try {
     deny = readAgentsConfig().files?.deny ?? FILE_DENY_DEFAULTS;
   } catch {
-    /* the defaults */
+    /* empty */
   }
   return {
     home: d.env.HOME || os.homedir(),
@@ -3848,7 +3341,6 @@ function agentFence(d: AgentsResolved, rec: AgentRecord): PathFence {
   };
 }
 
-/** D56 item 4: whether `dir` is the home folder, or holds a project's folder. */
 function holdsProjects(d: AgentsResolved, dir: string): boolean {
   const real = (p: string) => {
     try {
@@ -3868,31 +3360,24 @@ function holdsProjects(d: AgentsResolved, dir: string): boolean {
     try {
       if (d.workspaceFolders(ws).under.some(under)) return true;
     } catch {
-      /* a workspace that can't say */
+      /* empty */
     }
   return false;
 }
 
-/**
- * The folders an agent's paths may point into (AG-4b, AG-DROP-2): its
- * workspace's, its own cwd, and its session's uploads folder.
- */
 function agentRoots(d: AgentsResolved, rec: AgentRecord, ws: string): string[] {
   const roots: string[] = [];
   try {
     roots.push(d.workspaceDir(ws));
   } catch {
-    /* no folder */
+    /* empty */
   }
-  // D56 item 4: ~, or a folder holding projects, is never a file root:
-  // an agent started there reaches its project's files only.
   if (!holdsProjects(d, rec.cwd)) roots.push(rec.cwd);
   const up = agentUploads(d, rec);
   if (up) roots.push(up);
   return roots.filter(Boolean);
 }
 
-/** Issue 96: a move as the order route takes it, or null when it isn't one. */
 function agentMoveOf(v: unknown): AgentMove | null {
   if (v === "up" || v === "down" || v === "top" || v === "bottom") return v;
   if (typeof v === "number") return Number.isInteger(v) && v >= 1 ? v : null;

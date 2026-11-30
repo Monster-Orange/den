@@ -1,17 +1,3 @@
-/**
- * Issue 1264, end to end: Den's PreToolUse hook rewrites an agent's heavy
- * command, and the rewritten command runs through the real `gate run`
- * (bin/den) on a gate folder of its own (DEN_GATE_DIR). A fake `jest` on
- * PATH prints what it was given. It shows:
- *  1. quoting: the command's own text follows `gate run … --`, so single
- *     quotes, double quotes and $VARs reach the program byte for byte as
- *     they do without the gate ($( ), backticks and heredocs are never
- *     rewritten: only a single plain command is);
- *  2. nesting: a script that calls `gate run` itself, inside the gated
- *     run, runs in place on the held slot (issue 928), never waits on it;
- *  3. the agent's folder, its environment and the exit code carry through;
- *  4. a run that can't get a slot says so ("waiting: …") while it waits.
- */
 import { afterAll, describe, expect, it } from "@jest/globals";
 import { spawn, spawnSync } from "child_process";
 import * as fs from "fs";
@@ -31,8 +17,6 @@ fs.mkdirSync(work);
 fs.mkdirSync(bin);
 afterAll(() => fs.rmSync(root, { recursive: true, force: true }));
 
-// The fake jest: its arguments, its folder, FOO, its stdin, whether it
-// holds a slot; a nested `gate run` when NEST is set; exits EXIT_WITH.
 fs.writeFileSync(
   path.join(bin, "jest"),
   `#!/usr/bin/env bash
@@ -53,7 +37,6 @@ const env = (more: Record<string, string> = {}) => ({
   ...more,
 });
 
-/** The hook's rewrite of `command` (it must rewrite it). */
 function rewrite(command: string): string {
   const r = spawnSync(
     process.execPath,
@@ -71,7 +54,6 @@ function rewrite(command: string): string {
   return JSON.parse(r.stdout).hookSpecificOutput.updatedInput.command;
 }
 
-/** `command` run by bash in the agent's folder, as the Bash tool runs it. */
 function sh(command: string, more: Record<string, string> = {}) {
   return spawnSync("bash", ["-c", command], {
     cwd: work,
@@ -81,7 +63,6 @@ function sh(command: string, more: Record<string, string> = {}) {
   });
 }
 
-/** The gate's worker flag, as the program prints it: the gate's share. */
 const FLAG = /^arg\[--maxWorkers=[1-9]\d*\]\n/;
 
 describe("issue 1264: a rewritten run behaves as the agent's own did", () => {
@@ -91,7 +72,6 @@ describe("issue 1264: a rewritten run behaves as the agent's own did", () => {
     const gated = sh(rewrite(cmd));
     expect(plain.status).toBe(0);
     expect(gated.status).toBe(0);
-    // The same, but for the gate's worker flag and the slot it holds.
     expect(gated.stdout).toMatch(FLAG);
     expect(gated.stdout.replace(FLAG, "")).toBe(
       plain.stdout.replace("slot[]", "slot[held]"),
@@ -114,7 +94,6 @@ describe("issue 1264: a rewritten run behaves as the agent's own did", () => {
   }, 90_000);
 
   it("with every slot taken, the run says it's waiting and who holds the slot", async () => {
-    // Another run holds the one cpu slot this gate folder allows.
     fs.writeFileSync(
       path.join(gates, "settings.json"),
       JSON.stringify({ cpu_slots: 1 }),
@@ -136,7 +115,6 @@ describe("issue 1264: a rewritten run behaves as the agent's own did", () => {
       { cwd: work, env: env(), stdio: ["pipe", "ignore", "ignore"] },
     );
     try {
-      // Wait until the holder has its slot.
       for (let i = 0; i < 100; i++) {
         const s = spawnSync(CLI, ["gate", "status"], {
           env: env(),
@@ -151,7 +129,7 @@ describe("issue 1264: a rewritten run behaves as the agent's own did", () => {
         encoding: "utf-8",
         timeout: 8_000,
       });
-      expect(r.status).not.toBe(0); // timed out while waiting, never ran
+      expect(r.status).not.toBe(0);
       expect(r.stdout).not.toContain("arg[a.test.ts]");
       expect(`${r.stdout}${r.stderr}`).toMatch(/waiting/i);
       expect(`${r.stdout}${r.stderr}`).toContain("holder");

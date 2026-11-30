@@ -1,13 +1,3 @@
-/**
- * Issue 646 (one Connect flow, shape B): after Connect, one review in
- * Settings › Hub. A row per project with its proposed Hub project and
- * why (the same repo, then the name; "Create <name>" when none fits), a
- * link to another Hub said as such, and one button that links every row at
- * once and asks Hub for every new project as one plan an owner applies in
- * Hub. Live-check clause 6: three projects (one by repo, one by name, one
- * with none) end linked, the third asked of Hub, after that one press.
- * Fakes for Hub; invented names only.
- */
 import { describe, expect, it } from "@jest/globals";
 import type { HubCreate } from "../../../src/shared/hub/hub-project-create.js";
 import type { HubProjectLink } from "../../../src/shared/hub/hub-project-link.js";
@@ -182,7 +172,6 @@ describe("issue 646: after Connect, nothing links before the press (the approved
     expect(f.asks.size).toBe(0);
     expect(f.plans).toHaveLength(0);
     expect(f.changed()).toBe(0);
-    // The clear one is still a proposal, like every other row.
     expect((await reviewRows(f.d)).rows[0].proposal).toMatchObject({
       kind: "link",
       why: "repo",
@@ -266,7 +255,6 @@ describe("issue 646: Connect and link all (clause 6)", () => {
     expect(f.plans[0].names).toEqual(["East"]);
     expect(f.changed()).toBe(1);
     expect(f.audit).toHaveLength(3);
-    // Every project now linked or asked: nothing left to review.
     const after = (await reviewRows(f.d)).rows;
     expect(after.every((x) => x.proposal === null)).toBe(true);
   });

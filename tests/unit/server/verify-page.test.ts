@@ -1,17 +1,3 @@
-/**
- * Issue 209: the Verify page's views (public/verify-page.js), pure HTML
- * from /api/verify/overview's JSON, in en's words.
- *
- *   T1  every v.* key the page uses is in en, es and ja
- *   T3  environments come worst first, and a failed card offers See why
- *   T4  answer → See why → Open report: the report is the second click
- *   S7  a project with no checks shows how to add one
- *   S8  nothing ran is never green
- *   S9  an agent's run says the agent started it and a person allowed it
- *   441 an imported environment ("bed"): the tag's answer, clause counts,
- *       failed first, then couldn't run and needs you; its why view has a
- *       clauses table per check; a runner's text stays plain text
- */
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -43,7 +29,7 @@ function catalogs(): Record<string, Record<string, string>> {
     try {
       vm.runInContext(read(f), ctx);
     } catch {
-      // shell.js stops at its first DOM use; its catalog is set before it.
+      /* empty */
     }
   }
   return window.denMessages as Record<string, Record<string, string>>;
@@ -205,7 +191,6 @@ describe("issue 209: the Verify page", () => {
       /href="\/api\/verify\/runs\/r-stage\/report\?project=north&amp;module=api%2Forders"/,
     );
     expect(html).toContain("web/checkout");
-    // A blocked check points at the layer that blocked it.
     expect(html).toMatch(
       /because they wait on the api layer:<ul>[\s\S]*?web\/checkout/,
     );
@@ -338,7 +323,6 @@ describe("issue 441: gate results on an imported environment", () => {
   it("the card says the tag's answer, where it came from, and the clause counts", () => {
     const c = cardOf(answerView(withBed), "bed");
     expect(c).toContain("data-imported");
-    // Clause 6: the answer line in the issue's words, with its counts.
     expect(c).toContain(
       "<b>v1.2.3-dev.5</b> on bed failed: 2 clauses passed, 1 needs a person, 1 failed.",
     );
@@ -369,7 +353,6 @@ describe("issue 441: gate results on an imported environment", () => {
     ]);
     expect(c).toContain("issue 327");
     expect(c).toContain("needs second device");
-    // A runner's note is untrusted text: never markup.
     expect(c).toContain("webkit: page row &lt;b&gt;not&lt;/b&gt; found");
     expect(c).not.toContain("<b>not</b>");
   });
@@ -388,7 +371,6 @@ describe("issue 441: gate results on an imported environment", () => {
     ]);
     expect(c).toContain("1 of 3 clauses passed, 1 needs you");
     expect(c).toContain("1 of 1 clause passed");
-    // Clause 4: imported checks are marked as such.
     expect(c).toContain("From imported results.");
   });
 

@@ -1,10 +1,3 @@
-/**
- * Auth0 Resource Owner Password grant — the `auth0` token provider's mint.
- *
- * Reads the Auth0 domain, clientId and audience from the environment's
- * `auth0` block in config/environments/<env>.json. No caching here — callers
- * decide whether to persist the token.
- */
 
 import { envSelector } from "../../environment/env-selector.js";
 import type { Environment } from "../../types/index.js";
@@ -17,7 +10,6 @@ interface RopcResponse {
   error_description?: string;
 }
 
-/** Mint a fresh Auth0 access token via Resource Owner Password Credentials. */
 export async function mintAuth0JWT(
   env: Environment,
   username: string,
@@ -48,9 +40,6 @@ export async function mintAuth0JWT(
     realm: process.env.E2E_AUTH0_REALM ?? "Username-Password-Authentication",
   };
 
-  // client_secret is optional for public SPA clients; required for
-  // confidential ones. Callers may pass it explicitly (memory-only paths
-  // that must not mutate process.env); the env var remains the default.
   const clientSecret =
     options.clientSecret ?? process.env.E2E_AUTH0_CLIENT_SECRET;
   if (clientSecret) body.client_secret = clientSecret;

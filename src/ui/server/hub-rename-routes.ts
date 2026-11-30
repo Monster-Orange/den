@@ -1,19 +1,3 @@
-/**
- * Issue 167 (mock v6 A2, A3): POST /api/workspaces/:ws/hub-rename {name}.
- * A project linked to Hub shows Hub's name, so Den never renames it here:
- * it asks Hub for a held rename of the linked Hub project (Hub's POST
- * /api/projects/plan, with this install's token), and a person decides it
- * in Hub. The ask is kept next to the link ({to, held, url, askedAt},
- * hub_rename) and shown until a sync brings that name.
- *
- *   → { ok, project, pending }   asked; nothing else changed
- *   400 an empty, too long or unchanged name; 404 no such project;
- *   409 not linked, or this install isn't connected to Hub;
- *   502 Hub refused it or didn't answer (its words); nothing is kept.
- *
- * A person's only. Withdraw waits on mo-den-hub issue 72 (Hub has no API
- * to take a held change back yet).
- */
 import type * as http from "http";
 import type {
   HubProjectLink,
@@ -29,13 +13,11 @@ import {
 
 export const HUB_RENAME_ROUTE = /^\/api\/workspaces\/([^/]+)\/hub-rename$/;
 
-/** The longest name Settings takes (the Name row's own limit). */
 const NAME_MAX = Math.min(60, WORKSPACE_NAME_MAX);
 
 export interface HubRenameRouteDeps {
   exists: (ws: string) => boolean;
   read: (ws: string) => HubProjectLink | null;
-  /** Hub's held change; null: this install isn't connected to Hub. */
   plan: (ask: {
     project: string;
     name: string;
@@ -151,7 +133,6 @@ export async function hubRenameRoute(
   return true;
 }
 
-/** The deps on this install: its projects, its links, Hub with its token. */
 export async function defaultHubRenameDeps(): Promise<HubRenameRouteDeps> {
   const [link, w] = await Promise.all([
     import("../../shared/hub/hub-project-link.js"),

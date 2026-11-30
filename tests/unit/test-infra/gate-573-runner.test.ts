@@ -1,8 +1,3 @@
-/**
- * PR 573's live check, run as the bed runs it (runLikeBed), against a real
- * server over a throwaway distribution with one repo: every clause passes.
- * ctx.fetch and ctx.api send the person's token, as the bed's do.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { spawnSync, type ChildProcess } from "child_process";
 import * as fs from "fs";

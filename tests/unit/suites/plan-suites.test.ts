@@ -40,7 +40,6 @@ describe("planSuites", () => {
       smoke: { cmd: "make smoke", environments: ["local", "beta"] },
       escape: { cmd: "make x", cwd: "../../etc" },
     }),
-    // A second service of the same repo must not repeat its suites.
     { ...repo("shop", { test: { cmd: "make test" } }), service: "api" },
     repo("blog", { lint: { cmd: "npm run lint", cwd: "web" } }),
   ];

@@ -1,14 +1,3 @@
-/**
- * runSetupInteractive: in-terminal setup re-run after a hidden setup stalled
- * on a prompt.
- *
- * Behaviors under test:
- *  - runs the resolved setup command via spawnInteractive (inherited stdio)
- *    in the repo directory and resolves its exit code
- *  - does NOT apply the non-interactive env (CI, GIT_TERMINAL_PROMPT) —
- *    prompting the user is the point
- *  - resolves 0 without spawning when the repo declares no setup
- */
 import {
   describe,
   expect,
@@ -56,8 +45,6 @@ function captureSpawn(): {
   };
 }
 
-// Ambient CI/hook env would leak through `{ ...process.env }` and make the
-// "suppressors absent" assertions flaky — pin them to absent for the test.
 const AMBIENT = ["CI", "HUSKY", "GIT_TERMINAL_PROMPT"] as const;
 const saved: Record<string, string | undefined> = {};
 
@@ -67,8 +54,6 @@ beforeEach(() => {
     saved[k] = process.env[k];
     delete process.env[k];
   }
-  // Sentinel proving the child inherits the parent env (PATH/HOME/agent
-  // sockets) — dropping `...process.env` from the spawn env must fail here.
   process.env.GX_TEST_PARENT_ENV = "inherited";
   mockManifest.mockReturnValue({
     name: "notes-api",
@@ -88,7 +73,6 @@ afterEach(() => {
 describe("runSetupInteractive", () => {
   it("resolves 0 without spawning when the repo declares no setup", async () => {
     mockManifest.mockReturnValue({ name: "x", services: {} } as never);
-    // (fs.existsSync isn't mocked here — a fake repoPath has no Makefile.)
     const code = await runSetupInteractive("/definitely/not/a/repo");
     expect(code).toBe(0);
     expect(mockSpawn).not.toHaveBeenCalled();
@@ -100,7 +84,7 @@ describe("runSetupInteractive", () => {
     s.close(2);
     expect(await p).toBe(2);
     expect(s.args()[0]).toBe("make setup");
-    expect(s.args()[3]).toBe("/repos/notes-api"); // cwd
+    expect(s.args()[3]).toBe("/repos/notes-api");
   });
 
   it("keeps the env interactive (no CI/GIT_TERMINAL_PROMPT) but includes the den service env", async () => {
@@ -111,8 +95,7 @@ describe("runSetupInteractive", () => {
     expect(await p).toBe(0);
     const env = s.args()[1] as NodeJS.ProcessEnv;
     expect(env.INFRA_SECRETS_FILE).toBe("/tmp/secrets");
-    expect(env.GX_TEST_PARENT_ENV).toBe("inherited"); // parent env inherited
-    // The whole point is answering prompts — the suppressors must be absent.
+    expect(env.GX_TEST_PARENT_ENV).toBe("inherited");
     expect(env.CI).toBeUndefined();
     expect(env.GIT_TERMINAL_PROMPT).toBeUndefined();
     expect(env.HUSKY).toBeUndefined();

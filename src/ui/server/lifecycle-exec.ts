@@ -1,21 +1,3 @@
-/**
- * `/api/service/exec` for the lifecycle commands (up, down, restart): run
- * through the service runner, as the CLI does, instead of executing the
- * manifest's command string directly. That gives the web UI and MCP the CLI's
- * semantics:
- *
- *   - restart without a declared `restart` is down + up;
- *   - up on a service that is already healthy starts nothing ("already up");
- *   - up attaches to a running shared instance instead of starting a second;
- *   - down honours workspace ownership (refcounted).
- *
- * Events are the route's existing SSE shapes: line, started, service-exited,
- * error, done; plus `ready` once a detached start is up: its health check
- * passes (`checked: true`), or, with no health check, its launcher is still
- * running after a settle window (`checked: false`). A launcher that keeps
- * running in the foreground (a dev server) never sends `service-exited`, so
- * `ready` is how a caller knows the start worked.
- */
 import type { ChildProcess } from "child_process";
 import type { ResolvedService } from "../../shared/types/index.js";
 import type {
@@ -35,26 +17,14 @@ export function isLifecycleExecCmd(c: string): c is LifecycleExecCmd {
 export interface LifecycleExecDeps {
   run: (o: RunCommandOptions) => RunCommandResult;
   health: (r: ResolvedService) => Promise<ServiceHealthResult>;
-  /**
-   * R16: resolve the service's secret_env (prepareServiceSecretEnv). Unset,
-   * nothing is resolved, and the runner refuses to start a service that
-   * declares secret_env.
-   */
   secretEnv?: (
     address: string,
     cmd: LifecycleExecCmd,
     workspace?: string,
   ) => Promise<ServiceSecretEnvResult>;
-  /** Health poll interval after a detached start (default 1s). */
   pollMs?: number;
-  /** Stop polling after this long (default 120s). */
   readyTimeoutMs?: number;
-  /** With no health check: ready after this long still running (default 5s). */
   settleMs?: number;
-  /**
-   * Restart: a green check counts only after the check went red (the old
-   * instance stopped) or this long has passed (default 5s).
-   */
   restartMinMs?: number;
 }
 
@@ -64,11 +34,8 @@ export interface LifecycleExecOptions {
   workspace?: string;
   env: NodeJS.ProcessEnv;
   emit: (e: Record<string, unknown>) => void;
-  /** Called once, after the final `done` event. */
   end: () => void;
-  /** Registers a callback for the client going away. */
   onClientClose: (fn: () => void) => void;
-  /** Called with the exit code when the command completes. */
   onExit?: (exitCode: number, durationMs: number) => void;
 }
 
@@ -99,12 +66,10 @@ export async function streamLifecycleExec(
     try {
       proc?.kill();
     } catch {
-      /* already exited */
+      /* empty */
     }
   });
 
-  // Up on a healthy service is a no-op: starting a second copy only fails on
-  // its port (and an agent waits out the detach window to learn that).
   if (cmd === "up") {
     const h = await deps.health(resolved).catch(() => null);
     if (h?.health === "ok") {
@@ -117,8 +82,6 @@ export async function streamLifecycleExec(
     }
   }
 
-  // R16: all of the service's secret_env, or nothing starts. The message
-  // names keys, refs and the provider, never a value.
   const secrets = deps.secretEnv
     ? await deps.secretEnv(resolved.address, cmd, o.workspace)
     : { ok: true as const, secretEnv: undefined };
@@ -152,13 +115,11 @@ export async function streamLifecycleExec(
   });
   proc = result.proc;
 
-  // Backstop: the route refuses an interactive command before calling this,
-  // so the runner should never hand back a TTY-bound process here.
   if (result.interactive) {
     try {
       proc.kill();
     } catch {
-      /* already exited */
+      /* empty */
     }
     emit({
       type: "error",
@@ -168,7 +129,6 @@ export async function streamLifecycleExec(
     return;
   }
   if (result.detachable) {
-    // The runner has already said where the log is.
     emit({ type: "started", detached: true });
     watchReady();
   }
@@ -200,7 +160,6 @@ export async function streamLifecycleExec(
       } else if (h?.health === "error") {
         sawDown = true;
       } else if (elapsed >= settleMs) {
-        // No health check to wait for: still running after the settle window.
         emit({ type: "ready", checked: false });
         return;
       }
@@ -210,24 +169,14 @@ export async function streamLifecycleExec(
   }
 }
 
-/** What a collected run said: how it ended and the end of its output. */
 export interface CollectedExec {
   ok: boolean;
-  /** The command's exit code; null while a detached start still runs. */
   exitCode: number | null;
-  /** Started and healthy (or, with no health check, still running). */
   ready: boolean;
   lines: string[];
   error?: string;
 }
 
-/**
- * Runs a lifecycle command as the route does, collecting its events
- * instead of streaming them (ON-3's service_try): done at `ready`, at the
- * launcher's exit (`service-exited`) or at `done`, whichever comes first,
- * as service_up's stream stops. Then it lets go, as a closed stream does:
- * a detached service keeps running; only the log tail stops.
- */
 export function collectLifecycleExec(
   o: Omit<LifecycleExecOptions, "emit" | "end" | "onClientClose">,
   deps: LifecycleExecDeps,

@@ -1,12 +1,3 @@
-/**
- * Issue 503: doctor's PTY row. How many PTY masters the terminal host
- * holds (its `ptys` request), and how many the machine has in use of its
- * limit (macOS: /dev/ttys* against kern.tty.ptmx_max, read only; Linux:
- * /proc/sys/kernel/pty/nr and max). ✗ above sessions.pty_warn_above, or
- * once the machine reaches sessions.pty_machine_warn_percent of its limit:
- * past it, no terminal opens anywhere on the machine. Nothing fails when
- * no terminal host runs or a count can't be read.
- */
 import { spawnSync } from "child_process";
 import * as fs from "fs";
 import {
@@ -32,14 +23,11 @@ export interface PtySettings {
 }
 
 export interface PtyDeps {
-  /** The terminal host's open PTY masters; null: none runs, or it can't tell. */
   open: () => Promise<number | null>;
   settings: () => PtySettings;
-  /** The machine's PTYs in use and its limit; null where unknown. */
   machine: () => { inUse: number; max: number } | null;
 }
 
-/** The machine's PTYs in use and its limit (read only; never sysctl -w). */
 export function machinePtys(
   platform: NodeJS.Platform = process.platform,
 ): { inUse: number; max: number } | null {
@@ -66,12 +54,11 @@ export function machinePtys(
       return { inUse, max };
     }
   } catch {
-    /* unknown */
+    /* empty */
   }
   return null;
 }
 
-/** The running Den's: its terminal host, its config, this machine. */
 export function defaultPtyDeps(stateDir: string): PtyDeps {
   return {
     open: async () => {
@@ -81,7 +68,7 @@ export function defaultPtyDeps(stateDir: string): PtyDeps {
       try {
         c = await connectHost(sessionPaths(stateDir).socket);
       } catch {
-        return null; // none runs
+        return null;
       }
       try {
         return (await c.ptys())?.open ?? null;
@@ -160,17 +147,7 @@ export async function ptyLines(
   };
 }
 
-/**
- * Issue 563: doctor's row for the terminal host's version and native
- * module. The host says what it runs and which module it loaded (its
- * `hello`); ✗ when that isn't what is installed (an update it outlived),
- * the module it loaded is gone from disk, or it is too old to say. No
- * host running, or one that loaded no module yet, is fine. Issue 597:
- * "current", or "restart needed: host code changed" / "terminal module
- * changed"; another Den version with the same code is current.
- */
 export interface HostModuleDeps {
-  /** What the running host says (null: none runs). */
   host: () => Promise<
     | (import("../../shared/sessions/host-refresh.js").HostRuns & {
         pid?: number;
@@ -179,14 +156,9 @@ export interface HostModuleDeps {
     | null
   >;
   installed: () => import("../../shared/sessions/host-refresh.js").Installed;
-  /**
-   * Issue 731: Den's own refresh of the host (host-refresh-state.ts): null
-   * or absent when none is known.
-   */
   refresh?: () =>
     | import("../../shared/sessions/host-refresh-state.js").HostRefreshState
     | null;
-  /** Issue 731: the person's chosen time zone (user.yml time_zone), if any. */
   zone?: () => string | undefined;
 }
 
@@ -230,8 +202,6 @@ export async function hostModuleLines(
   } catch {
     h = null;
   }
-  // Issue 731: never `sessions host --stop` (it stops every agent): Den
-  // restarts the host itself when agents are idle, or the held write does.
   let detail: string;
   let status: "ok" | "warn" | "fail" = "ok";
   let refresh: OnboardCheck["refresh"];
@@ -250,8 +220,6 @@ export async function hostModuleLines(
         r = null;
       }
       if (r?.state === "waiting") {
-        // The common case: right after an update, Den's own refresh waits
-        // for agents mid-turn. Den is on it: nothing for a person to do.
         status = "warn";
         let zone: string | undefined;
         try {
@@ -260,7 +228,6 @@ export async function hostModuleLines(
           zone = undefined;
         }
         const min = Math.max(1, Math.ceil(r.waitSeconds / 60));
-        // Issue 732: a job an agent started holds it, not a turn: said so.
         const jobs = r.jobs ?? [];
         const jobWait = jobs.length
           ? `; it waits for ${jobs.map((j) => `agent ${j.agent}: a background job it started is still running (${j.minutes} min)`).join("; ")}`
@@ -309,7 +276,6 @@ export async function hostModuleLines(
           }
         : {}),
       ...(refresh ? { refresh } : {}),
-      // What the host says it runs, for a live check (no secret in it).
       ...(h
         ? {
             host: {

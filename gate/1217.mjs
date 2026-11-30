@@ -1,13 +1,4 @@
 /* eslint-env browser */
-// Live check for issue 1217: an old-format pin (an id-only entry, `shell.pins: [repo/service, …]`,
-// as a page before 0.4.85 saved it) never vanishes. On load it goes to each project whose services
-// or repos include its repo; with none, it's kept with no project, shown under All, and doctor lists
-// it as kept. A bare id with no "/" follows the same rules. The old list is saved the way an older
-// page saved it, through /api/settings; the view is set the way the menu sets it, POST /api/scope.
-// The person's own pins, which a fixture save never removes (issue 946), are set aside and left out
-// of every comparison. Teardown puts the person's pins and view back as they were.
-// The clause "one bad entry is skipped and named in doctor" needs an entry /api/settings refuses at
-// the boundary: it exists only after a hand edit of user.yml, so this check names it and skips it.
 export const issue = 1217;
 export const clauses = [
   "an old pin whose repo is in one project goes to that project",
@@ -19,7 +10,6 @@ export const clauses = [
 export const matrix = { browsers: ["chromium", "webkit"], widths: [1280] };
 export const timeoutMs = 180000;
 
-/** An item no project of any bed has: invented, a pin kept with no project. */
 const UNOWNED = "gate1217-unowned/web";
 
 const json = (body) => ({
@@ -31,7 +21,6 @@ const savePins = (ctx, pins) =>
   ctx.api("/api/settings", json({ shell: { pins } }));
 const setView = (ctx, scope) => ctx.api("/api/scope", json({ scope }));
 
-/** The person's own pins (issue 946), set aside at the start of each run. Cells run one at a time. */
 let base = { keys: new Set(), items: new Set() };
 const key = (p) =>
   typeof p === "string" ? `${p}@?` : `${p.item}@${p.project ?? ""}`;
@@ -46,7 +35,6 @@ const storedPins = async (ctx) => {
   return p && p.filter((x) => !base.keys.has(key(x)));
 };
 
-/** The projects whose services or repos include the item's repo (issue 1217's rule). */
 function ownersOf(data, item) {
   const [repo] = String(item).split("/");
   const out = [];
@@ -59,14 +47,12 @@ function ownersOf(data, item) {
   }
   return out;
 }
-/** What an old id becomes: a pin in each owner, else one with no project. */
 const migrated = (data, item) => {
   const o = ownersOf(data, item);
   return o.length
     ? o.map((project) => ({ item, project }))
     : [{ item, project: null }];
 };
-/** Every item a bed's projects name: each service's key, and each repo. */
 function itemsOf(data) {
   const out = new Set();
   for (const ws of Object.values(data?.workspaces ?? {})) {
@@ -103,7 +89,6 @@ const railPins = async (ctx) =>
     )
   ).filter((i) => !base.items.has(i));
 
-/** View `scope`, open Services, and wait until the page has the pins and reads the same project. */
 async function open(ctx, scope) {
   await setView(ctx, scope);
   await ctx.goto(ctx.page, "/services");
@@ -115,7 +100,6 @@ async function open(ctx, scope) {
     }, 15000)) !== null
   );
 }
-/** The rail's pins once they include every item of `want`, or what they were at the time limit. */
 async function railWhen(ctx, want) {
   const ms = await ctx.until(async () => {
     const pins = await railPins(ctx);
@@ -137,8 +121,6 @@ export async function run(ctx, s) {
   };
   r.personsPins = own.map(key);
 
-  // The items: one whose repo is in one project, one in two or more, and
-  // the bare repo of a one-project item (no "/").
   const free = itemsOf(data).filter((i) => !base.items.has(i));
   const n = (i) => ownersOf(data, i).length;
   r.one =
@@ -155,16 +137,12 @@ export async function run(ctx, s) {
   r.none = ownersOf(data, UNOWNED).length ? null : UNOWNED;
   if (!r.one || !r.none) return { skipped: "needs-a-project-with-a-service" };
 
-  // An older page's save: ids only.
   const legacy = [r.one, r.two, r.none, r.bare].filter(Boolean);
   r.legacy = legacy;
   await savePins(ctx, legacy);
   r.want = legacy.flatMap((i) => migrated(data, i));
   r.stored = await storedPins(ctx);
 
-  // The rail: each clause's item in its own project's rail; under All, every
-  // item. Each clause judges its own item only, so one clause's miss never
-  // fails another.
   [r.A] = ownersOf(data, r.one);
   r.openA = await open(ctx, r.A);
   r.railA = await railWhen(ctx, [r.one]);
@@ -182,7 +160,6 @@ export async function run(ctx, s) {
   r.railAll = await railWhen(ctx, legacy);
   await ctx.shot(`old-all-${tag}`);
 
-  // Doctor: the pin kept with no project is listed by its id.
   const d = ctx.cli(["doctor"]);
   r.doctorCode = d.code;
   r.doctorKept = String(d.out + d.err)

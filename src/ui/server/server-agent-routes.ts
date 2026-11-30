@@ -1,24 +1,3 @@
-/**
- * The server agent's routes (ON-6):
- *
- *   GET  /api/server-agent          what it is, its runtime (or why none),
- *                                   whether it runs, whether this Den is
- *                                   fresh, and the manual path
- *   POST /api/server-agent/start    { runtime? }: start it, or bring it
- *                                   back (resume, relaunch); a person only
- *   POST /api/server-agent/runtime  { runtime: id | null }: the person's
- *                                   choice (user.yml agents.server_runtime)
- *   POST /api/server-agent/model    { model: id | null }: the person's
- *                                   model, one of the runtime's own
- *                                   (user.yml agents.server_model)
- *   POST /api/server-agent/trust    { answer: "yes" | "no" } (SRV-1b): the
- *                                   person's answer to the runtime's
- *                                   "trust this folder?". Den looks again
- *                                   before typing; "no" types nothing
- *
- * An agent never starts the server agent or picks its runtime: any agent
- * credential or claim is refused (403).
- */
 import type * as http from "http";
 import { HostError } from "../../shared/sessions/client.js";
 import { AgentError, type AgentsDeps } from "../cli/agent-ops.js";
@@ -52,9 +31,7 @@ import {
 export interface ServerAgentRouteDeps {
   agents?: AgentsDeps;
   server?: ServerAgentDeps;
-  /** Where den_update keeps its state (default: this Den's state dir). */
   stateDir?: () => string;
-  /** SRV-1b: the runtime's trust prompt (default: the agent's own output). */
   trust?: {
     detect: () => Promise<{ folder: string } | null>;
     answer: () => Promise<boolean>;
@@ -124,8 +101,6 @@ export async function handleServerAgentRoutes(
     detect: () => serverAgentTrustPrompt(d),
     answer: () => answerServerAgentTrust(d),
   };
-  // #176: Den's last update of itself and the new Den's doctor results,
-  // read only: what release_status shows the server agent.
   if (pathname === "/api/server-agent/update") {
     if (method !== "GET" && method !== "HEAD") {
       res.setHeader("Allow", "GET");
@@ -142,18 +117,14 @@ export async function handleServerAgentRoutes(
       return true;
     }
     try {
-      // SRV-1b: the last den_update, for the page (null: none), with the
-      // new Den's doctor results when it ran (#176).
       const update = lastUpdate((deps.stateDir ?? getStateDir)());
       const status = await serverAgentStatus(d, deps.server);
-      // SRV-1b: its runtime asks to trust the folder (the page offers Trust).
       const p = await trust.detect().catch(() => null);
-      // Gate 0.4.44: how often the page checks while a prompt shows.
       let promptCheckMs = PROMPT_CHECK_SECONDS_DEFAULT * 1000;
       try {
         promptCheckMs = readServerAgentConfig().promptCheckMs;
       } catch {
-        // A bad server_agent: block is doctor's; the page keeps checking.
+        /* empty */
       }
       sendJson(res, {
         ...status,
@@ -192,7 +163,6 @@ export async function handleServerAgentRoutes(
       principalOf(req),
     );
   try {
-    // The person's: an agent's credential, or a claim to be one, never.
     if (agentPrincipalOf(req) || actor)
       throw new AgentError(
         "only a person can start the server agent or pick its runtime or model",
@@ -241,7 +211,6 @@ export async function handleServerAgentRoutes(
       return true;
     }
     if (verb === "fresh") {
-      // 0.4.46: stop, remove and start a new one (a new conversation).
       const s = await freshServerAgent(d, deps.server);
       audit(`start fresh: ${s.how} on ${s.runtime}`);
       sendJson(res, { ok: true, ...s });

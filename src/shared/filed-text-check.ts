@@ -1,17 +1,3 @@
-/**
- * Issue 1127: text Den's tooling files on GitHub for an agent (an issue's
- * title and body, a comment, a report) passes the same org-name check as
- * commits and files (shared/org-names.js) before it is sent. A hit refuses
- * the write. The refusal quotes the writer's own phrase, with its field and
- * line, and offers neutral words, so one retry fixes it. It never shows the
- * list. What is kept (the audit) names only the field, the line and the
- * pattern's number, as the org-name gate does.
- *
- * The list comes from where it is configured today (DEN_ORG_NAMES, the file
- * DEN_ORG_NAMES_FILE names, or the per-user file); with none, nothing is
- * refused. Private and internal repos are not checked: the check guards
- * what the public can read. A repo whose visibility isn't known is checked.
- */
 import { orgHitsByLine } from "./org-names.js";
 
 export type FiledField =
@@ -27,10 +13,6 @@ export interface FiledText {
   text: string;
 }
 
-/**
- * One hit: the field, its 1-based line, the pattern's 1-based number, and
- * the writer's own phrase that matched (their text, never the pattern).
- */
 export interface FiledHit {
   field: FiledField;
   line: number;
@@ -40,12 +22,6 @@ export interface FiledHit {
 
 const NEUTRAL = `"the person", "the project", "the company" or "an internal host"`;
 
-/**
- * The part of `line` that `pattern` matched: as written, else through the
- * wider match (spaces, hyphens and underscores between letters dropped),
- * mapped back to the line. A match inside `allowed` (the target repo's own
- * owner/name, run together) is skipped. Else the line itself, cut short.
- */
 function phraseIn(line: string, pattern: RegExp, allowed: string[]): string {
   const direct = new RegExp(pattern.source, "i").exec(line);
   if (direct) return direct[0].slice(0, 120);
@@ -81,17 +57,12 @@ function phraseIn(line: string, pattern: RegExp, allowed: string[]): string {
   return line.trim().slice(0, 120);
 }
 
-/**
- * Every hit in `texts`, line by line (shared/org-names.js orgHitsByLine).
- * `repo` (owner/name) is the target: its own owner/name is allowed.
- */
 export function filedTextHits(
   texts: readonly FiledText[],
   patterns: RegExp[],
   repo?: string,
 ): FiledHit[] {
   const allowed = repo ? [repo.replace(/[\s_-]+/g, "").toLowerCase()] : [];
-  // Text by text, so two texts of one field (two labels) keep their lines.
   return texts.flatMap((t) =>
     (orgHitsByLine([t], patterns, repo) as Omit<FiledHit, "phrase">[]).map(
       (h) => {
@@ -102,7 +73,6 @@ export function filedTextHits(
   );
 }
 
-/** The refusal: the writer's own phrases and neutral words, never the list. */
 export function filedTextRefusal(hits: readonly FiledHit[]): string {
   const where = hits
     .map((h) => `${h.field} line ${h.line}: "${h.phrase}"`)
@@ -110,7 +80,6 @@ export function filedTextRefusal(hits: readonly FiledHit[]): string {
   return `${where}. The repo is public (or its visibility isn't known), and this text names something that stays out of public text; nothing was sent. Write it with neutral words instead, such as ${NEUTRAL}, then send it again.`;
 }
 
-/** What is kept of a refusal (the audit): field, line and pattern number only. */
 export function filedTextWhere(
   hits: readonly FiledHit[],
   listed = Infinity,
@@ -123,17 +92,12 @@ export function filedTextWhere(
     .join("; ");
 }
 
-/** Whether a repo of this visibility is checked (null: not known). */
 export function needsFiledCheck(
   visibility: "public" | "private" | "internal" | null,
 ): boolean {
   return visibility !== "private" && visibility !== "internal";
 }
 
-/**
- * The check as a write runs it: the listed names (none: no refusal), the
- * repo's visibility, then the hits. The refusal, or null to go on.
- */
 export function filedTextCheck(
   texts: readonly FiledText[],
   repo: string,

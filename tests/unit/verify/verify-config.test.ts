@@ -1,10 +1,3 @@
-/**
- * Issue 208: the `verify:` block in a repo's manifest (VERIFY-SPEC
- * section 3). Modules are `<layer>/<name>`, each with a kind, the
- * environments it may run on, a `cost` and `watch` paths. A bad block
- * fails validation with an error that names the module and says what to
- * write instead. Invented names only.
- */
 import { describe, expect, it } from "@jest/globals";
 import { validateManifest } from "../../../src/shared/manifest/validate-manifest.js";
 import { readVerifyModules } from "../../../src/shared/verify/config.js";
@@ -15,7 +8,6 @@ function check(verify: unknown) {
   return validateManifest({ name: "shop", verify }, { environments: ENVS });
 }
 
-/** The error messages, as "path: message". */
 function errors(verify: unknown): string[] {
   return check(verify).errors.map((e) => `${e.path}: ${e.message}`);
 }
@@ -195,7 +187,6 @@ describe("readVerifyModules", () => {
       cost: "heavy",
       watch: ["api/src/**", "openapi.yml"],
     });
-    // The defaults: local only; a code scan on every environment.
     expect(byName["web/smoke"]).toMatchObject({
       adapter: "smoke",
       environments: ["local"],
@@ -285,7 +276,6 @@ describe("issue 214: schedule", () => {
       name: "Nightly speed",
       env: "staging",
     });
-    // A scan of the code runs on local: no Allow.
     expect(by["code/deps"].schedule).toEqual({
       cron: "0 3 * * 1",
       env: "local",

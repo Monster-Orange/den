@@ -1,10 +1,5 @@
 import { st, t } from "/agents-core.js";
 
-/**
- * D28: a relaunch Den did by itself since the last look: a toast saying
- * so, and that the old conversation is kept. The first look only notes
- * what is there.
- */
 function toastAutoRelaunches(rows) {
   const seen = (st.rotSeen ??= new Map());
   const first = !st.rotLooked;

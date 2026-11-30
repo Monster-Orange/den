@@ -1,20 +1,3 @@
-/**
- * den#48: auto, Claude Code's own permission mode, as a Den mode. A Den
- * agent can then run in the same mode as peers that do: Claude Code holds
- * a message from a session in another mode.
- *
- *   - a persona's `permission_mode: auto`, or the workspace's
- *     `agents.permission`, starts it with `--permission-mode auto`;
- *   - the workspace's mode is over the persona's, for a start that names
- *     none; a start's own choice is over both;
- *   - where this Claude Code's --help doesn't list auto, the start and a
- *     resume are refused, naming the modes it takes;
- *   - `agents permission` shows and sets the workspace's mode (a person's
- *     only), and `agents doctor` says what each mode means and whether this
- *     Claude Code takes auto.
- *
- * The rig's `claude` (helpers/rig.ts) answers --version and --help only.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -59,7 +42,6 @@ function persona(r: Rig, name: string, extra: string): void {
   r.config.personaPacks = ["personas"];
 }
 
-/** This Claude Code's --help lists `modes` (null: no such line). */
 function claudeTakes(r: Rig, modes: string[] | null): void {
   fs.writeFileSync(r.claude, CLAUDE_SHIM(r.ran, "9.9.9", modes), {
     mode: 0o755,
@@ -83,7 +65,6 @@ describe("parseModes", () => {
         ].join("\n"),
       ),
     ).toEqual(["acceptEdits", "auto", "bypassPermissions", "plan"]);
-    // Choices further down are another option's.
     expect(
       parseModes(
         '  --permission-mode <mode>  the mode\n  --x <f>  (choices: "a", "b")',
@@ -99,7 +80,6 @@ describe("issue 1592: the modes a Claude Code takes, kept per file", () => {
     try {
       const bin = path.join(dir, "claude");
       const ran = path.join(dir, "ran");
-      // An install stamps its files with one fixed time (npm does).
       const stamp = new Date(Date.now() - 60 * 60_000);
       const put = (modes: string[]) => {
         fs.writeFileSync(bin, CLAUDE_SHIM(ran, "9.9.9", modes), {
@@ -109,7 +89,6 @@ describe("issue 1592: the modes a Claude Code takes, kept per file", () => {
       };
       put(["acceptEdits", "plan"]);
       expect(permissionModesOf(bin)).toEqual(["acceptEdits", "plan"]);
-      // An update in place, its file the same size and stamp.
       put(["acceptEdits", "auto"]);
       expect(permissionModesOf(bin)).toEqual(["acceptEdits", "auto"]);
     } finally {
@@ -138,7 +117,6 @@ describe("den#48: auto mode", () => {
     expect(modeOf(r.made[0].args)).toBe("auto");
     const rec = record(r, "careful");
     expect(rec.permission).toBe("auto");
-    // The project's, not chosen for the agent: it follows the project later.
     expect(rec.overrides ?? []).not.toContain("permission");
     expect(
       await agents(r, "start", "-w", "south", "--persona", "careful"),
@@ -168,7 +146,6 @@ describe("den#48: auto mode", () => {
     expect(err).toContain(OLD_MODES.join(", "));
     expect(err).toContain("Update Claude Code");
     expect(r.made).toHaveLength(0);
-    // Another mode still starts on it.
     expect(
       await agents(r, "start", "-w", "north", "--persona", "planner"),
     ).toBe(0);
@@ -176,7 +153,6 @@ describe("den#48: auto mode", () => {
 
   it("…and its resume too, after Claude Code went back to a version without auto", async () => {
     const r = await rig();
-    // Its conversation is on disk, so this is a resume, not a fresh start.
     const cc = path.join(r.dir, "cc");
     r.deps.env = { ...r.deps.env, CLAUDE_CONFIG_DIR: cc };
     persona(r, "peer", "permission_mode: auto\n");
@@ -193,7 +169,6 @@ describe("den#48: auto mode", () => {
     expect(await agents(r, "resume", "peer")).not.toBe(0);
     expect(r.err.join("\n")).toContain("has no auto permission mode");
     expect(r.made).toHaveLength(1);
-    // With auto back, it resumes the same conversation.
     claudeTakes(r, ["auto", "plan"]);
     expect(await agents(r, "resume", "peer")).toBe(0);
     expect(r.made[1].args).toContain("--resume");
@@ -228,7 +203,6 @@ describe("den#48: agents permission", () => {
     expect(r.wsPermission.north).toBeUndefined();
   });
 
-  // Vision 11-13: there was no way to set one agent's mode.
   it("one agent's: shows where it comes from; a person sets it, and it stays; --clear follows the project again", async () => {
     const r = await rig();
     persona(r, "careful", "permission_mode: ask\n");
@@ -242,7 +216,6 @@ describe("den#48: agents permission", () => {
     r.wsPermission.north = "auto";
     expect(await agents(r, "permission", "careful")).toBe(0);
     expect(r.out.at(-1)).toContain("careful: follows its project's mode, auto");
-    // An agent's own token can't widen its mode.
     const env = r.deps.env;
     r.deps.env = { ...env, [ACTOR_TOKEN_ENV]: "x" };
     expect(await agents(r, "permission", "careful", "all")).not.toBe(0);
@@ -253,13 +226,11 @@ describe("den#48: agents permission", () => {
     expect(record(r, "careful").overrides).toContain("permission");
     expect(await agents(r, "permission", "careful")).toBe(0);
     expect(r.out.at(-1)).toContain("careful: edits, chosen for it");
-    // It stays over the project's at the next start.
     expect(await agents(r, "stop", "careful")).toBe(0);
     r.made[0].exit(0);
     await settle();
     expect(await agents(r, "resume", "careful")).toBe(0);
     expect(modeOf(r.made.at(-1)!.args)).toBe("acceptEdits");
-    // Cleared: the project's again.
     expect(await agents(r, "permission", "careful", "--clear")).toBe(0);
     expect(record(r, "careful").overrides ?? []).not.toContain("permission");
     expect(await agents(r, "stop", "careful")).toBe(0);
@@ -270,9 +241,6 @@ describe("den#48: agents permission", () => {
     expect(await agents(r, "permission", "nobody", "auto")).not.toBe(0);
   });
 
-  // 0.4.44 on a consumer install: `agents permission web -w acme`, from an
-  // agent's own session, was refused as "only a person can change
-  // rotation": the id read as the project's mode, the wrong word named.
   it("<id> with -w: an agent may ask which mode it runs in; a change says permission mode, never rotation", async () => {
     const r = await rig();
     persona(r, "careful", "permission_mode: ask\n");
@@ -301,7 +269,6 @@ describe("den#48: agents permission", () => {
     expect(errs).not.toContain("rotation");
     expect(record(r, "careful").overrides ?? []).not.toContain("permission");
     expect(r.wsPermission.north).toBe("auto");
-    // -w that isn't the agent's project: said, not guessed.
     r.deps.env = env;
     expect(await agents(r, "permission", "careful", "-w", "south")).not.toBe(0);
     expect(r.err.join("\n")).toContain(

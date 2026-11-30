@@ -1,18 +1,3 @@
-/**
- * Issue 646: the owner's walk in the page. Settings › Hub, connected to a
- * company: Connect's review shows a row per project (one by repo, one by
- * name, one to create), Change opens the picker in the row as a list with
- * a search (point 7), and Connect and link all sends every row at once,
- * then the summary says what happened, with Hub's plan page for the new
- * project. Switch company is there. Fits a phone.
- *
- * Subject: src/ui/server/hub-connect-review.ts (the review's rows and
- * apply) and the review drawn by settings-registry.js.
- *
- * The demo distribution (helpers/agents-page-server.ts); /api/hub and
- * /api/hub/connect-review answered by the test. Needs Playwright's
- * chromium; DEN_SKIP_BROWSER_TESTS=1 skips it. Invented names only.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import type { Browser, Page } from "playwright";
 import { signInPage } from "./helpers/signed-in.js";
@@ -48,7 +33,6 @@ afterAll(async () => {
 });
 
 const skip = () => !browser;
-/** A key's words from the page's own catalog, filled the way it fills them. */
 const tr = (p: Page, key: string, vars: Record<string, string> = {}) =>
   p.evaluate(
     ([k, v]) =>
@@ -117,7 +101,7 @@ async function page(
       for (const k of ["den-changelog-seen", "acme-changelog-seen"])
         localStorage.setItem(k, v);
     } catch {
-      /* none */
+      /* empty */
     }
   }, latest);
   const p = await ctx.newPage();
@@ -140,7 +124,6 @@ async function page(
       });
     }
     const b = review();
-    // After the press: every row linked or asked.
     if (after)
       b.rows = b.rows.map((x) =>
         x.project === "east"
@@ -156,9 +139,6 @@ async function page(
       body: JSON.stringify(b),
     });
   });
-  // Each test's own session (signInPage), never a login link: after the
-  // first run, a link opened away from the Den computer asks for pairing
-  // (issue 819), so a second test's link would land signed out.
   await signInPage(p, s!.stateDir, s!.base, "/settings");
   await p.waitForSelector(`${ROW} [data-hub-review]`);
   return p;
@@ -190,7 +170,6 @@ describe("issue 646: Connect's review in Settings › Hub", () => {
     expect(text).toContain(await tr(p, "hubrv.why.name"));
     expect(text).toContain(await tr(p, "hubrv.create", { name: "east" }));
     expect(await p.$(`${ROW} [data-hub-switch]`)).not.toBeNull();
-    // Change: the picker opens in the row, a list with a search.
     await p.click(`${ROW} [data-hub-rv-change="south"]`);
     await p.waitForSelector(`${ROW} [data-hub-pick="south"]`);
     expect(await p.locator(`${ROW} [data-hub-pick-id]`).count()).toBe(3);

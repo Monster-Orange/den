@@ -1,12 +1,3 @@
-/**
- * Issue 609 (the 0.4.77-dev.3 bed): a permission wait's own tool run
- * clears it, however soon it comes and whatever the order the two calls
- * are applied in. The bed saw a PostToolUse 0.5 s after its
- * PermissionRequest dropped as "a tool run beside it" (RESUME_AFTER_MS),
- * so each mark stayed until the check gave up on it. A tool run that
- * isn't the one asked about still doesn't clear it that soon.
- * No sleeps: a held output mark stands in for a slow set.
- */
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -31,7 +22,6 @@ function mk(
   return { store, a };
 }
 
-/** The server's view of a hook's event (attention-hook.ts → the route). */
 function hookEv(input: Record<string, unknown>) {
   const ev = attentionOf(input);
   if (!ev) throw new Error("no event");
@@ -70,7 +60,6 @@ describe("issue 609: a wait's own tool run clears it", () => {
     expect(r.what).toBe("Bash");
     expect(p.input).toMatch(/^[0-9a-f]{16}$/);
     expect(r.input).toBe(p.input);
-    // The input travels as a hash, never as the command.
     expect(JSON.stringify(p)).not.toContain("ls");
     expect(
       (ran("Bash", { command: "pwd" }) as { input?: string }).input,
@@ -85,7 +74,6 @@ describe("issue 609: a wait's own tool run clears it", () => {
     await a.event("ag", "web", ran("Gate609Tool0"));
     expect(a.waitingNow().size).toBe(0);
     expect(store.list()).toEqual([]);
-    // The next tool's dialog shows as its own wait.
     clock += 500;
     await a.event("ag", "web", ask("Gate609Tool1"));
     expect(a.waitingDetail("ag")?.what).toBe("Gate609Tool1");
@@ -138,7 +126,6 @@ describe("issue 609: a wait's own tool run clears it", () => {
     await a.event("ag", "web", ask("Gate609Tool0"));
     expect(a.waitingNow().size).toBe(0);
     expect(store.list()).toEqual([]);
-    // A later dialog for the same tool and input is a new one.
     clock += RESUME_AFTER_MS + 1;
     await a.event("ag", "web", ask("Gate609Tool0"));
     expect(a.waitingNow().size).toBe(1);

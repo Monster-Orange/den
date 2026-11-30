@@ -1,17 +1,3 @@
-/**
- * Issue 648: one approval for the connection, every link and every create.
- * Connect sends Hub's Connect page the projects (`review=1&projects=…`);
- * Hub's page shows each one's link or create, and applies them with the
- * connection. Den takes the mapping back with the token and stores every
- * link: no second approval, no plan page. An older Hub (no `review` in its
- * answer) falls back to issue 646's flow, and Connect says so. Live-check
- * clauses 1 and 2. Fakes for Hub; invented names only.
- *
- * Connect's summary is data (lastResult().words); Settings words it in
- * en/es/ja (settings-hub-words.test.ts). Security review: links are
- * written only after the rebind to this Hub resolved, and never over a
- * link to another Hub project.
- */
 import { describe, expect, it } from "@jest/globals";
 import { createHash } from "crypto";
 import {
@@ -156,7 +142,6 @@ describe("issue 648: one approval links every project (clause 1)", () => {
     const f = hc(ALL);
     const r = await f.finish(f.start());
     expect([...f.links.keys()]).toEqual(["north", "south", "east"]);
-    // Stamped with the Hub connected now, not whatever was bound before.
     expect(f.links.get("east")).toEqual({
       id: "p_east",
       slug: "east",

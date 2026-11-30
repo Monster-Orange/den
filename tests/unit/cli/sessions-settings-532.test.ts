@@ -1,10 +1,3 @@
-/**
- * Issue 532: the terminal limits (sessions.max_concurrent,
- * close_grace_seconds, pty_close_seconds, pty_warn_above,
- * pty_machine_warn_percent) are Settings rows and `config` keys, saved to
- * user.yml, checked with den-config's own ranges and words; user.yml's
- * value wins over the distribution's den.yml.
- */
 import { afterAll, beforeAll, describe, expect, it, jest } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -47,18 +40,15 @@ afterAll(() => {
   fs.rmSync(root, { recursive: true, force: true });
 });
 
-/** den-config's own words for a value of one key, or null when it takes it. */
 function denConfigSays(key: string, value: unknown): string | null {
   try {
     cfg.readSessionsConfig({ sessions: { [key]: value } } as never);
     return null;
   } catch (e) {
-    // The file's name aside: "sessions.<key>: must be …".
     return (e as Error).message.replace(/^[^:]*den\.yml: /, "");
   }
 }
 
-/** An error is den-config's words for it, then the value given. */
 const saysAsDenConfig = (said: string) =>
   new RegExp(
     `^${said.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}( \\(got [^)]*\\))?$`,
@@ -72,7 +62,6 @@ const KEYS = [
   "pty_machine_warn_percent",
 ] as const;
 
-/** For each key: a value in range, and values out of it. */
 const CASES: Record<(typeof KEYS)[number], [unknown, unknown[]]> = {
   max_concurrent: [12, [0, 2.5, "many"]],
   close_grace_seconds: [10, [-1, 301, "soon"]],
@@ -133,7 +122,6 @@ describe("issue 532: the terminal limits in Settings and config", () => {
       log.mockClear();
       await cli.cmdConfig(["sessions.pty_close_seconds"]);
       expect(log.mock.calls.map((c) => String(c[0]))).toEqual(["5"]);
-      // A key not set in user.yml reads as its effective value.
       log.mockClear();
       await cli.cmdConfig(["sessions.close_grace_seconds"]);
       expect(log.mock.calls.map((c) => String(c[0]))).toEqual(["7"]);

@@ -1,9 +1,3 @@
-/**
- * The real web server in a throwaway distribution, with a `git` shim first
- * on its PATH that makes chosen git commands slow. A route that runs those
- * commands synchronously holds the event loop for as long as they take, so
- * /api/server-info, probed meanwhile, answers late.
- */
 import { spawnSync } from "child_process";
 import * as fs from "fs";
 import * as http from "http";
@@ -19,7 +13,6 @@ export function write(file: string, content: string, mode?: number): void {
   fs.writeFileSync(file, content, mode ? { mode } : undefined);
 }
 
-/** A git checkout at `dir` whose origin is `origin` (real git, no shim). */
 export function gitRepo(dir: string, origin: string): void {
   fs.mkdirSync(dir, { recursive: true });
   for (const args of [
@@ -33,29 +26,20 @@ export function gitRepo(dir: string, origin: string): void {
 
 export interface SlowGitServer {
   port: number;
-  /** SEC-1a: the CLI's credential for this server (its person token). */
   auth(): Record<string, string>;
-  /** GET `p`; how long the full response took. */
   timed(
     p: string,
     headers?: Record<string, string>,
   ): Promise<{ ms: number; status: number; body: string }>;
-  /** Lines the shim logged: one per slow command it served. */
   slowCalls(): number;
   stop(): Promise<void>;
 }
 
-/**
- * Start the server for distribution `root`. `slow` are substrings of git's
- * argument list (e.g. "config --get remote.origin.url") that sleep
- * `delayS` before running the real git.
- */
 export async function startSlowGitServer(opts: {
   tmp: string;
   root: string;
   slow: string[];
   delayS: number;
-  /** Modules to --import before the server (e.g. ./sync-spy.mjs). */
   preload?: string[];
 }): Promise<SlowGitServer> {
   const realGit = fs.existsSync("/usr/bin/git") ? "/usr/bin/git" : "git";
@@ -151,10 +135,6 @@ export async function startSlowGitServer(opts: {
   };
 }
 
-/**
- * Run `work` while probing /api/server-info every `everyMs`; the slowest
- * probe's time, and how many probes ran.
- */
 export async function slowestProbeDuring(
   srv: SlowGitServer,
   work: Promise<unknown>,

@@ -1,20 +1,3 @@
-/**
- * The kit's version rule (scripts/kit-version.mjs), on every pull request
- * and at release.
- *
- * A kit fix landed after its version was on npm, with that version
- * unchanged: the release saw "on npm already", skipped publishing, and the
- * fix never reached the kit's npm users. Now a change to packages/den-ui
- * since the commit npm's copy was built from (npm's gitHead, or else the
- * commit that set the version), while that version is on npm, fails: in
- * CI's checks on every pull request, in the release dry run, and in the
- * release's den-ui job. It says to bump the kit's package.json and its
- * package-lock.json entry together. A prerelease, or a version npm doesn't
- * have, passes.
- *
- * checkKit takes its npm and git calls as arguments: each case hands it
- * stubs (a "world"), in a child Node, as the script is plain ESM.
- */
 import { describe, expect, it } from "@jest/globals";
 import { execFileSync } from "child_process";
 import * as fs from "fs";
@@ -27,11 +10,11 @@ const NPM_HEAD = "a".repeat(40);
 const SET_VERSION = "b".repeat(40);
 
 interface World {
-  kit: string; // packages/den-ui/package.json's version
-  lock?: string; // package-lock.json's "packages/den-ui" version (default: kit)
-  npm: "missing" | "down" | Record<string, string | null>; // version → gitHead
-  commits?: string[]; // the commits git knows
-  changed?: Record<string, string>; // base sha → files changed since, in packages/den-ui
+  kit: string;
+  lock?: string;
+  npm: "missing" | "down" | Record<string, string | null>;
+  commits?: string[];
+  changed?: Record<string, string>;
   shallow?: boolean;
 }
 
@@ -45,7 +28,6 @@ interface Result {
   gitCalls: string[][];
 }
 
-/** checkKit(stubs) in a child Node: what it returned, or the error it threw. */
 function check(world: World): Result {
   const js = `
     const { checkKit, githubOutput, KitError } = await import("./scripts/kit-version.mjs");
@@ -120,7 +102,7 @@ describe("checkKit: the kit's version rule", () => {
       const r = check({
         kit: "0.9.0",
         npm,
-        commits: [SET_VERSION], // npm's gitHead, if any, isn't in this history
+        commits: [SET_VERSION],
         changed: { [SET_VERSION]: KIT_FILE },
       });
       expect(r.ok).toBe(false);
@@ -216,20 +198,15 @@ describe("the workflows run the rule", () => {
     const checkout = job.steps.find((s) =>
       s.uses?.startsWith("actions/checkout"),
     );
-    // the base commit is in the history only with all of it
     expect(checkout?.with?.["fetch-depth"]).toBe(0);
     const decide = job.steps.find((s) => s.id === "ui");
-    // Main's own copy decides (issue 922): a job that can publish never
-    // runs the promoted tree's scripts.
     expect(decide?.run?.trim()).toBe(
       'node .release-main/scripts/kit-version.mjs >> "$GITHUB_OUTPUT"',
     );
-    // no step of its own decides to skip: "on npm already" only comes from the script
     for (const s of job.steps) {
       expect(s.run ?? "").not.toMatch(/npm view/);
       expect(s.run ?? "").not.toMatch(/Skipped/);
     }
-    // every other run step waits for the script's go
     for (const s of job.steps.filter((s) => s.run && s.id !== "ui"))
       expect(s.if).toBe("steps.ui.outputs.go == 'yes'");
   });

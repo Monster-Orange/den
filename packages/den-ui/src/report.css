@@ -1,8 +1,3 @@
-/*
- * den-ui Report form (report.js): one dialog, three steps (Write,
- * Include, Review and send). Tokens only.
- *   <link rel="stylesheet" href="/kit/report.css">
- */
 .fb-dlg {
   font-family: var(--sans);
   width: min(640px, calc(100vw - 32px));
@@ -205,8 +200,6 @@
   height: 16px;
   flex: none;
 }
-/* Issue 1499: the first step's screenshot part, swapped in place when
-   the capture ends. It adds no box. */
 [data-shot-area] {
   display: contents;
 }
@@ -228,21 +221,15 @@
 .fb-shot img {
   cursor: default;
 }
-/* Issue 1499: the shot's box while it's being taken, the size of the
-   shot to come, so nothing moves when it lands (Hub Design). */
 .fb-shot[data-wait] {
   border: 1px dashed var(--border-strong, var(--border));
   border-radius: var(--radius, 6px);
   line-height: normal;
 }
-/* Review: a shot not included yet (being taken, or not checked) is a
-   faded thumbnail, its note and Include it above it (Hub Design). */
 .fb-shot[data-late] {
   box-sizing: border-box;
   width: 240px;
   max-width: 100%;
-  /* Faded through its colours, not opacity: its words keep full contrast
-     (Hub Design). */
   background: color-mix(in srgb, var(--sunken, var(--bg)) 50%, transparent);
   border-color: color-mix(
     in srgb,
@@ -319,7 +306,7 @@
   gap: 10px;
   align-items: center;
   padding: 8px 2px;
-  border-bottom: 1px solid var(--border); /* issue 1137: a row divider stays solid */
+  border-bottom: 1px solid var(--border);
   font-size: 13px;
 }
 .fb-row:last-child {

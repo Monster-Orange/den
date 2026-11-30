@@ -1,25 +1,12 @@
-/**
- * GitHub's REST answers with their headers, for the shared watcher: the
- * rate-limit headers (X-RateLimit-Remaining, X-RateLimit-Reset) and
- * Retry-After are what it paces itself by. Den's GitHub calls go through
- * `gh` as the person running the server (report-routes.ts runGh); `gh api
- * -i` prints the status line and the headers before the body, so no token
- * is ever read here. On a 4xx or 5xx gh exits 1 and still prints them.
- */
 export interface GhResponse {
-  /** The HTTP status; 0 when GitHub never answered (no gh, not signed in). */
   status: number;
-  /** Header names in lower case. */
   headers: Record<string, string>;
   body: unknown;
-  /** Why there is no answer (status 0), from gh's stderr. */
   error?: string;
 }
 
-/** One GET of a REST path (`repos/o/r/...`, no leading slash). */
 export type GhGet = (path: string) => Promise<GhResponse>;
 
-/** `gh api -i <path>`'s output as a response. */
 export function parseGhInclude(
   stdout: string,
   code: number,
@@ -58,7 +45,6 @@ export function parseGhInclude(
   return { status: Number(m[1]), headers, body };
 }
 
-/** A GhGet over gh (the server passes report-routes' runGh). */
 export function ghGet(
   run: (
     args: string[],

@@ -1,14 +1,3 @@
-/**
- * Workspace seeding from the distribution's blueprint happens only on a
- * genuine fresh setup (nothing but an empty, never-seeded `default`), and
- * never silently: without a TTY a command prints a hint and changes nothing;
- * `<cli> workspace seed` seeds. Top-up never runs next to other workspaces,
- * and a repo removed from `default` is never re-added. `defaults.workspaces`
- * seeds several named workspaces; both blueprint shapes at once is an error.
- *
- * Real bin/den (spawned without a TTY) in a throwaway distribution, and the
- * real web server for the DELETE route.
- */
 import { afterAll, beforeEach, describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
 import * as fs from "fs";
@@ -28,14 +17,12 @@ function write(file: string, content: string, mode?: number): void {
   fs.writeFileSync(file, content, mode ? { mode } : undefined);
 }
 
-/** A docker that reports nothing running. */
 function dockerShim(): string {
   const dir = path.join(tmp, "shim");
   write(path.join(dir, "docker"), "#!/bin/sh\nexit 0\n", 0o755);
   return dir;
 }
 
-/** Issue 989: these run as a person; an agent's session is `asAgent`. */
 const person = (): NodeJS.ProcessEnv => {
   const e = { ...process.env };
   delete e.DEN_ACTOR_TOKEN_FILE;
@@ -51,7 +38,7 @@ function den(
   const r = spawnSync(path.join(ENGINE, "bin", "den"), args, {
     cwd: root,
     encoding: "utf-8",
-    stdio: ["ignore", "pipe", "pipe"], // no TTY
+    stdio: ["ignore", "pipe", "pipe"],
     env: {
       ...person(),
       ...(asAgent
@@ -71,7 +58,6 @@ function den(
 
 const wsPath = () => path.join(root, "config", "local", "workspaces.yml");
 
-/** The org config: `defaults` given as YAML lines (already indented). */
 function config(defaults: string[]): void {
   write(
     path.join(root, "config", "den.yml"),
@@ -133,8 +119,6 @@ describe("auto-seeding only on a genuine fresh setup", () => {
 
   it("with other workspaces: no seed and no top-up", () => {
     config(SINGLE);
-    // The repos moved out of default into per-project workspaces, default
-    // deactivated — and one blueprint repo (gamma) is new since seeding.
     workspaces({
       active: ["proj-a", "proj-b"],
       focus: "proj-a",
@@ -148,7 +132,6 @@ describe("auto-seeding only on a genuine fresh setup", () => {
     den(["status"]);
     expect(fs.readFileSync(wsPath(), "utf-8")).toBe(before);
 
-    // Same with default still holding a repo: top-up must not add gamma.
     workspaces({
       active: ["default", "proj-a"],
       focus: "default",
@@ -169,7 +152,6 @@ describe("auto-seeding only on a genuine fresh setup", () => {
       /default project is empty: run `den workspace seed` to fill it from the blueprint/,
     );
     expect(out).not.toMatch(/Default project ready/);
-    // Nothing seeded: no workspaces.yml with services was written.
     const ws = fs.existsSync(wsPath()) ? readWs() : null;
     expect(Object.keys(ws?.workspaces.default?.services ?? {})).toEqual([]);
     expect(ws?.workspaces.default?.seeded_repos).toBeUndefined();
@@ -179,8 +161,6 @@ describe("auto-seeding only on a genuine fresh setup", () => {
 describe("a repo removed from default is never re-added", () => {
   it("DELETE from a default that predates seeded_repos sticks", async () => {
     config(SINGLE);
-    // From before seeded_repos: top-up's one-time migration would treat the
-    // whole blueprint as new and bring beta back.
     workspaces({
       active: ["default"],
       focus: "default",
@@ -224,7 +204,6 @@ describe("a repo removed from default is never re-added", () => {
     den(["status"]);
     den(["status"]);
     const def = readWs().workspaces.default;
-    // gamma is genuinely new to this workspace; beta was removed on purpose.
     expect(Object.keys(def.services).sort()).toEqual(["alpha", "gamma"]);
   }, 90_000);
 });
@@ -297,7 +276,6 @@ describe("explicit seeding", () => {
     });
     expect(ws.workspaces.web.seeded_repos).toEqual(["alpha", "beta"]);
 
-    // Seeded: later commands neither hint nor touch anything.
     const before = fs.readFileSync(wsPath(), "utf-8");
     expect(den(["status"]).out).not.toMatch(/project seed/);
     expect(fs.readFileSync(wsPath(), "utf-8")).toBe(before);
@@ -376,7 +354,6 @@ describe("a repeat seed", () => {
       const { out, status } = den(argv);
       expect(status).toBe(1);
       expect(out).toMatch(/Not resetting the default project/);
-      // It names the command that was run.
       expect(out).toMatch(new RegExp(`den ${argv.join(" ")} --reset`));
       expect(fs.readFileSync(wsPath(), "utf-8")).toBe(before);
     }
@@ -436,7 +413,6 @@ describe("a repeat seed", () => {
     const ws = readWs();
     ws.workspaces.default.services.beta = { mode: "dev-managed" };
     workspaces(ws);
-    // A catalog entry with no clone URL needs the org; drop the org.
     write(path.join(root, "config", "local", "service-catalog.yml"), "{}\n");
     write(
       path.join(root, "config", "den.yml"),

@@ -1,19 +1,3 @@
-/**
- * Which workspace a lifecycle command (`setup`, `up`, `down`, `restart`)
- * names its services in, when no `-w` says.
- *
- * The focused workspace is the default target (WS-6.1). A name it doesn't
- * hold resolves across the other active workspaces, as the web API does
- * with `&workspace=` (resolveService(address, workspace)):
- *
- *  - in the focus: the focus (nothing changes);
- *  - in exactly one other active workspace: that one;
- *  - in several: an error that lists them (`-w <workspace>` picks one);
- *  - nowhere: an error (exit 1, never a silent exit 0).
- *
- * Every name must land in one workspace; names in different workspaces are
- * an error (run them one workspace at a time, with `-w`).
- */
 import {
   resolveService,
   serviceAliasCandidates,
@@ -27,7 +11,6 @@ export type TargetWorkspace =
   | { ok: true; workspace: string | null }
   | { ok: false; error: string };
 
-/** Whether `name` names a service (a repo, an address or an alias) in `ws`. */
 export function nameResolvesIn(name: string, ws: string): boolean {
   return (
     resolveService(name, ws) !== null ||
@@ -35,11 +18,6 @@ export function nameResolvesIn(name: string, ws: string): boolean {
   );
 }
 
-/**
- * The workspace `names` resolve in, given the focus and the active set:
- * `workspace: null` when it is the focus (or there are no names). Pure
- * apart from `resolves`.
- */
 export function targetWorkspaceFor(
   names: readonly string[],
   o: {
@@ -89,7 +67,6 @@ export function targetWorkspaceFor(
   return { ok: true, workspace: ws === o.focus ? null : ws };
 }
 
-/** targetWorkspaceFor over this distribution's workspaces. */
 export function resolveTargetWorkspace(
   names: readonly string[],
   cli: string,

@@ -1,34 +1,6 @@
-/**
- * The Edge page (0.3.0-dev.30, PL-SPEC §10): a built-in shell page in the
- * Ship group, in the rail only when /api/edge reports the edge configured
- * (shell.js asks /api/edge?probe=1). Read-only: what `<cli> edge status`
- * and `<cli> edge routes` show, from /api/edge:
- *
- *   the container and its ports · the TLS strategy (edge.tls: none,
- *   mkcert or files; with its CA, and whether it was set, mapped from the
- *   legacy keys, or implicit) · CA trust · the cert and its names · the
- *   domains · Den's own routes · the routers in the included dynamic files
- *   (`edge include`), each with its source file: Traefik serves them, Den
- *   doesn't generate them (a consumer's review) · the routers the stacks
- *   wrote (`stack-*.yml`, 0.3.0-dev.32), source "stack" with the file.
- *
- * CA trust reads "not needed: fronted" when edge.publish is false (no host
- * ports: a proxy in front owns browser trust, the BOOT-1 rule), neutral,
- * never a red "not trusted" (0.3.0-dev.32). Under tls `files` the cert
- * names are the ones the included certs should cover (0.3.0-dev.32).
- *
- * No trust/untrust or up/down here: those stay CLI commands.
- *
- * The page header is the prototype's .ph (R20). edgeView(status) is pure
- * (HTML from /api/edge's JSON), so tests need no server.
- */
 import { dockerState, tlsStrategy } from "./value-words.js";
 import { cardShown } from "./address-card.js";
 
-/**
- * A word in the page's language (issue 171): shell.js's catalog, "edge.*".
- * Without the shell (a test that installs none) the key comes back.
- */
 const t = (key, vars) => globalThis.window?.denShell?.t?.(key, vars) ?? key;
 
 function esc(v) {
@@ -41,14 +13,12 @@ function esc(v) {
   );
 }
 
-/** A link for a URL the edge serves (http/https only; anything else is text). */
 function link(url, text) {
   return /^https?:\/\//.test(String(url))
     ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(text ?? url)}</a>`
     : esc(text ?? url);
 }
 
-/** Where the TLS strategy came from, in a line. */
 export function tlsNote(tls) {
   if (!tls) return "";
   if (tls.from === "implicit" || tls.implicit) return t("edge.tls.implicit");
@@ -76,22 +46,15 @@ function table(cols, rows, empty) {
   );
 }
 
-/**
- * The cert-names card's heading. Under tls `files` Den issues nothing: the
- * names are the ones the included certs should cover (a consumer's nit,
- * 0.3.0-dev.32). mkcert (and none): Den's own cert, issued or planned.
- */
 export function certHeading(strategy, issued) {
   if (strategy === "files") return t("edge.cert.files");
   return t(issued ? "edge.cert.names" : "edge.cert.planned");
 }
 
-/** The page's content (below the header) from /api/edge's JSON. */
 export function edgeView(st) {
   if (!st || st.configured === false)
     return (
       `<div class="empty"><b>${esc(t("edge.none"))}</b>` +
-      // The config's own message (a file, a key): quoted as the CLI says it.
       (st?.unreachable
         ? ` ${esc(t("edge.unreachable"))}`
         : st?.error
@@ -106,8 +69,6 @@ export function edgeView(st) {
       ? t("edge.ports.httpOnly", { http: st.ports.http })
       : `:${st.ports.http} / :${st.ports.https}`
     : t("edge.ports.none");
-  // Fronted: no host ports (edge.publish: false). The proxy in front
-  // terminates TLS for browsers, so this machine's CA trust is moot.
   const fronted = !st.ports;
   const trust = none
     ? "—"
@@ -173,10 +134,6 @@ export function edgeView(st) {
     `<span class="mono">${esc(r.upstream)}</span>`,
     `<span class="src" translate="no">den</span>`,
   ]);
-  // Like Den's own rows: the URL with its scheme (https:// when the router
-  // has TLS or is on websecure), and the upstream URL when its file
-  // defines the service's loadBalancer, else the service's name
-  // (0.3.0-dev.33, a consumer's dogfood finding).
   const routerRow = (r, src) => {
     const scheme = (r.secure ?? r.tls) ? "https://" : "http://";
     return [
@@ -194,8 +151,6 @@ export function edgeView(st) {
       `<span class="src" title="${esc(t("edge.src.included"))}">${esc(r.file)}</span>`,
     ),
   );
-  // The stacks' own route files (stack up writes them): source "stack",
-  // marked with the file.
   const stk = stacks.map((r) =>
     routerRow(
       r,
@@ -242,11 +197,6 @@ export function edgeView(st) {
   );
 }
 
-/**
- * The header's sub line: org / container · state. When the address card is
- * shown (issue 455), the state is the card's: what answers at Den's address,
- * not only the container's own state, so the two never disagree.
- */
 export function edgeSub(st, addr = null) {
   if (!st || st.configured === false) return t("edge.notConfigured");
   const state = !cardShown(addr)
@@ -257,20 +207,12 @@ export function edgeSub(st, addr = null) {
   return `${st.org} / ${st.container} · ${state}`;
 }
 
-/**
- * Fetch /api/edge and draw the page into `root` (the header's sub line too).
- * `address`: the address card's state (a promise of /api/edge/address's
- * answer). The check behind it can take a while, so the page doesn't wait
- * for it: the sub line gives the container's state until the card is drawn,
- * then the card's (issue 455), so the two never disagree on screen.
- */
 export async function mountEdge(root, sub, fetchFn = fetch, address = null) {
   let st;
   try {
     const r = await fetchFn("/api/edge");
     st = await r.json();
   } catch {
-    // The browser's own error ("Failed to fetch") is not a word of Den's.
     st = { configured: false, unreachable: true };
   }
   if (sub)

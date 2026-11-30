@@ -1,17 +1,8 @@
-/**
- * Pure resolver for declarative per-perf-test "optional launch fields".
- *
- * A perf test declares `PerfOptionalField[]` (in its co-located manifest.yml or
- * `.den.yml`). The web UI renders these generically and collects raw values;
- * this resolver turns (fields, values) into the env-var map that gets injected
- * into THAT test's k6 process. No I/O, no globals — fully unit-tested.
- */
 
 import type { PerfOptionalField } from "../types/index.js";
 
 type FieldValue = string | number | boolean | undefined;
 
-/** True for the canonical truthy spellings a boolean field may arrive as. */
 function isTruthy(value: FieldValue): boolean {
   if (typeof value === "boolean") return value;
   if (typeof value === "number") return value !== 0;
@@ -22,17 +13,6 @@ function isTruthy(value: FieldValue): boolean {
   return false;
 }
 
-/**
- * Resolve declared optional fields against user-supplied values into an env map.
- *
- * Rules (applied per field, in declaration order):
- *  - `disabledWhen` satisfied by the (possibly defaulted) controlling field's
- *    effective value → SKIP (no env emitted).
- *  - effective value = values[name] ?? default.
- *  - boolean: truthy → env = emit ?? "1"; falsy/undefined → omit.
- *  - select: env set only when the value is one of options[].value; else omit.
- *  - string/number: env = String(value) when defined and non-empty.
- */
 export function resolveFieldEnv(
   fields: PerfOptionalField[],
   values: Record<string, FieldValue>,
@@ -88,11 +68,6 @@ export function resolveFieldEnv(
   return env;
 }
 
-/**
- * Compare a controlling field's value against a `disabledWhen.equals` target.
- * Booleans compare against the field's canonical truthiness so a checkbox that
- * arrives as the string "true" still matches `equals: true`.
- */
 function matchesEquals(
   value: FieldValue,
   equals: string | number | boolean,

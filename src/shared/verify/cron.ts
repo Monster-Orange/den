@@ -1,8 +1,3 @@
-/**
- * Issue 214: a schedule's cron (five fields) and its window, in the host's
- * local time. No dependency: Den reads the common cron forms only
- * (numbers, `*`, lists, ranges and steps; 0 or 7 for Sunday).
- */
 
 export interface Cron {
   minute: number[];
@@ -10,7 +5,6 @@ export interface Cron {
   dom: number[];
   month: number[];
   dow: number[];
-  /** Day of the month and day of the week are both set: either one matches. */
   either: boolean;
   domAny: boolean;
   dowAny: boolean;
@@ -75,7 +69,6 @@ function dayMatches(c: Cron, d: Date): boolean {
   return dom && dow;
 }
 
-/** The first time after `after` (a later minute, never the same one); null if none in 5 years. */
 export function nextRun(cron: string | Cron, after: Date): Date | null {
   const c = typeof cron === "string" ? parseCron(cron) : cron;
   const start = new Date(after.getTime());
@@ -93,7 +86,6 @@ export function nextRun(cron: string | Cron, after: Date): Date | null {
             h,
             m,
           );
-          // A local time skipped by a clock change lands on another hour: skip it.
           if (t.getHours() !== h) continue;
           if (t >= start) return t;
         }
@@ -103,7 +95,6 @@ export function nextRun(cron: string | Cron, after: Date): Date | null {
   return null;
 }
 
-/** Minutes after midnight; `to` may be below `from` (a window across midnight). */
 export interface Window {
   from: number;
   to: number;
@@ -137,7 +128,6 @@ export function inWindow(w: Window | null, d: Date): boolean {
   return w.from < w.to ? m >= w.from && m < w.to : m >= w.from || m < w.to;
 }
 
-/** When a run due at `due` must have started by: the end of the window it is in, or of the next one. */
 export function windowEnd(w: Window | null, due: Date): Date | null {
   if (!w) return null;
   const at = (base: Date, mins: number, addDays = 0) =>
@@ -148,7 +138,6 @@ export function windowEnd(w: Window | null, due: Date): Date | null {
       Math.floor(mins / 60),
       mins % 60,
     );
-  // Before today's end it is today's; after it (or late, across midnight) tomorrow's.
   return at(due, w.to, minuteOf(due) < w.to ? 0 : 1);
 }
 
@@ -158,7 +147,6 @@ export type CronWords =
   | { kind: "weekly"; time: string; days: number[] }
   | { kind: "raw" };
 
-/** The shapes the page says in words; anything else shows the cron itself. */
 export function describeCron(text: string): CronWords {
   const p = String(text).trim().split(/\s+/);
   if (p.length !== 5) return { kind: "raw" };

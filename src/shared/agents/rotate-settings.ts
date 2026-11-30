@@ -1,32 +1,9 @@
-/**
- * D28: session-rotation settings and where each comes from.
- *
- *   after_compactions  a whole number (1–100), or "never"; default 3
- *   on_due             auto | ask | off; default auto
- *                        auto: Den asks the agent for its handoff at its next
- *                              idle and relaunches it from it by itself
- *                        ask:  the callout's buttons (Relaunch now, Write
- *                              handoff, Keep this conversation, Settings)
- *                        off:  nothing happens; the count is still shown
- *   on_pr_merged       true | false; default true
- *
- * Scopes, the most specific wins, each key on its own:
- *   agent › persona in a workspace › persona › workspace › service (the
- *   workspace service whose folder holds the agent's) › install (Settings ›
- *   Agents › Rotation, this machine) › org (`agents.rotate` in the org
- *   config) › Den's default.
- *
- * The install value and every override live in
- * `<stateDir>/agent-rotation.json` (0600; never under agents/, where every
- * file is an agent's record). The org value is the org config's.
- */
 import * as fs from "fs";
 import * as path from "path";
 import { writePrivate } from "./records.js";
 
 export type OnDue = "auto" | "ask" | "off";
 
-/** One scope's settings, as written: any key may be absent. */
 export interface RotateValues {
   after_compactions?: number | "never";
   on_due?: OnDue;
@@ -40,7 +17,6 @@ export const ROTATE_KEYS: readonly RotateKey[] = [
   "on_pr_merged",
 ];
 
-/** The scopes an override can be set at (most specific first). */
 export const OVERRIDE_SCOPES = [
   "agent",
   "persona-workspace",
@@ -57,51 +33,38 @@ export const ROTATE_DEFAULTS: Required<RotateValues> = {
   on_pr_merged: true,
 };
 
-/** `<stateDir>/agent-rotation.json`. */
 export interface RotateFile {
   install?: RotateValues;
   overrides?: Partial<Record<OverrideScope, Record<string, RotateValues>>>;
 }
 
-/** Who an agent is, for resolving its settings. */
 export interface RotateSubject {
   agent: string;
   persona: string;
   workspace: string;
-  /** The workspace service whose folder holds the agent's, if any. */
   service?: string;
-  /** A standing persona (planner, orchestrator): `standing: false` in the org config keeps it from rotating. */
   standing?: boolean;
 }
 
-/** Where a value came from: "default", or a scope and its target. */
 export interface RotateSource {
   scope: RotateScope;
-  /** The agent id, persona, "persona@workspace", workspace or service. */
   target?: string;
 }
 
 export interface EffectiveRotate {
-  /** 0: never rotates. */
   afterCompactions: number;
   onDue: OnDue;
   onPrMerged: boolean;
   source: Record<RotateKey, RotateSource>;
 }
 
-/** The org config's `agents.rotate`, checked (den-config.ts). */
 export interface OrgRotate extends RotateValues {
-  /** Dropped by D28 (persona scope replaces it); still honoured. */
   standing?: boolean;
 }
 
 export const rotateFilePath = (stateDir: string) =>
   path.join(stateDir, "agent-rotation.json");
 
-/**
- * One value checked: the problem in words, or null. `after_compactions`
- * takes 1–100 or "never" (0 also means never, from the CLI).
- */
 export function checkRotateValue(key: string, v: unknown): string | null {
   if (key === "after_compactions")
     return v === "never" ||
@@ -119,7 +82,6 @@ export function checkRotateValue(key: string, v: unknown): string | null {
   return `${key}: unknown key (takes ${ROTATE_KEYS.join(", ")})`;
 }
 
-/** A command-line value as the key takes it ("3", "never", "ask", "false"). */
 export function parseRotateValue(key: string, raw: string): unknown {
   if (key === "after_compactions")
     return raw === "never" || raw === "0"
@@ -132,7 +94,6 @@ export function parseRotateValue(key: string, raw: string): unknown {
   return raw;
 }
 
-/** Only the valid keys of `v` (a bad file never breaks an agent). */
 function cleanValues(v: unknown): RotateValues {
   const out: RotateValues = {};
   if (!v || typeof v !== "object" || Array.isArray(v)) return out;
@@ -144,7 +105,6 @@ function cleanValues(v: unknown): RotateValues {
   return out;
 }
 
-/** agent-rotation.json, cleaned; {} when absent or unreadable. */
 export function readRotateFile(stateDir: string): RotateFile {
   let v: unknown;
   try {
@@ -180,11 +140,6 @@ export function writeRotateFile(stateDir: string, f: RotateFile): void {
   writePrivate(rotateFilePath(stateDir), JSON.stringify(f, null, 2) + "\n");
 }
 
-/**
- * Set (or with `value` undefined, clear) one key at one scope. `scope`
- * "install" takes no target. Throws, naming the problem, on a bad key or
- * value. Returns the file as written.
- */
 export function setRotateValue(
   stateDir: string,
   scope: OverrideScope | "install",
@@ -224,7 +179,6 @@ export function setRotateValue(
   return f;
 }
 
-/** The target an override scope uses for `s`, or undefined. */
 export function targetFor(
   scope: OverrideScope,
   s: RotateSubject,
@@ -243,7 +197,6 @@ export function targetFor(
   }
 }
 
-/** Agent `s`'s settings, each key from the most specific scope that sets it. */
 export function resolveRotate(
   s: RotateSubject,
   file: RotateFile,
@@ -260,7 +213,6 @@ export function resolveRotate(
   if (org) {
     const values: RotateValues = { ...org };
     delete (values as OrgRotate).standing;
-    // den#4's `standing: false`: standing personas never rotate.
     if (org.standing === false && s.standing)
       values.after_compactions = "never";
     layers.push({ source: { scope: "org" }, values });
@@ -292,7 +244,6 @@ export function resolveRotate(
   };
 }
 
-/** "persona planner", "agent art", "this install", "org config", "default". */
 export function sourceText(src: RotateSource): string {
   switch (src.scope) {
     case "default":

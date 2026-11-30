@@ -1,13 +1,3 @@
-/**
- * Issue 277: on the project page, a repo that runs nothing has no Start,
- * Stop, Restart or Logs: buttons that would do nothing (a release gate
- * found Stop and Logs enabled). Its row still says "no runtime", and its
- * ⋯ menu (remove) stays. A repo that runs something keeps its buttons.
- *
- * A real Den server over a throwaway distribution: project north holds
- * shop (one service) and cfg (services: {}). Needs Playwright's chromium;
- * DEN_SKIP_BROWSER_TESTS=1 skips it. Invented names only.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import type { ChildProcess } from "child_process";
 import * as fs from "fs";

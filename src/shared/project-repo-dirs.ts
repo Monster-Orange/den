@@ -5,7 +5,6 @@ import {
   readWorkspacesFile,
 } from "./environment-manager/workspaces.js";
 
-/** A project's repo folders, from its services; [] when unreadable. */
 export function projectRepoDirsOf(name: string): string[] {
   try {
     const cfg = readWorkspacesFile().workspaces?.[name];
@@ -18,7 +17,6 @@ export function projectRepoDirsOf(name: string): string[] {
   }
 }
 
-/** Every project's repo folders, from its services; [] when unreadable. */
 export function projectRepoDirs(): string[] {
   try {
     const cat = readCatalog();

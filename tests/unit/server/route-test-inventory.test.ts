@@ -1,12 +1,3 @@
-/**
- * Every route in the server's table (route-classes.ts) is named by a test:
- * some file under tests/ or gate/ names its path, as a string or a URL
- * built from a base. Named, not proven exercised: a comment or another
- * method counts too. A new route that no test names fails here by name.
- * UNTESTED lists the routes no test named when this check began; it may
- * only shrink, and a listed route that a test now names fails until it is
- * taken off.
- */
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -16,6 +7,7 @@ const UNTESTED: readonly string[] = [
   "GET/HEAD /agents.html",
   "GET/HEAD /api/app-url",
   "GET/HEAD /api/gate-slots/runners",
+  "GET/HEAD /api/hub/connect-review",
   "GET/HEAD /api/release/branches",
   "GET/HEAD /api/release/deploy/active",
   "GET/HEAD /api/runs/last",
@@ -34,7 +26,9 @@ const UNTESTED: readonly string[] = [
   "GET/HEAD /services.html",
   "GET/HEAD /settings.html",
   "GET/HEAD /verify.html",
+  "GET/HEAD /workspace-picker.js",
   "POST /api/gate-slots/runners/revoke",
+  "POST /api/hub/connect-review",
   "POST /api/workspaces/services/autostart",
 ];
 

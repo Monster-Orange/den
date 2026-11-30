@@ -1,11 +1,3 @@
-/**
- * Issue 726: every hub/* state file and each project's Hub link belong to
- * one Hub (its origin and company). A change archives them under
- * hub/previous/<stamp>/ and starts fresh: no project keeps an id from the
- * old Hub (clause 1), and the old cursor, ids and held comments never reach
- * the new one (clause 2). A web app's relayed message is Den's own and
- * stays. A temp state dir; invented names only.
- */
 import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -85,10 +77,8 @@ describe("issue 726: which Hub the state belongs to", () => {
     expect(decideHubBinding(null, { url: OLD })).toBe("bind");
     const b = { url: OLD, origin: OLD, at: "t" };
     expect(decideHubBinding(b, { url: `${OLD}/` })).toBe("same");
-    // A cleared address keeps the state: the same Hub again loses nothing.
     expect(decideHubBinding(b, { url: null })).toBe("same");
     expect(decideHubBinding(b, { url: NEW })).toBe("change");
-    // The company is learned at Connect: recorded, then compared.
     expect(decideHubBinding(b, { url: OLD, company: "one" })).toBe("bind");
     const c = { ...b, company: "one" };
     expect(decideHubBinding(c, { url: OLD, company: "one" })).toBe("same");
@@ -116,7 +106,6 @@ describe("issue 726 clause 1: no project keeps a link to the old Hub", () => {
       expect(cfg.hub_project).toBeUndefined();
       expect((cfg as Record<string, unknown>).hub_rename).toBeUndefined();
     }
-    // The name shown stays what the person saw (like an unlink).
     expect(ws.workspaces.web.name).toBe("Web (old Hub)");
     expect(r.archived?.projects.sort()).toEqual(["api", "web"]);
     const prev = listPreviousHubs(dir);

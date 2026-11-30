@@ -1,11 +1,3 @@
-/**
- * Global Setup for Staged Synthetic Tests
- *
- * 1. Verify web host is reachable (fail fast if app is down)
- * 2. Log in as admin + user in parallel via headless browser login
- *    — credentials from the secrets backend (local) or ENV vars (CI)
- *    — sessions are ephemeral: written fresh each run, never manually managed
- */
 
 import { type FullConfig } from "@playwright/test";
 import * as path from "path";
@@ -22,8 +14,6 @@ import type {
 import { getDistRoot } from "../../shared/paths.js";
 
 import { product } from "../../shared/product.js";
-// Den-root anchored, NOT process.cwd(): auth sessions are WRITTEN here and
-// the consuming configs read storageState from the anchored resolveAuthPath.
 const AUTH_DIR = path.resolve(getDistRoot(), "playwright/.auth");
 
 async function login(
@@ -61,7 +51,6 @@ async function globalSetup(_config: FullConfig) {
   const baseUrl = envConfig.baseUrls.web;
   const browserLogin = envConfig.auth?.browser;
 
-  // ─── Health Check ──────────────────────────────────────────────────────────
   console.log(`\n🏥 Health check: ${baseUrl}\n`);
   try {
     const response = await fetch(baseUrl, {
@@ -95,16 +84,12 @@ async function globalSetup(_config: FullConfig) {
     process.exit(1);
   }
 
-  // ─── Auth: parallel headless login ─────────────────────────────────────────
   console.log("🔐 Authenticating (admin + user + beta in parallel)...\n");
 
   if (!fs.existsSync(AUTH_DIR)) {
     fs.mkdirSync(AUTH_DIR, { recursive: true });
   }
 
-  // admin + user are required — any failure aborts the run.
-  // beta is optional — account may not be seeded in all envs yet;
-  // a failure here warns and skips, letting beta tests fail on their own.
   try {
     await Promise.all([
       login("admin", baseUrl, environment, browserLogin),
@@ -124,9 +109,6 @@ async function globalSetup(_config: FullConfig) {
     );
   }
 
-  // Create bare symlinks (admin.json, user.json, beta.json) pointing to the
-  // current env's auth files. Some spec files in linked repos hardcode the
-  // non-suffixed path; these symlinks keep them working without code changes.
   for (const role of ["admin", "user", "beta"]) {
     const bare = path.join(AUTH_DIR, `${role}.json`);
     const target = `${role}-${environment}.json`;

@@ -1,37 +1,3 @@
-/**
- * Every route the web server dispatches, with its class (SEC-1 spec §3, §4).
- * One source for the request checks (request-guard.ts) and for which routes
- * need a signed-in session (SEC-1b).
- *
- *   readonly     reads state, and starts no process on the request. On
- *                loopback a GET passes with the Host check alone (§6). A
- *                GET that starts a process (a `tail`, a `docker logs`, a
- *                probe command) is `mutating`, never `readonly` (0.4.71).
- *   mutating     changes state or runs something: config, workspaces, the
- *                lock, a deploy, a service's up/down, a test run, a sync,
- *                an SSO login (§4: "up, down, restart, …"), a log tail.
- *                A sign-in (a session or a bearer), then Origin and the
- *                session's CSRF.
- *   shell-grade  a shell for the caller, or what manages them: an agent's
- *                start or resume (a runtime in a PTY), the browser
- *                sessions, and (AG-4a-term) /api/sessions/*. As mutating;
- *                an agent's token never reaches one but its own session's.
- *
- * Beyond loopback (the edge hostname, or a peer that isn't loopback) every
- * class needs a signed-in session or a bearer (§4); on loopback every class
- * but `readonly` does (0.4.71). SIGNIN_FREE lists the only routes that
- * never do (how a browser gets a session, and what it asks first).
- *
- * POST, PUT, PATCH and DELETE are checked as mutations by method, whatever
- * the table says; they are listed so SEC-1b reads one table. A GET that is
- * `mutating` or `shell-grade` (an EventSource can't send a header, so these
- * stream over GET) gets the mutating-GET check in request-guard.ts:
- * same-origin only, or a CLI's bearer.
- *
- * Paths: literal segments, `:name` for one segment, a trailing `*` for a
- * prefix. tests/unit/server/route-classes.test.ts scans the dispatchers'
- * source and fails on a route this table doesn't classify.
- */
 
 export type RouteClass = "readonly" | "mutating" | "shell-grade";
 export type RouteMethod = "GET" | "HEAD" | "POST" | "PUT" | "PATCH" | "DELETE";
@@ -40,7 +6,6 @@ export interface RouteEntry {
   methods: readonly RouteMethod[];
   path: string;
   cls: RouteClass;
-  /** Why, when the class isn't obvious from the name. */
   why?: string;
 }
 
@@ -64,7 +29,6 @@ const S = (methods: RouteMethod[], path: string, why: string): RouteEntry => ({
 });
 
 export const ROUTES: readonly RouteEntry[] = [
-  // ── Pages and the UI's files ────────────────────────────────────────────
   ...[
     "/",
     "/local-dev",
@@ -73,7 +37,6 @@ export const ROUTES: readonly RouteEntry[] = [
     "/graph.html",
     "/agents",
     "/agents.html",
-    // Issue 482: the Terminals page.
     "/terminals",
     "/server-agent",
     "/server-agent.html",
@@ -99,21 +62,18 @@ export const ROUTES: readonly RouteEntry[] = [
     "/project-colour-picker.js",
     "/health-rollup.js",
     "/favicon.ico",
-    // Issue 644: the kit's site files (its head snippet names them).
     "/favicon.svg",
     "/apple-touch-icon.png",
     "/icon-192.png",
     "/icon-512.png",
     "/icon-maskable-512.png",
     "/site.webmanifest",
-    // Issue 172: the app manifest (a phone's home screen, for push).
     "/manifest.webmanifest",
     "/theme.css",
     "/theme/*",
     "/theme-favicon",
     "/theme-favicon/*",
     "/vendor/*",
-    // den-ui (UK-1): the kit's tokens, base and fonts.
     "/kit/*",
     "/report",
     "/report/*",
@@ -136,7 +96,6 @@ export const ROUTES: readonly RouteEntry[] = [
   R("/api/_den/slow", "a test-only route (DEN_DEBUG_ROUTES): it waits"),
   R("/api/_den/block", "a test-only route (DEN_DEBUG_ROUTES): it blocks"),
 
-  // ── Read-only /api ──────────────────────────────────────────────────────
   ...[
     "/api/orgs",
     "/api/environments",
@@ -146,8 +105,6 @@ export const ROUTES: readonly RouteEntry[] = [
     "/api/security/plan",
     "/api/stacks",
     "/api/edge",
-    // Issue 455: the address check (banner, Edge) and the
-    // identity probe's other end.
     "/api/edge/address",
     "/api/den-identity",
     "/api/activity",
@@ -160,35 +117,27 @@ export const ROUTES: readonly RouteEntry[] = [
     "/api/:cli/config",
     "/api/session",
     "/api/server-info",
-    // BUSY-1: how a write sent with the working pop-up's id ended.
     "/api/requests/*",
-    // UK-2: the same, at the kit's path (the /api name goes in 0.4.49).
     "/requests/*",
     "/api/release/config",
     "/api/release/status",
     "/api/release/runs",
-    // 0.4.17: each repo's last test run, from the run-history file.
     "/api/runs/last",
     "/api/release/branches",
     "/api/release/deploy/active",
     "/api/changelog",
-    // Issue 52: the Coach's settings and last report (counts only).
     "/api/coach",
     "/api/sudo-password/status",
     "/api/sudo-password/vault-status",
     "/api/scope",
     "/api/settings",
-    // MODE-5: this install's address, and its check's other end.
     "/api/web-url",
     "/api/web-url/probe",
-    // FB (den#81): Report an issue's destinations, diagnostics and drafts.
     "/api/report",
     "/api/report/diagnostics",
     "/api/report/drafts",
     "/api/report/drafts/:id",
     "/api/report/github-send/:id",
-    // Issue 403: where a report's screenshot goes (Hub's answer, a read),
-    // and a kept one (the person or this install's own agent only).
     "/api/report/shot-share",
     "/api/report/shots/:id",
     "/api/themes",
@@ -274,7 +223,6 @@ export const ROUTES: readonly RouteEntry[] = [
     "/api/manifest/validate",
     "reads a file at a path, inside a repo: Den's own page or a token",
   ),
-  // ON-3 (onboard-routes.ts): reads only; nothing written, no repo tool run.
   R("/api/onboard/status", "what's set up and the next step (file reads)"),
   R(
     "/api/onboard/repos",
@@ -284,8 +232,6 @@ export const ROUTES: readonly RouteEntry[] = [
     "/api/onboard/manifest",
     "drafts and validates a side-car manifest; writes nothing",
   ),
-  // ON-3's held writes (approval-routes.ts): asking runs nothing; Allow is
-  // the person's signed-in browser only (approvals.ts approverAllowed).
   R("/api/approvals", "what waits for the person (never an agent's token)"),
   R("/api/approvals/:id", "one held request: the asker's own, or the person's"),
   M(
@@ -303,8 +249,6 @@ export const ROUTES: readonly RouteEntry[] = [
     "/api/approvals/:id/withdraw",
     "the asker takes back its own held write (issue 142); nothing runs",
   ),
-  // 0.4.71: each starts a process for its output (a log command, `tail`,
-  // `docker logs`, `grep`): a sign-in, as every GET that runs something.
   M(
     ["GET", "HEAD"],
     "/api/service/logs",
@@ -325,7 +269,6 @@ export const ROUTES: readonly RouteEntry[] = [
     "/api/logs/search",
     "searches the logs (grep, docker logs)",
   ),
-  // They run gh as the person: what its sign-in can see, and its quota.
   M(["GET", "HEAD"], "/api/github/branches", "lists a repo's branches (gh)"),
   M(["GET", "HEAD"], "/api/github/repos", "lists the person's repos (gh)"),
   M(
@@ -338,7 +281,6 @@ export const ROUTES: readonly RouteEntry[] = [
     "GET attaches to a deploy session's log; it starts nothing",
   ),
 
-  // ── GETs that run something (SSE, so they are GETs): mutating (§4) ─────
   M(
     ["GET", "HEAD"],
     "/api/service/exec",
@@ -357,7 +299,6 @@ export const ROUTES: readonly RouteEntry[] = [
   ),
   M(["GET", "HEAD"], "/api/aws/login", "runs `aws sso login`"),
 
-  // ── Sign-in (SEC-1b, §2) ────────────────────────────────────────────────
   M(
     ["GET", "HEAD", "POST"],
     "/auth",
@@ -382,7 +323,6 @@ export const ROUTES: readonly RouteEntry[] = [
     "/api/web/logout",
     "ends browser sessions, and rotates web.secret (`web logout`)",
   ),
-  // ── SEC-2a: GitHub sign-in, the owner, pairing ─────────────────────────
   M(
     ["POST"],
     "/api/github/signin",
@@ -410,7 +350,6 @@ export const ROUTES: readonly RouteEntry[] = [
     "unlinks the owner (`web owner unlink`)",
   ),
   R("/api/web/pair", "the edge hostnames a pairing link can be for"),
-  // ── SEC-2a: approve this computer with a code (pair-routes.ts) ─────────
   M(
     ["POST"],
     "/api/signin/code",
@@ -521,7 +460,6 @@ export const ROUTES: readonly RouteEntry[] = [
     "issue 455: Take over stops an old Den edge holding the port and starts Den's own (docker); a person's only",
   ),
 
-  // ── Mutations (checked by method) ───────────────────────────────────────
   M(["POST"], "/api/activity", "an agent's refused-call report"),
   M(
     ["POST"],
@@ -581,25 +519,19 @@ export const ROUTES: readonly RouteEntry[] = [
   M(["POST"], "/api/sudo-password/forget", "forgets the admin password (R8)"),
   M(["POST"], "/api/scope"),
   M(["POST"], "/api/settings"),
-  // Issue 1371 Part 2: the person's Undo of a setting an agent changed.
   M(["POST"], "/api/settings/undo", "puts a setting back (user.yml)"),
-  // MODE-5: Check and save this install's address (a person's only).
   M(["POST"], "/api/web-url"),
-  // Issue 666: Make <alias> this Den's address (the owner's only).
   M(["POST"], "/api/web-url/adopt"),
-  // Issue 163: Keep agents running after logout › Apply (a person's only).
   M(
     ["POST"],
     "/api/keep-running-after-logout",
     "re-installs Den's launchd jobs in the chosen mode",
   ),
-  // #299: Keep agents running after logout › Sign-in token (a person's only).
   M(
     ["POST", "DELETE"],
     "/api/agents/signin-token",
     "saves (or removes) the agents' sign-in token in the install's secrets store",
   ),
-  // Issue 339: the agents' sign-in accounts (a person's only).
   M(["POST"], "/api/agents/accounts", "adds a {vendor} account for agents"),
   M(
     ["POST"],
@@ -616,7 +548,6 @@ export const ROUTES: readonly RouteEntry[] = [
     "/api/agents/accounts/remove",
     "issue 1182: removes a {vendor} account and its sign-in token; a person's only",
   ),
-  // FB: the preview composes (no write); a send is a person's only.
   M(
     ["POST"],
     "/api/report/preview",
@@ -1145,55 +1076,24 @@ export const ROUTES: readonly RouteEntry[] = [
   ),
 ];
 
-/**
- * The routes that never need a signed-in session, even beyond loopback:
- * the sign-in itself, the signed-out landing page (it checks the session
- * itself), and the session probe the shell and the signed-out page ask
- * first (it hands out a CSRF token only to a session, or on loopback).
- */
 export const SIGNIN_FREE: readonly string[] = [
   "/auth",
   "/signin",
   "/api/session",
-  // D17: "This is my computer" answers for itself: on localhost a 303,
-  // anywhere else its own "only on this computer" page (never a code).
   "/attest",
-  // SEC-2a: Sign in with GitHub, from the signed-out page.
   "/api/github/signin",
   "/api/github/signin/:id",
-  // SEC-2a: approve this computer with a code, from the signed-out page.
   "/api/signin/code",
   "/api/signin/code/:id",
-  // Issue 320: the page's beacon withdraw (its poll id is the proof).
   "/api/signin/code/:id/withdraw",
-  // HUB-1.7: Hub's redirect back (no session cookie on it): the state
-  // this server issued is the proof (hub-connect.ts).
   "/hub/callback",
-  // MODE-5: the address check comes back in through the edge with no
-  // cookie; it answers 204 or 404 for a one-time token, nothing else.
   "/api/web-url/probe",
-  // Issue 455: the identity probe comes in through another proxy with no
-  // cookie; it answers a challenge with this Den's proof, nothing else.
   "/api/den-identity",
-  // Issue 103: the embedded pane has no cookie. Its page holds no data,
-  // and its Send carries its own key (embed-keys.ts).
   "/embed/p/:project/agents/:id",
   "/api/embed/say",
-  // Issue 334: a web app's server reads its agent's state with its key.
   "/api/embed/p/:project/agents/:id/state",
 ];
 
-/**
- * Issue 334: the only routes an embed key (X-Den-Embed-Key: a pane's or a
- * server's) reaches. A request carrying one anywhere else is refused
- * (request-guard.ts), whatever else it carries: the key never rides along
- * to a route loopback would let through.
- */
-/**
- * Issue 621: the only routes a gate-only runner token reaches (POST): ask
- * for a gate slot, renew its lease, give it back. Any other route answers
- * 403 to it, before anything else looks at the request.
- */
 export const RUNNER_ROUTES: readonly string[] = [
   "/api/gate-slots/ask",
   "/api/gate-slots/renew",
@@ -1205,56 +1105,27 @@ export const EMBED_KEY_ROUTES: readonly string[] = [
   "/api/embed/p/:project/agents/:id/state",
 ];
 
-/**
- * SIGNIN_FREE mutations a signed-out page makes, which holds no CSRF token:
- * they need an allowed Origin only (SEC-2a: starting a GitHub sign-in, and
- * asking for a code to be approved with).
- */
 export const SIGNIN_CSRF_FREE: readonly string[] = [
   "/api/github/signin",
   "/api/signin/code",
-  // SEC-2a: a waited-on link's page posts the code `web login` printed.
   "/auth",
-  // Issue 103: the embedded pane's key is in a header no other site can
-  // send (no CORS here): it is the proof, as a CSRF token would be.
   "/api/embed/say",
 ];
 
-/**
- * Sign-in GETs that carry their own unguessable credential: /auth a one-time
- * code derived from web.secret, the GitHub sign-in poll its flow id, the
- * code request's poll its own id (never the code). They
- * may come with no fetch metadata at all (request-guard.ts,
- * mutatingGetRefusal): a plain-http LAN origin gets none from the browser.
- */
 export const SIGNIN_GETS: readonly string[] = [
   "/auth",
   "/api/github/signin/:id",
   "/api/signin/code/:id",
 ];
 
-/**
- * D67: DELETEs whose path carries their own unguessable proof (the code
- * request's poll id, which only its page holds): an allowed Origin, no
- * CSRF token, signed in or not. The page withdraws its request as it
- * goes, and by then it may have signed in another way.
- */
 export const SIGNIN_ID_DELETES: readonly string[] = ["/api/signin/code/:id"];
 
-/**
- * Issue 320: the same withdraw, as a POST: `navigator.sendBeacon` sends
- * only a POST, and Safari drops a keepalive DELETE as a page goes. Guarded
- * as SIGNIN_ID_DELETES: an allowed Origin, no CSRF token, signed in or not.
- */
 export const SIGNIN_ID_BEACONS: readonly string[] = [
   "/api/signin/code/:id/withdraw",
 ];
 
-/** The dispatchers' route regexes, by `<file>:<const>`, and their entries. */
 export const REGEX_ROUTES: Readonly<Record<string, readonly string[]>> = {
-  // UK-2: how a write sent with the working pop-up's id ended.
   "index.ts:requestStatusPath": ["/requests/*", "/api/requests/*"],
-  // Sign-in's API calls on a loopback name, once Den's own address works.
   "index.ts:SIGNIN_APIS": [
     "/api/github/signin",
     "/api/github/signin/:id",
@@ -1328,14 +1199,12 @@ export const REGEX_ROUTES: Readonly<Record<string, readonly string[]>> = {
   "approval-routes.ts:ONE_PATH": ["/api/approvals/:id"],
   "approval-routes.ts:DECIDE_PATH": ["/api/approvals/:id/decide"],
   "approval-routes.ts:WITHDRAW_PATH": ["/api/approvals/:id/withdraw"],
-  // Issue 209: a Verify run's record, and a module's kept output.
   "verify-routes.ts:RUN_PATH": [
     "/api/verify/runs/:id",
     "/api/verify/runs/:id/report",
   ],
 };
 
-/** Whether `pathname` matches a table path. */
 export function pathMatches(pattern: string, pathname: string): boolean {
   if (pattern.endsWith("*")) return pathname.startsWith(pattern.slice(0, -1));
   const a = pattern.split("/");
@@ -1346,11 +1215,6 @@ export function pathMatches(pattern: string, pathname: string): boolean {
   );
 }
 
-/**
- * The class of `method pathname`: the most specific entry that lists the
- * method (a literal path before a pattern, a pattern before a prefix).
- * Null when no entry matches.
- */
 export function routeClass(
   method: string,
   pathname: string,
@@ -1380,7 +1244,6 @@ function routeEntry(method: string, pathname: string): RouteEntry | null {
   return hits[0];
 }
 
-/** A GET (or HEAD) that runs or changes something: the mutating-GET check. */
 export function isMutatingGet(method: string, pathname: string): boolean {
   const m = method.toUpperCase();
   if (m !== "GET" && m !== "HEAD") return false;

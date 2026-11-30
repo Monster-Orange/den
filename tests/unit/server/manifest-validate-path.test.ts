@@ -1,10 +1,3 @@
-/**
- * Issue 583: GET /api/manifest/validate?path=… (validateAtPath). Every file
- * it opens passes the same containment check as the requested path: the
- * repo's own manifest inside that repo, a held manifest or override inside
- * the held manifests folder. A configured repo root that is far too broad
- * is never a root.
- */
 import { spawnSync } from "child_process";
 import * as fs from "fs";
 import * as os from "os";
@@ -33,7 +26,6 @@ beforeEach(() => {
   held = tempDir();
   process.env.DEN_MANIFESTS_DIR = held;
   home = tempDir();
-  // A checkout with no origin: the held lookup falls back to the folder name.
   repo = path.join(tempDir(), "shop");
   fs.mkdirSync(path.join(repo, ".git"), { recursive: true });
   outside = tempDir();
@@ -55,14 +47,12 @@ const deps = () => ({
   stateDir: path.join(home, ".den"),
 });
 
-/** The one answer for a manifest that can't be read, whatever the cause. */
 const UNREADABLE = "The manifest couldn't be read.";
 
 const messages = (b: Body) => [
   ...new Set((b.errors ?? []).map((e) => e.message)),
 ];
 
-/** A git config naming `url` as the origin. */
 const originConfig = (url: string) =>
   `[core]\n\tbare = false\n[remote "origin"]\n\turl = ${url}\n`;
 
@@ -157,8 +147,6 @@ describe("validateAtPath", () => {
   });
 
   it("every read failure says the same", () => {
-    // A manifest that links outside, one whose link leads nowhere, and one
-    // that can't be opened: the same whole reply for all three.
     const linked = path.join(tempDir(), "shop");
     fs.mkdirSync(path.join(linked, ".git"), { recursive: true });
     fs.symlinkSync(
@@ -176,7 +164,6 @@ describe("validateAtPath", () => {
     fs.writeFileSync(path.join(closed, ".den.yml"), GOOD);
     fs.chmodSync(path.join(closed, ".den.yml"), 0o000);
     const roots = [linked, dangling, closed];
-    // Each reply with its own repo's folder written the same way.
     const answers = roots.map((r) =>
       JSON.stringify(validateAtPath(r, { ...deps(), repoRoots: roots }).body)
         .split(r)
@@ -252,12 +239,9 @@ describe("validateAtPath", () => {
     expect(body.manifestLayers).toEqual(["held"]);
   });
 
-  /** A linked worktree of `main` at `wt` (as git lays one out). */
   function worktree(main: string, wt: string) {
     const admin = path.join(main, ".git", "worktrees", "wt");
     fs.mkdirSync(admin, { recursive: true });
-    // A git folder as git lays one out: HEAD and objects in the main one,
-    // HEAD and commondir in the worktree's.
     fs.mkdirSync(path.join(main, ".git", "objects"));
     fs.writeFileSync(path.join(main, ".git", "HEAD"), "ref: refs/heads/main\n");
     fs.writeFileSync(path.join(admin, "HEAD"), "ref: refs/heads/wt\n");
@@ -350,8 +334,6 @@ describe("validateAtPath", () => {
   });
 
   it("the origin lookup never looks above the checkout the root is in", () => {
-    // The root is a folder in a checkout with no origin; a checkout above
-    // that one has an origin, which is not this repo's.
     const above = tempDir();
     fs.mkdirSync(path.join(above, ".git"));
     fs.writeFileSync(

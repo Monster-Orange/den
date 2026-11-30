@@ -1,9 +1,3 @@
-/**
- * Issue 770, clauses 7 and 9: each shipped runtime points to its screen
- * rule set (catalog.ts `screenRules`), and every file under
- * src/shared/agents/detect lifted from herdr carries its Apache-2.0
- * attribution and is listed in THIRD_PARTY_NOTICES.
- */
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -53,7 +47,6 @@ describe("clause 7: runtimes point to their rule sets", () => {
   });
 });
 
-/** Files under detect/ that say they came from herdr, and from where. */
 function herdrFiles(dir = DETECT): [string, string][] {
   const out: [string, string][] = [];
   for (const f of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -88,7 +81,6 @@ describe("clause 9: herdr's Apache-2.0 attribution", () => {
 
   it("each such file has a copyright line, the license and 'Modified by Den'", () => {
     for (const [f] of herdrFiles()) {
-      // The header comment as running text: its line breaks are spaces.
       const head = fs
         .readFileSync(path.join(ROOT, f), "utf8")
         .slice(0, 1500)
@@ -110,7 +102,6 @@ describe("clause 9: herdr's Apache-2.0 attribution", () => {
     expect(n).toContain("herdr");
     expect(n).toContain("Apache License");
     expect(n).toContain("https://github.com/herdrdev/herdr");
-    // The license's whole text, not a link to it.
     expect(n).toContain(
       "TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION",
     );

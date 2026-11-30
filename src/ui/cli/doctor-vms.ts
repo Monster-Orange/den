@@ -1,10 +1,3 @@
-/**
- * Issue 1274: doctor's rows for the VMs on this machine. ⚠ when what
- * running VMs promise is over vm_memory_share × the machine's RAM (a
- * machine that promises more memory than it has was reset three times on
- * 11-22). Each running VM: its memory and cpus. A runtime it couldn't read:
- * "not counted".
- */
 import type { OnboardCheck } from "./doctor-onboard.js";
 import { vmOvercommit, type VmReading } from "../../shared/gates/vms.js";
 

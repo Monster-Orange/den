@@ -1,8 +1,3 @@
-/**
- * `den apps` (alias `applications`): Org > Application > Repo > Services
- * for the focused workspace, and the `-A/--app <name>` flag for up/down/
- * restart/status.
- */
 import chalk from "chalk";
 import {
   loadApplications,
@@ -19,7 +14,6 @@ import type {
   RollupPlacement,
 } from "../../shared/manifest/placement.js";
 
-/** An application's placement line: "⇄ hybrid: <summary>", "☁ remote", or "". */
 export function describeAppPlacement(a: {
   placement: RollupPlacement;
   summary: string;
@@ -29,7 +23,6 @@ export function describeAppPlacement(a: {
   return "";
 }
 
-/** A repo's suffix over its services: "☁ remote (dev)", "⇄ hybrid", or "". */
 export function describeRepoPlacement(services: Placement[]): string {
   const runs = new Set(services.map((s) => s.runs).filter((r) => r !== "none"));
   if (runs.size > 1) return "⇄ hybrid";
@@ -39,12 +32,10 @@ export function describeRepoPlacement(services: Placement[]): string {
   ].sort();
   return `☁ remote (${envs.join(", ")})`;
 }
-/** "feature-items (module) → ships in core-api" */
 export function describeContributor(c: ApplicationContributor): string {
   return `${c.repo} (${c.kind}) → ${c.contributesTo.length ? `ships in ${c.contributesTo.join(", ")}` : "no consumer known"}`;
 }
 
-/** Pull `-A <name>` / `--app <name>` / `--app=<name>` out of args. */
 export function takeAppFlag(args: string[]): {
   app?: string;
   rest: string[];
@@ -65,7 +56,6 @@ export function takeAppFlag(args: string[]): {
   return { app, rest };
 }
 
-/** The runtime repos of application `name`; throws if unknown or empty. */
 export function appRepos(apps: Application[], name: string): Set<string> {
   const a = apps.find((x) => x.name === name);
   if (!a)
@@ -81,7 +71,6 @@ export function appRepos(apps: Application[], name: string): Set<string> {
   return new Set(a.repos);
 }
 
-/** appRepos over the focused workspace. */
 export function focusedAppRepos(name: string): Set<string> {
   return appRepos(loadApplications(), name);
 }

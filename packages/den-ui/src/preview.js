@@ -1,27 +1,3 @@
-/**
- * den-ui: a preview of a page or a component (issue 789), drawn in a
- * sandboxed frame at a chosen width and theme. Framework-free.
- *
- *   previewHtml({ html, theme, mode, kitBase, origin, title }) → string
- *     the frame's whole document (its srcdoc): the kit's tokens.css and
- *     base.css, the theme's stylesheet (themes/<theme>.css, e.g. "sketch";
- *     none: the kit's own look), html in the body, and preview-frame.js,
- *     which lets the host switch the theme and mode with no reload.
- *
- *   mountPreview(el, { html, width, height, theme, mode, kitBase, title, fit })
- *     → { frame, setWidth(w), setTheme(theme, mode), destroy() }
- *     The frame is `sandbox="allow-scripts"`: an opaque origin, so the
- *     previewed page's scripts run but can't reach the host page's DOM,
- *     cookies or storage, submit forms, open pop-ups or navigate the top.
- *     width is the page's own width (390, 768 or 1440 are Hub's frames;
- *     any 240-2560 works). fit (default true) scales it down to the
- *     element's width, never up, as Hub's mock pages do; the page scrolls
- *     inside its frame at `height` (default 800).
- *
- * kitBase is where the kit is served: "/kit/" in Den (the default),
- * "/static/den-ui/" in Hub. The theme and kitBase are checked (a slug; a
- * path), never put in the page unchecked.
- */
 
 export const PREVIEW_SANDBOX = "allow-scripts";
 export const PREVIEW_WIDTHS = Object.freeze([390, 768, 1440]);
@@ -38,7 +14,6 @@ const esc = (s) =>
       ],
   );
 
-/** A theme slug, or null (the kit's own look). Anything else throws. */
 export function previewTheme(theme) {
   if (theme == null || theme === "") return null;
   if (typeof theme !== "string" || !THEME_RE.test(theme))
@@ -55,7 +30,6 @@ function modeOf(mode) {
 
 function baseOf(kitBase) {
   const b = kitBase ?? "/kit/";
-  // A same-site path: never "//host/" (another site) and never "..".
   if (
     typeof b !== "string" ||
     !/^\/[\w./-]*\/$/.test(b) ||
@@ -66,7 +40,6 @@ function baseOf(kitBase) {
   return b;
 }
 
-/** The host's origin (scheme://host[:port]), for the frame's CSP. */
 function originOf(origin) {
   if (origin == null) {
     const here = typeof location === "object" ? location.origin : "";
@@ -80,13 +53,6 @@ function originOf(origin) {
   return origin;
 }
 
-/**
- * The frame's CSP: only the kit's own files (at origin + kitBase) load, and
- * nothing calls out (connect-src, form-action). Not escaped: origin and
- * kitBase are checked to URL characters, with no quote. The page's own inline
- * scripts and styles still run. Path-only sources aren't valid CSP and
- * 'self' never matches an opaque origin, so the host's origin is named.
- */
 function cspOf(origin, base) {
   const kit = origin ? `${origin}${base}` : "'none'";
   return [
@@ -107,7 +73,6 @@ function widthOf(width) {
   return Math.round(w);
 }
 
-/** The frame's whole document (see the top of this file). */
 export function previewHtml(opts = {}) {
   const base = baseOf(opts.kitBase);
   const theme = previewTheme(opts.theme);
@@ -130,7 +95,6 @@ export function previewHtml(opts = {}) {
   );
 }
 
-/** Draw a preview into `el` (see the top of this file). */
 export function mountPreview(el, opts = {}) {
   const s = {
     html: opts.html ?? "",
@@ -183,12 +147,10 @@ export function mountPreview(el, opts = {}) {
 
   return {
     frame,
-    /** The page's own width; the frame is scaled to fit again. */
     setWidth(width) {
       s.width = widthOf(width);
       fit();
     },
-    /** Another theme (or null) and mode, with no reload. */
     setTheme(theme, mode) {
       s.theme = previewTheme(theme);
       if (mode !== undefined) s.mode = modeOf(mode);
@@ -197,8 +159,6 @@ export function mountPreview(el, opts = {}) {
         frame.srcdoc = previewHtml(s);
         return;
       }
-      // An opaque origin has no name to send to: "*" is the only target.
-      // The message is a theme slug and a mode, nothing private.
       frame.contentWindow?.postMessage(
         { denPreview: { theme: s.theme, mode: s.mode } },
         "*",

@@ -112,12 +112,10 @@ describe("waitForReady", () => {
   it("times out when health never becomes ok", async () => {
     mockCheck.mockResolvedValue(makeResult("error", "connection refused"));
 
-    // Simulate time passing on every now() call so the deadline is reached
-    // after a small number of iterations.
     let t = 0;
     const now = jest.fn<() => number>(() => {
       const v = t;
-      t += 600; // each call advances 600ms
+      t += 600;
       return v;
     });
 
@@ -138,7 +136,6 @@ describe("waitForReady", () => {
       .mockResolvedValueOnce(makeResult("error", "connection refused"));
 
     let pollsCompleted = 0;
-    // Cancel after the second poll.
     const isCancelled = jest.fn<() => boolean>(() => pollsCompleted >= 2);
 
     const sleep = jest
@@ -156,7 +153,6 @@ describe("waitForReady", () => {
 
     expect(result.ok).toBe(false);
     expect(result.detail).toBe("cancelled");
-    // Should not hit the third mockResolvedValueOnce — no more health calls after cancel.
     expect(mockCheck.mock.calls.length).toBeLessThan(4);
   });
 

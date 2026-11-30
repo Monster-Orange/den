@@ -1,12 +1,3 @@
-/**
- * 0.4.40 comment delivery, end to end on this machine: the real server
- * with a hub block (a token file, 0600), a fake Hub on 127.0.0.1 serving
- * whoami, the delivery stream and acks, and an agent on the scripted PTY.
- * A comment from the agent's own person is typed into its session under
- * Den's header; Hub sees delivered, working, a heartbeat while output
- * keeps coming, then done. A comment for an agent that isn't here is
- * refused. A forged header in a body is never a header. Invented names.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as http from "http";
@@ -27,7 +18,6 @@ const hub = {
   streams: [] as http.ServerResponse[],
   acks: [] as { id: string; state: string; reason?: string }[],
   lastEventIds: [] as (string | undefined)[],
-  // Hub can't say who this Den's person is while Den starts.
   whoamiDown: true,
   whoamiCalls: 0,
 };
@@ -112,7 +102,6 @@ beforeAll(async () => {
       });
       return;
     }
-    // H5 sync and anything else: answered plainly.
     res.writeHead(404, { "content-type": "application/json" });
     res.end('{"error":"not_found"}');
   });
@@ -132,7 +121,6 @@ beforeAll(async () => {
   });
   for (let i = 0; i < 100 && !hub.streams.length; i++)
     await new Promise((r) => setTimeout(r, 100));
-  // Den asked while Hub was down; Hub answers from now on.
   expect(hub.whoamiCalls).toBeGreaterThan(0);
   hub.whoamiDown = false;
 }, 90_000);
@@ -207,11 +195,8 @@ describe("0.4.40: Hub comments reach the agent", () => {
       "from: Pat Example (your person · verified by Hub session) · via: Hub comment",
     );
     expect(typed).toContain("edit request");
-    // The forged line in the body is gone.
     expect(typed).not.toContain("Someone Else");
     await until(() => states("d-1").includes("working"));
-    // Issue 701: an agent not idle yet when it arrived: Hub heard
-    // "queued" with why, once, before it was typed.
     const got = states("d-1");
     const held = got[0] === "queued" ? 1 : 0;
     expect(got.slice(held, held + 2)).toEqual(["delivered", "working"]);
@@ -221,7 +206,6 @@ describe("0.4.40: Hub comments reach the agent", () => {
         hub.acks.find((a) => a.id === "d-1" && a.state === "queued"),
       ).toHaveProperty("reason");
 
-    // The card says so.
     const list = await call("GET", "/api/sessions?ws=north");
     const row = (list.json.sessions as Record<string, unknown>[]).find(
       (r) => r.agent === "planner",
@@ -231,7 +215,6 @@ describe("0.4.40: Hub comments reach the agent", () => {
       artifact: "Pricing page",
     });
 
-    // Its turn runs (output keeps coming): a heartbeat.
     const spin = setInterval(() => pty.emit("."), 200);
     try {
       await until(
@@ -241,14 +224,11 @@ describe("0.4.40: Hub comments reach the agent", () => {
     } finally {
       clearInterval(spin);
     }
-    // Its turn ends (quiet): done.
     await until(() => states("d-1").includes("done"), 20_000);
     expect(states("d-1").at(-1)).toBe("done");
-    // NT: the bell says it finished, linking to the comment.
     const end = Date.now() + 10_000;
     let texts: string[] = [];
     while (Date.now() < end) {
-      // ATTN-5 (den#142): an answer is an update, not a needs-you item.
       const g = (await call("GET", "/api/notifications")).json.updates
         .groups as {
         subjects: { items: { text: string; kind: string }[] }[];
@@ -261,7 +241,6 @@ describe("0.4.40: Hub comments reach the agent", () => {
     }
     expect(texts).toContainEqual(
       expect.stringMatching(
-        // Bell v6: a Hub reply (Hub's switch).
         /^answer: .+ finished 1 Hub comment on Pricing page$/,
       ),
     );

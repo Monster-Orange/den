@@ -1,7 +1,3 @@
-/**
- * A session host in its own process, with pipePtyFactory behind the PTY
- * seam (no native module): `node --import <tsx loader> pipe-host.ts <stateDir>`.
- */
 import { runSessionHost } from "../../../../src/shared/sessions/host.js";
 import { pipePtyFactory } from "./fake-pty.js";
 

@@ -1,10 +1,3 @@
-/**
- * Issue 167 (mock v6 A2): Rename asks Hub, never renames here. Den posts
- * one held change to Hub's POST /api/projects/plan with the install's
- * token: {changes: [{op: "rename", project: <Hub slug>, name}], reason}.
- * Hub answers {held, state, summary, url}; a person decides it in Hub.
- * A fake fetch plays Hub. Invented names only.
- */
 import { describe, expect, it } from "@jest/globals";
 import { HubCallError, hubPlanRename } from "../../../src/shared/hub.js";
 

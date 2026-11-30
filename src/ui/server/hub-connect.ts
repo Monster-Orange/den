@@ -1,27 +1,3 @@
-/**
- * HUB-1.7: Connect to Hub. A person connects this install from Settings ›
- * Hub; nobody copies a token or edits config.
- *
- *   1. POST /api/hub/connect { url? }  (signed in, CSRF): a PKCE verifier
- *      and a single-use state are made and kept here (10 min); the answer
- *      is Hub's /connect URL, and the page goes there.
- *   2. Hub signs the person in; they pick a company and approve. Hub sends
- *      the browser to <this Den>/hub/callback?code&state (or error=…).
- *   3. GET /hub/callback (sign-in free: a redirect from Hub may arrive
- *      without the session; the single-use state and the verifier only
- *      this server holds are what protect it) trades
- *      the code for the install's token server to server (POST
- *      /connect/token), stores the token and points hub.token at it, then
- *      answers a page that moves on to Settings by script, a same-site
- *      navigation that carries the cookie again.
- *
- * Where the token goes (SEC-0: the install's, never Den's): the install's
- * own secrets store when it keeps secrets (1Password, Doppler: a new item
- * or key, like the saved admin password), else a file Den keeps for this
- * install and Hub, <state dir>/hub/token-<slot> (600, folder 700). Either way the
- * value travels on stdin or into the file, never in argv, and never to the
- * browser, a log or an API answer.
- */
 import { createHash } from "crypto";
 import * as fs from "fs";
 import * as os from "os";
@@ -97,9 +73,7 @@ import {
   switchDays,
 } from "./hub-switch.js";
 
-/** How long a started connect waits for Hub to send the person back. */
 export const CONNECT_TTL_MS = 10 * 60_000;
-/** At most this many connects waiting at once (oldest dropped first). */
 const MAX_PENDING = 16;
 
 interface Pending {
@@ -107,10 +81,6 @@ interface Pending {
   hubUrl: string;
   redirectUri: string;
   at: number;
-  /**
-   * Issue 648: the projects sent to Hub's page (their hash and keys), or
-   * why none were (then issue 646's flow); absent: nothing to link.
-   */
   review?:
     | { hash: string; keys: string[] }
     | { why: string; code: FallbackCode };
@@ -122,25 +92,20 @@ const sameHub = (a: string, b: string): boolean => {
   return !!x && x === hubOrigin(b);
 };
 
-/** What hub.token becomes after a connect: a store ref, or a file source. */
 export type StoredToken =
   | { kind: "ref"; ref: Partial<SecretRef>; where: string }
   | { kind: "file"; source: string; where: string };
 
 export interface HubConnectDeps {
   now: () => number;
-  /** hub.* as configured now (a distribution may preset hub.url). */
   config: () => HubConfig | null;
   exchange: typeof hubExchange;
   revoke: typeof hubRevoke;
-  /** Keep the token for this install; what hub.token should say. */
   store: (token: string, hubUrl: string) => Promise<StoredToken>;
-  /** Remove a token Connect stored (best effort). */
   forget: (cfg: HubConfig) => Promise<void>;
   readToken: (cfg: HubConfig) => Promise<string | null>;
   readUser: () => Record<string, unknown>;
   writeUser: (u: Record<string, unknown>) => void;
-  /** This install's label on Hub (1–40 characters). */
   installLabel: () => string;
   stateShared?: () => { shared: boolean; boundOrigin: string | null };
   relinkMoved?: (
@@ -148,66 +113,27 @@ export interface HubConnectDeps {
     token: string,
     company: string | undefined,
   ) => Promise<unknown>;
-  /**
-   * This Den's https edge address, when it has one (Connect's den_url:
-   * where Hub links back to it when the browser came over loopback).
-   */
   denUrl?: () => string | undefined;
-  /**
-   * Issue 646 (the approved mock, shape B): once connected, nothing is
-   * linked yet. Count the projects Connect's review proposes a Hub project
-   * (or a create) for, and put them in the bell; the person links them all
-   * with Connect and link all in Settings › Hub. Absent: none.
-   */
   reviewAfter?: () => Promise<{ review: number } | { cannot: true }>;
-  /**
-   * Issue 726: Connect named the Hub and its company: bind this install's
-   * Hub state to them (another Hub or company archives the old state and
-   * unlinks the projects, before the review offers them again).
-   */
   rebind?: (url: string, company: string | undefined) => Promise<unknown>;
   tellDenUrl?: (hubUrl: string, token: string) => Promise<unknown>;
-  /**
-   * Issue 726: a forced disconnect Hub couldn't hear: keep it on record
-   * (doctor lists it; each start tries the revoke again).
-   */
   unrevoked?: (u: { url: string; why: string; token: string }) => void;
   unbindAgents?: (
     hub: { url: string; token: string },
     force: boolean,
   ) => Promise<{ revoked: number; failed: number }>;
   agentGrantSettled?: () => void;
-  /**
-   * Issue 646: this Den's projects' repos (owner/repo), sent to Hub's
-   * Connect page so Hub ranks the person's companies by them.
-   */
   repos?: () => string[];
-  /**
-   * Issue 648: the projects Hub's Connect page links or creates in the one
-   * approval (key, name, repos); the catch-all and the server scope never.
-   */
   reviewProjects?: () => ReviewProject[];
-  /** Issue 648: store a link Hub made in that approval. */
   linkProject?: (ws: string, link: HubProjectLink, by: string) => void;
-  /**
-   * Issue 648: project `ws`'s link as written (any Hub), or null. Connect
-   * fills only a project with none, or confirms the same id; another link
-   * waits for the person's review.
-   */
   linkOf?: (ws: string) => HubProjectLink | null;
-  /** Issue 648: the origin hub/bound.json names now (after the rebind). */
   boundOrigin?: () => string | null;
   hubSwitch?: () => { to: string; from: string } | null;
   switched?: (r: { ok: boolean; why?: string }) => void;
 }
 
-/** Issue 646: at most this many repos go to Hub's Connect page. */
 export const CONNECT_REPOS_MAX = 50;
 
-/**
- * Issue 646: every project's repos, lower case, once each, in project
- * order (the server agent's scope never): what Connect sends Hub.
- */
 export function connectRepos(
   projects: readonly string[],
   reposOf: (ws: string) => string[],
@@ -226,7 +152,6 @@ export function connectRepos(
 
 function defaultReviewProjects(): ReviewProject[] {
   const file = readWorkspacesFile();
-  // Issue 1334: an empty project never goes to Hub's review page.
   const isEmpty = emptyProjectTest(
     () => file,
     () => listRecords(getStateDir()),
@@ -250,14 +175,9 @@ function defaultRepos(): string[] {
   );
 }
 
-/** A `<name>.localhost` host: this machine (RFC 6761). */
 export const isDotLocalhost = (host: string) =>
   host.toLowerCase().endsWith(".localhost");
 
-/**
- * `u` as an origin Hub takes for den_url, else null: plain (no user, path,
- * query or hash), and https or http to a `<name>.localhost`.
- */
 export function denUrlOrigin(u: string): string | null {
   let x: URL;
   try {
@@ -280,13 +200,11 @@ export function denUrlOrigin(u: string): string | null {
   return x.origin;
 }
 
-/** Of edge addresses, the den_url to send: https first, else a .localhost one. */
 export function pickDenUrl(urls: readonly string[]): string | undefined {
   const all = urls.map((u) => denUrlOrigin(u)).filter((o): o is string => !!o);
   return all.find((o) => o.startsWith("https:")) ?? all[0];
 }
 
-/** This server's edge address for den_url (pickDenUrl of its edge routes). */
 export function edgeDenUrl(
   port = Number(process.env.PORT) || 0,
 ): string | undefined {
@@ -294,12 +212,11 @@ export function edgeDenUrl(
     const ports = new Set([readWebPort(), ...(port ? [port] : [])]);
     return pickDenUrl(webRouteHosts(readEdgeConfig(), ports).map((r) => r.url));
   } catch {
-    /* no edge config: none */
+    /* empty */
   }
   return undefined;
 }
 
-/** `<cli> on <machine>`: how Hub lists this install (Hub's label rule). */
 export function defaultInstallLabel(
   cli = product().cli,
   host = os.hostname(),
@@ -313,7 +230,6 @@ export function defaultInstallLabel(
           .digest("hex")
           .slice(0, 4)
       : "";
-  // Hub's rule: 1–40 of [A-Za-z0-9 ._-], starting with a letter or digit.
   const label = `${cli} on ${machine}`
     .replace(/[^A-Za-z0-9 ._-]/g, "-")
     .replace(/^[^A-Za-z0-9]+/, "")
@@ -368,23 +284,16 @@ export function hubTokenSlot(hubUrl: string, stateDir = getStateDir()): string {
 
 const SLOT = /^[0-9a-f]{10}$/;
 
-/** The file Den keeps an install's Hub token in, when its store can't. */
 export function hubTokenFile(stateDir = getStateDir(), slot?: string): string {
   return path.join(stateDir, "hub", slot ? `token-${slot}` : "token");
 }
 
-/** Write the token to its 0600 file (folder 0700), replacing any old one. */
 function writeTokenFile(file: string, token: string): void {
   fs.mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
   fs.chmodSync(path.dirname(file), 0o700);
   writeFileAtomic(file, `${token}\n`, { mode: 0o600 });
 }
 
-/**
- * The install's store, when it keeps secrets: a 1Password item or a Doppler
- * key, named from the distribution (never Den's own vault). Null for env
- * (gone at restart) and none, and for a backend nobody chose.
- */
 export function storeRefFor(
   backend: string,
   slot?: string,
@@ -429,7 +338,7 @@ async function defaultStore(
           : `${st.label}: ${ref.key}`,
       };
     } catch {
-      // The store refused (signed out, locked): keep it in the file instead.
+      /* empty */
     }
   }
   const file = hubTokenFile(undefined, slot);
@@ -437,7 +346,6 @@ async function defaultStore(
   return { kind: "file", source: `file:${file}`, where: file };
 }
 
-/** Connect's own store item for this backend, when `cfg` points at it. */
 function isOwnStoreRef(cfg: HubConfig): boolean {
   if (!cfg.tokenRef) return false;
   const st = secretsStatus(readSecretsConfig(), process.env);
@@ -469,7 +377,6 @@ function isSlotted(cfg: HubConfig): boolean {
   return SLOT.test(name.slice(-10).toLowerCase());
 }
 
-/** Connect's own file, when `cfg` points at it (never a distribution's path). */
 function isOwnFile(cfg: HubConfig, file = hubTokenFile()): boolean {
   if (cfg.tokenSource?.kind !== "file") return false;
   const p = path.resolve(cfg.tokenSource.path);
@@ -480,11 +387,6 @@ function isOwnFile(cfg: HubConfig, file = hubTokenFile()): boolean {
   );
 }
 
-/**
- * #71: Den rewrites only the Hub token Connect stored (its file, or its
- * item in the install's store). A secret ref, file, keychain entry or env
- * var a distribution chose is never written: Settings says to reconnect.
- */
 export function hubTokenRotation(
   deps: {
     file?: string;
@@ -518,11 +420,9 @@ export function hubTokenRotation(
 
 async function defaultForget(cfg: HubConfig): Promise<void> {
   if (cfg.tokenSource?.kind === "file") {
-    // Only the file Connect made: never a path a distribution chose.
     if (isOwnFile(cfg)) fs.rmSync(cfg.tokenSource.path, { force: true });
     return;
   }
-  // A slot is deleted; the old shared item is blanked (its token is revoked).
   if (cfg.tokenRef && isOwnStoreRef(cfg)) {
     const ref = cfg.tokenRef;
     const store = getSecretsProvider();
@@ -601,7 +501,6 @@ export function defaultHubConnectDeps(): HubConnectDeps {
         });
       return r;
     },
-    // D80: the install's address, as Hub takes it (https, or a .localhost).
     denUrl: () => {
       const w = readWebUrl();
       return (w && denUrlOrigin(w.url)) || undefined;
@@ -658,7 +557,6 @@ export function defaultHubConnectDeps(): HubConnectDeps {
   };
 }
 
-/** An origin Hub will send the person back to: https, or loopback http (incl. *.localhost). */
 export function callbackOriginProblem(origin: string): string | null {
   let u: URL;
   try {
@@ -666,16 +564,12 @@ export function callbackOriginProblem(origin: string): string | null {
   } catch {
     return "this page's address isn't one Hub can send you back to";
   }
-  // Loopback: localhost, 127.0.0.1, and any <name>.localhost (RFC 6761:
-  // it never leaves this machine, and browsers count it a secure context),
-  // which is how an edge on this machine is often reached over http.
   const h = u.hostname.toLowerCase();
   const loop = h === "localhost" || h === "127.0.0.1" || isDotLocalhost(h);
   if (u.protocol === "https:" || (u.protocol === "http:" && loop)) return null;
   return `Hub can only send you back to https or to this machine (localhost or a .localhost name); open ${product().title} over https (its edge address) or on this machine, then Connect`;
 }
 
-/** Issue 648: why the one approval's links fell back to issue 646's flow. */
 type GrantFallback = {
   ok: false;
   why: string;
@@ -688,18 +582,10 @@ export type ConnectResult =
       ok: true;
       team?: string;
       where: string;
-      /** Issue 648: what Hub's one approval did with the projects. */
       review?: GrantReview | GrantFallback;
     }
   | { ok: false; reason: "denied" | "expired" | "failed"; message: string };
 
-/**
- * What Connect came to, as data: Settings words it in the page's language
- * (en/es/ja), never the server. `grant` is issue 648's one approval: the
- * links stored, how many Hub created, the projects left out (each one's
- * key, why, and Hub's detail, shown as escaped text), or the fallback's
- * code. `review` is issue 646's: how many projects wait for the person.
- */
 export interface ConnectWords {
   team?: string;
   grant?:
@@ -734,11 +620,6 @@ export class HubConnect {
     }
   }
 
-  /**
-   * Step 1: where to send the browser. `origin` is this Den as the browser
-   * sees it (the request's checked Origin); `url` a Hub the person typed,
-   * else hub.url.
-   */
   start(
     origin: string,
     url?: unknown,
@@ -779,8 +660,6 @@ export class HubConnect {
     const { verifier, challenge } = newPkce();
     let projectsParam = "";
     const redirectUri = `${new URL(origin).origin}/hub/callback`;
-    // Issue 648: the projects, for Hub's page to link or create in the
-    // one approval. Never stops Connect: a cap passed means 646's flow.
     let review: Pending["review"];
     try {
       const list = this.deps.reviewProjects?.() ?? [];
@@ -812,14 +691,9 @@ export class HubConnect {
       code_challenge: challenge,
       code_challenge_method: "S256",
     });
-    // Hub takes only a plain https or <name>.localhost address (anything
-    // else is a 400), and uses it only when redirect_uri is loopback. A
-    // reconnect sends it again.
     const denUrl = denUrlOrigin(this.deps.denUrl?.() ?? "");
     if (denUrl) q.set("den_url", denUrl);
     q.set("agents", "yes");
-    // Issue 646: the projects' repos, so Hub ranks the person's companies
-    // (its own session; an older Hub ignores it). Never stops Connect.
     let repos: string[] = [];
     try {
       repos = connectRepos(["all"], () => this.deps.repos?.() ?? []);
@@ -835,18 +709,11 @@ export class HubConnect {
     return { ok: true, location: `${hubUrl}/connect?${q}` };
   }
 
-  /**
-   * Steps 2–3: Hub sent the person back. The state is used once, whatever
-   * happens. On success the token is stored and hub.* written to user.yml.
-   * The result names what happened in words (never the token or the code).
-   */
   async finish(q: URLSearchParams): Promise<ConnectResult> {
     const switching = !!this.pending.get(q.get("state") ?? "")?.switching;
     const r = await this.finishOnce(q);
     if (switching)
       this.deps.switched?.(r.ok ? { ok: true } : { ok: false, why: r.message });
-    // `message` is the plain English line for logs and older pages; the
-    // page words `words` itself (issue 648, en/es/ja).
     const message = r.ok
       ? `Connected to Hub${r.team ? ` (${r.team})` : ""}.`
       : r.message;
@@ -855,7 +722,6 @@ export class HubConnect {
       words = r.team ? { team: r.team } : {};
       const grant = r.review ? grantData(r.review) : undefined;
       if (grant) words.grant = grant;
-      // Issue 646: the projects wait for the review. It never fails Connect.
       if (this.deps.reviewAfter) {
         const l = await this.deps
           .reviewAfter()
@@ -872,11 +738,6 @@ export class HubConnect {
     return r;
   }
 
-  /**
-   * What the last Connect came to, in words, read once (Settings shows it
-   * after Hub's redirect; the callback page only flashes by). Never the
-   * token or the code.
-   */
   lastResult(): {
     ok: boolean;
     message: string;
@@ -940,10 +801,6 @@ export class HubConnect {
     const ownName = (u: string | undefined) =>
       !!u && !hubUrlProblem(u) && (!p.switching || sameHub(u, p.hubUrl));
     const hubUrl = ownName(grant.hubUrl) ? grant.hubUrl! : p.hubUrl;
-    // Issue 726: connected before (to another Hub, or for another company
-    // on this one): the old token is read now (the new one may take its
-    // file or item) and revoked on its Hub after, so a token for a company
-    // this install left never stays valid there.
     const before = this.deps.config();
     const leaving =
       before && (before.tokenRef || before.tokenSource) ? before : null;
@@ -955,7 +812,6 @@ export class HubConnect {
     try {
       stored = await this.deps.store(grant.token, hubUrl);
     } catch (e) {
-      // Don't leave a live token nobody can find: revoke it.
       await this.deps.revoke(hubUrl, grant.token).catch(() => undefined);
       return {
         ok: false,
@@ -973,7 +829,6 @@ export class HubConnect {
     else delete hub.mcp_url;
     this.deps.writeUser({ ...user, hub });
     this.deps.agentGrantSettled?.();
-    // 0.4.47: the token Den keeps in memory is the old one: read anew.
     forgetHubToken(undefined, Date.now(), { now: true });
     if (leaving && oldToken)
       await this.deps.revoke(leaving.url, oldToken).catch((e: unknown) => {
@@ -984,12 +839,11 @@ export class HubConnect {
             token: oldToken,
           });
         } catch {
-          /* best effort */
+          /* empty */
         }
       });
     if (leaving && !sameSlot(leaving, stored))
       await this.deps.forget(leaving).catch(() => undefined);
-    // Issue 726: another Hub or company: the old one's state goes first.
     const company = grant.company?.slug || grant.company?.name || undefined;
     let rebound = true;
     if (this.deps.rebind)
@@ -999,11 +853,6 @@ export class HubConnect {
       );
     if (this.deps.tellDenUrl)
       void this.deps.tellDenUrl(hubUrl, grant.token).catch(() => undefined);
-    // Issue 648: the links Hub's one approval made. Written only when the
-    // rebind resolved and hub/bound.json names this Hub, each stamped with
-    // it (else a new company's ids would count as the old Hub's). Only a
-    // project with no link, or linked to the same Hub project, is filled:
-    // another link waits for the person's review.
     let review: Extract<ConnectResult, { ok: true }>["review"];
     if (p.review && "why" in p.review)
       review = { ok: false, why: p.review.why, code: p.review.code };
@@ -1031,7 +880,6 @@ export class HubConnect {
           try {
             had = this.deps.linkOf?.(l.key) ?? null;
           } catch {
-            // Can't tell what it's linked to: never write over it (fail closed).
             skipped.push({ key: l.key, why: "failed" });
             continue;
           }
@@ -1050,7 +898,6 @@ export class HubConnect {
             );
             links.push(l);
           } catch {
-            // One project's write never stops Connect: it waits for the review.
             skipped.push({ key: l.key, why: "failed" });
           }
         }
@@ -1069,12 +916,6 @@ export class HubConnect {
     };
   }
 
-  /**
-   * Step 4: revoke on Hub, then remove it here and clear hub.token (hub.url
-   * stays, so Connect is one click). Hub unreachable: nothing is removed,
-   * so it can be tried again; `force` removes it here anyway and says Hub
-   * still has it.
-   */
   async disconnect(
     force = false,
   ): Promise<
@@ -1113,7 +954,6 @@ export class HubConnect {
           };
         note =
           " Hub couldn't be reached, so the token still works there until an admin revokes this install.";
-        // Issue 726: doctor lists it, and each start tries again.
         try {
           this.deps.unrevoked?.({
             url: cfg.url,
@@ -1121,7 +961,7 @@ export class HubConnect {
             token,
           });
         } catch {
-          /* the record is best effort: the message still says so */
+          /* empty */
         }
       }
     }
@@ -1145,7 +985,6 @@ export class HubConnect {
   }
 }
 
-/** The page /hub/callback answers: it moves on to Settings by script. */
 export function callbackPage(
   title: string,
   result: { ok: boolean; message: string; reason?: string },

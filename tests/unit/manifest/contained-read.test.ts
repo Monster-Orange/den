@@ -1,10 +1,3 @@
-/**
- * Issue 583: Validate's path checks. A file is read only when where it
- * really is (every symlink resolved) lies inside an allowed folder, and
- * what is read is that same resolved file; a configured repo root that is
- * far too broad (the whole disk, a top-level folder, the home folder or
- * one holding it, Den's own state folder) is refused, with the reason.
- */
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
@@ -18,7 +11,6 @@ import {
   rootRefusal,
 } from "../../../src/shared/manifest/contained-read.js";
 
-/** Run git in `cwd`; true when it succeeds. */
 const git = (cwd: string, args: string[]): boolean =>
   spawnSync("git", args, { cwd, encoding: "utf-8" }).status === 0;
 
@@ -119,7 +111,6 @@ describe("readWithin: roots and odd files", () => {
     const root = tempDir();
     const odd = path.join(root, "odd.yml");
     expect(spawnSync("mkfifo", [odd]).status).toBe(0);
-    // In a child: a read that waits would hold this process too.
     const tsx = path.resolve("node_modules/.bin/tsx");
     const mod = path.resolve("src/shared/manifest/contained-read.ts");
     const r = spawnSync(
@@ -178,7 +169,6 @@ describe("rootRefusal", () => {
 });
 
 describe("gitTop", () => {
-  /** A folder at home/work/<name>, made. */
   function folder(home: string, name: string): string {
     const dir = path.join(home, "work", name);
     fs.mkdirSync(dir, { recursive: true });
@@ -222,7 +212,6 @@ describe("gitTop", () => {
   it("a .git file naming a git folder in a far too broad place is no checkout of its own", () => {
     const home = tempDir();
     const root = folder(home, "shop");
-    // A home folder kept in git, with a worktree's git folder in it.
     const common = path.join(home, ".git");
     fs.mkdirSync(path.join(common, "objects"), { recursive: true });
     fs.writeFileSync(path.join(common, "HEAD"), "ref: refs/heads/main\n");
@@ -264,7 +253,6 @@ describe("gitTop", () => {
     const wt = path.join(home, "work", "wt");
     expect(git(main, ["worktree", "add", "-q", wt, "-b", "wt"])).toBe(true);
     expect(gitTop(wt, { home })).toBe(fs.realpathSync.native(wt));
-    // A relative gitdir, as git can write it, works too.
     const line = fs.readFileSync(path.join(wt, ".git"), "utf-8");
     const admin = line.replace(/^gitdir:\s*/, "").trim();
     fs.writeFileSync(

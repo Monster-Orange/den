@@ -1,12 +1,3 @@
-/**
- * 0.4.46 services.restore_on_boot (on by default): after the machine
- * restarts, every project's services that were up come back up, from the
- * record Den keeps of what runs (daemons.json). A person's `down` takes a
- * service off that record, so what someone stopped stays stopped. A record
- * whose checkout is gone, or one Den can't tell is down, is left alone.
- *
- * A temp daemons file; the bring-up is the test's. Invented names only.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -38,7 +29,6 @@ function tmp(): string {
   return d;
 }
 
-/** A service `up` started as a process group, in `workspaces`. */
 function rec(
   address: string,
   workspaces: string[],
@@ -65,7 +55,6 @@ describe("0.4.46: services.restore_on_boot", () => {
     registerDaemon(rec("shop-web/web", ["north"]));
     registerDaemon(rec("ledger/worker", ["back-office"]));
     registerDaemon(rec("notes/app", ["north"]));
-    // A person stopped notes/app (what `down` does to the record).
     unregisterDaemon("notes/app");
     const before = listDaemons();
     const plan = await servicesToRestore(before, { running: new Set() });

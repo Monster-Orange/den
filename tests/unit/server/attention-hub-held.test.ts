@@ -1,9 +1,3 @@
-/**
- * Issue 701: the bell says when a Hub comment waits too long for its agent
- * and why (issue 664's held item, now for every reason), and when a typed
- * one has no answer yet. Each row has a key the page says in its own
- * language (en, es, ja). A temp store or a fake one; invented names.
- */
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";

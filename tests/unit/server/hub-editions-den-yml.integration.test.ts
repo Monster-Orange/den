@@ -1,10 +1,3 @@
-/**
- * 0.4.45-dev.3: `hub_editions` in the distribution's den.yml (beside
- * `product:`), as the CHANGELOG and docs/distributions.md say, reaches
- * GET /api/hub's `editions`. The line is in the flow form a distribution
- * writes; dev.2 read only the team config file (config/<product>.yml) and
- * showed nothing. Invented hosts only.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";

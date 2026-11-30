@@ -1,9 +1,3 @@
-/**
- * The hand-back check (den#5, handback.ts) and its Stop hook
- * (guardrails/stop-hook.ts): a hand-back names URL, machine, branch, what
- * changed, what to click and decisions; every ID is explained; each
- * decision is a numbered yes/no question.
- */
 import { describe, expect, it } from "@jest/globals";
 import {
   bareIds,
@@ -179,16 +173,12 @@ describe("gloss: what explains an ID", () => {
   });
 
   it("skips ID-shaped parts of file paths and links (issue 1021)", () => {
-    // mkdtemp's random suffix can be all capitals and digits.
     expect(bareIds("its handoff is /tmp/den-agents-AB1234/x.md.")).toEqual([]);
     expect(bareIds("see /tmp/x-AB1234/handoff.md (the file)")).toEqual([]);
     expect(bareIds("wrote ./out/R12/notes.md and ~/w/KB-4/a.md")).toEqual([]);
-    // Links were already skipped; kept so a path rule never undoes that.
     expect(bareIds("see https://x.example/issues/AB12/R3 now")).toEqual([]);
-    // A real bare ID next to a path still counts.
     expect(bareIds("AG-14 is in /tmp/x-AB1234/handoff.md")).toEqual(["AG-14"]);
     expect(bareIds("(/tmp/x-AB1234/a.md) and R3")).toEqual(["R3"]);
-    // IDs joined by a slash are IDs, not a path.
     expect(bareIds("#12/#13 and AG-14/KB-4.1")).toEqual([
       "#12",
       "#13",
@@ -222,7 +212,6 @@ describe("the Stop hook", () => {
     const o = JSON.parse(out) as { decision: string; reason: string };
     expect(o.decision).toBe("block");
     expect(o.reason).toMatch(/"AG-14" is not explained/);
-    // No parts are asked for outside a hand-back.
     expect(o.reason).not.toMatch(/Missing/);
     expect(
       stopDecision({
@@ -269,7 +258,6 @@ describe("the Stop hook", () => {
 });
 
 describe("Den's own names are not IDs", () => {
-  // A Den named "t2" is "T2", and its server agent greets with it.
   const greeting = "Let's set up T2. Where are your repos?";
 
   it("the ID-shaped words in Den's names are known, and never flagged", () => {
@@ -278,7 +266,6 @@ describe("Den's own names are not IDs", () => {
     expect(
       stopDecision({ last_assistant_message: greeting }, null, ["T2"]),
     ).toBe("");
-    // Another ID in the same message is still flagged.
     const out = stopDecision(
       { last_assistant_message: `${greeting} See AG-14.` },
       null,

@@ -1,8 +1,3 @@
-/**
- * Issue 728: the folders that hold the edge's secrets (its CA's key, its TLS
- * key, its proof and stack secrets), from the resolved edge config, so an agent's deny rules
- * follow edge.state_dir, DEN_EDGE_DIR and a CA named by edge.tls.ca.
- */
 import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";

@@ -1,8 +1,3 @@
-/**
- * The PTY module is optional (Q-AG-1): loadPty says why it is unavailable
- * instead of throwing, and wraps the module it finds behind PtyFactory
- * (binary data in and out, the signal sent to the session's process group).
- */
 import { describe, expect, it } from "@jest/globals";
 import { loadPty, PTY_MODULE } from "../../../src/shared/sessions/pty.js";
 

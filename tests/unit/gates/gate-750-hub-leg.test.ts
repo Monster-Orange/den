@@ -1,14 +1,3 @@
-/**
- * Issue 750: gate/750.mjs's real-Hub leg. Its five rows pass only on what
- * Hub itself shows: clause 3 on the exact reason Den sent for a held
- * member, clause 4 on Hub's groups request count staying at zero, clause
- * 5 on auto reading the group (a named skip while the test Hub's whoami
- * lists no groups.read, as Den says). A leg
- * whose harness lacks a piece skips every row by name; a product failure
- * (Connect, config, agents, Hub identity, a thrown error) fails them. The module is plain
- * JavaScript, so it runs in a child node, as the bed runs it. Invented
- * names only.
- */
 import { describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
 
@@ -217,7 +206,6 @@ describe("issue 750: the real-Hub leg", () => {
       expect(x.ok).toBe(false);
       expect(x.skip).toBeUndefined();
     }
-    // Cut short before auto: it fails, never passes.
     expect(rows({ ...good, auto: undefined })[4].ok).toBe(false);
   });
 });

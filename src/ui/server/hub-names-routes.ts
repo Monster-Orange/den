@@ -1,12 +1,3 @@
-/**
- * Issue 167 (mock v6 A6): /api/hub/names-check, for Settings › Project
- * setup › Name when Hub can't be reached.
- *
- *   GET  → { okAt?, failAt? }: when Hub last answered Den's check of its
- *          project names, and when it last didn't. Nothing is asked of Hub.
- *   POST → Try again: checks Hub's names now (refreshHubNamesNow), then
- *          answers the same. A refresh that fails is in failAt.
- */
 import type * as http from "http";
 import type { HubNamesCheck } from "../../shared/hub/hub-project-names.js";
 import { sendJson } from "./http-helpers.js";
@@ -35,7 +26,6 @@ export async function hubNamesRoute(
   return true;
 }
 
-/** The deps on this install: the state folder's record, and the check. */
 export async function defaultHubNamesDeps(): Promise<HubNamesRouteDeps> {
   const [names, paths] = await Promise.all([
     import("../../shared/hub/hub-project-names.js"),

@@ -1,12 +1,3 @@
-/**
- * Issue 828's live check (gate/828.mjs), judged on made-up results, as the
- * bed would hand them back (issue 1104): the question as an "asked" wait
- * with its text, in the Agents list and the bell, kept over a restart and
- * ended by the tool's run, passes. A question read as a permission for
- * AskUserQuestion, a lost row after the restart, a wait the tool's run
- * didn't end, or an elicitation notice that marked nothing fails its
- * clause. In a child node: the gate file is ESM.
- */
 import { describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
 import * as path from "path";
@@ -71,8 +62,6 @@ describe("gate/828.mjs", () => {
       timeoutMs: number;
     };
     expect(t.tryMs).toBeGreaterThan(20000);
-    // Two starts (30 s each), two raises, the restart (30 s down, 90 s up)
-    // and the end of the wait (30 s).
     expect(t.timeoutMs).toBeGreaterThanOrEqual(
       2 * 30000 + 2 * t.tries * t.tryMs + 120000 + 30000,
     );
@@ -95,7 +84,6 @@ describe("gate/828.mjs", () => {
         bell: [perm],
       })[0].ok,
     ).toBe(false);
-    // The question shows, but a permission row for it shows too.
     expect(judge({ ...good, bell: [bellRow, perm] })[0].ok).toBe(false);
     expect(
       judge({

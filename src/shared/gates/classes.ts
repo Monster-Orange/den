@@ -1,33 +1,12 @@
-/**
- * Issue 803: priority classes per project, and their windows.
- *
- * Three settings, each a line of text a person types (Settings › Server,
- * or `gate settings`); empty is off:
- *   class_order    the classes, highest first: "release, lane, other"
- *   class_map      which class each project, or label pattern, is in:
- *                  "den=lane, label:release*=release, *=other". The first
- *                  label pattern that matches wins, then the project's
- *                  rule, then `*`, else the last class.
- *   class_windows  a class's window for its long runs:
- *                  "other=22:00-06:00/30" (local time; runs estimated 30
- *                  min or more; without /N, every run of the class).
- *
- * The class comes from these settings and the entry's project and label,
- * never from the asker. Pure: rules.ts orders the queue with it.
- */
 
 export interface GateWindow {
-  /** Minutes past local midnight it opens and closes (may wrap). */
   from: number;
   to: number;
-  /** Runs estimated at least this long are windowed. */
   longMinutes: number;
-  /** As typed: "22:00-06:00". */
   text: string;
 }
 
 export interface GateClasses {
-  /** Highest first. */
   order: string[];
   projects: Record<string, string>;
   labels: { pattern: string; class: string }[];
@@ -43,7 +22,6 @@ export const items = (s: string) =>
     .map((x) => x.trim())
     .filter(Boolean);
 
-/** "release, lane, other" → the names; or what is wrong. */
 export function parseClassOrder(s: string): string[] | string {
   const names = items(s);
   if (names.length > 8) return "at most 8 classes";
@@ -67,7 +45,6 @@ export const glob = (p: string) =>
 
 type MapRule = { project?: string; label?: string; class: string };
 
-/** "den=lane, label:release*=release, *=other" → rules; or what is wrong. */
 export function parseClassMap(s: string): MapRule[] | string {
   const out: MapRule[] = [];
   for (const it of items(s)) {
@@ -92,10 +69,6 @@ const hhmm = (s: string): number | undefined => {
   return m ? Number(m[1]) * 60 + Number(m[2]) : undefined;
 };
 
-/**
- * "22:00-06:00" → a window (local time; it may wrap past midnight), or
- * undefined. Issue 625 reads a test box's window with it.
- */
 export function parseWindow(s: string): GateWindow | undefined {
   const m = /^\s*([0-9:]+)\s*-\s*([0-9:]+)\s*$/.exec(s);
   const from = m ? hhmm(m[1]!) : undefined;
@@ -104,11 +77,9 @@ export function parseWindow(s: string): GateWindow | undefined {
   return { from, to, longMinutes: 0, text: `${m![1]}-${m![2]}` };
 }
 
-/** Minutes past midnight as HH:MM. */
 export const clockText = (min: number) =>
   `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
 
-/** "other=22:00-06:00/30" → windows by class; or what is wrong. */
 export function parseClassWindows(
   s: string,
 ): Record<string, GateWindow> | string {
@@ -132,7 +103,6 @@ export function parseClassWindows(
   return out;
 }
 
-/** The three settings, read; null when no classes are set (today's queue). */
 export function readClasses(
   order: string | undefined,
   map: string | undefined,
@@ -164,7 +134,6 @@ export function readClasses(
   return c;
 }
 
-/** An entry's class: by label pattern, then project, then the default. */
 export function classOf(
   e: { project?: string; label: string },
   c: GateClasses | null | undefined,
@@ -177,7 +146,6 @@ export function classOf(
   return c.fallback;
 }
 
-/** 0 is the highest class. */
 export function classRank(
   e: { project?: string; label: string },
   c: GateClasses | null | undefined,
@@ -191,13 +159,11 @@ const minuteOfDay = (now: number) => {
   return d.getHours() * 60 + d.getMinutes();
 };
 
-/** Whether `now` (local time) is inside the window. */
 export function inWindow(w: GateWindow, now: number): boolean {
   const m = minuteOfDay(now);
   return w.from <= w.to ? m >= w.from && m < w.to : m >= w.from || m < w.to;
 }
 
-/** When the window next opens (ms, local time), from `now`. */
 export function windowOpens(w: GateWindow, now: number): number {
   const d = new Date(now);
   d.setHours(Math.floor(w.from / 60), w.from % 60, 0, 0);
@@ -213,10 +179,6 @@ interface Classed {
   grantedAt?: string;
 }
 
-/**
- * The waiters a window holds back now: a long run of a windowed class,
- * outside its window, while a run of a higher class holds or waits.
- */
 export function windowHeld(
   entries: Classed[],
   c: GateClasses | null | undefined,

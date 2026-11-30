@@ -1,6 +1,3 @@
-// Live check for #334: an app server's key reaches only its one agent's embed routes. Making or revoking a
-// key is a person's Allow, so this check uses a made-up key in the real key's format: it must be refused
-// on the state route (401) and on every other route (403), and nothing runs.
 export const issue = 334;
 export const clauses = [
   "a server key per project + agent, created by the person in Settings › Embedding (a held write with Allow)",
@@ -57,7 +54,6 @@ export async function run(ctx) {
     status: mint.status,
     code: mint.body?.code ?? null,
   });
-  // The same read without the key still answers: the key is what was refused.
   const plain = await call(ctx, "/api/settings");
   return {
     state: { status: state.status, code: state.body?.code ?? null },

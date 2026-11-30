@@ -1,23 +1,3 @@
-/**
- * Smoke Test Global Setup
- *
- * Runs once before any smoke test worker starts:
- *   1. Checks API reachability (same VPN-aware logic as integration global-setup)
- *   2. Pre-warms JWT tokens for all roles declared in the service manifest
- *   3. Exports tokens to process.env so workers inherit them at fork time
- *
- * Environment variables read:
- *   E2E_ENVIRONMENT   — which env config to load (default: local)
- *   SMOKE_SERVICE     — service name from the manifest (default: api)
- *   SMOKE_REPO        — repo name from .den/ (required)
- *   BASE_API_URL      — override the API base URL
- *
- * Environment variables written (inherited by workers):
- *   SMOKE_ADMIN_TOKEN      — API JWT for admin role      (required)
- *   SMOKE_USER_TOKEN       — API JWT for user role       (required)
- *   SMOKE_BETA_TOKEN       — API JWT for beta role       (optional — warns if missing)
- *   SMOKE_ROOT_ADMIN_TOKEN — API JWT for root_admin role (optional — warns if missing)
- */
 
 import { type FullConfig } from "@playwright/test";
 import { envSelector } from "../../shared/environment/env-selector.js";
@@ -47,7 +27,6 @@ async function globalSetup(_config: FullConfig) {
 
   const envConfig = await envSelector.loadEnvironment(environment);
 
-  // Resolve the service manifest to get baseUrlKey and auth roles
   const discovered = findManifest(repoName);
   if (!discovered) {
     console.error(
@@ -84,7 +63,6 @@ async function globalSetup(_config: FullConfig) {
   console.log(`   Environment: ${environment}`);
   console.log(`   Base URL:    ${baseUrl}\n`);
 
-  // ── Reachability check ──────────────────────────────────────────────────
   try {
     let response: Response;
     try {
@@ -109,12 +87,9 @@ async function globalSetup(_config: FullConfig) {
     process.exit(1);
   }
 
-  // Handoff bookkeeping shared by the storage + cleanup fixture blocks; the
-  // handoff file is written once, after every fixture has been acquired.
   const consumersInAcquireOrder: string[] = [];
   const bindings: SmokeFixtureHandoffPayload["bindings"] = [];
 
-  // ── Storage smoke fixtures (acquire + env for workers) ─────────────────────
   if (svc.fixtures?.storage?.[environment]) {
     const workerCount = _config.workers;
     if (!Number.isInteger(workerCount) || workerCount <= 0) {
@@ -171,11 +146,6 @@ async function globalSetup(_config: FullConfig) {
     });
   }
 
-  // ── Pre-warm JWT tokens ─────────────────────────────────────────────────
-  // Tokens are written to process.env here. Worker processes inherit env at
-  // fork time (after globalSetup completes), so they all get cache hits.
-  // Required roles: admin + user — fatal if credentials or token fetch fails.
-  // Optional roles: beta + root_admin — warn and continue (accounts may not exist in all envs).
   const optionalRoles = new Set(["beta", "root_admin"]);
   const roles = (svc.auth ?? ["admin", "user"]) as (
     | "admin"
@@ -205,10 +175,6 @@ async function globalSetup(_config: FullConfig) {
     }
   }
 
-  // ── Cleanup smoke fixture (teardown-only sweep) ─────────────────────────────
-  // Acquired AFTER token warming on purpose: the fixture env is snapshotted at
-  // acquire time, so the teardown command inherits SMOKE_*_TOKEN — required by
-  // repos whose sweep authenticates against JWT-guarded APIs.
   const cleanupLifecycle = resolveSmokeCleanupFixture(
     discovered.manifest,
     serviceName,

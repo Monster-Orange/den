@@ -1,11 +1,3 @@
-/**
- * A single-service repo's daemon answers to "<repo>" and "<repo>/<svc>"
- * (0.4.1-dev.5, a consumer's dev.4 finding): after `up <repo>` recorded
- * "<repo>", `restart <repo>/<svc>` found no record, adopted the running
- * process instead of restarting it, and daemons.json ended with two records
- * on one process group. Real throwaway node processes; only marked ones are
- * killed afterwards.
- */
 import {
   afterEach,
   beforeEach,
@@ -69,19 +61,15 @@ fs.mkdirSync(repoPath, { recursive: true });
 const resolvedAs = (address: string): ResolvedService => ({
   address,
   repoName: "repo",
-  // A single-service repo: its bare address runs its one service.
   subsystem: address.includes("/") ? address.split("/")[1] : "web",
   repoPath,
   branch: null,
   mode: "dev-managed",
 });
 
-// Every process this file starts carries MARK on its command line, so the
-// cleanup finds (and kills) only those, even when a test fails before down.
 const MARK = path.basename(tmp);
 const IDLE = `node -e "setInterval(()=>{},1000)" ${MARK}`;
 
-/** Process groups this file spawned, killed in afterEach. */
 const spawnedGroups = new Set<number>();
 const tails: ChildProcess[] = [];
 
@@ -178,7 +166,7 @@ afterEach(() => {
     try {
       process.kill(-pgid, "SIGKILL");
     } catch {
-      /* already gone */
+      /* empty */
     }
   }
   spawnedGroups.clear();
@@ -188,7 +176,7 @@ afterEach(() => {
     try {
       process.kill(Number(m[1]), "SIGKILL");
     } catch {
-      /* already gone */
+      /* empty */
     }
   }
 });
@@ -241,7 +229,6 @@ describe("a single-service repo's two addresses are one daemon", () => {
   it("the dev.4 leftover (two records on one group) is merged, and down stops it", async () => {
     const pgid = upAt("repo");
     const rec = findDaemonByAddress("repo")!;
-    // What dev.4 left: the same group under both spellings.
     registerDaemon({ ...rec, address: "repo/web", workspaces: ["other"] });
     expect(listDaemons()).toHaveLength(2);
 

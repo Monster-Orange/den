@@ -1,8 +1,3 @@
-/**
- * Issue 89: a start or resume whose agent exited at once answers with its
- * exit code and its last lines in the error's own words (what the start
- * dialog and the working pop-up show), and all of its tail for the page.
- */
 import { describe, expect, it } from "@jest/globals";
 import { earlyExitAnswer } from "../../../src/ui/server/agent-routes.js";
 

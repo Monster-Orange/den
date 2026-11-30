@@ -1,17 +1,3 @@
-/**
- * One Claude Code transcript, read for what it cost and what it came to
- * (den#6). Ported from the agent-usage miner: per file, inside a time
- * window, it counts tokens by kind (once per message id), model calls by
- * model, tool calls and tool errors, permission denials, polling loops and
- * their sleeps, compactions, people's prompts and the ones that read as
- * corrections, and interrupts. It also finds the outcome: a pull request
- * opened or merged, whether the last test run passed, and the wall-clock
- * from the first message to the last.
- *
- * It reads the file on this machine and keeps counts only: never a
- * prompt's text, a command's output or a file's contents, and it sends
- * nothing anywhere (this module imports no network code).
- */
 import * as fs from "fs";
 import * as readline from "readline";
 
@@ -24,14 +10,10 @@ export interface TokenCounts {
 
 export interface TranscriptStats {
   file: string;
-  /** Under a session's subagents/ directory. */
   subagent: boolean;
-  /** Its title (custom, agent name or the runtime's own), when it has one. */
   title?: string;
-  /** First and last message inside the window (ms since the epoch). */
   first?: number;
   last?: number;
-  /** Model calls: assistant messages, once per message id. */
   calls: number;
   tokens: TokenCounts;
   models: Record<string, number>;
@@ -45,26 +27,17 @@ export interface TranscriptStats {
   corrections: number;
   interrupts: number;
   agentSpawns: number;
-  /** Time between messages less than 5 minutes apart (seconds). */
   activeSeconds: number;
-  /** The last pull request URL it opened. */
   prOpened?: string;
-  /**
-   * `gh pr merge` commands that exited 0: claims, which `usage` checks
-   * with `gh pr view` before it marks the pull request merged.
-   */
   prMerges: PrMergeClaim[];
-  /** The last test run's result; undefined when it ran none. */
   testsGreen?: boolean;
 }
 
-/** A `gh pr merge` that ran: its PR (number, URL, or "" for the branch's). */
 export interface PrMergeClaim {
   ref: string;
   repo?: string;
 }
 
-/** Words of one simple command, with quotes removed (no expansion). */
 function words(part: string): string[] {
   const out: string[] = [];
   for (const m of part.matchAll(/"([^"]*)"|'([^']*)'|(\S+)/g))
@@ -72,12 +45,6 @@ function words(part: string): string[] {
   return out;
 }
 
-/**
- * The merge a shell command runs: one of its parts (split on `&&`, `||`,
- * `;`, `|`, newlines), after `VAR=value` words, `env` or `command`, starts
- * with `gh pr merge`, and is not asking for help. Null otherwise:
- * `echo gh pr merge 1`, a grep for it, or a comment are not merges.
- */
 export function ghPrMergeRef(cmd: string): PrMergeClaim | null {
   for (const part of cmd.split(/&&|\|\||;|\||\n/)) {
     const w = words(part.trim());
@@ -109,16 +76,12 @@ export function ghPrMergeRef(cmd: string): PrMergeClaim | null {
   return null;
 }
 
-/** A correction, as the miner reads one (emphatic ones; polite ones slip by). */
 const CORRECTION =
   /\b(wtf|fuck|shit|damn|not what i (said|asked)|that('s| is) wrong|you (missed|forgot|broke)|again\??$|still (not|broken|failing|404)|where (is|the)|why (did|didn't|are|is)|i told you|stop|no,|nope|ugh|boo)\b/i;
-/** A polling loop in a shell command. */
 const POLL = /\bsleep\s+\d|for i in \$\(seq|until |while .*sleep|watch /;
-/** A test run in a shell command. */
 const TEST_RUN =
   /\b(jest|vitest|pytest|playwright test|go test|cargo test|(npm|pnpm|yarn)( run)? test\w*|make (test|check|gate)\w*)\b/;
 const PR_URL = /https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/pull\/\d+/;
-/** Entries with nothing to count (checked on the line's head, before JSON). */
 const SKIP = [
   "api-",
   "file-history",
@@ -153,17 +116,11 @@ const bump = (m: Record<string, number>, k: string, n = 1) => {
   m[k] = (m[k] ?? 0) + n;
 };
 
-/** The line's `"type"`, read from its head without parsing it. */
 function headType(line: string): string | null {
   const m = /^\{\s*"type"\s*:\s*"([^"]+)"/.exec(line.slice(0, 120));
   return m ? m[1] : null;
 }
 
-/**
- * Mine `file`. `since`: only messages at or after it count (a session that
- * runs for weeks contributes its recent calls). Lines it can't parse are
- * skipped.
- */
 export async function mineTranscript(
   file: string,
   opts: { since?: number } = {},
@@ -189,7 +146,6 @@ export async function mineTranscript(
   };
   const seen = new Set<string>();
   const toolNames = new Map<string, string>();
-  /** Tool-use ids of the commands whose result decides an outcome. */
   const tests = new Map<string, number>();
   const merges = new Map<string, PrMergeClaim>();
   const creates = new Set<string>();
@@ -305,7 +261,6 @@ export async function mineTranscript(
       }
     }
     if (d.isMeta || d.isSidechain || r.subagent) continue;
-    // D39: a compaction's summary is no prompt (nor a correction).
     if (d.isCompactSummary || d.isVisibleInTranscriptOnly) continue;
     const text = textOf(content).trim();
     if (text.includes("[Request interrupted")) {

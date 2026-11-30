@@ -1,10 +1,3 @@
-/**
- * Issue 163: the page side of Settings › Keep agents running after logout
- * › Apply (applyKeepRunning in settings-registry.js). The server decides
- * when sudo needs the password (needsSudo); only then does the page ask,
- * then apply again. No password: nothing more is sent. Applied: Den
- * restarts, and the page waits for it to come back.
- */
 import { describe, expect, it } from "@jest/globals";
 // @ts-expect-error plain browser module
 import { applyKeepRunning } from "../../../src/ui/server/public/settings-registry.js";
@@ -81,7 +74,6 @@ import {
   keepTokenLine,
 } from "../../../src/ui/server/public/settings-registry.js";
 
-/** Issue 163 (b): the row's sign-in token line (never the token). */
 describe("Keep agents running after logout: the sign-in token line", () => {
   const t = (k: string, v?: Record<string, unknown>) =>
     `${k}${v ? ` ${JSON.stringify(v)}` : ""}`;
@@ -154,11 +146,9 @@ describe("Keep agents running after logout: the sign-in token line", () => {
         '<a href="https://vendor.example.com/docs/auth" target="_blank" rel="noopener noreferrer" data-keep-token-docs>its sign-in docs</a>' +
         '); paste it into <a href="#" data-keep-token-go>Sign-in token</a> below.',
     );
-    // Not https: no link, the words only.
     expect(
       keepTokenHtml(keepTokenLine(s, tt), { ...s, docs: "javascript:x" }, tt),
     ).not.toContain("javascript:");
-    // A line with nothing to point at stays text.
     expect(keepTokenHtml({ state: "set", text: "set <b>" }, s, tt)).toBe(
       "set &lt;b&gt;",
     );
@@ -170,7 +160,6 @@ describe("Keep agents running after logout: the sign-in token line", () => {
       t,
     );
     expect(set.state).toBe("set");
-    // The kit's date (issue 668): the year only when it isn't this year's.
     expect(set.text).toMatch(/^keep\.tokenSet \{"date":"Nov 16(, 2026)?"\}$/);
     expect(
       keepTokenLine({ configured: true, set_at: null, store: "Doppler" }, t),

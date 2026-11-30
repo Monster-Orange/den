@@ -1,19 +1,3 @@
-/**
- * Issue 142, the 11-18 repro: a real agent on a test install, its prompt
- * typed through the agents page, failed three clauses.
- *   1. Its turn ended on a question: the agent was marked waiting
- *      ("asked") but no bell item was kept, so the badge never counted it.
- *   2. A plain turn end, with "finished" on: no item at all (Updates 0).
- *   3. Opening the agent had no Updates item to remove.
- * The page had said it showed the agent (NT-2, kept 10 s), so at the
- * turn's end Den kept nothing, and nothing came after the person left.
- * Also: the turn-end hook read the transcript only on the server; Claude
- * Code's Stop hook already carries the turn's last answer
- * (`last_assistant_message`, as Den's own Stop guardrail reads it), so the
- * hook now says the question itself.
- * The hook input below is the shape Claude Code sends at a turn's end.
- * A temp store, fake clock. Invented names only.
- */
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -26,7 +10,6 @@ import { Attention } from "../../../src/ui/server/attention.js";
 import { attentionOf } from "../../../src/shared/agents/guardrails/attention-hook.js";
 import { terminalReportOnly } from "../../../src/shared/sessions/terminal-reports.js";
 
-/** Claude Code's Stop hook input at the end of a turn. */
 const stopInput = (last: string) => ({
   session_id: "0b7c2c3e-1111-4222-8333-944445555666",
   transcript_path: "/nonexistent/den-142/t.jsonl",
@@ -61,7 +44,6 @@ function mk(
   return { store, a, view };
 }
 
-/** What the route hands Attention for the hook's event. */
 function finishedOf(input: unknown) {
   const ev = attentionOf(input);
   if (!ev || ev.event !== "finished") throw new Error("not a turn end");
@@ -105,7 +87,6 @@ describe("issue 142: the page showed the agent when its turn ended", () => {
     a.lookingAt(["q1"]);
     await a.event("q1", "w", { event: "finished" });
     expect([...a.waitingNow()]).toEqual([["q1", "asked"]]);
-    // The person left the page: the question still waits for them.
     clock += 11_000;
     expect(view().recent.map((n) => n.kind)).toEqual(["waiting"]);
     expect(view().unread).toBe(1);
@@ -115,7 +96,6 @@ describe("issue 142: the page showed the agent when its turn ended", () => {
     const { a, view } = mk();
     a.lookingAt(["i1"]);
     await a.event("i1", "w", finishedOf(stopInput("Noted.")));
-    // Claude Code's idle notice, 60 s on: adds nothing, undoes nothing.
     clock += 60_000;
     await a.event("i1", "w", {
       event: "waiting",

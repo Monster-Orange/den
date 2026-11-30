@@ -1,20 +1,3 @@
-/**
- * Issue 1348: the notification store reads the whole file, changes it and
- * writes it back. Other processes write the same file (the CLI, agents'
- * hooks). One adding an entry between another's read and write lost it.
- *
- *   1. Two processes: one adds entries while the other marks all read and
- *      clears in a loop. Every added entry is there at the end.
- *   2. A lock another live process holds: the change is seen at once in
- *      this process, never waited for on the thread, and saved once the
- *      lock is free.
- *   3. A lock left by a process that is gone is taken back at once; a
- *      live holder's only once it is 60 s old (a stalled writer keeps it).
- *   4. A change saved later merges onto the file as it is then, so the
- *      other process's change made meanwhile stays.
- *   5. A change still waiting when the process ends (process.exit, as the
- *      CLI and the server's SIGTERM and restart end) is saved at exit.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import { spawn, type ChildProcess } from "child_process";
 import * as fs from "fs";
@@ -42,7 +25,6 @@ const dir = () => {
   return d;
 };
 
-/** Another process runs `body` with NotificationStore imported. */
 function child(body: string): ChildProcess {
   const src = path.join(ROOT, "src/shared/notifications.ts");
   const code =
@@ -67,7 +49,6 @@ const exited = (k: ChildProcess) =>
     k.exitCode !== null ? r(k.exitCode) : k.on("exit", (c) => r(c)),
   );
 
-/** Another process adds `n` entries, one store per add (as the CLI does). */
 function adder(stateDir: string, n: number): Promise<number | null> {
   return exited(
     child(
@@ -79,7 +60,6 @@ function adder(stateDir: string, n: number): Promise<number | null> {
 
 const lockOf = (d: string) => path.join(d, "notifications.json.lock");
 const fileOf = (d: string) => path.join(d, "notifications.json");
-/** The lock, as a holder that is this test's own (live) process. */
 function takeLock(d: string, ageMs = 0) {
   fs.mkdirSync(lockOf(d), { recursive: true });
   fs.writeFileSync(path.join(lockOf(d), "pid"), String(process.pid));
@@ -97,7 +77,6 @@ const onDisk = (d: string) =>
       ).items.map((x) => x.subject)
     : [];
 
-/** Another process takes the store's lock and keeps it for `ms`. */
 async function holdLock(stateDir: string, ms: number): Promise<void> {
   const lock = path.join(stateDir, "notifications.json.lock");
   const k = spawn(
@@ -128,7 +107,6 @@ describe("two writers (issue 1348)", () => {
     const store = new NotificationStore(d);
     let running = true;
     const done = adder(d, N).finally(() => (running = false));
-    // The other writer, as the server's Mark all read and Clear read do.
     let passes = 0;
     while (running) {
       const ids = store.list().map((n) => n.id);
@@ -159,12 +137,9 @@ describe("a busy lock (issue 1348)", () => {
       scope: "workspace/north",
       text: "while held",
     });
-    // A wait would take the lock's 3 s; a busy runner takes far less than 1 s.
     expect(performance.now() - t0).toBeLessThan(1_000);
     expect(n?.subject).toBe("agent:busy");
-    // This process sees it at once, through any store.
     expect(subjects(new NotificationStore(d)).has("agent:busy")).toBe(true);
-    // Not on disk while the lock is held.
     expect(fs.existsSync(path.join(d, "notifications.json"))).toBe(false);
     await notificationsSaved(d);
     const disk = JSON.parse(
@@ -218,7 +193,6 @@ describe("a change saved later (issue 1348)", () => {
       scope: "workspace/north",
       text: "waits for the lock",
     });
-    // The holder writes its own entry, then lets go.
     fs.writeFileSync(
       fileOf(d),
       JSON.stringify({

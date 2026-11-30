@@ -1,11 +1,3 @@
-/**
- * Issue 621: a CI job in a runner VM takes a gate slot over HTTP, with a
- * gate-only runner token. It holds by lease (renewed every N seconds), not
- * by a host process. The same queue as local holders.
- *
- * In process: a temp gate dir and a temp state dir; the real request
- * checks (checkRequest) in front of the gate routes. No Den runs.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as http from "http";
@@ -198,7 +190,6 @@ async function serve() {
   const s = setup();
   const ctx = guardCtx(s.tokens);
   const server = http.createServer((req, res) => {
-    // The request arrives on this server's own name, as Den's would.
     req.headers.host = `localhost:${PORT}`;
     const g = checkRequest(req, ctx);
     if (!g.ok) {
@@ -272,7 +263,6 @@ describe("the runner routes", () => {
       lapse_seconds: 120,
     });
     const id = String(asked.json.id);
-    // gate status and GET /api/gate-slots show the runner's slot.
     expect(gateView(store).slots.find((x) => x.id === id)).toMatchObject({
       runner: "ci-linux",
       who: "Acme · runner ci-linux",
@@ -280,7 +270,6 @@ describe("the runner routes", () => {
     store.release(local.id);
     const renewed = await call("POST", "/api/gate-slots/renew", token, { id });
     expect(renewed.json).toMatchObject({ ok: true, granted: true, place: 0 });
-    // The next in line: a local holder waits behind the runner, then starts.
     const next = store.ask({
       kind: "browser",
       who: "me",
@@ -540,7 +529,6 @@ describe("a runner asks for release priority (issue 739)", () => {
       wait_seconds: 0,
       ...extra,
     });
-  // The clock is still: each ask a second later keeps their order.
   const local = (
     s: { store: GateStore; advance: (n: number) => void },
     label: string,
@@ -579,7 +567,6 @@ describe("a runner asks for release priority (issue 739)", () => {
       reason: "the person waits on the release",
       passed: [a.id, b.id],
     });
-    // Never ahead of a holder: it starts when the holder ends.
     store.release(h.id);
     expect(store.get(id)?.grantedAt).toBeDefined();
   });

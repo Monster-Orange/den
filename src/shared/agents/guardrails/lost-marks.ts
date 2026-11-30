@@ -1,19 +1,8 @@
-/**
- * Issue 609: an attention mark Den never took leaves a trace. The
- * attention hook, when its call fails, appends one line to the agent's
- * own files dir (agent-hooks-lost.jsonl): when, the agent, the event, and why
- * (no answer, or Den's refusal and its status). `doctor` shows a row per
- * agent with marks lost in the last day: how many, and the last reason.
- *
- * Kept small (fs only): the hook loads it on every event.
- */
 import * as fs from "fs";
 import * as path from "path";
 
-/** The file, in each agent's files dir (<state>/agent-files/<id>). */
 export const LOST_FILE = "agent-hooks-lost.jsonl";
 
-/** Every agent's file under Den's state dir (those that exist). */
 export function lostFiles(stateDir: string): string[] {
   const dir = path.join(stateDir, "agent-files");
   let ids: string[];
@@ -26,9 +15,7 @@ export function lostFiles(stateDir: string): string[] {
     .map((id) => path.join(dir, id, LOST_FILE))
     .filter((f) => fs.existsSync(f));
 }
-/** Over this, the file starts again (the old one kept as .1). */
 const MAX_BYTES = 512 * 1024;
-/** doctor counts marks lost in this window. */
 const WINDOW_MS = 24 * 60 * 60 * 1000;
 
 export interface LostMark {
@@ -38,14 +25,13 @@ export interface LostMark {
   at?: Date;
 }
 
-/** Append one lost mark. Never throws: a hook fails open. */
 export function recordLost(file: string, m: LostMark): void {
   try {
     fs.mkdirSync(path.dirname(file), { recursive: true });
     try {
       if (fs.statSync(file).size > MAX_BYTES) fs.renameSync(file, `${file}.1`);
     } catch {
-      /* not there yet */
+      /* empty */
     }
     const line = JSON.stringify({
       ts: (m.at ?? new Date()).toISOString(),
@@ -55,14 +41,13 @@ export function recordLost(file: string, m: LostMark): void {
     });
     fs.appendFileSync(file, `${line}\n`, { mode: 0o600 });
   } catch {
-    /* fails open */
+    /* empty */
   }
 }
 
 type Lang = "en" | "es" | "ja";
 type Word = "head" | "one" | "many";
 
-/** doctor's words, in each language the UI ships (a test keeps them even). */
 export const LOST_WORDS: Readonly<
   Record<Lang, Readonly<Record<Word, string>>>
 > = {
@@ -88,13 +73,8 @@ const say = (lang: Lang, k: Word, vars: Record<string, string | number>) =>
     v in vars ? String(vars[v]) : m,
   );
 
-/**
- * doctor's lines and checks: one warning per agent with marks lost in the
- * last day. Nothing lost: none.
- */
 export function lostMarkLines(
   files: string | string[],
-  /** lang: the person's language (user.yml language); others: English. */
   o: { now?: Date; lang?: unknown; title: string },
 ): {
   lines: string[];
@@ -105,7 +85,7 @@ export function lostMarkLines(
     try {
       text += `${fs.readFileSync(f, "utf8")}\n`;
     } catch {
-      /* none */
+      /* empty */
     }
   const since = (o.now ?? new Date()).getTime() - WINDOW_MS;
   const by = new Map<string, { count: number; last: string; at: number }>();

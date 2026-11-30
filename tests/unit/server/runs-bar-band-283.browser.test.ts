@@ -1,17 +1,3 @@
-/**
- * Issue 283: nothing under the Runs bar. The shell mock (den-shell.html)
- * draws the page as a full-height grid whose last row is the dock, so the
- * Runs bar's bottom edge is the window's bottom edge. With the top bar
- * fixed and the body padded by its height (den-ui 0.6.3), pages showed an
- * empty band about 48 px tall under it. Measured, not eyeballed: on every
- * page, in Chromium and WebKit, at 1280 and 390 px, once the page has
- * settled and again after a person's wheel scroll, the gap between the
- * dock's bottom and the window's is 0. (It didn't reproduce on 0.4.89 or
- * on the release it was found in; this guard pins the mock's 0 px.)
- *
- * The distribution is the demo's (examples/distribution); nothing runs.
- * Needs Playwright's chromium and webkit; DEN_SKIP_BROWSER_TESTS=1 skips it.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { type ChildProcess } from "child_process";
 import * as fs from "fs";
@@ -35,8 +21,6 @@ const PAGES = [
   "/logs",
   "/settings",
 ] as const;
-/** Where the wheel turns: the main area (the rail is 233 px wide at 1280,
- *  a drawer below 720). */
 const WHEEL_AT = { x: (w: number) => (w > 720 ? 760 : w / 2), y: 400 };
 const browsers: Partial<Record<(typeof BROWSERS)[number], Browser>> = {};
 let tmp = "";
@@ -87,7 +71,6 @@ afterAll(async () => {
   });
 });
 
-/** The px between the dock's bottom and the window's: settled, then wheeled. */
 async function bandUnderDock(
   b: Browser,
   url: string,
@@ -95,7 +78,6 @@ async function bandUnderDock(
 ): Promise<{
   settled: number;
   wheeled: number;
-  /** #den-content's scrollTop and the window's scrollY, before and after. */
   scroll: { before: [number, number]; after: [number, number] };
 }> {
   const ctx = await b.newContext({ viewport: { width, height: 800 } });
@@ -121,11 +103,8 @@ async function bandUnderDock(
       ]);
     const settled = await band();
     const before = await scrolls();
-    // Over the page's main area, below the top bar and right of the rail.
     await p.mouse.move(WHEEL_AT.x(width), WHEEL_AT.y);
     for (let i = 0; i < 6; i++) await p.mouse.wheel(0, 2000);
-    // Settled: two equal readings of both scroll positions in a row
-    // (WebKit's smooth scroll can still be moving after a frame or two).
     await p.waitForFunction(
       () => {
         const w = window as unknown as { __scroll283?: string };
@@ -159,8 +138,6 @@ describe("issue 283: the Runs bar sits at the window's bottom edge", () => {
           const worst =
             Math.abs(m.settled) >= Math.abs(m.wheeled) ? m.settled : m.wheeled;
           seen[url] = Math.abs(worst) <= 0.5 ? 0 : worst;
-          // The wheel case isn't vacuous: on a long page the wheel scrolls
-          // the main area, and never the window.
           if (url === "/settings") {
             expect(m.scroll.after[0]).toBeGreaterThan(m.scroll.before[0]);
             expect(m.scroll.after[1]).toBe(0);

@@ -1,10 +1,3 @@
-/**
- * MCP agent_resume (AG-14.4): opt-in through mcp.actions, for orchestrators,
- * scoped to its own workspace, or a granted one, never the
- * caller itself. The web server checks the same rule again
- * (agent-resume-grant.ts), and only that one route is open to an agent's
- * token. The API is a fake that records what was asked of it.
- */
 import { describe, expect, it } from "@jest/globals";
 import { MCP_ACTIONS } from "../../../src/shared/den-config.js";
 import { assertAllowedRequest, type DenApi } from "../../../src/ui/mcp/api.js";
@@ -188,7 +181,6 @@ describe("the web server's rule (agent-resume-grant.ts)", () => {
         "shell-grade",
       ),
     ).toMatch(/a person's/);
-    // This test's org config names no mcp.actions: the resume is refused too.
     expect(
       agentRefusal(
         p,

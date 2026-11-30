@@ -1,37 +1,17 @@
-/**
- * Review M1 (0.4.46): one change to an agent at a time. Start, stop,
- * resume and relaunch of one agent queue behind each other, so two
- * overlapping starts can't both pass the "is running" check on a stale
- * record. Re-entrant along one call chain (a restart stops, then resumes,
- * under the one lock).
- *
- * Issue 218: across processes too. The CLI and the web server are
- * separate processes, so each change also holds a lock file in the
- * agent's state folder (`agents/<id>.lock`, made with O_EXCL, holding the
- * holder's pid and when it took it). Another process waits for it, polling,
- * up to `waitMs` (the setting agents.lock_wait_minutes). A lock whose pid
- * no longer runs (a crash) is taken over. Released when the change ends,
- * and on the process's exit.
- */
 import { AsyncLocalStorage } from "async_hooks";
 import * as fs from "fs";
 import * as path from "path";
 import { agentsDir } from "./records.js";
 import { LOCK_WAIT_MINUTES_DEFAULT } from "./limit-defaults.js";
 
-/** agents.lock_wait_minutes when unset: a stop and resume never take this long. */
 export { LOCK_WAIT_MINUTES_DEFAULT };
-/** How often a process waiting for another's lock checks it again. */
 export const LOCK_POLL_MS = 100;
 
 export interface AgentLockOptions {
-  /** How long to wait for another process's lock (default: the setting's default). */
   waitMs?: number;
-  /** How often to look again while waiting. */
   pollMs?: number;
 }
 
-/** Another process held agent `id`'s lock for all of the wait. */
 export class AgentLockBusy extends Error {
   constructor(
     readonly id: string,
@@ -50,7 +30,6 @@ export class AgentLockBusy extends Error {
 
 const held = new AsyncLocalStorage<ReadonlySet<string>>();
 const tails = new Map<string, Promise<void>>();
-/** Lock files this process holds now: removed on its exit. */
 const mine = new Set<string>();
 let exitHook = false;
 
@@ -112,7 +91,6 @@ async function acquire(
 const holderLine = () =>
   JSON.stringify({ pid: process.pid, at: new Date().toISOString() });
 
-/** The lock file made with O_EXCL: true when this process now holds it. */
 function tryCreate(file: string): boolean {
   let fd: number;
   try {
@@ -163,7 +141,6 @@ function holderOf(file: string): { pid?: number; at?: string } | null {
   return raw === null ? null : parseHolder(raw);
 }
 
-/** Whether process `pid` runs (EPERM: it runs as someone else). */
 function alive(pid: number): boolean {
   try {
     process.kill(pid, 0);
@@ -173,12 +150,6 @@ function alive(pid: number): boolean {
   }
 }
 
-/**
- * Whether the lock in `file` is stale: its pid no longer runs, or it is
- * this process's own and not one it holds (left behind). A lock that
- * can't be read (a holder that died between making it and writing it)
- * counts as stale once it is older than the wait.
- */
 function stale(file: string, raw: string, waitMs: number): boolean {
   const h = parseHolder(raw);
   if (h?.pid) {
@@ -192,12 +163,6 @@ function stale(file: string, raw: string, waitMs: number): boolean {
   }
 }
 
-/**
- * A stale lock removed, so the next try can take it: true when the lock
- * is gone (removed here, or by its holder). One process at a time takes
- * over (a `.takeover` file made with O_EXCL), and only the lock it judged
- * stale: one that changed meanwhile is left alone.
- */
 function takeOverStale(file: string, waitMs: number): boolean {
   const raw = readLock(file);
   if (raw === null) return true;
@@ -208,7 +173,6 @@ function takeOverStale(file: string, waitMs: number): boolean {
     fd = fs.openSync(guard, "wx", 0o600);
   } catch (e) {
     if (errCode(e) !== "EEXIST") throw e;
-    // A taker that died mid-takeover leaves its guard: removed, tried next poll.
     const g = readLock(guard);
     if (g !== null && stale(guard, g, waitMs)) unlinkIfSame(guard, g);
     return false;
@@ -226,7 +190,6 @@ function takeOverStale(file: string, waitMs: number): boolean {
   }
 }
 
-/** Removes `file` when it still reads `raw` (null: whatever it reads). */
 function unlinkIfSame(file: string, raw: string | null): void {
   try {
     if (raw !== null && readLock(file) !== raw) return;
@@ -236,13 +199,12 @@ function unlinkIfSame(file: string, raw: string | null): void {
   }
 }
 
-/** This process's lock on `file` removed (never another's). */
 function releaseFile(file: string): void {
   if (!mine.delete(file)) return;
   try {
     const h = holderOf(file);
     if (h?.pid === process.pid) fs.unlinkSync(file);
   } catch {
-    /* gone already, or unreadable: nothing of ours to remove */
+    /* empty */
   }
 }

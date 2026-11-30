@@ -1,21 +1,3 @@
-/**
- * `stack_namespace` shared by workspaces means one shared Compose project,
- * keyed by checkout (0.3.0-dev.36):
- *
- *  - two workspaces with `stack_namespace: main` bringing up the same stack
- *    from the same checkout run one project, `<stack>-main`, never two;
- *  - `stack down` from one while the other still holds it keeps it up; from
- *    the last, it stops;
- *  - a workspace in the same namespace on a different checkout is refused
- *    (identity_mismatch), naming both checkouts and the namespace;
- *  - a workspace skipping a healthy stack is still recorded as an owner;
- *  - DEN_STACK_WORKSPACE still wins, for one process;
- *  - the blueprint's value applies (and seeding carries it in).
- *
- * Real config in a throwaway distribution (acme/shop); docker is faked by
- * mocking spawnSync, as the other stack tests do, with a little state: the
- * projects `compose up` started and `compose down` stopped.
- */
 import {
   afterAll,
   beforeAll,
@@ -54,9 +36,7 @@ let root = "";
 let repos = "";
 const saved = { ...process.env };
 
-/** Compose projects the fake docker has running, and each one's owner label. */
 const up = new Map<string, string>();
-/** Every docker argv, in order. */
 let calls: string[][] = [];
 
 function write(file: string, content: string): void {
@@ -74,7 +54,6 @@ function fakeDocker(_cmd: unknown, a: unknown) {
     if (args.includes("config"))
       return ok(JSON.stringify({ name: project, services: { web: {} } }));
     if (args.includes("up") && project) {
-      // D53: the owner label Den's override puts on its containers.
       const override = args.find((x) => x.endsWith("override.yml")) ?? "";
       const owner = fs.existsSync(override)
         ? (/"den\.stack\.owner": "([0-9a-f]+)"/.exec(
@@ -101,7 +80,6 @@ function fakeDocker(_cmd: unknown, a: unknown) {
   return ok();
 }
 
-/** Workspaces holding shop, each at a checkout, with a stack_namespace. */
 function workspaces(
   list: { name: string; checkout: string; ns?: string }[],
   active = list.map((w) => w.name),
@@ -161,7 +139,6 @@ async function stackCmd(workspace: string, argv: string[]): Promise<string> {
   return out.join("\n");
 }
 
-/** The projects compose was asked to start or stop, in order. */
 const composeProjects = (verb: "up" | "down"): string[] =>
   calls
     .filter((a) => a[0] === "compose" && a.includes(verb) && a.includes("-p"))
@@ -314,7 +291,6 @@ describe("a different checkout in the same namespace", () => {
     expect(error.message).toContain(
       `differs from ${path.join(repos, "shop-other")} (branch: n/a) for project "ws-c"`,
     );
-    // Nothing was started or swapped.
     expect(composeProjects("up")).toEqual([]);
     expect(up.has("shop-main")).toBe(true);
   });

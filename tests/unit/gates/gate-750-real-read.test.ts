@@ -1,11 +1,3 @@
-/**
- * Issue 750: gate/750.mjs's rows 7 and 8 read the bed's own Den through
- * its CLI (`hub groups --fresh`, the read the Agents page gets): row 7
- * with hub.groups on, row 8 with it off. A read of the bed's Hub that
- * finds no groups there skips by name; a CLI or config that fails is the
- * product's, and fails, saying how. The module is plain JavaScript, so it
- * runs in a child node, as the bed runs it. Invented names only.
- */
 import { describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
 
@@ -83,7 +75,6 @@ describe("issue 750: the bed's own groups read", () => {
   });
 });
 
-/** bedGroups against a fake CLI: what it ran, and what it left set. */
 function bedRun(start: string | undefined): {
   ran: string[];
   left: string | undefined;

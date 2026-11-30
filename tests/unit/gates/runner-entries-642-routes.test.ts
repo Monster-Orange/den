@@ -1,11 +1,3 @@
-/**
- * Issue 642, slice 1: CI runner entries on the web. A person lists, sets
- * and removes them (Settings); an agent or a runner is refused there. An
- * agent asks with the held write gate_runner_entry_set, which waits for
- * the person's Allow (always: it widens what runs on a box). In process,
- * a temp gate dir; nothing starts a runner or reaches a box. Invented
- * names.
- */
 import {
   afterAll,
   afterEach,
@@ -170,7 +162,6 @@ describe("the runner entries routes (a person's, in Settings)", () => {
     );
     expect(nobox.status).toBe(400);
     expect(nobox.json.error).toMatch(/no test box box-z/);
-    // "." and "..": a later slice puts the repo in a URL (review).
     for (const repo of ["acme/..", "acme/."]) {
       const r = await t.call(
         "POST",
@@ -326,7 +317,6 @@ describe("gate_runner_entry_set: an agent asks, the person Allows", () => {
     expect(a.body.state).toBe("pending");
     expect(a.body.summary).toMatch(/acme\/alpha.*box-a/);
     expect(a.body.details?.join(" ")).toMatch(/CI_RUNNER/);
-    // Review: the person isn't Allowing something that can't start.
     expect(a.body.details?.join(" ")).toMatch(
       /only for a private repo: if acme\/alpha is public, none starts unless a person allows public repos/,
     );

@@ -1,14 +1,3 @@
-/**
- * Scrollback (AG spec §3): a ring buffer per session that keeps the newest
- * bytes (default 2 MB), and its log at `<stateDir>/sessions/<id>.log`, so a
- * host that restarted can still replay a session's history.
- *
- * The log is appended to as output arrives (flushed every `flushMs`), and
- * rewritten from the ring once it passes twice the ring's capacity, so it
- * never grows without bound. A truncation can split a multi-byte character
- * or an escape sequence at the very start of a replay; a terminal shrugs
- * that off.
- */
 import * as fs from "fs";
 import { writeFileAtomic } from "../atomic-write.js";
 
@@ -16,7 +5,6 @@ export const DEFAULT_SCROLLBACK_BYTES = 2 * 1024 * 1024;
 
 export class ScrollbackRing {
   private buf: Buffer;
-  /** Index of the oldest byte. */
   private start = 0;
   private length = 0;
   private droppedBytes = 0;
@@ -31,7 +19,6 @@ export class ScrollbackRing {
     return this.length;
   }
 
-  /** Bytes pushed out of the ring so far. */
   get dropped(): number {
     return this.droppedBytes;
   }
@@ -59,7 +46,6 @@ export class ScrollbackRing {
     this.length += data.length;
   }
 
-  /** The newest `maxBytes` (all of it by default), oldest first. */
   snapshot(maxBytes: number = this.capacity): Buffer {
     const n = Math.max(0, Math.min(maxBytes, this.length));
     const from = (this.start + this.length - n) % this.capacity;
@@ -73,7 +59,6 @@ export class ScrollbackRing {
 }
 
 export interface ScrollbackLogOptions {
-  /** How long output waits before it is written; 0 writes on flush() only. */
   flushMs?: number;
 }
 
@@ -94,7 +79,6 @@ export class ScrollbackLog {
     }
   }
 
-  /** A ring holding the newest `capacity` bytes of `file` (empty if none). */
   static load(
     file: string,
     capacity: number = DEFAULT_SCROLLBACK_BYTES,
@@ -131,7 +115,6 @@ export class ScrollbackLog {
     }
   }
 
-  /** Write what is pending; rewrite the log from the ring once it is too big. */
   flush(): void {
     if (this.timer) {
       clearTimeout(this.timer);
@@ -150,7 +133,6 @@ export class ScrollbackLog {
         this.written += data.length;
       }
     } catch {
-      /* the ring still has it; the next flush tries again from there */
       this.written = Number.POSITIVE_INFINITY;
     }
   }

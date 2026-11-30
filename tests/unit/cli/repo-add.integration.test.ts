@@ -1,18 +1,3 @@
-/**
- * `repo add <path|git-url> [--sidecar] --json` (ON-2), through the real
- * bin shim of a throwaway distribution, on a scratch HOME.
- *
- * - A repo with no manifest gets a side-car in the distribution's
- *   manifests/ (the held-manifest layer), detected from its Makefile; the
- *   repo's tree is byte-identical before and after, git metadata included.
- * - Re-running answers ok with existed: true and rewrites nothing.
- * - Detection that cannot decide answers ask + choices and writes nothing;
- *   a re-run with --run "<cmd>" adds it.
- * - A repo's own manifest is used as is; --sidecar on one is an error with
- *   a fix.
- * - A git URL is cloned where Den keeps managed clones and added managed.
- * - With no workspaces file at all, a `default` workspace is made.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
 import { createHash } from "crypto";
@@ -56,8 +41,6 @@ function git(cwd: string, ...args: string[]): void {
       "user.name=t",
       "-c",
       "user.email=t@example.com",
-      // The setup's own commit never starts git's background maintenance:
-      // it would write in .git after the "untouched" snapshot (a lock).
       "-c",
       "maintenance.auto=false",
       "-c",
@@ -69,14 +52,6 @@ function git(cwd: string, ...args: string[]): void {
   if (r.status !== 0) throw new Error(`git ${args.join(" ")}: ${r.stderr}`);
 }
 
-/**
- * One walk of `root`: the digest (every path, mode and byte: equal
- * digests, identical trees) and, from the same reads, each path's mode,
- * size, mtime and a hash of its bytes, which a failed check names. One
- * walk, so a path that is there for a moment shows in both or neither:
- * the 0.4.30-dev.1 CI run's digests differed while two later walks
- * matched, a change that came and went between separate walks.
- */
 interface Snapshot {
   digest: string;
   entries: Map<string, string>;
@@ -105,7 +80,6 @@ function snapshot(root: string): Snapshot {
   return { digest: h.digest("hex"), entries };
 }
 
-/** What changed between two snapshots: one line per path. */
 function treeChanges(a: Snapshot, b: Snapshot): string[] {
   const keys = [...new Set([...a.entries.keys(), ...b.entries.keys()])].sort();
   return keys
@@ -116,14 +90,11 @@ function treeChanges(a: Snapshot, b: Snapshot): string[] {
     );
 }
 
-/** The tree is byte for byte as it was; a failure names each changed path. */
 function expectUntouched(root: string, before: Snapshot): void {
   const after = snapshot(root);
   if (after.digest !== before.digest)
     expect({
       changed: treeChanges(before, after),
-      // Settled since? A second look, to tell a change that stays from
-      // one that came and went.
       now: treeChanges(before, snapshot(root)),
     }).toEqual({ changed: [], now: [] });
   expect(after.digest).toBe(before.digest);
@@ -174,8 +145,6 @@ beforeAll(() => {
     ACME_HOME: path.join(tmp, "acme-home"),
     NO_COLOR: "1",
     GIT_CONFIG_NOSYSTEM: "1",
-    // The gate's machine readings, pinned as tests/setup.ts pins them (the
-    // DEN_ filter above drops them): doctor never reads this machine's VMs.
     DEN_GATE_LOAD5: "0",
     DEN_GATE_FREE_MEM: "100",
     DEN_GATE_SWAP_GB: "0",
@@ -254,7 +223,6 @@ describe("repo add", () => {
     });
     expectUntouched(repo, before);
 
-    // The same manifest the validator checks, as `validate` sees it.
     const v = spawnSync(path.join(dist, "bin", "acme"), ["validate", repo], {
       cwd: dist,
       env,
@@ -352,7 +320,6 @@ describe("repo add", () => {
       workspace: "team",
       manifest: { source: "repo", file: path.join(repo, ".acme.yml") },
     });
-    // -w made the workspace and activated it; the focus stayed.
     const ws = readWs();
     expect(ws.active).toEqual(["default", "team"]);
     expect(ws.focus).toBe("default");
@@ -447,8 +414,6 @@ describe("repo add -w takes a workspace's name or its slug (D70); agents link se
     expect(pg.name).toBe("Proj Gate");
     expect(Object.keys(pg.services).sort()).toEqual(["alpha", "beta"]);
 
-    // D65: agents link sees the project's repos (by name or slug). No
-    // agent g1 here, so it gets past the repo check to "no agent".
     for (const w of ["Proj Gate", "proj-gate"]) {
       const lk = spawnSync(
         path.join(dist, "bin", "acme"),
@@ -459,7 +424,6 @@ describe("repo add -w takes a workspace's name or its slug (D70); agents link se
       expect(lk.stderr).toMatch(/no agent "g1"/);
     }
 
-    // A workspace that isn't there yet: made under its slug, named as typed.
     const gamma = makeRepo("gamma", { Makefile: "up:\n\t@echo up\n" });
     const fresh = acme("repo", "add", gamma, "-w", "Back Office", "--json");
     expect(fresh.code).toBe(0);
@@ -471,7 +435,6 @@ describe("repo add -w takes a workspace's name or its slug (D70); agents link se
     ).toBe("Back Office");
     expect(ws.active).toContain("back-office");
 
-    // A name that can't be one: refused before anything is written.
     const before = fs.readFileSync(
       path.join(dist, "config", "local", "workspaces.yml"),
       "utf-8",
@@ -516,14 +479,11 @@ describe("workspace delete with no terminal (D71)", () => {
 
 describe("doctor --json over the repos added above", () => {
   it("Docker is checked because a registered repo has a compose file; no web server is a fail with its fix", () => {
-    // A stand-in docker whose daemon never answers, first on PATH: the
-    // result never depends on this machine's Docker.
     const bin = path.join(tmp, "fake-bin");
     fs.mkdirSync(bin, { recursive: true });
     fs.writeFileSync(path.join(bin, "docker"), "#!/bin/sh\nexit 1\n", {
       mode: 0o755,
     });
-    // A port nothing listens on, never the default.
     fs.writeFileSync(
       path.join(dist, "config", "local", "user.yml"),
       "web:\n  port: 1\n",
@@ -547,7 +507,6 @@ describe("doctor --json over the repos added above", () => {
       });
       expect(byId.web).toMatchObject({
         status: "fail",
-        // D80: no web.url here: no address shown, Settings' row linked.
         settings: "/settings?q=web.url",
         fix: "./bin/acme web up --no-open --json",
       });
@@ -557,7 +516,6 @@ describe("doctor --json over the repos added above", () => {
       });
       expect(byId["strategy:secrets"]).toMatchObject({ status: "ok" });
       expect(r.json.ok).toBe(false);
-      // The human doctor is unchanged: no onboarding rows.
       const human = spawnSync(path.join(dist, "bin", "acme"), ["doctor"], {
         cwd: dist,
         env,

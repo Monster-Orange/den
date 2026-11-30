@@ -1,21 +1,3 @@
-/**
- * #80 (0.4.45): an exited shell had no way out of the Agents list. It
- * stayed in its project's group ("exited (0)"), because only an agent
- * counted as stopped, and its pane's Close went with its exit. Now:
- *
- *   1. A shell that exits moves into Exited, with Remove on its row.
- *   2. Remove takes it out. Issue 482: shells are on the Terminals page
- *      now (Running, then Exited); Restart opens a new one in the same
- *      folder; Clear stopped on Agents takes stopped agents only.
- *   3. A running shell never shows Remove; its pane shows Close.
- *   4. An exited shell with nothing unread leaves by itself after
- *      agents.exited_shell_minutes (default 10); one with unread output
- *      stays until removed.
- *
- * The demo distribution with a session host in this process and a
- * scripted PTY: nothing really runs. Needs Playwright's chromium;
- * DEN_SKIP_BROWSER_TESTS=1 skips it.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -57,7 +39,6 @@ afterAll(async () => {
   });
 });
 
-/** A plain shell `name` in north: its session id and PTY. */
 async function shell(name: string): Promise<{ id: string; pty: ScriptedPty }> {
   const info = await host!.start({
     name: `acme-north:${name}`,
@@ -72,7 +53,6 @@ async function shell(name: string): Promise<{ id: string; pty: ScriptedPty }> {
   return { id: info.ref.id, pty };
 }
 
-/** Until the host says `id` exited. */
 async function exited(id: string): Promise<void> {
   for (let i = 0; i < 50; i++) {
     const x = (await host!.list()).find((v) => v.ref.id === id);
@@ -99,7 +79,6 @@ async function open(next: string): Promise<Page> {
   return p;
 }
 
-// Issue 482: the Terminals page's groups.
 const inStopped = (p: Page, id: string) =>
   p.locator(`#agl [data-tm="exited"] [data-shell="${id}"]`);
 const inGroup = (p: Page, id: string) =>
@@ -121,7 +100,6 @@ describe("#80: an exited shell has a way out", () => {
     await exited(sh.id);
     await inStopped(p, sh.id).waitFor({ state: "attached", timeout: 15_000 });
     await expect(inGroup(p, sh.id).count()).resolves.toBe(0);
-    // Remove takes it out, here and on the host.
     await inStopped(p, sh.id).locator('[data-act="remove-shell"]').click();
     await inStopped(p, sh.id).waitFor({ state: "detached" });
     expect(await listed(sh.id)).toBe(false);
@@ -142,7 +120,6 @@ describe("#80: an exited shell has a way out", () => {
     });
     const p = await open(`/agents?project=north&layout=focus`);
     await p.waitForSelector('#agl div[data-agent="idle"]');
-    // Agents lists no shell, exited or not.
     expect(await p.$$(`#agl [data-shell]`)).toHaveLength(0);
     await p.locator("#ag-clear").click();
     await p.waitForSelector('#agl .agst[data-agent="idle"]', {
@@ -151,8 +128,6 @@ describe("#80: an exited shell has a way out", () => {
     expect(await listed(sh.id)).toBe(true);
     await signInPage(p, s!.stateDir, s!.base, "/terminals?project=north");
     await inStopped(p, sh.id).waitFor({ state: "attached" });
-    // Issue 482: Restart opens a new one in the same folder; the exited
-    // one goes.
     const before = s!.made.length;
     await inStopped(p, sh.id).locator('[data-act="restart-shell"]').click();
     await inStopped(p, sh.id).waitFor({ state: "detached" });
@@ -164,16 +139,12 @@ describe("#80: an exited shell has a way out", () => {
 
   it("after agents.exited_shell_minutes, one with nothing unread leaves by itself; one with unread output stays", async () => {
     if (!browser) return;
-    // The demo distribution's config file.
     const yml = path.join(s!.tmp, "dist", "config", "acme.yml");
     const was = fs.readFileSync(yml, "utf-8");
-    // 0.01 minutes: 0.6 s.
     fs.writeFileSync(yml, `${was}\nagents:\n  exited_shell_minutes: 0.01\n`);
     try {
       const seen = await shell("seen");
       const unseen = await shell("unseen");
-      // `seen` exits with its pane open; `unseen` prints while no one
-      // looks, then exits.
       const p = await open(
         `/terminals?project=north&layout=focus&open=${seen.id}`,
       );

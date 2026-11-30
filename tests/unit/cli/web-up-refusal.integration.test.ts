@@ -1,10 +1,3 @@
-/**
- * `web up` and `web restart` when the server refuses to start (SEC-1 §4's
- * bind refusal; a wrong web.session value): the CLI prints the server's own
- * reason line, then where the log is, instead of only "did not become
- * ready". A throwaway distribution and state dir; the server exits at once
- * (nothing is left listening). No secret is involved or printed.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
 import * as fs from "fs";
@@ -96,8 +89,6 @@ describe("a distribution's web.allow_plain_http_remote (ignored: only user.yml c
     it(`web ${action} prints it, and web.log has it (the server starts --silent)`, () => {
       const log = path.join(tmp, "home", ".den", "logs", "den", "web.log");
       const before = fs.existsSync(log) ? fs.statSync(log).size : 0;
-      // A non-loopback bind: the server refuses at once, so nothing is
-      // left listening, and the ignored key is why.
       const r = cli(
         ["web", action, "--no-open", "--port", String(port)],
         { DEN_BIND_HOST: "0.0.0.0" },

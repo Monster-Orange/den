@@ -1,15 +1,3 @@
-// gate/731.mjs: doctor's terminal host row never tells a person to run a
-// command that stops every agent (issue 731). The web start records its
-// refresh of the terminal host (state:host-refresh.json) for doctor to
-// read. While that refresh waits for agents mid-turn, the row says Den
-// restarts it when agents are idle, with no fix; after a failed refresh,
-// or with none known, the fix is the held write host_restart.
-//
-// The bed shows the waiting row only when it catches the web start
-// waiting out an agent mid-turn, and the held-write row only when the
-// host is stale with no refresh under way: either is read when seen, else
-// skipped. The red-first tests (host-restart-row-731.test.ts) prove both,
-// and the held write's wait, restart and resume after an Allow, with fakes.
 import { doctorChecks } from "./lib/read-json.mjs";
 export const issue = 731;
 export const clauses = [
@@ -32,7 +20,6 @@ const parse = (b) => {
   }
 };
 
-// Read only (issue 845): reads the host refresh state file and doctor.
 export const readOnly = true;
 
 export async function setup() {
@@ -41,7 +28,6 @@ export async function setup() {
 
 export async function run(ctx) {
   const out = {};
-  // The web start's refresh writes its state once it knows (any outcome).
   out.stateMs = await ctx.until(
     () => !!parse(ctx.readBed("state:host-refresh.json")),
     30000,
@@ -129,7 +115,6 @@ export function expect(r) {
       detail: `held ${JSON.stringify(row.held)}; fix ${row.fix}`,
     });
   } else rows.push({ clause: clauses[3], ok: null, skip: "needs-stale-host" });
-  // An Allow is the person's own act.
   rows.push({ clause: clauses[4], ok: null, skip: "person" });
   return rows;
 }

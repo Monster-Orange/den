@@ -1,24 +1,3 @@
-/**
- * 1Password Developer API Keys setup.
- *
- * Creates and populates the developer-keys item inside a vault, which
- * services can use to inject secrets at `make up` time via
- * `op run --env-file=.env.op`. Where it lives is the distribution's choice:
- * `secrets.developer_keys.{vault,item}` in the org config, else the vault
- * and item of `secrets.refs.sudo`. Den has no default; with neither set the
- * script says "not configured" and exits 0 (1 with --check).
- *
- * Which keys to collect is org data: `secrets.developer_keys.fields` in the
- * org config (default: only the keys the engine itself uses), and
- * `secrets.developer_keys.env_file` names a dotenv file whose values are
- * offered as defaults.
- *
- * Usage:
- *   make <cli>-setup-1password        — full interactive setup (only when
- *                                       secrets.provider is 1password)
- *   npx tsx scripts/setup-1password.ts --check   — non-interactive vault check
- *                                                   exits 0 if ready, 1 if not
- */
 
 import { execFile, spawnSync } from "child_process";
 import { promisify } from "util";
@@ -35,8 +14,6 @@ import {
 import { product } from "../src/shared/product.js";
 import { getDistRoot } from "../src/shared/paths.js";
 const SECRETS_CFG = readSecretsConfig();
-// op uses the distribution's account (secrets.onepassword.account) or the
-// engineer's own OP_ACCOUNT; Den has none of its own.
 Object.assign(
   process.env,
   secretsStrategy("1password")?.capabilities.env?.(SECRETS_CFG, process.env),
@@ -49,9 +26,7 @@ async function opJson<T>(args: string[]): Promise<T> {
   return JSON.parse(stdout) as T;
 }
 
-// ─── Constants ────────────────────────────────────────────────────────────────
 
-// dotenv paths are relative to the distribution root, never the engine.
 const DEN_ROOT = getDistRoot();
 
 const pick = (...v: Array<string | undefined>): string =>
@@ -65,12 +40,7 @@ const ITEM_NAME = pick(
   SECRETS_CFG.refs?.sudo?.item,
 );
 
-// ─── .env reader ─────────────────────────────────────────────────────────────
 
-/**
- * Parse a .env file and return key→value pairs.
- * Handles quoted values, inline comments, and blank/comment lines.
- */
 function parseEnvFile(filePath: string): Record<string, string> {
   let raw: string;
   try {
@@ -86,11 +56,9 @@ function parseEnvFile(filePath: string): Record<string, string> {
     if (eq === -1) continue;
     const key = trimmed.slice(0, eq).trim();
     let val = trimmed.slice(eq + 1).trim();
-    // Strip inline comments (unquoted)
     if (!val.startsWith('"') && !val.startsWith("'")) {
       val = val.split(/\s+#/)[0].trim();
     }
-    // Strip surrounding quotes
     if (
       (val.startsWith('"') && val.endsWith('"')) ||
       (val.startsWith("'") && val.endsWith("'"))
@@ -104,15 +72,10 @@ function parseEnvFile(filePath: string): Record<string, string> {
 
 const DEVELOPER_KEYS = SECRETS_CFG.developer_keys ?? {};
 
-/**
- * The dotenv file `secrets.developer_keys.env_file` names (relative to the
- * den root), or undefined when none is configured.
- */
 const DOTENV_PATH: string | undefined = DEVELOPER_KEYS.env_file
   ? path.resolve(DEN_ROOT, DEVELOPER_KEYS.env_file)
   : undefined;
 
-/** Parsed key→value map of DOTENV_PATH, or {} when absent. */
 function loadSourceDotEnv(): Record<string, string> {
   if (!DOTENV_PATH || !fs.existsSync(DOTENV_PATH)) return {};
   return parseEnvFile(DOTENV_PATH);
@@ -125,7 +88,6 @@ interface SecretDef {
   required: boolean;
 }
 
-/** The keys the engine itself uses, when the org config lists none. */
 const DEFAULT_SECRETS: DeveloperKeyDef[] = [
   {
     field: "CURSOR_API_KEY",
@@ -144,7 +106,6 @@ const SECRETS: SecretDef[] = (
   required: d.required === true,
 }));
 
-// ─── 1Password types ──────────────────────────────────────────────────────────
 
 interface OpVault {
   id: string;
@@ -164,12 +125,10 @@ interface OpItemDetail {
   fields?: OpField[];
 }
 
-// ─── Input helpers ────────────────────────────────────────────────────────────
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const stdin = process.stdin as any;
 
-/** Read a plain echoed line using Node's TTY directly — no subprocess. */
 function readLine(question: string): Promise<string> {
   return new Promise((resolve) => {
     process.stdout.write(question);
@@ -189,16 +148,10 @@ function readLine(question: string): Promise<string> {
   });
 }
 
-/**
- * Read a secret without echoing characters.
- * Uses Node TTY raw mode — no subprocess, no stty, works through make/npx/tsx.
- * CTRL-C is caught explicitly in raw mode and exits cleanly.
- */
 function readSecret(promptText: string): Promise<string> {
   return new Promise((resolve) => {
     process.stdout.write(promptText);
 
-    // Non-TTY fallback (piped input): read normally
     if (!stdin.isTTY) {
       let buf = "";
       stdin.setEncoding("utf8");
@@ -232,13 +185,13 @@ function readSecret(promptText: string): Promise<string> {
           process.stdout.write("\n");
           resolve(secret);
           break;
-        case "\u0003": // CTRL-C
+        case "\u0003":
           stdin.setRawMode(false);
           stdin.pause();
           process.stdout.write("\n");
           process.exit(130);
           break;
-        case "\u007f": // backspace
+        case "\u007f":
         case "\b":
           secret = secret.slice(0, -1);
           break;
@@ -252,7 +205,6 @@ function readSecret(promptText: string): Promise<string> {
   });
 }
 
-// ─── 1Password helpers ────────────────────────────────────────────────────────
 
 async function ensureOpInstalled(): Promise<void> {
   try {
@@ -316,15 +268,7 @@ function fieldValue(item: OpItemDetail, fieldName: string): string {
   );
 }
 
-// ─── Check mode ───────────────────────────────────────────────────────────────
 
-/**
- * Non-interactive check used by make web / make den-up.
- *
- * Signs in automatically if the CLI session has expired — that is NOT a reason
- * to run full setup. Only exits 1 (triggering setup) when the vault, item, or
- * required fields are genuinely missing.
- */
 async function checkMode(): Promise<void> {
   try {
     await execFileAsync("op", ["--version"]);
@@ -333,8 +277,6 @@ async function checkMode(): Promise<void> {
     process.exit(1);
   }
 
-  // Session expired → sign in interactively, then proceed with the check.
-  // This is NOT a setup failure — the vault may already be fully configured.
   if (!(await ensureSignedIn())) {
     console.log("🔐  1Password session expired — signing in...");
     const result = spawnSync("op", ["signin"], { stdio: "inherit" });
@@ -372,7 +314,6 @@ async function checkMode(): Promise<void> {
   process.exit(0);
 }
 
-// ─── Setup mode ───────────────────────────────────────────────────────────────
 
 async function setupMode(): Promise<void> {
   console.log();
@@ -396,7 +337,6 @@ async function setupMode(): Promise<void> {
   }
   console.log();
 
-  // ── Vault ───────────────────────────────────────────────────────────────
   const vault = await getVault(VAULT_NAME);
   if (!vault) {
     console.error(`❌  Vault "${VAULT_NAME}" not found in 1Password.`);
@@ -408,7 +348,6 @@ async function setupMode(): Promise<void> {
   console.log(`✓  Vault "${VAULT_NAME}" found`);
   console.log();
 
-  // ── Item ─────────────────────────────────────────────────────────────────
   let item = await getItem(VAULT_NAME);
   if (item) {
     console.log(`✓  Item "${ITEM_NAME}" already exists`);
@@ -427,7 +366,6 @@ async function setupMode(): Promise<void> {
   }
   console.log();
 
-  // ── Fill fields ──────────────────────────────────────────────────────────
   const sourceEnv = loadSourceDotEnv();
   const sourceEnvLabel = DOTENV_PATH
     ? path.relative(DEN_ROOT, DOTENV_PATH)
@@ -437,7 +375,6 @@ async function setupMode(): Promise<void> {
   console.log("Fill in your API keys. Press Enter to skip a field.");
   console.log();
 
-  // Show .env source check once up front
   if (sourceEnvExists) {
     console.log(
       `  ${chalk.green("✓")} ${sourceEnvLabel} found — will offer matching values`,
@@ -461,7 +398,6 @@ async function setupMode(): Promise<void> {
     console.log(`  ${chalk.dim(secret.description)}`);
     if (secret.url) console.log(`  ${chalk.dim(secret.url)}`);
 
-    // Per-field source checks
     console.log(
       (DOTENV_PATH
         ? `  ${sourceEnvLabel}: ${sourceVal ? chalk.green("✓ found") : chalk.dim("✗ not set")}  `
@@ -469,10 +405,8 @@ async function setupMode(): Promise<void> {
         `shell env: ${envVal ? chalk.green("✓ found") : chalk.dim("✗ not set")}`,
     );
 
-    // Track the value we will save (null = nothing to save, keep current).
     let valueToSave: string | null = null;
 
-    // Priority 1: the configured dotenv file
     if (sourceVal) {
       const answer = (
         await readLine(`  Use value from ${sourceEnvLabel}? (Y/n): `)
@@ -484,7 +418,6 @@ async function setupMode(): Promise<void> {
       }
     }
 
-    // Priority 2: host environment variable
     if (valueToSave === null && envVal) {
       const answer = (
         await readLine("  Use value from shell environment? (Y/n): ")
@@ -496,7 +429,6 @@ async function setupMode(): Promise<void> {
       }
     }
 
-    // Priority 3: manual entry
     if (valueToSave === null) {
       const raw = (await readSecret("  Value (Enter to skip): ")).trim();
       if (raw) valueToSave = raw;
@@ -525,7 +457,6 @@ async function setupMode(): Promise<void> {
     anyUpdated = true;
   }
 
-  // ── Verify ───────────────────────────────────────────────────────────────
   console.log("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━");
   console.log("Verifying...");
   console.log();
@@ -569,12 +500,10 @@ async function setupMode(): Promise<void> {
   console.log();
 }
 
-// ─── Entry point ─────────────────────────────────────────────────────────────
 
 const isCheck = process.argv.includes("--check");
 
 if (!VAULT_NAME || !ITEM_NAME) {
-  // No place for the developer keys: nothing to set up, and no op call.
   console.log(
     `Developer keys item ${notConfiguredMessage("sudo").replace(
       /secrets\.refs\.sudo/,

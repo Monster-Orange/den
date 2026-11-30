@@ -1,16 +1,3 @@
-/**
- * Issue 402, clause 6, on a real server: pins saved before the tuple (a
- * bare id in user.yml) take the item's own project when exactly one
- * project has its repo, else none: on read (GET /api/settings) and on
- * write (any shell save stores the tuples). A bare-id list posted by an
- * older page migrates the same way. Projects, active or not:
- *
- *   alpha  shop (services shop and shop/db)
- *   beta   billing/api, common
- *   gamma  (inactive) common, and the managed clone tools
- *
- * A real server on a throwaway distribution; no browser.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { type ChildProcess } from "child_process";
 import * as fs from "fs";
@@ -52,7 +39,6 @@ const MIGRATED = [
   { item: "shop", project: "alpha" },
   { item: "shop/db", project: "alpha" },
   { item: "billing/api", project: "beta" },
-  // Issue 1217: its repo is in two projects, so it is pinned in each.
   { item: "common/web", project: "beta" },
   { item: "common/web", project: "gamma" },
   { item: "tools", project: "gamma" },
@@ -76,7 +62,6 @@ beforeAll(async () => {
     }),
   );
   userYml = path.join(root, "config", "local", "user.yml");
-  // A user.yml from before the tuple: bare ids.
   write(userYml, yaml.stringify({ shell: { pins: OLD } }));
   const started = await startDenServer(
     path.join(ENGINE, "node_modules", ".bin", "tsx"),
@@ -109,7 +94,6 @@ describe("issue 402, clause 6: old id-only pins migrate on a real server", () =>
     const r = await call("GET");
     expect(r.status).toBe(200);
     expect(r.json.shell.pins).toEqual(MIGRATED);
-    // Reading writes nothing.
     expect(storedPins()).toEqual(OLD);
   });
 

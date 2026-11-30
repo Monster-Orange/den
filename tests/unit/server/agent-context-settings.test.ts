@@ -1,9 +1,3 @@
-/**
- * Issue 278: the limits are Settings with permissive defaults
- * (user.yml agent_context.*): POST /api/settings's `agent_context` and
- * `config agent_context.<key>` patch user.yml the same way, checking
- * each value; null clears one back to its default.
- */
 import { describe, expect, it } from "@jest/globals";
 import {
   PERSON_ONLY_SETTINGS,

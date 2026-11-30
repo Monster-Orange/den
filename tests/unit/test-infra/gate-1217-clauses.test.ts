@@ -1,16 +1,3 @@
-/**
- * Issue 1217's live check (gate/1217.mjs): an old id-only pin never
- * vanishes. The gate's setup, run, teardown and expect on a fake bed
- * (tests/fixtures/gate1217-fake-den.mjs), in a child node: the gate file
- * is ESM.
- *
- * - a Den that keeps 1217's rule passes every clause it can reach, skips
- *   the hand-edit clause by name, and teardown puts the pins and view back;
- * - 0.4.85's rule (a repo in two projects goes to none) fails the
- *   two-project clause;
- * - a doctor that lists no kept pin fails the no-project clause.
- * Invented names only.
- */
 import { describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
 import * as path from "path";

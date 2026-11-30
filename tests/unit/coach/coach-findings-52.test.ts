@@ -1,11 +1,3 @@
-/**
- * Issue 52, Coach slice T-b (TUNE-3): findings that need no judging, read
- * from a run's counts. Each names its agent, carries its evidence (the
- * numbers) and a proposal, and is never applied (no Apply in this phase).
- * Dismiss records the reason, and a dismissed finding stays out of the
- * open list on later runs. Thresholds are settings with permissive
- * defaults.
- */
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
@@ -139,7 +131,6 @@ describe("the counted findings", () => {
     expect(
       kinds(report([row({ current: { compactions: 3, after: 3 } })])),
     ).toEqual([]);
-    // after 0: it never rotates, by its own setting.
     expect(
       kinds(report([row({ current: { compactions: 9, after: 0 } })])),
     ).toEqual([]);
@@ -260,7 +251,6 @@ describe("agents.coach.findings settings", () => {
       polls_per_day: 20,
       denials_per_day: 5,
       transcript_mb: 1024,
-      // Slice T-c: asks and agent messages.
       ask_r12_pass_pct: 80,
       min_asks: 3,
       ask_wait_min: 240,

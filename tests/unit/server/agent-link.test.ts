@@ -1,10 +1,3 @@
-/**
- * Issue 103, the deep link's checks (agent-link-routes.ts) and Settings ›
- * Embedding's link limit (embed-settings.ts): a link names a project and
- * an agent record of that project (an id alone may repeat across
- * projects); its context is an http or https URL no longer than the
- * setting. Invented names only.
- */
 import { afterAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";

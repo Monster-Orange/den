@@ -1,7 +1,3 @@
-/**
- * Pure planning for stacks: project names, container names, the compose
- * override, the link networks and the edge routes. No I/O.
- */
 import * as yaml from "yaml";
 import {
   edgeDomains,
@@ -14,7 +10,6 @@ import type { ResolvedProject, StackConfig } from "./types.js";
 
 import { product } from "../product.js";
 
-/** D53: Den's mark on each container of a stack it starts (runtime.ts). */
 export const DEN_OWNER_LABEL = "den.stack.owner";
 const NAME_RE = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?$/;
 
@@ -29,11 +24,6 @@ export function projectName(stack: string, workspace: string): string {
   return `${stack}-${workspace}`;
 }
 
-/**
- * Container name for a stack service. Always Compose's per-project default:
- * the override resets any pinned `container_name`, which would otherwise
- * collide when the same repo runs in two workspaces.
- */
 export function containerName(project: string, service: string): string {
   return `${project}-${service}-1`;
 }
@@ -52,7 +42,6 @@ export function parseTarget(target: string): { service: string; port: number } {
   return { service: m[1], port: Number(m[2]) };
 }
 
-/** Expand `{stack.service}` placeholders to container names. */
 export function expandEnv(
   env: Record<string, string>,
   ws: string,
@@ -70,7 +59,6 @@ export function expandEnv(
   return out;
 }
 
-/** Providers named in `{stack.service}` placeholders → their services. */
 export function providerServices(stack: StackConfig): Record<string, string[]> {
   const out: Record<string, string[]> = {};
   for (const v of Object.values(stack.env))
@@ -79,7 +67,6 @@ export function providerServices(stack: StackConfig): Record<string, string[]> {
   return out;
 }
 
-/** Start order: every stack after the stacks it uses. Throws on cycles. */
 export function startOrder(
   names: string[],
   all: Record<string, StackConfig>,
@@ -102,11 +89,6 @@ export function startOrder(
   return order;
 }
 
-/**
- * Services that refer to a provider: their resolved environment names one of
- * the provider's container names. Only these join the link network, so a
- * consumer's postgres/redis never become resolvable from the provider.
- */
 export function linkedServices(
   stack: StackConfig,
   provider: string,
@@ -126,16 +108,10 @@ export function linkedServices(
     .sort();
 }
 
-/**
- * The compose override: drop every published host port and pinned container
- * name, and put the services that refer to a provider on its link network.
- * Written as text because `!reset` is a Compose tag, not plain YAML.
- */
 export function renderOverride(
   stack: StackConfig,
   resolved: ResolvedProject,
   ws: string,
-  /** D53: this install's mark, on every container (DEN_OWNER_LABEL). */
   owner?: string,
 ): string {
   const links = stack.uses.map((p) => ({
@@ -157,7 +133,6 @@ export function renderOverride(
   ];
   for (const [svc, def] of Object.entries(resolved.services).sort()) {
     const body: string[] = [];
-    // Compose merges labels by key: the project's own stay.
     if (owner)
       body.push(
         "    labels:",
@@ -170,7 +145,6 @@ export function renderOverride(
       body.push("    healthcheck:", `      test: ${JSON.stringify(check)}`);
     const vars = stack.serviceEnv?.[svc];
     if (vars && Object.keys(vars).length) {
-      // Compose merges `environment` by key across files, so these win.
       body.push("    environment:");
       for (const [k, v] of Object.entries(vars).sort())
         body.push(`      ${JSON.stringify(k)}: ${JSON.stringify(v)}`);
@@ -179,7 +153,6 @@ export function renderOverride(
       .filter((l) => l.services.includes(svc))
       .map((l) => l.net);
     if (mine.length) {
-      // Compose merges service networks by key, so listing the base ones keeps them.
       const base = Object.keys(def.networks ?? { default: null });
       body.push("    networks:");
       for (const n of [...base, ...mine])
@@ -201,7 +174,6 @@ export function renderOverride(
   return lines.join("\n") + "\n";
 }
 
-/** Docker networks the edge must join to reach each routed service. */
 export function routedNetworks(
   stack: StackConfig,
   resolved: ResolvedProject,
@@ -220,7 +192,6 @@ export function routedNetworks(
   return [...nets].sort();
 }
 
-/** Edge dynamic config for one stack: `<route>.<stack>.<domain>` → container. */
 export function renderStackRoutes(
   edge: EdgeConfig,
   stack: StackConfig,
@@ -259,11 +230,6 @@ export function renderStackRoutes(
   );
 }
 
-/**
- * Compose-project suffix for a den workspace: its own name, except that
- * the `default` workspace keeps the original `main` projects (and so their
- * volumes and data).
- */
 export function stackWorkspace(denWorkspace: string): string {
   return denWorkspace === "default" ? "main" : denWorkspace;
 }

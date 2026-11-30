@@ -1,11 +1,3 @@
-/**
- * `<cli> doctor --probe` (AG spec §5a-env): a real session host on a temp
- * socket, a PTY stand-in that really runs the probe (pipes, no native
- * module), and PATH shims for each catalog runtime's CLI (claude, codex,
- * gemini, grok, agy) that must never run. The caller's env
- * carries Claude Code's session plumbing and a token; the probe reports
- * key names and flags only.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -32,7 +24,6 @@ afterEach(async () => {
     fs.rmSync(d, { recursive: true, force: true });
 });
 
-/** 0.4.0-dev.2's session env: the caller's, less Den's own plumbing. */
 function inheritedEnv(env: NodeJS.ProcessEnv): Record<string, string> {
   const out: Record<string, string> = {};
   for (const [k, v] of Object.entries(env)) if (v !== undefined) out[k] = v;
@@ -47,7 +38,6 @@ async function rig(pty?: PtyLoad): Promise<{ deps: ProbeDeps; ran: string }> {
   const bin = path.join(dir, "bin");
   fs.mkdirSync(bin);
   const ran = path.join(dir, "claude-ran");
-  // Every catalog runtime's CLI, as a shim that must never run.
   for (const b of ["claude", "codex", "gemini", "grok", "agy"])
     fs.writeFileSync(
       path.join(bin, b),
@@ -116,7 +106,6 @@ describe("doctor --probe", () => {
     expect(text).toMatch(/✗ CLAUDE_CODE_SESSION_ID reaches it/);
     expect(text).not.toContain("probe-value-xyz");
     expect(text).not.toContain("parent-session");
-    // The runtime's CLI never ran: the probe ran in its place.
     expect(fs.existsSync(ran)).toBe(false);
   }, 30_000);
 
@@ -139,7 +128,6 @@ describe("doctor --probe", () => {
     }
     expect(formatProbe(results).join("\n")).toMatch(/plain session\s+✓ clean/);
     expect(fs.existsSync(ran)).toBe(false);
-    // Its sessions are gone afterwards.
     const c = await deps.connect();
     expect(await c.list()).toEqual([]);
     c.close();
@@ -154,7 +142,6 @@ describe("doctor --probe", () => {
         FOO: "y",
       },
       { envPassthrough: [] },
-      // Even a launch env cannot put a scrubEnv name back.
       { CLAUDE_CODE_ENTRYPOINT: "z", OWN: "1" },
       "planner",
     );

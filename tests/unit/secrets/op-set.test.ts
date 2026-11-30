@@ -1,12 +1,3 @@
-/**
- * 1Password writes never put the secret in argv (0.4.26). Any process on
- * the machine can read another's command line (ps), so `set` sends the
- * value only on op's stdin, as the item's JSON: `op item edit <id>` for an
- * item that exists, `op item create -` for a new one.
- *
- * A fake `op` sits first on PATH: it logs every argv and keeps items in a
- * JSON file. The real op is never run. Invented names only.
- */
 import { afterAll, beforeEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";

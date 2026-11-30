@@ -1,43 +1,16 @@
-/**
- * Issue 271: create a Hub project for a Den project from Den, and link it
- * once an owner allows it in Hub. Settings › Project › Hub project and the
- * server agent's held write (hub_project_create) run this same code.
- *
- *   askHubCreate     asks Hub with its project plan path (hubPlanCreate:
- *                    POST /api/projects/plan, a create an owner decides in
- *                    Hub) and keeps the ask next to the project:
- *                    `<ws>.hub_create: {held, name, slug, url?, askedAt,
- *                    by, agent?, outcome?}` in config/local/workspaces.yml
- *   settleHubCreate  reads what became of it (hubPlanOutcome). applied:
- *                    links by the new project's hidden id (projects[].id,
- *                    no lookup) and drops the ask; declined or superseded:
- *                    keeps the ask with its outcome, so Settings can say
- *                    so, and a new ask may be made
- *
- * 1:1 (0.4.45, Projects follow Connect): a project already linked, or one
- * with an ask waiting, is refused before Hub is asked.
- */
 import type { HubCaller, HubPlanAsk, HubPlanOutcome } from "../hub.js";
 import type { HubProjectLink } from "./hub-project-link.js";
 
-/** What became of an ask, once Hub decided (none: still waiting). */
 export type HubCreateOutcome = "declined" | "superseded";
 
-/** A create asked of Hub, kept next to the project. */
 export interface HubCreate {
-  /** Hub's held change id. */
   held: string;
-  /** The name and short name asked for. */
   name: string;
   slug: string;
-  /** Hub's page where an owner allows it (http(s) only). */
   url?: string;
   askedAt: string;
-  /** A person in Settings, or an agent (the held write). */
   by: "person" | "agent";
-  /** The agent's id, when an agent asked. */
   agent?: string;
-  /** Set once Hub declined it, or it was superseded (ask again). */
   outcome?: HubCreateOutcome;
 }
 
@@ -49,7 +22,6 @@ const plain = (v: unknown, max: number): string =>
         .slice(0, max)
     : "";
 
-/** A kept ask, checked: null when missing or bad. */
 export function parseHubCreate(v: unknown): HubCreate | null {
   if (!v || typeof v !== "object") return null;
   const o = v as Record<string, unknown>;
@@ -77,19 +49,12 @@ export function parseHubCreate(v: unknown): HubCreate | null {
 export interface HubCreateDeps {
   exists: (ws: string) => boolean;
   linked: (ws: string) => HubProjectLink | null;
-  /** The ask kept for `ws`, or null. */
   asked: (ws: string) => HubCreate | null;
-  /** Hub's address and this install's token; null: not connected. */
   hub: () => Promise<{ url: string; token: string } | null>;
-  /** The short names Hub's projects have now (skipped when proposing). */
   taken: () => Promise<string[]>;
-  /** Keep the ask for `ws`, or drop it (null). `by`: the audit row. */
   keep: (ws: string, c: HubCreate | null, by?: string) => void;
-  /** Link `ws` to the new Hub project (setHubProject). */
   link: (ws: string, l: HubProjectLink, by?: string) => void;
-  /** After a link: send the project list again (agents see it). */
   changed: () => void;
-  /** Hub's calls (the defaults: shared/hub.ts). */
   plan?: (
     url: string,
     token: string,
@@ -115,14 +80,8 @@ export type HubCreateRefusal = {
   error: string;
 };
 
-/** Issue 271: the longest name Hub takes for a project. */
 const NAME_MAX = 80;
 
-/**
- * Ask Hub for a new project named `name` for Den project `ws`. A person
- * asks from Settings; an agent through the held write, with its id and
- * name (`agent`), so Hub's answer reaches it.
- */
 export async function askHubCreate(
   d: HubCreateDeps,
   a: {
@@ -130,7 +89,6 @@ export async function askHubCreate(
     name: string;
     by: "person" | "agent";
     agent?: { id: string; name: string };
-    /** Who asked, for the audit row. */
     auditBy?: string;
   },
 ): Promise<{ ok: true; ask: HubCreate } | HubCreateRefusal> {
@@ -216,10 +174,6 @@ export type HubCreateSettled =
   | { state: "none" | "pending" | HubCreateOutcome }
   | { state: "applied"; hub: HubProjectLink };
 
-/**
- * What became of `ws`'s ask, read from Hub; applied: linked here. Hub not
- * answering leaves it pending. A project linked meanwhile drops the ask.
- */
 export async function settleHubCreate(
   d: HubCreateDeps,
   ws: string,
@@ -243,8 +197,6 @@ export async function settleHubCreate(
   }
   if (o.state === "pending") return { state: "pending" };
   if (o.state === "applied") {
-    // Issue 646: one plan may make several projects (Connect's review):
-    // its own slug, and another's only when the plan made just one.
     const made =
       o.projects.find((p) => p.id && p.slug === ask.slug) ??
       (o.projects.length === 1 ? o.projects.find((p) => p.id) : undefined);

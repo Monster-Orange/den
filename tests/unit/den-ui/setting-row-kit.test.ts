@@ -1,20 +1,3 @@
-/**
- * den-ui, issue 554: the settings on/off row (setting-row.js), the checks
- * that need no browser.
- *
- *   - settingRowHtml draws, from data: a checkbox and its label, a help
- *     line, Save (the kit's button), the save-state line (savestate.css's
- *     look) and a line "who can change this · last changed".
- *   - The host gives its own words (the label, the help, who) as data; the
- *     kit's words are its own, in en, es and ja.
- *   - The checkbox is described by the help and the line; a person who
- *     can't change it gets it and Save disabled.
- *   - With `form`, the row is a form that posts with no script (csrf in a
- *     hidden field); without, Save is a plain button the client wires.
- *
- * The browser half (Save calls onSave, the states, keys and focus, the
- * look in light and dark at 1280 and 390) is kit-button-menu-row.browser.test.ts.
- */
 import { describe, expect, it } from "@jest/globals";
 import { settingRowHtml } from "../../../packages/den-ui/src/setting-row.js";
 import * as strings from "../../../packages/den-ui/src/strings.js";
@@ -34,7 +17,6 @@ const base = {
   zone: "UTC",
 };
 
-/** The element's text, tags out, spaces folded. */
 const text = (html: string) =>
   html
     .replace(/<\/?time[^>]*>/g, "")
@@ -56,7 +38,6 @@ describe("settingRowHtml (setting-row.js)", () => {
     expect(h).toContain(
       '<p class="den-setrow-help" id="downloads-help">Each download is in the history.</p>',
     );
-    // Save is the kit's button; the state line wears savestate.css's look.
     expect(h).toContain(
       '<button type="button" class="den-btn" data-den-setrow-save>Save</button>',
     );
@@ -129,7 +110,6 @@ describe("settingRowHtml (setting-row.js)", () => {
     expect(st("error", "ja")).toBe(
       "保存できませんでした。もう一度お試しください。",
     );
-    // An unknown state draws idle.
     expect(
       settingRowHtml({ ...base, state: "nope" } as unknown as Parameters<
         typeof settingRowHtml

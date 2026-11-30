@@ -1,11 +1,3 @@
-/**
- * Issue 1417: one lookup gives each agent limit's value in force and where
- * it came from (user.yml, den.yml, or Den's default). `config <key>` reads
- * it (the value stays the last line of stdout, for scripts), and so does
- * the setting_change card's Now line, so the two can't drift.
- *
- * The writes go to a temp folder, never to a checkout's config/local.
- */
 import {
   afterAll,
   afterEach,
@@ -232,7 +224,6 @@ describe("the 2× rule holds for every agent limit (issue 1417, Builder 2)", () 
     fs.writeFileSync(deps().userFile, "# mine\n");
   });
   afterEach(() => fs.rmSync(dir, { recursive: true, force: true }));
-  /** Whether an agent's change of key to value asks the person on personal. */
   const asks = (key: string, value: unknown) => {
     const c = checkSettingChange(deps(), { key, value, reason: "test" });
     if (!c.ok) throw new Error(c.error);
@@ -251,7 +242,6 @@ describe("the 2× rule holds for every agent limit (issue 1417, Builder 2)", () 
     ["agents.token_peer_wait_ms", 60_001, true],
     ["agents.exited_shell_minutes", 20, false],
     ["agents.exited_shell_minutes", 21, true],
-    // 0 is never reap: unlimited.
     ["agents.exited_shell_minutes", 0, true],
   ] as [string, number, boolean][])("%s to %s: asks %s", (key, value, ask) => {
     expect(asks(key, value)).toBe(ask);
@@ -265,11 +255,9 @@ describe("the 2× rule holds for every agent limit (issue 1417, Builder 2)", () 
   it("unasked_exit_window_minutes is a guard: lowering it asks, raising it within 2× is routine", () => {
     expect(asks("agents.unasked_exit_window_minutes", 5)).toBe(true);
     expect(asks("agents.unasked_exit_window_minutes", 9)).toBe(true);
-    // A tiny window lets a crash loop come back every time.
     expect(asks("agents.unasked_exit_window_minutes", 0.05)).toBe(true);
     expect(asks("agents.unasked_exit_window_minutes", 20)).toBe(false);
     expect(asks("agents.unasked_exit_window_minutes", 21)).toBe(true);
-    // 0 is never brought back: the safest value.
     expect(asks("agents.unasked_exit_window_minutes", 0)).toBe(false);
   });
 

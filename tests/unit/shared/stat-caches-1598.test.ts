@@ -1,19 +1,3 @@
-/**
- * Stat-keyed caches that don't decide agent state, read again
- * when their file changed within one clock tick (statSettled).
- * A file system stamps mtimes by a coarse clock, so a same-size rewrite
- * just after a read can keep every stamp a cache keyed on. Each case
- * rewrites a file at the same size and puts its mtime back with utimes:
- * the stat is the one the cache saw, the content isn't.
- *
- * 1. assertDenConfigValid: a config fixed (or broken) in one tick.
- * 2. repoFingerprint: an input file edited in one tick.
- * 3. runtimeVersion: a CLI rewritten in place in one tick.
- * 4. isQuarantined: an answer read from a file changed within a tick.
- * 5. The notifications store's lock: taken over and re-made in one tick,
- *    same inode and time, is told apart by its nonce (its own file; the
- *    pid file stays the plain pid an older Den reads).
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -30,7 +14,6 @@ afterEach(() => {
     fs.rmSync(d, { recursive: true, force: true });
 });
 
-/** Rewrites `file` with `text` (same size), keeping its inode and mtime. */
 function sameTick(file: string, text: string): void {
   const st = fs.statSync(file);
   expect(Buffer.byteLength(text)).toBe(st.size);
@@ -44,7 +27,6 @@ function sameTick(file: string, text: string): void {
   ]);
 }
 
-/** A whole-ms stamp, now: utimes keeps no sub-ms part. */
 function stampNow(file: string): void {
   const t = new Date();
   fs.utimesSync(file, t, t);
@@ -59,7 +41,7 @@ describe("issue 1598: 1. assertDenConfigValid", () => {
     fs.writeFileSync(path.join(root, "den.yml"), "product:\n  name: den\n");
     fs.mkdirSync(path.join(root, "config"));
     const file = path.join(root, "config", "den.yml");
-    fs.writeFileSync(file, org("a_c")); // not a GitHub owner name
+    fs.writeFileSync(file, org("a_c"));
     stampNow(file);
     const saved = process.env.DEN_ROOT;
     process.env.DEN_ROOT = root;
@@ -124,7 +106,6 @@ describe("issue 1598: 4. isQuarantined", () => {
       const bin = path.join(tmp(), "claude");
       fs.writeFileSync(bin, "#!/bin/sh\n", { mode: 0o755 });
       expect(rs.isQuarantined(bin)).toBe(false);
-      // The attribute set in the same tick (its ctime unmoved on a coarse clock).
       on = true;
       expect(rs.isQuarantined(bin)).toBe(true);
     } finally {
@@ -138,12 +119,9 @@ describe("issue 1598: 5. the notifications store's lock", () => {
     const n = await import("../../../src/shared/notifications.js");
     const lock = path.join(tmp(), "notifications.json.lock");
     fs.mkdirSync(lock);
-    fs.writeFileSync(path.join(lock, "pid"), "2147483646"); // a holder that's gone
+    fs.writeFileSync(path.join(lock, "pid"), "2147483646");
     const took = n.takeBackStoreLock(lock, {
       afterSeen: () => {
-        // Another taker took it back and made its own in the same place, in
-        // one tick: the same inode and mtime (its files rewritten in place
-        // leave the folder's time alone), its own pid and nonce.
         fs.writeFileSync(path.join(lock, "pid"), String(process.pid));
         fs.writeFileSync(path.join(lock, "nonce"), "n-other");
       },
@@ -156,7 +134,7 @@ describe("issue 1598: 5. the notifications store's lock", () => {
     const n = await import("../../../src/shared/notifications.js");
     const lock = path.join(tmp(), "notifications.json.lock");
     fs.mkdirSync(lock);
-    fs.writeFileSync(path.join(lock, "pid"), "2147483646"); // a holder that's gone
+    fs.writeFileSync(path.join(lock, "pid"), "2147483646");
     fs.writeFileSync(path.join(lock, "nonce"), "n-old");
     const took = n.takeBackStoreLock(lock, {
       afterSeen: () => {
@@ -172,7 +150,6 @@ describe("issue 1598: 5. the notifications store's lock", () => {
     const file = path.join(tmp(), "notifications.json");
     expect(n.tryStoreLock(file)).toBe(true);
     const lock = `${file}.lock`;
-    // How an older Den reads it: Number(text.trim()).
     const oldRead = Number(
       fs.readFileSync(path.join(lock, "pid"), "utf-8").trim(),
     );

@@ -1,8 +1,3 @@
-/**
- * Issue 1369: doctor counts the audit entries that came in as reports
- * (queued by a process, unverified), and says when the intake dropped
- * some. Counts only: never an entry's words.
- */
 import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -31,8 +26,6 @@ describe("issue 1369: doctor's audit reports row", () => {
   });
 
   it("reports in the last day, taken in or still queued: counted, ok, never their words", () => {
-    // auditConfig stamps its entry with the real clock, so this case
-    // reads against the real clock too, and places the others from it.
     const real = Date.now();
     const ago = (h: number) => new Date(real - h * 3_600_000).toISOString();
     line({

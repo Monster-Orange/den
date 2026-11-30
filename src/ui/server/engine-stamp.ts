@@ -1,14 +1,3 @@
-/**
- * MD-2 (0.3.0-dev.38): the engine a running web server loaded against the
- * engine on disk. A pin that upgrades Den rewrites node_modules under a
- * server that keeps the old code in memory while it serves the new pages
- * from disk, so the new pages' routes 404. The server records the engine's
- * version and build id at startup; page requests compare them with the
- * engine's package.json now (cached for a few seconds).
- *
- * The build id is a short hash of that package.json: it changes with any
- * re-pin, even one that keeps the version string (a git-sha pin).
- */
 import { createHash } from "crypto";
 import * as fs from "fs";
 import * as path from "path";
@@ -18,7 +7,6 @@ export interface EngineStamp {
   buildId: string | null;
 }
 
-/** The engine's version and build id from its package.json, now. */
 export function readEngineStamp(engineRoot: string): EngineStamp {
   try {
     const raw = fs.readFileSync(path.join(engineRoot, "package.json"));
@@ -35,17 +23,11 @@ export function readEngineStamp(engineRoot: string): EngineStamp {
 export interface EngineCheck {
   loaded: EngineStamp;
   onDisk: EngineStamp;
-  /** The engine on disk is not the one this server runs. */
   stale: boolean;
 }
 
-/** How long a comparison is reused. */
 export const ENGINE_CHECK_TTL_MS = 3_000;
 
-/**
- * The loaded stamp (read once, now) and a cached comparison with the disk.
- * An unreadable package.json on disk is never "stale": nothing is known.
- */
 export function engineWatch(
   engineRoot: () => string,
   opts: { ttlMs?: number; now?: () => number } = {},
@@ -70,7 +52,6 @@ export function engineWatch(
   };
 }
 
-/** The restart message (pages, 404s, MCP): both versions and the command. */
 export function engineStaleMessage(c: EngineCheck, cli: string): string {
   const same = c.onDisk.version === c.loaded.version;
   const v = (s: EngineStamp) =>
@@ -82,13 +63,6 @@ export function engineStaleMessage(c: EngineCheck, cli: string): string {
   );
 }
 
-/**
- * #384: the line an MCP server adds to each answer once the engine on disk
- * is not the one it loaded. An agent's MCP server is a child of its
- * session: Den updating itself restarts the web server, not the session,
- * so the agent's tools keep the old code until it is restarted from Den.
- * `agent`: the caller is a Den agent (else a person's own MCP client).
- */
 export function toolsStaleMessage(c: EngineCheck, agent: boolean): string {
   const same = c.onDisk.version === c.loaded.version;
   const v = (s: EngineStamp) =>

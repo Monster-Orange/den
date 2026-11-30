@@ -1,12 +1,3 @@
-/**
- * Issue 1395 (Reviewer A): the Settings page's save writes the gate's
- * settings first, under the gate-slot lock, and user.yml only after. While
- * another process holds that lock past the wait, a save with a gate key
- * and a user.yml key answers 503 and changes neither file; once the lock
- * is free the same save writes both. A real server on a temp distribution
- * and its own gates folder. No code or secret is printed. Invented names
- * only.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import type { ChildProcess } from "child_process";
 import * as fs from "fs";
@@ -101,7 +92,6 @@ describe("issue 1395: a Settings save never half-saves on a busy gate lock", () 
     const body = { gate_slots: { cpu_slots: 3 }, log_window_lines: 7777 };
     const beforeUser = userYml();
     const beforeGate = gateFile();
-    // Another live process (this one) holds the gate-slot lock.
     const lock = path.join(gates, "lock");
     fs.mkdirSync(lock);
     fs.writeFileSync(path.join(lock, "pid"), String(process.pid));

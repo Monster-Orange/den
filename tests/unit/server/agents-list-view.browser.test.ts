@@ -1,24 +1,3 @@
-/**
- * The agents page's list, on Ward's report on 0.4.89 ("By group | by
- * product → centered, smaller"; "list of agents ... scrolls both
- * vertically and horizontally"):
- *
- *   1. The view switch (By project | By group) sits centred above the
- *      list, at the layout switch's size (Focus | Tabs | Tile: the page's
- *      other segmented control).
- *   2. On a narrow screen with an agent open, the list keeps three whole
- *      agent rows in view when they fit (390x1000): its notes and the view
- *      switch never take their room. It held about none (a 6rem floor,
- *      mostly notes).
- *   3. Where they don't fit (390x844, the runs dock open) the pane's To
- *      line stays above the dock and the list keeps at least
- *      one whole row, then scrolls.
- *
- * Long agent names, personas and model labels, and many Hub groups (this
- * test's own answer to GET /api/hub/groups: here there is no Hub).
- * Invented names only. Chromium and WebKit; DEN_SKIP_BROWSER_TESTS=1
- * skips it.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import type { Browser, Page } from "playwright";
 import {
@@ -35,26 +14,21 @@ import { closeBrowserSuite } from "../../browser-teardown.js";
 import { launchBrowser, type BrowserEngine } from "../helpers/browser.js";
 
 const ENGINES: BrowserEngine[] = ["chromium", "webkit"];
-/** No agent open, or the running ones open in a layout. */
 type Layout = "none" | "focus" | "tabs" | "tile";
 
 let s: AgentsPageServer | null = null;
 let host: HostClient | null = null;
-/** The running agents' session ids, opened in the pane. */
 const sids: string[] = [];
 const southSids: string[] = [];
 const browsers: Partial<Record<BrowserEngine, Browser>> = {};
 
-/** A long name with nowhere to break, as an agent id can be. */
 const LONG = (n: number) => `releasecoordinatorforthenorthandsouthprojects${n}`;
 const IDS = Array.from({ length: 14 }, (_, i) =>
   i % 2 ? LONG(i) : `agent-${i}`,
 );
 const RUNNING = [LONG(91), LONG(92), "runner-3"];
-/** South's running agents: two, so its third row is a stopped one. */
 const SOUTH = ["south-a", "south-b"];
 
-/** Many groups, some with long names, each holding a few of the agents. */
 const GROUPS = Array.from({ length: 9 }, (_, g) => {
   const slug = `group-${g}`;
   const name =
@@ -76,7 +50,6 @@ const GROUPS = Array.from({ length: 9 }, (_, g) => {
     slug,
     all: `${slug}/all`,
     address: `${slug}/lead`,
-    // Hub's lead may be a person, named by a long address.
     lead:
       g % 2
         ? {
@@ -106,7 +79,6 @@ beforeAll(async () => {
   }
   s = await startAgentsPageServer({});
   host = await connectHost(sessionPaths(s.stateDir).socket);
-  // Three running agents, the first two with long names, persona and model.
   for (const [i, id] of RUNNING.entries()) {
     const info = await host.start({
       name: `acme-north:${id}`,
@@ -132,7 +104,6 @@ beforeAll(async () => {
     });
     s.made[s.made.length - 1].emit(`${id} ready\r\n$ `);
   }
-  // Two running agents in south, above its stopped ones (a shut Stopped).
   for (const [i, id] of SOUTH.entries()) {
     const info = await host.start({
       name: `acme-south:${id}`,
@@ -159,7 +130,6 @@ beforeAll(async () => {
       persona: i % 3 ? "planner" : "a-persona-with-a-very-long-name-too",
       workspace: i % 2 ? "north" : "south",
       startedAt: `2026-11-13T09:${String(i).padStart(2, "0")}:00.000Z`,
-      // Stopped by a person: Stopped (n), not Interrupted.
       stoppedAt: `2026-11-13T09:${String(i).padStart(2, "0")}:30.000Z`,
     }),
   );
@@ -201,10 +171,9 @@ async function open(
     ({ by, shut }) => {
       try {
         localStorage.setItem("den-agents-by", by);
-        // Stopped (n) shut, as a person left it.
         if (shut) localStorage.setItem("den-agents-stopped-open", "0");
       } catch {
-        /* none */
+        /* empty */
       }
     },
     { by, shut: !!path },
@@ -219,7 +188,6 @@ async function open(
         : `/agents?open=${sids.join(",")}&layout=${layout}`),
   );
   await p.waitForSelector("[data-by-switch]");
-  // What's new, over the page on a first visit: seen.
   await p
     .getByRole("button", { name: "Got it" })
     .click({ timeout: 3000 })
@@ -298,19 +266,12 @@ describe("the agents page's list", () => {
               listHeight: Math.round(box.height),
             };
           });
-          // By group, each group's header (its name, lead and Message group)
-          // takes rows' room too: with this test's long two-line names, two
-          // whole rows fit at 390x1000.
           expect(m.rows).toBeGreaterThanOrEqual(by === "project" ? 3 : 2);
         } finally {
           await p.context().close();
         }
       }, 60_000);
 
-  // A phone (390x844) with the runs dock shut: the page header, the
-  // pane's minimum and the To line above the dock bar leave the
-  // list room for two whole rows, past its note and the view switch. On
-  // 0.4.89 it held one at most: the note and the switch filled its 6rem.
   for (const engine of ENGINES)
     it(`${engine}, 390x844, By project, an agent open, the runs dock shut: two whole rows in view`, async () => {
       if (skip()) return;
@@ -345,7 +306,6 @@ describe("the agents page's list", () => {
               r.request().method() === "POST",
           );
         const isOpen = () => p.locator("#den-dock-out").count();
-        // Open it (a saved choice: a case before may have left it open).
         if (!(await isOpen())) {
           const wrote = saved();
           await p.click('[data-act="dock"]');
@@ -366,7 +326,6 @@ describe("the agents page's list", () => {
               const b = r.getBoundingClientRect();
               return b.top >= box.top - 0.5 && b.bottom <= box.bottom + 0.5;
             }).length;
-            // The open pane's To line (the one shown).
             const to = Array.from(
               document.querySelectorAll("#agr [data-to]"),
             ).find((e) => e.getBoundingClientRect().height > 0)!;
@@ -377,8 +336,6 @@ describe("the agents page's list", () => {
                 .top,
             };
           });
-        // The floor follows the dock (a ResizeObserver, before a paint):
-        // two frames on, it has.
         await p.evaluate(
           () =>
             new Promise((r) =>
@@ -389,7 +346,6 @@ describe("the agents page's list", () => {
         expect(m.to).toBeLessThanOrEqual(m.dock + 0.5);
         expect(m.rows).toBeGreaterThanOrEqual(1);
       } finally {
-        // Shut again: the choice is saved, and the other cases start shut.
         if (await p.locator("#den-dock-out").count()) {
           const wrote = p.waitForResponse(
             (r) =>
@@ -403,8 +359,6 @@ describe("the agents page's list", () => {
       }
     }, 60_000);
 
-  // A project with two running agents, then its stopped ones in a shut
-  // Stopped section: the floor counts only rows that are drawn.
   for (const engine of ENGINES) {
     it(`${engine}, 390x844, two running agents and a shut Stopped, one open: both running rows whole`, async () => {
       if (skip()) return;
@@ -454,8 +408,6 @@ describe("the agents page's list", () => {
         "/agents?project=south",
       );
       try {
-        // The floor ends at the last row drawn (the second running one),
-        // never at a row in the shut Stopped (n), and is never negative.
         const m = await p.evaluate(() => {
           const el = document.getElementById("agl")!;
           const top = el.getBoundingClientRect().top - el.scrollTop;

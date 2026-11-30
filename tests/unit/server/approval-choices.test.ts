@@ -1,13 +1,3 @@
-/**
- * Issue 199: a held write may offer the person a choice as they Allow
- * ("Also make these follow the project", off by default). The check
- * names it (choices) and the agents it is about (ownMode); the stored
- * args never carry it, even when an agent's ask tries to; only the
- * person's decide turns it on, and only a choice the check offered.
- *
- * The queue and the handler's ask, in process (deciding over HTTP needs
- * a signed-in browser: approval-routes.integration). Invented names.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as http from "http";
@@ -118,7 +108,6 @@ describe("issue 199: a choice the person makes as they Allow", () => {
     const a = await askAsAgent({ mode: "all", follow: true });
     expect(a.ownMode).toEqual([{ agent: "pinned", mode: "auto" }]);
     expect(a.choices).toEqual(["follow"]);
-    // Allowed with no choice: it runs without follow.
     await queue.decide(a.id, "allow", "s1");
     expect(ran).toEqual([{ project: "north", mode: "all" }]);
   });

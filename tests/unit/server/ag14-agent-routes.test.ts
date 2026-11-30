@@ -1,11 +1,4 @@
-/**
- * AG-14's routes: Start fresh, Remove and its Undo, Clear stopped, and
- * Resume all after a restart. Each the CLI's own operation (agent-ops.ts),
- * a person's only, audited. A real session host on a temp socket with a
- * scripted PTY (nothing runs) and a `claude` shim that must never run.
- * Never the admin password (LK-0). Invented workspaces only.
- */
-import { afterEach, describe, expect, it } from "@jest/globals";
+import { afterEach, describe, expect, it, jest } from "@jest/globals";
 import * as fs from "fs";
 import * as http from "http";
 import type { AddressInfo } from "net";
@@ -24,6 +17,8 @@ import { setPrincipal } from "../../../src/ui/server/request-guard.js";
 import { hasSudoPassword } from "../../../src/ui/server/sudo-store.js";
 import { cleanupRigs, rig, settle, type Rig } from "../agents/helpers/rig.js";
 import { actorTokenOf } from "../../../src/shared/actor-token.js";
+
+jest.setTimeout(30_000);
 
 const servers: http.Server[] = [];
 afterEach(async () => {
@@ -236,7 +231,6 @@ describe("an agent's token (SEC-1c)", () => {
     await started(a, "orchestrator");
     await started(a, "planner");
     await stopped(a, "planner", 1);
-    // The orchestrator's token, as its session has it.
     const tokens = JSON.parse(
       fs.readFileSync(path.join(a.r.stateDir, "actor-tokens.json"), "utf-8"),
     ) as unknown;

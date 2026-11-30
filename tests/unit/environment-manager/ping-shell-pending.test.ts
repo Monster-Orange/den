@@ -1,7 +1,3 @@
-/**
- * pingShell: only a check that completed and failed is ok:false. No answer
- * within the budget is pending (ok null), not down.
- */
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -43,11 +39,9 @@ describe("timeouts: pending once, down when repeated", () => {
       ok: false,
       error: "timeout (twice in a row)",
     });
-    // An answer resets the streak; checks are counted apart.
     expect(t.judge("a", { ok: true })).toEqual({ ok: true });
     expect(t.judge("a", timeout).ok).toBeNull();
     expect(t.judge("b", timeout).ok).toBeNull();
-    // A completed failure is down at once.
     expect(t.judge("c", { ok: false, error: "exit 1" }).ok).toBe(false);
   });
 
@@ -75,9 +69,7 @@ describe("shell checks run with bounded concurrency", () => {
     try {
       const k = SHELL_CHECK_CONCURRENCY;
       expect(k).toBe(Math.max(2, Math.floor(os.cpus().length / 2)));
-      // Each check records how many checks are running as it starts.
       const cmd = `touch ${dir}/run.$$; ls ${dir} | grep -c '^run' >> ${dir}/seen; sleep 0.3; rm ${dir}/run.$$`;
-      // A 1s budget: queued checks must not spend it while they wait.
       const results = await Promise.all(
         Array.from({ length: k * 3 }, () =>
           pingShell(cmd, {}, undefined, { timeoutMs: 1_000 }),

@@ -1,8 +1,3 @@
-/**
- * How health checks run (0.4.17, check-pool.ts): at most a cap at once, in
- * the items' order, and a check that runs over its time gets the stand-in
- * result ("timed out after 10 s") without holding up the rest.
- */
 import { describe, expect, it } from "@jest/globals";
 import {
   CHECK_CONCURRENCY,
@@ -38,14 +33,12 @@ describe("the health check pool", () => {
     );
     expect(r).toBe("cut");
     expect(Date.now() - started).toBeLessThan(400);
-    // In time: its own result; a rejection in time is the caller's.
     expect(await withTimeout(Promise.resolve("ok"), 30, () => "cut")).toBe(
       "ok",
     );
     await expect(
       withTimeout(Promise.reject(new Error("no")), 30, () => "cut"),
     ).rejects.toThrow("no");
-    // A rejection after the stand-in is ignored, never unhandled.
     expect(
       await withTimeout(
         wait(60).then(() => {

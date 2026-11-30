@@ -1,10 +1,3 @@
-/**
- * `den create`: the scaffolder, and examples/distribution as its output.
- *
- * examples/distribution/ must be exactly `den create acme` at this Den's
- * version, so the example and the scaffolder cannot drift. Regenerate it
- * with `npm run example:regen`.
- */
 import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -84,7 +77,6 @@ describe("renderDistribution", () => {
       domain: "acme.localhost",
       tls: "none",
     });
-    // No placeholder org: github_org is left for the distribution to set.
     expect(cfg.github_org).toBeUndefined();
     expect(files["config/acme.yml"]).toContain("# github_org: example-org");
     expect(files["config/acme.yml"]).toMatch(
@@ -249,7 +241,6 @@ describe("runCreate's Next: hint", () => {
     const log = console.log;
     console.log = (...a: unknown[]) => void lines.push(a.join(" "));
     try {
-      // A start port of its own, and no probing: never the real default.
       expect(
         await runCreate(argv, cwd, {
           startPort: 41000,

@@ -1,11 +1,3 @@
-/**
- * Issue 750: `config hub.groups=auto|on|off` and
- * `config hub.groups_cache_seconds=N` write user.yml's hub block, checked
- * as Settings checks them (hub.ts patchHubGroups), leaving the rest of the
- * block (the Hub's address) alone. Den's groups read takes the new value
- * at its next request, with no restart: the route's deps are read from
- * config on each request. Invented names only.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -48,7 +40,6 @@ afterAll(() => {
   fs.rmSync(root, { recursive: true, force: true });
 });
 
-/** What Den's groups read would use now, read fresh (no restart). */
 const live = async () => {
   const d = await routes.defaultHubGroupsDeps();
   return { mode: d.mode(), cache: d.cacheSeconds() };
@@ -63,8 +54,6 @@ describe("issue 750: config hub.groups and hub.groups_cache_seconds", () => {
 
   it("auto is the default; each value is written to user.yml and read at once", async () => {
     expect(await live()).toEqual({ mode: "auto", cache: 30 });
-    // On and off as true and false, auto as no key: what every older Den
-    // reads too.
     for (const [v, file] of [
       ["on", true],
       ["off", false],
@@ -74,7 +63,6 @@ describe("issue 750: config hub.groups and hub.groups_cache_seconds", () => {
       expect((readUser().hub as Record<string, unknown>).groups).toBe(file);
       expect((await live()).mode).toBe(v);
     }
-    // The Hub's address is kept.
     expect((readUser().hub as Record<string, unknown>).url).toBe(HUB);
   });
 

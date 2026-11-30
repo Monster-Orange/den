@@ -1,21 +1,3 @@
-/**
- * Which work org a workspace belongs to (ORG-1a, ORG-SPEC §2).
- *
- * An org is a key of `orgs:` or a GitHub owner. An org with no `sources`
- * and no `repos` is the GitHub owner of the same name (ORG-1a); ORG-1d's
- * keys make it any name (org-sources.ts), and a repo's org is orgOf's.
- * `github_org` is the default org. A workspace's org resolves through this
- * chain, first match wins:
- *
- *   1. `org:` on the workspace in workspaces.yml (per machine)
- *   2. `org:` on the same-named blueprint workspace (`defaults.workspaces`)
- *   3. the single non-empty catalog owner of its repos (case-insensitive)
- *   4. `github_org`
- *
- * Computed on read and never written back to workspaces.yml, so an inferred
- * org never looks like an explicit one. Every rule broken here is a warning,
- * never an error (C1): an old config resolves as before, to `github_org`.
- */
 import {
   readDenConfig,
   readWorkspaceBlueprints,
@@ -34,15 +16,12 @@ import type {
   WorkspacesFile,
 } from "../types/index.js";
 
-/** Which step of the chain gave the org. */
 export type OrgSource = "workspace" | "blueprint" | "catalog" | "default";
 
 export interface WorkspaceOrg {
   workspace: string;
-  /** The resolved org id (the `orgs:` key's spelling when one matches), or null. */
   org: string | null;
   source: OrgSource | null;
-  /** Each broken org rule, as a sentence (C1: warnings, never errors). */
   warnings: string[];
 }
 
@@ -55,15 +34,13 @@ export interface OrgContext {
 
 const lower = (s: string): string => s.toLowerCase();
 
-/** The current config, catalog, workspaces.yml and blueprint. */
 export function readOrgContext(): OrgContext {
   const config = readDenConfig();
   let blueprints: ResolvedWorkspaceBlueprint[] = [];
   try {
     blueprints = readWorkspaceBlueprints(config).workspaces;
   } catch {
-    // A malformed blueprint is reported where seeding reads it; it must not
-    // turn an org listing into a failure (C1).
+    /* empty */
   }
   return {
     config,
@@ -73,11 +50,6 @@ export function readOrgContext(): OrgContext {
   };
 }
 
-/**
- * `id` spelled as its `orgs:` key when one matches case-insensitively; a
- * GitHub owner an ORG-1d source claims (`github_org: acme` with a source
- * for acme) is that source's org.
- */
 export function canonicalOrg(id: string, config: DenConfig): string {
   const key = Object.keys(config.orgs ?? {}).find(
     (k) => lower(k) === lower(id),
@@ -85,13 +57,11 @@ export function canonicalOrg(id: string, config: DenConfig): string {
   return key ?? orgClaimingOwner(id, config.orgs) ?? id;
 }
 
-/** The default org: `github_org`, or null when unset. */
 export function defaultOrg(config: DenConfig): string | null {
   const d = config.github_org?.trim();
   return d ? canonicalOrg(d, config) : null;
 }
 
-/** The repos a workspace holds; a workspace not set up yet holds its blueprint's. */
 function workspaceRepos(
   ws: WorkspaceConfig | undefined,
   bp: ResolvedWorkspaceBlueprint | undefined,
@@ -106,7 +76,6 @@ function workspaceRepos(
   return [...new Set(held.length > 0 ? held : (bp?.repos ?? []))];
 }
 
-/** Owners Den knows of: `orgs:` keys, catalog owners and `github_org`. */
 function knownOrgs(ctx: OrgContext): Set<string> {
   const ids = new Set(Object.keys(ctx.config.orgs ?? {}).map(lower));
   for (const repo of Object.keys(ctx.catalog)) {
@@ -118,7 +87,6 @@ function knownOrgs(ctx: OrgContext): Set<string> {
   return ids;
 }
 
-/** Resolve one workspace's org through the chain. */
 export function resolveWorkspaceOrg(
   name: string,
   ctx: OrgContext,
@@ -137,7 +105,7 @@ export function resolveWorkspaceOrg(
     );
 
   const repos = workspaceRepos(ws, bp, ctx.catalog);
-  const owners = new Map<string, string>(); // lowercased → first spelling
+  const owners = new Map<string, string>();
   for (const repo of repos) {
     const o = orgOf(repo, ctx.catalog, ctx.config.orgs);
     if (o && !owners.has(lower(o))) owners.set(lower(o), o);
@@ -178,8 +146,6 @@ export function resolveWorkspaceOrg(
       `project ${name}: org ${org} is not in orgs:, the catalog or github_org`,
     );
 
-  // A repo in another owner than its workspace's org. A mixed workspace with
-  // no org of its own already said so above.
   if (
     org &&
     (owners.size <= 1 || source === "workspace" || source === "blueprint")
@@ -195,7 +161,6 @@ export function resolveWorkspaceOrg(
   return { workspace: name, org, source, warnings };
 }
 
-/** Every workspace on this machine, then blueprint workspaces not set up yet. */
 function workspaceNames(ctx: OrgContext): string[] {
   return [
     ...new Set([
@@ -205,7 +170,6 @@ function workspaceNames(ctx: OrgContext): string[] {
   ];
 }
 
-/** Every workspace's resolved org (cached for the web server's read TTL). */
 export function resolveAllWorkspaceOrgs(ctx?: OrgContext): WorkspaceOrg[] {
   const compute = (c: OrgContext) =>
     workspaceNames(c).map((n) => resolveWorkspaceOrg(n, c));
@@ -213,14 +177,6 @@ export function resolveAllWorkspaceOrgs(ctx?: OrgContext): WorkspaceOrg[] {
   return cachedRead("workspace-orgs", () => compute(readOrgContext()));
 }
 
-/**
- * The GitHub owner to clone and register a workspace's repos under: its
- * resolved org, which for a legacy org is that GitHub owner. An org with
- * ORG-1d `sources` gives its first GitHub source's owner, and one with no
- * GitHub source throws (its repos clone from `remote:`; discovery is off).
- * With no org at all (no org anywhere and no `github_org`) this throws
- * exactly as requireGithubOrg does, so an old config fails as before.
- */
 export function githubOrgFor(workspace: string, ctx?: OrgContext): string {
   const hit = ctx
     ? resolveWorkspaceOrg(workspace, ctx)
@@ -242,20 +198,12 @@ export interface OrgEntry {
   color?: string;
 }
 
-/**
- * The org listing with `default` and `workspaces` added to each entry and
- * nothing else changed (C3): same entries, same order, same fields. Only
- * workspaces on this machine (workspaces.yml) are listed.
- */
 export function withOrgMembership<T extends OrgEntry>(
   orgs: T[],
   resolved: WorkspaceOrg[],
   file: WorkspacesFile,
   config: DenConfig,
 ): Array<T & { default: boolean; workspaces: string[] }> {
-  // The listing can hold one owner twice in different case (catalog owners
-  // are listed as spelled); an org lands on the entry spelled exactly like
-  // it, else the first that matches case-insensitively.
   const entryFor = (id: string): number => {
     const exact = orgs.findIndex((o) => o.id === id);
     return exact !== -1

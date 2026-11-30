@@ -1,8 +1,3 @@
-/**
- * R16 services.<svc>.secret_env: resolved through the secrets provider and
- * set only in the spawned service command's env, never in a line it emits,
- * a tab's command, or a dry run. All or nothing.
- */
 import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 import { EventEmitter } from "events";
 import fs from "fs";
@@ -142,7 +137,6 @@ describe("runServiceCommand with secret_env", () => {
     expect(spawnStreaming).toHaveBeenCalledTimes(1);
     const env = m(spawnStreaming).mock.calls[0][2] as NodeJS.ProcessEnv;
     expect(env.SOME_KEY).toBe(FAKE);
-    // Not in the command string either.
     expect(m(spawnStreaming).mock.calls[0][0]).not.toContain(FAKE);
     expect(lines.join("\n")).not.toContain(FAKE);
   });

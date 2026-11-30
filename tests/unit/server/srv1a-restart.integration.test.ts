@@ -1,15 +1,3 @@
-/**
- * SRV-1a on the real server: the server agent restarts its own Den and
- * carries on. With server_agent.self_update: auto, its own den_restart
- * runs at once; the server restarts on the same port (D64's path, a new
- * pid); its session lives on in the session host; and the new server
- * types "Server is back on <version> (pid …)" into it. The audit trail,
- * which persists across the restart, has the ask, the auto Allow, the
- * restart and the return. With ask (the default), the same ask waits.
- *
- * The demo distribution, the scripted PTY. Invented names only. The new
- * server is this test's own: afterAll stops it by the pid it reports.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -28,12 +16,11 @@ beforeAll(async () => {
   s = await startAgentsPageServer({});
 }, 60_000);
 afterAll(async () => {
-  // The restarted server is a daemon this test made: stop it by its pid.
   if (newPid) {
     try {
       process.kill(newPid, "SIGTERM");
     } catch {
-      /* gone already */
+      /* empty */
     }
     for (let i = 0; i < 50; i++) {
       try {
@@ -71,10 +58,6 @@ async function call(
 
 const den = () => path.join(s.tmp, "dist", "config", "acme.yml");
 const user = () => path.join(s.tmp, "dist", "config", "local", "user.yml");
-/**
- * Review M4 (0.4.46): self_update is the person's (user.yml); the team
- * file, which the server agent works beside, can't switch it on.
- */
 const setSelfUpdate = (v: "ask" | "auto", where: "user" | "team" = "user") => {
   const file = where === "user" ? user() : den();
   const base = fs.existsSync(file)
@@ -115,13 +98,10 @@ async function until<T>(
 
 describe("SRV-1a: the server agent restarts its own Den", () => {
   it("started by the person; with self_update: ask set, its restart waits for the Allow", async () => {
-    // Issue 1391: an explicit ask is the person's say, on a personal
-    // install too (unset, personal restarts routinely).
     setSelfUpdate("ask");
     const st = await call("POST", "/api/server-agent/start", {});
     expect(st.status).toBe(200);
     agentToken = actorTokenOf(s.made.at(-1)!.opts.env) ?? "";
-    // Its prompt, as Claude Code draws it.
     s.made.at(-1)!.emit("> ");
     expect(agentToken).toBeTruthy();
     const r = await call(
@@ -150,8 +130,6 @@ describe("SRV-1a: the server agent restarts its own Den", () => {
     const before = await call("GET", "/api/server-info");
     const oldPid = Number(before.json.pid);
     expect(oldPid).toBeGreaterThan(0);
-    // What `web up` leaves for this server (the helper started it itself),
-    // so the restart finds the server it stops.
     fs.writeFileSync(
       path.join(s.stateDir, "web.json"),
       JSON.stringify({
@@ -171,14 +149,12 @@ describe("SRV-1a: the server agent restarts its own Den", () => {
     );
     expect(r.json.state).toBe("done");
     expect(r.json.result).toMatchObject({ ok: true, restarting: true });
-    // A new server answers on the same port.
     newPid = await until(async () => {
       const i = await fetch(`${s.base}/api/server-info`)
         .then((x) => x.json() as Promise<{ pid?: number }>)
         .catch(() => null);
       return i?.pid && i.pid !== oldPid ? i.pid : null;
     }, 60_000);
-    // The agent's session lived on, and is told.
     const line = await until(
       () =>
         /Server is back on \S+ \(pid (\d+)\)\. You restarted it: pick up the new pin\./.exec(
@@ -187,7 +163,6 @@ describe("SRV-1a: the server agent restarts its own Den", () => {
       30_000,
     );
     expect(Number(line[1])).toBe(newPid);
-    // Every step is in the trail, across the restart.
     const rows = await until(() => {
       const a = audit();
       return a.some((e) => e.verb === "server-back") ? a : null;

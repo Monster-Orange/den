@@ -1,9 +1,3 @@
-/**
- * Issue 921, box side, slice B: starting a box runner over ssh, keeping
- * its status, and the box check reading the job marks. The process
- * starter is a scripted fake: nothing reaches a real box. Invented repo
- * and box names.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import { execFileSync } from "child_process";
 import { EventEmitter } from "events";
@@ -42,7 +36,6 @@ const BOX: GateBox = {
   hold_file: "heavy.hold",
 };
 
-/** `mem`: what sftp's `-get /proc/meminfo "<local>"` writes there (issue 1381). */
 type Answer = {
   out?: string;
   err?: string;
@@ -52,7 +45,6 @@ type Answer = {
 };
 type Call = { cmd: string; args: string[]; stdin: string; close: () => void };
 
-/** A process starter: each call answers in turn (the last one repeats). */
 function scripted(answers: Answer[]) {
   const calls: Call[] = [];
   const start = (cmd: string, args: string[]) => {
@@ -75,7 +67,6 @@ function scripted(answers: Answer[]) {
         call.stdin = s ?? "";
         const get = /^-get \/proc\/meminfo "([^"]+)"$/m.exec(call.stdin);
         if (get && a.mem !== undefined) fs.writeFileSync(get[1]!, a.mem);
-        // hold: the runner keeps going until the test closes it.
         if (!a.hold) setImmediate(close);
       },
     };
@@ -158,7 +149,6 @@ describe("startBoxRunner: one runner per job, the token on stdin only", () => {
     const line = c.args[c.args.length - 1]!;
     expect(line).toMatch(/docker' 'run' '--rm' '-i'/);
     expect(line).toMatch(/'--cpus' '4' '--cpuset-cpus' '0-3'/);
-    // Den makes the runner's mark around docker run; nothing is mounted.
     expect(line).toMatch(/: > "\$D"\/'[A-Za-z0-9]+'/);
     expect(line).not.toMatch(/'-v'/);
     expect(line).toContain("mkdir -p -- 'heavy.hold.jobs'");
@@ -334,8 +324,6 @@ describe("listBoxRunners", () => {
 });
 
 describe("the box check reads the job marks", () => {
-  // Issue 1597: no hold is a working listing of the home that doesn't name
-  // it; the hold there is a listing that does.
   const NO_HOLD = "";
   const HOLD_THERE = "./heavy.hold\n";
   const NO_MARKS = 'Can\'t ls: "/home/ci/heavy.hold.jobs" not found\n';
@@ -368,7 +356,6 @@ describe("the box check reads the job marks", () => {
     expect((await probe({ mem: MEM, err: NO_HOLD + NO_MARKS })).state).toBe(
       "open",
     );
-    // The marks folder missing must not read as the hold file missing.
     const r = await probe({ out: HOLD_THERE, mem: MEM, err: NO_MARKS });
     expect(r.state).toBe("held");
     expect(r.reason).toMatch(/hold file/);

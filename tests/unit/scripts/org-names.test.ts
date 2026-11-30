@@ -1,9 +1,3 @@
-/**
- * The org-name matcher (scripts/org-names.js): a name listed run together
- * is caught however a string writes it: with a space, a hyphen, an
- * underscore, or in any case (dev.2 of 0.4.45 shipped one with a space the
- * gate missed). Invented names only.
- */
 import { describe, expect, it } from "@jest/globals";
 import * as path from "path";
 

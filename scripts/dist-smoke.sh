@@ -1,20 +1,6 @@
 #!/usr/bin/env bash
-# dist-smoke: prove Den runs as an installed package inside a distribution.
-#
-#   npm pack → npx --package <tarball> den create acme → npm install <tarball> → run it
-#
-# Checks: the scaffold equals examples/distribution; the CLI runs under its
-# own name (acme) with no stderr noise; ACME_HOME moves the state dir; make
-# targets resolve Den's files from node_modules; the web server serves the
-# acme brand (page + /api) with no __DEN_ placeholder left.
-#
-# Usage: scripts/dist-smoke.sh            (from Den's checkout; CI runs it too)
-#        DIST_SMOKE_OMIT_OPTIONAL=1 scripts/dist-smoke.sh
-#                                         (--omit=optional: no PTY module)
-# The throwaway install lives under $RUNNER_TEMP (CI) or $TMPDIR.
 set -euo pipefail
 
-# It runs as a person would, whoever starts it: only these variables reach it, never an agent's session.
 if [ -z "${_DIST_SMOKE_CLEAN_ENV:-}" ]; then
   keep=()
   while IFS= read -r name; do
@@ -38,8 +24,6 @@ BASE="${RUNNER_TEMP:-${TMPDIR:-/tmp}}"
 WORK="$(cd "$(mktemp -d "${BASE%/}/den-dist-smoke.XXXXXX")" && pwd -P)"
 DIST="$WORK/acme"
 export ACME_HOME="$WORK/acme-home"
-# create looks for a free web port from here instead of the default (7777),
-# so the smoke never probes another Den on this machine.
 DEN_WEB_PORT_START="$(node -e 'const s=require("net").createServer();s.listen(0,"localhost",()=>{console.log(s.address().port);s.close()})')"
 export DEN_WEB_PORT_START
 PORT=""
@@ -56,7 +40,6 @@ stop_web() {
   if [ -n "$PORT" ] && [ -x "$DIST/bin/acme" ]; then
     (cd "$DIST" && ./bin/acme web down --port "$PORT" >/dev/null 2>&1) || true
   fi
-  # Fallback: a server this run started (cwd under $WORK) still on the port.
   if [ -n "$PORT" ]; then
     for pid in $(lsof -nP -iTCP:"$PORT" -sTCP:LISTEN -t 2>/dev/null); do
       case "$(lsof -a -p "$pid" -d cwd -Fn 2>/dev/null | sed -n 's/^n//p')" in
@@ -65,7 +48,6 @@ stop_web() {
     done
   fi
 }
-# A session host this run started (ACME_HOME is ours) never outlives it.
 stop_sessions() {
   if [ -x "$DIST/bin/acme" ] && [ -S "$ACME_HOME/sessions.sock" ]; then
     (cd "$DIST" && ./bin/acme sessions host --stop >/dev/null 2>&1) || true
@@ -77,8 +59,6 @@ cleanup() {
 }
 trap cleanup EXIT
 
-# run <label> <cmd...>: run in the distribution; stdout → $WORK/<label>.out,
-# stderr → $WORK/<label>.err. Fails on a non-zero exit or any stderr output.
 run() {
   local label="$1"
   shift
@@ -116,11 +96,6 @@ TARBALL="$WORK/$(tail -1 "$WORK/pack.out")"
   exit 1
 }
 ok "$(basename "$TARBALL") ($(du -k "$TARBALL" | cut -f1) KB)"
-# The README's screenshots (docs/images/, DOC-1) live in the repo, never in
-# the package: package.json `files` has !docs/images/. Images anywhere else
-# in the tarball are a size regression too. Issue 644: but the kit's tab
-# and home-screen icons (packages/den-ui/src/site/, named here one by one),
-# which Den serves; together under 64 KB.
 tar -tzf "$TARBALL" >"$WORK/tarball.list"
 SITE_ICONS='^package/packages/den-ui/src/site/(apple-touch-icon|icon-192|icon-512|icon-maskable-512)\.png$'
 if grep -E '^package/docs/images/|\.(png|gif|webp|jpe?g)$' "$WORK/tarball.list" | grep -qvE "$SITE_ICONS"; then
@@ -136,8 +111,6 @@ else
   bad "the kit's site icons are $site_bytes bytes (at most 65536)"
 fi
 
-# The install-den agent skill (ON-1) ships in the package, next to the
-# CLI whose flags it names.
 if grep -qxF 'package/skills/install-den/SKILL.md' "$WORK/tarball.list"; then
   ok "skills/install-den/SKILL.md in the tarball"
 else
@@ -184,12 +157,6 @@ DEN_VERSION="$(node -p "require('$ENGINE/package.json').version")"
 expect_in "version is Den's ($DEN_VERSION)" "$WORK/version.out" "v$DEN_VERSION"
 
 say "sessions (den-pty)"
-# The PTY module is optional: with it doctor says den-pty is available;
-# without it (--omit=optional) doctor says why, and nothing else changes.
-# D80: an install has one address (doctor fails without it); set it as a
-# person does before its web server has run (--no-check). A loopback name
-# (localhost, *.localhost) is refused: the address is the one other
-# devices open (MODE-5).
 loop_rc=0
 (cd "$DIST" && ./bin/acme web url http://acme.localhost --no-check) >"$WORK/web-url-loop.out" 2>&1 || loop_rc=$?
 [ "$loop_rc" = "2" ] && ok "web url refuses a loopback name: exit 2" || bad "web url with a loopback name exited $loop_rc"
@@ -197,7 +164,6 @@ expect_in "web url says why" "$WORK/web-url-loop.out" "names this machine only"
 run web-url ./bin/acme web url https://acme.local.example.com --no-check
 expect_in "web url sets the address" "$WORK/web-url.out" "https://acme.local.example.com"
 run doctor ./bin/acme doctor
-# D9: a fresh install's doctor shows no false failure row.
 expect_not_in "doctor: no (invalid config) row" "$WORK/doctor.out" "invalid config"
 if [ -d "$DIST/node_modules/@lydell/node-pty" ]; then
   ok "PTY module installed (no install script, prebuilt binary)"
@@ -206,36 +172,28 @@ else
   ok "PTY module absent"
   expect_in "doctor says why den-pty is unavailable" "$WORK/doctor.out" "@lydell/node-pty is not installed"
 fi
-# list starts the session host on demand; --stop ends it.
 run sessions-list ./bin/acme sessions list
 expect_in "sessions list (host started on demand)" "$WORK/sessions-list.out" "no sessions"
 if [ -S "$ACME_HOME/sessions.sock" ]; then ok "the host's socket is in ACME_HOME"; else bad "no sessions.sock in ACME_HOME"; fi
 run sessions-host-stop ./bin/acme sessions host --stop
 expect_in "sessions host --stop" "$WORK/sessions-host-stop.out" "stopped the session host"
 [ ! -e "$ACME_HOME/sessions.sock" ] && ok "host stopped: socket removed" || bad "sessions.sock left behind"
-# Den's default persona pack ships in the package and is read from there.
 run agents-personas ./bin/acme agents personas
 expect_in "agents personas: the default pack ships" "$WORK/agents-personas.out" "orchestrator"
 expect_in "agents personas: planner is listed" "$WORK/agents-personas.out" "planner"
 expect_in "doctor: the runtime kind is listed" "$WORK/doctor.out" "den-claude (implicit)"
-# Den's guardrails (den#5) ship in the package: the default pack's hooks,
-# their settings fragment and the shared persona instructions.
 for f in pretooluse.mjs env-mask.mjs stop-hook.ts attention-hook.ts hooks.json instructions.md; do
   [ -f "$ENGINE/src/shared/agents/guardrails/$f" ] && ok "guardrails ship: $f" || bad "guardrails missing from the package: $f"
 done
-# The PreToolUse hook runs from the install and blocks a polling loop.
 printf '%s' '{"tool_name":"Bash","tool_input":{"command":"until true; do sleep 2; done"}}' |
   node "$ENGINE/src/shared/agents/guardrails/pretooluse.mjs" >/dev/null 2>"$WORK/pretool.err" && pre=0 || pre=$?
 [ "$pre" = 2 ] && ok "the PreToolUse hook blocks sleep from the install" || bad "the PreToolUse hook exited $pre, not 2"
-# The hand-back check runs as the distribution's CLI.
 printf '## Hand-back\n- URL: https://x.example\n' >"$WORK/handback.md"
 (cd "$DIST" && ./bin/acme agents handback-check "$WORK/handback.md") >"$WORK/handback.out" 2>&1 && hb=0 || hb=$?
 [ "$hb" = 1 ] && ok "agents handback-check rejects an incomplete hand-back" || bad "agents handback-check exited $hb, not 1"
 expect_in "agents handback-check names the missing part" "$WORK/handback.out" 'Missing "Machine:"'
 
 say "MCP server (stdio)"
-# initialize + tools/list need no web server; every stdout line must be
-# protocol. stderr carries the server's one startup line, so it isn't checked.
 if (cd "$DIST" && node "$DEN/scripts/mcp-smoke.mjs" ./bin/acme) >"$WORK/mcp.out" 2>"$WORK/mcp.err"; then
   ok "acme mcp answers initialize and tools/list"
   expect_in "mcp serves the acme profile" "$WORK/mcp.out" "server acme:"
@@ -268,8 +226,6 @@ expect_in "service keeps the given label" "$WORK/service-print.out" \
   "<string>local.acme.web</string>"
 loader="$(sed -n 's#.*<string>\(.*/tsx/dist/loader.mjs\)</string>.*#\1#p' "$WORK/service-print.out" | head -1)"
 if [ -n "$loader" ] && [ -f "$loader" ]; then ok "service's tsx loader exists"; else bad "service's tsx loader missing: '$loader'"; fi
-# The CLI over the same script: with no web.service in the config, the label
-# and logs are the script's own defaults, so existing installs keep theirs.
 run service-cli-print ./bin/acme service print
 expect_in "acme service print runs the engine's server" "$WORK/service-cli-print.out" \
   "node_modules/@monster-orange/den/src/ui/server/index.ts"
@@ -288,15 +244,11 @@ if curl -fsS "http://localhost:$PORT/" -o "$WORK/page.html"; then
 else bad "GET / failed"; fi
 if curl -fsS "http://localhost:$PORT/api/server-info" -o "$WORK/api.json"; then
   expect_in "GET /api/server-info" "$WORK/api.json" '"pid"'
-  # The MCP server reads it to tell an older web server from a missing route.
   expect_in "GET /api/server-info has Den's version" "$WORK/api.json" "\"version\":\"$DEN_VERSION\""
 else bad "GET /api/server-info failed"; fi
-# Den's CHANGELOG is an engine file: served from node_modules, not the dist.
 if curl -fsS "http://localhost:$PORT/api/changelog" -o "$WORK/changelog.json"; then
   expect_in "GET /api/changelog reads Den's CHANGELOG" "$WORK/changelog.json" '"version"'
 else bad "GET /api/changelog failed"; fi
-# The graph's layout library is vendored from node_modules (no CDN), and the
-# graph's own modules ship in the package.
 if curl -fsS "http://localhost:$PORT/vendor/elk.bundled.js" -o "$WORK/elk.js"; then
   expect_in "GET /vendor/elk.bundled.js serves elkjs from the install" "$WORK/elk.js" "ELK"
 else bad "GET /vendor/elk.bundled.js failed"; fi
@@ -307,9 +259,6 @@ if curl -fsS "http://localhost:$PORT/health-rollup.js" -o "$WORK/rollup.js" &&
   cmp -s "$WORK/rollup.js" "$ENGINE/src/shared/health/rollup-rule.js"; then
   ok "GET /health-rollup.js is src/shared/health/rollup-rule.js, byte for byte"
 else bad "GET /health-rollup.js is not src/shared/health/rollup-rule.js"; fi
-# The Agents tab (AG-4a-term): its page and xterm.js from the install (no
-# CDN); its list answers with or without the PTY module (without it,
-# backend.available is false and the page says so).
 for m in agents agents-page.js agents-core.js agents-url.js agents-rows.js agents-list.js agents-data.js agents-layout.js agents-bar.js agents-term.js agents-panes.js agents-reorder.js agents-actions.js agents-start-dialog.js agent-start.js vendor/xterm.mjs vendor/xterm.css vendor/addon-fit.mjs vendor/addon-web-links.mjs term-input.js term-drop.js; do
   curl -fsS "http://localhost:$PORT/$m" -o /dev/null && ok "GET /$m" || bad "GET /$m failed"
 done
@@ -331,8 +280,6 @@ else bad "no web log under ACME_HOME"; fi
 expect_in "page carries the UI marker" "$WORK/page.html" '<meta name="den-ui" content="1">'
 expect_in "web log shows Den's version" "$WEB_LOG" "v$(node -p "require('$DEN/package.json').version")"
 expect_not_in "web log shows no example name" "$WEB_LOG" "Shop"
-# SEC-1a: web.secret (0600) in ACME_HOME; a mutation needs the CLI's token
-# (from `web token --print`, never echoed) or the page's Origin and CSRF.
 if [ -f "$ACME_HOME/web.secret" ] && [ "$(stat -c %a "$ACME_HOME/web.secret" 2>/dev/null || stat -f %Lp "$ACME_HOME/web.secret")" = "600" ]; then
   ok "web.secret is 0600 in ACME_HOME"
 else bad "no 0600 web.secret in ACME_HOME"; fi
@@ -341,9 +288,6 @@ code="$(curl -sS -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: applic
 [ "$code" = "401" ] && ok "POST /api/settings without a token: 401" || bad "POST /api/settings without a token answered $code"
 code="$(curl -sS -o /dev/null -w '%{http_code}' -H "Host: evil.example" "http://localhost:$PORT/api/health")"
 [ "$code" = "421" ] && ok "a rebinding Host: 421" || bad "a rebinding Host answered $code"
-# Sign-in: a link or the person's token is printed only in a terminal, so
-# those commands run in one (script(1); macOS and util-linux spell it
-# differently).
 in_terminal() {
   if [ "$(uname)" = Darwin ]; then script -q /dev/null "$@" </dev/null
   else script -qec "$(printf '%q ' "$@")" /dev/null </dev/null; fi
@@ -359,10 +303,6 @@ code="$(curl -sS -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: applic
   -H "Authorization: Bearer $SEC_TOKEN" --data '{"editor":null}' "http://localhost:$PORT/api/settings")"
 SEC_TOKEN=""
 [ "$code" = "200" ] && ok "POST /api/settings with \`acme web token --print\`: 200" || bad "POST /api/settings with the CLI token answered $code"
-# SEC-1b: `web login` prints a one-time link (never echoed here) that the
-# server swaps for a session cookie, once.
-# D80: the link is on the install's address; this check has no DNS for
-# it, so the link is made for this server's own origin (--origin).
 SEC_LINK="$(cd "$DIST" && in_terminal ./bin/acme web login --no-wait --port "$PORT" --origin "http://localhost:$PORT" 2>/dev/null | tr -d '\r' | grep -m1 -Eo 'https?://[^[:space:]]+' || true)"
 piped="$(cd "$DIST" && ./bin/acme web login --no-wait --port "$PORT" --origin "http://localhost:$PORT" 2>/dev/null || true)"
 [ -z "$piped" ] && ok "\`acme web login\` prints no link outside a terminal" || bad "\`acme web login\` printed a link outside a terminal"
@@ -376,16 +316,6 @@ if [[ "$SEC_HDR" == HTTP/*" 303"* ]] &&
   ok "\`acme web login\`'s link signs in once (303 and a session cookie; 401 the second time)"
 else bad "\`acme web login\`'s link didn't sign in once (second use answered $again)"; fi
 SEC_HDR=""
-# 0.4.71: on this machine too, a write needs a sign-in (a session or a
-# bearer). A caller with neither gets no CSRF token from /api/session, and
-# with the page's Origin and any token an agent start is refused:
-# 401 signin_required. With the CLI's token it gets past the checks.
-# The edge counts as local when its X-Forwarded-For says this machine; a
-# client it can't place (none, 0.4.5) or another machine signs in.
-# H1 (0.4.48): only with the edge's proof, which only a real edge has (its
-# path is tests/unit/edge/edge-proof-traefik.integration.test.ts, a real
-# Traefik). This install runs no edge: a hand-set X-Forwarded-For is what a
-# peer on the Docker network could send, and signs in.
 SEC_CSRF="$(curl -sS -H 'Sec-Fetch-Site: same-origin' "http://localhost:$PORT/api/session" |
   node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{process.stdout.write(String(JSON.parse(s).csrf||""))}catch{}})')"
 [ -z "$SEC_CSRF" ] && ok "/api/session hands no CSRF token without a sign-in" || bad "/api/session handed a CSRF token without a sign-in"

@@ -1,8 +1,3 @@
-/**
- * UK-2 (0.4.48): ui.request_memory_seconds became requests.keep_minutes.
- * Until 0.4.49 the old key still counts when the new one is unset; doctor
- * says to move it, and says nothing when it isn't there.
- */
 import { describe, expect, it } from "@jest/globals";
 import { requestKeepLines } from "../../../src/ui/cli/doctor-command.js";
 

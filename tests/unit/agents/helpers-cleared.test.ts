@@ -1,8 +1,3 @@
-/**
- * D34: what a "Clear done" mark hides. Done, failed and stopped helpers
- * that ended at or before it; running and idle ones never; one that ends
- * after it shows. Invented ids only.
- */
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";

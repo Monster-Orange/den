@@ -1,34 +1,16 @@
-/**
- * Issue 101, lead routing: an agent's question (ask_human, or a turn that
- * ended on one) goes to its project's lead, not to the person's "Needs
- * you"; the lead sends the person only what needs them (its own
- * ask_human). A project's lead is a running agent in it whose persona's
- * role is "lead" or Den's "orchestrator", the longest running first. No
- * lead, the asker a lead itself, or a lead Den can't type to: the person,
- * as before. A permission prompt always goes to the person: only they can
- * allow it.
- *
- * This is not the lead install (LEAD-1, update-check.ts): that is which
- * Den moves a distribution's pin.
- */
 import { listRecords, type AgentRecord } from "../../shared/agents/records.js";
 import { getStateDir } from "../../shared/paths.js";
 
-/** The persona roles that lead a project's agents. */
 export const LEAD_ROLES: readonly string[] = ["lead", "orchestrator"];
 
-/** An agent as lead routing sees it. */
 export interface LeadCandidate {
   id: string;
   workspace: string;
-  /** Its persona's role, when it has one. */
   role?: string;
   running: boolean;
-  /** ISO 8601. */
   startedAt: string;
 }
 
-/** The lead of `workspace` for `asker`'s question, or null (the person). */
 export function pickLead(
   all: readonly LeadCandidate[],
   workspace: string,
@@ -40,7 +22,6 @@ export function pickLead(
       a.running &&
       LEAD_ROLES.includes(a.role ?? ""),
   );
-  // A lead's own question goes to the person.
   if (leads.some((a) => a.id === asker)) return null;
   leads.sort(
     (x, y) =>
@@ -49,7 +30,6 @@ export function pickLead(
   return leads[0]?.id ?? null;
 }
 
-/** What Den types to the lead: one line (Enter sends it). */
 export function leadAskText(
   name: string,
   agent: string,
@@ -64,7 +44,6 @@ export function leadAskText(
   );
 }
 
-/** The candidates from this Den's agent records (Den's own wiring). */
 export async function leadCandidates(): Promise<LeadCandidate[]> {
   const [{ webDeps }, { personaLookup }] = await Promise.all([
     import("./agent-routes.js"),
@@ -95,7 +74,6 @@ export async function leadCandidates(): Promise<LeadCandidate[]> {
   }));
 }
 
-/** Type `text` to agent `lead`; false when Den couldn't. Never throws. */
 export async function tellLead(lead: string, text: string): Promise<boolean> {
   try {
     const [{ webDeps }, ops] = await Promise.all([

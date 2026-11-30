@@ -1,21 +1,3 @@
-/**
- * Edge up keeps running stacks routed (0.3.0-dev.40, P1). A recreated (or
- * restarted) edge container starts on its own network only; every stack's
- * routes then answered 502 until that stack's next `stack up`. Now, after
- * edge up (and stack up / restart's implicit edge up), the edge rejoins
- * the routed networks of each stack that has its routes file in this
- * edge's dynamic dir and whose compose project is running:
- *
- *   - running stacks are rejoined, one line each; stopped ones are not;
- *   - a network the edge is on already is a no-op (no connect call);
- *   - a routes file for a project that is no stack of this config, and a
- *     running stack with no routes file in this dir, are not touched.
- *
- * Real bin/den in a throwaway distribution; `docker` is a shim on PATH that
- * records its argv: `ps` answers from a list of running projects, `inspect`
- * of the edge from the networks it is on, `network connect` adds to them.
- * Nothing real runs.
- */
 import {
   beforeAll,
   beforeEach,
@@ -34,9 +16,7 @@ let tmp = "";
 let root = "";
 let shim = "";
 let log = "";
-/** Projects with a container up, one per line. */
 let runningFile = "";
-/** The networks the edge container is on, one per line. */
 let netsFile = "";
 let edgeDir = "";
 const STACKS = ["shop", "blog", "docs"];
@@ -51,7 +31,6 @@ function den(args: string[]): { code: number; out: string } {
     cwd: root,
     encoding: "utf-8",
     input: "",
-    // A minimal env: nothing of the developer's beyond PATH.
     env: {
       HOME: path.join(tmp, "home"),
       PATH: `${shim}:${process.env.PATH ?? "/usr/bin:/bin"}`,
@@ -71,7 +50,6 @@ const connects = () =>
     .readFileSync(log, "utf-8")
     .split("\n")
     .filter((l) => l.startsWith("network connect "));
-/** The routes file `stack up` leaves for a project. */
 const routesFile = (project: string, dir = edgeDir) =>
   write(path.join(dir, "dynamic", `stack-${project}.yml`), "http: {}\n");
 
@@ -133,7 +111,6 @@ beforeAll(() => {
       'p=""; prev=""',
       'for a in "$@"; do [ "$prev" = "-p" ] && p="$a"; prev="$a"; done',
       'case " $* " in',
-      // No edge container yet: edge up creates it (the owner guard proceeds).
       "  *' inspect --type container '*) exit 1 ;;",
       `  *' inspect -f '*NetworkSettings*) tr '\\n' ' ' < '${netsFile}'; echo ;;`,
       `  *' ps -q --filter label=com.docker.compose.project='*)`,
@@ -184,7 +161,6 @@ describe("edge up rejoins running stacks' networks", () => {
     expect(r.code).toBe(0);
     expect(connects()).toEqual(["network connect blog-main_default acme-edge"]);
     expect(r.out).not.toContain("rejoined shop-main_default");
-    // Again: the edge is on both now; nothing to do.
     write(log, "");
     expect(den(["edge", "up"]).code).toBe(0);
     expect(connects()).toEqual([]);
@@ -193,7 +169,6 @@ describe("edge up rejoins running stacks' networks", () => {
   it("a routes file for a project outside this config, and a running stack with no routes file here, are ignored", () => {
     routesFile("shop-main");
     routesFile("intruder-main");
-    // docs runs, but its routes file is another state dir's.
     routesFile("docs-main", path.join(tmp, "other-edge"));
     write(runningFile, "shop-main\nintruder-main\ndocs-main\n");
     const r = den(["edge", "up"]);

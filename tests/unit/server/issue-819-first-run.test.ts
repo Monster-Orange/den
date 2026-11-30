@@ -1,10 +1,3 @@
-/**
- * Issue 819, item 5: first run never comes back on a guess. With the
- * marker (web-first-run.json) missing, first run counts as over when the
- * state dir shows a sign-in happened (a used setup link) or can't be read
- * to tell (a sessions file that won't parse or read). A fresh state dir is
- * still first run. Invented names; a temporary state dir.
- */
 import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -18,7 +11,6 @@ beforeEach(() => {
 afterEach(() => {
   fs.rmSync(dir, { recursive: true, force: true });
 });
-// As index.ts wires it, with no live person session and no owner.
 const firstRun = () =>
   new FirstRun({
     stateDir: () => dir,

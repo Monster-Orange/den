@@ -29,8 +29,6 @@ import type {
 const mockedDiscoverRepos = jest.mocked(discoverRepos);
 const mockedReadManifestAsync = jest.mocked(readManifestAsync);
 
-// Minimal spec passing the journeys Zod schema (schema.ts) — the module
-// scanner validates specs through the real loader during discovery.
 const VALID_JOURNEY_SPEC_YAML = [
   "name: first-visit",
   "persona:",
@@ -56,8 +54,6 @@ describe("ModuleScanner performance discovery", () => {
 
   beforeEach(async () => {
     tempDir = await fs.mkdtemp(path.join(os.tmpdir(), "den-perf-modules-"));
-    // ModuleScanner anchors at getDistRoot() (not cwd) — pin it to the fixture.
-    // getDistRoot() validates the env points at a den checkout.
     await fs.writeFile(
       path.join(tempDir, "den.yml"),
       "product:\n  name: den\n",
@@ -514,7 +510,6 @@ describe("ModuleScanner performance discovery", () => {
 
   it("returns an empty list and warns when filesystem module scanning fails", async () => {
     const warnSpy = jest.spyOn(console, "warn").mockImplementation(() => {});
-    // API tests ship with the engine: point it at a dir that has none.
     const savedEngine = process.env.DEN_ENGINE_ROOT;
     process.env.DEN_ENGINE_ROOT = tempDir;
 

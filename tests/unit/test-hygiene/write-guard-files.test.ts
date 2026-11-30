@@ -1,15 +1,3 @@
-/**
- * Issue 1356: the write guard's end-of-file check works for every test
- * file a worker runs, not only its first. The fs core module (and the
- * wrappers installed on it) outlives a test file, while each file gets its
- * own globalThis and its own load of write-guard.ts: the refusal list has
- * to live on the fs module.
- *
- * A child jest runs two files in one worker (--runInBand) with the guard
- * armed as tests/setup.ts arms it: the first is clean, the second swallows
- * a refused write. The second must fail, naming the path; the first passes.
- * Nothing real is written: the guard refuses the write itself either way.
- */
 import { afterAll, describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
 import * as fs from "fs";
@@ -31,7 +19,6 @@ describe("the write guard across test files (issue 1356)", () => {
     fs.mkdirSync(path.join(checkout, "config", "local"), { recursive: true });
     const probe = path.join(checkout, "config", "local", "zz-1356.yml");
     const guard = path.resolve(__dirname, "..", "..", "write-guard.ts");
-    // The child's writes may reach only its fixtures and its cache.
     const roots = { checkout, temp: [fixtures, cache] };
     fs.writeFileSync(
       path.join(fixtures, "setup.js"),
@@ -47,7 +34,6 @@ describe("the write guard across test files (issue 1356)", () => {
   try { require("fs").writeFileSync(${JSON.stringify(probe)}, "x"); } catch {}
 });\n`,
     );
-    // The clean file first, so the swallowing one is a later file.
     fs.writeFileSync(
       path.join(fixtures, "seq.js"),
       `const Base = require(${JSON.stringify(require.resolve("@jest/test-sequencer"))}).default;

@@ -1,7 +1,3 @@
-/**
- * D80 (#173): `create` asks for the install's address (web.url) when a
- * person is at the prompt and --url is absent, and proposes one.
- */
 import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -84,8 +80,6 @@ describe("create asks for the address", () => {
     expect(savedUrl(dir)).toBe("https://acme.example.com");
   });
 
-  // A later install's domain is the distribution's own: the first
-  // install's, else the distribution's edge domain. Never a made-up one.
   const askedFor = async (dir: string): Promise<string> => {
     let def = "";
     await quiet(() =>
@@ -115,8 +109,6 @@ describe("create asks for the address", () => {
   it("else the distribution's edge domain, never a literal .local, and never a loopback one (issue 666)", async () => {
     const first = path.join(tmp, "acme");
     await quiet(() => runCreate(["acme", first, "--yes"], tmp, FREE));
-    // The first install has no address; its edge is acme.localhost, which
-    // only that machine opens: it is no domain for an address.
     const def = await askedFor(path.join(tmp, "acme-2"));
     expect(def).toBe("https://acme.box2");
     expect(def).not.toMatch(/\.local$/);

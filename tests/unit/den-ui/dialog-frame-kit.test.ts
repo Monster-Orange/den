@@ -1,20 +1,3 @@
-/**
- * Issues 669 and 670: one dialog frame in the kit, for both products.
- *
- *   dialogHtml({ kind: "confirm" | "panel", ... })  a pure function: the
- *     whole <dialog>, working with no script (method=dialog forms);
- *   mountDialog(...)  the browser half (focus, Esc, return focus, Report).
- *
- * Checked here, with no browser:
- *   - the markup of a Yes/No confirm and of a large dialog (heading, close,
- *     scrolling body, footer), everything escaped, every action a submit
- *     of a method=dialog form;
- *   - parity: the same dialog data, rendered through Den's call path
- *     (/dialog-den.js) and through the server-side call the second product
- *     makes (the kit's dialogHtml in Node), is the same HTML; askConfirm's
- *     frame is the same as the confirm written out by hand;
- *   - one look: dialog.css takes the theme's radius, backdrop and font.
- */
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -154,7 +137,6 @@ describe("issue 670: the large dialog frame", () => {
     expect(html).toMatch(
       /<div class="dk-hd"><h2 id="helpers-h" tabindex="-1">Helpers of scout<\/h2><span class="dk-sub" id="helpers-sub">2 running<\/span>/,
     );
-    // Close works with no script: a submit of its own method=dialog form.
     expect(html).toMatch(
       /<form class="dk-x-f" method="dialog"><button type="submit" class="den-btn dk-btn dk-x" value="close" data-dk="close">Close<\/button><\/form>/,
     );
@@ -163,7 +145,6 @@ describe("issue 670: the large dialog frame", () => {
     );
     expect(html).toContain('<p class="dk-note">Read only.</p>');
     expect(html).toContain('data-dk="clear"');
-    // Clear done before Close.
     expect(html.indexOf('data-dk="clear"')).toBeLessThan(
       html.indexOf('data-dk="close"'),
     );
@@ -240,7 +221,6 @@ describe("issues 669, 670: parity, both products' call shapes", () => {
 });
 
 describe("issues 669, 670: one look", () => {
-  /** The rule for a selector in dialog.css. */
   const rule = (sel: string) =>
     CSS.match(
       new RegExp(
@@ -251,8 +231,6 @@ describe("issues 669, 670: one look", () => {
   it("the theme's radius, backdrop and font; no number of its own", () => {
     const frame = rule(".dk-dlg");
     expect(frame).toMatch(/border-radius:\s*var\(--radius\)/);
-    // Issue 793: its own font, with the kit's stack when a theme has no
-    // --sans: never the page's, never a serif.
     expect(frame).toMatch(/font-family:\s*var\(--sans, [^;]*, sans-serif\);/);
     expect(rule(".dk-dlg::backdrop")).toMatch(
       /background:\s*var\(--kit-scrim\)/,

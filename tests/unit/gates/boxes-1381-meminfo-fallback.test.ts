@@ -1,18 +1,3 @@
-/**
- * Issue 1381: a box's memory check says why it can't read the memory, and
- * reads what it can.
- *
- * - A Linux /proc/meminfo with no MemAvailable (old kernels, some WSL
- *   kernels) is read as MemFree + Buffers + Cached.
- * - When sftp can't write its local copy, it prints `open local …` and
- *   still exits 0. The box is "memory unknown" with sftp's own error,
- *   never "no MemAvailable". That line never counts as "the hold file is
- *   gone": a box whose hold file is there stays held.
- * - An empty copy is "came back empty".
- *
- * The process starter is a scripted fake with captured text: nothing
- * reaches a real box.
- */
 import { describe, expect, it } from "@jest/globals";
 import { EventEmitter } from "events";
 import * as fs from "fs";
@@ -23,7 +8,6 @@ import {
   type GateBox,
 } from "../../../src/shared/gates/boxes.js";
 
-/** A 2.6-era kernel: no MemAvailable. */
 const OLD_KERNEL_MEMINFO = `MemTotal:        8058452 kB
 MemFree:          912340 kB
 Buffers:          204800 kB
@@ -36,7 +20,6 @@ SwapFree:        2097148 kB
 `;
 const OLD_KERNEL_MB = (912340 + 204800 + 3072000) / 1024;
 
-/** A WSL /proc/meminfo with no MemAvailable. */
 const WSL_MEMINFO = `MemTotal:       16651220 kB
 MemFree:         9876544 kB
 Buffers:           34032 kB
@@ -53,7 +36,6 @@ SwapFree:       50331648 kB
 `;
 const WSL_MB = (9876544 + 34032 + 1250000) / 1024;
 
-/** A current kernel: MemAvailable wins over the sum. */
 const LINUX_MEMINFO = `MemTotal:       25639900 kB
 MemFree:        23193240 kB
 MemAvailable:   24135428 kB
@@ -61,7 +43,6 @@ Buffers:          121972 kB
 Cached:          1080536 kB
 `;
 
-/** vm_stat as captured on an Apple silicon Mac, then sysctl hw.pagesize. */
 const MAC_VM_STAT = `Mach Virtual Memory Statistics: (page size of 16384 bytes)
 Pages free:                                   740825.
 Pages active:                                3222551.
@@ -73,21 +54,15 @@ Pages purgeable:                                4486.
 16384
 `;
 
-// Issue 1597: the check lists the hold file's folder ("." for the home).
-// No hold: that listing works and doesn't name it (sftp prints no error).
 const NO_HOLD = "";
-/** The hold file there: the listing names it. */
 const HOLD_THERE = "./heavy.hold\n";
 const NO_MEMINFO = 'File "/proc/meminfo" not found.\n';
 const openLocal = (p: string) =>
   `open local "${p}": No such file or directory\n`;
 
 type Answer = {
-  /** What sftp writes to the -get file ("" writes an empty file). */
   file?: string;
-  /** Text on stdout (ssh). */
   out?: string;
-  /** Text on stderr; "{dest}" becomes the -get file's path. */
   err?: string;
   code?: number;
 };
@@ -200,10 +175,6 @@ describe("the box check says why memory is unknown", () => {
     }
   });
 
-  // Issue 1597: sftp doesn't expand "~", so the check must never ask for
-  // a "~" path: it asks for the home-relative one, and a hold file there is
-  // held. (Before, it asked for "~/…", sftp said "not found" for
-  // "<home>/~/…", and a paused box read as open.)
   it("a hold file named in an ~ path is asked for home-relative, and held when it is there", async () => {
     const f = scripted({
       sftp: { file: LINUX_MEMINFO, out: "den-capacity/hold\n", err: "" },

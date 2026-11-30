@@ -1,20 +1,3 @@
-/**
- * #384: an agent's MCP server is a child of its session, started with it.
- * When Den updates itself (npm replaces the engine on disk) and restarts
- * its web server, the agent keeps its session, so that MCP server keeps
- * running the old Den's tools code: after 0.4.63 → 0.4.64, the server
- * agent's release_status had no denUpdate, because its tools were 0.4.63's.
- *
- * The MCP server compares the engine it loaded with the one on disk (MD-2's
- * engineWatch, the web server's own check). When they differ, every answer
- * says so in one more line, with how to load the new tools: an agent asks
- * the person to restart it from Den (Restart keeps the conversation); any
- * other client reconnects the server.
- *
- * The engine here is a temp folder (DEN_ENGINE_ROOT); the web server is a
- * fake API; the server agent's real scope (--workspace den-server --actor
- * agent:server) is used.
- */
 import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
@@ -74,7 +57,6 @@ afterEach(() => {
   fs.rmSync(tmp, { recursive: true, force: true });
 });
 
-/** Start the MCP server now (its tools load), then run `after`, then call. */
 async function call(
   scope: { workspace: string; actor: string } | undefined,
   after: () => void,
@@ -112,7 +94,6 @@ describe("#384: tools that started before Den updated itself say so", () => {
     expect(all).toMatch(/0\.4\.64/);
     expect(all).toMatch(/restart you from Den/);
     expect(all).toMatch(/keeps this conversation/);
-    // The answer itself is still the tools' JSON, first and whole.
     expect(JSON.parse(r.content[0].text)).toHaveProperty("denUpdate");
   });
 

@@ -1,21 +1,3 @@
-/**
- * The web server always exits, within a bound (shutdown-guard.ts).
- *
- * 1. Its output's reader goes away (the test runner, terminal or script that
- *    started it was killed). The next log line failed with EPIPE, the
- *    "continue" uncaughtException guard logged that to the dead stderr,
- *    which failed again: a loop at ~100% CPU that stopped the server
- *    answering, for as long as the orphan lived (40 h, seen in the wild).
- *    Now it writes nothing more and shuts down.
- * 2. A shutdown that stalls (a preload makes its process.exit return
- *    without exiting, once: a shutdown step that never finishes) is forced
- *    out by the deadline, and a second SIGTERM exits at once; the second was
- *    ignored.
- *
- * A throwaway distribution; the server is started the way `web up` starts
- * it (resolveServerEntrypoint) in a recorded process group
- * (tests/child-servers.ts).
- */
 import { afterAll, describe, expect, it } from "@jest/globals";
 import type { ChildProcess } from "child_process";
 import * as fs from "fs";
@@ -82,7 +64,6 @@ async function start(
   return { server, port };
 }
 
-/** Resolves with "exited" once `server` exits, or "running" after `ms`. */
 function exitWithin(server: ChildProcess, ms: number): Promise<string> {
   if (server.exitCode !== null || server.signalCode !== null)
     return Promise.resolve("exited");
@@ -95,19 +76,14 @@ function exitWithin(server: ChildProcess, ms: number): Promise<string> {
 describe("the server's exit is bounded", () => {
   it("its output's reader gone, the next log line ends it: no EPIPE loop, no orphan", async () => {
     const { server, port } = await start();
-    // The reader goes away, as when the runner that started it is killed.
     server.stdout!.destroy();
     server.stderr!.destroy();
     await new Promise((r) => setTimeout(r, 200));
-    // Any request is logged: the write that hits the closed pipe.
     await get(port, "/api/server-info", 2_000);
     expect(await exitWithin(server, 10_000)).toBe("exited");
   }, 90_000);
 
   describe("a shutdown that stalls", () => {
-    // The shutdown's own process.exit(0) returns without exiting (a
-    // shutdown step that never finishes); an exit with another code (the
-    // deadline's, a second signal's) still exits.
     const stall = path.join(tmpBase, "stall-exit.mjs");
     fs.writeFileSync(
       stall,

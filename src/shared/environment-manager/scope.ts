@@ -1,29 +1,12 @@
-/**
- * The view scope (0.3.0-dev.16): which workspaces' repos are in view, the
- * one source for the header's health row, the pages and `<cli> status`.
- *
- * - **Scope** is a view filter: "all" (every active workspace) or one
- *   active workspace. It is a user preference (user.yml `view.scope`) and
- *   changes nothing else: no edge route, container or service.
- * - **Focus** is the default target for commands (`up`, `restart`, the
- *   Local Dev actions). Scope never changes it.
- *
- * "all" is the default, also with several active workspaces: the health
- * row already covered every active workspace, so a page that showed only
- * the focused one disagreed with the row above it. With one active
- * workspace "all" and that workspace are the same view.
- */
 import { readUserConfig, type UserConfig } from "../den-config.js";
 import type { WorkspaceConfig } from "../types/index.js";
 import { readWorkspacesFile } from "./workspaces.js";
 
-/** "all", or one workspace's name. */
 export type ViewScope = string;
 export const ALL_ACTIVE = "all";
 
 const NAME = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
 
-/** The stored scope, normalised: "all" unless a plausible workspace name. */
 export function storedScope(user: Pick<UserConfig, "view">): ViewScope {
   const s = user.view?.scope;
   return typeof s === "string" && s !== ALL_ACTIVE && NAME.test(s)
@@ -31,11 +14,6 @@ export function storedScope(user: Pick<UserConfig, "view">): ViewScope {
     : ALL_ACTIVE;
 }
 
-/**
- * The workspaces in view, focused first, then the other active ones in
- * their file order. A named scope that is no longer active falls back to
- * all active (so a deactivated workspace never empties the view). Pure.
- */
 export function scopeWorkspaceNames(
   scope: ViewScope,
   ws: { active: string[]; focus: string | null; known: string[] },
@@ -46,19 +24,13 @@ export function scopeWorkspaceNames(
   return [...(focus ? [focus] : []), ...active.filter((n) => n !== focus)];
 }
 
-/** What a view resolves to: the scope asked for, and what is in it. */
 export interface ScopeView {
-  /** The stored scope ("all" or a workspace). */
   scope: ViewScope;
-  /** True when a named scope is not active any more: showing all. */
   fellBack: boolean;
-  /** The workspaces in view, focused first. */
   workspaces: { name: string; config: WorkspaceConfig }[];
-  /** The focused workspace: the default target for commands. */
   focus: string | null;
 }
 
-/** The view for `scope` (default: the user's stored one). */
 export function scopeView(scope?: ViewScope): ScopeView {
   const want = scope ?? storedScope(readUserConfig());
   const file = readWorkspacesFile();
@@ -82,21 +54,10 @@ export function scopeView(scope?: ViewScope): ScopeView {
   };
 }
 
-/**
- * WS-6.4: what health covers, whatever is in view: every active workspace,
- * focused first. Scope only filters what is displayed (inViewMarker); it
- * never narrows what is polled, so a workspace outside it still shows its
- * real health on the Workspaces page.
- */
 export function pollView(): ScopeView {
   return scopeView(ALL_ACTIVE);
 }
 
-/**
- * Whether a health row is in view: one of the workspaces that define it
- * (`workspaces`, its owners) is in `view`. A row without owners counts as
- * in view.
- */
 export function inViewMarker(
   view: ScopeView,
 ): (owners: readonly string[] | undefined) => boolean {
@@ -104,15 +65,10 @@ export function inViewMarker(
   return (owners) => !owners?.length || owners.some((o) => names.has(o));
 }
 
-/** A cache key for what is in view (the scope's workspaces, in order). */
 export function scopeKey(view: ScopeView): string {
   return view.workspaces.map((w) => w.name).join(",");
 }
 
-/**
- * Validate a scope a client asks for: "all", or a workspace that is active
- * now. Pure; the caller stores the result in user.yml `view`.
- */
 export function parseScope(
   raw: unknown,
   active: string[],
@@ -125,12 +81,10 @@ export function parseScope(
   return { ok: true, value: raw };
 }
 
-/** The `view` block to store: none for the default, so user.yml stays lean. */
 export function storedView(scope: ViewScope): UserConfig["view"] | undefined {
   return scope === ALL_ACTIVE ? undefined : { scope };
 }
 
-/** What `/api/scope` returns: the scope, what it shows, and the focus. */
 export function scopePayload(view: ScopeView): {
   scope: ViewScope;
   fellBack: boolean;
@@ -145,10 +99,6 @@ export function scopePayload(view: ScopeView): {
   };
 }
 
-/**
- * Take `--scope <all|workspace>` (or `--scope=…`) out of argv. `--all` is
- * not it: on `status` that already means verbose (one row per service).
- */
 export function takeScopeFlag(argv: string[]): {
   scope: string | null;
   rest: string[];
@@ -170,10 +120,6 @@ export function takeScopeFlag(argv: string[]): {
   return { scope, rest };
 }
 
-/**
- * The scope line `status` prints, so a reader sees what is in view and
- * what commands target: "Scope: all active (a, b, c) · focus: a".
- */
 export function scopeLine(view: ScopeView): string {
   const names = view.workspaces.map((w) => w.name);
   const what =
@@ -184,7 +130,6 @@ export function scopeLine(view: ScopeView): string {
   return `Scope: ${what}${fell} · focus: ${view.focus ?? "none"}`;
 }
 
-/** " · a, b" after a shared service's name; "" when one workspace owns it. */
 export function ownersSuffix(owners: string[] | undefined): string {
   return owners && owners.length > 1 ? ` · ${owners.join(", ")}` : "";
 }

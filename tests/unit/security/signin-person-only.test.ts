@@ -1,10 +1,3 @@
-/**
- * Sign-in: links and codes that let a browser in are for the person only.
- * Where the CLI runs is checked by its process tree (each running
- * session's root, from the session host's records) as well as by its
- * environment, and a link or code is printed only to a terminal. A tree or
- * a record that can't be read refuses.
- */
 import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -47,7 +40,6 @@ afterEach(() => {
   fs.rmSync(tmp, { recursive: true, force: true });
 });
 
-/** A session host's record, as host.ts persists it. */
 function record(id: string, pid: number, exited = false): void {
   const dir = path.join(tmp, "sessions");
   fs.mkdirSync(dir, { recursive: true });
@@ -194,7 +186,6 @@ describe("the CLI inside a running session's tree", () => {
     const { o, io: i } = io(inside);
     refused(cmdWebClaimLink([], i), o);
   });
-  // Issue 819: only a signed-in browser approves a code; the CLI never.
   it("web approve refuses", async () => {
     const { o, io: i } = io(inside);
     const code = await cmdWebApprove(["K7Q-42M"], i);

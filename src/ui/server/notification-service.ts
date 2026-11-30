@@ -1,9 +1,3 @@
-/**
- * NT: the server's one notification store and attention tracker. An
- * agent's output mark is a hash of its session's last 4 KB on the session
- * host (never starts one); a check every 2 s clears a waiting mark whose
- * agent's output moved.
- */
 import { projectDisplayName } from "../../shared/workspace-name.js";
 import { readWorkspacesFile } from "../../shared/environment-manager/workspaces.js";
 import crypto from "node:crypto";
@@ -68,11 +62,6 @@ async function outputMark(agent: string): Promise<string | null> {
   }
 }
 
-/**
- * #142: the question an agent's finished turn ended on (its transcript's
- * last answer), or null. Claude Code agents only: others have no
- * transcript Den reads.
- */
 async function endedAsking(agent: string): Promise<string | null> {
   const rec = readRecord(getStateDir(), agent);
   if (!rec || !HOOKED_RUNTIMES.has(rec.runtime ?? "")) return null;
@@ -83,13 +72,6 @@ async function endedAsking(agent: string): Promise<string | null> {
   return lastAnswerQuestion(transcriptFile(rec.resumeToken));
 }
 
-/**
- * Issue 327: how agent `rec` ended, or null while it runs (or Den can't
- * tell). `live`: the sessions running now (id → startedAt), or null when
- * the session host didn't answer. Removed (no record), or stopped since
- * its session started (`agents stop`, even while it still ends):
- * "stopped". Its session gone, not stopped: "exited".
- */
 export function agentEnded(
   rec: Pick<AgentRecord, "stoppedAt" | "session"> | null,
   live: ReadonlyMap<string, string> | null,
@@ -101,7 +83,6 @@ export function agentEnded(
   return rec.stoppedAt && rec.stoppedAt >= started ? "stopped" : null;
 }
 
-/** Issue 327: which of these waiting agents ended (see agentEnded). */
 async function endedAgents(
   agents: readonly string[],
 ): Promise<Map<string, "stopped" | "exited">> {
@@ -128,7 +109,7 @@ async function endedAgents(
     try {
       rec = readRecord(getStateDir(), a);
     } catch {
-      continue; // unreadable now: the next tick looks again
+      continue;
     }
     const how = agentEnded(rec, live);
     if (how) out.set(a, how);
@@ -136,13 +117,6 @@ async function endedAgents(
   return out;
 }
 
-/**
- * Issue 369: whether agent `agent`'s screen ends with its runtime's
- * permission dialog (the last 16 KB of its session). No record, no
- * session, or exited: false. The session host not answering: null (look
- * again). A runtime whose dialogs Den can't see: true (its output going
- * on clears the wait).
- */
 async function dialogOpen(agent: string): Promise<boolean | null> {
   const rec = readRecord(getStateDir(), agent);
   if (!rec) return false;
@@ -171,10 +145,8 @@ async function dialogOpen(agent: string): Promise<boolean | null> {
   }
 }
 
-/** The runtimes whose hooks say when they wait: their bells add nothing. */
 const HOOKED_RUNTIMES = new Set(["den-claude"]);
 
-/** NT-1 (3): which running agents' sessions rang, and when. */
 export function bellsOf(
   sessions: readonly SessionInfo[],
   records: readonly AgentRecord[],
@@ -250,27 +222,16 @@ async function sessionSignals(): Promise<{
   }
 }
 
-/** An agent's name as the bell says it. */
 function nameOf(id: string): string {
   const r = readRecord(getStateDir(), id);
   return r?.displayName || r?.persona || id;
 }
 
-/**
- * Issue 172: the alerts outside the bell (alert-feed.ts): the person's
- * prefs, language and zone read each time from user.yml.
- */
-/**
- * Issue 172 S2: who the push services may contact about this install's
- * pushes (VAPID's subject): its https address, else the mailto fallback
- * (issue 367: shared/push-contact.ts; doctor warns about the fallback).
- */
 function pushSubject(): string {
   return pushContact(readWebUrl()?.url).subject;
 }
 
 let pushSubs: PushSubscriptions | null = null;
-/** Issue 172 S2: the person's devices that get alerts by push. */
 export function pushDeps(): {
   subs: PushSubscriptions;
   publicKey: () => string;
@@ -281,8 +242,6 @@ export function pushDeps(): {
   return {
     subs,
     publicKey: () => vapidKeys(getStateDir()).publicKey,
-    // Issue 172: Settings' Send a test alert. It goes now, whatever the
-    // switches and quiet hours say: the person asked for it.
     test: () => {
       const user = readUserConfig();
       const prefs = alertPrefs(user);
@@ -365,7 +324,6 @@ export function notificationDeps(): {
     store,
     outputMark,
     nameOf,
-    // Issue 1129: a resume after a restart starts the working ones first.
     activity: (id, working) => {
       noteActivity(getStateDir(), id, working);
     },
@@ -375,7 +333,6 @@ export function notificationDeps(): {
     ended: endedAgents,
     alert: (n) => void alertFeed().needs(n),
     dialogOpen,
-    // Issue 101: a question goes to the project's lead, when it has one.
     leadOf: async (id, ws) => pickLead(await leadCandidates(), ws, id),
     tellLead,
     turnEnded: (id, at) =>
@@ -384,7 +341,6 @@ export function notificationDeps(): {
         String(at),
         new Date(at).toISOString(),
       ),
-    // Issue 1008: an answer after a withdraw; the agent is told.
     tell: tellLead,
   });
   if (!timer) {
@@ -412,11 +368,9 @@ export function notificationDeps(): {
     push: pushDeps(),
     asks: {
       limit: askLimit,
-      // Read each time: a change to user.yml counts at once.
       perHour: () =>
         readNotificationConfig(readDenConfig(), readUserConfig()).asksPerHour,
     },
-    // Bell v6: the person's kinds and fold, read each time.
     prefs: () => {
       try {
         return bellPrefs(readUserConfig());
@@ -467,12 +421,7 @@ export function agentStateDeps(): AgentStateDeps {
   };
 }
 
-/**
- * The person typed into session `sessionId` (its pane): its agent's wait
- * is answered. Never throws.
- */
 export function personTyped(sessionId: string): void {
-  // Issue 1008: a withdrawn question counts too (a late answer).
   if (!attention?.waitingNow().size && !attention?.hasSettled()) return;
   try {
     const rec = listRecords(getStateDir()).find(
@@ -480,36 +429,26 @@ export function personTyped(sessionId: string): void {
     );
     if (rec) attention.typed(rec.id);
   } catch {
-    /* records unreadable: the hooks or the output clear it */
+    /* empty */
   }
 }
 
-/**
- * Issue 327: agent `id` was stopped or removed here: its wait and its
- * bell row go now, not on the next tick. Never throws.
- */
 export function agentGone(id: string): void {
   try {
     attention?.gone(id);
   } catch {
-    /* the bell is best effort: the tick clears it */
+    /* empty */
   }
 }
 
-/**
- * Issue 369: at server start, the waiting rows kept from before it are
- * decided against the agents now (the check every 2 s goes on with any
- * Den can't decide yet). Never throws.
- */
 export async function reconcileKeptWaits(): Promise<void> {
   try {
     await notificationDeps().attention.reconcile();
   } catch {
-    /* the bell is best effort: the tick looks again */
+    /* empty */
   }
 }
 
-/** NT-3b: the agents the hooks say wait for their person, and why. */
 export function attentionWaiting(): Map<string, string> {
   return attention ? attention.waitingNow() : new Map();
 }
@@ -518,7 +457,6 @@ export function attentionActivity(): Map<string, "working" | "idle"> {
   return attention ? attention.activityNow() : new Map();
 }
 
-/** Issue 327: what `agent` waits on and since when, or null. */
 export function attentionDetail(
   agent: string,
 ): { what: string; since: string } | null {

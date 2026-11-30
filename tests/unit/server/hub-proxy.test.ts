@@ -1,14 +1,3 @@
-/**
- * D52: an agent reaches Hub through Den. Den's proxy (/hub/<path>) takes
- * only an agent's own Den token, passes only Hub's agent paths, swaps the
- * agent's credential for the install's Hub token, sets who calls from
- * Den's own records, never follows a redirect, and streams bodies both
- * ways with Hub's status and errors as they are.
- *
- * A fake Hub records what reaches it; Den's side is the real proxy in
- * front of a real agent (a scripted PTY), with its real actor token.
- * Invented names only.
- */
 import type { HubProjectLink } from "../../../src/shared/hub/hub-project-link.js";
 import { afterEach, describe, expect, it } from "@jest/globals";
 import { createHash } from "crypto";
@@ -66,7 +55,6 @@ type HubAnswer = (
   body: Buffer,
 ) => void;
 
-/** A fake Hub: records each request (and its body's size and sha256). */
 async function fakeHub(answer?: HubAnswer) {
   const seen: Seen[] = [];
   const s = http.createServer((req, res) => {
@@ -94,7 +82,6 @@ async function fakeHub(answer?: HubAnswer) {
   };
 }
 
-/** Den: an agent started, and the proxy in front of Hub (`hubUrl`). */
 async function den(
   hubUrl: string | null,
   more: { mcpUrl?: string } = {},
@@ -111,7 +98,6 @@ async function den(
     workspaceRepos: (ws) => (ws === "north" ? ["acme/north", "acme/kit"] : []),
     workspaceHubProject: (ws) => hubProject(ws),
   });
-  // The agent starts with Hub there, so it has a Hub server at all.
   const real = r.deps.hub!;
   r.deps.hub = async () => ({ url: "http://hub.invalid", token: TOKEN });
   expect(
@@ -141,7 +127,6 @@ async function den(
         session: t.session,
       });
     const p = new URL(req.url ?? "/", "http://localhost").pathname;
-    // This Den says whose it is, as Den's own does (den#182).
     if (p === "/api/server-info") {
       res.writeHead(200, { "content-type": "application/json" });
       res.end(JSON.stringify(ownServer()));
@@ -192,7 +177,6 @@ describe("D52: who reaches Hub through Den", () => {
         "X-Den-Repos": "acme/north,acme/kit",
       }),
     );
-    // The agent's own token never reaches Hub.
     expect(JSON.stringify(h.headers)).not.toContain(agentToken);
   });
 
@@ -221,8 +205,6 @@ describe("D52: who reaches Hub through Den", () => {
     expect(h["x-forwarded-for"]).toBeUndefined();
   });
 
-  // H5 (Ward: "how do I reconnect a project ... with the project in den
-  // hub?!"): Hub files by the project Den sends, never by a guess.
   it("H5: the Hub project the person linked goes on every call; none when unlinked; the agent can't claim one", async () => {
     const linked = await fakeHub();
     const a = await den(linked.url, {}, (ws) =>
@@ -237,7 +219,6 @@ describe("D52: who reaches Hub through Den", () => {
       },
     });
     expect(linked.seen[0].headers["x-den-project"]).toBe("proj_backoffice");
-    // The repo still sits in another Hub project: Hub files by this one.
     expect(linked.seen[0].headers["x-den-repos"]).toBe("acme/north,acme/kit");
     const unlinked = await fakeHub();
     const b = await den(unlinked.url);
@@ -269,13 +250,10 @@ describe("D52: who reaches Hub through Den", () => {
           headers: Record<string, string>;
         }
       ).headers["X-Den-Project"];
-    // Linked to its session's project only: that one.
     expect(await proj("north")).toBe("proj_north");
-    // Linked (the pane's Change, agents link) to another: that one.
     const rec = readRecord(a.r.stateDir, a.agentId)!;
     writeRecord(a.r.stateDir, { ...rec, project: "south" });
     expect(await proj("north")).toBe("proj_south");
-    // The server scope: its linked project, else none, never itself.
     expect(await proj(SERVER_SCOPE)).toBe("proj_south");
     writeRecord(a.r.stateDir, { ...rec, project: undefined });
     expect(await proj(SERVER_SCOPE)).toBe("none");
@@ -353,7 +331,6 @@ describe("D52: which paths", () => {
       "/hub/api/import/other",
       "/hub/api/import/ds",
       "/hub/api/admin/fold",
-      // NT-6: marking the person's notifications read is never an agent's.
       "/hub/api/notifications/read",
       "/hub/api/notifications/3/read",
       "/hub/api/notifications/READ",
@@ -361,7 +338,6 @@ describe("D52: which paths", () => {
       const res = await fetch(`${base}${p}`, { headers: auth });
       expect([p, res.status]).toEqual([p, 404]);
     }
-    // Dot segments are resolved before the check: what's checked is sent.
     const dots = await fetch(`${base}/hub/api/inbox/../projects`, {
       headers: auth,
     });
@@ -392,8 +368,6 @@ describe("D52: which paths", () => {
     expect(hubProxyAllowed("/api/import/packs/p/../../projects")).toBe(false);
   });
 
-  // den#49: an artifact's files (hub put / hub pull), and Hub's file links
-  // (GET and HEAD only: Hub serves /f/* for reads, nothing else).
   it("den#49: /api/artifacts/* passes every method; /f/* only GET and HEAD", async () => {
     const hub = await fakeHub();
     const { base, agentToken } = await den(hub.url);
@@ -425,7 +399,6 @@ describe("D52: which paths", () => {
       });
       expect([m, res.status]).toEqual([m, 405]);
     }
-    // A person's token or none: refused, as for every Hub path.
     const anon = await fetch(`${base}/hub/api/artifacts/studio/versions/1`);
     expect(anon.status).toBe(403);
     expect(hub.seen).toEqual([]);
@@ -496,7 +469,6 @@ describe("D52: what passes through", () => {
       return Object.keys(b.result.tools[0].inputSchema.properties);
     };
     expect(await list()).toEqual(["artifact", "upload", "n", "text"]);
-    // Hub ships base64; Den keeps running.
     props = ["artifact", "upload", "n", "text", "base64"];
     expect(await list()).toEqual(["artifact", "upload", "n", "text", "base64"]);
     expect(hub.seen.filter((x) => x.method === "POST")).toHaveLength(2);
@@ -534,13 +506,11 @@ describe("D52: what passes through", () => {
     expect(res.status).toBe(200);
     expect(res.headers.get("mcp-session-id")).toBe("s-123");
     expect(res.headers.get("content-type")).toBe("text/event-stream");
-    // The first event, before Hub ends the stream.
     const reader = res.body!.getReader();
     const first = new TextDecoder().decode((await reader.read()).value);
     expect(first).toContain('"jsonrpc":"2.0"');
     release();
     while (!(await reader.read()).done);
-    // Hub's own mcp_url; the session and protocol headers went with it.
     expect(hub.seen[0].url).toBe("/t/acme/mcp");
     expect(hub.seen[0].headers).toMatchObject({
       "mcp-session-id": "s-123",
@@ -548,7 +518,6 @@ describe("D52: what passes through", () => {
       accept: "application/json, text/event-stream",
       authorization: `Bearer ${TOKEN}`,
     });
-    // DELETE ends the MCP session.
     const del = await fetch(`${base}/hub/mcp`, {
       method: "DELETE",
       headers: {
@@ -649,7 +618,6 @@ describe("D52: what passes through", () => {
 
 describe("D52: hub push, from an agent, through Den", () => {
   const sha = (b: Buffer) => createHash("sha256").update(b).digest("hex");
-  /** A pack: pack.json and blobs/<sha256>; Hub has the first file already. */
   function pack() {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "den-pack-"));
     fs.mkdirSync(path.join(dir, "blobs"));
@@ -725,7 +693,6 @@ describe("D52: hub push, from an agent, through Den", () => {
     );
     expect(text).not.toContain(TOKEN);
     expect(text).not.toContain(agentToken);
-    // Hub got each call as the install, for this agent.
     expect(hub.seen.map((x) => `${x.method} ${x.url}`).sort()).toEqual(
       [
         "POST /api/import/packs",

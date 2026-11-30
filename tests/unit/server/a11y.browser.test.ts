@@ -1,32 +1,3 @@
-/**
- * Accessibility (axe-core) on the real web server, in a real browser: the
- * demo distribution, with notes up (a stub health check on localhost) and
- * pinned.
- *
- * Every page in the nav registry (denShell.pages(): the list the rail is
- * drawn from, Settings included), its <main>, in light and dark, at
- * 1440×900 and 390×844 (issue 297). The list is read from the running
- * shell, never written here, so a page added later is checked too; a
- * registry page without a clean run fails.
- *
- * Five surfaces too, each in light and dark, at the same two sizes:
- *
- * - the rail (at phone size, the drawer: ☰ opens it);
- * - an open pinned-service panel (a click on the rail's pinned row);
- * - the Start agent dialog on /agents;
- * - the Graph's line for Open in Graph outside the View ("blog is in
- *   south, outside this View.", Show south);
- * - the server agent's page (/server-agent).
- *
- * axe runs with WCAG 2.0 and 2.1 A and AA plus best practice. Any
- * violation fails, with its id, impact and targets. Nothing is excluded.
- * A scan must have found its target and passed some rules, so a scan of
- * nothing fails too.
- *
- * Chromium by default; DEN_HELPERS_BROWSER=webkit (or firefox) picks
- * another engine, and DEN_PW_WS connects to a Playwright server.
- * DEN_SKIP_BROWSER_TESTS=1 skips it.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as http from "http";
 import type { AddressInfo } from "net";
@@ -105,7 +76,7 @@ async function page(
       for (const k of ["den-changelog-seen", "acme-changelog-seen"])
         localStorage.setItem(k, v);
     } catch {
-      /* none */
+      /* empty */
     }
   }, latest);
   if (init) await ctx.addInitScript(init);
@@ -116,7 +87,6 @@ async function page(
   return p;
 }
 
-/** At phone size the rail is a drawer: ☰ opens it. */
 async function openRail(p: Page, z: Size): Promise<void> {
   await p.waitForSelector('.den-rail [data-pin="notes"]', {
     state: "attached",
@@ -130,7 +100,6 @@ async function openRail(p: Page, z: Size): Promise<void> {
   });
 }
 
-/** The top bar's View: "all" or one workspace (a server setting). */
 async function view(p: Page, scope: string): Promise<void> {
   await p.waitForFunction(() => "denShell" in window);
   await p.evaluate(async (v) => {
@@ -153,10 +122,6 @@ interface Scan {
   violations: Found[];
 }
 
-/**
- * axe on `sel` (and, when `widen` names one, its closest such ancestor:
- * the dialog the drawer's rail sits in).
- */
 async function scan(p: Page, sel: string, widen?: string): Promise<Scan> {
   await p.addScriptTag({ path: AXE });
   return p.evaluate(
@@ -284,10 +249,6 @@ interface RegPage {
   href: string;
 }
 
-/**
- * The nav registry as the running shell has it (denShell.pages()), after
- * `init` (a script run before the page's own: a test's extra page).
- */
 async function registryPages(init?: () => void): Promise<RegPage[]> {
   const p = await page("/services", "light", SIZES[0], init);
   try {
@@ -312,7 +273,6 @@ async function registryPages(init?: () => void): Promise<RegPage[]> {
   }
 }
 
-/** A page's <main> once its shell is up and its first requests have settled. */
 async function scanPage(href: string, scheme: Scheme, z: Size): Promise<Scan> {
   const p = await page(href, scheme, z);
   try {
@@ -334,7 +294,6 @@ async function scanPage(href: string, scheme: Scheme, z: Size): Promise<Scan> {
   }
 }
 
-/** Every page in `pages`, scanned: the hrefs visited and each one's report. */
 async function scanAll(
   pages: RegPage[],
   scheme: Scheme,

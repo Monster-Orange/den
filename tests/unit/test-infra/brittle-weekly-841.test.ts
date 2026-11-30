@@ -135,7 +135,7 @@ describe("the weekly brittle report (issue 841)", () => {
     };
     const cron = wf.on.schedule?.[0]?.cron.split(/\s+/) ?? [];
     expect(cron).toHaveLength(5);
-    expect(cron[4]).toMatch(/^[0-6]$/); // one day a week
+    expect(cron[4]).toMatch(/^[0-6]$/);
     expect(wf.on).toHaveProperty("workflow_dispatch");
     expect(wf.permissions).toEqual({ contents: "read" });
     const [job] = Object.values(wf.jobs);

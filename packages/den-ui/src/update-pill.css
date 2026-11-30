@@ -1,12 +1,3 @@
-/* den-ui: the shared update pill. Over the top bar and see-through: no
-   full-width strip; the pill's own fill is the surface at 20% with a blur, so
-   the bar shows through it, and the bar beside it stays clickable.
-   Tokens it reads: --surface --text --muted --border-strong --accent
-   --accent-text, and --upd-shadow (tokens.css, per mode).
-   Two knobs, set on .den-upd:
-   --upd-pad-y : the pill's vertical padding (8px).
-   --upd-top   : where the pill sits; the default centres a 50px pill on a
-                 48px bar (top -1px), or a host's --den-overlay-top. */
 .den-upd { --upd-pad-y: 8px; --upd-top: calc(env(safe-area-inset-top, 0px) + var(--den-overlay-top, (48px - 50px) / 2));
   position: fixed; z-index: 30; top: var(--upd-top); left: 16px; right: 16px; display: flex; justify-content: center; pointer-events: none; background: none; }
 .den-upd[hidden] { display: none; }
@@ -30,9 +21,6 @@
 .den-upd .upd-pill.card .upd-msg { flex: 1 0 100%; line-height: 1.35; }
 .den-upd .upd-pill.card .upd-acts { margin-left: auto; }
 .den-upd .upd-sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
-/* Issue 286: a browser that can't blur (a WebKit build without
-   backdrop-filter) would show the bar's search box through the pill: there
-   the pill is the opaque surface. Where the blur works, nothing changes. */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .den-upd .upd-pill { background: var(--surface); background-image: none; }
 }

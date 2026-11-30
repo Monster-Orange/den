@@ -1,10 +1,3 @@
-/**
- * Issue 609's live check (gate/609.mjs), judged on made-up results: every
- * mark shown and cleared with no refusal passes; a lost mark, a refusal
- * of the agent's own call, or an unplaced caller whose row names no
- * reason fails its clause. And it reads only its own agent's rows, from
- * the run's start. In a child node: the gate file is ESM.
- */
 import { describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
 import * as path from "path";

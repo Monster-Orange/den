@@ -1,20 +1,3 @@
-/**
- * Issue 339 (slice 2 of the always-on accounts design, issue 163): for
- * each vendor (a runtime with sign-in data), a list of accounts, each with
- * a name ("Claude account A" unless named), its own sign-in token in its own item
- * of the install's secrets store, and an order the person can change.
- *
- *   - The single token that exists today is account one: an install with
- *     one account behaves exactly as before (the same token reaches the
- *     agent, nothing is written on the upgrade).
- *   - A second account's token is its own item, never the first's.
- *   - The order persists; until slice 3 picks per agent, agents get the
- *     first account's token.
- *   - No email in a name, an item or a ref.
- *
- * The store is in memory; invented tokens only. Nothing reaches this
- * machine's keychain, secrets store or launchd.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -47,7 +30,6 @@ afterEach(cleanupRigs);
 const TOKEN_A = "fake-account-a-0123456789abcdef";
 const TOKEN_B = "fake-account-b-fedcba9876543210";
 
-/** An in-memory store keyed by item; records each write's item. */
 class MemStore implements SecretsProvider {
   readonly name = "1password" as const;
   writes: { item: string }[] = [];
@@ -82,7 +64,6 @@ const status = () => ({
   detect: { available: true },
 });
 
-/** A rig under the always-on service; the ref's name is its item. */
 async function alwaysOn(store: MemStore): Promise<Rig> {
   const r = await rig({
     signInStore: (name: string) => ({
@@ -124,7 +105,6 @@ describe("an install with one token upgrades with no change", () => {
       "agent_signin_token",
     );
     expect(await startedToken(r)).toBe(TOKEN_A);
-    // Nothing written on the upgrade.
     expect(fs.existsSync(path.join(r.stateDir, ACCOUNTS_FILE))).toBe(false);
   });
 });
@@ -153,7 +133,6 @@ describe("a second account", () => {
     expect(item).toMatch(/agent sign-in/);
     expect(item).not.toBe(newAgentTokenRef("1password")!.item);
     expect(item).toMatch(/\(den-claude, 2\)/);
-    // Account one's record is untouched; the token is in no file.
     expect(
       fs.existsSync(path.join(r.stateDir, "agent-signin-token.json")),
     ).toBe(false);
@@ -193,7 +172,6 @@ describe("the order", () => {
     const r = await alwaysOn(store);
     addAccount(r.stateDir, "den-claude");
     setAccountOrder(r.stateDir, "den-claude", ["2", "1"]);
-    // Read back from disk, as a new process would.
     expect(listAccounts(r.stateDir, "den-claude").map((a) => a.id)).toEqual([
       "2",
       "1",

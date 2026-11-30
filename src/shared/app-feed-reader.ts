@@ -1,24 +1,3 @@
-/**
- * Issue 459: one app event feed, read (pull, like Hub's comments).
- *
- * Keeps the app's server-sent events stream open: from the last event id
- * (Last-Event-ID, when it is a legal header value), backing off on
- * errors, opening again at once on the app's `reset` event. Before each
- * open after a cursor exists, the list form (`?after=<cursor>`) fills any
- * gap. Each event goes into the feed's store (one small file each, never
- * a whole-file rewrite), de-duplicated by its id; the cursor is saved
- * after each one, so a restart resumes where it was. `stored` then tells
- * the service, which types the agent a pointer (never the event's text).
- *
- * Limits (Settings with permissive defaults, read at each use): an event
- * over the size limit is kept as a note that it came (never its data);
- * past the rate, the reader stops reading the stream until the minute
- * moves on (the app holds the rest: nothing is dropped here). The store
- * keeps at most its cap; the oldest go, and the bell says so.
- *
- * The bearer never reaches this file: `open` and `list` carry it. Every
- * I/O is injected (tests use fakes).
- */
 import { createHash } from "node:crypto";
 import { SseReader } from "./hub/hub-delivery.js";
 import { feedWord } from "./agents/app-feeds.js";
@@ -33,14 +12,11 @@ export type FeedState =
 
 export interface FeedStatus {
   state: FeedState;
-  /** When the state last changed (ms). */
   since: number;
   lastEventAt: number | null;
-  /** Den's own words for the trouble, or null; never the bearer. */
   problem: string | null;
 }
 
-/** What the project's notifications hear about (each once per spell). */
 export type FeedNotice =
   | "no_secret"
   | "rejected"
@@ -53,16 +29,13 @@ export interface FeedCursor {
   lastEventAt: number | null;
 }
 
-/** A failure `open` or `list` throws: `kind` when Den knows what it is. */
 export interface FeedError {
   kind?: "no_secret" | "rejected" | "not_found";
   message?: string;
 }
 
-/** One event as the store keeps it. `data` null: over the size limit. */
 export interface StoredEvent {
   seq: number;
-  /** The app's id when it was a safe word, else Den's key for it. */
   id: string;
   type: string;
   at: number;
@@ -70,25 +43,19 @@ export interface StoredEvent {
   data: string | null;
 }
 
-/** A feed's events on disk (the service's; tests use a fake). */
 export interface FeedStore {
   has(key: string): boolean;
-  /** Keep an event; `dropped`: unread events the cap pushed out. */
   add(key: string, ev: Omit<StoredEvent, "seq">): { dropped: number };
 }
 
 export interface AppFeedReaderDeps {
   feed: { project: string; name: string; agent: string };
-  /** The stream's body as text chunks, from `lastId`; throws when it can't open. */
   open(lastId: string | null, signal: AbortSignal): AsyncIterable<string>;
-  /** The list form after `after`, as JSON (a list, or { events: [...] }). */
   list(after: string | null): Promise<unknown>;
   store: FeedStore;
-  /** Events went into the store: the service tells the agent. */
   stored?(): void;
   load(): FeedCursor | null;
   save(c: FeedCursor): void;
-  /** app feed Settings, read at each use. */
   limits(): { eventMaxKb: number; perMinute: number };
   notice?(code: FeedNotice, detail: string): void;
   onStatus?(s: FeedStatus): void;
@@ -98,11 +65,8 @@ export interface AppFeedReaderDeps {
   log?: (line: string) => void;
 }
 
-/** A stream that lived this long and ended: the app's own end. */
 const SHORT_LIFE_MS = 5_000;
-/** Ids remembered for de-dup in this process (the store keeps its own). */
 const RECENT_MAX = 5_000;
-/** A Last-Event-ID Den sends: visible ASCII, no spaces, at most 256. */
 const HEADER_ID = /^[\x21-\x7e]{1,256}$/;
 
 const hash = (s: string) =>
@@ -113,7 +77,6 @@ export class AppFeedReader {
   private cursor: string | null;
   private lastEventAt: number | null;
   private readonly recent = new Set<string>();
-  /** When each of the last minute's events was taken. */
   private readonly taken: number[] = [];
   private readonly said = new Set<FeedNotice>();
   private st: FeedStatus;
@@ -160,7 +123,7 @@ export class AppFeedReader {
     try {
       this.d.onStatus?.(this.status());
     } catch {
-      /* a listener's trouble never stops the feed */
+      /* empty */
     }
   }
 
@@ -173,7 +136,7 @@ export class AppFeedReader {
     try {
       this.d.notice?.(code, detail);
     } catch {
-      /* the bell is best effort: the status still says it */
+      /* empty */
     }
   }
 
@@ -185,7 +148,6 @@ export class AppFeedReader {
     }
   }
 
-  /** Past the rate: wait until the minute moves on (the app holds the rest). */
   private async paced(): Promise<void> {
     for (;;) {
       const now = this.now();
@@ -208,7 +170,6 @@ export class AppFeedReader {
     }
   }
 
-  /** One event read from the stream or the list. */
   private async take(raw: {
     id?: string | null;
     type?: string;
@@ -292,11 +253,10 @@ export class AppFeedReader {
     try {
       this.d.stored?.();
     } catch {
-      /* the pointer is tried again on the service's tick */
+      /* empty */
     }
   }
 
-  /** The list form after the cursor: fills a gap after a cut or a reset. */
   async fill(): Promise<void> {
     let v: unknown;
     try {
@@ -362,7 +322,6 @@ export class AppFeedReader {
         maxEvent: eventMaxKb * 1024 + 4096,
         onOverflow: () => overflowed.push(1),
       });
-      // A cursor that isn't a legal header value goes only by the list form.
       const lastId =
         this.cursor !== null && HEADER_ID.test(this.cursor)
           ? this.cursor

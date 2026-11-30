@@ -5,9 +5,6 @@ import * as path from "path";
 import * as yaml from "yaml";
 import { afterAll, beforeAll, describe, expect, it, jest } from "@jest/globals";
 
-// workspaces.ts and catalog.ts fix their file paths from the Den root at load
-// time, so the modules are loaded fresh with DEN_ROOT on a scratch root. They
-// would otherwise write this checkout's real config/local files.
 const distRoot = fs.mkdtempSync(path.join(os.tmpdir(), "den-register-"));
 const savedRoot = process.env.DEN_ROOT;
 let registerLocalRepo: typeof import("../../../src/shared/environment-manager/register-local.js").registerLocalRepo;

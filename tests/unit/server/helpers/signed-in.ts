@@ -1,33 +1,3 @@
-/**
- * Sign-in for tests: the one shared way a test's browser or request gets a
- * session on a real server, through the person's own paths (issue 819), so
- * the server's checks are never weakened and nothing is exempt. No code,
- * cookie or token is printed.
- *
- *   - first run (nobody has signed in on that install yet): a `web login`
- *     link, registered with the CLI's bearer from this process as the CLI
- *     does, then opened: it signs in by itself;
- *   - after that: the signed-out page's own request (a pairing code),
- *     approved from a person's signed-in browser (the last session made
- *     here, kept per install and address: its cookie and approval key),
- *     then claimed by its poll, which sets the cookie;
- *   - when no signed-in person is left to approve (a test signed everyone
- *     out, or signed in another way first), an approving session is
- *     written into the install's session store, as a person's browser that
- *     signed in earlier: it approves as above, then signs out, so the
- *     install holds only the sessions the test made.
- *
- *   - signIn(context, stateDir, base): a Playwright context holds the
- *     session cookie, as a browser that was approved does;
- *   - signInPage(page, stateDir, base, next): the same for a page's
- *     context, then the page opens `next` with the session's approval key
- *     (as a sign-in's landing carries it);
- *   - signedIn(stateDir, base): the cookie and that session's CSRF token,
- *     for a request shaped as the page's own (Origin, X-Den-CSRF).
- *   - signedIn(stateDir, base, named): the same on Den's named https
- *     address, through the edge's headers (where the session lives once
- *     such an address works: a `__Host-` cookie, never on localhost).
- */
 import { createHmac, randomBytes } from "crypto";
 import * as fs from "fs";
 import * as http from "http";
@@ -43,17 +13,11 @@ import { FIRST_RUN_FILE } from "../../../../src/ui/server/first-run.js";
 import { denAuth } from "./den-auth.js";
 
 export interface SignedIn {
-  /** `den_session_<port>=<id>` (`__Host-…` on https), for a Cookie header. */
   cookie: string;
-  /** The session's id (the cookie's value). */
   value: string;
-  /** The cookie's name. */
   name: string;
-  /** That session's own CSRF token (GET /api/session). */
   csrf: string;
-  /** The session's approval key (what a sign-in's landing carries). */
   approveKey: string;
-  /** The page's headers for a write: Cookie, Origin, X-Den-CSRF. */
   headers: Record<string, string>;
 }
 
@@ -118,15 +82,11 @@ const parse = (r: Reply): Record<string, unknown> => {
   }
 };
 
-/** Den's named https address, reached through the edge (its headers). */
 export interface NamedHost {
-  /** The address's host name, as the edge forwards it. */
   host: string;
-  /** What the edge adds: its proof, X-Forwarded-For, X-Forwarded-Proto. */
   edge: Record<string, string>;
 }
 
-/** Where a sign-in happens: the server, the origin, the edge's headers. */
 interface Where {
   stateDir: string;
   server: string;
@@ -135,13 +95,11 @@ interface Where {
   named?: NamedHost;
 }
 
-/** A session the sign-in made: its cookie line and approval key. */
 interface Minted {
   pair: string;
   approveKey: string;
 }
 
-/** The session cookie a reply set, or null. */
 function cookieSet(r: Reply): string | null {
   return (
     ([] as string[])
@@ -151,11 +109,6 @@ function cookieSet(r: Reply): string | null {
   );
 }
 
-/**
- * First run: a `web login` link registered from this process (the CLI's
- * bearer, on the loopback name as the CLI calls), then opened. Null when
- * the install is set up already, or the link didn't sign in.
- */
 async function firstRun(w: Where): Promise<Minted | null> {
   if (fs.existsSync(path.join(w.stateDir, FIRST_RUN_FILE))) return null;
   const secret = readWebSecret(w.stateDir);
@@ -184,18 +137,12 @@ async function firstRun(w: Where): Promise<Minted | null> {
   return { pair, approveKey: ak[1] };
 }
 
-/** A person's browser that may approve: its cookie and approval key. */
 interface Approver extends Minted {
   key: string;
 }
 const APPROVERS = new Map<string, Approver>();
 const keyOf = (w: Where) => `${w.stateDir}|${w.origin}`;
 
-/**
- * A new device, approved by `a`: the signed-out page's request, Approve
- * from that browser, then the request's poll, which sets the cookie. Null
- * when `a` can't approve (signed out since).
- */
 async function approved(w: Where, a: Approver): Promise<Minted | null> {
   const me = await call(w.server, "GET", "/api/session", {
     cookie: a.pair,
@@ -219,10 +166,6 @@ async function approved(w: Where, a: Approver): Promise<Minted | null> {
     );
   let asked = await ask();
   if (asked.status === 429) {
-    // Issue 819: new requests are limited per address (a Setting, 30 a
-    // minute by default). A suite signs in far faster than a person, all
-    // from this one address: the approving person raises the limit in
-    // Settings for this test install, as a person could, then asks again.
     const raised = await call(
       w.server,
       "POST",
@@ -270,10 +213,6 @@ async function approved(w: Where, a: Approver): Promise<Minted | null> {
   return { pair, approveKey: ak };
 }
 
-/**
- * A person's browser session written into the install's store (as one
- * that signed in earlier), to approve with when none is left.
- */
 function written(w: Where): Approver {
   const secret = readWebSecret(w.stateDir);
   if (!secret) throw new Error("no web.secret under the test's state dir yet");
@@ -291,7 +230,7 @@ function written(w: Where): Approver {
   try {
     data = JSON.parse(fs.readFileSync(file, "utf-8")) as typeof data;
   } catch {
-    /* none yet */
+    /* empty */
   }
   const now = Date.now();
   const port = new URL(w.server).port;
@@ -321,7 +260,6 @@ function written(w: Where): Approver {
   return { key: keyOf(w), pair: `${name}=${id}`, approveKey };
 }
 
-/** Sign `a` out (its own page's sign-out). */
 async function signOut(w: Where, a: Minted): Promise<void> {
   const me = await call(w.server, "GET", "/api/session", {
     cookie: a.pair,
@@ -339,7 +277,6 @@ async function signOut(w: Where, a: Minted): Promise<void> {
   );
 }
 
-/** A new session at `w`, by first run or a person's approval. */
 async function mint(w: Where): Promise<Minted> {
   const k = keyOf(w);
   const prior = APPROVERS.get(k);
@@ -355,10 +292,6 @@ async function mint(w: Where): Promise<Minted> {
   return s;
 }
 
-/**
- * A fresh session on the server at `base` (its state dir `stateDir`); on
- * `named`, through the edge's headers to the same server.
- */
 export async function signedIn(
   stateDir: string,
   base: string,
@@ -374,11 +307,6 @@ export async function signedIn(
   const i = pair.indexOf("=");
   const name = pair.slice(0, i);
   const value = pair.slice(i + 1);
-  // Its CSRF token, when the server answers /api/session (a server whose
-  // config doesn't load answers no route but sign-in: "" then). With
-  // ?welcome=1, as the shell asks: this browser counts as greeted, so its
-  // pages show no after-sign-in toast (a test that wants one signs in
-  // through the real flow).
   const me = await call(server, "GET", "/api/session?welcome=1", {
     cookie: pair,
     "sec-fetch-site": "same-origin",
@@ -401,7 +329,6 @@ export async function signedIn(
   };
 }
 
-/** What signIn needs of a Playwright BrowserContext. */
 interface CookieJar {
   addCookies(
     cookies: {
@@ -415,11 +342,6 @@ interface CookieJar {
   ): Promise<void>;
 }
 
-/**
- * Sign a Playwright context in to the server at `base`, as an approved
- * device is: its session cookie, HttpOnly and Lax, as the server set it.
- * Returns the session (its CSRF token for a test's own request).
- */
 export async function signIn(
   context: CookieJar,
   stateDir: string,
@@ -432,7 +354,6 @@ export async function signIn(
       value: s.value,
       url: new URL(base).origin,
       httpOnly: true,
-      // A __Host- cookie is Secure (the named https address).
       ...(s.name.startsWith("__Host-") ? { secure: true } : {}),
       sameSite: "Lax",
     },
@@ -440,7 +361,6 @@ export async function signIn(
   return s;
 }
 
-/** What signInPage needs of a Playwright Page. */
 interface PageLike<R> {
   context(): CookieJar;
   url(): string;
@@ -452,11 +372,6 @@ interface PageLike<R> {
   ): Promise<R>;
 }
 
-/**
- * Sign the page's context in (signIn), then open `next` on `base` as a
- * sign-in lands: with the session's approval key in the fragment, which
- * the page keeps to approve with. Returns goto's response.
- */
 export async function signInPage<R>(
   page: PageLike<R>,
   stateDir: string,
@@ -467,8 +382,6 @@ export async function signInPage<R>(
   const s = await signIn(page.context(), stateDir, base);
   const u = new URL(next, base);
   u.hash = `ak=${s.approveKey}`;
-  // Already on that page (its signed-out one): a goto that only changes
-  // the fragment loads nothing, so leave it first.
   const here = page.url().split("#")[0];
   if (here === u.href.split("#")[0]) await page.goto("about:blank");
   return page.goto(u.href, opts);

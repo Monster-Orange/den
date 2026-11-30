@@ -1,18 +1,3 @@
-/**
- * Issue 1132, review of PR 1286: a recorded process group is signalled only
- * while it is still the one gate run started. Slot files outlive a reboot,
- * and after one (or after a late notice) the recorded number can lead
- * someone else's group: a shell, a service, another agent. So:
- *
- *   - the record is process-group.ts's (the leader's start time, and on
- *     Linux its ticks and boot id), checked before every signal; a group
- *     whose leader is now another process ("reused") is dropped, never
- *     signalled
- *   - a record from before this boot is dropped, never signalled
- *   - one that is still ours gets TERM, then KILL after the grace
- *
- * Fake process groups (GateStoreOpts.groups): nothing real is signalled.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -34,7 +19,6 @@ const REC: RecordedProcessGroup = {
   startedAt: "Sun Nov 22 20:00:00 2026",
 };
 
-/** A store whose holder dies on cue, over fake process groups. */
 function rig(o: {
   state: GroupState | null;
   bootThen: number;
@@ -67,8 +51,6 @@ function rig(o: {
   });
   expect(store.get(e.id)?.grantedAt).toBeTruthy();
   store.setRunPid(e.id, REC.pgid, { group: REC.pgid, cmd: "/usr/bin/node" });
-  // The run is gone (a reboot, or gate run killed hard), then the clock
-  // moves on past the grace and the queue is read twice.
   const after = () => {
     box.holderAlive = false;
     box.boot = o.bootNow;

@@ -1,10 +1,3 @@
-/**
- * A shell's pane has Close shell (the 0.4.39 gate's note: only `exit`
- * ended one, and closed tabs kept counting toward sessions.max_concurrent).
- * It ends the shell as closing a terminal does and its pane goes; an
- * agent's pane has no such button. Translated. The demo distribution, the
- * scripted PTY. Invented names only.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import type { Browser, Page } from "playwright";
 import { denAuth } from "./helpers/den-auth.js";
@@ -66,7 +59,7 @@ async function open(path: string): Promise<Page> {
       for (const k of ["den-changelog-seen", "acme-changelog-seen"])
         localStorage.setItem(k, v);
     } catch {
-      /* none */
+      /* empty */
     }
   }, latest);
   const p = await ctx.newPage();
@@ -97,7 +90,6 @@ describe("Close shell", () => {
       ).json()) as { sessions: { id: string; agent?: string }[] }
     ).sessions;
     const agentId = rows.find((r) => r.agent === "planner")!.id;
-    // The agent's pane: no Close shell (Stop is its way).
     const a = await open(
       `/agents?ws=north&open=${encodeURIComponent(agentId)}`,
     );
@@ -120,7 +112,6 @@ describe("Close shell", () => {
     await btn.click();
     await pane.waitFor({ state: "detached", timeout: 15_000 });
     expect(pty.signals).toEqual(["SIGHUP"]);
-    // The gate's copy note: not the × toast ("it keeps running").
     const toast = (await p.locator(".den-toast").textContent()) ?? "";
     expect(toast).toMatch(/^Closed /);
     expect(toast).not.toMatch(/keeps running/);

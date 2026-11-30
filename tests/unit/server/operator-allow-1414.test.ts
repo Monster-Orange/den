@@ -1,12 +1,3 @@
-/**
- * On a test install, the test operator may Allow a held write
- * that one of the bed's own agents asked for (AgentRecord.testBed, issue
- * 943), and nothing else: never another agent's, never a deny, never a
- * fixture request the gate didn't let through as the act. The trail names
- * the test operator. The real check on a temp user.yml, in an in-process
- * server whose principal and operator act are set as the request gate sets
- * them (index.ts, after operatorRefusal). Invented names only.
- */
 import {
   afterAll,
   afterEach,
@@ -43,11 +34,6 @@ import { approveKeyHash } from "../../../src/shared/web/web-session.js";
 
 const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), "den-opallow-"));
 const ran: string[] = [];
-/**
- * The check as setting-change.ts answers it, per key: "x.wide" widens
- * (personOnly), "x.secret" touches secrets; "x.flip" is routine at the ask
- * and widens at the decide (what was true then is checked again).
- */
 let flipped = false;
 const checkOf = (a: Record<string, unknown>) => ({
   ok: true,
@@ -64,7 +50,6 @@ const runs = (name: string) => async (a: Record<string, unknown>) => {
   ran.push(name === "setting_change" ? String(a.key) : name);
   return { ok: true };
 };
-/** Person-only held writes that reach past a test install. */
 const OTHERS = [
   "host_restart",
   "den_update",
@@ -81,7 +66,6 @@ const actions: HeldActions = Object.fromEntries(
 const queue = createApprovalQueue(actions, () => stateDir);
 let server: http.Server;
 let base = "";
-/** Whether the server wires the test-bed lookup (fail closed without it). */
 let wired = true;
 
 function rec(id: string, testBed: boolean): AgentRecord {
@@ -108,7 +92,6 @@ function principalFor(req: http.IncomingMessage): Principal {
       grants: [],
       session: { name: `acme-north:${agent}` },
     } as Principal;
-  // The fixture person: a test install's live checks.
   return { kind: "person-browser", session: "s1", fixture: true } as Principal;
 }
 
@@ -124,8 +107,6 @@ beforeAll(async () => {
   server = http.createServer((req, res) => {
     const p = principalFor(req);
     setPrincipal(req, p);
-    // The gate's mark: what operatorRefusal let through (loopback, an
-    // operator install). Without the header: the fixture person only.
     if (req.headers["x-test-op"]) markOperatorAct(req, "approval-allow");
     const guard = {
       ok: true,
@@ -158,8 +139,6 @@ beforeAll(async () => {
   await new Promise<void>((r) => server.listen(0, "localhost", r));
   base = `http://localhost:${(server.address() as AddressInfo).port}`;
 });
-// Each test leaves its refused ask waiting: the person denies it after,
-// so no agent reaches the cap on waiting asks.
 afterEach(async () => {
   for (const a of queue.pending()) await queue.decide(a.id, "deny", "s1");
 });
@@ -175,7 +154,6 @@ const post = (url: string, body: unknown, headers: Record<string, string>) =>
     body: JSON.stringify(body),
   });
 
-/** A held write asked by agent `id`; its approval id. */
 async function heldBy(
   id: string,
   key: string,

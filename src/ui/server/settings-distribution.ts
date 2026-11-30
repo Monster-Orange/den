@@ -1,36 +1,19 @@
-/**
- * What the distribution's tracked config sets, for the Settings page's
- * read-only Distribution rows (R21, 0.3.0-dev.19). Read straight from the
- * org config file (product().configFile), never from config/local/user.yml,
- * so a row shows the distribution's value even when you override it.
- *
- * Read-only by design: nothing in the Settings page writes the
- * distribution's config (it is tracked in git). Your own override of the
- * same thing (a theme pick, `web.port` in user.yml) is a separate User row.
- */
 import * as fs from "fs";
 import * as path from "path";
 import * as yaml from "yaml";
 import { product } from "../../shared/product.js";
 
 export interface DistributionSettings {
-  /** The org config file, relative to the distribution root. */
   file: string;
-  /** brand.name */
   brand: string | null;
-  /** brand.theme: the theme drawn when you have chosen none. */
   theme: string | null;
   github_org: string | null;
-  /** orgs: id → label (or the id when it has none). */
   orgs: Record<string, string>;
-  /** web.port in the org config (your user.yml may override it). */
   web_port: number | null;
   environments: string[] | null;
-  /** edge.domain */
   domain: string | null;
 }
 
-/** Your own `web.port` override in config/local/user.yml, or null. */
 export function userWebPort(user: Record<string, unknown>): number | null {
   const p = (user.web as { port?: unknown } | undefined)?.port;
   return typeof p === "number" && Number.isInteger(p) ? p : null;
@@ -39,7 +22,6 @@ export function userWebPort(user: Record<string, unknown>): number | null {
 const str = (v: unknown): string | null =>
   typeof v === "string" && v.trim() ? v.trim() : null;
 
-/** The distribution's values; an unreadable file reads as nothing set. */
 export function distributionSettings(root: string): DistributionSettings {
   const file = product().configFile;
   let raw: Record<string, unknown> = {};
@@ -50,7 +32,7 @@ export function distributionSettings(root: string): DistributionSettings {
         unknown
       > | null) ?? {};
   } catch {
-    /* no or broken config: nothing set */
+    /* empty */
   }
   const brand = (raw.brand ?? {}) as Record<string, unknown>;
   const orgs: Record<string, string> = {};

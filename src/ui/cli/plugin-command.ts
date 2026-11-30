@@ -1,16 +1,3 @@
-/**
- * `plugin list | validate | add | update | remove` (PL-1a, PL-2a), and the
- * engine under `theme add | list | validate | remove`, which is the same
- * commands filtered to kind theme (see theme-command.ts).
- *
- * Two ways a plugin gets into a distribution (PL-SPEC §2):
- *   local  plugins/<id>/ with no lock entry: the distribution's own, of any
- *          kind, edited in place. Being present is its approval.
- *   added  vendored by `add` from a git repo at an exact ref, pinned in
- *          plugins.lock.json; `list` fails when its bytes change.
- * Every plugins/<id>/ needs a manifest (den-plugin.json, or den-theme.json
- * for a theme): one with neither is an error, never skipped.
- */
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
@@ -60,10 +47,8 @@ export interface PluginDeps {
   log?: (line: string) => void;
 }
 
-/** "plugin" for `plugin *`; "theme" for the `theme *` sugar (kind theme only). */
 export type PluginScope = "plugin" | "theme";
 
-/** One line naming what a failed validation found. */
 export function validationSummary(v: {
   issues: { at: string; message: string }[];
   contrast: {
@@ -102,13 +87,6 @@ export function printValidation(
     );
 }
 
-/**
- * The git warning for a local plugin (PL-1a). Being present is a local
- * plugin's approval, and Den can't tell committed from uncommitted, so when
- * one that acts (api.actions, secrets, exec, net, send) has files git does
- * not hold as committed, say so: review happens where the distribution's
- * code is reviewed. Files-tier and read-only plugins never get it.
- */
 function gitWarning(
   dir: string,
   shown: string,
@@ -140,7 +118,6 @@ interface Row {
   state: string;
 }
 
-/** Why a plugins/<name>/ is not a plugin, for list and validate. */
 const NOT_AN_ID = `not a plugin id, which is ${PLUGIN_ID_RULE}`;
 const NOT_A_PLUGIN = PLUGIN_NOT_A_PLUGIN;
 const SYMLINK = `a symlink, not a directory: a plugin's files live in ${PLUGINS_DIR}/<id>/ itself (copy them in, or plugin add it)`;
@@ -149,7 +126,6 @@ const hasManifest = (dir: string) =>
   fs.existsSync(path.join(dir, PLUGIN_FILE)) ||
   fs.existsSync(path.join(dir, THEME_FILE));
 
-/** The lock, or {} with a problem line when it cannot be read. */
 function lockOrProblem(
   distRoot: string,
   problems: string[],
@@ -164,7 +140,6 @@ function lockOrProblem(
   }
 }
 
-/** A lock key whose entry names another id: the dir and the lock disagree. */
 const misfiled = (key: string, e: LockEntry) =>
   `in ${LOCK_FILE} as "${key}", but its id is "${String(e.id)}": fix the entry, or remove it and add the plugin again`;
 
@@ -175,13 +150,6 @@ interface Listing {
   lock: Record<string, LockEntry>;
 }
 
-/**
- * Every plugin in the distribution with its check: the built-in theme, each
- * lock entry against its bytes, then each local plugin. Theme scope keeps
- * only themes, and skips local dirs that are not themes. In plugin scope
- * every directory (and symlink) in plugins/ gets exactly one row: nothing
- * there throws or is skipped.
- */
 function listRows(
   distRoot: string,
   engineRoot: string,
@@ -200,7 +168,6 @@ function listRows(
         state: "built in",
       }
     : null;
-  // 0.3.0-dev.0 vendored into themes/<id>/ with themes.lock.json.
   if (fs.existsSync(path.join(distRoot, "themes.lock.json")))
     problems.push(
       `themes.lock.json is from ${cli} 0.3.0-dev.0 and is no longer read: delete it and themes/<id>/, then run theme add again (now ${PLUGINS_DIR}/<id>/, ${LOCK_FILE})`,
@@ -231,8 +198,6 @@ function listRows(
         ? validatePluginDir(dir, { expectId: key })
         : null;
       const now = v?.ok ? hashFiles(dir, pluginContent(dir, v)) : null;
-      // Invalid is not the same as changed: a plugin added under an older
-      // Den can be byte-identical and still fail this Den's rules.
       const state = !v
         ? chalk.red(`missing: run ${scope} add again`)
         : !v.ok
@@ -253,8 +218,6 @@ function listRows(
       rows.push(bad(key, e, `could not be read: ${(err as Error).message}`));
     }
   }
-  // Local plugins: plugins/<id>/ with no lock entry. Nothing to check a hash
-  // against; they must still validate, and must have a manifest.
   const themes = new Set(installedThemeIds(distRoot));
   for (const name of pluginDirNames(distRoot)) {
     if (Object.hasOwn(lock, name)) continue;
@@ -307,7 +270,6 @@ function listRows(
   return { builtin, problems, rows, lock };
 }
 
-/** The ids `validate` checks, in order: every lock entry and every dir. */
 function idsToValidate(
   distRoot: string,
   scope: PluginScope,
@@ -323,7 +285,6 @@ function idsToValidate(
   ].sort();
 }
 
-/** Validate plugins/<id>/ (an installed or listed id); true when it passes. */
 function validateInstalledId(
   distRoot: string,
   scope: PluginScope,
@@ -367,7 +328,6 @@ function validateInstalledId(
   return v.ok;
 }
 
-/** Validate a distribution's plugins (`validate` with no dir). */
 function validateInstalled(
   distRoot: string,
   scope: PluginScope,
@@ -389,14 +349,6 @@ function validateInstalled(
   return ok ? 0 : 1;
 }
 
-/**
- * The plugins/<id>/ a `validate <arg>` means, or null to treat `arg` as a
- * path. An id that names a dir in plugins/ or a lock entry is never read as
- * a cwd-relative path (consumers ran `plugin validate scratch` from the
- * distribution root and got "no den-plugin.json in ./scratch"). A bare name
- * that is not an id (plugins/x/) means that dir only when no such path
- * exists, so its id error is the one reported.
- */
 function installedIdArg(
   distRoot: string,
   arg: string,
@@ -414,11 +366,6 @@ function installedIdArg(
   return there || Object.hasOwn(lock, arg) ? { id: arg, lock } : null;
 }
 
-/**
- * `validate <dir>`: one plugin, a distribution (its plugins/), or a repo of
- * them (themes/<id>/ and plugins/<id>/ each, id checked against the dir, plus
- * starter/).
- */
 function validateDir(
   dir: string,
   scope: PluginScope,
@@ -472,11 +419,9 @@ interface InstallRequest {
   src: PluginSource;
   track: boolean;
   yes: boolean;
-  /** update: the entry being replaced (its id is required to match). */
   updating?: LockEntry;
 }
 
-/** Fetch, validate, approve and vendor one plugin: `add` and `update`. */
 function install(
   req: InstallRequest,
   scope: PluginScope,
@@ -486,7 +431,6 @@ function install(
 ): number {
   const { src, track, yes, updating } = req;
   const label = `${src.repo}${src.subpath ? `//${src.subpath}` : ""}@${src.ref}`;
-  // PL-2a: a path on one machine never reaches a committed lock.
   if (src.repo.startsWith("file://")) {
     log(
       chalk.red(`✗ ${src.repo} is a path on this machine: ${FILE_SOURCE_HINT}`),
@@ -563,7 +507,6 @@ function install(
       return 1;
     }
     if (p.id === BUILTIN_ID) {
-      // Den's own theme ships in the package; a fetched one would shadow it.
       log(chalk.red(`✗ "den" is the built-in theme's id; give yours another`));
       return 1;
     }
@@ -578,8 +521,6 @@ function install(
     const dest = pluginDirFor(distRoot, p.id);
     const lock = readLock(distRoot);
     const held = lock[p.id];
-    // Only ever replace what an earlier add vendored: an unlocked dir is
-    // the distribution's own plugin, and theme add leaves other kinds alone.
     if (
       held
         ? scope === "theme" && !held.kinds?.includes("theme")
@@ -601,8 +542,6 @@ function install(
       );
       return 1;
     }
-    // Approval: what an added plugin may touch is approved here and kept in
-    // the lock. update asks again only when the set grows.
     const asks = p.capabilities;
     const unapproved = updating
       ? asks.filter((c) => !(updating.approved_capabilities ?? []).includes(c))
@@ -647,7 +586,6 @@ function install(
   }
 }
 
-/** Run `plugin <sub>` (or `theme <sub>`, scope "theme"); returns the exit code. */
 export async function runPluginCommand(
   args: string[],
   scope: PluginScope,
@@ -670,7 +608,6 @@ export async function runPluginCommand(
     case "validate": {
       const arg = positional[0];
       if (!arg) return validateInstalled(distRoot, scope, log);
-      // An id means plugins/<id>/, before any cwd-relative path.
       const problems: string[] = [];
       const installed = installedIdArg(distRoot, arg, problems);
       for (const p of problems) log(chalk.red(`✗ ${p}`));
@@ -684,7 +621,6 @@ export async function runPluginCommand(
         );
         return ok && problems.length === 0 ? 0 : 1;
       }
-      // `validate den`: the built-in theme, unless a path of that name exists.
       if (arg === BUILTIN_ID && !fs.existsSync(path.resolve(arg)))
         return validateDir(
           path.join(engineRoot, "themes", BUILTIN_ID),
@@ -732,7 +668,6 @@ export async function runPluginCommand(
         return 1;
       }
       const at = positional[1]?.replace(/^@/, "");
-      // A tracking entry may re-pull its branch; anything else names a ref.
       const ref = at || (entry.tracking ? entry.ref : "");
       if (!ref) {
         log(chalk.red(`Usage: ${cli} plugin update ${id} @<tag|commit>`));
@@ -761,7 +696,6 @@ export async function runPluginCommand(
         engineRoot,
         scope,
       );
-      // The id column fits the longest id (up to 40), never less than 14.
       const idWidth = Math.max(
         14,
         ...[builtin, ...rows].map((r) => r?.id.length ?? 0),
@@ -770,12 +704,9 @@ export async function runPluginCommand(
         scope === "theme"
           ? `  ${r.id.padEnd(idWidth)} ${r.version.padEnd(8)} ${r.state}`
           : `  ${r.id.padEnd(idWidth)} ${r.version.padEnd(8)} ${(r.kinds.join(",") || "?").padEnd(10)} ${r.state}`;
-      // The built-in line, any problem with the lock itself, then each plugin.
       if (builtin) log(line(builtin));
       for (const p of problems) log(chalk.red(`  ${p}`));
       for (const r of rows) log(line(r));
-      // Locks from 0.3.0-dev.2 may hold a file:// source, which nobody else
-      // can re-add from. A warning only (PL-SPEC d4): never fails the list.
       for (const e of Object.values(lock))
         if (
           e.source?.startsWith("file://") &&
@@ -786,8 +717,6 @@ export async function runPluginCommand(
               `  ⚠ ${e.id} was added from ${e.source}, a path on one machine: re-add it from a remote, or make it a local plugin (keep ${rel(e.id)}/ and drop its ${LOCK_FILE} entry)`,
             ),
           );
-      // A filtered view: plugin dirs it hides never fail it, but every broken
-      // one is counted, shown as a row above or not, so none is ever silent.
       if (scope === "theme") {
         const broken = listRows(distRoot, engineRoot, "plugin").rows.filter(
           (r) => !r.ok,
@@ -840,7 +769,6 @@ export async function runPluginCommand(
   }
 }
 
-/** Run `plugin <sub>`; returns the exit code. */
 export function cmdPlugin(
   args: string[],
   deps: PluginDeps = {},

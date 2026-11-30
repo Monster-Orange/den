@@ -1,18 +1,3 @@
-/**
- * issue 206: date-times on Den's pages are in the person's own zone, never
- * UTC. In Chromium and WebKit (Safari's engine), a browser in Los Angeles:
- *
- *   - the Agents page's stopped row and the bell show a known UTC stamp
- *     as the Los Angeles date, with datetime= the ISO stamp and a title
- *     naming the zone;
- *   - Settings › Time zone set to Asia/Tokyo redraws them in Tokyo's,
- *     with no reload; the next page's first paint is in Tokyo's too;
- *   - no main page's text holds an ISO-8601 stamp, an ISO date or "UTC"
- *     (seeded data).
- *
- * The demo distribution (agents-page-server), invented names only.
- * DEN_PW_WS: Den's own Playwright server.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import type { Browser, BrowserType, Page } from "playwright";
 import { signInPage } from "./helpers/signed-in.js";
@@ -24,8 +9,6 @@ import {
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { launchBrowser } from "../helpers/browser.js";
 
-// Three days ago at 05:30 UTC: the evening before in Los Angeles, the
-// afternoon of that day in Tokyo, so the date shown names the zone.
 const day = new Date();
 day.setUTCHours(5, 30, 0, 0);
 const AT = new Date(day.getTime() - 3 * 86_400_000).toISOString();
@@ -61,8 +44,6 @@ beforeAll(async () => {
   try {
     const pw = await import("playwright");
     browsers.chromium = await connect(pw.chromium);
-    // WebKit (Safari's engine) everywhere: CI installs it too (issue 220),
-    // so a missing WebKit fails here rather than skipping.
     browsers.webkit = await connect(pw.webkit);
   } catch (err) {
     if (process.env.DEN_SKIP_BROWSER_TESTS === "1") return;
@@ -112,7 +93,7 @@ async function open(
       for (const k of ["den-changelog-seen", "acme-changelog-seen"])
         localStorage.setItem(k, v);
     } catch {
-      /* none */
+      /* empty */
     }
   }, latest);
   const p = await ctx.newPage();
@@ -122,7 +103,6 @@ async function open(
   return p;
 }
 
-/** The bell's row for the seeded item, its panel open. */
 async function bellTime(p: Page) {
   if (await p.isHidden("#den-bell-pop")) await p.click("#den-bell");
   await p.waitForSelector("#den-bell-pop:not([hidden])");
@@ -157,7 +137,6 @@ for (const name of ["chromium", "webkit"] as const) {
       expect((await bell.textContent())?.trim()).toBe(LA);
       expect(await bell.getAttribute("title")).toMatch(/Pacific/);
 
-      // Settings › Time zone: Tokyo. No reload: the marker survives.
       await signInPage(p, s!.stateDir, s!.base, "/settings#appearance");
       await p.waitForFunction(
         () => !!(window as { denShell?: unknown }).denShell,
@@ -197,7 +176,6 @@ for (const name of ["chromium", "webkit"] as const) {
         ).toBe(1);
         expect((await s!.settingsGet()).time_zone).toBe("Asia/Tokyo");
 
-        // The next page's first paint: <html data-den-tz> from the server.
         const q = await open(b, "/agents?ws=north");
         expect(
           await q.evaluate(() =>
@@ -236,7 +214,6 @@ describe("issue 206: no page shows a UTC stamp", () => {
     for (const route of PAGES) {
       const p = await open(b, route);
       await p.waitForLoadState("networkidle").catch(() => undefined);
-      // The bell's panel too: its times are on every page.
       await bellTime(p).catch(() => undefined);
       const text = await p.evaluate(() => {
         const out: string[] = [];
@@ -245,15 +222,12 @@ describe("issue 206: no page shows a UTC stamp", () => {
           NodeFilter.SHOW_TEXT,
         );
         for (let n = walk.nextNode(); n; n = walk.nextNode()) {
-          // A <select>'s options are zone names to pick from, not stamps.
           if (n.parentElement?.closest("select, script, style, template"))
             continue;
           out.push(n.textContent ?? "");
         }
         return out.join("\n");
       });
-      // An ISO stamp (or its bare UTC date: the bell's old fallback) is
-      // for machines; a person reads "Nov 5, 9:30 PM".
       for (const m of text.matchAll(
         /\b\d{4}-\d\d-\d\d(?:T\d\d:\d\d)?\b|\bUTC\b/g,
       ))

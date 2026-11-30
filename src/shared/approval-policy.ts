@@ -1,74 +1,13 @@
-/**
- * Issue 160: the approval policy. Which of an agent's held writes need the
- * person's Allow, and which run at once.
- *
- * The person gets an Allow only for a real decision. A held write that
- * widens what an agent may do is critical: it always waits for the
- * person's own Allow, and no setting lowers it. Every other held write is
- * routine: it follows the policy, one of
- *
- * Issue 1391's rule (Den Builder): a check that says personOnly ("this one
- * is the person's") always asks, on every install mode, kept or not, and
- * whatever the policy. A check that should be routine on a personal
- * install stops saying personOnly there itself (newAgentSandboxOff,
- * settingKind); the ask path never drops it (criticalWhy).
- *
- *   auto    runs at once; the activity trail has it
- *   notify  runs at once; the trail has it, and the person's updates say
- *           what ran (the default)
- *   ask     waits for the person's Allow, as before
- *
- * The policy is a setting: `approvals:` in the person's
- * config/local/user.yml (the install's), and `<project>.approvals:` in
- * config/local/workspaces.yml (a project's, over the install's):
- *
- *   approvals:
- *     policy: notify        # auto | notify | ask, for every routine write
- *     writes:               # one write's own, over `policy`
- *       repo_clone: ask
- *     watch:                # what the person watches: a write on it asks
- *       - project:north     #   project:, repo:, service:, persona:,
- *       - repo:api          #   agent:, or a bare name (any of them)
- *     critical:             # kinds of write that always ask here
- *       - service_try
- *
- * Issue 160 (0.4.65): a write asks, whatever its kind, when
- *   - it is critical: it widens what an agent may do, or it touches
- *     secrets, deletes data or spends money (CRITICAL_AREAS);
- *   - the project's (or the install's) `critical` list names it;
- *   - it is on something the person watches (`watch`) or pinned to the
- *     rail (their favorites, user.yml shell.pins);
- *   - it changes the approval policy itself (approval_policy): only a
- *     person in the page changes it without an Allow.
- *
- * An agent may still ask for any write (`ask: true` with a `note` saying
- * why): it then waits for the Allow whatever the policy says.
- */
 
 import type { InstallMode } from "./den-config.js";
 
 export type PolicyKind = "auto" | "notify" | "ask";
 export const POLICY_KINDS: readonly PolicyKind[] = ["auto", "notify", "ask"];
 
-/** A routine write's kind when nothing is set: done, and the person told. */
 export const DEFAULT_POLICY: PolicyKind = "notify";
 
-/**
- * How a held write is judged:
- *   critical  always the person's Allow (it widens what an agent may do)
- *   widens    critical when its check says it widens (`personOnly`, e.g.
- *             a mode toward a looser one), else routine
- *   routine   the policy
- */
 export type HeldWriteRisk = "critical" | "widens" | "routine";
 
-/**
- * Issue 160: what makes a write critical by what it touches, whatever its
- * placement: secrets, deletes of data, money. A held write's check may say
- * so (`areas`), and so do its placement and its own name (`areasOf`). A
- * placed write leaves a name's area only by declaring it (`notAreas`,
- * issue 1403): project_mcp_remove's "remove" deletes no data.
- */
 export type CriticalArea = "secrets" | "deletes" | "money";
 export const CRITICAL_AREAS: Readonly<
   Record<CriticalArea, { name: RegExp; why: string }>
@@ -87,45 +26,21 @@ export const CRITICAL_AREAS: Readonly<
   },
 };
 
-/** The critical areas a write's own name says it touches. */
 export function areasOf(action: string): CriticalArea[] {
   return (Object.keys(CRITICAL_AREAS) as CriticalArea[]).filter((a) =>
     CRITICAL_AREAS[a].name.test(action),
   );
 }
 
-/**
- * Issue 160 (Vision, binding): the critical list, in one place. Each held
- * write, how it is judged and why. A write not named here is critical:
- * a new held write asks until someone places it.
- */
 export const HELD_WRITE_RISK: Readonly<
   Record<
     string,
     {
       risk: HeldWriteRisk;
       why: string;
-      /** What it touches (CRITICAL_AREAS): critical whatever `risk` says. */
       areas?: CriticalArea[];
-      /**
-       * Issue 1403 (Reviewer D): an area its name says that it doesn't
-       * touch, declared here, on its own entry (project_mcp_remove takes
-       * tools away; it deletes no data). Without it the name's area holds.
-       */
       notAreas?: CriticalArea[];
-      /**
-       * Issue 160: the kind it follows when no setting names it. Ask is
-       * stricter than any `policy`; only `writes.<it>` lowers it. A looser
-       * one gives way to a stricter `policy`.
-       */
       kind?: PolicyKind;
-      /**
-       * Issue 1391: "keep" when it still asks on a personal install, as on a
-       * strict one: real security (the sandbox, approvals, credentials,
-       * who may sign in, exposure) or acting on others. Every other placed
-       * write is routine on a personal install; secrets, deletes and money
-       * (its areas) are critical on both.
-       */
       personal?: "keep";
     }
   >
@@ -320,18 +235,10 @@ export const HELD_WRITE_RISK: Readonly<
   },
 };
 
-/**
- * Why held write `action` is critical ("critical", or "critical: <area>"),
- * or null when it is routine: it touches secrets, deletes or money (its
- * name, its placement or its check's `areas` say so; a placed write may
- * opt out of its name's area with `notAreas`), it is named critical, or it widens and its check says this ask widens. Unknown
- * writes are critical.
- */
 export function criticalWhy(
   action: string,
   widens: boolean,
   areas: readonly CriticalArea[] = [],
-  /** Issue 1391: the install's mode; strict when not given. */
   mode: InstallMode = "strict",
 ): string | null {
   const placed = Object.hasOwn(HELD_WRITE_RISK, action)
@@ -345,17 +252,12 @@ export function criticalWhy(
     ]),
   ].filter((a) => Object.hasOwn(CRITICAL_AREAS, a));
   if (touches.length) return `critical: ${touches.join(", ")}`;
-  // Issue 1391's rule: the check said personOnly, so the person's, on
-  // every mode (see the header).
   if (widens) return "critical";
-  // Issue 1391: a placed write is routine on a personal install unless it
-  // is real security or acts on others. One no one placed still asks.
   if (mode === "personal" && placed && placed.personal !== "keep") return null;
   const r = placed ? placed.risk : "critical";
   return r === "critical" ? "critical" : null;
 }
 
-/** Whether held write `action` is critical (criticalWhy). */
 export function isCriticalWrite(
   action: string,
   widens: boolean,
@@ -365,11 +267,6 @@ export function isCriticalWrite(
   return criticalWhy(action, widens, areas, mode) !== null;
 }
 
-/**
- * Issue 1371 Part 2: the kinds of setting an agent may ask to change
- * (setting_change), each with its severity. setting-change.ts settingKind
- * places each key.
- */
 export type SettingCategory =
   | "limits"
   | "look"
@@ -383,10 +280,6 @@ export const SETTING_CATEGORIES: readonly SettingCategory[] = [
   "network",
   "agent_powers",
 ];
-/**
- * The person's choice per category, Settings › Approvals › Agents changing
- * settings: auto (change without asking, and tell me), ask, or never.
- */
 export type SettingChoice = "auto" | "ask" | "never";
 export const SETTING_CHOICES: readonly SettingChoice[] = [
   "auto",
@@ -394,29 +287,16 @@ export const SETTING_CHOICES: readonly SettingChoice[] = [
   "never",
 ];
 
-/**
- * The choice when the person made none. Limits and look change without
- * asking; network and agent powers ask. Integrations (editors, runtimes,
- * Hub, GitHub) ask on a strict install and change at once on a personal
- * one (issue 1391).
- */
 export function settingChoiceDefault(
   category: SettingCategory,
   mode: InstallMode = "strict",
 ): SettingChoice {
-  // Den Builder's ruling: strict keeps today's asks for every category
-  // (a person may set one to auto); change-and-tell is personal's default.
   if (mode !== "personal") return "ask";
   if (category === "limits" || category === "look") return "auto";
   if (category === "integrations") return "auto";
   return "ask";
 }
 
-/**
- * The choice that applies to a category: the person's (approvals.settings),
- * else the default for the install's mode, with where it came from. Agent
- * powers never change without asking.
- */
 export function settingChoice(
   category: SettingCategory,
   mode: InstallMode = "strict",
@@ -430,22 +310,14 @@ export function settingChoice(
   };
 }
 
-/** One level's setting (`approvals:`), checked. */
 export interface PolicySetting {
-  /**
-   * Issue 1371 Part 2: per category, whether an agent's setting_change runs
-   * without asking, asks, or is refused. agent_powers: ask or never.
-   */
   settings?: Partial<Record<SettingCategory, SettingChoice>>;
   policy?: PolicyKind;
   writes?: Record<string, PolicyKind>;
-  /** Issue 160: what the person watches (WATCH_RE): a write on it asks. */
   watch?: string[];
-  /** Issue 160: kinds of write that always ask at this level. */
   critical?: string[];
 }
 
-/** A watched item: `<kind>:<name>`, or a bare name (any kind). */
 export const WATCH_KINDS = [
   "project",
   "repo",
@@ -455,9 +327,7 @@ export const WATCH_KINDS = [
 ] as const;
 export const WATCH_RE =
   /^(?:(?:project|repo|service|persona|agent):)?[A-Za-z0-9][A-Za-z0-9._/-]{0,199}$/;
-/** A held write's kind, as a critical list names it. */
 export const WRITE_KIND_RE = /^[a-z][a-z0-9_]{0,63}$/;
-/** How many a watch or critical list keeps (a guard, not a limit). */
 export const MAX_POLICY_LIST = 500;
 
 function listOf(v: unknown, key: string, re: RegExp, what: string): string[] {
@@ -481,11 +351,6 @@ function kindOf(v: unknown, key: string): PolicyKind {
   );
 }
 
-/**
- * `approvals:` as written, checked; undefined when unset. A bad value
- * throws, naming the key: the caller holds the write then (never runs it
- * unasked on a typo).
- */
 export function readPolicySetting(
   raw: unknown,
   key = "approvals",
@@ -545,10 +410,6 @@ export function readPolicySetting(
   return out;
 }
 
-/**
- * Issue 160: what a held write is on, as watched items (`<kind>:<name>`):
- * its project, and the repo, service, persona or agent its args name.
- */
 export function writeTargets(
   action: string,
   args: Record<string, unknown>,
@@ -577,7 +438,6 @@ export function writeTargets(
       ?.replace(/\.git$/, "");
   add("repo", base(s(args.path)));
   add("repo", base(s(args.source)));
-  // A GitHub repo (owner/name, pr_close's) is watched by either name.
   const repo = s(args.repo);
   add("repo", repo);
   if (repo?.includes("/")) add("repo", base(repo));
@@ -587,10 +447,6 @@ export function writeTargets(
   return [...out];
 }
 
-/**
- * Issue 160: the first target a watch list names (`kind:name`, or a bare
- * name matching any kind), or undefined.
- */
 export function watchedTarget(
   targets: readonly string[],
   watch: readonly string[],
@@ -603,7 +459,6 @@ export function watchedTarget(
   return undefined;
 }
 
-/** Issue 160: rail pins (shell.pins: repo or repo/service) as watched items. */
 export function pinsAsWatched(pins: readonly string[]): string[] {
   return pins.map((p) => (p.includes("/") ? `service:${p}` : `repo:${p}`));
 }
@@ -612,16 +467,6 @@ const STRICT: Record<PolicyKind, number> = { auto: 0, notify: 1, ask: 2 };
 const stricter = (a: PolicyKind, b: PolicyKind): PolicyKind =>
   STRICT[a] >= STRICT[b] ? a : b;
 
-/**
- * The kind a held write follows, with where it came from. Ask, always:
- * critical (no setting lowers it), a critical list naming it (the
- * project's, the install's), or on something watched or pinned. Else the
- * project's own setting for this write, its policy, the install's for
- * this write, its policy, the write's own kind (HELD_WRITE_RISK `kind`),
- * the default. A write's own kind is stricter than a looser `policy`
- * (only a `writes` setting naming it lowers it), and gives way to a
- * stricter one.
- */
 export function policyFor(
   action: string,
   o: {
@@ -629,13 +474,9 @@ export function policyFor(
     areas?: readonly CriticalArea[];
     install?: PolicySetting;
     project?: PolicySetting;
-    /** What the write is on (writeTargets). */
     targets?: readonly string[];
-    /** The person's rail pins (their favorites), as watched items. */
     pins?: readonly string[];
-    /** Issue 1391: the install's mode; strict when not given. */
     mode?: InstallMode;
-    /** Issue 1371 Part 2: a setting write's category (its check says). */
     setting?: { category: SettingCategory };
   },
 ): { kind: PolicyKind; from: string } {
@@ -654,10 +495,6 @@ export function policyFor(
   if (watched) return { kind: "ask", from: `watched ${watched}` };
   const pinned = watchedTarget(targets, o.pins ?? []);
   if (pinned) return { kind: "ask", from: `favorited ${pinned}` };
-  // Issue 1371 Part 2: a setting follows the person's choice for its
-  // category (one setting for the install), else the mode's default.
-  // Any held write whose check names a category (setting_change, issue
-  // 1395's gate_settings_set) follows it.
   if (o.setting) {
     const c = settingChoice(o.setting.category, mode, o.install?.settings);
     return c.choice === "auto"
@@ -669,8 +506,6 @@ export function policyFor(
   const entry = Object.hasOwn(HELD_WRITE_RISK, action)
     ? HELD_WRITE_RISK[action]
     : undefined;
-  // Issue 1391: on a personal install a routine write's own ask gives way
-  // to the policy, as the rest of it does.
   const placed =
     mode === "personal" && entry?.personal !== "keep" ? undefined : entry?.kind;
   const withOwn = (k: PolicyKind, from: string) =>
@@ -688,20 +523,12 @@ export function policyFor(
   return { kind: DEFAULT_POLICY, from: "default" };
 }
 
-/**
- * Issue 160: Settings' rows for the policy (the install's in /api/settings,
- * a project's in /api/workspaces/settings): `policy` (null clears it),
- * `watch` and `critical` (a list, or text split at commas and new lines;
- * null or empty clears it). The setting as stored after, undefined when
- * nothing is left; a bad value is an error naming the key.
- */
 export function patchApprovals(
   current: unknown,
   patch: {
     policy?: unknown;
     watch?: unknown;
     critical?: unknown;
-    /** Issue 1371 Part 2: { <category>: auto | ask | never | null }. */
     settings?: unknown;
   },
   key = "approvals",
@@ -754,7 +581,6 @@ export function patchApprovals(
   }
 }
 
-/** Issue 160: what Settings shows for one level's policy. */
 export function approvalsView(
   raw: unknown,
   mode: InstallMode = "strict",
@@ -762,7 +588,6 @@ export function approvalsView(
   policy: PolicyKind | null;
   watch: string[];
   critical: string[];
-  /** Issue 1371 Part 2: each category's choice in force, and whether set. */
   settings: Record<SettingCategory, { choice: SettingChoice; set: boolean }>;
 } {
   let s: PolicySetting | undefined;

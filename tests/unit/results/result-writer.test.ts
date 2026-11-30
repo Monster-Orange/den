@@ -1,6 +1,3 @@
-/**
- * Tests for ResultWriter
- */
 
 import { describe, it, expect, beforeEach, afterEach } from "@jest/globals";
 import { mkdir, rm, readFile, readdir } from "fs/promises";
@@ -13,13 +10,11 @@ describe("ResultWriter", () => {
   let writer: ResultWriter;
 
   beforeEach(async () => {
-    // Create test results directory
     await mkdir(testResultsDir, { recursive: true });
     writer = new ResultWriter(testResultsDir);
   });
 
   afterEach(async () => {
-    // Clean up test directory
     await rm(testResultsDir, { recursive: true, force: true });
   });
 
@@ -145,7 +140,6 @@ describe("ResultWriter", () => {
     });
 
     it("should create results directory if it does not exist", async () => {
-      // Remove the test directory
       await rm(testResultsDir, { recursive: true, force: true });
 
       const result: TestResult = {
@@ -249,7 +243,6 @@ describe("ResultWriter", () => {
       const files = await readdir(testResultsDir);
       const jsonlFiles = files.filter((f) => f.endsWith(".jsonl"));
 
-      // Should create 3 files: synthetic-dev, integration-dev, synthetic-staging
       expect(jsonlFiles.length).toBe(3);
       expect(jsonlFiles.some((f) => f.includes("synthetic-dev"))).toBe(true);
       expect(jsonlFiles.some((f) => f.includes("integration-dev"))).toBe(true);

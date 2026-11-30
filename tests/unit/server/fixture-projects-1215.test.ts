@@ -1,12 +1,3 @@
-/**
- * Issue 1215: on a test install, the fixture person (a live check) may
- * create a project, and activate, deactivate and delete the projects it
- * made, through the existing routes. Nothing else in the project family,
- * no project it didn't make, no clean-up of clones, and never on an
- * install that isn't a test install or with an agent's claim on the
- * session. A project is its own only when its record carries the marker
- * (fixture_made: true).
- */
 import { describe, expect, it } from "@jest/globals";
 import {
   fixtureProjectRefusal,

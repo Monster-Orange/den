@@ -1,16 +1,3 @@
-/**
- * Issue 1198: on a macOS host (the container rule on), a browser `gate run`
- * with no --box goes to a free test box that can serve it:
- *   - its environment's endpoint, when it is a loopback container, doesn't
- *     keep it here (a box replaces DEN_PW_WS; here it uses its own);
- *   - an endpoint on another host, or one given with --browser-endpoint,
- *     keeps its own browser, and status says why;
- *   - with no endpoint, it queues for the boxes only, never refused when a
- *     box can serve it;
- *   - with no --base-url, it may reach only the ports it opens itself
- *     (http://127.0.0.1:*, the box guard of issue 991).
- * No ssh and no browser: the box check and the command are stubs.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -49,7 +36,6 @@ function macStore() {
   return store;
 }
 
-/** This machine's browser slot, held by another run (with its endpoint). */
 function holdHost(store: GateStore) {
   const h = store.ask({
     kind: "browser",
@@ -74,8 +60,6 @@ function deps(store: GateStore, env: Record<string, string> = {}) {
     out: (l) => out.push(l),
     err: (l) => err.push(l),
     now: () => T0,
-    // A run that waits for this machine's held slot: look at status once,
-    // then stop the test.
     sleep: async () => {
       if (++waits === 1) await cmdGate(["status"], d);
       if (waits > 5) throw new Error("waited for this machine's slot");
@@ -124,7 +108,6 @@ describe("issue 1198: a macOS host's browser runs reach the test boxes", () => {
     const t = deps(store, { DEN_PW_WS: "ws://127.0.0.1:3000/" });
     expect(await cmdGate(run(BASE), t.d)).toBe(0);
     expect(t.ran[0]!.env?.DEN_GATE_SLOT_BOX).toBe("local");
-    // It keeps its own environment's endpoint: Den doesn't set one.
     expect(t.ran[0]!.env?.DEN_PW_WS).toBeUndefined();
   });
 
@@ -237,7 +220,6 @@ describe("issue 1198: a CI runner's ask for any machine, with no browser of its 
     });
     expect(e.boxesOnly).toBe(true);
     const now = store.get(e.id)!;
-    // Granted only on a box (here, none is open yet), never this machine.
     expect(now.grantedAt === undefined || now.box !== undefined).toBe(true);
     expect(now.grantedAt).toBeUndefined();
   });

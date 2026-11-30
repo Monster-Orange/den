@@ -1,4 +1,3 @@
-/** Applications for a workspace, from config and repo manifests. */
 import { readDenConfig } from "../den-config.js";
 import { resolveApplications, type Application } from "../applications.js";
 import { readManifest } from "../manifest/read-manifest.js";
@@ -21,7 +20,6 @@ export function loadApplications(workspace?: string): Application[] {
   const manifestApplications: Record<string, string> = {};
   const kinds: Record<string, RepoKind> = {};
   const contributes: Record<string, string[]> = {};
-  // The graph only tells a module/library where it ships; derive it lazily.
   let graph: DerivedGraph | undefined;
   for (const s of services) {
     const a = readManifest(s.repoPath)?.application;
@@ -45,23 +43,15 @@ export function loadApplications(workspace?: string): Application[] {
   });
 }
 
-/** An application with what the workspace runs of it. */
 export interface ApplicationView extends Application {
-  /** repo → its service addresses in the workspace ("repo" or "repo/sub"). */
   services: Record<string, string[]>;
-  /** Every service address in the application, for app-wide up/down. */
   addresses: string[];
-  /** Repos the team config lists for it that are not in this workspace. */
   absent: string[];
-  /** address → where that service runs locally, and where a remote one is. */
   placements: Record<string, Placement>;
-  /** local | remote | hybrid | none, over its services (R13). */
   placement: RollupPlacement;
-  /** "shop-frontend local · shop-core remote (dev)" */
   summary: string;
 }
 
-/** Org > Application > Repo > Services for a workspace (CLI `apps`, web UI). */
 export function loadApplicationTree(workspace?: string): {
   org?: Org;
   applications: ApplicationView[];

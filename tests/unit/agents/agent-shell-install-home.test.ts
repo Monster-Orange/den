@@ -1,18 +1,3 @@
-/**
- * An agent's shell reaches the install it runs under (src/shared/agents/runtimes.ts,
- * agentSessionEnv). Its env is an allowlist, so an install with its own state
- * folder (`<PREFIX>_HOME`, as every test install has) or its own root used to
- * reach only the agent's MCP config, never its shell. A CLI command the agent
- * ran there (`<cli> mcp --call …`) then read the default state folder, and
- * its token was "not a live actor token of this distribution".
- *
- * The session env now carries the install's location: DEN_ROOT,
- * `<PREFIX>_ROOT` and `<PREFIX>_HOME`, the same values the MCP config gets.
- * Paths only: nothing else of the caller's comes along.
- *
- * The integration half runs the real entry (bin/den mcp --call) with the env
- * an agent's shell gets, against a stub web server. Invented names only.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { spawn } from "child_process";
 import * as fs from "fs";
@@ -135,9 +120,6 @@ describe("bin/den mcp --call from an agent's shell, on an install with its own h
       sessionName: "scout",
     });
     const tokenFile = writeActorTokenFile(stateDir, "scout", token);
-    // The env `agents start` gives the agent's session, from a server that
-    // runs with its own home. The person's HOME is elsewhere, so the
-    // default state folder (~/.den) holds no token.
     const shellEnv = agentSessionEnv(
       {
         PATH: process.env.PATH ?? "/usr/bin:/bin",
@@ -168,8 +150,6 @@ describe("bin/den mcp --call from an agent's shell, on an install with its own h
           "--call",
           "services",
         ],
-        // The agent's working folder is its repo, not the install's root;
-        // the distribution's CLI wrapper sets DEN_ROOT (bin/<cli>).
         {
           cwd: path.join(root, "user"),
           env: { ...shellEnv, DEN_ROOT: root },

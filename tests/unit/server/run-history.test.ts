@@ -1,8 +1,3 @@
-/**
- * The server's test-run history (0.4.17, run-history.ts): every run's
- * start and end in <state>/run-history.jsonl, each repo's latest read back
- * for Workspaces' Last test run, and the file kept bounded.
- */
 import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -64,7 +59,6 @@ describe("the run history", () => {
       at(5),
     );
     recordRunEnd(dir, "b", 2, at(6));
-    // Cut off by a restart: no end, not live.
     recordRunStart(
       dir,
       { id: "c", pillar: "smoke", env: "local", repos: ["queue"] },
@@ -73,7 +67,6 @@ describe("the run history", () => {
     let last = lastRunsByRepo(dir);
     expect([last.queue.id, last.queue.running]).toEqual(["a", false]);
     expect([last.web.id, last.web.exitCode]).toEqual(["b", 2]);
-    // Live: it is the latest, and running.
     last = lastRunsByRepo(dir, new Set(["c"]));
     expect([last.queue.id, last.queue.running]).toEqual(["c", true]);
     expect(last.notes).toBeUndefined();
