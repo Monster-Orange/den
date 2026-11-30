@@ -58,10 +58,10 @@
       "src/ui/server/term-size-lead.ts"
     ],
     "tests/unit/cli/repo-add-no-run.integration.test.ts": [
-      "src/ui/cli/doctor-command.ts"
+      "src/doctor/doctor-command.ts"
     ],
     "tests/unit/server/no-secrets-store.integration.test.ts": [
-      "src/ui/cli/doctor-command.ts"
+      "src/doctor/doctor-command.ts"
     ],
     "tests/unit/server/settings-gate-lock-1395.integration.test.ts": [
       "src/shared/gates/settings-set.ts"
@@ -5342,12 +5342,12 @@
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": ["src/ui/cli/doctor-command.ts"],
+      "when": ["src/doctor/doctor-command.ts"],
       "run": ["tests/unit/cli/repo-add-no-run.integration.test.ts"],
       "why": "runs Den as a process (declared): its subject"
     },
     {
-      "when": ["src/ui/cli/doctor-command.ts"],
+      "when": ["src/doctor/doctor-command.ts"],
       "run": ["tests/unit/server/no-secrets-store.integration.test.ts"],
       "why": "runs Den as a process (declared): its subject"
     },
