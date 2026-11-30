@@ -274,7 +274,9 @@ describe("the old settings entry points go to the Settings page (R21)", () => {
     expect(page).not.toMatch(/registerSetting\(/);
     for (const f of browserEntries(PUBLIC))
       if (
-        !["settings-registry.js", "shell.js"].includes(f) &&
+        !["../../../settings/ui/settings-registry.js", "shell.js"].includes(
+          f,
+        ) &&
         fs.statSync(path.join(PUBLIC, f)).isFile()
       )
         expect([f, /registerSetting\(/.test(read(f))]).toEqual([f, false]);

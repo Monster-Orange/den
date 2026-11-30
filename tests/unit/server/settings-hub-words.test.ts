@@ -56,7 +56,7 @@ type Mod = {
   ) => string;
 };
 const mod = () =>
-  import("../../../src/ui/server/public/settings-registry.js") as unknown as Promise<Mod>;
+  import("../../../src/settings/ui/settings-registry.js") as unknown as Promise<Mod>;
 
 const FALLBACKS = [
   "old-hub",

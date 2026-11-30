@@ -5,7 +5,10 @@ import type { Browser, Page } from "playwright";
 import { kitAsset, kitPage } from "./helpers/kit-shell.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { launchBrowser, pageIsMac } from "../helpers/browser.js";
-import { uiModuleFile } from "../../../src/ui/server/ui-assets.js";
+import {
+  domainUiFile,
+  uiModuleFile,
+} from "../../../src/ui/server/ui-assets.js";
 
 const PUBLIC = path.join(process.cwd(), "src", "ui", "server", "public");
 const KIT = path.join(process.cwd(), "packages", "den-ui", "src");
@@ -121,8 +124,9 @@ async function mount(o: Opts = {}): Promise<{
     if (kitShell) return r.fulfill(kitShell);
     const file = /^\/([\w-]+\.js)$/.exec(url.pathname);
     const served =
-      file &&
-      (uiModuleFile(url.pathname, PUBLIC) ?? path.join(PUBLIC, file[1]));
+      (file &&
+        (uiModuleFile(url.pathname, PUBLIC) ?? path.join(PUBLIC, file[1]))) ||
+      domainUiFile(url.pathname, PUBLIC);
     if (served && fs.existsSync(served))
       return r.fulfill({
         contentType: "text/javascript; charset=utf-8",

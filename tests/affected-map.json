@@ -42,7 +42,18 @@
     ],
     "tests/unit/server/subagent-limits-settings-1631.integration.test.ts": [
       "src/shared/den-config.ts",
-      "src/ui/server/public/settings-registry.js"
+      "src/settings/ui/settings-common.js",
+      "src/settings/ui/settings-registry.js",
+      "src/settings/ui/settings-rows-agents.js",
+      "src/settings/ui/settings-rows-pages.js",
+      "src/settings/ui/settings-rows-server.js",
+      "src/settings/ui/settings-ui-access.js",
+      "src/settings/ui/settings-ui-devices.js",
+      "src/settings/ui/settings-ui-gates.js",
+      "src/settings/ui/settings-ui-hub-project.js",
+      "src/settings/ui/settings-ui-hub.js",
+      "src/settings/ui/settings-ui-projects.js",
+      "src/settings/ui/settings-ui-runtimes.js"
     ],
     "tests/unit/server/silent-view-1913.integration.test.ts": [
       "src/sessions/session-routes.ts",
@@ -80,7 +91,18 @@
     ],
     "tests/unit/server/settings-page.integration.test.ts": [
       "src/ui/server/public/settings-page.js",
-      "src/ui/server/public/settings-registry.js"
+      "src/settings/ui/settings-common.js",
+      "src/settings/ui/settings-registry.js",
+      "src/settings/ui/settings-rows-agents.js",
+      "src/settings/ui/settings-rows-pages.js",
+      "src/settings/ui/settings-rows-server.js",
+      "src/settings/ui/settings-ui-access.js",
+      "src/settings/ui/settings-ui-devices.js",
+      "src/settings/ui/settings-ui-gates.js",
+      "src/settings/ui/settings-ui-hub-project.js",
+      "src/settings/ui/settings-ui-hub.js",
+      "src/settings/ui/settings-ui-projects.js",
+      "src/settings/ui/settings-ui-runtimes.js"
     ],
     "tests/unit/server/agents-max-1373.integration.test.ts": [
       "src/shared/den-config.ts",
@@ -639,7 +661,19 @@
     ],
     "tests/unit/server/app-feeds-edit-1480.browser.test.ts": [
       "src/apps/app-feeds.ts",
-      "src/ui/server/public/settings-registry.js"
+      "src/shared/agents/app-feeds.ts",
+      "src/settings/ui/settings-common.js",
+      "src/settings/ui/settings-registry.js",
+      "src/settings/ui/settings-rows-agents.js",
+      "src/settings/ui/settings-rows-pages.js",
+      "src/settings/ui/settings-rows-server.js",
+      "src/settings/ui/settings-ui-access.js",
+      "src/settings/ui/settings-ui-devices.js",
+      "src/settings/ui/settings-ui-gates.js",
+      "src/settings/ui/settings-ui-hub-project.js",
+      "src/settings/ui/settings-ui-hub.js",
+      "src/settings/ui/settings-ui-projects.js",
+      "src/settings/ui/settings-ui-runtimes.js"
     ],
     "tests/unit/server/project-mode.browser.test.ts": [
       "src/shared/agents/effective-mode.ts",
@@ -2188,6 +2222,19 @@
     },
     {
       "when": [
+        "src/settings/ui/settings-common.js",
+        "src/settings/ui/settings-registry.js",
+        "src/settings/ui/settings-rows-agents.js",
+        "src/settings/ui/settings-rows-pages.js",
+        "src/settings/ui/settings-rows-server.js",
+        "src/settings/ui/settings-ui-access.js",
+        "src/settings/ui/settings-ui-devices.js",
+        "src/settings/ui/settings-ui-gates.js",
+        "src/settings/ui/settings-ui-hub-project.js",
+        "src/settings/ui/settings-ui-hub.js",
+        "src/settings/ui/settings-ui-projects.js",
+        "src/settings/ui/settings-ui-runtimes.js",
+        "src/shared/health/rollup-rule.js",
         "src/ui/server/public/alert-sounds.js",
         "src/ui/server/public/alerts.js",
         "src/ui/server/public/appearance.js",
@@ -2210,7 +2257,6 @@
         "src/ui/server/public/qr.js",
         "src/ui/server/public/restart-den.js",
         "src/ui/server/public/restart-result.js",
-        "src/ui/server/public/settings-registry.js",
         "src/ui/server/public/shell-pick.js",
         "src/ui/server/public/svc-panel.js",
         "src/ui/server/public/tab-count.js",
@@ -2477,9 +2523,10 @@
     {
       "when": [
         "src/ui/server/public/settings-registry.js",
-        "src/ui/server/public/settings-common.js",
-        "src/ui/server/public/settings-ui-*.js",
-        "src/ui/server/public/settings-rows-*.js",
+        "src/settings/ui/settings-registry.js",
+        "src/settings/ui/settings-common.js",
+        "src/settings/ui/settings-ui-*.js",
+        "src/settings/ui/settings-rows-*.js",
         "tests/fixtures/settings-registry-order.json"
       ],
       "run": ["tests/unit/server/settings-registry-order.test.ts"],
@@ -4195,7 +4242,19 @@
     {
       "when": [
         "src/apps/app-feeds.ts",
-        "src/ui/server/public/settings-registry.js"
+        "src/settings/ui/settings-common.js",
+        "src/settings/ui/settings-registry.js",
+        "src/settings/ui/settings-rows-agents.js",
+        "src/settings/ui/settings-rows-pages.js",
+        "src/settings/ui/settings-rows-server.js",
+        "src/settings/ui/settings-ui-access.js",
+        "src/settings/ui/settings-ui-devices.js",
+        "src/settings/ui/settings-ui-gates.js",
+        "src/settings/ui/settings-ui-hub-project.js",
+        "src/settings/ui/settings-ui-hub.js",
+        "src/settings/ui/settings-ui-projects.js",
+        "src/settings/ui/settings-ui-runtimes.js",
+        "src/shared/agents/app-feeds.ts"
       ],
       "run": ["tests/unit/server/app-feeds-edit-1480.browser.test.ts"],
       "why": "starts Den as a process: its subject"
@@ -5370,8 +5429,19 @@
     },
     {
       "when": [
-        "src/shared/den-config.ts",
-        "src/ui/server/public/settings-registry.js"
+        "src/settings/ui/settings-common.js",
+        "src/settings/ui/settings-registry.js",
+        "src/settings/ui/settings-rows-agents.js",
+        "src/settings/ui/settings-rows-pages.js",
+        "src/settings/ui/settings-rows-server.js",
+        "src/settings/ui/settings-ui-access.js",
+        "src/settings/ui/settings-ui-devices.js",
+        "src/settings/ui/settings-ui-gates.js",
+        "src/settings/ui/settings-ui-hub-project.js",
+        "src/settings/ui/settings-ui-hub.js",
+        "src/settings/ui/settings-ui-projects.js",
+        "src/settings/ui/settings-ui-runtimes.js",
+        "src/shared/den-config.ts"
       ],
       "run": [
         "tests/unit/server/subagent-limits-settings-1631.integration.test.ts"
@@ -5622,8 +5692,19 @@
     },
     {
       "when": [
-        "src/ui/server/public/settings-page.js",
-        "src/ui/server/public/settings-registry.js"
+        "src/settings/ui/settings-common.js",
+        "src/settings/ui/settings-registry.js",
+        "src/settings/ui/settings-rows-agents.js",
+        "src/settings/ui/settings-rows-pages.js",
+        "src/settings/ui/settings-rows-server.js",
+        "src/settings/ui/settings-ui-access.js",
+        "src/settings/ui/settings-ui-devices.js",
+        "src/settings/ui/settings-ui-gates.js",
+        "src/settings/ui/settings-ui-hub-project.js",
+        "src/settings/ui/settings-ui-hub.js",
+        "src/settings/ui/settings-ui-projects.js",
+        "src/settings/ui/settings-ui-runtimes.js",
+        "src/ui/server/public/settings-page.js"
       ],
       "run": ["tests/unit/server/settings-page.integration.test.ts"],
       "why": "runs Den as a process (declared): its subject"

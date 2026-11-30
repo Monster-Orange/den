@@ -31,7 +31,7 @@ import {
   runtimeSettingsUrl,
   wireQuarantine,
 } from "../../../src/ui/server/public/agent-start.js";
-import { runtimeFocusFrom } from "../../../src/ui/server/public/settings-registry.js";
+import { runtimeFocusFrom } from "../../../src/settings/ui/settings-registry.js";
 import {
   CLAUDE_SHIM,
   cleanupRigs,

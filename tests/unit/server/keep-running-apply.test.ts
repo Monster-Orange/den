@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@jest/globals";
 // @ts-expect-error plain browser module
-import { applyKeepRunning } from "../../../src/ui/server/public/settings-registry.js";
+import { applyKeepRunning } from "../../../src/settings/ui/settings-registry.js";
 
 function world(answers: unknown[], password: boolean) {
   const posted: unknown[] = [];
@@ -72,7 +72,7 @@ describe("Apply: the page", () => {
 import {
   keepTokenHtml,
   keepTokenLine,
-} from "../../../src/ui/server/public/settings-registry.js";
+} from "../../../src/settings/ui/settings-registry.js";
 
 describe("Keep agents running after logout: the sign-in token line", () => {
   const t = (k: string, v?: Record<string, unknown>) =>

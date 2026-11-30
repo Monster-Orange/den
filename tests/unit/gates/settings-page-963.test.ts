@@ -11,7 +11,7 @@ jest.mock("/dialog-den.js", () => ({
   },
 }));
 
-import { DEN_SETTINGS as SETTINGS } from "../../../src/ui/server/public/settings-registry.js";
+import { DEN_SETTINGS as SETTINGS } from "../../../src/settings/ui/settings-registry.js";
 
 type Row = {
   id: string;

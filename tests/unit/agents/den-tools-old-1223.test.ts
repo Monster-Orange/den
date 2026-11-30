@@ -129,7 +129,7 @@ describe("issue 1223: a running agent on an older Den's tools is stale", () => {
   });
 });
 
-import { restartOfferHtml } from "../../../src/ui/server/public/settings-registry.js";
+import { restartOfferHtml } from "../../../src/settings/ui/settings-registry.js";
 
 describe("issue 1223: Settings' Hub restart offer counts Hub's stale agents only", () => {
   const den = { from: OLD, to: NOW };

@@ -6,7 +6,7 @@ import { readCoverage } from "../../../src/shared/hub/hub-project-sync.js";
 const tt = (k: string, v?: Record<string, unknown>) =>
   `[${k}${v ? `:${Object.values(v).join("|")}` : ""}]`;
 const mod = () =>
-  import("../../../src/ui/server/public/settings-registry.js") as Promise<{
+  import("../../../src/settings/ui/settings-registry.js") as Promise<{
     hubGithubHtml: (b: unknown, t: typeof tt) => string;
     hubUncoveredHtml: (list: unknown, t: typeof tt) => string;
   }>;

@@ -6,7 +6,7 @@ import {
   projectNameCheck,
   projectOrderHtml,
   DEN_SETTINGS as SETTINGS,
-} from "../../../src/ui/server/public/settings-registry.js";
+} from "../../../src/settings/ui/settings-registry.js";
 
 const t = (k: string, v?: Record<string, string>) =>
   k + (v ? JSON.stringify(v) : "");

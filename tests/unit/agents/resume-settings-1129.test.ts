@@ -1,7 +1,7 @@
 import { describe, expect, it } from "@jest/globals";
 import * as cliRows from "../../../src/shared/settings-cli-rows.js";
 import { DOTTED } from "../../../src/ui/cli/config-command.js";
-import { DEN_SETTINGS } from "../../../src/ui/server/public/settings-registry.js";
+import { DEN_SETTINGS } from "../../../src/settings/ui/settings-registry.js";
 
 type Row = {
   id: string;

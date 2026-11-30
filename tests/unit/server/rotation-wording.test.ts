@@ -2,7 +2,7 @@ import { describe, expect, it } from "@jest/globals";
 import {
   rotationHtml,
   withArticle,
-} from "../../../src/ui/server/public/settings-registry.js";
+} from "../../../src/settings/ui/settings-registry.js";
 
 describe("rotation wording", () => {
   it("an before a vowel, a before a consonant", () => {

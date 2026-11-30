@@ -1,0 +1,1301 @@
+import { dialogHtml, mountDialog } from "/dialog-den.js";
+import { wireCombo } from "/combobox.js";
+import {
+  ROT_SCOPES,
+  escR,
+  rotPickItems,
+  rotationHtml,
+  rotationValue,
+  withArticle,
+} from "./settings-ui-runtimes.js";
+import { hubUncoveredHtml, renderHubProject } from "./settings-ui-projects.js";
+import {
+  HUB_FLASH,
+  hubHtml,
+  offerRestart,
+  takeHubFlash,
+  wireHubAddress,
+} from "./settings-ui-hub.js";
+import { L } from "./settings-common.js";
+
+export const HUBP_CREATE = "__create";
+const HUBP_NAME_MAX = 80;
+const HUBP_POLL_MS = 5000;
+
+export const HUB_PICK_HREF = "/settings#agents.hub_link_all";
+
+const hubHostOf = (u) => String(u || "").replace(/^https?:\/\//, "");
+
+export function hubProjectHtml(b, t, name) {
+  const ws = String(b?.project ?? "");
+  const st = (dot, text) =>
+    `<p class="set-status"><span class="rt-dot ${dot}"></span> ${escR(text)}</p>`;
+  if (!b?.connected)
+    return (
+      `<div data-hubp data-hubp-state="offline">` +
+      st("warn", t("hubp.noHub")) +
+      `<a class="den-btn sm primary" href="/settings#agents.hub">${escR(t("hubp.connectBtn"))}</a></div>`
+    );
+  const linked = b.hub;
+  const why = (w) => (w === "repo" ? t("hubp.whyRepo") : t("hubp.whyName"));
+  const sugg = (b.suggestions || []).filter((p) => p.id !== linked?.id);
+  const rest = (b.projects || []).filter(
+    (p) => p.id !== linked?.id && !sugg.some((x) => x.id === p.id),
+  );
+  const opts =
+    (sugg.length
+      ? `<optgroup label="${escR(t("hubp.suggested"))}">${sugg
+          .map(
+            (p, i) =>
+              `<option value="${escR(p.id)}"${!linked && i === 0 ? " selected" : ""}>${name(p)}: ${escR(why(p.why))}</option>`,
+          )
+          .join("")}</optgroup>`
+      : "") +
+    (rest.length
+      ? `<optgroup label="${escR(t("hubp.others"))}">${rest
+          .map((p) => `<option value="${escR(p.id)}">${name(p)}</option>`)
+          .join("")}</optgroup>`
+      : "");
+  const own = String(b?.name || ws).slice(0, HUBP_NAME_MAX);
+  const createOpt = (on) =>
+    `<option value="${HUBP_CREATE}"${on ? " selected" : ""}>${escR(t("hubp.createOpt", { name: own }))}</option>`;
+  const newName = (on) =>
+    `<div class="hubp-new" data-hubp-newrow${on ? "" : " hidden"}>` +
+    `<label for="hubp-new">${escR(t("hubp.newName"))}</label> ` +
+    `<input id="hubp-new" type="text" value="${escR(own)}" maxlength="${HUBP_NAME_MAX}" autocomplete="off"></div>`;
+  const unlinkBtn = linked
+    ? `<button type="button" class="den-btn sm" data-hubp-action="unlink">${escR(t("hubp.unlink"))}</button>`
+    : "";
+  const picker = (label, btn, primary) =>
+    !linked
+      ? `<form class="hubp-pick" data-hubp-form>` +
+        `<label for="hubp-sel">${escR(label)}</label> ` +
+        `<select id="hubp-sel">${createOpt(!sugg.length)}${opts}</select> ` +
+        newName(!sugg.length) +
+        `<button type="submit" class="den-btn sm${primary ? " primary" : ""}" data-hubp-action="link">${escR(sugg.length ? btn : t("hubp.create"))}</button>` +
+        `</form>`
+      : opts
+        ? `<form class="hubp-pick" data-hubp-form>` +
+          `<label for="hubp-sel">${escR(label)}</label> ` +
+          `<select id="hubp-sel">${opts}</select> ` +
+          `<button type="submit" class="den-btn sm${primary ? " primary" : ""}" data-hubp-action="link">${escR(btn)}</button>` +
+          unlinkBtn +
+          `</form>`
+        : `<p class="set-note">${escR(t(linked ? "hubp.noOther" : "hubp.none"))}</p>` +
+          (unlinkBtn ? `<p>${unlinkBtn}</p>` : "");
+  const tail =
+    hubUncoveredHtml(b.uncovered, t) +
+    (b.error ? `<p class="set-note">${escR(b.error)}</p>` : "") +
+    `<div class="rt-err" role="alert" hidden></div></div>`;
+  if (linked) {
+    const hubName = linked.name || linked.slug;
+    return (
+      `<div data-hubp data-hubp-state="linked">` +
+      `<div class="hubp-pair" data-hubp-pair>` +
+      `<div><small>${escR(t("hubp.sideProject"))}</small><b>${escR(ws)}</b></div>` +
+      `<span aria-hidden="true">↔</span>` +
+      `<div><small>${escR(t("hubp.sideHub"))}</small><b data-hubp-name>${name(linked)}</b></div></div>` +
+      `<p class="set-note">${escR(t("hubp.linkedWhen"))}</p>` +
+      `<p class="set-note" data-hubp-byid>${escR(t("hubp.byId"))}</p>` +
+      `<p class="set-note">${escR(t("hubp.does", { project: ws, hub: hubName }))}</p>` +
+      `<details class="hubp-more" data-hubp-more><summary>${escR(t("hubp.more"))}</summary>` +
+      `<p class="set-note">${escR(t("hubp.moreNote"))}</p>` +
+      picker(t("hubp.switchL"), t("hubp.switch"), false) +
+      `<p class="set-note">${escR(t("hubp.unlinkDoes", { project: ws, hub: hubName }))}</p>` +
+      `<p class="set-note">${escR(t("hubp.cliL"))} <code>__DEN_CLI__ hub link -p ${escR(ws)}</code></p>` +
+      `</details>` +
+      tail
+    );
+  }
+  const ask = b.create && typeof b.create === "object" ? b.create : null;
+  if (ask && !ask.outcome) {
+    const url =
+      typeof ask.url === "string" && /^https?:\/\//.test(ask.url)
+        ? ask.url
+        : "";
+    const who =
+      b.owner === true
+        ? `<p class="set-note">${escR(t("hubp.youAllow", { project: ws }))}</p>` +
+          (url
+            ? `<a class="den-btn sm primary" href="${escR(url)}" target="_blank" rel="noopener noreferrer" data-hubp-allow>${escR(t("hubp.allowBtn"))}</a>`
+            : "")
+        : `<p class="set-note">${escR(
+            b.company
+              ? t("hubp.ownerMust", { company: b.company, project: ws })
+              : t("hubp.ownerMustAny", { project: ws }),
+          )}</p>`;
+    return (
+      `<div data-hubp data-hubp-state="creating">` +
+      st("warn", t("hubp.asked", { name: ask.name, project: ws })) +
+      who +
+      tail
+    );
+  }
+  const ended =
+    ask?.outcome === "declined" || ask?.outcome === "superseded"
+      ? `<p class="set-note" data-hubp-ended>${escR(
+          t(ask.outcome === "declined" ? "hubp.declined" : "hubp.ended", {
+            name: ask.name,
+          }),
+        )}</p>`
+      : "";
+  const away =
+    b.elsewhere && typeof b.elsewhere === "object" ? b.elsewhere : null;
+  if (away)
+    return (
+      `<div data-hubp data-hubp-state="elsewhere">` +
+      st(
+        "warn",
+        t("hubp.elsewhere", {
+          project: ws,
+          name: String(away.name || ""),
+          host: hubHostOf(away.origin),
+          company: String(away.company || ""),
+          nowHost: hubHostOf(away.now?.origin),
+          nowCompany: String(away.now?.company || ""),
+        }),
+      ) +
+      picker(
+        t("hubp.linkProject", { project: ws }),
+        t("hubp.relink"),
+        true,
+      ).replace(
+        "</form>",
+        `<button type="button" class="den-btn sm" data-hubp-action="unlink">${escR(t("hubp.unlink"))}</button></form>`,
+      ) +
+      tail
+    );
+  if (b.pick)
+    return (
+      `<div data-hubp data-hubp-state="pick">` +
+      st("warn", t("hubp.waiting", { project: ws })) +
+      `<a class="den-btn sm primary" href="${HUB_PICK_HREF}">${escR(t("hubp.pickBtn"))}</a>` +
+      tail
+    );
+  return (
+    `<div data-hubp data-hubp-state="unlinked">` +
+    st("warn", t("hubp.notLinked", { project: ws })) +
+    ended +
+    picker(t("hubp.linkProject", { project: ws }), t("hubp.link"), true) +
+    `<p class="set-note">${escR(t("hubp.scope", { project: ws }))}</p>` +
+    tail
+  );
+}
+
+async function askHubUnlink(ctx, t, project, hub) {
+  const html = dialogHtml({
+    kind: "confirm",
+    id: "hubp-dlg",
+    ids: { h: "hubp-dlg-h" },
+    className: "hubp-dlg",
+    role: "dialog",
+    title: t("hubp.unlinkAsk", { project, hub }),
+    body: `<p class="set-note">${escR(t("hubp.unlinkDoes", { project, hub }))}</p>`,
+    actions: [
+      {
+        label: t("hubp.cancel"),
+        value: "cancel",
+        attrs: { "data-hubp-dlg": "cancel" },
+      },
+      {
+        label: t("hubp.unlinkYes"),
+        value: "yes",
+        kind: "primary",
+        attrs: { "data-hubp-dlg": "yes" },
+      },
+    ],
+  });
+  const h = mountDialog(html, { focus: '[data-hubp-dlg="cancel"]' });
+  return (await h.closed) === "yes";
+}
+
+export function wireHubProject(host, ctx, url, t, b) {
+  const err = (msg) => {
+    const e = host.querySelector(".rt-err");
+    if (!e) return;
+    e.hidden = !msg;
+    e.textContent = msg || "";
+  };
+  const put = (hub, pressed) => {
+    host.querySelectorAll("button, select").forEach((x) => (x.disabled = true));
+    err("");
+    const release = window.denShell?.holdDots?.(pressed) ?? (async () => {});
+    return ctx.shell
+      .api("PUT", url, { hub })
+      .finally(release)
+      .then(() => renderHubProject(host, ctx))
+      .catch((e) => {
+        host
+          .querySelectorAll("button, select")
+          .forEach((x) => (x.disabled = false));
+        err(e?.message || t("hubp.failed"));
+      });
+  };
+  const sel = host.querySelector("#hubp-sel");
+  const nameIn = host.querySelector("#hubp-new");
+  const newRow = host.querySelector("[data-hubp-newrow]");
+  const go = host.querySelector('[data-hubp-form] [data-hubp-action="link"]');
+  const createOpt = sel?.querySelector(`option[value="${HUBP_CREATE}"]`);
+  const sync = () => {
+    const on = sel?.value === HUBP_CREATE;
+    if (newRow) newRow.hidden = !on;
+    if (go && createOpt) go.textContent = t(on ? "hubp.create" : "hubp.link");
+  };
+  sel?.addEventListener("change", () => {
+    err("");
+    sync();
+  });
+  nameIn?.addEventListener("input", () => {
+    if (createOpt)
+      createOpt.textContent = t("hubp.createOpt", {
+        name: nameIn.value.replace(/\s+/g, " ").trim() || b?.name || "",
+      });
+  });
+  host.querySelector("[data-hubp-form]")?.addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    const v = sel?.value;
+    if (v === HUBP_CREATE) {
+      const nm = String(nameIn?.value ?? "")
+        .replace(/\s+/g, " ")
+        .trim();
+      if (!nm) return err(t("hubp.nameEmpty"));
+      if (nm.length > HUBP_NAME_MAX) return err(t("hubp.nameLong"));
+      err("");
+      return ctx.shell
+        .busyAction(
+          "create-hub",
+          (headers) =>
+            ctx.shell.api(
+              "POST",
+              url.replace(/\/hub-project$/, "/hub-create"),
+              { name: nm },
+              { headers },
+            ),
+          {
+            button: go,
+            vars: { name: nm },
+            onFail: (x) => err(x?.message || t("hubp.createF")),
+          },
+        )
+        .then((r) => {
+          if (r !== undefined && r !== null) return renderHubProject(host, ctx);
+        });
+    }
+    if (v) put(v, go);
+  });
+  if (host.querySelector('[data-hubp-state="creating"]')) {
+    clearTimeout(host._hubpPoll);
+    host._hubpPoll = setTimeout(() => {
+      if (
+        host.isConnected &&
+        host.querySelector('[data-hubp-state="creating"]')
+      )
+        renderHubProject(host, ctx);
+    }, HUBP_POLL_MS);
+  }
+  const unlinkBtn = host.querySelector('[data-hubp-action="unlink"]');
+  unlinkBtn?.addEventListener("click", () =>
+    askHubUnlink(
+      ctx,
+      t,
+      String(b?.project ?? ""),
+      b?.hub?.name || b?.hub?.slug || b?.elsewhere?.name || "",
+    ).then((yes) => {
+      if (yes) put(null, unlinkBtn);
+    }),
+  );
+}
+
+export function hubLinkAllHtml(b, t) {
+  if (!b || !b.connected)
+    return (
+      `<div data-hubla data-hubla-state="offline">` +
+      `<p class="set-note">${escR(t("hubp.offline"))} <a href="/settings#agents.hub">${escR(t("hubp.connect"))}</a></p></div>`
+    );
+  const rows = Array.isArray(b.projects) ? b.projects : [];
+  if (!rows.length)
+    return `<div data-hubla data-hubla-state="none"><p class="set-note">${escR(t("hubla.noProjects"))}</p></div>`;
+  const name = (p) =>
+    p.name === p.slug ? escR(p.slug) : `${escR(p.name)} (${escR(p.slug)})`;
+  const unclear = rows.filter(
+    (r) => !r.hub && Array.isArray(r.unclear) && r.unclear.length > 0,
+  );
+  const clear = rows.filter(
+    (r) => !r.hub && r.suggestion && !unclear.includes(r),
+  );
+  const reason = (r) =>
+    t(
+      `ub.why.${["repos", "split", "names"].includes(r.reason) ? r.reason : "repos"}`,
+    );
+  const group = (r) => {
+    const g = `hubla-pick-${escR(r.project)}`;
+    return (
+      `<fieldset class="hubla-group" data-hubla-row="${escR(r.project)}">` +
+      `<legend><b>${escR(r.project)}</b></legend>` +
+      `<p class="set-note">${escR(reason(r))}</p>` +
+      `<p class="set-note">${escR(t("ub.waiting"))}</p>` +
+      `<div role="radiogroup" aria-label="${escR(t("ub.pick", { project: r.project }))}">` +
+      r.unclear
+        .map((c, i) => {
+          const id = `${g}-${i}`;
+          return (
+            `<label class="hubla-choice" for="${id}"><input type="radio" id="${id}" name="${g}" data-hubla-pick="${escR(r.project)}" data-hubla-hub="${escR(c.id)}"> ` +
+            `<span><b>${name(c)}</b>${c.why ? ` · ${escR(t(c.why === "repo" ? "ub.repos" : "ub.name"))}` : ""}</span></label>`
+          );
+        })
+        .join("") +
+      `</div>` +
+      `<button type="button" class="den-btn sm primary" data-hubla-link="${escR(r.project)}" disabled>${escR(t("ub.link"))}</button>` +
+      `</fieldset>`
+    );
+  };
+  const one = (r) =>
+    `<li data-hubla-clear="${escR(r.project)}"><span>${escR(t("ub.clear", { project: r.project }))} <b>${name(r.suggestion)}</b></span> ` +
+    `<button type="button" class="den-btn sm" data-hubla-link="${escR(r.project)}" data-hubla-hub="${escR(r.suggestion.id)}">${escR(t("ub.link"))}</button></li>`;
+  return (
+    `<div data-hubla data-hubla-state="${unclear.length ? "todo" : "done"}">` +
+    (unclear.length
+      ? `<p class="set-note">${escR(t("ub.intro"))}</p>` +
+        unclear.map(group).join("")
+      : `<p class="set-note">${escR(t("ub.empty"))}</p>`) +
+    (clear.length
+      ? `<ul class="hubla-list">${clear.map(one).join("")}</ul>`
+      : "") +
+    `<div class="set-note" data-hubla-result hidden></div>` +
+    `<div class="rt-err" role="alert" hidden></div></div>`
+  );
+}
+
+function listWords(names) {
+  try {
+    return new Intl.ListFormat(document.documentElement.lang || "en", {
+      type: "conjunction",
+    }).format(names);
+  } catch {
+    return names.join(", ");
+  }
+}
+
+export function hubLinkResultText(result, t, join = (n) => n.join(", ")) {
+  const n = (result?.linked ?? []).length;
+  const failed = (result?.skipped ?? [])
+    .filter((s) => s?.code !== "linked")
+    .map((s) => String(s?.project ?? ""));
+  if (!failed.length) return t("hubla.linked", { n });
+  const names = join(failed);
+  return n
+    ? `${t("hubla.linked", { n })} ${t("hubla.failed", { n: failed.length, names })}`
+    : t("hubla.failedAll", { names });
+}
+
+export function renderHubLinkAll(host, ctx) {
+  return drawHubLinkAll(host, ctx, null);
+}
+
+function drawHubLinkAll(host, ctx, result) {
+  if (ctx.shell?.configInvalid?.() === true) {
+    host.innerHTML = "";
+    return Promise.resolve();
+  }
+  const t = (k, v) => ctx.shell.t(k, v);
+  const url = "/api/hub/link-suggestions";
+  return ctx.shell
+    .api("GET", url)
+    .then((b) => {
+      host.innerHTML = hubLinkAllHtml(b, t);
+      const out = host.querySelector("[data-hubla-result]");
+      if (out && result && Array.isArray(result.linked)) {
+        out.textContent = hubLinkResultText(result, t, listWords);
+        out.hidden = false;
+      }
+      const picked = (project) =>
+        [...host.querySelectorAll("input[data-hubla-pick]")].find(
+          (r) => r.dataset.hublaPick === project && r.checked,
+        )?.dataset.hublaHub;
+      const links = () => [...host.querySelectorAll("[data-hubla-link]")];
+      const fresh = () =>
+        links().forEach(
+          (b) =>
+            (b.disabled = !b.dataset.hublaHub && !picked(b.dataset.hublaLink)),
+        );
+      host
+        .querySelectorAll("input[data-hubla-pick]")
+        .forEach((r) => r.addEventListener("change", fresh));
+      links().forEach((btn) =>
+        btn.addEventListener("click", () => {
+          const project = btn.dataset.hublaLink;
+          const hub = btn.dataset.hublaHub || picked(project);
+          if (!hub) return;
+          const links = [{ project, hub }];
+          const lock = (on) => {
+            host
+              .querySelectorAll("button, input")
+              .forEach((x) => (x.disabled = on));
+            if (!on) fresh();
+          };
+          lock(true);
+          ctx.shell
+            .busyAction(
+              "link",
+              (headers) => ctx.shell.api("POST", url, { links }, { headers }),
+              {
+                button: btn,
+                success: (r) => {
+                  const names = (r?.linked ?? []).map(
+                    (x) => x?.hub?.name || x?.project,
+                  );
+                  return t("busy.linkS", {
+                    n: names.length,
+                    names: listWords(names),
+                  });
+                },
+                onFail: (e) => {
+                  const err = host.querySelector(".rt-err");
+                  if (err) {
+                    err.hidden = false;
+                    err.textContent = e?.message || t("hubp.failed");
+                  }
+                },
+              },
+            )
+            .then((r) => {
+              if (r) drawHubLinkAll(host, ctx, r);
+              else lock(false);
+            });
+        }),
+      );
+    })
+    .catch((e) => {
+      host.innerHTML = `<p class="set-note" data-hubla data-hubla-state="error">${escR(e?.message || t("hubp.failed"))}</p>`;
+    });
+}
+
+export function hubGithubHtml(b, t) {
+  if (!b || !b.connected)
+    return `<p class="set-note" data-hubgh data-hubgh-state="offline">${escR(t("hubgh.offline"))}</p>`;
+  if (b.error)
+    return `<p class="set-note" data-hubgh data-hubgh-state="error">${escR(t("hubgh.failed"))} ${escR(b.error)}</p>`;
+  const orgs = b.orgs || [];
+  if (!orgs.length)
+    return `<p class="set-note" data-hubgh data-hubgh-state="none">${escR(t("hubgh.noOrgs"))}</p>`;
+  return (
+    `<div data-hubgh data-hubgh-state="orgs">` +
+    orgs
+      .map((o) => {
+        if (o.access === "error") {
+          const reason = typeof o.error === "string" ? o.error : "";
+          return (
+            `<p class="set-status" data-hubgh-org="${escR(o.org)}" data-hubgh-access="error">` +
+            `<span class="rt-dot warn"></span> ${escR(reason ? t("hubgh.error", { org: o.org, reason }) : t("hubgh.errorNoReason", { org: o.org }))}` +
+            ` <button type="button" class="den-btn sm" data-hubgh-retry>${escR(t("hubgh.retry"))}</button>` +
+            `</p>`
+          );
+        }
+        const what =
+          o.access === "all"
+            ? t("hubgh.all")
+            : o.access === "some"
+              ? t("hubgh.some", { n: o.covered, m: o.total })
+              : t("hubgh.none");
+        const give = o.access === "none" && !!o.installUrl;
+        const href =
+          o.access === "some"
+            ? o.manageUrl || o.installUrl
+            : o.access === "none"
+              ? o.installUrl || o.manageUrl
+              : null;
+        const label = give ? t("hubgh.give") : t("hubgh.change");
+        const dot = o.access === "all" ? "ok" : "warn";
+        return (
+          `<p class="set-status" data-hubgh-org="${escR(o.org)}" data-hubgh-access="${escR(o.access)}">` +
+          `<span class="rt-dot ${dot}"></span> ${escR(t("hubgh.line", { org: o.org, what }))}` +
+          (href && /^https:\/\/github\.com\//.test(href)
+            ? ` <a class="den-btn sm${give ? " primary" : ""}" data-hubgh-open href="${escR(href)}" target="_blank" rel="noopener noreferrer">${escR(label)}</a>`
+            : "") +
+          `</p>`
+        );
+      })
+      .join("") +
+    `</div>`
+  );
+}
+
+let hubBackFromInstall = (() => {
+  try {
+    return new URLSearchParams(location.search).get("hub") === "installed";
+  } catch {
+    return false;
+  }
+})();
+let hubResync = null;
+
+export function renderHubGithub(host, ctx) {
+  if (ctx.shell?.configInvalid?.() === true) {
+    host.innerHTML = "";
+    return Promise.resolve();
+  }
+  const t = (k, v) => ctx.shell.t(k, v);
+  const draw = () =>
+    ctx.shell
+      .api("GET", "/api/hub/github")
+      .then((b) => {
+        host.innerHTML = hubGithubHtml(b, t);
+        host.querySelectorAll("[data-hubgh-open]").forEach((a) =>
+          a.addEventListener("click", () => {
+            host.dataset.hubghAway = "1";
+          }),
+        );
+        host.querySelectorAll("[data-hubgh-retry]").forEach((btn) =>
+          btn.addEventListener("click", () => {
+            btn.disabled = true;
+            draw();
+          }),
+        );
+      })
+      .catch((e) => {
+        host.innerHTML = `<p class="set-note" data-hubgh data-hubgh-state="error">${escR(e?.message || t("hubgh.failed"))}</p>`;
+      });
+  const resync = () => {
+    // busy-ok: a background read-again when the page comes back into view
+    hubResync ??= ctx.shell
+      .api("POST", "/api/hub/sync", {})
+      .catch(() => null)
+      .finally(() => setTimeout(() => (hubResync = null), 2000));
+    return hubResync.then(draw);
+  };
+  if (!host.dataset.hubghWired) {
+    host.dataset.hubghWired = "1";
+    window.addEventListener("focus", () => {
+      if (host.isConnected && host.dataset.hubghAway === "1") {
+        host.dataset.hubghAway = "";
+        resync();
+      }
+    });
+  }
+  if (hubBackFromInstall || hubResync) {
+    hubBackFromInstall = false;
+    return resync();
+  }
+  return draw();
+}
+
+export function renderHub(host, ctx) {
+  return drawHub(host, ctx, takeHubFlash(), null);
+}
+
+export function drawHub(host, ctx, back, flash) {
+  if (ctx.shell?.configInvalid?.() === true) {
+    host.innerHTML = "";
+    return Promise.resolve();
+  }
+  return ctx.shell
+    .api("GET", "/api/hub")
+    .then((b) => {
+      let f = flash;
+      if (!f && b && b.connect) f = b.connect;
+      else if (!f && back && HUB_FLASH[back])
+        f = { ok: HUB_FLASH[back][0], message: HUB_FLASH[back][1] };
+      host.innerHTML = hubHtml(b, f, (k, v) => ctx.shell.t(k, v));
+      if (b && b.connectNext) host.dataset.hubConnectNext = b.connectNext;
+      wireHub(host, ctx);
+      if (
+        b &&
+        b.configured &&
+        (b.state || (b.connected ? "connected" : "")) === "connected"
+      ) {
+        const rv = document.createElement("div");
+        rv.dataset.hubReviewHost = "";
+        host.querySelector(".rt-err")?.after(rv);
+        void drawHubReview(rv, ctx, {
+          sel: {},
+          open: null,
+          picked: "",
+          company: b.team || "",
+          owner: b.role ? b.role === "owner" : null,
+          host: b.url ? hostOf(b.url) : "",
+          role: b.role || "",
+          login: b.login || "",
+          result: null,
+        });
+      }
+      return offerRestart(host, ctx, Boolean(f || back));
+    })
+    .catch(() => {
+      host.innerHTML = "";
+    });
+}
+
+function wireHub(host, ctx) {
+  const err = (msg, retry) => {
+    const e = host.querySelector(".rt-err");
+    if (!e) return;
+    e.hidden = !msg;
+    e.textContent = msg || "";
+    if (retry) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "den-btn sm";
+      btn.dataset.hubAction = "force";
+      btn.textContent = "Remove it here anyway";
+      btn.addEventListener("click", () => disconnect(true, btn));
+      e.append(" ", btn);
+    }
+  };
+  const busy = (on) =>
+    host.querySelectorAll("button, input").forEach((x) => (x.disabled = on));
+  const offerOwnFolder = (hub) => {
+    const t = (k, v) => ctx.shell.t(k, v);
+    err(t("hub.sf.shared"));
+    const e = host.querySelector(".rt-err");
+    if (!e) return;
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "den-btn sm";
+    btn.dataset.hubAction = "own-folder";
+    btn.textContent = t("hub.sf.offer");
+    btn.addEventListener("click", () =>
+      ctx.shell
+        .busyAction(
+          "ask-allow",
+          (headers) =>
+            ctx.shell.api(
+              "POST",
+              "/api/approvals",
+              { action: "state_folder_own", args: hub ? { hub } : {} },
+              { headers },
+            ),
+          { button: btn, onFail: (x) => err(x?.message || t("busy.connF")) },
+        )
+        .then((b) => {
+          if (!b) return;
+          err(t("hub.sf.allow"));
+          window.dispatchEvent(new CustomEvent("den:approvals-poll"));
+        }),
+    );
+    e.append(" ", btn);
+  };
+  const connect = (button, next) => {
+    const typed = host.querySelector("#hub-url");
+    busy(true);
+    err("");
+    const t = (k, v) => ctx.shell.t(k, v);
+    const body = next
+      ? { url: next }
+      : button?.dataset.hubSwitchSignin !== undefined
+        ? { switch: true }
+        : typed
+          ? { url: typed.value }
+          : {};
+    ctx.shell
+      .busyAction(
+        "connect",
+        (headers) =>
+          ctx.shell.api("POST", "/api/hub/connect", body, { headers }),
+        {
+          button:
+            button || host.querySelector('button[data-hub-action="connect"]'),
+          onDone: (r) => location.assign(r.location),
+          onFail: (e) =>
+            e?.code === "state_folder_shared"
+              ? offerOwnFolder(e.data?.hub)
+              : err(e?.message || t("busy.connF")),
+        },
+      )
+      .then((r) => {
+        if (!r) busy(false);
+      });
+  };
+  const disconnect = (force, btn) => {
+    busy(true);
+    err("");
+    const release = window.denShell?.holdDots?.(btn) ?? (async () => {});
+    ctx.shell
+      .api("POST", "/api/hub/disconnect", force ? { force: true } : {})
+      .finally(release)
+      .then((r) => drawHub(host, ctx, null, { ok: true, message: r.message }))
+      .catch((e) => {
+        busy(false);
+        if (btn && force) btn.remove();
+        err(e?.message || "Not disconnected", !force);
+      });
+  };
+  const form = host.querySelector("[data-hub-connect]");
+  if (form)
+    form.addEventListener("submit", (ev) => {
+      ev.preventDefault();
+      connect();
+    });
+  wireHubAddress(host, ctx, err, busy);
+  const next = host.dataset.hubConnectNext;
+  if (next) {
+    delete host.dataset.hubConnectNext;
+    connect(undefined, next);
+  }
+  const addrBtn = host.querySelector('[data-hub-action="address"]');
+  const addrWrap = host.querySelector("[data-hub-addr-wrap]");
+  addrBtn?.addEventListener("click", () => {
+    if (!addrWrap) return;
+    addrWrap.hidden = !addrWrap.hidden;
+    addrBtn.setAttribute("aria-expanded", String(!addrWrap.hidden));
+    if (!addrWrap.hidden) addrWrap.querySelector("#hub-addr")?.focus();
+  });
+  host
+    .querySelectorAll(
+      'button[data-hub-action="connect"], button[data-hub-action="switch"]',
+    )
+    .forEach(
+      (x) =>
+        x.type === "button" && x.addEventListener("click", () => connect(x)),
+    );
+  const acts = host.querySelector(".hub-acts");
+  const ask = host.querySelector("[data-hub-confirm]");
+  const asking = (on) => {
+    if (!acts || !ask) return;
+    acts.hidden = on;
+    ask.hidden = !on;
+    host
+      .querySelector(
+        on
+          ? '[data-hub-action="disconnect-no"]'
+          : '[data-hub-action="disconnect"]',
+      )
+      ?.focus();
+  };
+  host
+    .querySelector('[data-hub-action="disconnect"]')
+    ?.addEventListener("click", () => asking(true));
+  host
+    .querySelector('[data-hub-action="disconnect-no"]')
+    ?.addEventListener("click", () => asking(false));
+  ask?.addEventListener("keydown", (ev) => {
+    if (ev.key === "Escape") {
+      ev.preventDefault();
+      asking(false);
+    }
+  });
+  host
+    .querySelector('[data-hub-action="disconnect-yes"]')
+    ?.addEventListener("click", (e) => {
+      const yes = e.currentTarget;
+      if (ask) ask.hidden = true;
+      if (acts) acts.hidden = false;
+      disconnect(false, yes);
+    });
+  const box = host.querySelector("#hub-allow-tools");
+  if (box)
+    box.addEventListener("change", () => {
+      box.disabled = true;
+      // busy-ok: a checkbox that saves on change; it is off until the answer
+      ctx.shell
+        .api("POST", "/api/settings", { hub_allow_tools: box.checked })
+        .then(() => drawHub(host, ctx, null, null))
+        .catch(() => {
+          box.checked = !box.checked;
+          box.disabled = false;
+        });
+    });
+}
+
+export function hubReviewAsks(rows, sel) {
+  const out = [];
+  for (const r of rows || []) {
+    const c = sel?.[r.project];
+    if (c && c.hub && c.hub !== r.linked?.id)
+      out.push({ project: r.project, hub: c.hub });
+    else if (c && c.create && !r.linked)
+      out.push({ project: r.project, create: c.create });
+    else if (!c && r.proposal?.kind === "link")
+      out.push({ project: r.project, hub: r.proposal.hub.id });
+    else if (!c && r.proposal?.kind === "create")
+      out.push({ project: r.project, create: r.proposal.name });
+  }
+  return out;
+}
+
+const hostOf = (u) => String(u || "").replace(/^https?:\/\//, "");
+
+function reviewWhy(r, c, projects, t) {
+  if (c?.hub) {
+    const s = (r.proposal?.choices || []).find((x) => x.id === c.hub);
+    if (r.proposal?.kind === "link" && r.proposal.hub.id === c.hub)
+      return [t(`hubrv.why.${r.proposal.why}`), ""];
+    return [s?.why ? t(`hubrv.why.${s.why}`) : t("hubrv.why.picked"), ""];
+  }
+  if (c?.create) return [t("hubrv.why.new"), "new"];
+  if (r.waiting) return [t("hubrv.waiting"), "warn"];
+  if (r.linked)
+    return [
+      r.linked.why ? t(`hubrv.why.${r.linked.why}`) : t("hubrv.why.linked"),
+      "",
+    ];
+  if (r.proposal?.kind === "link") {
+    const why = t(`hubrv.why.${r.proposal.why}`);
+    const away = r.elsewhere || r.was;
+    return away
+      ? [
+          t(away.company ? "hubrv.wasCo" : "hubrv.was", {
+            name: away.name,
+            host: hostOf(away.origin),
+            company: away.company || "",
+            why,
+          }),
+          "warn",
+        ]
+      : [why, ""];
+  }
+  if (r.proposal?.kind === "create") return [t("hubrv.why.new"), "new"];
+  if (r.proposal?.kind === "pick") return [t("hubrv.why.pick"), "warn"];
+  if (!projects) return [t("hubrv.offlineRow"), "warn"];
+  return ["", ""];
+}
+
+function reviewTarget(r, c, projects, t) {
+  const named = (id) =>
+    (projects || []).find((p) => p.id === id)?.name ||
+    (r.proposal?.choices || []).find((p) => p.id === id)?.name ||
+    id;
+  if (c?.hub) return escR(named(c.hub));
+  if (c?.create) return escR(t("hubrv.create", { name: c.create }));
+  if (r.waiting) return escR(r.waiting.name);
+  if (r.linked) return escR(r.linked.name);
+  if (r.proposal?.kind === "link") return escR(r.proposal.hub.name);
+  if (r.proposal?.kind === "create")
+    return escR(t("hubrv.create", { name: r.proposal.name }));
+  return "—";
+}
+
+export function hubPickerHtml(o, t) {
+  const sugg = (o.suggestions || []).filter((s) => s && s.id);
+  const sIds = new Set(sugg.map((s) => s.id));
+  const rest = (o.projects || []).filter((p) => p && !sIds.has(p.id));
+  const list = [...sugg.map((s) => ({ ...s, top: true })), ...rest];
+  const picked = list.find((p) => p.id === o.pickedId) || null;
+  const rows = list
+    .map(
+      (p) =>
+        `<button type="button" class="hub-pick-row${p.id === o.pickedId ? " sel" : ""}" role="option" aria-selected="${p.id === o.pickedId}" data-hub-pick-id="${escR(p.id)}" data-hub-pick-text="${escR(`${p.name} ${p.slug}`.toLowerCase())}">` +
+        `<b>${escR(p.name)}</b>${p.top ? ` <span class="hub-pick-tag">${escR(t("hubrv.suggested"))}</span>` : ""}` +
+        (p.why ? `<small>${escR(t(`hubrv.why.${p.why}`))}</small>` : "") +
+        `</button>`,
+    )
+    .join("");
+  return (
+    `<div class="hub-pick" data-hub-pick="${escR(o.project)}">` +
+    `<h4>${escR(t("hubrv.choose", { project: o.project }))}</h4>` +
+    (list.length
+      ? `<input type="search" class="hub-pick-q" data-hub-pick-q aria-label="${escR(t("hubrv.search", { n: list.length }))}" placeholder="${escR(t("hubrv.search", { n: list.length }))}">` +
+        `<div class="hub-pick-list" role="listbox" aria-label="${escR(t("hubrv.choose", { project: o.project }))}">${rows}</div>` +
+        `<p class="set-note" data-hub-pick-none hidden>${escR(t("hubrv.noMatch"))}</p>`
+      : `<p class="set-note" data-hub-pick-empty>${escR(t("hubrv.noProjects"))}</p>`) +
+    `<div class="hub-pick-acts">` +
+    (picked
+      ? `<button type="button" class="den-btn sm primary" data-hub-pick-use>${escR(t("hubrv.use", { name: picked.name }))}</button> `
+      : "") +
+    (o.createName
+      ? `<button type="button" class="den-btn sm" data-hub-pick-create>${escR(t("hubrv.createInstead", { name: o.createName }))}</button> `
+      : "") +
+    `<button type="button" class="den-btn sm" data-hub-pick-cancel>${escR(t("hubrv.cancel"))}</button>` +
+    `</div></div>`
+  );
+}
+
+export function hubReviewHtml(v, t) {
+  const d = v.data || {};
+  const rows = Array.isArray(d.rows) ? d.rows : [];
+  if (!rows.length) return "";
+  const sel = v.sel || {};
+  const company = v.company || "";
+  const asks = hubReviewAsks(rows, sel);
+  const todo = rows.some((r) => r.proposal || sel[r.project]);
+  const creates = asks.filter((a) => a.create).length;
+  const offline = d.connected === false;
+  const allClear =
+    !offline &&
+    rows.every((r) => {
+      const c = sel[r.project];
+      if (c) return !c.create;
+      return r.linked || r.waiting || r.proposal?.kind === "link";
+    });
+  const sub = [
+    v.host || "",
+    v.role === "owner" || v.role === "member"
+      ? t("hubrv.youAre", { role: t(`hubrv.role.${v.role}`) })
+      : "",
+    v.login ? t("hubrv.signedAs", { login: v.login }) : "",
+  ].filter(Boolean);
+  const head =
+    `<h3 class="hub-rv-h">${escR(company ? t("hubrv.title", { company }) : t("hubrv.titleNo"))}</h3>` +
+    (sub.length
+      ? `<p class="set-note hub-rv-sub" data-hub-rv-sub>${escR(sub.join(" · "))}</p>`
+      : "") +
+    (offline
+      ? `<p class="set-note set-warn" data-hub-rv-offline>${escR(t("hubrv.offline"))}</p>`
+      : allClear
+        ? `<p class="set-note ok" data-hub-rv-all>${escR(t("hubrv.allMatch", { n: rows.length }))}</p>`
+        : "");
+  const body = rows
+    .map((r) => {
+      const c = sel[r.project];
+      const [why, cls] = reviewWhy(r, c, d.projects, t);
+      const open = v.open === r.project;
+      const shown =
+        r.name && r.name !== r.project
+          ? `${escR(r.name)} <span class="den-mono hub-rv-key">${escR(r.project)}</span>`
+          : escR(r.project);
+      const canChange = d.connected !== false && !r.waiting;
+      return (
+        `<div class="hub-rv-row${c ? " chg" : ""}" data-hub-rv-row="${escR(r.project)}" data-hub-rv-kind="${escR(c ? (c.create ? "create" : "link") : r.linked ? "linked" : r.waiting ? "waiting" : r.proposal?.kind || "none")}">` +
+        `<div class="hub-rv-pj">${shown}</div>` +
+        (open
+          ? `<div class="hub-rv-pp">${hubPickerHtml(
+              {
+                project: r.project,
+                suggestions:
+                  r.proposal?.kind === "pick"
+                    ? r.proposal.choices
+                    : r.proposal?.kind === "link"
+                      ? [{ ...r.proposal.hub, why: r.proposal.why }]
+                      : [],
+                projects: d.projects,
+                pickedId: v.picked,
+                createName: r.linked ? "" : r.name || r.project,
+              },
+              t,
+            )}</div>`
+          : `<div class="hub-rv-pp"><span>${reviewTarget(r, c, d.projects, t)}</span>` +
+            (why ? `<span class="hub-rv-why ${cls}">${escR(why)}</span>` : "") +
+            (r.waiting?.url && /^https?:\/\//.test(r.waiting.url)
+              ? `<a class="den-btn sm" href="${escR(r.waiting.url)}" target="_blank" rel="noopener">${escR(t("hubrv.openPlan"))}</a>`
+              : "") +
+            `</div>` +
+            (canChange
+              ? `<button type="button" class="den-btn sm" data-hub-rv-change="${escR(r.project)}">${escR(t("hubrv.change"))}</button>`
+              : offline
+                ? `<button type="button" class="den-btn sm" data-hub-rv-retry="${escR(r.project)}">${escR(t("hubrv.retry"))}</button>`
+                : "")) +
+        `</div>`
+      );
+    })
+    .join("");
+  const bar =
+    !offline && !todo
+      ? ""
+      : `<div class="hub-rv-bar">` +
+        `<button type="button" class="den-btn primary" data-hub-rv-apply${asks.length && !offline ? "" : " disabled"}>${escR(t("hubrv.apply"))}</button>` +
+        `<span class="set-note">${escR(t("hubrv.applyNote"))}</span></div>` +
+        (creates && v.owner === false
+          ? `<p class="set-note set-warn" data-hub-rv-member>${escR(t("hubrv.member", { n: creates }))}</p>`
+          : "");
+  return (
+    `<div class="hub-rv" data-hub-review>` +
+    head +
+    (v.result ? hubReviewResultHtml(v.result, company, t) : "") +
+    `<div class="hub-rv-rows">${body}</div>` +
+    bar +
+    `<div class="rt-err" role="alert" hidden></div>` +
+    `</div>`
+  );
+}
+
+export function hubReviewResultHtml(r, company, t) {
+  const lines = [
+    ...(r.linked || []).map(
+      (x) =>
+        `<div><span class="ok">✓</span> ${escR(t("hubrv.linkedLine", { project: x.project, name: x.hub?.name || "", why: t(`hubrv.why.${x.why}`) }))}</div>`,
+    ),
+    ...(r.creating || []).map(
+      (x) =>
+        `<div><span class="wt">…</span> ${escR(t("hubrv.creatingLine", { project: x.project, name: x.name }))}</div>`,
+    ),
+    ...(r.skipped || [])
+      .filter((x) => x.code !== "linked")
+      .map(
+        (x) =>
+          `<div><span class="set-warn">⚠</span> ${escR(t(`hubrv.skip.${["unknown", "duplicate", "offline", "stale", "waiting", "hub", "name"].includes(x.code) ? x.code : "hub"}`, { project: x.project, why: x.why || "" }))}</div>`,
+      ),
+  ];
+  const plan =
+    r.plan?.url && /^https?:\/\//.test(r.plan.url)
+      ? `<a class="den-btn sm primary" data-hub-rv-plan href="${escR(r.plan.url)}" target="_blank" rel="noopener">${escR(t("hubrv.openPlan"))}</a>`
+      : "";
+  return (
+    `<div class="hub-rv-done" role="status" data-hub-rv-done>` +
+    `<p class="ok"><b>${escR(company ? t("hubrv.doneTitle", { company }) : t("hubrv.doneTitleNo"))}</b></p>` +
+    `<div class="hub-rv-prog">${lines.join("")}</div>` +
+    plan +
+    `</div>`
+  );
+}
+
+function drawHubReview(host, ctx, v) {
+  const t = (k, x) => ctx.shell.t(k, x);
+  const paint = () => {
+    host.innerHTML = hubReviewHtml(v, t);
+    wire();
+  };
+  const load = () =>
+    ctx.shell
+      .api("GET", "/api/hub/connect-review")
+      .then((data) => {
+        v.data = data;
+        paint();
+      })
+      .catch(() => {
+        host.innerHTML = "";
+      });
+  const wire = () => {
+    host.querySelectorAll("[data-hub-rv-change]").forEach((b) =>
+      b.addEventListener("click", () => {
+        const p = b.dataset.hubRvChange;
+        v.open = p;
+        const c = v.sel[p];
+        const row = (v.data.rows || []).find((x) => x.project === p);
+        v.picked =
+          c?.hub ||
+          (row?.proposal?.kind === "link" ? row.proposal.hub.id : "") ||
+          row?.linked?.id ||
+          "";
+        paint();
+        host.querySelector("[data-hub-pick-q]")?.focus();
+      }),
+    );
+    const pick = host.querySelector("[data-hub-pick]");
+    if (pick) {
+      const p = pick.dataset.hubPick;
+      const q = pick.querySelector("[data-hub-pick-q]");
+      q?.addEventListener("input", () => {
+        const s = q.value.trim().toLowerCase();
+        let shown = 0;
+        pick.querySelectorAll("[data-hub-pick-id]").forEach((r) => {
+          r.hidden = !!s && !r.dataset.hubPickText.includes(s);
+          if (!r.hidden) shown++;
+        });
+        const none = pick.querySelector("[data-hub-pick-none]");
+        if (none) none.hidden = shown > 0;
+      });
+      pick.querySelectorAll("[data-hub-pick-id]").forEach((r) =>
+        r.addEventListener("click", () => {
+          v.picked = r.dataset.hubPickId;
+          const typed = q?.value || "";
+          paint();
+          const q2 = host.querySelector("[data-hub-pick-q]");
+          if (q2 && typed) {
+            q2.value = typed;
+            q2.dispatchEvent(new Event("input"));
+          }
+          host.querySelector("[data-hub-pick-use]")?.focus();
+        }),
+      );
+      pick
+        .querySelector("[data-hub-pick-use]")
+        ?.addEventListener("click", () => {
+          if (v.picked) v.sel[p] = { hub: v.picked };
+          v.open = null;
+          paint();
+        });
+      pick
+        .querySelector("[data-hub-pick-create]")
+        ?.addEventListener("click", () => {
+          const row = (v.data.rows || []).find((x) => x.project === p);
+          v.sel[p] = { create: row?.name || p };
+          v.open = null;
+          paint();
+        });
+      pick
+        .querySelector("[data-hub-pick-cancel]")
+        ?.addEventListener("click", () => {
+          v.open = null;
+          paint();
+        });
+    }
+    host
+      .querySelectorAll("[data-hub-rv-retry]")
+      .forEach((b) => b.addEventListener("click", () => void load()));
+    const apply = host.querySelector("[data-hub-rv-apply]");
+    apply?.addEventListener("click", () => {
+      const rows = hubReviewAsks(v.data.rows, v.sel);
+      if (!rows.length) return;
+      host
+        .querySelectorAll("button, input")
+        .forEach((x) => (x.disabled = true));
+      ctx.shell
+        .busyAction(
+          "link",
+          (headers) =>
+            ctx.shell.api(
+              "POST",
+              "/api/hub/connect-review",
+              { rows },
+              { headers },
+            ),
+          {
+            button: apply,
+            success: (r) => {
+              const names = (r?.linked ?? []).map((x) => x?.project);
+              return names.length
+                ? t("busy.linkS", { n: names.length, names: listWords(names) })
+                : t("hubrv.asked");
+            },
+            onFail: (e) => {
+              const err = host.querySelector(".rt-err");
+              if (err) {
+                err.hidden = false;
+                err.textContent = e?.message || t("busy.linkF");
+              }
+            },
+          },
+        )
+        .then((r) => {
+          if (r) {
+            v.result = r;
+            v.sel = {};
+            v.open = null;
+            void load();
+          } else
+            host
+              .querySelectorAll("button, input")
+              .forEach((x) => (x.disabled = false));
+        });
+    });
+  };
+  return load();
+}
+
+export function renderRotation(host, ctx) {
+  const err = () => host.querySelector(".rt-err");
+  const fail = (x) => {
+    const e = err();
+    if (e) {
+      e.textContent = x?.message || L("set.ui.notSaved", "Not saved");
+      e.hidden = false;
+    }
+  };
+  const load = () => {
+    if (ctx.shell?.configInvalid?.() === true) {
+      host.innerHTML = `<div class="set-note">${escR(L("set.ui.rot.fixConfig", "Fix the config first: the org's rotation is read from it."))}</div>`;
+      return Promise.resolve();
+    }
+    return ctx.shell
+      .api("GET", "/api/agents/rotation?choices=1")
+      .then((b) => {
+        host.innerHTML = rotationHtml(b || {});
+        wireAdd(b?.choices || {});
+      })
+      .catch((x) => {
+        host.innerHTML = `<div class="set-note">${escR(x?.message || L("set.ui.rot.loadFailed", "The rotation settings did not load."))}</div>`;
+      });
+  };
+  let picks = {};
+  const wireAdd = (c) => {
+    picks = {};
+    for (const [kind, id] of [
+      ["agent", "rot-a-agent"],
+      ["persona", "rot-a-persona"],
+      ["workspace", "rot-a-ws"],
+      ["service", "rot-a-service"],
+    ])
+      picks[kind] = wireCombo(host, id, { items: () => rotPickItems(kind, c) });
+    showFor();
+  };
+  const showFor = () => {
+    const scope = host.querySelector("#rot-a-scope")?.value;
+    const key = host.querySelector("#rot-a-key")?.value;
+    for (const el of host.querySelectorAll(".rot-add [data-for]"))
+      el.hidden = !el.dataset.for.split(" ").includes(scope);
+    for (const el of host.querySelectorAll(".rot-add [data-val]"))
+      el.hidden = el.dataset.val !== key;
+    const n = host.querySelector("#rot-a-n");
+    const never = host.querySelector("#rot-a-never");
+    if (n && never) n.disabled = never.checked;
+  };
+  const targetOf = (scope) => {
+    const v = (k) => picks[k]?.value() || "";
+    if (scope === "persona-workspace")
+      return v("persona") && v("workspace")
+        ? `${v("persona")}@${v("workspace")}`
+        : "";
+    return v(scope);
+  };
+  const valueOf = (key) => {
+    if (key === "on_due") return host.querySelector("#rot-a-due").value;
+    if (key === "on_pr_merged")
+      return host.querySelector("#rot-a-pr").value === "true";
+    if (host.querySelector("#rot-a-never").checked) return "never";
+    return Number(host.querySelector("#rot-a-n").value);
+  };
+  const put = async (body, pressed) => {
+    const release = window.denShell?.holdDots?.(pressed) ?? (async () => {});
+    try {
+      await ctx.shell.api("PUT", "/api/agents/rotation", body);
+      await load();
+    } catch (x) {
+      fail(x);
+    } finally {
+      await release();
+    }
+  };
+  host.addEventListener("change", (e) => {
+    const k = e.target.closest("[data-rot-key]")?.dataset.rotKey;
+    if (
+      ["rot-a-scope", "rot-a-key", "rot-a-never"].includes(e.target.id) ||
+      e.target.closest?.(".rot-add")
+    ) {
+      showFor();
+      return;
+    }
+    if (!k || k === "after_compactions" || e.target.tagName !== "SELECT")
+      return;
+    const v = e.target.value;
+    void put({
+      scope: "install",
+      key: k,
+      value: v === "" ? null : rotationValue(k, v),
+    });
+  });
+  host.addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    if (b.hasAttribute("data-rot-save-after")) {
+      const v = host.querySelector("#rot-after_compactions")?.value.trim();
+      void put(
+        {
+          scope: "install",
+          key: "after_compactions",
+          value: v ? rotationValue("after_compactions", v) : null,
+        },
+        b,
+      );
+    } else if (b.hasAttribute("data-rot-clear"))
+      void put(
+        {
+          scope: b.dataset.scope,
+          target: b.dataset.target,
+          key: b.dataset.key,
+          value: null,
+        },
+        b,
+      );
+  });
+  host.addEventListener("submit", (e) => {
+    const f = e.target.closest("[data-rot-add]");
+    if (!f) return;
+    e.preventDefault();
+    const key = f.querySelector("#rot-a-key").value;
+    const scope = f.querySelector("#rot-a-scope").value;
+    const target = targetOf(scope);
+    if (!target) {
+      fail({
+        message:
+          scope === "persona-workspace"
+            ? L("set.ui.rot.pickPW", "Pick a persona and a project.")
+            : L(
+                `set.ui.rot.pick.${scope}`,
+                `Pick ${withArticle((ROT_SCOPES.find((x) => x[0] === scope) || [scope, scope])[1].toLowerCase())}.`,
+              ),
+      });
+      return;
+    }
+    void put({ scope, target, key, value: valueOf(key) }, e.submitter);
+  });
+  void load();
+}

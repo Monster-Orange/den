@@ -337,7 +337,7 @@ describe("the map (tests/affected-map.json)", () => {
 
   it("a Settings row change runs the pin test and every test that reads the Settings files", () => {
     const s = select({
-      changed: ["src/ui/server/public/settings-registry.js"],
+      changed: ["src/settings/ui/settings-registry.js"],
       allTests: TESTS,
       related: [],
       map: MAP,
@@ -352,6 +352,28 @@ describe("the map (tests/affected-map.json)", () => {
       "tests/unit/server/settings-registry-order.test.ts",
     );
     expect(files).toContain("tests/unit/server/settings-sources.test.ts");
+  });
+
+  it("a Settings part in src/settings/ui/, and a module only a part imports, run the Settings page's specs", () => {
+    const rules = call<Map["rules"]>(MAP_GEN, "buildRules");
+    for (const f of [
+      "src/settings/ui/settings-ui-hub.js",
+      "src/ui/server/public/qr.js",
+    ]) {
+      const s = select({
+        changed: [f],
+        allTests: TESTS,
+        related: [],
+        map: { ...MAP, rules },
+        importersOf: {},
+      });
+      expect([
+        f,
+        Object.keys(s.files).includes(
+          "tests/unit/server/settings-hub.browser.test.ts",
+        ),
+      ]).toEqual([f, true]);
+    }
   });
 
   it("a change to the Settings pin's fixture runs the pin test", () => {
