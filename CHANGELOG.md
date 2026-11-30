@@ -17,7 +17,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Security
 
-- A fix for a reported issue. Details follow when the advisory publishes.
+- Fixes for a reported issue. Details follow when the advisory publishes.
 
 ### Changed
 

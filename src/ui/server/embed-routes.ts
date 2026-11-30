@@ -580,7 +580,8 @@ async function relaySay(
     });
     const message = appRelayText(
       k.origin,
-      composeMessage(text, pages, k.origin),
+      text,
+      composeMessage("", pages, k.origin),
     );
     const id = randomBytes(9).toString("base64url");
     const held = await deps.relay(
