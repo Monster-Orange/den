@@ -59,7 +59,7 @@ describe("changelogView", () => {
 
   it("is served to the browser", () => {
     const assets = fs.readFileSync(
-      path.resolve(__dirname, "../../../src/ui/server/ui-assets.ts"),
+      path.resolve(__dirname, "../../../src/page-kit/ui-assets.ts"),
       "utf-8",
     );
     expect(assets).toMatch(/"whatsnew\.js"/);

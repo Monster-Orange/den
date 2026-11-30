@@ -1,5 +1,5 @@
 import { formatTime } from "/kit/time.js";
-import { dismissable } from "/popover.js";
+import { dismissable } from "/page-kit/ui/popover.js";
 
 const esc = (s) =>
   String(s).replace(

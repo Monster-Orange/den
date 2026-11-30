@@ -19,7 +19,7 @@ import {
   pairEventDetail,
   signinRequestCounts,
 } from "../../../src/ui/server/signin-request-log.js";
-import { wirePair } from "../../../src/ui/server/public/error-page.js";
+import { wirePair } from "../../../src/page-kit/ui/error-page.js";
 import { signinRequestLines } from "../../../src/ui/cli/doctor-command.js";
 import * as os from "os";
 

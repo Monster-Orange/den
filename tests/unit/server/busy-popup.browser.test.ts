@@ -122,7 +122,9 @@ describe("BUSY-1: the working pop-up", () => {
     if (skip()) return;
     const p = await page(1280, true);
     await stub(p, [[2000, 200]]);
-    await p.evaluate(`${pageImport("/busy-den.js")}.then(() => true)`);
+    await p.evaluate(
+      `${pageImport("/page-kit/ui/busy-den.js")}.then(() => true)`,
+    );
     await p.clock.pauseAt((await p.evaluate(() => Date.now())) + 1000);
     await start(p);
     await expect(p.locator("#bz-btn").isDisabled()).resolves.toBe(true);
@@ -156,7 +158,9 @@ describe("BUSY-1: the working pop-up", () => {
         body: JSON.stringify({ ok: true, n: 1 }),
       });
     });
-    await p.evaluate(`${pageImport("/busy-den.js")}.then(() => true)`);
+    await p.evaluate(
+      `${pageImport("/page-kit/ui/busy-den.js")}.then(() => true)`,
+    );
     await p.evaluate(() => {
       (window as unknown as { seen: boolean }).seen = false;
       new MutationObserver(() => {

@@ -2,7 +2,7 @@ import { terminalName } from "./terminals-list.js";
 import { hydrateSearch } from "/kit/shell-client.js";
 import { isMac } from "./term-input.js";
 import { formatTime } from "/kit/time.js";
-import { healthReason } from "./value-words.js";
+import { healthReason } from "/page-kit/ui/value-words.js";
 
 
 export function statusSummary(row) {

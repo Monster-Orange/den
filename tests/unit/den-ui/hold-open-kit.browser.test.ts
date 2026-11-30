@@ -48,7 +48,7 @@ const PAGE = `<!doctype html>
 <form id="pageform" action="/post" method="post"><input name="q" value="1"></form>
 <script type="module">
 import { holdOpen, mountDialog } from "/dialog.js";
-import { openPopover } from "/popover.js";
+import { openPopover } from "/page-kit/ui/popover.js";
 window.log = [];
 window.holdOpen = holdOpen;
 window.mountDialog = mountDialog;

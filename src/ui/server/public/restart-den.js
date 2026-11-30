@@ -23,7 +23,7 @@ async function serverInfo() {
 }
 
 async function confirmRestart() {
-  const { dialogHtml, mountDialog } = await import("/dialog-den.js");
+  const { dialogHtml, mountDialog } = await import("/page-kit/ui/dialog-den.js");
   const html = dialogHtml({
     kind: "confirm",
     id: "rd-dlg",
@@ -66,7 +66,7 @@ export function restartDen({
   running = (async () => {
     if (confirm && !(await confirmRestart())) return null;
     const was = before ?? (await serverInfo());
-    const { busyAction } = await import("/busy-den.js");
+    const { busyAction } = await import("/page-kit/ui/busy-den.js");
     return busyAction(
       "restart-den",
       (headers) => {

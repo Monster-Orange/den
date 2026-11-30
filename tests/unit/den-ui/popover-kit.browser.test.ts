@@ -41,7 +41,7 @@ const PAGE = (mode: string) => `<!doctype html>
 <button id="right">R</button>
 <svg width="200" height="120" viewBox="0 0 200 120"><a id="node" href="/item/1"><rect x="20" y="20" width="160" height="40"/></a><g id="nodebtn" role="button" tabindex="0" aria-label="Node button"><rect x="20" y="70" width="160" height="40"/></g></svg>
 <script type="module">
-import { openPopover } from "/popover.js";
+import { openPopover } from "/page-kit/ui/popover.js";
 window.calls = [];
 const card = (n) => {
   const d = document.createElement("div");
