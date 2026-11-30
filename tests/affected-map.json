@@ -105,7 +105,7 @@
     ],
     "tests/unit/server/report-dialog.browser.test.ts": [
       "src/ui/server/public/report-den.js",
-      "src/ui/server/report-visibility.ts"
+      "src/reports/report-visibility.ts"
     ],
     "tests/unit/server/a11y.browser.test.ts": [
       "src/ui/server/public/*.html",
@@ -125,8 +125,8 @@
       "src/ui/server/agent-resume-grant.ts"
     ],
     "tests/unit/server/report-shot-filing.browser.test.ts": [
-      "src/ui/server/report-routes.ts",
-      "src/ui/server/report-shot-hub.ts",
+      "src/reports/report-routes.ts",
+      "src/reports/report-shot-hub.ts",
       "src/ui/server/public/report-den.js"
     ],
     "tests/unit/server/service-panel.browser.test.ts": [
@@ -570,7 +570,7 @@
       "src/ui/server/log-history.ts"
     ],
     "tests/unit/server/my-reports.browser.test.ts": [
-      "src/ui/server/report-routes.ts"
+      "src/reports/report-routes.ts"
     ],
     "tests/unit/server/no-services-repo-projects.browser.test.ts": [
       "src/ui/server/workspace-routes.ts",
@@ -4498,7 +4498,7 @@
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": ["src/ui/server/report-routes.ts"],
+      "when": ["src/reports/report-routes.ts"],
       "run": ["tests/unit/server/my-reports.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
@@ -4658,8 +4658,8 @@
     },
     {
       "when": [
-        "src/ui/server/public/report-den.js",
-        "src/ui/server/report-visibility.ts"
+        "src/reports/report-visibility.ts",
+        "src/ui/server/public/report-den.js"
       ],
       "run": ["tests/unit/server/report-dialog.browser.test.ts"],
       "why": "starts Den as a process: its subject"
@@ -4685,9 +4685,9 @@
     },
     {
       "when": [
-        "src/ui/server/public/report-den.js",
-        "src/ui/server/report-routes.ts",
-        "src/ui/server/report-shot-hub.ts"
+        "src/reports/report-routes.ts",
+        "src/reports/report-shot-hub.ts",
+        "src/ui/server/public/report-den.js"
       ],
       "run": ["tests/unit/server/report-shot-filing.browser.test.ts"],
       "why": "starts Den as a process: its subject"
