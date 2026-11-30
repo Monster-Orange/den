@@ -46,6 +46,22 @@
    "lines": 533,
    "fnMax": 114
   },
+  "src/apps/app-feed-reader.ts": {
+   "lines": 376,
+   "fnMax": 88
+  },
+  "src/apps/app-feed-service.ts": {
+   "lines": 724,
+   "fnMax": 84
+  },
+  "src/apps/embed-routes.ts": {
+   "lines": 748,
+   "fnMax": 115
+  },
+  "src/apps/feed-pinned-request.ts": {
+   "lines": 94,
+   "fnMax": 81
+  },
   "src/mcp/approval-tools.ts": {
    "lines": 1275,
    "fnMax": 59
@@ -258,10 +274,6 @@
   "src/shared/agents/trust-prompt.ts": {
    "lines": 238,
    "fnMax": 102
-  },
-  "src/shared/app-feed-reader.ts": {
-   "lines": 376,
-   "fnMax": 88
   },
   "src/shared/approval-policy.ts": {
    "lines": 589,
@@ -782,10 +794,6 @@
    "fnOver": 3,
    "fnMax": 1029
   },
-  "src/ui/server/app-feed-service.ts": {
-   "lines": 724,
-   "fnMax": 84
-  },
   "src/ui/server/approval-routes.ts": {
    "lines": 803,
    "fnOver": 2,
@@ -829,14 +837,6 @@
    "lines": 156,
    "fnOver": 1,
    "fnMax": 125
-  },
-  "src/ui/server/embed-routes.ts": {
-   "lines": 748,
-   "fnMax": 115
-  },
-  "src/ui/server/feed-pinned-request.ts": {
-   "lines": 94,
-   "fnMax": 81
   },
   "src/ui/server/gate-routes.ts": {
    "lines": 987,
