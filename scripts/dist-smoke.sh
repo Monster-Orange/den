@@ -252,7 +252,7 @@ else bad "GET /api/changelog failed"; fi
 if curl -fsS "http://localhost:$PORT/vendor/elk.bundled.js" -o "$WORK/elk.js"; then
   expect_in "GET /vendor/elk.bundled.js serves elkjs from the install" "$WORK/elk.js" "ELK"
 else bad "GET /vendor/elk.bundled.js failed"; fi
-for m in graph.js graph-model.js panel.js graph.css health-rollup.js; do
+for m in graph.js graph-model.js page-frame/ui/panel.js graph.css health-rollup.js; do
   curl -fsS "http://localhost:$PORT/$m" -o /dev/null && ok "GET /$m" || bad "GET /$m failed"
 done
 if curl -fsS "http://localhost:$PORT/health-rollup.js" -o "$WORK/rollup.js" &&
