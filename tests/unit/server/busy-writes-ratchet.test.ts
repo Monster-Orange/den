@@ -33,7 +33,7 @@ const LEFT: Record<string, number> = {
 };
 
 const NO_SHELL: Record<string, number> = {
-  "embed-page.js": 2,
+  "../../../apps/ui/embed-page.js": 2,
 };
 
 const BACKGROUND: Record<string, number> = {

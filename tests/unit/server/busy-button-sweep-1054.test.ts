@@ -29,7 +29,7 @@ import { busyCalls } from "./busy-dots-sweep.test.js";
 import { browserEntries } from "../helpers/browser-files.js";
 
 const PUBLIC = path.join(process.cwd(), "src", "ui", "server", "public");
-const NO_SHELL = new Set(["embed-page.js"]);
+const NO_SHELL = new Set(["../../../apps/ui/embed-page.js"]);
 
 const WRITE =
   /api\??\.?\(\s*"(?:POST|PUT|PATCH|DELETE)"|method:\s*"(?:POST|PUT|PATCH|DELETE)"/g;

@@ -21,6 +21,6 @@ agent.
   predates this folder and needs its own fix.
 - `src/ui/server/embed-settings.ts` was already a shim to the shared file. It still points at that path,
   which is now a shim itself.
-- The two browser files (`embed-connect.js`, `embed-page.js`) still live in `src/ui/server/public/`. They
-  move here (`ui/`) once Den serves a domain's browser files.
+- The two browser files (`embed-connect.js`, `embed-page.js`) live in `ui/`. Den serves them at
+  `/apps/ui/…`, so the pages load them from there.
 - Old paths under `src/shared/` and `src/ui/` are one-line shims. New code imports from `./index.js`.
