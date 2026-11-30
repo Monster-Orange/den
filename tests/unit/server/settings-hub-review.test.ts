@@ -15,7 +15,7 @@ type Mod = {
   ) => string;
 };
 const mod = () =>
-  import("../../../src/ui/server/public/settings-registry.js") as unknown as Promise<Mod>;
+  import("../../../src/settings/ui/settings-registry.js") as unknown as Promise<Mod>;
 
 const WEB = { id: "proj_web1", slug: "web", name: "Web" };
 const DOCS = { id: "proj_docs1", slug: "docs", name: "Docs" };

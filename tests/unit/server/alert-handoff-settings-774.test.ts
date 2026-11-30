@@ -48,8 +48,7 @@ describe("774: alerts.tab_first_seconds and alerts.max_streams", () => {
   });
 
   it("Settings › Notifications has a row for each, in every language", async () => {
-    const reg =
-      await import("../../../src/ui/server/public/settings-registry.js");
+    const reg = await import("../../../src/settings/ui/settings-registry.js");
     const rows = (
       reg as unknown as { DEN_SETTINGS: { id: string; keys?: string[] }[] }
     ).DEN_SETTINGS;

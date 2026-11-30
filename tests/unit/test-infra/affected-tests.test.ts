@@ -337,7 +337,7 @@ describe("the map (tests/affected-map.json)", () => {
 
   it("a Settings row change runs the pin test and every test that reads the Settings files", () => {
     const s = select({
-      changed: ["src/ui/server/public/settings-registry.js"],
+      changed: ["src/settings/ui/settings-registry.js"],
       allTests: TESTS,
       related: [],
       map: MAP,

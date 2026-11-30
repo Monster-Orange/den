@@ -25,7 +25,7 @@ beforeAll(async () => {
   ({ modeLabel, ownModeLabel } =
     await import("../../../src/ui/server/public/persona-ui.js"));
   ({ projectModeHtml, denWideModeHtml } =
-    await import("../../../src/ui/server/public/settings-registry.js"));
+    await import("../../../src/settings/ui/settings-registry.js"));
 });
 
 const text = (html: string) =>

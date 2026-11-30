@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { deviceLine } from "../../../src/ui/server/public/settings-registry.js";
+import { deviceLine } from "../../../src/settings/ui/settings-registry.js";
 import {
   agentRefusal,
   type AgentPrincipal,

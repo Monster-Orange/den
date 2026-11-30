@@ -173,7 +173,7 @@ describe("issue 352: each row has Change and Remove", () => {
       }
     ).window.denShell.t;
     ({ projectMcpHtml } =
-      await import("../../../src/ui/server/public/settings-registry.js"));
+      await import("../../../src/settings/ui/settings-registry.js"));
   });
 
   it("a Change and a Remove button per server, labelled with its name", () => {

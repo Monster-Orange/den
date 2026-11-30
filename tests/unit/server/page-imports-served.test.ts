@@ -72,10 +72,10 @@ describe("every page module's URL imports are served", () => {
     expect(domainServed("/settings/ui/nope.js")).toBe(false);
   });
 
-  it("reads the old settings path's ../ import as the URL a browser asks for", () => {
-    expect(importsOf("settings-registry.js")).toEqual([
+  it("reads header.js's ../ import of the settings registry as the URL a browser asks for", () => {
+    expect(importsOf("header.js")).toContain(
       "/settings/ui/settings-registry.js",
-    ]);
+    );
   });
 
   it("reads what the server sends at a URL, not the file of that name", () => {
