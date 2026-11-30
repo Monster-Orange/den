@@ -40,7 +40,8 @@
         "src/shared/**/*.ts",
         "src/agents/**/*.ts",
         "src/mcp/**/*.ts",
-        "src/startup/**/*.ts"
+        "src/startup/**/*.ts",
+        "src/apps/**/*.ts"
       ],
       "rules": {
         "no-restricted-syntax": [
