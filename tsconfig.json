@@ -30,6 +30,7 @@
     "src/ui/**/*",
     "src/agents/**/*",
     "src/mcp/**/*",
+    "src/github/**/*",
     "src/startup/**/*",
     "tests/**/*",
     "config/**/*"
