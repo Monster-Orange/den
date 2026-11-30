@@ -6,7 +6,7 @@ jest.mock("../../../src/shared/den-config.js", () => ({
   readReleaseConfig: jest.fn(),
   readExplicitReleaseOrg: jest.fn(),
 }));
-jest.mock("../../../src/shared/manifest/workspace-manifests.js", () => ({
+jest.mock("../../../src/projects/manifest/workspace-manifests.js", () => ({
   listReposWithManifests: jest.fn(() => []),
 }));
 jest.mock("../../../src/projects/environment-manager/catalog.js", () => ({

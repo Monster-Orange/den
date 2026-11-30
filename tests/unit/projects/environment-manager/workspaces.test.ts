@@ -11,14 +11,14 @@ import * as fs from "fs";
 import * as path from "path";
 import * as yaml from "yaml";
 
-jest.mock("../../../../src/shared/manifest/read-manifest.js");
+jest.mock("../../../../src/projects/manifest/read-manifest.js");
 import type {
   ServiceCatalog,
   WorkspaceConfig,
   WorkspacesFile,
   RawManifest,
 } from "../../../../src/shared/types/index.js";
-import { readManifest } from "../../../../src/shared/manifest/read-manifest.js";
+import { readManifest } from "../../../../src/projects/manifest/read-manifest.js";
 
 const mockReadManifest = readManifest as MockedFunction<typeof readManifest>;
 

@@ -4,7 +4,7 @@ jest.mock("../../../../src/projects/environment-manager/opctl.js", () => ({
   findConventionalContainer: jest.fn(),
   runningDockerNames: jest.fn(),
 }));
-jest.mock("../../../../src/shared/manifest/read-manifest.js", () => ({
+jest.mock("../../../../src/projects/manifest/read-manifest.js", () => ({
   readManifest: jest.fn(),
 }));
 jest.mock("../../../../src/projects/environment-manager/workspaces.js", () => ({
@@ -19,7 +19,7 @@ import {
   findConventionalContainer,
   runningDockerNames,
 } from "../../../../src/projects/environment-manager/opctl.js";
-import { readManifest } from "../../../../src/shared/manifest/read-manifest.js";
+import { readManifest } from "../../../../src/projects/manifest/read-manifest.js";
 import { getFocusedWorkspaceName } from "../../../../src/projects/environment-manager/workspaces.js";
 import { findServiceContainer } from "../../../../src/projects/environment-manager/service-container.js";
 import { resolveTailSources } from "../../../../src/projects/environment-manager/log-tail.js";

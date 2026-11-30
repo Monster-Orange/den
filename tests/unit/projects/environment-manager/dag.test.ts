@@ -13,7 +13,7 @@ import type {
 } from "../../../../src/shared/types/index.js";
 
 
-jest.mock("../../../../src/shared/manifest/read-manifest.js");
+jest.mock("../../../../src/projects/manifest/read-manifest.js");
 jest.mock("../../../../src/projects/environment-manager/workspaces.js");
 
 
@@ -24,7 +24,7 @@ import {
   getWaitDeps,
   expandSameRepoWaitDeps,
 } from "../../../../src/projects/environment-manager/dag.js";
-import { readManifest } from "../../../../src/shared/manifest/read-manifest.js";
+import { readManifest } from "../../../../src/projects/manifest/read-manifest.js";
 import {
   parseAddress,
   resolveServiceSource,

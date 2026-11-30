@@ -8,13 +8,13 @@ import {
 } from "@jest/globals";
 
 jest.mock("../../../../src/shared/process/spawn-streaming.js");
-jest.mock("../../../../src/shared/manifest/read-manifest.js");
+jest.mock("../../../../src/projects/manifest/read-manifest.js");
 jest.mock("../../../../src/projects/environment-manager/service-env.js", () => ({
   buildServiceEnv: jest.fn(() => ({})),
 }));
 
 import { spawnInteractive } from "../../../../src/shared/process/spawn-streaming.js";
-import { readManifest } from "../../../../src/shared/manifest/read-manifest.js";
+import { readManifest } from "../../../../src/projects/manifest/read-manifest.js";
 import { buildServiceEnv } from "../../../../src/projects/environment-manager/service-env.js";
 import { runSetupInteractive } from "../../../../src/projects/environment-manager/workspace-manager.js";
 

@@ -179,7 +179,7 @@
     ],
     "tests/unit/server/health-pending.integration.test.ts": [
       "src/projects/environment-manager/health.ts",
-      "src/shared/stacks/compose-health.ts",
+      "src/projects/stacks/compose-health.ts",
       "src/ui/server/health-row.ts"
     ],
     "tests/unit/server/agents-helpers.browser.test.ts": [
@@ -228,7 +228,7 @@
     "tests/unit/cli/edge-rejoin.integration.test.ts": [
       "src/edge/up.ts",
       "src/edge/runtime.ts",
-      "src/shared/stacks/runtime.ts"
+      "src/projects/stacks/runtime.ts"
     ],
     "tests/unit/cli/edge-route-cli.integration.test.ts": [
       "src/edge/edge-command.ts",
@@ -244,7 +244,7 @@
       "src/ui/cli/mcp-connect.ts"
     ],
     "tests/unit/cli/org-cli.integration.test.ts": [
-      "src/shared/org.ts",
+      "src/projects/org.ts",
       "src/projects/environment-manager/workspace-org.ts",
       "src/ui/cli/clone-plan.ts"
     ],
@@ -260,7 +260,7 @@
       "src/projects/environment-manager/register-local.ts"
     ],
     "tests/unit/cli/stack-namespace-default-bytes.integration.test.ts": [
-      "src/shared/stacks/namespace.ts",
+      "src/projects/stacks/namespace.ts",
       "src/ui/cli/stack-command.ts"
     ],
     "tests/unit/cli/state-dir-relative.integration.test.ts": [
@@ -563,11 +563,11 @@
       "src/ui/server/public/server-agent.html"
     ],
     "tests/unit/server/health-compose-load.integration.test.ts": [
-      "src/shared/stacks/compose-health.ts",
+      "src/projects/stacks/compose-health.ts",
       "src/projects/environment-manager/health.ts"
     ],
     "tests/unit/server/health-docker-down.integration.test.ts": [
-      "src/shared/stacks/compose-health.ts",
+      "src/projects/stacks/compose-health.ts",
       "src/projects/environment-manager/health.ts"
     ],
     "tests/unit/server/health-repos-nonblocking.integration.test.ts": [
@@ -618,7 +618,7 @@
       "src/projects/environment-manager/workspaces.ts"
     ],
     "tests/unit/server/orgs-api.integration.test.ts": [
-      "src/shared/org.ts",
+      "src/projects/org.ts",
       "src/projects/environment-manager/workspace-org.ts"
     ],
     "tests/unit/server/pair-unseen.browser.test.ts": [
@@ -922,7 +922,7 @@
       "src/page-frame/ui/header.js"
     ],
     "tests/unit/server/health-poll-1022.browser.test.ts": [
-      "src/shared/health-poll.ts",
+      "src/projects/health-poll.ts",
       "src/ui/server/index.ts",
       "src/page-frame/ui/header.js",
       "src/hub-link/index.ts"
@@ -2766,10 +2766,13 @@
         "tests/unit/install-skill.test.ts",
         "tests/unit/journeys/ledger.test.ts",
         "tests/unit/journeys/manifest-discovery.test.ts",
-        "tests/unit/manifest/validate-manifest.test.ts",
         "tests/unit/mcp/approval-tools.test.ts",
         "tests/unit/plugins/plugin-command.test.ts",
         "tests/unit/projects/environment/env-selector.test.ts",
+        "tests/unit/projects/manifest/validate-manifest.test.ts",
+        "tests/unit/projects/repo-clone.test.ts",
+        "tests/unit/projects/skill-packs/skill-pack-pin-1631.test.ts",
+        "tests/unit/projects/skill-packs/skill-pack-resolve-1631.test.ts",
         "tests/unit/review/review-rules-798.test.ts",
         "tests/unit/scripts/changelog-line-1611.test.ts",
         "tests/unit/scripts/docs-links.test.ts",
@@ -2784,9 +2787,6 @@
         "tests/unit/server/term-input.test.ts",
         "tests/unit/server/update-security.test.ts",
         "tests/unit/shared/github-watch/watcher.test.ts",
-        "tests/unit/shared/repo-clone.test.ts",
-        "tests/unit/skill-packs/skill-pack-pin-1631.test.ts",
-        "tests/unit/skill-packs/skill-pack-resolve-1631.test.ts",
         "tests/unit/test-infra/brittle-ratchet.test.ts",
         "tests/unit/test-infra/brittle-weekly-841.test.ts",
         "tests/unit/test-infra/gate-evidence.test.ts",
@@ -3760,7 +3760,7 @@
       "when": [
         "src/edge/runtime.ts",
         "src/edge/up.ts",
-        "src/shared/stacks/runtime.ts"
+        "src/projects/stacks/runtime.ts"
       ],
       "run": ["tests/unit/cli/edge-rejoin.integration.test.ts"],
       "why": "starts Den as a process: its subject"
@@ -3834,7 +3834,7 @@
     {
       "when": [
         "src/projects/environment-manager/workspace-org.ts",
-        "src/shared/org.ts",
+        "src/projects/org.ts",
         "src/ui/cli/clone-plan.ts"
       ],
       "run": ["tests/unit/cli/org-cli.integration.test.ts"],
@@ -3864,7 +3864,10 @@
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": ["src/shared/stacks/namespace.ts", "src/ui/cli/stack-command.ts"],
+      "when": [
+        "src/projects/stacks/namespace.ts",
+        "src/ui/cli/stack-command.ts"
+      ],
       "run": [
         "tests/unit/cli/stack-namespace-default-bytes.integration.test.ts"
       ],
@@ -4802,7 +4805,7 @@
     {
       "when": [
         "src/projects/environment-manager/health.ts",
-        "src/shared/stacks/compose-health.ts"
+        "src/projects/stacks/compose-health.ts"
       ],
       "run": ["tests/unit/server/health-compose-load.integration.test.ts"],
       "why": "starts Den as a process: its subject"
@@ -4810,7 +4813,7 @@
     {
       "when": [
         "src/projects/environment-manager/health.ts",
-        "src/shared/stacks/compose-health.ts"
+        "src/projects/stacks/compose-health.ts"
       ],
       "run": ["tests/unit/server/health-docker-down.integration.test.ts"],
       "why": "starts Den as a process: its subject"
@@ -4818,7 +4821,7 @@
     {
       "when": [
         "src/projects/environment-manager/health.ts",
-        "src/shared/stacks/compose-health.ts",
+        "src/projects/stacks/compose-health.ts",
         "src/ui/server/health-row.ts"
       ],
       "run": ["tests/unit/server/health-pending.integration.test.ts"],
@@ -4828,7 +4831,7 @@
       "when": [
         "src/hub-link/index.ts",
         "src/page-frame/ui/header.js",
-        "src/shared/health-poll.ts",
+        "src/projects/health-poll.ts",
         "src/ui/server/index.ts"
       ],
       "run": ["tests/unit/server/health-poll-1022.browser.test.ts"],
@@ -4974,14 +4977,14 @@
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": ["src/shared/org-sources.ts"],
+      "when": ["src/projects/org-sources.ts", "src/shared/org-sources.ts"],
       "run": ["tests/unit/server/org-sources.integration.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
       "when": [
         "src/projects/environment-manager/workspace-org.ts",
-        "src/shared/org.ts"
+        "src/projects/org.ts"
       ],
       "run": ["tests/unit/server/orgs-api.integration.test.ts"],
       "why": "starts Den as a process: its subject"

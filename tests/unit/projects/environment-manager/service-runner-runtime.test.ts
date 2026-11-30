@@ -14,7 +14,7 @@ import path from "path";
 import type { ChildProcess } from "child_process";
 import type { ResolvedService } from "../../../../src/shared/types/index.js";
 
-jest.mock("../../../../src/shared/manifest/read-manifest.js");
+jest.mock("../../../../src/projects/manifest/read-manifest.js");
 jest.mock("../../../../src/projects/environment-manager/catalog.js");
 jest.mock("../../../../src/projects/environment-manager/workspaces.js");
 jest.mock("../../../../src/shared/process/spawn-streaming.js");
@@ -23,7 +23,7 @@ jest.mock("../../../../src/shared/terminal/tabs.js");
 jest.mock("../../../../src/shared/cli-tabs.js");
 jest.mock("../../../../src/projects/environment-manager/opctl.js");
 
-import { readManifest } from "../../../../src/shared/manifest/read-manifest.js";
+import { readManifest } from "../../../../src/projects/manifest/read-manifest.js";
 import { readCatalog } from "../../../../src/projects/environment-manager/catalog.js";
 import {
   getActiveWorkspace,

@@ -38,9 +38,9 @@ describe("the type check's baseline (den#145)", () => {
     for (const f of [
       "src/ui/server/index.ts",
       "src/startup/cli-main.ts",
-      "src/shared/manifest/schema.ts",
-      "src/shared/manifest/validate-manifest.ts",
-      "src/shared/manifest/migrate-manifest.ts",
+      "src/projects/manifest/schema.ts",
+      "src/projects/manifest/validate-manifest.ts",
+      "src/projects/manifest/migrate-manifest.ts",
     ])
       expect(entries).not.toContain(f);
   });

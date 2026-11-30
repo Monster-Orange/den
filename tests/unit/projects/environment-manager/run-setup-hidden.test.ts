@@ -8,13 +8,13 @@ import {
 } from "@jest/globals";
 
 jest.mock("../../../../src/shared/process/spawn-streaming.js");
-jest.mock("../../../../src/shared/manifest/read-manifest.js");
+jest.mock("../../../../src/projects/manifest/read-manifest.js");
 jest.mock("../../../../src/projects/environment-manager/service-env.js", () => ({
   buildServiceEnv: jest.fn(() => ({})),
 }));
 
 import { spawnStreaming } from "../../../../src/shared/process/spawn-streaming.js";
-import { readManifest } from "../../../../src/shared/manifest/read-manifest.js";
+import { readManifest } from "../../../../src/projects/manifest/read-manifest.js";
 import { runSetupHidden } from "../../../../src/projects/environment-manager/workspace-manager.js";
 
 const mockSpawn = spawnStreaming as jest.MockedFunction<typeof spawnStreaming>;

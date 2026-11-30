@@ -18,7 +18,7 @@ jest.mock("../../../src/projects/environment-manager/health.js", () => ({
 jest.mock("../../../src/shared/process/spawn-streaming.js", () => ({
   getServiceLogPath: jest.fn(),
 }));
-jest.mock("../../../src/shared/manifest/read-manifest.js", () => ({
+jest.mock("../../../src/projects/manifest/read-manifest.js", () => ({
   readManifest: jest.fn(),
 }));
 jest.mock("../../../src/projects/environment-manager/workspaces.js", () => ({
@@ -39,7 +39,7 @@ import {
 } from "../../../src/projects/environment-manager/service-runner.js";
 import { checkServiceHealth } from "../../../src/projects/environment-manager/health.js";
 import { getServiceLogPath } from "../../../src/shared/process/spawn-streaming.js";
-import { readManifest } from "../../../src/shared/manifest/read-manifest.js";
+import { readManifest } from "../../../src/projects/manifest/read-manifest.js";
 import {
   resolveHistorySource,
   searchSystemHistory,

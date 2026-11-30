@@ -566,7 +566,7 @@ jest.mock("../../../src/projects/environment-manager/catalog.js", () => ({
   readCatalog: jest.fn(() => ({})),
 }));
 
-jest.mock("../../../src/shared/manifest/read-manifest.js", () => ({
+jest.mock("../../../src/projects/manifest/read-manifest.js", () => ({
   readManifest: jest.fn(),
   readManifestAsync: jest.fn(),
 }));
@@ -587,7 +587,7 @@ const { readCatalog } =
     readCatalog: jest.Mock;
   };
 const { readManifest } =
-  require("../../../src/shared/manifest/read-manifest.js") as {
+  require("../../../src/projects/manifest/read-manifest.js") as {
     readManifest: jest.Mock;
   };
 const mockFs = require("fs") as jest.Mocked<typeof import("fs")>;

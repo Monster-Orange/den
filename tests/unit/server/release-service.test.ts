@@ -13,7 +13,7 @@ jest.mock("../../../src/shared/den-config.js", () => ({
   ...jest.requireActual<object>("../../../src/shared/den-config.js"),
   readReleaseConfig: jest.fn(),
 }));
-jest.mock("../../../src/shared/manifest/workspace-manifests.js", () => ({
+jest.mock("../../../src/projects/manifest/workspace-manifests.js", () => ({
   listReposWithManifests: jest.fn(() => []),
 }));
 jest.mock("../../../src/projects/environment-manager/catalog.js", () => ({
@@ -21,7 +21,7 @@ jest.mock("../../../src/projects/environment-manager/catalog.js", () => ({
 }));
 
 import { execFile } from "child_process";
-import { listReposWithManifests } from "../../../src/shared/manifest/workspace-manifests.js";
+import { listReposWithManifests } from "../../../src/projects/manifest/workspace-manifests.js";
 import { readCatalog } from "../../../src/projects/environment-manager/catalog.js";
 import {
   readReleaseConfig,

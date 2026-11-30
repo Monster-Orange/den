@@ -654,6 +654,26 @@
    "lines": 888,
    "fnMax": 57
   },
+  "src/projects/manifest/validate-layers.ts": {
+   "lines": 280,
+   "fnMax": 70
+  },
+  "src/projects/manifest/validate-manifest.ts": {
+   "lines": 177,
+   "fnMax": 69
+  },
+  "src/projects/org-sources.ts": {
+   "lines": 255,
+   "fnMax": 100
+  },
+  "src/projects/stacks/compose-health.ts": {
+   "lines": 172,
+   "fnMax": 63
+  },
+  "src/projects/stacks/runtime.ts": {
+   "lines": 536,
+   "fnMax": 53
+  },
   "src/reports/feedback-command.ts": {
    "lines": 368,
    "fnOver": 1,
@@ -873,30 +893,10 @@
    "lines": 191,
    "fnMax": 76
   },
-  "src/shared/manifest/validate-layers.ts": {
-   "lines": 280,
-   "fnMax": 70
-  },
-  "src/shared/manifest/validate-manifest.ts": {
-   "lines": 177,
-   "fnMax": 69
-  },
-  "src/shared/org-sources.ts": {
-   "lines": 255,
-   "fnMax": 100
-  },
   "src/shared/settings-cli-rows.ts": {
    "lines": 814,
    "fnOver": 1,
    "fnMax": 338
-  },
-  "src/shared/stacks/compose-health.ts": {
-   "lines": 172,
-   "fnMax": 63
-  },
-  "src/shared/stacks/runtime.ts": {
-   "lines": 536,
-   "fnMax": 53
   },
   "src/shared/usage/report.ts": {
    "lines": 317,
@@ -1317,6 +1317,7 @@
   "src/pillars/journeys/report/render.ts",
   "src/pillars/journeys/report/results.ts",
   "src/projects/environment-manager/service-runner.ts",
+  "src/projects/stacks/owners.ts",
   "src/reports/report-routes.ts",
   "src/reports/report-visibility.ts",
   "src/secrets/stores/index.ts",

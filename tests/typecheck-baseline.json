@@ -80,7 +80,7 @@
   "tests/unit/journeys/browser-tool.test.ts": 2,
   "tests/unit/journeys/run-entrypoint.test.ts": 32,
   "tests/unit/journeys/teardown.test.ts": 1,
-  "tests/unit/manifest/migrate-manifest.test.ts": 1,
+  "tests/unit/projects/manifest/migrate-manifest.test.ts": 1,
   "tests/unit/mcp/agent-import-tool.test.ts": 1,
   "tests/unit/mcp/config.test.ts": 1,
   "tests/unit/mcp/identity.test.ts": 3,

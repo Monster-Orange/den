@@ -12,7 +12,7 @@ import os from "os";
 import path from "path";
 import type { ResolvedService } from "../../../../src/shared/types/index.js";
 
-jest.mock("../../../../src/shared/manifest/read-manifest.js");
+jest.mock("../../../../src/projects/manifest/read-manifest.js");
 jest.mock("../../../../src/projects/environment-manager/catalog.js");
 jest.mock("../../../../src/projects/environment-manager/workspaces.js");
 jest.mock("../../../../src/shared/den-config.js");
@@ -26,7 +26,7 @@ jest.mock("../../../../src/shared/process/spawn-streaming.js", () => {
   return { ...actual, getServiceLogPath: jest.fn() };
 });
 
-import { readManifest } from "../../../../src/shared/manifest/read-manifest.js";
+import { readManifest } from "../../../../src/projects/manifest/read-manifest.js";
 import { readCatalog } from "../../../../src/projects/environment-manager/catalog.js";
 import {
   getActiveWorkspace,
