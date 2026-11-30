@@ -1,0 +1,4 @@
+{
+  "include": ["src/**"],
+  "data": ["src/ui/server/public/i18n/es.js", "src/ui/server/public/i18n/ja.js"]
+}
