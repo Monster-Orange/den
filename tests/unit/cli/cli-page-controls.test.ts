@@ -237,7 +237,7 @@ const DISPATCH: Record<string, { file: string; not?: string[] }> = {
 };
 
 function commands(): string[] {
-  const src = read(CLI, "index.ts");
+  const src = read(path.join(CLI, "../../startup"), "cli-main.ts");
   const m = /const TELEMETRY_COMMANDS = new Set<string>\(\[([\s\S]*?)\]\)/.exec(
     src,
   );

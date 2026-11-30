@@ -830,6 +830,11 @@
    "fnOver": 1,
    "fnMax": 199
   },
+  "src/startup/cli-main.ts": {
+   "lines": 566,
+   "fnOver": 1,
+   "fnMax": 280
+  },
   "src/startup/cli/checks-cli.ts": {
    "lines": 495,
    "fnOver": 1,
@@ -887,11 +892,6 @@
    "lines": 294,
    "fnOver": 1,
    "fnMax": 155
-  },
-  "src/ui/cli/index.ts": {
-   "lines": 566,
-   "fnOver": 1,
-   "fnMax": 280
   },
   "src/ui/cli/init.ts": {
    "lines": 602,

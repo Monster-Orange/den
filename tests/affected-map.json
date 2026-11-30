@@ -273,7 +273,7 @@
       "src/shared/profile.ts"
     ],
     "tests/unit/cli/subcommand-help.integration.test.ts": [
-      "src/ui/cli/index.ts",
+      "src/startup/cli-main.ts",
       "src/startup/cli/*.ts"
     ],
     "tests/unit/cli/up-multi-service-dep.integration.test.ts": [
@@ -282,12 +282,12 @@
       "src/shared/environment-manager/up-targets.ts"
     ],
     "tests/unit/cli/workspace-flag-help.test.ts": [
-      "src/ui/cli/index.ts",
+      "src/startup/cli-main.ts",
       "src/startup/cli/*.ts",
       "src/ui/cli/up-args.ts"
     ],
     "tests/unit/cli/workspace-help-deactivate.integration.test.ts": [
-      "src/ui/cli/index.ts",
+      "src/startup/cli-main.ts",
       "src/startup/cli/*.ts",
       "src/shared/environment-manager/workspaces.ts"
     ],
@@ -304,7 +304,7 @@
     ],
     "tests/unit/mcp/one-shot-scope-integration.test.ts": [
       "src/ui/mcp/scope.ts",
-      "src/ui/cli/mcp-main.ts"
+      "src/startup/mcp-main.ts"
     ],
     "tests/unit/mcp/stdio-integration.test.ts": [
       "src/ui/mcp/server.ts",
@@ -954,7 +954,7 @@
       "src/ui/cli/web-command.ts",
       "src/gate/cli/gate-command.ts",
       "src/ui/cli/hub-link-command.ts",
-      "src/ui/cli/index.ts",
+      "src/startup/cli-main.ts",
       "src/startup/cli/*.ts",
       "src/shared/agents/sandbox.ts"
     ],
@@ -3770,10 +3770,10 @@
         "src/gate/cli/gate-command.ts",
         "src/notifications/notifications-command.ts",
         "src/shared/agents/sandbox.ts",
+        "src/startup/cli-main.ts",
         "src/startup/cli/*.ts",
         "src/ui/cli/agents-command.ts",
         "src/ui/cli/hub-link-command.ts",
-        "src/ui/cli/index.ts",
         "src/ui/cli/person-server.ts",
         "src/ui/cli/web-command.ts",
         "src/ui/cli/workspace-person.ts"
@@ -3860,7 +3860,7 @@
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": ["src/startup/cli/*.ts", "src/ui/cli/index.ts"],
+      "when": ["src/startup/cli-main.ts", "src/startup/cli/*.ts"],
       "run": ["tests/unit/cli/subcommand-help.integration.test.ts"],
       "why": "starts Den as a process: its subject"
     },
@@ -3900,8 +3900,8 @@
     },
     {
       "when": [
+        "src/startup/cli-main.ts",
         "src/startup/cli/*.ts",
-        "src/ui/cli/index.ts",
         "src/ui/cli/up-args.ts"
       ],
       "run": ["tests/unit/cli/workspace-flag-help.test.ts"],
@@ -3910,8 +3910,8 @@
     {
       "when": [
         "src/shared/environment-manager/workspaces.ts",
-        "src/startup/cli/*.ts",
-        "src/ui/cli/index.ts"
+        "src/startup/cli-main.ts",
+        "src/startup/cli/*.ts"
       ],
       "run": ["tests/unit/cli/workspace-help-deactivate.integration.test.ts"],
       "why": "starts Den as a process: its subject"
@@ -3973,7 +3973,7 @@
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": ["src/ui/cli/mcp-main.ts", "src/ui/mcp/scope.ts"],
+      "when": ["src/startup/mcp-main.ts", "src/ui/mcp/scope.ts"],
       "run": ["tests/unit/mcp/one-shot-scope-integration.test.ts"],
       "why": "starts Den as a process: its subject"
     },
