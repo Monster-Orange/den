@@ -102,10 +102,20 @@ function slow(spinMs = SPIN_MS): typeof rowHelpers {
   };
 }
 
-async function hops(file: string): Promise<number> {
+async function hops(): Promise<number> {
   const before = reads;
-  for (let i = 0; i < HOPS; i++) await fs.promises.stat(file);
+  for (let i = 0; i < HOPS; i++)
+    await new Promise<void>((r) => setImmediate(r));
   return reads - before;
+}
+
+async function readsDuring(restMs: number): Promise<number> {
+  const rows = new HelperRows();
+  const listing = list(rows, slow(), { reader_rest_ms: restMs });
+  const during = await hops();
+  await listing;
+  await rows.idle();
+  return during;
 }
 
 const counted = (j: Awaited<ReturnType<typeof list>>) =>
@@ -138,14 +148,11 @@ describe("issue 1861: the first list over many unread agents never waits for all
   });
 
   it("another request's async steps aren't held one helper row each while the reader works", async () => {
-    const rows = new HelperRows();
-    const file = path.join(dir, "probe");
-    fs.writeFileSync(file, "x");
-    const listing = list(rows, slow());
-    const during = await hops(file);
-    await listing;
-    await rows.idle();
-    expect(during).toBeLessThan(HOPS / 5);
+    const held = await readsDuring(0);
+    resetHelperCache();
+    const during = await readsDuring(helpersBlock({}).readerRestMs);
+    expect(held).toBeGreaterThan(HOPS / 2);
+    expect(during).toBeLessThan(held / 5);
   });
 
   it("rows not read yet say so, the list says so, and the next list has them", async () => {
