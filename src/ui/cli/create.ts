@@ -143,7 +143,6 @@ export function renderDistribution(
 
   const shim = [
     "#!/bin/sh",
-    `# ${cli}: runs Den from node_modules as this distribution.`,
     'DEN_ROOT="$(cd "$(dirname "$0")/.." && pwd)"',
     `export DEN_ROOT; exec "$DEN_ROOT/node_modules/${ENGINE_PACKAGE}/bin/den" "$@"`,
     "",

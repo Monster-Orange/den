@@ -360,11 +360,7 @@ export function renderThemeCss(id: string, theme: ThemeManifest): string {
 export function renderThemeTokens(id: string, theme: ThemeManifest): string {
   if (theme.fonts?.length)
     throw new Error(`${id}: a theme with fonts needs Den to serve them`);
-  const lines = [
-    `/* ${theme.name} ${theme.version} (${id}, den.theme/v1). Built from den-theme.json by scripts/build-sketch-theme.ts: do not edit. */`,
-    ...tokenLines(theme),
-  ];
-  return `${lines.join("\n")}\n`;
+  return `${tokenLines(theme).join("\n")}\n`;
 }
 
 const ASSET_TYPES: Record<string, string> = {
