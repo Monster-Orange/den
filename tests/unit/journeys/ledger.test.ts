@@ -5,7 +5,7 @@ import {
   sanitizePath,
   type LedgerRegistry,
   type ObservedCall,
-} from "../../../src/pillars/journeys/tools/ledger.js";
+} from "../../../src/gate/pillars/journeys/tools/ledger.js";
 import { testLedgerRegistry } from "./fixtures/test-app.js";
 
 const ITEM_ID = "11111111-2222-3333-4444-555555555555";

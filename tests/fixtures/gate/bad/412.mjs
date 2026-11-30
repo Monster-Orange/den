@@ -1,4 +1,3 @@
-// Skip reasons the harness refuses: not "person" or "needs-<thing>" (fixture).
 export const issue = 412;
 export const clauses = ["a clause"];
 const NO_HUB = "needs a test Hub";

@@ -210,10 +210,10 @@ expect_in "service targets take the distribution's name" "$WORK/make-status.out"
   "node_modules/@monster-orange/den/bin/den status"
 run make-smoke make -n test-smk-all repo=shop
 expect_in "smoke target runs Den's playwright config" "$WORK/make-smoke.out" \
-  "node_modules/@monster-orange/den/src/pillars/smoke/playwright-all.config.ts"
+  "node_modules/@monster-orange/den/src/gate/pillars/smoke/playwright-all.config.ts"
 run make-browser make -n test-syn-all repo=shop
 expect_in "browser target runs Den's setup" "$WORK/make-browser.out" \
-  "node_modules/@monster-orange/den/src/pillars/browser/setup.ts"
+  "node_modules/@monster-orange/den/src/gate/pillars/browser/setup.ts"
 
 say "launchd service (print only; nothing installed)"
 run service-print env DEN_ROOT="$DIST" DEN_SERVICE_LABEL=local.acme.web \
@@ -252,7 +252,7 @@ else bad "GET /api/changelog failed"; fi
 if curl -fsS "http://localhost:$PORT/vendor/elk.bundled.js" -o "$WORK/elk.js"; then
   expect_in "GET /vendor/elk.bundled.js serves elkjs from the install" "$WORK/elk.js" "ELK"
 else bad "GET /vendor/elk.bundled.js failed"; fi
-for m in graph.js graph-model.js panel.js graph.css health-rollup.js; do
+for m in graph.js graph-model.js page-frame/ui/panel.js graph.css health-rollup.js; do
   curl -fsS "http://localhost:$PORT/$m" -o /dev/null && ok "GET /$m" || bad "GET /$m failed"
 done
 if curl -fsS "http://localhost:$PORT/health-rollup.js" -o "$WORK/rollup.js" &&

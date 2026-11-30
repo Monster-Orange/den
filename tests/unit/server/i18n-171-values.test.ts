@@ -4,7 +4,7 @@ import {
   edgeView,
   mountEdge,
 } from "../../../src/ui/server/public/edge-page.js";
-import { renderPerfReportHtml } from "../../../src/ui/server/public/perf-report.js";
+import { renderPerfReportHtml } from "../../../src/gate/ui/perf-report.js";
 import { resolveHistorySource } from "../../../src/ui/server/log-history.js";
 import { installShell } from "./helpers/en-catalog.js";
 
@@ -145,7 +145,7 @@ describe.each(["es", "ja"])("issue 171 values in %s", (lang) => {
     let words: (r: Vars) => { what: string; title: string };
     try {
       ({ healthCellWords: words } =
-        (await import("../../../src/ui/server/public/value-words.js")) as unknown as {
+        (await import("../../../src/page-kit/ui/value-words.js")) as unknown as {
           healthCellWords: typeof words;
         });
     } catch {
@@ -169,7 +169,7 @@ describe.each(["es", "ja"])("issue 171 values in %s", (lang) => {
     let vars: (v: Vars) => Vars = (v) => v;
     try {
       ({ statusVars: vars } =
-        (await import("../../../src/ui/server/public/value-words.js")) as unknown as {
+        (await import("../../../src/page-kit/ui/value-words.js")) as unknown as {
           statusVars: typeof vars;
         });
     } catch {
@@ -271,7 +271,7 @@ describe("issue 171 values in en", () => {
   it("a health reason stays as sent: the words the CLI prints", async () => {
     installShell("en");
     const { healthCellWords, healthReason } =
-      (await import("../../../src/ui/server/public/value-words.js")) as unknown as {
+      (await import("../../../src/page-kit/ui/value-words.js")) as unknown as {
         healthCellWords: (r: Vars) => { what: string; title: string };
         healthReason: (e: string, ms?: number) => string | null;
       };
@@ -293,7 +293,7 @@ describe("issue 188: Environments, a check that got no answer", () => {
     async (lang, cell, head) => {
       installShell(lang);
       const { healthCellWords } =
-        (await import("../../../src/ui/server/public/value-words.js")) as unknown as {
+        (await import("../../../src/page-kit/ui/value-words.js")) as unknown as {
           healthCellWords: (r: Vars) => { what: string; title: string };
         };
       const w = healthCellWords({
@@ -321,7 +321,7 @@ describe("issue 171 values in en, after 188", () => {
   it("a timeout still reads in words", async () => {
     installShell("en");
     const { healthCellWords } =
-      (await import("../../../src/ui/server/public/value-words.js")) as unknown as {
+      (await import("../../../src/page-kit/ui/value-words.js")) as unknown as {
         healthCellWords: (r: Vars) => { what: string; title: string };
       };
     expect(
@@ -345,7 +345,7 @@ describe("issue 1466: Environments, English health reasons in words", () => {
   ])("%s: words in the cell, as sent in the title", async (error) => {
     installShell("en");
     const { healthCellWords } =
-      (await import("../../../src/ui/server/public/value-words.js")) as unknown as {
+      (await import("../../../src/page-kit/ui/value-words.js")) as unknown as {
         healthCellWords: (r: Vars) => { what: string; title: string };
       };
     const w = healthCellWords({

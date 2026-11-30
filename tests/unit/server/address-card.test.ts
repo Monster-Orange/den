@@ -21,7 +21,10 @@ function enCatalog(): Record<string, string> {
   const ctx = vm.createContext({ window, document, Intl });
   try {
     vm.runInContext(
-      fs.readFileSync(path.join(PUBLIC, "shell.js"), "utf-8"),
+      fs.readFileSync(
+        path.join(PUBLIC, "../../../page-frame/ui/shell.js"),
+        "utf-8",
+      ),
       ctx,
     );
   } catch {

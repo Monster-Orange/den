@@ -27,7 +27,7 @@
   },
   "overrides": [
     {
-      "files": ["src/pillars/perf/**/*.js"],
+      "files": ["src/gate/pillars/perf/**/*.js"],
       "globals": {
         "__ENV": "readonly",
         "__VU": "readonly",
@@ -36,7 +36,7 @@
     },
     {
       "files": ["src/**/*.ts"],
-      "excludedFiles": ["src/pillars/**", "src/scripts/**"],
+      "excludedFiles": ["src/pillars/**", "src/gate/pillars/**", "src/scripts/**"],
       "rules": {
         "no-restricted-syntax": [
           "error",

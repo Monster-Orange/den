@@ -6572,10 +6572,6 @@ async function handleRequest(
     return serveFile(res, path.join(PUBLIC_DIR, "logs.html"));
   }
 
-  if (pathname === "/header.js") {
-    return serveFile(res, path.join(PUBLIC_DIR, "header.js"));
-  }
-
   if (handleThemeRoutes(req, res, pathname, themeDeps)) return;
   if (
     handleWebUrlRoutes(req, res, pathname, {
@@ -6771,10 +6767,6 @@ async function handleRequest(
     return;
 
   if (serveUiAsset(res, pathname, PUBLIC_DIR)) return;
-
-  if (pathname === "/perf-report.js") {
-    return serveFile(res, path.join(PUBLIC_DIR, "perf-report.js"));
-  }
 
   if (pathname === "/workspace-picker.js") {
     return serveFile(res, path.join(PUBLIC_DIR, "workspace-picker.js"));

@@ -127,7 +127,10 @@ describe("D68: dialogs open centred", () => {
               state: "attached",
               timeout: 20_000,
             });
-          await p.addScriptTag({ type: "module", url: "/restart-den.js" });
+          await p.addScriptTag({
+            type: "module",
+            url: "/updates/ui/restart-den.js",
+          });
           await p.addScriptTag({ type: "module", url: "/ws-delete-agents.js" });
           await p.waitForFunction(() => "denAskWorkspaceAgents" in window);
           if (scrolled)

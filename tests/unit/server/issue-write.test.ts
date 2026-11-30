@@ -10,7 +10,7 @@ import {
   PERSON_ONLY_SETTINGS,
   patchCliRows,
 } from "../../../src/shared/settings-cli-rows.js";
-import { DEN_SETTINGS } from "../../../src/ui/server/public/settings-registry.js";
+import { DEN_SETTINGS } from "../../../src/settings/ui/settings-registry.js";
 import { SERVER_SCOPE } from "../../../src/shared/agents/server-agent.js";
 import { orgPatterns } from "../../../src/shared/org-names.js";
 import {

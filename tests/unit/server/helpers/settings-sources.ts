@@ -2,9 +2,9 @@ import * as fs from "fs";
 import * as path from "path";
 import * as ts from "typescript";
 
-export const SETTINGS_PUBLIC = path.join(
+export const SETTINGS_DIR = path.join(
   __dirname,
-  "../../../../src/ui/server/public",
+  "../../../../src/settings/ui",
 );
 
 export const SETTINGS_PART = /^settings-(?:common|ui-[\w-]+|rows-[\w-]+)\.js$/;
@@ -83,7 +83,7 @@ export function stripComments(text: string): string {
   return out;
 }
 
-export function settingsFiles(dir: string = SETTINGS_PUBLIC): string[] {
+export function settingsFiles(dir: string = SETTINGS_DIR): string[] {
   const parts = fs
     .readdirSync(dir)
     .filter((f) => SETTINGS_PART.test(f))
@@ -94,7 +94,7 @@ export function settingsFiles(dir: string = SETTINGS_PUBLIC): string[] {
 export function readSettingsSources(
   opts: { dir?: string; comments?: boolean } = {},
 ): string {
-  const dir = opts.dir ?? SETTINGS_PUBLIC;
+  const dir = opts.dir ?? SETTINGS_DIR;
   return settingsFiles(dir)
     .map((f) => {
       const text = fs.readFileSync(path.join(dir, f), "utf-8");

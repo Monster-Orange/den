@@ -1,8 +1,1 @@
-export {
-  acquireFixture,
-  fixtureInstanceId,
-  releaseFixturesForConsumer,
-  resetFixtureManagerForTests,
-  runRepoShellCommand,
-  type ManagedFixtureSpec,
-} from "./fixture-manager.js";
+export * from "../../gate/pillars/smoke/cleanup.js";

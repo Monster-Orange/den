@@ -8,7 +8,7 @@ import {
   CLEANUP_TIMEOUT_MS,
   JourneyPolicyError,
   runJourney,
-} from "../../../src/pillars/journeys/runner.js";
+} from "../../../src/gate/pillars/journeys/runner.js";
 import type {
   AgentCreateOptionsLike,
   AgentRunLike,
@@ -16,19 +16,19 @@ import type {
   RunnerDeps,
   RunUsage,
   TurnUsage,
-} from "../../../src/pillars/journeys/runner.js";
-import { prepareSandbox } from "../../../src/pillars/journeys/sandbox.js";
+} from "../../../src/gate/pillars/journeys/runner.js";
+import { prepareSandbox } from "../../../src/gate/pillars/journeys/sandbox.js";
 import type {
   JourneyEvent,
   JourneyEventBody,
   JourneyEventSink,
-} from "../../../src/pillars/journeys/observability/events.js";
-import type { JourneySpec } from "../../../src/pillars/journeys/spec/schema.js";
-import type { BrowserToolset } from "../../../src/pillars/journeys/tools/browser-tool.js";
+} from "../../../src/gate/pillars/journeys/observability/events.js";
+import type { JourneySpec } from "../../../src/gate/pillars/journeys/spec/schema.js";
+import type { BrowserToolset } from "../../../src/gate/pillars/journeys/tools/browser-tool.js";
 import {
   HTTP_TOOL_NAME,
   type ScopedHttpToolOptions,
-} from "../../../src/pillars/journeys/tools/http-tool.js";
+} from "../../../src/gate/pillars/journeys/tools/http-tool.js";
 import { TEST_APP } from "./fixtures/test-app.js";
 
 

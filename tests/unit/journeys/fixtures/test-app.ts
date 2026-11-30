@@ -1,13 +1,8 @@
-/**
- * A neutral app under test for the journeys unit tests: what a spec-hosting
- * repo would declare under `journeys.app` in its manifest.
- */
-
 import {
   ledgerRegistryFromApp,
   type JourneysAppConfig,
-} from "../../../../src/pillars/journeys/app-config.js";
-import type { LedgerRegistry } from "../../../../src/pillars/journeys/tools/ledger.js";
+} from "../../../../src/gate/pillars/journeys/app-config.js";
+import type { LedgerRegistry } from "../../../../src/gate/pillars/journeys/tools/ledger.js";
 
 export const TEST_APP: JourneysAppConfig = {
   session_token: {
@@ -43,7 +38,6 @@ export const TEST_APP: JourneysAppConfig = {
   ],
 };
 
-/** The run-ledger registry TEST_APP declares. */
 export function testLedgerRegistry(): LedgerRegistry {
   return ledgerRegistryFromApp(TEST_APP);
 }

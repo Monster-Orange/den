@@ -13,6 +13,7 @@ import { startDenServer, stopServer } from "../../child-servers.js";
 import { EDGE_PROOF, writeTestEdgeProof } from "./helpers/edge-proof.js";
 import { signedIn, type SignedIn } from "./helpers/signed-in.js";
 import { inTerminal } from "./helpers/in-terminal.js";
+import { browserRoots } from "../helpers/browser-files.js";
 
 const ENGINE = path.resolve(__dirname, "../../..");
 const TSX = path.join(ENGINE, "node_modules", ".bin", "tsx");
@@ -162,13 +163,15 @@ describe("the Host allowlist (DNS rebinding)", () => {
     } else {
       expect(r.type).toMatch(/text\/html/);
       expect(r.body).toContain('"status":421');
-      expect(r.body).toContain("/shell.js");
+      expect(r.body).toContain("/page-frame/ui/shell.js");
     }
     expect(editorNow()).toBe(before);
   });
 
   it("the 421 page's own scripts still load (they hold no data)", async () => {
-    const r = await call("GET", "/shell.js", { host: "evil.example" });
+    const r = await call("GET", "/page-frame/ui/shell.js", {
+      host: "evil.example",
+    });
     expect(r.status).toBe(200);
     const api = await call("GET", "/api/server-info", { host: "evil.example" });
     expect(api.status).toBe(421);
@@ -469,10 +472,15 @@ describe("web.secret", () => {
       token.slice("den_pt_".length),
     ];
     const pub = path.join(ENGINE, "src", "ui", "server", "public");
-    const files = fs
-      .readdirSync(pub, { recursive: true })
-      .map(String)
-      .filter((f) => fs.statSync(path.join(pub, f)).isFile());
+    const files = browserRoots(pub).flatMap((d) =>
+      fs
+        .readdirSync(d, { recursive: true })
+        .map(String)
+        .filter((f) => fs.statSync(path.join(d, f)).isFile())
+        .map((f) =>
+          d === pub ? f : path.join(path.basename(path.dirname(d)), "ui", f),
+        ),
+    );
     const paths = [
       "/",
       "/tests",

@@ -9,14 +9,14 @@ jest.mock("../../../src/shared/den-config.js", () => ({
     github_org: "",
   })),
 }));
-jest.mock("../../../src/shared/environment-manager/catalog.js", () => ({
+jest.mock("../../../src/projects/environment-manager/catalog.js", () => ({
   readCatalog: jest.fn(() => ({})),
 }));
 
 import { execSync, execFileSync } from "child_process";
 import * as path from "path";
 import { readDenConfig } from "../../../src/shared/den-config.js";
-import { readCatalog } from "../../../src/shared/environment-manager/catalog.js";
+import { readCatalog } from "../../../src/projects/environment-manager/catalog.js";
 import { GitHubService } from "../../../src/ui/server/github-service.js";
 
 const mockExecSync = execSync as jest.MockedFunction<typeof execSync>;

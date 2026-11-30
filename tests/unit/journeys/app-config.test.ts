@@ -6,11 +6,11 @@ import {
   rewriteWebApiPath,
   rewriteWebApiUrl,
   segmentPatternToRegExp,
-} from "../../../src/pillars/journeys/app-config.js";
+} from "../../../src/gate/pillars/journeys/app-config.js";
 import {
   emptyLedgerRegistry,
   matchResourceCreation,
-} from "../../../src/pillars/journeys/tools/ledger.js";
+} from "../../../src/gate/pillars/journeys/tools/ledger.js";
 import { TEST_APP } from "./fixtures/test-app.js";
 
 describe("parseJourneysAppConfig", () => {

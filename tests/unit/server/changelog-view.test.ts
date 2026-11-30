@@ -49,7 +49,7 @@ describe("changelogView", () => {
     );
     expect(src).not.toMatch(/cl-footer|cl-box/);
     const header = fs.readFileSync(
-      path.resolve(__dirname, "../../../src/ui/server/public/header.js"),
+      path.resolve(__dirname, "../../../src/page-frame/ui/header.js"),
       "utf-8",
     );
     expect(header).toMatch(
@@ -59,7 +59,7 @@ describe("changelogView", () => {
 
   it("is served to the browser", () => {
     const assets = fs.readFileSync(
-      path.resolve(__dirname, "../../../src/ui/server/ui-assets.ts"),
+      path.resolve(__dirname, "../../../src/page-kit/ui-assets.ts"),
       "utf-8",
     );
     expect(assets).toMatch(/"whatsnew\.js"/);

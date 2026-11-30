@@ -11,7 +11,7 @@ const PUBLIC = path.join(process.cwd(), "src", "ui", "server", "public");
 
 function commandKeys(): { file: string; key: string }[] {
   const out: { file: string; key: string }[] = [];
-  for (const f of ["settings-registry.js", "shell.js"]) {
+  for (const f of ["settings-registry.js", "../../../page-frame/ui/shell.js"]) {
     const src =
       f === "settings-registry.js"
         ? readSettingsSources()

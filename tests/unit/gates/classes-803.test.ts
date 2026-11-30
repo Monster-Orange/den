@@ -338,7 +338,11 @@ describe("clause 6: the settings", () => {
       "gate_class_windows",
     ]) {
       expect(reg).toContain(`id: "server.${id}"`);
-      for (const f of ["shell.js", "i18n/es.js", "i18n/ja.js"]) {
+      for (const f of [
+        "../../../page-frame/ui/shell.js",
+        "i18n/es.js",
+        "i18n/ja.js",
+      ]) {
         const s = fs.readFileSync(path.join(pub, f), "utf-8");
         expect(s).toContain(`"set.server.${id}":`);
         expect(s).toContain(`"set.server.${id}.d":`);

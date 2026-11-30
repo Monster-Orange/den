@@ -2,17 +2,18 @@ import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
 import { readSettingsSources } from "./helpers/settings-sources.js";
+import { browserEntries } from "../helpers/browser-files.js";
 
 const PUBLIC = path.join(process.cwd(), "src", "ui", "server", "public");
 
 const NO_BUTTON: Record<string, string> = {
-  "restart-den.js restart-den":
+  "../../../updates/ui/restart-den.js restart-den":
     "asked from a confirm dialog, the menu or the update pill; reconnect mode's pop-up opens at once",
 };
 
 function pages(): Record<string, string> {
   const out: Record<string, string> = {};
-  for (const f of fs.readdirSync(PUBLIC))
+  for (const f of browserEntries(PUBLIC))
     if (/\.(js|html)$/.test(f))
       out[f] = fs.readFileSync(path.join(PUBLIC, f), "utf-8");
   return out;
@@ -120,7 +121,7 @@ describe("issue 698: every Den button that waits shows the kit's dots", () => {
     const bad: string[] = [];
     const used = new Set<string>();
     for (const [f, src] of Object.entries(all)) {
-      if (f === "busy-den.js") continue;
+      if (f === "../../../page-kit/ui/busy-den.js") continue;
       for (const c of busyCalls(src)) {
         const key = `${f} ${c.action}`;
         if (c.dotsOff) bad.push(`${f}:${c.line} ${c.action}: dots: false`);
@@ -143,7 +144,9 @@ describe("issue 698: every Den button that waits shows the kit's dots", () => {
   });
 
   it("4. a plain POST form is watched by the kit (watchForms)", () => {
-    const shellWatches = /\bwatchForms\s*\(/.test(all["shell.js"] ?? "");
+    const shellWatches = /\bwatchForms\s*\(/.test(
+      all["../../../page-frame/ui/shell.js"] ?? "",
+    );
     const bad: string[] = [];
     for (const [f, src] of Object.entries(all))
       for (const form of postFormsUnwatched(src, shellWatches))
@@ -152,8 +155,12 @@ describe("issue 698: every Den button that waits shows the kit's dots", () => {
   });
 
   it("Den's shell hands the kit's holdDots on, for a wait with its own words", () => {
-    expect(all["shell.js"]).toMatch(/holdDots\s*:\s*function/);
-    expect(all["busy-den.js"]).toMatch(/export\s*\{[^}]*\bholdDots\b/);
+    expect(all["../../../page-frame/ui/shell.js"]).toMatch(
+      /holdDots\s*:\s*function/,
+    );
+    expect(all["../../../page-kit/ui/busy-den.js"]).toMatch(
+      /export\s*\{[^}]*\bholdDots\b/,
+    );
   });
 });
 
@@ -168,7 +175,11 @@ describe("issue 698: the approval buttons hold the dots", () => {
   };
 
   it("the Allow card's Allow and Deny (apDecide) hold the pressed button's dots", () => {
-    const f = body(read("shell.js"), /function apDecide\(/, /\n {2}function /);
+    const f = body(
+      read("../../../page-frame/ui/shell.js"),
+      /function apDecide\(/,
+      /\n {2}function /,
+    );
     expect(f).toMatch(/holdDots\(/);
     expect(f).not.toMatch(/[^\w.$]\$\(/);
   });

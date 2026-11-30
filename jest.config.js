@@ -45,13 +45,15 @@ export default {
   extensionsToTreatAsEsm: [".ts"],
   moduleNameMapper: {
     "^@monster-orange/den/pw-guard$":
-      "<rootDir>/src/shared/gates/pw-guard-export.ts",
+      "<rootDir>/src/gate/pw-guard-export.ts",
     "^chalk$": "<rootDir>/tests/__mocks__/chalk.cjs",
     "^inquirer$": "<rootDir>/tests/__mocks__/inquirer.cjs",
     "^k6/http$": "<rootDir>/tests/__mocks__/k6-http.cjs",
     "^(\\.{1,2}/.*)\\.js$": "$1",
     "^/([A-Za-z0-9_-]+)\\.js$": "<rootDir>/src/ui/server/public/$1.js",
     "^/kit/([A-Za-z0-9_-]+)\\.js$": "<rootDir>/packages/den-ui/src/$1.js",
+    "^/([a-z][a-z0-9-]*)/ui/([a-z0-9][a-z0-9._-]*)\\.js$":
+      "<rootDir>/src/$1/ui/$2.js",
   },
   transform: {
     "^.+\\.[jt]sx?$": [
@@ -66,18 +68,19 @@ export default {
   collectCoverageFrom: [
     "src/**/*.ts",
     "!src/pillars/**",
+    "!src/gate/pillars/**",
     "!src/scripts/**",
     "!src/**/*.d.ts",
     "!src/shared/**/index.ts",
     "!**/*.test.ts",
-    "!src/shared/auth/auth0-helper.ts",
-    "!src/shared/auth/token-refresh.ts",
-    "!src/shared/auth/api-token.ts",
-    "!src/shared/auth/token-providers/auth0.ts",
-    "!src/shared/environment-manager/service-runner.ts",
+    "!src/sign-in/auth/auth0-helper.ts",
+    "!src/sign-in/auth/token-refresh.ts",
+    "!src/sign-in/auth/api-token.ts",
+    "!src/sign-in/auth/token-providers/auth0.ts",
+    "!src/projects/environment-manager/service-runner.ts",
     "!src/shared/terminal/tabs.ts",
-    "!src/ui/cli/test-runner.ts",
-    "!src/ui/cli/web-command.ts",
+    "!src/gate/cli/test-runner.ts",
+    "!src/edge/web-command.ts",
     "!src/ui/cli/index.ts",
     "!src/ui/cli/prompts.ts",
   ],

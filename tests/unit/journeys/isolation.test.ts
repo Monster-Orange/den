@@ -11,19 +11,19 @@ import {
   SecretLeakError,
   TranscriptScrubber,
   TranscriptWriter,
-} from "../../../src/pillars/journeys/sandbox.js";
-import { runJourney } from "../../../src/pillars/journeys/runner.js";
+} from "../../../src/gate/pillars/journeys/sandbox.js";
+import { runJourney } from "../../../src/gate/pillars/journeys/runner.js";
 import type {
   AgentCreateOptionsLike,
   AgentLike,
   AgentRunLike,
-} from "../../../src/pillars/journeys/runner.js";
-import type { JourneySpec } from "../../../src/pillars/journeys/spec/schema.js";
-import type { BrowserToolset } from "../../../src/pillars/journeys/tools/browser-tool.js";
+} from "../../../src/gate/pillars/journeys/runner.js";
+import type { JourneySpec } from "../../../src/gate/pillars/journeys/spec/schema.js";
+import type { BrowserToolset } from "../../../src/gate/pillars/journeys/tools/browser-tool.js";
 
 const DENY_SCRIPT_SRC = path.resolve(
   process.cwd(),
-  "src/pillars/journeys/hooks/deny-shell.cjs",
+  "src/gate/pillars/journeys/hooks/deny-shell.cjs",
 );
 
 

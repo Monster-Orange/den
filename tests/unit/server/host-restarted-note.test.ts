@@ -10,7 +10,10 @@ import {
 const PUB = path.resolve(__dirname, "../../../src/ui/server/public");
 
 function note(resumed: string[], terminals: number) {
-  const added: { text: string; msg: { key: string; vars: Record<string, unknown> } }[] = [];
+  const added: {
+    text: string;
+    msg: { key: string; vars: Record<string, unknown> };
+  }[] = [];
   noteHostRestarted(
     { add: (n: never) => void added.push(n) } as never,
     "Den",
@@ -22,7 +25,9 @@ function note(resumed: string[], terminals: number) {
 
 function catalog(file: string, key: string): string | null {
   const src = fs.readFileSync(path.join(PUB, file), "utf-8");
-  const m = new RegExp(`"${key.replace(/\./g, "\\.")}":\\s*\\n?\\s*"([^"]*)"`).exec(src);
+  const m = new RegExp(
+    `"${key.replace(/\./g, "\\.")}":\\s*\\n?\\s*"([^"]*)"`,
+  ).exec(src);
   return m ? m[1] : null;
 }
 
@@ -34,21 +39,37 @@ const CASES: [string[], number][] = [
 ];
 
 describe("the bell line after the terminal host restarts", () => {
-  it.each(CASES)("resumed %j, %i terminals: a sentence, no (0) or -, no Open", (resumed, t) => {
-    const n = note(resumed, t);
-    expect(n.text).not.toMatch(/\(0\)|: -|\bOpen\b/);
-    for (const file of ["shell.js", "i18n/es.js", "i18n/ja.js"]) {
-      const words = catalog(file, n.msg.key);
-      expect([file, n.msg.key, words === null]).toEqual([file, n.msg.key, false]);
-      const filled = words!.replace(/\{(\w+)\}/g, (_, k) => String(n.msg.vars[k]));
-      expect(filled).not.toMatch(/\(0\)|: -\.|\bOpen\b|\bAbrir\b|開く/);
-    }
-  });
+  it.each(CASES)(
+    "resumed %j, %i terminals: a sentence, no (0) or -, no Open",
+    (resumed, t) => {
+      const n = note(resumed, t);
+      expect(n.text).not.toMatch(/\(0\)|: -|\bOpen\b/);
+      for (const file of [
+        "../../../page-frame/ui/shell.js",
+        "i18n/es.js",
+        "i18n/ja.js",
+      ]) {
+        const words = catalog(file, n.msg.key);
+        expect([file, n.msg.key, words === null]).toEqual([
+          file,
+          n.msg.key,
+          false,
+        ]);
+        const filled = words!.replace(/\{(\w+)\}/g, (_, k) =>
+          String(n.msg.vars[k]),
+        );
+        expect(filled).not.toMatch(/\(0\)|: -\.|\bOpen\b|\bAbrir\b|開く/);
+      }
+    },
+  );
 });
 
 describe("issue 597: the bell names the agents cut mid-turn", () => {
   function noteCut(resumed: string[], terminals: number, cut: string[]) {
-    const added: { text: string; msg: { key: string; vars: Record<string, unknown> } }[] = [];
+    const added: {
+      text: string;
+      msg: { key: string; vars: Record<string, unknown> };
+    }[] = [];
     noteHostRestarted(
       { add: (n: never) => void added.push(n) } as never,
       "Den",
@@ -59,17 +80,28 @@ describe("issue 597: the bell names the agents cut mid-turn", () => {
     return added[0];
   }
 
-  it.each([2, 0])("with %i terminals: the cut agents are named in en, es and ja", (t) => {
-    const n = noteCut(["a", "b", "c"], t, ["a", "c"]);
-    expect(n.text).toMatch(/a, c/);
-    expect(n.msg.vars.cut).toBe("a, c");
-    for (const file of ["shell.js", "i18n/es.js", "i18n/ja.js"]) {
-      const words = catalog(file, n.msg.key);
-      expect([file, n.msg.key, words === null]).toEqual([file, n.msg.key, false]);
-      expect(words).toContain("{cut}");
-      expect(words).toContain("{names}");
-    }
-  });
+  it.each([2, 0])(
+    "with %i terminals: the cut agents are named in en, es and ja",
+    (t) => {
+      const n = noteCut(["a", "b", "c"], t, ["a", "c"]);
+      expect(n.text).toMatch(/a, c/);
+      expect(n.msg.vars.cut).toBe("a, c");
+      for (const file of [
+        "../../../page-frame/ui/shell.js",
+        "i18n/es.js",
+        "i18n/ja.js",
+      ]) {
+        const words = catalog(file, n.msg.key);
+        expect([file, n.msg.key, words === null]).toEqual([
+          file,
+          n.msg.key,
+          false,
+        ]);
+        expect(words).toContain("{cut}");
+        expect(words).toContain("{names}");
+      }
+    },
+  );
 
   it("no agent cut: the line is as before", () => {
     expect(noteCut(["a"], 0, []).msg.key).toBe("bell.m.hostRestartedAgents");
@@ -78,7 +110,10 @@ describe("issue 597: the bell names the agents cut mid-turn", () => {
 
 describe("issue 597: the audit row keeps the full lists, counts first", () => {
   it("40 resumed and one failed: every name, and the failed one, are kept", () => {
-    const resumed = Array.from({ length: 40 }, (_, i) => `agent-with-a-long-name-${i}`);
+    const resumed = Array.from(
+      { length: 40 },
+      (_, i) => `agent-with-a-long-name-${i}`,
+    );
     const a = hostRestartAudit({
       did: "restarted",
       why: "host code changed",
@@ -96,7 +131,9 @@ describe("issue 597: the audit row keeps the full lists, counts first", () => {
     expect(a.detail.length).toBeLessThanOrEqual(400);
     expect(a.agents.resumed).toEqual(resumed);
     expect(a.agents.cut).toEqual(resumed.slice(0, 5));
-    expect(a.agents.failed).toEqual([{ agent: "agent-that-failed", why: "exited at once" }]);
+    expect(a.agents.failed).toEqual([
+      { agent: "agent-that-failed", why: "exited at once" },
+    ]);
   });
 
   it("a kept host: host kept: code unchanged", () => {

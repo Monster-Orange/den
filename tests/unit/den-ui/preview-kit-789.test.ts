@@ -105,7 +105,7 @@ describe("issue 789: the helper ships", () => {
     expect(pkg.exports["./preview-frame"]).toBe("./src/preview-frame.js");
     expect(pkg.exports["./themes/sketch.css"]).toBe("./src/themes/sketch.css");
     const assets = fs.readFileSync(
-      path.join(ROOT, "src/ui/server/ui-assets.ts"),
+      path.join(ROOT, "src/page-kit/ui-assets.ts"),
       "utf8",
     );
     for (const f of ["preview.js", "preview-frame.js", "themes/sketch.css"])

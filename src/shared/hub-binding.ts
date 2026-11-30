@@ -1,1 +1,1 @@
-export * from "./hub/hub-binding.js";
+export * from "../hub-link/hub-binding.js";

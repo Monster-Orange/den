@@ -1,19 +1,3 @@
-// A fake bed for gate/402.mjs (tests/unit/test-infra/gate-402-clauses.test.ts): a
-// Playwright-like page over a fake Den with two active projects and one inactive, no browser.
-//   north  shop, shop/db, common
-//   south  blog, common
-//   east   (inactive) tools
-// `policy` is how the fake Den keeps pins:
-//   "good":        (project or none, item), as issue 402's 11-18 model says;
-//   "repo-filter": 0.4.66: ids only, and the rail filtered by the item's own project;
-//   "one-unpin":   ★ under All unpins one pin of the item, and no Undo;
-//   "no-migrate":  an old id-only pin always becomes none.
-// `persons` are the person's own pins (old id-only or { item, project }):
-// as on a test install (issue 946), a save by the fixture person never
-// removes them, and adds nothing already among them.
-// The bed's ctx.until answers the ms it took (0 counts) or null, as the real one does.
-// Invented names only.
-
 const WORKSPACES = {
   north: { services: { shop: {}, "shop/db": {}, common: {} } },
   south: { services: { blog: {}, common: {} } },
@@ -23,7 +7,7 @@ const ACTIVE = ["north", "south"];
 
 export function fakeBed({ policy = "good", persons = [] } = {}) {
   let scope = "all";
-  let pins = []; // { item, project }
+  let pins = [];
   const den = { policy, saves: 0 };
   const ownersOf = (item) => {
     const repo = item.split("/")[0];
@@ -96,7 +80,6 @@ export function fakeBed({ policy = "good", persons = [] } = {}) {
     },
   };
 
-  /** The Services page's toggles: the services of the projects in view, each once. */
   function inView() {
     const wss = page.project ? [page.project] : ACTIVE;
     return [
@@ -166,7 +149,6 @@ export function fakeBed({ policy = "good", persons = [] } = {}) {
       p.project = scope === "all" ? null : scope;
       p.toast = null;
     },
-    // The real bed's until: the ms it took (0 counts), or null on its time limit.
     async until(f, _ms) {
       for (let i = 0; i < 20; i++) if (await f()) return i;
       return null;

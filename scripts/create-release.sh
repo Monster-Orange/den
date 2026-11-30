@@ -1,20 +1,9 @@
 #!/bin/bash
-#
-# Create a GitHub release from the CHANGELOG.md entry for a version.
-#
-# Usage:
-#   scripts/create-release.sh                    # release current version from package.json
-#   scripts/create-release.sh 1.1.5              # release a specific version
-#   scripts/create-release.sh 1.1.5 abc123       # release at a specific commit SHA
-#   scripts/create-release.sh --backfill-all     # create releases for all changelog versions
-#
-# Requires: gh CLI authenticated, CHANGELOG.md in Keep a Changelog format.
 
 set -euo pipefail
 
 CHANGELOG="CHANGELOG.md"
 
-# Extract the changelog body for a given version
 extract_notes() {
   local ver="$1"
   python3 -c "
@@ -32,7 +21,6 @@ for line in lines:
         if line.strip() == '---' or (re.match(r'^## \[', line) and len(result) > 0):
             break
         result.append(line)
-# Strip leading/trailing blank lines
 while result and not result[0].strip():
     result.pop(0)
 while result and not result[-1].strip():
@@ -46,7 +34,6 @@ create_release() {
   local target="${2:-}"
   local tag="v${ver}"
 
-  # Check if release already exists
   if gh release view "$tag" &>/dev/null; then
     echo "  ✓ $tag already exists — skipping"
     return
@@ -64,7 +51,6 @@ create_release() {
     target_flag="--target $target"
   fi
 
-  # Determine if this is a pre-1.0 or old release (mark as not latest)
   local latest_flag=""
   local current_ver
   current_ver=$(node -p "require('./package.json').version")
@@ -83,16 +69,13 @@ create_release() {
   echo "  ✓ $tag created"
 }
 
-# ── Backfill all versions ────────────────────────────────────────────────────
 if [ "${1:-}" = "--backfill-all" ]; then
   echo "Backfilling releases from CHANGELOG.md..."
   echo ""
 
-  # Extract all versions from changelog (oldest first)
   versions=$(grep -oE '## \[[0-9]+\.[0-9]+\.[0-9]+\]' "$CHANGELOG" | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | tail -r)
 
   for ver in $versions; do
-    # Try to find the commit for this version
     sha=$(git log --all --oneline --grep="v${ver}" --format="%H" | head -1)
     if [ -z "$sha" ]; then
       sha=$(git log --all --oneline --grep="${ver}" --format="%H" | head -1)
@@ -105,7 +88,6 @@ if [ "${1:-}" = "--backfill-all" ]; then
   exit 0
 fi
 
-# ── Single version release ───────────────────────────────────────────────────
 VERSION="${1:-$(node -p "require('./package.json').version")}"
 TARGET="${2:-}"
 

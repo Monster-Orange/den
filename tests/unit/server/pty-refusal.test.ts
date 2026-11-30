@@ -31,7 +31,7 @@ const noPty = Object.assign(
 
 describe("issue 503: a terminal with no PTY says so", () => {
   it.each([
-    ["en", "shell.js", /no PTY/],
+    ["en", "../../../page-frame/ui/shell.js", /no PTY/],
     ["es", "i18n/es.js", /PTY/],
     ["ja", "i18n/ja.js", /PTY/],
   ])("%s: the toast and the dialog name the reason", (_lang, file, word) => {
@@ -44,7 +44,7 @@ describe("issue 503: a terminal with no PTY says so", () => {
   });
 
   it("any other failure keeps its own words", () => {
-    const t = tOf("shell.js");
+    const t = tOf("../../../page-frame/ui/shell.js");
     const other = Object.assign(new Error("project north is gone"), {
       code: "not_found",
     });
@@ -82,7 +82,12 @@ describe("issue 89: the lines a failed start printed", () => {
     expect(startFailTail(null)).toEqual([]);
   });
 
-  it.each(["shell.js", "i18n/es.js", "i18n/ja.js"])("%s names it", (file) => {
-    expect(catalogString(file, "ag.start.lastLines").length).toBeGreaterThan(5);
-  });
+  it.each(["../../../page-frame/ui/shell.js", "i18n/es.js", "i18n/ja.js"])(
+    "%s names it",
+    (file) => {
+      expect(catalogString(file, "ag.start.lastLines").length).toBeGreaterThan(
+        5,
+      );
+    },
+  );
 });

@@ -595,7 +595,7 @@ preflight:
 	@echo "   ✓ type-check: OK"
 	@echo ""
 	@echo "5️⃣  Validating Playwright pillar configs (dry-run)..."
-	@for cfg in src/pillars/api/playwright.config.ts src/pillars/browser/playwright.config.ts src/pillars/smoke/playwright.config.ts; do \
+	@for cfg in src/gate/pillars/api/playwright.config.ts src/gate/pillars/browser/playwright.config.ts src/gate/pillars/smoke/playwright.config.ts; do \
 	  out=$$($(DEN_PLAYWRIGHT) test --config=$(DEN_ENGINE)/$$cfg --list 2>&1 || true); \
 	  if echo "$$out" | grep -qiE "first argument must use|^.*error.*cannot find module.*pillars"; then \
 	    echo "$$out"; \

@@ -1,8 +1,8 @@
 
 import { describe, expect, it, jest } from "@jest/globals";
-import { teardownLedger } from "../../../src/pillars/journeys/teardown.js";
-import type { TeardownHttpClient } from "../../../src/pillars/journeys/teardown.js";
-import { RunLedger } from "../../../src/pillars/journeys/tools/ledger.js";
+import { teardownLedger } from "../../../src/gate/pillars/journeys/teardown.js";
+import type { TeardownHttpClient } from "../../../src/gate/pillars/journeys/teardown.js";
+import { RunLedger } from "../../../src/gate/pillars/journeys/tools/ledger.js";
 import { testLedgerRegistry } from "./fixtures/test-app.js";
 
 function seededLedger(): RunLedger {

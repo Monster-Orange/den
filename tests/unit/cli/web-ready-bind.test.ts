@@ -3,14 +3,14 @@ import * as http from "http";
 import type { AddressInfo } from "net";
 import * as os from "os";
 
-jest.mock("../../../src/shared/edge/config.js", () => ({
+jest.mock("../../../src/edge/config.js", () => ({
   readWebPort: () => 41237,
 }));
 import {
   isDenWebRunning,
   webProbeTarget,
   webUpUrl,
-} from "../../../src/ui/cli/web-command.js";
+} from "../../../src/edge/web-command.js";
 import { addDenUiMarker } from "../../../src/shared/ui-marker.js";
 
 describe("webProbeTarget: where the probe connects, and its Host", () => {

@@ -41,7 +41,7 @@ jest.mock("child_process", () => {
   };
 });
 jest.mock(
-  "../../../src/shared/environment-manager/service-in-projects.js",
+  "../../../src/projects/environment-manager/service-in-projects.js",
   () => ({
     resolveServiceInProjects: () => ({
       resolved: {

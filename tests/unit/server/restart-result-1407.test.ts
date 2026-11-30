@@ -1,13 +1,13 @@
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
-import { restartResultHtml } from "../../../src/ui/server/public/settings-registry.js";
+import { restartResultHtml } from "../../../src/settings/ui/settings-registry.js";
 import {
   followRestarts,
   mergeLive,
   restartLine,
   waitsOnPerson,
-} from "../../../src/ui/server/public/restart-result.js";
+} from "../../../src/updates/ui/restart-result.js";
 
 const t = (k: string, v?: Record<string, unknown>) =>
   `[${k}${v ? `:${Object.values(v).join("|")}` : ""}]`;
@@ -86,7 +86,11 @@ describe("issue 1407: the page shows each agent's answer", () => {
       "rs.allName",
       "rs.timedOut",
     ];
-    for (const f of ["shell.js", "i18n/es.js", "i18n/ja.js"]) {
+    for (const f of [
+      "../../../page-frame/ui/shell.js",
+      "i18n/es.js",
+      "i18n/ja.js",
+    ]) {
       const src = fs.readFileSync(path.join(root, f), "utf-8");
       for (const k of keys)
         expect({ f, k, has: src.includes(`"${k}"`) }).toEqual({

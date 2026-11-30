@@ -26,9 +26,10 @@ import * as fs from "fs";
 import * as path from "path";
 import { agentsSource } from "./helpers/agents-source.js";
 import { busyCalls } from "./busy-dots-sweep.test.js";
+import { browserEntries } from "../helpers/browser-files.js";
 
 const PUBLIC = path.join(process.cwd(), "src", "ui", "server", "public");
-const NO_SHELL = new Set(["embed-page.js"]);
+const NO_SHELL = new Set(["../../../apps/ui/embed-page.js"]);
 
 const WRITE =
   /api\??\.?\(\s*"(?:POST|PUT|PATCH|DELETE)"|method:\s*"(?:POST|PUT|PATCH|DELETE)"/g;
@@ -88,9 +89,9 @@ describe("issue 1054: every write shows its wait on its button", () => {
 
   it("no Den page sends a request from a button without the kit's held state", () => {
     const bad: string[] = [];
-    for (const f of fs
-      .readdirSync(PUBLIC)
-      .filter((x) => /\.(js|html)$/.test(x) && !NO_SHELL.has(x)))
+    for (const f of browserEntries(PUBLIC).filter(
+      (x) => /\.(js|html)$/.test(x) && !NO_SHELL.has(x),
+    ))
       for (const w of unheldWrites(
         fs.readFileSync(path.join(PUBLIC, f), "utf-8"),
       ))
@@ -130,18 +131,18 @@ describe("issue 1054: the waits with no button of their own", () => {
   });
 
   it("the kit's dialog holds the pressed button through Den's held state", () => {
-    expect(read("dialog-den.js")).toMatch(
+    expect(read("../../../page-kit/ui/dialog-den.js")).toMatch(
       /hold:\s*\(b\)\s*=>\s*sh\(\)\?\.holdDots\?\.\(b\)/,
     );
   });
 
   it("only Restart sends with no button on screen (reconnect mode names its steps)", () => {
     const none: string[] = [];
-    for (const f of fs
-      .readdirSync(PUBLIC)
-      .filter((x) => /\.(js|html)$/.test(x)))
+    for (const f of browserEntries(PUBLIC).filter((x) =>
+      /\.(js|html)$/.test(x),
+    ))
       for (const c of busyCalls(read(f)))
         if (!c.button) none.push(`${f} ${c.action}`);
-    expect(none).toEqual(["restart-den.js restart-den"]);
+    expect(none).toEqual(["../../../updates/ui/restart-den.js restart-den"]);
   });
 });
