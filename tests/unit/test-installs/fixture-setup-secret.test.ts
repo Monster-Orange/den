@@ -8,7 +8,7 @@ import {
   readFixtureMadeBy,
   setupSecretRefusal,
   writeFixtureMadeBy,
-} from "../../../src/shared/fixture-setup-secret.js";
+} from "../../../src/test-installs/fixture-setup-secret.js";
 import { fixtureMadeByLine } from "../../../src/ui/cli/doctor-command.js";
 
 const V = "a-setup-value-of-some-length";

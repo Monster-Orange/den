@@ -20,8 +20,8 @@ import {
   testBedOnly,
   verifiedCreationRecord,
   writeCreationRecord,
-} from "../../../src/shared/test-operator.js";
-import { FIXTURE_PRINCIPAL } from "../../../src/shared/fixture-person.js";
+} from "../../../src/test-installs/test-operator.js";
+import { FIXTURE_PRINCIPAL } from "../../../src/test-installs/fixture-person.js";
 import { ensureWebSecret } from "../../../src/shared/web/web-secret.js";
 import { spawn } from "child_process";
 

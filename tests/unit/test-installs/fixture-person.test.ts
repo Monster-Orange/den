@@ -17,7 +17,7 @@ import {
   setupFixturePerson,
   testInstallBinding,
   verifiedFixtureKey,
-} from "../../../src/shared/fixture-person.js";
+} from "../../../src/test-installs/fixture-person.js";
 import {
   checkLoginCode,
   mintLoginCode,

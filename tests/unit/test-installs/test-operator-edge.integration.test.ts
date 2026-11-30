@@ -6,13 +6,13 @@ import * as path from "path";
 import {
   startAgentsPageServer,
   type AgentsPageServer,
-} from "./helpers/agents-page-server.js";
-import { denAuth } from "./helpers/den-auth.js";
-import { EDGE_PROOF } from "./helpers/edge-proof.js";
+} from "../server/helpers/agents-page-server.js";
+import { denAuth } from "../server/helpers/den-auth.js";
+import { EDGE_PROOF } from "../server/helpers/edge-proof.js";
 import {
   mintFixtureCode,
   readFixtureKey,
-} from "../../../src/shared/fixture-person.js";
+} from "../../../src/test-installs/fixture-person.js";
 
 const NAMED = "acme.acme.localhost";
 const EDGE = {

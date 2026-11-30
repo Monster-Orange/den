@@ -13,13 +13,13 @@ import * as http from "http";
 import * as os from "os";
 import * as path from "path";
 import { startDenServer, stopServer } from "../../child-servers.js";
-import { signedIn } from "./helpers/signed-in.js";
+import { signedIn } from "../server/helpers/signed-in.js";
 import {
   fixturePersonPath,
   mintFixtureCode,
   readFixtureKey,
   setupFixturePerson,
-} from "../../../src/shared/fixture-person.js";
+} from "../../../src/test-installs/fixture-person.js";
 import {
   personToken,
   readWebSecret,

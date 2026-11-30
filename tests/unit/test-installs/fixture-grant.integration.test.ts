@@ -9,12 +9,12 @@ import {
   bindActorSession,
   mintActorToken,
 } from "../../../src/shared/actor-token.js";
-import { fixturePersonPath } from "../../../src/shared/fixture-person.js";
-import { readFixtureMadeBy } from "../../../src/shared/fixture-setup-secret.js";
+import { fixturePersonPath } from "../../../src/test-installs/fixture-person.js";
+import { readFixtureMadeBy } from "../../../src/test-installs/fixture-setup-secret.js";
 import {
   installIdOf,
   mintSetupGrant,
-} from "../../../src/shared/test-install-grant.js";
+} from "../../../src/test-installs/test-install-grant.js";
 import {
   identityAnswer,
   identityKey,

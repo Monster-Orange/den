@@ -2,19 +2,19 @@ import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as http from "http";
 import * as path from "path";
-import { denAuth } from "./helpers/den-auth.js";
+import { denAuth } from "../server/helpers/den-auth.js";
 import {
   startAgentsPageServer,
   type AgentsPageServer,
-} from "./helpers/agents-page-server.js";
+} from "../server/helpers/agents-page-server.js";
 import {
   mintFixtureCode,
   readFixtureKey,
-} from "../../../src/shared/fixture-person.js";
+} from "../../../src/test-installs/fixture-person.js";
 import {
   operatorStubArgv,
   operatorStubEnv,
-} from "../../../src/shared/test-operator.js";
+} from "../../../src/test-installs/test-operator.js";
 import { actorTokenOf } from "../../../src/shared/actor-token.js";
 import { readRecord, writeRecord } from "../../../src/shared/agents/records.js";
 

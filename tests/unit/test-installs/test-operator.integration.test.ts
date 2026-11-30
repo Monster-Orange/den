@@ -6,13 +6,13 @@ import * as os from "os";
 import * as path from "path";
 import { startDenServer, stopServer } from "../../child-servers.js";
 import { writeRecord } from "../../../src/shared/agents/records.js";
-import { signedIn } from "./helpers/signed-in.js";
+import { signedIn } from "../server/helpers/signed-in.js";
 import {
   fixturePersonPath,
   mintFixtureCode,
   readFixtureKey,
   setupFixturePerson,
-} from "../../../src/shared/fixture-person.js";
+} from "../../../src/test-installs/fixture-person.js";
 import {
   ensureWebSecret,
   readWebSecret,
@@ -21,7 +21,7 @@ import {
   creationRecordPath,
   verifiedCreationRecord,
   writeCreationRecord,
-} from "../../../src/shared/test-operator.js";
+} from "../../../src/test-installs/test-operator.js";
 
 const ENGINE = path.resolve(__dirname, "../../..");
 const TSX = path.join(ENGINE, "node_modules", ".bin", "tsx");

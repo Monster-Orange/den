@@ -5,12 +5,12 @@ import * as path from "path";
 import {
   listWaitingInstalls,
   testPersonSetupAction,
-} from "../../../src/ui/server/test-person-held.js";
+} from "../../../src/test-installs/test-person-held.js";
 import {
   installIdOf,
   takeSetupGrant,
   type Announced,
-} from "../../../src/shared/test-install-grant.js";
+} from "../../../src/test-installs/test-install-grant.js";
 import { personToken } from "../../../src/shared/web/web-secret.js";
 import {
   identityAnswer,

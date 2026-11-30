@@ -69,6 +69,7 @@ export default {
     "src/agents/**/*.ts",
     "src/mcp/**/*.ts",
     "src/startup/**/*.ts",
+    "src/test-installs/**/*.ts",
     "!src/shared/**/*.d.ts",
     "!src/shared/**/index.ts",
     "!**/*.test.ts",
