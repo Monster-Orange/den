@@ -7,15 +7,15 @@ import {
   filedTextHits,
   filedTextRefusal,
   type FiledText,
-} from "../../../src/shared/filed-text-check.js";
+} from "../../../src/github/filed-text-check.js";
 import { orgMask, orgPatterns } from "../../../src/shared/org-names.js";
-import { feedbackSettings } from "../../../src/shared/report-store.js";
+import { feedbackSettings } from "../../../src/reports/report-store.js";
 import {
   fileReport,
   handleReportRoutes,
   type GhResult,
   type ReportRouteDeps,
-} from "../../../src/ui/server/report-routes.js";
+} from "../../../src/reports/report-routes.js";
 
 const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), "den-report-words-"));
 afterAll(() => fs.rmSync(stateDir, { recursive: true, force: true }));

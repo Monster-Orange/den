@@ -7,7 +7,7 @@ import {
   rememberHubToken,
   type HubConfig,
 } from "../../../src/hub-link/hub.js";
-import type { SecretsProvider } from "../../../src/shared/secrets/index.js";
+import type { SecretsProvider } from "../../../src/secrets/stores/index.js";
 
 const TOKEN = "hubi_TESTONLYcount123";
 const cfg: HubConfig = {

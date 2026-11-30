@@ -2,7 +2,7 @@ import { createHash } from "crypto";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import { readWebUrl } from "../shared/web/web-url.js";
+import { readWebUrl } from "../edge/web-url.js";
 import {
   hubExchange,
   HubCallError,
@@ -17,18 +17,18 @@ import {
   type HubGrant,
   type HubTokenRotation,
 } from "./hub.js";
-import { recordAction } from "../ui/server/audit.js";
+import { recordAction } from "../logs-audit/audit.js";
 import {
   AGENT_GRANT_NOTE_SUBJECT,
   bestEffort,
   clearAgentsNotCovered,
 } from "./hub-agent-grant.js";
 import { readUserConfig, writeUserConfig } from "../shared/den-config.js";
-import { readEdgeConfig, readWebPort } from "../shared/edge/config.js";
-import { webRouteHosts } from "../shared/edge/render.js";
+import { readEdgeConfig, readWebPort } from "../edge/config.js";
+import { webRouteHosts } from "../edge/render.js";
 import { getDistRoot, getStateDir } from "../shared/paths.js";
-import { readWebAuthConfig } from "../shared/web/web-session.js";
-import { stateDirShared } from "../shared/state-folder.js";
+import { readWebAuthConfig } from "../sign-in/web-session.js";
+import { stateDirShared } from "../secrets/state-folder.js";
 import {
   listOtherInstalls,
   registryDir,
@@ -38,11 +38,11 @@ import {
   readHubBinding,
   recordUnrevoked,
 } from "./hub-binding.js";
-import { readWorkspacesFile } from "../shared/environment-manager/workspaces.js";
-import { emptyProjectTest } from "../shared/empty-project.js";
+import { readWorkspacesFile } from "../projects/environment-manager/workspaces.js";
+import { emptyProjectTest } from "../projects/empty-project.js";
 import { listRecords } from "../shared/agents/records.js";
-import { projectRepos } from "../shared/project-repos.js";
-import { workspaceDisplayName } from "../shared/workspace-name.js";
+import { projectRepos } from "../projects/project-repos.js";
+import { workspaceDisplayName } from "../projects/workspace-name.js";
 import {
   parseHubProjectLink,
   setHubProject,
@@ -63,9 +63,9 @@ import {
   readSecretsConfig,
   secretsStatus,
   type SecretRef,
-} from "../shared/secrets/index.js";
+} from "../secrets/stores/index.js";
 import { writeFileAtomic } from "../shared/atomic-write.js";
-import { isRepoName } from "../shared/repo-name.js";
+import { isRepoName } from "../projects/repo-name.js";
 import {
   endHubSwitch,
   hubSwitchDeps,
@@ -476,7 +476,7 @@ export function defaultHubConnectDeps(): HubConnectDeps {
         import("./hub.js"),
         import("./hub-project-link.js"),
         import("./hub-link-all-routes.js"),
-        import("../ui/server/notification-service.js"),
+        import("../notifications/notification-service.js"),
       ]);
       const r = await m.relinkAfterMove(hubUrl, company, {
         stateDir: getStateDir,
@@ -527,7 +527,7 @@ export function defaultHubConnectDeps(): HubConnectDeps {
     unrevoked: (u) => void recordUnrevoked(getStateDir(), u),
     agentGrantSettled: () => {
       bestEffort(() => clearAgentsNotCovered(getStateDir()));
-      void import("../ui/server/notification-service.js")
+      void import("../notifications/notification-service.js")
         .then((m) =>
           m
             .notificationDeps()

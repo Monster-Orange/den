@@ -2,14 +2,14 @@ import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import { boxEnv, type BoxProbe } from "../../../src/shared/gates/boxes.js";
+import { boxEnv, type BoxProbe } from "../../../src/gate/boxes.js";
 import {
   connectGuarded,
   connectOptions,
   warnBoxExpose,
-} from "../../../src/shared/gates/pw-guard.js";
-import { GateStore } from "../../../src/shared/gates/store.js";
-import { cmdGate, type GateDeps } from "../../../src/ui/cli/gate-command.js";
+} from "../../../src/gate/pw-guard.js";
+import { GateStore } from "../../../src/gate/store.js";
+import { cmdGate, type GateDeps } from "../../../src/gate/cli/gate-command.js";
 
 const tmps: string[] = [];
 afterEach(() => {

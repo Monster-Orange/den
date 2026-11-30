@@ -4,11 +4,11 @@ import {
   reapDeadDaemons,
   type DaemonReaperDeps,
 } from "../../../src/projects/daemon-reaper.js";
-import type { ServiceHealthResult } from "../../../src/shared/environment-manager/health.js";
+import type { ServiceHealthResult } from "../../../src/projects/environment-manager/health.js";
 import {
   daemonStaleReason,
   type DaemonRecord,
-} from "../../../src/shared/environment-manager/service-runner.js";
+} from "../../../src/projects/environment-manager/service-runner.js";
 import type { ResolvedService } from "../../../src/shared/types/index.js";
 
 const ADDRESS = "shop/api";

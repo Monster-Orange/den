@@ -5,8 +5,8 @@ import { afterAll, describe, expect, it } from "@jest/globals";
 import {
   heldActions,
   type HeldActionDeps,
-} from "../../../src/ui/server/held-actions.js";
-import { createApprovalQueue } from "../../../src/ui/server/approval-routes.js";
+} from "../../../src/approvals/held-actions.js";
+import { createApprovalQueue } from "../../../src/approvals/approval-routes.js";
 
 const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), "stu-"));
 afterAll(() => fs.rmSync(stateDir, { recursive: true, force: true }));

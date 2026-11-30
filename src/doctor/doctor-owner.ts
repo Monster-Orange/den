@@ -1,15 +1,15 @@
-import { readWebOwner } from "../shared/web/web-owner.js";
+import { readWebOwner } from "../sign-in/web-owner.js";
 import {
   readWebAuthConfig,
   type WebAuthConfig,
-} from "../shared/web/web-session.js";
+} from "../sign-in/web-session.js";
 import { getDistRoot, getStateDir } from "../shared/paths.js";
 import { product } from "../shared/product.js";
-import { readEdgeConfig, readWebPort } from "../shared/edge/config.js";
-import { edgeNames, webRouteHosts } from "../shared/edge/render.js";
-import { edgeExposure } from "../shared/edge/exposure.js";
+import { readEdgeConfig, readWebPort } from "../edge/config.js";
+import { edgeNames, webRouteHosts } from "../edge/render.js";
+import { edgeExposure } from "../edge/exposure.js";
 import type { OnboardCheck } from "./doctor-onboard.js";
-import { ghLogin, ghNotSignedInHint } from "../shared/owner-github.js";
+import { ghLogin, ghNotSignedInHint } from "../github/owner-github.js";
 
 export interface OwnerCheckDeps {
   owner?: () => { login: string } | null;

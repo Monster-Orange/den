@@ -12,8 +12,8 @@ import {
   isProductionEnv,
   readSecurityAutoTargets,
 } from "../../../shared/den-config.js";
-import { isProtectedRemote } from "../../../shared/manifest/placement.js";
-import { listServicesWithManifests } from "../../../shared/manifest/workspace-manifests.js";
+import { isProtectedRemote } from "../../../projects/manifest/placement.js";
+import { listServicesWithManifests } from "../../../projects/manifest/workspace-manifests.js";
 import {
   autoSecurityTargets,
   discoverSecurityTargets,
@@ -44,7 +44,7 @@ import {
 } from "./plan.js";
 
 import { envKey, product } from "../../../shared/product.js";
-import { containsValue, redactValues } from "../../../shared/redact.js";
+import { containsValue, redactValues } from "../../../secrets/redact.js";
 
 export const EXIT_CLEAN = 0;
 export const EXIT_INFRA_ERROR = 1;
@@ -171,11 +171,11 @@ export function defaultEntrypointDeps(): EntrypointDeps {
     ownedHosts: () => ownedHostSuffixes(),
     loadEnvironment: async (env) => {
       const { envSelector } =
-        await import("../../../shared/environment/env-selector.js");
+        await import("../../../projects/environment/env-selector.js");
       return envSelector.loadEnvironment(env);
     },
     getToken: async (role, env) => {
-      const { getApiToken } = await import("../../../shared/auth/api-token.js");
+      const { getApiToken } = await import("../../../sign-in/auth/api-token.js");
       return getApiToken(role, env);
     },
     runZap: (plan, childEnv) =>
@@ -206,7 +206,7 @@ export function defaultEntrypointDeps(): EntrypointDeps {
     writeFile: (filePath, contents) => fs.writeFileSync(filePath, contents),
     writeResult: async (row) => {
       const { resultWriter } =
-        await import("../../../shared/results/result-writer.js");
+        await import("../../results/result-writer.js");
       await resultWriter.writeResult(row);
     },
     reportsRoot: path.join(getDistRoot(), "reports", "security"),

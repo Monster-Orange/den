@@ -6,7 +6,7 @@ import {
   HUB_PROJECT_ROUTE,
   type HubProjectRouteDeps,
 } from "../../../src/hub-link/hub-project-routes.js";
-import { AUDIT_HEADERS } from "../../../src/shared/agent-actor.js";
+import { AUDIT_HEADERS } from "../../../src/sign-in/agent-actor.js";
 import type { HubProjectLink } from "../../../src/hub-link/hub-project-link.js";
 
 const BACK = {

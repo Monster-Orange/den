@@ -4,7 +4,7 @@ import * as http from "http";
 import type { AddressInfo } from "net";
 import * as os from "os";
 import * as path from "path";
-import { mintActorToken } from "../../../src/shared/actor-token.js";
+import { mintActorToken } from "../../../src/sign-in/actor-token.js";
 import {
   HELD_WRITE_RISK,
   isCriticalWrite,
@@ -12,20 +12,20 @@ import {
   policyFor,
   readPolicySetting,
   writeTargets,
-} from "../../../src/shared/approval-policy.js";
-import { NotificationStore } from "../../../src/shared/notifications.js";
+} from "../../../src/approvals/approval-policy.js";
+import { NotificationStore } from "../../../src/notifications/notifications.js";
 import {
   createApprovalQueue,
   handleApprovalRoutes,
   notePolicyRun,
   type HeldActions,
-} from "../../../src/ui/server/approval-routes.js";
-import { heldActions } from "../../../src/ui/server/held-actions.js";
+} from "../../../src/approvals/approval-routes.js";
+import { heldActions } from "../../../src/approvals/held-actions.js";
 import {
   setPrincipal,
   type GuardResult,
   type Principal,
-} from "../../../src/ui/server/request-guard.js";
+} from "../../../src/sign-in/request-guard.js";
 
 const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), "den-policy-"));
 const store = new NotificationStore(stateDir);

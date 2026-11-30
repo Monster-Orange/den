@@ -1,4 +1,4 @@
-import { isAgentTokenEnv } from "../shared/actor-token.js";
+import { isAgentTokenEnv } from "../sign-in/actor-token.js";
 import {
   groupNotifications,
   NotificationStore,
@@ -9,7 +9,7 @@ import {
   personServerFor,
   throughServer,
   type PersonServer,
-} from "../ui/cli/person-server.js";
+} from "../sign-in/person-server-cli.js";
 
 export const NOTIFICATIONS_HELP = {
   usage: "notifications [list|read|clear]",

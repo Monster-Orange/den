@@ -22,4 +22,3 @@ finds into findings on the server agent's Coach tab.
   Coach. They predate this folder and need their own fix.
 - The Coach tab's browser file still lives in `src/ui/server/public/`. It moves here (`ui/`) once Den
   serves a domain's browser files.
-- Old paths under `src/shared/coach/` and `src/ui/` are one-line shims. New code imports from `./index.js`.

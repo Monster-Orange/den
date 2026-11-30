@@ -1,7 +1,7 @@
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
-import { ROUTES } from "../../../src/ui/server/route-classes.js";
+import { ROUTES } from "../../../src/sign-in/route-classes.js";
 
 const UNTESTED: readonly string[] = [
   "GET/HEAD /agents.html",
@@ -34,7 +34,7 @@ const UNTESTED: readonly string[] = [
 const ROOT = process.cwd();
 const SKIP = new Set([
   "tests/unit/server/route-test-inventory.test.ts",
-  "tests/unit/server/route-classes.test.ts",
+  "tests/unit/sign-in/route-classes.test.ts",
   "tests/unit/server/agent-write-routes.test.ts",
 ]);
 

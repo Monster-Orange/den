@@ -5,7 +5,7 @@ import {
   checkHubCreateHeld,
   runHubCreateHeld,
 } from "../../../src/hub-link/hub-create-routes.js";
-import { HELD_WRITE_RISK } from "../../../src/shared/approval-policy.js";
+import { HELD_WRITE_RISK } from "../../../src/approvals/approval-policy.js";
 import type {
   HubCreate,
   HubCreateDeps,

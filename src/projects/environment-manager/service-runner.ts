@@ -1,36 +1,36 @@
 
-import { rememberSecretValues } from "../../shared/secret-values.js";
-import { repoHasRuntime } from "../../shared/repo-kind.js";
-import { effectiveLocalCommands } from "../../shared/stacks/manifest-commands.js";
-import { manifestStackName } from "../../shared/stacks/config.js";
-import { claimHealthyStack } from "../../shared/stacks/owners.js";
+import { rememberSecretValues } from "../../secrets/secret-values.js";
+import { repoHasRuntime } from "../repo-kind.js";
+import { effectiveLocalCommands } from "../stacks/manifest-commands.js";
+import { manifestStackName } from "../stacks/config.js";
+import { claimHealthyStack } from "../stacks/owners.js";
 import fs from "fs";
 import path from "path";
-import { readManifest } from "../../shared/manifest/read-manifest.js";
+import { readManifest } from "../manifest/read-manifest.js";
 import {
   spawnStreaming,
   spawnInteractive,
   getServiceLogPath,
 } from "../../shared/process/spawn-streaming.js";
 import { isProductionEnv, readUserConfig } from "../../shared/den-config.js";
-import { placementRefusal, servicePlacement } from "../../shared/manifest/placement.js";
-import { lookupTab, recordTab, forgetTab } from "../../shared/cli-tabs.js";
+import { placementRefusal, servicePlacement } from "../manifest/placement.js";
+import { lookupTab, recordTab, forgetTab } from "../../sessions/cli-tabs.js";
 import {
   closeTab,
   openTab,
   resolveTerminalApp,
   shellQuote,
-} from "../../shared/terminal/tabs.js";
+} from "../../sessions/terminal/tabs.js";
 import { readCatalog } from "./catalog.js";
-import { getSecretsProvider } from "../../shared/secrets/index.js";
+import { getSecretsProvider } from "../../secrets/stores/index.js";
 import {
   assertSecretEnvSpec,
   resolveSecretEnv,
   secretEnvKeys,
   type SecretEnvSpec,
-} from "../../shared/secrets/secret-env.js";
-import type { SecretsProvider } from "../../shared/secrets/types.js";
-import { composeCommands } from "../../shared/stacks/manifest-commands.js";
+} from "../../secrets/stores/secret-env.js";
+import type { SecretsProvider } from "../../secrets/stores/types.js";
+import { composeCommands } from "../stacks/manifest-commands.js";
 import { buildServiceEnv } from "./service-env.js";
 import {
   devOpContainerNames,

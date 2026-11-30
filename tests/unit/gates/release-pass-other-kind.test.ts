@@ -1,11 +1,11 @@
 import { describe, expect, it } from "@jest/globals";
-import { assign } from "../../../src/shared/gates/boxes.js";
+import { assign } from "../../../src/gate/boxes.js";
 import {
   GATE_DEFAULTS,
   grants,
   passedBy,
   type GateEntry,
-} from "../../../src/shared/gates/rules.js";
+} from "../../../src/gate/rules.js";
 
 const T0 = Date.parse("2026-11-25T06:00:00Z");
 const iso = (min: number) => new Date(T0 + min * 60_000).toISOString();
@@ -109,8 +109,7 @@ describe("a waiting cpu release run and a browser ask made before it", () => {
 
 describe("the setting", () => {
   it("the server accepts release_pass_other_kind_minutes, 0 to 1440", async () => {
-    const { checkGatePatch } =
-      await import("../../../src/shared/gates/store.js");
+    const { checkGatePatch } = await import("../../../src/gate/store.js");
     expect(
       checkGatePatch({ release_pass_other_kind_minutes: 45 }),
     ).toMatchObject({

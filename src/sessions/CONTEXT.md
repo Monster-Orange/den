@@ -21,10 +21,6 @@ protocol, and the terminal routes and pages built on it.
 
 - `HOST_ENTRY` is a path from the engine root. It must name the real host
   file, never a shim, or the id would hash the shim instead of the host.
-- The old paths in `src/shared/` and `src/ui/` are one-line shims while
-  importers move. A `jest.mock` of an old path does not reach code that
-  imports the new one: `tests/unit/cli-tabs.test.ts` mocks the tabs module
-  at its new path for that reason.
 - `session-routes.ts` also serves agent rows. That half belongs to Agents
   and moves there in its own change.
 - The page files (`term-pane.js`, `terminals-list.js` and the rest) still

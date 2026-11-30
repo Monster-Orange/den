@@ -7,7 +7,7 @@ import { cmdAgents } from "../../../src/ui/cli/agents-command.js";
 import {
   listPersonas,
   resolveAgentsDeps,
-} from "../../../src/ui/cli/agent-ops.js";
+} from "../../../src/agents/agent-ops.js";
 import { cleanupRigs, rig, type Rig } from "./helpers/rig.js";
 
 afterEach(cleanupRigs);

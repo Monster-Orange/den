@@ -12,73 +12,73 @@ import {
   type DownOutcome,
   getWorkspaceServices,
   daemonsOutsideWorkspaces,
-} from "../../shared/environment-manager/service-runner.js";
+} from "../../projects/environment-manager/service-runner.js";
 import { DenCliWorkspace } from "./workspace-cli.js";
 import {
   getFocusedWorkspaceName,
   getActiveWorkspace,
   parseAddress,
   noAutostartRepos,
-} from "../../shared/environment-manager/workspaces.js";
+} from "../../projects/environment-manager/workspaces.js";
 import chalk from "chalk";
 import {
   placementRefusal,
   servicePlacement,
-} from "../../shared/manifest/placement.js";
-import { readManifest } from "../../shared/manifest/read-manifest.js";
+} from "../../projects/manifest/placement.js";
+import { readManifest } from "../../projects/manifest/read-manifest.js";
 import { isProductionEnv, readDenConfig } from "../../shared/den-config.js";
-import { readCatalog } from "../../shared/environment-manager/catalog.js";
+import { readCatalog } from "../../projects/environment-manager/catalog.js";
 import {
   resolveStartupOrder,
   getWaitDeps,
-} from "../../shared/environment-manager/dag.js";
-import { isNamedTarget } from "../../ui/cli/named-target.js";
+} from "../../projects/environment-manager/dag.js";
+import { isNamedTarget } from "../../projects/named-target.js";
 import { product } from "../../shared/product.js";
-import { checkServiceHealth } from "../../shared/environment-manager/health.js";
-import { printNotice, isNotice } from "../../ui/cli/notice.js";
-import { spinner as ora } from "../../ui/cli/spinner.js";
-import { waitForReady } from "../../shared/environment-manager/readiness.js";
+import { checkServiceHealth } from "../../projects/environment-manager/health.js";
+import { printNotice, isNotice } from "../../shared/cli/notice.js";
+import { spinner as ora } from "../../shared/cli/spinner.js";
+import { waitForReady } from "../../projects/environment-manager/readiness.js";
 import {
   resolveInvocationTarget,
   findInvocationRepoRoot,
-} from "../../ui/cli/invocation-target.js";
+} from "../../projects/invocation-target.js";
 import * as nodePath from "path";
-import { loadAliasResolver } from "../../shared/environment-manager/derivation/load-alias.js";
+import { loadAliasResolver } from "../../projects/environment-manager/derivation/load-alias.js";
 import {
   renderClonePlan,
   workspaceClonePlan,
-} from "../../ui/cli/clone-plan.js";
+} from "../../projects/clone-plan.js";
 import {
   type NodePlan,
   buildUpPlan,
-} from "../../shared/environment-manager/up-plan.js";
-import { deriveGraph } from "../../shared/environment-manager/derivation/derive-graph.js";
+} from "../../projects/environment-manager/up-plan.js";
+import { deriveGraph } from "../../projects/environment-manager/derivation/derive-graph.js";
 import {
   deriveStartTargets,
   hardDepsOf,
   orderForUp,
-} from "../../shared/environment-manager/derivation/derived-up.js";
-import { preflightSecrets } from "../../ui/cli/secrets-preflight.js";
+} from "../../projects/environment-manager/derivation/derived-up.js";
+import { preflightSecrets } from "../../secrets/secrets-preflight-cli.js";
 import {
   repoOfAddress,
   type UpTargets,
   resolveUpTargets,
-} from "../../shared/environment-manager/up-targets.js";
-import type { DerivedGraph } from "../../shared/environment-manager/derivation/types.js";
-import { noRuntimeReason, repoHasRuntime } from "../../shared/repo-kind.js";
+} from "../../projects/environment-manager/up-targets.js";
+import type { DerivedGraph } from "../../projects/environment-manager/derivation/types.js";
+import { noRuntimeReason, repoHasRuntime } from "../../projects/repo-kind.js";
 import { noun } from "../../shared/plural.js";
 import {
   takeAppFlag,
   focusedAppRepos,
-} from "../../ui/cli/applications-command.js";
+} from "../../apps/applications-command.js";
 import * as fs from "fs";
 import { getDistRoot } from "../../shared/paths.js";
 import {
   quietStdout,
   ExitRequested,
   printJson,
-} from "../../ui/cli/json-out.js";
-import { upNeedsTarget } from "../../ui/cli/up-args.js";
+} from "../../shared/cli/json-out.js";
+import { upNeedsTarget } from "../../projects/up-args.js";
 
 export function canonicalTargets(args: string[], limit = Infinity): string[] {
   let seen = 0;

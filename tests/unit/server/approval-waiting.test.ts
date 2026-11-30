@@ -3,8 +3,8 @@ import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
 import { writeRecord } from "../../../src/shared/agents/records.js";
-import { listedSessions } from "../../../src/ui/server/session-routes.js";
-import { ApprovalQueue } from "../../../src/ui/server/approvals.js";
+import { listedSessions } from "../../../src/sessions/session-routes.js";
+import { ApprovalQueue } from "../../../src/approvals/approvals.js";
 
 const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), "den-wait-"));
 afterAll(() => fs.rmSync(stateDir, { recursive: true, force: true }));

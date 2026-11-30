@@ -7,7 +7,7 @@ import type {
   UndismissResult,
 } from "./findings.js";
 import type { CoachSettings } from "./settings.js";
-import { redactSecrets } from "../shared/redact.js";
+import { redactSecrets } from "../secrets/redact.js";
 
 export const COACH_ROUTES = [
   "/api/coach",

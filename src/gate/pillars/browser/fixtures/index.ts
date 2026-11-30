@@ -1,8 +1,8 @@
 
 import { test as base, Page } from "@playwright/test";
-import { envSelector } from "../../../../shared/environment/env-selector.js";
-import { getCredentials } from "../../../../shared/auth/headless-login.js";
-import { Auth0Helper } from "../../../../shared/auth/auth0-helper.js";
+import { envSelector } from "../../../../projects/environment/env-selector.js";
+import { getCredentials } from "../../../../sign-in/auth/headless-login.js";
+import { Auth0Helper } from "../../../../sign-in/auth/auth0-helper.js";
 import path from "path";
 import { getDistRoot } from "../../../../shared/paths.js";
 import type {

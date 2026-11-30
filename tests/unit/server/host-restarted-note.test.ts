@@ -5,7 +5,7 @@ import {
   hostKeptAudit,
   hostRestartAudit,
   noteHostRestarted,
-} from "../../../src/ui/server/agent-routes.js";
+} from "../../../src/agents/agent-routes.js";
 
 const PUB = path.resolve(__dirname, "../../../src/ui/server/public");
 

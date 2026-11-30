@@ -1,11 +1,11 @@
 
 import { discoverRepos, findManifest } from "./discover.js";
-import { resolveDeployedRef } from "../../../shared/smoke/branch-resolver.js";
-import { ensureRepoAtSha } from "../../../shared/smoke/repo-cloner.js";
+import { resolveDeployedRef } from "../../smoke/branch-resolver.js";
+import { ensureRepoAtSha } from "../../smoke/repo-cloner.js";
 import {
   getGitHubCoords,
   getGitRemoteOrigin,
-} from "../../../shared/smoke/git-remote.js";
+} from "../../smoke/git-remote.js";
 import type { Environment } from "../../../shared/types/index.js";
 
 const LOCAL_ENV: Environment = "local";

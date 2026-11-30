@@ -37,10 +37,7 @@ import {
   readUpdateState,
   updateStateFile,
 } from "../../src/updates/den-update.js";
-import {
-  pinRecordFile,
-  readPinRecord,
-} from "../../src/updates/pin-commit.js";
+import { pinRecordFile, readPinRecord } from "../../src/updates/pin-commit.js";
 import {
   fixturePinsFile,
   readFixturePins,

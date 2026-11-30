@@ -5,9 +5,9 @@ import type * as http from "http";
 import {
   APPROVE_KEY_HEADER,
   approveKeyMatches,
-} from "../shared/web/web-session.js";
-import { CSRF_HEADER, type GuardResult } from "../ui/server/request-guard.js";
-import { redactSecrets } from "../shared/redact.js";
+} from "../sign-in/web-session.js";
+import { CSRF_HEADER, type GuardResult } from "../sign-in/request-guard.js";
+import { redactSecrets } from "../secrets/redact.js";
 import { keepAside, safeWhy } from "../shared/state-backup.js";
 import { writeFileAtomic } from "../shared/atomic-write.js";
 

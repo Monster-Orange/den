@@ -1,20 +1,20 @@
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
-import type { VerifyModule } from "../../../src/shared/verify/config.js";
+import type { VerifyModule } from "../../../src/gate/verify/config.js";
 import {
   listSchedules,
   writeAllow,
   SCHEDULE_DEFAULTS,
   type Schedule,
-} from "../../../src/shared/verify/schedules.js";
+} from "../../../src/gate/verify/schedules.js";
 import {
   decide,
   readScheduleRuns,
   noteScheduleRun,
   scheduleLockOf,
   takeScheduleLock,
-} from "../../../src/shared/verify/schedule-tick.js";
+} from "../../../src/gate/verify/schedule-tick.js";
 import { tempDirs } from "../../temp-dirs.js";
 
 const tempDir = tempDirs();

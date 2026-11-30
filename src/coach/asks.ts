@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import readline from "node:readline";
 import { bareIds } from "../shared/agents/handback.js";
-import { redactSecrets } from "../shared/redact.js";
+import { redactSecrets } from "../secrets/redact.js";
 import { FINDING_DEFAULTS } from "./settings.js";
 
 export type AskTool = "ask_human" | "AskUserQuestion";

@@ -9,7 +9,7 @@ import {
   permissionModesOf,
 } from "../../../src/shared/agents/den-claude.js";
 import { clearVersionCache } from "../../../src/shared/agents/runtime-search.js";
-import { ACTOR_TOKEN_ENV } from "../../../src/shared/actor-token.js";
+import { ACTOR_TOKEN_ENV } from "../../../src/sign-in/actor-token.js";
 import {
   CLAUDE_SHIM,
   cleanupRigs,

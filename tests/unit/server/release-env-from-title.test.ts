@@ -1,6 +1,6 @@
 import { describe, it, expect } from "@jest/globals";
 
-import { envFromTitle } from "../../../src/ui/server/release-service.js";
+import { envFromTitle } from "../../../src/updates/release-service.js";
 
 describe("envFromTitle — best-effort environment from a run's display title", () => {
   const ENVS = ["dev", "sandbox", "staging", "prod"];

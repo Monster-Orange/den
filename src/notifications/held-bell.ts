@@ -2,7 +2,7 @@ import type {
   Notification,
   NotificationStore,
 } from "./notifications.js";
-import { claimantIsPerson, type Approval } from "../ui/server/approvals.js";
+import { claimantIsPerson, type Approval } from "../approvals/approvals.js";
 import { allowPath } from "../shared/agent-links.js";
 
 export const HELD_SUBJECT_PREFIX = "record:held-";

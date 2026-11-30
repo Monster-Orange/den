@@ -3,12 +3,12 @@ import type * as http from "http";
 import {
   ApprovalQueue,
   approverAllowed,
-} from "../../../src/ui/server/approvals.js";
+} from "../../../src/approvals/approvals.js";
 import {
   checkRequest,
   type GuardContext,
-} from "../../../src/ui/server/request-guard.js";
-import { approveKeyHash } from "../../../src/shared/web/web-session.js";
+} from "../../../src/sign-in/request-guard.js";
+import { approveKeyHash } from "../../../src/sign-in/web-session.js";
 
 const PORT = 4100;
 const SERVER_CSRF = "server-start-csrf-token-aaaaaaaaaaaaaaaaaaaaaa";

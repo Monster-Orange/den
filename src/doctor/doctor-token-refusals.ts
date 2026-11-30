@@ -4,9 +4,9 @@ import {
   AUDIT_FILE,
   AUDIT_SET_ASIDE_DIR,
   AUDIT_SET_ASIDE_MARK,
-} from "../shared/audit-file.js";
-import { readTailLines } from "../shared/dev-metrics/polling.js";
-import { redactSecrets } from "../shared/redact.js";
+} from "../logs-audit/audit-file.js";
+import { readTailLines } from "../logs-audit/dev-metrics/polling.js";
+import { redactSecrets } from "../secrets/redact.js";
 import type { OnboardCheck } from "./doctor-onboard.js";
 
 export interface RefusalEntry {

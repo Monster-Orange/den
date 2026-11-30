@@ -1,6 +1,6 @@
-import { actorTokenOf, verifyActorToken } from "../actor-token.js";
+import { actorTokenOf, verifyActorToken } from "../../sign-in/actor-token.js";
 import { shellQuote } from "../cli-command.js";
-import { redactSecrets } from "../redact.js";
+import { redactSecrets } from "../../secrets/redact.js";
 
 export interface ProjectMcpServer {
   name: string;

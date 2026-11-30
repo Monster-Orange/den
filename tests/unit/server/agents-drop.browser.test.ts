@@ -3,8 +3,8 @@ import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
 import type { Browser, Page } from "playwright";
-import { connectHost } from "../../../src/shared/sessions/client.js";
-import { sessionPaths } from "../../../src/shared/sessions/paths.js";
+import { connectHost } from "../../../src/sessions/client.js";
+import { sessionPaths } from "../../../src/sessions/paths.js";
 import type { ScriptedPty } from "../sessions/helpers/fake-pty.js";
 import {
   startAgentsPageServer,

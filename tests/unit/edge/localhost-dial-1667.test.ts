@@ -4,16 +4,16 @@ import * as http from "http";
 import type { AddressInfo } from "net";
 import * as os from "os";
 import * as path from "path";
-import { checkAddress } from "../../../src/shared/edge/address-check.js";
-import { readEdgeConfig } from "../../../src/shared/edge/config.js";
-import { assertEdgePorts } from "../../../src/shared/edge/runtime.js";
+import { checkAddress } from "../../../src/edge/address-check.js";
+import { readEdgeConfig } from "../../../src/edge/config.js";
+import { assertEdgePorts } from "../../../src/edge/runtime.js";
 import {
   identityBody,
   probeIdentity,
-} from "../../../src/shared/den-identity.js";
-import { pingHttp } from "../../../src/shared/environment-manager/health.js";
-import { denWebBase } from "../../../src/shared/web/web-dial.js";
-import { localhostOrigin } from "../../../src/shared/web/web-session.js";
+} from "../../../src/sign-in/den-identity.js";
+import { pingHttp } from "../../../src/projects/environment-manager/health.js";
+import { denWebBase } from "../../../src/edge/web-dial.js";
+import { localhostOrigin } from "../../../src/sign-in/web-session.js";
 
 const KEY = Buffer.alloc(32, 7);
 const servers: http.Server[] = [];

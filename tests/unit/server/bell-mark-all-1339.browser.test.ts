@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import type { Browser, Page, Route } from "playwright";
 import { signInPage } from "./helpers/signed-in.js";
-import { NotificationStore } from "../../../src/shared/notifications.js";
+import { NotificationStore } from "../../../src/notifications/notifications.js";
 import {
   startAgentsPageServer,
   type AgentsPageServer,

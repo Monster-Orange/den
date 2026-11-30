@@ -6,13 +6,13 @@ import {
   workspaceNameRefusal,
   workspaceSlug,
 } from "../../../src/projects/workspace-name.js";
-import { normalizeWorkspacesFileShape } from "../../../src/shared/environment-manager/workspaces.js";
-import { workspaceUrl } from "../../../src/ui/server/workspace-url.js";
+import { normalizeWorkspacesFileShape } from "../../../src/projects/environment-manager/workspaces.js";
+import { workspaceUrl } from "../../../src/edge/workspace-url.js";
 import {
   heldActions,
   type HeldActionDeps,
-} from "../../../src/ui/server/held-actions.js";
-import { WORKSPACE_NAME_RE } from "../../../src/shared/agent-actor.js";
+} from "../../../src/approvals/held-actions.js";
+import { WORKSPACE_NAME_RE } from "../../../src/sign-in/agent-actor.js";
 
 describe("the slug of a name", () => {
   it.each([

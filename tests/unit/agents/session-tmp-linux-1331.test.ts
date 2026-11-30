@@ -10,7 +10,7 @@ import {
   removeSessionTmp,
   sandboxFor,
 } from "../../../src/shared/agents/sandbox.js";
-import { agentSandboxInput } from "../../../src/ui/cli/agent-ops.js";
+import { agentSandboxInput } from "../../../src/agents/agent-ops.js";
 import { cmdAgents } from "../../../src/ui/cli/agents-command.js";
 import { cleanupRigs, rig, settle } from "./helpers/rig.js";
 

@@ -3,7 +3,7 @@ import { execFileSync } from "child_process";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import { realPin } from "../../../src/shared/verify/pin.js";
+import { realPin } from "../../../src/gate/verify/pin.js";
 
 const g = (cwd: string, ...a: string[]) =>
   execFileSync("git", a, {

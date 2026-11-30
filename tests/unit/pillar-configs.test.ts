@@ -96,14 +96,14 @@ describe("pillars/journeys", () => {
 });
 
 describe("shared infrastructure", () => {
-  it("shared/auth/api-token.ts exists", () => {
-    expect(existsSync(p("src/shared/auth/api-token.ts"))).toBe(true);
+  it("sign-in/auth/api-token.ts exists", () => {
+    expect(existsSync(p("src/sign-in/auth/api-token.ts"))).toBe(true);
   });
-  it("shared/auth/headless-login.ts exists", () => {
-    expect(existsSync(p("src/shared/auth/headless-login.ts"))).toBe(true);
+  it("sign-in/auth/headless-login.ts exists", () => {
+    expect(existsSync(p("src/sign-in/auth/headless-login.ts"))).toBe(true);
   });
-  it("shared/environment/env-selector.ts exists", () => {
-    expect(existsSync(p("src/shared/environment/env-selector.ts"))).toBe(true);
+  it("projects/environment/env-selector.ts exists", () => {
+    expect(existsSync(p("src/projects/environment/env-selector.ts"))).toBe(true);
   });
   it("config/environments/local.json exists", () => {
     expect(existsSync(p("config/environments/local.json"))).toBe(true);

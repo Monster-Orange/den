@@ -1,11 +1,11 @@
 import {
   readWorkspacesFile,
   writeWorkspacesFile,
-} from "../shared/environment-manager/workspaces.js";
+} from "../projects/environment-manager/workspaces.js";
 import type { WorkspacesFile } from "../shared/types/index.js";
-import { callerName } from "../shared/config-audit.js";
+import { callerName } from "../logs-audit/config-audit.js";
 import { forgetLinkSeen } from "./hub-links-seen.js";
-import { WORKSPACE_NAME_MAX } from "../shared/workspace-name.js";
+import { WORKSPACE_NAME_MAX } from "../projects/workspace-name.js";
 import { parseHubCreate, type HubCreate } from "./hub-project-create.js";
 import { hubOrigin, readHubBinding, type HubBinding } from "./hub-binding.js";
 import { getStateDir } from "../shared/paths.js";

@@ -1,4 +1,4 @@
-import { GateStore } from "../../../src/shared/gates/store.js";
+import { GateStore } from "../../../src/gate/store.js";
 const at = Number(process.env.GATE_RACE_AT ?? 0);
 while (Date.now() < at) {
   /* empty */

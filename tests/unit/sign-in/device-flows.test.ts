@@ -9,7 +9,7 @@ import type {
   GithubDeviceClient,
   GithubIdentity,
   PollResult,
-} from "../../../src/shared/github-device.js";
+} from "../../../src/github/github-device.js";
 
 const TOKEN = "ghu_fake_token_never_kept";
 

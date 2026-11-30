@@ -5,7 +5,7 @@ import * as fs from "fs";
 import type * as http from "http";
 import * as os from "os";
 import * as path from "path";
-import { readCatalog } from "../shared/environment-manager/catalog.js";
+import { readCatalog } from "../projects/environment-manager/catalog.js";
 import {
   pruneUploads,
   uploadPath,
@@ -27,10 +27,10 @@ import {
   getActiveWorkspaces,
   readWorkspacesFile,
   listWorkspaceServices,
-} from "../shared/environment-manager/workspaces.js";
+} from "../projects/environment-manager/workspaces.js";
 import { getStateDir } from "../shared/paths.js";
 import { product } from "../shared/product.js";
-import { revokedAgentIds } from "../shared/actor-token.js";
+import { revokedAgentIds } from "../sign-in/actor-token.js";
 import { agentFilesDir, listRecords } from "../shared/agents/records.js";
 import { mcpLoadFailures } from "../shared/agents/hub-mcp-connect.js";
 import {
@@ -71,8 +71,8 @@ import {
   readSessionsConfig,
 } from "../shared/den-config.js";
 import { stopSession } from "./stop.js";
-import { forgetOperatorShell } from "../shared/test-operator.js";
-import { hubTokenProblem } from "../shared/hub.js";
+import { forgetOperatorShell } from "../test-installs/test-operator.js";
+import { hubTokenProblem } from "../hub-link/hub.js";
 import {
   agentRows,
   defaultHubNow,
@@ -83,22 +83,22 @@ import {
   noteEnded,
   rowHelpers,
   type AgentRow,
-} from "../ui/cli/agent-ops.js";
+} from "../agents/agent-ops.js";
 import type { AgentRecord, Override } from "../shared/agents/records.js";
 import { state as sessionState } from "./sessions-command.js";
-import { recordAction } from "../ui/server/audit.js";
+import { recordAction } from "../logs-audit/audit.js";
 import { sendJson } from "../ui/server/http-helpers.js";
 import {
   agentOrderOf,
   inAgentOrder,
   placeInOrder,
 } from "../shared/agents/order.js";
-import { agentHubWork } from "../ui/server/hub-delivery-service.js";
+import { agentHubWork } from "../hub-link/hub-delivery-service.js";
 import {
   agentHubBound,
   usesInstallToken,
-} from "../shared/hub-agent-tokens.js";
-import { hubToolsRestarting } from "../ui/server/hub-tools-service.js";
+} from "../hub-link/hub-agent-tokens.js";
+import { hubToolsRestarting } from "../hub-link/hub-tools-service.js";
 import { terminalReportOnly } from "./terminal-reports.js";
 import {
   clearDraft,
@@ -111,13 +111,13 @@ import {
   auditActorOf,
   operatorActOf,
   principalOf,
-} from "../ui/server/request-guard.js";
+} from "../sign-in/request-guard.js";
 import {
   acceptWebSocket,
   handshakeRefusal,
   refuseUpgrade,
   WS_CLOSE,
-} from "../ui/server/websocket.js";
+} from "../shared/http/websocket.js";
 
 function skillPacksOf(v: unknown): { skillPacks?: "off" | "on" | string[] } {
   if (v === "off" || v === false) return { skillPacks: "off" };
@@ -256,7 +256,7 @@ function resolve(d: SessionRouteDeps = {}): Resolved {
     typed:
       d.typed ??
       ((id) =>
-        void import("../ui/server/notification-service.js")
+        void import("../notifications/notification-service.js")
           .then((m) => m.personTyped(id))
           .catch(() => undefined)),
     draftWaiting: d.draftWaiting ?? defaultDraftWaiting,
@@ -344,8 +344,8 @@ function defaultDraftWaiting(agent: string): number {
   if (!draftCounts && !draftCountsLoading) {
     draftCountsLoading = true;
     void Promise.all([
-      import("../ui/cli/agent-ops.js"),
-      import("../ui/server/hub-delivery-service.js"),
+      import("../agents/agent-ops.js"),
+      import("../hub-link/hub-delivery-service.js"),
     ])
       .then(([ops, hub]) => {
         draftCounts = (a) => ops.draftWaiting(a) + hub.hubWaitingOnDraft(a);
@@ -425,7 +425,7 @@ export interface ListedSession {
   trustDeclined?: true;
   handoffOnFile?: true;
   restartFailed?: { at: string; why: string };
-  hubWork?: import("../shared/hub/hub-delivery-loop.js").AgentHubWork;
+  hubWork?: import("../hub-link/hub-delivery-loop.js").AgentHubWork;
   rotation?: RotationInfo;
   lastRotation?: RotationEntry;
   helpers?: AgentRow["helpers"];
@@ -525,7 +525,7 @@ export function listedSessions(
       workspaces?: () => Record<string, { name?: unknown }>;
       hubWork?: (
         id: string,
-      ) => import("../shared/hub/hub-delivery-loop.js").AgentHubWork | null;
+      ) => import("../hub-link/hub-delivery-loop.js").AgentHubWork | null;
       helpersOf?: HelpersOf;
     },
   also?: string,

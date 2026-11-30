@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@jest/globals";
 import type * as http from "http";
-import { unmanagedEdgeHttps } from "../../../src/ui/server/request-guard.js";
+import { unmanagedEdgeHttps } from "../../../src/sign-in/request-guard.js";
 
 function req(host: string, xfp?: string): http.IncomingMessage {
   return {

@@ -1,6 +1,6 @@
 import { type AgentsResolved, refused, usage } from "./deps-cli.js";
 import { sendFirstInstruction } from "./input-cli.js";
-import type { SessionInfo } from "../shared/sessions/types.js";
+import type { SessionInfo } from "../sessions/types.js";
 import {
   hostSessions,
   type Relaunched,
@@ -51,8 +51,8 @@ import {
   type OverrideScope,
 } from "../shared/agents/rotate-settings.js";
 import { UNASKED_EXIT_WINDOW_MINUTES_DEFAULT } from "../shared/den-config.js";
-import { auditConfig } from "../shared/config-audit.js";
-import { NotificationStore } from "../shared/notifications.js";
+import { auditConfig } from "../logs-audit/config-audit.js";
+import { NotificationStore } from "../notifications/notifications.js";
 import { agentRows } from "./rows-cli.js";
 
 export const ROTATION_TICK_MS = 15_000;

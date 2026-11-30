@@ -18,11 +18,3 @@ for, the check watches, and the GitHub lists the pages show.
   (`filedTextCheck`). A hit refuses the write and nothing is sent.
 - The GitHub App's client id is public by design (device flow has no
   secret). A test points Den at a fake GitHub with `DEN_TEST_GITHUB_URL`.
-
-## Gotchas
-
-- The old paths in `src/shared/` and `src/ui/` are one-line shims while
-  importers move. Importers that still use an old path keep a
-  `jest.mock` of it working (`tests/unit/cli/web-service.test.ts` mocks
-  `src/shared/owner-github.js`). Code that imports the new path is not
-  reached by such a mock.

@@ -6,7 +6,7 @@ import { brandHtmlTitle, readBrand } from "../../shared/brand.js";
 import { fillProductTokens } from "../../shared/product.js";
 import { addDenUiMarker } from "../../shared/ui-marker.js";
 import { engineVersion } from "../../shared/paths.js";
-import { isStampedFile, stampAssetUrls } from "./asset-stamp.js";
+import { isStampedFile, stampAssetUrls } from "../../updates/asset-stamp.js";
 
 
 const MIME: Record<string, string> = {

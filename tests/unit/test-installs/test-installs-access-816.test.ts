@@ -3,7 +3,7 @@ import {
   fixtureGrantAccess,
   testInstallsListAccess,
 } from "../../../src/test-installs/test-installs-access.js";
-import type { Principal } from "../../../src/ui/server/request-guard.js";
+import type { Principal } from "../../../src/sign-in/request-guard.js";
 
 const agent: Principal = {
   kind: "agent",

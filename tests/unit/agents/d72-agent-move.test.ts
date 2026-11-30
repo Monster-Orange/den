@@ -9,7 +9,7 @@ import {
   moveAgent,
   openOutsideDen,
   resolveAgentsDeps,
-} from "../../../src/ui/cli/agent-ops.js";
+} from "../../../src/agents/agent-ops.js";
 import { cleanupRigs, rig, settle, type Rig } from "./helpers/rig.js";
 
 jest.setTimeout(30_000);

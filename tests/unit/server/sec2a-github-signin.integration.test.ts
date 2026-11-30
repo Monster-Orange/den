@@ -4,7 +4,7 @@ import * as fs from "fs";
 import * as http from "http";
 import * as os from "os";
 import * as path from "path";
-import { cliAuthHeaders } from "../../../src/shared/web/web-secret.js";
+import { cliAuthHeaders } from "../../../src/sign-in/web-secret.js";
 import { startDenServer, stopServer } from "../../child-servers.js";
 import { startFakeGithub, type FakeGithub } from "./helpers/fake-github.js";
 import { EDGE_PROOF, writeTestEdgeProof } from "./helpers/edge-proof.js";

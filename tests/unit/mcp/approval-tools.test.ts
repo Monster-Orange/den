@@ -4,7 +4,7 @@ import {
   callTool,
   toolsFor,
   type ToolContext,
-} from "../../../src/ui/mcp/tools.js";
+} from "../../../src/mcp/tools.js";
 import {
   DenHttpError,
   assertAllowedRequest,

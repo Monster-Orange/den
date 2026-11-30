@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import type { IncomingMessage, ServerResponse } from "node:http";
-import type { Principal } from "../ui/server/request-guard.js";
+import type { Principal } from "../sign-in/request-guard.js";
 import { writeFileAtomic } from "../shared/atomic-write.js";
 import { readStateJson } from "../shared/state-backup.js";
 import { getStateDir } from "../shared/paths.js";

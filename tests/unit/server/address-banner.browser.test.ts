@@ -7,7 +7,7 @@ import {
   type AgentsPageServer,
 } from "./helpers/agents-page-server.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
-import { proxyRoutes } from "../../../src/shared/edge/proxy-route.js";
+import { proxyRoutes } from "../../../src/edge/proxy-route.js";
 import { signIn } from "./helpers/signed-in.js";
 import { launchBrowser } from "../helpers/browser.js";
 import { settled } from "../helpers/find.js";

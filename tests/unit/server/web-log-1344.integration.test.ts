@@ -7,7 +7,7 @@ import { startDenServer, stopServer } from "../../child-servers.js";
 import {
   mintFixtureCode,
   readFixtureKey,
-} from "../../../src/shared/fixture-person.js";
+} from "../../../src/test-installs/fixture-person.js";
 import type { ChildProcess } from "child_process";
 
 const ENGINE = path.resolve(__dirname, "../../..");

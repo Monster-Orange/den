@@ -6,7 +6,7 @@ import {
   fixturePersonOffInstallWarning,
   ignoredConfigWarning,
   readWebAuthConfig,
-} from "../../../src/shared/web/web-session.js";
+} from "../../../src/sign-in/web-session.js";
 
 const dirs: string[] = [];
 afterEach(() => {

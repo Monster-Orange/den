@@ -3,10 +3,10 @@ import { execFileSync } from "child_process";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import { cmdPlugin } from "../../../src/ui/cli/plugin-command.js";
+import { cmdPlugin } from "../../../src/page-kit/plugin-command.js";
 import { cmdTheme } from "../../../src/ui/cli/theme-command.js";
-import { readLock } from "../../../src/shared/plugins/store.js";
-import { validatePluginDir } from "../../../src/shared/plugins/manifest.js";
+import { readLock } from "../../../src/page-kit/plugins/store.js";
+import { validatePluginDir } from "../../../src/page-kit/plugins/manifest.js";
 import { listThemes } from "../../../src/ui/server/theme-runtime.js";
 
 const ROOT = path.resolve(__dirname, "../../..");

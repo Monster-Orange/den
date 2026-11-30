@@ -4,7 +4,7 @@ import {
   startAgentsPageServer,
   type AgentsPageServer,
 } from "./helpers/agents-page-server.js";
-import { actorTokenOf } from "../../../src/shared/actor-token.js";
+import { actorTokenOf } from "../../../src/sign-in/actor-token.js";
 import { attentionOf } from "../../../src/shared/agents/guardrails/attention-hook.js";
 
 let s: AgentsPageServer;

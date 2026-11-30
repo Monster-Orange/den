@@ -5,7 +5,7 @@ import {
   pinNotes,
   shellPrefs,
 } from "../../../src/ui/server/shell-prefs.js";
-import { oldPinsLines } from "../../../src/ui/cli/doctor-command.js";
+import { oldPinsLines } from "../../../src/doctor/doctor-command.js";
 
 const OWNERS: Record<string, string[]> = {
   shop: ["alpha"],

@@ -4,7 +4,7 @@ import {
   AGENT_IMPORT_HELD,
   agentImportRefusal,
 } from "../ui/server/agent-resume-grant.js";
-import type { Actor } from "../shared/agent-actor.js";
+import type { Actor } from "../sign-in/agent-actor.js";
 import {
   AgentError,
   createPersona,
@@ -18,8 +18,8 @@ import {
   setRuntimePath,
   startPlainSession,
   updatePersona,
-} from "../ui/cli/agent-ops.js";
-import type { AgentsResolved } from "../ui/cli/agent-ops.js";
+} from "./agent-ops.js";
+import type { AgentsResolved } from "./agent-ops.js";
 import {
   agentPrincipalOf,
   auditActorOf,
@@ -27,11 +27,11 @@ import {
   operatorActOf,
   personOrOperator,
   principalOf,
-} from "../ui/server/request-guard.js";
+} from "../sign-in/request-guard.js";
 import { readBody, sendJson } from "../ui/server/http-helpers.js";
 import { readMcpConfig } from "../shared/den-config.js";
-import { recordAction } from "../ui/server/audit.js";
-import { rememberOperatorShell } from "../shared/test-operator.js";
+import { recordAction } from "../logs-audit/audit.js";
+import { rememberOperatorShell } from "../test-installs/test-operator.js";
 import {
   MANY_BODY,
   MAX_BODY,
@@ -41,7 +41,8 @@ import {
 } from "./agent-route-base.js";
 
 export async function forgetWait(id: string): Promise<void> {
-  const { agentGone } = await import("../ui/server/notification-service.js");
+  const { agentGone } =
+    await import("../notifications/notification-service.js");
   agentGone(id);
 }
 
@@ -481,7 +482,7 @@ export async function hubAnswers(): Promise<(() => Promise<boolean>) | null> {
   try {
     const { hubAndToken } = await import("../ui/server/hub-sync-service.js");
     if (!(await hubAndToken())) return null;
-    const hub = await import("../shared/hub.js");
+    const hub = await import("../hub-link/hub.js");
     return async () => {
       const at = await hubAndToken();
       if (!at) return false;

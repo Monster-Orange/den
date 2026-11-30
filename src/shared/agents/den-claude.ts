@@ -16,7 +16,7 @@ import {
   HOOK_CALL_DEFAULT,
   hookCallBudgetSeconds,
 } from "./guardrails/hook-call.js";
-import { HUB_PROMPT_LINE } from "../hub.js";
+import { HUB_PROMPT_LINE } from "../../hub-link/hub.js";
 import {
   apiOnlyHooks,
   attentionHooks,
@@ -40,8 +40,8 @@ import { product } from "../product.js";
 import { statSettled } from "../stat-settled.js";
 import { distributionBin, shellQuote } from "../cli-command.js";
 import { getDistRoot, getEngineRoot } from "../paths.js";
-import { gateDir } from "../gates/store.js";
-import { AUDIT_FILE, AUDIT_SET_ASIDE_DIR } from "../audit-file.js";
+import { gateDir } from "../../gate/store.js";
+import { AUDIT_FILE, AUDIT_SET_ASIDE_DIR } from "../../logs-audit/audit-file.js";
 import {
   LaunchError,
   mcpConfigJson,
@@ -78,7 +78,7 @@ import {
   TURN_READ_MAX_BYTES,
 } from "./conversations.js";
 import { claudeOpenPid, claudeOpenPids } from "./open-check.js";
-import { REPO_SECRETS_FILE } from "../credential-paths.js";
+import { REPO_SECRETS_FILE } from "../../secrets/credential-paths.js";
 
 export function unquoteTitle(name: string | null): string | null {
   if (!name || name.length < 2) return name;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { earlyExitAnswer } from "../../../src/ui/server/agent-routes.js";
+import { earlyExitAnswer } from "../../../src/agents/agent-routes.js";
 
 const early = (tail: string[], exitCode?: number) => ({
   ...(exitCode === undefined ? {} : { exitCode }),

@@ -8,13 +8,13 @@ import {
   type Notification,
   NOTIFICATION_KINDS,
   switchOf,
-} from "../../../src/shared/notifications.js";
+} from "../../../src/notifications/notifications.js";
 import {
   bellFoldDays,
   bellKinds,
   patchBellFoldDays,
   patchBellKinds,
-} from "../../../src/ui/server/bell-prefs.js";
+} from "../../../src/notifications/bell-prefs.js";
 
 const NOW = Date.parse("2026-11-13T12:00:00Z");
 let k = 0;

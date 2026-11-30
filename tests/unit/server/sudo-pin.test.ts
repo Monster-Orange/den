@@ -7,7 +7,7 @@ import {
   realSudoPath,
   SYSTEM_SUDO,
   systemSudo,
-} from "../../../src/ui/server/sudo-store.js";
+} from "../../../src/secrets/sudo-store.js";
 
 const tmps: string[] = [];
 afterEach(() => {
@@ -48,12 +48,9 @@ describe("the pinned sudo", () => {
   });
 
   it("the server never runs a bare `sudo` from PATH for its own checks", () => {
-    const src = ["index.ts", "sudo-store.ts"]
+    const src = ["ui/server/index.ts", "secrets/sudo-store.ts"]
       .map((f) =>
-        fs.readFileSync(
-          realFile(path.join(process.cwd(), "src", "ui", "server", f)),
-          "utf-8",
-        ),
+        fs.readFileSync(realFile(path.join(process.cwd(), "src", f)), "utf-8"),
       )
       .join("\n");
     expect(src).not.toMatch(/execSync\(\s*"sudo/);

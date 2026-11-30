@@ -6,16 +6,16 @@ import {
   ghUser,
   ownerNameFromGithub,
   recordOwnerGithub,
-} from "../../../src/shared/owner-github.js";
+} from "../../../src/github/owner-github.js";
 import {
   githubDisplayName,
   readWebOwner,
   setWebOwnerName,
   syncWebOwnerName,
   writeWebOwner,
-} from "../../../src/shared/web/web-owner.js";
+} from "../../../src/sign-in/web-owner.js";
 import type { UserConfig } from "../../../src/shared/den-config.js";
-import { readWebAuthConfig } from "../../../src/shared/web/web-session.js";
+import { readWebAuthConfig } from "../../../src/sign-in/web-session.js";
 import {
   PERSON_ONLY_SETTINGS,
   patchCliRows,

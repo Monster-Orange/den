@@ -3,8 +3,8 @@ import type {
   HubProjectLink,
 } from "./hub-project-link.js";
 import { isServerScope } from "../shared/agents/server-agent.js";
-import type { HeldAsker, HeldCheck } from "../ui/server/approval-routes.js";
-import type { AskedBy } from "../ui/server/approvals.js";
+import type { HeldAsker, HeldCheck } from "../approvals/approval-routes.js";
+import type { AskedBy } from "../approvals/approvals.js";
 import { hubMatchOf } from "./hub-link-all-routes.js";
 import { isPersonal } from "../shared/agents/sandbox-rollout.js";
 
@@ -139,7 +139,7 @@ export async function defaultHubLinkHeldDeps(): Promise<HubLinkHeldDeps> {
   const [hp, link, w] = await Promise.all([
     import("./hub-project-routes.js"),
     import("./hub-project-link.js"),
-    import("../shared/environment-manager/workspaces.js"),
+    import("../projects/environment-manager/workspaces.js"),
   ]);
   return {
     exists: (ws) => {
@@ -156,7 +156,7 @@ export async function defaultHubLinkHeldDeps(): Promise<HubLinkHeldDeps> {
     picked: (n) =>
       void Promise.all([
         import("./hub-link-all-routes.js"),
-        import("../ui/server/notification-service.js"),
+        import("../notifications/notification-service.js"),
       ])
         .then(([la, ns]) => la.pickDone(ns.notificationDeps().store, n))
         .catch(() => undefined),

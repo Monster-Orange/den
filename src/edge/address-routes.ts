@@ -1,5 +1,5 @@
 import type * as http from "http";
-import { identityBody } from "../shared/den-identity.js";
+import { identityBody } from "../sign-in/den-identity.js";
 import type {
   AddressState,
   PortState,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { parseGraphFlags } from "../../../src/ui/cli/graph-command.js";
+import { parseGraphFlags } from "../../../src/projects/graph-command.js";
 
 describe("parseGraphFlags", () => {
   it("applies defaults with no args", () => {

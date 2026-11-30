@@ -5,9 +5,9 @@ import * as path from "path";
 import {
   bellView,
   NotificationStore,
-} from "../../../src/shared/notifications.js";
-import type { Approval } from "../../../src/ui/server/approvals.js";
-import { syncHeldBell } from "../../../src/ui/server/held-bell.js";
+} from "../../../src/notifications/notifications.js";
+import type { Approval } from "../../../src/approvals/approvals.js";
+import { syncHeldBell } from "../../../src/notifications/held-bell.js";
 
 const dirs: string[] = [];
 const tmp = () => {

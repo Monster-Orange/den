@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import { cmdPlugin } from "../../../src/ui/cli/plugin-command.js";
+import { cmdPlugin } from "../../../src/page-kit/plugin-command.js";
 import { cmdTheme } from "../../../src/ui/cli/theme-command.js";
 
 const ROOT = path.resolve(__dirname, "../../..");

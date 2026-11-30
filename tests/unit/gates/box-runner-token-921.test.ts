@@ -4,8 +4,8 @@ import {
   boxRunnerAppRefs,
   mintBoxRunnerToken,
   type BoxRunnerTokenDeps,
-} from "../../../src/shared/gates/box-runner-token.js";
-import type { SecretRef } from "../../../src/shared/secrets/types.js";
+} from "../../../src/gate/box-runner-token.js";
+import type { SecretRef } from "../../../src/secrets/stores/types.js";
 
 const { privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
 const PEM = privateKey.export({ type: "pkcs1", format: "pem" }).toString();

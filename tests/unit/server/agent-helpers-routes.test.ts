@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from "@jest/globals";
 import * as http from "http";
 import type { AddressInfo } from "net";
 import * as path from "path";
-import { handleAgentRoutes } from "../../../src/ui/server/agent-routes.js";
+import { handleAgentRoutes } from "../../../src/agents/agent-routes.js";
 import {
   jsonApiErrors,
   newRequestId,
@@ -12,9 +12,9 @@ import {
   agentFilesDir,
   writeRecord,
 } from "../../../src/shared/agents/records.js";
-import { recentActions } from "../../../src/ui/server/audit.js";
-import { agentRefusal } from "../../../src/ui/server/request-guard.js";
-import { routeClass } from "../../../src/ui/server/route-classes.js";
+import { recentActions } from "../../../src/logs-audit/audit.js";
+import { agentRefusal } from "../../../src/sign-in/request-guard.js";
+import { routeClass } from "../../../src/sign-in/route-classes.js";
 import { HELPERS_READ_ONLY_NOTE } from "../../../src/shared/agents/helpers.js";
 import { resetHelperCache } from "../../../src/shared/agents/claude-helpers.js";
 import { cleanupRigs, rig, type Rig } from "../agents/helpers/rig.js";

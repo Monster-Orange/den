@@ -1,6 +1,6 @@
 import * as fs from "fs";
 import * as path from "path";
-import { auditConfig } from "../shared/config-audit.js";
+import { auditConfig } from "../logs-audit/config-audit.js";
 import { writeFileAtomic } from "../shared/atomic-write.js";
 
 export const DEN_URL_TELL_FILE = "hub-den-url.json";

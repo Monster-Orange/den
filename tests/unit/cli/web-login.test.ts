@@ -27,14 +27,14 @@ import {
   bindActorSession,
   lookupActorToken,
   mintActorToken,
-} from "../../../src/shared/actor-token.js";
+} from "../../../src/sign-in/actor-token.js";
 import {
   SUBCOMMAND_OWN_HELP,
   ownsSubcommandHelp,
-} from "../../../src/ui/cli/flag-parser.js";
+} from "../../../src/shared/cli/flag-parser.js";
 import { MCP_CONNECT_SUBCOMMANDS } from "../../../src/ui/cli/mcp-connect.js";
-import { readWebSecret } from "../../../src/shared/web/web-secret.js";
-import { checkLoginCode } from "../../../src/shared/web/web-session.js";
+import { readWebSecret } from "../../../src/sign-in/web-secret.js";
+import { checkLoginCode } from "../../../src/sign-in/web-session.js";
 
 let tmp = "";
 beforeEach(() => {

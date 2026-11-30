@@ -17,7 +17,7 @@ import { execSync, execFileSync } from "child_process";
 import * as path from "path";
 import { readDenConfig } from "../../../src/shared/den-config.js";
 import { readCatalog } from "../../../src/projects/environment-manager/catalog.js";
-import { GitHubService } from "../../../src/ui/server/github-service.js";
+import { GitHubService } from "../../../src/github/github-service.js";
 
 const mockExecSync = execSync as jest.MockedFunction<typeof execSync>;
 const mockExecFileSync = execFileSync as jest.MockedFunction<

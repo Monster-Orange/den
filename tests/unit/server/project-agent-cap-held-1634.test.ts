@@ -2,8 +2,8 @@ import { describe, expect, it } from "@jest/globals";
 import {
   heldActions,
   type HeldActionDeps,
-} from "../../../src/ui/server/held-actions.js";
-import { HELD_WRITE_RISK } from "../../../src/shared/approval-policy.js";
+} from "../../../src/approvals/held-actions.js";
+import { HELD_WRITE_RISK } from "../../../src/approvals/approval-policy.js";
 
 function rig(own: number | null, install: number) {
   const written: { project: string; max: number | null }[] = [];

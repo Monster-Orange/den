@@ -11,7 +11,7 @@ import {
   edgeContainer,
   edgeContainerAddresses,
   networkAddresses,
-} from "../../../src/shared/edge/exposure.js";
+} from "../../../src/edge/exposure.js";
 
 const EDGE = "den.acme.example";
 const EDGE_IP = "172.20.0.2";

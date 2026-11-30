@@ -2,7 +2,7 @@ import type { OnboardCheck } from "./doctor-onboard.js";
 import {
   broadRootReason,
   type BroadRootOptions,
-} from "../shared/manifest/contained-read.js";
+} from "../projects/manifest/contained-read.js";
 
 export interface RepoRoot {
   project: string;
@@ -42,9 +42,9 @@ export function repoRootLines(
 export async function defaultRepoRoots(): Promise<RepoRoot[]> {
   try {
     const { readWorkspacesFile, listWorkspaceServices } =
-      await import("../shared/environment-manager/workspaces.js");
+      await import("../projects/environment-manager/workspaces.js");
     const { readCatalog } =
-      await import("../shared/environment-manager/catalog.js");
+      await import("../projects/environment-manager/catalog.js");
     const catalog = readCatalog();
     return Object.entries(readWorkspacesFile().workspaces ?? {}).flatMap(
       ([project, config]) =>

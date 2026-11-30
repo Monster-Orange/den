@@ -4,7 +4,7 @@ import {
   capRefusal,
   stillWanted,
 } from "../../../src/ui/server/restart-queue-service.js";
-import { AgentError } from "../../../src/ui/cli/agent-ops.js";
+import { AgentError } from "../../../src/agents/agent-ops.js";
 
 class CapError extends Error {
   readonly code = "cap";

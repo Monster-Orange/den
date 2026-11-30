@@ -1,7 +1,10 @@
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
-import { HELD_WRITE_RISK } from "../../../src/shared/approval-policy.js";
-import type { Approval } from "../../../src/ui/server/approvals.js";
-import { heldLapsed, heldWaiting } from "../../../src/ui/server/held-bell.js";
+import { HELD_WRITE_RISK } from "../../../src/approvals/approval-policy.js";
+import type { Approval } from "../../../src/approvals/approvals.js";
+import {
+  heldLapsed,
+  heldWaiting,
+} from "../../../src/notifications/held-bell.js";
 import { enCatalog, langCatalog } from "./helpers/en-catalog.js";
 
 const g = globalThis as unknown as { window?: unknown };

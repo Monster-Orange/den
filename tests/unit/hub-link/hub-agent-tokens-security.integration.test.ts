@@ -5,8 +5,8 @@ import * as http from "http";
 import type { AddressInfo } from "net";
 import * as os from "os";
 import * as path from "path";
-import { actorTokenOf } from "../../../src/shared/actor-token.js";
-import { ROUTES } from "../../../src/ui/server/route-classes.js";
+import { actorTokenOf } from "../../../src/sign-in/actor-token.js";
+import { ROUTES } from "../../../src/sign-in/route-classes.js";
 import { denAuth } from "../server/helpers/den-auth.js";
 import {
   startAgentsPageServer,

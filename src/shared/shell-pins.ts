@@ -1,4 +1,4 @@
-import { WORKSPACE_NAME_RE } from "./agent-actor.js";
+import { WORKSPACE_NAME_RE } from "../sign-in/agent-actor.js";
 
 export interface Pin {
   item: string;

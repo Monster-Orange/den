@@ -3,7 +3,7 @@ import { pushContactLines } from "../../../src/doctor/doctor-command.js";
 import {
   PUSH_CONTACT_FALLBACK,
   pushContact,
-} from "../../../src/shared/push-contact.js";
+} from "../../../src/notifications/push-contact.js";
 
 describe("issue 367: the contact push services are given", () => {
   it("the https address when set; else the mailto fallback", () => {

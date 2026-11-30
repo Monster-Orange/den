@@ -2,8 +2,8 @@ import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import { githubWatchLine } from "../../../src/shared/github-watch/status-line.js";
-import { cmdGithub } from "../../../src/ui/cli/github-command.js";
+import { githubWatchLine } from "../../../src/github/watch/status-line.js";
+import { cmdGithub } from "../../../src/github/github-command.js";
 
 const base = {
   at: "2030-01-01T12:00:00.000Z",

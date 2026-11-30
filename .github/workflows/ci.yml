@@ -169,10 +169,13 @@ jobs:
     # Two jest workers per shard (the DEN_TEST_WORKERS setting): with
     # jest's cores-minus-one the shared runner starved and the heaviest
     # files ran 2-8 times slower, past their budgets (issues 195-198).
-    # Issue 397: quarantined tests block here as everywhere on main (a pull
-    # request runs them apart, in pr or pr-shards).
+    # Issue 397: quarantined tests block here when the run is on main, as
+    # everywhere on main. A run dispatched on any other branch stands in for
+    # a pull request's shards, so there they run apart and never block, as
+    # in pr and pr-shards.
     env:
       DEN_TEST_WORKERS: "2"
+      DEN_TEST_QUARANTINE: ${{ github.ref != 'refs/heads/main' && 'exclude' || '' }}
     strategy:
       fail-fast: false
       matrix:
@@ -211,6 +214,12 @@ jobs:
       - run: npm test -- --shard=${{ matrix.shard }}/10 --passWithNoTests
         env:
           DEN_TEST_DOCKER: only
+      - name: Quarantined tests (never blocks)
+        if: ${{ !cancelled() && github.ref != 'refs/heads/main' }}
+        continue-on-error: true
+        env:
+          DEN_TEST_QUARANTINE: only
+        run: npx jest --forceExit --shard=${{ matrix.shard }}/10 --passWithNoTests
 
   # Issue 95, issue 1527: the visual job. Every visual-reference test
   # (tagged @visual-reference; scripts/visual-tests.mjs lists them), on the

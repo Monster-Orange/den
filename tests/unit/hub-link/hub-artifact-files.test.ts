@@ -6,16 +6,16 @@ import type { AddressInfo } from "net";
 import * as os from "os";
 import * as path from "path";
 import { cmdHub } from "../../../src/hub-link/hub-command.js";
-import { ownServer } from "../../../src/ui/cli/server-identity.js";
+import { ownServer } from "../../../src/edge/server-identity.js";
 import { handleHubProxy } from "../../../src/hub-link/hub-proxy-routes.js";
-import { setPrincipal } from "../../../src/ui/server/request-guard.js";
+import { setPrincipal } from "../../../src/sign-in/request-guard.js";
 import {
   ACTION_TOOL_NAMES,
   callTool,
   type ToolContext,
-} from "../../../src/ui/mcp/tools.js";
+} from "../../../src/mcp/tools.js";
 import type { DenApi } from "../../../src/ui/mcp/api.js";
-import { toolsFor } from "../../../src/ui/mcp/tools.js";
+import { toolsFor } from "../../../src/mcp/tools.js";
 import { HUB_PROMPT_LINE } from "../../../src/hub-link/hub.js";
 
 const HUB_TOKEN = "hubi_TESTONLY_den49_install_token";

@@ -4,7 +4,7 @@ import {
   readDenConfig,
   type DenConfig,
 } from "../../shared/den-config.js";
-import { readWorkspacesFile } from "../../shared/environment-manager/workspaces.js";
+import { readWorkspacesFile } from "../environment-manager/workspaces.js";
 import { cachedRead } from "../../shared/read-cache.js";
 import type { WorkspacesFile } from "../../shared/types/index.js";
 import { stackWorkspace } from "./render.js";

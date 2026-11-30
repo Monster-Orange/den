@@ -4,7 +4,7 @@ import * as http from "http";
 import type { AddressInfo } from "net";
 import * as os from "os";
 import * as path from "path";
-import { cmdWebLoginWait } from "../../../src/ui/cli/web-command.js";
+import { cmdWebLoginWait } from "../../../src/edge/web-command.js";
 
 let tmp = "";
 let stand: http.Server | null = null;

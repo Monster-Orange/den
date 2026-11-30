@@ -18,8 +18,8 @@ import {
   noteHubMcpInit,
   noteHubMcpTools,
 } from "../../../src/shared/agents/hub-mcp-connect.js";
-import { verifyActorToken } from "../../../src/shared/actor-token.js";
-import { HUB_SERVER } from "../../../src/shared/hub.js";
+import { verifyActorToken } from "../../../src/sign-in/actor-token.js";
+import { HUB_SERVER } from "../../../src/hub-link/hub.js";
 import { cmdAgents, staleLines } from "../../../src/ui/cli/agents-command.js";
 import {
   agentTools,
@@ -29,23 +29,23 @@ import {
   resolveAgentsDeps,
   restartAgent,
   staleAgents,
-} from "../../../src/ui/cli/agent-ops.js";
+} from "../../../src/agents/agent-ops.js";
 import { assertAllowedRequest, type DenApi } from "../../../src/ui/mcp/api.js";
-import { callTool, toolsFor } from "../../../src/ui/mcp/tools.js";
-import { handleAgentRoutes } from "../../../src/ui/server/agent-routes.js";
+import { callTool, toolsFor } from "../../../src/mcp/tools.js";
+import { handleAgentRoutes } from "../../../src/agents/agent-routes.js";
 import {
   jsonApiErrors,
   newRequestId,
 } from "../../../src/ui/server/http-errors.js";
-import { setPrincipal } from "../../../src/ui/server/request-guard.js";
-import { listedSessions } from "../../../src/ui/server/session-routes.js";
+import { setPrincipal } from "../../../src/sign-in/request-guard.js";
+import { listedSessions } from "../../../src/sessions/session-routes.js";
 import { DEN_BASE, cleanupRigs, rig, settle, type Rig } from "./helpers/rig.js";
 import { tempDirs } from "../../temp-dirs.js";
 
 const tempDir = tempDirs();
-import { connectHost } from "../../../src/shared/sessions/client.js";
-import { sessionPaths } from "../../../src/shared/sessions/paths.js";
-import { actorTokenOf } from "../../../src/shared/actor-token.js";
+import { connectHost } from "../../../src/sessions/client.js";
+import { sessionPaths } from "../../../src/sessions/paths.js";
+import { actorTokenOf } from "../../../src/sign-in/actor-token.js";
 
 const servers: http.Server[] = [];
 afterEach(async () => {

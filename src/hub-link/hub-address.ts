@@ -1,7 +1,7 @@
 import { isServerScope } from "../shared/agents/server-agent.js";
 import { patchHubUrl } from "./hub.js";
-import type { HeldOpCheck } from "../ui/cli/agent-ops.js";
-import type { HeldAsker } from "../ui/server/approval-routes.js";
+import type { HeldOpCheck } from "../agents/agent-ops.js";
+import type { HeldAsker } from "../approvals/approval-routes.js";
 
 export interface HubAddressDeps {
   readUser: () => Record<string, unknown>;

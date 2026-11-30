@@ -9,18 +9,15 @@ import {
   parseAgentSkillPacks,
   resolveAgentPacks,
   skillsOf,
-} from "../shared/skill-packs/config.js";
-import {
-  readSkillPacksConfig,
-  SKILL_PACKS_DIR,
-} from "../shared/skill-packs/launch.js";
-import { readPacks, type Packs } from "../shared/skill-packs/pin.js";
+} from "./skill-packs/config.js";
+import { readSkillPacksConfig, SKILL_PACKS_DIR } from "./skill-packs/launch.js";
+import { readPacks, type Packs } from "./skill-packs/pin.js";
 import {
   liveAgents,
   packsOffWhy,
   WHY,
   type PackAgent,
-} from "../ui/cli/doctor-skill-packs.js";
+} from "../doctor/doctor-skill-packs.js";
 
 const PACK_KEY =
   /^skill_packs\.(?:on|([a-z0-9][a-z0-9-]{0,63})\.(on|skills|exclude))$/;

@@ -1,4 +1,4 @@
-import type { WorkspaceStack } from "../shared/stacks/status.js";
+import type { WorkspaceStack } from "./stacks/status.js";
 
 export function composeStacksNotice(
   cli: string,

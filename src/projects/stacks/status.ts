@@ -2,15 +2,15 @@ import { product } from "../../shared/product.js";
 import { spawnSync } from "child_process";
 import * as fs from "fs";
 import * as path from "path";
-import { readCatalog } from "../../shared/environment-manager/catalog.js";
-import { readEdgeConfig } from "../../shared/edge/config.js";
-import { routeUrl } from "../../shared/edge/render.js";
+import { readCatalog } from "../environment-manager/catalog.js";
+import { readEdgeConfig } from "../../edge/config.js";
+import { routeUrl } from "../../edge/render.js";
 import {
   getActiveWorkspaces,
   getFocusedWorkspaceName,
   getWorkspaceByName,
   listWorkspaceServices,
-} from "../../shared/environment-manager/workspaces.js";
+} from "../environment-manager/workspaces.js";
 import { readManifestStacks, readStacks } from "./config.js";
 import { STACK_NAMESPACE_RE } from "../../shared/den-config.js";
 import {

@@ -1,5 +1,5 @@
 import { isPairRoute } from "./pair-routes.js";
-import { isGithubSigninPoll } from "../ui/server/github-routes.js";
+import { isGithubSigninPoll } from "../github/github-routes.js";
 
 export function mayWriteSessions(
   method: string | undefined,

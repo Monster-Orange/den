@@ -1,6 +1,6 @@
 import * as fs from "fs";
 import * as path from "path";
-import { validateThemeDir } from "../src/shared/theme/contract.js";
+import { validateThemeDir } from "../src/page-kit/theme/contract.js";
 import { renderThemeTokens } from "../src/ui/server/theme-runtime.js";
 
 const ROOT = path.resolve(

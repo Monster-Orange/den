@@ -4,14 +4,14 @@ import type { AddressInfo } from "net";
 import {
   seedResetRoute,
   type SeedResetDeps,
-} from "../../../src/ui/server/workspace-routes.js";
-import { seedResetViaServer } from "../../../src/ui/cli/workspace-person.js";
+} from "../../../src/projects/workspace-routes.js";
+import { seedResetViaServer } from "../../../src/projects/workspace-person.js";
 import type {
   PersonServer,
   ServerAnswer,
-} from "../../../src/ui/cli/person-server.js";
-import { agentRefusal } from "../../../src/ui/server/request-guard.js";
-import { routeClass } from "../../../src/ui/server/route-classes.js";
+} from "../../../src/sign-in/person-server-cli.js";
+import { agentRefusal } from "../../../src/sign-in/request-guard.js";
+import { routeClass } from "../../../src/sign-in/route-classes.js";
 
 const servers: http.Server[] = [];
 afterEach(async () => {

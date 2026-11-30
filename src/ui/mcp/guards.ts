@@ -6,7 +6,7 @@ import {
 import {
   placementRefusal,
   type Placement,
-} from "../../shared/manifest/placement.js";
+} from "../../projects/manifest/placement.js";
 
 export class Refusal extends Error {
   constructor(message: string) {

@@ -9,7 +9,7 @@ import {
   type SecretRef,
   type SecretsConfig,
   type SecretsProviderName,
-} from "../../shared/secrets/index.js";
+} from "../../secrets/stores/index.js";
 import {
   readDenConfig,
   readUserConfig,

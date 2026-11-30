@@ -3,7 +3,7 @@ import * as fs from "fs";
 import * as path from "path";
 import { getDistRoot } from "../../../shared/paths.js";
 import { CursorAgentError, type SDKMessage } from "@cursor/sdk";
-import { envSelector } from "../../../shared/environment/env-selector.js";
+import { envSelector } from "../../../projects/environment/env-selector.js";
 import type { Environment } from "../../../shared/types/index.js";
 import {
   captureSecrets as defaultCaptureSecrets,

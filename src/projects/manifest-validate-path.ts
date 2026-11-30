@@ -3,7 +3,7 @@ import * as path from "path";
 import {
   validateManifest,
   validateManifestLayers,
-} from "../shared/manifest/validate-manifest.js";
+} from "./manifest/validate-manifest.js";
 import {
   broadRootReason,
   gitTop,
@@ -12,7 +12,7 @@ import {
   realRoots,
   rootRefusal,
   type BroadRootOptions,
-} from "../shared/manifest/contained-read.js";
+} from "./manifest/contained-read.js";
 import { product } from "../shared/product.js";
 
 export interface ValidatePathDeps extends BroadRootOptions {

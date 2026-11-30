@@ -2,14 +2,11 @@ import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import {
-  connectHost,
-  type HostClient,
-} from "../../../src/shared/sessions/client.js";
-import { SessionHost } from "../../../src/shared/sessions/host.js";
-import { sessionPaths } from "../../../src/shared/sessions/paths.js";
+import { connectHost, type HostClient } from "../../../src/sessions/client.js";
+import { SessionHost } from "../../../src/sessions/host.js";
+import { sessionPaths } from "../../../src/sessions/paths.js";
 import { scriptedFactory, type ScriptedPty } from "./helpers/fake-pty.js";
-import { capHeldOf } from "../../../src/ui/server/cap-bell.js";
+import { capHeldOf } from "../../../src/notifications/cap-bell.js";
 
 const tmps: string[] = [];
 const hosts: SessionHost[] = [];

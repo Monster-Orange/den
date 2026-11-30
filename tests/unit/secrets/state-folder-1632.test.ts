@@ -11,12 +11,9 @@ import {
   takeConnectNext,
   writeConnectNext,
 } from "../../../src/secrets/state-folder.js";
-import { HubConnect } from "../../../src/ui/server/hub-connect.js";
-import { sharedUserLines } from "../../../src/ui/cli/doctor-command.js";
-import {
-  bindHub,
-  readHubBinding,
-} from "../../../src/shared/hub/hub-binding.js";
+import { HubConnect } from "../../../src/hub-link/hub-connect.js";
+import { sharedUserLines } from "../../../src/doctor/doctor-command.js";
+import { bindHub, readHubBinding } from "../../../src/hub-link/hub-binding.js";
 import {
   checkStateFolderOwn,
   runStateFolderOwn,

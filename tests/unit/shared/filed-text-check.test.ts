@@ -6,7 +6,7 @@ import {
   filedTextRefusal,
   filedTextWhere,
   needsFiledCheck,
-} from "../../../src/shared/filed-text-check.js";
+} from "../../../src/github/filed-text-check.js";
 import * as shared from "../../../src/shared/org-names.js";
 
 const ROOT = process.cwd();

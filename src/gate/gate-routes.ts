@@ -1,4 +1,4 @@
-import { line, reviewLines } from "../shared/review-lines.js";
+import { line, reviewLines } from "../approvals/review-lines.js";
 import type * as http from "http";
 import {
   expectedEnd,
@@ -31,9 +31,9 @@ import {
   type RunnerEntry,
 } from "./runner-entries.js";
 import { gateView } from "./view.js";
-import { recordAction } from "../ui/server/audit.js";
-import type { AskedBy } from "../ui/server/approvals.js";
-import type { HeldOp } from "../ui/server/held-actions.js";
+import { recordAction } from "../logs-audit/audit.js";
+import type { AskedBy } from "../approvals/approvals.js";
+import type { HeldOp } from "../approvals/held-actions.js";
 import { isPersonal } from "../shared/agents/sandbox-rollout.js";
 import { readBodyCapped, sendJson } from "../ui/server/http-helpers.js";
 import {
@@ -42,7 +42,7 @@ import {
   principalOf,
   runnerPrincipalOf,
   testPersonOf,
-} from "../ui/server/request-guard.js";
+} from "../sign-in/request-guard.js";
 
 export const GATE_PATHS = [
   "/api/gate-slots",

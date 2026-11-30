@@ -12,13 +12,13 @@ import { legacyAgentIds } from "../../../src/shared/agents/sandbox-rollout.js";
 import { sandboxLines } from "../../../src/ui/cli/agents-command.js";
 import { settingKind } from "../../../src/ui/cli/setting-change.js";
 import { newAgentSandboxOff } from "../../../src/shared/agents/sandbox-set.js";
-import { explicitRestartAsk } from "../../../src/ui/server/server-restart.js";
+import { explicitRestartAsk } from "../../../src/updates/server-restart.js";
 import {
   criticalWhy,
   policyFor,
   settingChoiceDefault,
   HELD_WRITE_RISK,
-} from "../../../src/shared/approval-policy.js";
+} from "../../../src/approvals/approval-policy.js";
 
 const agents = (u: UserConfig) => readAgentsConfig({} as DenConfig, u);
 

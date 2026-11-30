@@ -1,6 +1,6 @@
 import * as fs from "fs";
 import * as path from "path";
-import { HUB_SERVER } from "../hub.js";
+import { HUB_SERVER } from "../../hub-link/hub.js";
 import { agentFilesDir } from "./records.js";
 import { writeFileAtomic } from "../atomic-write.js";
 import { readStateJson } from "../state-backup.js";

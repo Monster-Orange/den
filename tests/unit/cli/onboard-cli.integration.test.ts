@@ -7,7 +7,7 @@ import * as path from "path";
 import {
   runningDenVersion,
   writeDistribution,
-} from "../../../src/ui/cli/create.js";
+} from "../../../src/distribution/create.js";
 import { quietPort } from "../helpers/quiet-port.js";
 
 const ENGINE = path.resolve(__dirname, "../../..");

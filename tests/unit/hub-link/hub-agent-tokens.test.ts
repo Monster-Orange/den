@@ -19,7 +19,7 @@ import {
   readAgentTokenProblems,
   type AgentHubTokenSettings,
 } from "../../../src/hub-link/hub-agent-tokens.js";
-import { hubAgentTokenLines } from "../../../src/ui/cli/doctor-command.js";
+import { hubAgentTokenLines } from "../../../src/doctor/doctor-command.js";
 import {
   readUnrevoked,
   recordUnrevoked,

@@ -1,6 +1,6 @@
-import { hubUrlProblem } from "../shared/hub/hub-url.js";
-import type { HeldCheck } from "../ui/server/approval-routes.js";
-import type { AskedBy } from "../ui/server/approvals.js";
+import { hubUrlProblem } from "../hub-link/hub-url.js";
+import type { HeldCheck } from "../approvals/approval-routes.js";
+import type { AskedBy } from "../approvals/approvals.js";
 
 export interface StateFolderOwnDeps {
   shared: () => boolean;

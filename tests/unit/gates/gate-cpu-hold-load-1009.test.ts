@@ -2,16 +2,16 @@ import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import { assign } from "../../../src/shared/gates/boxes.js";
+import { assign } from "../../../src/gate/boxes.js";
 import {
   GATE_DEFAULTS,
   grants,
   loadHold,
   type GateEntry,
-} from "../../../src/shared/gates/rules.js";
-import { GateStore, checkGatePatch } from "../../../src/shared/gates/store.js";
-import { gateView } from "../../../src/shared/gates/view.js";
-import { slotLine } from "../../../src/ui/cli/gate-command.js";
+} from "../../../src/gate/rules.js";
+import { GateStore, checkGatePatch } from "../../../src/gate/store.js";
+import { gateView } from "../../../src/gate/view.js";
+import { slotLine } from "../../../src/gate/cli/gate-command.js";
 import { readSettingsSources } from "../server/helpers/settings-sources.js";
 
 const T0 = Date.parse("2026-11-22T17:00:00Z");

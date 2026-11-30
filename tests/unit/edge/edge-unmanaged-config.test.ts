@@ -6,7 +6,7 @@ import {
   hasEdgeBlock,
   readEdgeConfig,
   readUnmanagedEdge,
-} from "../../../src/shared/edge/config.js";
+} from "../../../src/edge/config.js";
 
 function root(team: string, user?: string): string {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "edge-unmanaged-"));

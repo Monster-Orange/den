@@ -13,12 +13,12 @@ import {
   sweepThrowaway,
   ThrowawaySweeper,
   type Docker,
-} from "../../../src/shared/gates/ephemeral.js";
-import { GateStore } from "../../../src/shared/gates/store.js";
-import { gateView } from "../../../src/shared/gates/view.js";
-import { cmdGate, type GateDeps } from "../../../src/ui/cli/gate-command.js";
-import { GateNotices } from "../../../src/ui/server/gate-notices.js";
-import { throwawayLines } from "../../../src/ui/cli/doctor-throwaway.js";
+} from "../../../src/gate/ephemeral.js";
+import { GateStore } from "../../../src/gate/store.js";
+import { gateView } from "../../../src/gate/view.js";
+import { cmdGate, type GateDeps } from "../../../src/gate/cli/gate-command.js";
+import { GateNotices } from "../../../src/gate/gate-notices.js";
+import { throwawayLines } from "../../../src/doctor/doctor-throwaway.js";
 
 const tmps: string[] = [];
 afterEach(() => {

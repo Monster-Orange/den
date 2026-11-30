@@ -26,7 +26,7 @@ import {
 import {
   doctorRows,
   formatDoctor,
-} from "../../../src/ui/cli/doctor-command.js";
+} from "../../../src/doctor/doctor-command.js";
 
 const TOKEN = "ops_FAKE-token-9f3c1d7e-not-real";
 const USER_YML = path.join(ROOT, "config", "local", "user.yml");

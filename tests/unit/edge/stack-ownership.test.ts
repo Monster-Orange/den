@@ -24,12 +24,12 @@ import {
   stackRestartService,
   stackUp,
   type StackContext,
-} from "../../../src/shared/stacks/runtime.js";
+} from "../../../src/projects/stacks/runtime.js";
 import type {
   ResolvedProject,
   StackConfig,
-} from "../../../src/shared/stacks/types.js";
-import type { EdgeConfig } from "../../../src/shared/edge/types.js";
+} from "../../../src/projects/stacks/types.js";
+import type { EdgeConfig } from "../../../src/edge/types.js";
 
 let tmp: string;
 let ctx: StackContext;
@@ -187,9 +187,9 @@ describe("D53: a Compose project Den didn't start", () => {
 describe("D53: doctor names the projects Den's stacks can't call their own", () => {
   it("two stacks that render to one name; a project something else runs; one shared namespace on one checkout is no clash", async () => {
     const { stackProjectClashes } =
-      await import("../../../src/shared/stacks/status.js");
+      await import("../../../src/projects/stacks/status.js");
     const { stackClashLines } =
-      await import("../../../src/ui/cli/doctor-command.js");
+      await import("../../../src/doctor/doctor-command.js");
     const st = (name: string, repo: string): StackConfig => ({
       ...s,
       name,

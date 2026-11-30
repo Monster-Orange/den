@@ -1,6 +1,9 @@
 import * as fs from "fs";
 import * as path from "path";
-import type { SecretRef, SecretsProviderName } from "../secrets/index.js";
+import type {
+  SecretRef,
+  SecretsProviderName,
+} from "../../secrets/stores/index.js";
 import { envKey, product } from "../product.js";
 import { getRuntime } from "./runtimes.js";
 import { accountNameOf } from "./catalog.js";

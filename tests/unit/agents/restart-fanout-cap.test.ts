@@ -8,10 +8,10 @@ import { cmdAgents } from "../../../src/ui/cli/agents-command.js";
 import {
   restartMany,
   type RestartPlan,
-} from "../../../src/ui/cli/agent-ops.js";
+} from "../../../src/agents/agent-ops.js";
 import { RestartQueue } from "../../../src/shared/agents/restart-queue.js";
 import { RestartLive } from "../../../src/ui/server/restart-live.js";
-import { handleAgentRoutes } from "../../../src/ui/server/agent-routes.js";
+import { handleAgentRoutes } from "../../../src/agents/agent-routes.js";
 import {
   jsonApiErrors,
   newRequestId,
@@ -19,7 +19,7 @@ import {
 import {
   markOperatorAct,
   setPrincipal,
-} from "../../../src/ui/server/request-guard.js";
+} from "../../../src/sign-in/request-guard.js";
 import { cleanupRigs, rig, settle, type Rig } from "./helpers/rig.js";
 
 const servers: http.Server[] = [];

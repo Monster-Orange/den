@@ -10,12 +10,9 @@ import {
   identityKey,
   probeIdentity,
   type ProbeResult,
-} from "../../../src/shared/den-identity.js";
-import {
-  proxyRoute,
-  type ProxyKind,
-} from "../../../src/shared/edge/proxy-route.js";
-import { DEFAULT_TRAEFIK_IMAGE } from "../../../src/shared/edge/config.js";
+} from "../../../src/sign-in/den-identity.js";
+import { proxyRoute, type ProxyKind } from "../../../src/edge/proxy-route.js";
+import { DEFAULT_TRAEFIK_IMAGE } from "../../../src/edge/config.js";
 import { dockerOk, dockerShareTmp, freePort } from "./helpers/docker-edge.js";
 
 const IMAGES: Record<ProxyKind, string> = {

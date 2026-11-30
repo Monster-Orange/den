@@ -3,7 +3,7 @@ import {
   ACTION_TOOL_NAMES,
   callTool,
   type ToolContext,
-} from "../../../src/ui/mcp/tools.js";
+} from "../../../src/mcp/tools.js";
 import {
   parseScopeFlags,
   printablePath,
@@ -16,8 +16,8 @@ import {
   actorFromHeaders,
   actorLabel,
   agentAuditHeaders,
-} from "../../../src/shared/agent-actor.js";
-import { recordAction, setAuditSink } from "../../../src/ui/server/audit.js";
+} from "../../../src/sign-in/agent-actor.js";
+import { recordAction, setAuditSink } from "../../../src/logs-audit/audit.js";
 
 interface Call {
   path: string;

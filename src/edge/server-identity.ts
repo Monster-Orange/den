@@ -10,7 +10,7 @@ import {
   WEB_READY_PROBE_SECONDS,
   WEB_START_WAIT_SECONDS,
   WEB_TOOLS_PROBE_SECONDS,
-} from "../shared/web/web-session.js";
+} from "../sign-in/web-session.js";
 
 export interface OwnServer {
   root: string;

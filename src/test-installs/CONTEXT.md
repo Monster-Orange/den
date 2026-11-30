@@ -12,4 +12,3 @@ Throwaway Dens for tests and test beds, and the test people who sign in to them.
 ## Gotchas
 
 - `test-install-birth.ts` works out `BORN_AS_TEST_INSTALL` when it's imported: it reads the profile and the state folder. `index.ts` leaves it out, so importing the index runs no such check. Import that file by its own path.
-- The old paths in `src/shared/` and `src/ui/` are one-line `export *` shims, so importers keep working. They come out in a later PR. Remove them before `.arch-ratchet.json` lists domains, because `shared` may not import a domain.

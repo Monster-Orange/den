@@ -5,7 +5,7 @@ import { ProjectSync } from "../../../src/hub-link/hub-project-sync.js";
 import {
   handleAgentRoutes,
   type AgentRouteDeps,
-} from "../../../src/ui/server/agent-routes.js";
+} from "../../../src/agents/agent-routes.js";
 
 const servers: http.Server[] = [];
 afterAll(() => servers.forEach((s) => s.close()));

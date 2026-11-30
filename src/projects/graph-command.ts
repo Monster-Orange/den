@@ -4,30 +4,30 @@ import {
   parseAddress,
   getActiveWorkspace,
   noAutostartRepos,
-} from "../shared/environment-manager/workspaces.js";
-import { readCatalog } from "../shared/environment-manager/catalog.js";
-import { readManifest } from "../shared/manifest/read-manifest.js";
+} from "./environment-manager/workspaces.js";
+import { readCatalog } from "./environment-manager/catalog.js";
+import { readManifest } from "./manifest/read-manifest.js";
 import {
   repoPlacement,
   type RollupPlacement,
-} from "../shared/manifest/placement.js";
-import type { AliasResolver } from "../shared/environment-manager/derivation/alias.js";
-import { loadAliasResolver } from "../shared/environment-manager/derivation/load-alias.js";
+} from "./manifest/placement.js";
+import type { AliasResolver } from "./environment-manager/derivation/alias.js";
+import { loadAliasResolver } from "./environment-manager/derivation/load-alias.js";
 import {
   deriveGraph,
   resolveRepoPath,
   repoSource,
   buildContext,
-} from "../shared/environment-manager/derivation/derive-graph.js";
-import { listMakeTargets } from "../shared/environment-manager/make-targets.js";
+} from "./environment-manager/derivation/derive-graph.js";
+import { listMakeTargets } from "./environment-manager/make-targets.js";
 import {
   orderForUp,
   orderForDown,
-} from "../shared/environment-manager/derivation/derived-up.js";
+} from "./environment-manager/derivation/derived-up.js";
 import type {
   DerivedEdge,
   DerivedGraph,
-} from "../shared/environment-manager/derivation/types.js";
+} from "./environment-manager/derivation/types.js";
 import { findInvocationRepoRoot, resolveCwdRepo } from "./invocation-target.js";
 import { getDistRoot } from "../shared/paths.js";
 import * as path from "path";

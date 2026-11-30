@@ -1,12 +1,12 @@
 
-import { readCatalog } from "../../shared/environment-manager/catalog.js";
+import { readCatalog } from "../environment-manager/catalog.js";
 import {
   getActiveWorkspaces,
   getFocusedWorkspaceName,
   getWorkspaceByName,
   listWorkspaceServices,
   readManifestAnyBranch,
-} from "../../shared/environment-manager/workspaces.js";
+} from "../environment-manager/workspaces.js";
 import type {
   RawManifest,
   ServiceCatalog,

@@ -7,13 +7,13 @@ import {
 } from "../shared/den-config.js";
 import type { OnboardCheck } from "./doctor-onboard.js";
 import { engineVersion } from "../shared/paths.js";
-import { installedPtyModule } from "../shared/sessions/pty.js";
-import { hostCodeId } from "../shared/sessions/host-code.js";
+import { installedPtyModule } from "../sessions/pty.js";
+import { hostCodeId } from "../sessions/host-code.js";
 import {
   HOST_RESTART_ACTION,
   HOST_RESTART_TITLE,
   readHostRefreshState,
-} from "../shared/sessions/host-refresh-state.js";
+} from "../sessions/host-refresh-state.js";
 import { personTimeZone } from "../shared/time-zone.js";
 import { localDateTime } from "../shared/local-time.js";
 
@@ -62,8 +62,8 @@ export function machinePtys(
 export function defaultPtyDeps(stateDir: string): PtyDeps {
   return {
     open: async () => {
-      const { connectHost } = await import("../shared/sessions/client.js");
-      const { sessionPaths } = await import("../shared/sessions/paths.js");
+      const { connectHost } = await import("../sessions/client.js");
+      const { sessionPaths } = await import("../sessions/paths.js");
       let c;
       try {
         c = await connectHost(sessionPaths(stateDir).socket);
@@ -149,15 +149,15 @@ export async function ptyLines(
 
 export interface HostModuleDeps {
   host: () => Promise<
-    | (import("../shared/sessions/host-refresh.js").HostRuns & {
+    | (import("../sessions/host-refresh.js").HostRuns & {
         pid?: number;
         startedAt?: string;
       })
     | null
   >;
-  installed: () => import("../shared/sessions/host-refresh.js").Installed;
+  installed: () => import("../sessions/host-refresh.js").Installed;
   refresh?: () =>
-    | import("../shared/sessions/host-refresh-state.js").HostRefreshState
+    | import("../sessions/host-refresh-state.js").HostRefreshState
     | null;
   zone?: () => string | undefined;
 }
@@ -165,10 +165,10 @@ export interface HostModuleDeps {
 export function defaultHostModuleDeps(stateDir: string): HostModuleDeps {
   return {
     host: async () => {
-      const { connectHost } = await import("../shared/sessions/client.js");
-      const { sessionPaths } = await import("../shared/sessions/paths.js");
+      const { connectHost } = await import("../sessions/client.js");
+      const { sessionPaths } = await import("../sessions/paths.js");
       const { hostRuns } =
-        await import("../shared/sessions/host-refresh.js");
+        await import("../sessions/host-refresh.js");
       let c;
       try {
         c = await connectHost(sessionPaths(stateDir).socket);
@@ -195,7 +195,7 @@ export async function hostModuleLines(
   _cli: string,
   d: HostModuleDeps,
 ): Promise<{ lines: string[]; check: OnboardCheck; problem: boolean }> {
-  const { hostCheck } = await import("../shared/sessions/host-refresh.js");
+  const { hostCheck } = await import("../sessions/host-refresh.js");
   let h: Awaited<ReturnType<HostModuleDeps["host"]>> = null;
   try {
     h = await d.host();

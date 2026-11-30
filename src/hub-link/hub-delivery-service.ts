@@ -1,7 +1,7 @@
 import { agentPagePath } from "../shared/agent-links.js";
 import path from "node:path";
-import type * as AgentOps from "../ui/cli/agent-ops.js";
-import type { AgentsResolved } from "../ui/cli/agent-ops.js";
+import type * as AgentOps from "../agents/agent-ops.js";
+import type { AgentsResolved } from "../agents/agent-ops.js";
 import {
   deliveryAlert,
   readDeliveryHealth,
@@ -33,8 +33,8 @@ import {
 } from "./hub-inbox-watch.js";
 import { getStateDir } from "../shared/paths.js";
 import { readUserConfig } from "../shared/den-config.js";
-import { embedSettings } from "../ui/server/embed-settings.js";
-import { fixtureTestInstall } from "../ui/server/fixture-projects.js";
+import { embedSettings } from "../apps/embed-settings.js";
+import { fixtureTestInstall } from "../test-installs/fixture-projects.js";
 
 const PUMP_MS = 2000;
 const ALERT_CHECK_MS = 30_000;
@@ -122,7 +122,7 @@ async function syncAgentGrant(url: string): Promise<void> {
   try {
     const g = await import("./hub-agent-grant.js");
     const { getStateDir } = await import("../shared/paths.js");
-    const { notificationDeps } = await import("../ui/server/notification-service.js");
+    const { notificationDeps } = await import("../notifications/notification-service.js");
     g.syncAgentGrantNote(notificationDeps().store, {
       connected: true,
       notCovered: g.agentsNotCovered(getStateDir(), url),
@@ -186,7 +186,7 @@ function startDeliveryAlert(l: DeliveryLoop): void {
   if (alertTimer) clearInterval(alertTimer);
   const check = async () => {
     const reason = deliveryAlert(l.health(), Date.now(), await alertMinutes());
-    const { notificationDeps } = await import("../ui/server/notification-service.js");
+    const { notificationDeps } = await import("../notifications/notification-service.js");
     bell ??= hubCommentsBell(notificationDeps().store);
     bell(reason);
   };
@@ -218,7 +218,7 @@ async function hubPollSeconds(): Promise<number> {
   const { readDenConfig, readUserConfig } =
     await import("../shared/den-config.js");
   const { readNotificationConfig } =
-    await import("../shared/notifications.js");
+    await import("../notifications/notifications.js");
   try {
     return readNotificationConfig(readDenConfig(), readUserConfig())
       .hubPollSeconds;
@@ -243,7 +243,7 @@ function startHubNotes(log: (line: string) => void): void {
       const hub = await import("./hub.js");
       const { syncHubNotes } =
         await import("./hub-notes-sync.js");
-      const { notificationDeps } = await import("../ui/server/notification-service.js");
+      const { notificationDeps } = await import("../notifications/notification-service.js");
       await syncHubNotes({
         store: notificationDeps().store,
         hubUrl: at.url,
@@ -270,7 +270,7 @@ function startHubNotes(log: (line: string) => void): void {
 const heldSaid = new Map<string, number>();
 
 type HeldStore = Pick<
-  import("../shared/notifications.js").NotificationStore,
+  import("../notifications/notifications.js").NotificationStore,
   "add" | "withdraw"
 >;
 
@@ -308,7 +308,7 @@ export function badDeliveryFile(
     });
   if (o.store) go(o.store);
   else
-    void import("../ui/server/notification-service.js")
+    void import("../notifications/notification-service.js")
       .then(({ notificationDeps }) => go(notificationDeps().store))
       .catch(() => undefined);
   try {
@@ -373,7 +373,7 @@ export function heldBell(
     }
     return;
   }
-  void import("../ui/server/notification-service.js")
+  void import("../notifications/notification-service.js")
     .then(({ notificationDeps }) => go(notificationDeps().store))
     .catch(() => undefined);
 }
@@ -381,8 +381,8 @@ export function heldBell(
 async function ensureLoop(o: StartOpts): Promise<DeliveryLoop> {
   if (loop && pumpTimer) return loop;
   const hub = await import("./hub.js");
-  const ops = await import("../ui/cli/agent-ops.js");
-  const { webDeps } = await import("../ui/server/agent-routes.js");
+  const ops = await import("../agents/agent-ops.js");
+  const { webDeps } = await import("../agents/agent-routes.js");
   if (loop && pumpTimer) return loop;
   const d = webDeps();
   loop = new DeliveryLoop({
@@ -422,7 +422,7 @@ async function ensureLoop(o: StartOpts): Promise<DeliveryLoop> {
     },
     testInstall: fixtureTestInstall,
     answered: (agent) => {
-      void import("../ui/server/notification-service.js")
+      void import("../notifications/notification-service.js")
         .then(({ notificationDeps }) =>
           notificationDeps().attention.answered(agent),
         )
@@ -430,7 +430,7 @@ async function ensureLoop(o: StartOpts): Promise<DeliveryLoop> {
     },
     approved: (dv) => {
       void Promise.all([
-        import("../ui/server/notification-service.js"),
+        import("../notifications/notification-service.js"),
         import("./hub-approval.js"),
       ])
         .then(([{ notificationDeps }, { settleApproval }]) =>
@@ -458,7 +458,7 @@ async function ensureLoop(o: StartOpts): Promise<DeliveryLoop> {
     typeTimeoutMs: (o.typeTimeoutSeconds ?? 120) * 1000,
     answerTimeoutMs: (o.answerMinutes ?? 30) * 60_000,
     noAnswer: (agent, w) => {
-      void import("../ui/server/notification-service.js")
+      void import("../notifications/notification-service.js")
         .then(({ notificationDeps }) => {
           const rec = readRecord(getStateDir(), agent);
           if (rec)
@@ -525,7 +525,7 @@ async function ensureLoop(o: StartOpts): Promise<DeliveryLoop> {
         .catch(() => undefined);
     },
     finished: (agent, w) => {
-      void import("../ui/server/notification-service.js").then(({ notificationDeps }) => {
+      void import("../notifications/notification-service.js").then(({ notificationDeps }) => {
         const rec = readRecord(getStateDir(), agent);
         if (rec)
           notificationDeps().attention.hubFinished(agent, rec.workspace, w);

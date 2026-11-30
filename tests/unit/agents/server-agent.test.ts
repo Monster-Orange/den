@@ -7,7 +7,7 @@ import {
   resolveAgentsDeps,
   startAgent,
   stopAgent,
-} from "../../../src/ui/cli/agent-ops.js";
+} from "../../../src/agents/agent-ops.js";
 import {
   pickRuntime,
   serverAgentStatus,
@@ -20,10 +20,10 @@ import {
 } from "../../../src/shared/agents/server-agent.js";
 import { readRecord } from "../../../src/shared/agents/records.js";
 import { readServerAgentConfig } from "../../../src/shared/den-config.js";
-import { workspaceCreateRefusal } from "../../../src/ui/server/workspace-routes.js";
-import { listedSessions } from "../../../src/ui/server/session-routes.js";
-import { connectHost } from "../../../src/shared/sessions/client.js";
-import { sessionPaths } from "../../../src/shared/sessions/paths.js";
+import { workspaceCreateRefusal } from "../../../src/projects/workspace-routes.js";
+import { listedSessions } from "../../../src/sessions/session-routes.js";
+import { connectHost } from "../../../src/sessions/client.js";
+import { sessionPaths } from "../../../src/sessions/paths.js";
 import { cleanupRigs, rig, settle, type Rig } from "./helpers/rig.js";
 
 afterEach(cleanupRigs);

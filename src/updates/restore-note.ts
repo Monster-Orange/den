@@ -1,8 +1,8 @@
-import type { NotificationStore } from "../shared/notifications.js";
+import type { NotificationStore } from "../notifications/notifications.js";
 import {
   restoreSummary,
   type RestoreResult,
-} from "../shared/environment-manager/restore-on-boot.js";
+} from "../projects/environment-manager/restore-on-boot.js";
 
 export const RESTORE_NOTE_SUBJECT = "record:den-services-restored";
 

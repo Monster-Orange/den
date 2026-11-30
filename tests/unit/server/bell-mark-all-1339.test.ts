@@ -16,13 +16,13 @@ import * as path from "path";
 import {
   NotificationStore,
   type NotificationKind,
-} from "../../../src/shared/notifications.js";
-import { Attention } from "../../../src/ui/server/attention.js";
-import { handleNotificationRoutes } from "../../../src/ui/server/notification-routes.js";
+} from "../../../src/notifications/notifications.js";
+import { Attention } from "../../../src/notifications/attention.js";
+import { handleNotificationRoutes } from "../../../src/notifications/notification-routes.js";
 import {
   setPrincipal,
   type Principal,
-} from "../../../src/ui/server/request-guard.js";
+} from "../../../src/sign-in/request-guard.js";
 
 let dir = "";
 let store: NotificationStore;

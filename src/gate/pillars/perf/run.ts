@@ -2,7 +2,7 @@ import { spawn } from "child_process";
 import * as fs from "fs";
 import * as path from "path";
 import { parseArgs } from "util";
-import { resolveManifestBaseUrl } from "../../../shared/service-url.js";
+import { resolveManifestBaseUrl } from "../../../projects/service-url.js";
 import { getDistRoot } from "../../../shared/paths.js";
 import type { Environment } from "../../../shared/types/index.js";
 import { findManifest, resolveRepoPath } from "../smoke/discover.js";
@@ -15,11 +15,11 @@ import { resolvePerformanceStorageFixture } from "../smoke/fixtures.js";
 import {
   PERF_CURRENT_REPORT_DIR,
   getPerfSummaryArtifactPath,
-} from "../../../shared/perf/report-paths.js";
+} from "../../perf/report-paths.js";
 import {
   writeCurrentPerfRunReport,
   resetCurrentPerfRunReport,
-} from "../../../shared/perf/report-store.js";
+} from "../../perf/report-store.js";
 
 import { product } from "../../../shared/product.js";
 export interface PerfRunModule {

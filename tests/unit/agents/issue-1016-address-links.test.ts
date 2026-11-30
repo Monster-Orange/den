@@ -3,8 +3,8 @@ import { cmdAgents } from "../../../src/ui/cli/agents-command.js";
 import {
   agentTools,
   resolveAgentsDeps,
-} from "../../../src/ui/cli/agent-ops.js";
-import { callTool } from "../../../src/ui/mcp/tools.js";
+} from "../../../src/agents/agent-ops.js";
+import { callTool } from "../../../src/mcp/tools.js";
 import { peopleWebUrl } from "../../../src/shared/agent-links.js";
 import * as fs from "fs";
 import * as path from "path";

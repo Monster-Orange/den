@@ -4,7 +4,7 @@ import {
   startAgentsPageServer,
   type AgentsPageServer,
 } from "./helpers/agents-page-server.js";
-import { NotificationStore } from "../../../src/shared/notifications.js";
+import { NotificationStore } from "../../../src/notifications/notifications.js";
 
 let s: AgentsPageServer;
 

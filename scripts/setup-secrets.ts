@@ -7,7 +7,7 @@ import {
   readSecretsConfig,
   resolveProvider,
   strategyFor,
-} from "../src/shared/secrets/index.js";
+} from "../src/secrets/stores/index.js";
 
 import { envKey, product } from "../src/shared/product.js";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");

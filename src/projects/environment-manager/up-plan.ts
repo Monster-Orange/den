@@ -4,10 +4,10 @@ import * as path from "path";
 import type { DerivedGraph } from "./derivation/types.js";
 import type { ResolvedService } from "../../shared/types/index.js";
 import { resolveService } from "./service-runner.js";
-import { readManifest } from "../../shared/manifest/read-manifest.js";
-import { effectiveLocalCommands } from "../../shared/stacks/manifest-commands.js";
+import { readManifest } from "../manifest/read-manifest.js";
+import { effectiveLocalCommands } from "../stacks/manifest-commands.js";
 import { getFocusedWorkspaceName } from "./workspaces.js";
-import { placementRefusal, servicePlacement } from "../../shared/manifest/placement.js";
+import { placementRefusal, servicePlacement } from "../manifest/placement.js";
 import { listMakeTargets } from "./make-targets.js";
 import { devOpContainerNames } from "./opctl.js";
 

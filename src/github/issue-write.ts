@@ -1,5 +1,5 @@
 
-import { isRepoName } from "../shared/repo-name.js";
+import { isRepoName } from "../projects/repo-name.js";
 import { needsFiledCheck } from "./filed-text-check.js";
 
 export const ISSUE_WRITE_ACTIONS = [

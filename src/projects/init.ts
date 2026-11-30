@@ -5,10 +5,10 @@ import * as readline from "readline";
 import { execSync } from "child_process";
 import * as yaml from "yaml";
 import type { RawManifest, Environment } from "../shared/types/index.js";
-import { listMakeTargets } from "../shared/environment-manager/make-targets.js";
+import { listMakeTargets } from "./environment-manager/make-targets.js";
 import { readDenConfig } from "../shared/den-config.js";
 import { getInvokeCwd } from "../shared/paths.js";
-import { loadAwsProfiles } from "../shared/environment/aws-profiles.js";
+import { loadAwsProfiles } from "./environment/aws-profiles.js";
 
 import { product } from "../shared/product.js";
 

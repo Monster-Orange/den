@@ -3,7 +3,7 @@ import { readRecord } from "../../../src/shared/agents/records.js";
 import {
   resolveAgentsDeps,
   startAgent,
-} from "../../../src/ui/cli/agent-ops.js";
+} from "../../../src/agents/agent-ops.js";
 import { cleanupRigs, rig } from "./helpers/rig.js";
 
 afterEach(cleanupRigs);

@@ -1,5 +1,5 @@
-import type { HeldAction, HeldCheck } from "../ui/server/approval-routes.js";
-import type { AskedBy } from "../ui/server/approvals.js";
+import type { HeldAction, HeldCheck } from "../approvals/approval-routes.js";
+import type { AskedBy } from "../approvals/approvals.js";
 import {
   compose,
   fileReport,
@@ -10,7 +10,7 @@ import {
 import { draftStore } from "./report-store.js";
 import { REPORT_ID, pngOfDataUrl } from "./report-shots.js";
 import { visibilityWords, visibleToEveryone } from "./feedback.js";
-import { line, reviewLines } from "../shared/review-lines.js";
+import { line, reviewLines } from "../approvals/review-lines.js";
 
 const VISIBILITY_LINE: Record<DestinationVisibility, string> = {
   public:

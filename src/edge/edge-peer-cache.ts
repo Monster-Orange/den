@@ -2,7 +2,7 @@ import {
   isEdgePeer,
   isLoopbackAddress,
   setEdgeAddresses,
-} from "../ui/server/request-guard.js";
+} from "../sign-in/request-guard.js";
 
 export interface EdgeSeen {
   id: string | null;

@@ -3,19 +3,19 @@ import * as fs from "fs";
 import * as path from "path";
 import { product } from "../shared/product.js";
 import { getDistRoot } from "../shared/paths.js";
-import { readManifest } from "../shared/manifest/read-manifest.js";
+import { readManifest } from "../projects/manifest/read-manifest.js";
 import {
   DEN_SERVICES_DIR,
   readWorkspacesFile,
-} from "../shared/environment-manager/workspaces.js";
-import { readWebPort } from "../shared/edge/config.js";
+} from "../projects/environment-manager/workspaces.js";
+import { readWebPort } from "../edge/config.js";
 import { DEFAULT_PORT } from "../shared/constants.js";
-import { needsDocker } from "../ui/cli/repo-detect.js";
+import { needsDocker } from "../projects/repo-detect.js";
 import { readMcpConfig } from "../shared/den-config.js";
-import { approvalsState } from "../ui/mcp/tools.js";
+import { approvalsState } from "../mcp/tools.js";
 import type { WebProbe } from "../ui/cli/mcp-connect.js";
-import { denWebBase } from "../shared/web/web-dial.js";
-import { readWebUrl } from "../shared/web/web-url.js";
+import { denWebBase } from "../edge/web-dial.js";
+import { readWebUrl } from "../edge/web-url.js";
 
 export type CheckStatus = "ok" | "warn" | "fail";
 

@@ -1,7 +1,7 @@
 
 import * as fs from "fs";
 import { DAEMON_QUICK_EXIT_MS, LIVE_TAIL_LINES } from "../../shared/constants.js";
-import { readManifest } from "../../shared/manifest/read-manifest.js";
+import { readManifest } from "../manifest/read-manifest.js";
 import { findServiceContainer } from "./service-container.js";
 import {
   getServiceLogPath,

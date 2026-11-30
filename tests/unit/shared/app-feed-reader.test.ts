@@ -4,8 +4,8 @@ import {
   type FeedCursor,
   type FeedStore,
   type StoredEvent,
-} from "../../../src/shared/app-feed-reader";
-import { SseReader } from "../../../src/shared/hub/hub-delivery";
+} from "../../../src/apps/app-feed-reader";
+import { SseReader } from "../../../src/hub-link/hub-delivery";
 
 const sse = (id: string | null, data: string, event?: string) =>
   `${event ? `event: ${event}\n` : ""}${id !== null ? `id: ${id}\n` : ""}data: ${data}\n\n`;

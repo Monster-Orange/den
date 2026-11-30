@@ -1,6 +1,6 @@
 import type { OnboardCheck } from "./doctor-onboard.js";
-import { onOff } from "../shared/gates/rules.js";
-import type { GateStore } from "../shared/gates/store.js";
+import { onOff } from "../gate/rules.js";
+import type { GateStore } from "../gate/store.js";
 
 export function routeAgentsRow(
   store: GateStore,

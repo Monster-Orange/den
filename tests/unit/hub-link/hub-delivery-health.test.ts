@@ -13,7 +13,7 @@ import {
   type DeliveryHub,
 } from "../../../src/hub-link/hub-delivery-loop";
 import { readHubConfig } from "../../../src/hub-link/hub";
-import { hubDeliveryLines } from "../../../src/ui/cli/doctor-command";
+import { hubDeliveryLines } from "../../../src/doctor/doctor-command";
 import {
   HUB_COMMENTS_SUBJECT,
   hubCommentsBell,

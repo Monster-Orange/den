@@ -4,16 +4,16 @@ import * as http from "http";
 import type { AddressInfo } from "net";
 import * as os from "os";
 import * as path from "path";
-import { approveKeyHash } from "../../../src/shared/web/web-session.js";
+import { approveKeyHash } from "../../../src/sign-in/web-session.js";
 import {
   handleScheduleRoutes,
   tickSchedules,
   type BellNote,
   type ScheduleServerDeps,
-} from "../../../src/ui/server/verify-schedule-routes.js";
-import { readRunRecord } from "../../../src/shared/verify/records.js";
-import { readAllows } from "../../../src/shared/verify/schedules.js";
-import { readLatest } from "../../../src/shared/verify/changes.js";
+} from "../../../src/gate/verify-schedule-routes.js";
+import { readRunRecord } from "../../../src/gate/verify/records.js";
+import { readAllows } from "../../../src/gate/verify/schedules.js";
+import { readLatest } from "../../../src/gate/verify/changes.js";
 
 const roots: string[] = [];
 afterAll(() => {

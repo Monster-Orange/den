@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@jest/globals";
-import { activityFor } from "../../../src/ui/server/readonly-routes.js";
-import type { AuditEntry } from "../../../src/ui/server/audit.js";
+import { activityFor } from "../../../src/projects/readonly-routes.js";
+import type { AuditEntry } from "../../../src/logs-audit/audit.js";
 
 const at = (verb: string, detail: string, extra: Partial<AuditEntry> = {}) =>
   ({

@@ -1,7 +1,7 @@
 import * as fs from "fs";
 import * as path from "path";
 import { writeFileAtomic } from "../shared/atomic-write.js";
-import type { NotificationStore } from "../shared/notifications.js";
+import type { NotificationStore } from "../notifications/notifications.js";
 
 export function bestEffort(f: () => unknown): void {
   try {

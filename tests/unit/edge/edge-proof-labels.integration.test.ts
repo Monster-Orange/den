@@ -4,12 +4,9 @@ import * as crypto from "crypto";
 import * as fs from "fs";
 import * as http from "http";
 import * as path from "path";
-import { DEFAULT_TRAEFIK_IMAGE } from "../../../src/shared/edge/config.js";
-import {
-  edgeCommand,
-  renderEdgeDynamic,
-} from "../../../src/shared/edge/render.js";
-import type { EdgeConfig } from "../../../src/shared/edge/types.js";
+import { DEFAULT_TRAEFIK_IMAGE } from "../../../src/edge/config.js";
+import { edgeCommand, renderEdgeDynamic } from "../../../src/edge/render.js";
+import type { EdgeConfig } from "../../../src/edge/types.js";
 import { dockerOk, dockerShareTmp, freePort } from "./helpers/docker-edge.js";
 
 const PROOF = crypto.randomBytes(32).toString("hex");

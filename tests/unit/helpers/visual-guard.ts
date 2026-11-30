@@ -4,7 +4,7 @@ import {
   envMismatch,
   readVisualEnv,
   visualEnvOf,
-} from "../../../src/shared/gates/visual.js";
+} from "../../../src/gate/visual.js";
 
 const ROOT = path.resolve(__dirname, "..", "..", "..");
 

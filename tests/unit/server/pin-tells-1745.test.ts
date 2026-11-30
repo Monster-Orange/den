@@ -2,13 +2,13 @@ import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import { lastUpdate } from "../../../src/ui/server/den-update.js";
+import { lastUpdate } from "../../../src/updates/den-update.js";
 import {
   backMessage,
   tellBack,
   type RestartMarker,
-} from "../../../src/ui/server/server-restart.js";
-import { pinAgentLine } from "../../../src/ui/server/pin-commit.js";
+} from "../../../src/updates/server-restart.js";
+import { pinAgentLine } from "../../../src/updates/pin-commit.js";
 
 let dir: string;
 beforeEach(() => {

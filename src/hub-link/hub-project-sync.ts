@@ -1,10 +1,10 @@
 import { SERVER_SCOPE } from "../shared/agents/server-agent.js";
-import { WORKSPACE_NAME_RE } from "../shared/agent-actor.js";
-import { isCatchAllProject } from "../shared/catch-all-project.js";
+import { WORKSPACE_NAME_RE } from "../sign-in/agent-actor.js";
+import { isCatchAllProject } from "../projects/catch-all-project.js";
 import { hubProjectOf } from "./hub-project-link.js";
 import type { WorkspacesFile } from "../shared/types/index.js";
-import { workspaceDisplayName } from "../shared/workspace-name.js";
-import { isRepoName } from "../shared/repo-name.js";
+import { workspaceDisplayName } from "../projects/workspace-name.js";
+import { isRepoName } from "../projects/repo-name.js";
 import { hubUrlProblem } from "./hub-url.js";
 
 export const SYNC_MAX_PROJECTS = 500;

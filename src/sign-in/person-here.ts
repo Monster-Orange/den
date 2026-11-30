@@ -2,7 +2,7 @@ import * as fs from "fs";
 import * as path from "path";
 import { personGrantRefusal } from "./claim-code.js";
 import { parentLine } from "./peer-process.js";
-import { sessionPaths } from "../shared/sessions/paths.js";
+import { sessionPaths } from "../sessions/paths.js";
 import { denProcessPids } from "./den-procs.js";
 
 const ACCESS_HINT =

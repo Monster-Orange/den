@@ -6,14 +6,14 @@ import {
   namedSecretRef,
   notConfiguredMessage,
   type SecretRef,
-} from "../../../shared/secrets/index.js";
+} from "../../../secrets/stores/index.js";
 import type { Environment } from "../../../shared/types/index.js";
 import type { JourneyPersonaRole } from "./spec/schema.js";
 
 import { product } from "../../../shared/product.js";
 import { enginePath } from "../../../shared/engine.js";
 import { getDistRoot } from "../../../shared/paths.js";
-import { containsValue } from "../../../shared/redact.js";
+import { containsValue } from "../../../secrets/redact.js";
 
 export const CURSOR_API_KEY_FIELD = "CURSOR_API_KEY";
 

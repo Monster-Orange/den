@@ -32,9 +32,9 @@ import {
   readRunRecord,
   type RunActor,
 } from "./verify/records.js";
-import type { DetailKey, HeldOpCheck } from "../ui/cli/agent-ops.js";
-import type { AskedBy } from "../ui/server/approvals.js";
-import { recordAction } from "../ui/server/audit.js";
+import type { DetailKey, HeldOpCheck } from "../agents/agent-ops.js";
+import type { AskedBy } from "../approvals/approvals.js";
+import { recordAction } from "../logs-audit/audit.js";
 import { readBody, readBodyCapped, sendJson } from "../ui/server/http-helpers.js";
 import {
   importVerifyRun,
@@ -45,7 +45,7 @@ import {
   agentPrincipalOf,
   auditActorOf,
   principalOf,
-} from "../ui/server/request-guard.js";
+} from "../sign-in/request-guard.js";
 
 export interface VerifyServerDeps {
   stateDir: () => string;

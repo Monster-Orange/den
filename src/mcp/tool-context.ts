@@ -6,11 +6,11 @@ import {
 } from "../ui/mcp/api.js";
 import type { ResolvedMcpConfig } from "../shared/den-config.js";
 import { type McpScope, ScopeRefusal } from "../ui/mcp/scope.js";
-import { GateStore } from "../shared/gates/store.js";
+import { GateStore } from "../gate/store.js";
 import { z } from "zod";
 import { Refusal, type ServiceEntryLike } from "../ui/mcp/guards.js";
-import { gateView } from "../shared/gates/view.js";
-import { gateWorkers } from "../shared/gates/rules.js";
+import { gateView } from "../gate/view.js";
+import { gateWorkers } from "../gate/rules.js";
 import { scopeBlock, mergeGraphs } from "../ui/mcp/views.js";
 
 export interface ToolContext {

@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as http from "http";
 import type { AddressInfo } from "net";
-import { AUDIT_HEADERS } from "../../../src/shared/agent-actor.js";
-import { criticalWhy } from "../../../src/shared/approval-policy.js";
+import { AUDIT_HEADERS } from "../../../src/sign-in/agent-actor.js";
+import { criticalWhy } from "../../../src/approvals/approval-policy.js";
 import {
   checkEventFeedAdd,
   checkEventFeedRemove,
@@ -10,11 +10,11 @@ import {
   runEventFeedAdd,
   runEventFeedRemove,
   undoEventFeed,
-} from "../../../src/ui/cli/agent-ops.js";
+} from "../../../src/agents/agent-ops.js";
 import { cmdAgents } from "../../../src/ui/cli/agents-command.js";
-import { handleAgentRoutes } from "../../../src/ui/server/agent-routes.js";
-import { notePolicyRun } from "../../../src/ui/server/approval-routes.js";
-import { heldActions } from "../../../src/ui/server/held-actions.js";
+import { handleAgentRoutes } from "../../../src/agents/agent-routes.js";
+import { notePolicyRun } from "../../../src/approvals/approval-routes.js";
+import { heldActions } from "../../../src/approvals/held-actions.js";
 import { cleanupRigs, rig, type Rig } from "./helpers/rig.js";
 
 const VALUE = "chat_TESTONLY_never_shown_7c41";

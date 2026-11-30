@@ -5,8 +5,8 @@ import {
   KIT_FILES,
   UI_MODULES,
   uiModuleFile,
-} from "../../../src/ui/server/ui-assets.js";
-import { ROUTES } from "../../../src/ui/server/route-classes.js";
+} from "../../../src/page-kit/ui-assets.js";
+import { ROUTES } from "../../../src/sign-in/route-classes.js";
 import { agentsSource } from "./helpers/agents-source.js";
 import { browserEntries } from "../helpers/browser-files.js";
 

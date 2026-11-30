@@ -9,9 +9,9 @@ import {
   GateLockBusy,
   GateStore,
   gateLocked,
-} from "../../../src/shared/gates/store.js";
-import { handleGateRoutes } from "../../../src/ui/server/gate-routes.js";
-import { setPrincipal } from "../../../src/ui/server/request-guard.js";
+} from "../../../src/gate/store.js";
+import { handleGateRoutes } from "../../../src/gate/gate-routes.js";
+import { setPrincipal } from "../../../src/sign-in/request-guard.js";
 
 const tmps: string[] = [];
 const kids: ChildProcess[] = [];

@@ -4,8 +4,8 @@ import {
   parseSessionName,
   resolveSession,
   sessionName,
-} from "../../../src/shared/sessions/names.js";
-import type { SessionInfo } from "../../../src/shared/sessions/types.js";
+} from "../../../src/sessions/names.js";
+import type { SessionInfo } from "../../../src/sessions/types.js";
 
 const info = (id: string, name: string, exited = false): SessionInfo => ({
   ref: { backend: "den-pty", id },

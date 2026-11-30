@@ -376,8 +376,7 @@ describe("the pages", () => {
   );
 
   it("is served", async () => {
-    const { domainUiFile } =
-      await import("../../../src/ui/server/ui-assets.js");
+    const { domainUiFile } = await import("../../../src/page-kit/ui-assets.js");
     expect(
       domainUiFile(
         "/page-frame/ui/topbar.js",

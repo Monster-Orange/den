@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import { FIRST_RUN_FILE, FirstRun } from "../../../src/ui/server/first-run.js";
+import { FIRST_RUN_FILE, FirstRun } from "../../../src/sign-in/first-run.js";
 
 let dir = "";
 beforeEach(() => {

@@ -1,5 +1,5 @@
-import { readManifest } from "../../shared/manifest/read-manifest.js";
-import { depService } from "../../shared/manifest/deps.js";
+import { readManifest } from "../manifest/read-manifest.js";
+import { depService } from "../manifest/deps.js";
 import type { DerivedGraph } from "./derivation/types.js";
 import {
   getWorkspaceServices,

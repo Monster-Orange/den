@@ -33,7 +33,7 @@ import { visualOff } from "../helpers/visual-guard.js";
 import {
   visualEnvOf,
   writeVisualEnv,
-} from "../../../src/shared/gates/visual.js";
+} from "../../../src/gate/visual.js";
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";

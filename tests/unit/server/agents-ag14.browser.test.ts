@@ -3,9 +3,9 @@ import * as fs from "fs";
 import * as path from "path";
 import type { Browser, Page } from "playwright";
 import { readRecord } from "../../../src/shared/agents/records.js";
-import { connectHost } from "../../../src/shared/sessions/client.js";
-import { sessionPaths } from "../../../src/shared/sessions/paths.js";
-import { loadPty } from "../../../src/shared/sessions/pty.js";
+import { connectHost } from "../../../src/sessions/client.js";
+import { sessionPaths } from "../../../src/sessions/paths.js";
+import { loadPty } from "../../../src/sessions/pty.js";
 import { signInPage } from "./helpers/signed-in.js";
 import {
   startAgentsPageServer,

@@ -1,5 +1,5 @@
 
-import { REPO_NAME_RE } from "../../shared/repo-name.js";
+import { REPO_NAME_RE } from "../repo-name.js";
 
 export const SAFE_SLUG_RE = REPO_NAME_RE;
 

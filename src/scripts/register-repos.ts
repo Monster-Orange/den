@@ -5,11 +5,11 @@ import inquirer from "inquirer";
 import { parse as parseYaml } from "yaml";
 import { getDistRoot } from "../shared/paths.js";
 import { getReposRoot, isLocalEnabled } from "../shared/den-config.js";
-import { getActiveWorkspace } from "../shared/environment-manager/workspaces.js";
+import { getActiveWorkspace } from "../projects/environment-manager/workspaces.js";
 import {
   defaultWorkspaceRepos,
   topUpDefaultWorkspace,
-} from "../shared/environment-manager/default-workspace.js";
+} from "../projects/environment-manager/default-workspace.js";
 
 import { product } from "../shared/product.js";
 import { plural } from "../shared/plural.js";

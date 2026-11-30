@@ -1,6 +1,6 @@
 
-import { readManifest } from "../../shared/manifest/read-manifest.js";
-import { depService, normalizeDep } from "../../shared/manifest/deps.js";
+import { readManifest } from "../manifest/read-manifest.js";
+import { depService, normalizeDep } from "../manifest/deps.js";
 import type { ServiceCatalog, WorkspaceConfig } from "../../shared/types/index.js";
 import {
   parseAddress,

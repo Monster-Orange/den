@@ -6,7 +6,7 @@ import https from "node:https";
 import net, { type AddressInfo } from "node:net";
 import os from "node:os";
 import path from "node:path";
-import { pinnedFetch } from "../../../src/ui/server/feed-pinned-request";
+import { pinnedFetch } from "../../../src/apps/feed-pinned-request";
 
 const NAME = "feed.example.test";
 const servers: (http.Server | https.Server | net.Server)[] = [];

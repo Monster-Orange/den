@@ -1,5 +1,5 @@
 
-import { newTable } from "../../ui/cli/table.js";
+import { newTable } from "../../shared/cli/table.js";
 import chalk from "chalk";
 import { resultReader } from "../results/result-reader.js";
 import type {

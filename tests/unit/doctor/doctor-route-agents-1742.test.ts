@@ -2,7 +2,7 @@ import { afterAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import { GateStore } from "../../../src/shared/gates/store.js";
+import { GateStore } from "../../../src/gate/store.js";
 import { routeAgentsRow } from "../../../src/doctor/doctor-route-agents.js";
 
 const root = fs.realpathSync(

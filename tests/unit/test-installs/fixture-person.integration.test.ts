@@ -20,14 +20,11 @@ import {
   readFixtureKey,
   setupFixturePerson,
 } from "../../../src/test-installs/fixture-person.js";
-import {
-  personToken,
-  readWebSecret,
-} from "../../../src/shared/web/web-secret.js";
+import { personToken, readWebSecret } from "../../../src/sign-in/web-secret.js";
 import {
   clearWebOwner,
   writeWebOwner,
-} from "../../../src/shared/web/web-owner.js";
+} from "../../../src/sign-in/web-owner.js";
 
 const ENGINE = path.resolve(__dirname, "../../..");
 const TSX = path.join(ENGINE, "node_modules", ".bin", "tsx");

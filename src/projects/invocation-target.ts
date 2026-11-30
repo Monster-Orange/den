@@ -9,11 +9,11 @@ import type {
 import {
   listWorkspaceServices,
   parseAddress,
-} from "../shared/environment-manager/workspaces.js";
-import { readManifest } from "../shared/manifest/read-manifest.js";
-import { getGitHubCoords } from "../shared/smoke/git-remote.js";
-import type { AliasResolver } from "../shared/environment-manager/derivation/alias.js";
-import { loadAliasResolver } from "../shared/environment-manager/derivation/load-alias.js";
+} from "./environment-manager/workspaces.js";
+import { readManifest } from "./manifest/read-manifest.js";
+import { getGitHubCoords } from "../gate/smoke/git-remote.js";
+import type { AliasResolver } from "./environment-manager/derivation/alias.js";
+import { loadAliasResolver } from "./environment-manager/derivation/load-alias.js";
 
 import { product } from "../shared/product.js";
 export interface InvocationTarget {

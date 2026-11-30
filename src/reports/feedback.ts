@@ -1,4 +1,4 @@
-import { REDACTED, redactSecrets } from "../shared/redact.js";
+import { REDACTED, redactSecrets } from "../secrets/redact.js";
 
 export interface RedactNames {
   home?: string;

@@ -6,12 +6,12 @@ import {
   defaultSkills,
   resolveAgentPacks,
   skillsOf,
-} from "../shared/skill-packs/config.js";
+} from "./skill-packs/config.js";
 import {
   readSkillPacksConfig,
   SKILL_PACKS_DIR,
-} from "../shared/skill-packs/launch.js";
-import { readPacks, type Packs } from "../shared/skill-packs/pin.js";
+} from "./skill-packs/launch.js";
+import { readPacks, type Packs } from "./skill-packs/pin.js";
 import {
   isSkillPackKey,
   patchSkillPackKey,

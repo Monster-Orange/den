@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@jest/globals";
 import { groupHeaderHtml } from "../../../packages/den-ui/src/group-header.js";
-import { KIT_FILES, KIT_PAGE_CSS } from "../../../src/ui/server/ui-assets.js";
+import { KIT_FILES, KIT_PAGE_CSS } from "../../../src/page-kit/ui-assets.js";
 
 const base = {
   name: "Web <Delivery>",

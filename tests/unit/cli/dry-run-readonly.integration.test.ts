@@ -241,14 +241,14 @@ describe("a dry run says what a real run does", () => {
 
 describe("a service with no commands of its own", () => {
   type Runner =
-    typeof import("../../../src/shared/environment-manager/service-runner.js");
+    typeof import("../../../src/projects/environment-manager/service-runner.js");
   let runner: Runner;
   beforeAll(async () => {
     process.env.DEN_ROOT = path.join(tmp, "den");
     process.env.DEN_HOME = path.join(tmp, "home");
     delete process.env.DEN_INVOKE_CWD;
     runner =
-      await import("../../../src/shared/environment-manager/service-runner.js");
+      await import("../../../src/projects/environment-manager/service-runner.js");
   });
   afterAll(() => {
     delete process.env.DEN_ROOT;

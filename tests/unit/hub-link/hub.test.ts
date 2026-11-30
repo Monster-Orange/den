@@ -21,7 +21,7 @@ import {
   scrubToken,
   type HubConfig,
 } from "../../../src/hub-link/hub.js";
-import type { SecretsProvider } from "../../../src/shared/secrets/index.js";
+import type { SecretsProvider } from "../../../src/secrets/stores/index.js";
 import * as hubMod from "../../../src/hub-link/hub.js";
 
 const TOKEN = "hubi_TESTONLYabc987";

@@ -35,10 +35,10 @@ import {
   type ScheduleRunState,
 } from "./verify/schedule-tick.js";
 import type { RunActor } from "./verify/records.js";
-import type { NotificationKind, NoteMsg } from "../shared/notifications.js";
-import { approverAllowed } from "../ui/server/approvals.js";
+import type { NotificationKind, NoteMsg } from "../notifications/notifications.js";
+import { approverAllowed } from "../approvals/approvals.js";
 import { sendJson } from "../ui/server/http-helpers.js";
-import { agentPrincipalOf, type GuardResult } from "../ui/server/request-guard.js";
+import { agentPrincipalOf, type GuardResult } from "../sign-in/request-guard.js";
 import {
   bodyOf,
   modulesOf,

@@ -9,7 +9,7 @@ import {
   readSecretsConfig,
   secretsStrategy,
   type DeveloperKeyDef,
-} from "../src/shared/secrets/index.js";
+} from "../src/secrets/stores/index.js";
 
 import { product } from "../src/shared/product.js";
 import { getDistRoot } from "../src/shared/paths.js";

@@ -1,11 +1,14 @@
-import type { NoteMsg, NotificationStore } from "../../shared/notifications.js";
+import type {
+  NoteMsg,
+  NotificationStore,
+} from "../../notifications/notifications.js";
 import { jobCommandOf } from "../../shared/process/jobs.js";
-import { redactSecrets } from "../../shared/redact.js";
+import { redactSecrets } from "../../secrets/redact.js";
 import type {
   RestartOutcome,
   RestartPlan,
   RestartState,
-} from "../cli/agent-ops.js";
+} from "../../agents/agent-ops.js";
 
 export type LiveState = RestartState | "restarted" | "timedOut" | "failed";
 

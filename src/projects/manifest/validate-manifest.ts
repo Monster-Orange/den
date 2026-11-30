@@ -8,7 +8,7 @@ import {
 } from "./schema.js";
 import type { ValidationError, ValidationResult } from "../../shared/types/index.js";
 import { placementErrors } from "./placement.js";
-import { verifyErrors, type VerifyConfig } from "../../shared/verify/config.js";
+import { verifyErrors, type VerifyConfig } from "../../gate/verify/config.js";
 import { builtinEnvironments, orgEnvironments } from "../../shared/den-config.js";
 import {
   validateLayers,

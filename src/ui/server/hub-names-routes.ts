@@ -1,5 +1,5 @@
 import type * as http from "http";
-import type { HubNamesCheck } from "../../shared/hub/hub-project-names.js";
+import type { HubNamesCheck } from "../../hub-link/hub-project-names.js";
 import { sendJson } from "./http-helpers.js";
 
 export const HUB_NAMES_PATH = "/api/hub/names-check";
@@ -28,7 +28,7 @@ export async function hubNamesRoute(
 
 export async function defaultHubNamesDeps(): Promise<HubNamesRouteDeps> {
   const [names, paths] = await Promise.all([
-    import("../../shared/hub/hub-project-names.js"),
+    import("../../hub-link/hub-project-names.js"),
     import("../../shared/paths.js"),
   ]);
   return {

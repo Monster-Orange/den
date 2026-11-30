@@ -13,19 +13,19 @@ import { listOrgs, orgOf } from "../../../src/projects/manifest/service-links.js
 import {
   needsGhRepair,
   resolveRepoCloneSource,
-} from "../../../src/shared/environment-manager/catalog.js";
+} from "../../../src/projects/environment-manager/catalog.js";
 import {
   checkedRemote,
   isGitRemote,
   redactRemote,
-} from "../../../src/shared/environment-manager/git-remote.js";
+} from "../../../src/projects/environment-manager/git-remote.js";
 import {
   githubOrgFor,
   resolveWorkspaceOrg,
   type OrgContext,
-} from "../../../src/shared/environment-manager/workspace-org.js";
-import { catalogFill } from "../../../src/shared/environment-manager/default-workspace.js";
-import { registerOrg } from "../../../src/ui/cli/org-command.js";
+} from "../../../src/projects/environment-manager/workspace-org.js";
+import { catalogFill } from "../../../src/projects/environment-manager/default-workspace.js";
+import { registerOrg } from "../../../src/projects/org-command.js";
 import { ConfigError } from "../../../src/shared/config-error.js";
 
 const FILE = "config/den.yml";

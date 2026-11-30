@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@jest/globals";
-import { githubWatchSettings } from "../../../../src/shared/github-watch/settings.js";
-import { parseGhInclude } from "../../../../src/shared/github-watch/gh-http.js";
+import { githubWatchSettings } from "../../../../src/github/watch/settings.js";
+import { parseGhInclude } from "../../../../src/github/watch/gh-http.js";
 import {
   PERSON_ONLY_SETTINGS,
   patchCliRows,

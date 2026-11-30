@@ -8,7 +8,7 @@ import type { Browser } from "playwright";
 import {
   runningDenVersion,
   writeDistribution,
-} from "../../../src/ui/cli/create.js";
+} from "../../../src/distribution/create.js";
 import { startDenServer } from "../../child-servers.js";
 import { pageImport } from "./helpers/page-import.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";

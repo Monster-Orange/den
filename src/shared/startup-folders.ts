@@ -1,8 +1,8 @@
-import { DEN_WORKSPACES_DIR } from "./environment-manager/workspaces.js";
-import { claimOwnRoot } from "./environment-manager/workspaces-root.js";
+import { DEN_WORKSPACES_DIR } from "../projects/environment-manager/workspaces.js";
+import { claimOwnRoot } from "../projects/environment-manager/workspaces-root.js";
 import { getDistRoot, getStateDir } from "./paths.js";
 import { product } from "./product.js";
-import { claimStateDir, ownStateDirProblem } from "./state-folder.js";
+import { claimStateDir, ownStateDirProblem } from "../secrets/state-folder.js";
 
 function stateFolderWarnings(): string[] {
   const out: string[] = [];

@@ -3,7 +3,7 @@ import { browserOpenRefusal } from "../../../src/shared/browser-open.js";
 import {
   openOrFocusDenWebUrl,
   parseWebCommandArgs,
-} from "../../../src/ui/cli/web-command.js";
+} from "../../../src/edge/web-command.js";
 
 describe("browserOpenRefusal", () => {
   it("refuses under DEN_NO_OPEN, Jest or CI; DEN_ALLOW_OPEN lets a test or CI run open", () => {

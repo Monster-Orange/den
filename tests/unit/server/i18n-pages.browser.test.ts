@@ -9,7 +9,7 @@ import {
   type AgentsPageServer,
 } from "./helpers/agents-page-server.js";
 import { kitAsset, kitPseudo } from "./helpers/kit-shell.js";
-import { NotificationStore } from "../../../src/shared/notifications.js";
+import { NotificationStore } from "../../../src/notifications/notifications.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { launchBrowser } from "../helpers/browser.js";
 

@@ -6,8 +6,8 @@ import {
   AGENTS_RESERVED_KEYS,
   readAgentsConfig,
 } from "../../../src/shared/den-config.js";
-import { connectHost } from "../../../src/shared/sessions/client.js";
-import { sessionPaths } from "../../../src/shared/sessions/paths.js";
+import { connectHost } from "../../../src/sessions/client.js";
+import { sessionPaths } from "../../../src/sessions/paths.js";
 import { readRecord } from "../../../src/shared/agents/records.js";
 import {
   helperHandoffFile,
@@ -21,7 +21,7 @@ import {
   resolveAgentsDeps,
   rotationTick,
   type AgentsResolved,
-} from "../../../src/ui/cli/agent-ops.js";
+} from "../../../src/agents/agent-ops.js";
 import { cmdAgents } from "../../../src/ui/cli/agents-command.js";
 import { GOOD_HANDOFF } from "./helpers/handoff.js";
 import { cleanupRigs, rig, settle, type Rig } from "./helpers/rig.js";

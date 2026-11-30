@@ -5,7 +5,7 @@ import { spawnStreaming as sharedSpawnStreaming } from "../../shared/process/spa
 import * as fs from "fs";
 import * as path from "path";
 import type { Pillar, Environment } from "../../shared/types/index.js";
-import { refreshAuthIfNeeded } from "../../shared/auth/token-refresh.js";
+import { refreshAuthIfNeeded } from "../../sign-in/auth/token-refresh.js";
 import inquirer from "inquirer";
 import {
   PERF_CURRENT_REPORT_DIR,

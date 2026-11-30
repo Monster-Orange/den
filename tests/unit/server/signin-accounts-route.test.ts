@@ -17,7 +17,7 @@ import {
 import type {
   SecretRef,
   SecretsProvider,
-} from "../../../src/shared/secrets/types.js";
+} from "../../../src/secrets/stores/types.js";
 
 const TOKEN = "fake-account-route-0123456789abcdef";
 const tmps: string[] = [];

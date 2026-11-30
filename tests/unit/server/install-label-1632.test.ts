@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { defaultInstallLabel } from "../../../src/ui/server/hub-connect.js";
+import { defaultInstallLabel } from "../../../src/hub-link/hub-connect.js";
 
 const RULE = /^[A-Za-z0-9][A-Za-z0-9 ._-]{0,39}$/;
 

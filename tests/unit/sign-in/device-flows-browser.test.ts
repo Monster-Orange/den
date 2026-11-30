@@ -4,7 +4,7 @@ import {
   MAX_PENDING_FLOWS,
   browserTagFor,
 } from "../../../src/sign-in/device-flows.js";
-import type { GithubDeviceClient } from "../../../src/shared/github-device.js";
+import type { GithubDeviceClient } from "../../../src/github/github-device.js";
 
 function rig() {
   let n = 0;

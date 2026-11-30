@@ -1,11 +1,11 @@
 import chalk from "chalk";
-import type { AliasResolver } from "../shared/environment-manager/derivation/alias.js";
+import type { AliasResolver } from "../projects/environment-manager/derivation/alias.js";
 import {
   followTailSources,
   resolveTailSources,
-} from "../shared/environment-manager/log-tail.js";
+} from "../projects/environment-manager/log-tail.js";
 import type { ResolvedService } from "../shared/types/index.js";
-import { resolveCwdRepo } from "../ui/cli/invocation-target.js";
+import { resolveCwdRepo } from "../projects/invocation-target.js";
 
 import { product } from "../shared/product.js";
 export type LogsTarget =

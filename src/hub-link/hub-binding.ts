@@ -3,7 +3,7 @@ import * as fs from "fs";
 import * as path from "path";
 import { EMBED_PREFIX } from "./hub-delivery.js";
 import type { WorkspacesFile } from "../shared/types/index.js";
-import { WORKSPACE_NAME_MAX } from "../shared/workspace-name.js";
+import { WORKSPACE_NAME_MAX } from "../projects/workspace-name.js";
 import { writeFileAtomic } from "../shared/atomic-write.js";
 import { readStateJson } from "../shared/state-backup.js";
 

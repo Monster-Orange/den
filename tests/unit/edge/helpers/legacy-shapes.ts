@@ -1,7 +1,7 @@
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import { readEdgeConfig } from "../../../../src/shared/edge/config.js";
+import { readEdgeConfig } from "../../../../src/edge/config.js";
 import {
   withoutOwnerLabels,
   withoutUpstreamTransport,
@@ -11,13 +11,13 @@ import {
   renderEdgeCompose,
   renderEdgeDynamic,
   routeUrl,
-} from "../../../../src/shared/edge/render.js";
+} from "../../../../src/edge/render.js";
 import {
   caDir,
   ensureCerts,
   sharedCa,
   syncIncluded,
-} from "../../../../src/shared/edge/runtime.js";
+} from "../../../../src/edge/runtime.js";
 
 const BASE = [
   "edge:",

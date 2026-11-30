@@ -10,7 +10,7 @@ import {
 import {
   isEdgePeer,
   setEdgeAddresses,
-} from "../../../src/ui/server/request-guard.js";
+} from "../../../src/sign-in/request-guard.js";
 
 afterEach(() => setEdgeAddresses(null));
 

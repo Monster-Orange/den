@@ -8,8 +8,8 @@ import {
   requestWorkspaces,
   viewAgent,
   type AgentPrincipal,
-} from "../../../src/ui/server/request-guard.js";
-import { routeClass } from "../../../src/ui/server/route-classes.js";
+} from "../../../src/sign-in/request-guard.js";
+import { routeClass } from "../../../src/sign-in/route-classes.js";
 
 const agent = (workspace = "north", grants: string[] = []): AgentPrincipal => ({
   kind: "agent",

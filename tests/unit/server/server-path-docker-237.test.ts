@@ -60,7 +60,7 @@ jest.mock("../../../src/shared/process/spawn-streaming.js", () => ({
 import {
   pruneDeadSnapshots,
   resolveHistorySource,
-} from "../../../src/ui/server/log-history.js";
+} from "../../../src/logs-audit/log-history.js";
 import { getStateDir } from "../../../src/shared/paths.js";
 
 describe("issue 237: the container lookup never blocks the server", () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { waitForReady } from "../../../src/ui/cli/web-command.js";
+import { waitForReady } from "../../../src/edge/web-command.js";
 
 function rig(o: {
   answersAt: number;

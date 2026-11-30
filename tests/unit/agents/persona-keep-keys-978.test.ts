@@ -9,7 +9,7 @@ import {
   resolveAgentsDeps,
   runPersonaUpdate,
   updatePersona,
-} from "../../../src/ui/cli/agent-ops.js";
+} from "../../../src/agents/agent-ops.js";
 import { parsePersona } from "../../../src/shared/agents/personas.js";
 import { writeProjectPersona } from "../../../src/shared/agents/persona-store.js";
 import { cleanupRigs, rig } from "./helpers/rig.js";

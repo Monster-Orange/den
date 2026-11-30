@@ -8,8 +8,8 @@ import {
   handleReportRoutes,
   type GhResult,
   type ReportRouteDeps,
-} from "../../../src/ui/server/report-routes.js";
-import { feedbackSettings } from "../../../src/shared/report-store.js";
+} from "../../../src/reports/report-routes.js";
+import { feedbackSettings } from "../../../src/reports/report-store.js";
 import { launchBrowser } from "../helpers/browser.js";
 import { tempDirs } from "../../temp-dirs.js";
 

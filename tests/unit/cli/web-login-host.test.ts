@@ -25,8 +25,8 @@ jest.mock("../../../src/edge/config.js", () => ({
   }),
 }));
 import { cmdWebLogin } from "../../../src/edge/web-command.js";
-import { readWebSecret } from "../../../src/shared/web/web-secret.js";
-import { checkLoginCode } from "../../../src/shared/web/web-session.js";
+import { readWebSecret } from "../../../src/sign-in/web-secret.js";
+import { checkLoginCode } from "../../../src/sign-in/web-session.js";
 
 let tmp = "";
 beforeEach(() => {

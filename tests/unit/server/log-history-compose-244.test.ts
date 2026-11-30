@@ -37,7 +37,7 @@ import { readManifest } from "../../../src/projects/manifest/read-manifest.js";
 import {
   resolveHistorySource,
   searchSystemHistory,
-} from "../../../src/ui/server/log-history.js";
+} from "../../../src/logs-audit/log-history.js";
 
 const mockFind = pickConventionalContainer as jest.MockedFunction<
   typeof pickConventionalContainer

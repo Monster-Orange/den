@@ -5,7 +5,7 @@ import {
   isLoopbackAddress,
   type GuardContext,
 } from "./request-guard.js";
-import { EDGE_PROOF_HEADER } from "../shared/edge/proof.js";
+import { EDGE_PROOF_HEADER } from "../edge/proof.js";
 import {
   descendsFrom,
   loopbackPeerFind,

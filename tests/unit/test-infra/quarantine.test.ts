@@ -327,9 +327,20 @@ describe("in CI", () => {
         }
       >;
     };
-  it("only a pull request turns it on, and the quarantined step can't block", () => {
+  it("only a pull request, or a full run off main, turns it on, and the quarantined step can't block", () => {
     const jobs = wf("ci.yml").jobs;
-    expect(jobs.tests.env?.DEN_TEST_QUARANTINE).toBeUndefined();
+    expect(jobs.tests.env?.DEN_TEST_QUARANTINE).toBe(
+      "${{ github.ref != 'refs/heads/main' && 'exclude' || '' }}",
+    );
+    const offMain = jobs.tests.steps.filter(
+      (s) => s.env?.DEN_TEST_QUARANTINE === "only",
+    );
+    expect(offMain).toHaveLength(1);
+    expect(offMain[0]["continue-on-error"]).toBe(true);
+    expect(offMain[0].if).toBe(
+      "${{ !cancelled() && github.ref != 'refs/heads/main' }}",
+    );
+    expect(offMain[0].run).toContain("--shard=${{ matrix.shard }}/10");
     for (const name of ["pr", "pr-shards"]) {
       const j = jobs[name];
       expect([name, j.env?.DEN_TEST_QUARANTINE]).toEqual([name, "exclude"]);
@@ -346,9 +357,8 @@ describe("in CI", () => {
     );
     expect(jobs["pr-shards"]["timeout-minutes"]).toBeGreaterThanOrEqual(30);
   });
-  it("every quarantined test still runs in the full runs: main's tests job, the nightly and the release gates", () => {
+  it("every quarantined test still runs in the full runs: the nightly and the release gates", () => {
     const full: [string, string][] = [
-      ["ci.yml", "tests"],
       ["ci.yml", "nightly-node22"],
       ["release-gates.yml", "tests"],
     ];

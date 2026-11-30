@@ -11,11 +11,11 @@ import {
   takeSetupGrant,
   type Announced,
 } from "../../../src/test-installs/test-install-grant.js";
-import { personToken } from "../../../src/shared/web/web-secret.js";
+import { personToken } from "../../../src/sign-in/web-secret.js";
 import {
   identityAnswer,
   identityKey,
-} from "../../../src/shared/den-identity.js";
+} from "../../../src/sign-in/den-identity.js";
 import { tempDirs } from "../../temp-dirs.js";
 
 const tempDir = tempDirs();

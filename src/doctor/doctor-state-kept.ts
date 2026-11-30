@@ -4,6 +4,7 @@ import { BACKUP_DIR, KEEP_PER_FILE, readKept } from "../shared/state-backup.js";
 import type { OnboardCheck } from "./doctor-onboard.js";
 
 export const KEPT_DAYS = 30;
+export const oneCheck = (check: OnboardCheck) => ({ check, checks: [check] });
 export function stateKeptLines(
   title: string,
   stateDir: () => string = getStateDir,

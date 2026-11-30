@@ -5,7 +5,7 @@ import {
   type AgentStatus,
   type Detection,
 } from "../../../src/shared/agents/detect/index.js";
-import type { StatusState } from "../../../src/shared/sessions/bell.js";
+import type { StatusState } from "../../../src/sessions/bell.js";
 
 const screen = (
   state: Detection["state"],

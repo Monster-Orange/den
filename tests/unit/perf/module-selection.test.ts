@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { resolvePerformanceModules } from "../../../src/ui/cli/module-selection.js";
+import { resolvePerformanceModules } from "../../../src/gate/cli/module-selection.js";
 
 const availableModules = [
   { name: "api-health" },

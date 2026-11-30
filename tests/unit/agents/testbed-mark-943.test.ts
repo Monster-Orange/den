@@ -2,15 +2,15 @@ import { afterEach, describe, expect, it } from "@jest/globals";
 import * as http from "http";
 import type { AddressInfo } from "net";
 import { readRecord } from "../../../src/shared/agents/records.js";
-import { useTestPerson } from "../../../src/shared/test-person.js";
-import { fixtureScopeRefusal } from "../../../src/shared/fixture-person.js";
+import { useTestPerson } from "../../../src/test-installs/test-person.js";
+import { fixtureScopeRefusal } from "../../../src/test-installs/fixture-person.js";
 import { cmdAgents } from "../../../src/ui/cli/agents-command.js";
-import { handleAgentRoutes } from "../../../src/ui/server/agent-routes.js";
+import { handleAgentRoutes } from "../../../src/agents/agent-routes.js";
 import {
   jsonApiErrors,
   newRequestId,
 } from "../../../src/ui/server/http-errors.js";
-import { setPrincipal } from "../../../src/ui/server/request-guard.js";
+import { setPrincipal } from "../../../src/sign-in/request-guard.js";
 import { cleanupRigs, rig, type Rig } from "./helpers/rig.js";
 
 const servers: http.Server[] = [];

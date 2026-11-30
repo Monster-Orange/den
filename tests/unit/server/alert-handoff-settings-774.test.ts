@@ -4,7 +4,7 @@ import {
   alertPrefs,
   alertSettings,
   patchAlerts,
-} from "../../../src/shared/alerts.js";
+} from "../../../src/notifications/alerts.js";
 import type { UserConfig } from "../../../src/shared/den-config.js";
 
 describe("774: alerts.tab_first_seconds and alerts.max_streams", () => {

@@ -5,7 +5,7 @@ import {
   KIT_SHELL_SCRIPT,
   kitPage,
   kitShellScript,
-} from "../../../../src/ui/server/ui-assets.js";
+} from "../../../../src/page-kit/ui-assets.js";
 
 export { kitPage };
 

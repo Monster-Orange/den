@@ -11,7 +11,7 @@ import {
   verifyActorToken,
   writeActorTokenFile,
 } from "../../../src/sign-in/actor-token.js";
-import { buildSessionEnv } from "../../../src/shared/sessions/env.js";
+import { buildSessionEnv } from "../../../src/sessions/env.js";
 import { agentSessionEnv } from "../../../src/shared/agents/runtimes.js";
 import {
   cliAuthHeaders,

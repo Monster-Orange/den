@@ -20,7 +20,7 @@ jest.mock("../../../src/projects/manifest/read-manifest.js", () => ({
 
 import { discoverRepos } from "../../../src/gate/pillars/smoke/discover.js";
 import { readManifestAsync } from "../../../src/projects/manifest/read-manifest.js";
-import { ModuleScanner } from "../../../src/shared/test-discovery/module-scanner.js";
+import { ModuleScanner } from "../../../src/gate/test-discovery/module-scanner.js";
 import type {
   DiscoveredRepo,
   RawManifest,

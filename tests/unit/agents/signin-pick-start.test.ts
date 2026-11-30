@@ -6,7 +6,7 @@ import * as path from "path";
 import type {
   SecretRef,
   SecretsProvider,
-} from "../../../src/shared/secrets/types.js";
+} from "../../../src/secrets/stores/types.js";
 import {
   accountLabel,
   vendorName,
@@ -14,8 +14,8 @@ import {
   type AccountSource,
 } from "../../../src/shared/agents/signin-accounts.js";
 import { readRecord } from "../../../src/shared/agents/records.js";
-import { handleAgentRoutes } from "../../../src/ui/server/agent-routes.js";
-import { recentActions } from "../../../src/ui/server/audit.js";
+import { handleAgentRoutes } from "../../../src/agents/agent-routes.js";
+import { recentActions } from "../../../src/logs-audit/audit.js";
 import { cmdAgents } from "../../../src/ui/cli/agents-command.js";
 import { cleanupRigs, rig, type Rig } from "./helpers/rig.js";
 

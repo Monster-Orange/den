@@ -1,6 +1,6 @@
 import * as fs from "fs";
 import * as path from "path";
-import { WORKSPACE_NAME_RE } from "../../shared/agent-actor.js";
+import { WORKSPACE_NAME_RE } from "../../sign-in/agent-actor.js";
 import { writeFileAtomic } from "../../shared/atomic-write.js";
 import { readStateJson } from "../../shared/state-backup.js";
 import {

@@ -8,12 +8,12 @@ import {
   importRecord,
   parseGateVerdict,
   IMPORT_DEFAULTS,
-} from "../../../src/shared/verify/imports.js";
-import { writeRunRecord } from "../../../src/shared/verify/records.js";
+} from "../../../src/gate/verify/imports.js";
+import { writeRunRecord } from "../../../src/gate/verify/records.js";
 import {
   handleVerifyRoutes,
   type VerifyServerDeps,
-} from "../../../src/ui/server/verify-routes.js";
+} from "../../../src/gate/verify-routes.js";
 
 const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), "den-verify-imp-r-"));
 afterAll(() => fs.rmSync(stateDir, { recursive: true, force: true }));

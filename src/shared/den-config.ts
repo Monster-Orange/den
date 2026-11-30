@@ -1,5 +1,5 @@
 
-import { checkCoachConfig, type CoachSettings } from "./coach/settings.js";
+import { checkCoachConfig, type CoachSettings } from "../coach/settings.js";
 import { checkEnvHoldConfig, type EnvHoldSettings } from "./agents/env-hold.js";
 import { HELPER_DEFAULTS, type HelperSettings } from "./agents/helpers.js";
 import { uploadsBlock, type UploadSettings } from "./agents/uploads.js";
@@ -13,9 +13,9 @@ import * as yaml from "yaml";
 import type { Environment, ReleaseSourceConfig } from "./types/index.js";
 import { getDistRoot } from "./paths.js";
 import { writeFileAtomic } from "./atomic-write.js";
-import type { SecretsConfig } from "./secrets/index.js";
-import type { OrgConfig } from "./org.js";
-import { validateOrgSources, type WorkOrgsConfig } from "./org-sources.js";
+import type { SecretsConfig } from "../secrets/stores/index.js";
+import type { OrgConfig } from "../projects/org.js";
+import { validateOrgSources, type WorkOrgsConfig } from "../projects/org-sources.js";
 import { ConfigError, isConfigError } from "./config-error.js";
 import { validateCatalog, type CatalogEntry } from "./agents/catalog.js";
 import type { Guardrails } from "./agents/guardrails.js";
@@ -28,7 +28,7 @@ import {
   type Category,
   type RolesConfig,
 } from "./agents/roles.js";
-import type { TestAccountsConfig } from "./auth/test-accounts.js";
+import type { TestAccountsConfig } from "../sign-in/auth/test-accounts.js";
 import { gitSigningBlock, type AgentGitBlock } from "./agents/git-signing.js";
 import {
   LOCK_WAIT_MINUTES_DEFAULT,
@@ -36,7 +36,7 @@ import {
 } from "./agents/limit-defaults.js";
 
 import { product } from "./product.js";
-import { auditConfig, type ConfigAuditRow } from "./config-audit.js";
+import { auditConfig, type ConfigAuditRow } from "../logs-audit/config-audit.js";
 import { statSettled } from "./stat-settled.js";
 const ROOT = getDistRoot();
 const DEN_CONFIG_PATH = path.join(ROOT, product().configFile);

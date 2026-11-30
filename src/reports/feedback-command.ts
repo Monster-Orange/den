@@ -1,9 +1,9 @@
 import { product } from "../shared/product.js";
 import { DEFAULT_PORT } from "../shared/constants.js";
-import { readWebPort } from "../shared/edge/config.js";
-import { cliAuthHeaders } from "../shared/web/web-secret.js";
-import { denWebBase } from "../shared/web/web-dial.js";
-import { isAgentTokenEnv } from "../shared/actor-token.js";
+import { readWebPort } from "../edge/config.js";
+import { cliAuthHeaders } from "../sign-in/web-secret.js";
+import { denWebBase } from "../edge/web-dial.js";
+import { isAgentTokenEnv } from "../sign-in/actor-token.js";
 import { visibilityWords, visibleToEveryone } from "./feedback.js";
 import { shotFileDataUrl } from "./report-shots.js";
 import * as readline from "readline";

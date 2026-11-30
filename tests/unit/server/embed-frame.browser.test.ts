@@ -4,8 +4,8 @@ import * as http from "http";
 import type { AddressInfo } from "net";
 import * as path from "path";
 import type { Browser, Frame, Page } from "playwright";
-import { connectHost } from "../../../src/shared/sessions/client.js";
-import { sessionPaths } from "../../../src/shared/sessions/paths.js";
+import { connectHost } from "../../../src/sessions/client.js";
+import { sessionPaths } from "../../../src/sessions/paths.js";
 import type { ScriptedPty } from "../sessions/helpers/fake-pty.js";
 import { signIn, signedIn, signInPage } from "./helpers/signed-in.js";
 import {

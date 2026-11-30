@@ -9,7 +9,7 @@ import {
   throughServer,
   type PersonServer,
   type ServerAnswer,
-} from "../../../src/ui/cli/person-server.js";
+} from "../../../src/sign-in/person-server-cli.js";
 import { writeRotation } from "../../../src/shared/agents/rotation.js";
 import { agentFilesDir } from "../../../src/shared/agents/records.js";
 import { cleanupRigs, rig, type Rig } from "../agents/helpers/rig.js";
@@ -770,7 +770,7 @@ describe("issue 989: notifications read and clear go through the server", () => 
   for (const c of cases) {
     it(`notifications ${c.args.join(" ")}: the server changes the bell; a refusal changes nothing`, async () => {
       const { cmdNotifications } =
-        await import("../../../src/ui/cli/notifications-command.js");
+        await import("../../../src/notifications/notifications-command.js");
       const r = await rig();
       const run = (server: PersonServer) =>
         cmdNotifications(c.args, {
@@ -813,7 +813,7 @@ describe("issue 989: web owner link and unlink go through the server", () => {
     return { server, calls };
   }
   async function owner(args: string[], server: PersonServer) {
-    const { cmdWebOwner } = await import("../../../src/ui/cli/web-command.js");
+    const { cmdWebOwner } = await import("../../../src/edge/web-command.js");
     const r = await rig();
     let out = "";
     let err = "";
@@ -897,8 +897,8 @@ describe("issue 989: web owner link and unlink go through the server", () => {
 
 describe("issue 1182: gate settings goes through the server", () => {
   async function gate(server: PersonServer, dir: string) {
-    const { GateStore } = await import("../../../src/shared/gates/store.js");
-    const { cmdGate } = await import("../../../src/ui/cli/gate-command.js");
+    const { GateStore } = await import("../../../src/gate/store.js");
+    const { cmdGate } = await import("../../../src/gate/cli/gate-command.js");
     const store = new GateStore({ dir, alive: () => true });
     const out: string[] = [];
     const err: string[] = [];
@@ -987,8 +987,8 @@ describe("issue 1182: gate settings goes through the server", () => {
 
 describe("issue 989: gate end and gate box go through the server", () => {
   async function gate(server: PersonServer, dir: string) {
-    const { GateStore } = await import("../../../src/shared/gates/store.js");
-    const { cmdGate } = await import("../../../src/ui/cli/gate-command.js");
+    const { GateStore } = await import("../../../src/gate/store.js");
+    const { cmdGate } = await import("../../../src/gate/cli/gate-command.js");
     const store = new GateStore({ dir, alive: () => true });
     const out: string[] = [];
     const err: string[] = [];
@@ -1108,7 +1108,7 @@ describe("issue 989: gate end and gate box go through the server", () => {
 describe("issue 989: hub link goes through the server", () => {
   async function hubLink(args: string[], server: PersonServer) {
     const { cmdHubLink } =
-      await import("../../../src/ui/cli/hub-link-command.js");
+      await import("../../../src/hub-link/hub-link-command.js");
     const out: string[] = [];
     const err: string[] = [];
     const writes: unknown[] = [];
@@ -1211,7 +1211,7 @@ describe("issue 989: workspace create, activate, deactivate and delete go throug
   for (const c of cases) {
     it(`workspace ${c.verb}: the server's answer is final; no server: done here`, async () => {
       const { workspaceViaServer } =
-        await import("../../../src/ui/cli/workspace-person.js");
+        await import("../../../src/projects/workspace-person.js");
       const yes = fake({ status: 200, json: { ok: true, slug: "atlas" } });
       expect(await workspaceViaServer(c.verb, "atlas", yes.server)).toEqual({
         kind: "done",
@@ -1239,7 +1239,7 @@ describe("issue 989: workspace create, activate, deactivate and delete go throug
 
   it("an agent's session is refused before anything, server or not", async () => {
     const { workspacePersonRefusal } =
-      await import("../../../src/ui/cli/workspace-person.js");
+      await import("../../../src/projects/workspace-person.js");
     expect(
       workspacePersonRefusal("create", { DEN_ACTOR_TOKEN_FILE: "/x/t" }),
     ).toMatch(/only a person/i);
@@ -1251,7 +1251,7 @@ describe("issue 989: an agent can't reset projects with workspace seed or init",
   const agent = { DEN_ACTOR_TOKEN_FILE: "/x/t" };
   it("--reset in an agent's session: refused before anything", async () => {
     const { seedResetRefusal } =
-      await import("../../../src/ui/cli/workspace-person.js");
+      await import("../../../src/projects/workspace-person.js");
     for (const via of ["workspace seed", "init"] as const)
       expect(
         seedResetRefusal({ reset: true, willReset: false, via }, agent),
@@ -1259,7 +1259,7 @@ describe("issue 989: an agent can't reset projects with workspace seed or init",
   });
   it("a reset by the prompt (entries there, no --reset) in an agent's session: refused too", async () => {
     const { seedResetRefusal } =
-      await import("../../../src/ui/cli/workspace-person.js");
+      await import("../../../src/projects/workspace-person.js");
     expect(
       seedResetRefusal(
         { reset: false, willReset: true, via: "workspace seed" },
@@ -1269,7 +1269,7 @@ describe("issue 989: an agent can't reset projects with workspace seed or init",
   });
   it("a plain seed (nothing to reset) by an agent, and any seed by a person: allowed", async () => {
     const { seedResetRefusal } =
-      await import("../../../src/ui/cli/workspace-person.js");
+      await import("../../../src/projects/workspace-person.js");
     expect(
       seedResetRefusal(
         { reset: false, willReset: false, via: "workspace seed" },

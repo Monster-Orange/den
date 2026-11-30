@@ -14,7 +14,7 @@ import {
   resolveWorkspaceOrg,
   type OrgContext,
 } from "./workspace-org.js";
-import { orgHasGithub } from "../../shared/org-sources.js";
+import { orgHasGithub } from "../org-sources.js";
 import type {
   ServiceCatalog,
   WorkspaceConfig,

@@ -1,11 +1,11 @@
 import { describe, expect, it } from "@jest/globals";
-import { COACH_DEFAULTS } from "../../../src/shared/coach/settings.js";
-import type { CoachReport } from "../../../src/shared/coach/breakdown.js";
+import { COACH_DEFAULTS } from "../../../src/coach/settings.js";
+import type { CoachReport } from "../../../src/coach/breakdown.js";
 import {
   COACH_ROUTES,
   handleCoachRoute,
   type CoachRouteDeps,
-} from "../../../src/ui/server/coach-routes.js";
+} from "../../../src/coach/coach-routes.js";
 
 const REPORT = { version: 1, ranAt: "2026-11-22T12:00:00.000Z" } as CoachReport;
 

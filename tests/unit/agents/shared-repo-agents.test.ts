@@ -6,7 +6,7 @@ import { readRecord } from "../../../src/shared/agents/records.js";
 import {
   listWorkspaceServices,
   repoFolders,
-} from "../../../src/shared/environment-manager/workspaces.js";
+} from "../../../src/projects/environment-manager/workspaces.js";
 import type {
   ServiceCatalog,
   WorkspaceConfig,
@@ -16,7 +16,7 @@ import {
   createAgent,
   resolveAgentsDeps,
   workspaceRepoFolders,
-} from "../../../src/ui/cli/agent-ops.js";
+} from "../../../src/agents/agent-ops.js";
 import { cleanupRigs, rig, type Rig } from "./helpers/rig.js";
 
 afterEach(cleanupRigs);

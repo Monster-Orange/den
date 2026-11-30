@@ -7,16 +7,13 @@ import {
   askProblems,
   mineAsks,
   type AskStats,
-} from "../../../src/shared/coach/asks.js";
-import { coachFindings } from "../../../src/shared/coach/findings.js";
-import {
-  coachWindow,
-  type CoachReport,
-} from "../../../src/shared/coach/breakdown.js";
+} from "../../../src/coach/asks.js";
+import { coachFindings } from "../../../src/coach/findings.js";
+import { coachWindow, type CoachReport } from "../../../src/coach/breakdown.js";
 import {
   FINDING_DEFAULTS,
   checkCoachConfig,
-} from "../../../src/shared/coach/settings.js";
+} from "../../../src/coach/settings.js";
 
 const MIN = 60_000;
 const DAY = 86_400_000;

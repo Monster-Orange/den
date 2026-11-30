@@ -7,7 +7,7 @@ import {
   bellView,
   parseHubNote,
   switchOf,
-} from "../../../src/shared/notifications.js";
+} from "../../../src/notifications/notifications.js";
 import { syncHubNotes } from "../../../src/hub-link/hub-notes-sync.js";
 import { enCatalog, langCatalog } from "../server/helpers/en-catalog.js";
 

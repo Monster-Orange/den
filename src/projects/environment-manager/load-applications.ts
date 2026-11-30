@@ -1,18 +1,18 @@
 import { readDenConfig } from "../../shared/den-config.js";
-import { resolveApplications, type Application } from "../../shared/applications.js";
-import { readManifest } from "../../shared/manifest/read-manifest.js";
-import { contributesTo, repoKind } from "../../shared/repo-kind.js";
+import { resolveApplications, type Application } from "../../apps/applications.js";
+import { readManifest } from "../manifest/read-manifest.js";
+import { contributesTo, repoKind } from "../repo-kind.js";
 import type { RepoKind } from "../../shared/types/index.js";
 import { deriveGraph } from "./derivation/derive-graph.js";
 import type { DerivedGraph } from "./derivation/types.js";
 import { getWorkspaceServices } from "./service-runner.js";
-import { readOrg, type Org } from "../../shared/org.js";
+import { readOrg, type Org } from "../org.js";
 import {
   rollupPlacement,
   servicePlacement,
   type Placement,
   type RollupPlacement,
-} from "../../shared/manifest/placement.js";
+} from "../manifest/placement.js";
 
 export function loadApplications(workspace?: string): Application[] {
   const services = getWorkspaceServices(workspace);

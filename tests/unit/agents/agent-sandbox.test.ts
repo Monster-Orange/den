@@ -526,7 +526,7 @@ describe("an agent in bypass mode, in its sandbox (issue 936)", () => {
       const repo = path.resolve(__dirname, "..", "..", "..");
       fs.writeFileSync(
         script,
-        `import { auditConfig } from ${JSON.stringify(path.join(repo, "src", "shared", "config-audit.ts"))};\n` +
+        `import { auditConfig } from ${JSON.stringify(path.join(repo, "src", "logs-audit", "config-audit.ts"))};\n` +
           `auditConfig({ verb: "agents", detail: "restart a1 in north: ok" }, process.argv[2]);\n`,
       );
       const tsx = path.join(repo, "node_modules", ".bin", "tsx");

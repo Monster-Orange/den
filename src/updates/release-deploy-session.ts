@@ -7,7 +7,7 @@ import {
 import {
   recordInvocation,
   recordFailure,
-} from "../shared/dev-metrics/emit.js";
+} from "../logs-audit/dev-metrics/emit.js";
 
 export interface DeploySessionInfo {
   id: string;

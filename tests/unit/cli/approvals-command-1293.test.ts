@@ -2,7 +2,7 @@ import { describe, expect, it } from "@jest/globals";
 import {
   cmdApprovals,
   type ApprovalsIo,
-} from "../../../src/ui/cli/approvals-command.js";
+} from "../../../src/approvals/approvals-command.js";
 
 type Answer = { status: number; data: Record<string, unknown> };
 

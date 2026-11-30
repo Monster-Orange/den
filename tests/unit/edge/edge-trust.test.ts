@@ -9,13 +9,10 @@ import {
   edgeCommand,
   edgeCommandDrift,
   renderEdgeCompose,
-} from "../../../src/shared/edge/render.js";
-import {
-  proxyProtocolIps,
-  readEdgeConfig,
-} from "../../../src/shared/edge/config.js";
-import { edgeUpNotices } from "../../../src/shared/edge/runtime.js";
-import type { EdgeConfig } from "../../../src/shared/edge/types.js";
+} from "../../../src/edge/render.js";
+import { proxyProtocolIps, readEdgeConfig } from "../../../src/edge/config.js";
+import { edgeUpNotices } from "../../../src/edge/runtime.js";
+import type { EdgeConfig } from "../../../src/edge/types.js";
 
 const edge: EdgeConfig = {
   org: "acme",

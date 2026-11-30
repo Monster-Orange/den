@@ -2,8 +2,8 @@ import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import { connectHost } from "../../../src/shared/sessions/client.js";
-import { sessionPaths } from "../../../src/shared/sessions/paths.js";
+import { connectHost } from "../../../src/sessions/client.js";
+import { sessionPaths } from "../../../src/sessions/paths.js";
 import { readRecord } from "../../../src/shared/agents/records.js";
 import { cmdAgents } from "../../../src/ui/cli/agents-command.js";
 import {
@@ -13,12 +13,12 @@ import {
   busyAgentIds,
   resolveAgentsDeps,
   restartAgent,
-} from "../../../src/ui/cli/agent-ops.js";
-import { SeenDeliveries } from "../../../src/shared/hub/hub-delivery.js";
+} from "../../../src/agents/agent-ops.js";
+import { SeenDeliveries } from "../../../src/hub-link/hub-delivery.js";
 import {
   DeliveryLoop,
   type DeliveryHub,
-} from "../../../src/shared/hub/hub-delivery-loop.js";
+} from "../../../src/hub-link/hub-delivery-loop.js";
 import { cleanupRigs, rig, settle, type Rig } from "./helpers/rig.js";
 
 let tmp = "";

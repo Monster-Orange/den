@@ -2,13 +2,13 @@ import { afterEach, describe, expect, it } from "@jest/globals";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { readPacks } from "../../../../src/shared/skill-packs/pin";
+import { readPacks } from "../../../../src/projects/skill-packs/pin";
 import {
   parseAgentSkillPacks,
   parseSkillPacks,
   resolveAgentPacks,
-} from "../../../../src/shared/skill-packs/config";
-import { buildPluginDir } from "../../../../src/shared/skill-packs/build";
+} from "../../../../src/projects/skill-packs/config";
+import { buildPluginDir } from "../../../../src/projects/skill-packs/build";
 
 const PACKS_DIR = path.resolve(__dirname, "../../../../skill-packs");
 const packs = readPacks(PACKS_DIR);

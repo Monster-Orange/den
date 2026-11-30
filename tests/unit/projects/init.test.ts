@@ -1,7 +1,7 @@
 import { describe, expect, it, jest, afterEach } from "@jest/globals";
 import * as fs from "fs";
 import * as yaml from "yaml";
-import { validateManifest } from "../../../src/shared/manifest/validate-manifest.js";
+import { validateManifest } from "../../../src/projects/manifest/validate-manifest.js";
 
 jest.mock("fs");
 

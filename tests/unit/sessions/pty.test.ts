@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { loadPty, PTY_MODULE } from "../../../src/shared/sessions/pty.js";
+import { loadPty, PTY_MODULE } from "../../../src/sessions/pty.js";
 
 function notFound(id: string): never {
   const e = new Error(`Cannot find module '${id}'`) as NodeJS.ErrnoException;

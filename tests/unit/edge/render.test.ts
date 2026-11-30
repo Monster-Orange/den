@@ -11,13 +11,10 @@ import {
   renderEdgeCompose,
   renderEdgeDynamic,
   routeUrl,
-} from "../../../src/shared/edge/render.js";
-import {
-  readEdgeConfig,
-  readWebPort,
-} from "../../../src/shared/edge/config.js";
+} from "../../../src/edge/render.js";
+import { readEdgeConfig, readWebPort } from "../../../src/edge/config.js";
 import { brandHtmlTitle } from "../../../src/shared/brand.js";
-import type { EdgeConfig } from "../../../src/shared/edge/types.js";
+import type { EdgeConfig } from "../../../src/edge/types.js";
 
 const edge: EdgeConfig = {
   org: "acme",

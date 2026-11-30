@@ -3,12 +3,12 @@ import * as fs from "fs";
 import * as path from "path";
 import { execFile, spawn } from "child_process";
 
-import { findServiceContainerAsync } from "../shared/environment-manager/service-container.js";
-import { hasRunningOpctlContainers } from "../shared/environment-manager/service-runner.js";
-import { resolveServiceInProjects } from "../shared/environment-manager/service-in-projects.js";
-import { checkServiceHealth } from "../shared/environment-manager/health.js";
+import { findServiceContainerAsync } from "../projects/environment-manager/service-container.js";
+import { hasRunningOpctlContainers } from "../projects/environment-manager/service-runner.js";
+import { resolveServiceInProjects } from "../projects/environment-manager/service-in-projects.js";
+import { checkServiceHealth } from "../projects/environment-manager/health.js";
 import { getServiceLogPath } from "../shared/process/spawn-streaming.js";
-import { readManifest } from "../shared/manifest/read-manifest.js";
+import { readManifest } from "../projects/manifest/read-manifest.js";
 import type { Environment, LogSource } from "../shared/types/index.js";
 import { getStateDir } from "../shared/paths.js";
 

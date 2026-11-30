@@ -5,7 +5,7 @@ import * as net from "net";
 import type { AddressInfo } from "net";
 import * as path from "path";
 import type { Browser, Page } from "playwright";
-import { loadPty } from "../../../src/shared/sessions/pty.js";
+import { loadPty } from "../../../src/sessions/pty.js";
 import { readRecord } from "../../../src/shared/agents/records.js";
 import { reportAtOnce, reportMisses, reportSeen } from "./report-at-once.js";
 import {

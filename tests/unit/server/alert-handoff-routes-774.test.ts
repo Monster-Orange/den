@@ -4,18 +4,18 @@ import path from "node:path";
 import { PassThrough } from "node:stream";
 import type * as http from "node:http";
 import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
-import { NotificationStore } from "../../../src/shared/notifications.js";
-import { handleNotificationRoutes } from "../../../src/ui/server/notification-routes.js";
+import { NotificationStore } from "../../../src/notifications/notifications.js";
+import { handleNotificationRoutes } from "../../../src/notifications/notification-routes.js";
 import {
   setPrincipal,
   type Principal,
-} from "../../../src/ui/server/request-guard.js";
-import { AlertHandoff } from "../../../src/ui/server/alert-handoff.js";
+} from "../../../src/sign-in/request-guard.js";
+import { AlertHandoff } from "../../../src/notifications/alert-handoff.js";
 import {
   PushSubscriptions,
   pushEach,
   vapidKeys,
-} from "../../../src/ui/server/web-push.js";
+} from "../../../src/notifications/web-push.js";
 
 const MINE = "https://push.example/mine";
 const THEIRS = "https://push.example/theirs";

@@ -1,4 +1,4 @@
-import { resolveWorkspaceKey } from "../shared/workspace-name.js";
+import { resolveWorkspaceKey } from "../projects/workspace-name.js";
 
 export function workspaceUrl(
   raw: string,

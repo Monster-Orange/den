@@ -1,12 +1,12 @@
 import * as crypto from "node:crypto";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { embedDelivery, type Delivery } from "../../shared/hub/hub-delivery.js";
+import { embedDelivery, type Delivery } from "../../hub-link/hub-delivery.js";
 import { GITHUB_WATCH_LIMITS, type GithubWatchSettings } from "./settings.js";
 import type { GhGet, GhResponse } from "./gh-http.js";
 import { writeFileAtomic } from "../../shared/atomic-write.js";
+import { isRepoName } from "../../projects/repo-name.js";
 import { readStateValue } from "../../shared/state-backup.js";
-import { isRepoName } from "../../shared/repo-name.js";
 
 export interface GithubWatchDeps {
   get: GhGet;

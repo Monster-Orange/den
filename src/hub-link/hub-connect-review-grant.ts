@@ -1,5 +1,5 @@
 import { createHash } from "crypto";
-import { isCatchAllProject } from "../shared/catch-all-project.js";
+import { isCatchAllProject } from "../projects/catch-all-project.js";
 
 export const REVIEW_MAX_PROJECTS = 50;
 export const REVIEW_MAX_BYTES = 6144;

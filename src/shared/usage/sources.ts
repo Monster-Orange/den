@@ -7,7 +7,7 @@ import {
   type StrategyEntry,
 } from "../strategies/registry.js";
 import { mineTranscript, type TranscriptStats } from "./transcript.js";
-import { mineAsks, type AskStats } from "../coach/asks.js";
+import { mineAsks, type AskStats } from "../../coach/asks.js";
 
 export const USAGE_KIND = "usage";
 

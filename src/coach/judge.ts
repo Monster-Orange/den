@@ -5,7 +5,7 @@ import path from "node:path";
 import { DEN_CLAUDE_FIND, DEN_CLAUDE_ID } from "../shared/agents/den-claude.js";
 import { locateRuntime, type Located } from "../shared/agents/runtime-search.js";
 import { configuredRuntimeBin } from "../shared/den-config.js";
-import { redactSecrets } from "../shared/redact.js";
+import { redactSecrets } from "../secrets/redact.js";
 import type { CoachReport } from "./breakdown.js";
 import type { CoachFinding, FindingSample } from "./findings.js";
 import type { JudgeSettings } from "./settings.js";

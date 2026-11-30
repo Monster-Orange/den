@@ -4,7 +4,7 @@ import * as os from "os";
 import * as path from "path";
 import type { HubConfig } from "../../../src/hub-link/hub.js";
 import { stateDirDenyRules } from "../../../src/shared/agents/den-claude.js";
-import { sharedUserLines } from "../../../src/ui/cli/doctor-command.js";
+import { sharedUserLines } from "../../../src/doctor/doctor-command.js";
 import {
   HubConnect,
   hubTokenFile,

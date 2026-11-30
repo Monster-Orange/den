@@ -20,8 +20,8 @@ import {
   type DenConfig,
   type UserConfig,
 } from "../../../src/shared/den-config.js";
-import { readWebAuthConfig } from "../../../src/shared/web/web-session.js";
-import { policyFor } from "../../../src/shared/approval-policy.js";
+import { readWebAuthConfig } from "../../../src/sign-in/web-session.js";
+import { policyFor } from "../../../src/approvals/approval-policy.js";
 
 let dir = "";
 let audits: { detail: string; reason?: string }[] = [];

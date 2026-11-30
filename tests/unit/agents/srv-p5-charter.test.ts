@@ -2,7 +2,7 @@ import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
 import { MCP_ACTIONS } from "../../../src/shared/den-config.js";
-import { toolsFor } from "../../../src/ui/mcp/tools.js";
+import { toolsFor } from "../../../src/mcp/tools.js";
 
 const CHARTER = path.join(
   __dirname,

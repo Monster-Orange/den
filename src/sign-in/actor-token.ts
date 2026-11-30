@@ -2,7 +2,7 @@ import { createHash, randomBytes } from "crypto";
 import * as fs from "fs";
 import * as path from "path";
 import { AGENT_ACTOR_RE, WORKSPACE_NAME_RE } from "./agent-actor.js";
-import { sessionPaths } from "../shared/sessions/paths.js";
+import { sessionPaths } from "../sessions/paths.js";
 import { writeFileAtomic } from "../shared/atomic-write.js";
 import { readStateJson } from "../shared/state-backup.js";
 

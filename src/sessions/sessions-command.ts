@@ -1,4 +1,4 @@
-import { resolveWorkspaceInput } from "../shared/environment-manager/workspaces.js";
+import { resolveWorkspaceInput } from "../projects/environment-manager/workspaces.js";
 import { stopSession } from "./stop.js";
 import { spawn } from "child_process";
 import * as fs from "fs";
@@ -10,7 +10,7 @@ import {
 import { cliEntrypoint } from "../shared/engine.js";
 import { getDistRoot, getInvokeCwd, getStateDir } from "../shared/paths.js";
 import { product } from "../shared/product.js";
-import { ENV_NAME_RE, isCredentialShaped } from "../shared/secret-env.js";
+import { ENV_NAME_RE, isCredentialShaped } from "../secrets/secret-env.js";
 import { allScrubEnv, withSessionPath } from "../shared/agents/runtimes.js";
 import {
   ensureHost,
@@ -23,7 +23,7 @@ import {
   ACTOR_TOKEN_ENV,
   ACTOR_TOKEN_FILE_ENV,
   isPersonCredentialEnv,
-} from "../shared/actor-token.js";
+} from "../sign-in/actor-token.js";
 import { DEN_PTY_ID } from "./den-pty.js";
 import { AGENT_ACTOR_ENV, buildSessionEnv } from "./env.js";
 import { runSessionHost } from "./host.js";
@@ -42,7 +42,7 @@ import {
   type SessionSignal,
 } from "./types.js";
 import * as os from "os";
-import { AGENT_ACTOR_RE, WORKSPACE_NAME_RE } from "../shared/agent-actor.js";
+import { AGENT_ACTOR_RE, WORKSPACE_NAME_RE } from "../sign-in/agent-actor.js";
 
 export const DETACH_KEY = 0x1d;
 
@@ -197,7 +197,7 @@ export function resolveDeps(d: SessionsDeps): Resolved {
 }
 
 let workspacesModule:
-  | typeof import("../shared/environment-manager/workspaces.js")
+  | typeof import("../projects/environment-manager/workspaces.js")
   | null = null;
 function defaultWorkspaceExists(ws: string): boolean {
   if (!workspacesModule) throw new Error("projects not loaded");
@@ -206,7 +206,7 @@ function defaultWorkspaceExists(ws: string): boolean {
 export async function loadWorkspaces(d: SessionsDeps): Promise<void> {
   if (!d.workspaceExists && !workspacesModule)
     workspacesModule =
-      await import("../shared/environment-manager/workspaces.js");
+      await import("../projects/environment-manager/workspaces.js");
 }
 
 

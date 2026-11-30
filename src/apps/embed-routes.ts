@@ -1,17 +1,17 @@
-import { line, reviewLines } from "../shared/review-lines.js";
+import { line, reviewLines } from "../approvals/review-lines.js";
 import type * as http from "http";
 import * as path from "path";
-import { WORKSPACE_NAME_RE, type Actor } from "../shared/agent-actor.js";
+import { WORKSPACE_NAME_RE, type Actor } from "../sign-in/agent-actor.js";
 import {
   AGENT_ID_RE,
   readRecord,
   type AgentRecord,
 } from "../shared/agents/records.js";
-import { AgentError, type AgentsResolved } from "../ui/cli/agent-ops.js";
+import { AgentError, type AgentsResolved } from "../agents/agent-ops.js";
 import { sayBody, typeMessage } from "../ui/server/agent-say.js";
 import { composeMessage } from "../ui/server/shared-page.js";
-import type { HeldOp } from "../ui/server/held-actions.js";
-import { recordAction } from "../ui/server/audit.js";
+import type { HeldOp } from "../approvals/held-actions.js";
+import { recordAction } from "../logs-audit/audit.js";
 import { EMBED_KEY_HEADER, EmbedKeys } from "./embed-keys.js";
 import {
   SERVER_KEY_PREFIX,
@@ -22,14 +22,14 @@ import {
   appRelayText,
   embedDelivery,
   type Delivery,
-} from "../shared/hub/hub-delivery.js";
+} from "../hub-link/hub-delivery.js";
 import { randomBytes } from "crypto";
 import {
   checkOrigin,
   embedSettings,
   originListed,
   type EmbedSettings,
-} from "../ui/server/embed-settings.js";
+} from "./embed-settings.js";
 import { readBody, sendJson } from "../ui/server/http-helpers.js";
 import { readUserConfig } from "../shared/den-config.js";
 

@@ -7,8 +7,8 @@ import {
 } from "../../shared/den-config.js";
 import { readCatalog } from "./catalog.js";
 import { parseAddress, readWorkspacesFile } from "./workspaces.js";
-import { orgOf } from "../../shared/manifest/service-links.js";
-import { githubOwnersOf, orgClaimingOwner } from "../../shared/org-sources.js";
+import { orgOf } from "../manifest/service-links.js";
+import { githubOwnersOf, orgClaimingOwner } from "../org-sources.js";
 import { cachedRead } from "../../shared/read-cache.js";
 import type {
   ServiceCatalog,

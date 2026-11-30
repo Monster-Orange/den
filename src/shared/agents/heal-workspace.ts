@@ -1,4 +1,4 @@
-import { resolveWorkspaceKey } from "../workspace-name.js";
+import { resolveWorkspaceKey } from "../../projects/workspace-name.js";
 import { listRecords, writeRecord } from "./records.js";
 
 export function healRecordWorkspaces(

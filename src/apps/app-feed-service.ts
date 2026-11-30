@@ -18,13 +18,13 @@ import {
   type FeedStore,
   type StoredEvent,
 } from "./app-feed-reader.js";
-import type { Delivery } from "../shared/hub/hub-delivery.js";
+import type { Delivery } from "../hub-link/hub-delivery.js";
 import {
   checkedAddress,
   type FeedLookup,
 } from "./feed-address.js";
 import { pinnedFetch, type PinnedFetch } from "./feed-pinned-request.js";
-import type { NotificationStore } from "../shared/notifications.js";
+import type { NotificationStore } from "../notifications/notifications.js";
 import { getStateDir } from "../shared/paths.js";
 import { readStateJson } from "../shared/state-backup.js";
 

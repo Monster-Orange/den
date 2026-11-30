@@ -1,7 +1,7 @@
 import chalk from "chalk";
 import { product } from "../shared/product.js";
-import { listOrgs } from "../shared/manifest/service-links.js";
-import { githubOwnersOf } from "../shared/org-sources.js";
+import { listOrgs } from "./manifest/service-links.js";
+import { githubOwnersOf } from "./org-sources.js";
 import { readDenConfig } from "../shared/den-config.js";
 import { isConfigError } from "../shared/config-error.js";
 import {
@@ -12,8 +12,8 @@ import {
   withOrgMembership,
   type OrgContext,
   type WorkspaceOrg,
-} from "../shared/environment-manager/workspace-org.js";
-import { newTable } from "../ui/cli/table.js";
+} from "./environment-manager/workspace-org.js";
+import { newTable } from "../shared/cli/table.js";
 
 export function orgFlag(args: readonly string[]): string | undefined {
   for (let i = 0; i < args.length; i++) {

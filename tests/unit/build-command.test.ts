@@ -1,6 +1,6 @@
 
 import { describe, it, expect } from "@jest/globals";
-import { TestRunner } from "../../src/ui/cli/test-runner.js";
+import { TestRunner } from "../../src/gate/cli/test-runner.js";
 import { getDistRoot } from "../../src/shared/paths.js";
 import * as path from "path";
 import { enginePath as ENG, tsxBin } from "../../src/shared/engine.js";

@@ -10,7 +10,7 @@ import {
   getInvokeCwd,
 } from "../../../src/shared/paths.js";
 import { resetProfileCache } from "../../../src/shared/profile.js";
-import { giveOwnStateDir } from "../../../src/shared/state-folder.js";
+import { giveOwnStateDir } from "../../../src/secrets/state-folder.js";
 
 const SAVED = ["DEN_ROOT", "DEN_ROOT", "DEN_HOME", "DEN_PROFILE"];
 let saved: Record<string, string | undefined>;

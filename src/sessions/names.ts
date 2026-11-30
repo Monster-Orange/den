@@ -1,4 +1,4 @@
-import { WORKSPACE_NAME_RE } from "../shared/agent-actor.js";
+import { WORKSPACE_NAME_RE } from "../sign-in/agent-actor.js";
 import type { SessionInfo } from "./types.js";
 
 export const SESSION_NAME_RE = WORKSPACE_NAME_RE;

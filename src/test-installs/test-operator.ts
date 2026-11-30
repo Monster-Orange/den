@@ -1,11 +1,11 @@
 import { createHmac, timingSafeEqual } from "crypto";
 import * as fs from "fs";
 import * as path from "path";
-import { AGENT_ACTOR_RE } from "../shared/agent-actor.js";
+import { AGENT_ACTOR_RE } from "../sign-in/agent-actor.js";
 import { readRecord } from "../shared/agents/records.js";
 import { isServerScope } from "../shared/agents/server-agent.js";
 import { writeFileAtomic } from "../shared/atomic-write.js";
-import { WEB_SECRET_FILE } from "../shared/web/web-secret.js";
+import { WEB_SECRET_FILE } from "../sign-in/web-secret.js";
 
 export const OPERATOR_PRINCIPAL = "test:operator";
 export const OPERATOR_LABEL = "test operator";

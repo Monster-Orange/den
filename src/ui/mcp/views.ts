@@ -1,5 +1,5 @@
-import { rollupRepo } from "../../shared/health/rollup.js";
-import { notCheckedReason } from "../../shared/health/not-checked.js";
+import { rollupRepo } from "../../doctor/rollup.js";
+import { notCheckedReason } from "../../doctor/not-checked.js";
 import type { McpScope } from "./scope.js";
 
 type Rec = Record<string, unknown>;

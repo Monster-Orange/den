@@ -8,11 +8,11 @@ import {
 import {
   NamedAddressWatch,
   type NamedAnswer,
-} from "../../../src/ui/server/named-address.js";
+} from "../../../src/edge/named-address.js";
 import {
   ADDRESS_CHECK_LIMITS,
   addressCheckSettings,
-} from "../../../src/shared/edge/address-check.js";
+} from "../../../src/edge/address-check.js";
 
 const PORT = 41236;
 const flags = (line: string) =>

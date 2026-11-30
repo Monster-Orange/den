@@ -22,7 +22,7 @@ import {
 } from "../mcp/connect.js";
 import { product } from "../../shared/product.js";
 import { getDistRoot } from "../../shared/paths.js";
-import { readWebPort } from "../../shared/edge/config.js";
+import { readWebPort } from "../../edge/config.js";
 import { DEFAULT_PORT } from "../../shared/constants.js";
 import {
   classifyServerInfo,
@@ -30,10 +30,10 @@ import {
   ownServer,
   pickAnotherPortHint,
   type OwnServer,
-} from "./server-identity.js";
+} from "../../edge/server-identity.js";
 import { readDenConfig, readMcpConfig } from "../../shared/den-config.js";
-import { printJson } from "./json-out.js";
-import { denWebBase } from "../../shared/web/web-dial.js";
+import { printJson } from "../../shared/cli/json-out.js";
+import { denWebBase } from "../../edge/web-dial.js";
 import { writeFileAtomic } from "../../shared/atomic-write.js";
 
 export const MCP_CONNECT_SUBCOMMANDS = [

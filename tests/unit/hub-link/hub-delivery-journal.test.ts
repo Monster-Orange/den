@@ -15,7 +15,7 @@ import {
   journalSummary,
   type JournalEntry,
 } from "../../../src/hub-link/hub-delivery-journal";
-import { hubDeliveryLines } from "../../../src/ui/cli/doctor-command";
+import { hubDeliveryLines } from "../../../src/doctor/doctor-command";
 
 let dir = "";
 beforeEach(() => {

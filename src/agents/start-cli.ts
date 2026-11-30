@@ -33,7 +33,7 @@ import {
   availableOrRefuse,
   personaHashOf,
 } from "./personas-cli.js";
-import type { SessionInfo } from "../shared/sessions/types.js";
+import type { SessionInfo } from "../sessions/types.js";
 import {
   type AgentRecord,
   nameSlug,
@@ -48,13 +48,13 @@ import {
   type Override,
   checkDisplayName,
 } from "../shared/agents/records.js";
-import { withClient } from "../ui/cli/sessions-command.js";
+import { withClient } from "../sessions/sessions-command.js";
 import {
   AGENTS_RESERVED_KEYS,
   type ResolvedAgentsConfig,
   readUserConfig,
 } from "../shared/den-config.js";
-import { HostError, type HostClient } from "../shared/sessions/client.js";
+import { HostError, type HostClient } from "../sessions/client.js";
 import {
   mintActorToken,
   writeActorTokenFile,
@@ -62,7 +62,7 @@ import {
   removeActorTokenFile,
   bindActorSession,
   ACTOR_TOKEN_FILE_ENV,
-} from "../shared/actor-token.js";
+} from "../sign-in/actor-token.js";
 import {
   type SandboxWrap,
   removeSessionTmp,
@@ -85,7 +85,7 @@ import {
   envHoldMark,
   holdOnAtStart,
 } from "../shared/agents/env-hold-rollout.js";
-import { redactSecrets } from "../shared/redact.js";
+import { redactSecrets } from "../secrets/redact.js";
 import type { Persona } from "../shared/agents/personas.js";
 import { effectiveSubagentModel } from "../shared/agents/subagents.js";
 import {
@@ -95,14 +95,14 @@ import {
   checkCommands,
 } from "../shared/agents/permissions.js";
 import * as fs from "fs";
-import { edgeKeyDirs, narrowEdgeDirs } from "../shared/edge/key-dirs.js";
+import { edgeKeyDirs, narrowEdgeDirs } from "../edge/key-dirs.js";
 import {
   registryDir,
   registerInstall,
   listOtherInstalls,
 } from "../shared/install-registry.js";
-import { listAnnounced, announceDir } from "../shared/test-install-grant.js";
-import { PLAYWRIGHT_AUTH_DIR } from "../shared/credential-paths.js";
+import { listAnnounced, announceDir } from "../test-installs/index.js";
+import { PLAYWRIGHT_AUTH_DIR } from "../secrets/credential-paths.js";
 import { product, installLocationEnv } from "../shared/product.js";
 import {
   envMaskArgs,
@@ -123,16 +123,16 @@ import { hookCallSettings } from "../shared/agents/guardrails/hook-call.js";
 import {
   agentSkillPacks,
   readSkillPacksConfig,
-} from "../shared/skill-packs/launch.js";
+} from "../projects/skill-packs/launch.js";
 import * as os from "os";
-import { AGENT_ACTOR_ENV } from "../shared/sessions/env.js";
+import { AGENT_ACTOR_ENV } from "../sessions/env.js";
 import {
   workspaceEntryRaw,
   workspacePermissionKey,
-} from "../shared/environment-manager/workspaces.js";
+} from "../projects/environment-manager/workspaces.js";
 import { checkModelChoice } from "../shared/agents/persona-store.js";
 import { rolePreset } from "../shared/agents/roles.js";
-import { DEN_PTY_ID } from "../shared/sessions/den-pty.js";
+import { DEN_PTY_ID } from "../sessions/den-pty.js";
 import {
   instructionCheck,
   contextTokensFor,
@@ -149,8 +149,8 @@ import {
   archiveHandoff,
   launchRotation,
 } from "../shared/agents/rotation.js";
-import { sessionName } from "../shared/sessions/names.js";
-import { auditVia } from "../shared/test-person.js";
+import { sessionName } from "../sessions/names.js";
+import { auditVia } from "../test-installs/test-person.js";
 import { noteHubMcpInit } from "../shared/agents/hub-mcp-connect.js";
 
 export function quarantineOrRefuse(

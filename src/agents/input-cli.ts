@@ -9,7 +9,7 @@ import {
   plainTerminalText,
   trustAnswerKey,
 } from "../shared/agents/trust-prompt.js";
-import { type HostClient, HostError } from "../shared/sessions/client.js";
+import { type HostClient, HostError } from "../sessions/client.js";
 import { softNewlineSeq } from "../shared/agents/catalog.js";
 import {
   readRecord,
@@ -28,15 +28,18 @@ import {
   clearDraftSeenEmpty,
 } from "../shared/agents/draft-input.js";
 import { agentTurnBusy } from "./lifecycle-cli.js";
-import { NotificationStore } from "../shared/notifications.js";
+import { NotificationStore } from "../notifications/notifications.js";
 import { agentPagePath } from "../shared/agent-links.js";
-import type { SessionInfo } from "../shared/sessions/types.js";
+import type { SessionInfo } from "../sessions/types.js";
 import { checkWorkspaceName } from "./rows-cli.js";
 import * as path from "path";
 import * as fs from "fs";
-import { withClient } from "../ui/cli/sessions-command.js";
-import { sessionName } from "../shared/sessions/names.js";
-import { operatorStubArgv, operatorStubEnv } from "../shared/test-operator.js";
+import { withClient } from "../sessions/sessions-command.js";
+import { sessionName } from "../sessions/names.js";
+import {
+  operatorStubArgv,
+  operatorStubEnv,
+} from "../test-installs/test-operator.js";
 
 export const MAX_INSTRUCTION = 8000;
 
@@ -656,7 +659,7 @@ export async function startPlainSession(
     } catch {
       /* empty */
     }
-  const { plainSessionEnv } = await import("../ui/cli/sessions-command.js");
+  const { plainSessionEnv } = await import("../sessions/sessions-command.js");
   return withClient(d, async (c) => {
     const names = new Set((await c.list()).map((s) => s.name));
     let n = 1;

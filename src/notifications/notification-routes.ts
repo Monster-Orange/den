@@ -10,14 +10,14 @@ import {
   type NotificationStore,
   type Which,
 } from "./notifications.js";
-import type { Approval } from "../ui/server/approvals.js";
+import type { Approval } from "../approvals/approvals.js";
 import { rowWhy, type Attention, type WaitingWhy } from "./attention.js";
-import { recordAction } from "../ui/server/audit.js";
+import { recordAction } from "../logs-audit/audit.js";
 import { heldWaiting } from "./held-bell.js";
-import type { GateOverrunWaiting } from "../ui/server/gate-overrun-bell.js";
+import type { GateOverrunWaiting } from "../gate/gate-overrun-bell.js";
 import type { AlertFeed } from "./alert-feed.js";
 import type { AlertHandoff } from "./alert-handoff.js";
-import { FIXTURE_PRINCIPAL } from "../shared/fixture-person.js";
+import { FIXTURE_PRINCIPAL } from "../test-installs/fixture-person.js";
 import {
   deviceId,
   deviceOf,
@@ -32,7 +32,7 @@ import {
   agentRowFilter,
   auditActorOf,
   principalOf,
-} from "../ui/server/request-guard.js";
+} from "../sign-in/request-guard.js";
 import type { SeenMarks } from "../shared/seen-mark.js";
 import { agentSubject, personKey, type DoneAgent } from "../ui/server/agent-state.js";
 import { listRecords } from "../shared/agents/records.js";

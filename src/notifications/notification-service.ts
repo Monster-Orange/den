@@ -1,12 +1,12 @@
-import { projectDisplayName } from "../shared/workspace-name.js";
-import { readWorkspacesFile } from "../shared/environment-manager/workspaces.js";
+import { projectDisplayName } from "../projects/workspace-name.js";
+import { readWorkspacesFile } from "../projects/environment-manager/workspaces.js";
 import crypto from "node:crypto";
 import {
   listRecords,
   readRecord,
   type AgentRecord,
 } from "../shared/agents/records.js";
-import type { SessionInfo } from "../shared/sessions/types.js";
+import type { SessionInfo } from "../sessions/types.js";
 import { readDenConfig, readUserConfig } from "../shared/den-config.js";
 import { bellPrefs, type BellPrefs } from "./notifications.js";
 import {
@@ -20,11 +20,11 @@ import { Attention, type StatusReport } from "./attention.js";
 import { AlertHandoff } from "./alert-handoff.js";
 import { noteActivity } from "../shared/agents/activity.js";
 import { AlertFeed } from "./alert-feed.js";
-import { ALERT_TEST_WORDS, alertPrefs } from "../ui/server/alerts.js";
+import { ALERT_TEST_WORDS, alertPrefs } from "./alerts.js";
 import { uiLanguage } from "../shared/ui-language.js";
 import { timeZonePref } from "../ui/server/time-zone-pref.js";
 import { product } from "../shared/product.js";
-import { readWebUrl } from "../shared/web/web-url.js";
+import { readWebUrl } from "../edge/web-url.js";
 import { pushContact } from "./push-contact.js";
 import { PushSubscriptions, pushAll, pushEach, vapidKeys } from "./web-push.js";
 import { leadCandidates, pickLead, tellLead } from "../ui/server/lead-routing.js";
@@ -47,7 +47,7 @@ async function outputMark(agent: string): Promise<string | null> {
   const rec = readRecord(getStateDir(), agent);
   if (!rec) return null;
   try {
-    const { webDeps } = await import("../ui/server/agent-routes.js");
+    const { webDeps } = await import("../agents/agent-routes.js");
     const c = await webDeps().connectExisting();
     if (!c) return null;
     try {
@@ -89,7 +89,7 @@ async function endedAgents(
 ): Promise<Map<string, "stopped" | "exited">> {
   let live: Map<string, string> | null = null;
   try {
-    const { webDeps } = await import("../ui/server/agent-routes.js");
+    const { webDeps } = await import("../agents/agent-routes.js");
     const c = await webDeps().connectExisting();
     if (c)
       try {
@@ -128,7 +128,7 @@ async function dialogOpen(agent: string): Promise<boolean | null> {
   const p = getRuntime(rec.runtime)?.permissionPrompt;
   if (!p) return true;
   try {
-    const { webDeps } = await import("../ui/server/agent-routes.js");
+    const { webDeps } = await import("../agents/agent-routes.js");
     const c = await webDeps().connectExisting();
     if (!c) return null;
     try {
@@ -204,7 +204,7 @@ async function sessionSignals(): Promise<{
 }> {
   const none = { bells: [], statuses: [] };
   try {
-    const { webDeps } = await import("../ui/server/agent-routes.js");
+    const { webDeps } = await import("../agents/agent-routes.js");
     const c = await webDeps().connectExisting();
     if (!c) return none;
     try {

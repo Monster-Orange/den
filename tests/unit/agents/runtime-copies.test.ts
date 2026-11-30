@@ -14,7 +14,7 @@ import {
   listRuntimes,
   resolveAgentsDeps,
   setRuntimePath,
-} from "../../../src/ui/cli/agent-ops.js";
+} from "../../../src/agents/agent-ops.js";
 import { doctorLines } from "../../../src/ui/cli/agents-command.js";
 import { runtimeRowHtml } from "../../../src/settings/ui/settings-registry.js";
 import { cleanupRigs, rig, type Rig } from "./helpers/rig.js";

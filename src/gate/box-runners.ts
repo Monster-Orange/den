@@ -4,7 +4,7 @@ import * as fs from "fs";
 import * as path from "path";
 import { writeFileAtomic } from "../shared/atomic-write.js";
 import { marksDirOf, type GateBox } from "./boxes.js";
-import { isRepoName } from "../shared/repo-name.js";
+import { isRepoName } from "../projects/repo-name.js";
 
 export { marksDirOf };
 

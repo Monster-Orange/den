@@ -6,8 +6,8 @@ import {
   agentSkillPacks,
   personOwnPlugins,
   readSkillPacksConfig,
-} from "../../../../src/shared/skill-packs/launch";
-import { readPacks } from "../../../../src/shared/skill-packs/pin";
+} from "../../../../src/projects/skill-packs/launch";
+import { readPacks } from "../../../../src/projects/skill-packs/pin";
 
 const PACKS_DIR = path.resolve(__dirname, "../../../../skill-packs");
 const packs = readPacks(PACKS_DIR);

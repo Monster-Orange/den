@@ -1,4 +1,4 @@
-import { FEED_PREFIX, type Delivery } from "../shared/hub/hub-delivery.js";
+import { FEED_PREFIX, type Delivery } from "../hub-link/hub-delivery.js";
 import { projectMcpUrlProblem, SECRET_REF_NAME_RE } from "../shared/agents/project-mcp.js";
 
 export interface AppFeedConfig {

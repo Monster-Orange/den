@@ -1,6 +1,6 @@
 import * as fs from "fs";
 import * as path from "path";
-import { listMakeTargets } from "../shared/environment-manager/make-targets.js";
+import { listMakeTargets } from "./environment-manager/make-targets.js";
 
 export const COMPOSE_FILES = [
   "compose.yaml",

@@ -4,7 +4,7 @@ import * as os from "os";
 import * as path from "path";
 import { realFile, sourceFiles } from "../helpers/source-dirs.js";
 import { listRecords } from "../../../src/shared/agents/records.js";
-import { KIND_TIERS } from "../../../src/shared/plugins/manifest.js";
+import { KIND_TIERS } from "../../../src/page-kit/plugins/manifest.js";
 import {
   agentUsage,
   attributedPct,

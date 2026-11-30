@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { loggedPath } from "../../../src/ui/server/logged-path.js";
+import { loggedPath } from "../../../src/logs-audit/logged-path.js";
 
 describe("hardening: the id routes the log masks", () => {
   it.each([

@@ -3,8 +3,8 @@ import * as http from "http";
 import type { AddressInfo } from "net";
 import * as net from "net";
 import { createDenApi } from "../../../src/ui/mcp/api.js";
-import { callTool, READ_TOOL_NAMES } from "../../../src/ui/mcp/tools.js";
-import type { ServerIdentity } from "../../../src/ui/cli/server-identity.js";
+import { callTool, READ_TOOL_NAMES } from "../../../src/mcp/tools.js";
+import type { ServerIdentity } from "../../../src/edge/server-identity.js";
 
 const OWN = { root: "/srv/acme", product: "acme" };
 const OTHER_ROOT = "/srv/acme-other";

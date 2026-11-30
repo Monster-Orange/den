@@ -1,9 +1,9 @@
 
 import { afterEach, describe, expect, it, jest } from "@jest/globals";
 import inquirer from "inquirer";
-import { CLIPrompts } from "../../../src/ui/cli/prompts.js";
-import { ResultsViewer } from "../../../src/ui/cli/results-viewer.js";
-import { resultReader } from "../../../src/shared/results/result-reader.js";
+import { CLIPrompts } from "../../../src/shared/cli/prompts.js";
+import { ResultsViewer } from "../../../src/gate/cli/results-viewer.js";
+import { resultReader } from "../../../src/gate/results/result-reader.js";
 
 const inquirerModule = inquirer as unknown as {
   prompt: (questions: unknown) => Promise<unknown>;

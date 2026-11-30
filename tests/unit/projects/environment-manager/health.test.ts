@@ -1,5 +1,5 @@
 
-import { rollupReasonText } from "../../../../src/ui/cli/health-display.js";
+import { rollupReasonText } from "../../../../src/doctor/health-display.js";
 import {
   describe,
   it,

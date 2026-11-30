@@ -14,7 +14,7 @@ import { forgetHubToken, type HubConfig } from "./hub.js";
 import type {
   Notification,
   NotificationStore,
-} from "../shared/notifications.js";
+} from "../notifications/notifications.js";
 import type { WorkspacesFile } from "../shared/types/index.js";
 import { pickNote } from "./hub-link-all-routes.js";
 import { clearHubSwitch, readHubSwitch } from "./hub-switch.js";
@@ -201,11 +201,11 @@ export async function hubChangeAtStart(
 export async function defaultHubChangeDeps(): Promise<HubChangeDeps> {
   const [paths, wsm, hub, connect, audit, notes, cfg] = await Promise.all([
     import("../shared/paths.js"),
-    import("../shared/environment-manager/workspaces.js"),
+    import("../projects/environment-manager/workspaces.js"),
     import("./hub.js"),
     import("./hub-connect.js"),
-    import("../ui/server/audit.js"),
-    import("../ui/server/notification-service.js"),
+    import("../logs-audit/audit.js"),
+    import("../notifications/notification-service.js"),
     import("../shared/den-config.js"),
   ]);
   const cd = connect.defaultHubConnectDeps();

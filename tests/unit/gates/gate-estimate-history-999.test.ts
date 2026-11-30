@@ -2,12 +2,9 @@ import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import {
-  expectedStart,
-  type GateKind,
-} from "../../../src/shared/gates/rules.js";
-import { GateStore } from "../../../src/shared/gates/store.js";
-import { gateView } from "../../../src/shared/gates/view.js";
+import { expectedStart, type GateKind } from "../../../src/gate/rules.js";
+import { GateStore } from "../../../src/gate/store.js";
+import { gateView } from "../../../src/gate/view.js";
 
 const tmps: string[] = [];
 afterEach(() => {
@@ -162,7 +159,7 @@ describe("gate status --json says both, and where each came from (issue 999)", (
 
 describe("gate status and the Gate panel show the flag (issue 999)", () => {
   it("the status line: estimate 150 min; this usually takes 74", async () => {
-    const { slotLine } = await import("../../../src/ui/cli/gate-command.js");
+    const { slotLine } = await import("../../../src/gate/cli/gate-command.js");
     const t = setup();
     ran(t, [70, 74, 90, 72, 80]);
     const e = ask(t, 150);
@@ -196,10 +193,9 @@ describe("gate status and the Gate panel show the flag (issue 999)", () => {
 
 describe("a padded slot can't hide from the bell (issue 999 with 993)", () => {
   it("past its measured time plus the margin it's overrun; past 2× that it's in the bell", async () => {
-    const { overrun, overrunBell } =
-      await import("../../../src/shared/gates/rules.js");
+    const { overrun, overrunBell } = await import("../../../src/gate/rules.js");
     const { gateOverrunWaiting } =
-      await import("../../../src/ui/server/gate-overrun-bell.js");
+      await import("../../../src/gate/gate-overrun-bell.js");
     const t = setup();
     ran(t, [8, 8, 8]);
     const e = ask(t, 600);
@@ -215,7 +211,7 @@ describe("a padded slot can't hide from the bell (issue 999 with 993)", () => {
   });
 
   it("an unpadded slot still goes by its given estimate", async () => {
-    const { overrunBell } = await import("../../../src/shared/gates/rules.js");
+    const { overrunBell } = await import("../../../src/gate/rules.js");
     const t = setup();
     ran(t, [8, 8, 8]);
     const e = ask(t, 12);

@@ -2,13 +2,13 @@ import { afterAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import { cwdField, eventsFile } from "../../src/shared/dev-metrics/emit.js";
+import { cwdField, eventsFile } from "../../src/logs-audit/dev-metrics/emit.js";
 import {
   findPollingLoops,
   pollingWarnings,
   readTailLines,
-} from "../../src/shared/dev-metrics/polling.js";
-import { pollingLines } from "../../src/ui/cli/doctor-command.js";
+} from "../../src/logs-audit/dev-metrics/polling.js";
+import { pollingLines } from "../../src/doctor/doctor-command.js";
 
 const tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "dm-poll-")));
 afterAll(() => fs.rmSync(tmp, { recursive: true, force: true }));
@@ -143,7 +143,8 @@ describe("cwd in each local line", () => {
     process.env.DEV_METRICS_REPO_ROOT = root;
     process.env.DEV_METRICS_DISABLED = "1";
     try {
-      const { record } = await import("../../src/shared/dev-metrics/emit.js");
+      const { record } =
+        await import("../../src/logs-audit/dev-metrics/emit.js");
       record("devtool.den.invocation", { tool: "den", command: "up" });
     } finally {
       process.env = saved;

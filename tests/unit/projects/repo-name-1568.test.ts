@@ -2,30 +2,30 @@ import { describe, expect, it } from "@jest/globals";
 import {
   boxRunnerAppRefs,
   mintBoxRunnerToken,
-} from "../../../src/shared/gates/box-runner-token.js";
-import { checkSpec } from "../../../src/shared/gates/box-runners.js";
-import { checkRunnerEntry } from "../../../src/shared/gates/runner-entries.js";
+} from "../../../src/gate/box-runner-token.js";
+import { checkSpec } from "../../../src/gate/box-runners.js";
+import { checkRunnerEntry } from "../../../src/gate/runner-entries.js";
 import {
   projectList,
   readSyncReply,
-} from "../../../src/shared/hub/hub-project-sync.js";
+} from "../../../src/hub-link/hub-project-sync.js";
 import type { WorkspacesFile } from "../../../src/shared/types/index.js";
-import { checkIssueWrite } from "../../../src/shared/issue-write.js";
+import { checkIssueWrite } from "../../../src/github/issue-write.js";
 import {
   feedbackSettings,
   repoOfUrl,
-} from "../../../src/shared/report-store.js";
+} from "../../../src/reports/report-store.js";
 import {
   isRepoName,
   parseRepoName,
   REPO_NAME_MAX,
   REPO_OWNER_MAX,
 } from "../../../src/projects/repo-name.js";
-import { isGitRemote } from "../../../src/shared/environment-manager/git-remote.js";
+import { isGitRemote } from "../../../src/projects/environment-manager/git-remote.js";
 import { cloneTarget } from "../../../src/projects/repo-clone.js";
-import { connectRepos } from "../../../src/ui/server/hub-connect.js";
-import { githubRepo } from "../../../src/ui/server/pin-commit.js";
-import { reportShotHub } from "../../../src/ui/server/report-shot-hub.js";
+import { connectRepos } from "../../../src/hub-link/hub-connect.js";
+import { githubRepo } from "../../../src/updates/pin-commit.js";
+import { reportShotHub } from "../../../src/reports/report-shot-hub.js";
 
 const FOLDS = ["owner/..", "owner/.", "../name", "./name", "../.."];
 

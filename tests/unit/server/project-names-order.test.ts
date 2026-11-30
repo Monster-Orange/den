@@ -11,7 +11,7 @@ import {
   shellPrefs,
   storedShell,
 } from "../../../src/ui/server/shell-prefs.js";
-import { projectDisplayName } from "../../../src/shared/workspace-name.js";
+import { projectDisplayName } from "../../../src/projects/workspace-name.js";
 
 const data = (projectOrder?: string[]) => ({
   workspaces: {

@@ -5,11 +5,11 @@ import { afterEach, describe, expect, it } from "@jest/globals";
 import {
   loadCurrentPerfRunReport,
   writeCurrentPerfRunReport,
-} from "../../../src/shared/perf/report-store.js";
+} from "../../../src/gate/perf/report-store.js";
 import {
   PERF_CURRENT_REPORT_FILE,
   getPerfSummaryArtifactPath,
-} from "../../../src/shared/perf/report-paths.js";
+} from "../../../src/gate/perf/report-paths.js";
 
 const tmpDirs: string[] = [];
 

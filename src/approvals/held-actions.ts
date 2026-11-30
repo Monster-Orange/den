@@ -3,14 +3,14 @@ import {
   reviewLines,
   type ReviewLine,
 } from "./review-lines.js";
-import { stableNotOlder, UPDATE_SPEC_RE } from "../ui/server/den-update.js";
+import { stableNotOlder, UPDATE_SPEC_RE } from "../updates/den-update.js";
 import { projectCapValueError } from "../shared/agents/project-cap.js";
 import { isPersonal } from "../shared/agents/sandbox-rollout.js";
 import {
   cloneTarget,
   runClone,
   type GitRunner,
-} from "../shared/repo-clone.js";
+} from "../projects/repo-clone.js";
 import {
   isServerScope,
   SERVER_AGENT_ID,
@@ -19,15 +19,15 @@ import {
   readPolicySetting,
   type PolicySetting,
 } from "./approval-policy.js";
-import { workspaceSlug } from "../shared/workspace-name.js";
+import { workspaceSlug } from "../projects/workspace-name.js";
 import { createHash } from "crypto";
 import * as path from "path";
-import { checkOnboardPath, type PathRules } from "../ui/cli/onboard-reads.js";
+import { checkOnboardPath, type PathRules } from "../projects/onboard-reads.js";
 import {
   repoAdd,
   type ManifestValidator,
   type RepoAddResult,
-} from "../ui/cli/repo-command.js";
+} from "../projects/repo-command.js";
 import type {
   HeldAction,
   HeldActions,
@@ -39,8 +39,8 @@ import type {
   AgentCreateCheck,
   HeldOpCheck,
   PersonaHeldCheck,
-} from "../ui/cli/agent-ops.js";
-import { isRepoName } from "../shared/repo-name.js";
+} from "../agents/agent-ops.js";
+import { isRepoName } from "../projects/repo-name.js";
 
 export interface TryResult {
   ok: boolean;

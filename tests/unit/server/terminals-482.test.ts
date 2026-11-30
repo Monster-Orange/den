@@ -17,10 +17,10 @@ import {
 import {
   terminalLinkRedirect,
   terminalsPageHtml,
-} from "../../../src/ui/server/terminals-page.js";
-import { listedSessions } from "../../../src/ui/server/session-routes.js";
-import { ROUTES } from "../../../src/ui/server/route-classes.js";
-import { UI_MODULES } from "../../../src/ui/server/ui-assets.js";
+} from "../../../src/sessions/terminals-page.js";
+import { listedSessions } from "../../../src/sessions/session-routes.js";
+import { ROUTES } from "../../../src/sign-in/route-classes.js";
+import { UI_MODULES } from "../../../src/page-kit/ui-assets.js";
 
 const PUB = path.join(process.cwd(), "src", "ui", "server", "public");
 const read = (f: string) => fs.readFileSync(path.join(PUB, f), "utf-8");

@@ -2,7 +2,7 @@
 import {
   heldManifestPath,
   repoManifestPath,
-} from "../../../shared/manifest/read-manifest.js";
+} from "../../manifest/read-manifest.js";
 import * as fs from "fs";
 import * as path from "path";
 import type { ScannedFile, ScannedRepo } from "./types.js";

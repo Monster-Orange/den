@@ -27,12 +27,12 @@ import {
   setRotationSetting,
   staleAgents,
   workspacePermissionOf,
-} from "../ui/cli/agent-ops.js";
-import type { AgentsResolved, RestartOutcome } from "../ui/cli/agent-ops.js";
+} from "./agent-ops.js";
+import type { AgentsResolved, RestartOutcome } from "./agent-ops.js";
 import type { AgentMove } from "../shared/agents/order.js";
 import type { AgentRecord } from "../shared/agents/records.js";
 import { FILE_DENY_DEFAULTS } from "../shared/agents/file-deny.js";
-import type { NotificationStore } from "../shared/notifications.js";
+import type { NotificationStore } from "../notifications/notifications.js";
 import type { PathFence } from "../ui/server/agent-paths.js";
 import { checkIntent } from "../shared/agents/permissions.js";
 import type { PermissionIntent } from "../shared/agents/permissions.js";
@@ -50,15 +50,15 @@ import {
   personOrOperator,
   principalOf,
   provenPersonOf,
-} from "../ui/server/request-guard.js";
+} from "../sign-in/request-guard.js";
 import { isServerScope } from "../shared/agents/server-agent.js";
 import { product } from "../shared/product.js";
 import { readAgentsConfig } from "../shared/den-config.js";
 import { readBody, sendJson } from "../ui/server/http-helpers.js";
-import { readWorkspacesFile } from "../shared/environment-manager/workspaces.js";
-import { recordAction } from "../ui/server/audit.js";
-import { sitePage } from "../ui/server/ui-assets.js";
-import { testBedOnly } from "../shared/test-operator.js";
+import { readWorkspacesFile } from "../projects/environment-manager/workspaces.js";
+import { recordAction } from "../logs-audit/audit.js";
+import { sitePage } from "../page-kit/ui-assets.js";
+import { testBedOnly } from "../test-installs/test-operator.js";
 import { NAME_RE, deliveriesService, sendError } from "./agent-route-base.js";
 import type { AgentRouteDeps } from "./agent-route-base.js";
 import {
@@ -124,7 +124,7 @@ export async function rotationRoute(
 }
 
 export let defaultConnect:
-  | import("../ui/server/hub-connect.js").HubConnect
+  | import("../hub-link/hub-connect.js").HubConnect
   | null = null;
 
 export async function hubConnectRoute(
@@ -133,7 +133,7 @@ export async function hubConnectRoute(
   pathname: string,
   deps: AgentRouteDeps,
 ): Promise<true> {
-  const m = await import("../ui/server/hub-connect.js");
+  const m = await import("../hub-link/hub-connect.js");
   const hc = deps.hubConnect ?? (defaultConnect ??= new m.HubConnect());
   res.setHeader("Cache-Control", "no-store");
   const method = req.method ?? "GET";
@@ -247,7 +247,7 @@ export async function restartLive(): Promise<RestartLive> {
   let store: Pick<NotificationStore, "add" | "remove"> | null = null;
   try {
     store = (
-      await import("../ui/server/notification-service.js")
+      await import("../notifications/notification-service.js")
     ).notificationDeps().store;
   } catch {
     /* empty */
@@ -456,7 +456,7 @@ export async function eventFeedsRoute(
     return true;
   }
   if (method === "POST") return eventFeedWrite(req, res, ws, null, d);
-  const { appFeedsView } = await import("../ui/server/app-feed-service.js");
+  const { appFeedsView } = await import("../apps/app-feed-service.js");
   sendJson(res, {
     ok: true,
     ...appFeedsView(ws),

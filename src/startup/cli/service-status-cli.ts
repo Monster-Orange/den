@@ -3,38 +3,38 @@ import {
   takeAppFlag,
   focusedAppRepos,
   describeContributor,
-} from "../../ui/cli/applications-command.js";
+} from "../../apps/applications-command.js";
 import {
   takeScopeFlag,
   parseScope,
   scopeView,
   scopeLine,
   ownersSuffix,
-} from "../../shared/environment-manager/scope.js";
+} from "../../projects/environment-manager/scope.js";
 import {
   getActiveWorkspaces,
   getActiveWorkspace,
   parseAddress,
   readWorkspacesFile,
   isWorkspaceActive,
-} from "../../shared/environment-manager/workspaces.js";
+} from "../../projects/environment-manager/workspaces.js";
 import chalk from "chalk";
 import {
   getWorkspaceServices,
   resolveService,
   hasRunningOpctlContainers,
-} from "../../shared/environment-manager/service-runner.js";
-import { spinner as ora } from "../../ui/cli/spinner.js";
+} from "../../projects/environment-manager/service-runner.js";
+import { spinner as ora } from "../../shared/cli/spinner.js";
 import {
   checkCatalogHealth,
   rollupRepoHealth,
   sortByRepoOrder,
   checkServiceHealth,
-} from "../../shared/environment-manager/health.js";
-import { orderForDown } from "../../shared/environment-manager/derivation/derived-up.js";
-import { deriveGraph } from "../../shared/environment-manager/derivation/derive-graph.js";
+} from "../../projects/environment-manager/health.js";
+import { orderForDown } from "../../projects/environment-manager/derivation/derived-up.js";
+import { deriveGraph } from "../../projects/environment-manager/derivation/derive-graph.js";
 import { product } from "../../shared/product.js";
-import { newTable } from "../../ui/cli/table.js";
+import { newTable } from "../../shared/cli/table.js";
 import {
   formatRollupLabel,
   formatHealthLabel,
@@ -42,21 +42,21 @@ import {
   healthReasonText,
   formatHealthReason,
   formatHealthDot,
-} from "../../ui/cli/health-display.js";
-import { placementSuffix } from "../../shared/manifest/placement.js";
-import { loadApplications } from "../../shared/environment-manager/load-applications.js";
-import { loadAliasResolver } from "../../shared/environment-manager/derivation/load-alias.js";
+} from "../../doctor/health-display.js";
+import { placementSuffix } from "../../projects/manifest/placement.js";
+import { loadApplications } from "../../projects/environment-manager/load-applications.js";
+import { loadAliasResolver } from "../../projects/environment-manager/derivation/load-alias.js";
 import {
   resolveLogsTarget,
   tailServiceLogs,
-} from "../../ui/cli/logs-command.js";
-import { noRuntimeReason } from "../../shared/repo-kind.js";
-import { cliPrompts } from "../../ui/cli/prompts.js";
-import { waitForReady } from "../../shared/environment-manager/readiness.js";
-import { readCatalog } from "../../shared/environment-manager/catalog.js";
-import { localCommandsFor } from "../../shared/stacks/manifest-commands.js";
-import { takeWorkspaceFlags } from "../../ui/cli/flag-parser.js";
-import { buildSetupPlan, renderClonePlan } from "../../ui/cli/clone-plan.js";
+} from "../../logs-audit/logs-command.js";
+import { noRuntimeReason } from "../../projects/repo-kind.js";
+import { cliPrompts } from "../../shared/cli/prompts.js";
+import { waitForReady } from "../../projects/environment-manager/readiness.js";
+import { readCatalog } from "../../projects/environment-manager/catalog.js";
+import { localCommandsFor } from "../../projects/stacks/manifest-commands.js";
+import { takeWorkspaceFlags } from "../../shared/cli/flag-parser.js";
+import { buildSetupPlan, renderClonePlan } from "../../projects/clone-plan.js";
 import * as fs from "fs";
 import * as nodePath from "path";
 import { getDistRoot } from "../../shared/paths.js";
@@ -64,9 +64,9 @@ import {
   printJson,
   quietStdout,
   ExitRequested,
-} from "../../ui/cli/json-out.js";
-import { cmdWeb } from "../../ui/cli/web-command.js";
-import { readWebUrl, notSetLine } from "../../shared/web/web-url.js";
+} from "../../shared/cli/json-out.js";
+import { cmdWeb } from "../../edge/web-command.js";
+import { readWebUrl, notSetLine } from "../../edge/web-url.js";
 
 export class DenCliServiceStatus extends DenCliServices {
   protected async cmdServiceStatus(argv: string[] = []): Promise<void> {
@@ -507,7 +507,7 @@ export class DenCliServiceStatus extends DenCliServices {
 
   protected async cmdWebDownJson(args: string[]): Promise<number> {
     const { parseWebCommandArgs, webProbeTarget } =
-      await import("../../ui/cli/web-command.js");
+      await import("../../edge/web-command.js");
     const { probeWebServer } = await import("../../ui/cli/mcp-connect.js");
     const bin = fs.existsSync(
       nodePath.join(getDistRoot(), "bin", product().cli),
@@ -558,7 +558,7 @@ export class DenCliServiceStatus extends DenCliServices {
 
   protected async cmdWebUpJson(args: string[]): Promise<number> {
     const { parseWebCommandArgs, webProbeTarget } =
-      await import("../../ui/cli/web-command.js");
+      await import("../../edge/web-command.js");
     const { probeWebServer } = await import("../../ui/cli/mcp-connect.js");
     const bin = fs.existsSync(
       nodePath.join(getDistRoot(), "bin", product().cli),

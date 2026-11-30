@@ -15,7 +15,7 @@ import {
   operatorStubArgv,
   operatorStubEnv,
 } from "../../../src/test-installs/test-operator.js";
-import { actorTokenOf } from "../../../src/shared/actor-token.js";
+import { actorTokenOf } from "../../../src/sign-in/actor-token.js";
 import { readRecord, writeRecord } from "../../../src/shared/agents/records.js";
 
 let s: AgentsPageServer;

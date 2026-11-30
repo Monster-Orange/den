@@ -7,7 +7,7 @@ import {
   recentActions,
   recordAction,
   setAuditFile,
-} from "../../../src/ui/server/audit.js";
+} from "../../../src/logs-audit/audit.js";
 
 const tmps: string[] = [];
 afterEach(() => {

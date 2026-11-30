@@ -21,4 +21,3 @@ optionally with a screenshot.
   into Reports. It predates this folder and needs its own fix: the limits belong with Settings or Shared.
 - The two browser files for the Report button still live in `src/ui/server/public/`. They move here
   (`ui/`) once Den serves a domain's browser files.
-- Old paths under `src/shared/` and `src/ui/` are one-line shims. New code imports from `./index.js`.

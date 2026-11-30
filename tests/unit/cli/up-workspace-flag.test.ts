@@ -3,7 +3,7 @@ import { spawnSync } from "child_process";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import { upNeedsTarget } from "../../../src/ui/cli/up-args.js";
+import { upNeedsTarget } from "../../../src/projects/up-args.js";
 
 const ENGINE = path.resolve(__dirname, "../../..");
 

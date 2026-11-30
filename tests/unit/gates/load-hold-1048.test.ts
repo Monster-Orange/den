@@ -2,19 +2,19 @@ import { describe, expect, it } from "@jest/globals";
 import fs from "fs";
 import os from "os";
 import path from "path";
-import { GateStore, realLoad } from "../../../src/shared/gates/store.js";
+import { GateStore, realLoad } from "../../../src/gate/store.js";
 import {
   cmdGate,
   slotLine,
   type GateDeps,
-} from "../../../src/ui/cli/gate-command.js";
+} from "../../../src/gate/cli/gate-command.js";
 import {
   GATE_DEFAULTS,
   gateWorkers,
   loadHold,
-} from "../../../src/shared/gates/rules.js";
-import { gateView } from "../../../src/shared/gates/view.js";
-import { checkGatePatch } from "../../../src/shared/gates/store.js";
+} from "../../../src/gate/rules.js";
+import { gateView } from "../../../src/gate/view.js";
+import { checkGatePatch } from "../../../src/gate/store.js";
 import testWorkersModule from "../../test-workers.cjs";
 const { testWorkers } = testWorkersModule;
 

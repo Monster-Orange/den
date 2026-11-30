@@ -1,11 +1,11 @@
 
 import { discoverRepos } from "../smoke/discover.js";
-import { effectiveLocalCommands } from "../../../shared/stacks/manifest-commands.js";
-import type { WorkspaceService } from "../../../shared/manifest/workspace-manifests.js";
+import { effectiveLocalCommands } from "../../../projects/stacks/manifest-commands.js";
+import type { WorkspaceService } from "../../../projects/manifest/workspace-manifests.js";
 import {
   servicePlacement,
   type Placement,
-} from "../../../shared/manifest/placement.js";
+} from "../../../projects/manifest/placement.js";
 import type {
   DiscoveredRepo,
   SecurityServiceConfig,

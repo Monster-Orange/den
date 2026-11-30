@@ -22,8 +22,8 @@ import {
   skillPackRestartDetail,
   trustTick,
   undoUnbegunRelaunches,
-} from "../ui/cli/agent-ops.js";
-import type { AgentsResolved } from "../ui/cli/agent-ops.js";
+} from "./agent-ops.js";
+import type { AgentsResolved } from "./agent-ops.js";
 import {
   CONSOLE_AWAY_FILE,
   consoleOwnerUid,
@@ -34,8 +34,8 @@ import {
   HOST_RESTART_ACTION,
   HOST_RESTART_TITLE,
   writeHostRefreshState,
-} from "../shared/sessions/host-refresh-state.js";
-import type { HostRefreshState } from "../shared/sessions/host-refresh-state.js";
+} from "../sessions/host-refresh-state.js";
+import type { HostRefreshState } from "../sessions/host-refresh-state.js";
 import {
   agentsModeCheckSeconds,
   agentsTrustCheckSeconds,
@@ -44,15 +44,18 @@ import {
   uiRestartWaitSeconds,
 } from "../shared/den-config.js";
 import { getStateDir } from "../shared/paths.js";
-import { noteCapsHeld } from "../ui/server/cap-bell.js";
+import { noteCapsHeld } from "../notifications/cap-bell.js";
 import { product } from "../shared/product.js";
-import { recordAction } from "../ui/server/audit.js";
+import { recordAction } from "../logs-audit/audit.js";
 import { webDeps } from "./agent-route-base.js";
 import type { AgentRouteDeps } from "./agent-route-base.js";
 import { hubAnswers } from "./agent-route-helpers.js";
 
 export function noteStartedWithoutHub(
-  store: Pick<import("../shared/notifications.js").NotificationStore, "add">,
+  store: Pick<
+    import("../notifications/notifications.js").NotificationStore,
+    "add"
+  >,
   ids: readonly string[],
 ): void {
   const n = ids.length;
@@ -68,7 +71,10 @@ export function noteStartedWithoutHub(
 }
 
 export function noteHostRestarted(
-  store: Pick<import("../shared/notifications.js").NotificationStore, "add">,
+  store: Pick<
+    import("../notifications/notifications.js").NotificationStore,
+    "add"
+  >,
   title: string,
   resumed: readonly string[],
   terminals: number,
@@ -105,7 +111,7 @@ export function noteHostRestarted(
 }
 
 type Restarted = Extract<
-  import("../shared/sessions/host-refresh.js").RefreshResult,
+  import("../sessions/host-refresh.js").RefreshResult,
   { did: "restarted" }
 >;
 
@@ -144,7 +150,7 @@ export async function refreshTerminalHost(
   log: (line: string) => void,
   by: "start" | "held" = "start",
   o: { idleOnly?: boolean } = {},
-): Promise<import("../shared/sessions/host-refresh.js").RefreshResult | null> {
+): Promise<import("../sessions/host-refresh.js").RefreshResult | null> {
   let waitS = 900;
   let note = true;
   let checkS = 30;
@@ -190,13 +196,13 @@ async function refreshAndReport(
     by: "start" | "held";
     idleOnly?: boolean;
   },
-): Promise<import("../shared/sessions/host-refresh.js").RefreshResult> {
+): Promise<import("../sessions/host-refresh.js").RefreshResult> {
   const { refreshSessionHost, HOST_RESTART_NOTE } =
-    await import("../shared/sessions/host-refresh.js");
-  const { sessionPaths } = await import("../shared/sessions/paths.js");
-  const { installedPtyModule } = await import("../shared/sessions/pty.js");
+    await import("../sessions/host-refresh.js");
+  const { sessionPaths } = await import("../sessions/paths.js");
+  const { installedPtyModule } = await import("../sessions/pty.js");
   const { engineVersion } = await import("../shared/paths.js");
-  const { hostCodeId } = await import("../shared/sessions/host-code.js");
+  const { hostCodeId } = await import("../sessions/host-code.js");
   const { waitS, note, checkS, by } = o;
   const stateDir = d.stateDir();
   const startedAt = new Date().toISOString();
@@ -293,7 +299,7 @@ async function refreshAndReport(
     }
   try {
     const { notificationDeps } =
-      await import("../ui/server/notification-service.js");
+      await import("../notifications/notification-service.js");
     noteHostRestarted(
       notificationDeps().store,
       product().title,
@@ -308,7 +314,10 @@ async function refreshAndReport(
 }
 
 export function noteRanWhileAway(
-  store: Pick<import("../shared/notifications.js").NotificationStore, "add">,
+  store: Pick<
+    import("../notifications/notifications.js").NotificationStore,
+    "add"
+  >,
   kept: readonly string[],
   back: readonly string[],
 ): void {
@@ -328,7 +337,10 @@ export function noteRanWhileAway(
 }
 
 export function noteRanWhileLoggedOut(
-  store: Pick<import("../shared/notifications.js").NotificationStore, "add">,
+  store: Pick<
+    import("../notifications/notifications.js").NotificationStore,
+    "add"
+  >,
   back: ConsoleBack,
 ): void {
   const min = Math.max(1, Math.round(back.awayMs / 60_000));
@@ -364,7 +376,10 @@ export function consoleTick(d: {
   running: () => string[];
   now: () => number;
   waitMs: number;
-  store: Pick<import("../shared/notifications.js").NotificationStore, "add">;
+  store: Pick<
+    import("../notifications/notifications.js").NotificationStore,
+    "add"
+  >;
 }): ConsoleBack | null {
   const r = stepConsole(d.stateDir, {
     me: d.me,
@@ -380,7 +395,7 @@ export function consoleTick(d: {
 }
 
 type NoteStore = Pick<
-  import("../shared/notifications.js").NotificationStore,
+  import("../notifications/notifications.js").NotificationStore,
   "add"
 >;
 
@@ -450,7 +465,7 @@ export function startLogoutWatch(
         running: () => runningAgentIds(webDeps(deps.agents)),
         store: async () =>
           (
-            await import("../ui/server/notification-service.js")
+            await import("../notifications/notification-service.js")
           ).notificationDeps().store,
         now: () => Date.now(),
         waitMs: uiRestartWaitSeconds() * 1000,
@@ -523,7 +538,7 @@ export function startAgentUpkeep(
       const { restartQueue } =
         await import("../ui/server/restart-queue-service.js");
       const { notificationDeps: bell } =
-        await import("../ui/server/notification-service.js");
+        await import("../notifications/notification-service.js");
       const queue = restartQueue({ log, store: () => bell().store });
       const f = await markInterrupted(d, {
         restoreAll,
@@ -536,14 +551,14 @@ export function startAgentUpkeep(
         );
         try {
           const { notificationDeps } =
-            await import("../ui/server/notification-service.js");
+            await import("../notifications/notification-service.js");
           noteStartedWithoutHub(notificationDeps().store, f.withoutHub);
         } catch {
           /* empty */
         }
       }
       try {
-        const { webAwayMs } = await import("../shared/crash-loop.js");
+        const { webAwayMs } = await import("../updates/crash-loop.js");
         const { getStateDir } = await import("../shared/paths.js");
         const cfg = await import("../shared/den-config.js");
         const away = webAwayMs(getStateDir());
@@ -556,7 +571,7 @@ export function startAgentUpkeep(
             `Ran while Den was away (${Math.round(away / 60_000)} min): kept running: ${f.kept.join(", ") || "none"} · came back: ${f.resumed.join(", ") || "none"}`,
           );
           const { notificationDeps } =
-            await import("../ui/server/notification-service.js");
+            await import("../notifications/notification-service.js");
           noteRanWhileAway(notificationDeps().store, f.kept, f.resumed);
         }
       } catch {
@@ -573,7 +588,7 @@ export function startAgentUpkeep(
     } catch (e) {
       log(`  ⚠ agents after the restart: ${(e as Error).message}`);
     }
-    await import("../ui/server/notification-service.js")
+    await import("../notifications/notification-service.js")
       .then((m) => m.reconcileKeptWaits())
       .catch(() => undefined);
   };

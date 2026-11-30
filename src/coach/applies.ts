@@ -1,7 +1,7 @@
 import * as fs from "fs";
 import * as path from "path";
 import { writePrivate } from "../shared/agents/records.js";
-import { redactSecrets } from "../shared/redact.js";
+import { redactSecrets } from "../secrets/redact.js";
 
 export interface ApplyLink {
   approval: string;

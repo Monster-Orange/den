@@ -19,7 +19,7 @@ import {
 import {
   resolveLogsTarget,
   tailServiceLogs,
-} from "../../../src/ui/cli/logs-command.js";
+} from "../../../src/logs-audit/logs-command.js";
 import { buildAliasResolver } from "../../../src/projects/environment-manager/derivation/alias.js";
 import type { ResolvedService } from "../../../src/shared/types/index.js";
 

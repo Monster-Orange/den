@@ -2,7 +2,7 @@ import { describe, expect, it } from "@jest/globals";
 import { assertAllowedRequest, type DenApi } from "../../../src/ui/mcp/api.js";
 import { Refusal } from "../../../src/ui/mcp/guards.js";
 import type { McpScope } from "../../../src/ui/mcp/scope.js";
-import { callTool, toolsFor } from "../../../src/ui/mcp/tools.js";
+import { callTool, toolsFor } from "../../../src/mcp/tools.js";
 
 function fakeApi(): { api: DenApi; paths: string[] } {
   const paths: string[] = [];

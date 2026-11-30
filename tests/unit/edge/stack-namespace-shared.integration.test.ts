@@ -17,14 +17,14 @@ jest.mock("child_process", () => ({
   spawnSync: (...a: unknown[]) => mockSpawnSync(...a),
 }));
 
-type StackCommand = typeof import("../../../src/ui/cli/stack-command.js");
-type Status = typeof import("../../../src/shared/stacks/status.js");
+type StackCommand = typeof import("../../../src/projects/stack-command.js");
+type Status = typeof import("../../../src/projects/stacks/status.js");
 type Runner =
-  typeof import("../../../src/shared/environment-manager/service-runner.js");
+  typeof import("../../../src/projects/environment-manager/service-runner.js");
 type Seed =
-  typeof import("../../../src/shared/environment-manager/default-workspace.js");
+  typeof import("../../../src/projects/environment-manager/default-workspace.js");
 type WsMod =
-  typeof import("../../../src/shared/environment-manager/workspaces.js");
+  typeof import("../../../src/projects/environment-manager/workspaces.js");
 let stack: StackCommand;
 let status: Status;
 let runner: Runner;
@@ -182,13 +182,14 @@ beforeAll(async () => {
   process.env.DEN_DAEMONS_FILE = path.join(tmp, "daemons.json");
   delete process.env.DEN_STACK_WORKSPACE;
   delete process.env.DEN_WORKSPACE_OVERRIDE;
-  stack = await import("../../../src/ui/cli/stack-command.js");
-  status = await import("../../../src/shared/stacks/status.js");
+  stack = await import("../../../src/projects/stack-command.js");
+  status = await import("../../../src/projects/stacks/status.js");
   runner =
-    await import("../../../src/shared/environment-manager/service-runner.js");
+    await import("../../../src/projects/environment-manager/service-runner.js");
   seed =
-    await import("../../../src/shared/environment-manager/default-workspace.js");
-  wsMod = await import("../../../src/shared/environment-manager/workspaces.js");
+    await import("../../../src/projects/environment-manager/default-workspace.js");
+  wsMod =
+    await import("../../../src/projects/environment-manager/workspaces.js");
 });
 
 afterAll(() => {

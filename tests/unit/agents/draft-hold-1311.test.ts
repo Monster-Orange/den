@@ -7,7 +7,7 @@ import {
   heldForDraft,
   resolveAgentsDeps,
   typeIntoAgent,
-} from "../../../src/ui/cli/agent-ops.js";
+} from "../../../src/agents/agent-ops.js";
 import {
   clearDraft,
   draftPending,

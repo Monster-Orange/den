@@ -6,7 +6,7 @@ import {
   trustAnswerKey,
   trustPromptIn,
 } from "../../../src/shared/agents/trust-prompt.js";
-import * as ops from "../../../src/ui/cli/agent-ops.js";
+import * as ops from "../../../src/agents/agent-ops.js";
 import { cmdAgents } from "../../../src/ui/cli/agents-command.js";
 import { readRecord } from "../../../src/shared/agents/records.js";
 import { cleanupRigs, rig, settle } from "./helpers/rig.js";

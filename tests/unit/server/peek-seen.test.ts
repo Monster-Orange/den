@@ -4,8 +4,8 @@ import * as os from "os";
 import * as path from "path";
 import { Readable } from "stream";
 import type * as http from "http";
-import { NotificationStore } from "../../../src/shared/notifications.js";
-import { handleNotificationRoutes } from "../../../src/ui/server/notification-routes.js";
+import { NotificationStore } from "../../../src/notifications/notifications.js";
+import { handleNotificationRoutes } from "../../../src/notifications/notification-routes.js";
 
 let dir = "";
 beforeEach(() => {

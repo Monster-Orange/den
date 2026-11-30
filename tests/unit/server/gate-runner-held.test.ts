@@ -4,24 +4,24 @@ import * as http from "http";
 import type { AddressInfo } from "net";
 import * as os from "os";
 import * as path from "path";
-import { mintActorToken } from "../../../src/shared/actor-token.js";
-import { policyFor } from "../../../src/shared/approval-policy.js";
-import { RunnerTokens } from "../../../src/shared/gates/runner-tokens.js";
+import { mintActorToken } from "../../../src/sign-in/actor-token.js";
+import { policyFor } from "../../../src/approvals/approval-policy.js";
+import { RunnerTokens } from "../../../src/gate/runner-tokens.js";
 import {
   approvalView,
   createApprovalQueue,
   handleApprovalRoutes,
-} from "../../../src/ui/server/approval-routes.js";
-import { gateRunnerTokenOp } from "../../../src/ui/server/gate-routes.js";
+} from "../../../src/approvals/approval-routes.js";
+import { gateRunnerTokenOp } from "../../../src/gate/gate-routes.js";
 import {
   CRITICAL_HELD_ACTIONS,
   heldActions,
-} from "../../../src/ui/server/held-actions.js";
+} from "../../../src/approvals/held-actions.js";
 import {
   setPrincipal,
   type GuardResult,
   type Principal,
-} from "../../../src/ui/server/request-guard.js";
+} from "../../../src/sign-in/request-guard.js";
 
 const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), "den-runner-held-"));
 const tokens = () => RunnerTokens.at(stateDir);

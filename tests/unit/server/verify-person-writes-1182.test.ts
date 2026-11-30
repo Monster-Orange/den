@@ -4,28 +4,28 @@ import * as http from "http";
 import type { AddressInfo } from "net";
 import * as os from "os";
 import * as path from "path";
-import { cmdVerify } from "../../../src/ui/cli/verify-command.js";
+import { cmdVerify } from "../../../src/gate/cli/verify-command.js";
 import type {
   PersonServer,
   ServerAnswer,
-} from "../../../src/ui/cli/person-server.js";
+} from "../../../src/sign-in/person-server-cli.js";
 import {
   readRunRecord,
   writeRunRecord,
-} from "../../../src/shared/verify/records.js";
+} from "../../../src/gate/verify/records.js";
 import {
   importRecord,
   parseGateVerdict,
   IMPORT_DEFAULTS,
-} from "../../../src/shared/verify/imports.js";
+} from "../../../src/gate/verify/imports.js";
 import {
   handleVerifyRoutes,
   type VerifyServerDeps,
-} from "../../../src/ui/server/verify-routes.js";
+} from "../../../src/gate/verify-routes.js";
 import {
   setPrincipal,
   type Principal,
-} from "../../../src/ui/server/request-guard.js";
+} from "../../../src/sign-in/request-guard.js";
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "den-verify-1182-"));
 afterAll(() => fs.rmSync(tmp, { recursive: true, force: true }));
