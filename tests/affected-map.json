@@ -5084,6 +5084,8 @@
         "src/agents/lifecycle-cli.ts",
         "src/agents/relaunch-cli.ts",
         "src/agents/ticks-cli.ts",
+        "src/gate/pillars/browser/setup.ts",
+        "src/gate/pillars/security/run.ts",
         "src/page-frame/ui/shell.js",
         "src/ui/server/public/i18n/*.js"
       ],
