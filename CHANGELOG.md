@@ -6,6 +6,10 @@ config and manifest changes a distribution must make to move to it under
 
 ## [0.4.95] - unreleased
 
+### Fixed
+
+- Two copies of Den side by side in one folder no longer share a projects folder (issue 2040). Deleting a project in one copy could remove the other copy's clones. Now the first copy to start keeps the shared folder, and any other copy gets its own one beside it. It takes along its .code-workspace files and names any clones it left behind in its server log. A delete refuses any folder this copy didn't create.
+
 ### Changed
 
 - Tests: the agents-list reader's hold test (issue 1861) compares with a run on the same machine where the reader doesn't rest, and the other request steps through the event loop, not the file system. A busy runner no longer pushes it over.
