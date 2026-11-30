@@ -6,10 +6,10 @@ const ROOT = path.join(__dirname, "../../..");
 
 const FIXED = [
   "src/notifications/alerts.ts",
-  "src/shared/edge/address-check.ts",
-  "src/shared/edge/address-words.ts",
+  "src/edge/address-check.ts",
+  "src/edge/address-words.ts",
   "src/gate/browser-container.ts",
-  "src/shared/edge/bridge-listen.ts",
+  "src/edge/bridge-listen.ts",
   "src/doctor/rollup.ts",
   "src/shared/peer-process.ts",
   "src/shared/settings-cli-rows.ts",

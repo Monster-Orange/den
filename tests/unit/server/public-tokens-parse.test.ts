@@ -9,16 +9,19 @@ import { browserRoots } from "../helpers/browser-files.js";
 
 const PUBLIC = path.resolve(__dirname, "../../../src/ui/server/public");
 
+function under(dir: string): string[] {
+  return fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+    const p = path.join(dir, e.name);
+    if (e.isDirectory()) return under(p);
+    return /\.(js|html)$/.test(e.name) ? [p] : [];
+  });
+}
+
 function files(): string[] {
-  const out: string[] = [];
-  const walk = (dir: string) => {
-    for (const e of fs.readdirSync(dir, { withFileTypes: true }))
-      if (e.isDirectory()) walk(path.join(dir, e.name));
-      else if (/\.(js|html)$/.test(e.name))
-        out.push(path.relative(PUBLIC, path.join(dir, e.name)));
-  };
-  for (const root of browserRoots(PUBLIC)) walk(root);
-  return out.sort();
+  return browserRoots(PUBLIC)
+    .flatMap(under)
+    .map((f) => path.relative(PUBLIC, f))
+    .sort();
 }
 
 function productOf(raw: Record<string, string>) {

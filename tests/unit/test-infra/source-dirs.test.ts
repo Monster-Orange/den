@@ -20,6 +20,22 @@ put("src/pillars/old.ts", "export const PILLAR = 1;\n");
 put("src/ui/server/chain.ts", 'export * from "../../dom/hop.js";\n');
 put("src/dom/hop.ts", 'export * from "./moved.js";\n');
 put("src/ui/server/loop.ts", 'export * from "./loop.js";\n');
+put(
+  "src/ui/cli/two-line.ts",
+  'export * from "../../dom/moved.js";\nexport { default } from "../../dom/moved.js";\n',
+);
+put(
+  "src/ui/cli/barrel.ts",
+  'export * from "../../dom/moved.js";\nexport * from "../../dom/new-routes.js";\n',
+);
+put(
+  "src/ui/cli/named.ts",
+  'export { MOVED as M } from "../../dom/moved.js";\n',
+);
+put(
+  "src/ui/cli/mixed.ts",
+  'export * from "../../dom/moved.js";\nexport const OWN = 1;\n',
+);
 afterAll(() => fs.rmSync(root, { recursive: true, force: true }));
 
 const rel = (fs_: string[]) => fs_.map((f) => path.relative(root, f));
@@ -65,5 +81,14 @@ describe("source-dirs: a test's scan follows files that moved into a domain", ()
     expect(rel([realFile(path.join(SERVER, "index.ts"))])).toEqual([
       "src/ui/server/index.ts",
     ]);
+  });
+
+  it("a shim of several export-from lines to one file counts; a barrel or a file with its own code does not", () => {
+    const real = (f: string) =>
+      rel([realFile(path.join(root, "src", "ui", "cli", f))])[0];
+    expect(real("two-line.ts")).toBe("src/dom/moved.ts");
+    expect(real("named.ts")).toBe("src/dom/moved.ts");
+    expect(real("mixed.ts")).toBe("src/ui/cli/mixed.ts");
+    expect(real("barrel.ts")).toBe("src/ui/cli/barrel.ts");
   });
 });
