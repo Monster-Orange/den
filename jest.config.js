@@ -45,13 +45,15 @@ export default {
   extensionsToTreatAsEsm: [".ts"],
   moduleNameMapper: {
     "^@monster-orange/den/pw-guard$":
-      "<rootDir>/src/shared/gates/pw-guard-export.ts",
+      "<rootDir>/src/gate/pw-guard-export.ts",
     "^chalk$": "<rootDir>/tests/__mocks__/chalk.cjs",
     "^inquirer$": "<rootDir>/tests/__mocks__/inquirer.cjs",
     "^k6/http$": "<rootDir>/tests/__mocks__/k6-http.cjs",
     "^(\\.{1,2}/.*)\\.js$": "$1",
     "^/([A-Za-z0-9_-]+)\\.js$": "<rootDir>/src/ui/server/public/$1.js",
     "^/kit/([A-Za-z0-9_-]+)\\.js$": "<rootDir>/packages/den-ui/src/$1.js",
+    "^/([a-z][a-z0-9-]*)/ui/([a-z0-9][a-z0-9._-]*)\\.js$":
+      "<rootDir>/src/$1/ui/$2.js",
   },
   transform: {
     "^.+\\.[jt]sx?$": [
@@ -76,7 +78,7 @@ export default {
     "!src/shared/auth/token-providers/auth0.ts",
     "!src/shared/environment-manager/service-runner.ts",
     "!src/shared/terminal/tabs.ts",
-    "!src/ui/cli/test-runner.ts",
+    "!src/gate/cli/test-runner.ts",
     "!src/ui/cli/web-command.ts",
     "!src/ui/cli/index.ts",
     "!src/ui/cli/prompts.ts",

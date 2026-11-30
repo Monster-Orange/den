@@ -71,7 +71,7 @@ describe("pillar configs: global setup files are engine files that exist", () =>
 });
 
 describe("CLI test-runner: engine scripts", () => {
-  const TEST_RUNNER = "src/ui/cli/test-runner.ts";
+  const TEST_RUNNER = "src/gate/cli/test-runner.ts";
 
   it("never runs through npx or a cwd-relative src/ path", () => {
     const src = read(TEST_RUNNER);

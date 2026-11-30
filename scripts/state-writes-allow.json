@@ -1,7 +1,7 @@
 {
-  "src/hub-link/hub-files.ts": {
+  "src/distribution/create.ts": {
     "count": 2,
-    "reason": "hub pull: files written into the folder the person names, not state"
+    "reason": "new files in the person's new repo, created exclusively (wx)"
   },
   "src/pillars/journeys/report/junit.ts": {
     "count": 1,
@@ -55,21 +55,21 @@
     "count": 2,
     "reason": "the setup marker in the person's repo, and a temp setup script"
   },
-  "src/shared/gates/store.ts": {
+  "src/gate/store.ts": {
     "count": 1,
     "reason": "a lock folder's pid note: a lost write is covered by the 30 s rule"
   },
-  "src/shared/results/result-writer.ts": {
+  "src/hub-link/hub-files.ts": {
+    "count": 2,
+    "reason": "hub pull: files written into the folder the person names, not state"
+  },
+  "src/gate/results/result-writer.ts": {
     "count": 1,
     "reason": "test results: the index is written to a temp file and renamed, async"
   },
-  "src/shared/verify/pin.ts": {
+  "src/gate/verify/pin.ts": {
     "count": 1,
     "reason": "a pin note inside a temp folder that is renamed into place whole"
-  },
-  "src/ui/cli/create.ts": {
-    "count": 2,
-    "reason": "new files in the person's new repo, created exclusively (wx)"
   },
   "src/ui/cli/init.ts": {
     "count": 1,

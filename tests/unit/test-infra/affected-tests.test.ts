@@ -412,7 +412,7 @@ describe("tests that start Den as a process (issue 708)", () => {
     "src/hub-link/hub-delivery-loop.ts",
     "src/hub-link/hub-delivery.ts",
     "src/agents/agent-ops.ts",
-    "src/ui/server/attention.ts",
+    "src/notifications/attention.ts",
     "src/hub-link/hub-delivery-service.ts",
     "src/ui/server/index.ts",
     "tests/unit/server/attention-answered.test.ts",
@@ -571,6 +571,10 @@ describe("shell.js and the top-level data files run their readers, not everythin
   it.each([
     ["tests/quarantine.json", "tests/unit/test-infra/quarantine.test.ts"],
     ["tests/shard-times.json", "tests/unit/test-infra/shard-plan.test.ts"],
+    [
+      "tests/fixtures/gate/bad/407.mjs",
+      "tests/unit/test-infra/gate-checks.test.ts",
+    ],
   ])("%s runs %s, not everything", (f, t) => {
     const s = pick(f);
     expect(s.all).toBe(false);
