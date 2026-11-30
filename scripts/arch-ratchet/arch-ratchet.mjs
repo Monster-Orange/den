@@ -384,11 +384,23 @@ export function movedFiles(root, mb, cfg, base) {
     if (base.files?.[p] || !existsSync(join(root, p))) continue;
     const text = readFileSync(join(root, p), "utf-8");
     const sig = text.replace(MODULE_STMT, "").split("\n").map(significant).filter(Boolean);
+    const score = new Map();
+    for (const s of sig) for (const f of new Set(removed.get(s) ?? [])) score.set(f, (score.get(f) ?? 0) + 1);
+    const rank = (f) => -(score.get(f) ?? 0);
     const from = new Map();
-    for (const s of sig) { const q = removed.get(s); if (q?.length) { const f = q.shift(); from.set(f, (from.get(f) ?? 0) + 1); } }
+    for (const s of sig) {
+      const q = removed.get(s);
+      if (!q?.length) continue;
+      let k = 0;
+      for (let i = 1; i < q.length; i++) if (rank(q[i]) < rank(q[k])) k = i;
+      const f = q.splice(k, 1)[0];
+      from.set(f, (from.get(f) ?? 0) + 1);
+    }
     const moved = [...from.values()].reduce((a, b) => a + b, 0);
     if (!sig.length || moved / sig.length < MOVE_SHARE) continue;
-    out.push({ path: p, from: [...from.keys()].sort(), moved, of: sig.length, slack: pathLines(text) });
+    const [top, held] = [...from.entries()].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))[0];
+    const main = held * 2 > moved ? top : null;
+    out.push({ path: p, from: [...from.keys()].sort(), main, moved, of: sig.length, slack: pathLines(text) });
   }
   return out;
 }
@@ -481,7 +493,7 @@ export function main(argv = process.argv.slice(2), cwd = process.cwd()) {
     const mv = movedFiles(root, git(["merge-base", o.base, "HEAD"], root).trim(), cfg, base);
     movedList = mv;
     base = inheritCaps(mv, base, cfg);
-    const src = new Map(mv.map((x) => [x.path, x.from]));
+    const src = new Map(mv.map((x) => [x.path, x.main ? [x.main] : x.from]));
     if (mv.length) {
       const grp = new Map();
       for (const x of mv) if (x.from.length === 1) { grp.set(x.path, x.from[0]); grp.set(x.from[0], x.from[0]); }

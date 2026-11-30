@@ -28,7 +28,10 @@ Without it, only file sizes are checked.
 - **Moved code (with `--base`):** a new file whose lines are at least 90% lines the same diff removes from
   counted files is moved code. It keeps its source's numbers instead of the new-file caps: the source's line
   cap, function caps and cycle membership. The source and its pieces together can't pass the source's base
-  numbers: lines over the hard cap, and functions over the hard cap. Pieces of one file may import each other,
+  numbers: lines over the hard cap, and functions over the hard cap. A line that several removed files held
+  counts toward the removed file that shares the most lines with the new one, and that file is its main
+  source when it holds most of the piece's moved lines, so common lines elsewhere in a large diff don't blur where a piece came from. Pieces with the same
+  main source may import each other,
   and a run whose copies sit in different pieces isn't new duplication (a run repeated inside one file still
   is). Import lines don't count toward the 90%, and a line still matches when only its relative paths
   (`"./x"` becoming `"../ui/x"`) or a leading `export` changed. A moved file and its functions may grow by
