@@ -1,14 +1,14 @@
 
 import { test as base, Page } from "@playwright/test";
-import { envSelector } from "../../../shared/environment/env-selector.js";
-import { getCredentials } from "../../../shared/auth/headless-login.js";
-import { Auth0Helper } from "../../../shared/auth/auth0-helper.js";
+import { envSelector } from "../../../../shared/environment/env-selector.js";
+import { getCredentials } from "../../../../shared/auth/headless-login.js";
+import { Auth0Helper } from "../../../../shared/auth/auth0-helper.js";
 import path from "path";
-import { getDistRoot } from "../../../shared/paths.js";
+import { getDistRoot } from "../../../../shared/paths.js";
 import type {
   Environment,
   EnvironmentConfig,
-} from "../../../shared/types/index.js";
+} from "../../../../shared/types/index.js";
 
 type CustomFixtures = {
   environment: Environment;

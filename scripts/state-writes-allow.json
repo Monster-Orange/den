@@ -3,31 +3,31 @@
     "count": 2,
     "reason": "new files in the person's new repo, created exclusively (wx)"
   },
-  "src/pillars/journeys/report/junit.ts": {
+  "src/gate/pillars/journeys/report/junit.ts": {
     "count": 1,
     "reason": "test tooling: a journeys run's JUnit report in its report folder"
   },
-  "src/pillars/journeys/report/results.ts": {
+  "src/gate/pillars/journeys/report/results.ts": {
     "count": 1,
     "reason": "test tooling: a journeys run's results file in its report folder"
   },
-  "src/pillars/journeys/runner.ts": {
+  "src/gate/pillars/journeys/runner.ts": {
     "count": 1,
     "reason": "test tooling: a journey's transcript in its report folder"
   },
-  "src/pillars/journeys/sandbox.ts": {
+  "src/gate/pillars/journeys/sandbox.ts": {
     "count": 2,
     "reason": "test tooling: hook and permission files in a throwaway sandbox"
   },
-  "src/pillars/security/run.ts": {
+  "src/gate/pillars/security/run.ts": {
     "count": 1,
     "reason": "test tooling: security reports under the distribution's reports folder"
   },
-  "src/pillars/smoke/global-teardown.ts": {
+  "src/gate/pillars/smoke/global-teardown.ts": {
     "count": 1,
     "reason": "test tooling: the smoke run's hand-off file in its run folder"
   },
-  "src/pillars/smoke/setup-global.ts": {
+  "src/gate/pillars/smoke/setup-global.ts": {
     "count": 1,
     "reason": "test tooling: the smoke run's manifest in its run folder"
   },

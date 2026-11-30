@@ -2,13 +2,13 @@ import { describe, expect, it, jest } from "@jest/globals";
 import {
   autoSecurityTargets,
   discoverSecurityTargets,
-} from "../../../src/pillars/security/discover.js";
+} from "../../../src/gate/pillars/security/discover.js";
 import {
   EXIT_CLEAN,
   EXIT_INFRA_ERROR,
   runSecurityCli,
   type EntrypointDeps,
-} from "../../../src/pillars/security/run.js";
+} from "../../../src/gate/pillars/security/run.js";
 import { readSecurityAutoTargets } from "../../../src/shared/den-config.js";
 import type { WorkspaceService } from "../../../src/shared/manifest/workspace-manifests.js";
 import type { DenConfig } from "../../../src/shared/den-config.js";

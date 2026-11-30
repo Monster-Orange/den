@@ -7,8 +7,8 @@ import {
   type HttpCapabilityGrant,
   type HttpToolResult,
   type HttpToolPayload,
-} from "../../../src/pillars/journeys/tools/http-tool.js";
-import { RunLedger } from "../../../src/pillars/journeys/tools/ledger.js";
+} from "../../../src/gate/pillars/journeys/tools/http-tool.js";
+import { RunLedger } from "../../../src/gate/pillars/journeys/tools/ledger.js";
 import { testLedgerRegistry } from "./fixtures/test-app.js";
 import type { SDKCustomTool, SDKJsonValue } from "@cursor/sdk";
 

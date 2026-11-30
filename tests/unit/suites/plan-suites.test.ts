@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { planSuites, suiteRefusal } from "../../../src/pillars/suites/run.js";
+import { planSuites, suiteRefusal } from "../../../src/gate/pillars/suites/run.js";
 
 const repo = (name: string, tests: object, extra: object = {}) => ({
   address: `${name}/web`,

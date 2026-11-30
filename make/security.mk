@@ -3,7 +3,7 @@
 # Scan targets are declared in each workspace repo's .den.yml (or the
 # den-held manifests/<repo>.den.yml) under `security:`; the runner
 # drives ZAP in docker. Every target host must be on the owned-host allowlist
-# (config/den.yml `security.owned_hosts`). See src/pillars/security/.
+# (config/den.yml `security.owned_hosts`). See src/gate/pillars/security/.
 #
 # Usage:
 #   make test-sec-all env=<env>                      Every target, baseline mode
@@ -47,7 +47,7 @@ test-sec-all: .security-check-env
 	@echo "🛡️  Running ALL security scans..."
 	@echo "🌍 Environment: $(env)"
 	@echo ""
-	@$(DEN_TSX) $(DEN_ENGINE)/src/pillars/security/run.ts --env=$(env) $(SEC_FLAGS)
+	@$(DEN_TSX) $(DEN_ENGINE)/src/gate/pillars/security/run.ts --env=$(env) $(SEC_FLAGS)
 
 # make test-sec-<service> env=<env> [repo=<repo>]
 test-sec-%: .security-check-env
@@ -56,4 +56,4 @@ test-sec-%: .security-check-env
 	echo "🛡️  Running security scan for $$SERVICE_NAME..."; \
 	echo "🌍 Environment: $(env)"; \
 	echo ""; \
-	$(DEN_TSX) $(DEN_ENGINE)/src/pillars/security/run.ts --env=$(env) --service=$$SERVICE_NAME $(SEC_FLAGS)
+	$(DEN_TSX) $(DEN_ENGINE)/src/gate/pillars/security/run.ts --env=$(env) --service=$$SERVICE_NAME $(SEC_FLAGS)

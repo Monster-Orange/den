@@ -3,15 +3,15 @@ import { defineConfig } from "@playwright/test";
 import * as fs from "fs";
 import * as path from "path";
 import { findManifest, resolveService } from "./discover.js";
-import { getDistRoot } from "../../shared/paths.js";
-import { distPath, enginePath } from "../../shared/engine.js";
+import { getDistRoot } from "../../../shared/paths.js";
+import { distPath, enginePath } from "../../../shared/engine.js";
 import {
   resolveManifestSmokeBaseUrl,
   resolveSmokeBaseUrl,
 } from "./base-url.js";
 import { smokeRepoName } from "./smoke-repo.js";
 
-import { product } from "../../shared/product.js";
+import { product } from "../../../shared/product.js";
 const PROJECT_ROOT = getDistRoot();
 
 function resolveConfig() {
@@ -86,7 +86,7 @@ function resolveConfig() {
       `   The setup step runs automatically via make targets. If running`,
     );
     console.error(
-      `   playwright directly, run: SMOKE_SERVICE=${serviceName} SMOKE_REPO=${repoName} npx tsx src/pillars/smoke/setup.ts\n`,
+      `   playwright directly, run: SMOKE_SERVICE=${serviceName} SMOKE_REPO=${repoName} npx tsx src/gate/pillars/smoke/setup.ts\n`,
     );
     process.exit(1);
   }
@@ -100,8 +100,8 @@ export default defineConfig({
   testDir: svc.testDir,
   testMatch: svc.testMatch,
 
-  globalSetup: enginePath("src/pillars/smoke/global-setup.ts"),
-  globalTeardown: enginePath("src/pillars/smoke/global-teardown.ts"),
+  globalSetup: enginePath("src/gate/pillars/smoke/global-setup.ts"),
+  globalTeardown: enginePath("src/gate/pillars/smoke/global-teardown.ts"),
 
   fullyParallel: true,
   forbidOnly: !!process.env.CI,

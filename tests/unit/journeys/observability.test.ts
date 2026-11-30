@@ -8,14 +8,14 @@ import {
   JourneyEventBus,
   formatLiveLine,
   type JourneyEvent,
-} from "../../../src/pillars/journeys/observability/events.js";
+} from "../../../src/gate/pillars/journeys/observability/events.js";
 import {
   createMapperState,
   flushAssistantText,
   sdkMessageToEvents,
   summarizeArgs,
   summarizeResult,
-} from "../../../src/pillars/journeys/observability/sdk-mapper.js";
+} from "../../../src/gate/pillars/journeys/observability/sdk-mapper.js";
 
 function tmpFile(): string {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "jrn-obs-"));

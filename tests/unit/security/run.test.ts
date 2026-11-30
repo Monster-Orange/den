@@ -16,12 +16,12 @@ import {
   parseCliArgs,
   runSecurityCli,
   type EntrypointDeps,
-} from "../../../src/pillars/security/run.js";
+} from "../../../src/gate/pillars/security/run.js";
 import {
   discoverSecurityTargets,
   type DiscoveredSecurityTarget,
-} from "../../../src/pillars/security/discover.js";
-import { AUTH_HEADER_ENV } from "../../../src/pillars/security/plan.js";
+} from "../../../src/gate/pillars/security/discover.js";
+import { AUTH_HEADER_ENV } from "../../../src/gate/pillars/security/plan.js";
 import type {
   DiscoveredRepo,
   TestResult,

@@ -2,25 +2,25 @@
 import { describe, expect, it, jest } from "@jest/globals";
 import * as path from "path";
 
-import type { RunOutcome } from "../../../src/pillars/journeys/runner.js";
-import type { TeardownReport } from "../../../src/pillars/journeys/teardown.js";
-import { RunLedger } from "../../../src/pillars/journeys/tools/ledger.js";
+import type { RunOutcome } from "../../../src/gate/pillars/journeys/runner.js";
+import type { TeardownReport } from "../../../src/gate/pillars/journeys/teardown.js";
+import { RunLedger } from "../../../src/gate/pillars/journeys/tools/ledger.js";
 import { testLedgerRegistry } from "./fixtures/test-app.js";
-import type { SnapshotIndexEntry } from "../../../src/pillars/journeys/tools/snapshot-store.js";
-import type { Verdict } from "../../../src/pillars/journeys/verify/verdict.js";
-import type { FrictionPoint } from "../../../src/pillars/journeys/report/friction.js";
+import type { SnapshotIndexEntry } from "../../../src/gate/pillars/journeys/tools/snapshot-store.js";
+import type { Verdict } from "../../../src/gate/pillars/journeys/verify/verdict.js";
+import type { FrictionPoint } from "../../../src/gate/pillars/journeys/report/friction.js";
 import {
   collectJourneyReport,
   finalizeJourneyReport,
   type CollectJourneyReportInput,
   type CollectedJourneyReport,
-} from "../../../src/pillars/journeys/report/results.js";
+} from "../../../src/gate/pillars/journeys/report/results.js";
 import {
   JUNIT_OUTPUT_PATH,
   renderJourneysJUnitXml,
   type JourneysJUnitCase,
-} from "../../../src/pillars/journeys/report/junit.js";
-import { renderJourneyReportMarkdown } from "../../../src/pillars/journeys/report/render.js";
+} from "../../../src/gate/pillars/journeys/report/junit.js";
+import { renderJourneyReportMarkdown } from "../../../src/gate/pillars/journeys/report/render.js";
 import type { Pillar, TestResult } from "../../../src/shared/types/index.js";
 
 const REPORT_DIR = "/tmp/reports/journeys/jrn-user-first-item-ts-ab12";

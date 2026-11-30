@@ -12,7 +12,7 @@ import {
   resolveRegisteredRepoPath,
   resolvePerformanceService,
   resolveService,
-} from "../../../src/pillars/smoke/discover.js";
+} from "../../../src/gate/pillars/smoke/discover.js";
 import {
   buildPerformanceFixtureEnv,
   resolvePerformanceStorageFixture,
@@ -20,7 +20,7 @@ import {
   resolveSmokeCleanupFixture,
   resolveSmokeStorageFixture,
   smokeStorageFixtureHashInput,
-} from "../../../src/pillars/smoke/fixtures.js";
+} from "../../../src/gate/pillars/smoke/fixtures.js";
 import type {
   DiscoveredRepo,
   RawManifest,

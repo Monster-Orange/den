@@ -1032,8 +1032,8 @@
       "src/shared/agents/runtimes.ts"
     ],
     "tests/unit/cli/onboard-dry-run.integration.test.ts": [
-      "src/pillars/browser/setup.ts",
-      "src/pillars/smoke/setup.ts",
+      "src/gate/pillars/browser/setup.ts",
+      "src/gate/pillars/smoke/setup.ts",
       "CONTRIBUTING.md",
       "README.md",
       "docs/**"
@@ -1054,7 +1054,7 @@
       "src/notifications/attention.ts"
     ],
     "tests/unit/server/coach-routes.integration.test.ts": [
-      "src/pillars/security/findings.ts",
+      "src/gate/pillars/security/findings.ts",
       "src/coach/findings.ts"
     ],
     "tests/unit/server/crash-loop.integration.test.ts": [
@@ -1195,6 +1195,10 @@
     "tests/unit/hub-link/hub-tools-slow-stop.integration.test.ts": [
       "src/hub-link/hub-tools.ts",
       "src/hub-link/hub-tools-service.ts"
+    ],
+    "tests/unit/suite-teardown.test.ts": [
+      "src/gate/pillars/browser/setup.ts",
+      "src/gate/pillars/smoke/setup.ts"
     ]
   },
   "subjectless": [],
@@ -3821,8 +3825,8 @@
         "CONTRIBUTING.md",
         "README.md",
         "docs/**",
-        "src/pillars/browser/setup.ts",
-        "src/pillars/smoke/setup.ts"
+        "src/gate/pillars/browser/setup.ts",
+        "src/gate/pillars/smoke/setup.ts"
       ],
       "run": ["tests/unit/cli/onboard-dry-run.integration.test.ts"],
       "why": "starts Den as a process: its subject"
@@ -3976,7 +3980,7 @@
     },
     {
       "when": [
-        "src/pillars/perf/run.ts",
+        "src/gate/pillars/perf/run.ts",
         "src/ui/cli/create-main.ts",
         "src/ui/cli/index.ts"
       ],
@@ -4632,7 +4636,7 @@
       "when": [
         "src/coach/coach-routes.ts",
         "src/coach/findings.ts",
-        "src/pillars/security/findings.ts",
+        "src/gate/pillars/security/findings.ts",
         "src/ui/server/coach-routes.ts"
       ],
       "run": ["tests/unit/server/coach-routes.integration.test.ts"],
@@ -5738,7 +5742,10 @@
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": ["src/pillars/browser/setup.ts", "src/pillars/smoke/setup.ts"],
+      "when": [
+        "src/gate/pillars/browser/setup.ts",
+        "src/gate/pillars/smoke/setup.ts"
+      ],
       "run": ["tests/unit/suite-teardown.test.ts"],
       "why": "starts Den as a process: its subject"
     },

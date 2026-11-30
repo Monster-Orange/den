@@ -10,7 +10,7 @@ import * as fs from "fs/promises";
 import * as os from "os";
 import * as path from "path";
 
-jest.mock("../../../src/pillars/smoke/discover.js", () => ({
+jest.mock("../../../src/gate/pillars/smoke/discover.js", () => ({
   discoverRepos: jest.fn(),
 }));
 
@@ -18,7 +18,7 @@ jest.mock("../../../src/projects/manifest/read-manifest.js", () => ({
   readManifestAsync: jest.fn(),
 }));
 
-import { discoverRepos } from "../../../src/pillars/smoke/discover.js";
+import { discoverRepos } from "../../../src/gate/pillars/smoke/discover.js";
 import { readManifestAsync } from "../../../src/projects/manifest/read-manifest.js";
 import { ModuleScanner } from "../../../src/shared/test-discovery/module-scanner.js";
 import type {
@@ -473,6 +473,7 @@ describe("ModuleScanner performance discovery", () => {
     const fallbackDir = path.join(
       tempDir,
       "src",
+      "gate",
       "pillars",
       "browser",
       "tests",
@@ -480,7 +481,15 @@ describe("ModuleScanner performance discovery", () => {
     );
     await fs.mkdir(fallbackDir, { recursive: true });
     await fs.mkdir(
-      path.join(tempDir, "src", "pillars", "browser", "tests", "helpers"),
+      path.join(
+        tempDir,
+        "src",
+        "gate",
+        "pillars",
+        "browser",
+        "tests",
+        "helpers",
+      ),
       { recursive: true },
     );
     await fs.writeFile(

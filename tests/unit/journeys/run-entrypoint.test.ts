@@ -1,7 +1,7 @@
 
 import { describe, expect, it, jest } from "@jest/globals";
-import type { DiscoveredJourneySpec } from "../../../src/pillars/journeys/discover.js";
-import type { RunOutcome } from "../../../src/pillars/journeys/runner.js";
+import type { DiscoveredJourneySpec } from "../../../src/gate/pillars/journeys/discover.js";
+import type { RunOutcome } from "../../../src/gate/pillars/journeys/runner.js";
 import {
   EXIT_ALL_PASSED,
   EXIT_INFRA_ERROR,
@@ -11,12 +11,12 @@ import {
   runJourneysCli,
   transcriptContainsSecret,
   type EntrypointDeps,
-} from "../../../src/pillars/journeys/run.js";
-import type { JourneySpec } from "../../../src/pillars/journeys/spec/schema.js";
-import type { TeardownReport } from "../../../src/pillars/journeys/teardown.js";
-import { RunLedger } from "../../../src/pillars/journeys/tools/ledger.js";
+} from "../../../src/gate/pillars/journeys/run.js";
+import type { JourneySpec } from "../../../src/gate/pillars/journeys/spec/schema.js";
+import type { TeardownReport } from "../../../src/gate/pillars/journeys/teardown.js";
+import { RunLedger } from "../../../src/gate/pillars/journeys/tools/ledger.js";
 import { testLedgerRegistry } from "./fixtures/test-app.js";
-import type { Verdict } from "../../../src/pillars/journeys/verify/verdict.js";
+import type { Verdict } from "../../../src/gate/pillars/journeys/verify/verdict.js";
 
 
 function makeSpec(overrides: Partial<JourneySpec> = {}): JourneySpec {

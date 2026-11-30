@@ -7,14 +7,14 @@ import type {
 } from "@playwright/test/reporter";
 import * as fs from "fs";
 import * as path from "path";
-import { getDistRoot } from "../../shared/paths.js";
-import { distPath } from "../../shared/engine.js";
+import { getDistRoot } from "../../../shared/paths.js";
+import { distPath } from "../../../shared/engine.js";
 import { fileURLToPath } from "url";
-import { resultWriter } from "../../shared/results/result-writer.js";
+import { resultWriter } from "../../../shared/results/result-writer.js";
 import {
   resolveAuthPath,
   resolveEnv,
-} from "../../shared/environment/playwright-env.js";
+} from "../../../shared/environment/playwright-env.js";
 import * as os from "os";
 
 const __filename = fileURLToPath(import.meta.url);

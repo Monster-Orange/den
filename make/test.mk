@@ -27,8 +27,8 @@ test-syn-all: .check-auth
 	@echo "🧪 Running ALL synthetic tests (headless)..."
 	@echo "🌍 Environment: $(env)"
 	@echo ""
-	@SYNTH_REPO=$(repo) $(DEN_TSX) $(DEN_ENGINE)/src/pillars/browser/setup.ts && \
-	SYNTH_REPO=$(repo) $(DEN_PLAYWRIGHT) test --config=$(DEN_ENGINE)/src/pillars/browser/playwright.config.ts
+	@SYNTH_REPO=$(repo) $(DEN_TSX) $(DEN_ENGINE)/src/gate/pillars/browser/setup.ts && \
+	SYNTH_REPO=$(repo) $(DEN_PLAYWRIGHT) test --config=$(DEN_ENGINE)/src/gate/pillars/browser/playwright.config.ts
 	@[ ! "$$CI" = "true" ] && [ -d "playwright-report" ] && $(MAKE) --no-print-directory _open-report || true
 
 # make test-syn-<module>
@@ -36,12 +36,12 @@ test-syn-%: .check-auth
 	@MODULE_NAME=$(subst test-syn-,,$@); \
 	STAGING_DIR=".synth-run/$(repo)/$$MODULE_NAME"; \
 	echo "🧪 Staging synthetic tests for repo=$(repo)..."; \
-	SYNTH_REPO=$(repo) $(DEN_TSX) $(DEN_ENGINE)/src/pillars/browser/setup.ts || exit 1; \
+	SYNTH_REPO=$(repo) $(DEN_TSX) $(DEN_ENGINE)/src/gate/pillars/browser/setup.ts || exit 1; \
 	if [ -d "$$STAGING_DIR" ]; then \
 		echo "🧪 Running synthetic/$$MODULE_NAME tests..."; \
 		echo "🌍 Environment: $(env)"; \
 		echo ""; \
-		SYNTH_REPO=$(repo) $(DEN_PLAYWRIGHT) test --config=$(DEN_ENGINE)/src/pillars/browser/playwright.config.ts "$$STAGING_DIR/"; \
+		SYNTH_REPO=$(repo) $(DEN_PLAYWRIGHT) test --config=$(DEN_ENGINE)/src/gate/pillars/browser/playwright.config.ts "$$STAGING_DIR/"; \
 	else \
 		echo "❌ Module '$$MODULE_NAME' not found in .synth-run/$(repo)/"; \
 		echo ""; \
@@ -57,22 +57,22 @@ test-int-all: .check-auth
 	@echo "🧪 Running ALL integration tests (headless)..."
 	@echo "🌍 Environment: $(env)"
 	@echo ""
-	@$(DEN_PLAYWRIGHT) test --config=$(DEN_ENGINE)/src/pillars/api/playwright.config.ts
+	@$(DEN_PLAYWRIGHT) test --config=$(DEN_ENGINE)/src/gate/pillars/api/playwright.config.ts
 	@[ ! "$$CI" = "true" ] && [ -d "playwright-report" ] && $(MAKE) --no-print-directory _open-report || true
 
 # make test-int-<module>
 test-int-%: .check-auth
 	@MODULE_NAME=$(subst test-int-,,$@); \
-	if [ -d "$(DEN_ENGINE)/src/pillars/api/tests/$$MODULE_NAME" ]; then \
+	if [ -d "$(DEN_ENGINE)/src/gate/pillars/api/tests/$$MODULE_NAME" ]; then \
 		echo "🧪 Running integration/$$MODULE_NAME API tests..."; \
 		echo "🌍 Environment: $(env)"; \
 		echo ""; \
-		$(DEN_PLAYWRIGHT) test --config=$(DEN_ENGINE)/src/pillars/api/playwright.config.ts $(DEN_ENGINE)/src/pillars/api/tests/$$MODULE_NAME/; \
+		$(DEN_PLAYWRIGHT) test --config=$(DEN_ENGINE)/src/gate/pillars/api/playwright.config.ts $(DEN_ENGINE)/src/gate/pillars/api/tests/$$MODULE_NAME/; \
 	else \
-		echo "❌ Module 'src/pillars/api/tests/$$MODULE_NAME' not found"; \
+		echo "❌ Module 'src/gate/pillars/api/tests/$$MODULE_NAME' not found"; \
 		echo ""; \
 		echo "Available modules:"; \
-		find $(DEN_ENGINE)/src/pillars/api/tests/ -maxdepth 1 -type d ! -name "tests" ! -name "_*" -exec basename {} \; | sort | sed 's/^/  - test-int-/'; \
+		find $(DEN_ENGINE)/src/gate/pillars/api/tests/ -maxdepth 1 -type d ! -name "tests" ! -name "_*" -exec basename {} \; | sort | sed 's/^/  - test-int-/'; \
 		exit 1; \
 	fi
 	@[ ! "$$CI" = "true" ] && [ -d "playwright-report" ] && $(MAKE) --no-print-directory _open-report || true
@@ -164,9 +164,9 @@ smoke-clone:
 	else \
 		echo "📦 Cloning repos at deployed SHA for env=$(env)..."; \
 		if [ -n "$(repo)" ]; then \
-			$(DEN_TSX) $(DEN_ENGINE)/src/pillars/smoke/setup-env.ts --env $(env) --repo $(repo); \
+			$(DEN_TSX) $(DEN_ENGINE)/src/gate/pillars/smoke/setup-env.ts --env $(env) --repo $(repo); \
 		else \
-			$(DEN_TSX) $(DEN_ENGINE)/src/pillars/smoke/setup-env.ts --env $(env); \
+			$(DEN_TSX) $(DEN_ENGINE)/src/gate/pillars/smoke/setup-env.ts --env $(env); \
 		fi; \
 	fi
 
@@ -232,16 +232,16 @@ test-smk-all:
 	@echo "💨 Running ALL smoke tests (repo=$(repo), env=$(env))..."
 	@echo ""
 	@if [ "$(env)" != "local" ] && [ "$${USE_LOCAL_CHECKOUT:-0}" != "1" ]; then \
-		$(DEN_TSX) $(DEN_ENGINE)/src/pillars/smoke/setup-env.ts --env $(env) --repo $(repo) || exit 1; \
+		$(DEN_TSX) $(DEN_ENGINE)/src/gate/pillars/smoke/setup-env.ts --env $(env) --repo $(repo) || exit 1; \
 	fi
 	@SERVICES=$$(node $(DEN_ENGINE)/scripts/manifest-read.cjs ".den/$(repo)" smoke-keys 2>/dev/null) \
 	|| (echo "❌ Cannot read manifest for repo=$(repo). Run: make smoke-link repo=$(repo)"; exit 1); \
 	for svc in $$SERVICES; do \
-		SMOKE_SERVICE=$$svc SMOKE_REPO=$(repo) $(DEN_TSX) $(DEN_ENGINE)/src/pillars/smoke/setup.ts || exit 1; \
+		SMOKE_SERVICE=$$svc SMOKE_REPO=$(repo) $(DEN_TSX) $(DEN_ENGINE)/src/gate/pillars/smoke/setup.ts || exit 1; \
 	done && \
 	SMOKE_REPO=$(repo) \
-		$(DEN_PLAYWRIGHT) test --config=$(DEN_ENGINE)/src/pillars/smoke/playwright-all.config.ts && \
-	$(DEN_TSX) $(DEN_ENGINE)/src/pillars/smoke/ensure-smoke-teardown.ts
+		$(DEN_PLAYWRIGHT) test --config=$(DEN_ENGINE)/src/gate/pillars/smoke/playwright-all.config.ts && \
+	$(DEN_TSX) $(DEN_ENGINE)/src/gate/pillars/smoke/ensure-smoke-teardown.ts
 	@[ ! "$$CI" = "true" ] && [ "$$OPEN_REPORT" = "1" ] && [ -d "playwright-report" ] && $(MAKE) --no-print-directory _open-report || true
 
 # All smoke tests across ALL registered repos — one combined report (use in CI)
@@ -249,11 +249,11 @@ test-smk-global:
 	@echo "💨 Running ALL smoke tests across ALL registered repos (env=$(env))..."
 	@echo ""
 	@if [ "$(env)" != "local" ] && [ "$${USE_LOCAL_CHECKOUT:-0}" != "1" ]; then \
-		$(DEN_TSX) $(DEN_ENGINE)/src/pillars/smoke/setup-env.ts --env $(env) || exit 1; \
+		$(DEN_TSX) $(DEN_ENGINE)/src/gate/pillars/smoke/setup-env.ts --env $(env) || exit 1; \
 	fi
-	@$(DEN_TSX) $(DEN_ENGINE)/src/pillars/smoke/setup-global.ts && \
-	$(DEN_PLAYWRIGHT) test --config=$(DEN_ENGINE)/src/pillars/smoke/playwright-global.config.ts && \
-	$(DEN_TSX) $(DEN_ENGINE)/src/pillars/smoke/ensure-smoke-teardown.ts
+	@$(DEN_TSX) $(DEN_ENGINE)/src/gate/pillars/smoke/setup-global.ts && \
+	$(DEN_PLAYWRIGHT) test --config=$(DEN_ENGINE)/src/gate/pillars/smoke/playwright-global.config.ts && \
+	$(DEN_TSX) $(DEN_ENGINE)/src/gate/pillars/smoke/ensure-smoke-teardown.ts
 	@[ ! "$$CI" = "true" ] && [ "$$OPEN_REPORT" = "1" ] && [ -d "playwright-report" ] && $(MAKE) --no-print-directory _open-report || true
 
 # All suites for a specific service — make test-smk-api-all
@@ -262,12 +262,12 @@ test-smk-%-all:
 	echo "💨 Running ALL $$SERVICE smoke tests (repo=$(repo), env=$(env))..."; \
 	echo ""; \
 	if [ "$(env)" != "local" ] && [ "$${USE_LOCAL_CHECKOUT:-0}" != "1" ]; then \
-		$(DEN_TSX) $(DEN_ENGINE)/src/pillars/smoke/setup-env.ts --env $(env) --repo $(repo) || exit 1; \
+		$(DEN_TSX) $(DEN_ENGINE)/src/gate/pillars/smoke/setup-env.ts --env $(env) --repo $(repo) || exit 1; \
 	fi; \
-	SMOKE_SERVICE=$$SERVICE SMOKE_REPO=$(repo) $(DEN_TSX) $(DEN_ENGINE)/src/pillars/smoke/setup.ts && \
+	SMOKE_SERVICE=$$SERVICE SMOKE_REPO=$(repo) $(DEN_TSX) $(DEN_ENGINE)/src/gate/pillars/smoke/setup.ts && \
 	SMOKE_SERVICE=$$SERVICE SMOKE_REPO=$(repo) \
-		$(DEN_PLAYWRIGHT) test --config=$(DEN_ENGINE)/src/pillars/smoke/playwright.config.ts && \
-	$(DEN_TSX) $(DEN_ENGINE)/src/pillars/smoke/ensure-smoke-teardown.ts
+		$(DEN_PLAYWRIGHT) test --config=$(DEN_ENGINE)/src/gate/pillars/smoke/playwright.config.ts && \
+	$(DEN_TSX) $(DEN_ENGINE)/src/gate/pillars/smoke/ensure-smoke-teardown.ts
 	@[ ! "$$CI" = "true" ] && [ "$$OPEN_REPORT" = "1" ] && [ -d "playwright-report" ] && $(MAKE) --no-print-directory _open-report || true
 
 # Specific suite — make test-smk-api-items
@@ -294,9 +294,9 @@ test-smk-%:
 	echo "💨 Running $$SERVICE/$$SUITE smoke tests (repo=$(repo), env=$(env))..."; \
 	echo ""; \
 	if [ "$(env)" != "local" ] && [ "$${USE_LOCAL_CHECKOUT:-0}" != "1" ]; then \
-		$(DEN_TSX) $(DEN_ENGINE)/src/pillars/smoke/setup-env.ts --env $(env) --repo $(repo) || exit 1; \
+		$(DEN_TSX) $(DEN_ENGINE)/src/gate/pillars/smoke/setup-env.ts --env $(env) --repo $(repo) || exit 1; \
 	fi; \
-	SMOKE_SERVICE=$$SERVICE SMOKE_REPO=$(repo) $(DEN_TSX) $(DEN_ENGINE)/src/pillars/smoke/setup.ts && \
+	SMOKE_SERVICE=$$SERVICE SMOKE_REPO=$(repo) $(DEN_TSX) $(DEN_ENGINE)/src/gate/pillars/smoke/setup.ts && \
 	if [ ! -d "$$SUITE_DIR" ]; then \
 		echo "❌ Suite '$$SUITE' not found: $$SUITE_DIR"; \
 		echo ""; \
@@ -307,8 +307,8 @@ test-smk-%:
 		exit 1; \
 	fi; \
 	SMOKE_SERVICE=$$SERVICE SMOKE_REPO=$(repo) \
-		$(DEN_PLAYWRIGHT) test --config=$(DEN_ENGINE)/src/pillars/smoke/playwright.config.ts "$$SUITE_DIR" && \
-	$(DEN_TSX) $(DEN_ENGINE)/src/pillars/smoke/ensure-smoke-teardown.ts
+		$(DEN_PLAYWRIGHT) test --config=$(DEN_ENGINE)/src/gate/pillars/smoke/playwright.config.ts "$$SUITE_DIR" && \
+	$(DEN_TSX) $(DEN_ENGINE)/src/gate/pillars/smoke/ensure-smoke-teardown.ts
 	@[ ! "$$CI" = "true" ] && [ "$$OPEN_REPORT" = "1" ] && [ -d "playwright-report" ] && $(MAKE) --no-print-directory _open-report || true
 
 # ── JWT token cache ───────────────────────────────────────────────────────────

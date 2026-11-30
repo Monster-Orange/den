@@ -3,10 +3,10 @@ import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import { discoverJourneySpecs } from "../../../src/pillars/journeys/discover.js";
-import { JourneySpecError } from "../../../src/pillars/journeys/spec/loader.js";
+import { discoverJourneySpecs } from "../../../src/gate/pillars/journeys/discover.js";
+import { JourneySpecError } from "../../../src/gate/pillars/journeys/spec/loader.js";
 import type { DiscoveredRepo } from "../../../src/shared/types/index.js";
-import { JourneysAppConfigError } from "../../../src/pillars/journeys/app-config.js";
+import { JourneysAppConfigError } from "../../../src/gate/pillars/journeys/app-config.js";
 import { TEST_APP } from "./fixtures/test-app.js";
 
 

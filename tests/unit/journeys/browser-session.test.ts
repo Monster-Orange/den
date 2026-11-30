@@ -29,7 +29,7 @@ import { resolveAuthPath } from "../../../src/projects/environment/playwright-en
 import {
   provisionBrowserSession,
   deriveApiTokenFromSession,
-} from "../../../src/pillars/journeys/tools/browser-session.js";
+} from "../../../src/gate/pillars/journeys/tools/browser-session.js";
 
 const mockedGetCredentials = getCredentials as jest.Mock;
 const mockedHeadlessLogin = headlessLogin as jest.Mock;

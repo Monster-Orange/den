@@ -5,7 +5,7 @@ import {
   JourneySpecError,
   loadJourneySpec,
   parseJourneySpec,
-} from "../../../src/pillars/journeys/spec/loader.js";
+} from "../../../src/gate/pillars/journeys/spec/loader.js";
 
 const fixturesDir = path.join(
   process.cwd(),

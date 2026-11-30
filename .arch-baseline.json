@@ -246,6 +246,92 @@
    "fnOver": 1,
    "fnMax": 171
   },
+  "src/gate/pillars/api/global-setup.ts": {
+   "lines": 70,
+   "fnMax": 64
+  },
+  "src/gate/pillars/browser/global-setup.ts": {
+   "lines": 107,
+   "fnMax": 63
+  },
+  "src/gate/pillars/browser/setup.ts": {
+   "lines": 146,
+   "fnMax": 63
+  },
+  "src/gate/pillars/journeys/report/friction.ts": {
+   "lines": 220,
+   "fnMax": 119
+  },
+  "src/gate/pillars/journeys/report/results.ts": {
+   "lines": 260,
+   "fnMax": 61
+  },
+  "src/gate/pillars/journeys/run.ts": {
+   "lines": 520,
+   "fnOver": 2,
+   "fnMax": 177
+  },
+  "src/gate/pillars/journeys/runner.ts": {
+   "lines": 718,
+   "fnOver": 1,
+   "fnMax": 257
+  },
+  "src/gate/pillars/journeys/tools/browser-tool.ts": {
+   "lines": 656,
+   "fnOver": 1,
+   "fnMax": 498
+  },
+  "src/gate/pillars/journeys/tools/http-tool.ts": {
+   "lines": 377,
+   "fnOver": 2,
+   "fnMax": 203
+  },
+  "src/gate/pillars/journeys/verify/assertions.ts": {
+   "lines": 375,
+   "fnMax": 103
+  },
+  "src/gate/pillars/perf/run.ts": {
+   "lines": 308,
+   "fnOver": 1,
+   "fnMax": 145
+  },
+  "src/gate/pillars/security/run.ts": {
+   "lines": 633,
+   "fnOver": 1,
+   "fnMax": 201
+  },
+  "src/gate/pillars/smoke/fixtures.ts": {
+   "lines": 418,
+   "fnOver": 1,
+   "fnMax": 124
+  },
+  "src/gate/pillars/smoke/global-setup-all.ts": {
+   "lines": 230,
+   "fnOver": 1,
+   "fnMax": 209
+  },
+  "src/gate/pillars/smoke/global-setup-global.ts": {
+   "lines": 232,
+   "fnOver": 1,
+   "fnMax": 213
+  },
+  "src/gate/pillars/smoke/global-setup.ts": {
+   "lines": 223,
+   "fnOver": 1,
+   "fnMax": 202
+  },
+  "src/gate/pillars/smoke/playwright.config.ts": {
+   "lines": 124,
+   "fnMax": 73
+  },
+  "src/gate/pillars/smoke/setup-env.ts": {
+   "lines": 91,
+   "fnMax": 65
+  },
+  "src/gate/pillars/smoke/setup-global.ts": {
+   "lines": 98,
+   "fnMax": 80
+  },
   "src/gate/reporting/slack-reporter.ts": {
    "lines": 267,
    "fnMax": 68
@@ -272,8 +358,8 @@
    "fnMax": 158
   },
   "src/gate/test-discovery/module-scanner.ts": {
-   "lines": 436,
-   "fnMax": 70
+   "lines": 440,
+   "fnMax": 71
   },
   "src/gate/ui/gate-chip.js": {
    "lines": 376,
@@ -545,92 +631,6 @@
   "src/page-kit/ui/tab-count.js": {
    "lines": 109,
    "fnMax": 77
-  },
-  "src/pillars/api/global-setup.ts": {
-   "lines": 70,
-   "fnMax": 64
-  },
-  "src/pillars/browser/global-setup.ts": {
-   "lines": 107,
-   "fnMax": 63
-  },
-  "src/pillars/browser/setup.ts": {
-   "lines": 146,
-   "fnMax": 63
-  },
-  "src/pillars/journeys/report/friction.ts": {
-   "lines": 220,
-   "fnMax": 119
-  },
-  "src/pillars/journeys/report/results.ts": {
-   "lines": 260,
-   "fnMax": 61
-  },
-  "src/pillars/journeys/run.ts": {
-   "lines": 520,
-   "fnOver": 2,
-   "fnMax": 177
-  },
-  "src/pillars/journeys/runner.ts": {
-   "lines": 718,
-   "fnOver": 1,
-   "fnMax": 257
-  },
-  "src/pillars/journeys/tools/browser-tool.ts": {
-   "lines": 656,
-   "fnOver": 1,
-   "fnMax": 498
-  },
-  "src/pillars/journeys/tools/http-tool.ts": {
-   "lines": 377,
-   "fnOver": 2,
-   "fnMax": 203
-  },
-  "src/pillars/journeys/verify/assertions.ts": {
-   "lines": 375,
-   "fnMax": 103
-  },
-  "src/pillars/perf/run.ts": {
-   "lines": 308,
-   "fnOver": 1,
-   "fnMax": 145
-  },
-  "src/pillars/security/run.ts": {
-   "lines": 633,
-   "fnOver": 1,
-   "fnMax": 201
-  },
-  "src/pillars/smoke/fixtures.ts": {
-   "lines": 418,
-   "fnOver": 1,
-   "fnMax": 124
-  },
-  "src/pillars/smoke/global-setup-all.ts": {
-   "lines": 230,
-   "fnOver": 1,
-   "fnMax": 209
-  },
-  "src/pillars/smoke/global-setup-global.ts": {
-   "lines": 232,
-   "fnOver": 1,
-   "fnMax": 213
-  },
-  "src/pillars/smoke/global-setup.ts": {
-   "lines": 223,
-   "fnOver": 1,
-   "fnMax": 202
-  },
-  "src/pillars/smoke/playwright.config.ts": {
-   "lines": 124,
-   "fnMax": 73
-  },
-  "src/pillars/smoke/setup-env.ts": {
-   "lines": 91,
-   "fnMax": 65
-  },
-  "src/pillars/smoke/setup-global.ts": {
-   "lines": 98,
-   "fnMax": 80
   },
   "src/projects/environment-manager/derivation/derived-up.ts": {
    "lines": 200,
@@ -1293,6 +1293,8 @@
   "src/agents/start-cli.ts",
   "src/coach/breakdown.ts",
   "src/coach/findings.ts",
+  "src/gate/pillars/journeys/report/render.ts",
+  "src/gate/pillars/journeys/report/results.ts",
   "src/gate/verify/imports.ts",
   "src/gate/verify/records.ts",
   "src/gate/verify/run.ts",
@@ -1314,8 +1316,6 @@
   "src/notifications/attention.ts",
   "src/notifications/cap-bell.ts",
   "src/notifications/notification-service.ts",
-  "src/pillars/journeys/report/render.ts",
-  "src/pillars/journeys/report/results.ts",
   "src/projects/environment-manager/service-runner.ts",
   "src/projects/onboard-command.ts",
   "src/projects/onboard-reads.ts",
