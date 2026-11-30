@@ -87,6 +87,22 @@
    "fnOver": 1,
    "fnMax": 900
   },
+  "src/apps/app-feed-reader.ts": {
+   "lines": 376,
+   "fnMax": 88
+  },
+  "src/apps/app-feed-service.ts": {
+   "lines": 724,
+   "fnMax": 84
+  },
+  "src/apps/embed-routes.ts": {
+   "lines": 748,
+   "fnMax": 115
+  },
+  "src/apps/feed-pinned-request.ts": {
+   "lines": 94,
+   "fnMax": 81
+  },
   "src/coach/asks.ts": {
    "lines": 261,
    "fnMax": 93
@@ -390,10 +406,6 @@
   "src/shared/agents/trust-prompt.ts": {
    "lines": 238,
    "fnMax": 102
-  },
-  "src/shared/app-feed-reader.ts": {
-   "lines": 376,
-   "fnMax": 88
   },
   "src/shared/cli/prompts.ts": {
    "lines": 655,
@@ -863,10 +875,6 @@
    "lines": 143,
    "fnMax": 88
   },
-  "src/ui/server/app-feed-service.ts": {
-   "lines": 724,
-   "fnMax": 84
-  },
   "src/ui/server/device-flows.ts": {
    "lines": 339,
    "fnMax": 67
@@ -875,14 +883,6 @@
    "lines": 156,
    "fnOver": 1,
    "fnMax": 125
-  },
-  "src/ui/server/embed-routes.ts": {
-   "lines": 748,
-   "fnMax": 115
-  },
-  "src/ui/server/feed-pinned-request.ts": {
-   "lines": 94,
-   "fnMax": 81
   },
   "src/ui/server/gate-routes.ts": {
    "lines": 987,

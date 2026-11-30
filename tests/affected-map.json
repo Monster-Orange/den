@@ -191,9 +191,9 @@
       "src/ui/server/workspace-routes.ts"
     ],
     "tests/unit/server/embed-frame.browser.test.ts": [
-      "src/ui/server/embed-routes.ts",
-      "src/ui/server/embed-keys.ts",
-      "src/shared/embed-settings.ts"
+      "src/apps/embed-routes.ts",
+      "src/apps/embed-keys.ts",
+      "src/apps/embed-settings.ts"
     ],
     "tests/unit/cli/address-455-unchecked.integration.test.ts": [
       "src/shared/edge/address-check.ts",
@@ -638,7 +638,7 @@
       "src/shared/agents/project-mcp.ts"
     ],
     "tests/unit/server/app-feeds-edit-1480.browser.test.ts": [
-      "src/shared/agents/app-feeds.ts",
+      "src/apps/app-feeds.ts",
       "src/ui/server/public/settings-registry.js"
     ],
     "tests/unit/server/project-mode.browser.test.ts": [
@@ -4193,7 +4193,7 @@
     },
     {
       "when": [
-        "src/shared/agents/app-feeds.ts",
+        "src/apps/app-feeds.ts",
         "src/ui/server/public/settings-registry.js"
       ],
       "run": ["tests/unit/server/app-feeds-edit-1480.browser.test.ts"],
@@ -4421,9 +4421,9 @@
     },
     {
       "when": [
-        "src/shared/embed-settings.ts",
-        "src/ui/server/embed-keys.ts",
-        "src/ui/server/embed-routes.ts"
+        "src/apps/embed-keys.ts",
+        "src/apps/embed-routes.ts",
+        "src/apps/embed-settings.ts"
       ],
       "run": ["tests/unit/server/embed-frame.browser.test.ts"],
       "why": "starts Den as a process: its subject"
