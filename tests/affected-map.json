@@ -4769,6 +4769,9 @@
     },
     {
       "when": [
+        "src/agents/lifecycle-cli.ts",
+        "src/agents/relaunch-cli.ts",
+        "src/agents/ticks-cli.ts",
         "src/ui/server/public/i18n/*.js",
         "src/ui/server/public/shell.js"
       ],
