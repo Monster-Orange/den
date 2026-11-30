@@ -118,19 +118,6 @@
         "sha": "021463e6caf5cfbd7ad7f328ed5f526b352c2060",
         "note": "No CI run on this sha passed it (a red is never re-run). The change on that sha touched only label and help strings, not the bell. Review didn't have the keyboard before the row dropped: the page had focus, the panel was open and the same Review button was connected, but the active element was the body. Two other cases in this file are quarantined under the same issue."
       }
-    },
-    {
-      "file": "tests/unit/hub-link/hub-tools-restart.integration.test.ts",
-      "test": "issue 193 reopened: Hub adds a tool while an idle Claude Code agent runs restarted with --resume on the same conversation, its proxy lists the new tool, nothing typed before",
-      "issue": 2115,
-      "added": "2026-11-30",
-      "evidence": {
-        "failed_run": 46445373551,
-        "failed_job": 141944673829,
-        "job": "pr-shards (24.13.0, 1)",
-        "sha": "df74d9285793397282eed13ee5de3f9851aab21f",
-        "note": "On the same sha it passed in run 46445387760, tests (24.13.0, 6) and tests (22.13.0, 6). The failing shard ran 1179 tests; the test's 30 s wait for the restart signal ran out (line 167)."
-      }
     }
   ]
 }
