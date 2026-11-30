@@ -68,6 +68,9 @@ export default {
   collectCoverageFrom: [
     "src/shared/**/*.ts",
     "src/ui/**/*.ts",
+    "src/agents/**/*.ts",
+    "src/mcp/**/*.ts",
+    "src/startup/**/*.ts",
     "!src/shared/**/*.d.ts",
     "!src/shared/**/index.ts",
     "!**/*.test.ts",
