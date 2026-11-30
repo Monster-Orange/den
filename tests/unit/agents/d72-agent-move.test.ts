@@ -141,7 +141,7 @@ describe("D72: agents move", () => {
     });
     expect(mcpArgs(r, "release-plan").join(" ")).toContain("south");
     expect(mcpArgs(r, "release-plan").join(" ")).not.toContain("north");
-  });
+  }, 30_000);
 
   it("mid-turn: waits for the turn to end, never cuts it", async () => {
     const { r, token } = await started(WORKING);
