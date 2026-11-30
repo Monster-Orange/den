@@ -46,6 +46,11 @@
    "lines": 533,
    "fnMax": 114
   },
+  "src/distribution/create.ts": {
+   "lines": 774,
+   "fnOver": 1,
+   "fnMax": 201
+  },
   "src/mcp/approval-tools.ts": {
    "lines": 1275,
    "fnMax": 59
@@ -586,11 +591,6 @@
    "lines": 467,
    "fnOver": 1,
    "fnMax": 133
-  },
-  "src/ui/cli/create.ts": {
-   "lines": 774,
-   "fnOver": 1,
-   "fnMax": 201
   },
   "src/ui/cli/doctor-command.ts": {
    "lines": 2978,
