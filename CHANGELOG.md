@@ -8,6 +8,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Changed
 
+- Tests: the agents-list reader's hold test (issue 1861) compares with a run on the same machine where the reader doesn't rest, and the other request steps through the event loop, not the file system. A busy runner no longer pushes it over.
 - The UI kit (den-ui 0.23.2): a large dialog's header Close is a ✕, 36 px square (44 on a phone), named Close for screen readers (from `closeLabel`, else the kit's word). It still closes with the value `close`, and Esc closes it as before. Callers can't rename or restyle it through `closeAttrs`; the agent peek and What's new now use the kit's. (issue 2057)
 
 ## [0.4.94] - 2026-11-29
@@ -23,7 +24,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Security
 
-- Fixes for a reported issue. Details follow when the advisory publishes.
+- Hub comments, forwarded comments, decision notes, inbox items and text a web app relays with an app key are cleaned before Den types them into an agent's terminal. Control characters (C0 and C1), invisible format characters and bracketed-paste markers are removed, and carriage returns and Unicode line breaks become plain line breaks. Every line is typed quoted with "> ", so none can pass as Den's own "from:" header. Text a web app relays now starts with Den's line naming the web app and saying it is not your person. Before, such text could press keys in the agent's terminal or forge a "from: your person" line. Until you upgrade: update Den Hub to 0.2.58 or later, and revoke app keys for web apps that more than one person uses. See [GHSA-5mv7-pr4x-9g9p](https://github.com/Monster-Orange/den/security/advisories/GHSA-5mv7-pr4x-9g9p).
 
 ### Changed
 
