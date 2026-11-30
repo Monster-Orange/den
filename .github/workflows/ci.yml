@@ -357,6 +357,17 @@ jobs:
             lint="$RUNNER_TEMP/scripts/guardrail-lint"
           fi
           node "$lint/mo-gates.mjs" --base "$BASE" --root .
+      - name: Structure lint
+        env:
+          BASE: ${{ github.event_name == 'merge_group' && github.event.merge_group.base_sha || 'HEAD^1' }}
+        run: |
+          tool=scripts/arch-ratchet
+          if git cat-file -e "$BASE:.arch-baseline.json" 2>/dev/null; then
+            git archive "$BASE" scripts/arch-ratchet | tar -x -C "$RUNNER_TEMP"
+            node "$RUNNER_TEMP/scripts/arch-ratchet/arch-ratchet.mjs" --check --base "$BASE"
+          else
+            node "$tool/arch-ratchet.mjs" --check
+          fi
       - run: node scripts/shim-imports.mjs
       - run: npm run typecheck
       - run: npm run lint
