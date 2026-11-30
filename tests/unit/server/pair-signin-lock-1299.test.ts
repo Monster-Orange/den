@@ -2,6 +2,7 @@ import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import type * as http from "http";
 import * as path from "path";
+import { realFile, sourceFiles } from "../../helpers/source-dirs.js";
 import { handleGithubRoutes } from "../../../src/ui/server/github-routes.js";
 import { handlePairRoutes } from "../../../src/ui/server/pair-routes.js";
 import { PairRequests } from "../../../src/ui/server/pair-requests.js";
@@ -108,19 +109,14 @@ describe("issue 1299: mayWriteSessions", () => {
 
   it("(3) every session start is a known one, under that rule", () => {
     const dir = path.join(process.cwd(), "src/ui/server");
-    const calls = fs
-      .readdirSync(dir)
-      .filter((f) => f.endsWith(".ts"))
-      .flatMap((f) =>
-        [
-          ...fs
-            .readFileSync(path.join(dir, f), "utf-8")
-            .matchAll(/\bstartSession\(/g),
-        ].map(() => f),
-      );
+    const calls = sourceFiles(dir, { match: /\.ts$/ }).flatMap((f) =>
+      [...fs.readFileSync(f, "utf-8").matchAll(/\bstartSession\(/g)].map(() =>
+        path.basename(f),
+      ),
+    );
     expect(calls.length).toBe(7);
     expect(new Set(calls)).toEqual(new Set(["index.ts"]));
-    const src = fs.readFileSync(path.join(dir, "index.ts"), "utf-8");
+    const src = fs.readFileSync(realFile(path.join(dir, "index.ts")), "utf-8");
     expect(src).toMatch(
       /if \(mayWriteSessions\(req\.method, pathname\)\)\s*await webSessions\.whenFree\(/,
     );

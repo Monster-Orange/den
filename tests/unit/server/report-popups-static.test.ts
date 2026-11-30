@@ -1,6 +1,7 @@
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
+import { sourceFiles } from "../../helpers/source-dirs.js";
 
 const ROOT = process.cwd();
 const PUBLIC = path.join(ROOT, "src", "ui", "server", "public");
@@ -89,7 +90,12 @@ interface Site {
 
 function sites(): Site[] {
   const files = [
-    ...walk(path.join(ROOT, "src", "ui")),
+    ...sourceFiles(path.join(ROOT, "src", "ui"), {
+      match: /\.(js|ts|html)$/,
+      deep: true,
+      domains: true,
+      root: ROOT,
+    }),
     ...walk(path.join(ROOT, "packages", "den-ui", "src")),
   ].filter((f) => /\.(js|ts|html)$/.test(f) && !f.endsWith(".d.ts"));
   const out: Site[] = [];
