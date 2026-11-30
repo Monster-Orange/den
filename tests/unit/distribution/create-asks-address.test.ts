@@ -7,7 +7,7 @@ import {
   proposeWebUrl,
   runCreate,
   type CreatePortOptions,
-} from "../../../src/ui/cli/create.js";
+} from "../../../src/distribution/create.js";
 
 let tmp = "";
 beforeEach(() => {

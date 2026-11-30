@@ -10,8 +10,8 @@ import {
   runningDenVersion,
   titleFromName,
   writeDistribution,
-} from "../../src/ui/cli/create.js";
-import { readProfileFile } from "../../src/shared/profile.js";
+} from "../../../src/distribution/create.js";
+import { readProfileFile } from "../../../src/shared/profile.js";
 
 const EXAMPLE = path.resolve("examples/distribution");
 
