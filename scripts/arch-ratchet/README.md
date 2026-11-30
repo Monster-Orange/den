@@ -23,7 +23,18 @@ Without it, only file sizes are checked.
   domain's `index`, and `shared` never imports a domain. Break counts per domain pair can't rise, and a new
   domain cycle fails.
 - **Duplication:** the share of code tokens inside a run of 60+ tokens that appears twice or more (tests
-  left out). The percentage can't rise. `--report` lists the most-duplicated file pairs.
+  left out; import and re-export statements left out). The percentage can't rise. `--report` lists the
+  most-duplicated file pairs.
+- **Moved code (with `--base`):** a new file whose lines are at least 90% lines the same diff removes from
+  counted files is moved code. It keeps its source's numbers instead of the new-file caps: the source's line
+  cap, function caps and cycle membership. The source and its pieces together can't pass the source's base
+  numbers: lines over the hard cap, and functions over the hard cap. Pieces of one file may import each other,
+  and a run whose copies sit in different pieces isn't new duplication (a run repeated inside one file still
+  is). Import lines don't count toward the 90%. Copied code (nothing removed), new code beside a shrinking
+  file, and a moved file that grows past its source still fail. A rename is moved code too. The change must
+  also add each moved file over the soft limits to its own `.arch-baseline.json` (run `--baseline`), with its
+  current line count, so the next change is held to it. Leaving import lines out of duplication changes the
+  percentage either way: rebuild the baseline when you copy this version in.
 
 - **Hiding a file:** a file outside `include`, inside `exclude`, or at a test path, is still measured once counted code imports it. With `--base`, a rename that takes a counted file out of the count fails.
 - **What it can't see:** imports built at run time (`import(name)` with a variable, `require(name)`), and paths that aren't relative (package names, aliases).

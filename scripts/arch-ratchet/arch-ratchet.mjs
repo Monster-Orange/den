@@ -77,8 +77,26 @@ export function tokens(ts, src, path) {
     out.push(sc.getTokenText());
     if (out.length > 2_000_000) break;
   }
+  return withoutModuleLines(out);
+}
+
+const isStr = (t) => t !== undefined && /^["'`]/.test(t);
+function withoutModuleLines(toks) {
+  const out = [];
+  for (let i = 0; i < toks.length; i++) {
+    const t = toks[i], n = toks[i + 1];
+    const imp = t === "import" && n !== "(" && n !== ".";
+    const exp = t === "export" && (n === "{" || n === "*" || (n === "type" && toks[i + 2] === "{"));
+    if (!imp && !exp) { out.push(t); continue; }
+    let j = i + 1;
+    if (imp && isStr(n)) j = i + 1;
+    else { while (j < toks.length && toks[j] !== ";" && !(toks[j] === "from" && isStr(toks[j + 1]))) j++; if (toks[j] !== "from") { out.push(t); continue; } j++; }
+    if (toks[j + 1] === ";") j++;
+    i = j;
+  }
   return out;
 }
+const MODULE_STMT = /^[ \t]*(?:import[ \t]*["'][^"'\n]*["'];?|import\b[^;]*?\bfrom[ \t]*["'][^"'\n]*["'];?|export[ \t]+(?:type[ \t]+)?(?:\{[^}]*\}|\*(?:[ \t]+as[ \t]+\w+)?)[ \t]*from[ \t]*["'][^"'\n]*["'];?)/gm;
 
 function hashTok(s) {
   let h = 2166136261;
@@ -86,7 +104,7 @@ function hashTok(s) {
   return h >>> 0;
 }
 
-export function duplication(files, minTokens) {
+export function duplication(files, minTokens, groupOf = null) {
   const B = 1000003n, M = (1n << 61n) - 1n;
   let pw = 1n;
   for (let i = 0; i < minTokens - 1; i++) pw = (pw * B) % M;
@@ -112,6 +130,7 @@ export function duplication(files, minTokens) {
   const pairs = new Map();
   for (const at of seen.values()) {
     if (at.length < 4) continue;
+    if (groupOf) { const g = groupOf(files[at[0]].path); if (g && at.every((v, k) => k % 2 || groupOf(files[v].path) === g) && new Set(at.filter((_, k) => k % 2 === 0)).size === at.length / 2) continue; }
     for (let k = 0; k < at.length; k += 2) {
       const c = covered[at[k]];
       for (let j = at[k + 1]; j < at[k + 1] + minTokens; j++) c[j] = 1;
@@ -193,7 +212,7 @@ export function domainOf(cfg) {
   };
 }
 
-export function measure(root, files, cfg, ts, all = null) {
+export function measure(root, files, cfg, ts, all = null, groupOf = null) {
   const isTest = matcher(cfg.tests);
   const isData = matcher(cfg.data);
   const known = all ?? new Set(files);
@@ -259,7 +278,7 @@ export function measure(root, files, cfg, ts, all = null) {
   }
   const dn = [...dgraph.keys()];
   report.domainCycles = sccs(dn, new Map(dn.map((k) => [k, [...dgraph.get(k)]])));
-  report.dup = duplication(code, cfg.dup.minTokens);
+  report.dup = duplication(code, cfg.dup.minTokens, groupOf);
   return report;
 }
 
@@ -337,6 +356,68 @@ export function hiddenMoves(root, mb, cfg) {
   return out;
 }
 
+const MOVE_SHARE = 0.9;
+const significant = (l) => { const t = l.trim(); return t.length >= 10 && /[A-Za-z0-9]/.test(t) ? t : null; };
+
+export function movedFiles(root, mb, cfg, base) {
+  const inc = matcher(cfg.include), exc = matcher(cfg.exclude), data = matcher(cfg.data), test = matcher(cfg.tests);
+  const counted = (p) => SIZE_EXT.test(p) && inc(p) && !exc(p) && !data(p) && !test(p);
+  const removed = new Map();
+  const added = [];
+  let file = null;
+  for (const l of git(["diff", "--no-renames", "--no-color", "-U0", mb, "HEAD"], root).split("\n")) {
+    if (l.startsWith("--- ")) { file = l.startsWith("--- a/") ? l.slice(6) : null; continue; }
+    if (l.startsWith("+++ ")) { if (file === null && l.startsWith("+++ b/") && counted(l.slice(6))) added.push(l.slice(6)); continue; }
+    if (file && counted(file) && l.startsWith("-")) { const s = significant(l.slice(1)); if (s) removed.set(s, [...(removed.get(s) ?? []), file]); }
+  }
+  const out = [];
+  for (const p of added) {
+    if (base.files?.[p] || !existsSync(join(root, p))) continue;
+    const sig = readFileSync(join(root, p), "utf-8").replace(MODULE_STMT, "").split("\n").map(significant).filter(Boolean);
+    const from = new Map();
+    for (const s of sig) { const q = removed.get(s); if (q?.length) { const f = q.shift(); from.set(f, (from.get(f) ?? 0) + 1); } }
+    const moved = [...from.values()].reduce((a, b) => a + b, 0);
+    if (!sig.length || moved / sig.length < MOVE_SHARE) continue;
+    out.push({ path: p, from: [...from.keys()].sort(), moved, of: sig.length });
+  }
+  return out;
+}
+
+export function groupBudget(r, base, moves, cfg) {
+  const S = cfg.sizes, parent = new Map(), errors = [];
+  const find = (x) => { while (parent.has(x) && parent.get(x) !== x) x = parent.get(x); return x; };
+  const join = (a, b) => { const ra = find(a), rb = find(b); if (!parent.has(ra)) parent.set(ra, ra); if (ra !== rb) parent.set(rb, ra); };
+  for (const mv of moves) for (const f of mv.from) { if (!parent.has(f)) parent.set(f, f); join(f, mv.path); }
+  const groups = new Map();
+  for (const x of parent.keys()) { const g = find(x); groups.set(g, [...(groups.get(g) ?? []), x]); }
+  const pieces = new Set(moves.map((m) => m.path));
+  for (const members of groups.values()) {
+    const sources = members.filter((m) => !pieces.has(m)).sort();
+    const name = sources.join(", ");
+    const over = (lines) => Math.max(0, (lines ?? 0) - S.fileHard);
+    const capOver = sources.reduce((n, s) => n + over(base.files?.[s]?.lines), 0);
+    const nowOver = members.reduce((n, m) => n + over(r.files[m]?.lines), 0);
+    if (nowOver > capOver) errors.push(`moved code: ${name} and its pieces are ${nowOver} lines over ${S.fileHard} (cap ${capOver} at the base)`);
+    const capFn = sources.reduce((n, s) => n + (base.files?.[s]?.fnOver ?? 0), 0);
+    const nowFn = members.reduce((n, m) => n + (r.files[m]?.fnOver ?? 0), 0);
+    if (nowFn > capFn) errors.push(`moved code: ${name} and its pieces have ${nowFn} functions over ${S.fnHard} lines (cap ${capFn} at the base)`);
+  }
+  return errors;
+}
+
+export function inheritCaps(moves, base, cfg) {
+  const S = cfg.sizes, files = { ...base.files }, cyc = new Set(base.cycleFiles ?? []);
+  for (const mv of moves) {
+    const rows = mv.from.map((f) => base.files?.[f] ?? {});
+    const fnOver = rows.reduce((n, r) => n + (r.fnOver ?? 0), 0);
+    const fnMax = Math.max(0, ...rows.map((r) => r.fnMax ?? 0));
+    mv.cap = Math.max(S.fileHard, ...rows.map((r) => r.lines ?? 0));
+    files[mv.path] = { lines: mv.cap, ...(fnOver ? { fnOver } : {}), ...(fnMax ? { fnMax } : {}) };
+    if (mv.from.some((f) => cyc.has(f))) cyc.add(mv.path);
+  }
+  return { ...base, files, cycleFiles: [...cyc] };
+}
+
 function parse(argv) {
   const o = { mode: null, base: null, json: false, top: 15 };
   for (let i = 0; i < argv.length; i++) {
@@ -356,6 +437,7 @@ export function main(argv = process.argv.slice(2), cwd = process.cwd()) {
   const root = git(["rev-parse", "--show-toplevel"], cwd).trim();
   let cfgText = existsSync(join(root, CONFIG_FILE)) ? readFileSync(join(root, CONFIG_FILE), "utf-8") : null;
   let baseText = existsSync(join(root, BASELINE_FILE)) ? readFileSync(join(root, BASELINE_FILE), "utf-8") : null;
+  const ownBaseText = baseText;
   if (o.base) {
     const mb = git(["merge-base", o.base, "HEAD"], root).trim();
     cfgText = gitShow(mb, CONFIG_FILE, root);
@@ -366,7 +448,7 @@ export function main(argv = process.argv.slice(2), cwd = process.cwd()) {
   let ts = null;
   try { ts = loadTypeScript(root); } catch { console.log("arch-ratchet: typescript not found, so only file sizes are checked"); }
   const { files, all } = listFiles(root, cfg);
-  const r = measure(root, files, cfg, ts, all);
+  let r = measure(root, files, cfg, ts, all);
   const moves = o.base ? hiddenMoves(root, git(["merge-base", o.base, "HEAD"], root).trim(), cfg) : [];
   if (o.mode === "baseline") {
     writeFileSync(join(root, BASELINE_FILE), JSON.stringify(toBaseline(r, cfg), null, 1) + "\n");
@@ -379,7 +461,38 @@ export function main(argv = process.argv.slice(2), cwd = process.cwd()) {
     return 0;
   }
   if (baseText === null) { console.log(`arch-ratchet: no ${BASELINE_FILE}${o.base ? " at the merge-base" : ""}; run --baseline and commit it in its own PR`); return 1; }
-  const { errors, warnings } = compare(r, JSON.parse(baseText), cfg);
+  let base = JSON.parse(baseText);
+  const base0 = base;
+  const notes = [], extra = [];
+  let movedList = [];
+  if (o.base) {
+    const mv = movedFiles(root, git(["merge-base", o.base, "HEAD"], root).trim(), cfg, base);
+    movedList = mv;
+    base = inheritCaps(mv, base, cfg);
+    const src = new Map(mv.map((x) => [x.path, x.from]));
+    if (mv.length) {
+      const grp = new Map();
+      for (const x of mv) if (x.from.length === 1) { grp.set(x.path, x.from[0]); grp.set(x.from[0], x.from[0]); }
+      r = measure(root, files, cfg, ts, all, (p) => grp.get(p) ?? null);
+    }
+    const was = new Set(base.cycleFiles);
+    for (const c of r.fileCycles) {
+      const fresh = c.filter((f) => !was.has(f));
+      const roots = new Set(fresh.flatMap((f) => src.get(f) ?? ["?"]));
+      if (fresh.length && roots.size === 1 && !roots.has("?")) { base.cycleFiles.push(...fresh); notes.push(`moved code: ${fresh.join(", ")} import each other, as parts of ${[...roots][0]} did`); }
+    }
+    const own = ownBaseText ? JSON.parse(ownBaseText).files ?? {} : {};
+    for (const x of mv) {
+      notes.push(`moved code: ${x.path} from ${x.from.join(", ")} (${x.moved} of ${x.of} lines; cap ${x.cap})`);
+      const row = r.files[x.path];
+      const needs = row && (row.lines > cfg.sizes.fileSoft || row.fnMax > cfg.sizes.fnSoft);
+      if (needs && !own[x.path]) extra.push(`moved code: ${x.path} is over the soft limits and not in ${BASELINE_FILE}; run --baseline and commit it with the move`);
+      else if (needs && own[x.path].lines !== row.lines) extra.push(`moved code: ${x.path} has ${row.lines} lines but ${BASELINE_FILE} says ${own[x.path].lines}; run --baseline again`);
+    }
+  }
+  const { errors, warnings } = compare(r, base, cfg);
+  errors.push(...extra, ...(o.base ? groupBudget(r, base0, movedList, cfg) : []));
+  for (const n of notes) console.log(n);
   for (const m of moves) errors.push(`moved out of the count: ${m} (an excluded, data or test path; land that in its own PR)`);
   for (const w of warnings) console.log(`warn ${w}`);
   for (const e of errors) console.log(`FAIL ${e}`);
