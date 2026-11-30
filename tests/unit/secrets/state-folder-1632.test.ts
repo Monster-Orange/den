@@ -10,7 +10,7 @@ import {
   stateDirShared,
   takeConnectNext,
   writeConnectNext,
-} from "../../../src/shared/state-folder.js";
+} from "../../../src/secrets/state-folder.js";
 import { HubConnect } from "../../../src/ui/server/hub-connect.js";
 import { sharedUserLines } from "../../../src/ui/cli/doctor-command.js";
 import {
@@ -20,7 +20,7 @@ import {
 import {
   checkStateFolderOwn,
   runStateFolderOwn,
-} from "../../../src/ui/server/state-folder-held.js";
+} from "../../../src/secrets/state-folder-held.js";
 
 let root = "";
 beforeEach(() => {

@@ -1,6 +1,25 @@
 {
  "v": 1,
  "files": {
+  "src/agents/agent-config-routes.ts": {
+   "lines": 841,
+   "fnOver": 1,
+   "fnMax": 128
+  },
+  "src/agents/agent-route-helpers.ts": {
+   "lines": 479,
+   "fnMax": 96
+  },
+  "src/agents/agent-routes.ts": {
+   "lines": 1179,
+   "fnOver": 1,
+   "fnMax": 1030
+  },
+  "src/agents/agent-upkeep.ts": {
+   "lines": 682,
+   "fnOver": 1,
+   "fnMax": 222
+  },
   "src/agents/deps-cli.ts": {
    "lines": 858,
    "fnOver": 1,
@@ -138,6 +157,24 @@
    "lines": 1648,
    "fnOver": 1,
    "fnMax": 225
+  },
+  "src/logs-audit/audit-queue.ts": {
+   "lines": 609,
+   "fnOver": 1,
+   "fnMax": 196
+  },
+  "src/logs-audit/audit.ts": {
+   "lines": 377,
+   "fnMax": 70
+  },
+  "src/logs-audit/log-history.ts": {
+   "lines": 537,
+   "fnMax": 74
+  },
+  "src/logs-audit/request-ledger.ts": {
+   "lines": 319,
+   "fnOver": 1,
+   "fnMax": 121
   },
   "src/mcp/approval-tools.ts": {
    "lines": 1275,
@@ -359,11 +396,6 @@
   "src/shared/approval-policy.ts": {
    "lines": 589,
    "fnMax": 55
-  },
-  "src/shared/audit-queue.ts": {
-   "lines": 609,
-   "fnOver": 1,
-   "fnMax": 196
   },
   "src/shared/cli/prompts.ts": {
    "lines": 655,
@@ -818,11 +850,6 @@
    "lines": 143,
    "fnMax": 88
   },
-  "src/ui/server/agent-routes.ts": {
-   "lines": 3311,
-   "fnOver": 3,
-   "fnMax": 1029
-  },
   "src/ui/server/app-feed-service.ts": {
    "lines": 724,
    "fnMax": 84
@@ -841,14 +868,6 @@
    "fnOver": 1,
    "fnMax": 213
   },
-  "src/ui/server/audit.ts": {
-   "lines": 377,
-   "fnMax": 70
-  },
-  "src/ui/server/changelog-parser.ts": {
-   "lines": 79,
-   "fnMax": 68
-  },
   "src/ui/server/coach-apply-routes.ts": {
    "lines": 161,
    "fnMax": 70
@@ -856,11 +875,6 @@
   "src/ui/server/coach-routes.ts": {
    "lines": 264,
    "fnMax": 90
-  },
-  "src/ui/server/den-update.ts": {
-   "lines": 473,
-   "fnOver": 1,
-   "fnMax": 177
   },
   "src/ui/server/device-flows.ts": {
    "lines": 339,
@@ -894,10 +908,6 @@
    "fnOver": 1,
    "fnMax": 900
   },
-  "src/ui/server/host-restart-held.ts": {
-   "lines": 94,
-   "fnMax": 71
-  },
   "src/ui/server/http-errors.ts": {
    "lines": 262,
    "fnMax": 69
@@ -920,10 +930,6 @@
    "lines": 217,
    "fnMax": 120
   },
-  "src/ui/server/log-history.ts": {
-   "lines": 537,
-   "fnMax": 74
-  },
   "src/ui/server/manifest-validate-path.ts": {
    "lines": 121,
    "fnMax": 67
@@ -941,11 +947,6 @@
    "lines": 278,
    "fnOver": 1,
    "fnMax": 169
-  },
-  "src/ui/server/pin-commit.ts": {
-   "lines": 892,
-   "fnOver": 1,
-   "fnMax": 208
   },
   "src/ui/server/public/address-card.js": {
    "lines": 311,
@@ -1127,15 +1128,6 @@
    "lines": 224,
    "fnMax": 90
   },
-  "src/ui/server/release-deploy-session.ts": {
-   "lines": 163,
-   "fnMax": 67
-  },
-  "src/ui/server/release-service.ts": {
-   "lines": 951,
-   "fnOver": 1,
-   "fnMax": 266
-  },
   "src/ui/server/report-held.ts": {
    "lines": 155,
    "fnMax": 100
@@ -1154,11 +1146,6 @@
    "lines": 1138,
    "fnOver": 1,
    "fnMax": 272
-  },
-  "src/ui/server/request-ledger.ts": {
-   "lines": 319,
-   "fnOver": 1,
-   "fnMax": 121
   },
   "src/ui/server/restart-queue-service.ts": {
    "lines": 148,
@@ -1196,11 +1183,6 @@
    "lines": 460,
    "fnMax": 61
   },
-  "src/ui/server/update-check.ts": {
-   "lines": 572,
-   "fnOver": 2,
-   "fnMax": 286
-  },
   "src/ui/server/verify-routes.ts": {
    "lines": 568,
    "fnMax": 85
@@ -1222,9 +1204,46 @@
    "lines": 2222,
    "fnOver": 3,
    "fnMax": 1741
+  },
+  "src/updates/changelog-parser.ts": {
+   "lines": 79,
+   "fnMax": 68
+  },
+  "src/updates/den-update.ts": {
+   "lines": 473,
+   "fnOver": 1,
+   "fnMax": 177
+  },
+  "src/updates/host-restart-held.ts": {
+   "lines": 94,
+   "fnMax": 71
+  },
+  "src/updates/pin-commit.ts": {
+   "lines": 892,
+   "fnOver": 1,
+   "fnMax": 208
+  },
+  "src/updates/release-deploy-session.ts": {
+   "lines": 163,
+   "fnMax": 67
+  },
+  "src/updates/release-service.ts": {
+   "lines": 951,
+   "fnOver": 1,
+   "fnMax": 266
+  },
+  "src/updates/update-check.ts": {
+   "lines": 572,
+   "fnOver": 2,
+   "fnMax": 286
   }
  },
  "cycleFiles": [
+  "src/agents/agent-config-routes.ts",
+  "src/agents/agent-route-base.ts",
+  "src/agents/agent-route-helpers.ts",
+  "src/agents/agent-routes.ts",
+  "src/agents/agent-upkeep.ts",
   "src/agents/deps-cli.ts",
   "src/agents/import-create-cli.ts",
   "src/agents/input-cli.ts",
@@ -1250,6 +1269,8 @@
   "src/mcp/tools.ts",
   "src/pillars/journeys/report/render.ts",
   "src/pillars/journeys/report/results.ts",
+  "src/secrets/stores/index.ts",
+  "src/secrets/stores/strategies.ts",
   "src/shared/agents/conversation-history.ts",
   "src/shared/agents/records.ts",
   "src/shared/agents/rotate-settings.ts",
@@ -1260,7 +1281,6 @@
   "src/shared/den-config.ts",
   "src/shared/environment-manager/service-runner.ts",
   "src/shared/secrets/index.ts",
-  "src/shared/secrets/strategies.ts",
   "src/shared/stacks/owners.ts",
   "src/shared/time-zone.ts",
   "src/shared/verify/imports.ts",

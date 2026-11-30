@@ -12,11 +12,27 @@ import {
 } from "../../../src/ui/server/route-classes.js";
 
 const SERVER = path.join(process.cwd(), "src", "ui", "server");
-const DISPATCHERS = fs
-  .readdirSync(SERVER)
-  .filter(
-    (f) => f === "index.ts" || f === "ui-assets.ts" || /-routes\.ts$/.test(f),
-  );
+const SRC = path.join(process.cwd(), "src");
+const isShim = (p: string) =>
+  /^export \* from "[^"]+";\s*$/.test(fs.readFileSync(p, "utf-8"));
+const DISPATCHER_PATHS = new Map<string, string>();
+for (const f of fs.readdirSync(SERVER))
+  if (
+    (f === "index.ts" || f === "ui-assets.ts" || /-routes\.ts$/.test(f)) &&
+    !isShim(path.join(SERVER, f))
+  )
+    DISPATCHER_PATHS.set(f, path.join(SERVER, f));
+for (const d of fs.readdirSync(SRC)) {
+  const dir = path.join(SRC, d);
+  if (d === "ui" || !fs.statSync(dir).isDirectory()) continue;
+  for (const f of fs.readdirSync(dir).filter((f) => /-routes\.ts$/.test(f))) {
+    if (DISPATCHER_PATHS.has(f)) throw new Error(`two dispatchers named ${f}`);
+    DISPATCHER_PATHS.set(f, path.join(dir, f));
+  }
+}
+const DISPATCHERS = [...DISPATCHER_PATHS.keys()].sort();
+const dispatcher = (f: string) =>
+  fs.readFileSync(DISPATCHER_PATHS.get(f)!, "utf-8");
 
 const GROUP_GUARDS = new Set([
   "/api/",
@@ -34,7 +50,7 @@ interface Found {
 function scan(): Found[] {
   const out: Found[] = [];
   for (const file of DISPATCHERS) {
-    const src = fs.readFileSync(path.join(SERVER, file), "utf-8");
+    const src = dispatcher(file);
     for (const m of src.matchAll(
       /pathname\s*[!=]==\s*("([^"]+)"|`([^`]+)`)/g,
     )) {
@@ -59,6 +75,9 @@ describe("the route table covers every dispatched route", () => {
         "agent-routes.ts",
       ]),
     );
+    expect(DISPATCHER_PATHS.get("agent-routes.ts")).toBe(
+      path.join(SRC, "agents", "agent-routes.ts"),
+    );
     expect(found.length).toBeGreaterThan(80);
     expect(found.map((f) => f.path)).toContain("/api/service/exec");
   });
@@ -73,7 +92,7 @@ describe("the route table covers every dispatched route", () => {
   it("every route regex is mapped, to entries in the table", () => {
     const regexes: string[] = [];
     for (const file of DISPATCHERS) {
-      const src = fs.readFileSync(path.join(SERVER, file), "utf-8");
+      const src = dispatcher(file);
       for (const m of src.matchAll(/const\s+(\w+)\s*=\s*\/\^\\\//g))
         regexes.push(`${file}:${m[1]}`);
     }
@@ -89,7 +108,7 @@ describe("the route table covers every dispatched route", () => {
     const unmapped: string[] = [];
     let words = 0;
     for (const file of DISPATCHERS) {
-      const src = fs.readFileSync(path.join(SERVER, file), "utf-8");
+      const src = dispatcher(file);
       for (const m of src.matchAll(
         /const\s+(\w+)\s*=\s*\/(\^\\\/[^\n]*)\/[a-z]*;/g,
       )) {

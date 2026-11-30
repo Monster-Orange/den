@@ -2,7 +2,7 @@ import { afterAll, beforeEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import { OnePasswordProvider } from "../../../src/shared/secrets/onepassword.js";
+import { OnePasswordProvider } from "../../../src/secrets/stores/onepassword.js";
 
 const SECRET = "s3cr3t-TESTONLY-value-9b1";
 const BIN = fs.mkdtempSync(path.join(os.tmpdir(), "op-set-bin-"));
