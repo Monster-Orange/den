@@ -6,6 +6,10 @@ config and manifest changes a distribution must make to move to it under
 
 ## [0.4.95] - unreleased
 
+### Changed
+
+- Tests: the agents-list reader's hold test (issue 1861) compares with a run on the same machine where the reader doesn't rest, and the other request steps through the event loop, not the file system. A busy runner no longer pushes it over.
+
 ## [0.4.94] - 2026-11-29
 
 0.4.92 was never published: its changes shipped in 0.4.93.
