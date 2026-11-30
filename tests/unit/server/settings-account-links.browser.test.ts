@@ -98,7 +98,12 @@ describe.each(["chromium", "webkit"])(
           .getEntriesByType("resource")
           .some((e) => new URL(e.name).pathname.endsWith("settings-dialog.js")),
       );
-      await p.waitForLoadState("networkidle");
+      await p.evaluate(
+        () =>
+          new Promise((r) =>
+            requestAnimationFrame(() => requestAnimationFrame(r)),
+          ),
+      );
       const links = () =>
         p.evaluate(
           (hrefs) =>
@@ -126,9 +131,7 @@ describe.each(["chromium", "webkit"])(
         await p.evaluate(
           () =>
             getComputedStyle(
-              document.querySelector(
-                'dialog[data-dn-param="settings"] .dn-rail',
-              )!,
+              document.querySelector('dialog[data-dn-param="settings"] nav')!,
             ).gridArea,
         ),
       ).toContain("rail");
