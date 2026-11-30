@@ -1,13 +1,19 @@
 import * as fs from "fs";
 import * as path from "path";
 
-const SHIM = /^export \* from "([^"]+)";\s*$/;
+const REEXPORT = /^export (\*|(?:type )?\{[^}]*\}) from "([^"]+)";$/;
 const NOT_DOMAINS = new Set(["ui", "shared", "pillars", "scripts"]);
 
 export function shimTarget(file: string): string | null {
-  const m = SHIM.exec(fs.readFileSync(file, "utf-8"));
-  if (!m) return null;
-  const to = path.resolve(path.dirname(file), m[1]!);
+  const lines = fs
+    .readFileSync(file, "utf-8")
+    .split("\n")
+    .map((l) => l.trim())
+    .filter(Boolean);
+  const m = lines.map((l) => REEXPORT.exec(l));
+  if (!m.length || m.some((x) => !x)) return null;
+  const pick = m.find((x) => x![1] === "*") ?? m[0];
+  const to = path.resolve(path.dirname(file), pick![2]!);
   return to.endsWith(".js") && !fs.existsSync(to)
     ? to.replace(/\.js$/, ".ts")
     : to;
