@@ -398,7 +398,8 @@ export function movedFiles(root, mb, cfg, base) {
     }
     const moved = [...from.values()].reduce((a, b) => a + b, 0);
     if (!sig.length || moved / sig.length < MOVE_SHARE) continue;
-    const main = [...from.entries()].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))[0][0];
+    const [top, held] = [...from.entries()].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))[0];
+    const main = held * 2 > moved ? top : null;
     out.push({ path: p, from: [...from.keys()].sort(), main, moved, of: sig.length, slack: pathLines(text) });
   }
   return out;
@@ -492,7 +493,7 @@ export function main(argv = process.argv.slice(2), cwd = process.cwd()) {
     const mv = movedFiles(root, git(["merge-base", o.base, "HEAD"], root).trim(), cfg, base);
     movedList = mv;
     base = inheritCaps(mv, base, cfg);
-    const src = new Map(mv.map((x) => [x.path, [x.main]]));
+    const src = new Map(mv.map((x) => [x.path, x.main ? [x.main] : x.from]));
     if (mv.length) {
       const grp = new Map();
       for (const x of mv) if (x.from.length === 1) { grp.set(x.path, x.from[0]); grp.set(x.from[0], x.from[0]); }

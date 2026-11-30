@@ -30,7 +30,7 @@ Without it, only file sizes are checked.
   cap, function caps and cycle membership. The source and its pieces together can't pass the source's base
   numbers: lines over the hard cap, and functions over the hard cap. A line that several removed files held
   counts toward the removed file that shares the most lines with the new one, and that file is its main
-  source, so common lines elsewhere in a large diff don't blur where a piece came from. Pieces with the same
+  source when it holds most of the piece's moved lines, so common lines elsewhere in a large diff don't blur where a piece came from. Pieces with the same
   main source may import each other,
   and a run whose copies sit in different pieces isn't new duplication (a run repeated inside one file still
   is). Import lines don't count toward the 90%, and a line still matches when only its relative paths
