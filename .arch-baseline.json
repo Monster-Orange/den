@@ -177,6 +177,29 @@
    "lines": 98,
    "fnMax": 80
   },
+  "src/reports/feedback-command.ts": {
+   "lines": 368,
+   "fnOver": 1,
+   "fnMax": 201
+  },
+  "src/reports/report-held.ts": {
+   "lines": 155,
+   "fnMax": 100
+  },
+  "src/reports/report-routes.ts": {
+   "lines": 1072,
+   "fnOver": 2,
+   "fnMax": 329
+  },
+  "src/reports/report-shot-hub.ts": {
+   "lines": 178,
+   "fnOver": 1,
+   "fnMax": 132
+  },
+  "src/reports/report-shots.ts": {
+   "lines": 199,
+   "fnMax": 96
+  },
   "src/scripts/register-repos.ts": {
    "lines": 229,
    "fnMax": 63
@@ -502,10 +525,6 @@
    "fnOver": 1,
    "fnMax": 134
   },
-  "src/shared/report-shots.ts": {
-   "lines": 199,
-   "fnMax": 96
-  },
   "src/shared/reporting/slack-reporter.ts": {
    "lines": 267,
    "fnMax": 68
@@ -663,11 +682,6 @@
    "lines": 216,
    "fnOver": 1,
    "fnMax": 154
-  },
-  "src/ui/cli/feedback-command.ts": {
-   "lines": 368,
-   "fnOver": 1,
-   "fnMax": 201
   },
   "src/ui/cli/gate-command.ts": {
    "lines": 1694,
@@ -1132,20 +1146,6 @@
    "lines": 224,
    "fnMax": 90
   },
-  "src/ui/server/report-held.ts": {
-   "lines": 155,
-   "fnMax": 100
-  },
-  "src/ui/server/report-routes.ts": {
-   "lines": 1072,
-   "fnOver": 2,
-   "fnMax": 329
-  },
-  "src/ui/server/report-shot-hub.ts": {
-   "lines": 178,
-   "fnOver": 1,
-   "fnMax": 132
-  },
   "src/ui/server/request-guard.ts": {
    "lines": 1138,
    "fnOver": 1,
@@ -1256,6 +1256,8 @@
   "src/mcp/tools.ts",
   "src/pillars/journeys/report/render.ts",
   "src/pillars/journeys/report/results.ts",
+  "src/reports/report-routes.ts",
+  "src/reports/report-visibility.ts",
   "src/secrets/stores/index.ts",
   "src/secrets/stores/strategies.ts",
   "src/shared/agents/conversation-history.ts",
@@ -1300,9 +1302,7 @@
   "src/ui/server/hub-sync-service.ts",
   "src/ui/server/hub-tools-service.ts",
   "src/ui/server/lead-routing.ts",
-  "src/ui/server/notification-service.ts",
-  "src/ui/server/report-routes.ts",
-  "src/ui/server/report-visibility.ts"
+  "src/ui/server/notification-service.ts"
  ],
  "breaks": {},
  "domainCycles": [],
