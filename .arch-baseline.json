@@ -569,6 +569,10 @@
    "fnOver": 3,
    "fnMax": 315
   },
+  "src/test-installs/test-person-held.ts": {
+   "lines": 149,
+   "fnMax": 102
+  },
   "src/ui/cli/agents-command.ts": {
    "lines": 2777,
    "fnOver": 2,
@@ -1182,10 +1186,6 @@
    "lines": 1699,
    "fnOver": 3,
    "fnMax": 254
-  },
-  "src/ui/server/test-person-held.ts": {
-   "lines": 152,
-   "fnMax": 102
   },
   "src/ui/server/theme-routes.ts": {
    "lines": 232,
