@@ -13,6 +13,7 @@
     "packages/den-ui/**",
     "src/ui/server/request-guard.ts",
     "src/ui/server/route-classes.ts",
+    "src/ui/server/regex-routes.ts",
     "src/ui/server/ui-assets.ts",
     "src/shared/ui-language.ts",
     "package.json",
