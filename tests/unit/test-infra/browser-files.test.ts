@@ -11,7 +11,7 @@ beforeAll(() => {
   src = fs.mkdtempSync(path.join(os.tmpdir(), "den-browser-files-"));
   pub = path.join(src, "ui", "server", "public");
   fs.mkdirSync(path.join(pub, "i18n"), { recursive: true });
-  fs.writeFileSync(path.join(pub, "../../../page-frame/ui/shell.js"), "");
+  fs.writeFileSync(path.join(pub, "shell.js"), "");
   fs.mkdirSync(path.join(src, "settings", "ui"), { recursive: true });
   fs.writeFileSync(path.join(src, "settings", "ui", "rows.js"), "");
   fs.mkdirSync(path.join(src, "agents"), { recursive: true });
@@ -28,7 +28,7 @@ describe("the browser files a check reads: public/ and each src/<domain>/ui/", (
     const names = browserEntries(pub);
     expect(names).toEqual(
       expect.arrayContaining([
-        "../../../page-frame/ui/shell.js",
+        "shell.js",
         "i18n",
         "../../../settings/ui/rows.js",
       ]),
