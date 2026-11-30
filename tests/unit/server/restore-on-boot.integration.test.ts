@@ -60,7 +60,7 @@ async function bootAfterRestart(
     },
     userYml:
       o.userYml ??
-      "agents:\n  resume:\n    gap_seconds: 1\nservices:\n  restore_wait_seconds: 0\n",
+      "agents:\n  resume:\n    gap_seconds: 1\n    load_ceiling: 0\nservices:\n  restore_wait_seconds: 0\n",
   });
   return marks;
 }
