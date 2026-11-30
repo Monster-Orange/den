@@ -284,6 +284,7 @@
     "tests/unit/mcp/stdio-integration.test.ts": [
       "src/ui/mcp/server.ts",
       "src/ui/mcp/tools.ts",
+      "src/mcp/*.ts",
       "src/ui/mcp/api.ts"
     ],
     "tests/unit/mcp/stdio-scope-workspace.test.ts": [
@@ -3688,6 +3689,7 @@
     },
     {
       "when": [
+        "src/mcp/*.ts",
         "src/ui/mcp/api.ts",
         "src/ui/mcp/server.ts",
         "src/ui/mcp/tools.ts"
