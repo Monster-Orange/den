@@ -2454,7 +2454,8 @@
         "tests/unit/server/times-chosen-zone-668.test.ts",
         "tests/unit/server/topbar.test.ts",
         "tests/unit/server/ui-color-tokens.test.ts",
-        "tests/unit/test-infra/browser-files.test.ts"
+        "tests/unit/test-infra/browser-files.test.ts",
+        "tests/unit/test-infra/public-shims.test.ts"
       ],
       "why": "tests that read every file in public/ (ratchets, tokens, wording, i18n)"
     },
