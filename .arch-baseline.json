@@ -144,6 +144,50 @@
    "lines": 229,
    "fnMax": 63
   },
+  "src/settings/ui/settings-rows-agents.js": {
+   "lines": 1038,
+   "fnMax": 36
+  },
+  "src/settings/ui/settings-rows-pages.js": {
+   "lines": 779,
+   "fnMax": 15
+  },
+  "src/settings/ui/settings-rows-server.js": {
+   "lines": 1401,
+   "fnMax": 14
+  },
+  "src/settings/ui/settings-ui-access.js": {
+   "lines": 839,
+   "fnMax": 107
+  },
+  "src/settings/ui/settings-ui-devices.js": {
+   "lines": 1050,
+   "fnOver": 2,
+   "fnMax": 213
+  },
+  "src/settings/ui/settings-ui-gates.js": {
+   "lines": 702,
+   "fnOver": 3,
+   "fnMax": 225
+  },
+  "src/settings/ui/settings-ui-hub-project.js": {
+   "lines": 1275,
+   "fnOver": 4,
+   "fnMax": 170
+  },
+  "src/settings/ui/settings-ui-hub.js": {
+   "lines": 473,
+   "fnOver": 1,
+   "fnMax": 170
+  },
+  "src/settings/ui/settings-ui-projects.js": {
+   "lines": 874,
+   "fnMax": 91
+  },
+  "src/settings/ui/settings-ui-runtimes.js": {
+   "lines": 379,
+   "fnMax": 112
+  },
   "src/shared/agents/catalog.ts": {
    "lines": 481,
    "fnOver": 1,
@@ -1086,11 +1130,6 @@
    "fnOver": 2,
    "fnMax": 756
   },
-  "src/ui/server/public/settings-registry.js": {
-   "lines": 8936,
-   "fnOver": 10,
-   "fnMax": 225
-  },
   "src/ui/server/public/shell.js": {
    "lines": 10256,
    "fnOver": 1,
@@ -1165,7 +1204,7 @@
    "fnMax": 62
   },
   "src/ui/server/route-classes.ts": {
-   "lines": 1231,
+   "lines": 1153,
    "fnMax": 13
   },
   "src/ui/server/server-agent-routes.ts": {
@@ -1193,8 +1232,8 @@
    "fnMax": 126
   },
   "src/ui/server/ui-assets.ts": {
-   "lines": 460,
-   "fnMax": 61
+   "lines": 476,
+   "fnMax": 62
   },
   "src/ui/server/update-check.ts": {
    "lines": 572,
@@ -1237,6 +1276,11 @@
   "src/mcp/tools.ts",
   "src/pillars/journeys/report/render.ts",
   "src/pillars/journeys/report/results.ts",
+  "src/settings/ui/settings-ui-access.js",
+  "src/settings/ui/settings-ui-gates.js",
+  "src/settings/ui/settings-ui-hub-project.js",
+  "src/settings/ui/settings-ui-hub.js",
+  "src/settings/ui/settings-ui-projects.js",
   "src/shared/agents/conversation-history.ts",
   "src/shared/agents/records.ts",
   "src/shared/agents/rotate-settings.ts",
@@ -1286,5 +1330,5 @@
  ],
  "breaks": {},
  "domainCycles": [],
- "dupPct": 0.82
+ "dupPct": 0.8
 }
