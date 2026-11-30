@@ -51,7 +51,7 @@
     "count": 2,
     "reason": "the setup marker in the person's repo, and a temp setup script"
   },
-  "src/shared/gates/store.ts": {
+  "src/gate/store.ts": {
     "count": 1,
     "reason": "a lock folder's pid note: a lost write is covered by the 30 s rule"
   },
@@ -59,11 +59,11 @@
     "count": 2,
     "reason": "hub pull: files written into the folder the person names, not state"
   },
-  "src/shared/results/result-writer.ts": {
+  "src/gate/results/result-writer.ts": {
     "count": 1,
     "reason": "test results: the index is written to a temp file and renamed, async"
   },
-  "src/shared/verify/pin.ts": {
+  "src/gate/verify/pin.ts": {
     "count": 1,
     "reason": "a pin note inside a temp folder that is renamed into place whole"
   },
