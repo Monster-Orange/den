@@ -1,7 +1,11 @@
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
-import { KIT_FILES, UI_MODULES } from "../../../src/ui/server/ui-assets.js";
+import {
+  KIT_FILES,
+  UI_MODULES,
+  domainUiFile,
+} from "../../../src/ui/server/ui-assets.js";
 import { ROUTES } from "../../../src/ui/server/route-classes.js";
 import { agentsSource } from "./helpers/agents-source.js";
 import { browserEntries } from "../helpers/browser-files.js";
@@ -47,7 +51,11 @@ describe("every page module's URL imports are served", () => {
         if (u.startsWith("/kit/")) {
           if (!KIT_FILES.includes(u.slice("/kit/".length)))
             missing.push(`${f}: ${u}`);
-        } else if (!UI_MODULES.includes(u) && !ownRoute(u))
+        } else if (
+          !UI_MODULES.includes(u) &&
+          !ownRoute(u) &&
+          !domainUiFile(u, PUBLIC)
+        )
           missing.push(`${f}: ${u}`);
       }
     expect(missing).toEqual([]);

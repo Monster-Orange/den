@@ -323,7 +323,7 @@ describe("the map (tests/affected-map.json)", () => {
       const why = s.files[f].join("; ");
       expect([
         f,
-        /^(smoke|mapped: src\/ui\/server\/public\/verify-page\.js)/.test(why),
+        /^(smoke|mapped: src\/gate\/ui\/verify-page\.js)/.test(why),
       ]).toEqual([f, true]);
     }
     expect(files).not.toContain(
