@@ -35,14 +35,8 @@
       }
     },
     {
-      "files": [
-        "src/ui/**/*.ts",
-        "src/shared/**/*.ts",
-        "src/agents/**/*.ts",
-        "src/mcp/**/*.ts",
-        "src/startup/**/*.ts",
-        "src/updates/**/*.ts"
-      ],
+      "files": ["src/**/*.ts"],
+      "excludedFiles": ["src/pillars/**", "src/scripts/**"],
       "rules": {
         "no-restricted-syntax": [
           "error",
