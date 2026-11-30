@@ -1,7 +1,7 @@
 import { SERVER_ROWS } from "./settings-rows-server.js";
 import { PAGE_ROWS } from "./settings-rows-pages.js";
 import { AGENT_ROWS } from "./settings-rows-agents.js";
-import { restartResultHtml } from "/restart-result.js";
+import { restartResultHtml } from "/updates/ui/restart-result.js";
 
 export { restartResultHtml };
 

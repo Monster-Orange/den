@@ -8439,7 +8439,7 @@
     upd.version = null;
   }
   function updReload() {
-    import("/restart-den.js")
+    import("/updates/ui/restart-den.js")
       .then(function (m) {
         return m.restartDen({ confirm: false, from: "update-pill" });
       })
@@ -9193,7 +9193,7 @@
             apClose();
             (window.denRestart
               ? Promise.resolve(window.denRestart)
-              : import("/restart-den.js").then(function (m) {
+              : import("/updates/ui/restart-den.js").then(function (m) {
                   return m.restartDen;
                 })
             ).then(function (f) {

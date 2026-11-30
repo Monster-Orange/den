@@ -311,7 +311,7 @@ describe("the map (tests/affected-map.json)", () => {
 
   it("a pull request touching one page runs only that page's specs plus smoke", () => {
     const s = select({
-      changed: ["src/ui/server/public/verify-page.js"],
+      changed: ["src/gate/ui/verify-page.js"],
       allTests: TESTS,
       related: [],
       map: MAP,
@@ -323,7 +323,7 @@ describe("the map (tests/affected-map.json)", () => {
       const why = s.files[f].join("; ");
       expect([
         f,
-        /^(smoke|mapped: src\/ui\/server\/public\/verify-page\.js)/.test(why),
+        /^(smoke|mapped: src\/gate\/ui\/verify-page\.js)/.test(why),
       ]).toEqual([f, true]);
     }
     expect(files).not.toContain(

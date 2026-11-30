@@ -239,8 +239,8 @@ describe("clause 4: gate status shows the yield until the entry starts", () => {
       expect(fs.readFileSync(path.join(pub, f), "utf-8")).toMatch(
         /"gate\.yielded":\s*\n?\s*"[^"]*\{to\}/,
       );
-    expect(fs.readFileSync(path.join(pub, "gate-chip.js"), "utf-8")).toContain(
-      "gate.yielded",
-    );
+    expect(
+      fs.readFileSync(path.join(pub, "../../../gate/ui/gate-chip.js"), "utf-8"),
+    ).toContain("gate.yielded");
   });
 });

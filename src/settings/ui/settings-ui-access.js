@@ -1,5 +1,5 @@
 import { formatTime } from "/kit/time.js";
-import { restartDen } from "/restart-den.js";
+import { restartDen } from "/updates/ui/restart-den.js";
 import { drawAppKeys, drawOrigins } from "./settings-ui-gates.js";
 import {
   drawDevices,

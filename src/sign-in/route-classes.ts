@@ -55,7 +55,6 @@ export const ROUTES: readonly RouteEntry[] = [
     "/logs",
     "/settings",
     "/settings.html",
-    "/perf-report.js",
     "/workspace-picker.js",
     "/project-colour-picker.js",
     "/health-rollup.js",

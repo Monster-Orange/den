@@ -1201,6 +1201,7 @@
   "rules": [
     {
       "when": [
+        "src/gate/ui/gate-chip.js",
         "src/ui/server/public/agent-bands.js",
         "src/ui/server/public/agent-groups.js",
         "src/ui/server/public/agent-helpers.js",
@@ -1219,7 +1220,6 @@
         "src/ui/server/public/agents-term.js",
         "src/ui/server/public/agents-url.js",
         "src/ui/server/public/agents.html",
-        "src/ui/server/public/gate-chip.js",
         "src/ui/server/public/pty-refusal.js",
         "src/ui/server/public/term-drop.js",
         "src/ui/server/public/transcript-view.js"
@@ -1382,10 +1382,7 @@
       "why": "error.html"
     },
     {
-      "when": [
-        "src/ui/server/public/index.html",
-        "src/ui/server/public/perf-report.js"
-      ],
+      "when": ["src/gate/ui/perf-report.js", "src/ui/server/public/index.html"],
       "run": [
         "tests/unit/server/config-invalid-page.browser.test.ts",
         "tests/unit/server/i18n-pages.browser.test.ts",
@@ -1725,7 +1722,7 @@
     },
     {
       "when": [
-        "src/ui/server/public/verify-page.js",
+        "src/gate/ui/verify-page.js",
         "src/ui/server/public/verify.html"
       ],
       "run": [
@@ -1976,9 +1973,9 @@
     },
     {
       "when": [
+        "src/updates/ui/restart-result.js",
         "src/ui/server/public/persona-ui.css",
-        "src/ui/server/public/persona-ui.js",
-        "src/ui/server/public/restart-result.js"
+        "src/ui/server/public/persona-ui.js"
       ],
       "run": [
         "tests/unit/den-ui/busy-kit.browser.test.ts",
@@ -2404,6 +2401,7 @@
         "src/page-kit/ui/tab-count.js",
         "src/page-kit/ui/value-words.js",
         "src/shared/health/rollup-rule.js",
+        "src/updates/ui/restart-den.js",
         "src/ui/server/public/alert-sounds.js",
         "src/ui/server/public/alerts.js",
         "src/ui/server/public/appearance.js",
@@ -2415,7 +2413,6 @@
         "src/ui/server/public/pane-reconnect.js",
         "src/ui/server/public/peek.css",
         "src/ui/server/public/peek.js",
-        "src/ui/server/public/restart-den.js",
         "src/ui/server/public/shell-pick.js",
         "src/ui/server/public/svc-panel.js",
         "src/ui/server/public/term-input.js",

@@ -142,7 +142,7 @@ const LISTING: Record<string, Entry> = {
 
   "gate run": script("wraps a test command, in a terminal or a gate script"),
   "gate status": page("agents.html", 'id="ag-gate"'),
-  "gate end": page("gate-chip.js", "/api/gate-slots/end"),
+  "gate end": page("../../../gate/ui/gate-chip.js", "/api/gate-slots/end"),
   "gate yield": script("a waiting run's owner lets one run ahead of it"),
   "gate settings": page("settings-registry.js", 'id: "server.gate_cpu"'),
   "gate box": page("settings-registry.js", 'id: "server.gate_boxes"'),

@@ -271,6 +271,21 @@
    "lines": 436,
    "fnMax": 70
   },
+  "src/gate/ui/gate-chip.js": {
+   "lines": 376,
+   "fnOver": 1,
+   "fnMax": 340
+  },
+  "src/gate/ui/perf-report.js": {
+   "lines": 329,
+   "fnOver": 1,
+   "fnMax": 128
+  },
+  "src/gate/ui/verify-page.js": {
+   "lines": 920,
+   "fnOver": 1,
+   "fnMax": 154
+  },
   "src/gate/verify-routes.ts": {
    "lines": 568,
    "fnMax": 85
@@ -507,7 +522,7 @@
    "fnMax": 109
   },
   "src/page-kit/ui-assets.ts": {
-   "lines": 463,
+   "lines": 459,
    "fnMax": 62
   },
   "src/page-kit/ui/busy-den.js": {
@@ -980,7 +995,7 @@
    "fnMax": 272
   },
   "src/sign-in/route-classes.ts": {
-   "lines": 1152,
+   "lines": 1151,
    "fnMax": 13
   },
   "src/sign-in/web-session.ts": {
@@ -1086,9 +1101,9 @@
    "fnMax": 69
   },
   "src/ui/server/index.ts": {
-   "lines": 11404,
+   "lines": 11401,
    "fnOver": 8,
-   "fnMax": 3988
+   "fnMax": 3985
   },
   "src/ui/server/keep-running-routes.ts": {
    "lines": 375,
@@ -1160,11 +1175,6 @@
    "fnOver": 1,
    "fnMax": 145
   },
-  "src/ui/server/public/gate-chip.js": {
-   "lines": 376,
-   "fnOver": 1,
-   "fnMax": 340
-  },
   "src/ui/server/public/graph-model.js": {
    "lines": 643,
    "fnMax": 97
@@ -1184,11 +1194,6 @@
   "src/ui/server/public/peek.js": {
    "lines": 627,
    "fnMax": 114
-  },
-  "src/ui/server/public/perf-report.js": {
-   "lines": 329,
-   "fnOver": 1,
-   "fnMax": 128
   },
   "src/ui/server/public/persona-ui.css": {
    "lines": 576
@@ -1224,11 +1229,6 @@
    "lines": 211,
    "fnOver": 1,
    "fnMax": 162
-  },
-  "src/ui/server/public/verify-page.js": {
-   "lines": 920,
-   "fnOver": 1,
-   "fnMax": 154
   },
   "src/ui/server/restart-queue-service.ts": {
    "lines": 148,

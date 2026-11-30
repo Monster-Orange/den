@@ -35,7 +35,7 @@ import {
 import { viewWorkspaces, visibleIds } from "/agents-url.js";
 import { formatTime, timeHtml } from "/kit/time.js";
 import { modeLabel, overrideTagsHtml, ownModeLabel } from "/persona-ui.js";
-import { restartRowHtml } from "/restart-result.js";
+import { restartRowHtml } from "/updates/ui/restart-result.js";
 import { projectColour, projectLabel } from "/workspace-picker.js";
 
 function stateTone(r) {

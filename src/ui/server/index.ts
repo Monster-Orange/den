@@ -6768,10 +6768,6 @@ async function handleRequest(
 
   if (serveUiAsset(res, pathname, PUBLIC_DIR)) return;
 
-  if (pathname === "/perf-report.js") {
-    return serveFile(res, path.join(PUBLIC_DIR, "perf-report.js"));
-  }
-
   if (pathname === "/workspace-picker.js") {
     return serveFile(res, path.join(PUBLIC_DIR, "workspace-picker.js"));
   }
