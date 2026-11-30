@@ -3981,12 +3981,20 @@
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": ["src/shared/alerts.ts", "src/ui/server/alerts.ts"],
+      "when": [
+        "src/notifications/alerts.ts",
+        "src/shared/alerts.ts",
+        "src/ui/server/alerts.ts"
+      ],
       "run": ["tests/unit/server/alerts.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": ["src/shared/alerts.ts", "src/ui/server/alerts.ts"],
+      "when": [
+        "src/notifications/alerts.ts",
+        "src/shared/alerts.ts",
+        "src/ui/server/alerts.ts"
+      ],
       "run": ["tests/unit/server/alerts.integration.test.ts"],
       "why": "starts Den as a process: its subject"
     },
@@ -4073,6 +4081,7 @@
     },
     {
       "when": [
+        "src/notifications/bell-prefs.ts",
         "src/shared/sessions/bell.ts",
         "src/ui/server/attention.ts",
         "src/ui/server/bell-prefs.ts"
@@ -4520,6 +4529,8 @@
     },
     {
       "when": [
+        "src/notifications/notifications-command.ts",
+        "src/notifications/notifications.ts",
         "src/shared/notifications.ts",
         "src/ui/cli/notifications-command.ts"
       ],
