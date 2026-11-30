@@ -10,6 +10,7 @@ import { EN_FALLBACK as TOPBAR_EN } from "../../../src/ui/server/public/topbar.j
 import { EN_FALLBACK as APPEARANCE_EN } from "../../../src/ui/server/public/appearance.js";
 import { EN_FALLBACK as PICKER_EN } from "../../../src/ui/server/public/workspace-picker.js";
 import { DEN_SETTINGS } from "../../../src/ui/server/public/settings-registry.js";
+import { browserEntries } from "../helpers/browser-files.js";
 
 const ENGINE = path.resolve(__dirname, "../../..");
 const PUBLIC = path.join(ENGINE, "src", "ui", "server", "public");
@@ -227,16 +228,14 @@ describe("no 'workspace' where people read (H5 wording)", () => {
   });
 
   it("the pages' visible text", () => {
-    const found = fs
-      .readdirSync(PUBLIC)
+    const found = browserEntries(PUBLIC)
       .filter((f) => f.endsWith(".html"))
       .flatMap((f) => hits(f, visible(read(f)), ANY));
     expect(found).toEqual([]);
   });
 
   it("the text the pages' scripts build", () => {
-    const found = fs
-      .readdirSync(PUBLIC)
+    const found = browserEntries(PUBLIC)
       .filter(
         (f) => (f.endsWith(".js") && f !== "shell.js") || f.endsWith(".html"),
       )
@@ -403,8 +402,7 @@ describe("no 'session' for an agent or a terminal (LOGICAL-ERD)", () => {
 describe("links say ?project=, never ?ws= (#80)", () => {
   it("no page link Den builds names ?ws=", () => {
     const files = [
-      ...fs
-        .readdirSync(PUBLIC)
+      ...browserEntries(PUBLIC)
         .filter((f) => /\.(js|html)$/.test(f))
         .map((f) => path.join(PUBLIC, f)),
       ...fs
