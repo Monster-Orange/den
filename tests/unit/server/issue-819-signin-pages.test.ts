@@ -8,7 +8,7 @@ import {
   pairCodeReady,
   typedPairCode,
   waitingLine,
-} from "../../../src/ui/server/public/settings-registry.js";
+} from "../../../src/settings/ui/settings-registry.js";
 
 const ORIGIN = "https://den.example.test";
 const at = (pathname: string, search: string) => ({

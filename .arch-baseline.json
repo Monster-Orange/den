@@ -136,6 +136,33 @@
    "fnOver": 1,
    "fnMax": 201
   },
+  "src/doctor/doctor-command.ts": {
+   "lines": 2978,
+   "fnOver": 3,
+   "fnMax": 410
+  },
+  "src/doctor/doctor-onboard.ts": {
+   "lines": 307,
+   "fnOver": 1,
+   "fnMax": 128
+  },
+  "src/doctor/doctor-ptys.ts": {
+   "lines": 284,
+   "fnMax": 97
+  },
+  "src/doctor/doctor-skill-packs.ts": {
+   "lines": 144,
+   "fnMax": 72
+  },
+  "src/doctor/doctor-throwaway.ts": {
+   "lines": 78,
+   "fnMax": 70
+  },
+  "src/doctor/doctor-where.ts": {
+   "lines": 400,
+   "fnOver": 1,
+   "fnMax": 168
+  },
   "src/edge/address-routes.ts": {
    "lines": 143,
    "fnMax": 88
@@ -281,6 +308,30 @@
   "src/gate/visual.ts": {
    "lines": 327,
    "fnMax": 65
+  },
+  "src/github/github-device.ts": {
+   "lines": 277,
+   "fnOver": 1,
+   "fnMax": 130
+  },
+  "src/github/github-routes.ts": {
+   "lines": 424,
+   "fnOver": 1,
+   "fnMax": 199
+  },
+  "src/github/issue-write-routes.ts": {
+   "lines": 283,
+   "fnOver": 1,
+   "fnMax": 167
+  },
+  "src/github/issue-write.ts": {
+   "lines": 420,
+   "fnMax": 89
+  },
+  "src/github/watch/watcher.ts": {
+   "lines": 1210,
+   "fnOver": 1,
+   "fnMax": 142
   },
   "src/logs-audit/audit-queue.ts": {
    "lines": 609,
@@ -463,6 +514,50 @@
    "fnOver": 1,
    "fnMax": 155
   },
+  "src/settings/ui/settings-rows-agents.js": {
+   "lines": 1038,
+   "fnMax": 36
+  },
+  "src/settings/ui/settings-rows-pages.js": {
+   "lines": 779,
+   "fnMax": 15
+  },
+  "src/settings/ui/settings-rows-server.js": {
+   "lines": 1401,
+   "fnMax": 14
+  },
+  "src/settings/ui/settings-ui-access.js": {
+   "lines": 839,
+   "fnMax": 107
+  },
+  "src/settings/ui/settings-ui-devices.js": {
+   "lines": 1050,
+   "fnOver": 2,
+   "fnMax": 213
+  },
+  "src/settings/ui/settings-ui-gates.js": {
+   "lines": 702,
+   "fnOver": 3,
+   "fnMax": 225
+  },
+  "src/settings/ui/settings-ui-hub-project.js": {
+   "lines": 1275,
+   "fnOver": 4,
+   "fnMax": 170
+  },
+  "src/settings/ui/settings-ui-hub.js": {
+   "lines": 473,
+   "fnOver": 1,
+   "fnMax": 170
+  },
+  "src/settings/ui/settings-ui-projects.js": {
+   "lines": 874,
+   "fnMax": 91
+  },
+  "src/settings/ui/settings-ui-runtimes.js": {
+   "lines": 379,
+   "fnMax": 112
+  },
   "src/shared/agents/catalog.ts": {
    "lines": 481,
    "fnOver": 1,
@@ -632,16 +727,6 @@
    "lines": 888,
    "fnMax": 57
   },
-  "src/shared/github-device.ts": {
-   "lines": 277,
-   "fnOver": 1,
-   "fnMax": 130
-  },
-  "src/shared/github-watch/watcher.ts": {
-   "lines": 1210,
-   "fnOver": 1,
-   "fnMax": 142
-  },
   "src/shared/hub-agent-tokens.ts": {
    "lines": 704,
    "fnMax": 110
@@ -683,10 +768,6 @@
   "src/shared/hub/hub-tools.ts": {
    "lines": 396,
    "fnMax": 81
-  },
-  "src/shared/issue-write.ts": {
-   "lines": 420,
-   "fnMax": 89
   },
   "src/shared/manifest/validate-layers.ts": {
    "lines": 280,
@@ -774,33 +855,6 @@
    "lines": 467,
    "fnOver": 1,
    "fnMax": 133
-  },
-  "src/ui/cli/doctor-command.ts": {
-   "lines": 2978,
-   "fnOver": 3,
-   "fnMax": 410
-  },
-  "src/ui/cli/doctor-onboard.ts": {
-   "lines": 307,
-   "fnOver": 1,
-   "fnMax": 128
-  },
-  "src/ui/cli/doctor-ptys.ts": {
-   "lines": 284,
-   "fnMax": 97
-  },
-  "src/ui/cli/doctor-skill-packs.ts": {
-   "lines": 144,
-   "fnMax": 72
-  },
-  "src/ui/cli/doctor-throwaway.ts": {
-   "lines": 78,
-   "fnMax": 70
-  },
-  "src/ui/cli/doctor-where.ts": {
-   "lines": 400,
-   "fnOver": 1,
-   "fnMax": 168
   },
   "src/ui/cli/graph-command.ts": {
    "lines": 452,
@@ -911,11 +965,6 @@
    "lines": 339,
    "fnMax": 67
   },
-  "src/ui/server/github-routes.ts": {
-   "lines": 424,
-   "fnOver": 1,
-   "fnMax": 199
-  },
   "src/ui/server/http-errors.ts": {
    "lines": 262,
    "fnMax": 69
@@ -965,11 +1014,6 @@
    "lines": 11407,
    "fnOver": 8,
    "fnMax": 3991
-  },
-  "src/ui/server/issue-write-routes.ts": {
-   "lines": 283,
-   "fnOver": 1,
-   "fnMax": 167
   },
   "src/ui/server/keep-running-routes.ts": {
    "lines": 375,
@@ -1127,11 +1171,6 @@
    "fnOver": 2,
    "fnMax": 756
   },
-  "src/ui/server/public/settings-registry.js": {
-   "lines": 8936,
-   "fnOver": 10,
-   "fnMax": 225
-  },
   "src/ui/server/public/shell.js": {
    "lines": 10256,
    "fnOver": 1,
@@ -1197,7 +1236,7 @@
    "fnMax": 126
   },
   "src/ui/server/ui-assets.ts": {
-   "lines": 476,
+   "lines": 475,
    "fnMax": 62
   },
   "src/ui/server/workspace-routes.ts": {
@@ -1268,6 +1307,11 @@
   "src/reports/report-visibility.ts",
   "src/secrets/stores/index.ts",
   "src/secrets/stores/strategies.ts",
+  "src/settings/ui/settings-ui-access.js",
+  "src/settings/ui/settings-ui-gates.js",
+  "src/settings/ui/settings-ui-hub-project.js",
+  "src/settings/ui/settings-ui-hub.js",
+  "src/settings/ui/settings-ui-projects.js",
   "src/shared/agents/conversation-history.ts",
   "src/shared/agents/records.ts",
   "src/shared/agents/rotate-settings.ts",
@@ -1308,5 +1352,5 @@
  ],
  "breaks": {},
  "domainCycles": [],
- "dupPct": 0.82
+ "dupPct": 0.8
 }

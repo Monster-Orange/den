@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@jest/globals";
 import { hubEditions } from "../../../src/shared/hub/hub-editions.js";
-import { hubHtml } from "../../../src/ui/server/public/settings-registry.js";
+import { hubHtml } from "../../../src/settings/ui/settings-registry.js";
 
 const editions = {
   teamsHost: "hub.example.test",

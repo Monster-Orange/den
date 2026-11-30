@@ -5,7 +5,7 @@ import * as path from "path";
 import * as ts from "typescript";
 import {
   readSettingsSources,
-  SETTINGS_PUBLIC,
+  SETTINGS_DIR,
   settingsFiles,
   stripComments,
 } from "./helpers/settings-sources.js";
@@ -81,7 +81,7 @@ describe("readSettingsSources", () => {
 
   it("each real settings file, stripped, still parses with every line", () => {
     for (const f of settingsFiles()) {
-      const text = fs.readFileSync(path.join(SETTINGS_PUBLIC, f), "utf-8");
+      const text = fs.readFileSync(path.join(SETTINGS_DIR, f), "utf-8");
       const out = stripComments(text);
       expect(out.split("\n")).toHaveLength(text.split("\n").length);
       const r = ts.transpileModule(out, {

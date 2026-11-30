@@ -94,6 +94,12 @@ function imports(file) {
     const f = `../../../${m[1]}/ui/${m[2]}`;
     if (fs.existsSync(path.join(ROOT, PUB, f))) out.add(f);
   }
+  for (const m of text.matchAll(
+    /["'`]((?:\.\.\/)+[a-z0-9/._-]+\.(?:js|css))["'`]/g,
+  )) {
+    const f = path.posix.join(here, m[1]);
+    if (fs.existsSync(path.join(ROOT, PUB, f))) out.add(f);
+  }
   return [...out];
 }
 
@@ -307,9 +313,10 @@ export function buildRules(map = readMap()) {
     {
       when: [
         `${PUB}/settings-registry.js`,
-        `${PUB}/settings-common.js`,
-        `${PUB}/settings-ui-*.js`,
-        `${PUB}/settings-rows-*.js`,
+        "src/settings/ui/settings-registry.js",
+        "src/settings/ui/settings-common.js",
+        "src/settings/ui/settings-ui-*.js",
+        "src/settings/ui/settings-rows-*.js",
         "tests/fixtures/settings-registry-order.json",
       ],
       run: ["tests/unit/server/settings-registry-order.test.ts"],

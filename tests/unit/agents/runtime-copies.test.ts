@@ -16,7 +16,7 @@ import {
   setRuntimePath,
 } from "../../../src/ui/cli/agent-ops.js";
 import { doctorLines } from "../../../src/ui/cli/agents-command.js";
-import { runtimeRowHtml } from "../../../src/ui/server/public/settings-registry.js";
+import { runtimeRowHtml } from "../../../src/settings/ui/settings-registry.js";
 import { cleanupRigs, rig, type Rig } from "./helpers/rig.js";
 
 afterEach(async () => {

@@ -9,7 +9,7 @@ import {
   listRuntimes,
   resolveAgentsDeps,
 } from "../../../src/ui/cli/agent-ops.js";
-import { DEN_SETTINGS } from "../../../src/ui/server/public/settings-registry.js";
+import { DEN_SETTINGS } from "../../../src/settings/ui/settings-registry.js";
 import { cleanupRigs, rig } from "./helpers/rig.js";
 
 const tmps: string[] = [];

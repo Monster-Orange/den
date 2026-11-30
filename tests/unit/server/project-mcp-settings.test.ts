@@ -16,7 +16,7 @@ beforeAll(async () => {
     }
   ).window.denShell.t;
   ({ projectMcpHtml } =
-    await import("../../../src/ui/server/public/settings-registry.js"));
+    await import("../../../src/settings/ui/settings-registry.js"));
 });
 
 const text = (html: string) =>

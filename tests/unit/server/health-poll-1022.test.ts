@@ -64,7 +64,7 @@ describe("issue 1022: the two intervals are Settings", () => {
 
   it("Settings lists both, worded in en, es and ja", async () => {
     const { DEN_SETTINGS: SETTINGS } =
-      await import("../../../src/ui/server/public/settings-registry.js");
+      await import("../../../src/settings/ui/settings-registry.js");
     const rows = (SETTINGS as { id: string; keys?: string[] }[]).filter((s) =>
       s.keys?.some((k) => k.startsWith("health_poll.")),
     );

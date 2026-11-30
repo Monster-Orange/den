@@ -13,7 +13,6 @@ export const UI_MODULES: readonly string[] = [
   "/health-fit.js",
   "/health-rollup.js",
   "/shell.js",
-  "/settings-registry.js",
   "/settings-page.js",
   "/topbar.js",
   "/bell.js",
