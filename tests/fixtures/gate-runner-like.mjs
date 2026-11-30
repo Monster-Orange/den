@@ -1,13 +1,5 @@
-/**
- * Calls a live check exactly the way the bed's runner does (CONTRIBUTING.md,
- * "Live checks"): setup(ctx) → state; run(ctx, state) once per matrix cell
- * (or once); expect(result) with ONE argument; the rows checked with
- * scripts/gate-shape.mjs. A gate that needs anything else fails here as it
- * would on the bed.
- */
 import { checkGateModule, checkRows } from "../../scripts/gate-shape.mjs";
 
-/** The runner's withLimit (a race; the run itself goes on), its timer cleared after. */
 function withLimit(p, ms, what) {
   if (!ms) return p;
   let timer;
@@ -20,7 +12,6 @@ function withLimit(p, ms, what) {
   return Promise.race([p, late]).finally(() => clearTimeout(timer));
 }
 
-/** `limitMs`: a cell's time limit, as the runner's timeoutMs (none when unset). */
 export async function runLikeBed(file, mod, ctx, { limitMs = 0 } = {}) {
   const shape = checkGateModule(file, mod);
   if (shape.length) return { error: "shape: " + shape.join("; ") };

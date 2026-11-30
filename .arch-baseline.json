@@ -136,9 +136,9 @@
    "fnMax": 86
   },
   "src/distribution/create.ts": {
-   "lines": 774,
+   "lines": 773,
    "fnOver": 1,
-   "fnMax": 201
+   "fnMax": 200
   },
   "src/doctor/doctor-command.ts": {
    "lines": 2978,

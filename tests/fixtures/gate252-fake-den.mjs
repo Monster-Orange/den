@@ -1,25 +1,6 @@
-// A fake bed for gate/252.mjs (tests/unit/test-infra/gate-252-runner.test.ts):
-// one stub agent in project "north" whose mode is set from a fake Agents
-// page's ⋯ › Mode. Den restarts it once its turn is quiet (two looks with
-// nothing typed) in the new mode, in a new session, with an audit row. `den`:
-//   "good":       as Den does;
-//   "noRestart":  the mode is saved but the agent never restarts;
-//   "noAudit":    it restarts, but no audit row is written;
-//   "noRuntime":  the project's mode view doesn't list the agent;
-//   "oldCli":     the CLI help still says "from its next start";
-//   "noBusy":     the button never shows busy while the mode applies;
-//   "busyElsewhere": busy shows, but on another element, not the ⋯ pressed;
-//   "noFollowBusy": busy shows for a mode, not for Follow project;
-//   "oldAudit":   an old run's restart rows are in the audit, none new;
-//   "noOwnWords": the row's tag says data-mode-source="own" but not the words;
-//   "noSession":  the agent has no session at run time, though started;
-//   "startsOwn":  the agent already has a mode of its own at the start;
-//   "noOpenWords": the page's catalog has no "ag.openName", so t gives the key.
-// Invented names only.
 const ID = "gate-252-mode";
 const WS = "north";
 const ORDER = ["ask", "edits", "auto", "all"];
-// The page's catalog, as denShell.t gives it (the words the check looks for).
 const CATALOG = {
   "ag.more": "More for {id}",
   "ag.openName": "Open {id} in Agents",
@@ -53,7 +34,6 @@ export function fakeBed({ den = "good" } = {}) {
   const st = {
     agent: null,
     session: 1,
-    // its own mode, or null: it follows (the install's "auto")
     own: den === "startsOwn" ? "auto" : null,
     running: "auto",
     audit:
@@ -68,13 +48,12 @@ export function fakeBed({ den = "good" } = {}) {
   };
   const want = () => st.own ?? "auto";
   const source = () => (st.own ? "own" : "install");
-  // closed, "top" (the ⋯ menu) or "mode" (its Mode radios).
   let menuOpen = "closed";
   let said = null;
   let onPost = null;
   let tagShown = null;
-  let busyOn = null; // the element that showed busy: "more", "other" or none
-  let watching = null; // the label of the button the check watches
+  let busyOn = null;
+  let watching = null;
 
   function setMode(m) {
     st.own = m;
@@ -109,7 +88,6 @@ export function fakeBed({ den = "good" } = {}) {
   const fail = (what) => {
     throw new Error(`${what}: not on the page`);
   };
-  /** The mode radio a name finds (a mode, "follow", or null). */
   const radioOf = (name, exact) => {
     for (const m of ORDER) if (name === t(`pm.${m}`)) return m;
     const f = t("ag.mode.follow");
@@ -120,7 +98,7 @@ export function fakeBed({ den = "good" } = {}) {
     String(m === "follow" ? st.own === null : st.own === m);
 
   const page = {
-    async waitForSelector() {}, // the row's mode tag (read by evaluate)
+    async waitForSelector() {},
     locator(sel) {
       return {
         async waitFor() {
@@ -186,7 +164,6 @@ export function fakeBed({ den = "good" } = {}) {
             menuOpen = "mode";
           },
         };
-      // menuitemradio: all of them, or the one its name finds.
       const m = o.name == null ? null : radioOf(o.name, o.exact);
       return {
         async count() {
@@ -240,11 +217,11 @@ export function fakeBed({ den = "good" } = {}) {
       if (Array.isArray(arg) && arg.length === 2)
         return den === "noOpenWords" && arg[0] === "ag.openName"
           ? arg[0]
-          : t(arg[0], arg[1]); // denShell.t
-      if (typeof arg === "string") return tagShown; // the row's tag
+          : t(arg[0], arg[1]);
+      if (typeof arg === "string") return tagShown;
       if (String(fn).includes("disconnect"))
-        return busyOn === "more" && watching === t("ag.more", { id: ID }); // busy read
-      watching = Array.isArray(arg) ? arg[0] : null; // the busy watch armed
+        return busyOn === "more" && watching === t("ag.more", { id: ID });
+      watching = Array.isArray(arg) ? arg[0] : null;
       busyOn = null;
       return undefined;
     },

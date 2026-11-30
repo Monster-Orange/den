@@ -1,4 +1,3 @@
-// items over several lines: the bed reads items from the source without loading it (fixture).
 export const issue = 414;
 // prettier-ignore
 export const items = [

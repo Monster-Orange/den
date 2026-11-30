@@ -1,4 +1,3 @@
-// A well-formed live check (fixture for gate-checks.test.ts).
 export const issue = 406;
 export const clauses = ["two lines with a name"];
 export async function setup() {

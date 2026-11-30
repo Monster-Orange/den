@@ -1,29 +1,3 @@
-// A fake bed for gate/701.mjs, gate/659.mjs and gate/658.mjs
-// (tests/unit/test-infra/gate-701-659-runner.test.ts): stub agents with the
-// bed's start modes (ctx.stub.nextStart: "unwritten", "trust"), the stub's
-// log, the bell, the Agents list, doctor --json, Den's held file, agent
-// files (handoff.md, handoffs/, rotation.json), the start, relaunch and
-// resume routes, and a Hub that takes comments and keeps Den's acks.
-// Options:
-//   den:  "fixed" (issues 701, 658 and 659 fixed: a question never holds a
-//         comment; a dialog does, acked queued with its reason, kept in the
-//         held file and listed by doctor; the person's comment clears the
-//         question; the trust question is seen and named, never typed
-//         into; a relaunch that never began is undone; Resume of a
-//         conversation never written starts fresh, with the handoff when
-//         one is on file) or "unfixed" (the reported Den: an asked mark
-//         holds every comment, no ack, no reason; the trust question isn't
-//         seen, so Den types Enter into it; a relaunch that never began
-//         stays archived; Resume passes --resume and answers 502);
-//   own:  whether the bed's Hub comments as the install's person;
-//   hub:  false: the bed has no Hub;
-//   modes: false: the bed's stub has no start modes.
-//   rotates: true: its persona's rotation counts compactions (after 3);
-//         else none can ever be due (after 0).
-//   marksDue: true: an undone relaunch from a handoff with none due
-//         comes back marked due (a mark it never had: wrong).
-// Invented names only.
-
 const REASON = "a permission question is on its screen";
 const WAITING = "Waiting: trust this folder?";
 const DECLINED =
@@ -38,17 +12,15 @@ export function fakeBed({
   modes = true,
   rotates = false,
   marksDue = false,
-  // Hub's list as the bed reads it today: no answer field (ack null, state
-  // held), but `acked` once the delivery has left the unanswered list.
   hubBlind = false,
 } = {}) {
   const fixed = den === "fixed";
   const agents = new Map();
-  const deliveries = new Map(); // id -> { agent, ack, text }
-  const held = {}; // agent -> [{ held_reason, created_at }]
-  const written = new Set(); // conversation ids with a transcript
-  const log = []; // the stub's log: { t, id, k, v }
-  let next = null; // the next start's mode
+  const deliveries = new Map();
+  const held = {};
+  const written = new Set();
+  const log = [];
+  let next = null;
   let n = 0;
   let tok = 0;
 
@@ -58,7 +30,6 @@ export function fakeBed({
   const header = () =>
     `from: Gate Writer (${own ? "your person" : "an agent"} · verified by Hub) · via: Hub comment (no link)`;
 
-  /** A stub process starting on `a.token`: its mode, once. */
   const stubStart = (a, resumed) => {
     const o = next ?? {};
     next = null;
@@ -72,7 +43,6 @@ export function fakeBed({
     a.state = "running";
     if (o.mode === "trust") {
       a.trustPending = { sel: o.default === "no" ? 2 : 1 };
-      // The reported Den judged it ready once quiet and typed Enter.
       if (!fixed) keyTrust(a, "", true);
       return true;
     }
@@ -94,7 +64,6 @@ export function fakeBed({
     if (enter) trustAnswer(a, a.trustPending.sel === 1, "enter");
   };
 
-  // Den's delivery pump and its trust look, once per look.
   const pump = () => {
     for (const a of agents.values()) {
       if (!fixed) continue;
@@ -135,14 +104,12 @@ export function fakeBed({
     return name;
   };
 
-  /** A new conversation's rotation.json, as Den's launch writes it. */
   const launched = (a) => ({
     conversation: a.token,
     compactions: 0,
     after: rotates ? 3 : 0,
   });
 
-  /** Den's relaunch from the handoff: { status, body }. */
   const relaunch = (a, why) => {
     const before = a.rotation;
     const name = archive(a);
@@ -153,9 +120,6 @@ export function fakeBed({
     a.rotations.push({ reason: why, conversation: was, next: a.token });
     if (stubStart(a, false)) return { status: 200, body: { ok: true } };
     if (fixed) {
-      // Issue 658: never began: handoff.md back, and the rotation as it
-      // was before (due again when it was due; a relaunch from a handoff
-      // with none due never makes one due).
       a.files["handoff.md"] = a.handoffs[name];
       delete a.handoffs[name];
       a.rotation = marksDue
@@ -167,7 +131,6 @@ export function fakeBed({
     return { status: 502, body: { ok: false, code: "exited_at_once" } };
   };
 
-  /** Den's Resume: { status, body }. */
   const resume = (a) => {
     if (fixed && a.rotation?.due) {
       const r = relaunch(a, a.rotation.due);
@@ -250,7 +213,6 @@ export function fakeBed({
         if (ev === "PostToolUse" && get()) get().perm = false;
       },
       async sh(cmd) {
-        // Den's compaction hook, as the gate stands in for it.
         const rot =
           /^printf '%s' '(\{[\s\S]*\})' > '[^']+\/rotation\.json'$/.exec(cmd);
         if (rot) {
@@ -432,7 +394,7 @@ export function fakeBed({
         try {
           body = JSON.parse(init?.body ?? "{}");
         } catch {
-          /* none */
+          /* empty */
         }
         const due = a.rotation?.due;
         if (!due && body.fromHandoff !== true)

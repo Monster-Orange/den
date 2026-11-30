@@ -1,8 +1,3 @@
-/**
- * A neutral app under test for the journeys unit tests: what a spec-hosting
- * repo would declare under `journeys.app` in its manifest.
- */
-
 import {
   ledgerRegistryFromApp,
   type JourneysAppConfig,
@@ -43,7 +38,6 @@ export const TEST_APP: JourneysAppConfig = {
   ],
 };
 
-/** The run-ledger registry TEST_APP declares. */
 export function testLedgerRegistry(): LedgerRegistry {
   return ledgerRegistryFromApp(TEST_APP);
 }

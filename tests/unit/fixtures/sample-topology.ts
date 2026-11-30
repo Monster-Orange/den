@@ -1,8 +1,3 @@
-/**
- * A generic 12-service sample topology used as a fixture by the derivation
- * tests. It is NOT the shipped default (see DEFAULT_ALIASES in
- * src/shared/environment-manager/derivation/alias.ts).
- */
 export const SAMPLE_ALIASES: Record<string, string[]> = {
   "infra-stack": ["localstack", "infra"],
   shop: ["shop-api", "shop-backend", "backend", "shop.backend"],
@@ -18,7 +13,6 @@ export const SAMPLE_ALIASES: Record<string, string[]> = {
   "tasks-api": ["tool-catalog"],
 };
 
-/** The same map rendered as a `graph.aliases:` YAML block (2-space indented). */
 export function sampleAliasesYaml(indent = "  "): string[] {
   return [
     `${indent}aliases:`,

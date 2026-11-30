@@ -1,4 +1,3 @@
-// Every optional export, well-formed (fixture).
 export const issue = 410;
 export const clauses = ["shows on both engines", "the person allows it"];
 export const matrix = { browsers: ["chromium", "webkit"], widths: [1280, 390] };
