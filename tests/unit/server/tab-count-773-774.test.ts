@@ -41,7 +41,7 @@ describe("one rule for needs you (the page, the rail, the tab)", () => {
   it("the rail's count and the tab's both use it", () => {
     const src = (f: string) =>
       fs.readFileSync(path.join("src", "ui", "server", f), "utf-8");
-    expect(src("session-routes.ts")).toMatch(
+    expect(src("../../sessions/session-routes.ts")).toMatch(
       /if \(isNeedsYouRow\(r\)\) needs \+= 1/,
     );
     const fn = /function needsYouCount\(\)[^{]*\{([\s\S]*?)\n\}/.exec(

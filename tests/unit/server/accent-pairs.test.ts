@@ -1,6 +1,7 @@
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
+import { browserRoots } from "../helpers/browser-files.js";
 
 const PUBLIC = path.resolve("src/ui/server/public");
 
@@ -52,7 +53,7 @@ describe("D48: text on an accent ground is --on-accent", () => {
 
   it("every page source pairs them right", () => {
     const bad: string[] = [];
-    for (const f of files(PUBLIC))
+    for (const f of browserRoots(PUBLIC).flatMap(files))
       for (const o of offenders(fs.readFileSync(f, "utf-8")))
         bad.push(`${path.relative(PUBLIC, f)}: ${o}`);
     expect(bad).toEqual([]);

@@ -13,6 +13,7 @@ import { startDenServer, stopServer } from "../../child-servers.js";
 import { EDGE_PROOF, writeTestEdgeProof } from "./helpers/edge-proof.js";
 import { signedIn, type SignedIn } from "./helpers/signed-in.js";
 import { inTerminal } from "./helpers/in-terminal.js";
+import { browserRoots } from "../helpers/browser-files.js";
 
 const ENGINE = path.resolve(__dirname, "../../..");
 const TSX = path.join(ENGINE, "node_modules", ".bin", "tsx");
@@ -469,10 +470,15 @@ describe("web.secret", () => {
       token.slice("den_pt_".length),
     ];
     const pub = path.join(ENGINE, "src", "ui", "server", "public");
-    const files = fs
-      .readdirSync(pub, { recursive: true })
-      .map(String)
-      .filter((f) => fs.statSync(path.join(pub, f)).isFile());
+    const files = browserRoots(pub).flatMap((d) =>
+      fs
+        .readdirSync(d, { recursive: true })
+        .map(String)
+        .filter((f) => fs.statSync(path.join(d, f)).isFile())
+        .map((f) =>
+          d === pub ? f : path.join(path.basename(path.dirname(d)), "ui", f),
+        ),
+    );
     const paths = [
       "/",
       "/tests",

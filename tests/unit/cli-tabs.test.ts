@@ -3,7 +3,7 @@ import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
 
-jest.mock("../../src/shared/terminal/tabs.js", () => ({
+jest.mock("../../src/sessions/terminal/tabs.js", () => ({
   tabExists: jest.fn(),
 }));
 

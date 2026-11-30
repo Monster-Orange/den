@@ -103,6 +103,15 @@ describe("words gate: a moved file", () => {
     expect(r.code).toBe(0);
   });
 
+  it("is judged the same when the old file is deleted and too different for the gate to pair", () => {
+    const r = gateAfterMove(
+      [FLAGGED, ...body("a", 2), ...body("c", 60)].join("\n") + "\n",
+    );
+    expect(Number(/^R0*(\d+)/.exec(r.similarity)?.[1] ?? 0)).toBeLessThan(30);
+    expect(r.out).not.toContain("waiting for user confirmation");
+    expect(r.code).toBe(0);
+  });
+
   it("still fails on a flagged string the move adds", () => {
     const r = gateAfterMove(
       MOVED_TEXT + 'export const Y = "pick a user for the session";\n',

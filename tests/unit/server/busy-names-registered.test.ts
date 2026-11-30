@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "@jest/globals";
+import { browserEntries } from "../helpers/browser-files.js";
 
 const PUBLIC = path.join(process.cwd(), "src", "ui", "server", "public");
 
@@ -53,7 +54,7 @@ interface Use {
 
 function scan(): { used: Use[] } {
   const used: Use[] = [];
-  for (const f of fs.readdirSync(PUBLIC).sort()) {
+  for (const f of browserEntries(PUBLIC).sort()) {
     if (!/\.(js|html)$/.test(f) || f === "busy-den.js") continue;
     const src = fs.readFileSync(path.join(PUBLIC, f), "utf-8");
     for (const m of src.matchAll(/\bbusyAction\(\s*([^\s,]+)\s*,/g)) {

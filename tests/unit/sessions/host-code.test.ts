@@ -5,12 +5,12 @@ import * as path from "path";
 import {
   hostCodeFiles,
   hostCodeId,
-} from "../../../src/shared/sessions/host-code.js";
+} from "../../../src/sessions/host-code.js";
 import {
   hostCheck,
   hostStale,
-} from "../../../src/shared/sessions/host-refresh.js";
-import { fileIdentity, type PtyModuleInfo } from "../../../src/shared/sessions/pty.js";
+} from "../../../src/sessions/host-refresh.js";
+import { fileIdentity, type PtyModuleInfo } from "../../../src/sessions/pty.js";
 
 const ENGINE = path.resolve(__dirname, "../../..");
 let tmp = "";
@@ -32,12 +32,12 @@ function copyGraph(root: string): string[] {
 describe("hostCodeFiles and hostCodeId (issue 597)", () => {
   it("the graph starts at the host and holds what it imports, nothing from the web server", () => {
     const files = hostCodeFiles(ENGINE);
-    expect(files[0]).toBe("src/shared/sessions/host.ts");
+    expect(files[0]).toBe("src/sessions/host.ts");
     expect(files).toEqual(
       expect.arrayContaining([
-        "src/shared/sessions/host-code.ts",
-        "src/shared/sessions/protocol.ts",
-        "src/shared/sessions/pty.ts",
+        "src/sessions/host-code.ts",
+        "src/sessions/protocol.ts",
+        "src/sessions/pty.ts",
       ]),
     );
     expect(files.some((f) => f.startsWith("src/ui/"))).toBe(false);
@@ -56,9 +56,9 @@ describe("hostCodeFiles and hostCodeId (issue 597)", () => {
     const id = hostCodeId(a);
     expect(id).toMatch(/^sha256:[0-9a-f]{64}$/);
     expect(hostCodeId(b)).toBe(id);
-    fs.appendFileSync(path.join(b, "src/shared/sessions/protocol.ts"), "\n// changed\n");
+    fs.appendFileSync(path.join(b, "src/sessions/protocol.ts"), "\n// changed\n");
     expect(hostCodeId(b)).not.toBe(id);
-    fs.rmSync(path.join(a, "src/shared/sessions/ring-buffer.ts"));
+    fs.rmSync(path.join(a, "src/sessions/ring-buffer.ts"));
     expect(hostCodeId(a)).not.toBe(id);
   });
 

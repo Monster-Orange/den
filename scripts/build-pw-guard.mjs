@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = path.join(ROOT, "lib/pw-guard");
-const ENTRY = path.join(ROOT, "src/shared/gates/pw-guard-export.ts");
+const ENTRY = path.join(ROOT, "src/gate/pw-guard-export.ts");
 const TSC = path.join(ROOT, "node_modules/typescript/bin/tsc");
 
 function build(dir) {
@@ -19,7 +19,7 @@ function build(dir) {
       "--outDir",
       dir,
       "--rootDir",
-      path.join(ROOT, "src/shared/gates"),
+      path.join(ROOT, "src/gate"),
       "--declaration",
       "--module",
       "nodenext",
