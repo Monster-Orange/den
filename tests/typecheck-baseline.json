@@ -32,7 +32,7 @@
   "tests/unit/cli/logs-command.test.ts": 1,
   "tests/unit/cli/onboard-reads.test.ts": 1,
   "tests/unit/cli/spinner.test.ts": 1,
-  "tests/unit/cli/web-command.test.ts": 1,
+  "tests/unit/edge/web-command.test.ts": 1,
   "tests/unit/cli/web-login-wait.test.ts": 1,
   "tests/unit/den-config.test.ts": 2,
   "tests/unit/den-ui/busy-kit.browser.test.ts": 2,

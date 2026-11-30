@@ -2,11 +2,11 @@ import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import { readEdgeConfig } from "../../../src/shared/edge/config.js";
+import { readEdgeConfig } from "../../../src/edge/config.js";
 import {
   edgePeerCache,
   WATCH_SINCE_MARGIN_MS,
-} from "../../../src/ui/server/edge-peer-cache.js";
+} from "../../../src/edge/edge-peer-cache.js";
 import {
   isEdgePeer,
   setEdgeAddresses,

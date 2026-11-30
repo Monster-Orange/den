@@ -9,12 +9,12 @@ import {
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import { readEdgeConfig } from "../../../src/shared/edge/config.js";
+import { readEdgeConfig } from "../../../src/edge/config.js";
 import {
   webRouteFindings,
   webRouteHosts,
-} from "../../../src/shared/edge/render.js";
-import { migrateWebUrl } from "../../../src/shared/web/web-url.js";
+} from "../../../src/edge/render.js";
+import { migrateWebUrl } from "../../../src/edge/web-url.js";
 import {
   setConfigAuditSink,
   type ConfigAuditRow,
