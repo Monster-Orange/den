@@ -11,7 +11,7 @@ const FIXED = [
   "src/gate/browser-container.ts",
   "src/edge/bridge-listen.ts",
   "src/doctor/rollup.ts",
-  "src/shared/peer-process.ts",
+  "src/sign-in/peer-process.ts",
   "src/shared/settings-cli-rows.ts",
 ];
 

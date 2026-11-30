@@ -74,8 +74,8 @@ describe("a person's restart from the page (issue 227)", () => {
       );
     const route = src("index.ts").split('pathname === "/api/web/restart"')[1];
     expect(route.slice(0, 1200)).toMatch(/recordPageRestart\(/);
-    expect(src("public/restart-den.js")).toMatch(/\{ from \} : \{\}/);
-    expect(src("public/header.js")).toMatch(
+    expect(src("../../updates/ui/restart-den.js")).toMatch(/\{ from \} : \{\}/);
+    expect(src("../../page-frame/ui/header.js")).toMatch(
       /restartDen\(\{[^}]*from: "update-pill"/,
     );
     expect(src("public/appearance.js")).toMatch(
@@ -94,7 +94,9 @@ describe("a person's restart from the page (issue 227)", () => {
           .readdirSync(d, { recursive: true })
           .map((f) => path.relative(dir, path.join(d, String(f)))),
       )
-      .filter((f) => f.endsWith(".js") && f !== "restart-den.js");
+      .filter(
+        (f) => f.endsWith(".js") && f !== "../../../updates/ui/restart-den.js",
+      );
     const unnamed: string[] = [];
     let calls = 0;
     for (const f of files) {

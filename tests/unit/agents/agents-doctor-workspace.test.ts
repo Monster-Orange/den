@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, jest } from "@jest/globals";
 
-jest.mock("../../../src/shared/environment-manager/workspaces.js", () => ({
+jest.mock("../../../src/projects/environment-manager/workspaces.js", () => ({
   ...(jest.requireActual(
-    "../../../src/shared/environment-manager/workspaces.js",
+    "../../../src/projects/environment-manager/workspaces.js",
   ) as object),
   readWorkspacesFile: () => ({
     active: ["north"],

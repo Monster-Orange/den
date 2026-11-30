@@ -8,7 +8,7 @@ import type { DeployedRef } from "../../../src/shared/smoke/branch-resolver.js";
 
 jest.mock("child_process");
 jest.mock("fs");
-jest.mock("../../../src/shared/environment-manager/clone-guard.js");
+jest.mock("../../../src/projects/environment-manager/clone-guard.js");
 
 const mockExecSync = execSync as jest.MockedFunction<typeof execSync>;
 const mockFs = fs as jest.Mocked<typeof fs>;

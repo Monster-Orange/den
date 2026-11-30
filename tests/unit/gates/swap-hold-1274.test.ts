@@ -134,7 +134,7 @@ describe("the words (issue 1274)", () => {
   const pub = path.join(process.cwd(), "src/ui/server/public");
   const read = (f: string) => fs.readFileSync(path.join(pub, f), "utf-8");
   it("the pop-up and en, es, ja say a swap wait and the swap in use", () => {
-    expect(read("gate-chip.js")).toMatch(/t\("gate\.swapHold"/);
+    expect(read("../../../gate/ui/gate-chip.js")).toMatch(/t\("gate\.swapHold"/);
     for (const f of [
       "../../../page-frame/ui/shell.js",
       "i18n/es.js",

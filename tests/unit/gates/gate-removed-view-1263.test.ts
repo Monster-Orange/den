@@ -5,7 +5,7 @@ import {
   gateTime,
   removedAt,
   removedWords,
-} from "../../../src/ui/server/public/gate-chip.js";
+} from "../../../src/gate/ui/gate-chip.js";
 import { formatTime } from "../../../packages/den-ui/src/time.js";
 
 const t = (k: string, v?: Record<string, unknown>) =>
