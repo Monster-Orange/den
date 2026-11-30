@@ -5,7 +5,7 @@ import { readFileSync, readdirSync, realpathSync, statSync, writeFileSync, exist
 import { createRequire } from "node:module";
 import { extname, join, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { stripCss, proveCss, stripShell, proveShell, isShellFile, isCssFile, linenoTrapOnly } from "./strip-other.mjs";
+import { stripCss, proveCss, stripShell, proveShell, cssKept, shellKept, isShellFile, isCssFile, linenoTrapOnly } from "./strip-other.mjs";
 
 export const EXTS = [".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs"];
 const SKIP_DIRS = new Set(["node_modules", ".git", "dist", "build", "coverage", "vendor", ".next", "out"]);
@@ -349,7 +349,7 @@ export function main(argv) {
       const lang = st === "M" ? langOf(path, before, new Set(["css", "shell"])) : null;
       if (!lang) { console.log(`NOT PROVEN ${path} (${st === "M" ? "not a TS/JS, CSS or shell source" : `status ${st}`})`); bad++; continue; }
       const after = git(["show", `${head}:${path}`]);
-      const same = lang === "ts" ? proveSame(ts, path, before, after).same : lang === "css" ? proveCss(before, after) : proveShell(before, after);
+      const same = lang === "ts" ? proveSame(ts, path, before, after).same : lang === "css" ? proveCss(before, after, REPO_KEEP) : proveShell(before, after, REPO_KEEP);
       if (same && lang === "shell" && linenoTrapOnly(before)) lineno++;
       if (same) { ok++; h.update(`${path}\0${lang}\0${createHash("sha256").update(after).digest("hex")}\n`); } else { console.log(`DIFFERS ${path}`); bad++; }
     }
@@ -366,12 +366,13 @@ export function main(argv) {
     const text = readFileSync(f, "utf-8");
     const lang = langOf(f, text, o.withs);
     if (lang !== "ts") {
-      const out = lang === "css" ? stripCss(text) : stripShell(text);
-      if (o.mode === "count") { removable += countLines(text, out); continue; }
+      const keep = [...REPO_KEEP, ...o.keep];
+      const out = lang === "css" ? stripCss(text, keep) : stripShell(text, keep);
+      if (o.mode === "count") { removable += countLines(text, out); kept += lang === "css" ? cssKept(text, keep) : shellKept(text, keep); continue; }
       if (out === text) continue;
       changedFiles++;
       if (o.mode === "check") { console.log(`has comments: ${relative(process.cwd(), f)}`); continue; }
-      if (!(lang === "css" ? proveCss(text, out) : proveShell(text, out))) { console.log(`left alone, strip would change code: ${relative(process.cwd(), f)}`); unproven++; continue; }
+      if (!(lang === "css" ? proveCss(text, out, keep) : proveShell(text, out, keep))) { console.log(`left alone, strip would change code: ${relative(process.cwd(), f)}`); unproven++; continue; }
       writeFileSync(f, out);
       continue;
     }

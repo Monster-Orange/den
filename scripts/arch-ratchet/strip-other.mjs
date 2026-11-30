@@ -3,7 +3,7 @@ import { extname } from "node:path";
 import { tmpdir } from "node:os";
 
 const CSS_KEEP = [/^\/\*!/, /@license\b|@preserve\b|\bcopyright\b|SPDX-License-Identifier/i, /^\/\*\s*(stylelint-|prettier-ignore|biome-ignore|csslint\b|purgecss\b|rtl:|autoprefixer:|webpackIgnore)/];
-const cssKeeps = (c) => CSS_KEEP.some((re) => re.test(c));
+const cssKeeps = (c, extra = []) => CSS_KEEP.some((re) => re.test(c)) || extra.some((re) => re.test(c));
 
 function cssScan(text) {
   const parts = [];
@@ -58,14 +58,14 @@ function removeRange(text, s, e) {
   return [s, e, !l && !r && word(text[s - 1]) && word(text[e]) ? " " : ""];
 }
 
-export function stripCss(text) {
+export function stripCss(text, keep = []) {
   let out = "";
   let at = 0;
   let pos = 0;
   for (const p of cssScan(text)) {
     const s = pos;
     pos += p.text.length;
-    if (p.kind !== "comment" || cssKeeps(p.text)) continue;
+    if (p.kind !== "comment" || cssKeeps(p.text, keep)) continue;
     const [a, b, rep] = removeRange(text, s, pos);
     if (a < at) continue;
     out += text.slice(at, a) + rep;
@@ -74,10 +74,10 @@ export function stripCss(text) {
   return out + text.slice(at);
 }
 
-function cssShape(text) {
+function cssShape(text, keep) {
   const out = [];
   for (const p of cssScan(text)) {
-    if (p.kind === "comment") { if (cssKeeps(p.text)) out.push(["kept", p.text]); continue; }
+    if (p.kind === "comment") { if (cssKeeps(p.text, keep)) out.push(["kept", p.text]); continue; }
     if (p.kind === "string") { out.push(["string", p.text]); continue; }
     out.push(["code", p.text]);
   }
@@ -90,14 +90,18 @@ function cssShape(text) {
   return JSON.stringify(merged.map(([k, t]) => (k === "code" ? [k, t.replace(/\s+/g, " ").trim()] : [k, t])).filter(([k, t]) => k !== "code" || t));
 }
 
-export function proveCss(before, after) {
-  return cssShape(before) === cssShape(after);
+export function cssKept(text, keep = []) {
+  return cssScan(text).filter((p) => p.kind === "comment" && cssKeeps(p.text, keep)).reduce((n, p) => n + p.text.split("\n").length, 0);
+}
+
+export function proveCss(before, after, keep = []) {
+  return cssShape(before, keep) === cssShape(after, keep);
 }
 
 const HEREDOC = /<<(-?)\s*(\\|'|")?([A-Za-z_][A-Za-z0-9_]*)['"]?/g;
 const SHELL_KEEP = [/^#!/, /^#\s*shellcheck\s/, /copyright|SPDX-License-Identifier/i];
 
-function shellLines(text) {
+function shellLines(text, keep = []) {
   const lines = text.split(/(?<=\n)/);
   const kinds = [];
   let pending = [];
@@ -112,7 +116,7 @@ function shellLines(text) {
     }
     const trimmed = line.trimStart();
     if (trimmed.startsWith("#") && !(i === 0 && trimmed.startsWith("#!"))) {
-      kinds.push(SHELL_KEEP.some((re) => re.test(trimmed)) ? "kept" : "comment");
+      kinds.push(SHELL_KEEP.some((re) => re.test(trimmed)) || keep.some((re) => re.test(trimmed)) ? "kept" : "comment");
       continue;
     }
     kinds.push(i === 0 && trimmed.startsWith("#!") ? "kept" : "code");
@@ -121,8 +125,8 @@ function shellLines(text) {
   return { lines, kinds };
 }
 
-export function stripShell(text) {
-  const { lines, kinds } = shellLines(text);
+export function stripShell(text, keep = []) {
+  const { lines, kinds } = shellLines(text, keep);
   return lines.filter((_, i) => kinds[i] !== "comment").join("");
 }
 
@@ -164,13 +168,18 @@ export function linenoTrapOnly(text) {
   return uses > 0;
 }
 
-export function proveShell(before, after) {
+export function proveShell(before, after, keep = []) {
   for (const t of [before, after]) if (LINENO_RE.test(t) && !linenoTrapOnly(t)) return false;
   const a = bashReprint(before);
   const b = bashReprint(after);
   if (a === null || b === null || a !== b) return false;
-  const kept = (t) => { const { lines, kinds } = shellLines(t); return JSON.stringify(lines.filter((_, i) => kinds[i] === "kept" || kinds[i] === "heredoc")); };
+  const kept = (t) => { const { lines, kinds } = shellLines(t, keep); return JSON.stringify(lines.filter((_, i) => kinds[i] === "kept" || kinds[i] === "heredoc")); };
   return kept(before) === kept(after);
+}
+
+export function shellKept(text, keep = []) {
+  const { kinds } = shellLines(text, keep);
+  return kinds.filter((k, i) => k === "kept" && i > 0).length;
 }
 
 export function isShellFile(path, text) {
