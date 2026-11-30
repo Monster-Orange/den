@@ -51,7 +51,6 @@ export const UI_MODULES: readonly string[] = [
   "/i18n/es.js",
   "/view-scope.js",
   "/server-agent-page.js",
-  "/coach-tab.js",
   "/svc-panel.js",
   "/log-source.js",
   "/gate-chip.js",

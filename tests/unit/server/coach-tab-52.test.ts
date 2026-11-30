@@ -11,7 +11,7 @@ import {
   modelMix,
   nextSort,
   sortRows,
-} from "../../../src/ui/server/public/coach-tab.js";
+} from "../../../src/coach/ui/coach-tab.js";
 
 const W = {
   from: "2026-11-15T12:00:00.000Z",
