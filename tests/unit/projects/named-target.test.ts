@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { isNamedTarget } from "../../../src/ui/cli/named-target.js";
+import { isNamedTarget } from "../../../src/projects/named-target.js";
 
 describe("isNamedTarget", () => {
   it("matches the address or the repo it belongs to", () => {

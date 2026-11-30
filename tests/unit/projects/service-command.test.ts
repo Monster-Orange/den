@@ -9,7 +9,7 @@ import {
   cmdService,
   waitForServerInfo,
   type ServiceRunner,
-} from "../../../src/ui/cli/service-command.js";
+} from "../../../src/projects/service-command.js";
 import {
   readWebServiceConfig,
   type DenConfig,

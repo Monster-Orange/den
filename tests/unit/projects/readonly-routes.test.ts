@@ -4,7 +4,7 @@ import type { AddressInfo } from "net";
 import {
   handleReadonlyRoutes,
   type ReadonlyRouteDeps,
-} from "../../../src/ui/server/readonly-routes.js";
+} from "../../../src/projects/readonly-routes.js";
 
 const calls: { stacks: unknown[]; plan: unknown[]; edgeConfig: number } = {
   stacks: [],

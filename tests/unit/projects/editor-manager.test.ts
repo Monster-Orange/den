@@ -3,17 +3,17 @@ import { describe, it, expect, jest, beforeEach } from "@jest/globals";
 
 jest.mock("fs");
 jest.mock("child_process");
-jest.mock("../../../src/ui/cli/init.js", () => ({
+jest.mock("../../../src/projects/init.js", () => ({
   detectStackConfig: jest.fn(),
 }));
 
 import * as fs from "fs";
 import { spawnSync } from "child_process";
-import { detectStackConfig } from "../../../src/ui/cli/init.js";
+import { detectStackConfig } from "../../../src/projects/init.js";
 import {
   EditorManager,
   SUPPORTED_LANGUAGES,
-} from "../../../src/ui/server/editor-manager.js";
+} from "../../../src/projects/editor-manager.js";
 
 const mockFs = fs as jest.Mocked<typeof fs>;
 const mockSpawnSync = spawnSync as jest.MockedFunction<typeof spawnSync>;

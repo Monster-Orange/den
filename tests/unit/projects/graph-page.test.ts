@@ -1,7 +1,7 @@
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
-import { graphPageHtml } from "../../../src/ui/server/graph-page.js";
+import { graphPageHtml } from "../../../src/projects/graph-page.js";
 
 const LOCAL_DEV = fs.readFileSync(
   path.join(process.cwd(), "src", "ui", "server", "public", "local-dev.html"),

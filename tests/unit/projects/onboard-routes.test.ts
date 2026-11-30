@@ -7,7 +7,7 @@ import * as path from "path";
 import {
   handleOnboardRoutes,
   type OnboardRouteDeps,
-} from "../../../src/ui/server/onboard-routes.js";
+} from "../../../src/projects/onboard-routes.js";
 import {
   isMutatingGet,
   routeClass,

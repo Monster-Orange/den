@@ -15,7 +15,7 @@ import {
   detectPulumiDeployment,
   formatManifestYaml,
   mergeManifestPreserving,
-} from "../../../src/ui/cli/init.js";
+} from "../../../src/projects/init.js";
 
 
 const mockReadFileSync = fs.readFileSync as jest.MockedFunction<

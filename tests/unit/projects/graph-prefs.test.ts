@@ -3,7 +3,7 @@ import {
   GRAPH_DEFAULTS,
   graphPrefs,
   mergeGraphPrefs,
-} from "../../../src/ui/server/graph-prefs.js";
+} from "../../../src/projects/graph-prefs.js";
 
 describe("graphPrefs (what GET returns)", () => {
   it("returns the defaults when nothing is stored", () => {

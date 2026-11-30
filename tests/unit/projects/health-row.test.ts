@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { healthCheckFields } from "../../../src/ui/server/health-row.js";
+import { healthCheckFields } from "../../../src/projects/health-row.js";
 
 describe("healthCheckFields", () => {
   it("an HTTP check's target is the row's url", () => {

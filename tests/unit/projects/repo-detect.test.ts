@@ -8,7 +8,7 @@ import {
   needsDocker,
   repoNameFrom,
   sidecarManifest,
-} from "../../../src/ui/cli/repo-detect.js";
+} from "../../../src/projects/repo-detect.js";
 import { validateManifest } from "../../../src/shared/manifest/validate-manifest.js";
 
 let dir = "";

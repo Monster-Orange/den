@@ -5,7 +5,7 @@ import * as path from "path";
 import {
   resolveInvocationTarget,
   resolveCwdRepo,
-} from "../../../src/ui/cli/invocation-target.js";
+} from "../../../src/projects/invocation-target.js";
 import type {
   ServiceCatalog,
   WorkspaceConfig,

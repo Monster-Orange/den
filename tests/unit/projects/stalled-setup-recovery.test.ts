@@ -1,5 +1,5 @@
 import { describe, expect, it, jest } from "@jest/globals";
-import { recoverStalledSetup } from "../../../src/ui/cli/stalled-setup-recovery.js";
+import { recoverStalledSetup } from "../../../src/projects/stalled-setup-recovery.js";
 
 const REPO = "notes-api";
 const REPO_PATH = "/repos/.den-services/notes-api/main";

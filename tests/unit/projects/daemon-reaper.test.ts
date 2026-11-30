@@ -3,7 +3,7 @@ import { describe, expect, it, jest } from "@jest/globals";
 import {
   reapDeadDaemons,
   type DaemonReaperDeps,
-} from "../../../src/ui/server/daemon-reaper.js";
+} from "../../../src/projects/daemon-reaper.js";
 import type { ServiceHealthResult } from "../../../src/shared/environment-manager/health.js";
 import {
   daemonStaleReason,

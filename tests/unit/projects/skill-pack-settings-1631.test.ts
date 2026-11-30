@@ -3,7 +3,7 @@ import type { DenConfig, UserConfig } from "../../../src/shared/den-config.js";
 import {
   patchSkillPacksBody,
   skillPacksData,
-} from "../../../src/ui/server/skill-pack-settings.js";
+} from "../../../src/projects/skill-pack-settings.js";
 
 const den = { environments: [] } as unknown as DenConfig;
 

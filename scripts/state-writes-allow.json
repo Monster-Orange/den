@@ -71,11 +71,11 @@
     "count": 1,
     "reason": "a pin note inside a temp folder that is renamed into place whole"
   },
-  "src/ui/cli/init.ts": {
+  "src/projects/init.ts": {
     "count": 1,
     "reason": "the manifest in the person's repo, written once by init"
   },
-  "src/ui/cli/repo-command.ts": {
+  "src/projects/repo-command.ts": {
     "count": 1,
     "reason": "a side-car manifest in the person's repo, created exclusively (wx)"
   },
@@ -95,7 +95,7 @@
     "count": 1,
     "reason": "runs alone with no Den modules (npm is replacing them); its own temp, flush and rename"
   },
-  "src/ui/server/workspace-routes.ts": {
+  "src/projects/workspace-routes.ts": {
     "count": 2,
     "reason": "the setup-pending marker in the person's repo: its content is never read"
   }

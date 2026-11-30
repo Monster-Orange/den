@@ -5,7 +5,7 @@ import {
   runCapped,
   timedOutText,
   withTimeout,
-} from "../../../src/ui/server/check-pool.js";
+} from "../../../src/projects/check-pool.js";
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 

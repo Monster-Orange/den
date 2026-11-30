@@ -10,7 +10,7 @@ import {
   onboardStatus,
   reposDetect,
   type OnboardStatusDeps,
-} from "../../../src/ui/cli/onboard-reads.js";
+} from "../../../src/projects/onboard-reads.js";
 import { validateManifest } from "../../../src/shared/manifest/validate-manifest.js";
 import {
   heldActions,

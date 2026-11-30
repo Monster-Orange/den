@@ -3,7 +3,7 @@ import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
 import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
-import { validateAtPath } from "../../../src/ui/server/manifest-validate-path.js";
+import { validateAtPath } from "../../../src/projects/manifest-validate-path.js";
 
 const GOOD =
   "name: shop\nservices:\n  web:\n    urls:\n      local: https://shop.example.com\n";

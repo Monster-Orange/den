@@ -654,6 +654,23 @@
    "lines": 888,
    "fnMax": 57
   },
+  "src/projects/graph-command.ts": {
+   "lines": 452,
+   "fnMax": 67
+  },
+  "src/projects/init.ts": {
+   "lines": 602,
+   "fnOver": 1,
+   "fnMax": 201
+  },
+  "src/projects/lifecycle-exec.ts": {
+   "lines": 217,
+   "fnMax": 120
+  },
+  "src/projects/manifest-validate-path.ts": {
+   "lines": 121,
+   "fnMax": 67
+  },
   "src/projects/manifest/validate-layers.ts": {
    "lines": 280,
    "fnMax": 70
@@ -662,9 +679,41 @@
    "lines": 177,
    "fnMax": 69
   },
+  "src/projects/onboard-command.ts": {
+   "lines": 185,
+   "fnMax": 76
+  },
+  "src/projects/onboard-reads.ts": {
+   "lines": 518,
+   "fnMax": 106
+  },
   "src/projects/org-sources.ts": {
    "lines": 255,
    "fnMax": 100
+  },
+  "src/projects/readonly-routes.ts": {
+   "lines": 224,
+   "fnMax": 90
+  },
+  "src/projects/repo-command.ts": {
+   "lines": 628,
+   "fnOver": 1,
+   "fnMax": 280
+  },
+  "src/projects/service-command.ts": {
+   "lines": 485,
+   "fnOver": 1,
+   "fnMax": 226
+  },
+  "src/projects/services-list.ts": {
+   "lines": 226,
+   "fnOver": 1,
+   "fnMax": 186
+  },
+  "src/projects/stack-command.ts": {
+   "lines": 223,
+   "fnOver": 1,
+   "fnMax": 136
   },
   "src/projects/stacks/compose-health.ts": {
    "lines": 172,
@@ -673,6 +722,15 @@
   "src/projects/stacks/runtime.ts": {
    "lines": 536,
    "fnMax": 53
+  },
+  "src/projects/validate-all.ts": {
+   "lines": 129,
+   "fnMax": 66
+  },
+  "src/projects/workspace-routes.ts": {
+   "lines": 2222,
+   "fnOver": 3,
+   "fnMax": 1741
   },
   "src/reports/feedback-command.ts": {
    "lines": 368,
@@ -956,15 +1014,6 @@
    "fnOver": 1,
    "fnMax": 133
   },
-  "src/ui/cli/graph-command.ts": {
-   "lines": 452,
-   "fnMax": 67
-  },
-  "src/ui/cli/init.ts": {
-   "lines": 602,
-   "fnOver": 1,
-   "fnMax": 201
-  },
   "src/ui/cli/mcp-connect.ts": {
    "lines": 549,
    "fnOver": 1,
@@ -975,42 +1024,19 @@
    "fnOver": 1,
    "fnMax": 142
   },
-  "src/ui/cli/onboard-command.ts": {
-   "lines": 185,
-   "fnMax": 76
-  },
-  "src/ui/cli/onboard-reads.ts": {
-   "lines": 518,
-   "fnMax": 106
-  },
   "src/ui/cli/os-user-command.ts": {
    "lines": 340,
    "fnOver": 1,
    "fnMax": 122
   },
-  "src/ui/cli/repo-command.ts": {
-   "lines": 628,
-   "fnOver": 1,
-   "fnMax": 280
-  },
   "src/ui/cli/server-agent-ops.ts": {
    "lines": 346,
    "fnMax": 63
-  },
-  "src/ui/cli/service-command.ts": {
-   "lines": 485,
-   "fnOver": 1,
-   "fnMax": 226
   },
   "src/ui/cli/setting-change.ts": {
    "lines": 1507,
    "fnOver": 1,
    "fnMax": 189
-  },
-  "src/ui/cli/stack-command.ts": {
-   "lines": 223,
-   "fnOver": 1,
-   "fnMax": 136
   },
   "src/ui/cli/theme-command.ts": {
    "lines": 104,
@@ -1019,10 +1045,6 @@
   "src/ui/cli/usage-command.ts": {
    "lines": 296,
    "fnMax": 72
-  },
-  "src/ui/cli/validate-all.ts": {
-   "lines": 129,
-   "fnMax": 66
   },
   "src/ui/mcp/api.ts": {
    "lines": 412,
@@ -1057,14 +1079,6 @@
   "src/ui/server/keep-running-routes.ts": {
    "lines": 375,
    "fnMax": 96
-  },
-  "src/ui/server/lifecycle-exec.ts": {
-   "lines": 217,
-   "fnMax": 120
-  },
-  "src/ui/server/manifest-validate-path.ts": {
-   "lines": 121,
-   "fnMax": 67
   },
   "src/ui/server/pair-routes.ts": {
    "lines": 278,
@@ -1207,10 +1221,6 @@
    "fnOver": 1,
    "fnMax": 154
   },
-  "src/ui/server/readonly-routes.ts": {
-   "lines": 224,
-   "fnMax": 90
-  },
   "src/ui/server/request-guard.ts": {
    "lines": 1138,
    "fnOver": 1,
@@ -1229,20 +1239,10 @@
    "fnOver": 1,
    "fnMax": 145
   },
-  "src/ui/server/services-list.ts": {
-   "lines": 226,
-   "fnOver": 1,
-   "fnMax": 186
-  },
   "src/ui/server/theme-routes.ts": {
    "lines": 232,
    "fnOver": 1,
    "fnMax": 126
-  },
-  "src/ui/server/workspace-routes.ts": {
-   "lines": 2222,
-   "fnOver": 3,
-   "fnMax": 1741
   },
   "src/updates/changelog-parser.ts": {
    "lines": 79,
@@ -1317,6 +1317,9 @@
   "src/pillars/journeys/report/render.ts",
   "src/pillars/journeys/report/results.ts",
   "src/projects/environment-manager/service-runner.ts",
+  "src/projects/onboard-command.ts",
+  "src/projects/onboard-reads.ts",
+  "src/projects/repo-command.ts",
   "src/projects/stacks/owners.ts",
   "src/reports/report-routes.ts",
   "src/reports/report-visibility.ts",
@@ -1338,9 +1341,6 @@
   "src/shared/stacks/owners.ts",
   "src/shared/time-zone.ts",
   "src/ui/cli/config-command.ts",
-  "src/ui/cli/onboard-command.ts",
-  "src/ui/cli/onboard-reads.ts",
-  "src/ui/cli/repo-command.ts",
   "src/ui/cli/setting-change.ts",
   "src/ui/mcp/gate-box-tools.ts",
   "src/ui/mcp/tools.ts",
