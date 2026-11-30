@@ -283,7 +283,10 @@ describe("no 'workspace' where people read (H5 wording)", () => {
     ["src/ui/mcp", false],
     ["src/ui/cli", true],
     ["src/shared", true],
-    ...domainDirs(ENGINE).map((d) => [path.relative(ENGINE, d), true] as const),
+    ...domainDirs(ENGINE).map((d): [string, boolean] => [
+      path.relative(ENGINE, d),
+      true,
+    ]),
   ])("the messages in %s", (dir, deep) => {
     const root = path.join(ENGINE, dir);
     const files = (
