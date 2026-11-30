@@ -210,10 +210,10 @@ expect_in "service targets take the distribution's name" "$WORK/make-status.out"
   "node_modules/@monster-orange/den/bin/den status"
 run make-smoke make -n test-smk-all repo=shop
 expect_in "smoke target runs Den's playwright config" "$WORK/make-smoke.out" \
-  "node_modules/@monster-orange/den/src/pillars/smoke/playwright-all.config.ts"
+  "node_modules/@monster-orange/den/src/gate/pillars/smoke/playwright-all.config.ts"
 run make-browser make -n test-syn-all repo=shop
 expect_in "browser target runs Den's setup" "$WORK/make-browser.out" \
-  "node_modules/@monster-orange/den/src/pillars/browser/setup.ts"
+  "node_modules/@monster-orange/den/src/gate/pillars/browser/setup.ts"
 
 say "launchd service (print only; nothing installed)"
 run service-print env DEN_ROOT="$DIST" DEN_SERVICE_LABEL=local.acme.web \

@@ -2,7 +2,7 @@
 #
 # Journey specs live in registered service repos (e.g. shop-web) and are
 # discovered through their .den.yml `journeys:` block; the runner drives
-# a sandboxed @cursor/sdk agent per journey. See src/pillars/journeys/.
+# a sandboxed @cursor/sdk agent per journey. See src/gate/pillars/journeys/.
 #
 # Usage:
 #   make test-jrn-all env=<env>                 All journeys allowing <env>
@@ -46,7 +46,7 @@ test-jrn-all: .journeys-check-env .check-auth
 	@echo "🧭 Running ALL journeys..."
 	@echo "🌍 Environment: $(env)"
 	@echo ""
-	@$(DEN_TSX) $(DEN_ENGINE)/src/pillars/journeys/run.ts --env=$(env)
+	@$(DEN_TSX) $(DEN_ENGINE)/src/gate/pillars/journeys/run.ts --env=$(env)
 
 # make test-jrn-<journey-name> env=<env>
 test-jrn-%: .journeys-check-env .check-auth
@@ -55,4 +55,4 @@ test-jrn-%: .journeys-check-env .check-auth
 	echo "🧭 Running journey $$JOURNEY_NAME..."; \
 	echo "🌍 Environment: $(env)"; \
 	echo ""; \
-	$(DEN_TSX) $(DEN_ENGINE)/src/pillars/journeys/run.ts --env=$(env) --journey=$$JOURNEY_NAME
+	$(DEN_TSX) $(DEN_ENGINE)/src/gate/pillars/journeys/run.ts --env=$(env) --journey=$$JOURNEY_NAME

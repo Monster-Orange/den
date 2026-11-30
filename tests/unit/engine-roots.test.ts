@@ -198,13 +198,13 @@ describe("engine helpers resolve from two roots", () => {
 
     expect(getDistRoot()).toBe(dist);
     expect(getEngineRoot()).toBe(engine);
-    expect(enginePath("src/pillars/api")).toBe(
-      path.join(engine, "src/pillars/api"),
+    expect(enginePath("src/gate/pillars/api")).toBe(
+      path.join(engine, "src/gate/pillars/api"),
     );
     expect(distPath("reports")).toBe(path.join(dist, "reports"));
-    expect(tsxCommand("src/pillars/perf/run.ts", "--env", "local")).toEqual({
+    expect(tsxCommand("src/gate/pillars/perf/run.ts", "--env", "local")).toEqual({
       command: path.join(dist, "node_modules", ".bin", "tsx"),
-      args: [path.join(engine, "src/pillars/perf/run.ts"), "--env", "local"],
+      args: [path.join(engine, "src/gate/pillars/perf/run.ts"), "--env", "local"],
     });
   });
 

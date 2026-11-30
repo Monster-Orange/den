@@ -441,13 +441,13 @@ describe("TestRunner.buildCommand — all pillars", () => {
     });
     expect(
       steps.some((s) =>
-        s.args.includes(ENG("src/pillars/smoke/setup-global.ts")),
+        s.args.includes(ENG("src/gate/pillars/smoke/setup-global.ts")),
       ),
     ).toBe(true);
     expect(
       steps.some((s) =>
         s.args.includes(
-          `--config=${ENG("src/pillars/smoke/playwright-global.config.ts")}`,
+          `--config=${ENG("src/gate/pillars/smoke/playwright-global.config.ts")}`,
         ),
       ),
     ).toBe(true);
@@ -481,7 +481,7 @@ describe("TestRunner.buildCommand — all pillars", () => {
       environment: "local",
       modules: ["items"],
     });
-    expect(steps[0].args).toContain(ENG("src/pillars/api/tests/items/"));
+    expect(steps[0].args).toContain(ENG("src/gate/pillars/api/tests/items/"));
   });
 
   it("synthetic: produces two steps (stage + run)", () => {

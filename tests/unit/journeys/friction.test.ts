@@ -4,9 +4,9 @@ import {
   extractFrictionPoints,
   type FrictionInputs,
   type FrictionPoint,
-} from "../../../src/pillars/journeys/report/friction.js";
-import type { JourneyBudgets } from "../../../src/pillars/journeys/spec/schema.js";
-import type { SnapshotIndexEntry } from "../../../src/pillars/journeys/tools/snapshot-store.js";
+} from "../../../src/gate/pillars/journeys/report/friction.js";
+import type { JourneyBudgets } from "../../../src/gate/pillars/journeys/spec/schema.js";
+import type { SnapshotIndexEntry } from "../../../src/gate/pillars/journeys/tools/snapshot-store.js";
 
 const BUDGETS: JourneyBudgets = {
   max_turns: 10,

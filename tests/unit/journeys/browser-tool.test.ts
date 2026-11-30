@@ -12,9 +12,9 @@ import {
   type ContextLike,
   type PageLike,
   type LocatorLike,
-} from "../../../src/pillars/journeys/tools/browser-tool.js";
-import { SnapshotStore } from "../../../src/pillars/journeys/tools/snapshot-store.js";
-import { RunLedger } from "../../../src/pillars/journeys/tools/ledger.js";
+} from "../../../src/gate/pillars/journeys/tools/browser-tool.js";
+import { SnapshotStore } from "../../../src/gate/pillars/journeys/tools/snapshot-store.js";
+import { RunLedger } from "../../../src/gate/pillars/journeys/tools/ledger.js";
 import { testLedgerRegistry } from "./fixtures/test-app.js";
 
 const WEB_BASE = "http://localhost:3000";

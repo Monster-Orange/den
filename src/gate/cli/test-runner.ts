@@ -34,7 +34,7 @@ const CI_CREDENTIALS_HINT =
 
 function smokePostRunTeardownVerifyStep(env: NodeJS.ProcessEnv): CommandStep {
   return {
-    ...tsxCommand("src/pillars/smoke/ensure-smoke-teardown.ts"),
+    ...tsxCommand("src/gate/pillars/smoke/ensure-smoke-teardown.ts"),
     env,
     label: "Verify smoke storage teardown",
   };
@@ -205,12 +205,12 @@ export class TestRunner {
       return this.runStagedSyntheticTests(options);
     }
 
-    const config = enginePath("src/pillars/api/playwright.config.ts");
+    const config = enginePath("src/gate/pillars/api/playwright.config.ts");
     const args = ["test", "--config", config];
     const integrationMods = options.modules ?? [];
     if (integrationMods.length > 0) {
       integrationMods.forEach((m) =>
-        args.push(enginePath(`src/pillars/api/tests/${m}`) + "/"),
+        args.push(enginePath(`src/gate/pillars/api/tests/${m}`) + "/"),
       );
       console.log(
         chalk.cyan(`📦 Running module(s): ${integrationMods.join(", ")}\n`),
@@ -258,7 +258,7 @@ export class TestRunner {
   ): EngineCommand {
     const args = [
       "test",
-      `--config=${enginePath("src/pillars/browser/playwright.config.ts")}`,
+      `--config=${enginePath("src/gate/pillars/browser/playwright.config.ts")}`,
     ];
 
     const modules = options.modules ?? [];
@@ -293,7 +293,7 @@ export class TestRunner {
 
     console.log(chalk.cyan(`📦 Staging synthetic tests...\n`));
     const stageResult = await this.spawnCommand(
-      tsxCommand("src/pillars/browser/setup.ts"),
+      tsxCommand("src/gate/pillars/browser/setup.ts"),
       stageEnv,
     );
     if (!stageResult.success) {
@@ -376,7 +376,7 @@ export class TestRunner {
       return [
         {
           ...tsxCommand(
-            "src/pillars/journeys/run.ts",
+            "src/gate/pillars/journeys/run.ts",
             `--env=${options.environment}`,
           ),
           env: baseEnv,
@@ -387,7 +387,7 @@ export class TestRunner {
 
     return journeyNames.map((name) => ({
       ...tsxCommand(
-        "src/pillars/journeys/run.ts",
+        "src/gate/pillars/journeys/run.ts",
         `--env=${options.environment}`,
         `--journey=${name}`,
       ),
@@ -421,7 +421,7 @@ export class TestRunner {
     baseEnv: NodeJS.ProcessEnv,
   ): CommandStep[] {
     const names = options.modules ?? [];
-    const script = "src/pillars/security/run.ts";
+    const script = "src/gate/pillars/security/run.ts";
     const mode =
       options.securityMode && options.securityMode !== "baseline"
         ? [`--mode=${options.securityMode}`]
@@ -505,7 +505,7 @@ export class TestRunner {
       if (options.environment !== "local" && !options.useLocalCheckout) {
         const setupEnvResult = await this.spawnCommand(
           tsxCommand(
-            "src/pillars/smoke/setup-env.ts",
+            "src/gate/pillars/smoke/setup-env.ts",
             "--env",
             options.environment,
             "--repo",
@@ -519,7 +519,7 @@ export class TestRunner {
       }
 
       const repoRun = tsxCommand(
-        "src/pillars/perf/run.ts",
+        "src/gate/pillars/perf/run.ts",
         "--env",
         options.environment,
         ...(explicitBaseUrl ? ["--base-url", explicitBaseUrl] : []),
@@ -567,7 +567,7 @@ export class TestRunner {
 
     if (internalModules.length > 0) {
       const reportResult = await this.spawnCommand(
-        tsxCommand("src/pillars/perf/build-report.ts"),
+        tsxCommand("src/gate/pillars/perf/build-report.ts"),
         {
           ...baseEnv,
           PERF_ENVIRONMENT: options.environment,
@@ -924,7 +924,7 @@ export class TestRunner {
       const run = this.buildSyntheticPlaywrightCommand(options);
       return [
         {
-          ...tsxCommand("src/pillars/browser/setup.ts"),
+          ...tsxCommand("src/gate/pillars/browser/setup.ts"),
           env,
           label: "Stage tests",
         },
@@ -936,10 +936,10 @@ export class TestRunner {
       const args = [
         "test",
         "--config",
-        enginePath("src/pillars/api/playwright.config.ts"),
+        enginePath("src/gate/pillars/api/playwright.config.ts"),
       ];
       for (const mod of options.modules ?? [])
-        args.push(enginePath(`src/pillars/api/tests/${mod}`) + "/");
+        args.push(enginePath(`src/gate/pillars/api/tests/${mod}`) + "/");
       if (options.headed) args.push("--headed");
       if (options.debug) args.push("--debug");
       if (options.grep) args.push("--grep", options.grep);
@@ -958,7 +958,7 @@ export class TestRunner {
           ? [
               {
                 ...tsxCommand(
-                  "src/pillars/smoke/setup-env.ts",
+                  "src/gate/pillars/smoke/setup-env.ts",
                   "--env",
                   options.environment,
                   ...mods.flatMap((m) => ["--repo", m.split("/")[0]]),
@@ -973,14 +973,14 @@ export class TestRunner {
         return [
           ...envSetupStep,
           {
-            ...tsxCommand("src/pillars/smoke/setup-global.ts"),
+            ...tsxCommand("src/gate/pillars/smoke/setup-global.ts"),
             env: baseEnv,
             label: "Stage all smoke tests",
           },
           {
             ...playwrightCommand(
               "test",
-              `--config=${enginePath("src/pillars/smoke/playwright-global.config.ts")}`,
+              `--config=${enginePath("src/gate/pillars/smoke/playwright-global.config.ts")}`,
             ),
             env: baseEnv,
             label: "Run all smoke tests",
@@ -997,7 +997,7 @@ export class TestRunner {
       };
 
       const setupSteps = services.map((svc) => ({
-        ...tsxCommand("src/pillars/smoke/setup.ts"),
+        ...tsxCommand("src/gate/pillars/smoke/setup.ts"),
         env: { ...smokeEnv, SMOKE_SERVICE: svc },
         label: `Stage ${svc} smoke tests`,
       }));
@@ -1011,7 +1011,7 @@ export class TestRunner {
           {
             ...playwrightCommand(
               "test",
-              `--config=${enginePath("src/pillars/smoke/playwright.config.ts")}`,
+              `--config=${enginePath("src/gate/pillars/smoke/playwright.config.ts")}`,
               suiteDir,
             ),
             env: runEnv,
@@ -1027,7 +1027,7 @@ export class TestRunner {
         {
           ...playwrightCommand(
             "test",
-            `--config=${enginePath("src/pillars/smoke/playwright-all.config.ts")}`,
+            `--config=${enginePath("src/gate/pillars/smoke/playwright-all.config.ts")}`,
           ),
           env: smokeEnv,
           label: `Run smoke tests (${services.join(", ")})`,
@@ -1053,7 +1053,7 @@ export class TestRunner {
         if (!isLocal && !options.useLocalCheckout) {
           steps.push({
             ...tsxCommand(
-              "src/pillars/smoke/setup-env.ts",
+              "src/gate/pillars/smoke/setup-env.ts",
               "--env",
               options.environment,
               "--repo",
@@ -1066,7 +1066,7 @@ export class TestRunner {
 
         steps.push({
           ...tsxCommand(
-            "src/pillars/perf/run.ts",
+            "src/gate/pillars/perf/run.ts",
             "--env",
             options.environment,
             ...(explicitBaseUrlForCmd
@@ -1126,7 +1126,7 @@ export class TestRunner {
 
       if (internalModules.length > 0) {
         steps.push({
-          ...tsxCommand("src/pillars/perf/build-report.ts"),
+          ...tsxCommand("src/gate/pillars/perf/build-report.ts"),
           env: {
             ...baseEnv,
             PERF_ENVIRONMENT: options.environment,
@@ -1146,7 +1146,7 @@ export class TestRunner {
     suites: (options, baseEnv) => [
       {
         ...tsxCommand(
-          "src/pillars/suites/run.ts",
+          "src/gate/pillars/suites/run.ts",
           "--env",
           options.environment,
           ...(options.modules ?? []).flatMap((m) => ["--suite", m]),

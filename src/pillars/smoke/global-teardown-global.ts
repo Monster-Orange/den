@@ -1,8 +1,2 @@
-import type { FullConfig } from "@playwright/test";
-import { releaseSmokeFixturesFromHandoff } from "./global-teardown.js";
-
-async function globalTeardownGlobal(_config: FullConfig) {
-  await releaseSmokeFixturesFromHandoff();
-}
-
-export default globalTeardownGlobal;
+export { default } from "../../gate/pillars/smoke/global-teardown-global.js";
+export * from "../../gate/pillars/smoke/global-teardown-global.js";

@@ -17,28 +17,28 @@ jest.mock("../../../src/shared/auth/api-token.js", () => ({
   getApiToken: jest.fn(),
 }));
 
-jest.mock("../../../src/pillars/smoke/discover.js", () => ({
+jest.mock("../../../src/gate/pillars/smoke/discover.js", () => ({
   discoverRepos: jest.fn(),
   findManifest: jest.fn(),
   resolveRepoPath: jest.fn(),
   resolveService: jest.fn(),
 }));
 
-jest.mock("../../../src/pillars/smoke/base-url.js", () => ({
+jest.mock("../../../src/gate/pillars/smoke/base-url.js", () => ({
   resolveSmokeBaseUrlForService: jest.fn(),
 }));
 
-jest.mock("../../../src/pillars/smoke/fixtures.js", () => ({
+jest.mock("../../../src/gate/pillars/smoke/fixtures.js", () => ({
   resolveSmokeStorageFixture: jest.fn(),
   resolveSmokeCleanupFixture: jest.fn(),
 }));
 
-jest.mock("../../../src/pillars/smoke/cleanup.js", () => ({
+jest.mock("../../../src/gate/pillars/smoke/cleanup.js", () => ({
   acquireFixture: jest.fn(),
   fixtureInstanceId: jest.fn(),
 }));
 
-jest.mock("../../../src/pillars/smoke/global-teardown.js", () => ({
+jest.mock("../../../src/gate/pillars/smoke/global-teardown.js", () => ({
   registerSmokeFixtureReleaseHandles: jest.fn(),
   smokeFixtureConsumerKey: jest.fn(),
   writeSmokeFixtureHandoff: jest.fn(),
@@ -51,21 +51,21 @@ import {
   findManifest,
   resolveRepoPath,
   resolveService,
-} from "../../../src/pillars/smoke/discover.js";
-import { resolveSmokeBaseUrlForService } from "../../../src/pillars/smoke/base-url.js";
-import { resolveSmokeStorageFixture } from "../../../src/pillars/smoke/fixtures.js";
+} from "../../../src/gate/pillars/smoke/discover.js";
+import { resolveSmokeBaseUrlForService } from "../../../src/gate/pillars/smoke/base-url.js";
+import { resolveSmokeStorageFixture } from "../../../src/gate/pillars/smoke/fixtures.js";
 import {
   acquireFixture,
   fixtureInstanceId,
-} from "../../../src/pillars/smoke/cleanup.js";
+} from "../../../src/gate/pillars/smoke/cleanup.js";
 import {
   registerSmokeFixtureReleaseHandles,
   smokeFixtureConsumerKey,
   writeSmokeFixtureHandoff,
-} from "../../../src/pillars/smoke/global-teardown.js";
-import globalSetup from "../../../src/pillars/smoke/global-setup.js";
-import globalSetupAll from "../../../src/pillars/smoke/global-setup-all.js";
-import globalSetupGlobal from "../../../src/pillars/smoke/global-setup-global.js";
+} from "../../../src/gate/pillars/smoke/global-teardown.js";
+import globalSetup from "../../../src/gate/pillars/smoke/global-setup.js";
+import globalSetupAll from "../../../src/gate/pillars/smoke/global-setup-all.js";
+import globalSetupGlobal from "../../../src/gate/pillars/smoke/global-setup-global.js";
 
 const mockedLoadEnvironment = envSelector.loadEnvironment as jest.Mock;
 const mockedGetApiToken = getApiToken as jest.Mock;

@@ -22,14 +22,14 @@
     // ── Baseline exclusions (pre-existing type errors, tracked to fix) ──
     // Playwright config option drift after @playwright/test 1.61 bump
     // (unknown `timeout` in `use`, unused reporter locals):
-    "src/pillars/api/playwright.config.ts",
-    "src/pillars/browser/playwright.config.ts",
-    "src/pillars/smoke/playwright.config.ts",
+    "src/gate/pillars/api/playwright.config.ts",
+    "src/gate/pillars/browser/playwright.config.ts",
+    "src/gate/pillars/smoke/playwright.config.ts",
     // page.evaluate callbacks touching DOM globals (window/localStorage) that
     // the ES-only lib config can't see; a per-file fix (typed evaluate args or
     // scoped DOM declarations) is needed — a `/// <reference lib="dom" />`
     // would leak the DOM lib into the whole program:
     "src/shared/auth/token-injection.ts",
-    "src/pillars/browser/fixtures/index.ts"
+    "src/gate/pillars/browser/fixtures/index.ts"
   ]
 }

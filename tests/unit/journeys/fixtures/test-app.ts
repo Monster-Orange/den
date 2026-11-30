@@ -6,8 +6,8 @@
 import {
   ledgerRegistryFromApp,
   type JourneysAppConfig,
-} from "../../../../src/pillars/journeys/app-config.js";
-import type { LedgerRegistry } from "../../../../src/pillars/journeys/tools/ledger.js";
+} from "../../../../src/gate/pillars/journeys/app-config.js";
+import type { LedgerRegistry } from "../../../../src/gate/pillars/journeys/tools/ledger.js";
 
 export const TEST_APP: JourneysAppConfig = {
   session_token: {

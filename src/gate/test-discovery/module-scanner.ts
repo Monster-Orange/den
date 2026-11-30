@@ -1,4 +1,3 @@
-
 import { listReposWithManifests } from "../../shared/manifest/workspace-manifests.js";
 import * as fs from "fs/promises";
 import * as path from "path";
@@ -9,7 +8,10 @@ import {
   discoverSecurityTargets,
   securityTargetId,
 } from "../../pillars/security/discover.js";
-import { TEST_FILE_EXTENSIONS, SKIP_TEST_DIRS } from "../../shared/constants.js";
+import {
+  TEST_FILE_EXTENSIONS,
+  SKIP_TEST_DIRS,
+} from "../../shared/constants.js";
 import { getDistRoot } from "../../shared/paths.js";
 import { enginePath } from "../../shared/engine.js";
 import { getPerfTestsRoot } from "../perf/test-paths.js";
@@ -65,7 +67,7 @@ export class ModuleScanner {
       return this.scanRepoSuites();
     }
     return this.scanFilesystemModules(
-      enginePath("src", "pillars", "api", "tests"),
+      enginePath("src", "gate", "pillars", "api", "tests"),
       pillar,
     );
   }
@@ -234,6 +236,7 @@ export class ModuleScanner {
       const testsDir = path.join(
         this.rootDir,
         "src",
+        "gate",
         "pillars",
         "browser",
         "tests",

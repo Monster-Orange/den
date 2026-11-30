@@ -34,7 +34,7 @@ describe("TestRunner performance execution", () => {
     expect(steps[0]).toMatchObject({
       command: tsxBin(),
       args: [
-        ENG("src/pillars/smoke/setup-env.ts"),
+        ENG("src/gate/pillars/smoke/setup-env.ts"),
         "--env",
         "staging",
         "--repo",
@@ -45,7 +45,7 @@ describe("TestRunner performance execution", () => {
     expect(steps[1]).toMatchObject({
       command: tsxBin(),
       args: [
-        ENG("src/pillars/perf/run.ts"),
+        ENG("src/gate/pillars/perf/run.ts"),
         "--env",
         "staging",
         "--repo",
@@ -79,7 +79,7 @@ describe("TestRunner performance execution", () => {
       1,
       tsxBin(),
       [
-        ENG("src/pillars/smoke/setup-env.ts"),
+        ENG("src/gate/pillars/smoke/setup-env.ts"),
         "--env",
         "staging",
         "--repo",
@@ -93,7 +93,7 @@ describe("TestRunner performance execution", () => {
       2,
       tsxBin(),
       [
-        ENG("src/pillars/perf/run.ts"),
+        ENG("src/gate/pillars/perf/run.ts"),
         "--env",
         "staging",
         "--repo",
@@ -143,7 +143,7 @@ describe("TestRunner performance execution", () => {
       expect(spawnProcess).toHaveBeenNthCalledWith(
         2,
         tsxBin(),
-        [ENG("src/pillars/perf/build-report.ts")],
+        [ENG("src/gate/pillars/perf/build-report.ts")],
         expect.objectContaining({
           PERF_ENVIRONMENT: "local",
           PERF_MODULES: "api-health",

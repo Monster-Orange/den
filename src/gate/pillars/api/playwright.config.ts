@@ -2,8 +2,8 @@
 import { defineConfig } from "@playwright/test";
 import * as fs from "fs";
 import * as path from "path";
-import { getDistRoot } from "../../shared/paths.js";
-import { distPath, enginePath } from "../../shared/engine.js";
+import { getDistRoot } from "../../../shared/paths.js";
+import { distPath, enginePath } from "../../../shared/engine.js";
 
 function getApiBaseUrl(): string {
   if (process.env.BASE_API_URL) return process.env.BASE_API_URL;
@@ -27,7 +27,7 @@ function getApiBaseUrl(): string {
 export default defineConfig({
   testDir: "./tests",
 
-  globalSetup: enginePath("src/pillars/api/global-setup.ts"),
+  globalSetup: enginePath("src/gate/pillars/api/global-setup.ts"),
 
   fullyParallel: true,
 

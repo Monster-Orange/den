@@ -7,11 +7,11 @@ const ROOT = process.cwd();
 const read = (rel: string): string => readFileSync(join(ROOT, rel), "utf-8");
 
 const CONFIGS = [
-  "src/pillars/api/playwright.config.ts",
-  "src/pillars/browser/playwright.config.ts",
-  "src/pillars/smoke/playwright.config.ts",
-  "src/pillars/smoke/playwright-all.config.ts",
-  "src/pillars/smoke/playwright-global.config.ts",
+  "src/gate/pillars/api/playwright.config.ts",
+  "src/gate/pillars/browser/playwright.config.ts",
+  "src/gate/pillars/smoke/playwright.config.ts",
+  "src/gate/pillars/smoke/playwright-all.config.ts",
+  "src/gate/pillars/smoke/playwright-global.config.ts",
 ];
 
 describe("pillar configs: outputs resolve from the distribution root", () => {
@@ -28,13 +28,13 @@ describe("pillar configs: outputs resolve from the distribution root", () => {
   });
 
   it("browser outputDir is the distribution's test-results", () => {
-    expect(read("src/pillars/browser/playwright.config.ts")).toMatch(
+    expect(read("src/gate/pillars/browser/playwright.config.ts")).toMatch(
       /outputDir:\s*distPath\("test-results"\)/,
     );
   });
 
   it("browser stagingDir is anchored at the distribution root, never cwd or __dirname", () => {
-    const src = read("src/pillars/browser/playwright.config.ts");
+    const src = read("src/gate/pillars/browser/playwright.config.ts");
     expect(src).toMatch(/repoRoot\s*=\s*getDistRoot\(\)/);
     expect(src).toMatch(/stagingDir\s*=\s*path\.resolve\(repoRoot/);
     expect(src).not.toMatch(
@@ -57,10 +57,10 @@ const engineLiterals = (rel: string): string[] =>
 
 describe("pillar configs: global setup files are engine files that exist", () => {
   it.each([
-    "src/pillars/api/playwright.config.ts",
-    "src/pillars/smoke/playwright.config.ts",
-    "src/pillars/smoke/playwright-all.config.ts",
-    "src/pillars/smoke/playwright-global.config.ts",
+    "src/gate/pillars/api/playwright.config.ts",
+    "src/gate/pillars/smoke/playwright.config.ts",
+    "src/gate/pillars/smoke/playwright-all.config.ts",
+    "src/gate/pillars/smoke/playwright-global.config.ts",
   ])("%s", (cfg) => {
     const src = read(cfg);
     expect(src).toMatch(/globalSetup:\s*enginePath\(/);
@@ -84,10 +84,10 @@ describe("CLI test-runner: engine scripts", () => {
     const files = engineLiterals(TEST_RUNNER);
     expect(files).toEqual(
       expect.arrayContaining([
-        "src/pillars/browser/setup.ts",
-        "src/pillars/api/playwright.config.ts",
-        "src/pillars/smoke/setup.ts",
-        "src/pillars/perf/run.ts",
+        "src/gate/pillars/browser/setup.ts",
+        "src/gate/pillars/api/playwright.config.ts",
+        "src/gate/pillars/smoke/setup.ts",
+        "src/gate/pillars/perf/run.ts",
       ]),
     );
     for (const f of files) expect(existsSync(join(ROOT, f))).toBe(true);

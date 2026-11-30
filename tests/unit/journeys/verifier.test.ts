@@ -1,7 +1,7 @@
 
 import { describe, expect, it, jest } from "@jest/globals";
-import type { JourneyAssertion } from "../../../src/pillars/journeys/spec/schema.js";
-import { RunLedger } from "../../../src/pillars/journeys/tools/ledger.js";
+import type { JourneyAssertion } from "../../../src/gate/pillars/journeys/spec/schema.js";
+import { RunLedger } from "../../../src/gate/pillars/journeys/tools/ledger.js";
 import { testLedgerRegistry } from "./fixtures/test-app.js";
 import {
   bindPlaceholders,
@@ -10,12 +10,12 @@ import {
   runAssertions,
   type ProbeResponse,
   type VerifierProbeClient,
-} from "../../../src/pillars/journeys/verify/assertions.js";
+} from "../../../src/gate/pillars/journeys/verify/assertions.js";
 import {
   composeVerdict,
   verifyJourney,
-} from "../../../src/pillars/journeys/verify/verdict.js";
-import type { FailureKind } from "../../../src/pillars/journeys/runner.js";
+} from "../../../src/gate/pillars/journeys/verify/verdict.js";
+import type { FailureKind } from "../../../src/gate/pillars/journeys/runner.js";
 
 
 function seededLedger(): RunLedger {

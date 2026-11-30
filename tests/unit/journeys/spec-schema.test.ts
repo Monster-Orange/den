@@ -4,8 +4,8 @@ import * as yaml from "yaml";
 import {
   journeySpecSchema,
   MAX_TIMEOUT_S,
-} from "../../../src/pillars/journeys/spec/schema.js";
-import type { JourneySpec } from "../../../src/pillars/journeys/spec/schema.js";
+} from "../../../src/gate/pillars/journeys/spec/schema.js";
+import type { JourneySpec } from "../../../src/gate/pillars/journeys/spec/schema.js";
 
 function validSpec(): Record<string, unknown> {
   return {
