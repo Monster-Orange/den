@@ -507,7 +507,7 @@
    "fnMax": 109
   },
   "src/page-kit/ui-assets.ts": {
-   "lines": 463,
+   "lines": 461,
    "fnMax": 62
   },
   "src/page-kit/ui/busy-den.js": {
@@ -635,6 +635,11 @@
   "src/reports/report-shots.ts": {
    "lines": 199,
    "fnMax": 96
+  },
+  "src/reports/ui/report-den.js": {
+   "lines": 244,
+   "fnOver": 1,
+   "fnMax": 197
   },
   "src/scripts/register-repos.ts": {
    "lines": 229,
@@ -1174,11 +1179,6 @@
    "lines": 766,
    "fnOver": 1,
    "fnMax": 228
-  },
-  "src/ui/server/public/report-den.js": {
-   "lines": 244,
-   "fnOver": 1,
-   "fnMax": 197
   },
   "src/ui/server/public/server-agent-page.js": {
    "lines": 499,

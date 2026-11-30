@@ -14,7 +14,7 @@ const MOVED = [
     .map((f) => `../../../settings/ui/${f}`),
   "agent-helpers.js",
   "transcript-view.js",
-  "report-den.js",
+  "../../../reports/ui/report-den.js",
   "server-agent.html",
   "settings.html",
 ];

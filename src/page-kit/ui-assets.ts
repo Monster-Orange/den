@@ -63,8 +63,6 @@ export const UI_MODULES: readonly string[] = [
   "/terminals-list.js",
   "/pty-refusal.js",
   "/restart-den.js",
-  "/report-den.js",
-  "/report-inject.js",
   "/ws-delete-agents.js",
   "/add-service.js",
 ];
