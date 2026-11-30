@@ -288,8 +288,8 @@ describe("the map (tests/affected-map.json)", () => {
   it("the everything list covers what the issue names", () => {
     for (const f of [
       "packages/den-ui/src/kit.js",
-      "src/ui/server/request-guard.ts",
-      "src/ui/server/route-classes.ts",
+      "src/sign-in/request-guard.ts",
+      "src/sign-in/route-classes.ts",
       "package.json",
       "package-lock.json",
       "jest.config.js",
@@ -390,13 +390,13 @@ describe("the map (tests/affected-map.json)", () => {
 
   it("a pull request touching the request guard runs everything", () => {
     const s = select({
-      changed: ["src/ui/server/request-guard.ts"],
+      changed: ["src/sign-in/request-guard.ts"],
       allTests: TESTS,
       related: [],
       map: MAP,
     });
     expect(s.all).toBe(true);
-    expect(s.allBecause).toEqual(["src/ui/server/request-guard.ts"]);
+    expect(s.allBecause).toEqual(["src/sign-in/request-guard.ts"]);
     expect(Object.keys(s.files)).toHaveLength(TESTS.length);
   });
 
