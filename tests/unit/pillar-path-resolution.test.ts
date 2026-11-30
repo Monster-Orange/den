@@ -96,6 +96,6 @@ describe("CLI test-runner: engine scripts", () => {
   it("perf suites resolve under the distribution, not an engine path", () => {
     const src = read(TEST_RUNNER);
     expect(src).toMatch(/getPerfTestFile\(/);
-    expect(src).not.toMatch(/src\/pillars\/perf\/tests/);
+    expect(src).not.toMatch(/src\/(gate\/)?pillars\/perf\/tests/);
   });
 });
