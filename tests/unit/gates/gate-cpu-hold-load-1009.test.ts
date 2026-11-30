@@ -197,7 +197,7 @@ describe("the Gate page and the setting's words", () => {
   const read = (f: string) => fs.readFileSync(path.join(pub, f), "utf-8");
 
   it("the panel's row has the reason in en, es and ja", () => {
-    expect(read("gate-chip.js")).toMatch(/t\("gate\.loadHold"/);
+    expect(read("../../../gate/ui/gate-chip.js")).toMatch(/t\("gate\.loadHold"/);
     for (const f of ["shell.js", "i18n/es.js", "i18n/ja.js"])
       expect(read(f)).toMatch(
         /"gate\.loadHold":\s*"[^"]*\{load\}[^"]*\{limit\}/,

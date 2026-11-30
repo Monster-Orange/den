@@ -17,7 +17,7 @@ import {
 import {
   leftoverWords,
   startHoldWords,
-} from "../../../src/ui/server/public/gate-chip.js";
+} from "../../../src/gate/ui/gate-chip.js";
 import { readSettingsSources } from "../server/helpers/settings-sources.js";
 
 const tmps: string[] = [];

@@ -36,7 +36,7 @@ const PAGE = `<!doctype html>
 <div id="rs"></div>
 <script type="module">
 import * as kit from "/busy.js";
-import { restartResultHtml, wireRestartNow } from "/restart-result.js";
+import { restartResultHtml, wireRestartNow } from "/updates/ui/restart-result.js";
 window.restarts = (n) => {
   const rs = document.getElementById("rs");
   const list = Array.from({ length: n }, (_, i) => ({
@@ -84,7 +84,7 @@ async function open(b: Browser): Promise<{
     }
     if (u.pathname === "/sent") return;
     const file = path.join(
-      u.pathname === "/restart-result.js" ? PUBLIC : SRC,
+      u.pathname === "/updates/ui/restart-result.js" ? PUBLIC : SRC,
       u.pathname.slice(1),
     );
     if (/^\/[\w-]+\.(js|css)$/.test(u.pathname) && fs.existsSync(file))

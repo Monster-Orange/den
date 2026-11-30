@@ -6,7 +6,7 @@ import {
   answerView,
   whyView,
   worstFirst,
-} from "../../../src/ui/server/public/verify-page.js";
+} from "../../../src/gate/ui/verify-page.js";
 import { installEnShell } from "./helpers/en-catalog.js";
 
 installEnShell();
@@ -129,7 +129,7 @@ const ov = {
 
 describe("issue 209: the Verify page", () => {
   it("T1: every v.* key the page uses is in en, es and ja", () => {
-    const src = read("verify-page.js");
+    const src = read("../../../gate/ui/verify-page.js");
     const keys = new Set(
       [...src.matchAll(/"(v\.[a-z0-9_]+(?:\.[a-z0-9_]+)*)"/g)].map((m) => m[1]),
     );

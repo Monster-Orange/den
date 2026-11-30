@@ -145,7 +145,7 @@ describe("the Gate pop-up and its words (issue 1274)", () => {
   const pub = path.join(process.cwd(), "src/ui/server/public");
   const read = (f: string) => fs.readFileSync(path.join(pub, f), "utf-8");
   it("the pop-up says a memory wait, and the VMs, from the view", () => {
-    const js = read("gate-chip.js");
+    const js = read("../../../gate/ui/gate-chip.js");
     expect(js).toMatch(/t\("gate\.memoryHold"/);
     expect(js).toMatch(/t\("gate\.vmsOver"/);
     expect(js).toMatch(/t\("gate\.vms"/);

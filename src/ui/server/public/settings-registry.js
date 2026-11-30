@@ -10,13 +10,13 @@ import {
 import { qrSvg } from "./qr.js";
 import { openAgentModeMenu, renderPersonasSettings } from "./persona-ui.js";
 import { comboHtml, wireCombo } from "./combobox.js";
-import { restartDen } from "./restart-den.js";
+import { restartDen } from "/updates/ui/restart-den.js";
 import {
   followRestarts,
   mergeLive,
   restartResultHtml,
   wireRestartNow,
-} from "./restart-result.js";
+} from "/updates/ui/restart-result.js";
 
 export { restartResultHtml };
 import { dialogHtml, mountDialog } from "./dialog-den.js";

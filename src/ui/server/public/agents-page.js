@@ -1,4 +1,4 @@
-import { followRestarts, restartNow, waitsOnPerson } from "/restart-result.js";
+import { followRestarts, restartNow, waitsOnPerson } from "/updates/ui/restart-result.js";
 import {
   quarantinedHtml,
   quarantineNext,
@@ -13,7 +13,7 @@ import { PROJECT_COLOURS_KEY } from "/workspace-picker.js";
 import { OPEN_MS } from "/kit/busy.js";
 import { timeHtml } from "/kit/time.js";
 import { dismissable } from "/popover.js";
-import { startGateChip } from "/gate-chip.js";
+import { startGateChip } from "/gate/ui/gate-chip.js";
 import { latestShell } from "/shell-pick.js";
 import { belongsOn, newTerminalChoices } from "/terminals-list.js";
 import { startFailTail, startFailText } from "/pty-refusal.js";

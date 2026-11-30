@@ -7,7 +7,7 @@ import {
   mergeLive,
   restartLine,
   waitsOnPerson,
-} from "../../../src/ui/server/public/restart-result.js";
+} from "../../../src/updates/ui/restart-result.js";
 
 const t = (k: string, v?: Record<string, unknown>) =>
   `[${k}${v ? `:${Object.values(v).join("|")}` : ""}]`;

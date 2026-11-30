@@ -220,7 +220,7 @@ describe("UK-2: Den's actions on the kit's working pop-up (busy-den.js)", () => 
 });
 
 describe("issue 209, T1: the Verify page's v.* words", () => {
-  const page = read("verify-page.js");
+  const page = read("../../../gate/ui/verify-page.js");
   const used = new Set(
     [...page.matchAll(/"(v\.[a-z0-9_]+(?:\.[a-z0-9_]+)*)"/g)].map((m) => m[1]),
   );

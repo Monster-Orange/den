@@ -143,6 +143,6 @@ describe("issue 1054: the waits with no button of their own", () => {
     ))
       for (const c of busyCalls(read(f)))
         if (!c.button) none.push(`${f} ${c.action}`);
-    expect(none).toEqual(["restart-den.js restart-den"]);
+    expect(none).toEqual(["../../../updates/ui/restart-den.js restart-den"]);
   });
 });

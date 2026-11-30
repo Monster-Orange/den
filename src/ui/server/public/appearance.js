@@ -1,5 +1,5 @@
 
-import { restartDen } from "./restart-den.js";
+import { restartDen } from "/updates/ui/restart-den.js";
 
 export const EN_FALLBACK = {
   "um.label": "Appearance",
