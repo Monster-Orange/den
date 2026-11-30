@@ -17,6 +17,7 @@ import {
   DEN_SETTING_CATEGORIES,
 } from "../../../src/ui/server/public/settings-registry.js";
 import { readSettingsSources } from "./helpers/settings-sources.js";
+import { browserEntries } from "../helpers/browser-files.js";
 
 type Table = Record<string, string>;
 const PUBLIC = path.join(process.cwd(), "src", "ui", "server", "public");
@@ -158,7 +159,7 @@ describe("the catalogs", () => {
 
   it("every key the UI looks up by name is in en", () => {
     const keys = new Set<string>();
-    for (const f of fs.readdirSync(PUBLIC).filter((x) => x.endsWith(".js")))
+    for (const f of browserEntries(PUBLIC).filter((x) => x.endsWith(".js")))
       for (const m of read(f).matchAll(/\btr?\(\s*"([\w.]+)"/g)) keys.add(m[1]);
     for (const k of ["page", "service", "app", "agent", "action", "setting"])
       keys.add(`kind.${k}`);
@@ -210,7 +211,7 @@ describe("UK-2: Den's actions on the kit's working pop-up (busy-den.js)", () => 
 
   it("every action a page starts is one Den names", () => {
     const used = new Set<string>();
-    for (const f of fs.readdirSync(PUBLIC).filter((x) => x.endsWith(".js")))
+    for (const f of browserEntries(PUBLIC).filter((x) => x.endsWith(".js")))
       for (const m of read(f).matchAll(/busyAction\(\s*"([\w-]+)"/g))
         used.add(m[1]);
     expect(used.size).toBeGreaterThan(5);
@@ -276,7 +277,7 @@ describe("the Settings page in every language (0.4.45)", () => {
   it("a page's static data-t words are en's, word for word", () => {
     const off: string[] = [];
     const norm = (x: string) => x.replace(/\s+/g, " ").trim();
-    for (const f of fs.readdirSync(PUBLIC).filter((x) => x.endsWith(".html"))) {
+    for (const f of browserEntries(PUBLIC).filter((x) => x.endsWith(".html"))) {
       const html = read(f);
       for (const m of html.matchAll(/data-t="([\w.-]+)"[^>]*>([^<]*)</g))
         if (EN[m[1]] === undefined || norm(EN[m[1]]) !== norm(m[2]))

@@ -2,6 +2,7 @@ import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
 import { readSettingsSources } from "./helpers/settings-sources.js";
+import { browserEntries } from "../helpers/browser-files.js";
 
 const PUBLIC = path.join(process.cwd(), "src", "ui", "server", "public");
 
@@ -12,7 +13,7 @@ const NO_BUTTON: Record<string, string> = {
 
 function pages(): Record<string, string> {
   const out: Record<string, string> = {};
-  for (const f of fs.readdirSync(PUBLIC))
+  for (const f of browserEntries(PUBLIC))
     if (/\.(js|html)$/.test(f))
       out[f] = fs.readFileSync(path.join(PUBLIC, f), "utf-8");
   return out;

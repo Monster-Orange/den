@@ -1,4 +1,3 @@
-
 export type RouteClass = "readonly" | "mutating" | "shell-grade";
 export type RouteMethod = "GET" | "HEAD" | "POST" | "PUT" | "PATCH" | "DELETE";
 
@@ -61,6 +60,7 @@ export const ROUTES: readonly RouteEntry[] = [
     "/workspace-picker.js",
     "/project-colour-picker.js",
     "/health-rollup.js",
+    "/:domain/ui/:file",
     "/favicon.ico",
     "/favicon.svg",
     "/apple-touch-icon.png",
@@ -1124,86 +1124,7 @@ export const SIGNIN_ID_BEACONS: readonly string[] = [
   "/api/signin/code/:id/withdraw",
 ];
 
-export const REGEX_ROUTES: Readonly<Record<string, readonly string[]>> = {
-  "index.ts:requestStatusPath": ["/requests/*", "/api/requests/*"],
-  "index.ts:SIGNIN_APIS": [
-    "/api/github/signin",
-    "/api/github/signin/:id",
-    "/api/signin/code",
-    "/api/signin/code/:id",
-    "/api/signin/code/:id/withdraw",
-  ],
-  "agent-link-routes.ts:LINK_PATH": ["/p/:project/agents/:id"],
-  "embed-routes.ts:EMBED_PATH": ["/embed/p/:project/agents/:id"],
-  "embed-routes.ts:STATE_PATH": ["/api/embed/p/:project/agents/:id/state"],
-  "report-routes.ts:DRAFT_PATH": ["/api/report/drafts/:id"],
-  "report-routes.ts:FLOW_PATH": ["/api/report/github-send/:id"],
-  "report-routes.ts:SHOT_PATH": ["/api/report/shots/:id"],
-  "agent-routes.ts:AGENTS_PATH": [
-    "/api/workspaces/:ws/agents",
-    "/api/workspaces/:ws/agents/:id/stop",
-    "/api/workspaces/:ws/agents/:id/resume",
-    "/api/workspaces/:ws/agents/:id/fresh",
-    "/api/workspaces/:ws/agents/:id/relaunch",
-    "/api/workspaces/:ws/agents/:id/remove",
-    "/api/workspaces/:ws/agents/:id/name",
-    "/api/workspaces/:ws/agents/:id/paths",
-    "/api/workspaces/:ws/agents/:id/file",
-    "/api/workspaces/:ws/agents/:id/persona",
-    "/api/workspaces/:ws/agents/:id/keep",
-    "/api/workspaces/:ws/agents/:id/settings",
-    "/api/workspaces/:ws/agents/:id/mode",
-    "/api/workspaces/:ws/agents/:id/handoff",
-    "/api/workspaces/:ws/agents/:id/clear-helpers",
-    "/api/workspaces/:ws/agents/:id/compacting-clear",
-    "/api/workspaces/:ws/agents/:id/restart",
-    "/api/workspaces/:ws/agents/:id/link",
-    "/api/workspaces/:ws/agents/:id/move",
-    "/api/workspaces/:ws/agents/:id/folder",
-    "/api/workspaces/:ws/agents/:id/say",
-    "/api/workspaces/:ws/agents/:id/order",
-  ],
-  "agent-routes.ts:TOOLS_PATH": ["/api/workspaces/:ws/agents/:id/tools"],
-  "agent-routes.ts:RUNTIME_PATH": ["/api/agents/runtimes/:id/path"],
-  "agent-routes.ts:PERSONA_PATH": ["/api/personas/:id"],
-  "agent-routes.ts:PLAIN_PATH": ["/api/workspaces/:ws/sessions"],
-  "agent-routes.ts:DETAILS_PATH": ["/api/workspaces/:ws/agents/:id/details"],
-  "agent-routes.ts:MODES_PATH": ["/api/workspaces/:ws/agent-modes"],
-  "agent-routes.ts:MCP_SERVERS_PATH": ["/api/workspaces/:ws/mcp-servers"],
-  "agent-routes.ts:MCP_SERVER_PATH": ["/api/workspaces/:ws/mcp-servers/:name"],
-  "agent-routes.ts:EVENT_FEEDS_PATH": ["/api/workspaces/:ws/event-feeds"],
-  "agent-routes.ts:EVENT_FEED_PATH": ["/api/workspaces/:ws/event-feeds/:name"],
-  "app-feed-routes.ts:LIST": ["/api/agents/self/app-feeds"],
-  "app-feed-routes.ts:ONE": ["/api/agents/self/app-feeds/:name"],
-  "hub-project-routes.ts:HUB_PROJECT_ROUTE": [
-    "/api/workspaces/:ws/hub-project",
-  ],
-  "hub-rename-routes.ts:HUB_RENAME_ROUTE": ["/api/workspaces/:ws/hub-rename"],
-  "hub-create-routes.ts:HUB_CREATE_ROUTE": ["/api/workspaces/:ws/hub-create"],
-  "agent-routes.ts:HELPERS_PATH": [
-    "/api/workspaces/:ws/agents/:id/helpers",
-    "/api/workspaces/:ws/agents/:id/helpers/:helper",
-  ],
-  "agent-routes.ts:CONVERSATIONS_PATH": [
-    "/api/workspaces/:ws/conversations",
-    "/api/workspaces/:ws/conversations/:id/import",
-  ],
-  "session-routes.ts:IO_PATH": ["/api/sessions/:id/io"],
-  "session-routes.ts:UPLOAD_PATH": ["/api/sessions/:id/uploads"],
-  "session-routes.ts:CLOSE_PATH": ["/api/sessions/:id/close"],
-  "github-routes.ts:SIGNIN_PATH": ["/api/github/signin/:id"],
-  "github-routes.ts:LINK_PATH": ["/api/web/owner/link/:id"],
-  "pair-routes.ts:POLL_PATH": ["/api/signin/code/:id"],
-  "pair-routes.ts:WITHDRAW_PATH": ["/api/signin/code/:id/withdraw"],
-  "index.ts:LOGIN_WAIT_PATH": ["/api/web/logins/:id"],
-  "approval-routes.ts:ONE_PATH": ["/api/approvals/:id"],
-  "approval-routes.ts:DECIDE_PATH": ["/api/approvals/:id/decide"],
-  "approval-routes.ts:WITHDRAW_PATH": ["/api/approvals/:id/withdraw"],
-  "verify-routes.ts:RUN_PATH": [
-    "/api/verify/runs/:id",
-    "/api/verify/runs/:id/report",
-  ],
-};
+export { REGEX_ROUTES } from "./regex-routes.js";
 
 export function pathMatches(pattern: string, pathname: string): boolean {
   if (pattern.endsWith("*")) return pathname.startsWith(pattern.slice(0, -1));

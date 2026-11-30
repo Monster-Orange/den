@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
 import { formatTime } from "../../../packages/den-ui/src/time.js";
+import { browserRoots } from "../helpers/browser-files.js";
 
 const PUBLIC = path.resolve(__dirname, "../../../src/ui/server/public");
 
@@ -25,7 +26,7 @@ function files(dir: string): string[] {
 describe("T1 guard: public/ never formats a date itself", () => {
   it("only the allow-list calls toLocale*String or Intl.DateTimeFormat", () => {
     const hits: string[] = [];
-    for (const f of files(PUBLIC)) {
+    for (const f of browserRoots(PUBLIC).flatMap(files)) {
       const rel = path.relative(PUBLIC, f);
       if (ALLOW[rel]) continue;
       fs.readFileSync(f, "utf8")

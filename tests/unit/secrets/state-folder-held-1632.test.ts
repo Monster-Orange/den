@@ -3,7 +3,7 @@ import {
   checkStateFolderOwn,
   runStateFolderOwn,
   type StateFolderOwnDeps,
-} from "../../../src/ui/server/state-folder-held.js";
+} from "../../../src/secrets/state-folder-held.js";
 
 const HUB = "https://other-hub.example.test";
 
