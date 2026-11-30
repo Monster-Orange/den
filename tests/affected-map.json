@@ -148,9 +148,9 @@
       "src/projects/services-list.ts",
       "src/projects/health-row.ts",
       "src/projects/workspace-routes.ts",
-      "src/ui/server/public/coach-tab.js",
       "src/ui/server/public/server-agent-page.js",
-      "src/ui/server/public/server-agent.html"
+      "src/ui/server/public/server-agent.html",
+      "src/coach/ui/coach-tab.js"
     ],
     "tests/unit/den-ui/shell-kit-parity.browser.test.ts": [
       "src/page-frame/ui/header.js",
@@ -200,9 +200,9 @@
     "tests/unit/server/workspaces-page.browser.test.ts": [
       "src/projects/workspace-routes.ts",
       "src/projects/environment-manager/workspaces.ts",
-      "src/ui/server/public/coach-tab.js",
       "src/ui/server/public/server-agent-page.js",
-      "src/ui/server/public/server-agent.html"
+      "src/ui/server/public/server-agent.html",
+      "src/coach/ui/coach-tab.js"
     ],
     "tests/unit/cli/workspace-seeding.integration.test.ts": [
       "src/projects/environment-manager/default-workspace.ts",
@@ -560,9 +560,9 @@
       "src/projects/graph-page.ts",
       "src/projects/graph-order.ts",
       "src/projects/graph-prefs.ts",
-      "src/ui/server/public/coach-tab.js",
       "src/ui/server/public/server-agent-page.js",
-      "src/ui/server/public/server-agent.html"
+      "src/ui/server/public/server-agent.html",
+      "src/coach/ui/coach-tab.js"
     ],
     "tests/unit/server/health-compose-load.integration.test.ts": [
       "src/projects/stacks/compose-health.ts",
@@ -678,9 +678,9 @@
     "tests/unit/server/report-everywhere.browser.test.ts": [
       "src/ui/server/public/*.html",
       "src/reports/ui/report-den.js",
-      "src/ui/server/public/coach-tab.js",
       "src/ui/server/public/server-agent-page.js",
-      "src/ui/server/public/server-agent.html"
+      "src/ui/server/public/server-agent.html",
+      "src/coach/ui/coach-tab.js"
     ],
     "tests/unit/server/request-methods.integration.test.ts": [
       "src/sign-in/request-guard.ts",
@@ -725,9 +725,9 @@
     "tests/unit/server/sec2a-identity.browser.test.ts": [
       "src/github/github-routes.ts",
       "src/sessions/session-routes.ts",
-      "src/ui/server/public/coach-tab.js",
       "src/ui/server/public/server-agent-page.js",
-      "src/ui/server/public/server-agent.html"
+      "src/ui/server/public/server-agent.html",
+      "src/coach/ui/coach-tab.js"
     ],
     "tests/unit/server/sec2a-pair.browser.test.ts": [
       "src/sign-in/pair-routes.ts",
@@ -963,8 +963,8 @@
     ],
     "tests/unit/server/coach-tab.browser.test.ts": [
       "src/coach/coach-routes.ts",
-      "src/ui/server/public/coach-tab.js",
-      "src/ui/server/public/server-agent.html"
+      "src/ui/server/public/server-agent.html",
+      "src/coach/ui/coach-tab.js"
     ],
     "tests/unit/server/toast-hold.browser.test.ts": [
       "src/page-frame/ui/shell.js"
@@ -1091,15 +1091,15 @@
     "tests/unit/server/project-colours.browser.test.ts": [
       "src/ui/server/shell-prefs.ts",
       "src/ui/server/theme-runtime.ts",
-      "src/ui/server/public/coach-tab.js",
       "src/ui/server/public/server-agent-page.js",
-      "src/ui/server/public/server-agent.html"
+      "src/ui/server/public/server-agent.html",
+      "src/coach/ui/coach-tab.js"
     ],
     "tests/unit/server/sec1a-cross-origin.browser.test.ts": [
       "src/sign-in/route-classes.ts",
-      "src/ui/server/public/coach-tab.js",
       "src/ui/server/public/server-agent-page.js",
-      "src/ui/server/public/server-agent.html"
+      "src/ui/server/public/server-agent.html",
+      "src/coach/ui/coach-tab.js"
     ],
     "tests/unit/server/sec1b-signin.browser.test.ts": [
       "src/shared/cli-command.ts"
@@ -1124,9 +1124,9 @@
       "src/gate/verify-schedule-routes.ts"
     ],
     "tests/unit/den-ui/bell-keep-rows-1024.browser.test.ts": [
-      "src/ui/server/public/coach-tab.js",
       "src/ui/server/public/server-agent-page.js",
-      "src/ui/server/public/server-agent.html"
+      "src/ui/server/public/server-agent.html",
+      "src/coach/ui/coach-tab.js"
     ],
     "tests/unit/projects/environment-manager/workspace-manager.test.ts": [
       "CONTRIBUTING.md",
@@ -1540,7 +1540,7 @@
     },
     {
       "when": [
-        "src/ui/server/public/coach-tab.js",
+        "src/coach/ui/coach-tab.js",
         "src/ui/server/public/server-agent-page.js",
         "src/ui/server/public/server-agent.html"
       ],
@@ -4641,7 +4641,7 @@
     {
       "when": [
         "src/coach/coach-routes.ts",
-        "src/ui/server/public/coach-tab.js",
+        "src/coach/ui/coach-tab.js",
         "src/ui/server/public/server-agent.html"
       ],
       "run": ["tests/unit/server/coach-tab.browser.test.ts"],
@@ -4776,10 +4776,10 @@
     },
     {
       "when": [
+        "src/coach/ui/coach-tab.js",
         "src/projects/graph-order.ts",
         "src/projects/graph-page.ts",
         "src/projects/graph-prefs.ts",
-        "src/ui/server/public/coach-tab.js",
         "src/ui/server/public/server-agent-page.js",
         "src/ui/server/public/server-agent.html"
       ],
@@ -5053,7 +5053,7 @@
     },
     {
       "when": [
-        "src/ui/server/public/coach-tab.js",
+        "src/coach/ui/coach-tab.js",
         "src/ui/server/public/server-agent-page.js",
         "src/ui/server/public/server-agent.html",
         "src/ui/server/shell-prefs.ts",
@@ -5106,9 +5106,9 @@
     },
     {
       "when": [
+        "src/coach/ui/coach-tab.js",
         "src/reports/ui/report-den.js",
         "src/ui/server/public/*.html",
-        "src/ui/server/public/coach-tab.js",
         "src/ui/server/public/server-agent-page.js",
         "src/ui/server/public/server-agent.html"
       ],
@@ -5183,8 +5183,8 @@
     },
     {
       "when": [
+        "src/coach/ui/coach-tab.js",
         "src/sign-in/route-classes.ts",
-        "src/ui/server/public/coach-tab.js",
         "src/ui/server/public/server-agent-page.js",
         "src/ui/server/public/server-agent.html"
       ],
@@ -5235,9 +5235,9 @@
     },
     {
       "when": [
+        "src/coach/ui/coach-tab.js",
         "src/github/github-routes.ts",
         "src/sessions/session-routes.ts",
-        "src/ui/server/public/coach-tab.js",
         "src/ui/server/public/server-agent-page.js",
         "src/ui/server/public/server-agent.html"
       ],
@@ -5295,10 +5295,10 @@
     },
     {
       "when": [
+        "src/coach/ui/coach-tab.js",
         "src/projects/health-row.ts",
         "src/projects/services-list.ts",
         "src/projects/workspace-routes.ts",
-        "src/ui/server/public/coach-tab.js",
         "src/ui/server/public/server-agent-page.js",
         "src/ui/server/public/server-agent.html"
       ],
@@ -5705,9 +5705,9 @@
     },
     {
       "when": [
+        "src/coach/ui/coach-tab.js",
         "src/projects/environment-manager/workspaces.ts",
         "src/projects/workspace-routes.ts",
-        "src/ui/server/public/coach-tab.js",
         "src/ui/server/public/server-agent-page.js",
         "src/ui/server/public/server-agent.html"
       ],
@@ -5862,7 +5862,7 @@
     },
     {
       "when": [
-        "src/ui/server/public/coach-tab.js",
+        "src/coach/ui/coach-tab.js",
         "src/ui/server/public/server-agent-page.js",
         "src/ui/server/public/server-agent.html"
       ],

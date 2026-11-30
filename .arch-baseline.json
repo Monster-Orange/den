@@ -131,6 +131,10 @@
    "lines": 342,
    "fnMax": 81
   },
+  "src/coach/ui/coach-tab.js": {
+   "lines": 803,
+   "fnMax": 86
+  },
   "src/distribution/create.ts": {
    "lines": 774,
    "fnOver": 1,
@@ -522,7 +526,7 @@
    "fnMax": 109
   },
   "src/page-kit/ui-assets.ts": {
-   "lines": 455,
+   "lines": 454,
    "fnMax": 62
   },
   "src/page-kit/ui/busy-den.js": {
@@ -1170,10 +1174,6 @@
    "lines": 825,
    "fnOver": 2,
    "fnMax": 255
-  },
-  "src/ui/server/public/coach-tab.js": {
-   "lines": 803,
-   "fnMax": 86
   },
   "src/ui/server/public/edge-page.js": {
    "lines": 217,

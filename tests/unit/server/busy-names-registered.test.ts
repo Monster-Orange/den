@@ -25,7 +25,7 @@ const NOT_LITERAL: Record<
     calls: 3,
     names: ["save", "follow-project", "remove-mcp", "add-feed", "remove-feed"],
   },
-  "coach-tab.js name": {
+  "../../../coach/ui/coach-tab.js name": {
     calls: 1,
     names: ["coach-dismiss", "coach-apply", "coach-undismiss", "coach-counts"],
   },
