@@ -7,7 +7,10 @@ import { pageImport } from "./helpers/page-import.js";
 import { kitAsset, kitPage } from "./helpers/kit-shell.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { launchBrowser } from "../helpers/browser.js";
-import { uiModuleFile } from "../../../src/ui/server/ui-assets.js";
+import {
+  domainUiFile,
+  uiModuleFile,
+} from "../../../src/ui/server/ui-assets.js";
 
 const PUBLIC = path.join(process.cwd(), "src", "ui", "server", "public");
 const KIT = path.join(process.cwd(), "packages", "den-ui", "src");
@@ -82,8 +85,9 @@ async function mount(): Promise<Page> {
       });
     const file = /^\/([\w-]+\.js)$/.exec(url.pathname);
     const served =
-      file &&
-      (uiModuleFile(url.pathname, PUBLIC) ?? path.join(PUBLIC, file[1]));
+      domainUiFile(url.pathname, PUBLIC) ??
+      (file &&
+        (uiModuleFile(url.pathname, PUBLIC) ?? path.join(PUBLIC, file[1])));
     if (served && fs.existsSync(served))
       return r.fulfill({
         contentType: "text/javascript; charset=utf-8",

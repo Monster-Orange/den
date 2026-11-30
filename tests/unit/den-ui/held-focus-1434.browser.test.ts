@@ -6,7 +6,7 @@ import { closeBrowserSuite } from "../../browser-teardown.js";
 import { launchBrowser } from "../helpers/browser.js";
 
 const SRC = path.join(__dirname, "../../../packages/den-ui/src");
-const PUBLIC = path.join(__dirname, "../../../src/ui/server/public");
+const DOMAINS = path.join(__dirname, "../../../src");
 const ORIGIN = "http://kit.test";
 const browsers: Record<string, Browser> = {};
 
@@ -83,11 +83,12 @@ async function open(b: Browser): Promise<{
       });
     }
     if (u.pathname === "/sent") return;
-    const file = path.join(
-      u.pathname === "/updates/ui/restart-result.js" ? PUBLIC : SRC,
-      u.pathname.slice(1),
-    );
-    if (/^\/[\w-]+\.(js|css)$/.test(u.pathname) && fs.existsSync(file))
+    const domain = u.pathname === "/updates/ui/restart-result.js";
+    const file = path.join(domain ? DOMAINS : SRC, u.pathname.slice(1));
+    if (
+      (domain || /^\/[\w-]+\.(js|css)$/.test(u.pathname)) &&
+      fs.existsSync(file)
+    )
       return r.fulfill({
         contentType: u.pathname.endsWith(".css")
           ? "text/css"

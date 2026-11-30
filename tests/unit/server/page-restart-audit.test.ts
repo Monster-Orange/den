@@ -94,7 +94,9 @@ describe("a person's restart from the page (issue 227)", () => {
           .readdirSync(d, { recursive: true })
           .map((f) => path.relative(dir, path.join(d, String(f)))),
       )
-      .filter((f) => f.endsWith(".js") && f !== "../../../updates/ui/restart-den.js");
+      .filter(
+        (f) => f.endsWith(".js") && f !== "../../../updates/ui/restart-den.js",
+      );
     const unnamed: string[] = [];
     let calls = 0;
     for (const f of files) {
