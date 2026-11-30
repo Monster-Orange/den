@@ -6,13 +6,28 @@ config and manifest changes a distribution must make to move to it under
 
 ## [0.4.95] - unreleased
 
+### Fixed
+
+- Settings › Access stops asking GitHub whether you've linked as owner once the Settings pop-up is closed, instead of every 1.5 seconds until the code runs out. Settings › Embedding no longer leaves a listener behind each time the pop-up closes. (issue 1926)
+
+### Changed
+
+- Settings › Access and Embedding say each setting in one short sentence, and each pane's intro is one line. The command-line line under each stays as it was. Words in en, es and ja. (issue 1926)
+- Settings opens as a pop-up over the page you are on, from the rail's Settings item or any link to Settings: panes grouped on the left (Look and feel, Projects and agents, Access and safety, This install), a search over pane names and setting labels (never values), the open pane in the address as `?settings=<pane>`, and Back closes it. Your notifications, devices and sign-out are in Account; Settings links there, and a link to Settings › Notifications opens Account. A browser that isn't signed in sees the panes read-only. Old links keep working: `/settings` and `/settings#<section or row>` open the pop-up over Home at that pane or row, `?q=` fills its search, and `/local-dev?settings=1` opens Editor & terminal. Each setting's help is one sentence; the rest and its command line fold under "More" or "Command line". While it is open, the rail marks Settings as the current page. Its tags and boxes have solid borders, not dashed. (issue 1926)
+- Account's panes, for the pop-up opened from your name: Profile (your name, GitHub login, role, and Sign out), Access and security (how this browser signed in, and the GitHub link), Devices and sessions (your signed-in browsers, Revoke, Sign out everywhere, and pairing a device), and Notifications (the bell's kinds and the alerts). They show what Den already keeps; a pane that can't read its data says so, with Try again. `GET /api/account` says whether you are this Den's owner. Words in en, es and ja. (issue 1926)
+
+### Added
+
+- The UI kit (den-ui 0.23.2): the dialog with left nav and search (`dialog-nav.js`, `dialog-nav.css`, DS component #5) for Account and Settings pop-ups: a rail with search and the pane list, panes that stay mounted, search that jumps to a row, the open pane in the address (Back closes it), a question before a typed change is lost, read-only panes, extra foot links, forms in a pane that save in place ("Saved" or the error shown in the pane), and a list-then-pane layout on a phone. Words in en, es and ja. Its focus rings in the scrolling lists sit inside the edge by `--focus-inset` (2px by default), so the list never cuts them off. Its search also matches an entry's keywords (`data-entry-keys`).
+- The UI kit (den-ui 0.23.2): the Settings and Account pop-ups match DS component #5. Close is a borderless ✕ icon in the header and on a phone pane. Rail rows are text only, and the open one has a 3px accent bar on its inner edge (mirrored right to left). Each Account pane has a one-line description under its title, as each Settings pane does, both drawn by the kit. Setting labels sit in a 180px column. Words in en, es and ja. (issue 1926)
+- Account opens as a pop-up over the page you're on: click your name at the foot of the rail, or open any page with `?account=<pane>`. Back or Esc closes it. Its first pane, Profile, shows who is signed in.
+
 ## [0.4.94] - 2026-11-29
 
 0.4.92 was never published: its changes shipped in 0.4.93.
 
 ### Fixed
 
-- Settings › Access stops asking GitHub whether you've linked as owner once the Settings pop-up is closed, instead of every 1.5 seconds until the code runs out. Settings › Embedding no longer leaves a listener behind each time the pop-up closes. (issue 1926)
 - The CLI runs from a folder that was deleted. It says the folder is gone and runs from your home folder. Before, it crashed at start with `ENOENT: uv_cwd`. (issue 2022)
 - A second Den on a machine can use the edge another Den runs. With `edge.managed: false` in its org config, it never starts, stops or rewrites the edge, and it answers to its own host names through it. Before, a Den with no edge block refused requests on its edge address (421), and a Den with one restarted the shared edge at every start. A request through the edge counts as from another machine, so it needs a sign-in. See the distributions guide, "Two Dens on one machine".
 - Start agent's "Resume it" keeps the dialog open, its button showing the wait, until the agent resumes. It closed at once before, so nothing showed that it was working. (issue 2013)
@@ -24,19 +39,10 @@ config and manifest changes a distribution must make to move to it under
 
 ### Changed
 
-- Settings › Access and Embedding say each setting in one short sentence, and each pane's intro is one line. The command-line line under each stays as it was. Words in en, es and ja. (issue 1926)
 - Tests: the start-up link migration's timing test compares the worst wait with a Den that has no agents, run on the same machine, instead of a fixed 500 ms. A synchronous pass of all 140 agents still fails it by about 760 ms. (PR 2003 had set 500 ms; CI then went 26 ms over it on unrelated start-up work)
 - The UI kit (den-ui 0.23.1): `holdOpen(container, work)` keeps a dialog, a menu, a popover or a page form's dialog open, its button showing the wait, until the request ends. It closes on success and keeps the error beside the button on failure. A box shut before its request ended showed no wait at all since 0.22. `mountDialog`'s `onAction` now also holds a button that posts a page form. (issue 2013)
 - The UI kit (den-ui 0.23.1): a button that waits keeps its own name. An icon or arrow hidden from screen readers (aria-hidden) no longer joins it, so More ▾ is still named More. Comments and hidden parts stay out too. (issue 2013)
 - Service logs are private to you: Den writes each one readable by your login only, in a folder only your login can open, and closes older logs the same way when the server starts.
-- Settings opens as a pop-up over the page you are on, from the rail's Settings item or any link to Settings: panes grouped on the left (Look and feel, Projects and agents, Access and safety, This install), a search over pane names and setting labels (never values), the open pane in the address as `?settings=<pane>`, and Back closes it. Your notifications, devices and sign-out are in Account; Settings links there, and a link to Settings › Notifications opens Account. A browser that isn't signed in sees the panes read-only. Old links keep working: `/settings` and `/settings#<section or row>` open the pop-up over Home at that pane or row, `?q=` fills its search, and `/local-dev?settings=1` opens Editor & terminal. Each setting's help is one sentence; the rest and its command line fold under "More" or "Command line". While it is open, the rail marks Settings as the current page. Its tags and boxes have solid borders, not dashed. (issue 1926)
-- Account's panes, for the pop-up opened from your name: Profile (your name, GitHub login, role, and Sign out), Access and security (how this browser signed in, and the GitHub link), Devices and sessions (your signed-in browsers, Revoke, Sign out everywhere, and pairing a device), and Notifications (the bell's kinds and the alerts). They show what Den already keeps; a pane that can't read its data says so, with Try again. `GET /api/account` says whether you are this Den's owner. Words in en, es and ja. (issue 1926)
-
-### Added
-
-- The UI kit (den-ui 0.23.2): the dialog with left nav and search (`dialog-nav.js`, `dialog-nav.css`, DS component #5) for Account and Settings pop-ups: a rail with search and the pane list, panes that stay mounted, search that jumps to a row, the open pane in the address (Back closes it), a question before a typed change is lost, read-only panes, extra foot links, forms in a pane that save in place ("Saved" or the error shown in the pane), and a list-then-pane layout on a phone. Words in en, es and ja. Its focus rings in the scrolling lists sit inside the edge by `--focus-inset` (2px by default), so the list never cuts them off. Its search also matches an entry's keywords (`data-entry-keys`).
-- The UI kit (den-ui 0.23.2): the Settings and Account pop-ups match DS component #5. Close is a borderless ✕ icon in the header and on a phone pane. Rail rows are text only, and the open one has a 3px accent bar on its inner edge (mirrored right to left). Each Account pane has a one-line description under its title, as each Settings pane does, both drawn by the kit. Setting labels sit in a 180px column. Words in en, es and ja. (issue 1926)
-- Account opens as a pop-up over the page you're on: click your name at the foot of the rail, or open any page with `?account=<pane>`. Back or Esc closes it. Its first pane, Profile, shows who is signed in.
 
 ## [0.4.93] - 2026-11-28
 
