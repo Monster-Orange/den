@@ -36,7 +36,7 @@ import {
   secretsStatus,
   secretsStrategy,
   secretsStrategyIds,
-} from "../../../src/shared/secrets/index.js";
+} from "../../../src/secrets/stores/index.js";
 import { getStrategy } from "../../../src/shared/strategies/registry.js";
 import { webServerEnv } from "../../../src/ui/cli/web-command.js";
 
