@@ -31,6 +31,7 @@
     "src/agents/**/*",
     "src/mcp/**/*",
     "src/startup/**/*",
+    "src/updates/**/*",
     "tests/**/*",
     "config/**/*"
   ],
