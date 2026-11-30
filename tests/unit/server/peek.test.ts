@@ -239,7 +239,7 @@ describe("rule: Closes (Esc, ×, the dim area)", () => {
       "/agents",
     );
     expect(h).toMatch(
-      /<button type="submit" class="[^"]*\bdk-x\b[^"]*" value="close" data-dk="close" aria-label="\[peek\.close\]" title="\[peek\.close\]">×<\/button>/,
+      /<button type="submit" class="[^"]*\bdk-x\b[^"]*" value="close" data-dk="close" aria-label="\[peek\.close\]" title="\[peek\.close\]"><span class="dk-x-i" aria-hidden="true">✕<\/span><\/button>/,
     );
   });
 });

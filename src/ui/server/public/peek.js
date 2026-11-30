@@ -179,8 +179,7 @@ export function peekHtml(v, link) {
         attrs: { "data-peek": "layout" },
       },
     ],
-    closeLabel: "×",
-    closeAttrs: { "aria-label": tr("peek.close"), title: tr("peek.close") },
+    closeLabel: tr("peek.close"),
     body:
       `<div class="den-peek-stripw">${stripHtml(v)}</div>` +
       `<div class="den-peek-term"><div class="den-peek-msg">${esc(v.body)}</div><div class="den-peek-tbox" data-peek-term></div></div>`,

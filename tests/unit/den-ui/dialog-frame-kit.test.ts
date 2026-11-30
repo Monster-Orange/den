@@ -138,7 +138,7 @@ describe("issue 670: the large dialog frame", () => {
       /<div class="dk-hd"><h2 id="helpers-h" tabindex="-1">Helpers of scout<\/h2><span class="dk-sub" id="helpers-sub">2 running<\/span>/,
     );
     expect(html).toMatch(
-      /<form class="dk-x-f" method="dialog"><button type="submit" class="den-btn dk-btn dk-x" value="close" data-dk="close">Close<\/button><\/form>/,
+      /<form class="dk-x-f" method="dialog"><button type="submit" class="den-btn dk-btn dk-x" value="close" data-dk="close" aria-label="Close" title="Close"><span class="dk-x-i" aria-hidden="true">✕<\/span><\/button><\/form>/,
     );
     expect(html).toContain(
       '<div class="dk-body" id="helpers-body"><ol><li>one</li></ol></div>',
@@ -165,7 +165,7 @@ describe("issue 670: the large dialog frame", () => {
       expect(DIALOG_WORDS[l]!.close).toBeTruthy();
     configureDialog({ lang: () => "es", words: {}, report: null });
     expect(dialogHtml({ ...PANEL, closeLabel: undefined })).toContain(
-      ">Cerrar</button>",
+'aria-label="Cerrar"',
     );
     configureDialog({ lang: () => "en" });
   });
