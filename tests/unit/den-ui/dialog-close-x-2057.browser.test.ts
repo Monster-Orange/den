@@ -76,12 +76,12 @@ async function openPage(b: Browser, phone: boolean): Promise<Page> {
     return r.fulfill({ status: 404, body: "" });
   });
   await p.goto(`${ORIGIN}/`);
-  await p.waitForFunction(() => (window as W).ready === true);
+  await p.waitForFunction(() => (window as unknown as W).ready === true);
   await p.evaluate(() => (window as unknown as W).openPanel());
   return p;
 }
 
-const xButton = (p: Page) => p.locator('#p1 .dk-hd [data-dk="close"]');
+const xButton = (p: Page) => p.locator('#p1 [data-dk="close"]');
 
 describe.each(["chromium", "webkit"])(
   "issue 2057: the kit dialog's header ✕ (%s)",

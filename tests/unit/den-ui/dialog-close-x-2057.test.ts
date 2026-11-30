@@ -5,7 +5,12 @@ import { dialogHtml, dialogWord } from "../../../packages/den-ui/src/dialog.js";
 
 const ROOT = path.join(__dirname, "../../..");
 const CLOSE = dialogWord("close");
-const PANEL = { kind: "panel", id: "p1", title: "Service", body: "<p>x</p>" };
+const PANEL = {
+  kind: "panel",
+  id: "p1",
+  title: "Service",
+  body: "<p>x</p>",
+} as const;
 
 const closeButton = (html: string): string => {
   const m = /<button[^>]*data-dk="close"[^>]*>[\s\S]*?<\/button>/.exec(html);
