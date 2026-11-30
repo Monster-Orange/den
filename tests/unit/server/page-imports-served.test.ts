@@ -73,7 +73,7 @@ describe("every page module's URL imports are served", () => {
   });
 
   it("reads header.js's ../ import of the settings registry as the URL a browser asks for", () => {
-    expect(importsOf("header.js")).toContain(
+    expect(importsOf("../../../page-frame/ui/header.js")).toContain(
       "/settings/ui/settings-registry.js",
     );
   });

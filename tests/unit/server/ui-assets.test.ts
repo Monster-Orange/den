@@ -92,7 +92,7 @@ describe("UI_MODULES", () => {
       expect.arrayContaining([
         "/graph.js",
         "/graph-model.js",
-        "/panel.js",
+        "/page-frame/ui/panel.js",
         "/graph.css",
       ]),
     );

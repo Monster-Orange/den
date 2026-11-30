@@ -231,7 +231,11 @@ describe("clause 4: gate status shows the yield until the entry starts", () => {
 
   it("the queue view's words are in en, es and ja", () => {
     const pub = path.join(__dirname, "../../../src/ui/server/public");
-    for (const f of ["shell.js", "i18n/es.js", "i18n/ja.js"])
+    for (const f of [
+      "../../../page-frame/ui/shell.js",
+      "i18n/es.js",
+      "i18n/ja.js",
+    ])
       expect(fs.readFileSync(path.join(pub, f), "utf-8")).toMatch(
         /"gate\.yielded":\s*\n?\s*"[^"]*\{to\}/,
       );

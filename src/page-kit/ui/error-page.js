@@ -1,4 +1,4 @@
-import { rankCommands } from "/topbar.js";
+import { rankCommands } from "/page-frame/ui/topbar.js";
 import { timeHtml } from "/kit/time.js";
 import { buttonHtml } from "/kit/button.js";
 

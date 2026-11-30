@@ -78,7 +78,7 @@
       "src/shared/gates/settings-set.ts"
     ],
     "tests/unit/server/page-height-283.browser.test.ts": [
-      "src/ui/server/public/shell.js"
+      "src/page-frame/ui/shell.js"
     ],
     "tests/unit/server/web-log-1344.integration.test.ts": [
       "src/logs-audit/web-log-file.ts"
@@ -117,7 +117,7 @@
       "src/ui/server/request-guard.ts"
     ],
     "tests/unit/den-ui/nav-inventory.browser.test.ts": [
-      "src/ui/server/public/header.js",
+      "src/page-frame/ui/header.js",
       "src/ui/server/theme-routes.ts",
       "src/ui/server/theme-runtime.ts"
     ],
@@ -164,7 +164,7 @@
       "src/ui/server/public/server-agent.html"
     ],
     "tests/unit/den-ui/shell-kit-parity.browser.test.ts": [
-      "src/ui/server/public/header.js",
+      "src/page-frame/ui/header.js",
       "src/ui/server/public/report-den.js",
       "CHANGELOG.md"
     ],
@@ -300,7 +300,7 @@
       "src/shared/environment-manager/workspaces.ts"
     ],
     "tests/unit/den-ui/den-topbar-kit.browser.test.ts": [
-      "src/ui/server/public/header.js"
+      "src/page-frame/ui/header.js"
     ],
     "tests/unit/edge/edge-proof-traefik.integration.test.ts": [
       "src/shared/edge/proof.ts",
@@ -688,7 +688,7 @@
     ],
     "tests/unit/server/project-wording.test.ts": [
       "src/ui/server/public/i18n/*.js",
-      "src/ui/server/public/shell.js"
+      "src/page-frame/ui/shell.js"
     ],
     "tests/unit/server/rail-lit.browser.test.ts": [
       "src/ui/server/session-routes.ts"
@@ -721,7 +721,7 @@
     ],
     "tests/unit/server/scope-menus.integration.test.ts": [
       "src/shared/environment-manager/scope.ts",
-      "src/ui/server/public/header.js"
+      "src/page-frame/ui/header.js"
     ],
     "tests/unit/server/sec1a-request-checks.integration.test.ts": [
       "src/ui/server/request-guard.ts",
@@ -931,25 +931,25 @@
     "tests/unit/server/picker-tablet.browser.test.ts": [
       "packages/den-ui/src/shell.css",
       "packages/den-ui/src/shell-html.js",
-      "src/ui/server/public/shell.js"
+      "src/page-frame/ui/shell.js"
     ],
     "tests/unit/server/bell-allow-review.browser.test.ts": [
       "src/ui/server/held-bell.ts",
       "src/ui/server/public/bell.js",
-      "src/ui/server/public/shell.js"
+      "src/page-frame/ui/shell.js"
     ],
     "tests/unit/server/picker-tablet-981.browser.test.ts": [
       "packages/den-ui/src/shell.css",
       "packages/den-ui/inventory/nav-inventory.js",
-      "src/ui/server/public/shell.js"
+      "src/page-frame/ui/shell.js"
     ],
     "tests/unit/server/scope-retry-1051.browser.test.ts": [
-      "src/ui/server/public/header.js"
+      "src/page-frame/ui/header.js"
     ],
     "tests/unit/server/health-poll-1022.browser.test.ts": [
       "src/shared/health-poll.ts",
       "src/ui/server/index.ts",
-      "src/ui/server/public/header.js"
+      "src/page-frame/ui/header.js"
     ],
     "tests/unit/server/bell-decide-746.browser.test.ts": [
       "src/ui/server/public/bell.js",
@@ -979,7 +979,7 @@
       "src/ui/cli/gate-command.ts"
     ],
     "tests/unit/server/runs-bar-band-283.browser.test.ts": [
-      "src/ui/server/public/shell.js"
+      "src/page-frame/ui/shell.js"
     ],
     "tests/unit/server/coach-tab.browser.test.ts": [
       "src/ui/server/coach-routes.ts",
@@ -987,10 +987,10 @@
       "src/ui/server/public/server-agent.html"
     ],
     "tests/unit/server/toast-hold.browser.test.ts": [
-      "src/ui/server/public/shell.js"
+      "src/page-frame/ui/shell.js"
     ],
     "tests/unit/server/held-focus-den-1434.browser.test.ts": [
-      "src/ui/server/public/shell.js",
+      "src/page-frame/ui/shell.js",
       "packages/den-ui/src/busy.js"
     ],
     "tests/unit/server/agents-list-view.browser.test.ts": [
@@ -1046,7 +1046,7 @@
     "tests/unit/server/graph-popout-837.browser.test.ts": [
       "src/ui/server/public/graph.js",
       "src/ui/server/public/graph.css",
-      "src/ui/server/public/panel.js"
+      "src/page-frame/ui/panel.js"
     ],
     "tests/unit/agents/agent-shell-install-home.test.ts": [
       "src/shared/agents/runtimes.ts"
@@ -1168,15 +1168,13 @@
     "tests/unit/gates/pw-guard-export-1010.test.ts": ["CHANGELOG.md"],
     "tests/unit/server/agent-groups-view.test.ts": ["gate/750.mjs"],
     "tests/unit/scripts/release-tree.test.ts": ["scripts/release-dry-run.mjs"],
-    "tests/unit/server/held-words-746.test.ts": [
-      "src/ui/server/public/shell.js"
-    ],
+    "tests/unit/server/held-words-746.test.ts": ["src/page-frame/ui/shell.js"],
     "tests/unit/server/mode-source-words.test.ts": [
-      "src/ui/server/public/shell.js"
+      "src/page-frame/ui/shell.js"
     ],
-    "tests/unit/server/own-mode-row.test.ts": ["src/ui/server/public/shell.js"],
+    "tests/unit/server/own-mode-row.test.ts": ["src/page-frame/ui/shell.js"],
     "tests/unit/server/project-mcp-settings.test.ts": [
-      "src/ui/server/public/shell.js"
+      "src/page-frame/ui/shell.js"
     ],
     "tests/unit/test-infra/quarantine.test.ts": ["scripts/shard-plan.cjs"],
     "tests/unit/test-infra/gate-expect-shape.test.ts": ["gate/1381.mjs"],
@@ -1391,13 +1389,13 @@
     },
     {
       "when": [
+        "src/page-frame/ui/panel.js",
         "src/ui/server/public/add-service.js",
         "src/ui/server/public/agents-section.js",
         "src/ui/server/public/graph-model.js",
         "src/ui/server/public/graph.css",
         "src/ui/server/public/graph.js",
-        "src/ui/server/public/local-dev.html",
-        "src/ui/server/public/panel.js"
+        "src/ui/server/public/local-dev.html"
       ],
       "run": [
         "tests/unit/den-ui/badge-kit.browser.test.ts",
@@ -1611,6 +1609,20 @@
     },
     {
       "when": [
+        "src/page-kit/ui/combobox.js",
+        "src/page-kit/ui/qr.js",
+        "src/settings/ui/settings-common.js",
+        "src/settings/ui/settings-registry.js",
+        "src/settings/ui/settings-rows-agents.js",
+        "src/settings/ui/settings-rows-pages.js",
+        "src/settings/ui/settings-rows-server.js",
+        "src/settings/ui/settings-ui-access.js",
+        "src/settings/ui/settings-ui-devices.js",
+        "src/settings/ui/settings-ui-gates.js",
+        "src/settings/ui/settings-ui-hub-project.js",
+        "src/settings/ui/settings-ui-hub.js",
+        "src/settings/ui/settings-ui-projects.js",
+        "src/settings/ui/settings-ui-runtimes.js",
         "src/ui/server/public/settings-page.js",
         "src/ui/server/public/settings.html"
       ],
@@ -1948,7 +1960,11 @@
       "why": "agents.html, local-dev.html"
     },
     {
-      "when": ["src/ui/server/public/persona-ui.css"],
+      "when": [
+        "src/ui/server/public/persona-ui.css",
+        "src/ui/server/public/persona-ui.js",
+        "src/ui/server/public/restart-result.js"
+      ],
       "run": [
         "tests/unit/den-ui/busy-kit.browser.test.ts",
         "tests/unit/den-ui/den-topbar-kit.browser.test.ts",
@@ -2220,50 +2236,174 @@
       "why": "local-dev.html, services.html"
     },
     {
+      "when": ["src/ui/server/public/project-colour-picker.js"],
+      "run": [
+        "tests/unit/den-ui/badge-kit.browser.test.ts",
+        "tests/unit/den-ui/bell-keep-rows-1024.browser.test.ts",
+        "tests/unit/den-ui/bell-row-opens-420.browser.test.ts",
+        "tests/unit/den-ui/busy-kit.browser.test.ts",
+        "tests/unit/den-ui/den-topbar-kit.browser.test.ts",
+        "tests/unit/den-ui/held-focus-1434.browser.test.ts",
+        "tests/unit/den-ui/hold-open-kit.browser.test.ts",
+        "tests/unit/den-ui/kind-tag.browser.test.ts",
+        "tests/unit/den-ui/kit-063.browser.test.ts",
+        "tests/unit/den-ui/kit-065.browser.test.ts",
+        "tests/unit/den-ui/kit-070.browser.test.ts",
+        "tests/unit/den-ui/kit-button-menu-row.browser.test.ts",
+        "tests/unit/den-ui/kit-csp.browser.test.ts",
+        "tests/unit/den-ui/list-bars-kit.browser.test.ts",
+        "tests/unit/den-ui/markdown-editor.browser.test.ts",
+        "tests/unit/den-ui/nav-inventory.browser.test.ts",
+        "tests/unit/den-ui/pager-kit.browser.test.ts",
+        "tests/unit/den-ui/panel-fold-switch-kit.browser.test.ts",
+        "tests/unit/den-ui/popover-kit.browser.test.ts",
+        "tests/unit/den-ui/preview-kit-789.browser.test.ts",
+        "tests/unit/den-ui/rail-folds-1444.browser.test.ts",
+        "tests/unit/den-ui/rail-foot-1341.browser.test.ts",
+        "tests/unit/den-ui/rail-load-motion.browser.test.ts",
+        "tests/unit/den-ui/report-opens-1499.browser.test.ts",
+        "tests/unit/den-ui/report-shot-scroll.browser.test.ts",
+        "tests/unit/den-ui/report-visibility.browser.test.ts",
+        "tests/unit/den-ui/savestate-kit.browser.test.ts",
+        "tests/unit/den-ui/shell-kit-parity.browser.test.ts",
+        "tests/unit/den-ui/tabs-kit.browser.test.ts",
+        "tests/unit/den-ui/update-pill-top.browser.test.ts",
+        "tests/unit/den-ui/whatsnew-confirm-864.browser.test.ts",
+        "tests/unit/gates/box-guard-991.browser.test.ts",
+        "tests/unit/server/a11y.browser.test.ts",
+        "tests/unit/server/account-entry-parity.browser.test.ts",
+        "tests/unit/server/account-who.browser.test.ts",
+        "tests/unit/server/add-service-dialog.browser.test.ts",
+        "tests/unit/server/agent-mode-page.browser.test.ts",
+        "tests/unit/server/agent-order.browser.test.ts",
+        "tests/unit/server/agent-runtimes.browser.test.ts",
+        "tests/unit/server/agent-start-ready.browser.test.ts",
+        "tests/unit/server/agent-view.browser.test.ts",
+        "tests/unit/server/agents-helpers.browser.test.ts",
+        "tests/unit/server/agents-pane-retry.browser.test.ts",
+        "tests/unit/server/agents-rotation-callout.browser.test.ts",
+        "tests/unit/server/agents-tab.browser.test.ts",
+        "tests/unit/server/alerts.browser.test.ts",
+        "tests/unit/server/app-feeds-edit-1480.browser.test.ts",
+        "tests/unit/server/approval-dialog.browser.test.ts",
+        "tests/unit/server/bell-allow-review.browser.test.ts",
+        "tests/unit/server/bell-decide-746.browser.test.ts",
+        "tests/unit/server/bell-row.browser.test.ts",
+        "tests/unit/server/bell-v6.browser.test.ts",
+        "tests/unit/server/busy-popup.browser.test.ts",
+        "tests/unit/server/busy-request-ledger.browser.test.ts",
+        "tests/unit/server/config-invalid-page.browser.test.ts",
+        "tests/unit/server/confirm-busy.browser.test.ts",
+        "tests/unit/server/d17-claim.browser.test.ts",
+        "tests/unit/server/d67-remote-approve.browser.test.ts",
+        "tests/unit/server/dialogs-centred.browser.test.ts",
+        "tests/unit/server/embed-frame.browser.test.ts",
+        "tests/unit/server/error-frame.browser.test.ts",
+        "tests/unit/server/fresh-create-ui.browser.test.ts",
+        "tests/unit/server/graph-edges-flow.browser.test.ts",
+        "tests/unit/server/graph-health-cards.browser.test.ts",
+        "tests/unit/server/graph-many-groups.browser.test.ts",
+        "tests/unit/server/graph-popout-837.browser.test.ts",
+        "tests/unit/server/held-focus-den-1434.browser.test.ts",
+        "tests/unit/server/hub-switch.browser.test.ts",
+        "tests/unit/server/i18n-layout.browser.test.ts",
+        "tests/unit/server/i18n-pages.browser.test.ts",
+        "tests/unit/server/kit-dialog.browser.test.ts",
+        "tests/unit/server/light-contrast.browser.test.ts",
+        "tests/unit/server/lk0-sudo.browser.test.ts",
+        "tests/unit/server/local-dev-output-panel.browser.test.ts",
+        "tests/unit/server/local-dev-room.browser.test.ts",
+        "tests/unit/server/mode-layers.browser.test.ts",
+        "tests/unit/server/my-reports.browser.test.ts",
+        "tests/unit/server/no-services-repo-projects.browser.test.ts",
+        "tests/unit/server/one-url-per-module.browser.test.ts",
+        "tests/unit/server/page-height-283.browser.test.ts",
+        "tests/unit/server/pair-unseen.browser.test.ts",
+        "tests/unit/server/pane-reconnect.browser.test.ts",
+        "tests/unit/server/popup-font.browser.test.ts",
+        "tests/unit/server/project-colours.browser.test.ts",
+        "tests/unit/server/project-mcp-row.browser.test.ts",
+        "tests/unit/server/project-mode.browser.test.ts",
+        "tests/unit/server/report-dialog.browser.test.ts",
+        "tests/unit/server/report-every-page.browser.test.ts",
+        "tests/unit/server/report-everywhere.browser.test.ts",
+        "tests/unit/server/report-shot-filing.browser.test.ts",
+        "tests/unit/server/report-visibility.browser.test.ts",
+        "tests/unit/server/runs-bar-band-283.browser.test.ts",
+        "tests/unit/server/runs-dock.browser.test.ts",
+        "tests/unit/server/sec1a-cross-origin.browser.test.ts",
+        "tests/unit/server/sec1b-signin.browser.test.ts",
+        "tests/unit/server/sec2a-github-steps.browser.test.ts",
+        "tests/unit/server/sec2a-identity.browser.test.ts",
+        "tests/unit/server/sec2a-pair.browser.test.ts",
+        "tests/unit/server/sec2a-signin.browser.test.ts",
+        "tests/unit/server/server-agent-links-1811.browser.test.ts",
+        "tests/unit/server/server-agent.browser.test.ts",
+        "tests/unit/server/service-panel.browser.test.ts",
+        "tests/unit/server/services-workspace-exec.browser.test.ts",
+        "tests/unit/server/session-cookie-lax.browser.test.ts",
+        "tests/unit/server/settings-anchor.browser.test.ts",
+        "tests/unit/server/settings-cli-rows.browser.test.ts",
+        "tests/unit/server/settings-edge-up.browser.test.ts",
+        "tests/unit/server/settings-hub-github.browser.test.ts",
+        "tests/unit/server/settings-hub-link-all.browser.test.ts",
+        "tests/unit/server/settings-hub-project.browser.test.ts",
+        "tests/unit/server/settings-hub-review.browser.test.ts",
+        "tests/unit/server/settings-hub.browser.test.ts",
+        "tests/unit/server/settings-pressed.browser.test.ts",
+        "tests/unit/server/settings-project-name.browser.test.ts",
+        "tests/unit/server/settings-signin.browser.test.ts",
+        "tests/unit/server/settings-token-go.browser.test.ts",
+        "tests/unit/server/shell-hub-rail.browser.test.ts",
+        "tests/unit/server/shell-poll-in-flight.browser.test.ts",
+        "tests/unit/server/shell-rail.browser.test.ts",
+        "tests/unit/server/signin-accounts.browser.test.ts",
+        "tests/unit/server/signin-this-machine.browser.test.ts",
+        "tests/unit/server/signin-token-nostore.browser.test.ts",
+        "tests/unit/server/signin-token.browser.test.ts",
+        "tests/unit/server/size-claim-1724.browser.test.ts",
+        "tests/unit/server/start-dialog.browser.test.ts",
+        "tests/unit/server/terminal-rail.browser.test.ts",
+        "tests/unit/server/terminal-recent.browser.test.ts",
+        "tests/unit/server/terminal-reuse.browser.test.ts",
+        "tests/unit/server/time-zone.browser.test.ts",
+        "tests/unit/server/toast-hold.browser.test.ts",
+        "tests/unit/server/topbar.browser.test.ts",
+        "tests/unit/server/workspace-health-unfocused.browser.test.ts",
+        "tests/unit/server/workspaces-agents.browser.test.ts",
+        "tests/unit/server/workspaces-page.browser.test.ts",
+        "tests/unit/test-infra/find-and-wait.browser.test.ts"
+      ],
+      "why": "local-dev.html, settings.html"
+    },
+    {
       "when": [
+        "src/page-frame/ui/header.js",
+        "src/page-frame/ui/topbar.js",
         "src/page-kit/ui/busy-den.js",
-        "src/page-kit/ui/combobox.js",
         "src/page-kit/ui/den-kit.js",
         "src/page-kit/ui/dialog-den.js",
         "src/page-kit/ui/popover.js",
-        "src/page-kit/ui/qr.js",
         "src/page-kit/ui/tab-count.js",
         "src/page-kit/ui/value-words.js",
-        "src/settings/ui/settings-common.js",
-        "src/settings/ui/settings-registry.js",
-        "src/settings/ui/settings-rows-agents.js",
-        "src/settings/ui/settings-rows-pages.js",
-        "src/settings/ui/settings-rows-server.js",
-        "src/settings/ui/settings-ui-access.js",
-        "src/settings/ui/settings-ui-devices.js",
-        "src/settings/ui/settings-ui-gates.js",
-        "src/settings/ui/settings-ui-hub-project.js",
-        "src/settings/ui/settings-ui-hub.js",
-        "src/settings/ui/settings-ui-projects.js",
-        "src/settings/ui/settings-ui-runtimes.js",
         "src/shared/health/rollup-rule.js",
         "src/ui/server/public/alert-sounds.js",
         "src/ui/server/public/alerts.js",
         "src/ui/server/public/appearance.js",
         "src/ui/server/public/bell.js",
         "src/ui/server/public/den-sw.js",
-        "src/ui/server/public/header.js",
         "src/ui/server/public/health-fit.js",
         "src/ui/server/public/health-rollup.js",
         "src/ui/server/public/log-source.js",
         "src/ui/server/public/pane-reconnect.js",
         "src/ui/server/public/peek.css",
         "src/ui/server/public/peek.js",
-        "src/ui/server/public/persona-ui.js",
-        "src/ui/server/public/project-colour-picker.js",
         "src/ui/server/public/restart-den.js",
-        "src/ui/server/public/restart-result.js",
         "src/ui/server/public/shell-pick.js",
         "src/ui/server/public/svc-panel.js",
         "src/ui/server/public/term-input.js",
         "src/ui/server/public/term-pane.js",
         "src/ui/server/public/terminals-list.js",
-        "src/ui/server/public/topbar.js",
         "src/ui/server/public/workspace-picker.js"
       ],
       "run": [
@@ -2668,7 +2808,7 @@
       "why": "tests that read examples/"
     },
     {
-      "when": ["src/ui/server/public/shell.js"],
+      "when": ["src/page-frame/ui/shell.js"],
       "run": [
         "tests/unit/den-ui/badge-kit.browser.test.ts",
         "tests/unit/den-ui/bell-keep-rows-1024.browser.test.ts",
@@ -3705,13 +3845,13 @@
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": ["src/ui/server/public/header.js"],
+      "when": ["src/page-frame/ui/header.js"],
       "run": ["tests/unit/den-ui/den-topbar-kit.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
       "when": [
-        "src/ui/server/public/header.js",
+        "src/page-frame/ui/header.js",
         "src/ui/server/theme-routes.ts",
         "src/ui/server/theme-runtime.ts"
       ],
@@ -3721,7 +3861,7 @@
     {
       "when": [
         "CHANGELOG.md",
-        "src/ui/server/public/header.js",
+        "src/page-frame/ui/header.js",
         "src/ui/server/public/report-den.js"
       ],
       "run": ["tests/unit/den-ui/shell-kit-parity.browser.test.ts"],
@@ -4198,9 +4338,9 @@
     },
     {
       "when": [
+        "src/page-frame/ui/shell.js",
         "src/ui/server/held-bell.ts",
-        "src/ui/server/public/bell.js",
-        "src/ui/server/public/shell.js"
+        "src/ui/server/public/bell.js"
       ],
       "run": ["tests/unit/server/bell-allow-review.browser.test.ts"],
       "why": "starts Den as a process: its subject"
@@ -4450,9 +4590,9 @@
     },
     {
       "when": [
+        "src/page-frame/ui/panel.js",
         "src/ui/server/public/graph.css",
-        "src/ui/server/public/graph.js",
-        "src/ui/server/public/panel.js"
+        "src/ui/server/public/graph.js"
       ],
       "run": ["tests/unit/server/graph-popout-837.browser.test.ts"],
       "why": "starts Den as a process: its subject"
@@ -4484,9 +4624,9 @@
     },
     {
       "when": [
+        "src/page-frame/ui/header.js",
         "src/shared/health-poll.ts",
-        "src/ui/server/index.ts",
-        "src/ui/server/public/header.js"
+        "src/ui/server/index.ts"
       ],
       "run": ["tests/unit/server/health-poll-1022.browser.test.ts"],
       "why": "starts Den as a process: its subject"
@@ -4500,7 +4640,7 @@
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": ["packages/den-ui/src/busy.js", "src/ui/server/public/shell.js"],
+      "when": ["packages/den-ui/src/busy.js", "src/page-frame/ui/shell.js"],
       "run": ["tests/unit/server/held-focus-den-1434.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
@@ -4719,7 +4859,7 @@
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": ["src/ui/server/public/shell.js"],
+      "when": ["src/page-frame/ui/shell.js"],
       "run": ["tests/unit/server/page-height-283.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
@@ -4767,7 +4907,7 @@
       "when": [
         "packages/den-ui/inventory/nav-inventory.js",
         "packages/den-ui/src/shell.css",
-        "src/ui/server/public/shell.js"
+        "src/page-frame/ui/shell.js"
       ],
       "run": ["tests/unit/server/picker-tablet-981.browser.test.ts"],
       "why": "starts Den as a process: its subject"
@@ -4776,7 +4916,7 @@
       "when": [
         "packages/den-ui/src/shell-html.js",
         "packages/den-ui/src/shell.css",
-        "src/ui/server/public/shell.js"
+        "src/page-frame/ui/shell.js"
       ],
       "run": ["tests/unit/server/picker-tablet.browser.test.ts"],
       "why": "starts Den as a process: its subject"
@@ -4821,10 +4961,7 @@
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": [
-        "src/ui/server/public/i18n/*.js",
-        "src/ui/server/public/shell.js"
-      ],
+      "when": ["src/page-frame/ui/shell.js", "src/ui/server/public/i18n/*.js"],
       "run": ["tests/unit/server/project-wording.test.ts"],
       "why": "starts Den as a process: its subject"
     },
@@ -4904,7 +5041,7 @@
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": ["src/ui/server/public/shell.js"],
+      "when": ["src/page-frame/ui/shell.js"],
       "run": ["tests/unit/server/runs-bar-band-283.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
@@ -4915,14 +5052,14 @@
     },
     {
       "when": [
-        "src/shared/environment-manager/scope.ts",
-        "src/ui/server/public/header.js"
+        "src/page-frame/ui/header.js",
+        "src/shared/environment-manager/scope.ts"
       ],
       "run": ["tests/unit/server/scope-menus.integration.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": ["src/ui/server/public/header.js"],
+      "when": ["src/page-frame/ui/header.js"],
       "run": ["tests/unit/server/scope-retry-1051.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
@@ -5449,7 +5586,7 @@
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": ["src/ui/server/public/shell.js"],
+      "when": ["src/page-frame/ui/shell.js"],
       "run": ["tests/unit/server/toast-hold.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
@@ -5616,22 +5753,22 @@
       "why": "runs Den as a process (declared): its subject"
     },
     {
-      "when": ["src/ui/server/public/shell.js"],
+      "when": ["src/page-frame/ui/shell.js"],
       "run": ["tests/unit/server/held-words-746.test.ts"],
       "why": "runs Den as a process (declared): its subject"
     },
     {
-      "when": ["src/ui/server/public/shell.js"],
+      "when": ["src/page-frame/ui/shell.js"],
       "run": ["tests/unit/server/mode-source-words.test.ts"],
       "why": "runs Den as a process (declared): its subject"
     },
     {
-      "when": ["src/ui/server/public/shell.js"],
+      "when": ["src/page-frame/ui/shell.js"],
       "run": ["tests/unit/server/own-mode-row.test.ts"],
       "why": "runs Den as a process (declared): its subject"
     },
     {
-      "when": ["src/ui/server/public/shell.js"],
+      "when": ["src/page-frame/ui/shell.js"],
       "run": ["tests/unit/server/project-mcp-settings.test.ts"],
       "why": "runs Den as a process (declared): its subject"
     },

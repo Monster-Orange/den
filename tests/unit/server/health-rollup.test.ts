@@ -12,7 +12,7 @@ import { buildRow } from "../../../src/ui/server/public/health-fit.js";
 import {
   problemCards,
   statusSummary,
-} from "../../../src/ui/server/public/topbar.js";
+} from "../../../src/page-frame/ui/topbar.js";
 import { repoRollup } from "../../../src/ui/server/public/graph-model.js";
 
 const sig = (service: string, ok: boolean | null, isEntrypoint = false) => ({

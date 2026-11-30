@@ -119,7 +119,9 @@ describe("served pages parse with any product name", () => {
       expect(parseError(dev0, tmp, true)).toMatch(/SyntaxError/);
       const bare = "let _acme-denConfig = null;\n";
       expect(parseError(bare, tmp, true)).toMatch(/SyntaxError/);
-      expect(classicScripts().has("shell.js")).toBe(true);
+      expect(classicScripts().has("../../../page-frame/ui/shell.js")).toBe(
+        true,
+      );
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true });
     }

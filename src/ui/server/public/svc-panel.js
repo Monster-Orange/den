@@ -1,4 +1,4 @@
-import { sudoRun } from "./topbar.js";
+import { sudoRun } from "/page-frame/ui/topbar.js";
 import { formatTime } from "/kit/time.js";
 import { logStreamUrl } from "./log-source.js";
 import { dismissable, focusBack } from "/page-kit/ui/popover.js";

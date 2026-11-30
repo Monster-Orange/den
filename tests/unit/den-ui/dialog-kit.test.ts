@@ -164,7 +164,10 @@ describe("den#133: Den serves it and its pages use it", () => {
   );
 
   it("every dlg.* key the pages use is in Den's en catalog", () => {
-    const shell = fs.readFileSync(path.join(PUBLIC, "shell.js"), "utf-8");
+    const shell = fs.readFileSync(
+      path.join(PUBLIC, "../../../page-frame/ui/shell.js"),
+      "utf-8",
+    );
     const used = new Set<string>();
     for (const f of [
       "local-dev.html",

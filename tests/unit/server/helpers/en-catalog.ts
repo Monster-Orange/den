@@ -16,7 +16,14 @@ export function enCatalog(): Record<string, string> {
     Intl,
   });
   const src = fs.readFileSync(
-    path.join(process.cwd(), "src", "ui", "server", "public", "shell.js"),
+    path.join(
+      process.cwd(),
+      "src",
+      "ui",
+      "server",
+      "public",
+      "../../../page-frame/ui/shell.js",
+    ),
     "utf-8",
   );
   try {

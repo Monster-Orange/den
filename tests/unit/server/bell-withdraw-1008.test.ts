@@ -373,13 +373,16 @@ describe("issue 1008: the tool and the CLI", () => {
 describe("issue 1008: the strings are in en, es and ja", () => {
   const PUBLIC = path.resolve(__dirname, "../../../src/ui/server/public");
   const read = (f: string) => fs.readFileSync(path.join(PUBLIC, f), "utf-8");
-  it.each(["shell.js", "i18n/es.js", "i18n/ja.js"])("%s", (f) => {
-    const src = read(f);
-    for (const k of [
-      "bell.m.settled",
-      "bell.m.settledYou",
-      "bell.m.settledLate",
-    ])
-      expect(src).toContain(`"${k}":`);
-  });
+  it.each(["../../../page-frame/ui/shell.js", "i18n/es.js", "i18n/ja.js"])(
+    "%s",
+    (f) => {
+      const src = read(f);
+      for (const k of [
+        "bell.m.settled",
+        "bell.m.settledYou",
+        "bell.m.settledLate",
+      ])
+        expect(src).toContain(`"${k}":`);
+    },
+  );
 });

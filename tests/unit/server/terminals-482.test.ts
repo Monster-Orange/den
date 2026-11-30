@@ -218,7 +218,7 @@ describe("clause 4: New terminal, one click (a picker under All projects)", () =
 
 describe("clause 5: the rail's Terminals", () => {
   it("is named Terminals and opens /terminals in the project in view", () => {
-    const src = read("shell.js");
+    const src = read("../../../page-frame/ui/shell.js");
     expect(src).toMatch(/"n\.terminal": "Terminals"/);
     expect(src).toMatch(/id: "terminal",[\s\S]{0,200}href: "\/terminals",/);
     expect(src).toMatch(/"\/terminals\?terminal=1" \+/);
@@ -314,7 +314,11 @@ describe("clause 7: every new word in en, es and ja, and never 'shell'", () => {
       addEventListener: () => {},
     };
     const ctx = vm.createContext({ window, document, Intl });
-    for (const f of ["i18n/es.js", "i18n/ja.js", "shell.js"])
+    for (const f of [
+      "i18n/es.js",
+      "i18n/ja.js",
+      "../../../page-frame/ui/shell.js",
+    ])
       try {
         vm.runInContext(read(f), ctx, { filename: f });
       } catch {
