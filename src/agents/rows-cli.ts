@@ -28,11 +28,7 @@ import {
   HELPERS_READ_ONLY_NOTE,
   type HelperTranscript,
 } from "../shared/agents/helpers.js";
-import {
-  state,
-  contractInfo,
-  withClient,
-} from "../sessions/sessions-command.js";
+import * as sessionsCli from "../sessions/sessions-command.js";
 import { getRuntime } from "../shared/agents/runtimes.js";
 import { agentSessionName } from "../shared/agents/session-name.js";
 import { personaChangeRefusal } from "./lifecycle-cli.js";
@@ -153,7 +149,7 @@ export function rowState(
   if (rec?.restartFailed) return "interrupted";
   if (rec?.endedAt)
     return rec.exitCode === undefined ? "exited" : `exited (${rec.exitCode})`;
-  if (s && s.exitCode !== undefined) return state(s);
+  if (s && s.exitCode !== undefined) return sessionsCli.state(s);
   return "interrupted";
 }
 
@@ -232,7 +228,7 @@ export function agentRows(
             lastRotation: rec.rotations[rec.rotations.length - 1],
           }
         : {}),
-      ...(s ? { session: contractInfo(s) } : {}),
+      ...(s ? { session: sessionsCli.contractInfo(s) } : {}),
     };
   };
   for (const s of sessions) {
@@ -328,7 +324,7 @@ export async function listAgents(
     } finally {
       c?.close();
     }
-  } else all = await withClient(d, (c) => c.list());
+  } else all = await sessionsCli.withClient(d, (c) => c.list());
   const sessions = all.filter((s) => inWorkspace(s, d.dist, ws));
   const records = listRecords(d.stateDir()).filter((r) => r.workspace === ws);
   noteEnded(d.stateDir(), sessions, records, d.sessionTmpBase);

@@ -99,10 +99,7 @@ import {
   registerInstall,
   listOtherInstalls,
 } from "../shared/install-registry.js";
-import {
-  listAnnounced,
-  announceDir,
-} from "../test-installs/test-install-grant.js";
+import { listAnnounced, announceDir } from "../test-installs/index.js";
 import { PLAYWRIGHT_AUTH_DIR } from "../secrets/credential-paths.js";
 import { product, installLocationEnv } from "../shared/product.js";
 import {

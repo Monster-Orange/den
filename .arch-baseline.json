@@ -7,7 +7,7 @@
    "fnMax": 128
   },
   "src/agents/agent-route-helpers.ts": {
-   "lines": 479,
+   "lines": 480,
    "fnMax": 96
   },
   "src/agents/agent-routes.ts": {
@@ -16,7 +16,7 @@
    "fnMax": 1030
   },
   "src/agents/agent-upkeep.ts": {
-   "lines": 682,
+   "lines": 697,
    "fnOver": 1,
    "fnMax": 222
   },
@@ -26,7 +26,7 @@
    "fnMax": 151
   },
   "src/agents/held-ops-cli.ts": {
-   "lines": 1289,
+   "lines": 1286,
    "fnMax": 99
   },
   "src/agents/import-create-cli.ts": {
@@ -34,7 +34,7 @@
    "fnMax": 106
   },
   "src/agents/input-cli.ts": {
-   "lines": 667,
+   "lines": 670,
    "fnOver": 1,
    "fnMax": 122
   },
@@ -345,7 +345,7 @@
    "fnMax": 67
   },
   "src/gate/settings-set.ts": {
-   "lines": 199,
+   "lines": 203,
    "fnMax": 116
   },
   "src/gate/smoke/repo-cloner.ts": {
@@ -554,7 +554,7 @@
    "fnMax": 59
   },
   "src/mcp/read-tools.ts": {
-   "lines": 1007,
+   "lines": 1004,
    "fnMax": 61
   },
   "src/notifications/attention.ts": {
@@ -743,7 +743,7 @@
    "fnMax": 53
   },
   "src/projects/validate-all.ts": {
-   "lines": 129,
+   "lines": 126,
    "fnMax": 66
   },
   "src/projects/workspace-routes.ts": {
@@ -875,7 +875,7 @@
    "fnMax": 68
   },
   "src/shared/agents/env-hold-rollout.ts": {
-   "lines": 243,
+   "lines": 247,
    "fnMax": 63
   },
   "src/shared/agents/env-hold.ts": {
@@ -947,7 +947,7 @@
    "fnMax": 71
   },
   "src/shared/agents/signin-accounts.ts": {
-   "lines": 488,
+   "lines": 491,
    "fnMax": 59
   },
   "src/shared/agents/signin-token.ts": {
@@ -1013,7 +1013,7 @@
    "fnMax": 199
   },
   "src/startup/cli-main.ts": {
-   "lines": 566,
+   "lines": 567,
    "fnOver": 1,
    "fnMax": 280
   },
@@ -1081,7 +1081,7 @@
    "fnMax": 189
   },
   "src/ui/cli/theme-command.ts": {
-   "lines": 104,
+   "lines": 107,
    "fnMax": 66
   },
   "src/ui/cli/usage-command.ts": {
@@ -1098,7 +1098,7 @@
    "fnMax": 103
   },
   "src/ui/mcp/scope.ts": {
-   "lines": 319,
+   "lines": 322,
    "fnMax": 68
   },
   "src/ui/mcp/server.ts": {
@@ -1115,7 +1115,7 @@
    "fnMax": 3985
   },
   "src/ui/server/keep-running-routes.ts": {
-   "lines": 375,
+   "lines": 378,
    "fnMax": 96
   },
   "src/ui/server/public/address-card.js": {
@@ -1240,7 +1240,7 @@
    "fnMax": 145
   },
   "src/ui/server/theme-routes.ts": {
-   "lines": 232,
+   "lines": 235,
    "fnOver": 1,
    "fnMax": 126
   },
@@ -1334,32 +1334,16 @@
   "src/shared/agents/records.ts",
   "src/shared/agents/rotate-settings.ts",
   "src/shared/agents/rotation.ts",
-  "src/shared/auth/test-accounts.ts",
   "src/shared/den-config.ts",
-  "src/shared/environment-manager/service-runner.ts",
-  "src/shared/secrets/index.ts",
-  "src/shared/stacks/owners.ts",
   "src/shared/time-zone.ts",
   "src/sign-in/auth/test-accounts.ts",
   "src/ui/cli/config-command.ts",
   "src/ui/cli/setting-change.ts",
   "src/ui/mcp/gate-box-tools.ts",
-  "src/ui/mcp/tools.ts",
-  "src/ui/server/agent-routes.ts",
-  "src/ui/server/cap-bell.ts",
   "src/ui/server/context-watch-service.ts",
-  "src/ui/server/hub-connect-review.ts",
-  "src/ui/server/hub-connect.ts",
-  "src/ui/server/hub-create-routes.ts",
-  "src/ui/server/hub-delivery-service.ts",
-  "src/ui/server/hub-link-all-routes.ts",
   "src/ui/server/hub-names-routes.ts",
-  "src/ui/server/hub-project-routes.ts",
-  "src/ui/server/hub-rename-routes.ts",
-  "src/ui/server/hub-switch.ts",
   "src/ui/server/hub-sync-service.ts",
-  "src/ui/server/lead-routing.ts",
-  "src/ui/server/notification-service.ts"
+  "src/ui/server/lead-routing.ts"
  ],
  "breaks": {},
  "domainCycles": [],
