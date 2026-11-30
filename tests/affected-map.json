@@ -2951,9 +2951,15 @@
       "why": "the live checks' own tests (runners, shape, clauses)"
     },
     {
+      "when": ["tests/fixtures/agent-screens/**"],
+      "run": ["tests/unit/agents/screen-rules.test.ts"],
+      "why": "tests that read tests/fixtures/agent-screens/"
+    },
+    {
       "when": ["tests/fixtures/claude-code-screens/**"],
       "run": [
         "tests/unit/agents/agent-input-state.test.ts",
+        "tests/unit/agents/screen-rules.test.ts",
         "tests/unit/agents/trust-prompt-capture.test.ts"
       ],
       "why": "tests that read tests/fixtures/claude-code-screens/"
@@ -2968,7 +2974,10 @@
     },
     {
       "when": ["tests/fixtures/edge/**"],
-      "run": ["tests/unit/edge/no-opt-ins-golden.test.ts"],
+      "run": [
+        "tests/unit/cli/stack-namespace-default-bytes.integration.test.ts",
+        "tests/unit/edge/no-opt-ins-golden.test.ts"
+      ],
       "why": "tests that read tests/fixtures/edge/"
     },
     {
@@ -2978,7 +2987,10 @@
     },
     {
       "when": ["tests/fixtures/gate/**"],
-      "run": ["tests/unit/test-infra/gate-checks.test.ts"],
+      "run": [
+        "tests/unit/test-infra/gate-974-probes.test.ts",
+        "tests/unit/test-infra/gate-checks.test.ts"
+      ],
       "why": "tests that read tests/fixtures/gate/"
     },
     {
@@ -2994,7 +3006,9 @@
       "run": [
         "tests/unit/plugins/plugin-command.test.ts",
         "tests/unit/plugins/plugin-consumer-findings.test.ts",
-        "tests/unit/plugins/plugin-load-agrees.test.ts"
+        "tests/unit/plugins/plugin-load-agrees.test.ts",
+        "tests/unit/server/theme-favicon.integration.test.ts",
+        "tests/unit/server/theme-raster.test.ts"
       ],
       "why": "tests that read tests/fixtures/plugins/"
     },

@@ -369,10 +369,12 @@ export function buildRules(map = readMap()) {
     .filter((e) => e.isDirectory())
     .map((e) => e.name)
     .sort()) {
-    const names = new RegExp(
-      `fixtures(?:/|["'\`]\\s*,\\s*["'\`])${d.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}["'\`/]`,
-    );
-    const run = tests.filter((t) => t !== SELF && names.test(read(t)));
+    const esc = d.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const path_ = new RegExp(`fixtures(?:/|["'\`]\\s*,\\s*["'\`])${esc}["'\`/]`);
+    const part = new RegExp(`join\\([^)]*["'\`]${esc}["'\`]`);
+    const names = (t) =>
+      path_.test(t) || (/["'`/]fixtures["'`/]/.test(t) && part.test(t));
+    const run = tests.filter((t) => t !== SELF && names(read(t)));
     if (run.length)
       rules.push({
         when: [`tests/fixtures/${d}/**`],
