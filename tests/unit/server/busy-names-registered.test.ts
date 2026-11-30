@@ -29,7 +29,7 @@ const NOT_LITERAL: Record<
     calls: 1,
     names: ["coach-dismiss", "coach-apply", "coach-undismiss", "coach-counts"],
   },
-  "shell.js name": {
+  "../../../page-frame/ui/shell.js name": {
     calls: 2,
     pass: "denShell.busyAction and holdDots hand the page's name to the kit",
   },
