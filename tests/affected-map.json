@@ -70,7 +70,7 @@
       "src/ui/server/public/shell.js"
     ],
     "tests/unit/server/web-log-1344.integration.test.ts": [
-      "src/shared/web/web-log-file.ts"
+      "src/logs-audit/web-log-file.ts"
     ],
     "tests/unit/server/hub-groups-settings-750.integration.test.ts": [
       "src/shared/hub.ts",
@@ -209,7 +209,7 @@
       "src/ui/cli/web-command.ts"
     ],
     "tests/unit/cli/dev-metrics-cli-ship.integration.test.ts": [
-      "src/shared/dev-metrics/emit.ts"
+      "src/logs-audit/dev-metrics/emit.ts"
     ],
     "tests/unit/cli/edge-owner-guard.integration.test.ts": [
       "src/shared/edge/up.ts",
@@ -477,7 +477,7 @@
       "src/ui/server/public/busy-den.js"
     ],
     "tests/unit/server/busy-request-ledger.browser.test.ts": [
-      "src/ui/server/request-ledger.ts"
+      "src/logs-audit/request-ledger.ts"
     ],
     "tests/unit/server/changelog-dialog.integration.test.ts": [
       "src/updates/changelog-parser.ts"
@@ -607,7 +607,7 @@
       "src/ui/server/graph-page.ts"
     ],
     "tests/unit/server/log-history-nonblocking.integration.test.ts": [
-      "src/ui/server/log-history.ts"
+      "src/logs-audit/log-history.ts"
     ],
     "tests/unit/server/my-reports.browser.test.ts": [
       "src/ui/server/report-routes.ts"
@@ -3448,7 +3448,7 @@
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": ["src/shared/dev-metrics/emit.ts"],
+      "when": ["src/logs-audit/dev-metrics/emit.ts"],
       "run": ["tests/unit/cli/dev-metrics-cli-ship.integration.test.ts"],
       "why": "starts Den as a process: its subject"
     },
@@ -4211,7 +4211,7 @@
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": ["src/ui/server/request-ledger.ts"],
+      "when": ["src/logs-audit/request-ledger.ts"],
       "run": ["tests/unit/server/busy-request-ledger.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
@@ -4606,7 +4606,7 @@
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": ["src/ui/server/log-history.ts"],
+      "when": ["src/logs-audit/log-history.ts"],
       "run": ["tests/unit/server/log-history-nonblocking.integration.test.ts"],
       "why": "starts Den as a process: its subject"
     },
@@ -5412,7 +5412,7 @@
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": ["src/shared/web/web-log-file.ts"],
+      "when": ["src/logs-audit/web-log-file.ts"],
       "run": ["tests/unit/server/web-log-1344.integration.test.ts"],
       "why": "starts Den as a process: its subject"
     },
