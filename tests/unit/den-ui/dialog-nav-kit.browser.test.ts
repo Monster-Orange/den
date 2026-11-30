@@ -260,15 +260,17 @@ for (const engine of ["chromium", "webkit"]) {
       await p.context().close();
     }, 60_000);
 
-    it("Close is the close word, a ghost button within the 56px header", async () => {
+    it("Close is a ✕ icon, a ghost button named by the close word, within the 56px header", async () => {
       const b = browserFor(engine);
       if (!b) return;
       const { p } = await load(b);
       await openAt(p, "general");
       const head = p.locator("#kit-dn > header");
       const x = p.locator("#kit-dn > header > [data-dn-close]");
-      expect(await x.textContent()).toBe(DIALOG_NAV_WORDS.en!.close);
-      expect(await x.getAttribute("aria-label")).toBeNull();
+      expect(await x.textContent()).toBe("✕");
+      expect(await x.getAttribute("aria-label")).toBe(
+        DIALOG_NAV_WORDS.en!.close,
+      );
       const hb = (await head.boundingBox())!;
       const xb = (await x.boundingBox())!;
       expect(Math.round(hb.height)).toBe(56);
@@ -354,7 +356,7 @@ for (const engine of ["chromium", "webkit"]) {
       await p.context().close();
     }, 60_000);
 
-    it("at 390px: the list, then the pane with a 44px ← and Close, and ← back to the list", async () => {
+    it("at 390px: the list, then the pane with a 44px ← and ✕, and ← back to the list", async () => {
       const b = browserFor(engine);
       if (!b) return;
       const { p } = await load(b, true);
@@ -381,7 +383,7 @@ for (const engine of ["chromium", "webkit"]) {
       expect(
         await p
           .locator('#kit-dn section[data-dn-pane="general"] [data-dn-close]')
-          .textContent(),
+          .getAttribute("aria-label"),
       ).toBe(DIALOG_NAV_WORDS.en!.close);
       await p.click('#kit-dn section[data-dn-pane="general"] [data-dn-back]');
       await p.waitForSelector('#kit-dn[data-dn-screen="list"]', {
@@ -391,7 +393,7 @@ for (const engine of ["chromium", "webkit"]) {
       await p.context().close();
     }, 60_000);
 
-    it("at 390px: Close unwinds the whole history it added", async () => {
+    it("at 390px: ✕ unwinds the whole history it added", async () => {
       const b = browserFor(engine);
       if (!b) return;
       const { p } = await load(b, true);

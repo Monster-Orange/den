@@ -107,7 +107,7 @@ describe("den-ui dialog-nav: the markup", () => {
     );
   });
 
-  it("Close is the kit's close word, in the header and each pane's head, still a link that closes", () => {
+  it("Close is a ✕ icon button named by the kit's close word, in the header and each pane's head, still a link that closes", () => {
     for (const lang of ["en", "es", "ja"] as const) {
       const html = dialogNavHtml(spec({ lang, href: "/p?settings=a" }));
       const closes = [
@@ -115,14 +115,18 @@ describe("den-ui dialog-nav: the markup", () => {
       ];
       expect(closes.length).toBe(4);
       for (const [, tag, text] of closes) {
-        expect([lang, text]).toEqual([lang, DIALOG_NAV_WORDS[lang]!.close]);
+        expect([lang, text]).toEqual([
+          lang,
+          '<span aria-hidden="true">✕</span>',
+        ]);
+        expect(attr(`<a ${tag}>`, "aria-label")).toBe(
+          DIALOG_NAV_WORDS[lang]!.close,
+        );
         expect(attr(`<a ${tag}>`, "href")).toBe("/p");
         expect(attr(`<a ${tag}>`, "class")!.split(" ")).toEqual(
-          expect.arrayContaining(["den-btn", "ghost"]),
+          expect.arrayContaining(["den-btn", "ghost", "icon"]),
         );
-        expect(attr(`<a ${tag}>`, "class")!.split(" ")).not.toContain("icon");
       }
-      expect(html).not.toContain("✕");
     }
   });
 

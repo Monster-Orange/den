@@ -1017,9 +1017,10 @@ data-dn-to="<pane>" data-dn-at="<entry>">` (`data-dn-at` optional)
   closing ask "Discard your change to {field}?" (the kit's confirm).
 - Rail rows are text only. The open one has a 3px accent bar on its
   inner start edge. A pane's `desc` is its one line under its title.
-  Close is the kit's close word, in the header and each phone pane head.
+  Close is a ✕ icon named by the kit's close word, in the header and
+  each phone pane head.
 - At 600px or less: full screen, the list first (44px rows with ›), then
-  the pane with ← (back to the list, as the phone's Back does) and Close.
+  the pane with ← (back to the list, as the phone's Back does) and ✕.
   Search results are a flat "Pane › match" list.
 - Words in en, es and ja (`DIALOG_NAV_WORDS`), or `words`.
 

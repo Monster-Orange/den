@@ -113,7 +113,7 @@ export function dialogNavHtml({
         `><header class="dn-pane-head">` +
         `<a class="den-btn ghost icon dn-back" href="${esc(paneHref(href, param, ""))}" data-dn-back aria-label="${esc(fill(w.back, { title }))}"><span aria-hidden="true">←</span></a>` +
         `<h3 id="${esc(hid)}" class="dn-pane-t">${esc(p.title)}</h3>` +
-        `<a class="den-btn ghost dn-pane-x" href="${esc(closeHrefOf(href, param))}" data-dn-close>${esc(w.close)}</a>` +
+        `<a class="den-btn ghost icon dn-pane-x" href="${esc(closeHrefOf(href, param))}" data-dn-close aria-label="${esc(w.close)}"><span aria-hidden="true">✕</span></a>` +
         (p.desc ? `<p class="dn-pane-d">${esc(p.desc)}</p>` : "") +
         `</header>` +
         (p.readOnly
@@ -130,7 +130,7 @@ export function dialogNavHtml({
     (shown ? " open" : "") +
     ` data-dn-screen="${open ? "pane" : "list"}">` +
     `<header class="dn-head"><h2 id="${esc(tid)}" class="dn-title">${esc(title)}</h2>` +
-    `<a class="den-btn ghost dn-x" href="${esc(closeHrefOf(href, param))}" data-dn-close>${esc(w.close)}</a></header>` +
+    `<a class="den-btn ghost icon dn-x" href="${esc(closeHrefOf(href, param))}" data-dn-close aria-label="${esc(w.close)}"><span aria-hidden="true">✕</span></a></header>` +
     `<nav class="dn-rail" aria-label="${esc(title)}">` +
     `<input class="dn-search" type="search" autocomplete="off" data-dn-search placeholder="${esc(ph)}" aria-label="${esc(ph)}" aria-keyshortcuts="/">` +
     `<p class="dn-none" data-dn-none hidden></p>` +
