@@ -136,6 +136,33 @@
    "fnOver": 1,
    "fnMax": 201
   },
+  "src/doctor/doctor-command.ts": {
+   "lines": 2978,
+   "fnOver": 3,
+   "fnMax": 410
+  },
+  "src/doctor/doctor-onboard.ts": {
+   "lines": 307,
+   "fnOver": 1,
+   "fnMax": 128
+  },
+  "src/doctor/doctor-ptys.ts": {
+   "lines": 284,
+   "fnMax": 97
+  },
+  "src/doctor/doctor-skill-packs.ts": {
+   "lines": 144,
+   "fnMax": 72
+  },
+  "src/doctor/doctor-throwaway.ts": {
+   "lines": 78,
+   "fnMax": 70
+  },
+  "src/doctor/doctor-where.ts": {
+   "lines": 400,
+   "fnOver": 1,
+   "fnMax": 168
+  },
   "src/gate/box-runner-token.ts": {
    "lines": 239,
    "fnOver": 1,
@@ -239,98 +266,29 @@
    "lines": 327,
    "fnMax": 65
   },
-  "src/hub-link/hub-address.ts": {
-   "lines": 165,
-   "fnMax": 85
-  },
-  "src/hub-link/hub-agent-tokens.ts": {
-   "lines": 704,
-   "fnMax": 110
-  },
-  "src/hub-link/hub-command.ts": {
-   "lines": 377,
+  "src/github/github-device.ts": {
+   "lines": 277,
    "fnOver": 1,
-   "fnMax": 161
+   "fnMax": 130
   },
-  "src/hub-link/hub-connect-review.ts": {
-   "lines": 429,
-   "fnMax": 118
-  },
-  "src/hub-link/hub-connect.ts": {
-   "lines": 953,
+  "src/github/github-routes.ts": {
+   "lines": 424,
    "fnOver": 1,
-   "fnMax": 155
+   "fnMax": 199
   },
-  "src/hub-link/hub-delivery-loop.ts": {
-   "lines": 1068,
+  "src/github/issue-write-routes.ts": {
+   "lines": 283,
    "fnOver": 1,
-   "fnMax": 187
+   "fnMax": 167
   },
-  "src/hub-link/hub-delivery-service.ts": {
-   "lines": 621,
+  "src/github/issue-write.ts": {
+   "lines": 420,
+   "fnMax": 89
+  },
+  "src/github/watch/watcher.ts": {
+   "lines": 1210,
    "fnOver": 1,
-   "fnMax": 164
-  },
-  "src/hub-link/hub-delivery.ts": {
-   "lines": 768,
-   "fnMax": 58
-  },
-  "src/hub-link/hub-den-url.ts": {
-   "lines": 192,
-   "fnMax": 70
-  },
-  "src/hub-link/hub-files.ts": {
-   "lines": 428,
-   "fnMax": 111
-  },
-  "src/hub-link/hub-groups-view.ts": {
-   "lines": 151,
-   "fnMax": 77
-  },
-  "src/hub-link/hub-inbox-watch.ts": {
-   "lines": 308,
-   "fnMax": 68
-  },
-  "src/hub-link/hub-link-all-routes.ts": {
-   "lines": 240,
-   "fnOver": 1,
-   "fnMax": 131
-  },
-  "src/hub-link/hub-link-command.ts": {
-   "lines": 294,
-   "fnOver": 1,
-   "fnMax": 155
-  },
-  "src/hub-link/hub-project-create.ts": {
-   "lines": 206,
-   "fnMax": 78
-  },
-  "src/hub-link/hub-project-routes.ts": {
-   "lines": 296,
-   "fnOver": 1,
-   "fnMax": 151
-  },
-  "src/hub-link/hub-proxy-routes.ts": {
-   "lines": 302,
-   "fnOver": 1,
-   "fnMax": 221
-  },
-  "src/hub-link/hub-rename-routes.ts": {
-   "lines": 153,
-   "fnMax": 92
-  },
-  "src/hub-link/hub-tools-service.ts": {
-   "lines": 132,
-   "fnMax": 97
-  },
-  "src/hub-link/hub-tools.ts": {
-   "lines": 396,
-   "fnMax": 81
-  },
-  "src/hub-link/hub.ts": {
-   "lines": 1648,
-   "fnOver": 1,
-   "fnMax": 225
+   "fnMax": 142
   },
   "src/logs-audit/audit-queue.ts": {
    "lines": 609,
@@ -513,6 +471,50 @@
    "fnOver": 1,
    "fnMax": 155
   },
+  "src/settings/ui/settings-rows-agents.js": {
+   "lines": 1038,
+   "fnMax": 36
+  },
+  "src/settings/ui/settings-rows-pages.js": {
+   "lines": 779,
+   "fnMax": 15
+  },
+  "src/settings/ui/settings-rows-server.js": {
+   "lines": 1401,
+   "fnMax": 14
+  },
+  "src/settings/ui/settings-ui-access.js": {
+   "lines": 839,
+   "fnMax": 107
+  },
+  "src/settings/ui/settings-ui-devices.js": {
+   "lines": 1050,
+   "fnOver": 2,
+   "fnMax": 213
+  },
+  "src/settings/ui/settings-ui-gates.js": {
+   "lines": 702,
+   "fnOver": 3,
+   "fnMax": 225
+  },
+  "src/settings/ui/settings-ui-hub-project.js": {
+   "lines": 1275,
+   "fnOver": 4,
+   "fnMax": 170
+  },
+  "src/settings/ui/settings-ui-hub.js": {
+   "lines": 473,
+   "fnOver": 1,
+   "fnMax": 170
+  },
+  "src/settings/ui/settings-ui-projects.js": {
+   "lines": 874,
+   "fnMax": 91
+  },
+  "src/settings/ui/settings-ui-runtimes.js": {
+   "lines": 379,
+   "fnMax": 112
+  },
   "src/shared/agents/catalog.ts": {
    "lines": 481,
    "fnOver": 1,
@@ -683,7 +685,7 @@
    "fnMax": 75
   },
   "src/shared/environment-manager/workspace-manager.ts": {
-   "lines": 633,
+   "lines": 636,
    "fnMax": 53
   },
   "src/shared/environment-manager/workspace-org.ts": {
@@ -694,19 +696,47 @@
    "lines": 888,
    "fnMax": 57
   },
-  "src/shared/github-device.ts": {
-   "lines": 277,
-   "fnOver": 1,
-   "fnMax": 130
+  "src/shared/hub-agent-tokens.ts": {
+   "lines": 704,
+   "fnMax": 110
   },
-  "src/shared/github-watch/watcher.ts": {
-   "lines": 1210,
+  "src/shared/hub.ts": {
+   "lines": 1648,
    "fnOver": 1,
-   "fnMax": 142
+   "fnMax": 225
   },
-  "src/shared/issue-write.ts": {
-   "lines": 420,
-   "fnMax": 89
+  "src/shared/hub/hub-delivery-loop.ts": {
+   "lines": 1068,
+   "fnOver": 1,
+   "fnMax": 187
+  },
+  "src/shared/hub/hub-delivery.ts": {
+   "lines": 768,
+   "fnMax": 58
+  },
+  "src/shared/hub/hub-den-url.ts": {
+   "lines": 192,
+   "fnMax": 70
+  },
+  "src/shared/hub/hub-files.ts": {
+   "lines": 428,
+   "fnMax": 111
+  },
+  "src/shared/hub/hub-groups-view.ts": {
+   "lines": 151,
+   "fnMax": 77
+  },
+  "src/shared/hub/hub-inbox-watch.ts": {
+   "lines": 308,
+   "fnMax": 68
+  },
+  "src/shared/hub/hub-project-create.ts": {
+   "lines": 206,
+   "fnMax": 78
+  },
+  "src/shared/hub/hub-tools.ts": {
+   "lines": 396,
+   "fnMax": 81
   },
   "src/shared/manifest/validate-layers.ts": {
    "lines": 280,
@@ -795,33 +825,6 @@
    "fnOver": 1,
    "fnMax": 133
   },
-  "src/ui/cli/doctor-command.ts": {
-   "lines": 2978,
-   "fnOver": 3,
-   "fnMax": 410
-  },
-  "src/ui/cli/doctor-onboard.ts": {
-   "lines": 307,
-   "fnOver": 1,
-   "fnMax": 128
-  },
-  "src/ui/cli/doctor-ptys.ts": {
-   "lines": 284,
-   "fnMax": 97
-  },
-  "src/ui/cli/doctor-skill-packs.ts": {
-   "lines": 144,
-   "fnMax": 72
-  },
-  "src/ui/cli/doctor-throwaway.ts": {
-   "lines": 78,
-   "fnMax": 70
-  },
-  "src/ui/cli/doctor-where.ts": {
-   "lines": 400,
-   "fnOver": 1,
-   "fnMax": 168
-  },
   "src/ui/cli/edge-command.ts": {
    "lines": 216,
    "fnOver": 1,
@@ -830,6 +833,16 @@
   "src/ui/cli/graph-command.ts": {
    "lines": 452,
    "fnMax": 67
+  },
+  "src/ui/cli/hub-command.ts": {
+   "lines": 377,
+   "fnOver": 1,
+   "fnMax": 161
+  },
+  "src/ui/cli/hub-link-command.ts": {
+   "lines": 294,
+   "fnOver": 1,
+   "fnMax": 155
   },
   "src/ui/cli/index.ts": {
    "lines": 566,
@@ -944,24 +957,55 @@
    "fnOver": 1,
    "fnMax": 125
   },
-  "src/ui/server/github-routes.ts": {
-   "lines": 424,
-   "fnOver": 1,
-   "fnMax": 199
-  },
   "src/ui/server/http-errors.ts": {
    "lines": 262,
    "fnMax": 69
   },
+  "src/ui/server/hub-address.ts": {
+   "lines": 165,
+   "fnMax": 85
+  },
+  "src/ui/server/hub-connect-review.ts": {
+   "lines": 429,
+   "fnMax": 118
+  },
+  "src/ui/server/hub-connect.ts": {
+   "lines": 953,
+   "fnOver": 1,
+   "fnMax": 155
+  },
+  "src/ui/server/hub-delivery-service.ts": {
+   "lines": 621,
+   "fnOver": 1,
+   "fnMax": 164
+  },
+  "src/ui/server/hub-link-all-routes.ts": {
+   "lines": 240,
+   "fnOver": 1,
+   "fnMax": 131
+  },
+  "src/ui/server/hub-project-routes.ts": {
+   "lines": 296,
+   "fnOver": 1,
+   "fnMax": 151
+  },
+  "src/ui/server/hub-proxy-routes.ts": {
+   "lines": 302,
+   "fnOver": 1,
+   "fnMax": 221
+  },
+  "src/ui/server/hub-rename-routes.ts": {
+   "lines": 153,
+   "fnMax": 92
+  },
+  "src/ui/server/hub-tools-service.ts": {
+   "lines": 132,
+   "fnMax": 97
+  },
   "src/ui/server/index.ts": {
-   "lines": 11418,
+   "lines": 11407,
    "fnOver": 8,
    "fnMax": 3991
-  },
-  "src/ui/server/issue-write-routes.ts": {
-   "lines": 283,
-   "fnOver": 1,
-   "fnMax": 167
   },
   "src/ui/server/keep-running-routes.ts": {
    "lines": 375,
@@ -1119,11 +1163,6 @@
    "fnOver": 2,
    "fnMax": 756
   },
-  "src/ui/server/public/settings-registry.js": {
-   "lines": 8936,
-   "fnOver": 10,
-   "fnMax": 225
-  },
   "src/ui/server/public/shell.js": {
    "lines": 10256,
    "fnOver": 1,
@@ -1189,7 +1228,7 @@
    "fnMax": 126
   },
   "src/ui/server/ui-assets.ts": {
-   "lines": 476,
+   "lines": 475,
    "fnMax": 62
   },
   "src/ui/server/web-url-held.ts": {
@@ -1257,19 +1296,6 @@
   "src/gate/verify/imports.ts",
   "src/gate/verify/records.ts",
   "src/gate/verify/run.ts",
-  "src/hub-link/hub-change.ts",
-  "src/hub-link/hub-connect-review.ts",
-  "src/hub-link/hub-connect.ts",
-  "src/hub-link/hub-create-routes.ts",
-  "src/hub-link/hub-delivery-service.ts",
-  "src/hub-link/hub-link-all-routes.ts",
-  "src/hub-link/hub-project-create.ts",
-  "src/hub-link/hub-project-link.ts",
-  "src/hub-link/hub-project-routes.ts",
-  "src/hub-link/hub-rename-routes.ts",
-  "src/hub-link/hub-switch.ts",
-  "src/hub-link/hub-tools-service.ts",
-  "src/hub-link/hub.ts",
   "src/mcp/approval-tools.ts",
   "src/mcp/tools.ts",
   "src/notifications/attention.ts",
@@ -1281,6 +1307,11 @@
   "src/reports/report-visibility.ts",
   "src/secrets/stores/index.ts",
   "src/secrets/stores/strategies.ts",
+  "src/settings/ui/settings-ui-access.js",
+  "src/settings/ui/settings-ui-gates.js",
+  "src/settings/ui/settings-ui-hub-project.js",
+  "src/settings/ui/settings-ui-hub.js",
+  "src/settings/ui/settings-ui-projects.js",
   "src/shared/agents/conversation-history.ts",
   "src/shared/agents/records.ts",
   "src/shared/agents/rotate-settings.ts",
@@ -1288,6 +1319,9 @@
   "src/shared/auth/test-accounts.ts",
   "src/shared/den-config.ts",
   "src/shared/environment-manager/service-runner.ts",
+  "src/shared/hub.ts",
+  "src/shared/hub/hub-project-create.ts",
+  "src/shared/hub/hub-project-link.ts",
   "src/shared/secrets/index.ts",
   "src/shared/stacks/owners.ts",
   "src/shared/time-zone.ts",
@@ -1301,6 +1335,7 @@
   "src/ui/server/agent-routes.ts",
   "src/ui/server/cap-bell.ts",
   "src/ui/server/context-watch-service.ts",
+  "src/ui/server/hub-change.ts",
   "src/ui/server/hub-connect-review.ts",
   "src/ui/server/hub-connect.ts",
   "src/ui/server/hub-create-routes.ts",
@@ -1311,10 +1346,11 @@
   "src/ui/server/hub-rename-routes.ts",
   "src/ui/server/hub-switch.ts",
   "src/ui/server/hub-sync-service.ts",
+  "src/ui/server/hub-tools-service.ts",
   "src/ui/server/lead-routing.ts",
   "src/ui/server/notification-service.ts"
  ],
  "breaks": {},
  "domainCycles": [],
- "dupPct": 0.82
+ "dupPct": 0.8
 }

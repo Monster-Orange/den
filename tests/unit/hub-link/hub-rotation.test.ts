@@ -26,7 +26,7 @@ import { hubLines } from "../../../src/ui/cli/doctor-command.js";
 beforeEach(() => {
   resetHubTokenCache();
 });
-import { hubHtml } from "../../../src/ui/server/public/settings-registry.js";
+import { hubHtml } from "../../../src/settings/ui/settings-registry.js";
 
 const OLD = "hubi_TESTONLYlegacy111";
 const NEW = "hubt_TESTONLYrotated222";

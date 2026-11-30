@@ -20,7 +20,7 @@ beforeAll(async () => {
     denShell: { t: (k: string) => k, lang: () => "en" },
   };
   const m =
-    (await import("../../../src/ui/server/public/settings-registry.js")) as unknown as {
+    (await import("../../../src/settings/ui/settings-registry.js")) as unknown as {
       appFeedsHtml: Html;
       DEN_SETTINGS: { id: string; label: string }[];
     };

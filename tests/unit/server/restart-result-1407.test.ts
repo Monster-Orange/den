@@ -1,7 +1,7 @@
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
-import { restartResultHtml } from "../../../src/ui/server/public/settings-registry.js";
+import { restartResultHtml } from "../../../src/settings/ui/settings-registry.js";
 import {
   followRestarts,
   mergeLive,

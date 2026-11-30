@@ -21,10 +21,15 @@ const LEFT: Record<string, number> = {
   "release.html": 4,
   "server-agent-page.js": 4,
   "services.html": 3,
-  "settings-registry.js": 15,
   "shell.js": 4,
   "svc-panel.js": 1,
   "topbar.js": 2,
+  "../../../settings/ui/settings-rows-agents.js": 2,
+  "../../../settings/ui/settings-ui-devices.js": 5,
+  "../../../settings/ui/settings-ui-hub-project.js": 5,
+  "../../../settings/ui/settings-ui-hub.js": 1,
+  "../../../settings/ui/settings-ui-projects.js": 1,
+  "../../../settings/ui/settings-ui-runtimes.js": 1,
 };
 
 const NO_SHELL: Record<string, number> = {

@@ -145,7 +145,7 @@ describe("Settings › Hub shows a refused address", () => {
   };
   it("refused: Hub's words and the address, on the card", async () => {
     const { hubHtml } =
-      await import("../../../src/ui/server/public/settings-registry.js");
+      await import("../../../src/settings/ui/settings-registry.js");
     const html = hubHtml({
       ...connected,
       denUrl: { url: ADDR, outcome: "refused", status: 403, error: "nope" },
@@ -157,7 +157,7 @@ describe("Settings › Hub shows a refused address", () => {
 
   it("nothing refused: no note", async () => {
     const { hubHtml } =
-      await import("../../../src/ui/server/public/settings-registry.js");
+      await import("../../../src/settings/ui/settings-registry.js");
     expect(hubHtml(connected)).not.toContain("data-hub-den-url");
   });
 });

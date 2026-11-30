@@ -1,4 +1,3 @@
-
 import {
   migrateWorkspaceKeys,
   resolveWorkspaceKey,
@@ -26,12 +25,12 @@ import { auditConfig, callerName } from "../config-audit.js";
 import { noteLinksSeen } from "../hub/hub-links-seen.js";
 
 import { product } from "../product.js";
+import { ownWorkspacesRoot } from "./workspaces-root.js";
 const ROOT = getDistRoot();
 const WORKSPACES_PATH = path.join(ROOT, "config", "local", "workspaces.yml");
-export const DEN_WORKSPACES_DIR = path.join(
+export const DEN_WORKSPACES_DIR = ownWorkspacesRoot(
   ROOT,
-  "..",
-  `${product().workspacesDir}`,
+  product().workspacesDir,
 );
 export const DEN_SERVICES_DIR = path.join(ROOT, `${product().servicesDir}`);
 

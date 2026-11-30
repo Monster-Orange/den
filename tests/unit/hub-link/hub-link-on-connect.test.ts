@@ -104,7 +104,7 @@ describe("Settings › Agents › Unclear matches", () => {
     `[${k}${v ? `:${Object.values(v).join("|")}` : ""}]`;
   const html = async (projects: unknown[]) =>
     (
-      await import("../../../src/ui/server/public/settings-registry.js")
+      await import("../../../src/settings/ui/settings-registry.js")
     ).hubLinkAllHtml({ connected: true, projects }, tt);
 
   it("one group per unclear project: why, nothing filed, radios, its own Link off", async () => {

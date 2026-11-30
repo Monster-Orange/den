@@ -157,7 +157,7 @@ describe("choosing a colour (Manage projects, Settings › Project setup)", () =
 
   it("Settings says the colour by name, and whether it is Automatic", async () => {
     const { projectColourHtml } =
-      await import("../../../src/ui/server/public/settings-registry.js");
+      await import("../../../src/settings/ui/settings-registry.js");
     expect(projectColourHtml(data, "beta", t)).toContain(">pc.gold<");
     expect(projectColourHtml(data, "alpha", t)).toContain("pc.autoIs");
     expect(projectColourHtml(data, "alpha", t)).toContain("data-pc-change");

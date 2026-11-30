@@ -10,7 +10,7 @@ const FIXED = [
   "src/shared/edge/address-words.ts",
   "src/gate/browser-container.ts",
   "src/shared/edge/bridge-listen.ts",
-  "src/shared/health/rollup.ts",
+  "src/doctor/rollup.ts",
   "src/shared/peer-process.ts",
   "src/shared/settings-cli-rows.ts",
 ];
