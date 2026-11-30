@@ -193,7 +193,7 @@
     "tests/unit/server/embed-frame.browser.test.ts": [
       "src/ui/server/embed-routes.ts",
       "src/ui/server/embed-keys.ts",
-      "src/ui/server/embed-settings.ts"
+      "src/shared/embed-settings.ts"
     ],
     "tests/unit/cli/address-455-unchecked.integration.test.ts": [
       "src/shared/edge/address-check.ts",
@@ -286,7 +286,7 @@
     ],
     "tests/unit/mcp/stdio-integration.test.ts": [
       "src/ui/mcp/server.ts",
-      "src/ui/mcp/tools.ts",
+      "src/mcp/tools.ts",
       "src/mcp/*.ts",
       "src/ui/mcp/api.ts"
     ],
@@ -307,7 +307,7 @@
       "src/ui/server/token-binding.ts"
     ],
     "tests/unit/server/agent-links-startup.integration.test.ts": [
-      "src/ui/cli/agent-ops.ts",
+      "src/agents/agent-ops.ts",
       "src/agents/*.ts",
       "src/ui/server/agent-routes.ts"
     ],
@@ -991,7 +991,7 @@
     ],
     "tests/unit/server/draft-hold-1311.browser.test.ts": [
       "src/shared/agents/draft-input.ts",
-      "src/ui/cli/agent-ops.ts",
+      "src/agents/agent-ops.ts",
       "src/ui/server/hub-delivery-service.ts",
       "src/ui/server/session-routes.ts"
     ],
@@ -1055,7 +1055,7 @@
     ],
     "tests/unit/test-installs/test-operator-acts.integration.test.ts": [
       "src/test-installs/test-operator.ts",
-      "src/ui/cli/agent-ops.ts",
+      "src/agents/agent-ops.ts",
       "src/ui/server/agent-routes.ts",
       "src/ui/server/request-guard.ts"
     ],
@@ -3646,9 +3646,9 @@
     {
       "when": [
         "src/mcp/*.ts",
+        "src/mcp/tools.ts",
         "src/ui/mcp/api.ts",
-        "src/ui/mcp/server.ts",
-        "src/ui/mcp/tools.ts"
+        "src/ui/mcp/server.ts"
       ],
       "run": ["tests/unit/mcp/stdio-integration.test.ts"],
       "why": "starts Den as a process: its subject"
@@ -3710,7 +3710,7 @@
     {
       "when": [
         "src/agents/*.ts",
-        "src/ui/cli/agent-ops.ts",
+        "src/agents/agent-ops.ts",
         "src/ui/server/agent-routes.ts"
       ],
       "run": ["tests/unit/server/agent-links-startup.integration.test.ts"],
@@ -4179,8 +4179,8 @@
     },
     {
       "when": [
+        "src/agents/agent-ops.ts",
         "src/shared/agents/draft-input.ts",
-        "src/ui/cli/agent-ops.ts",
         "src/ui/server/hub-delivery-service.ts",
         "src/ui/server/session-routes.ts"
       ],
@@ -4204,9 +4204,9 @@
     },
     {
       "when": [
+        "src/shared/embed-settings.ts",
         "src/ui/server/embed-keys.ts",
-        "src/ui/server/embed-routes.ts",
-        "src/ui/server/embed-settings.ts"
+        "src/ui/server/embed-routes.ts"
       ],
       "run": ["tests/unit/server/embed-frame.browser.test.ts"],
       "why": "starts Den as a process: its subject"
@@ -5316,8 +5316,8 @@
     },
     {
       "when": [
+        "src/agents/agent-ops.ts",
         "src/test-installs/test-operator.ts",
-        "src/ui/cli/agent-ops.ts",
         "src/ui/server/agent-routes.ts",
         "src/ui/server/request-guard.ts"
       ],
