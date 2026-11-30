@@ -12,6 +12,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Changed
 
+- Tests: when the Agents page test "a pane already open: picking its row takes the keyboard there" times out, its message shows where the keyboard went: the row the pointer hit, each focus move and key, when each terminal's socket opened and sent its session, and the key sends and writes per terminal. It failed twice on CI and passed 14 traced rounds; the next failure says which step stalled. (issue 1992)
 - Tests: the agents-list reader's hold test (issue 1861) compares with a run on the same machine where the reader doesn't rest, and the other request steps through the event loop, not the file system. A busy runner no longer pushes it over.
 
 ## [0.4.94] - 2026-11-29

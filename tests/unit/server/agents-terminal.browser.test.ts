@@ -108,7 +108,77 @@ async function eventually(
   }
 }
 
-async function page(url: string, stub = true): Promise<Page> {
+function focusTrace(): void {
+  const w = window as unknown as {
+    __trace: string[];
+    __sent: Record<string, number>;
+  };
+  w.__trace = [];
+  w.__sent = {};
+  const t0 = performance.now();
+  const log = (m: string) =>
+    w.__trace.push(`${Math.round(performance.now() - t0)} ms ${m}`);
+  const where = (el: EventTarget | null) => {
+    const e = el instanceof Element ? el : null;
+    const id = e?.closest("[data-id]")?.getAttribute("data-id");
+    return e ? `${e.tagName.toLowerCase()}@${id?.slice(0, 8) ?? "-"}` : "none";
+  };
+  for (const t of ["pointerdown", "focusin"] as const)
+    document.addEventListener(t, (e) => log(`${t} ${where(e.target)}`), true);
+  document.addEventListener(
+    "keydown",
+    (e) => log(`key ${e.key} in ${where(document.activeElement)}`),
+    true,
+  );
+  const W = window.WebSocket;
+  window.WebSocket = class extends W {
+    constructor(u: string | URL, pr?: string | string[]) {
+      super(u, pr);
+      const parts = new URL(String(u)).pathname.split("/");
+      if (parts.at(-1) !== "io") return;
+      const id = (parts.at(-2) ?? "").slice(0, 8);
+      this.addEventListener("open", () => log(`socket ${id} open`));
+      const send = this.send.bind(this);
+      this.send = (d) => {
+        if (typeof d !== "string") w.__sent[id] = (w.__sent[id] ?? 0) + 1;
+        send(d);
+      };
+      this.addEventListener("close", () => log(`socket ${id} closed`));
+      this.addEventListener("message", (e) => {
+        if (typeof e.data !== "string") return;
+        const type = /"type":"([a-z]+)"/.exec(e.data)?.[1];
+        if (type === "session" || type === "lead") log(`socket ${id} ${type}`);
+      });
+    }
+  } as typeof WebSocket;
+}
+
+async function keyboardTrail(p: Page): Promise<string> {
+  const names = Object.keys(sid);
+  const ids = names.map((k) => `${k}=${sid[k]!.slice(0, 8)}`).join(" ");
+  const got = names.map((k) => `${k}=${pty(k).writes.length}`).join(" ");
+  const { trace, sent } = await p
+    .evaluate(() => {
+      const w = window as unknown as {
+        __trace: string[];
+        __sent: Record<string, number>;
+      };
+      return { trace: w.__trace, sent: w.__sent };
+    })
+    .catch(() => ({ trace: [] as string[], sent: {} }));
+  const kept =
+    trace.length > 60
+      ? [...trace.slice(0, 20), "…", ...trace.slice(-40)]
+      : trace;
+  return [
+    `agents: ${ids}`,
+    `key sends per socket: ${JSON.stringify(sent)}`,
+    `writes each session got: ${got}`,
+    ...kept,
+  ].join("\n");
+}
+
+async function page(url: string, stub = true, trace = false): Promise<Page> {
   const ctx = await browser!.newContext({
     viewport: { width: 1440, height: 900 },
     reducedMotion: "reduce",
@@ -148,6 +218,7 @@ async function page(url: string, stub = true): Promise<Page> {
     },
     [latest, stub] as const,
   );
+  if (trace) await ctx.addInitScript(focusTrace);
   const p = await ctx.newPage();
   p.on("pageerror", (e) => errors.push(`${url}: ${e.message}`));
   p.on("console", (m) => {
@@ -719,19 +790,25 @@ describe("an agent's pane as a terminal (AG-4b)", () => {
       if (skip()) return;
       const p = await page(
         `/agents?open=${sid.planner},${sid.coder}&layout=tabs`,
+        true,
+        true,
       );
       for (const id of ["planner", "coder"])
         await p.waitForSelector(`.pane[data-id="${sid[id]}"] .xterm-rows`, {
           state: "attached",
         });
-      await p.click(row("coder"));
-      await eventually(async () =>
-        (await typedInto(p, "c1")).includes("coder"),
-      );
-      await p.click(row("planner"));
-      await eventually(async () =>
-        (await typedInto(p, "p1")).includes("planner"),
-      );
+      const lands = async (id: string, text: string) => {
+        await p.click(row(id));
+        await eventually(async () =>
+          (await typedInto(p, text)).includes(id),
+        ).catch(async () => {
+          throw new Error(
+            `"${text}" never reached ${id}'s terminal (issue 1992). Where the keyboard went:\n${await keyboardTrail(p)}`,
+          );
+        });
+      };
+      await lands("coder", "c1");
+      await lands("planner", "p1");
       expect(await landedIn(p, "p2")).toEqual(["planner"]);
       await p.context().close();
     }, 60_000);
