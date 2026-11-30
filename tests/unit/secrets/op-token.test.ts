@@ -22,7 +22,7 @@ import {
   createSecretsProvider,
   opTokenSourceSetting,
   resolveSecretEnv,
-} from "../../../src/shared/secrets/index.js";
+} from "../../../src/secrets/stores/index.js";
 import {
   doctorRows,
   formatDoctor,

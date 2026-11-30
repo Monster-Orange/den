@@ -6,7 +6,7 @@ import {
   buildSecretsPreflightInvocation,
   preflightSecrets,
   shouldSkipSecretsPreflight,
-} from "../../../src/ui/cli/secrets-preflight.js";
+} from "../../../src/secrets/secrets-preflight-cli.js";
 
 describe("secrets preflight", () => {
   it("skips only when DEN_SKIP_SECRETS is truthy", () => {
