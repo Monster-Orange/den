@@ -404,7 +404,7 @@ export async function openSettings(
   { pane = null, at = null, hash = null } = {},
 ) {
   live ??= build(shell);
-  const { nav, rows } = await live;
+  const [{ nav, rows }] = await Promise.all([live, popupCss()]);
   if (hash) {
     const to = paneOf(hash, rows);
     if (to.account)
@@ -432,18 +432,28 @@ function fromHref(a) {
   return u;
 }
 
+let styled = null;
+function popupCss() {
+  styled ??= Promise.all(
+    ["/kit/dialog-nav.css", "/settings-rows.css", "/settings-dialog.css"].map(
+      (href) => {
+        if (document.querySelector(`link[href="${href}"]`)) return null;
+        const link = document.createElement("link");
+        link.rel = "stylesheet";
+        link.href = href;
+        const done = new Promise((r) => {
+          link.onload = r;
+          link.onerror = r;
+        });
+        document.head.append(link);
+        return done;
+      },
+    ),
+  );
+  return styled;
+}
+
 export function initSettingsDialog(shell) {
-  for (const href of [
-    "/kit/dialog-nav.css",
-    "/settings-rows.css",
-    "/settings-dialog.css",
-  ]) {
-    if (document.querySelector(`link[href="${href}"]`)) continue;
-    const link = document.createElement("link");
-    link.rel = "stylesheet";
-    link.href = href;
-    document.head.append(link);
-  }
   document.addEventListener(
     "click",
     (e) => {

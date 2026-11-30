@@ -74,3 +74,65 @@ describe.each(["chromium", "webkit"])(
     );
   },
 );
+
+const POPUP_CSS = [
+  "/kit/dialog-nav.css",
+  "/settings-rows.css",
+  "/settings-dialog.css",
+];
+
+describe.each(["chromium", "webkit"])(
+  "the Settings pop-up's styles, in %s",
+  (engine) => {
+    it("a page that never opens Settings loads none of them; opening it loads them first", async () => {
+      const b = browserFor(engine);
+      if (!b || !s) return;
+      const ctx = await b.newContext({
+        viewport: { width: 1280, height: 900 },
+      });
+      await seeWhatsNew(ctx, s.base);
+      const p = await ctx.newPage();
+      await p.goto(`${s.base}/agents`);
+      await p.waitForFunction(() =>
+        performance
+          .getEntriesByType("resource")
+          .some((e) => new URL(e.name).pathname.endsWith("settings-dialog.js")),
+      );
+      await p.waitForLoadState("networkidle");
+      const links = () =>
+        p.evaluate(
+          (hrefs) =>
+            hrefs.filter((h) =>
+              [...document.querySelectorAll('link[rel="stylesheet"]')].some(
+                (l) => new URL((l as HTMLLinkElement).href).pathname === h,
+              ),
+            ),
+          POPUP_CSS,
+        );
+      expect(await links()).toEqual([]);
+      await p.evaluate(() => {
+        const a = document.createElement("a");
+        a.href = "/settings#appearance";
+        a.id = "to-settings";
+        a.textContent = "Settings";
+        document.body.append(a);
+      });
+      await p.click("#to-settings");
+      await p.waitForSelector('dialog[data-dn-param="settings"][open]', {
+        timeout: 20_000,
+      });
+      expect(await links()).toEqual(POPUP_CSS);
+      expect(
+        await p.evaluate(
+          () =>
+            getComputedStyle(
+              document.querySelector(
+                'dialog[data-dn-param="settings"] .dn-rail',
+              )!,
+            ).gridArea,
+        ),
+      ).toContain("rail");
+      await ctx.close();
+    }, 60_000);
+  },
+);
