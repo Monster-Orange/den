@@ -4,7 +4,7 @@ import * as path from "path";
 
 const asked: unknown[] = [];
 let answer = false;
-jest.mock("/dialog-den.js", () => ({
+jest.mock("/page-kit/ui/dialog-den.js", () => ({
   askConfirm: async (o: unknown) => {
     asked.push(o);
     return answer;

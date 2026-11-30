@@ -358,7 +358,7 @@ describe("the map (tests/affected-map.json)", () => {
     const rules = call<Map["rules"]>(MAP_GEN, "buildRules");
     for (const f of [
       "src/settings/ui/settings-ui-hub.js",
-      "src/ui/server/public/qr.js",
+      "src/page-kit/ui/qr.js",
     ]) {
       const s = select({
         changed: [f],

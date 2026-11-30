@@ -1,7 +1,7 @@
 import { playAlertSound } from "/alert-sounds.js";
 import { pushOff, pushOn, pushSubscription, pushSupported } from "/alerts.js";
 import { formatTime, formatTitle } from "/kit/time.js";
-import { qrSvg } from "/qr.js";
+import { qrSvg } from "/page-kit/ui/qr.js";
 import {
   HUB_BELL_KINDS,
   L,

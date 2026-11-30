@@ -4,7 +4,7 @@ import {
   PROJECT_COLOURS_KEY,
 } from "./workspace-picker.js";
 import { initAppearance } from "./appearance.js";
-import DenUI from "./den-kit.js";
+import DenUI from "/page-kit/ui/den-kit.js";
 import { copyText, ensureWhatsNew } from "/kit/whatsnew.js";
 import { buildRow, healthCycle, paintGate, shellHealth } from "./health-fit.js";
 import { initTopbar, paintChecking, paintStatus } from "./topbar.js";

@@ -187,7 +187,7 @@ describe("the catalogs", () => {
 });
 
 describe("UK-2: Den's actions on the kit's working pop-up (busy-den.js)", () => {
-  const src = read("busy-den.js");
+  const src = read("../../../page-kit/ui/busy-den.js");
   const table = src.slice(src.indexOf("export const DEN_ACTIONS"));
   const names = [...table.matchAll(/^ {2}"?([\w-]+)"?: \{$/gm)].map(
     (m) => m[1],

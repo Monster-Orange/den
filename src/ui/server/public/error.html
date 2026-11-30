@@ -351,7 +351,7 @@
           initLogBadge,
           initWorkspacePill,
         } from "/header.js";
-        import { mountErrorPage } from "/error-page.js";
+        import { mountErrorPage } from "/page-kit/ui/error-page.js";
         mountErrorPage(document.getElementById("den-error-page"));
         void Promise.all([
           initHealth(),

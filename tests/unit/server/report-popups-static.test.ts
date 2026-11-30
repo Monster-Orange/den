@@ -16,7 +16,7 @@ const LAYER =
 
 const NOT_POPUPS: Record<string, string> = {
   "src/ui/server/public/report-inject.js": "the injector's own selectors",
-  "src/ui/server/public/popover.js": "how pop-ups close: a selector list",
+  "src/page-kit/ui/popover.js": "how pop-ups close: a selector list",
 };
 
 const OWN: {

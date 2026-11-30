@@ -1,4 +1,4 @@
-import { dockerState, tlsStrategy } from "./value-words.js";
+import { dockerState, tlsStrategy } from "/page-kit/ui/value-words.js";
 import { cardShown } from "./address-card.js";
 
 const t = (key, vars) => globalThis.window?.denShell?.t?.(key, vars) ?? key;
