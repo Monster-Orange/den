@@ -86,15 +86,6 @@
       "src/shared/den-config.ts",
       "src/shared/settings-cli-rows.ts"
     ],
-    "tests/unit/server/fixture-grant.integration.test.ts": [
-      "src/shared/test-install-grant.ts",
-      "src/ui/server/index.ts"
-    ],
-    "tests/unit/server/test-operator-edge.integration.test.ts": [
-      "src/shared/test-operator.ts",
-      "src/ui/server/index.ts",
-      "src/ui/server/request-guard.ts"
-    ],
     "tests/unit/den-ui/nav-inventory.browser.test.ts": [
       "src/ui/server/public/header.js",
       "src/ui/server/theme-routes.ts",
@@ -106,7 +97,7 @@
     ],
     "tests/unit/server/report-dialog.browser.test.ts": [
       "src/ui/server/public/report-den.js",
-      "src/ui/server/report-visibility.ts"
+      "src/reports/report-visibility.ts"
     ],
     "tests/unit/server/a11y.browser.test.ts": [
       "src/ui/server/public/*.html",
@@ -130,8 +121,8 @@
       "src/ui/server/agent-resume-grant.ts"
     ],
     "tests/unit/server/report-shot-filing.browser.test.ts": [
-      "src/ui/server/report-routes.ts",
-      "src/ui/server/report-shot-hub.ts",
+      "src/reports/report-routes.ts",
+      "src/reports/report-shot-hub.ts",
       "src/ui/server/public/report-den.js"
     ],
     "tests/unit/server/service-panel.browser.test.ts": [
@@ -439,11 +430,11 @@
       "src/ui/server/session-routes.ts"
     ],
     "tests/unit/server/approval-dialog.browser.test.ts": [
-      "src/ui/server/approval-routes.ts",
-      "src/ui/server/approvals.ts"
+      "src/approvals/approval-routes.ts",
+      "src/approvals/approvals.ts"
     ],
     "tests/unit/server/approval-policy-settings.integration.test.ts": [
-      "src/shared/approval-policy.ts",
+      "src/approvals/approval-policy.ts",
       "src/shared/settings-cli-rows.ts"
     ],
     "tests/unit/server/server-agent-links-1811.browser.test.ts": [
@@ -451,20 +442,20 @@
       "src/ui/server/public/server-agent-page.js"
     ],
     "tests/unit/server/bell-needs-you.browser.test.ts": [
-      "src/ui/server/notification-routes.ts",
-      "src/ui/server/notification-service.ts"
+      "src/notifications/notification-routes.ts",
+      "src/notifications/notification-service.ts"
     ],
     "tests/unit/server/bell-mark-all-1339.browser.test.ts": [
-      "src/ui/server/notification-routes.ts",
-      "src/shared/notifications.ts",
+      "src/notifications/notification-routes.ts",
+      "src/notifications/notifications.ts",
       "src/updates/asset-stamp.ts"
     ],
     "tests/unit/server/bell-row.browser.test.ts": [
-      "src/ui/server/notification-routes.ts"
+      "src/notifications/notification-routes.ts"
     ],
     "tests/unit/server/bell-v6.browser.test.ts": [
-      "src/ui/server/notification-routes.ts",
-      "src/ui/server/bell-prefs.ts"
+      "src/notifications/notification-routes.ts",
+      "src/notifications/bell-prefs.ts"
     ],
     "tests/unit/server/bring-in.browser.test.ts": [
       "src/agents/agent-route-base.ts",
@@ -611,7 +602,7 @@
       "src/logs-audit/log-history.ts"
     ],
     "tests/unit/server/my-reports.browser.test.ts": [
-      "src/ui/server/report-routes.ts"
+      "src/reports/report-routes.ts"
     ],
     "tests/unit/server/no-services-repo-projects.browser.test.ts": [
       "src/ui/server/workspace-routes.ts",
@@ -682,7 +673,7 @@
     ],
     "tests/unit/server/restart-stale-wait.integration.test.ts": [
       "src/ui/server/login-waits.ts",
-      "src/ui/server/notification-service.ts"
+      "src/notifications/notification-service.ts"
     ],
     "tests/unit/server/runs-dock.browser.test.ts": [
       "src/ui/server/run-history.ts"
@@ -902,7 +893,7 @@
       "src/ui/server/public/shell.js"
     ],
     "tests/unit/server/bell-allow-review.browser.test.ts": [
-      "src/ui/server/held-bell.ts",
+      "src/notifications/held-bell.ts",
       "src/ui/server/public/bell.js",
       "src/ui/server/public/shell.js"
     ],
@@ -927,7 +918,7 @@
       "src/ui/cli/person-server.ts",
       "src/ui/cli/workspace-person.ts",
       "src/ui/cli/agents-command.ts",
-      "src/ui/cli/notifications-command.ts",
+      "src/notifications/notifications-command.ts",
       "src/ui/cli/web-command.ts",
       "src/ui/cli/gate-command.ts",
       "src/ui/cli/hub-link-command.ts",
@@ -950,7 +941,7 @@
       "src/ui/server/public/shell.js"
     ],
     "tests/unit/server/coach-tab.browser.test.ts": [
-      "src/ui/server/coach-routes.ts",
+      "src/coach/coach-routes.ts",
       "src/ui/server/public/coach-tab.js",
       "src/ui/server/public/server-agent.html"
     ],
@@ -993,8 +984,8 @@
     "tests/unit/server/agents-states-773.browser.test.ts": [
       "src/ui/server/agent-state.ts",
       "src/shared/seen-mark.ts",
-      "src/ui/server/attention.ts",
-      "src/ui/server/notification-routes.ts",
+      "src/notifications/attention.ts",
+      "src/notifications/notification-routes.ts",
       "src/ui/server/session-routes.ts"
     ],
     "tests/unit/server/session-routes-needs-strict.integration.test.ts": [
@@ -1038,10 +1029,12 @@
     "tests/unit/server/bell-142.integration.test.ts": [
       "src/shared/agents/guardrails/attention-hook.ts"
     ],
-    "tests/unit/server/bell.browser.test.ts": ["src/ui/server/attention.ts"],
+    "tests/unit/server/bell.browser.test.ts": [
+      "src/notifications/attention.ts"
+    ],
     "tests/unit/server/coach-routes.integration.test.ts": [
       "src/pillars/security/findings.ts",
-      "src/shared/coach/findings.ts"
+      "src/coach/findings.ts"
     ],
     "tests/unit/server/crash-loop.integration.test.ts": [
       "src/ui/cli/web-command.ts"
@@ -1101,7 +1094,7 @@
       "src/ui/server/hub-connect-review.ts"
     ],
     "tests/unit/server/shell-poll-in-flight.browser.test.ts": [
-      "src/shared/fixture-person.ts"
+      "src/test-installs/fixture-person.ts"
     ],
     "tests/unit/server/shutdown-bounded.integration.test.ts": [
       "src/updates/shutdown-guard.ts"
@@ -1109,16 +1102,6 @@
     "tests/unit/server/signed-in-request-limit.integration.test.ts": [
       "src/ui/server/pair-requests.ts",
       "src/ui/server/pair-routes.ts"
-    ],
-    "tests/unit/server/test-operator-acts.integration.test.ts": [
-      "src/shared/test-operator.ts",
-      "src/agents/agent-ops.ts",
-      "src/agents/agent-route-base.ts",
-      "src/agents/agent-routes.ts",
-      "src/agents/agent-route-helpers.ts",
-      "src/agents/agent-upkeep.ts",
-      "src/agents/agent-config-routes.ts",
-      "src/ui/server/request-guard.ts"
     ],
     "tests/unit/server/verify-schedules.browser.test.ts": [
       "src/ui/server/verify-schedule-routes.ts"
@@ -1152,7 +1135,22 @@
     "tests/unit/test-infra/release-tree-check.test.ts": [
       "scripts/release-dry-run.mjs"
     ],
-    "tests/unit/scripts/org-name-commits.test.ts": ["scripts/fast-checks.mjs"]
+    "tests/unit/scripts/org-name-commits.test.ts": ["scripts/fast-checks.mjs"],
+    "tests/unit/test-installs/fixture-grant.integration.test.ts": [
+      "src/test-installs/test-install-grant.ts",
+      "src/ui/server/index.ts"
+    ],
+    "tests/unit/test-installs/test-operator-acts.integration.test.ts": [
+      "src/test-installs/test-operator.ts",
+      "src/agents/agent-ops.ts",
+      "src/ui/server/agent-routes.ts",
+      "src/ui/server/request-guard.ts"
+    ],
+    "tests/unit/test-installs/test-operator-edge.integration.test.ts": [
+      "src/test-installs/test-operator.ts",
+      "src/ui/server/index.ts",
+      "src/ui/server/request-guard.ts"
+    ]
   },
   "subjectless": [],
   "rules": [
@@ -2951,6 +2949,85 @@
       "why": "the live checks' own tests (runners, shape, clauses)"
     },
     {
+      "when": ["tests/fixtures/agent-screens/**"],
+      "run": ["tests/unit/agents/screen-rules.test.ts"],
+      "why": "tests that read tests/fixtures/agent-screens/"
+    },
+    {
+      "when": ["tests/fixtures/claude-code-screens/**"],
+      "run": [
+        "tests/unit/agents/agent-input-state.test.ts",
+        "tests/unit/agents/screen-rules.test.ts",
+        "tests/unit/agents/trust-prompt-capture.test.ts"
+      ],
+      "why": "tests that read tests/fixtures/claude-code-screens/"
+    },
+    {
+      "when": ["tests/fixtures/claude-helpers/**"],
+      "run": [
+        "tests/unit/agents/claude-helpers.test.ts",
+        "tests/unit/server/agents-helpers.browser.test.ts"
+      ],
+      "why": "tests that read tests/fixtures/claude-helpers/"
+    },
+    {
+      "when": ["tests/fixtures/edge/**"],
+      "run": [
+        "tests/unit/cli/stack-namespace-default-bytes.integration.test.ts",
+        "tests/unit/edge/no-opt-ins-golden.test.ts"
+      ],
+      "why": "tests that read tests/fixtures/edge/"
+    },
+    {
+      "when": ["tests/fixtures/fixed-date-gate/**"],
+      "run": ["tests/unit/scripts/fixed-date-gate.test.ts"],
+      "why": "tests that read tests/fixtures/fixed-date-gate/"
+    },
+    {
+      "when": ["tests/fixtures/gate/**"],
+      "run": [
+        "tests/unit/test-infra/gate-974-probes.test.ts",
+        "tests/unit/test-infra/gate-checks.test.ts"
+      ],
+      "why": "tests that read tests/fixtures/gate/"
+    },
+    {
+      "when": ["tests/fixtures/hub-coverage/**"],
+      "run": [
+        "tests/unit/server/hub-github-error.test.ts",
+        "tests/unit/shared/hub-project-sync.test.ts"
+      ],
+      "why": "tests that read tests/fixtures/hub-coverage/"
+    },
+    {
+      "when": ["tests/fixtures/plugins/**"],
+      "run": [
+        "tests/unit/plugins/plugin-command.test.ts",
+        "tests/unit/plugins/plugin-consumer-findings.test.ts",
+        "tests/unit/plugins/plugin-load-agrees.test.ts",
+        "tests/unit/server/theme-favicon.integration.test.ts",
+        "tests/unit/server/theme-raster.test.ts"
+      ],
+      "why": "tests that read tests/fixtures/plugins/"
+    },
+    {
+      "when": ["tests/fixtures/qr/**"],
+      "run": ["tests/unit/server/qr.test.ts"],
+      "why": "tests that read tests/fixtures/qr/"
+    },
+    {
+      "when": ["tests/fixtures/quarantine/**"],
+      "run": ["tests/unit/test-infra/quarantine.test.ts"],
+      "why": "tests that read tests/fixtures/quarantine/"
+    },
+    {
+      "when": ["tests/fixtures/stacks/**"],
+      "run": [
+        "tests/unit/cli/stack-namespace-default-bytes.integration.test.ts"
+      ],
+      "why": "tests that read tests/fixtures/stacks/"
+    },
+    {
       "when": ["scripts/affected-tests.mjs"],
       "run": [
         "tests/unit/test-infra/fast-checks.test.ts",
@@ -3498,13 +3575,13 @@
     },
     {
       "when": [
+        "src/notifications/notifications-command.ts",
         "src/shared/agents/sandbox.ts",
         "src/startup/cli/*.ts",
         "src/ui/cli/agents-command.ts",
         "src/ui/cli/gate-command.ts",
         "src/ui/cli/hub-link-command.ts",
         "src/ui/cli/index.ts",
-        "src/ui/cli/notifications-command.ts",
         "src/ui/cli/person-server.ts",
         "src/ui/cli/web-command.ts",
         "src/ui/cli/workspace-person.ts"
@@ -4034,10 +4111,10 @@
     },
     {
       "when": [
+        "src/notifications/attention.ts",
+        "src/notifications/notification-routes.ts",
         "src/shared/seen-mark.ts",
         "src/ui/server/agent-state.ts",
-        "src/ui/server/attention.ts",
-        "src/ui/server/notification-routes.ts",
         "src/ui/server/session-routes.ts"
       ],
       "run": ["tests/unit/server/agents-states-773.browser.test.ts"],
@@ -4094,12 +4171,20 @@
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": ["src/shared/alerts.ts", "src/ui/server/alerts.ts"],
+      "when": [
+        "src/notifications/alerts.ts",
+        "src/shared/alerts.ts",
+        "src/ui/server/alerts.ts"
+      ],
       "run": ["tests/unit/server/alerts.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": ["src/shared/alerts.ts", "src/ui/server/alerts.ts"],
+      "when": [
+        "src/notifications/alerts.ts",
+        "src/shared/alerts.ts",
+        "src/ui/server/alerts.ts"
+      ],
       "run": ["tests/unit/server/alerts.integration.test.ts"],
       "why": "starts Den as a process: its subject"
     },
@@ -4113,22 +4198,25 @@
     },
     {
       "when": [
-        "src/ui/server/approval-routes.ts",
-        "src/ui/server/approvals.ts"
+        "src/approvals/approval-routes.ts",
+        "src/approvals/approvals.ts"
       ],
       "run": ["tests/unit/server/approval-dialog.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
       "when": [
-        "src/shared/approval-policy.ts",
+        "src/approvals/approval-policy.ts",
         "src/shared/settings-cli-rows.ts"
       ],
       "run": ["tests/unit/server/approval-policy-settings.integration.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": ["src/ui/server/approval-routes.ts"],
+      "when": [
+        "src/approvals/approval-routes.ts",
+        "src/ui/server/approval-routes.ts"
+      ],
       "run": ["tests/unit/server/approval-routes.integration.test.ts"],
       "why": "starts Den as a process: its subject"
     },
@@ -4139,7 +4227,7 @@
     },
     {
       "when": [
-        "src/ui/server/held-bell.ts",
+        "src/notifications/held-bell.ts",
         "src/ui/server/public/bell.js",
         "src/ui/server/public/shell.js"
       ],
@@ -4156,8 +4244,8 @@
     },
     {
       "when": [
-        "src/shared/notifications.ts",
-        "src/ui/server/notification-routes.ts",
+        "src/notifications/notification-routes.ts",
+        "src/notifications/notifications.ts",
         "src/updates/asset-stamp.ts"
       ],
       "run": ["tests/unit/server/bell-mark-all-1339.browser.test.ts"],
@@ -4165,29 +4253,30 @@
     },
     {
       "when": [
-        "src/ui/server/notification-routes.ts",
-        "src/ui/server/notification-service.ts"
+        "src/notifications/notification-routes.ts",
+        "src/notifications/notification-service.ts"
       ],
       "run": ["tests/unit/server/bell-needs-you.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": ["src/ui/server/notification-routes.ts"],
+      "when": ["src/notifications/notification-routes.ts"],
       "run": ["tests/unit/server/bell-row.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
       "when": [
-        "src/ui/server/bell-prefs.ts",
-        "src/ui/server/notification-routes.ts"
+        "src/notifications/bell-prefs.ts",
+        "src/notifications/notification-routes.ts"
       ],
       "run": ["tests/unit/server/bell-v6.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
       "when": [
+        "src/notifications/attention.ts",
+        "src/notifications/bell-prefs.ts",
         "src/shared/sessions/bell.ts",
-        "src/ui/server/attention.ts",
         "src/ui/server/bell-prefs.ts"
       ],
       "run": ["tests/unit/server/bell.browser.test.ts"],
@@ -4221,14 +4310,18 @@
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": ["src/ui/server/coach-apply-routes.ts"],
+      "when": [
+        "src/coach/coach-apply-routes.ts",
+        "src/ui/server/coach-apply-routes.ts"
+      ],
       "run": ["tests/unit/server/coach-apply.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
       "when": [
+        "src/coach/coach-routes.ts",
+        "src/coach/findings.ts",
         "src/pillars/security/findings.ts",
-        "src/shared/coach/findings.ts",
         "src/ui/server/coach-routes.ts"
       ],
       "run": ["tests/unit/server/coach-routes.integration.test.ts"],
@@ -4236,7 +4329,7 @@
     },
     {
       "when": [
-        "src/ui/server/coach-routes.ts",
+        "src/coach/coach-routes.ts",
         "src/ui/server/public/coach-tab.js",
         "src/ui/server/public/server-agent.html"
       ],
@@ -4343,21 +4436,6 @@
     {
       "when": ["src/ui/server/health-row.ts", "src/updates/release-service.ts"],
       "run": ["tests/unit/server/environments-view.browser.test.ts"],
-      "why": "starts Den as a process: its subject"
-    },
-    {
-      "when": ["src/shared/test-install-grant.ts", "src/ui/server/index.ts"],
-      "run": ["tests/unit/server/fixture-grant.integration.test.ts"],
-      "why": "starts Den as a process: its subject"
-    },
-    {
-      "when": ["src/shared/fixture-person.ts"],
-      "run": ["tests/unit/server/fixture-person.integration.test.ts"],
-      "why": "starts Den as a process: its subject"
-    },
-    {
-      "when": ["src/shared/fixture-setup-secret.ts"],
-      "run": ["tests/unit/server/fixture-setup-secret.integration.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
@@ -4616,7 +4694,7 @@
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": ["src/ui/server/report-routes.ts"],
+      "when": ["src/reports/report-routes.ts"],
       "run": ["tests/unit/server/my-reports.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
@@ -4638,6 +4716,8 @@
     },
     {
       "when": [
+        "src/notifications/notifications-command.ts",
+        "src/notifications/notifications.ts",
         "src/shared/notifications.ts",
         "src/ui/cli/notifications-command.ts"
       ],
@@ -4779,8 +4859,8 @@
     },
     {
       "when": [
-        "src/ui/server/public/report-den.js",
-        "src/ui/server/report-visibility.ts"
+        "src/reports/report-visibility.ts",
+        "src/ui/server/public/report-den.js"
       ],
       "run": ["tests/unit/server/report-dialog.browser.test.ts"],
       "why": "starts Den as a process: its subject"
@@ -4806,9 +4886,9 @@
     },
     {
       "when": [
-        "src/ui/server/public/report-den.js",
-        "src/ui/server/report-routes.ts",
-        "src/ui/server/report-shot-hub.ts"
+        "src/reports/report-routes.ts",
+        "src/reports/report-shot-hub.ts",
+        "src/ui/server/public/report-den.js"
       ],
       "run": ["tests/unit/server/report-shot-filing.browser.test.ts"],
       "why": "starts Den as a process: its subject"
@@ -4831,8 +4911,8 @@
     },
     {
       "when": [
-        "src/ui/server/login-waits.ts",
-        "src/ui/server/notification-service.ts"
+        "src/notifications/notification-service.ts",
+        "src/ui/server/login-waits.ts"
       ],
       "run": ["tests/unit/server/restart-stale-wait.integration.test.ts"],
       "why": "starts Den as a process: its subject"
@@ -5150,7 +5230,7 @@
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": ["src/shared/fixture-person.ts"],
+      "when": ["src/test-installs/fixture-person.ts"],
       "run": ["tests/unit/server/shell-poll-in-flight.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
@@ -5320,48 +5400,6 @@
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": [
-        "src/agents/agent-config-routes.ts",
-        "src/agents/agent-ops.ts",
-        "src/agents/agent-route-base.ts",
-        "src/agents/agent-route-helpers.ts",
-        "src/agents/agent-routes.ts",
-        "src/agents/agent-upkeep.ts",
-        "src/shared/test-operator.ts",
-        "src/ui/server/request-guard.ts"
-      ],
-      "run": ["tests/unit/server/test-operator-acts.integration.test.ts"],
-      "why": "starts Den as a process: its subject"
-    },
-    {
-      "when": [
-        "src/shared/test-operator.ts",
-        "src/ui/server/index.ts",
-        "src/ui/server/request-guard.ts"
-      ],
-      "run": ["tests/unit/server/test-operator-edge.integration.test.ts"],
-      "why": "starts Den as a process: its subject"
-    },
-    {
-      "when": ["src/shared/test-operator.ts"],
-      "run": ["tests/unit/server/test-operator.integration.test.ts"],
-      "why": "starts Den as a process: its subject"
-    },
-    {
-      "when": [
-        "src/shared/test-person.ts",
-        "src/ui/cli/test-person.ts",
-        "src/ui/server/test-person-held.ts"
-      ],
-      "run": ["tests/unit/server/test-person.integration.test.ts"],
-      "why": "starts Den as a process: its subject"
-    },
-    {
-      "when": ["src/shared/test-resolve.ts"],
-      "run": ["tests/unit/server/test-resolve.integration.test.ts"],
-      "why": "starts Den as a process: its subject"
-    },
-    {
       "when": ["src/ui/server/index.ts"],
       "run": ["tests/unit/server/test-sources-nonblocking.integration.test.ts"],
       "why": "starts Den as a process: its subject"
@@ -5488,6 +5526,83 @@
     {
       "when": ["tests/child-servers.ts"],
       "run": ["tests/unit/test-infra/start-den-server.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/test-installs/test-install-grant.ts",
+        "src/ui/server/index.ts"
+      ],
+      "run": ["tests/unit/test-installs/fixture-grant.integration.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/shared/fixture-person.ts",
+        "src/test-installs/fixture-person.ts"
+      ],
+      "run": ["tests/unit/test-installs/fixture-person.integration.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/shared/fixture-setup-secret.ts",
+        "src/test-installs/fixture-setup-secret.ts"
+      ],
+      "run": [
+        "tests/unit/test-installs/fixture-setup-secret.integration.test.ts"
+      ],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/agents/agent-ops.ts",
+        "src/test-installs/test-operator.ts",
+        "src/ui/server/agent-routes.ts",
+        "src/ui/server/request-guard.ts"
+      ],
+      "run": [
+        "tests/unit/test-installs/test-operator-acts.integration.test.ts"
+      ],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/test-installs/test-operator.ts",
+        "src/ui/server/index.ts",
+        "src/ui/server/request-guard.ts"
+      ],
+      "run": [
+        "tests/unit/test-installs/test-operator-edge.integration.test.ts"
+      ],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/shared/test-operator.ts",
+        "src/test-installs/test-operator.ts"
+      ],
+      "run": ["tests/unit/test-installs/test-operator.integration.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/shared/test-person.ts",
+        "src/test-installs/test-person-cli.ts",
+        "src/test-installs/test-person-held.ts",
+        "src/test-installs/test-person.ts",
+        "src/ui/cli/test-person.ts",
+        "src/ui/server/test-person-held.ts"
+      ],
+      "run": ["tests/unit/test-installs/test-person.integration.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/shared/test-resolve.ts",
+        "src/test-installs/test-resolve.ts"
+      ],
+      "run": ["tests/unit/test-installs/test-resolve.integration.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
