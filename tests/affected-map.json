@@ -4015,7 +4015,10 @@
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": ["src/ui/server/approval-routes.ts"],
+      "when": [
+        "src/approvals/approval-routes.ts",
+        "src/ui/server/approval-routes.ts"
+      ],
       "run": ["tests/unit/server/approval-routes.integration.test.ts"],
       "why": "starts Den as a process: its subject"
     },
