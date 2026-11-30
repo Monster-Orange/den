@@ -21,7 +21,7 @@
     "noFallthroughCasesInSwitch": true,
     "types": ["node", "jest", "@playwright/test"],
     "paths": {
-      "@monster-orange/den/pw-guard": ["./src/shared/gates/pw-guard-export.ts"]
+      "@monster-orange/den/pw-guard": ["./src/gate/pw-guard-export.ts"]
     }
   },
   "include": [
@@ -31,6 +31,7 @@
     "src/agents/**/*",
     "src/mcp/**/*",
     "src/startup/**/*",
+    "src/gate/**/*",
     "tests/**/*",
     "config/**/*"
   ],

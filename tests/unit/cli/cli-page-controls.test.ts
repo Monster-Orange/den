@@ -221,10 +221,10 @@ const DISPATCH: Record<string, { file: string; not?: string[] }> = {
   theme: { file: "theme-command.ts" },
   plugin: { file: "plugin-command.ts" },
   usage: { file: "usage-command.ts" },
-  gate: { file: "gate-command.ts" },
+  gate: { file: "../../gate/cli/gate-command.ts" },
   repo: { file: "repo-command.ts" },
   onboard: { file: "onboard-command.ts" },
-  verify: { file: "verify-command.ts" },
+  verify: { file: "../../gate/cli/verify-command.ts" },
 };
 
 function commands(): string[] {
