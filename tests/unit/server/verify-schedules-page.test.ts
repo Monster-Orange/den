@@ -5,7 +5,7 @@ import {
   allowBody,
   answerView,
   schedulesView,
-} from "../../../src/ui/server/public/verify-page.js";
+} from "../../../src/gate/ui/verify-page.js";
 import { installEnShell } from "./helpers/en-catalog.js";
 
 installEnShell();
@@ -344,7 +344,7 @@ describe("issue 214: Schedules (S11)", () => {
 
   it("every v.sch key it uses is in en, es and ja (the page's T1 covers v.*)", () => {
     const src = fs.readFileSync(
-      path.join(process.cwd(), "src/ui/server/public/verify-page.js"),
+      path.join(process.cwd(), "src/gate/ui/verify-page.js"),
       "utf-8",
     );
     expect(src).toMatch(/"v\.sch_t"/);

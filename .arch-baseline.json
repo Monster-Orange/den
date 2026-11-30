@@ -271,6 +271,21 @@
    "lines": 436,
    "fnMax": 70
   },
+  "src/gate/ui/gate-chip.js": {
+   "lines": 376,
+   "fnOver": 1,
+   "fnMax": 340
+  },
+  "src/gate/ui/perf-report.js": {
+   "lines": 329,
+   "fnOver": 1,
+   "fnMax": 128
+  },
+  "src/gate/ui/verify-page.js": {
+   "lines": 920,
+   "fnOver": 1,
+   "fnMax": 154
+  },
   "src/gate/verify-routes.ts": {
    "lines": 568,
    "fnMax": 85
@@ -507,7 +522,7 @@
    "fnMax": 109
   },
   "src/page-kit/ui-assets.ts": {
-   "lines": 461,
+   "lines": 457,
    "fnMax": 62
   },
   "src/page-kit/ui/busy-den.js": {
@@ -612,6 +627,125 @@
   "src/pillars/smoke/setup-global.ts": {
    "lines": 98,
    "fnMax": 80
+  },
+  "src/projects/environment-manager/derivation/derived-up.ts": {
+   "lines": 200,
+   "fnMax": 109
+  },
+  "src/projects/environment-manager/derivation/rules-http.ts": {
+   "lines": 194,
+   "fnMax": 85
+  },
+  "src/projects/environment-manager/health.ts": {
+   "lines": 700,
+   "fnMax": 103
+  },
+  "src/projects/environment-manager/log-tail.ts": {
+   "lines": 159,
+   "fnMax": 68
+  },
+  "src/projects/environment-manager/restore-on-boot.ts": {
+   "lines": 349,
+   "fnMax": 99
+  },
+  "src/projects/environment-manager/service-runner.ts": {
+   "lines": 2099,
+   "fnOver": 1,
+   "fnMax": 575
+  },
+  "src/projects/environment-manager/up-plan.ts": {
+   "lines": 242,
+   "fnMax": 75
+  },
+  "src/projects/environment-manager/workspace-manager.ts": {
+   "lines": 636,
+   "fnMax": 53
+  },
+  "src/projects/environment-manager/workspace-org.ts": {
+   "lines": 207,
+   "fnMax": 65
+  },
+  "src/projects/environment-manager/workspaces.ts": {
+   "lines": 888,
+   "fnMax": 57
+  },
+  "src/projects/graph-command.ts": {
+   "lines": 452,
+   "fnMax": 67
+  },
+  "src/projects/init.ts": {
+   "lines": 602,
+   "fnOver": 1,
+   "fnMax": 201
+  },
+  "src/projects/lifecycle-exec.ts": {
+   "lines": 217,
+   "fnMax": 120
+  },
+  "src/projects/manifest-validate-path.ts": {
+   "lines": 121,
+   "fnMax": 67
+  },
+  "src/projects/manifest/validate-layers.ts": {
+   "lines": 280,
+   "fnMax": 70
+  },
+  "src/projects/manifest/validate-manifest.ts": {
+   "lines": 177,
+   "fnMax": 69
+  },
+  "src/projects/onboard-command.ts": {
+   "lines": 185,
+   "fnMax": 76
+  },
+  "src/projects/onboard-reads.ts": {
+   "lines": 518,
+   "fnMax": 106
+  },
+  "src/projects/org-sources.ts": {
+   "lines": 255,
+   "fnMax": 100
+  },
+  "src/projects/readonly-routes.ts": {
+   "lines": 224,
+   "fnMax": 90
+  },
+  "src/projects/repo-command.ts": {
+   "lines": 628,
+   "fnOver": 1,
+   "fnMax": 280
+  },
+  "src/projects/service-command.ts": {
+   "lines": 485,
+   "fnOver": 1,
+   "fnMax": 226
+  },
+  "src/projects/services-list.ts": {
+   "lines": 226,
+   "fnOver": 1,
+   "fnMax": 186
+  },
+  "src/projects/stack-command.ts": {
+   "lines": 223,
+   "fnOver": 1,
+   "fnMax": 136
+  },
+  "src/projects/stacks/compose-health.ts": {
+   "lines": 172,
+   "fnMax": 63
+  },
+  "src/projects/stacks/runtime.ts": {
+   "lines": 536,
+   "fnMax": 53
+  },
+  "src/projects/validate-all.ts": {
+   "lines": 129,
+   "fnMax": 66
+  },
+  "src/projects/workspace-routes.ts": {
+   "lines": 2222,
+   "fnOver": 3,
+   "fnMax": 1741
   },
   "src/reports/feedback-command.ts": {
    "lines": 368,
@@ -833,75 +967,10 @@
    "fnOver": 2,
    "fnMax": 223
   },
-  "src/shared/den-identity.ts": {
-   "lines": 191,
-   "fnMax": 76
-  },
-  "src/shared/environment-manager/derivation/derived-up.ts": {
-   "lines": 200,
-   "fnMax": 109
-  },
-  "src/shared/environment-manager/derivation/rules-http.ts": {
-   "lines": 194,
-   "fnMax": 85
-  },
-  "src/shared/environment-manager/health.ts": {
-   "lines": 700,
-   "fnMax": 103
-  },
-  "src/shared/environment-manager/log-tail.ts": {
-   "lines": 159,
-   "fnMax": 68
-  },
-  "src/shared/environment-manager/restore-on-boot.ts": {
-   "lines": 349,
-   "fnMax": 99
-  },
-  "src/shared/environment-manager/service-runner.ts": {
-   "lines": 2099,
-   "fnOver": 1,
-   "fnMax": 575
-  },
-  "src/shared/environment-manager/up-plan.ts": {
-   "lines": 242,
-   "fnMax": 75
-  },
-  "src/shared/environment-manager/workspace-manager.ts": {
-   "lines": 636,
-   "fnMax": 53
-  },
-  "src/shared/environment-manager/workspace-org.ts": {
-   "lines": 207,
-   "fnMax": 65
-  },
-  "src/shared/environment-manager/workspaces.ts": {
-   "lines": 888,
-   "fnMax": 57
-  },
-  "src/shared/manifest/validate-layers.ts": {
-   "lines": 280,
-   "fnMax": 70
-  },
-  "src/shared/manifest/validate-manifest.ts": {
-   "lines": 177,
-   "fnMax": 69
-  },
-  "src/shared/org-sources.ts": {
-   "lines": 255,
-   "fnMax": 100
-  },
   "src/shared/settings-cli-rows.ts": {
    "lines": 814,
    "fnOver": 1,
    "fnMax": 338
-  },
-  "src/shared/stacks/compose-health.ts": {
-   "lines": 172,
-   "fnMax": 63
-  },
-  "src/shared/stacks/runtime.ts": {
-   "lines": 536,
-   "fnMax": 53
   },
   "src/shared/usage/report.ts": {
    "lines": 317,
@@ -912,7 +981,29 @@
    "fnOver": 1,
    "fnMax": 150
   },
-  "src/shared/web/web-session.ts": {
+  "src/sign-in/den-identity.ts": {
+   "lines": 191,
+   "fnMax": 76
+  },
+  "src/sign-in/device-flows.ts": {
+   "lines": 339,
+   "fnMax": 67
+  },
+  "src/sign-in/pair-routes.ts": {
+   "lines": 278,
+   "fnOver": 1,
+   "fnMax": 169
+  },
+  "src/sign-in/request-guard.ts": {
+   "lines": 1138,
+   "fnOver": 1,
+   "fnMax": 272
+  },
+  "src/sign-in/route-classes.ts": {
+   "lines": 1151,
+   "fnMax": 13
+  },
+  "src/sign-in/web-session.ts": {
    "lines": 1064,
    "fnOver": 1,
    "fnMax": 199
@@ -961,15 +1052,6 @@
    "fnOver": 1,
    "fnMax": 133
   },
-  "src/ui/cli/graph-command.ts": {
-   "lines": 452,
-   "fnMax": 67
-  },
-  "src/ui/cli/init.ts": {
-   "lines": 602,
-   "fnOver": 1,
-   "fnMax": 201
-  },
   "src/ui/cli/mcp-connect.ts": {
    "lines": 549,
    "fnOver": 1,
@@ -980,42 +1062,19 @@
    "fnOver": 1,
    "fnMax": 142
   },
-  "src/ui/cli/onboard-command.ts": {
-   "lines": 185,
-   "fnMax": 76
-  },
-  "src/ui/cli/onboard-reads.ts": {
-   "lines": 518,
-   "fnMax": 106
-  },
   "src/ui/cli/os-user-command.ts": {
    "lines": 340,
    "fnOver": 1,
    "fnMax": 122
   },
-  "src/ui/cli/repo-command.ts": {
-   "lines": 628,
-   "fnOver": 1,
-   "fnMax": 280
-  },
   "src/ui/cli/server-agent-ops.ts": {
    "lines": 346,
    "fnMax": 63
-  },
-  "src/ui/cli/service-command.ts": {
-   "lines": 485,
-   "fnOver": 1,
-   "fnMax": 226
   },
   "src/ui/cli/setting-change.ts": {
    "lines": 1507,
    "fnOver": 1,
    "fnMax": 189
-  },
-  "src/ui/cli/stack-command.ts": {
-   "lines": 223,
-   "fnOver": 1,
-   "fnMax": 136
   },
   "src/ui/cli/theme-command.ts": {
    "lines": 104,
@@ -1024,10 +1083,6 @@
   "src/ui/cli/usage-command.ts": {
    "lines": 296,
    "fnMax": 72
-  },
-  "src/ui/cli/validate-all.ts": {
-   "lines": 129,
-   "fnMax": 66
   },
   "src/ui/mcp/api.ts": {
    "lines": 412,
@@ -1046,35 +1101,18 @@
    "lines": 507,
    "fnMax": 110
   },
-  "src/ui/server/device-flows.ts": {
-   "lines": 339,
-   "fnMax": 67
-  },
   "src/ui/server/http-errors.ts": {
    "lines": 262,
    "fnMax": 69
   },
   "src/ui/server/index.ts": {
-   "lines": 11404,
+   "lines": 11401,
    "fnOver": 8,
-   "fnMax": 3988
+   "fnMax": 3985
   },
   "src/ui/server/keep-running-routes.ts": {
    "lines": 375,
    "fnMax": 96
-  },
-  "src/ui/server/lifecycle-exec.ts": {
-   "lines": 217,
-   "fnMax": 120
-  },
-  "src/ui/server/manifest-validate-path.ts": {
-   "lines": 121,
-   "fnMax": 67
-  },
-  "src/ui/server/pair-routes.ts": {
-   "lines": 278,
-   "fnOver": 1,
-   "fnMax": 169
   },
   "src/ui/server/public/address-card.js": {
    "lines": 311,
@@ -1142,11 +1180,6 @@
    "fnOver": 1,
    "fnMax": 145
   },
-  "src/ui/server/public/gate-chip.js": {
-   "lines": 376,
-   "fnOver": 1,
-   "fnMax": 340
-  },
   "src/ui/server/public/graph-model.js": {
    "lines": 643,
    "fnMax": 97
@@ -1166,11 +1199,6 @@
   "src/ui/server/public/peek.js": {
    "lines": 627,
    "fnMax": 114
-  },
-  "src/ui/server/public/perf-report.js": {
-   "lines": 329,
-   "fnOver": 1,
-   "fnMax": 128
   },
   "src/ui/server/public/persona-ui.css": {
    "lines": 576
@@ -1202,47 +1230,19 @@
    "fnOver": 1,
    "fnMax": 162
   },
-  "src/ui/server/public/verify-page.js": {
-   "lines": 920,
-   "fnOver": 1,
-   "fnMax": 154
-  },
-  "src/ui/server/readonly-routes.ts": {
-   "lines": 224,
-   "fnMax": 90
-  },
-  "src/ui/server/request-guard.ts": {
-   "lines": 1138,
-   "fnOver": 1,
-   "fnMax": 272
-  },
   "src/ui/server/restart-queue-service.ts": {
    "lines": 148,
    "fnMax": 62
-  },
-  "src/ui/server/route-classes.ts": {
-   "lines": 1152,
-   "fnMax": 13
   },
   "src/ui/server/server-agent-routes.ts": {
    "lines": 226,
    "fnOver": 1,
    "fnMax": 145
   },
-  "src/ui/server/services-list.ts": {
-   "lines": 226,
-   "fnOver": 1,
-   "fnMax": 186
-  },
   "src/ui/server/theme-routes.ts": {
    "lines": 232,
    "fnOver": 1,
    "fnMax": 126
-  },
-  "src/ui/server/workspace-routes.ts": {
-   "lines": 2222,
-   "fnOver": 3,
-   "fnMax": 1741
   },
   "src/updates/changelog-parser.ts": {
    "lines": 79,
@@ -1316,6 +1316,11 @@
   "src/notifications/notification-service.ts",
   "src/pillars/journeys/report/render.ts",
   "src/pillars/journeys/report/results.ts",
+  "src/projects/environment-manager/service-runner.ts",
+  "src/projects/onboard-command.ts",
+  "src/projects/onboard-reads.ts",
+  "src/projects/repo-command.ts",
+  "src/projects/stacks/owners.ts",
   "src/reports/report-routes.ts",
   "src/reports/report-visibility.ts",
   "src/secrets/stores/index.ts",
@@ -1335,10 +1340,8 @@
   "src/shared/secrets/index.ts",
   "src/shared/stacks/owners.ts",
   "src/shared/time-zone.ts",
+  "src/sign-in/auth/test-accounts.ts",
   "src/ui/cli/config-command.ts",
-  "src/ui/cli/onboard-command.ts",
-  "src/ui/cli/onboard-reads.ts",
-  "src/ui/cli/repo-command.ts",
   "src/ui/cli/setting-change.ts",
   "src/ui/mcp/gate-box-tools.ts",
   "src/ui/mcp/tools.ts",

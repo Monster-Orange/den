@@ -6,7 +6,7 @@ import { browserRoots } from "../helpers/browser-files.js";
 const PUBLIC = path.join(__dirname, "../../../src/ui/server/public");
 
 const MOVED = [
-  "restart-den.js",
+  "../../../updates/ui/restart-den.js",
   "ws-delete-agents.js",
   "server-agent-page.js",
   ...fs

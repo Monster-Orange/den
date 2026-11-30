@@ -4,7 +4,7 @@ import {
   edgeView,
   mountEdge,
 } from "../../../src/ui/server/public/edge-page.js";
-import { renderPerfReportHtml } from "../../../src/ui/server/public/perf-report.js";
+import { renderPerfReportHtml } from "../../../src/gate/ui/perf-report.js";
 import { resolveHistorySource } from "../../../src/ui/server/log-history.js";
 import { installShell } from "./helpers/en-catalog.js";
 

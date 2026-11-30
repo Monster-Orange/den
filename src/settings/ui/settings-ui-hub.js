@@ -1,10 +1,10 @@
-import { restartDen } from "/restart-den.js";
+import { restartDen } from "/updates/ui/restart-den.js";
 import {
   followRestarts,
   mergeLive,
   restartResultHtml,
   wireRestartNow,
-} from "/restart-result.js";
+} from "/updates/ui/restart-result.js";
 import { escR } from "./settings-ui-runtimes.js";
 import { L } from "./settings-common.js";
 import { drawHub } from "./settings-ui-hub-project.js";

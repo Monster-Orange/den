@@ -82,9 +82,9 @@ describe("T2 parity: Den's way = the kit's way, same zone and language", () => {
     };
     mods = {
       address: await import("../../../src/ui/server/public/address-card.js"),
-      gate: await import("../../../src/ui/server/public/gate-chip.js"),
+      gate: await import("../../../src/gate/ui/gate-chip.js"),
       bell: await import("../../../src/ui/server/public/bell.js"),
-      verify: await import("../../../src/ui/server/public/verify-page.js"),
+      verify: await import("../../../src/gate/ui/verify-page.js"),
       settings: await import("../../../src/settings/ui/settings-registry.js"),
     };
   });
