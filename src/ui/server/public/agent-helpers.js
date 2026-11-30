@@ -1,6 +1,6 @@
 import { focusBack, openTranscript, refindKey } from "/transcript-view.js";
-import { dismissable } from "/popover.js";
-import { dialogHtml, mountDialog } from "/dialog-den.js";
+import { dismissable } from "/page-kit/ui/popover.js";
+import { dialogHtml, mountDialog } from "/page-kit/ui/dialog-den.js";
 
 const t = (key, vars) => window.denShell?.t?.(key, vars) ?? key;
 const esc = (s) =>

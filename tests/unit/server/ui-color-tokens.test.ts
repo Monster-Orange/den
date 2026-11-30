@@ -32,10 +32,10 @@ describe("UI colors come from theme tokens", () => {
       "logs.html",
       "release.html",
       "environments.html",
-      "header.js",
+      "../../../page-frame/ui/header.js",
       "graph.css",
       "graph.js",
-      "panel.js",
+      "../../../page-frame/ui/panel.js",
     ])
       expect(files).toContain(f);
   });

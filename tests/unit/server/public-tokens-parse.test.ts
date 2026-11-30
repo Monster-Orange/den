@@ -67,7 +67,8 @@ function classicScripts(): Set<string> {
     const re = /<script\b([^>]*)>/gi;
     for (let m = re.exec(html); m; m = re.exec(html)) {
       const src = /\bsrc\s*=\s*["']\/?([^"']+)["']/i.exec(m[1])?.[1];
-      if (src && !/\btype\s*=\s*["']?module/i.test(m[1])) out.add(src);
+      if (src && !/\btype\s*=\s*["']?module/i.test(m[1]))
+        out.add(/^[a-z][a-z0-9-]*\/ui\//.test(src) ? `../../../${src}` : src);
     }
   }
   return out;
@@ -124,7 +125,9 @@ describe("served pages parse with any product name", () => {
       expect(parseError(dev0, tmp, true)).toMatch(/SyntaxError/);
       const bare = "let _acme-denConfig = null;\n";
       expect(parseError(bare, tmp, true)).toMatch(/SyntaxError/);
-      expect(classicScripts().has("shell.js")).toBe(true);
+      expect(classicScripts().has("../../../page-frame/ui/shell.js")).toBe(
+        true,
+      );
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true });
     }

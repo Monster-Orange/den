@@ -1,5 +1,5 @@
 import { playAlertSound, primeAlertSounds } from "./alert-sounds.js";
-import { tabCount } from "./tab-count.js";
+import { tabCount } from "/page-kit/ui/tab-count.js";
 
 const POLL_MS = 5000;
 const CLAIMED = "den-alerts-shown";

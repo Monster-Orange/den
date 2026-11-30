@@ -5,7 +5,7 @@ import { browserEntries } from "../helpers/browser-files.js";
 
 const PUBLIC = path.join(process.cwd(), "src", "ui", "server", "public");
 const read = (f: string) => fs.readFileSync(path.join(PUBLIC, f), "utf-8");
-const SHELL = read("shell.js");
+const SHELL = read("../../../page-frame/ui/shell.js");
 const KIT = ["shell-html.js", "shell.css"]
   .map((f) =>
     fs.readFileSync(
@@ -63,7 +63,7 @@ describe("every page mounts the shell", () => {
       const pin = healthEnv ? ` data-health-env="${healthEnv}"` : "";
       expect(first).toMatch(
         new RegExp(
-          `^<!--[^\\n]*-->\\s*<div id="den-shell" data-page="${page}"${pin}></div>\\s*<script src="/shell.js"></script>`,
+          `^<!--[^\\n]*-->\\s*<div id="den-shell" data-page="${page}"${pin}></div>\\s*<script src="/page-frame/ui/shell.js"></script>`,
         ),
       );
     },
@@ -100,8 +100,14 @@ describe("every page mounts the shell", () => {
   );
 
   it("is served", async () => {
-    const { UI_MODULES } = await import("../../../src/ui/server/ui-assets.js");
-    expect(UI_MODULES).toContain("/shell.js");
+    const { domainUiFile } =
+      await import("../../../src/ui/server/ui-assets.js");
+    expect(
+      domainUiFile(
+        "/page-frame/ui/shell.js",
+        path.resolve("src/ui/server/public"),
+      ),
+    ).toBe(path.resolve("src/page-frame/ui/shell.js"));
   });
 });
 
@@ -121,7 +127,7 @@ describe("the shell's source", () => {
     expect(SHELL.match(/id: "ws-pill"/g)).toHaveLength(1);
     expect(SHELL).toMatch(/function orgCrumb\([\s\S]*?id: "org-crumb",/);
     expect(SHELL).not.toMatch(/scope-sel|scope-wrap|den-ws-pill/);
-    const header = read("header.js");
+    const header = read("../../../page-frame/ui/header.js");
     expect(header).not.toMatch(
       /ws-menu|_renderPickerPill|key\.textContent = "Focus"/,
     );
@@ -173,7 +179,7 @@ describe("one main landmark per page (SA's dev.17 run)", () => {
       ]);
       expect(html).not.toMatch(/role="main"/);
       expect(html).toMatch(
-        /<script src="\/shell\.js"><\/script>\s*(<!--[^\n]*-->\s*)?<main id="den-content">/,
+        /<script src="\/page-frame\/ui\/shell\.js"><\/script>\s*(<!--[^\n]*-->\s*)?<main id="den-content">/,
       );
       expect(html).toMatch(/<\/main>\s*<\/body>/);
     },
@@ -197,7 +203,7 @@ describe("frame leftovers are gone", () => {
 });
 
 describe("header.js drives one env for every page", () => {
-  const header = read("header.js");
+  const header = read("../../../page-frame/ui/header.js");
   it("fills the shell's picker and restores the last env", () => {
     expect(header).toMatch(/export function envReady\(\)/);
     expect(header).toMatch(/localStorage\.setItem\(LS_ENV, sel\.value\)/);
@@ -231,7 +237,7 @@ describe("Environments groups services by their repo's org", () => {
     expect(env).not.toMatch(/org: r\.org/);
   });
   it("loads the shell's behaviour like every other page", () => {
-    expect(env).toMatch(/from "\/header\.js"/);
+    expect(env).toMatch(/from "\/page-frame\/ui\/header\.js"/);
   });
 });
 
@@ -274,9 +280,10 @@ describe("the old settings entry points go to the Settings page (R21)", () => {
     expect(page).not.toMatch(/registerSetting\(/);
     for (const f of browserEntries(PUBLIC))
       if (
-        !["../../../settings/ui/settings-registry.js", "shell.js"].includes(
-          f,
-        ) &&
+        ![
+          "../../../settings/ui/settings-registry.js",
+          "../../../page-frame/ui/shell.js",
+        ].includes(f) &&
         fs.statSync(path.join(PUBLIC, f)).isFile()
       )
         expect([f, /registerSetting\(/.test(read(f))]).toEqual([f, false]);

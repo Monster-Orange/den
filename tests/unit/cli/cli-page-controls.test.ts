@@ -54,16 +54,25 @@ const LISTING: Record<string, Entry> = {
   applications: R,
   mcp: script("the stdio MCP server and agent registration"),
   usage: R,
-  feedback: page("shell.js", "DUI.reportButtonHtml("),
-  report: page("shell.js", "DUI.reportButtonHtml("),
+  feedback: page("../../../page-frame/ui/shell.js", "DUI.reportButtonHtml("),
+  report: page("../../../page-frame/ui/shell.js", "DUI.reportButtonHtml("),
   onboard: R,
   repo: R,
 
   "workspace list": R,
-  "workspace activate": page("header.js", "/api/workspaces"),
-  "workspace deactivate": page("header.js", "/api/workspaces"),
-  "workspace focus": page("header.js", "/api/workspaces"),
-  "workspace use": page("header.js", "/api/workspaces"),
+  "workspace activate": page(
+    "../../../page-frame/ui/header.js",
+    "/api/workspaces",
+  ),
+  "workspace deactivate": page(
+    "../../../page-frame/ui/header.js",
+    "/api/workspaces",
+  ),
+  "workspace focus": page(
+    "../../../page-frame/ui/header.js",
+    "/api/workspaces",
+  ),
+  "workspace use": page("../../../page-frame/ui/header.js", "/api/workspaces"),
   "workspace create": page("services.html", "/api/workspaces"),
   "workspace delete": page("local-dev.html", "/api/workspaces"),
   "workspace code": script("opens the project in an editor"),
@@ -219,7 +228,7 @@ const DISPATCH: Record<string, { file: string; not?: string[] }> = {
   github: { file: "../../github/github-command.ts" },
   hub: { file: "hub-command.ts" },
   theme: { file: "theme-command.ts" },
-  plugin: { file: "plugin-command.ts" },
+  plugin: { file: "../../page-kit/plugin-command.ts" },
   usage: { file: "usage-command.ts" },
   gate: { file: "../../gate/cli/gate-command.ts" },
   repo: { file: "repo-command.ts" },
@@ -228,7 +237,7 @@ const DISPATCH: Record<string, { file: string; not?: string[] }> = {
 };
 
 function commands(): string[] {
-  const src = read(CLI, "index.ts");
+  const src = read(path.join(CLI, "../../startup"), "cli-main.ts");
   const m = /const TELEMETRY_COMMANDS = new Set<string>\(\[([\s\S]*?)\]\)/.exec(
     src,
   );

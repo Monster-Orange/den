@@ -297,9 +297,11 @@ describe("the bell line", () => {
 
   it("every reason's line is in en, es and ja", () => {
     const pub = path.join(__dirname, "../../../src/ui/server/public");
-    const files = ["shell.js", "i18n/es.js", "i18n/ja.js"].map((f) =>
-      fs.readFileSync(path.join(pub, f), "utf-8"),
-    );
+    const files = [
+      "../../../page-frame/ui/shell.js",
+      "i18n/es.js",
+      "i18n/ja.js",
+    ].map((f) => fs.readFileSync(path.join(pub, f), "utf-8"));
     for (const key of Object.values(HUB_COMMENTS_KEYS))
       for (const f of files) expect(f).toContain(`"${key}":`);
   });

@@ -466,7 +466,14 @@ describe("the registry's rules", () => {
 
   it("the shell refuses a distribution row with a write, or an unknown scope", () => {
     const shell = fs.readFileSync(
-      path.join(process.cwd(), "src", "ui", "server", "public", "shell.js"),
+      path.join(
+        process.cwd(),
+        "src",
+        "ui",
+        "server",
+        "public",
+        "../../../page-frame/ui/shell.js",
+      ),
       "utf-8",
     );
     expect(shell).toMatch(

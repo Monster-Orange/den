@@ -37,7 +37,7 @@ describe("the type check's baseline (den#145)", () => {
     const entries = baseline().map((b) => b.entry);
     for (const f of [
       "src/ui/server/index.ts",
-      "src/ui/cli/index.ts",
+      "src/startup/cli-main.ts",
       "src/shared/manifest/schema.ts",
       "src/shared/manifest/validate-manifest.ts",
       "src/shared/manifest/migrate-manifest.ts",

@@ -358,7 +358,7 @@ describe("the map (tests/affected-map.json)", () => {
     const rules = call<Map["rules"]>(MAP_GEN, "buildRules");
     for (const f of [
       "src/settings/ui/settings-ui-hub.js",
-      "src/ui/server/public/qr.js",
+      "src/page-kit/ui/qr.js",
     ]) {
       const s = select({
         changed: [f],
@@ -554,7 +554,7 @@ describe("shell.js and the top-level data files run their readers, not everythin
     );
 
   it("shell.js: every browser spec, every test that names it, the helpers' importers and smoke", () => {
-    const s = pick("src/ui/server/public/shell.js", {
+    const s = pick("src/page-frame/ui/shell.js", {
       "tests/unit/server/helpers/en-catalog.ts": [
         "tests/unit/server/x.test.ts",
       ],
@@ -564,7 +564,7 @@ describe("shell.js and the top-level data files run their readers, not everythin
     const files = new Set(Object.keys(s.files));
     const want = [
       ...TESTS.filter((t) => t.endsWith(".browser.test.ts")),
-      ...readers("shell.js"),
+      ...readers("../../../page-frame/ui/shell.js"),
       ...MAP.smoke,
     ];
     expect(want.filter((t) => !files.has(t))).toEqual([]);

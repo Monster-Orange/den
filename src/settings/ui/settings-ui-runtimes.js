@@ -1,4 +1,4 @@
-import { comboHtml } from "/combobox.js";
+import { comboHtml } from "/page-kit/ui/combobox.js";
 import { L } from "./settings-common.js";
 
 export const escR = (s) =>

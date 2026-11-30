@@ -330,13 +330,21 @@ describe("the two settings: gate settings and the Settings page", () => {
     const reg = readSettingsSources();
     for (const id of ["gate_box_default", "gate_host_only"]) {
       expect(reg).toContain(`id: "server.${id}"`);
-      for (const f of ["shell.js", "i18n/es.js", "i18n/ja.js"]) {
+      for (const f of [
+        "../../../page-frame/ui/shell.js",
+        "i18n/es.js",
+        "i18n/ja.js",
+      ]) {
         const s = fs.readFileSync(path.join(pub, f), "utf-8");
         expect(s).toContain(`"set.server.${id}":`);
         expect(s).toContain(`"set.server.${id}.d":`);
       }
     }
-    for (const f of ["shell.js", "i18n/es.js", "i18n/ja.js"]) {
+    for (const f of [
+      "../../../page-frame/ui/shell.js",
+      "i18n/es.js",
+      "i18n/ja.js",
+    ]) {
       const s = fs.readFileSync(path.join(pub, f), "utf-8");
       expect(s).toContain(`"set.server.gate_box_default.any":`);
       expect(s).toContain(`"set.server.gate_box_default.local":`);

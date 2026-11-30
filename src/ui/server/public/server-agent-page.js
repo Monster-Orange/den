@@ -1,7 +1,7 @@
 
 import { paneSettings, termPane } from "/term-pane.js";
 import { imeOnce } from "/term-input.js";
-import { dialogHtml, mountDialog } from "/dialog-den.js";
+import { dialogHtml, mountDialog } from "/page-kit/ui/dialog-den.js";
 
 const t = (key, vars) => globalThis.window?.denShell?.t?.(key, vars) ?? key;
 const esc = (s) =>

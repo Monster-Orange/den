@@ -153,7 +153,11 @@ describe("the Gate pop-up and its words (issue 1274)", () => {
     expect(js).toMatch(/body\.machine/);
   });
   it("en, es and ja each have the words, with their numbers", () => {
-    for (const f of ["shell.js", "i18n/es.js", "i18n/ja.js"]) {
+    for (const f of [
+      "../../../page-frame/ui/shell.js",
+      "i18n/es.js",
+      "i18n/ja.js",
+    ]) {
       const s = read(f);
       expect(s).toMatch(/"gate\.memoryHold":\s*"[^"]*\{free\}[^"]*\{limit\}/);
       expect(s).toMatch(/"gate\.vms":\s*"[^"]*\{promised\}[^"]*\{limit\}/);

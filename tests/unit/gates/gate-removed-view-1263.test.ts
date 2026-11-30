@@ -36,7 +36,11 @@ describe("issue 1263: the Gate queue shows removed containers", () => {
   const read = (f: string) => fs.readFileSync(path.join(pub, f), "utf-8");
 
   it("(2) en, es and ja have the heading and the lines, with every value", () => {
-    for (const f of ["shell.js", "i18n/es.js", "i18n/ja.js"]) {
+    for (const f of [
+      "../../../page-frame/ui/shell.js",
+      "i18n/es.js",
+      "i18n/ja.js",
+    ]) {
       const src = read(f);
       expect([f, /"gate\.removedH":\s*"\S/.test(src)]).toEqual([f, true]);
       const line = /"gate\.removed":\s*"([^"]*)"/.exec(src)?.[1] ?? "";

@@ -25,7 +25,11 @@ function catalogs(): Record<string, Record<string, string>> {
     },
     Intl,
   });
-  for (const f of ["i18n/es.js", "i18n/ja.js", "shell.js"]) {
+  for (const f of [
+    "i18n/es.js",
+    "i18n/ja.js",
+    "../../../page-frame/ui/shell.js",
+  ]) {
     try {
       vm.runInContext(read(f), ctx);
     } catch {
@@ -153,7 +157,7 @@ describe("issue 209: the Verify page", () => {
   });
 
   it('T2: the nav\'s Verify item is "Checks" at /verify; Tests stays for the older kinds', () => {
-    const shell = read("shell.js");
+    const shell = read("../../../page-frame/ui/shell.js");
     const item = (id: string) =>
       new RegExp(
         `id: "${id}",\\s*label: "(n\\.[\\w.]+)",[^}]*?href: "([^"]+)"`,

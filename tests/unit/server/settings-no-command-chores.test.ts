@@ -68,7 +68,11 @@ const chore = (lang: string, s: string) =>
   CHORE[lang].some((r) => r.test(withoutTail(s)));
 
 const REGISTRY = readSettingsSources();
-const messages = catalogs("i18n/es.js", "i18n/ja.js", "shell.js");
+const messages = catalogs(
+  "i18n/es.js",
+  "i18n/ja.js",
+  "../../../page-frame/ui/shell.js",
+);
 const LOOKED_UP = new Set(
   [...REGISTRY.matchAll(/\b(?:L|t)\(\s*"([\w.-]+)"/g)].map((m) => m[1]),
 );

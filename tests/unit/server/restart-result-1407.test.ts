@@ -86,7 +86,11 @@ describe("issue 1407: the page shows each agent's answer", () => {
       "rs.allName",
       "rs.timedOut",
     ];
-    for (const f of ["shell.js", "i18n/es.js", "i18n/ja.js"]) {
+    for (const f of [
+      "../../../page-frame/ui/shell.js",
+      "i18n/es.js",
+      "i18n/ja.js",
+    ]) {
       const src = fs.readFileSync(path.join(root, f), "utf-8");
       for (const k of keys)
         expect({ f, k, has: src.includes(`"${k}"`) }).toEqual({

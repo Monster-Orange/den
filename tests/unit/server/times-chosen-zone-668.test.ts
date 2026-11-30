@@ -7,7 +7,8 @@ import { browserRoots } from "../helpers/browser-files.js";
 const PUBLIC = path.resolve(__dirname, "../../../src/ui/server/public");
 
 const ALLOW: Record<string, string> = {
-  "shell.js": "fallback before /kit/time.js loads, with data-den-tz",
+  "../../../page-frame/ui/shell.js":
+    "fallback before /kit/time.js loads, with data-den-tz",
   "logs.html": "fixed-width log clock in the kit's zone",
 };
 

@@ -1528,7 +1528,7 @@
   <body>
     <!-- The shell: top bar and rail, the same on every page (shell.js). -->
     <div id="den-shell" data-page="local-dev" data-health-env="local"></div>
-    <script src="/shell.js"></script>
+    <script src="/page-frame/ui/shell.js"></script>
 
     <!-- The page's one main landmark: everything after the shell. -->
     <main id="den-content">
@@ -1610,8 +1610,8 @@
           problemCards,
           problemFix,
           buildRow,
-        } from "/header.js";
-        import { checkLine } from "/topbar.js";
+        } from "/page-frame/ui/header.js";
+        import { checkLine } from "/page-frame/ui/topbar.js";
         import { formatTime } from "/kit/time.js";
         import {
           moveProject,
@@ -1629,7 +1629,7 @@
         import { agentsSectionHtml, mountAgents } from "/agents-section.js";
         // issue 133: Den's own dialogs, in the page's language, never the
         // browser's confirm(), prompt() or alert().
-        import { askConfirm, askText, tell } from "/dialog-den.js";
+        import { askConfirm, askText, tell } from "/page-kit/ui/dialog-den.js";
         // Issue 806: Add Service, on the kit's dialog.
         import {
           openAddService,

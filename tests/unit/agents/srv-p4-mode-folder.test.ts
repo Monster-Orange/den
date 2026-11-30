@@ -60,9 +60,11 @@ describe("SRV-P4: project_mode", () => {
     if (!c.ok) return;
     expect(c.detailKeys).toHaveLength(c.details.length);
     const pub = path.resolve(__dirname, "../../../src/ui/server/public");
-    const cats = ["shell.js", "i18n/es.js", "i18n/ja.js"].map((f) =>
-      fs.readFileSync(path.join(pub, f), "utf-8"),
-    );
+    const cats = [
+      "../../../page-frame/ui/shell.js",
+      "i18n/es.js",
+      "i18n/ja.js",
+    ].map((f) => fs.readFileSync(path.join(pub, f), "utf-8"));
     for (const k of c.detailKeys!) {
       expect(k).not.toBeNull();
       for (const cat of cats) expect(cat).toContain(`"${k!.key}":`);

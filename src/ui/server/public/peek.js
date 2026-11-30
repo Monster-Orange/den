@@ -287,7 +287,7 @@ export async function openPeek(target, { opener = null, bell = null } = {}) {
   }
   cssLink();
   xtermCss();
-  const { mountDialog } = await import("/dialog-den.js");
+  const { mountDialog } = await import("/page-kit/ui/dialog-den.js");
   const st = {
     target,
     bell,

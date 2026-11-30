@@ -163,7 +163,11 @@ describe("issue 659: the words, in en, es and ja", () => {
       },
       Intl,
     });
-    for (const f of ["shell.js", "i18n/es.js", "i18n/ja.js"])
+    for (const f of [
+      "../../../page-frame/ui/shell.js",
+      "i18n/es.js",
+      "i18n/ja.js",
+    ])
       try {
         vm.runInContext(fs.readFileSync(path.join(PUBLIC, f), "utf-8"), ctx);
       } catch {

@@ -121,7 +121,10 @@ describe("button.css", () => {
 
 describe("Den keeps no copy of the button", () => {
   it("Den's frame script no longer styles .den-btn itself", () => {
-    const shell = fs.readFileSync(path.join(DEN_PUBLIC, "shell.js"), "utf-8");
+    const shell = fs.readFileSync(
+      path.join(DEN_PUBLIC, "../../../page-frame/ui/shell.js"),
+      "utf-8",
+    );
     expect(shell).not.toMatch(/"\s*(a)?\.den-btn[\s.:,{]/);
   });
 

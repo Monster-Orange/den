@@ -424,7 +424,7 @@ async function showProject(ws) {
     /* empty */
   }
   try {
-    await (await import("/header.js")).refreshWorkspacePill?.();
+    await (await import("/page-frame/ui/header.js")).refreshWorkspacePill?.();
   } catch {
     /* empty */
   }

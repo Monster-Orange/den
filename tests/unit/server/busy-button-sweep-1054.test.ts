@@ -131,7 +131,7 @@ describe("issue 1054: the waits with no button of their own", () => {
   });
 
   it("the kit's dialog holds the pressed button through Den's held state", () => {
-    expect(read("dialog-den.js")).toMatch(
+    expect(read("../../../page-kit/ui/dialog-den.js")).toMatch(
       /hold:\s*\(b\)\s*=>\s*sh\(\)\?\.holdDots\?\.\(b\)/,
     );
   });

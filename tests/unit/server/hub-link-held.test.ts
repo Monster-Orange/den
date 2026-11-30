@@ -146,9 +146,11 @@ describe("issue 647 clause 1: hub_link waits as a held write; Allow links it", (
     expect(c.details.join("\n")).toMatch(/Then: Comet \(comet\)/);
     expect(c.detailKeys).toHaveLength(c.details.length);
     const pub = path.resolve(__dirname, "../../../src/ui/server/public");
-    const cats = ["shell.js", "i18n/es.js", "i18n/ja.js"].map((f) =>
-      fs.readFileSync(path.join(pub, f), "utf-8"),
-    );
+    const cats = [
+      "../../../page-frame/ui/shell.js",
+      "i18n/es.js",
+      "i18n/ja.js",
+    ].map((f) => fs.readFileSync(path.join(pub, f), "utf-8"));
     for (const k of [
       ...c.detailKeys!.map((x) => x!.key),
       "ap.do.hub_link",

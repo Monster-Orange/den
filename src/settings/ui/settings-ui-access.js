@@ -700,7 +700,7 @@ function wireTokenField(host, ctx, line, t) {
   };
   clear.addEventListener("click", async () => {
     note.hidden = true;
-    const { askConfirm } = await import("/dialog-den.js");
+    const { askConfirm } = await import("/page-kit/ui/dialog-den.js");
     const ok = await askConfirm({
       title: t("keep.clearTitle"),
       message: t("keep.clearAsk"),
@@ -832,7 +832,7 @@ export function renderKeepRunning(host, ctx) {
                     : t("busy.saveS"),
             },
           ),
-        askSudo: async (need) => (await import("/topbar.js")).askSudo(need),
+        askSudo: async (need) => (await import("/page-frame/ui/topbar.js")).askSudo(need),
         waitBack: () => restartDen({ confirm: false, post: false }),
       });
       say(

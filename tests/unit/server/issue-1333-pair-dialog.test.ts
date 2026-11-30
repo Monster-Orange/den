@@ -19,7 +19,7 @@ import {
   pairEventDetail,
   signinRequestCounts,
 } from "../../../src/ui/server/signin-request-log.js";
-import { wirePair } from "../../../src/ui/server/public/error-page.js";
+import { wirePair } from "../../../src/page-kit/ui/error-page.js";
 import { signinRequestLines } from "../../../src/ui/cli/doctor-command.js";
 import * as os from "os";
 
@@ -37,7 +37,11 @@ function catalogs(): Record<string, Table> {
     addEventListener: () => {},
   };
   const ctx = vm.createContext({ window, document, Intl });
-  for (const f of ["i18n/es.js", "i18n/ja.js", "shell.js"]) {
+  for (const f of [
+    "i18n/es.js",
+    "i18n/ja.js",
+    "../../../page-frame/ui/shell.js",
+  ]) {
     try {
       vm.runInContext(read(f), ctx, { filename: f });
     } catch {
@@ -48,7 +52,7 @@ function catalogs(): Record<string, Table> {
 }
 
 describe("issue 1333 (1, 4): the dialog's markup", () => {
-  const shell = read("shell.js");
+  const shell = read("../../../page-frame/ui/shell.js");
   const markup = shell.slice(
     shell.indexOf('d.id = "den-pair-dlg"'),
     shell.indexOf("function prShow("),

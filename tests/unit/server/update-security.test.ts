@@ -276,7 +276,11 @@ describe("the security bell item", () => {
 
   it("its words are in en, es and ja", () => {
     const pub = path.join(process.cwd(), "src", "ui", "server", "public");
-    for (const f of ["shell.js", "i18n/es.js", "i18n/ja.js"])
+    for (const f of [
+      "../../../page-frame/ui/shell.js",
+      "i18n/es.js",
+      "i18n/ja.js",
+    ])
       expect(fs.readFileSync(path.join(pub, f), "utf8")).toMatch(
         /"bell\.m\.updatedSecurity":/,
       );

@@ -231,7 +231,11 @@ describe("the Gate page's words", () => {
   const read = (f: string) => fs.readFileSync(path.join(pub, f), "utf-8");
 
   it("en, es and ja have the words, and the Settings rows", () => {
-    for (const f of ["shell.js", "i18n/es.js", "i18n/ja.js"]) {
+    for (const f of [
+      "../../../page-frame/ui/shell.js",
+      "i18n/es.js",
+      "i18n/ja.js",
+    ]) {
       const src = read(f);
       expect(src).toMatch(/"gate\.startHold":\s*"[^"]*\{load\}[^"]*\{limit\}/);
       const left = /"gate\.leftovers":\s*"([^"]*)"/.exec(src)?.[1] ?? "";

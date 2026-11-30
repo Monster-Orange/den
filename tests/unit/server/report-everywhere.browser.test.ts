@@ -12,7 +12,6 @@ import { launchBrowser } from "../helpers/browser.js";
 
 jest.setTimeout(60_000);
 
-
 let browser: Browser | null = null;
 let s: AgentsPageServer | null = null;
 
@@ -225,7 +224,7 @@ describe("the Report button in every pop-up (FB, den#81)", () => {
       }),
     );
     await p.evaluate(
-      `${pageImport("/topbar.js")}.then((m) => { void m.askSudo({ command: "make install" }); })`,
+      `${pageImport("/page-frame/ui/topbar.js")}.then((m) => { void m.askSudo({ command: "make install" }); })`,
     );
     await p.waitForSelector("#den-lock-pop");
     await clean(p);
@@ -274,7 +273,7 @@ describe("the Report button in every pop-up (FB, den#81)", () => {
       }),
     );
     await p.evaluate(
-      `${pageImport("/topbar.js")}.then((m) => { void m.askSudo({ command: "make install" }); })`,
+      `${pageImport("/page-frame/ui/topbar.js")}.then((m) => { void m.askSudo({ command: "make install" }); })`,
     );
     await p.waitForSelector("#den-lock-pop");
     await p.waitForTimeout(300);

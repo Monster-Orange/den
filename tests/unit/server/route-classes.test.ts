@@ -25,7 +25,9 @@ for (const f of fs.readdirSync(SERVER))
 for (const d of fs.readdirSync(SRC)) {
   const dir = path.join(SRC, d);
   if (d === "ui" || !fs.statSync(dir).isDirectory()) continue;
-  for (const f of fs.readdirSync(dir).filter((f) => /-routes\.ts$/.test(f))) {
+  for (const f of fs
+    .readdirSync(dir)
+    .filter((f) => /-routes\.ts$/.test(f) || f === "ui-assets.ts")) {
     if (DISPATCHER_PATHS.has(f)) throw new Error(`two dispatchers named ${f}`);
     DISPATCHER_PATHS.set(f, path.join(dir, f));
   }

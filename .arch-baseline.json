@@ -228,21 +228,6 @@
    "lines": 436,
    "fnMax": 70
   },
-  "src/gate/ui/gate-chip.js": {
-   "lines": 376,
-   "fnOver": 1,
-   "fnMax": 340
-  },
-  "src/gate/ui/perf-report.js": {
-   "lines": 329,
-   "fnOver": 1,
-   "fnMax": 128
-  },
-  "src/gate/ui/verify-page.js": {
-   "lines": 920,
-   "fnOver": 1,
-   "fnMax": 154
-  },
   "src/gate/verify-routes.ts": {
    "lines": 568,
    "fnMax": 85
@@ -352,6 +337,59 @@
   "src/notifications/notifications.ts": {
    "lines": 913,
    "fnMax": 82
+  },
+  "src/page-frame/ui/header.js": {
+   "lines": 615,
+   "fnMax": 45
+  },
+  "src/page-frame/ui/panel.js": {
+   "lines": 830,
+   "fnMax": 73
+  },
+  "src/page-frame/ui/shell.js": {
+   "lines": 10256,
+   "fnOver": 1,
+   "fnMax": 10256
+  },
+  "src/page-frame/ui/topbar.js": {
+   "lines": 1324,
+   "fnOver": 1,
+   "fnMax": 167
+  },
+  "src/page-kit/plugin-command.ts": {
+   "lines": 749,
+   "fnOver": 2,
+   "fnMax": 172
+  },
+  "src/page-kit/plugins/manifest.ts": {
+   "lines": 317,
+   "fnOver": 1,
+   "fnMax": 134
+  },
+  "src/page-kit/theme/contract.ts": {
+   "lines": 467,
+   "fnMax": 109
+  },
+  "src/page-kit/ui-assets.ts": {
+   "lines": 463,
+   "fnMax": 62
+  },
+  "src/page-kit/ui/busy-den.js": {
+   "lines": 499,
+   "fnMax": 40
+  },
+  "src/page-kit/ui/combobox.js": {
+   "lines": 127,
+   "fnMax": 101
+  },
+  "src/page-kit/ui/error-page.js": {
+   "lines": 1094,
+   "fnOver": 4,
+   "fnMax": 186
+  },
+  "src/page-kit/ui/tab-count.js": {
+   "lines": 109,
+   "fnMax": 77
   },
   "src/pillars/api/global-setup.ts": {
    "lines": 70,
@@ -765,11 +803,6 @@
    "lines": 255,
    "fnMax": 100
   },
-  "src/shared/plugins/manifest.ts": {
-   "lines": 317,
-   "fnOver": 1,
-   "fnMax": 134
-  },
   "src/shared/settings-cli-rows.ts": {
    "lines": 814,
    "fnOver": 1,
@@ -782,10 +815,6 @@
   "src/shared/stacks/runtime.ts": {
    "lines": 536,
    "fnMax": 53
-  },
-  "src/shared/theme/contract.ts": {
-   "lines": 467,
-   "fnMax": 109
   },
   "src/shared/usage/report.ts": {
    "lines": 317,
@@ -800,6 +829,11 @@
    "lines": 1064,
    "fnOver": 1,
    "fnMax": 199
+  },
+  "src/startup/cli-main.ts": {
+   "lines": 566,
+   "fnOver": 1,
+   "fnMax": 280
   },
   "src/startup/cli/checks-cli.ts": {
    "lines": 495,
@@ -859,11 +893,6 @@
    "fnOver": 1,
    "fnMax": 155
   },
-  "src/ui/cli/index.ts": {
-   "lines": 566,
-   "fnOver": 1,
-   "fnMax": 280
-  },
   "src/ui/cli/init.ts": {
    "lines": 602,
    "fnOver": 1,
@@ -891,11 +920,6 @@
    "lines": 340,
    "fnOver": 1,
    "fnMax": 122
-  },
-  "src/ui/cli/plugin-command.ts": {
-   "lines": 749,
-   "fnOver": 2,
-   "fnMax": 172
   },
   "src/ui/cli/repo-command.ts": {
    "lines": 628,
@@ -1096,27 +1120,19 @@
    "fnOver": 2,
    "fnMax": 255
   },
-  "src/ui/server/public/busy-den.js": {
-   "lines": 499,
-   "fnMax": 40
-  },
   "src/ui/server/public/coach-tab.js": {
    "lines": 803,
    "fnMax": 86
-  },
-  "src/ui/server/public/combobox.js": {
-   "lines": 127,
-   "fnMax": 101
   },
   "src/ui/server/public/edge-page.js": {
    "lines": 217,
    "fnOver": 1,
    "fnMax": 145
   },
-  "src/ui/server/public/error-page.js": {
-   "lines": 1094,
-   "fnOver": 4,
-   "fnMax": 186
+  "src/ui/server/public/gate-chip.js": {
+   "lines": 376,
+   "fnOver": 1,
+   "fnMax": 340
   },
   "src/ui/server/public/graph-model.js": {
    "lines": 643,
@@ -1130,21 +1146,18 @@
    "fnOver": 2,
    "fnMax": 140
   },
-  "src/ui/server/public/header.js": {
-   "lines": 615,
-   "fnMax": 45
-  },
   "src/ui/server/public/pane-reconnect.js": {
    "lines": 126,
    "fnMax": 93
   },
-  "src/ui/server/public/panel.js": {
-   "lines": 830,
-   "fnMax": 73
-  },
   "src/ui/server/public/peek.js": {
    "lines": 627,
    "fnMax": 114
+  },
+  "src/ui/server/public/perf-report.js": {
+   "lines": 329,
+   "fnOver": 1,
+   "fnMax": 128
   },
   "src/ui/server/public/persona-ui.css": {
    "lines": 576
@@ -1168,18 +1181,9 @@
    "fnOver": 2,
    "fnMax": 756
   },
-  "src/ui/server/public/shell.js": {
-   "lines": 10256,
-   "fnOver": 1,
-   "fnMax": 10256
-  },
   "src/ui/server/public/svc-panel.js": {
    "lines": 623,
    "fnMax": 65
-  },
-  "src/ui/server/public/tab-count.js": {
-   "lines": 109,
-   "fnMax": 77
   },
   "src/ui/server/public/term-drop.js": {
    "lines": 232,
@@ -1190,10 +1194,10 @@
    "fnOver": 1,
    "fnMax": 162
   },
-  "src/ui/server/public/topbar.js": {
-   "lines": 1324,
+  "src/ui/server/public/verify-page.js": {
+   "lines": 920,
    "fnOver": 1,
-   "fnMax": 167
+   "fnMax": 154
   },
   "src/ui/server/readonly-routes.ts": {
    "lines": 224,
@@ -1226,10 +1230,6 @@
    "lines": 232,
    "fnOver": 1,
    "fnMax": 126
-  },
-  "src/ui/server/ui-assets.ts": {
-   "lines": 471,
-   "fnMax": 62
   },
   "src/ui/server/web-url-held.ts": {
    "lines": 79,

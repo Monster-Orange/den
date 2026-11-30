@@ -9711,7 +9711,7 @@
   );
   function loadBusy() {
     if (!busyMod)
-      busyMod = import("/busy-den.js").catch(function (err) {
+      busyMod = import("/page-kit/ui/busy-den.js").catch(function (err) {
         busyMod = null;
         throw err;
       });
