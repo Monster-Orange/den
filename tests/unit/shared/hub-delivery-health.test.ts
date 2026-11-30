@@ -1,16 +1,3 @@
-/**
- * Issue 702: Den says when Hub's comments aren't arriving. The loop keeps
- * the path's health (the stream open, its last good read, the last
- * delivery, the last trouble); after hub.delivery_alert_minutes with no
- * good read and no open stream, doctor warns and the bell says why. A
- * quiet Hub with no comments never raises it: a good read is a stream
- * that opened, any bytes on it, or a list answer, never "a delivery came".
- * Issue 703: Hub sends a keep-alive every 25 s and ends the stream itself
- * after a while. A keep-alive is a good read; no bytes for
- * hub.delivery_stream_silence_seconds closes and reopens the stream (and
- * reads the list once); a clean end after a long stream reopens at once.
- * A fake Hub only; invented names.
- */
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -100,7 +87,7 @@ describe("a quiet Hub never raises it", () => {
     let during: unknown = "unset";
     s.hub.stream = () =>
       (async function* () {
-        yield ""; // opened
+        yield "";
         s.tick(5 * 60 * MIN);
         during = deliveryAlert(s.loop.health(), s.now(), 15);
         s.ctl.abort();
@@ -141,9 +128,8 @@ describe("a dead path is said, with its reason", () => {
       if (s.now() - 10_000_000 > 20 * MIN) s.ctl.abort();
     };
     await s.loop.run(s.ctl.signal);
-    expect(seen[0]).toBeNull(); // not before the minutes are up
+    expect(seen[0]).toBeNull();
     expect(seen[seen.length - 1]).toBe("rejected");
-    // Said in the log once, not on every retry.
     expect(s.logs.filter((l) => /token/.test(l))).toHaveLength(1);
   });
 
@@ -360,7 +346,7 @@ describe("issue 703: keep-alives, silence, and Hub's own end", () => {
         s.tick(25_000);
         yield ": keep-alive\n\n";
         okAt.push(s.loop.health().lastOkAt);
-        await until(sig); // silent from here: Den gives up on it
+        await until(sig);
         throw Object.assign(new Error("aborted"), { name: "AbortError" });
       })();
     };
@@ -373,8 +359,8 @@ describe("issue 703: keep-alives, silence, and Hub's own end", () => {
     await s.loop.run(s.ctl.signal);
     expect(opened).toBe(2);
     expect(polled).toBe(1);
-    expect(slept).toEqual([]); // reopened at once
-    expect(okAt[0]).toBe(s.now()); // the keep-alive counted as a read
+    expect(slept).toEqual([]);
+    expect(okAt[0]).toBe(s.now());
     expect(s.logs.some((l) => /no bytes/.test(l))).toBe(true);
   });
 
@@ -400,7 +386,6 @@ describe("issue 703: keep-alives, silence, and Hub's own end", () => {
     expect(opened).toBe(2);
     expect(slept).toEqual([]);
     expect(s.loop.health().trouble).toBeNull();
-    // No trouble said: only the open and close lines.
     expect(
       s.logs.filter((l) => !/comment stream (opened|closed after)/.test(l)),
     ).toEqual([]);
@@ -421,7 +406,6 @@ describe("issue 703: keep-alives, silence, and Hub's own end", () => {
     };
     await s.loop.run(s.ctl.signal);
     expect(slept).toEqual([1000, 2000, 4000]);
-    // Said once; the list still answers, so comments still come.
     expect(s.logs.filter((l) => /closing/.test(l))).toHaveLength(1);
   });
 

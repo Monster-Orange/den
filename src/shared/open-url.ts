@@ -1,18 +1,3 @@
-/**
- * Where a service's app opens in a browser, per environment, for the UI's
- * open-in-new-tab links. Health URLs point at /healthz and friends, never the
- * app, so they only ever contribute their origin.
- *
- * Order, first answer wins:
- *   1. manifest `services.<svc>.urls.<env>`
- *   2. local only: the edge route for the service's compose container,
- *      `https://<route>.<stack>.<edge domain>` (`http://` and the edge's http
- *      port for `tls: none`, 0.3.0-dev.40); the stack-wide service (the
- *      entrypoint, or one named after the stack) takes the `app` route, else
- *      the first route
- *   3. the origin of the env's HTTP health URL
- * Only http(s) URLs are returned.
- */
 import { manifestStackName } from "./stacks/config.js";
 import { parseTarget } from "./stacks/render.js";
 import type { RawManifest as DenManifest } from "./types/index.js";
@@ -22,7 +7,6 @@ export interface OpenLink {
   url: string;
 }
 
-/** The URL if it is absolute http(s), else null. */
 export function httpUrl(raw: unknown): string | null {
   if (typeof raw !== "string" || !raw) return null;
   try {
@@ -33,11 +17,6 @@ export function httpUrl(raw: unknown): string | null {
   }
 }
 
-/**
- * How the edge serves its routes: https on 443 (every edge.tls strategy but
- * `none`), or http on its http port for `tls: none`. A non-default port is
- * part of the URL.
- */
 export interface EdgeOrigin {
   https: boolean;
   port?: number | null;
@@ -75,11 +54,8 @@ export function openUrlFor(opts: {
   subsystem: string;
   repoName: string;
   env: string;
-  /** The env's HTTP health URL, when the check is HTTP. */
   healthUrl?: string | null;
-  /** Primary edge domain; local edge routes are skipped without it. */
   edgeDomain?: string | null;
-  /** The edge's scheme and port (default: https on 443). */
   edgeOrigin?: EdgeOrigin;
 }): string | null {
   const svc = opts.manifest.services?.[opts.subsystem];
@@ -101,7 +77,6 @@ export function openUrlFor(opts: {
   return health ? `${new URL(health).origin}/` : null;
 }
 
-/** Extra named links (`services.<svc>.links`) that have a URL for the env. */
 export function linksFor(
   manifest: DenManifest,
   subsystem: string,
@@ -115,10 +90,6 @@ export function linksFor(
   return out;
 }
 
-/**
- * Swap the primary edge domain for the alias the viewer is on (e.g. the UI was
- * opened as den.<alias> from another machine), so links resolve there too.
- */
 export function rehost(
   url: string,
   primary: string,
@@ -135,7 +106,7 @@ export function rehost(
       return u.href;
     }
   } catch {
-    /* not a URL: leave it */
+    /* empty */
   }
   return url;
 }

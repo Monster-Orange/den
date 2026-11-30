@@ -1,34 +1,9 @@
-/**
- * SRV-1b: the server agent updates its own Den (`den_update`), and a bad
- * version rolls back by itself.
- *
- * Only an install whose Den comes from npm, in the distribution's own
- * node_modules, can be updated this way; a Den run from a checkout is
- * updated with git. The run:
- *
- *   1. finds the exact version (`latest`, or one named) on npm;
- *   2. saves the pin files (package.json, package-lock.json) in
- *      <state>/server-agent/update/, and copies this version's watch
- *      (update-watch.mjs) there: the running version judges the new one;
- *   3. `npm install --save-exact <pkg>@<to>` in the distribution root (a
- *      failure puts the pin back and installs the old one again);
- *   4. runs the new Den's `doctor --json`, says what it found, and keeps
- *      its fail and warn lines beside the update's state (doctor.json), for
- *      release_status (#176);
- *   5. starts that watch, leaves SRV-1a's restart note, and restarts.
- *
- * The watch waits `server_agent.update_wait_seconds` for the new version.
- * If it isn't up, the pin goes back, the old version is installed and
- * started, and the agent is told why. Once the watch says "good", the new
- * Den commits and pushes the new pin itself (#176, pin-commit.ts).
- */
 import { execFile, spawn } from "child_process";
 import * as fs from "fs";
 import * as path from "path";
 import { writeFileAtomic } from "../../shared/atomic-write.js";
 import { readPinRecord, type PinRecord } from "../../shared/pin-record.js";
 
-/** What one command came to (exit code, the end of its output). */
 export interface Ran {
   code: number | null;
   out: string;
@@ -38,47 +13,23 @@ export interface UpdateDeps {
   root: string;
   engine: string;
   stateDir: string;
-  /** The engine's package: its name and version (its package.json). */
   pkg: { name: string; version: string };
-  /** `npm view <spec> version`: the exact version, or null (no such). */
   npmView: (spec: string) => Promise<string | null>;
-  /** npm itself: [cmd, ...args] before npm's own arguments. */
   npm: string[];
-  /** This Den's CLI: [cmd, ...args] before the CLI's own arguments. */
   cli: string[];
   run: (argv: string[], cwd: string) => Promise<Ran>;
-  /** Start the watch (detached) on its plan file; its pid. */
   watch: (script: string, plan: string) => number | undefined;
-  /** SRV-1a's note for the next server (written): its path and contents. */
   note: (reason: string) => { path: string; marker: Record<string, unknown> };
-  /**
-   * Issue 562 review: after the install and doctor, before the watch
-   * starts and Den restarts: wait for a quiet moment again (the install
-   * takes a while, and a turn may have started). It always resolves.
-   * It calls `keepAlive` as it waits, so a hold longer than the in-flight
-   * hour still marks the update under way (no second one starts).
-   */
   beforeRestart?: (keepAlive: () => void) => Promise<void>;
-  /** Restart this Den (D64's path, after this answer goes out). */
   restart: () => void;
   restartEnv?: Record<string, string>;
   port: number;
   pid: number;
   waitMs: number;
   now?: () => number;
-  /**
-   * Issue 1403: a routine update on a personal install. The version npm
-   * resolves to must be a stable release at or above the running one, or
-   * nothing happens and the person decides (needsPerson).
-   */
   stableNotOlder?: boolean;
 }
 
-/**
- * Issue 1403 (Den Builder): whether `to` is a stable release (no
- * prerelease or dev tag) at or above `from`, the running version. A
- * version that can't be read is neither.
- */
 export function stableNotOlder(to: string, from: string | null): boolean {
   const core = (v: string) => {
     const m = /^(\d+)\.(\d+)\.(\d+)(-.+)?$/.exec(v);
@@ -88,7 +39,7 @@ export function stableNotOlder(to: string, from: string | null): boolean {
   const f = from ? core(from) : null;
   if (!t || !f || t.pre) return false;
   for (let i = 0; i < 3; i++) if (t.n[i] !== f.n[i]) return t.n[i] > f.n[i];
-  return true; // the same release, or the release of a running prerelease
+  return true;
 }
 
 export type UpdateResult =
@@ -104,7 +55,6 @@ export type UpdateResult =
       error: string;
       from?: string;
       to?: string;
-      /** Issue 1403: a routine update stopped; the person decides. */
       needsPerson?: true;
       rollbackFailed?: RollbackFailed;
     };
@@ -116,7 +66,6 @@ export interface RollbackFailed {
 }
 
 export const UPDATE_SPEC_RE = /^(latest|\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)$/;
-/** A state file newer than this, not finished, is an update in flight. */
 const IN_FLIGHT_MS = 60 * 60_000;
 const PIN_FILES = ["package.json", "package-lock.json"];
 
@@ -140,12 +89,6 @@ export interface UpdateState {
   pid?: number;
 }
 
-/**
- * #176: the new Den's doctor results (`doctor --json`'s fail and warn
- * lines: check ids and details, never a value from the env), kept beside
- * the state. The watch rewrites state.json with its verdict alone, so they
- * live in a file of their own, for the same from and to.
- */
 export const updateDoctorFile = (stateDir: string) =>
   path.join(updateDir(stateDir), "doctor.json");
 
@@ -156,7 +99,6 @@ export interface UpdateDoctor {
   lines: string[];
 }
 
-/** The last update, and its doctor results when doctor ran for it. */
 export type LastUpdate = UpdateState & {
   doctor?: { at: string; lines: string[] };
   pin?: Omit<PinRecord, "noted">;
@@ -183,11 +125,6 @@ function readUpdateDoctor(stateDir: string): UpdateDoctor | null {
   }
 }
 
-/**
- * #176: what release_status and the page show of Den's last update of
- * itself: its state (from, to, when, why) and, when the new Den's doctor
- * ran for that same update, what it found. Null: none.
- */
 export function lastUpdate(stateDir: string): LastUpdate | null {
   const s = readUpdateState(stateDir);
   if (!s) return null;
@@ -219,10 +156,6 @@ function writeJson(file: string, v: unknown): void {
   writeFileAtomic(file, JSON.stringify(v) + "\n", { mode: 0o600 });
 }
 
-/**
- * Why this install can't update itself through npm, or null. Its Den must
- * be <root>/node_modules/<pkg>, the distribution's own install.
- */
 export function updateProblem(
   root: string,
   engine: string,
@@ -243,7 +176,6 @@ export function updateProblem(
   return null;
 }
 
-/** An update already running (installing or watching, and recent). */
 function inFlight(stateDir: string, now: number): UpdateState | null {
   const s = readUpdateState(stateDir);
   if (!s || !["installing", "watching", "rolling_back"].includes(s.state))
@@ -251,7 +183,6 @@ function inFlight(stateDir: string, now: number): UpdateState | null {
   return now - Date.parse(s.at) < IN_FLIGHT_MS ? s : null;
 }
 
-/** Doctor's failing and warning lines, from `doctor --json`. */
 function doctorLines(out: string): string[] | null {
   const at = out.indexOf("{");
   if (at < 0) return null;
@@ -287,8 +218,6 @@ export async function updateDen(
   const to = await d.npmView(`${d.pkg.name}@${want}`);
   if (!to)
     return { ok: false, error: `npm has no ${d.pkg.name}@${want}`, from };
-  // Issue 1403: checked again against what "latest" (or the version named)
-  // is now, and the version running now. Nothing is touched yet.
   if (d.stableNotOlder && !stableNotOlder(to, from))
     return {
       ok: false,
@@ -300,10 +229,8 @@ export async function updateDen(
   if (to === from)
     return { ok: false, error: `Den is on ${to} already`, from, to };
 
-  // The pin as it is now: the rollback puts these back.
   const dir = updateDir(d.stateDir);
   fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
-  // #176: the last update's doctor results are no longer this one's.
   fs.rmSync(updateDoctorFile(d.stateDir), { force: true });
   const backups = PIN_FILES.map((f) => {
     const p = path.join(d.root, f);
@@ -321,8 +248,6 @@ export async function updateDen(
       at: new Date(now()).toISOString(),
       ...(why ? { why } : {}),
     } satisfies UpdateState);
-  // Puts the saved pin back and installs the old version again. Its
-  // answer is why that failed, or null when the old version is back.
   const putBack = async (): Promise<string | null> => {
     try {
       for (const b of backups)
@@ -344,8 +269,6 @@ export async function updateDen(
       ? null
       : `npm install of ${from} failed (exit ${npm.code}): ${tail(npm.out)}`;
   };
-  // Rolls back after `why`, and says honestly whether the old version is
-  // back. The state never stays at "installing".
   const rollBack = async (why: string): Promise<UpdateResult> => {
     state("rolling_back", why);
     const failed = await putBack();
@@ -369,9 +292,6 @@ export async function updateDen(
     };
   };
 
-  // The watch that judges the new version, and rolls it back, is this
-  // version's: copied out of the engine before npm replaces it, so a new
-  // release with a broken watch (or none) still rolls back.
   const script = path.join(dir, "watch.mjs");
   fs.copyFileSync(
     path.join(d.engine, "src/ui/server/update-watch.mjs"),
@@ -411,7 +331,7 @@ export async function updateDen(
         lines,
       } satisfies UpdateDoctor);
     } catch {
-      /* best effort: the answer still carries them */
+      /* empty */
     }
   } catch (e) {
     return await rollBack(
@@ -420,21 +340,17 @@ export async function updateDen(
   }
 
   let lastMark = now();
-  // Issue 562 review: a turn may have started during the install. The
-  // watch's clock starts after this, so a long hold isn't a rollback.
   if (d.beforeRestart)
     await d
       .beforeRestart(() => {
-        // At most once a minute: the hold passes every few seconds.
         if (now() - lastMark < 60_000) return;
         lastMark = now();
         state("installing");
       })
       .catch(() => {
-        /* never stops the update: it restarts */
+        /* empty */
       });
 
-  // Until the watch starts, a failure here is still this run's to roll back.
   const plan = path.join(dir, "plan.json");
   try {
     writeJson(plan, {
@@ -472,10 +388,6 @@ export async function updateDen(
 const tail = (s: string) =>
   s.trim().split("\n").slice(-3).join(" / ").slice(0, 400);
 
-/**
- * npm as this node runs it: the npm beside this node binary (a launchd
- * service's PATH may have none), else `npm` from PATH.
- */
 export function npmCommand(execPath: string = process.execPath): string[] {
   const cli = path.join(
     path.dirname(execPath),
@@ -489,7 +401,6 @@ export function npmCommand(execPath: string = process.execPath): string[] {
   return fs.existsSync(cli) ? [execPath, cli] : ["npm"];
 }
 
-/** A command, its output (both streams), exit code; 10 minutes at most. */
 export function runCommand(
   argv: string[],
   cwd: string,
@@ -516,7 +427,6 @@ export function runCommand(
   });
 }
 
-/** `npm view <spec> version --json`: the exact version, or null. */
 export async function npmViewVersion(
   npm: string[],
   spec: string,
@@ -537,12 +447,6 @@ export async function npmViewVersion(
   }
 }
 
-/**
- * Issue 562: whether `npm view <pkg>@<version> den --json` (that
- * version's package.json in npm's registry document) marks it a security
- * release: `den.security` is exactly true. No `den`, or anything else:
- * false. Never a tag name or the changelog.
- */
 export function parseSecurityMark(out: string): boolean {
   const t = out.trim();
   if (!t) return false;
@@ -559,10 +463,6 @@ export function parseSecurityMark(out: string): boolean {
   }
 }
 
-/**
- * Issue 562: the security mark of `version` from npm's version data;
- * null when npm can't say (it counts as unmarked, and is asked again).
- */
 export async function npmViewSecurity(
   npm: string[],
   pkg: string,
@@ -570,7 +470,6 @@ export async function npmViewSecurity(
   cwd: string,
 ): Promise<boolean | null> {
   if (!UPDATE_SPEC_RE.test(version) || version === "latest") return null;
-  // stdout only: a warning npm prints on stderr isn't the field.
   return new Promise((resolve) =>
     execFile(
       npm[0],
@@ -582,7 +481,6 @@ export async function npmViewSecurity(
   );
 }
 
-/** Start the watch, detached from this server (it outlives it). */
 export function spawnWatch(
   script: string,
   plan: string,

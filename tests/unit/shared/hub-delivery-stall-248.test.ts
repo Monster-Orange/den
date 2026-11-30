@@ -1,13 +1,3 @@
-/**
- * Hub deliveries could stop with no sign. The loop logs each
- * stream open and close, and each list read's result (status, count, last
- * id), one line per change of state; it keeps the last list read and the
- * cursor's age for doctor; and while the stream stays open but the cursor
- * hasn't moved for hub.delivery_stale_hours, with deliveries waiting in
- * Hub's list, it raises one "stale" alert (the bell and doctor), cleared
- * when a delivery comes on the stream. Logs carry ids and counts only.
- * A fake Hub only; invented names.
- */
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -91,7 +81,6 @@ function setup(
   };
 }
 
-/** Run the list fallback `n` times (Hub has no stream). */
 function polls(s: ReturnType<typeof setup>, n: number) {
   let k = 0;
   (s.loop as unknown as { d: Record<string, unknown> }).d.sleep = async () => {
@@ -111,7 +100,6 @@ describe("issue 248: a list that answers 500", () => {
     expect(s.logs.filter((l) => /500/.test(l))).toHaveLength(1);
     const h = s.loop.health();
     expect(h.lastPoll).toMatchObject({ ok: false, error: "Hub answered 500" });
-    // The last read, before the fake sleep's 30 s.
     expect(h.lastPoll?.at).toBe(s.now() - 30_000);
   });
 
@@ -161,10 +149,6 @@ describe("issue 248: the stream's open and close are logged", () => {
 });
 
 describe("issue 248: the cursor stalls while the stream stays open", () => {
-  /**
-   * A stream that only keeps alive for `hours`, a keep-alive each 25 s
-   * (the clock moves 25 s a byte); then `then` (more chunks), then abort.
-   */
   const quiet =
     (s: ReturnType<typeof setup>, hours: number, then: string[] = []) =>
     () =>
@@ -213,7 +197,6 @@ describe("issue 248: the cursor stalls while the stream stays open", () => {
     expect(new Set(reasons.filter(Boolean))).toEqual(new Set(["stale"]));
     expect(added).toEqual([HUB_COMMENTS_SUBJECT]);
     expect(s.logs.filter((l) => /hasn't moved/.test(l))).toHaveLength(1);
-    // Read the list at most once a poll interval, never per keep-alive.
     expect(lists).toBeLessThanOrEqual((2 * HOUR) / 30_000 + 1);
   });
 

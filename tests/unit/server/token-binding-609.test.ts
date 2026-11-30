@@ -1,13 +1,3 @@
-/**
- * Issue 609: when Den can't place an agent's caller, the audit says why
- * (the lookup timed out, failed, found no matching connection or several,
- * or was still running when the wait ended), and a caller that had
- * already closed its connection is told apart ("the caller had gone"):
- * nothing answers it, so it isn't counted as a refusal of a live agent.
- * The binding is unchanged: an unplaced caller is still refused.
- *
- * A real loopback server; the lookups are fakes (no real lsof or /proc).
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as http from "http";
 import * as net from "net";
@@ -31,7 +21,6 @@ interface Judged {
   why: tb.PeerMiss | null;
 }
 
-/** A server as Den's; each request waits `before`, then for the lookup. */
 async function serve(
   d: tb.BindingDeps,
   before: () => Promise<void> = async () => undefined,

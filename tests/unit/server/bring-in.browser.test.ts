@@ -1,32 +1,3 @@
-/**
- * Bring in (AG-17.1) in a real browser, on the real server and the demo
- * distribution (acme; north) with a session host in this process and a
- * scripted PTY (helpers/agents-page-server.ts): nothing really runs.
- * Claude Code's history is a temp HOME's ~/.claude, never this machine's.
- *
- *   - the Agents page's Bring in opens the Start dialog's Bring in mode:
- *     the workspace's conversations, newest first, with the persona list
- *     (no Plain session, no first instruction; Advanced has the model
- *     only, AG-17.1c);
- *   - one written in the last minute says "Open elsewhere" and can't be
- *     picked;
- *   - Bring in sends the import and the runtime's resume (`--resume <id>`)
- *     runs in the folder it ran in; its pane opens; asked again, the row
- *     says which agent continues it;
- *   - at 390 nothing is wider than the window;
- *   - AG-17.1c: a conversation's own model stays ("Keeps <model> from the
- *     conversation", Advanced's first choice), the MCP servers it won't
- *     have are named, and the suggested persona is preselected, never
- *     submitted;
- *   - AG-18: the pane's ⋯ menu has Change persona…: the current persona
- *     is marked and Change is off until another is picked; mid-turn the
- *     dialog asks (After this turn, Stop it now); Stop it now resumes the
- *     same conversation as the new persona, and the open pane follows
- *     the agent to its new session ("Switched to <persona>").
- *
- * DEN_START_SHOTS=<dir> writes screenshots. Needs Playwright's chromium;
- * DEN_SKIP_BROWSER_TESTS=1 skips it.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -53,7 +24,6 @@ let latest = "";
 const OLD = "1a2b3c4d-0000-4000-8000-00000000aaaa";
 const OPEN = "5e6f7a8b-0000-4000-8000-00000000bbbb";
 
-/** A Claude Code transcript under the temp HOME, last written ageMs ago. */
 function conversation(
   cwd: string,
   id: string,
@@ -75,7 +45,6 @@ function conversation(
   fs.utimesSync(file, t, t);
 }
 
-/** An answer as Claude Code records it: its model, stop reason, tools. */
 const answer = (model: string, stop: string, tools: string[] = []) => ({
   type: "assistant",
   message: {
@@ -91,7 +60,6 @@ const answer = (model: string, stop: string, tools: string[] = []) => ({
 beforeAll(async () => {
   try {
     const { chromium } = await import("playwright");
-    // DEN_PW_WS: Den's own Playwright server instead of a local browser.
     browser = await launchBrowser(chromium);
   } catch (err) {
     if (process.env.DEN_SKIP_BROWSER_TESTS === "1") return;
@@ -129,7 +97,7 @@ async function page(url: string, width = 1440, height = 900): Promise<Page> {
       for (const k of ["den-changelog-seen", "acme-changelog-seen"])
         localStorage.setItem(k, v);
     } catch {
-      /* none */
+      /* empty */
     }
   }, latest);
   const p = await ctx.newPage();
@@ -159,7 +127,6 @@ describe("Bring in (AG-17.1)", () => {
     if (skip() || !PTY) return;
     const docs = path.join(s!.wsDir("north"), "docs");
     fs.mkdirSync(docs, { recursive: true });
-    // Long enough to be cut: the badge must still show whole (the 0.4.14-dev.0 gate).
     conversation(
       docs,
       OLD,
@@ -173,7 +140,6 @@ describe("Bring in (AG-17.1)", () => {
     await shot(p, "bring-in-1440");
     expect(await p.textContent("#ag-dlg-h")).toBe("Bring in a conversation");
     expect(await p.textContent("#ag-go")).toBe("Bring in");
-    // Newest first; the open one can't be picked.
     expect(
       await p.$$eval("#ag-conv [data-cid]", (bs) =>
         bs.map((b) => (b as HTMLElement).dataset.cid),
@@ -189,15 +155,12 @@ describe("Bring in (AG-17.1)", () => {
     expect(
       await p.getAttribute(`#ag-conv [data-cid="${OPEN}"]`, "aria-checked"),
     ).toBe("false");
-    // The folder, relative to the workspace's; the first prompt as title.
     expect(await p.textContent(`#ag-conv [data-cid="${OLD}"]`)).toContain(
       "Tidy the docs",
     );
     expect(await p.textContent(`#ag-conv [data-cid="${OLD}"] .pd`)).toContain(
       "docs ·",
     );
-    // A persona is needed; no Plain session, no first instruction.
-    // AG-17.1c: Advanced has the model only (the persona's permissions).
     expect(await p.$('#ag-persona [data-pid=":plain"]')).toBeNull();
     expect(await p.isHidden("#ag-task-l")).toBe(true);
     expect(await p.isHidden("#ag-adv")).toBe(false);
@@ -235,7 +198,6 @@ describe("Bring in (AG-17.1)", () => {
     });
     expect(fs.existsSync(s!.ran)).toBe(false);
 
-    // Asked again: the row says which agent continues it.
     await p.click("#ag-bring");
     await p.waitForSelector("#ag-dlg[open]");
     await p.waitForSelector(
@@ -245,7 +207,6 @@ describe("Bring in (AG-17.1)", () => {
       `Agent ${agent.id}`,
     );
     expect(await p.isDisabled("#ag-go")).toBe(true);
-    // The badge shows whole beside a long title, at 1440 (the 0.4.14-dev.0 gate).
     const clipped = await p.$eval(
       `#ag-conv [data-cid="${OLD}"] .tagx`,
       (e) =>
@@ -256,10 +217,8 @@ describe("Bring in (AG-17.1)", () => {
           (e.parentElement as HTMLElement).getBoundingClientRect().right + 0.5,
     );
     expect(clipped).toBe(false);
-    // Each runtime that can't is its own sentence (the 0.4.14-dev.0 gate).
     expect(await p.textContent("#ag-conv-h")).not.toMatch(/yet [A-Z]/);
 
-    // At 390, nothing is wider than the window.
     await p.setViewportSize({ width: 390, height: 844 });
     await shot(p, "bring-in-390");
     const over = await p.$$eval("#ag-dlg, #ag-dlg *", (els) =>
@@ -270,7 +229,6 @@ describe("Bring in (AG-17.1)", () => {
         .map((e) => e.id || e.className),
     );
     expect(over).toEqual([]);
-    // Start is Start again afterwards.
     await p.click("#ag-cancel");
     await p.click("#ag-start");
     await p.waitForSelector("#ag-dlg[open]");
@@ -287,7 +245,6 @@ describe("Bring in (AG-17.1)", () => {
     fs.mkdirSync(api, { recursive: true });
     const p = await page("/agents?ws=north");
     await p.waitForSelector("#ag-bring");
-    // The latest agent here is a reviewer: Bring in suggests it.
     await p.evaluate(() =>
       window.denShell.api("POST", "/api/workspaces/north/agents", {
         persona: "reviewer",
@@ -301,7 +258,6 @@ describe("Bring in (AG-17.1)", () => {
     await p.click("#ag-bring");
     await p.waitForSelector("#ag-dlg[open]", { timeout: 20_000 });
     await p.click(`#ag-conv [data-cid="${CONV}"]`);
-    // Suggested and preselected, not submitted.
     await p.waitForSelector(
       '#ag-persona [data-pid="reviewer"][aria-checked="true"]',
     );
@@ -334,7 +290,6 @@ describe("Bring in (AG-17.1)", () => {
       p.click("#ag-go"),
     ]);
     expect(res.status()).toBe(200);
-    // The model isn't sent: the server keeps the conversation's.
     expect(JSON.parse(res.request().postData() ?? "{}")).toEqual({
       persona: "reviewer",
       runtime: "den-claude",
@@ -345,17 +300,12 @@ describe("Bring in (AG-17.1)", () => {
     const pty = s!.made[s!.made.length - 1];
     expect(pty.args[pty.args.indexOf("--model") + 1]).toBe("claude-opus-4-5");
     expect(readRecord(s!.stateDir, agent.id)?.model).toBe("claude-opus-4-5");
-    // Its session ends when Den stops it, as a real one does.
     const kill = pty.kill.bind(pty);
     pty.kill = (sig: string) => {
       kill(sig);
       setTimeout(() => pty.exit(143), 5);
     };
 
-    // AG-18: the pane's ⋯ → Change persona…
-    // The pane is live first (the session's size frame came over its
-    // socket): ⋯ shows before the pane connects, and a change made
-    // sooner ends the session it was about to connect to (issue 202).
     await p.waitForSelector(
       `.pane[data-id="${agent.sessionId}"][data-pty-cols]`,
     );
@@ -376,7 +326,6 @@ describe("Bring in (AG-17.1)", () => {
     expect(await p.textContent("#ag-keep li")).toBe(
       "Keeps claude-opus-4-5 from the conversation.",
     );
-    // Mid-turn: it asks, and nothing is stopped.
     conversation(api, CONV, "Shape the API", 30 * 60_000, [
       answer("claude-opus-4-5", "tool_use", ["Bash"]),
     ]);
@@ -416,8 +365,6 @@ describe("Bring in (AG-17.1)", () => {
       resumeToken: CONV,
     });
     expect(fs.existsSync(s!.ran)).toBe(false);
-    // The open pane follows its agent to the new session, in the same
-    // slot, and says so in its scrollback; never left on the old one.
     await p.waitForFunction(
       (old) => {
         const panes = [...document.querySelectorAll(".pane")];
@@ -457,7 +404,6 @@ describe("Bring in (AG-17.1)", () => {
       setTimeout(() => pty.exit(143), 5);
     };
     await p.goto(`${s!.base}/agents?ws=north&open=${sid}`);
-    // Live first, as above (issue 202).
     await p.waitForSelector(`.pane[data-id="${sid}"][data-pty-cols]`);
     const more = `.pane[data-id="${sid}"] [data-act="more"]`;
     await p.waitForSelector(more);
@@ -474,7 +420,6 @@ describe("Bring in (AG-17.1)", () => {
       { timeout: 20_000 },
     );
     await p.click("#ag-go");
-    // Idle, it changes at once; if Den can't tell, it asks: Stop it now.
     const asked = await p
       .waitForSelector("#ag-pc-now", { timeout: 2_000 })
       .catch(() => null);
@@ -621,6 +566,114 @@ describe("Bring in (AG-17.1)", () => {
     expect(errors).toEqual([]);
   }, 90_000);
 
+  it("issue 1903: a list read that shows the old session as a plain shell, before the new one, leaves the pane to follow its agent", async () => {
+    if (skip() || !PTY) return;
+    const p = await page("/agents?ws=north");
+    await p.waitForSelector("#ag-bring");
+    const started = (await p.evaluate(() =>
+      (
+        window as unknown as {
+          denShell: { api(m: string, u: string, b: unknown): Promise<unknown> };
+        }
+      ).denShell.api("POST", "/api/workspaces/north/agents", {
+        persona: "reviewer",
+        id: "fresh-3",
+        runtime: "den-claude",
+      }),
+    )) as { agent: { sessionId: string } };
+    const sid = started.agent.sessionId;
+    const pty = s!.made[s!.made.length - 1];
+    const kill = pty.kill.bind(pty);
+    pty.kill = (sig: string) => {
+      kill(sig);
+      setTimeout(() => pty.exit(143), 5);
+    };
+    let between = 0;
+    let holding = false;
+    let oldRow: Record<string, unknown> | null = null;
+    await p.route(
+      (u) => u.pathname === "/api/sessions",
+      async (r) => {
+        if (r.request().method() !== "GET" || between >= 2) return r.continue();
+        const res = await r.fetch();
+        const body = (await res.json()) as {
+          sessions?: Array<Record<string, unknown>>;
+        };
+        const rows = body.sessions ?? [];
+        if (!holding) {
+          oldRow = rows.find((x) => x.id === sid) ?? oldRow;
+          return r.fulfill({ response: res, json: body });
+        }
+        const { agent: _agent, ...shell } = oldRow ?? { id: sid };
+        body.sessions = [
+          ...rows.filter((x) => x.agent !== "fresh-3" && x.id !== sid),
+          {
+            ...shell,
+            id: sid,
+            workspace: "north",
+            kind: "session",
+            state: "running",
+            exited: false,
+          },
+        ];
+        between += 1;
+        await r.fulfill({ response: res, json: body });
+      },
+    );
+    await p.goto(`${s!.base}/agents?ws=north&open=${sid}`);
+    await p.waitForSelector(`section[data-id="${sid}"][data-pty-cols]`);
+    const more = `section[data-id="${sid}"] [data-act="more"]`;
+    await p.waitForSelector(more);
+    await p.click(more);
+    await p.getByRole("menuitem", { name: "Change persona" }).click();
+    await p.waitForSelector("#ag-dlg[open]");
+    await p.click('#ag-persona [data-pid="planner"]');
+    await p.evaluate(() => {
+      const w = window as unknown as { paneGone?: boolean };
+      w.paneGone = false;
+      new MutationObserver(() => {
+        if (!document.querySelector("section[data-id]")) w.paneGone = true;
+      }).observe(document.body, { childList: true, subtree: true });
+    });
+    const done = p.waitForResponse(
+      (r) =>
+        r.request().method() === "POST" &&
+        r.status() === 200 &&
+        new URL(r.url()).pathname ===
+          "/api/workspaces/north/agents/fresh-3/persona",
+      { timeout: 20_000 },
+    );
+    holding = true;
+    await p.click("#ag-go");
+    const asked = await p
+      .waitForSelector("#ag-pc-now", { timeout: 2_000 })
+      .catch(() => null);
+    if (asked) await p.click("#ag-pc-now");
+    expect((await done).status()).toBe(200);
+    await p.waitForFunction(
+      (old) => {
+        const panes = [...document.querySelectorAll("section[data-id]")];
+        const text = panes[0]?.textContent ?? "";
+        return (
+          panes.length === 1 &&
+          panes[0].getAttribute("data-id") !== old &&
+          text.includes("Switched to planner") &&
+          text.includes("Nothing to resume yet; started fresh")
+        );
+      },
+      sid,
+      { timeout: browserWaitMs() },
+    );
+    expect(between).toBe(2);
+    expect(
+      await p.evaluate(
+        () => (window as unknown as { paneGone?: boolean }).paneGone,
+      ),
+    ).toBe(false);
+    await p.context().close();
+    expect(errors).toEqual([]);
+  }, 90_000);
+
   it("D56: one started in ~ is listed apart, comes in only by the person's pick (naming its folder), and its row says where it started", async () => {
     if (skip() || !PTY) return;
     const home = path.dirname(s!.stateDir);
@@ -630,7 +683,6 @@ describe("Bring in (AG-17.1)", () => {
     ]);
     const p = await page("/agents?ws=north");
     await p.waitForSelector("#ag-bring");
-    // The tests above leave agents running: under the cap, one more.
     for (const pty of s!.made) {
       const kill = pty.kill.bind(pty);
       pty.kill = (sig: string) => {
@@ -662,12 +714,10 @@ describe("Bring in (AG-17.1)", () => {
       "Started outside any project",
     );
     expect(await p.isVisible("#ag-conv-ohelp")).toBe(true);
-    // Never in the project's list, never picked for you.
     expect(await p.$(`#ag-conv [data-cid="${AWAY}"]`)).toBeNull();
     expect(
       await p.getAttribute(`#ag-conv-o [data-cid="${AWAY}"]`, "aria-checked"),
     ).toBe("false");
-    // Its full folder, not relative to the project's.
     expect(
       await p.textContent(`#ag-conv-o [data-cid="${AWAY}"] .pd`),
     ).toContain(`${home} ·`);

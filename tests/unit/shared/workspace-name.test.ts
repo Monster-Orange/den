@@ -1,10 +1,3 @@
-/**
- * D70: a workspace has a name (what the person typed) and a slug (derived;
- * the config key, paths, URLs, the CLI). Every entry point takes either,
- * and nothing is created that the next step refuses: "back office" made
- * through MCP, then repo_add to it by name and by slug, then the agents
- * CLI's check, all go through.
- */
 import { describe, expect, it } from "@jest/globals";
 import {
   migrateWorkspaceKeys,
@@ -105,8 +98,6 @@ describe("workspaces written before slugs move to them", () => {
     expect(file.active).toEqual(["default", "jane-doe"]);
     expect(file.focus).toBe("jane-doe");
   });
-  // 0.4.36: a key left as it was ("den hub") is a project every page
-  // refuses; it moves to the next free slug instead.
   it("a slug already taken: the next free one, -2, -3", () => {
     const { workspaces, moved } = migrateWorkspaceKeys({
       "back-office": {},
@@ -174,7 +165,6 @@ describe('the gate: "back office" through MCP, then reach it by name and by slug
     });
     expect(made["back-office"]).toEqual({ name: "back office" });
     expect(active.has("back-office")).toBe(true);
-    // service_try's check takes the workspace by name and by slug alike.
     for (const ws of ["back office", "back-office", "Back Office"]) {
       const c = await h.service_try.check({ service: "shop", workspace: ws });
       expect(c.ok).toBe(true);

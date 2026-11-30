@@ -1,11 +1,7 @@
-/**
- * Tests for Auth0Helper
- */
 
 import { describe, it, expect, beforeEach, jest } from "@jest/globals";
 import { Auth0Helper } from "../../../src/shared/auth/auth0-helper.js";
 
-// Mock Auth0 AuthenticationClient
 jest.mock("auth0", () => ({
   AuthenticationClient: jest.fn().mockImplementation(() => ({
     oauth: {
@@ -19,8 +15,6 @@ jest.mock("auth0", () => ({
   })),
 }));
 
-// jest.Mock<Promise<unknown>> ensures mockResolvedValue/mockRejectedValue
-// accept any value (avoids 'never' inference from the default T=unknown)
 type MockFn = jest.MockedFunction<(...args: unknown[]) => Promise<unknown>>;
 
 interface MockOAuthClient {
@@ -47,7 +41,6 @@ describe("Auth0Helper", () => {
 
   beforeEach(() => {
     auth0Helper = new Auth0Helper(config);
-    // Get the mocked client instance
     mockAuth0Client = (
       auth0Helper as unknown as { auth0Client: MockAuth0ClientType }
     ).auth0Client;
@@ -140,7 +133,6 @@ describe("Auth0Helper", () => {
 
   describe("getUserInfo", () => {
     beforeEach(() => {
-      // Mock fetch for getUserInfo
       global.fetch = jest.fn() as jest.MockedFunction<typeof fetch>;
     });
 

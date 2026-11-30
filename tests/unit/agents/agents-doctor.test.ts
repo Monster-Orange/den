@@ -1,10 +1,3 @@
-/**
- * AG-0.3: `<cli> agents doctor` lists each runtime: its status, the CLI it
- * runs and where it came from, its version, the directories searched
- * (names only, never an env value), and the fix when it's missing. It exits
- * 1 when the default runtime is unavailable. A rig with a fake `claude`
- * (helpers/rig.ts): its --version answers, nothing else of it runs.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -65,7 +58,6 @@ describe("agents doctor: subagents (den#3)", () => {
       model: "haiku",
       from: "org",
       claudeAiConnectors: true,
-      // The rig's claude answers 9.9.9: forced.
       forced: true,
       personas: [{ id: "scout", model: "inherit" }],
       agents: [
@@ -126,14 +118,12 @@ describe("agents doctor", () => {
       "Agents and their repos",
       "  every agent is linked to a repo",
       "",
-      // Issue 936: the rig's sandbox step applies (without a real tool).
       "Agent sandbox (agents can't write Den's state)",
       "  ✓ on here (the OS sandbox)",
       "  ✓ every running agent is inside it",
       "",
       "`acme doctor --probe` checks the env each runtime's session gets.",
     ]);
-    // Never an env value (the rig's env holds a token-shaped one).
     expect(r.out.join("\n")).not.toContain("secret-value-123");
     expect(fs.existsSync(r.ran)).toBe(false);
   });

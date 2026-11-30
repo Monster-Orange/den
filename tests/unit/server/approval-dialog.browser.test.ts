@@ -1,16 +1,3 @@
-/**
- * ON-3's approval dialog (shell.js, on every page): an agent's held write
- * opens "<agent> wants to … · Review · Deny · Allow" in the person's
- * browser. Its words are Den's (the agent's note only quoted), Review
- * shows what it will do, Allow runs it once, Deny runs nothing. A request
- * with no agent identity says so, and to Deny it if no agent was asked.
- * A browser that isn't signed in can't list what waits: a banner says to
- * sign in, and nothing runs. Looks like the Start dialog (persona-ui.css's
- * frame).
- *
- * Real chromium; DEN_SKIP_BROWSER_TESTS=1 skips it. No code or key is
- * printed.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { type ChildProcess } from "child_process";
 import * as fs from "fs";
@@ -35,7 +22,6 @@ const errors: string[] = [];
 beforeAll(async () => {
   try {
     const { chromium } = await import("playwright");
-    // DEN_PW_WS: Den's own Playwright server instead of a local browser.
     browser = await launchBrowser(chromium);
   } catch (err) {
     if (process.env.DEN_SKIP_BROWSER_TESTS === "1") return;
@@ -82,7 +68,6 @@ afterAll(async () => {
 });
 
 const skip = () => !browser;
-/** The dialog is shut (a closed <dialog> is hidden, so wait on `open`). */
 const closed = (p: Page) =>
   p.waitForFunction(
     () =>
@@ -93,16 +78,13 @@ const closed = (p: Page) =>
   );
 const base = () => `http://localhost:${port}`;
 
-/** The ask's ticket per id: what lets the asker read its own request. */
 const tickets = new Map<string, string>();
 
-/** What an MCP tool with no agent token does: ask the server to hold a write. */
 async function ask(
   action: string,
   args: unknown,
   note?: string,
 ): Promise<string> {
-  // The CLI's credential, as the MCP server sends it (mcp/api.ts).
   const r = await fetch(`${base()}/api/approvals`, {
     method: "POST",
     headers: {
@@ -141,11 +123,8 @@ async function page(signIn: boolean): Promise<Page> {
   });
   const p = await ctx.newPage();
   p.on("pageerror", (e) => errors.push(String(e)));
-  // A refused poll is a console error; the dialog's polling must make none.
   p.on("console", (m) => {
     if (m.type() !== "error") return;
-    // A signed-out page's refused read or write (401) is expected (0.4.71):
-    // only that line, and only on the signed-out page.
     if (
       !signIn &&
       m.text() ===
@@ -155,7 +134,6 @@ async function page(signIn: boolean): Promise<Page> {
     errors.push(`console: ${m.text()}`);
   });
   if (signIn) {
-    // Issue 819: first run, then approved by a signed-in browser.
     await signInPage(p, stateDir, base());
     await p.waitForFunction(
       () => localStorage.getItem("den.approveKey")?.length === 43,
@@ -175,7 +153,6 @@ describe("the approval dialog (ON-3)", () => {
       "set up EVERYTHING",
     );
     await p.waitForSelector("#den-ap-dlg[open]", { timeout: 15_000 });
-    // No agent token: the dialog says so, and what to do if no agent was asked.
     expect(await p.textContent("#den-ap-h")).toBe(
       "Something on this machine (no agent identity) wants to:",
     );
@@ -194,7 +171,6 @@ describe("the approval dialog (ON-3)", () => {
     expect(await p.textContent("#den-ap-det")).toContain(
       'A new, empty project named "web", made active so its services can start.',
     );
-    // The Start dialog's frame and footer.
     const box = await p.$eval("#den-ap-dlg", (d) => {
       const r = d.getBoundingClientRect();
       return { w: Math.round(r.width), cls: d.className };
@@ -277,7 +253,6 @@ describe("the approval dialog (ON-3)", () => {
       /waiting for your approval.*sign in/i,
     );
     expect(await p.$("#den-ap-dlg[open]")).toBeNull();
-    // Signed out on this machine too: the page says so in one line.
     await p.waitForSelector('[data-banner="signin"]', { timeout: 15_000 });
     expect(await p.textContent('[data-banner="signin"]')).toContain(
       "Sign in to make changes here.",
@@ -293,7 +268,6 @@ describe("the approval dialog (ON-3)", () => {
     const p = await page(true);
     const id = await ask("den_restart", { reason: "pick up the new pin" });
     const want = "Restart Den (pick up the new pin)";
-    // An earlier test's request may still wait: Deny it, until this one shows.
     for (let i = 0; i < 5; i++) {
       await p.waitForSelector("#den-ap-dlg[open]", { timeout: 15_000 });
       if ((await p.textContent("#den-ap-what")) === want) break;
@@ -305,9 +279,6 @@ describe("the approval dialog (ON-3)", () => {
     expect(await p.textContent("#den-ap-det")).toContain(
       "Agents and terminals carry on where they were",
     );
-    // The page's part only: the decide answers as a restart's run does,
-    // and this server stays up for the other tests (a real restart is
-    // srv1a-restart.integration's).
     await p.route(`**/api/approvals/${id}/decide`, (r) =>
       r.fulfill({
         status: 200,
@@ -323,8 +294,6 @@ describe("the approval dialog (ON-3)", () => {
     );
     await p.click("#den-ap-allow");
     await closed(p);
-    // The restart is under way: the page waits for the new server in place
-    // (UK-2: the kit's working pop-up, reconnect mode).
     await p.waitForSelector('dialog.bz-dlg[open][data-state="working"]', {
       timeout: 15_000,
     });
@@ -333,7 +302,6 @@ describe("the approval dialog (ON-3)", () => {
 
   it("issue 199: a project's mode names the agents with their own; Allow keeps theirs unless the person makes them follow", async () => {
     if (skip()) return;
-    // Project web (the first test made it): pinned has its own mode, scout follows.
     const rec = (id: string, own: boolean) =>
       writeRecord(stateDir, {
         id,
@@ -386,7 +354,6 @@ describe("the approval dialog (ON-3)", () => {
       "Keep their own mode: pinned (own mode: auto).",
     );
     expect(own()).toContain("permission");
-    // Again, with the choice: pinned follows.
     const second = await ask("project_mode", { project: "web", mode: "edits" });
     await show(/web's mode: all → edits/);
     await p.check("#den-ap-follow");

@@ -1,12 +1,3 @@
-/**
- * Issue 163 (dev.2 gate): what `agents token status` and `clear` say.
- *
- * - env: Den's record of the set (the meta file it writes on set and
- *   removes on clear) is the one truth, for a new CLI process as for the
- *   page, marked process-local; clear says what it did.
- * - Not in mode always, no store: the per-mode words, pointing to
- *   secrets.provider first, nothing about signing in after logout.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -35,7 +26,6 @@ const st = (backend: "env" | "none" | "doppler") => () => ({
   implicit: backend === "none",
   detect: { available: true },
 });
-/** The env backend's status never reads a store. */
 const noRead = () => {
   throw new Error("the env backend's status reads no store");
 };
@@ -198,7 +188,6 @@ describe("env: the CLI can't set it, and a restart drops the record", () => {
       }),
     ).toBe(true);
     expect(fs.existsSync(recordAt(r.stateDir))).toBe(false);
-    // Another backend's record is never touched.
     meta(r.stateDir);
     expect(
       dropStaleEnvTokenRecord({

@@ -1,12 +1,3 @@
-/**
- * Issue 565: `<cli> report`, the Report button from a shell, for the
- * person and for agents. The same routes as the page: the person's preview
- * and send (/api/report/preview, /api/report/send); an agent asks the
- * held write `report` (POST /api/approvals), which waits for the person's
- * Allow on a public destination. Each destination is shown with the
- * page's visibility label. The Den version and the page go with it; a
- * screenshot is a PNG file. A fake web server: nothing is sent anywhere.
- */
 import { afterAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -128,7 +119,6 @@ describe("issue 565: <cli> report", () => {
       client: { Page: "/agents" },
       shot: `data:image/png;base64,${PNG.toString("base64")}`,
     });
-    // Not a PNG: nothing is sent.
     const txt = path.join(dir, "n.txt");
     fs.writeFileSync(txt, "text");
     const g = fake({ answers: ["y"] });

@@ -1,14 +1,3 @@
-/**
- * A relative `product.state_dir` in den.yml is relative to the directory
- * that holds den.yml (the distribution root), never the cwd: an agent's CLI
- * or MCP server started in its workspace's directory reads the same state
- * as the person's CLI in the root.
- *
- * Real bin/den in a throwaway distribution (product north, state_dir
- * ./state), run from another directory. `web token --print` makes
- * web.secret in the state dir; the token itself is never printed (a
- * failure shows booleans).
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -65,10 +54,8 @@ describe("a relative product.state_dir", () => {
       FORCE_COLOR: "0",
       NO_COLOR: "1",
     };
-    // Nothing may override the profile's state_dir here.
     delete env.NORTH_HOME;
     delete env.DEN_PROFILE;
-    // Sign-in: the token is printed only in a terminal.
     const r = await inTerminal(
       path.join(ENGINE, "bin", "den"),
       ["web", "token", "--print"],

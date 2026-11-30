@@ -1,10 +1,3 @@
-/**
- * Issue 750: `den hub groups [--fresh]` prints the groups read as the
- * Agents page gets it (GET /api/hub/groups), as one line of JSON: the
- * same answer, from the same code (groupsView). A live check reads groups
- * this way where a page's own read isn't open to it. Off never asks Hub.
- * Invented names only.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as http from "http";
 import type { AddressInfo } from "net";

@@ -1,12 +1,3 @@
-/**
- * Issue 1017: a test box serves several Playwright versions, version → ws
- * address, and a run gets the endpoint whose version matches its own. The
- * run's version comes from --pw-version, else from the nearest package.json
- * at or below its folder that depends on Playwright. A box with no match is
- * skipped, saying why; a box with one endpoint works as before. The slot
- * count stays the box's own, whatever version a run takes.
- * No ssh and no browser: the box check and the command are stubs.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -118,7 +109,6 @@ describe("a box lists several Playwright endpoints", () => {
       expect(
         checkBox({ name: "b1", ssh: "ci@b1", playwright_endpoints: bad }).ok,
       ).toBe(false);
-    // Both ways at once is refused: one box, one way to say it.
     expect(
       checkBox({
         name: "b1",
@@ -126,7 +116,6 @@ describe("a box lists several Playwright endpoints", () => {
         playwright_endpoints: TWO,
       }).ok,
     ).toBe(false);
-    // Endpoints alone are a way to reach the box.
     expect(checkBox({ name: "b1", playwright_endpoints: TWO }).ok).toBe(true);
   });
 
@@ -412,7 +401,6 @@ describe("a one-endpoint box: unchanged", () => {
     const t = deps(store);
     expect(await cmdGate(boxRun(["--pw-version", "1.48.0"]), t.d)).toBe(0);
     expect(t.ran[0]!.env?.DEN_PW_WS).toBe("ws://b1.test:3000");
-    // Nothing rewrote the file.
     expect(
       JSON.parse(fs.readFileSync(path.join(dir, "settings.json"), "utf-8")),
     ).toEqual({ boxes: [legacy] });

@@ -1,12 +1,3 @@
-/**
- * SRV-P6 (0.4.48): Settings › Server › New versions sets
- * server_agent.self_update (user.yml), ask or auto. Only a person sets it:
- * an agent's claim is refused (auto lets Den update itself unasked). null
- * is ask, written down, and a value set here no longer says it came from
- * the team file.
- *
- * The demo distribution (helpers/agents-page-server.ts). Invented names.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -34,8 +25,6 @@ describe("SRV-P6: Settings › New versions", () => {
   it("ask at first; a person sets auto, it lands in user.yml, and GET shows it", async () => {
     const first = await s.settingsGet();
     expect(first.server_agent_self_update).toBe("ask");
-    // Where it came from (Den's first start wrote ask to user.yml), and
-    // the update checks.
     expect(first.server_agent_self_update_from).toBe("user");
     expect(first).toHaveProperty("update_check");
     expect(await s.settings({ server_agent_self_update: "auto" })).toBe(200);

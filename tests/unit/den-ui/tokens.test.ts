@@ -1,14 +1,3 @@
-/**
- * den-ui UK-1: the kit's tokens.
- *
- *   - Every text and mark pair passes WCAG AA in both modes (4.5:1 text,
- *     3:1 marks), for the kit's defaults and for each theme Den ships; a
- *     status pill's text passes on its own 12% tint over each background.
- *   - Components use tokens only: no raw colour outside tokens.css.
- *   - Every rule in tokens.css and base.css has zero specificity, so a
- *     theme always wins.
- *   - The fonts stay within 120 KB, each named in fonts.css and licensed.
- */
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -23,7 +12,6 @@ type Rgb = [number, number, number];
 type Mode = "light" | "dark";
 type Tokens = Record<string, string>;
 
-/** #rgb, #rrggbb or hsl(h s% l%) as 0-255 sRGB. */
 function parse(c: string): Rgb {
   const v = c.trim();
   let m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(v);
@@ -62,11 +50,9 @@ function ratio(a: Rgb, b: Rgb): number {
   return (x + 0.05) / (y + 0.05);
 }
 
-/** color-mix(in srgb, c 12%, base). */
 const tint = (c: Rgb, base: Rgb, p = 0.12): Rgb =>
   c.map((x, i) => x * p + base[i] * (1 - p)) as Rgb;
 
-/** The custom properties set in the first block whose selector matches. */
 function block(css: string, selector: RegExp): Tokens {
   const out: Tokens = {};
   const re = /([^{}]+)\{([^{}]*)\}/g;
@@ -103,15 +89,9 @@ const MARKS = ["accent", "border-strong", "violet"];
 const MARK_BACKS = ["bg", "surface", "raised"];
 const PILLS = ["ok", "warn", "bad", "info", "remote"];
 const PILL_BACKS = ["bg", "surface", "sunken"];
-/**
- * A disc: a mark's own colour on its 16% tint (an agent's initial in its
- * disc, say), over each background. The remote colour's disc was 4.33:1
- * over --sunken in light.
- */
 const DISCS = ["remote"];
 const DISC_TINT = 0.16;
 
-/** Every pair below its bar, as "fg on bg (mode): 3.9". */
 function failures(modes: Record<Mode, Tokens>): string[] {
   const out: string[] = [];
   for (const mode of ["light", "dark"] as Mode[]) {
@@ -172,18 +152,12 @@ describe("den-ui tokens (UK-1)", () => {
     const walk = (d: string) => {
       for (const e of fs.readdirSync(d, { withFileTypes: true })) {
         const p = path.join(d, e.name);
-        // site/ is the kit's tab icons and head snippet (issue 644): the
-        // brand's own colours (the theme colour), not a component's.
-        // themes/ is a theme's tokens, built from its den-theme.json
-        // (issue 788): colours are what a theme is.
         if (e.isDirectory()) {
           if (!["site", "themes"].includes(path.relative(SRC, p))) walk(p);
         } else if (/\.(css|js|mjs|html)$/.test(e.name)) files.push(p);
       }
     };
     walk(SRC);
-    // Issue 322: a hex colour anywhere, comments too, but an issue number
-    // in a comment ("issue #320", "(#311)"): colourLiterals.
     const raw = /\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\(/i;
     const hits = files
       .filter((f) => path.basename(f) !== "tokens.css")

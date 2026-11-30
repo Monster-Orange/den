@@ -1,11 +1,3 @@
-/**
- * Which Hub project fits a project, from Hub's suggestions (0.4.45), and
- * why a match is unclear (issue 167). Clear: one by its repos, or, with
- * none by repos, one by its name. Unclear: two Hub projects share its
- * repos, or its repos and its name point to different ones. Since issue
- * 646 Connect links nothing itself: Connect's review proposes the clear
- * one (hub-connect-review.test.ts).
- */
 import { describe, expect, it } from "@jest/globals";
 import type { HubProjectLink } from "../../../src/shared/hub/hub-project-link.js";
 import {
@@ -20,7 +12,6 @@ const P = (id: string, why?: "repo" | "name") => ({
   ...(why ? { why } : {}),
 });
 
-/** The Unclear matches route's deps, over `sugg` (Hub's suggestions). */
 function deps(
   sugg: Record<string, ReturnType<typeof P>[] | null | "throw">,
   linked: Record<string, HubProjectLink> = {},
@@ -108,13 +99,6 @@ describe("why a match is unclear (issue 167)", () => {
   });
 });
 
-/**
- * Issue 167 (mock v6 B): Settings › Agents › Unclear matches. Each unclear
- * project in its own group: why, that nothing is filed for it yet, one
- * radio per Hub project (none picked), and its own Link, off until a pick.
- * Nothing unclear: the empty line. A clear one not linked yet keeps its own
- * Link, below.
- */
 describe("Settings › Agents › Unclear matches", () => {
   const tt = (k: string, v?: Record<string, unknown>) =>
     `[${k}${v ? `:${Object.values(v).join("|")}` : ""}]`;
@@ -155,7 +139,6 @@ describe("Settings › Agents › Unclear matches", () => {
     const links = h.match(/<button[^>]*data-hubla-link="[^"]+"[^>]*>/g) ?? [];
     expect(links).toHaveLength(2);
     expect(links.every((b) => / disabled/.test(b))).toBe(true);
-    // A linked one isn't listed; no tick table.
     expect(h).not.toContain("east");
     expect(h).not.toContain('type="checkbox"');
     expect(h).not.toContain("hubla.linkTicked");

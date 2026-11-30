@@ -1,9 +1,3 @@
-/**
- * Issue 172: alerts outside the bell. The words (the bell's own, in each
- * language, never a detail), the feed a tab reads, quiet hours, and the
- * new needs that alert: a wait's start (permission, question), never a
- * repeat, an idle agent, or one its person looks at.
- */
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -102,7 +96,6 @@ describe("issue 172: the feed", () => {
       link: "/agents?project=north&agent=ag-1",
     });
     expect(f.after(next.seq).alerts).toEqual([]);
-    // A count from before a restart: from now, never the whole list.
     expect(f.after(next.seq + 99).alerts).toEqual([]);
   });
 
@@ -151,7 +144,6 @@ describe("issue 172: quiet hours and the setting", () => {
     expect(inQuietHours(day, new Date("2026-11-17T17:00:00Z"), "UTC")).toBe(
       false,
     );
-    // The person's zone: 09:30 UTC is 01:30 in Los Angeles.
     expect(
       inQuietHours(
         day,
@@ -178,7 +170,6 @@ describe("issue 172: quiet hours and the setting", () => {
       phone: true,
       quiet: { from: "22:00", to: "07:00" },
     });
-    // A start alone is kept and shown, but no quiet hours yet.
     expect(patchAlerts(u, { quiet_to: null })).toEqual({ ok: true });
     expect(alertSettings(u)).toMatchObject({
       quiet_from: "22:00",
@@ -199,7 +190,6 @@ describe("issue 172: quiet hours and the setting", () => {
 
   it("issue 367: the push limits are page settings, with permissive defaults", () => {
     const u: Record<string, unknown> = {};
-    // Unset: the defaults, served so the page shows them.
     expect(alertSettings(u)).toMatchObject({
       push_timeout_seconds: 30,
       push_ttl_seconds: 86_400,
@@ -215,14 +205,12 @@ describe("issue 172: quiet hours and the setting", () => {
       push_timeout_seconds: 5,
       push_ttl_seconds: 0,
     });
-    // The widest each push service takes: an hour to answer, 28 days kept.
     expect(
       patchAlerts(u, {
         push_timeout_seconds: 3600,
         push_ttl_seconds: 2_419_200,
       }),
     ).toEqual({ ok: true });
-    // Out of range or not a whole number: refused, the value kept.
     for (const bad of [0, 3601, 2.5, "30"])
       expect(patchAlerts(u, { push_timeout_seconds: bad }).ok).toBe(false);
     for (const bad of [-1, 2_419_201, 1.5, "60"])
@@ -231,7 +219,6 @@ describe("issue 172: quiet hours and the setting", () => {
       pushTimeoutSeconds: 3600,
       pushTtlSeconds: 2_419_200,
     });
-    // null: back to the default.
     expect(
       patchAlerts(u, { push_timeout_seconds: null, push_ttl_seconds: null }),
     ).toEqual({ ok: true });
@@ -250,7 +237,6 @@ describe("issue 172: which needs alert", () => {
       what: "Bash: export TOKEN=sk-live-123",
       hooked: true,
     });
-    // The second call of the same wait (Notification after PermissionRequest).
     clock += 2000;
     await a.event("ag-1", "north", {
       event: "waiting",

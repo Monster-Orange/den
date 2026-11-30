@@ -1,21 +1,3 @@
-/**
- * Issue 1131: under load, Den's lookup of an agent's caller (the loopback
- * peer, by client and server port) can find no connection on its first
- * try, or two processes holding it. The agent's call was then refused,
- * though it came from the agent's own processes.
- *
- *   - A lookup that finds nothing tries again while an agent's request
- *     waits for it (agents.token_peer_wait_ms); a later answer is judged
- *     exactly as a first one would be. Other callers get one try.
- *   - Two (or more) processes on the connection: accepted only when every
- *     one of them runs inside the agent's own session. One outside, or no
- *     line to check, and it is refused as before.
- *   - Neither ever widens what is accepted: a caller outside the agent's
- *     processes is still refused, and sign-in's caller (callerPid) stays
- *     unplaced for two matches.
- *
- * A real loopback server; the lookups are fakes (no real lsof or /proc).
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as http from "http";
 import * as net from "net";
@@ -39,7 +21,6 @@ interface Judged {
   pid: number | null;
 }
 
-/** A server as Den's: each agent request waits for its caller, then is judged. */
 async function serve(
   d: tb.BindingDeps,
   waitMs = 3_000,
@@ -70,7 +51,6 @@ function agentCall(port: number): net.Socket {
   return c;
 }
 
-/** The lookup's answers in turn; the last one repeats. */
 function answers(
   ...a: Awaited<ReturnType<NonNullable<tb.BindingDeps["peer"]>>>[]
 ) {
@@ -83,7 +63,6 @@ function answers(
   return { peer, calls };
 }
 
-/** 201 and 202 run inside the agent's session; 900 doesn't. */
 const descends = (pid: number, root: number) =>
   root === ROOT && (pid === 201 || pid === 202);
 
@@ -153,7 +132,6 @@ describe("issue 1131: two processes on the agent's connection", () => {
     const a = answers({ miss: "several", lines: [[201], [202]] });
     const j = await judge({ peer: a.peer, descends });
     expect(j.from).toBe("ok");
-    // Sign-in's caller stays unplaced: it never takes two matches.
     expect(j.pid).toBeNull();
   });
 
@@ -199,7 +177,6 @@ describe("issue 1131: two processes on the agent's connection", () => {
 });
 
 describe("issue 1131: an agent root of init (1) places nothing", () => {
-  /** A server judging every caller against root `r`, with no descends fake. */
   async function judgeRoot(
     d: tb.BindingDeps,
     r: number,

@@ -1,5 +1,3 @@
-// Tiny demo service: GET /healthz, GET / (JSON). If UPSTREAM_URL is set, `/`
-// also calls the upstream's `/` and includes its answer, proving the link.
 import http from "node:http";
 
 const name = process.env.SERVICE ?? "demo";

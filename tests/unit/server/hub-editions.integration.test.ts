@@ -1,9 +1,3 @@
-/**
- * 0.4.45: the Hub editions reach Settings from the distribution's own
- * config: den.yml (here acme.yml) `hub_editions`, through GET /api/hub's
- * `editions`. The config reader keeps the key (it drops keys it doesn't
- * list). Invented hosts only.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";

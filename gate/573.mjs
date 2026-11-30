@@ -1,7 +1,3 @@
-// Live check for PR 573: methods other than GET, HEAD, POST, PUT, PATCH and
-// DELETE answer 405 before any route, and the manifest check by path reads
-// only inside a repo. Nothing here runs a command: every odd-method call is
-// refused before a route, and validate only reads.
 export const issue = 573;
 export const clauses = [
   "OPTIONS and PROPFIND on the command routes answer 405, with no CORS header and no stream",
@@ -28,7 +24,6 @@ const headerOf = (r, name) =>
 const headerNames = (r) =>
   r.headers?.keys ? [...r.headers.keys()] : Object.keys(r.headers ?? {});
 
-/** Every absolute `path` value in a JSON tree. */
 function paths(v, out = []) {
   if (Array.isArray(v)) for (const x of v) paths(x, out);
   else if (v && typeof v === "object")

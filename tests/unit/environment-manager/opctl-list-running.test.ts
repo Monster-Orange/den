@@ -1,8 +1,3 @@
-/**
- * Focused coverage for listRunningOpctlContainers — parsing the NAME column
- * of `opctl container ls` (trailing 8-hex `-<hash>` stripped) and unioning
- * docker `opctl_<base>_<hash>` names when opctl's own list is incomplete.
- */
 import { describe, expect, it, jest, beforeEach } from "@jest/globals";
 
 jest.mock("child_process");
@@ -15,11 +10,6 @@ import {
 
 const mockExec = execSync as jest.MockedFunction<typeof execSync>;
 
-/**
- * Mock `opctl container ls` (+ optional docker ps) output. Always satisfies
- * the `command -v opctl` availability probe (isOpctlAvailable caches per
- * process, so it must never throw here regardless of which test runs first).
- */
 function opctlLs(out: string, dockerNames: string[] = []) {
   mockExec.mockImplementation(((cmd: string) => {
     if (String(cmd).startsWith("command -v opctl")) return "";

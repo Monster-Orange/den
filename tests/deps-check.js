@@ -1,20 +1,8 @@
-/**
- * Issue 1036: a run whose node_modules no longer matches package-lock.json
- * failed far from the cause. A checkout installed weeks ago (or a worktree
- * that borrows another's node_modules) lacked the optional
- * @lydell/node-pty, so agent create answered 503; axe-core and @codemirror
- * were "not found". Global setup checks the direct dependencies first and
- * stops the run with the list and `npm ci`. DEN_DEPS_CHECK=off skips it.
- */
 import * as fs from "fs";
 import * as path from "path";
 
 const readJson = (f) => JSON.parse(fs.readFileSync(f, "utf-8"));
 
-/**
- * Whether `list` (a lock entry's os or cpu) leaves out `v`, as npm reads
- * it: a "!v" entry leaves it out; a list with plain entries must name it.
- */
 function leavesOut(list, v) {
   if (!Array.isArray(list) || !list.length) return false;
   if (list.includes(`!${v}`)) return true;
@@ -22,7 +10,6 @@ function leavesOut(list, v) {
   return plain.length > 0 && !plain.includes(v);
 }
 
-/** Whether the lock skips `entry` on this platform (its os or cpu list). */
 export function skippedHere(
   entry,
   platform = process.platform,
@@ -59,7 +46,7 @@ export function depsDrift(root) {
         path.join(root, "node_modules", name, "package.json"),
       ).version;
     } catch {
-      /* not installed */
+      /* empty */
     }
     if (have === entry.version) continue;
     out.push(

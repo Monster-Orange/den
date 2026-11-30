@@ -1,9 +1,3 @@
-/**
- * Issue 1131, item 3: doctor counts each agent's refused calls (its token
- * from a process Den couldn't place, or from outside its processes) over
- * the last hour, from the audit, and names the last one refused. Never a
- * token.
- */
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";

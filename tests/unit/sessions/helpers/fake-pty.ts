@@ -1,12 +1,3 @@
-/**
- * PTY stand-ins for the session host's factory seam, so no test needs the
- * native module:
- *
- *  - ScriptedPty: in memory. A test emits output and exits it by hand, and
- *    reads back what the host wrote, resized and signalled.
- *  - pipePtyFactory: runs the argv as a child with pipes (no terminal), for
- *    a host in its own process that must run a real command.
- */
 import { spawn } from "child_process";
 import type {
   PtyFactory,
@@ -15,12 +6,6 @@ import type {
 } from "../../../../src/shared/sessions/pty.js";
 
 export class ScriptedPty implements PtyProcess {
-  /**
-   * #70: this test process. An agent's token counts only from its
-   * session's processes, and a test that calls as the agent calls from
-   * here: the scripted session's root. Nothing signals a session by its
-   * pid (kill() below only records), so this process is never signalled.
-   */
   readonly pid = process.pid;
   readonly writes: Buffer[] = [];
   readonly resizes: Array<[number, number]> = [];
@@ -50,24 +35,20 @@ export class ScriptedPty implements PtyProcess {
   kill(signal: string): void {
     this.signals.push(signal);
   }
-  /** Issue 503: how many times the host closed its master. */
   closed = 0;
   close(): void {
     this.closed++;
   }
 
-  /** The program printed `text`. */
   emit(text: string | Buffer): void {
     const buf = Buffer.isBuffer(text) ? text : Buffer.from(text);
     for (const fn of this.dataFns) fn(buf);
   }
-  /** The program exited. */
   exit(exitCode = 0, signal?: number): void {
     for (const fn of this.exitFns) fn({ exitCode, signal });
   }
 }
 
-/** A factory that records every ScriptedPty it makes. */
 export function scriptedFactory(): {
   factory: PtyFactory;
   made: ScriptedPty[];
@@ -83,7 +64,6 @@ export function scriptedFactory(): {
   };
 }
 
-/** Runs the argv with pipes: output is real, there is no terminal. */
 export const pipePtyFactory: PtyFactory = (file, args, opts) => {
   const child = spawn(file, args, {
     cwd: opts.cwd,
@@ -113,7 +93,7 @@ export const pipePtyFactory: PtyFactory = (file, args, opts) => {
       try {
         process.kill(-(child.pid ?? 0), signal as NodeJS.Signals);
       } catch {
-        /* already gone */
+        /* empty */
       }
     },
   };

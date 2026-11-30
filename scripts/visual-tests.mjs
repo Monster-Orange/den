@@ -13,7 +13,6 @@ import { execFileSync } from "node:child_process";
 import * as fs from "node:fs";
 
 const HEAD_BYTES = 4096;
-/** A comment line of its own, as the gate reads it. */
 const TAG = /^[ \t]*\*[ \t]*@visual-reference\b/m;
 
 export function visualTests(cwd = process.cwd()) {

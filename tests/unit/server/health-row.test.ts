@@ -1,8 +1,3 @@
-/**
- * A /api/health row's `url` is a URL or null: a shell health check (a compose
- * stack's `<cli> stack health …`, or any declared shell check) goes in
- * `check`, so agents never read a command as a URL.
- */
 import { describe, expect, it } from "@jest/globals";
 import { healthCheckFields } from "../../../src/ui/server/health-row.js";
 

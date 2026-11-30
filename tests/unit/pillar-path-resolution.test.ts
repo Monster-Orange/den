@@ -1,16 +1,3 @@
-/**
- * Pillar Config Path Resolution Tests
- *
- * Reads the playwright configs and the CLI test runner and checks how each
- * path is anchored. Two roots (src/shared/engine.ts):
- *   - Den's own files (global setup, configs, pillar scripts) resolve from the
- *     engine root via enginePath() — node_modules/@monster-orange/den in a
- *     distribution.
- *   - Outputs (playwright-report, test-results, reports/, .synth-run, auth)
- *     resolve from the distribution root via distPath()/getDistRoot().
- * A relative path ("../../../playwright-report") resolves against the config
- * file, i.e. inside the engine: in a distribution that is node_modules.
- */
 
 import { describe, it, expect } from "@jest/globals";
 import { readFileSync, existsSync } from "fs";
@@ -27,7 +14,6 @@ const CONFIGS = [
   "src/pillars/smoke/playwright-global.config.ts",
 ];
 
-// ─── outputs: the distribution root ──────────────────────────────────────────
 describe("pillar configs: outputs resolve from the distribution root", () => {
   it.each(CONFIGS)("%s has no config-relative output path", (cfg) => {
     expect(read(cfg)).not.toMatch(
@@ -49,8 +35,6 @@ describe("pillar configs: outputs resolve from the distribution root", () => {
 
   it("browser stagingDir is anchored at the distribution root, never cwd or __dirname", () => {
     const src = read("src/pillars/browser/playwright.config.ts");
-    // setup.ts writes .synth-run at the distribution root; the reader must
-    // resolve the same place from any cwd and from inside node_modules.
     expect(src).toMatch(/repoRoot\s*=\s*getDistRoot\(\)/);
     expect(src).toMatch(/stagingDir\s*=\s*path\.resolve\(repoRoot/);
     expect(src).not.toMatch(
@@ -66,7 +50,6 @@ describe("pillar configs: outputs resolve from the distribution root", () => {
   });
 });
 
-// ─── Den's own files: the engine root ────────────────────────────────────────
 const engineLiterals = (rel: string): string[] =>
   [...read(rel).matchAll(/(?:enginePath|tsxCommand)\(\s*"(src\/[^"$]+)"/g)].map(
     (m) => m[1],

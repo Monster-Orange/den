@@ -1,10 +1,7 @@
-// A child process for slots.test.ts: asks for a browser slot in DEN_GATE_DIR
-// and prints whether it was granted. Holds until killed.
 import { GateStore } from "../../../src/shared/gates/store.js";
-// All children ask at the same moment, so a missing lock shows.
 const at = Number(process.env.GATE_RACE_AT ?? 0);
 while (Date.now() < at) {
-  /* wait for the moment */
+  /* empty */
 }
 const e = new GateStore().ask({
   kind: "browser",

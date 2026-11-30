@@ -1,19 +1,3 @@
-/**
- * `<cli> doctor --probe` (AG spec §5a-env): check, through the real session
- * host and backend, what environment a session actually gets. Opt-in: plain
- * `doctor` never spawns anything.
- *
- * For a plain session (as `sessions start` builds it, no --keep-env) and
- * for each available runtime's agent env (as `agents start` builds it, the
- * runtime's launch env included, but running the probe instead of the
- * runtime's CLI), it starts a short session running a tiny node script that
- * prints each key name and one flag: whether the name or value is
- * credential-shaped (secret-env.ts, with the redactor's patterns). Values
- * never leave the probe process.
- *
- * A finding is any runtime's scrubEnv name, or any credential-shaped
- * variable, in either env.
- */
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
@@ -34,10 +18,8 @@ import type { PtyLoad } from "../../shared/sessions/pty.js";
 
 const MARK = "DENPROBE";
 const PROBE_ID = "env-probe";
-/** How long one probe session gets to print and exit. */
 const PROBE_TIMEOUT_MS = 10_000;
 
-/** The probe: key names and a 0/1 flag per key, then an end mark. No values. */
 export function probeScript(): string {
   const p = JSON.stringify(credentialPatternData());
   return [
@@ -58,7 +40,6 @@ export interface ProbeKey {
   credentialShaped: boolean;
 }
 
-/** The probe's report from its output; null when it did not finish. */
 export function parseProbe(output: string): ProbeKey[] | null {
   const keys: ProbeKey[] = [];
   let ended = false;
@@ -79,9 +60,7 @@ export interface ProbeFinding {
 }
 
 export interface ProbeResult {
-  /** "plain session", or "agent (<runtime>)". */
   target: string;
-  /** False: not probed (the reason says why); never a failure. */
   ran: boolean;
   reason?: string;
   keys?: number;
@@ -94,20 +73,16 @@ export interface ProbeDeps {
   env: NodeJS.ProcessEnv;
   pty: () => PtyLoad;
   connect: () => Promise<HostClient>;
-  /** A plain session's env, as `sessions start` builds it. */
   plainEnv: (caller: NodeJS.ProcessEnv) => Record<string, string>;
-  /** An agent's env, as `agents start` builds it. */
   agentEnv?: (
     caller: NodeJS.ProcessEnv,
     rt: Runtime,
     launch: Record<string, string>,
     agentId: string,
   ) => Record<string, string>;
-  /** Runtimes to probe (default: every registered one that is available). */
   runtimes?: () => Runtime[];
 }
 
-/** A launch input for the probe: nothing is written, nothing it names runs. */
 function probeInput(d: ProbeDeps, dir: string): LaunchInput {
   return {
     persona: {
@@ -127,7 +102,6 @@ function probeInput(d: ProbeDeps, dir: string): LaunchInput {
     agentId: PROBE_ID,
     worktree: dir,
     mcp: { name: d.cli, command: [d.cli], env: {}, scope: "doctor" },
-    // Never written: the probe uses only the launch's env.
     filesDir: path.join(dir, PROBE_ID),
     env: d.env,
   };
@@ -145,7 +119,6 @@ function findings(keys: ProbeKey[]): ProbeFinding[] {
   return out;
 }
 
-/** Run the probe in one session with `env`; its report, or why not. */
 async function probeOnce(
   d: ProbeDeps,
   c: HostClient,
@@ -189,7 +162,6 @@ async function probeOnce(
   }
 }
 
-/** Probe a plain session and each available runtime's agent env. */
 export async function runEnvProbe(d: ProbeDeps): Promise<ProbeResult[]> {
   const pty = d.pty();
   if (!pty.available)
@@ -207,7 +179,6 @@ export async function runEnvProbe(d: ProbeDeps): Promise<ProbeResult[]> {
       .map((id) => getRuntime(id))
       .filter((rt): rt is Runtime => !!rt);
   const agentEnv = d.agentEnv ?? agentSessionEnv;
-  // The probe writes nothing: its cwd is the temp dir, as it is.
   const dir = fs.realpathSync(os.tmpdir());
   const c = await d.connect();
   try {
@@ -251,7 +222,6 @@ export async function runEnvProbe(d: ProbeDeps): Promise<ProbeResult[]> {
   }
 }
 
-/** One line per result, one per finding; key names only. */
 export function formatProbe(results: ProbeResult[]): string[] {
   const lines: string[] = [];
   const width = Math.max(...results.map((r) => r.target.length));

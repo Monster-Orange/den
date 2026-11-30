@@ -1,13 +1,3 @@
-/**
- * Issue 1356: a test file that sets DEN_ROOT and calls one of den-config's
- * writers must import den-config dynamically, after setting it. den-config
- * resolves its paths once, when it loads (ROOT, USER_CONFIG_PATH), so a
- * static import writes wherever the root resolved first: once, another
- * checkout's config/local/user.yml.
- *
- * Reads are fine (product() re-resolves the root); only the writers are
- * flagged. The write guard (write-guard.ts) catches the rest at run time.
- */
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -18,7 +8,6 @@ const SETS_ROOT = /process\.env\.DEN_ROOT\s*=(?!=)/;
 const STATIC_CONFIG =
   /^import\s[^;]*?from\s+["'][^"']*\/den-config(\.js)?["']/m;
 
-/** Why `src` (a test file's text) is flagged, or null. */
 export function importOrderProblem(src: string): string | null {
   if (!SETS_ROOT.test(src) || !WRITERS.test(src)) return null;
   if (!STATIC_CONFIG.test(src)) return null;

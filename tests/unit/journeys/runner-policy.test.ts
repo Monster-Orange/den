@@ -1,26 +1,3 @@
-/**
- * Unit tests for runner policy refusals + fail-closed budget enforcement
- * (src/pillars/journeys/runner.ts). SDK fully mocked — no live agent.
- *
- * Contract under test (plan: jrn-runner packet, Approach §Budget
- * enforcement / §Explicit environment targeting):
- * - exactly ONE target environment per invocation; specs whose
- *   environments allowlist excludes it are refused;
- * - environment=production is hard-refused regardless of spec content;
- * - no configured model (JOURNEYS_MODEL) → loud refusal, no default;
- * - surface-based tool mounting: browser => browser toolset only,
- *   api => HTTP tool only, mixed => both;
- * - timeout_s wall-clock → run.cancel();
- * - max_turns counted from the guaranteed turn-ended InteractionUpdate
- *   (onDelta), NOT from optional usage events → run.cancel();
- * - max_total_tokens on cumulative reported usage at each turn-ended →
- *   run.cancel();
- * - FAIL-CLOSED: turn-ended without usage AND run.usage unavailable →
- *   cancel + failure_kind=budget_unverifiable;
- * - cancelled budget runs report failure_kind=budget_exceeded;
- * - startup CursorAgentError vs result.status==='error' → distinct
- *   failure_kinds (infra_error vs agent_error).
- */
 
 import * as fs from "fs";
 import * as os from "os";
@@ -54,7 +31,6 @@ import {
 } from "../../../src/pillars/journeys/tools/http-tool.js";
 import { TEST_APP } from "./fixtures/test-app.js";
 
-// ── Spec + env fixtures ──────────────────────────────────────────────────────
 
 function makeSpec(overrides: Partial<JourneySpec> = {}): JourneySpec {
   return {
@@ -94,13 +70,7 @@ function usageTurn(total: number): TurnUsage {
   };
 }
 
-// ── Controllable fake SDK ────────────────────────────────────────────────────
 
-/**
- * One scripted turn: a per-turn usage payload, `null` for a turn-ended
- * WITHOUT usage, or "trigger-timeout" to fire the captured wall-clock
- * timer callback at that point in the stream.
- */
 type ScriptedTurn = TurnUsage | null | "trigger-timeout";
 
 class FakeRun implements AgentRunLike {
@@ -162,7 +132,6 @@ function fakeBrowserToolset(): BrowserToolset {
   };
 }
 
-/** In-memory event sink so tests can assert on the emitted timeline. */
 class RecordingEventSink implements JourneyEventSink {
   readonly recorded: JourneyEvent[] = [];
   private seq = 0;
@@ -170,7 +139,7 @@ class RecordingEventSink implements JourneyEventSink {
     this.recorded.push({ seq: this.seq++, tMs: 0, ...body });
   }
   addSecret(): void {
-    /* no-op: redaction is covered by the bus's own tests */
+    /* empty */
   }
   get events(): readonly JourneyEvent[] {
     return this.recorded;
@@ -248,7 +217,6 @@ function makeHarness(
   };
 }
 
-// ── Policy refusals ──────────────────────────────────────────────────────────
 
 describe("runner policy refusals", () => {
   it("hard-refuses environment=production regardless of spec content", async () => {
@@ -340,7 +308,6 @@ describe("runner policy refusals", () => {
   });
 });
 
-// ── Surface-based tool mounting ──────────────────────────────────────────────
 
 describe("surface-based tool mounting", () => {
   it("browser surface mounts the browser toolset ONLY", async () => {
@@ -370,10 +337,7 @@ describe("surface-based tool mounting", () => {
     const tools = Object.keys(
       harness.getCreateOptions()?.local.customTools ?? {},
     );
-    // The agent still gets only the HTTP tool — no browser tools exposed.
     expect(tools).toEqual([HTTP_TOOL_NAME]);
-    // But a session IS minted: ROPC was removed, so the API-assertion token
-    // is derived from a real browser session even for api-surface journeys.
     expect(harness.provisionCalls).toEqual(["user"]);
   });
 
@@ -419,7 +383,6 @@ describe("surface-based tool mounting", () => {
     expect(seen[0]).toEqual([
       { methods: ["POST"], pathPattern: "/api/v1/items" },
     ]);
-    // No http_capabilities in the spec → safe read-only default (no grants).
     expect(seen[1]).toEqual([]);
   });
 
@@ -449,17 +412,12 @@ describe("surface-based tool mounting", () => {
     await runJourney(makeSpec(), "local", harness.deps);
 
     const options = harness.getCreateOptions();
-    // Sandbox is disabled: the OS sandbox blocks the custom-user-tools MCP
-    // server (browser_*/http_request) outright; shell is denied by the hook.
     expect(options?.local.sandboxOptions).toEqual({ enabled: false });
-    // settingSources must load the staged .cursor/ so the shell-deny hook
-    // and the custom-tools mcpAllowlist take effect (default [] ignores them).
     expect(options?.local.settingSources).toEqual(["project"]);
     expect(options?.model).toEqual({ id: "test-model" });
     expect(
       fs.existsSync(path.join(options?.local.cwd ?? "", ".cursor/hooks.json")),
     ).toBe(true);
-    // The mcpAllowlist that unblocks the harness's own custom tools.
     expect(
       fs.existsSync(
         path.join(options?.local.cwd ?? "", ".cursor/permissions.json"),
@@ -468,13 +426,9 @@ describe("surface-based tool mounting", () => {
   });
 });
 
-// ── Budget enforcement (fail-closed) ─────────────────────────────────────────
 
 describe("budget enforcement", () => {
   it("cancels the run when max_turns is exceeded (counted from turn-ended, not usage events)", async () => {
-    // 3 turn-ended updates against max_turns=2. Turns deliberately carry
-    // NO usage payload except cumulative run.usage — proving the count
-    // comes from turn-ended itself.
     const harness = makeHarness([null, null, null], (run) => {
       run.usage = {
         inputTokens: 1,
@@ -567,11 +521,6 @@ describe("budget enforcement", () => {
   });
 
   it("never undercounts after a missing-usage turn — one monotonic cumulative total (review finding 5)", async () => {
-    // turn1 reports 600 via its payload; turn2 has NO payload (the run
-    // handle's cumulative usage — a stale 900 — covers it); turn3 reports
-    // 300. True spend is >= 1200 > 1000. The old accounting reset to the
-    // per-turn sum (600+300=900) after the missing-usage turn and let the
-    // run continue.
     const harness = makeHarness(
       [usageTurn(600), null, usageTurn(300)],
       (run) => {
@@ -606,7 +555,6 @@ describe("budget enforcement", () => {
   });
 });
 
-// ── Deadline coverage (review finding 6) ─────────────────────────────────────
 
 describe("wall-clock deadline", () => {
   it("starts BEFORE provisioning — a hung captureSecrets cannot stall past timeout_s", async () => {
@@ -642,7 +590,6 @@ describe("wall-clock deadline", () => {
     };
 
     const pending = runJourney(makeSpec(), "local", harness.deps);
-    // Let provisioning resolve, then fire the deadline.
     await new Promise((resolve) => setImmediate(resolve));
     fire?.();
     const outcome = await pending;
@@ -664,14 +611,12 @@ describe("wall-clock deadline", () => {
   });
 });
 
-// ── Bounded cleanup + orphan observation (review finding R2-2) ──────────────
 
 describe("bounded cleanup on deadline expiry", () => {
   afterEach(() => {
     jest.useRealTimers();
   });
 
-  /** Flush pending microtasks/immediates so the run reaches its next await. */
   async function flush(): Promise<void> {
     for (let i = 0; i < 50; i += 1) {
       await new Promise((resolve) => setImmediate(resolve));
@@ -749,7 +694,6 @@ describe("bounded cleanup on deadline expiry", () => {
   });
 });
 
-// ── Failure-kind distinction ─────────────────────────────────────────────────
 
 describe("failure kinds", () => {
   it("startup CursorAgentError → failure_kind=infra_error (not a throw)", async () => {
@@ -784,8 +728,6 @@ describe("failure kinds", () => {
 
     const outcome = await runJourney(makeSpec(), "local", harness.deps);
 
-    // Detail is no longer dropped — it lands on the outcome (report header)
-    // and as a structured agent_error event on the timeline.
     expect(outcome.error).toBe("model refused the tool call");
     const agentError = harness.eventSink.recorded.find(
       (e) => e.kind === "agent_error",
@@ -805,7 +747,6 @@ describe("failure kinds", () => {
     const kinds = harness.eventSink.recorded.map((e) => e.kind);
     expect(kinds[0]).toBe("run_started");
     expect(kinds[kinds.length - 1]).toBe("run_ended");
-    // The outcome exposes the same timeline for the report to read.
     expect(outcome.events).toBe(harness.eventSink.events);
   });
 
@@ -828,8 +769,6 @@ describe("failure kinds", () => {
     const harness = makeHarness([usageTurn(10)]);
     harness.run.stream = async function* () {
       yield { type: "assistant", text: "harmless step" };
-      // session-jwt is the browser-session-derived API token (ROPC removed);
-      // captured-key is the Cursor key.
       throw new Error("boom session-jwt boom captured-key");
     };
 
@@ -861,7 +800,6 @@ describe("failure kinds", () => {
   });
 });
 
-// ── The app under test (journeys.app) ────────────────────────────────────────
 
 describe("app-under-test wiring (journeys.app)", () => {
   it("passes session_token to deriveApiToken, web_api to the browser toolset, and builds the ledger from resources", async () => {
@@ -894,7 +832,6 @@ describe("app-under-test wiring (journeys.app)", () => {
     await expect(httpOptions?.headersProvider?.()).resolves.toEqual({
       "X-Org-ID": "org-abc",
     });
-    // The run ledger recognises the app's declared resources.
     outcome.ledger.record(
       {
         method: "POST",

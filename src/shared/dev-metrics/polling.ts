@@ -1,25 +1,9 @@
-/**
- * Polling-loop warning (den#5) for `<cli> doctor`: one command, run from
- * one place, more than POLL_LIMIT times in any POLL_WINDOW_MS window looks
- * like an agent polling it. Local only: it reads the tail of the local
- * .dev-metrics/events.jsonl and sends nothing anywhere.
- *
- * A line's place is its `cwd` (emit.ts). An older line has none, so it is
- * keyed by its `repo` instead.
- */
 import * as fs from "fs";
 
-/** More calls than this in one window is a polling loop. */
 export const POLL_LIMIT = 600;
-/** The window: an hour. */
 export const POLL_WINDOW_MS = 60 * 60 * 1000;
-/** At most this much of the file's end is read, however big it is. */
 export const TAIL_BYTES = 8 * 1024 * 1024;
 
-/**
- * The file's last `max` bytes as whole lines: a line cut by the start of
- * the slice is dropped. A missing or unreadable file is no lines.
- */
 export function readTailLines(
   file: string,
   max: number = TAIL_BYTES,
@@ -48,11 +32,8 @@ export function readTailLines(
 
 export interface PollingLoop {
   command: string;
-  /** Where: the line's cwd, or `repo <name>` for an older line. */
   where: string;
-  /** Calls in the busiest window. */
   calls: number;
-  /** The busiest window's first and last call (ISO, no millis). */
   from: string;
   to: string;
 }
@@ -60,11 +41,6 @@ export interface PollingLoop {
 const iso = (ms: number): string =>
   new Date(ms).toISOString().replace(/\.\d+Z$/, "Z");
 
-/**
- * Every command+place with more than `limit` calls in some `windowMs`
- * window, with its busiest window. Lines that aren't JSON, or have no
- * command or time, are skipped.
- */
 export function findPollingLoops(
   lines: string[],
   limit: number = POLL_LIMIT,
@@ -121,12 +97,10 @@ export function findPollingLoops(
   return out.sort((a, b) => b.calls - a.calls);
 }
 
-/** One warning line, as doctor prints it. */
 export function pollingWarning(p: PollingLoop): string {
   return `looks like a polling loop: ${p.command} in ${p.where}, ${p.calls} calls in an hour (${p.from}–${p.to})`;
 }
 
-/** doctor's warnings for this events file (none when it is fine or absent). */
 export function pollingWarnings(
   file: string,
   max: number = TAIL_BYTES,

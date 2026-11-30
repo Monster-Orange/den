@@ -1,9 +1,3 @@
-/**
- * Issue 869: after an address change Den tells the connected Hub
- * (PUT /api/installs/self/den-url). Each answer: 200 changed true or
- * false; 400, 401, 403 recorded and shown on Settings › Hub; 404 an older
- * Hub, skipped quietly with an activity row. It never throws.
- */
 import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -25,10 +19,8 @@ beforeEach(() => {
 afterEach(() => fs.rmSync(dir, { recursive: true, force: true }));
 
 const ADDR = "https://den.example.test";
-// Issue 1369: the file and the CLI's queue.
 const audit = () => readAuditRows(dir);
 
-/** A Hub answering `status` with `body`, through the real hubPutDenUrl. */
 function hubAnswering(status: number, body: unknown) {
   const seen: { url: string; init: RequestInit }[] = [];
   const fetchFn = (async (url: string, init: RequestInit) => {

@@ -1,10 +1,3 @@
-/**
- * PL-SPEC draft 4 §0 rulings on dev.7:
- * - rule 1 for themes: a den-theme.json's `author` is its maintainer; none
- *   is an error;
- * - a `den` range that excludes the running Den fails validate, naming it;
- * - a dev.2 lock entry with a file:// source warns in `list` (never fails).
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -26,7 +19,6 @@ beforeAll(() => {
 });
 afterAll(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
-/** A copy of the bundled den theme as plugins/<id>/, manifest patched. */
 function themeDir(
   distRoot: string,
   id: string,
@@ -103,8 +95,6 @@ describe("a dev.2 file:// lock entry", () => {
     lines.length = 0;
     expect(await cmdPlugin(["list"], { distRoot: d, log })).toBe(0);
     const clean = lines.join("\n");
-    // Now the same, plus a leftover entry (its dir present and matching
-    // would need a real add; the warning is about the source alone).
     fs.writeFileSync(
       path.join(d, "plugins.lock.json"),
       JSON.stringify({

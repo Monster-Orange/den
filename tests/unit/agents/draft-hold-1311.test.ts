@@ -1,10 +1,3 @@
-/**
- * Issue 1311: Den never types into an agent's prompt that holds its
- * person's unsent draft. The server sees every key the person sends
- * through Den's terminal (noteInput); a draft pending holds what Den
- * would type (agentInputState "busy", typeIntoAgent waits), in order,
- * until Enter, Ctrl-C, Ctrl-U or an empty input line clears it.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -69,23 +62,23 @@ describe("issue 1311: which keys make a draft", () => {
   });
 
   it("arrows, focus and mouse reports and other escapes never set it", () => {
-    key(sid, "\x1b[A\x1b[B\x1b[C\x1b[D"); // arrows
-    key(sid, "\x1bOA"); // an arrow in application mode
-    key(sid, "\x1b[I\x1b[O"); // focus in, out
-    key(sid, "\x1b[<0;12;5M\x1b[<0;12;5m"); // an SGR mouse click
-    key(sid, "\x1b[M !!"); // an X10 mouse click
-    key(sid, "\x1b]11;rgb:0000/0000/0000\x07"); // an OSC answer
-    key(sid, "\x1b[2;1R"); // a cursor report
+    key(sid, "\x1b[A\x1b[B\x1b[C\x1b[D");
+    key(sid, "\x1bOA");
+    key(sid, "\x1b[I\x1b[O");
+    key(sid, "\x1b[<0;12;5M\x1b[<0;12;5m");
+    key(sid, "\x1b[M !!");
+    key(sid, "\x1b]11;rgb:0000/0000/0000\x07");
+    key(sid, "\x1b[2;1R");
     expect(draftPending(sid)).toBe(false);
   });
 
   it("an escape split across two frames is still an escape, not text", () => {
     key(sid, "\x1b");
-    key(sid, "[A"); // an arrow, its ESC in the frame before
+    key(sid, "[A");
     key(sid, "\x1b[");
-    key(sid, "<0;12;5M"); // a mouse click, split inside
+    key(sid, "<0;12;5M");
     key(sid, "\x1b]11;rgb:00");
-    key(sid, "00/0000/0000\x07"); // an OSC answer, split inside
+    key(sid, "00/0000/0000\x07");
     expect(draftPending(sid)).toBe(false);
   });
 
@@ -109,7 +102,6 @@ describe("issue 1311: which keys make a draft", () => {
   });
 });
 
-/** Claude Code's input box, its line holding `line`. */
 const box = (line: string) =>
   "\x1b[2J\x1b[H⏺ Done: the build passes.\r\n\r\n" +
   "────────────────────────────────────────\r\n" +
@@ -135,7 +127,6 @@ const record = (r: Rig, id: string) =>
     fs.readFileSync(path.join(r.stateDir, "agents", `${id}.json`), "utf-8"),
   ) as { session: { id: string }; resumeToken: string };
 
-/** Agent planner, its turn over, its screen `screen`. */
 async function planner(screen: string): Promise<{ r: Rig; sid: string }> {
   const r = await rig();
   expect(
@@ -169,7 +160,6 @@ describe("issue 1311: a draft holds what Den types", () => {
     const typing = typeIntoAgent(d, "planner", "a comment from Hub");
     await new Promise((res) => setTimeout(res, 2500));
     expect(written(r, before)).not.toContain("a comment from Hub");
-    // The person sends their draft: the prompt is empty again.
     key(sid, "\r");
     r.made[0].emit(box(""));
     expect(await typing).toBe(true);
@@ -207,11 +197,10 @@ describe("issue 1311: a draft holds what Den types", () => {
   it("the input line shows empty again (cleared some other way): the draft clears", async () => {
     const { r, sid } = await planner(box("half a sen"));
     key(sid, "half a sen");
-    key(sid, "\x17"); // Ctrl-W: Den can't count what it took
+    key(sid, "\x17");
     expect(draftPending(sid)).toBe(true);
     r.made[0].emit(box(""));
     await settle();
-    // Older than its echo could take: the empty line is what it shows.
     await new Promise((res) => setTimeout(res, ECHO_MS + 100));
     const d = resolveAgentsDeps(r.deps);
     expect(await agentInputState(d, "planner", new Set(), 200)).toBe("idle");
@@ -237,11 +226,11 @@ describe("issue 1311: a draft holds what Den types", () => {
   it("an old draft erased out of Den's sight, then a fresh key, against an empty line: held", async () => {
     const { r, sid } = await planner(box("half a sen"));
     key(sid, "half a sen");
-    key(sid, "\x17"); // Ctrl-W: Den can't count what it took
+    key(sid, "\x17");
     r.made[0].emit(box(""));
     await settle();
     await new Promise((res) => setTimeout(res, ECHO_MS + 100));
-    key(sid, "x"); // typing again; its echo isn't on the screen yet
+    key(sid, "x");
     const d = resolveAgentsDeps(r.deps);
     expect(await agentInputState(d, "planner", new Set(), 200)).toBe("busy");
     expect(draftPending(sid)).toBe(true);

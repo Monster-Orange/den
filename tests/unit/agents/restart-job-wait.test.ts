@@ -1,17 +1,3 @@
-/**
- * 0.4.48: "after its turn" also waits for a job the agent left running (a
- * gate in the background), and how long it waits is a setting:
- * agents.restart_wait_minutes, default 2 h (a full end-to-end gate runs
- * about an hour). When the wait runs out:
- *
- *   - Den's own restart (to load Hub's tools) is skipped and tried again
- *     later; that try is not spent.
- *   - A restart a person asks for, while a job runs, asks first: "a job
- *     is still running (N min); restart anyway?" (code job_running).
- *
- * A real host on a temp socket with a scripted PTY: nothing runs. The
- * processes under the agent are a fake list. Invented names only.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -53,7 +39,6 @@ describe("agents.restart_wait_minutes", () => {
   });
 });
 
-/** An agent whose turn ended, with a job of `minutes` running under it. */
 async function withJob(minutes: number) {
   const r = await rig();
   endOnTerm(r);
@@ -82,7 +67,6 @@ async function withJob(minutes: number) {
   return { r, job };
 }
 
-/** Stop waits for the session to end, and each scripted one ends on TERM. */
 function endOnTerm(r: Rig): void {
   r.deps.stopWaitMs = 3_000;
   const push = r.made.push.bind(r.made);
@@ -181,11 +165,9 @@ describe("the wait is the setting, and Den's own restart skips when it runs out"
     expect(await m.tick()).toEqual(["planner"]);
     await m.pending();
     expect(lines.join("\n")).toMatch(/still running a job/);
-    // One attempt allowed, and it wasn't spent: the next pass tries again.
     job.on = false;
     expect(await m.tick()).toEqual(["planner"]);
     await m.pending();
-    // Restarted the second time: the typed note waits for its prompt.
     expect(r.made).toHaveLength(2);
   }, 30_000);
 });

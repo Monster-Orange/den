@@ -1,10 +1,3 @@
-/**
- * Issue 448: which plain shell the rail's Terminal opens
- * (public/shell-pick.js), without a browser. The server says when a shell
- * last had a person's input (inputAt, any browser, any machine); the list
- * order (project, then start) never decides. Exited shells never open.
- * Invented names only.
- */
 import { describe, expect, it } from "@jest/globals";
 import { latestShell } from "../../../src/ui/server/public/shell-pick.js";
 
@@ -23,8 +16,6 @@ const row = (
 const at = (hm: string) => `2026-11-18T${hm}:00.000Z`;
 
 describe("All projects (no project named)", () => {
-  // North's shell is first in the list and started last; south's was typed
-  // in last (in another browser: this one never used either).
   const rows = [
     row("n1", "north", "10:05", { inputAt: at("10:10") }),
     row("s1", "south", "10:00", { inputAt: at("10:20") }),

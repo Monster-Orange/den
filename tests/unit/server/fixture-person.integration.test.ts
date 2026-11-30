@@ -1,20 +1,3 @@
-/**
- * Issue 810 on real servers. A test install is one whose distribution
- * config has web.test_install: true AND whose server was started with the
- * launcher's test-only flag AND that runs on its own state dir (not the
- * product's default) AND has no owner or paired person. Three installs:
- *  - test: all of that.
- *  - noflag: the mark, its own state dir, no launch flag (a real install).
- *  - homedir: the mark and the flag, on the default state dir.
- * Covered: the mark ignored unless bound (a person signed in by a link
- * counts as one); Set up test person (a person's browser session only;
- * never an agent, the person's CLI bearer, or the fixture person); a
- * key file written by hand refused; the fixture sign-in, logged and
- * audited as the fixture person; what a fixture session can't reach
- * (approvals, person-only settings, terminals, Hub, anything off its
- * allow-list); and the session dying with the mark, the binding or the key.
- * No code, cookie or secret is printed: failures show statuses and codes.
- */
 import {
   afterAll,
   afterEach,
@@ -111,7 +94,7 @@ function call(
           try {
             json = JSON.parse(buf) as Record<string, unknown>;
           } catch {
-            /* a page */
+            /* empty */
           }
           resolve({
             status: res.statusCode ?? 0,
@@ -128,7 +111,6 @@ function call(
   });
 }
 
-/** A WebSocket upgrade's status and refusal body (the server answers and closes). */
 function upgrade(
   den: Den,
   p: string,
@@ -213,7 +195,6 @@ async function startDen(
   };
 }
 
-/** `<cli> web fixture-person --port <port>` against `den`, env as given. */
 function cliFixturePerson(den: Den) {
   return spawnSync(
     TSX,
@@ -247,7 +228,6 @@ const sessionCookie = (r: Reply) =>
     .concat(r.headers["set-cookie"] ?? [])
     .map((c) => c.split(";")[0])
     .find((c) => /^(__Host-)?den_session_/.test(c)) ?? "";
-/** A claimed agent (x-den-actor): never the person, whatever the cookie. */
 const AGENT_CLAIM = {
   "x-den-actor": "agent",
   "x-den-actor-client": "claude-code",
@@ -257,7 +237,6 @@ const keyText = (den: Den) =>
 const state = async (den: Den) =>
   (await call(den, "GET", "/api/web/fixture-person")).json;
 
-/** The fixture person's page headers on `den`: signed in by its code. */
 async function fixtureSignIn(den: Den) {
   const code = mintFixtureCode(readFixtureKey(den.stateDir)!);
   const r = await call(
@@ -282,7 +261,6 @@ async function fixtureSignIn(den: Den) {
     },
   };
 }
-/** Signs a person's session out, so it no longer counts as one on `den`. */
 async function signOut(den: Den, headers: Record<string, string>) {
   const r = await call(den, "POST", "/api/session/logout", headers, {});
   expect(r.status).toBe(200);
@@ -330,7 +308,6 @@ describe("the mark counts only on a bound test install", () => {
       {},
     );
     expect([r.status, r.json.code]).toEqual([403, "not_test_install"]);
-    // Even a key the server would have sealed doesn't sign in here.
     setupFixturePerson(noflag.stateDir, {
       testInstall: true,
       agent: false,
@@ -412,7 +389,6 @@ describe("making the fixture person on the test install", () => {
     try {
       const own = await call(test, "GET", "/api/web/fixture-person", p.headers);
       expect(own.json.testInstall).toBe(true);
-      // Anyone else still sees the person's session as a person here.
       expect((await state(test)).testInstall).toBe(false);
     } finally {
       await signOut(test, p.headers);
@@ -495,15 +471,6 @@ describe("the fixture sign-in", () => {
   });
 });
 
-/**
- * Issue 402: live checks press ☆/★ on the Services page as the fixture
- * person, and the page saves the rail's pins (POST /api/settings, shell).
- * Those are the page's own view prefs, never a program Den runs: refused,
- * every pin check failed on the bed from the day it signed in as the
- * fixture person.
- */
-// Issue 1210: `web.fixture_person` gives the fixture person an invented
-// name and login on the rail; the audit and the log keep "fixture person".
 const NAMED = [
   ...MARKED.slice(0, -1),
   "  fixture_person:",
@@ -588,9 +555,6 @@ describe("the fixture person's invented name (issue 1210)", () => {
   });
 });
 
-// Issue 1215: on a test install the fixture person makes, activates,
-// deactivates and deletes its own projects (live checks set one up), audited
-// as the fixture person; nothing else in the project family.
 const auditRows = (den: Den) =>
   fs
     .readFileSync(path.join(den.stateDir, "audit.jsonl"), "utf-8")
@@ -632,7 +596,6 @@ describe("the fixture person's own projects (issue 1215)", () => {
       "delete",
     ]);
     for (const e of rows) expect(e.principal).toBe("fixture:person");
-    // Gone, and no longer its own.
     const again = await call(test, "POST", "/api/workspaces", f.headers, {
       name: "fx-1215-long-name",
       action: "activate",
@@ -672,7 +635,6 @@ describe("the fixture person's own projects (issue 1215)", () => {
       name: "fx-1215-reused",
     });
     expect(c.status).toBe(200);
-    // Removed without the server (by hand, or the CLI's own write).
     const file = path.join(test.root, "config", "local", "workspaces.yml");
     const doc = yaml.parse(fs.readFileSync(file, "utf-8")) as {
       workspaces: Record<string, unknown>;
@@ -681,7 +643,6 @@ describe("the fixture person's own projects (issue 1215)", () => {
     delete doc.workspaces["fx-1215-reused"];
     doc.active = (doc.active ?? []).filter((n) => n !== "fx-1215-reused");
     fs.writeFileSync(file, yaml.stringify(doc));
-    // A person makes a project with the same name.
     const p = await signedIn(test.stateDir, test.base);
     try {
       const made = await call(
@@ -720,7 +681,6 @@ describe("the fixture person's own projects (issue 1215)", () => {
       doc.active = (doc.active ?? []).filter((n) => n in doc.workspaces);
       fs.writeFileSync(file, yaml.stringify(doc));
     };
-    // Removed by hand, then added back by hand: a person's project now.
     edit((w) => delete w["fx-1215-hand"]);
     edit((w) => (w["fx-1215-hand"] = { services: {} }));
     const d = await call(test, "DELETE", "/api/workspaces", f.headers, {
@@ -770,7 +730,6 @@ describe("the fixture person's own projects (issue 1215)", () => {
       { name: "fx-1215-claimed" },
     );
     expect([r.status, r.json.code]).toEqual([403, "fixture_scope"]);
-    // Audited as refused, and never made.
     const rows = projectRows(test, "fx-1215-claimed");
     expect(rows.map((e) => [e.detail, e.outcome, e.principal])).toEqual([
       ["create fx-1215-claimed", "refused", "fixture:person"],
@@ -802,11 +761,6 @@ describe("what the fixture person saves from a page", () => {
   });
 });
 
-/**
- * Issue 946: a pin is more than a view pref (a held write on a pinned
- * item waits for an Allow). The fixture person's saves add pins and remove
- * only the ones it added; the person's own pins always stay.
- */
 describe("the fixture person's pins never touch the person's", () => {
   const person = () => ({
     authorization: `Bearer ${personToken(readWebSecret(test.stateDir)!)}`,
@@ -837,29 +791,22 @@ describe("the fixture person's pins never touch the person's", () => {
     expect(await items(f.cookie)).toEqual(["svc-person"]);
   });
 
-  // Issue 957: Den's record of the fixture's own pins follows the stored
-  // pins. A fixture pin dropped from user.yml by hand, then pinned again by
-  // the person, is the person's: the fixture can't take it off.
   it("a fixture pin dropped by hand and pinned again by the person is the person's", async () => {
     const f = await fixtureSignIn(test);
     await call(test, "POST", "/api/settings", f.headers, {
       shell: { pins: [{ item: "svc-check", project: null }] },
     });
     expect(await items(f.cookie)).toEqual(["svc-check"]);
-    // By hand: the pin is gone from user.yml.
     const file = path.join(test.root, "config", "local", "user.yml");
     const doc = yaml.parse(fs.readFileSync(file, "utf8")) as {
       shell?: { pins?: unknown[] };
     };
     if (doc.shell) doc.shell.pins = [];
     fs.writeFileSync(file, yaml.stringify(doc));
-    // Den reads its settings (as any page load does).
     expect(await items(f.cookie)).toEqual([]);
-    // The person pins it again.
     await call(test, "POST", "/api/settings", person(), {
       shell: { pins: [{ item: "svc-check", project: null }] },
     });
-    // The fixture person's empty list leaves it: it is the person's now.
     await call(test, "POST", "/api/settings", f.headers, {
       shell: { pins: [] },
     });
@@ -1035,7 +982,6 @@ describe("a fixture session dies with what allowed it", () => {
     );
     expect([r.status, r.json.ok]).toEqual([200, true]);
     expect(await stillSignedIn(test, f.cookie)).toBe(false);
-    // A new sign-in, with the new key, stands.
     const g = await fixtureSignIn(test);
     expect(await stillSignedIn(test, g.cookie)).toBe(true);
   });

@@ -1,15 +1,3 @@
-/**
- * Issue 562: a security release doesn't wait on an open question. A
- * version marked `den.security: true` in its package.json (read from
- * npm's version data, never a tag or the changelog) updates while the
- * server agent waits on its person's question or permission prompt. It
- * still never goes past a pending Allow, and never restarts mid-turn.
- * Unmarked versions wait as before. server_agent.security_update_skips_questions
- * (default true) turns it off.
- *
- * Fakes only: invented versions, a fake npm in a temp dir, never the real
- * registry.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -157,7 +145,6 @@ describe("a security release while the server agent waits on its person (issue 5
 });
 
 describe("issue 603: a security release doesn't wait for a busy agent", () => {
-  /** The update's calls, and the log lines. */
   function rig(over: Partial<UpdateCheckDeps> = {}) {
     const calls: { v: string; security: boolean }[] = [];
     const logs: string[] = [];
@@ -181,11 +168,8 @@ describe("issue 603: a security release doesn't wait for a busy agent", () => {
       version: "1.3.0",
       security: true,
     });
-    // The security path: the restart reads waitPast again and holds for
-    // the turn's end (holdRestart).
     expect(f.calls).toEqual([{ v: "1.3.0", security: true }]);
     expect(f.logs.some((l) => /waits:/.test(l))).toBe(false);
-    // The audit line says it went ahead while the agent was busy.
     expect(
       f.logs.filter((l) =>
         /Den 1\.3\.0 is a security release: it updates while the Den agent is in the middle of a turn; the restart waits for the turn to end/.test(
@@ -193,7 +177,6 @@ describe("issue 603: a security release doesn't wait for a busy agent", () => {
         ),
       ),
     ).toHaveLength(1);
-    // No "question still open" bell: there is no question.
     expect(f.notes.some((n) => n.startsWith("security"))).toBe(false);
   });
 
@@ -303,7 +286,7 @@ describe("the security bell item", () => {
 describe("the mark, from npm's version data only", () => {
   it("den.security true is marked; anything else is not", () => {
     expect(parseSecurityMark('{"security": true}')).toBe(true);
-    expect(parseSecurityMark("")).toBe(false); // no `den` in the version
+    expect(parseSecurityMark("")).toBe(false);
     expect(parseSecurityMark('{"security": false}')).toBe(false);
     expect(parseSecurityMark('{"security": "true"}')).toBe(false);
     expect(parseSecurityMark("{}")).toBe(false);
@@ -316,7 +299,6 @@ describe("the mark, from npm's version data only", () => {
     for (const d of dirs.splice(0))
       fs.rmSync(d, { recursive: true, force: true });
   });
-  /** A fake npm: logs its argv, prints `out`, exits `code`. */
   function fakeNpm(out: string, code = 0) {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "den-562-"));
     dirs.push(dir);

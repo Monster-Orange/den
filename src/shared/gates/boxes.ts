@@ -1,40 +1,3 @@
-/**
- * Issue 625: test boxes. A team often has idle machines that can run
- * browser tests. Each one the person sets up here is a source of browser
- * slots, beside this machine's own:
- *
- *   boxes (settings.json, `boxes`): a list, empty by default, so nothing
- *     changes for an install without boxes. Each box: a name, how Den
- *     reaches it (ssh, and/or a Playwright server address), how many
- *     browser slots it has, where its hold file is, and its time scale
- *     (how much longer its browsers take than this machine's).
- *   boxes-state.json: what the last check of each box found (open, held,
- *     unreachable, with why and when). Shown in the queue and in doctor.
- *
- * A box is checked only when a slot on it is about to be given: never on a
- * timer. The check is a read over the box's own connection (an sftp `ls`
- * of the hold file, or a WebSocket upgrade to the Playwright server, closed
- * at once); nothing on the box is run. An open answer is good for one assignment; a held or
- * unreachable answer is remembered for `box_recheck_seconds`, then read
- * again the next time a slot on that box is wanted.
- *
- * Who may take a box's slot: a run says where it may go (`where`): this
- * machine only (the default, as before), any box or this machine
- * (`any`), or one box by name (a run that executes on that box, such as
- * its CI runner). The queue stays first come, first served: a waiter
- * that can't start keeps the slots it waits for from the runs behind it,
- * and never blocks a slot it could not use.
- *
- * When a box may be used: its window (`window: "00:00-08:00"`, this
- * machine's local time, may wrap past midnight) and its switch (`enabled`,
- * on unless set false). Outside its window, or turned off, a box gets no
- * new slot and Den makes no contact with it at all: no check, no doctor
- * read. A run already holding a slot on it finishes. A fragile box can
- * keep its own `recheck_seconds`: the least time between two contacts
- * while it says no (box_recheck_seconds when unset).
- *
- * Nothing here holds a secret: ssh names a key file, never its contents.
- */
 import { spawn } from "child_process";
 import { createHash, randomBytes } from "crypto";
 import * as fs from "fs";
@@ -64,38 +27,20 @@ import {
 
 export const BOX_NAME_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
 
-/** A test box as the person sets it up (settings.json, snake_case). */
 export interface GateBox {
   name: string;
-  /** ssh destination, `user@host` or `host` (keys only: BatchMode). */
   ssh?: string;
   ssh_port?: number;
-  /** A key file's path (a reference; Den never reads its contents). */
   ssh_identity?: string;
-  /** The box's Playwright server, ws:// or wss://: a run gets DEN_PW_WS. */
   playwright?: string;
-  /** Browser runs the box takes at once. */
   browser_slots: number;
-  /** A file on the box that, while present, stops new slots (ssh only). */
   hold_file?: string;
-  /** Its browsers take this many times as long as this machine's. */
   time_scale?: number;
-  /** Clause 8: no slot while the box has less free memory (MB). */
   min_free_mem_mb?: number;
-  /** Clause 11: the box's Playwright server version; a client must match. */
   playwright_version?: string;
-  /**
-   * Issue 1017: the box's Playwright servers, version → ws:// or wss://
-   * address ("1.61" serves any 1.61.x client). A run gets the one whose
-   * version matches its own. Instead of `playwright` and
-   * `playwright_version`, which stay as they were for a box with one.
-   */
   playwright_endpoints?: Record<string, string>;
-  /** When it may be used, "HH:MM-HH:MM" in this machine's local time. */
   window?: string;
-  /** false: turned off, no slot and no contact. Absent: on. */
   enabled?: boolean;
-  /** Least seconds between contacts while it says no (else the global). */
   recheck_seconds?: number;
 }
 
@@ -107,21 +52,14 @@ export const BOX_LIMITS = {
   recheck_seconds: { min: 1, max: 24 * 3600 },
 } as const;
 
-/** Clause 8: free memory a box keeps by default (MB). */
 export const BOX_MIN_FREE_MEM_MB = 2048;
 
-/** Clause 12: a box check never takes longer than this, whatever is set. */
 export const BOX_CHECK_CAP_MS = 25_000;
 
 const PW_VERSION = /^\d{1,4}\.\d{1,4}\.\d{1,4}(?:-[A-Za-z0-9.-]{1,40})?$/;
-/** Issue 1017: an endpoint's version: major.minor, or a full version. */
 const PW_ENDPOINT_VERSION =
   /^\d{1,4}\.\d{1,4}(?:\.\d{1,4}(?:-[A-Za-z0-9.-]{1,40})?)?$/;
 
-/**
- * Issue 1017: whether an endpoint's version serves a client's: the same,
- * or one names the other's major.minor (1.61 serves 1.61.2).
- */
 export function pwServes(endpoint: string, client: string): boolean {
   return (
     endpoint === client ||
@@ -130,12 +68,6 @@ export function pwServes(endpoint: string, client: string): boolean {
   );
 }
 
-/**
- * Issue 1017: a box's Playwright endpoints, in the order set. A box with
- * one (`playwright`, maybe `playwright_version`) reads as a list of one,
- * so a settings.json written before keeps working as it is; nothing is
- * rewritten.
- */
 export function boxEndpoints(
   b: Pick<
     GateBox,
@@ -157,11 +89,6 @@ export function boxEndpoints(
     : [];
 }
 
-/**
- * The endpoint a run with this client version gets on the box: the one
- * whose version serves it; with no version, none. A one-endpoint box
- * gives its one address, as before.
- */
 export function boxEndpointFor(
   b: Pick<
     GateBox,
@@ -170,16 +97,10 @@ export function boxEndpointFor(
   pwVersion?: string,
 ): string | undefined {
   if (!b.playwright_endpoints) return b.playwright;
-  // An unknown version gets none: which server it needs can't be said.
   if (!pwVersion) return undefined;
   return boxEndpoints(b).find((x) => pwServes(x.version!, pwVersion))?.ws;
 }
 
-/**
- * Clause 11: why a run can't use a box's browser (its Playwright client
- * isn't the box server's version), or "" when it can. Issue 1017: a box
- * with several endpoints is skipped only when none serves the client.
- */
 export function boxSkipReason(
   e: { pwVersion?: string },
   b: Pick<GateBox, "playwright_version" | "playwright_endpoints">,
@@ -192,31 +113,21 @@ export function boxSkipReason(
   );
 }
 
-/** boxSkipReason over what a BoxCap carries (one version, or several). */
 function versionSkip(
   client: string | undefined,
   b: { version?: string; versions?: string[] },
 ): string {
-  // A box with one address checks no unknown version, as before; one with
-  // several can't pick a server for it.
   if (!client)
     return b.versions ? "Playwright version unknown: pass --pw-version" : "";
   if (b.versions)
     return b.versions.some((v) => pwServes(v, client))
       ? ""
       : `client ${client}: box serves ${b.versions.join(", ")}`;
-  // Issue 1033: Playwright's remote connect needs the same major.minor
-  // only, so a 1.61.0 client takes a box that declares 1.61.1.
   return b.version && majorMinor(client) !== majorMinor(b.version)
     ? `client ${client} ≠ server ${b.version}`
     : "";
 }
 
-/**
- * Issue 1198: whether any test box could ever take a run (set, not turned
- * off, and serving its Playwright version): a run that may take a box
- * only waits for one when this is true, else it is refused at once.
- */
 export function boxCouldServe(
   boxes: GateBox[],
   pwVersion: string | undefined,
@@ -235,17 +146,15 @@ export function boxCouldServe(
   );
 }
 
-/** Issue 1033: a version's major.minor ("1.61.2" → "1.61"). */
 const majorMinor = (v: string) =>
   v.split("-")[0]!.split(".").slice(0, 2).join(".");
 
-/** A ws:// or wss:// address with a host and no login; or what is wrong. */
 function wsProblem(pw: string): string {
   let u: URL | null = null;
   try {
     u = new URL(pw);
   } catch {
-    /* below */
+    /* empty */
   }
   if (!u || (u.protocol !== "ws:" && u.protocol !== "wss:") || !u.hostname)
     return "is a ws:// or wss:// address";
@@ -253,7 +162,6 @@ function wsProblem(pw: string): string {
   return "";
 }
 
-/** Box settings: how long a check may take, and how long a no is kept. */
 export interface BoxSettings {
   boxCheckTimeoutSeconds: number;
   boxRecheckSeconds: number;
@@ -265,11 +173,9 @@ export const BOX_DEFAULTS: BoxSettings = {
 };
 
 const SSH_DEST = /^(?:[A-Za-z0-9._-]{1,64}@)?[A-Za-z0-9][A-Za-z0-9.-]{0,252}$/;
-/** A plain path: no option dash, no quote, no glob, no control character. */
 // eslint-disable-next-line no-control-regex
 const PLAIN_PATH = /^(?!-)[^"'*?[\]\u0000-\u001f\u007f]{1,512}$/;
 
-/** A box from the web, the CLI or the file, checked; or what is wrong. */
 export function checkBox(
   v: unknown,
 ): { ok: true; box: GateBox } | { ok: false; error: string } {
@@ -307,7 +213,6 @@ export function checkBox(
       };
     box.playwright = pw;
   }
-  // Issue 1017: several Playwright servers, version → address.
   const eps = o.playwright_endpoints;
   if (eps !== undefined && eps !== null) {
     if (typeof eps !== "object" || Array.isArray(eps))
@@ -360,9 +265,6 @@ export function checkBox(
         ok: false,
         error: `box ${name}: ${k} is a plain path (no quotes, wildcards or leading dash)`,
       };
-    // Issue 1597: sftp never expands "~", so a "~/…" hold file was looked
-    // for under "<home>/~/…" and never found: a paused box read as open.
-    // sftp starts in the box user's home, so "~/" is read as that home.
     if (k === "hold_file" && p.startsWith("~")) {
       if (!p.startsWith("~/") || p.length === 2)
         return {
@@ -370,15 +272,12 @@ export function checkBox(
           error: `box ${name}: hold_file can start with ~ only as ~/ (the home folder of the box's ssh login); give a path in that folder, or an absolute one`,
         };
       p = p.slice(2);
-      // The rule again on what is saved: "~/-l" must not become "-l".
       if (!PLAIN_PATH.test(p))
         return {
           ok: false,
           error: `box ${name}: ${k} is a plain path (no quotes, wildcards or leading dash)`,
         };
     }
-    // Issue 1597: the check lists the hold file's folder; a file right
-    // under "/" has none it can list by name.
     if (k === "hold_file" && /^\/+[^/]*$/.test(p))
       return {
         ok: false,
@@ -422,7 +321,6 @@ export function checkBox(
   if (o.enabled !== undefined && o.enabled !== null) {
     if (typeof o.enabled !== "boolean")
       return { ok: false, error: `box ${name}: enabled is true or false` };
-    // Only "off" is written: an old box, and one turned on, look the same.
     if (!o.enabled) box.enabled = false;
   }
   for (const k of [
@@ -451,7 +349,6 @@ export function checkBox(
   return { ok: true, box };
 }
 
-/** The boxes a settings.json holds; a malformed one is left out. */
 export function boxesOf(raw: unknown): GateBox[] {
   if (!Array.isArray(raw)) return [];
   const out: GateBox[] = [];
@@ -465,11 +362,6 @@ export function boxesOf(raw: unknown): GateBox[] {
   return out;
 }
 
-/**
- * Why a box takes no slot and gets no contact now, or null when it may be
- * used: turned off, or outside its window (with when it opens: "HH:MM",
- * this machine's time, and the moment).
- */
 export type BoxOff =
   | { why: "off" }
   | { why: "window"; opens: string; opensAt: number };
@@ -488,7 +380,6 @@ export function boxOff(
   };
 }
 
-/** Least seconds between two contacts while a box says no. */
 export function boxRecheckSeconds(
   box: Pick<GateBox, "recheck_seconds">,
   s: Pick<BoxSettings, "boxRecheckSeconds">,
@@ -496,32 +387,20 @@ export function boxRecheckSeconds(
   return box.recheck_seconds ?? s.boxRecheckSeconds;
 }
 
-/** What the last check of a box found. */
 export interface BoxState {
-  /**
-   * Clause 8: "low", the box has less free memory than it keeps. Issue
-   * 857: "unknown", its free memory couldn't be read (never free).
-   */
   state: "open" | "held" | "unreachable" | "low" | "unknown";
-  /** Why it takes no slot (held, unreachable), in words. */
   reason?: string;
-  /** When it was checked (ISO). */
   at: string;
 }
 
-/** A box as the queue sees it at one assignment. */
 export interface BoxCap {
   name: string;
   slots: number;
-  /** Checked just now and open: a slot on it may be given. */
   open: boolean;
-  /** Clause 11: its Playwright server's version, when set. */
   version?: string;
-  /** Issue 1017: the versions its endpoints serve, when it lists several. */
   versions?: string[];
 }
 
-/** Issue 1017: a box as one assignment sees it (BoxCap), from its settings. */
 export function boxCapOf(b: GateBox, open: boolean): BoxCap {
   return {
     name: b.name,
@@ -535,16 +414,10 @@ export function boxCapOf(b: GateBox, open: boolean): BoxCap {
   };
 }
 
-/**
- * Where a waiter may run: "local", or the boxes it may take. A box whose
- * Playwright server isn't the run's client version is never one (clause
- * 11), and the waiter doesn't hold it from the runs behind it.
- */
 function placesOf(e: GateEntry, boxes: BoxCap[]): string[] {
   if (e.kind !== "browser") return ["local"];
   const w = e.where ?? "local";
   if (w === "local") return ["local"];
-  // Issue 1033: a default pick names the boxes that can serve it.
   const fits = boxes.filter(
     (b) =>
       !versionSkip(e.pwVersion, b) &&
@@ -552,26 +425,11 @@ function placesOf(e: GateEntry, boxes: BoxCap[]): string[] {
   );
   if (w === "any") {
     const names = fits.map((b) => b.name);
-    // Issue 1198: no browser of its own on a host that needs a container.
     return e.boxesOnly ? names : ["local", ...names];
   }
   return fits.some((b) => b.name === w) ? [w] : [];
 }
 
-/**
- * Issue 625: which waiters start now, and where (`box` absent: this
- * machine). With no boxes it gives exactly what `grants` gives. A browser
- * run that may go anywhere takes this machine first, then the first open
- * box with a free slot. A waiter that can't start keeps every slot it
- * waits for from the waiters of its kind behind it (first come, first
- * served, in each kind's line: issue 751), and leaves the others free.
- * This machine's room is `localRoom` (rules.ts): cpu runs beside a browser
- * run up to the beside count; a browser run on a box holds no room here.
- * Issue 803: a waiter its class's window holds back is passed over and
- * holds no slot from the runs behind it.
- * Issue 1009: `load` is the machine's 5-minute load; at or above
- * cpuHoldLoad under a release browser run, cpu waiters are passed over.
- */
 export function assign(
   entries: GateEntry[],
   s: Pick<GateSettings, "cpuSlots"> &
@@ -595,22 +453,18 @@ export function assign(
   boxes: BoxCap[] = [],
   load?: number,
   cores?: number,
-  /** Issue 1274: this machine's free memory, percent. */
   freeMem?: number | null,
-  /** Issue 1274: swap in use here, GB. */
   swapGb?: number | null,
 ): { id: string; box?: string }[] {
   const holders = entries.filter((e) => e.grantedAt);
   const room = localRoom(entries, s);
   const used: Record<string, number> = {};
   for (const h of holders) if (h.box) used[h.box] = (used[h.box] ?? 0) + 1;
-  // Issue 751: this machine is reserved per kind; a box is browser only.
   const key = (place: string, kind: GateEntry["kind"]) =>
     place === "local" ? `local:${kind}` : place;
   const reserved = new Set<string>();
   const out: { id: string; box?: string }[] = [];
   const cap = (n: string) => boxes.find((b) => b.name === n);
-  // Issue 1274: low memory here: new runs here wait; boxes still take theirs.
   const memHeld =
     !!memoryHold(entries, s, freeMem) || !!swapHold(entries, s, swapGb);
   const free = (place: string, w: GateEntry): boolean => {
@@ -620,11 +474,9 @@ export function assign(
     return !!b && b.open && (used[place] ?? 0) < b.slots;
   };
   const held = windowHeld(entries, s.classes, now);
-  // Issues 1009, 1048: a loaded machine: plain cpu asks wait; a release
-  // one goes through.
   const cpuHeld = !!loadHold(entries, s, load, cores);
   for (const w of queueOrder(entries, s, now)) {
-    if (held.has(w.id)) continue; // issue 803: it waits for its window
+    if (held.has(w.id)) continue;
     if (cpuHeld && w.kind === "cpu" && !w.priority) continue;
     const places = placesOf(w, boxes);
     const at = places.find((p) => free(p, w));
@@ -644,10 +496,6 @@ export function assign(
   return out;
 }
 
-/**
- * The boxes a waiter would be given a slot on now, if each were open:
- * the ones to check before the next assignment.
- */
 export function boxesWanted(
   entries: GateEntry[],
   s: Pick<GateSettings, "cpuSlots"> &
@@ -672,21 +520,15 @@ export function boxesWanted(
   return [...got];
 }
 
-/** What one check of a box says. */
 export type BoxProbe = (
   box: GateBox,
   timeoutMs: number,
 ) => Promise<{
   state: BoxState["state"];
   reason?: string;
-  /** Clause 8: the box's available memory (MB), when it could be read. */
   freeMemMb?: number;
 }>;
 
-/**
- * Clause 8: an open answer with less free memory than the box keeps is
- * "low", and gives no slot.
- */
 export function withMemory(
   box: GateBox,
   r: Awaited<ReturnType<BoxProbe>>,
@@ -710,14 +552,6 @@ const oneLine = (s: string) =>
 
 const WS_GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
 
-/**
- * The check of a box's Playwright server: a WebSocket upgrade (an HTTP GET
- * with Upgrade: websocket), open only on "101 Switching Protocols" with
- * the right Sec-WebSocket-Accept. A bare TCP connect isn't enough: a relay
- * or port forward in front of a dead server still accepts it. The socket
- * is closed as soon as the answer's head is read, and never later than
- * the check's time (capped at BOX_CHECK_CAP_MS). No frame is ever sent.
- */
 function wsReach(
   u: URL,
   timeoutMs: number,
@@ -796,17 +630,11 @@ function wsReach(
   });
 }
 
-/** Clause 8: MemAvailable (MB) from a /proc/meminfo text, if there. */
 export function memAvailableMb(text: string): number | undefined {
   const m = /^MemAvailable:\s+(\d+)\s*kB/m.exec(text);
   return m ? Number(m[1]) / 1024 : undefined;
 }
 
-/**
- * Issue 1381: free memory (MB) from a /proc/meminfo text: MemAvailable,
- * else MemFree + Buffers + Cached (old kernels, some WSL kernels have no
- * MemAvailable). Undefined when a part is missing: never a guess.
- */
 export function linuxFreeMb(text: string): number | undefined {
   const avail = memAvailableMb(text);
   if (avail !== undefined) return avail;
@@ -819,12 +647,6 @@ export function linuxFreeMb(text: string): number | undefined {
   return (parts as number[]).reduce((a, b) => a + b, 0) / 1024;
 }
 
-/**
- * Issue 857: free memory on macOS (MB) from `vm_stat` and, after it,
- * `sysctl -n hw.pagesize`: free + inactive + speculative pages times the
- * page size (sysctl's, else the one in vm_stat's header). Undefined when
- * the text isn't that: memory unknown, never free.
- */
 export function macFreeMb(text: string): number | undefined {
   const pages = (label: string) => {
     const m = new RegExp(`^Pages ${label}:\\s+(\\d+)\\.?\\s*$`, "m").exec(text);
@@ -840,24 +662,10 @@ export function macFreeMb(text: string): number | undefined {
   return (n * size) / (1024 * 1024);
 }
 
-/**
- * Issue 921: the folder on the box where each running CI job's runner
- * leaves a mark (its runner id), next to the hold file. The box is held
- * while any mark is there.
- */
-/**
- * Issue 1597: a box path as sftp and ssh are given it. Neither expands
- * "~" in a quoted path, and both start in the box user's home, so "~/x"
- * is "x". checkBox saves it that way; this covers a box that skipped it.
- */
 export function homeRelative<T extends string | undefined>(p: T): T {
   return (p && p.startsWith("~/") ? p.slice(2) : p) as T;
 }
 
-/**
- * Issue 1597: the folder the hold file is in, checked with it; "" for a
- * hold file in the box user's home (where sftp starts).
- */
 export function holdDirOf(box: GateBox): string {
   const f = homeRelative(box.hold_file);
   if (!f) return "";
@@ -869,15 +677,6 @@ export function marksDirOf(box: GateBox): string {
   return `${homeRelative(box.hold_file) ?? "den-hold"}.jobs`;
 }
 
-/**
- * Issue 1597: what the sftp batch says about the hold file, read on
- * positive evidence only. The words are the sftp client's own (the gate's
- * sftp prints them; the box's server only returns a status):
- * - a folder: `-ls -1 "d"` prints `d/<name>` lines ("." prints `./<name>`);
- * - a file: it prints the file's own bare name;
- * - missing: `Can't ls: "<abs>/d" not found` on stderr;
- * - unreadable: `remote readdir("<abs>/d/"): Permission denied`.
- */
 export function holdReading(
   holdFile: string,
   holdDir: string,
@@ -890,7 +689,6 @@ export function holdReading(
     gone: false as const,
     why: `its hold file can't be checked (${what}), so it counts as held`,
   });
-  // runOnce keeps at most 64 KB of stdout and 4 KB of stderr.
   if (r.out.length >= 65536 || r.err.length >= 4096)
     return cantSee("sftp said more than the gate reads");
   const other = r.err
@@ -915,14 +713,11 @@ export function holdReading(
   return { gone: true };
 }
 
-/** A runner's mark as sftp's `ls -1` lists it: "<folder>/<id>" or "<id>". */
 const MARK_LINE = /^(?:.*\.jobs\/)?([A-Za-z0-9][A-Za-z0-9_-]{0,63})$/;
 
-/** Issue 857: the one command a macOS box runs for its memory. */
 export const MAC_MEM_COMMAND =
   "/usr/bin/vm_stat && /usr/sbin/sysctl -n hw.pagesize";
 
-/** One process, its output, killed at the time given. */
 function runOnce(
   start: typeof spawn,
   cmd: string,
@@ -965,27 +760,11 @@ function runOnce(
   });
 }
 
-/**
- * The check over ssh, with the process starter given (tests pass a
- * stub). It is one sftp read: `ls` of the hold file, and the box's
- * /proc/meminfo (clause 8); the box runs nothing for it. Issue 857: a
- * box with no /proc/meminfo (macOS) is then read with one ssh exec of
- * MAC_MEM_COMMAND, nothing else. Memory that can't be read is "unknown":
- * the box is skipped with that reason, never counted as free (unless it
- * keeps no free memory: min_free_mem_mb 0). Keys only (BatchMode): a box
- * that asks for a password is unreachable. Clause 12: the whole check is
- * killed at the time given, and never later than BOX_CHECK_CAP_MS, so an
- * ssh that connects but stalls at the banner is unreachable and never
- * hangs its callers.
- */
 export function sftpProbe(
   start: typeof spawn,
-  /** Issue 1381: where the private folder is made (tests give one). */
   tmpRoot: () => string = os.tmpdir,
 ): BoxProbe {
   return async (box, timeoutMs) => {
-    // Issue 1017: with several Playwright servers, the first is reached.
-    // Issue 625: by a WebSocket upgrade, never a bare TCP connect.
     if (!box.ssh) return wsReach(new URL(boxEndpoints(box)[0]!.ws), timeoutMs);
     const capMs = Math.max(1, Math.min(timeoutMs, BOX_CHECK_CAP_MS));
     const deadline = Date.now() + capMs;
@@ -1004,8 +783,6 @@ export function sftpProbe(
       state: "unreachable" as const,
       reason: `no answer over ssh in ${secs} s`,
     };
-    // Issue 1381: into a file in a new private folder, read, and removed.
-    // macOS sftp can't write a -get to a pipe (/dev/stdout): no text.
     let dir: string;
     try {
       dir = fs.mkdtempSync(path.join(tmpRoot(), "den-box-"));
@@ -1021,9 +798,6 @@ export function sftpProbe(
     const meminfo = path.join(dir, "meminfo");
     const holdDir = holdDirOf(box);
     const holdFile = homeRelative(box.hold_file);
-    // The path goes into the batch in quotes: one with a quote, a backslash
-    // or a line break (TMPDIR is the environment's) could end it or add a
-    // command (a local `!` shell, a remote rm).
     if (/["\\\r\n]/.test(meminfo)) {
       fs.rmSync(dir, { recursive: true, force: true });
       return {
@@ -1035,22 +809,16 @@ export function sftpProbe(
     let r: Awaited<ReturnType<typeof runOnce>>;
     let memText = "";
     try {
-      // A leading "-" lets the batch go on when a file is absent.
       r = await runOnce(
         start,
         "sftp",
         ["-q", "-b", "-", ...conn("-P")],
-        // Issue 1597: the hold file's folder is listed, never the hold
-        // file itself: sftp says "not found" for a file it can't read, so
-        // only a listing that worked can show the hold is gone.
         (holdFile ? `-ls -1 "${holdDir || "."}"\n` : "") +
-          // Issue 921: the job marks folder, one name a line, on stdout.
           `-ls -1 "${marksDirOf(box)}"\n` +
           `-get /proc/meminfo "${meminfo}"\n`,
         capMs,
       );
       try {
-        // At most 64 KB is read, whatever the box sent.
         const fd = fs.openSync(meminfo, "r");
         try {
           const buf = Buffer.alloc(65536);
@@ -1063,7 +831,7 @@ export function sftpProbe(
           fs.closeSync(fd);
         }
       } catch {
-        // Not there (no /proc/meminfo, or the box wasn't reached).
+        /* empty */
       }
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
@@ -1078,15 +846,8 @@ export function sftpProbe(
           oneLine(r.err.split("\n").filter(Boolean).pop() ?? "") ||
           `ssh to ${box.ssh} failed (exit ${r.code})`,
       };
-    // Issue 1381: each line read by what it is. A failed local copy
-    // ("open local …") is neither the hold gone nor no /proc/meminfo.
     const lines = r.err.split("\n");
     const marksDir = marksDirOf(box);
-    // Issue 1597: the hold is gone only on positive evidence: the folder's
-    // own listing worked (no error line sftp can print but the ones known
-    // to be about the marks folder or the memory), the folder is a folder
-    // (a file lists as its own bare name), nothing was cut short, and the
-    // hold file isn't in the listing. Anything else is held.
     const holdCheck = holdFile
       ? holdReading(holdFile, holdDir, marksDir, r)
       : { gone: true as const };
@@ -1126,7 +887,6 @@ export function sftpProbe(
         ? "/proc/meminfo came back empty"
         : "/proc/meminfo has neither MemAvailable nor MemFree, Buffers and Cached";
     if (freeMemMb === undefined && noMeminfo) {
-      // Issue 857: no /proc (macOS): one fixed command, nothing else.
       const left = deadline - Date.now();
       if (left <= 0) return noAnswer;
       const m = await runOnce(
@@ -1153,7 +913,6 @@ export function sftpProbe(
 
 export const realBoxProbe: BoxProbe = sftpProbe(spawn);
 
-/** The box states file (in the gate directory). */
 export function readBoxStates(dir: string): Record<string, BoxState> {
   try {
     const v = JSON.parse(
@@ -1177,7 +936,6 @@ export function writeBoxStates(
   );
 }
 
-/** A held or unreachable answer still within the recheck time. */
 export function freshNo(
   st: BoxState | undefined,
   now: number,
@@ -1190,7 +948,6 @@ export function freshNo(
   );
 }
 
-/** An open answer not yet used, within the recheck time. */
 export function freshYes(
   st: BoxState | undefined,
   now: number,
@@ -1203,10 +960,6 @@ export function freshYes(
   );
 }
 
-/**
- * What the environment of a run that got a box's slot says. Issue 1017:
- * DEN_PW_WS is the endpoint that serves the run's Playwright version.
- */
 export function boxEnv(
   box: GateBox,
   pwVersion?: string,
@@ -1215,21 +968,13 @@ export function boxEnv(
   return {
     DEN_GATE_BOX: box.name,
     DEN_GATE_TIME_SCALE: String(box.time_scale ?? 1),
-    // Issue 1033: the box's browser reaches this machine's ports only
-    // through a client that exposes the loopback; pw-guard reads this.
     ...(ws ? { DEN_PW_WS: ws, DEN_PW_EXPOSE: "<loopback>" } : {}),
     ...(box.ssh ? { DEN_GATE_BOX_SSH: box.ssh } : {}),
   };
 }
 
-/** Issue 1033: one host-only rule: a project, or a label pattern. */
 type HostOnlyRule = { project?: string; label?: string; text: string };
 
-/**
- * Issue 1033: "den, label:*webkit*" (browser_host_only) → the rules; or
- * what is wrong. A project by name (* is every project), a label by
- * pattern (* matches any text), as class_map names them.
- */
 export function parseHostOnly(s: string): HostOnlyRule[] | string {
   const out: HostOnlyRule[] = [];
   for (const it of items(s)) {
@@ -1244,7 +989,6 @@ export function parseHostOnly(s: string): HostOnlyRule[] | string {
   return out;
 }
 
-/** Issue 1033: the host-only rule a run matches, as written; else none. */
 export function hostOnlyMatch(
   e: { project?: string; label: string },
   setting: string,
@@ -1258,7 +1002,6 @@ export function hostOnlyMatch(
   );
 }
 
-/** Issue 1033: browser_box_default is any or local; null when it is. */
 export function checkBoxDefault(v: string): string | null {
   const t = v.trim();
   return t === "any" || t === "local"
@@ -1266,35 +1009,20 @@ export function checkBoxDefault(v: string): string | null {
     : `any or local, not ${t.slice(0, 40)}`;
 }
 
-/**
- * Issue 1033: where a browser `gate run` with no --box goes. With the
- * setting at any and a test box set: anywhere (`where` "any": the first
- * free browser slot, here or on a box), unless it can't or mustn't go to
- * a box; then it stays here, and `why` says so in one line. The setting
- * at local, or no box set: here, as before, with nothing to say.
- */
 export function defaultPlace(o: {
   setting: "any" | "local";
   hostOnly: string;
   label: string;
   project?: string;
   boxes: GateBox[];
-  /** The run gave --base-url (a box's browser reaches the app by it). */
   baseUrl: boolean;
   pwVersion?: string;
-  /**
-   * Issue 1033: the run brings its own browser (--browser-endpoint, or
-   * one in its environment): why it stays here, in words.
-   */
   ownBrowser?: string;
-  /** Issue 625: the time a box's window is read at (now when unset). */
   now?: number;
 }): {
   where?: "any";
   why?: string;
-  /** The boxes it may take (where "any"), when some are skipped. */
   only?: string[];
-  /** Those skipped, and why, in one line. */
   skipped?: string;
 } {
   if (o.setting === "local" || !o.boxes.length) return {};
@@ -1308,8 +1036,6 @@ export function defaultPlace(o: {
   if (o.ownBrowser) return { why: o.ownBrowser };
   if (!o.baseUrl)
     return { why: "no --base-url, so a test box can't reach the app" };
-  // Issue 1033: which box server it needs can't be said; a box would
-  // refuse it at connect (HTTP 428). Only an explicit --box takes one.
   if (!o.pwVersion)
     return {
       why: "this run's Playwright version is unknown: pass --pw-version",
@@ -1332,16 +1058,6 @@ export function defaultPlace(o: {
   };
 }
 
-/**
- * Issue 1033: why a default pick can't send a run with --base-url to this
- * box, or "". Only an explicit --box <name> takes such a box (as before):
- *   no declared Playwright version (playwright_version or
- *     playwright_endpoints): its server refuses a client of another
- *     version (HTTP 428), and which one it runs can't be said;
- *   a declared version that doesn't serve the run's (clause 11);
- *   (issue 625) turned off, or outside its window: no slot comes, so a
- *     run with only that box stays here, saying when it opens.
- */
 function defaultSkip(
   b: GateBox,
   pwVersion: string | undefined,

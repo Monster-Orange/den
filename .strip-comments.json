@@ -1,0 +1,9 @@
+{
+  "keep": [
+    "mo-lint-ok:",
+    "words-ok:",
+    "busy-ok:",
+    "vendored-screen-text:",
+    "@visual-reference"
+  ]
+}

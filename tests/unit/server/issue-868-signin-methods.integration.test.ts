@@ -1,15 +1,3 @@
-/**
- * Issue 868 (tests first) on a real server: a test install with no GitHub
- * sign-in client (`web.github_client_id: ""`), reached from another
- * computer (through the edge, its client 203.0.113.7), shows the sign-in
- * methods it has and the fix, not only the CLI hint. An API caller still
- * gets today's 401 body and code; a caller on this machine is never told
- * it is stuck. Subject: signin-methods.ts, and the page that draws it
- * (error-page.js).
- *
- * A throwaway distribution with an edge block (org acme, tls none). No
- * code, cookie or token is printed.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import type { ChildProcess } from "child_process";
 import * as fs from "fs";
@@ -65,7 +53,6 @@ function call(p: string, headers: Record<string, string>): Promise<Reply> {
   });
 }
 const nav = { "sec-fetch-site": "none", accept: "text/html" };
-/** Another computer, through the edge (with its proof). */
 const AWAY = { host: EDGE, "x-forwarded-for": "203.0.113.7", ...EDGE_PROOF };
 
 interface Methods {
@@ -79,7 +66,6 @@ interface Methods {
   firstRun: boolean;
   stuck: boolean;
 }
-/** The signed-out page's data: what it was told about the methods. */
 function methodsOf(r: Reply): Methods | undefined {
   const m =
     /<script type="application\/json" id="den-error">\s*([\s\S]*?)\s*<\/script>/.exec(
@@ -110,7 +96,6 @@ beforeAll(async () => {
       "",
     ].join("\n"),
   );
-  // An explicit empty client id: no Sign in with GitHub on this install.
   write(
     path.join(root, "config", "local", "user.yml"),
     'web:\n  github_client_id: ""\n',

@@ -1,10 +1,3 @@
-/**
- * Issue 625, clauses 7 to 12 (from a real box run): one slot per box by
- * default, memory headroom, a remote browser kept off the host's live
- * services, *.localhost pinned to 127.0.0.1, a Playwright version match,
- * and a hard cap on the hold check. No ssh and no browser: the box check,
- * the child process and the browser context are stubs.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import { EventEmitter } from "events";
 import dns from "dns";
@@ -189,7 +182,7 @@ describe("clause 9: a remote browser never reaches the host's live services", ()
         t.d,
       ),
     ).toBe(2);
-    ask(s.store); // this machine is busy: the run goes to the box
+    ask(s.store);
     expect(
       await cmdGate(
         [
@@ -213,9 +206,6 @@ describe("clause 9: a remote browser never reaches the host's live services", ()
     });
   });
 
-  // Issue 991: Den's own browser suites start their server on a free port,
-  // so a box run may name a loopback host with any port; 80 and 443 stay
-  // refused, wildcard or not.
   it("gate run takes http://127.0.0.1:* for a box run, and still refuses 80 and 443", async () => {
     const s = storeWith([{ name: "b1", playwright: "ws://b1.test:3000" }]);
     const t = deps(s.store);
@@ -336,7 +326,7 @@ describe("clause 12: the hold check is capped", () => {
         killed.push(s);
         return true;
       };
-      return k; // never closes: a banner that never comes
+      return k;
     };
     const probe = sftpProbe(fakeSpawn as never);
     const t0 = Date.now();

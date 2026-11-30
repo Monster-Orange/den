@@ -1,13 +1,3 @@
-/**
- * *.journey.yml loader.
- *
- * Reads a journey spec YAML file, validates it against journeySpecSchema,
- * and returns a typed JourneySpec — or throws a JourneySpecError carrying
- * the offending file path and manifest-style mapped validation errors
- * (error mapping modeled on src/shared/manifest/validate-manifest.ts).
- * Discovery relies on this throwing loudly: an invalid spec file must
- * never be silently skipped.
- */
 
 import * as fs from "fs";
 import * as yaml from "yaml";
@@ -16,7 +6,6 @@ import { journeySpecSchema } from "./schema.js";
 import type { JourneySpec } from "./schema.js";
 import type { ValidationError } from "../../../shared/types/index.js";
 
-// ── Error type ────────────────────────────────────────────────────────────────
 
 export class JourneySpecError extends Error {
   readonly errors: ValidationError[];
@@ -34,9 +23,7 @@ export class JourneySpecError extends Error {
   }
 }
 
-// ── Zod issue → ValidationError mapping ──────────────────────────────────────
 
-/** Convert a Zod issue path to a dot-separated string (arrays as [n]). */
 function zodPathToString(path: ReadonlyArray<PropertyKey>): string {
   return path
     .map((p, i) =>
@@ -45,7 +32,6 @@ function zodPathToString(path: ReadonlyArray<PropertyKey>): string {
     .join("");
 }
 
-/** Friendly message for common Zod issue codes. */
 function zodIssueMessage(issue: z.core.$ZodIssue): string {
   switch (issue.code) {
     case "invalid_type":
@@ -64,11 +50,6 @@ function zodIssueMessage(issue: z.core.$ZodIssue): string {
   }
 }
 
-/**
- * Flatten Zod issues into ValidationErrors, recursing into union branches
- * so assertion problems surface as pointed per-field errors rather than a
- * generic "invalid union" message.
- */
 function collectIssues(
   issues: ReadonlyArray<z.core.$ZodIssue>,
   out: ValidationError[],
@@ -88,14 +69,7 @@ function collectIssues(
   }
 }
 
-// ── Main exports ──────────────────────────────────────────────────────────────
 
-/**
- * Parse and validate a journey spec from a raw YAML string or an
- * already-parsed object.
- *
- * @throws JourneySpecError on YAML parse failure or schema violation.
- */
 export function parseJourneySpec(
   input: unknown,
   filePath?: string,
@@ -127,12 +101,6 @@ export function parseJourneySpec(
   throw new JourneySpecError(errors, filePath);
 }
 
-/**
- * Load a *.journey.yml file from disk and validate it.
- *
- * @throws JourneySpecError when the file is unreadable, malformed YAML,
- *   or violates the journey spec schema.
- */
 export function loadJourneySpec(filePath: string): JourneySpec {
   let content: string;
   try {

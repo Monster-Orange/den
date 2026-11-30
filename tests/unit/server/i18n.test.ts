@@ -1,11 +1,3 @@
-/**
- * The UI's catalogs (R19, 0.3.0-dev.39): en is shell.js's MESSAGES.en, the
- * fallback; ja and es are public/i18n/<lang>.js. A key missing from any
- * catalog fails here, as does a key the code looks up that en lacks, a
- * plural form the language never uses, or a placeholder a translation
- * drops. The node-side fallbacks of the pure modules (EN_FALLBACK) are held
- * to en, so a test of those modules sees the words the browser shows.
- */
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -30,7 +22,6 @@ type Table = Record<string, string>;
 const PUBLIC = path.join(process.cwd(), "src", "ui", "server", "public");
 const read = (f: string) => fs.readFileSync(path.join(PUBLIC, f), "utf-8");
 
-/** window.denMessages after running these classic scripts, in order. */
 function catalogs(...files: string[]): {
   messages: Record<string, Table>;
   languages: { id: string; name: string }[];
@@ -46,7 +37,7 @@ function catalogs(...files: string[]): {
     try {
       vm.runInContext(read(f), ctx, { filename: f });
     } catch {
-      // shell.js stops at its first DOM use; its catalog is set before it.
+      /* empty */
     }
   }
   const shell = read("shell.js");
@@ -67,7 +58,6 @@ const { messages, languages } = catalogs(
 const EN = messages.en;
 const vars = (s: string) =>
   [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
-/** A key's base: "pal.count.one" → "pal.count" (en has the base). */
 const PLURAL = /\.(zero|one|two|few|many|other)$/;
 const base = (k: string) =>
   PLURAL.test(k) && EN[k.replace(PLURAL, "")] !== undefined
@@ -75,8 +65,6 @@ const base = (k: string) =>
     : k;
 
 describe("the admin-password prompt (LK-0)", () => {
-  // It is for sudo only: it names the command that needs it, and no
-  // language calls it a lock on services and agents any more.
   it.each(["en", "ja", "es"])(
     "%s names the command, and locks nothing",
     (lang) => {
@@ -114,7 +102,6 @@ describe("the catalogs", () => {
         return !used.has(cat as Intl.LDMLPluralRule) || cat === "other";
       });
       expect(wrong).toEqual([]);
-      // Every en `.one` has its counterpart where the language says "one".
       if (used.has("one")) {
         const missing = Object.keys(EN)
           .filter((k) => k.endsWith(".one"))
@@ -125,7 +112,6 @@ describe("the catalogs", () => {
   );
 
   it("en pluralizes: a count with a singular in any catalog has its en .one (0.3.0-dev.40)", () => {
-    // The org menu said "1 workspaces".
     expect(EN["org.n.one"]).toBe("{n} project");
     const counted = Object.keys(EN).filter(
       (k) => base(k) === k && vars(EN[k]).includes("n"),
@@ -146,7 +132,6 @@ describe("the catalogs", () => {
   });
 
   it("no catalog has a key twice (a later one silently wins, 0.4.45)", () => {
-    // The catalog's own lines: from its table's "{" to the "};" that ends it.
     const keysOf = (file: string, start: RegExp) => {
       const lines = read(file).split("\n");
       const from = lines.findIndex((l) => start.test(l));
@@ -175,16 +160,12 @@ describe("the catalogs", () => {
     const keys = new Set<string>();
     for (const f of fs.readdirSync(PUBLIC).filter((x) => x.endsWith(".js")))
       for (const m of read(f).matchAll(/\btr?\(\s*"([\w.]+)"/g)) keys.add(m[1]);
-    // Computed keys: topbar.js's kind labels.
     for (const k of ["page", "service", "app", "agent", "action", "setting"])
       keys.add(`kind.${k}`);
     const unknown = [...keys].filter((k) => !(k in EN));
     expect(unknown).toEqual([]);
   });
 
-  // Issue 277: the services and project pages' own lookups (t("…") on
-  // the services page, pT("…", en) on the project page) are in en too, so
-  // a word added to a page without its catalog entry fails here.
   it.each([
     ["services.html", /\bt\(\s*"([\w.]+)"/g],
     ["local-dev.html", /\bpT\(\s*"([\w.]+)"/g],
@@ -238,9 +219,6 @@ describe("UK-2: Den's actions on the kit's working pop-up (busy-den.js)", () => 
 });
 
 describe("issue 209, T1: the Verify page's v.* words", () => {
-  // Every v.* key the page looks up, and every v.* key en has, is in en,
-  // es and ja: es and ja in their own words, plural forms where the
-  // language has them (ja has none).
   const page = read("verify-page.js");
   const used = new Set(
     [...page.matchAll(/"(v\.[a-z0-9_]+(?:\.[a-z0-9_]+)*)"/g)].map((m) => m[1]),
@@ -262,7 +240,6 @@ describe("issue 209, T1: the Verify page's v.* words", () => {
   });
 
   it.each(NON_EN)("%s says most v.* words in its own words", (lang) => {
-    // A few are the same word in both (a commit, "Den", "Local").
     const same = [...all].filter((k) => messages[lang][k] === EN[k]);
     expect(same.length).toBeLessThanOrEqual(6);
   });
@@ -278,9 +255,6 @@ describe("the Settings rows in the palette", () => {
 });
 
 describe("the Settings page in every language (0.4.45)", () => {
-  // The page draws each row through the catalog (settings-page.js
-  // localizeRow), so a row's words must be en's, word for word; the
-  // parity test then holds es and ja to every one of them.
   type Row = {
     id: string;
     description?: string;
@@ -300,8 +274,6 @@ describe("the Settings page in every language (0.4.45)", () => {
     expect(off).toEqual([]);
   });
   it("a page's static data-t words are en's, word for word", () => {
-    // shell.js localize(): <el data-t="k">English</el> and
-    // data-t-attr="placeholder:k" next to placeholder="English".
     const off: string[] = [];
     const norm = (x: string) => x.replace(/\s+/g, " ").trim();
     for (const f of fs.readdirSync(PUBLIC).filter((x) => x.endsWith(".html"))) {
@@ -319,9 +291,6 @@ describe("the Settings page in every language (0.4.45)", () => {
     }
     expect(off).toEqual([]);
   });
-  // Issue 456: the registry's own rows look their words up as
-  // L("key", "English"); each is en's, word for word, so the parity test
-  // above holds es and ja to it.
   it("every L(key, English) settings-registry.js draws is en's, word for word", () => {
     const src = readSettingsSources();
     const found = [
@@ -390,7 +359,6 @@ describe("localizePage", () => {
 });
 
 describe("Sign in with GitHub's words (SEC-2a-UX)", () => {
-  // The refusal never promises the owner can let another account in.
   const addYou: Record<string, RegExp> = {
     en: /add you/i,
     es: /añada/i,

@@ -1,15 +1,3 @@
-/**
- * Rule B — synchronous service dependencies (HTTP / JWKS).
- *
- * Three corroborating signals, all caller→callee:
- *   - SDK imports: go.mod / package.json / pyproject.toml referencing a peer's SDK.
- *   - env URLs: *_API_URL / *_SERVICE_URL / *_JWKS_URL / *_URL whose key token or
- *     value host resolves to a peer (matched via the alias map).
- *   - IaC stack refs: Pulumi `pulumi_<svc>_project_name` / `<svc>__internal_dns_hostname`.
- *
- * All edges are emitted `soft` here; blocking is finalized in derive-graph via the
- * central `edges:` override (the source of truth for functional-hard edges).
- */
 
 import type { AliasResolver } from "./alias.js";
 import type {
@@ -25,12 +13,10 @@ const SDK_FILES = /(^|\/)(package\.json|go\.mod|pyproject\.toml)$/;
 const ENV_FILES = /(^|\/)(stack\.yml|\.env)/;
 const IAC_FILE = /\.py$/;
 
-// Longer suffixes first so e.g. SHOP_BACKEND_INTERNAL_URL → token "shop-backend".
 const URL_KEY =
   /\b([A-Z0-9_]+?)_(API_URL|SERVICE_URL|JWKS_URL|BASE_URL|INTERNAL_URL|ENDPOINT_URL|ENDPOINT|URL|HOST|BASE)\b/g;
 const URL_VALUE = /https?:\/\/([a-z0-9][a-z0-9.-]*)/g;
 const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-/** `github.com/<org>/<repo>` for any configured SDK org (none → never matches). */
 const goSdk = (orgs: string[]) =>
   orgs.length
     ? new RegExp(
@@ -38,7 +24,6 @@ const goSdk = (orgs: string[]) =>
         "g",
       )
     : null;
-/** `@<scope>/<pkg>` for any configured npm scope (none → never matches). */
 const npmSdk = (scopes: string[]) =>
   scopes.length
     ? new RegExp(`@(?:${scopes.map(escapeRe).join("|")})\\/([a-z0-9-]+)`, "g")
@@ -55,14 +40,8 @@ interface Candidate {
   confidence: Confidence;
 }
 
-/** matchAll results always carry an index; this just narrows the type. */
 const at = (m: RegExpMatchArray): number => m.index ?? 0;
 
-/**
- * The assigned value on the line containing `index` — text after the first
- * `:` or `=`, trimmed, surrounding quotes stripped. `""`, `KEY:`, and
- * `KEY=` all read as empty.
- */
 function lineValueAt(content: string, index: number): string {
   const start = content.lastIndexOf("\n", index - 1) + 1;
   let end = content.indexOf("\n", index);
@@ -77,30 +56,16 @@ function lineValueAt(content: string, index: number): string {
     .trim();
 }
 
-/**
- * Compact evidence for an SDK-import edge: `<file>:<line>  <name> <version>`
- * instead of the raw line — npm SDK deps resolve to a long api-specs `.tgz`
- * URL that swamps the graph. The version is the last semver-ish token on the
- * line (works for `…-0.2.18.tgz`, go `v0.2.6`, and npm `^1.2.3`).
- */
 function sdkEvidence(file: ScannedFile, index: number, token: string): string {
   const start = file.content.lastIndexOf("\n", index - 1) + 1;
   let end = file.content.indexOf("\n", index);
   if (end === -1) end = file.content.length;
   const line = file.content.slice(start, end);
-  // Core semver + optional hyphenated pre-release only — a hyphen won't attach
-  // a file extension the way `[-.]` did (`…-0.1.14.tgz` → "0.1.14", not
-  // "0.1.14.tgz"), while `1.2.3-rc1` is still captured whole.
   const versions = line.match(/\d+\.\d+(?:\.\d+)?(?:-[A-Za-z0-9.]+)?/g);
   const version = versions?.[versions.length - 1];
   return `${file.rel}:${lineNumberAt(file.content, index)}  ${token}${version ? ` ${version}` : ""}`;
 }
 
-/**
- * go.mod hygiene: only DIRECT `require` entries are real dependencies. Skips
- * transitive modules (`// indirect`) and `replace`/`exclude` directive lines —
- * a replace target is a local override, not a new callee.
- */
 function isDirectGoRequire(content: string, index: number): boolean {
   const start = content.lastIndexOf("\n", index - 1) + 1;
   let end = content.indexOf("\n", index);
@@ -124,7 +89,7 @@ function pushEdge(
 ): void {
   const to = alias.resolve(c.token);
   if (!to || to === repo.repoName || to === alias.infraRepo) return;
-  if (isCommentedLine(file.content, c.index)) return; // skip commented-out config
+  if (isCommentedLine(file.content, c.index)) return;
   out.push({
     from: repo.repoName,
     to,
@@ -186,10 +151,6 @@ function scanFile(
   }
 
   if (ENV_FILES.test(file.rel)) {
-    // stack.yml declares keys once with an EMPTY value (`SHOP_JWKS_URL:`) and
-    // fills them in per-env sections below. Group matches per key and cite the
-    // first occurrence that actually carries a value, so the graph evidence
-    // reads `TOKEN_SERVICE_URL: http://tokens` instead of a bare key.
     const bestByKey = new Map<string, RegExpMatchArray>();
     for (const m of file.content.matchAll(URL_KEY)) {
       if (isCommentedLine(file.content, at(m))) continue;

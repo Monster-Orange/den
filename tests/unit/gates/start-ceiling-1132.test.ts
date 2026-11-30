@@ -1,20 +1,3 @@
-/**
- * Issue 1132, clauses 3 and 4: no run starts above a load ceiling.
- *
- * `gates.max_start_load` is the 5-minute load average (the total, not per
- * core; default cores × 1.5, under where the machine stalls; 0 turns it
- * off). A granted run whose machine is at or over it doesn't start its
- * command: it waits, with the reason shown, until the load is under it.
- * After `gates.max_start_wait_minutes` (default 10; issue 460's wait
- * limit) it starts anyway, and its record says it started busy.
- *
- * `gates.reap_grace_seconds` (default 10) is how long a stopped run's
- * leftovers get between TERM and KILL (clause 1; the real-process tests
- * are in reap-1132.test.ts).
- *
- * The load is a stubbed reader (GateStoreOpts.load): nothing here reads
- * the real machine's load, and no real command runs.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -104,7 +87,6 @@ describe("the rule and its settings (pure)", () => {
   });
 });
 
-/** A gate run with a fake runner, clock and load; nothing real runs. */
 function rig(o: { load: number; ceiling?: number; waitMin?: number }) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "den-gate1132-"));
   tmps.push(dir);
@@ -197,7 +179,6 @@ describe("gate run under the ceiling", () => {
     const ev = r.store.events().map((e) => e.event);
     expect(ev).toContain("start-held");
     expect(ev).not.toContain("started-busy");
-    // Started: the hold is gone from the record.
     expect(r.store.list()).toEqual([]);
   });
 
@@ -218,7 +199,6 @@ describe("gate run under the ceiling", () => {
     const r = rig({ load: 40, waitMin: 1 });
     expect(await r.run()).toBe(0);
     expect(r.ran).toHaveLength(1);
-    // 2 s per sleep: about 30 sleeps to reach a minute, never far past it.
     expect(r.ran[0]!.sleeps).toBeGreaterThanOrEqual(30);
     expect(r.ran[0]!.sleeps).toBeLessThanOrEqual(32);
     const busy = r.store.events().find((e) => e.event === "started-busy");

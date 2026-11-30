@@ -1,15 +1,3 @@
-/**
- * Issue 214: Verify's schedules on the server (VERIFY-SPEC section 5,
- * decision 10; handoff screen S11).
- *
- * - The loop: every minute, each project's schedules. A due run starts in
- *   its window under its standing Allow, one at a time; otherwise it is
- *   skipped and named. A scheduled production run is read-only.
- * - The bell: every scheduled run's result (a failure is an alert), and one
- *   warning when an Allow is verify.schedule.expiry_warning from expiring.
- * - The routes: GET /api/verify/schedules (the page and agents read it);
- *   POST /api/verify/schedules/allow and /run, a signed-in person's only.
- */
 import type * as http from "http";
 import {
   describeCron,
@@ -70,9 +58,7 @@ export interface BellNote {
 }
 
 export interface ScheduleServerDeps extends VerifyServerDeps {
-  /** Issue 964: the commit pin (git status and git archive by default). */
   pin?: PinProbe;
-  /** Every project with a schedule to look at. */
   projects: () => string[];
   bell?: (n: BellNote) => void;
   now?: () => Date;
@@ -98,7 +84,6 @@ function schedulesOf(
   }
 }
 
-/** What a schedule's fingerprint reads besides its modules. */
 function inputsOf(d: VerifyServerDeps): PlanInputs {
   return {
     rules: (env) => methodRules(d.verifyConfig?.(), env),
@@ -106,7 +91,6 @@ function inputsOf(d: VerifyServerDeps): PlanInputs {
   };
 }
 
-/** What changed since the Allow: modules in or out, a command, a write. */
 export interface PlanChange {
   added: string[];
   removed: string[];
@@ -143,7 +127,6 @@ function changeOf(s: Schedule, a: ScheduleAllow): PlanChange {
 
 export interface ScheduleRow {
   id: string;
-  /** Issue 964: the plan's fingerprint and commits as shown; an Allow sends them back. */
   hash: string;
   commits?: Record<string, string | null>;
   name?: string;
@@ -164,17 +147,14 @@ export interface ScheduleRow {
   readOnly: boolean;
   state: ScheduleState;
   runs: boolean;
-  /** Why its commands may not run on their own here, if they may not. */
   limit?: { reason: string; why?: string };
   allow: { by: RunActor; at: string; expiresAt: string } | null;
-  /** The next due time; null when none comes. */
   next: string | null;
   last: ScheduleRunState["last"] | null;
   skipped: NonNullable<ScheduleRunState["skipped"]>;
   change?: PlanChange;
 }
 
-/** Issue 964: the commit each pinned command's repo is at now. */
 function commitsOf(
   d: VerifyServerDeps,
   s: Schedule,
@@ -228,7 +208,6 @@ function rowOf(
   };
 }
 
-/** The page's list for a project. */
 export function scheduleRows(
   d: VerifyServerDeps,
   project: string,
@@ -297,12 +276,10 @@ function bellExpiry(
   });
 }
 
-/** Runs one schedule now (the loop's due run, or a person's Run now). */
 async function runSchedule(
   d: ScheduleServerDeps,
   s: Schedule,
   a: ScheduleAllow | undefined,
-  /** The due time this run handles; null for Run now (issue 964: it leaves the next due run alone). */
   due: string | null,
   runId?: string,
 ): Promise<
@@ -315,9 +292,6 @@ async function runSchedule(
     { trigger: "schedule" },
   );
   if (!plan.ok) return plan;
-  // The run uses the modules this plan was built from, read now: hash them
-  // again and run only when they are still the plan that was checked (and,
-  // when it needs one, allowed). Any change in between: not run.
   {
     const ids = new Set(s.modules.map((m) => m.id));
     let fresh: Schedule | undefined;
@@ -355,7 +329,6 @@ async function runSchedule(
   }
   const git = d.git ?? realGit;
   const now = d.now ?? (() => new Date());
-  // Issue 964: a shared schedule's commands run from the allowed commit.
   const pinned = new Map<string, { dir: string; commit: string }>();
   for (const m of pinnedModules(s)) {
     const commit = a?.commits?.[m.repo];
@@ -422,7 +395,6 @@ export interface TickNote {
   reason?: string;
 }
 
-/** One pass of the loop. Returns what it did, for tests and the log. */
 export async function tickSchedules(
   d: ScheduleServerDeps,
 ): Promise<TickNote[]> {
@@ -464,7 +436,6 @@ export async function tickSchedules(
           out.push({ project, schedule: s.id, action: "baseline" });
           continue;
         }
-        // Handled from here: a later due time comes after now, never a catch-up per miss.
         const handled = now.toISOString();
         if (c.action === "skip") {
           noteScheduleRun(d.stateDir(), project, s.id, {
@@ -495,7 +466,6 @@ export async function tickSchedules(
 
 let timer: NodeJS.Timeout | null = null;
 
-/** The loop: once a minute, until the server stops. */
 export function startVerifySchedules(
   d: ScheduleServerDeps,
   everyMs = 60_000,
@@ -525,7 +495,6 @@ export function isSchedulePath(pathname: string): boolean {
   );
 }
 
-/** The schedule routes; false when `pathname` is none of them. */
 export async function handleScheduleRoutes(
   req: http.IncomingMessage,
   res: http.ServerResponse,
@@ -573,7 +542,6 @@ export async function handleScheduleRoutes(
       ok: true,
       project: p.project,
       now: now.toISOString(),
-      // Cron times are this Den's local times.
       zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
       settings,
       schedules: rows.schedules,
@@ -584,7 +552,6 @@ export async function handleScheduleRoutes(
     sendJson(res, { ok: false, error: "POST only" }, 405);
     return true;
   }
-  // A person's, from a signed-in browser: never an agent's.
   const person = approverAllowed(req, guard, "decide");
   if (!person.ok) {
     sendJson(res, { ok: false, code: person.code, error: person.error }, 403);
@@ -623,7 +590,6 @@ export async function handleScheduleRoutes(
   }
   const allows = readAllows(d.stateDir(), p.project);
   if (pathname === "/api/verify/schedules/revoke") {
-    // Issue 964: the person takes the Allow back; the schedule waits for a new one.
     if (!allows[s.id]) {
       sendJson(
         res,
@@ -665,14 +631,9 @@ export async function handleScheduleRoutes(
       sendJson(res, { ok: false, error: "This schedule needs no Allow." }, 409);
       return true;
     }
-    // Issue 964: a command on a shared environment runs from the commit
-    // allowed now. Its files must be committed, so what was allowed is
-    // what runs.
     const commits: Record<string, string> = {};
     const pin = d.pin ?? realPin;
     const git = d.git ?? realGit;
-    // Issue 964: the person allows what the page showed them. A plan or a
-    // commit that changed since: refused, and the row shows again.
     const shown = (body.commits ?? {}) as Record<string, unknown>;
     const stale = () => {
       const runs = readScheduleRuns(d.stateDir(), p.project);
@@ -764,7 +725,6 @@ export async function handleScheduleRoutes(
     });
     return true;
   }
-  // Run now: under the schedule's own rule (its Allow, or none needed).
   const a = allows[s.id];
   if (!mayRun(s, a, now, set)) {
     sendJson(

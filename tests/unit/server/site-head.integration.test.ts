@@ -1,9 +1,3 @@
-/**
- * Issue 644: the real server. Every page it serves (from its own route
- * list) carries the kit's one head snippet (packages/den-ui/src/site/
- * head.html), and every file the snippet and the manifest name answers
- * 200 with its type, from the kit's folder. The Hub callback page too.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as http from "http";
@@ -131,26 +125,21 @@ describe("the kit's head snippet on every page (issue 644)", () => {
       start_url: string;
     };
     for (const i of manifest.icons) urls.add(i.src);
-    // Every file in the kit's folder but the snippet itself.
     for (const f of fs.readdirSync(SITE))
       if (f !== "head.html") urls.add(`/${f}`);
     expect(urls.size).toBeGreaterThanOrEqual(7);
     for (const u of urls) {
       const r = await get(u, "*/*");
       expect([u, r.status, r.type]).toEqual([u, 200, TYPES[path.extname(u)]]);
-      // A file is the kit's own bytes (the manifest is filled in by Den).
       if (u !== "/site.webmanifest")
         expect([u, r.body.equals(fs.readFileSync(path.join(SITE, u)))]).toEqual(
           [u, true],
         );
-      // The same class as Den's other static files: no new sign-in-free route.
       expect(ROUTES.some((x) => x.path === u && x.cls === "readonly")).toBe(
         true,
       );
     }
-    // A phone's home screen opens the agents.
     expect(manifest.start_url).toBe("/agents");
-    // The old manifest URL answers the same.
     const old = await get("/manifest.webmanifest", "*/*");
     expect(old.body.equals(mf.body)).toBe(true);
   });

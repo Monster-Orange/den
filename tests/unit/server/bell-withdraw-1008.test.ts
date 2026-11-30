@@ -1,21 +1,3 @@
-/**
- * Issue 1008: an agent can withdraw a question it asked, once it is
- * settled elsewhere.
- *
- *  - The asking agent (its token) or the person withdraws it with a
- *    one-line reason: POST /api/notifications/withdraw { id, reason }, the
- *    MCP tool ask_withdraw, and `<cli> ask withdraw <id> --reason "…"`.
- *  - It leaves Needs you; the bell keeps it as a read update that says
- *    "settled: <reason>", who withdrew it and when.
- *  - Another agent's withdraw is refused (403) and recorded in the audit
- *    trail.
- *  - An answer that comes after the withdraw is kept (passed on, and the
- *    bell row says so), and the agent is told it came late.
- *  - The strings are in en, es and ja.
- *
- * The handlers in an in-process server, the principal set as request-guard
- * sets it. Invented names only; temp dirs only.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as http from "http";
@@ -166,9 +148,7 @@ describe("issue 1008: withdraw a question", () => {
     });
     expect(Number.isNaN(Date.parse(row.settled!.at))).toBe(false);
     expect(row.msg?.key).toBe("bell.m.settled");
-    // Its waiting mark went too.
     expect(attention.waitingNow().has("planner")).toBe(false);
-    // Recorded.
     expect(
       recentActions().some(
         (e) =>
@@ -196,7 +176,6 @@ describe("issue 1008: withdraw a question", () => {
           e.principal === "agent:scribe",
       ),
     ).toBe(true);
-    // The person may.
     const p = await post("/api/notifications/withdraw", {
       id,
       reason: "settled at standup",
@@ -246,7 +225,6 @@ describe("issue 1008: withdraw a question", () => {
       { id, reason: "another agent tagged it" },
       "planner",
     );
-    // The person answers in its pane, and the prompt goes in.
     attention.typed("planner");
     await attention.event("planner", "north", {
       event: "resumed",
@@ -259,7 +237,6 @@ describe("issue 1008: withdraw a question", () => {
     const row = store.list().find((n) => n.id === id)!;
     expect(row.settled?.late).toBe(true);
     expect(row.msg?.key).toBe("bell.m.settledLate");
-    // Once only.
     attention.typed("planner");
     await attention.event("planner", "north", {
       event: "resumed",

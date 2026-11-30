@@ -1,7 +1,3 @@
-/**
- * den.theme/v1: the schema, the contrast rules, and the file checks that
- * `<cli> theme validate` and `theme add` run.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -67,12 +63,10 @@ let tmp: string;
 let n = 0;
 beforeAll(() => {
   tmp = fs.mkdtempSync(path.join(os.tmpdir(), "den-theme-"));
-  // This checkout's schema (jest's entry point can resolve another one).
   process.env.DEN_ENGINE_ROOT = path.resolve(__dirname, "../../..");
 });
 afterAll(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
-/** Write a theme dir; `files` are extra files (default: a clean mark.svg). */
 function theme(
   m: unknown,
   files: Record<string, string | Buffer> = {
@@ -93,7 +87,6 @@ describe("contrastRatio", () => {
   it("matches WCAG's reference values", () => {
     expect(contrastRatio("#000000", "#ffffff")).toBeCloseTo(21, 5);
     expect(contrastRatio("#ffffff", "#ffffff")).toBeCloseTo(1, 5);
-    // WCAG's own example: #777777 on white is 4.48.
     expect(contrastRatio("#777777", "#ffffff")).toBeCloseTo(4.48, 2);
   });
 });
@@ -108,7 +101,7 @@ describe("validateThemeDir", () => {
 
   it("names each failing pair with its mode and ratio", () => {
     const m = base();
-    m.modes.light.muted = "#9a9a9a"; // ~2.8 on white
+    m.modes.light.muted = "#9a9a9a";
     const r = validateThemeDir(theme(m));
     expect(r.ok).toBe(false);
     expect(r.contrast).toEqual(
@@ -135,7 +128,6 @@ describe("validateThemeDir", () => {
     const ok = validateThemeDir(theme(m));
     expect(ok.issues).toEqual([]);
     expect(ok.contrast).toEqual([]);
-    // Info is text (4.5:1); violet a mark (3:1).
     m.modes.light.info = "#a0b0c0";
     m.modes.light.violet = "#e0d8ff";
     const bad = validateThemeDir(theme(m));
@@ -146,7 +138,6 @@ describe("validateThemeDir", () => {
         expect.objectContaining({ mode: "light", fg: "violet", min: 3 }),
       ]),
     );
-    // Not set: nothing to check, still valid.
     expect(validateThemeDir(theme(base())).ok).toBe(true);
   });
 

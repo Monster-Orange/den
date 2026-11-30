@@ -1,33 +1,7 @@
-/**
- * `repo add`'s detection: how a repo runs, read from its own files, so Den
- * can write a side-car manifest for it without a commit to the repo.
- *
- * Read-only and pure apart from reading files: nothing here writes, spawns
- * or runs the repo's tools. The rules, in order:
- *
- * 1. A Makefile with an `up` target (init's detection, listMakeTargets):
- *    `make up`, plus `down`, `setup` and `restart` when present, and a
- *    `test` target as the repo's test suite.
- * 2. Otherwise each other way to start it is a candidate: a compose file
- *    (`docker compose -f <file> up -d`, down with `down`), and package.json's
- *    `dev` or else `start` script (`npm run dev`, `npm start`). Exactly one
- *    candidate decides; more than one, or none, is a question for the
- *    person, with the candidates as choices. Nothing is written until a
- *    re-run names one (`--run "<cmd>"`).
- * 3. package.json's `test` script (or a Makefile `test`) is the test suite.
- *
- * `--run "<cmd>"` overrides 1 and 2: that command is `up`.
- *
- * Issue 277: a repo that runs nothing (config, docs, rulesets, shared CI)
- * is a first-class answer. Every question offers NO_RUN_CHOICE, and
- * `--no-run` (the choice, picked) adds the repo with no services
- * (noServicesManifest).
- */
 import * as fs from "fs";
 import * as path from "path";
 import { listMakeTargets } from "../../shared/environment-manager/make-targets.js";
 
-/** Compose files Docker looks for, in its own order. */
 export const COMPOSE_FILES = [
   "compose.yaml",
   "compose.yml",
@@ -35,28 +9,19 @@ export const COMPOSE_FILES = [
   "docker-compose.yml",
 ] as const;
 
-/**
- * The choice a question offers for a repo that runs nothing. Picked as a
- * start command (`--run "it runs nothing"`, an agent passing a choice back
- * as `run`), it means `--no-run`.
- */
 export const NO_RUN_CHOICE = "it runs nothing";
 
-/** Whether `run` is the no-run choice, as picked. */
 export function isNoRunChoice(run: string | undefined): boolean {
   return run?.trim().toLowerCase() === NO_RUN_CHOICE;
 }
 
 export interface DetectedCommands {
-  /** Where the commands came from. */
   source: "make" | "compose" | "package.json" | "--run";
   up: string;
   down?: string;
   setup?: string;
   restart?: string;
-  /** The repo's own test command, when it has one. */
   test?: string;
-  /** The compose file, when the repo has one. */
   composeFile?: string;
 }
 
@@ -64,9 +29,7 @@ export type Detection =
   | { decided: true; commands: DetectedCommands }
   | {
       decided: false;
-      /** A question for the person. */
       ask: string;
-      /** Start commands to choose from, then NO_RUN_CHOICE. */
       choices: string[];
     };
 
@@ -84,12 +47,10 @@ function readScripts(repoPath: string): Record<string, string> {
   }
 }
 
-/** The compose file at the repo root, or undefined. */
 export function composeFileOf(repoPath: string): string | undefined {
   return COMPOSE_FILES.find((f) => fs.existsSync(path.join(repoPath, f)));
 }
 
-/** The repo's own test command: a Makefile `test`, else package.json's. */
 function testCommandOf(
   make: ReadonlySet<string>,
   scripts: Record<string, string>,
@@ -101,7 +62,6 @@ function testCommandOf(
       : undefined;
 }
 
-/** The repo's own test command, for a repo that runs nothing. */
 export function detectTestCommand(repoPath: string): string | undefined {
   return testCommandOf(
     new Set(listMakeTargets(repoPath).targets),
@@ -109,7 +69,6 @@ export function detectTestCommand(repoPath: string): string | undefined {
   );
 }
 
-/** How `repoPath` runs, or the question to ask. See the module comment. */
 export function detectRunCommands(
   repoPath: string,
   opts: { run?: string; down?: string } = {},
@@ -171,7 +130,6 @@ export function detectRunCommands(
   };
 }
 
-/** Whether a repo's commands or files say it needs Docker. */
 export function needsDocker(manifest: unknown, repoPath?: string): boolean {
   const m = (manifest ?? {}) as {
     compose?: unknown;
@@ -190,11 +148,6 @@ export function needsDocker(manifest: unknown, repoPath?: string): boolean {
   return repoPath ? composeFileOf(repoPath) !== undefined : false;
 }
 
-/**
- * Dev servers' own default ports, by the command a package script runs.
- * Only tools whose default is fixed and documented; anything else gets no
- * port, and so no health URL.
- */
 const DEV_SERVER_PORTS: ReadonlyArray<[RegExp, number]> = [
   [/^next(\s+dev)?\b/, 3000],
   [/^(vite|vite\s+dev|vite\s+serve)\b/, 5173],
@@ -206,7 +159,6 @@ const DEV_SERVER_PORTS: ReadonlyArray<[RegExp, number]> = [
   [/^webpack(-dev-server|\s+serve)\b/, 8080],
 ];
 
-/** A port the command names itself: --port N, -p N, PORT=N. */
 function explicitPort(cmd: string): number | undefined {
   const m =
     /(?:^|\s)--port[=\s]+(\d{2,5})\b/.exec(cmd) ??
@@ -216,11 +168,6 @@ function explicitPort(cmd: string): number | undefined {
   return n > 0 && n < 65536 ? n : undefined;
 }
 
-/**
- * The port a repo's dev server listens on, when its start command is a
- * package script that names one or runs a dev server with a known default.
- * Read-only: the script's text, never the running server.
- */
 export function detectDevPort(
   repoPath: string,
   c: Pick<DetectedCommands, "up">,
@@ -231,7 +178,6 @@ export function detectDevPort(
   if (!script) return undefined;
   const own = explicitPort(script);
   if (own) return own;
-  // The tool the script runs, after any VAR=value prefixes and npx.
   const tool = script
     .trim()
     .replace(/^(?:[A-Z_][A-Z0-9_]*=\S*\s+)+/, "")
@@ -239,7 +185,6 @@ export function detectDevPort(
   return DEV_SERVER_PORTS.find(([re]) => re.test(tool))?.[1];
 }
 
-/** The health URL to draft: the dev server's own port, at `/`. */
 export function draftHealthUrl(
   repoPath: string,
   c: Pick<DetectedCommands, "up">,
@@ -249,7 +194,6 @@ export function draftHealthUrl(
   return port ? `http://localhost:${port}/` : undefined;
 }
 
-/** The side-car manifest for a repo Den detected. Validate before writing. */
 export function sidecarManifest(
   name: string,
   c: DetectedCommands,
@@ -272,10 +216,6 @@ export function sidecarManifest(
   };
 }
 
-/**
- * Issue 277: the side-car for a repo that runs nothing: no services, so
- * nothing to start or health-check; its test suite when it has one.
- */
 export function noServicesManifest(
   name: string,
   test?: string,
@@ -288,7 +228,6 @@ export function noServicesManifest(
   };
 }
 
-/** A repo name Den can use as a key: the folder or URL's last segment. */
 export function repoNameFrom(spec: string): string {
   const leaf =
     spec

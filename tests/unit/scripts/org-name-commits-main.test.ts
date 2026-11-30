@@ -1,10 +1,3 @@
-/**
- * The org-name range check skips commits already on origin/main: they are
- * public and can't be reworded ("nothing already on main is rewritten").
- * A merge of main into a work branch brings main's own merge commits into
- * the pushed range; only the commits that are new must pass. Invented
- * names only, in a temp names file.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
 import * as fs from "fs";
@@ -60,8 +53,6 @@ beforeAll(() => {
   names = path.join(dir, "names.txt");
   fs.writeFileSync(names, "# invented\nzorblaxcorp\n");
   base = commit("start");
-  // main moves on with a merge commit whose subject names the org, as a
-  // hosted merge button writes it.
   git("checkout", "-q", "-b", "main");
   const onMain = commit("Merge pull request #7 from Zorblax Corp/rel", "m.txt");
   git("update-ref", "refs/remotes/origin/main", onMain);

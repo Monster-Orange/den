@@ -1,9 +1,3 @@
-/**
- * H5 project sync, as this server runs it: one ProjectSync, sent at start
- * and on connect (request), and checked every `hub.sync_check_seconds`
- * (default 30) for a changed project list (check: a local read, no call
- * when nothing changed). GitHub App coverage is asked live, on demand.
- */
 import {
   ProjectSync,
   projectList,
@@ -60,11 +54,6 @@ export function projectSync(): ProjectSync {
   }));
 }
 
-/**
- * Start it: one send now, then a cheap check on an interval. Issue 271:
- * the same beat reads a new Hub project asked of Hub (only when one
- * waits), so a project links on its own once an owner allows it.
- */
 export async function retryDenUrlTellNow(): Promise<void> {
   try {
     const [{ retryDenUrlTell }, { readWebUrl }, hub] = await Promise.all([
@@ -96,11 +85,6 @@ export function startProjectSync(checkSeconds: number): void {
   }, ms).unref();
 }
 
-/**
- * 0.4.45: bring Hub's project names here (shared/hub/hub-project-names.ts):
- * at start, after Connect, and every `hub.names_check_seconds` (default
- * 300). A page shows a new name on its next read of the projects.
- */
 export async function refreshHubNamesNow(): Promise<string[]> {
   const at = await hubAndToken();
   if (!at) return [];
@@ -129,9 +113,7 @@ export async function refreshHubNamesNow(): Promise<string[]> {
       return c?.projects ?? null;
     },
     write: (ws, l) => link.setHubProject(ws, l, "Hub (its project's name)"),
-    // Issue 167: the Name row says when Hub last answered.
     checked: (ok) => recordHubNamesCheck(getStateDir(), ok),
-    // Issue 167: a rename asked of Hub ends when Hub has that name.
     named: (ws, name) => {
       if (link.hubRenameOf(ws)?.to === name)
         link.setHubRename(ws, null, "Hub (the rename was approved)");
@@ -139,32 +121,25 @@ export async function refreshHubNamesNow(): Promise<string[]> {
   });
 }
 
-/** Start it: now, then every `seconds`. */
 export function startHubNameRefresh(seconds: number): void {
   const run = () => void refreshHubNamesNow().catch(() => undefined);
   run();
   setInterval(run, Math.max(5, seconds) * 1000).unref();
 }
 
-/**
- * 0.4.46: agents that started while Hub didn't answer get its tools back
- * with no person (ui/cli/mcp-reconnect.ts): every `seconds`, once Hub
- * answers Den again, each is restarted after its turn.
- */
 export function startMcpReconnect(
   seconds: number,
   attempts: () => number,
 ): void {
   let rc: import("../cli/mcp-reconnect.js").McpReconnect | null = null;
   let busy = false;
-  // Issue 629: a note held before Den restarted waits no more.
   void (async () => {
     try {
       const { notificationDeps } = await import("./notification-service.js");
       const u = await import("./update-check.js");
       u.clearToolsNotesHeld(notificationDeps().store);
     } catch {
-      /* the bell is best effort */
+      /* empty */
     }
   })();
   const run = async () => {
@@ -184,10 +159,8 @@ export function startMcpReconnect(
           },
           attempts,
           log: (line) => console.log(`[hub] ${line}`),
-          // Issue 629: the note waits for the person's dialog: the bell says so.
           held: (id, ws) => void bellToolsNote(id, ws, true),
           cleared: (id) => void bellToolsNote(id, "", false),
-          // Issue 749: its tool listing still fails after Den's one restart.
           gaveUp: (id, ws, error) => void bellToolsListFailed(id, ws, error),
           listed: (id) => void bellToolsListFailed(id, "", null),
         });
@@ -203,7 +176,6 @@ export function startMcpReconnect(
   ).unref();
 }
 
-/** Issue 629: the bell item for a tools note that waits, or its end. */
 async function bellToolsNote(
   id: string,
   workspace: string,
@@ -218,11 +190,10 @@ async function bellToolsNote(
     else
       store.remove((x) => x.subject === `${u.TOOLS_NOTE_HELD_SUBJECT}:${id}`);
   } catch {
-    /* the bell is best effort */
+    /* empty */
   }
 }
 
-/** Issue 749: the bell item for an agent whose Hub tools still don't load, or its end. */
 async function bellToolsListFailed(
   id: string,
   workspace: string,
@@ -238,9 +209,8 @@ async function bellToolsListFailed(
     else
       store.remove((x) => x.subject === `${u.TOOLS_LIST_FAILED_SUBJECT}:${id}`);
   } catch {
-    /* the bell is best effort */
+    /* empty */
   }
 }
 
-/** How much of each org Den Hub can read, live (shared/hub/hub-github.ts). */
 export { githubCoverage } from "../../shared/hub/hub-github.js";

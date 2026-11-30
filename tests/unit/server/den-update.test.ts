@@ -1,7 +1,3 @@
-/**
- * SRV-1b: den_update's run (den-update.ts), with every command faked: no
- * npm, no Den CLI, no restart. Real files in a temp distribution.
- */
 import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
 import { spawn } from "child_process";
 import * as fs from "fs";
@@ -110,7 +106,6 @@ describe("updateDen (SRV-1b)", () => {
       "den doctor --json",
     ]);
     expect(r.ran.every((x) => x.cwd === root)).toBe(true);
-    // The watch runs from the state dir (npm is replacing the engine).
     const dir = updateDir(stateDir);
     expect(r.watched).toEqual([
       {
@@ -209,9 +204,6 @@ describe("updateDen (SRV-1b)", () => {
     expect(readUpdateState(stateDir)?.state).toBe("rolled_back");
   });
 
-  // Gate 0.4.44-dev.3: the watch that judges a release, and rolls it back,
-  // is the running version's, copied out before npm installs the new one.
-  // A new release with a broken watch (or none) still rolls back.
   it.each([
     [
       "a broken watch",
@@ -233,8 +225,6 @@ describe("updateDen (SRV-1b)", () => {
         "-e",
         `require("fs").writeFileSync(${JSON.stringify(file)}, "x")`,
       ];
-      // The old Den keeps answering (the new one never comes up), until the
-      // watch restarts it.
       const server = http.createServer((req, res) => {
         res.writeHead(200, { "content-type": "application/json" });
         res.end(
@@ -255,7 +245,6 @@ describe("updateDen (SRV-1b)", () => {
             cli: touch(restarted),
           },
           (argv) => {
-            // npm installs the new release: its watch is the broken one.
             if (argv.includes("--save-exact")) breakIt(engineWatch);
             return { code: 0, out: DOCTOR_OK };
           },

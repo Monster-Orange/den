@@ -1,7 +1,3 @@
-/**
- * Result Reader
- * Reads and queries test results from JSONL files
- */
 
 import { readFile, readdir } from "fs/promises";
 import { resolve, join } from "path";
@@ -29,9 +25,6 @@ export class ResultReader {
     this.resultsDir = resolve(resultsDir);
   }
 
-  /**
-   * Query results with filters
-   */
   async query(filters: QueryFilters = {}): Promise<TestResult[]> {
     const files = await this.getRelevantFiles(filters);
     const results: TestResult[] = [];
@@ -50,16 +43,12 @@ export class ResultReader {
       }
     }
 
-    // Sort by timestamp (newest first)
     return results.sort(
       (a, b) =>
         new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime(),
     );
   }
 
-  /**
-   * Get summary statistics for a pillar/environment
-   */
   async getSummary(
     pillar: Pillar,
     environment: string,
@@ -89,16 +78,12 @@ export class ResultReader {
     };
   }
 
-  /**
-   * Find flaky tests (tests that fail inconsistently)
-   */
   async getFlakyTests(pillar: Pillar, days: number = 30): Promise<FlakyTest[]> {
     const dateFrom = new Date();
     dateFrom.setDate(dateFrom.getDate() - days);
 
     const results = await this.query({ pillar, dateFrom });
 
-    // Group results by test name
     const testGroups = results.reduce(
       (acc, r) => {
         if (!acc[r.test]) {
@@ -110,14 +95,12 @@ export class ResultReader {
       {} as Record<string, TestResult[]>,
     );
 
-    // Find tests with both passes and failures
     const flakyTests: FlakyTest[] = [];
 
     for (const [testName, testResults] of Object.entries(testGroups)) {
       const runs = testResults.length;
       const failures = testResults.filter((r) => r.status === "failed").length;
 
-      // Consider a test flaky if it has both passes and failures
       if (failures > 0 && failures < runs && runs >= 3) {
         flakyTests.push({
           test: testName,
@@ -128,13 +111,9 @@ export class ResultReader {
       }
     }
 
-    // Sort by flaky rate (most flaky first)
     return flakyTests.sort((a, b) => b.flakyRate - a.flakyRate);
   }
 
-  /**
-   * Get trend data for visualization
-   */
   async getTrends(
     pillar: Pillar,
     environment: string,
@@ -145,7 +124,6 @@ export class ResultReader {
 
     const results = await this.query({ pillar, environment, dateFrom });
 
-    // Group results by date
     const dateGroups = results.reduce(
       (acc, r) => {
         const date = r.timestamp.split("T")[0];
@@ -158,7 +136,6 @@ export class ResultReader {
       {} as Record<string, TestResult[]>,
     );
 
-    // Calculate metrics for each date
     const trends: TrendData[] = [];
 
     for (const [date, dayResults] of Object.entries(dateGroups)) {
@@ -178,13 +155,9 @@ export class ResultReader {
       });
     }
 
-    // Sort by date (oldest first)
     return trends.sort((a, b) => a.date.localeCompare(b.date));
   }
 
-  /**
-   * Read JSONL file and parse results
-   */
   private async readJSONLFile(filepath: string): Promise<TestResult[]> {
     const content = await readFile(filepath, "utf-8");
     const lines = content
@@ -204,9 +177,6 @@ export class ResultReader {
       .filter((r): r is TestResult => r !== null);
   }
 
-  /**
-   * Get relevant files based on filters
-   */
   private async getRelevantFiles(filters: QueryFilters): Promise<string[]> {
     try {
       const files = await readdir(this.resultsDir);
@@ -214,12 +184,10 @@ export class ResultReader {
       return files
         .filter((f) => f.endsWith(".jsonl"))
         .filter((f) => {
-          // Filter by pillar if specified
           if (filters.pillar && !f.startsWith(filters.pillar)) {
             return false;
           }
 
-          // Filter by environment if specified
           if (filters.environment && !f.includes(`-${filters.environment}-`)) {
             return false;
           }
@@ -232,9 +200,6 @@ export class ResultReader {
     }
   }
 
-  /**
-   * Check if result matches filters
-   */
   private matchesFilters(result: TestResult, filters: QueryFilters): boolean {
     if (filters.status && result.status !== filters.status) {
       return false;
@@ -262,5 +227,4 @@ export class ResultReader {
   }
 }
 
-// Export singleton instance
 export const resultReader = new ResultReader();

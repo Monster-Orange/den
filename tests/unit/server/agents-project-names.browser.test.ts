@@ -1,10 +1,3 @@
-/**
- * 0.4.45: the Agents page names a project as the header's picker does:
- * Hub's name when it is linked to a Hub project, else its own. The list's
- * group, the pane's bar (its project and "project › repo" with Change)
- * and the To line under the terminal. Invented names only. Needs
- * Playwright's chromium; DEN_SKIP_BROWSER_TESTS=1 skips it.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -33,7 +26,6 @@ beforeAll(async () => {
     throw err;
   }
   s = await startAgentsPageServer();
-  // north: linked to the Hub project "North Star".
   const wy = path.join(s.tmp, "dist", "config", "local", "workspaces.yml");
   fs.writeFileSync(
     wy,
@@ -80,7 +72,6 @@ describe("the Agents page names a project as Hub does", () => {
     });
     await seeWhatsNew(ctx, s.base);
     const p = await ctx.newPage();
-    // The names come slower than the list: the page waits for them.
     await p.route("**/api/workspaces", async (route) => {
       await new Promise((r) => setTimeout(r, 1500));
       await route.continue();
@@ -90,7 +81,6 @@ describe("the Agents page names a project as Hub does", () => {
     await p
       .locator(`.agtab[data-id="${sid}"] .tm`)
       .waitFor({ timeout: 20_000 });
-    // The first paint already says it: no slug first, then the name.
     expect(
       await p.locator(`.agtab[data-id="${sid}"] .tm`).textContent(),
     ).toContain("North Star");
@@ -109,7 +99,6 @@ describe("the Agents page names a project as Hub does", () => {
     expect(await p.locator(`${pane} .agto`).textContent()).toBe(
       "To scout · North Star",
     );
-    // The page's line: "1 agent · 0 waiting · North Star" in a project.
     await signInPage(
       p,
       s.stateDir,

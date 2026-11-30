@@ -1,12 +1,3 @@
-/**
- * Issue 814 (option B): the test operator. On an install created as a
- * test install (an empty state folder at its first start, the mark and
- * the launch flag), on loopback only, a fixture session may make a short,
- * closed list of person-only requests, audited as the test operator. The
- * pure parts: the creation record (sealed with the install's secret, for
- * that folder), the act list, and the per-request rule.
- * No secret is printed: failures show booleans and reasons.
- */
 import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -124,10 +115,8 @@ describe("the test operator's acts: a closed list", () => {
     ["POST", "/api/sessions/s1/close", "terminal-close"],
     ["POST", "/api/workspaces/notes/agents/a1/say", "agent-say"],
     ["POST", "/api/workspaces/notes/agents/a1/relaunch", "agent-relaunch"],
-    // Issue 1407: gate/1407 restarts the bed's own agents for its tools.
     ["POST", "/api/workspaces/notes/agents/a1/restart", "agent-restart"],
     ["POST", "/api/agents/restart-stale", "agents-restart-stale"],
-    // Allow and Undo of the bed's own agents' held writes.
     ["POST", "/api/approvals/AbCdEfGh_-123456/decide", "approval-allow"],
     ["POST", "/api/settings/undo", "setting-undo"],
   ])("%s %s is %s", (m, p, act) => {
@@ -135,39 +124,31 @@ describe("the test operator's acts: a closed list", () => {
   });
 
   it.each([
-    // Approvals, sign-in, devices, the fixture person's setup.
     ["POST", "/api/approvals/a1/decide"],
     ["POST", "/api/web/fixture-person"],
     ["GET", "/api/web/waiting"],
     ["POST", "/api/web/approve"],
     ["POST", "/api/web/logins"],
-    // Person-only settings, restarts, Hub writes.
     ["POST", "/api/settings"],
     ["POST", "/api/restart"],
     ["POST", "/api/hub/connect"],
     ["POST", "/api/hub/link-suggestions"],
     ["PUT", "/api/workspaces/notes/hub-project"],
     ["POST", "/api/workspaces/notes/hub-project"],
-    // Not granted after the review: a runtime's path writes the
-    // distribution's shared config and runs the binary; the Hub reads use
-    // the distribution's Hub token.
     ["POST", "/api/agents/runtimes/claude/path"],
     ["GET", "/api/workspaces/notes/hub-project"],
     ["GET", "/api/hub/link-suggestions"],
-    // Other agent verbs a person owns.
     ["POST", "/api/workspaces/notes/agents/a1/move"],
     ["GET", "/api/workspaces/notes/agents/a1/restart"],
     ["POST", "/api/agents/restart-stale/x"],
     ["GET", "/api/agents/stale"],
     ["POST", "/api/workspaces/notes/agents/a1/mode"],
-    // A session's other routes, and lookalikes.
     ["POST", "/api/sessions/s1/uploads"],
     ["GET", "/api/sessions/s1/io/x"],
     ["POST", "/api/workspaces/notes/sessions/x"],
     ["POST", "/api/workspaces/a/b/agents/a1/say"],
     ["GET", "/api/workspaces/notes/agents/a1/say"],
     ["POST", "/api/agents/runtimes/claude/path/x"],
-    // Their lookalikes: only a held write's own id, POST only.
     ["GET", "/api/approvals/AbCdEfGh_-123456/decide"],
     ["POST", "/api/approvals/AbCdEfGh_-123456/decide/x"],
     ["POST", "/api/approvals/AbCdEfGh_-1234567/decide"],
@@ -199,9 +180,6 @@ describe("the per-request rule", () => {
     );
   });
 
-  // Allow and Undo are loopback-only, unforwarded, on an
-  // operator install (a copied creation record never makes one: see "the
-  // creation record" above). Never through the edge, its own included.
   describe.each([
     ["approval-allow", "/api/approvals/AbCdEfGh_-123456/decide"],
     ["setting-undo", "/api/settings/undo"],
@@ -265,9 +243,6 @@ describe("the per-request rule", () => {
     }
   });
 
-  // Issue 1034: gate 653 proves the terminal path through the edge (0.4.75
-  // broke it). The operator's own shell, through the install's own proved
-  // edge, on an operator install: allowed. Nothing else widens.
   describe("its own shell through the install's own edge (issue 1034)", () => {
     const own = (k: string) => k === "s-own";
     const edge = {
@@ -382,7 +357,6 @@ describe("claiming a state folder at the first start", () => {
     ).toBe(true);
     expect(fs.readdirSync(dir)).toEqual(["test-install.created"]);
     expect(fs.statSync(creationRecordPath(dir)).mode & 0o777).toBe(0o600);
-    // The pending record verifies as nothing.
     expect(verifiedCreationRecord(dir, ensureWebSecret(dir))).toBe(false);
   });
   it("an empty folder: claimed", () => {
@@ -431,9 +405,6 @@ describe("claiming a state folder at the first start", () => {
     ).toBe(false);
   });
 
-  // Issue 1407 (Vision's ruling): the start that creates the install's
-  // secret, with the launcher's flag, is its birth; the folder needn't be
-  // empty. `web up` writes its log there before the server starts.
   it("a folder `web up` already wrote its log in, with no secret yet: claimed", () => {
     const dir = path.join(tmp, "webup");
     fs.mkdirSync(path.join(dir, "logs", "den"), { recursive: true });
@@ -452,10 +423,6 @@ describe("claiming a state folder at the first start", () => {
     expect(fs.statSync(creationRecordPath(dir)).mode & 0o777).toBe(0o600);
   });
 
-  // A bed run (11-24) and a local probe of the real `web up`:
-  // it writes its log, starts the server, then writes web.json (the server's
-  // pid and port) at once, before the server's slow start reaches its first
-  // look. So the folder may hold both.
   const webUpFolder = (dir: string) => {
     fs.mkdirSync(path.join(dir, "logs", "den"), { recursive: true });
     fs.writeFileSync(path.join(dir, "logs", "den", "web.log"), "start\n");
@@ -526,9 +493,6 @@ describe("claiming a state folder at the first start", () => {
     expect(snapshot(dir)).toEqual(before);
   });
 
-  // Builder 2's review: a real install whose secret was deleted by hand
-  // (to sign everyone out) has no secret either; its other files keep it
-  // from being claimed. Only `web up`'s own log may be there.
   it("a real install whose secret was deleted by hand: no claim, nothing changes", () => {
     const dir = path.join(tmp, "nosecret");
     fs.mkdirSync(path.join(dir, "agents"), { recursive: true });
@@ -643,7 +607,6 @@ describe("claiming a state folder at the first start", () => {
   });
 });
 
-/** Every file under `dir`: its path, mode and content. */
 function snapshot(dir: string): [string, number, string][] {
   const out: [string, number, string][] = [];
   const walk = (d: string) => {
@@ -670,7 +633,6 @@ describe("the test operator's terminal is a fixed stub, never a shell (the Build
     const argv = operatorStubArgv();
     expect(argv).toEqual([process.execPath, "-e", OPERATOR_STUB_SCRIPT]);
     expect(argv.join(" ")).not.toMatch(/(^|\/)(ba|z|da|fi)?sh( |$)|-l\b/);
-    // The script can't reach a process, a file or the module loader.
     expect(OPERATOR_STUB_SCRIPT).not.toMatch(
       /require|import|child_process|spawn|exec|fs\.|readFile|eval|Function|process\.env|process\.binding|dlopen/,
     );

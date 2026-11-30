@@ -1,21 +1,7 @@
-/**
- * `<cli> mcp connect`: register this distribution's MCP server with the
- * agents a developer uses, so nobody hand-edits an MCP config.
- *
- * Each client is a strategy: where its config lives (or which of its own
- * CLIs registers a server) and in which shape. Planning is pure (tests drive
- * it with a fake home and PATH); applying it writes one JSON key or runs the
- * client's own `mcp add`. Nothing else in a client's config is touched.
- *
- * The registered command is the distribution's bin shim by absolute path,
- * with PATH pinned so that GUI clients (which start without the login shell's
- * PATH, so without nvm's node) can launch it.
- */
 import * as path from "path";
 
 export type Scope = "user" | "project";
 
-/** What gets registered: one stdio server. */
 export interface ServerSpec {
   name: string;
   command: string;
@@ -26,28 +12,21 @@ export interface ServerSpec {
 export interface ConnectEnv {
   home: string;
   platform: NodeJS.Platform;
-  /** %APPDATA% on Windows. */
   appData?: string;
-  /** The project directory for project scope (where the agent runs). */
   projectDir: string;
-  /** Whether an executable is on PATH. */
   which: (bin: string) => boolean;
-  /** Whether a file or directory exists. */
   exists: (p: string) => boolean;
 }
 
-/** One change to make. */
 export type ConnectAction =
   | {
       kind: "json";
       file: string;
-      /** Top-level key holding the servers: mcpServers, or servers (VS Code). */
       key: "mcpServers" | "servers";
       name: string;
       entry: Record<string, unknown>;
     }
   | {
-      /** One `[mcp_servers.<name>]` table in a TOML config (Grok CLI). */
       kind: "toml";
       file: string;
       name: string;
@@ -55,10 +34,8 @@ export type ConnectAction =
     }
   | {
       kind: "exec";
-      /** Run first, failure ignored: makes the add idempotent. */
       remove?: string[];
       add: string[];
-      /** Exit 0 when the server is registered (for status). */
       check?: string[];
     };
 
@@ -66,7 +43,6 @@ export interface McpClient {
   id: string;
   title: string;
   scopes: Scope[];
-  /** Whether the client looks installed here. */
   detect(env: ConnectEnv): boolean;
   plan(spec: ServerSpec, scope: Scope, env: ConnectEnv): ConnectAction;
 }
@@ -114,8 +90,6 @@ export const MCP_CLIENTS: readonly McpClient[] = [
               "claude",
               "mcp",
               "add",
-              // The name first: claude's -e takes several values, so a name
-              // after the env pairs is read as one more pair.
               s.name,
               "--scope",
               "user",
@@ -217,11 +191,6 @@ export const MCP_CLIENTS: readonly McpClient[] = [
       ),
   },
   {
-    // Grok CLI (xAI). Its MCP servers live in ~/.grok/config.toml (user)
-    // or .grok/config.toml (project), one [mcp_servers.<name>] table each,
-    // with command, args and env keys; `grok mcp add` documents no env flag,
-    // so Den writes the table itself, PATH and all.
-    // https://docs.x.ai/build/features/mcp-servers
     id: "grok",
     title: "Grok CLI",
     scopes: ["user", "project"],
@@ -243,10 +212,6 @@ export function findClient(id: string): McpClient | undefined {
   return MCP_CLIENTS.find((c) => c.id === id);
 }
 
-/**
- * `mcp connect --runtime <runtime>` (ON-2): the agent runtime's own name
- * (AG-0.5's catalog: claude, codex, gemini, grok) to its MCP client id.
- */
 export const RUNTIME_CLIENTS: Readonly<Record<string, string>> = {
   claude: "claude-code",
   codex: "codex",
@@ -259,7 +224,6 @@ export function clientForRuntime(runtime: string): McpClient | undefined {
   return id ? findClient(id) : undefined;
 }
 
-/** The PATH a launched server needs: node's own directory first. */
 export function serverPath(nodeBinDir: string, platform: NodeJS.Platform) {
   const base =
     platform === "win32"
@@ -270,7 +234,6 @@ export function serverPath(nodeBinDir: string, platform: NodeJS.Platform) {
   );
 }
 
-/** The server this distribution registers. */
 export function serverSpec(o: {
   cli: string;
   distRoot: string;
@@ -286,13 +249,7 @@ export function serverSpec(o: {
   };
 }
 
-// ── JSON configs ────────────────────────────────────────────────────────────
 
-/**
- * `text` (a client's config file, or null when absent) with `name` set under
- * `key`. Refuses to rewrite a file it cannot parse: a client's config is the
- * developer's, and clobbering it loses their other servers.
- */
 export function mergeJsonConfig(
   text: string | null,
   key: string,
@@ -320,7 +277,6 @@ export function mergeJsonConfig(
   return `${JSON.stringify({ ...doc, [key]: servers }, null, 2)}\n`;
 }
 
-/** Whether a JSON config already registers `name` with this entry. */
 export function jsonHasEntry(
   text: string | null,
   key: string,
@@ -340,7 +296,6 @@ export function jsonHasEntry(
   }
 }
 
-/** A generic snippet for any other MCP client. */
 export function genericSnippet(spec: ServerSpec): string {
   return JSON.stringify(
     { mcpServers: { [spec.name]: stdioEntry(spec) } },
@@ -349,9 +304,7 @@ export function genericSnippet(spec: ServerSpec): string {
   );
 }
 
-// ── TOML configs (Grok CLI) ─────────────────────────────────────────────────
 
-/** A TOML basic string: JSON's escaping is a subset TOML reads the same. */
 const tomlString = (v: string): string => JSON.stringify(v);
 
 function tomlValue(v: unknown): string {
@@ -367,7 +320,6 @@ function tomlValue(v: unknown): string {
   return String(v);
 }
 
-/** The `[mcp_servers.<name>]` table for `entry`, newline-terminated. */
 export function tomlTable(
   name: string,
   entry: Record<string, unknown>,
@@ -379,14 +331,12 @@ export function tomlTable(
   ].join("\n");
 }
 
-/** Whether a header line opens `name`'s table or one of its sub-tables. */
 function ownsHeader(line: string, name: string): boolean {
   const m =
     /^\s*\[\s*mcp_servers\.(?:"([^"]+)"|([A-Za-z0-9_-]+))\s*(\]|\.)/.exec(line);
   return !!m && (m[1] ?? m[2]) === name;
 }
 
-/** `text` split into [before, name's table, after] (the table may be ""). */
 function splitTable(text: string, name: string): [string, string, string] {
   const lines = text.split("\n");
   const start = lines.findIndex((l) => ownsHeader(l, name));
@@ -404,11 +354,6 @@ function splitTable(text: string, name: string): [string, string, string] {
   ];
 }
 
-/**
- * `text` (a TOML config, or null) with `name`'s `[mcp_servers.<name>]`
- * table replaced by `entry` (or removed, for null). Everything else in the
- * file is kept as written.
- */
 export function mergeTomlConfig(
   text: string | null,
   name: string,
@@ -425,7 +370,6 @@ export function mergeTomlConfig(
   return parts.length ? `${parts.join("\n\n")}\n` : "";
 }
 
-/** Whether a TOML config already has `name`'s table, as `entry` writes it. */
 export function tomlHasEntry(
   text: string | null,
   name: string,

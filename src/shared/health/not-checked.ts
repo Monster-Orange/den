@@ -1,22 +1,11 @@
-/**
- * MCP-2.4: why a service has no health verdict, in words. A row with `ok:
- * null` and no reason reads as "broken" to an agent (it fell back to
- * `docker ps`); every unchecked row says which of these it is. One rule for
- * the web health row (/api/health) and the MCP `status` tool, which derives
- * it from a row an older web server served without one.
- */
 import { product } from "../product.js";
 import type { Runs } from "../manifest/placement.js";
 
 export interface NotCheckedInput {
-  /** The env being viewed. */
   env: string;
   runs: Runs | undefined;
-  /** A remote service's target (its env), when it has one. */
   target?: { env?: string } | null;
-  /** false when the repo has no manifest at all. */
   manifest?: boolean;
-  /** The conventional probe tried (and not answered 2xx), if any. */
   conventional?: string | null;
 }
 

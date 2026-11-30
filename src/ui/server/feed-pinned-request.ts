@@ -1,19 +1,3 @@
-/**
- * Issue 1491: an app feed's request, pinned to the address Den resolved
- * and checked for that connect. fetch looks a name up again on its own,
- * so an answer that changes between Den's check and the connect (DNS
- * rebinding) could reach this machine or a private network. Here the
- * socket goes to exactly `address`; the feed's name stays the URL's host,
- * so TLS checks the certificate against it (servername) and the Host
- * header carries it.
- *
- * A redirect is never followed (it would carry the bearer elsewhere): it
- * rejects with `redirect: true`, as fetch's redirect: "error" refuses one.
- * An aborted signal rejects with the signal's reason, so a timeout stays a
- * TimeoutError. A status outside 200 to 599, or headers a Response
- * can't hold, reject too: nothing an app answers throws outside the
- * promise. The answer is a WHATWG Response, read as fetch's is.
- */
 import http from "node:http";
 import https from "node:https";
 import type { LookupFunction } from "node:net";
@@ -21,11 +5,9 @@ import { Readable } from "node:stream";
 
 export interface PinnedInit {
   headers: Record<string, string>;
-  /** The checked address the socket goes to. */
   address: string;
   family: 4 | 6;
   signal?: AbortSignal;
-  /** Extra trusted roots (tests); the system's are used otherwise. */
   ca?: string | Buffer;
 }
 
@@ -59,7 +41,6 @@ export const pinnedFetch: PinnedFetch = (url, init) =>
       lookup,
       ...(tls
         ? {
-            // An address has no name to check a certificate against.
             ...(/^[\d.]+$|:/.test(host) ? {} : { servername: host }),
             ...(init.ca ? { ca: init.ca } : {}),
           }
@@ -78,8 +59,6 @@ export const pinnedFetch: PinnedFetch = (url, init) =>
         );
         return;
       }
-      // Node's parser takes any 3-digit status, and Response
-      // refuses one outside 200 to 599: refuse it here, never throw.
       if (status < 200 || status > 599) {
         res.resume();
         req.destroy();

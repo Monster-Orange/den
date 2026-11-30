@@ -1,17 +1,3 @@
-/**
- * Issue 1339: "Mark all read" in the bell took seconds with about 76
- * entries. The route marked each shown entry with its own markRead({id}),
- * and each one read, parsed and rewrote notifications.json whole.
- *
- *   1. markReadMany(ids) marks exactly those ids, in one read and one write.
- *   2. POST /api/notifications/read {all: true} on 100 unread entries
- *      writes the store once and answers well under 1 s.
- *   3. It still marks only what is shown (a kind that is off stays unread),
- *      and the badge number it answers is right.
- *   4. Clear read writes once too.
- *
- * Invented names only.
- */
 import {
   afterAll,
   afterEach,
@@ -81,13 +67,6 @@ afterEach(() => {
   fs.rmSync(dir, { recursive: true, force: true });
 });
 
-/**
- * `n` unread entries, each its own agent (so none fold into another),
- * oldest first. Issue 1385: written to the store's file at once. 100
- * add() calls were 100 whole-file reads and writes (about 0.5 s alone, and
- * past jest's 10 s under a full suite's load); the store's own add is
- * tested elsewhere.
- */
 function fill(n: number, kinds: NotificationKind[] = ["waiting", "service"]) {
   const now = Date.now();
   const items = Array.from({ length: n }, (_, i) => ({
@@ -107,10 +86,6 @@ function fill(n: number, kinds: NotificationKind[] = ["waiting", "service"]) {
   );
 }
 
-/**
- * Issue 1385: runs `check`, and a failure says where the time went (the
- * fill, the POST), so a slow CI run can be read from its message.
- */
 function saysTimes(times: Record<string, number>, check: () => void): void {
   try {
     check();
@@ -123,7 +98,6 @@ function saysTimes(times: Record<string, number>, check: () => void): void {
   }
 }
 
-/** Counts the store's whole-file writes from here on. */
 function countWrites(): () => number {
   const proto = NotificationStore.prototype as unknown as {
     write: (...a: unknown[]) => void;
@@ -184,7 +158,6 @@ describe("POST /api/notifications/read {all: true} (issue 1339)", () => {
       expect(r.json.changed).toBe(100);
       expect(r.json.unread).toBe(0);
       expect(writes()).toBe(1);
-      // The one write is the proof; the bound only catches a gross slowdown.
       expect(ms).toBeLessThan(1_000);
       expect(store.list().every((n) => n.read)).toBe(true);
     });

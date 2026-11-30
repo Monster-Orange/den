@@ -1,18 +1,3 @@
-/**
- * Text contrast on the light theme (WCAG 2.1 AA, 1.4.3), measured from
- * computed styles in a real browser: every visible text on Den's pages,
- * its color (with its alpha and every ancestor's opacity) over the
- * background actually behind it (each ancestor's background, alpha
- * composited). 4.5:1, or 3:1 for large text. Disabled controls are
- * exempt, as WCAG exempts them.
- *
- * Why: a Hub axe run on shared light tokens found a faint label, a 15%
- * tinted ok pill and a row dimmed to opacity .8 under AA on a sunken
- * background. This holds Den's own pages to the same bar, sunken surfaces
- * included (each hovered/pressed control paints --sunken).
- *
- * Real chromium; DEN_SKIP_BROWSER_TESTS=1 skips it.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { type ChildProcess } from "child_process";
 import * as fs from "fs";
@@ -88,13 +73,11 @@ interface Low {
   dimmed: boolean;
 }
 
-/** Every visible text under AA on this page, as the browser paints it. */
 function lowContrast(p: Page): Promise<Low[]> {
   return p.evaluate(() => {
     const cv = document.createElement("canvas");
     cv.width = cv.height = 1;
     const cx = cv.getContext("2d", { willReadFrequently: true })!;
-    /** Any CSS color (rgb, color(srgb …), a color-mix result) as sRGB 0–255 + alpha. */
     const rgba = (c: string): [number, number, number, number] => {
       cx.clearRect(0, 0, 1, 1);
       cx.fillStyle = "#000";
@@ -136,11 +119,8 @@ function lowContrast(p: Page): Promise<Low[]> {
       if (!rects.length || !rects[0].width) continue;
       const cs = getComputedStyle(el);
       if (cs.visibility !== "visible") continue;
-      // Root to the element: backgrounds (alpha × the opacity above them).
       const chain: Element[] = [];
       for (let a: Element | null = el; a; a = a.parentElement) chain.unshift(a);
-      // An ancestor's background is behind the text only where the text
-      // lies inside its box (a label positioned below a swatch is not on it).
       const r = rects[0];
       const inside = (a: Element) => {
         const b = a.getBoundingClientRect();
@@ -198,7 +178,6 @@ async function lightPage(url: string): Promise<Page> {
     colorScheme: "light",
   });
   await signIn(ctx, path.join(tmp, "home", ".den"), `http://localhost:${port}`);
-  // What's new stays shut: this release counts as seen.
   const latest =
     (
       (await (
@@ -209,7 +188,7 @@ async function lightPage(url: string): Promise<Page> {
     try {
       localStorage.setItem("den-changelog-seen", v);
     } catch {
-      /* none */
+      /* empty */
     }
   }, latest);
   const p = await ctx.newPage();
@@ -252,9 +231,6 @@ describe("light theme text contrast (WCAG AA)", () => {
     async (url) => {
       if (!browser) return;
       const p = await lightPage(url);
-      // Each rule for :hover, :focus or a pressed/expanded state, applied for
-      // good (the --sunken backgrounds, a primary button's hover opacity), so
-      // the scan reads every such control as it looks then.
       const css = await p.evaluate(() => {
         const out: string[] = [];
         const walk = (list: CSSRuleList) => {
@@ -289,7 +265,7 @@ describe("light theme text contrast (WCAG AA)", () => {
           try {
             walk(sh.cssRules);
           } catch {
-            /* another origin's sheet */
+            /* empty */
           }
         }
         return out;
@@ -306,17 +282,14 @@ describe("light theme text contrast (WCAG AA)", () => {
   it.each([
     [
       "/",
-      // A repo row already in the workspace, in the add-service picker.
       '<div class="add-svc-row already"><div class="add-svc-row-info"><span class="add-svc-name">shop</span><div class="add-svc-row-path">code/shop</div></div><span class="add-svc-pill added">added</span></div>',
     ],
     [
       "/release",
-      // The table's loading note, with its sub-line.
       '<table><tbody><tr><td class="loading-note">Loading deployed state<span class="sub">Checking every repo against GitHub</span></td></tr></tbody></table>',
     ],
     [
       "/",
-      // Status pills (their token on a tint of it), on a sunken surface.
       '<div style="background: var(--sunken); padding: 8px"><span class="add-svc-pill supported">Checking pill</span> <span class="add-svc-pill no-manifest">Checking pill</span> <span class="add-svc-pill added">Checking pill</span> <span class="den-bdg bad">Checking pill</span></div>',
     ],
     [

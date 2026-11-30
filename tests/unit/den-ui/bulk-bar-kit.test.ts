@@ -1,17 +1,3 @@
-/**
- * den-ui: the bulk bar (bulk-bar.js, issue 553), the checks that need no
- * browser. bulkBarHtml is pure: it runs in Node.
- *
- *   - shape: a region named "{n} selected", the count, Clear, then the
- *     host's actions as buttons ("{label} {n}"), each with its id; a
- *     disabled action is a disabled button
- *   - nothing selected: the bar is drawn hidden
- *   - the host's labels are data: escaped; no inline style or handler
- *   - the words: en, es (one and other) and ja
- *
- * The browser half (sticky, keys, focus, a host's dialog, widths, themes)
- * is list-bars-kit.browser.test.ts.
- */
 import { describe, expect, it } from "@jest/globals";
 import * as strings from "../../../packages/den-ui/src/strings.js";
 import { bulkBarHtml } from "../../../packages/den-ui/src/bulk-bar.js";
@@ -75,7 +61,6 @@ describe("bulkBarHtml", () => {
       true,
       false,
     ]);
-    // Clear comes before the actions.
     expect(html.indexOf("den-bulk-clear")).toBeLessThan(
       html.indexOf("den-bulk-act"),
     );

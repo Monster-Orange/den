@@ -1,9 +1,3 @@
-/**
- * `health: { type: container }`: a container's state, judged from the one
- * docker listing a health cycle shares with Den's compose checks. Verdicts
- * over a fake listing; the web health row and `<cli> status` end to end are
- * in tests/unit/server/health-compose-load.integration.test.ts.
- */
 import { describe, expect, it } from "@jest/globals";
 import {
   containerCheckLabel,
@@ -21,7 +15,6 @@ const row = (
 ): ComposeRow => ({ project, service, state, status, name });
 
 const api = { project: "acme-main", service: "api" };
-/** What a compose check says over the same failed listing. */
 const composeVerdictFor = unknownListingVerdict;
 
 describe("container verdict over a listing", () => {
@@ -47,8 +40,6 @@ describe("container verdict over a listing", () => {
       },
       api,
     );
-    // Pending, but not "no answer": a starting container is not a timeout,
-    // so it never turns down on a repeat cycle.
     expect(starting.ok).toBeNull();
     expect(starting.pending).toBeUndefined();
     expect(starting.detail).toContain("health: starting");
@@ -114,7 +105,6 @@ describe("container verdict over a listing", () => {
       row("acme-main", "api", "running", "Up 1 hour (healthy)", "a-3"),
     ];
     expect(judgeContainerListing({ rows }, api).ok).toBe(true);
-    // Running beats exited, and a running one without a healthcheck is up.
     expect(
       judgeContainerListing(
         {
@@ -126,7 +116,6 @@ describe("container verdict over a listing", () => {
         api,
       ).ok,
     ).toBe(true);
-    // Healthy is preferred over running without a healthcheck.
     expect(
       judgeContainerListing(
         {
@@ -138,7 +127,6 @@ describe("container verdict over a listing", () => {
         api,
       ).detail,
     ).toContain("c-2");
-    // Running (even unhealthy) beats exited: the verdict is that container's.
     expect(
       judgeContainerListing(
         {
@@ -166,7 +154,6 @@ describe("container verdict over a listing", () => {
     expect(
       judgeContainerListing({ rows }, { container_name: "acme-db" }).ok,
     ).toBe(true);
-    // A container with several names (docker lists them comma-separated).
     expect(
       judgeContainerListing(
         {

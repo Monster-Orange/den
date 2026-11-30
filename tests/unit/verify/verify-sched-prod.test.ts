@@ -1,10 +1,3 @@
-/**
- * Issue 214 (T19): a scheduled production run is read-only.
- *   - It takes only checks Den keeps read-only itself: built-in smoke and
- *     scans of the code. A command Den can't see inside is left out, named.
- *   - Every request goes through the guard: GET, HEAD and OPTIONS, plus
- *     write_allow pairs. A write is blocked, and the run's log says so.
- */
 import { afterAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -100,7 +93,6 @@ describe("the run", () => {
   it("a write is blocked before it leaves", async () => {
     const sent: string[] = [];
     const plan = planOf("schedule");
-    // A smoke check that tries to write: the guard refuses it.
     const r = await runPlan(plan, {
       stateDir,
       head: () => "c0ffee1",

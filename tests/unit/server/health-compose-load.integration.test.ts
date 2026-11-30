@@ -1,18 +1,3 @@
-/**
- * Den's own compose-stack health checks are answered in-process from one
- * docker listing per health cycle: no `<cli> stack health` process per
- * check. Before, 17 compose services meant 17 tsx CLI starts (each running
- * its own `docker ps`) per cycle; on a loaded machine they ran past their 5s
- * budget, and two such cycles in a row read every stack down.
- *
- * Real web server, throwaway distribution: three compose repos with 17
- * manifest services between them, a `docker` shim and a `bin/den` wrapper
- * that log each start, and CPU burners running through the cycles.
- *
- * `health: { type: container }` checks (a fourth repo, five of them) are
- * answered from the same listing: they add no docker call, in the web health
- * row or in `<cli> status`.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { spawn, spawnSync, type ChildProcess } from "child_process";
 import * as fs from "fs";
@@ -26,31 +11,24 @@ import {
 } from "./helpers/slow-git-server.js";
 
 const ENGINE = path.resolve(__dirname, "../../..");
-/** Stack → its manifest services (17 in all). */
 const STACKS: Record<string, string[]> = {
   alpha: ["app", "api", "worker", "db", "cache", "search"],
   beta: ["app", "api", "worker", "db", "cache", "queue"],
   gamma: ["app", "api", "db", "cache", "jobs"],
 };
 
-/** The container-check repo: service → its check and expected verdict. */
 const CONTAINER_CHECKS: Record<
   string,
   { check: string; ok: boolean | null; status: string }
 > = {
-  // A compose container of another stack, by its labels: healthy.
   db: {
     check: "project: alpha-main, service: db",
     ok: true,
     status: "● ok",
   },
-  // A plain container by name, healthcheck healthy.
   cache: { check: "container_name: acme-cache", ok: true, status: "● ok" },
-  // A plain container with no healthcheck, running: up.
   proxy: { check: "container_name: acme-proxy", ok: true, status: "● ok" },
-  // Healthcheck still starting: pending.
   boot: { check: "container_name: acme-boot", ok: null, status: "● pending" },
-  // No such container: down.
   gone: {
     check: "project: alpha-main, service: gone",
     ok: false,
@@ -61,9 +39,6 @@ const CONTAINER_CHECKS: Record<
 let tmp = "";
 let srv: SlowGitServer;
 const burners: ChildProcess[] = [];
-// Not counted: the start-up reads of the edge (0.4.3, edge-exposure.ts),
-// its published ports and its networks' subnets, which are no health
-// cycle's.
 const lines = (f: string): number =>
   fs.existsSync(f)
     ? fs
@@ -128,7 +103,6 @@ beforeAll(async () => {
     path.join(root, "config", "den.yml"),
     "environments: [local]\nedge:\n  org: acme\n  domain: acme.localhost\n",
   );
-  // The CLI the generated checks would run: log each start, then run it.
   write(
     path.join(root, "bin", "den"),
     `#!/bin/sh\necho "$*" >> ${JSON.stringify(cliLog())}\nexec ${JSON.stringify(path.join(ENGINE, "bin", "den"))} "$@"\n`,
@@ -179,7 +153,6 @@ beforeAll(async () => {
         `${n}-main-${s}-1`,
       ]);
   }
-  // Containers no compose project owns, for the container_name checks.
   rows.push(["", "", "running", "Up 3 days (healthy)", "acme-cache"]);
   rows.push(["", "", "running", "Up 3 days", "acme-proxy"]);
   rows.push([
@@ -189,7 +162,6 @@ beforeAll(async () => {
     "Up 2 seconds (health: starting)",
     "acme-boot",
   ]);
-  // A repo of container checks only (no compose of its own).
   write(
     path.join(repos, "delta", ".den.yml"),
     [
@@ -202,10 +174,6 @@ beforeAll(async () => {
       "",
     ].join("\n"),
   );
-  // A docker that answers `ps` as the real one would: the listing of every
-  // container (project, service, state, status, names), or (the per-check
-  // query `stack health` makes) the rows matching its project/service label
-  // filters, without the project column.
   write(
     path.join(tmp, "shim", "docker"),
     [
@@ -228,7 +196,6 @@ beforeAll(async () => {
   } finally {
     process.env.PATH = savedPath;
   }
-  // Induced load for the cycles below: one busy loop per two cores.
   for (let i = 0; i < Math.max(2, Math.floor(os.cpus().length / 2)); i++)
     burners.push(
       spawn(process.execPath, ["-e", "for(;;){}"], { stdio: "ignore" }),
@@ -267,7 +234,6 @@ describe("compose health under load", () => {
           Object.entries(CONTAINER_CHECKS).map(([s, c]) => [s, c.ok]),
         ),
       );
-      // The budget a check has is 5s; the cycle must not need it.
       expect(cycle.ms).toBeLessThan(2_500);
     }
     expect(cliStarts).toBe(0);
@@ -290,8 +256,6 @@ describe("compose health under load", () => {
           DEN_DAEMONS_FILE: path.join(tmp, "daemons.json"),
           NO_COLOR: "1",
           FORCE_COLOR: "0",
-          // Its own calls only: the server started above keeps polling
-          // health through the same shim.
           DEN_SHIM_TAG: "status",
         },
       },

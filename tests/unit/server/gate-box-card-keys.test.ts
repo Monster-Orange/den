@@ -1,12 +1,3 @@
-/**
- * gate_box_set's Allow card (issue 625 follow-up): its message keys are
- * built at run time (`ap.det.gate_box_set.<field>`), so the i18n parity
- * check, which reads keys written out in full, never sees them. This runs
- * the real check for a new box and for a replaced one, and needs every
- * key on the card in en, es and ja, with the vars the card passes. Each
- * English line must also be the card's own English details line, so the
- * two can't drift apart.
- */
 import { afterAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -19,7 +10,6 @@ import { UI_LANGUAGES } from "../../../src/shared/ui-language.js";
 type Table = Record<string, string>;
 const PUBLIC = path.join(process.cwd(), "src", "ui", "server", "public");
 
-/** window.denMessages after the language files and shell.js run. */
 function catalogs(): Record<string, Table> {
   const window: Record<string, unknown> = {};
   const document = {
@@ -38,7 +28,7 @@ function catalogs(): Record<string, Table> {
         filename: f,
       });
     } catch {
-      // shell.js stops at its first DOM use; its catalog is set before it.
+      /* empty */
     }
   return window.denMessages as Record<string, Table>;
 }
@@ -80,7 +70,6 @@ describe("gate_box_set's Allow card keys", () => {
 
   it("every key, for a new box and a replaced one, is in every language with the card's vars", async () => {
     const added = await card(BOX);
-    // Unset fields too: the card shows each field, set or not.
     const bare = await card({ name: "box2", ssh: "runner@box2.example" });
     await ops.set.run({ box: BOX });
     const replaced = await card(BOX);

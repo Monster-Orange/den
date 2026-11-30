@@ -1,22 +1,3 @@
-/**
- * CI runs on a self-hosted runner only when the DEN_SELF_HOSTED variable is
- * on and the code came from this repo (a push, or a pull request whose head
- * branch lives here). A fork's pull request always runs on a GitHub-hosted
- * runner, so code from outside never reaches the box. pull_request_target
- * (which runs a fork's PR with this repo's secrets) is never used.
- *
- * Issue 398: in the day only two ci.yml jobs may go to the box, the Node 22
- * legs of the fast checks and of the install smoke: two jobs a run, for its
- * two day runners. Every other job is always GitHub-hosted. The repeat
- * workflow (repeat.yml, run by hand) uses its own variable,
- * DEN_SELF_HOSTED_NIGHT, so night runs never depend on the day switch.
- *
- * The runs-on expression is evaluated by a small parser written for exactly
- * its shape: string literals, context paths, fromJSON, startsWith, contains,
- * ==, !=, && and ||.
- * GitHub's && and || return an operand's value (not a boolean), the same as
- * JavaScript's for these operands, and a missing context property is null.
- */
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -25,10 +6,6 @@ import * as yaml from "yaml";
 const ROOT = process.cwd();
 const WORKFLOWS = path.join(ROOT, ".github", "workflows");
 
-// The runner's labels come from DEN_SELF_HOSTED_LABELS (a JSON
-// array, such as ["self-hosted","devbox"]). There's no default.
-// The box only with the switch on and the labels set; the switch on without
-// them fails each box job's first step, and nothing waits for a runner.
 const LABELS = "fromJSON(vars.DEN_SELF_HOSTED_LABELS)";
 
 const GUARD =
@@ -39,19 +16,14 @@ const GUARD =
   LABELS +
   " || 'ubuntu-latest' }}";
 
-/** The first step of each box job, and of repeat.yml's job. */
 const DAY_NO_LABELS =
   "vars.DEN_SELF_HOSTED == 'on' && vars.DEN_SELF_HOSTED_LABELS == ''";
 const NIGHT_NO_LABELS =
   "github.event_name == 'workflow_dispatch' && " +
   "vars.DEN_SELF_HOSTED_NIGHT == 'on' && vars.DEN_SELF_HOSTED_NIGHT_LABELS == ''";
 
-// The jobs that may use the box in the day (their Node 22 leg only).
 const BOX_JOBS = ["checks", "dist-smoke"];
 
-// Issue 1226: the pull-request jobs, any Node, for a pull request whose
-// head branch lives here. A fork's, a merge-queue run and a run by hand stay
-// GitHub-hosted.
 const PR_GUARD =
   "${{ (vars.DEN_SELF_HOSTED == 'on' && " +
   "github.event.pull_request.head.repo.full_name == github.repository && " +
@@ -71,7 +43,6 @@ const NIGHT_GUARD =
   "vars.DEN_SELF_HOSTED_NIGHT == 'on' && vars.DEN_SELF_HOSTED_NIGHT_LABELS) && " +
   "fromJSON(vars.DEN_SELF_HOSTED_NIGHT_LABELS) || 'ubuntu-latest' }}";
 
-/** The labels the tests set (no workflow names a box's labels itself). */
 const BOX_LABELS = '["self-hosted","devbox"]';
 const SELF_HOSTED = ["self-hosted", "devbox"];
 const REPO = "owner/den";
@@ -97,7 +68,6 @@ function workflow(file: string): Workflow {
   ) as Workflow;
 }
 
-// --- the evaluator ---------------------------------------------------------
 
 type Value = string | boolean | null | unknown[] | Record<string, unknown>;
 const BAD: Value = Object.freeze({ bad: "fromJSON" });
@@ -126,13 +96,10 @@ function lookup(ctx: Record<string, unknown>, ref: string): Value {
     }
     cur = (cur as Record<string, unknown>)[key];
   }
-  // GitHub: a repository variable that isn't set reads as '' (with no
-  // vars in the context at all, too).
   if (cur == null && ref.startsWith("vars.")) return "";
   return (cur ?? null) as Value;
 }
 
-// GitHub compares strings case-insensitively; other operands must match.
 function equal(a: Value, b: Value): boolean {
   if (typeof a === "string" && typeof b === "string") {
     return a.toLowerCase() === b.toLowerCase();
@@ -174,8 +141,6 @@ function evaluate(expr: string, ctx: Record<string, unknown>): Value {
       try {
         return JSON.parse(arg) as Value;
       } catch {
-        // GitHub never evaluates the operand a short-circuit skips; an
-        // unparsable value is an error only when the result uses it.
         return BAD;
       }
     }
@@ -238,12 +203,9 @@ function prEvent(headRepo: string): Record<string, unknown> {
 
 const PUSH = { event_name: "push", repository: REPO, event: {} };
 
-// Issue 1492: the release dry run's switch, labels and guard.
 const DRY_COND =
   "vars.DEN_RELEASE_SELF_HOSTED == 'on' && github.event_name == 'push' && " +
   "startsWith(github.ref, 'refs/tags/v') && contains(github.ref, '-dev.')";
-// No default labels. The box only with the switch on and the
-// labels set; the switch on without them fails the plan, and nothing queues.
 const DRY_BOX = `${DRY_COND} && vars.DEN_RELEASE_RUNNER_LABELS`;
 const DRY_NO_LABELS = `${DRY_COND} && vars.DEN_RELEASE_RUNNER_LABELS == ''`;
 const DRY_RUNS_ON = `\${{ (${DRY_BOX}) && fromJSON(vars.DEN_RELEASE_RUNNER_LABELS) || 'ubuntu-latest' }}`;
@@ -258,8 +220,6 @@ const RELEASE_ON = {
   DEN_RELEASE_RUNNER_LABELS: JSON.stringify(RELEASE_BOX),
 };
 
-// Every switch on and every label set: a variable or input named *labels is
-// a self-hosted label list, anything else is 'on'.
 const ALL_ON = new Proxy({} as Record<string, unknown>, {
   get: (_t, key) =>
     typeof key === "string" && /labels/i.test(key)
@@ -267,8 +227,6 @@ const ALL_ON = new Proxy({} as Record<string, unknown>, {
       : "on",
 });
 
-// The events that can carry code that isn't ours, on any ref.
-// A github context: event_name and ref are always there.
 type GithubCtx = Record<string, unknown> & { event_name: string; ref: string };
 
 const FOREIGN: GithubCtx[] = (
@@ -311,8 +269,6 @@ function workflowFiles(): string[] {
     .sort();
 }
 
-// Each matrix combination a job can take; a matrix from an expression is
-// tried with both supported Nodes.
 function matrixValues(job: unknown): Record<string, unknown>[] {
   const m = (
     (job as Record<string, unknown>).strategy as
@@ -329,7 +285,6 @@ function matrixValues(job: unknown): Record<string, unknown>[] {
   return combos;
 }
 
-// --- the tests -------------------------------------------------------------
 
 describe("CI's self-hosted runner guard", () => {
   it("only the checks, the install smoke, pr and pr-shards may use the box; every other ci.yml job is GitHub-hosted", () => {
@@ -404,7 +359,6 @@ describe("CI's self-hosted runner guard", () => {
           github: prEvent(REPO),
         }),
       ).toEqual(box);
-      // A merge-queue run builds whatever was queued: GitHub-hosted.
       expect(
         evaluate(PR_GUARD, {
           vars: on,
@@ -420,14 +374,12 @@ describe("CI's self-hosted runner guard", () => {
         }),
       ).toBe("ubuntu-latest");
     }
-    // The switch off: hosted, whatever the labels say.
     expect(
       evaluate(PR_GUARD, {
         vars: { DEN_SELF_HOSTED_LABELS: '["self-hosted","devbox"]' },
         github: prEvent(REPO),
       }),
     ).toBe("ubuntu-latest");
-    // A run by hand (workflow_dispatch) stays hosted.
     expect(
       evaluate(PR_GUARD, {
         vars: on,
@@ -440,9 +392,6 @@ describe("CI's self-hosted runner guard", () => {
     ).toBe("ubuntu-latest");
   });
 
-  // Issue 1492: the release dry run's serial jobs (plan, checks, pack) may
-  // use the box, on a dev tag's push only; its test shards and every job of
-  // the release itself stay GitHub-hosted.
   it("release-dry-run.yml: plan may use the box on a dev tag's push, and the watch guards it", () => {
     const w = workflow("release-dry-run.yml");
     expect(w.jobs.plan["runs-on"]).toBe(DRY_RUNS_ON);
@@ -454,7 +403,6 @@ describe("CI's self-hosted runner guard", () => {
     expect(watch.if).toBe(DRY_BOX);
     expect(watch["runs-on"]).toBe("ubuntu-latest");
     expect(watch.permissions).toEqual({ actions: "write", contents: "read" });
-    // the fallback is a run by hand on the same tag, in the same group
     const on = w.on as Record<string, unknown>;
     expect(Object.keys(on).sort()).toEqual(["push", "workflow_dispatch"]);
     expect(text("release-dry-run.yml")).toContain(
@@ -471,7 +419,6 @@ describe("CI's self-hosted runner guard", () => {
     expect(evaluate(DRY_BOX_LABELS, tag("refs/tags/v0.4.90-dev.1"))).toBe(
       JSON.stringify(RELEASE_BOX),
     );
-    // the watch's fallback (a run by hand), a branch, a release tag: hosted
     for (const ctx of [
       tag("refs/tags/v0.4.90-dev.1", "workflow_dispatch"),
       tag("refs/heads/main"),
@@ -480,7 +427,6 @@ describe("CI's self-hosted runner guard", () => {
       expect(evaluate(DRY_RUNS_ON, ctx)).toBe("ubuntu-latest");
       expect(evaluate(DRY_BOX_LABELS, ctx)).toBe("");
     }
-    // the switch off, or unset: hosted, whatever the labels say
     const off = {
       vars: { DEN_RELEASE_RUNNER_LABELS: RELEASE_ON.DEN_RELEASE_RUNNER_LABELS },
       github: tag("refs/tags/v0.4.90-dev.1").github,
@@ -488,8 +434,6 @@ describe("CI's self-hosted runner guard", () => {
     expect(evaluate(DRY_RUNS_ON, off)).toBe("ubuntu-latest");
   });
 
-  // The switch alone sends nothing to a box. Without labels the
-  // plan fails at once, with the reason, before anything else runs.
   it("release-dry-run.yml: the switch on without DEN_RELEASE_RUNNER_LABELS fails the plan, and nothing waits for a box", () => {
     const w = workflow("release-dry-run.yml");
     expect(text("release-dry-run.yml")).not.toContain("den-wsl");
@@ -521,7 +465,6 @@ describe("CI's self-hosted runner guard", () => {
       evaluate(`\${{ ${stop.if} }}`, c);
     expect(fails(onNoLabels)).toBe(true);
     expect(fails(onEmpty)).toBe(true);
-    // labels set, the switch off or unset, a run by hand, a branch: it passes
     for (const c of [
       ctx(RELEASE_ON),
       ctx({}),
@@ -546,7 +489,6 @@ describe("CI's self-hosted runner guard", () => {
     expect(
       evaluate(GATES_RUNS_ON, ctx("refs/tags/v0.4.90-dev.1", labels)),
     ).toEqual(RELEASE_BOX);
-    // release.yml passes no labels, and runs by hand on main
     expect(evaluate(GATES_RUNS_ON, ctx("refs/heads/main", ""))).toBe(
       "ubuntu-latest",
     );
@@ -590,12 +532,6 @@ describe("CI's self-hosted runner guard", () => {
     }
   });
 
-  // Vision, issue 1492: the repo is public, so any job that can land on a
-  // self-hosted label runs only when the code is ours: a push or a run by
-  // hand here, or a pull request whose head branch lives here. Every
-  // workflow and every job is tried with each switch on, any label, every
-  // matrix value, and each event that can carry someone else's code. A
-  // runs-on this evaluator can't read fails too: it can't be shown safe.
   it("no job in any workflow can reach a self-hosted runner with code that isn't ours", () => {
     const files = workflowFiles();
     expect(files).toEqual(
@@ -610,7 +546,7 @@ describe("CI's self-hosted runner guard", () => {
     for (const file of files) {
       for (const [name, job] of Object.entries(workflow(file).jobs)) {
         const runsOn = (job as Record<string, unknown>)["runs-on"];
-        if (runsOn === undefined) continue; // a reusable workflow's call: its own jobs are scanned in its file
+        if (runsOn === undefined) continue;
         if (typeof runsOn !== "string" || !runsOn.includes("${{")) {
           expect({
             file,
@@ -672,7 +608,6 @@ describe("CI's self-hosted runner guard", () => {
         github: BY_HAND,
       }),
     ).toEqual(SELF_HOSTED);
-    // The switch alone sends nothing to a box.
     expect(
       evaluate(NIGHT_GUARD, {
         vars: { DEN_SELF_HOSTED_NIGHT: "on" },
@@ -688,7 +623,6 @@ describe("CI's self-hosted runner guard", () => {
     expect(evaluate(NIGHT_GUARD, { vars: {}, github: BY_HAND })).toBe(
       "ubuntu-latest",
     );
-    // Issue 1492: only a run by hand, whatever starts it later
     expect(
       evaluate(NIGHT_GUARD, {
         vars: {
@@ -700,9 +634,6 @@ describe("CI's self-hosted runner guard", () => {
     ).toBe("ubuntu-latest");
   });
 
-  // No workflow defaults to a box's labels. With a switch on and
-  // its labels unset, each job that could reach the box stops at its first
-  // step with the reason, on a GitHub-hosted runner: nothing waits.
   it("ci.yml and repeat.yml: a switch on without its labels stops each box job at once, and nothing waits for a runner", () => {
     for (const file of ["ci.yml", "repeat.yml"])
       expect({ file, wsl: text(file).includes("den-wsl") }).toEqual({

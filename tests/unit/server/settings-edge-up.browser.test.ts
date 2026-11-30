@@ -1,17 +1,3 @@
-/**
- * Issue 395: Settings › Access, with no edge hostname, never says "then
- * `edge up`": it has a Start the edge button (Apply, when the edge runs).
- * The button shows the working pop-up until the server answers, then says
- * what happened: started, up to date (nothing restarted), or recreated and
- * why (#385).
- *
- * The edge runner is faked at the page's network: the answers of
- * GET /api/web/pair, GET /api/edge and POST /api/edge/up are the test's,
- * so nothing reaches Docker (the demo's docker is a failing shim anyway).
- * Chromium and WebKit; DEN_PW_WS connects to a Playwright server instead
- * of launching. The demo distribution (helpers/agents-page-server.ts).
- * Invented names only.
- */
 import { afterAll, beforeAll, describe, expect, it, jest } from "@jest/globals";
 import type { Browser, Page } from "playwright";
 import {
@@ -48,7 +34,6 @@ afterAll(async () => {
   });
 });
 
-/** The fake edge: whether it runs, and what each Start the edge answers. */
 async function open(
   e: (typeof ENGINES)[number],
   edge: { up: boolean; answers: unknown[] },
@@ -78,7 +63,6 @@ async function open(
   );
   await p.route("**/api/edge/up", async (r) => {
     posts.push(Date.now());
-    // Slow enough that the old working pop-up would have opened.
     await new Promise((ok) => setTimeout(ok, 1500));
     await r.fulfill({ json: { ok: true, outcome: edge.answers.shift() } });
   });
@@ -88,8 +72,6 @@ async function open(
 const dialog = (p: Page) => p.locator("dialog.bz-dlg[open]");
 
 async function press(p: Page): Promise<string> {
-  // Issue 1054: the wait shows on the button (its dots, aria-busy), never
-  // a pop-up (busy-popup proves the long wait on the page's clock).
   await shortDots(p);
   await p.locator("#set-edge-up").click();
   await p.locator('#set-edge-up[aria-busy="true"]').waitFor({ timeout: 5000 });

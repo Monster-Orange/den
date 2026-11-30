@@ -1,37 +1,3 @@
-/**
- * `service install | status | print | uninstall`
- *
- * The web UI as a macOS launchd service, over Den's service/install.sh. The
- * label and log directory come from the org config's `web.service`
- * (readWebServiceConfig), with the script's own defaults, so a distribution
- * no longer wraps the script in its Makefile.
- *
- * `install` (which also restarts a running service) says the service is
- * running only once the web server answers /api/server-info with JSON: a
- * fresh server takes a few seconds to start, and answers empty until then.
- *
- * `install --plan` is read-only: it prints the plist install would write
- * (install.sh print), the label, the paths and whose server answers on the
- * port, and writes and loads nothing; exit 1 when that server is foreign.
- * `status` also names a foreign server on the port.
- *
- * D18: `install --mode login|always`. login: LaunchAgents in the desktop
- * session, stopped at logout. always: LaunchDaemons that run as you, kept
- * across logout (one sudo). Which mode install uses (issue 163): an
- * explicit --mode, else the Setting "Keep agents running after logout"
- * (agents.keep_running_after_logout, when set: on is always, off is
- * login), else the mode already installed, else always: a new install
- * keeps agents running after logout by default (0.4.63). `--plan` prints
- * both jobs' plists (the web job's and the session host's). Both modes also
- * install the session host as its own job, on Den's node copy
- * (`<stateDir>/bin/<cli>-sessions-host`, the path Full Disk Access is
- * granted to), and `<cli> sessions` then waits for that job instead of
- * starting a host of its own.
- *
- * D26: "running" means the server answering on the port is the job's own
- * process (its pid is launchd's). A plain `web up` server of this install
- * holding the port is stopped first; `status` says when one holds it.
- */
 import {
   ownerGithubLine,
   recordOwnerGithub,
@@ -74,7 +40,6 @@ import { connectHost } from "../../shared/sessions/client.js";
 import { sessionPaths } from "../../shared/sessions/paths.js";
 import { writeFileAtomic } from "../../shared/atomic-write.js";
 
-/** Runs a command with extra env vars; returns its exit code. */
 export type ServiceRunner = (
   cmd: string,
   args: string[],
@@ -83,7 +48,6 @@ export type ServiceRunner = (
 
 const SUBCOMMANDS = ["install", "status", "print", "uninstall"] as const;
 
-/** The flags each subcommand takes; any other is refused before acting. */
 const SUBCOMMAND_FLAGS: Record<(typeof SUBCOMMANDS)[number], string[]> = {
   install: ["--plan", "--mode"],
   status: [],
@@ -95,13 +59,6 @@ const defaultRunner: ServiceRunner = (cmd, args, env) =>
   spawnSync(cmd, args, { stdio: "inherit", env: { ...process.env, ...env } })
     .status ?? 1;
 
-/**
- * Issue 163: a runner for the web server's own Apply. install.sh replaces
- * the job this server runs in, so it runs detached (its own process
- * group, which launchd's bootout of this server doesn't reach), output to
- * `logFile`. 0 once it started. `extra` goes under the job's env (the
- * sudo shim's PATH).
- */
 export function detachedRunner(
   logFile: string,
   extra: () => NodeJS.ProcessEnv = () => ({}),
@@ -123,15 +80,8 @@ export function detachedRunner(
   };
 }
 
-/** How long `install` waits for the web server to answer. */
 export const READY_TIMEOUT_MS = 30_000;
 
-/**
- * Poll `url` until it answers 2xx with a JSON object, or `timeoutMs` passes.
- * Each attempt is bounded too, so a hung connection cannot outlast it. A
- * server that is not `own`'s (another distribution's, on the same port) is
- * never "running": that throws ForeignServerError at once.
- */
 export async function waitForServerInfo(
   url: string,
   timeoutMs: number = READY_TIMEOUT_MS,
@@ -157,7 +107,6 @@ export async function waitForServerInfo(
       }
     } catch (e) {
       if (e instanceof ForeignServerError) throw e;
-      /* not up yet: refused, empty or partial body */
     }
     await new Promise((r) => setTimeout(r, intervalMs));
   }
@@ -165,60 +114,34 @@ export async function waitForServerInfo(
 
 export interface ServiceDeps {
   run?: ServiceRunner;
-  /** The state dir (default getStateDir()): Den's node copy, the host job file. */
   stateDir?: string;
-  /** D18: the job installed for a label, if any (default: plists + launchctl). */
   job?: (label: string) => ServiceJob | null;
-  /** D26: the pid launchd runs a job as, or null (default: launchctl print). */
   jobPid?: (job: ServiceJob, label: string) => number | null;
-  /** D26: stop a plain server of this install (default: SIGTERM, wait). */
   stopPlain?: (pid: number, port: number) => Promise<boolean>;
-  /**
-   * Issue 163: Settings › Keep agents running after logout (true, false,
-   * or undefined when unset). Default: user.yml, unless `run` is a test's.
-   */
   keepRunning?: () => boolean | undefined;
-  /**
-   * Issue 163: the web server's Apply runs install (detachedRunner). It
-   * replaces this very server, so install neither stops a plain server
-   * nor waits for one to answer: it returns once the script started.
-   */
   handOff?: boolean;
-  /** D17: record web.owner_github (default: from gh, unless `run` is a test's). */
   recordOwner?: () => OwnerGithubResult;
   config?: DenConfig;
   distRoot?: string;
   engineRoot?: string;
   home?: string;
   platform?: NodeJS.Platform;
-  /** The web UI port (default: config web.port). */
   webPort?: number;
-  /**
-   * Readiness poller (default: waitForServerInfo). Throws
-   * ForeignServerError when another distribution's server answers.
-   */
   waitReady?: (
     url: string,
     timeoutMs: number,
     own: OwnServer,
   ) => Promise<boolean>;
   log?: (line: string) => void;
-  /** Whose server answers on a port (default: identifyServer). */
   identify?: (port: number, own: OwnServer) => Promise<ServerIdentity>;
-  /**
-   * Drill (c), 0.4.48: the host answering on this install's socket, its
-   * pid and how many it runs, or null (default: asks it, 3 s at most).
-   */
   liveHost?: () => Promise<LiveHost | null>;
 }
 
-/** The host on the socket: its pid and how many agents or terminals run. */
 export interface LiveHost {
   pid: number;
   running: number;
 }
 
-/** Ask the host on the socket who it is (null: none answers in `ms`). */
 export async function askLiveHost(
   stateDir: string,
   ms = 3000,
@@ -245,13 +168,6 @@ export async function askLiveHost(
   }
 }
 
-/**
- * Drill (c), 0.4.48: a host the service didn't start holds the socket (one
- * from a terminal or an older web server). The service's host never takes
- * a socket another host answers on: it waits for that one to end. Say so,
- * in plain words, instead of nothing. "" when the service's host is the
- * one answering, or none answers.
- */
 export function strayHostLine(
   live: LiveHost | null,
   servicePid: number | null,
@@ -269,7 +185,6 @@ export function strayHostLine(
   );
 }
 
-/** One line on whose server answers on `port`. */
 export function identityLine(port: number, id: ServerIdentity): string {
   switch (id.kind) {
     case "none":
@@ -283,25 +198,18 @@ export function identityLine(port: number, id: ServerIdentity): string {
   }
 }
 
-/** D18: the session host's job label: the web label's `.web` → `.sessions`. */
 export function hostLabel(label: string): string {
   return `${label.replace(/\.web$/, "")}.sessions`;
 }
 
-/** D18: Den's node copy for the session host, the path Full Disk Access names. */
 export function hostExePath(stateDir: string, cli: string): string {
   return path.join(stateDir, "bin", `${cli}-sessions-host`);
 }
 
-/**
- * D18: the file that says the session host runs as a launchd job
- * (`<cli> sessions` waits for it instead of starting one).
- */
 export function hostJobFile(stateDir: string): string {
   return path.join(stateDir, HOST_JOB_FILE);
 }
 
-/** `--mode <m>` / `--mode=<m>` from install's args; undefined when absent. */
 function modeArg(args: string[]): ServiceMode | undefined {
   let v: string | undefined;
   for (let i = 0; i < args.length; i++) {
@@ -313,7 +221,6 @@ function modeArg(args: string[]): ServiceMode | undefined {
   throw new Error(`service install --mode takes login or always, not "${v}"`);
 }
 
-/** Install's args without `--mode <m>`, for the unknown-argument check. */
 function withoutMode(args: string[]): string[] {
   const out: string[] = [];
   for (let i = 0; i < args.length; i++) {
@@ -349,7 +256,6 @@ async function defaultStopPlain(pid: number, port: number): Promise<boolean> {
   return false;
 }
 
-/** `service help`: the subcommands and the two install modes. */
 export function serviceHelp(cli: string): string[] {
   return [
     `${cli} service: run the web UI and the session host as launchd jobs (macOS)`,
@@ -369,7 +275,6 @@ export function serviceHelp(cli: string): string[] {
   ];
 }
 
-/** Run `service <sub>`; returns the exit code. */
 export async function cmdService(
   args: string[],
   deps: ServiceDeps = {},
@@ -384,9 +289,6 @@ export async function cmdService(
     throw new Error(
       `Unknown service command "${sub}". Use: ${SUBCOMMANDS.join(" | ")} (${product().cli} service help)`,
     );
-  // A typo'd --plan must not install for real.
-  // Issue 317: install takes --no-open as web up does, so a script can
-  // pass both the same flags; install opens no browser, so it does nothing.
   const extra = (
     sub === "install"
       ? withoutMode(args.slice(1)).filter((a) => a !== "--no-open")
@@ -401,8 +303,6 @@ export async function cmdService(
     );
   const plan = sub === "install" && args.includes("--plan");
   const askedMode = sub === "install" ? modeArg(args) : undefined;
-  // print (and install --plan) only write the plist to stdout; the rest
-  // talk to launchd.
   if (
     sub !== "print" &&
     !plan &&
@@ -427,9 +327,6 @@ export async function cmdService(
     deps.job ??
     ((l: string) => serviceJobState(l, home, process.getuid?.() ?? 0));
   const installed = jobOf(label);
-  // Issue 163: --mode, then the Setting, then the mode it has (re-running
-  // install keeps it: switching needs sudo, so an existing install is
-  // offered Apply instead), then always: on by default for a new install.
   const keep = (
     deps.keepRunning ??
     (deps.run ? () => undefined : () => agentsKeepRunningAfterLogout())
@@ -458,7 +355,6 @@ export async function cmdService(
     deps.identify ?? ((p: number, o: OwnServer) => identifyServer(p, o));
 
   const jobPid = deps.jobPid ?? defaultJobPid;
-  /** Drill (c): name a host on the socket that isn't the host job's. */
   const sayStrayHost = async () => {
     const hl = hostLabel(label);
     const hostJob = jobOf(hl);
@@ -488,7 +384,6 @@ export async function cmdService(
     log(`  url:     ${readWebUrl()?.url ?? notSetLine(product().cli)}`);
     const id = await identify(port, own);
     log(`  server:  ${identityLine(port, id)}`);
-    // D26: what install does with a plain server of this install.
     if (
       id.kind === "ours" &&
       id.pid &&
@@ -498,7 +393,6 @@ export async function cmdService(
         `           install stops this plain server (pid ${id.pid}) first; the service runs it then`,
       );
     log(`  plists it would write (the web job's, then the host job's):`);
-    // install.sh print / print-host write a plist to stdout only.
     for (const which of ["print", "print-host"]) {
       const code = run("bash", [script, which], env);
       if (code !== 0) return code;
@@ -510,8 +404,6 @@ export async function cmdService(
     return 0;
   }
 
-  // D26: a plain `web up` server of this install on the port would answer
-  // for the job (which then crash-loops on the taken port): stop it first.
   if (sub === "install" && !deps.handOff) {
     const id = await identify(port, own);
     const pid = id.kind === "ours" ? id.pid : undefined;
@@ -530,8 +422,6 @@ export async function cmdService(
     }
   }
 
-  // D17: whoever installs it can connect their GitHub account from any
-  // browser (web.owner_github, from gh), before the server reads it.
   if (sub === "install") {
     const rec =
       deps.recordOwner ??
@@ -545,7 +435,6 @@ export async function cmdService(
   }
   const code = run("bash", [script, sub!], {
     ...env,
-    // The script then leaves saying "running" to us (after the poll below).
     ...(sub === "install" ? { DEN_SERVICE_READY_CHECK: "external" } : {}),
   });
   if (sub === "uninstall" && code === 0)
@@ -554,7 +443,6 @@ export async function cmdService(
     await sayStrayHost();
     const id = await identify(port, own);
     if (id.kind === "foreign") log(`✗ ${identityLine(port, id)}`);
-    // D26: the server on the port is the job's, or say whose it is.
     if (id.kind === "ours" && id.pid && installed) {
       const theJob = jobPid(installed, label);
       if (theJob !== id.pid) {
@@ -567,7 +455,6 @@ export async function cmdService(
     return code;
   }
   if (sub !== "install" || code !== 0) return code;
-  // D18: `<cli> sessions` waits for the host job instead of starting one.
   try {
     fs.mkdirSync(stateDir, { recursive: true, mode: 0o700 });
     writeFileAtomic(
@@ -576,7 +463,7 @@ export async function cmdService(
       { mode: 0o600 },
     );
   } catch {
-    /* sessions then start a host of their own, as before */
+    /* empty */
   }
   if (deps.handOff) {
     log(`… ${label} re-installing (${mode}); ${product().title} restarts`);
@@ -599,8 +486,6 @@ export async function cmdService(
     return 1;
   }
   if (ready) {
-    // D26: the answer must come from the job itself, not from another
-    // process of this install on the port (the job then crash-loops).
     const job = jobOf(label);
     const id = await identify(port, own);
     const served = id.kind === "ours" ? id.pid : undefined;

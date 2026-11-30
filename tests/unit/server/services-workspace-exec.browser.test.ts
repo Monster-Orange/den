@@ -1,18 +1,3 @@
-/**
- * A service's command runs in the workspace its row belongs to, from the
- * Services page and the tests page's services view alike, in a real
- * browser on the real web server. Two active workspaces: north (focus)
- * with shop, south with bank. bank's `setup` used to run against the
- * focused workspace and fail: `Command "setup" not found for bank/bank …
- * Active workspace: north`. Every command here is an `echo`.
- *
- * Issue 277: south also holds cfg, a repo that runs nothing
- * (`services: {}`). Its card says "no runtime" with no command buttons, and
- * the project page's health cell says "no runtime", never "checking…" or
- * down.
- *
- * Needs Playwright's chromium; DEN_SKIP_BROWSER_TESTS=1 skips it.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { type ChildProcess } from "child_process";
 import * as fs from "fs";
@@ -140,7 +125,7 @@ async function open(url: string): Promise<{ p: Page; execs: string[] }> {
     try {
       localStorage.setItem("acme-changelog-seen", v);
     } catch {
-      /* none */
+      /* empty */
     }
   }, latest);
   const p = await ctx.newPage();
@@ -153,7 +138,6 @@ async function open(url: string): Promise<{ p: Page; execs: string[] }> {
   return { p, execs };
 }
 
-/** The dock's text for the latest run, once it has finished. */
 async function runOutput(p: Page): Promise<string> {
   await p.waitForFunction(
     () =>

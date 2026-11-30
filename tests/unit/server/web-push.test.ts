@@ -1,10 +1,3 @@
-/**
- * Issue 172 S2: Web Push from Den's own crypto. The install's VAPID keys
- * (made once, 0600, the private key never in what is served), the
- * payload encrypted so only the device reads it, the subscriptions kept
- * (https, or a stub on this machine), a gone device dropped. A local stub
- * endpoint plays the device; no real push service.
- */
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -218,7 +211,6 @@ describe("issue 172 S2: the service worker (public/den-sw.js)", () => {
     );
     await Promise.all(waits);
     expect(opened).toEqual([msg.link]);
-    // A Den tab open: it comes up on the page.
     tabs = [tab];
     on.notificationclick(
       ev({ notification: { data: { link: "//evil.example/x" }, close } }),

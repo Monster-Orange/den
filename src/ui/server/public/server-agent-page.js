@@ -1,36 +1,3 @@
-/**
- * The server agent's page (ON-6): this Den's own agent in a terminal pane,
- * framed as the page, with "Open in Agents" as the way out. A fresh Den's
- * first page (the server serves it at /). Its status is GET
- * /api/server-agent (server-agent-routes.ts).
- *
- *  - Fresh, with a runtime that can run it: it starts by itself. It only
- *    reads until the person allows a write (each write is held for the
- *    browser's Allow, ON-3).
- *  - No runtime: the manual path, and how to install a runtime.
- *  - Its runtime asks to trust its folder (SRV-1b: the server sees the
- *    prompt in its output, status.prompt): Trust and Not now. Trust types
- *    the runtime's yes; Not now types nothing, and the line says the agent
- *    waits for an answer, here or in its terminal.
- *  - Running on Claude on a fresh Den: a line saying to log in to Claude in
- *    the terminal if it asks (Den can't tell whether it is logged in). Which
- *    runtime it runs on is its record's (runningRuntime), never the
- *    picker's: the two differ after the picker changes, or when the runtime
- *    is not found again on a later read.
- *  - Started by itself, but not running yet when the page reads it back:
- *    the page reads again, a few times, until it runs (so the terminal and
- *    its lines come up without a reload).
- *  - Not fresh and not running: a Start button (never started by itself).
- *  - The runtime picker saves the person's choice (agents.server_runtime),
- *    and the model picker beside it (agents.server_model), with only the
- *    runtime's own models.
- *
- *  - 0.4.46: its terminal reconnects on its own after a drop (a web
- *    restart, sleep, a tablet's background tab): pane-reconnect.js.
- *
- * serverAgentView(status) is pure (HTML from the status JSON), so tests
- * need no server.
- */
 
 import { paneSettings, termPane } from "/term-pane.js";
 import { imeOnce } from "/term-input.js";
@@ -49,23 +16,11 @@ const CLI = "__DEN_CLI__";
 
 const RUNNING = new Set(["running", "stopping"]);
 
-/**
- * What the page shows for `status`: its header line, its body, whether
- * the agent starts by itself, and whether a terminal opens.
- *
- *   { sub, body, autoStart, terminal }
- */
 export function serverAgentView(s, o = {}) {
   const running = RUNNING.has(s.state) && !!s.sessionId;
   const hasRuntime = !!s.runtime;
   const sub = s.fresh ? t("sa.sub.fresh") : t("sa.sub");
   const readsOnly = `<p class="note sa-reads" data-note="reads-only">${esc(t("sa.readsOnly"))}</p>`;
-  // Den can't tell whether Claude is logged in (ON-6). On a fresh Den's
-  // first run, one line above the terminal says a login prompt is
-  // expected, so Claude's own login screen never reads as a crash.
-  // SRV-1b: the runtime asks once whether to trust the agent's folder.
-  // Den never answers for the person (that is the runtime's own file):
-  // the person's Trust here types the runtime's yes.
   const trust =
     s.prompt?.kind === "trust"
       ? `<div class="note sa-trust" data-note="trust"><p>${esc(t("sa.trust", { folder: s.prompt.folder }))}</p>` +
@@ -87,7 +42,6 @@ export function serverAgentView(s, o = {}) {
     (onClaude
       ? `<p class="note sa-login" data-note="login">${esc(t("sa.login", { name: s.name }))}</p>`
       : "");
-  // 0.4.46 Start fresh: ends its conversation, starts a new one.
   const freshBtn = `<div class="sa-acts"><button type="button" class="den-btn sm" data-act="fresh">${esc(t("sa.fresh"))}</button></div>`;
   if (running)
     return {
@@ -103,7 +57,6 @@ export function serverAgentView(s, o = {}) {
       autoStart: false,
       terminal: null,
     };
-  // Fresh and never started (or stopped): it starts by itself.
   if (s.fresh)
     return {
       sub,
@@ -123,7 +76,6 @@ export function serverAgentView(s, o = {}) {
   };
 }
 
-/** No runtime can run it: how to install one, and the manual path. */
 function noRuntimeHtml(s) {
   const installs = (s.runtimes ?? [])
     .filter((r) => !r.usable)
@@ -151,7 +103,6 @@ function noRuntimeHtml(s) {
   );
 }
 
-/** The model picker's options: the runtime's own models, the chosen one selected. */
 export function modelOptionsHtml(s) {
   const models = s.models ?? [];
   if (!models.length) return "";
@@ -163,7 +114,6 @@ export function modelOptionsHtml(s) {
     .join("");
 }
 
-/** The runtime picker's options: the usable ones, the chosen one first. */
 export function runtimeOptionsHtml(s) {
   const usable = (s.runtimes ?? []).filter((r) => r.usable);
   if (!usable.length) return "";
@@ -175,7 +125,6 @@ export function runtimeOptionsHtml(s) {
     .join("");
 }
 
-// ── the page ────────────────────────────────────────────────────────────
 
 const st = {
   root: null,
@@ -183,37 +132,22 @@ const st = {
   pane: null,
   starting: false,
   autoTried: false,
-  /** Reads after a start that came back not running yet. */
   rereads: 0,
-  /** SRV-1b: the person chose Not now on the trust prompt. */
   trustLater: false,
-  /** The next check for the trust prompt, and the one that hides a stale one. */
   lookTimer: 0,
   staleTimer: 0,
-  /** Issue 128: failed loads of the terminal code so far. */
   xtermFails: 0,
 };
 
-/** Gate 0.4.44: the check interval when the server names none (ms). */
 const CHECK_MS = 2000;
-/** Checks without an answer before a shown prompt counts as stale. */
 const STALE_CHECKS = 3;
-/** With no prompt showing, checks are this many intervals apart. */
 const QUIET_CHECKS = 5;
 
-/**
- * Gate 0.4.44: when to check again for the runtime's trust prompt (ms), or
- * null. While a prompt shows, every interval for as long as the page is
- * open (no count to run out); running with none, five intervals apart (one
- * can come later); never while the agent isn't running or the tab is
- * hidden (it checks again when shown).
- */
 export function nextLookMs(running, prompt, hidden, checkMs = CHECK_MS) {
   if (!running || hidden) return null;
   return prompt ? checkMs : checkMs * QUIET_CHECKS;
 }
 
-/** How many times, a second apart, a start is read back until it runs. */
 const REREADS = 15;
 
 function checkMs() {
@@ -222,7 +156,6 @@ function checkMs() {
 }
 
 async function readStatus() {
-  // A check that hangs is no answer: it ends when it would count as stale.
   const ctl = new AbortController();
   const tm = setTimeout(() => ctl.abort(), checkMs() * STALE_CHECKS);
   try {
@@ -238,7 +171,6 @@ async function readStatus() {
   }
 }
 
-/** Gate 0.4.44: Trust / Not now off the page (a stale or failed check). */
 function hideTrust() {
   st.root?.querySelector(".sa-trust")?.remove();
 }
@@ -273,18 +205,15 @@ function paint() {
   return v;
 }
 
-/** The next check, from what the last one saw (gate 0.4.44). */
 function schedule(v) {
   clearTimeout(st.lookTimer);
   const prompt = st.status?.prompt ?? null;
-  // A check that failed while the agent may run: try again soon.
   const ms = st.status
     ? nextLookMs(Boolean(v?.terminal), prompt, document.hidden, checkMs())
     : document.hidden
       ? null
       : checkMs();
   if (ms !== null) st.lookTimer = setTimeout(() => void refresh(), ms);
-  // A shown prompt not confirmed again in time is stale: Trust goes.
   clearTimeout(st.staleTimer);
   if (prompt) st.staleTimer = setTimeout(hideTrust, checkMs() * STALE_CHECKS);
 }
@@ -296,20 +225,17 @@ async function refresh() {
   if (!v) return;
   if (v.terminal) void openTerminal(v.terminal);
   else closeTerminal();
-  // Once per page: a start that ends at once is never retried in a loop.
   if (v.autoStart && !st.autoTried) {
     st.autoTried = true;
     void start();
     return;
   }
-  // Started, but not running yet: read again until it is.
   if (st.autoTried && !v.terminal && v.autoStart && st.rereads < REREADS) {
     st.rereads++;
     setTimeout(() => void refresh(), 1000);
   }
 }
 
-/** Start: the pressed Start (none on the page's own start) holds the dots. */
 async function start(button) {
   if (st.starting) return;
   st.starting = true;
@@ -334,12 +260,7 @@ async function start(button) {
   }
 }
 
-/**
- * 0.4.46 Start fresh: asks first (its conversation ends), then stops it,
- * removes it and starts a new one, with the working pop-up.
- */
 async function confirmFresh(name) {
-  // Issue 669: the kit's confirm frame, no dialog of its own.
   const html = dialogHtml({
     kind: "confirm",
     id: "sa-fresh-dlg",
@@ -382,8 +303,6 @@ async function startFresh(button) {
 }
 
 async function answerTrust(answer, button) {
-  // Gate 0.4.44: check right before sending; a prompt gone since the last
-  // check sends nothing (the server's 409 stays the guard behind this).
   const now = await readStatus();
   if (now?.prompt?.kind !== "trust") {
     st.status = now;
@@ -432,7 +351,6 @@ async function saveRuntime(id) {
   await refresh();
 }
 
-// ── the terminal ────────────────────────────────────────────────────────
 
 function cssVar(name) {
   const v = getComputedStyle(document.documentElement)
@@ -463,7 +381,6 @@ function closeTerminal() {
 }
 
 async function openTerminal(id) {
-  // Issue 128: a pane whose terminal code failed to load tries again.
   if (st.pane?.id === id && !st.pane.failed) return;
   closeTerminal();
   const el = document.createElement("div");
@@ -474,10 +391,6 @@ async function openTerminal(id) {
   const p = { id, el, term: null, fit: null, sock: null, closed: false };
   st.pane = p;
   let lib;
-  // Issue 128: the browser keeps a module that failed to load as failed,
-  // so a try after a failure asks for it at a new address.
-  // Issue 231: the address already carries Den's version (?v=), so the
-  // try number joins it.
   const again = (u) =>
     st.xtermFails
       ? `${u}${u.includes("?") ? "&" : "?"}try=${st.xtermFails}`
@@ -512,7 +425,7 @@ async function openTerminal(id) {
     try {
       fit.fit();
     } catch {
-      /* not laid out yet */
+      /* empty */
     }
   };
   refit();
@@ -522,7 +435,6 @@ async function openTerminal(id) {
   const typeIn = (d) => {
     if (p.sock?.readyState === WebSocket.OPEN) p.sock.send(enc.encode(d));
   };
-  // den#165: an IME key's text goes to the agent once.
   imeOnce(el, typeIn);
   term.onData(typeIn);
   const size = () => {
@@ -566,7 +478,6 @@ async function openTerminal(id) {
   await p.conn.connect();
 }
 
-/** The line above the terminal: quiet while it tries, the button after. */
 function paintRecon(p, r) {
   const line = p.el.querySelector(".sa-recon");
   if (!line) return;
@@ -605,7 +516,6 @@ export async function mountServerAgentPage(root) {
     if (b?.dataset.act === "trust-yes" || b?.dataset.act === "trust-no")
       void answerTrust(b.dataset.act === "trust-yes" ? "yes" : "no", b);
   });
-  // Gate 0.4.44: back in view, check at once; hidden, checks pause.
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden) void refresh();
     else clearTimeout(st.lookTimer);

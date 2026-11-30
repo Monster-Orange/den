@@ -1257,6 +1257,33 @@ edge:
 | `mkcert` | Issues its own wildcard cert for every domain, project and stack zone. Its CA is its own under the state dir (`~/.local/share/<org>/edge/ca`), or `ca`, an existing CA it never mints or uninstalls. |
 | `files`  | Issues nothing: the `include` directory (copied beside the generated config) and `mounts` hold the certs. `ca` only tells health checks which CA to trust.                                           |
 
+### Two Dens on one machine: `edge.managed: false`
+
+One edge serves a machine, and the Den that runs it rewrites its route file
+at every start. A second Den on the same machine leaves the edge to the
+first one. It sets `managed: false`, and the first Den routes to it with
+`edge.routes`:
+
+```yaml
+# The second Den's org config
+edge:
+  org: acme                         # the running edge's org
+  domain: acme.localhost
+  state_dir: ~/.local/share/acme/edge # the running edge's state folder
+  managed: false
+
+# The first Den's org config
+edge:
+  routes: { second: http://host.docker.internal:7780 }
+```
+
+With `managed: false`, the second Den never starts, stops or rewrites the
+edge, and `<cli> edge up` refuses with that reason. It answers to its own
+host names under the edge's domains, and it finds the edge's container by
+`org` and `state_dir`. It never reads the other Den's edge proof, so every
+request through the edge counts as from another machine and needs a
+sign-in. Only the org config may set it.
+
 `tls: <id>` is short for `tls: { strategy: <id> }`. `config/local/user.yml`'s
 `edge.tls` replaces the team's whole. An unknown strategy, or a key the
 strategy does not take, is an error naming the built-ins (`none`, `mkcert`,

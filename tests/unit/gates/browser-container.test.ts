@@ -1,12 +1,3 @@
-/**
- * Gate: on macOS a browser slot needs a container browser. A browser
- * started on a shared Mac (host WebKit) can take its window server down,
- * and every login session with it. So a browser-kind ask there declares
- * where its browser runs: a container's Playwright server (ws:// or
- * wss://), or "self" (the run starts its own container). One rule
- * (shared/gates/browser-container.ts), called by `gate run`, the MCP tool
- * gate_slot_request and the runners' HTTP ask. A Setting turns it off.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as http from "http";
@@ -66,7 +57,6 @@ describe("the rule", () => {
         kind: "browser",
         endpoint: "ws://127.0.0.1:3000/a1b2c3",
         ...mac(),
-        // A loopback address passes when a container publishes its port.
         published: [{ address: "127.0.0.1", port: 3000 }],
         mode: "strict",
       }),
@@ -76,7 +66,6 @@ describe("the rule", () => {
         kind: "browser",
         endpoint: "wss://pw.example.test",
         ...mac(),
-        // A name is resolved: elsewhere, so no proof is needed.
         resolved: ["203.0.113.5"],
       }),
     ).toEqual({ ok: true, declared: "wss://pw.example.test" });
@@ -118,8 +107,6 @@ describe("the rule", () => {
     expect(
       browserSlotCheck({ kind: "browser", where: "box-1", ...mac() }),
     ).toEqual({ ok: true });
-    // Issue 1198: "any" with none declared waits for a box only (a box's
-    // browser is a container); it never lands on this machine.
     expect(
       browserSlotCheck({
         kind: "browser",
@@ -128,7 +115,6 @@ describe("the rule", () => {
         ...mac(),
       }),
     ).toEqual({ ok: true, boxesOnly: true });
-    // No box could ever take it: refused at once, as before.
     expect(
       browserSlotCheck({ kind: "browser", where: "any", ...mac() }),
     ).toMatchObject({ ok: false, code: "browser_needs_container" });
@@ -165,11 +151,9 @@ describe("the rule", () => {
       endpoint: "ws://h:1",
       from: "E2E_WEBKIT_WS",
     });
-    // A good one wins over a bad one set before it.
     expect(
       endpointFromEnv({ DEN_PW_WS: "nope", HUB_PW_WEBKIT_WS: "wss://h" }),
     ).toEqual({ endpoint: "wss://h", from: "HUB_PW_WEBKIT_WS" });
-    // Only bad ones: the first, so the refusal names it.
     expect(endpointFromEnv({ DEN_PW_WS: "nope", E2E_WEBKIT_WS: " " })).toEqual({
       endpoint: "nope",
       from: "DEN_PW_WS",
@@ -233,7 +217,6 @@ function deps(platform: NodeJS.Platform, env: NodeJS.ProcessEnv = {}) {
       dir: tmp(),
       alive: () => true,
       platform,
-      // A container publishes the loopback port these runs name.
       containerBindings: () =>
         Promise.resolve([{ address: "127.0.0.1", port: 3000 }]),
       hostAddresses: () => [],
@@ -386,7 +369,6 @@ function mcpCtx(platform: NodeJS.Platform): ToolContext {
       dir: tmp(),
       alive: () => true,
       platform,
-      // The remote names these asks use resolve elsewhere.
       resolveHost: () => Promise.resolve(["203.0.113.5"]),
     }),
   };

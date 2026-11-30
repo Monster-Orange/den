@@ -1,11 +1,3 @@
-/**
- * Issue 1391 (Reviewers C and D, Builder 2; Den Builder's rule): a check
- * that says personOnly ("this one is the person's") always asks, on every
- * mode, keep or no keep. A check that should be routine on a personal
- * install stops saying personOnly there itself; the ask path never drops
- * it. Driven through the real path: policyFor / isCriticalWrite, and the
- * approval route with the install's mode and the policy wired in.
- */
 
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
@@ -51,7 +43,6 @@ describe("personOnly asks on every mode (policyFor, isCriticalWrite)", () => {
 
 const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), "den-person-only-"));
 const ran: string[] = [];
-/** Each write's check says personOnly when the ask's args say so. */
 const actions: HeldActions = Object.fromEntries(
   WRITES.map((w) => [
     w,
@@ -115,7 +106,6 @@ beforeAll(async () => {
         actions,
         enabled: () => true,
         installMode: () => mode,
-        // As index.ts wires it, with the install's policy left unset.
         policy: (action, _project, widens, ask) =>
           policyFor(action, {
             widens,
@@ -141,7 +131,6 @@ afterAll(async () => {
 });
 
 let n = 0;
-/** Each ask from its own agent (an agent's pending asks are capped). */
 const ask = async (action: string, personOnly: boolean) => {
   const agent = `scout${++n}`;
   mintActorToken(stateDir, {
@@ -169,8 +158,6 @@ describe("personOnly asks on every mode (the approval route)", () => {
     },
   );
 
-  // Issue 1403: these run at once on personal when their check says no
-  // personOnly; on strict they still wait.
   it.each([
     "den_update",
     "gate_box_remove",

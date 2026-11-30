@@ -1,22 +1,3 @@
-/**
- * AG-0.5's runtime catalog in a real browser, on the real server:
- *
- *   - Settings › Agents › Runtimes lists every catalog runtime, installed
- *     first, each with its status, version, the path in use and where it
- *     came from; one that isn't Claude Code is tagged "Den tools: coming";
- *   - "Set path…" refuses a path that isn't that runtime, under the field,
- *     and saves one that is; the workspace selector edits that
- *     workspace's own path (config/local/workspaces.yml), and Clear
- *     removes it;
- *   - the Start agent dialog is the approved mock's width (den-shell.html's
- *     .dlg.wide, 638 outside at 1440), never wider than the viewport less
- *     16px a side, and lists the installed runtimes first.
- *
- * The demo distribution with fake CLIs on PATH (helpers/
- * agents-page-server.ts): each answers --version only and records any
- * other run. Needs Playwright's chromium; DEN_SKIP_BROWSER_TESTS=1 skips
- * it. DEN_AGENTS_SHOTS=<dir> writes screenshots.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -76,12 +57,11 @@ async function page(
       for (const k of ["den-changelog-seen", "acme-changelog-seen"])
         localStorage.setItem(k, v);
     } catch {
-      /* none */
+      /* empty */
     }
   }, latest);
   const p = await ctx.newPage();
   p.on("pageerror", (e) => errors.push(`${url}: ${e.message}`));
-  // Issue 819: an approved browser, landing on `url`.
   if (signedIn) await signInPage(p, s!.stateDir, s!.base, url);
   else await p.goto(url.startsWith("http") ? url : `${s!.base}${url}`);
   return p;
@@ -90,7 +70,6 @@ async function page(
 const text = (p: Page, sel: string) =>
   p.$eval(sel, (e) => (e.textContent ?? "").replace(/\s+/g, " ").trim());
 
-/** A fake CLI: --version prints `version`; anything else is recorded. */
 function fake(dir: string, name: string, version: string): string {
   const bin = path.join(s!.tmp, dir, name);
   fs.mkdirSync(path.dirname(bin), { recursive: true });
@@ -141,7 +120,6 @@ describe("Settings › Agents › Runtimes (AG-0.5)", () => {
         fullPage: true,
       });
 
-    // Set path… with a CLI that isn't Codex: refused, under the field.
     const other = fake("other", "codex", "1.2.3");
     await p.click(`${row} [data-set-path]`);
     await p.fill(`${row} input`, other);
@@ -154,7 +132,6 @@ describe("Settings › Agents › Runtimes (AG-0.5)", () => {
       : "";
     expect(before).not.toContain(other);
 
-    // North's own path: the selector, then Set path… and Clear.
     const north = fake("north-bin", "codex", "codex-cli 0.52.0");
     await p.selectOption("#rt-ws", "north");
     await p.waitForSelector(`${row} .rt-fl:has-text("for north")`, {
@@ -176,14 +153,12 @@ describe("Settings › Agents › Runtimes (AG-0.5)", () => {
         path: path.join(SHOTS, "ag05-settings-workspace-path.png"),
         fullPage: true,
       });
-    // Every workspace's view still runs the detected one.
     await p.selectOption("#rt-ws", "");
     await p.waitForFunction(
       (sel) =>
         document.querySelector(sel)?.textContent?.includes("detected · PATH"),
       `${row} .rt-w`,
     );
-    // Clear it.
     await p.selectOption("#rt-ws", "north");
     await p.waitForSelector(`${row} [data-clear-path]`);
     await p.click(`${row} [data-clear-path]`);
@@ -195,7 +170,6 @@ describe("Settings › Agents › Runtimes (AG-0.5)", () => {
         "utf-8",
       ),
     ).not.toContain(north);
-    // Nothing but --version ever ran.
     expect(fs.existsSync(s!.ran)).toBe(false);
     await p.context().close();
   }, 60_000);

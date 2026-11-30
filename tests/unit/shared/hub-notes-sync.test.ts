@@ -1,7 +1,3 @@
-/**
- * NT-6: Hub's notifications in Den's bell, read both ways, against a
- * fake Hub and a temp state dir. Invented names only.
- */
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -82,11 +78,9 @@ describe("NT-6: Hub's notifications in the bell", () => {
         "https://hub.example.test/a/pricing#th_n2",
       ],
     ]);
-    // Read on Hub later: read here on the next pass.
     items = [note("n1", { readBy: ["pat"] }), note("n2", { readBy: ["pat"] })];
     await r.pass();
     expect(hubItems(r.store).every((n) => n.read)).toBe(true);
-    // Hub stops listing n2: it goes. Den's own item stays.
     items = [note("n1", { readBy: ["pat"] })];
     await r.pass();
     expect(hubItems(r.store).map((n) => n.id)).toEqual(["hub:n1"]);
@@ -102,7 +96,6 @@ describe("NT-6: Hub's notifications in the bell", () => {
     r.failMark(false);
     expect((await r.pass()).pushed).toBe(1);
     expect(r.marked).toEqual([["n1"]]);
-    // Hub's list still says unread for a moment: no second tell, and it stays read.
     expect((await r.pass()).pushed).toBe(0);
     expect(hubItems(r.store)[0].read).toBe(true);
   });

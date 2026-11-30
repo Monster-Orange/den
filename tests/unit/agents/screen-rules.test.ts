@@ -1,13 +1,3 @@
-/**
- * Issue 770: agent state from screen rules (src/shared/agents/detect,
- * engine.ts and index.ts), for Codex, Gemini and Grok, and Claude with its
- * hooks off.
- *
- * Fixtures: tests/fixtures/agent-screens/<runtime>/<state>-<what>.txt (a
- * .json beside one gives its OSC title or progress), and the recorded
- * Claude screens in tests/fixtures/claude-code-screens. Each screen is
- * rendered as the engine reads it: escapes out, rows right-trimmed.
- */
 import { describe, expect, it, jest } from "@jest/globals";
 import * as fs from "fs";
 import http from "http";
@@ -31,7 +21,6 @@ import {
 const FIX = path.join(process.cwd(), "tests", "fixtures");
 const SCREENS = path.join(FIX, "agent-screens");
 
-/** A terminal capture as the engine reads it. */
 function render(raw: string): string {
   const rows = raw
     .replace(
@@ -81,7 +70,6 @@ function fixtures(): Fixture[] {
   return out;
 }
 
-/** The recorded Claude screens (issue 664) and what each one shows. */
 const RECORDED_CLAUDE: [string, string][] = [
   ["1-trust.raw", "blocked"],
   ["1b-trust-yes-selected.raw", "blocked"],
@@ -121,7 +109,6 @@ describe("clauses 1-3: each runtime's fixtures are Working, Blocked and Idle", (
     "%s",
     (_name, f) => {
       const d = detectScreen(f.runtime, f.screen)!;
-      // A rule decides it: never the no-match fallback.
       expect([d.state, d.skip, d.fallback]).toEqual([f.expect, false, false]);
       expect(agentStatus({ screen: d })).toBe(f.expect);
     },
@@ -173,7 +160,6 @@ describe("clause 4: regions, matchers and priority", () => {
       "• old\n› ask\n• answer\n",
     );
     expect(region(s, "whole_recent_without_current_prompt_marker")).toBe("");
-    // A block marker after the last prompt: no current prompt.
     const stale = scr("› ask\n• answer\n");
     expect(region(stale, "whole_recent_without_current_prompt_marker")).toBe(
       "› ask\n• answer\n",
@@ -327,7 +313,6 @@ describe("bounded work: big screens and bad patterns", () => {
     const t0 = Date.now();
     for (const rs of Object.values(RULE_SETS)) detect(rs, huge);
     expect(Date.now() - t0).toBeLessThan(1000);
-    // What a rule sees is the tail only.
     const r = set([{ id: "first", state: "idle", contains: ["line 0 "] }]);
     expect(detect(r, huge).rule).toBeNull();
     expect(detect(r, huge, { maxRows: 30_000, maxKb: 4096 }).rule).toBe(

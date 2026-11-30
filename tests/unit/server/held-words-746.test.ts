@@ -1,15 +1,3 @@
-/**
- * Issue 746 clause 4 (and issue 205): a held write reads in the page's
- * language everywhere the person sees it, not only in the Allow dialog.
- * The dialog words a request from its action and params (shell.js apWhat,
- * "ap.do.<action>"); the bell's Allow row and its lapsed item now do the
- * same, with Den's English summary only as the fallback.
- *
- *  - every held action has its "ap.do.<action>" words in en, es and ja;
- *  - Needs you's entry carries the request's params;
- *  - a lapsed item keeps the action and params, so the bell can word it;
- *  - the bell's Allow row and lapsed item use the shell's wording.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { HELD_WRITE_RISK } from "../../../src/shared/approval-policy.js";
 import type { Approval } from "../../../src/ui/server/approvals.js";
@@ -73,7 +61,6 @@ describe("issue 746: the bell gets what it needs to word a request", () => {
     const vars = added[0]?.msg?.vars ?? {};
     expect(vars.action).toBe("workspace_create");
     expect(JSON.parse(String(vars.params))).toEqual({ name: "proof-a" });
-    // The English summary stays, for a page without the words.
     expect(vars.what).toBe('create the project "proof-a"');
   });
 });
@@ -85,7 +72,6 @@ describe("issue 746: the bell words a request as the Allow dialog does", () => {
         t: (k: string, v?: Record<string, unknown>) =>
           `[${k}${v ? `:${Object.values(v).join("|")}` : ""}]`,
       },
-      // shell.js's apWhat: the page's words for a request.
       denApWhat: (a: { action: string; params?: Record<string, string> }) =>
         `<${a.action}:${a.params?.name ?? ""}>`,
     };

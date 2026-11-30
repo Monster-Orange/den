@@ -11,7 +11,6 @@ import * as fs from "fs";
 import * as path from "path";
 import * as yaml from "yaml";
 
-// readManifest is called by expandMonoRepoEntry / listWorkspaceServices / computeMissingDeps
 jest.mock("../../../src/shared/manifest/read-manifest.js");
 import type {
   ServiceCatalog,
@@ -23,18 +22,8 @@ import { readManifest } from "../../../src/shared/manifest/read-manifest.js";
 
 const mockReadManifest = readManifest as MockedFunction<typeof readManifest>;
 
-// ── Notes on strategy ─────────────────────────────────────────────────────────
-//
-// workspaces.ts captures `const ROOT = process.cwd()` at module load time, so
-// WORKSPACES_PATH is fixed. We mock the entire `fs` module so that
-// readFileSync / writeFileSync / mkdirSync are jest.fn()s that we intercept
-// without touching disk. parseAddress and resolveServiceSource are pure /
-// catalog-driven and require no fs mocking.
 
 jest.mock("fs");
-// Issue 786: workspaces.yml is written through atomic-write, which may load
-// before this mock and keep the real fs (it then wrote a real file). Routed
-// to the mocked fs here; atomic-write's own test covers the temp and rename.
 jest.mock("../../../src/shared/atomic-write.js", () => ({
   writeFileAtomic: (file: string, data: string) =>
     (jest.requireMock("fs") as typeof import("fs")).writeFileSync(file, data),
@@ -42,7 +31,6 @@ jest.mock("../../../src/shared/atomic-write.js", () => ({
 
 const mockFs = fs as jest.Mocked<typeof fs>;
 
-// ── Helpers ───────────────────────────────────────────────────────────────────
 
 function makeCatalog(...names: string[]): ServiceCatalog {
   return Object.fromEntries(names.map((n) => [n, { gh: `Globex-Corp/${n}` }]));
@@ -60,11 +48,8 @@ afterEach(() => {
   jest.resetAllMocks();
 });
 
-// ── parseAddress ──────────────────────────────────────────────────────────────
 
 describe("parseAddress", () => {
-  // Import parseAddress directly — it is a pure function and does not touch the
-  // filesystem, so no mocking is needed.
   let parseAddress: typeof import("../../../src/shared/environment-manager/workspaces.js").parseAddress;
 
   beforeEach(async () => {
@@ -126,7 +111,6 @@ describe("parseAddress", () => {
   });
 
   it("exact match takes priority over prefix match when both could apply", () => {
-    // catalog has both "a/b" and "a" — full address "a/b" should match exactly
     const catalog: ServiceCatalog = {
       "a/b": { gh: "Globex-Corp/a-b" },
       a: { gh: "Globex-Corp/a" },
@@ -138,7 +122,6 @@ describe("parseAddress", () => {
   });
 
   it("longest prefix wins when multiple catalog prefixes match", () => {
-    // "org/project/svc": prefixes are "org/project" and "org" — longer prefix wins
     const catalog: ServiceCatalog = {
       "org/project": { gh: "Globex-Corp/org-project" },
       org: { gh: "Globex-Corp/org" },
@@ -158,7 +141,6 @@ describe("parseAddress", () => {
   });
 });
 
-// ── readWorkspacesFile / writeWorkspacesFile ──────────────────────────────────
 
 describe("readWorkspacesFile / writeWorkspacesFile", () => {
   it("returns the default file structure when no workspaces file exists", async () => {
@@ -320,7 +302,6 @@ describe("readWorkspacesFile / writeWorkspacesFile", () => {
     let writtenContent = "";
     mockFs.mkdirSync.mockReturnValue(undefined);
     mockFs.writeFileSync.mockImplementation((...args: unknown[]) => {
-      // Issue 1369: the audit entry is a write too; this is workspaces.yml's.
       if (!String(args[0]).endsWith("workspaces.yml")) return;
       writtenContent = args[1] as string;
     });
@@ -364,7 +345,6 @@ describe("readWorkspacesFile / writeWorkspacesFile", () => {
   });
 });
 
-// ── resolveServiceSource ──────────────────────────────────────────────────────
 
 describe("resolveServiceSource", () => {
   let resolveServiceSource: typeof import("../../../src/shared/environment-manager/workspaces.js").resolveServiceSource;
@@ -389,7 +369,7 @@ describe("resolveServiceSource", () => {
 
   it("returns null when the service is not in the workspace", () => {
     const catalog = makeCatalog("api");
-    const workspace = makeWorkspace({}); // api not in workspace services
+    const workspace = makeWorkspace({});
 
     const result = resolveServiceSource("api", "default", workspace, catalog);
     expect(result).toBeNull();
@@ -472,7 +452,6 @@ describe("resolveServiceSource", () => {
 
   it("mono-repo: falls back from subsystem address to bare repo-name key in workspace", () => {
     const catalog = makeCatalog("shop");
-    // Workspace has bare "shop" key, but address is "shop/api"
     const workspace = makeWorkspace({
       shop: { mode: "dev-managed", path: "/repos/shop" },
     });
@@ -492,7 +471,6 @@ describe("resolveServiceSource", () => {
 
   it("exact workspace entry takes priority over bare repo-name fallback", () => {
     const catalog = makeCatalog("shop");
-    // Both "shop/api" and bare "shop" exist in workspace
     const workspace = makeWorkspace({
       "shop/api": {
         mode: "dev-managed",
@@ -532,7 +510,6 @@ describe("resolveServiceSource", () => {
     );
 
     expect(result).not.toBeNull();
-    // Should use workspace.directory path, not .den-services
     expect(result!.repoPath).toContain(".den-workspaces/my-feature");
     expect(result!.repoPath).toContain("shop");
     expect(result!.branch).toBe("feat/my-feature");
@@ -559,9 +536,7 @@ describe("resolveServiceSource", () => {
   });
 });
 
-// ── Helpers for file-mutating functions ───────────────────────────────────────
 
-/** Accept legacy `active: string` fixtures — read path coerces them. */
 function stubFile(content: {
   active: string | string[];
   focus?: string;
@@ -580,7 +555,6 @@ function stubFile(content: {
   });
   mockFs.mkdirSync.mockReturnValue(undefined);
   mockFs.writeFileSync.mockImplementation((...args: unknown[]) => {
-    // Issue 1369: the audit entry is a write too; this is workspaces.yml's.
     if (!String(args[0]).endsWith("workspaces.yml")) return;
     raw = args[1] as string;
   });
@@ -604,7 +578,6 @@ function captureFile(): { get: () => WorkspacesFile } {
   return { get: () => written };
 }
 
-// ── getActiveWorkspace ────────────────────────────────────────────────────────
 
 describe("getActiveWorkspace", () => {
   let getActiveWorkspace: typeof import("../../../src/shared/environment-manager/workspaces.js").getActiveWorkspace;
@@ -637,7 +610,6 @@ describe("getActiveWorkspace", () => {
       workspaces: { default: { services: {} } },
     });
 
-    // ghost is dropped from active; focus falls back to default
     const result = getActiveWorkspace();
     expect(result!.name).toBe("default");
   });
@@ -675,7 +647,6 @@ describe("getActiveWorkspace", () => {
   });
 });
 
-// ── setActiveWorkspace / activate / deactivate ────────────────────────────────
 
 describe("setActiveWorkspace", () => {
   let setActiveWorkspace: typeof import("../../../src/shared/environment-manager/workspaces.js").setActiveWorkspace;
@@ -812,7 +783,6 @@ describe("activateWorkspace / deactivateWorkspace", () => {
   });
 });
 
-// ── createWorkspace ───────────────────────────────────────────────────────────
 
 describe("createWorkspace", () => {
   let createWorkspace: typeof import("../../../src/shared/environment-manager/workspaces.js").createWorkspace;
@@ -841,8 +811,6 @@ describe("createWorkspace", () => {
     expect(capture.get().workspaces["new-ws"].services).toHaveProperty("api");
   });
 
-  // D70: one check before any create; an existing workspace is never
-  // overwritten (it was, silently, before).
   it("refuses a workspace that exists, by its name or its slug", () => {
     stubFile({
       active: ["default"],
@@ -900,7 +868,6 @@ describe("createWorkspace", () => {
   });
 });
 
-// ── deleteWorkspaceConfig ─────────────────────────────────────────────────────
 
 describe("deleteWorkspaceConfig", () => {
   let deleteWorkspaceConfig: typeof import("../../../src/shared/environment-manager/workspaces.js").deleteWorkspaceConfig;
@@ -957,7 +924,6 @@ describe("deleteWorkspaceConfig", () => {
   });
 });
 
-// ── listWorkspaceServices ─────────────────────────────────────────────────────
 
 describe("listWorkspaceServices", () => {
   let listWorkspaceServices: typeof import("../../../src/shared/environment-manager/workspaces.js").listWorkspaceServices;
@@ -978,7 +944,7 @@ describe("listWorkspaceServices", () => {
   });
 
   it("skips entries that are not in the catalog", () => {
-    const catalog = makeCatalog("api"); // "db" not in catalog
+    const catalog = makeCatalog("api");
     const workspace = makeWorkspace({
       api: { mode: "dev-managed", path: "/repos/api" },
       db: { mode: "dev-managed", path: "/repos/db" },
@@ -994,7 +960,6 @@ describe("listWorkspaceServices", () => {
   });
 
   it("expands single-service repo — corrects subsystem to manifest key", () => {
-    // repo "tasks-runner", manifest service key "tool-runner" (no s)
     const catalog = makeCatalog("tasks-runner");
     const workspace = makeWorkspace({
       "tasks-runner": { mode: "dev-managed", path: "/repos/tce" },
@@ -1075,7 +1040,6 @@ describe("listWorkspaceServices", () => {
   });
 });
 
-// ── resolveDepAddress ─────────────────────────────────────────────────────────
 
 describe("resolveDepAddress", () => {
   let resolveDepAddress: typeof import("../../../src/shared/environment-manager/workspaces.js").resolveDepAddress;
@@ -1108,7 +1072,6 @@ describe("resolveDepAddress", () => {
   });
 
   it("passes through when the dep repo is not in the workspace (resolveServiceSource returns null)", () => {
-    // Catalog knows about it, but workspace has no entry for it.
     const catalog = makeCatalog("files-api");
     const emptyWorkspace = makeWorkspace({});
     expect(
@@ -1142,7 +1105,6 @@ describe("resolveDepAddress", () => {
       name: "tasks-runner",
       services: { executor: {} },
     } as RawManifest);
-    // Single-service repo: no entrypoint field → bare name stays
     expect(
       resolveDepAddress("tasks-runner", catalog, workspace, "default"),
     ).toBe("tasks-runner");
@@ -1164,7 +1126,6 @@ describe("resolveDepAddress", () => {
   });
 
   it("uses the declared entrypoint even when it does not match any service key", () => {
-    // Den trusts the manifest author — we don't validate that the key exists.
     const catalog = makeCatalog("my-service");
     const workspace = makeWorkspace({
       "my-service": { mode: "dev-managed", path: "/repos/my-service" },
@@ -1180,12 +1141,6 @@ describe("resolveDepAddress", () => {
   });
 
   it("ignores entrypoint for single-service repos (off-convention but tolerated)", () => {
-    // The init CLI only emits entrypoint for multi-service repos, but a
-    // hand-authored manifest may include it on a single-service repo. Since
-    // expandMonoRepoEntry keeps such repos addressed by bare repo name, we
-    // must pass through bare here too — otherwise dep edges target an
-    // address ("repo/entrypoint") that no display node owns, and the
-    // workspace graph renders the dep as an orphan ghost.
     const catalog = makeCatalog("billing-api");
     const workspace = makeWorkspace({
       "billing-api": { mode: "managed", branch: "main" },
@@ -1201,7 +1156,6 @@ describe("resolveDepAddress", () => {
   });
 });
 
-// ── computeMissingDeps ────────────────────────────────────────────────────────
 
 describe("computeMissingDeps", () => {
   let computeMissingDeps: typeof import("../../../src/shared/environment-manager/workspaces.js").computeMissingDeps;
@@ -1220,7 +1174,6 @@ describe("computeMissingDeps", () => {
   });
 
   it("returns empty array when all depends_on are satisfied by workspace services", () => {
-    // shop/api depends on files-api and shop/db — both present.
     const catalog = makeCatalog("shop", "files-api");
     const workspace = makeWorkspace({
       shop: { mode: "dev-managed", path: "/repos/shop" },
@@ -1248,8 +1201,6 @@ describe("computeMissingDeps", () => {
   });
 
   it("reports missing deps for a mono-repo workspace that lacks required services", () => {
-    // Workspace has only bare "shop". shop/api depends on files-api and
-    // tasks-runner which are NOT in the workspace → both flagged missing.
     const catalog = makeCatalog("shop", "files-api", "tasks-runner");
     const workspace = makeWorkspace({
       shop: { mode: "dev-managed", path: "/repos/shop" },
@@ -1268,8 +1219,6 @@ describe("computeMissingDeps", () => {
 
     const result = computeMissingDeps(workspace, catalog, "test");
 
-    // Only shop/api has truly missing deps (files-api, tasks-runner).
-    // shop/db (in workspace via expansion) and shop/api (same) are present.
     expect(result).toHaveLength(1);
     const apiEntry = result.find((r) => r.address === "shop/api");
     expect(apiEntry).toBeDefined();
@@ -1279,12 +1228,9 @@ describe("computeMissingDeps", () => {
   });
 
   it("resolves bare dep names to repo/entrypoint when entrypoint is declared", () => {
-    // files-api declares entrypoint: "api" so bare dep "files-api"
-    // normalises to "files-api/api" before the existingAddresses check.
     const catalog = makeCatalog("shop", "files-api");
     const workspace = makeWorkspace({
       shop: { mode: "dev-managed", path: "/repos/shop" },
-      // Note: workspace has "files-api/api" — the resolved form.
       "files-api/api": {
         mode: "dev-managed",
         path: "/repos/files-api",
@@ -1298,7 +1244,6 @@ describe("computeMissingDeps", () => {
           services: { api: { depends_on: ["files-api"] } },
         } as RawManifest;
       }
-      // files-api manifest: declares entrypoint "api"
       return {
         name: "files-api",
         entrypoint: "api",
@@ -1307,7 +1252,6 @@ describe("computeMissingDeps", () => {
     });
 
     const result = computeMissingDeps(workspace, catalog, "test");
-    // "files-api" normalises to "files-api/api", which IS in the workspace.
     expect(result).toEqual([]);
   });
 
@@ -1325,18 +1269,14 @@ describe("computeMissingDeps", () => {
           services: { api: { depends_on: [] } },
         } as RawManifest;
       }
-      // broken-svc manifest unreadable
       return null;
     });
 
-    // Should not throw; broken-svc is silently skipped.
     expect(() => computeMissingDeps(workspace, catalog, "test")).not.toThrow();
     expect(computeMissingDeps(workspace, catalog, "test")).toEqual([]);
   });
 
   it("bare repo name dep is satisfied when the repo itself is present in the workspace", () => {
-    // Dep "files-api" (no slash, no entrypoint in manifest) — the bare repo
-    // name should match against existingAddresses which includes repoName entries.
     const catalog = makeCatalog("shop", "files-api");
     const workspace = makeWorkspace({
       shop: { mode: "dev-managed", path: "/repos/shop" },
@@ -1350,29 +1290,24 @@ describe("computeMissingDeps", () => {
           services: { api: { depends_on: ["files-api"] } },
         } as RawManifest;
       }
-      // files-api: multi-service, no entrypoint declared
       return {
         name: "files-api",
         services: { db: {}, api: {} },
       } as RawManifest;
     });
 
-    // "files-api" resolveDepAddress → stays "files-api" (no entrypoint).
-    // existingAddresses contains "files-api" (repoName) → NOT missing.
     expect(computeMissingDeps(workspace, catalog, "test")).toEqual([]);
   });
 });
 
-// ── generateVSCodeWorkspace ───────────────────────────────────────────────────
 
 describe("generateVSCodeWorkspace", () => {
-  const ROOT = process.cwd(); // mirrors what workspaces.ts captures at load time
+  const ROOT = process.cwd();
   const GWD = path.join(ROOT, "..", "den-workspaces");
 
   beforeEach(() => {
     mockFs.mkdirSync.mockReturnValue(undefined);
     mockFs.writeFileSync.mockReturnValue(undefined);
-    // readManifest returns null by default so listWorkspaceServices doesn't expand
     mockReadManifest.mockReturnValue(null);
   });
 
@@ -1435,7 +1370,6 @@ describe("generateVSCodeWorkspace", () => {
     const { generateVSCodeWorkspace } =
       await import("../../../src/shared/environment-manager/workspaces.js");
     const catalog = makeCatalog("shop");
-    // shop/api and shop/web both resolve to the same repoPath
     mockReadManifest.mockImplementation((p: string) => {
       if (p === "/repos/shop") {
         return {
@@ -1510,7 +1444,6 @@ describe("generateVSCodeWorkspace", () => {
   });
 });
 
-// ── readManifestAnyBranch ────────────────────────────────────────────────────
 
 describe("readManifestAnyBranch", () => {
   const SERVICES_DIR = path.join(process.cwd(), ".den-services");
@@ -1530,15 +1463,14 @@ describe("readManifestAnyBranch", () => {
     const { readManifestAnyBranch } =
       await import("../../../src/shared/environment-manager/workspaces.js");
     const manifest = { name: "my-repo", services: {} } as RawManifest;
-    mockReadManifest.mockReturnValueOnce(null); // primary
-    // readdirSync for .den-services/my-repo/
+    mockReadManifest.mockReturnValueOnce(null);
     (mockFs.readdirSync as jest.Mock).mockReturnValueOnce([
       { name: "main", isDirectory: () => true },
       { name: "feature", isDirectory: () => true },
     ]);
     mockReadManifest
-      .mockReturnValueOnce(null) // main branch
-      .mockReturnValueOnce(manifest); // feature branch
+      .mockReturnValueOnce(null)
+      .mockReturnValueOnce(manifest);
 
     const result = readManifestAnyBranch("my-repo", "/repos/my-repo");
     expect(result).toBe(manifest);
@@ -1550,12 +1482,11 @@ describe("readManifestAnyBranch", () => {
   it("skips non-directory entries in .den-services", async () => {
     const { readManifestAnyBranch } =
       await import("../../../src/shared/environment-manager/workspaces.js");
-    mockReadManifest.mockReturnValueOnce(null); // primary
+    mockReadManifest.mockReturnValueOnce(null);
     (mockFs.readdirSync as jest.Mock).mockReturnValueOnce([
       { name: "some-file", isDirectory: () => false },
     ]);
-    // No branch manifest found → falls through to sibling
-    mockReadManifest.mockReturnValueOnce(null); // sibling
+    mockReadManifest.mockReturnValueOnce(null);
 
     const result = readManifestAnyBranch("my-repo", "/repos/my-repo");
     expect(result).toBeNull();
@@ -1565,11 +1496,11 @@ describe("readManifestAnyBranch", () => {
     const { readManifestAnyBranch } =
       await import("../../../src/shared/environment-manager/workspaces.js");
     const manifest = { name: "my-repo", services: {} } as RawManifest;
-    mockReadManifest.mockReturnValueOnce(null); // primary
+    mockReadManifest.mockReturnValueOnce(null);
     (mockFs.readdirSync as jest.Mock).mockImplementation(() => {
       throw new Error("ENOENT");
     });
-    mockReadManifest.mockReturnValueOnce(manifest); // sibling
+    mockReadManifest.mockReturnValueOnce(manifest);
 
     const result = readManifestAnyBranch("my-repo", "/repos/my-repo");
     expect(result).toBe(manifest);
@@ -1588,7 +1519,6 @@ describe("readManifestAnyBranch", () => {
   });
 });
 
-// ── syncJetBrainsWorkspaceSymlinks ───────────────────────────────────────────
 
 describe("syncJetBrainsWorkspaceSymlinks", () => {
   const GWD = path.join(process.cwd(), "..", "den-workspaces");
@@ -1753,7 +1683,6 @@ describe("syncJetBrainsWorkspaceSymlinks", () => {
       },
     });
 
-    // Only one symlink call despite two services pointing to the same path
     expect(mockFs.symlinkSync).toHaveBeenCalledTimes(1);
   });
 });

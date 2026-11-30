@@ -1,23 +1,3 @@
-/**
- * den-ui UK-2: the kit's working pop-up in a browser, with no product
- * around it: a bare page loads tokens.css and busy.js, configures the kit
- * with stub hooks and registers invented actions. Every option the kit
- * offers is tested here (untested options don't ship).
- *
- *   - fast success: no pop-up; an auto-close action says so in a toast
- *   - slow: opens at 300 ms, no buttons and Esc does nothing while working
- *   - an error answer: Failure, Details without method or URL; Try again
- *     sends a new id
- *   - no answer (network): Try again sends the same id
- *   - 60 s: No answer; Check again asks the status URL and never resends:
- *     running, unknown, done
- *   - held: closes with no success line and opens the held page
- *   - quietFail, inlineError, skipDone, extra
- *   - reconnect: waits for the product to come back (a new pid), says the
- *     version, then calls done (default: reload); no answer to the request
- *     counts as going down; before and waitMs come from the product
- *   - ja words; 390 px: the primary alone on its row, buttons ≥ --tap
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -111,11 +91,9 @@ interface Probe {
   ids: string[];
   status: string[];
   infoPid: number;
-  /** How many /info asks to leave unanswered (a request that hangs). */
   infoHang: number;
 }
 
-/** plan: each /probe answer in turn, [delay ms, status | "drop", body?]; a delay of 60 s or more never answers. */
 async function open(
   plan: [number, number | "drop", unknown?][],
   o: {
@@ -189,7 +167,6 @@ async function open(
       probe.ids.push(r.request().headers()["x-probe-id"] ?? "");
       const [ms, status, body] =
         plan[Math.min(probe.ids.length - 1, plan.length - 1)]!;
-      // A wait past a minute never answers (the page's clock is faked).
       if (ms >= 60_000) return;
       if (ms) await new Promise((res) => setTimeout(res, ms));
       if (status === "drop") return r.abort("connectionreset");
@@ -254,14 +231,12 @@ describe("issue 699: the held button in a browser", () => {
         (el as HTMLElement).offsetHeight,
       ]),
     ).toEqual(before);
-    // The label is hidden, not gone, and stays the accessible name.
     expect(
       await b
         .locator(".bz-lbl")
         .evaluate((l) => getComputedStyle(l).visibility),
     ).toBe("hidden");
     expect(await b.getAttribute("aria-label")).toBe("Go");
-    // Held, not off: full opacity; reduced motion (this context): still.
     expect(await b.evaluate((el) => getComputedStyle(el).opacity)).toBe("1");
     expect(
       await b
@@ -281,8 +256,6 @@ describe("issue 699: the held button in a browser", () => {
       [1000, 500],
       [1000, 200],
     ]);
-    // A string: compiled, an import() in a function becomes a helper the
-    // page hasn't got.
     await p.evaluate(`(async () => {
       const dk = await import("/dialog.js");
       window.reports = 0;
@@ -314,18 +287,13 @@ describe("issue 699: the held button in a browser", () => {
     const inner = p.locator("#inner");
     expect(await inner.getAttribute("aria-busy")).toBe("true");
     expect(await inner.locator(".bz-dots > i").count()).toBe(3);
-    // Issue 1054: one request waits on its button alone, no pop-up.
     expect(await p.locator("den-busy dialog[open]").count()).toBe(0);
-    // The failure opens its pop-up over the frame; both are open, and the
-    // button's label is back behind it (issue 699: the button never shows
-    // an error).
     await dlg(p).locator('[data-bz="retry"]').waitFor({ timeout: 5000 });
     expect(
       await p.locator("#frame").evaluate((d) => (d as HTMLDialogElement).open),
     ).toBe(true);
     expect(await inner.getAttribute("aria-busy")).toBeNull();
     await dlg(p).locator('[data-bz="retry"]').click();
-    // Try again holds it again, then the answer gives the label back.
     expect(await inner.getAttribute("aria-busy")).toBe("true");
     expect(await inner.locator(".bz-dots").count()).toBe(1);
     await p.waitForFunction(
@@ -336,7 +304,6 @@ describe("issue 699: the held button in a browser", () => {
     expect(probe.ids).toHaveLength(2);
     expect(await inner.textContent()).toBe("Send it");
     expect(await dlg(p).count()).toBe(0);
-    // The frame is still open and its Report (first in the footer) opens.
     expect(
       await p.locator("#frame").evaluate((d) => (d as HTMLDialogElement).open),
     ).toBe(true);
@@ -362,17 +329,14 @@ describe("UK-2 kit: the working pop-up", () => {
     await p.context().close();
   });
 
-  // Issue 1054: one request shows its wait on its button, never a pop-up.
   it("a slow action holds the button with no pop-up, then says Saved in a toast", async () => {
     if (skip()) return;
     const { p } = await open([[1500, 200]]);
     await go(p, "save");
     expect(await p.locator("#go").isDisabled()).toBe(true);
-    // Past dotsMs (300 ms here): still no pop-up, the button still held.
     await p.waitForTimeout(800);
     expect(await dlg(p).count()).toBe(0);
     expect(await p.locator("#go").getAttribute("aria-busy")).toBe("true");
-    // Success (Ward, UK-2): the toast says it; never a Done to click.
     expect(await out(p)).toEqual({ ok: { ok: true } });
     expect(await dlg(p).count()).toBe(0);
     expect((await seen(p)).toasts).toEqual(["Saved"]);
@@ -396,7 +360,6 @@ describe("UK-2 kit: the working pop-up", () => {
     await dlg(p).locator('[data-bz="report"]').click();
     expect((await seen(p)).reports[0]!.requestId).toBe(probe.ids[0]);
     await dlg(p).locator('[data-bz="retry"]').click();
-    // Success after Try again: closes itself, the toast says so.
     expect(await out(p)).toEqual({ ok: { ok: true } });
     expect(await dlg(p).count()).toBe(0);
     expect((await seen(p)).toasts).toEqual(["Sent"]);
@@ -527,7 +490,6 @@ describe("UK-2 kit: the working pop-up", () => {
       `{ extra: () => { const s = document.createElement("span"); s.id = "x"; s.textContent = "more"; return s; } }`,
     );
     await dlg(b.p).locator("#x").waitFor();
-    // Kept on purpose: it proves the pop-up does NOT close by itself.
     await b.p.waitForTimeout(1500);
     expect(await dlg(b.p).isVisible()).toBe(true);
     expect(await dlg(b.p).locator('[data-bz="done"]').count()).toBe(0);
@@ -544,8 +506,6 @@ describe("UK-2 kit: the working pop-up", () => {
     expect(await dlg(p).locator(".bz-live").textContent()).toBe(
       "Waiting for it to come back…",
     );
-    // Kept on purpose: it proves it does NOT say Back while the pid is the
-    // old one.
     await p.waitForTimeout(1500);
     expect(await dlg(p).locator("h2").textContent()).toContain("Restarting");
     probe.infoPid = 200;
@@ -563,11 +523,8 @@ describe("UK-2 kit: the working pop-up", () => {
     if (skip()) return;
     const { p, probe } = await open([[0, "drop"]]);
     probe.infoPid = 300;
-    // before: pid 300 is the old run, so the answer it has now is not back.
     await go(p, "restart", "{ before: { pid: 300 } }");
     await dlg(p).locator("h2", { hasText: "Restarting" }).waitFor();
-    // Kept on purpose: it proves it does NOT say Back while the pid is the
-    // old one.
     await p.waitForTimeout(1500);
     expect(await dlg(p).locator("h2").textContent()).toContain("Restarting");
     probe.infoPid = 301;
@@ -576,9 +533,6 @@ describe("UK-2 kit: the working pop-up", () => {
     await p.context().close();
   });
 
-  // A request in flight as the product goes down (or one a proxy holds) may
-  // never be answered. Each ask has its own time limit, so the next one
-  // still comes: one stuck ask must not stall the wait for good.
   it("reconnect: an ask that is never answered gives way to the next one", async () => {
     if (skip()) return;
     const { p, probe } = await open([[0, 202]]);
@@ -596,7 +550,6 @@ describe("UK-2 kit: the working pop-up", () => {
     if (skip()) return;
     const { p, probe } = await open([[0, 202]]);
     probe.infoHang = 1;
-    // The request answered (the route has counted it by then).
     const sent = p
       .waitForResponse((r) => new URL(r.url()).pathname === "/probe", {
         timeout: 10_000,
@@ -613,8 +566,6 @@ describe("UK-2 kit: the working pop-up", () => {
     const { p } = await open([[0, 202]], { clock: true });
     await p.evaluate(() => ((window as { waitMs?: number }).waitMs = 90_000));
     await go(p, "restart");
-    // The kit reads "before" over the network first; move the faked clock
-    // only once it waits (else the wait starts after the clock moved).
     await dlg(p).locator("h2", { hasText: "Restarting" }).waitFor();
     await p.clock.runFor(70_000);
     expect(await dlg(p).locator("h2").textContent()).toContain("Restarting");
@@ -683,7 +634,6 @@ describe("UK-2 kit: the working pop-up", () => {
     expect(await dlg(p).locator(".bz-next").textContent()).toBe(
       "Trying again won't help. Do this first:",
     );
-    // Report and Close stay; the link is last, the primary.
     const order = await dlg(p)
       .locator(".bz-ft > *")
       .evaluateAll((els) =>

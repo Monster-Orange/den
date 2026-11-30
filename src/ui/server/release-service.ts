@@ -1,19 +1,3 @@
-/**
- * Release service — deploy + verify for the web Release tab.
- *
- * A faithful TypeScript port of infra-scripts/release-all.sh, made self-contained
- * (den talks to `gh` directly, exactly like github-service.ts) and structured
- * so the web UI can render a sortable table and stream a live deploy.
- *
- * Two capabilities:
- *   - verifyEnv(env): read-only. For each configured repo, compare latest `main`
- *     against the currently-deployed commit for the env (via the GitHub
- *     Deployments API), including the deploy-run cross-check that the script
- *     relies on (see verifyOne). Returns structured rows.
- *   - deploy(plan): dispatch CD workflows wave-by-wave with a stagger, gate each
- *     wave on the previous concluding success, and monitor until terminal —
- *     streaming progress events to a callback (the SSE route forwards them).
- */
 
 import { execFile } from "child_process";
 import { promisify } from "util";
@@ -41,18 +25,10 @@ import { product } from "../../shared/product.js";
 const execFileAsync = promisify(execFile);
 
 const GH_MAX_BUFFER = 16 * 1024 * 1024;
-/** Verify results are cached briefly so a page reload / sort doesn't re-hit gh. */
 const VERIFY_CACHE_TTL_MS = 45_000;
-/**
- * Live-run polling is deliberately short-lived — the Release page polls it to
- * keep "is this system deploying right now" fresh — but still cached so several
- * open tabs cost one round of gh calls rather than one each.
- */
 const RUNS_CACHE_TTL_MS = 10_000;
-/** GitHub needs a moment to register a workflow_dispatch before it's listable. */
 const DISPATCH_SETTLE_MS = 5_000;
 
-// ── Structured result types (consumed by the Release table + SSE stream) ──────
 
 export type ReleaseStatusKind =
   | "up-to-date"
@@ -63,11 +39,6 @@ export type ReleaseStatusKind =
   | "conflict"
   | "error";
 
-/**
- * A status line's words for the web UI (den#171): the catalog key
- * (public/shell.js, "rel.st.*") and its values. `text` stays English, for
- * the CLI and the MCP tools.
- */
 export interface StatusWords {
   key: string;
   vars?: Record<string, string | number>;
@@ -77,92 +48,48 @@ const said = (key: string, vars?: StatusWords["vars"]): StatusWords =>
 
 export interface ReleaseStatus {
   kind: ReleaseStatusKind;
-  /** Human text mirroring the script's STATUS column (with glyph). */
   text: string;
-  /** `text` for the web UI: a catalog key and its values. */
   t?: StatusWords;
   aheadBy?: number;
   behindBy?: number;
-  /** Soft "a newer deploy is failing/in-flight on top of the live one" note. */
   warn?: string;
-  /** `warn` for the web UI. */
   warnT?: StatusWords;
 }
 
 export interface ReleaseRow {
   repo: string;
-  gh: string; // "org/repo"
+  gh: string;
   wave: number;
   workflow: string;
-  /** GitHub Environment checked (differs from the den env when mapped). */
   environment: string;
-  /** Branch this env ships from; `mainSha` is its head. */
   sourceBranch: string;
   mainSha: string | null;
   mainShort: string | null;
   deployedSha: string | null;
   deployedShort: string | null;
-  /** Deployed ref (branch or tag). */
   branch: string | null;
-  /** ISO timestamp of the live deployment. */
   deployedAt: string | null;
   runId: string | null;
   runUrl: string | null;
-  /** Where the deployed commit was read: version endpoint, GitHub deployment, workflow run. */
   source?: string;
-  /**
-   * GitHub login of whoever triggered the deploy — the CD run's
-   * `triggering_actor` (falls back to the run `actor`, then the deployment's
-   * `creator`). null when no run/creator can be resolved.
-   */
   deployer: string | null;
   status: ReleaseStatus;
 }
 
-/** One repo to deploy, as resolved by the route from config + request. */
-/** One CD workflow run, flattened to what the Release table needs. */
 export interface CdRun {
   id: string;
   url: string;
-  /** queued | in_progress | completed | … (GitHub's run status) */
   status: string;
   conclusion: string | null;
   title: string;
   event: string;
   createdAt: string;
-  /**
-   * Target environment, when it can be determined — else null.
-   *
-   * GitHub exposes NO environment on a run: not on the run object, not on the
-   * jobs API, and `workflow_dispatch` inputs are not returned. The only signal
-   * is the run's display title, which comes from the workflow's `run-name:`.
-   * Repos that set one emit "… → sandbox" (control-plane, shop-web); the rest
-   * show a commit subject or just "CD", and yield null here.
-   *
-   * Adding a `run-name:` carrying the environment to the remaining repos' cd.yml
-   * would make this exact everywhere — and makes the Actions list readable as a
-   * side effect.
-   */
   envHint: string | null;
 }
 
-/**
- * Live CD state for one repo.
- *
- * NOTE: this is intentionally NOT filtered by environment. A run object does not
- * carry the environment it targets — `workflow_dispatch` inputs are not exposed
- * on the run, and only some repos encode it in `run-name` (control-plane emits
- * "[wf-dispatch] main → sandbox"; files-api shows the commit subject and
- * billing-api just "CD"). Guessing from the title would be wrong for most
- * repos, so a run in flight blocks redeploying that repo regardless of target:
- * dispatching a second CD run over a live one is unsafe either way, since they
- * share the repo and usually the same concurrency group.
- */
 export interface RepoRunState {
   repo: string;
-  /** Newest run that has not finished, if any. */
   running: CdRun | null;
-  /** Newest finished run — used to retire a stale failure pill. */
   last: CdRun | null;
 }
 
@@ -171,7 +98,6 @@ export interface DeployPlanEntry {
   workflow: string;
   ref: string;
   wave: number;
-  /** workflow_dispatch inputs; unset means `environment=<env>`. */
   inputs?: Record<string, string>;
 }
 
@@ -183,14 +109,13 @@ export type ReleaseEvent =
       repo: string;
       runId: string | null;
       url: string | null;
-      status: string; // queued | in_progress | completed | dispatching | skipped
+      status: string;
       conclusion: string | null;
     }
   | { type: "done"; ok: boolean; summary: string };
 
 type Emit = (ev: ReleaseEvent) => void;
 
-// ── gh helpers (async so per-repo verify fans out in parallel) ────────────────
 
 async function gh(
   args: string[],
@@ -204,7 +129,6 @@ async function gh(
   return stdout.trim();
 }
 
-/** Like gh() but returns "" instead of throwing — for best-effort reads. */
 async function ghSafe(
   args: string[],
   timeout = GH_API_TIMEOUT_MS,
@@ -216,16 +140,6 @@ async function ghSafe(
   }
 }
 
-/**
- * Best-effort environment for a run, from its display title.
- *
- * Repos that set a `run-name:` end it with the target, e.g.
- * "[wf-dispatch] main → sandbox" or "[main-merge] main → staging". Only a name
- * that matches a CONFIGURED environment is accepted, so a branch or commit
- * subject containing an arrow can't be mistaken for one. Returns null when the
- * title carries no usable environment, which the caller must treat as "unknown"
- * rather than "not this env".
- */
 export function envFromTitle(
   title: string | null | undefined,
   environments: string[],
@@ -245,7 +159,6 @@ function delay(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-/** Sleep in small slices so an aborted stream stops promptly mid-stagger/poll. */
 async function abortableDelay(
   ms: number,
   aborted: () => boolean,
@@ -258,7 +171,6 @@ async function abortableDelay(
   }
 }
 
-/** Why a deploy was refused when `release.deploy` is off. */
 export const DEPLOYS_OFF_MESSAGE = `Deploys are off: the Release page is read-only. Set release.deploy: true in ${product().configFile} to enable them.`;
 
 export class ReleaseService {
@@ -270,11 +182,6 @@ export class ReleaseService {
   private runsCache: { rows: RepoRunState[]; fetchedAt: number } | null = null;
   private runsInFlight: Promise<RepoRunState[]> | null = null;
 
-  /**
-   * The effective release config: config/den.yml + user.yml, plus every
-   * workspace repo whose manifest has a `release:` block. Re-read each call
-   * so edits apply.
-   */
   config(): ReleaseConfig {
     const cfg = readReleaseConfig();
     const known = new Set(cfg.repos.map((r) => r.name));
@@ -287,16 +194,9 @@ export class ReleaseService {
     };
   }
 
-  /**
-   * The owner a repo is released from (REL-1): an explicit `release.org`
-   * (den.yml or user.yml) wins; otherwise the repo's own non-empty catalog
-   * owner, so a client org's repo releases from its own org; `github_org`
-   * (readReleaseConfig's fallback for `cfg.org`) last.
-   */
   private ownerFor(repo: string, cfg: ReleaseConfig): string {
     return releaseOwnerFor({
       explicitOrg: readExplicitReleaseOrg(),
-      // The repo's GitHub owner, never its ORG-1d org id (which needn't be one).
       catalogOwner: ghOwnerOf(readCatalog()[repo]),
       githubOrg: cfg.org,
     });
@@ -307,18 +207,6 @@ export class ReleaseService {
     return gh && gh.includes("/") ? gh : `${this.ownerFor(repo, cfg)}/${repo}`;
   }
 
-  /**
-   * Live CD-run state for every configured repo, for the Release page's poll.
-   *
-   * One gh call per repo returns the last few runs, from which we take the
-   * newest unfinished run (a deploy is in flight — someone else's dispatch, a
-   * push to main, or a re-run from the Actions tab) and the newest finished one
-   * (so a stale failure pill can be retired once a later run succeeded).
-   *
-   * Cached for RUNS_CACHE_TTL_MS, and concurrent callers share one in-flight
-   * fetch — several open tabs polling must not multiply the gh traffic against
-   * the API rate limit.
-   */
   async listRepoRuns(forceRefresh = false): Promise<RepoRunState[]> {
     const fresh =
       this.runsCache &&
@@ -334,7 +222,6 @@ export class ReleaseService {
     this.runsInFlight = Promise.all(
       repos.map(async (repo): Promise<RepoRunState> => {
         const slug = this.slug(repo.name, cfg);
-        // Every workflow this repo deploys with, across environments.
         const workflows = [
           ...new Set(
             cfg.environments.flatMap(
@@ -364,7 +251,7 @@ export class ReleaseService {
                   envHint: envFromTitle(r.title, cfg.environments),
                 });
           } catch {
-            /* gh error / non-JSON — treat as "nothing known", not as "idle" */
+            /* empty */
           }
         }
         runs.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
@@ -386,11 +273,6 @@ export class ReleaseService {
     return this.runsInFlight;
   }
 
-  /**
-   * Verify every configured repo for `env`, newest-main vs currently-deployed.
-   * Cached for VERIFY_CACHE_TTL_MS unless forceRefresh is set. Repos are checked
-   * concurrently — each is an independent sequence of gh reads.
-   */
   async verifyEnv(env: string, forceRefresh = false): Promise<ReleaseRow[]> {
     const cached = this.verifyCache.get(env);
     if (
@@ -401,8 +283,6 @@ export class ReleaseService {
       return cached.rows;
     }
     const cfg = this.config();
-    // One row per GitHub environment a repo maps this env onto (one per
-    // tenant for cell-per-customer repos).
     const rows = await Promise.all(
       cfg.repos.flatMap((repo) => {
         const target = resolveReleaseTarget(repo, env, cfg);
@@ -415,21 +295,11 @@ export class ReleaseService {
     return rows;
   }
 
-  /** Invalidate the verify cache for an env (call after a deploy dispatches). */
   invalidate(env?: string): void {
     if (env) this.verifyCache.delete(env);
     else this.verifyCache.clear();
   }
 
-  /**
-   * Verify a single repo. Ported from release-all.sh verify_one_repo, including
-   * the two conflict checks:
-   *   1) HARD: the newest `success` deployment may belong to a CD run that
-   *      ultimately FAILED (a late-failing run leaves stale success records) —
-   *      resolve the owning run via the status log_url and check its conclusion.
-   *   2) SOFT: a deployment newer than the live one exists but hasn't succeeded
-   *      (a failed/in-flight redeploy) — the live SHA is still real, so annotate.
-   */
   private async verifyOne(
     env: string,
     repo: ReleaseRepo,
@@ -471,7 +341,6 @@ export class ReleaseService {
       status,
     });
 
-    // --- latest main sha ---
     const mainSha = await ghSafe([
       "api",
       "-X",
@@ -488,9 +357,6 @@ export class ReleaseService {
       });
     }
 
-    // --- manifest sources: a version endpoint, else the release workflow's
-    // newest successful run on the source branch. A `deployment` source (or a repo from
-    // config/den.yml with no sources) reads GitHub deployments below.
     const source = repo.sources?.[env];
     if (repo.sources && !source) {
       return errorRow(
@@ -568,16 +434,12 @@ export class ReleaseService {
         status: await classifyAgainstMain(ghSlug, mainSha, sha, undefined, src),
       };
     }
-    // A `deployment` source names the GitHub environment outright.
     const deployEnv = source?.deployment ?? ghEnv;
 
-    // --- deployments for env, newest first ---
     const deploymentsRaw = await ghSafe([
       "api",
       "-X",
       "GET",
-      // Wider page: preview/CI deployment records can bury the real CD deploy, and
-      // we filter to the CD workflow below, so fetch enough history to find it.
       `repos/${ghSlug}/deployments?environment=${encodeURIComponent(deployEnv)}&per_page=50`,
     ]);
     if (!deploymentsRaw) {
@@ -603,17 +465,6 @@ export class ReleaseService {
       deployments = [];
     }
 
-    // Scan deployments newest-first. CRITICAL: GitHub's Deployments API returns
-    // records from EVERY workflow that touched this environment — including PR
-    // "preview" CI. jobs-runtime's ci-pulumi-preview.yml, for example,
-    // registers deployment records for sandbox+dev+staging+prod on a feature
-    // branch (a `pulumi preview` dry-run), which are NOT real rollouts but whose
-    // status is `success`. Trusting them shows a feature branch as "deployed"
-    // when the real CD (cd.yml) shipped `main`. So we resolve each deployment's
-    // owning run and keep ONLY those from this repo's configured CD workflow.
-    // We track: the newest CD attempt of any state (for the soft "newer deploy
-    // failing" note) and the newest CD deployment whose latest status is
-    // `success` (the live one), plus that run's conclusion + deployer.
     let deployedSha = "";
     let deployedAt = "";
     let deployedRef = "";
@@ -636,12 +487,9 @@ export class ReleaseService {
       ]);
       const [state = "", logurl = ""] = srow.split("\t");
 
-      // Attribute the deployment to its owning workflow run; without a run id we
-      // can't tell whether it's a real CD deploy, so skip it.
       const rm = logurl.match(/runs\/(\d+)/);
       if (!rm) continue;
       const rid = rm[1];
-      // One call: run conclusion (cross-check), deployer, and workflow path.
       const runRow = await ghSafe([
         "api",
         "-X",
@@ -651,11 +499,8 @@ export class ReleaseService {
         '[(.conclusion // .status // ""), (.triggering_actor.login // .actor.login // ""), (.path // "")] | @tsv',
       ]);
       const [rConcl = "", rActor = "", rPath = ""] = runRow.split("\t");
-      // Keep only deployments from THIS repo's configured CD workflow; preview /
-      // CI / other workflows that register env deployments are ignored.
       const rWorkflow = rPath.split("/").pop() || "";
       const wanted = target.workflows.filter(Boolean);
-      // No workflow configured (a manifest-only repo): any deployment counts.
       if (wanted.length && !wanted.includes(rWorkflow)) continue;
 
       if (firstCd) {
@@ -663,11 +508,6 @@ export class ReleaseService {
         newestAt = d.created_at;
         firstCd = false;
       }
-      // `success` = active; `inactive` = it DID deploy but was later superseded
-      // (GitHub auto-inactivates the active deployment when a newer one lands —
-      // including a dry-run preview, which doesn't actually change the env). Both
-      // mean this CD ref rolled out; the run-conclusion cross-check below guards
-      // validity. failure/in_progress/queued are not live and fall through.
       if (state === "success" || state === "inactive") {
         deployedSha = d.sha;
         deployedAt = d.created_at;
@@ -694,7 +534,6 @@ export class ReleaseService {
       return errorRow({ kind: "no-deploy", text: `? ${note}`, t }, mainSha);
     }
 
-    // CONFLICT 1 (hard): reported success actually belongs to a failed run.
     if (runConcl && runConcl !== "success") {
       return errorRow(
         {
@@ -711,16 +550,13 @@ export class ReleaseService {
       );
     }
 
-    // CONFLICT 2 (soft): a newer, not-yet-successful deploy sits on top.
     let warn: string | undefined;
     let warnT: StatusWords | undefined;
     if (newestState && newestState !== "success" && newestAt > deployedAt) {
       warn = `⚠ newer deploy ${newestState} @ ${newestAt.slice(0, 19)}Z`;
-      // issue 206: the page shows `at` in the person's own zone.
       warnT = said("rel.st.newer", { state: newestState, at: newestAt });
     }
 
-    // Classify deployed-vs-main.
     const status = await classifyAgainstMain(
       ghSlug,
       mainSha,
@@ -748,9 +584,7 @@ export class ReleaseService {
     };
   }
 
-  // ── Dispatch + monitor ──────────────────────────────────────────────────────
 
-  /** List branches for a repo (for the deploy-time branch selector). */
   async listBranches(repo: string): Promise<string[]> {
     const ghSlug = this.slug(repo);
     const raw = await ghSafe([
@@ -771,16 +605,10 @@ export class ReleaseService {
           return [];
         }
       });
-    // main first, then the rest sorted.
     const rest = names.filter((n) => n !== "main").sort();
     return names.includes("main") ? ["main", ...rest] : rest;
   }
 
-  /**
-   * Dispatch one repo's CD workflow and resolve the run id.
-   * Ports dispatch_entry: run the workflow, wait for GitHub to register it, then
-   * find the workflow_dispatch run created at/after our start time.
-   */
   private async dispatchOne(
     env: string,
     entry: DeployPlanEntry,
@@ -879,7 +707,6 @@ export class ReleaseService {
     return runId;
   }
 
-  /** gh run view → {status, conclusion, url}. */
   private async runStatus(
     repo: string,
     runId: string,
@@ -901,13 +728,6 @@ export class ReleaseService {
     return { status, conclusion: conclusion || null, url };
   }
 
-  /**
-   * Poll the given repo→runId map until every run reaches a terminal state,
-   * emitting a `run` event per repo each poll. Returns the list of repos whose
-   * runs did NOT conclude success (empty = all good). Repos with a null runId
-   * are treated as failures (we can't confirm they deployed), matching the
-   * script's gate behaviour.
-   */
   private async monitor(
     runIds: Map<string, string | null>,
     cfg: ReleaseConfig,
@@ -959,12 +779,6 @@ export class ReleaseService {
     }
   }
 
-  /**
-   * Execute a deploy plan wave-by-wave. Within a wave, dispatch each entry with
-   * a stagger; after each non-final wave, gate on every run concluding success
-   * (abort remaining waves on any failure); finally monitor the last wave until
-   * terminal. Streams progress via `emit`. Returns true iff every run succeeded.
-   */
   async deploy(
     env: string,
     plan: DeployPlanEntry[],
@@ -980,7 +794,7 @@ export class ReleaseService {
       });
       return false;
     }
-    this.invalidate(env); // deployed state is about to change
+    this.invalidate(env);
 
     const waves = [...new Set(plan.map((p) => p.wave))].sort((a, b) => a - b);
     const allRunIds = new Map<string, string | null>();
@@ -1026,7 +840,6 @@ export class ReleaseService {
         }
       }
 
-      // Gate: wait for this wave to finish before the next dispatches.
       const isLast = wi === waves.length - 1;
       emit({
         type: "phase",
@@ -1055,8 +868,6 @@ export class ReleaseService {
       }
     }
 
-    // Earlier waves abort on failure, so the only outstanding failures are the
-    // final wave's — and monitor() already counts unresolved run ids as failures.
     const ok = lastFailed.length === 0;
     emit({
       type: "done",
@@ -1071,13 +882,11 @@ export class ReleaseService {
 
 export const releaseService = new ReleaseService();
 
-/** How a deployed commit relates to main (same / behind / ahead / off-main). */
 export async function classifyAgainstMain(
   ghSlug: string,
   mainSha: string,
   deployedSha: string,
   warn?: string,
-  /** The branch the env ships from ("behind <branch>"). */
   src = "main",
 ): Promise<ReleaseStatus> {
   let status: ReleaseStatus;
@@ -1107,12 +916,12 @@ export async function classifyAgainstMain(
       try {
         cmp = JSON.parse(cmpRaw);
       } catch {
-        /* fall through to unknown */
+        /* empty */
       }
       const aheadBy = cmp.ahead_by ?? 0;
       const behindBy = cmp.behind_by ?? 0;
       switch (cmp.status) {
-        case "ahead": // main is ahead → deployed is behind main
+        case "ahead":
           status = {
             kind: "behind",
             text: `✗ behind ${src} by ${aheadBy} commit(s)`,
@@ -1135,7 +944,7 @@ export async function classifyAgainstMain(
             warn,
           };
           break;
-        case "behind": // main is behind → deployed is ahead of main
+        case "behind":
           status = {
             kind: "ahead",
             text: `⚠ ahead of ${src} by ${behindBy} commit(s)`,
@@ -1157,11 +966,6 @@ export async function classifyAgainstMain(
   return status;
 }
 
-/**
- * The commit a service reports at a JSON version endpoint (`field` names the
- * key; a nested key may use dots). A value that is not a hex SHA is an error:
- * a semver says which release, not which commit.
- */
 export async function readVersionSha(
   url: string,
   field: string,
@@ -1189,11 +993,6 @@ export async function readVersionSha(
   }
 }
 
-/**
- * Release repos less those of an org with no GitHub source (ORG-1d): their
- * release flow needs GitHub, so the Release page hides them rather than
- * failing. With no ORG-1d keys every repo stays.
- */
 export function releasableOnGithub(repos: ReleaseRepo[]): ReleaseRepo[] {
   const orgs = readDenConfig().orgs ?? {};
   if (!Object.values(orgs).some(isSourcedOrg)) return repos;
@@ -1204,7 +1003,6 @@ export function releasableOnGithub(repos: ReleaseRepo[]): ReleaseRepo[] {
   });
 }
 
-/** Workspace repos whose manifest has a `release:` block, as release repos. */
 export function manifestReleaseRepos(): ReleaseRepo[] {
   const catalog = readCatalog();
   return listReposWithManifests(null, catalog)

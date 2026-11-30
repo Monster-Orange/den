@@ -1,9 +1,3 @@
-/**
- * Sign-in: the server's own check of the CLI's calls that register a
- * sign-in link or let a browser in. The caller is placed on loopback and
- * its whole line of parents must hold no running session's root; a caller
- * it can't place, a line it can't read, or records it can't read refuse.
- */
 import { describe, expect, it } from "@jest/globals";
 import type * as http from "http";
 import type { Socket } from "net";

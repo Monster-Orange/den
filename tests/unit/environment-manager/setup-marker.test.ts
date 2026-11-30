@@ -1,9 +1,3 @@
-/**
- * Setup success-marker helpers: den records a marker once `make setup` has
- * succeeded for a managed clone, so `den up` can tell a fully-prepared clone
- * from one that was cloned but never (verifiably) set up — and re-run setup
- * instead of starting a half-prepared repo. Uses real fs in a temp dir.
- */
 
 import { describe, it, expect, beforeAll, afterAll } from "@jest/globals";
 import * as fs from "fs";
@@ -39,7 +33,6 @@ describe("setup success marker", () => {
     expect(hasSetupSucceeded(clone)).toBe(false);
     markSetupSucceeded(clone);
     expect(hasSetupSucceeded(clone)).toBe(true);
-    // The marker must live outside the clone dir (no dirty working-tree file).
     expect(fs.existsSync(path.join(clone, ".main.setup-ok"))).toBe(false);
   });
 

@@ -1,17 +1,3 @@
-/**
- * Issue 1316: agents sign their commits with their own SSH key by default.
- *
- * A person whose git signs commits with GPG (commit.gpgsign true) had
- * agents whose commits failed: the sandbox refuses gpg's agent socket, as
- * it should. Now, when the person's own git signs commits and no
- * agents.git.signing_key is set, Den makes one ed25519 key for the
- * install's agents (in <state>/agent-signing, readable in the sandbox and
- * never writable there) and the session signs with it through
- * GIT_CONFIG_*. The person's GPG is never called.
- *
- * Real git, ssh-keygen and (on macOS) sandbox-exec in temp folders; a temp
- * HOME, never the real one.
- */
 import {
   afterAll,
   afterEach,
@@ -47,7 +33,6 @@ import {
 import { cmdAgents } from "../../../src/ui/cli/agents-command.js";
 import { cleanupRigs, rig } from "./helpers/rig.js";
 
-// Short: the sandbox's socket rules want short paths (macOS).
 const tmpRoot = fs.realpathSync(fs.mkdtempSync("/tmp/d1316-"));
 afterAll(() => fs.rmSync(tmpRoot, { recursive: true, force: true }));
 
@@ -59,7 +44,6 @@ beforeEach(() => {
 });
 afterEach(() => fs.rmSync(base, { recursive: true, force: true }));
 
-/** A person's HOME whose git signs every commit with a stand-in gpg. */
 function person(gpgsign: boolean) {
   const home = path.join(base, "home");
   fs.mkdirSync(home);
@@ -98,7 +82,6 @@ function person(gpgsign: boolean) {
   return { home, env, repo, marker };
 }
 
-/** The state dir, install root and gate store a sandbox is made from. */
 function install() {
   const stateDir = path.join(base, "state");
   const distRoot = path.join(base, "root");
@@ -152,7 +135,6 @@ describe("issue 1316: an agent's commit, in its sandbox, signs with the agents' 
       });
       expect([r.status, r.stderr]).toEqual([0, ""]);
       expect(fs.existsSync(p.marker)).toBe(false);
-      // Verified with the allowed_signers Den wrote, as the session's git does.
       const v = git(["verify-commit", "HEAD"], p.repo, env);
       expect([v.status, v.stderr]).toEqual([
         0,
@@ -294,8 +276,6 @@ describe("issue 1316: the key is made once", () => {
   it("two resolves that race make one key; the loser uses the winner's", () => {
     const ins = install();
     let inner: ReturnType<typeof ensureAgentSigningKey> | undefined;
-    // The first is about to move its key into place when the second runs
-    // all the way through and wins.
     const outer = ensureAgentSigningKey(ins.stateDir, {
       beforePlace: () => {
         inner = ensureAgentSigningKey(ins.stateDir);
@@ -307,10 +287,8 @@ describe("issue 1316: the key is made once", () => {
     expect(fs.readFileSync(outer.allowedSigners!, "utf8")).toContain(
       pub.split(/\s+/)[1],
     );
-    // No half-made folders left behind.
     const left = fs.readdirSync(path.join(ins.stateDir, AGENT_SIGNING_DIR));
     expect(left).toEqual([path.basename(agentSigningKeyDir(ins.stateDir))]);
-    // A third finds it and makes nothing.
     const again = ensureAgentSigningKey(ins.stateDir, {
       beforePlace: () => {
         throw new Error("made a key again");
@@ -340,7 +318,6 @@ describe("issue 1316: agents start", () => {
     expect(env.GIT_CONFIG_VALUE_1).toBe(keyFile);
     const said = [...r.out, ...r.err].join("\n");
     expect(said).toContain(`gh ssh-key add "${keyFile}.pub" --type signing`);
-    // The second start finds the key: same key, no line.
     r.out.length = 0;
     r.err.length = 0;
     expect(
@@ -376,7 +353,6 @@ describe("issue 1316: a refused GPG signing gets its own note", () => {
       expect(n?.hookSpecificOutput.additionalContext).toBe(GPG_REFUSAL_NOTE);
     }
     expect(GPG_REFUSAL_NOTE).toMatch(/never commit through the GitHub API/);
-    // Outside the sandbox: nothing.
     expect(
       refusalNote(
         {
@@ -402,7 +378,6 @@ describe("issue 1316: a refused GPG signing gets its own note", () => {
   });
 });
 
-/** A key the person set by hand at `rel` in the state dir. */
 function keyInState(stateDir: string, rel: string) {
   const key = path.join(stateDir, rel);
   fs.mkdirSync(path.dirname(key), { recursive: true });
@@ -410,7 +385,6 @@ function keyInState(stateDir: string, rel: string) {
   return key;
 }
 const OWN_KEY = path.join("agent-signing", "mine", "den-agents_ed25519");
-/** State files that hold secrets, and a folder of the person's own. */
 const NOT_A_KEY_PLACE = [
   "push-vapid.json",
   path.join("hub", "unrevoked", "x.token"),
@@ -467,7 +441,6 @@ describe("issue 1316: agents.git.signing_key in the state dir", () => {
     expect(sandboxHidesFile(k1, i)).toMatch(/hidden from agents/);
     expect(sandboxHidesFile(k2, i)).toMatch(/hidden from agents/);
     expect(sandboxHidesFile(k3, i)).toBeNull();
-    // A linked data folder: the * pattern is matched on its real path.
     fs.symlinkSync(path.join(base, "share"), path.join(base, "share-link"));
     expect(
       sandboxHidesFile(k2, {

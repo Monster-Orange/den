@@ -1,10 +1,3 @@
-/**
- * Issue 597: the terminal host restarts only when its own code or its
- * terminal module changed. The host's code is its module graph: the files
- * reached from src/shared/sessions/host.ts by relative imports. Two
- * installs with the same files have the same code id, whatever their Den
- * version says.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -26,7 +19,6 @@ afterEach(() => {
   tmp = "";
 });
 
-/** A copy of this checkout's host graph under a temp root. */
 function copyGraph(root: string): string[] {
   const files = hostCodeFiles(ENGINE);
   for (const rel of files) {
@@ -57,8 +49,6 @@ describe("hostCodeFiles and hostCodeId (issue 597)", () => {
     const b = path.join(tmp, "b");
     copyGraph(a);
     copyGraph(b);
-    // Another version's package.json, and a web server file that differs:
-    // neither is the host's code.
     fs.writeFileSync(path.join(a, "package.json"), '{"version":"1.0.0"}');
     fs.writeFileSync(path.join(b, "package.json"), '{"version":"1.0.1"}');
     fs.mkdirSync(path.join(b, "src/ui"), { recursive: true });
@@ -95,7 +85,6 @@ describe("hostCheck: restart only on a code or module difference (issue 597)", (
     expect(hostCheck({ den: "1", code: "sha256:aa", pty: null }, inst)).toMatchObject({
       restart: "code",
     });
-    // Either side unable to tell counts as changed.
     expect(hostCheck({ den: "2", code: null, pty: null }, inst)?.restart).toBe("code");
     expect(
       hostCheck({ den: "2", code: "sha256:bb", pty: null }, { ...inst, code: null })?.restart,

@@ -1,15 +1,3 @@
-/**
- * #70 (SEC-3 T8), the red-team case: an agent's token is good only from
- * its own agent's processes. Another process that has the token (copied
- * from ps, or a file) calls Den with it and is refused (403
- * agent_token_elsewhere), with an audit row; nothing runs. The agent's
- * own processes, and their children, still get in.
- *
- * The real server, the demo distribution, the scripted PTY, whose session
- * root is this test process (fake-pty.ts): calls from here are the
- * agent's. "Another process" is one outside this tree: a grandchild left
- * orphaned (its parent exits, so init adopts it). Invented names only.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { spawn, spawnSync } from "child_process";
 import * as fs from "fs";
@@ -40,11 +28,9 @@ afterAll(async () => {
   await s?.stop();
 });
 
-/** The call, as the agent's MCP server makes it: its own attention. */
 const CALL = (base: string, tok: string) =>
   `fetch(${JSON.stringify(base + "/api/agents/self/attention")},{method:"POST",headers:{authorization:"Bearer "+${JSON.stringify(tok)},"content-type":"application/json"},body:JSON.stringify({event:"finished"})}).then(async r=>{const b=await r.json().catch(()=>({}));return r.status+" "+(b.code||"")})`;
 
-/** A child of this test process makes the call. */
 function fromChild(): string {
   const r = spawnSync(
     process.execPath,
@@ -54,11 +40,6 @@ function fromChild(): string {
   return r.stdout.trim();
 }
 
-/**
- * A process outside this tree: orphaned, then it calls; its answer in a
- * file, read once it is whole (issue 695: the file exists before its
- * words are written).
- */
 async function fromOrphan(): Promise<string> {
   const out = path.join(s.tmp, `orphan-${Date.now()}.txt`);
   const write = writeAnswerJs(out, `x+" ppid="+process.ppid`);
@@ -109,14 +90,12 @@ describe("#70: an agent's token only from its own processes", () => {
     expect(row!.detail).toMatch(
       /agent:planner's token from outside the agent's own processes \(pid \d+, agent pid \d+\): POST \/api\/agents\/self\/attention/,
     );
-    // The token itself is never in the trail.
     expect(JSON.stringify(audit())).not.toContain(token);
   }, 40_000);
 
   it("agents.token_binding: false (the distribution's choice): any process here", async () => {
     const den = path.join(s.tmp, "dist", "config", "acme.yml");
     fs.appendFileSync(den, "\nagents:\n  token_binding: false\n");
-    // Read at most every 5 s.
     await new Promise((r) => setTimeout(r, 5_500));
     expect(await fromOrphan()).toMatch(/^200 /);
   }, 40_000);

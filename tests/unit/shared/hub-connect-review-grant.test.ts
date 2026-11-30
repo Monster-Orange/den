@@ -1,12 +1,3 @@
-/**
- * Issue 648 (one approval for the connection, every link and every create;
- * the contract agreed with Hub, on the issue): what Den sends Hub's Connect
- * page (`review=1&projects=<base64url JSON>`, at most 50 projects and 6 KB,
- * keys [a-z0-9-]{1,64} once each, never the catch-all `default`), and how
- * it checks Hub's answer (`review` on POST /connect/token): version 1, the
- * hash of what was sent, every key back exactly once. Anything else: Den
- * falls back to issue 646's flow. Invented names only.
- */
 import { describe, expect, it } from "@jest/globals";
 import { createHash } from "crypto";
 import {

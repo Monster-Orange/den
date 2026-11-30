@@ -1,43 +1,3 @@
-/**
- * The settings on/off row (issue 554): a checkbox and its label, a help
- * line, Save, the save state, and a line "who can change this · last
- * changed". The host passes data and a callback; the kit draws the row and
- * owns its own words (en, es, ja).
- *
- *   settingRowHtml({
- *     id,                 the row's id (safe characters; its parts' ids
- *                         start with it)
- *     name,               the checkbox's form name (default: id)
- *     label, help,        the host's words (help may be "")
- *     checked,            on or off
- *     who: ["Admins"],    who can change it, the host's words ([]: nobody)
- *     last: { by, at },   the last change: who (the host's words) and an
- *                         ISO time; null: no changes yet
- *     readOnly,           this person can't change it: the box and Save
- *                         are disabled
- *     state,              "idle" | "saving" | "saved" | "error"
- *     form: { action, method?, csrf?, field? },   a form that posts with
- *                         no script (csrf in a hidden field named `field`,
- *                         "csrf" by default); without it, Save is a plain
- *                         button the client wires
- *     lang, now?, zone?   the words' language; the time's clock and zone
- *   })
- *
- *   const row = hydrateSettingRow(el, { onSave(checked) → Promise, lang })
- *   const row = mountSettingRow(el, opts)    draws it into el, then hydrates
- *   row.set(state)     draws a state the host decides
- *   row.checked()      the box's state
- *   row.destroy()
- *
- * Save calls onSave with the box's state: "Saving…" when it takes more
- * than SAVING_AFTER_MS (savestate.js), then "Saved", or "Not saved. Try
- * again." (a reject). Save says it is busy (aria-disabled) while it saves,
- * and keeps focus. A change to the box clears "Saved". The state line
- * wears savestate.css's look (link it) and is a polite status. A form row
- * hydrated with onSave saves through it instead of posting.
- *
- * Its look is setting-row.css, with button.css and savestate.css.
- */
 import { buttonHtml } from "./button.js";
 import { SAVING_AFTER_MS } from "./savestate.js";
 import { esc, kitT, safeId } from "./strings.js";
@@ -45,7 +5,6 @@ import { timeHtml, upgradeTimes } from "./time.js";
 
 const STATES = ["idle", "saving", "saved", "error"];
 
-/** "Admins and Owners", in the row's language. */
 function joinWho(lang, who) {
   try {
     return new Intl.ListFormat(lang || "en", {
@@ -57,10 +16,6 @@ function joinWho(lang, who) {
   }
 }
 
-/**
- * A kit sentence with {time} as markup: the words escaped, the <time>
- * dropped in whole.
- */
 function sentenceHtml(lang, key, vars, time) {
   const mark = "\u0000t\u0000";
   return esc(kitT(lang, key, { ...vars, time: mark })).replace(
@@ -69,7 +24,6 @@ function sentenceHtml(lang, key, vars, time) {
   );
 }
 
-/** The state line's words for a state ("" for idle). */
 export function settingStateText(state, lang) {
   return state === "saving"
     ? kitT(lang, "kit.savestate.saving")
@@ -80,7 +34,6 @@ export function settingStateText(state, lang) {
         : "";
 }
 
-/** The line under the row: who can change it · its last change. */
 export function settingMetaHtml({ who, last, lang, now, zone } = {}) {
   const names = (who || []).filter((w) => w != null && w !== "").map(String);
   const can = names.length
@@ -96,7 +49,6 @@ export function settingMetaHtml({ who, last, lang, now, zone } = {}) {
   return can + " · " + changed;
 }
 
-/** The row's markup (see the top). */
 export function settingRowHtml(o = {}) {
   const id = safeId(o.id || "den-setrow");
   const lang = o.lang;
@@ -170,7 +122,6 @@ export function settingRowHtml(o = {}) {
   );
 }
 
-/** Wires a drawn row (see the top). */
 export function hydrateSettingRow(el, opts = {}) {
   const lang = () =>
     typeof opts.lang === "function"
@@ -224,7 +175,6 @@ export function hydrateSettingRow(el, opts = {}) {
     if (!busy) set("idle");
   };
   const onClick = (e) => {
-    // A form with no onSave posts on its own.
     if (!opts.onSave) return;
     run(e);
   };
@@ -250,7 +200,6 @@ export function hydrateSettingRow(el, opts = {}) {
   };
 }
 
-/** Draws the row into `el` (its contents), then wires it. */
 export function mountSettingRow(el, opts = {}) {
   el.innerHTML = settingRowHtml(opts);
   return hydrateSettingRow(el.firstElementChild, opts);

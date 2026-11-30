@@ -1,10 +1,3 @@
-/**
- * The release job's ancestry check (scripts/release-ancestry.sh): every
- * gated candidate of a version (its tags v<version>-dev.N) is in the
- * release commit's history. Found when three gated candidates never
- * reached main and their versions went to other work. A temp git repo,
- * no signing, no global config.
- */
 import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
 import * as fs from "fs";

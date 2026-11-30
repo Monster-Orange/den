@@ -1,24 +1,11 @@
-/**
- * How health checks run (0.4.17): at most CHECK_CONCURRENCY at once, each
- * given at most CHECK_TIMEOUT_MS. A check that runs over its time gets the
- * caller's stand-in result ("timed out after 10 s") rather than holding up
- * the run, and the run never waits on it again.
- */
 
-/** The most checks in flight at once. */
 export const CHECK_CONCURRENCY = 12;
-/** The longest one check may take, whatever its kind. */
 export const CHECK_TIMEOUT_MS = 10_000;
 
-/** What a check that ran out of time says. */
 export function timedOutText(ms: number): string {
   return `timed out after ${Math.round(ms / 1000)} s`;
 }
 
-/**
- * `p`, or `late()` once `ms` passes first. A late `p` that later settles
- * is ignored, and so is its rejection.
- */
 export function withTimeout<T>(
   p: Promise<T>,
   ms: number,
@@ -49,10 +36,6 @@ export function withTimeout<T>(
   });
 }
 
-/**
- * `fn` over `items`, at most `limit` at a time, the results in the items'
- * order. Each starts as soon as a slot frees up.
- */
 export async function runCapped<T, R>(
   items: readonly T[],
   limit: number,

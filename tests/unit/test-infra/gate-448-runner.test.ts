@@ -1,15 +1,3 @@
-/**
- * Issue 448's live check, run as the bed runs it (runLikeBed: setup, run
- * per matrix cell, expect(result), checkRows, teardown) on a fake bed
- * (tests/fixtures/gate448-fake-den.mjs). The check must also answer the
- * issue's last two clauses:
- *   5. every new string has en, es and ja text: the shell bar's New
- *      terminal and its tip, read on the page in each language;
- *   6. the e2e case: the rail's Terminal clicked twice gives one shell
- *      session and the same pane focused.
- * A Den with no es/ja words, or one that starts a shell on every click,
- * fails its own clause; the language is put back.
- */
 import { describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
 import * as path from "path";

@@ -1,8 +1,3 @@
-// Drives src/ui/cli/spinner.ts with real ora (ESM-only, so not under Jest)
-// on a fake terminal: argv[2] = columns ("none" for undefined), argv[3] =
-// "tty" or "pipe". Prints {bytes, escapes, spinning, out} as JSON. Output
-// past LIMIT bytes, or 10000 redraws, means the spinner is looping: the
-// stream throws.
 import { Writable } from "node:stream";
 
 const LIMIT = 64 * 1024;
@@ -20,8 +15,6 @@ const stream = new Writable({
 });
 stream.isTTY = ttyArg === "tty";
 stream.columns = colsArg === "none" ? undefined : Number(colsArg);
-// What ora calls to redraw a TTY: counted, since a spinner that loops on
-// clearing lines may never write.
 let redraws = 0;
 const redraw = () => {
   if (++redraws > 10_000) throw new Error("unbounded redraws (10000+)");

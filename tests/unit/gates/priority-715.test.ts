@@ -1,12 +1,3 @@
-/**
- * Issue 715: `gate run --priority release --reason "<why>"`. A release run
- * a person waits on goes to the front of its kind's queue, never ahead of
- * a holder; at most `priority_max` (default 1) such runs per kind hold
- * priority at a time, and a second waits behind the first; an unmarked run
- * never jumps; a waiter past `priority_pass_limit_minutes` is not passed
- * again; every jump is in the slot log (who, why, what it passed).
- * The store lives in a temp dir; no Den runs and no suite runs.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -70,7 +61,6 @@ describe("the queue rules (issue 715)", () => {
       entry("p", "browser", 3, { reason: "the person waits" }),
     ];
     expect(ids(queueOrder(q, GATE_DEFAULTS, at(4)))).toEqual(["p", "a", "b"]);
-    // Never ahead of a holder: the holder keeps its slot.
     expect(grants(q, GATE_DEFAULTS, at(4))).toEqual([]);
     const free = q.filter((e) => e.id !== "h");
     expect(grants(free, GATE_DEFAULTS, at(4))).toEqual(["p"]);
@@ -84,7 +74,6 @@ describe("the queue rules (issue 715)", () => {
       entry("p2", "browser", 3, { reason: "second" }),
     ];
     expect(ids(queueOrder(q, GATE_DEFAULTS, at(4)))).toEqual(["p1", "a", "p2"]);
-    // Once the first holds its slot, the second takes priority.
     const next = [
       entry("p1", "browser", 2, { granted: 5, reason: "first" }),
       entry("a", "browser", 1),
@@ -114,8 +103,6 @@ describe("the queue rules (issue 715)", () => {
     expect(ids(queueOrder(q, own, at(4)))).toEqual(["c", "p", "a"]);
   });
 
-  // Issue 751: a plain waiter is passed however long it has waited; the
-  // pass limit applies only between marked runs (cpu-backfill-751.test.ts).
   it("passes a plain run however long it has waited (issue 751)", () => {
     const q = [
       entry("h", "browser", 0, { granted: 0 }),
@@ -159,7 +146,6 @@ describe("the queue rules (issue 715)", () => {
 });
 
 describe("the store's audit (issue 715)", () => {
-  // A clock that moves a second per look: asks keep their order.
   const store = () => {
     let now = at(10);
     return new GateStore({
@@ -201,7 +187,6 @@ describe("the store's audit (issue 715)", () => {
       passed: [a.id, b.id],
     });
     expect(s.list().map((e) => e.id)).toEqual([h.id, p.id, a.id, b.id]);
-    // The holder ends: the marked run starts next.
     s.release(h.id);
     expect(s.get(p.id)?.grantedAt).toBeDefined();
     expect(s.get(a.id)?.grantedAt).toBeUndefined();
@@ -222,7 +207,6 @@ describe("the store's audit (issue 715)", () => {
     expect(s.events().filter((e) => e.event === "priority")).toHaveLength(1);
     expect(s.list().map((e) => e.id)).toEqual([h.id, p1.id, a.id, p2.id]);
     s.release(h.id);
-    // p1 holds; p2 now takes priority, and the log says what it passed.
     expect(s.list().map((e) => e.id)).toEqual([p1.id, p2.id, a.id]);
     const rows = s.events().filter((e) => e.event === "priority");
     expect(rows.map((r) => r.id)).toEqual([p1.id, p2.id]);
@@ -236,7 +220,6 @@ describe("the store's audit (issue 715)", () => {
       ask(s, "rc", { reason: "r", agent: true, actor: "agent:coder" }),
     ).toThrow(GatePriorityRefused);
     expect(s.list()).toEqual([]);
-    // A person still may.
     expect(ask(s, "rc", { reason: "r" }).priority?.reason).toBe("r");
   });
 
@@ -381,7 +364,6 @@ describe("gate run --priority (issue 715)", () => {
     expect(await cmdGate(["status"], t.d)).toBe(0);
     const text = t.out.join("\n");
     expect(text).toMatch(/release priority.*"the person waits"/i);
-    // The marked run is listed ahead of the one it passed.
     expect(text.indexOf('"rc"')).toBeLessThan(text.indexOf('"a"'));
     t.out.length = 0;
     expect(await cmdGate(["status", "--json"], t.d)).toBe(0);

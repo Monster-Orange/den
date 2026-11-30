@@ -1,18 +1,3 @@
-/**
- * Playwright Configuration — All Smoke Services
- *
- * Used by: make test-smk-all
- *
- * Creates one Playwright project per service in the linked repo's manifest.
- * Each project gets its own testDir (.smoke-run/<repo>-<service>/) and
- * baseURL, so api and web tests can coexist in a single run and produce
- * a single combined report.
- *
- * Environment variables:
- *   SMOKE_REPO        — repo name in .den/ (required)
- *   E2E_ENVIRONMENT   — env config to load (default: local)
- *   BASE_API_URL      — override API base URL
- */
 
 import { defineConfig } from "@playwright/test";
 import * as fs from "fs";
@@ -28,7 +13,6 @@ import { distPath, enginePath } from "../../shared/engine.js";
 import { smokeRepoName } from "./smoke-repo.js";
 
 import { product } from "../../shared/product.js";
-// Den-root anchored in lockstep with setup.ts (the .smoke-run writer).
 const PROJECT_ROOT = getDistRoot();
 
 const repoName = smokeRepoName();

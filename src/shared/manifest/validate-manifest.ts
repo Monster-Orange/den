@@ -1,9 +1,3 @@
-/**
- * .den.yml manifest validator.
- *
- * Accepts a parsed object or a raw YAML string.
- * Returns a ValidationResult describing any errors or warnings.
- */
 
 import * as yaml from "yaml";
 import { z } from "zod";
@@ -23,9 +17,7 @@ import {
   type ValidateLayersOptions,
 } from "./validate-layers.js";
 
-// ── Helpers ───────────────────────────────────────────────────────────────────
 
-/** Convert a Zod issue path to a dot-separated string. */
 function zodPathToString(path: readonly PropertyKey[]): string {
   return path
     .map((p, i) =>
@@ -34,7 +26,6 @@ function zodPathToString(path: readonly PropertyKey[]): string {
     .join("");
 }
 
-/** The value at `path` in `data` (undefined when it isn't there). */
 function valueAt(data: unknown, path: readonly PropertyKey[]): unknown {
   let v: unknown = data;
   for (const k of path) {
@@ -44,12 +35,10 @@ function valueAt(data: unknown, path: readonly PropertyKey[]): unknown {
   return v;
 }
 
-/** What a value is, as a message names it: array and null by name. */
 function kindOf(v: unknown): string {
   return v === null ? "null" : Array.isArray(v) ? "array" : typeof v;
 }
 
-/** A value as a message describes it: its kind and length, never itself. */
 function described(v: unknown): string {
   const n = (k: number, one: string) => `${k} ${one}${k === 1 ? "" : "s"}`;
   if (typeof v === "string") return `a string of ${n(v.length, "character")}`;
@@ -62,10 +51,6 @@ function described(v: unknown): string {
       : `a ${k}`;
 }
 
-/**
- * Friendly message for common Zod issue codes. Zod v4 issues carry no
- * `received` (den#145): what was there is read from the input itself.
- */
 function zodIssueMessage(issue: z.core.$ZodIssue, input: unknown): string {
   switch (issue.code) {
     case "invalid_type": {
@@ -75,8 +60,6 @@ function zodIssueMessage(issue: z.core.$ZodIssue, input: unknown): string {
       return `expected ${issue.expected}, received ${kindOf(got)}`;
     }
     case "invalid_value":
-      // Issue 1412: named by its kind and length, never quoted (a file
-      // validated by path may hold anything at that key).
       return `invalid value (${described(valueAt(input, issue.path))}) — must be one of: ${issue.values.map(String).join(", ")}`;
     case "invalid_union":
       return "value does not match any valid shape";
@@ -85,16 +68,13 @@ function zodIssueMessage(issue: z.core.$ZodIssue, input: unknown): string {
   }
 }
 
-/** Suggestion text for specific paths / issues. */
 function suggestionFor(issue: z.core.$ZodIssue): string | undefined {
   const pathStr = zodPathToString(issue.path);
 
-  // auth arrays in smoke / synthetics
   if (pathStr.includes("auth")) {
     return 'Valid roles are: "admin", "user", "beta"';
   }
 
-  // health with missing url/cmd
   if (pathStr.includes("health")) {
     return 'HTTP checks need "url"; shell checks need "type: shell" and "cmd"; container checks need "type: container" and "project" + "service", or "container_name"';
   }
@@ -102,10 +82,8 @@ function suggestionFor(issue: z.core.$ZodIssue): string | undefined {
   return undefined;
 }
 
-/** Map Zod issues to ValidationErrors. */
 export function issuesToErrors(
   issues: readonly z.core.$ZodIssue[],
-  /** What was validated: a message names what it found there. */
   input?: unknown,
 ): ValidationError[] {
   return issues.map((issue) => ({
@@ -115,16 +93,8 @@ export function issuesToErrors(
   }));
 }
 
-// ── Main export ───────────────────────────────────────────────────────────────
 
-/**
- * Validate a .den.yml manifest.
- *
- * @param input - A parsed object or a raw YAML string.
- * @returns A ValidationResult with errors, warnings, and the detected version.
- */
 export interface ValidateOptions {
-  /** The org's environments; default: the org config's (see orgEnvironments). */
   environments?: readonly string[];
 }
 
@@ -133,8 +103,6 @@ function environmentsFor(opts: ValidateOptions): readonly string[] {
   try {
     return orgEnvironments();
   } catch {
-    // An unreadable org config is reported where it is read; validate the
-    // manifest against Den's built-in environment list meanwhile.
     return builtinEnvironments();
   }
 }
@@ -143,7 +111,6 @@ export function validateManifest(
   input: unknown,
   opts: ValidateOptions = {},
 ): ValidationResult {
-  // 1. Parse YAML string if needed
   let parsed: unknown = input;
   if (typeof input === "string") {
     try {
@@ -163,7 +130,6 @@ export function validateManifest(
     }
   }
 
-  // 2. Detect version
   const rawVersion =
     parsed !== null &&
     typeof parsed === "object" &&
@@ -175,7 +141,6 @@ export function validateManifest(
 
   const warnings: ValidationError[] = [];
 
-  // 3. Warn on unknown future versions but still validate with the latest schema
   const isKnown = KNOWN_VERSIONS.includes(
     detectedVersion as (typeof KNOWN_VERSIONS)[number],
   );
@@ -186,18 +151,14 @@ export function validateManifest(
     });
   }
 
-  // 4. Pick schema — fall back to latest for unknown future versions
   const schema =
     schemaByVersion[detectedVersion] ?? schemaByVersion[CURRENT_SCHEMA_VERSION];
 
-  // 5. Run Zod validation
   const result = schema.safeParse(parsed);
 
   if (result.success) {
-    // Env names in `runs` / `target.env` must be the org's (R13).
     const envs = environmentsFor(opts);
     const placement = placementErrors(parsed, envs);
-    // Issue 208: what the verify: block's schema can't say.
     const verify = (result.data as { verify?: VerifyConfig }).verify;
     const errors = [
       ...placement,
@@ -218,7 +179,6 @@ export function validateManifest(
     };
   }
 
-  // 6. Map Zod issues → ValidationError[]
   const errors = issuesToErrors(result.error.issues, parsed);
 
   return {
@@ -229,7 +189,6 @@ export function validateManifest(
   };
 }
 
-// ── Layers ────────────────────────────────────────────────────────────────────
 
 const schemaTools: SchemaTools = {
   version: CURRENT_SCHEMA_VERSION,
@@ -238,11 +197,6 @@ const schemaTools: SchemaTools = {
   issuesToErrors: (issues, input) => issuesToErrors(issues, input),
 };
 
-/**
- * Validate each manifest layer of the repo at `repoPath` (its own or the
- * held manifest, then manifests/<repo>.override.yml), then the merge.
- * See validate-layers.ts.
- */
 export function validateManifestLayers(
   repoPath: string,
   opts: ValidateLayersOptions = {},

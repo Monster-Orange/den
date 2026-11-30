@@ -1,24 +1,3 @@
-/**
- * Issue 415: GET /api/report says each destination's visibility on GitHub
- * (report-visibility.ts), read with the person's `gh`, so the Report form
- * says who can see a report.
- *
- * - private and internal repos say so; public says public;
- * - when the person's `gh` can't say (no sign-in, a failure, no answer),
- *   GitHub's tokenless answer is asked: a public repo is public there;
- * - still not known: "unknown", never "public" (the form then neither says
- *   public nor claims private). With no sign-in, `gh` is not asked;
- * - a real answer is kept for feedback.visibility_cache_hours: a second
- *   open within it makes no second call; after it, one more; kept on disk
- *   too. A failure is held feedback.visibility_retry_seconds (60; 0: asked
- *   again on every open), then asked again;
- * - a slow GitHub never holds the form past
- *   feedback.visibility_timeout_seconds: unknown now, the real answer on
- *   the next open, from the same one call.
- *
- * `gh` is a fake: never the real one, no network. Invented names only; a
- * temp state directory per test.
- */
 import { beforeEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as http from "http";
@@ -38,14 +17,12 @@ import { tempDirs } from "../../temp-dirs.js";
 
 const tempDir = tempDirs();
 
-/** What GitHub says for each repo: its JSON, a failure, or a wait. */
 let answers: Record<string, GhResult | (() => Promise<GhResult>)> = {};
 let signedIn = true;
 let user: Record<string, unknown> = {};
 let state = "";
 let clock = 1_000_000;
 const lookups: string[] = [];
-/** GitHub's answer without a sign-in (only a public repo shows there). */
 let anon: Record<string, "public"> = {};
 const anonLookups: string[] = [];
 
@@ -93,7 +70,6 @@ const deps = (): ReportRouteDeps => ({
   now: () => clock,
 });
 
-/** GET /api/report through the real handler, no socket. */
 async function info(): Promise<{
   repos: { repo: string; visibility?: string; audience?: string }[];
 }> {
@@ -200,12 +176,10 @@ describe("GET /api/report: each destination's visibility (issue 415)", () => {
     clock += 3_600_000;
     expect(visOf(await info())["acme-eng/notes"]).toBe("private");
     expect(lookups).toHaveLength(2);
-    // Kept on disk too, for the next start.
     const kept = JSON.parse(
       fs.readFileSync(path.join(state, "report-visibility.json"), "utf-8"),
     );
     expect(kept["acme-eng/notes"].v).toBe("private");
-    // After the hours kept: asked again.
     clock += 2 * 3_600_000;
     await info();
     expect(lookups).toHaveLength(4);
@@ -217,16 +191,13 @@ describe("GET /api/report: each destination's visibility (issue 415)", () => {
       "acme-eng/notes": { code: 1, stdout: "", stderr: "HTTP 502" },
     };
     expect(visOf(await info())["acme-eng/notes"]).toBe("unknown");
-    // Within a minute: held, so repeated opens don't storm GitHub.
     clock += 30_000;
     await info();
     expect(lookups.filter((r) => r === "acme-eng/notes")).toHaveLength(1);
-    // After it, well within the hours kept: asked again, now private.
     clock += 31_000;
     answers["acme-eng/notes"] = ok({ private: true, visibility: "private" });
     expect(visOf(await info())["acme-eng/notes"]).toBe("private");
     expect(lookups.filter((r) => r === "acme-eng/notes")).toHaveLength(2);
-    // The real answer is kept for the hours; public stayed kept too.
     clock += 3_600_000;
     await info();
     expect(lookups).toHaveLength(3);
@@ -246,13 +217,10 @@ describe("GET /api/report: each destination's visibility (issue 415)", () => {
     await info();
     clock += 3000;
     await info();
-    // 4 s after the last failure: still held.
     expect(lookups.filter((r) => r === "acme-eng/notes")).toHaveLength(2);
     clock += 3000;
     await info();
-    // 7 s after it: asked again.
     expect(lookups.filter((r) => r === "acme-eng/notes")).toHaveLength(3);
-    // The real answer is still kept for the hours.
     expect(lookups.filter((r) => r === "acme-eng/engine")).toHaveLength(1);
   });
 
@@ -274,7 +242,6 @@ describe("GET /api/report: each destination's visibility (issue 415)", () => {
     const t0 = Date.now();
     expect(visOf(await info())["acme-eng/notes"]).toBe("unknown");
     expect(Date.now() - t0).toBeLessThan(3000);
-    // Still running: a second open waits again, with no second call.
     const second = info();
     release(ok({ private: true }));
     expect(visOf(await second)["acme-eng/notes"]).toBe("private");
@@ -295,7 +262,6 @@ describe("visibilityOf: GitHub's repo answer", () => {
 });
 
 describe("publicRepoVisibility: GitHub's tokenless answer (a stubbed fetch, no network)", () => {
-  /** A fetch that answers `status` with `body`, or throws. */
   const stub = (status: number | "throw", body: unknown = {}) => {
     const calls: { url: string; signal?: AbortSignal }[] = [];
     const f = (async (url: string, init?: RequestInit) => {

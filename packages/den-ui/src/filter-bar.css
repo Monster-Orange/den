@@ -1,7 +1,3 @@
-/* den-ui: the filter bar's look (filter-bar.js, issue 552). Tokens only:
-   no colour of its own. Linked, never injected: clean under style-src
-   'self'. The row (the host's start node, Filters, the host's end nodes),
-   the chosen chips under it, the facet panel under them. */
 .den-fb {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -25,7 +21,6 @@
 .den-fb-end {
   flex: none;
 }
-/* Filters, a chip, Clear all, a facet's Clear and an option: one button. */
 .den-fb-toggle,
 .den-fb-chip,
 .den-fb-clear-all,
@@ -55,7 +50,6 @@
 .den-fb-opt {
   border-radius: 999px;
 }
-/* A chosen value: an accent edge; the facet's name muted before it. */
 .den-fb-chip {
   border-color: var(--accent);
 }
@@ -66,7 +60,6 @@
 .den-fb-x {
   color: var(--muted);
 }
-/* Clear all and a facet's Clear: quiet, link-like buttons. */
 .den-fb-clear-all,
 .den-fb-facet-clear {
   border-color: transparent;
@@ -90,7 +83,6 @@
   outline: 2px solid var(--focus-ring, var(--accent));
   outline-offset: var(--focus-offset, 2px);
 }
-/* The chips: a list in a row of their own, wrapping on a wide page. */
 .den-fb-chips {
   display: flex;
   flex-wrap: wrap;
@@ -104,7 +96,6 @@
 .den-fb-chips > li {
   flex: none;
 }
-/* The panel: a facet per column, as many as fit. */
 .den-fb-panel {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
@@ -154,8 +145,6 @@
   border-style: dashed;
   color: var(--muted);
 }
-/* A phone or a narrow pane: the start node (a find box) on its own line,
-   Filters fills the next; the chips scroll in their own row. */
 @media (max-width: 720px) {
   .den-fb-start {
     flex-basis: 100%;
@@ -171,7 +160,6 @@
     padding-bottom: 2px;
   }
 }
-/* Touch and narrow: every control a 44px target. */
 @media (max-width: 720px), (pointer: coarse) {
   .den-fb-toggle,
   .den-fb-chip,

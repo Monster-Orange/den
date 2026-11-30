@@ -1,15 +1,3 @@
-/**
- * SEC-2a's approve-with-a-code, as the request checks apply it (a pure
- * function of the request). Beyond loopback, from a browser Den can't
- * place:
- *  - asking for a code is sign-in free: an allowed Origin, no CSRF token
- *    (the signed-out page holds none); another site's is refused;
- *  - its poll carries its own id: same-origin, or bare (a plain-http LAN
- *    origin gets no fetch metadata), never cross-site;
- *  - the waiting list, approve and deny need a session or a bearer;
- *  - an agent's token reaches none of them.
- * The real server's wiring is sec2a-pair.integration.test.ts.
- */
 import { describe, expect, it } from "@jest/globals";
 import type * as http from "http";
 import {
@@ -43,7 +31,6 @@ const ctx = (): GuardContext => ({
   peerIsEdge: (r) => isEdgePeer(r.socket?.remoteAddress),
   localNet: () => ({ own: ["127.0.0.1", "::1"], bridges: [] }),
 });
-/** Through the edge, for a browser on another machine. */
 const req = (
   method: string,
   url: string,
@@ -164,7 +151,6 @@ describe("D67: its page withdraws its code as it goes", () => {
         ctx(),
       ).ok,
     ).toBe(false);
-    // Only the withdraw: a POST to the poll itself still needs a CSRF token.
     expect(
       checkRequest(
         req("POST", POLL, { origin: `https://${EDGE}` }),

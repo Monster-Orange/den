@@ -1,21 +1,3 @@
-/**
- * Issue 1333 (tests first), without a browser: "Allow this computer?"
- * popped up unasked, looked as if it showed the code, and didn't say
- * where the request came from.
- *
- *  1. The dialog's code box has no example code in it, and a label.
- *  2. A request carries the Den address it opened, and the dialog says
- *     where it came from and when.
- *  3. The signed-out page asks for no code until its button is clicked; a
- *     sign-in link's own request still opens at once; a page restored
- *     from the back-forward cache doesn't ask by itself.
- *  4. The dialog says to Deny an unexpected request, and Deny has the
- *     focus first.
- *  5. Each request's start and end is logged with no code and no poll id,
- *     and doctor counts the last day's, and those nobody approved.
- *  Every new word is in en, es and ja.
- * Invented names and addresses only.
- */
 import {
   afterEach,
   beforeEach,
@@ -59,7 +41,7 @@ function catalogs(): Record<string, Table> {
     try {
       vm.runInContext(read(f), ctx, { filename: f });
     } catch {
-      // shell.js stops at its first DOM use; its catalog is set before it.
+      /* empty */
     }
   }
   return window.denMessages as Record<string, Table>;
@@ -279,7 +261,6 @@ describe("issue 1333 (5): doctor's Sign-in requests row", () => {
 });
 
 describe("issue 1333 (3): the signed-out page asks for no code until clicked", () => {
-  /** A small stand-in DOM: the box's HTML and its buttons' handlers. */
   let calls: { url: string; method: string }[] = [];
   let winHandlers: Record<string, ((e: unknown) => void)[]> = {};
   let box: { innerHTML: string; buttons: Record<string, () => void> };

@@ -1,20 +1,3 @@
-/**
- * The graph's details panel. Everything in it comes from three registries,
- * so a new panel (tests, security, releases, a distribution's own) is one
- * entry in each:
- *
- *   ACTIONS  { id, label, for: ["service"|"repo"], when(x), tier: "common"|"commands"|"tools"|"danger",
- *              primaryWhen?(x), disabled?(x) → reason string, confirm?: true, run(x) }
- *   TABS     { id, label, for, when?(x), order }
- *   SECTIONS { id, tab, title?, for, when?(x), order, render(x) → HTMLElement|string }
- *
- * Kinds: "service" (x = a model service) and "repo" (x = { repo, services }).
- * Tiering (graph-model.js resolveActions): one primary, up to two common
- * actions beside it, the rest in More grouped as Manifest commands / Tools /
- * Careful; Careful actions confirm inline on a second click.
- *
- * graph.js binds the context (model, hooks, view helpers) with bindPanel().
- */
 import { linkOpen } from "/term-input.js";
 import { timeHtml } from "/kit/time.js";
 import { healthReason } from "./value-words.js";
@@ -36,7 +19,6 @@ import {
   statusWord,
 } from "/graph-model.js";
 
-/** ctx: { model(), st, hooks, toast(msg), selectTab(id), focusOn(sel), refresh() } */
 let C = null;
 export function bindPanel(ctx) {
   C = ctx;
@@ -52,17 +34,14 @@ export const esc = (s) =>
   );
 
 const has = (s, c) => s.commands.includes(c);
-/** Runs here: local, has a runtime, and is on disk. */
 const runsHere = (s) => isLocal(s) && s.runs !== "none" && s.cloned;
 const repoEntry = (r) => entryOf(C.model(), r.repo);
 const anyHere = (r) => r.services.some(runsHere);
 const LIFECYCLE = ["up", "down", "restart"];
 
-/** Restart is the declared command, or down + up when both exist (as the CLI). */
 const canRestart = (s) => has(s, "restart") || (has(s, "up") && has(s, "down"));
 
 export const ACTIONS = [
-  // ── service ──
   {
     id: "start",
     label: "Start",
@@ -88,8 +67,6 @@ export const ACTIONS = [
     tier: "common",
     when: (s) => !!(s.open || s.target?.url),
     primaryWhen: (s) => s.health.ok !== false || !isLocal(s),
-    // D35: a real link (actBtn, the menu), never window.open: Safari
-    // blocks that from a delegated click. run is for ⌘K and the like.
     href: (s) => s.open || s.target?.url,
     run: (s) => linkOpen(s.open || s.target.url),
   },
@@ -118,7 +95,6 @@ export const ACTIONS = [
     when: (s) => runsHere(s) && has(s, "up"),
     run: (s) => C.hooks.upWithDeps(s.repo),
   },
-  // ── repo (system-level: runs against the repo's entrypoint, as the CLI does) ──
   {
     id: "repo-start",
     label: "Start",
@@ -154,7 +130,6 @@ export const ACTIONS = [
     when: anyHere,
     run: (r) => C.hooks.upWithDeps(r.repo),
   },
-  // ── tools ──
   {
     id: "terminal",
     label: "Terminal in repo",
@@ -262,7 +237,6 @@ export const ACTIONS = [
       );
     },
   },
-  // ── careful ──
   {
     id: "stop",
     label: "Stop",
@@ -301,10 +275,6 @@ export const ACTIONS = [
   },
 ];
 
-/**
- * Pin or unpin to the rail (R14): the shell's Pinned group. A preference
- * only (/api/settings `shell.pins`). Absent outside the shell.
- */
 function pinButton(id) {
   const sh = typeof window !== "undefined" ? window.denShell : null;
   if (!sh) return "";
@@ -315,7 +285,6 @@ function pinButton(id) {
   return `<button class="dg-ib" data-pin-toggle="${esc(id)}" aria-pressed="${on}" title="${esc(label)}" aria-label="${esc(label)}">${on ? "★" : "☆"}</button>`;
 }
 
-/** The manifest's own commands (setup, seed, reset-db, …) become actions too. */
 function commandActions(s) {
   if (!runsHere(s)) return [];
   return s.commands
@@ -348,10 +317,6 @@ export const TABS = [
   { id: "activity", label: "Activity", for: ["service", "repo"], order: 4 },
 ];
 
-/**
- * 0.4.45: the registries keep their English; these put it through the
- * catalog at render time. Repo actions share their service twin's words.
- */
 const actKey = (id) =>
   "gr.act." +
   id
@@ -400,7 +365,6 @@ function logsText(l) {
 }
 
 export const SECTIONS = [
-  // Overview: is it OK, where is it, what does it touch
   {
     id: "remote-note",
     tab: "overview",
@@ -565,7 +529,6 @@ export const SECTIONS = [
         ],
       ]),
   },
-  // Services (repo): each row with its own primary action
   {
     id: "svc-list",
     tab: "services",
@@ -579,7 +542,6 @@ export const SECTIONS = [
         })
         .join("")}</tbody></table>`,
   },
-  // Logs: the live tail inline
   {
     id: "logs",
     tab: "logs",
@@ -587,7 +549,6 @@ export const SECTIONS = [
     order: 0,
     render: (s) => logTail(s),
   },
-  // Config
   {
     id: "commands",
     tab: "config",
@@ -637,7 +598,6 @@ export const SECTIONS = [
       ]);
     },
   },
-  // Activity: the audit trail (R14), yours and agents'
   {
     id: "activity",
     tab: "activity",
@@ -647,7 +607,6 @@ export const SECTIONS = [
   },
 ];
 
-/** An http(s) URL for action `a` on `x` (D35), else "". */
 function actionHref(a, x) {
   const url = a.href?.(x);
   return typeof url === "string" && /^https?:\/\//i.test(url) ? url : "";
@@ -691,7 +650,6 @@ function actionBar(x) {
   return `<div class="dg-actions">${primary ? actBtn(primary, x, "primary") : ""}${common.map((a) => actBtn(a, x)).join("")}${menu}</div>`;
 }
 
-/** The entity behind a selection: { kind, x }. */
 export function entity(sel) {
   const m = C.model();
   if (sel.repo)
@@ -705,15 +663,12 @@ export function entity(sel) {
   return s ? { kind: "service", x: s } : null;
 }
 
-// Live sections (log tail, activity fetch) register a disposer here; a
-// re-render or close disposes them, so one panel holds at most one stream.
 let disposers = [];
 export function disposePanel() {
   for (const d of disposers) d();
   disposers = [];
 }
 
-/** Fill `el` with the panel for `sel`. Returns false if the selection is gone. */
 export function renderPanel(el, sel) {
   disposePanel();
   const e = entity(sel);
@@ -786,7 +741,6 @@ export function renderPanel(el, sel) {
   return true;
 }
 
-/** Run an action by id for a data-key ("repo:<r>" or a service id). */
 export function runAction(id, key) {
   const e = entity(
     key.startsWith("repo:") ? { repo: key.slice(5) } : { id: key },

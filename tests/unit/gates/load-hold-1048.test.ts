@@ -1,12 +1,3 @@
-/**
- * Issue 1048: at 12:00 PT on 11-22 the build machine reached load 104 on 18
- * cores. One cpu slot ran a test runner with ~18 workers beside 8 lanes'
- * type checks: a slot was granted with no regard to how heavy its run is.
- *   1. A cpu slot's run gets DEN_GATE_WORKERS = max(2, floor(cores / cpu_slots)).
- *   2. New cpu grants wait while the 5-minute load is over
- *      load_hold_per_core × cores (default 3; 0 turns it off), but only
- *      while another cpu run is going. Release runs and holders never wait.
- */
 import { describe, expect, it } from "@jest/globals";
 import fs from "fs";
 import os from "os";
@@ -55,7 +46,7 @@ describe("new cpu grants wait while the machine is overloaded (issue 1048)", () 
     if (c.ok) s.writeSettings(c.patch);
     const a = ask(s, "a");
     expect(a.grantedAt).toBeDefined();
-    load5 = 60; // over 3 × 18 = 54
+    load5 = 60;
     const b = ask(s, "b");
     expect(b.grantedAt).toBeUndefined();
     const why = loadHold(s.list(), s.settings(), s.load(), s.cores());

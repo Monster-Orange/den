@@ -1,19 +1,3 @@
-/**
- * MCP-2: what an agent reads, shaped so it gets a whole, honest picture.
- *
- *   - Scoped answers say so (MCP-2.2): a `scope` block naming the workspace
- *     shown and how much is left out (`hidden: { repos: 6 }`), pointing at
- *     `org_summary` for the rest.
- *   - Health is honest (MCP-2.4): every row has a `state` (up, down,
- *     redirect, pending, unknown, not-checked), and a row with no verdict
- *     says why.
- *   - `org_summary` (MCP-2.1): every workspace and repo with status counts,
- *     the graph, the edge and the environments, for every agent. It never
- *     carries logs, env values, commands, URLs, paths or check output from
- *     outside the agent's own workspace: only names and counts.
- *
- * Pure: the tools fetch, these shape.
- */
 import { rollupRepo } from "../../shared/health/rollup.js";
 import { notCheckedReason } from "../../shared/health/not-checked.js";
 import type { McpScope } from "./scope.js";
@@ -26,17 +10,11 @@ const asArray = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
 const str = (v: unknown): string | undefined =>
   typeof v === "string" && v.length > 0 ? v : undefined;
 
-// ── Workspaces and their repos ──────────────────────────────────────────────
 
-/** Workspace names in an /api/workspaces body. */
 export function workspaceNames(body: unknown): string[] {
   return Object.keys(asRecord(asRecord(body).workspaces));
 }
 
-/**
- * The repos a workspace's config names: its service addresses' repos
- * ("shop/api" → shop) and its managed clones.
- */
 export function workspaceRepos(body: unknown, ws: string): string[] {
   const cfg = asRecord(asRecord(asRecord(body).workspaces)[ws]);
   const repos = new Set<string>();
@@ -46,7 +24,6 @@ export function workspaceRepos(body: unknown, ws: string): string[] {
   return [...repos].sort();
 }
 
-/** Every repo any workspace names. */
 function orgRepos(body: unknown): Set<string> {
   const all = new Set<string>();
   for (const ws of workspaceNames(body))
@@ -54,12 +31,10 @@ function orgRepos(body: unknown): Set<string> {
   return all;
 }
 
-// ── The scope block (MCP-2.2) ───────────────────────────────────────────────
 
 export interface ScopeBlock {
   workspace: string;
   actor: string;
-  /** Set when `workspace` is a granted one, not the agent's own. */
   grantedFrom?: string;
   grants?: string[];
   otherWorkspaces: number;
@@ -67,12 +42,6 @@ export interface ScopeBlock {
   note: string;
 }
 
-/**
- * The `scope` of a scoped answer about workspace `shown`: what it shows
- * ("3 services in north (your scope)"), and what it leaves out: the other
- * workspaces and their repos (`hidden.repos`: repos only they name), plus
- * any count the tool adds (`extraHidden`, e.g. stacks).
- */
 export function scopeBlock(
   scope: McpScope,
   workspacesBody: unknown,
@@ -108,7 +77,6 @@ export function scopeBlock(
   };
 }
 
-// ── Honest health (MCP-2.4) ─────────────────────────────────────────────────
 
 export type RowState =
   | "up"
@@ -118,7 +86,6 @@ export type RowState =
   | "unknown"
   | "not-checked";
 
-/** One /api/health row's state. */
 export function rowState(row: Rec): RowState {
   if (row.ok === true) return "up";
   if (row.ok === false) return "down";
@@ -129,7 +96,6 @@ export function rowState(row: Rec): RowState {
   return "not-checked";
 }
 
-/** Why a row has the state it has, when that is not obvious from it. */
 function rowWhy(row: Rec, state: RowState, env: string): string | undefined {
   if (state === "redirect")
     return `redirect: ${row.status ?? "3xx"} → ${String(row.redirect)} (answering; not counted as down)`;
@@ -149,7 +115,6 @@ function rowWhy(row: Rec, state: RowState, env: string): string | undefined {
   return undefined;
 }
 
-/** A health row with its `state`, and `why` when it has no plain verdict. */
 export function annotateRow(row: unknown, env: string): Rec {
   const r = asRecord(row);
   const state = rowState(r);
@@ -184,7 +149,6 @@ function countStates(states: RowState[]): StateCounts {
   return c;
 }
 
-/** The `status` answer: counts, then every row with its state. */
 export function statusView(rows: unknown, env: string): Rec {
   const services = asArray(rows).map((r) => annotateRow(r, env));
   return {
@@ -194,13 +158,7 @@ export function statusView(rows: unknown, env: string): Rec {
   };
 }
 
-// ── The graph ───────────────────────────────────────────────────────────────
 
-/**
- * A scoped `graph` (MCP-2.2): the workspace's own repos and the edges out
- * of them. A repo they depend on outside the workspace is named in
- * `outside`; the org-wide map is `org_summary.graph`.
- */
 export function graphInScope(graph: unknown, repos: readonly string[]): Rec {
   const g = asRecord(graph);
   const mine = new Set(repos);
@@ -225,14 +183,6 @@ export function graphInScope(graph: unknown, repos: readonly string[]): Rec {
   };
 }
 
-/**
- * The org-wide map from each active workspace's /api/graph (the web server
- * derives a graph for one workspace: its repos, as that workspace checks
- * them out). Nodes are the union; an edge two workspaces both derive is
- * listed once (the first's). `order` is a startup order within one
- * workspace, so it is kept only when there is one. A workspace whose graph
- * failed is named in `unavailable`; when every one failed, the first error.
- */
 export function mergeGraphs(
   graphs: readonly { workspace: string; graph: unknown }[],
 ): Rec {
@@ -266,7 +216,6 @@ export function mergeGraphs(
   };
 }
 
-/** The org-wide graph with names and edge kinds only (no evidence). */
 function graphSummary(graph: unknown): Rec {
   const g = asRecord(graph);
   if (str(g.error)) return { error: g.error };
@@ -297,7 +246,6 @@ function graphSummary(graph: unknown): Rec {
   };
 }
 
-// ── The org summary (MCP-2.1) ───────────────────────────────────────────────
 
 export type WorkspaceState =
   | "running"
@@ -315,7 +263,6 @@ function workspaceState(active: boolean, c: StateCounts): WorkspaceState {
   return "unknown";
 }
 
-/** Rows that belong to workspace `ws`: named in `workspaces`, else by repo. */
 function rowsOf(rows: Rec[], ws: string, repos: Set<string>): Rec[] {
   return rows.filter((r) =>
     Array.isArray(r.workspaces)
@@ -352,7 +299,6 @@ function repoSummary(repo: string, rows: Rec[], active: boolean): Rec {
   };
 }
 
-/** The edge in a few fields: up, domains, TLS and whether HTTPS serves. */
 function edgeSummary(edge: unknown): Rec {
   const e = asRecord(edge);
   if (e.configured === false) return { configured: false };
@@ -378,20 +324,13 @@ function edgeSummary(edge: unknown): Rec {
 
 export interface OrgSummaryInput {
   workspaces: unknown;
-  /** /api/health for every active workspace (local). */
   health: unknown;
   graph: unknown;
   edge: unknown;
   environments: unknown;
-  /** Scoped: the agent's own workspace's /api/health rows (local). */
   own?: unknown;
 }
 
-/**
- * The org summary. For workspaces outside the scope only names and counts
- * are copied: never a row's url, check, error, path or links, and never
- * the graph's evidence.
- */
 export function orgSummary(input: OrgSummaryInput, scope?: McpScope): Rec {
   const body = asRecord(input.workspaces);
   const active = new Set(asArray(body.active).map(String));

@@ -1,24 +1,3 @@
-/**
- * FB (den#81): where a report goes, how many a person may send, and the
- * drafts ("Finish later", and agents' drafts) on this computer.
- *
- *   - Destination: owner/repo from the engine's package `bugs.url` (never
- *     hard-coded), plus the distribution's own `feedback.repo` when it
- *     names one: then the form offers both.
- *   - `feedback.enabled: false` (the distribution's config or user.yml)
- *     hides every entry point.
- *   - `feedback.max_per_hour` (5): reports one person sends in an hour.
- *     The times are kept on disk, so a restart doesn't reset them.
- *   - `feedback.visibility_cache_hours` (24) and
- *     `feedback.visibility_timeout_seconds` (3): how long a destination's
- *     visibility on GitHub is kept, and how long Report waits to learn it;
- *     `feedback.visibility_retry_seconds` (60): how long a failed lookup is
- *     held before asking again (issue 415, report-visibility.ts).
- *   - Drafts: one JSON file each under <state>/reports/drafts. An agent's
- *     draft stays a draft until a person sends it.
- *
- * Nothing here talks to GitHub (report-routes.ts does, through `gh`).
- */
 import * as fs from "fs";
 import * as path from "path";
 import { randomBytes } from "crypto";
@@ -29,24 +8,14 @@ import { isRepoName } from "./repo-name.js";
 export interface FeedbackSettings {
   enabled: boolean;
   maxPerHour: number;
-  /** owner/repo of every destination, the engine's first. */
   repos: string[];
-  /** How long the page's screenshot may take before it is skipped (s). */
   captureSeconds: number;
-  /** How many of the person's reports My reports shows. */
   myReportsMax: number;
-  /** Issue 415: how long a destination's visibility is kept (hours). */
   visibilityCacheHours: number;
-  /** Issue 415: how long Report waits to learn it (seconds). */
   visibilityTimeoutSeconds: number;
-  /** Issue 415: how long a failed lookup is held before asking again (s). */
   visibilityRetrySeconds: number;
 }
 
-/**
- * Issue 415: the visibility lookup's limits (user.yml feedback.*), each
- * with its range and default; Settings and `config` check the same.
- */
 export const VISIBILITY_LIMITS = {
   visibility_cache_hours: { min: 0, max: 720, default: 24 },
   visibility_timeout_seconds: { min: 0.5, max: 60, default: 3 },
@@ -62,22 +31,16 @@ function inRange(
     : l.default;
 }
 
-/** owner/repo from a GitHub URL (https://github.com/o/r/issues), else null. */
 export function repoOfUrl(u: unknown): string | null {
   if (typeof u !== "string") return null;
   const m =
     /^https:\/\/github\.com\/([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+?)(?:\.git)?(?:\/.*)?$/.exec(
       u.trim(),
     );
-  // "o/.." from a URL is no repo.
   const repo = m ? `${m[1]}/${m[2]}` : null;
   return isRepoName(repo) ? repo : null;
 }
 
-/**
- * The feedback settings. `pkg` is the engine's package.json, `dist` the
- * distribution's `feedback:` block, `user` user.yml's.
- */
 export function feedbackSettings(
   pkg: { bugs?: unknown } | null,
   dist: unknown,
@@ -133,7 +96,6 @@ export function feedbackSettings(
 
 const HOUR = 3_600_000;
 
-/** The sent-report clock: who sent when, on disk. */
 export function sentLog(stateDir: string) {
   const file = path.join(stateDir, "reports", "sent.json");
   const read = (): Record<string, number[]> => {
@@ -145,11 +107,9 @@ export function sentLog(stateDir: string) {
     }
   };
   return {
-    /** How many `who` sent in the last hour. */
     recent(who: string, now = Date.now()): number {
       return (read()[who] ?? []).filter((t) => now - t < HOUR).length;
     },
-    /** When `who` may send again (the oldest in the hour, plus an hour). */
     nextAt(who: string, now = Date.now()): number {
       const r = (read()[who] ?? []).filter((t) => now - t < HOUR).sort();
       return r.length ? r[0] + HOUR : now;
@@ -167,7 +127,6 @@ export function sentLog(stateDir: string) {
 
 export interface ReportDraft {
   id: string;
-  /** "person" (Finish later) or "agent:<id>". */
   by: string;
   savedAt: string;
   kind: string;
@@ -176,11 +135,9 @@ export interface ReportDraft {
   sections: Record<string, boolean>;
   redact: boolean;
   repo?: string;
-  /** The masked screenshot, a data: URL, when there is one. */
   shot?: string;
 }
 
-/** The drafts, on this computer: <state>/reports/drafts/<id>.json. */
 export function draftStore(stateDir: string) {
   const dir = path.join(stateDir, "reports", "drafts");
   const fileOf = (id: string) => {
@@ -200,7 +157,7 @@ export function draftStore(stateDir: string) {
         try {
           out.push(JSON.parse(fs.readFileSync(path.join(dir, n), "utf-8")));
         } catch {
-          /* unreadable: skipped */
+          /* empty */
         }
       return out.sort((a, b) => b.savedAt.localeCompare(a.savedAt));
     },
@@ -231,10 +188,6 @@ export function draftStore(stateDir: string) {
   };
 }
 
-/**
- * The feedback settings from disk: the engine's package.json, the
- * distribution's config file (its `feedback:` block) and user.yml's.
- */
 export function readFeedbackSettings(
   engineRoot: string,
   distConfigFile: string,
@@ -246,7 +199,7 @@ export function readFeedbackSettings(
       fs.readFileSync(path.join(engineRoot, "package.json"), "utf-8"),
     ) as { bugs?: unknown };
   } catch {
-    /* no package: no engine destination */
+    /* empty */
   }
   let dist: unknown = undefined;
   try {
@@ -255,7 +208,7 @@ export function readFeedbackSettings(
     } | null;
     dist = raw?.feedback;
   } catch {
-    /* no config: the defaults */
+    /* empty */
   }
   return feedbackSettings(pkg, dist, user);
 }

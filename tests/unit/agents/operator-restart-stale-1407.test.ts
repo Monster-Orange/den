@@ -1,16 +1,3 @@
-/**
- * Issue 1407 (PR review, Reviewer C): the test operator's restart-stale
- * restarts only the bed's own agents. Two running agents, both on an
- * older Den's tools: "planner", which Den marked testBed, and "reviewer",
- * which it didn't. The operator's restart-stale names and restarts the
- * marked one only; the other is left alone (no signal, listed nowhere).
- * The person's restart-stale still takes both.
- *
- * The request is marked as the operator's act the way index.ts's gate
- * marks it (a fixture session's principal, then markOperatorAct); the
- * gate's own rules (operator install, loopback) are test-operator.test.ts's.
- * A real host on a temp socket with a scripted PTY. Invented names only.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as http from "http";
 import type { AddressInfo } from "net";
@@ -77,7 +64,6 @@ async function api(r: Rig) {
   };
 }
 
-/** Two running agents on an older Den's tools; planner is the bed's own. */
 async function twoStale() {
   const r = await rig();
   for (const id of ["planner", "reviewer"]) {

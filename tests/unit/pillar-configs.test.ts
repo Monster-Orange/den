@@ -1,17 +1,3 @@
-/**
- * Pillar Structure Tests
- *
- * Verifies that all four pillars (api, browser, smoke, perf) have their key
- * files in the right locations after the pillars/ restructure.
- *
- * These tests run fast (no I/O, just existsSync) and catch:
- *   - Accidental file deletions
- *   - Mis-named or mis-moved config files
- *   - Missing setup/discover scripts
- *
- * For Playwright config *loading* validation (fixtures, globalSetup paths, etc.)
- * see `make preflight` step 4 which runs `playwright --list` as a dry-run.
- */
 
 import { describe, it, expect } from "@jest/globals";
 import { existsSync } from "fs";

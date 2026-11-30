@@ -1,24 +1,3 @@
-/**
- * Records from before 0.3.0-dev.37 (0.3.0-dev.38, a consumer's dev.37
- * finding). A daemon record written before `up` recorded process groups has
- * no pgid, and often no pid either, while the service it describes may still
- * be running (a vite on its strict port). `up` and `down` decide what such a
- * record means through adoptLegacyProcess, once:
- *
- *   1. port first: when the service has a known port (servicePort), the
- *      process listening on it, if its cwd is inside the record's repoPath,
- *      is the service. Den adopts its process group: the listener's pgid
- *      and the group leader's start time (the listener's own when the
- *      leader has gone).
- *   2. else a recorded pid that is alive, when every token of the
- *      configured up command (leading VAR=value assignments and an `npx` /
- *      `npm exec` prefix stripped) appears in the argv of some process in
- *      that pid's group: adopted the same way.
- *   3. else the record is stale: nothing is signalled. A listener on the
- *      port from outside repoPath is reported (`busy`), never touched.
- *
- * Nothing here signals a process. `ps` and `lsof` run under LC_ALL=C.
- */
 import { execFileSync } from "child_process";
 import * as fs from "fs";
 import * as path from "path";
@@ -37,19 +16,14 @@ function run(cmd: string, args: string[]): string | null {
       maxBuffer: PS_MAX_BUFFER,
     });
   } catch (e) {
-    // lsof and ps exit 1 when nothing matches; what they printed still counts.
     const out = (e as { stdout?: unknown }).stdout;
     return typeof out === "string" ? out : null;
   }
 }
 
-/** The host tools, injectable for tests of the decision alone. */
 export interface LegacyProbe {
-  /** Pids listening on TCP `port`. */
   listeners(port: number): number[];
-  /** A process's cwd, or null. */
   cwd(pid: number): string | null;
-  /** Every live process: pid, pgid, start time, argv (one line). */
   processes(): ProcRow[];
 }
 
@@ -74,7 +48,6 @@ export const hostProbe: LegacyProbe = {
     return line ? line.slice(1) : null;
   },
   processes() {
-    // lstart is five words in the C locale: "Thu Nov  5 10:00:00 2026".
     const out = run("ps", ["-A", "-o", "pid=,pgid=,stat=,lstart=,command="]);
     const rows: ProcRow[] = [];
     for (const line of (out ?? "").split("\n")) {
@@ -95,7 +68,6 @@ export const hostProbe: LegacyProbe = {
   },
 };
 
-/** A shell command's words, quotes removed (enough to compare, not to run). */
 export function shellWords(cmd: string): string[] {
   const words: string[] = [];
   const re = /"((?:[^"\\]|\\.)*)"|'([^']*)'|(\S+)/g;
@@ -106,24 +78,17 @@ export function shellWords(cmd: string): string[] {
 
 const ASSIGN = /^[A-Za-z_][A-Za-z0-9_]*=/;
 
-/**
- * The tokens a running up must show: the up command's words without the
- * leading VAR=value assignments and an `npx` / `npm exec` prefix (npm runs
- * the binary under its own name, `node …/.bin/vite`).
- */
 export function upTokens(upCommand: string): string[] {
   const words = shellWords(upCommand);
   let i = 0;
   while (i < words.length && ASSIGN.test(words[i])) i++;
   if (words[i] === "npx") {
     i++;
-    // npx's own flags (`npx --yes vite`) are npx's, not the service's.
     while (i < words.length && words[i].startsWith("-")) i++;
   } else if (words[i] === "npm" && words[i + 1] === "exec") i += 2;
   return words.slice(i);
 }
 
-/** Whether `token` is one of the argv words of `command` (or its basename). */
 function inArgv(token: string, command: string): boolean {
   if (/\s/.test(token)) return command.includes(token);
   return shellWords(command).some(
@@ -131,11 +96,6 @@ function inArgv(token: string, command: string): boolean {
   );
 }
 
-/**
- * A service's known port, the first found of: an explicit `port`, the port
- * in its health URL (localhost or 127.0.0.1 forms), a `--port N`,
- * `--port=N` or `-p N` in its up command.
- */
 export function servicePort(svc: {
   port?: unknown;
   healthUrl?: string | null;
@@ -155,7 +115,7 @@ export function servicePort(svc: {
         if (p) return p;
       }
     } catch {
-      /* not a URL */
+      /* empty */
     }
   }
   const words = shellWords(svc.upCommand ?? "");
@@ -188,21 +148,14 @@ export type LegacyVerdict =
   | {
       kind: "adopted";
       group: RecordedProcessGroup;
-      /** The listener (port) or the recorded pid. */
       pid: number;
       port: number | null;
     }
   | {
       kind: "stale";
-      /** A listener on the port Den won't adopt: left alone. */
       busy?: LegacyBusy;
     };
 
-/**
- * A listener on the service's port that is not adopted: its cwd is outside
- * repoPath ("outside"), or it is in the repo but in Den's own process group
- * ("own-group": stopping that group would stop Den) or in init's ("init").
- */
 export interface LegacyBusy {
   port: number;
   pid: number;
@@ -210,7 +163,6 @@ export interface LegacyBusy {
   reason: "outside" | "own-group" | "init";
 }
 
-/** Why a busy port's listener is not `address`, for a warning line. */
 export function busyListenerText(
   busy: LegacyBusy,
   repoPath: string,
@@ -226,19 +178,15 @@ export function busyListenerText(
   return `${head}, outside ${repoPath}: not ${address}, left alone`;
 }
 
-/** The group of `member`, as `down` records one: leader's start, else its own. */
 function groupOf(
   member: ProcRow,
   rows: ProcRow[],
 ): RecordedProcessGroup | null {
-  // Never adopt Den's own group or init's.
   if (member.pgid <= 1) return null;
   const own = rows.find((r) => r.pid === process.pid);
   if (own && own.pgid === member.pgid) return null;
   const leader = rows.find((r) => r.pid === member.pgid);
   if (!leader) {
-    // The leader is gone: the group is recorded by the member that leads it
-    // now in the record's sense (classifyGroup accepts any live member).
     return { pgid: member.pgid, startedAt: member.lstart };
   }
   return { pgid: member.pgid, startedAt: leader.lstart };

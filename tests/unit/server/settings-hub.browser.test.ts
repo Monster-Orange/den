@@ -1,20 +1,3 @@
-/**
- * Settings › Hub (HUB-1.5, HUB-1.7 Connect to Hub).
- *
- * The row is always there. Not connected: Hub's address and Connect.
- * Connected: the company (a link), role, who signed in, this install, and
- * Disconnect. A token Hub refuses offers Reconnect; a role that may no
- * longer connect says to ask an admin. Never the token.
- *
- * Most cases answer /api/hub from the test. One runs the real path: the
- * real server, a fake Hub on 127.0.0.1 (another site, as Hub is), and the
- * browser through Hub's /connect, Den's /hub/callback and back to Settings;
- * then Disconnect revokes the token on Hub.
- *
- * The demo distribution (helpers/agents-page-server.ts; secrets provider
- * none, so the token goes to Den's 0600 file). Needs Playwright's
- * chromium; DEN_SKIP_BROWSER_TESTS=1 skips it. Invented names only.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as crypto from "crypto";
 import * as fs from "fs";
@@ -38,7 +21,6 @@ const errors: string[] = [];
 const TOKEN = "hubi_TESTONLY_conn_7f3a";
 const CODE = "code_TESTONLY_51c";
 
-/** A Hub on 127.0.0.1: /connect, /connect/token, whoami, revoke. */
 const hub = {
   url: "",
   server: null as http.Server | null,
@@ -65,7 +47,6 @@ function startHub(): Promise<void> {
     hub.seen.push({ path: u.pathname, q: Object.fromEntries(u.searchParams) });
     const bearer = req.headers.authorization === `Bearer ${TOKEN}`;
     if (u.pathname === "/connect" && req.method === "GET") {
-      // Hub's approve page, approved (or declined) at once.
       hub.challenge = u.searchParams.get("code_challenge") ?? "";
       hub.redirectUri = u.searchParams.get("redirect_uri") ?? "";
       const back = new URL(hub.redirectUri);
@@ -115,8 +96,6 @@ function startHub(): Promise<void> {
         mcp_url: `${hub.url}/mcp`,
       });
     }
-    // Issue 646: Connect's review asks Hub for each project's suggestions
-    // and the company's projects; this Hub has one project, none suggested.
     if (u.pathname === "/api/projects/suggest") {
       if (!bearer || hub.revoked)
         return json(res, 401, { error: "unauthorized" });
@@ -170,7 +149,6 @@ afterAll(async () => {
 
 const skip = () => !browser;
 
-/** Settings, with /api/hub answered from `answer` (or the real one). */
 async function page(answer?: unknown, width = 1440): Promise<Page> {
   const ctx = await browser!.newContext({
     viewport: { width, height: 900 },
@@ -181,7 +159,7 @@ async function page(answer?: unknown, width = 1440): Promise<Page> {
       for (const k of ["den-changelog-seen", "acme-changelog-seen"])
         localStorage.setItem(k, v);
     } catch {
-      /* none */
+      /* empty */
     }
   }, latest);
   const p = await ctx.newPage();
@@ -286,7 +264,6 @@ describe("#267: Settings › Hub, a section of its own, with Hub's address", () 
       return r.abort();
     });
     expect(await hubText(p)).toMatch(/Example Co/);
-    // Issue 646 (mock v2, 1b): connected, the address waits behind Hub address….
     expect(await p.isVisible("#hub-addr")).toBe(false);
     await p.click('[data-hub-action="address"]');
     expect(await p.inputValue("#hub-addr")).toBe("https://hub.example.com");
@@ -336,7 +313,6 @@ describe("Settings › Hub (HUB-1.7)", () => {
       allowTools: true,
     });
     await p.waitForSelector('[data-hub-state="connected"]');
-    // Issue 646 (mock v2, 1b): the company first, then the list.
     const text = await hubText(p);
     for (const t of [
       "https://hub.example.test",
@@ -347,7 +323,6 @@ describe("Settings › Hub (HUB-1.7)", () => {
       "den on north-box",
     ])
       expect(text).toContain(t);
-    // D51: like the rail's Hub, a plain link: this tab, no new window.
     expect(
       await p.$eval('[data-hub-co] a[href*="/c/acme-co"]', (a) => [
         a.getAttribute("target"),
@@ -428,8 +403,6 @@ describe("Settings › Hub (HUB-1.7)", () => {
             }),
           });
     });
-    // Disconnect asks first, saying what it does; Cancel and Escape do
-    // nothing, and focus goes back to Disconnect.
     await p.click('[data-hub-action="disconnect"]');
     const ask = p.locator("[data-hub-confirm]");
     await ask.waitFor();
@@ -564,7 +537,6 @@ describe("Settings › Hub (HUB-1.7)", () => {
       return r.fulfill({
         status: 202,
         contentType: "application/json",
-        // Issue 1407: each agent's own answer.
         body: JSON.stringify({
           ok: true,
           pending: stale,
@@ -582,7 +554,6 @@ describe("Settings › Hub (HUB-1.7)", () => {
     });
     await p.reload();
     await p.waitForSelector('[data-hub-restart="2"]');
-    // Right after Connect: Den asks Hub's config again (fresh).
     expect(asked).toEqual(["?fresh=1"]);
     expect(await p.textContent("[data-hub-restart]")).toContain(
       "2 agents started before Hub was connected, so they don't have Hub's tools yet.",
@@ -594,7 +565,6 @@ describe("Settings › Hub (HUB-1.7)", () => {
     await p.click('[data-hub-action="restart-stale"]');
     await p.waitForSelector('[data-rs-result="2"]');
     expect(restarts).toBe(1);
-    // Issue 1407: never a fixed line; the job is named, with Restart now.
     expect(
       await p.getAttribute('[data-rs-agent="planner"]', "data-rs-state"),
     ).toBe("now");
@@ -602,7 +572,6 @@ describe("Settings › Hub (HUB-1.7)", () => {
       await p.getAttribute('[data-rs-agent="scout"]', "data-rs-state"),
     ).toBe("job");
     expect(await p.textContent('[data-rs-agent="scout"]')).toContain(JOB_CMD);
-    // Restart now only for the one that waits on the person.
     expect(await p.locator("[data-rs-now]").count()).toBe(1);
     expect(await p.locator('[data-rs-now="scout"]').count()).toBe(1);
     expect(await fits(p)).toBeLessThanOrEqual(0);
@@ -655,15 +624,12 @@ describe("Settings › Hub (HUB-1.7)", () => {
     await p.waitForSelector('[data-hub-state="connected"]', {
       timeout: 20_000,
     });
-    // What Den asked Hub for: its callback, S256, a state, this install.
     const asked = hub.seen.find((x) => x.path === "/connect")!.q;
     expect(asked.redirect_uri).toBe(`${s!.base}/hub/callback`);
     expect(asked.code_challenge_method).toBe("S256");
     expect(asked.code_challenge).toHaveLength(43);
     expect(asked.state.length).toBeGreaterThanOrEqual(8);
     expect(asked.install).toMatch(/^[A-Za-z0-9][A-Za-z0-9 ._-]{0,39}$/);
-    // Back in Settings, with words and the company.
-    // Issue 646 (mock v2, 1c): one line naming the company and its Hub.
     expect(await p.textContent("[data-hub-flash]")).toMatch(
       /Connected to Acme Co \(/,
     );
@@ -671,7 +637,6 @@ describe("Settings › Hub (HUB-1.7)", () => {
     for (const t of ["Acme Co", "member", "pat", "den on test-box"])
       expect(text).toContain(t);
     expect(new URL(p.url()).searchParams.get("hub")).toBeNull();
-    // Kept in Den's own file, 0600; user.yml names the file, not the token.
     const userYml = fs.readFileSync(
       path.join(s!.tmp, "dist", "config", "local", "user.yml"),
       "utf-8",
@@ -686,15 +651,12 @@ describe("Settings › Hub (HUB-1.7)", () => {
     const file = named;
     expect(fs.readFileSync(file, "utf-8").trim()).toBe(TOKEN);
     expect(fs.statSync(file).mode & 0o777).toBe(0o600);
-    // The callback's state is single use: replaying it changes nothing.
     const replay = await fetch(
       `${s!.base}/hub/callback?state=${encodeURIComponent(asked.state)}&code=${CODE}`,
     );
     expect(replay.status).toBe(400);
     expect(hub.exchanged).toHaveLength(1);
-    // Never the token, in any page or answer.
     expect(await p.content()).not.toContain(TOKEN);
-    // Disconnect: revoked on Hub, gone here, back to Connect.
     await p.click('[data-hub-action="disconnect"]');
     await p.click('[data-hub-action="disconnect-yes"]');
     await p.waitForSelector("[data-hub-connect]");

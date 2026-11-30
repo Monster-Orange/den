@@ -1,8 +1,3 @@
-/**
- * SEC-1a (SEC-1 spec §3): the checks every request passes, as a pure
- * function of the request's method and headers. The real server's wiring
- * is sec1a-request-checks.integration.test.ts.
- */
 import { describe, expect, it } from "@jest/globals";
 import type * as http from "http";
 import {
@@ -20,18 +15,12 @@ const ctx = (edge: string[] = []): GuardContext => ({
   loopbackNames: ["localhost", "127.0.0.1", "[::1]"],
   edgeHosts: () => edge,
   verifyBearer: (t) => (t === "den_pt_good" ? "person:someone" : null),
-  // The cookie's value names the session; "good" is the live one.
   session: (r) =>
     /den_session_\d+=good/.test(String(r.headers.cookie ?? ""))
       ? { key: "k".repeat(64), csrf: "the-csrf" }
       : null,
 });
-/** A signed-in browser's cookie (0.4.71: a write needs one on loopback too). */
 const SIGNED = `den_session_${PORT}=good`;
-/**
- * A request from a signed-in browser (these checks are what a session still
- * has to pass); `cookie: ""` for one with no session.
- */
 const req = (
   method: string,
   headers: Record<string, string>,
@@ -201,7 +190,6 @@ describe("the Origin check", () => {
       code: "csrf",
     });
     expect(up("den.io, den.csrf.")).toMatchObject({ ok: false, code: "csrf" });
-    // Not an upgrade: the subprotocol header proves nothing.
     expect(
       checkRequest(
         req("POST", {
@@ -339,7 +327,6 @@ describe("GET /api/session's caller", () => {
 
 describe("GETs that run something (route-classes: shell-grade / mutating)", () => {
   const run = "/api/run?pillar=smoke";
-  // A signed-in browser's (0.4.71): these checks come on top of the sign-in.
   const get = (url: string, headers: Record<string, string>) =>
     ({
       method: "GET",
@@ -419,9 +406,6 @@ describe("GETs that run something (route-classes: shell-grade / mutating)", () =
 });
 
 describe("the sign-in GETs (/auth, the GitHub sign-in poll) with no fetch metadata", () => {
-  // A plain-http origin that isn't localhost (a LAN bind with
-  // web.allow_plain_http_remote) is not "potentially trustworthy": Chromium
-  // sends it no Sec-Fetch-* headers, and a top-level navigation no Origin.
   const LAN = "192.168.1.122";
   const lanCtx = (): GuardContext => ({
     ...ctx(),
@@ -470,18 +454,15 @@ describe("the sign-in GETs (/auth, the GitHub sign-in poll) with no fetch metada
   );
   it("another mutating GET with neither header and no bearer is still refused", () => {
     for (const u of ["/api/run?pillar=smoke", "/api/workspace/exec"]) {
-      // Signed in, with neither header: refused all the same.
       expect(
         checkRequest(get(u, { cookie: SIGNED }, local), ctx()),
       ).toMatchObject({ ok: false, status: 403, code: "origin_rejected" });
-      // Not signed in (0.4.71): a sign-in comes first, here too.
       expect(checkRequest(get(u, {}, local), ctx())).toMatchObject({
         ok: false,
         status: 401,
         code: "signin_required",
       });
     }
-    // Beyond loopback it never gets that far: a sign-in comes first.
     expect(
       checkRequest(get("/api/run", {}, `${LAN}:${PORT}`), lanCtx()),
     ).toMatchObject({ ok: false, status: 401, code: "signin_required" });

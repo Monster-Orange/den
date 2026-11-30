@@ -1,8 +1,3 @@
-/**
- * Den's WebSocket server side (websocket.ts, AG-4a-term's io): the
- * handshake, framing, and what it refuses, on a bare http server with the
- * tests' own client (helpers/ws-client.ts).
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as http from "http";
 import type { AddressInfo } from "net";
@@ -37,7 +32,6 @@ beforeAll(async () => {
           ? { bytes: d.length, binary }
           : { text: d.toString("utf-8"), binary },
       );
-      // Echo, so the client sees our framing of every size.
       ws.send(binary ? d : d.toString("utf-8"));
     });
   });
@@ -124,7 +118,7 @@ describe("frames", () => {
 
   it("closes 1002 on a protocol error: unmasked, a reserved bit, a long or fragmented control frame, a stray continuation, an unknown opcode", async () => {
     const bad = [
-      Buffer.from([0x81, 0x01, 0x61]), // unmasked
+      Buffer.from([0x81, 0x01, 0x61]),
       (() => {
         const f = clientFrame(0x1, Buffer.from("a"));
         f[0] |= 0x40;

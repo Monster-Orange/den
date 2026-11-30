@@ -1,26 +1,3 @@
-/**
- * Issue 208: the `verify:` block in a repo's manifest (VERIFY-SPEC
- * section 3), and the modules it declares.
- *
- *   verify:
- *     layers:
- *       web: { depends_on: [api] }
- *       api: {}
- *     modules:
- *       web/smoke: { kind: smoke }                 # built in: health URLs
- *       api/orders:
- *         kind: integration
- *         cmd: make contract-test                  # or one adapter
- *         environments: [local, staging]           # default [local]
- *         cost: heavy                              # cheap | medium | heavy
- *         watch: [api/src/**]                      # default: the whole repo
- *
- * A module is `<layer>/<name>`. Its kind is one of five (the order runs
- * by kind). It runs through `cmd`, one of Den's adapters, or an outside
- * adapter (`adapter: { name }`); smoke with neither uses the repo's
- * health URLs. Each module carries a mark: what Den can promise about
- * what it sends (VERIFY-SPEC section 6).
- */
 import { z } from "zod";
 import type { ValidationError } from "../types/index.js";
 import { parseCron, parseWindow } from "./cron.js";
@@ -34,7 +11,6 @@ export const VERIFY_KINDS = [
 ] as const;
 export type VerifyKind = (typeof VERIFY_KINDS)[number];
 
-/** Den's adapters that block other methods themselves: "enforced". */
 export const ENFORCING_ADAPTERS = [
   "playwright",
   "k6",
@@ -42,7 +18,6 @@ export const ENFORCING_ADAPTERS = [
   "nuclei",
   "journey",
 ] as const;
-/** Scanners that read the code only (VERIFY-SPEC section 17). */
 export const CODE_SCANNERS = [
   "trivy",
   "gitleaks",
@@ -54,12 +29,6 @@ export const CODE_SCANNERS = [
 export const VERIFY_COSTS = ["cheap", "medium", "heavy"] as const;
 export type VerifyCost = (typeof VERIFY_COSTS)[number];
 
-/**
- * What Den can promise about a module's requests (the Allow shows it):
- * enforced (Den's adapter blocks other methods), declared read-only (a
- * command: Den can't see inside), reads code only (never touches the
- * environment), declared by the service (an outside adapter's word).
- */
 export const VERIFY_MARKS = [
   "enforced",
   "declared-read-only",
@@ -72,7 +41,6 @@ const MODULE_NAME_RE =
   /^[A-Za-z0-9][A-Za-z0-9_-]*\/[A-Za-z0-9][A-Za-z0-9._-]*$/;
 const NAME_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
 
-/** A watch glob: relative to the repo's root, never out of it. */
 const watchPath = z
   .string()
   .min(1)
@@ -99,8 +67,6 @@ const moduleSchema = z
     writes: z.boolean().optional(),
     cost: z.enum(VERIFY_COSTS).optional(),
     watch: z.array(watchPath).min(1).optional(),
-    // Issue 214: when it runs on its own. `env` defaults to local for a scan
-    // of the code, and to the module's one environment otherwise.
     schedule: z
       .object({
         cron: z.string().min(1),
@@ -126,7 +92,6 @@ const moduleSchema = z
     osv: adapterConfig.optional(),
     semgrep: adapterConfig.optional(),
     checkov: adapterConfig.optional(),
-    // An outside adapter (VERIFY-SPEC section 15): its name, its config.
     adapter: z
       .object({ name: z.string().regex(NAME_RE, "an adapter's name") })
       .passthrough()
@@ -151,7 +116,6 @@ export const verifySchema = z
 export type VerifyConfig = z.infer<typeof verifySchema>;
 type ModuleConfig = z.infer<typeof moduleSchema>;
 
-/** Every way a module can run, in the order an error names them. */
 const RUNNERS = [
   "cmd",
   ...ENFORCING_ADAPTERS,
@@ -165,7 +129,6 @@ function runnersOf(m: ModuleConfig): string[] {
 
 const article = (kind: string) => (/^[aeiou]/.test(kind) ? "an" : "a");
 
-/** Each layer and the layers it depends on, every named layer listed. */
 function layerGraph(v: VerifyConfig): Record<string, string[]> {
   const out: Record<string, string[]> = {};
   for (const [l, c] of Object.entries(v.layers ?? {}))
@@ -177,7 +140,6 @@ function layerGraph(v: VerifyConfig): Record<string, string[]> {
   return out;
 }
 
-/** A circle in the layers' depends_on, as "a → b → a", or null. */
 function circleOf(g: Record<string, string[]>): string | null {
   const state = new Map<string, "on" | "done">();
   const walk = (l: string, trail: string[]): string | null => {
@@ -199,11 +161,6 @@ function circleOf(g: Record<string, string[]>): string | null {
   return null;
 }
 
-/**
- * What the schema can't say about a block it accepted: names, one way to
- * run each module, environments, depends_on. `environments` undefined:
- * not checked.
- */
 export function verifyErrors(
   v: VerifyConfig,
   environments?: readonly string[],
@@ -257,7 +214,6 @@ export function verifyErrors(
   return out;
 }
 
-/** Issue 214: a schedule's cron, window and environment, checked. */
 function scheduleErrors(
   m: ModuleConfig,
   p: string,
@@ -284,7 +240,6 @@ function scheduleErrors(
     );
 }
 
-/** The environment a module's schedule runs on. */
 function scheduleEnv(
   s: NonNullable<ModuleConfig["schedule"]>,
   environments: string[] | "all",
@@ -293,30 +248,22 @@ function scheduleEnv(
   return environments === "all" ? "local" : environments[0];
 }
 
-/** One module, as a plan and a run use it. */
 export interface VerifyModule {
-  /** `<repo>:<layer>/<name>`. */
   id: string;
   repo: string;
   repoPath: string;
-  /** `<layer>/<name>`. */
   name: string;
   layer: string;
   kind: VerifyKind;
-  /** cmd, smoke (built in), one of Den's adapters, or an outside one's name. */
   adapter: string;
   mark: VerifyMark;
-  /** Where it may run; "all" for a scan of the code. */
   environments: string[] | "all";
   cost?: VerifyCost;
-  /** Globs from the repo's root; none: any change in the repo. */
   watch?: string[];
   cmd?: string;
   results?: string;
   writes: boolean;
-  /** Built-in smoke: the repo's HTTP health URLs, by environment. */
   healthUrls: Record<string, string[]>;
-  /** Issue 214: when it runs on its own, and where. */
   schedule?: { cron: string; window?: string; name?: string; env: string };
 }
 
@@ -333,7 +280,6 @@ function markOf(m: ModuleConfig, layer: string): VerifyMark {
   return "enforced";
 }
 
-/** What Verify reads of a manifest. */
 export interface ManifestLike {
   services?: Record<
     string,
@@ -353,10 +299,6 @@ function healthUrlsOf(manifest: ManifestLike): Record<string, string[]> {
   return out;
 }
 
-/**
- * A repo's modules from its manifest's `verify:` block, with each layer's
- * depends_on. A bad block gives its errors and no modules.
- */
 export function readVerifyModules(
   r: { repo: string; repoPath: string; manifest: ManifestLike },
   environments?: readonly string[],

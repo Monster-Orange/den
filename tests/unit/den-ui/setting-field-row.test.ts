@@ -1,19 +1,3 @@
-/**
- * den-ui, issue 584: the text-field settings row (setting-field.js) and
- * the kit's shared button verbs.
- *
- *   - settingFieldHtml draws, from data: a label, a single-line input or a
- *     multi-line box, help text, Save, and an error line under the input.
- *   - The host's words come as its own text or as { key, vars }; Save is a
- *     shared verb by key, or the host's own words ("Save folders").
- *   - Save is disabled until the value changes; while it saves it goes
- *     through the kit's working pop-up; done, the row shows the saved
- *     value and Save is disabled again.
- *   - Save, Cancel, Delete, Close and Try again are in en, es and ja.
- *
- * Its look in a browser (light and dark, 1280 and 390) rides the kit's
- * browser suites; these are the checks that need no browser.
- */
 import { describe, expect, it } from "@jest/globals";
 import {
   hydrateSettingField,
@@ -34,7 +18,6 @@ const base = {
   placeholder: "~/notes",
 };
 
-/** The text, tags out, spaces folded. */
 const text = (html: string) =>
   html
     .replace(/<[^>]+>/g, " ")
@@ -70,7 +53,6 @@ describe("settingFieldHtml (setting-field.js)", () => {
     expect(h).toContain(
       '<label class="den-setfield-l" for="folders-in">Folders it may read</label>',
     );
-    // Multi-line: one value per line, in a textarea, described by the help.
     expect(h).toContain(
       '<textarea id="folders-in" name="folders" rows="4" placeholder="~/notes" aria-describedby="folders-help folders-err">~/notes\n~/code</textarea>',
     );
@@ -80,7 +62,6 @@ describe("settingFieldHtml (setting-field.js)", () => {
     expect(h).toContain(
       '<p class="den-setfield-err" id="folders-err" role="alert" hidden></p>',
     );
-    // Save: the kit's button, its shared verb, disabled until a change.
     expect(h).toMatch(
       new RegExp(
         `<button type="button" class="den-btn primary sm" data-den-setfield-save="" disabled>${save}</button>`,
@@ -112,7 +93,6 @@ describe("settingFieldHtml (setting-field.js)", () => {
     expect(h).toContain(
       'data-den-setfield-save="" disabled>Save folders</button>',
     );
-    // A shared verb by key.
     expect(
       settingFieldHtml({ ...base, lang: "es", save: { verb: "tryAgain" } }),
     ).toContain(
@@ -147,7 +127,6 @@ describe("settingFieldHtml (setting-field.js)", () => {
   });
 });
 
-/** A stand-in for the drawn row: the box, Save and the error line. */
 function fakeRow(value: string) {
   const handlers: Record<string, ((e?: unknown) => void)[]> = {};
   const on =
@@ -193,7 +172,7 @@ describe("hydrateSettingField: Save follows the value", () => {
     const row = hydrateSettingField(r.el as never, {
       onSave: async (v: string, lines: string[]) => {
         seen.push([v, lines]);
-        return " a ,b "; // the value as it was saved
+        return " a ,b ";
       },
       busy: async (btn: unknown, run: () => Promise<unknown>) => {
         seen.push(btn === r.save ? "pop-up" : "?");
@@ -224,7 +203,6 @@ describe("hydrateSettingField: Save follows the value", () => {
     expect(r.err.hidden).toBe(false);
     expect(r.err.textContent).toBe(es["kit.setrow.error"]);
     expect(r.save.disabled).toBe(false);
-    // Typing again clears it.
     r.fire("box:input");
     expect(r.err.hidden).toBe(true);
   });

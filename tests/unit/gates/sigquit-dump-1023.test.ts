@@ -1,9 +1,3 @@
-/**
- * Issue 1023, on Linux: a command stopped with SIGQUIT dumps core before
- * it exits, and a crash handler may take seconds to read the dump. It can
- * run no more once the dump starts, so gate run gives its slot back then,
- * not at the command's exit.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -27,7 +21,6 @@ function store(): GateStore {
   return new GateStore({ platform: "linux", dir, alive: () => true });
 }
 
-/** A gate run whose command is dumping core when `dump` says so. */
 function run(s: GateStore, withDumping: boolean) {
   let end: (code: number) => void = () => {};
   const done = new Promise<number>((r) => (end = r));
@@ -75,7 +68,7 @@ describe("issue 1023: a command dumping core gives its slot back", () => {
       await Promise.resolve();
     expect(s.list()[0]?.runPid).toBe(7001);
     r.look();
-    expect(s.list()).toHaveLength(1); // still running: kept
+    expect(s.list()).toHaveLength(1);
     r.startDump();
     r.look();
     expect(s.list()).toHaveLength(0);

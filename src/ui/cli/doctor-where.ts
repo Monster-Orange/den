@@ -1,19 +1,3 @@
-/**
- * D18/D20: doctor's "where it runs" rows (macOS only).
- *
- *   server        the web server's launchd session (/api/server-info)
- *   session host  the session host's (its hello), where every agent runs
- *   full disk access  whether the host (and so every agent) has it, and
- *                 the executable to grant it to: Den's node copy, never the
- *                 shared node
- *   service       the installed launchd job: always (a LaunchDaemon, kept
- *                 across logout) or login (a LaunchAgent in the desktop
- *                 session), and "plist present, job not loaded" with the
- *                 bootstrap that loads it
- *
- * A process in the desktop session (Aqua) stops at logout: a warning with
- * the fix. None of these fails doctor.
- */
 import { spawnSync } from "child_process";
 import * as fs from "fs";
 import * as path from "path";
@@ -35,7 +19,6 @@ import {
 export type ServiceMode = "always" | "login";
 
 export interface ServiceJob {
-  /** unknown: launchctl could not be asked. */
   state: "loaded" | "not-loaded" | "unknown";
   mode: ServiceMode;
   plist: string;
@@ -45,55 +28,27 @@ export interface ServiceJob {
 export interface WhereDeps {
   cli: string;
   platform: NodeJS.Platform;
-  /** The web server's launchd session; null when it does not answer. */
   server: () => Promise<{ launchd?: string | null } | null>;
-  /** The running session host's; null when none runs. */
   host: () => Promise<{
     launchd: string | null;
-    /** The pid that answers on the socket. */
     pid?: number;
-    /** When it started (ISO). */
     startedAt?: string;
     access?: { exe: string; fullDiskAccess: boolean | null } | null;
   } | null>;
   service: () => ServiceJob | null;
-  /** The service's own host job's pid (it may stand by), or null. */
   hostJob?: () => number | null;
-  /**
-   * Drill (a), 0.4.48: whether the service has a host job at all (its
-   * `.sessions` plist is loaded). False on a web-only install.
-   */
   hostJobInstalled?: () => boolean;
-  /**
-   * Issue 163 (b): the agents' sign-in token (agentTokenStatus, the store
-   * read). Asked only under mode always.
-   */
   signIn?: () => Promise<TokenStatus | null>;
-  /**
-   * Issue 338: agents whose runtime has no sign-in data
-   * (agentsWithoutSignIn). Asked only under mode always.
-   */
   noSignIn?: () => NoSignIn[];
-  /**
-   * Issue 340: each vendor's pick (signInPicks). A vendor with more than
-   * one account gets a row from it (Claude Code's replaces the token row):
-   * the account agents start on, or why none can be.
-   */
   signInPicks?: () => Promise<SignInPick[]>;
-  /**
-   * Issue 163 (a): Settings › Keep agents running after logout (undefined:
-   * unset). Unset over a login install: doctor offers it.
-   */
   keepSetting?: () => boolean | undefined;
 }
 
-/** The rows before issue 163. */
 interface WhereRowBase {
   what: "server" | "session host" | "full disk access" | "service";
 }
 
 export interface WhereRow {
-  /** Issue 163 adds the sign-in and keep-running rows. */
   what:
     | WhereRowBase["what"]
     | "agent sign-in"
@@ -101,16 +56,10 @@ export interface WhereRow {
     | "keep running"
     | "survives logout";
   session: string;
-  /** info: as chosen, worth knowing (login mode ends at logout). */
   status: "ok" | "info" | "warn";
   detail?: string;
 }
 
-/**
- * Issue 340: a vendor's accounts in doctor's words: the one agents start
- * on, or, with none, why each was passed over and how to set one. Labels
- * only (never an email, never a token).
- */
 function pickRow(p: SignInPick, cli: string): WhereRow {
   const why = p.misses.map((m) => `${m.label}: ${m.reason}`).join("; ");
   if (p.picked)
@@ -142,8 +91,6 @@ function sessionRow(
   return {
     what,
     session,
-    // The service installed in login mode: ending at logout is what was
-    // chosen (the default), so it is said, not warned about.
     status: endsAtLogout(launchd) ? (loginChosen ? "info" : "warn") : "ok",
     ...(sessionWarning(launchd, cli, what)
       ? { detail: sessionWarning(launchd, cli, what)! }
@@ -151,10 +98,6 @@ function sessionRow(
   };
 }
 
-/**
- * Drill (a), 0.4.48: the service has no host job, so the host running now
- * won't come back after a restart. doctor's row and onboard_status say it.
- */
 export function webOnlyHostDetail(
   pid: number | undefined,
   cli: string,
@@ -166,7 +109,6 @@ export function webOnlyHostDetail(
   );
 }
 
-/** Issue 163 (a): the offer, as doctor says it (the bell and Settings say it too). */
 export function keepRunningOffer(cli: string): string {
   return (
     `Keep agents running after logout is not set, and agents stop when you log out. ` +
@@ -186,7 +128,6 @@ export async function whereRows(d: WhereDeps): Promise<WhereRow[]> {
     server
       ? sessionRow("server", server.launchd, d.cli, loginChosen)
       : {
-          // Not started yet is not a problem (a fresh install).
           what: "server",
           session: "not running",
           status: "ok",
@@ -195,16 +136,11 @@ export async function whereRows(d: WhereDeps): Promise<WhereRow[]> {
   );
   const host = await d.host().catch(() => null);
   const jobPid = host ? (d.hostJob?.() ?? null) : null;
-  // The service's host stands by while another host holds the socket, and
-  // takes over when that one exits: nothing to do.
   const standsBy =
     jobPid !== null && host?.pid !== undefined && jobPid !== host.pid;
   const since = host?.startedAt ? `, since ${localDate(host.startedAt)}` : "";
   const older = `an older session host (pid ${host?.pid ?? "?"}${since})`;
   const switchNow = `To switch now (ends running terminals and agents): ${d.cli} sessions host --stop`;
-  // Drill (a): the web service is installed but it has no host job, so
-  // the host running now came from a terminal or the web server and
-  // nothing brings it back after a restart.
   const webOnly =
     !!host &&
     !!svc &&
@@ -220,8 +156,6 @@ export async function whereRows(d: WhereDeps): Promise<WhereRow[]> {
         }
       : host && !host.launchd
         ? {
-            // An older host and no service host behind it: from an earlier
-            // version, so it can't say where it runs. Nothing is wrong.
             what: "session host",
             session: `older host${host.pid ? ` (pid ${host.pid})` : ""}`,
             status: "info",
@@ -284,7 +218,6 @@ export async function whereRows(d: WhereDeps): Promise<WhereRow[]> {
     rows.push({
       what: "service",
       session: `${svc.mode} (${svc.domain})`,
-      // Issue 163: the sign-in row below says whether agents can sign in.
       status: "ok",
       ...(svc.state === "unknown"
         ? { detail: "launchctl could not be asked whether it is loaded" }
@@ -292,12 +225,10 @@ export async function whereRows(d: WhereDeps): Promise<WhereRow[]> {
           ? { detail: ALWAYS_WHERE_WARNING }
           : {}),
     });
-  // Issue 340: a vendor with more than one account: what a start picks.
   let picks: SignInPick[] = [];
   if (svc?.mode === "always" && d.signInPicks)
     picks = (await d.signInPicks().catch(() => [])).filter((p) => p.count > 1);
   for (const p of picks) rows.push(pickRow(p, d.cli));
-  // Issue 163 (b): under the daemon agents sign in with the token.
   if (
     svc?.mode === "always" &&
     d.signIn &&
@@ -314,7 +245,6 @@ export async function whereRows(d: WhereDeps): Promise<WhereRow[]> {
       });
     }
   }
-  // Issue 338: a runtime with no sign-in data can't sign in after logout.
   if (svc?.mode === "always" && d.noSignIn) {
     let list: NoSignIn[] = [];
     try {
@@ -330,8 +260,6 @@ export async function whereRows(d: WhereDeps): Promise<WhereRow[]> {
         detail: noSignInText(list),
       });
   }
-  // Issue 163 (a): an install from before it was on by default, the
-  // Setting never set: switching needs sudo, so it is offered, not done.
   if (svc?.mode === "login" && d.keepSetting) {
     let keep: boolean | undefined;
     try {
@@ -351,7 +279,6 @@ export async function whereRows(d: WhereDeps): Promise<WhereRow[]> {
     logoutRow({
       svc,
       server: server?.launchd,
-      // The host serving now runs the agents, the service's or not.
       host,
       keep: () => d.keepSetting?.(),
       cli: d.cli,
@@ -360,16 +287,9 @@ export async function whereRows(d: WhereDeps): Promise<WhereRow[]> {
   return rows;
 }
 
-/** Den's own way to switch: no terminal line (issue 163). */
 const APPLY_PATH =
   "Needs you › Keep agents running after logout › Apply, or Settings › Agents › Keep agents running after logout › Apply (one admin password; running agents come back on their own)";
 
-/**
- * Issue 163: does this install survive a logout? yes, or no with why and
- * the fix in words. An install from before keep-running was the default
- * stays in login mode after an update: said plainly, never switched
- * silently (it needs the admin password).
- */
 export function logoutRow(d: {
   svc: ServiceJob | null;
   server: string | null | undefined;
@@ -434,7 +354,6 @@ export function logoutRow(d: {
   };
 }
 
-/** The pid launchd runs `<domain>/<label>` as, or null (launchctl print). */
 export function launchdJobPid(domain: string, label: string): number | null {
   const r = spawnSync("launchctl", ["print", `${domain}/${label}`], {
     encoding: "utf-8",
@@ -447,7 +366,6 @@ export function launchdJobPid(domain: string, label: string): number | null {
 
 export interface JobProbe {
   exists: (p: string) => boolean;
-  /** `launchctl print <domain>/<label>`'s exit status (127: no launchctl). */
   print: (target: string) => number | null;
 }
 
@@ -460,10 +378,6 @@ const realProbe: JobProbe = {
     }).status,
 };
 
-/**
- * The installed service job for `label`: the LaunchDaemon (always) when
- * its plist exists, else the LaunchAgent (login); null when neither does.
- */
 export function serviceJobState(
   label: string,
   home: string,
@@ -489,7 +403,6 @@ export function serviceJobState(
   return { state, mode, plist, domain };
 }
 
-/** The rows as doctor prints them, under a heading. */
 export function formatWhere(rows: WhereRow[], title: string): string[] {
   if (!rows.length) return [];
   const lines = ["", `${title} doctor: where it runs`, ""];

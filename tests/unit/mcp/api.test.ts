@@ -1,8 +1,3 @@
-/**
- * The MCP server's web API client: it can only reach the allowed routes,
- * sends the audit headers on every call, reads SSE streams to a bound, and
- * reports a stopped web server with the command that starts it.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as http from "http";
 import type { AddressInfo } from "net";
@@ -28,7 +23,6 @@ beforeAll(async () => {
         res.write(
           `data: ${JSON.stringify({ type: "line", text: `line ${i}` })}\n\n`,
         );
-      // Never ends on its own (like a follow): the client must stop reading.
       return;
     }
     if (url.pathname === "/api/run") {
@@ -94,7 +88,6 @@ describe("assertAllowedRequest", () => {
       "/api/release/deploy",
     ])
       expect(() => assertAllowedRequest("GET", p, {})).toThrow(Refusal);
-    // A read route is GET only.
     expect(() => assertAllowedRequest("POST", "/api/workspaces", {})).toThrow(
       Refusal,
     );

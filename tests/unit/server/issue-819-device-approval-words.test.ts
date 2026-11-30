@@ -1,15 +1,3 @@
-/**
- * Issue 819 (tests first), point 6: each wait and refusal on the way to
- * approving a new device says in plain words what to do next, in en, es
- * and ja (en is shell.js's MESSAGES.en; es and ja are public/i18n/).
- *
- * The keys are the screens the issue adds:
- *  - the pairing screen a sign-in link lands on, and its wait;
- *  - the device was denied; the request ended;
- *  - first run is finished on the Den computer itself;
- *  - the setup link was used once the install is set up;
- *  - approving needs a signed-in browser (the CLI, an agent, a fixture).
- */
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -31,24 +19,19 @@ function catalogs(): Record<string, Table> {
     try {
       vm.runInContext(read(f), ctx, { filename: f });
     } catch {
-      // shell.js stops at its first DOM use; its catalog is set before it.
+      /* empty */
     }
   }
   return window.denMessages as Record<string, Table>;
 }
 
-/** Each key, and what its English must name so the next step is clear. */
 const KEYS: Record<string, RegExp> = {
-  // The pairing screen a `web login` (or any) link lands on.
   "err.signin.pairLinkLead": /Settings › Access/,
   "err.signin.pairLinkWaiting": /approve/i,
   "err.signin.pairLinkDenied": /sign in|approve/i,
   "err.signin.pairLinkEnded": /new code|again/i,
-  // First run: finished on the Den computer itself.
   "err.signin.firstRunHere": /\{host\}/,
-  // The setup link, once the install is set up.
   "err.signin.claimSetUp": /Settings › Access/,
-  // Approving a device: only a signed-in person's browser.
   "set.access.approveNeedsBrowser": /signed-in browser/,
   "set.access.approveNotAgent": /person/i,
 };

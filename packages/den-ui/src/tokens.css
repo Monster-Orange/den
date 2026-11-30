@@ -1,16 +1,4 @@
-/*
- * den-ui tokens (UK-1). The kit's defaults are Den's theme (themes/den,
- * since 0.7.0: its type, shape and both modes), so a host on the kit's
- * defaults looks like Den. A theme laid on top overrides
- * colours (both modes), shadow, bar, type, radius, radius-button, density
- * and fonts; never spacing, motion or layers. Every rule here has zero
- * specificity (:where), so any theme rule wins.
- *
- * Mode: <html data-mode="light|dark">. With none set, light, or dark when
- * the system asks for it.
- */
 
-/* Type, shape, space, depth, motion, layers, targets: one set, both modes. */
 :where(:root) {
   /* prettier-ignore */
   --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif;
@@ -59,9 +47,6 @@
   --tap: 44px;
   --tap-min: 36px;
 
-  /* Issue 788: edges and the filled buttons, as a theme's shape sets them
-     (edge: solid | dashed, buttons: filled | outline). These defaults draw
-     what the kit always drew; the sketch theme sets dashed and outline. */
   --edge-style: solid;
   --primary-bg: var(--accent-fill);
   --primary-border: var(--accent-fill);
@@ -70,16 +55,12 @@
   --danger-border: var(--bad);
   --danger-text: var(--on-accent);
 
-  /* Veils behind a pop-up, the same in both modes: the ☰ drawer's and the
-     status drawer's scrim, What's new's overlay, the Report form's backdrop. */
   --kit-scrim: rgb(0 0 0 / 0.35);
   --kit-veil: rgba(0, 0, 0, 0.65);
   --kit-backdrop: rgba(0, 0, 0, 0.3);
-  /* Issue 644: the mark's edge, drawn in dark mode only (shell.css). */
   --den-mark-edge: rgba(244, 239, 232, 0.18);
 }
 
-/* Light: the default. */
 :where(:root),
 :where(:root[data-mode="light"]) {
   color-scheme: light;
@@ -100,22 +81,16 @@
   --warn: #774c0e;
   --bad: #983124;
   --info: hsl(213 22% 36%);
-  /* #0e7280 failed the pill rule over --sunken (4.20:1). #0d6b79 failed
-     the disc rule (an agent's initial on its 16% tint) over --sunken
-     (4.33:1); 4.56:1 now, the pill 4.84:1. */
   --remote: #205d6e;
   --violet: #6a4bc4;
   --shadow: 0 8px 24px rgb(48 36 24 / 0.14);
-  /* A pop-up's or picker dialog's shadow (0.7.0). */
   --den-pop-shadow: 0 16px 40px rgb(0 0 0 / 0.25);
-  /* The shared update pill's shadow (update-pill.css). */
   --upd-shadow:
     0 2px 4px rgba(32, 38, 29, 0.07), 0 10px 28px rgba(32, 38, 29, 0.1),
     inset 0 1px 0 color-mix(in srgb, var(--text) 14%, transparent);
   --bar: linear-gradient(90deg, #557a2a 0%, #8a6a48 100%);
 }
 
-/* Dark: asked for, or the system's choice when no mode is set. */
 :where(:root[data-mode="dark"]) {
   color-scheme: dark;
   --bg: #1a1612;

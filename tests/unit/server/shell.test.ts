@@ -1,8 +1,3 @@
-/**
- * The shell (0.3.0-dev.14): one top bar and one left rail, drawn by
- * public/shell.js on every page. Pages hold only their content: no page
- * keeps its own header, nav or env picker.
- */
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -10,8 +5,6 @@ import * as path from "path";
 const PUBLIC = path.join(process.cwd(), "src", "ui", "server", "public");
 const read = (f: string) => fs.readFileSync(path.join(PUBLIC, f), "utf-8");
 const SHELL = read("shell.js");
-// Issue 95: the frame's markup and look are the UI kit's (den-ui):
-// shell.js draws through its shellHtml, with Den's parts as data.
 const KIT = ["shell-html.js", "shell.css"]
   .map((f) =>
     fs.readFileSync(
@@ -21,7 +14,6 @@ const KIT = ["shell-html.js", "shell.css"]
   )
   .join("\n");
 
-/** Page file → the rail entry it marks current, and its health pin. */
 const PAGES: Record<string, { page: string; healthEnv?: string }> = {
   "local-dev.html": { page: "local-dev", healthEnv: "local" },
   "services.html": { page: "services" },
@@ -30,27 +22,15 @@ const PAGES: Record<string, { page: string; healthEnv?: string }> = {
   "logs.html": { page: "logs" },
   "settings.html": { page: "settings" },
   "index.html": { page: "tests" },
-  // Issue 209: the Verify page.
   "verify.html": { page: "verify" },
   "edge.html": { page: "edge" },
-  // The Agents tab (AG-4a-term).
   "agents.html": { page: "agents" },
-  // The server agent's page (ON-6).
   "server-agent.html": { page: "server-agent" },
-  // The error page (R26a): a failed page request's, in the frame.
   "error.html": { page: "error" },
-  // Issue 103: Allow a web app, the embedded pane's pop-up (signed in).
   "embed-connect.html": { page: "embed-connect" },
 };
 
-/**
- * Pages in public/ that mount no shell, on purpose. Each is here with its
- * reason; every other .html must be in PAGES.
- */
 const NO_SHELL: Record<string, string> = {
-  // Issue 103: the embedded agent pane, inside another web app's frame. It
-  // sends no cookie, so there is no signed-in shell to show; it has its
-  // own small header and the composer only.
   "embed.html": "the embedded agent pane (no cookie in the frame)",
 };
 
@@ -95,8 +75,6 @@ describe("every page mounts the shell", () => {
       const html = read(file);
       expect(html).not.toMatch(/<header[\s>]/);
       expect(html).not.toMatch(/class="topbar"/);
-      // Content may have its own nav (the Settings page's categories); not
-      // the pages. Local Dev's old settings panel and its nav are gone (R21).
       expect(
         (html.match(/<nav[\s>][^>]*/g) ?? []).map((n) =>
           n.replace(/\s+/g, " ").trim(),
@@ -117,8 +95,6 @@ describe("every page mounts the shell", () => {
       ])
         expect(html).not.toContain(`id="${id}"`);
       expect(html).not.toMatch(/^\s*(header|nav a|\.topbar)\s*\{/m);
-      // Nothing fills an env picker of its own (Environments still lists
-      // every env as its columns).
       expect(html).not.toMatch(/envSel\.innerHTML = envs/);
     },
   );
@@ -134,17 +110,11 @@ describe("the shell's source", () => {
     expect(KIT).toMatch(/\.den-title \{\s*font: 600 15px var\(--display\);/);
   });
   it("uses no color literal (theme tokens only, R2)", () => {
-    // Black alone is allowed, for a modal scrim (as ui-color-tokens says).
     const scrim = /rgb\(0 0 0 \/ 0?\.\d+\)/g;
     expect(SHELL.replace(scrim, "")).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(/i);
     expect(SHELL.replace(scrim, "")).not.toMatch(/rgb\(0 0 0/);
   });
   it("draws the scope as the prototype's .ib menus, one Workspace control (R4)", () => {
-    // / ORG / WORKSPACE ▾ / ENV ▾: no View select, no Focus pill, no menu
-    // of header.js's own (the old pill and its .ws-menu are gone).
-    // The kit draws the crumbs (den-ui 0.7.0): Den's crumbs, in order, are
-    // the org label, one Workspace ▾ (#ws-pill) and the Env ▾ (#env-btn),
-    // each ▾ opening Den's own menu (menu: true).
     expect(SHELL).toMatch(
       /DUI\.scopeHtml\(\{[\s\S]*?orgCrumb\([\s\S]*?id: "ws-pill",\s*key: "ws",[\s\S]*?menu: true,[\s\S]*?id: "env-btn",\s*key: "env",[\s\S]*?menu: true,/,
     );
@@ -160,14 +130,7 @@ describe("the shell's source", () => {
     );
   });
   it("lists pages only in its NAV registry (R11a)", () => {
-    // Every page href in shell.js is one registry entry's `href:`, and the
-    // pages themselves draw no rail links.
     const all = [...SHELL.matchAll(/href: "(\/[^"]*)"/g)].map((m) => m[1]);
-    // A link into a page's section (SEC-2a's identity chip opens
-    // /settings#access) is no page of its own: its page is a registry entry.
-    // D73: an entry that opens a page asking it to do something is that
-    // page's, too. Issue 482: the rail's Terminals is its own page
-    // (/terminals; a click adds ?terminal=1).
     const hrefs = all.filter((h) => !h.includes("#") && !h.includes("?"));
     for (const h of all.filter((x) => x.includes("#") || x.includes("?")))
       expect([h, hrefs.includes(h.split(/[#?]/)[0])]).toEqual([h, true]);
@@ -190,7 +153,6 @@ describe("the shell's source", () => {
         "/services",
         "/test-runs",
         "/verify",
-        // ON-6: the server agent.
       ].sort(),
     );
     expect(SHELL).not.toMatch(
@@ -210,7 +172,6 @@ describe("one main landmark per page (SA's dev.17 run)", () => {
         '<main id="den-content">',
       ]);
       expect(html).not.toMatch(/role="main"/);
-      // It opens right after the shell and closes at the end of the body.
       expect(html).toMatch(
         /<script src="\/shell\.js"><\/script>\s*(<!--[^\n]*-->\s*)?<main id="den-content">/,
       );
@@ -242,9 +203,6 @@ describe("header.js drives one env for every page", () => {
     expect(header).toMatch(/localStorage\.setItem\(LS_ENV, sel\.value\)/);
   });
   it("switching the env view is a browser preference: no request at all", () => {
-    // Criterion 5: switching the view never touches edge routes, containers
-    // or the service. The picker's own handler only remembers the choice;
-    // pages then re-read (GET) what they show.
     const body = header.slice(
       header.indexOf("export function envReady()"),
       header.indexOf("export function currentEnv()"),
@@ -268,8 +226,6 @@ describe("header.js drives one env for every page", () => {
 describe("Environments groups services by their repo's org", () => {
   const env = read("environments.html");
   it("reads each repo's org from /api/orgs?repos=1, not from health rows", () => {
-    // /api/health rows carry no org: reading r.org put every service under
-    // "no org".
     expect(env).toContain('fetch("/api/orgs?repos=1")');
     expect(env).toMatch(/org: orgOfRepo\[r\.repo\] \|\| ""/);
     expect(env).not.toMatch(/org: r\.org/);
@@ -284,11 +240,9 @@ describe("the old settings entry points go to the Settings page (R21)", () => {
   it("Workspaces' ⋯ menu links to the workspace's settings; the list's ⚙ footer is gone (R24b/c)", () => {
     expect(local).not.toContain("sidebar-settings-btn");
     expect(local).toMatch(
-      // 0.4.45: its words through the catalog.
       /<a role="menuitem" href="\/settings\?project=\$\{enc\}#workspace">\$\{escHtml\(pT\("pj\.setup", "Project setup"\)\)\}<\/a>/,
     );
     expect(local).toContain("const enc = encodeURIComponent(wsName);");
-    // No editor or terminal set: the open actions send you there too.
     expect(local.match(/location\.href = "\/settings#editor"/g)).toHaveLength(
       2,
     );
@@ -308,18 +262,13 @@ describe("the old settings entry points go to the Settings page (R21)", () => {
   });
   it("the rail's Settings item and the user menu's All settings", () => {
     expect(SHELL).toMatch(/href: "\/settings",/);
-    // The rail's Settings is the kit's (den-ui 0.7.0): Den gives it the
-    // Settings page's href, and the kit draws it in the rail's foot.
     expect(SHELL).toMatch(/settings: \{\s*href: SETTINGS\.href,/);
     expect(KIT).toMatch(/settingsHtml\(settings, lang\)/);
-    // ◐ ▾'s All settings opens the Settings page at Appearance.
     expect(read("appearance.js")).toContain(
       '{ label: t("um.all"), href: "/settings#appearance" }',
     );
   });
   it("Den's rows live only in the registry (settings-registry.js)", () => {
-    // The page draws rows from denShell.settings(); no other page or
-    // module defines a setting row.
     const page = read("settings-page.js");
     expect(page).toMatch(/shell\.settings\(\)/);
     expect(page).not.toMatch(/registerSetting\(/);

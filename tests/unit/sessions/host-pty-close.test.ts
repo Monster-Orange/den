@@ -1,9 +1,3 @@
-/**
- * Issue 503, in process with a scripted PTY: an exited session's master is
- * closed after sessions.pty_close_seconds (0 by default), its record and
- * scrollback kept; a PTY that cannot open is a refusal with the reason, in
- * the host's log too; the host says how many PTY masters it holds.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -77,7 +71,6 @@ describe("issue 503: an exited session closes its PTY master", () => {
     expect((await c.scrollback(info.ref.id, 1 << 20)).toString()).toBe(
       "bye\r\n",
     );
-    // An attach to the exited session still replays it.
     let replay = "";
     const att = c.attach(info.ref.id, {
       onData: (d) => (replay += d.toString()),

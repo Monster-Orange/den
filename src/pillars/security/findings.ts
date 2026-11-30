@@ -1,11 +1,3 @@
-/**
- * ZAP findings and the "latest run" record (security pillar).
- *
- * Each run writes summary-<mode>.json in its run directory and points
- * reports/security/<env>/latest-<mode>.json at it. The Tests page reads the
- * pointer (/api/security/latest), and the next run of the same env and mode
- * reads it to mark findings that are new since then.
- */
 
 import * as fs from "fs";
 import * as path from "path";
@@ -27,7 +19,6 @@ export interface Finding {
   risk: Risk;
   confidence: string;
   count: number;
-  /** A few URLs where it was seen. */
   urls: string[];
   solution?: string;
 }
@@ -53,7 +44,6 @@ const stripTags = (s: string | undefined): string | undefined =>
     .replace(/\s+/g, " ")
     .trim() || undefined;
 
-/** Findings from a ZAP JSON report, most severe first. */
 export function parseZapReport(json: unknown): Finding[] {
   const report = (json ?? {}) as ZapJson;
   const byPlugin = new Map<string, Finding>();
@@ -95,10 +85,8 @@ export interface TargetResult {
   service: string;
   org: string;
   url: string;
-  /** null when the scan itself failed. */
   findings: Finding[] | null;
   error?: string;
-  /** pluginIds not present in the previous run of this target + mode + env. */
   newSince?: string[];
   report?: string;
 }
@@ -113,7 +101,6 @@ export interface ScanSummary {
   results: TargetResult[];
 }
 
-/** pluginIds in `now` that the previous run of the same target did not have. */
 export function newFindings(
   now: Finding[],
   previous: Finding[] | null | undefined,
@@ -135,7 +122,6 @@ export function latestSummaryPath(
   return path.join(reportsRoot, env, `latest-${mode}.json`);
 }
 
-/** The newest run of `env` + `mode`, or null when there is none. */
 export function readLatestSummary(
   env: string,
   mode: string,

@@ -1,29 +1,3 @@
-/**
- * Issue 52, Coach slice T-b (TUNE-3): the findings that need no judging,
- * read from a run's counts (breakdown.ts). Each names its agent, carries
- * its evidence (the numbers that tripped it) and a proposal for a person.
- * Issue 110: a finding with an Apply carries it as a held write (`apply`):
- * nothing changes until a person allows it.
- *
- *   subagent_opus    most subagent calls on Opus, with enough calls to tell
- *   polling          polls a day at or over the threshold (den#5)
- *   no_rotation      its conversation is past its rotation limit (den#4)
- *   denials          permission denials a day at or over the threshold
- *   transcript_size  the window's transcripts at or over the size limit (D76)
- *
- * Slice T-c (TUNE-5, counted; asks.ts), each with up to three samples:
- *   ask_r12       too few of its asks to a person pass the plain-writing rule
- *   ask_wait      its asks wait long for a person's answer
- *   msg_repeat    it sends other agents the same text again and again
- *   msg_no_reply  most of its sends to other agents get no reply
- *
- * Thresholds are agents.coach.findings (settings.ts). Dismiss records
- * who and when, and a reason when one is given (mock v4 asks for none;
- * `coach/dismissed.json`, 0600); a dismissed finding stays out of the open
- * list on later runs, until Undo takes the dismissal back. A finding's id is
- * `<kind>:<agent id>`, so a later run's finding of the same kind on the
- * same agent is the same finding.
- */
 import * as fs from "fs";
 import * as path from "path";
 import { writePrivate } from "../agents/records.js";
@@ -41,69 +15,41 @@ export type FindingKind =
   | "ask_wait"
   | "msg_repeat"
   | "msg_no_reply"
-  // Slice T-d, judged on the cheap model (judge.ts).
   | "repeat_ask"
   | "trivial_ask"
   | "relay";
 
-/** One instance a person can check: an ask or a message. */
 export interface FindingSample {
-  /** ISO 8601. */
   at: string;
-  /** Its words, cut short, secrets out. */
   text: string;
-  /** What was wrong with it (none: []). */
   problems: string[];
 }
 
 export interface CoachFinding {
-  /** `<kind>:<agent id>`. */
   id: string;
   kind: FindingKind;
   agent: string;
   workspace: string;
-  /** One plain sentence: what was found. */
   title: string;
-  /** The numbers that tripped it. */
   evidence: Record<string, number>;
-  /** What a person could do, in words. */
   proposal: string;
   window: CoachWindow;
-  /** Up to three instances, for the T-c findings. */
   samples?: FindingSample[];
-  /** The agent's persona, when it has one. */
   persona?: string;
-  /**
-   * Issue 110: the proposal as a held write. A person's Apply asks
-   * POST /api/approvals to hold it, and nothing changes until they allow
-   * it in the approval dialog. Kinds with no Apply yet leave it out.
-   */
   apply?: CoachApply;
 }
 
-/** A held write: one of Den's held actions and its args. */
 export interface CoachApply {
   action: "persona_update";
   args: Record<string, string>;
-  /** The change, in one plain sentence (the row and the bell show it). */
   change: string;
-  /** How to undo it, in one plain sentence. */
   reversible: string;
 }
 
-/** A persona's or project's name, as Apply may put it in a held write. */
 const APPLY_NAME_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
 
-/**
- * Issue 110: the held write that applies a finding, built here in code
- * from its kind and its row's persona and project. POST /api/coach/apply
- * calls it again on the stored finding and never trusts a stored `apply`:
- * the report file can be written by anything that runs as this user.
- * undefined for a kind with no Apply, or a name that isn't a plain name.
- */
 export function coachApplyFor(
   f: { kind: string; persona?: unknown; workspace?: unknown },
-  /** Whether Den has that project; the held write names it only then. */
   projectExists?: (ws: string) => boolean,
 ): CoachApply | undefined {
   const { persona, workspace } = f;
@@ -227,7 +173,6 @@ type Add = (
   samples?: FindingSample[],
 ) => void;
 
-/** Slice T-c: its asks to a person and its messages to other agents. */
 function asksFindings(
   a: CoachAgentRow,
   t: FindingThresholds,
@@ -236,7 +181,6 @@ function asksFindings(
 ): void {
   if (!a.asks) return;
   const m = a.asks.metrics;
-  // A saved report keeps no stats (run.ts strips them): no samples then.
   const stats = a.asks.stats ?? { asks: [], sends: [], received: [] };
   if (m.asks >= t.min_asks && m.ask_r12_pass_pct < t.ask_r12_pass_pct)
     add(
@@ -261,7 +205,6 @@ function asksFindings(
         .map((x) => sample(x.at, x.text)),
     );
   if (t.sends_repeated > 0 && m.sends_repeated >= t.sends_repeated) {
-    // The same text to the same agent, as askMetrics counts it.
     const count = new Map<string, number>();
     for (const s of stats.sends)
       count.set(sendKey(s), (count.get(sendKey(s)) ?? 0) + 1);
@@ -296,7 +239,6 @@ function asksFindings(
     );
 }
 
-/** Every counted finding in `report`, agent by agent. */
 export function coachFindings(
   report: CoachReport,
   t: FindingThresholds,
@@ -307,9 +249,7 @@ export function coachFindings(
 export interface Dismissal {
   id: string;
   reason: string;
-  /** Who dismissed it (the audit trail's actor). */
   by: string;
-  /** ISO 8601. */
   at: string;
 }
 
@@ -320,7 +260,6 @@ function dismissedFile(stateDir: string): string {
   return path.join(stateDir, "coach", "dismissed.json");
 }
 
-/** The dismissals recorded, oldest first (none: []). */
 export function readDismissals(stateDir: string): Dismissal[] {
   try {
     const v = JSON.parse(fs.readFileSync(dismissedFile(stateDir), "utf-8"));
@@ -344,12 +283,10 @@ export type DismissResult =
   | { ok: true }
   | {
       ok: false;
-      /** apply_waiting (issue 110): its Apply waits for a person's Allow. */
       code: "bad_id" | "reason_too_long" | "apply_waiting";
       error: string;
     };
 
-/** Dismiss finding `id`, with the person's reason if any (it replaces an earlier one). */
 export function dismissFinding(
   stateDir: string,
   id: string,
@@ -376,7 +313,6 @@ export type UndismissResult =
   | { ok: true }
   | { ok: false; code: "bad_id" | "not_dismissed"; error: string };
 
-/** Undo: take finding `id`'s dismissal back, so later runs show it again. */
 export function undismissFinding(
   stateDir: string,
   id: string,
@@ -395,7 +331,6 @@ export function undismissFinding(
   return { ok: true };
 }
 
-/** `findings` less the dismissed ones. */
 export function openFindings(
   stateDir: string,
   findings: readonly CoachFinding[],

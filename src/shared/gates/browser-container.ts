@@ -1,34 +1,3 @@
-/**
- * Gate: a browser slot on macOS needs a container browser.
- *
- * A browser suite started on a shared Mac drives that Mac's own WebKit.
- * Several at once can take its window server down, and every login
- * session on the Mac with it. So on macOS (a Setting, on by default
- * there and off elsewhere: gate_slots.browser_requires_container) a
- * browser-kind ask declares where its browser runs:
- *
- *  - a container's Playwright endpoint, a ws:// or wss:// address (`gate
- *    run --browser-endpoint`, or DEN_PW_WS, HUB_PW_WEBKIT_WS or
- *    E2E_WEBKIT_WS in the run's environment; `browser_endpoint` over MCP
- *    and HTTP);
- *  - or "self": the run starts its own browser container, so no address
- *    exists yet when it asks (its own guard keeps it in the container).
- *
- * A run for a named test box uses that box's browser and needs neither.
- * An endpoint that is given is checked everywhere, Setting on or off. The
- * slot records what was declared ("self", or the address without its
- * path), so status shows it.
- *
- * One rule (`browserSlotCheck`), called by `gate run`, the MCP tool
- * gate_slot_request and the runners' POST /api/gate-slots/ask.
- *
- * An address is not taken on its word. While the Setting needs a
- * container, a ws:// to loopback or to one of the host's own addresses
- * reaches a Playwright server started on this machine, unless a running
- * container publishes that port: so it passes only when `docker ps` shows
- * one does. And on the strict level (2), "self" is refused too: the gate
- * can't check that a run starts its own container before it starts.
- */
 import { execFile } from "child_process";
 import * as dns from "dns";
 import * as fs from "fs";
@@ -44,7 +13,6 @@ import {
 
 export type { UiLanguage };
 
-/** The person's language (user.yml), for the command line; else English. */
 export function personLanguage(): UiLanguage {
   try {
     return uiLanguage(readUserConfig().language);
@@ -54,24 +22,20 @@ export function personLanguage(): UiLanguage {
 }
 import type { GateKind } from "./rules.js";
 
-/** Where a run's environment may name its container browser, in order. */
 export const BROWSER_ENDPOINT_VARS = [
   "DEN_PW_WS",
   "HUB_PW_WEBKIT_WS",
   "E2E_WEBKIT_WS",
 ] as const;
 
-/** The run starts its own browser container. */
 export const SELF = "self";
 
-/** The Setting's default for a host: on for macOS, off elsewhere. */
 export function browserRequiresContainerDefault(
   platform: NodeJS.Platform,
 ): boolean {
   return platform === "darwin";
 }
 
-/** null when `raw` declares a container browser; else what is wrong. */
 export function checkBrowserEndpoint(raw: string): string | null {
   if (raw === SELF) return null;
   const want = "a ws:// or wss:// address of a Playwright endpoint, or self";
@@ -87,22 +51,15 @@ export function checkBrowserEndpoint(raw: string): string | null {
   return null;
 }
 
-/** The port an endpoint's address names (its scheme's default if none). */
 function portOf(u: URL): number {
   if (u.port) return Number(u.port);
   return u.protocol === "wss:" ? 443 : 80;
 }
 
-/** An IPv4 address on loopback or the any-address. */
 function hostV4(h: string): boolean {
   return /^127\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(h) || h === "0.0.0.0";
 }
 
-/**
- * A hostname or address as compared here: lower case, no brackets, no
- * trailing dot, and an IPv4 address carried in IPv6 (::ffff:a.b.c.d,
- * ::a.b.c.d, or URL's hex form ::ffff:7f00:1) written as IPv4.
- */
 export function normalizeAddress(raw: string): string {
   let h = raw.trim().toLowerCase();
   if (h.startsWith("[") && h.endsWith("]")) h = h.slice(1, -1);
@@ -121,15 +78,10 @@ export function normalizeAddress(raw: string): string {
   return h;
 }
 
-/** A loopback name: localhost or a name under it. */
 function loopbackName(h: string): boolean {
   return h === "localhost" || h.endsWith(".localhost");
 }
 
-/**
- * Whether a hostname or address is this machine: loopback names and
- * addresses, the any-address, or one of `own` (its interface addresses).
- */
 export function isHostAddress(raw: string, own: readonly string[] = []) {
   const h = normalizeAddress(raw);
   if (loopbackName(h)) return true;
@@ -137,7 +89,6 @@ export function isHostAddress(raw: string, own: readonly string[] = []) {
   return own.some((a) => normalizeAddress(a) === h);
 }
 
-/** The host's own interface addresses. */
 export function ownAddresses(): string[] {
   return Object.values(os.networkInterfaces())
     .flat()
@@ -145,13 +96,11 @@ export function ownAddresses(): string[] {
     .filter((a): a is string => !!a);
 }
 
-/** A host address and port a running container publishes. */
 export interface Binding {
   address: string;
   port: number;
 }
 
-/** The bindings in `docker ps --format {{.Ports}}` output. */
 export function parsePublished(out: string): Binding[] {
   const found: Binding[] = [];
   for (const entry of out.split(/[,\n]/)) {
@@ -166,7 +115,6 @@ export function parsePublished(out: string): Binding[] {
   return found;
 }
 
-/** Whether a published binding answers on `address` (normalized). */
 function covers(b: Binding, address: string, port: number): boolean {
   if (b.port !== port) return false;
   if (b.address === "::") return true;
@@ -174,10 +122,6 @@ function covers(b: Binding, address: string, port: number): boolean {
   return b.address === address;
 }
 
-/**
- * The account's home folder from the user database, never $HOME (which
- * the caller's environment sets). Empty if it can't be read.
- */
 export function accountHome(): string {
   try {
     return os.userInfo().homedir;
@@ -186,12 +130,6 @@ export function accountHome(): string {
   }
 }
 
-/**
- * Docker's environment: the caller's, without anything that points the
- * command at another engine or config (DOCKER_HOST, DOCKER_CONTEXT,
- * DOCKER_CONFIG), PATH fixed, and HOME the account's (so ~/.docker is the
- * real one).
- */
 export function dockerEnv(
   from: NodeJS.ProcessEnv,
   home: string = accountHome(),
@@ -205,10 +143,6 @@ export function dockerEnv(
   return env;
 }
 
-/**
- * Where Docker's command is looked for, system folders first. Never the
- * caller's PATH: `gate run` runs in the agent's own environment.
- */
 export function dockerCandidates(home = accountHome()): string[] {
   return [
     "/usr/local/bin/docker",
@@ -219,11 +153,6 @@ export function dockerCandidates(home = accountHome()): string[] {
   ];
 }
 
-/**
- * What running containers publish on this host. Rejects when Docker can't
- * be asked: then nothing is proven. Run with dockerEnv, so the account's
- * own engine answers.
- */
 export function dockerPublished(timeoutMs = 3000): Promise<Binding[]> {
   const bin = dockerCandidates().find((p) => fs.existsSync(p));
   if (!bin) return Promise.reject(new Error("docker not found"));
@@ -238,7 +167,6 @@ export function dockerPublished(timeoutMs = 3000): Promise<Binding[]> {
   });
 }
 
-/** A name's addresses (dns.lookup, all of them); rejects on failure. */
 export async function resolveName(
   name: string,
   timeoutMs = 3000,
@@ -260,18 +188,12 @@ export async function resolveName(
   }
 }
 
-/** What a slot records: "self", or the address without path or login. */
 export function declaredOf(endpoint: string): string {
   if (endpoint === SELF) return SELF;
   const u = new URL(endpoint);
   return `${u.protocol}//${u.host}`;
 }
 
-/**
- * The run's environment: the first of BROWSER_ENDPOINT_VARS that is a
- * good endpoint; else the first one set (so a refusal names it); else
- * none.
- */
 export function endpointFromEnv(
   env: NodeJS.ProcessEnv,
 ): { endpoint: string; from: string } | undefined {
@@ -284,38 +206,15 @@ export function endpointFromEnv(
 
 export interface BrowserSlotAsk {
   kind: GateKind;
-  /** What the ask declared: an address, or "self". */
   endpoint?: string;
-  /** Issue 625: "local", "any", or a test box's name. */
   where?: string;
-  /** The host's platform (the store's). */
   platform: NodeJS.Platform;
-  /** The Setting; absent: the platform's default. */
   requiresContainer?: boolean;
-  /** The Setting's strict level (2): "self" is refused too. */
   strict?: boolean;
-  /**
-   * The install's mode. The endpoint checks below (proof for a host
-   * address, level 2's "self") apply on strict only: a personal install
-   * takes a declared endpoint at its word. Absent: strict.
-   */
   mode?: InstallMode;
-  /**
-   * What running containers publish on this host; absent: unknown, so a
-   * host address isn't proven to be a container.
-   */
   published?: readonly Binding[];
-  /** The host's own addresses (beyond loopback). */
   hostAddresses?: readonly string[];
-  /**
-   * The endpoint's name, resolved (all its addresses). Absent or empty
-   * for a name that isn't an address: unresolved, so not proven.
-   */
   resolved?: readonly string[];
-  /**
-   * Issue 1198: some test box could take it (boxCouldServe). "any" with no
-   * browser of its own waits for a box only when one could.
-   */
   boxCouldServe?: boolean;
 }
 
@@ -329,11 +228,6 @@ export type BrowserSlotVerdict =
   | { ok: true; declared?: string; boxesOnly?: true }
   | { ok: false; code: BrowserRefusalCode };
 
-/**
- * The addresses an endpoint's host stands for, if known without a lookup:
- * an address itself, or both loopbacks for a loopback name. Null: a name
- * that needs resolving.
- */
 function literalAddresses(hostname: string): string[] | null {
   const h = normalizeAddress(hostname);
   if (net.isIP(h)) return [h];
@@ -341,7 +235,6 @@ function literalAddresses(hostname: string): string[] | null {
   return null;
 }
 
-/** Whether this ask may queue for a slot, and what it declared. */
 export function browserSlotCheck(a: BrowserSlotAsk): BrowserSlotVerdict {
   if (a.kind !== "browser") return { ok: true };
   const requires =
@@ -358,8 +251,6 @@ export function browserSlotCheck(a: BrowserSlotAsk): BrowserSlotVerdict {
       const addrs = (literalAddresses(u.hostname) ?? a.resolved ?? []).map(
         normalizeAddress,
       );
-      // Every address the name stands for that is this machine must be
-      // one a container publishes on that port; unresolved: not proven.
       const own = a.hostAddresses ?? [];
       const proven =
         addrs.length > 0 &&
@@ -372,14 +263,11 @@ export function browserSlotCheck(a: BrowserSlotAsk): BrowserSlotVerdict {
   }
   if (a.where && a.where !== "local" && a.where !== "any") return { ok: true };
   if (!requires) return { ok: true };
-  // Issue 1198: one that may take a box (whose browser is a container)
-  // waits for a box, never this machine.
   if (a.where === "any" && a.boxCouldServe)
     return { ok: true, boxesOnly: true };
   return { ok: false, code: "browser_needs_container" };
 }
 
-/** What `browserSlotCheckOn` reads from the gate's store. */
 export interface BrowserCheckHost {
   platform: NodeJS.Platform;
   settings(): {
@@ -389,11 +277,9 @@ export interface BrowserCheckHost {
   containerBindings(): Promise<readonly Binding[]>;
   hostAddresses(): readonly string[];
   resolveHost(name: string): Promise<readonly string[]>;
-  /** The install's mode (readInstallMode); unreadable: strict. */
   installMode(): InstallMode;
 }
 
-/** The install's mode from user.yml and den.yml; unreadable: strict. */
 export function installModeNow(): InstallMode {
   try {
     return readInstallMode(readUserConfig(), {
@@ -404,19 +290,12 @@ export function installModeNow(): InstallMode {
   }
 }
 
-/**
- * The rule with the store's Setting. While a container is needed it
- * resolves the endpoint's name and, if any address is this machine, asks
- * Docker what containers publish. A lookup or Docker that fails: not
- * proven.
- */
 export async function browserSlotCheckOn(
   host: BrowserCheckHost,
   a: {
     kind: GateKind;
     endpoint?: string;
     where?: string;
-    /** Issue 1198: some test box could take it (boxCouldServe). */
     boxCouldServe?: boolean;
   },
 ): Promise<BrowserSlotVerdict> {
@@ -451,13 +330,13 @@ export async function browserSlotCheckOn(
         addrs = [...(await host.resolveHost(normalizeAddress(hostname)))];
         ask.resolved = addrs;
       } catch {
-        // Unresolved: not proven.
+        /* empty */
       }
     if (addrs?.some((x) => isHostAddress(x, own)))
       try {
         ask.published = await host.containerBindings();
       } catch {
-        // Unknown: the address stays unproven.
+        /* empty */
       }
   }
   return browserSlotCheck(ask);
@@ -465,11 +344,6 @@ export async function browserSlotCheckOn(
 
 type Word = "needsCli" | "needsField" | "bad" | "host" | "selfStrict";
 
-/**
- * The refusal, in each language the UI ships (a test keeps the three
- * even, placeholders too). {cli} the command, {vars} the variables,
- * {from} where a bad endpoint came from, {value} what it was.
- */
 export const BROWSER_WORDS: Record<UiLanguage, Record<Word, string>> = {
   en: {
     needsCli:
@@ -503,12 +377,10 @@ export const BROWSER_WORDS: Record<UiLanguage, Record<Word, string>> = {
   },
 };
 
-/** The refusal for a verdict that isn't ok, filled in. */
 export function browserSlotRefusal(
   v: { ok: false; code: BrowserRefusalCode },
   o: {
     lang: UiLanguage;
-    /** cli: `gate run`'s flags and variables; field: browser_endpoint. */
     surface: "cli" | "field";
     cli: string;
     from?: string;

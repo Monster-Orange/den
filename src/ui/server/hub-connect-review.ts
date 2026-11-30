@@ -1,25 +1,3 @@
-/**
- * Issue 646: Connect's one review (shape B in the mock "Connecting Den to
- * the right Hub company: Den's side", v4), in Settings › Hub.
- *
- *   GET  /api/hub/connect-review → { connected, projects, rows }
- *        A row per project: its link on the connected Hub (with why Hub
- *        suggests it), or a proposal: the Hub project with the same repo,
- *        then the same name ({kind: "link", hub, why}); "Create <name>"
- *        when none fits ({kind: "create", name}); a pick when two fit
- *        ({kind: "pick", choices}). A link to another Hub or company
- *        (`elsewhere`), the link archived on the last Hub change (`was`),
- *        and a new Hub project waiting for an owner's Apply (`waiting`)
- *        are said. `projects`: every Hub project of the company, for the
- *        row's picker (Change). Nothing is written.
- *   POST { rows: [{project, hub: <id>} | {project, create: <name>}] } →
- *        { linked, creating, plan, skipped }: Connect and link all. Each
- *        link applies at once (any of the company's projects; Hub needs no
- *        approval for a link). Every create goes to Hub as ONE plan an
- *        owner applies once in Hub (hubPlanCreates); Den links each when
- *        it is applied (settleHubCreate). One sync to Hub after. A
- *        person's only: an agent's token or an MCP caller is refused.
- */
 import type * as http from "http";
 import type { HubCreate } from "../../shared/hub/hub-project-create.js";
 import type {
@@ -38,30 +16,21 @@ type Plain = { id: string; slug: string; name: string };
 const plain = (p: Plain): Plain => ({ id: p.id, slug: p.slug, name: p.name });
 
 export interface HubReviewDeps {
-  /** The projects Connect links (never the server agent's scope). */
   projects: () => string[];
-  /** Issue 1334: an empty project (no repos, services or agents); never offered. */
   empty?: (ws: string) => boolean;
-  /** The name project `ws` shows (Create's default). */
   name: (ws: string) => string;
-  /** Hub's projects and suggestions for `ws`; null: Hub didn't answer. */
   choices: (ws: string) => Promise<{
     suggestions: Suggestion[];
     projects: HubProjectChoice[];
   } | null>;
-  /** The link on the connected Hub, or null. */
   read: (ws: string) => HubProjectLink | null;
-  /** A link to another Hub or company (hubLinkElsewhere), or null. */
   elsewhere: (ws: string) => HubProjectLink | null;
-  /** The link archived on the last Hub change (previousLinkOf), or null. */
   was: (
     ws: string,
   ) => { name: string; origin: string; company?: string } | null;
-  /** A new Hub project asked for `ws`, still waiting; null: none. */
   waiting: (ws: string) => HubCreate | null;
   write: (ws: string, link: HubProjectLink, by: string) => void;
   keepCreate: (ws: string, c: HubCreate | null, by: string) => void;
-  /** One plan in Hub for every name: its held id, page, and the slugs. */
   plan: (
     names: string[],
     reason: string,
@@ -70,10 +39,8 @@ export interface HubReviewDeps {
     url?: string;
     made: { name: string; slug: string }[];
   }>;
-  /** After any change: send the project list to Hub again. */
   changed: () => void;
   audit: (line: string) => void;
-  /** `n` projects waiting for the review were settled (the bell counts down). */
   picked?: (n: number) => void;
   now?: () => Date;
 }
@@ -90,15 +57,12 @@ export interface ReviewRow {
   elsewhere?: { name: string; origin: string; company?: string };
   was?: { name: string; origin: string; company?: string };
   waiting?: { name: string; url?: string };
-  /** What Connect and link all does for it; null: nothing to do. */
   proposal: ReviewProposal | null;
 }
 
 const MAX_ROWS = 200;
-/** How many projects Den asks Hub about at a time (a review, a count). */
 const HUB_AT_ONCE = 6;
 
-/** `f` over `xs`, at most `n` at a time; results in the order of `xs`. */
 async function inTurn<T, R>(
   xs: T[],
   n: number,
@@ -121,7 +85,6 @@ async function inTurn<T, R>(
 const projectsOf = (d: HubReviewDeps) =>
   d.projects().filter((p) => !isCatchAllProject(p) && !d.empty?.(p));
 
-/** The review: a row per project, and the company's projects. */
 export async function reviewRows(d: HubReviewDeps): Promise<{
   connected: boolean;
   projects: Plain[];
@@ -202,7 +165,6 @@ export interface ReviewSkip {
   why: string;
 }
 
-/** Connect and link all: links at once, the creates as one plan in Hub. */
 export async function applyReview(
   d: HubReviewDeps,
   asks: ReviewAsk[],
@@ -290,7 +252,6 @@ export async function applyReview(
     d.write(project, plain(hub), by);
     d.audit(`${project} → ${hub.slug} (Connect's review)`);
     linked.push({ project, hub: plain(hub), why });
-    // The bell counts the projects waiting for this review: one less.
     if (!now) picks++;
   }
   const creating: { project: string; name: string; slug: string }[] = [];
@@ -396,7 +357,6 @@ export async function hubReviewRoute(
   return true;
 }
 
-/** The deps on this install's own files and its Hub. */
 export async function defaultHubReviewDeps(
   audit: (line: string) => void,
 ): Promise<HubReviewDeps> {
@@ -437,7 +397,6 @@ export async function defaultHubReviewDeps(
     plan: async (names, reason) => {
       const at = await sync.hubAndToken();
       if (!at) throw new Error("This install isn't connected to Hub.");
-      // The company's short names now, so new ones don't clash.
       const first = all.projects()[0];
       const c = first ? await all.choices(first).catch(() => null) : null;
       return hub.hubPlanCreates(at.url, at.token, {
@@ -452,10 +411,6 @@ export async function defaultHubReviewDeps(
   };
 }
 
-/**
- * Issue 646: how many rows wait for Connect and link all (a proposal, or
- * a pick); `cannot` when Hub didn't list its projects.
- */
 export async function reviewCount(
   d: HubReviewDeps,
 ): Promise<{ review: number } | { cannot: true }> {
@@ -464,14 +419,8 @@ export async function reviewCount(
   return { review: r.rows.filter((x) => x.proposal).length };
 }
 
-/** Where the bell's pick item opens: Settings › Hub, Connect's review. */
 export const HUB_REVIEW_LINK = "/settings#agents.hub";
 
-/**
- * Issue 646: what Connect runs once connected. Nothing is linked: the bell
- * says "N projects need your pick", opening Settings › Hub's review; none
- * waiting, it goes. Hub's names for projects linked before are read again.
- */
 export async function defaultReviewAfter(): Promise<
   { review: number } | { cannot: true }
 > {

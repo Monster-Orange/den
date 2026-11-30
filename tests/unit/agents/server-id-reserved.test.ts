@@ -1,8 +1,3 @@
-/**
- * Den's own agent is "server" in the server scope. A project's agent is
- * never given that id, so nothing that trusts the id (self_update: auto)
- * can be reached by a project's agent named "server".
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import { readRecord } from "../../../src/shared/agents/records.js";
 import {

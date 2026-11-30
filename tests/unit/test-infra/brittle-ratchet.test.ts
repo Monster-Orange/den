@@ -1,20 +1,3 @@
-/**
- * Issue 839: a ratchet on brittle patterns in browser tests and live checks
- * (scripts/brittle-ratchet.mjs). Per file under tests/**\/*.browser.* and
- * gate/*.mjs it counts fixed sleeps, positional picks, raw class selectors
- * and exact English-text asserts.
- *
- * A pull request is judged against its merge base, never a hand-kept file:
- * for each file the change touched, the count at the merge base and at HEAD.
- * A count that goes up fails; one that goes down never does, and a file the
- * change didn't touch is never judged. Two pull requests, each green alone,
- * once turned main red when both moved a hand-kept baseline; with nothing
- * shared between them, that can't happen. --report prints totals and never
- * fails (a push to main, and the weekly numbers).
- *
- * Each case builds a temp git repo. The script is plain Node (another repo
- * may copy it alone), so each run is a child Node.
- */
 import { describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
 import * as fs from "fs";
@@ -26,19 +9,17 @@ const ROOT = path.join(__dirname, "../../..");
 const SCRIPT = path.join(ROOT, "scripts", "brittle-ratchet.mjs");
 const KINDS = ["sleeps", "positional", "classSelectors", "englishAsserts"];
 
-/** One of each brittle pattern, each on its own known line. */
 const PLANTED = [
-  'import { test, expect } from "@playwright/test";', // 1
-  'test("planted", async ({ page }) => {', // 2
-  "  await page.waitForTimeout(500);", // 3: sleep
-  '  await page.getByRole("row").nth(2).click();', // 4: positional
-  '  await page.locator(".den-card .title").click();', // 5: class selector
-  '  expect(await page.textContent("#x")).toBe("Saved your changes");', // 6: English
-  "});", // 7
+  'import { test, expect } from "@playwright/test";',
+  'test("planted", async ({ page }) => {',
+  "  await page.waitForTimeout(500);",
+  '  await page.getByRole("row").nth(2).click();',
+  '  await page.locator(".den-card .title").click();',
+  '  expect(await page.textContent("#x")).toBe("Saved your changes");',
+  "});",
   "",
 ].join("\n");
 
-/** The same intent, written the way the check suggests: no counts. */
 const CLEAN = [
   'import { test, expect } from "@playwright/test";',
   'test("clean", async ({ page }) => {',
@@ -58,8 +39,6 @@ const CLEAN = [
 const sleeps = (n: number) =>
   Array.from({ length: n }, () => "await page.waitForTimeout(500);\n").join("");
 
-// A git that ignores the person's own config (signing, hooks, templates)
-// and any GIT_* a hook that runs jest may have set.
 const GIT_ENV: NodeJS.ProcessEnv = Object.fromEntries(
   Object.entries(process.env).filter(([k]) => !k.startsWith("GIT_")),
 );
@@ -79,7 +58,6 @@ function git(dir: string, ...args: string[]): string {
   return r.stdout.trim();
 }
 
-/** Writes (or, for null, deletes) files and commits them. */
 function commit(dir: string, files: Record<string, string | null>) {
   for (const [rel, body] of Object.entries(files)) {
     const p = path.join(dir, rel);
@@ -93,7 +71,6 @@ function commit(dir: string, files: Record<string, string | null>) {
   git(dir, "commit", "-q", "--allow-empty", "-m", "change");
 }
 
-/** A repo whose main holds `files`, checked out on a new branch "pr". */
 function repo(files: Record<string, string>): string {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "brittle-"));
   git(dir, "init", "-q", "-b", "main");
@@ -143,8 +120,6 @@ describe("the brittle-pattern ratchet (issue 839)", () => {
       classSelectors: [5],
       englishAsserts: [6],
     });
-    // The message names the file, the kind, the lines and the counts, and
-    // says what to write instead.
     expect(r.out).toContain("tests/unit/planted.browser.test.ts");
     for (const k of KINDS) expect(r.out).toContain(k);
     expect(r.out).toMatch(/line 3\b/);
@@ -201,7 +176,6 @@ describe("the brittle-pattern ratchet (issue 839)", () => {
     const r = run(dir, ["--base", "main"]);
     expect(r.code).toBe(0);
     expect(r.out).toMatch(/went down/);
-    // Deleting a file with counts passes too.
     commit(dir, { [file]: null });
     expect(run(dir, ["--base", "main"]).code).toBe(0);
   });
@@ -211,7 +185,6 @@ describe("the brittle-pattern ratchet (issue 839)", () => {
       "tests/unit/old.browser.test.ts": PLANTED + sleeps(20),
       "tests/unit/touched.browser.test.ts": sleeps(2),
     });
-    // Touch one file without raising its count.
     commit(dir, {
       "tests/unit/touched.browser.test.ts": sleeps(2) + "// more\n",
     });
@@ -238,21 +211,17 @@ describe("the brittle-pattern ratchet (issue 839)", () => {
     const x = "tests/unit/x.browser.test.ts";
     const y = "tests/unit/y.browser.test.ts";
     const dir = repo({ [x]: sleeps(2) + "// x\n", [y]: sleeps(1) });
-    // PR B: from the same base, touches X and Y, raises nothing.
     git(dir, "checkout", "-q", "-b", "b", "main");
     commit(dir, {
       [y]: sleeps(1) + CLEAN,
       [x]: "// b was here\n" + sleeps(2) + "// x\n",
     });
     expect(run(dir, ["--base", "main"]).code).toBe(0);
-    // PR A: lowers X, merges first.
     git(dir, "checkout", "-q", "-b", "a", "main");
     commit(dir, { [x]: sleeps(1) + "// x\n" });
     expect(run(dir, ["--base", "main"]).code).toBe(0);
     git(dir, "checkout", "-q", "main");
     git(dir, "merge", "-q", "--no-ff", "-m", "merge a", "a");
-    // B, judged again now A is on main (its merge base is still the old
-    // base), and B's merge into main (judged against main), both pass.
     git(dir, "checkout", "-q", "b");
     expect(run(dir, ["--base", "main"]).code).toBe(0);
     git(dir, "checkout", "-q", "-b", "b-merged", "main");
@@ -260,7 +229,6 @@ describe("the brittle-pattern ratchet (issue 839)", () => {
     expect(run(dir, ["--base", "main"]).code).toBe(0);
     git(dir, "checkout", "-q", "main");
     git(dir, "merge", "-q", "--ff-only", "b-merged");
-    // A push to main reports and never fails.
     const r = run(dir, ["--report"]);
     expect(r.code).toBe(0);
     expect(r.out).toMatch(/sleeps\s+2/);
@@ -283,12 +251,10 @@ describe("the brittle-pattern ratchet (issue 839)", () => {
       `file://${origin}`,
       ".",
     );
-    // The base ref isn't here at all.
     let r = run(shallow, ["--base", "origin/main"]);
     expect(r.code).toBe(2);
     expect(r.out).toMatch(/merge base/);
     expect(r.out).toMatch(/fetch-depth: 0/);
-    // The base is here, but not the history back to where they meet.
     git(
       shallow,
       "fetch",
@@ -396,7 +362,6 @@ describe("the brittle-pattern ratchet (issue 839)", () => {
       (st.uses ?? "").startsWith("actions/checkout"),
     );
     expect(checkout?.with?.["fetch-depth"]).toBe(0);
-    // On main: --report or nothing, never a step that can fail on a race.
     for (const st of ci.jobs.checks.steps)
       if ((st.run ?? "").includes("brittle-ratchet"))
         expect(st.run).toMatch(/--report/);

@@ -1,41 +1,3 @@
-/**
- * Reads `edge:` (and `web:`) from config/den.yml, with per-engineer
- * overrides from config/local/user.yml.
- *
- *   edge:
- *     org: acme
- *     domain: acme.localhost
- *     aliases: [acme.internal]
- *     image: traefik:v3.7.17
- *     workspaces: [main]
- *     routes: { <name>: <upstream url> }
- *     publish: true          # false: another proxy fronts the edge
- *     http_port: 80
- *     https_port: 443
- *     tls: none              # http only; or (see tls.ts):
- *     #   tls: { strategy: mkcert }                   # own local CA, per machine
- *     #   tls: { strategy: mkcert, ca: ~/path/to/ca } # an existing CA; never minted
- *     #   tls: { strategy: files, include: edge/dynamic, mounts: {...} }
- *     #        # included config holds the certs; optional ca: the CA that
- *     #        # signed them, trusted by health checks
- *     # legacy (still read, mapped to tls, deprecated):
- *     #   caroot: <ca>       → tls: { strategy: mkcert, ca: <ca> }
- *     #   issue_cert: false  → tls: { strategy: files }
- *     #   neither, no tls    → mkcert with a local CA, and a warning
- *     # opt-ins (all off by default):
- *     https_redirect: false         # included config redirects per name
- *     docker_labels: { network: apps-network }
- *     include: edge/dynamic         # dynamic-config files, repo-relative
- *     mounts: { <host path>: <container path> }   # read-only
- *     networks: [<external network>]
- *     proxy_protocol:               # a TCP-passthrough front proxy that
- *       trusted_ips: [172.18.0.5]   # sends the PROXY protocol (SEC-2a)
- *     upstream_idle_seconds: 1      # idle upstream connections kept (#67)
- *     access_log: true              # or { mask_query, mask_paths, max_mb }:
- *                                   # masked into edge-access.log (#63)
- *   web:
- *     port: 7777             # the web UI; routed as `<brand name>`
- */
 import * as fs from "fs";
 import * as net from "net";
 import * as os from "os";
@@ -58,6 +20,7 @@ export { DEFAULT_TRAEFIK_IMAGE };
 
 interface RawEdge {
   org?: string;
+  managed?: unknown;
   domain?: string;
   aliases?: string[];
   image?: string;
@@ -105,7 +68,6 @@ function expandHome(p: string): string {
   return p.startsWith("~/") ? path.join(os.homedir(), p.slice(2)) : p;
 }
 
-/** `~/x` → home; a relative path → under the repo root. */
 function resolvePath(p: string, root: string): string {
   const e = expandHome(p);
   return path.isAbsolute(e) ? e : path.join(root, e);
@@ -172,16 +134,10 @@ const TLS_KEYS: Record<string, string[]> = {
 interface ResolvedTls {
   tls: EdgeTls;
   from: EdgeConfig["tlsFrom"];
-  /** `files`' own include and mounts (raw, resolved by the caller). */
   include?: string;
   mounts?: Record<string, string>;
 }
 
-/**
- * `edge.tls` (user.yml's replaces the team's), or the legacy keys mapped to
- * it (EXT-1 rule 6): `issue_cert: false` → files, `caroot` → mkcert with
- * `ca`, neither → mkcert with a local CA (implicit, warned).
- */
 function readTls(team: RawEdge, user: RawEdge, root: string): ResolvedTls {
   const raw = user.tls ?? team.tls;
   const caroot = user.caroot ?? team.caroot;
@@ -260,12 +216,68 @@ function readTls(team: RawEdge, user: RawEdge, root: string): ResolvedTls {
   };
 }
 
-/** True when the org config has an `edge:` block (an edge is configured). */
 export function hasEdgeBlock(root: string = getDistRoot()): boolean {
-  return layers(root).team.edge !== undefined;
+  const edge = layers(root).team.edge as RawEdge | undefined;
+  return edge !== undefined && edge.managed !== false;
 }
 
-/** The web UI's route name: the brand name as a slug ("Den" → "den"). */
+const NOT_MANAGED =
+  "edge.managed is false: another Den runs this machine's edge, so this one never starts, stops or rewrites it";
+
+export interface UnmanagedEdge {
+  org: string;
+  stateDir: string;
+  hosts: string[];
+}
+
+export function readUnmanagedEdge(
+  root: string = getDistRoot(),
+): UnmanagedEdge | null {
+  const r = cachedRead(`edge-unmanaged:${root}`, () => {
+    try {
+      return { edge: computeUnmanagedEdge(root) };
+    } catch (e) {
+      return { error: (e as Error).message };
+    }
+  });
+  if ("error" in r) throw new Error(r.error);
+  return r.edge;
+}
+
+function computeUnmanagedEdge(root: string): UnmanagedEdge | null {
+  const { team: t } = layers(root);
+  const edge = t.edge as RawEdge | undefined;
+  if (edge === undefined || edge.managed === undefined || edge.managed === true)
+    return null;
+  if (edge.managed !== false)
+    throw new Error("edge.managed must be true or false");
+  if (!edge.org || !edge.domain)
+    throw new Error("edge.managed: false still needs edge.org and edge.domain");
+  assertDomain(edge.domain);
+  const aliases = edge.aliases ?? [];
+  aliases.forEach(assertDomain);
+  const name = webRouteName(t);
+  return {
+    org: edge.org,
+    stateDir: stateDirOf(edge, {}),
+    hosts: [...new Set([edge.domain, ...aliases])].map((d) =>
+      `${name}.${d}`.toLowerCase(),
+    ),
+  };
+}
+
+function stateDirOf(team: RawEdge, user: RawEdge): string {
+  return expandHome(
+    user.state_dir ??
+      team.state_dir ??
+      path.join(
+        process.env.XDG_DATA_HOME || path.join(os.homedir(), ".local", "share"),
+        team.org ?? "",
+        "edge",
+      ),
+  );
+}
+
 function webRouteName(team: Record<string, unknown>): string {
   const name = (team.brand as { name?: string } | undefined)?.name?.trim();
   return brandSlug({ ...defaultBrand(), name: name || defaultBrand().name });
@@ -278,7 +290,6 @@ function port(v: unknown, name: string): number {
   return n;
 }
 
-/** The den web UI port: user `web.port` > team `web.port` > 7777. */
 export function readWebPort(root: string = getDistRoot()): number {
   const { team, user } = layers(root);
   const v =
@@ -288,21 +299,17 @@ export function readWebPort(root: string = getDistRoot()): number {
   return port(v, "web.port");
 }
 
-/** Stacks declared in repo manifests across the active workspaces. */
 function manifestStackNames(): string[] {
   try {
     return getActiveWorkspaces().flatMap((ws) =>
       Object.keys(readManifestStacks(ws)),
     );
   } catch {
-    return []; // a broken manifest must not stop the edge
+    return [];
   }
 }
 
 export function readEdgeConfig(root: string = getDistRoot()): EdgeConfig {
-  // The web server reads this on every request (open links, health rows);
-  // reused for the read cache's TTL there, read fresh everywhere else. An
-  // error is cached as such: most instances have no edge block at all.
   const r = cachedRead(`edge-config:${root}`, () => {
     try {
       return { config: computeEdgeConfig(root) };
@@ -318,6 +325,9 @@ function computeEdgeConfig(root: string): EdgeConfig {
   const { team: t, user: u } = layers(root);
   const team = (t.edge ?? {}) as RawEdge;
   const user = (u.edge ?? {}) as RawEdge;
+  if (team.managed === false) throw new Error(NOT_MANAGED);
+  if (team.managed !== undefined && team.managed !== true)
+    throw new Error("edge.managed must be true or false");
   if (!team.org || !team.domain)
     throw new Error(
       `${product().configFile} has no \`edge:\` block with \`org\` and \`domain\` — ` +
@@ -339,16 +349,7 @@ function computeEdgeConfig(root: string): EdgeConfig {
       "edge.include and edge.tls.include are both set; keep one (tls.include for files' certs)",
     );
   const include = tls.include ?? team.include;
-  // The state dir the config names (or the XDG default), DEN_EDGE_DIR aside.
-  const configuredStateDir = expandHome(
-    user.state_dir ??
-      team.state_dir ??
-      path.join(
-        process.env.XDG_DATA_HOME || path.join(os.homedir(), ".local", "share"),
-        team.org,
-        "edge",
-      ),
-  );
+  const configuredStateDir = stateDirOf(team, user);
   return {
     org: team.org,
     domain: team.domain,
@@ -385,7 +386,6 @@ function computeEdgeConfig(root: string): EdgeConfig {
       process.env.DEN_EDGE_DIR !== undefined
         ? expandHome(process.env.DEN_EDGE_DIR)
         : configuredStateDir,
-    // Set only when DEN_EDGE_DIR overrides it: the dir the config names.
     ...(process.env.DEN_EDGE_DIR !== undefined &&
     expandHome(process.env.DEN_EDGE_DIR) !== configuredStateDir
       ? { defaultStateDir: configuredStateDir }
@@ -433,7 +433,6 @@ export function addressRecheck(v: unknown): number {
   );
 }
 
-/** `edge.upstream_idle_seconds` (#67): a whole number, 1 to 600; default 1. */
 export function upstreamIdle(v: unknown): number {
   if (v === undefined || v === null) return 1;
   if (typeof v === "number" && Number.isInteger(v) && v >= 1 && v <= 600)
@@ -443,10 +442,6 @@ export function upstreamIdle(v: unknown): number {
   );
 }
 
-/**
- * `edge.proxy_protocol.trusted_ips`: a list of IPs or CIDRs (SEC-2a), or
- * none. Throws naming the key on anything else.
- */
 export function proxyProtocolIps(v: RawEdge["proxy_protocol"]): string[] {
   if (v === undefined || v === null) return [];
   if (typeof v !== "object" || Array.isArray(v))

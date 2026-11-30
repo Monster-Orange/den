@@ -1,21 +1,3 @@
-/**
- * Room for the graph (R23, 0.3.0-dev.30, Ward QA 2026-11-05): the
- * workspace list (260px), the output and two toolbar rows left Local
- * Dev's graph at 40% Fit. The workspace list collapses to a 40px strip,
- * remembered per user (/api/settings graph.workspaces); Maximize (the
- * graph's button, or F with focus outside a field) gives the graph the
- * whole content area, and Esc restores. Fit uses the whole area, so its
- * zoom rises once maximized. The runs dock starts collapsed here too (R16a).
- *
- * Since 0.3.0-dev.35 (R24) Local Dev is Workspaces, an ops page with no
- * graph of its own: the graph checks run on the Graph page (/graph?ws=),
- * and the list's collapse is measured against the Workspaces repo table.
- *
- * The real web server in a throwaway distribution (one workspace, three
- * repos with two services each), driven by Playwright's headless
- * Chromium, clicked as an engineer would.
- * Needs Playwright's chromium; DEN_SKIP_BROWSER_TESTS=1 skips it.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { type ChildProcess } from "child_process";
 import * as fs from "fs";
@@ -28,13 +10,10 @@ import { closeBrowserSuite } from "../../browser-teardown.js";
 import { signIn } from "./helpers/signed-in.js";
 import { launchBrowser } from "../helpers/browser.js";
 
-/** SEC-1a: the CLI's credential for the test server. */
 const auth = () => denAuth(path.join(tmp, "home", ".den"));
 
 const ENGINE = path.resolve(__dirname, "../../..");
 const REPOS = ["shop", "billing", "search"];
-// A bigger workspace (a consumer's dev.30 finding): its Fit at 1440×900 is
-// below 35%, where Fit used to stop, so Fit read 35% maximized or not.
 const BIG = Array.from({ length: 10 }, (_, i) => `svc${i + 1}`);
 let tmp = "";
 let port = 0;
@@ -136,12 +115,6 @@ afterAll(async () => {
   });
 });
 
-/**
- * Settled: the page's layout and the graph's view (cards, world size and
- * transform, zoom, the viewport and the list's width) unchanged for ten
- * frames in a row. Every click and key here acts in its handler; this
- * waits out what follows it (a resize refit, a re-render) by its state.
- */
 const settled = (p: Page) =>
   p.waitForFunction(
     () =>
@@ -176,7 +149,6 @@ const settled = (p: Page) =>
       }),
   );
 
-/** A page for a workspace: /graph (the graph drawn) or / (the table). */
 async function open(
   o: {
     keep?: boolean;
@@ -200,13 +172,10 @@ async function open(
     try {
       localStorage.setItem("den-changelog-seen", v);
     } catch {
-      /* none */
+      /* empty */
     }
   }, latest);
   const p = await ctx.newPage();
-  // The page and the graph each read the saved settings once, and may
-  // repaint (the list) or redraw (the graph) when they land: wait for
-  // every read to answer, then for the page to settle.
   let pending = 0;
   let answered = () => {};
   const read = new Promise<void>((r) => (answered = r));
@@ -228,7 +197,6 @@ async function open(
   return p;
 }
 
-/** Drawn with a size; false when hidden or not on the page at all. */
 const visible = async (p: Page, sel: string) =>
   (await p.$(sel))
     ? p.$eval(sel, (e) => {
@@ -243,7 +211,6 @@ const vpArea = (p: Page) =>
   });
 const zoom = async (p: Page) =>
   parseInt((await p.textContent('[data-z="100"]'))!, 10);
-/** Fit, then the zoom it settled on. */
 async function fit(p: Page): Promise<number> {
   await p.click('[data-z="fit"]');
   await settled(p);
@@ -254,11 +221,9 @@ describe("room for the graph (R23, Ward QA 2026-11-05; on /graph since dev.35)",
   it("Maximize hides the page header; the graph grows and Fit zooms higher; Esc restores", async () => {
     if (!browser) return;
     const p = await open();
-    // R16a: the dock is just its bar here too.
     expect(await p.$("#den-dock-out")).toBeNull();
     const before = await vpArea(p);
     const z0 = await fit(p);
-    // Fit is bound by the area here, not by its 35% floor or 100%.
     expect(z0).toBeGreaterThan(35);
     expect(z0).toBeLessThan(100);
     const PH = "#den-content > .ph";
@@ -274,7 +239,6 @@ describe("room for the graph (R23, Ward QA 2026-11-05; on /graph since dev.35)",
     const z1 = await fit(p);
     expect(z1).toBeGreaterThan(z0);
 
-    // Esc restores (focus on the graph, nothing else open to close).
     await p.focus(".dg-vp");
     await p.keyboard.press("Escape");
     await settled(p);
@@ -335,14 +299,12 @@ describe("room for the graph (R23, Ward QA 2026-11-05; on /graph since dev.35)",
     ).toBe(40);
     await p.context().close();
 
-    // A fresh browser: the user's pref, from the server.
     const q = await open({ keep: true, path: "/" });
     await q.waitForFunction(
       () =>
         document.querySelector(".sidebar")!.getBoundingClientRect().width ===
         40,
     );
-    // And open again, with the expand button.
     await q.click("#ws-toggle");
     await settled(q);
     expect(
@@ -354,13 +316,10 @@ describe("room for the graph (R23, Ward QA 2026-11-05; on /graph since dev.35)",
 });
 
 describe("Fit follows the size on maximize and restore (a consumer's dev.30 finding)", () => {
-  // (On the Graph page Maximize gains the page header's height and a little
-  // padding, so the stage is wide and short: Fit is bound by the height.)
   it("a big graph at 1920×640: Fit fits it (below 35%), maximized Fit zooms higher, and the fitted view refits on maximize and restore", async () => {
     if (!browser) return;
     const p = await open({ ws: "big", width: 1920, height: 640 });
     const z0 = await fit(p);
-    // The whole graph fits: no 35% floor in the way.
     expect(z0).toBeLessThan(35);
     const fits = () =>
       p.evaluate(() => {
@@ -382,16 +341,13 @@ describe("Fit follows the size on maximize and restore (a consumer's dev.30 find
       });
     expect(await fits()).toBe(true);
 
-    // Maximize: the fitted view refits for the bigger area by itself.
     await p.click('[data-z="max"]');
     await settled(p);
     const zMax = await zoom(p);
     expect(zMax).toBeGreaterThan(z0);
     expect(await fits()).toBe(true);
-    // And Fit there agrees.
     expect(await fit(p)).toBe(zMax);
 
-    // Restore: back to the smaller fit.
     await p.click('[data-z="max"]');
     await settled(p);
     expect(await zoom(p)).toBe(z0);
@@ -400,7 +356,6 @@ describe("Fit follows the size on maximize and restore (a consumer's dev.30 find
   }, 45_000);
 });
 
-/** The scope line the top bar shows: org / workspace / env, as drawn. */
 const scopeLine = (p: Page) =>
   p.evaluate(() =>
     ["#org-crumb", "#ws-pill", "#env-btn"]
@@ -442,13 +397,12 @@ describe("R20 page headers (0.3.0-dev.32)", () => {
         try {
           localStorage.setItem("den-changelog-seen", v);
         } catch {
-          /* none */
+          /* empty */
         }
       }, latest);
       const p = await ctx.newPage();
       await p.goto(api(url));
       await p.waitForSelector("#den-content > .ph h1");
-      // The line settles once the scope (and the workspace shown) is known.
       const oneWs = /^\/(\?|local-dev|graph)/.test(url);
       await p.waitForFunction((oneWs) => {
         const sub =
@@ -483,7 +437,6 @@ describe("R20 page headers (0.3.0-dev.32)", () => {
           font: [cs.fontWeight, cs.fontSize, cs.lineHeight],
           sub: sub.textContent,
           subFont: [ss.fontSize, ss.marginTop],
-          // .main's inset: 20px from the top, 24px from the left.
           inset: [Math.round(r.top - m.top), Math.round(r.left - m.left)],
         };
       });
@@ -497,8 +450,6 @@ describe("R20 page headers (0.3.0-dev.32)", () => {
         subFont: ["13px", "4px"],
         inset: [20, 24],
       });
-      // Workspaces and Graph show one workspace, locally: their line names
-      // it. Every other page's line is the top bar's scope.
       if (oneWs) expect(h.sub).toMatch(/(^|\/ )main \/ local$/);
       else expect(h.sub).toBe(await scopeLine(p));
       await ctx.close();
@@ -511,7 +462,6 @@ describe("R22: the Graph page (Ward 2026-11-05)", () => {
   it("the rail's Graph lands on /graph: the graph alone, full width; Workspaces keeps its list, actions and table, and no graph (R24)", async () => {
     if (!browser) return;
     const p = await open({ width: 1440, height: 900, path: "/" });
-    // Workspaces: the list, the action row and the repo table; no graph.
     for (const sel of [
       ".sidebar",
       ".cmd-bar",
@@ -527,7 +477,6 @@ describe("R22: the Graph page (Ward 2026-11-05)", () => {
       (e) => e.getBoundingClientRect().width,
     );
 
-    // The rail item, clicked.
     await p.click('.den-ni[data-nav="graph"]');
     await p.waitForURL(/\/graph/);
     await p.waitForSelector(".dg-card");
@@ -544,7 +493,6 @@ describe("R22: the Graph page (Ward 2026-11-05)", () => {
       ".content-header",
     ])
       expect([sel, await visible(p, sel)]).toEqual([sel, false]);
-    // Full width: the content column, less the 24px insets.
     const g = await p.evaluate(() => {
       const vp = document.querySelector(".dg-vp")!.getBoundingClientRect();
       const m = document.getElementById("den-content")!.getBoundingClientRect();
@@ -552,7 +500,6 @@ describe("R22: the Graph page (Ward 2026-11-05)", () => {
     });
     expect(g.w).toBeGreaterThan(localW + 200);
     expect(g.w).toBeGreaterThan(g.main - 60);
-    // Maximize there hides the page header too; Esc restores it.
     await p.click('[data-z="max"]');
     await settled(p);
     expect(await visible(p, "#den-content > .ph")).toBe(false);
@@ -564,7 +511,6 @@ describe("R22: the Graph page (Ward 2026-11-05)", () => {
   }, 45_000);
 });
 
-/** A page at 1440×900, the changelog seen. */
 async function page(url: string, w = 1440, h = 900): Promise<Page> {
   const ctx = await browser!.newContext({ viewport: { width: w, height: h } });
   await signIn(ctx, path.join(tmp, "home", ".den"), `http://localhost:${port}`);
@@ -572,7 +518,7 @@ async function page(url: string, w = 1440, h = 900): Promise<Page> {
     try {
       localStorage.setItem("den-changelog-seen", v);
     } catch {
-      /* none */
+      /* empty */
     }
   }, latest);
   const p = await ctx.newPage();
@@ -586,16 +532,11 @@ const setScope = (scope: string) =>
     body: JSON.stringify({ scope }),
   });
 
-// A consumer's dev.32 dogfood finding: ArrowRight, Home and End left focus
-// on Graph. The WAI-ARIA tabs pattern, from one shell helper (Local Dev's
-// workspace tabs used it until dev.35, R24; the shell's page tabs still do).
 describe("page tabs: the WAI-ARIA tabs pattern (0.3.0-dev.33)", () => {
   it("no empty tablist stub: the shell makes page tabs only when a page asks, wired the same way", async () => {
     if (!browser) return;
     const p = await page("/services");
     await p.waitForSelector("#den-content > .ph h1");
-    // No .ptabs tablist (the old hidden, unlabelled, empty stub) until a
-    // page asks for tabs.
     const lists = () =>
       p.$$eval('[role="tablist"]', (els) =>
         els.map((e) => ({
@@ -609,7 +550,6 @@ describe("page tabs: the WAI-ARIA tabs pattern (0.3.0-dev.33)", () => {
     expect((await lists()).filter((l) => /ptabs/.test(l.cls))).toEqual([]);
     expect(await p.$(".den-ptabs")).toBeNull();
 
-    // A page asks for tabs: a .ptabs tablist below the header.
     await p.evaluate(() => {
       const main = document.getElementById("den-content")!;
       for (const id of ["one", "two", "three"]) {
@@ -690,8 +630,6 @@ describe("page tabs: the WAI-ARIA tabs pattern (0.3.0-dev.33)", () => {
   }, 30_000);
 });
 
-// A consumer's dev.32 dogfood finding: the top bar said "All active", but
-// /graph showed (and named) the focused workspace only.
 describe("the Graph page follows the top bar's workspace scope (0.3.0-dev.33)", () => {
   const sub = (p: Page) =>
     p.textContent("#den-content > .ph .sub").then((s) => s ?? "");
@@ -722,7 +660,6 @@ describe("the Graph page follows the top bar's workspace scope (0.3.0-dev.33)", 
       expect((await repos(p)).sort()).toEqual([...REPOS, ...BIG].sort());
       await p.context().close();
 
-      // ?ws= wins over the picker.
       p = await page("/graph?ws=main");
       await p.waitForSelector(".dg-card");
       await p.waitForFunction(() =>
@@ -733,8 +670,6 @@ describe("the Graph page follows the top bar's workspace scope (0.3.0-dev.33)", 
       expect((await repos(p)).sort()).toEqual([...REPOS].sort());
       await p.context().close();
 
-      // Workspaces keeps the list's one workspace (its actions and table
-      // are per workspace), and its line names it.
       p = await page("/local-dev");
       await p.waitForSelector("#repo-table tr.repo");
       await p.waitForFunction(() =>
@@ -751,7 +686,6 @@ describe("the Graph page follows the top bar's workspace scope (0.3.0-dev.33)", 
       ).toEqual([...REPOS].sort());
       await p.context().close();
 
-      // One workspace picked in the top bar: that one.
       await setScope("big");
       p = await page("/graph");
       await p.waitForSelector(".dg-card");
@@ -769,15 +703,12 @@ describe("the Graph page follows the top bar's workspace scope (0.3.0-dev.33)", 
   }, 60_000);
 });
 
-// A consumer's dev.32 finding: on /graph a repo box with one row of cards
-// drew about twice the height it needs. Measured in the page.
 describe("group boxes fit their content (0.3.0-dev.33)", () => {
   it("each repo box ends its padding below its lowest card; each org box likewise", async () => {
     if (!browser) return;
     const p = await page("/graph?ws=main");
     await p.waitForSelector(".dg-grp.dg-repo");
     await settled(p);
-    // World coordinates (style), so the zoom doesn't matter.
     const boxes = await p.evaluate(() => {
       const px = (e: HTMLElement, k: "top" | "left" | "width" | "height") =>
         parseFloat(e.style[k]);
@@ -815,17 +746,12 @@ describe("group boxes fit their content (0.3.0-dev.33)", () => {
   }, 30_000);
 });
 
-// A consumer's dev.32 finding: after Fit the legend covered the last
-// group's bottom ~10px. Fit keeps the graph above the legend and the zoom
-// group, measured (a legend on several lines reserves its real height).
 describe("Fit reserves the legend and the zoom group (0.3.0-dev.33)", () => {
   it("a tall graph, a legend on several lines: after Fit no card or group sits under them", async () => {
     if (!browser) return;
     const p = await page("/graph?ws=big", 1280, 800);
     await p.waitForSelector(".dg-card");
     try {
-      // Left-right stacks the big workspace's repos: Fit is bound by height.
-      // Redrawn when the world's size changes from the top-down one.
       const worldSize = () =>
         p.$eval(".dg-world", (e) => {
           const s = (e as HTMLElement).style;
@@ -838,7 +764,6 @@ describe("Fit reserves the legend and the zoom group (0.3.0-dev.33)", () => {
         return `${s.width}x${s.height}` !== was;
       }, down);
       await settled(p);
-      // One line's height on this machine (fonts differ across platforms).
       const oneLineH = await p.evaluate(
         () =>
           document.querySelector(".dg-legend")!.getBoundingClientRect().height,
@@ -861,12 +786,9 @@ describe("Fit reserves the legend and the zoom group (0.3.0-dev.33)", () => {
           .getBoundingClientRect().height;
         return { under: under.length, legendH };
       });
-      // The legend wrapped (taller than its one line, measured above, not a
-      // pixel count: the Linux CI fonts set it shorter than macOS's).
       expect(r.legendH).toBeGreaterThan(oneLineH + 8);
       expect(r.under).toBe(0);
     } finally {
-      // The direction back to top-down, saved before the page closes.
       const saved = p.waitForResponse(
         (r) =>
           r.request().method() === "POST" &&

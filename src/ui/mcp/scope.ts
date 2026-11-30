@@ -1,18 +1,3 @@
-/**
- * A scoped MCP server (AG-2a-core): `<cli> mcp --workspace <ws> --actor
- * agent:<id>`. It pins one workspace, refuses any call that names another,
- * filters lists to it, and stamps the actor on every web API call (the
- * x-den-mcp-agent / x-den-mcp-workspace headers, see shared/agent-actor.ts).
- *
- * `--grant <ws>` (AG-2a, AG spec §5b; repeatable) widens the scope to another
- * workspace, and only as far as the org config's `agents.<id>.grants` says
- * (checkGrants): an agent never grants itself one. A call that names a
- * granted workspace is served, and reported to the audit trail with both
- * workspaces named. Lists show the scoped workspace and its grants.
- *
- * The rule is scope-rule.ts's, and the web server holds it too (the request
- * guard): reads on a strict install, writes on every install.
- */
 import * as path from "path";
 import { AGENT_ACTOR_RE, WORKSPACE_NAME_RE } from "../../shared/agent-actor.js";
 import type { ResolvedAgentsConfig } from "../../shared/den-config.js";
@@ -21,23 +6,15 @@ import { Refusal } from "./guards.js";
 import { scopeReaches } from "../../shared/agents/scope-rule.js";
 
 export interface McpScope {
-  /** The one workspace this server serves. */
   workspace: string;
-  /** Who acts: `agent:<id>`. */
   actor: string;
-  /**
-   * Other workspaces it may name (`--grant`, from agents.<id>.grants);
-   * absent when there are none.
-   */
   grants?: string[];
 }
 
-/** The workspaces a scope serves: its own first, then its grants. */
 export function scopeWorkspaces(scope: McpScope): string[] {
   return [scope.workspace, ...(scope.grants ?? [])];
 }
 
-/** A call reached outside the scoped workspace. Always reported (F2). */
 export class ScopeRefusal extends Refusal {
   constructor(message: string) {
     super(message);
@@ -45,7 +22,6 @@ export class ScopeRefusal extends Refusal {
   }
 }
 
-/** `--workspace` / `--actor` were given wrongly: a usage error (exit 2). */
 export class ScopeUsageError extends Error {
   constructor(message: string) {
     super(message);
@@ -60,13 +36,6 @@ const FLAGS: Record<string, "workspace" | "actor" | "grant"> = {
   "--grant": "grant",
 };
 
-/**
- * Take `--workspace <ws>` (or `-w`) and `--actor agent:<id>` out of `argv`,
- * also in the `--flag=value` form. Both or neither: a scope without an actor
- * would act unattributed, an actor without a scope would look bound when it
- * is not. Returns the scope (null when neither is given) and the rest of
- * argv, unchanged otherwise.
- */
 export function parseScopeFlags(argv: readonly string[]): {
   scope: McpScope | null;
   rest: string[];
@@ -139,11 +108,6 @@ export function parseScopeFlags(argv: readonly string[]): {
   };
 }
 
-/**
- * Null when every `--grant` is one the org config gives this agent
- * (`agents.<id>.grants`), else the refusal. A grant is config in git,
- * reviewed like code: a flag alone never widens a scope.
- */
 export function checkGrants(
   scope: McpScope,
   agents: Pick<ResolvedAgentsConfig, "agents">,
@@ -159,24 +123,15 @@ export function checkGrants(
   return null;
 }
 
-/** A value echoed back in an error: one printable line, bounded. */
 function printable(v: string): string {
   return v.replace(/[^\x20-\x7e]/g, "?").slice(0, 80);
 }
 
-/**
- * A path echoed back in an error: one printable line, never cut mid-name
- * (0.3.0-dev.40, a consumer's 0.2.8 nit: printable's 80-character cap cut
- * the filename). Up to `max` characters it is whole; a longer one keeps its
- * start and its last segment whole, eliding the middle with "…".
- */
 export function printablePath(v: string, max = 160): string {
   const s = v.replace(/[^\x20-\x7e]/g, "?");
   if (s.length <= max) return s;
   const cut = s.lastIndexOf("/");
   const tail = cut >= 0 ? s.slice(cut) : s;
-  // The last segment is kept whole whatever its length; the room left is
-  // shared between the path's start and the directories just before it.
   const room = max - tail.length - 1;
   if (room <= 0) return `…${tail}`;
   const head = s.slice(0, Math.ceil(room / 2));
@@ -185,17 +140,12 @@ export function printablePath(v: string, max = 160): string {
   return `${head}…${more}${tail}`;
 }
 
-/** "grants: a, b" or "no grants": what else the scope reaches. */
 function grantsNote(scope: McpScope): string {
   return scope.grants?.length
     ? `grants: ${scope.grants.join(", ")}`
     : "no grants";
 }
 
-/**
- * How a person gives `scope`'s agent a grant to `other` (MCP-2.3, AG spec
- * §5b): config in git, then a restart. An agent never grants itself one.
- */
 export function grantHint(scope: McpScope, other: string): string {
   const id = scope.actor.slice("agent:".length);
   return (
@@ -206,7 +156,6 @@ export function grantHint(scope: McpScope, other: string): string {
   );
 }
 
-/** The refusal for a call that names `other`; it names the agent's grants. */
 export function otherWorkspace(
   tool: string,
   scope: McpScope,
@@ -219,10 +168,6 @@ export function otherWorkspace(
   );
 }
 
-/**
- * A tool's arguments with the workspace pinned: absent, it becomes the
- * scoped one; another one is refused before anything is asked of the API.
- */
 export function pinWorkspace(
   tool: string,
   args: Record<string, unknown>,
@@ -236,7 +181,6 @@ export function pinWorkspace(
   return { ...args, workspace: String(ws) };
 }
 
-/** The granted workspace `args` names, or null for the scope's own. */
 export function crossedWorkspace(
   args: Record<string, unknown>,
   scope: McpScope,
@@ -245,7 +189,6 @@ export function crossedWorkspace(
   return typeof ws === "string" && ws && ws !== scope.workspace ? ws : null;
 }
 
-/** What /api/workspaces answers (the fields the scope reads). */
 interface WorkspacesBody {
   active?: unknown;
   focus?: unknown;
@@ -258,11 +201,6 @@ const asRecord = (v: unknown): Record<string, unknown> =>
     ? (v as Record<string, unknown>)
     : {};
 
-/**
- * /api/workspaces narrowed to the scoped workspace: only its entry, its
- * resolved directory and code-workspace path, `active` holding it or empty,
- * and `focus` only when it is the focus. Everything else is left out.
- */
 export function filterWorkspacesBody(
   body: unknown,
   scope: McpScope,
@@ -298,7 +236,6 @@ export function filterWorkspacesBody(
   };
 }
 
-/** The workspace /api/workspaces says is focused (focus, else active[0]). */
 function focusedOf(body: unknown): string | null {
   const b = asRecord(body) as WorkspacesBody;
   if (typeof b.focus === "string" && b.focus) return b.focus;
@@ -307,15 +244,9 @@ function focusedOf(body: unknown): string | null {
   return null;
 }
 
-/**
- * Throws unless the scoped workspace exists in this distribution. A missing
- * one must not fall through to the web server's "no workspace" defaults,
- * which list services outside any workspace.
- */
 export async function assertScopeExists(
   api: DenApi,
   scope: McpScope,
-  /** An /api/workspaces body already read (else it is read now). */
   read?: unknown,
 ): Promise<unknown> {
   const body = read ?? (await api.get("/api/workspaces"));
@@ -326,7 +257,6 @@ export async function assertScopeExists(
   return body;
 }
 
-/** Throws unless the granted workspace `ws` exists in this distribution. */
 export async function assertGrantExists(
   tool: string,
   api: DenApi,
@@ -340,18 +270,12 @@ export async function assertGrantExists(
     );
 }
 
-/**
- * Tests run against the focused workspace (the web server has no workspace
- * argument for them): a scoped server runs or lists them only when that is
- * its own or a granted one. Returns the focused workspace.
- */
 export async function assertScopeFocused(
   tool: string,
   api: DenApi,
   scope: McpScope,
 ): Promise<string> {
   const focused = focusedOf(await api.get("/api/workspaces"));
-  // A granted workspace that is focused is served too (and audited).
   if (focused && scopeWorkspaces(scope).includes(focused)) return focused;
   throw new ScopeRefusal(
     `${tool}: tests run against the focused project` +
@@ -360,7 +284,6 @@ export async function assertScopeFocused(
   );
 }
 
-/** The fields of an /api/services entry the scope checks read. */
 interface ScopedEntry {
   repo?: unknown;
   service?: unknown;
@@ -378,7 +301,6 @@ async function scopedEntries(
   return Array.isArray(list) ? (list as ScopedEntry[]) : [];
 }
 
-/** Every `repo/service` must be one of the scoped workspace's services. */
 export async function assertServicesInScope(
   tool: string,
   api: DenApi,
@@ -400,7 +322,6 @@ export async function assertServicesInScope(
     );
 }
 
-/** A manifest path must be absolute and inside one of the workspace's repos. */
 export async function assertPathInScope(
   tool: string,
   api: DenApi,

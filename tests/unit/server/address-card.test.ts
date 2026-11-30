@@ -1,10 +1,3 @@
-/**
- * Issue 455: Edge's card against mock v3 (approved), clause by
- * clause, in English: the title, the status line naming the owner, "What
- * would you like to do?" with its two options in the approved order, the
- * three proxies, Copy, the after-reload line, Check again and its result,
- * and "Now". The banner's words (shell.js) are checked here too.
- */
 import { afterAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -18,7 +11,6 @@ import { proxyRoutes } from "../../../src/shared/edge/proxy-route.js";
 
 const PUBLIC = path.join(process.cwd(), "src", "ui", "server", "public");
 
-/** shell.js's en catalog (it stops at its first DOM use, after the catalog). */
 function enCatalog(): Record<string, string> {
   const window: Record<string, unknown> = {};
   const document = {
@@ -33,7 +25,7 @@ function enCatalog(): Record<string, string> {
       ctx,
     );
   } catch {
-    /* the DOM it needs isn't here */
+    /* empty */
   }
   return (window.denMessages as Record<string, Record<string, string>>).en;
 }
@@ -45,7 +37,6 @@ const t = (k: string, vars: Record<string, unknown> = {}) =>
     .replace(/\{(\w+)\}/g, (m, n: string) => (n in vars ? String(vars[n]) : m));
 
 const g = globalThis as unknown as { window?: unknown };
-// Set before the describe blocks draw (they draw at collection time).
 const before: unknown = g.window;
 g.window = { denShell: { t } };
 afterAll(() => {
@@ -70,7 +61,6 @@ const STATE = {
     denEdge: false,
   },
   answeredAs: "nginx",
-  // As the server builds them: to the port Den states (7777).
   routes: proxyRoutes({
     host: "den.acme.localhost",
     listen: 80,
@@ -99,7 +89,6 @@ const STATE = {
   },
 };
 
-/** The card's visible text, tags dropped, spaces collapsed. */
 const text = (html: string) =>
   html
     .replace(/<[^>]+>/g, " ")
@@ -115,7 +104,6 @@ describe("Edge's card (mock v3)", () => {
     expect(words).toContain("Den's proxy is not running: port 80 is in use");
   });
   it("the status line names the owner and where Den serves instead, with the check's time", () => {
-    // The check's time is the kit's (issue 668): the page language's clock.
     expect(words).toMatch(
       /Held by nginx , Docker container web-proxy-1 \(not Den\)\. Den is serving at http:\/\/localhost:7777 instead\. Checked \d{1,2}:\d\d(\s[AP]M)?\./,
     );
@@ -141,7 +129,6 @@ describe("Edge's card (mock v3)", () => {
     expect(html).toContain(
       "server {\n  listen 80;\n  server_name den.acme.localhost;",
     );
-    // The card's stated address and its snippet: one port.
     expect(html).toContain("proxy_pass http://host.docker.internal:7777;");
     expect(words).toContain("Copy");
     expect(words).toContain(
@@ -178,7 +165,6 @@ describe("Edge's card (mock v3)", () => {
   it("44px targets, a snippet that scrolls inside itself", () => {
     const css = fs.readFileSync(path.join(PUBLIC, "edge.html"), "utf-8");
     expect(css).toMatch(/\.addr-copy \{[\s\S]*?min-height: 44px/);
-    // Issue 673: the card's buttons are the kit's, at the mock's 44px.
     expect(css).toMatch(/\.addr-card \.den-btn \{\s*min-height: 44px;/);
     expect(css).toMatch(/\.addr-snip pre \{[\s\S]*?overflow: auto/);
   });

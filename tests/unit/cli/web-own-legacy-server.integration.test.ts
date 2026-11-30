@@ -1,19 +1,3 @@
-/**
- * `<cli> web restart|down` act on OUR server from an older Den.
- *
- * A server from before 0.2.6 reports no `root` in /api/server-info; it is
- * ours when it runs from our root (its working directory), and 0.2.6-dev.0
- * classified it so. But stopping it then looked for "our" pids by command
- * line: the entry point of THIS engine or one under the root. An older Den
- * (installed elsewhere) or a hand-started server has neither, so no pid was
- * found: `web restart` printed "already running" and restarted nothing, and
- * `web down` printed "not running" while the server stayed up and bound.
- *
- * Real bin/den in a throwaway distribution, against a stand-in "old" server:
- * run from our root, its command line naming an older engine's entry point
- * elsewhere, answering server-info without `root`, with or without a
- * web.json that records it.
- */
 import { afterAll, afterEach, describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
 import * as fs from "fs";
@@ -24,7 +8,6 @@ import * as path from "path";
 
 const ENGINE = path.resolve(__dirname, "../../..");
 const tmpBase = fs.mkdtempSync(path.join(os.tmpdir(), "den-web-legacy-"));
-/** Where an older Den lives: not this engine, not under the root. */
 const OLD_ENGINE = path.join(tmpBase, "old-den");
 
 function write(file: string, content: string): void {
@@ -79,18 +62,12 @@ async function freePort(): Promise<number> {
 const pids: number[] = [];
 const ports: { root: string; port: number }[] = [];
 
-/**
- * The old server, run from `root` as that version's `web up` ran it:
- * detached, its launcher gone, so it is not this test's child (a child
- * would linger as a zombie, unreaped while the test waits on the CLI).
- */
 async function startOld(root: string, port: number): Promise<number> {
   const launch = spawnSync(
     process.execPath,
     [
       "-e",
       `const c = require("child_process").spawn(process.execPath, ${JSON.stringify(
-        // The older engine's server entry point, as its command line has it.
         [FAKE, path.join(OLD_ENGINE, "src/ui/server/index.ts")],
       )}, { detached: true, stdio: "ignore" }); c.unref(); console.log(c.pid);`,
     ],
@@ -112,7 +89,6 @@ async function startOld(root: string, port: number): Promise<number> {
   return pid;
 }
 
-/** web.json as the old `web up` wrote it. */
 function writeWebJson(root: string, port: number, pid: number): void {
   write(
     path.join(root, "home", "web.json"),
@@ -192,7 +168,6 @@ function listening(port: number): boolean {
 afterEach(() => {
   for (const pid of pids.splice(0))
     if (alive(pid)) process.kill(pid, "SIGKILL");
-  // A real server a restart started: stop it through the CLI.
   for (const { root, port } of ports.splice(0))
     if (listening(port)) den(root, ["down", "--port", `${port}`]);
 });

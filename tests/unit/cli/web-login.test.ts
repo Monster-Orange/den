@@ -1,9 +1,3 @@
-/**
- * SEC-1b: `<cli> web open` and `<cli> web login` (SEC-1 spec §2). The link
- * is printed alone on stdout, on localhost, and its code verifies against
- * the state dir's web.secret. The code itself is never printed by a test:
- * a failure shows booleans and parts of the URL other than it.
- */
 import {
   afterEach,
   beforeEach,
@@ -48,7 +42,6 @@ beforeEach(() => {
 });
 afterEach(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
-/** D80: the install's address the links are on. */
 const ADDRESS = "https://den.acme.example.com";
 
 async function login(args: string[], webUrl: string | null = ADDRESS) {
@@ -58,7 +51,6 @@ async function login(args: string[], webUrl: string | null = ADDRESS) {
     out: (s) => (out += s),
     err: (s) => (err += s),
     stateDir: tmp,
-    // Sign-in: the person's own terminal.
     person: { tty: true, line: () => [process.pid, 1] },
     webUrl: () => (webUrl ? { url: webUrl, confirmed: true } : null),
   });
@@ -91,7 +83,6 @@ describe("web login", () => {
     ]);
     const c = u.searchParams.get("c") ?? "";
     expect(checkLoginCode(c, readWebSecret(tmp)!).ok).toBe(true);
-    // The note on stderr never carries the code.
     expect(r.err).toMatch(/within 5 minutes/);
     expect(r.err.includes(c)).toBe(false);
     expect(fs.statSync(path.join(tmp, "web.secret")).mode & 0o777).toBe(0o600);
@@ -140,7 +131,6 @@ describe("web sessions --help", () => {
       out: (x) => (out += x),
       err: () => undefined,
       stateDir: tmp,
-      // Sign-in: the person's own terminal.
       person: { tty: true, line: () => [process.pid, 1] },
     });
     expect(code).toBe(0);
@@ -151,7 +141,6 @@ describe("web sessions --help", () => {
   });
 });
 
-/** A port nothing listens on (the CLI then edits the state files). */
 async function freePort(): Promise<number> {
   const srv = net.createServer();
   await new Promise<void>((r) => srv.listen(0, "localhost", r));
@@ -167,7 +156,6 @@ const io = () => {
       out: (x: string) => (o.out += x),
       err: (x: string) => (o.err += x),
       stateDir: tmp,
-      // Sign-in: the person's own terminal.
       person: { tty: true, line: () => [process.pid, 1] },
     },
   };
@@ -180,7 +168,6 @@ describe("each web subcommand's own --help (the dispatcher answers for none of t
     expect(await cmdWebLogin(["--help"], a.io)).toBe(0);
     expect(a.o.out).toMatch(/^Usage: den web login \[--next <path>\]/);
     expect(a.o.out).toMatch(/On this machine `web up` opens such a link/);
-    // No link was minted, so no secret was made for one.
     expect(a.o.out).not.toMatch(/\/auth\?c=/);
     const b = io();
     expect(await cmdWebLogout(["--help", "--port", port], b.io)).toBe(0);
@@ -211,7 +198,6 @@ describe("each web subcommand's own --help (the dispatcher answers for none of t
 });
 
 describe("web logout (no server running: the state files)", () => {
-  /** An agent's live token: minted, bound, its session listed as running. */
   function liveAgentToken(id: string): string {
     const { token, key } = mintActorToken(tmp, {
       agentId: id,
@@ -249,7 +235,6 @@ describe("web logout (no server running: the state files)", () => {
       /Revoked 2 agent tokens: a running agent must be restarted or resumed to get a new one\./,
     );
     expect([state(t1), state(t2)]).toEqual(["revoked", "revoked"]);
-    // No token reaches the output.
     expect(`${all.o.out}${all.o.err}`.includes(t1)).toBe(false);
   });
 });

@@ -1,7 +1,3 @@
-/**
- * Results Viewer
- * Display test results in CLI
- */
 
 import { newTable } from "./table.js";
 import chalk from "chalk";
@@ -12,7 +8,6 @@ import type {
   TestResult,
 } from "../../shared/types/index.js";
 
-/** Journeys row metadata extracted from the JSONL row (all optional on the wire). */
 interface JourneyRowMetadata {
   failureKind: string | null;
   frictionCount: number;
@@ -21,9 +16,6 @@ interface JourneyRowMetadata {
 }
 
 export class ResultsViewer {
-  /**
-   * Display summary of recent results
-   */
   async displaySummary(days: number = 7): Promise<void> {
     console.log(chalk.bold(`\n📊 Test Results Summary (Last ${days} days)`));
     console.log(chalk.gray("━".repeat(80)));
@@ -59,7 +51,7 @@ export class ResultsViewer {
         const summary = await resultReader.getSummary(pillar, env, days);
 
         if (summary.total === 0) {
-          continue; // Skip environments with no results
+          continue;
         }
 
         table.push([
@@ -83,12 +75,9 @@ export class ResultsViewer {
       }
     }
 
-    console.log(); // Empty line at end
+    console.log();
   }
 
-  /**
-   * Display detailed results for specific pillar/environment
-   */
   async displayDetailed(
     pillar: Pillar,
     environment: Environment,
@@ -131,7 +120,6 @@ export class ResultsViewer {
       wordWrap: true,
     });
 
-    // Show only recent 20 results
     const recentResults = results.slice(0, 20);
 
     for (const result of recentResults) {
@@ -150,7 +138,6 @@ export class ResultsViewer {
       console.log(chalk.gray(`\n... and ${results.length - 20} more results`));
     }
 
-    // Show summary
     const summary = await resultReader.getSummary(pillar, environment, days);
     console.log(chalk.bold("\nSummary:"));
     console.log(`  Total:     ${summary.total}`);
@@ -161,11 +148,6 @@ export class ResultsViewer {
     console.log();
   }
 
-  /**
-   * Display journeys results — one row per journey run from the JSONL
-   * rows, surfacing the deterministic verdict, failure_kind, friction
-   * count, and the snapshots directory for the run.
-   */
   async displayJourneysDetailed(
     environment: Environment,
     days: number = 7,
@@ -245,11 +227,6 @@ export class ResultsViewer {
     console.log();
   }
 
-  /**
-   * Extract the journeys-specific metadata block from a JSONL row,
-   * tolerating rows written by older den versions (missing fields
-   * degrade to zero/absent — never a crash while browsing results).
-   */
   private journeyRowMetadata(result: TestResult): JourneyRowMetadata {
     const metadata = result.metadata ?? {};
     const failureKind = metadata.failure_kind;
@@ -265,9 +242,6 @@ export class ResultsViewer {
     };
   }
 
-  /**
-   * Display flaky tests
-   */
   async displayFlakyTests(pillar: Pillar, days: number = 30): Promise<void> {
     console.log(
       chalk.bold(`\n⚠️  Flaky Tests: ${this.formatPillarName(pillar)}`),
@@ -309,9 +283,6 @@ export class ResultsViewer {
     console.log();
   }
 
-  /**
-   * Format pillar name for display
-   */
   private formatPillarName(pillar: Pillar): string {
     const names: Record<Pillar, string> = {
       synthetic: "🌐 Synthetic",
@@ -325,9 +296,6 @@ export class ResultsViewer {
     return names[pillar];
   }
 
-  /**
-   * Format environment name for display
-   */
   private formatEnvironmentName(env: Environment): string {
     const names: Record<Environment, string> = {
       local: "🏠 Local",
@@ -341,9 +309,6 @@ export class ResultsViewer {
     return names[env];
   }
 
-  /**
-   * Format test status with color
-   */
   private formatStatus(status: "passed" | "failed" | "skipped"): string {
     switch (status) {
       case "passed":
@@ -357,9 +322,6 @@ export class ResultsViewer {
     }
   }
 
-  /**
-   * Format duration in human-readable format
-   */
   private formatDuration(ms: number): string {
     if (ms < 1000) {
       return `${ms}ms`;
@@ -367,9 +329,6 @@ export class ResultsViewer {
     return `${(ms / 1000).toFixed(2)}s`;
   }
 
-  /**
-   * Format timestamp in relative time
-   */
   private formatTimestamp(timestamp: string): string {
     const date = new Date(timestamp);
     const now = new Date();
@@ -391,9 +350,6 @@ export class ResultsViewer {
     }
   }
 
-  /**
-   * Format pass rate with color
-   */
   private formatPassRate(rate: number): string {
     const rateStr = `${rate.toFixed(1)}%`;
 
@@ -406,9 +362,6 @@ export class ResultsViewer {
     }
   }
 
-  /**
-   * Format flaky rate with color
-   */
   private formatFlakyRate(rate: number): string {
     const rateStr = `${rate.toFixed(1)}%`;
 
@@ -421,9 +374,6 @@ export class ResultsViewer {
     }
   }
 
-  /**
-   * Truncate string with ellipsis
-   */
   private truncate(str: string, maxLength: number): string {
     if (str.length <= maxLength) {
       return str;
@@ -432,5 +382,4 @@ export class ResultsViewer {
   }
 }
 
-// Export singleton instance
 export const resultsViewer = new ResultsViewer();

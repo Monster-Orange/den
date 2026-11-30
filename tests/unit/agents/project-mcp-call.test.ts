@@ -1,14 +1,3 @@
-/**
- * Issue 335, end to end: the headersHelper Den writes for a project's
- * extra MCP server is run as Claude Code runs it (a shell, the agent's own
- * env), through the real CLI (`<cli> mcp headers <name>`), and its header
- * goes on a call to a local HTTP stub. The bearer reaches the stub's
- * Authorization header, read at call time (a rotation is picked up on the
- * next call), and appears in no file, env or log.
- *
- * The secrets store is fake: a file in a temp dir that the CLI's shim
- * hands the `env` backend for its own process only. Invented values only.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
 import * as fs from "fs";
@@ -30,7 +19,6 @@ afterEach(async () => {
   await cleanupRigs();
 });
 
-/** A stub MCP endpoint: it keeps each call's Authorization header. */
 async function stub(): Promise<{ url: string; seen: (string | undefined)[] }> {
   const seen: (string | undefined)[] = [];
   const s = http.createServer((req, res) => {
@@ -56,11 +44,6 @@ function filesIn(dir: string): string[] {
   return out;
 }
 
-/**
- * A rig whose agents' CLI is the real one, on a temp distribution: its
- * secrets backend is env, and secrets.refs.tracker_token names
- * TRACKER_TOKEN, which the shim reads from the fake store's file.
- */
 async function realCli(stubUrl: string) {
   const r = await rig();
   const r0 = r;
@@ -130,7 +113,6 @@ const helperOf = (r: Rig, id: string): string =>
     ) as { mcpServers: Record<string, { headersHelper?: string }> }
   ).mcpServers.tracker?.headersHelper ?? "";
 
-/** The helper as Claude Code runs it: a shell, with the agent's own env. */
 const runHelper = (helper: string, env: NodeJS.ProcessEnv | undefined) =>
   spawnSync("/bin/sh", ["-c", helper], {
     encoding: "utf8",
@@ -164,14 +146,12 @@ describe("issue 335: the bearer reaches the server at call time", () => {
     const two = await call();
     expect(s.seen).toEqual([`Bearer ${FIRST}`, `Bearer ${SECOND}`]);
 
-    // Project B's agent, running A's helper: refused, with no bearer.
     const b = runHelper(helper, r.made[1].opts.env as NodeJS.ProcessEnv);
     expect(b.status).toBe(1);
     expect(b.stderr).toContain('project south has no MCP server "tracker"');
 
     await settle();
     const leaks = (t: string) => t.includes(FIRST) || t.includes(SECOND);
-    // Only the helper's stdout (Claude Code's) ever carries it.
     expect(leaks(one.stderr + two.stderr + b.stdout + b.stderr)).toBe(false);
     expect(leaks(helper)).toBe(false);
     for (const p of r.made) {

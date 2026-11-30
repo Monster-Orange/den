@@ -1,8 +1,3 @@
-/**
- * Issue 214 (T19, the guard): a scheduled production run sends only GET,
- * HEAD and OPTIONS, plus the org's write_allow pairs. Anything else is
- * blocked before it leaves, and logged.
- */
 import { describe, expect, it } from "@jest/globals";
 import {
   methodRules,

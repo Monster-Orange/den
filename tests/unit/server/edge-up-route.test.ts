@@ -1,12 +1,3 @@
-/**
- * Issue 395: POST /api/edge/up, Settings' Start the edge (Apply, when it
- * runs). A person's only: shell-grade (Origin and CSRF, never an agent's
- * token), and an agent's actor header is refused by the route itself. It
- * runs what `edge up` runs and answers what happened, in the CLI's words
- * (#385): started, up to date, or recreated and why.
- *
- * The edge runner is a fake: nothing here reaches Docker.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as http from "http";
 import type { AddressInfo } from "net";
@@ -36,7 +27,6 @@ describe("issue 395: the route's gate", () => {
     edgeHosts: () => [],
     verifyBearer: (t) =>
       t === "den_at_agent" ? agent : t === "den_pt_good" ? "person:me" : null,
-    // A signed-in browser (0.4.71: the page signs in on this machine too).
     session: (r) =>
       String(r.headers.cookie ?? "").includes("den_session_1=good")
         ? { key: "k".repeat(64), csrf: "the-csrf" }
@@ -85,7 +75,6 @@ describe("issue 395: the route's gate", () => {
     expect(
       checkRequest(req({ origin, "x-den-csrf": "the-csrf" }), ctx),
     ).toMatchObject({ ok: true });
-    // Another site never reaches it.
     expect(
       checkRequest(
         req({ origin: "https://evil.example", "x-den-csrf": "the-csrf" }),

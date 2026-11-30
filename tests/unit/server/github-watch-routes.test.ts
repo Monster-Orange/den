@@ -1,12 +1,3 @@
-/**
- * The shared GitHub watcher's routes, an agent's own (its actor token):
- *   POST /api/agents/self/github-watches          { repo, pr | run }
- *   GET  /api/agents/self/github-watches          its watches
- *   POST /api/agents/self/github-watches/cancel   { id }
- * The repo must be one of the agent's projects' repos (its project and
- * its grants). A person's request is refused: a watch tells an agent. The
- * watcher's GitHub is a fake; no network.
- */
 import { describe, expect, it } from "@jest/globals";
 import { Readable } from "stream";
 import type * as http from "http";
@@ -136,7 +127,6 @@ describe("github watch routes", () => {
       repo: "acme/west",
       pr: 404,
     });
-    // In scope: GitHub was asked (the fake has no such pull request).
     expect(r.body).toMatchObject({ ok: false, code: "not_found" });
   });
 

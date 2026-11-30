@@ -1,9 +1,3 @@
-/**
- * D59: POST /api/workspaces/:ws/agents/:id/settings, an agent's own
- * "Resume after a restart" (on, off, or null for its persona's). A
- * person's only: an agent could keep itself running across every restart.
- * The agents' route handler on a rig (nothing runs). Invented names only.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as http from "http";

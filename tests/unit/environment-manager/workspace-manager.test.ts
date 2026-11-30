@@ -5,8 +5,6 @@ import * as path from "path";
 
 jest.mock("child_process");
 jest.mock("fs");
-// The clone-destination preflight does real fs/git probing — covered by its
-// own suite (clone-guard.test.ts); neutralize it under the fs/cp mocks here.
 jest.mock("../../../src/shared/environment-manager/clone-guard.js");
 
 const mockCp = cp as jest.Mocked<typeof cp>;
@@ -16,9 +14,7 @@ afterEach(() => {
   jest.resetAllMocks();
 });
 
-// ── Helpers ───────────────────────────────────────────────────────────────────
 
-/** Default execSync behaviour: git commands return empty Buffer; gitCapture returns "0". */
 function stubExecSync() {
   (mockCp.execSync as jest.Mock).mockImplementation(
     (_cmd: string, opts?: Record<string, unknown>) =>
@@ -26,7 +22,6 @@ function stubExecSync() {
   );
 }
 
-// ── renameWorkspaceDirectory ──────────────────────────────────────────────────
 
 describe("renameWorkspaceDirectory", () => {
   let renameWorkspaceDirectory: typeof import("../../../src/shared/environment-manager/workspace-manager.js").renameWorkspaceDirectory;
@@ -82,12 +77,10 @@ describe("renameWorkspaceDirectory", () => {
       string,
       string,
     ][];
-    // First call: backup the conflicting dir
     expect(calls[0][0]).toBe(newDir);
     expect(calls[0][1]).toMatch(
       new RegExp(`${path.join(DEN_WORKSPACES_DIR, "Test2-backup-")}\\d+`),
     );
-    // Second call: rename src to dest
     expect(calls[1]).toEqual(["/workspaces/Test", newDir]);
   });
 
@@ -127,7 +120,6 @@ describe("renameWorkspaceDirectory", () => {
       string,
       string,
     ][];
-    // Only one rename call: the directory itself
     const codeWsCalls = calls.filter(([src]) =>
       src.endsWith(".code-workspace"),
     );
@@ -135,7 +127,6 @@ describe("renameWorkspaceDirectory", () => {
   });
 });
 
-// ── deleteWorkspaceDirectory ──────────────────────────────────────────────────
 
 describe("deleteWorkspaceDirectory", () => {
   let deleteWorkspaceDirectory: typeof import("../../../src/shared/environment-manager/workspace-manager.js").deleteWorkspaceDirectory;
@@ -177,7 +168,6 @@ describe("deleteWorkspaceDirectory", () => {
     const entry = { name: "my-repo", isDirectory: () => true } as fs.Dirent;
     mockFs.readdirSync.mockReturnValue([entry] as unknown as fs.Dirent[]);
     mockFs.rmSync.mockReturnValue(undefined);
-    // gitCapture returns "3" unpushed commits for the repo
     (mockCp.execSync as jest.Mock).mockReturnValue("3");
     const warnSpy = jest.spyOn(console, "warn").mockImplementation(() => {});
 
@@ -203,7 +193,6 @@ describe("deleteWorkspaceDirectory", () => {
   });
 });
 
-// ── ensureManagedServiceClone ─────────────────────────────────────────────────
 
 describe("ensureManagedServiceClone", () => {
   let ensureManagedServiceClone: typeof import("../../../src/shared/environment-manager/workspace-manager.js").ensureManagedServiceClone;
@@ -251,7 +240,6 @@ describe("ensureManagedServiceClone", () => {
   });
 });
 
-// ── ensureManagedServiceCloneNewBranch ────────────────────────────────────────
 
 describe("ensureManagedServiceCloneNewBranch", () => {
   let ensureManagedServiceCloneNewBranch: typeof import("../../../src/shared/environment-manager/workspace-manager.js").ensureManagedServiceCloneNewBranch;
@@ -304,7 +292,6 @@ describe("ensureManagedServiceCloneNewBranch", () => {
   });
 });
 
-// ── ensureDevManagedClone ─────────────────────────────────────────────────────
 
 describe("ensureDevManagedClone", () => {
   let ensureDevManagedClone: typeof import("../../../src/shared/environment-manager/workspace-manager.js").ensureDevManagedClone;
@@ -350,9 +337,7 @@ describe("ensureDevManagedClone", () => {
     ensureDevManagedClone("/repos/my-repo", "org/my-repo", "feature-x");
 
     const calls = (mockCp.execSync as jest.Mock).mock.calls as [string][];
-    // Second call: clone without --branch
     expect(calls[1][0]).toMatch(/clone(?!.*--branch)/);
-    // Third call: checkout existing branch
     expect(calls[2][0]).toMatch(/checkout "feature-x"/);
   });
 
@@ -361,12 +346,12 @@ describe("ensureDevManagedClone", () => {
     (mockCp.execSync as jest.Mock)
       .mockImplementationOnce(() => {
         throw new Error("remote branch not found");
-      }) // clone --branch
-      .mockReturnValueOnce(Buffer.from("")) // clone default
+      })
+      .mockReturnValueOnce(Buffer.from(""))
       .mockImplementationOnce(() => {
         throw new Error("pathspec not found");
-      }) // checkout existing
-      .mockReturnValue(Buffer.from("")); // checkout -b
+      })
+      .mockReturnValue(Buffer.from(""));
 
     ensureDevManagedClone("/repos/my-repo", "org/my-repo", "feature-x");
 
@@ -375,7 +360,6 @@ describe("ensureDevManagedClone", () => {
   });
 });
 
-// ── ensureWorkspaceClone ──────────────────────────────────────────────────────
 
 describe("ensureWorkspaceClone", () => {
   let ensureWorkspaceClone: typeof import("../../../src/shared/environment-manager/workspace-manager.js").ensureWorkspaceClone;
@@ -428,8 +412,8 @@ describe("ensureWorkspaceClone", () => {
     (mockCp.execSync as jest.Mock)
       .mockImplementationOnce(() => {
         throw new Error("remote branch not found");
-      }) // clone --branch
-      .mockReturnValue(Buffer.from("")); // clone default + checkout -b
+      })
+      .mockReturnValue(Buffer.from(""));
 
     ensureWorkspaceClone("my-ws", "my-repo", "org/my-repo", "feature-x");
 
@@ -440,10 +424,6 @@ describe("ensureWorkspaceClone", () => {
   });
 });
 
-// ── branch/slug validation (shell-injection guard) ────────────────────────────
-// git() runs through a shell, so every clone entry point must reject unsafe
-// branch names / GitHub slugs BEFORE any git command runs — CLI callers pass
-// config-sourced values (workspaces.yml, service-catalog.yml) unvalidated.
 
 describe("branch/slug validation", () => {
   let mod: typeof import("../../../src/shared/environment-manager/workspace-manager.js");
@@ -529,8 +509,6 @@ describe("branch/slug validation", () => {
   });
 });
 
-// ── runSetupIfDefined (via ensureManagedServiceClone) ─────────────────────────
-// runSetupIfDefined is private; we verify its behaviour through the clone entry points.
 
 describe("runSetupIfDefined", () => {
   let ensureManagedServiceClone: typeof import("../../../src/shared/environment-manager/workspace-manager.js").ensureManagedServiceClone;
@@ -551,7 +529,6 @@ describe("runSetupIfDefined", () => {
     return path.join(DEN_SERVICES_DIR, "my-repo", branch);
   }
 
-  // Helper: extract the content written to the .command script by runSetupIfDefined.
   function commandScriptContent(): string | undefined {
     const calls = (mockFs.writeFileSync as jest.Mock).mock.calls as [
       string,
@@ -660,7 +637,6 @@ describe("runSetupIfDefined", () => {
   });
 });
 
-// ── checkBehindCount ──────────────────────────────────────────────────────────
 
 describe("checkBehindCount", () => {
   let checkBehindCount: typeof import("../../../src/shared/environment-manager/workspace-manager.js").checkBehindCount;
@@ -673,8 +649,8 @@ describe("checkBehindCount", () => {
 
   it("returns the number of commits the repo is behind its upstream", () => {
     (mockCp.execSync as jest.Mock)
-      .mockReturnValueOnce("") // git fetch
-      .mockReturnValueOnce("3"); // git rev-list --count
+      .mockReturnValueOnce("")
+      .mockReturnValueOnce("3");
 
     expect(checkBehindCount("/some/repo")).toBe(3);
   });
@@ -696,7 +672,6 @@ describe("checkBehindCount", () => {
   });
 });
 
-// ── pullRepo ──────────────────────────────────────────────────────────────────
 
 describe("pullRepo", () => {
   let pullRepo: typeof import("../../../src/shared/environment-manager/workspace-manager.js").pullRepo;
@@ -711,16 +686,12 @@ describe("pullRepo", () => {
   it("restores codegen-dirtied files, then pulls --ff-only in the repo directory", () => {
     pullRepo("/my/repo");
 
-    // ORG-1d's credential-mark lookup (`git config --get den.credential`) is
-    // not part of the restore → pull order.
     const calls = (
       (mockCp.execSync as jest.Mock).mock.calls as [
         string,
         Record<string, unknown>,
       ][]
     ).filter(([c]) => !/config --local --get/.test(c));
-    // `make up` codegen (datestamped gen/openapi/README.md etc.) dirties
-    // managed clones and blocks ff-only pulls — restore must come FIRST.
     expect(calls[0][0]).toMatch(/restore \./);
     expect(calls[0][1]).toMatchObject({ cwd: "/my/repo" });
     expect(calls[1][0]).toMatch(/pull --ff-only/);
@@ -752,14 +723,11 @@ describe("pullRepo", () => {
   });
 });
 
-// ── syncManagedClone (async git — doesn't block the event loop) ──────────────
 
 describe("syncManagedClone", () => {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   let syncManagedClone: (...args: any[]) => Promise<any>;
 
-  // Each test stages spawn to return a fake ChildProcess emitting the given
-  // stdout + close code on the next tick.
   function stageSpawn(
     sequence: Array<{
       stdout?: string;
@@ -801,8 +769,8 @@ describe("syncManagedClone", () => {
 
   it("returns behind=0, pulled=false when the upstream is at HEAD", async () => {
     stageSpawn([
-      { code: 0 }, // git fetch
-      { stdout: "0\n", code: 0 }, // git rev-list --count
+      { code: 0 },
+      { stdout: "0\n", code: 0 },
     ]);
 
     const r = await syncManagedClone("/some/repo");
@@ -811,10 +779,10 @@ describe("syncManagedClone", () => {
 
   it("returns behind=N, pulled=true when upstream has N commits and pull succeeds", async () => {
     stageSpawn([
-      { code: 0 }, // fetch
-      { stdout: "3\n", code: 0 }, // rev-list
-      { code: 0 }, // restore . (discard local codegen)
-      { code: 0 }, // pull --ff-only
+      { code: 0 },
+      { stdout: "3\n", code: 0 },
+      { code: 0 },
+      { code: 0 },
     ]);
 
     const r = await syncManagedClone("/some/repo");
@@ -822,7 +790,7 @@ describe("syncManagedClone", () => {
   });
 
   it("returns behind=-1 when fetch fails (no upstream, offline, auth error)", async () => {
-    stageSpawn([{ code: 128 }]); // git fetch exit code 128
+    stageSpawn([{ code: 128 }]);
 
     const r = await syncManagedClone("/some/repo");
     expect(r).toEqual({ behind: -1, pulled: false });
@@ -830,10 +798,10 @@ describe("syncManagedClone", () => {
 
   it("returns pulled=false with error detail when the pull step fails", async () => {
     stageSpawn([
-      { code: 0 }, // fetch
-      { stdout: "2\n", code: 0 }, // rev-list
-      { code: 0 }, // restore . (discard local codegen)
-      { code: 1, stderr: "fatal: Not possible to fast-forward, aborting." }, // pull non-ff
+      { code: 0 },
+      { stdout: "2\n", code: 0 },
+      { code: 0 },
+      { code: 1, stderr: "fatal: Not possible to fast-forward, aborting." },
     ]);
 
     const r = await syncManagedClone("/some/repo");
@@ -844,14 +812,11 @@ describe("syncManagedClone", () => {
 
   it("bails out with cancelled=true when isCancelled returns true between ops", async () => {
     stageSpawn([
-      { code: 0 }, // fetch completes
-      // ...but we cancel before rev-list runs
+      { code: 0 },
     ]);
     let flipped = false;
     const isCancelled = () => flipped;
-    // Cancel after the first spawn call starts.
     (mockCp.spawn as jest.Mock).mockImplementationOnce((...args: unknown[]) => {
-      // Default fake proc for fetch; also flip the flag once it completes.
       // eslint-disable-next-line @typescript-eslint/no-require-imports, @typescript-eslint/no-var-requires
       const { EventEmitter } = require("events");
       // eslint-disable-next-line @typescript-eslint/no-require-imports, @typescript-eslint/no-var-requires
@@ -879,10 +844,10 @@ describe("syncManagedClone", () => {
   it("runs `git restore .` before the fast-forward pull (managed clones are dirtied by codegen)", async () => {
     (mockCp.spawn as jest.Mock).mockClear();
     stageSpawn([
-      { code: 0 }, // fetch
-      { stdout: "1\n", code: 0 }, // rev-list
-      { code: 0 }, // restore .
-      { code: 0 }, // pull --ff-only
+      { code: 0 },
+      { stdout: "1\n", code: 0 },
+      { code: 0 },
+      { code: 0 },
     ]);
 
     await syncManagedClone("/some/repo");
@@ -897,7 +862,6 @@ describe("syncManagedClone", () => {
   });
 });
 
-// ── fetchAndFastForward (den up --pull) ───────────────────────────────────
 
 describe("fetchAndFastForward", () => {
   let fetchAndFastForward: typeof import("../../../src/shared/environment-manager/workspace-manager.js").fetchAndFastForward;
@@ -908,7 +872,6 @@ describe("fetchAndFastForward", () => {
     fetchAndFastForward = mod.fetchAndFastForward;
   });
 
-  /** Route execSync by command: rev-list returns a count string; fetch/merge run thunks. */
   function route(opts: {
     fetch?: () => Buffer;
     revList?: string | (() => string);

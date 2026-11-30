@@ -1,9 +1,3 @@
-/**
- * den#3 (3a): `agents.subagents.model` (default sonnet), a persona's
- * `subagent_model` (wins), `inherit` (none of Den's), and
- * `agents.claude_ai_connectors` (default false). A bad key or value fails
- * naming it.
- */
 import { describe, expect, it } from "@jest/globals";
 import { DEN_CLAUDE_ID } from "../../../src/shared/agents/den-claude.js";
 import { parsePersona } from "../../../src/shared/agents/personas.js";
@@ -181,7 +175,6 @@ describe("dev.0 gate's nits", () => {
     ]);
     expect(userYmlOrgKeys(() => ({ agents: { runtimes: {} } }))).toEqual([]);
     expect(userYmlOrgKeys(() => ({}))).toEqual([]);
-    // doctor's config notes carry it.
     expect(
       deprecatedKeys(() => ({ agents: { claude_ai_connectors: true } })),
     ).toEqual(

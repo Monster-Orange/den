@@ -1,10 +1,3 @@
-/**
- * Live checks: each pull request that closes a clause of an issue ships
- * gate/<issue>.mjs, run against a bed (a running Den: its URL and its CLI)
- * on every dev tag, with no agent turn. scripts/gate-shape.mjs holds every
- * file in gate/ to the shape the bed harness loads (CONTRIBUTING.md, "Live
- * checks"); this test runs it, on planted files and on gate/ itself.
- */
 import { describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
 import * as path from "path";
@@ -74,7 +67,6 @@ describe("live checks: gate/<issue>.mjs", () => {
         "row 2: ok is not true, false or null",
         'row 3: clause "z" is not one of clauses',
       ],
-      // CONTRIBUTING.md: expect answers each clause once.
       twice: ['row 3: clause "a" is answered more than once'],
     });
   });

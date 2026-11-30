@@ -1,35 +1,7 @@
-/**
- * D47: services an agent may reach only through their API. A service's
- * manifest says `agents: api_only` (and may name `data_paths:` and an
- * OrbStack `machine:`); Den writes the rules to a file the PreToolUse hook
- * reads on each call, and this module says whether a tool call goes around
- * the API: into the service's containers or volumes, its data paths, or
- * its machine.
- *
- * It is a guardrail, not a security boundary. It reads the words of a
- * command the way a shell would split them, through `sh -c`, `$( )`,
- * `env`, `sudo`, `xargs` and the like, but a program that calls the Docker
- * API itself, or a container id typed in place of its name, gets past it.
- * The hard boundary is an agent that can't reach that Docker engine.
- *
- * Plain Node, node:* only: it runs inside the hook on every call.
- *
- * Rules file (JSON):
- *   { "services": [ { "name": "hub", "project": "hub",
- *       "containers": ["hub-db"], "volumes": ["hub_data"],
- *       "composeServices": ["api", "db"], "composeVolumes": ["data"],
- *       "paths": ["/abs/data"], "machine": "hub-vm" } ] }
- * `name` is what the agent is told; `project` is its compose project: its
- * containers are `<project>-<service>-<n>` and its volumes
- * `<project>_<volume>` for the compose services and volumes listed, and
- * `containers`/`volumes` are names its compose files give outright. It is
- * the service instance, matched by name, never by where a command runs.
- */
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 
-/** The rules in `file`, or null (no file, or not rules). */
 export function loadRules(file) {
   if (!file) return null;
   try {
@@ -55,12 +27,6 @@ function expand(p, cwd, home) {
 const under = (p, root) =>
   p === root || p.startsWith(root.endsWith("/") ? root : `${root}/`);
 
-/**
- * 0.4.46: the container engines whose CLI is Docker's equal (run, exec,
- * cp, compose, volumes, and `<engine> raw …`), and the folders they keep
- * VM disks and volumes in. Den's defaults; the rules file's `engines` and
- * `engineDirs` (the agents.api_only_engines setting) add to them.
- */
 export const DEFAULT_ENGINES = [
   "docker",
   "docker-compose",
@@ -82,7 +48,6 @@ export const DEFAULT_ENGINE_DIRS = [
 const engineSet = (rules) =>
   new Set([...DEFAULT_ENGINES, ...list(rules.engines)]);
 
-/** The protected paths: each service's data paths, and the engines' folders. */
 function protectedPaths(rules, home) {
   const out = [];
   const dirs = [...DEFAULT_ENGINE_DIRS, ...list(rules.engineDirs)];
@@ -96,11 +61,6 @@ function protectedPaths(rules, home) {
   return out;
 }
 
-/**
- * Where `abs` really is: its links followed (issue 362). A tail not there
- * yet is kept on the real folder above it; anything unreadable stays as
- * spelled.
- */
 function real(abs) {
   let head = abs;
   const tail = [];
@@ -116,7 +76,6 @@ function real(abs) {
   }
 }
 
-/** The service a path is under, or null: as spelled and where it really is. */
 export function pathService(p, rules, opts = {}) {
   if (!rules || typeof p !== "string" || !p) return null;
   const abs = expand(p, opts.cwd, opts.home);
@@ -130,14 +89,6 @@ export function pathService(p, rules, opts = {}) {
 
 const reEsc = (v) => String(v).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-/**
- * Does a container, volume or project name belong to service `s`? By name
- * only, never by where a command runs: the project itself, its compose
- * services' containers (`<project>-<service>-<n>`), its compose volumes
- * (`<project>_<volume>`), and names its compose files give outright. A
- * project that only shares the prefix (`vault-dev` beside `vault`) is not
- * it. With no compose services known, any `<project>-…`/`<project>_…`.
- */
 function owns(s, name) {
   const n = String(name).replace(/^\//, "");
   if (!n) return false;
@@ -164,16 +115,10 @@ function owns(s, name) {
   );
 }
 
-/** The service whose compose project is exactly `project`. */
 const projectOwner = (rules, project) =>
   rules.services.find((s) => String(s.project || s.name) === project)?.name ??
   null;
 
-/**
- * The project a `docker compose` call acts on, as compose picks it: -p,
- * then COMPOSE_PROJECT_NAME, then the compose file's top-level `name:`,
- * then the project directory's name.
- */
 function composeProject(project, dir, files, ctx) {
   if (project) return project;
   const where = expand(dir || ".", ctx.cwd, ctx.home);
@@ -208,7 +153,6 @@ const ownerOf = (rules, name) =>
 const machineOf = (rules, name) =>
   rules.services.find((s) => s.machine && s.machine === name)?.name ?? null;
 
-/** A host or Docker endpoint that is a declared machine's. */
 function hostMachine(rules, h) {
   const v = String(h);
   for (const s of rules.services) {
@@ -223,7 +167,6 @@ function hostMachine(rules, h) {
   return null;
 }
 
-// Docker's global options that take a value.
 const DOCKER_GLOBAL_VAL = new Set([
   "-c",
   "--context",
@@ -236,7 +179,6 @@ const DOCKER_GLOBAL_VAL = new Set([
   "--tlscert",
   "--tlskey",
 ]);
-// Options with a value, for the subcommands read here.
 const EXEC_VAL = new Set([
   "-e",
   "--env",
@@ -287,7 +229,6 @@ const RUN_VAL = new Set([
   "--log-opt",
 ]);
 
-/** The first operand after options (`val`: options that take a value). */
 function firstOperand(args, val) {
   for (let j = 0; j < args.length; j++) {
     const a = args[j];
@@ -301,7 +242,6 @@ function firstOperand(args, val) {
   return null;
 }
 
-/** Volume and bind sources of `docker run|create` (-v, --mount, --volumes-from). */
 function runSources(args) {
   const out = { volumes: [], paths: [], from: [] };
   for (let j = 0; j < args.length; j++) {
@@ -332,7 +272,6 @@ function runSources(args) {
       if (kind) break;
     }
     if (!kind) {
-      // The image, then the command: no more options of docker's.
       if (!a.startsWith("-")) break;
       if (!a.includes("=") && RUN_VAL.has(a)) j++;
       continue;
@@ -358,10 +297,6 @@ function runSources(args) {
   return out;
 }
 
-/**
- * Why this docker call goes around an api_only service, or null.
- * `env`: the stage's VAR=value words, then the hook's own environment.
- */
 function dockerReason(words, rules, ctx) {
   const env = ctx.env;
   let j = 1;
@@ -427,12 +362,6 @@ function dockerReason(words, rules, ctx) {
   return null;
 }
 
-/**
- * An engine's command (any listed engine is Docker's equal; `<engine> raw
- * …` is its own command), and the wrappers that run one inside a VM:
- * `lima <cmd>`, `limactl shell <vm> <cmd>`, `colima nerdctl [--] …`,
- * `colima ssh [--] <cmd>`. Null when it is none of them, or it passes.
- */
 function engineReason(words, rules, ctx, depth = 0) {
   if (depth > 4 || !words.length) return null;
   const c = base(words[0]);
@@ -467,7 +396,6 @@ function engineReason(words, rules, ctx, depth = 0) {
   return null;
 }
 
-/** `docker compose …` / `docker-compose …` against a service's project. */
 function composeReason(args, rules, ctx) {
   let project = ctx.env.COMPOSE_PROJECT_NAME ?? "";
   let dir = "";
@@ -508,7 +436,6 @@ function composeReason(args, rules, ctx) {
   return s ? { service: s, what: `docker compose ${sub} on ${p}` } : null;
 }
 
-/** `orb` / `orbctl` aimed at a declared machine (or at none: the default). */
 function orbReason(words, rules) {
   const machines = rules.services.filter((s) => s.machine);
   if (!machines.length) return null;
@@ -523,7 +450,6 @@ function orbReason(words, rules) {
     const s = machineOf(rules, named);
     return s ? { service: s, what: `${base(words[0])} on ${named}` } : null;
   }
-  // No machine named: it runs in the default one, which may be this one.
   const sub = words.find((w, i) => i > 0 && !w.startsWith("-")) ?? "";
   const harmless = [
     "list",
@@ -542,7 +468,6 @@ function orbReason(words, rules) {
     "default",
   ];
   if (harmless.includes(sub)) return null;
-  // `orb shell <machine>` / `orbctl run <machine>`-style operands.
   for (const w of words.slice(1)) {
     const s = machineOf(rules, w);
     if (s) return { service: s, what: `${base(words[0])} ${sub} ${w}` };
@@ -553,7 +478,6 @@ function orbReason(words, rules) {
   };
 }
 
-/** ssh, scp, sftp, rsync to a declared machine. */
 function sshReason(words, rules) {
   for (const w of words.slice(1)) {
     const s = hostMachine(rules, w);
@@ -562,7 +486,6 @@ function sshReason(words, rules) {
   return null;
 }
 
-// Wrappers whose operand is the command that really runs.
 const WRAP = new Set([
   "sudo",
   "env",
@@ -577,7 +500,6 @@ const WRAP = new Set([
   "stdbuf",
   "caffeinate",
 ]);
-// Wrapper options that take a value (sudo -u, timeout -k, xargs -I, …).
 const WRAP_VAL = new Set([
   "-u",
   "-g",
@@ -600,7 +522,6 @@ const WRAP_VAL = new Set([
 ]);
 const SHELLS = new Set(["sh", "bash", "zsh", "dash", "ksh", "fish"]);
 
-/** Unwrap `sudo -u x env A=B timeout 5 docker …` to `docker …` and its env. */
 function unwrap(words, assigns) {
   const env = [...assigns];
   let w = words;
@@ -626,10 +547,6 @@ function unwrap(words, assigns) {
   return { words: w, env };
 }
 
-/**
- * Why this Bash command goes around an api_only service, or null:
- * { service, what }. `parseShell` is the hook's own shell splitter.
- */
 export function apiOnlyBash(command, rules, ctx, parseShell, depth = 0) {
   if (!rules || depth > 4) return null;
   let pipelines;
@@ -638,10 +555,6 @@ export function apiOnlyBash(command, rules, ctx, parseShell, depth = 0) {
   } catch {
     return null;
   }
-  // Every directory a stage may run in: where the command starts, and
-  // each place a cd or pushd before it goes (`cd svc && docker compose
-  // exec …`, `(cd svc; …)`). The splitter flattens subshells, so a stage
-  // is checked in all of them: a cd never gets a command past the rule.
   const cwds = [ctx.cwd];
   for (const stages of pipelines)
     for (const st of stages) {
@@ -657,7 +570,6 @@ export function apiOnlyBash(command, rules, ctx, parseShell, depth = 0) {
   return null;
 }
 
-/** Where a `cd` / `pushd` stage goes; null for anything else or `$VAR`. */
 function cdTarget(words) {
   const c = base(words[0] ?? "");
   if (c !== "cd" && c !== "pushd") return null;
@@ -667,9 +579,7 @@ function cdTarget(words) {
   return to;
 }
 
-/** One stage's reason, in `ctx.cwd`. */
 function stageReason(st, rules, ctx, parseShell, depth) {
-  // Command substitutions inside any word run too.
   for (const w of st.words) {
     for (const m of String(w).matchAll(/\$\(([\s\S]*)\)|`([^`]*)`/g)) {
       const r = apiOnlyBash(m[1] ?? m[2], rules, ctx, parseShell, depth + 1);
@@ -704,7 +614,6 @@ function stageReason(st, rules, ctx, parseShell, depth) {
   if (!r && ["ssh", "scp", "sftp", "rsync", "mosh"].includes(c))
     r = sshReason(words, rules);
   if (r) return r;
-  // Any word that is a path under a protected one: a read or a write.
   for (const w of [...words.slice(1), ...st.inputs]) {
     if (!/^[~/.$]/.test(w) && !w.includes("/")) continue;
     const s = pathService(w.replace(/^[^=]*=(?=[~/])/, ""), rules, here);
@@ -713,7 +622,6 @@ function stageReason(st, rules, ctx, parseShell, depth) {
   return null;
 }
 
-// The tools that read or write a file, and the input that names it.
 const PATH_TOOLS = {
   Read: "file_path",
   Write: "file_path",
@@ -724,7 +632,6 @@ const PATH_TOOLS = {
   Glob: "path",
 };
 
-/** Why this tool call goes around an api_only service, or null. */
 export function apiOnlyDecision(input, rules, ctx, parseShell) {
   if (!rules || !input || typeof input !== "object") return null;
   const ti =
@@ -739,7 +646,6 @@ export function apiOnlyDecision(input, rules, ctx, parseShell) {
   return s ? { service: s, what: `${input.tool_name} of ${ti[key]}` } : null;
 }
 
-/** The message the agent gets. */
 export function apiOnlyMessage(r) {
   return (
     `Den blocked this: ${r.what} goes around ${r.service}, which agents may ` +
@@ -748,10 +654,6 @@ export function apiOnlyMessage(r) {
   );
 }
 
-/**
- * Append one line to the audit file: when, which agent, which tool and
- * service, and what (never the whole command: it may hold a secret).
- */
 export function audit(file, r, input, env = process.env) {
   if (!file) return;
   try {
@@ -761,7 +663,6 @@ export function audit(file, r, input, env = process.env) {
       `${JSON.stringify({
         at: new Date().toISOString(),
         kind: "api_only.denied",
-        // The agent's id, from its session's DEN_AGENT=agent:<id>.
         agent: /^agent:(.+)$/.exec(env.DEN_AGENT ?? "")?.[1] ?? null,
         tool: input?.tool_name ?? null,
         service: r.service,
@@ -770,7 +671,7 @@ export function audit(file, r, input, env = process.env) {
       { mode: 0o600 },
     );
   } catch {
-    /* an audit that can't be written never unblocks the call */
+    /* empty */
   }
 }
 

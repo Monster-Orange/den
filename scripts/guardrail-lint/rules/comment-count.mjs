@@ -1,20 +1,12 @@
-// mo/comment-count: which lines of a file hold a comment that counts. The runner sums them over the files a change
-// touched, at its base and at its head, and fails when the sum rises.
-// A line counts when its comment has a word in it. These never count: a shebang, a license header (a first comment
 // block naming a copyright or a license), and directives to tools (eslint, @ts-, prettier, coverage…).
-// A mo-lint-ok line counts like any other: an excuse for another rule costs one comment line.
-// JS/TS comments come from the shared scanner, so strings and regexes never count; in Python and shell files, a
-// line's own "#" comment.
 import { codeOnly } from "./brittle-scan.mjs";
 
 const JS_DIRECTIVE =
   /^\s*(?:eslint(?:-|\s|$)|@ts-|prettier-ignore\b|(?:istanbul|c8|v8)\s+ignore\b|@jest-environment\s|<reference\s|jshint\s|@license\b|@preserve\b)/;
-// "/* global name */" is a directive only as a block comment.
 const JS_BLOCK_DIRECTIVE = /^\s*\/\*\s*(?:global|globals|exported)\s/;
 const HASH_DIRECTIVE = /^\s*(?:shellcheck\s|noqa\b|type:\s*ignore\b|pylint:\s|pyright:\s|mypy:\s|-\*-)/;
 const LICENSE = /\b(?:copyright|licen[cs]ed?|spdx-license-identifier)\b/i;
 
-/** The comment's own words: its markers and leading stars taken off. */
 const words = (text) => text.replace(/^\s*(?:\/\/+|\/\*+|\*+\/?|#+)?/, "").replace(/\*+\/\s*$/, "");
 const jsCounts = (text) => /\w/.test(text) && !JS_DIRECTIVE.test(words(text)) && !JS_BLOCK_DIRECTIVE.test(text);
 const hashCounts = (text) => /\w/.test(text) && !HASH_DIRECTIVE.test(text);
@@ -34,7 +26,6 @@ function jsComments(src) {
   });
   const shebang = lines[0]?.startsWith("#!") ? 1 : 0;
   if (shebang) rows[0] = { comment: "", code: "" };
-  // The license header: the first comment lines before any code, skipped whole when they name a license.
   let start = shebang;
   while (start < rows.length && !rows[start].comment && !rows[start].code) start++;
   let end = start;
@@ -64,5 +55,4 @@ function hashComments(src) {
   return out;
 }
 
-/** The line numbers (1-based) of the comment lines that count. */
 export const count = (src, path = "") => (/\.(?:py|sh|bash|zsh)$/.test(path) ? hashComments(src) : jsComments(src));

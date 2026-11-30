@@ -1,18 +1,3 @@
-/**
- * 0.4.8: the Agents page never falls back to All in place of its ?ws=.
- *
- *   - ?ws=<a workspace that isn't active>: one line, "Workspace west isn't
- *     active · Switch to west"; the list is that workspace's alone, and
- *     Clear stopped sends exactly it ({"workspaces":["west"]});
- *   - Switch to west makes it active and views it (the top bar's switch);
- *   - ?ws=<no such workspace>: the same line, saying no workspace has that
- *     name, and an empty list (nothing to clear).
- *
- * The demo distribution (acme; north and south active, west not) with a
- * session host in this process and a scripted PTY: nothing really runs.
- * No token, cookie or login code is printed.
- * Needs Playwright's chromium; DEN_SKIP_BROWSER_TESTS=1 skips it.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -81,7 +66,7 @@ async function open(ws: string): Promise<Page> {
       for (const k of ["den-changelog-seen", "acme-changelog-seen"])
         localStorage.setItem(k, v);
     } catch {
-      /* none */
+      /* empty */
     }
   }, latest);
   const p = await ctx.newPage();
@@ -122,7 +107,6 @@ describe("?ws= for a workspace that isn't active", () => {
     await p.locator('#agl .agst[data-agent="drifter"]').waitFor({
       state: "detached",
     });
-    // north's stopped agent is untouched.
     expect(fs.existsSync(path.join(s!.stateDir, "agents", "scout.json"))).toBe(
       true,
     );
@@ -139,7 +123,6 @@ describe("?ws= for a workspace that isn't active", () => {
     expect(await note(p).locator("button").count()).toBe(0);
     expect(await listed(p)).toEqual([]);
     expect(await p.locator("#ag-clear").isHidden()).toBe(true);
-    // Nowhere to start an agent: no + Start agent.
     expect(await p.locator("#ag-start").isHidden()).toBe(true);
     await p.context().close();
   }, 60_000);

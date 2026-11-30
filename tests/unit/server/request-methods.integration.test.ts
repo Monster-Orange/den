@@ -1,16 +1,3 @@
-/**
- * Requests on a real server over a throwaway distribution:
- *
- * - A method other than GET, HEAD, POST, PUT, PATCH or DELETE (OPTIONS
- *   included: Den serves no cross-origin requests) answers 405 before any
- *   route, with no Access-Control header, credential or not; nothing runs.
- *   Every command the routes could start (the service's own commands,
- *   git, docker, aws, gh, tail, npx) is a shim that leaves a marker file.
- * - GET /api/manifest/validate?path= runs only for this server's own page
- *   or a token (it is checked as a change), reads only inside a project's
- *   repo (a symlink out of it counts as out), and an error never quotes
- *   the file.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import type { ChildProcess } from "child_process";
 import * as fs from "fs";
@@ -68,7 +55,6 @@ function call(
             headers: res.headers,
             body: out,
           });
-        // A stream that started: what came so far is enough.
         const t = setTimeout(() => {
           res.destroy();
           done();
@@ -142,7 +128,6 @@ beforeAll(async () => {
       "",
     ].join("\n"),
   );
-  // A file outside every repo, and a link to it from inside one.
   write(
     path.join(tmp, "outside", "creds.txt"),
     `[default]\nkey = ${OUTSIDE_TEXT}\n`,
@@ -165,7 +150,6 @@ beforeAll(async () => {
       cwd: root,
       env: {
         ...process.env,
-        // The shims first; the test run's own PATH after (its sentinel).
         PATH: `${bin}${path.delimiter}${process.env.PATH ?? ""}`,
         DEN_ROOT: root,
         DEN_ENGINE_ROOT: ENGINE,
@@ -229,7 +213,6 @@ describe("a method other than the six answers 405 before any route", () => {
           );
           if (cors.length) wrong.push(`${m} ${p}: ${cors.join(",")}`);
         }
-    // Anything started late has had time to leave its marker.
     await new Promise((r) => setTimeout(r, 1_500));
     expect(wrong).toEqual([]);
     expect(marked()).toEqual([]);
@@ -258,7 +241,6 @@ describe("the MCP sync tool's POST", () => {
   it("POST /api/workspace/sync takes the person's bearer (the MCP tool's call), and refuses a bare one", async () => {
     const p = "/api/workspace/sync?ws=north";
     expect((await call("POST", p, bearer())).status).toBe(200);
-    // No session on this machine: a sign-in is asked for (401), nothing runs.
     expect((await call("POST", p)).status).toBe(401);
     expect(
       (await call("POST", p, { origin: "https://elsewhere.example" })).status,
@@ -270,8 +252,6 @@ describe("GET /api/manifest/validate?path=", () => {
   const v = (p: string, h: Record<string, string> = {}) =>
     call("GET", `/api/manifest/validate?path=${encodeURIComponent(p)}`, h);
 
-  // This server's own page, signed in: same-origin, as the Local Dev
-  // page's fetch (sign-in on this machine too, 0.4.71).
   let session: SignedIn | undefined;
   const page = async () => {
     session ??= await signedIn(home, `http://localhost:${port}`);
@@ -293,7 +273,6 @@ describe("GET /api/manifest/validate?path=", () => {
         path.join(tmp, "outside", "creds.txt"),
       ]) {
         const r = await v(p, h);
-        // No session: a sign-in is asked for (401); refused either way.
         expect([JSON.stringify(h), r.status]).toEqual([JSON.stringify(h), 401]);
         expect(r.body).not.toContain(OUTSIDE_TEXT);
       }

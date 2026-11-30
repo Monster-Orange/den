@@ -1,14 +1,3 @@
-// gate/503.mjs: the terminal host closes an ended terminal's PTY (issue
-// 503). In a project of the bed, through the CLI (`sessions start` and
-// `sessions kill`; the page's terminal route is the person's own, and the
-// fixture person is refused it, issue 810): it opens plain terminals of
-// its own up to sessions.max_concurrent (at most 20), plus one past the
-// cap, closes them again, and reads the terminal host's PTY count
-// (doctor's Terminals row) before and after. The page's 429 for the one
-// past the cap is not run (skip person); the CLI's own refusal is logged.
-// Then it reads doctor's rows, the installed Den's config keys, and the
-// installed @lydell/node-pty against the lockfile. It closes every
-// terminal it opened (teardown too) and never touches one the bed had.
 import { readJson, doctorChecks } from "./lib/read-json.mjs";
 export const issue = 503;
 export const clauses = [
@@ -19,7 +8,6 @@ export const clauses = [
   "a terminal that can't get a PTY is refused with 503 and a reason, never a hang",
   "a terminal past sessions.max_concurrent is refused with 429, code cap and a reason that names the key",
 ];
-// Unloaded, a run takes ~40 s; under load several minutes.
 export const timeoutMs = 360000;
 
 const N = 20;
@@ -32,7 +20,6 @@ const KEYS = [
   "pty_machine_warn_percent",
 ];
 
-/** sessions.max_concurrent as the bed runs it: den.yml, else Den's default. */
 function capOf(ctx) {
   const yml = ctx.readBed("den.yml") ?? "";
   const sec = /^sessions:\s*\n((?:[ \t]+.*\n?)*)/m.exec(yml);
@@ -54,7 +41,6 @@ const parse = (b) => {
   }
 };
 
-/** Doctor's Terminals row: { host, machineUsed, machineMax, detail } or null. */
 function ptyRow(ctx) {
   const r = ctx.cli(["doctor", "--json"]);
   const d = { checks: doctorChecks(r) };
@@ -75,7 +61,6 @@ function ptyRow(ctx) {
 const opened = [];
 let openedIn = null;
 
-/** This run's terminal names: new each run, so none clash with the bed's. */
 const runTag = () =>
   `gate-503-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
@@ -88,7 +73,7 @@ async function closeAll(ctx) {
         { timeout: 20000 },
       );
     } catch {
-      /* gone already */
+      /* empty */
     }
   }
 }
@@ -108,7 +93,6 @@ export async function run(ctx, state) {
     closed: 0,
   };
   if (!state.ws) return { ...out, skipped: "needs-project" };
-  // Up to the cap, and one more to see the cap's refusal (when it's < N).
   const tries = state.cap != null && state.cap < N ? state.cap + 1 : N;
   const tag = runTag();
   openedIn = state.ws;
@@ -150,7 +134,6 @@ export async function run(ctx, state) {
   const n = opened.length;
   await closeAll(ctx);
   out.closed = n;
-  // The host closes a PTY when its terminal ends (pty_close_seconds 0).
   const start = state.before?.host ?? 0;
   await ctx.until(async () => {
     const r = ptyRow(ctx);
@@ -190,12 +173,10 @@ export function expect(r) {
   const a = res.after;
   const d = res.during;
   const e = res.openError;
-  // The CLI's refusal at the cap: exit 1, naming the key.
   const capRefusal = !!e && e.exit === 1 && e.cap === true;
   if (res.skipped) {
     rows.push({ clause: clauses[0], ok: null, skip: res.skipped });
   } else if (res.opened === 0) {
-    // Nothing opened: nothing was measured. Not run, never a FAIL.
     rows.push({
       clause: clauses[0],
       ok: null,
@@ -203,16 +184,10 @@ export function expect(r) {
       detail: `no terminal opened through \`sessions start\` (${JSON.stringify(e ?? null)})`,
     });
   } else {
-    // All it asked for, or up to the cap's refusal (sessions the bed
-    // already runs count against the cap too). At least 2 to measure.
     const opened = res.opened >= 2 && (res.opened === N || capRefusal);
     const hostBack = b?.host != null && a?.host != null && a.host <= b.host + 1;
-    // While open, the count must have risen: proves the row counts PTYs.
     const counted =
       d?.host != null && b?.host != null && d.host >= b.host + res.opened - 1;
-    // The machine's count includes every other program's PTYs (other
-    // installs' hosts, terminals, remote logins), so run() only logs it:
-    // the bed's own host count is what proves the PTYs were given back.
     rows.push({
       clause: clauses[0],
       ok: opened && counted && hostBack,
@@ -249,12 +224,7 @@ export function expect(r) {
           detail: `installed ${p.version}, lock ${p.lockVersion}, integrity ${p.integrity === INTEGRITY ? "matches" : "differs"}`,
         }),
   });
-  // The bed can't make the machine refuse a PTY; a fake limit inside Den
-  // would be a test-only path in shipped code. The refusal is proven in
-  // tests/unit/sessions/host-pty-close.test.ts and pty-close.integration.
   rows.push({ clause: clauses[4], ok: null, skip: "needs-pty-limit" });
-  // The 429 is the page's terminal route, the person's own (issue 810):
-  // not run. What the CLI said at the cap is in the detail.
   rows.push({
     clause: clauses[5],
     ok: null,

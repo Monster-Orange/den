@@ -1,16 +1,3 @@
-/**
- * Issue 242: an agent's Hub inbox call (GET /hub/api/inbox, how Hub's
- * Approve and Request changes reach it) with its own token succeeds right
- * after it restarts on the same conversation, even when Den is busy at
- * that moment. Before, each call's caller was looked up in the request,
- * one at a time, holding Den's loop; a burst (agents restarting together)
- * outran the 2 s the agent's hook waits.
- *
- * The real server on the demo distribution, the scripted PTY (its session
- * root is this test process, so calls from here are the agent's), a fake
- * Hub. "Busy": the server is paused (SIGSTOP) while the burst connects,
- * then goes on. Invented names only.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as http from "http";
@@ -26,9 +13,7 @@ import { actorTokenOf } from "../../../src/shared/actor-token.js";
 import { runtimeArgs } from "../helpers/unwrap-sandbox.js";
 
 const HUB_TOKEN = "hubi_TESTONLY_inbox_busy_242";
-/** As many calls at once as agents restarting together. */
 const BURST = 40;
-/** The agent hook's own patience. */
 const HOOK_ABORT_MS = 2_000;
 
 let hub: http.Server;
@@ -75,7 +60,6 @@ async function call(method: string, p: string, body?: unknown) {
   };
 }
 
-/** Its conversation's transcript, with a turn that ended. */
 function endedTurn(conv: string, cwd: string): void {
   const dir = path.join(s.tmp, "home", ".claude", "projects", "-north");
   fs.mkdirSync(dir, { recursive: true });
@@ -108,7 +92,6 @@ async function until(f: () => boolean, ms = 30_000): Promise<void> {
   }
 }
 
-/** The agent's inbox call, as its hook makes it: own connection, 2 s abort. */
 async function inbox(token: string): Promise<string> {
   const ac = new AbortController();
   const t = setTimeout(() => ac.abort(), HOOK_ABORT_MS);
@@ -147,7 +130,6 @@ describe("issue 242: an agent's Hub inbox right after it restarts, Den busy", ()
     expect(start.status).toBe(200);
     const first = s.made.at(-1)!;
     first.emit("> ");
-    // It had a conversation (a turn that ended): the restart resumes it.
     expect(runtimeArgs(first)[0]).toBe("--session-id");
     endedTurn(runtimeArgs(first)[1], first.opts.cwd);
     const before = s.made.length;
@@ -156,7 +138,6 @@ describe("issue 242: an agent's Hub inbox right after it restarts, Den busy", ()
       "/api/workspaces/north/agents/planner/restart",
       { when: "now" },
     );
-    // Den stops it (the scripted PTY only records the signal): it exits.
     await until(() => first.signals.length > 0);
     first.exit(143);
     expect((await restarting).status).toBe(200);
@@ -168,10 +149,8 @@ describe("issue 242: an agent's Hub inbox right after it restarts, Den busy", ()
     ]);
     const token = actorTokenOf(next.opts.env) ?? "";
     expect(token).toBeTruthy();
-    // Settled: one call alone gets in.
     expect(await inbox(token)).toBe("200");
 
-    // Busy: the burst connects while Den is paused, then Den goes on.
     const pid = s.serverPid()!;
     process.kill(-pid, "SIGSTOP");
     let said: string[];
@@ -183,7 +162,6 @@ describe("issue 242: an agent's Hub inbox right after it restarts, Den busy", ()
     } finally {
       process.kill(-pid, "SIGCONT");
     }
-    // Counted, so a failure says how many.
     const counts: Record<string, number> = {};
     for (const x of said) counts[x] = (counts[x] ?? 0) + 1;
     expect(counts).toEqual({ "200": BURST });

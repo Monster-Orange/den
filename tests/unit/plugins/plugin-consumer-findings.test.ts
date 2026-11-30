@@ -1,12 +1,3 @@
-/**
- * Consumer findings on 0.3.0-dev.7, around broken plugins/<id>/ dirs:
- * A  a dir name that is not an id says the real rule (2–40 characters), and
- *    a missing manifest is reported too;
- * B  `plugin validate <id>` / `theme validate <id>` mean plugins/<id>/;
- * C  `plugin list` prints exactly one row per directory, every time;
- * D  a dir with no manifest "isn't a plugin" (not "not valid");
- * E  `theme list` stays 0 but points at plugin dirs that have errors.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -37,7 +28,6 @@ afterAll(() => {
   fs.rmSync(tmp, { recursive: true, force: true });
 });
 
-/** local-dist (runbook, signal) plus plugins/x/ and plugins/scratch/. */
 function brokenDist(name: string): string {
   const d = path.join(tmp, name);
   fs.cpSync(path.join(FIXTURES, "local-dist"), d, { recursive: true });
@@ -50,7 +40,6 @@ function brokenDist(name: string): string {
 const row = (id: string) =>
   lines.filter((l) => new RegExp(`^ {2}${id} `).test(l));
 
-/** Every directory (or symlink to one) under plugins/. */
 const dirsIn = (d: string) =>
   fs
     .readdirSync(path.join(d, "plugins"), { withFileTypes: true })
@@ -78,7 +67,6 @@ describe("A: a dir name that is not an id", () => {
 describe("B: validate <id> is plugins/<id>/", () => {
   it("resolves an id before treating the argument as a path", async () => {
     const d = brokenDist("b");
-    // The cwd (the repo) has no ./runbook or ./signal.
     expect(fs.existsSync(path.resolve("runbook"))).toBe(false);
     lines.length = 0;
     expect(await cmdPlugin(["validate", "runbook"], { distRoot: d, log })).toBe(
@@ -90,27 +78,22 @@ describe("B: validate <id> is plugins/<id>/", () => {
       0,
     );
     expect(out()).toMatch(/✓ signal .*: Signal 1\.0\.1/);
-    // A broken one is reported as that plugin, not as a missing path.
     lines.length = 0;
     expect(await cmdPlugin(["validate", "scratch"], { distRoot: d, log })).toBe(
       1,
     );
     expect(out()).toMatch(/✗ scratch \(/);
     expect(out()).not.toMatch(/\(or in its themes/);
-    // A bare name that is not an id is plugins/<name>/ when no such path
-    // exists, so the id error is what it reports.
     lines.length = 0;
     expect(await cmdPlugin(["validate", "x"], { distRoot: d, log })).toBe(1);
     expect(out()).toMatch(/✗ x \(/);
     expect(out()).toContain(ID_RULE);
-    // theme validate <id> of a plugin that is not a theme: one ✗, no ✓.
     lines.length = 0;
     expect(await cmdTheme(["validate", "runbook"], { distRoot: d, log })).toBe(
       1,
     );
     expect(out()).not.toMatch(/✓/);
     expect(out()).toMatch(/provides page, not a theme/);
-    // A path still works.
     lines.length = 0;
     expect(
       await cmdPlugin(["validate", path.join(d, "plugins", "runbook")], {

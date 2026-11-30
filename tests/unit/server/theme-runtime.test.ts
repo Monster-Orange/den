@@ -1,8 +1,3 @@
-/**
- * The theme runtime: which theme the web UI draws with (the user's, then the
- * distribution's, then den), /theme.css for it, the files /theme/<id>/<file>
- * may serve, and /api/themes.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as http from "http";
@@ -39,7 +34,6 @@ const den = JSON.parse(
 let tmp: string;
 let roots: ThemeRoots;
 
-/** A copy of den as plugins/<id>/, optionally edited. */
 function plugin(
   id: string,
   edit: (m: Record<string, unknown>) => void = () => {},
@@ -80,7 +74,6 @@ beforeAll(() => {
     path.join(roots.distRoot, "plugins", "paper", "notes.txt"),
     "not a theme file",
   );
-  // A locked theme (vendored by `theme add`).
   plugin("ink");
   fs.writeFileSync(
     path.join(roots.distRoot, "plugins.lock.json"),
@@ -100,12 +93,9 @@ beforeAll(() => {
       },
     }),
   );
-  // Invalid only under `validate`'s plugin rules: no author (rule 1). It
-  // passes the theme contract alone, which is what used to let it load.
   plugin("noauthor", (m) => {
     delete m.author;
   });
-  // Invalid: unreadable text (contrast fails).
   plugin("broken", (m) => {
     const modes = m.modes as Record<string, Record<string, string>>;
     modes.dark.text = modes.dark.bg;
@@ -152,13 +142,11 @@ describe("resolveActiveTheme", () => {
     expect(b).toMatchObject({ id: "den" });
     expect(b.warnings).toHaveLength(2);
     expect(b.warnings[0]).toMatch(/"broken".*not valid/);
-    // A theme that fails only a plugin rule (no author) never loads either.
     const n = pick("noauthor", "paper");
     expect(n).toMatchObject({ id: "paper", by: "distribution" });
     expect(n.warnings).toEqual([
       expect.stringMatching(/"noauthor".*not valid.*\/author: no author/),
     ]);
-    // A bad user choice falls through to the distribution's.
     expect(pick("broken", "paper")).toMatchObject({
       id: "paper",
       by: "distribution",
@@ -179,7 +167,6 @@ describe("resolveActiveTheme", () => {
 });
 
 describe("a den range that excludes this Den (PL-SPEC d4)", () => {
-  /** plugins/<id>/ in its own distribution: den's theme, a range on it. */
   function rangeRoots(): ThemeRoots {
     const distRoot = path.join(tmp, "range-dist");
     const theme = (dir: string, id: string, den?: string) => {
@@ -193,9 +180,7 @@ describe("a den range that excludes this Den (PL-SPEC d4)", () => {
       fs.writeFileSync(f, JSON.stringify(m));
     };
     const plugins = path.join(distRoot, "plugins");
-    // A den-theme.json whose own range excludes this Den.
     theme(path.join(plugins, "future"), "future", ">=99.0.0");
-    // A den-plugin.json theme: the range is on the plugin, not the theme.
     const fp = path.join(plugins, "future-plugin");
     theme(path.join(fp, "theme"), "future-plugin");
     fs.writeFileSync(
@@ -292,7 +277,6 @@ describe("renderThemeCss (den)", () => {
         for (const n of names)
           expect(b).toMatch(new RegExp(`--pc-${n}: hsl\\(`));
       }
-    // The two modes differ: dark's are lighter, to hold 3:1 on a dark page.
     expect(block("dark")).not.toBe(block("light"));
     expect(block("dark")).toContain("--pc-blue: hsl(212 80% 66%);");
     expect(block("light")).toContain("--pc-blue: hsl(212 70% 42%);");
@@ -310,7 +294,6 @@ describe("renderThemeCss (den)", () => {
     expect(lightBlock).toContain("--info: #485a70;");
     expect(lightBlock).toContain("--violet: #6a4bc4;");
     expect(darkBlock).toContain("--info: #a9bbd1;");
-    // Not set in dark: the kit's own default holds.
     expect(darkBlock).not.toContain("--violet:");
   });
 
@@ -341,8 +324,6 @@ describe("renderThemeCss (den)", () => {
     expect(css).toContain(`  --sans: ${d.type!.sans};`);
     expect(css).toContain(`  --mono: ${d.type!.mono};`);
     expect(css).toContain(`  --display: ${d.type!.display};`);
-    // A stack with no generic family gets Den's after it: never the
-    // browser's default serif because one webfont is missing.
     expect(fontStack('"Brand Sans"', "Arial, sans-serif")).toBe(
       '"Brand Sans", Arial, sans-serif',
     );
@@ -398,9 +379,6 @@ describe("appearance prefs", () => {
   });
   it("stores a theme picked by name, even the org default's: a pin", () => {
     const cur: AppearancePrefs = { theme: "paper", mode: "dark" };
-    // Picking den by name pins den, though den is what no choice draws;
-    // a caller that still passes the org default (dev.8's argument) changes
-    // nothing.
     const merge = mergeAppearancePrefs as (...a: unknown[]) => unknown;
     for (const args of [[], ["den"]])
       expect(merge(cur, { theme: "den" }, usable, ...args)).toEqual({
@@ -410,7 +388,6 @@ describe("appearance prefs", () => {
     expect(storedAppearance({ theme: "den", mode: "system" })).toEqual({
       theme: "den",
     });
-    // Only null and "" (Org default) store no choice, so you follow the org.
     for (const theme of [null, ""])
       expect(mergeAppearancePrefs(cur, { theme }, usable)).toEqual({
         ok: true,
@@ -441,8 +418,6 @@ describe("theme routes", () => {
       headers: http.IncomingHttpHeaders;
       body: string;
     }>((resolve, reject) =>
-      // The path is sent as written (no client-side URL normalising), so
-      // the server sees every dot segment and escape.
       http
         .get({ host: "127.0.0.1", port, path: p }, (res) => {
           let body = "";
@@ -561,7 +536,6 @@ describe("theme routes", () => {
       id: "ink",
       chosen_by: "distribution",
     });
-    // An org default that is not usable falls back to den, as drawing does.
     dist = "broken";
     expect((await themes()).org_default).toEqual({ id: "den", name: "Den" });
     dist = null;

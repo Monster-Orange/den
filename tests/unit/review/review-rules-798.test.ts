@@ -1,12 +1,3 @@
-/**
- * Issue 798 (REVIEW-MESH-SPEC RV-1): a repo's own rules for which pull
- * requests get an adversarial review. The `review:` section of the
- * repo's manifest says, per rule, which PRs (paths, labels, size, author
- * kind, drafts), how many reviews, which lenses, and whether a review
- * blocks the merge. With no section, every non-draft PR from an agent
- * gets one review. An override can only tighten. The rules that apply
- * are the base branch's, never the PR head's.
- */
 import { execFileSync } from "child_process";
 import * as fs from "fs";
 import * as os from "os";
@@ -25,7 +16,6 @@ import {
 } from "../../../src/shared/manifest/validate-manifest.js";
 import { product } from "../../../src/shared/product.js";
 
-/** The running product's manifest name (a Den agent's shell may run another distribution). */
 const YML = product().manifestYml;
 
 const pr = (o: Partial<ReviewPr> = {}): ReviewPr => ({
@@ -152,11 +142,9 @@ describe("which pull requests want a review", () => {
     const core = pr({ paths: ["src/core/a.ts"] });
     expect(matchReview(CORE, { ...core, labels: ["no-review"] })).toEqual([]);
     expect(matchReview(CORE, { ...core, linesChanged: 0 })).toEqual([]);
-    // authors: any takes people too.
     expect(names(matchReview(CORE, { ...core, author: "person" }))).toEqual([
       "core",
     ]);
-    // Drafts are skipped unless the rule says drafts: true.
     expect(matchReview(CORE, { ...core, draft: true })).toEqual([]);
     const r = {
       rules: [
@@ -174,7 +162,6 @@ describe("which pull requests want a review", () => {
     expect(names(matchReview(r, p))).toEqual(["infra"]);
     expect(matchReview(r, { ...p, labels: [] })).toEqual([]);
     expect(matchReview(r, { ...p, author: "agent" })).toEqual([]);
-    // No paths: the whole repo. No require: one review, not blocking.
     expect(matchReview(r, p)[0]).toMatchObject({
       reviews: 1,
       blocksMerge: false,
@@ -362,7 +349,6 @@ describe("in the layered manifest", () => {
       "base",
     );
     git("checkout", "-q", "-b", "pr");
-    // The PR turns its own review off.
     fs.writeFileSync(
       path.join(repo, YML),
       "name: shop\nreview:\n  rules: []\n",
@@ -384,7 +370,6 @@ describe("in the layered manifest", () => {
       names(matchReview(at.review, pr({ paths: ["src/core/a.ts"] }))),
     ).toEqual(["core"]);
     expect(reviewAt(repo, "no-such-ref")).toBeNull();
-    // A ref git would read as an option is refused, and writes nothing.
     const out = path.join(repo, "written.txt");
     for (const bad of [
       `--output=${out}`,
@@ -395,7 +380,6 @@ describe("in the layered manifest", () => {
     ])
       expect(reviewAt(repo, bad)).toBeNull();
     expect(fs.existsSync(out)).toBe(false);
-    // A base with no manifest file: no section, so the default applies.
     git("checkout", "-q", "--orphan", "bare");
     git("rm", "-rqf", ".");
     fs.writeFileSync(path.join(repo, "README.md"), "x\n");

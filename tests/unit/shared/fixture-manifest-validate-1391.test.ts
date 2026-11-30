@@ -1,9 +1,3 @@
-/**
- * Issue 1391 (the bed's 573, Vision's ruling): on a test install the
- * fixture person may also validate a manifest by path, GET
- * /api/manifest/validate?path=… The route still reads only inside a
- * project's repos, and a fixture session exists only on a test install.
- */
 import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";

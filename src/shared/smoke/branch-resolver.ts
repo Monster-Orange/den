@@ -1,35 +1,11 @@
-/**
- * Deployed branch/SHA resolver
- *
- * Uses the GitHub Deployments API (via `gh`) to find the exact commit SHA
- * that is currently deployed to a given environment.  This is the authoritative
- * source of truth — more precise than a branch name, and independent of what
- * happens to be on the local machine.
- *
- * Flow:
- *   1. GET /repos/{owner}/{repo}/deployments?environment={env}&per_page=20
- *   2. Walk deployments newest-first, fetch each one's statuses
- *   3. Return the first deployment whose latest status is "success"
- *
- * Why not just take deployment[0]?  A deployment record is created when a
- * deploy *starts*, not when it *succeeds*.  If the most recent deploy is still
- * in progress or failed, we want the last known-good one.
- *
- * Requires: `gh` CLI authenticated (`gh auth login`).
- */
 
 import { execSync } from "child_process";
 
 export interface DeployedRef {
-  /** Exact commit SHA deployed to this environment. */
   sha: string;
-  /** Branch the commit was deployed from (informational). */
   ref: string;
-  /** GitHub environment name. */
   environment: string;
-  /** ISO timestamp of the deployment. */
   deployedAt: string;
-  /** GitHub deployment ID. */
   deploymentId: number;
 }
 
@@ -43,7 +19,7 @@ interface GhDeployment {
 }
 
 interface GhDeploymentStatus {
-  state: string; // "success" | "failure" | "error" | "pending" | "in_progress" | "queued" | "inactive"
+  state: string;
 }
 
 function gh(args: string): string {
@@ -58,10 +34,6 @@ function gh(args: string): string {
   }
 }
 
-/**
- * Fetch the latest deployment status state for a deployment.
- * Returns null if no statuses exist yet (deployment just created).
- */
 function getLatestDeploymentState(
   owner: string,
   repo: string,
@@ -78,21 +50,12 @@ function getLatestDeploymentState(
   }
 }
 
-/**
- * Resolve the latest *successfully* deployed ref for a repo+environment.
- *
- * @param owner       GitHub org/user (e.g. "acme")
- * @param repo        GitHub repo name (e.g. "api")
- * @param environment GitHub environment name (e.g. "staging")
- * @param limit       Max deployments to inspect before giving up (default 20)
- */
 export async function resolveDeployedRef(
   owner: string,
   repo: string,
   environment: string,
   limit = 20,
 ): Promise<DeployedRef> {
-  // Check gh is available and authenticated
   try {
     gh("auth status --active");
   } catch {
@@ -111,7 +74,6 @@ export async function resolveDeployedRef(
     );
   }
 
-  // Walk newest-first, find the last successful one
   for (const d of deployments) {
     const state = getLatestDeploymentState(owner, repo, d.id);
     if (state === "success") {
@@ -125,7 +87,6 @@ export async function resolveDeployedRef(
     }
   }
 
-  // No successful deployment found in the window — warn and use most recent
   const latest = deployments[0];
   console.warn(
     `  ⚠  No successful deployment found for ${owner}/${repo}@${environment} ` +

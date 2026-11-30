@@ -1,19 +1,3 @@
-/**
- * The lifecycle CLI (`setup`, `up`, `down`, `restart`) across active
- * workspaces. Only the focused workspace was resolved: a service in an
- * active but unfocused workspace made `setup` print nothing and exit 0,
- * `restart` say "not found" and `up` say "no derived dependencies".
- *
- * Now `-w <workspace>` names the workspace (setup too), and a named service
- * with no `-w` resolves across the active workspaces: the focus first, then
- * exactly one other; a name in several is an error listing them, and a
- * name in none exits 1.
- *
- * Real bin/den in a throwaway distribution: workspaces north (focus, repo
- * alpha), south (repos beta and gamma) and east (repo gamma), all active.
- * Every command a manifest declares is an `echo` of a marker, so "it ran"
- * is visible and nothing else runs; up, down and restart use --dry-run.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
 import * as fs from "fs";

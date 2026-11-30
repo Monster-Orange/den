@@ -1,13 +1,3 @@
-/**
- * Issue 1127: a report (the page's Send, `den report` and the agent's held
- * `report` through fileReport, and the page's send through Den's GitHub
- * App) is checked for listed names before it is filed, the way issue_write
- * is. Only the person's own text is checked (the title and description):
- * the sections Den adds (the page, the version) have any listed name
- * masked, so a person is never asked to rewrite text they didn't write. A
- * refusal carries the hits (field, line, pattern number) for the page to
- * say in the person's language, never the term. Invented names only.
- */
 import { afterAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import type * as http from "http";
@@ -64,7 +54,6 @@ function deps(diag: Record<string, unknown> = { Den: "den 9.9.9" }) {
     sendJson: (_res, b, status = 200) => {
       sent.push({ body: b as Record<string, unknown>, status });
     },
-    // As the server wires them: the destination is public here.
     wordsCheck: async (repo: string, texts: FiledText[]) => {
       asked.push({ repo, fields: texts.map((t) => t.field) });
       const hits = filedTextHits(texts, patterns, repo);
@@ -148,7 +137,6 @@ describe("issue 1127: a report is checked for listed names before it is filed", 
       "/api/report/github-send",
       f.d,
     );
-    // The route answers asynchronously.
     for (let i = 0; i < 50 && !f.sent.length; i++)
       await new Promise((r) => setImmediate(r));
     expect(f.sent[0]).toMatchObject({

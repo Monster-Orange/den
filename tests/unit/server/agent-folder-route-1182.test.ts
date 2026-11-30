@@ -1,15 +1,3 @@
-/**
- * Issue 1182: `agents folder` goes through the server.
- *
- *   POST /api/workspaces/:ws/agents/:id/folder  { repo } | { folder }: a
- *       stopped agent's folder, a person's (an agent asks with the held
- *       write agent_folder)
- *
- * The CLI sends it there with the person token. A refusal changes nothing;
- * with no server listening the CLI changes the record as before.
- *
- * Invented names.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as http from "http";
@@ -40,7 +28,6 @@ afterEach(async () => {
 
 const FOLDER = "/api/workspaces/north/agents/scout/folder";
 
-/** A rig with a stopped scout in project north, and a folder to move to. */
 async function stopped(): Promise<{
   r: Rig;
   file: string;

@@ -1,16 +1,3 @@
-/**
- * den-claude's deny rules (SEC-1 §6c.1) against Claude Code's documented
- * Bash rule syntax, modelled here (the real `claude` never runs):
- *
- *   - `Bash(<pattern>)` with `*` matches any run of characters, at any
- *     position, against the whole command; a compound command (`&&`,
- *     `||`, `;`, `|`) is checked part by part, and any part denied denies it;
- *   - the legacy `Bash(<prefix>:*)` matches commands that start with
- *     `<prefix>` followed by a space and arguments.
- *
- * The 0.4.1-dev.4 rules were the legacy form only; on Claude Code 2.1.x
- * a bare `cat <state>/web.secret` came back "needs approval", not denied.
- */
 import { describe, expect, it } from "@jest/globals";
 import {
   BASH_READERS,
@@ -140,9 +127,6 @@ describe("Sign-in: the deny rules for the person-only sign-in commands", () => {
 
 describe("issue 728: every credential file in the state dir is denied as web.secret is", () => {
   const rules = stateDirDenyRules(STATE, HOME);
-  // Each holds a secret: another agent's raw token, Hub's token and the
-  // ones kept for a retried revoke, the push key and subscriptions, the
-  // browser sessions, the test-install seal, and the token and key hashes.
   const files = [
     "actor-token/planner/token",
     "actor-tokens.json",
@@ -161,19 +145,14 @@ describe("issue 728: every credential file in the state dir is denied as web.sec
   it.each(files)("a Read rule covers %s", (f) =>
     expect([f, readDenied(rules, `${STATE}/${f}`)]).toEqual([f, true]),
   );
-  // Issue 1299: a damaged sessions file moved aside, and a write's
-  // temporary copy, hold the same records.
   it.each(["web-sessions.json.bad-1795413600000", "actor-tokens.json.tmp-123"])(
     "a Read rule covers the copy %s",
     (f) => expect([f, readDenied(rules, `${STATE}/${f}`)]).toEqual([f, true]),
   );
-  // Issue 1299 review: an agent that wrote a live pid in the sessions
-  // lock would hold every sign-in for its wait, then refuse it.
   it("web-sessions.lock: no Read, Edit (writes too) or shell", () => {
     const lock = `${STATE}/web-sessions.lock`;
     expect(readDenied(rules, lock)).toBe(true);
     expect(rules).toContain(`Edit(/${lock})`);
-    // Edit(path) covers writes; a Write(path) rule never matches (issue 660).
     expect(rules).not.toContain(`Write(/${lock})`);
     for (const cmd of [
       `echo 1 > ${lock}`,
@@ -187,9 +166,6 @@ describe("issue 728: every credential file in the state dir is denied as web.sec
 
 describe("issue 728: what an agent needs to run stays allowed", () => {
   const rules = stateDirDenyRules(STATE, HOME);
-  // Its token reaches its MCP server and the CLI through
-  // DEN_ACTOR_TOKEN_FILE (child processes, which these rules don't bind);
-  // its MCP config and settings are in agent-files/<id>, with no secret.
   it.each([
     `cat ${STATE}/agent-files/planner/mcp.json`,
     `cat ${STATE}/agent-files/planner/settings.json`,

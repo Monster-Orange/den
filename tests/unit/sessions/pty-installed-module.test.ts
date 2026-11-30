@@ -1,9 +1,3 @@
-/**
- * Issue 563: the terminal module Den finds is the one the installed
- * package really ships (not a fake laid out the way the code expects).
- * The real @lydell/node-pty exports no package.json and keeps its binary
- * under prebuilds/<platform>-<arch>/.
- */
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";

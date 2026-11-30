@@ -1,13 +1,3 @@
-/**
- * POST /api/settings: null clears a pref (0.3.0-dev.32, a consumer's nit).
- *
- * A key set to null ({"graph":{"workspaces":null}}) is removed from
- * config/local/user.yml instead of failing with 400, and a block left
- * empty goes too. So setting a pref and clearing it again leaves user.yml
- * byte-identical. A whole block set to null removes the block.
- *
- * A real server on a throwaway distribution; no browser.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { type ChildProcess } from "child_process";
 import * as fs from "fs";
@@ -64,7 +54,6 @@ beforeAll(async () => {
   );
   server = started.server;
   port = started.port;
-  // A user.yml Den wrote: an editor and one graph pref.
   expect((await post({ editor: "vim" })).status).toBe(200);
   expect((await post({ graph: { direction: "right" } })).status).toBe(200);
 }, 60_000);
@@ -90,7 +79,6 @@ describe("POST /api/settings: null clears a pref (0.3.0-dev.32)", () => {
     const before = bytes();
     expect((await post({ graph: { direction: null } })).status).toBe(200);
     expect(bytes().toString()).not.toMatch(/^graph:/m);
-    // And back: the same bytes as before.
     expect((await post({ graph: { direction: "right" } })).status).toBe(200);
     expect(bytes().equals(before)).toBe(true);
   });
@@ -119,7 +107,6 @@ describe("POST /api/settings: null clears a pref (0.3.0-dev.32)", () => {
     const before = bytes();
     const r = await post({ graph: { zoom: null } });
     expect(r.status).toBe(400);
-    // R26b: the message in the JSON error body.
     expect(JSON.parse(r.text).error).toContain('unknown graph setting "zoom"');
     expect(bytes().equals(before)).toBe(true);
   });

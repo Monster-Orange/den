@@ -1,14 +1,3 @@
-/**
- * Issue 701: Hub delivered the reporter's comments, but Den held them with
- * no word to Hub, and the agent's own question kept them held forever.
- * - A held delivery is acked `queued` with a reason in plain words, once;
- *   again only when the reason changes (Hub shows it on the comment).
- * - The reason survives a restart: no second ack for the same reason.
- * - 404 on an ack: Hub has no such delivery; it leaves the queue.
- * - A comment from the agent's own person, once typed, answers its
- *   question (`answered`); someone else's comment doesn't.
- * Fake Hub, fake agents. Invented names only.
- */
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";

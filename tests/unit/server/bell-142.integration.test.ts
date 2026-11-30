@@ -1,13 +1,3 @@
-/**
- * Issue 142 on the real server, as the 11-18 repro ran it: the person's
- * page shows the agent (POST /api/notifications/looking, as the agents
- * page does every 4 s), and the agent's turn-end hook posts exactly what
- * attention-hook.ts makes of Claude Code's Stop input.
- *   1. A turn ending on a question: a counted needs item.
- *   2. A plain turn end, "finished" on: an item under Updates, not counted.
- *   3. Opening the agent: its Updates items go, and the count drops.
- * The demo distribution, the scripted PTY. Invented names only.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { denAuth } from "./helpers/den-auth.js";
 import {
@@ -21,7 +11,6 @@ let s: AgentsPageServer;
 let agentToken = "";
 
 beforeAll(async () => {
-  // As the test install had it: finished on, a low ask limit.
   s = await startAgentsPageServer({
     userYml:
       "notifications:\n  asks_per_hour: 2\n  kinds:\n    finished: true\n",
@@ -53,7 +42,6 @@ async function call(
   };
 }
 
-/** Claude Code's Stop input, through the hook: what Den is POSTed. */
 const turnEnd = (last: string) =>
   call(
     "POST",
@@ -98,10 +86,8 @@ describe("issue 142 on the real server", () => {
     ]);
     expect(mine(b.groups).filter((n) => !n.read)).toHaveLength(1);
     expect(b.unread).toBe(1);
-    // The page shows it on: a need stays until answered.
     await looking();
     expect((await call("GET", "/api/notifications")).json.unread).toBe(1);
-    // The person answers (a prompt, past RESUME_AFTER_MS): it goes.
     await new Promise((r) => setTimeout(r, 1100));
     await call(
       "POST",
