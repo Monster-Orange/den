@@ -100,7 +100,7 @@
       "src/ui/server/theme-runtime.ts"
     ],
     "tests/unit/server/one-url-per-module.browser.test.ts": [
-      "src/ui/server/asset-stamp.ts",
+      "src/updates/asset-stamp.ts",
       "src/ui/server/public/*.html"
     ],
     "tests/unit/server/report-dialog.browser.test.ts": [
@@ -152,8 +152,8 @@
       "src/shared/http/websocket.ts"
     ],
     "tests/unit/server/update-pill.browser.test.ts": [
-      "src/ui/server/update-check.ts",
-      "src/ui/server/den-update.ts"
+      "src/updates/update-check.ts",
+      "src/updates/den-update.ts"
     ],
     "tests/unit/server/light-contrast.browser.test.ts": [
       "src/ui/server/public/*.css",
@@ -358,7 +358,7 @@
       "src/ui/server/hub-delivery-service.ts"
     ],
     "tests/unit/server/agents-pane-retry.browser.test.ts": [
-      "src/ui/server/asset-stamp.ts"
+      "src/updates/asset-stamp.ts"
     ],
     "tests/unit/server/agents-project-names.browser.test.ts": [
       "src/shared/hub/hub-project-names.ts",
@@ -420,7 +420,7 @@
     "tests/unit/server/bell-mark-all-1339.browser.test.ts": [
       "src/ui/server/notification-routes.ts",
       "src/shared/notifications.ts",
-      "src/ui/server/asset-stamp.ts"
+      "src/updates/asset-stamp.ts"
     ],
     "tests/unit/server/bell-row.browser.test.ts": [
       "src/ui/server/notification-routes.ts"
@@ -440,7 +440,7 @@
       "src/ui/server/request-ledger.ts"
     ],
     "tests/unit/server/changelog-dialog.integration.test.ts": [
-      "src/ui/server/changelog-parser.ts"
+      "src/updates/changelog-parser.ts"
     ],
     "tests/unit/server/config-invalid.integration.test.ts": [
       "src/shared/config-error.ts",
@@ -482,7 +482,7 @@
       "src/ui/server/health-row.ts"
     ],
     "tests/unit/server/environments-view.browser.test.ts": [
-      "src/ui/server/release-service.ts",
+      "src/updates/release-service.ts",
       "src/ui/server/health-row.ts"
     ],
     "tests/unit/server/fresh-create-ui.browser.test.ts": [
@@ -702,7 +702,7 @@
       "src/shared/actor-token.ts"
     ],
     "tests/unit/server/self-update-setting.integration.test.ts": [
-      "src/ui/server/update-check.ts",
+      "src/updates/update-check.ts",
       "src/shared/settings-cli-rows.ts"
     ],
     "tests/unit/server/services-nonblocking.integration.test.ts": [
@@ -769,7 +769,7 @@
       "src/ui/server/hub-connect.ts"
     ],
     "tests/unit/server/shutdown-installed.integration.test.ts": [
-      "src/ui/server/shutdown-guard.ts"
+      "src/updates/shutdown-guard.ts"
     ],
     "tests/unit/server/signin-token-nostore.browser.test.ts": [
       "src/shared/agents/signin-token.ts",
@@ -780,7 +780,7 @@
       "src/ui/server/keep-running-routes.ts"
     ],
     "tests/unit/server/srv1a-restart.integration.test.ts": [
-      "src/ui/server/server-restart.ts",
+      "src/updates/server-restart.ts",
       "src/ui/server/server-agent-routes.ts"
     ],
     "tests/unit/server/start-dialog.browser.test.ts": [
@@ -812,7 +812,7 @@
       "src/ui/server/theme-routes.ts",
       "src/ui/server/appearance-prefs.ts",
       "src/shared/sessions/host-refresh-state.ts",
-      "src/shared/update-check-state.ts"
+      "src/updates/update-check-state.ts"
     ],
     "tests/unit/server/verify-page.browser.test.ts": [
       "src/ui/server/verify-routes.ts"
@@ -821,7 +821,7 @@
       "src/shared/environment-manager/scope.ts"
     ],
     "tests/unit/server/whats-new-dialog.browser.test.ts": [
-      "src/ui/server/changelog-parser.ts",
+      "src/updates/changelog-parser.ts",
       "CHANGELOG.md"
     ],
     "tests/unit/server/workspace-delete-agents.browser.test.ts": [
@@ -1047,7 +1047,7 @@
       "src/shared/fixture-person.ts"
     ],
     "tests/unit/server/shutdown-bounded.integration.test.ts": [
-      "src/ui/server/shutdown-guard.ts"
+      "src/updates/shutdown-guard.ts"
     ],
     "tests/unit/server/signed-in-request-limit.integration.test.ts": [
       "src/ui/server/pair-requests.ts",
@@ -3873,7 +3873,7 @@
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": ["src/ui/server/asset-stamp.ts"],
+      "when": ["src/updates/asset-stamp.ts"],
       "run": ["tests/unit/server/agents-pane-retry.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
@@ -4047,8 +4047,8 @@
     {
       "when": [
         "src/shared/notifications.ts",
-        "src/ui/server/asset-stamp.ts",
-        "src/ui/server/notification-routes.ts"
+        "src/ui/server/notification-routes.ts",
+        "src/updates/asset-stamp.ts"
       ],
       "run": ["tests/unit/server/bell-mark-all-1339.browser.test.ts"],
       "why": "starts Den as a process: its subject"
@@ -4102,7 +4102,7 @@
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": ["src/ui/server/changelog-parser.ts"],
+      "when": ["src/updates/changelog-parser.ts"],
       "run": ["tests/unit/server/changelog-dialog.integration.test.ts"],
       "why": "starts Den as a process: its subject"
     },
@@ -4143,7 +4143,11 @@
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": ["src/shared/crash-loop.ts", "src/ui/cli/web-command.ts"],
+      "when": [
+        "src/shared/crash-loop.ts",
+        "src/ui/cli/web-command.ts",
+        "src/updates/crash-loop.ts"
+      ],
       "run": ["tests/unit/server/crash-loop.integration.test.ts"],
       "why": "starts Den as a process: its subject"
     },
@@ -4223,10 +4227,7 @@
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": [
-        "src/ui/server/health-row.ts",
-        "src/ui/server/release-service.ts"
-      ],
+      "when": ["src/ui/server/health-row.ts", "src/updates/release-service.ts"],
       "run": ["tests/unit/server/environments-view.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
@@ -4530,7 +4531,7 @@
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": ["src/ui/server/asset-stamp.ts", "src/ui/server/public/*.html"],
+      "when": ["src/ui/server/public/*.html", "src/updates/asset-stamp.ts"],
       "run": ["tests/unit/server/one-url-per-module.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
@@ -4854,7 +4855,7 @@
     {
       "when": [
         "src/shared/settings-cli-rows.ts",
-        "src/ui/server/update-check.ts"
+        "src/updates/update-check.ts"
       ],
       "run": ["tests/unit/server/self-update-setting.integration.test.ts"],
       "why": "starts Den as a process: its subject"
@@ -5040,12 +5041,12 @@
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": ["src/ui/server/shutdown-guard.ts"],
+      "when": ["src/updates/shutdown-guard.ts"],
       "run": ["tests/unit/server/shutdown-bounded.integration.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": ["src/ui/server/shutdown-guard.ts"],
+      "when": ["src/updates/shutdown-guard.ts"],
       "run": ["tests/unit/server/shutdown-installed.integration.test.ts"],
       "why": "starts Den as a process: its subject"
     },
@@ -5112,7 +5113,7 @@
     {
       "when": [
         "src/ui/server/server-agent-routes.ts",
-        "src/ui/server/server-restart.ts"
+        "src/updates/server-restart.ts"
       ],
       "run": ["tests/unit/server/srv1a-restart.integration.test.ts"],
       "why": "starts Den as a process: its subject"
@@ -5239,9 +5240,9 @@
     {
       "when": [
         "src/shared/sessions/host-refresh-state.ts",
-        "src/shared/update-check-state.ts",
         "src/ui/server/appearance-prefs.ts",
-        "src/ui/server/theme-routes.ts"
+        "src/ui/server/theme-routes.ts",
+        "src/updates/update-check-state.ts"
       ],
       "run": ["tests/unit/server/theme-switch-isolation.test.ts"],
       "why": "starts Den as a process: its subject"
@@ -5262,7 +5263,7 @@
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": ["src/ui/server/den-update.ts", "src/ui/server/update-check.ts"],
+      "when": ["src/updates/den-update.ts", "src/updates/update-check.ts"],
       "run": ["tests/unit/server/update-pill.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
@@ -5287,7 +5288,7 @@
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": ["CHANGELOG.md", "src/ui/server/changelog-parser.ts"],
+      "when": ["CHANGELOG.md", "src/updates/changelog-parser.ts"],
       "run": ["tests/unit/server/whats-new-dialog.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
