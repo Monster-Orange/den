@@ -374,6 +374,24 @@ export function buildRules(map = readMap()) {
       why: "the live checks' own tests (runners, shape, clauses)",
     },
   );
+  for (const d of fs
+    .readdirSync(path.join(ROOT, "tests", "fixtures"), { withFileTypes: true })
+    .filter((e) => e.isDirectory())
+    .map((e) => e.name)
+    .sort()) {
+    const esc = d.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const path_ = new RegExp(`fixtures(?:/|["'\`]\\s*,\\s*["'\`])${esc}["'\`/]`);
+    const part = new RegExp(`join\\([^)]*["'\`]${esc}["'\`]`);
+    const names = (t) =>
+      path_.test(t) || (/["'`/]fixtures["'`/]/.test(t) && part.test(t));
+    const run = tests.filter((t) => t !== SELF && names(read(t)));
+    if (run.length)
+      rules.push({
+        when: [`tests/fixtures/${d}/**`],
+        run,
+        why: `tests that read tests/fixtures/${d}/`,
+      });
+  }
   for (const f of fs
     .readdirSync(path.join(ROOT, "scripts"))
     .filter((f) => /\.(m?js|cjs|sh|ts)$/.test(f))

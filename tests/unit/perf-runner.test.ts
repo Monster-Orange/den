@@ -34,7 +34,7 @@ jest.mock("../../src/pillars/smoke/fixtures.js", () => ({
   resolvePerformanceStorageFixture: resolvePerformanceStorageFixtureMock,
 }));
 
-jest.mock("../../src/shared/perf/report-store.js", () => ({
+jest.mock("../../src/gate/perf/report-store.js", () => ({
   resetCurrentPerfRunReport: jest.fn(),
   writeCurrentPerfRunReport: jest.fn(() => ({
     pillar: "performance",

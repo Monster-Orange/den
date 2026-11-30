@@ -1,4 +1,8 @@
 {
+  "src/distribution/create.ts": {
+    "count": 2,
+    "reason": "new files in the person's new repo, created exclusively (wx)"
+  },
   "src/pillars/journeys/report/junit.ts": {
     "count": 1,
     "reason": "test tooling: a journeys run's JUnit report in its report folder"
@@ -51,7 +55,7 @@
     "count": 2,
     "reason": "the setup marker in the person's repo, and a temp setup script"
   },
-  "src/shared/gates/store.ts": {
+  "src/gate/store.ts": {
     "count": 1,
     "reason": "a lock folder's pid note: a lost write is covered by the 30 s rule"
   },
@@ -59,17 +63,13 @@
     "count": 2,
     "reason": "hub pull: files written into the folder the person names, not state"
   },
-  "src/shared/results/result-writer.ts": {
+  "src/gate/results/result-writer.ts": {
     "count": 1,
     "reason": "test results: the index is written to a temp file and renamed, async"
   },
-  "src/shared/verify/pin.ts": {
+  "src/gate/verify/pin.ts": {
     "count": 1,
     "reason": "a pin note inside a temp folder that is renamed into place whole"
-  },
-  "src/ui/cli/create.ts": {
-    "count": 2,
-    "reason": "new files in the person's new repo, created exclusively (wx)"
   },
   "src/ui/cli/init.ts": {
     "count": 1,
@@ -87,7 +87,7 @@
     "count": 2,
     "reason": "temp .command scripts in the OS temp folder, removed after Terminal opens them"
   },
-  "src/ui/server/sudo-store.ts": {
+  "src/secrets/sudo-store.ts": {
     "count": 4,
     "reason": "the sudo shim's files and its pid file in a per-process temp folder, never state"
   },

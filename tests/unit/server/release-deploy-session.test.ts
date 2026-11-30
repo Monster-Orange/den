@@ -14,7 +14,7 @@ const deploy =
       aborted: () => boolean,
     ) => Promise<boolean>
   >();
-jest.mock("../../../src/ui/server/release-service.js", () => ({
+jest.mock("../../../src/updates/release-service.js", () => ({
   releaseService: { deploy },
 }));
 

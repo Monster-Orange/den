@@ -45,7 +45,7 @@ export default {
   extensionsToTreatAsEsm: [".ts"],
   moduleNameMapper: {
     "^@monster-orange/den/pw-guard$":
-      "<rootDir>/src/shared/gates/pw-guard-export.ts",
+      "<rootDir>/src/gate/pw-guard-export.ts",
     "^chalk$": "<rootDir>/tests/__mocks__/chalk.cjs",
     "^inquirer$": "<rootDir>/tests/__mocks__/inquirer.cjs",
     "^k6/http$": "<rootDir>/tests/__mocks__/k6-http.cjs",
@@ -78,7 +78,7 @@ export default {
     "!src/shared/auth/token-providers/auth0.ts",
     "!src/shared/environment-manager/service-runner.ts",
     "!src/shared/terminal/tabs.ts",
-    "!src/ui/cli/test-runner.ts",
+    "!src/gate/cli/test-runner.ts",
     "!src/ui/cli/web-command.ts",
     "!src/ui/cli/index.ts",
     "!src/ui/cli/prompts.ts",

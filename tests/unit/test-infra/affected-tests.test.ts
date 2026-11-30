@@ -412,7 +412,7 @@ describe("tests that start Den as a process (issue 708)", () => {
     "src/shared/hub/hub-delivery-loop.ts",
     "src/shared/hub/hub-delivery.ts",
     "src/ui/cli/agent-ops.ts",
-    "src/ui/server/attention.ts",
+    "src/notifications/attention.ts",
     "src/ui/server/hub-delivery-service.ts",
     "src/ui/server/index.ts",
     "tests/unit/server/attention-answered.test.ts",
@@ -482,7 +482,7 @@ describe("tests that start Den as a process (issue 708)", () => {
     );
     expect(
       subj("tests/unit/x/odd-name.integration.test.ts", "see crash-loop.ts"),
-    ).toEqual(["src/shared/crash-loop.ts"]);
+    ).toEqual(["src/shared/crash-loop.ts", "src/updates/crash-loop.ts"]);
     expect(subj("tests/unit/x/odd-name.integration.test.ts")).toEqual([]);
   });
 
@@ -565,6 +565,10 @@ describe("shell.js and the top-level data files run their readers, not everythin
   it.each([
     ["tests/quarantine.json", "tests/unit/test-infra/quarantine.test.ts"],
     ["tests/shard-times.json", "tests/unit/test-infra/shard-plan.test.ts"],
+    [
+      "tests/fixtures/gate/bad/407.mjs",
+      "tests/unit/test-infra/gate-checks.test.ts",
+    ],
   ])("%s runs %s, not everything", (f, t) => {
     const s = pick(f);
     expect(s.all).toBe(false);
