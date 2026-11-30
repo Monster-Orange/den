@@ -216,7 +216,7 @@ const DISPATCH: Record<string, { file: string; not?: string[] }> = {
   stack: { file: "stack-command.ts" },
   sessions: { file: "sessions-command.ts" },
   notifications: { file: "notifications-command.ts" },
-  github: { file: "github-command.ts" },
+  github: { file: "../../github/github-command.ts" },
   hub: { file: "hub-command.ts" },
   theme: { file: "theme-command.ts" },
   plugin: { file: "plugin-command.ts" },
