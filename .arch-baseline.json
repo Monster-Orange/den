@@ -46,6 +46,34 @@
    "lines": 533,
    "fnMax": 114
   },
+  "src/coach/asks.ts": {
+   "lines": 261,
+   "fnMax": 93
+  },
+  "src/coach/breakdown.ts": {
+   "lines": 226,
+   "fnMax": 105
+  },
+  "src/coach/coach-apply-routes.ts": {
+   "lines": 161,
+   "fnMax": 70
+  },
+  "src/coach/coach-command.ts": {
+   "lines": 151,
+   "fnMax": 62
+  },
+  "src/coach/coach-routes.ts": {
+   "lines": 264,
+   "fnMax": 90
+  },
+  "src/coach/findings.ts": {
+   "lines": 319,
+   "fnMax": 76
+  },
+  "src/coach/judge.ts": {
+   "lines": 342,
+   "fnMax": 81
+  },
   "src/mcp/approval-tools.ts": {
    "lines": 1275,
    "fnMax": 59
@@ -271,22 +299,6 @@
    "lines": 609,
    "fnOver": 1,
    "fnMax": 196
-  },
-  "src/shared/coach/asks.ts": {
-   "lines": 261,
-   "fnMax": 93
-  },
-  "src/shared/coach/breakdown.ts": {
-   "lines": 226,
-   "fnMax": 105
-  },
-  "src/shared/coach/findings.ts": {
-   "lines": 319,
-   "fnMax": 76
-  },
-  "src/shared/coach/judge.ts": {
-   "lines": 342,
-   "fnMax": 81
   },
   "src/shared/den-config.ts": {
    "lines": 2542,
@@ -578,10 +590,6 @@
    "lines": 125,
    "fnMax": 71
   },
-  "src/ui/cli/coach-command.ts": {
-   "lines": 151,
-   "fnMax": 62
-  },
   "src/ui/cli/config-command.ts": {
    "lines": 467,
    "fnOver": 1,
@@ -807,14 +815,6 @@
   "src/ui/server/changelog-parser.ts": {
    "lines": 79,
    "fnMax": 68
-  },
-  "src/ui/server/coach-apply-routes.ts": {
-   "lines": 161,
-   "fnMax": 70
-  },
-  "src/ui/server/coach-routes.ts": {
-   "lines": 264,
-   "fnMax": 90
   },
   "src/ui/server/den-update.ts": {
    "lines": 473,
@@ -1233,6 +1233,8 @@
   "src/agents/relaunch-cli.ts",
   "src/agents/rows-cli.ts",
   "src/agents/start-cli.ts",
+  "src/coach/breakdown.ts",
+  "src/coach/findings.ts",
   "src/mcp/approval-tools.ts",
   "src/mcp/tools.ts",
   "src/pillars/journeys/report/render.ts",
@@ -1242,8 +1244,6 @@
   "src/shared/agents/rotate-settings.ts",
   "src/shared/agents/rotation.ts",
   "src/shared/auth/test-accounts.ts",
-  "src/shared/coach/breakdown.ts",
-  "src/shared/coach/findings.ts",
   "src/shared/den-config.ts",
   "src/shared/environment-manager/service-runner.ts",
   "src/shared/hub.ts",
