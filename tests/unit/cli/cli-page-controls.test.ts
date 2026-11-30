@@ -214,7 +214,7 @@ const DISPATCH: Record<string, { file: string; not?: string[] }> = {
     not: ["foreign", "none", "ours", "unresponsive"],
   },
   stack: { file: "stack-command.ts" },
-  sessions: { file: "sessions-command.ts" },
+  sessions: { file: "../../sessions/sessions-command.ts" },
   notifications: { file: "notifications-command.ts" },
   github: { file: "github-command.ts" },
   hub: { file: "hub-command.ts" },
