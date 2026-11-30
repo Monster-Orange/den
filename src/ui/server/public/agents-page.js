@@ -12,12 +12,12 @@ import { PROJECT_COLOURS_KEY } from "/workspace-picker.js";
 
 import { OPEN_MS } from "/kit/busy.js";
 import { timeHtml } from "/kit/time.js";
-import { dismissable } from "/popover.js";
+import { dismissable } from "/page-kit/ui/popover.js";
 import { startGateChip } from "/gate-chip.js";
 import { latestShell } from "/shell-pick.js";
 import { belongsOn, newTerminalChoices } from "/terminals-list.js";
 import { startFailTail, startFailText } from "/pty-refusal.js";
-import { askConfirm, holdOpen } from "/dialog-den.js";
+import { askConfirm, holdOpen } from "/page-kit/ui/dialog-den.js";
 import { reconnectOptions } from "/pane-reconnect.js";
 
 import { makeComposer } from "/agent-composer.js";

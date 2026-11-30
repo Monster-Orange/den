@@ -267,7 +267,10 @@ describe("every Coach write has a busy action", () => {
     const path = await import("node:path");
     const pub = path.join(process.cwd(), "src", "ui", "server", "public");
     const tab = fs.readFileSync(path.join(pub, "coach-tab.js"), "utf-8");
-    const den = fs.readFileSync(path.join(pub, "busy-den.js"), "utf-8");
+    const den = fs.readFileSync(
+      path.join(pub, "../../../page-kit/ui/busy-den.js"),
+      "utf-8",
+    );
     const names = [...tab.matchAll(/\bwrite\(\s*"([a-z-]+)"/g)].map(
       (m) => m[1]!,
     );

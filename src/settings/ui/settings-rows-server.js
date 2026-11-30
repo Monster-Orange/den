@@ -842,7 +842,7 @@ export const SERVER_ROWS = [
     write: async (v, ctx) => {
       if (Number(v) === 0 && (ctx.data.gate_slots?.priorityMax ?? 1) !== 0) {
         const t = (k, x) => ctx.shell.t(k, x);
-        const { askConfirm } = await import("/dialog-den.js");
+        const { askConfirm } = await import("/page-kit/ui/dialog-den.js");
         const ok = await askConfirm({
           title: t("gate.priorityOffTitle"),
           message: t("gate.priorityOffAsk"),

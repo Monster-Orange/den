@@ -322,7 +322,7 @@ export function renderAppFeeds(host, ctx) {
       host.querySelectorAll("[data-feed-remove]").forEach((b) =>
         b.addEventListener("click", async () => {
           const name = b.getAttribute("data-feed-remove");
-          const { askConfirm } = await import("/dialog-den.js");
+          const { askConfirm } = await import("/page-kit/ui/dialog-den.js");
           const ok = await askConfirm({
             title: t("feed.rmT"),
             message: t("feed.rmAsk", {
@@ -425,7 +425,7 @@ export function renderProjectMcp(host, ctx) {
       host.querySelectorAll("[data-pmcp-remove]").forEach((b) =>
         b.addEventListener("click", async () => {
           const name = b.getAttribute("data-pmcp-remove");
-          const { askConfirm } = await import("/dialog-den.js");
+          const { askConfirm } = await import("/page-kit/ui/dialog-den.js");
           const ok = await askConfirm({
             title: t("pmcp.rmT"),
             message: t("pmcp.rmAsk", { name, project: ws }),

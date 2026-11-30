@@ -11,7 +11,10 @@ import {
   dialogWord,
   firstFocus,
 } from "../../../packages/den-ui/src/dialog.js";
-import { UI_MODULES, kitAssetFile } from "../../../src/ui/server/ui-assets.js";
+import {
+  domainUiFile,
+  kitAssetFile,
+} from "../../../src/ui/server/ui-assets.js";
 
 const ROOT = path.join(__dirname, "../../..");
 const SRC = fs.readFileSync(
@@ -128,11 +131,16 @@ describe("den#133 kit: the words and the markup", () => {
 });
 
 describe("den#133: Den serves it and its pages use it", () => {
-  it("/kit/dialog.js and /dialog-den.js are served", () => {
+  it("/kit/dialog.js and /page-kit/ui/dialog-den.js are served", () => {
     expect(kitAssetFile("/kit/dialog.js", ROOT)).toBe(
       path.join(ROOT, "packages/den-ui/src/dialog.js"),
     );
-    expect(UI_MODULES).toContain("/dialog-den.js");
+    expect(
+      domainUiFile(
+        "/page-kit/ui/dialog-den.js",
+        path.join(ROOT, "src/ui/server/public"),
+      ),
+    ).toBe(path.join(ROOT, "src/page-kit/ui/dialog-den.js"));
   });
 
   it("finds a native call when one is there (the check can fail)", () => {
@@ -151,14 +159,18 @@ describe("den#133: Den serves it and its pages use it", () => {
     (file) => {
       const src = fs.readFileSync(path.join(PUBLIC, file), "utf-8");
       expect(nativeCalls(src)).toEqual([]);
-      expect(src).toContain('from "/dialog-den.js"');
+      expect(src).toContain('from "/page-kit/ui/dialog-den.js"');
     },
   );
 
   it("every dlg.* key the pages use is in Den's en catalog", () => {
     const shell = fs.readFileSync(path.join(PUBLIC, "shell.js"), "utf-8");
     const used = new Set<string>();
-    for (const f of ["local-dev.html", "services.html", "dialog-den.js"])
+    for (const f of [
+      "local-dev.html",
+      "services.html",
+      "../../../page-kit/ui/dialog-den.js",
+    ])
       for (const m of fs
         .readFileSync(path.join(PUBLIC, f), "utf-8")
         .matchAll(/["'](dlg\.[\w.]+)["']/g))

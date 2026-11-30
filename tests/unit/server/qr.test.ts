@@ -1,7 +1,7 @@
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
-import { qrMatrix, qrSvg } from "../../../src/ui/server/public/qr.js";
+import { qrMatrix, qrSvg } from "../../../src/page-kit/ui/qr.js";
 
 const ORACLE = JSON.parse(
   fs.readFileSync(

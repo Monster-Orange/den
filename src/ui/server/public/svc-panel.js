@@ -1,8 +1,8 @@
 import { sudoRun } from "./topbar.js";
 import { formatTime } from "/kit/time.js";
 import { logStreamUrl } from "./log-source.js";
-import { dismissable, focusBack } from "./popover.js";
-import { healthReason } from "./value-words.js";
+import { dismissable, focusBack } from "/page-kit/ui/popover.js";
+import { healthReason } from "/page-kit/ui/value-words.js";
 
 const t = (key, vars) => window.denShell?.t?.(key, vars) ?? key;
 const esc = (s) =>

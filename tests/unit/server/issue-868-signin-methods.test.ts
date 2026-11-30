@@ -3,7 +3,7 @@ import * as fs from "fs";
 import * as path from "path";
 import * as vm from "vm";
 import { signinMethods } from "../../../src/ui/server/signin-methods.js";
-import { methodsBlock } from "../../../src/ui/server/public/error-page.js";
+import { methodsBlock } from "../../../src/page-kit/ui/error-page.js";
 
 type Table = Record<string, string>;
 const PUBLIC = path.join(process.cwd(), "src", "ui", "server", "public");

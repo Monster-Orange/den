@@ -36,7 +36,7 @@
   "subjects": {
     "tests/unit/server/start-resume-hold.browser.test.ts": [
       "src/ui/server/public/agents-page.js",
-      "src/ui/server/public/dialog-den.js",
+      "src/page-kit/ui/dialog-den.js",
       "packages/den-ui/src/dialog.js"
     ],
     "tests/unit/server/subagent-limits-settings-1631.integration.test.ts": [
@@ -496,7 +496,7 @@
       "src/shared/agents/conversations.ts"
     ],
     "tests/unit/server/busy-popup.browser.test.ts": [
-      "src/ui/server/public/busy-den.js"
+      "src/page-kit/ui/busy-den.js"
     ],
     "tests/unit/server/busy-request-ledger.browser.test.ts": [
       "src/logs-audit/request-ledger.ts"
@@ -510,7 +510,7 @@
     ],
     "tests/unit/server/confirm-busy.browser.test.ts": [
       "src/ui/server/workspace-routes.ts",
-      "src/ui/server/public/busy-den.js"
+      "src/page-kit/ui/busy-den.js"
     ],
     "tests/unit/server/d17-claim.browser.test.ts": [
       "src/ui/server/github-routes.ts",
@@ -527,10 +527,10 @@
       "src/ui/server/login-waits.ts"
     ],
     "tests/unit/server/dialogs-centred.browser.test.ts": [
-      "src/ui/server/public/dialog-den.js"
+      "src/page-kit/ui/dialog-den.js"
     ],
     "tests/unit/server/dialogs-fit-ipad.browser.test.ts": [
-      "src/ui/server/public/dialog-den.js"
+      "src/page-kit/ui/dialog-den.js"
     ],
     "tests/unit/server/edge-start-settled.integration.test.ts": [
       "src/shared/edge/start.ts"
@@ -606,7 +606,7 @@
       "src/ui/server/public/i18n/*.js"
     ],
     "tests/unit/server/kit-dialog.browser.test.ts": [
-      "src/ui/server/public/dialog-den.js",
+      "src/page-kit/ui/dialog-den.js",
       "src/ui/server/workspace-routes.ts"
     ],
     "tests/unit/server/lk0-sudo-only.integration.test.ts": [
@@ -953,7 +953,7 @@
     ],
     "tests/unit/server/bell-decide-746.browser.test.ts": [
       "src/ui/server/public/bell.js",
-      "src/ui/server/public/busy-den.js"
+      "src/page-kit/ui/busy-den.js"
     ],
     "tests/unit/cli/issue-989-through-server.test.ts": [
       "src/ui/cli/person-server.ts",
@@ -1059,7 +1059,7 @@
       "docs/**"
     ],
     "tests/unit/server/add-service-dialog.browser.test.ts": [
-      "src/ui/server/ui-assets.ts"
+      "src/page-kit/ui-assets.ts"
     ],
     "tests/unit/server/address-banner.browser.test.ts": [
       "src/shared/edge/proxy-route.ts"
@@ -1108,7 +1108,7 @@
     "tests/unit/server/mode-layers.browser.test.ts": ["src/ui/mcp/server.ts"],
     "tests/unit/server/popup-font.browser.test.ts": [
       "src/ui/server/theme-runtime.ts",
-      "src/ui/server/ui-assets.ts"
+      "src/page-kit/ui-assets.ts"
     ],
     "tests/unit/server/project-colours.browser.test.ts": [
       "src/ui/server/shell-prefs.ts",
@@ -1356,7 +1356,7 @@
     },
     {
       "when": [
-        "src/ui/server/public/error-page.js",
+        "src/page-kit/ui/error-page.js",
         "src/ui/server/public/error.html"
       ],
       "run": [
@@ -2221,6 +2221,14 @@
     },
     {
       "when": [
+        "src/page-kit/ui/busy-den.js",
+        "src/page-kit/ui/combobox.js",
+        "src/page-kit/ui/den-kit.js",
+        "src/page-kit/ui/dialog-den.js",
+        "src/page-kit/ui/popover.js",
+        "src/page-kit/ui/qr.js",
+        "src/page-kit/ui/tab-count.js",
+        "src/page-kit/ui/value-words.js",
         "src/settings/ui/settings-common.js",
         "src/settings/ui/settings-registry.js",
         "src/settings/ui/settings-rows-agents.js",
@@ -2238,11 +2246,7 @@
         "src/ui/server/public/alerts.js",
         "src/ui/server/public/appearance.js",
         "src/ui/server/public/bell.js",
-        "src/ui/server/public/busy-den.js",
-        "src/ui/server/public/combobox.js",
-        "src/ui/server/public/den-kit.js",
         "src/ui/server/public/den-sw.js",
-        "src/ui/server/public/dialog-den.js",
         "src/ui/server/public/header.js",
         "src/ui/server/public/health-fit.js",
         "src/ui/server/public/health-rollup.js",
@@ -2251,19 +2255,15 @@
         "src/ui/server/public/peek.css",
         "src/ui/server/public/peek.js",
         "src/ui/server/public/persona-ui.js",
-        "src/ui/server/public/popover.js",
         "src/ui/server/public/project-colour-picker.js",
-        "src/ui/server/public/qr.js",
         "src/ui/server/public/restart-den.js",
         "src/ui/server/public/restart-result.js",
         "src/ui/server/public/shell-pick.js",
         "src/ui/server/public/svc-panel.js",
-        "src/ui/server/public/tab-count.js",
         "src/ui/server/public/term-input.js",
         "src/ui/server/public/term-pane.js",
         "src/ui/server/public/terminals-list.js",
         "src/ui/server/public/topbar.js",
-        "src/ui/server/public/value-words.js",
         "src/ui/server/public/workspace-picker.js"
       ],
       "run": [
@@ -3798,7 +3798,7 @@
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": ["src/ui/server/ui-assets.ts"],
+      "when": ["src/page-kit/ui-assets.ts"],
       "run": ["tests/unit/server/add-service-dialog.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
@@ -4206,10 +4206,7 @@
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": [
-        "src/ui/server/public/bell.js",
-        "src/ui/server/public/busy-den.js"
-      ],
+      "when": ["src/page-kit/ui/busy-den.js", "src/ui/server/public/bell.js"],
       "run": ["tests/unit/server/bell-decide-746.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
@@ -4265,7 +4262,7 @@
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": ["src/ui/server/public/busy-den.js"],
+      "when": ["src/page-kit/ui/busy-den.js"],
       "run": ["tests/unit/server/busy-popup.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
@@ -4309,7 +4306,7 @@
     },
     {
       "when": [
-        "src/ui/server/public/busy-den.js",
+        "src/page-kit/ui/busy-den.js",
         "src/ui/server/workspace-routes.ts"
       ],
       "run": ["tests/unit/server/confirm-busy.browser.test.ts"],
@@ -4348,12 +4345,12 @@
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": ["src/ui/server/public/dialog-den.js"],
+      "when": ["src/page-kit/ui/dialog-den.js"],
       "run": ["tests/unit/server/dialogs-centred.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": ["src/ui/server/public/dialog-den.js"],
+      "when": ["src/page-kit/ui/dialog-den.js"],
       "run": ["tests/unit/server/dialogs-fit-ipad.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
@@ -4628,7 +4625,7 @@
     },
     {
       "when": [
-        "src/ui/server/public/dialog-den.js",
+        "src/page-kit/ui/dialog-den.js",
         "src/ui/server/workspace-routes.ts"
       ],
       "run": ["tests/unit/server/kit-dialog.browser.test.ts"],
@@ -4790,7 +4787,7 @@
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": ["src/ui/server/theme-runtime.ts", "src/ui/server/ui-assets.ts"],
+      "when": ["src/page-kit/ui-assets.ts", "src/ui/server/theme-runtime.ts"],
       "run": ["tests/unit/server/popup-font.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
@@ -5314,8 +5311,8 @@
     {
       "when": [
         "packages/den-ui/src/dialog.js",
-        "src/ui/server/public/agents-page.js",
-        "src/ui/server/public/dialog-den.js"
+        "src/page-kit/ui/dialog-den.js",
+        "src/ui/server/public/agents-page.js"
       ],
       "run": ["tests/unit/server/start-resume-hold.browser.test.ts"],
       "why": "starts Den as a process: its subject"

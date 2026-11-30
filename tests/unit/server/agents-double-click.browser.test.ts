@@ -134,7 +134,7 @@ describe("the double-click fix", () => {
     const SLOW = 2_000;
     const p = await open("north", (ctx) =>
       ctx.route(
-        (u) => u.pathname === "/busy-den.js",
+        (u) => u.pathname === "/page-kit/ui/busy-den.js",
         async (r) => {
           await new Promise((ok) => setTimeout(ok, SLOW));
           await r.continue();

@@ -1,6 +1,8 @@
 import { describe, expect, it, jest } from "@jest/globals";
 
-jest.mock("/dialog-den.js", () => ({ askConfirm: async () => true }));
+jest.mock("/page-kit/ui/dialog-den.js", () => ({
+  askConfirm: async () => true,
+}));
 
 import { GATE_MEANINGS } from "../../../src/shared/gates/meanings.js";
 import { DEN_SETTINGS as SETTINGS } from "../../../src/settings/ui/settings-registry.js";

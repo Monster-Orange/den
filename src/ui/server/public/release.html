@@ -685,8 +685,8 @@
         } from "/header.js";
         import { viewNoteHtml, viewRepos, viewScope } from "/view-scope.js";
         import { formatTime, timeHtml } from "/kit/time.js";
-        import { statusVars } from "/value-words.js";
-        import { dialogHtml, mountDialog } from "/dialog-den.js";
+        import { statusVars } from "/page-kit/ui/value-words.js";
+        import { dialogHtml, mountDialog } from "/page-kit/ui/dialog-den.js";
         // The page's words (issue 171): shell.js's catalog, "rel.*". A deploy's
         // own log lines (the server's) are output, not translated.
         const t = (k, v) => window.denShell?.t?.(k, v) ?? k;

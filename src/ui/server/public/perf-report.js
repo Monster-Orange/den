@@ -1,5 +1,5 @@
 import { formatTime } from "/kit/time.js";
-import { perfLabel, perfStatus } from "/value-words.js";
+import { perfLabel, perfStatus } from "/page-kit/ui/value-words.js";
 
 const t = (key, vars) => globalThis.window?.denShell?.t?.(key, vars) ?? key;
 
