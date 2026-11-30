@@ -4,11 +4,11 @@ import * as net from "net";
 import {
   cmdWeb,
   setWebServiceDepsForTest,
-} from "../../../src/ui/cli/web-command.js";
+} from "../../../src/edge/web-command.js";
 import {
   webServiceAction,
   type WebService,
-} from "../../../src/ui/cli/web-service.js";
+} from "../../../src/edge/web-service.js";
 
 jest.mock("../../../src/shared/owner-github.js", () => ({
   recordOwnerGithub: () => ({ state: "linked" }),

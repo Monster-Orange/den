@@ -1,6 +1,6 @@
 import { describe, expect, it, jest, afterEach } from "@jest/globals";
 
-jest.mock("../../../src/shared/edge/config.js", () => ({
+jest.mock("../../../src/edge/config.js", () => ({
   readWebPort: () => 7777,
 }));
 import {
@@ -12,7 +12,7 @@ import {
   killWebProcess,
   parseWebCommandArgs,
   resolveDenWebHost,
-} from "../../../src/ui/cli/web-command.js";
+} from "../../../src/edge/web-command.js";
 import {
   addDenUiMarker,
   hasDenUiMarker,

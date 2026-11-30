@@ -79,7 +79,7 @@ export default {
     "!src/shared/environment-manager/service-runner.ts",
     "!src/shared/terminal/tabs.ts",
     "!src/gate/cli/test-runner.ts",
-    "!src/ui/cli/web-command.ts",
+    "!src/edge/web-command.ts",
     "!src/ui/cli/index.ts",
     "!src/ui/cli/prompts.ts",
   ],

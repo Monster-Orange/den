@@ -4,12 +4,12 @@ import * as os from "os";
 import * as path from "path";
 import { createApprovalQueue } from "../../../src/ui/server/approval-routes.js";
 import { heldActions } from "../../../src/ui/server/held-actions.js";
-import { webUrlSetAction } from "../../../src/ui/server/web-url-held.js";
+import { webUrlSetAction } from "../../../src/edge/web-url-held.js";
 import {
   readWebUrl,
   setWebUrl,
   type WebUrlChange,
-} from "../../../src/shared/web/web-url.js";
+} from "../../../src/edge/web-url.js";
 import { setConfigAuditSink } from "../../../src/shared/config-audit.js";
 import { HELD_WRITE_RISK } from "../../../src/shared/approval-policy.js";
 import { mintActorToken } from "../../../src/shared/actor-token.js";

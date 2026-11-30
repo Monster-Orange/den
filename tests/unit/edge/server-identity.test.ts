@@ -3,7 +3,7 @@ import {
   classifyServerInfo,
   classifyServerInfoResponse,
   foreignServerMessage,
-} from "../../../src/ui/cli/server-identity.js";
+} from "../../../src/edge/server-identity.js";
 
 const OWN = { root: "/srv/acme", product: "acme" };
 const noCwd = (): string | null => null;

@@ -6,8 +6,13 @@ import { readSettingsSources } from "../server/helpers/settings-sources.js";
 
 const CLI = path.join(process.cwd(), "src", "ui", "cli");
 const PUBLIC = path.join(process.cwd(), "src", "ui", "server", "public");
-const read = (dir: string, f: string) =>
-  fs.readFileSync(path.join(dir, f), "utf-8");
+const read = (dir: string, f: string): string => {
+  const text = fs.readFileSync(path.join(dir, f), "utf-8");
+  const shim = /^export \* from "([^"]+)\.js";\s*$/.exec(text);
+  if (!shim) return text;
+  const to = path.resolve(dir, `${shim[1]}.ts`);
+  return read(path.dirname(to), path.basename(to));
+};
 const pageText = (f: string) =>
   f === "settings-registry.js"
     ? readSettingsSources()

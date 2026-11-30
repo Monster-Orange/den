@@ -5,8 +5,8 @@ import {
   handleWebUrlRoutes,
   isLoopbackName,
   type WebUrlRouteDeps,
-} from "../../../src/ui/server/web-url-routes.js";
-import type { WebUrl } from "../../../src/shared/web/web-url.js";
+} from "../../../src/edge/web-url-routes.js";
+import type { WebUrl } from "../../../src/edge/web-url.js";
 
 let saved: WebUrl | null = null;
 let server: http.Server;

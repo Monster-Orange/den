@@ -10,7 +10,7 @@ import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
 
-jest.mock("../../../src/shared/edge/config.js", () => ({
+jest.mock("../../../src/edge/config.js", () => ({
   readWebPort: () => 7777,
 }));
 import * as net from "net";
@@ -22,7 +22,7 @@ import {
   cmdWebToken,
   parseWebCommandArgs,
   WEB_SUBCOMMANDS_WITH_HELP,
-} from "../../../src/ui/cli/web-command.js";
+} from "../../../src/edge/web-command.js";
 import {
   bindActorSession,
   lookupActorToken,
