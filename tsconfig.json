@@ -28,6 +28,8 @@
     "src/shared/**/*",
     "src/pillars/**/*",
     "src/ui/**/*",
+    "src/agents/**/*",
+    "src/mcp/**/*",
     "src/startup/**/*",
     "tests/**/*",
     "config/**/*"

@@ -35,7 +35,13 @@
       }
     },
     {
-      "files": ["src/ui/**/*.ts", "src/shared/**/*.ts", "src/startup/**/*.ts"],
+      "files": [
+        "src/ui/**/*.ts",
+        "src/shared/**/*.ts",
+        "src/agents/**/*.ts",
+        "src/mcp/**/*.ts",
+        "src/startup/**/*.ts"
+      ],
       "rules": {
         "no-restricted-syntax": [
           "error",
