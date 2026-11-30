@@ -414,20 +414,20 @@
       "src/ui/server/public/server-agent-page.js"
     ],
     "tests/unit/server/bell-needs-you.browser.test.ts": [
-      "src/ui/server/notification-routes.ts",
-      "src/ui/server/notification-service.ts"
+      "src/notifications/notification-routes.ts",
+      "src/notifications/notification-service.ts"
     ],
     "tests/unit/server/bell-mark-all-1339.browser.test.ts": [
-      "src/ui/server/notification-routes.ts",
-      "src/shared/notifications.ts",
+      "src/notifications/notification-routes.ts",
+      "src/notifications/notifications.ts",
       "src/ui/server/asset-stamp.ts"
     ],
     "tests/unit/server/bell-row.browser.test.ts": [
-      "src/ui/server/notification-routes.ts"
+      "src/notifications/notification-routes.ts"
     ],
     "tests/unit/server/bell-v6.browser.test.ts": [
-      "src/ui/server/notification-routes.ts",
-      "src/ui/server/bell-prefs.ts"
+      "src/notifications/notification-routes.ts",
+      "src/notifications/bell-prefs.ts"
     ],
     "tests/unit/server/bring-in.browser.test.ts": [
       "src/ui/server/agent-routes.ts",
@@ -641,7 +641,7 @@
     ],
     "tests/unit/server/restart-stale-wait.integration.test.ts": [
       "src/ui/server/login-waits.ts",
-      "src/ui/server/notification-service.ts"
+      "src/notifications/notification-service.ts"
     ],
     "tests/unit/server/runs-dock.browser.test.ts": [
       "src/ui/server/run-history.ts"
@@ -849,7 +849,7 @@
       "src/ui/server/public/shell.js"
     ],
     "tests/unit/server/bell-allow-review.browser.test.ts": [
-      "src/ui/server/held-bell.ts",
+      "src/notifications/held-bell.ts",
       "src/ui/server/public/bell.js",
       "src/ui/server/public/shell.js"
     ],
@@ -874,7 +874,7 @@
       "src/ui/cli/person-server.ts",
       "src/ui/cli/workspace-person.ts",
       "src/ui/cli/agents-command.ts",
-      "src/ui/cli/notifications-command.ts",
+      "src/notifications/notifications-command.ts",
       "src/ui/cli/web-command.ts",
       "src/ui/cli/gate-command.ts",
       "src/ui/cli/hub-link-command.ts",
@@ -936,8 +936,8 @@
     "tests/unit/server/agents-states-773.browser.test.ts": [
       "src/ui/server/agent-state.ts",
       "src/shared/seen-mark.ts",
-      "src/ui/server/attention.ts",
-      "src/ui/server/notification-routes.ts",
+      "src/notifications/attention.ts",
+      "src/notifications/notification-routes.ts",
       "src/ui/server/session-routes.ts"
     ],
     "tests/unit/server/session-routes-needs-strict.integration.test.ts": [
@@ -981,7 +981,9 @@
     "tests/unit/server/bell-142.integration.test.ts": [
       "src/shared/agents/guardrails/attention-hook.ts"
     ],
-    "tests/unit/server/bell.browser.test.ts": ["src/ui/server/attention.ts"],
+    "tests/unit/server/bell.browser.test.ts": [
+      "src/notifications/attention.ts"
+    ],
     "tests/unit/server/coach-routes.integration.test.ts": [
       "src/pillars/security/findings.ts",
       "src/shared/coach/findings.ts"
@@ -3438,13 +3440,13 @@
     },
     {
       "when": [
+        "src/notifications/notifications-command.ts",
         "src/shared/agents/sandbox.ts",
         "src/startup/cli/*.ts",
         "src/ui/cli/agents-command.ts",
         "src/ui/cli/gate-command.ts",
         "src/ui/cli/hub-link-command.ts",
         "src/ui/cli/index.ts",
-        "src/ui/cli/notifications-command.ts",
         "src/ui/cli/person-server.ts",
         "src/ui/cli/web-command.ts",
         "src/ui/cli/workspace-person.ts"
@@ -3928,10 +3930,10 @@
     },
     {
       "when": [
+        "src/notifications/attention.ts",
+        "src/notifications/notification-routes.ts",
         "src/shared/seen-mark.ts",
         "src/ui/server/agent-state.ts",
-        "src/ui/server/attention.ts",
-        "src/ui/server/notification-routes.ts",
         "src/ui/server/session-routes.ts"
       ],
       "run": ["tests/unit/server/agents-states-773.browser.test.ts"],
@@ -4034,7 +4036,7 @@
     },
     {
       "when": [
-        "src/ui/server/held-bell.ts",
+        "src/notifications/held-bell.ts",
         "src/ui/server/public/bell.js",
         "src/ui/server/public/shell.js"
       ],
@@ -4051,39 +4053,39 @@
     },
     {
       "when": [
-        "src/shared/notifications.ts",
-        "src/ui/server/asset-stamp.ts",
-        "src/ui/server/notification-routes.ts"
+        "src/notifications/notification-routes.ts",
+        "src/notifications/notifications.ts",
+        "src/ui/server/asset-stamp.ts"
       ],
       "run": ["tests/unit/server/bell-mark-all-1339.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
       "when": [
-        "src/ui/server/notification-routes.ts",
-        "src/ui/server/notification-service.ts"
+        "src/notifications/notification-routes.ts",
+        "src/notifications/notification-service.ts"
       ],
       "run": ["tests/unit/server/bell-needs-you.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": ["src/ui/server/notification-routes.ts"],
+      "when": ["src/notifications/notification-routes.ts"],
       "run": ["tests/unit/server/bell-row.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
       "when": [
-        "src/ui/server/bell-prefs.ts",
-        "src/ui/server/notification-routes.ts"
+        "src/notifications/bell-prefs.ts",
+        "src/notifications/notification-routes.ts"
       ],
       "run": ["tests/unit/server/bell-v6.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
       "when": [
+        "src/notifications/attention.ts",
         "src/notifications/bell-prefs.ts",
         "src/shared/sessions/bell.ts",
-        "src/ui/server/attention.ts",
         "src/ui/server/bell-prefs.ts"
       ],
       "run": ["tests/unit/server/bell.browser.test.ts"],
@@ -4721,8 +4723,8 @@
     },
     {
       "when": [
-        "src/ui/server/login-waits.ts",
-        "src/ui/server/notification-service.ts"
+        "src/notifications/notification-service.ts",
+        "src/ui/server/login-waits.ts"
       ],
       "run": ["tests/unit/server/restart-stale-wait.integration.test.ts"],
       "why": "starts Den as a process: its subject"
