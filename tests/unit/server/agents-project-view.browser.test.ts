@@ -244,6 +244,9 @@ describe("#80: a project's view holds only its own", () => {
       );
     });
     expect(await listed(p)).toEqual(["north"]);
+    await p.waitForFunction(() =>
+      /north/.test(document.getElementById("ws-pill")?.textContent ?? ""),
+    );
     await expect(p.locator("#ws-pill").textContent()).resolves.toContain(
       "north",
     );
