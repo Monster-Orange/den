@@ -13,7 +13,7 @@
   "src/agents/agent-routes.ts": {
    "lines": 1179,
    "fnOver": 1,
-   "fnMax": 1030
+   "fnMax": 1029
   },
   "src/agents/agent-upkeep.ts": {
    "lines": 682,
