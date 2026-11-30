@@ -148,6 +148,32 @@
         "passed_job": 142073597937,
         "note": "Times out at line 251, waiting for every Peek socket to close after Escape. On the same sha it passed in tests (24.13.0, 8), job 142073597937. The same case also failed at line 251 without this test's file changing: run 46469292737, pr-shards (24.13.0, 5), on next/queue 27b38eef0, and run 46405248449, pr-shards (24.13.0, 7), on 0dfa06c5c. The whole file passed 3 of 3 through this repo's browser gate on Node 22.13.0 at 035072f6f. A red is never re-run."
       }
+    },
+    {
+      "file": "tests/unit/server/agents-terminal.browser.test.ts",
+      "test": "an agent's pane as a terminal (AG-4b) D40: picking an agent puts the keyboard in its terminal a pane already open: picking its row takes the keyboard there",
+      "issue": 1992,
+      "added": "2026-11-30",
+      "evidence": {
+        "failed_run": 46498670805,
+        "failed_job": 142131117432,
+        "job": "tests (22.13.0, 3)",
+        "sha": "491754898e0efafb8c4aa453a5655bc98ff58320",
+        "note": "On the same sha it passed in run 46498670805, tests (24.13.0, 3), job 142131117580. The test's own trace: \"c1\" never reached coder's terminal; no key sends on any socket."
+      }
+    },
+    {
+      "file": "tests/unit/server/slow-log-1681.integration.test.ts",
+      "test": "issue 1681: the server names a slow request and a blocked event loop a short block logs no lag line; a long one logs one",
+      "issue": 2131,
+      "added": "2026-11-30",
+      "evidence": {
+        "failed_run": 46498670805,
+        "failed_job": 142131117694,
+        "job": "tests (24.13.0, 6)",
+        "sha": "491754898e0efafb8c4aa453a5655bc98ff58320",
+        "note": "On the same sha it passed in run 46498670805, tests (22.13.0, 6), job 142131117398. A 20 ms block was logged as 343 ms: the runner paused the process."
+      }
     }
   ]
 }

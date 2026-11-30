@@ -72,6 +72,7 @@ export default {
     "!src/scripts/**",
     "!src/**/*.d.ts",
     "!src/shared/**/index.ts",
+    "!src/{sign-in/auth/token-providers,projects/environment-manager,secrets/stores}/index.ts",
     "!**/*.test.ts",
     "!src/sign-in/auth/auth0-helper.ts",
     "!src/sign-in/auth/token-refresh.ts",

@@ -68,7 +68,7 @@ const publisher = [...coords, run(author), run(scope), run(owner)].filter(
   Boolean,
 );
 const shown = (file) =>
-  file.startsWith("src/ui/server/public/") ||
+  /^src\/(ui\/server\/public|[^/]+\/ui)\//.test(file) ||
   file.startsWith("packages/den-ui/src/");
 
 const files = fromTree

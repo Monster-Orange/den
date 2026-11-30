@@ -34,7 +34,7 @@ const UNTESTED: readonly string[] = [
 const ROOT = process.cwd();
 const SKIP = new Set([
   "tests/unit/server/route-test-inventory.test.ts",
-  "tests/unit/server/route-classes.test.ts",
+  "tests/unit/sign-in/route-classes.test.ts",
   "tests/unit/server/agent-write-routes.test.ts",
 ]);
 
