@@ -411,7 +411,7 @@ describe("tests that start Den as a process (issue 708)", () => {
   const PR_704 = [
     "src/hub-link/hub-delivery-loop.ts",
     "src/hub-link/hub-delivery.ts",
-    "src/ui/cli/agent-ops.ts",
+    "src/agents/agent-ops.ts",
     "src/ui/server/attention.ts",
     "src/hub-link/hub-delivery-service.ts",
     "src/ui/server/index.ts",
