@@ -4073,6 +4073,7 @@
     },
     {
       "when": [
+        "src/sessions/bell.ts",
         "src/shared/sessions/bell.ts",
         "src/ui/server/attention.ts",
         "src/ui/server/bell-prefs.ts"
@@ -5309,7 +5310,7 @@
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": ["src/shared/sessions/den-pty.ts"],
+      "when": ["src/sessions/den-pty.ts", "src/shared/sessions/den-pty.ts"],
       "run": ["tests/unit/sessions/den-pty.integration.test.ts"],
       "why": "starts Den as a process: its subject"
     },
