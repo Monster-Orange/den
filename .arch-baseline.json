@@ -46,6 +46,33 @@
    "lines": 533,
    "fnMax": 114
   },
+  "src/doctor/doctor-command.ts": {
+   "lines": 2978,
+   "fnOver": 3,
+   "fnMax": 410
+  },
+  "src/doctor/doctor-onboard.ts": {
+   "lines": 307,
+   "fnOver": 1,
+   "fnMax": 128
+  },
+  "src/doctor/doctor-ptys.ts": {
+   "lines": 284,
+   "fnMax": 97
+  },
+  "src/doctor/doctor-skill-packs.ts": {
+   "lines": 144,
+   "fnMax": 72
+  },
+  "src/doctor/doctor-throwaway.ts": {
+   "lines": 78,
+   "fnMax": 70
+  },
+  "src/doctor/doctor-where.ts": {
+   "lines": 400,
+   "fnOver": 1,
+   "fnMax": 168
+  },
   "src/mcp/approval-tools.ts": {
    "lines": 1275,
    "fnMax": 59
@@ -591,33 +618,6 @@
    "lines": 774,
    "fnOver": 1,
    "fnMax": 201
-  },
-  "src/ui/cli/doctor-command.ts": {
-   "lines": 2978,
-   "fnOver": 3,
-   "fnMax": 410
-  },
-  "src/ui/cli/doctor-onboard.ts": {
-   "lines": 307,
-   "fnOver": 1,
-   "fnMax": 128
-  },
-  "src/ui/cli/doctor-ptys.ts": {
-   "lines": 284,
-   "fnMax": 97
-  },
-  "src/ui/cli/doctor-skill-packs.ts": {
-   "lines": 144,
-   "fnMax": 72
-  },
-  "src/ui/cli/doctor-throwaway.ts": {
-   "lines": 78,
-   "fnMax": 70
-  },
-  "src/ui/cli/doctor-where.ts": {
-   "lines": 400,
-   "fnOver": 1,
-   "fnMax": 168
   },
   "src/ui/cli/edge-command.ts": {
    "lines": 216,

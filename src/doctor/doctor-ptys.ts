@@ -167,7 +167,8 @@ export function defaultHostModuleDeps(stateDir: string): HostModuleDeps {
     host: async () => {
       const { connectHost } = await import("../shared/sessions/client.js");
       const { sessionPaths } = await import("../shared/sessions/paths.js");
-      const { hostRuns } = await import("../shared/sessions/host-refresh.js");
+      const { hostRuns } =
+        await import("../shared/sessions/host-refresh.js");
       let c;
       try {
         c = await connectHost(sessionPaths(stateDir).socket);

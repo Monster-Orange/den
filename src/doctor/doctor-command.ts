@@ -51,7 +51,10 @@ import {
 } from "../shared/agents/git-signing.js";
 import { approvalsState } from "../ui/mcp/tools.js";
 import { getDistRoot, getStateDir } from "../shared/paths.js";
-import { ownStateDirProblem, stateDirShared } from "../shared/state-folder.js";
+import {
+  ownStateDirProblem,
+  stateDirShared,
+} from "../shared/state-folder.js";
 import {
   bothSpellings,
   readRulesCover,
@@ -146,7 +149,10 @@ import {
   stacksWithGeneratedSecrets,
 } from "../shared/edge/runtime.js";
 import { edgeDomains, edgeImageCheck } from "../shared/edge/render.js";
-import { bridgeLine, readBridgeState } from "../shared/edge/bridge-listen.js";
+import {
+  bridgeLine,
+  readBridgeState,
+} from "../shared/edge/bridge-listen.js";
 import {
   edgeAccessHealthy,
   edgeAccessWarnings,
@@ -170,7 +176,10 @@ import {
   strategyIds,
   strategyKinds,
 } from "../shared/strategies/registry.js";
-import { DEFAULT_RUNTIME_ID, RUNTIME_KIND } from "../shared/agents/runtimes.js";
+import {
+  DEFAULT_RUNTIME_ID,
+  RUNTIME_KIND,
+} from "../shared/agents/runtimes.js";
 import {
   ADDRESS_SETTINGS_LINK,
   defaultOnboardDeps,
@@ -688,7 +697,8 @@ async function safeStackClashes(): Promise<
   import("../shared/stacks/status.js").ProjectClash[]
 > {
   try {
-    const { stackProjectClashes } = await import("../shared/stacks/status.js");
+    const { stackProjectClashes } =
+      await import("../shared/stacks/status.js");
     return stackProjectClashes();
   } catch {
     return [];
@@ -2552,8 +2562,7 @@ export async function cmdDoctor(args: string[]): Promise<number> {
       r.checks.push(rr.check);
       if (rr.problem) r.ok = false;
       {
-        const { osUserDoctorRow } =
-          await import("../ui/cli/os-user-command.js");
+        const { osUserDoctorRow } = await import("../ui/cli/os-user-command.js");
         const ou = osUserDoctorRow(product().cli);
         if (ou) {
           r.checks.push(ou.check);
@@ -2597,7 +2606,8 @@ export async function cmdDoctor(args: string[]): Promise<number> {
         ).checks,
       );
       if (st.configured && st.connected) {
-        const { githubCoverage } = await import("../shared/hub/hub-github.js");
+        const { githubCoverage } =
+          await import("../shared/hub/hub-github.js");
         r.checks.push(...hubGithubLines(await githubCoverage()).checks);
       }
     }
@@ -2678,12 +2688,11 @@ export async function cmdDoctor(args: string[]): Promise<number> {
     const pinsCheck = oldPinsLines(readBrand().name).check;
     if (pinsCheck) r.checks.push(pinsCheck);
     r.checks.push(
-      (await import("../ui/cli/test-person.js")).testBedLines(readBrand().name)
-        .check,
+      (await import("../ui/cli/test-person.js")).testBedLines(readBrand().name).check,
     );
-    const claim = (
-      await import("../ui/cli/test-person.js")
-    ).testInstallClaimLines(readBrand().name).check;
+    const claim = (await import("../ui/cli/test-person.js")).testInstallClaimLines(
+      readBrand().name,
+    ).check;
     if (claim) r.checks.push(claim);
     printJson(r);
     return r.ok ? 0 : 1;
@@ -2858,9 +2867,9 @@ export async function cmdDoctor(args: string[]): Promise<number> {
     readBrand().name,
   ).lines)
     console.log(l);
-  for (const l of (
-    await import("../ui/cli/test-person.js")
-  ).testInstallClaimLines(readBrand().name).lines)
+  for (const l of (await import("../ui/cli/test-person.js")).testInstallClaimLines(
+    readBrand().name,
+  ).lines)
     console.log(l);
   for (const l of pollingLines(eventsFile(), readBrand().name)) console.log(l);
   const cli = product().cli;
