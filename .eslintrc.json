@@ -36,7 +36,7 @@
     },
     {
       "files": ["src/**/*.ts"],
-      "excludedFiles": ["src/pillars/**", "src/scripts/**"],
+      "excludedFiles": ["src/pillars/**", "src/gate/pillars/**", "src/scripts/**"],
       "rules": {
         "no-restricted-syntax": [
           "error",

@@ -66,6 +66,7 @@ export default {
   collectCoverageFrom: [
     "src/**/*.ts",
     "!src/pillars/**",
+    "!src/gate/pillars/**",
     "!src/scripts/**",
     "!src/**/*.d.ts",
     "!src/shared/**/index.ts",
