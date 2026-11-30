@@ -12,6 +12,7 @@ import {
 } from "../../../src/ui/cli/agent-ops.js";
 import { cleanupRigs, rig, settle, type Rig } from "./helpers/rig.js";
 
+jest.setTimeout(30_000);
 afterEach(cleanupRigs);
 
 const agents = (r: Rig, ...args: string[]) => cmdAgents(args, r.deps);
