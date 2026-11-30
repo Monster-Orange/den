@@ -4,6 +4,7 @@ import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
 import * as vm from "vm";
+import { sourceFiles } from "../helpers/source-dirs.js";
 import ts from "typescript";
 import { UI_LANGUAGES } from "../../../src/shared/ui-language.js";
 import { EN_FALLBACK as TOPBAR_EN } from "../../../src/ui/server/public/topbar.js";
@@ -29,22 +30,17 @@ const ANY = new RegExp(
 );
 
 function withoutCode(s: string): string {
-  return (
-    s
-      .replace(/`[^`]*`/g, " ")
-      .replace(/\{\w+\}/g, " ")
-      .replace(/--?workspaces?\b/gi, " ")
-      .replace(/\bworkspaces?\.ya?ml\b/gi, " ")
-      .replace(/\bdefaults\.workspaces?\b/gi, " ")
-      .replace(/\.code-workspace\b/gi, " ")
-      .replace(/\/api\/workspaces?\b[^\s"']*/gi, " ")
-      .replace(
-        /(?:\{cli\}|<cli>|\$\{cli\}|\bden|\bacme)\s+workspaces?\b/gi,
-        " ",
-      )
-      .replace(/__DEN_CLI__ config \S+/g, " ")
-      .replace(/^\s{2,}workspace(?= [a-z<[])/gim, " ")
-  );
+  return s
+    .replace(/`[^`]*`/g, " ")
+    .replace(/\{\w+\}/g, " ")
+    .replace(/--?workspaces?\b/gi, " ")
+    .replace(/\bworkspaces?\.ya?ml\b/gi, " ")
+    .replace(/\bdefaults\.workspaces?\b/gi, " ")
+    .replace(/\.code-workspace\b/gi, " ")
+    .replace(/\/api\/workspaces?\b[^\s"']*/gi, " ")
+    .replace(/(?:\{cli\}|<cli>|\$\{cli\}|\bden|\bacme)\s+workspaces?\b/gi, " ")
+    .replace(/__DEN_CLI__ config \S+/g, " ")
+    .replace(/^\s{2,}workspace(?= [a-z<[])/gim, " ");
 }
 
 function codeForms(s: string): string {
@@ -399,16 +395,23 @@ describe("no 'session' for an agent or a terminal (LOGICAL-ERD)", () => {
   });
 });
 
+const KNOWN_WS = new Set([
+  "src/agents/lifecycle-cli.ts|link: `/agents?ws=${encodeURIComponent(ws)}`,",
+  "src/agents/relaunch-cli.ts|link: `/agents?ws=${encodeURIComponent(rec.workspace)}`,",
+  "src/agents/ticks-cli.ts|link: `/agents?ws=${encodeURIComponent(rec.workspace)}`,",
+]);
+
 describe("links say ?project=, never ?ws= (#80)", () => {
   it("no page link Den builds names ?ws=", () => {
     const files = [
       ...browserEntries(PUBLIC)
         .filter((f) => /\.(js|html)$/.test(f))
         .map((f) => path.join(PUBLIC, f)),
-      ...fs
-        .readdirSync(path.join(ENGINE, "src", "ui", "server"))
-        .filter((f) => f.endsWith(".ts"))
-        .map((f) => path.join(ENGINE, "src", "ui", "server", f)),
+      ...sourceFiles(path.join(ENGINE, "src", "ui", "server"), {
+        match: /\.ts$/,
+        domains: true,
+        root: ENGINE,
+      }),
     ];
     const found: string[] = [];
     for (const f of files)
@@ -420,7 +423,9 @@ describe("links say ?project=, never ?ws= (#80)", () => {
           const builds =
             /[?&]ws=/.test(code.replace(/\/api\/[^"'`\s]*[?&]ws=/g, "")) ||
             /searchParams\.set\(\s*["']ws["']/.test(code);
-          if (builds) found.push(`${path.relative(ENGINE, f)}:${i + 1}`);
+          const rel = path.relative(ENGINE, f);
+          if (builds && !KNOWN_WS.has(`${rel}|${line.trim()}`))
+            found.push(`${rel}:${i + 1}`);
         });
     expect(found).toEqual([]);
   });

@@ -2,7 +2,7 @@ import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
 import { browserEntries } from "../helpers/browser-files.js";
-import { browserRoots } from "../helpers/browser-files.js";
+import { sourceFiles } from "../helpers/source-dirs.js";
 
 const ROOT = process.cwd();
 const PUBLIC = path.join(ROOT, "src", "ui", "server", "public");
@@ -91,9 +91,13 @@ interface Site {
 
 function sites(): Site[] {
   const files = [
-    ...walk(path.join(ROOT, "src", "ui")),
+    ...sourceFiles(path.join(ROOT, "src", "ui"), {
+      match: /\.(js|ts|html)$/,
+      deep: true,
+      domains: true,
+      root: ROOT,
+    }),
     ...walk(path.join(ROOT, "packages", "den-ui", "src")),
-    ...browserRoots(PUBLIC).slice(1).flatMap(walk),
   ].filter((f) => /\.(js|ts|html)$/.test(f) && !f.endsWith(".d.ts"));
   const out: Site[] = [];
   for (const abs of files) {
