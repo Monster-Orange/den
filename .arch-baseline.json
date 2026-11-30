@@ -65,6 +65,24 @@
    "lines": 533,
    "fnMax": 114
   },
+  "src/logs-audit/audit-queue.ts": {
+   "lines": 609,
+   "fnOver": 1,
+   "fnMax": 196
+  },
+  "src/logs-audit/audit.ts": {
+   "lines": 377,
+   "fnMax": 70
+  },
+  "src/logs-audit/log-history.ts": {
+   "lines": 537,
+   "fnMax": 74
+  },
+  "src/logs-audit/request-ledger.ts": {
+   "lines": 319,
+   "fnOver": 1,
+   "fnMax": 121
+  },
   "src/mcp/approval-tools.ts": {
    "lines": 1275,
    "fnMax": 59
@@ -307,11 +325,6 @@
   "src/shared/approval-policy.ts": {
    "lines": 589,
    "fnMax": 55
-  },
-  "src/shared/audit-queue.ts": {
-   "lines": 609,
-   "fnOver": 1,
-   "fnMax": 196
   },
   "src/shared/cli/prompts.ts": {
    "lines": 655,
@@ -823,10 +836,6 @@
    "lines": 909,
    "fnMax": 91
   },
-  "src/ui/server/audit.ts": {
-   "lines": 377,
-   "fnMax": 70
-  },
   "src/ui/server/coach-apply-routes.ts": {
    "lines": 161,
    "fnMax": 70
@@ -929,10 +938,6 @@
   "src/ui/server/lifecycle-exec.ts": {
    "lines": 217,
    "fnMax": 120
-  },
-  "src/ui/server/log-history.ts": {
-   "lines": 537,
-   "fnMax": 74
   },
   "src/ui/server/manifest-validate-path.ts": {
    "lines": 121,
@@ -1142,11 +1147,6 @@
    "fnOver": 1,
    "fnMax": 272
   },
-  "src/ui/server/request-ledger.ts": {
-   "lines": 319,
-   "fnOver": 1,
-   "fnMax": 121
-  },
   "src/ui/server/restart-queue-service.ts": {
    "lines": 148,
    "fnMax": 62
@@ -1259,6 +1259,8 @@
   "src/notifications/notification-service.ts",
   "src/pillars/journeys/report/render.ts",
   "src/pillars/journeys/report/results.ts",
+  "src/secrets/stores/index.ts",
+  "src/secrets/stores/strategies.ts",
   "src/shared/agents/conversation-history.ts",
   "src/shared/agents/records.ts",
   "src/shared/agents/rotate-settings.ts",
@@ -1272,7 +1274,6 @@
   "src/shared/hub/hub-project-create.ts",
   "src/shared/hub/hub-project-link.ts",
   "src/shared/secrets/index.ts",
-  "src/shared/secrets/strategies.ts",
   "src/shared/stacks/owners.ts",
   "src/shared/time-zone.ts",
   "src/shared/verify/imports.ts",
