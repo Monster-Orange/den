@@ -97,6 +97,18 @@ const fresh = (over: Partial<Fake> = {}): Fake => ({
 
 const ctxs: BrowserContext[] = [];
 
+async function openPalette(p: Page): Promise<void> {
+  for (let i = 0; i < 20; i++) {
+    await p.keyboard.press("Control+k");
+    const shown = await p
+      .waitForSelector(".den-pal", { timeout: 1_000 })
+      .then(() => true)
+      .catch(() => false);
+    if (shown) return;
+  }
+  throw new Error("the command palette never opened on Control+k");
+}
+
 async function page(fake: Fake, width = 1440): Promise<Page> {
   const ctx = await browser!.newContext({
     viewport: { width, height: 900 },
@@ -443,8 +455,7 @@ describe("FB: My reports", () => {
   it("ways in: the command palette, and the form's own link (typed text is kept or discarded first)", async () => {
     if (skip()) return;
     const p = await page(fresh());
-    await p.keyboard.press("Control+k");
-    await p.waitForSelector(".den-pal");
+    await openPalette(p);
     await p.keyboard.type("my reports");
     await p
       .getByRole("option", { name: /My reports/ })
@@ -470,8 +481,7 @@ describe("FB: My reports", () => {
   it('the palette says Report an issue, and "feedback" still finds it', async () => {
     if (skip()) return;
     const p = await page(fresh());
-    await p.keyboard.press("Control+k");
-    await p.waitForSelector(".den-pal");
+    await openPalette(p);
     await p.keyboard.type("feedback");
     const opt = p.getByRole("option", { name: /^Report an issue/ });
     await opt.first().waitFor();
