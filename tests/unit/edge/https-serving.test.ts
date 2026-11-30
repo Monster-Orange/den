@@ -13,10 +13,10 @@ import {
   tlsHandshake,
   withHttpsServing,
   type EdgeStatusDeps,
-} from "../../../src/shared/edge/status.js";
-import { handleReadonlyRoutes } from "../../../src/ui/server/readonly-routes.js";
-import { defaultReadonlyRouteDeps } from "../../../src/ui/server/readonly-routes.js";
-import type { EdgeConfig } from "../../../src/shared/edge/types.js";
+} from "../../../src/edge/status.js";
+import { handleReadonlyRoutes } from "../../../src/projects/readonly-routes.js";
+import { defaultReadonlyRouteDeps } from "../../../src/projects/readonly-routes.js";
+import type { EdgeConfig } from "../../../src/edge/types.js";
 
 const edge: EdgeConfig = {
   org: "acme",

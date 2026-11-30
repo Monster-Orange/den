@@ -10,11 +10,11 @@ import {
   type LaunchInput,
   type Runtime,
 } from "../shared/agents/runtimes.js";
-import { credentialPatternData } from "../shared/secret-env.js";
-import type { HostClient } from "../shared/sessions/client.js";
-import { matchesScrub } from "../shared/sessions/env.js";
-import { sessionName } from "../shared/sessions/names.js";
-import type { PtyLoad } from "../shared/sessions/pty.js";
+import { credentialPatternData } from "../secrets/secret-env.js";
+import type { HostClient } from "../sessions/client.js";
+import { matchesScrub } from "../sessions/env.js";
+import { sessionName } from "../sessions/names.js";
+import type { PtyLoad } from "../sessions/pty.js";
 
 const MARK = "DENPROBE";
 const PROBE_ID = "env-probe";

@@ -6,7 +6,7 @@ import {
   agentPagePath,
   allowPath,
 } from "../../../src/shared/agent-links.js";
-import { agentLink } from "../../../src/shared/alerts.js";
+import { agentLink } from "../../../src/notifications/alerts.js";
 import {
   SERVER_AGENT_ID,
   SERVER_SCOPE,

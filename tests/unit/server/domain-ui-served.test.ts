@@ -2,11 +2,8 @@ import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import { ROUTES, routeClass } from "../../../src/ui/server/route-classes.js";
-import {
-  domainUiFile,
-  serveUiAsset,
-} from "../../../src/ui/server/ui-assets.js";
+import { ROUTES, routeClass } from "../../../src/sign-in/route-classes.js";
+import { domainUiFile, serveUiAsset } from "../../../src/page-kit/ui-assets.js";
 
 let src = "";
 let pub = "";

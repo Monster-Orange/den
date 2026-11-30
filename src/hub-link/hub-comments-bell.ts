@@ -2,7 +2,7 @@ import {
   TROUBLE_TEXT,
   type DeliveryTrouble,
 } from "./hub-delivery.js";
-import type { NotificationStore } from "../shared/notifications.js";
+import type { NotificationStore } from "../notifications/notifications.js";
 
 export const HUB_COMMENTS_SUBJECT = "record:hub-comments-arriving";
 

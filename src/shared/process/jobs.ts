@@ -1,6 +1,6 @@
 import { execFileSync } from "child_process";
 import { PS_MAX_BUFFER } from "./ps-buffer.js";
-import { redactSecrets } from "../redact.js";
+import { redactSecrets } from "../../secrets/redact.js";
 
 export interface ProcessRow {
   pid: number;

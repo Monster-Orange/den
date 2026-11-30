@@ -3,8 +3,8 @@ import { spawn, type ChildProcess } from "child_process";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import { GateStore } from "../../../src/shared/gates/store.js";
-import { bellGateOverruns } from "../../../src/ui/server/gate-overrun-bell.js";
+import { GateStore } from "../../../src/gate/store.js";
+import { bellGateOverruns } from "../../../src/gate/gate-overrun-bell.js";
 
 const tmps: string[] = [];
 const kids: ChildProcess[] = [];

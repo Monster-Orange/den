@@ -5,15 +5,15 @@ import * as net from "net";
 import * as os from "os";
 import * as path from "path";
 import type { AddressInfo } from "net";
-import { cmdWebLogin } from "../../../src/ui/cli/web-command.js";
-import { edgeUp, portInUse } from "../../../src/shared/edge/runtime.js";
-import { ensureWebSecret } from "../../../src/shared/web/web-secret.js";
+import { cmdWebLogin } from "../../../src/edge/web-command.js";
+import { edgeUp, portInUse } from "../../../src/edge/runtime.js";
+import { ensureWebSecret } from "../../../src/sign-in/web-secret.js";
 import {
   DEN_IDENTITY_PATH,
   identityBody,
   identityKey,
-} from "../../../src/shared/den-identity.js";
-import type { EdgeConfig } from "../../../src/shared/edge/types.js";
+} from "../../../src/sign-in/den-identity.js";
+import type { EdgeConfig } from "../../../src/edge/types.js";
 
 let tmp = "";
 const servers: net.Server[] = [];

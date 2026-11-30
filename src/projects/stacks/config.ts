@@ -2,15 +2,15 @@ import * as fs from "fs";
 import * as path from "path";
 import * as yaml from "yaml";
 import { getDistRoot } from "../../shared/paths.js";
-import { readCatalog } from "../../shared/environment-manager/catalog.js";
+import { readCatalog } from "../environment-manager/catalog.js";
 import {
   getActiveWorkspace,
   getWorkspaceByName,
   listWorkspaceServices,
-} from "../../shared/environment-manager/workspaces.js";
+} from "../environment-manager/workspaces.js";
 import { readManifest } from "../manifest/read-manifest.js";
 import type { ManifestComposeConfig } from "../../shared/types/index.js";
-import { assertSecretEnvSpec } from "../../shared/secrets/secret-env.js";
+import { assertSecretEnvSpec } from "../../secrets/stores/secret-env.js";
 import { assertStackName, parseTarget } from "./render.js";
 import type { StackConfig } from "./types.js";
 

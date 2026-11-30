@@ -1,9 +1,9 @@
 import chalk from "chalk";
-import { routeUrl } from "../shared/edge/render.js";
-import { edgeUp } from "../shared/edge/runtime.js";
-import { getSecretsProvider } from "../shared/secrets/index.js";
-import type { SecretsProvider } from "../shared/secrets/types.js";
-import { projectName, startOrder } from "../shared/stacks/render.js";
+import { routeUrl } from "../edge/render.js";
+import { edgeUp } from "../edge/runtime.js";
+import { getSecretsProvider } from "../secrets/stores/index.js";
+import type { SecretsProvider } from "../secrets/stores/types.js";
+import { projectName, startOrder } from "./stacks/render.js";
 import {
   resolveStackSecretEnv,
   stackDown,
@@ -12,21 +12,21 @@ import {
   stackPs,
   stackRestartService,
   stackUp,
-} from "../shared/stacks/runtime.js";
+} from "./stacks/runtime.js";
 import {
   loadStackContext,
   rejoinRunningStacks,
   stackStatuses,
-} from "../shared/stacks/status.js";
+} from "./stacks/status.js";
 import {
   assertStackClaim,
   forgetStackOwners,
   recordStackOwner,
   releaseStackOwner,
   stackRefcounted,
-} from "../shared/stacks/owners.js";
-import { resolveStackNamespace } from "../shared/stacks/namespace.js";
-import type { StackConfig } from "../shared/stacks/types.js";
+} from "./stacks/owners.js";
+import { resolveStackNamespace } from "./stacks/namespace.js";
+import type { StackConfig } from "./stacks/types.js";
 import { STACK_HEALTH_UNKNOWN_EXIT } from "../shared/constants.js";
 
 function serviceFlag(args: string[]): { service?: string; rest: string[] } {

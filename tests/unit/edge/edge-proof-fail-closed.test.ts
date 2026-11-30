@@ -2,20 +2,17 @@ import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import { runningEdgeServesApi } from "../../../src/shared/edge/exposure.js";
+import { runningEdgeServesApi } from "../../../src/edge/exposure.js";
 import {
   edgeProofChecker,
   edgeProofFile,
   EDGE_PROOF_HEADER,
   ensureEdgeProof,
-} from "../../../src/shared/edge/proof.js";
-import {
-  commandServesApi,
-  edgeCommand,
-} from "../../../src/shared/edge/render.js";
-import { syncEdgeProof } from "../../../src/shared/edge/runtime.js";
-import type { EdgeConfig } from "../../../src/shared/edge/types.js";
-import { edgeProofLines } from "../../../src/ui/cli/doctor-command.js";
+} from "../../../src/edge/proof.js";
+import { commandServesApi, edgeCommand } from "../../../src/edge/render.js";
+import { syncEdgeProof } from "../../../src/edge/runtime.js";
+import type { EdgeConfig } from "../../../src/edge/types.js";
+import { edgeProofLines } from "../../../src/doctor/doctor-command.js";
 
 let dir = "";
 beforeEach(() => {

@@ -3,8 +3,8 @@ import * as fs from "fs";
 import {
   cloneDirFor,
   ensureRepoAtSha,
-} from "../../../src/shared/smoke/repo-cloner.js";
-import type { DeployedRef } from "../../../src/shared/smoke/branch-resolver.js";
+} from "../../../src/gate/smoke/repo-cloner.js";
+import type { DeployedRef } from "../../../src/gate/smoke/branch-resolver.js";
 
 jest.mock("child_process");
 jest.mock("fs");

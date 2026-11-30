@@ -18,9 +18,9 @@ import { migrateWebUrl } from "../../../src/edge/web-url.js";
 import {
   setConfigAuditSink,
   type ConfigAuditRow,
-} from "../../../src/shared/config-audit.js";
+} from "../../../src/logs-audit/config-audit.js";
 import type { UserConfig } from "../../../src/shared/den-config.js";
-import { addressLines } from "../../../src/ui/cli/doctor-command.js";
+import { addressLines } from "../../../src/doctor/doctor-command.js";
 
 const BRAND = "https://acme.local.example.com";
 const NAMED = "https://den.local.example.com";

@@ -8,7 +8,7 @@ import {
   marksDirOf,
   sftpProbe,
   type GateBox,
-} from "../../../src/shared/gates/boxes.js";
+} from "../../../src/gate/boxes.js";
 
 const HOME = "/home/ci";
 const MEMINFO = `MemTotal:       25639900 kB

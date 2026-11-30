@@ -7,10 +7,10 @@ import {
   jest,
 } from "@jest/globals";
 
-import { TestRunner } from "../../../src/ui/cli/test-runner.js";
+import { TestRunner } from "../../../src/gate/cli/test-runner.js";
 import * as path from "path";
 import { getDistRoot } from "../../../src/shared/paths.js";
-import { getPerfSummaryArtifactPath } from "../../../src/shared/perf/report-paths.js";
+import { getPerfSummaryArtifactPath } from "../../../src/gate/perf/report-paths.js";
 import { enginePath as ENG, tsxBin } from "../../../src/shared/engine.js";
 
 describe("TestRunner performance execution", () => {

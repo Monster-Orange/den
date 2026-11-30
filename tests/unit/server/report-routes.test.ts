@@ -12,11 +12,11 @@ import {
   handleReportRoutes,
   type GhResult,
   type ReportRouteDeps,
-} from "../../../src/ui/server/report-routes.js";
-import { feedbackSettings } from "../../../src/shared/report-store.js";
-import { decideReport } from "../../../src/ui/server/report-routes.js";
-import { DeviceFlows } from "../../../src/ui/server/device-flows.js";
-import type { GithubDeviceClient } from "../../../src/shared/github-device.js";
+} from "../../../src/reports/report-routes.js";
+import { feedbackSettings } from "../../../src/reports/report-store.js";
+import { decideReport } from "../../../src/reports/report-routes.js";
+import { DeviceFlows } from "../../../src/sign-in/device-flows.js";
+import type { GithubDeviceClient } from "../../../src/github/github-device.js";
 import { tempDirs } from "../../temp-dirs.js";
 
 const tempDir = tempDirs();

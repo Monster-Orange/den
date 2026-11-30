@@ -2,23 +2,19 @@ import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import {
-  GATE_LIMITS,
-  GATE_TEXT,
-  GateStore,
-} from "../../../src/shared/gates/store.js";
+import { GATE_LIMITS, GATE_TEXT, GateStore } from "../../../src/gate/store.js";
 import {
   GATE_SETTINGS_SET_ACTION,
   checkGateSettingsSet,
   runGateSettingsSet,
   type GateSettingsSetDeps,
-} from "../../../src/shared/gates/settings-set.js";
+} from "../../../src/gate/settings-set.js";
 import {
   HELD_WRITE_RISK,
   criticalWhy,
   policyFor,
   readPolicySetting,
-} from "../../../src/shared/approval-policy.js";
+} from "../../../src/approvals/approval-policy.js";
 import type { InstallMode } from "../../../src/shared/den-config.js";
 import { settingKind } from "../../../src/ui/cli/setting-change.js";
 

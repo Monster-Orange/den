@@ -12,7 +12,7 @@ import {
   runHistoryFile,
   reposOfRun,
   type RunRepoSources,
-} from "../../../src/ui/server/run-history.js";
+} from "../../../src/gate/run-history.js";
 
 let dir = "";
 beforeEach(() => {

@@ -13,7 +13,7 @@ import {
   resetTurnCache,
   transcriptBusy,
 } from "../../../src/shared/agents/conversations.js";
-import { conversationFolders } from "../../../src/shared/environment-manager/workspaces.js";
+import { conversationFolders } from "../../../src/projects/environment-manager/workspaces.js";
 
 const tmps: string[] = [];
 afterEach(() => {

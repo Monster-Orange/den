@@ -8,8 +8,8 @@ import { startDenServer, stopServer } from "../../child-servers.js";
 import {
   bindActorSession,
   mintActorToken,
-} from "../../../src/shared/actor-token.js";
-import { sessionPaths } from "../../../src/shared/sessions/paths.js";
+} from "../../../src/sign-in/actor-token.js";
+import { sessionPaths } from "../../../src/sessions/paths.js";
 import { writeRecord } from "../../../src/shared/agents/records.js";
 
 const ENGINE = path.resolve(__dirname, "../../..");

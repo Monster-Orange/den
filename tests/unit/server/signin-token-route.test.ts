@@ -17,7 +17,7 @@ import { spawn } from "child_process";
 import type {
   SecretRef,
   SecretsProvider,
-} from "../../../src/shared/secrets/types.js";
+} from "../../../src/secrets/stores/types.js";
 
 class ShimStore implements SecretsProvider {
   readonly name = "doppler" as const;

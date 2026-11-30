@@ -328,7 +328,7 @@ describe("service status", () => {
 describe("keep running after logout: install follows the Setting", () => {
   async function plan(r: Rig, keep: boolean | undefined, args: string[] = []) {
     const { cmdService } =
-      await import("../../../src/ui/cli/service-command.js");
+      await import("../../../src/projects/service-command.js");
     const lines: string[] = [];
     const runs: string[][] = [];
     const code = await cmdService(["install", "--plan", ...args], {

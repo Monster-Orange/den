@@ -13,7 +13,7 @@ import {
   logoutWatchTick,
   noteRanWhileLoggedOut,
   startLogoutWatch,
-} from "../../../src/ui/server/agent-routes.js";
+} from "../../../src/agents/agent-routes.js";
 
 const tmps: string[] = [];
 afterEach(() => {

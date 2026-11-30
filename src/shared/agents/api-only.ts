@@ -2,12 +2,12 @@ import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
 import * as yaml from "yaml";
-import { readManifest } from "../manifest/read-manifest.js";
-import { readCatalog } from "../environment-manager/catalog.js";
+import { readManifest } from "../../projects/manifest/read-manifest.js";
+import { readCatalog } from "../../projects/environment-manager/catalog.js";
 import {
   listWorkspaceServices,
   readWorkspacesFile,
-} from "../environment-manager/workspaces.js";
+} from "../../projects/environment-manager/workspaces.js";
 import type { RawManifest } from "../types/index.js";
 import type { ApiOnlyArgs } from "./guardrails.js";
 import { readDenConfig } from "../den-config.js";

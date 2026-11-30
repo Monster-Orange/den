@@ -5,14 +5,14 @@ import {
 } from "./hub-project-create.js";
 import { HUB_PROJECT_NAME_MAX } from "./hub.js";
 import { isServerScope } from "../shared/agents/server-agent.js";
-import type { DetailKey, HeldOpCheck } from "../ui/cli/agent-ops.js";
-import type { AskedBy } from "../ui/server/approvals.js";
-import { readWorkspacesFile } from "../shared/environment-manager/workspaces.js";
+import type { DetailKey, HeldOpCheck } from "../agents/agent-ops.js";
+import type { AskedBy } from "../approvals/approvals.js";
+import { readWorkspacesFile } from "../projects/environment-manager/workspaces.js";
 import {
   hubCreateOf,
   hubProjectOf,
 } from "./hub-project-link.js";
-import { workspaceDisplayName } from "../shared/workspace-name.js";
+import { workspaceDisplayName } from "../projects/workspace-name.js";
 import { readRecord } from "../shared/agents/records.js";
 import { getStateDir } from "../shared/paths.js";
 import { readBody, sendJson } from "../ui/server/http-helpers.js";
@@ -20,7 +20,7 @@ import {
   agentPrincipalOf,
   auditActorOf,
   principalOf,
-} from "../ui/server/request-guard.js";
+} from "../sign-in/request-guard.js";
 
 export const HUB_CREATE_ROUTE = /^\/api\/workspaces\/([^/]+)\/hub-create$/;
 
@@ -83,7 +83,7 @@ export async function hubCreateRoute(
 export async function defaultHubCreateDeps(): Promise<HubCreateDeps> {
   const [link, w, sync] = await Promise.all([
     import("./hub-project-link.js"),
-    import("../shared/environment-manager/workspaces.js"),
+    import("../projects/environment-manager/workspaces.js"),
     import("../ui/server/hub-sync-service.js"),
   ]);
   return {
@@ -117,7 +117,7 @@ export async function settleAllHubCreates(
   d?: HubCreateDeps,
 ): Promise<string[]> {
   const [{ readWorkspacesFile }, link, c] = await Promise.all([
-    import("../shared/environment-manager/workspaces.js"),
+    import("../projects/environment-manager/workspaces.js"),
     import("./hub-project-link.js"),
     import("./hub-project-create.js"),
   ]);

@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from "@jest/globals";
 import { spawn } from "child_process";
 import { createHash } from "crypto";
 import * as net from "net";
-import { sftpProbe } from "../../../src/shared/gates/boxes.js";
+import { sftpProbe } from "../../../src/gate/boxes.js";
 
 const servers: net.Server[] = [];
 const sockets: net.Socket[] = [];

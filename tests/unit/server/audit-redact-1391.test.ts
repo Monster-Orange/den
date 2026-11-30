@@ -10,7 +10,7 @@ import {
   recordSentAuditRow,
   setAuditFile,
   setAuditSink,
-} from "../../../src/ui/server/audit.js";
+} from "../../../src/logs-audit/audit.js";
 
 const GH = "ghp_" + "A1b2C3d4E5f6G7h8I9j0K1l2M3n4";
 const BEARER = "Bearer " + "abcDEF0123456789xyz";

@@ -1,6 +1,6 @@
 import type { OnboardCheck } from "./doctor-onboard.js";
-import type { GateStore } from "../shared/gates/store.js";
-import { boxOffWords, gateBoxesView } from "../shared/gates/view.js";
+import type { GateStore } from "../gate/store.js";
+import { boxOffWords, gateBoxesView } from "../gate/view.js";
 import { localDateTime } from "../shared/local-time.js";
 
 export function boxLines(store: GateStore): {

@@ -7,7 +7,7 @@ import {
   stdoutLine,
   webLogPath,
   webLogWriter,
-} from "../../../src/shared/web/web-log-file.js";
+} from "../../../src/logs-audit/web-log-file.js";
 
 let tmp = "";
 beforeEach(() => {

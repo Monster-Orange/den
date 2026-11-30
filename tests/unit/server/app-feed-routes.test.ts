@@ -1,7 +1,7 @@
 import type http from "node:http";
-import { handleAppFeedRoutes } from "../../../src/ui/server/app-feed-routes";
-import { setPrincipal } from "../../../src/ui/server/request-guard";
-import { appFeedRead } from "../../../src/ui/server/app-feed-service";
+import { handleAppFeedRoutes } from "../../../src/apps/app-feed-routes";
+import { setPrincipal } from "../../../src/sign-in/request-guard";
+import { appFeedRead } from "../../../src/apps/app-feed-service";
 
 function fakeRes() {
   const r = { status: 0, body: "" } as {

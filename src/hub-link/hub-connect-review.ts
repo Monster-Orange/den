@@ -4,10 +4,10 @@ import type {
   HubProjectChoice,
   HubProjectLink,
 } from "./hub-project-link.js";
-import { isCatchAllProject } from "../shared/catch-all-project.js";
+import { isCatchAllProject } from "../projects/catch-all-project.js";
 import { readBody, sendJson } from "../ui/server/http-helpers.js";
 import { hubMatchOf } from "./hub-link-all-routes.js";
-import { agentPrincipalOf, auditActorOf } from "../ui/server/request-guard.js";
+import { agentPrincipalOf, auditActorOf } from "../sign-in/request-guard.js";
 
 export const HUB_REVIEW_PATH = "/api/hub/connect-review";
 
@@ -363,8 +363,8 @@ export async function defaultHubReviewDeps(
   const [la, link, w, name, binding, paths, hub, sync] = await Promise.all([
     import("./hub-link-all-routes.js"),
     import("./hub-project-link.js"),
-    import("../shared/environment-manager/workspaces.js"),
-    import("../shared/workspace-name.js"),
+    import("../projects/environment-manager/workspaces.js"),
+    import("../projects/workspace-name.js"),
     import("./hub-binding.js"),
     import("../shared/paths.js"),
     import("./hub.js"),
@@ -424,7 +424,7 @@ export const HUB_REVIEW_LINK = "/settings#agents.hub";
 export async function defaultReviewAfter(): Promise<
   { review: number } | { cannot: true }
 > {
-  const { recordAction } = await import("../ui/server/audit.js");
+  const { recordAction } = await import("../logs-audit/audit.js");
   const d = await defaultHubReviewDeps((line) =>
     recordAction(null, { verb: "hub-link", detail: line.slice(0, 400) }),
   );
@@ -434,7 +434,7 @@ export async function defaultReviewAfter(): Promise<
     .catch(() => undefined);
   if ("review" in r) {
     const [{ notificationDeps }, la] = await Promise.all([
-      import("../ui/server/notification-service.js"),
+      import("../notifications/notification-service.js"),
       import("./hub-link-all-routes.js"),
     ]);
     const store = notificationDeps().store;

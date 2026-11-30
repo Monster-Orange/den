@@ -5,7 +5,7 @@ import * as path from "path";
 import * as yaml from "yaml";
 import { getDistRoot } from "../../shared/paths.js";
 import { getReposRoot } from "../../shared/den-config.js";
-import { REPO_SECRETS_FILE } from "../../shared/credential-paths.js";
+import { REPO_SECRETS_FILE } from "../../secrets/credential-paths.js";
 
 import { product } from "../../shared/product.js";
 const PLACEHOLDER_RE = /^(replace-me|<[^>]*>)$/;

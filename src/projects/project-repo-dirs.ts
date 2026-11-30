@@ -1,9 +1,9 @@
 import * as path from "path";
-import { readCatalog } from "../shared/environment-manager/catalog.js";
+import { readCatalog } from "./environment-manager/catalog.js";
 import {
   listWorkspaceServices,
   readWorkspacesFile,
-} from "../shared/environment-manager/workspaces.js";
+} from "./environment-manager/workspaces.js";
 
 export function projectRepoDirsOf(name: string): string[] {
   try {

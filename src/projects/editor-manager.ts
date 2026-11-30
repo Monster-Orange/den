@@ -9,7 +9,7 @@ import {
   SUPPORTED_LANGUAGES,
   isKnownEditorKey,
   isKnownTerminalKey,
-} from "../shared/editor-catalog.js";
+} from "./editor-catalog.js";
 
 export { SUPPORTED_LANGUAGES, isKnownEditorKey, isKnownTerminalKey };
 

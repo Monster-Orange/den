@@ -1,10 +1,10 @@
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import { connectHost } from "../../../../src/shared/sessions/client.js";
-import { SessionHost } from "../../../../src/shared/sessions/host.js";
-import { sessionPaths } from "../../../../src/shared/sessions/paths.js";
-import type { PtyFactory } from "../../../../src/shared/sessions/pty.js";
+import { connectHost } from "../../../../src/sessions/client.js";
+import { SessionHost } from "../../../../src/sessions/host.js";
+import { sessionPaths } from "../../../../src/sessions/paths.js";
+import type { PtyFactory } from "../../../../src/sessions/pty.js";
 import {
   SHELL_PATH_TIMEOUT,
   type ResolvedAgentsConfig,

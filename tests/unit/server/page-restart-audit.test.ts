@@ -2,11 +2,11 @@ import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import { AUDIT_FILE, setAuditFile } from "../../../src/ui/server/audit.js";
+import { AUDIT_FILE, setAuditFile } from "../../../src/logs-audit/audit.js";
 import {
   PAGE_RESTART_FROM,
   recordPageRestart,
-} from "../../../src/ui/server/server-restart.js";
+} from "../../../src/updates/server-restart.js";
 import { readSettingsSources } from "./helpers/settings-sources.js";
 import { browserRoots } from "../helpers/browser-files.js";
 

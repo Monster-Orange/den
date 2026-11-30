@@ -140,7 +140,7 @@ export async function hubSwitchDeps(): Promise<{
 }> {
   const [paths, notes] = await Promise.all([
     import("../shared/paths.js"),
-    import("../ui/server/notification-service.js"),
+    import("../notifications/notification-service.js"),
   ]);
   return {
     stateDir: paths.getStateDir(),

@@ -10,7 +10,7 @@ import {
   type WebService,
 } from "../../../src/edge/web-service.js";
 
-jest.mock("../../../src/shared/owner-github.js", () => ({
+jest.mock("../../../src/github/owner-github.js", () => ({
   recordOwnerGithub: () => ({ state: "linked" }),
   ownerGithubLine: () => null,
 }));

@@ -16,7 +16,7 @@ import {
 import {
   ensureWebSecret,
   readWebSecret,
-} from "../../../src/shared/web/web-secret.js";
+} from "../../../src/sign-in/web-secret.js";
 import {
   creationRecordPath,
   verifiedCreationRecord,

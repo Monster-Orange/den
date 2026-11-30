@@ -7,7 +7,7 @@ import {
   serverLogMaxBytes,
   serverLogPath,
   serverLogWriter,
-} from "../../../src/shared/server-log-file.js";
+} from "../../../src/logs-audit/server-log-file.js";
 import { patchCliRows } from "../../../src/shared/settings-cli-rows.js";
 
 const dirs: string[] = [];

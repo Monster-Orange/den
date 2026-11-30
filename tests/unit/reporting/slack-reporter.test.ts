@@ -1,5 +1,5 @@
 
-import { SlackReporter } from "../../../src/shared/reporting/slack-reporter";
+import { SlackReporter } from "../../../src/gate/reporting/slack-reporter";
 import * as fs from "fs/promises";
 import type { TestSummary } from "../../../src/shared/types/index.js";
 

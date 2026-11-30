@@ -1,12 +1,12 @@
 
 import { spawn } from "child_process";
 import * as path from "path";
-import { openUrlFor } from "../../../shared/manifest/service-links.js";
-import { listServicesWithManifests } from "../../../shared/manifest/workspace-manifests.js";
+import { openUrlFor } from "../../../projects/manifest/service-links.js";
+import { listServicesWithManifests } from "../../../projects/manifest/workspace-manifests.js";
 import type { Environment, TestSuiteConfig } from "../../../shared/types/index.js";
 
 import { product } from "../../../shared/product.js";
-import { NOTHING_RAN_EXIT } from "../../../shared/run-outcome.js";
+import { NOTHING_RAN_EXIT } from "../../run-outcome.js";
 export interface PlannedSuite {
   id: string;
   repo: string;

@@ -24,7 +24,7 @@ import {
   skillPackKeyNames,
   skillPacksSummary,
   skillPackValue,
-} from "./config-skill-packs.js";
+} from "../../projects/config-skill-packs.js";
 
 function setSkillPackKey(name: string, value: unknown): void {
   const user = structuredClone(readUserConfig()) as Record<string, unknown>;
@@ -39,17 +39,17 @@ function readDenConfigOrEmpty(): DenConfig {
     return {} as DenConfig;
   }
 }
-import { hubGroupsMode, patchHubGroups } from "../../shared/hub.js";
-import { patchAlerts } from "../../shared/alerts.js";
-import { testInstallByHandRefusal } from "../../shared/fixture-person.js";
+import { hubGroupsMode, patchHubGroups } from "../../hub-link/hub.js";
+import { patchAlerts } from "../../notifications/alerts.js";
+import { testInstallByHandRefusal } from "../../test-installs/fixture-person.js";
 
 const TEST_INSTALL_KEYS = new Set(["web.test_install", "test_install"]);
 
 import { product } from "../../shared/product.js";
 import { DEFAULT_PORT } from "../../shared/constants.js";
-import { readWebPort } from "../../shared/edge/config.js";
-import { cliAuthHeaders } from "../../shared/web/web-secret.js";
-import { denWebBase } from "../../shared/web/web-dial.js";
+import { readWebPort } from "../../edge/config.js";
+import { cliAuthHeaders } from "../../sign-in/web-secret.js";
+import { denWebBase } from "../../edge/web-dial.js";
 type ConfigKey = keyof UserConfig;
 
 const KEY_ALIASES: Record<string, ConfigKey> = {

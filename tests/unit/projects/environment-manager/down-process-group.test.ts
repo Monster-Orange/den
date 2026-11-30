@@ -16,8 +16,8 @@ jest.mock("../../../../src/projects/manifest/read-manifest.js");
 jest.mock("../../../../src/projects/environment-manager/catalog.js");
 jest.mock("../../../../src/projects/environment-manager/workspaces.js");
 jest.mock("../../../../src/shared/den-config.js");
-jest.mock("../../../../src/shared/terminal/tabs.js");
-jest.mock("../../../../src/shared/cli-tabs.js");
+jest.mock("../../../../src/sessions/terminal/tabs.js");
+jest.mock("../../../../src/sessions/cli-tabs.js");
 jest.mock("../../../../src/projects/environment-manager/opctl.js");
 jest.mock("../../../../src/shared/process/spawn-streaming.js", () => {
   const actual = jest.requireActual(

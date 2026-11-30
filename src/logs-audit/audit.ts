@@ -5,18 +5,18 @@ import {
   WORKSPACE_NAME_RE,
   type Actor,
   type AgentActor,
-} from "../shared/agent-actor.js";
+} from "../sign-in/agent-actor.js";
 import type { CliAuditRow, QueuedAuditRow } from "./audit-queue.js";
-import { auditVia } from "../shared/test-person.js";
+import { auditVia } from "../test-installs/test-person.js";
 import { writeFileAtomic } from "../shared/atomic-write.js";
-import { redactSecrets } from "../shared/redact.js";
+import { redactSecrets } from "../secrets/redact.js";
 import {
   AUDIT_FILE as TRAIL_NAME,
   AUDIT_SET_ASIDE_DIR as SET_ASIDE_DIR,
   AUDIT_SET_ASIDE_MARK as SET_ASIDE_MARK,
 } from "./audit-file.js";
 
-export { actorFromHeaders } from "../shared/agent-actor.js";
+export { actorFromHeaders } from "../sign-in/agent-actor.js";
 
 export interface AuditEntry {
   ts: string;

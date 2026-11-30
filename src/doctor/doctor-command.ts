@@ -1,19 +1,19 @@
-import { readEdgeWatchState } from "../shared/edge/watch.js";
-import { MEMORY_NOT_MEASURED_WORDS } from "../shared/gates/rules.js";
-import { fixturePersonPath } from "../shared/fixture-person.js";
-import { readFixtureMadeBy } from "../shared/fixture-setup-secret.js";
+import { readEdgeWatchState } from "../edge/watch.js";
+import { MEMORY_NOT_MEASURED_WORDS } from "../gate/rules.js";
+import { fixturePersonPath } from "../test-installs/fixture-person.js";
+import { readFixtureMadeBy } from "../test-installs/fixture-setup-secret.js";
 import { parseProjectMcpServers } from "../shared/agents/project-mcp.js";
 import * as fs from "fs";
 import * as path from "path";
-import { rankFindings, readWebUrl } from "../shared/web/web-url.js";
-import { loopbackRefusal } from "../shared/web/web-url-check.js";
-import { pushContact } from "../shared/push-contact.js";
+import { rankFindings, readWebUrl } from "../edge/web-url.js";
+import { loopbackRefusal } from "../edge/web-url-check.js";
+import { pushContact } from "../notifications/push-contact.js";
 import chalk from "chalk";
 import { envHoldLines, shellEnvNames } from "./doctor-env-hold.js";
 import { wouldHold } from "../shared/agents/env-hold-rollout.js";
 import { checkProjectEnvAllow } from "../shared/agents/env-hold.js";
 import { listRecords as listAgentRecords } from "../shared/agents/records.js";
-import { workspaceEntryRaw } from "../shared/environment-manager/workspaces.js";
+import { workspaceEntryRaw } from "../projects/environment-manager/workspaces.js";
 import {
   agentsKeepRunningAfterLogout,
   readAgentsConfig,
@@ -32,15 +32,15 @@ import {
   pinProjectsOf,
   type PinProjects,
 } from "../shared/shell-pins.js";
-import { readWorkspacesFile } from "../shared/environment-manager/workspaces.js";
+import { readWorkspacesFile } from "../projects/environment-manager/workspaces.js";
 import {
   projectRepoDirs,
   projectRepoDirsOf,
-} from "../shared/project-repo-dirs.js";
+} from "../projects/project-repo-dirs.js";
 import {
   PLAYWRIGHT_AUTH_DIR,
   REPO_SECRETS_FILE,
-} from "../shared/credential-paths.js";
+} from "../secrets/credential-paths.js";
 import {
   checkAgentSigning,
   agentKeyInForce,
@@ -49,12 +49,12 @@ import {
   type AgentGitSettings,
   type SigningCheck,
 } from "../shared/agents/git-signing.js";
-import { approvalsState } from "../ui/mcp/tools.js";
+import { approvalsState } from "../mcp/tools.js";
 import { getDistRoot, getStateDir } from "../shared/paths.js";
 import {
   ownStateDirProblem,
   stateDirShared,
-} from "../shared/state-folder.js";
+} from "../secrets/state-folder.js";
 import {
   bothSpellings,
   readRulesCover,
@@ -66,25 +66,25 @@ import {
   listOtherInstalls,
   registryDir,
 } from "../shared/install-registry.js";
-import { AUDIT_FILE } from "../shared/audit-file.js";
+import { AUDIT_FILE } from "../logs-audit/audit-file.js";
 import {
   AUDIT_INTAKE_DIR,
   AUDIT_PERSON_QUEUE_DIR,
   QUEUE_DROPPED_VERB,
   readAuditRows,
-} from "../shared/audit-queue.js";
-import { DEN_PROCS_DIR, pidAlive } from "../shared/den-procs.js";
+} from "../logs-audit/audit-queue.js";
+import { DEN_PROCS_DIR, pidAlive } from "../sign-in/den-procs.js";
 import {
   SIGNIN_REQUEST_VERB,
   signinRequestCounts,
-} from "../shared/signin-request-count.js";
+} from "../sign-in/signin-request-count.js";
 import {
   SESSION_SIGNING_DIR,
   sandboxFor,
   sandboxHidesFile,
   sandboxSetting,
 } from "../shared/agents/sandbox.js";
-import { agentSandboxInput, agentsMayReadTrail } from "../ui/cli/agent-ops.js";
+import { agentSandboxInput, agentsMayReadTrail } from "../agents/agent-ops.js";
 import { localDateTime } from "../shared/local-time.js";
 import {
   readRestartsWaiting,
@@ -93,20 +93,20 @@ import {
 import {
   readTestResolveState,
   testResolveDoctorLine,
-} from "../shared/test-resolve.js";
-import { listDaemons } from "../shared/environment-manager/service-runner.js";
+} from "../test-installs/test-resolve.js";
+import { listDaemons } from "../projects/environment-manager/service-runner.js";
 import {
   containerRuntimeOnPath,
   readLastRestore,
   restoreDoctorLine,
   runtimeMissingDoctorLine,
   servicesRestoreOnBoot,
-} from "../shared/environment-manager/restore-on-boot.js";
+} from "../projects/environment-manager/restore-on-boot.js";
 import {
   deliveryAlert,
   readDeliveryHealth,
   TROUBLE_TEXT,
-} from "../shared/hub/hub-delivery.js";
+} from "../hub-link/hub-delivery.js";
 import {
   lostFiles,
   lostMarkLines,
@@ -115,7 +115,7 @@ import {
   readCheckState,
   selfUpdateSummary,
   type CheckState,
-} from "../shared/update-check-state.js";
+} from "../updates/update-check-state.js";
 import { product } from "../shared/product.js";
 import { listRecords, type AgentRecord } from "../shared/agents/records.js";
 import { getRuntime } from "../shared/agents/runtimes.js";
@@ -127,37 +127,37 @@ import {
   sizeText,
   type ContextWatchSettings,
 } from "../shared/agents/context-watch.js";
-import { eventsFile } from "../shared/dev-metrics/emit.js";
-import { pollingWarnings } from "../shared/dev-metrics/polling.js";
+import { eventsFile } from "../logs-audit/dev-metrics/emit.js";
+import { pollingWarnings } from "../logs-audit/dev-metrics/polling.js";
 import { readBrand } from "../shared/brand.js";
-import { hasEdgeBlock, readEdgeConfig } from "../shared/edge/config.js";
+import { hasEdgeBlock, readEdgeConfig } from "../edge/config.js";
 import {
   cliLanguage,
   edgeUncheckedLine,
   isEdgeAddress,
   statedAddress,
-} from "../shared/edge/address-check.js";
+} from "../edge/address-check.js";
 import {
   edgeTrustHeld,
   proofIsCurrent,
   readEdgeProof,
-} from "../shared/edge/proof.js";
-import { getActiveWorkspaces } from "../shared/environment-manager/workspaces.js";
+} from "../edge/proof.js";
+import { getActiveWorkspaces } from "../projects/environment-manager/workspaces.js";
 import {
   edgeProofRotation,
   readEdgeDynamic,
   stacksWithGeneratedSecrets,
-} from "../shared/edge/runtime.js";
-import { edgeDomains, edgeImageCheck } from "../shared/edge/render.js";
+} from "../edge/runtime.js";
+import { edgeDomains, edgeImageCheck } from "../edge/render.js";
 import {
   bridgeLine,
   readBridgeState,
-} from "../shared/edge/bridge-listen.js";
+} from "../edge/bridge-listen.js";
 import {
   edgeAccessHealthy,
   edgeAccessWarnings,
-} from "../shared/edge/access-sweep.js";
-import { edgeTlsWarnings, tlsStrategyFor } from "../shared/edge/tls.js";
+} from "../edge/access-sweep.js";
+import { edgeTlsWarnings, tlsStrategyFor } from "../edge/tls.js";
 import {
   describeOpTokenSource,
   opTokenSourceProblem,
@@ -166,11 +166,11 @@ import {
   resolveProviderName,
   secretsStatus,
   type SecretsConfig,
-} from "../shared/secrets/index.js";
+} from "../secrets/stores/index.js";
 import {
   DEN_PTY_ID,
   SESSION_BACKEND_KIND,
-} from "../shared/sessions/den-pty.js";
+} from "../sessions/den-pty.js";
 import {
   getStrategy,
   strategyIds,
@@ -188,12 +188,12 @@ import {
   type OnboardCheck,
   type OnboardDeps,
 } from "./doctor-onboard.js";
-import { printJson } from "../ui/cli/json-out.js";
+import { printJson } from "../shared/cli/json-out.js";
 import {
   pinDoctorText,
   readPinRecord,
   type PinRecord,
-} from "../shared/pin-record.js";
+} from "../updates/pin-record.js";
 import { ownerCheck, ownerLine } from "./doctor-owner.js";
 import { skillPackLines } from "./doctor-skill-packs.js";
 import {
@@ -204,8 +204,8 @@ import {
   type WhereDeps,
   type WhereRow,
 } from "./doctor-where.js";
-import { hostLabel } from "../ui/cli/service-command.js";
-import { denWebBase } from "../shared/web/web-dial.js";
+import { hostLabel } from "../projects/service-command.js";
+import { denWebBase } from "../edge/web-dial.js";
 
 export interface DoctorRow {
   kind: string;
@@ -558,10 +558,10 @@ export async function defaultWhereDeps(): Promise<WhereDeps> {
   const { listRecords } = await import("../shared/agents/records.js");
   const { agentsWithoutSignIn } =
     await import("../shared/agents/signin-token.js");
-  const { readWebPort } = await import("../shared/edge/config.js");
+  const { readWebPort } = await import("../edge/config.js");
   const { getDistRoot } = await import("../shared/paths.js");
-  const { connectHost } = await import("../shared/sessions/client.js");
-  const { sessionPaths } = await import("../shared/sessions/paths.js");
+  const { connectHost } = await import("../sessions/client.js");
+  const { sessionPaths } = await import("../sessions/paths.js");
   return {
     cli: product().cli,
     platform: process.platform,
@@ -694,11 +694,11 @@ export function whereCheck(r: WhereRow): OnboardCheck {
 }
 
 async function safeStackClashes(): Promise<
-  import("../shared/stacks/status.js").ProjectClash[]
+  import("../projects/stacks/status.js").ProjectClash[]
 > {
   try {
     const { stackProjectClashes } =
-      await import("../shared/stacks/status.js");
+      await import("../projects/stacks/status.js");
     return stackProjectClashes();
   } catch {
     return [];
@@ -706,7 +706,7 @@ async function safeStackClashes(): Promise<
 }
 
 export function stackClashLines(
-  clashes: import("../shared/stacks/status.js").ProjectClash[],
+  clashes: import("../projects/stacks/status.js").ProjectClash[],
   title: string,
   cli: string,
 ): { lines: string[]; check?: OnboardCheck } {
@@ -728,7 +728,7 @@ export function stackClashLines(
 }
 
 export function hubLines(
-  st: import("../shared/hub.js").HubStatus,
+  st: import("../hub-link/hub.js").HubStatus,
   title: string,
 ): { lines: string[]; problem: boolean; check?: OnboardCheck } {
   if (!st.configured) return { lines: [], problem: false };
@@ -774,11 +774,11 @@ function agoText(ms: number): string {
 }
 
 export function hubDeliveryLines(
-  h: import("../shared/hub/hub-delivery.js").DeliveryHealth | null,
+  h: import("../hub-link/hub-delivery.js").DeliveryHealth | null,
   now: number,
   minutes: number,
   journal:
-    | import("../shared/hub/hub-delivery-journal.js").JournalSummary
+    | import("../hub-link/hub-delivery-journal.js").JournalSummary
     | null = null,
 ): { lines: string[]; problem: boolean; check?: OnboardCheck } {
   if (!h) return { lines: [], problem: false };
@@ -837,7 +837,7 @@ async function githubWatchRow(): Promise<{
   check?: OnboardCheck;
 }> {
   const { githubWatchLine, readWatchStatus } =
-    await import("../shared/github-watch/status-line.js");
+    await import("../github/watch/status-line.js");
   const l = githubWatchLine(readWatchStatus(getStateDir()));
   if (!l) return { lines: [] };
   return {
@@ -849,7 +849,7 @@ async function githubWatchRow(): Promise<{
 async function hubDeliveryDoctor(): Promise<
   ReturnType<typeof hubDeliveryLines>
 > {
-  const { readHubConfig } = await import("../shared/hub.js");
+  const { readHubConfig } = await import("../hub-link/hub.js");
   let minutes = 15;
   try {
     minutes = readHubConfig()?.deliveryAlertMinutes ?? 15;
@@ -857,7 +857,7 @@ async function hubDeliveryDoctor(): Promise<
     /* empty */
   }
   const { journalSummary } =
-    await import("../shared/hub/hub-delivery-journal.js");
+    await import("../hub-link/hub-delivery-journal.js");
   return hubDeliveryLines(
     readDeliveryHealth(
       path.join(getStateDir(), "hub", "deliveries-health.json"),
@@ -872,7 +872,7 @@ async function hubDeliveryDoctor(): Promise<
 }
 
 export function hubAgentTokenLines(
-  problems: readonly import("../shared/hub-agent-tokens.js").AgentTokenProblem[],
+  problems: readonly import("../hub-link/hub-agent-tokens.js").AgentTokenProblem[],
 ): { lines: string[]; checks: OnboardCheck[] } {
   const lines: string[] = [];
   const checks: OnboardCheck[] = [];
@@ -900,13 +900,13 @@ export function hubAgentTokenLines(
 }
 
 async function hubAddressRows(
-  st: import("../shared/hub.js").HubStatus,
+  st: import("../hub-link/hub.js").HubStatus,
 ): Promise<{ lines: string[]; checks: OnboardCheck[] }> {
   if (!st.configured || !st.connected) return { lines: [], checks: [] };
   const [{ readDenUrlTell, denUrlTellRow }, { readWebUrl }] = await Promise.all(
     [
-      import("../shared/hub/hub-den-url.js"),
-      import("../shared/web/web-url.js"),
+      import("../hub-link/hub-den-url.js"),
+      import("../edge/web-url.js"),
     ],
   );
   const row = denUrlTellRow(
@@ -1022,7 +1022,7 @@ export function projectMcpLines(
 
 async function projectsMcpRaw(): Promise<{ ws: string; raw: unknown }[]> {
   const { readWorkspacesFile } =
-    await import("../shared/environment-manager/workspaces.js");
+    await import("../projects/environment-manager/workspaces.js");
   try {
     return Object.entries(readWorkspacesFile().workspaces ?? {})
       .map(([ws, c]) => ({ ws, raw: c?.agents?.mcp_servers }))
@@ -1036,8 +1036,8 @@ async function projectMcpDoctor(): Promise<{
   lines: string[];
   checks: OnboardCheck[];
 }> {
-  const { namedSecretRef } = await import("../shared/secrets/index.js");
-  const { HUB_SERVER } = await import("../shared/hub.js");
+  const { namedSecretRef } = await import("../secrets/stores/index.js");
+  const { HUB_SERVER } = await import("../hub-link/hub.js");
   return projectMcpLines(
     await projectsMcpRaw(),
     (n) => namedSecretRef(n) !== null,
@@ -1047,7 +1047,7 @@ async function projectMcpDoctor(): Promise<{
 
 export function hubGithubLines(
   cov:
-    | { orgs: import("../shared/hub/hub-project-sync.js").OrgCoverage[] }
+    | { orgs: import("../hub-link/hub-project-sync.js").OrgCoverage[] }
     | { error: string }
     | null,
 ): { lines: string[]; checks: OnboardCheck[] } {
@@ -1119,12 +1119,12 @@ async function projectsWithHubProject(): Promise<
   }[]
 > {
   const { readWorkspacesFile } =
-    await import("../shared/environment-manager/workspaces.js");
-  const { emptyProjectTest } = await import("../shared/empty-project.js");
+    await import("../projects/environment-manager/workspaces.js");
+  const { emptyProjectTest } = await import("../projects/empty-project.js");
   const { listRecords } = await import("../shared/agents/records.js");
   const { hubProjectOf, hubLinkElsewhere } =
-    await import("../shared/hub/hub-project-link.js");
-  const { lostHubLinks } = await import("../shared/hub/hub-links-seen.js");
+    await import("../hub-link/hub-project-link.js");
+  const { lostHubLinks } = await import("../hub-link/hub-links-seen.js");
   try {
     const file = readWorkspacesFile();
     const all = file.workspaces;
@@ -1159,12 +1159,12 @@ async function projectsWithHubProject(): Promise<
 }
 
 export interface DoctorAddress {
-  state: import("../shared/edge/address-check.js").AddressState;
+  state: import("../edge/address-check.js").AddressState;
   edge: boolean;
 }
 
 export function addressLines(
-  w: import("../shared/web/web-url.js").WebUrl | null,
+  w: import("../edge/web-url.js").WebUrl | null,
   title: string,
   cli: string,
   checked: DoctorAddress | null = null,
@@ -1261,7 +1261,7 @@ export function addressLines(
 export async function addressCheckLines(
   title: string,
   cli: string,
-  deps: Partial<import("../shared/edge/address-check.js").CheckDeps> = {},
+  deps: Partial<import("../edge/address-check.js").CheckDeps> = {},
   checked?: DoctorAddress | null,
 ): Promise<{
   lines: string[];
@@ -1269,7 +1269,7 @@ export async function addressCheckLines(
   works: boolean;
 }> {
   const { doctorAddressLines, cliLanguage } =
-    await import("../shared/edge/address-check.js");
+    await import("../edge/address-check.js");
   const w = readWebUrl();
   const st = (checked ?? (await doctorAddress(cli, deps)))?.state;
   if (!w || !st) return { lines: [], check: null, works: false };
@@ -1303,7 +1303,7 @@ function addressLastAnswered(): string | null {
 
 export function fixtureMadeByLine(
   hasKey: boolean,
-  how: import("../shared/fixture-setup-secret.js").FixtureMadeBy | null,
+  how: import("../test-installs/fixture-setup-secret.js").FixtureMadeBy | null,
 ): string | null {
   if (!hasKey) return null;
   const words =
@@ -1329,7 +1329,7 @@ function fixtureLineNow(): string | null {
 }
 
 export function sessionHostLines(
-  w: import("../shared/web/web-url.js").WebUrl | null,
+  w: import("../edge/web-url.js").WebUrl | null,
   works: boolean,
   title: string,
   cli: string,
@@ -1368,8 +1368,8 @@ export function sessionHostLines(
 
 export async function edgeAddresses(): Promise<string[]> {
   try {
-    const { readWebPort } = await import("../shared/edge/config.js");
-    const { webRouteFindings } = await import("../shared/edge/render.js");
+    const { readWebPort } = await import("../edge/config.js");
+    const { webRouteFindings } = await import("../edge/render.js");
     if (!hasEdgeBlock()) return [];
     const hits = webRouteFindings(
       readEdgeConfig(),
@@ -1383,11 +1383,11 @@ export async function edgeAddresses(): Promise<string[]> {
 
 export async function doctorAddress(
   cli: string,
-  deps: Partial<import("../shared/edge/address-check.js").CheckDeps> = {},
+  deps: Partial<import("../edge/address-check.js").CheckDeps> = {},
 ): Promise<DoctorAddress | null> {
   const { checkAddress, localIdentityKey } =
-    await import("../shared/edge/address-check.js");
-  const { readWebPort } = await import("../shared/edge/config.js");
+    await import("../edge/address-check.js");
+  const { readWebPort } = await import("../edge/config.js");
   const w = readWebUrl();
   if (!w) return null;
   let port: number;
@@ -1415,7 +1415,7 @@ export async function doctorAddress(
 async function pushSubscriptionCount(): Promise<number | undefined> {
   try {
     const { pushSubscriptionCount: count } =
-      await import("../shared/push-subscription-count.js");
+      await import("../notifications/push-subscription-count.js");
     return count(getStateDir());
   } catch {
     return undefined;
@@ -1423,7 +1423,7 @@ async function pushSubscriptionCount(): Promise<number | undefined> {
 }
 
 export function pushContactLines(
-  w: import("../shared/web/web-url.js").WebUrl | null,
+  w: import("../edge/web-url.js").WebUrl | null,
   title: string,
   cli: string,
   subscriptions?: number,
@@ -2583,7 +2583,7 @@ export async function cmdDoctor(args: string[]): Promise<number> {
       if (gw.check) r.checks.push(gw.check);
     }
     {
-      const { hubStatus } = await import("../shared/hub.js");
+      const { hubStatus } = await import("../hub-link/hub.js");
       const st = await hubStatus();
       const h = hubLines(st, readBrand().name);
       if (h.check) r.checks.push(h.check);
@@ -2591,7 +2591,7 @@ export async function cmdDoctor(args: string[]): Promise<number> {
         const dl = await hubDeliveryDoctor();
         if (dl.check) r.checks.push(dl.check);
         const { liveAgentTokenProblems } =
-          await import("../shared/hub-agent-tokens.js");
+          await import("../hub-link/hub-agent-tokens.js");
         r.checks.push(
           ...hubAgentTokenLines(liveAgentTokenProblems(getStateDir())).checks,
         );
@@ -2607,7 +2607,7 @@ export async function cmdDoctor(args: string[]): Promise<number> {
       );
       if (st.configured && st.connected) {
         const { githubCoverage } =
-          await import("../shared/hub/hub-github.js");
+          await import("../hub-link/hub-github.js");
         r.checks.push(...hubGithubLines(await githubCoverage()).checks);
       }
     }
@@ -2688,9 +2688,9 @@ export async function cmdDoctor(args: string[]): Promise<number> {
     const pinsCheck = oldPinsLines(readBrand().name).check;
     if (pinsCheck) r.checks.push(pinsCheck);
     r.checks.push(
-      (await import("../ui/cli/test-person.js")).testBedLines(readBrand().name).check,
+      (await import("../test-installs/test-person-cli.js")).testBedLines(readBrand().name).check,
     );
-    const claim = (await import("../ui/cli/test-person.js")).testInstallClaimLines(
+    const claim = (await import("../test-installs/test-person-cli.js")).testInstallClaimLines(
       readBrand().name,
     ).check;
     if (claim) r.checks.push(claim);
@@ -2744,13 +2744,13 @@ export async function cmdDoctor(args: string[]): Promise<number> {
   }
   for (const l of (await githubWatchRow()).lines) console.log(l);
   {
-    const { hubStatus } = await import("../shared/hub.js");
+    const { hubStatus } = await import("../hub-link/hub.js");
     const st = await hubStatus();
     for (const l of hubLines(st, readBrand().name).lines) console.log(l);
     if (st.configured) {
       for (const l of (await hubDeliveryDoctor()).lines) console.log(l);
       const { liveAgentTokenProblems } =
-        await import("../shared/hub-agent-tokens.js");
+        await import("../hub-link/hub-agent-tokens.js");
       for (const l of hubAgentTokenLines(liveAgentTokenProblems(getStateDir()))
         .lines)
         console.log(l);
@@ -2764,7 +2764,7 @@ export async function cmdDoctor(args: string[]): Promise<number> {
     ).lines)
       console.log(l);
     if (st.configured && st.connected) {
-      const { githubCoverage } = await import("../shared/hub/hub-github.js");
+      const { githubCoverage } = await import("../hub-link/hub-github.js");
       for (const l of hubGithubLines(await githubCoverage()).lines)
         console.log(l);
     }
@@ -2846,7 +2846,7 @@ export async function cmdDoctor(args: string[]): Promise<number> {
     console.log(l);
   for (const l of selfUpdateLines(readBrand().name).lines) console.log(l);
   {
-    const g = await import("../shared/gates/store.js");
+    const g = await import("../gate/store.js");
     for (const l of memoryMeasureLines(g.realFreeMemory(), g.realSwapUsedGb()))
       console.log(l);
   }
@@ -2863,11 +2863,11 @@ export async function cmdDoctor(args: string[]): Promise<number> {
   for (const l of signinRequestLines(readBrand().name).lines) console.log(l);
   for (const l of auditReportLines(readBrand().name).lines) console.log(l);
   for (const l of attentionLostLines(readBrand().name).lines) console.log(l);
-  for (const l of (await import("../ui/cli/test-person.js")).testBedLines(
+  for (const l of (await import("../test-installs/test-person-cli.js")).testBedLines(
     readBrand().name,
   ).lines)
     console.log(l);
-  for (const l of (await import("../ui/cli/test-person.js")).testInstallClaimLines(
+  for (const l of (await import("../test-installs/test-person-cli.js")).testInstallClaimLines(
     readBrand().name,
   ).lines)
     console.log(l);
@@ -2894,7 +2894,7 @@ export async function cmdDoctor(args: string[]): Promise<number> {
   }
   const { runEnvProbe, formatProbe } = await import("./env-probe.js");
   const { resolveDeps, plainSessionEnv } =
-    await import("../ui/cli/sessions-command.js");
+    await import("../sessions/sessions-command.js");
   const d = resolveDeps({});
   const results = await runEnvProbe({
     dist: d.dist,
@@ -2925,7 +2925,7 @@ export async function cmdDoctor(args: string[]): Promise<number> {
 async function routeAgentsRows() {
   try {
     const { routeAgentsRow } = await import("./doctor-route-agents.js");
-    const { GateStore } = await import("../shared/gates/store.js");
+    const { GateStore } = await import("../gate/store.js");
     return routeAgentsRow(new GateStore(), product().cli);
   } catch {
     return { lines: [] as string[], check: null };
@@ -2940,8 +2940,8 @@ async function gateVmRows() {
   if (process.env.DEN_GATE_VMS === "0") return none;
   try {
     const { vmLines } = await import("./doctor-vms.js");
-    const { readVms } = await import("../shared/gates/vms.js");
-    const { GateStore } = await import("../shared/gates/store.js");
+    const { readVms } = await import("../gate/vms.js");
+    const { GateStore } = await import("../gate/store.js");
     return vmLines(readVms(new GateStore().settings().vmMemoryShare));
   } catch {
     return none;
@@ -2950,7 +2950,7 @@ async function gateVmRows() {
 
 async function gateBoxRows() {
   const { boxLines } = await import("./doctor-boxes.js");
-  const { GateStore } = await import("../shared/gates/store.js");
+  const { GateStore } = await import("../gate/store.js");
   try {
     return boxLines(new GateStore());
   } catch {
@@ -2964,8 +2964,8 @@ async function gateBoxRows() {
 async function throwawayRows() {
   const { throwawayLines } = await import("./doctor-throwaway.js");
   const { listThrowaway, realDocker, storeTag } =
-    await import("../shared/gates/ephemeral.js");
-  const { GateStore } = await import("../shared/gates/store.js");
+    await import("../gate/ephemeral.js");
+  const { GateStore } = await import("../gate/store.js");
   try {
     const store = new GateStore();
     const list = await listThrowaway(realDocker(10_000));
@@ -2992,7 +2992,7 @@ async function previousHubRows(): Promise<
   const { previousHubDoctor } = await import("./doctor-hub-previous.js");
   let url: string | null = null;
   try {
-    const { readHubConfig } = await import("../shared/hub.js");
+    const { readHubConfig } = await import("../hub-link/hub.js");
     url = readHubConfig()?.url ?? null;
   } catch {
     /* empty */
@@ -3015,7 +3015,7 @@ async function heldHubLines(): Promise<
   const { heldLines, readHeldFile } = await import("./doctor-hub-held.js");
   let bellMinutes = 5;
   try {
-    const { readHubConfig } = await import("../shared/hub.js");
+    const { readHubConfig } = await import("../hub-link/hub.js");
     bellMinutes = readHubConfig()?.deliveryHeldBellMinutes ?? 5;
   } catch {
     /* empty */
@@ -3030,7 +3030,7 @@ async function serverLogRow() {
   const { serverLogLines, serverLogFacts } =
     await import("./doctor-server-log.js");
   const { serverLogPath, serverLogMaxBytes } =
-    await import("../shared/server-log-file.js");
+    await import("../logs-audit/server-log-file.js");
   let user: unknown = null;
   try {
     const { readUserConfig } = await import("../shared/den-config.js");

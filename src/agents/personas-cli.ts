@@ -67,7 +67,7 @@ import {
   type ReviewLine,
   line as rl,
   reviewLines as review,
-} from "../shared/review-lines.js";
+} from "../approvals/review-lines.js";
 import { personalNoSandbox } from "../shared/agents/sandbox-set.js";
 import {
   type BinSource,
@@ -84,7 +84,7 @@ import type {
   RuntimePermissions,
   RuntimeDetect,
 } from "../shared/agents/runtime.js";
-import { workspaceBinKey } from "../shared/environment-manager/workspaces.js";
+import { workspaceBinKey } from "../projects/environment-manager/workspaces.js";
 import {
   type CatalogEntry,
   BUILTIN_CATALOG,

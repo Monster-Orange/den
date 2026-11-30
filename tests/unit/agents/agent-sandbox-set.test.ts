@@ -12,7 +12,7 @@ import {
 import {
   isCriticalWrite,
   policyFor,
-} from "../../../src/shared/approval-policy.js";
+} from "../../../src/approvals/approval-policy.js";
 import {
   sandboxLines,
   type SandboxReport,

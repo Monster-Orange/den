@@ -15,7 +15,7 @@ jest.mock("../../../src/projects/environment-manager/catalog.js", () => ({
 
 import { readCatalog } from "../../../src/projects/environment-manager/catalog.js";
 import * as denConfig from "../../../src/shared/den-config.js";
-import { ReleaseService } from "../../../src/ui/server/release-service.js";
+import { ReleaseService } from "../../../src/updates/release-service.js";
 
 const mockReadReleaseConfig = denConfig.readReleaseConfig as jest.Mock;
 const mockExplicit = (

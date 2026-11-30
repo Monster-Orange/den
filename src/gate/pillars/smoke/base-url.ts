@@ -6,17 +6,17 @@ import type {
 import {
   resolveManifestBaseUrl,
   resolveServiceBaseUrl,
-} from "../../../shared/service-url.js";
+} from "../../../projects/service-url.js";
 
 export {
   resolveManifestBaseUrl as resolveManifestSmokeBaseUrl,
   resolveServiceBaseUrl as resolveSmokeBaseUrl,
-} from "../../../shared/service-url.js";
+} from "../../../projects/service-url.js";
 
 export type {
   ResolveManifestBaseUrlOptions as ResolveManifestSmokeBaseUrlOptions,
   ResolveServiceBaseUrlOptions as ResolveSmokeBaseUrlOptions,
-} from "../../../shared/service-url.js";
+} from "../../../projects/service-url.js";
 
 export function resolveSmokeBaseUrlForService(
   manifest: RawManifest,

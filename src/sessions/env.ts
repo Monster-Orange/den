@@ -3,7 +3,7 @@ import {
   ACTOR_TOKEN_ENV,
   ACTOR_TOKEN_FILE_ENV,
   isPersonCredentialEnv,
-} from "../shared/actor-token.js";
+} from "../sign-in/actor-token.js";
 
 export const DEFAULT_TERM = "xterm-256color";
 

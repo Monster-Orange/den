@@ -1,6 +1,6 @@
 
 import { createHash } from "crypto";
-import { isRepoName } from "../shared/repo-name.js";
+import { isRepoName } from "../projects/repo-name.js";
 
 export const PREFLIGHT_PATH =
   "/api/installs/self/reports/screenshots/preflight";

@@ -8,7 +8,7 @@ import {
   resolveStackNamespace,
   stackNamespaceRows,
   type StackNamespaceContext,
-} from "../../../src/shared/stacks/namespace.js";
+} from "../../../src/projects/stacks/namespace.js";
 import type { WorkspaceConfig } from "../../../src/shared/types/index.js";
 
 const ws = (over: Partial<WorkspaceConfig> = {}): WorkspaceConfig => ({

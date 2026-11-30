@@ -1,6 +1,6 @@
 import jwt from "jsonwebtoken";
-import { envSelector } from "../../../shared/environment/env-selector.js";
-import { getSecretsProvider } from "../../../shared/secrets/index.js";
+import { envSelector } from "../../../projects/environment/env-selector.js";
+import { getSecretsProvider } from "../../../secrets/stores/index.js";
 import type {
   AuthProviderName,
   EnvironmentConfig,

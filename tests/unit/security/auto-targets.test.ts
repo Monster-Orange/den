@@ -10,7 +10,7 @@ import {
   type EntrypointDeps,
 } from "../../../src/gate/pillars/security/run.js";
 import { readSecurityAutoTargets } from "../../../src/shared/den-config.js";
-import type { WorkspaceService } from "../../../src/shared/manifest/workspace-manifests.js";
+import type { WorkspaceService } from "../../../src/projects/manifest/workspace-manifests.js";
 import type { DenConfig } from "../../../src/shared/den-config.js";
 
 const svc = (

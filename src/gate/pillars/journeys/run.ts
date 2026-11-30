@@ -165,7 +165,7 @@ export function defaultEntrypointDeps(): EntrypointDeps {
     discoverSpecs: () => discoverJourneySpecs(),
     loadEnvironment: async (env) => {
       const { envSelector } =
-        await import("../../../shared/environment/env-selector.js");
+        await import("../../../projects/environment/env-selector.js");
       return envSelector.loadEnvironment(env);
     },
     captureSecrets: async (role, env) => {

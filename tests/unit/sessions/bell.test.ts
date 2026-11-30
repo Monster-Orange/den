@@ -1,4 +1,4 @@
-import { BellScanner } from "../../../src/shared/sessions/bell";
+import { BellScanner } from "../../../src/sessions/bell";
 
 const ESC = "\u001b";
 const BEL = "\u0007";

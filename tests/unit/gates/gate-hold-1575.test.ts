@@ -9,8 +9,8 @@ import {
   GATE_HOLD_NEVER_STARTED,
   GATE_HOLD_SHIM,
   type GateDeps,
-} from "../../../src/ui/cli/gate-command.js";
-import { GateStore } from "../../../src/shared/gates/store.js";
+} from "../../../src/gate/cli/gate-command.js";
+import { GateStore } from "../../../src/gate/store.js";
 
 const posix = process.platform !== "win32";
 

@@ -1,16 +1,16 @@
 import * as fs from "fs";
 import * as path from "path";
-import { actorTokenOf } from "../shared/actor-token.js";
+import { actorTokenOf } from "../sign-in/actor-token.js";
 import { DEFAULT_PORT } from "../shared/constants.js";
-import { readWebPort } from "../shared/edge/config.js";
+import { readWebPort } from "../edge/config.js";
 import { product } from "../shared/product.js";
-import { denWebBase } from "../shared/web/web-dial.js";
+import { denWebBase } from "../edge/web-dial.js";
 import {
   foreignServerMessage,
   identifyServer,
   ownServer,
   type ServerIdentity,
-} from "../ui/cli/server-identity.js";
+} from "../edge/server-identity.js";
 import {
   CAPTIONS_FILE,
   HubFilesError,

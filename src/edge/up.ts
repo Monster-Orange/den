@@ -1,4 +1,4 @@
-import { rejoinRunningStacks } from "../shared/stacks/status.js";
+import { rejoinRunningStacks } from "../projects/stacks/status.js";
 import { readEdgeConfig } from "./config.js";
 import { edgeUp } from "./runtime.js";
 import type { EdgeConfig } from "./types.js";

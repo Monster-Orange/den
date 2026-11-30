@@ -46,7 +46,7 @@ import {
   isSafeServiceName,
   ensureSnapshot,
   pruneDeadSnapshots,
-} from "../../../src/ui/server/log-history.js";
+} from "../../../src/logs-audit/log-history.js";
 
 const mockFind = pickConventionalContainer as jest.MockedFunction<
   typeof pickConventionalContainer

@@ -11,8 +11,8 @@ import {
   type PinRecord,
   type PinVia,
 } from "./pin-record.js";
-import { parseRepoName } from "../shared/repo-name.js";
-import { safeLine } from "../shared/redact.js";
+import { parseRepoName } from "../projects/repo-name.js";
+import { safeLine } from "../secrets/redact.js";
 
 export { pinRecordFile, readPinRecord, type PinRecord, type PinVia };
 

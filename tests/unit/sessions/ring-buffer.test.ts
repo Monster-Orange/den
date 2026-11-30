@@ -6,7 +6,7 @@ import {
   DEFAULT_SCROLLBACK_BYTES,
   ScrollbackLog,
   ScrollbackRing,
-} from "../../../src/shared/sessions/ring-buffer.js";
+} from "../../../src/sessions/ring-buffer.js";
 
 const tmps: string[] = [];
 function tmpDir(): string {

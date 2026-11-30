@@ -10,11 +10,11 @@ import * as path from "path";
 import { getDistRoot } from "../../../shared/paths.js";
 import { distPath } from "../../../shared/engine.js";
 import { fileURLToPath } from "url";
-import { resultWriter } from "../../../shared/results/result-writer.js";
+import { resultWriter } from "../../results/result-writer.js";
 import {
   resolveAuthPath,
   resolveEnv,
-} from "../../../shared/environment/playwright-env.js";
+} from "../../../projects/environment/playwright-env.js";
 import * as os from "os";
 
 const __filename = fileURLToPath(import.meta.url);

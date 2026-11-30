@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import { cmdAgents } from "../../../src/ui/cli/agents-command.js";
-import { callTool, ACTION_TOOL_NAMES } from "../../../src/ui/mcp/tools.js";
+import { callTool, ACTION_TOOL_NAMES } from "../../../src/mcp/tools.js";
 import {
   checkGrants,
   parseScopeFlags,
@@ -11,11 +11,11 @@ import type { DenApi, Query } from "../../../src/ui/mcp/api.js";
 import {
   actorFromHeaders,
   agentAuditHeaders,
-} from "../../../src/shared/agent-actor.js";
+} from "../../../src/sign-in/agent-actor.js";
 import {
   recordCrossWorkspace,
   setAuditSink,
-} from "../../../src/ui/server/audit.js";
+} from "../../../src/logs-audit/audit.js";
 import { cleanupRigs, rig, type Rig } from "./helpers/rig.js";
 
 afterEach(async () => {

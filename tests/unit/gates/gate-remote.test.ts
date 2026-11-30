@@ -4,19 +4,19 @@ import * as http from "http";
 import type { AddressInfo } from "net";
 import * as os from "os";
 import * as path from "path";
-import { GATE_DEFAULTS } from "../../../src/shared/gates/rules.js";
-import { RunnerTokens } from "../../../src/shared/gates/runner-tokens.js";
-import { GateStore, checkGatePatch } from "../../../src/shared/gates/store.js";
-import { gateView } from "../../../src/shared/gates/view.js";
+import { GATE_DEFAULTS } from "../../../src/gate/rules.js";
+import { RunnerTokens } from "../../../src/gate/runner-tokens.js";
+import { GateStore, checkGatePatch } from "../../../src/gate/store.js";
+import { gateView } from "../../../src/gate/view.js";
 import {
   handleGateRoutes,
   revokeRunner,
-} from "../../../src/ui/server/gate-routes.js";
+} from "../../../src/gate/gate-routes.js";
 import {
   checkRequest,
   setPrincipal,
   type GuardContext,
-} from "../../../src/ui/server/request-guard.js";
+} from "../../../src/sign-in/request-guard.js";
 
 const tmps: string[] = [];
 const servers: http.Server[] = [];

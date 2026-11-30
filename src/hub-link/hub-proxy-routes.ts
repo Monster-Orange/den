@@ -1,7 +1,7 @@
 import * as http from "http";
 import * as https from "https";
-import { agentPrincipalOf } from "../ui/server/request-guard.js";
-import { pathMatches } from "../ui/server/route-classes.js";
+import { agentPrincipalOf } from "../sign-in/request-guard.js";
+import { pathMatches } from "../sign-in/route-classes.js";
 import { sendJson } from "../ui/server/http-helpers.js";
 
 export const HUB_PROXY_PREFIX = "/hub";

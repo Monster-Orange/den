@@ -1,14 +1,14 @@
 
 import * as fs from "fs";
 import * as path from "path";
-import { readManifest } from "../../../shared/manifest/read-manifest.js";
-import { cloneDirFor } from "../../../shared/smoke/repo-cloner.js";
+import { readManifest } from "../../../projects/manifest/read-manifest.js";
+import { cloneDirFor } from "../../smoke/repo-cloner.js";
 import { isLocalEnabled } from "../../../shared/den-config.js";
 import {
   getActiveWorkspace,
   listWorkspaceServices,
-} from "../../../shared/environment-manager/workspaces.js";
-import { readCatalog } from "../../../shared/environment-manager/catalog.js";
+} from "../../../projects/environment-manager/workspaces.js";
+import { readCatalog } from "../../../projects/environment-manager/catalog.js";
 import { getDistRoot } from "../../../shared/paths.js";
 import type {
   DiscoveredRepo,

@@ -10,11 +10,11 @@ import {
   withMemory,
   type BoxProbe,
   type GateBox,
-} from "../../../src/shared/gates/boxes.js";
-import { GateStore } from "../../../src/shared/gates/store.js";
-import { gateView } from "../../../src/shared/gates/view.js";
-import { boxLines } from "../../../src/ui/cli/doctor-boxes.js";
-import { boxStatusLines } from "../../../src/ui/cli/gate-command.js";
+} from "../../../src/gate/boxes.js";
+import { GateStore } from "../../../src/gate/store.js";
+import { gateView } from "../../../src/gate/view.js";
+import { boxLines } from "../../../src/doctor/doctor-boxes.js";
+import { boxStatusLines } from "../../../src/gate/cli/gate-command.js";
 
 const LINUX_MEMINFO = `MemTotal:       16314748 kB
 MemFree:         1203456 kB

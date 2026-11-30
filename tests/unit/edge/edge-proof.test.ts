@@ -15,7 +15,7 @@ import {
   proofMatches,
   readEdgeProof,
   rotateEdgeProof,
-} from "../../../src/shared/edge/proof.js";
+} from "../../../src/edge/proof.js";
 
 let dir = "";
 beforeEach(() => {
@@ -80,8 +80,7 @@ describe("the edge picks up the proof (H1)", () => {
   const edgeYml = () => path.join(dir, "dynamic", "edge.yml");
 
   it("at Den's start: an edge.yml without the proof is rewritten with it (0600); one with it is left alone", async () => {
-    const { syncEdgeProof } =
-      await import("../../../src/shared/edge/runtime.js");
+    const { syncEdgeProof } = await import("../../../src/edge/runtime.js");
     fs.mkdirSync(path.dirname(edgeYml()), { recursive: true });
     fs.writeFileSync(edgeYml(), "# old\n");
     expect(syncEdgeProof(cfg(), new Set([7000]))).toBe("written");
@@ -94,8 +93,7 @@ describe("the edge picks up the proof (H1)", () => {
   });
 
   it("no edge here (no edge.yml): nothing written, no proof made", async () => {
-    const { syncEdgeProof } =
-      await import("../../../src/shared/edge/runtime.js");
+    const { syncEdgeProof } = await import("../../../src/edge/runtime.js");
     expect(syncEdgeProof(cfg(), new Set([7000]))).toBe("no-edge");
     expect(readEdgeProof(dir)).toBeNull();
     expect(fs.existsSync(edgeYml())).toBe(false);
@@ -111,8 +109,7 @@ describe("Den checks the proof on each request (H1)", () => {
   });
 
   it("the right proof proves; it is taken off the request, and a second look gives the same answer", async () => {
-    const { edgeProofChecker } =
-      await import("../../../src/shared/edge/proof.js");
+    const { edgeProofChecker } = await import("../../../src/edge/proof.js");
     const p = ensureEdgeProof(dir);
     const proved = edgeProofChecker(() => dir);
     const r = req(p);
@@ -122,8 +119,7 @@ describe("Den checks the proof on each request (H1)", () => {
   });
 
   it("a wrong, missing or repeated header never proves", async () => {
-    const { edgeProofChecker } =
-      await import("../../../src/shared/edge/proof.js");
+    const { edgeProofChecker } = await import("../../../src/edge/proof.js");
     const p = ensureEdgeProof(dir);
     const proved = edgeProofChecker(() => dir);
     expect(proved(req("00".repeat(32)))).toBe(false);
@@ -134,8 +130,7 @@ describe("Den checks the proof on each request (H1)", () => {
   });
 
   it("after a rotation the old proof fails on the very next request", async () => {
-    const { edgeProofChecker } =
-      await import("../../../src/shared/edge/proof.js");
+    const { edgeProofChecker } = await import("../../../src/edge/proof.js");
     const old = ensureEdgeProof(dir);
     const proved = edgeProofChecker(() => dir);
     expect(proved(req(old))).toBe(true);
@@ -145,8 +140,7 @@ describe("Den checks the proof on each request (H1)", () => {
   });
 
   it("issue 1592: a proof rewritten in one tick, same inode and size, is read again", async () => {
-    const { edgeProofChecker } =
-      await import("../../../src/shared/edge/proof.js");
+    const { edgeProofChecker } = await import("../../../src/edge/proof.js");
     const file = edgeProofFile(dir);
     const old = ensureEdgeProof(dir);
     const tick = new Date();
@@ -162,7 +156,7 @@ describe("Den checks the proof on each request (H1)", () => {
 
   it("issue 1592: the generation file rewritten in one tick, same inode and size, to an older generation: read again, and the proof no longer proves", async () => {
     const { edgeProofChecker, edgeProofGenerationFile, EDGE_PROOF_GENERATION } =
-      await import("../../../src/shared/edge/proof.js");
+      await import("../../../src/edge/proof.js");
     const p = ensureEdgeProof(dir);
     const gen = edgeProofGenerationFile(dir);
     const tick = new Date();
@@ -178,7 +172,7 @@ describe("Den checks the proof on each request (H1)", () => {
 
   it("the trust hold is looked at on every request, never from the cache: held, the same checker's next request fails; released, it proves", async () => {
     const { edgeProofChecker, holdEdgeTrust, releaseEdgeTrust } =
-      await import("../../../src/shared/edge/proof.js");
+      await import("../../../src/edge/proof.js");
     const p = ensureEdgeProof(dir);
     const later = Date.now() + 10_000;
     const clock = jest.spyOn(Date, "now").mockReturnValue(later);
@@ -196,8 +190,7 @@ describe("Den checks the proof on each request (H1)", () => {
   });
 
   it("no proof file (no edge, or not synced yet): nothing proves (fails closed)", async () => {
-    const { edgeProofChecker } =
-      await import("../../../src/shared/edge/proof.js");
+    const { edgeProofChecker } = await import("../../../src/edge/proof.js");
     expect(edgeProofChecker(() => dir)(req("ab".repeat(32)))).toBe(false);
     expect(edgeProofChecker(() => null)(req("ab".repeat(32)))).toBe(false);
   });

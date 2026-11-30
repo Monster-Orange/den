@@ -1,9 +1,9 @@
-import { line, reviewLines } from "../shared/review-lines.js";
+import { line, reviewLines } from "../approvals/review-lines.js";
 import { isServerScope } from "../shared/agents/server-agent.js";
 import { checkWebUrl } from "./web-url-check.js";
 import { loopbackRefusal } from "./web-url-check.js";
 import type { WebUrl, WebUrlChange } from "./web-url.js";
-import type { HeldAction, HeldCheck } from "../ui/server/approval-routes.js";
+import type { HeldAction, HeldCheck } from "../approvals/approval-routes.js";
 import { checkAnswers, type WebUrlRouteDeps } from "./web-url-routes.js";
 
 export const WEB_URL_HELD_PATH = "held write web_url_set";

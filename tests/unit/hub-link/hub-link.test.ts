@@ -4,7 +4,7 @@ import {
   type HubLinkDeps,
 } from "../../../src/hub-link/hub-link-command.js";
 import type { HubProjectLink } from "../../../src/hub-link/hub-project-link.js";
-import { ACTOR_TOKEN_ENV } from "../../../src/shared/actor-token.js";
+import { ACTOR_TOKEN_ENV } from "../../../src/sign-in/actor-token.js";
 
 const BACK = {
   id: "proj_backoffice",

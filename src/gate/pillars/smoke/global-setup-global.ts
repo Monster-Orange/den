@@ -1,7 +1,7 @@
 
 import { type FullConfig } from "@playwright/test";
-import { envSelector } from "../../../shared/environment/env-selector.js";
-import { getApiToken } from "../../../shared/auth/api-token.js";
+import { envSelector } from "../../../projects/environment/env-selector.js";
+import { getApiToken } from "../../../sign-in/auth/api-token.js";
 import { discoverRepos, resolveRepoPath } from "./discover.js";
 import type { Environment } from "../../../shared/types/index.js";
 import { assertStorageAdminProbe } from "./admin-probe.js";

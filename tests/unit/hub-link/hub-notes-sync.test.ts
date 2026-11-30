@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
 import {
   NotificationStore,
   parseHubNote,
-} from "../../../src/shared/notifications.js";
+} from "../../../src/notifications/notifications.js";
 import { syncHubNotes } from "../../../src/hub-link/hub-notes-sync.js";
 
 let dir = "";

@@ -2,9 +2,9 @@ import { randomBytes } from "crypto";
 import * as fs from "fs";
 import * as http from "http";
 import * as path from "path";
-import { PLUGIN_FILE, PLUGIN_ID } from "../../shared/plugins/manifest.js";
-import { PLUGINS_DIR, readLock } from "../../shared/plugins/store.js";
-import type { SigninMethods } from "./signin-methods.js";
+import { PLUGIN_FILE, PLUGIN_ID } from "../../page-kit/plugins/manifest.js";
+import { PLUGINS_DIR, readLock } from "../../page-kit/plugins/store.js";
+import type { SigninMethods } from "../../sign-in/signin-methods.js";
 
 export function newRequestId(): string {
   return randomBytes(4).toString("hex");

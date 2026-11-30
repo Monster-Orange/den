@@ -4,15 +4,15 @@ import * as http from "http";
 import type { AddressInfo } from "net";
 import * as os from "os";
 import * as path from "path";
-import { NotificationStore } from "../../../src/shared/notifications.js";
-import { Attention } from "../../../src/ui/server/attention.js";
-import { recentActions } from "../../../src/ui/server/audit.js";
-import { handleNotificationRoutes } from "../../../src/ui/server/notification-routes.js";
+import { NotificationStore } from "../../../src/notifications/notifications.js";
+import { Attention } from "../../../src/notifications/attention.js";
+import { recentActions } from "../../../src/logs-audit/audit.js";
+import { handleNotificationRoutes } from "../../../src/notifications/notification-routes.js";
 import {
   setPrincipal,
   type Principal,
-} from "../../../src/ui/server/request-guard.js";
-import { callTool } from "../../../src/ui/mcp/tools.js";
+} from "../../../src/sign-in/request-guard.js";
+import { callTool } from "../../../src/mcp/tools.js";
 import type { DenApi } from "../../../src/ui/mcp/api.js";
 
 const NAMES: Record<string, string> = {

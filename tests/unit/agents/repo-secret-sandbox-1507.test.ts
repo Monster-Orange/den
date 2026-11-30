@@ -8,7 +8,7 @@ import {
   bwrapArgs,
   macProfile,
 } from "../../../src/shared/agents/sandbox.js";
-import { agentSandboxInput } from "../../../src/ui/cli/agent-ops.js";
+import { agentSandboxInput } from "../../../src/agents/agent-ops.js";
 
 const tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "rss-")));
 afterAll(() => fs.rmSync(tmp, { recursive: true, force: true }));

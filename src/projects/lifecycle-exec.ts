@@ -4,8 +4,8 @@ import type {
   RunCommandOptions,
   RunCommandResult,
   ServiceSecretEnvResult,
-} from "../shared/environment-manager/service-runner.js";
-import type { ServiceHealthResult } from "../shared/environment-manager/health.js";
+} from "./environment-manager/service-runner.js";
+import type { ServiceHealthResult } from "./environment-manager/health.js";
 
 export const LIFECYCLE_EXEC_CMDS = ["up", "down", "restart"] as const;
 export type LifecycleExecCmd = (typeof LIFECYCLE_EXEC_CMDS)[number];

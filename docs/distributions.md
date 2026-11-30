@@ -373,7 +373,7 @@ agent's held write into one of two groups.
 
 - **Critical: always the person's Allow.** A write that widens what an
   agent may do. No setting lowers it. The list is data in one place,
-  `HELD_WRITE_RISK` in `src/shared/approval-policy.ts`:
+  `HELD_WRITE_RISK` in `src/approvals/approval-policy.ts`:
 
   | Held write                                                   | Critical when                                                          |
   | ------------------------------------------------------------ | ---------------------------------------------------------------------- |
@@ -1026,7 +1026,7 @@ distribution with no refs, no `secret_env` and no `required` never runs
 resolve a secret, Den prints, once, that the implicit default is deprecated.
 Set the provider explicitly to silence it.
 
-Each backend is registered as a strategy (`src/shared/secrets/strategies.ts`,
+Each backend is registered as a strategy (`src/secrets/stores/strategies.ts`,
 through the generic registry in `src/shared/strategies/registry.ts`) with a
 `detect()`: a file check that never prompts. A backend whose CLI is not on
 PATH reports "not available: The Doppler CLI (doppler) is not on PATH"
@@ -3789,7 +3789,7 @@ agents` and `sessions`, the count the Agents page shows, and Doctor.
 - Issue 563: the terminal host is a process of its own, so a web
   restart (and a self-update's) leaves it running the version it
   started on. When the web server starts, it asks the host which code it
-  runs (a hash of its own files: `src/shared/sessions/host.ts` and what
+  runs (a hash of its own files: `src/sessions/host.ts` and what
   it imports) and which native terminal module it loaded. A host whose
   code differs from the installed one, holding a module that is no
   longer the installed one (npm deletes the old one's folder at an

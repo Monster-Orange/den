@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@jest/globals";
-import { HostError } from "../../../src/shared/sessions/client.js";
-import { stopSession } from "../../../src/shared/sessions/stop.js";
+import { HostError } from "../../../src/sessions/client.js";
+import { stopSession } from "../../../src/sessions/stop.js";
 
 function fakeHost(o: { knowsHup: boolean; endsOn: string[] }) {
   const sent: string[] = [];

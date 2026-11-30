@@ -1,7 +1,7 @@
 
 import { test as base, request } from "@playwright/test";
-import { envSelector } from "../../../../shared/environment/env-selector.js";
-import { getApiToken } from "../../../../shared/auth/api-token.js";
+import { envSelector } from "../../../../projects/environment/env-selector.js";
+import { getApiToken } from "../../../../sign-in/auth/api-token.js";
 import { openApiValidator } from "./openapi-validator.js";
 import type {
   Environment,

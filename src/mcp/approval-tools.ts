@@ -24,10 +24,10 @@ import { z } from "zod";
 import { ScopeRefusal } from "../ui/mcp/scope.js";
 import { gateBoxTools } from "../ui/mcp/gate-box-tools.js";
 import { Refusal } from "../ui/mcp/guards.js";
-import { NOTHING_RAN_EXIT } from "../shared/run-outcome.js";
+import { NOTHING_RAN_EXIT } from "../gate/run-outcome.js";
 import { agentImportTool } from "./action-tools.js";
-import { visibilityWords, visibleToEveryone } from "../shared/feedback.js";
-import { shotFileDataUrl } from "../shared/report-shots.js";
+import { visibilityWords, visibleToEveryone } from "../reports/feedback.js";
+import { shotFileDataUrl } from "../reports/report-shots.js";
 import * as path from "path";
 
 export const APPROVAL_TOOLS: DenTool[] = [

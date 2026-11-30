@@ -9,27 +9,27 @@ import {
   ensureHost,
   noHost,
   type HostClient,
-} from "../../../src/shared/sessions/client.js";
+} from "../../../src/sessions/client.js";
 import {
   HOST_RESTART_NOTE,
   hostStale,
   refreshSessionHost,
   type RefreshDeps,
-} from "../../../src/shared/sessions/host-refresh.js";
-import { sessionPaths } from "../../../src/shared/sessions/paths.js";
+} from "../../../src/sessions/host-refresh.js";
+import { sessionPaths } from "../../../src/sessions/paths.js";
 import {
   fileIdentity,
   installedPtyModule,
   type PtyModuleInfo,
-} from "../../../src/shared/sessions/pty.js";
-import { frame, LineReader } from "../../../src/shared/sessions/protocol.js";
-import { hostModuleLines } from "../../../src/ui/cli/doctor-ptys.js";
+} from "../../../src/sessions/pty.js";
+import { frame, LineReader } from "../../../src/sessions/protocol.js";
+import { hostModuleLines } from "../../../src/doctor/doctor-ptys.js";
 import {
   holdRestart,
   updateCheck,
   type UpdateWait,
-} from "../../../src/ui/server/update-check.js";
-import { updateDen } from "../../../src/ui/server/den-update.js";
+} from "../../../src/updates/update-check.js";
+import { updateDen } from "../../../src/updates/den-update.js";
 
 const ENGINE = path.resolve(__dirname, "../../..");
 const LOADER = path.join(ENGINE, "node_modules/tsx/dist/loader.mjs");

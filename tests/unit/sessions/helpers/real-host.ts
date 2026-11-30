@@ -1,5 +1,5 @@
-import { runSessionHost } from "../../../../src/shared/sessions/host.js";
-import { loadPty } from "../../../../src/shared/sessions/pty.js";
+import { runSessionHost } from "../../../../src/sessions/host.js";
+import { loadPty } from "../../../../src/sessions/pty.js";
 
 const stateDir = process.argv[2];
 if (!stateDir) {

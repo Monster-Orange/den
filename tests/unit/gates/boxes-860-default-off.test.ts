@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { defaultPlace, type GateBox } from "../../../src/shared/gates/boxes.js";
+import { defaultPlace, type GateBox } from "../../../src/gate/boxes.js";
 
 const box = (name: string, extra: Partial<GateBox> = {}): GateBox => ({
   name,

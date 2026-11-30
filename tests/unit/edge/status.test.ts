@@ -1,11 +1,11 @@
 import { describe, expect, it } from "@jest/globals";
-import { stackStatuses } from "../../../src/shared/stacks/status.js";
+import { stackStatuses } from "../../../src/projects/stacks/status.js";
 import {
   CERT_ISSUED_DEPRECATION,
   edgeStatus,
-} from "../../../src/shared/edge/status.js";
-import type { StackConfig } from "../../../src/shared/stacks/types.js";
-import type { EdgeConfig } from "../../../src/shared/edge/types.js";
+} from "../../../src/edge/status.js";
+import type { StackConfig } from "../../../src/projects/stacks/types.js";
+import type { EdgeConfig } from "../../../src/edge/types.js";
 
 const edge: EdgeConfig = {
   org: "acme",

@@ -10,8 +10,8 @@ import {
   listAgents,
   resolveAgentsDeps,
   staleAgents,
-} from "../../../src/ui/cli/agent-ops.js";
-import { listedSessions } from "../../../src/ui/server/session-routes.js";
+} from "../../../src/agents/agent-ops.js";
+import { listedSessions } from "../../../src/sessions/session-routes.js";
 import { cleanupRigs, rig, type Rig } from "./helpers/rig.js";
 
 afterEach(async () => {

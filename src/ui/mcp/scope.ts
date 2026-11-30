@@ -1,5 +1,8 @@
 import * as path from "path";
-import { AGENT_ACTOR_RE, WORKSPACE_NAME_RE } from "../../shared/agent-actor.js";
+import {
+  AGENT_ACTOR_RE,
+  WORKSPACE_NAME_RE,
+} from "../../sign-in/agent-actor.js";
 import type { ResolvedAgentsConfig } from "../../shared/den-config.js";
 import type { DenApi } from "./api.js";
 import { Refusal } from "./guards.js";

@@ -1,5 +1,5 @@
 
-import { envSelector } from "../../../shared/environment/env-selector.js";
+import { envSelector } from "../../../projects/environment/env-selector.js";
 import type { Environment } from "../../../shared/types/index.js";
 
 interface RopcResponse {

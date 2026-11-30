@@ -2,12 +2,12 @@ import { afterEach, beforeAll, describe, expect, it } from "@jest/globals";
 import * as http from "http";
 import type { AddressInfo } from "net";
 import type { ProjectMcpServer } from "../../../src/shared/agents/project-mcp.js";
-import { handleAgentRoutes } from "../../../src/ui/server/agent-routes.js";
+import { handleAgentRoutes } from "../../../src/agents/agent-routes.js";
 import {
   AGENT_PERSON_WRITES,
   setPrincipal,
-} from "../../../src/ui/server/request-guard.js";
-import { routeClass } from "../../../src/ui/server/route-classes.js";
+} from "../../../src/sign-in/request-guard.js";
+import { routeClass } from "../../../src/sign-in/route-classes.js";
 import { cleanupRigs, rig } from "../agents/helpers/rig.js";
 import { installEnShell } from "./helpers/en-catalog.js";
 

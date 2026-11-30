@@ -1,9 +1,6 @@
 import { describe, expect, it } from "@jest/globals";
-import { AppKeyUseAudit } from "../../../src/ui/server/embed-routes.js";
-import {
-  embedSettings,
-  patchEmbed,
-} from "../../../src/ui/server/embed-settings.js";
+import { AppKeyUseAudit } from "../../../src/apps/embed-routes.js";
+import { embedSettings, patchEmbed } from "../../../src/apps/embed-settings.js";
 import type { UserConfig } from "../../../src/shared/den-config.js";
 
 const KEY = {

@@ -1,18 +1,18 @@
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
-import { connectHost } from "../../../src/shared/sessions/client.js";
-import { sessionPaths } from "../../../src/shared/sessions/paths.js";
+import { connectHost } from "../../../src/sessions/client.js";
+import { sessionPaths } from "../../../src/sessions/paths.js";
 import {
   modeResolver,
   projectModeView,
   resolveAgentsDeps,
   startAgent,
-} from "../../../src/ui/cli/agent-ops.js";
+} from "../../../src/agents/agent-ops.js";
 import { intentOfCommandLine } from "../../../src/shared/agents/running-mode.js";
 import { readRecord } from "../../../src/shared/agents/records.js";
 import { clearPermissionModesCache } from "../../../src/shared/agents/den-claude.js";
-import { listedSessions } from "../../../src/ui/server/session-routes.js";
+import { listedSessions } from "../../../src/sessions/session-routes.js";
 import { cleanupRigs, rig, type Rig } from "./helpers/rig.js";
 
 afterEach(async () => {

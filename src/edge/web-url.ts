@@ -9,7 +9,7 @@ import {
   isLoopbackUrl,
   loopbackRefusal,
 } from "./web-url-check.js";
-import { auditConfig } from "../shared/config-audit.js";
+import { auditConfig } from "../logs-audit/config-audit.js";
 
 export { checkWebUrl, isLoopbackUrl };
 

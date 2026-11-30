@@ -3,7 +3,7 @@ import jwt from "jsonwebtoken";
 import {
   getTokenProvider,
   resolveAuthProviderName,
-} from "../../../src/shared/auth/token-providers/index.js";
+} from "../../../src/sign-in/auth/token-providers/index.js";
 import type { EnvironmentConfig } from "../../../src/shared/types/index.js";
 
 const base: EnvironmentConfig = {

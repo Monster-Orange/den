@@ -4,8 +4,8 @@ import {
   COACH_APPLY_ROUTES,
   handleCoachApplyRoute,
   type CoachApplyDeps,
-} from "../../../src/ui/server/coach-apply-routes.js";
-import type { CoachFinding } from "../../../src/shared/coach/findings.js";
+} from "../../../src/coach/coach-apply-routes.js";
+import type { CoachFinding } from "../../../src/coach/findings.js";
 
 const W = {
   from: "2026-11-15T12:00:00.000Z",

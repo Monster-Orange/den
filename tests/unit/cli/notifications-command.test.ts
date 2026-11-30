@@ -1,8 +1,8 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { cmdNotifications } from "../../../src/ui/cli/notifications-command";
-import { NotificationStore } from "../../../src/shared/notifications";
+import { cmdNotifications } from "../../../src/notifications/notifications-command";
+import { NotificationStore } from "../../../src/notifications/notifications";
 
 let dir = "";
 const NOW = Date.parse("2026-11-13T09:00:00Z");

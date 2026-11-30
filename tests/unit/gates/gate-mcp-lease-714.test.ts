@@ -2,12 +2,12 @@ import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import { GATE_DEFAULTS } from "../../../src/shared/gates/rules.js";
-import { GateStore, checkGatePatch } from "../../../src/shared/gates/store.js";
-import { callTool, type ToolContext } from "../../../src/ui/mcp/tools.js";
+import { GATE_DEFAULTS } from "../../../src/gate/rules.js";
+import { GateStore, checkGatePatch } from "../../../src/gate/store.js";
+import { callTool, type ToolContext } from "../../../src/mcp/tools.js";
 import type { DenApi } from "../../../src/ui/mcp/api.js";
-import { GateNotices } from "../../../src/ui/server/gate-notices.js";
-import type { Delivery } from "../../../src/shared/hub/hub-delivery.js";
+import { GateNotices } from "../../../src/gate/gate-notices.js";
+import type { Delivery } from "../../../src/hub-link/hub-delivery.js";
 
 const tmps: string[] = [];
 afterEach(() => {
@@ -258,7 +258,7 @@ describe("gate_slot_request over MCP (issue 714)", () => {
   });
 
   it("the description tells agents to claim and renew while they work", async () => {
-    const { toolsFor } = await import("../../../src/ui/mcp/tools.js");
+    const { toolsFor } = await import("../../../src/mcp/tools.js");
     const d = toolsFor(ctx(setup().store).cfg).find(
       (x) => x.name === "gate_slot_request",
     )!.description;

@@ -6,8 +6,8 @@ import { writeFileAtomic } from "../../shared/atomic-write.js";
 import { getReposRoot } from "../../shared/den-config.js";
 import { getStateDir } from "../../shared/paths.js";
 import { product } from "../../shared/product.js";
-import { edgeNames } from "../../shared/edge/render.js";
-import type { EdgeConfig } from "../../shared/edge/types.js";
+import { edgeNames } from "../../edge/render.js";
+import type { EdgeConfig } from "../../edge/types.js";
 import {
   containerName,
   DEN_OWNER_LABEL,
@@ -23,8 +23,8 @@ import {
   resolveSecretEnv,
   secretEnvKeys,
   type SecretEnvResolution,
-} from "../../shared/secrets/secret-env.js";
-import type { SecretsProvider } from "../../shared/secrets/types.js";
+} from "../../secrets/stores/secret-env.js";
+import type { SecretsProvider } from "../../secrets/stores/types.js";
 import type { ResolvedProject, StackConfig } from "./types.js";
 
 function run(

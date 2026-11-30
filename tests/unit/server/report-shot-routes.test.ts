@@ -17,14 +17,14 @@ import {
   shotReaderOf,
   type GhResult,
   type ReportRouteDeps,
-} from "../../../src/ui/server/report-routes.js";
-import { reportShotHub } from "../../../src/ui/server/report-shot-hub.js";
-import { feedbackSettings } from "../../../src/shared/report-store.js";
+} from "../../../src/reports/report-routes.js";
+import { reportShotHub } from "../../../src/reports/report-shot-hub.js";
+import { feedbackSettings } from "../../../src/reports/report-store.js";
 import {
   shotKeepDays,
   shotLimits,
   shotStore,
-} from "../../../src/shared/report-shots.js";
+} from "../../../src/reports/report-shots.js";
 import {
   PERSON_ONLY_SETTINGS,
   patchCliRows,
@@ -32,9 +32,9 @@ import {
 import {
   checkRequest,
   type GuardContext,
-} from "../../../src/ui/server/request-guard.js";
-import { DeviceFlows } from "../../../src/ui/server/device-flows.js";
-import type { GithubDeviceClient } from "../../../src/shared/github-device.js";
+} from "../../../src/sign-in/request-guard.js";
+import { DeviceFlows } from "../../../src/sign-in/device-flows.js";
+import type { GithubDeviceClient } from "../../../src/github/github-device.js";
 import { tempDirs } from "../../temp-dirs.js";
 
 const tempDir = tempDirs();

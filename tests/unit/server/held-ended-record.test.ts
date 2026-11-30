@@ -4,16 +4,16 @@ import * as http from "http";
 import type { AddressInfo } from "net";
 import * as os from "os";
 import * as path from "path";
-import { NotificationStore } from "../../../src/shared/notifications.js";
-import { handleApprovalRoutes } from "../../../src/ui/server/approval-routes.js";
-import { ApprovalQueue } from "../../../src/ui/server/approvals.js";
-import type { Attention } from "../../../src/ui/server/attention.js";
-import { handleNotificationRoutes } from "../../../src/ui/server/notification-routes.js";
+import { NotificationStore } from "../../../src/notifications/notifications.js";
+import { handleApprovalRoutes } from "../../../src/approvals/approval-routes.js";
+import { ApprovalQueue } from "../../../src/approvals/approvals.js";
+import type { Attention } from "../../../src/notifications/attention.js";
+import { handleNotificationRoutes } from "../../../src/notifications/notification-routes.js";
 import {
   setPrincipal,
   type GuardResult,
   type Principal,
-} from "../../../src/ui/server/request-guard.js";
+} from "../../../src/sign-in/request-guard.js";
 
 const MIN = 60_000;
 const HOUR = 60 * MIN;

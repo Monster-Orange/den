@@ -8,11 +8,11 @@ import { getDistRoot } from "../src/shared/paths.js";
 import {
   readSecretsConfig,
   secretsStrategy,
-} from "../src/shared/secrets/index.js";
+} from "../src/secrets/stores/index.js";
 import {
   readTestAccountsConfig,
   testAccountsVault,
-} from "../src/shared/auth/test-accounts.js";
+} from "../src/sign-in/auth/test-accounts.js";
 
 Object.assign(
   process.env,

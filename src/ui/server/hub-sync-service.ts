@@ -2,9 +2,9 @@ import {
   ProjectSync,
   projectList,
   syncAgents,
-} from "../../shared/hub/hub-project-sync.js";
-import { readWorkspacesFile } from "../../shared/environment-manager/workspaces.js";
-import { projectRepos } from "../../shared/project-repos.js";
+} from "../../hub-link/hub-project-sync.js";
+import { readWorkspacesFile } from "../../projects/environment-manager/workspaces.js";
+import { projectRepos } from "../../projects/project-repos.js";
 import { listRecords } from "../../shared/agents/records.js";
 import { getStateDir } from "../../shared/paths.js";
 
@@ -14,7 +14,7 @@ export async function hubAndToken(): Promise<{
   url: string;
   token: string;
 } | null> {
-  const hub = await import("../../shared/hub.js");
+  const hub = await import("../../hub-link/hub.js");
   const cfg = hub.readHubConfig();
   if (!cfg) return null;
   const token = await hub.readHubToken(cfg);
@@ -34,8 +34,8 @@ export function projectSync(): ProjectSync {
     spelling: projectRepos,
     moved: (m) =>
       void Promise.all([
-        import("../../shared/hub/hub-moved.js"),
-        import("./notification-service.js"),
+        import("../../hub-link/hub-moved.js"),
+        import("../../notifications/notification-service.js"),
       ])
         .then(([hm, ns]) => {
           const store = ns.notificationDeps().store;
@@ -45,7 +45,7 @@ export function projectSync(): ProjectSync {
     send: async (projects) => {
       const at = await hubAndToken();
       if (!at) return null;
-      const hub = await import("../../shared/hub.js");
+      const hub = await import("../../hub-link/hub.js");
       return hub.hubPutProjects(at.url, at.token, {
         projects,
         sent_at: new Date().toISOString(),
@@ -57,9 +57,9 @@ export function projectSync(): ProjectSync {
 export async function retryDenUrlTellNow(): Promise<void> {
   try {
     const [{ retryDenUrlTell }, { readWebUrl }, hub] = await Promise.all([
-      import("../../shared/hub/hub-den-url.js"),
-      import("../../shared/web/web-url.js"),
-      import("../../shared/hub.js"),
+      import("../../hub-link/hub-den-url.js"),
+      import("../../edge/web-url.js"),
+      import("../../hub-link/hub.js"),
     ]);
     await retryDenUrlTell({
       hub: hubAndToken,
@@ -79,7 +79,7 @@ export function startProjectSync(checkSeconds: number): void {
   setInterval(() => {
     s.check();
     void retryDenUrlTellNow();
-    void import("./hub-create-routes.js")
+    void import("../../hub-link/hub-create-routes.js")
       .then((m) => m.settleAllHubCreates())
       .catch(() => undefined);
   }, ms).unref();
@@ -89,14 +89,14 @@ export async function refreshHubNamesNow(): Promise<string[]> {
   const at = await hubAndToken();
   if (!at) return [];
   const { refreshHubNames, recordHubNamesCheck } =
-    await import("../../shared/hub/hub-project-names.js");
-  const link = await import("../../shared/hub/hub-project-link.js");
-  const hub = await import("../../shared/hub.js");
+    await import("../../hub-link/hub-project-names.js");
+  const link = await import("../../hub-link/hub-project-link.js");
+  const hub = await import("../../hub-link/hub.js");
   return refreshHubNames({
     linked: () => {
       const out: [
         string,
-        import("../../shared/hub/hub-project-link.js").HubProjectLink,
+        import("../../hub-link/hub-project-link.js").HubProjectLink,
       ][] = [];
       for (const ws of Object.keys(readWorkspacesFile().workspaces)) {
         const l = link.hubProjectOf(ws);
@@ -135,8 +135,9 @@ export function startMcpReconnect(
   let busy = false;
   void (async () => {
     try {
-      const { notificationDeps } = await import("./notification-service.js");
-      const u = await import("./update-check.js");
+      const { notificationDeps } =
+        await import("../../notifications/notification-service.js");
+      const u = await import("../../updates/update-check.js");
       u.clearToolsNotesHeld(notificationDeps().store);
     } catch {
       /* empty */
@@ -148,8 +149,8 @@ export function startMcpReconnect(
     try {
       if (!rc) {
         const m = await import("../cli/mcp-reconnect.js");
-        const { webDeps } = await import("./agent-routes.js");
-        const hub = await import("../../shared/hub.js");
+        const { webDeps } = await import("../../agents/agent-routes.js");
+        const hub = await import("../../hub-link/hub.js");
         rc = m.mcpReconnect(webDeps(), {
           hubUp: async () => {
             const at = await hubAndToken();
@@ -182,8 +183,9 @@ async function bellToolsNote(
   on: boolean,
 ): Promise<void> {
   try {
-    const { notificationDeps } = await import("./notification-service.js");
-    const u = await import("./update-check.js");
+    const { notificationDeps } =
+      await import("../../notifications/notification-service.js");
+    const u = await import("../../updates/update-check.js");
     const { product } = await import("../../shared/product.js");
     const store = notificationDeps().store;
     if (on) u.toolsNoteHeldNote(store, product().title, id, workspace);
@@ -200,8 +202,9 @@ async function bellToolsListFailed(
   error: string | null,
 ): Promise<void> {
   try {
-    const { notificationDeps } = await import("./notification-service.js");
-    const u = await import("./update-check.js");
+    const { notificationDeps } =
+      await import("../../notifications/notification-service.js");
+    const u = await import("../../updates/update-check.js");
     const { product } = await import("../../shared/product.js");
     const store = notificationDeps().store;
     if (error !== null)
@@ -213,4 +216,4 @@ async function bellToolsListFailed(
   }
 }
 
-export { githubCoverage } from "../../shared/hub/hub-github.js";
+export { githubCoverage } from "../../hub-link/hub-github.js";

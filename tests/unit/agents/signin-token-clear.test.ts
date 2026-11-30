@@ -2,9 +2,9 @@ import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import { DopplerProvider } from "../../../src/shared/secrets/doppler.js";
-import { OnePasswordProvider } from "../../../src/shared/secrets/onepassword.js";
-import type { SecretRef } from "../../../src/shared/secrets/types.js";
+import { DopplerProvider } from "../../../src/secrets/stores/doppler.js";
+import { OnePasswordProvider } from "../../../src/secrets/stores/onepassword.js";
+import type { SecretRef } from "../../../src/secrets/stores/types.js";
 import {
   NO_SECRETS_STORE,
   NO_TOKEN_NOT_NEEDED,

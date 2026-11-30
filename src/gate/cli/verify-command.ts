@@ -11,7 +11,7 @@ import {
   personServerFor,
   throughServer,
   type PersonServer,
-} from "../../ui/cli/person-server.js";
+} from "../../sign-in/person-server-cli.js";
 
 export const VERIFY_HELP = {
   usage: "verify [import|remove]",
@@ -92,7 +92,7 @@ export async function cmdVerify(
   if (!pos[0] || !project || (sub === "import" && !opt.env)) return usage();
   let exists = deps.projectExists;
   if (!exists) {
-    const w = await import("../../shared/environment-manager/workspaces.js");
+    const w = await import("../../projects/environment-manager/workspaces.js");
     exists = (p: string) => !!w.getWorkspaceByName(p);
   }
   if (!exists(project)) {

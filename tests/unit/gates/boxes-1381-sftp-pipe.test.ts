@@ -3,7 +3,7 @@ import { EventEmitter } from "events";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import { sftpProbe, type GateBox } from "../../../src/shared/gates/boxes.js";
+import { sftpProbe, type GateBox } from "../../../src/gate/boxes.js";
 
 const LINUX_MEMINFO = `MemTotal:       16314748 kB
 MemFree:         1203456 kB

@@ -1,4 +1,4 @@
-import type { FiledHit, FiledText } from "../shared/filed-text-check.js";
+import type { FiledHit, FiledText } from "../github/filed-text-check.js";
 import * as http from "http";
 import * as os from "os";
 import { spawn } from "child_process";
@@ -10,7 +10,7 @@ import {
   type ReportForm,
   type ReportKind,
 } from "./feedback.js";
-import type { Decision, FlowView } from "../ui/server/device-flows.js";
+import type { Decision, FlowView } from "../sign-in/device-flows.js";
 import {
   repoVisibilities,
   type PublicLookup,
@@ -29,8 +29,8 @@ import {
   shotStore,
 } from "./report-shots.js";
 import type { ReportShotHub, UploadWhy } from "./report-shot-hub.js";
-import type { GuardResult } from "../ui/server/request-guard.js";
-import { approverAllowed } from "../ui/server/approvals.js";
+import type { GuardResult } from "../sign-in/request-guard.js";
+import { approverAllowed } from "../approvals/approvals.js";
 import { isServerScope } from "../shared/agents/server-agent.js";
 
 export interface GhResult {

@@ -1,5 +1,5 @@
 import { product } from "../shared/product.js";
-import type { Runs } from "../shared/manifest/placement.js";
+import type { Runs } from "../projects/manifest/placement.js";
 
 export interface NotCheckedInput {
   env: string;

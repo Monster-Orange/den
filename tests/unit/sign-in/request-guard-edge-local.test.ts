@@ -12,7 +12,7 @@ import {
 import {
   cidrToSubnet,
   edgeNetworkSubnets,
-} from "../../../src/shared/edge/exposure.js";
+} from "../../../src/edge/exposure.js";
 
 const PORT = 41236;
 const EDGE = "den.acme.example";

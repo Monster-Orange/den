@@ -1,4 +1,4 @@
-import { isLoopbackName } from "../shared/web/web-url-check.js";
+import { isLoopbackName } from "../edge/web-url-check.js";
 
 export const PUSH_CONTACT_FALLBACK = "mailto:alerts@localhost";
 

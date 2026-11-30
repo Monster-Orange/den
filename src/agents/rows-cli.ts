@@ -16,7 +16,7 @@ import {
   rotationInfo,
   newestHandoff,
 } from "../shared/agents/rotation.js";
-import type { SessionInfo } from "../shared/sessions/types.js";
+import type { SessionInfo } from "../sessions/types.js";
 import {
   type McpLoadFailure,
   mcpLoadFailures,
@@ -28,7 +28,7 @@ import {
   HELPERS_READ_ONLY_NOTE,
   type HelperTranscript,
 } from "../shared/agents/helpers.js";
-import { state, contractInfo, withClient } from "../ui/cli/sessions-command.js";
+import * as sessionsCli from "../sessions/sessions-command.js";
 import { getRuntime } from "../shared/agents/runtimes.js";
 import { agentSessionName } from "../shared/agents/session-name.js";
 import { personaChangeRefusal } from "./lifecycle-cli.js";
@@ -36,8 +36,8 @@ import {
   defaultSessionTmpBase,
   removeSessionTmp,
 } from "../shared/agents/sandbox.js";
-import { resolveWorkspaceInput } from "../shared/environment-manager/workspaces.js";
-import { WORKSPACE_NAME_RE } from "../shared/agent-actor.js";
+import { resolveWorkspaceInput } from "../projects/environment-manager/workspaces.js";
+import { WORKSPACE_NAME_RE } from "../sign-in/agent-actor.js";
 import {
   usage,
   type AgentsResolved,
@@ -47,7 +47,7 @@ import {
   defaultDenBase,
   refused,
 } from "./deps-cli.js";
-import { inWorkspace } from "../shared/sessions/names.js";
+import { inWorkspace } from "../sessions/names.js";
 import { policyResolver, addPersonaNewer, personas } from "./personas-cli.js";
 import {
   inAgentOrder,
@@ -65,7 +65,7 @@ import {
 } from "../shared/agents/den-tools-version.js";
 import * as fs from "fs";
 import * as path from "path";
-import { HUB_SERVER } from "../shared/hub.js";
+import { HUB_SERVER } from "../hub-link/hub.js";
 import { sessionOf, plainLines } from "./start-cli.js";
 import {
   type AgentLinks,
@@ -80,8 +80,8 @@ import {
   isEnded,
   writeClearedAt,
 } from "../shared/agents/helpers-cleared.js";
-import type { HostClient } from "../shared/sessions/client.js";
-import { redactSecrets } from "../shared/redact.js";
+import type { HostClient } from "../sessions/client.js";
+import { redactSecrets } from "../secrets/redact.js";
 import type { ResolvedAgentsConfig } from "../shared/den-config.js";
 
 export interface AgentRow {
@@ -149,7 +149,7 @@ export function rowState(
   if (rec?.restartFailed) return "interrupted";
   if (rec?.endedAt)
     return rec.exitCode === undefined ? "exited" : `exited (${rec.exitCode})`;
-  if (s && s.exitCode !== undefined) return state(s);
+  if (s && s.exitCode !== undefined) return sessionsCli.state(s);
   return "interrupted";
 }
 
@@ -228,7 +228,7 @@ export function agentRows(
             lastRotation: rec.rotations[rec.rotations.length - 1],
           }
         : {}),
-      ...(s ? { session: contractInfo(s) } : {}),
+      ...(s ? { session: sessionsCli.contractInfo(s) } : {}),
     };
   };
   for (const s of sessions) {
@@ -324,7 +324,7 @@ export async function listAgents(
     } finally {
       c?.close();
     }
-  } else all = await withClient(d, (c) => c.list());
+  } else all = await sessionsCli.withClient(d, (c) => c.list());
   const sessions = all.filter((s) => inWorkspace(s, d.dist, ws));
   const records = listRecords(d.stateDir()).filter((r) => r.workspace === ws);
   noteEnded(d.stateDir(), sessions, records, d.sessionTmpBase);

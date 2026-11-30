@@ -1,5 +1,5 @@
 import { spawn } from "child_process";
-import { loadPty } from "../../../../src/shared/sessions/pty.js";
+import { loadPty } from "../../../../src/sessions/pty.js";
 
 export interface InTerminal {
   onText(fn: (all: string) => void): void;

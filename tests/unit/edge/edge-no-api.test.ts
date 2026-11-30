@@ -3,14 +3,14 @@ import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
 import * as yaml from "yaml";
-import { readEdgeConfig } from "../../../src/shared/edge/config.js";
+import { readEdgeConfig } from "../../../src/edge/config.js";
 import {
   edgeCommand,
   edgeCommandDrift,
   renderEdgeCompose,
   renderEdgeDynamic,
-} from "../../../src/shared/edge/render.js";
-import type { EdgeConfig } from "../../../src/shared/edge/types.js";
+} from "../../../src/edge/render.js";
+import type { EdgeConfig } from "../../../src/edge/types.js";
 
 const PROOF = "ab".repeat(32);
 

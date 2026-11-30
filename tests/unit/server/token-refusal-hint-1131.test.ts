@@ -3,7 +3,7 @@ import type * as http from "http";
 import {
   checkRequest,
   type GuardContext,
-} from "../../../src/ui/server/request-guard.js";
+} from "../../../src/sign-in/request-guard.js";
 
 const PORT = 4131;
 const TOKEN = "den_at_TESTONLY_1131_hint";

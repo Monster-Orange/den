@@ -11,8 +11,8 @@ import {
   pinGit,
   readPinRecord,
   type PinCommitDeps,
-} from "../../../src/ui/server/pin-commit.js";
-import { pinDoctorText } from "../../../src/shared/pin-record.js";
+} from "../../../src/updates/pin-commit.js";
+import { pinDoctorText } from "../../../src/updates/pin-record.js";
 
 const GH_URL = "https://github.com/acme/dist.git";
 let tmp: string;

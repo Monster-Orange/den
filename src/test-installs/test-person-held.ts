@@ -3,11 +3,11 @@ import {
   identityAnswer,
   identityKey,
   newChallenge,
-} from "../shared/den-identity.js";
-import { line, reviewLines } from "../shared/review-lines.js";
+} from "../sign-in/den-identity.js";
+import { line, reviewLines } from "../approvals/review-lines.js";
 import { mintSetupGrant, type Announced } from "./test-install-grant.js";
-import { personToken } from "../shared/web/web-secret.js";
-import type { HeldAction, HeldCheck } from "../ui/server/approval-routes.js";
+import { personToken } from "../sign-in/web-secret.js";
+import type { HeldAction, HeldCheck } from "../approvals/approval-routes.js";
 
 export const TEST_PERSON_SETUP_PATH = "held write test_person_setup";
 

@@ -12,7 +12,7 @@ import {
 import {
   NotificationStore,
   type Notification,
-} from "../../../src/shared/notifications.js";
+} from "../../../src/notifications/notifications.js";
 import {
   hubChangeAtStart,
   hubUrlSaved,

@@ -6,8 +6,8 @@ import { getCredentials } from "./headless-login.js";
 import { mintAccessToken } from "./token-providers/index.js";
 import type { Environment } from "../../shared/types/index.js";
 import { getDistRoot } from "../../shared/paths.js";
-import { PLAYWRIGHT_AUTH_DIR } from "../../shared/credential-paths.js";
-import { envSelector } from "../../shared/environment/env-selector.js";
+import { PLAYWRIGHT_AUTH_DIR } from "../../secrets/credential-paths.js";
+import { envSelector } from "../../projects/environment/env-selector.js";
 
 import { product } from "../../shared/product.js";
 const AUTH_DIR = path.resolve(getDistRoot(), PLAYWRIGHT_AUTH_DIR);

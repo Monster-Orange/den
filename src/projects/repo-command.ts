@@ -9,31 +9,31 @@ import {
   originRepoName,
   readManifest,
   repoManifestPath,
-} from "../shared/manifest/read-manifest.js";
+} from "./manifest/read-manifest.js";
 import { formatManifestYaml } from "./init.js";
 import {
   DEN_SERVICES_DIR,
   getFocusedWorkspaceName,
   readWorkspacesFile,
   writeWorkspacesFile,
-} from "../shared/environment-manager/workspaces.js";
+} from "./environment-manager/workspaces.js";
 import {
   resolveWorkspaceKey,
   workspaceNameRefusal,
   workspaceSlug,
-} from "../shared/workspace-name.js";
+} from "./workspace-name.js";
 import { reservedWorkspaceError } from "../shared/agents/server-agent.js";
 import {
   readCatalog,
   upsertCatalogEntry,
-} from "../shared/environment-manager/catalog.js";
+} from "./environment-manager/catalog.js";
 import {
   isGitRemote,
   isSafeRemote,
   redactRemote,
-} from "../shared/environment-manager/git-remote.js";
-import { ensureManagedServiceClone } from "../shared/environment-manager/workspace-manager.js";
-import { getGitHubCoords } from "../shared/smoke/git-remote.js";
+} from "./environment-manager/git-remote.js";
+import { ensureManagedServiceClone } from "./environment-manager/workspace-manager.js";
+import { getGitHubCoords } from "../gate/smoke/git-remote.js";
 import {
   detectRunCommands,
   detectTestCommand,
@@ -44,7 +44,7 @@ import {
   sidecarManifest,
   type DetectedCommands,
 } from "./repo-detect.js";
-import { printJson, quietStdout } from "../ui/cli/json-out.js";
+import { printJson, quietStdout } from "../shared/cli/json-out.js";
 
 export interface RepoAddArgs {
   spec: string;

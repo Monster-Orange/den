@@ -4,16 +4,16 @@ import * as http from "http";
 import type { AddressInfo } from "net";
 import * as os from "os";
 import * as path from "path";
-import { mintActorToken } from "../../../src/shared/actor-token.js";
+import { mintActorToken } from "../../../src/sign-in/actor-token.js";
 import { hubProjectChoices } from "../../../src/hub-link/hub.js";
 import type { HubProjectLink } from "../../../src/hub-link/hub-project-link.js";
 import {
   HELD_WRITE_RISK,
   isCriticalWrite,
   policyFor,
-} from "../../../src/shared/approval-policy.js";
-import { createApprovalQueue } from "../../../src/ui/server/approval-routes.js";
-import { heldActions } from "../../../src/ui/server/held-actions.js";
+} from "../../../src/approvals/approval-policy.js";
+import { createApprovalQueue } from "../../../src/approvals/approval-routes.js";
+import { heldActions } from "../../../src/approvals/held-actions.js";
 import {
   checkHubLinkHeld,
   runHubLinkHeld,

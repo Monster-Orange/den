@@ -2,7 +2,7 @@ import chalk from "chalk";
 import {
   loadApplications,
   loadApplicationTree,
-} from "../shared/environment-manager/load-applications.js";
+} from "../projects/environment-manager/load-applications.js";
 import type {
   Application,
   ApplicationContributor,
@@ -12,7 +12,7 @@ import { product } from "../shared/product.js";
 import type {
   Placement,
   RollupPlacement,
-} from "../shared/manifest/placement.js";
+} from "../projects/manifest/placement.js";
 
 export function describeAppPlacement(a: {
   placement: RollupPlacement;

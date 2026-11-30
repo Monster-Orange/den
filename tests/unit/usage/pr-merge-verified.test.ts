@@ -12,7 +12,7 @@ import {
   readRotation,
   writeRotation,
 } from "../../../src/shared/agents/rotation.js";
-import { ghPrState } from "../../../src/shared/git/gh-pr-state.js";
+import { ghPrState } from "../../../src/github/git/gh-pr-state.js";
 import {
   agentUsage,
   type PrStateCheck,

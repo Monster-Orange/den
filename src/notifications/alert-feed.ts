@@ -6,7 +6,7 @@ import {
   type AlertPrefs,
   type AlertWhy,
   inQuietHours,
-} from "../ui/server/alerts.js";
+} from "./alerts.js";
 import type { UiLanguage } from "../shared/ui-language.js";
 
 export interface Alert {

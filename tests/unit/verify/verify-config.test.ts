@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@jest/globals";
-import { validateManifest } from "../../../src/shared/manifest/validate-manifest.js";
-import { readVerifyModules } from "../../../src/shared/verify/config.js";
+import { validateManifest } from "../../../src/projects/manifest/validate-manifest.js";
+import { readVerifyModules } from "../../../src/gate/verify/config.js";
 
 const ENVS = ["local", "staging", "production"];
 

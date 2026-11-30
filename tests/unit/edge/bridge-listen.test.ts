@@ -9,9 +9,9 @@ import {
   readBridgeState,
   writeBridgeState,
   type Run,
-} from "../../../src/shared/edge/bridge-listen.js";
-import { bridgeListenLines } from "../../../src/ui/cli/doctor-command.js";
-import { readWebAuthConfig } from "../../../src/shared/web/web-session.js";
+} from "../../../src/edge/bridge-listen.js";
+import { bridgeListenLines } from "../../../src/doctor/doctor-command.js";
+import { readWebAuthConfig } from "../../../src/sign-in/web-session.js";
 import {
   PERSON_ONLY_SETTINGS,
   patchCliRows,

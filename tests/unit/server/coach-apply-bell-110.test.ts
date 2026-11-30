@@ -3,10 +3,10 @@ import type * as http from "http";
 import {
   handleCoachApplyRoute,
   type CoachApplyDeps,
-} from "../../../src/ui/server/coach-apply-routes.js";
-import { coachAskOf } from "../../../src/ui/server/approvals.js";
-import { heldWaiting } from "../../../src/ui/server/held-bell.js";
-import type { CoachFinding } from "../../../src/shared/coach/findings.js";
+} from "../../../src/coach/coach-apply-routes.js";
+import { coachAskOf } from "../../../src/approvals/approvals.js";
+import { heldWaiting } from "../../../src/notifications/held-bell.js";
+import type { CoachFinding } from "../../../src/coach/findings.js";
 
 const g = globalThis as unknown as { window?: unknown };
 const had = g.window;

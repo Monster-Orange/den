@@ -5,7 +5,7 @@ import * as path from "path";
 import { writeFileAtomic } from "../../shared/atomic-write.js";
 import type { DeployedRef } from "./branch-resolver.js";
 import { getDistRoot } from "../../shared/paths.js";
-import { assertSafeCloneDestination } from "../../shared/environment-manager/clone-guard.js";
+import { assertSafeCloneDestination } from "../../projects/environment-manager/clone-guard.js";
 
 const CLONES_DIR = path.resolve(getDistRoot(), ".smoke-clones");
 const DEPLOYED_SHA_FILE = ".deployed-sha";

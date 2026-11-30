@@ -31,7 +31,7 @@ import {
   renderDot,
   renderDiff,
   connectedComponent,
-} from "../../../../src/ui/cli/graph-command.js";
+} from "../../../../src/projects/graph-command.js";
 import type {
   DerivedEdge,
   ScannedRepo,

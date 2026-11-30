@@ -5,7 +5,7 @@ import * as yaml from "yaml";
 import { writeFileAtomic } from "../shared/atomic-write.js";
 import { must, sh } from "./exec.js";
 import { readWebPort } from "./config.js";
-import { probeIdentity } from "../shared/den-identity.js";
+import { probeIdentity } from "../sign-in/den-identity.js";
 import { getStateDir } from "../shared/paths.js";
 import { portInUse as portInUseAnywhere } from "./port-pick.js";
 import { product } from "../shared/product.js";

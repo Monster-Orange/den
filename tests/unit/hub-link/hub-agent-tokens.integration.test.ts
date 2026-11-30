@@ -6,7 +6,7 @@ import type { AddressInfo } from "net";
 import {
   actorTokenOf,
   verifyActorToken,
-} from "../../../src/shared/actor-token.js";
+} from "../../../src/sign-in/actor-token.js";
 import {
   agentsDir,
   readRecord,
@@ -25,10 +25,10 @@ import { cmdAgents } from "../../../src/ui/cli/agents-command.js";
 import {
   hubUpstream,
   resolveAgentsDeps,
-} from "../../../src/ui/cli/agent-ops.js";
+} from "../../../src/agents/agent-ops.js";
 import { handleHubProxy } from "../../../src/hub-link/hub-proxy-routes.js";
-import { listedSessions } from "../../../src/ui/server/session-routes.js";
-import { setPrincipal } from "../../../src/ui/server/request-guard.js";
+import { listedSessions } from "../../../src/sessions/session-routes.js";
+import { setPrincipal } from "../../../src/sign-in/request-guard.js";
 import { cleanupRigs, rig, settle, type Rig } from "../agents/helpers/rig.js";
 
 const INSTALL = "hubi_TESTONLY_249_install_token";

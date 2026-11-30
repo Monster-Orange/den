@@ -5,8 +5,8 @@ import {
   certNames,
   renderEdgeCompose,
   renderEdgeDynamic,
-} from "../../../src/shared/edge/render.js";
-import type { EdgeConfig } from "../../../src/shared/edge/types.js";
+} from "../../../src/edge/render.js";
+import type { EdgeConfig } from "../../../src/edge/types.js";
 import {
   withoutDashboard,
   withoutOwnerLabels,

@@ -4,7 +4,7 @@ import * as path from "path";
 import type {
   SecretRef,
   SecretsProvider,
-} from "../../../src/shared/secrets/types.js";
+} from "../../../src/secrets/stores/types.js";
 import { cmdAgents } from "../../../src/ui/cli/agents-command.js";
 import { cleanupRigs, rig, type Rig } from "./helpers/rig.js";
 import {

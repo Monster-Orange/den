@@ -1,10 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
-import {
-  connectHost,
-  type HostClient,
-} from "../../../src/shared/sessions/client.js";
-import { sessionPaths } from "../../../src/shared/sessions/paths.js";
-import type { SessionInfo } from "../../../src/shared/sessions/types.js";
+import { connectHost, type HostClient } from "../../../src/sessions/client.js";
+import { sessionPaths } from "../../../src/sessions/paths.js";
+import type { SessionInfo } from "../../../src/sessions/types.js";
 import { signedIn } from "./helpers/signed-in.js";
 import {
   startAgentsPageServer,

@@ -13,9 +13,9 @@ import {
   cliAuthHeaders,
   ensureWebSecret,
   personToken,
-} from "../../../src/shared/web/web-secret.js";
-import { recordAction, setAuditFile } from "../../../src/ui/server/audit.js";
-import { auditConfig } from "../../../src/shared/config-audit.js";
+} from "../../../src/sign-in/web-secret.js";
+import { recordAction, setAuditFile } from "../../../src/logs-audit/audit.js";
+import { auditConfig } from "../../../src/logs-audit/config-audit.js";
 import {
   enterTestPerson,
   testBedLines,
@@ -24,10 +24,10 @@ import {
 import {
   parseCreateArgs,
   renderDistribution,
-} from "../../../src/ui/cli/create.js";
-import { parseCliArgs } from "../../../src/ui/cli/flag-parser.js";
-import { isPersonCredentialEnv } from "../../../src/shared/actor-token.js";
-import { readAuditRows } from "../../../src/shared/audit-queue.js";
+} from "../../../src/distribution/create.js";
+import { parseCliArgs } from "../../../src/shared/cli/flag-parser.js";
+import { isPersonCredentialEnv } from "../../../src/sign-in/actor-token.js";
+import { readAuditRows } from "../../../src/logs-audit/audit-queue.js";
 
 let tmp = "";
 beforeEach(() => {

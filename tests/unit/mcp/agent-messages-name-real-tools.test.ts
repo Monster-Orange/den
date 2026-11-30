@@ -4,14 +4,14 @@ import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import * as fs from "fs";
 import * as path from "path";
 import type { ZodTypeAny } from "zod";
-import { toolsFor } from "../../../src/ui/mcp/tools.js";
+import { toolsFor } from "../../../src/mcp/tools.js";
 import type { DenApi } from "../../../src/ui/mcp/api.js";
 import * as mcpServer from "../../../src/ui/mcp/server.js";
 import {
   backMessage,
   type RestartMarker,
-} from "../../../src/ui/server/server-restart.js";
-import type { LastUpdate } from "../../../src/ui/server/den-update.js";
+} from "../../../src/updates/server-restart.js";
+import type { LastUpdate } from "../../../src/updates/den-update.js";
 import {
   MCP_ACTIONS,
   type ResolvedMcpConfig,

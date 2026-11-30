@@ -14,7 +14,7 @@ import {
   flushAuditSends,
   setAuditSender,
   type AuditSender,
-} from "../../../src/shared/config-audit.js";
+} from "../../../src/logs-audit/config-audit.js";
 import {
   AUDIT_PERSON_QUEUE_DIR,
   AUDIT_QUEUE_DIR,
@@ -30,12 +30,12 @@ import {
   type CliAuditRow,
   wasSentAuditCopy,
   type QueuedAuditRow,
-} from "../../../src/shared/audit-queue.js";
+} from "../../../src/logs-audit/audit-queue.js";
 import {
   recordQueuedAuditRow,
   recordSentAuditRow,
   setAuditFile,
-} from "../../../src/ui/server/audit.js";
+} from "../../../src/logs-audit/audit.js";
 
 let state = "";
 beforeEach(() => {

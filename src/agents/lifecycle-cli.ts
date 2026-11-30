@@ -5,7 +5,7 @@ import {
   readRecord,
   listRecords,
 } from "../shared/agents/records.js";
-import type { SessionInfo } from "../shared/sessions/types.js";
+import type { SessionInfo } from "../sessions/types.js";
 import {
   type AgentsResolved,
   EXIT_POLL_MS,
@@ -20,7 +20,7 @@ import {
   realOr,
   workspaceRepoFolders,
 } from "./import-create-cli.js";
-import { withClient } from "../ui/cli/sessions-command.js";
+import { withClient } from "../sessions/sessions-command.js";
 import {
   sessionOf,
   type Started,
@@ -41,8 +41,8 @@ import {
   startAgent,
   type StartRequest,
 } from "./start-cli.js";
-import { HostError } from "../shared/sessions/client.js";
-import { revokeAgentTokens } from "../shared/actor-token.js";
+import { HostError } from "../sessions/client.js";
+import { revokeAgentTokens } from "../sign-in/actor-token.js";
 import { removeSessionTmp } from "../shared/agents/sandbox.js";
 import {
   rotationOf,
@@ -88,10 +88,10 @@ import {
   withAgentLock,
   AgentLockBusy,
 } from "../shared/agents/agent-lock.js";
-import { auditConfig } from "../shared/config-audit.js";
-import { NotificationStore } from "../shared/notifications.js";
+import { auditConfig } from "../logs-audit/config-audit.js";
+import { NotificationStore } from "../notifications/notifications.js";
 import { isServerScope } from "../shared/agents/server-agent.js";
-import { sessionName } from "../shared/sessions/names.js";
+import { sessionName } from "../sessions/names.js";
 
 export interface Stopped {
   rec: AgentRecord;

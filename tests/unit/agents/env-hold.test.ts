@@ -24,10 +24,10 @@ import {
   ENV_HOLD_ON_ACTION,
 } from "../../../src/shared/agents/env-hold-rollout.js";
 import { agentSessionEnv } from "../../../src/shared/agents/runtimes.js";
-import { ACTOR_TOKEN_FILE_ENV } from "../../../src/shared/actor-token.js";
+import { ACTOR_TOKEN_FILE_ENV } from "../../../src/sign-in/actor-token.js";
 import { readAgentsConfig } from "../../../src/shared/den-config.js";
 import { readRecord, writeRecord } from "../../../src/shared/agents/records.js";
-import { envHoldLines } from "../../../src/ui/cli/doctor-env-hold.js";
+import { envHoldLines } from "../../../src/doctor/doctor-env-hold.js";
 import { cmdAgents } from "../../../src/ui/cli/agents-command.js";
 import { agentGitEnv } from "../../../src/shared/agents/git-signing.js";
 import { cleanupRigs, rig, settle, type Rig } from "./helpers/rig.js";

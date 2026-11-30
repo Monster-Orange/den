@@ -8,8 +8,8 @@ import {
   includeFiles,
   sharedCa,
   syncIncluded,
-} from "../../../src/shared/edge/runtime.js";
-import type { EdgeConfig } from "../../../src/shared/edge/types.js";
+} from "../../../src/edge/runtime.js";
+import type { EdgeConfig } from "../../../src/edge/types.js";
 
 const base: EdgeConfig = {
   org: "acme",

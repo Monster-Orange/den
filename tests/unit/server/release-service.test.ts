@@ -33,7 +33,7 @@ import {
   DEPLOYS_OFF_MESSAGE,
   type ReleaseEvent,
   type DeployPlanEntry,
-} from "../../../src/ui/server/release-service.js";
+} from "../../../src/updates/release-service.js";
 
 const mockExecFile = execFile as unknown as jest.Mock;
 const mockReadReleaseConfig = readReleaseConfig as jest.MockedFunction<

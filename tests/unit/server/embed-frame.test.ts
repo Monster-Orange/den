@@ -1,13 +1,13 @@
 import { describe, expect, it } from "@jest/globals";
-import { EmbedKeys } from "../../../src/ui/server/embed-keys.js";
+import { EmbedKeys } from "../../../src/apps/embed-keys.js";
 import {
   checkOrigin,
   embedSettings,
   frameHeaders,
   originListed,
   patchEmbed,
-} from "../../../src/ui/server/embed-settings.js";
-import { embedConfigJson } from "../../../src/ui/server/embed-routes.js";
+} from "../../../src/apps/embed-settings.js";
+import { embedConfigJson } from "../../../src/apps/embed-routes.js";
 import type { UserConfig } from "../../../src/shared/den-config.js";
 
 describe("an origin, exactly", () => {

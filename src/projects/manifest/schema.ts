@@ -1,9 +1,9 @@
 
 import { z } from "zod";
-import { journeysAppSchema } from "../../pillars/journeys/app-config.js";
-import { SECRET_ENV_KEY_RE, secretEnvRefError } from "../../shared/secrets/secret-env.js";
-import { reviewSchema } from "../../shared/review/rules.js";
-import { verifySchema } from "../../shared/verify/config.js";
+import { journeysAppSchema } from "../../gate/pillars/journeys/app-config.js";
+import { SECRET_ENV_KEY_RE, secretEnvRefError } from "../../secrets/stores/secret-env.js";
+import { reviewSchema } from "../../github/review/rules.js";
+import { verifySchema } from "../../gate/verify/config.js";
 
 export const CURRENT_SCHEMA_VERSION = 1;
 export const KNOWN_VERSIONS = [1] as const;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { SizeLead } from "../../../src/ui/server/term-size-lead.js";
+import { SizeLead } from "../../../src/sessions/term-size-lead.js";
 
 const S = { cols: 120, rows: 40 };
 const T = { cols: 80, rows: 30 };

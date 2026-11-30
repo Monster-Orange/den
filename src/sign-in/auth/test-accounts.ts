@@ -1,6 +1,6 @@
 
 import { readDenConfig } from "../../shared/den-config.js";
-import type { SecretRef } from "../../shared/secrets/index.js";
+import type { SecretRef } from "../../secrets/stores/index.js";
 
 export type TestRole = "admin" | "user" | "beta" | "root_admin";
 

@@ -6,7 +6,7 @@ import {
   unqueueAuditRow,
   type CliAuditRow,
 } from "./audit-queue.js";
-import { auditVia } from "../shared/test-person.js";
+import { auditVia } from "../test-installs/test-person.js";
 
 export interface ConfigAuditRow {
   verb:

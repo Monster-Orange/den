@@ -15,14 +15,14 @@ import {
   resumeAgent,
   startAgent,
   stopAgent,
-} from "../../../src/ui/cli/agent-ops.js";
+} from "../../../src/agents/agent-ops.js";
 import { cmdAgents } from "../../../src/ui/cli/agents-command.js";
-import { handleAgentRoutes } from "../../../src/ui/server/agent-routes.js";
+import { handleAgentRoutes } from "../../../src/agents/agent-routes.js";
 import {
   jsonApiErrors,
   newRequestId,
 } from "../../../src/ui/server/http-errors.js";
-import { callTool } from "../../../src/ui/mcp/tools.js";
+import { callTool } from "../../../src/mcp/tools.js";
 import { DenHttpError, type DenApi } from "../../../src/ui/mcp/api.js";
 import {
   quarantinedHtml,

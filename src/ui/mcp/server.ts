@@ -3,13 +3,13 @@ import { isServerScope } from "../../shared/agents/server-agent.js";
 import { randomUUID } from "crypto";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { agentAuditHeaders } from "../../shared/agent-actor.js";
+import { agentAuditHeaders } from "../../sign-in/agent-actor.js";
 import {
   readAgentsConfig,
   readMcpConfig,
   type ResolvedMcpConfig,
 } from "../../shared/den-config.js";
-import { readWebPort } from "../../shared/edge/config.js";
+import { readWebPort } from "../../edge/config.js";
 import {
   engineVersion,
   getEngineRoot,
@@ -19,23 +19,23 @@ import {
   engineWatch,
   toolsStaleMessage,
   type EngineCheck,
-} from "../server/engine-stamp.js";
+} from "../../updates/engine-stamp.js";
 import {
   ACTOR_TOKEN_FILE_ENV,
   actorTokenOf,
   isAgentTokenEnv,
   lookupActorToken,
-} from "../../shared/actor-token.js";
+} from "../../sign-in/actor-token.js";
 import { product } from "../../shared/product.js";
 import { DEFAULT_PORT } from "../../shared/constants.js";
 import { createDenApi, type DenApi } from "./api.js";
-import { ownServer } from "../cli/server-identity.js";
+import { ownServer } from "../../edge/server-identity.js";
 import {
   approvalsState,
   callTool,
   toolsFor,
   type ToolContext,
-} from "./tools.js";
+} from "../../mcp/tools.js";
 import { plural } from "../../shared/plural.js";
 import {
   checkGrants,
@@ -43,7 +43,7 @@ import {
   ScopeUsageError,
   type McpScope,
 } from "./scope.js";
-import { denWebBase } from "../../shared/web/web-dial.js";
+import { denWebBase } from "../../edge/web-dial.js";
 
 export interface DenMcpOptions {
   cfg: ResolvedMcpConfig;
@@ -503,9 +503,9 @@ export async function runMcpHeaders(argv: string[]): Promise<number> {
   const { projectMcpHeaders, parseProjectMcpServers } =
     await import("../../shared/agents/project-mcp.js");
   const { workspaceMcpServersRaw } =
-    await import("../../shared/environment-manager/workspaces.js");
+    await import("../../projects/environment-manager/workspaces.js");
   const { getSecretsProvider, namedSecretRef } =
-    await import("../../shared/secrets/index.js");
+    await import("../../secrets/stores/index.js");
   const r = await projectMcpHeaders(name, {
     env: process.env,
     stateDir: getStateDir(),

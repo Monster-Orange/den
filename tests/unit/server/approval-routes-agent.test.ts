@@ -7,17 +7,17 @@ import * as path from "path";
 import {
   mintActorToken,
   revokeAgentTokens,
-} from "../../../src/shared/actor-token.js";
+} from "../../../src/sign-in/actor-token.js";
 import {
   createApprovalQueue,
   handleApprovalRoutes,
   type HeldActions,
-} from "../../../src/ui/server/approval-routes.js";
+} from "../../../src/approvals/approval-routes.js";
 import {
   setPrincipal,
   type GuardResult,
   type Principal,
-} from "../../../src/ui/server/request-guard.js";
+} from "../../../src/sign-in/request-guard.js";
 
 const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), "den-apagent-"));
 const ran: string[] = [];

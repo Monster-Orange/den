@@ -8,8 +8,8 @@ import {
   tellHubDenUrl,
 } from "../../../src/hub-link/hub-den-url.js";
 import { HubCallError, hubPutDenUrl } from "../../../src/hub-link/hub.js";
-import { setConfigAuditSink } from "../../../src/shared/config-audit.js";
-import { readAuditRows } from "../../../src/shared/audit-queue.js";
+import { setConfigAuditSink } from "../../../src/logs-audit/config-audit.js";
+import { readAuditRows } from "../../../src/logs-audit/audit-queue.js";
 
 let dir = "";
 beforeEach(() => {

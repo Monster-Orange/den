@@ -4,7 +4,7 @@ import {
   takeWorkspaceFlags,
   unknownCommandFlags,
   workspaceFlagRequiresActive,
-} from "../../../src/ui/cli/flag-parser.js";
+} from "../../../src/shared/cli/flag-parser.js";
 
 describe("workspaceFlagRequiresActive", () => {
   it("requires an active workspace for commands that change what is running", () => {

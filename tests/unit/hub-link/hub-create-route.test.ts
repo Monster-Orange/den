@@ -9,7 +9,7 @@ import {
   hubProjectRoute,
   HUB_PROJECT_ROUTE,
 } from "../../../src/hub-link/hub-project-routes.js";
-import { AUDIT_HEADERS } from "../../../src/shared/agent-actor.js";
+import { AUDIT_HEADERS } from "../../../src/sign-in/agent-actor.js";
 import {
   settleHubCreate,
   type HubCreate,

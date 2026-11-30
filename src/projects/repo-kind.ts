@@ -1,5 +1,5 @@
 import { readManifest } from "./manifest/read-manifest.js";
-import type { DerivedGraph } from "../shared/environment-manager/derivation/types.js";
+import type { DerivedGraph } from "./environment-manager/derivation/types.js";
 import type { RawManifest, RepoKind } from "../shared/types/index.js";
 
 export function repoKind(repoPath: string): RepoKind {

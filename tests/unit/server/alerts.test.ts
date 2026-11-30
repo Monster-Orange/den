@@ -2,7 +2,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
-import { NotificationStore } from "../../../src/shared/notifications.js";
+import { NotificationStore } from "../../../src/notifications/notifications.js";
 import {
   ALERT_TEST_WORDS,
   ALERT_WORDS,
@@ -11,9 +11,12 @@ import {
   alertSettings,
   inQuietHours,
   patchAlerts,
-} from "../../../src/ui/server/alerts.js";
-import { AlertFeed, type Alert } from "../../../src/ui/server/alert-feed.js";
-import { Attention } from "../../../src/ui/server/attention.js";
+} from "../../../src/notifications/alerts.js";
+import {
+  AlertFeed,
+  type Alert,
+} from "../../../src/notifications/alert-feed.js";
+import { Attention } from "../../../src/notifications/attention.js";
 import { UI_LANGUAGES } from "../../../src/shared/ui-language.js";
 
 let dir = "";

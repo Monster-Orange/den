@@ -24,8 +24,8 @@ import {
   sandboxFor,
   sandboxHidesFile,
 } from "../../../src/shared/agents/sandbox.js";
-import { agentSandboxInput } from "../../../src/ui/cli/agent-ops.js";
-import { signingInSandbox } from "../../../src/ui/cli/doctor-command.js";
+import { agentSandboxInput } from "../../../src/agents/agent-ops.js";
+import { signingInSandbox } from "../../../src/doctor/doctor-command.js";
 import {
   GPG_REFUSAL_NOTE,
   refusalNote,

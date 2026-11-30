@@ -46,8 +46,8 @@ export function leadAskText(
 
 export async function leadCandidates(): Promise<LeadCandidate[]> {
   const [{ webDeps }, { personaLookup }] = await Promise.all([
-    import("./agent-routes.js"),
-    import("../cli/agent-ops.js"),
+    import("../../agents/agent-routes.js"),
+    import("../../agents/agent-ops.js"),
   ]);
   const d = webDeps();
   const records = listRecords(getStateDir()).filter(
@@ -77,8 +77,8 @@ export async function leadCandidates(): Promise<LeadCandidate[]> {
 export async function tellLead(lead: string, text: string): Promise<boolean> {
   try {
     const [{ webDeps }, ops] = await Promise.all([
-      import("./agent-routes.js"),
-      import("../cli/agent-ops.js"),
+      import("../../agents/agent-routes.js"),
+      import("../../agents/agent-ops.js"),
     ]);
     return await ops.typeIntoAgent(webDeps(), lead, text);
   } catch {

@@ -1,4 +1,4 @@
-import { runSessionHost } from "../../../../src/shared/sessions/host.js";
+import { runSessionHost } from "../../../../src/sessions/host.js";
 import { pipePtyFactory } from "./fake-pty.js";
 
 const stateDir = process.argv[2];

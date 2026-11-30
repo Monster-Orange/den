@@ -1,8 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import type { Browser, Page } from "playwright";
-import { connectHost } from "../../../src/shared/sessions/client.js";
-import { sessionPaths } from "../../../src/shared/sessions/paths.js";
-import { NotificationStore } from "../../../src/shared/notifications.js";
+import { connectHost } from "../../../src/sessions/client.js";
+import { sessionPaths } from "../../../src/sessions/paths.js";
+import { NotificationStore } from "../../../src/notifications/notifications.js";
 import { signIn } from "./helpers/signed-in.js";
 import type { ScriptedPty } from "../sessions/helpers/fake-pty.js";
 import {

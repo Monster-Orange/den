@@ -2,21 +2,24 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
-import { NotificationStore } from "../../../src/shared/notifications";
-import { Attention, RESUME_AFTER_MS } from "../../../src/ui/server/attention";
+import { NotificationStore } from "../../../src/notifications/notifications";
+import {
+  Attention,
+  RESUME_AFTER_MS,
+} from "../../../src/notifications/attention";
 import {
   ATTENTION_EVENTS,
   attentionOf,
 } from "../../../src/shared/agents/guardrails/attention-hook";
-import { agentEnded } from "../../../src/ui/server/notification-service";
+import { agentEnded } from "../../../src/notifications/notification-service";
 import { denClaude } from "../../../src/shared/agents/den-claude";
 import { promptOnScreen } from "../../../src/shared/agents/trust-prompt";
-import * as updateCheckMod from "../../../src/ui/server/update-check";
+import * as updateCheckMod from "../../../src/updates/update-check";
 import {
   updateCheck,
   type UpdateCheckDeps,
   type UpdateWait,
-} from "../../../src/ui/server/update-check";
+} from "../../../src/updates/update-check";
 
 let dir = "";
 let clock = Date.parse("2026-01-02T03:04:05.000Z");

@@ -9,7 +9,7 @@ import {
   toolsFor,
   approvalsState,
   type ToolContext,
-} from "../../../src/ui/mcp/tools.js";
+} from "../../../src/mcp/tools.js";
 import {
   Refusal,
   assertLifecycleCmd,

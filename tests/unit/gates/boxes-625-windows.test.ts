@@ -7,15 +7,15 @@ import {
   checkBox,
   type BoxProbe,
   type GateBox,
-} from "../../../src/shared/gates/boxes.js";
-import { GateStore } from "../../../src/shared/gates/store.js";
-import { gateView } from "../../../src/shared/gates/view.js";
-import { boxLines } from "../../../src/ui/cli/doctor-boxes.js";
+} from "../../../src/gate/boxes.js";
+import { GateStore } from "../../../src/gate/store.js";
+import { gateView } from "../../../src/gate/view.js";
+import { boxLines } from "../../../src/doctor/doctor-boxes.js";
 import {
   boxStatusLines,
   cmdGate,
   type GateDeps,
-} from "../../../src/ui/cli/gate-command.js";
+} from "../../../src/gate/cli/gate-command.js";
 
 const tmps: string[] = [];
 afterEach(() => {

@@ -1,6 +1,6 @@
 import * as fs from "fs";
 import * as path from "path";
-import { redactSecrets } from "../shared/redact.js";
+import { redactSecrets } from "../secrets/redact.js";
 
 export const WEB_LOG_KINDS: ReadonlySet<string> = new Set([
   "lifecycle",

@@ -11,8 +11,8 @@ import {
 import {
   isMutatingGet,
   routeClass,
-} from "../../../src/ui/server/route-classes.js";
-import { validateManifest } from "../../../src/shared/manifest/validate-manifest.js";
+} from "../../../src/sign-in/route-classes.js";
+import { validateManifest } from "../../../src/projects/manifest/validate-manifest.js";
 
 let tmp = "";
 let home = "";

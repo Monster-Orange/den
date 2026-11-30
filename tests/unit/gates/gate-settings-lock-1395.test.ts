@@ -3,7 +3,7 @@ import { spawn } from "child_process";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import { GateLockBusy, GateStore } from "../../../src/shared/gates/store.js";
+import { GateLockBusy, GateStore } from "../../../src/gate/store.js";
 
 let dir = "";
 beforeEach(() => {

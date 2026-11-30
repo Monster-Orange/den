@@ -2,10 +2,10 @@ import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import { GateStore, checkGatePatch } from "../../../src/shared/gates/store.js";
-import { gateView } from "../../../src/shared/gates/view.js";
-import type { VmReading } from "../../../src/shared/gates/vms.js";
-import { machineLines, slotLine } from "../../../src/ui/cli/gate-command.js";
+import { GateStore, checkGatePatch } from "../../../src/gate/store.js";
+import { gateView } from "../../../src/gate/view.js";
+import type { VmReading } from "../../../src/gate/vms.js";
+import { machineLines, slotLine } from "../../../src/gate/cli/gate-command.js";
 
 const GB = 1024 ** 3;
 const T0 = Date.parse("2026-11-22T21:00:00Z");

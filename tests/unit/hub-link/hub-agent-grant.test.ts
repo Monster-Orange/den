@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import { NotificationStore } from "../../../src/shared/notifications.js";
+import { NotificationStore } from "../../../src/notifications/notifications.js";
 import * as grant from "../../../src/hub-link/hub-agent-grant.js";
 import {
   AGENT_GRANT_NOTE_SUBJECT,

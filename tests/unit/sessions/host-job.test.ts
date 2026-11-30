@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import { hostJob } from "../../../src/ui/cli/sessions-command.js";
+import { hostJob } from "../../../src/sessions/sessions-command.js";
 
 const tmps: string[] = [];
 afterEach(() => {

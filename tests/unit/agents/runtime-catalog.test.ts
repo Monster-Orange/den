@@ -17,7 +17,7 @@ import {
   resolveAgentsDeps,
   setRuntimePath,
   startAgent,
-} from "../../../src/ui/cli/agent-ops.js";
+} from "../../../src/agents/agent-ops.js";
 import { cmdAgents } from "../../../src/ui/cli/agents-command.js";
 import { cleanupRigs, rig, type Rig } from "./helpers/rig.js";
 

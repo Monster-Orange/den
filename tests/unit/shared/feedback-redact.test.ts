@@ -3,7 +3,7 @@ import {
   issueBody,
   redactReport,
   type RedactNames,
-} from "../../../src/shared/feedback.js";
+} from "../../../src/reports/feedback.js";
 
 const names: RedactNames = {
   home: "/Users/pat",

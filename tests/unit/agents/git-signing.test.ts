@@ -13,7 +13,7 @@ import { readAgentsConfig } from "../../../src/shared/den-config.js";
 import { agentSessionEnv } from "../../../src/shared/agents/runtimes.js";
 import { cmdAgents } from "../../../src/ui/cli/agents-command.js";
 import { cleanupRigs, rig } from "./helpers/rig.js";
-import { signingLines } from "../../../src/ui/cli/doctor-command.js";
+import { signingLines } from "../../../src/doctor/doctor-command.js";
 
 let dir: string;
 let key: string;

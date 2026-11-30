@@ -1,4 +1,4 @@
-import { writeCurrentPerfRunReport } from "../../../shared/perf/report-store.js";
+import { writeCurrentPerfRunReport } from "../../perf/report-store.js";
 
 function main(): void {
   const environment = process.env.PERF_ENVIRONMENT;

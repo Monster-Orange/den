@@ -1,6 +1,6 @@
 import * as fs from "fs";
 import * as path from "path";
-import { redactSecrets } from "../shared/redact.js";
+import { redactSecrets } from "../secrets/redact.js";
 
 export const SERVER_LOG_LIMITS = {
   max_mb: { def: 20, min: 1, max: 1024 },

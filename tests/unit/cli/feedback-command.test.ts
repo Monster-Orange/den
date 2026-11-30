@@ -2,7 +2,7 @@ import { describe, expect, it } from "@jest/globals";
 import {
   cmdFeedback,
   type FeedbackIo,
-} from "../../../src/ui/cli/feedback-command.js";
+} from "../../../src/reports/feedback-command.js";
 
 interface Call {
   method: string;

@@ -6,11 +6,11 @@ import {
   identityKey,
   probeIdentity,
   type ProbeResult,
-} from "../shared/den-identity.js";
-import { localhostOrigin } from "../shared/web/web-session.js";
+} from "../sign-in/den-identity.js";
+import { localhostOrigin } from "../sign-in/web-session.js";
 import { denWebBase } from "./web-dial.js";
 import { isLoopbackName } from "./web-url-check.js";
-import { readWebSecret } from "../shared/web/web-secret.js";
+import { readWebSecret } from "../sign-in/web-secret.js";
 import { portInUse } from "./port-pick.js";
 import { addressWord, type AddressWord } from "./address-words.js";
 import { portOwner, type PortOwner } from "./port-owner.js";

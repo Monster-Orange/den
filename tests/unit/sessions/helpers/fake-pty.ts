@@ -3,7 +3,7 @@ import type {
   PtyFactory,
   PtyProcess,
   PtySpawnOptions,
-} from "../../../../src/shared/sessions/pty.js";
+} from "../../../../src/sessions/pty.js";
 
 export class ScriptedPty implements PtyProcess {
   readonly pid = process.pid;

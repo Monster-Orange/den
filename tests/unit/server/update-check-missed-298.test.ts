@@ -9,7 +9,7 @@ import {
   tickBegun,
   writeCheckState,
   type CheckState,
-} from "../../../src/ui/server/update-check.js";
+} from "../../../src/updates/update-check.js";
 
 const MIN = 60_000;
 const EVERY = 30 * MIN;

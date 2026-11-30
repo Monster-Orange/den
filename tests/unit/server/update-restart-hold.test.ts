@@ -8,8 +8,8 @@ import {
   updateCheck,
   type UpdateCheckDeps,
   type UpdateWait,
-} from "../../../src/ui/server/update-check.js";
-import { updateDen } from "../../../src/ui/server/den-update.js";
+} from "../../../src/updates/update-check.js";
+import { updateDen } from "../../../src/updates/den-update.js";
 import { readServerAgentConfig } from "../../../src/shared/den-config.js";
 
 function clock() {

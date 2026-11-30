@@ -6,13 +6,13 @@ import {
   githubClientId,
   githubEndpoints,
   MO_DEN_GITHUB_CLIENT_ID,
-} from "../../../src/shared/github-app.js";
+} from "../../../src/github/github-app.js";
 import {
   githubDeviceClient,
   githubPrincipal,
   runDeviceFlow,
   type DeviceCode,
-} from "../../../src/shared/github-device.js";
+} from "../../../src/github/github-device.js";
 import {
   startFakeGithub,
   type FakeGithub,

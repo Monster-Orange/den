@@ -2,8 +2,8 @@ import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import { ServerKeys } from "../../../src/ui/server/embed-server-keys.js";
-import { embedStateView } from "../../../src/ui/server/embed-routes.js";
+import { ServerKeys } from "../../../src/apps/embed-server-keys.js";
+import { embedStateView } from "../../../src/apps/embed-routes.js";
 
 const grant = {
   project: "north",

@@ -6,7 +6,7 @@ import * as path from "path";
 import {
   projectName,
   stackWorkspace,
-} from "../../../src/shared/stacks/render.js";
+} from "../../../src/projects/stacks/render.js";
 
 const ENGINE = path.resolve(__dirname, "../../..");
 let tmp = "";

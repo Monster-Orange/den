@@ -6,15 +6,15 @@ import type {
 import chalk from "chalk";
 import { plural } from "../../shared/plural.js";
 import { DenCliHelp } from "./help-cli.js";
-import { cliPrompts } from "../../ui/cli/prompts.js";
-import { envSelector } from "../../shared/environment/env-selector.js";
-import { resolvePerformanceModules } from "../../ui/cli/module-selection.js";
-import { moduleScanner } from "../../shared/test-discovery/module-scanner.js";
-import { testRunner } from "../../ui/cli/test-runner.js";
+import { cliPrompts } from "../../shared/cli/prompts.js";
+import { envSelector } from "../../projects/environment/env-selector.js";
+import { resolvePerformanceModules } from "../../gate/cli/module-selection.js";
+import { moduleScanner } from "../../gate/test-discovery/module-scanner.js";
+import { testRunner } from "../../gate/cli/test-runner.js";
 import { engineBin } from "../../shared/engine.js";
 import { getDistRoot, getInvokeCwd } from "../../shared/paths.js";
-import { spinner as ora } from "../../ui/cli/spinner.js";
-import { resultsViewer } from "../../ui/cli/results-viewer.js";
+import { spinner as ora } from "../../shared/cli/spinner.js";
+import { resultsViewer } from "../../gate/cli/results-viewer.js";
 import {
   assertDenConfigValid,
   waiveInvalidOrgs,
@@ -26,11 +26,11 @@ import { product } from "../../shared/product.js";
 import {
   validateManifestLayers,
   validateManifest,
-} from "../../shared/manifest/validate-manifest.js";
+} from "../../projects/manifest/validate-manifest.js";
 import * as fs from "fs";
 import * as nodePath from "path";
-import { validateAll, validateAllFailed } from "../../ui/cli/validate-all.js";
-import { heldManifestsDir } from "../../shared/manifest/read-manifest.js";
+import { validateAll, validateAllFailed } from "../../projects/validate-all.js";
+import { heldManifestsDir } from "../../projects/manifest/read-manifest.js";
 
 function resolveCliBaseApiUrl(explicitBaseApiUrl?: string): string | undefined {
   return (
@@ -302,7 +302,7 @@ export class DenCliChecks extends DenCliHelp {
     }
     try {
       const { secretsConfigWarnings } =
-        await import("../../shared/secrets/index.js");
+        await import("../../secrets/stores/index.js");
       for (const w of secretsConfigWarnings())
         console.warn(chalk.yellow(`\n  ⚠  ${w.replace(/\n/g, "\n     ")}`));
     } catch {
@@ -310,9 +310,9 @@ export class DenCliChecks extends DenCliHelp {
     }
     {
       const { hasEdgeBlock, readEdgeConfig } =
-        await import("../../shared/edge/config.js");
+        await import("../../edge/config.js");
       const { edgeTlsWarnings, tlsStrategyFor, warnImplicitTlsOnce } =
-        await import("../../shared/edge/tls.js");
+        await import("../../edge/tls.js");
       let edge: ReturnType<typeof readEdgeConfig> | null = null;
       try {
         if (hasEdgeBlock()) edge = readEdgeConfig();
@@ -328,7 +328,7 @@ export class DenCliChecks extends DenCliHelp {
         const d = tlsStrategyFor(edge).detect();
         if (!d.available) warn(`edge.tls ${edge.tls.strategy}: ${d.reason}`);
         const { edgeAccessWarnings } =
-          await import("../../shared/edge/access-sweep.js");
+          await import("../../edge/access-sweep.js");
         for (const w of edgeAccessWarnings(edge)) warn(w);
       }
     }
@@ -337,7 +337,7 @@ export class DenCliChecks extends DenCliHelp {
         fixturePersonOffInstallWarning,
         ignoredConfigWarning,
         readWebAuthConfig,
-      } = await import("../../shared/web/web-session.js");
+      } = await import("../../sign-in/web-session.js");
       try {
         const cfg = readWebAuthConfig(getDistRoot(), product().configFile);
         for (const w of [

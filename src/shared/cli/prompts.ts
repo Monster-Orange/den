@@ -6,10 +6,10 @@ import { existsSync, type Dirent } from "fs";
 import * as path from "path";
 import type { Environment, Pillar } from "../types/index.js";
 import { getReposRoot } from "../den-config.js";
-import { envSelector } from "../environment/env-selector.js";
-import { moduleScanner } from "../test-discovery/module-scanner.js";
+import { envSelector } from "../../projects/environment/env-selector.js";
+import { moduleScanner } from "../../gate/test-discovery/module-scanner.js";
 import * as yaml from "yaml";
-import { readManifestAsync } from "../manifest/read-manifest.js";
+import { readManifestAsync } from "../../projects/manifest/read-manifest.js";
 
 import { product } from "../product.js";
 import { getDistRoot } from "../paths.js";

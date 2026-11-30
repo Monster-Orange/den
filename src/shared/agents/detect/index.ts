@@ -10,7 +10,7 @@ import { CODEX_RULES } from "./rules/codex.js";
 import { GEMINI_RULES } from "./rules/gemini.js";
 import { GROK_RULES } from "./rules/grok.js";
 import { ANTIGRAVITY_RULES } from "./rules/antigravity.js";
-import type { StatusState } from "../../sessions/bell.js";
+import type { StatusState } from "../../../sessions/bell.js";
 
 export {
   detect,

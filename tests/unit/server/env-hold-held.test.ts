@@ -1,8 +1,8 @@
 import * as fs from "fs";
 import * as path from "path";
 import { describe, expect, it } from "@jest/globals";
-import { policyFor } from "../../../src/shared/approval-policy.js";
-import { CRITICAL_HELD_ACTIONS } from "../../../src/ui/server/held-actions.js";
+import { policyFor } from "../../../src/approvals/approval-policy.js";
+import { CRITICAL_HELD_ACTIONS } from "../../../src/approvals/held-actions.js";
 import {
   envAllowKeepOp,
   heldUnion,

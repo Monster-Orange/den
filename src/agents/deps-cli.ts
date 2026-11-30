@@ -3,8 +3,11 @@ import {
   type Resolved,
   loadWorkspaces,
   resolveDeps,
-} from "../ui/cli/sessions-command.js";
-import { type PersonServer, personServerFor } from "../ui/cli/person-server.js";
+} from "../sessions/sessions-command.js";
+import {
+  type PersonServer,
+  personServerFor,
+} from "../sign-in/person-server-cli.js";
 import {
   type ResolvedAgentsConfig,
   readAgentsConfig,
@@ -30,7 +33,7 @@ import {
 } from "../shared/agents/context-watch.js";
 import type { PermissionIntent } from "../shared/agents/permissions.js";
 import type { CatalogEntry } from "../shared/agents/catalog.js";
-import type { SecretsProvider, SecretRef } from "../shared/secrets/types.js";
+import type { SecretsProvider, SecretRef } from "../secrets/stores/types.js";
 import {
   type AccountSource,
   type PickDeps,
@@ -44,14 +47,11 @@ import {
   projectMcpHeadersHelper,
   parseProjectMcpServers,
 } from "../shared/agents/project-mcp.js";
-import type {
-  FeedLookup,
-  FeedOwnAddresses,
-} from "../shared/agents/feed-address.js";
+import type { FeedLookup, FeedOwnAddresses } from "../apps/feed-address.js";
 import {
   type HubProjectLink,
   hubProjectOf,
-} from "../shared/hub/hub-project-link.js";
+} from "../hub-link/hub-project-link.js";
 import {
   type SandboxWrap,
   type AgentSandboxInput,
@@ -63,12 +63,12 @@ import {
 } from "../shared/agents/sandbox.js";
 import type { RuntimeCopy } from "../shared/agents/runtime-search.js";
 import { type AgentMcp, getRuntime } from "../shared/agents/runtimes.js";
-import { projectHubLoop, hubLoopPrompt } from "../shared/hub/hub-loop.js";
-import { HUB_SERVER, hubTokenProblem } from "../shared/hub.js";
-import { ACTOR_TOKEN_FILE_ENV } from "../shared/actor-token.js";
-import { readWebPort } from "../shared/edge/config.js";
+import { projectHubLoop, hubLoopPrompt } from "../hub-link/hub-loop.js";
+import { HUB_SERVER, hubTokenProblem } from "../hub-link/hub.js";
+import { ACTOR_TOKEN_FILE_ENV } from "../sign-in/actor-token.js";
+import { readWebPort } from "../edge/config.js";
 import { DEFAULT_PORT } from "../shared/constants.js";
-import { denWebBase } from "../shared/web/web-dial.js";
+import { denWebBase } from "../edge/web-dial.js";
 import {
   SERVER_AGENT_ID,
   isServerScope,
@@ -79,21 +79,21 @@ import { getDistRoot } from "../shared/paths.js";
 import * as path from "path";
 import * as fs from "fs";
 import { cliEntrypoint } from "../shared/engine.js";
-import { edgeKeyDirs } from "../shared/edge/key-dirs.js";
+import { edgeKeyDirs } from "../edge/key-dirs.js";
 import { listOtherInstalls, registryDir } from "../shared/install-registry.js";
 import {
   AUDIT_SET_ASIDE_DIR,
   AUDIT_SET_ASIDE_MARK,
-} from "../shared/audit-file.js";
-import { gateDir } from "../shared/gates/store.js";
+} from "../logs-audit/audit-file.js";
+import { gateDir } from "../gate/store.js";
 import * as os from "os";
 import { envKey, installLocationEnv } from "../shared/product.js";
 import {
   PLAYWRIGHT_AUTH_DIR,
   REPO_SECRETS_FILE,
-} from "../shared/credential-paths.js";
+} from "../secrets/credential-paths.js";
 import { writeSandboxNote } from "../shared/agents/sandbox-set.js";
-import { projectRepoDirs } from "../shared/project-repo-dirs.js";
+import { projectRepoDirs } from "../projects/project-repo-dirs.js";
 import {
   workspaceRuntimeBin,
   workspaceAgentPermission,
@@ -104,11 +104,11 @@ import {
   setWorkspaceMcpServers,
   workspaceEventFeedsRaw,
   setWorkspaceEventFeeds,
-} from "../shared/environment-manager/workspaces.js";
+} from "../projects/environment-manager/workspaces.js";
 import { peopleWebUrl } from "../shared/agent-links.js";
 import { workspaceEnvAllowOf } from "./start-cli.js";
-import { namedSecretRef } from "../shared/secrets/index.js";
-import { unbindAgentHubToken } from "../shared/hub-agent-tokens.js";
+import { namedSecretRef } from "../secrets/stores/index.js";
+import { unbindAgentHubToken } from "../hub-link/hub-agent-tokens.js";
 import {
   agentSignInMode,
   readAgentToken,
@@ -336,7 +336,7 @@ let namesFn: (() => string[]) | null = null;
 export async function loadAgentWorkspaces(d: AgentsDeps): Promise<void> {
   await loadWorkspaces(d);
   if (d.workspaceDir || workspaceDirFn) return;
-  const ws = await import("../shared/environment-manager/workspaces.js");
+  const ws = await import("../projects/environment-manager/workspaces.js");
   const { getReposRoot } = await import("../shared/den-config.js");
   workspaceDirFn = (name) => {
     const cfg = ws.readWorkspacesFile().workspaces[name];
@@ -350,7 +350,7 @@ export async function loadAgentWorkspaces(d: AgentsDeps): Promise<void> {
     return ws.conversationFolders(name, cfg, getReposRoot());
   };
   const { readCatalog } =
-    await import("../shared/environment-manager/catalog.js");
+    await import("../projects/environment-manager/catalog.js");
   servicesFn = (name) => {
     const cfg = ws.readWorkspacesFile().workspaces[name];
     if (!cfg) return [];
@@ -358,7 +358,7 @@ export async function loadAgentWorkspaces(d: AgentsDeps): Promise<void> {
       .listWorkspaceServices(cfg, readCatalog(), name)
       .map((r) => ({ address: r.address, path: r.repoPath }));
   };
-  const { projectRepos } = await import("../shared/project-repos.js");
+  const { projectRepos } = await import("../projects/project-repos.js");
   reposFn = projectRepos;
 }
 
@@ -416,7 +416,7 @@ export async function hubUpstream(
 > {
   const h = await d.hub().catch(() => null);
   if (!h) return null;
-  const { hubHeaders } = await import("../shared/hub.js");
+  const { hubHeaders } = await import("../hub-link/hub.js");
   let repos: string[] = [];
   try {
     repos = d.workspaceRepos(who.workspace);
@@ -792,7 +792,7 @@ export async function defaultHub(): Promise<{
   inboxOnStop: "nudge" | "off";
   deliveryLoop: boolean;
 } | null> {
-  const { readHubConfig, readHubToken } = await import("../shared/hub.js");
+  const { readHubConfig, readHubToken } = await import("../hub-link/hub.js");
   let cfg;
   try {
     cfg = readHubConfig();

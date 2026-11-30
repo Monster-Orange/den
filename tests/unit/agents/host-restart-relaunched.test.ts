@@ -6,13 +6,13 @@ import {
   noteCompaction,
   readRotation,
 } from "../../../src/shared/agents/rotation.js";
-import * as ops from "../../../src/ui/cli/agent-ops.js";
+import * as ops from "../../../src/agents/agent-ops.js";
 import {
   resolveAgentsDeps,
   resumeAfterHostRestart,
   rotationTick,
   runningAgentIds,
-} from "../../../src/ui/cli/agent-ops.js";
+} from "../../../src/agents/agent-ops.js";
 import { cmdAgents } from "../../../src/ui/cli/agents-command.js";
 import { GOOD_HANDOFF } from "./helpers/handoff.js";
 import { cleanupRigs, rig, settle, type Rig } from "./helpers/rig.js";

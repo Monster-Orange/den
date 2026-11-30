@@ -4,9 +4,9 @@ import * as http from "http";
 import type { AddressInfo } from "net";
 import * as os from "os";
 import * as path from "path";
-import { isDenWebRunning } from "../../../src/ui/cli/web-command.js";
+import { isDenWebRunning } from "../../../src/edge/web-command.js";
 import { addDenUiMarker } from "../../../src/shared/ui-marker.js";
-import { readWebAuthConfig } from "../../../src/shared/web/web-session.js";
+import { readWebAuthConfig } from "../../../src/sign-in/web-session.js";
 
 const LATE_MS = 2_000;
 

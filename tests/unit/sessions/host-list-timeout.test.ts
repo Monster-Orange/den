@@ -9,9 +9,9 @@ import {
   connectHost,
   HostError,
   type HostClient,
-} from "../../../src/shared/sessions/client.js";
-import { PROTOCOL_VERSION } from "../../../src/shared/sessions/protocol.js";
-import { handleSessionList } from "../../../src/ui/server/session-routes.js";
+} from "../../../src/sessions/client.js";
+import { PROTOCOL_VERSION } from "../../../src/sessions/protocol.js";
+import { handleSessionList } from "../../../src/sessions/session-routes.js";
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "den-hlt-"));
 const socket = path.join(dir, "host.sock");

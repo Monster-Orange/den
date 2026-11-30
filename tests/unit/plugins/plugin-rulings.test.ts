@@ -2,9 +2,9 @@ import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import { denRangeIssue } from "../../../src/shared/theme/contract.js";
-import { validatePluginDir } from "../../../src/shared/plugins/manifest.js";
-import { cmdPlugin } from "../../../src/ui/cli/plugin-command.js";
+import { denRangeIssue } from "../../../src/page-kit/theme/contract.js";
+import { validatePluginDir } from "../../../src/page-kit/plugins/manifest.js";
+import { cmdPlugin } from "../../../src/page-kit/plugin-command.js";
 import { cmdTheme } from "../../../src/ui/cli/theme-command.js";
 
 const ROOT = path.resolve(__dirname, "../../..");

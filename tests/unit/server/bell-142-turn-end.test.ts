@@ -5,10 +5,10 @@ import { describe, expect, it, beforeEach, afterEach } from "@jest/globals";
 import {
   bellView,
   NotificationStore,
-} from "../../../src/shared/notifications.js";
-import { Attention } from "../../../src/ui/server/attention.js";
+} from "../../../src/notifications/notifications.js";
+import { Attention } from "../../../src/notifications/attention.js";
 import { attentionOf } from "../../../src/shared/agents/guardrails/attention-hook.js";
-import { terminalReportOnly } from "../../../src/shared/sessions/terminal-reports.js";
+import { terminalReportOnly } from "../../../src/sessions/terminal-reports.js";
 
 const stopInput = (last: string) => ({
   session_id: "0b7c2c3e-1111-4222-8333-944445555666",

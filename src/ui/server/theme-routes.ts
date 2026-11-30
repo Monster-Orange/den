@@ -3,9 +3,12 @@ import * as fs from "fs";
 import * as http from "http";
 import * as path from "path";
 import { send404, sendJson } from "./http-helpers.js";
-import { kitSiteDir } from "./ui-assets.js";
+import { kitSiteDir } from "../../page-kit/ui-assets.js";
 import type { AppearancePrefs } from "./appearance-prefs.js";
-import type { ThemeManifest, ThemeMode } from "../../shared/theme/contract.js";
+import type {
+  ThemeManifest,
+  ThemeMode,
+} from "../../page-kit/theme/contract.js";
 import {
   faviconFile,
   findTheme,

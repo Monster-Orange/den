@@ -6,7 +6,7 @@ import {
   FIXTURE_SESSION_RANGE,
   LOGIN_CODE_TTL_MS,
   safeNext,
-} from "../shared/web/web-session.js";
+} from "../sign-in/web-session.js";
 import { writeFileAtomic } from "../shared/atomic-write.js";
 
 export { FIXTURE_SESSION_MINUTES, FIXTURE_SESSION_RANGE };

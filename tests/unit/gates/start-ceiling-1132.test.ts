@@ -6,14 +6,14 @@ import {
   GATE_DEFAULTS,
   maxStartLoadDefault,
   startHold,
-} from "../../../src/shared/gates/rules.js";
-import { GateStore, checkGatePatch } from "../../../src/shared/gates/store.js";
-import { gateView } from "../../../src/shared/gates/view.js";
+} from "../../../src/gate/rules.js";
+import { GateStore, checkGatePatch } from "../../../src/gate/store.js";
+import { gateView } from "../../../src/gate/view.js";
 import {
   cmdGate,
   slotLine,
   type GateDeps,
-} from "../../../src/ui/cli/gate-command.js";
+} from "../../../src/gate/cli/gate-command.js";
 import {
   leftoverWords,
   startHoldWords,

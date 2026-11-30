@@ -5,7 +5,7 @@ import {
   mountEdge,
 } from "../../../src/ui/server/public/edge-page.js";
 import { renderPerfReportHtml } from "../../../src/gate/ui/perf-report.js";
-import { resolveHistorySource } from "../../../src/ui/server/log-history.js";
+import { resolveHistorySource } from "../../../src/logs-audit/log-history.js";
 import { installShell } from "./helpers/en-catalog.js";
 
 type Vars = Record<string, unknown>;

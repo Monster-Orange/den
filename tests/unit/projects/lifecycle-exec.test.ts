@@ -5,7 +5,7 @@ import {
   streamLifecycleExec,
   type LifecycleExecDeps,
 } from "../../../src/projects/lifecycle-exec.js";
-import type { RunCommandOptions } from "../../../src/shared/environment-manager/service-runner.js";
+import type { RunCommandOptions } from "../../../src/projects/environment-manager/service-runner.js";
 import type { ResolvedService } from "../../../src/shared/types/index.js";
 
 const resolved: ResolvedService = {

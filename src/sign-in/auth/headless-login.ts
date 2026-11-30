@@ -4,8 +4,8 @@ import * as fs from "fs";
 import * as path from "path";
 import type { BrowserLoginConfig, Environment } from "../../shared/types/index.js";
 import { getDistRoot } from "../../shared/paths.js";
-import { PLAYWRIGHT_AUTH_DIR } from "../../shared/credential-paths.js";
-import { getSecretsProvider } from "../../shared/secrets/index.js";
+import { PLAYWRIGHT_AUTH_DIR } from "../../secrets/credential-paths.js";
+import { getSecretsProvider } from "../../secrets/stores/index.js";
 import { sharedTestAccount } from "./test-accounts.js";
 
 import { product } from "../../shared/product.js";

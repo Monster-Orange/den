@@ -221,13 +221,13 @@ const LISTING: Record<string, Entry> = {
 };
 
 const DISPATCH: Record<string, { file: string; not?: string[] }> = {
-  web: { file: "web-command.ts", not: ["link", "show", "unlink"] },
-  edge: { file: "edge-command.ts" },
+  web: { file: "../../edge/web-command.ts", not: ["link", "show", "unlink"] },
+  edge: { file: "../../edge/edge-command.ts" },
   service: {
-    file: "service-command.ts",
+    file: "../../projects/service-command.ts",
     not: ["foreign", "none", "ours", "unresponsive"],
   },
-  stack: { file: "stack-command.ts" },
+  stack: { file: "../../projects/stack-command.ts" },
   sessions: { file: "../../sessions/sessions-command.ts" },
   notifications: { file: "../../notifications/notifications-command.ts" },
   github: { file: "../../github/github-command.ts" },
@@ -236,8 +236,8 @@ const DISPATCH: Record<string, { file: string; not?: string[] }> = {
   plugin: { file: "../../page-kit/plugin-command.ts" },
   usage: { file: "usage-command.ts" },
   gate: { file: "../../gate/cli/gate-command.ts" },
-  repo: { file: "repo-command.ts" },
-  onboard: { file: "onboard-command.ts" },
+  repo: { file: "../../projects/repo-command.ts" },
+  onboard: { file: "../../projects/onboard-command.ts" },
   verify: { file: "../../gate/cli/verify-command.ts" },
 };
 

@@ -8,7 +8,6 @@ What every domain's pages are built from: the dialog, popover, busy state, combo
 - No shims stay in `public/` for these files. Every page, test and HTML file names the new path.
 - `UI_MODULES` lists only files served from `public/`. Files in a domain's `ui/` are served by `domainUiFile`, so they are not in that list.
 - The index is the kit's face for other domains: the asset serving, plugins and the theme contract. The page frame (`shell.js`, `header.js`, `topbar.js`, `panel.js`) is its own domain at the top of the map, because it mounts other domains' pages.
-- The old TypeScript paths (`src/shared/plugins/`, `src/shared/theme/contract.ts`, `src/ui/cli/plugin-command.ts`, `src/ui/server/ui-assets.ts`) are one-line shims left by the move. New code imports from `src/page-kit/`.
 
 ## Gotchas
 

@@ -7,7 +7,7 @@ import {
   handshakeRefusal,
   refuseUpgrade,
   type WsConnection,
-} from "../../../src/ui/server/websocket.js";
+} from "../../../src/shared/http/websocket.js";
 import { clientFrame, wsConnect, type TestWs } from "./helpers/ws-client.js";
 
 let server: http.Server;

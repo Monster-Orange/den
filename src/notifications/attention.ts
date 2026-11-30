@@ -6,7 +6,7 @@ import type {
 } from "./notifications.js";
 import { trimWhat } from "../shared/agents/guardrails/attention-hook.js";
 import { leadAskText } from "../ui/server/lead-routing.js";
-import { STATUS_STATES, type StatusState } from "../shared/sessions/bell.js";
+import { STATUS_STATES, type StatusState } from "../sessions/bell.js";
 import { fromTerm, type TermStatus } from "../shared/agents/detect/index.js";
 
 export interface StatusReport {

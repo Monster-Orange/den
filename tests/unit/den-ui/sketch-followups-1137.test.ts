@@ -1,7 +1,7 @@
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
-import type { ThemeManifest } from "../../../src/shared/theme/contract.js";
+import type { ThemeManifest } from "../../../src/page-kit/theme/contract.js";
 import { renderThemeTokens } from "../../../src/ui/server/theme-runtime.js";
 import { declOf, propsOf, resolve, rulesOf } from "./kit-css.js";
 

@@ -4,7 +4,7 @@ import * as path from "path";
 import type {
   SecretRef,
   SecretsProvider,
-} from "../../../src/shared/secrets/types.js";
+} from "../../../src/secrets/stores/types.js";
 import {
   BUILTIN_CATALOG,
   builtinEntry,
@@ -28,8 +28,8 @@ import {
 import {
   resolveAgentsDeps,
   startAgent,
-} from "../../../src/ui/cli/agent-ops.js";
-import { whereRows } from "../../../src/ui/cli/doctor-where.js";
+} from "../../../src/agents/agent-ops.js";
+import { whereRows } from "../../../src/doctor/doctor-where.js";
 import { cleanupRigs, rig, type Rig } from "./helpers/rig.js";
 
 afterEach(async () => {

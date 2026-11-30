@@ -1,5 +1,5 @@
 import { execSync } from "child_process";
-import { resolveDeployedRef } from "../../../src/shared/smoke/branch-resolver.js";
+import { resolveDeployedRef } from "../../../src/gate/smoke/branch-resolver.js";
 
 jest.mock("child_process");
 const mockExecSync = execSync as jest.MockedFunction<typeof execSync>;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@jest/globals";
 import { cmdWebUrl } from "../../../src/edge/web-url-command.js";
-import { ACTOR_TOKEN_ENV } from "../../../src/shared/actor-token.js";
+import { ACTOR_TOKEN_ENV } from "../../../src/sign-in/actor-token.js";
 
 type Check = Awaited<
   ReturnType<

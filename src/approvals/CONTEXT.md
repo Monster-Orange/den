@@ -22,9 +22,6 @@ Held actions: an agent asks for a write, and a person allows or denies it.
 
 ## Gotchas
 
-- The old paths in `src/shared/` and `src/ui/` are one-line shims while
-  importers move. A `jest.mock` of an old path does not reach code that
-  imports the new one.
 - `held-actions.ts` reaches into the CLI and server-agent code to run what
   was allowed, so it imports upward. It is the first file to split when
   forward-only imports are enforced here.

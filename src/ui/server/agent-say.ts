@@ -4,10 +4,10 @@ import {
   checkInstruction,
   sendFirstInstruction,
   type AgentsResolved,
-} from "../cli/agent-ops.js";
+} from "../../agents/agent-ops.js";
 import type { AgentRecord } from "../../shared/agents/records.js";
 import { readUserConfig } from "../../shared/den-config.js";
-import { embedSettings } from "./embed-settings.js";
+import { embedSettings } from "../../apps/embed-settings.js";
 import { readBody } from "./http-helpers.js";
 import {
   MAX_SHARED,

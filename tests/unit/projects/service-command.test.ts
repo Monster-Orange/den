@@ -4,7 +4,7 @@ import type { AddressInfo } from "net";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import type { ServiceJob } from "../../../src/ui/cli/doctor-where.js";
+import type { ServiceJob } from "../../../src/doctor/doctor-where.js";
 import {
   cmdService,
   waitForServerInfo,
@@ -17,7 +17,7 @@ import {
 import {
   ForeignServerError,
   type ServerIdentity,
-} from "../../../src/ui/cli/server-identity.js";
+} from "../../../src/edge/server-identity.js";
 
 const DIST = "/src/acme-dev";
 const HOME = "/home/someone";

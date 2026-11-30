@@ -2,7 +2,7 @@ import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
 import { buttonHtml } from "../../../packages/den-ui/src/button.js";
-import { KIT_FILES, KIT_PAGE_CSS } from "../../../src/ui/server/ui-assets.js";
+import { KIT_FILES, KIT_PAGE_CSS } from "../../../src/page-kit/ui-assets.js";
 import { browserEntries } from "../helpers/browser-files.js";
 
 const SRC = path.join(process.cwd(), "packages", "den-ui", "src");

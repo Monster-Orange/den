@@ -12,7 +12,7 @@ import { subagentLines } from "../../../src/ui/cli/agents-command.js";
 import {
   deprecatedKeys,
   userYmlOrgKeys,
-} from "../../../src/ui/cli/doctor-command.js";
+} from "../../../src/doctor/doctor-command.js";
 import {
   AGENTS_RESERVED_KEYS,
   readAgentsConfig,

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "@jest/globals";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
-import { callTool, type ToolContext } from "../../../src/ui/mcp/tools.js";
+import { callTool, type ToolContext } from "../../../src/mcp/tools.js";
 import { createDenMcpServer, runOneShot } from "../../../src/ui/mcp/server.js";
 import type { McpScope } from "../../../src/ui/mcp/scope.js";
 import type { DenApi, Query } from "../../../src/ui/mcp/api.js";

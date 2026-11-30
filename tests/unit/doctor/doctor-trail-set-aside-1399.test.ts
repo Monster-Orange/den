@@ -6,7 +6,7 @@ import { sharedUserLines } from "../../../src/doctor/doctor-command.js";
 import {
   AUDIT_SET_ASIDE_DIR,
   AUDIT_SET_ASIDE_MARK,
-} from "../../../src/shared/audit-file.js";
+} from "../../../src/logs-audit/audit-file.js";
 
 let root = "";
 beforeEach(() => {

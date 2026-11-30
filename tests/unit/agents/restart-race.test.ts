@@ -3,14 +3,14 @@ import * as fs from "fs";
 import * as path from "path";
 import { readRecord } from "../../../src/shared/agents/records.js";
 import { cmdAgents } from "../../../src/ui/cli/agents-command.js";
-import { HostError } from "../../../src/shared/sessions/client.js";
+import { HostError } from "../../../src/sessions/client.js";
 import {
   resolveAgentsDeps,
   restartAgent,
   resumeAgent,
-} from "../../../src/ui/cli/agent-ops.js";
+} from "../../../src/agents/agent-ops.js";
 import { cleanupRigs, rig, settle, type Rig } from "./helpers/rig.js";
-import { readAuditRows } from "../../../src/shared/audit-queue.js";
+import { readAuditRows } from "../../../src/logs-audit/audit-queue.js";
 
 jest.setTimeout(60_000);
 afterEach(cleanupRigs);

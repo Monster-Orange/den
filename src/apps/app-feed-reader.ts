@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { SseReader } from "../shared/hub/hub-delivery.js";
+import { SseReader } from "../hub-link/hub-delivery.js";
 import { feedWord } from "./app-feeds.js";
 
 export type FeedState =

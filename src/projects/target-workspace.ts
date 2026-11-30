@@ -1,11 +1,11 @@
 import {
   resolveService,
   serviceAliasCandidates,
-} from "../shared/environment-manager/service-runner.js";
+} from "./environment-manager/service-runner.js";
 import {
   getActiveWorkspaces,
   getFocusedWorkspaceName,
-} from "../shared/environment-manager/workspaces.js";
+} from "./environment-manager/workspaces.js";
 
 export type TargetWorkspace =
   | { ok: true; workspace: string | null }

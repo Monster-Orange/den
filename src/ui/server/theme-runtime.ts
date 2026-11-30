@@ -9,7 +9,7 @@ import {
 import {
   themeDirIn,
   validatePluginDir,
-} from "../../shared/plugins/manifest.js";
+} from "../../page-kit/plugins/manifest.js";
 import {
   markImage,
   OPTIONAL_COLOR_TOKENS,
@@ -18,7 +18,7 @@ import {
   type ColorToken,
   type ThemeManifest,
   type ThemeMode,
-} from "../../shared/theme/contract.js";
+} from "../../page-kit/theme/contract.js";
 
 export const BUILTIN_THEME = "den";
 

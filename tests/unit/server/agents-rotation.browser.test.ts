@@ -3,7 +3,7 @@ import * as fs from "fs";
 import * as path from "path";
 import type { Browser, Page } from "playwright";
 import { writeRotation } from "../../../src/shared/agents/rotation.js";
-import { loadPty } from "../../../src/shared/sessions/pty.js";
+import { loadPty } from "../../../src/sessions/pty.js";
 import { GOOD_HANDOFF } from "../agents/helpers/handoff.js";
 import { signInPage } from "./helpers/signed-in.js";
 import {

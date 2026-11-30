@@ -1,5 +1,5 @@
 import type http from "node:http";
-import { agentPrincipalOf } from "../ui/server/request-guard.js";
+import { agentPrincipalOf } from "../sign-in/request-guard.js";
 import { appFeedRead } from "./app-feed-service.js";
 
 const LIST = /^\/api\/agents\/self\/app-feeds$/;

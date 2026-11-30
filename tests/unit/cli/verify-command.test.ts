@@ -2,11 +2,11 @@ import { afterAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import { cmdVerify } from "../../../src/ui/cli/verify-command.js";
+import { cmdVerify } from "../../../src/gate/cli/verify-command.js";
 import {
   readRunRecord,
   writeRunRecord,
-} from "../../../src/shared/verify/records.js";
+} from "../../../src/gate/verify/records.js";
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "den-verify-cli-"));
 afterAll(() => fs.rmSync(tmp, { recursive: true, force: true }));

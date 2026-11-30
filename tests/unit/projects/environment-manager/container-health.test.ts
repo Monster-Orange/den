@@ -4,7 +4,7 @@ import {
   judgeContainerListing,
   unknownListingVerdict,
   type ComposeRow,
-} from "../../../../src/shared/stacks/compose-health.js";
+} from "../../../../src/projects/stacks/compose-health.js";
 
 const row = (
   project: string,

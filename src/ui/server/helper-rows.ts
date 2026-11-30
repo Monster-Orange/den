@@ -1,4 +1,4 @@
-import type { AgentRow } from "../cli/agent-ops.js";
+import type { AgentRow } from "../../agents/agent-ops.js";
 
 type Row = AgentRow["helpers"];
 

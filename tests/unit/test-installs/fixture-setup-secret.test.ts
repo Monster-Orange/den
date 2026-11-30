@@ -9,7 +9,7 @@ import {
   setupSecretRefusal,
   writeFixtureMadeBy,
 } from "../../../src/test-installs/fixture-setup-secret.js";
-import { fixtureMadeByLine } from "../../../src/ui/cli/doctor-command.js";
+import { fixtureMadeByLine } from "../../../src/doctor/doctor-command.js";
 
 const V = "a-setup-value-of-some-length";
 

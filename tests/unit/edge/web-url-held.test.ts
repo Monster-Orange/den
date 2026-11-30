@@ -2,17 +2,17 @@ import { beforeEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import { createApprovalQueue } from "../../../src/ui/server/approval-routes.js";
-import { heldActions } from "../../../src/ui/server/held-actions.js";
+import { createApprovalQueue } from "../../../src/approvals/approval-routes.js";
+import { heldActions } from "../../../src/approvals/held-actions.js";
 import { webUrlSetAction } from "../../../src/edge/web-url-held.js";
 import {
   readWebUrl,
   setWebUrl,
   type WebUrlChange,
 } from "../../../src/edge/web-url.js";
-import { setConfigAuditSink } from "../../../src/shared/config-audit.js";
-import { HELD_WRITE_RISK } from "../../../src/shared/approval-policy.js";
-import { mintActorToken } from "../../../src/shared/actor-token.js";
+import { setConfigAuditSink } from "../../../src/logs-audit/config-audit.js";
+import { HELD_WRITE_RISK } from "../../../src/approvals/approval-policy.js";
+import { mintActorToken } from "../../../src/sign-in/actor-token.js";
 
 const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), "den-869-held-"));
 mintActorToken(stateDir, {

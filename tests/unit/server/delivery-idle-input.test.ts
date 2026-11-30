@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import * as attention from "../../../src/ui/server/attention.js";
+import * as attention from "../../../src/notifications/attention.js";
 
 const typingHeld = (
   why: Map<string, string>,

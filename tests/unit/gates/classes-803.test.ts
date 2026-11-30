@@ -2,15 +2,12 @@ import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import {
-  GATE_DEFAULTS,
-  type GateKind,
-} from "../../../src/shared/gates/rules.js";
-import { BOX_DEFAULTS } from "../../../src/shared/gates/boxes.js";
-import { GateStore, checkGatePatch } from "../../../src/shared/gates/store.js";
-import { gateView } from "../../../src/shared/gates/view.js";
-import { cmdGate, type GateDeps } from "../../../src/ui/cli/gate-command.js";
-import { callTool, type ToolContext } from "../../../src/ui/mcp/tools.js";
+import { GATE_DEFAULTS, type GateKind } from "../../../src/gate/rules.js";
+import { BOX_DEFAULTS } from "../../../src/gate/boxes.js";
+import { GateStore, checkGatePatch } from "../../../src/gate/store.js";
+import { gateView } from "../../../src/gate/view.js";
+import { cmdGate, type GateDeps } from "../../../src/gate/cli/gate-command.js";
+import { callTool, type ToolContext } from "../../../src/mcp/tools.js";
 import type { DenApi } from "../../../src/ui/mcp/api.js";
 import { readSettingsSources } from "../server/helpers/settings-sources.js";
 

@@ -2,7 +2,7 @@ import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
 import * as vm from "vm";
-import { signinMethods } from "../../../src/ui/server/signin-methods.js";
+import { signinMethods } from "../../../src/sign-in/signin-methods.js";
 import { methodsBlock } from "../../../src/page-kit/ui/error-page.js";
 
 type Table = Record<string, string>;

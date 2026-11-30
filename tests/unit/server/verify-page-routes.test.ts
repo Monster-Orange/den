@@ -7,13 +7,13 @@ import * as path from "path";
 import {
   heldActions,
   type HeldActionDeps,
-} from "../../../src/ui/server/held-actions.js";
+} from "../../../src/approvals/held-actions.js";
 import {
   checkVerifyRun,
   handleVerifyRoutes,
   runVerify,
   type VerifyServerDeps,
-} from "../../../src/ui/server/verify-routes.js";
+} from "../../../src/gate/verify-routes.js";
 
 const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), "den-verify-page-"));
 afterAll(() => fs.rmSync(stateDir, { recursive: true, force: true }));

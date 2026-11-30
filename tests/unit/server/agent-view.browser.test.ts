@@ -12,8 +12,8 @@ import { launchBrowser } from "../helpers/browser.js";
 import {
   bindActorSession,
   mintActorToken,
-} from "../../../src/shared/actor-token.js";
-import { sessionPaths } from "../../../src/shared/sessions/paths.js";
+} from "../../../src/sign-in/actor-token.js";
+import { sessionPaths } from "../../../src/sessions/paths.js";
 import { seeWhatsNew } from "./helpers/whats-new-seen.js";
 
 jest.setTimeout(90_000);

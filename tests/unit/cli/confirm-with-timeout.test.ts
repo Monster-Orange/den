@@ -13,7 +13,7 @@ jest.mock("inquirer", () => ({
 }));
 
 import inquirer from "inquirer";
-import { confirmWithTimeout } from "../../../src/ui/cli/stalled-setup-recovery.js";
+import { confirmWithTimeout } from "../../../src/projects/stalled-setup-recovery.js";
 
 const mockPrompt = inquirer.prompt as unknown as jest.Mock;
 

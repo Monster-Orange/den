@@ -8,14 +8,11 @@ import {
   connectHost,
   HostError,
   type HostClient,
-} from "../../../src/shared/sessions/client.js";
-import {
-  hasFullDiskAccess,
-  SessionHost,
-} from "../../../src/shared/sessions/host.js";
-import { PROTOCOL_VERSION } from "../../../src/shared/sessions/protocol.js";
-import { sessionPaths } from "../../../src/shared/sessions/paths.js";
-import type { PtyLoad } from "../../../src/shared/sessions/pty.js";
+} from "../../../src/sessions/client.js";
+import { hasFullDiskAccess, SessionHost } from "../../../src/sessions/host.js";
+import { PROTOCOL_VERSION } from "../../../src/sessions/protocol.js";
+import { sessionPaths } from "../../../src/sessions/paths.js";
+import type { PtyLoad } from "../../../src/sessions/pty.js";
 import { scriptedFactory, type ScriptedPty } from "./helpers/fake-pty.js";
 
 const tmps: string[] = [];

@@ -3,7 +3,7 @@ import {
   allowOf,
   allowedUrl,
   checkBaseUrl,
-} from "../../../src/shared/gates/pw-guard.js";
+} from "../../../src/gate/pw-guard.js";
 
 describe("issue 991: a loopback host with any port", () => {
   it("checkBaseUrl takes host:* on loopback only", () => {

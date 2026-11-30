@@ -2,7 +2,7 @@ import type * as http from "http";
 import { isServerScope } from "../shared/agents/server-agent.js";
 import type { GithubWatcher } from "./watch/watcher.js";
 import { readBody, sendJson } from "../ui/server/http-helpers.js";
-import { agentPrincipalOf, type AgentPrincipal } from "../ui/server/request-guard.js";
+import { agentPrincipalOf, type AgentPrincipal } from "../sign-in/request-guard.js";
 
 export const GITHUB_WATCH_PATHS = [
   "/api/agents/self/github-watches",

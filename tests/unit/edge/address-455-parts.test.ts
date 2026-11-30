@@ -8,11 +8,8 @@ import {
   identityKey,
   probeIdentity,
   probeTargets,
-} from "../../../src/shared/den-identity.js";
-import {
-  ADDRESS_WORDS,
-  addressWord,
-} from "../../../src/shared/edge/address-words.js";
+} from "../../../src/sign-in/den-identity.js";
+import { ADDRESS_WORDS, addressWord } from "../../../src/edge/address-words.js";
 import {
   addressCheckSettings,
   checkAddress,
@@ -20,23 +17,23 @@ import {
   noticeLine,
   serverName,
   type AddressState,
-} from "../../../src/shared/edge/address-check.js";
+} from "../../../src/edge/address-check.js";
 import {
   containerOnPort,
   imageShortName,
   processOnPort,
-} from "../../../src/shared/edge/port-owner.js";
+} from "../../../src/edge/port-owner.js";
 import {
   proxyKindOf,
   proxyRoute,
   proxyRoutes,
-} from "../../../src/shared/edge/proxy-route.js";
+} from "../../../src/edge/proxy-route.js";
 import {
   handleAddressRoutes,
   resetAddressCache,
   type AddressRouteDeps,
-} from "../../../src/ui/server/address-routes.js";
-import { denWebBase } from "../../../src/shared/web/web-dial.js";
+} from "../../../src/edge/address-routes.js";
+import { denWebBase } from "../../../src/edge/web-dial.js";
 
 const KEY = identityKey(Buffer.alloc(32, 1));
 

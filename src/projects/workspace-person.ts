@@ -1,5 +1,8 @@
-import { isAgentTokenEnv } from "../shared/actor-token.js";
-import { throughServer, type PersonServer } from "../ui/cli/person-server.js";
+import { isAgentTokenEnv } from "../sign-in/actor-token.js";
+import {
+  throughServer,
+  type PersonServer,
+} from "../sign-in/person-server-cli.js";
 
 export type WorkspaceVerb = "create" | "activate" | "deactivate" | "delete";
 

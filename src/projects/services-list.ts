@@ -1,29 +1,29 @@
 import { execFile } from "child_process";
 import * as fs from "fs";
 import type { Environment } from "../shared/types/index.js";
-import { discoverRepos } from "../pillars/smoke/discover.js";
-import { readCatalog } from "../shared/environment-manager/catalog.js";
+import { discoverRepos } from "../gate/pillars/smoke/discover.js";
+import { readCatalog } from "./environment-manager/catalog.js";
 import {
   listWorkspaceServices,
   noAutostartRepos,
   readWorkspacesFile,
   resolveDepAddress,
-} from "../shared/environment-manager/workspaces.js";
+} from "./environment-manager/workspaces.js";
 import { graphOrder } from "./graph-order.js";
-import { scopeView } from "../shared/environment-manager/scope.js";
+import { scopeView } from "./environment-manager/scope.js";
 import type { WorkspaceConfig } from "../shared/types/index.js";
 import {
   listDaemons,
   resolveService,
-} from "../shared/environment-manager/service-runner.js";
-import { loadManifest } from "../shared/manifest/read-manifest.js";
-import { servicePlacement } from "../shared/manifest/placement.js";
-import { depService } from "../shared/manifest/deps.js";
-import { hasRuntime, repoKind, runsNothing } from "../shared/repo-kind.js";
+} from "./environment-manager/service-runner.js";
+import { loadManifest } from "./manifest/read-manifest.js";
+import { servicePlacement } from "./manifest/placement.js";
+import { depService } from "./manifest/deps.js";
+import { hasRuntime, repoKind, runsNothing } from "./repo-kind.js";
 import { readDenConfig } from "../shared/den-config.js";
 import { GIT_REMOTE_TIMEOUT_MS } from "../shared/constants.js";
-import { effectiveLocalCommands } from "../shared/stacks/manifest-commands.js";
-import { resolveUpTargets } from "../shared/environment-manager/up-targets.js";
+import { effectiveLocalCommands } from "./stacks/manifest-commands.js";
+import { resolveUpTargets } from "./environment-manager/up-targets.js";
 
 export function currentBranch(repoPath: string): Promise<string | null> {
   return new Promise((resolve) => {

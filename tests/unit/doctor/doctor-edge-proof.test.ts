@@ -3,7 +3,7 @@ import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
 import { edgeProofLines } from "../../../src/doctor/doctor-command.js";
-import { ensureEdgeProof } from "../../../src/shared/edge/proof.js";
+import { ensureEdgeProof } from "../../../src/edge/proof.js";
 
 let dir = "";
 beforeEach(() => {

@@ -7,9 +7,9 @@ import {
   ruleHosts,
   stackRouters,
   routerUrls,
-} from "../../../src/shared/edge/included.js";
-import { edgeStatus } from "../../../src/shared/edge/status.js";
-import type { EdgeConfig } from "../../../src/shared/edge/types.js";
+} from "../../../src/edge/included.js";
+import { edgeStatus } from "../../../src/edge/status.js";
+import type { EdgeConfig } from "../../../src/edge/types.js";
 
 let tmp = "";
 let dyn = "";
@@ -296,7 +296,7 @@ describe("the stacks' routers (a consumer's finding, 0.3.0-dev.32)", () => {
     const log = console.log;
     console.log = (...a: unknown[]) => void lines.push(a.join(" "));
     try {
-      const { cmdEdge } = await import("../../../src/ui/cli/edge-command.js");
+      const { cmdEdge } = await import("../../../src/edge/edge-command.js");
       await cmdEdge(["routes"]);
     } finally {
       console.log = log;
@@ -331,7 +331,7 @@ describe("`edge routes`", () => {
     const log = console.log;
     console.log = (...a: unknown[]) => void lines.push(a.join(" "));
     try {
-      const { cmdEdge } = await import("../../../src/ui/cli/edge-command.js");
+      const { cmdEdge } = await import("../../../src/edge/edge-command.js");
       await cmdEdge(["routes"]);
     } finally {
       console.log = log;

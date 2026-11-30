@@ -2,7 +2,7 @@ import { describe, expect, it } from "@jest/globals";
 import {
   RESTORE_NOTE_SUBJECT,
   restoreNote,
-} from "../../../src/ui/server/restore-note.js";
+} from "../../../src/updates/restore-note.js";
 
 type Added = Parameters<Parameters<typeof restoreNote>[0]["add"]>[0];
 

@@ -1,5 +1,5 @@
 import type { OnboardCheck } from "./doctor-onboard.js";
-import type { Throwaway } from "../shared/gates/ephemeral.js";
+import type { Throwaway } from "../gate/ephemeral.js";
 
 export function throwawayLines(
   list: Throwaway[] | null,

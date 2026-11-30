@@ -24,7 +24,7 @@ import {
   settingChangeKeys,
   type SettingChangeDeps,
 } from "../../../src/ui/cli/setting-change.js";
-import { settingChoice } from "../../../src/shared/approval-policy.js";
+import { settingChoice } from "../../../src/approvals/approval-policy.js";
 
 const user = (agents?: Record<string, unknown>) =>
   (agents ? { agents } : {}) as UserConfig;

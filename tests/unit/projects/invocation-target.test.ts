@@ -10,7 +10,7 @@ import type {
   ServiceCatalog,
   WorkspaceConfig,
 } from "../../../src/shared/types/index.js";
-import type { AliasResolver } from "../../../src/shared/environment-manager/derivation/alias.js";
+import type { AliasResolver } from "../../../src/projects/environment-manager/derivation/alias.js";
 
 const tmpRoots: string[] = [];
 

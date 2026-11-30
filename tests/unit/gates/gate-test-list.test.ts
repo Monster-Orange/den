@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { emptyTestList } from "../../../src/ui/cli/gate-test-list.js";
+import { emptyTestList } from "../../../src/gate/cli/gate-test-list.js";
 
 const w = (s: string) => s.split(" ");
 

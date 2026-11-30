@@ -6,7 +6,7 @@ import {
   macFreeMb,
   sftpProbe,
   type GateBox,
-} from "../../../src/shared/gates/boxes.js";
+} from "../../../src/gate/boxes.js";
 
 const OLD_KERNEL_MEMINFO = `MemTotal:        8058452 kB
 MemFree:          912340 kB

@@ -10,7 +10,7 @@ import {
   parseRemote,
   repoSource,
   type WorkOrgsConfig,
-} from "../../shared/org-sources.js";
+} from "../org-sources.js";
 import { checkedRemote, isGitRemote } from "./git-remote.js";
 
 

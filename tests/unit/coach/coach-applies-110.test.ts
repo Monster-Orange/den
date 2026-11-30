@@ -8,9 +8,9 @@ import {
   applyStateOf,
   linkApply,
   readApplyLinks,
-} from "../../../src/shared/coach/applies.js";
-import { coachFindings } from "../../../src/shared/coach/findings.js";
-import { FINDING_DEFAULTS } from "../../../src/shared/coach/settings.js";
+} from "../../../src/coach/applies.js";
+import { coachFindings } from "../../../src/coach/findings.js";
+import { FINDING_DEFAULTS } from "../../../src/coach/settings.js";
 
 let dir = "";
 beforeEach(() => {

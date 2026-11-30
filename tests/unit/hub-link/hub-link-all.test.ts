@@ -6,7 +6,7 @@ import {
   HUB_LINK_ALL_PATH,
   type HubLinkAllDeps,
 } from "../../../src/hub-link/hub-link-all-routes.js";
-import { AUDIT_HEADERS } from "../../../src/shared/agent-actor.js";
+import { AUDIT_HEADERS } from "../../../src/sign-in/agent-actor.js";
 import type { HubProjectLink } from "../../../src/hub-link/hub-project-link.js";
 
 const BACK = { id: "proj_back", slug: "back-office", name: "Back Office" };
@@ -231,7 +231,7 @@ describe("the pick in the bell", () => {
     const os = await import("os");
     const path = await import("path");
     const { NotificationStore } =
-      await import("../../../src/shared/notifications.js");
+      await import("../../../src/notifications/notifications.js");
     const { pickNote, pickDone, HUB_PICK_LINK } =
       await import("../../../src/hub-link/hub-link-all-routes.js");
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "den-pick-"));

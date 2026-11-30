@@ -2,7 +2,7 @@
 import { mkdir, writeFile } from "fs/promises";
 import * as os from "os";
 import * as path from "path";
-import { resultWriter } from "../../../../shared/results/result-writer.js";
+import { resultWriter } from "../../../results/result-writer.js";
 import type { TestResult } from "../../../../shared/types/index.js";
 import type { JourneyEvent } from "../observability/events.js";
 import type { FailureKind, RunOutcome } from "../runner.js";

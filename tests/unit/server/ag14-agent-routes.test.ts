@@ -3,20 +3,20 @@ import * as fs from "fs";
 import * as http from "http";
 import type { AddressInfo } from "net";
 import * as path from "path";
-import { handleAgentRoutes } from "../../../src/ui/server/agent-routes.js";
-import { recentActions } from "../../../src/ui/server/audit.js";
+import { handleAgentRoutes } from "../../../src/agents/agent-routes.js";
+import { recentActions } from "../../../src/logs-audit/audit.js";
 import {
   jsonApiErrors,
   newRequestId,
 } from "../../../src/ui/server/http-errors.js";
 import { cmdAgents } from "../../../src/ui/cli/agents-command.js";
-import { verifyActorToken } from "../../../src/shared/actor-token.js";
-import { connectHost } from "../../../src/shared/sessions/client.js";
-import { sessionPaths } from "../../../src/shared/sessions/paths.js";
-import { setPrincipal } from "../../../src/ui/server/request-guard.js";
-import { hasSudoPassword } from "../../../src/ui/server/sudo-store.js";
+import { verifyActorToken } from "../../../src/sign-in/actor-token.js";
+import { connectHost } from "../../../src/sessions/client.js";
+import { sessionPaths } from "../../../src/sessions/paths.js";
+import { setPrincipal } from "../../../src/sign-in/request-guard.js";
+import { hasSudoPassword } from "../../../src/secrets/sudo-store.js";
 import { cleanupRigs, rig, settle, type Rig } from "../agents/helpers/rig.js";
-import { actorTokenOf } from "../../../src/shared/actor-token.js";
+import { actorTokenOf } from "../../../src/sign-in/actor-token.js";
 
 jest.setTimeout(30_000);
 

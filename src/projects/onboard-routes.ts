@@ -1,7 +1,7 @@
 import * as http from "http";
-import { AUDIT_HEADERS } from "../shared/agent-actor.js";
+import { AUDIT_HEADERS } from "../sign-in/agent-actor.js";
 import { getStateDir } from "../shared/paths.js";
-import { readWebPort } from "../shared/edge/config.js";
+import { readWebPort } from "../edge/config.js";
 import { DEFAULT_PORT } from "../shared/constants.js";
 import { sendJson } from "../ui/server/http-helpers.js";
 import {
@@ -16,8 +16,8 @@ import {
 } from "./onboard-reads.js";
 import { defaultStatusDeps, registeredRepos } from "./onboard-command.js";
 import type { ManifestValidator } from "./repo-command.js";
-import { runnableCli } from "../ui/cli/doctor-onboard.js";
-import { denWebBase } from "../shared/web/web-dial.js";
+import { runnableCli } from "../doctor/doctor-onboard.js";
+import { denWebBase } from "../edge/web-dial.js";
 
 export interface OnboardRouteDeps {
   rules: () => PathRules;

@@ -2,12 +2,12 @@ import type { Writable } from "stream";
 import { spawn } from "child_process";
 import * as os from "os";
 import * as path from "path";
-import { isAgentTokenEnv } from "../../shared/actor-token.js";
+import { isAgentTokenEnv } from "../../sign-in/actor-token.js";
 import {
   personServerFor,
   throughServer,
   type PersonServer,
-} from "../../ui/cli/person-server.js";
+} from "../../sign-in/person-server-cli.js";
 import { classOf, windowHeld } from "../classes.js";
 import {
   gateWorkers,
@@ -73,7 +73,7 @@ import {
   LEFTOVER_WORDS,
   START_HOLD_WORDS,
 } from "../meanings.js";
-import { descendsFrom } from "../../shared/peer-process.js";
+import { descendsFrom } from "../../sign-in/peer-process.js";
 import {
   allowOf,
   checkBaseUrl,
@@ -101,7 +101,7 @@ import {
   visualRecords,
   type BrowserRead,
 } from "../visual.js";
-import { AGENT_ACTOR_ENV } from "../../shared/sessions/env.js";
+import { AGENT_ACTOR_ENV } from "../../sessions/env.js";
 
 export const GATE_HELP = {
   usage: "gate <run|status|end|yield|box|runner|settings> ...",

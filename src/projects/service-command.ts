@@ -2,7 +2,7 @@ import {
   ownerGithubLine,
   recordOwnerGithub,
   type OwnerGithubResult,
-} from "../shared/owner-github.js";
+} from "../github/owner-github.js";
 import { spawn, spawnSync } from "child_process";
 import * as fs from "fs";
 import * as os from "os";
@@ -12,17 +12,17 @@ import {
   serviceJobState,
   type ServiceJob,
   type ServiceMode,
-} from "../ui/cli/doctor-where.js";
+} from "../doctor/doctor-where.js";
 import {
   agentsKeepRunningAfterLogout,
   readDenConfig,
   readWebServiceConfig,
   type DenConfig,
 } from "../shared/den-config.js";
-import { readWebPort } from "../shared/edge/config.js";
+import { readWebPort } from "../edge/config.js";
 import { getDistRoot, getEngineRoot } from "../shared/paths.js";
 import { product } from "../shared/product.js";
-import { notSetLine, readWebUrl } from "../shared/web/web-url.js";
+import { notSetLine, readWebUrl } from "../edge/web-url.js";
 import { ALWAYS_CAVEAT } from "../shared/launchd-session.js";
 import { HOST_JOB_FILE } from "../shared/agents/signin-token.js";
 import {
@@ -34,10 +34,10 @@ import {
   pickAnotherPortHint,
   type OwnServer,
   type ServerIdentity,
-} from "../ui/cli/server-identity.js";
-import { denWebBase } from "../shared/web/web-dial.js";
-import { connectHost } from "../shared/sessions/client.js";
-import { sessionPaths } from "../shared/sessions/paths.js";
+} from "../edge/server-identity.js";
+import { denWebBase } from "../edge/web-dial.js";
+import { connectHost } from "../sessions/client.js";
+import { sessionPaths } from "../sessions/paths.js";
 import { writeFileAtomic } from "../shared/atomic-write.js";
 
 export type ServiceRunner = (
@@ -241,7 +241,7 @@ function defaultJobPid(job: ServiceJob, label: string): number | null {
 }
 
 async function defaultStopPlain(pid: number, port: number): Promise<boolean> {
-  const { killWebProcess } = await import("../ui/cli/web-command.js");
+  const { killWebProcess } = await import("../edge/web-command.js");
   killWebProcess(pid, "SIGTERM");
   const deadline = Date.now() + 10_000;
   while (Date.now() < deadline) {

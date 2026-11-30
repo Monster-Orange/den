@@ -13,16 +13,16 @@ import { cmdAgents } from "../../../src/ui/cli/agents-command.js";
 import {
   agentTools,
   resolveAgentsDeps,
-} from "../../../src/ui/cli/agent-ops.js";
+} from "../../../src/agents/agent-ops.js";
 import {
   handleHubProxy,
   type HubProxyDeps,
-} from "../../../src/ui/server/hub-proxy-routes.js";
-import { setPrincipal } from "../../../src/ui/server/request-guard.js";
+} from "../../../src/hub-link/hub-proxy-routes.js";
+import { setPrincipal } from "../../../src/sign-in/request-guard.js";
 import {
   verifyActorToken,
   actorTokenOf,
-} from "../../../src/shared/actor-token.js";
+} from "../../../src/sign-in/actor-token.js";
 import { cleanupRigs, rig, settle } from "./helpers/rig.js";
 
 const HUB = "http://hub.example.test";

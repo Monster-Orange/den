@@ -9,7 +9,7 @@ import {
   cmdWebLoginWait,
   cmdWebOwner,
   freshLoginLink,
-} from "../../../src/ui/cli/web-command.js";
+} from "../../../src/edge/web-command.js";
 
 let tmp = "";
 const saved: Record<string, string | undefined> = {};

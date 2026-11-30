@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { heldActions } from "../../../src/ui/server/held-actions.js";
+import { heldActions } from "../../../src/approvals/held-actions.js";
 
 const OLD_HUB = "https://old-hub.example.test";
 const NEW_HUB = "https://new-hub.example.test";

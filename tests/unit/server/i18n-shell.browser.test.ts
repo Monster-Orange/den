@@ -7,10 +7,7 @@ import { pageImport } from "./helpers/page-import.js";
 import { kitAsset, kitPage } from "./helpers/kit-shell.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { launchBrowser } from "../helpers/browser.js";
-import {
-  domainUiFile,
-  uiModuleFile,
-} from "../../../src/ui/server/ui-assets.js";
+import { domainUiFile, uiModuleFile } from "../../../src/page-kit/ui-assets.js";
 
 const PUBLIC = path.join(process.cwd(), "src", "ui", "server", "public");
 const KIT = path.join(process.cwd(), "packages", "den-ui", "src");

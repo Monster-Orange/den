@@ -4,17 +4,17 @@ import * as http from "http";
 import type { AddressInfo } from "net";
 import * as path from "path";
 import { readRecord } from "../../../src/shared/agents/records.js";
-import { HUB_PROMPT_LINE, HUB_SERVER } from "../../../src/shared/hub.js";
-import { HUB_DELIVERY_LOOP } from "../../../src/shared/hub/hub-loop.js";
+import { HUB_PROMPT_LINE, HUB_SERVER } from "../../../src/hub-link/hub.js";
+import { HUB_DELIVERY_LOOP } from "../../../src/hub-link/hub-loop.js";
 import { cmdAgents } from "../../../src/ui/cli/agents-command.js";
-import { hubLines } from "../../../src/ui/cli/doctor-command.js";
-import { handleAgentRoutes } from "../../../src/ui/server/agent-routes.js";
+import { hubLines } from "../../../src/doctor/doctor-command.js";
+import { handleAgentRoutes } from "../../../src/agents/agent-routes.js";
 import { DEN_BASE, cleanupRigs, rig, settle, type Rig } from "./helpers/rig.js";
-import { actorTokenOf } from "../../../src/shared/actor-token.js";
-import { HUB_HEADERS_HELPER } from "../../../src/ui/cli/agent-ops.js";
+import { actorTokenOf } from "../../../src/sign-in/actor-token.js";
+import { HUB_HEADERS_HELPER } from "../../../src/agents/agent-ops.js";
 import { spawnSync } from "child_process";
 import * as os from "os";
-import { ACTOR_TOKEN_FILE_ENV } from "../../../src/shared/actor-token.js";
+import { ACTOR_TOKEN_FILE_ENV } from "../../../src/sign-in/actor-token.js";
 
 const servers: http.Server[] = [];
 afterEach(async () => {
@@ -289,7 +289,7 @@ describe("without Hub, nothing changes", () => {
 describe("Settings › Hub and doctor", () => {
   async function serve(
     st: Awaited<
-      ReturnType<typeof import("../../../src/shared/hub.js").hubStatus>
+      ReturnType<typeof import("../../../src/hub-link/hub.js").hubStatus>
     >,
   ): Promise<string> {
     const s = http.createServer((req, res) => {
@@ -328,7 +328,7 @@ describe("Settings › Hub and doctor", () => {
         last = null;
         return l;
       },
-    } as unknown as import("../../../src/ui/server/hub-connect.js").HubConnect;
+    } as unknown as import("../../../src/hub-link/hub-connect.js").HubConnect;
     const s = http.createServer((req, res) => {
       const p = new URL(req.url ?? "/", "http://localhost").pathname;
       void handleAgentRoutes(req, res, p, {

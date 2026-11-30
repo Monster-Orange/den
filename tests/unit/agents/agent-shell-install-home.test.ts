@@ -9,7 +9,7 @@ import { agentSessionEnv } from "../../../src/shared/agents/runtimes.js";
 import {
   mintActorToken,
   writeActorTokenFile,
-} from "../../../src/shared/actor-token.js";
+} from "../../../src/sign-in/actor-token.js";
 
 const ENGINE = path.resolve(__dirname, "../../..");
 const RT = { envPassthrough: [], launchEnv: [] };

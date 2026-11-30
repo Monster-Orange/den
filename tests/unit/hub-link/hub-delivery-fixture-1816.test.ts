@@ -14,7 +14,7 @@ import {
   type AgentState,
   type DeliveryHub,
 } from "../../../src/hub-link/hub-delivery-loop";
-import { fixtureTestInstall } from "../../../src/ui/server/fixture-projects";
+import { fixtureTestInstall } from "../../../src/test-installs/fixture-projects";
 
 const author = (verified: string) => ({
   id: "u_me",

@@ -9,7 +9,7 @@ import {
   startAgentsPageServer,
   type AgentsPageServer,
 } from "../server/helpers/agents-page-server.js";
-import { actorTokenOf } from "../../../src/shared/actor-token.js";
+import { actorTokenOf } from "../../../src/sign-in/actor-token.js";
 import { attentionOf } from "../../../src/shared/agents/guardrails/attention-hook.js";
 
 const TOKEN = "hubi_TESTONLY_appr_7d1e";

@@ -4,9 +4,9 @@ import { ghGet } from "./watch/gh-http.js";
 import { githubWatchSettings } from "./watch/settings.js";
 import { watchStatusFile } from "./watch/status-line.js";
 import { GithubWatcher } from "./watch/watcher.js";
-import type { Delivery } from "../shared/hub/hub-delivery.js";
+import type { Delivery } from "../hub-link/hub-delivery.js";
 import { getStateDir } from "../shared/paths.js";
-import { runGh } from "../ui/server/report-routes.js";
+import { runGh } from "../reports/report-routes.js";
 
 const PUMP_MS = 5000;
 

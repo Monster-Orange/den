@@ -5,8 +5,7 @@ import * as path from "path";
 import * as yaml from "yaml";
 
 type ConfigCmd = typeof import("../../../src/ui/cli/config-command.js");
-type GroupsRoutes =
-  typeof import("../../../src/ui/server/hub-groups-routes.js");
+type GroupsRoutes = typeof import("../../../src/hub-link/hub-groups-routes.js");
 
 const HUB = "https://hub.example.test";
 let root = "";
@@ -32,7 +31,7 @@ beforeAll(async () => {
   fs.writeFileSync(userYml(), yaml.stringify({ hub: { url: HUB } }));
   process.env.DEN_ROOT = root;
   cli = await import("../../../src/ui/cli/config-command.js");
-  routes = await import("../../../src/ui/server/hub-groups-routes.js");
+  routes = await import("../../../src/hub-link/hub-groups-routes.js");
 });
 afterAll(() => {
   if (savedRoot === undefined) delete process.env.DEN_ROOT;

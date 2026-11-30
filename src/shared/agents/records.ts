@@ -2,8 +2,8 @@ import { agentSeenSubject, seenMarks } from "../seen-mark.js";
 import { randomBytes } from "crypto";
 import * as fs from "fs";
 import * as path from "path";
-import { WORKSPACE_NAME_RE } from "../agent-actor.js";
-import type { SessionRef } from "../sessions/types.js";
+import { WORKSPACE_NAME_RE } from "../../sign-in/agent-actor.js";
+import type { SessionRef } from "../../sessions/types.js";
 import type { RotationEntry } from "./rotation.js";
 import {
   backfillConversations,

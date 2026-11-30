@@ -3,11 +3,11 @@ import * as fs from "fs";
 import type * as http from "http";
 import * as path from "path";
 import { realFile, sourceFiles } from "../helpers/source-dirs.js";
-import { handleGithubRoutes } from "../../../src/ui/server/github-routes.js";
-import { handlePairRoutes } from "../../../src/ui/server/pair-routes.js";
-import { PairRequests } from "../../../src/ui/server/pair-requests.js";
-import { mayWriteSessions } from "../../../src/ui/server/session-writes.js";
-import { SessionStoreUnreadable } from "../../../src/shared/web/web-session.js";
+import { handleGithubRoutes } from "../../../src/github/github-routes.js";
+import { handlePairRoutes } from "../../../src/sign-in/pair-routes.js";
+import { PairRequests } from "../../../src/sign-in/pair-requests.js";
+import { mayWriteSessions } from "../../../src/sign-in/session-writes.js";
+import { SessionStoreUnreadable } from "../../../src/sign-in/web-session.js";
 
 function harness(signIn: () => { cookie: string; approveKey: string }) {
   const pairs = new PairRequests();

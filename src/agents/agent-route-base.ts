@@ -4,40 +4,36 @@ import {
   NOT_IN_WORKSPACE,
   checkRepoName,
   resolveAgentsDeps,
-} from "../ui/cli/agent-ops.js";
-import type {
-  AgentsDeps,
-  AgentsResolved,
-  Started,
-} from "../ui/cli/agent-ops.js";
-import { HostError } from "../shared/sessions/client.js";
+} from "./agent-ops.js";
+import type { AgentsDeps, AgentsResolved, Started } from "./agent-ops.js";
+import { HostError } from "../sessions/client.js";
 import { agentSessionName } from "../shared/agents/session-name.js";
 import {
   conversationFolders,
   listWorkspaceServices,
   readWorkspacesFile,
   resolveWorkspaceDir,
-} from "../shared/environment-manager/workspaces.js";
+} from "../projects/environment-manager/workspaces.js";
 import { getReposRoot } from "../shared/den-config.js";
 import { getStateDir } from "../shared/paths.js";
 import { readBody, sendJson } from "../ui/server/http-helpers.js";
-import { readCatalog } from "../shared/environment-manager/catalog.js";
+import { readCatalog } from "../projects/environment-manager/catalog.js";
 
 export interface AgentRouteDeps {
   agents?: AgentsDeps;
   instruction?: { quietMs?: number; maxMs?: number };
   personaWait?: { pollMs?: number; maxMs?: number };
-  hubStatus?: () => Promise<import("../shared/hub.js").HubStatus>;
+  hubStatus?: () => Promise<import("../hub-link/hub.js").HubStatus>;
   hubGithub?: () => Promise<
-    | { orgs: import("../shared/hub/hub-project-sync.js").OrgCoverage[] }
+    | { orgs: import("../hub-link/hub-project-sync.js").OrgCoverage[] }
     | { error: string }
     | null
   >;
-  projectSync?: import("../shared/hub/hub-project-sync.js").ProjectSync;
+  projectSync?: import("../hub-link/hub-project-sync.js").ProjectSync;
   hubDeliveries?: { restart(): void; stop(): void };
-  hubConnect?: import("../ui/server/hub-connect.js").HubConnect;
+  hubConnect?: import("../hub-link/hub-connect.js").HubConnect;
   hubProject?: Partial<
-    import("../ui/server/hub-project-routes.js").HubProjectRouteDeps
+    import("../hub-link/hub-project-routes.js").HubProjectRouteDeps
   >;
 }
 
@@ -63,7 +59,7 @@ export async function deliveriesService(): Promise<{
   restart(): void;
   stop(): void;
 }> {
-  const m = await import("../ui/server/hub-delivery-service.js");
+  const m = await import("../hub-link/hub-delivery-service.js");
   return { restart: m.restartDeliveries, stop: m.stopDeliveries };
 }
 

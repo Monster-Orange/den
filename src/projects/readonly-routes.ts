@@ -1,22 +1,22 @@
 import * as http from "http";
-import { readEdgeConfig } from "../shared/edge/config.js";
+import { readEdgeConfig } from "../edge/config.js";
 import {
   edgeStatus,
   withHttpsServing,
   type EdgeStatus,
-} from "../shared/edge/status.js";
-import { getWorkspaceByName } from "../shared/environment-manager/workspaces.js";
+} from "../edge/status.js";
+import { getWorkspaceByName } from "./environment-manager/workspaces.js";
 import {
   emptyStacksReason,
   loadStackContext,
   resolveStackWorkspaces,
   stackStatuses,
   type StackStatus,
-} from "../shared/stacks/status.js";
-import { readStacks } from "../shared/stacks/config.js";
+} from "./stacks/status.js";
+import { readStacks } from "./stacks/config.js";
 import { send400, sendJson } from "../ui/server/http-helpers.js";
-import { recentActions, type AuditEntry } from "../ui/server/audit.js";
-import { WORKSPACE_NAME_RE } from "../shared/agent-actor.js";
+import { recentActions, type AuditEntry } from "../logs-audit/audit.js";
+import { WORKSPACE_NAME_RE } from "../sign-in/agent-actor.js";
 
 export interface SecurityPlanArgs {
   env: string;
@@ -75,7 +75,7 @@ export const defaultReadonlyRouteDeps: ReadonlyRouteDeps = {
   actions: recentActions,
   securityPlan: async ({ env, mode, service }) => {
     const { runSecurityCli, defaultEntrypointDeps } =
-      await import("../pillars/security/run.js");
+      await import("../gate/pillars/security/run.js");
     const log: string[] = [];
     const errors: string[] = [];
     const argv = [`--env=${env}`, `--mode=${mode}`, "--dry-run"];

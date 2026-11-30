@@ -5,7 +5,7 @@ import * as http from "http";
 import * as os from "os";
 import * as path from "path";
 import { spawnServer, stopServer } from "../../child-servers.js";
-import { ServerKeys } from "../../../src/ui/server/embed-server-keys.js";
+import { ServerKeys } from "../../../src/apps/embed-server-keys.js";
 
 const PORT = 21876 + Math.floor(Math.random() * 1000);
 const ORIGIN = "http://127.0.0.1:5173";

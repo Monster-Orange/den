@@ -7,7 +7,7 @@ import {
   writeRecord,
 } from "../../shared/agents/records.js";
 import { clearDue, markDue } from "../../shared/agents/rotation.js";
-import { ghPrState } from "../../shared/git/gh-pr-state.js";
+import { ghPrState } from "../../github/git/gh-pr-state.js";
 import type { PrStateCheck } from "../../shared/usage/report.js";
 import { readAgentsConfig } from "../../shared/den-config.js";
 import { getStateDir } from "../../shared/paths.js";
@@ -28,7 +28,7 @@ import {
   noExtra,
   UsageError,
   workspaceFlag,
-} from "./sessions-command.js";
+} from "../../sessions/sessions-command.js";
 import { writeFileAtomic } from "../../shared/atomic-write.js";
 
 export const USAGE_HELP = {

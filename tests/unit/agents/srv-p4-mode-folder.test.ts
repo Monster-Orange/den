@@ -10,7 +10,7 @@ import {
   runProjectMode,
   startAgent,
   stopAgent,
-} from "../../../src/ui/cli/agent-ops.js";
+} from "../../../src/agents/agent-ops.js";
 import {
   SERVER_AGENT_ID,
   SERVER_SCOPE,

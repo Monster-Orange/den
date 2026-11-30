@@ -18,7 +18,7 @@ import {
   runtimeVersion,
   setLoginPath,
 } from "../../../src/shared/agents/runtime-search.js";
-import { plainSessionEnv } from "../../../src/ui/cli/sessions-command.js";
+import { plainSessionEnv } from "../../../src/sessions/sessions-command.js";
 import { cmdAgents } from "../../../src/ui/cli/agents-command.js";
 import { CLAUDE_SHIM, cleanupRigs, rig } from "./helpers/rig.js";
 

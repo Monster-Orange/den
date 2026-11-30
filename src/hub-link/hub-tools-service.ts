@@ -2,7 +2,7 @@ import path from "node:path";
 import { HubToolsWatch, fetchHubTools } from "./hub-tools.js";
 import { listRecords, readRecord } from "../shared/agents/records.js";
 import { getRuntime } from "../shared/agents/runtime.js";
-import { workspaceHubToolsRestart } from "../shared/environment-manager/workspaces.js";
+import { workspaceHubToolsRestart } from "../projects/environment-manager/workspaces.js";
 import { SERVER_AGENT_ID } from "../shared/agents/server-agent.js";
 import { getStateDir } from "../shared/paths.js";
 
@@ -52,13 +52,13 @@ export function startHubToolsWatch(o: {
     try {
       if (!w) {
         const hub = await import("./hub.js");
-        const ops = await import("../ui/cli/agent-ops.js");
-        const { webDeps } = await import("../ui/server/agent-routes.js");
-        const { recordAction } = await import("../ui/server/audit.js");
+        const ops = await import("../agents/agent-ops.js");
+        const { webDeps } = await import("../agents/agent-routes.js");
+        const { recordAction } = await import("../logs-audit/audit.js");
         const d = webDeps();
         const rec = (id: string) => readRecord(getStateDir(), id);
         const { restartQueue } = await import("../ui/server/restart-queue-service.js");
-        const { notificationDeps } = await import("../ui/server/notification-service.js");
+        const { notificationDeps } = await import("../notifications/notification-service.js");
         const queue = restartQueue({
           log: o.log,
           store: () => notificationDeps().store,

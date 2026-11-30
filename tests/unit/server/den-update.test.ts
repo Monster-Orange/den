@@ -15,7 +15,7 @@ import {
   updateProblem,
   type Ran,
   type UpdateDeps,
-} from "../../../src/ui/server/den-update.js";
+} from "../../../src/updates/den-update.js";
 
 const NAME = "@example/den";
 let tmp: string;

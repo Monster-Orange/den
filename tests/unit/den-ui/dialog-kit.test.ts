@@ -11,10 +11,7 @@ import {
   dialogWord,
   firstFocus,
 } from "../../../packages/den-ui/src/dialog.js";
-import {
-  domainUiFile,
-  kitAssetFile,
-} from "../../../src/ui/server/ui-assets.js";
+import { domainUiFile, kitAssetFile } from "../../../src/page-kit/ui-assets.js";
 
 const ROOT = path.join(__dirname, "../../..");
 const SRC = fs.readFileSync(
