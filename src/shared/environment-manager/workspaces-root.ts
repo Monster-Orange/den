@@ -2,6 +2,7 @@ import { createHash } from "crypto";
 import * as fs from "fs";
 import * as path from "path";
 import * as yaml from "yaml";
+import { writeFileAtomic } from "../atomic-write.js";
 
 const OWNER = ".den-owner.json";
 
@@ -70,7 +71,7 @@ export function workspacesRootFor(
 
 function writeOwner(dir: string, me: string): void {
   fs.mkdirSync(dir, { recursive: true });
-  fs.writeFileSync(
+  writeFileAtomic(
     path.join(dir, OWNER),
     JSON.stringify({ distRoot: me }) + "\n",
   );
