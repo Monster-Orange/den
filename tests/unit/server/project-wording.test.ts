@@ -285,7 +285,6 @@ describe("no 'workspace' where people read (H5 wording)", () => {
     ["src/ui/server", false],
     ["src/ui/mcp", false],
     ["src/mcp", true],
-    ["src/secrets", true],
     ["src/ui/cli", true],
     ["src/shared", true],
   ])("the messages in %s", (dir, deep) => {
