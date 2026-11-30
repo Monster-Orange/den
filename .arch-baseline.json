@@ -272,6 +272,10 @@
    "fnOver": 1,
    "fnMax": 196
   },
+  "src/shared/cli/prompts.ts": {
+   "lines": 655,
+   "fnMax": 82
+  },
   "src/shared/coach/asks.ts": {
    "lines": 261,
    "fnMax": 93
@@ -689,10 +693,6 @@
    "lines": 749,
    "fnOver": 2,
    "fnMax": 172
-  },
-  "src/ui/cli/prompts.ts": {
-   "lines": 655,
-   "fnMax": 82
   },
   "src/ui/cli/repo-command.ts": {
    "lines": 628,
