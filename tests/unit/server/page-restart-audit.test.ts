@@ -75,7 +75,7 @@ describe("a person's restart from the page (issue 227)", () => {
     const route = src("index.ts").split('pathname === "/api/web/restart"')[1];
     expect(route.slice(0, 1200)).toMatch(/recordPageRestart\(/);
     expect(src("../../updates/ui/restart-den.js")).toMatch(/\{ from \} : \{\}/);
-    expect(src("public/header.js")).toMatch(
+    expect(src("../../page-frame/ui/header.js")).toMatch(
       /restartDen\(\{[^}]*from: "update-pill"/,
     );
     expect(src("public/appearance.js")).toMatch(
