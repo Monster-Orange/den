@@ -50,19 +50,19 @@ const OWN: {
     why: "the rail as a drawer on a phone: its scrim covers the top bar, so the kit draws Report in it",
   },
   {
-    file: "src/ui/server/public/shell.js",
+    file: "src/page-frame/ui/shell.js",
     anchor: "topShow",
     mark: null,
     why: "puts a pop-up built elsewhere in the top layer; builds none",
   },
   {
-    file: "src/ui/server/public/shell.js",
+    file: "src/page-frame/ui/shell.js",
     anchor: "data-den-top-added",
     mark: null,
     why: "puts a pop-up built elsewhere in the top layer; builds none",
   },
   {
-    file: "src/ui/server/public/topbar.js",
+    file: "src/page-frame/ui/topbar.js",
     anchor: "pop.showPopover",
     mark: /createElement\("dialog"\)/,
     why: "shows the admin password ask, a dialog the injector sees",
@@ -170,14 +170,19 @@ describe("every pop-up the code can build gets Report (issue 81)", () => {
   });
 
   it("every page starts the injector", () => {
-    const shell = fs.readFileSync(path.join(PUBLIC, "shell.js"), "utf-8");
+    const shell = fs.readFileSync(
+      path.join(PUBLIC, "../../../page-frame/ui/shell.js"),
+      "utf-8",
+    );
     expect(shell).toMatch(/startReportInjector\(/);
     const pages = browserEntries(PUBLIC).filter((f) => f.endsWith(".html"));
     expect(pages.length).toBeGreaterThan(0);
     expect(
       pages.filter(
         (f) =>
-          !fs.readFileSync(path.join(PUBLIC, f), "utf-8").includes("/shell.js"),
+          !fs
+            .readFileSync(path.join(PUBLIC, f), "utf-8")
+            .includes("/page-frame/ui/shell.js"),
       ),
     ).toEqual([]);
   });

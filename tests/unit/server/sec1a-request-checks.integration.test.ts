@@ -163,13 +163,15 @@ describe("the Host allowlist (DNS rebinding)", () => {
     } else {
       expect(r.type).toMatch(/text\/html/);
       expect(r.body).toContain('"status":421');
-      expect(r.body).toContain("/shell.js");
+      expect(r.body).toContain("/page-frame/ui/shell.js");
     }
     expect(editorNow()).toBe(before);
   });
 
   it("the 421 page's own scripts still load (they hold no data)", async () => {
-    const r = await call("GET", "/shell.js", { host: "evil.example" });
+    const r = await call("GET", "/page-frame/ui/shell.js", {
+      host: "evil.example",
+    });
     expect(r.status).toBe(200);
     const api = await call("GET", "/api/server-info", { host: "evil.example" });
     expect(api.status).toBe(421);

@@ -121,9 +121,9 @@ async function mount(
       contentType: "text/html; charset=utf-8",
       body: kitPage(
         `<!doctype html><html><head><style>:root { --mono: monospace; --sans: sans-serif; --display: sans-serif; }</style></head><body>` +
-          `<div id="den-shell" data-page="${page}"></div><script src="/shell.js"></script>` +
+          `<div id="den-shell" data-page="${page}"></div><script src="/page-frame/ui/shell.js"></script>` +
           `<main id="den-content"><button type="button" data-pin-toggle="common/web">?</button></main>` +
-          `<script type="module">const h = await import("/header.js"); await h.initWorkspacePill(); window.__hdr = h;</script></body></html>`,
+          `<script type="module">const h = await import("/page-frame/ui/header.js"); await h.initWorkspacePill(); window.__hdr = h;</script></body></html>`,
       ),
     });
   });

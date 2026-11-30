@@ -250,9 +250,9 @@ async function mount(o: Opts = {}): Promise<{
       contentType: "text/html; charset=utf-8",
       body: kitPage(
         `<!doctype html><html><head><style>:root { --mono: monospace; --sans: sans-serif; --display: sans-serif; --accent: blue; --bad: red; --ok: green; --faint: gray; --border: #888; }</style></head><body>` +
-          `${o.before ?? ""}<div id="den-shell" data-page="${which}"></div><script src="/shell.js"></script>` +
+          `${o.before ?? ""}<div id="den-shell" data-page="${which}"></div><script src="/page-frame/ui/shell.js"></script>` +
           `<main id="den-content"><button id="before">before</button>${o.after ?? ""}</main>` +
-          `<script type="module">window.__hdr = await import("/header.js"); window.__hdr.initHealth();</script></body></html>`,
+          `<script type="module">window.__hdr = await import("/page-frame/ui/header.js"); window.__hdr.initHealth();</script></body></html>`,
       ),
     });
   });

@@ -172,14 +172,20 @@ describe("the edge start settling", () => {
       code: "edge_starting",
     });
     expect(withoutId(wrong.body)).toEqual(withoutId(right.body));
-    const page = await get(s.port, { ...fromTheEdge, accept: "text/html" }, "/");
+    const page = await get(
+      s.port,
+      { ...fromTheEdge, accept: "text/html" },
+      "/",
+    );
     expect([page.status, page.type, page.retryAfter]).toEqual([
       503,
       expect.stringMatching(/text\/html/),
       "1",
     ]);
     expect(page.body).toContain('"code":"edge_starting"');
-    expect((await get(s.port, fromTheEdge, "/shell.js")).status).toBe(200);
+    expect(
+      (await get(s.port, fromTheEdge, "/page-frame/ui/shell.js")).status,
+    ).toBe(200);
     expect((await get(s.port, {})).status).toBe(200);
 
     h.release();

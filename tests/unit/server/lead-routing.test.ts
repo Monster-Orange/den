@@ -184,7 +184,11 @@ describe("issue 101: an agent's question goes to its lead", () => {
 describe("issue 101: the words", () => {
   it("bell.m.toLead is in en, es and ja", () => {
     const root = path.join(__dirname, "../../../src/ui/server/public");
-    for (const f of ["shell.js", "i18n/es.js", "i18n/ja.js"])
+    for (const f of [
+      "../../../page-frame/ui/shell.js",
+      "i18n/es.js",
+      "i18n/ja.js",
+    ])
       expect([f, fs.readFileSync(path.join(root, f), "utf8")]).toEqual([
         f,
         expect.stringMatching(

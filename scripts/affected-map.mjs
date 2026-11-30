@@ -91,6 +91,7 @@ function imports(file) {
   for (const m of text.matchAll(
     /["'`(]\/([a-z][a-z0-9-]*)\/ui\/([a-z0-9][a-z0-9._-]*\.(?:js|css))/g,
   )) {
+    if (m[1] === "page-frame" && m[2] === "shell.js") continue;
     const f = `../../../${m[1]}/ui/${m[2]}`;
     if (fs.existsSync(path.join(ROOT, PUB, f))) out.add(f);
   }
@@ -126,7 +127,6 @@ export function pagesOpened(text) {
     pages.add("error.html");
   return pages;
 }
-
 
 const STARTS =
   /(?<!function )startDenServer\(|["']bin["'],\s*["']den["']|["']bin\/den["']\)|["']tsx["'],\s*["']dist["']/;
@@ -354,7 +354,7 @@ export function buildRules(map = readMap()) {
       why: "tests that read examples/",
     },
     {
-      when: [`${PUB}/shell.js`],
+      when: ["src/page-frame/ui/shell.js"],
       run: [...specs, ...others.filter((t) => read(t).includes("shell.js"))],
       importers: helpersNaming("shell.js"),
       why: "the shared shell: every spec, and the tests and helpers that read it",
@@ -387,7 +387,9 @@ export function buildRules(map = readMap()) {
     .map((e) => e.name)
     .sort()) {
     const esc = d.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    const path_ = new RegExp(`fixtures(?:/|["'\`]\\s*,\\s*["'\`])${esc}["'\`/]`);
+    const path_ = new RegExp(
+      `fixtures(?:/|["'\`]\\s*,\\s*["'\`])${esc}["'\`/]`,
+    );
     const part = new RegExp(`join\\([^)]*["'\`]${esc}["'\`]`);
     const names = (t) =>
       path_.test(t) || (/["'`/]fixtures["'`/]/.test(t) && part.test(t));

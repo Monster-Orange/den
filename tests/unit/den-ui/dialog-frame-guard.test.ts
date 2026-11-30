@@ -23,12 +23,12 @@ const LEGACY: Record<string, number> = {
   "agents.html": 8,
   "persona-ui.css": 6,
   "persona-ui.js": 1,
-  "shell.js": 4,
-  "topbar.js": 2,
+  "../../../page-frame/ui/shell.js": 4,
+  "../../../page-frame/ui/topbar.js": 2,
 };
 
 const OVERLAYS: Record<string, { n: number; why: string }> = {
-  "shell.js": {
+  "../../../page-frame/ui/shell.js": {
     n: 1,
     why: "the command palette (.den-pal-wrap): a search field and its list over the page, not a dialog with a footer; it sets its own font (reviewed in issue 806)",
   },
