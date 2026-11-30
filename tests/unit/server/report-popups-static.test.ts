@@ -1,7 +1,7 @@
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
-import { sourceFiles } from "../../helpers/source-dirs.js";
+import { sourceFiles } from "../helpers/source-dirs.js";
 
 const ROOT = process.cwd();
 const PUBLIC = path.join(ROOT, "src", "ui", "server", "public");

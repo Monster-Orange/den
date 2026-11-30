@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
-import { sourceFiles } from "../../helpers/source-dirs.js";
+import { sourceFiles } from "../helpers/source-dirs.js";
 import {
   ENGINE,
   removeFrameTmp,

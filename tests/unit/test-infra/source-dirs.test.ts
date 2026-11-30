@@ -2,11 +2,7 @@ import { afterAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import {
-  domainDirs,
-  realFile,
-  sourceFiles,
-} from "../../helpers/source-dirs.js";
+import { domainDirs, realFile, sourceFiles } from "../helpers/source-dirs.js";
 
 const root = fs.mkdtempSync(path.join(os.tmpdir(), "source-dirs-"));
 const put = (rel: string, text: string) => {

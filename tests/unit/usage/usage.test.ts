@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import { realFile, sourceFiles } from "../../helpers/source-dirs.js";
+import { realFile, sourceFiles } from "../helpers/source-dirs.js";
 import { listRecords } from "../../../src/shared/agents/records.js";
 import { KIND_TIERS } from "../../../src/shared/plugins/manifest.js";
 import {

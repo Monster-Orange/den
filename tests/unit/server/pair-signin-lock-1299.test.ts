@@ -2,7 +2,7 @@ import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import type * as http from "http";
 import * as path from "path";
-import { realFile, sourceFiles } from "../../helpers/source-dirs.js";
+import { realFile, sourceFiles } from "../helpers/source-dirs.js";
 import { handleGithubRoutes } from "../../../src/ui/server/github-routes.js";
 import { handlePairRoutes } from "../../../src/ui/server/pair-routes.js";
 import { PairRequests } from "../../../src/ui/server/pair-requests.js";

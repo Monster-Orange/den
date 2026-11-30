@@ -4,7 +4,7 @@ import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
 import * as vm from "vm";
-import { sourceFiles } from "../../helpers/source-dirs.js";
+import { sourceFiles } from "../helpers/source-dirs.js";
 import ts from "typescript";
 import { UI_LANGUAGES } from "../../../src/shared/ui-language.js";
 import { EN_FALLBACK as TOPBAR_EN } from "../../../src/ui/server/public/topbar.js";
