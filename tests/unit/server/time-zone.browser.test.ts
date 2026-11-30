@@ -143,9 +143,11 @@ for (const name of ["chromium", "webkit"] as const) {
       );
       const bell2 = await bellTime(p);
       expect((await bell2.textContent())?.trim()).toBe(LA);
-      await p.waitForSelector('link[href^="/settings-dialog.css"]', {
-        state: "attached",
-      });
+      await p.waitForFunction(
+        () =>
+          typeof (window as { denShell?: { openSettings?: unknown } }).denShell
+            ?.openSettings === "function",
+      );
       await p.evaluate(() => {
         const a = document.createElement("a");
         a.href = "/settings#time_zone";

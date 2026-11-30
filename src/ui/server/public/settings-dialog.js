@@ -467,6 +467,7 @@ export function initSettingsDialog(shell) {
     },
     true,
   );
+  shell.openSettings = (o) => openSettings(shell, o);
   const q = new URLSearchParams(location.search);
   if (q.has("settings"))
     void openSettings(shell, {
