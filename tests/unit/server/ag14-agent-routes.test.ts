@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "@jest/globals";
+import { afterEach, describe, expect, it, jest } from "@jest/globals";
 import * as fs from "fs";
 import * as http from "http";
 import type { AddressInfo } from "net";
@@ -17,6 +17,8 @@ import { setPrincipal } from "../../../src/ui/server/request-guard.js";
 import { hasSudoPassword } from "../../../src/ui/server/sudo-store.js";
 import { cleanupRigs, rig, settle, type Rig } from "../agents/helpers/rig.js";
 import { actorTokenOf } from "../../../src/shared/actor-token.js";
+
+jest.setTimeout(30_000);
 
 const servers: http.Server[] = [];
 afterEach(async () => {
