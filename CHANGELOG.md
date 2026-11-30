@@ -4,7 +4,14 @@ All notable changes to Den are documented here. Each release lists the
 config and manifest changes a distribution must make to move to it under
 **Migrations**.
 
-## [0.4.94] - unreleased
+## [0.4.95] - unreleased
+
+### Changed
+
+- Den serves a domain's browser files from `src/<domain>/ui/` at `/<domain>/ui/<file>`, so page code can move next to its domain. The build copies those folders, and the tests that read every browser file read them too. Nothing moves yet.
+- Tests: the agents-list reader's hold test (issue 1861) compares with a run on the same machine where the reader doesn't rest, and the other request steps through the event loop, not the file system. A busy runner no longer pushes it over.
+
+## [0.4.94] - 2026-11-29
 
 0.4.92 was never published: its changes shipped in 0.4.93.
 
@@ -15,9 +22,12 @@ config and manifest changes a distribution must make to move to it under
 - Start agent's "Resume it" keeps the dialog open, its button showing the wait, until the agent resumes. It closed at once before, so nothing showed that it was working. (issue 2013)
 - Change persona no longer closes the agent's pane now and then. A list read in the moment the old session still ran but no longer belonged to the agent showed it as a plain terminal, and the Agents page closed its pane before the new session was listed. The pane now waits for its agent's new session, for up to 15 s. (issue 1903)
 
+### Security
+
+- Hub comments, forwarded comments, decision notes, inbox items and text a web app relays with an app key are cleaned before Den types them into an agent's terminal. Control characters (C0 and C1), invisible format characters and bracketed-paste markers are removed, and carriage returns and Unicode line breaks become plain line breaks. Every line is typed quoted with "> ", so none can pass as Den's own "from:" header. Text a web app relays now starts with Den's line naming the web app and saying it is not your person. Before, such text could press keys in the agent's terminal or forge a "from: your person" line. Until you upgrade: update Den Hub to 0.2.58 or later, and revoke app keys for web apps that more than one person uses. See [GHSA-5mv7-pr4x-9g9p](https://github.com/Monster-Orange/den/security/advisories/GHSA-5mv7-pr4x-9g9p).
+
 ### Changed
 
-- Den serves a domain's browser files from `src/<domain>/ui/` at `/<domain>/ui/<file>`, so page code can move next to its domain. The build copies those folders, and the tests that read every browser file read them too. Nothing moves yet.
 - Tests: the start-up link migration's timing test compares the worst wait with a Den that has no agents, run on the same machine, instead of a fixed 500 ms. A synchronous pass of all 140 agents still fails it by about 760 ms. (PR 2003 had set 500 ms; CI then went 26 ms over it on unrelated start-up work)
 - The UI kit (den-ui 0.23.1): `holdOpen(container, work)` keeps a dialog, a menu, a popover or a page form's dialog open, its button showing the wait, until the request ends. It closes on success and keeps the error beside the button on failure. A box shut before its request ended showed no wait at all since 0.22. `mountDialog`'s `onAction` now also holds a button that posts a page form. (issue 2013)
 - The UI kit (den-ui 0.23.1): a button that waits keeps its own name. An icon or arrow hidden from screen readers (aria-hidden) no longer joins it, so More ▾ is still named More. Comments and hidden parts stay out too. (issue 2013)

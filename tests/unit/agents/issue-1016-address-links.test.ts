@@ -155,10 +155,12 @@ describe("issue 1016: whoami and the brief read web.url through agent-links", ()
   });
 
   it("agent-ops never reads web.url but through agent-links (its default is peopleWebUrl)", () => {
-    const src = fs.readFileSync(
-      path.join(process.cwd(), "src/ui/cli/agent-ops.ts"),
-      "utf-8",
-    );
+    const dir = path.join(process.cwd(), "src/agents");
+    const src = fs
+      .readdirSync(dir)
+      .map((f) => path.join(dir, f))
+      .map((f) => fs.readFileSync(f, "utf-8"))
+      .join("\n");
     expect(src).not.toMatch(/readWebUrl/);
     expect(src).toContain("webUrl: d.webUrl ?? (() => peopleWebUrl())");
   });
