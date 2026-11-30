@@ -1,1 +1,1 @@
-export * from "./hub/hub-notes-sync.js";
+export * from "../hub-link/hub-notes-sync.js";

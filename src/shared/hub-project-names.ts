@@ -1,1 +1,1 @@
-export * from "./hub/hub-project-names.js";
+export * from "../hub-link/hub-project-names.js";

@@ -72,8 +72,8 @@
     "tests/unit/server/web-log-1344.integration.test.ts": [
       "src/shared/web/web-log-file.ts"
     ],
-    "tests/unit/server/hub-groups-settings-750.integration.test.ts": [
-      "src/shared/hub.ts",
+    "tests/unit/hub-link/hub-groups-settings-750.integration.test.ts": [
+      "src/hub-link/hub.ts",
       "src/shared/settings-cli-rows.ts",
       "src/ui/server/index.ts"
     ],
@@ -303,7 +303,7 @@
       "src/ui/server/agent-link-routes.ts"
     ],
     "tests/unit/server/agent-inbox-busy.integration.test.ts": [
-      "src/ui/server/hub-proxy-routes.ts",
+      "src/hub-link/hub-proxy-routes.ts",
       "src/ui/server/token-binding.ts"
     ],
     "tests/unit/server/agent-links-startup.integration.test.ts": [
@@ -355,14 +355,14 @@
     ],
     "tests/unit/server/agents-hub-work.browser.test.ts": [
       "src/ui/server/session-routes.ts",
-      "src/ui/server/hub-delivery-service.ts"
+      "src/hub-link/hub-delivery-service.ts"
     ],
     "tests/unit/server/agents-pane-retry.browser.test.ts": [
       "src/ui/server/asset-stamp.ts"
     ],
     "tests/unit/server/agents-project-names.browser.test.ts": [
-      "src/shared/hub/hub-project-names.ts",
-      "src/ui/server/hub-names-routes.ts"
+      "src/hub-link/hub-project-names.ts",
+      "src/hub-link/hub-names-routes.ts"
     ],
     "tests/unit/server/agents-project-view.browser.test.ts": [
       "src/ui/server/session-routes.ts",
@@ -523,22 +523,22 @@
     "tests/unit/server/host-refresh-web.integration.test.ts": [
       "src/shared/sessions/host-refresh.ts"
     ],
-    "tests/unit/server/hub-agent-tokens-security.integration.test.ts": [
-      "src/shared/hub-agent-tokens.ts",
-      "src/ui/server/hub-proxy-routes.ts",
-      "src/ui/server/hub-connect.ts"
+    "tests/unit/hub-link/hub-agent-tokens-security.integration.test.ts": [
+      "src/hub-link/hub-agent-tokens.ts",
+      "src/hub-link/hub-proxy-routes.ts",
+      "src/hub-link/hub-connect.ts"
     ],
-    "tests/unit/server/hub-editions-den-yml.integration.test.ts": [
-      "src/shared/hub/hub-editions.ts",
+    "tests/unit/hub-link/hub-editions-den-yml.integration.test.ts": [
+      "src/hub-link/hub-editions.ts",
       "CHANGELOG.md"
     ],
-    "tests/unit/server/hub-tools-restart.integration.test.ts": [
-      "src/shared/hub/hub-tools.ts",
-      "src/ui/server/hub-tools-service.ts"
+    "tests/unit/hub-link/hub-tools-restart.integration.test.ts": [
+      "src/hub-link/hub-tools.ts",
+      "src/hub-link/hub-tools-service.ts"
     ],
-    "tests/unit/server/hub-tools-slow-stop.integration.test.ts": [
-      "src/shared/hub/hub-tools.ts",
-      "src/ui/server/hub-tools-service.ts"
+    "tests/unit/hub-link/hub-tools-slow-stop.integration.test.ts": [
+      "src/hub-link/hub-tools.ts",
+      "src/hub-link/hub-tools-service.ts"
     ],
     "tests/unit/server/i18n-layout.browser.test.ts": [
       "src/ui/server/public/i18n/*.js"
@@ -730,19 +730,19 @@
       "src/ui/server/edge-up-routes.ts"
     ],
     "tests/unit/server/settings-hub-github.browser.test.ts": [
-      "src/shared/hub/hub-github.ts",
-      "src/ui/server/hub-proxy-routes.ts"
+      "src/hub-link/hub-github.ts",
+      "src/hub-link/hub-proxy-routes.ts"
     ],
     "tests/unit/server/settings-hub-link-all.browser.test.ts": [
-      "src/ui/server/hub-link-all-routes.ts"
+      "src/hub-link/hub-link-all-routes.ts"
     ],
     "tests/unit/server/settings-hub-project.browser.test.ts": [
-      "src/ui/server/hub-project-routes.ts",
-      "src/shared/hub/hub-project-link.ts"
+      "src/hub-link/hub-project-routes.ts",
+      "src/hub-link/hub-project-link.ts"
     ],
     "tests/unit/server/settings-hub.browser.test.ts": [
-      "src/ui/server/hub-connect.ts",
-      "src/ui/server/hub-address.ts"
+      "src/hub-link/hub-connect.ts",
+      "src/hub-link/hub-address.ts"
     ],
     "tests/unit/server/settings-null-clears.integration.test.ts": [
       "src/shared/settings-cli-rows.ts"
@@ -751,8 +751,8 @@
       "src/shared/settings-cli-rows.ts"
     ],
     "tests/unit/server/settings-project-name.browser.test.ts": [
-      "src/ui/server/hub-names-routes.ts",
-      "src/shared/hub/hub-project-names.ts"
+      "src/hub-link/hub-names-routes.ts",
+      "src/hub-link/hub-project-names.ts"
     ],
     "tests/unit/server/settings-signin.browser.test.ts": [
       "src/ui/server/session-routes.ts",
@@ -766,7 +766,7 @@
       "src/ui/server/session-routes.ts"
     ],
     "tests/unit/server/shell-hub-rail.browser.test.ts": [
-      "src/ui/server/hub-connect.ts"
+      "src/hub-link/hub-connect.ts"
     ],
     "tests/unit/server/shutdown-installed.integration.test.ts": [
       "src/ui/server/shutdown-guard.ts"
@@ -877,7 +877,7 @@
       "src/ui/cli/notifications-command.ts",
       "src/ui/cli/web-command.ts",
       "src/ui/cli/gate-command.ts",
-      "src/ui/cli/hub-link-command.ts",
+      "src/hub-link/hub-link-command.ts",
       "src/ui/cli/index.ts",
       "src/startup/cli/*.ts",
       "src/shared/agents/sandbox.ts"
@@ -992,14 +992,14 @@
     "tests/unit/server/draft-hold-1311.browser.test.ts": [
       "src/shared/agents/draft-input.ts",
       "src/ui/cli/agent-ops.ts",
-      "src/ui/server/hub-delivery-service.ts",
+      "src/hub-link/hub-delivery-service.ts",
       "src/ui/server/session-routes.ts"
     ],
-    "tests/unit/server/hub-approval.integration.test.ts": [
+    "tests/unit/hub-link/hub-approval.integration.test.ts": [
       "src/shared/agents/guardrails/attention-hook.ts"
     ],
-    "tests/unit/server/hub-loop-settings.integration.test.ts": [
-      "src/shared/hub/hub-loop.ts"
+    "tests/unit/hub-link/hub-loop-settings.integration.test.ts": [
+      "src/hub-link/hub-loop.ts"
     ],
     "tests/unit/server/i18n-pages.browser.test.ts": [
       "src/shared/web/web-session.ts",
@@ -1041,7 +1041,7 @@
       "src/ui/mcp/server.ts"
     ],
     "tests/unit/server/settings-hub-review.browser.test.ts": [
-      "src/ui/server/hub-connect-review.ts"
+      "src/hub-link/hub-connect-review.ts"
     ],
     "tests/unit/server/shell-poll-in-flight.browser.test.ts": [
       "src/shared/fixture-person.ts"
@@ -1338,6 +1338,7 @@
         "tests/unit/den-ui/update-pill-top.browser.test.ts",
         "tests/unit/den-ui/whatsnew-confirm-864.browser.test.ts",
         "tests/unit/gates/box-guard-991.browser.test.ts",
+        "tests/unit/hub-link/hub-switch.browser.test.ts",
         "tests/unit/server/a11y.browser.test.ts",
         "tests/unit/server/account-entry-parity.browser.test.ts",
         "tests/unit/server/account-who.browser.test.ts",
@@ -1358,7 +1359,6 @@
         "tests/unit/server/graph-health-cards.browser.test.ts",
         "tests/unit/server/graph-many-groups.browser.test.ts",
         "tests/unit/server/graph-popout-837.browser.test.ts",
-        "tests/unit/server/hub-switch.browser.test.ts",
         "tests/unit/server/i18n-layout.browser.test.ts",
         "tests/unit/server/i18n-pages.browser.test.ts",
         "tests/unit/server/kit-dialog.browser.test.ts",
@@ -1526,6 +1526,7 @@
         "tests/unit/den-ui/den-topbar-kit.browser.test.ts",
         "tests/unit/den-ui/nav-inventory.browser.test.ts",
         "tests/unit/den-ui/shell-kit-parity.browser.test.ts",
+        "tests/unit/hub-link/hub-switch.browser.test.ts",
         "tests/unit/server/a11y.browser.test.ts",
         "tests/unit/server/account-entry-parity.browser.test.ts",
         "tests/unit/server/add-service-dialog.browser.test.ts",
@@ -1551,7 +1552,6 @@
         "tests/unit/server/fresh-create-ui.browser.test.ts",
         "tests/unit/server/graph-popout-837.browser.test.ts",
         "tests/unit/server/held-focus-den-1434.browser.test.ts",
-        "tests/unit/server/hub-switch.browser.test.ts",
         "tests/unit/server/i18n-layout.browser.test.ts",
         "tests/unit/server/i18n-pages.browser.test.ts",
         "tests/unit/server/light-contrast.browser.test.ts",
@@ -1740,6 +1740,7 @@
         "tests/unit/den-ui/update-pill-top.browser.test.ts",
         "tests/unit/den-ui/whatsnew-confirm-864.browser.test.ts",
         "tests/unit/gates/box-guard-991.browser.test.ts",
+        "tests/unit/hub-link/hub-switch.browser.test.ts",
         "tests/unit/server/a11y.browser.test.ts",
         "tests/unit/server/account-entry-parity.browser.test.ts",
         "tests/unit/server/account-who.browser.test.ts",
@@ -1798,7 +1799,6 @@
         "tests/unit/server/graph-health-cards.browser.test.ts",
         "tests/unit/server/graph-many-groups.browser.test.ts",
         "tests/unit/server/graph-popout-837.browser.test.ts",
-        "tests/unit/server/hub-switch.browser.test.ts",
         "tests/unit/server/i18n-layout.browser.test.ts",
         "tests/unit/server/i18n-pages.browser.test.ts",
         "tests/unit/server/kit-dialog.browser.test.ts",
@@ -1861,6 +1861,7 @@
         "tests/unit/den-ui/den-topbar-kit.browser.test.ts",
         "tests/unit/den-ui/nav-inventory.browser.test.ts",
         "tests/unit/den-ui/shell-kit-parity.browser.test.ts",
+        "tests/unit/hub-link/hub-switch.browser.test.ts",
         "tests/unit/server/a11y.browser.test.ts",
         "tests/unit/server/account-entry-parity.browser.test.ts",
         "tests/unit/server/add-service-dialog.browser.test.ts",
@@ -1921,7 +1922,6 @@
         "tests/unit/server/gate-chip.browser.test.ts",
         "tests/unit/server/graph-popout-837.browser.test.ts",
         "tests/unit/server/held-focus-den-1434.browser.test.ts",
-        "tests/unit/server/hub-switch.browser.test.ts",
         "tests/unit/server/i18n-layout.browser.test.ts",
         "tests/unit/server/i18n-pages.browser.test.ts",
         "tests/unit/server/light-contrast.browser.test.ts",
@@ -2046,6 +2046,7 @@
         "tests/unit/den-ui/update-pill-top.browser.test.ts",
         "tests/unit/den-ui/whatsnew-confirm-864.browser.test.ts",
         "tests/unit/gates/box-guard-991.browser.test.ts",
+        "tests/unit/hub-link/hub-switch.browser.test.ts",
         "tests/unit/server/a11y.browser.test.ts",
         "tests/unit/server/account-entry-parity.browser.test.ts",
         "tests/unit/server/account-who.browser.test.ts",
@@ -2073,7 +2074,6 @@
         "tests/unit/server/graph-many-groups.browser.test.ts",
         "tests/unit/server/graph-popout-837.browser.test.ts",
         "tests/unit/server/health-poll-1022.browser.test.ts",
-        "tests/unit/server/hub-switch.browser.test.ts",
         "tests/unit/server/i18n-layout.browser.test.ts",
         "tests/unit/server/i18n-pages.browser.test.ts",
         "tests/unit/server/i18n-shell.browser.test.ts",
@@ -2194,6 +2194,7 @@
         "tests/unit/den-ui/update-pill-top.browser.test.ts",
         "tests/unit/den-ui/whatsnew-confirm-864.browser.test.ts",
         "tests/unit/gates/box-guard-991.browser.test.ts",
+        "tests/unit/hub-link/hub-switch.browser.test.ts",
         "tests/unit/server/a11y.browser.test.ts",
         "tests/unit/server/account-entry-parity.browser.test.ts",
         "tests/unit/server/account-who.browser.test.ts",
@@ -2266,7 +2267,6 @@
         "tests/unit/server/graph-popout-837.browser.test.ts",
         "tests/unit/server/health-poll-1022.browser.test.ts",
         "tests/unit/server/held-focus-den-1434.browser.test.ts",
-        "tests/unit/server/hub-switch.browser.test.ts",
         "tests/unit/server/i18n-layout.browser.test.ts",
         "tests/unit/server/i18n-pages.browser.test.ts",
         "tests/unit/server/i18n-shell.browser.test.ts",
@@ -2495,6 +2495,12 @@
         "tests/unit/edge/ca.test.ts",
         "tests/unit/environment/env-selector.test.ts",
         "tests/unit/gates/pw-guard-export-1010.test.ts",
+        "tests/unit/hub-link/hub-binding.test.ts",
+        "tests/unit/hub-link/hub-change.test.ts",
+        "tests/unit/hub-link/hub-connect-648.test.ts",
+        "tests/unit/hub-link/hub-connect-review.test.ts",
+        "tests/unit/hub-link/hub-groups.test.ts",
+        "tests/unit/hub-link/hub-plan-creates.test.ts",
         "tests/unit/install-skill.test.ts",
         "tests/unit/journeys/ledger.test.ts",
         "tests/unit/journeys/manifest-discovery.test.ts",
@@ -2509,18 +2515,12 @@
         "tests/unit/security/plan.test.ts",
         "tests/unit/server/agent-bands-773.test.ts",
         "tests/unit/server/agent-groups-view.test.ts",
-        "tests/unit/server/hub-change.test.ts",
-        "tests/unit/server/hub-connect-648.test.ts",
-        "tests/unit/server/hub-connect-review.test.ts",
         "tests/unit/server/project-wording.test.ts",
         "tests/unit/server/request-path-sync.integration.test.ts",
         "tests/unit/server/settings-hub-review.test.ts",
         "tests/unit/server/term-input.test.ts",
         "tests/unit/server/update-security.test.ts",
         "tests/unit/shared/github-watch/watcher.test.ts",
-        "tests/unit/shared/hub-binding.test.ts",
-        "tests/unit/shared/hub-groups.test.ts",
-        "tests/unit/shared/hub-plan-creates.test.ts",
         "tests/unit/shared/repo-clone.test.ts",
         "tests/unit/skill-packs/skill-pack-pin-1631.test.ts",
         "tests/unit/skill-packs/skill-pack-resolve-1631.test.ts",
@@ -2595,6 +2595,7 @@
         "tests/unit/den-ui/update-pill-top.browser.test.ts",
         "tests/unit/den-ui/whatsnew-confirm-864.browser.test.ts",
         "tests/unit/gates/box-guard-991.browser.test.ts",
+        "tests/unit/hub-link/hub-switch.browser.test.ts",
         "tests/unit/scripts/doc-shots-guard.browser.test.ts",
         "tests/unit/server/a11y.browser.test.ts",
         "tests/unit/server/account-entry-parity.browser.test.ts",
@@ -2668,7 +2669,6 @@
         "tests/unit/server/graph-popout-837.browser.test.ts",
         "tests/unit/server/health-poll-1022.browser.test.ts",
         "tests/unit/server/held-focus-den-1434.browser.test.ts",
-        "tests/unit/server/hub-switch.browser.test.ts",
         "tests/unit/server/i18n-layout.browser.test.ts",
         "tests/unit/server/i18n-pages.browser.test.ts",
         "tests/unit/server/i18n-shell.browser.test.ts",
@@ -2778,6 +2778,8 @@
         "tests/unit/gates/swap-hold-1274.test.ts",
         "tests/unit/gates/throwaway-sweep-1697.test.ts",
         "tests/unit/gates/yield-795.test.ts",
+        "tests/unit/hub-link/hub-delivery-health.test.ts",
+        "tests/unit/hub-link/hub-link-held.test.ts",
         "tests/unit/server/address-card.test.ts",
         "tests/unit/server/alert-handoff-settings-774.test.ts",
         "tests/unit/server/appearance-ui.test.ts",
@@ -2793,7 +2795,6 @@
         "tests/unit/server/gate-box-card-keys.test.ts",
         "tests/unit/server/held-review-keys-205.test.ts",
         "tests/unit/server/host-restarted-note.test.ts",
-        "tests/unit/server/hub-link-held.test.ts",
         "tests/unit/server/i18n.test.ts",
         "tests/unit/server/issue-1333-pair-dialog.test.ts",
         "tests/unit/server/issue-819-device-approval-words.test.ts",
@@ -2820,7 +2821,6 @@
         "tests/unit/server/update-security.test.ts",
         "tests/unit/server/verify-page.test.ts",
         "tests/unit/shared/agent-view.test.ts",
-        "tests/unit/shared/hub-delivery-health.test.ts",
         "tests/unit/shared/session-lock-1299.test.ts"
       ],
       "importers": ["tests/unit/server/helpers/en-catalog.ts"],
@@ -3438,11 +3438,11 @@
     },
     {
       "when": [
+        "src/hub-link/hub-link-command.ts",
         "src/shared/agents/sandbox.ts",
         "src/startup/cli/*.ts",
         "src/ui/cli/agents-command.ts",
         "src/ui/cli/gate-command.ts",
-        "src/ui/cli/hub-link-command.ts",
         "src/ui/cli/index.ts",
         "src/ui/cli/notifications-command.ts",
         "src/ui/cli/person-server.ts",
@@ -3639,6 +3639,100 @@
       "why": "starts Den as a process: its subject"
     },
     {
+      "when": [
+        "src/hub-link/hub-agent-tokens.ts",
+        "src/hub-link/hub-connect.ts",
+        "src/hub-link/hub-proxy-routes.ts"
+      ],
+      "run": [
+        "tests/unit/hub-link/hub-agent-tokens-security.integration.test.ts"
+      ],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/hub-link/hub-approval.ts",
+        "src/shared/agents/guardrails/attention-hook.ts",
+        "src/ui/server/hub-approval.ts"
+      ],
+      "run": ["tests/unit/hub-link/hub-approval.integration.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/hub-link/hub-delivery-journal.ts",
+        "src/hub-link/hub-delivery-loop.ts",
+        "src/hub-link/hub-delivery-service.ts",
+        "src/hub-link/hub-delivery.ts",
+        "src/shared/hub/hub-delivery-journal.ts",
+        "src/shared/hub/hub-delivery-loop.ts",
+        "src/shared/hub/hub-delivery.ts",
+        "src/ui/server/hub-delivery-service.ts"
+      ],
+      "run": ["tests/unit/hub-link/hub-delivery.integration.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": ["CHANGELOG.md", "src/hub-link/hub-editions.ts"],
+      "run": ["tests/unit/hub-link/hub-editions-den-yml.integration.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/hub-link/hub-editions.ts",
+        "src/shared/hub/hub-editions.ts"
+      ],
+      "run": ["tests/unit/hub-link/hub-editions.integration.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/hub-link/hub.ts",
+        "src/shared/settings-cli-rows.ts",
+        "src/ui/server/index.ts"
+      ],
+      "run": [
+        "tests/unit/hub-link/hub-groups-settings-750.integration.test.ts"
+      ],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": ["src/hub-link/hub-loop.ts"],
+      "run": ["tests/unit/hub-link/hub-loop-settings.integration.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": ["src/hub-link/hub-switch.ts", "src/ui/server/hub-switch.ts"],
+      "run": ["tests/unit/hub-link/hub-switch.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/hub-link/hub-tools-service.ts",
+        "src/hub-link/hub-tools.ts"
+      ],
+      "run": ["tests/unit/hub-link/hub-tools-restart.integration.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/hub-link/hub-tools-service.ts",
+        "src/hub-link/hub-tools.ts"
+      ],
+      "run": ["tests/unit/hub-link/hub-tools-slow-stop.integration.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/hub-link/hub-tools-service.ts",
+        "src/hub-link/hub-tools.ts",
+        "src/shared/hub/hub-tools.ts",
+        "src/ui/server/hub-tools-service.ts"
+      ],
+      "run": ["tests/unit/hub-link/hub-tools.integration.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
       "when": ["src/ui/cli/mcp-main.ts", "src/ui/mcp/scope.ts"],
       "run": ["tests/unit/mcp/one-shot-scope-integration.test.ts"],
       "why": "starts Den as a process: its subject"
@@ -3701,7 +3795,7 @@
     },
     {
       "when": [
-        "src/ui/server/hub-proxy-routes.ts",
+        "src/hub-link/hub-proxy-routes.ts",
         "src/ui/server/token-binding.ts"
       ],
       "run": ["tests/unit/server/agent-inbox-busy.integration.test.ts"],
@@ -3830,7 +3924,7 @@
     },
     {
       "when": [
-        "src/ui/server/hub-delivery-service.ts",
+        "src/hub-link/hub-delivery-service.ts",
         "src/ui/server/session-routes.ts"
       ],
       "run": ["tests/unit/server/agents-hub-work.browser.test.ts"],
@@ -3879,8 +3973,8 @@
     },
     {
       "when": [
-        "src/shared/hub/hub-project-names.ts",
-        "src/ui/server/hub-names-routes.ts"
+        "src/hub-link/hub-names-routes.ts",
+        "src/hub-link/hub-project-names.ts"
       ],
       "run": ["tests/unit/server/agents-project-names.browser.test.ts"],
       "why": "starts Den as a process: its subject"
@@ -4179,9 +4273,9 @@
     },
     {
       "when": [
+        "src/hub-link/hub-delivery-service.ts",
         "src/shared/agents/draft-input.ts",
         "src/ui/cli/agent-ops.ts",
-        "src/ui/server/hub-delivery-service.ts",
         "src/ui/server/session-routes.ts"
       ],
       "run": ["tests/unit/server/draft-hold-1311.browser.test.ts"],
@@ -4333,88 +4427,6 @@
     {
       "when": ["src/shared/sessions/host-refresh.ts"],
       "run": ["tests/unit/server/host-refresh-web.integration.test.ts"],
-      "why": "starts Den as a process: its subject"
-    },
-    {
-      "when": [
-        "src/shared/hub-agent-tokens.ts",
-        "src/ui/server/hub-connect.ts",
-        "src/ui/server/hub-proxy-routes.ts"
-      ],
-      "run": [
-        "tests/unit/server/hub-agent-tokens-security.integration.test.ts"
-      ],
-      "why": "starts Den as a process: its subject"
-    },
-    {
-      "when": [
-        "src/shared/agents/guardrails/attention-hook.ts",
-        "src/ui/server/hub-approval.ts"
-      ],
-      "run": ["tests/unit/server/hub-approval.integration.test.ts"],
-      "why": "starts Den as a process: its subject"
-    },
-    {
-      "when": [
-        "src/shared/hub/hub-delivery-journal.ts",
-        "src/shared/hub/hub-delivery-loop.ts",
-        "src/shared/hub/hub-delivery.ts",
-        "src/ui/server/hub-delivery-service.ts"
-      ],
-      "run": ["tests/unit/server/hub-delivery.integration.test.ts"],
-      "why": "starts Den as a process: its subject"
-    },
-    {
-      "when": ["CHANGELOG.md", "src/shared/hub/hub-editions.ts"],
-      "run": ["tests/unit/server/hub-editions-den-yml.integration.test.ts"],
-      "why": "starts Den as a process: its subject"
-    },
-    {
-      "when": ["src/shared/hub/hub-editions.ts"],
-      "run": ["tests/unit/server/hub-editions.integration.test.ts"],
-      "why": "starts Den as a process: its subject"
-    },
-    {
-      "when": [
-        "src/shared/hub.ts",
-        "src/shared/settings-cli-rows.ts",
-        "src/ui/server/index.ts"
-      ],
-      "run": ["tests/unit/server/hub-groups-settings-750.integration.test.ts"],
-      "why": "starts Den as a process: its subject"
-    },
-    {
-      "when": ["src/shared/hub/hub-loop.ts"],
-      "run": ["tests/unit/server/hub-loop-settings.integration.test.ts"],
-      "why": "starts Den as a process: its subject"
-    },
-    {
-      "when": ["src/ui/server/hub-switch.ts"],
-      "run": ["tests/unit/server/hub-switch.browser.test.ts"],
-      "why": "starts Den as a process: its subject"
-    },
-    {
-      "when": [
-        "src/shared/hub/hub-tools.ts",
-        "src/ui/server/hub-tools-service.ts"
-      ],
-      "run": ["tests/unit/server/hub-tools-restart.integration.test.ts"],
-      "why": "starts Den as a process: its subject"
-    },
-    {
-      "when": [
-        "src/shared/hub/hub-tools.ts",
-        "src/ui/server/hub-tools-service.ts"
-      ],
-      "run": ["tests/unit/server/hub-tools-slow-stop.integration.test.ts"],
-      "why": "starts Den as a process: its subject"
-    },
-    {
-      "when": [
-        "src/shared/hub/hub-tools.ts",
-        "src/ui/server/hub-tools-service.ts"
-      ],
-      "run": ["tests/unit/server/hub-tools.integration.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
@@ -4952,32 +4964,32 @@
     },
     {
       "when": [
-        "src/shared/hub/hub-github.ts",
-        "src/ui/server/hub-proxy-routes.ts"
+        "src/hub-link/hub-github.ts",
+        "src/hub-link/hub-proxy-routes.ts"
       ],
       "run": ["tests/unit/server/settings-hub-github.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": ["src/ui/server/hub-link-all-routes.ts"],
+      "when": ["src/hub-link/hub-link-all-routes.ts"],
       "run": ["tests/unit/server/settings-hub-link-all.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
       "when": [
-        "src/shared/hub/hub-project-link.ts",
-        "src/ui/server/hub-project-routes.ts"
+        "src/hub-link/hub-project-link.ts",
+        "src/hub-link/hub-project-routes.ts"
       ],
       "run": ["tests/unit/server/settings-hub-project.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": ["src/ui/server/hub-connect-review.ts"],
+      "when": ["src/hub-link/hub-connect-review.ts"],
       "run": ["tests/unit/server/settings-hub-review.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": ["src/ui/server/hub-address.ts", "src/ui/server/hub-connect.ts"],
+      "when": ["src/hub-link/hub-address.ts", "src/hub-link/hub-connect.ts"],
       "run": ["tests/unit/server/settings-hub.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
@@ -4993,8 +5005,8 @@
     },
     {
       "when": [
-        "src/shared/hub/hub-project-names.ts",
-        "src/ui/server/hub-names-routes.ts"
+        "src/hub-link/hub-names-routes.ts",
+        "src/hub-link/hub-project-names.ts"
       ],
       "run": ["tests/unit/server/settings-project-name.browser.test.ts"],
       "why": "starts Den as a process: its subject"
@@ -5021,7 +5033,7 @@
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": ["src/ui/server/hub-connect.ts"],
+      "when": ["src/hub-link/hub-connect.ts"],
       "run": ["tests/unit/server/shell-hub-rail.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
