@@ -1,9 +1,14 @@
-
 import { execSync, spawnSync } from "child_process";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import { DEN_WORKSPACES_DIR, DEN_SERVICES_DIR } from "./workspaces.js";
+import {
+  DEN_WORKSPACES_DIR,
+  DEN_SERVICES_DIR,
+  claimOwnWorkspacesRoot,
+} from "./workspaces.js";
+import { assertOwnWorkspaceDir } from "./workspaces-root.js";
+import { getDistRoot } from "../paths.js";
 import { readManifest } from "../manifest/read-manifest.js";
 import { readUserConfig } from "../den-config.js";
 import {
@@ -19,7 +24,6 @@ import {
   redactRemote,
 } from "./git-remote.js";
 import type { CommandDef } from "../types/index.js";
-
 
 const KNOWN_TERMINALS: ReadonlyArray<{
   key: string;
@@ -68,7 +72,6 @@ function resolveTerminalAppName(key: string): string | null {
   }
   return null;
 }
-
 
 const GH_CREDENTIAL = `-c credential.helper="!gh auth git-credential"`;
 
@@ -121,7 +124,6 @@ function shown(source: string): string {
   return isGitRemote(source) ? redactRemote(source) : source;
 }
 
-
 export const SAFE_BRANCH_RE = /^[a-zA-Z0-9._/-]+$/;
 export { SAFE_SLUG_RE };
 
@@ -141,7 +143,6 @@ function assertSafeSlug(ghSlug: string): void {
     );
   }
 }
-
 
 function resolveSetupCommand(repoPath: string): string | null {
   const manifest = readManifest(repoPath);
@@ -337,7 +338,6 @@ function runSetupIfDefined(repoPath: string): void {
   }
 }
 
-
 export function ensureManagedServiceClone(
   repoName: string,
   ghSlug: string,
@@ -388,7 +388,6 @@ export function ensureManagedServiceCloneNewBranch(
   return cloneDir;
 }
 
-
 export function ensureDevManagedClone(
   targetDir: string,
   ghSlug: string,
@@ -416,7 +415,6 @@ export function ensureDevManagedClone(
   }
   return targetDir;
 }
-
 
 export function ensureWorkspaceClone(
   workspaceName: string,
@@ -471,6 +469,8 @@ export function deleteWorkspaceDirectory(workspaceName: string): void {
     }
   }
 
+  claimOwnWorkspacesRoot();
+  assertOwnWorkspaceDir(wsDir, getDistRoot());
   fs.rmSync(wsDir, { recursive: true, force: true });
 }
 
@@ -502,7 +502,6 @@ export function renameWorkspaceDirectory(
 
   return newDir;
 }
-
 
 export function checkBehindCount(repoPath: string): number {
   try {
@@ -566,7 +565,6 @@ export function fetchAndFastForward(repoPath: string): {
     return { behind, pulled: false, error: (e as Error).message };
   }
 }
-
 
 import { spawn } from "child_process";
 

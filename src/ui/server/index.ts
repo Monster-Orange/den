@@ -222,6 +222,8 @@ import {
   readManifestAnyBranch,
   workspacesOverridingAgentMode,
   workspaceEventFeedsRaw,
+  claimOwnWorkspacesRoot,
+  DEN_WORKSPACES_DIR,
 } from "../../shared/environment-manager/workspaces.js";
 import {
   parseScope,
@@ -3506,6 +3508,21 @@ try {
     );
 } catch (e) {
   serverLog(`  ⚠ state folder: ${(e as Error).message}`, "warn");
+}
+try {
+  const own = claimOwnWorkspacesRoot();
+  if (own.dir !== DEN_WORKSPACES_DIR)
+    serverLog(
+      `  ⚠ another copy of ${product().title} took the shared projects folder; restart to use ${own.dir}`,
+      "warn",
+    );
+  for (const dir of own.leftBehind)
+    serverLog(
+      `  ⚠ ${dir} holds clones from before this copy had its own projects folder (${own.dir}); move them there by hand`,
+      "warn",
+    );
+} catch (e) {
+  serverLog(`  ⚠ projects folder: ${(e as Error).message}`, "warn");
 }
 
 let ANNOUNCED = false;
