@@ -86,11 +86,11 @@
       "src/shared/settings-cli-rows.ts"
     ],
     "tests/unit/test-installs/fixture-grant.integration.test.ts": [
-      "src/shared/test-install-grant.ts",
+      "src/test-installs/test-install-grant.ts",
       "src/ui/server/index.ts"
     ],
     "tests/unit/test-installs/test-operator-edge.integration.test.ts": [
-      "src/shared/test-operator.ts",
+      "src/test-installs/test-operator.ts",
       "src/ui/server/index.ts",
       "src/ui/server/request-guard.ts"
     ],
@@ -1044,7 +1044,7 @@
       "src/ui/server/hub-connect-review.ts"
     ],
     "tests/unit/server/shell-poll-in-flight.browser.test.ts": [
-      "src/shared/fixture-person.ts"
+      "src/test-installs/fixture-person.ts"
     ],
     "tests/unit/server/shutdown-bounded.integration.test.ts": [
       "src/ui/server/shutdown-guard.ts"
@@ -1054,7 +1054,7 @@
       "src/ui/server/pair-routes.ts"
     ],
     "tests/unit/test-installs/test-operator-acts.integration.test.ts": [
-      "src/shared/test-operator.ts",
+      "src/test-installs/test-operator.ts",
       "src/ui/cli/agent-ops.ts",
       "src/ui/server/agent-routes.ts",
       "src/ui/server/request-guard.ts"
@@ -5011,7 +5011,7 @@
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": ["src/shared/fixture-person.ts"],
+      "when": ["src/test-installs/fixture-person.ts"],
       "run": ["tests/unit/server/shell-poll-in-flight.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
@@ -5289,7 +5289,10 @@
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": ["src/shared/test-install-grant.ts", "src/ui/server/index.ts"],
+      "when": [
+        "src/test-installs/test-install-grant.ts",
+        "src/ui/server/index.ts"
+      ],
       "run": ["tests/unit/test-installs/fixture-grant.integration.test.ts"],
       "why": "starts Den as a process: its subject"
     },
@@ -5313,7 +5316,7 @@
     },
     {
       "when": [
-        "src/shared/test-operator.ts",
+        "src/test-installs/test-operator.ts",
         "src/ui/cli/agent-ops.ts",
         "src/ui/server/agent-routes.ts",
         "src/ui/server/request-guard.ts"
@@ -5325,7 +5328,7 @@
     },
     {
       "when": [
-        "src/shared/test-operator.ts",
+        "src/test-installs/test-operator.ts",
         "src/ui/server/index.ts",
         "src/ui/server/request-guard.ts"
       ],
