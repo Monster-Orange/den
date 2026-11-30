@@ -3,7 +3,7 @@ import {
   forgetSecretValues,
   maskSecretLine,
   rememberSecretValues,
-} from "../../../src/shared/secret-values.js";
+} from "../../../src/secrets/secret-values.js";
 
 afterEach(() => forgetSecretValues());
 

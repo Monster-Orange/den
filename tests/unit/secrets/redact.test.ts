@@ -4,7 +4,7 @@ import {
   containsValue,
   redactSecrets,
   redactValues,
-} from "../../../src/shared/redact.js";
+} from "../../../src/secrets/redact.js";
 
 describe("redactValues / containsValue (known live values)", () => {
   it("replaces every occurrence of each value", () => {
