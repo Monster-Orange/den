@@ -40,7 +40,9 @@ describe("hostCodeFiles and hostCodeId (issue 597)", () => {
         "src/sessions/pty.ts",
       ]),
     );
-    expect(files.some((f) => f.startsWith("src/ui/"))).toBe(false);
+    expect(
+      files.some((f) => /^src\/(ui|[^/]+\/ui)\/|-routes\.ts$/.test(f)),
+    ).toBe(false);
   });
 
   it("two installs with the same host files have the same id; a changed or missing file changes it", () => {
