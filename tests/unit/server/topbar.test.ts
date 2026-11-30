@@ -12,6 +12,7 @@ import {
   statusChip,
   statusSummary,
 } from "../../../src/ui/server/public/topbar.js";
+import { browserEntries } from "../helpers/browser-files.js";
 
 type R = {
   repo: string;
@@ -339,11 +340,11 @@ describe("the pages", () => {
   });
 
   it("the sudo banner is gone, and nothing asks for the admin password up front (LK-0)", () => {
-    for (const f of fs.readdirSync(PUBLIC).filter((x) => x.endsWith(".html")))
+    for (const f of browserEntries(PUBLIC).filter((x) => x.endsWith(".html")))
       expect(read(f)).not.toMatch(/sudo-banner|sudo-lock|\/api\/sudo-password/);
-    for (const f of fs
-      .readdirSync(PUBLIC)
-      .filter((x) => /\.(html|js)$/.test(x)))
+    for (const f of browserEntries(PUBLIC).filter((x) =>
+      /\.(html|js)$/.test(x),
+    ))
       expect(read(f)).not.toMatch(/requireUnlock|requireSudo|checkUnlock/);
     const local = read("local-dev.html");
     expect(local.match(/sudo\.see\(msg\)/g)?.length).toBe(5);

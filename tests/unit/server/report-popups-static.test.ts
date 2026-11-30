@@ -1,6 +1,8 @@
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
+import { browserEntries } from "../helpers/browser-files.js";
+import { sourceFiles } from "../helpers/source-dirs.js";
 
 const ROOT = process.cwd();
 const PUBLIC = path.join(ROOT, "src", "ui", "server", "public");
@@ -89,7 +91,12 @@ interface Site {
 
 function sites(): Site[] {
   const files = [
-    ...walk(path.join(ROOT, "src", "ui")),
+    ...sourceFiles(path.join(ROOT, "src", "ui"), {
+      match: /\.(js|ts|html)$/,
+      deep: true,
+      domains: true,
+      root: ROOT,
+    }),
     ...walk(path.join(ROOT, "packages", "den-ui", "src")),
   ].filter((f) => /\.(js|ts|html)$/.test(f) && !f.endsWith(".d.ts"));
   const out: Site[] = [];
@@ -165,7 +172,7 @@ describe("every pop-up the code can build gets Report (issue 81)", () => {
   it("every page starts the injector", () => {
     const shell = fs.readFileSync(path.join(PUBLIC, "shell.js"), "utf-8");
     expect(shell).toMatch(/startReportInjector\(/);
-    const pages = fs.readdirSync(PUBLIC).filter((f) => f.endsWith(".html"));
+    const pages = browserEntries(PUBLIC).filter((f) => f.endsWith(".html"));
     expect(pages.length).toBeGreaterThan(0);
     expect(
       pages.filter(

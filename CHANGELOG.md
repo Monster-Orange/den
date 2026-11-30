@@ -6,8 +6,14 @@ config and manifest changes a distribution must make to move to it under
 
 ## [0.4.95] - unreleased
 
+### Fixed
+
+- Two copies of Den side by side in one folder no longer share a projects folder (issue 2040). Deleting a project in one copy could remove the other copy's clones. Now the first copy to start keeps the shared folder, and any other copy gets its own one beside it. It takes along its .code-workspace files and names any clones it left behind in its server log. A delete refuses any folder this copy didn't create.
+
 ### Changed
 
+- Den serves a domain's browser files from `src/<domain>/ui/` at `/<domain>/ui/<file>`, so page code can move next to its domain. The build copies those folders, and the tests that read every browser file read them too. Nothing moves yet.
+- Tests: when the Agents page test "a pane already open: picking its row takes the keyboard there" times out, its message shows where the keyboard went: the row the pointer hit, each focus move and key, when each terminal's socket opened and sent its session, and the key sends and writes per terminal. It failed twice on CI and passed 14 traced rounds; the next failure says which step stalled. (issue 1992)
 - Tests: the agents-list reader's hold test (issue 1861) compares with a run on the same machine where the reader doesn't rest, and the other request steps through the event loop, not the file system. A busy runner no longer pushes it over.
 
 ## [0.4.94] - 2026-11-29
