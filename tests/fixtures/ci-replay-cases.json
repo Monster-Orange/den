@@ -1794,7 +1794,7 @@
   },
   {
     "run": "43851346833#1 w5/193b b91a8fd",
-    "file": "tests/unit/shared/hub.test.ts",
+    "file": "tests/unit/hub-link/hub.test.ts",
     "verdict": "real",
     "why": "the next commit changed the test, and passed it",
     "nodes": ["22.13.0", "24.13.0"],
@@ -4628,7 +4628,7 @@
   },
   {
     "run": "44696606723#1 main 9a0b927",
-    "file": "tests/unit/server/hub-delivery.integration.test.ts",
+    "file": "tests/unit/hub-link/hub-delivery.integration.test.ts",
     "verdict": "real",
     "why": "the pull request passed its subset without it; main ran it and it failed on both Nodes (issue 701 changed the delivery acks the server process sends)",
     "nodes": ["22.13.0", "24.13.0"],
