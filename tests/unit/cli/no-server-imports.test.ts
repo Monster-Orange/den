@@ -1,27 +1,20 @@
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
+import { sourceFiles } from "../helpers/source-dirs.js";
 
 const SRC = path.resolve(__dirname, "../../../src");
 const CLI = path.join(SRC, "ui", "cli");
 const SERVER = path.join(SRC, "ui", "server");
 
-function tsFiles(dir: string): string[] {
-  return fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
-    const p = path.join(dir, e.name);
-    if (e.isDirectory()) return tsFiles(p);
-    return e.name.endsWith(".ts") ? [p] : [];
-  });
-}
-
 const inside = (f: string, dir: string) => f.startsWith(dir + path.sep);
 
 function cliFiles(): string[] {
-  return tsFiles(SRC).filter(
-    (f) =>
-      !inside(f, SERVER) &&
-      (inside(f, CLI) || /-(?:command|cli)\.ts$/.test(path.basename(f))),
-  );
+  const files = new Set([
+    ...sourceFiles(CLI, { match: /\.ts$/, deep: true }),
+    ...sourceFiles(SRC, { match: /-(?:command|cli)\.ts$/, deep: true }),
+  ]);
+  return [...files].filter((f) => !inside(f, SERVER)).sort();
 }
 
 describe("the CLI imports no server module", () => {
@@ -43,6 +36,22 @@ describe("the CLI imports no server module", () => {
     const outside = cliFiles().filter((f) => !inside(f, CLI));
     expect(outside.map((f) => path.relative(SRC, f))).toContain(
       path.join("agents", "deps-cli.ts"),
+    );
+  });
+
+  it("a shim in src/ui/cli is read at the file it points to", () => {
+    const shims = fs
+      .readdirSync(CLI)
+      .filter((n) => n.endsWith(".ts"))
+      .map((n) => path.join(CLI, n))
+      .filter((f) =>
+        /^export \* from "[^"]+";\s*$/.test(fs.readFileSync(f, "utf8")),
+      );
+    expect(shims.length).toBeGreaterThan(0);
+    const scanned = cliFiles();
+    for (const f of shims) expect(scanned).not.toContain(f);
+    expect(scanned.map((f) => path.relative(SRC, f))).toContain(
+      path.join("agents", "agent-ops.ts"),
     );
   });
 });
