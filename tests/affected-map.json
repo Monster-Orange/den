@@ -2427,7 +2427,7 @@
       "why": "the Settings rows: their pin and the tests that read them"
     },
     {
-      "when": ["src/ui/server/public/**"],
+      "when": ["src/ui/server/public/**", "src/*/ui/**"],
       "run": [
         "tests/unit/agents/quarantined-launch.test.ts",
         "tests/unit/agents/uploads.test.ts",
@@ -2453,7 +2453,8 @@
         "tests/unit/server/shell.test.ts",
         "tests/unit/server/times-chosen-zone-668.test.ts",
         "tests/unit/server/topbar.test.ts",
-        "tests/unit/server/ui-color-tokens.test.ts"
+        "tests/unit/server/ui-color-tokens.test.ts",
+        "tests/unit/test-infra/browser-files.test.ts"
       ],
       "why": "tests that read every file in public/ (ratchets, tokens, wording, i18n)"
     },
@@ -2821,7 +2822,8 @@
         "tests/unit/server/verify-page.test.ts",
         "tests/unit/shared/agent-view.test.ts",
         "tests/unit/shared/hub-delivery-health.test.ts",
-        "tests/unit/shared/session-lock-1299.test.ts"
+        "tests/unit/shared/session-lock-1299.test.ts",
+        "tests/unit/test-infra/browser-files.test.ts"
       ],
       "importers": ["tests/unit/server/helpers/en-catalog.ts"],
       "why": "the shared shell: every spec, and the tests and helpers that read it"

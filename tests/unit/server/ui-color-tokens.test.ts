@@ -2,10 +2,10 @@ import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
 import { colourLiterals } from "../helpers/colour-literals.js";
+import { browserEntries } from "../helpers/browser-files.js";
 
 const PUBLIC = path.join(process.cwd(), "src", "ui", "server", "public");
-const files = fs
-  .readdirSync(PUBLIC)
+const files = browserEntries(PUBLIC)
   .filter((f) => /\.(html|css|js)$/.test(f))
   .sort();
 

@@ -52,6 +52,8 @@ export default {
     "^(\\.{1,2}/.*)\\.js$": "$1",
     "^/([A-Za-z0-9_-]+)\\.js$": "<rootDir>/src/ui/server/public/$1.js",
     "^/kit/([A-Za-z0-9_-]+)\\.js$": "<rootDir>/packages/den-ui/src/$1.js",
+    "^/([a-z][a-z0-9-]*)/ui/([a-z0-9][a-z0-9._-]*)\\.js$":
+      "<rootDir>/src/$1/ui/$2.js",
   },
   transform: {
     "^.+\\.[jt]sx?$": [

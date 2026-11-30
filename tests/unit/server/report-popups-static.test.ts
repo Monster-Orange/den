@@ -1,6 +1,7 @@
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
+import { browserEntries } from "../helpers/browser-files.js";
 import { sourceFiles } from "../helpers/source-dirs.js";
 
 const ROOT = process.cwd();
@@ -171,7 +172,7 @@ describe("every pop-up the code can build gets Report (issue 81)", () => {
   it("every page starts the injector", () => {
     const shell = fs.readFileSync(path.join(PUBLIC, "shell.js"), "utf-8");
     expect(shell).toMatch(/startReportInjector\(/);
-    const pages = fs.readdirSync(PUBLIC).filter((f) => f.endsWith(".html"));
+    const pages = browserEntries(PUBLIC).filter((f) => f.endsWith(".html"));
     expect(pages.length).toBeGreaterThan(0);
     expect(
       pages.filter(
