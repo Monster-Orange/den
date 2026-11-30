@@ -1,4 +1,3 @@
-
 const REASON = "a permission question is on its screen";
 const WAITING = "Waiting: trust this folder?";
 const DECLINED =

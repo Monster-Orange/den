@@ -1,4 +1,3 @@
-
 const WORKSPACES = {
   north: { services: { shop: {}, "shop/db": {}, common: {} } },
   south: { services: { blog: {}, common: {} } },

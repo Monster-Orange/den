@@ -1,4 +1,3 @@
-
 import {
   ledgerRegistryFromApp,
   type JourneysAppConfig,

@@ -1,4 +1,3 @@
-
 export function fakeBed({
   held = "counts",
   withdraw = true,

@@ -1,4 +1,3 @@
-
 export function fakeBed({
   policy = "good",
   projects = ["north", "south"],

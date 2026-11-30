@@ -1,4 +1,3 @@
-
 const WORDS = {
   en: {
     pub: "Public repository",
