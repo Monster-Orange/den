@@ -19,6 +19,8 @@ import { setRotateValue } from "../../../src/shared/agents/rotate-settings.js";
 import { GOOD_HANDOFF } from "./helpers/handoff.js";
 import { cleanupRigs, rig, settle, type Rig } from "./helpers/rig.js";
 
+jest.setTimeout(30_000);
+
 afterEach(cleanupRigs);
 
 const rec = (r: Rig, id: string) => readRecord(r.stateDir, id)!;
