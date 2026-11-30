@@ -1,4 +1,3 @@
-// expect reads a second argument the harness never passes (fixture).
 export const issue = 410;
 export const clauses = ["a clause"];
 export async function setup() {

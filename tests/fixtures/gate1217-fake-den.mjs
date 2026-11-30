@@ -1,12 +1,3 @@
-// A fake bed for gate/1217.mjs (tests/unit/test-infra/gate-1217-clauses.test.ts): a page and an
-// API over a fake Den with two projects, no browser.
-//   north  shop, shop/db, common
-//   south  blog, common
-// `policy` is how the fake Den loads an old id-only pin:
-//   "good":      issue 1217: a pin in each project whose repos include its repo, else none;
-//   "one-owner": 0.4.85: the one owner's project, else none (a repo in two projects loses both);
-//   "no-doctor": as "good", but doctor lists no pin kept with no project.
-// Invented names only.
 
 const WORKSPACES = {
   north: { services: { shop: {}, "shop/db": {}, common: {} } },

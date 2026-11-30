@@ -1,15 +1,3 @@
-// A fake bed for gate/142.mjs (tests/unit/test-infra/gate-142-runner.test.ts):
-// stub agents, the bell (GET /api/notifications), Settings, and the held
-// writes (POST /api/approvals, POST /api/approvals/<id>/withdraw), no
-// browser (ctx.page is null). Options:
-//   held:     "counts" (a pending held write is one unread "decision"
-//             item, as Den does from issue 142) or "none" (no item, the
-//             gap the issue found);
-//   withdraw: true (the asker's withdraw route) or false (404, as before);
-//   approvals: false: held writes off (403 approvals_off);
-//   update:   null (no update check yet), a last pass ({ did, why, … }),
-//             or "pending" (Den's own update ask is in the bell).
-// Invented names only.
 
 export function fakeBed({
   held = "counts",
@@ -18,8 +6,8 @@ export function fakeBed({
   update = null,
   finished = "done",
 } = {}) {
-  const said = new Map(); // agent -> "needs" | "update"
-  const pending = new Map(); // id -> { name }
+  const said = new Map();
+  const pending = new Map();
   const withdrawn = [];
   const asked = [];
   const settings = {

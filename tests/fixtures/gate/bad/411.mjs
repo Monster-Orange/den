@@ -1,4 +1,3 @@
-// A plain fetch from the host against the browser's address (fixture).
 export const issue = 411;
 export const clauses = ["a clause"];
 export async function setup() {

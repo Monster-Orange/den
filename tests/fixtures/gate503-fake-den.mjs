@@ -1,20 +1,3 @@
-/**
- * A fake bed for gate/503.mjs: terminals open and close through the CLI
- * (`sessions start` / `sessions kill`; the page's route answers 403
- * fixture_scope, as Den answers the fixture person),
- * doctor --json has the Terminals row, and readBed answers the installed
- * @lydell/node-pty, the lockfile and Den's config reader, as a working Den
- * does, unless `broken` names one part to break:
- *   leak   a closed terminal keeps its PTY (the issue 503 bug)
- *   doctor no Terminals row in doctor
- *   keys   the config reader lacks the sessions.pty_* keys
- *   pty    another node-pty version is installed
- *   reason the cap's refusal doesn't name sessions.max_concurrent
- *   nostart `sessions start` is refused before any terminal opens
- *   others another program on the machine opens 3 PTYs while the check runs
- * `cap` is sessions.max_concurrent; `capIn` is where the bed sets it:
- * "den.yml", or "default" (only Den's default in den-config).
- */
 export const PTY = "1.2.0-beta.18";
 export const INTEGRITY =
   "sha512-ryy4liRcw6QBBKWDIbJgTW7Pw8NI2xjri/5s/LZg/jJ8ZVg8MgA1xI/vjpT5qTvDvPjUpU5NybJBrKRgK/QvlA==";
