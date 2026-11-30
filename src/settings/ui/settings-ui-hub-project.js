@@ -1,5 +1,5 @@
-import { dialogHtml, mountDialog } from "/dialog-den.js";
-import { wireCombo } from "/combobox.js";
+import { dialogHtml, mountDialog } from "/page-kit/ui/dialog-den.js";
+import { wireCombo } from "/page-kit/ui/combobox.js";
 import {
   ROT_SCOPES,
   escR,

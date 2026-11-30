@@ -219,7 +219,7 @@ const DISPATCH: Record<string, { file: string; not?: string[] }> = {
   github: { file: "github-command.ts" },
   hub: { file: "hub-command.ts" },
   theme: { file: "theme-command.ts" },
-  plugin: { file: "plugin-command.ts" },
+  plugin: { file: "../../page-kit/plugin-command.ts" },
   usage: { file: "usage-command.ts" },
   gate: { file: "gate-command.ts" },
   repo: { file: "repo-command.ts" },

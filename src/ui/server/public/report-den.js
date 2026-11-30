@@ -1,7 +1,7 @@
 import { formatTime, formatTitle } from "/kit/time.js";
 import { openReport } from "/kit/report.js";
-import "./den-kit.js";
-import { dialogHtml, mountDialog } from "/dialog-den.js";
+import "/page-kit/ui/den-kit.js";
+import { dialogHtml, mountDialog } from "/page-kit/ui/dialog-den.js";
 
 export { openReport };
 

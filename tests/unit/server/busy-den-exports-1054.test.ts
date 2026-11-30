@@ -4,7 +4,10 @@ import * as path from "path";
 
 const PUB = path.join(__dirname, "../../../src/ui/server/public");
 const SHELL = fs.readFileSync(path.join(PUB, "shell.js"), "utf-8");
-const DEN = fs.readFileSync(path.join(PUB, "busy-den.js"), "utf-8");
+const DEN = fs.readFileSync(
+  path.join(PUB, "../../../page-kit/ui/busy-den.js"),
+  "utf-8",
+);
 
 function called(): string[] {
   const out = new Set<string>();

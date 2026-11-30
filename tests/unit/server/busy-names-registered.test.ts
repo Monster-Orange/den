@@ -40,7 +40,10 @@ const NOT_LITERAL: Record<
 };
 
 function registered(): Set<string> {
-  const src = fs.readFileSync(path.join(PUBLIC, "busy-den.js"), "utf-8");
+  const src = fs.readFileSync(
+    path.join(PUBLIC, "../../../page-kit/ui/busy-den.js"),
+    "utf-8",
+  );
   return new Set(
     [...src.matchAll(/^ {2}"?([a-z0-9-]+)"?: \{/gm)].map((m) => m[1]!),
   );
@@ -55,7 +58,8 @@ interface Use {
 function scan(): { used: Use[] } {
   const used: Use[] = [];
   for (const f of browserEntries(PUBLIC).sort()) {
-    if (!/\.(js|html)$/.test(f) || f === "busy-den.js") continue;
+    if (!/\.(js|html)$/.test(f) || f === "../../../page-kit/ui/busy-den.js")
+      continue;
     const src = fs.readFileSync(path.join(PUBLIC, f), "utf-8");
     for (const m of src.matchAll(/\bbusyAction\(\s*([^\s,]+)\s*,/g)) {
       const arg = m[1]!;

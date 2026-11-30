@@ -1,6 +1,6 @@
 import { linkOpen } from "/term-input.js";
 import { timeHtml } from "/kit/time.js";
-import { healthReason } from "./value-words.js";
+import { healthReason } from "/page-kit/ui/value-words.js";
 import {
   commandTier,
   connections,
