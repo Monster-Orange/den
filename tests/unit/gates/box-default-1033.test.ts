@@ -1,14 +1,3 @@
-/**
- * Issue 1033: a browser `gate run` with no --box takes the first free
- * browser slot among this machine and the test boxes (the setting
- * browser_box_default, default any). It stays here for --box local (or
- * this machine's own name), for a label or project marked host-only (the
- * setting browser_host_only), or when it can't go to a box (no
- * --base-url, no box serves its Playwright version, or it starts its own
- * browser container): then it says why in one line and never fails for
- * it. gate status and the slot record show the machine each run got.
- * No ssh and no browser: the box check and the command are stubs.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -51,7 +40,6 @@ function storeWith(boxes: Record<string, unknown>[] = [{ name: "b1" }]) {
   return store;
 }
 
-/** This machine's browser slot, held by another run. */
 const holdHost = (store: GateStore) => {
   const h = store.ask({
     kind: "browser",
@@ -76,7 +64,6 @@ function deps(store: GateStore) {
     out: (l) => out.push(l),
     err: (l) => err.push(l),
     now: () => T0,
-    // A run that would wait for this machine's held slot stops the test.
     sleep: () =>
       ++waits > 20
         ? Promise.reject(new Error("waited for this machine's slot"))
@@ -211,8 +198,6 @@ describe("runs that stay on this machine", () => {
     );
   });
 
-  // Issue 1198: no --base-url no longer keeps a run here; it may reach
-  // only the ports it opens itself (http://127.0.0.1:*).
   it("no --base-url: it may still take a box, allowed only the ports it opens", async () => {
     const store = storeWith();
     holdHost(store);
@@ -345,13 +330,21 @@ describe("the two settings: gate settings and the Settings page", () => {
     const reg = readSettingsSources();
     for (const id of ["gate_box_default", "gate_host_only"]) {
       expect(reg).toContain(`id: "server.${id}"`);
-      for (const f of ["shell.js", "i18n/es.js", "i18n/ja.js"]) {
+      for (const f of [
+        "../../../page-frame/ui/shell.js",
+        "i18n/es.js",
+        "i18n/ja.js",
+      ]) {
         const s = fs.readFileSync(path.join(pub, f), "utf-8");
         expect(s).toContain(`"set.server.${id}":`);
         expect(s).toContain(`"set.server.${id}.d":`);
       }
     }
-    for (const f of ["shell.js", "i18n/es.js", "i18n/ja.js"]) {
+    for (const f of [
+      "../../../page-frame/ui/shell.js",
+      "i18n/es.js",
+      "i18n/ja.js",
+    ]) {
       const s = fs.readFileSync(path.join(pub, f), "utf-8");
       expect(s).toContain(`"set.server.gate_box_default.any":`);
       expect(s).toContain(`"set.server.gate_box_default.local":`);
@@ -407,7 +400,6 @@ describe("a run that brings its own browser stays on this machine", () => {
 });
 
 describe("a run inside a slot a default pick put on a box", () => {
-  /** A browser slot on box b1, taken by default (where any). */
   async function outerOnBox(store: GateStore) {
     holdHost(store);
     const o = store.ask({
@@ -446,7 +438,6 @@ describe("a run inside a slot a default pick put on a box", () => {
     const t = deps(store);
     t.d.env = { DEN_GATE_SLOT: outer.id };
     t.d.descends = () => true;
-    // This machine's slot is held: it waits for it, never runs on b1.
     expect(await cmdGate(plain(BASE), t.d)).toBe(1);
     expect(t.ran).toEqual([]);
     expect(t.err.some((l) => /inside /.test(l))).toBe(false);
@@ -479,7 +470,6 @@ describe("a bad --base-url", () => {
 });
 
 describe("a default pick skips a box that can't serve the run", () => {
-  /** A box set as given (no defaults filled in). */
   function storeOf(boxes: Record<string, unknown>[]) {
     const store = storeWith([]);
     for (const b of boxes) store.setBox(b as never);
@@ -496,7 +486,6 @@ describe("a default pick skips a box that can't serve the run", () => {
     ssh: "ci@b2.test",
     playwright: "ws://b2.test:3000",
   };
-  // No ssh: its browser still reaches this machine's ports (exposeNetwork).
   const GOOD = {
     name: "b3",
     playwright: "ws://b3.test:3000",

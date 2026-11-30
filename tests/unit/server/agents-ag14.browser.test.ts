@@ -1,24 +1,3 @@
-/**
- * AG-14 on the Agents page, in a real browser:
- *
- *   - stopped agents stay listed, in "Stopped (n)" after the running ones,
- *     one line each (D37): a hollow dot, the name, a chip, when, Resume
- *     and ⋯ (Start fresh, Remove); why it stopped and the rest in its
- *     tooltip; no Rename;
- *   - Resume continues the same conversation (`--resume <token>`, in the
- *     agent's own cwd) and opens its pane;
- *   - Remove is one click, with Undo in its toast;
- *   - a runtime that can't resume offers Start fresh, and says why;
- *   - after a restart, one line: "N agents were interrupted when … restarted
- *     · Resume all · Review"; Review marks them, Resume all resumes each;
- *   - Clear stopped removes every stopped agent in view, never a running one;
- *   - never the admin password, and no page errors.
- *
- * The demo distribution (acme; north, south) with a session host in this
- * process and a scripted PTY (helpers/agents-page-server.ts): nothing
- * really runs. No token, cookie or login code is printed.
- * Needs Playwright's chromium; DEN_SKIP_BROWSER_TESTS=1 skips it.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -62,8 +41,6 @@ beforeAll(async () => {
         version: string;
       }[]
     )[0]?.version ?? "";
-  // north: three stopped agents. scout can resume; lookout's runtime
-  // can't; keeper is the one to remove.
   s.seed({
     id: "scout",
     persona: "reviewer",
@@ -85,7 +62,6 @@ beforeAll(async () => {
     resumeToken: "44444444-4444-4444-8444-444444444444",
     stoppedAt: STOPPED_AT,
   });
-  // south: two agents a restart interrupted (no stop, no exit, no session).
   s.seed({
     id: "night",
     persona: "reviewer",
@@ -119,7 +95,7 @@ async function open(ws: string, more = ""): Promise<Page> {
       for (const k of ["den-changelog-seen", "acme-changelog-seen"])
         localStorage.setItem(k, v);
     } catch {
-      /* none */
+      /* empty */
     }
   }, latest);
   const p = await ctx.newPage();
@@ -127,9 +103,7 @@ async function open(ws: string, more = ""): Promise<Page> {
   p.on("console", (m) => {
     if (m.type() === "error") errors.push(`console: ${m.text()}`);
   });
-  // Resume and Start fresh are shell-grade (SEC-1b): signed in as a person.
   await signInPage(p, s!.stateDir, s!.base, `/agents?ws=${ws}${more}`);
-  // Attached: a closed "Stopped (n)" hides its rows (D37).
   await p.waitForSelector("#agl:not([aria-busy]) .agr", {
     state: "attached",
     timeout: 20_000,
@@ -146,7 +120,6 @@ const acts = (p: Page, id: string) =>
 
 const RR = "Resume after a restart";
 
-/** The ⋯ menu of a stopped row: its items' names. */
 async function menuOf(p: Page, id: string): Promise<string[]> {
   await row(p, id).locator('[data-act="row-more"]').click();
   const menu = p.locator('.den-pop[role="menu"]');
@@ -167,11 +140,8 @@ describe("stopped agents on the Agents page (AG-14, D37)", () => {
     expect(await acts(p, "scout")).toEqual(["resume", "row-more"]);
     expect(await menuOf(p, "scout")).toEqual([
       "Start fresh",
-      // D59: off, its persona's (tagged so).
       `${RR}persona's`,
-      // D72.
       "Move to project…",
-      // Issue 96: the last row moves up, never down.
       "Move up",
       "Move to top",
       "Remove",
@@ -182,16 +152,13 @@ describe("stopped agents on the Agents page (AG-14, D37)", () => {
     expect(
       (await row(p, "scout").locator(".when").textContent())?.trim(),
     ).not.toBe("");
-    // Its persona, id, runtime, folder and why: the tooltip, not lines.
     const tip = (await row(p, "scout").locator(".agr").getAttribute("title"))!;
     expect(tip).toContain("reviewer · scout");
     expect(tip).toMatch(/stopped/i);
     expect(await row(p, "scout").locator(".meta, .why").count()).toBe(0);
-    // No Rename on an agent that isn't running.
     expect(await row(p, "scout").locator('[data-act="rename"]').count()).toBe(
       0,
     );
-    // The ended dot, hollow.
     expect(
       await row(p, "scout").locator(".den-dot").getAttribute("class"),
     ).toMatch(/\boff\b.*\bhollow\b/);
@@ -200,7 +167,6 @@ describe("stopped agents on the Agents page (AG-14, D37)", () => {
         .locator(".den-dot")
         .evaluate((d) => getComputedStyle(d).backgroundColor),
     ).toBe("rgba(0, 0, 0, 0)");
-    // The mock's .btn.sm; Resume is the primary one.
     const btn = await row(p, "scout")
       .locator('[data-act="resume"]')
       .evaluate((b) => {
@@ -213,7 +179,6 @@ describe("stopped agents on the Agents page (AG-14, D37)", () => {
         .locator('[data-act="resume"]')
         .getAttribute("class"),
     ).toMatch(/\bprimary\b/);
-    // One line: its row, its buttons, on the same line.
     const [r1, b1] = await Promise.all([
       row(p, "scout").boundingBox(),
       row(p, "scout").locator('[data-act="resume"]').boundingBox(),
@@ -221,13 +186,11 @@ describe("stopped agents on the Agents page (AG-14, D37)", () => {
     expect(r1!.height).toBeLessThanOrEqual(40);
     expect(b1!.y).toBeGreaterThanOrEqual(r1!.y);
     expect(b1!.y + b1!.height).toBeLessThanOrEqual(r1!.y + r1!.height);
-    // In "Stopped (3)", open (3 or fewer).
     const group = p.locator("#agl details[data-stopped]");
     expect((await group.locator("summary").textContent())?.trim()).toBe(
       "Stopped (3)",
     );
     expect(await group.getAttribute("open")).not.toBeNull();
-    // Clear stopped shows while anything stopped is in view.
     expect(await p.locator("#ag-clear").isVisible()).toBe(true);
     await p.context().close();
   }, 60_000);
@@ -241,7 +204,6 @@ describe("stopped agents on the Agents page (AG-14, D37)", () => {
         const p = await open("north");
         await row(p, "scout").waitFor();
         for (const w of [300, 260, 360, 520]) {
-          // The list's width with a pane open beside it at 1280.
           await p.evaluate((w) => {
             (document.querySelector("#agl") as HTMLElement).style.width =
               `${w}px`;
@@ -264,9 +226,6 @@ describe("stopped agents on the Agents page (AG-14, D37)", () => {
               const btns = [...r.querySelectorAll(".agacts .den-btn")].map(
                 (b) => b.getBoundingClientRect(),
               );
-              // Wrapped onto their own line, the buttons start under the
-              // name, as the row's other second lines do (Ward: Resume had
-              // no margin on the left).
               const nm = box(r.querySelector(".nm"));
               if (btns.length && nm && btns[0].top >= agr.bottom - 0.5) {
                 const left = Math.min(...btns.map((b) => b.left));
@@ -275,7 +234,6 @@ describe("stopped agents on the Agents page (AG-14, D37)", () => {
                     `${id} wrapped buttons start at ${Math.round(left - (r as HTMLElement).getBoundingClientRect().left)}px, not under the name (at ${Math.round(nm.left - (r as HTMLElement).getBoundingClientRect().left)}px)`,
                   );
               }
-              // On the row's own line, they stay at its right end.
               if (btns.length && nm && btns[0].top < agr.bottom - 0.5) {
                 const right = Math.max(...btns.map((b) => b.right));
                 const rr = (r as HTMLElement).getBoundingClientRect().right;
@@ -294,7 +252,6 @@ describe("stopped agents on the Agents page (AG-14, D37)", () => {
                 for (let j = i + 1; j < parts.length; j++)
                   if (over(parts[i][1]!, parts[j][1]!))
                     out.push(`${id} ${parts[i][0]} over ${parts[j][0]}`);
-              // A time shown is shown whole.
               const when = r.querySelector(".when") as HTMLElement | null;
               if (
                 when &&
@@ -332,7 +289,6 @@ describe("stopped agents on the Agents page (AG-14, D37)", () => {
     for (let i = 0; i < 50 && rec().resumeOnRestart !== true; i++)
       await p.waitForTimeout(100);
     expect(rec().resumeOnRestart).toBe(true);
-    // Its own now: checked, no "persona's" tag.
     await p.waitForFunction(() => !document.querySelector(".den-pop"));
     for (let i = 0; i < 50; i++) {
       await row(p, "scout").locator('[data-act="row-more"]').click();
@@ -343,7 +299,6 @@ describe("stopped agents on the Agents page (AG-14, D37)", () => {
     }
     expect(await item().getAttribute("aria-checked")).toBe("true");
     expect((await item().textContent())?.trim()).toBe(RR);
-    // Off again.
     await item().click();
     for (let i = 0; i < 50 && rec().resumeOnRestart !== false; i++)
       await p.waitForTimeout(100);
@@ -358,7 +313,6 @@ describe("stopped agents on the Agents page (AG-14, D37)", () => {
     expect(await menuOf(p, "lookout")).toEqual([
       `${RR}persona's`,
       "Move to project…",
-      // Issue 96: a row in the middle moves both ways.
       "Move up",
       "Move down",
       "Move to top",
@@ -372,7 +326,6 @@ describe("stopped agents on the Agents page (AG-14, D37)", () => {
 
   it("its pane has the details the row leaves out, and Resume, Start fresh and Remove", async () => {
     if (skip() || !PTY) return;
-    // Its session ended on its own (exited 3): its pane opens, ended.
     const before = s!.made.length;
     const host = await connectHost(sessionPaths(s!.stateDir).socket);
     const info = await host.start({
@@ -394,7 +347,6 @@ describe("stopped agents on the Agents page (AG-14, D37)", () => {
       resumeToken: "88888888-8888-4888-8888-888888888888",
     });
     const p = await open("north");
-    // 4 stopped: "Stopped (4)" starts closed.
     const group = p.locator("#agl details[data-stopped]");
     await group.waitFor();
     if ((await group.getAttribute("open")) === null)
@@ -403,7 +355,6 @@ describe("stopped agents on the Agents page (AG-14, D37)", () => {
     expect(
       (await row(p, "ender").locator(".stchip").textContent())?.trim(),
     ).toBe("Exited");
-    // D45: the row opens its details; its output is one click from there.
     await row(p, "ender").locator(".agr").click();
     await p.locator('.den-agd [data-agd="open"]').click();
     const bar = p.locator(".pane .bar2", { hasText: "ender" }).first();
@@ -411,8 +362,6 @@ describe("stopped agents on the Agents page (AG-14, D37)", () => {
     expect(await bar.locator(".where").textContent()).toContain(
       "reviewer · ender",
     );
-    // Its long details are cut on the name's line, never put on a line
-    // of their own.
     expect(
       await bar.evaluate((b) =>
         Math.abs(
@@ -421,7 +370,6 @@ describe("stopped agents on the Agents page (AG-14, D37)", () => {
         ),
       ),
     ).toBeLessThan(4);
-    // …and shown, cut with an ellipsis when long: not hidden.
     expect(
       await bar.locator(".where .rt").evaluate((e) => {
         const c = getComputedStyle(e);
@@ -441,7 +389,6 @@ describe("stopped agents on the Agents page (AG-14, D37)", () => {
     expect(items).toContain("Remove");
     expect(items.some((x) => /^Rename/.test(x))).toBe(false);
     await p.keyboard.press("Escape");
-    // Gone for the tests after it (their counts).
     await row(p, "ender").locator('[data-act="row-more"]').click();
     await p
       .locator('.den-pop[role="menu"] .den-mi', { hasText: "Remove" })
@@ -461,8 +408,6 @@ describe("stopped agents on the Agents page (AG-14, D37)", () => {
 
     it("a click opens them beside the row: who, how it ended, what it was last asked, where; Resume first", async () => {
       if (skip()) return;
-      // What scout was last asked: its transcript, by D39's rules (the
-      // summary after it is no ask).
       const dir = path.join(s!.tmp, "home", ".claude", "projects", "-seeded");
       fs.mkdirSync(dir, { recursive: true });
       const line = (o: unknown) => `${JSON.stringify(o)}\n`;
@@ -509,7 +454,6 @@ describe("stopped agents on the Agents page (AG-14, D37)", () => {
           bs.map((b) => [
             (b as HTMLElement).dataset.agd,
             b.classList.contains("primary"),
-            // Issue 1085: the kit's small row-action size, every one.
             b.classList.contains("sm"),
           ]),
         );
@@ -519,13 +463,11 @@ describe("stopped agents on the Agents page (AG-14, D37)", () => {
         ["remove", false, true],
       ]);
       expect(actions.every((a) => a[2] === true)).toBe(true);
-      // Focus is in it: its first action.
       expect(
         await p.evaluate(
           () => (document.activeElement as HTMLElement)?.dataset?.agd,
         ),
       ).toBe("resume");
-      // The row keeps its own Resume.
       expect(await acts(p, "scout")).toContain("resume");
       await p.context().close();
     }, 60_000);
@@ -546,7 +488,6 @@ describe("stopped agents on the Agents page (AG-14, D37)", () => {
         ),
       ).toBe("scout");
       expect(await btn(p, "scout").getAttribute("aria-expanded")).toBe("false");
-      // Enter on the focused row opens them again.
       await p.keyboard.press("Enter");
       await det(p).waitFor();
       await p.mouse.click(5, 5);
@@ -554,15 +495,9 @@ describe("stopped agents on the Agents page (AG-14, D37)", () => {
       await p.context().close();
     }, 60_000);
 
-    /**
-     * #143: open the details with their answer `delay` ms late; every place
-     * and size they have while seen, and every time they are placed (a
-     * write of their top edge). `inTime` holds the page's own OPEN_MS wait.
-     */
     async function openLate(delay: number, inTime = false) {
       const p = await open("north");
       await shown(p);
-      // A long last ask: the details change size when it comes.
       await p.route(
         "**/api/workspaces/north/agents/scout/details",
         async (r) => {
@@ -620,8 +555,6 @@ describe("stopped agents on the Agents page (AG-14, D37)", () => {
             if (k === "top" && g && g.style === this) w.__placed++;
             return set.call(this, k, ...rest);
           };
-          // The moment they turn ready (before the next frame): their box,
-          // and whether their Report button is already in them.
           const w2 = w as unknown as {
             __atReady: { h: number; y: number; report: boolean } | null;
           };
@@ -698,7 +631,6 @@ describe("stopped agents on the Agents page (AG-14, D37)", () => {
         await openLate(150, true);
       expect(openMs).toBeGreaterThan(0);
       expect(heldOpen).toBe(openMs);
-      // Whole when shown: its Report button in, and the same box after.
       expect(atReady?.report).toBe(true);
       expect(last).toEqual({ h: atReady?.h, y: atReady?.y });
       expect(rects).toHaveLength(1);
@@ -706,7 +638,6 @@ describe("stopped agents on the Agents page (AG-14, D37)", () => {
       expect(await p.locator(".den-agd").textContent()).toContain(
         "Count the notes in every folder",
       );
-      // Focus moved into them when they appeared.
       expect(
         await p.evaluate(() => !!document.activeElement?.closest(".den-agd")),
       ).toBe(true);
@@ -724,7 +655,6 @@ describe("stopped agents on the Agents page (AG-14, D37)", () => {
       expect(await g.textContent()).toContain(
         "Count the notes in every folder",
       );
-      // What they gained stays inside the window (it scrolls in them).
       const b = (await g.boundingBox())!;
       expect(b.y + b.height).toBeLessThanOrEqual(900);
       expect(
@@ -738,13 +668,10 @@ describe("stopped agents on the Agents page (AG-14, D37)", () => {
       const p = await open("north");
       await shown(p);
       await btn(p, "scout").click();
-      // #143: measured once they are placed (they never move after).
       await p.locator('.den-agd[data-state="ready"]').waitFor();
-      // Inside, on no button: still open.
       const box = (await det(p).boundingBox())!;
       await p.mouse.click(box.x + box.width - 12, box.y + box.height - 8);
       expect(await det(p).count()).toBe(1);
-      // A menu over them (another layer): its press is its own.
       await p.evaluate(() => {
         const m = document.createElement("div");
         m.className = "den-pop";
@@ -758,7 +685,6 @@ describe("stopped agents on the Agents page (AG-14, D37)", () => {
       await p.mouse.click(mb.x + 10, mb.y + 10);
       expect(await det(p).count()).toBe(1);
       await p.evaluate(() => document.getElementById("d50-menu")?.remove());
-      // Outside, on nothing that takes focus: a press alone closes them.
       const at = await p.evaluate(() => {
         const pop = document.querySelector(".den-agd")!;
         for (let y = 200; y < innerHeight - 10; y += 23)
@@ -817,7 +743,7 @@ describe("stopped agents on the Agents page (AG-14, D37)", () => {
           for (const k of ["den-changelog-seen", "acme-changelog-seen"])
             localStorage.setItem(k, v);
         } catch {
-          /* none */
+          /* empty */
         }
       }, latest);
       const p = await ctx.newPage();
@@ -839,8 +765,6 @@ describe("stopped agents on the Agents page (AG-14, D37)", () => {
       ).toBeLessThanOrEqual(390);
       await p.locator(".den-svp-scrim").tap({ position: { x: 10, y: 10 } });
       await det(p).waitFor({ state: "detached" });
-      // 0.4.32-dev.1's gate: after a tap on the scrim, focus is back on the
-      // row's button, every time (the tap's late mousedown never takes it).
       for (let i = 0; i < 6; i++) {
         await btn(p, "scout").tap();
         await det(p).waitFor();
@@ -910,7 +834,6 @@ describe("stopped agents on the Agents page (AG-14, D37)", () => {
     ).toEqual(["--resume", TOKEN.scout]);
     expect(args).not.toContain("--session-id");
     expect(made[0].opts.cwd).toBe(s!.wsDir("north"));
-    // Running now: listed first, no longer a stopped row.
     await p.waitForSelector(
       '#agl .agr[data-kind="agent"][data-state="running"]',
     );
@@ -952,7 +875,6 @@ describe("after a restart (AG-14.3)", () => {
     expect((await note.textContent())?.replace(/\s+/g, " ").trim()).toMatch(
       /^2 agents were interrupted when .+ restarted · Resume all · Review$/,
     );
-    // The mock's .lnk.
     const lnk = await note.locator('[data-act="review"]').evaluate((b) => {
       const c = getComputedStyle(b);
       return { size: c.fontSize, line: c.textDecorationLine };
@@ -1008,7 +930,6 @@ describe("Clear stopped (AG-14.1b)", () => {
       { timeout: 15_000 },
     );
     expect(await p.locator("#ag-clear").isHidden()).toBe(true);
-    // scout runs (resumed above, when the PTY module is here): still listed.
     if (PTY)
       expect(
         await p
@@ -1030,7 +951,6 @@ describe("Clear stopped (AG-14.1b)", () => {
 });
 
 describe("D25: Rename, visible, by touch or keyboard (D37: a running agent's)", () => {
-  // Its own running agent: the tests above remove theirs.
   beforeAll(async () => {
     if (!s) return;
     const host = await connectHost(sessionPaths(s.stateDir).socket);
@@ -1053,11 +973,6 @@ describe("D25: Rename, visible, by touch or keyboard (D37: a running agent's)", 
     });
   });
 
-  /**
-   * namer's pane, then ⋯ › Rename…. den#156: namer's row is found by the
-   * id /api/sessions gives it (running), never by its text; when the list
-   * hasn't got it in time, the failure prints that list.
-   */
   async function rename(p: Page) {
     let last = "";
     let id: string | undefined;
@@ -1136,7 +1051,6 @@ describe("D25: Rename, visible, by touch or keyboard (D37: a running agent's)", 
 });
 
 describe("D37: Stopped (n), one line each, at the bottom", () => {
-  // 1 running (namer, above) and 3 stopped.
   beforeAll(() => {
     for (const [i, id] of ["east", "west", "mid"].entries())
       s?.seed({
@@ -1171,24 +1085,20 @@ describe("D37: Stopped (n), one line each, at the bottom", () => {
       await p.locator("#agl").screenshot({
         path: path.join(process.env.DEN_AGENTS_SHOTS, "d37-stopped.png"),
       });
-    // Closed by a person: still closed after a reload.
     await group(p).locator("summary").click();
     expect(await group(p).getAttribute("open")).toBeNull();
     expect(await row(p, "east").isVisible()).toBe(false);
     await p.reload();
     await group(p).waitFor();
     expect(await group(p).getAttribute("open")).toBeNull();
-    // A refresh poll later, still closed.
     await p.waitForTimeout(5_000);
     expect(await group(p).getAttribute("open")).toBeNull();
-    // By keyboard: the summary is one focus stop; Enter opens it.
     await group(p).locator("summary").focus();
     await p.keyboard.press("Enter");
     expect(await group(p).getAttribute("open")).not.toBeNull();
     await p.reload();
     await group(p).waitFor();
     expect(await group(p).getAttribute("open")).not.toBeNull();
-    // Tab from a row reaches Resume, then ⋯.
     await row(p, "east").locator(".agr").focus();
     await p.keyboard.press("Tab");
     expect(
@@ -1279,7 +1189,6 @@ describe("D72: Move to project…", () => {
     expect(await p.textContent("#ag-mv-help")).toMatch(
       /keeps its conversation, folder, name and services/,
     );
-    // A stopped agent moves at once: no "now" choice.
     expect(await p.isVisible("#ag-mv-now")).toBe(false);
     const res = p.waitForResponse(
       (r) =>
@@ -1302,8 +1211,6 @@ describe("D72: Move to project…", () => {
     if (skip()) return;
     s!.seed({
       id: "stray",
-      // No name of its own: the note names the agent (its id), never its
-      // persona.
       persona: "planner",
       workspace: "gone",
       resumeToken: "66666666-6666-4666-8666-666666666666",
@@ -1344,18 +1251,16 @@ describe("den#156: a list that doesn't come doesn't freeze the Agents list", () 
   it("a stuck list says so, keeps asking, and the note goes when a list comes", async () => {
     if (skip()) return;
     const p = await open("north");
-    // "ok": the real list, with the page's wait at 1 s; "stuck": never answered.
     let mode: "ok" | "stuck" = "ok";
     let asked = 0;
     await p.route("**/api/sessions?ws=north", async (route) => {
       asked++;
-      if (mode === "stuck") return; // never fulfilled: a host that hangs
+      if (mode === "stuck") return;
       const r = await route.fetch();
       const body = { ...(await r.json()), refreshTimeoutSeconds: 1 };
       await route.fulfill({ response: r, json: body });
     });
     const note = p.locator('#agl [data-note="host"]');
-    // Let one list with the 1 s wait come in, then hang every next one.
     const before = asked;
     for (const t0 = Date.now(); asked === before && Date.now() - t0 < 15_000; )
       await p.waitForTimeout(200);
@@ -1367,14 +1272,12 @@ describe("den#156: a list that doesn't come doesn't freeze the Agents list", () 
     expect(await note.textContent()).toMatch(
       /couldn't reach the terminal host/,
     );
-    // It keeps asking: one stuck answer doesn't stop the next.
     for (
       const t0 = Date.now();
       asked < stuckAt + 2 && Date.now() - t0 < 20_000;
     )
       await p.waitForTimeout(200);
     expect(asked).toBeGreaterThanOrEqual(stuckAt + 2);
-    // Answers again: the note goes, the rows stay.
     mode = "ok";
     await note.waitFor({ state: "detached", timeout: 15_000 });
     expect(await p.locator("#agl .agr").count()).toBeGreaterThan(0);

@@ -5,7 +5,7 @@ import * as path from "path";
 import {
   agentTokenLive,
   actorTokensPath,
-} from "../../src/shared/actor-token.js";
+} from "../../src/sign-in/actor-token.js";
 import {
   apiOnlyFiles,
   apiOnlyNames,
@@ -17,30 +17,30 @@ import {
 import {
   bridgeStateFile,
   readBridgeState,
-} from "../../src/shared/edge/bridge-listen.js";
+} from "../../src/edge/bridge-listen.js";
 import {
   HUB_NAMES_CHECK_FILE,
   readHubNamesCheck,
-} from "../../src/shared/hub/hub-project-names.js";
+} from "../../src/hub-link/hub-project-names.js";
 import {
   hostRefreshFile,
   readHostRefreshState,
-} from "../../src/shared/sessions/host-refresh-state.js";
+} from "../../src/sessions/host-refresh-state.js";
 import { readKept } from "../../src/shared/state-backup.js";
 import {
   readCheckState,
   updateCheckFile,
-} from "../../src/shared/update-check-state.js";
-import { readLatest } from "../../src/shared/verify/changes.js";
-import { readWebOwner, webOwnerPath } from "../../src/shared/web/web-owner.js";
+} from "../../src/updates/update-check-state.js";
+import { readLatest } from "../../src/gate/verify/changes.js";
+import { readWebOwner, webOwnerPath } from "../../src/sign-in/web-owner.js";
 import {
   readUpdateState,
   updateStateFile,
-} from "../../src/ui/server/den-update.js";
+} from "../../src/updates/den-update.js";
 import {
   pinRecordFile,
   readPinRecord,
-} from "../../src/ui/server/pin-commit.js";
+} from "../../src/updates/pin-commit.js";
 import {
   fixturePinsFile,
   readFixturePins,
@@ -50,7 +50,7 @@ import {
   SUBSCRIPTIONS_FILE,
   VAPID_FILE,
   vapidKeys,
-} from "../../src/ui/server/web-push.js";
+} from "../../src/notifications/web-push.js";
 
 const tmps: string[] = [];
 afterEach(() => {
@@ -153,44 +153,44 @@ describe("issue 786 part 2b: a state file Den can't read is kept, not reset", ()
 });
 
 const MOVED = [
-  "src/shared/actor-token.ts",
+  "src/sign-in/actor-token.ts",
   "src/shared/agents/api-only.ts",
   "src/shared/agents/hub-mcp-connect.ts",
   "src/shared/agents/signin-accounts.ts",
-  "src/shared/cli-tabs.ts",
-  "src/shared/crash-loop.ts",
-  "src/shared/den-procs.ts",
-  "src/shared/edge/bridge-listen.ts",
-  "src/shared/environment-manager/service-runner.ts",
-  "src/shared/gates/runner-tokens.ts",
-  "src/shared/github-watch/watcher.ts",
-  "src/shared/hub-binding.ts",
-  "src/shared/hub-links-seen.ts",
-  "src/shared/hub-project-names.ts",
-  "src/shared/hub-tools.ts",
-  "src/shared/pin-record.ts",
-  "src/shared/sessions/host-refresh-state.ts",
-  "src/shared/update-check-state.ts",
-  "src/shared/verify/changes.ts",
-  "src/shared/verify/records.ts",
-  "src/shared/web-owner.ts",
-  "src/shared/web-session.ts",
-  "src/ui/server/app-feed-service.ts",
-  "src/ui/server/den-update.ts",
-  "src/ui/server/embed-server-keys.ts",
+  "src/sessions/cli-tabs.ts",
+  "src/updates/crash-loop.ts",
+  "src/sign-in/den-procs.ts",
+  "src/edge/bridge-listen.ts",
+  "src/projects/environment-manager/service-runner.ts",
+  "src/gate/runner-tokens.ts",
+  "src/github/watch/watcher.ts",
+  "src/hub-link/hub-binding.ts",
+  "src/hub-link/hub-links-seen.ts",
+  "src/hub-link/hub-project-names.ts",
+  "src/hub-link/hub-tools.ts",
+  "src/updates/pin-record.ts",
+  "src/sessions/host-refresh-state.ts",
+  "src/updates/update-check-state.ts",
+  "src/gate/verify/changes.ts",
+  "src/gate/verify/records.ts",
+  "src/sign-in/web-owner.ts",
+  "src/sign-in/web-session.ts",
+  "src/apps/app-feed-service.ts",
+  "src/updates/den-update.ts",
+  "src/apps/embed-server-keys.ts",
   "src/ui/server/index.ts",
-  "src/ui/server/pin-commit.ts",
-  "src/ui/server/request-ledger.ts",
+  "src/updates/pin-commit.ts",
+  "src/logs-audit/request-ledger.ts",
   "src/ui/server/shell-prefs.ts",
-  "src/ui/server/web-push.ts",
+  "src/notifications/web-push.ts",
 ];
 
 const LEFT: Record<string, { count: number; why: string }> = {
-  "src/shared/actor-token.ts": {
+  "src/sign-in/actor-token.ts": {
     count: 1,
     why: "sessionPid reads the sessions host's own record: never this module's to move",
   },
-  "src/shared/den-procs.ts": {
+  "src/sign-in/den-procs.ts": {
     count: 1,
     why: "an unreadable pid file answers 'can't tell' (null), never an empty list: nothing resets",
   },
@@ -198,7 +198,7 @@ const LEFT: Record<string, { count: number; why: string }> = {
     count: 2,
     why: "/api/app-url reads a project's environment config, and the version reads Den's package.json: neither is state",
   },
-  "src/ui/server/app-feed-service.ts": {
+  "src/apps/app-feed-service.ts": {
     count: 1,
     why: "one event file that can't be read is skipped; the rest of the feed stands",
   },

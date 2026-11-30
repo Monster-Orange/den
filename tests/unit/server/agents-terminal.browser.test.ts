@@ -1,26 +1,3 @@
-/**
- * An agent's pane as a terminal (AG-4b, AG spec "AG-4b: Agents tab
- * layout"), in a real browser:
- *
- *   - Shift+Enter is a soft newline: the runtime's (catalog softNewline),
- *     Claude Code's ESC CR, Codex's Ctrl+J; a plain session's is Enter.
- *     No CR goes with it;
- *   - the session's name: Claude Code's /rename (its transcript's latest
- *     custom-title) shows in the pane header after the runtime, in the
- *     tab, the list and ⌘K; a Den rename after it wins;
- *   - links: a plain URL and an OSC 8 http link are links, ⌘-click
- *     (Ctrl-click elsewhere) opens them in a new tab with noopener, and a
- *     plain click opens nothing; an OSC 8 javascript: link is no link and
- *     does nothing; a path inside the workspace is a link (the server
- *     says it exists), one outside it or missing is not; ⌘-click copies
- *     its absolute path (Settings editor_open none) or opens the editor's
- *     URL at the line (zed).
- *
- * The demo distribution with a session host in this process and a
- * scripted PTY (helpers/agents-page-server.ts): nothing really runs, no
- * vendor CLI. DEN_AGENTS_SHOTS=<dir> writes screenshots.
- * Needs Playwright's chromium; DEN_SKIP_BROWSER_TESTS=1 skips it.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -46,19 +23,12 @@ const SHOTS = process.env.DEN_AGENTS_SHOTS;
 const errors: string[] = [];
 const TOKEN = "5f0c2d1e-3a4b-4c5d-8e9f-0a1b2c3d4e5f";
 const sid: Record<string, string> = {};
-/** Each session's scripted PTY, by start order (their pids are all this process's). */
 const pid: Record<string, number> = {};
-// The page's own rule (term-input.js isMac): a browser in a Linux
-// container is "elsewhere" even on a Mac.
 let MOD: "Meta" | "Control" = "Control";
 
 beforeAll(async () => {
   try {
     const pw = await import("playwright");
-    // DEN_TERMINAL_BROWSER=webkit (Safari's engine) or firefox runs the
-    // same tests there. DEN_PW_WS=ws://localhost:<port>/ uses a browser
-    // behind a Playwright run-server (when this shell can't start a GUI
-    // app); its localhost is this machine's (exposeNetwork).
     const engine = (
       ["firefox", "webkit"].includes(process.env.DEN_TERMINAL_BROWSER ?? "")
         ? process.env.DEN_TERMINAL_BROWSER
@@ -93,7 +63,6 @@ beforeAll(async () => {
     });
     sid[id] = info.ref.id;
     pid[id] = s.made.length - 1;
-    // "shell" is a plain session: no record.
     if (runtime)
       s.seed({
         id,
@@ -139,7 +108,77 @@ async function eventually(
   }
 }
 
-async function page(url: string, stub = true): Promise<Page> {
+function focusTrace(): void {
+  const w = window as unknown as {
+    __trace: string[];
+    __sent: Record<string, number>;
+  };
+  w.__trace = [];
+  w.__sent = {};
+  const t0 = performance.now();
+  const log = (m: string) =>
+    w.__trace.push(`${Math.round(performance.now() - t0)} ms ${m}`);
+  const where = (el: EventTarget | null) => {
+    const e = el instanceof Element ? el : null;
+    const id = e?.closest("[data-id]")?.getAttribute("data-id");
+    return e ? `${e.tagName.toLowerCase()}@${id?.slice(0, 8) ?? "-"}` : "none";
+  };
+  for (const t of ["pointerdown", "focusin"] as const)
+    document.addEventListener(t, (e) => log(`${t} ${where(e.target)}`), true);
+  document.addEventListener(
+    "keydown",
+    (e) => log(`key ${e.key} in ${where(document.activeElement)}`),
+    true,
+  );
+  const W = window.WebSocket;
+  window.WebSocket = class extends W {
+    constructor(u: string | URL, pr?: string | string[]) {
+      super(u, pr);
+      const parts = new URL(String(u)).pathname.split("/");
+      if (parts.at(-1) !== "io") return;
+      const id = (parts.at(-2) ?? "").slice(0, 8);
+      this.addEventListener("open", () => log(`socket ${id} open`));
+      const send = this.send.bind(this);
+      this.send = (d) => {
+        if (typeof d !== "string") w.__sent[id] = (w.__sent[id] ?? 0) + 1;
+        send(d);
+      };
+      this.addEventListener("close", () => log(`socket ${id} closed`));
+      this.addEventListener("message", (e) => {
+        if (typeof e.data !== "string") return;
+        const type = /"type":"([a-z]+)"/.exec(e.data)?.[1];
+        if (type === "session" || type === "lead") log(`socket ${id} ${type}`);
+      });
+    }
+  } as typeof WebSocket;
+}
+
+async function keyboardTrail(p: Page): Promise<string> {
+  const names = Object.keys(sid);
+  const ids = names.map((k) => `${k}=${sid[k]!.slice(0, 8)}`).join(" ");
+  const got = names.map((k) => `${k}=${pty(k).writes.length}`).join(" ");
+  const { trace, sent } = await p
+    .evaluate(() => {
+      const w = window as unknown as {
+        __trace: string[];
+        __sent: Record<string, number>;
+      };
+      return { trace: w.__trace, sent: w.__sent };
+    })
+    .catch(() => ({ trace: [] as string[], sent: {} }));
+  const kept =
+    trace.length > 60
+      ? [...trace.slice(0, 20), "…", ...trace.slice(-40)]
+      : trace;
+  return [
+    `agents: ${ids}`,
+    `key sends per socket: ${JSON.stringify(sent)}`,
+    `writes each session got: ${got}`,
+    ...kept,
+  ].join("\n");
+}
+
+async function page(url: string, stub = true, trace = false): Promise<Page> {
   const ctx = await browser!.newContext({
     viewport: { width: 1440, height: 900 },
     reducedMotion: "reduce",
@@ -151,10 +190,9 @@ async function page(url: string, stub = true): Promise<Page> {
         for (const k of ["den-changelog-seen", "acme-changelog-seen"])
           localStorage.setItem(k, v);
       } catch {
-        /* none */
+        /* empty */
       }
       if (!stubbed) return;
-      // What a modifier-click opens or copies, recorded instead.
       const w = window as unknown as {
         __opened: unknown[][];
         __copied: string[];
@@ -165,7 +203,6 @@ async function page(url: string, stub = true): Promise<Page> {
         w.__opened.push(a);
         return null;
       };
-      // D35: a web link opens through a real link (term-input.js linkOpen).
       HTMLAnchorElement.prototype.click = function (this: HTMLAnchorElement) {
         w.__opened.push([this.href, this.target, this.rel]);
       };
@@ -181,6 +218,7 @@ async function page(url: string, stub = true): Promise<Page> {
     },
     [latest, stub] as const,
   );
+  if (trace) await ctx.addInitScript(focusTrace);
   const p = await ctx.newPage();
   p.on("pageerror", (e) => errors.push(`${url}: ${e.message}`));
   p.on("console", (m) => {
@@ -218,7 +256,6 @@ const opened = (p: Page) =>
 const copied = (p: Page) =>
   p.evaluate(() => (window as unknown as { __copied: string[] }).__copied);
 
-/** The middle of cell (col, row), 0-based, of the pane's terminal. */
 async function cell(
   p: Page,
   id: string,
@@ -240,7 +277,6 @@ async function cell(
   );
 }
 
-/** Whether the pointer over (col, row) is over a link (xterm's pointer). */
 async function linkAt(
   p: Page,
   id: string,
@@ -248,7 +284,6 @@ async function linkAt(
   row: number,
 ): Promise<boolean> {
   const at = await cell(p, id, col, row);
-  // Off it first, so a hover is a new one.
   await p.mouse.move(at.x, at.y + 400);
   await p.mouse.move(at.x, at.y, { steps: 2 });
   const pointer = () =>
@@ -301,7 +336,6 @@ describe("an agent's pane as a terminal (AG-4b)", () => {
     if (skip()) return;
     const p = await page(`/agents?open=${sid.planner}&layout=tabs`);
     await termUp(p, "planner");
-    // The list from now on: everything but this agent's row.
     await p.route("**/api/sessions*", async (r) => {
       const res = await r.fetch();
       const body = (await res.json()) as { sessions?: { id: string }[] };
@@ -328,7 +362,6 @@ describe("an agent's pane as a terminal (AG-4b)", () => {
     expect(JSON.stringify(typed("planner", from))).toBe(
       JSON.stringify("a\u001b\rb"),
     );
-    // ESC and CR in one write: split, Claude Code reads Esc, then Enter.
     expect(
       pty("planner")
         .writes.slice(from)
@@ -349,11 +382,9 @@ describe("an agent's pane as a terminal (AG-4b)", () => {
     );
     fs.appendFileSync(
       transcript(),
-      // `/rename "api spike"` keeps the quotes; the header doesn't (0.4.13).
       JSON.stringify({ type: "custom-title", customTitle: '"api spike"' }) +
         "\n",
     );
-    // Within the list's refresh (5 s).
     await eventually(
       async () =>
         (await bar.locator(".where").textContent()) ===
@@ -366,7 +397,6 @@ describe("an agent's pane as a terminal (AG-4b)", () => {
       "planner · north · api spike",
     );
     expect(await row.locator(".nm").textContent()).toContain("api spike");
-    // The API's name shown is sessionTitle; its handle is `name` (0.4.13).
     const listed = (
       (await (await fetch(`${s!.base}/api/sessions`)).json()) as {
         sessions: Record<string, unknown>[];
@@ -377,9 +407,6 @@ describe("an agent's pane as a terminal (AG-4b)", () => {
     expect(String(listed?.name)).toMatch(/:planner$/);
     await p.click("#den-search");
     await p.fill("#den-pal-q", "api spike");
-    // The sessions arrive after the palette opens; any row that matches
-    // the letters in order (a setting's label can) shows first, so wait
-    // for the agent's row, then check it ranks first.
     await p
       .locator("#den-pal-list")
       .getByRole("option")
@@ -403,7 +430,6 @@ describe("an agent's pane as a terminal (AG-4b)", () => {
         path: path.join(SHOTS, "header-name-page-1440.png"),
       });
     }
-    // A Den rename after it: Den's wins, and the header says it once.
     await tab.dblclick();
     const input = p.locator(`#agr .agtab-w[data-id="${sid.planner}"] input`);
     await input.fill("Night watch");
@@ -459,26 +485,23 @@ describe("an agent's pane as a terminal (AG-4b)", () => {
         ).includes("missing src/nope.ts"),
       sid.planner,
     );
-    // Which are links (xterm's pointer over them).
-    expect(await linkAt(p, "planner", 10, 0)).toBe(true); // the URL
-    expect(await linkAt(p, "planner", 1, 0)).toBe(false); // "url"
-    expect(await linkAt(p, "planner", 6, 1)).toBe(true); // OSC 8 http
-    expect(await linkAt(p, "planner", 6, 2)).toBe(false); // OSC 8 javascript:
-    expect(await linkAt(p, "planner", 6, 3)).toBe(true); // src/x.ts:10
+    expect(await linkAt(p, "planner", 10, 0)).toBe(true);
+    expect(await linkAt(p, "planner", 1, 0)).toBe(false);
+    expect(await linkAt(p, "planner", 6, 1)).toBe(true);
+    expect(await linkAt(p, "planner", 6, 2)).toBe(false);
+    expect(await linkAt(p, "planner", 6, 3)).toBe(true);
     if (SHOTS)
       await p
         .locator(`.pane[data-id="${sid.planner}"]`)
         .screenshot({ path: path.join(SHOTS, "link-hover-1440.png") });
-    expect(await linkAt(p, "planner", 8, 4)).toBe(false); // outside the workspace
-    expect(await linkAt(p, "planner", 30, 4)).toBe(false); // /etc/hosts
-    expect(await linkAt(p, "planner", 12, 5)).toBe(false); // missing
+    expect(await linkAt(p, "planner", 8, 4)).toBe(false);
+    expect(await linkAt(p, "planner", 30, 4)).toBe(false);
+    expect(await linkAt(p, "planner", 12, 5)).toBe(false);
 
-    // A plain click opens nothing.
     const at = await cell(p, "planner", 10, 0);
     await p.mouse.click(at.x, at.y);
     await p.waitForTimeout(200);
     expect(await opened(p)).toEqual([]);
-    // ⌘/Ctrl-click: a new tab, noopener.
     await modClick(p, "planner", 10, 0);
     await eventually(async () => (await opened(p)).length === 1);
     await modClick(p, "planner", 6, 1);
@@ -487,12 +510,9 @@ describe("an agent's pane as a terminal (AG-4b)", () => {
       ["https://example.test/docs", "_blank", "noopener noreferrer"],
       ["https://example.test/osc", "_blank", "noopener noreferrer"],
     ]);
-    // javascript: does nothing.
     await modClick(p, "planner", 6, 2);
     await p.waitForTimeout(300);
     expect((await opened(p)).length).toBe(2);
-    // A path: its menu (AG-DROP-2). With editor_open none: Download and
-    // Copy path, no editor; Copy path copies its absolute path.
     await modClick(p, "planner", 6, 3);
     const menu = p.locator('.den-pop[role="menu"]');
     await menu.waitFor();
@@ -505,17 +525,14 @@ describe("an agent's pane as a terminal (AG-4b)", () => {
     await eventually(async () => (await copied(p)).length === 1);
     expect(await copied(p)).toEqual([abs]);
     await p.getByText("Copied", { exact: true }).first().waitFor();
-    // Outside the workspace: nothing.
     await modClick(p, "planner", 8, 4);
     await p.waitForTimeout(300);
     expect((await copied(p)).length).toBe(1);
     expect((await opened(p)).length).toBe(2);
     await p.context().close();
 
-    // editor_open zed: the editor's URL, at the line.
     expect(await s!.settings({ editor_open: "zed" })).toBe(200);
     const q = await page(`/agents?open=${sid.planner}&layout=tabs`);
-    // Its scrollback ends on the screen the last test cleared.
     await q.waitForSelector(`.pane[data-id="${sid.planner}"] .xterm-screen`);
     await q.waitForTimeout(300);
     pty("planner").emit("\u001b[2J\u001b[Hin src/x.ts:10 ok\r\n");
@@ -548,7 +565,6 @@ describe("an agent's pane as a terminal (AG-4b)", () => {
     if (skip()) return;
     const p = await page(`/agents?open=${sid.planner}&layout=tabs`, false);
     await p.waitForSelector(`.pane[data-id="${sid.planner}"] .xterm-screen`);
-    // Sent again until the pane shows it (its socket may still be opening).
     await eventually(async () => {
       pty("planner").emit(
         `\u001b[2J\u001b[Hurl ${s!.base}/d35 here\r\n` +
@@ -574,18 +590,15 @@ describe("an agent's pane as a terminal (AG-4b)", () => {
       const popup = p.context().waitForEvent("page", { timeout: 5_000 });
       await modClick(p, "planner", 10, row);
       const tab = await popup;
-      // Where it went (Den answers 404 there: the navigation is enough).
       await eventually(() => tab.url() !== "about:blank", 5_000).catch(
         () => undefined,
       );
       expect(tab.url()).toBe(want);
-      // noopener: the new tab has no handle back to Den.
       expect(
         await tab.evaluate(() => window.opener === null).catch(() => true),
       ).toBe(true);
       await tab.close();
     }
-    // The hover hint says how.
     const at = await cell(p, "planner", 10, 0);
     await p.mouse.move(at.x, at.y + 400);
     await p.mouse.move(at.x, at.y, { steps: 2 });
@@ -610,29 +623,30 @@ describe("an agent's pane as a terminal (AG-4b)", () => {
 
   describe("D40: picking an agent puts the keyboard in its terminal", () => {
     const row = (id: string) => `#agl .agr[data-id="${sid[id]}"]`;
-    /** Type `text` where the keyboard is, and say which pty got it. */
-    async function typedInto(p: Page, text: string): Promise<string[]> {
+    async function typeAt(p: Page, text: string): Promise<() => string[]> {
       const from = Object.fromEntries(
         Object.keys(sid).map((id) => [id, pty(id).writes.length]),
       );
       await p.keyboard.type(text);
+      return () =>
+        Object.keys(sid).filter((id) => typed(id, from[id]).includes(text));
+    }
+    async function typedInto(p: Page, text: string): Promise<string[]> {
+      const got = await typeAt(p, text);
       await new Promise((r) => setTimeout(r, 400));
-      return Object.keys(sid).filter((id) =>
-        typed(id, from[id]).includes(text),
-      );
+      return got();
+    }
+    async function landedIn(p: Page, text: string): Promise<string[]> {
+      const got = await typeAt(p, text);
+      await eventually(() => got().length > 0, 5_000).catch(() => undefined);
+      return got();
     }
 
-    /**
-     * Hold every terminal socket's open, and the frames after it, until
-     * releaseIo: a slow socket. Reload the page after.
-     */
     async function holdIo(p: Page): Promise<void> {
       await p.context().addInitScript(() => {
         const W = window.WebSocket;
         const held: { k: string; f: () => void }[] = [];
         const go = new Set<string>();
-        // Open first, then (on a second call) the frames: a socket whose
-        // first frame comes late.
         (
           window as unknown as { __releaseIo: (k: string[]) => void }
         ).__releaseIo = (ks) => {
@@ -644,7 +658,7 @@ describe("an agent's pane as a terminal (AG-4b)", () => {
         class Held extends W {
           constructor(url: string | URL, prot?: string | string[]) {
             super(url, prot);
-            if (!String(url).endsWith("/io")) return;
+            if (!new URL(String(url)).pathname.endsWith("/io")) return;
             const fns: Record<string, ((e: Event) => void) | null> = {
               open: null,
               message: null,
@@ -695,7 +709,7 @@ describe("an agent's pane as a terminal (AG-4b)", () => {
       await eventually(async () =>
         (await typedInto(p, "d1")).includes("coder"),
       );
-      expect(await typedInto(p, "d2")).toEqual(["coder"]);
+      expect(await landedIn(p, "d2")).toEqual(["coder"]);
       await p.context().close();
     }, 60_000);
 
@@ -713,13 +727,11 @@ describe("an agent's pane as a terminal (AG-4b)", () => {
       await eventually(async () =>
         (await typedInto(p, "t1")).includes("planner"),
       );
-      // The tab already in front: still its terminal.
       await p.click(tab("planner"));
       await eventually(async () =>
         (await typedInto(p, "t2")).includes("planner"),
       );
-      expect(await typedInto(p, "t2b")).toEqual(["planner"]);
-      // The keyboard on the tabs: Enter picks, and the keyboard stays.
+      expect(await landedIn(p, "t2b")).toEqual(["planner"]);
       await p.focus(tab("coder"));
       await p.keyboard.press("Enter");
       await new Promise((r) => setTimeout(r, 300));
@@ -746,7 +758,7 @@ describe("an agent's pane as a terminal (AG-4b)", () => {
       await eventually(async () =>
         (await typedInto(p, "b2")).includes("coder"),
       );
-      expect(await typedInto(p, "b3")).toEqual(["coder"]);
+      expect(await landedIn(p, "b3")).toEqual(["coder"]);
       await p.context().close();
     }, 60_000);
 
@@ -757,7 +769,7 @@ describe("an agent's pane as a terminal (AG-4b)", () => {
       await eventually(async () =>
         (await typedInto(p, "l1")).includes("planner"),
       );
-      expect(await typedInto(p, "l2")).toEqual(["planner"]);
+      expect(await landedIn(p, "l2")).toEqual(["planner"]);
       const q = new URL(p.url()).searchParams;
       expect(q.has("agent")).toBe(false);
       expect(q.get("open")).toBe(sid.planner);
@@ -770,7 +782,7 @@ describe("an agent's pane as a terminal (AG-4b)", () => {
       await p.click(row("planner"));
       await p.waitForSelector(`.pane[data-id="${sid.planner}"] .xterm-rows`);
       await eventually(async () => (await typedInto(p, "q1")).length > 0);
-      expect(await typedInto(p, "q2")).toEqual(["planner"]);
+      expect(await landedIn(p, "q2")).toEqual(["planner"]);
       await p.context().close();
     }, 60_000);
 
@@ -778,20 +790,26 @@ describe("an agent's pane as a terminal (AG-4b)", () => {
       if (skip()) return;
       const p = await page(
         `/agents?open=${sid.planner},${sid.coder}&layout=tabs`,
+        true,
+        true,
       );
       for (const id of ["planner", "coder"])
         await p.waitForSelector(`.pane[data-id="${sid[id]}"] .xterm-rows`, {
           state: "attached",
         });
-      await p.click(row("coder"));
-      await eventually(async () =>
-        (await typedInto(p, "c1")).includes("coder"),
-      );
-      await p.click(row("planner"));
-      await eventually(async () =>
-        (await typedInto(p, "p1")).includes("planner"),
-      );
-      expect(await typedInto(p, "p2")).toEqual(["planner"]);
+      const lands = async (id: string, text: string) => {
+        await p.click(row(id));
+        await eventually(async () =>
+          (await typedInto(p, text)).includes(id),
+        ).catch(async () => {
+          throw new Error(
+            `"${text}" never reached ${id}'s terminal (issue 1992). Where the keyboard went:\n${await keyboardTrail(p)}`,
+          );
+        });
+      };
+      await lands("coder", "c1");
+      await lands("planner", "p1");
+      expect(await landedIn(p, "p2")).toEqual(["planner"]);
       await p.context().close();
     }, 60_000);
 
@@ -806,28 +824,77 @@ describe("an agent's pane as a terminal (AG-4b)", () => {
       await p.click(row("coder"), { modifiers: ["Shift"] });
       await p.waitForSelector(`.pane[data-id="${sid.coder}"] .xterm-rows`);
       await new Promise((r) => setTimeout(r, 300));
-      expect(await typedInto(p, "a2")).toEqual(["planner"]);
-      // Its pane already open: the same.
+      expect(await landedIn(p, "a2")).toEqual(["planner"]);
       await p.click(row("coder"), { modifiers: ["Shift"] });
       await new Promise((r) => setTimeout(r, 300));
-      expect(await typedInto(p, "a3")).toEqual(["planner"]);
+      expect(await landedIn(p, "a3")).toEqual(["planner"]);
       await p.context().close();
     }, 60_000);
 
-    for (const how of ["click", "Shift+Tab"] as const)
-      it(`a pick whose socket opens late doesn't take the keyboard once the person has gone elsewhere (${how})`, async () => {
+    const elsewhereCases = [
+      [
+        "late",
+        "a pick whose socket opens late doesn't take the keyboard once the person has gone elsewhere",
+      ],
+      [
+        "queued",
+        "a terminal focus already on its way is dropped when the person goes elsewhere before it lands",
+      ],
+    ] as const;
+    const elsewhere = (["click", "Shift+Tab"] as const).flatMap((how) =>
+      elsewhereCases.map(([when, name]) => [how, when, name] as const),
+    );
+    for (const [how, when, name] of elsewhere)
+      it(`${name} (${how})`, async () => {
         if (skip()) return;
         const p = await page(`/agents?layout=focus`);
+        const holdFocus = (on: boolean) =>
+          p.evaluate(
+            (v) =>
+              (
+                window as unknown as { __holdFocus: (on: boolean) => void }
+              ).__holdFocus(v),
+            on,
+          );
+        if (when === "queued")
+          await p.context().addInitScript(() => {
+            const raf = window.requestAnimationFrame.bind(window);
+            const held: FrameRequestCallback[] = [];
+            let hold = false;
+            const w = window as unknown as {
+              __holdFocus: (on: boolean) => void;
+              __focusHeld: () => number;
+            };
+            w.__focusHeld = () => held.length;
+            w.__holdFocus = (on) => {
+              hold = on;
+              if (!on) for (const f of held.splice(0)) raf(f);
+            };
+            window.requestAnimationFrame = (f) =>
+              hold && /focusTerm/.test(new Error().stack ?? "")
+                ? (held.push(f), 0)
+                : raf(f);
+          });
         await holdIo(p);
         await p.reload();
         await p.waitForSelector(row("planner"));
         await p.click(row("planner"));
         await p.waitForSelector(`.pane[data-id="${sid.planner}"] .xterm-rows`);
-        // Elsewhere: the list's heading, not a row (a click that picks nothing).
+        if (when === "queued") {
+          await holdFocus(true);
+          await releaseIo(p);
+          await p.waitForFunction(
+            () =>
+              (
+                window as unknown as { __focusHeld: () => number }
+              ).__focusHeld() > 0,
+          );
+        }
         if (how === "click")
           await p.locator("#agl").click({ position: { x: 4, y: 2 } });
         else await p.keyboard.press("Shift+Tab");
-        await releaseIo(p);
+        if (when === "late") await releaseIo(p);
+        else await holdFocus(false);
         await new Promise((r) => setTimeout(r, 500));
         expect(
           await p.evaluate(() => !!document.activeElement?.closest(".pane")),
@@ -854,13 +921,12 @@ describe("an agent's pane as a terminal (AG-4b)", () => {
         await eventually(async () =>
           (await typedInto(p, "n2")).includes("coder"),
         );
-        expect(await typedInto(p, "n3")).toEqual(["coder"]);
+        expect(await landedIn(p, "n3")).toEqual(["coder"]);
         await p.context().close();
       }, 60_000);
 
     it("a stopped agent's row never puts the keyboard in its ended pane, even after a pick whose socket is slow", async () => {
       if (skip()) return;
-      // An agent whose session has ended (its output kept).
       const info = await host!.start({
         name: "acme-north:ender",
         cwd: s!.wsDir("north"),
@@ -891,7 +957,6 @@ describe("an agent's pane as a terminal (AG-4b)", () => {
         await p.waitForSelector(row("ender"));
         await p.click(row("planner"));
         await p.click(row("ender"));
-        // Slow: the socket opens, and its first frame (ended) comes later.
         if (slow) await releaseIo(p, 300);
         await new Promise((r) => setTimeout(r, 600));
         expect(
@@ -910,7 +975,6 @@ describe("an agent's pane as a terminal (AG-4b)", () => {
     const rules = path.join(s!.stateDir, "guardrails", "api-only.json");
     const tag = (p: Page, id: string) =>
       p.locator(`.pane[data-id="${sid[id]}"] .bar2 [data-api-only]`);
-    // None declared: no tag.
     let p = await page(`/agents?open=${sid.planner}&layout=focus`);
     await p.waitForSelector(`.pane[data-id="${sid.planner}"] .bar2 b`);
     expect(await tag(p, "planner").count()).toBe(0);
@@ -942,8 +1006,6 @@ describe("an agent's pane as a terminal (AG-4b)", () => {
     if (skip()) return;
     const p = await page(`/agents?open=${sid.planner}&layout=focus`);
     await p.route("**/api/sessions*", async (r) => {
-      // A poll in flight when the page reloads is dropped (its response is
-      // disposed); the next one carries it.
       try {
         const res = await r.fetch();
         const body = (await res.json()) as {
@@ -980,7 +1042,6 @@ describe("an agent's pane as a terminal (AG-4b)", () => {
     expect(await p.textContent(`${row("planner")} [data-mcp-stale]`)).toBe(
       "Hub tools arrive on restart",
     );
-    // Not on the codex agent, whose tools are current.
     expect(await p.locator(`${row("coder")} [data-mcp-stale]`).count()).toBe(0);
     await p.click(`${bar} [data-act="tools-restart"]`);
     await p.waitForFunction(() =>
@@ -1080,7 +1141,6 @@ describe("an agent's pane as a terminal (AG-4b)", () => {
       }),
     );
     await p.reload();
-    // The row's whole block (its button and the callout under it).
     const st = (id: string) => `#agl .agst:has(.agr[data-id="${sid[id]}"])`;
     const bar = `.pane[data-id="${sid.planner}"] .bar2`;
     await p.waitForSelector(`${bar} [data-mcp-stale="den"]`, {
@@ -1100,7 +1160,6 @@ describe("an agent's pane as a terminal (AG-4b)", () => {
     expect(await p.locator(`${bar} [data-act="tools-restart"]`).count()).toBe(
       1,
     );
-    // Not on the codex agent, whose tools are current.
     expect(
       await p.locator(`${st("coder")} [data-act="tools-restart"]`).count(),
     ).toBe(0);
@@ -1109,10 +1168,81 @@ describe("an agent's pane as a terminal (AG-4b)", () => {
     );
     await p.click(`${st("planner")} [data-act="tools-restart"]`);
     expect((await sent).postDataJSON()).toEqual({ when: "after-turn" });
-    // Its answer is in before the page goes (as D44's case).
     await p.waitForFunction(() =>
       /restarts at its next idle/.test(document.body.textContent ?? ""),
     );
+    await p.context().close();
+  }, 60_000);
+
+  it("PR 1819: Restart all for tools stays disabled with its progress, and after a reload too", async () => {
+    if (skip()) return;
+    const p = await page(`/agents`);
+    await p.route("**/api/sessions*", async (r) => {
+      try {
+        const res = await r.fetch();
+        const body = (await res.json()) as {
+          sessions: { agent?: string; mcpStale?: unknown }[];
+        };
+        for (const x of body.sessions)
+          if (x.agent === "planner" || x.agent === "coder")
+            x.mcpStale = {
+              adds: [],
+              drops: [],
+              den: { from: "0.0.1-old", to: "0.0.2-new" },
+            };
+        await r.fulfill({ response: res, json: body });
+      } catch {
+        await r.abort().catch(() => undefined);
+      }
+    });
+    let run: { total: number; done: number } | null = null;
+    const rows = () =>
+      ["planner", "coder"].map((id) => ({
+        id,
+        workspace: "north",
+        state: "turn",
+      }));
+    await p.route("**/api/agents/restart-status*", (r) =>
+      r.fulfill({
+        contentType: "application/json",
+        json: { agents: run ? rows() : [], run },
+      }),
+    );
+    let posts = 0;
+    await p.route("**/api/agents/restart-stale", (r) => {
+      posts++;
+      run = { total: 2, done: 0 };
+      return r.fulfill({
+        status: 202,
+        contentType: "application/json",
+        json: { ok: true, pending: rows(), agents: rows(), run },
+      });
+    });
+    await p.reload();
+    const btn = `[data-note="tools-stale"] [data-act="tools-restart-all"]`;
+    await p.waitForSelector(`${btn}:not([disabled])`, { timeout: 15_000 });
+    const busy = (done: number) =>
+      p.evaluate(
+        (d) =>
+          (
+            window as unknown as {
+              denShell: { t: (k: string, v: object) => string };
+            }
+          ).denShell.t("rs.barBusy", { done: d, total: 2 }),
+        done,
+      );
+    await p.click(btn);
+    await p.waitForSelector(`${btn}[disabled][aria-busy="true"]`);
+    expect((await p.textContent(btn))?.trim()).toBe(await busy(0));
+    expect(posts).toBe(1);
+    run = { total: 2, done: 1 };
+    await p.reload();
+    await p.waitForSelector(`${btn}[disabled][aria-busy="true"]`, {
+      timeout: 15_000,
+    });
+    expect((await p.textContent(btn))?.trim()).toBe(await busy(1));
+    await p.click(btn, { force: true }).catch(() => undefined);
+    expect(posts).toBe(1);
     await p.context().close();
   }, 60_000);
 
@@ -1164,10 +1294,8 @@ describe("an agent's pane as a terminal (AG-4b)", () => {
     await p.click(`${st("planner")} [data-act="tools-restart"]`);
     const line = `${st("planner")} [data-rs-agent="planner"]`;
     await p.waitForSelector(line);
-    // The job's state, and what it runs (the server's words, as sent).
     expect(await p.getAttribute(line, "data-rs-state")).toBe("job");
     expect(await p.textContent(`${line} [data-rs-line]`)).toContain(JOB_CMD);
-    // Its Restart now replaces the row's Restart while it waits.
     expect(
       await p.locator(`${st("planner")} [data-act="tools-restart"]`).count(),
     ).toBe(0);
@@ -1179,7 +1307,6 @@ describe("an agent's pane as a terminal (AG-4b)", () => {
     });
     expect(posted).toEqual([{ when: "after-turn" }, { when: "now" }]);
     await p.context().close();
-    // The 409 (job_running) is this test's own answer: the console says so.
     for (let i = errors.length - 1; i >= 0; i--)
       if (/status of 409 \(Conflict\)/.test(errors[i])) errors.splice(i, 1);
   }, 60_000);
@@ -1194,7 +1321,6 @@ describe("an agent's pane as a terminal (AG-4b)", () => {
           sessions: { agent?: string; mode?: string; modeRunning?: string }[];
         };
         for (const x of body.sessions) {
-          // Set to auto while it ran; its process still runs in ask.
           if (x.agent === "planner") {
             x.mode = "auto";
             x.modeRunning = "ask";
@@ -1202,7 +1328,6 @@ describe("an agent's pane as a terminal (AG-4b)", () => {
           if (x.agent === "coder") {
             x.mode = "edits";
             x.modeRunning = "edits";
-            // Issue 225: where its mode comes from.
             (x as { modeSource?: string }).modeSource = "persona";
           }
         }
@@ -1238,7 +1363,6 @@ describe("an agent's pane as a terminal (AG-4b)", () => {
     expect(await p.textContent(`${row("planner")} [data-mode-drift]`)).toBe(
       "Set to Auto. Runs as Ask until restarted.",
     );
-    // Under the row too: one button, outside the row's own.
     expect(
       await p
         .locator(
@@ -1246,7 +1370,6 @@ describe("an agent's pane as a terminal (AG-4b)", () => {
         )
         .count(),
     ).toBe(1);
-    // The agent whose process runs in its mode: just its mode.
     expect(await p.textContent(`${row("coder")} [data-mode]`)).toBe(
       "mode: Edits, from its persona",
     );

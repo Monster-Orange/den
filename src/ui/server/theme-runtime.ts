@@ -1,19 +1,3 @@
-/**
- * The theme runtime: which theme the web UI draws with, and that theme as CSS.
- *
- * Themes come from three places (see src/ui/cli/theme-command.ts):
- *   built-in  <engineRoot>/themes/den/          Den's own, always present
- *   locked    <distRoot>/plugins/<id>/ + lock   vendored by `theme add`
- *   local     <distRoot>/plugins/<id>/, no lock the distribution's own
- *
- * The active theme is the user's choice (user.yml `appearance.theme`), else
- * the distribution's (org config `brand.theme`), else den. A choice that is not
- * installed or fails validation falls through to the next, ending at den,
- * with one warning in the server log per bad choice. Only a validated
- * manifest is ever rendered: its values passed the schema's CSS-value rule
- * (no ; { } < > \ url() @import), so writing them into custom properties
- * cannot break out of the declaration.
- */
 import * as fs from "fs";
 import * as path from "path";
 import {
@@ -50,9 +34,7 @@ export interface InstalledTheme {
   name: string;
   version: string;
   source: ThemeOrigin;
-  /** Validates under this Den: only then is it rendered or served. */
   ok: boolean;
-  /** Why it is not ok. */
   problem?: string;
   dir: string;
   theme?: ThemeManifest;
@@ -89,9 +71,6 @@ function inspect(
   expectId?: string,
   pluginDir?: string,
 ): InstalledTheme {
-  // The theme itself, to render; the verdict is `validate`'s for the whole
-  // plugin (author/maintainer, `den` range, README, capabilities), so what
-  // fails validate never loads and is never offered (PL-SPEC d4).
   const v = validateThemeDir(dir, expectId ? { expectId } : {});
   const verdict = validatePluginDir(
     pluginDir ?? dir,
@@ -110,28 +89,23 @@ function inspect(
   };
 }
 
-/**
- * Where plugin `id`'s theme is: plugins/<id>/ for a den-theme.json plugin,
- * else the directory its den-plugin.json theme entry names.
- */
 function pluginThemeDir(distRoot: string, id: string): string {
   const dir = themeDirFor(distRoot, id);
   return themeDirIn(dir) ?? dir;
 }
 
-/** Every theme this distribution can use: den first, then plugins/<id>/ sorted. */
 export function listThemes(roots: ThemeRoots): InstalledTheme[] {
   let lock: ReturnType<typeof readLock> = {};
   try {
     lock = readLock(roots.distRoot);
   } catch {
-    /* an unreadable lock: every theme is then local; `theme list` reports it */
+    /* empty */
   }
   const out = [
     inspect(BUILTIN_THEME, builtinThemeDir(roots.engineRoot), "built-in"),
   ];
   for (const id of installedThemeIds(roots.distRoot)) {
-    if (id === BUILTIN_THEME) continue; // the built-in one is never shadowed
+    if (id === BUILTIN_THEME) continue;
     out.push(
       inspect(
         id,
@@ -145,7 +119,6 @@ export function listThemes(roots: ThemeRoots): InstalledTheme[] {
   return out;
 }
 
-/** One theme by id, or null when no such theme is installed. */
 export function findTheme(
   roots: ThemeRoots,
   id: string,
@@ -158,7 +131,7 @@ export function findTheme(
   try {
     locked = !!readLock(roots.distRoot)[id]?.kinds?.includes("theme");
   } catch {
-    /* see listThemes */
+    /* empty */
   }
   return inspect(
     id,
@@ -170,9 +143,7 @@ export function findTheme(
 }
 
 export interface ThemeChoice {
-  /** user.yml `appearance.theme`. */
   user?: string | null;
-  /** The org config's `brand.theme`. */
   distribution?: string | null;
 }
 
@@ -181,21 +152,15 @@ export interface ActiveTheme {
   theme: ThemeManifest;
   dir: string;
   source: ThemeOrigin;
-  /** Which choice won. */
   chosenBy: "user" | "distribution" | "default";
 }
 
 const warned = new Set<string>();
 
-/** Forget which warnings were logged (tests). */
 export function resetThemeWarnings(): void {
   warned.clear();
 }
 
-/**
- * The theme to draw with. Never throws: a bad choice is warned about once
- * and skipped. Null only if Den's own theme is unusable (a broken install).
- */
 export function resolveActiveTheme(
   roots: ThemeRoots,
   choice: ThemeChoice,
@@ -259,7 +224,6 @@ function warnOnce(
   warn(`[theme] ${line()}`);
 }
 
-/** URL of a file in a theme, as /theme/<id>/<file> serves it. */
 export function themeAssetUrl(id: string, rel: string): string {
   return `/theme/${id}/${rel.split("/").map(encodeURIComponent).join("/")}`;
 }
@@ -270,29 +234,14 @@ const DEFAULT_TYPE = {
   ja: '"Hiragino Sans", "Noto Sans JP", "Yu Gothic", Meiryo, sans-serif',
 };
 
-/** A generic family ends a stack that can always resolve. */
 const GENERIC_FAMILY =
   /(?:^|,)\s*(?:sans-serif|serif|monospace|cursive|fantasy|system-ui|ui-sans-serif|ui-serif|ui-monospace|ui-rounded|math|emoji)\s*$/i;
 
-/**
- * A theme's font stack, made safe to use alone: one that does not end in a
- * generic family gets Den's stack after it, so a missing font never drops
- * the UI to the browser's default serif. The pages use only var(--sans),
- * var(--mono), var(--display); the fallbacks live here, nowhere else.
- */
 export function fontStack(stack: string | undefined, fallback: string): string {
   if (!stack?.trim()) return fallback;
   return GENERIC_FAMILY.test(stack) ? stack : `${stack}, ${fallback}`;
 }
 
-/**
- * Den's base rules, the same under every theme. A link in body content is
- * underlined (subtly, in a tint of its own color), so it never reads by
- * color alone: a theme whose accent text is red would otherwise make links
- * look like errors next to --bad. Nav links, buttons and pills are not
- * body content. :where() keeps the rule at zero specificity, so any page
- * style that draws a link differently wins.
- */
 const BASE_CSS = [
   "/* Den base (every theme) */",
   ':where(a[href]:not(nav a, header a, .topbar a, [role="button"], [class*="btn"], [class*="pill"], [class*="tab"])) {',
@@ -306,12 +255,6 @@ const BASE_CSS = [
   "}",
 ];
 
-/**
- * Issue 168: the eight project colours, per mode, as tokens (--pc-<name>).
- * None orange or red; each 3:1 against the page in its mode. For edges,
- * dots and tiles only: text is never coloured by project. Every theme
- * gets them: they mark projects, not a brand.
- */
 export const PROJECT_COLOUR_TOKENS: Record<
   ThemeMode,
   Record<string, string>
@@ -338,10 +281,6 @@ export const PROJECT_COLOUR_TOKENS: Record<
   },
 };
 
-/**
- * Issue 788: a theme's edges and buttons as the kit's tokens. Unset, edges
- * are solid and the buttons filled (tokens.css's defaults, the same values).
- */
 function shapeTokenLines(shape: NonNullable<ThemeManifest["shape"]>): string[] {
   const out = [
     `  --edge-style: ${shape.edge === "dashed" ? "dashed" : "solid"};`,
@@ -354,9 +293,6 @@ function shapeTokenLines(shape: NonNullable<ThemeManifest["shape"]>): string[] {
       "  --danger-bg: transparent;",
       "  --danger-border: var(--bad);",
       "  --danger-text: var(--bad);",
-      // Issue 1137: danger is the one solid edge, 2px; one hover tint for
-      // every button; disabled is a faint label at full opacity; the focus
-      // ring in --text, 2px out.
       "  --danger-edge-width: 2px;",
       "  --danger-edge-style: solid;",
       "  --hover-tint: color-mix(in srgb, var(--text) 6%, transparent);",
@@ -368,7 +304,6 @@ function shapeTokenLines(shape: NonNullable<ThemeManifest["shape"]>): string[] {
   return out;
 }
 
-/** Type and shape on :root, then one block of colour tokens per mode. */
 function tokenLines(theme: ThemeManifest): string[] {
   const type = theme.type ?? {};
   const shape = theme.shape ?? {};
@@ -394,7 +329,6 @@ function tokenLines(theme: ThemeManifest): string[] {
         : `:root[data-mode="${mode}"]`;
     lines.push(`${sel} {`, `  color-scheme: ${mode};`);
     for (const t of COLOR_TOKENS) lines.push(`  --${t}: ${c[t]};`);
-    // den-ui UK-1: only when set; else the kit's tokens.css default holds.
     for (const t of OPTIONAL_COLOR_TOKENS)
       if (c[t]) lines.push(`  --${t}: ${c[t]};`);
     for (const [name, v] of Object.entries(PROJECT_COLOUR_TOKENS[mode]))
@@ -408,12 +342,6 @@ function tokenLines(theme: ThemeManifest): string[] {
   return lines;
 }
 
-/**
- * The theme as CSS: @font-face for its fonts, type and shape on :root, and
- * one block of color tokens per mode, selected by <html data-mode>. The
- * theme's default mode also applies when data-mode is unset. Then Den's
- * base rules (BASE_CSS).
- */
 export function renderThemeCss(id: string, theme: ThemeManifest): string {
   const lines: string[] = [
     `/* ${theme.name} ${theme.version} (${id}, den.theme/v1). Generated by Den from den-theme.json. */`,
@@ -429,19 +357,10 @@ export function renderThemeCss(id: string, theme: ThemeManifest): string {
   return `${lines.join("\n")}\n`;
 }
 
-/**
- * Issue 788: only the theme's tokens, for a page with the kit and no Den
- * server (the kit's themes/<id>.css, linked after tokens.css). A theme with
- * fonts can't be one: their URLs are Den's.
- */
 export function renderThemeTokens(id: string, theme: ThemeManifest): string {
   if (theme.fonts?.length)
     throw new Error(`${id}: a theme with fonts needs Den to serve them`);
-  const lines = [
-    `/* ${theme.name} ${theme.version} (${id}, den.theme/v1). Built from den-theme.json by scripts/build-sketch-theme.ts: do not edit. */`,
-    ...tokenLines(theme),
-  ];
-  return `${lines.join("\n")}\n`;
+  return `${tokenLines(theme).join("\n")}\n`;
 }
 
 const ASSET_TYPES: Record<string, string> = {
@@ -452,11 +371,6 @@ const ASSET_TYPES: Record<string, string> = {
   ".woff2": "font/woff2",
 };
 
-/**
- * The theme's browser-tab icon in a mode, relative to its directory: its
- * `favicon` (both modes), else its mark's image (the dark variant in dark
- * mode, if it has one), else null (a text mark: Den's own icon).
- */
 export function faviconFile(
   theme: ThemeManifest,
   mode: ThemeMode,
@@ -464,12 +378,6 @@ export function faviconFile(
   return theme.favicon ?? markImage(theme.mark, mode)?.file ?? null;
 }
 
-/**
- * The file /theme/<id>/<rel> may serve, or null: only a file the validated
- * manifest names (its mark, its favicon, its fonts), only .svg, .png,
- * .webp, .ico or .woff2, only inside the theme's directory. `rel` is the
- * decoded remainder of the URL path.
- */
 export function themeAsset(
   roots: ThemeRoots,
   id: string,
@@ -484,7 +392,6 @@ export function themeAsset(
   const file = path.resolve(root, rel);
   if (!file.startsWith(root + path.sep)) return null;
   try {
-    // Resolve links too: the real file must still be inside the theme.
     const real = fs.realpathSync(file);
     const realRoot = fs.realpathSync(root);
     if (!real.startsWith(realRoot + path.sep) || !fs.statSync(real).isFile())

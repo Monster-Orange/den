@@ -1,11 +1,4 @@
-/**
- * Issue 843: the static checks that fail most often run first, in seconds.
- * One list (scripts/fast-checks.json, run by scripts/fast-checks.mjs) is
- * shared by CI's `fast` job and the pre-push hook. The test jobs and shards
- * wait for `fast`, so a planted version mismatch fails the run in about a
- * minute instead of after a ten-minute shard.
- */
-import { afterAll, describe, expect, it } from "@jest/globals";
+import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
 import * as fs from "fs";
 import * as os from "os";
@@ -72,7 +65,6 @@ describe("issue 843: the fast static checks", () => {
     expect(fast["timeout-minutes"]).toBeLessThanOrEqual(5);
     const runs = (fast.steps ?? []).map((s) => s.run ?? "");
     expect(runs).toContain("node scripts/fast-checks.mjs");
-    // The npm cache keeps npm ci inside the minute.
     const node = (fast.steps ?? []).find((s) =>
       (s.uses ?? "").startsWith("actions/setup-node@"),
     );
@@ -89,7 +81,6 @@ describe("issue 843: the fast static checks", () => {
     ]) {
       expect(needs(ci.jobs[name])).toContain("fast");
     }
-    // pr-shards and den-ui-nav keep waiting for pr.
     expect(needs(ci.jobs["pr-shards"])).toContain("pr");
     expect(needs(ci.jobs["den-ui-nav"])).toContain("pr");
   });
@@ -97,8 +88,6 @@ describe("issue 843: the fast static checks", () => {
   it("ci.yml: a job that runs on !cancelled() still stops when `fast` failed", () => {
     for (const [name, job] of Object.entries(ci.jobs)) {
       if (!needs(job).includes("fast")) continue;
-      // ci-ok runs no work: it is the verdict, so it must run when fast
-      // failed, to fail the required check (ci-ok.test.ts).
       if (name === "ci-ok") continue;
       if (!/!cancelled\(\)|always\(\)/.test(job.if ?? "")) continue;
       expect(`${name}: ${job.if}`).toContain("needs.fast.result == 'success'");
@@ -106,8 +95,6 @@ describe("issue 843: the fast static checks", () => {
   });
 
   it("ci.yml: a job that waits for `fast` never runs fast's commands again", () => {
-    // A check runs once per tree: the jobs after `fast` keep their other
-    // gates (typecheck, lint, org names) and leave the listed ones to it.
     const scripts = list.commands.map((c) => c.run[1]);
     for (const [name, job] of Object.entries(ci.jobs)) {
       if (!needs(job).includes("fast")) continue;
@@ -130,7 +117,6 @@ describe("issue 843: the fast static checks", () => {
     const fastFile = list.jest[0];
     const other = "tests/unit/server/server-smoke.test.ts";
 
-    // affected-tests.mjs is an ES module: run it in a child Node.
     const affected = (code: string): unknown => {
       const r = spawnSync(
         process.execPath,
@@ -203,24 +189,24 @@ describe("issue 843: the fast static checks", () => {
     );
     expect(hook).toContain("scripts/fast-checks.mjs");
     expect(hook).toMatch(/DEN_PREPUSH_FAST:-1\}" != "0"/);
-    // The org-name checks stay.
     expect(hook).toContain("scripts/org-name-commits.mjs");
     expect(hook).toContain("scripts/org-name-gate.mjs");
   });
 
   describe("the hook, run", () => {
-    // A stand-in root: a fast-checks script that fails, and no org names
-    // (so the hook's org-name part passes quietly).
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "den-fast-hook-"));
-    fs.mkdirSync(path.join(dir, "scripts"));
-    fs.writeFileSync(
-      path.join(dir, "scripts", "fast-checks.mjs"),
-      'console.error("planted fast failure"); process.exit(1);\n',
-    );
-    fs.writeFileSync(
-      path.join(dir, "scripts", "org-names.js"),
-      "export const orgPatterns = () => [];\n",
-    );
+    let dir = "";
+    beforeAll(() => {
+      dir = fs.mkdtempSync(path.join(os.tmpdir(), "den-fast-hook-"));
+      fs.mkdirSync(path.join(dir, "scripts"));
+      fs.writeFileSync(
+        path.join(dir, "scripts", "fast-checks.mjs"),
+        'console.error("planted fast failure"); process.exit(1);\n',
+      );
+      fs.writeFileSync(
+        path.join(dir, "scripts", "org-names.js"),
+        "export const orgPatterns = () => [];\n",
+      );
+    });
     afterAll(() => fs.rmSync(dir, { recursive: true, force: true }));
 
     const push = (env: Record<string, string>) =>

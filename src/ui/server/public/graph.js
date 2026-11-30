@@ -1,20 +1,3 @@
-/**
- * The Local Dev graph: an ELK layered layout (elkjs, vendored and served by
- * Den at /vendor/elk.bundled.js) of HTML cards over an SVG edge layer, with
- * org/app › repo › service frames, pan and zoom, focus, find, and the
- * details panel (panel.js).
- *
- *   mountGraph(host, data, hooks)   draw into `host` (#dep-graph-wrap)
- *   graphHealth(results)            fold a /api/health update in place
- *
- * `data` is what local-dev.html loads for the viewed workspace (see
- * graph-model.js buildModel). `hooks` are the page's existing actions
- * (runCmd, upWithDeps, openEditor, …) so the graph reuses the same calls.
- *
- * View state (selection, collapsed repos, pan/zoom) lives at module level so
- * a re-render after an action keeps it. Layout preferences are remembered in
- * the user config through /api/settings and mirrored to localStorage.
- */
 import {
   applyHealth,
   buildElkGraph,
@@ -49,14 +32,10 @@ import {
   esc,
   renderPanel,
   runAction,
-} from "/panel.js";
+} from "/page-frame/ui/panel.js";
 import { ownersLabel } from "/workspace-picker.js";
+import { dialogHtml, mountDialog } from "/page-kit/ui/dialog-den.js";
 
-/**
- * 0.4.45: the page's words through the shell's catalog, the English (with
- * {vars} filled) when it has no such key. graph-model.js and panel.js use
- * the same lookup (setGraphWords / gw).
- */
 function gT(key, en, vars) {
   const v = window.denShell?.t?.(key, vars);
   if (v && v !== key) return v;
@@ -80,7 +59,7 @@ const store = {
     try {
       localStorage.setItem(LS + k, JSON.stringify(v));
     } catch {
-      /* private mode */
+      /* empty */
     }
   },
 };
@@ -115,25 +94,12 @@ let edges = [];
 let elk = null;
 let renderSeq = 0;
 let prefsLoaded = false;
-// The floor of the last fit while the view is still the automatic one; null
-// once the user pans or zooms. A viewport that changes size (Local Dev's
-// output panel opening below it) re-fits an automatic view, so cards never
-// sit under the panel; a view the user moved is left where they put it.
 let autoFit = null;
 let vpObserver = null;
 
 const $ = (s, el = host) => el?.querySelector(s);
 const zoomFloor = 0.35;
-/**
- * The automatic fit (first draw, a new set of cards, a layout change, the
- * viewport resizing) shows the whole graph, as Fit does (0.3.0-dev.34).
- * Until dev.33 a graph that needed less than 25% opened on the top of it
- * at 60%, and a 31-card graph across 10 org groups opened with 17 of 31
- * cards outside the stage (a consumer's finding); the groups now wrap to
- * the stage (packGroups), so a graph that big fits at a readable zoom.
- */
 const AUTO_FIT = "auto";
-/** How far Fit (and zooming out to it) goes for a very big graph. */
 const FIT_MIN = 0.1;
 
 bindPanel({
@@ -151,7 +117,6 @@ bindPanel({
   recheck,
 });
 
-// ── prefs ────────────────────────────────────────────────────────────────
 function prefs() {
   return {
     direction: st.dir,
@@ -191,7 +156,6 @@ function loadServerPrefs() {
     .catch(() => {});
 }
 
-// ── ELK (vendored; loaded once, on first draw) ───────────────────────────
 let elkLoading = null;
 function loadElk() {
   if (window.ELK) return Promise.resolve();
@@ -208,17 +172,12 @@ function loadElk() {
   return elkLoading;
 }
 
-// ── maximize (R23, Ward QA 2026-11-05) ────────────────────────────────────
-// The page owns the layout: hooks.maximize = { isOn(), toggle() } gives the
-// zoom group a Maximize button (F on the page; Esc restores). Without it,
-// no button.
 function maxButton() {
   const m = hooks.maximize;
   if (!m) return "";
   const on = !!m.isOn?.();
   return `<button data-z="max" aria-pressed="${on}" aria-keyshortcuts="F" aria-label="${esc(gw("gr.max", "Maximize graph"))}" title="${esc(on ? gw("gr.restoreTip", "Restore (Esc)") : gw("gr.maxTip", "Maximize graph (F)"))}">${on ? "⤡" : "⤢"}</button>`;
 }
-/** Repaint the Maximize button after the page changed the layout. */
 export function graphMaximized(on) {
   const b = $('[data-z="max"]');
   if (!b) return;
@@ -229,12 +188,10 @@ export function graphMaximized(on) {
   b.textContent = on ? "⤡" : "⤢";
 }
 
-// ── mount ────────────────────────────────────────────────────────────────
 export function mountGraph(el, data, pageHooks) {
   hooks = pageHooks || {};
   host = el;
   M = buildModel(data);
-  // Drop view state for things that left the workspace.
   for (const r of [...st.collapsed])
     if (!M.byRepo.has(r)) st.collapsed.delete(r);
   if (
@@ -263,12 +220,6 @@ export function mountGraph(el, data, pageHooks) {
   wire();
   syncControls();
   loadServerPrefs();
-  // Fit once the layout that is drawn is known: a render a newer one
-  // overtook draws nothing and fits nothing (All active, and the org
-  // frames landing after the first draw, mount twice in quick succession).
-  // A new set of cards (the orgs landing, the picker, a workspace
-  // activated) re-fits while the view is the automatic one; a view the
-  // user zoomed or panned stays where they put it.
   render().then((drawn) => {
     if (!drawn) return;
     if (!st.fitted || autoFit != null) {
@@ -280,9 +231,7 @@ export function mountGraph(el, data, pageHooks) {
   });
 }
 
-/** 0.4.18: the panel's Open in Graph (#focus=<repo> or <repo>/<service>), once. */
 let hashFocused = false;
-/** The id #focus= names, or "" (none, or not decodable). */
 function hashFocusId() {
   if (!location.hash.startsWith("#focus=")) return "";
   try {
@@ -302,13 +251,6 @@ function focusFromHash() {
   hashFocused = true;
 }
 
-/**
- * #focus= names a service in a workspace outside the View: one line that
- * says so, and Show <workspace>, which switches the View the way the top
- * bar does (the page's hook); the reloaded graph then focuses the card.
- * The View never switches by itself. `into` is where the line goes: the
- * graph's viewport, or the empty state's box (graphEmptyNote).
- */
 function outsideNote(id, into = $(".dg-vp"), h = hooks) {
   const ws = h.outsideView?.(id);
   if (!ws) return;
@@ -326,12 +268,6 @@ function outsideNote(id, into = $(".dg-vp"), h = hooks) {
   into?.append(note);
 }
 
-/**
- * 0.4.19: the View's workspace has no services, so no graph is drawn (the
- * page's "No services in workspace"), and #focus= names a service in
- * another workspace (Open in Graph right after onboarding): the same line
- * and Show <workspace> as over a drawn graph, in `el`.
- */
 export function graphEmptyNote(el, pageHooks) {
   const id = hashFocusId();
   if (!el || !id) return;
@@ -339,7 +275,6 @@ export function graphEmptyNote(el, pageHooks) {
   outsideNote(id, el, pageHooks || {});
 }
 
-/** A /api/health update: refresh dots, health lines and the open panel in place. */
 export function graphHealth(results) {
   if (!M || !host?.isConnected) return;
   applyHealth(M, results);
@@ -347,8 +282,6 @@ export function graphHealth(results) {
     if (c.dataset.id && M.byId.has(c.dataset.id)) {
       const s = M.byId.get(c.dataset.id);
       c.innerHTML = cardInner(s);
-      // A service card's border follows its health too (0.3.0-dev.40,
-      // DOC-1: it stayed red after a recovery; only repo cards toggled).
       c.classList.toggle("down", s.health.ok === false);
     } else if (c.dataset.repo && M.byRepo.has(c.dataset.repo)) {
       c.innerHTML = repoCardInner(c.dataset.repo);
@@ -361,12 +294,10 @@ export function graphHealth(results) {
     g.querySelector(".roll").textContent = rollup(groupServices(g.dataset.key));
   legend();
   applyFocus();
-  // The Logs tab holds a live stream; leave it alone.
   if (st.sel && st.tab !== "logs" && !openMenus().length)
     openDetail(st.sel, true);
 }
 
-// ── render ───────────────────────────────────────────────────────────────
 async function render() {
   const seq = ++renderSeq;
   const world = $(".dg-world");
@@ -394,18 +325,15 @@ async function render() {
     for (const e of n.edges || []) meta.set(e.id, e._m);
     (n.children || []).forEach(walk);
   })(root);
-  // Each top-level group on its own, then wrapped to the stage
-  // (graph-model.js splitTopLevel / packGroups, 0.3.0-dev.34).
   const { parts, cross, groupOf } = splitTopLevel(root);
   const results = await Promise.all(parts.map((p) => elk.layout(p)));
-  if (seq !== renderSeq || !world.isConnected) return false; // a newer render won
+  if (seq !== renderSeq || !world.isConnected) return false;
   const area = fitArea();
   const tops = results.map((r) => r.children[0]);
   const pack = packGroups(
     tops.map((g) => ({ w: g.width, h: g.height })),
     {
       direction: st.dir,
-      // The world adds 30px to the groups' extent (padding and margin).
       ...(area ? { width: area.w - 30, height: area.h - 30 } : {}),
     },
   );
@@ -434,7 +362,6 @@ async function render() {
       frag.appendChild(card(M.byId.get(n.id), x, y, n.width, n.height));
     for (const e of n.edges || []) {
       const m = meta.get(e.id);
-      // ELK gives edge coordinates relative to the edge's container.
       const cont =
         e.container && e.container !== n.id && layoutAbs[e.container]
           ? layoutAbs[e.container]
@@ -450,7 +377,6 @@ async function render() {
     }
     for (const c of n.children || []) walk(c, x, y);
   }
-  // The root's padding (10) around the wrapped groups.
   const PAD = 10;
   const bands = new Map();
   results.forEach((r, i) => {
@@ -467,7 +393,6 @@ async function render() {
   const bandOf = new Map(
     tops.map((g, i) => [g.id, bands.get(pack.pos[i].band)]),
   );
-  // Edges between groups: routed through the gaps between the wrap's rows.
   for (const e of cross) {
     const a = layoutAbs[e.sources[0]],
       b = layoutAbs[e.targets[0]];
@@ -497,9 +422,6 @@ async function render() {
     paths
       .map(({ d, m }) => {
         const k = m.cross ? "cross" : m.kind;
-        // R22b-2: each edge's flow overlay, drawn on its base path (same
-        // d, same kind, so the same colour); it shows and marches from
-        // data-f to data-t only while the edge is highlighted.
         const ends = `data-f="${esc(m.from)}" data-t="${esc(m.to)}" d="${d}"`;
         return (
           `<path class="dg-e ${k}" ${ends} marker-end="url(#dg-ah-${k})"/>` +
@@ -586,7 +508,6 @@ function repoGroupEl(r, x, y, w, h) {
   el.innerHTML = `<div class="dg-ghead"><button class="dg-gname" data-goto-repo-panel="${esc(r)}" title="${esc(gT("gr.repoDetails", "Repo details"))}">${esc(r)}</button><span class="meta">${esc(branch)}${esc(gT("gr.services", "{n} services", { n: svcs.length }))}</span><button class="dg-lnk" data-collapse="${esc(r)}">${esc(gT("gr.collapse", "Collapse"))}</button></div>`;
   return place(el, x, y, w, h);
 }
-/** The favourite star (0.4.17): the shell's pins, the same store as Services. */
 function starBtn(id) {
   const sh = window.denShell;
   if (!sh?.isPinned) return "";
@@ -598,14 +519,12 @@ function starBtn(id) {
       });
   return `<button type="button" class="dg-star" data-pin-toggle="${esc(id)}" aria-pressed="${on}" aria-label="${esc(label)}" title="${esc(label)}">${on ? "★" : "☆"}</button>`;
 }
-/** 0.4.18: ⋯ opens the service's quick panel (svc-panel.js), the rail's. */
 function svpBtn(id) {
   const sh = window.denShell;
   if (!sh?.openServicePanel) return "";
   const label = sh.t ? sh.t("svp.more", { s: id }) : id;
   return `<button type="button" class="dg-svp" data-svpanel-open="${esc(id)}" aria-haspopup="dialog" aria-expanded="false" aria-label="${esc(label)}" title="${esc(label)}">⋯</button>`;
 }
-/** A card's actions: the first three, and Visit ↗ always when it has a URL. */
 function cardActs(s) {
   const acts = actionsFor(s);
   const list = [acts.primary, ...acts.common].filter(Boolean);
@@ -627,8 +546,6 @@ function card(s, x, y, w, h) {
   const el = document.createElement("div");
   el.className = `dg-card ${st.density === "compact" ? "compact" : ""} ${s.runs === "remote" ? "remote" : ""} ${s.health.ok === false ? "down" : ""}`;
   el.dataset.id = s.id;
-  // A group, not a button (issue 297): the card holds its own buttons, and
-  // a button can't hold another. Enter or Space on it still opens details.
   el.tabIndex = 0;
   el.setAttribute("role", "group");
   el.setAttribute(
@@ -660,7 +577,6 @@ function repoCard(r, x, y, w, h) {
   const roll = repoRollup(M, r);
   el.className = `dg-card ${st.density === "compact" ? "compact" : ""} ${repoPlacement(M, r) === "remote" ? "remote" : ""} ${roll.state === "down" ? "down" : roll.state === "degraded" ? "degraded" : ""}`;
   el.dataset.repo = r;
-  // A group, like a service's card: it holds the Expand button.
   el.tabIndex = 0;
   el.setAttribute("role", "group");
   el.setAttribute(
@@ -707,7 +623,6 @@ function legend() {
     `<span>${esc(gT("gr.lg.click", "click a card for details"))}</span>`;
 }
 
-// ── focus, find ──────────────────────────────────────────────────────────
 const nodeKey = (sel) => {
   if (!sel.repo) return nodeFor(M, st.collapsed, sel.id);
   const l = M.byRepo.get(sel.repo) || [];
@@ -745,7 +660,6 @@ function applyFocus() {
         : p.dataset.f === key || p.dataset.t === key);
     p.classList.toggle("hl", on);
     p.classList.toggle("dim", (!!focus && !on) || !!q);
-    // Its flow overlay (the next sibling, R22b-2) runs only while lit.
     const flow = p.nextElementSibling;
     if (flow?.classList.contains("dg-flow")) flow.classList.toggle("on", on);
   });
@@ -774,9 +688,8 @@ function focusOn(sel) {
   }
 }
 
-// ── panel ────────────────────────────────────────────────────────────────
 function openDetail(sel, keepTab) {
-  closeMenus(); // the panel re-renders: its menu's button goes away
+  closeMenus();
   if (!keepTab && (!st.sel || nodeKey(st.sel) !== nodeKey(sel))) st.tab = null;
   st.sel = sel;
   applyFocus();
@@ -784,24 +697,15 @@ function openDetail(sel, keepTab) {
   let target = side;
   if (st.popped) {
     side.hidden = true;
-    let back = document.querySelector(".dg-modal-back");
-    if (!back) {
-      back = document.createElement("div");
-      back.className = "dg dg-modal-back";
-      back.innerHTML = `<aside class="dg-panel" role="dialog" aria-modal="true" aria-label="${esc(gT("gr.details", "Details"))}"></aside>`;
-      document.body.appendChild(back);
-      back.addEventListener("click", (e) => {
-        if (e.target === back) closeDetail();
-        else onClick(e);
-      });
-    }
-    target = back.querySelector(".dg-panel");
-  } else {
-    document.querySelector(".dg-modal-back")?.remove();
-  }
+    target = popFrame(sel).dialog.querySelector(".dg-pop-root .dg-panel");
+  } else unpop("dock");
   if (!renderPanel(target, sel)) {
     closeDetail();
     return;
+  }
+  if (st.popped && pop) {
+    pop.dialog.querySelector(".dk-hd h2").textContent =
+      target.dataset.title || gT("gr.details", "Details");
   }
   if (!st.popped) {
     side.hidden = false;
@@ -809,11 +713,74 @@ function openDetail(sel, keepTab) {
     requestAnimationFrame(() => keepVisible(sel));
   }
 }
+let pop = null;
+function cardOf(sel) {
+  if (!sel || !host) return null;
+  const k = sel.repo
+    ? `[data-repo="${CSS.escape(sel.repo)}"]`
+    : `[data-id="${CSS.escape(sel.id)}"]`;
+  return host.querySelector(`.dg-card${k}`);
+}
+function popFrame(sel) {
+  if (pop) return pop;
+  const dock = gT("gr.dock", "Dock as side panel");
+  const frame = mountDialog(
+    dialogHtml({
+      kind: "panel",
+      id: "dg-pop",
+      className: "dg-pop",
+      title: gT("gr.details", "Details"),
+      headActions: [
+        {
+          label: "⇲",
+          type: "button",
+          className: "dg-ib",
+          attrs: { "data-popout": true, title: dock, "aria-label": dock },
+        },
+      ],
+      body: `<div class="dg dg-pop-root"><div class="dg-panel"></div></div>`,
+    }),
+    {
+      opener: cardOf(sel),
+      onClose: (value) => {
+        if (pop !== frame) return;
+        pop = null;
+        if (value !== "dock") closeDetail();
+      },
+    },
+  );
+  const d = frame.dialog;
+  d.addEventListener("click", (e) => {
+    if (e.target.closest?.("[data-dk]")) return;
+    onClick(e);
+  });
+  d.addEventListener(
+    "keydown",
+    (e) => {
+      if (e.key !== "Escape") return;
+      const m = openMenus()[0];
+      if (!m) return;
+      const more = menuOwner.get(m) ?? m.previousElementSibling;
+      closeMenus();
+      more?.focus();
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    },
+    true,
+  );
+  pop = frame;
+  return frame;
+}
+function unpop(value) {
+  const f = pop;
+  if (!f) return;
+  if (value === "dock") pop = null;
+  f.close(value);
+}
 function keepVisible(sel) {
   const a = layoutAbs[nodeKey(sel)];
   if (!a) return;
   const vp = $(".dg-vp").getBoundingClientRect();
-  // On a phone the panel is a bottom sheet over the canvas.
   const sheet = window.matchMedia("(max-width: 760px)").matches
     ? $(".dg-panel").getBoundingClientRect().height
     : 0;
@@ -834,11 +801,12 @@ function closeDetail() {
   st.sel = null;
   const side = $(".dg-panel");
   if (side) side.hidden = true;
-  document.querySelector(".dg-modal-back")?.remove();
+  const f = pop;
+  pop = null;
+  f?.close("close");
   applyFocus();
 }
 
-// ── pan & zoom ───────────────────────────────────────────────────────────
 function applyView() {
   const w = $(".dg-world");
   if (!w) return;
@@ -850,7 +818,6 @@ function zoomAt(f, cx, cy) {
   cx ??= vp.width / 2;
   cy ??= vp.height / 2;
   autoFit = null;
-  // Out to 35%, or further when that is what the whole graph needs.
   const lo = Math.min(zoomFloor, Math.max(FIT_MIN, fitNeed() ?? zoomFloor));
   const nz = Math.min(2, Math.max(lo, st.z * f));
   st.tx = cx - ((cx - st.tx) * nz) / st.z;
@@ -858,16 +825,8 @@ function zoomAt(f, cx, cy) {
   st.z = nz;
   applyView();
 }
-/** The fitted view's top inset (st.ty) and the gap kept above the overlays. */
 const FIT_TOP = 16;
 const FIT_GAP = 8;
-/**
- * The height the overlays at the viewport's foot take (the legend and the
- * zoom group, from the bottom edge to the higher one's top, plus a gap):
- * Fit keeps the graph above them (0.3.0-dev.33, a consumer's finding: a
- * legend on two lines covered the last group's bottom 10px). Measured,
- * so a wrapped legend reserves its real height.
- */
 function bottomReserve(vp) {
   let top = vp.bottom;
   for (const el of [$(".dg-legend"), $(".dg-zoom")]) {
@@ -876,13 +835,11 @@ function bottomReserve(vp) {
   }
   return vp.bottom - top + FIT_GAP;
 }
-/** The area a fitted graph may use in the viewport now, or null. */
 function fitArea() {
   const vp = $(".dg-vp")?.getBoundingClientRect();
   if (!vp || vp.width < 1 || vp.height < 1) return null;
   return { w: vp.width - 32, h: vp.height - FIT_TOP - bottomReserve(vp) };
 }
-/** The zoom that shows the whole graph in the viewport now (≤ 1), or null. */
 function fitNeed() {
   const area = fitArea();
   const world = $(".dg-world");
@@ -891,13 +848,6 @@ function fitNeed() {
     h = parseFloat(world.style.height) || 1;
   return Math.min(1, area.w / w, area.h / h);
 }
-/**
- * Fit the graph; automatic fits pass AUTO_FIT, the Fit button FIT_MIN.
- * Fit fits: the whole graph, bound by the width and the height (R23), down
- * to FIT_MIN. A 35% floor here made Fit read 35% for a big graph whether
- * the graph was maximized or not (a consumer's dev.30 finding). The fitted
- * view refits when the viewport changes size (maximize, restore, the dock).
- */
 function fit(floor = FIT_MIN) {
   const vp = $(".dg-vp")?.getBoundingClientRect();
   if (!vp) return;
@@ -910,7 +860,6 @@ function fit(floor = FIT_MIN) {
   applyView();
 }
 
-// ── events ───────────────────────────────────────────────────────────────
 function toast(msg) {
   document.querySelector(".dg-toast")?.remove();
   const t = document.createElement("div");
@@ -938,18 +887,16 @@ async function recheck(services) {
       : gT("gr.checkedN", "Checked {n} services", { n: services.length }),
   );
 }
-// An open More menu moves to a layer on <body>: inside the panel, WebKit
-// clips even a fixed menu to the panel's scroll box once the panel scrolls
-// (the Logs tab). It goes back beside its button when it closes.
-const menuOwner = new WeakMap(); // menu -> its More button
-const ownMenu = new WeakMap(); // More button -> its menu, while in the layer
+const menuOwner = new WeakMap();
+const ownMenu = new WeakMap();
 function menuLayer() {
-  let l = document.querySelector("body > .dg-layer");
+  const home = pop?.dialog ?? document.body;
+  let l = home.querySelector(":scope > .dg-layer");
   if (!l) {
     l = document.createElement("div");
     l.className = "dg-layer";
-    l.addEventListener("click", onClick);
-    document.body.appendChild(l);
+    if (home === document.body) l.addEventListener("click", onClick);
+    home.appendChild(l);
   }
   return l;
 }
@@ -976,16 +923,26 @@ function closeMenus(except) {
 function placeMenu(more, m) {
   menuOwner.set(m, more);
   ownMenu.set(more, m);
-  menuLayer().appendChild(m);
+  const layer = menuLayer();
+  layer.appendChild(m);
   const r = more.getBoundingClientRect();
-  const below = window.innerHeight - r.bottom - 12,
-    above = r.top - 12;
+  const box =
+    layer.parentElement === document.body
+      ? {
+          left: 0,
+          top: 0,
+          right: window.innerWidth,
+          bottom: window.innerHeight,
+        }
+      : layer.parentElement.getBoundingClientRect();
+  const below = box.bottom - r.bottom - 12,
+    above = r.top - box.top - 12;
   const up = below < 260 && above > below;
   Object.assign(m.style, {
-    right: Math.max(8, window.innerWidth - r.right) + "px",
+    right: Math.max(8, box.right - r.right) + "px",
     left: "auto",
-    top: up ? "auto" : r.bottom + 4 + "px",
-    bottom: up ? window.innerHeight - r.top + 4 + "px" : "auto",
+    top: up ? "auto" : r.bottom - box.top + 4 + "px",
+    bottom: up ? box.bottom - r.top + 4 + "px" : "auto",
     maxHeight: (up ? above : below) + "px",
   });
 }
@@ -1016,7 +973,6 @@ function onClick(e) {
     return;
   }
   if (!t.closest(".dg-more, .dg-layer")) closeMenus();
-  // D35: Visit is a real link: the browser opens it; only close the menu.
   if (t.closest("a[data-action-link]")) {
     closeMenus();
     return;
@@ -1058,7 +1014,6 @@ function onClick(e) {
     const id = pinT.dataset.pinToggle;
     if (window.denShell.isPinned(id)) window.denShell.unpin(id);
     else window.denShell.pin(id);
-    // A card's star (0.4.17) only pins: it doesn't open the card.
     if (!pinT.closest(".dg-card")) openDetail(st.sel, true);
     return;
   }
@@ -1167,7 +1122,6 @@ function wire() {
         isCollapsed(M, st.collapsed, s.repo) ? { repo: s.repo } : { id: s.id },
       );
   });
-  // pan: drag the background; scroll moves; Ctrl/⌘ + scroll zooms
   const vp = $(".dg-vp");
   vpObserver?.disconnect();
   if (typeof ResizeObserver === "function") {
@@ -1243,7 +1197,6 @@ function wire() {
     if (z === "fit") fit(FIT_MIN);
     if (z === "max") hooks.maximize?.toggle?.();
   });
-  // panel resize (360–760px, remembered)
   let rs = null;
   root.addEventListener("pointerdown", (e) => {
     if (!e.target.closest("[data-resize]")) return;
@@ -1266,7 +1219,6 @@ function wire() {
   });
 }
 
-// Esc closes the menu first, then the panel. Enter/Space opens a card.
 document.addEventListener("keydown", (e) => {
   if (!host?.isConnected) return;
   if (e.key === "Escape") {
@@ -1275,7 +1227,7 @@ document.addEventListener("keydown", (e) => {
       const more = menuOwner.get(m) ?? m.previousElementSibling;
       closeMenus();
       more?.focus();
-      e.preventDefault(); // handled: the page's Esc (restore) waits
+      e.preventDefault();
       return;
     }
     if (st.sel) {
@@ -1295,8 +1247,6 @@ document.addEventListener("keydown", (e) => {
 document.addEventListener("click", (e) => {
   if (!e.target.closest?.(".dg-more, .dg-layer")) closeMenus();
 });
-// The menu is placed once, against its button: a scroll that moves the
-// button (not the log view following new lines) or a resize closes it.
 document.addEventListener(
   "scroll",
   (e) => {

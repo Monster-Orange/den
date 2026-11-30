@@ -1,21 +1,3 @@
-/**
- * Unit tests for the journeys resource ledger
- * (src/pillars/journeys/tools/ledger.ts).
- *
- * Contract under test (plan: jrn-http-tool packet):
- * - Only calls matching a registered ResourceDescriptor are recorded as
- *   resources, with the extracted id and the descriptor's exact cleanup
- *   {method, path} bound to the entry.
- * - Action POSTs (/test, /browse, /messages/stream) are NEVER recorded —
- *   neither as resources nor as warnings.
- * - Successful mutations on endpoints with no registered descriptor become
- *   unmanaged-mutation warnings (reported, never guessed-deleted).
- * - The matcher is a pure exported function (browser interception reuses it).
- * - Multi-feed: records carry a source tag (http-tool | browser).
- * - Data minimization: entries/warnings retain only method + sanitized path
- *   (query stripped) + status + extracted id + source — never bodies,
- *   headers, or credential material.
- */
 
 import {
   RunLedger,
@@ -23,7 +5,7 @@ import {
   sanitizePath,
   type LedgerRegistry,
   type ObservedCall,
-} from "../../../src/pillars/journeys/tools/ledger.js";
+} from "../../../src/gate/pillars/journeys/tools/ledger.js";
 import { testLedgerRegistry } from "./fixtures/test-app.js";
 
 const ITEM_ID = "11111111-2222-3333-4444-555555555555";

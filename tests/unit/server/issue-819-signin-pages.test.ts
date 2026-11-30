@@ -1,27 +1,14 @@
-/**
- * Issue 819, without a browser: the page helpers the sign-in and Settings
- * pages use.
- *  - After a sign-in, the page lands only on a path of its own origin, by
- *    the server's own rules (web-session.ts safeNext): a `next` with a
- *    control character (`/%09/…` decodes to a tab, which a browser drops,
- *    leaving `//…`) never leaves the site.
- *  - Settings › Access never shows a waiting device's code: the person
- *    types the code that device's screen shows (one field: any case,
- *    spaces and dashes ignored; Approve at six characters), and a wrong
- *    code says so in the page's words.
- * Invented names only.
- */
 import { describe, expect, it } from "@jest/globals";
 import {
   landingAfterSignIn,
   safeLanding,
-} from "../../../src/ui/server/public/error-page.js";
+} from "../../../src/page-kit/ui/error-page.js";
 import {
   approveRefusal,
   pairCodeReady,
   typedPairCode,
   waitingLine,
-} from "../../../src/ui/server/public/settings-registry.js";
+} from "../../../src/settings/ui/settings-registry.js";
 
 const ORIGIN = "https://den.example.test";
 const at = (pathname: string, search: string) => ({
@@ -34,7 +21,9 @@ const at = (pathname: string, search: string) => ({
 describe("item 3: the landing after a sign-in stays on this site", () => {
   it("next=/%09/elsewhere.example lands on /, from /signin and from /auth", () => {
     for (const p of ["/signin", "/auth"])
-      expect(landingAfterSignIn(at(p, "?next=/%09/elsewhere.example"))).toBe("/");
+      expect(landingAfterSignIn(at(p, "?next=/%09/elsewhere.example"))).toBe(
+        "/",
+      );
   });
 
   it("other control characters, another origin, a backslash or the sign-in link itself: /", () => {

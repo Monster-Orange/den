@@ -1,19 +1,3 @@
-/**
- * The org-wide map is org-wide, and an ungranted workspace gets Den's
- * refusal (0.4.4 review):
- *
- *   - org_summary.graph and an unscoped `graph` merge every active
- *     workspace's graph (the web server derives one per workspace), so a
- *     repo only in a non-focus workspace is on the map; org_summary keeps
- *     names and edge kinds only. `graph` naming a workspace says so.
- *   - MCP-2.3: on a scoped server with grants, naming a workspace that is
- *     not granted is refused by Den (naming agents.<id>.grants and how a
- *     person grants it), over the protocol and in a one-shot alike, never
- *     a schema error listing the allowed names.
- *
- * The web API is a fake: north (focus) and south active, each with its own
- * graph.
- */
 import { describe, expect, it } from "@jest/globals";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
@@ -73,7 +57,6 @@ function fakeApi(): { api: DenApi; calls: { path: string; query?: Query }[] } {
         case "/api/workspaces":
           return WORKSPACES;
         case "/api/graph":
-          // No workspace named: the web server's focused one.
           return GRAPHS[ws ?? "north"] ?? { nodes: [], edges: [] };
         case "/api/health":
           return [];
@@ -187,9 +170,7 @@ describe("an ungranted workspace gets Den's refusal (MCP-2.3)", () => {
       const ws = (svc.inputSchema.properties ?? {}).workspace as {
         description?: string;
       };
-      // The allowed names are still said, in the description.
       expect(ws.description).toMatch(/"north".*"east"/);
-      // Nothing of south was read.
       expect(
         calls.filter((c) => c.path === "/api/services").map((c) => c.query),
       ).toEqual([]);
@@ -227,7 +208,6 @@ describe("an ungranted workspace gets Den's refusal (MCP-2.3)", () => {
   it("a scoped one-shot lists and validates against the pinned tools, as the stdio server registers them", async () => {
     const { api } = fakeApi();
     const err: string[] = [];
-    // A key the pinned schema doesn't take is still an error (strict).
     const code = await runOneShot(
       { kind: "call", tool: "services", args: { wrkspace: "south" } },
       {
@@ -240,7 +220,6 @@ describe("an ungranted workspace gets Den's refusal (MCP-2.3)", () => {
       },
     );
     expect(code).toBe(2);
-    // The pinned schema: no workspace without grants.
     expect(err.join("")).toMatch(/takes: env\n/);
   });
 });

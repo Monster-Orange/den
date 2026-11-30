@@ -1,9 +1,3 @@
-/**
- * The web pages are product-neutral: every product name in them is a
- * placeholder serveFile fills from the running profile. Guards both halves:
- * no page names a product, and no page carries a placeholder serveFile
- * does not know.
- */
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -12,11 +6,12 @@ import {
   productTokens,
 } from "../../../src/shared/product.js";
 import { profileFrom } from "../../../src/shared/profile.js";
+import { browserEntries } from "../helpers/browser-files.js";
 
 const PUBLIC = path.resolve("src/ui/server/public");
-const pages = fs
-  .readdirSync(PUBLIC)
-  .filter((f) => f.endsWith(".html") || f.endsWith(".js"));
+const pages = browserEntries(PUBLIC).filter(
+  (f) => f.endsWith(".html") || f.endsWith(".js"),
+);
 
 const acme = {
   ...profileFrom({ name: "acme" }),

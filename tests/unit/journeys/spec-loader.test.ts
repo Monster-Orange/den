@@ -1,13 +1,3 @@
-/**
- * Unit tests for the journey spec YAML loader
- * (src/pillars/journeys/spec/loader.ts).
- *
- * The loader reads a *.journey.yml file, parses it with the yaml package,
- * validates it against journeySpecSchema, and either returns a typed
- * JourneySpec or throws a JourneySpecError carrying the offending file
- * path plus manifest-style mapped validation errors
- * (modeled on src/shared/manifest/validate-manifest.ts).
- */
 
 import { describe, expect, it } from "@jest/globals";
 import * as path from "path";
@@ -15,9 +5,8 @@ import {
   JourneySpecError,
   loadJourneySpec,
   parseJourneySpec,
-} from "../../../src/pillars/journeys/spec/loader.js";
+} from "../../../src/gate/pillars/journeys/spec/loader.js";
 
-// Jest runs with cwd = repo root (see other suites' process.cwd() usage).
 const fixturesDir = path.join(
   process.cwd(),
   "tests",

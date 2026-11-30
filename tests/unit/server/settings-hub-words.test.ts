@@ -1,10 +1,3 @@
-/**
- * Issue 648 (review): Connect's summary is data from the server
- * (lastResult().words), worded by Settings in the page's language. Every
- * hub.cw.* key is in en, es and ja; each fallback code has words; plural
- * forms come from the catalog; a project's key and Hub's detail are drawn
- * as escaped text. Invented names only.
- */
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -14,7 +7,6 @@ type Table = Record<string, string>;
 const PUBLIC = path.join(process.cwd(), "src", "ui", "server", "public");
 const read = (f: string) => fs.readFileSync(path.join(PUBLIC, f), "utf-8");
 
-/** window.denMessages after the classic scripts (as i18n.test.ts loads them). */
 function catalogs(): Record<string, Table> {
   const window: Record<string, unknown> = {};
   const document = {
@@ -23,18 +15,21 @@ function catalogs(): Record<string, Table> {
     addEventListener: () => {},
   };
   const ctx = vm.createContext({ window, document, Intl });
-  for (const f of ["i18n/es.js", "i18n/ja.js", "shell.js"]) {
+  for (const f of [
+    "i18n/es.js",
+    "i18n/ja.js",
+    "../../../page-frame/ui/shell.js",
+  ]) {
     try {
       vm.runInContext(read(f), ctx, { filename: f });
     } catch {
-      // shell.js stops at its first DOM use; its catalog is set before it.
+      /* empty */
     }
   }
   return window.denMessages as Record<string, Table>;
 }
 const M = catalogs();
 
-/** shell.js's t(): the plural form for vars.n, then {placeholders}. */
 const tFor =
   (lang: string) =>
   (key: string, vars?: Record<string, unknown>): string => {
@@ -65,7 +60,7 @@ type Mod = {
   ) => string;
 };
 const mod = () =>
-  import("../../../src/ui/server/public/settings-registry.js") as unknown as Promise<Mod>;
+  import("../../../src/settings/ui/settings-registry.js") as unknown as Promise<Mod>;
 
 const FALLBACKS = [
   "old-hub",
@@ -111,10 +106,8 @@ describe("issue 648: Connect's summary, worded by the page", () => {
         t("hub.cw.notCreatedWhy", { key: "east", detail: "members only" }),
         t("hub.cw.review", { n: 1 }),
       ]);
-      // No key leaks as words.
       for (const s of out) expect(s).not.toMatch(/hub\.cw\./);
     }
-    // en's one and other forms differ.
     const en = tFor("en");
     expect(en("hub.cw.linked", { n: 1 })).not.toBe(
       en("hub.cw.linked", { n: 2 }),

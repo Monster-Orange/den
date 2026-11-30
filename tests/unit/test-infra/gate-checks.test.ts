@@ -1,10 +1,3 @@
-/**
- * Live checks: each pull request that closes a clause of an issue ships
- * gate/<issue>.mjs, run against a bed (a running Den: its URL and its CLI)
- * on every dev tag, with no agent turn. scripts/gate-shape.mjs holds every
- * file in gate/ to the shape the bed harness loads (CONTRIBUTING.md, "Live
- * checks"); this test runs it, on planted files and on gate/ itself.
- */
 import { describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
 import * as path from "path";
@@ -37,10 +30,10 @@ describe("live checks: gate/<issue>.mjs", () => {
         "409.mjs: matrix.widths must be widths in px (200 or more)",
         "409.mjs: timeoutMs is not a positive whole number",
         "410.mjs: expect takes one argument, the result (the harness calls expect(result)); it declares 2",
-        "411.mjs: line 8: a plain fetch against ctx.url runs on the host and reaches the live edge; use ctx.hostUrl (or ctx.fetch)",
-        "411.mjs: line 11: a plain fetch against ctx.url runs on the host and reaches the live edge; use ctx.hostUrl (or ctx.fetch)",
-        '412.mjs: line 4: skip reason "needs a test Hub" is not "person" or "needs-<thing>" (put the words in why)',
-        '412.mjs: line 6: skip reason "needs ctx.hub" is not "person" or "needs-<thing>" (put the words in why)',
+        "411.mjs: line 7: a plain fetch against ctx.url runs on the host and reaches the live edge; use ctx.hostUrl (or ctx.fetch)",
+        "411.mjs: line 10: a plain fetch against ctx.url runs on the host and reaches the live edge; use ctx.hostUrl (or ctx.fetch)",
+        '412.mjs: line 3: skip reason "needs a test Hub" is not "person" or "needs-<thing>" (put the words in why)',
+        '412.mjs: line 5: skip reason "needs ctx.hub" is not "person" or "needs-<thing>" (put the words in why)',
         "413.mjs: items must list its own issue (413)",
         "413.mjs: items must be issue numbers (whole numbers above 0)",
         "414.mjs: items must be on one line, `export const items = [414, …];` (the bed reads it from the source)",
@@ -74,7 +67,6 @@ describe("live checks: gate/<issue>.mjs", () => {
         "row 2: ok is not true, false or null",
         'row 3: clause "z" is not one of clauses',
       ],
-      // CONTRIBUTING.md: expect answers each clause once.
       twice: ['row 3: clause "a" is answered more than once'],
     });
   });

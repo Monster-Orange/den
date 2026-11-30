@@ -1,10 +1,3 @@
-/**
- * Issue 1127: a scheduled job (.github/workflows/filed-text-scan.yml)
- * scans issues, pull requests and comments created or edited since its
- * last run for listed names (the DEN_ORG_NAMES secret, never the repo).
- * A hit files one finding per item, with a neutral title, a link and no
- * quoted match, and never edits the item. Invented names only.
- */
 import { describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
 import * as fs from "fs";
@@ -46,7 +39,6 @@ type Scan = {
   }) => number;
 };
 
-// The script is an ES module: load it once.
 let scan: Scan;
 const load = async () =>
   (scan ??= (await import(
@@ -181,9 +173,6 @@ describe("issue 1127: the scheduled scan", () => {
     };
     expect(wf.on.schedule).toBeDefined();
     expect(wf.on).toHaveProperty("workflow_dispatch");
-    // Review of issue 1127: a dispatched branch's copy never gets the
-    // secrets. The job runs on main only, in an environment (main-only in
-    // the repo's settings) that holds them.
     for (const job of Object.values(wf.jobs)) {
       expect(job.if).toContain("github.ref == 'refs/heads/main'");
       const env =
@@ -192,9 +181,7 @@ describe("issue 1127: the scheduled scan", () => {
           : job.environment?.name;
       expect(env).toBe("words-scan");
     }
-    // This repo's token only reads: findings go elsewhere.
     expect(wf.permissions.issues).toBe("read");
-    // Pull requests and review comments read with their own grant.
     expect(wf.permissions["pull-requests"]).toBe("read");
     const steps = Object.values(wf.jobs).flatMap((j) => j.steps);
     const scanStep = steps.find((s) =>
@@ -204,8 +191,6 @@ describe("issue 1127: the scheduled scan", () => {
     expect(scanStep?.env?.FILED_TEXT_FINDINGS_REPO).toBe(
       "${{ vars.FILED_TEXT_FINDINGS_REPO }}",
     );
-    // No personal token: a GitHub App's, minted per run for the findings
-    // repo only, by an action pinned to a full commit.
     const app = steps.find((s) =>
       (s.uses ?? "").startsWith("actions/create-github-app-token@"),
     );
@@ -216,8 +201,6 @@ describe("issue 1127: the scheduled scan", () => {
     expect(app?.with?.["private-key"]).toBe(
       "${{ secrets.DEN_FINDINGS_APP_KEY }}",
     );
-    // The App's repo comes from the findings variable (the part after the
-    // slash), by a step before it: never a repo name written here.
     const nameStep = steps.find((s) =>
       (s.run ?? "").includes("FILED_TEXT_FINDINGS_REPO"),
     );
@@ -229,8 +212,6 @@ describe("issue 1127: the scheduled scan", () => {
     expect(app?.with?.repositories).toBe(
       `\${{ steps.${nameStep?.id}.outputs.name }}`,
     );
-    // Missing App secrets: the step is skipped, the scan still runs and
-    // fails safely (a count and numbers only).
     expect(app?.if).toBeDefined();
     expect(scanStep?.env?.FILED_TEXT_FINDINGS_TOKEN).toBe(
       `\${{ steps.${app?.id}.outputs.token }}`,
@@ -291,7 +272,6 @@ describe("issue 1127: the scheduled scan", () => {
         o: { input?: string; token?: string } = {},
       ) => {
         calls.push({ args, ...o });
-        // The findings repo's visibility, asked with its own token.
         if (args[0] === "api" && args[2] === "--jq") {
           if (args[1] === "repos/o/private-findings") return "private\n";
           if (args[1] === "repos/o/public-findings") return "public\n";
@@ -312,7 +292,6 @@ describe("issue 1127: the scheduled scan", () => {
         text.toLowerCase().includes(w),
       );
 
-    // Issue 1127 review: Actions logs are public, so a log names no item.
     const names = (text: string) =>
       text.match(/\b(issue|pull request|comment) \d+/g) ?? [];
 

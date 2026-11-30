@@ -1,14 +1,8 @@
-/**
- * 0.4.8: Den's sudo is pinned to /usr/bin/sudo. A `sudo` earlier on PATH
- * (a directory a user or a tool can write to) never receives the admin
- * password. Only when there is none at the system path does Den look on
- * PATH, skipping its own shims. DEN_SYSTEM_SUDO names another absolute
- * system path (and the tests' fake).
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
+import { realFile } from "../helpers/source-dirs.js";
 import {
   realSudoPath,
   SYSTEM_SUDO,
@@ -23,8 +17,6 @@ afterEach(() => {
 
 function fakeSudo(): { dir: string; file: string } {
   const dir = fs.realpathSync(
-    // Not "<cli>-sudo-…": on Linux (tmpdir /tmp) that is Den's own shim
-    // prefix, which the PATH fallback rightly skips.
     fs.mkdtempSync(path.join(os.tmpdir(), "fake-system-sudo-")),
   );
   tmps.push(dir);
@@ -59,7 +51,7 @@ describe("the pinned sudo", () => {
     const src = ["index.ts", "sudo-store.ts"]
       .map((f) =>
         fs.readFileSync(
-          path.join(process.cwd(), "src", "ui", "server", f),
+          realFile(path.join(process.cwd(), "src", "ui", "server", f)),
           "utf-8",
         ),
       )

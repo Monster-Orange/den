@@ -1,18 +1,3 @@
-// A fake bed for gate/415.mjs (tests/unit/test-infra/gate-415-runner.test.ts):
-// a Playwright-like page over a fake Den's Report form, no browser.
-// Options:
-//   targets: [{ repo, visibility, real, unknown }]: what GET /api/report
-//            gives (visibility), what GitHub says without a token (real:
-//            "public" | "not-public"), and whether Den's visibility cache
-//            holds no answer for it (unknown);
-//   pill:    "follows" (the pill and note follow the selected repo) or
-//            "stuck" (they stay as first drawn, the bug clause 5 names);
-//   words:   "good" (en, es and ja), "english" (English in es and ja) or
-//            "keys" (the catalog key where es or ja has no text);
-//   cache:   false: the bed has no visibility cache file;
-//   unknownWarn: false: an unknown target loses its caution (a bug).
-// Also `fetch`: a stand-in for GitHub's API (no network). Invented names.
-
 const WORDS = {
   en: {
     pub: "Public repository",
@@ -52,7 +37,7 @@ export function fakeBed({
   let open = false;
   let step = null;
   let selected = targets[0]?.repo ?? null;
-  let drawn = selected; // what the pill was drawn for
+  let drawn = selected;
   const sent = [];
   const say = (k) =>
     words === "english" || lang === "en"
@@ -63,7 +48,6 @@ export function fakeBed({
 
   const view = () => {
     const t = targets.find((x) => x.repo === drawn) ?? {};
-    // The kit: public, private and internal as said; anything else unknown.
     const v = ["public", "private", "internal"].includes(t.visibility)
       ? t.visibility
       : "unknown";
@@ -178,7 +162,6 @@ export function fakeBed({
     },
     async shot() {},
   };
-  /** GitHub's API without a token, for the gate's own look (no network). */
   const fetch = async (url) => {
     const repo = String(url).replace("https://api.github.com/repos/", "");
     const t = targets.find((x) => x.repo === repo);

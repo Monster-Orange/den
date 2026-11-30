@@ -1,20 +1,5 @@
-/**
- * Live check for issue 93: a bell row opens on a click anywhere, with no
- * separate Open link. Two stub agents ask the person a long and a short
- * question (ctx.agent askHuman); a third finishes two turns, so a row
- * under Updates carries its ×2 and ⊘. Then, on the bed's page in each
- * browser and width, the same clauses as
- * tests/unit/server/bell-row.browser.test.ts.
- *
- * Issue 187: before each click, the cursor over the row, its dot and its
- * time is read; each must be the pointer.
- *
- * Names are this check's own (gate93-*). Teardown marks their items read,
- * removes the agents, and puts back the two settings it changes for the
- * run (turn-finished shown; the page's language, for es and ja).
- */
+/* eslint-env browser */
 export const issue = 93;
-// Issue 187 (the pointer cursor on a row that opens) is proved here too.
 export const items = [93, 187];
 export const clauses = [
   "a long question's row and a short one's both open on a click in the middle of the text",
@@ -44,11 +29,6 @@ const post = (ctx, path, body) =>
     headers: { "content-type": "application/json" },
     body: JSON.stringify(body),
   });
-/**
- * A loaded page as the person uses it: the bell is there, and What's new,
- * if it opened over it, is closed by its × (the page then remembers it
- * as seen, in its own storage). Nothing on the bed changes.
- */
 async function ready(p) {
   await p.waitForSelector("#den-bell");
   try {
@@ -58,7 +38,7 @@ async function ready(p) {
       .locator("#cl-overlay.open")
       .waitFor({ state: "detached", timeout: 5000 });
   } catch {
-    /* not shown */
+    /* empty */
   }
 }
 
@@ -71,7 +51,6 @@ const mine = (a) => (subject) =>
   subject === `agent:${a.name}` ||
   String(subject).endsWith(`:${a.name}`);
 
-/** This agent's items, needs-you and Updates, polled until `ok`. */
 async function itemsFor(ctx, a, ok = (l) => l.length > 0) {
   const end = Date.now() + WAIT_MS;
   for (;;) {
@@ -84,11 +63,6 @@ async function itemsFor(ctx, a, ok = (l) => l.length > 0) {
   }
 }
 
-/**
- * A turn's end as Claude Code sends it: the answer on screen, then its
- * Stop hook with the answer as `last_assistant_message`. Not
- * `ctl.stop()`: that stops the agent, and no turn ends.
- */
 async function turnEnd(a, answer) {
   await a.ctl.print(answer);
   await a.ctl.hook("Stop", {
@@ -102,10 +76,6 @@ async function stub(ctx, state, role) {
   const ctl = await ctx.agent(name);
   const a = { name, id: ctl?.id ?? name, ctl };
   state.made.push(a);
-  // A handle creates nothing: start the agent and wait until it runs,
-  // so its session (and its file) exist before sessionStart. A refused
-  // start (agents.max_concurrent reached) says so here, not later as a
-  // missing file.
   const r = await ctl.start("tester");
   if (r && typeof r.code === "number" && r.code !== 0)
     throw new Error(
@@ -131,10 +101,7 @@ export async function setup(ctx) {
   const short = await stub(ctx, state, "short");
   await short.ctl.askHuman(SHORT_Q);
   const turns = await stub(ctx, state, "turns");
-  // Two turn ends: an unread item takes the next of its kind in, so the
-  // first is read (as the person would have) and the second folds under ×2.
   for (let i = 0; i < 2; i++) {
-    // The agent runs on between them; teardown stops it.
     await turnEnd(turns, `Turn ${i + 1} done.`);
     const got = await itemsFor(ctx, turns, (l) => l.some((n) => !n.read));
     if (i === 0)
@@ -154,18 +121,79 @@ export async function setup(ctx) {
 }
 
 const START = "/services";
-/** The cell's browser by name (ctx.browser: a name or a Browser). */
 const browserName = (ctx) =>
   typeof ctx.browser === "string"
     ? ctx.browser
     : (ctx.browser?.browserType?.().name?.() ?? "browser");
 
-async function openBell(ctx) {
+export const HEADER_WAIT_MS = 30000;
+
+const underBell = (p) =>
+  p
+    .evaluate(() => {
+      const b = document.getElementById("den-bell");
+      const r = b?.getBoundingClientRect();
+      const at = r
+        ? document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)
+        : null;
+      if (!at) return null;
+      const [lead] =
+        typeof at.className === "string" ? at.className.split(" ") : [];
+      const cls = lead ? `.${lead}` : "";
+      const name = at.id ? `#${at.id}` : `${at.tagName.toLowerCase()}${cls}`;
+      return b.contains(at) ? `${name} (in the bell)` : name;
+    })
+    .catch(() => null);
+
+const bellState = (p) =>
+  p.evaluate(() => {
+    const b = document.getElementById("den-bell");
+    const pops = document.querySelectorAll("#den-bell-pop");
+    const pop = pops[0];
+    const r = pop?.getBoundingClientRect();
+    const a = document.activeElement;
+    return {
+      url: location.pathname + location.search,
+      ready: document.readyState,
+      button: !!b,
+      wired: b?.dataset.wired ?? null,
+      expanded: b?.getAttribute("aria-expanded") ?? null,
+      pops: pops.length,
+      popHidden: pop ? pop.hidden : null,
+      popBox: r ? [Math.round(r.width), Math.round(r.height)] : null,
+      header: !!pop?.contains(document.getElementById("den-bell-h")),
+      active: a ? a.id || a.tagName.toLowerCase() : null,
+    };
+  });
+
+export async function openBell(ctx) {
   const p = ctx.page;
   await p.goto(new URL(START, ctx.url).href);
   await ready(p);
+  const atClick = await underBell(p);
   await p.click("#den-bell");
-  await p.locator("#den-bell-pop .den-bell-hd").waitFor();
+  try {
+    await p.locator("#den-bell-h").waitFor({ timeout: HEADER_WAIT_MS });
+  } catch (e) {
+    const [wait] = String(e?.message ?? e).split("\n");
+    const state = await bellState(p).catch((err) => ({
+      unreadable: String(err?.message ?? err).slice(0, 160),
+    }));
+    const shot = `bell-closed-${browserName(ctx)}-${ctx.width}`;
+    await Promise.resolve()
+      .then(() => ctx.shot?.(shot))
+      .catch(() => null);
+    const said = {
+      ...state,
+      atClick,
+      errors: (p.__errs ?? []).slice(-3),
+      shot,
+      wait: wait.slice(0, 120),
+    };
+    throw new Error(
+      `the bell's header didn't show ${HEADER_WAIT_MS / 1000} s after the click: ${JSON.stringify(said)}`,
+    );
+  }
   await p
     .locator("#den-bell-pop .den-bell-row, #den-bell-pop .den-bell-empty")
     .first()
@@ -185,28 +213,20 @@ async function leftWithin(p, ms = 5000) {
   return left(p);
 }
 
-/** How long an element may take to show after the bell draws again. */
 const BOX_WAIT_MS = 10000;
 
-/**
- * An element's box, once it is visible: the bell may draw its rows again
- * between finding one and measuring it. Never throws: no box gives
- * `detail` (the row's HTML, trimmed, the bell's row count, a screenshot),
- * and that cell's clause fails with it.
- */
 async function boxOf(ctx, row, el, tag) {
   try {
     await el.waitFor({ state: "visible", timeout: BOX_WAIT_MS });
   } catch {
-    /* measured below all the same */
+    /* empty */
   }
   let box = await el.boundingBox().catch(() => null);
   if (!box) {
-    // Drawn again since the wait: wait once more, then measure again.
     try {
       await el.waitFor({ state: "visible", timeout: BOX_WAIT_MS });
     } catch {
-      /* measured below all the same */
+      /* empty */
     }
     box = await el.boundingBox().catch(() => null);
   }
@@ -223,7 +243,7 @@ async function boxOf(ctx, row, el, tag) {
   try {
     await ctx.shot?.(shot);
   } catch {
-    /* the detail says what it can */
+    /* empty */
   }
   return {
     box: null,
@@ -239,7 +259,6 @@ export async function run(ctx, state) {
   const p = ctx.page;
   const seen = { width: ctx.width };
 
-  // 1. A click in the middle of each question's text opens it.
   seen.click = {};
   seen.cursor = {};
   for (const k of ["long", "short"]) {
@@ -254,9 +273,6 @@ export async function run(ctx, state) {
     let opened = false;
     let noBox;
     if (n === 1) {
-      // Issue 187: the cursor a person sees over the row's parts.
-      // A row that opens: its text is its link (data-bell="open"), its dot
-      // the aria-hidden mark, its time the <time>.
       const cur = await r
         .evaluate((row) => {
           const c = (el) =>
@@ -271,7 +287,6 @@ export async function run(ctx, state) {
         })
         .catch(() => null);
       if (cur && typeof cur === "object") seen.cursor[k] = cur;
-      // The question's text: its two-line span, or the link that holds it.
       const m = await boxOf(ctx, r, r.locator(".den-bell-t, a").first(), k);
       if (m.box) {
         const { box } = m;
@@ -283,7 +298,6 @@ export async function run(ctx, state) {
   }
   await ctx.shot?.(`bell-${browserName(ctx)}-${ctx.width}`);
 
-  // 2. No Open in any row, in each language; then the language put back.
   seen.names = {};
   try {
     for (const lang of ["en", "es", "ja"]) {
@@ -314,7 +328,6 @@ export async function run(ctx, state) {
     await post(ctx, "/api/settings", { language: state.language });
   }
 
-  // 3. Keyboard: Tab to the short question's link; ring, name, Enter.
   {
     const link = state.links.short;
     seen.keys = { link };
@@ -356,7 +369,6 @@ export async function run(ctx, state) {
     }
   }
 
-  // 4. ×N and ⊘ inside the turns row: by click and by Enter, the page stays.
   {
     const link = state.links.turns;
     seen.controls = { link, tried: [] };
@@ -387,7 +399,6 @@ export async function run(ctx, state) {
             await b.focus();
             await p.keyboard.press("Enter");
           }
-          // ⊘'s question is answered No: a check never stops a kind.
           const no = p.locator('#den-bell-pop [data-bell="ask-no"]');
           const stayed = !(await leftWithin(p, 1500));
           if (await no.count()) await no.click();
@@ -405,13 +416,13 @@ export async function teardown(ctx, state) {
       for (const n of await itemsFor(ctx, a, () => true))
         if (!n.read) await post(ctx, "/api/notifications/read", { id: n.id });
     } catch {
-      /* best effort */
+      /* empty */
     }
     try {
       await a.ctl.stop?.();
       await (a.ctl.remove ?? a.ctl.dispose ?? a.ctl.close)?.call(a.ctl);
     } catch {
-      /* best effort */
+      /* empty */
     }
   }
   if (!state) return;

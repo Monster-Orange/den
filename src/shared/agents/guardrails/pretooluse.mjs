@@ -1,37 +1,4 @@
 #!/usr/bin/env node
-/**
- * Den's PreToolUse hook for Claude Code sessions it launches (den-claude).
- * Den passes it in the agent's own settings file (--settings); it never
- * touches the user's ~/.claude. Plain Node with no imports beyond node:*,
- * so it starts in a few tens of milliseconds on every Bash and Read call.
- *
- * Hook contract (https://code.claude.com/docs/en/hooks, "PreToolUse" and
- * "Exit code output"): the tool call arrives as JSON on stdin
- * ({ tool_name, tool_input, cwd, ... }). Exit 2 blocks the call, and Claude
- * gets stderr as the reason. Exit 0 with no output lets the normal
- * permission flow decide. Any error here exits 0: a broken hook never
- * blocks anything.
- *
- * It also holds an agent's `gh` write to a public repo whose
- * title or body holds a listed name (public-text.mjs), with or without
- * --no-guardrails, as the api-only rules are.
- *
- * Its guardrails block these, plus emptying a linked node_modules:
- *
- *   1. Whole-file reads of a log or a large file into the conversation:
- *      - Read with no `limit`;
- *      - Bash `cat` or `less` of it, when its output reaches the
- *        conversation (the last stage of a pipeline, stdout not redirected);
- *      - Bash `tail` from a line or byte (`tail +1`, `-n +1`, `--lines=+1`),
- *        which prints the whole rest of the file, likewise. A plain `tail`
- *        prints 10 lines, a slice, and passes.
- *      A log is `*.log` (or `*.log.<N>`), a `.jsonl` under `.dev-metrics/`,
- *      or a `.jsonl` under a `.claude/projects/` directory (a transcript).
- *      Large is over LARGE_BYTES.
- *   2. Foreground `sleep` in Bash: `sleep N` on its own or inside an
- *      `until ...; do sleep N; done` (or while/for) polling loop. A Bash call
- *      with run_in_background, or a `sleep ... &`, is not blocked.
- */
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -54,7 +21,6 @@ import {
   loadRules,
 } from "./api-only.mjs";
 
-/** Over this many bytes, a file is large (Claude Code's own Read cap). */
 export const LARGE_BYTES = 256 * 1024;
 
 const READ_HINT =
@@ -78,23 +44,95 @@ const ENV_VALUE_OPTS = new Set([
   "-P",
 ]);
 
-function envPrintsAll(args) {
+function envCommand(args) {
   for (let j = 0; j < args.length; j++) {
     const a = args[j];
-    if (a === "--") return j + 1 >= args.length;
+    if (a === "--") return args.slice(j + 1);
+    const split =
+      a === "-S" || a === "--split-string"
+        ? [args[j + 1] ?? "", j + 2]
+        : /^(?:-S|--split-string=)/.test(a)
+          ? [a.replace(/^(?:-S|--split-string=)/, ""), j + 1]
+          : null;
+    if (split)
+      return envCommand([
+        ...split[0].split(/\s+/).filter(Boolean),
+        ...args.slice(split[1]),
+      ]);
     if (ENV_VALUE_OPTS.has(a)) {
-      if (a === "-S" || a === "--split-string") return false;
       j++;
       continue;
     }
-    if (a.startsWith("-")) {
-      if (/^(-S|--split-string=)/.test(a)) return false;
-      continue;
-    }
+    if (a.startsWith("-")) continue;
     if (/^[A-Za-z_][A-Za-z0-9_]*=/.test(a)) continue;
-    return false;
+    return args.slice(j);
   }
-  return true;
+  return [];
+}
+
+const WRAPPER_VALUE_OPTS = {
+  nice: new Set(["-n", "--adjustment"]),
+  timeout: new Set(["-s", "--signal", "-k", "--kill-after"]),
+  stdbuf: new Set(["-i", "-o", "-e", "--input", "--output", "--error"]),
+};
+
+const XARGS_VALUE_OPTS = new Set([
+  "-n",
+  "-I",
+  "-J",
+  "-L",
+  "-P",
+  "-s",
+  "-d",
+  "-E",
+  "-a",
+  "-R",
+  "-S",
+  "--max-args",
+  "--max-procs",
+  "--max-chars",
+  "--delimiter",
+  "--arg-file",
+]);
+
+function unwrapXargs(w) {
+  let repl = null;
+  let j = 1;
+  while (j < w.length && w[j].startsWith("-") && w[j] !== "-") {
+    const a = w[j];
+    if (a === "--") {
+      j++;
+      break;
+    }
+    if (a === "-I" || a === "-J") repl = w[j + 1] ?? null;
+    else if (a === "-i" || a === "--replace") repl = "{}";
+    else if (/^-[iIJ]./.test(a)) repl = a.slice(2);
+    else if (a.startsWith("--replace=")) repl = a.slice("--replace=".length);
+    if (XARGS_VALUE_OPTS.has(a)) j++;
+    j++;
+  }
+  const [cmd, ...rest] = w.slice(j);
+  if (cmd === undefined) return [];
+  if (repl !== null && cmd.includes(repl)) return ["printenv"];
+  return [cmd, ...(repl === null ? rest : rest.filter((x) => x !== repl))];
+}
+
+function unwrapWrapper(w) {
+  const name = base(w[0] ?? "");
+  if (name === "xargs") return unwrapXargs(w);
+  const opts = WRAPPER_VALUE_OPTS[name];
+  if (!opts) return null;
+  let j = 1;
+  while (j < w.length && w[j].startsWith("-") && w[j] !== "-") {
+    if (w[j] === "--") {
+      j++;
+      break;
+    }
+    if (opts.has(w[j])) j++;
+    j++;
+  }
+  if (name === "timeout") j++;
+  return w.slice(j);
 }
 
 const operands = (args) =>
@@ -107,11 +145,18 @@ function dumpsEnv(words) {
       w = w.slice(1);
       while (w.length && w[0].startsWith("-")) w = w.slice(1);
     } else if (w[0] === "builtin") w = w.slice(1);
-    else break;
+    else {
+      const inner = unwrapWrapper(w);
+      if (!inner) break;
+      w = inner;
+    }
   }
   const cmd = base(w[0] ?? "");
   const args = w.slice(1);
-  if (cmd === "env") return envPrintsAll(args);
+  if (cmd === "env") {
+    const inner = envCommand(args);
+    return inner.length === 0 || dumpsEnv(inner);
+  }
   if (cmd === "printenv") return true;
   if (cmd === "set") return args.length === 0;
   if (cmd === "export") return operands(args).length === 0;
@@ -222,7 +267,6 @@ export function envMaskRewrite(input, argv = process.argv) {
   return c === null ? null : { ...ti, command: c };
 }
 
-/** Is this path a log: *.log, .dev-metrics/*.jsonl, or a transcript? */
 export function isLogPath(p) {
   const s = String(p).replace(/\\/g, "/");
   const base = s.slice(s.lastIndexOf("/") + 1);
@@ -232,7 +276,6 @@ export function isLogPath(p) {
   return /(^|\/)\.claude\/projects\//.test(s);
 }
 
-/** The file's size, or -1 when it can't be read (a glob, a variable). */
 function sizeOf(p, cwd, home) {
   try {
     let f = String(p);
@@ -245,7 +288,6 @@ function sizeOf(p, cwd, home) {
   }
 }
 
-/** Why reading all of this file is blocked, or null. */
 export function wholeReadReason(p, cwd, home) {
   if (isLogPath(p)) return "a log";
   const n = sizeOf(p, cwd, home);
@@ -253,12 +295,6 @@ export function wholeReadReason(p, cwd, home) {
   return null;
 }
 
-/**
- * Split a shell command into pipelines of stages. Each stage is
- * { words, stdoutRedirected, background }. Quotes and backslashes are
- * honoured, `$( … )` stays inside its word, comments and heredoc bodies are
- * skipped. Not a full shell parser: anything it can't read is left alone.
- */
 export function parseShell(src) {
   const pipelines = [];
   let stages = [];
@@ -356,7 +392,6 @@ export function parseShell(src) {
     if (c === "\n") {
       endPipeline();
       i++;
-      // Skip heredoc bodies that start on this line.
       while (heredocs.length) {
         const delim = heredocs.shift();
         for (;;) {
@@ -427,7 +462,6 @@ export function parseShell(src) {
       continue;
     }
     if (c === ">" || c === "<") {
-      // A redirection operator: its own word, with any fd before it.
       const fd = inWord && /^\d+$/.test(word) ? word : "";
       const opStart = fd ? wordStart : i;
       if (fd) {
@@ -468,7 +502,6 @@ const PREFIX = new Set([
   "nohup",
 ]);
 
-/** One stage: its command and arguments, with redirections taken out. */
 function stage(raw) {
   let k = 0;
   const assigns = [];
@@ -486,8 +519,6 @@ function stage(raw) {
     const w = raw[j];
     const r = /^(\d*|&)>>?(&?)$/.exec(w);
     if (r) {
-      // Claude Code shows stdout and stderr both, so only stdout sent to a
-      // file leaves the chat: `>f`, `1>f`, `&>f`. `2>f`, `2>&1`, `>&2` don't.
       const toFd = r[2] === "&" && /^\d+$/.test(raw[j + 1] ?? "");
       if ((r[1] === "" || r[1] === "1" || r[1] === "&") && !toFd)
         stdoutRedirected = true;
@@ -510,11 +541,6 @@ function stage(raw) {
 
 const base = (w) => String(w).slice(String(w).lastIndexOf("/") + 1);
 
-/**
- * tail reads the whole rest of the file only when it starts from a line or
- * byte (`+N`, `-n +N`, `-n+N`, `--lines=+N`, the same for -c/--bytes); a
- * plain tail prints 10 lines, and a count or a follow is a slice.
- */
 function tailReadsAll(args) {
   for (let j = 0; j < args.length; j++) {
     const a = args[j];
@@ -530,7 +556,6 @@ function tailReadsAll(args) {
   return false;
 }
 
-/** The file arguments of cat, less or tail (options and their values out). */
 function fileArgs(cmd, args) {
   const out = [];
   for (let j = 0; j < args.length; j++) {
@@ -549,7 +574,6 @@ function fileArgs(cmd, args) {
   return out;
 }
 
-/** The reason to block this Bash command, or null. */
 export function bashDecision(command, opts = {}) {
   const { cwd, home, background } = opts;
   let pipelines;
@@ -568,7 +592,6 @@ export function bashDecision(command, opts = {}) {
       if (cmd === "sleep" && args.length && !background && !st.background)
         return `Den blocked \`sleep ${args.join(" ")}\`. ${SLEEP_HINT}`;
       if (cmd !== "cat" && cmd !== "less" && cmd !== "tail") continue;
-      // Output that goes on to another command or a file never reaches the chat.
       if (s < stages.length - 1 || st.stdoutRedirected) continue;
       if (cmd === "tail" && !tailReadsAll(args)) continue;
       for (const f of [...fileArgs(cmd, args), ...st.inputs]) {
@@ -580,7 +603,6 @@ export function bashDecision(command, opts = {}) {
   return null;
 }
 
-/** The reason to block this tool call, or null. */
 export function decide(input, env = process.env) {
   if (!input || typeof input !== "object") return null;
   const ti =
@@ -606,18 +628,11 @@ export function decide(input, env = process.env) {
   return null;
 }
 
-/** `s` as one POSIX shell word: as it is when safe, else single-quoted. */
 const word = (s) =>
   s !== "" && /^[A-Za-z0-9_@%+=:,./-]+$/.test(s)
     ? s
     : `'${String(s).replace(/'/g, `'\\''`)}'`;
 
-/**
- * Issue 1264: routing as the gate's settings.json says: `route_agents`
- * (a clear off turns it off; anything else is on) and `route_commands` (the programs: a line of
- * text, comma-separated, as the gate stores it, or a list). No file, or
- * one Den can't read: on, with the default list.
- */
 export function routeSettings(file) {
   try {
     const j = JSON.parse(fs.readFileSync(file, "utf-8"));
@@ -640,12 +655,6 @@ export function routeSettings(file) {
   }
 }
 
-/**
- * Issue 1264: what the hook does with a Bash call: `{ input }`, its input
- * with the command sent through the gate (`<cli> gate run`); `{ outside }`,
- * a listed program it leaves alone ({ program, kind }, to record); or null.
- * `cli`: this install's own CLI, by its absolute path; none, nothing.
- */
 export function gateDecision(input, cli, settingsFile) {
   if (!cli || input?.tool_name !== "Bash") return null;
   const ti =
@@ -669,16 +678,10 @@ export function gateDecision(input, cli, settingsFile) {
   return h ? { outside: h } : null;
 }
 
-/** Issue 1264: the input with its command gated, or null (slice 1's form). */
 export function gateRewrite(input, cli, settingsFile) {
   return gateDecision(input, cli, settingsFile)?.input ?? null;
 }
 
-/**
- * Issue 1264: "ran outside the gate", in the gate's slot log beside its
- * settings: the program (the list entry) and the agent, never arguments.
- * A log Den can't write is skipped: the command runs either way.
- */
 export function recordOutside(settingsFile, outside, env = process.env) {
   if (!settingsFile) return;
   try {
@@ -701,17 +704,15 @@ export function recordOutside(settingsFile, outside, env = process.env) {
       JSON.stringify(row) + "\n",
     );
   } catch {
-    /* the log is a count, never a gate */
+    /* empty */
   }
 }
 
-/** `--name value` from the hook's own arguments, or null. */
 function arg(name, argv = process.argv) {
   const i = argv.indexOf(name);
   return i > 0 && argv[i + 1] !== undefined ? argv[i + 1] : null;
 }
 
-/** How long a repo's visibility is kept (--visibility-minutes). */
 function visibilityArgs() {
   const m = Number(arg("--visibility-minutes"));
   return arg("--visibility-minutes") !== null && Number.isFinite(m) && m >= 0
@@ -725,7 +726,6 @@ async function main() {
   let reason = null;
   try {
     const input = JSON.parse(text);
-    // D47 first: a service agents may reach only through its API.
     const rules = loadRules(arg("--api-only"));
     if (rules) {
       const r = apiOnlyDecision(
@@ -743,8 +743,6 @@ async function main() {
         reason = apiOnlyMessage(r);
       }
     }
-    // Text filed on a public repo, before it is sent. Its own
-    // try: a failure here holds a gh write, and never stops the checks below.
     if (!reason && input.tool_name === "Bash") {
       const command = input.tool_input?.command;
       try {
@@ -764,9 +762,6 @@ async function main() {
     process.stderr.write(`${reason}\n`);
     process.exit(2);
   }
-  // Issue 1264: a heavy run goes through the gate. The whole input comes
-  // back with the new command and no permission decision, so the agent's
-  // own permission rules still decide the rewritten command.
   let masked = null;
   try {
     if (!process.argv.includes("--no-env-guard"))
@@ -802,7 +797,6 @@ async function main() {
   process.exit(0);
 }
 
-/** Run as a script (the hook), not imported. */
 function isMain() {
   try {
     return (

@@ -1,8 +1,3 @@
-/**
- * `<cli> mcp connect | disconnect | clients | config`: register this
- * distribution's MCP server with a developer's agents. Planning lives in
- * ../mcp/connect.ts; this file does the I/O.
- */
 import { spawnSync } from "child_process";
 import * as fs from "fs";
 import * as os from "os";
@@ -60,7 +55,7 @@ function onPath(bin: string): boolean {
         fs.accessSync(path.join(dir, bin + ext), fs.constants.X_OK);
         return true;
       } catch {
-        /* next */
+        /* empty */
       }
     }
   }
@@ -157,7 +152,6 @@ function readText(file: string): string | null {
   }
 }
 
-/** Write `text` to `file` atomically, keeping the previous copy as .bak. */
 function writeConfig(file: string, text: string): void {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   if (fs.existsSync(file)) fs.copyFileSync(file, `${file}.bak`);
@@ -176,7 +170,6 @@ function apply(
         ? mergeJsonConfig(before, a.key, a.name, remove ? null : a.entry)
         : mergeTomlConfig(before, a.name, remove ? null : a.entry);
     const changed = after !== (before ?? "");
-    // Unchanged is not rewritten: a re-run leaves the file (and its .bak) be.
     if (!dryRun && changed) writeConfig(a.file, after);
     return {
       ok: true,
@@ -229,17 +222,12 @@ function status(
     : chalk.gray("not connected");
 }
 
-/** How long `mcp connect` waits for /api/server-info before giving up. */
 export const WEB_PROBE_TIMEOUT_MS = 1500;
 
-/** What a probe of the web server's /api/server-info found. */
 export type WebProbe =
   | { kind: "up"; version?: string }
-  /** Another distribution's server (see server-identity.ts). */
   | { kind: "foreign"; who: string }
-  /** Something accepted the connection but sent no answer in time. */
   | { kind: "timeout" }
-  /** Nothing answered: connection refused, or not the web server. */
   | { kind: "down" };
 
 export async function probeWebServer(
@@ -262,7 +250,6 @@ export async function probeWebServer(
   }
 }
 
-/** Whether the org config runs the web UI as a service (`web.service`). */
 function webRunsAsService(): boolean {
   try {
     return readDenConfig().web?.service !== undefined;
@@ -271,11 +258,6 @@ function webRunsAsService(): boolean {
   }
 }
 
-/**
- * The status line for a probe. A server that is up but slow is "not
- * answering", never "not running"; and when the web UI runs as a service
- * (`web.service`), the advice is the service's status, not `web up`.
- */
 export function webServerMessage(
   probe: WebProbe,
   url: string,
@@ -448,7 +430,6 @@ export async function runMcpConnect(argv: string[]): Promise<number> {
     return 1;
   }
 
-  // Never point agents at another distribution's server.
   if (!remove) {
     const probe = await probeWebServer(webUrl(flags.port));
     if (probe.kind === "foreign") {
@@ -488,23 +469,15 @@ export async function runMcpConnect(argv: string[]): Promise<number> {
   return failed ? 1 : 0;
 }
 
-/** One client's result in `mcp connect --json`. */
 export interface ConnectJsonClient {
   id: string;
   title: string;
   ok: boolean;
   said: string;
   file?: string;
-  /** For a config file: whether this run changed it (false on a re-run). */
   changed?: boolean;
 }
 
-/**
- * `mcp connect|disconnect … --json` (ON-2): one JSON object, `{ ok, server,
- * clients, restart, web, fix? }`. Safe to re-run: a config file that
- * already has the entry is left as it is (changed: false), and a client's
- * own `mcp add` is preceded by its `mcp remove`.
- */
 async function runMcpConnectJson(
   sub: "connect" | "disconnect",
   flags: Flags,
@@ -590,7 +563,6 @@ async function runMcpConnectJson(
     server: { name: s.name, command: s.command, args: s.args },
     clients,
     dryRun: flags.dryRun,
-    // Most agents load a new MCP server only when they start.
     restart: sub === "connect" && !flags.dryRun && ok,
     web: { url, up: probe.kind === "up" },
     ...(failed

@@ -1,14 +1,3 @@
-/**
- * Issue 1407's live check (gate/1407.mjs): its rows from a run's result.
- * The check itself runs on the bed's throwaway second Den; here only its
- * expect(), in a child node (the gate file is ESM), on results shaped as
- * its run() returns them:
- *
- * - a Den that answers per agent passes all four rows;
- * - a Den that waits silently on the job (state "turn", nothing named)
- *   fails row 2, and its row line without the job fails row 3;
- * - no den2, or a stub that keeps no background shell, skips by name.
- */
 import { describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
 import * as path from "path";

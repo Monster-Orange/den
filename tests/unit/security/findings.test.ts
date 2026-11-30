@@ -2,7 +2,7 @@ import { describe, expect, it } from "@jest/globals";
 import {
   newFindings,
   parseZapReport,
-} from "../../../src/pillars/security/findings.js";
+} from "../../../src/gate/pillars/security/findings.js";
 
 describe("parseZapReport", () => {
   const report = {

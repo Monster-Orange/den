@@ -1,14 +1,7 @@
-/**
- * Sign-in: the CLI prints a sign-in link or code only to a terminal, so a
- * test that reads one runs the CLI in a terminal of its own (Den's PTY
- * module). What a terminal shows is stdout and stderr together: `text` is
- * that, without colours or carriage returns.
- */
 import { spawn } from "child_process";
 import { loadPty } from "../../../../src/shared/sessions/pty.js";
 
 export interface InTerminal {
-  /** Each new piece of what it shows, as it comes. */
   onText(fn: (all: string) => void): void;
   done: Promise<{ status: number; text: string }>;
 }
@@ -40,7 +33,6 @@ export function inTerminal(
   });
   const done = new Promise<{ status: number; text: string }>((r) =>
     p.onExit((e) => {
-      // The last output can trail the exit by a moment.
       setTimeout(() => {
         p.close?.();
         r({ status: e.exitCode, text });
@@ -50,10 +42,6 @@ export function inTerminal(
   return { onText: (fn) => fns.push(fn), done };
 }
 
-/**
- * Without the PTY module (an install that left it out): script(1), which
- * macOS and util-linux spell differently.
- */
 function viaScript(
   file: string,
   args: string[],
@@ -86,7 +74,6 @@ function viaScript(
   return { onText: (fn) => fns.push(fn), done };
 }
 
-/** The first line that is a link (http or https). */
 export function linkIn(text: string): string {
   return (
     text

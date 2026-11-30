@@ -1,18 +1,16 @@
-/**
- * D44: an agent keeps the MCP servers it launched with. When Hub is
- * connected (or disconnected) after it started, Den says so: its row and
- * pane ("Hub tools arrive on restart"), doctor, Settings after Connect, and
- * the agent itself (MCP whoami). Restart, at its next idle, resumes the
- * same conversation with what it gets now. A person's only.
- *
- * A real host on a temp socket with a scripted PTY: nothing runs. A temp
- * CLAUDE_CONFIG_DIR, never ~/.claude. Invented names only.
- */
-import { afterEach, describe, expect, it } from "@jest/globals";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  describe,
+  expect,
+  it,
+  jest,
+} from "@jest/globals";
 import * as fs from "fs";
 import * as http from "http";
 import type { AddressInfo } from "net";
-import * as os from "os";
+import os from "os";
 import * as path from "path";
 import { writeApiOnlyRules } from "../../../src/shared/agents/api-only.js";
 import { readRecord, writeRecord } from "../../../src/shared/agents/records.js";
@@ -42,6 +40,9 @@ import {
 import { setPrincipal } from "../../../src/ui/server/request-guard.js";
 import { listedSessions } from "../../../src/ui/server/session-routes.js";
 import { DEN_BASE, cleanupRigs, rig, settle, type Rig } from "./helpers/rig.js";
+import { tempDirs } from "../../temp-dirs.js";
+
+const tempDir = tempDirs();
 import { connectHost } from "../../../src/shared/sessions/client.js";
 import { sessionPaths } from "../../../src/shared/sessions/paths.js";
 import { actorTokenOf } from "../../../src/shared/actor-token.js";
@@ -54,14 +55,15 @@ afterEach(async () => {
 });
 
 const HUB = "https://hub.example.test";
-/** D52: the Hub server an agent gets: Den's proxy. */
 const HUB_MCP = `${DEN_BASE}/hub/mcp`;
 const TOKEN = "hubi_TESTONLY_d44_token";
 const agents = (r: Rig, ...args: string[]) => cmdAgents(args, r.deps);
 
 describe("D44: an agent's MCP servers against Hub now", () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "den-d44-"));
-  afterEach(() => undefined);
+  let dir = "";
+  beforeAll(() => {
+    dir = tempDir("den-d44-");
+  });
   const files = (servers: Record<string, unknown> | null) => {
     const d = fs.mkdtempSync(path.join(dir, "a-"));
     if (servers)
@@ -122,7 +124,6 @@ describe("D44: an agent's MCP servers against Hub now", () => {
         had,
         st: mcpStaleOf(files({ ...den, hub: { url: had } }), now),
       }).toEqual({ had, st: undefined });
-    // Another port, path or scheme on loopback is another server.
     for (const had of [
       "http://localhost:4101/hub/mcp",
       "http://localhost:4100/mcp",
@@ -135,7 +136,6 @@ describe("D44: an agent's MCP servers against Hub now", () => {
         had,
         st: { adds: [HUB_SERVER], drops: [] },
       });
-    // A name that isn't loopback is never taken for it.
     expect(
       mcpStaleOf(
         files({ ...den, hub: { url: "http://den.example.test:4100/hub/mcp" } }),
@@ -158,7 +158,6 @@ describe("D44: an agent's MCP servers against Hub now", () => {
     expect(calls).toBe(1);
     await hubNow(d, true);
     expect(calls).toBe(2);
-    // Hub's own mcp_url is where Den's proxy goes; the agent calls Den.
     const custom = {
       hub: async () => ({ url: HUB, token: TOKEN, mcpUrl: `${HUB}/m2` }),
       denBase: () => DEN_BASE,
@@ -178,10 +177,6 @@ describe("D44: an agent's MCP servers against Hub now", () => {
   });
 });
 
-/**
- * Stop waits for the session to end (as it does for real), and each
- * scripted session ends on TERM.
- */
 function endOnTerm(r: Rig): void {
   r.deps.stopWaitMs = 3_000;
   const made = r.made;
@@ -198,7 +193,6 @@ function endOnTerm(r: Rig): void {
   };
 }
 
-/** Its conversation's transcript: a prompt, then `last`. */
 function transcript(r: Rig, token: string, last: unknown): void {
   const claude = path.join(r.dir, "claude-config");
   const dir = path.join(claude, "projects", "-work");
@@ -235,10 +229,8 @@ const WORKING = {
   },
 };
 
-/** A Hub the test turns on and off. */
 type HubBox = { on: boolean };
 
-/** A planner started while Hub was off; then Hub is connected. */
 async function startedBeforeHub(
   last: unknown = ENDED,
 ): Promise<{ r: Rig; hub: HubBox; token: string }> {
@@ -295,7 +287,6 @@ describe("D44: Den knows which agents have out-of-date tools", () => {
   it("D47 × D44: with a service api_only (its rules written, and dev.0's in agents/), stale agents still list", async () => {
     const { r } = await startedBeforeHub();
     const d = resolveAgentsDeps(r.deps);
-    // 0.4.33-dev.0 wrote the rules beside the agents' records.
     const legacy = path.join(r.stateDir, "agents", "api-only.json");
     fs.writeFileSync(
       legacy,
@@ -308,12 +299,10 @@ describe("D44: Den knows which agents have out-of-date tools", () => {
         stale: { adds: [HUB_SERVER], drops: [] },
       },
     ];
-    // A file in agents/ that isn't an agent's record is not an agent.
     expect(await staleAgents(d, { fresh: true })).toEqual(want);
     expect((await listAgents(d, "north")).map((x) => x.agent)).toEqual([
       "planner",
     ]);
-    // Written now: in guardrails/, and dev.0's is gone.
     const files = writeApiOnlyRules(r.stateDir, {
       services: [{ name: "vault", project: "vault" } as never],
     })!;
@@ -366,7 +355,6 @@ describe("D44: Den knows which agents have out-of-date tools", () => {
     expect(row(HUB_MCP).mcpStale).toEqual({ adds: [HUB_SERVER], drops: [] });
     expect(row(null).mcpStale).toBeUndefined();
     expect(row(undefined).mcpStale).toBeUndefined();
-    // A stopped agent's row: nothing to restart for its tools.
     const stopped = sessions.map((x) => ({ ...x, exited: true, exitCode: 0 }));
     expect(
       listedSessions(stopped, d, undefined, HUB_MCP).find(
@@ -416,8 +404,6 @@ describe("D44: Restart keeps the conversation and never cuts a turn", () => {
     const c = await connectHost(sessionPaths(r.stateDir).socket);
     const pid = (await c.list()).find((x) => !x.exited)!.pid;
     c.close();
-    // Its turn ended, but a shell it started in the background still runs
-    // under it (the runtime's own command shell), beside an MCP server.
     let job = true;
     r.deps.processes = () => [
       { pid: pid + 1, ppid: pid, command: "node /x/acme mcp" },
@@ -495,6 +481,24 @@ describe("D44: Restart keeps the conversation and never cuts a turn", () => {
 });
 
 describe("D44: the routes", () => {
+  let running: (() => Promise<string[]>) | null = null;
+  let load: { mockRestore(): void } | null = null;
+  beforeAll(() => {
+    load = jest.spyOn(os, "loadavg").mockReturnValue([0, 0, 0]);
+  });
+  afterAll(() => load?.mockRestore());
+  afterEach(async () => {
+    let left: string[] = [];
+    for (let i = 0; i < 250 && running; i++) {
+      left = await running();
+      if (!left.length) break;
+      await settle(20);
+    }
+    running = null;
+    expect({ restartsStillRunning: left }).toEqual({
+      restartsStillRunning: [],
+    });
+  });
   async function api(r: Rig) {
     const server = http.createServer((req, res) => {
       jsonApiErrors(res, newRequestId());
@@ -511,8 +515,6 @@ describe("D44: the routes", () => {
           grants: t.grants,
           session: t.session,
         });
-      // Who the caller proved itself to be, for the
-      // person-only read (the request guard sets this in the server).
       else if (req.headers["x-test-as"] === "person")
         setPrincipal(req, { kind: "person", actor: "person:test" });
       else if (req.headers["x-test-as"] === "browser")
@@ -542,7 +544,7 @@ describe("D44: the routes", () => {
     servers.push(server);
     await new Promise<void>((res) => server.listen(0, "localhost", res));
     const port = (server.address() as AddressInfo).port;
-    return async (
+    const call = async (
       method: string,
       p: string,
       body?: unknown,
@@ -558,6 +560,17 @@ describe("D44: the routes", () => {
         json: (await res.json()) as Record<string, unknown>,
       };
     };
+    running = async () =>
+      (
+        (
+          await call("GET", "/api/agents/restart-status", undefined, {
+            "x-test-as": "person",
+          })
+        ).json.agents as { id: string; state: string }[]
+      )
+        .filter((a) => a.state === "now" || a.state === "turn")
+        .map((a) => a.id);
+    return call;
   }
 
   it("issue 1223: only: hub restarts the Hub-stale only (Settings' Hub offer); an agent on an older Den's tools waits for the bell's", async () => {
@@ -595,7 +608,6 @@ describe("D44: the routes", () => {
     expect((go.json.pending as { id: string }[]).map((a) => a.id)).toEqual([
       "planner",
     ]);
-    // Issue 1407: each agent's own answer, before anything waits.
     expect(go.json.agents).toEqual([
       { id: "planner", workspace: "north", state: "now" },
     ]);
@@ -805,7 +817,6 @@ describe("issue 749: an agent whose Hub tools failed to load shows it on its row
       (x) => x.agent === "planner",
     )!;
     expect(row.mcpFailed).toEqual(want);
-    // A lead reads its members with `den agents list`, as JSON or plain.
     r.out.length = 0;
     expect(await agents(r, "list", "-w", "north", "--json")).toBe(0);
     const listed = JSON.parse(r.out.join("\n")) as {

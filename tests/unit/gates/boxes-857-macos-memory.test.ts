@@ -1,13 +1,3 @@
-/**
- * Issue 857: a test box's memory check works on macOS. Over ssh, Den
- * reads the hold file and /proc/meminfo in one sftp session (Linux). A
- * macOS box has no /proc/meminfo: Den then reads free memory with one
- * ssh exec of a fixed command (vm_stat and sysctl hw.pagesize) and
- * nothing else. Output it can't read means "memory unknown": the box is
- * skipped with that reason, never counted as free. The process starter
- * is a scripted fake with real Linux and macOS output samples: nothing
- * reaches a real box.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import { EventEmitter } from "events";
 import * as fs from "fs";
@@ -57,13 +47,9 @@ Pageouts:                                  1000.
 Swapins:                                      0.
 Swapouts:                                     0.
 `;
-/** (free + inactive + speculative) pages × 16384 bytes, in MB. */
 const MAC_FREE_MB = ((3000 + 200000 + 10000) * 16384) / 1048576;
 
-// Issue 1597: the check lists the hold file's folder ("." for the home).
-// No hold: that listing works and doesn't name it (sftp prints no error).
 const NO_HOLD = "";
-/** The hold file there: the listing names it. */
 const HOLD_THERE = "./heavy.hold\n";
 const NO_MEMINFO = 'File "/proc/meminfo" not found.\n';
 
@@ -71,11 +57,9 @@ type Answer = {
   out?: string;
   err?: string;
   code?: number;
-  /** sftp's stdout (its listings); `out` is what its -get copies. */
   listing?: string;
 };
 
-/** A process starter that answers each command from a script. */
 function scripted(answers: Record<string, Answer>) {
   const calls: { cmd: string; args: string[]; stdin: string }[] = [];
   const start = (cmd: string, args: string[]) => {
@@ -91,7 +75,6 @@ function scripted(answers: Record<string, Answer>) {
     k.stdin = {
       end: (s?: string) => {
         call.stdin = s ?? "";
-        // Issue 1381: sftp gets /proc/meminfo into a file, as a real sftp.
         const dest = /^-get \/proc\/meminfo "([^"]+)"$/m.exec(call.stdin)?.[1];
         if (cmd === "sftp" && a.out && dest) fs.writeFileSync(dest, a.out);
         setImmediate(() => {
@@ -122,9 +105,7 @@ describe("reading free memory: Linux and macOS samples", () => {
 
   it("free + inactive + speculative pages × the page size (macOS vm_stat + sysctl)", () => {
     expect(macFreeMb(MAC_VM_STAT + "16384\n")).toBeCloseTo(MAC_FREE_MB);
-    // Without sysctl's line, the page size in vm_stat's header serves.
     expect(macFreeMb(MAC_VM_STAT)).toBeCloseTo(MAC_FREE_MB);
-    // An Intel Mac's 4096-byte pages.
     expect(
       macFreeMb(MAC_VM_STAT.replace("16384 bytes", "4096 bytes") + "4096\n"),
     ).toBeCloseTo(MAC_FREE_MB / 4);
@@ -133,7 +114,7 @@ describe("reading free memory: Linux and macOS samples", () => {
   it("output it can't read is unknown, never free", () => {
     expect(macFreeMb("")).toBeUndefined();
     expect(macFreeMb("This account is restricted to sftp.\n")).toBeUndefined();
-    expect(macFreeMb("Pages free: 12.\n")).toBeUndefined(); // no page size
+    expect(macFreeMb("Pages free: 12.\n")).toBeUndefined();
     expect(memAvailableMb("MemFree: 100 kB\n")).toBeUndefined();
   });
 });
@@ -170,7 +151,6 @@ describe("the box check over ssh", () => {
         "/k/id",
       ]),
     );
-    // The command is fixed, the last argument, after the destination.
     expect(ssh.slice(-3)).toEqual([
       "--",
       "ci@box1.test",
@@ -207,7 +187,6 @@ describe("the box check over ssh", () => {
       expect(r.reason).toMatch(/memory unknown/);
       expect(r.freeMemMb).toBeUndefined();
     }
-    // Linux text without MemAvailable is unknown too.
     const f = scripted({ sftp: { out: "MemFree: 100 kB\n", err: NO_HOLD } });
     const r = await sftpProbe(f.start as never)(BOX, 2000);
     expect(r.state).toBe("unknown");

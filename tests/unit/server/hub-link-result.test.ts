@@ -1,14 +1,9 @@
-/**
- * Issue 164: after a link, ONE result line (not one per project): how many
- * were linked, and which couldn't be, with what to do. Pure; the browser
- * test shows the real words.
- */
 import { describe, expect, it } from "@jest/globals";
 
 const tt = (k: string, v?: Record<string, unknown>) =>
   `[${k}${v ? `:${Object.values(v).join("|")}` : ""}]`;
 const mod = () =>
-  import("../../../src/ui/server/public/settings-registry.js") as Promise<{
+  import("../../../src/settings/ui/settings-registry.js") as Promise<{
     hubLinkResultText: (
       r: unknown,
       t: typeof tt,

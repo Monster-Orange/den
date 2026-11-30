@@ -1,11 +1,3 @@
-/**
- * REL-1: the owner a repo is released from. A repo's own `gh: owner/repo`
- * in the release config wins; then an explicit `release.org` (its meaning is
- * unchanged, C2); then the repo's non-empty catalog owner; `github_org`
- * (readReleaseConfig's fallback for `org`) last. Before REL-1 every repo
- * without a slug released from `github_org`, so a client org's repo
- * targeted the wrong owner.
- */
 import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 
 jest.mock("child_process", () => ({ execFile: jest.fn() }));
@@ -14,14 +6,14 @@ jest.mock("../../../src/shared/den-config.js", () => ({
   readReleaseConfig: jest.fn(),
   readExplicitReleaseOrg: jest.fn(),
 }));
-jest.mock("../../../src/shared/manifest/workspace-manifests.js", () => ({
+jest.mock("../../../src/projects/manifest/workspace-manifests.js", () => ({
   listReposWithManifests: jest.fn(() => []),
 }));
-jest.mock("../../../src/shared/environment-manager/catalog.js", () => ({
+jest.mock("../../../src/projects/environment-manager/catalog.js", () => ({
   readCatalog: jest.fn(() => ({})),
 }));
 
-import { readCatalog } from "../../../src/shared/environment-manager/catalog.js";
+import { readCatalog } from "../../../src/projects/environment-manager/catalog.js";
 import * as denConfig from "../../../src/shared/den-config.js";
 import { ReleaseService } from "../../../src/ui/server/release-service.js";
 
@@ -31,7 +23,6 @@ const mockExplicit = (
 ).readExplicitReleaseOrg;
 const mockCatalog = readCatalog as jest.Mock;
 
-/** The config readReleaseConfig gives: `org` is github_org when unset. */
 function release(org: string | undefined): void {
   mockReadReleaseConfig.mockReturnValue({
     deploy: true,
@@ -61,13 +52,13 @@ beforeEach(() => {
 
 describe("release owner per repo (REL-1)", () => {
   it("no release.org: each repo's catalog owner, then github_org", () => {
-    release("acme"); // github_org, filled in by readReleaseConfig
+    release("acme");
     mockExplicit.mockReturnValue(undefined);
     const svc = new ReleaseService();
     expect(svc.slug("acme-api")).toBe("acme/acme-api");
     expect(svc.slug("globex-web")).toBe("globex/globex-web");
     expect(svc.slug("unlisted")).toBe("acme/unlisted");
-    expect(svc.slug("blank")).toBe("acme/blank"); // gh: "" is no owner
+    expect(svc.slug("blank")).toBe("acme/blank");
   });
 
   it("an explicit release.org still wins over the catalog owner", () => {

@@ -1,8 +1,3 @@
-/**
- * den-ui in Den: Den serves the kit's files at /kit/… from the package in
- * its own install (never a CDN), and every page loads the kit's fonts,
- * tokens and base before the theme, so the theme wins.
- */
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -11,12 +6,12 @@ import {
   serveUiAsset,
 } from "../../../src/ui/server/ui-assets.js";
 import { ROUTES } from "../../../src/ui/server/route-classes.js";
+import { browserEntries } from "../helpers/browser-files.js";
 
 const ROOT = path.join(__dirname, "../../..");
 const PUBLIC = path.join(ROOT, "src/ui/server/public");
 const KIT = ["/kit/fonts.css", "/kit/tokens.css", "/kit/base.css"];
 
-/** A response that keeps what was written. */
 function fakeRes() {
   const r = {
     status: 0,
@@ -75,7 +70,6 @@ describe("den-ui at /kit/", () => {
     expect(font.status).toBe(200);
     expect(font.headers["Content-Type"]).toBe("font/woff2");
     expect(font.body.subarray(0, 4).toString()).toBe("wOF2");
-    // The default theme's mark, for a host's brand (den-ui 0.7.0).
     const mark = fakeRes();
     serveUiAsset(mark as never, "/kit/marks/den.svg", PUBLIC);
     expect(mark.status).toBe(200);
@@ -104,8 +98,7 @@ describe("den-ui at /kit/", () => {
   });
 
   it("every page loads the kit's fonts, tokens and base, in that order, before the theme", () => {
-    const pages = fs
-      .readdirSync(PUBLIC)
+    const pages = browserEntries(PUBLIC)
       .filter((f) => f.endsWith(".html"))
       .filter((f) =>
         fs.readFileSync(path.join(PUBLIC, f), "utf-8").includes("/theme.css"),

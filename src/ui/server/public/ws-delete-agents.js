@@ -1,18 +1,4 @@
-/**
- * D71: deleting a workspace that has agents asks what happens to them,
- * so none is left running with no workspace:
- *
- *   Stop them   each running one stops; all are removed (Undo, an hour)
- *   Move them   to another workspace: a stopped one now, a running one
- *               once its turn ends, the same conversation (D72)
- *
- *   askWorkspaceAgents({ ws, agents, others, onGo? })  resolves
- *     { agents: "stop" } | { agents: "move", agentsTo } | null (Cancel)
- *
- * `agents` as GET /api/workspaces/cleanup-preview lists them
- * ({id, name?, running}); `others` the workspaces it may move them to.
- */
-import { dialogHtml, mountDialog } from "/dialog-den.js";
+import { dialogHtml, mountDialog } from "/page-kit/ui/dialog-den.js";
 
 const t = (key, vars) => window.denShell?.t?.(key, vars) ?? key;
 const esc = (s) =>
@@ -24,7 +10,6 @@ const esc = (s) =>
       ],
   );
 
-/** Issue 669: the kit's confirm frame (/dialog-den.js), no dialog of its own. */
 export function askWorkspaceAgents({ ws, agents, others = [], onGo }) {
   const running = agents.filter((a) => a.running).length;
   const canMove = others.length > 0;
@@ -74,8 +59,6 @@ export function askWorkspaceAgents({ ws, agents, others = [], onGo }) {
   };
   const h = mountDialog(html, {
     focus: '[data-wsd="go"]',
-    // Issue 1054: onGo(answer) → Promise sends from here; Go holds until
-    // the answer, then the dialog closes.
     onAction: (value, d) =>
       value === "go" && typeof onGo === "function" ? onGo(pick(d)) : undefined,
     onClose: (value, d) => {

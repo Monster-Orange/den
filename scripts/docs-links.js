@@ -1,17 +1,6 @@
-/**
- * DOC-2's link check: every relative link in README.md and docs/*.md must
- * reach a file in the repo, and a `#fragment` must name a heading in the
- * file it points at (GitHub's anchors). External links (http:, https:,
- * mailto:) are not fetched. Links inside code fences and inline code are
- * not links.
- *
- *   node scripts/docs-links.js            (exit 1 on a broken link)
- *   npm run docs:links
- */
 import fs from "node:fs";
 import path from "node:path";
 
-/** GitHub's anchor for a heading: lower case, punctuation dropped, spaces to dashes. */
 export function slug(heading) {
   return heading
     .trim()
@@ -22,14 +11,12 @@ export function slug(heading) {
     .replace(/\s/g, "-");
 }
 
-/** Markdown without code: fenced blocks and inline code spans blanked. */
 function prose(text) {
   return text
     .replace(/^(```|~~~)[^\n]*\n[\s\S]*?^\1[^\n]*$/gm, "")
     .replace(/`[^`\n]*`/g, "");
 }
 
-/** The anchors a markdown file's headings make (duplicates get -1, -2…). */
 export function anchors(text) {
   const seen = new Map();
   const out = new Set();
@@ -42,7 +29,6 @@ export function anchors(text) {
   return out;
 }
 
-/** The link targets in a markdown file: [text](target) and <img src="target">. */
 export function links(text) {
   const p = prose(text);
   return [
@@ -55,9 +41,6 @@ export function links(text) {
   ];
 }
 
-/**
- * The broken links in `files` (paths relative to `root`): [{ file, link, why }].
- */
 export function brokenLinks(root, files) {
   const read = (f) => fs.readFileSync(path.join(root, f), "utf-8");
   const anchorCache = new Map();
@@ -68,7 +51,7 @@ export function brokenLinks(root, files) {
   const out = [];
   for (const file of files) {
     for (const link of links(read(file))) {
-      if (/^[a-z][a-z0-9+.-]*:/i.test(link)) continue; // http:, https:, mailto:
+      if (/^[a-z][a-z0-9+.-]*:/i.test(link)) continue;
       const [target, frag] = link.split("#", 2);
       const rel = target
         ? path.normalize(path.join(path.dirname(file), decodeURI(target)))
@@ -88,7 +71,6 @@ export function brokenLinks(root, files) {
   return out;
 }
 
-/** README.md and every .md under docs/, relative to `root`. */
 export function docFiles(root) {
   const out = fs.existsSync(path.join(root, "README.md")) ? ["README.md"] : [];
   const walk = (d) => {

@@ -1,19 +1,3 @@
-/**
- * The shell's polls of /api/web/waiting (a device waiting to be let in)
- * and /api/approvals never stack up: while one is still open, the next
- * tick sends nothing. A refusal of the waiting list (401 or 403: a session
- * that may not read it, such as a test install's fixture person) stops
- * that poll for the page. Before this, a poll that never answered got a new request
- * every 3 s, so the page never settled.
- *
- * The shell also reads every refused answer in full, so a caller that
- * only looks at the status never leaves a request open (the fixture
- * person's refusals: src/shared/fixture-person.ts).
- *
- * The answers are faked at the page's network. Chromium and WebKit; DEN_PW_WS
- * connects to a Playwright server instead of launching. The demo
- * distribution (helpers/agents-page-server.ts). Invented names only.
- */
 import { afterAll, beforeAll, describe, expect, it, jest } from "@jest/globals";
 import type { Browser, Page, Route } from "playwright";
 import {
@@ -58,7 +42,6 @@ async function signedInPage(e: Engine): Promise<Page> {
   return ctx.newPage();
 }
 
-/** /agents (only the shell asks there), `answer` answering `path`. */
 async function watch(
   e: Engine,
   path: string,
@@ -88,7 +71,7 @@ for (const e of ENGINES)
         if (!browsers[e]) return;
         const held: Route[] = [];
         const { p, asks } = await watch(e, route, (r) => {
-          held.push(r); // never answered
+          held.push(r);
         });
         await p.waitForTimeout(10_000);
         expect(asks()).toBe(1);
@@ -96,11 +79,6 @@ for (const e of ENGINES)
         await p.context().close();
       });
 
-    // A refused read whose caller only looks at the status: its body is
-    // read all the same, so nothing stays open and the page settles. The
-    // reads a test install's fixture person is refused, all at once, each
-    // answered by the real server with an error (a route it doesn't have),
-    // never a faked answer (those arrive already read).
     it("refused reads are read in full: the page settles", async () => {
       if (!browsers[e]) return;
       const p = await signedInPage(e);
@@ -136,8 +114,6 @@ for (const e of ENGINES)
       await p.context().close();
     });
 
-    // Approvals' 403 is a state the shell shows (sign in to approve), so
-    // only the waiting list stops on a refusal.
     it("/api/web/waiting: a refusal stops it for the page", async () => {
       if (!browsers[e]) return;
       const { p, asks } = await watch(e, "/api/web/waiting", refuse);

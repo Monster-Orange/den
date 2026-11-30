@@ -1,10 +1,3 @@
-/**
- * A minimal WebSocket client for tests (RFC 6455, client side): the
- * handshake over http.request's `upgrade`, masked frames out, frames in.
- * A test sets every header itself (Host, Origin, Authorization, the
- * subprotocols), which a browser's WebSocket never lets a page do, so the
- * request checks can be shown refusing each one. Never prints a header.
- */
 import { randomBytes } from "crypto";
 import * as http from "http";
 import type { Duplex } from "stream";
@@ -15,25 +8,18 @@ export interface WsMessage {
 }
 
 export interface TestWs {
-  /** The 101's headers. */
   headers: http.IncomingHttpHeaders;
   messages: WsMessage[];
-  /** The payloads of the pongs received. */
   pongs: Buffer[];
-  /** Every binary frame so far, as text. */
   output(): string;
-  /** The text frames so far, parsed. */
   controls(): Record<string, unknown>[];
   sendBinary(data: Buffer | string): void;
   sendText(text: string): void;
-  /** Send raw bytes (a malformed frame). */
   raw(bytes: Buffer): void;
   close(code?: number): void;
-  /** Drop the socket with no closing handshake. */
   destroy(): void;
-  /** Resolves with the close code once the socket ends. */
+  silence(): void;
   closed: Promise<number>;
-  /** Wait until `pred` holds over what arrived (or time out). */
   until(pred: () => boolean, ms?: number): Promise<void>;
 }
 
@@ -41,7 +27,6 @@ export type UpgradeResult =
   | { ok: true; ws: TestWs }
   | { ok: false; status: number; body: Record<string, unknown> };
 
-/** A masked frame, as a client sends it. */
 export function clientFrame(
   opcode: number,
   payload: Buffer,
@@ -77,6 +62,7 @@ function wrap(
 ): TestWs {
   const messages: WsMessage[] = [];
   const pongs: Buffer[] = [];
+  let silent = false;
   let buf = head;
   let parts: Buffer[] = [];
   let partBinary = false;
@@ -111,11 +97,12 @@ function wrap(
         try {
           socket.write(clientFrame(0x8, payload.subarray(0, 2)));
         } catch {
-          /* gone */
+          /* empty */
         }
         socket.end();
-      } else if (op === 0x9) socket.write(clientFrame(0xa, payload));
-      else if (op === 0xa) pongs.push(payload);
+      } else if (op === 0x9) {
+        if (!silent) socket.write(clientFrame(0xa, payload));
+      } else if (op === 0xa) pongs.push(payload);
       else if (op === 0x1 || op === 0x2 || op === 0x0) {
         if (op !== 0x0) partBinary = op === 0x2;
         parts.push(payload);
@@ -164,6 +151,7 @@ function wrap(
       socket.write(clientFrame(0x8, b));
     },
     destroy: () => void socket.destroy(),
+    silence: () => void (silent = true),
     closed,
     until(pred, ms = 5000) {
       return new Promise<void>((resolve, reject) => {
@@ -184,7 +172,6 @@ function wrap(
   };
 }
 
-/** Open a WebSocket to `path` on localhost:`port` with exactly `headers`. */
 export function wsConnect(
   port: number,
   p: string,
@@ -212,7 +199,7 @@ export function wsConnect(
         try {
           body = JSON.parse(text) as Record<string, unknown>;
         } catch {
-          /* not JSON */
+          /* empty */
         }
         resolve({ ok: false, status: res.statusCode ?? 0, body });
       });

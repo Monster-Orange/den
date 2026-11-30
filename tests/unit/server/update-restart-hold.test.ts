@@ -1,20 +1,3 @@
-/**
- * Issue 562, review: the wait is read before the install, and the install
- * takes a minute or more. A person who answers the server agent's question
- * meanwhile starts a turn, and the restart would cut it. So the auto
- * update reads the wait again once the install and doctor are done, just
- * before the watch starts and Den restarts:
- *
- *   - a security release: waitPast (still on its person, or idle: now;
- *     working or an Allow pending: it waits);
- *   - any other: the plain check;
- *   - re-read every few seconds, at most
- *     server_agent.update_restart_wait_seconds (default 900); then it
- *     restarts anyway (the new version is installed, the old one runs),
- *     says why in the log, and leaves one bell line.
- *
- * Fakes only: a fake clock, fake commands, temp dirs.
- */
 import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -263,8 +246,6 @@ describe("den_update holds the restart after the install, before the watch", () 
     const res = await updateDen(
       "1.1.0",
       deps(async (keepAlive) => {
-        // A working turn holds the restart for two hours, the marker kept
-        // fresh while it waits (every pass of the hold).
         for (let m = 0; m < 120; m += 5) {
           clock += 5 * 60_000;
           keepAlive?.();
@@ -301,7 +282,11 @@ describe("the bell line and the setting", () => {
 
   it("its words are in en, es and ja", () => {
     const pub = path.join(process.cwd(), "src", "ui", "server", "public");
-    for (const f of ["shell.js", "i18n/es.js", "i18n/ja.js"])
+    for (const f of [
+      "../../../page-frame/ui/shell.js",
+      "i18n/es.js",
+      "i18n/ja.js",
+    ])
       expect(fs.readFileSync(path.join(pub, f), "utf8")).toMatch(
         /"bell\.m\.restartedWhileWorking":/,
       );

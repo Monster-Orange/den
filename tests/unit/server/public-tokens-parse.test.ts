@@ -1,19 +1,3 @@
-/**
- * Every served page and script still parses once its product placeholders
- * (__DEN_CLI__, __DEN_NAME__, …) are filled, for names a distribution may
- * really have: hyphens (acme-den, globex-den), digits, and the shortest.
- *
- * 0.4.20 and 0.4.21-dev.0 put __DEN_CLI__ inside a JS identifier in
- * header.js (`let ___DEN_CLI__Config`): with a hyphenated name the served
- * file was a SyntaxError, and every page mounted nothing. Den's own name
- * ("den") has no hyphen, so nothing caught it.
- *
- * Every .js file must parse as an ES module (`node --check` on a .mjs
- * copy): pages import them as modules, and a plain `node --check x.js` parses
- * a file as a script, where `let _acme-denConfig` can slip by. A file a page
- * also loads as a classic <script src> (shell.js) must parse as a script too.
- * Each inline <script> parses as what its type says.
- */
 import { describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
 import * as fs from "fs";
@@ -21,19 +5,25 @@ import * as os from "os";
 import * as path from "path";
 import { fillProductTokens, titleOf } from "../../../src/shared/product.js";
 import { profileFrom } from "../../../src/shared/profile.js";
+import { browserRoots } from "../helpers/browser-files.js";
 
 const PUBLIC = path.resolve(__dirname, "../../../src/ui/server/public");
 
-/** Every .js and .html under public/, relative. */
-function files(dir = PUBLIC, rel = ""): string[] {
-  const out: string[] = [];
-  for (const e of fs.readdirSync(path.join(dir, rel), { withFileTypes: true }))
-    if (e.isDirectory()) out.push(...files(dir, path.join(rel, e.name)));
-    else if (/\.(js|html)$/.test(e.name)) out.push(path.join(rel, e.name));
-  return out.sort();
+function under(dir: string): string[] {
+  return fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+    const p = path.join(dir, e.name);
+    if (e.isDirectory()) return under(p);
+    return /\.(js|html)$/.test(e.name) ? [p] : [];
+  });
 }
 
-/** The product a profile makes, as fillProductTokens takes it. */
+function files(): string[] {
+  return browserRoots(PUBLIC)
+    .flatMap(under)
+    .map((f) => path.relative(PUBLIC, f))
+    .sort();
+}
+
 function productOf(raw: Record<string, string>) {
   const { brand, ...profile } = raw;
   const p = profileFrom(profile, os.tmpdir());
@@ -46,7 +36,6 @@ function productOf(raw: Record<string, string>) {
   };
 }
 
-/** The inline scripts of an HTML page (no src), with whether each is a module. */
 function inlineScripts(html: string): { code: string; module: boolean }[] {
   const out: { code: string; module: boolean }[] = [];
   const re = /<script\b([^>]*)>([\s\S]*?)<\/script>/gi;
@@ -54,13 +43,12 @@ function inlineScripts(html: string): { code: string; module: boolean }[] {
     const attrs = m[1];
     if (/\bsrc\s*=/.test(attrs)) continue;
     const type = /\btype\s*=\s*["']?([^"'\s>]+)/i.exec(attrs)?.[1] ?? "";
-    if (type && type !== "module" && !/javascript/i.test(type)) continue; // JSON data
+    if (type && type !== "module" && !/javascript/i.test(type)) continue;
     out.push({ code: m[2], module: type === "module" });
   }
   return out;
 }
 
-/** Why `code` doesn't parse as a module (.mjs) or a script (.cjs), or "". */
 function parseError(code: string, tmp: string, module: boolean): string {
   const tryAs = (ext: string) => {
     const f = path.join(tmp, `check${ext}`);
@@ -75,7 +63,6 @@ function parseError(code: string, tmp: string, module: boolean): string {
   return tryAs(module ? ".mjs" : ".cjs");
 }
 
-/** The public .js files some page loads as a classic <script src="/x.js">. */
 function classicScripts(): Set<string> {
   const out = new Set<string>();
   for (const rel of files().filter((f) => f.endsWith(".html"))) {
@@ -83,7 +70,8 @@ function classicScripts(): Set<string> {
     const re = /<script\b([^>]*)>/gi;
     for (let m = re.exec(html); m; m = re.exec(html)) {
       const src = /\bsrc\s*=\s*["']\/?([^"']+)["']/i.exec(m[1])?.[1];
-      if (src && !/\btype\s*=\s*["']?module/i.test(m[1])) out.add(src);
+      if (src && !/\btype\s*=\s*["']?module/i.test(m[1]))
+        out.add(/^[a-z][a-z0-9-]*\/ui\//.test(src) ? `../../../${src}` : src);
     }
   }
   return out;
@@ -138,10 +126,11 @@ describe("served pages parse with any product name", () => {
     try {
       const dev0 = "let _acme-denConfig = null;\nexport const x = 1;\n";
       expect(parseError(dev0, tmp, true)).toMatch(/SyntaxError/);
-      // No import or export: a script parse alone would not catch it.
       const bare = "let _acme-denConfig = null;\n";
       expect(parseError(bare, tmp, true)).toMatch(/SyntaxError/);
-      expect(classicScripts().has("shell.js")).toBe(true);
+      expect(classicScripts().has("../../../page-frame/ui/shell.js")).toBe(
+        true,
+      );
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true });
     }
@@ -154,7 +143,6 @@ describe("served pages parse with any product name", () => {
         .readFileSync(path.join(PUBLIC, rel), "utf-8")
         .split("\n");
       lines.forEach((l, i) => {
-        // __DEN_X__ glued to a word character: part of a name, not a string.
         if (/[A-Za-z0-9$]__DEN_[A-Z_]+__|__DEN_[A-Z_]+__[A-Za-z0-9$]/.test(l))
           hits.push(`${rel}:${i + 1}: ${l.trim()}`);
       });

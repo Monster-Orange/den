@@ -1,28 +1,3 @@
-/**
- * The Start agent dialog (AG-10.1 to 10.9, AG-12, AG-13) in a real
- * browser, on the real server and the demo distribution (acme; north,
- * south) with a session host in this process and a scripted PTY
- * (helpers/agents-page-server.ts): nothing really runs, `claude` is a shim
- * that only answers --version.
- *
- *   - the gate: from the dialog alone, start a named persona with a first
- *     instruction and a model that isn't its default; its pane opens, the
- *     instruction is typed into its session once it is ready (bracketed
- *     paste, then Enter), never an argument, and its row says "model: …";
- *   - finding a persona: search and the category and source chips;
- *     Plain shell pinned last; Details; What's a persona?;
- *   - Advanced: the permission preview follows the mode and the extra
- *     commands, and a pattern says "use a plain prefix";
- *   - + New persona writes a persona of your own, and the dialog picks it;
- *   - Settings › Personas lists them, with Edit for your own only;
- *   - sizes: the Den Shell prototype's (den-shell.html startAgent() at
- *     1440x900, measured with getBoundingClientRect: MOCK below), and at
- *     390 nothing is wider than the window.
- *
- * DEN_START_SHOTS=<dir> writes screenshots. The page signs in through the
- * one-time link first, as `web up` does; no token or cookie is printed. Needs Playwright's chromium;
- * DEN_SKIP_BROWSER_TESTS=1 skips it.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -44,10 +19,6 @@ const PTY = loadPty().available;
 const errors: string[] = [];
 let latest = "";
 
-/**
- * The prototype's sizes at 1440x900 (den-shell.html, startAgent() and
- * editPersona(), getBoundingClientRect): width and height in px.
- */
 const MOCK = {
   dialogW: 638,
   plistW: 600,
@@ -102,11 +73,10 @@ async function page(url: string, width = 1440, height = 900): Promise<Page> {
   await signIn(ctx, s!.stateDir, s!.base);
   await ctx.addInitScript((v) => {
     try {
-      // No What's new on top of the dialog.
       for (const k of ["den-changelog-seen", "acme-changelog-seen"])
         localStorage.setItem(k, v);
     } catch {
-      /* none */
+      /* empty */
     }
   }, latest);
   const p = await ctx.newPage();
@@ -180,13 +150,11 @@ describe("the Start dialog (AG-10.1)", () => {
     const agent = (
       (await res.json()) as { agent: { id: string; sessionId: string } }
     ).agent;
-    // Its pane opens.
     await p.waitForSelector(`.pane[data-id="${agent.sessionId}"] .xterm-rows`);
     expect(s!.made.length).toBe(made + 1);
     const pty = s!.made[s!.made.length - 1];
     expect(pty.args).toEqual(expect.arrayContaining(["--model", "haiku"]));
     expect(pty.args.join(" ")).not.toContain("Plan the login");
-    // The runtime asks for bracketed paste and goes quiet: ready.
     pty.emit("\x1b[?2004h> ");
     const typed = () => Buffer.concat(pty.writes).toString("utf-8");
     const end = Date.now() + 15_000;
@@ -195,7 +163,6 @@ describe("the Start dialog (AG-10.1)", () => {
     expect(typed()).toContain(
       "\x1b[200~Plan the login story.\nKeep it small.\x1b[201~\r",
     );
-    // Its row says what it overrides.
     await p.waitForSelector(
       `.agr[data-id="${agent.sessionId}"] [data-ov="model"]`,
       { timeout: 10_000 },
@@ -243,12 +210,10 @@ describe("the Start dialog (AG-10.1)", () => {
       await p.context().close();
       return { as, id };
     };
-    // No Name: the persona's id, then the next suffix.
     const one = await startOnce("");
     expect(one).toEqual({ as: "Starts as reviewer", id: "reviewer" });
     const two = await startOnce("");
     expect(two).toEqual({ as: "Starts as reviewer-2", id: "reviewer-2" });
-    // A Name: its slug is the id (AG-10.10b), the title as typed.
     const three = await startOnce("Second");
     expect(three.id).toBe("second");
   }, 90_000);
@@ -258,8 +223,6 @@ describe("the Start dialog (AG-10.1)", () => {
     const p = await page("/agents?ws=north&start=1");
     await openDialog(p);
     await p.click('#ag-persona [data-pid="reviewer"]');
-    // "reviewer" runs (the test before), and "second", titled "Second":
-    // by id, and by a title typed another way.
     for (const typed of ["reviewer", "SECOND"]) {
       await p.fill("#ag-name", typed);
       await p
@@ -279,7 +242,6 @@ describe("the Start dialog (AG-10.1)", () => {
     await p.fill("#ag-name", "API spike");
     expect(await p.textContent("#ag-as")).toBe("Starts as api-spike");
     expect(await p.isDisabled("#ag-go")).toBe(false);
-    // Open it opens the running one's pane.
     await p.fill("#ag-name", "reviewer");
     await p.click("#ag-as button");
     await p.waitForSelector("#ag-dlg:not([open])", { state: "hidden" });
@@ -291,13 +253,11 @@ describe("the Start dialog (AG-10.1)", () => {
     if (skip()) return;
     const p = await page("/agents?ws=north&start=1");
     await openDialog(p);
-    // Grouped by category with no filter; Plain shell last.
     const heads = await p.$$eval("#ag-persona .pgh span:first-child", (xs) =>
       xs.map((x) => (x.textContent ?? "").toLowerCase()),
     );
     expect(heads).toEqual(["engineering", "design", "shell"]);
     expect((await pids(p)).at(-1)).toBe(":plain");
-    // Every option has its one-line description.
     for (const d of await p.$$eval("#ag-persona .pr .pd", (xs) =>
       xs.map((x) => x.textContent ?? ""),
     ))
@@ -314,7 +274,6 @@ describe("the Start dialog (AG-10.1)", () => {
     );
     await p.click('#ag-persona [data-x="clear"]');
     expect((await pids(p)).length).toBeGreaterThan(5);
-    // What's a persona? and Details.
     await p.click('[data-x="what"]');
     expect(await p.isVisible("#ag-what")).toBe(true);
     await p.click('#ag-persona [data-pid="reviewer"]');
@@ -328,7 +287,6 @@ describe("the Start dialog (AG-10.1)", () => {
     );
     expect(await p.textContent("#ag-det")).toMatch(/Ask for everything/);
     expect(await p.textContent("#ag-det")).toMatch(/gh pr diff/);
-    // Plain shell hides the agent's fields.
     await p.click('#ag-persona [data-pid=":plain"]');
     expect(await p.isHidden("#ag-adv")).toBe(true);
     expect(await p.isHidden("#ag-task-l")).toBe(true);
@@ -342,8 +300,6 @@ describe("the Start dialog (AG-10.1)", () => {
     await openDialog(p);
     await p.click('#ag-persona [data-pid="reviewer"]');
     await p.click("#ag-adv summary");
-    // A persona with no model of its own: the short label, which fits the
-    // select at 638px (the long "the runtime's default · latest" was cut).
     expect(
       await p.$eval(
         "#ag-model option:first-child",
@@ -362,7 +318,6 @@ describe("the Start dialog (AG-10.1)", () => {
       /use a plain prefix/,
     );
     expect(await p.textContent("#ag-xn")).toBe("2");
-    // The version follows the model.
     await p.selectOption("#ag-model", "opus");
     const vers = await p.$$eval("#ag-ver option", (os) =>
       os.map((o) => (o as HTMLOptionElement).value),
@@ -370,7 +325,6 @@ describe("the Start dialog (AG-10.1)", () => {
     expect(vers).toEqual(
       expect.arrayContaining(["", "latest", "claude-opus-4-8"]),
     );
-    // Start is refused in the dialog while a command is a pattern.
     await p.click("#ag-go");
     await p.waitForSelector("#ag-err:not([hidden])");
     expect(await p.textContent("#ag-err")).toMatch(
@@ -386,13 +340,14 @@ describe("the Start dialog (AG-10.1)", () => {
     await openDialog(p);
     await p.click('[data-x="newp"]');
     await p.waitForSelector("#pe-dlg[open]");
-    // A role fills the form in (AG-11.2).
     expect(await p.inputValue("#pe-instr")).toMatch(/failing test/);
     await p.fill("#pe-name", "Rita");
     await p.selectOption("#pe-role", "reviewer");
     expect(await p.inputValue("#pe-instr")).toMatch(/acceptance criteria/);
     await p.fill("#pe-desc", "Reviews <b>copy</b> & tone.");
     await p.selectOption("#pe-model", "sonnet");
+    expect(await p.inputValue("#pe-packs")).toBe("");
+    await p.getByLabel("Skill packs").selectOption("off");
     await shot(p, "editpersona-1440");
     const ed = await size(p, "#pe-dlg");
     const nm = await size(p, "#pe-name");
@@ -417,7 +372,6 @@ describe("the Start dialog (AG-10.1)", () => {
     await p.waitForSelector(
       '#ag-persona [data-pid="rita"][aria-checked="true"]',
     );
-    // Its description is text, never markup.
     expect(await p.textContent('#ag-persona [data-pid="rita"] .pd')).toBe(
       "Reviews <b>copy</b> & tone.",
     );
@@ -425,6 +379,9 @@ describe("the Start dialog (AG-10.1)", () => {
     expect(fs.existsSync(path.join(s!.stateDir, "personas", "rita.md"))).toBe(
       true,
     );
+    expect(
+      fs.readFileSync(path.join(s!.stateDir, "personas", "rita.md"), "utf-8"),
+    ).toMatch(/^skill_packs: off$/m);
     await p.context().close();
 
     const st = await page("/settings#agents");

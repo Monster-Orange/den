@@ -1,15 +1,3 @@
-/**
- * Issue 110, Coach Apply in a browser, on a real server (mock v3, in Hub,
- * Den project). A Coach report with one finding that has a proposal, and
- * the persona it names, are written into the server's state folder:
- *   - Apply shows dots in its button while Den asks; then the row says
- *     Waiting for Allow, and nothing in the persona has changed;
- *   - the bell shows one card: who asks, the finding, Change, Why,
- *     Reversible, then Allow and Deny (44 px, stacked, on a phone);
- *   - Allow there, and the row says Applied without a reload;
- *   - at 390 px nothing in the findings or the card is under 44 px tall,
- *     and the page never scrolls sideways.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -33,7 +21,6 @@ const W = {
 };
 const ID = "subagent_opus:opus-agent";
 
-/** One finding with a proposal, and the persona it names (no project). */
 function seed(stateDir: string, persona: string) {
   const dir = path.join(stateDir, "personas");
   fs.mkdirSync(dir, { recursive: true });
@@ -94,7 +81,6 @@ beforeAll(async () => {
     if (process.env.DEN_SKIP_BROWSER_TESTS === "1") return;
     throw err;
   }
-  // The Coach is off by default: the distribution turns it on here.
   s = await startAgentsPageServer({
     fresh: true,
     distYml: "agents:\n  coach:\n    enabled: true",
@@ -105,10 +91,9 @@ afterAll(async () => {
   await closeBrowserSuite({ browsers: [browser], servers: [s] });
 });
 
-/** Apply again's English text, from the shell's strings. */
 const AGAIN = /"co\.ap\.again":\s*"([^"]+)"/.exec(
   fs.readFileSync(
-    path.join(__dirname, "../../../src/ui/server/public/shell.js"),
+    path.join(__dirname, "../../../src/page-frame/ui/shell.js"),
     "utf-8",
   ),
 )![1];
@@ -136,7 +121,6 @@ async function until(ok: () => boolean, ms: number): Promise<void> {
   }
 }
 
-/** The Coach tab at `width`; Apply's request waits for `release`. */
 async function open(width: number, persona: string) {
   seed(s!.stateDir, persona);
   const ctx = await browser!.newContext({
@@ -165,18 +149,16 @@ async function open(width: number, persona: string) {
   return { p, release, checks };
 }
 
-/** The shell's Allow dialog opens for a new held write: put it off. */
 async function later(p: Page) {
   const btn = p.locator("#den-ap-later");
   try {
     await btn.waitFor({ state: "visible", timeout: 5_000 });
     await btn.click();
   } catch {
-    /* no dialog this time */
+    /* empty */
   }
 }
 
-/** Every visible button or link in `sel` that is under 44 px tall. */
 async function under44(p: Page, sel: string) {
   return p.evaluate((q) => {
     const out: string[] = [];
@@ -224,7 +206,6 @@ describe("Coach Apply", () => {
       const file = path.join(s!.stateDir, "personas", `${persona}.md`);
       expect(fs.readFileSync(file, "utf-8")).not.toMatch(/subagent_model/);
       await later(p);
-      // Open the bell from the row.
       await p.locator(`${scope} [data-act="coach-bell"]`).click();
       const card = p.locator("[data-bell-coach]");
       await card.waitFor({ timeout: 15_000 });
@@ -245,7 +226,6 @@ describe("Coach Apply", () => {
           ),
         );
         expect(d!.y).toBeGreaterThan(a!.y);
-        // The whole card fits one phone screen: Allow and Deny on it.
         expect(d!.y + d!.height).toBeLessThanOrEqual(844);
       }
       await card.locator('[data-bell="allow"]').click();
@@ -276,7 +256,6 @@ describe("Coach Apply", () => {
       .locator(`${scope} [data-apply-state="waiting"]`)
       .waitFor({ timeout: 15_000 });
     await later(p);
-    // The bell from the header: the Coach tab stays shown.
     await p.locator("#den-bell").click();
     const card = p.locator("[data-bell-coach]");
     await card.waitFor({ timeout: 15_000 });
@@ -319,7 +298,6 @@ describe("Coach Apply", () => {
       }, hidden);
     const ended = checks.ended;
     await shown(true);
-    // A check that ends while the tab is hidden schedules no next one.
     await until(() => checks.ended > ended && checks.inFlight === 0, 45_000);
     checks.slowRunner = false;
     const other = await p.context().newPage();

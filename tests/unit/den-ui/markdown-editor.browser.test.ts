@@ -1,21 +1,3 @@
-/**
- * den-ui 0.7.5: the kit's Markdown editor in a browser, with no product
- * around it: a bare page loads tokens.css, markdown-editor.css and
- * markdown-editor.js, which loads CodeMirror from an import map (the
- * packages in node_modules, as a consumer's bundler would split them).
- *
- *   - typing goes in as Markdown, byte for byte, and the preview is drawn
- *     in place: markers hidden on lines being read, shown on the line
- *     being edited, no preview pane, no HTML;
- *   - Enter continues a list; the toolbar and ⌘B format the selection;
- *   - IME: an Enter while composing, and Safari's confirming Enter just
- *     after compositionend, never send; a later Enter does;
- *   - until CodeMirror arrives a plain textarea takes the typing, and the
- *     editor goes on from its text, caret and selection; its toolbar works;
- *   - setValue from outside never calls onChange; destroy takes it away;
- *   - touch sizes: 44px buttons and 16px text on a narrow screen;
- *   - ja words, and a strict CSP with a nonce: no violation.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -46,7 +28,6 @@ afterAll(async () => {
 
 const skip = () => !browser;
 
-/** Each package CodeMirror needs, at its ES module entry in node_modules. */
 function importMap(): Record<string, string> {
   const map: Record<string, string> = {};
   const scopes = ["@codemirror", "@lezer", "@marijn"];
@@ -81,12 +62,12 @@ function importMap(): Record<string, string> {
   return map;
 }
 
-const PAGE = (lang: string) => `<!doctype html>
+const PAGE = (lang: string, style = "") => `<!doctype html>
 <html lang="${lang}"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <script type="importmap" nonce="${NONCE}">${JSON.stringify({ imports: importMap() })}</script>
 <link rel="stylesheet" href="/tokens.css">
-<link rel="stylesheet" href="/markdown-editor.css"></head>
+<link rel="stylesheet" href="/markdown-editor.css">${style ? `<style nonce="${NONCE}">${style}</style>` : ""}</head>
 <body><button id="away">Away</button><div id="host"></div>
 <script type="module" src="/page.js" nonce="${NONCE}"></script></body></html>`;
 
@@ -111,9 +92,14 @@ interface Opened {
   bad: string[];
 }
 
-/** A page; `hold` keeps CodeMirror's view module back until release(). */
 async function open(
-  o: { lang?: string; hold?: boolean; csp?: boolean; width?: number } = {},
+  o: {
+    lang?: string;
+    hold?: boolean;
+    csp?: boolean;
+    width?: number;
+    style?: string;
+  } = {},
 ): Promise<Opened> {
   const ctx = await browser!.newContext({
     viewport: { width: o.width ?? 1000, height: 700 },
@@ -146,7 +132,7 @@ async function open(
       return r.fulfill({
         contentType: "text/html",
         headers,
-        body: PAGE(o.lang ?? "en"),
+        body: PAGE(o.lang ?? "en", o.style),
       });
     if (u.pathname === "/page.js")
       return r.fulfill({
@@ -221,22 +207,17 @@ describe("den-ui Markdown editor in a browser", () => {
     const typed = "Hello **world** and `code`";
     expect(await value(p)).toBe(typed);
     expect((await seen(p)).changes.at(-1)).toBe(typed);
-    // The line being edited shows its markers, muted.
     expect(await p.locator("#host .md-marker").allTextContents()).toEqual([
       "**",
       "**",
       "`",
       "`",
     ]);
-    // Read (focus elsewhere): the markers hide; the words are formatted.
     await p.locator("#away").click();
-    // CodeMirror reports a focus change on its own timer (10 ms): wait for
-    // the redraw it brings, not for a time.
     await p.waitForFunction(() => !document.querySelector("#host .md-marker"));
     expect(await content(p).innerText()).toBe("Hello world and code");
     expect(await p.locator("#host .md-strong").innerText()).toBe("world");
     expect(await p.locator("#host .md-code").innerText()).toBe("code");
-    // One text, no preview pane and no HTML made from it.
     expect(await p.locator("#host strong, #host b, #host code").count()).toBe(
       0,
     );
@@ -281,7 +262,6 @@ describe("den-ui Markdown editor in a browser", () => {
     await ready(p);
     expect(await p.locator("#host [role=toolbar]").count()).toBe(0);
     await content(p).click();
-    // When the composition ended, as the editor sees it.
     await p.evaluate(() =>
       window.addEventListener(
         "compositionend",
@@ -295,7 +275,6 @@ describe("den-ui Markdown editor in a browser", () => {
       selectionStart: 3,
       selectionEnd: 3,
     });
-    // An Enter the IME owns (keyCode 229) while the composition is open.
     await cdp.send("Input.dispatchKeyEvent", {
       type: "rawKeyDown",
       key: "Enter",
@@ -308,14 +287,10 @@ describe("den-ui Markdown editor in a browser", () => {
       code: "Enter",
       windowsVirtualKeyCode: 229,
     });
-    // Confirm the conversion, then Safari's order: a plain Enter just
-    // after compositionend.
     await cdp.send("Input.insertText", { text: "漢字" });
     await p.keyboard.press("Enter");
     expect((await seen(p)).submits).toBe(0);
     expect(await value(p)).toBe("漢字");
-    // Past the editor's grace after compositionend (its own constant): an
-    // Enter from here on is the person's, not the IME's.
     const grace = (await p.evaluate(
       'import("/markdown-editor.js").then((m) => m.COMPOSITION_GRACE_MS)',
     )) as number;
@@ -360,7 +335,6 @@ describe("den-ui Markdown editor in a browser", () => {
     const standIn = p.locator("#host textarea.md-fallback");
     await standIn.click();
     await p.keyboard.type("Old words.");
-    // The stand-in follows the same Enter rule: an IME's Enter never sends.
     await standIn.dispatchEvent("keydown", { key: "Enter", keyCode: 229 });
     expect((await seen(p)).submits).toBe(0);
     await p.keyboard.press("ControlOrMeta+a");
@@ -450,6 +424,60 @@ describe("den-ui Markdown editor in a browser", () => {
     });
   }, 60_000);
 
+  it("a host sizes the editor with variables on an ancestor: min and max height, filling its column, font", async () => {
+    if (skip()) return;
+    const measure = async (style: string) => {
+      const { p, release } = await open({ hold: true, style });
+      await mount(p, { rows: 3 });
+      const box = p.locator("#host [data-markdown-field]");
+      const text = box.getByRole("textbox");
+      const standIn = await text.evaluate((e) => {
+        const c = getComputedStyle(e);
+        return {
+          h: Math.round(e.getBoundingClientRect().height),
+          font: `${c.fontSize} ${c.lineHeight}`,
+        };
+      });
+      release();
+      await ready(p);
+      const fieldH = await box.evaluate((f) =>
+        Math.round(f.getBoundingClientRect().height),
+      );
+      const after = await text.evaluate((content) => {
+        const scroller = content.parentElement!;
+        const editor = scroller.parentElement!;
+        const field = editor.closest("[data-markdown-field]")!;
+        const c = getComputedStyle(content);
+        return {
+          editorToBottom: Math.round(
+            field.getBoundingClientRect().bottom -
+              editor.getBoundingClientRect().bottom,
+          ),
+          scrollerMax: getComputedStyle(scroller).maxHeight,
+          font: `${c.fontSize} ${c.lineHeight}`,
+        };
+      });
+      await p.context().close();
+      return { standIn, field: fieldH, ...after };
+    };
+    const tall = await measure(
+      "#host { --md-editor-min-height: 420px; --md-editor-max-height: none; }",
+    );
+    expect(tall.standIn.h).toBe(420);
+    expect(tall.field).toBeGreaterThanOrEqual(420);
+    expect(tall.scrollerMax).toBe("none");
+    const fill = await measure(
+      "#host { display: flex; flex-direction: column; height: 600px; --md-editor-grow: 1; }",
+    );
+    expect(fill.field).toBe(600);
+    expect(fill.editorToBottom).toBeLessThanOrEqual(1);
+    const font = await measure(
+      "#host { --md-font-size: 14px; --md-line-height: 1.6; }",
+    );
+    expect(font.standIn.font).toBe("14px 22.4px");
+    expect(font.font).toBe("14px 22.4px");
+  }, 60_000);
+
   it("speaks the page's language, and runs under a strict CSP with a nonce", async () => {
     if (skip()) return;
     const { p, bad } = await open({ lang: "ja", csp: true });
@@ -464,7 +492,6 @@ describe("den-ui Markdown editor in a browser", () => {
         .getByRole("button", { name: /^太字/ })
         .getAttribute("aria-label"),
     ).toMatch(/^太字（(⌘|Ctrl\+)B）$/);
-    // CodeMirror's own styles are in (its nonce'd <style>).
     expect(
       await p
         .locator("#host .cm-editor")

@@ -1,21 +1,3 @@
-/**
- * Issue 750 (G3): the agents page's By group view, beside By project.
- * Pure (no DOM): agents-page.js draws with it, and unit tests read it.
- *
- * Groups are a Den Hub feature. Den reads them from Hub (GET
- * /api/hub/groups: hub-groups-routes.ts) and stores none. Without Hub's
- * groups the page has one line saying why (groupsLineHtml) and no group
- * UI: By project as today.
- *
- * Each group gets the kit's header (group-header.js): its name opens it in
- * Hub, its lead is marked, and Message group opens Hub's composer in a new
- * tab (the person sends with their own Hub sign-in). Its members on this
- * Den are matched by agent_id, the lead first; the rest of the list sits
- * under "Not in a group".
- *
- * Issue 750 step 3 (and 749's page part): a running agent whose Hub tools
- * failed to load says "Can't reach Hub" on its row, with Restart.
- */
 import { groupHeaderHtml } from "/kit/group-header.js";
 
 const esc = (s) =>
@@ -27,15 +9,6 @@ const esc = (s) =>
       ],
   );
 
-/**
- * Why a running agent's tools need a restart, the one source for its tag
- * (agents-page mcpStaleTag) and its Restart (toolsRestartHtml):
- * "restarting" while Den restarts it already (issue 193); "failed" when its
- * session didn't get a server's tools (issue 749's mcpFailed: "Can't reach
- * Hub"); "adds" or "drops" when Hub was connected or disconnected since it
- * launched (D44); "den" when its Den tools are an older Den's (issue 1223).
- * Null for a stopped agent, a shell, or one whose tools are current.
- */
 export function toolsStale(r) {
   if (r?.kind !== "agent") return null;
   if (r.toolsRestarting) return "restarting";
@@ -48,36 +21,22 @@ export function toolsStale(r) {
   return null;
 }
 
-/**
- * Restart on the row of a running agent whose tools need it: issue 750
- * step 3 (its Hub tools failed to load) and issue 1223 (its tools are out
- * of date). It loads them again on the same conversation, at its next idle
- * (data-act="tools-restart", the pane bar's own action). None while Den
- * restarts it already, or for a stopped agent.
- */
 export function toolsRestartHtml(r, t) {
   const why = toolsStale(r);
   return why && why !== "restarting" ? toolsRestartButton(r, t) : "";
 }
 
-/**
- * The Restart button that loads an agent's tools again: one markup for
- * its row (toolsRestartHtml) and its pane bar (agents-page mcpStaleTag).
- */
 export function toolsRestartButton(r, t) {
   const name = esc(t("ag.mcp.restartName", { id: r.agent }));
   return `<button type="button" class="den-btn sm" data-act="tools-restart" aria-label="${name}" title="${name}">${esc(t("ag.mcp.restart"))}</button>`;
 }
 
-/** Where Connect is (Settings › Agents › Hub). */
 export const CONNECT_HREF = "/settings#agents.hub";
 
-/** Whether the page offers By group: Hub answered with its groups. */
 export function groupsOffered(read) {
   return read?.state === "ok" && Array.isArray(read.groups);
 }
 
-/** An http(s) address, else null. */
 function httpUrl(v) {
   try {
     const u = new URL(String(v));
@@ -89,16 +48,6 @@ function httpUrl(v) {
 
 const NEW_TAB = ' target="_blank" rel="noopener noreferrer"';
 
-/**
- * The one line above the list when groups aren't offered (Spec GR v6,
- * frame g-den-nohub); By project shows as today, with no By group switch
- * and no Message group. By Hub's answer (its code, never its words):
- *   none         Groups come with Den Hub.            Connect Den Hub
- *   unavailable  not in the company's Den Hub plan.   Open Hub
- *   refused      a guest in the company: not shown here.
- *   rejected, unreachable: Can't reach Den Hub.       Try again
- * Not read yet, or Hub's groups: nothing.
- */
 export function groupsLineHtml(read, t) {
   const st = read?.state;
   const line = (note, words, act = "") =>
@@ -143,17 +92,9 @@ export function viewSwitchHtml(read, by, t) {
   );
 }
 
-/**
- * The list's rows by group: each group's members on this Den (by
- * agent_id; the lead first, then Hub's order), and every other row (a
- * plain session too) under Not in a group. An agent in two groups shows in
- * both.
- */
 export function byGroupSections(rows, groups) {
   const inSome = new Set();
   const out = (groups ?? []).map((g) => {
-    // Only this Den's own agents (`here`): an agent_id may be another
-    // person's agent.
     const ids = (g.members ?? [])
       .filter((m) => m.kind === "agent" && m.agentId && m.here)
       .map((m) => m.agentId);
@@ -173,10 +114,6 @@ export function byGroupSections(rows, groups) {
   return { groups: out, none: rows.filter((r) => !inSome.has(r)) };
 }
 
-/**
- * The list's body in the By group view. Hub has none: "No groups yet",
- * with Open Groups in Hub (groupsUrl).
- */
 export function groupsViewHtml(
   rows,
   groups,

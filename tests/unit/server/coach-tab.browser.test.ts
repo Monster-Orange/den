@@ -1,14 +1,3 @@
-/**
- * Issue 52, the Coach tab on the platform agent's page, in a browser (mock
- * v4, approved). GET /api/coach is answered with a fixed report, so the
- * page's own code is what's checked:
- *   - Terminal | Coach tabs; ?tab=coach opens the Coach;
- *   - the table sorts on a header click (aria-sort), and a whole-row click
- *     opens the detail; Close puts focus back on the row;
- *   - Dismiss shows dots in its button, then the Undo toast; Undo sends
- *     the dismissal back;
- *   - a phone shows cards, never the table, and full-width Dismiss.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import type { Browser, Page, Route } from "playwright";
 import { signInPage } from "./helpers/signed-in.js";
@@ -105,7 +94,6 @@ function coachBody(dismissed: { id: string; at: string }[]) {
   };
 }
 
-/** Stub the Coach's routes: a fixed report; Dismiss waits for `release`. */
 async function stub(p: Page) {
   const dismissed: { id: string; at: string }[] = [];
   const posts: string[] = [];
@@ -160,7 +148,6 @@ describe("the Coach tab", () => {
     await expect(
       p.locator("th[aria-sort]").getAttribute("aria-sort"),
     ).resolves.toBe("ascending");
-    // A click anywhere on the row opens its detail.
     await p.locator('tr[data-agent="tester"]').click();
     await p.locator('[data-note="coach-detail"]').waitFor();
     await p.locator('[data-note="coach-close"]').click();
@@ -186,11 +173,9 @@ describe("the Coach tab", () => {
     release();
     const toast = p.locator('[data-toast="action"]');
     await toast.waitFor();
-    // The finding's own title (co.f.polling.t), with its agent's name.
     await expect(
       toast.locator("[data-toast-msg]").textContent(),
     ).resolves.toContain("tester");
-    // About 8 s, held while the pointer is on it (Den Design, issue 52).
     await toast.hover();
     await p.clock.runFor(12_000);
     expect(await toast.isVisible()).toBe(true);
@@ -200,7 +185,6 @@ describe("the Coach tab", () => {
     await p.locator('[data-note="coach-findings-table"]').waitFor();
     expect(posts[1]).toBe('undismiss {"id":"polling:tester"}');
     expect(await p.locator("[data-toast]").count()).toBe(0);
-    // Dismissed again and left alone, the toast goes after about 8 s.
     await p
       .locator('[data-note="coach-findings-table"] [data-act="coach-dismiss"]')
       .click();

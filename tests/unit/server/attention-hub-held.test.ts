@@ -1,9 +1,3 @@
-/**
- * Issue 701: the bell says when a Hub comment waits too long for its agent
- * and why (issue 664's held item, now for every reason), and when a typed
- * one has no answer yet. Each row has a key the page says in its own
- * language (en, es, ja). A temp store or a fake one; invented names.
- */
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -92,7 +86,10 @@ describe("issue 701: held Hub comments in the bell", () => {
 
   it("every reason's key is said in en, es and ja", () => {
     const root = path.join(__dirname, "../../../src/ui/server/public");
-    const en = fs.readFileSync(path.join(root, "shell.js"), "utf-8");
+    const en = fs.readFileSync(
+      path.join(root, "../../../page-frame/ui/shell.js"),
+      "utf-8",
+    );
     const es = fs.readFileSync(path.join(root, "i18n/es.js"), "utf-8");
     const ja = fs.readFileSync(path.join(root, "i18n/ja.js"), "utf-8");
     const keys = [

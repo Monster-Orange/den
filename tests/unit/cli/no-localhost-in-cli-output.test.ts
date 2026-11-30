@@ -1,16 +1,10 @@
-/**
- * D80 (#173): every link the CLI prints to a person is the install's
- * address (web.url), never localhost. This scans the command files that
- * print the service lines for a `localhost` inside a string they log.
- */
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
 
-const CLI = path.join(__dirname, "../../../src/ui/cli");
+const CLI = path.join(__dirname, "../../../src/projects");
 const FILES = ["service-command.ts"];
 
-/** Lines that print to a person (log/console calls and their continuation). */
 function printedLines(src: string): { n: number; text: string }[] {
   const out: { n: number; text: string }[] = [];
   const lines = src.split("\n");

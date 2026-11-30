@@ -1,8 +1,3 @@
-/**
- * Issue 1369: POST /api/audit/cli reads at most 8 KB of a body, so a
- * credential's holder can't send a body of any size into the server's
- * memory; past it, the entry is refused, never parsed or recorded.
- */
 import { describe, expect, it } from "@jest/globals";
 import type * as http from "http";
 import { Readable } from "stream";
@@ -56,7 +51,6 @@ describe("issue 1369: POST /api/audit/cli", () => {
         principal: "agent:a1",
       },
     ]);
-    // With who sent it and what it said, so only its own copy is dropped.
     expect(t.remembered).toEqual([
       {
         id: "000000000000001-1-000000000-00000000",

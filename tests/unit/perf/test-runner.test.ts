@@ -34,7 +34,7 @@ describe("TestRunner performance execution", () => {
     expect(steps[0]).toMatchObject({
       command: tsxBin(),
       args: [
-        ENG("src/pillars/smoke/setup-env.ts"),
+        ENG("src/gate/pillars/smoke/setup-env.ts"),
         "--env",
         "staging",
         "--repo",
@@ -45,7 +45,7 @@ describe("TestRunner performance execution", () => {
     expect(steps[1]).toMatchObject({
       command: tsxBin(),
       args: [
-        ENG("src/pillars/perf/run.ts"),
+        ENG("src/gate/pillars/perf/run.ts"),
         "--env",
         "staging",
         "--repo",
@@ -79,7 +79,7 @@ describe("TestRunner performance execution", () => {
       1,
       tsxBin(),
       [
-        ENG("src/pillars/smoke/setup-env.ts"),
+        ENG("src/gate/pillars/smoke/setup-env.ts"),
         "--env",
         "staging",
         "--repo",
@@ -93,7 +93,7 @@ describe("TestRunner performance execution", () => {
       2,
       tsxBin(),
       [
-        ENG("src/pillars/perf/run.ts"),
+        ENG("src/gate/pillars/perf/run.ts"),
         "--env",
         "staging",
         "--repo",
@@ -125,7 +125,6 @@ describe("TestRunner performance execution", () => {
       });
 
       expect(result.success).toBe(false);
-      // k6's own 99 (a threshold failed) is 1 in the one table (issue 207).
       expect(result.exitCode).toBe(1);
       expect(spawnProcess).toHaveBeenCalledTimes(2);
       expect(spawnProcess).toHaveBeenNthCalledWith(
@@ -144,7 +143,7 @@ describe("TestRunner performance execution", () => {
       expect(spawnProcess).toHaveBeenNthCalledWith(
         2,
         tsxBin(),
-        [ENG("src/pillars/perf/build-report.ts")],
+        [ENG("src/gate/pillars/perf/build-report.ts")],
         expect.objectContaining({
           PERF_ENVIRONMENT: "local",
           PERF_MODULES: "api-health",
@@ -155,11 +154,6 @@ describe("TestRunner performance execution", () => {
     }
   });
 
-  // The runner is now a thin transport: it injects whatever env the caller
-  // resolved (via resolveFieldEnv) into THAT module's k6 process, scoped by
-  // moduleEnv[moduleName]. The smoke→SMOKE=1 / target-default-3k semantics now live
-  // in the pure resolver (see optional-fields.test.ts); these tests assert the
-  // routing + behaviour-preserving end-to-end mapping for one module.
 
   it("routes a module's resolved optional-field env ONLY into its own k6 step", () => {
     const runner = new TestRunner();
@@ -182,9 +176,7 @@ describe("TestRunner performance execution", () => {
         s.args.some((a) => a.includes("api-health/test.js")),
     );
     expect(apiLoadStep?.env?.LOAD_SMOKE).toBe("1");
-    // The env must NOT leak into a sibling module's k6 process.
     expect(apiHealthStep?.env?.LOAD_SMOKE).toBeUndefined();
-    // Label summarizes the set field keys generically.
     expect(apiLoadStep?.label).toContain("LOAD_SMOKE");
   });
 
@@ -194,7 +186,6 @@ describe("TestRunner performance execution", () => {
       pillar: "performance",
       environment: "staging",
       modules: ["api-load"],
-      // What the server would resolve for { smoke: true } from the manifest.
       moduleEnv: { "api-load": { LOAD_SMOKE: "1" } },
     });
     const k6Step = steps.find((s) => s.command === "k6");

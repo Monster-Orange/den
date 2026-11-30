@@ -1,8 +1,3 @@
-/**
- * Issue 167 (mock v6 B3): the bell's one pick item says what it is about
- * under its title ("Den can't tell which Hub project fits them. Click to
- * choose. …") and opens Settings › Agents › Unclear matches.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 
 const g = globalThis as unknown as { window?: unknown };

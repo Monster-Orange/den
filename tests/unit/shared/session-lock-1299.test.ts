@@ -1,11 +1,3 @@
-/**
- * Issue 1299 (with issue 1300): every write to the sessions file takes
- * web-sessions.lock and re-reads the file under it, so a server write and
- * another process's write (`web logout` with no server answering) never
- * lose each other's change. A holder that runs makes a writer wait up to
- * `web.sessions_lock_wait_ms` (default 2000), then the write is refused
- * ("try again"); a lock its holder left behind is taken over.
- */
 import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
 import { randomBytes } from "crypto";
 import * as fs from "fs";
@@ -45,7 +37,6 @@ const onDisk = () =>
     JSON.parse(fs.readFileSync(webSessionsPath(tmp), "utf-8")).sessions,
   ).length;
 
-/** Issue 1582: a whole-second time both files are pinned to (utimes drops sub-ms). */
 const T = 1_700_000_000;
 describe("issue 1299: the sessions lock", () => {
   it("two writers, one after the other, never lose each other's sessions", () => {
@@ -55,7 +46,6 @@ describe("issue 1299: the sessions lock", () => {
     const b = other.create({ host: "b" });
     server.create({ host: "c" });
     expect(onDisk()).toBe(3);
-    // The other ends a; the server's next write doesn't bring it back.
     other.end(a.session.key);
     server.create({ host: "d" });
     expect(onDisk()).toBe(3);
@@ -68,12 +58,8 @@ describe("issue 1299: the sessions lock", () => {
     const a = server.create({ host: "a" });
     const file = webSessionsPath(tmp);
     fs.utimesSync(file, T, T);
-    // The server reads the file at its pinned mtime, and keeps it.
     expect(server.list().map((s) => s.key)).toEqual([a.session.key]);
     const before = fs.statSync(file);
-    // Another process ends the session: the record's key is replaced by
-    // one of the same length (the file keeps its size), written in place
-    // (its inode kept), its mtime pinned again.
     const text = fs.readFileSync(file, "utf-8");
     const gone = text.replace(a.session.key, "0".repeat(a.session.key.length));
     expect(gone).not.toBe(text);
@@ -97,14 +83,12 @@ describe("issue 1299: the sessions lock", () => {
   it("a running holder: the write waits its time, then is refused, changing nothing", () => {
     const s = store(80);
     s.create({ host: "a" });
-    // A process that runs (this test's parent) holds the lock.
     fs.writeFileSync(lockFile(), `${process.ppid}\n`, { mode: 0o600 });
     const t0 = Date.now();
     expect(() => s.create({ host: "b" })).toThrow(SessionStoreUnreadable);
     expect(Date.now() - t0).toBeGreaterThanOrEqual(70);
     expect(() => s.create({})).toThrow(/try again/);
     expect(onDisk()).toBe(1);
-    // Still its holder's.
     expect(fs.readFileSync(lockFile(), "utf-8").trim()).toBe(
       String(process.ppid),
     );
@@ -159,7 +143,11 @@ describe("issue 1299: web.sessions_lock_wait_ms", () => {
     expect(readSettingsSources()).toMatch(
       /id: "access\.sessions_lock_wait"[\s\S]{0,900}web_sessions\.lock_wait_ms/,
     );
-    for (const f of ["shell.js", "i18n/es.js", "i18n/ja.js"]) {
+    for (const f of [
+      "../../../page-frame/ui/shell.js",
+      "i18n/es.js",
+      "i18n/ja.js",
+    ]) {
       expect([f, read(f).includes('"set.access.sessions_lock_wait":')]).toEqual(
         [f, true],
       );
@@ -194,7 +182,7 @@ describe("issue 1299 review: the server never stalls on the lock", () => {
       lockWaitMs: () => 2000,
     });
     const a = s.create({ host: "a" });
-    now += 5 * 60_000; // the touch is due
+    now += 5 * 60_000;
     fs.writeFileSync(lockFile(), `${process.ppid}\n`, { mode: 0o600 });
     const t0 = Date.now();
     expect(s.lookup(a.id)).not.toBeNull();
@@ -239,8 +227,6 @@ describe("issue 1299 review: a stale lock is unlinked only if it's still the one
     fs.writeFileSync(lockFile(), "2147483646\n", { mode: 0o600 });
     const seen = fs.statSync(lockFile());
     const seenText = fs.readFileSync(lockFile(), "utf-8");
-    // Another writer took it over meanwhile: a new file (on a fast disk it
-    // can keep the inode and mtime; its text tells it apart, issue 1582).
     fs.unlinkSync(lockFile());
     fs.writeFileSync(lockFile(), `${process.pid}\n`, { mode: 0o600 });
     expect(lockUnlinkIfUnchanged(lockFile(), seen, seenText)).toBe(false);
@@ -258,7 +244,6 @@ describe("issue 1299 review: a stale lock is unlinked only if it's still the one
     fs.utimesSync(lockFile(), T, T);
     const seen = fs.statSync(lockFile());
     const seenText = fs.readFileSync(lockFile(), "utf-8");
-    // Taken over in place, its times put back: the stat matches.
     fs.writeFileSync(lockFile(), `${process.pid} bbbbbbbbbbbbbbbb\n`);
     fs.utimesSync(lockFile(), T, T);
     const now = fs.statSync(lockFile());
@@ -271,11 +256,9 @@ describe("issue 1299 review: a stale lock is unlinked only if it's still the one
     const release = store().lock();
     const text = fs.readFileSync(lockFile(), "utf-8");
     expect(text).toMatch(new RegExp(`^${process.pid} [0-9a-f]{16}\\n$`));
-    // Another take by this same pid (a nonce of its own) isn't released.
     fs.writeFileSync(lockFile(), `${process.pid} ffffffffffffffff\n`);
     release();
     expect(fs.existsSync(lockFile())).toBe(true);
-    // Nor an older Den's lock, a bare pid (only the stale take-over may).
     fs.writeFileSync(lockFile(), `${process.pid}\n`);
     release();
     expect(fs.existsSync(lockFile())).toBe(true);

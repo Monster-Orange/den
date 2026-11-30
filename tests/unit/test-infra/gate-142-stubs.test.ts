@@ -1,19 +1,9 @@
-/**
- * Issue 142's live check (gate/142.mjs) on a bed whose agents.max_concurrent
- * is 4 (the default) with one other agent already running: it must never
- * have so many of its own stubs running that the next start is refused.
- * On 11-18 it kept the perm, ask and turnq stubs running, so the idle
- * stub's start was refused and every clause errored. A refused start
- * must say so, naming the cap.
- * A fake ctx (no bed, no browser), in a child node: the gate file is ESM.
- */
 import { describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
 import * as path from "path";
 
 const ROOT = path.resolve(__dirname, "../../..");
 
-/** Runs gate/142's setup and run on a fake bed; its answer as JSON. */
 function runGate(opts: { max: number; others: number }) {
   const js = `
     const g = await import("./gate/142.mjs");
@@ -57,7 +47,7 @@ function runGate(opts: { max: number; others: number }) {
         stop: async () => { running.delete(name); return { code: 0 }; },
         remove: async () => { running.delete(name); return { code: 0 }; },
         sessionStart: async () => {},
-        print: async () => {},
+        print: async (t) => { if (/[\\r\\n]/.test(t)) throw new Error("stub control: one line only, this one has a line break: /print " + t.slice(0, 20)); },
         idlePrompt: async () => {},
         permissionRequest: async () => { said.set(name, "needs"); },
         askHuman: async () => { said.set(name, "needs"); },
@@ -100,12 +90,6 @@ describe("gate/142.mjs under agents.max_concurrent", () => {
   }, 120_000);
 });
 
-/**
- * Gate 93's setup on a fake bed: its "turns" stub must end two turns with
- * the Stop hook (never ctl.stop(), which stops the agent), so the turns
- * row exists and no wait runs out (WAIT_MS is 20 s). Until 11-18 it
- * stopped the agent, its row never came, and clause 4 always skipped.
- */
 function runGate93() {
   const js = `
     const g = await import("./gate/93.mjs");
@@ -176,18 +160,10 @@ describe("gate/93.mjs: its turns stub ends turns, it doesn't stop", () => {
     expect(r.stops).toBe(0);
     expect(r.hooks).toBe(2);
     expect(r.links?.turns).toMatch(/gate93-turns-/);
-    // WAIT_MS is 20 s: one wait run out would show here.
     expect(r.ms).toBeLessThan(15_000);
   }, 120_000);
 });
 
-/**
- * Gate 93's run on a fake page whose rows' text has no box when first
- * measured (the bell drew its rows again: the 11-18 dev.1 bed run threw
- * on `box.x` and the whole module errored). The long row never gets a
- * box: its clause fails with detail. The short row gets one when measured
- * again: it is clicked. Nothing throws.
- */
 function runGate93Page() {
   const js = `
     const g = await import("./gate/93.mjs");

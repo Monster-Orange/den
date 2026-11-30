@@ -1,15 +1,3 @@
-/**
- * Issue 403: who reads a kept screenshot, through the real request guard.
- *
- * GET /api/report/shots/<id> is a readonly route, so on loopback the guard
- * lets an anonymous request through. The reader check (shotReaderOf) must
- * not take that request for the person: a project agent can leave its
- * token off, and report ids are printed in public issues. It needs a
- * proof of the person, the same as approvals (approverAllowed, "read"):
- * a signed-in browser with its CSRF token and approval key, or the
- * person's command-line token. This install's own agent reads with its
- * token. Anything else: 401 with no credential, 403 for a project agent.
- */
 import { describe, expect, it } from "@jest/globals";
 import type * as http from "http";
 import { shotReaderOf } from "../../../src/ui/server/report-routes.js";
@@ -38,7 +26,6 @@ function agent(workspace: string) {
   };
 }
 
-/** Issue 403 after 810: the fixture person, as a test install's live checks sign in. */
 const FIXTURE = { ...SESSION, key: "sess-fixture", via: "fixture" as const };
 
 function ctx(): GuardContext {
@@ -118,15 +105,11 @@ describe("issue 403: reading a kept screenshot, through the real guard", () => {
     });
   });
 
-  // The fixture person runs a test install's live checks. It may never
-  // decide what waits for a person (issue 810), but reading a kept
-  // screenshot decides nothing: there it is the person who runs the install.
   it("the fixture person's signed-in browser (CSRF) reads it", () => {
     const { reader } = read({
       cookie: `den_session_${PORT}=fx`,
       "x-den-csrf": FIXTURE.csrf,
     });
-    // Issue 946: marked, so the route shows it only what a fixture filed.
     expect(reader).toEqual({ ok: true, fixture: true });
   });
 
@@ -137,7 +120,6 @@ describe("issue 403: reading a kept screenshot, through the real guard", () => {
     });
   });
 
-  // Issue 946: the fixture cookie with anything less than its own CSRF token.
   it("the fixture person's cookie with a wrong CSRF token is refused (401)", () => {
     expect(
       read({ cookie: `den_session_${PORT}=fx`, "x-den-csrf": "not-its-token" })

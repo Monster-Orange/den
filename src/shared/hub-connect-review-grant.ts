@@ -1,1 +1,1 @@
-export * from "./hub/hub-connect-review-grant.js";
+export * from "../hub-link/hub-connect-review-grant.js";

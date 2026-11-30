@@ -1,24 +1,3 @@
-/**
- * SRV-1b: the watch over a Den update, and its rollback.
- *
- * `den_update` installs the new Den, then restarts. Nothing the new Den
- * runs can be trusted to undo a bad version, so the old (good) Den copies
- * this file out of the engine, into its state dir, and starts it on its
- * own before the restart. It needs nothing but node: no tsx, no Den
- * modules (npm install is replacing them as it runs).
- *
- *   node watch.mjs <plan.json>
- *
- * The plan (written by den-update.ts, 0600, no secrets):
- *   { port, to, from, fromPid, waitMs, pollMs?, root, backups, npm, restart, restartEnv, stateFile, restartMarker }
- *
- * It waits up to waitMs for this Den's /api/server-info to answer the new
- * version from a new pid. Then it writes { state: "good" } and exits.
- * Otherwise it puts the saved pin files back, runs npm install (the old
- * version again), leaves a restart note saying why, restarts, and waits
- * for the old version: { state: "rolled_back" }, or "rollback_failed" when
- * even that doesn't come back. Every state goes to stateFile.
- */
 import { spawnSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as http from "node:http";
@@ -70,12 +49,6 @@ function info() {
   });
 }
 
-/**
- * Until `deadline`: the server answers `version` from a pid other than
- * `notPid`. `last` is the last answer from a new pid only: the old server
- * answering before it stops says nothing about the new one (gate
- * 0.4.44-dev.0).
- */
 async function upOn(version, notPid, deadline) {
   let last = null;
   while (Date.now() < deadline) {
@@ -128,12 +101,10 @@ if (npm.code !== 0) {
   });
   process.exit(1);
 }
-// The old Den, once up, tells the agent that asked (SRV-1a's note).
 writeJson(plan.restartMarker.path, {
   ...plan.restartMarker.marker,
   reason: `${why}, so Den rolled back to ${plan.from}`,
   fromVersion: plan.to,
-  // The new Den's pid, when it answered at all; never the old one's.
   fromPid: up.last?.pid ?? 0,
   rolledBack: true,
   at: new Date().toISOString(),

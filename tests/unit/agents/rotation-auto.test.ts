@@ -1,19 +1,3 @@
-/**
- * D28: rotation by itself, and the callout's actions.
- *
- *   - on_due auto (the default): a running agent whose rotation is due is,
- *     at idle (never mid-turn), relaunched from its handoff when it passes,
- *     or asked for it (at most twice, a gap apart), then auto falls back
- *     to ask. ask and off: nothing happens by itself.
- *   - Relaunch now before a handoff: asked once; once it passes, Den
- *     relaunches it whatever on_due says.
- *   - Keep this conversation: the count starts again; "don't ask again"
- *     sets the agent's override to never.
- *   - The settings' scopes reach a launch's limit and the hook follows a
- *     change; the service scope is the service whose folder holds the
- *     agent's.
- *   - The routes (keep and the settings: a person's only) and the CLI.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as http from "http";
@@ -60,10 +44,7 @@ const writeHandoff = (r: Rig, id: string) =>
   fs.writeFileSync(path.join(files(r, id), "handoff.md"), GOOD_HANDOFF);
 
 async function started(r: Rig, id = "be-dev"): Promise<string> {
-  // A transcript dir of its own: busy or idle is what the test writes.
   r.deps.env = { ...r.deps.env, CLAUDE_CONFIG_DIR: path.join(r.dir, "cc") };
-  // A relaunch stops the running session first: it ends on TERM, as a
-  // real runtime does.
   r.deps.stopWaitMs = 2000;
   expect(await agents(r, "start", "-w", "north", "--persona", id)).toBe(0);
   for (const pty of r.made) {
@@ -88,10 +69,6 @@ function compact(r: Rig, id: string, n: number): void {
 }
 
 const mtimes: Record<string, Date> = {};
-/**
- * Its transcript's last record: mid-turn (a tool call) or idle. A rewrite
- * keeps the file's mtime.
- */
 function turn(r: Rig, id: string, busy: boolean): void {
   const dir = path.join(r.dir, "cc", "projects", "p");
   fs.mkdirSync(dir, { recursive: true });
@@ -104,13 +81,10 @@ function turn(r: Rig, id: string, busy: boolean): void {
   });
   const file = path.join(dir, `${rec(r, id).resumeToken}.jsonl`);
   fs.writeFileSync(file, `${line}\n`);
-  // Busy and idle are the same length; a rewrite inside one
-  // mtime tick (a few ms on Linux) kept the mtime too. Every run does so.
   const t = (mtimes[file] ??= new Date(Date.now()));
   fs.utimesSync(file, t, t);
 }
 
-/** A send that records what it typed (the real one types into the PTY). */
 function sender() {
   const sent: { session: string; text: string }[] = [];
   const send = async (
@@ -149,7 +123,6 @@ describe("rotationTick (on_due auto)", () => {
     const now = rec(r, "be-dev");
     expect(now.resumeToken).not.toBe(t1);
     expect(now.rotations?.[0]).toMatchObject({ auto: true, conversation: t1 });
-    // The new conversation counts from 0: nothing more to do.
     expect(await rotationTick(d, later(1000))).toEqual([]);
   });
 
@@ -179,7 +152,6 @@ describe("rotationTick (on_due auto)", () => {
     ]);
     expect(sent[0].session).toBe(rec(r, "be-dev").session.id);
     expect(sent[0].text).toContain("Write your handoff now");
-    // Within the gap: nothing.
     expect(await rotationTick(d, later(30_000), o)).toEqual([]);
     expect((await rotationTick(d, later(61_000), o))[0]).toMatchObject({
       kind: "asked",
@@ -189,7 +161,6 @@ describe("rotationTick (on_due auto)", () => {
       { kind: "fell-back", agent: "be-dev", workspace: "north" },
     ]);
     expect(sent).toHaveLength(2);
-    // Fallen back: no more asks; the row says so.
     expect(await rotationTick(d, later(400_000), o)).toEqual([]);
     expect(readRotation(files(r, "be-dev"))).toMatchObject({
       asked: 2,
@@ -237,7 +208,6 @@ describe("rotationTick (on_due auto)", () => {
     const ev = await rotationTick(d, later(1000), { send: sender().send });
     expect(ev[0]).toMatchObject({ kind: "asked" });
     expect(readRotation(files(r, "be-dev"))?.after).toBe(1);
-    // The hook (launched with --after 3) follows rotation.json's limit.
     const out = rotationHookOutput(
       { hook_event_name: "SessionStart", source: "resume", session_id: t1 },
       { files: files(r, "be-dev"), after: 3 },
@@ -258,7 +228,6 @@ describe("Relaunch now, Keep this conversation (D28)", () => {
     await askForHandoff(d, "be-dev", "north", send, { relaunch: true });
     expect(sent).toHaveLength(1);
     expect(readRotation(files(r, "be-dev"))?.relaunchWanted).toBe(true);
-    // No handoff yet: no relaunch, and no more asks.
     expect(await rotationTick(d, later(500_000), { send })).toEqual([]);
     expect(sent).toHaveLength(1);
     writeHandoff(r, "be-dev");
@@ -411,9 +380,6 @@ describe("the routes", () => {
     });
     expect(bad.status).toBe(400);
     expect(String(bad.json.error)).toMatch(/auto, ask or off/);
-    // Issue 1391: agents may read the trail. The row is written only
-    // after every field is checked, so a refused value never reaches it,
-    // and a kept row holds only checked values.
     const typed = await call("PUT", "/api/agents/rotation", {
       scope: "install",
       key: "on_due",

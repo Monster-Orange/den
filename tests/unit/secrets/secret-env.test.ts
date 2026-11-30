@@ -1,7 +1,3 @@
-/**
- * R16 secret_env: ref parsing and validation, what each provider does with a
- * scoped ref, and all-or-nothing resolution that never echoes a value.
- */
 import { describe, it, expect, jest, beforeEach } from "@jest/globals";
 
 const mockExecFileAsync = jest.fn() as jest.MockedFunction<
@@ -27,7 +23,7 @@ import {
   secretEnvRefError,
   secretEnvSpecErrors,
   type SecretsProvider,
-} from "../../../src/shared/secrets/index.js";
+} from "../../../src/secrets/stores/index.js";
 import { validateManifest } from "../../../src/shared/manifest/validate-manifest.js";
 
 const FAKE = "sk-test-123";
@@ -42,7 +38,6 @@ describe("secret_env refs", () => {
       field: "OPENAI_API_KEY",
       scoped: true,
     });
-    // 1Password names keep their spaces.
     expect(parseSecretEnvRef("Engineering/Stripe Test/secret key").item).toBe(
       "Stripe Test",
     );
@@ -109,7 +104,6 @@ describe("scoped refs per provider", () => {
       stdout: `${FAKE}\n`,
       stderr: "",
     });
-    // The configured scope and key map do not apply to a scoped ref.
     const p = new DopplerProvider({
       project: "other",
       config: "prd",
@@ -151,7 +145,6 @@ describe("scoped refs per provider", () => {
       "--config",
       "prd",
     ]);
-    // Without a configured scope, no flags: doppler's own setup decides.
     mockExecFileAsync.mockResolvedValueOnce({
       stdout: `${FAKE}\n`,
       stderr: "",
@@ -175,7 +168,6 @@ describe("scoped refs per provider", () => {
         "a/b/lower_case": "X",
       }),
     ).toBe("lower_case");
-    // Unscoped: unchanged (override map, then derivation).
     expect(
       flatKeyFor({ vault: "a", item: "b", field: "c" }, { "a/b/c": "X" }),
     ).toBe("X");

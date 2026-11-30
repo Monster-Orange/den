@@ -1,11 +1,3 @@
-/**
- * The top bar's models (public/topbar.js, 0.3.0-dev.20): the status chip
- * (R6) from the shared rollup, the status drawer's cards and groups (R15),
- * the palette's ranking (R17) and what counts as a run (R7). And the
- * wiring the pages rely on: the health row and the sudo banner are gone,
- * every output pane is marked for the Runs chip, Local Dev runs Start and
- * Restart for the drawer and the palette.
- */
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -19,7 +11,8 @@ import {
   runOf,
   statusChip,
   statusSummary,
-} from "../../../src/ui/server/public/topbar.js";
+} from "../../../src/page-frame/ui/topbar.js";
+import { browserEntries } from "../helpers/browser-files.js";
 
 type R = {
   repo: string;
@@ -98,8 +91,6 @@ describe("the status chip (R6): the rail badge's rollup", () => {
   });
 
   it("never counts a down service while its repo's checks are still out", () => {
-    // healthCycle's partial paint: billing's web answered down, its other
-    // check hasn't (an `awaiting` row): the repo is unknown, not down.
     const sum = statusSummary(
       row([
         up("shop"),
@@ -122,7 +113,6 @@ describe("the status chip (R6): the rail badge's rollup", () => {
     expect(
       statusChip(statusSummary(row([{ repo: "a", service: "a", ok: null }]))),
     ).toMatchObject({ dot: "off", bad: false, text: "1 not checked" });
-    // Only pending answers so far: still checking, never red.
     expect(
       statusChip(
         statusSummary(
@@ -305,7 +295,6 @@ describe("runs (R7)", () => {
     expect(runOf("/api/workspace/sync?repo=shop")).toBe("sync shop");
     expect(runOf("/api/run?suite=smoke")).toBe("tests smoke");
     expect(runOf("/api/release/deploy?session=1")).toBe("deploy");
-    // Log tails and the health stream are not runs.
     expect(runOf("/api/service/logs?repo=shop&service=web")).toBeNull();
     expect(runOf("/api/service/taillog?repo=shop")).toBeNull();
     expect(runOf("/api/health/stream?env=local")).toBeNull();
@@ -317,11 +306,8 @@ describe("the pages", () => {
   const read = (f: string) => fs.readFileSync(path.join(PUBLIC, f), "utf-8");
 
   it("the bar has the search field and the three chips, in the prototype's order", () => {
-    const shell = read("shell.js");
+    const shell = read("../../../page-frame/ui/shell.js");
     const at = (s: string) => shell.indexOf(s);
-    // Den's parts, in the kit's slots (issue 95): the search in `start`
-    // (the kit's field, den-ui 0.7.0), the chips in `end`, ◐ ▾ in
-    // `account`.
     const order = [
       "DUI.searchHtml(",
       'id="den-status"',
@@ -331,8 +317,6 @@ describe("the pages", () => {
     ].map(at);
     expect(order.every((i) => i > 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
-    // The kit's top bar puts them in this order: the chips (end), Report,
-    // the bell, the version chip, then ◐ ▾ (account).
     const kit = fs.readFileSync(
       path.join(process.cwd(), "packages", "den-ui", "src", "shell-html.js"),
       "utf-8",
@@ -347,34 +331,26 @@ describe("the pages", () => {
     ].map((x) => bar.indexOf(x));
     expect(kitOrder.every((i) => i > 0)).toBe(true);
     expect([...kitOrder].sort((a, b) => a - b)).toEqual(kitOrder);
-    // The search field is #den-search with ⌘K inside it: the kit draws
-    // it (searchHtml), with no id or shortcut of Den's own overriding it.
     const search = kit.slice(kit.indexOf("export function searchHtml"));
     expect(search).toContain('esc(id || "den-search")');
     expect(search).toContain(`'<kbd aria-hidden="true">⌘K</kbd>'`);
-    // The kit's words for its placeholder and its name, in Den's language:
-    // Den passes none of its own.
     expect(shell).toContain("DUI.searchHtml({ lang: lang })");
-    // The dot row and the "+N" chip are gone from the bar.
     expect(shell).not.toContain('id="health"');
-    expect(read("header.js")).not.toMatch(/health-more|_layoutHealthRow/);
+    expect(read("../../../page-frame/ui/header.js")).not.toMatch(
+      /health-more|_layoutHealthRow/,
+    );
   });
 
   it("the sudo banner is gone, and nothing asks for the admin password up front (LK-0)", () => {
-    for (const f of fs.readdirSync(PUBLIC).filter((x) => x.endsWith(".html")))
+    for (const f of browserEntries(PUBLIC).filter((x) => x.endsWith(".html")))
       expect(read(f)).not.toMatch(/sudo-banner|sudo-lock|\/api\/sudo-password/);
-    // No page gates an action on the password: it is for sudo only.
-    for (const f of fs
-      .readdirSync(PUBLIC)
-      .filter((x) => /\.(html|js)$/.test(x)))
+    for (const f of browserEntries(PUBLIC).filter((x) =>
+      /\.(html|js)$/.test(x),
+    ))
       expect(read(f)).not.toMatch(/requireUnlock|requireSudo|checkUnlock/);
     const local = read("local-dev.html");
-    // Its six runs (syncs, a workspace's command, up/down with deps, a
-    // card's command) ask only when the server says sudo needs it, then
-    // run again.
     expect(local.match(/sudo\.see\(msg\)/g)?.length).toBe(5);
     expect(local.match(/sudo\.done\(|sudo\s*\.done\(/g)?.length).toBe(6);
-    // …and runs Start and Restart for the drawer and the palette.
     expect(local).toMatch(
       /setServiceRunner\(\(cmd, s\) =>\s*window\.runCmd\(s\.address, s\.repo, s\.service, cmd\)/,
     );
@@ -400,7 +376,13 @@ describe("the pages", () => {
   );
 
   it("is served", async () => {
-    const { UI_MODULES } = await import("../../../src/ui/server/ui-assets.js");
-    expect(UI_MODULES).toContain("/topbar.js");
+    const { domainUiFile } =
+      await import("../../../src/ui/server/ui-assets.js");
+    expect(
+      domainUiFile(
+        "/page-frame/ui/topbar.js",
+        path.resolve("src/ui/server/public"),
+      ),
+    ).toBe(path.resolve("src/page-frame/ui/topbar.js"));
   });
 });

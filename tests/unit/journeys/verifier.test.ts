@@ -1,31 +1,7 @@
-/**
- * Unit tests for the journeys deterministic assertion engine + verdict
- * composition (src/pillars/journeys/verify/).
- *
- * Contract under test (plan: jrn-verifier packet, Approach §Assertion
- * contract + §Verdict discipline):
- * - every JourneyAssertion kind of the schema union evaluates against
- *   stubbed HTTP responses — http_status, json_path_exists,
- *   json_path_equals, json_path_contains, array_min_length,
- *   array_contains_match;
- * - probe requests support method + body (POST probes like folders
- *   browse are first-class);
- * - {placeholder} binding from ledger entries regardless of feed source
- *   (http-tool or browser interception); a missing binding is an assertion
- *   FAILURE with a clear message, never a crash;
- * - all-must-pass semantics; failures carry structured
- *   {assertion, expected, actual} diagnostics;
- * - the verifier is plain code — zero LLM involvement;
- * - verdict composition: a RunOutcome with any failure_kind can NEVER
- *   compose to pass; assertions all passing + no failure_kind => passed;
- * - the probe client mirrors the http-tool contract: allowlisted base URLs
- *   only, Authorization injected harness-side, the credential never in
- *   errors or results.
- */
 
 import { describe, expect, it, jest } from "@jest/globals";
-import type { JourneyAssertion } from "../../../src/pillars/journeys/spec/schema.js";
-import { RunLedger } from "../../../src/pillars/journeys/tools/ledger.js";
+import type { JourneyAssertion } from "../../../src/gate/pillars/journeys/spec/schema.js";
+import { RunLedger } from "../../../src/gate/pillars/journeys/tools/ledger.js";
 import { testLedgerRegistry } from "./fixtures/test-app.js";
 import {
   bindPlaceholders,
@@ -34,16 +10,14 @@ import {
   runAssertions,
   type ProbeResponse,
   type VerifierProbeClient,
-} from "../../../src/pillars/journeys/verify/assertions.js";
+} from "../../../src/gate/pillars/journeys/verify/assertions.js";
 import {
   composeVerdict,
   verifyJourney,
-} from "../../../src/pillars/journeys/verify/verdict.js";
-import type { FailureKind } from "../../../src/pillars/journeys/runner.js";
+} from "../../../src/gate/pillars/journeys/verify/verdict.js";
+import type { FailureKind } from "../../../src/gate/pillars/journeys/runner.js";
 
-// ── Test helpers ─────────────────────────────────────────────────────────────
 
-/** Ledger seeded with one item (http-tool feed) + one folder (browser). */
 function seededLedger(): RunLedger {
   const ledger = new RunLedger(testLedgerRegistry());
   ledger.record(
@@ -67,7 +41,6 @@ function seededLedger(): RunLedger {
   return ledger;
 }
 
-/** Probe client stub answering from a path-keyed response table. */
 function stubClient(
   responses: Record<string, ProbeResponse>,
 ): VerifierProbeClient & {
@@ -93,9 +66,6 @@ function stubClient(
   return Object.assign(client, { calls });
 }
 
-// Realistic pilot shapes (verified against the pilot specs):
-// - folders browse response carries the node array under `items`;
-// - item messages carry role: "assistant" plus a status lifecycle field.
 const BROWSE_RESPONSE: ProbeResponse = {
   status: 200,
   body: {
@@ -116,7 +86,6 @@ const MESSAGES_RESPONSE: ProbeResponse = {
   ],
 };
 
-// ── JSONPath evaluator ───────────────────────────────────────────────────────
 
 describe("evaluateJsonPath", () => {
   it("resolves $ to the root value", () => {
@@ -165,7 +134,6 @@ describe("evaluateJsonPath", () => {
   });
 });
 
-// ── Placeholder binding ──────────────────────────────────────────────────────
 
 describe("bindPlaceholders", () => {
   it("binds {item_id} from an http-tool-fed ledger entry", () => {
@@ -216,7 +184,6 @@ describe("bindPlaceholders", () => {
   });
 });
 
-// ── Assertion kinds ──────────────────────────────────────────────────────────
 
 describe("runAssertions — assertion kinds", () => {
   it("http_status passes on an exact status match", async () => {
@@ -370,7 +337,6 @@ describe("runAssertions — assertion kinds", () => {
     const [result] = await runAssertions([assertion], seededLedger(), client);
 
     expect(result.passed).toBe(true);
-    // The POST probe body was forwarded verbatim.
     expect(client.calls[0]).toEqual({
       method: "POST",
       path: "/api/v1/folders/fold-7/browse",
@@ -464,7 +430,6 @@ describe("runAssertions — assertion kinds", () => {
   });
 });
 
-// ── Engine-level semantics ───────────────────────────────────────────────────
 
 describe("runAssertions — engine semantics", () => {
   it("a missing placeholder binding fails THAT assertion with a clear message and no probe call", async () => {
@@ -526,7 +491,6 @@ describe("runAssertions — engine semantics", () => {
   });
 });
 
-// ── Verdict composition ──────────────────────────────────────────────────────
 
 describe("composeVerdict", () => {
   const passResult = {
@@ -627,7 +591,6 @@ describe("verifyJourney", () => {
   });
 });
 
-// ── Probe client (http-tool contract mirror) ─────────────────────────────────
 
 describe("buildVerifierProbeClient", () => {
   const TOKEN = "verifier-secret-jwt";

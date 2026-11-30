@@ -1,7 +1,3 @@
-/**
- * Pure policy + command-building tests for the security pillar's plan.ts.
- * No docker, no network: everything asserts on returned data.
- */
 
 import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
 import {
@@ -17,7 +13,7 @@ import {
   scanFailed,
   summarizeZapReport,
   type SecurityEnvConfigLike,
-} from "../../../src/pillars/security/plan.js";
+} from "../../../src/gate/pillars/security/plan.js";
 import { DEFAULT_SECURITY_OWNED_HOSTS } from "../../../src/shared/den-config.js";
 
 const OWNED = ["globex.localhost", "globex.internal"];

@@ -1,21 +1,3 @@
-/**
- * Issue 1407: a bulk restart (restart-stale: the bell's and Settings'
- * "Restart N agents at their next idle") checks each agent first and
- * answers per agent, so nothing waits silently:
- *
- *   now      idle: restarting now
- *   turn     mid-turn: restarts when its turn ends
- *   job      its turn ended, but a background job it started still runs
- *            (what it runs, and for how long): not restarted until the
- *            person says Restart now, which ends the job
- *   unknown  Den can't tell when its turn ends: not restarted; Restart now
- *
- * A turn that ends while a job still runs reports the job, never a silent
- * wait to the timeout.
- *
- * A real host on a temp socket with a scripted PTY: nothing runs. The
- * processes under the agent are a fake list. Invented names only.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -73,7 +55,6 @@ describe("jobCommandOf: what a background shell runs", () => {
   });
 });
 
-/** Stop waits for the session to end, and each scripted one ends on TERM. */
 function endOnTerm(r: Rig): void {
   r.deps.stopWaitMs = 3_000;
   const push = r.made.push.bind(r.made);
@@ -89,7 +70,6 @@ function endOnTerm(r: Rig): void {
   };
 }
 
-/** Its transcript: the turn ended (`ended`), or a turn is running. */
 function transcript(r: Rig, token: string, ended: boolean): void {
   const claude = path.join(r.dir, "claude-config");
   const dir = path.join(claude, "projects", "-work");
@@ -115,7 +95,6 @@ function transcript(r: Rig, token: string, ended: boolean): void {
   r.deps.env = { ...r.deps.env, CLAUDE_CONFIG_DIR: claude };
 }
 
-/** One running agent, "planner" in north; its session's pid. */
 async function started() {
   const r = await rig();
   endOnTerm(r);
@@ -227,7 +206,6 @@ describe("issue 1407: a bulk restart answers per agent", () => {
 
   it("can't tell when its turn ends: 'unknown', not restarted", async () => {
     const { r } = await started();
-    // No transcript Den can read.
     r.deps.env = {
       ...r.deps.env,
       CLAUDE_CONFIG_DIR: path.join(r.dir, "none"),

@@ -8,11 +8,11 @@ import {
   readKept,
   readStateJson,
 } from "../../src/shared/state-backup.js";
-import { NotificationStore } from "../../src/shared/notifications.js";
+import { NotificationStore } from "../../src/notifications/notifications.js";
 import { agentIdTaken, readRecord } from "../../src/shared/agents/records.js";
-import { defaultId } from "../../src/ui/cli/agent-ops.js";
-import { stateKeptLines } from "../../src/ui/cli/doctor-command.js";
-import { startStateKeptBell } from "../../src/ui/server/state-kept-bell.js";
+import { defaultId } from "../../src/agents/agent-ops.js";
+import { stateKeptLines } from "../../src/doctor/doctor-state-kept.js";
+import { startStateKeptBell } from "../../src/notifications/state-kept-bell.js";
 
 const tmps: string[] = [];
 const stops: Array<() => void> = [];

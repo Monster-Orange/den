@@ -1,14 +1,7 @@
-/**
- * Issue 1225: services.restore_on_boot (on by default since 0.4.46) is in
- * Settings and `config`: a toggle, the page's POST field
- * restore_services_on_boot writing user.yml services.restore_on_boot (the
- * rest of services stays), and `config services.restore_on_boot=false`.
- * No second key: the issue's resume_after_restart is this one.
- */
 import { describe, expect, it } from "@jest/globals";
 import * as cliRows from "../../../src/shared/settings-cli-rows.js";
 import { configKeyNames } from "../../../src/ui/cli/config-command.js";
-import { DEN_SETTINGS } from "../../../src/ui/server/public/settings-registry.js";
+import { DEN_SETTINGS } from "../../../src/settings/ui/settings-registry.js";
 
 type Row = {
   id: string;

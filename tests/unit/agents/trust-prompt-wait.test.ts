@@ -1,22 +1,3 @@
-/**
- * Issue 659: the folder-trust question in plain words.
- *
- * What happened: an agent's start stopped at its runtime's "Do you trust
- * the files in this folder?" question, and Den showed nothing; after a No
- * it showed only "exited (1)".
- *
- *   1. While the question is on its screen, the agent's row (and so its
- *      pane) says "Waiting: trust this folder?", it counts as waiting,
- *      and the bell has a "needs you" item saying so.
- *   2. After an exit that came from declining it, the row, `agents list`
- *      and the bell say "Didn't start: this folder isn't trusted. Resume
- *      and choose Yes."
- *   3. Answered Yes: the wait and its bell item go.
- *
- * Den looks at the screen (trustTick), never types the answer: it is the
- * person's. A real host on a temp socket and a scripted PTY: nothing
- * runs. Invented names only.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -69,7 +50,6 @@ async function listedRow(r: Rig) {
   }).find((x) => x.agent === ID)!;
 }
 
-/** Started; its runtime asks whether to trust the folder. */
 async function asking(r: Rig) {
   r.deps.env = {
     ...r.deps.env,
@@ -91,11 +71,9 @@ describe("issue 659, clause 1: the question on screen", () => {
       expect.objectContaining({ kind: "waiting", agent: ID }),
     ]);
     expect((await jsonRow(r)).trustWait).toBe(true);
-    // The Agents page's list: waiting, and why (its row and its pane).
     const row = await listedRow(r);
     expect(row.waiting).toBe(true);
     expect(row.waitingWhy).toBe("trust");
-    // The bell: one "needs you" item, in plain words.
     const items = bell(r);
     expect(items).toHaveLength(1);
     expect(items[0]).toMatchObject({
@@ -106,7 +84,6 @@ describe("issue 659, clause 1: the question on screen", () => {
     r.out.length = 0;
     expect(await agents(r, "list", "-w", "north")).toBe(0);
     expect(r.out.join("\n")).toContain(WAITING);
-    // Looked at again: said once.
     expect(await ops.trustTick(d)).toEqual([]);
     expect(bell(r)).toHaveLength(1);
   }, 30_000);
@@ -186,11 +163,15 @@ describe("issue 659: the words, in en, es and ja", () => {
       },
       Intl,
     });
-    for (const f of ["shell.js", "i18n/es.js", "i18n/ja.js"])
+    for (const f of [
+      "../../../page-frame/ui/shell.js",
+      "i18n/es.js",
+      "i18n/ja.js",
+    ])
       try {
         vm.runInContext(fs.readFileSync(path.join(PUBLIC, f), "utf-8"), ctx);
       } catch {
-        /* shell.js stops at its first DOM use */
+        /* empty */
       }
     return window.denMessages as Record<string, Record<string, string>>;
   }

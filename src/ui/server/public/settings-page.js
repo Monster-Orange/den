@@ -1,27 +1,4 @@
-/**
- * The Settings page (R21, 0.3.0-dev.19): /settings, inside the shell. The
- * prototype's look (den-shell.html: page header, sections, rows, segmented
- * buttons, swatches, the navigation list) applied to every row of the
- * SETTINGS registry (shell.js), with:
- *
- *   - categories on the left (a nav, the current one aria-current) and
- *     their rows on the right, one section per category;
- *   - a search box (/ focuses it) that filters rows by label, description
- *     and keywords: a match stays under its category's heading, empty
- *     categories hide, and "No settings match" shows when nothing does;
- *     the count is announced (aria-live polite);
- *   - the URL keeps #<category> and ?q=, so a setting can be linked to,
- *     and reload and back/forward work.
- *
- * Nothing writes except an explicit change: loading, searching, moving
- * between categories and changing the hash or query read only. A control
- * writes on its change (the per-workspace editor on Save, as before), and
- * says "✓ Saved" or "✗ Save failed".
- *
- * The pure parts (matching, filtering, the URL) are exported for tests.
- */
 
-/** The search's terms: lower-case words, every one of which must match. */
 import { projectLabel } from "./workspace-picker.js";
 
 export function terms(q) {
@@ -31,14 +8,12 @@ export function terms(q) {
     .filter(Boolean);
 }
 
-/** Whether a row matches the query (its label, description and keywords). */
 export function rowMatches(row, q) {
   const ts = terms(q);
   if (!ts.length) return true;
   const hay = [
     row.label,
     row.description,
-    // The English too: the palette's ?q= is a row's English label.
     row.en?.label,
     row.en?.description,
     ...(row.keywords || []),
@@ -48,14 +23,6 @@ export function rowMatches(row, q) {
   return ts.every((t) => hay.includes(t));
 }
 
-/**
- * A row in the page's language (0.4.45): its label (set.<id>), description
- * (set.<id>.d) and option labels (set.<id>.o.<value>) through `tr`
- * (window.denShell.tr): a built-in row reads the catalogs; a row a
- * distribution or plugin adds may bring its own as `messages`
- * ({ es: { "set.<id>": … }, ja: … }), else it shows its English. The
- * English stays on `en` for search.
- */
 export function localizeRow(r, tr) {
   if (typeof tr !== "function") return r;
   const k = `set.${r.id}`;
@@ -79,7 +46,6 @@ export function localizeRow(r, tr) {
   };
 }
 
-/** A category in the page's language: setc.<id> and setc.<id>.d. */
 export function localizeCategory(c, tr) {
   if (typeof tr !== "function") return c;
   const k = `setc.${c.id}`;
@@ -90,11 +56,6 @@ export function localizeCategory(c, tr) {
   };
 }
 
-/**
- * The sections to draw: each category (by order) with its matching rows
- * (by order, then registration), empty ones left out. Rows whose category
- * isn't registered wait for it.
- */
 export function sections(categories, rows, q) {
   const out = [];
   const ordered = rows
@@ -108,14 +69,12 @@ export function sections(categories, rows, q) {
   return out;
 }
 
-/** { category, q } from a location (its hash and ?q=). */
 export function readLocation(loc) {
   const params = new URLSearchParams(loc.search || "");
   const hash = decodeURIComponent(String(loc.hash || "").replace(/^#/, ""));
   return { category: hash || null, q: params.get("q") || "" };
 }
 
-/** The URL for a category and query, keeping the other params. */
 export function settingsUrl(loc, { category, q }) {
   const params = new URLSearchParams(loc.search || "");
   if (q) params.set("q", q);
@@ -128,7 +87,6 @@ export function settingsUrl(loc, { category, q }) {
   );
 }
 
-/** The page's own en words, for where there is no shell (a unit test). */
 const EN_FALLBACK = {
   "set.ui.countNone": "No settings match",
   "set.ui.count": "{n} settings match",
@@ -146,16 +104,11 @@ function enT(key, vars) {
   );
 }
 
-/** "3 settings match" / "1 setting matches" / "No settings match". */
 export function countText(n, t = enT) {
   if (!n) return t("set.ui.countNone");
   return t("set.ui.count", { n });
 }
 
-/**
- * The scope tag's text: User, Project setup · <project>, Distribution ·
- * read-only. `workspace` is the name the project shows (0.4.45).
- */
 export function scopeText(row, workspace, t = enT) {
   if (row.scope === "distribution") return t("set.ui.scopeDist");
   if (row.scope === "workspace")
@@ -165,7 +118,6 @@ export function scopeText(row, workspace, t = enT) {
   return t("set.ui.scopeUser");
 }
 
-// ── the page ──────────────────────────────────────────────────────────────
 
 const esc = (s) =>
   String(s ?? "").replace(
@@ -177,25 +129,12 @@ const esc = (s) =>
   );
 const slug = (id) => String(id).replace(/[^a-zA-Z0-9_-]/g, "-");
 const SWATCHES = ["accent", "ok", "warn", "bad", "bg", "surface", "text"];
-/**
- * Issue 163: how long a link to a row or category keeps it in view while
- * content above it loads late (the persona list), at most. Any scroll,
- * key, click or touch of yours ends it sooner. A page-only constant, not
- * a Setting: it never limits anything, it only stops holding a place.
- */
 export const ANCHOR_MS = 10_000;
-/** How long the arrived-at row stays marked after it last moved. */
 export const MARK_MS = 2_500;
 
-/**
- * Mount the page into `root` (#den-content's settings markup). `deps`:
- * { shell, appearance: { ensureAppearance, setAppearance } }.
- */
 export async function mountSettings(deps) {
   const shell = deps.shell;
-  /** A catalog word (0.4.45: the page's own words go through it). */
   const L = (k, v) => shell.t(k, v);
-  /** A project's name as it shows (Hub's when linked; 0.4.45). */
   let wsPayload = null;
   const wsName = (slug) => (wsPayload ? projectLabel(wsPayload, slug) : slug);
   const $ = (id) => document.getElementById(id);
@@ -228,12 +167,6 @@ export async function mountSettings(deps) {
     if (!r.ok) throw new Error(`${url}: ${r.status}`);
     return r.json();
   }
-  /**
-   * BUSY-1: a save through the working pop-up: nothing shows for a fast
-   * one (the row says Saved itself); a slow one says it is saving, and a
-   * failure says so with Try again. The control pressed waits with it.
-   * The answer's data, or null.
-   */
   function busySave(url, body) {
     const sh = window.denShell;
     const run = (headers) => sh.api("POST", url, body, { headers });
@@ -243,12 +176,9 @@ export async function mountSettings(deps) {
       el && el !== document.body && "disabled" in el ? el : undefined;
     return sh.busyAction("save", run, { button, toastFast: false });
   }
-  /** POST /api/settings; merges the reply. true when saved. */
   async function post(patch) {
     const reply = await busySave("/api/settings", patch);
     if (!reply) return false;
-    // Every setting the reply returns (0.4.13): a fixed list here left a
-    // new row's pressed button on its old value until a reload.
     for (const [k, v] of Object.entries(reply))
       if (k !== "ok" && v !== undefined) ctx.data[k] = v;
     return true;
@@ -260,13 +190,11 @@ export async function mountSettings(deps) {
       ...patch,
     });
     if (!reply) return false;
-    // Every field the reply returns (issue 160: the policy rows too).
     const { ok: _ok, ...fields } = reply;
     ctx.wsSettings = { ...(ctx.wsSettings || {}), ...fields };
     return true;
   }
   async function loadWorkspaceSettings() {
-    // 0.4.1: under an invalid config it answers 422; the rows show none.
     if (window.denShell?.configInvalid?.() === true) {
       ctx.wsSettings = null;
       return;
@@ -278,13 +206,11 @@ export async function mountSettings(deps) {
       : null;
   }
 
-  // Everything the rows read, read once (GET only).
   const [data, appearance, scope] = await Promise.all([
     getJson("/api/settings").catch(() => null),
     deps.appearance.ensureAppearance().catch(() => ({})),
     getJson("/api/scope").catch(() => null),
   ]);
-  // 0.4.1: under an invalid config /api/workspaces answers 422; slugs then.
   wsPayload =
     shell.configInvalid?.() === true
       ? null
@@ -296,11 +222,9 @@ export async function mountSettings(deps) {
   ctx.data = data;
   ctx.appearance = appearance;
   ctx.scope = scope;
-  // The Workspace rows follow the view; with All active, they ask which.
   ctx.workspaces = scope?.inView || [];
   const askWs = !scope || scope.scope === "all";
   const q = new URLSearchParams(location.search);
-  // #80: ?project=, with ?ws= read as its old name.
   const wanted = q.get("project") || q.get("ws");
   ctx.workspace = !askWs
     ? scope.scope
@@ -315,7 +239,6 @@ export async function mountSettings(deps) {
   let state = readLocation(location);
   search.value = state.q;
 
-  // ── drawing ─────────────────────────────────────────────────────────
   function tag(from) {
     return from
       ? ` <span class="den-tagx" title="${esc(L("set.ui.from", { from }))}">${esc(from)}</span>`
@@ -324,7 +247,6 @@ export async function mountSettings(deps) {
   function currentCategory(list) {
     const ids = list.map((s) => s.category.id);
     if (ids.includes(state.category)) return state.category;
-    // Issue 268: a row's id (/settings#agents.default_mode) is its category.
     const holds = list.find((s) => s.rows.some((r) => r.id === state.category));
     return holds ? holds.category.id : (ids[0] ?? null);
   }
@@ -342,14 +264,21 @@ export async function mountSettings(deps) {
       )
       .join("");
   }
-  /** The sections, in the page's language (0.4.45). */
   function localSections() {
     const tr = shell.tr;
+    const rows = shell.settings().filter(rowShown);
     return sections(
       shell.settingsCategories().map((c) => localizeCategory(c, tr)),
-      shell.settings().map((r) => localizeRow(r, tr)),
+      rows.map((r) => localizeRow(r, tr)),
       state.q,
     );
+  }
+  function rowShown(r) {
+    try {
+      return typeof r.shown !== "function" || r.shown(ctx) !== false;
+    } catch {
+      return true;
+    }
   }
   function draw() {
     const list = localSections();
@@ -390,12 +319,6 @@ export async function mountSettings(deps) {
       "</section>"
     );
   }
-  /**
-   * A row's value while its save is out: { v }. A redraw then (a plugin's
-   * rows, the appearance, the hash) draws what was just chosen, not the
-   * old value, so a switch doesn't flip back and get a second save
-   * (issue 424). Only single-value controls: a list row saves a part.
-   */
   const pending = new Map();
   const PENDING_TYPES = [
     "toggle",
@@ -418,9 +341,6 @@ export async function mountSettings(deps) {
     const v = typeof o === "function" ? o(ctx) : o;
     return Array.isArray(v) ? v : [];
   }
-  // A custom control draws itself (it may act through its own API rather
-  // than save a value: Settings › Access), so it renders whether or not the
-  // row has a write.
   function drawsItself(r) {
     return (
       r.control?.type === "custom" && typeof r.control.render === "function"
@@ -484,7 +404,6 @@ export async function mountSettings(deps) {
           )
           .join("") +
         "</select>";
-      // Issue 172: a select may say what its value means (quiet hours).
       const notice = r.control.notice?.(ctx);
       if (notice) ctl += `<p class="set-warn" role="status">${esc(notice)}</p>`;
     } else if (t === "number") {
@@ -499,13 +418,11 @@ export async function mountSettings(deps) {
           ? `<span class="set-unit" aria-hidden="true">${esc(c.unit)}</span>`
           : "");
     } else if (t === "text") {
-      // Issue 158: a field may stop at the server's limit.
       const ml = r.control.maxLength;
       const max = Number.isInteger(ml) ? ` maxlength="${ml}"` : "";
       ctl = `<input type="text" id="${cid}" data-focus-key="${id}" value="${esc(v)}"${max} ${desc}>`;
     } else if (t === "toggle") {
       ctl = `<input type="checkbox" class="set-check" id="${cid}" data-focus-key="${id}"${v ? " checked" : ""} ${desc}>`;
-      // Bell v6: a switch may say what being off means (waiting).
       const notice = r.control.notice?.(ctx);
       if (notice) ctl += `<p class="set-warn" role="status">${esc(notice)}</p>`;
     } else if (t === "langmap") {
@@ -565,8 +482,6 @@ export async function mountSettings(deps) {
       `<div class="set-row" id="setting-${id}" data-setting="${esc(r.id)}" data-scope="${esc(r.scope)}">` +
       `<div class="row">${label}<div class="ctl">${ctl}</div>` +
       `<span class="set-scope" data-scope="${esc(r.scope)}">${esc(scopeText(r, ctx.workspace ? wsName(ctx.workspace) : null, L))}</span></div>` +
-      // helpInControl: the control shows its own help line (mock v6);
-      // the description stays for screen readers.
       `<div class="d${r.helpInControl ? " den-sr" : ""}" id="${did}">${esc(r.description)}${note}${tag(r.from)}</div>` +
       `<span class="set-saved" role="status" id="s-${id}"></span>` +
       "</div>"
@@ -629,7 +544,6 @@ export async function mountSettings(deps) {
     }).join("");
   }
 
-  // ── writing: only on an explicit change ────────────────────────────────
   async function save(r, v) {
     const el = $(`s-${slug(r.id)}`);
     let ok = false;
@@ -640,7 +554,6 @@ export async function mountSettings(deps) {
     } catch {
       ok = false;
     } finally {
-      // A later save of the same row keeps its own.
       if (pending.get(r.id) === mine) pending.delete(r.id);
     }
     draw();
@@ -737,8 +650,6 @@ export async function mountSettings(deps) {
         }
       });
     else if (t === "workspace-editor")
-      // Saves on change, like every other row (SA's dev.20 run: a
-      // separate Save gave no sign that a choice was not saved yet).
       row.addEventListener("change", (e) => {
         if (e.target.type === "radio" && e.target.checked)
           save(r, e.target.value);
@@ -752,7 +663,6 @@ export async function mountSettings(deps) {
     }
   }
 
-  // ── search, categories, the URL (all read-only) ────────────────────────
   function go({ category, q }, how) {
     state = { category: category ?? state.category, q: q ?? state.q };
     const url = settingsUrl(location, state);
@@ -784,7 +694,6 @@ export async function mountSettings(deps) {
   });
   body.addEventListener("change", async (e) => {
     if (e.target.id !== "set-ws") return;
-    // Which workspace the rows are about: a read, never a write.
     ctx.workspace = e.target.value;
     const params = new URLSearchParams(location.search);
     params.set("ws", ctx.workspace);
@@ -806,9 +715,6 @@ export async function mountSettings(deps) {
     scrollToCategory(a.dataset.cat, true);
     focusHeading(a.dataset.cat);
   });
-  // Arriving at a category (a link, the hash, back/forward) puts focus on
-  // its heading, so a screen reader starts there. A search in the URL
-  // keeps focus where it is.
   function focusHeading(id) {
     const h = id && $(`h-${id}`);
     if (!h) return;
@@ -818,13 +724,10 @@ export async function mountSettings(deps) {
   const arrive = () => {
     const cur = currentCategory(localSections());
     markCurrent(cur);
-    // Plain /settings stays at the top: the title and the search box are
-    // what you land on. Only a URL that names a category moves you to it.
     if (!state.category) {
       unanchor();
       return;
     }
-    // Issue 268: a category's id, to its section; a row's id, to that row.
     const rowId = state.category !== cur ? slug(state.category) : null;
     anchorTo(
       () => (rowId ? $(`setting-${rowId}`) : $(`cat-${cur}`)),
@@ -838,11 +741,6 @@ export async function mountSettings(deps) {
       },
     );
   };
-  // Issue 163: the place a link arrived at holds while late content (the
-  // persona list, a plugin's rows) loads above it, and waits for the row
-  // if it isn't drawn yet. It lets go at your first scroll, key, click or
-  // touch, or after ANCHOR_MS. The row is marked until it has stayed put
-  // for MARK_MS.
   let anchor = null;
   const LET_GO = ["wheel", "keydown", "pointerdown", "touchstart"];
   function unanchor() {
@@ -854,7 +752,6 @@ export async function mountSettings(deps) {
     clearTimeout(a.end);
     for (const ev of LET_GO)
       window.removeEventListener(ev, unanchor, { capture: true });
-    // The mark stays a moment longer, so it can be seen.
     a.unmark();
   }
   function anchorTo(find, focus) {
@@ -893,7 +790,6 @@ export async function mountSettings(deps) {
         typeof ResizeObserver === "function"
           ? new ResizeObserver(() => anchor === a && place())
           : null,
-      // A redraw (a plugin's rows, the appearance) replaces the rows.
       mo: new MutationObserver(() => anchor === a && place()),
       end: setTimeout(unanchor, ANCHOR_MS),
       unmark: () => unmark(true),
@@ -913,7 +809,6 @@ export async function mountSettings(deps) {
   };
   window.addEventListener("popstate", fromUrl);
   window.addEventListener("hashchange", fromUrl);
-  // `/` focuses the search, unless you are typing somewhere.
   document.addEventListener("keydown", (e) => {
     if (e.key !== "/" || e.metaKey || e.ctrlKey || e.altKey) return;
     const tg = e.target;
@@ -927,13 +822,8 @@ export async function mountSettings(deps) {
     search.focus();
     search.select();
   });
-  // Your pick holds while the smooth scroll runs (SA's dev.21 run: the spy
-  // walked aria-current through every category it passed). It lets go on
-  // scrollend, or, where there is none, once the scroll has been still for
-  // a while, at most ~1s after the last move; then the spy looks again.
   let locked = null;
   let lockTimer = 0;
-  /** The page's height when the pick locked (den#143: it may grow). */
   let lockedHeight = 0;
   const hasScrollEnd = scroller && "onscrollend" in scroller;
   function unlock() {
@@ -941,14 +831,10 @@ export async function mountSettings(deps) {
     const id = locked;
     locked = null;
     clearTimeout(lockTimer);
-    // den#143: rows that load late can grow the page while it scrolls, so
-    // the scroll ends where your pick was, not where it is. Go there again,
-    // only then: a scroll of your own is never undone.
     if (scroller && scroller.scrollHeight !== lockedHeight && offTarget(id))
       scrollToCategory(id, false);
     spy();
   }
-  /** Whether section `id` is away from where a category click puts it. */
   function offTarget(id) {
     const el = $(`cat-${id}`);
     if (!el || !scroller) return false;
@@ -957,8 +843,6 @@ export async function mountSettings(deps) {
     const box = scroller.getBoundingClientRect();
     const top = el.getBoundingClientRect().top - box.top - under;
     if (Math.abs(top) <= 8) return false;
-    // At the foot, a short last section can't reach the header: in view is
-    // where it goes.
     const atEnd =
       scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 2;
     return !(atEnd && top > 0 && top < scroller.clientHeight);
@@ -967,15 +851,12 @@ export async function mountSettings(deps) {
     locked = id;
     lockedHeight = scroller ? scroller.scrollHeight : 0;
     clearTimeout(lockTimer);
-    // No scroll may come at all (already there): let go after ~1s.
     lockTimer = setTimeout(unlock, 1000);
   }
   scroller?.addEventListener("scrollend", unlock);
-  // The section in view is the current one (the URL keeps your pick).
   scroller?.addEventListener("scroll", () => {
     if (locked) {
       markCurrent(locked);
-      // Still moving: the fallback waits for the scroll to settle.
       clearTimeout(lockTimer);
       lockTimer = setTimeout(unlock, hasScrollEnd ? 1000 : 150);
       return;
@@ -984,8 +865,6 @@ export async function mountSettings(deps) {
   });
   function spy() {
     const box = scroller.getBoundingClientRect();
-    // Below the sticky header (R21a): a section is current once it reaches
-    // the header's foot, where a category click scrolls it to.
     const under =
       parseFloat(getComputedStyle(scroller).getPropertyValue("--set-top")) || 0;
     const top = box.top + under + 24;
@@ -994,8 +873,6 @@ export async function mountSettings(deps) {
     all.forEach((s) => {
       if (s.getBoundingClientRect().top <= top) cur = s.dataset.cat;
     });
-    // At the bottom, the last short sections can never reach the line:
-    // your pick (a click, the hash) wins if it is in view, else the last.
     const atEnd =
       scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 2;
     if (atEnd && all.length) {
@@ -1008,7 +885,6 @@ export async function mountSettings(deps) {
     }
     if (cur) markCurrent(cur);
   }
-  // The registry or the appearance changed (a plugin, the ◐ menu): repaint.
   window.addEventListener("den:settings", () => draw());
   window.addEventListener("den:appearance", () => {
     ctx.appearance = deps.appearance.appearanceState();

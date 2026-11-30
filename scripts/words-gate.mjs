@@ -30,9 +30,6 @@ const git = (...args) =>
     maxBuffer: 256 * 1024 * 1024,
   });
 
-// Until the sweep of existing strings lands, the gate reads from the
-// commit named in scripts/words-base.txt (strings before it are the
-// sweep's); after the sweep the file says origin/main.
 let base = process.env.DEN_WORDS_BASE;
 if (!base) {
   try {
@@ -45,7 +42,7 @@ if (!base) {
       .find((l) => l && !l.startsWith("#"));
     if (named && named !== "origin/main") base = named;
   } catch {
-    /* no file: the merge base */
+    /* empty */
   }
 }
 if (!base) {
@@ -59,7 +56,6 @@ if (!base) {
   }
 }
 
-/** Issue 770: other products' screen text, left out of the gate. */
 const VENDORED = "src/shared/agents/detect/rules";
 const VENDORED_HEADER = /^\/\*\*[\s\S]{0,1500}?vendored-screen-text: \S/;
 
@@ -79,7 +75,6 @@ for (const f of changedVendored) {
   try {
     head = readFileSync(f, "utf-8").slice(0, 2000);
   } catch {
-    /* gone from the working tree: git's copy is what counts */
     head = git("show", `HEAD:${f}`).slice(0, 2000);
   }
   if (!VENDORED_HEADER.test(head)) {
@@ -96,7 +91,7 @@ const diff = git(
   "--no-color",
   "-M30%",
   "-C30%",
-  "--diff-filter=ACMR",
+  "--diff-filter=ACDMR",
   base,
   "--",
   "src/*.ts",
@@ -106,7 +101,6 @@ const diff = git(
   `:(exclude)${VENDORED}/**`,
 );
 
-/** A page's lines inside <script>…</script> (1-based), read as code. */
 const scriptLines = new Map();
 function inScript(f, at) {
   if (!scriptLines.has(f)) {
@@ -115,7 +109,7 @@ function inScript(f, at) {
     try {
       text = readFileSync(f, "utf-8");
     } catch {
-      /* gone: none */
+      /* empty */
     }
     let open = false;
     text.split("\n").forEach((l, i) => {
@@ -130,7 +124,6 @@ function inScript(f, at) {
   return scriptLines.get(f).has(at);
 }
 
-/** A page's lines inside <style>…</style>: CSS, which no one reads as words. */
 const styleLines = new Map();
 function inStyle(f, at) {
   if (!styleLines.has(f)) {
@@ -139,7 +132,7 @@ function inStyle(f, at) {
     try {
       text = readFileSync(f, "utf-8");
     } catch {
-      /* gone: none */
+      /* empty */
     }
     let open = false;
     text.split("\n").forEach((l, i) => {
@@ -154,7 +147,6 @@ function inStyle(f, at) {
   return styleLines.get(f).has(at);
 }
 
-// A block re-indented under a new wrapper is not new text (0.4.48).
 const moved = movedLines(diff);
 let file = "";
 let lineNo = 0;

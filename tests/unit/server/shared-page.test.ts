@@ -1,8 +1,3 @@
-/**
- * Issue 103, "share this page" (shared-page.ts): what a host shares is
- * checked, its HTML reduced to text, and it reaches the agent as quoted
- * data from the host's origin, never as instructions. Invented names only.
- */
 import { describe, expect, it } from "@jest/globals";
 import { AgentError } from "../../../src/ui/cli/agent-ops.js";
 import {

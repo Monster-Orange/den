@@ -1,9 +1,3 @@
-/**
- * The Workspace ▾ menu's model (R4, 0.3.0-dev.18): the view scope, with
- * the focus (the CLI default) marked. Since 0.4.11, choosing a workspace
- * also makes it the CLI default, so there is no separate item for it: the
- * model names the focus, and each workspace row says so in its tooltip.
- */
 import { describe, expect, it } from "@jest/globals";
 import {
   buildScopeMenuModel,

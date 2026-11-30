@@ -1,9 +1,3 @@
-/**
- * `den logs [repo]`: target resolution (explicit args alias-resolved like
- * use-local/use-managed, addresses pass through, cwd repo as fallback) and the
- * tail loop (wait-for-source polling, not-found messaging, signal/EPIPE
- * cleanup so a live `docker logs -f` child is never orphaned).
- */
 import {
   afterEach,
   beforeEach,
@@ -13,7 +7,7 @@ import {
   jest,
 } from "@jest/globals";
 
-jest.mock("../../../src/shared/environment-manager/log-tail.js", () => ({
+jest.mock("../../../src/projects/environment-manager/log-tail.js", () => ({
   resolveTailSources: jest.fn(),
   followTailSources: jest.fn(),
 }));
@@ -21,12 +15,12 @@ jest.mock("../../../src/shared/environment-manager/log-tail.js", () => ({
 import {
   followTailSources,
   resolveTailSources,
-} from "../../../src/shared/environment-manager/log-tail.js";
+} from "../../../src/projects/environment-manager/log-tail.js";
 import {
   resolveLogsTarget,
   tailServiceLogs,
 } from "../../../src/ui/cli/logs-command.js";
-import { buildAliasResolver } from "../../../src/shared/environment-manager/derivation/alias.js";
+import { buildAliasResolver } from "../../../src/projects/environment-manager/derivation/alias.js";
 import type { ResolvedService } from "../../../src/shared/types/index.js";
 
 const mockResolveSources = resolveTailSources as jest.MockedFunction<
@@ -93,7 +87,6 @@ describe("resolveLogsTarget", () => {
   });
 });
 
-// ── tailServiceLogs ───────────────────────────────────────────────────────────
 
 type TailHandle = ReturnType<typeof followTailSources>;
 type TailSource = ReturnType<typeof resolveTailSources>[number];
@@ -109,7 +102,6 @@ describe("tailServiceLogs", () => {
   let resolveDone: (code: number) => void = () => {};
   let stop: jest.Mock;
 
-  /** followTailSources mock: pending tail whose handlers/stop we can drive. */
   const installHandle = (): void => {
     stop = jest.fn();
     mockFollowSources.mockImplementation(
@@ -145,7 +137,7 @@ describe("tailServiceLogs", () => {
   it("tails, forwards line/meta output, and returns the tail's exit code", async () => {
     mockResolveSources.mockReturnValue([source]);
     const p = tailServiceLogs(svc);
-    await Promise.resolve(); // let listeners attach
+    await Promise.resolve();
     const opts = mockFollowSources.mock.calls[0][1];
     opts.onLine("a log line");
     opts.onMeta("switched source");
@@ -164,8 +156,6 @@ describe("tailServiceLogs", () => {
     const p = tailServiceLogs(svc);
     await Promise.resolve();
 
-    // Our handlers are the newly-appended ones; invoke them directly rather
-    // than emitting real events (which would also fire jest's own listeners).
     const sigHandler = process.listeners("SIGTERM").at(-1) as () => void;
     const errHandler = process.stdout.listeners("error").at(-1) as () => void;
     expect(process.listeners("SIGTERM").length).toBe(sigBefore + 1);
@@ -187,7 +177,7 @@ describe("tailServiceLogs", () => {
       .mockReturnValueOnce([])
       .mockReturnValue([source]);
     const p = tailServiceLogs(svc, { waitForSourceMs: 10_000 });
-    await jest.advanceTimersByTimeAsync(2_000); // two 1s polls
+    await jest.advanceTimersByTimeAsync(2_000);
     resolveDone(0);
     expect(await p).toBe(0);
     expect(mockResolveSources).toHaveBeenCalledTimes(3);

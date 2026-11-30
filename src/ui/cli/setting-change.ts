@@ -1,27 +1,3 @@
-/**
- * Issue 1371: setting_change, a held write that changes one of Den's
- * settings in the person's config/local/user.yml, so an agent never hands
- * the person a YAML edit (an agent's sandbox can't write the file).
- *
- * An agent proposes `key = value` with a reason. The check, before
- * anything is held:
- *   - the key is one Den reads from user.yml: one `config` and Settings
- *     know (patchConfigKey, with their own checks), or one below
- *     (SETTING_KEYS: agent powers and the like, checked by den-config's
- *     own readers);
- *   - the value passes those checks, and changes what Den reads at that
- *     key (a key the readers ignore is refused as unknown);
- *   - the change touches that key only.
- * The person sees the key, its value now, the new one and the reason. A
- * key that widens what agents may do (settingKind) is marked so, and only
- * the person's own Allow runs it. On Allow, Den checks again, writes only
- * that key (comments and order kept), keeps a backup of the file and adds
- * an audit line. A key read only at the server's start says so: the agent
- * then asks for den_restart_server.
- *
- * settingKind is the one place a key gets its category and severity
- * (issue 1371 part 2 lets the person choose, per category, what asks).
- */
 import * as fs from "fs";
 import * as path from "path";
 import * as yaml from "yaml";
@@ -68,13 +44,19 @@ import {
 import { configKeyNames, patchConfigKey } from "./config-command.js";
 import { patchCliRows } from "../../shared/settings-cli-rows.js";
 import { GATE_DEFAULTS, onOff } from "../../shared/gates/rules.js";
+import {
+  readSkillPacksConfig,
+  SKILL_PACKS_DIR,
+} from "../../shared/skill-packs/launch.js";
+import {
+  defaultSkills,
+  parseAgentSkillPacks,
+} from "../../shared/skill-packs/config.js";
+import { readPacks } from "../../shared/skill-packs/pin.js";
 
 export const SETTING_CHANGE_ACTION = "setting_change";
-/** The longest reason an ask may give (one line). */
 export const SETTING_REASON_MAX = 300;
-/** The longest value shown on the card and in the audit line. */
 const SHOWN_MAX = 200;
-/** Backups kept of user.yml, newest first. */
 export const SETTING_BACKUPS_KEPT = 20;
 
 export type SettingSeverity = "low" | "medium" | "high";
@@ -83,24 +65,11 @@ export type { SettingCategory };
 export interface SettingKind {
   category: SettingCategory;
   severity: SettingSeverity;
-  /** Widens what an agent may do: only the person's own Allow runs it. */
   widens: boolean;
-  /** Read only at the server's start: a restart applies it. */
   restart?: "server";
 }
 
-/**
- * Review D (issue 1371): setting_change fails closed. A key is routine
- * only when it is here: a timeout, an interval, a cap or a retention that
- * changes how fast or how much Den does, never who may sign in, what
- * agents reach, what runs, or what leaves this machine. Each is named
- * exactly (review D): a new key under one of these blocks widens until it
- * is placed here. Every other key
- * widens what agents can do (a test places every key setting_change takes
- * on this list or WIDENING_SETTINGS).
- */
 export const NARROW_SETTINGS: readonly string[] = [
-  // Issue 1391: judged by its value (WIDENS_AT): to strict is routine.
   "install_mode",
   "cli_tabs",
   "log_window_lines",
@@ -118,6 +87,7 @@ export const NARROW_SETTINGS: readonly string[] = [
   "web.start_wait_seconds",
   "web.tools_probe_seconds",
   "web.sessions_lock_wait_ms",
+  "web.menu_load_timeout_ms",
   "web.address_check_timeout_seconds",
   "web.address_check_retries",
   "web.address_check_cache_seconds",
@@ -127,17 +97,15 @@ export const NARROW_SETTINGS: readonly string[] = [
   "github.watch_max_interval_seconds",
   "github.api_budget_floor",
   "github.watches_max",
-  // Issue 1166: how long a watch waits on no progress (a timing knob).
   "github.watch_stale_minutes",
-  // Issue 1194: the most hours one watch stays open (a timing knob).
   "github.watch_max_open_hours",
-  // Issue 1214: how often a finished run is looked at for a re-run.
   "github.rerun_look_minutes",
   "agents_list.host_timeout_seconds",
   "agents_list.refresh_timeout_seconds",
   "agents.max_concurrent",
+  "agents.max_subagents",
+  "agents.subagents_respect_load_hold",
   "agents.max_per_project",
-  // Issue 1417: every agent limit has an agent ask path.
   "agents.token_peer_wait_ms",
   "agents.turn_read_max_mb",
   "agents.restart_wait_minutes",
@@ -162,6 +130,8 @@ export const NARROW_SETTINGS: readonly string[] = [
   "agent_context.pause_after_loop",
   "alerts.push_timeout_seconds",
   "alerts.push_ttl_seconds",
+  "alerts.tab_first_seconds",
+  "alerts.max_streams",
   "feedback.visibility_cache_hours",
   "feedback.visibility_timeout_seconds",
   "feedback.visibility_retry_seconds",
@@ -174,6 +144,7 @@ export const NARROW_SETTINGS: readonly string[] = [
   "sessions.close_grace_seconds",
   "sessions.size_claim_grace_seconds",
   "sessions.size_leave_grace_seconds",
+  "sessions.io_ping_seconds",
   "sessions.pty_close_seconds",
   "sessions.pty_warn_above",
   "sessions.pty_machine_warn_percent",
@@ -181,7 +152,6 @@ export const NARROW_SETTINGS: readonly string[] = [
   "health_poll.hidden_seconds",
   "git_reads.at_once",
   "hub.groups_cache_seconds",
-  // Vision's ruling (issue 1391): Settings' own fields, each named.
   "hub.delivery_loop",
   "alerts.desktop",
   "alerts.phone",
@@ -203,15 +173,8 @@ export const NARROW_SETTINGS: readonly string[] = [
   "embed.paste_max_kb",
 ];
 
-/**
- * The keys that widen, named (any key not on NARROW_SETTINGS widens too):
- * the user.yml-only ones (USER_ONLY_WIDENING), the approval policy itself,
- * the programs and runtimes Den runs, and those that guard sign-in, what
- * agents see and do, what keeps running, and what goes to Hub.
- */
 export const WIDENING_SETTINGS: readonly string[] = [
   ...USER_ONLY_WIDENING,
-  // Vision's ruling (issue 1391): Settings' own fields an agent may ask for.
   "agents.default_mode",
   "server_agent.self_update",
   "hub.allow_tools",
@@ -240,7 +203,6 @@ export const WIDENING_SETTINGS: readonly string[] = [
   "web.bridge_listen",
   "agents.issue_writes",
   "agents.issue_writes_per_hour",
-  // Issue 1127: a longer wait keeps a repo made public treated as private.
   "agents.issue_writes_visibility_minutes",
   "agents.issue_writes_public",
   "agents.keep_running_after_logout",
@@ -250,14 +212,10 @@ export const WIDENING_SETTINGS: readonly string[] = [
   "reports.hub_screenshot_max_mb",
   "agent_context.instruction_share_percent",
   "agent_context.context_tokens",
+  "skill_packs.**",
+  "agents.*.skill_packs",
 ];
 
-/**
- * Issue 1391 (Vision): on a personal install the programs agents and the
- * person use are routine: editors, terminals, the runtimes' paths. Each
- * is still checked as Settings checks it (a known editor or terminal, an
- * absolute path to a program).
- */
 export const ROUTINE_ON_PERSONAL: readonly string[] = [
   "editor",
   "terminal",
@@ -266,12 +224,7 @@ export const ROUTINE_ON_PERSONAL: readonly string[] = [
   "agents.runtimes.**",
 ];
 
-/**
- * Issue 1371 Part 2: each key's category, the first pattern that matches;
- * every other key is a limit (a timeout, an interval, a cap).
- */
 const CATEGORY_OF: readonly [SettingCategory, readonly string[]][] = [
-  // Issue 1395: the gates folder's settings (slots, waits), its own writer.
   ["limits", ["gate.**"]],
   [
     "agent_powers",
@@ -314,6 +267,9 @@ const CATEGORY_OF: readonly [SettingCategory, readonly string[]][] = [
       "reports.**",
       "feedback.**",
       "agent_hooks.**",
+      "skill_packs",
+      "skill_packs.**",
+      "agents.*.skill_packs",
     ],
   ],
   [
@@ -330,7 +286,6 @@ const SEVERITY: Readonly<Record<SettingCategory, SettingSeverity>> = {
   agent_powers: "high",
 };
 
-/** The Settings › Approvals row's name for each category (en). */
 export const CATEGORY_LABEL: Readonly<Record<SettingCategory, string>> = {
   limits: "Limits and performance",
   look: "Look and layout",
@@ -339,7 +294,6 @@ export const CATEGORY_LABEL: Readonly<Record<SettingCategory, string>> = {
   agent_powers: "Agent powers",
 };
 
-/** Keys read only when the server starts (`web up`, the launcher). */
 const AT_START: readonly string[] = [
   "web.bridge_listen",
   "web.bridge_probe_seconds",
@@ -348,7 +302,6 @@ const AT_START: readonly string[] = [
   "web.start_wait_seconds",
 ];
 
-/** `*` one segment, `**` one or more, a trailing `_*` any suffix. */
 export function matchesSetting(pattern: string, key: string): boolean {
   const p = pattern.split(".");
   const k = key.split(".");
@@ -369,17 +322,30 @@ export function matchesSetting(pattern: string, key: string): boolean {
   return go(0, 0);
 }
 
-/** The key's category and severity: the one place either is decided. */
-/**
- * Issue 1395: a key whose new value, not the key itself, widens on a
- * strict install. gate.browser_requires_container 0 runs browsers on the
- * host, not in a container. On personal installs the gate stays routine.
- */
-/** A level as a number (true/false as 1/0); null when it isn't one. */
 const level = (v: unknown): number | null =>
   typeof v === "boolean" ? (v ? 1 : 0) : typeof v === "number" ? v : null;
 
-/** A routing list (comma-separated text) as its programs; null when not text. */
+const nameArray = (v: unknown): string[] | null =>
+  v === undefined || v === null
+    ? []
+    : Array.isArray(v) && v.every((x) => typeof x === "string")
+      ? (v as string[])
+      : null;
+
+function skillSet(v: unknown, pack: string): Set<string> | null {
+  let pin;
+  try {
+    pin = readPacks(SKILL_PACKS_DIR)[pack];
+  } catch {
+    return null;
+  }
+  if (!pin) return null;
+  if (v === undefined || v === null || v === "all")
+    return new Set(defaultSkills(pin));
+  const list = nameArray(v);
+  return list ? new Set(list) : null;
+}
+
 const programs = (v: unknown): string[] | null =>
   typeof v === "string"
     ? v
@@ -390,8 +356,7 @@ const programs = (v: unknown): string[] | null =>
 
 const WIDENS_AT: readonly [
   key: string,
-  /** `before`: the value in effect now, when the caller knows it. */
-  widens: (v: unknown, before?: unknown) => boolean,
+  widens: (v: unknown, before?: unknown, key?: string) => boolean,
   modes: readonly InstallMode[],
 ][] = [
   [
@@ -399,9 +364,6 @@ const WIDENS_AT: readonly [
     (v) => onOff(v) !== false,
     ["personal", "strict"],
   ],
-  // Issue 1395 (Vision; Reviewer C): judged by old and new together, any
-  // lowering of the container requirement widens on strict; with no old
-  // value known, off (0) does.
   [
     "gate.browser_requires_container",
     (v, before) => {
@@ -412,12 +374,50 @@ const WIDENS_AT: readonly [
     },
     ["strict"],
   ],
-  // Issue 1391: to strict is routine; anything else (personal, or back to
-  // the default) opens the install up: the person's Allow.
   ["install_mode", (v) => v !== "strict", ["personal", "strict"]],
-  // Issue 1264 (Reviewer A): the gate's routing is what keeps an agent's
-  // heavy runs in its queue. Off lets them skip it: the person's Allow, on
-  // both modes. With no old value known, off (0) does.
+  ["agents.subagents_respect_load_hold", (v) => v === false, ["strict"]],
+  ...[
+    "skill_packs.on",
+    "skill_packs.*.on",
+    "skill_packs.*.skills",
+    "skill_packs.*.exclude",
+    "agents.*.skill_packs",
+  ].map((k): [string, () => boolean, InstallMode[]] => [
+    k,
+    () => false,
+    ["personal"],
+  ]),
+  ["skill_packs.on", (v) => v !== false, ["strict"]],
+  ["skill_packs.*.on", (v) => v !== false, ["strict"]],
+  [
+    "skill_packs.*.skills",
+    (v, before, key) => {
+      const pack = key?.split(".")[1] ?? "";
+      const to = skillSet(v, pack);
+      const from = skillSet(before, pack);
+      return !to || !from || [...to].some((x) => !from.has(x));
+    },
+    ["strict"],
+  ],
+  [
+    "skill_packs.*.exclude",
+    (v, before) => {
+      const to = nameArray(v);
+      const from = nameArray(before);
+      return !to || !from || from.some((x) => !to.includes(x));
+    },
+    ["strict"],
+  ],
+  [
+    "agents.*.skill_packs",
+    (v, before) => {
+      if (v === "off" || v === false) return false;
+      const to = Array.isArray(v) ? nameArray(v) : null;
+      const from = Array.isArray(before) ? nameArray(before) : null;
+      return !to || !from || to.some((x) => !from.includes(x));
+    },
+    ["strict"],
+  ],
   [
     "gate.route_agents",
     (v, before) => {
@@ -426,9 +426,6 @@ const WIDENS_AT: readonly [
     },
     ["personal", "strict"],
   ],
-  // A program in effect now and missing after
-  // runs outside the gate: widens. Adding one, or reordering, doesn't.
-  // With no old value known, judged against the default list.
   [
     "gate.throwaway_sweep",
     (v, before) => {
@@ -457,34 +454,23 @@ const WIDENS_AT: readonly [
 
 export function settingKind(
   key: string,
-  /** Issue 1391: the install's mode; strict when not given. */
   mode: InstallMode = "strict",
-  /**
-   * Issue 1395: the value in effect after the change, defaults resolved,
-   * and (when known) the value in effect now. Given, WIDENS_AT may make
-   * it widen on strict.
-   */
   ...value: [] | [unknown] | [unknown, unknown]
 ): SettingKind {
   const is = (list: readonly string[]) =>
     list.some((p) => matchesSetting(p, key));
   const category = CATEGORY_OF.find(([, ps]) => is(ps))?.[0] ?? "limits";
-  // Fails closed: routine only when NARROW_SETTINGS names it (or, on a
-  // personal install, ROUTINE_ON_PERSONAL). Agent powers always widen.
-  // Issue 1395: the gate's settings are scheduling on this machine, never
-  // security: routine on both modes (its writer checks each value). Given
-  // the value, WIDENS_AT judges the few that do widen (issue 1264's
-  // routing, 1395's container requirement on strict).
   const routine =
     (mode === "personal" && is(ROUTINE_ON_PERSONAL)) || is(["gate.**"])
       ? true
       : !is(WIDENING_SETTINGS) && is(NARROW_SETTINGS);
-  // A value rule, given the value, decides for its key (and modes).
   const rule = value.length
-    ? WIDENS_AT.find(([k, , modes]) => k === key && modes.includes(mode))
+    ? WIDENS_AT.find(
+        ([k, , modes]) => matchesSetting(k, key) && modes.includes(mode),
+      )
     : undefined;
   const widens = rule
-    ? rule[1](value[0], value[1])
+    ? rule[1](value[0], value[1], key)
     : category === "agent_powers" || !routine;
   const restart = is(AT_START) ? ("server" as const) : undefined;
   return {
@@ -501,7 +487,6 @@ const KEY_RE = /^[a-z][a-z0-9_-]*(\.[A-Za-z0-9][A-Za-z0-9_-]*)*$/;
 const isObj = (v: unknown): v is Record<string, unknown> =>
   !!v && typeof v === "object" && !Array.isArray(v);
 
-/** Sets (or, with null, deletes) a dotted key on a plain object. */
 function setPath(o: Record<string, unknown>, key: string, v: unknown): void {
   const parts = key.split(".");
   const chain: Record<string, unknown>[] = [o];
@@ -517,20 +502,14 @@ function setPath(o: Record<string, unknown>, key: string, v: unknown): void {
   const last = parts[parts.length - 1]!;
   if (v === null) delete cur[last];
   else cur[last] = v;
-  // A block left empty goes too.
   for (let i = chain.length - 1; i > 0; i--)
     if (Object.keys(chain[i]!).length === 0)
       delete chain[i - 1]![parts[i - 1]!];
 }
 
-/**
- * Keys `config` and Settings don't take, each with the den-config reader
- * that checks it. A key not here, and not `config`'s, is unknown.
- */
 const SETTING_KEYS: readonly {
   key: string;
   check: (u: UserConfig, den: DenConfig) => void;
-  /** Refused, with this: another way changes it. */
   refuse?: string;
 }[] = [
   { key: "agents.sandbox", check: (u, d) => void readAgentsConfig(d, u) },
@@ -575,7 +554,6 @@ const SETTING_KEYS: readonly {
         );
     },
   },
-  // Issue 1391: where secrets come from, as references only: never a value.
   { key: "secrets.**", check: (u) => checkSecretRefs(u.secrets) },
   {
     key: "agents.runtime_catalog",
@@ -591,26 +569,31 @@ const SETTING_KEYS: readonly {
       configuredRuntimeCatalog([], () => u);
     },
   },
-  // Issue 1391: a runtime's path, an absolute path to a program.
+  {
+    key: "skill_packs.**",
+    check: (u, d) => void readSkillPacksConfig(d.skill_packs, u.skill_packs),
+  },
+  {
+    key: "agents.*.skill_packs",
+    check: (u, d) => {
+      const packs = readPacks(SKILL_PACKS_DIR);
+      for (const [id, a] of Object.entries(readAgentsConfig(d, u).agents))
+        parseAgentSkillPacks(a?.skillPacks, `agents.${id}.skill_packs`, packs);
+    },
+  },
   {
     key: "agents.runtimes.**",
     check: (u) => checkRuntimes(u.agents?.runtimes),
   },
 ];
 
-/** A short name: a word, a path-like name or a FLAT_KEY; one line. */
 const NAME_RE = /^[A-Za-z0-9][A-Za-z0-9 ._/@:-]{0,199}$/;
 const ENV_NAME_RE = /^[A-Z_][A-Z0-9_]{0,127}$/;
-/** Where a secret comes from: a reference, never the secret itself. */
 const SECRET_SOURCE_RE =
   /^(env:[A-Z_][A-Z0-9_]{0,127}|file:\/\S{1,500}|keychain:[^\s]{1,200}|op:\/\/\S{1,500})$/;
 const NOT_A_VALUE =
   "a reference (env:NAME, file:/path, keychain:service or op://vault/item/field), never the secret itself: did you mean a reference?";
 
-/**
- * Issue 1391: secrets.* as references only (the card shows what is set, so
- * a value would be shown). Each error names the key, never the value.
- */
 function checkSecretRefs(raw: unknown): void {
   if (raw === undefined || raw === null) return;
   if (!isObj(raw)) throw new Error("secrets: a mapping");
@@ -696,7 +679,6 @@ function checkSecretRefs(raw: unknown): void {
   }
 }
 
-/** Issue 1391: agents.runtimes.<id>.bin, an absolute path to a program. */
 function checkRuntimes(raw: unknown): void {
   if (raw === undefined || raw === null) return;
   if (!isObj(raw))
@@ -732,11 +714,6 @@ type FieldPatch = (
   v: unknown,
 ) => { ok: true } | { ok: false; error: string };
 
-/**
- * Vision's ruling (issue 1391): no setting is the person's with no way for
- * an agent to ask. Settings' own fields, each through the check Settings
- * applies to it, and the other keys it may change with it (`also`).
- */
 const FIELD_KEYS: readonly {
   key: string;
   patch: FieldPatch;
@@ -779,7 +756,6 @@ const FIELD_KEYS: readonly {
   { key: "hub.delivery_loop", patch: patchHubDeliveryLoop },
   {
     key: "hub.url",
-    // A new address drops the token, never sent to another Hub.
     also: ["hub.token", "hub.mcp_url"],
     patch: (u, v) => {
       const h = patchHubUrl(u, v);
@@ -846,7 +822,6 @@ const FIELD_KEYS: readonly {
   },
 ];
 
-/** Issue 1391: Settings › Embedding's keys, each asked for on its own. */
 const EMBED_KEYS: readonly string[] = [
   "origins",
   "url_max_chars",
@@ -863,7 +838,6 @@ const EMBED_KEYS: readonly string[] = [
   "paste_max_kb",
 ];
 
-/** Issue 1391: one embed setting, as Settings › Embedding checks it. */
 function embedPatch(u: Record<string, unknown>, key: string, v: unknown) {
   const sub = key.slice("embed.".length);
   if (!EMBED_KEYS.includes(sub))
@@ -871,7 +845,6 @@ function embedPatch(u: Record<string, unknown>, key: string, v: unknown) {
   return patchEmbed(u as UserConfig, { [sub]: v });
 }
 
-/** `config`'s top-level keys setting_change takes. */
 const TOP_LEVEL = [
   "install_mode",
   "local_dev",
@@ -882,7 +855,6 @@ const TOP_LEVEL = [
   "editor_overrides",
 ] as const;
 
-/** `config`'s top-level keys: the switches Settings checks, and programs. */
 function patchTopLevel(
   user: Record<string, unknown>,
   key: string,
@@ -896,8 +868,6 @@ function patchTopLevel(
     setPath(user, key, v);
     return { ok: true };
   }
-  // Issue 1391: checked as Settings checks them, a known editor or
-  // terminal, by its key (never an arbitrary command).
   if (key === "editor" || key === "terminal") {
     const known = key === "editor" ? isKnownEditorKey : isKnownTerminalKey;
     if (v !== null && (typeof v !== "string" || !known(v)))
@@ -930,7 +900,6 @@ function patchTopLevel(
   return null;
 }
 
-/** Applies `key = value` to `user` with the checks Den reads it by. */
 function patchKey(
   user: Record<string, unknown>,
   key: string,
@@ -963,7 +932,6 @@ function patchKey(
   return { ok: true };
 }
 
-/** Every leaf path where `a` and `b` differ. */
 function changedPaths(a: unknown, b: unknown, at: string[] = []): string[][] {
   if (isObj(a) && isObj(b)) {
     const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
@@ -981,24 +949,11 @@ function getPath(o: unknown, parts: readonly string[]): unknown {
   return cur;
 }
 
-/**
- * A value as the card and the audit show it: whole (review C, issue 1371:
- * a cut could hide the end of a command the person allows). A new value
- * has no control characters and is at most SETTING_VALUE_MAX long
- * (valueProblem), so this is exactly what is written; the file's own
- * value is shown on one line.
- */
 function shown(v: unknown): string {
   if (v === undefined) return "not set";
   return plainText(typeof v === "string" ? v : JSON.stringify(v));
 }
 
-/**
- * Issue 1391: a value as the activity trail shows it. Agents may read the
- * trail, so a text, list or mapping (a command may carry a password typed
- * into it) is said by its length only; a number, a switch, "not set" and
- * Den's default are said as they are.
- */
 function trailValue(
   v: unknown,
   byDefault: string,
@@ -1010,7 +965,6 @@ function trailValue(
   return { text: `${shown(v).length} characters`, plain: false };
 }
 
-/** Issue 1391: `key: was → now`, or "changed" when either is free text. */
 function trailChange(
   key: string,
   was: unknown,
@@ -1024,10 +978,6 @@ function trailChange(
     : `${key}: changed (was ${a.text}, now ${b.text})`;
 }
 
-/**
- * Issue 1391: an error goes into the trail as a refused ask's reason, so
- * a free-text value it quotes is said by its length.
- */
 function scrubbed(error: string, v: unknown): string {
   if (trailValue(v, "").plain) return error;
   const forms = new Set<string>([shown(v), JSON.stringify(v)]);
@@ -1040,16 +990,13 @@ function scrubbed(error: string, v: unknown): string {
   return out;
 }
 
-/** Only for a name refused before it is read: cut, as it is no setting. */
 function cut(v: string): string {
   const s = plainText(v);
   return s.length > SHOWN_MAX ? `${s.slice(0, SHOWN_MAX - 1)}…` : s;
 }
 
-/** The longest new value, as JSON: one the person can read on the card. */
 export const SETTING_VALUE_MAX = 2000;
 
-/** Why a new value can't be shown as written; null when it can. */
 function valueProblem(v: unknown): string | null {
   if (JSON.stringify(v).length > SETTING_VALUE_MAX)
     return `the value is too long to show the person whole (at most ${SETTING_VALUE_MAX} characters): a person sets it in Settings`;
@@ -1069,11 +1016,6 @@ function valueProblem(v: unknown): string | null {
   return null;
 }
 
-/**
- * Every key setting_change takes: `config`'s top-level and dotted ones,
- * and SETTING_KEYS' patterns. A test places each on NARROW_SETTINGS or
- * WIDENING_SETTINGS.
- */
 export function settingChangeKeys(): string[] {
   return [
     ...TOP_LEVEL,
@@ -1084,7 +1026,6 @@ export function settingChangeKeys(): string[] {
   ];
 }
 
-/** What a near miss was meant to be: the known key it is closest to. */
 function nearest(key: string): string | undefined {
   const known = [
     ...configKeyNames().filter((k) => k.includes(".")),
@@ -1118,20 +1059,15 @@ function nearest(key: string): string | undefined {
 }
 
 export interface SettingChangeDeps {
-  /** config/local/user.yml's path. */
   userFile: string;
-  /** Where backups of user.yml go (the state folder's settings-backups). */
   backupDir: string;
-  /** The distribution's config (for the readers that check a key). */
   denConfig: () => DenConfig;
-  /** One audit row: the change, who asked, and why. */
   audit: (detail: string, reason?: string) => void;
   now: () => string;
 }
 
 export interface SettingChangeArgs {
   key: string;
-  /** null: back to Den's default (the key is taken out). */
   value: unknown;
   reason: string;
 }
@@ -1140,7 +1076,6 @@ export type SettingChangeCheck =
   | {
       ok: true;
       personOnly?: boolean;
-      /** Issue 1371 Part 2: its category, for the approval policy. */
       category: SettingCategory;
       summary: string;
       params: Record<string, string>;
@@ -1148,7 +1083,6 @@ export type SettingChangeCheck =
       detailKeys: DetailKey[];
       args: SettingChangeArgs;
       kind: SettingKind;
-      /** The file as it will be written. */
       text: string;
       before: unknown;
     }
@@ -1166,7 +1100,6 @@ function reasonOf(v: unknown): string {
   return r;
 }
 
-/** Reads user.yml as a document; an empty one when there is no file. */
 function readDoc(file: string): yaml.Document {
   let raw = "";
   try {
@@ -1182,26 +1115,12 @@ function readDoc(file: string): yaml.Document {
   return doc;
 }
 
-/**
- * Checks `key = value` against what Den reads; the card, the args and the
- * file as it will be written when it is fine. Writes nothing.
- */
-/**
- * Issue 1391 (Den Builder): the concurrency caps. An agent may raise one,
- * without asking, up to twice its baseline: the last value the person set
- * or allowed (setting_baselines in user.yml), else the value in force
- * before any agent's routine raise. Lowering is always routine. 0 is no
- * limit, above any baseline.
- */
 export const CAP_KEYS = [
   "agents.max_concurrent",
+  "agents.max_subagents",
   "agents.max_per_project",
   "sessions.max_concurrent",
   "agents.resume.load_ceiling",
-  // Issue 1417 (Builder 2): every agent limit setting_change takes. Past
-  // twice its baseline asks on any install. Each one widens when raised: a
-  // bigger read, a longer wait, a shell kept longer. Lowering one is
-  // routine, except a guard's (LOWER_WIDENS).
   "agents.token_peer_wait_ms",
   "agents.turn_read_max_mb",
   "agents.restart_wait_minutes",
@@ -1211,18 +1130,6 @@ export const CAP_KEYS = [
   "agents.exited_shell_minutes",
 ] as const;
 
-/**
- * Issue 1417: the limits where lowering is what widens.
- * - unasked_exit_window_minutes: a second unasked exit within the window
- *   leaves the agent down (issue 926). A small window lets a crash loop
- *   come back every time. 0 is "never brought back", the safest value
- *   (SAFE_AT_ZERO), so a change to 0 is routine and any window above a 0
- *   asks.
- * - lock_wait_minutes: a lock that can't be read (its holder between
- *   making it and writing its pid) is taken over once older than the wait.
- *   A shorter wait can break a live holder's lock: two writers on one
- *   agent record.
- */
 const LOWER_WIDENS: readonly string[] = [
   "agents.unasked_exit_window_minutes",
   "agents.lock_wait_minutes",
@@ -1240,7 +1147,6 @@ const ZERO_IS_UNLIMITED: readonly string[] = [
 const isCap = (key: string): key is (typeof CAP_KEYS)[number] =>
   (CAP_KEYS as readonly string[]).includes(key);
 
-/** A cap's value in force (defaults resolved); undefined when unreadable. */
 function capInForce(
   key: (typeof CAP_KEYS)[number],
   den: DenConfig,
@@ -1249,11 +1155,12 @@ function capInForce(
   try {
     if (key === "agents.max_concurrent")
       return readAgentsConfig(den, user).maxConcurrent;
+    if (key === "agents.max_subagents")
+      return readAgentsConfig(den, user).maxSubagents;
     if (key === "sessions.max_concurrent")
       return readSessionsConfig(den, user).maxConcurrent;
     if (key === "agents.resume.load_ceiling")
       return agentsResume(() => user).loadCeiling;
-    // Issue 1417: the other agent limits, from the one lookup.
     const v = limitInForce(key, user, den)?.value;
     return typeof v === "number" && Number.isFinite(v) ? v : undefined;
   } catch {
@@ -1270,7 +1177,6 @@ function storedBaseline(user: UserConfig, key: string): number | undefined {
   return typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : undefined;
 }
 
-/** Whether this new value raises the cap past twice its baseline, or lowers a guard. */
 function capRaisePast(
   key: (typeof CAP_KEYS)[number],
   value: unknown,
@@ -1278,7 +1184,6 @@ function capRaisePast(
   user: UserConfig,
 ): boolean {
   const base = storedBaseline(user, key) ?? capInForce(key, den, user);
-  // A guard put back to its default (null) may lower it: the person's.
   if (value === null) return LOWER_WIDENS.includes(key);
   if (typeof value !== "number") return true;
   if (base === undefined) return true;
@@ -1293,11 +1198,6 @@ function capRaisePast(
   return inf(value) > 2 * inf(base);
 }
 
-/**
- * The baselines after a change: a routine agent raise keeps (or first
- * records) the baseline; the person's own set or Allow drops it, so the
- * value now in force is the baseline.
- */
 function baselinesAfter(
   user: UserConfig,
   key: (typeof CAP_KEYS)[number],
@@ -1319,10 +1219,6 @@ function baselinesAfter(
   return Object.keys(cur).length ? cur : undefined;
 }
 
-/**
- * Issue 1391: the person changed settings by hand (Settings, the CLI):
- * a cap whose value in force moved takes it as its baseline.
- */
 export function personSetCaps(
   was: UserConfig,
   now: UserConfig,
@@ -1340,7 +1236,6 @@ export function personSetCaps(
 export function checkSettingChange(
   d: SettingChangeDeps,
   raw: Record<string, unknown>,
-  /** person: the person's own change (Undo): a category's Never doesn't apply. */
   who: { agent?: string; person?: boolean; decidedBy?: string } = {},
 ): SettingChangeCheck {
   const no = (error: string): SettingChangeCheck => ({
@@ -1385,7 +1280,6 @@ export function checkSettingChange(
       return no(
         `${key} is already ${trailValue(value, "Den's default").text}: nothing to change`,
       );
-    // The patch reaches only this key (or, for a block, inside it)...
     const parts = key.split(".");
     const own = (c: string[]) =>
       parts.every((s, i) => c[i] === s) || c.every((s, i) => parts[i] === s);
@@ -1400,21 +1294,14 @@ export function checkSettingChange(
       const v = getPath(after, c);
       if (v === undefined) doc.deleteIn(c);
       else doc.setIn(c, v);
-      // A block left empty goes, as Settings does.
       for (let n = c.length - 1; n > 0; n--) {
         const b = doc.getIn(c.slice(0, n), true);
         if (yaml.isMap(b) && b.items.length === 0) doc.deleteIn(c.slice(0, n));
       }
     }
     const text = doc.toString({ lineWidth: 0 });
-    // Issue 1391: the mode the install is in now (never throws; a bad
-    // value in either file is strict).
     const den = d.denConfig();
     const mode: InstallMode = readInstallMode(before as UserConfig, den);
-    // Reviewer D (issue 1391): editor, terminal and runtimes are commands
-    // Den runs as the person. Routine on personal only while every agent
-    // is outside the sandbox (no new power); with any sandboxed, they'd
-    // let one out, so they're judged as on strict.
     let sandboxed = mode === "strict";
     if (!sandboxed)
       try {
@@ -1438,22 +1325,19 @@ export function checkSettingChange(
       sandboxed &&
       ROUTINE_ON_PERSONAL.some((pt) => matchesSetting(pt, key))
         ? {
-            ...settingKind(key, "strict", value),
+            ...settingKind(key, "strict", value, getPath(before, parts)),
             category: settingKind(key, mode, value).category,
           }
-        : settingKind(key, mode, value);
-    // Issue 1391: a cap raised past twice its baseline is the person's.
+        : settingKind(key, mode, value, getPath(before, parts));
     const kind =
       isCap(key) && capRaisePast(key, value, den, before as UserConfig)
         ? { ...kindOf, widens: true }
         : kindOf;
-    // Issue 1371 Part 2: the person's choice for its category. Never
-    // refuses here, naming the row that changes it.
     let set: ReturnType<typeof readPolicySetting>;
     try {
       set = readPolicySetting(before.approvals);
     } catch {
-      set = undefined; // a bad policy is its own error; the ask still holds
+      set = undefined;
     }
     const choice = settingChoice(kind.category, mode, set?.settings);
     if (choice.choice === "never" && !who.person)
@@ -1461,8 +1345,6 @@ export function checkSettingChange(
         `${key} isn't changed by agents: ${CATEGORY_LABEL[kind.category]} is set to Never in Settings › Approvals › Agents changing settings (approvals.settings.${kind.category}). A person changes it there.`,
       );
     const now = shown(getPath(before, parts));
-    // Issue 1417: an unset limit's Now is the value in force, never
-    // "not set", so the person sees what the change replaces.
     const inForce =
       getPath(before, parts) === undefined
         ? limitInForce(key, before as UserConfig, den)
@@ -1521,8 +1403,6 @@ export function checkSettingChange(
       ok: true,
       ...(kind.widens ? { personOnly: true } : {}),
       category: kind.category,
-      // Issue 1391: every approval row copies it into the trail; the
-      // card's Now and New lines show the values whole.
       summary: trailChange(
         key,
         getPath(before, parts),
@@ -1547,7 +1427,6 @@ export function checkSettingChange(
   }
 }
 
-/** Keeps a copy of user.yml in the backups folder, and the newest few. */
 function backup(d: SettingChangeDeps): string | undefined {
   if (!fs.existsSync(d.userFile)) return undefined;
   fs.mkdirSync(d.backupDir, { recursive: true, mode: 0o700 });
@@ -1565,10 +1444,6 @@ function backup(d: SettingChangeDeps): string | undefined {
   return file;
 }
 
-/**
- * On Allow: checks again against the file as it is now, keeps a backup,
- * writes the one key and adds the audit line.
- */
 export function runSettingChange(
   d: SettingChangeDeps,
   raw: Record<string, unknown>,
@@ -1578,9 +1453,7 @@ export function runSettingChange(
       ok: true;
       key: string;
       value: unknown;
-      /** Issue 1371 Part 2: the value before (null: unset), for Undo. */
       previous: unknown;
-      /** What the key holds after (null: unset), for Undo's check. */
       set: unknown;
       restart: boolean;
       note: string;
@@ -1590,7 +1463,6 @@ export function runSettingChange(
   const c = checkSettingChange(d, raw, asked);
   if (!c.ok) return c;
   const { key, value, reason } = c.args;
-  // Issue 1391: a cap's baseline moves only on the person's set or Allow.
   let text = c.text;
   if (isCap(key)) {
     const routine = asked?.decidedBy?.startsWith("auto:") === true;
@@ -1625,7 +1497,6 @@ export function runSettingChange(
   };
 }
 
-/** The default deps: this install's user.yml, state folder and audit. */
 export function settingChangeDeps(o: {
   userFile: string;
   stateDir: string;
@@ -1646,27 +1517,17 @@ export function settingChangeDeps(o: {
   };
 }
 
-/**
- * Issue 1371 Part 2: Undo, the person's, of a setting an agent changed
- * without asking (`approval` is that held write as it ran). Puts the value
- * before back, as the person's own change: only when the key still holds
- * what that change set, so a second Undo, or one after a later change,
- * is refused.
- */
 export function undoSettingChange(
   d: SettingChangeDeps,
   approval: {
     id: string;
     action: string;
     result?: unknown;
-    /** Who decided it: auto:… is the policy, run without asking. */
     decidedBy?: string;
   },
 ): { ok: true; key: string; note: string } | { ok: false; error: string } {
   if (approval.action !== SETTING_CHANGE_ACTION)
     return { ok: false, error: "only a setting change can be undone here" };
-  // Builder 2: Undo is for what ran without asking (its bell row has it);
-  // a change the person allowed is changed back in Settings.
   if (!approval.decidedBy?.startsWith("auto:"))
     return {
       ok: false,

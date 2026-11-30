@@ -1,11 +1,3 @@
-/**
- * 1Password for a Den running as a service: where the service-account token
- * comes from (secrets.onepassword.token), op's failure reasons in plain
- * words, and the token never leaving the op child's env.
- *
- * Fake `security` and `op` scripts sit first on PATH; the real ones are
- * never run.
- */
 import {
   afterAll,
   afterEach,
@@ -30,7 +22,7 @@ import {
   createSecretsProvider,
   opTokenSourceSetting,
   resolveSecretEnv,
-} from "../../../src/shared/secrets/index.js";
+} from "../../../src/secrets/stores/index.js";
 import {
   doctorRows,
   formatDoctor,
@@ -47,7 +39,6 @@ function script(name: string, body: string): void {
   fs.chmodSync(f, 0o755);
 }
 
-// Fake security: the item "op-service-account" holds TOKEN; -w prints it.
 script(
   "security",
   `svc=""; w=0
@@ -55,8 +46,6 @@ while [ $# -gt 0 ]; do case "$1" in -s) svc="$2"; shift;; -w) w=1;; esac; shift;
 if [ "$svc" != "op-service-account" ]; then exit 44; fi
 if [ $w = 1 ]; then echo "${TOKEN}"; fi`,
 );
-// Fake op: says whether it got the token (never prints it); FAKE_OP_STDERR
-// makes it fail with that text.
 script(
   "op",
   `if [ -n "$FAKE_OP_STDERR" ]; then echo "$FAKE_OP_STDERR" >&2; exit 1; fi
@@ -77,7 +66,6 @@ beforeEach(() => {
   fs.rmSync(USER_YML, { force: true });
 });
 afterEach(() => {
-  // Keep process.env the real object: a child's PATH lookup needs it.
   for (const k of Object.keys(process.env))
     if (!(k in savedEnv)) delete process.env[k];
   Object.assign(process.env, savedEnv);
@@ -99,7 +87,6 @@ describe("keychain source", () => {
     });
     const r = await resolveWith(p);
     expect(r).toEqual({ ok: true, env: { K: "got-token" } });
-    // Not left behind in this process.
     expect(process.env.OP_SERVICE_ACCOUNT_TOKEN).toBeUndefined();
   });
 
@@ -326,11 +313,8 @@ describe("the token never leaks", () => {
     const texts: string[] = [];
     try {
       const p = createSecretsProvider("1password", readSecretsConfig());
-      // The config-built provider reads the real platform; on macOS this
-      // resolves, elsewhere it fails with a reason. Both must be clean.
       const ok = await resolveSecretEnv({ K: REF }, p, "svc");
       texts.push(JSON.stringify(ok));
-      // A hostile op that echoes the token on stderr.
       process.env.FAKE_OP_STDERR = `boom ${TOKEN}`;
       const bad = await resolveSecretEnv(
         { K: REF },
@@ -351,7 +335,6 @@ describe("the token never leaks", () => {
       );
       expect(good.ok).toBe(true);
       texts.push(JSON.stringify(good));
-      // The Settings API's value and doctor, with the keychain source set.
       texts.push(opTokenSourceSetting());
       const rows = doctorRows();
       texts.push(JSON.stringify(rows), formatDoctor(rows, "Den").join("\n"));
@@ -419,7 +402,6 @@ describe("Settings", () => {
     expect(of("env:OP_SERVICE_ACCOUNT_TOKEN")).toBe(
       "env: OP_SERVICE_ACCOUNT_TOKEN",
     );
-    // A pasted token is not echoed.
     expect(of(TOKEN)).not.toContain(TOKEN);
   });
 });

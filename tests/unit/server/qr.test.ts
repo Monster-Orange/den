@@ -1,14 +1,7 @@
-/**
- * SEC-2a's QR encoder (public/qr.js, Den's own: byte mode, level M,
- * versions 1 to 10). Its matrices equal an independent encoder's for the
- * same text and mask (tests/fixtures/qr: qrcode-generator 2.0.4's output,
- * MIT, generated once; not a dependency), a pairing link fits, and a text
- * past version 10 is refused.
- */
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
-import { qrMatrix, qrSvg } from "../../../src/ui/server/public/qr.js";
+import { qrMatrix, qrSvg } from "../../../src/page-kit/ui/qr.js";
 
 const ORACLE = JSON.parse(
   fs.readFileSync(
@@ -54,7 +47,6 @@ describe("qrSvg", () => {
     const svg = qrSvg("A", { scale: 2, margin: 4 });
     expect(svg).toMatch(/^<svg [^>]*viewBox="0 0 29 29"[^>]*width="58"/);
     expect((svg.match(/<path /g) ?? []).length).toBe(1);
-    // Black on white in every theme: a scanner needs the contrast.
     expect(svg).toContain('fill="white"');
     expect(svg).toContain('fill="black"');
   });

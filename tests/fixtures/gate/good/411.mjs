@@ -1,4 +1,3 @@
-// Host fetches use ctx.hostUrl; the browser's address stays in the browser (fixture).
 export const issue = 411;
 export const clauses = ["a clause"];
 export async function setup() {

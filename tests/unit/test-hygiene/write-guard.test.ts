@@ -1,12 +1,3 @@
-/**
- * Issue 1356: a test that writes a real install's config/local or state
- * folder fails at the write, naming the path and the import order to fix.
- *
- * The guard is tried on a copy of fs with invented roots under the temp
- * folder (home, the checkout, another checkout), so no real folder is
- * touched. The last case checks setup.ts installed it on the real fs: a
- * write to this checkout's own config/local throws.
- */
 import { afterAll, describe, expect, it, jest } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -27,7 +18,6 @@ const tmp = fs.realpathSync(
 );
 afterAll(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
-/** Invented roots: tmp/home is "the home", tmp/scratch "the temp folder". */
 function rig() {
   const home = path.join(tmp, `home-${Math.random().toString(36).slice(2)}`);
   const checkout = path.join(home, "Projects", "den");
@@ -263,9 +253,7 @@ describe("a folder a suite names (issue 1356)", () => {
     );
     guardedWrites(r.f).splice(0);
     end!();
-    // The file's own afterAll may still clean it up after the guard's.
     r.f.rmSync(path.join(shared, "a"));
-    // The next test file starts without it.
     armWriteGuard(() => {}, undefined, r.f);
     expect(() => r.f.writeFileSync(path.join(shared, "c"), "x")).toThrow(
       /outside its temp folders/,
@@ -284,8 +272,6 @@ describe("a folder a suite names (issue 1356)", () => {
       expect(() => allowWrites(d, r.f)).toThrow(
         /allowWrites: .* (real state|config\/local)/,
       );
-    // A folder holding ~/.den: the home's own children are above it only
-    // when ~/.den is inside them; here, a made-up protected folder.
     const holder = path.join(tmp, "holder");
     expect(() =>
       allowWrites(holder, r.f, [path.join(holder, "state")]),
@@ -335,13 +321,13 @@ describe("one refusal list per worker (issue 1356)", () => {
     expect(first).not.toBe(second);
     const roots = { checkout: r.checkout, temp: [r.scratch] };
     first!.installWriteGuard(f, roots);
-    second!.installWriteGuard(f, roots); // already guarded: a no-op
+    second!.installWriteGuard(f, roots);
     const start = second!.guardedWrites(f).length;
     const file = path.join(r.home, ".den", "swallowed");
     try {
       f.writeFileSync(file, "x");
     } catch {
-      /* a writer that swallows the error */
+      /* empty */
     }
     expect(second!.guardedWrites(f).slice(start)).toEqual([file]);
     second!.guardedWrites(f).splice(start);
@@ -362,14 +348,12 @@ describe("setup.ts (issue 1356)", () => {
         /outside its temp folders/,
       );
     } finally {
-      // Red (no guard): the probe landed; take it away so nothing stays.
       try {
         fs.rmSync(probe, { force: true });
       } catch {
-        /* the guard refuses the rm too, and then nothing was written */
+        /* empty */
       }
     }
-    // This test's own refusals don't fail the file.
     guardedWrites().splice(0);
   });
 
@@ -398,7 +382,7 @@ describe("setup.ts (issue 1356)", () => {
       try {
         fs.rmSync(probe, { force: true });
       } catch {
-        /* refused too: nothing was written */
+        /* empty */
       }
     }
     guardedWrites().splice(0);

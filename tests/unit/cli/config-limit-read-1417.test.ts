@@ -1,9 +1,3 @@
-/**
- * Issue 1417: `config agents.<limit>` prints the value in force for every
- * agent limit, exit 0, with the value as stdout's last line (scripts read
- * it) and its source on stderr. Before, seven of the eight errored with
- * the usage line. Invented names only; a temp DEN_ROOT.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -77,7 +71,11 @@ describe("issue 1417: config reads every agent limit", () => {
   it("every agent limit reads back", async () => {
     for (const k of cfg.AGENTS_USER_LIMIT_KEYS) {
       const r = await read(`agents.${k}`);
-      expect(r.out.at(-1)).toMatch(/^\d+(\.\d+)?$/);
+      expect(r.out.at(-1)).toMatch(
+        k === "subagents_respect_load_hold"
+          ? /^(true|false)$/
+          : /^\d+(\.\d+)?$/,
+      );
     }
   });
 

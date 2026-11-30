@@ -1,17 +1,3 @@
-/**
- * Issue 163: "which agents ran while you were away" after a LOGOUT.
- *
- * Under Keep agents running after logout (mode always) the web server is a
- * LaunchDaemon: a logout never stops it, so the restart note
- * (noteRanWhileAway) never fires for a logout and login. The web server
- * watches who owns the console instead (/dev/console's owner: the person
- * while logged in, root at the login window, another uid after a user
- * switch), remembers which agents were running when the person left, and
- * on their return adds one bell note naming the agents that ran.
- *
- * No launchctl, no real logout: the console owner and the running agents
- * are injected. Invented names only.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -74,12 +60,10 @@ describe("who owns the console", () => {
 describe("leaving and coming back", () => {
   it("logout: remembers when and who was running; login: who kept running, started, ended", () => {
     const dir = tmp();
-    // Logged in: nothing to remember.
     expect(
       stepConsole(dir, { me: ME, owner: ME, running: ["planner"], now: T0 }),
     ).toEqual({ left: false, back: null });
     expect(fs.existsSync(path.join(dir, CONSOLE_AWAY_FILE))).toBe(false);
-    // Logout: the login window (root) owns the console.
     expect(
       stepConsole(dir, {
         me: ME,
@@ -88,7 +72,6 @@ describe("leaving and coming back", () => {
         now: T0 + 1000,
       }),
     ).toEqual({ left: true, back: null });
-    // Still away: once is enough.
     expect(
       stepConsole(dir, {
         me: ME,
@@ -97,7 +80,6 @@ describe("leaving and coming back", () => {
         now: T0 + 60_000,
       }),
     ).toEqual({ left: false, back: null });
-    // Back after 10 minutes: helper ended, writer started.
     expect(
       stepConsole(dir, {
         me: ME,
@@ -120,7 +102,6 @@ describe("leaving and coming back", () => {
   it("a web server restart while away keeps what it remembered (a file in the state dir)", () => {
     const dir = tmp();
     stepConsole(dir, { me: ME, owner: ROOT, running: ["planner"], now: T0 });
-    // A new process reads the same state dir.
     const r = stepConsole(dir, {
       me: ME,
       owner: ME,
@@ -176,7 +157,6 @@ describe("the bell note on return", () => {
       }),
     ]);
     added.splice(0);
-    // Nothing ran or stopped: no note.
     noteRanWhileLoggedOut(store as never, {
       awayMs: 60 * 60_000,
       kept: [],
@@ -224,12 +204,10 @@ describe("the bell note on return", () => {
     owner = ROOT;
     now += 1000;
     tick();
-    // A quick user switch back (30 s): no note.
     owner = ME;
     now += 30_000;
     tick();
     expect(added).toHaveLength(0);
-    // A real logout (20 min).
     owner = ROOT;
     now += 1000;
     tick();
@@ -252,7 +230,11 @@ describe("the bell note on return", () => {
     (key) => {
       const pub = path.resolve(__dirname, "../../../src/ui/server/public");
       const re = new RegExp(`"${key.replace(/\./g, "\\.")}":\\s*"([^"]+)"`);
-      for (const f of ["shell.js", "i18n/es.js", "i18n/ja.js"]) {
+      for (const f of [
+        "../../../page-frame/ui/shell.js",
+        "i18n/es.js",
+        "i18n/ja.js",
+      ]) {
         const src = fs.readFileSync(path.join(pub, f), "utf-8");
         const m = re.exec(src);
         expect(m && f).toBe(f);
@@ -317,7 +299,6 @@ describe("one tick of the watch, its parts passed in", () => {
     expect(await tick()).toBeNull();
     expect(s.runningAsked).toBe(0);
     expect(fs.existsSync(awayFile(dir))).toBe(false);
-    // Away, then the console can't be read: still nothing.
     s.owner = ROOT;
     await tick();
     const asked = s.runningAsked;
@@ -407,20 +388,17 @@ describe("one tick of the watch, its parts passed in", () => {
         now: () => now,
         waitMs: 90_000,
       });
-    // Leaving with a failed lookup: no empty record.
     expect(await tick()).toBeNull();
     expect(fs.existsSync(awayFile(dir))).toBe(false);
     fail = false;
     await tick();
     expect(fs.existsSync(awayFile(dir))).toBe(true);
-    // Back with a failed lookup: no "stopped: <every agent>", record kept.
     owner = ME;
     now += 20 * 60_000;
     fail = true;
     expect(await tick()).toBeNull();
     expect(added).toHaveLength(0);
     expect(fs.existsSync(awayFile(dir))).toBe(true);
-    // The next tick, with the lookup back: the one right note.
     fail = false;
     expect(await tick()).toMatchObject({ kept: ["planner"], ended: [] });
     expect(added).toEqual([
@@ -433,8 +411,6 @@ describe("one tick of the watch, its parts passed in", () => {
 
   it("a web server running as root never watches: at the login window root owns the console", async () => {
     const dir = tmp();
-    // As if a record were left from before: root at the login window must
-    // not read as "back".
     fs.writeFileSync(
       awayFile(dir),
       JSON.stringify({ awayAt: T0, running: ["planner"] }),

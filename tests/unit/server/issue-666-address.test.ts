@@ -1,20 +1,3 @@
-/**
- * Issue 666: a `.localhost` web.url locked a person out of an install they
- * opened on its edge alias (a split-DNS name). Each clause:
- *
- * 1. No path writes a loopback address (localhost, *.localhost, 127.x,
- *    ::1) as web.url: the migration takes the edge alias instead, and
- *    replaces a loopback one with it; setWebUrl refuses one; create's
- *    --url refuses one.
- * 2. Doctor fails a loopback web.url and offers the alias as the fix.
- * 3. A browser on a known alias, while web.url is wrong or loopback, gets
- *    "Make <alias> this Den's address", which only the owner confirms; a
- *    loopback address is never "proven", so sign-in stays where the
- *    person is.
- * 4. Every change to web.url is an activity row: who, old → new, path.
- *
- * Invented names only (acme.localhost, acme.internal).
- */
 import {
   afterAll,
   afterEach,
@@ -71,8 +54,6 @@ afterAll(() => setConfigAuditSink(null));
 
 describe("issue 666: the writer", () => {
   it("is gone: the migration no longer takes a loopback edge route, and setting one is refused", () => {
-    // Before: the migration took https://acme.localhost (unconfirmed), and
-    // doctor's own fix (`web url <it>`, setWebUrl) confirmed it.
     const s = store();
     const w = migrateWebUrl(
       () => ({ url: LOOP, from: "the edge route to this install" }),
@@ -408,7 +389,6 @@ describe("issue 666: claim-link while the address is unset (D80's one exception)
           out: (s) => (out += s),
           err: (s) => (err += s),
           stateDir: dir,
-          // Sign-in: the person's own terminal.
           person: { tty: true, line: () => [process.pid, 1] },
           webUrl: () => w,
         },

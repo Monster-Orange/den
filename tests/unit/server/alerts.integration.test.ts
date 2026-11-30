@@ -1,11 +1,3 @@
-/**
- * Issue 172 on the real server: an agent's wait (its own token says so)
- * and its write held for the person's Allow each put one alert in the
- * feed an open tab reads (GET /api/alerts), in the bell's words, linking
- * to the agent; never the tool line or the write's summary. An agent
- * can't read the person's alerts.
- * The demo distribution, the scripted PTY. Invented names only.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { denAuth } from "./helpers/den-auth.js";
 import {
@@ -79,7 +71,6 @@ describe("issue 172: alerts on the real server", () => {
         )
       ).status,
     ).toBe(200);
-    // The held write: the agent asks for the person's Allow.
     const held = await call(
       "POST",
       "/api/approvals",
@@ -111,6 +102,16 @@ describe("issue 172: alerts on the real server", () => {
     expect(text).not.toContain("sk-live");
     expect(text).not.toContain("southward");
     expect(alerts[0].title).toBeTruthy();
+    expect(alerts.map((a) => (a as A & { project: string }).project)).toEqual([
+      "north",
+      "north",
+    ]);
+    expect(got.json.count).toBe(1);
+    expect(got.json.prefs).toEqual({
+      desktop: true,
+      sound: false,
+      tab_count: true,
+    });
 
     const byAgent = await call("GET", "/api/alerts", undefined, "agent");
     expect(byAgent.status).toBe(403);
@@ -127,7 +128,6 @@ describe("issue 172: alerts on the real server", () => {
       expect(
         (await call("GET", "/api/alerts/push-key", undefined, "agent")).status,
       ).toBe(403);
-      // An agent can't add a device; a bad one is refused.
       expect(
         (
           await call(
@@ -152,7 +152,6 @@ describe("issue 172: alerts on the real server", () => {
           })
         ).status,
       ).toBe(200);
-      // A new wait (the last one answered first).
       await call(
         "POST",
         "/api/agents/self/attention",
@@ -176,7 +175,8 @@ describe("issue 172: alerts on the real server", () => {
       const got = stub.received[0];
       expect(got.vapidOk).toBe(true);
       expect(JSON.parse(got.text!)).toMatchObject({
-        body: "planner asked you",
+        title: "planner asked you",
+        body: "north",
         link: "/agents?project=north&agent=planner",
       });
       expect(got.text).not.toContain("424242");
@@ -295,7 +295,6 @@ describe("issue 172: alerts on the real server", () => {
         (await call("GET", "/api/alerts/devices", undefined, "agent")).status,
       ).toBe(403);
       expect(await devices()).toEqual([]);
-      // None yet: the test says so, nothing goes out.
       const none = await call("POST", "/api/alerts/test", {});
       expect(none.status).toBe(200);
       expect(none.json.devices).toEqual([]);
@@ -317,7 +316,6 @@ describe("issue 172: alerts on the real server", () => {
       expect(Number.isNaN(Date.parse(list[0].at))).toBe(false);
       expect(JSON.stringify(list)).not.toContain(stub.subscription.endpoint);
       expect(JSON.stringify(list)).not.toContain(stub.subscription.keys.auth);
-      // An agent can't send one.
       expect((await call("POST", "/api/alerts/test", {}, "agent")).status).toBe(
         403,
       );
@@ -332,7 +330,6 @@ describe("issue 172: alerts on the real server", () => {
         body: "Test alert: this device gets alerts when an agent needs you.",
         link: "/settings#notifications",
       });
-      // The push service refuses: not reached, still kept.
       stub.answer = 500;
       const bad = await call("POST", "/api/alerts/test", {});
       expect((bad.json.devices as D[])[0]).toMatchObject({
@@ -342,7 +339,6 @@ describe("issue 172: alerts on the real server", () => {
       });
       expect(await devices()).toHaveLength(1);
       stub.answer = 201;
-      // Forget it by its id: an agent can't; the person can.
       expect(
         (await call("POST", "/api/alerts/forget", { id: list[0].id }, "agent"))
           .status,
@@ -350,7 +346,6 @@ describe("issue 172: alerts on the real server", () => {
       const f = await call("POST", "/api/alerts/forget", { id: list[0].id });
       expect(f.json).toMatchObject({ ok: true, removed: true });
       expect(await devices()).toEqual([]);
-      // Gone at the push service: the test says so and drops it.
       await call("POST", "/api/alerts/subscribe", {
         subscription: stub.subscription,
       });

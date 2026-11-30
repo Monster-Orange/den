@@ -1,9 +1,3 @@
-/**
- * Issue 728: an agent's start denies it the other installs on its OS user
- * (from the install registry): their state folders' credential files and
- * their edge keys, and the registry itself. This install registers itself
- * on the way; its own workspace stays readable.
- */
 import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -63,9 +57,7 @@ describe("issue 728: other installs on this OS user", () => {
     ])
       expect([f, readDenied(d, f)]).toEqual([f, true]);
     expect(denied(d, `cat ${path.join(other, "web.secret")}`)).toBe(true);
-    // Its own workspace stays readable.
     expect(readDenied(d, path.join(r.dir, "README.md"))).toBe(false);
-    // And this install is in the registry now, for the others' agents.
     const entries = fs.readdirSync(reg).map(
       (n) =>
         (

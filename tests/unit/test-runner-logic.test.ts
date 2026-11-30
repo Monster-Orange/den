@@ -1,14 +1,3 @@
-/**
- * Unit tests for TestRunner logic that doesn't require spawning processes
- * or launching real browsers.
- *
- * Covered:
- *  - formatDuration     pure private helper — milliseconds → human string
- *  - getBaseUrl         reads real config/environments/*.json
- *  - getApiUrl          reads real config/environments/*.json
- *  - pingServer         HTTP health check decision logic (fetch mocked)
- *  - spawnStreaming      ANSI-stripping and line-splitting (spawn mocked)
- */
 
 import {
   describe,
@@ -19,19 +8,15 @@ import {
   afterEach,
 } from "@jest/globals";
 
-// ─── Mock child_process.spawn before TestRunner is imported ──────────────────
 
 jest.mock("child_process", () => ({
   spawn: jest.fn(),
 }));
 
-// @playwright/test is imported transitively via token-refresh.ts; mock it so
-// no browser is launched even if the module is loaded.
 jest.mock("@playwright/test", () => ({
   chromium: { launch: jest.fn() },
 }));
 
-// Mock inquirer so interactive prompts don't block tests
 jest.mock("inquirer", () => ({
   default: {
     prompt: jest
@@ -43,8 +28,7 @@ jest.mock("inquirer", () => ({
     .mockResolvedValue({ shouldContinue: false, shouldSetup: false }),
 }));
 
-// Mock token refresh to avoid Playwright browser launches
-jest.mock("../../src/shared/auth/token-refresh.js", () => ({
+jest.mock("../../src/sign-in/auth/token-refresh.js", () => ({
   refreshAuthIfNeeded: jest.fn().mockResolvedValue(true),
 }));
 
@@ -57,7 +41,6 @@ const playwrightBin = () => engineBin("playwright");
 const mockSpawn = spawn as jest.Mock;
 const runner = new TestRunner();
 
-// ─── formatDuration ───────────────────────────────────────────────────────────
 
 describe("TestRunner.formatDuration (private)", () => {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -81,7 +64,6 @@ describe("TestRunner.formatDuration (private)", () => {
   });
 });
 
-// ─── getBaseUrl / getApiUrl ───────────────────────────────────────────────────
 
 describe("TestRunner.getBaseUrl / getApiUrl (private)", () => {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -110,7 +92,6 @@ describe("TestRunner.getBaseUrl / getApiUrl (private)", () => {
   });
 });
 
-// ─── pingServer ───────────────────────────────────────────────────────────────
 
 describe("TestRunner.pingServer (private) — HTTP status decision logic", () => {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -188,7 +169,6 @@ describe("TestRunner.pingServer (private) — HTTP status decision logic", () =>
   });
 });
 
-// ─── spawnStreaming ───────────────────────────────────────────────────────────
 
 describe("TestRunner.spawnStreaming — ANSI stripping and line splitting", () => {
   beforeEach(() => {
@@ -327,13 +307,8 @@ describe("TestRunner.spawnStreaming — ANSI stripping and line splitting", () =
   });
 });
 
-// ── executeTestCommand (via runTests) ────────────────────────────────────────
-// These tests exercise the pillar dispatch and individual run methods by
-// calling the public runTests() method with a mock spawn that immediately
-// exits with a controlled code.
 
 describe("TestRunner pillar dispatch", () => {
-  /** Make spawn immediately emit close with a given code. */
   function spawnExits(code: number) {
     mockSpawn.mockImplementation(() => {
       const proc = new EventEmitter() as ReturnType<
@@ -419,10 +394,8 @@ describe("TestRunner pillar dispatch", () => {
   });
 });
 
-// ── partitionPerformanceModules ─────────────────────────────────────────────
 
 describe("TestRunner.partitionPerformanceModules (private)", () => {
-  // Accessed indirectly via buildCommand which calls partitionPerformanceModules
 
   it("separates internal modules from repo-scoped modules", () => {
     const steps = runner.buildCommand({
@@ -430,11 +403,9 @@ describe("TestRunner.partitionPerformanceModules (private)", () => {
       environment: "local",
       modules: ["api-health", "files-api/ingest"],
     });
-    // Internal module → k6 run step
     expect(
       steps.some((s) => s.args.some((a: string) => a.includes("api-health"))),
     ).toBe(true);
-    // Repo module → tsx run step
     expect(
       steps.some((s) => s.args.some((a: string) => a.includes("files-api"))),
     ).toBe(true);
@@ -450,7 +421,6 @@ describe("TestRunner.partitionPerformanceModules (private)", () => {
   });
 });
 
-// ── buildCommand ────────────────────────────────────────────────────────────
 
 describe("TestRunner.buildCommand — all pillars", () => {
   it("smoke: stages and runs playwright when modules specified", () => {
@@ -459,7 +429,6 @@ describe("TestRunner.buildCommand — all pillars", () => {
       environment: "local",
       modules: ["shop/api"],
     });
-    // stage + playwright run + teardown verify
     expect(steps.length).toBeGreaterThanOrEqual(2);
     expect(steps.some((s) => s.label?.includes("Stage"))).toBe(true);
     expect(steps.some((s) => s.command === playwrightBin())).toBe(true);
@@ -472,13 +441,13 @@ describe("TestRunner.buildCommand — all pillars", () => {
     });
     expect(
       steps.some((s) =>
-        s.args.includes(ENG("src/pillars/smoke/setup-global.ts")),
+        s.args.includes(ENG("src/gate/pillars/smoke/setup-global.ts")),
       ),
     ).toBe(true);
     expect(
       steps.some((s) =>
         s.args.includes(
-          `--config=${ENG("src/pillars/smoke/playwright-global.config.ts")}`,
+          `--config=${ENG("src/gate/pillars/smoke/playwright-global.config.ts")}`,
         ),
       ),
     ).toBe(true);
@@ -512,7 +481,7 @@ describe("TestRunner.buildCommand — all pillars", () => {
       environment: "local",
       modules: ["items"],
     });
-    expect(steps[0].args).toContain(ENG("src/pillars/api/tests/items/"));
+    expect(steps[0].args).toContain(ENG("src/gate/pillars/api/tests/items/"));
   });
 
   it("synthetic: produces two steps (stage + run)", () => {
@@ -531,7 +500,7 @@ describe("TestRunner.buildCommand — all pillars", () => {
       environment: "local",
       modules: ["api-health"],
     });
-    expect(steps.length).toBeGreaterThanOrEqual(2); // k6 run + report
+    expect(steps.length).toBeGreaterThanOrEqual(2);
     expect(steps[0].command).toBe("k6");
   });
 
@@ -604,7 +573,6 @@ describe("TestRunner.buildCommand — all pillars", () => {
   });
 });
 
-// ── checkK6Installed ────────────────────────────────────────────────────────
 
 describe("TestRunner.checkK6Installed (private, via runTests)", () => {
   beforeEach(() => {
@@ -617,14 +585,13 @@ describe("TestRunner.checkK6Installed (private, via runTests)", () => {
   });
 
   it("returns failure when k6 is not installed", async () => {
-    // First spawn call is `which k6` — make it fail
     mockSpawn.mockImplementationOnce(() => {
       const proc = new EventEmitter() as ReturnType<
         typeof import("child_process").spawn
       >;
       (proc as unknown as Record<string, unknown>).stdout = new EventEmitter();
       (proc as unknown as Record<string, unknown>).stderr = new EventEmitter();
-      process.nextTick(() => proc.emit("close", 1)); // k6 not found
+      process.nextTick(() => proc.emit("close", 1));
       return proc;
     });
 
@@ -637,7 +604,6 @@ describe("TestRunner.checkK6Installed (private, via runTests)", () => {
   });
 });
 
-// ── spawnProcess ────────────────────────────────────────────────────────────
 
 describe("TestRunner.spawnProcess (private, via runTests)", () => {
   beforeEach(() => {
@@ -687,7 +653,6 @@ describe("TestRunner.spawnProcess (private, via runTests)", () => {
       pillar: "synthetic",
       environment: "local",
     });
-    // Health check fails → inquirer asks shouldContinue → mock returns false
     expect(result.success).toBe(false);
     global.fetch = origFetch;
   });

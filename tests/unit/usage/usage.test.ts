@@ -1,19 +1,8 @@
-/**
- * den#6: the `usage` plugin kind and its built-in source (Claude Code's
- * transcripts), joined to agent records on resumeToken, with outcomes (PR
- * opened or merged, tests green, wall-clock) kept in the record.
- *
- * The scorecard metric, measured on the fixture (fixture.ts): the share of
- * agent sessions with attributed tokens and outcome. Before: no record
- * carries either (0%). After: 10 of 11 (91%; the codex agent has no source).
- *
- * It reads locally and never sends: the usage modules import no network
- * code, and `usage` reads only the files it is pointed at.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
+import { realFile, sourceFiles } from "../helpers/source-dirs.js";
 import { listRecords } from "../../../src/shared/agents/records.js";
 import { KIND_TIERS } from "../../../src/shared/plugins/manifest.js";
 import {
@@ -72,11 +61,13 @@ describe("the usage plugin kind", () => {
 
   it("the usage modules import no network code: it reads locally and never sends", () => {
     const dir = path.join(process.cwd(), "src", "shared", "usage");
-    const files = fs.readdirSync(dir).filter((x) => x.endsWith(".ts"));
+    const files = sourceFiles(dir, { match: /\.ts$/ });
     expect(files.length).toBeGreaterThanOrEqual(3);
     for (const file of [
-      ...files.map((x) => path.join(dir, x)),
-      path.join(process.cwd(), "src", "ui", "cli", "usage-command.ts"),
+      ...files,
+      realFile(
+        path.join(process.cwd(), "src", "ui", "cli", "usage-command.ts"),
+      ),
     ]) {
       const src = fs.readFileSync(file, "utf-8");
       expect([
@@ -190,7 +181,6 @@ describe("joined on resumeToken (the scorecard metric)", () => {
       attributed: false,
       why: "no usage source reads codex",
     });
-    // Its own 4 calls and its subagent's 2.
     expect(rows.find((r) => r.agent === "agent-2")?.usage?.calls).toBe(6);
     expect(rows.find((r) => r.agent === "agent-1")?.outcome).toEqual({
       wallClockMs: 900_000,
@@ -223,7 +213,6 @@ describe("joined on resumeToken (the scorecard metric)", () => {
   });
 });
 
-/** The fixture's first turn (fixture.ts T0). */
 const FIXTURE_T0 = "2026-11-05T09:00:00.000Z";
 
 describe("the weekly report", () => {
@@ -236,8 +225,6 @@ describe("the weekly report", () => {
       JSON.stringify({ polls: 4, attributed_pct: 0, calls: 10 }),
     );
     const out: string[] = [];
-    // The week that holds the fixture's turns (its timestamps are fixed:
-    // a week ending at the clock would lose them as the date moves on).
     expect(
       await cmdUsage(["report", "--days", "7"], {
         stateDir: () => f.stateDir,

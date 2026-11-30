@@ -1,19 +1,14 @@
-/**
- * 0.4.45: a test run where every suite was skipped ran nothing. That is
- * its own result, never a pass: the suites runner, the CLI, the page's
- * done event and MCP's run_tests all say "nothing ran" and none says passed.
- */
 import { afterEach, describe, expect, it, jest } from "@jest/globals";
 
 const services: unknown[] = [];
-jest.mock("../../../src/shared/manifest/workspace-manifests.js", () => ({
+jest.mock("../../../src/projects/manifest/workspace-manifests.js", () => ({
   ...jest.requireActual<object>(
-    "../../../src/shared/manifest/workspace-manifests.js",
+    "../../../src/projects/manifest/workspace-manifests.js",
   ),
   listServicesWithManifests: jest.fn(() => services),
 }));
 
-import { main } from "../../../src/pillars/suites/run.js";
+import { main } from "../../../src/gate/pillars/suites/run.js";
 import { NOTHING_RAN_EXIT } from "../../../src/shared/run-outcome.js";
 import { getRunDonePayload } from "../../../src/ui/server/perf-report.js";
 import { TestRunner } from "../../../src/ui/cli/test-runner.js";
@@ -88,9 +83,6 @@ describe("the page's done event", () => {
   });
 
   it("a failed run of any kind is not read as nothing ran", () => {
-    // Issue 207: nothing ran is for every kind now. Security's own 3 is
-    // "nothing scanned" (ZAP's own codes never reach the exit); a failure
-    // is still a failure.
     const d = getRunDonePayload({
       pillar: "security",
       exitCode: 2,

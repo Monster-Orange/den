@@ -1,13 +1,3 @@
-/**
- * Issue 209: the routes the Verify page reads.
- *
- *   GET /api/verify/overview          the answer on each environment
- *   GET /api/verify/runs/:id          one run's record
- *   GET /api/verify/runs/:id/report   a module's kept output (text)
- *
- * A held run (staging) records the agent that asked and that a person
- * allowed it; a local run records who started it. Invented names only.
- */
 import { afterAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as http from "http";

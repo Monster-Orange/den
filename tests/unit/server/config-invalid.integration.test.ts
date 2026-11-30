@@ -1,16 +1,3 @@
-/**
- * The web server with a config that fails validation (0.2.8-dev.2):
- *   - every config-reading API route answers 422
- *     `{ ok: false, error: "<the named message>", code: "config_invalid",
- *     requestId }` as JSON (0.3's R26b frame, with X-Request-Id), not a
- *     text/plain 500; the identity probe still answers.
- *   - a page request that hits it gets the error page (422), not JSON.
- *   - a scoped MCP refusal that named a path (manifest_validate) is recorded
- *     under the catalog repo that path is inside, so that repo's activity
- *     shows it.
- *
- * The real web server in throwaway distributions; invented orgs only.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -102,7 +89,6 @@ beforeAll(async () => {
     slow: [],
     delayS: 0,
   });
-  // Valid orgs, a typo under agents: (it answered the agents routes 500).
   badAgents = await startSlowGitServer({
     tmp,
     root: distribution(
@@ -133,7 +119,6 @@ async function request(
   body: string;
   requestId: string | null;
 }> {
-  // SEC-1a: a mutation carries the CLI's credential.
   const r = await fetch(
     `http://localhost:${srv.port}${p}`,
     init.method && init.method !== "GET"
@@ -171,7 +156,6 @@ describe("a config that fails validation is a JSON error naming its keys", () =>
         ok: false,
         error: MESSAGE,
         code: "config_invalid",
-        // Each problem with its file and key (0.3.0-dev.40).
         issues: [
           {
             file: "config/den.yml",
@@ -230,7 +214,7 @@ describe("a typo under agents: is a 422 naming its key, on agent routes only", (
     file: "config/den.yml",
     key: "agents.helpers.collapse_done",
     message:
-      "unknown key (agents.helpers takes active_minutes, row_max, read_max_mb, facts_cache_mb, refresh_seconds)",
+      "unknown key (agents.helpers takes active_minutes, row_max, read_max_mb, facts_cache_mb, refresh_seconds, list_wait_seconds, reader_rest_ms)",
   };
 
   it("GET /api/workspaces/lab/agents is 422 config_invalid, not a 500", async () => {
@@ -269,7 +253,6 @@ describe("a typo under agents: is a 422 naming its key, on agent routes only", (
     });
     expect(r.status).toBe(422);
     expect(r.body).toContain("agents.helpers.collapse_done");
-    // Other pages still load.
     const home = await request(badAgents, "/", {
       headers: { accept: "text/html" },
     });

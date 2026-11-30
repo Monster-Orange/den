@@ -1,28 +1,14 @@
-/**
- * Manifest-driven journey spec discovery tests (packet jrn-journeys-manifest).
- *
- * discoverJourneySpecs() iterates discovered repos, resolves each repo's
- * manifest.journeys.testDir against the registered local checkout, globs
- * testMatch, and validates every matching file through the journey spec
- * loader. Invalid spec files fail discovery loudly with the file path —
- * never silently skipped (synthetics parity, but stricter on bad files).
- *
- * Tests use real temp-dir repos (no module mocking): discoverJourneySpecs
- * accepts an explicit repo list, defaulting to discoverRepos() in
- * production use.
- */
 
 import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import { discoverJourneySpecs } from "../../../src/pillars/journeys/discover.js";
-import { JourneySpecError } from "../../../src/pillars/journeys/spec/loader.js";
+import { discoverJourneySpecs } from "../../../src/gate/pillars/journeys/discover.js";
+import { JourneySpecError } from "../../../src/gate/pillars/journeys/spec/loader.js";
 import type { DiscoveredRepo } from "../../../src/shared/types/index.js";
-import { JourneysAppConfigError } from "../../../src/pillars/journeys/app-config.js";
+import { JourneysAppConfigError } from "../../../src/gate/pillars/journeys/app-config.js";
 import { TEST_APP } from "./fixtures/test-app.js";
 
-// ── Fixture helpers ───────────────────────────────────────────────────────────
 
 const VALID_SPEC_YAML = `
 name: user-first-item
@@ -64,7 +50,6 @@ success:
       min: 1
 `;
 
-// budgets.timeout_s missing → schema violation
 const INVALID_SPEC_YAML = `
 name: broken-journey
 persona:
@@ -119,7 +104,6 @@ afterEach(() => {
   fs.rmSync(tmpRoot, { recursive: true, force: true });
 });
 
-// ── Discovery over repos with journeys blocks ─────────────────────────────────
 
 describe("discoverJourneySpecs — the app under test (journeys.app)", () => {
   it("attaches the repo's parsed journeys.app to every spec it hosts", () => {
@@ -259,7 +243,6 @@ describe("discoverJourneySpecs — happy path", () => {
   });
 });
 
-// ── Repos without journeys blocks ─────────────────────────────────────────────
 
 describe("discoverJourneySpecs — repos without journeys", () => {
   it("skips repos whose manifest has no journeys block", () => {
@@ -290,7 +273,6 @@ describe("discoverJourneySpecs — repos without journeys", () => {
   });
 });
 
-// ── Loud failures ─────────────────────────────────────────────────────────────
 
 describe("discoverJourneySpecs — loud failures", () => {
   it("throws JourneySpecError with the file path for an invalid spec file", () => {

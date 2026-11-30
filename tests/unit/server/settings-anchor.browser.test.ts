@@ -1,17 +1,3 @@
-/**
- * Issue 163: a link to a row (/settings#agents.keep_running, as the bell
- * gives one) lands on that row and keeps it in view while content above
- * it loads late. The persona list (Settings › Agents) is drawn after its
- * own request answers, above the row; it pushed the row below the fold
- * after the page had scrolled to it (WebKit), or before it ever did
- * (Chromium). The row is marked for a moment, and a scroll of your own
- * while the page settles is never undone.
- *
- * The real web server on the demo distribution (helpers/agents-page-
- * server.ts); the persona list's request is held ~1.5 s. Chromium and
- * WebKit at 1440x900. DEN_PW_WS uses Den's own Playwright server.
- * DEN_SKIP_BROWSER_TESTS=1 skips it. Invented names only.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import type { Browser, Page } from "playwright";
 import { signInPage } from "./helpers/signed-in.js";
@@ -57,7 +43,6 @@ afterAll(async () => {
 
 const skip = () => !browsers.chromium || !browsers.webkit;
 
-/** /settings#agents.keep_running with the persona list held back. */
 async function open(e: Engine): Promise<{ p: Page; landed: Promise<void> }> {
   const ctx = await browsers[e]!.newContext({
     viewport: { width: 1440, height: 900 },
@@ -68,18 +53,12 @@ async function open(e: Engine): Promise<{ p: Page; landed: Promise<void> }> {
       for (const k of ["den-changelog-seen", "acme-changelog-seen"])
         localStorage.setItem(k, v);
     } catch {
-      /* none */
+      /* empty */
     }
   }, latest);
-  // Signed in first, in a tab of its own (signing in keeps the path, not
-  // the #).
   const first = await ctx.newPage();
   await signInPage(first, s!.stateDir, s!.base, "/settings");
   await first.waitForSelector(ROW);
-  // The link opens in a fresh tab of the same signed-in browser: a fresh
-  // load, as from a bell link. Not via about:blank in the same tab: under
-  // load, WebKit's process swap from about:blank failed the next goto with
-  // "WebKit encountered an internal error".
   const p = await ctx.newPage();
   p.on("pageerror", (x) => errors.push(`${e}: ${x.message}`));
   let done!: () => void;
@@ -87,7 +66,6 @@ async function open(e: Engine): Promise<{ p: Page; landed: Promise<void> }> {
   await p.route(/\/api\/personas(\?|$)/, async (route) => {
     await new Promise((r) => setTimeout(r, HELD_MS));
     await route.continue();
-    // The list draws on the answer; give it a frame or two.
     setTimeout(done, 400);
   });
   await first.close();
@@ -131,7 +109,6 @@ describe("issue 163: a link to a Settings row stays on it while late content loa
       const { p, landed } = await open(e);
       await p.waitForSelector(ROW);
       await p.waitForTimeout(300);
-      // You scroll back to the top before the persona list lands.
       await p.mouse.move(900, 450);
       await p.mouse.wheel(0, -20000);
       await p.waitForTimeout(300);

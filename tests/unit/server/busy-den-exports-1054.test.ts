@@ -1,24 +1,21 @@
-/**
- * Issue 1054 (review): every name Den's shell calls on the module that
- * loadBusy() loads (/busy-den.js) is one busy-den.js exports. holdRow was
- * called but never exported, so a dragged row was marked busy and never
- * showed its dots; the shell's catch hid the throw.
- */
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
 
 const PUB = path.join(__dirname, "../../../src/ui/server/public");
-const SHELL = fs.readFileSync(path.join(PUB, "shell.js"), "utf-8");
-const DEN = fs.readFileSync(path.join(PUB, "busy-den.js"), "utf-8");
+const SHELL = fs.readFileSync(
+  path.join(PUB, "../../../page-frame/ui/shell.js"),
+  "utf-8",
+);
+const DEN = fs.readFileSync(
+  path.join(PUB, "../../../page-kit/ui/busy-den.js"),
+  "utf-8",
+);
 
-/** The names called as m.<name>( in each method that calls loadBusy(). */
 function called(): string[] {
   const out = new Set<string>();
   let at = SHELL.indexOf("loadBusy()");
   while (at !== -1) {
-    // Only a load whose module is used (loadBusy().then(...)); a shell
-    // method ends at its closing "    }," (four spaces in).
     if (/^\s*\.then\(/.test(SHELL.slice(at + "loadBusy()".length))) {
       const end = SHELL.indexOf("\n    },", at);
       const body = SHELL.slice(at, end === -1 ? undefined : end);
@@ -68,7 +65,6 @@ describe("issue 1054: the shell calls only what busy-den.js exports", () => {
           `\\.catch\\(function \\(err\\) \\{[\\s\\S]{0,240}?console\\.error\\("${name}"`,
         ),
       );
-      // The fallback when it failed: the row or button is let go.
       expect(body).toMatch(/removeAttribute\("aria-busy"\)/);
     }
   });

@@ -1,20 +1,3 @@
-/**
- * D41: before an agent stops, ask Hub (GET <hub>/api/inbox) how many open
- * threads wait on it (`yours`). When that went up since the last time this
- * agent was told, block the stop once: "N Hub comments wait on you: call
- * hub_inbox". Answered threads drop out of `yours`, so a new reply brings
- * the nudge back.
- *
- * D52: it asks through Den's proxy (`<den>/hub`), with the agent's own Den
- * token from its session's env (DEN_ACTOR_TOKEN); Den attaches the install's
- * Hub token, which the agent never holds. Any failure lets the agent stop
- * (fails open). Issue 609: each try waits agent_hooks.timeout_seconds
- * (20 s), with agent_hooks.retries (hook-call.ts), as the attention hook.
- *
- * 2026-11-22: with `cacheSeconds` (the Stop hook: INBOX_CACHE_SECONDS, or
- * `--hub-inbox-cache <s>`), Hub's answer is kept that long in the agent's
- * files, and turn ends inside it reuse it instead of asking again.
- */
 import * as fs from "fs";
 import { writeFileAtomic } from "../../atomic-write.js";
 import * as path from "path";
@@ -22,18 +5,13 @@ import { actorTokenOf } from "../../actor-token.js";
 import { HOOK_CALL_DEFAULT, callDen, type HookCall } from "./hook-call.js";
 
 export interface InboxArgs {
-  /** Den's proxy to Hub (`<den>/hub`). */
   base: string;
-  /** The agent's files dir: where the last nudged count is kept. */
   files: string;
-  /** Seconds Hub's last answer is reused for; none: ask every time. */
   cacheSeconds?: number;
 }
 
-/** The Stop hook reuses Hub's answer this long (seconds). */
 export const INBOX_CACHE_SECONDS = 30;
 
-/** `--hub-inbox <base>` (with `--files <dir>`), or null. */
 export function inboxArgs(argv: readonly string[]): InboxArgs | null {
   const val = (k: string) => {
     const i = argv.indexOf(k);
@@ -48,7 +26,6 @@ export function inboxArgs(argv: readonly string[]): InboxArgs | null {
     : { base, files };
 }
 
-/** The agent's own Den token (its session's env), as a bearer; or null. */
 function denBearer(
   env: Record<string, string | undefined>,
 ): Record<string, string> | null {
@@ -61,9 +38,7 @@ function denBearer(
 const stateFile = (files: string) => path.join(files, "hub-inbox.json");
 
 interface InboxState {
-  /** The count the agent was last nudged for. */
   yours: number;
-  /** Hub's last answer and when (ms), with a cache. */
   answer?: number;
   at?: number;
 }
@@ -93,18 +68,16 @@ function saveState(files: string, st: InboxState): void {
       mode: 0o600,
     });
   } catch {
-    /* a count that can't be kept just nudges again */
+    /* empty */
   }
 }
 
 type FetchFn = (url: string, init: RequestInit) => Promise<Response>;
 
-/** The Stop hook's output for the inbox check ("" lets the agent stop). */
 export async function inboxBlock(
   a: InboxArgs,
   opts: {
     fetch?: FetchFn;
-    /** Issue 609: each try's wait, the retries, the pause between. */
     call?: HookCall;
     sleep?: (ms: number) => Promise<void>;
     env?: Record<string, string | undefined>;
@@ -144,7 +117,6 @@ export async function inboxBlock(
       return "";
     }
   const last = st.yours;
-  // A fresh answer is kept (with a cache) so the next turn ends reuse it.
   const keep: Pick<InboxState, "answer" | "at"> =
     cacheMs <= 0
       ? {}

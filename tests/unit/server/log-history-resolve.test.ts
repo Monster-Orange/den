@@ -1,35 +1,27 @@
-/**
- * Branch coverage for resolveHistorySource / searchSystemHistory /
- * isSafeServiceName — the security boundary and source-resolution tiers of
- * the log-history endpoints. All external effects (docker, fs, service
- * resolution, health) are mocked; the pure paging functions are covered by
- * log-history.test.ts with real files.
- */
 import { describe, expect, it, jest, beforeEach } from "@jest/globals";
 
 jest.mock("fs");
 jest.mock("child_process");
-jest.mock("../../../src/shared/environment-manager/opctl.js", () => ({
+jest.mock("../../../src/projects/environment-manager/opctl.js", () => ({
   findConventionalContainer: jest.fn(),
   pickConventionalContainer: jest.fn(),
   runningDockerNames: jest.fn(),
   runningDockerNamesAsync: jest.fn(),
 }));
-jest.mock("../../../src/shared/environment-manager/service-runner.js", () => ({
+jest.mock("../../../src/projects/environment-manager/service-runner.js", () => ({
   resolveService: jest.fn(),
   hasRunningOpctlContainers: jest.fn(),
 }));
-jest.mock("../../../src/shared/environment-manager/health.js", () => ({
+jest.mock("../../../src/projects/environment-manager/health.js", () => ({
   checkServiceHealth: jest.fn(),
 }));
 jest.mock("../../../src/shared/process/spawn-streaming.js", () => ({
   getServiceLogPath: jest.fn(),
 }));
-jest.mock("../../../src/shared/manifest/read-manifest.js", () => ({
+jest.mock("../../../src/projects/manifest/read-manifest.js", () => ({
   readManifest: jest.fn(),
 }));
-// No focused workspace: stacks run under the default one (`main`).
-jest.mock("../../../src/shared/environment-manager/workspaces.js", () => ({
+jest.mock("../../../src/projects/environment-manager/workspaces.js", () => ({
   getFocusedWorkspaceName: () => null,
 }));
 
@@ -40,14 +32,14 @@ import { execFile, spawn, spawnSync } from "child_process";
 import {
   pickConventionalContainer,
   runningDockerNamesAsync,
-} from "../../../src/shared/environment-manager/opctl.js";
+} from "../../../src/projects/environment-manager/opctl.js";
 import {
   resolveService,
   hasRunningOpctlContainers,
-} from "../../../src/shared/environment-manager/service-runner.js";
-import { checkServiceHealth } from "../../../src/shared/environment-manager/health.js";
+} from "../../../src/projects/environment-manager/service-runner.js";
+import { checkServiceHealth } from "../../../src/projects/environment-manager/health.js";
 import { getServiceLogPath } from "../../../src/shared/process/spawn-streaming.js";
-import { readManifest } from "../../../src/shared/manifest/read-manifest.js";
+import { readManifest } from "../../../src/projects/manifest/read-manifest.js";
 import {
   resolveHistorySource,
   searchSystemHistory,
@@ -79,7 +71,6 @@ const mockSpawnSync = spawnSync as jest.MockedFunction<typeof spawnSync>;
 const mockExecFile = execFile as unknown as jest.Mock;
 const mockSpawn = spawn as unknown as jest.Mock;
 
-/** `spawn` answers with a child that closes with `code` on the next tick. */
 function spawnCloses(code: number): void {
   mockSpawn.mockImplementation(() => {
     const child = new EventEmitter();
@@ -101,7 +92,6 @@ beforeEach(() => {
   mockDockerNames.mockResolvedValue([]);
 });
 
-// ── isSafeServiceName ─────────────────────────────────────────────────────────
 
 describe("isSafeServiceName", () => {
   it("accepts catalog-style names", () => {
@@ -126,7 +116,6 @@ describe("isSafeServiceName", () => {
   });
 });
 
-// ── resolveHistorySource ──────────────────────────────────────────────────────
 
 describe("resolveHistorySource", () => {
   it("rejects unsafe repo or service names before any resolution", async () => {
@@ -205,7 +194,6 @@ describe("resolveHistorySource", () => {
     });
     const r = await resolveHistorySource("shop", "db", "local");
     expect(r).toEqual({ kind: "docker", container: "shop-postgres" });
-    // Async (issue 131): never the blocking spawnSync.
     expect(mockSpawnSync).not.toHaveBeenCalled();
     expect(mockExecFile).toHaveBeenCalledWith(
       "docker",
@@ -252,7 +240,6 @@ describe("resolveHistorySource", () => {
   });
 });
 
-// ── ensureSnapshot / pruneDeadSnapshots ───────────────────────────────────────
 
 describe("ensureSnapshot", () => {
   const mockOpen = fs.openSync as jest.MockedFunction<typeof fs.openSync>;
@@ -375,7 +362,6 @@ describe("pruneDeadSnapshots", () => {
   });
 });
 
-// ── searchSystemHistory (running-only gating) ─────────────────────────────────
 
 describe("searchSystemHistory", () => {
   it("returns an error result for unsupported sources without grepping", async () => {
@@ -391,7 +377,7 @@ describe("searchSystemHistory", () => {
   it("skips file-kind sources whose service is not running", async () => {
     mockFind.mockReturnValue(null);
     mockManifest.mockReturnValue(null);
-    mockExists.mockReturnValue(true); // daemon file exists (stale)
+    mockExists.mockReturnValue(true);
     mockRunning.mockReturnValue(false);
     mockHealth.mockResolvedValue({ health: "error" } as never);
     const r = await searchSystemHistory(

@@ -1,10 +1,3 @@
-/**
- * MODE-5: every `<cli> config <key>=` that Settings tells a person to run
- * names a key `config` accepts (0.4.46: the terminals' reconnect row said
- * `config panes.reconnect_max_failures=20`, which `config` refused). Read
- * from the Settings rows and the shell's English strings (es and ja
- * translate the words, not the command).
- */
 import { describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
 import * as fs from "fs";
@@ -18,7 +11,7 @@ const PUBLIC = path.join(process.cwd(), "src", "ui", "server", "public");
 
 function commandKeys(): { file: string; key: string }[] {
   const out: { file: string; key: string }[] = [];
-  for (const f of ["settings-registry.js", "shell.js"]) {
+  for (const f of ["settings-registry.js", "../../../page-frame/ui/shell.js"]) {
     const src =
       f === "settings-registry.js"
         ? readSettingsSources()
@@ -95,7 +88,6 @@ describe("MODE-5: `config` sets the limits Settings names, with the page's check
       expect(user().panes).toEqual({ reconnect_max_failures: 20 });
       expect(cli("rm panes.reconnect_max_failures").status).toBe(0);
       expect(user().panes).toBeUndefined();
-      // Issue 367: the push limits are stored, checked as the page checks them.
       expect(cli("alerts.push_timeout_seconds=45").status).toBe(0);
       expect(cli("alerts.push_ttl_seconds=600").status).toBe(0);
       expect(user().alerts).toEqual({
@@ -108,7 +100,6 @@ describe("MODE-5: `config` sets the limits Settings names, with the page's check
       expect(cli("rm alerts.push_timeout_seconds").status).toBe(0);
       expect(cli("rm alerts.push_ttl_seconds").status).toBe(0);
       expect(user().alerts).toBeUndefined();
-      // Issue 415: a Report destination's visibility, kept and waited for.
       expect(cli("feedback.visibility_cache_hours=6").status).toBe(0);
       expect(cli("feedback.visibility_timeout_seconds=2").status).toBe(0);
       expect(cli("feedback.visibility_retry_seconds=0").status).toBe(0);

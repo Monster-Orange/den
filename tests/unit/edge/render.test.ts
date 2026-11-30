@@ -7,6 +7,7 @@ import {
   accessLogArgs,
   certNames,
   edgeCommand,
+  edgeProofMiddleware,
   renderEdgeCompose,
   renderEdgeDynamic,
   routeUrl,
@@ -53,9 +54,9 @@ describe("certificate names", () => {
       routes: {
         "app.shop": "http://host.docker.internal:5173",
         "api.shop": "http://host.docker.internal:3001",
-        "app.webapp": "http://x", // already a subzone: no duplicate
-        "webapp.main": "http://x", // a workspace zone: no duplicate
-        den: "http://x", // undotted: covered by *.<domain>
+        "app.webapp": "http://x",
+        "webapp.main": "http://x",
+        den: "http://x",
       },
     };
     expect(certNames(cfg)).toEqual([
@@ -93,10 +94,10 @@ describe("H1: the edge's proof on Den's own route", () => {
       renderEdgeDynamic(cfg, { proof: PROOF, ports: new Set([7000]) }),
     );
     expect(doc.http.routers["route-den"].middlewares).toEqual([
-      "den-edge-proof",
+      edgeProofMiddleware(PROOF),
     ]);
     expect(doc.http.routers["route-app"].middlewares).toBeUndefined();
-    expect(doc.http.middlewares["den-edge-proof"]).toEqual({
+    expect(doc.http.middlewares[edgeProofMiddleware(PROOF)]).toEqual({
       headers: { customRequestHeaders: { "X-Den-Edge-Proof": PROOF } },
     });
   });
@@ -122,7 +123,7 @@ describe("H1: the edge's proof on Den's own route", () => {
       renderEdgeDynamic(cfg, { proof: PROOF, ports: new Set([7000]) }),
     );
     expect(Object.keys(doc.http.middlewares).sort()).toEqual([
-      "den-edge-proof",
+      edgeProofMiddleware(PROOF),
       "to-https",
     ]);
   });
@@ -144,7 +145,7 @@ describe("renderEdgeDynamic", () => {
     expect(
       doc.http.services["route-webapp-main"].loadBalancer.servers[0].url,
     ).toBe("http://host.docker.internal:3000");
-    expect(doc.http.routers.dashboard.rule).toContain("edge.acme.internal");
+    expect(doc.http.routers.dashboard).toBeUndefined();
   });
   it("#67: every route's service uses one transport that drops idle upstream connections first", () => {
     const doc = yaml.parse(
@@ -161,7 +162,6 @@ describe("renderEdgeDynamic", () => {
     expect(doc.http.serversTransports).toEqual({
       "den-upstream": { forwardingTimeouts: { idleConnTimeout: "3s" } },
     });
-    // The default: 1 s, below Node's 5 s and gunicorn's 2 s keep-alive.
     expect(
       yaml.parse(renderEdgeDynamic({ ...edge, routes: { a: "http://a:1" } }))
         .http.serversTransports["den-upstream"].forwardingTimeouts
@@ -205,7 +205,7 @@ describe("renderEdgeDynamic", () => {
       renderEdgeDynamic({ ...edge, tls: { strategy: "files", ca: null } }),
     );
     expect(doc.tls).toBeUndefined();
-    expect(doc.http.routers.dashboard.tls).toEqual({});
+    expect(doc.http.routers["to-https"]).toBeDefined();
   });
 });
 
@@ -222,7 +222,6 @@ describe("renderEdgeCompose", () => {
       "den.edge.root": "/real/edge-dir",
       "den.edge.org": "acme",
     });
-    // Its own state dir by default.
     expect(
       yaml.parse(renderEdgeCompose(edge)).services.edge.labels["den.edge.root"],
     ).toBe(edge.stateDir);

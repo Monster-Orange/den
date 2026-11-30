@@ -1,8 +1,3 @@
-/**
- * Issue 728: the folders that hold the edge's secrets (its CA's key, its TLS
- * key, its proof and stack secrets), from the resolved edge config, so an agent's deny rules
- * follow edge.state_dir, DEN_EDGE_DIR and a CA named by edge.tls.ca.
- */
 import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -70,6 +65,13 @@ describe("issue 728: the edge's key folders", () => {
     expect(edgeKeyDirs(rootWith(TEAM + "  aliases: not-a-list\n"))).toEqual([
       path.join(tmp, "xdg", "*", "edge"),
     ]);
+  });
+
+  it("edge.managed: false: the other Den's edge folder it names, and every org's default one", () => {
+    const st = path.join(tmp, "other-dens-edge");
+    expect(
+      edgeKeyDirs(rootWith(TEAM + `  managed: false\n  state_dir: ${st}\n`)),
+    ).toEqual([st, path.join(tmp, "xdg", "*", "edge")]);
   });
 
   it("no edge configured: none, and no throw", () => {

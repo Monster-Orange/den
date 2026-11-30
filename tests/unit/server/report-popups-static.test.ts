@@ -1,47 +1,24 @@
-/**
- * FB (issue 81), done when: "a test opens every page and every pop-up and
- * finds a visible Report button in each". The browser sweep
- * (report-everywhere.browser.test.ts) opens a sample; this one is static
- * and exhaustive: every pop-up the code can build, in Den's pages
- * (src/ui) and the UI kit (packages/den-ui/src), is found by what builds
- * it, and each must get Report one of two ways:
- *
- * - The injector (report-inject.js, started by shell.js on every page):
- *   the construct makes a layer it watches (a dialog, role="dialog" or
- *   "alertdialog", a .den-drawer), and not one it skips.
- * - Its own: listed in OWN below, with the mark in its file that draws
- *   the button (or why it needs none).
- *
- * A new pop-up the injector can't see, or one it skips, fails here until
- * it draws its own Report and is listed.
- */
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
+import { browserEntries } from "../helpers/browser-files.js";
+import { sourceFiles } from "../helpers/source-dirs.js";
 
 const ROOT = process.cwd();
 const PUBLIC = path.join(ROOT, "src", "ui", "server", "public");
-const INJECT = path.join(PUBLIC, "report-inject.js");
+const INJECT = path.join(ROOT, "src", "reports", "ui", "report-inject.js");
 
-/** What builds a pop-up (or shows one), in code. */
 const CONSTRUCT =
   /<dialog\b|createElement\(\s*["']dialog["']\s*\)|role=\\?["'](?:alert)?dialog\\?["']|setAttribute\(\s*["']role["']\s*,\s*["'](?:alert)?dialog["']|\bden-drawer(?![\w-])|showPopover\(|\bpopover=|\.popover\s*=/;
 
-/** Of those, the ones that make a layer the injector watches (its LAYERS). */
 const LAYER =
   /<dialog\b|createElement\(\s*["']dialog["']\s*\)|role=\\?["'](?:alert)?dialog\\?["']|setAttribute\(\s*["']role["']\s*,\s*["'](?:alert)?dialog["']|\bden-drawer(?![\w-])/;
 
-/** Files that name pop-ups without building one. */
 const NOT_POPUPS: Record<string, string> = {
-  "src/ui/server/public/report-inject.js": "the injector's own selectors",
-  "src/ui/server/public/popover.js": "how pop-ups close: a selector list",
+  "src/reports/ui/report-inject.js": "the injector's own selectors",
+  "src/page-kit/ui/popover.js": "how pop-ups close: a selector list",
 };
 
-/**
- * Pop-ups that get Report their own way: `file`, an `anchor` in the lines
- * around the construct, and the `mark` in the file that draws the button
- * (null: needs none, and `why` says so).
- */
 const OWN: {
   file: string;
   anchor: string;
@@ -73,19 +50,19 @@ const OWN: {
     why: "the rail as a drawer on a phone: its scrim covers the top bar, so the kit draws Report in it",
   },
   {
-    file: "src/ui/server/public/shell.js",
+    file: "src/page-frame/ui/shell.js",
     anchor: "topShow",
     mark: null,
     why: "puts a pop-up built elsewhere in the top layer; builds none",
   },
   {
-    file: "src/ui/server/public/shell.js",
+    file: "src/page-frame/ui/shell.js",
     anchor: "data-den-top-added",
     mark: null,
     why: "puts a pop-up built elsewhere in the top layer; builds none",
   },
   {
-    file: "src/ui/server/public/topbar.js",
+    file: "src/page-frame/ui/topbar.js",
     anchor: "pop.showPopover",
     mark: /createElement\("dialog"\)/,
     why: "shows the admin password ask, a dialog the injector sees",
@@ -99,7 +76,6 @@ function walk(dir: string): string[] {
   });
 }
 
-/** The injector's skipped classes (report-inject.js SKIP). */
 function skipped(): string[] {
   const src = fs.readFileSync(INJECT, "utf-8");
   const block = /export const SKIP = \[([\s\S]*?)\]/.exec(src)?.[1] ?? "";
@@ -113,10 +89,14 @@ interface Site {
   near: string;
 }
 
-/** Every construct in code: not a comment, not a CSS rule in a string. */
 function sites(): Site[] {
   const files = [
-    ...walk(path.join(ROOT, "src", "ui")),
+    ...sourceFiles(path.join(ROOT, "src", "ui"), {
+      match: /\.(js|ts|html)$/,
+      deep: true,
+      domains: true,
+      root: ROOT,
+    }),
     ...walk(path.join(ROOT, "packages", "den-ui", "src")),
   ].filter((f) => /\.(js|ts|html)$/.test(f) && !f.endsWith(".d.ts"));
   const out: Site[] = [];
@@ -128,7 +108,6 @@ function sites(): Site[] {
       if (!CONSTRUCT.test(text)) return;
       const t = text.trim();
       if (/^(\*|\/\/|\/\*)/.test(t)) return;
-      // A stylesheet in a string: ".den-drawer { … }".
       if (/^["'`][^"'`]*\{/.test(t)) return;
       out.push({
         file,
@@ -147,7 +126,6 @@ describe("every pop-up the code can build gets Report (issue 81)", () => {
 
   it("finds the pop-ups (the scan sees the code)", () => {
     expect(skip.length).toBeGreaterThan(0);
-    // Some of each: the pages', the kit's.
     expect(all.some((s) => s.file.startsWith("src/ui/"))).toBe(true);
     expect(all.some((s) => s.file.startsWith("packages/den-ui/"))).toBe(true);
   });
@@ -183,7 +161,6 @@ describe("every pop-up the code can build gets Report (issue 81)", () => {
 
   it("each skipped class is one that draws its own (OWN)", () => {
     const anchors = OWN.map((o) => o.anchor);
-    // The rail is drawn by the kit (.den-rail inside .den-rail-box).
     const loose = skip.filter(
       (c) =>
         !anchors.includes(c) &&
@@ -193,14 +170,19 @@ describe("every pop-up the code can build gets Report (issue 81)", () => {
   });
 
   it("every page starts the injector", () => {
-    const shell = fs.readFileSync(path.join(PUBLIC, "shell.js"), "utf-8");
+    const shell = fs.readFileSync(
+      path.join(PUBLIC, "../../../page-frame/ui/shell.js"),
+      "utf-8",
+    );
     expect(shell).toMatch(/startReportInjector\(/);
-    const pages = fs.readdirSync(PUBLIC).filter((f) => f.endsWith(".html"));
+    const pages = browserEntries(PUBLIC).filter((f) => f.endsWith(".html"));
     expect(pages.length).toBeGreaterThan(0);
     expect(
       pages.filter(
         (f) =>
-          !fs.readFileSync(path.join(PUBLIC, f), "utf-8").includes("/shell.js"),
+          !fs
+            .readFileSync(path.join(PUBLIC, f), "utf-8")
+            .includes("/page-frame/ui/shell.js"),
       ),
     ).toEqual([]);
   });

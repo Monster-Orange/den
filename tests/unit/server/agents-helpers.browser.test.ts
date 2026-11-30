@@ -1,22 +1,3 @@
-/**
- * D32: the helpers an agent starts in its own session, on the agents page,
- * from Claude Code's files on disk through the real routes (no mocked
- * route):
- *
- *   - #80: every agent's row counts its running ones in a badge; the badge
- *     opens them under the row (closed by default), the first
- *     agents.helpers_shown (3) in start order, then "Show all (M)";
- *   - a helper's row opens its transcript, read-only, in a dialog that
- *     says why Den can't steer it, and Escape gives focus back;
- *   - the pane bar's "Helpers (n)" opens the list;
- *   - the rail's Agents item carries the running count;
- *   - at 375 px nothing scrolls sideways; no page errors.
- *
- * The demo distribution with a session host in this process and a
- * scripted PTY (helpers/agents-page-server.ts). The helpers: the scrubbed
- * real-shape fixture (finished) and one written here, active now.
- * Needs Playwright's chromium; DEN_SKIP_BROWSER_TESTS=1 skips it.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -48,12 +29,6 @@ const PARENT = "a5f0c0ffee0000005";
 const CHILD = "a6f0c0ffee0000006";
 const TOKEN = "00000000-0000-4000-8000-0000000000d3";
 
-/**
- * When the sessions under test started: a helper's activity is never
- * before its agent's running session (one from before is an earlier
- * session's, shown stopped: the dev.2 gate), so fixture times are "dt ago",
- * but not before then.
- */
 let sessionsFrom = 0;
 const ago = (dt: number) =>
   new Date(Math.max(Date.now() - dt, sessionsFrom)).toISOString();
@@ -123,10 +98,6 @@ function writeHelpers(): void {
 beforeAll(async () => {
   try {
     const pw = await import("playwright");
-    // DEN_HELPERS_BROWSER=webkit (Safari's engine) or firefox runs the
-    // same tests there. DEN_PW_WS=ws://localhost:<port>/ uses a browser
-    // behind a Playwright run-server (when this shell can't start a GUI
-    // app); its localhost is this machine's (exposeNetwork).
     const engine = (
       ["firefox", "webkit"].includes(process.env.DEN_HELPERS_BROWSER ?? "")
         ? process.env.DEN_HELPERS_BROWSER
@@ -181,18 +152,12 @@ async function open(width = 1280) {
   p.on("pageerror", (e) => errors.push(e.message));
   await p.goto(`${s.base}/agents?open=${sid}&layout=tabs`);
   await p.waitForSelector("#agl:not([aria-busy]) .agr", { timeout: 20_000 });
-  // This version's release notes open once over a new browser: seen.
   await p.evaluate(() =>
     (window as unknown as { closeChangelog?: () => void }).closeChangelog?.(),
   );
   return { p, errors };
 }
 
-/**
- * Resolves once the page has fetched its list `n` times from now: after
- * the n-th answer arrives, every poll before it has been painted (the
- * page asks again only after it painted the last answer).
- */
 function polls(p: Page, n: number): Promise<void> {
   return new Promise((done) => {
     let seen = 0;
@@ -206,7 +171,6 @@ function polls(p: Page, n: number): Promise<void> {
   });
 }
 
-/** #80: open agent `agent`'s helpers badge (closed by default). */
 async function openBadge(p: Page, agent: string): Promise<void> {
   const b = p.locator(`#agl .agr-hpb[data-agent="${agent}"]`);
   await b.waitFor({ timeout: 20_000 });
@@ -221,8 +185,6 @@ describe("an agent's helpers on the agents page (D32)", () => {
     await openBadge(p, "scout");
     const group = p.locator('#agl .aghs[data-helpers-of="scout"]');
     const rows = group.locator("button.agh");
-    // Open: its running helpers only; the done one is in the Helpers
-    // list. Its row's badge counts the running one.
     expect(
       await rows.evaluateAll((b) => b.map((x) => x.dataset.helper)),
     ).toEqual([LIVE]);
@@ -241,7 +203,6 @@ describe("an agent's helpers on the agents page (D32)", () => {
     expect(await dlg.locator("#tx-h").textContent()).toContain(
       "Read the south logs",
     );
-    // The prompt is text, never markup.
     expect(await dlg.locator(".tx-prompt .tx-t").textContent()).toContain(
       "<b>now</b>",
     );
@@ -268,7 +229,6 @@ describe("an agent's helpers on the agents page (D32)", () => {
     const { p, errors } = await open();
     const btn = p.locator(`.pane[data-id="${sid}"] [data-act="helpers"]`);
     await btn.waitFor({ timeout: 15_000 });
-    // D48: one label, no pill: "Helpers · 1 running", a dot before it.
     expect((await btn.textContent())?.replace(/\s+/g, " ").trim()).toBe(
       "Helpers · 1 running",
     );
@@ -288,7 +248,6 @@ describe("an agent's helpers on the agents page (D32)", () => {
     await rail.locator(".den-bdg").waitFor({ timeout: 15_000 });
     expect(await rail.locator(".den-bdg").textContent()).toBe("1");
     expect(await rail.getAttribute("aria-label")).toBe(
-      // Issue 307: the badge says what it counts; the kit words it.
       "Agents, 1 running",
     );
     expect(errors).toEqual([]);
@@ -303,8 +262,6 @@ describe("an agent's helpers on the agents page (D32)", () => {
         const el = document.querySelector(s)!;
         el.replaceWith(el.cloneNode(true));
       }, sel);
-    // The dialog's close event comes a task after Escape: wait for focus
-    // to leave it (or a second), then say where it is.
     const focused = async () => {
       await p
         .waitForFunction(
@@ -327,7 +284,6 @@ describe("an agent's helpers on the agents page (D32)", () => {
               : (a?.tagName ?? "none");
       });
     };
-    // A helper's row, and the pane bar's button, the same.
     const row = `#agl button.agh[data-helper="${LIVE}"]`;
     await openBadge(p, "scout");
     await p.click(row);
@@ -412,7 +368,6 @@ describe("an agent's helpers on the agents page (D32)", () => {
         };
       });
       expect(out).toEqual({ spill: [], bar: 0, pane: 0 });
-      // Tapping Attach never slides the pane sideways.
       const [fc] = await Promise.all([
         p.waitForEvent("filechooser"),
         pane.locator('.bar2 [data-act="attach"]').click(),
@@ -423,8 +378,6 @@ describe("an agent's helpers on the agents page (D32)", () => {
       await p.context().close();
     }, 60_000);
 
-  // Last: it adds helpers (a done parent and its newer done child; neither
-  // runs, so the counts above stay as they are).
   it("a helper's own helper sits under it in the Helpers list, indented, not above it by start time", async () => {
     if (!browser) return;
     const dir = path.join(
@@ -461,8 +414,6 @@ describe("an agent's helpers on the agents page (D32)", () => {
     write(PARENT, "Plan the notes", 5 * 60_000);
     write(CHILD, "Count one folder", 2 * 60_000, PARENT);
     const { p, errors } = await open();
-    // #80: the row's open badge lists running helpers only, flat; the
-    // Helpers list (the pane bar's) has the tree.
     await p.click(`.pane[data-id="${sid}"] [data-act="helpers"]`);
     const body = p.locator("#hp-body");
     await body.locator(`[data-helper="${CHILD}"]`).waitFor({ timeout: 20_000 });
@@ -479,7 +430,6 @@ describe("an agent's helpers on the agents page (D32)", () => {
       [CHILD, "1"],
     ]);
     await p.keyboard.press("Escape");
-    // The page's twin of shownDepths agrees with the server's.
     const list: Helper[] = sortHelpers([
       { id: "p", depth: 1, status: "done", statusFrom: "t", startedAt: 1 },
       {
@@ -507,7 +457,6 @@ describe("an agent's helpers on the agents page (D32)", () => {
         parentId: "gone",
       },
     ]);
-    // A string, so ts-jest leaves the page's own import() alone.
     const page = (await p.evaluate(
       `${pageImport("/agent-helpers.js")}.then((m) => [...m.shownDepths(${JSON.stringify(list)})])`,
     )) as [string, number][];
@@ -557,7 +506,6 @@ describe("an agent's helpers on the agents page (D32)", () => {
     await openBadge(p, "scout");
     await p.locator(row).waitFor({ timeout: 15_000 });
     await p.focus(row);
-    // A new helper redraws the row's badge (and, with room, the rows).
     const count = () =>
       p.$eval('#agl .agr-hpb[data-agent="scout"]', (b) =>
         parseInt(b.textContent ?? "0", 10),
@@ -573,15 +521,12 @@ describe("an agent's helpers on the agents page (D32)", () => {
         from,
         { timeout: 15_000 },
       );
-    // Nothing changed: a poll later (painted), the same row, focused.
     await polls(p, 2);
     expect(await where()).toBe(`row:${LIVE}`);
-    // The list changed (a new helper): redrawn, focus found again.
     const n0 = await count();
     add("a8f0c0ffee0000008");
     await grew(n0);
     expect(await where()).toBe(`row:${LIVE}`);
-    // An agent's own row, the same.
     await p.focus(`#agl button.agr[data-id="${sid}"]`);
     const n1 = await count();
     add("a9f0c0ffee0000009");
@@ -594,7 +539,6 @@ describe("an agent's helpers on the agents page (D32)", () => {
   it("#80: rows only under an opened badge; the first 3 running, then Show all (n)", async () => {
     if (!browser) return;
     const host = await connectHost(sessionPaths(s.stateDir).socket);
-    // keeper: 2 running, 5 done. crowd: 6 running.
     const agents = [
       {
         id: "keeper",
@@ -677,7 +621,6 @@ describe("an agent's helpers on the agents page (D32)", () => {
       p.locator(`#agl .aghs[data-helpers-of="${agent}"] button.agh`).count();
     const badge = (agent: string) =>
       p.locator(`#agl .agr-hpb[data-agent="${agent}"]`).textContent();
-    // Closed: no rows, in front or not; its badge counts its running ones.
     await p.waitForFunction(
       () =>
         /2 helpers/.test(
@@ -688,24 +631,19 @@ describe("an agent's helpers on the agents page (D32)", () => {
       { timeout: 20_000 },
     );
     await p.click(`#agl button.agr[data-id="${sids.keeper}"]`);
-    // The list has redrawn with keeper in front.
     await p
       .locator(`#agl button.agr[data-id="${sids.keeper}"][aria-current="true"]`)
       .waitFor();
     expect(await rowsOf("keeper")).toBe(0);
-    // Opened: its 2 running ones, none of its 5 done ones.
     await openBadge(p, "keeper");
     expect(await rowsOf("keeper")).toBe(2);
     expect(await rowsOf("scout")).toBe(0);
-    // Another in front: keeper's stay open (the person opened them).
     await p.click(`#agl button.agr[data-id="${sids.crowd}"]`);
     await p
       .locator(`#agl button.agr[data-id="${sids.crowd}"][aria-current="true"]`)
       .waitFor();
     expect(await rowsOf("keeper")).toBe(2);
     expect((await badge("keeper"))?.trim()).toBe("2 helpers");
-    // 6 running: 3 rows (agents.helpers_shown), then "Show all (6)", which
-    // opens the Helpers list with all of them.
     await openBadge(p, "crowd");
     const all = '#agl .aghs[data-helpers-of="crowd"] .aghs-all';
     await p.locator(all).waitFor({ timeout: 15_000 });
@@ -798,17 +736,14 @@ describe("an agent's helpers on the agents page (D32)", () => {
         "\n",
     );
     const { p, errors } = await open();
-    // #80: the badge is its own button, laid over its place in the row.
     const chip = '#agl .agr-hpb[data-agent="wide"]';
     await p.waitForSelector(chip, { timeout: 20_000 });
-    // The dot column is one width on every row: names line up.
     const lefts = await p.$$eval(
       "#agl button.agr[data-kind=agent]:not([data-details]) .nm",
       (els) => els.map((e) => Math.round(e.getBoundingClientRect().left)),
     );
     expect(lefts.length).toBeGreaterThanOrEqual(3);
     expect(new Set(lefts).size).toBe(1);
-    // The count is a chip under the name, said once ("1 helper").
     expect((await p.textContent(chip))?.trim()).toBe("1 helper");
     const place = await p.$eval(chip, (c) => {
       const w = c.closest(".agrw")!;
@@ -822,8 +757,6 @@ describe("an agent's helpers on the agents page (D32)", () => {
       };
     });
     expect(place).toEqual({ below: true, onItsPlace: true });
-    // Opened: the helper's title has line 1 to itself, never cut; its
-    // status, time, tool and model are line 2.
     await p.click(chip);
     const h = p.locator(
       `#agl .aghs[data-helpers-of="wide"] button.agh[data-helper="${hid}"]`,
@@ -845,7 +778,6 @@ describe("an agent's helpers on the agents page (D32)", () => {
     await p.context().close();
   }, 90_000);
 
-  // Last: its mark stays for the rest of the file.
   for (const width of [1280, 390])
     it(`D50 at ${width}: Clear done and Close sit in the header's top-right corner`, async () => {
       if (!browser) return;
@@ -865,7 +797,6 @@ describe("an agent's helpers on the agents page (D32)", () => {
       const pad = await p.$eval("#hp-dlg .dk-hd", (e) =>
         parseFloat(getComputedStyle(e).paddingRight),
       );
-      // Close at the end, Clear done just before it, both on the right.
       expect(Math.abs(close.r - (hd.r - pad))).toBeLessThanOrEqual(1);
       expect(Math.abs(close.l - 8 - clear.r)).toBeLessThanOrEqual(1);
       expect(clear.l).toBeGreaterThan(hd.l + (hd.r - hd.l) / 2);
@@ -888,11 +819,9 @@ describe("an agent's helpers on the agents page (D32)", () => {
     await dlg.waitFor();
     const liveRow = `#hp-body button.agh[data-helper="${LIVE}"]`;
     await p.locator(liveRow).waitFor();
-    // Inside, on its note: still open.
     const nb = (await p.locator("#hp-note").boundingBox())!;
     await p.mouse.click(nb.x + 4, nb.y + 4);
     expect(await dlg.count()).toBe(1);
-    // A helper's transcript over it: the backdrop closes the transcript.
     await p.click(liveRow);
     await p.locator("#tx-dlg[open]").waitFor();
     await p.mouse.move(4, 4);
@@ -900,7 +829,6 @@ describe("an agent's helpers on the agents page (D32)", () => {
     await p.locator("#tx-dlg[open]").waitFor({ state: "detached" });
     await p.mouse.up();
     expect(await dlg.count()).toBe(1);
-    // Then the list's: a press alone closes it; focus goes back.
     await p.mouse.down();
     await dlg.waitFor({ state: "detached" });
     await p.mouse.up();
@@ -918,7 +846,6 @@ describe("an agent's helpers on the agents page (D32)", () => {
     await p.locator(bar).waitFor({ timeout: 15_000 });
     const onBar = () =>
       p.evaluate(() => document.activeElement?.matches('[data-act="helpers"]'));
-    // Opened and closed from the keyboard: focus back on Helpers.
     await p.focus(bar);
     await p.keyboard.press("Enter");
     await p.locator("#hp-dlg[open]").waitFor();
@@ -926,15 +853,12 @@ describe("an agent's helpers on the agents page (D32)", () => {
     await p.waitForFunction(() =>
       document.activeElement?.matches('[data-act="helpers"]'),
     );
-    // Two polls with nothing new (both painted): the button is the same
-    // one, still focused.
     await p.$eval(bar, (b) => ((b as HTMLElement & { _k?: 1 })._k = 1));
     await polls(p, 3);
     expect(await onBar()).toBe(true);
     expect(
       await p.$eval(bar, (b) => (b as HTMLElement & { _k?: 1 })._k ?? 0),
     ).toBe(1);
-    // A new running helper: the label changes, focus stays on Helpers.
     const dir = path.join(
       s.tmp,
       "home",
@@ -992,7 +916,6 @@ describe("an agent's helpers on the agents page (D32)", () => {
       }),
     );
     await p.click(stop);
-    // Off while it runs, then back: no stuck button after a failed Stop.
     await p.waitForFunction(
       (sel) => {
         const b = document.querySelector(sel) as HTMLButtonElement | null;
@@ -1030,11 +953,9 @@ describe("an agent's helpers on the agents page (D32)", () => {
     expect(await shown.locator("summary").textContent()).toContain(
       `(${cleared.length})`,
     );
-    // The running one is still listed.
     expect(
       await p.locator(`#hp-body > button.agh[data-helper="${LIVE}"]`).count(),
     ).toBe(1);
-    // After a reload: still hidden.
     await p.keyboard.press("Escape");
     await p.reload();
     await p.waitForSelector("#agl:not([aria-busy]) .agr", { timeout: 20_000 });
@@ -1049,4 +970,55 @@ describe("an agent's helpers on the agents page (D32)", () => {
     expect(errors).toEqual([]);
     await p.context().close();
   }, 60_000);
+});
+
+describe("issue 1861: helpers not counted yet", () => {
+  it("rows say Counting helpers…, the page looks again each second until the list is clear, then every 5 s, and never each second while hidden", async () => {
+    const { p, errors } = await open();
+    let pending = 3;
+    const at: number[] = [];
+    await p.route("**/api/sessions", async (r) => {
+      const res = await r.fetch();
+      const j = (await res.json()) as {
+        helpersPending?: boolean;
+        sessions: {
+          kind: string;
+          helpers?: unknown;
+          helpersPending?: boolean;
+        }[];
+      };
+      at.push(Date.now());
+      if (pending > 0) {
+        pending--;
+        j.helpersPending = true;
+        for (const x of j.sessions)
+          if (x.kind === "agent") {
+            delete x.helpers;
+            x.helpersPending = true;
+          }
+      }
+      await r.fulfill({ response: res, json: j });
+    });
+    await polls(p, 1);
+    await p.waitForSelector("#agl [data-helpers-pending]", { timeout: 20_000 });
+    const marks = await p
+      .locator("#agl [data-helpers-pending]")
+      .allTextContents();
+    expect(new Set(marks)).toEqual(new Set(["Counting helpers…"]));
+    await polls(p, 4);
+    const gaps = at.slice(1).map((t, i) => t - at[i]);
+    expect(gaps.slice(0, 3).every((g) => g < 2500)).toBe(true);
+    expect(gaps[3]).toBeGreaterThanOrEqual(4000);
+    expect(await p.locator("#agl [data-helpers-pending]").count()).toBe(0);
+    pending = 99;
+    await p.evaluate(() =>
+      Object.defineProperty(document, "hidden", { get: () => true }),
+    );
+    const from = at.length;
+    await polls(p, 3);
+    const hidden = at.slice(from).map((t, i) => t - at[from + i - 1]);
+    expect(hidden.every((g) => g >= 4000)).toBe(true);
+    expect(errors).toEqual([]);
+    await p.context().close();
+  }, 90_000);
 });

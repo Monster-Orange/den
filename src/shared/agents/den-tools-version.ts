@@ -1,20 +1,9 @@
-/**
- * Issue 1223: an agent's Den tools are its MCP server, a child of its
- * session, so they keep the code of the Den the session started on. Den
- * updating restarts the web server, not the sessions. Den stamps the
- * version it starts an agent on (AgentRecord.denVersion); one started
- * before the stamp is judged by the last self-update's time
- * (server-agent/update/state.json, den-update.ts: read here as data, since
- * the CLI never imports the server).
- */
 import * as fs from "fs";
 import * as path from "path";
 import { engineVersion } from "../paths.js";
 
 export interface DenToolsOld {
-  /** The Den its tools started on. */
   from: string;
-  /** The Den installed now: a restart loads its tools. */
   to: string;
 }
 
@@ -33,10 +22,6 @@ function lastUpdate(
   }
 }
 
-/**
- * Its tools' Den against the installed one: { from, to } when older, else
- * undefined. `startedAt`: when its session started (ISO 8601).
- */
 export function denToolsOld(
   rec: { denVersion?: string },
   startedAt: string | undefined,

@@ -1,0 +1,35 @@
+import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
+import * as fs from "fs";
+import * as path from "path";
+import {
+  startAgentsPageServer,
+  type AgentsPageServer,
+} from "../server/helpers/agents-page-server.js";
+
+let s: AgentsPageServer;
+
+beforeAll(async () => {
+  s = await startAgentsPageServer();
+  const yml = path.join(s.tmp, "dist", "config", "acme.yml");
+  fs.writeFileSync(
+    yml,
+    fs.readFileSync(yml, "utf-8") +
+      "\nhub_editions:\n  teams_host: hub.example.test\n  enterprise_domain: example.test\n  talk_url: https://example.test/den#enterprise\n",
+  );
+}, 90_000);
+
+afterAll(async () => {
+  await s?.stop();
+});
+
+describe("GET /api/hub: the editions", () => {
+  it("names them from the config file", async () => {
+    const r = await fetch(`${s.base}/api/hub`);
+    expect(r.status).toBe(200);
+    expect(((await r.json()) as { editions?: unknown }).editions).toEqual({
+      teamsHost: "hub.example.test",
+      enterpriseDomain: "example.test",
+      talkUrl: "https://example.test/den#enterprise",
+    });
+  });
+});

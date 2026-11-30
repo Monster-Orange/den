@@ -1,13 +1,3 @@
-/**
- * Issue 635: the browser server general test runs reach through DEN_PW_WS
- * ran Playwright's amd64 build everywhere, emulated on an ARM machine,
- * because the one pinned image was the nav inventory's (its amd64 digest).
- *
- * scripts/pw-server.mjs (npm run pw:server) starts the general server from
- * the tag pinned by its multi-arch index digest, so Docker runs the host's
- * own build. `--nav` starts the nav inventory's server, which keeps its
- * exact amd64 pin (its references were taken there).
- */
 import { describe, expect, it } from "@jest/globals";
 import { execFileSync } from "child_process";
 import * as fs from "fs";
@@ -15,7 +5,6 @@ import * as path from "path";
 
 const ROOT = path.join(__dirname, "../../..");
 
-/** The script's exports, read in a child Node (it's an ES module). */
 function load(expr: string): unknown {
   const js = `
     const m = await import("./scripts/pw-server.mjs");

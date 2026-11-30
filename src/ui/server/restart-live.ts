@@ -1,12 +1,3 @@
-/**
- * The live status of a bulk restart ("Restart N agents
- * at their next idle"), per agent. Each starts in its plan's state (now,
- * turn, job, unknown) and moves as its restart ends: restarted (shown a
- * moment, then gone, so the status clears), or waiting on the person with
- * why (a job found when the turn ended, a wait that ran out, a failure).
- * Those also reach the bell, one row per agent, which goes once the agent
- * is restarted. In memory: a server restart ends the runs anyway.
- */
 import type { NoteMsg, NotificationStore } from "../../shared/notifications.js";
 import { jobCommandOf } from "../../shared/process/jobs.js";
 import { redactSecrets } from "../../shared/redact.js";
@@ -23,30 +14,21 @@ export interface LiveRow {
   workspace: string;
   state: LiveState;
   job?: { command: string; minutes: number };
-  /** timedOut: the minutes it waited. */
   minutes?: number;
   error?: string;
-  /** When it last changed (ms). */
   at: number;
 }
 
-/** How long a restarted row stays before it clears (ms). */
 export const KEEP_DONE_MS = 10_000;
 
-/** The bell row's subject for agent `id` in `ws`. */
 export function restartBellSubject(ws: string, id: string): string {
   return `record:restart-wait:${ws}/${id}`;
 }
 
 const key = (ws: string, id: string) => `${ws}\u0000${id}`;
 
-/** The longest a failure's text is shown. */
 export const ERROR_SHOWN_MAX = 200;
 
-/**
- * A failure's text as a page and the bell may show it: secrets redacted,
- * its first line only, no control characters, at most ERROR_SHOWN_MAX.
- */
 export function errorShown(text: string): string {
   const first =
     redactSecrets(String(text))
@@ -62,14 +44,22 @@ export function errorShown(text: string): string {
     : one;
 }
 
-/** A job as shown: its command through jobCommandOf (redacted, short). */
 const jobShown = (j: { command: string; minutes: number }) => ({
   command: jobCommandOf(String(j.command ?? "")),
   minutes: Number(j.minutes) || 0,
 });
 
+const WAITING: ReadonlySet<LiveState> = new Set(["now", "turn"]);
+
+export interface RestartRun {
+  total: number;
+  done: number;
+}
+
 export class RestartLive {
   private readonly rows = new Map<string, LiveRow>();
+  private run: RestartRun = { total: 0, done: 0 };
+  private readonly claimed = new Set<string>();
   private readonly keepDoneMs: number;
   private readonly now: () => number;
   private readonly store: Pick<NotificationStore, "add" | "remove"> | null;
@@ -86,8 +76,21 @@ export class RestartLive {
     this.store = o.store ?? null;
   }
 
-  /** A new run: each agent of `plan` in its state (replacing an older row). */
+  claim<T extends { id: string; workspace: string }>(
+    agents: readonly T[],
+  ): T[] {
+    const mine = agents.filter((a) => !this.inProgress(a.workspace, a.id));
+    for (const a of mine) this.claimed.add(key(a.workspace, a.id));
+    return mine;
+  }
+
+  release(agents: readonly { id: string; workspace: string }[]): void {
+    for (const a of agents) this.claimed.delete(key(a.workspace, a.id));
+  }
+
   begin(plan: readonly RestartPlan[]): void {
+    if (!this.restarting()) this.run = { total: 0, done: 0 };
+    this.run.total += plan.filter((p) => WAITING.has(p.state)).length;
     for (const p of plan)
       this.rows.set(key(p.workspace, p.id), {
         id: p.id,
@@ -98,10 +101,11 @@ export class RestartLive {
       });
   }
 
-  /** How one agent's restart ended (restartMany's onDone, or Restart now). */
   done(o: RestartOutcome): void {
     const k = key(o.workspace, o.id);
-    if (!this.rows.has(k)) return;
+    const was = this.rows.get(k);
+    if (!was) return;
+    if (WAITING.has(was.state)) this.run.done++;
     const row: LiveRow = {
       id: o.id,
       workspace: o.workspace,
@@ -115,7 +119,21 @@ export class RestartLive {
     this.bell(row);
   }
 
-  /** The rows now, oldest run first; restarted ones clear after a moment. */
+  inProgress(ws: string, id: string): boolean {
+    if (this.claimed.has(key(ws, id))) return true;
+    const r = this.rows.get(key(ws, id));
+    return !!r && WAITING.has(r.state);
+  }
+
+  restarting(): boolean {
+    for (const r of this.rows.values()) if (WAITING.has(r.state)) return true;
+    return false;
+  }
+
+  progress(): RestartRun | null {
+    return this.restarting() ? { ...this.run } : null;
+  }
+
   list(): LiveRow[] {
     const t = this.now();
     for (const [k, r] of this.rows)
@@ -171,7 +189,7 @@ export class RestartLive {
         ...say,
       });
     } catch {
-      /* the bell is best effort: the audit has it */
+      /* empty */
     }
   }
 }

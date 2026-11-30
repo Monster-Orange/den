@@ -1,11 +1,3 @@
-/**
- * No test reaches the developer's own apps or config (0.4.48). Test runs
- * opened sign-in tabs in a person's browser, and wrote this checkout's
- * config/local. tests/setup.ts now puts shims for `open`, `osascript`,
- * `xdg-open` and `x-www-browser` first on PATH (spawned CLIs inherit it):
- * each logs the call and fails, and the test file that made one fails.
- * A test file that changes the checkout's config/local fails too.
- */
 import { describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
 import * as fs from "fs";
@@ -34,7 +26,6 @@ describe("the opener tripwire", () => {
       "x-www-browser http://den.test/auth",
     ]);
     expect(calls.join("\n")).not.toContain("SECRETCODE");
-    // This file meant to trip it: nothing left to fail it.
     clearTripwire();
     expect(tripwireCalls()).toEqual([]);
   });

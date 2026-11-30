@@ -1,34 +1,6 @@
-/**
- * Appearance: the user menu (R10, ◐ ▾ at the end of the top bar, the UI
- * kit's since den-ui 0.7.0: Den gives its model, appearanceMenu, with
- * Appearance (System / Dark / Light), Theme (the installed themes),
- * Language, Restart Den… and All settings, and takes the pick), the same
- * choices as ⌘K palette commands (R17), and the active theme's mark at the
- * start of the header.
- *
- * A choice is saved to /api/settings (`appearance`, user.yml) and applied
- * without a reload: data-mode on <html>, /theme.css swapped for a fresh
- * copy (the server renders the theme the settings now name), and the mark
- * redrawn. Nothing else changes: no edge, no services, no restart. Each
- * page's inline pre-paint script sets the first data-mode the same way
- * effectiveMode does.
- *
- * The Theme menu's first entry is "Org default (<name>)": no choice of your
- * own (appearance.theme null), so you follow the org config's brand.theme.
- * Picking the theme that is the org default stores null too (the server
- * does that), so you keep following it.
- *
- * The Settings page (R21) drives the same prefs through setAppearance; any
- * change, from either, fires `den:appearance` on window and both repaint.
- */
 
-import { restartDen } from "./restart-den.js";
+import { restartDen } from "/updates/ui/restart-den.js";
 
-/**
- * The en strings of this module's pure exports, for where there is no
- * shell (a unit test). In a page every lookup is the shell's t (R19), whose
- * en is the same text (i18n.test.ts holds them equal).
- */
 export const EN_FALLBACK = {
   "um.label": "Appearance",
   "um.title": "Appearance and theme",
@@ -57,20 +29,12 @@ function t(key, vars) {
   );
 }
 
-/** The mode to draw in: yours, else the system's, else the theme's, else dark. */
 export function effectiveMode(mode, system, defaultMode) {
   if (mode === "dark" || mode === "light") return mode;
   if (system === "dark" || system === "light") return system;
   return defaultMode === "light" ? "light" : "dark";
 }
 
-/**
- * What the header's mark is, for the active theme's `mark` (from
- * /api/themes) in a mode: its SVG (the dark variant in dark mode, if it has
- * one), else its PNG or WebP the same way (a raster, drawn in the mark's
- * shape), else text Den draws in the mark's shape, else the theme name's
- * first letter. Pure, for tests.
- */
 export function markView(mark, mode, themeName) {
   const m = mark || {};
   const shape = ["square", "rounded", "circle"].includes(m.shape)
@@ -95,15 +59,6 @@ export function markView(mark, mode, themeName) {
   return { kind: "text", text, shape };
 }
 
-/**
- * The Theme menu: "Org default (<name>)" first (value "", stored as null),
- * then every theme that passes validate. Selected: the org default when you
- * have no choice of your own, else your theme, even when it is the org's
- * theme: picking it by name pins it, and it reads "<name> (pinned)" so the
- * menu tells a pin from following the org. A stored choice that is no
- * longer usable is never offered, and nothing is selected: themeNotice says
- * what happened instead, so it never reads as "Org default". Pure, for tests.
- */
 export function themeOptions(themes, prefsTheme, orgDefault) {
   const usable = (themes || []).filter((th) => th.ok);
   const chosen = usable.some((th) => th.id === prefsTheme) ? prefsTheme : null;
@@ -124,19 +79,12 @@ export function themeOptions(themes, prefsTheme, orgDefault) {
   ];
 }
 
-/**
- * One line for the menu when your stored theme isn't usable: "Your theme
- * <id> isn't valid (<first problem>), so <name> is in use", from
- * /api/themes' ok:false entry; null when your choice is fine or you have
- * none. Pure, for tests.
- */
 export function themeNotice(themes, prefsTheme, active) {
   if (!prefsTheme) return null;
   const th = (themes || []).find((x) => x.id === prefsTheme);
   if (th?.ok) return null;
   const inUse = active?.name || active?.id || "Den";
   if (!th) return t("theme.notInstalled", { id: prefsTheme, inUse });
-  // The validator's problem is output: it is quoted, not translated.
   const first = String(th.problem || "")
     .split("; ")[0]
     .trim();
@@ -166,12 +114,6 @@ function currentMode() {
   return effectiveMode(st.mode, systemMode(), st.defaultMode);
 }
 
-/**
- * The browser-tab icon for the active theme in a mode: the URL the server
- * gave for that mode (it carries the theme, its version, the mode and a
- * hash of the file, so every switch is a new URL), else null. Pure, for
- * tests.
- */
 export function faviconHref(active, mode) {
   const f = active?.favicon;
   if (!f) return null;
@@ -185,7 +127,6 @@ function applyMode() {
   if (href) window.denShell?.setFavicon?.(href);
 }
 
-/** Draw the active theme's mark into #den-mark (each page has one). */
 function renderMark() {
   const host = document.getElementById("den-mark");
   if (!host || !st.active) return;
@@ -194,8 +135,6 @@ function renderMark() {
   if (host.dataset.mark === key) return;
   host.dataset.mark = key;
   host.title = st.active.name || "";
-  // An svg mark is the kit's markup (den-ui 0.7.0 markHtml({ src, label })):
-  // one source for every product.
   if (v.kind === "svg") {
     const html = window.DenUIShell?.markHtml?.({
       src: v.src,
@@ -215,7 +154,6 @@ function renderMark() {
     img.alt = "";
     img.width = 18;
     img.height = 18;
-    // A raster is a rectangle: the mark's shape clips it.
     host.className = `den-mark den-mark-raster den-mark-${v.shape}`;
     host.replaceChildren(img);
   } else {
@@ -225,7 +163,6 @@ function renderMark() {
   }
 }
 
-/** Load /theme.css again; drop the old sheet once the new one has loaded. */
 function reloadThemeCss() {
   const old = document.getElementById("theme-css");
   const next = document.createElement("link");
@@ -234,7 +171,6 @@ function reloadThemeCss() {
   const done = () => {
     old?.remove();
     next.id = "theme-css";
-    // The new tokens are in: swatches and the like re-read them.
     changed("css");
   };
   next.onload = done;
@@ -256,7 +192,6 @@ async function loadThemes() {
   return data;
 }
 
-/** A copy of what this module knows: themes, your prefs, the org default. */
 export function appearanceState() {
   return {
     mode: st.mode,
@@ -275,22 +210,15 @@ function changed(what) {
       new CustomEvent("den:appearance", { detail: { what } }),
     );
   } catch {
-    /* no CustomEvent */
+    /* empty */
   }
 }
 
-/** Load the themes and prefs if nothing has yet (the Settings page). */
 export async function ensureAppearance() {
   if (!st.themes.length) await loadThemes();
   return appearanceState();
 }
 
-/**
- * Change mode and/or theme ({ mode?, theme? }; theme "" or null is the org
- * default), as the ◐ menu does: save to /api/settings `appearance`, apply
- * without a reload, repaint the menu, fire `den:appearance`. Throws when
- * the server refuses (nothing changes then).
- */
 export async function setAppearance(patch) {
   const prev = st.mode;
   if (patch.mode !== undefined) {
@@ -315,17 +243,11 @@ export async function setAppearance(patch) {
   changed("prefs");
 }
 
-/**
- * Repaint after a change elsewhere: the user menu is drawn from the state
- * each time it opens, so only the palette's Theme rows need redoing.
- */
 function syncMenu() {
   registerCommands();
 }
 
 async function save(patch) {
-  // R26c: the shell's one client path (its error names the server's
-  // message and request id); a page without the shell, a plain fetch.
   const api = typeof window !== "undefined" ? window.denShell?.api : null;
   // busy-ok: a mode, theme or language picked from a menu; the page shows it at once
   if (api) {
@@ -341,7 +263,6 @@ async function save(patch) {
   if (!r.ok) throw new Error(await r.text());
 }
 
-/** Switch the mode: drawn at once, then saved (reverted if the save fails). */
 export async function setMode(mode) {
   const prev = st.mode;
   st.mode = mode;
@@ -357,7 +278,6 @@ export async function setMode(mode) {
   changed("prefs");
 }
 
-/** Switch the theme ("" or null: follow the org default), live. */
 export async function setTheme(value) {
   try {
     await save({ theme: value || null });
@@ -365,17 +285,12 @@ export async function setTheme(value) {
     applyMode();
     reloadThemeCss();
   } catch {
-    /* keep what was there */
+    /* empty */
   }
   registerCommands();
   changed("prefs");
 }
 
-/**
- * ◐ ▾'s menu, for the kit (den-ui 0.7.0, hydrateAppearance): Appearance,
- * Theme (with "Org default" and any notice), Language, then Restart Den…
- * and All settings.
- */
 export function appearanceMenu() {
   const opts = themeOptions(st.themes, st.prefsTheme, st.orgDefault);
   const sh = typeof window !== "undefined" ? window.denShell : null;
@@ -389,8 +304,6 @@ export function appearanceMenu() {
       selected: o.selected,
     })),
     notice: themeNotice(st.themes, st.prefsTheme, st.active),
-    // Language (R19, 0.3.0-dev.39): each named in itself; a pick saves
-    // the pref and reloads the page in it.
     languages: sh?.languages
       ? sh.languages().map((l) => ({
           id: l.id,
@@ -399,15 +312,12 @@ export function appearanceMenu() {
         }))
       : [],
     items: [
-      // D64: always here, not only when the server is stale.
       { label: t("rd.menu"), id: "restart" },
-      // "All settings": the Settings page, at Appearance (R10, R21).
       { label: t("um.all"), href: "/settings#appearance" },
     ],
   };
 }
 
-/** A pick in ◐ ▾'s menu: what the kit's onPick gets. */
 export function appearancePick(kind, value) {
   if (kind === "mode") return setMode(value);
   if (kind === "theme") {
@@ -430,10 +340,6 @@ const MODES = [
   ["light", "um.light"],
 ];
 
-/**
- * The palette's Appearance and Theme rows (R17), registered with the
- * shell's COMMANDS (again after each change: the theme list can change).
- */
 function registerCommands() {
   const sh = window.denShell;
   if (!sh?.registerCommand) return;
@@ -456,8 +362,6 @@ function registerCommands() {
       kind: "action",
       run: () => setTheme(o.value),
     });
-  // Language (R19, R17): after Appearance and Theme, so the palette's first
-  // rows stay as they were.
   for (const l of sh.languages?.() ?? [])
     sh.registerCommand({
       id: `language-${l.id}`,
@@ -468,7 +372,6 @@ function registerCommands() {
     });
 }
 
-/** ◐ ▾, drawn by the kit in the shell's bar: its menu is Den's model. */
 function wire(btn) {
   if (btn.dataset.wired) return;
   btn.dataset.wired = "1";
@@ -480,12 +383,9 @@ function wire(btn) {
 }
 
 let inited = false;
-/** Put the controls in the page header and follow the system's mode. */
 export async function initAppearance() {
   if (inited || typeof document === "undefined") return;
   inited = true;
-  // A refusal page (SEC-1b): /api/themes answers the refusal; the page
-  // keeps its first paint.
   if (window.denShell?.apiOff?.() === true) return;
   const mq = window.matchMedia?.("(prefers-color-scheme: light)");
   mq?.addEventListener?.("change", () => {
@@ -494,9 +394,8 @@ export async function initAppearance() {
   try {
     await loadThemes();
   } catch {
-    return; // no control without the server; the page keeps its first paint
+    return;
   }
-  // The mark's look is the kit's shell.css (den-ui 0.7.0).
   applyMode();
   registerCommands();
   const btn = document.getElementById("appearance-btn");

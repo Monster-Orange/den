@@ -1,12 +1,3 @@
-/**
- * NT-1 / NT-3 / NT-3b on the real server: an agent's own token says it
- * waits; the bell has it, grouped by project; the agents list marks it
- * waiting; its output moving clears both; the turn's end is "finished".
- * A person can't say an agent waits; an agent can't change the bell.
- * ask_human's question is the bell's text; past notifications.asks_per_hour
- * the next one is held back (429).
- * The demo distribution, the scripted PTY. Invented names only.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { denAuth } from "./helpers/den-auth.js";
 import {
@@ -19,7 +10,6 @@ let s: AgentsPageServer;
 let agentToken = "";
 
 beforeAll(async () => {
-  // ask_human's limit, low enough to reach.
   s = await startAgentsPageServer({
     userYml: "notifications:\n  asks_per_hour: 2\n",
   });
@@ -89,13 +79,11 @@ describe("NT: the bell on the real server", () => {
       "/agents?project=north&agent=planner",
     );
     expect((await planner())?.waiting).toBe(true);
-    // NT-3b: and why.
     expect((await planner())?.waitingWhy).toBe("permission");
   }, 60_000);
 
   it("the 0.4.41 gate: its output moving doesn't clear it (Claude Code redraws its prompt); its next hook does", async () => {
     s.made.at(-1)!.emit("\x1b[2K> Do you want to proceed?\r\n");
-    // Longer than the 2 s check and the settle time.
     await new Promise((r) => setTimeout(r, 5000));
     expect((await planner())?.waiting).toBe(true);
     expect(
@@ -119,7 +107,6 @@ describe("NT: the bell on the real server", () => {
       { event: "finished" },
       "agent",
     );
-    // Bell v6: "finished its turn" is off until the person turns it on.
     const quiet = await call("GET", "/api/notifications");
     expect(quiet.json).toMatchObject({ unread: 0, groups: [] });
     expect(quiet.json.off).toContain("finished");
@@ -183,7 +170,6 @@ describe("NT: the bell on the real server", () => {
     const held = await ask("A third?");
     expect(held.status).toBe(429);
     expect(held.json.code).toBe("ask_limit");
-    // Other signals aren't limited.
     expect(
       (
         await call(
@@ -217,14 +203,10 @@ describe("NT: the bell on the real server", () => {
   }, 30_000);
 
   it("ATTN-5: opening the agent clears its updates (#142: they go)", async () => {
-    // Last here: the page says it shows the agent for a while (NT-2), so
-    // nothing new from it is kept meanwhile. Unmute it (0 minutes) first.
     await call("POST", "/api/notifications/mute", {
       target: "agent:planner",
       minutes: 0,
     });
-    // Its ask is answered (the person's prompt), then its turn ends. A
-    // resume within RESUME_AFTER_MS of the ask is from before it: wait.
     await new Promise((r) => setTimeout(r, 1100));
     await call(
       "POST",
@@ -245,7 +227,6 @@ describe("NT: the bell on the real server", () => {
       expect.objectContaining({ agent: "planner" }),
     ]);
     expect(before.updates).toMatchObject({ count: 0, unread: 0 });
-    // #142: opening the agent clears its updates: they leave the list and
     expect(
       (
         await call("POST", "/api/notifications/looking", {

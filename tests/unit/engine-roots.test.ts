@@ -1,11 +1,3 @@
-/**
- * Engine root vs distribution root.
- *
- * In a distribution, Den lives in node_modules/@monster-orange/den (the
- * engine root) and the distribution's den.yml sits at its own root. Engine
- * files must resolve from the first, data from the second; bin/den must hand
- * both to the CLI without mistaking the engine dir for a distribution.
- */
 import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
 import * as fs from "fs";
@@ -22,7 +14,6 @@ import { renderDistribution } from "../../src/ui/cli/create.js";
 
 const REAL_BIN = path.resolve("bin/den");
 
-/** A fake tsx that reports what bin/den handed it (only Den's own vars). */
 const FAKE_TSX = `#!/bin/sh
 echo "DEN_ROOT=\${DEN_ROOT:-}"
 echo "DEN_ENGINE_ROOT=\${DEN_ENGINE_ROOT:-}"
@@ -38,7 +29,6 @@ function write(file: string, content: string, mode?: number): void {
   if (mode) fs.chmodSync(file, mode);
 }
 
-/** An engine dir: a copy of the real bin/den plus the entry points it runs. */
 function makeEngine(dir: string): void {
   write(
     path.join(dir, "bin", "den"),
@@ -53,7 +43,6 @@ function makeEngine(dir: string): void {
   write(path.join(dir, "src/ui/cli/create-main.ts"), "");
 }
 
-/** The child env: the caller's, without any Den root variables. */
 function cleanEnv(extra: Record<string, string> = {}): NodeJS.ProcessEnv {
   const env: NodeJS.ProcessEnv = { ...process.env };
   delete env.DEN_ROOT;
@@ -84,7 +73,6 @@ describe("bin/den: engine root and distribution root", () => {
     dist = path.join(tmp, "acme");
     engine = path.join(dist, "node_modules", "@monster-orange", "den");
     makeEngine(engine);
-    // tsx hoisted into the distribution, as npm installs it.
     write(path.join(dist, "node_modules", ".bin", "tsx"), FAKE_TSX, 0o755);
     const files = renderDistribution({ name: "acme", denVersion: "9.9.9" });
     for (const [rel, content] of Object.entries(files))
@@ -156,8 +144,7 @@ describe("bin/den: engine root and distribution root", () => {
     expect(r.stderr).toMatch(
       /DEN_ROOT is set to ".*not-a-dist" but that directory has no den\.yml/,
     );
-    expect(r.stdout).toBe(""); // the CLI (fake tsx) never ran
-    // create needs no distribution: it still runs.
+    expect(r.stdout).toBe("");
     const c = run(
       path.join(engine, "bin", "den"),
       ["create", "x"],
@@ -211,14 +198,13 @@ describe("engine helpers resolve from two roots", () => {
 
     expect(getDistRoot()).toBe(dist);
     expect(getEngineRoot()).toBe(engine);
-    expect(enginePath("src/pillars/api")).toBe(
-      path.join(engine, "src/pillars/api"),
+    expect(enginePath("src/gate/pillars/api")).toBe(
+      path.join(engine, "src/gate/pillars/api"),
     );
     expect(distPath("reports")).toBe(path.join(dist, "reports"));
-    // npm hoists tsx into the distribution's node_modules: the walk finds it.
-    expect(tsxCommand("src/pillars/perf/run.ts", "--env", "local")).toEqual({
+    expect(tsxCommand("src/gate/pillars/perf/run.ts", "--env", "local")).toEqual({
       command: path.join(dist, "node_modules", ".bin", "tsx"),
-      args: [path.join(engine, "src/pillars/perf/run.ts"), "--env", "local"],
+      args: [path.join(engine, "src/gate/pillars/perf/run.ts"), "--env", "local"],
     });
   });
 

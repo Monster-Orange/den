@@ -1,15 +1,10 @@
-/**
- * Issue 397: a flaky test with evidence is quarantined (tests/quarantine.json).
- * On a pull request it runs in a separate step that does not block, and
- * the job summary says whether it passed. On main and in the release
- * nothing is left out: the switch (DEN_TEST_QUARANTINE) is off unless set.
- */
-import { describe, expect, it } from "@jest/globals";
+import { beforeAll, describe, expect, it } from "@jest/globals";
 import { execFileSync, spawnSync } from "child_process";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
 import * as yaml from "yaml";
+import { tempDirs } from "../../temp-dirs";
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports, @typescript-eslint/no-var-requires
 const q = require("../../quarantine.cjs") as {
@@ -43,6 +38,7 @@ type Entry = {
 type Doc = { max_age_days?: number; entries: Entry[] };
 
 const ROOT = path.join(__dirname, "../../..");
+const tmp = tempDirs();
 const FIXTURE = "tests/fixtures/quarantine/flaky.fixture.ts";
 const FLAKY = "quarantine fixture the flaky one";
 const ev = { failed_run: 1, passed_run: 2, sha: "abc" };
@@ -69,7 +65,6 @@ describe("which tests a quarantine entry names", () => {
         "the flaky one",
       ),
     ).toBe(true);
-    // Its neighbour, a longer name that starts the same, and another file: no.
     expect(
       q.entryMatches(
         e,
@@ -128,7 +123,6 @@ describe("the switch", () => {
     );
   });
 
-  /** jest.config.js as jest reads it, with `env` (an ES module: a child Node). */
   const config = (env: Record<string, string>): Record<string, unknown> => {
     const base = { ...process.env };
     delete base.DEN_TEST_QUARANTINE;
@@ -282,10 +276,8 @@ describe("the list stays short-lived (the weekly rule)", () => {
       ]);
       const at = (file: string, test: string) =>
         q.quarantineProblems({ entries: [entry({ file, test })] }, today, {});
-      // Unknown: never refused, whatever the entry says.
       expect(at(only, "anything at all")).toEqual([]);
       expect(q.testNames(only)).toBeNull();
-      // A regex aimed at a template's instances: in ja at 390 is one.
       expect(at(tmpl, "/in ja at/")).toEqual([]);
       expect(at(tmpl, "/^in (es|ja) at 390$/")).toEqual([]);
       expect(at(tmpl, "/out of/")).toEqual([
@@ -336,8 +328,6 @@ describe("in CI", () => {
       >;
     };
   it("only a pull request turns it on, and the quarantined step can't block", () => {
-    // Issue 398: pull requests run in the pr job (a small subset) or
-    // pr-shards (a large one); main's tests job never sets it.
     const jobs = wf("ci.yml").jobs;
     expect(jobs.tests.env?.DEN_TEST_QUARANTINE).toBeUndefined();
     for (const name of ["pr", "pr-shards"]) {
@@ -351,12 +341,41 @@ describe("in CI", () => {
     const shardStep = jobs["pr-shards"].steps.find(
       (s) => s.env?.DEN_TEST_QUARANTINE === "only",
     );
-    // Issue 998: the big pull-request run splits as many ways as its plan
-    // (scripts/shard-plan.cjs, the pr job's shard_count), quarantined step too.
     expect(shardStep?.run).toContain(
       "--shard=${{ matrix.shard }}/${{ needs.pr.outputs.shard_count }}",
     );
     expect(jobs["pr-shards"]["timeout-minutes"]).toBeGreaterThanOrEqual(30);
+  });
+  it("every quarantined test still runs in the full runs: main's tests job, the nightly and the release gates", () => {
+    const full: [string, string][] = [
+      ["ci.yml", "tests"],
+      ["ci.yml", "nightly-node22"],
+      ["release-gates.yml", "tests"],
+    ];
+    for (const [f, name] of full) {
+      const j = wf(f).jobs[name];
+      expect([f, name, !!j]).toEqual([f, name, true]);
+      expect([f, name, j.env?.DEN_TEST_QUARANTINE]).toEqual([
+        f,
+        name,
+        undefined,
+      ]);
+      expect(
+        j.steps.filter((s) => s.env?.DEN_TEST_QUARANTINE !== undefined),
+      ).toEqual([]);
+      expect(
+        j.steps.some((s) =>
+          /^npm test -- --shard=\$\{\{ matrix\.shard \}\}\/\d+$/.test(
+            s.run ?? "",
+          ),
+        ),
+      ).toBe(true);
+    }
+    for (const e of q.loadQuarantine({}).entries)
+      expect([e.file, fs.existsSync(path.join(ROOT, e.file))]).toEqual([
+        e.file,
+        true,
+      ]);
   });
   it("the release never sets it", () => {
     for (const f of ["release.yml", "release-gates.yml", "release-dry-run.yml"])
@@ -370,23 +389,26 @@ describe("in CI", () => {
 });
 
 describe("a quarantined test that fails (red first)", () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "den-quarantine-"));
-  const list = path.join(dir, "quarantine.json");
-  fs.writeFileSync(
-    list,
-    JSON.stringify({
-      entries: [
-        {
-          file: FIXTURE,
-          test: FLAKY,
-          issue: 397,
-          added: "2026-11-17",
-          evidence: ev,
-        },
-      ],
-    }),
-  );
-  /** The fixture in a child jest, with the flaky test failing. */
+  let dir = "";
+  let list = "";
+  beforeAll(() => {
+    dir = tmp("den-quarantine-");
+    list = path.join(dir, "quarantine.json");
+    fs.writeFileSync(
+      list,
+      JSON.stringify({
+        entries: [
+          {
+            file: FIXTURE,
+            test: FLAKY,
+            issue: 397,
+            added: "2026-11-17",
+            evidence: ev,
+          },
+        ],
+      }),
+    );
+  });
   const run = (mode: string) => {
     const out = path.join(dir, `${mode || "off"}.json`);
     const summary = path.join(dir, `${mode || "off"}.md`);
@@ -453,7 +475,6 @@ describe("a quarantined test that fails (red first)", () => {
       [FLAKY]: "failed",
       [`${FLAKY}'s neighbour`]: "pending",
     });
-    // Red: CI's continue-on-error is what keeps this from blocking.
     expect(r.code).not.toBe(0);
     expect(r.summary).toContain(`| failed | ${FLAKY} | ${FIXTURE} | #397 |`);
   }, 150_000);
@@ -485,7 +506,6 @@ describe("scripts/flake-evidence.mjs (fake Actions API data, no network)", () =>
     "FAIL tests/unit/z.test.ts",
     "  ● z › real red",
   ]);
-  /** GET path → answer; the module under test asks only these. */
   const fake = (rerun: boolean): Record<string, unknown> => {
     const jobs1 = {
       jobs: [
@@ -517,10 +537,7 @@ describe("scripts/flake-evidence.mjs (fake Actions API data, no network)", () =>
     };
   };
   const evidence = (rerun: boolean): Entry[] => {
-    const data = path.join(
-      fs.mkdtempSync(path.join(os.tmpdir(), "den-flake-")),
-      "api.json",
-    );
+    const data = path.join(tmp("den-flake-"), "api.json");
     fs.writeFileSync(data, JSON.stringify(fake(rerun)));
     const js = `
       import * as fs from "node:fs";

@@ -1,7 +1,3 @@
-/**
- * `<cli> mcp connect`: each client's plan for registering the server, and the
- * JSON merge that must never lose a developer's other servers.
- */
 import { describe, expect, it } from "@jest/globals";
 import {
   MCP_CLIENTS,
@@ -78,8 +74,6 @@ describe("client plans", () => {
   });
 
   it("Claude Code: no env pair is followed by a non-pair before --", () => {
-    // claude mcp add's -e is variadic: everything after it up to -- that is
-    // not another flag is taken as KEY=value, so the name must come first.
     const add = (
       findClient("claude-code")!.plan(spec, "user", env()) as { add: string[] }
     ).add;

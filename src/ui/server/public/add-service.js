@@ -1,21 +1,4 @@
-/**
- * Issue 806: Projects' Add Service, drawn by the kit's dialog frame
- * (dialogHtml and mountDialog, through dialog-den.js), in the page's
- * language. Before, it was a full-window pop-up of the page's own, in
- * English only.
- *
- * It chooses a repo to add to a project: from this machine (Local) or
- * from GitHub. A GitHub repo also takes its mode and branches. Add sends
- * POST /api/workspaces/services; a refusal is said inside the dialog,
- * which stays open. Esc and Close shut it, focus goes back to what opened
- * it, and the Report button sits in its footer (all the kit's).
- *
- *   setRepos({ local, managed, services })   what the page last fetched
- *   setGhRepos(list)                         GitHub's list, when known
- *   openAddService({ ws, filter, onAdded })  shows it; onAdded({ text,
- *                                            kind }) after an add
- */
-import { dialogHtml, mountDialog } from "/dialog-den.js";
+import { dialogHtml, mountDialog } from "/page-kit/ui/dialog-den.js";
 
 const t = (key, vars) => window.denShell?.t?.(key, vars) ?? key;
 
@@ -33,23 +16,21 @@ const st = {
   local: [],
   managed: [],
   services: {},
-  gh: null, // null: not loaded yet
+  gh: null,
   selLocal: null,
   selGh: null,
-  sort: "name", // "name" | "workspace"
+  sort: "name",
   tab: "local",
   onAdded: null,
   frame: null,
 };
 
-/** The repos the page fetched for the project it shows. */
 export function setRepos({ local, managed, services } = {}) {
   st.local = local ?? [];
   st.managed = managed ?? [];
   st.services = services ?? {};
 }
 
-/** GitHub's repos, fetched ahead so the dialog opens with them. */
 export function setGhRepos(list) {
   if (Array.isArray(list) && list.length) st.gh = list;
 }
@@ -68,7 +49,6 @@ function addedSet() {
   return s;
 }
 
-/** __DEN_WORKSPACES_DIR__/<name>/... → <name> */
 function wsOf(relPath) {
   const m = /^__DEN_WORKSPACES_DIR__\/([^/]+)\//.exec(relPath);
   return m ? m[1] : null;
@@ -248,7 +228,6 @@ function pickGh(repo) {
       });
 }
 
-/** What the add sends, from what is chosen and filled. */
 function request() {
   if (st.tab === "local") {
     const r = st.selLocal;
@@ -290,8 +269,6 @@ async function add() {
   say("");
   let data;
   try {
-    // BUSY-1: through the working pop-up. A quick refusal (or no answer
-    // before it opens) comes back here and says why inside the dialog.
     const run = (headers) =>
       window.denShell.api("POST", "/api/workspaces/services", req.body, {
         headers,
@@ -303,17 +280,14 @@ async function add() {
           vars: { name: req.name },
           quietFail: true,
           inlineError: true,
-          // The dialog says it was added (and what setup still needs).
           skipDone: () => true,
         })
       : await run({});
-    // A slow failure: the failure pop-up said it; the dialog stays.
     if (data === null) {
       btn.disabled = false;
       return;
     }
   } catch (err) {
-    // R26c: the server's message, inside the dialog.
     btn.disabled = false;
     say(err?.message || String(err), "err");
     return;
@@ -375,7 +349,6 @@ function footHtml() {
   );
 }
 
-/** Add Service for project `ws`; `filter` starts the search with a name. */
 export function openAddService({ ws, filter = "", onAdded, opener } = {}) {
   st.ws = ws;
   st.selLocal = null;

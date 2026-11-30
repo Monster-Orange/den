@@ -1,10 +1,3 @@
-/**
- * Issue 286: where the browser can't draw the update pill's backdrop blur
- * (a WebKit build without backdrop-filter), the see-through pill sat over
- * the top bar's search box and neither could be read. Under
- * `@supports not (backdrop-filter …)` the pill gets the opaque surface,
- * no tint over it. Where the blur works, the pill's look is unchanged.
- */
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -13,7 +6,6 @@ const CSS = fs.readFileSync(
   path.join(__dirname, "../../../packages/den-ui/src/update-pill.css"),
   "utf-8",
 );
-/** The body of the first top-level block whose prelude matches `re`. */
 function block(css: string, re: RegExp): string | null {
   const m = re.exec(css);
   if (!m) return null;

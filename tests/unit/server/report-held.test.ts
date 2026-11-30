@@ -1,12 +1,3 @@
-/**
- * Issue 565: agents use Report. The held write `report` files through the
- * same path as the page's Send (report-routes.ts fileReport): the same
- * destinations and visibility labels, the same scrub, an optional
- * screenshot. To a public (or not known) destination it is the person's
- * own Allow and is never sent without one; to a private one it follows
- * the approval policy. The audit says who filed it and where. `gh` is a
- * fake: never the real one. Invented names only; a temp state directory.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as http from "http";
@@ -98,7 +89,6 @@ const deps: ReportRouteDeps = {
 };
 
 const report = reportHeld(deps);
-// As the server wires it: heldActions' `report` is this one.
 const actions = { report: heldActions({ report } as never).report! };
 const queue = createApprovalQueue(actions, () => stateDir);
 let install: unknown = undefined;
@@ -158,6 +148,7 @@ beforeAll(async () => {
       }
     });
   });
+  server.keepAliveTimeout = 0;
   await new Promise<void>((r) => server.listen(0, "localhost", r));
   base = `http://localhost:${(server.address() as AddressInfo).port}`;
 });
@@ -190,7 +181,6 @@ const reset = async () => {
   install = undefined;
 };
 
-/** A secret-shaped token and a home path: the scrub must remove both. */
 const LEAKY =
   "Broke at /home/pat/den/x.ts with ghp_ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 from pat@example.com";
 
@@ -203,20 +193,16 @@ describe("issue 565: the held write `report`", () => {
 
   it("to a public destination waits for the person's Allow and is never sent without one", async () => {
     await reset();
-    // Even with the policy at auto: public is the person's own Allow.
     install = { policy: "auto", writes: { report: "auto" } };
     const r = await ask({ kind: "bug", title: "Agents page blank", repo: PUB });
     expect(r.status).toBe(202);
     expect(r.body.state).toBe("pending");
     expect(r.body.askedBecause).toBe("critical");
     expect(filed()).toEqual([]);
-    // The dialog says where, and that it is public.
     expect(r.body.details?.join("\n")).toMatch(/^Goes to: acme-eng\/engine$/m);
-    // The next line says who can see it, as the dialog's key says it.
     expect(r.body.details?.join("\n")).toMatch(
       /^Public repository: the text is visible to everyone/m,
     );
-    // Denied: nothing was sent.
     await queue.decide(r.body.id, "deny", "s1");
     expect(filed()).toEqual([]);
   });
@@ -260,7 +246,6 @@ describe("issue 565: the held write `report`", () => {
     expect(body).not.toMatch(/ghp_/);
     expect(body).not.toMatch(/\/home\/pat/);
     expect(body).not.toMatch(/pat@example\.com/);
-    // The Den version and the page go with it.
     expect(body).toMatch(/den 9\.9\.9/);
     expect(body).toMatch(/\*\*Page:\*\* \/agents/);
     expect(audits).toEqual([
@@ -297,7 +282,6 @@ describe("issue 565: the held write `report`", () => {
     expect(r.body.state).toBe("done");
     expect(r.body.result?.ok).toBe(true);
     expect(filed()).toHaveLength(1);
-    // A policy of ask holds it.
     await reset();
     install = { writes: { report: "ask" } };
     const h = await ask({ kind: "idea", title: "Sort by date", repo: PRIV });
@@ -347,7 +331,6 @@ describe("issue 565: the held write `report`", () => {
     expect(filed()[0]!.stdin).toMatch(
       new RegExp(`report_screenshot\\(${draft.id}\\)`),
     );
-    // Another agent's draft is refused.
     const other = draftStore(stateDir).save({
       by: "agent:someone-else",
       kind: "bug",

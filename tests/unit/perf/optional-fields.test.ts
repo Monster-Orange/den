@@ -90,7 +90,6 @@ describe("resolveFieldEnv — select fields", () => {
   });
 
   it("ignores an invalid explicit option value (effective value not in options → omit)", () => {
-    // values[name] ?? default → "9000k" (not a valid option) → omit entirely.
     expect(resolveFieldEnv([targetField], { target: "9000k" })).toEqual({});
   });
 
@@ -159,7 +158,6 @@ describe("resolveFieldEnv — string / number fields", () => {
 
 describe("resolveFieldEnv — disabledWhen", () => {
   it("skips the dependent field when the condition is satisfied", () => {
-    // smoke=true disables target → only SMOKE is emitted, no TARGET
     expect(
       resolveFieldEnv([smokeField, targetField], {
         smoke: true,
@@ -183,7 +181,6 @@ describe("resolveFieldEnv — disabledWhen", () => {
       ...targetField,
       disabledWhen: { field: "smoke", equals: true },
     };
-    // smoke defaults to true → target skipped even though no smoke value given
     expect(resolveFieldEnv([alwaysOn, dependent], {})).toEqual({
       LOAD_SMOKE: "1",
     });

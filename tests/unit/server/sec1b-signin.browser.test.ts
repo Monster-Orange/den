@@ -1,21 +1,3 @@
-/**
- * SEC-1b in a real browser (SEC-1 spec §2): localhost is the canonical
- * loopback name. Sign in through a /auth link on localhost, open a page
- * that needs a session on 127.0.0.1 (a cookie set on localhost isn't sent
- * there): the signed-out page links to the same path on localhost, and one
- * click lands signed in.
- *
- * And the refusal pages stay quiet (a consumer's SEC-1a dogfood): on the
- * 421 "Wrong address" page and on the signed-out page beyond loopback (the
- * edge hostname), the shell frame's own calls would all answer the same
- * refusal, so it starts none of its polls and streams; no /api request
- * answers 421 or 401 after the page loads, and the status chip reads
- * neutral, not "Checking…" forever.
- *
- * The real server on a throwaway distribution with an edge block (org
- * acme: den.acme.localhost). Chromium maps the names to 127.0.0.1.
- * Needs Playwright's chromium; DEN_SKIP_BROWSER_TESTS=1 skips it.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { type ChildProcess } from "child_process";
 import * as fs from "fs";
@@ -29,9 +11,7 @@ import { launchBrowser } from "../helpers/browser.js";
 
 const ENGINE = path.resolve(__dirname, "../../..");
 const EDGE = "den.acme.localhost";
-/** Loopback by its name alone, and never one of Den's own names. */
 const REBOUND = "evil.localhost";
-/** The edge's X-Forwarded-For for a client on another machine (0.4.3). */
 const AWAY = { "x-forwarded-for": "203.0.113.7" };
 let browser: Browser | null = null;
 let tmp = "";
@@ -42,10 +22,6 @@ let server: ChildProcess;
 beforeAll(async () => {
   try {
     const { chromium } = await import("playwright");
-    // Issue 191: no host mapped through a launch argument, which a remote
-    // browser (DEN_PW_WS) doesn't take: the names here are *.localhost
-    // (loopback in Chromium, and shared with a remote one), or served by a
-    // route.
     browser = await launchBrowser(chromium, {
       args: [`--host-resolver-rules=MAP ${EDGE} 127.0.0.1`],
     });
@@ -127,7 +103,6 @@ describe("a sign-in on this machine too (0.4.71)", () => {
     const page = await p.goto(`http://localhost:${port}/settings`);
     expect(page?.status()).toBe(200);
     expect(await signedIn(p)).toBe(false);
-    // Signed in through the one-time link: /signin goes on to its page.
     await signInPage(p, stateDir, `http://localhost:${port}`, "/");
     await p.goto(`http://localhost:${port}/signin?next=%2Fsettings`);
     await p.waitForURL(`http://localhost:${port}/settings`);
@@ -136,7 +111,6 @@ describe("a sign-in on this machine too (0.4.71)", () => {
   }, 60_000);
 });
 
-/** A page, and every /api answer of 421 or 401 after it loaded. */
 async function quiet(
   url: string,
   status: number,
@@ -165,8 +139,6 @@ async function quiet(
     () => !!(window as unknown as { denShell?: unknown }).denShell,
   );
   await p.waitForSelector("#den-error-page h1");
-  // A health poll interval's worth of quiet (5 s): nothing the shell
-  // starts later may answer the refusal either.
   await p.waitForTimeout(6_000);
   const chip = (await p.textContent("#den-status"))?.trim();
   await ctx.close();
@@ -176,7 +148,6 @@ async function quiet(
 describe("refusal pages start no polls (no /api answers 421 or 401 after load)", () => {
   it("the 421 Wrong address page", async () => {
     if (skip()) return;
-    // A name that reaches this server but isn't Den's (a rebinding site).
     const r = await quiet(`http://${REBOUND}:${port}/`, 421);
     expect(r.refused).toEqual([]);
     expect(r.chip).toBe("Status unknown");
@@ -196,8 +167,6 @@ describe("refusal pages start no polls (no /api answers 421 or 401 after load)",
     await p.goto(`http://${EDGE}:${port}/`);
     await p.waitForSelector("#den-signin");
     expect(await p.textContent("#den-error-page h1")).toBe("Sign in to Den");
-    // The command that runs on this server: `den` when it is this
-    // distribution's on PATH, else the absolute path (cli-command.ts).
     expect(await p.textContent("#den-signin-cmd")).toMatch(
       new RegExp(
         `^(den|/\\S*/bin/den) web login --origin http://${EDGE.replace(/\./g, "\\.")}:${port}$`,
@@ -211,12 +180,6 @@ describe("refusal pages start no polls (no /api answers 421 or 401 after load)",
   }, 60_000);
 });
 
-/**
- * 0.4.45: a link to Den on another site (Hub's sidebar) lands signed in.
- * The session cookie is SameSite=Lax: a top-level click from another site
- * carries it. What that site sends on its own (a POST, a fetch) still
- * doesn't, and every write needs this page's CSRF token besides.
- */
 describe("a link from another site", () => {
   it("signed in here, a click from another site's page lands signed in; its POST changes nothing", async () => {
     if (skip()) return;
@@ -226,7 +189,6 @@ describe("a link from another site", () => {
     const r = await signInPage(p, stateDir, den, "/");
     expect(r?.status()).toBe(200);
     expect(await signedIn(p)).toBe(true);
-    // Another site: a link to Den, and a form that posts to it.
     await ctx.route("http://evil.test/**", (route) =>
       route.fulfill({
         contentType: "text/html",
@@ -240,12 +202,10 @@ describe("a link from another site", () => {
       p.waitForResponse((x) => x.url() === `${den}/services`),
       p.click("#go"),
     ]);
-    // The click's own request carried the session: the page, not sign-in.
     expect(landed.status()).toBe(200);
     await p.waitForLoadState("domcontentloaded");
     expect(await p.locator("#den-signin").count()).toBe(0);
     expect(await signedIn(p)).toBe(true);
-    // Its form's POST: refused, and the session stays.
     await p.goto("http://evil.test/");
     const posted = p.waitForResponse((x) =>
       x.url().endsWith("/api/session/logout"),

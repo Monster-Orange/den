@@ -1,27 +1,3 @@
-/**
- * den-ui 0.6.3: kit bugs a host product's first end-to-end run on 0.6.2
- * found, each on a bare page built from the kit's own files (no product
- * around it), in Chromium and WebKit.
- *
- * 1. Report: ⌘↵ (Ctrl+Enter) is the form's primary button on Write and on
- *    Include, as in every other pop-up: Write → Include → Review. On
- *    Review it sends nothing: nothing is sent without the person's click.
- * 2. The page's main (#den-content) fills the window under the top bar:
- *    shell.css makes the body a column at least the window's height, and
- *    the main takes what is left, so a short page's last row can reach
- *    the window's bottom at every width (375 px stacked too).
- * 3. The top bar is pinned: on a host whose body scrolls, scrolled down a
- *    long page, the bar's top is 0 and the rail still starts under it.
- * 4. reportButtonHtml({ label, prefill }): a row's own "Report this"
- *    button, its words and name; a click opens Report filled from it.
- * 5. (0.6.4) Showing the update pill leaves the pinned top bar's pixels as
- *    they were: in Chromium the pill's glass re-drew the fixed bar's text
- *    (the product's mark and name) a shade differently. The bar is its
- *    own layer, and a slot's absolute menu still drops below it, unclipped.
- *
- * DEN_PW_WS: Den's own Playwright server instead of a local browser.
- * DEN_SKIP_BROWSER_TESTS=1 skips it.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -61,7 +37,6 @@ const STYLES = [
   "update-pill",
 ];
 
-/** A kit page: the shell, and a main holding `main`. */
 const PAGE = (main: string) => `<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -125,7 +100,6 @@ async function open(
 const step = (p: Page) =>
   p.locator("dialog.fb-dlg").evaluate((d) => (d as HTMLElement).dataset.step);
 
-/** Two frames painted since the last change, so a screenshot shows it. */
 const painted = (p: Page) =>
   p.evaluate(
     () =>
@@ -134,8 +108,6 @@ const painted = (p: Page) =>
       ),
   );
 
-// The browser's own OS picks the key: a remote browser runs on another OS
-// than this runner.
 const PRIMARY = "ControlOrMeta+Enter";
 
 for (const engine of ["chromium", "webkit"]) {
@@ -150,7 +122,6 @@ for (const engine of ["chromium", "webkit"]) {
         ).DenUI.report.open();
       });
       await p.locator("dialog.fb-dlg[open]").waitFor();
-      // A plain Enter in the description is still a new line.
       const desc = p.locator('dialog.fb-dlg textarea[data-f="description"]');
       await desc.fill("a");
       await desc.press("Enter");
@@ -159,13 +130,9 @@ for (const engine of ["chromium", "webkit"]) {
       await title.fill("Flicker");
       await title.press(PRIMARY);
       await expect(step(p)).resolves.toBe("include");
-      // From the heading Include focuses, as from any field: Control+Enter
-      // in every engine (the shortcut is ⌘ or Ctrl).
       await p.locator("dialog.fb-dlg h2").press("Control+Enter");
       await expect(step(p)).resolves.toBe("review");
       await p.locator("dialog.fb-dlg h2").press(PRIMARY);
-      // Kept: this proves nothing is sent (and Review stays) within a time
-      // after the shortcut; there is no state to wait for.
       await p.waitForTimeout(200);
       await expect(step(p)).resolves.toBe("review");
       expect(
@@ -192,7 +159,6 @@ for (const engine of ["chromium", "webkit"]) {
         });
         expect(m.bottom).toBe(m.inner);
         expect(m.scrollH).toBe(m.inner);
-        // A long page still runs past the window and ends with its main.
         const long = await open(
           b,
           vp,
@@ -227,7 +193,6 @@ for (const engine of ["chromium", "webkit"]) {
               st.textContent = css;
               document.head.append(st);
             }, host);
-          // Nothing of the page sits under the bar at the top.
           const first = await p.evaluate(
             () =>
               document.getElementById("den-content")!.getBoundingClientRect()
@@ -247,7 +212,6 @@ for (const engine of ["chromium", "webkit"]) {
               .height,
             rail: document.querySelector(".den-rail")!.getBoundingClientRect()
               .top,
-            // What is drawn at the top-left of the window: the bar.
             atTop: !!document
               .elementFromPoint(innerWidth - 4, 4)
               ?.closest(".den-top"),
@@ -313,7 +277,6 @@ for (const engine of ["chromium", "webkit"]) {
           `(prefers-color-scheme: ${scheme})`,
         );
         await painted(p);
-        // The bar's left end: the mark and the product's name.
         const clip = { x: 0, y: 0, width: 120, height: 40 };
         const before = await p.screenshot({ clip });
         await p.evaluate(() => {
@@ -322,7 +285,6 @@ for (const engine of ["chromium", "webkit"]) {
           ).DenUI.update.set({});
         });
         await p.locator(".den-upd .upd-pill").waitFor();
-        // Settled once the screen reader's status is filled, just after.
         await p.waitForFunction(
           () =>
             (document.querySelector(".den-upd .upd-sr")?.textContent ?? "") !==
@@ -361,7 +323,6 @@ for (const engine of ["chromium", "webkit"]) {
         return { bottom: r.bottom, hit: at?.id ?? "" };
       });
       expect(m.bottom).toBeGreaterThan(200);
-      // What is drawn there is the menu: not clipped by the bar.
       expect(m.hit).toBe("sw-menu");
       await p.context().close();
     });

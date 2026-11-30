@@ -1,16 +1,3 @@
-/**
- * buildCommand() and buildSyntheticPlaywrightArgs() unit tests
- *
- * Guards the module-selection logic that controls which tests actually run.
- * Regressions here cause expensive wrong test runs (all tests instead of the
- * selected ones, or the wrong pillar's command structure).
- *
- * Key invariants:
- *  - No modules selected → no path args, no --no-deps (run everything)
- *  - One module selected → one path arg + --no-deps (skip project deps)
- *  - Multiple modules → multiple path args + --no-deps
- *  - smoke/perf: one CommandStep emitted per selected module
- */
 
 import { describe, it, expect } from "@jest/globals";
 import { TestRunner } from "../../src/ui/cli/test-runner.js";
@@ -18,26 +5,21 @@ import { getDistRoot } from "../../src/shared/paths.js";
 import * as path from "path";
 import { enginePath as ENG, tsxBin } from "../../src/shared/engine.js";
 
-// k6 paths are den-root anchored (absolute) so children with an arbitrary
-// inherited cwd write/read the right place.
 const anchored = (p: string) => path.resolve(getDistRoot(), p);
 
 const runner = new TestRunner();
 
-// Helper: extract the "Run Playwright" step args from a synthetic buildCommand result
 function syntheticRunArgs(modules?: string[]): string[] {
   const steps = runner.buildCommand({
     pillar: "synthetic",
     environment: "local",
     modules,
   });
-  // Step[0] = "Stage tests" (setup.ts), Step[1] = "Run Playwright"
   const runStep = steps.find((s) => s.label === "Run Playwright");
   if (!runStep) throw new Error("Run Playwright step not found");
   return runStep.args;
 }
 
-// ─── synthetic ────────────────────────────────────────────────────────────────
 
 describe("buildCommand – synthetic pillar", () => {
   it("no modules: no path args and no --no-deps", () => {
@@ -64,7 +46,6 @@ describe("buildCommand – synthetic pillar", () => {
     expect(args).toContain("storage");
     expect(args).toContain("settings-admin");
     expect(args).toContain("--no-deps");
-    // --no-deps appears exactly once
     expect(args.filter((a) => a === "--no-deps")).toHaveLength(1);
   });
 
@@ -79,7 +60,6 @@ describe("buildCommand – synthetic pillar", () => {
   });
 });
 
-// ─── integration ─────────────────────────────────────────────────────────────
 
 describe("buildCommand – integration pillar", () => {
   it("no modules: no path args added", () => {
@@ -89,7 +69,7 @@ describe("buildCommand – integration pillar", () => {
     });
     expect(steps).toHaveLength(1);
     const args = steps[0].args;
-    expect(args.some((a) => a.startsWith(ENG("src/pillars/api/tests/")))).toBe(
+    expect(args.some((a) => a.startsWith(ENG("src/gate/pillars/api/tests/")))).toBe(
       false,
     );
   });
@@ -100,7 +80,7 @@ describe("buildCommand – integration pillar", () => {
       environment: "local",
       modules: ["items"],
     });
-    expect(steps[0].args).toContain(ENG("src/pillars/api/tests/items/"));
+    expect(steps[0].args).toContain(ENG("src/gate/pillars/api/tests/items/"));
   });
 
   it("multiple modules: adds one path arg per module", () => {
@@ -110,12 +90,11 @@ describe("buildCommand – integration pillar", () => {
       modules: ["items", "users"],
     });
     const args = steps[0].args;
-    expect(args).toContain(ENG("src/pillars/api/tests/items/"));
-    expect(args).toContain(ENG("src/pillars/api/tests/users/"));
+    expect(args).toContain(ENG("src/gate/pillars/api/tests/items/"));
+    expect(args).toContain(ENG("src/gate/pillars/api/tests/users/"));
   });
 });
 
-// ─── smoke ────────────────────────────────────────────────────────────────────
 
 describe("buildCommand – smoke pillar", () => {
   it("no modules: stage-global + run-global playwright + teardown verify", () => {
@@ -126,7 +105,7 @@ describe("buildCommand – smoke pillar", () => {
     expect(steps).toHaveLength(3);
     expect(steps[0].label).toBe("Stage all smoke tests");
     expect(steps[1].args).toContain(
-      `--config=${ENG("src/pillars/smoke/playwright-global.config.ts")}`,
+      `--config=${ENG("src/gate/pillars/smoke/playwright-global.config.ts")}`,
     );
     expect(steps[2].label).toBe("Verify smoke storage teardown");
   });
@@ -145,7 +124,7 @@ describe("buildCommand – smoke pillar", () => {
       SMOKE_SERVICES: "api",
     });
     expect(steps[1].args).toContain(
-      `--config=${ENG("src/pillars/smoke/playwright-all.config.ts")}`,
+      `--config=${ENG("src/gate/pillars/smoke/playwright-all.config.ts")}`,
     );
     expect(steps[1].env).toMatchObject({
       SMOKE_REPO: "shop",
@@ -165,7 +144,7 @@ describe("buildCommand – smoke pillar", () => {
     expect(steps[0].label).toBe("Stage api smoke tests");
     expect(steps[1].args).toContain(".smoke-run/shop-api/items");
     expect(steps[1].args).toContain(
-      `--config=${ENG("src/pillars/smoke/playwright.config.ts")}`,
+      `--config=${ENG("src/gate/pillars/smoke/playwright.config.ts")}`,
     );
     expect(steps[2].label).toBe("Verify smoke storage teardown");
   });
@@ -180,7 +159,7 @@ describe("buildCommand – smoke pillar", () => {
     expect(steps[0].label).toBe("Stage api smoke tests");
     expect(steps[1].label).toBe("Stage worker smoke tests");
     expect(steps[2].args).toContain(
-      `--config=${ENG("src/pillars/smoke/playwright-all.config.ts")}`,
+      `--config=${ENG("src/gate/pillars/smoke/playwright-all.config.ts")}`,
     );
     expect(steps[2].env).toMatchObject({
       SMOKE_REPO: "shop",
@@ -222,7 +201,7 @@ describe("buildCommand – smoke pillar", () => {
     expect(steps[0]).toMatchObject({
       command: tsxBin(),
       args: [
-        ENG("src/pillars/smoke/setup-env.ts"),
+        ENG("src/gate/pillars/smoke/setup-env.ts"),
         "--env",
         "sandbox",
         "--repo",
@@ -276,7 +255,6 @@ describe("buildCommand – smoke pillar", () => {
   });
 });
 
-// ─── journeys ────────────────────────────────────────────────────────────────
 
 describe("buildCommand – journeys pillar", () => {
   it("no modules: one step running all journeys against the selected env", () => {
@@ -287,7 +265,7 @@ describe("buildCommand – journeys pillar", () => {
     expect(steps).toHaveLength(1);
     expect(steps[0]).toMatchObject({
       command: tsxBin(),
-      args: [ENG("src/pillars/journeys/run.ts"), "--env=local"],
+      args: [ENG("src/gate/pillars/journeys/run.ts"), "--env=local"],
       label: "Run all journeys",
     });
     expect(steps[0].env.E2E_ENVIRONMENT).toBe("local");
@@ -301,7 +279,7 @@ describe("buildCommand – journeys pillar", () => {
     });
     expect(steps).toHaveLength(1);
     expect(steps[0].args).toEqual([
-      ENG("src/pillars/journeys/run.ts"),
+      ENG("src/gate/pillars/journeys/run.ts"),
       "--env=local",
       "--journey=shop-web/user-first-item",
     ]);
@@ -344,7 +322,6 @@ describe("buildCommand – journeys pillar", () => {
   });
 });
 
-// ─── performance ─────────────────────────────────────────────────────────────
 
 describe("buildCommand – performance pillar", () => {
   it("no modules: returns empty steps", () => {
@@ -372,7 +349,7 @@ describe("buildCommand – performance pillar", () => {
     );
     expect(steps[1]).toMatchObject({
       command: tsxBin(),
-      args: [ENG("src/pillars/perf/build-report.ts")],
+      args: [ENG("src/gate/pillars/perf/build-report.ts")],
       env: {
         PERF_ENVIRONMENT: "local",
         PERF_MODULES: "api-health",
@@ -401,7 +378,7 @@ describe("buildCommand – performance pillar", () => {
     );
     expect(steps[2]).toMatchObject({
       command: tsxBin(),
-      args: [ENG("src/pillars/perf/build-report.ts")],
+      args: [ENG("src/gate/pillars/perf/build-report.ts")],
       env: {
         PERF_ENVIRONMENT: "local",
         PERF_MODULES: "api-health,api-load",
@@ -418,7 +395,7 @@ describe("buildCommand – performance pillar", () => {
     expect(steps).toHaveLength(1);
     expect(steps[0].command).toBe(tsxBin());
     expect(steps[0].args).toEqual([
-      ENG("src/pillars/perf/run.ts"),
+      ENG("src/gate/pillars/perf/run.ts"),
       "--env",
       "local",
       "--repo",
@@ -438,7 +415,7 @@ describe("buildCommand – performance pillar", () => {
     });
     expect(steps).toHaveLength(1);
     expect(steps[0].args).toEqual([
-      ENG("src/pillars/perf/run.ts"),
+      ENG("src/gate/pillars/perf/run.ts"),
       "--env",
       "local",
       "--repo",
@@ -460,13 +437,13 @@ describe("buildCommand – performance pillar", () => {
     });
     expect(steps).toHaveLength(2);
     expect(steps[0].args).toEqual([
-      ENG("src/pillars/smoke/setup-env.ts"),
+      ENG("src/gate/pillars/smoke/setup-env.ts"),
       "--env",
       "sandbox",
       "--repo",
       "files-api",
     ]);
-    expect(steps[1].args).toContain(ENG("src/pillars/perf/run.ts"));
+    expect(steps[1].args).toContain(ENG("src/gate/pillars/perf/run.ts"));
   });
 
   it("targets the selected cloud API URL for perf runs", () => {
@@ -521,7 +498,6 @@ describe("buildCommand – performance pillar", () => {
   });
 });
 
-// ─── security ────────────────────────────────────────────────────────────────
 
 describe("buildCommand – security pillar", () => {
   it("no modules: one step running all security scans against the selected env", () => {
@@ -532,7 +508,7 @@ describe("buildCommand – security pillar", () => {
     expect(steps).toHaveLength(1);
     expect(steps[0]).toMatchObject({
       command: tsxBin(),
-      args: [ENG("src/pillars/security/run.ts"), "--env=staging"],
+      args: [ENG("src/gate/pillars/security/run.ts"), "--env=staging"],
       label: "Run all security scans",
     });
     expect(steps[0].env.E2E_ENVIRONMENT).toBe("staging");
@@ -546,12 +522,12 @@ describe("buildCommand – security pillar", () => {
     });
     expect(steps.map((s) => s.args)).toEqual([
       [
-        ENG("src/pillars/security/run.ts"),
+        ENG("src/gate/pillars/security/run.ts"),
         "--env=local",
         "--service=sample-webapp/api",
       ],
       [
-        ENG("src/pillars/security/run.ts"),
+        ENG("src/gate/pillars/security/run.ts"),
         "--env=local",
         "--service=rag-server/app",
       ],
@@ -567,7 +543,7 @@ describe("buildCommand – security pillar", () => {
       securityMode: "full",
     });
     expect(steps[0].args).toEqual([
-      ENG("src/pillars/security/run.ts"),
+      ENG("src/gate/pillars/security/run.ts"),
       "--env=local",
       "--service=shop/api",
       "--mode=full",

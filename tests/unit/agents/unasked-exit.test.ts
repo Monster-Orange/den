@@ -1,20 +1,3 @@
-/**
- * Issue 926: an agent's session that ends without Den asking (a signal
- * from outside Den, say) was left down with nothing recorded. Now the
- * exit sweep:
- *   1. writes an audit row (agent, exit code);
- *   2. tells the person in the bell;
- *   3. brings it back once: resumes it, or relaunches it from its handoff
- *      when its rotation is ready (issue 923's rule);
- *   4. leaves one that exited 0 by itself (the agent or person quit) down,
- *      with an audit row only;
- *   5. never loops: a second unasked exit within the window is told, not
- *      brought back;
- *   6. never acts on a stop Den or a person asked for.
- *
- * A real host on a temp socket with a scripted PTY: nothing real runs.
- * Invented names only.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -67,10 +50,9 @@ async function started(r: Rig, id = "be-dev"): Promise<string> {
   return rec(r, id).resumeToken!;
 }
 
-/** Its process ends from outside Den (no stop asked): `code`. */
 async function killed(r: Rig, code: number): Promise<void> {
   r.made.at(-1)!.exit(code);
-  await settle(400);
+  while (await live(r)) await settle(50);
 }
 
 async function live(r: Rig, id = "be-dev"): Promise<boolean> {
@@ -84,7 +66,6 @@ async function live(r: Rig, id = "be-dev"): Promise<boolean> {
 }
 
 function audit(r: Rig): Record<string, unknown>[] {
-  // Issue 1369: the file and the CLI's queue.
   return readAuditRows(r.stateDir).filter((x) =>
     /ended without Den asking/.test(String(x.detail)),
   );
@@ -100,7 +81,6 @@ function bell(r: Rig): Array<Record<string, unknown>> {
   ).items.filter((n) => n.subject === "agent:be-dev");
 }
 
-/** `min` minutes on (a sweep looks at an exit 5 s after it). */
 const T = (min: number) => new Date(Date.now() + 10_000 + min * 60_000);
 
 describe("issue 926: a session that ends without Den asking", () => {
@@ -122,9 +102,8 @@ describe("issue 926: a session that ends without Den asking", () => {
     ]);
     expect(await live(r)).toBe(true);
     expect(rec(r).resumeToken).toBe(t1);
-    // Nothing more to do: it runs.
     expect(await exitTick(d, T(1))).toEqual([]);
-  });
+  }, 60_000);
 
   it("with a ready rotation it comes back from its handoff in a new conversation", async () => {
     const r = await rig();
@@ -141,7 +120,7 @@ describe("issue 926: a session that ends without Den asking", () => {
     ]);
     expect(rec(r).resumeToken).not.toBe(t1);
     expect(await live(r)).toBe(true);
-  });
+  }, 60_000);
 
   it("exit 0 by itself: recorded, not brought back", async () => {
     const r = await rig();
@@ -155,7 +134,7 @@ describe("issue 926: a session that ends without Den asking", () => {
     expect(bell(r)).toHaveLength(0);
     expect(await live(r)).toBe(false);
     expect(await exitTick(d, T(1))).toEqual([]);
-  });
+  }, 60_000);
 
   it("a second unasked exit within the window is told, not brought back", async () => {
     const r = await rig();
@@ -170,7 +149,7 @@ describe("issue 926: a session that ends without Den asking", () => {
     expect(await live(r)).toBe(false);
     expect(bell(r).at(-1)).toMatchObject({ kind: "waiting" });
     expect(await exitTick(d, T(3))).toEqual([]);
-  });
+  }, 60_000);
 
   it("an exit under 5 s old waits for the next sweep", async () => {
     const r = await rig();
@@ -179,7 +158,7 @@ describe("issue 926: a session that ends without Den asking", () => {
     const d = resolveAgentsDeps(r.deps);
     expect(await exitTick(d, new Date())).toEqual([]);
     expect((await exitTick(d, T(0)))[0]?.kind).toBe("resumed");
-  });
+  }, 60_000);
 
   it("never acts on a stop that was asked for", async () => {
     const r = await rig();
@@ -190,7 +169,7 @@ describe("issue 926: a session that ends without Den asking", () => {
     expect(await exitTick(d, T(0))).toEqual([]);
     expect(audit(r)).toHaveLength(0);
     expect(await live(r)).toBe(false);
-  });
+  }, 60_000);
 });
 
 describe("issue 926: an exit with no time from its host", () => {
@@ -202,7 +181,6 @@ describe("issue 926: an exit with no time from its host", () => {
     } as unknown as SessionInfo;
     const t0 = new Date("2026-11-22T08:00:00Z");
     expect(exitSeenAt(s, t0)).toBe(t0.getTime());
-    // Seen again 3 s on: still from the first look, so it waits.
     expect(exitSeenAt(s, new Date(t0.getTime() + 3_000))).toBe(t0.getTime());
     const timed = {
       ...s,

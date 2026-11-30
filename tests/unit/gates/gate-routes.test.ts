@@ -1,8 +1,3 @@
-/**
- * Issue 144 GATE-SLOT: the gate-slot routes. A person ends a slot
- * early; an agent's token (or an agent's claim) is refused. In process,
- * a temp store: no Den runs.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as http from "http";
@@ -95,10 +90,8 @@ describe("gate-slot routes", () => {
       cpuSlots: 2,
       cpuSlotsBesideBrowser: 2,
       cpuSlotsBesideReleaseBrowser: 0,
-      // Issue 1009: cores × 4 / 3 on the machine the test runs on.
       cpuHoldLoad: GATE_DEFAULTS.cpuHoldLoad,
       loadHoldPerCore: 3,
-      // Issue 1132: cores × 1.5 on the machine the test runs on.
       maxStartLoad: GATE_DEFAULTS.maxStartLoad,
       maxStartWaitMinutes: 10,
       reapGraceSeconds: 10,
@@ -123,7 +116,6 @@ describe("gate-slot routes", () => {
       browserContainerStrict: false,
       browserBoxDefault: "any",
       browserHostOnly: "",
-      // Issue 1264: Den's agent hook routes heavy runs, with the default list.
       routeAgents: true,
       routeCommands: GATE_DEFAULTS.routeCommands,
       remoteRenewSeconds: 30,
@@ -206,7 +198,6 @@ describe("gate-slot routes", () => {
       event: "ended-early",
       by: "Acme · person:pat",
     });
-    // This install's audit says who, and points to the slot log's entry.
     expect(audited).toEqual([
       {
         actor: null,

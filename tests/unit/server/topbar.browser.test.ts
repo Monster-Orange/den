@@ -1,23 +1,3 @@
-/**
- * The top bar (0.3.0-dev.20; R5, R6, R7, R8, R10, R15, R17, R18) in a real
- * browser: shell.js and header.js (with topbar.js and appearance.js) from
- * disk, on a bare page served by a stub origin whose API answers are
- * fixed, and every request recorded.
- *
- * - the status chip: one paint per first cycle, never a partial red;
- * - the status drawer: a modal dialog, focus on ✕, Escape back to the
- *   chip; Start through the page's runner, Pin through the shell's prefs;
- * - the ⌘K palette: a modal combobox (aria-activedescendant), ranking,
- *   registered commands (a "setting" row too), focus returned;
- * - the lock chip and its popover (the admin-password form);
- * - the user menu (.pop) and the Runs chip;
- * - criterion 5: opening any of them, or switching appearance from the
- *   palette, writes nothing but the appearance prefs, and never reaches a
- *   service, workspace or edge route. Start and Restart are tested with
- *   stubs only.
- *
- * Needs Playwright's chromium; DEN_SKIP_BROWSER_TESTS=1 skips it.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -25,7 +5,10 @@ import type { Browser, Page } from "playwright";
 import { kitAsset, kitPage } from "./helpers/kit-shell.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { launchBrowser, pageIsMac } from "../helpers/browser.js";
-import { uiModuleFile } from "../../../src/ui/server/ui-assets.js";
+import {
+  domainUiFile,
+  uiModuleFile,
+} from "../../../src/ui/server/ui-assets.js";
 
 const PUBLIC = path.join(process.cwd(), "src", "ui", "server", "public");
 const KIT = path.join(process.cwd(), "packages", "den-ui", "src");
@@ -92,40 +75,24 @@ const sse = (msgs: unknown[]) =>
 interface Opts {
   page?: string;
   rows?: Health[];
-  /** The stream breaks after these results (no "done"); /api/health completes. */
   partial?: Health[];
   healthDelay?: number;
-  /** The admin password is set (elsewhere, before the page asks). */
   unlocked?: boolean;
   before?: string;
   after?: string;
   width?: number;
   vaultStored?: boolean;
-  /** Fields of the vault status to replace (LK-4: no ref, canSave). */
   vault?: Record<string, unknown>;
-  /** /api/server-info reports a stale server (the ⚠ pill shows). */
   stale?: boolean;
-  /**
-   * D64: POST /api/web/restart "restarts" the stub: server-info then fails
-   * `down` times (503), then answers as a new server (pid 2).
-   */
   restart?: { down: number; waitSeconds?: number };
-  /**
-   * The page's clock, fixed at this time (timers still run), so a check's
-   * time on the page and the time a test expects can't differ by a minute
-   * that turned in between (CI run 43597828404).
-   */
   clock?: Date;
 }
 
-/** A page on a stub origin; records every request. */
 async function mount(o: Opts = {}): Promise<{
   p: Page;
   reqs: string[];
   posts: { path: string; body: unknown }[];
-  /** The password is set elsewhere (another tab, another device). */
   unlockElsewhere: () => void;
-  /** D64: when the stub first answered as the new server (ms), or 0. */
   backAt: () => number;
 }> {
   const page = o.page ?? "services";
@@ -153,19 +120,18 @@ async function mount(o: Opts = {}): Promise<{
       method === "POST" ? JSON.parse(r.request().postData() ?? "null") : null;
     if (method === "POST") posts.push({ path: url.pathname, body });
     const json = (j: unknown, status = 200) => r.fulfill({ status, json: j });
-    // Issue 95: the kit's shell, as Den serves it.
     const kitShell = kitAsset(url.pathname);
     if (kitShell) return r.fulfill(kitShell);
     const file = /^\/([\w-]+\.js)$/.exec(url.pathname);
     const served =
-      file &&
-      (uiModuleFile(url.pathname, PUBLIC) ?? path.join(PUBLIC, file[1]));
+      (file &&
+        (uiModuleFile(url.pathname, PUBLIC) ?? path.join(PUBLIC, file[1]))) ||
+      domainUiFile(url.pathname, PUBLIC);
     if (served && fs.existsSync(served))
       return r.fulfill({
         contentType: "text/javascript; charset=utf-8",
         body: fs.readFileSync(served, "utf-8"),
       });
-    // UK-2: the kit's files, as Den serves them under /kit/.
     const kit = /^\/kit\/([\w-]+\.(?:js|css))$/.exec(url.pathname);
     if (kit && fs.existsSync(path.join(KIT, kit[1])))
       return r.fulfill({
@@ -220,8 +186,6 @@ async function mount(o: Opts = {}): Promise<{
       case "/api/sudo-password/status":
         return json({ set: unlocked, passwordless: false });
       case "/api/sudo-password/vault-status":
-        // The neutral payload (0.3.0-dev.23): the UI reads backend /
-        // backendAvailable / label, never the deprecated opAvailable alias.
         return json({
           backend: "1password",
           label: "1Password",
@@ -272,7 +236,6 @@ async function mount(o: Opts = {}): Promise<{
         });
       case "/api/changelog":
         return json([]);
-      // SEC-1a: the shell's CSRF token, as the server hands it out.
       case "/api/session":
         return json({ csrf: "stub-csrf", actor: null });
     }
@@ -287,9 +250,9 @@ async function mount(o: Opts = {}): Promise<{
       contentType: "text/html; charset=utf-8",
       body: kitPage(
         `<!doctype html><html><head><style>:root { --mono: monospace; --sans: sans-serif; --display: sans-serif; --accent: blue; --bad: red; --ok: green; --faint: gray; --border: #888; }</style></head><body>` +
-          `${o.before ?? ""}<div id="den-shell" data-page="${which}"></div><script src="/shell.js"></script>` +
+          `${o.before ?? ""}<div id="den-shell" data-page="${which}"></div><script src="/page-frame/ui/shell.js"></script>` +
           `<main id="den-content"><button id="before">before</button>${o.after ?? ""}</main>` +
-          `<script type="module">window.__hdr = await import("/header.js"); window.__hdr.initHealth();</script></body></html>`,
+          `<script type="module">window.__hdr = await import("/page-frame/ui/header.js"); window.__hdr.initHealth();</script></body></html>`,
       ),
     });
   });
@@ -309,12 +272,6 @@ async function mount(o: Opts = {}): Promise<{
   };
 }
 
-/**
- * Palette rows' words, read from their parts: the label, the sub line and
- * the kind, upper-cased here as the stylesheet shows it. innerText follows
- * the CSS, so a row read before the sheet applied read "WorkspacesPage"
- * one run and "Projects PAGE" the next.
- */
 const palRows = (p: Page, sel = "#den-pal-list [role=option]") =>
   p.$$eval(sel, (o) =>
     o.map((x) =>
@@ -374,8 +331,6 @@ describe("narrow (SA's dev.20 run)", () => {
 describe("the status chip (R6)", () => {
   it("paints once, complete: Checking… then the count, never a partial red", async () => {
     if (!browser) return;
-    // The stream breaks after one result (billing down, the only one in);
-    // /api/health then answers, slowly, with everyone up.
     const all = ROWS.map((r) => ({ ...r, ok: true, error: undefined }));
     const ctx = await mount({
       rows: all,
@@ -411,7 +366,6 @@ describe("the status chip (R6)", () => {
     await p.waitForSelector("#den-status.bad");
     expect(await text(p, "#den-status")).toBe("1 down");
     expect(await text(p, "#den-runs")).toBe("");
-    // LK-0: no lock chip; the sudo chip shows only while an ask waits.
     expect(await p.isHidden("#den-lock")).toBe(true);
     expect(await p.isVisible("#den-runs .den-dot")).toBe(true);
     await p.context().close();
@@ -421,7 +375,6 @@ describe("the status chip (R6)", () => {
 describe("the status drawer (R15)", () => {
   it("is a modal dialog: focus on ✕, Tab stays in, Escape returns to the chip", async () => {
     if (!browser) return;
-    // A second before a minute turns: the card must still say this minute.
     const at = new Date(2026, 0, 2, 13, 4, 59);
     const { p } = await mount({ clock: at });
     await p.waitForSelector("#den-status.bad");
@@ -439,7 +392,6 @@ describe("the status drawer (R15)", () => {
       "billing billing http://billing/healthz — connect ECONNREFUSED · failed at " +
         (await p.evaluate(
           (ms) =>
-            // Issue 206: the kit's time (time.js), the page's own zone.
             new Intl.DateTimeFormat(undefined, {
               hour: "numeric",
               minute: "2-digit",
@@ -453,15 +405,12 @@ describe("the status drawer (R15)", () => {
         g.map((x) => (x as HTMLElement).innerText.replace(/\s+/g, " ").trim()),
       ),
     ).toEqual([
-      // Health order; the heading is upper-cased by CSS.
       "SHOP 2/2 shop/shop 31 ms shop/db 9 ms",
       "BILLING 0/1 billing/billing down",
     ]);
-    // What the check said, as the old row's tooltip did.
     expect(
       await p.getAttribute('.den-svl [data-k="svc:shop/db"]', "title"),
     ).toBe("http://shop/db → 200");
-    // Named by service, state and latency; the check is the description.
     const named = (id: string) =>
       p.$eval(`.den-svl [data-k="svc:${id}"]`, (b) => [
         b.getAttribute("aria-label"),
@@ -503,7 +452,6 @@ describe("the status drawer (R15)", () => {
     expect(await text(p, '.den-prob-card [data-pin="billing/billing"]')).toBe(
       "Unpin",
     );
-    // Issue 402: a pin is { item, project } (the project in view, or none).
     expect(
       posts
         .filter((x) => x.path === "/api/settings")
@@ -554,7 +502,6 @@ describe("the ⌘K palette (R17)", () => {
     expect(await p.getAttribute(q, "aria-activedescendant")).toBe(
       "den-pal-o-0",
     );
-    // Empty: the pages first.
     expect(await palRow(p, "#den-pal-o-0")).toBe("Projects PAGE");
     await p.keyboard.type("shop");
     expect(await palRows(p)).toEqual([
@@ -564,23 +511,15 @@ describe("the ⌘K palette (R17)", () => {
       "Logs of shop/shop ACTION",
       "Restart shop/db ACTION",
       "Logs of shop/db ACTION",
-      // #80 (0.4.45): a fuzzy match, last ("Sh…o…p" in its label).
       "Show up to this many helpers under an agent SETTING",
-      // Issue 1166: fuzzy too ("s…h…o…p" in "minutes with no progress").
       "GitHub watch: minutes with no progress SETTING",
-      // Issue 1194: fuzzy too ("s…h…o…p" in "most hours open").
       "GitHub watch: most hours open SETTING",
-      // Issue 403: fuzzy too ("S…h…o…p" in "Report screenshots, kept for").
       "Report screenshots, kept for SETTING",
       "Terminal size hold after a page closes SETTING",
-      // Issue 403: and its size limit, looser still (…p in "kept").
       "Report screenshots, largest kept SETTING",
-      // Issue 1048: fuzzy too ("s…h…o…p" in "this load per").
       "Hold new unit test runs over this load per core SETTING",
-      // Issue 1274: fuzzy too ("s…h…o…p" in "this much swap in use").
       "Hold new runs here over this much swap in use (GB) SETTING",
       "A waiting release run goes ahead of earlier runs of the other kind that have waited up to this long, in minutes SETTING",
-      // Issue 816: fuzzy too ("s…h…o…p" in "installs on this computer").
       "Test installs on this computer SETTING",
     ]);
     await p.keyboard.press("ArrowDown");
@@ -593,7 +532,6 @@ describe("the ⌘K palette (R17)", () => {
     await p.keyboard.press("Escape");
     expect(await p.$(".den-pal")).toBeNull();
     expect(await focused(p)).toBe("before");
-    // The search field opens it too.
     await p.click("#den-search");
     await p.waitForSelector(".den-pal");
     await p.keyboard.press("Escape");
@@ -615,7 +553,6 @@ describe("the ⌘K palette (R17)", () => {
       await p.evaluate(() => (window as unknown as { __ran: string }).__ran),
     ).toBe("ide");
     expect(await p.$(".den-pal")).toBeNull();
-    // Appearance and Theme are commands too (appearance.js).
     await p.keyboard.press("Control+k");
     await p.keyboard.type("theme paper");
     expect(await palRow(p, "#den-pal-o-0")).toBe("Theme: Paper ACTION");
@@ -630,7 +567,6 @@ describe("the ⌘K palette (R17)", () => {
     await p.keyboard.type("terminal");
     const opts = () => palRows(p);
     expect(await opts()).toContain("Default terminal SETTING");
-    // A distribution's or plugin's own row is one too.
     await p.evaluate(() =>
       (
         window as unknown as {
@@ -662,7 +598,6 @@ describe("the ⌘K palette (R17)", () => {
       before: `<script>window.denShellQueue = [function (sh) { sh.registerCommand({ id: "h4-act", label: "Zap now", keywords: ["zzap"], run: function () { window.__ran = "act"; } }); sh.registerCommand({ id: "h4-page", label: "Plugin page", keywords: ["qqpage"], href: "/plugin-page", run: function () { location.assign("/plugin-page"); } }); }];</script>`,
     });
     const ctx = p.context();
-    // The new tabs' pages, answered here.
     await ctx.route("http://den.test/**", (r) =>
       new URL(r.request().url()).pathname.endsWith(".js") ||
       new URL(r.request().url()).pathname.startsWith("/api/")
@@ -670,8 +605,6 @@ describe("the ⌘K palette (R17)", () => {
         : r.fulfill({ contentType: "text/html", body: "<title>t</title>t" }),
     );
     const here = p.url();
-    // The browser's own OS picks the key (a remote browser runs on
-    // another OS than this runner), and the page's label follows it.
     const mod = "ControlOrMeta";
     const open = async (q: string) => {
       await p.keyboard.press(`${mod}+k`);
@@ -718,7 +651,6 @@ describe("the ⌘K palette (R17)", () => {
       expect(p.url()).toBe(here);
       expect(await p.$(".den-pal")).toBeNull();
     }
-    // A row that only acts: ⌘/Ctrl-Enter runs it, here.
     await open("zzap");
     expect(await palRow(p, "#den-pal-o-0")).toBe("Zap now ACTION");
     await p.keyboard.press(`${mod}+Enter`);
@@ -743,7 +675,6 @@ describe("the ⌘K palette (R17)", () => {
     await p.waitForFunction(
       () => (window as unknown as { __hdr?: object }).__hdr,
     );
-    // No password asked: the server says when sudo needs one.
     expect(reqs.filter((r) => r.includes("/api/sudo-password"))).toEqual([]);
     expect(
       await p.evaluate(() =>
@@ -757,7 +688,6 @@ describe("the ⌘K palette (R17)", () => {
         ).__hdr.takePendingAction(),
       ),
     ).toEqual({ cmd: "restart", address: "shop/db" });
-    // Taken once.
     expect(
       await p.evaluate(() =>
         (
@@ -789,7 +719,6 @@ describe("the admin password, asked only when sudo needs it (R8, LK-0)", () => {
     await p.waitForSelector("#den-status.bad");
     await p.waitForTimeout(200);
     expect(await p.isHidden("#den-lock")).toBe(true);
-    // A page view never wakes 1Password, nor asks about the password.
     expect(reqs.filter((r) => r.includes("/api/sudo-password"))).toEqual([]);
     await p.evaluate((n) => {
       const w = window as unknown as { __hdr: Hdr; __asked?: unknown };
@@ -801,8 +730,6 @@ describe("the admin password, asked only when sudo needs it (R8, LK-0)", () => {
     expect(await p.isVisible("#den-lock")).toBe(true);
     expect(await text(p, "#den-lock")).toBe("🔑 Admin password needed");
     expect(await p.getAttribute("#den-lock-pop", "role")).toBe("dialog");
-    // FB (den#81): the Report button closes it, as in every pop-up. It is
-    // added on the next frame (report-inject.js), so wait for it (#153).
     await p.waitForSelector("#den-lock-pop [data-den-report]");
     expect(await text(p, "#den-lock-pop")).toBe(
       "sudo touch /etc/acme-test needs your admin password shop/db Save to 1Password Continue Den uses it only for sudo. Agents can't enter it. Report ⌘⇧F",
@@ -814,14 +741,12 @@ describe("the admin password, asked only when sudo needs it (R8, LK-0)", () => {
     expect(await text(p, "#den-lock-err")).toBe(
       "Incorrect password — try again",
     );
-    // Escape says no: the ask ends false, and the chip goes.
     await p.keyboard.press("Escape");
     expect(await p.$("#den-lock-pop")).toBeNull();
     await p.waitForFunction(
       () => (window as unknown as { __asked?: unknown }).__asked === false,
     );
     expect(await p.isHidden("#den-lock")).toBe(true);
-    // Asked again: the right one, saved to the vault, ends it true.
     await p.evaluate((n) => {
       const w = window as unknown as { __hdr: Hdr; __asked?: unknown };
       void w.__hdr.askSudo(n).then((ok) => (w.__asked = ok));
@@ -848,7 +773,6 @@ describe("the admin password, asked only when sudo needs it (R8, LK-0)", () => {
     if (!browser) return;
     const { p, reqs } = await mount();
     await p.waitForSelector("#den-status.bad");
-    // No needs-sudo: done never retries, nothing is asked.
     expect(
       await p.evaluate(async () => {
         const r = (window as unknown as { __hdr: Hdr }).__hdr.sudoRun();
@@ -857,7 +781,6 @@ describe("the admin password, asked only when sudo needs it (R8, LK-0)", () => {
       }),
     ).toBe("not again");
     expect(reqs.filter((r) => r.includes("/api/sudo-password"))).toEqual([]);
-    // needs-sudo: asked, then run again once the password is in.
     await p.evaluate((n) => {
       const w = window as unknown as { __hdr: Hdr; __again?: unknown };
       const r = w.__hdr.sudoRun();
@@ -879,7 +802,6 @@ describe("the prompt is always reachable, and asks the server first (LK-1..3, 0.
     if (!browser) return;
     const { p } = await mount();
     await p.waitForSelector("#den-status.bad");
-    // A page's modal is open when a run asks.
     await p.evaluate((n) => {
       const d = document.createElement("dialog");
       d.id = "some-modal";
@@ -904,7 +826,6 @@ describe("the prompt is always reachable, and asks the server first (LK-1..3, 0.
     await p.waitForFunction(
       () => (window as unknown as { __asked?: unknown }).__asked === true,
     );
-    // The page's modal is still open: nothing was closed to get there.
     expect(
       await p.evaluate(
         () => (document.getElementById("some-modal") as HTMLDialogElement).open,
@@ -936,7 +857,6 @@ describe("the prompt is always reachable, and asks the server first (LK-1..3, 0.
     if (!browser) return;
     const { p, reqs } = await mount({ vaultStored: true });
     await p.waitForSelector("#den-status.bad");
-    // A page view alone never wakes the vault.
     expect(reqs).not.toContain("POST /api/sudo-password/load-from-vault");
     expect(
       await p.evaluate(
@@ -952,7 +872,6 @@ describe("the prompt is always reachable, and asks the server first (LK-1..3, 0.
 });
 
 describe("LK-4: the prompt's save option with no secrets.refs.sudo", () => {
-  /** A run needs sudo: the prompt opens (askSudo), as a real run's would. */
   async function ask(p: Page): Promise<void> {
     await p.waitForSelector("#den-status.bad");
     await p.evaluate((n) => {
@@ -1044,7 +963,6 @@ describe("the user menu (R10) and Runs (R7)", () => {
       "Org default (Den) ✓",
       "Den",
       "Paper",
-      // R10's Language (R19, dev.39): each language named in itself.
       "Language",
       "English ✓",
       "日本語",
@@ -1072,7 +990,6 @@ describe("the user menu (R10) and Runs (R7)", () => {
       (window as unknown as { __es: EventSource }).__es = new EventSource(
         "/api/service/exec?repo=shop&service=web&cmd=restart",
       );
-      // A log tail is not a run.
       new EventSource("/api/service/logs?repo=shop&service=web");
     });
     await p.waitForSelector("#den-runs .den-dot.run");
@@ -1082,7 +999,6 @@ describe("the user menu (R10) and Runs (R7)", () => {
     );
     await p.waitForSelector("#den-runs .den-dot.off");
     expect(await text(p, "#den-runs")).toBe("Runs");
-    // A stream the server ends with "done" ends the run too.
     await p.evaluate(
       () =>
         new EventSource("/api/service/exec?repo=shop&service=web&cmd=done-now"),
@@ -1093,7 +1009,6 @@ describe("the user menu (R10) and Runs (R7)", () => {
         "Last run: done-now shop/web",
     );
     expect(await text(p, "#den-runs")).toBe("Runs");
-    // The chip opens the dock and closes it again (aria-expanded says so).
     expect(await p.getAttribute("#den-runs", "aria-expanded")).toBe("false");
     await p.click("#den-runs");
     await p.waitForSelector("#den-dock #den-dock-out");
@@ -1104,7 +1019,6 @@ describe("the user menu (R10) and Runs (R7)", () => {
     );
     await p.click("#den-runs");
     await p.waitForSelector("#den-dock-out", { state: "detached" });
-    // An empty dock links to the page that ran the last run; the link lands.
     await p.evaluate(() =>
       sessionStorage.setItem(
         "__DEN_CLI__-last-run",
@@ -1132,7 +1046,6 @@ describe("criterion 5: the overlays only read", () => {
     await p.waitForSelector("#den-status.bad");
     await p.click("#den-status");
     await p.keyboard.press("Escape");
-    // The admin-password prompt, opened and declined.
     await p.evaluate(
       () => void (window as unknown as { __hdr: Hdr }).__hdr.askSudo({}),
     );
@@ -1156,11 +1069,6 @@ describe("criterion 5: the overlays only read", () => {
       { path: "/api/settings", body: { appearance: { mode: "light" } } },
       { path: "/api/settings", body: { appearance: { theme: "paper" } } },
     ]);
-    // Nothing reached a service, workspace, edge or restart route. The
-    // shell's one read of /api/edge (GET, the rail's Edge page asks whether
-    // an edge is configured, dev.30) is a page load's, and only reads.
-    // Issue 455: the address banner's one read (GET /api/edge/address) is
-    // a page load's too.
     expect(
       reqs.filter(
         (r) => r.startsWith("GET /api/edge") && r !== "GET /api/edge/address",
@@ -1187,8 +1095,6 @@ describe("D64: Restart Den from the browser, in place", () => {
         (document.getElementById("rd-dlg") as HTMLDialogElement | null)?.open ??
         false,
     );
-  // UK-2 (0.4.48): the confirm is Den's (#rd-dlg); the wait is the kit's
-  // working pop-up in reconnect mode.
   const bz = (state?: string) =>
     state ? `dialog.bz-dlg[data-state="${state}"]` : "dialog.bz-dlg";
   const bzOpen = (p: Page) =>
@@ -1210,8 +1116,6 @@ describe("D64: Restart Den from the browser, in place", () => {
       window.addEventListener("den:server-back", () => {
         (window as unknown as { __backs: number }).__backs++;
       });
-      // #153: how long "Den is back." stays up, timed by the page itself
-      // (not the test's clock, which a busy machine's round trips stretch).
       const w = window as unknown as {
         __backShown: number;
         __closedAt: number;
@@ -1237,7 +1141,6 @@ describe("D64: Restart Den from the browser, in place", () => {
     await p.click('.den-pop .den-mi:has-text("Restart Den…")');
     await p.waitForSelector('#rd-dlg[data-state="confirm"]');
     expect(await text(p, "#rd-dlg")).toContain("Agents and their terminals");
-    // Cancel: nothing asked of the server.
     await p.click('[data-rd="cancel"]');
     expect(await dlgOpen(p)).toBe(false);
     expect(posts.some((x) => x.path === "/api/web/restart")).toBe(false);
@@ -1248,7 +1151,6 @@ describe("D64: Restart Den from the browser, in place", () => {
     await p.waitForSelector(bz("working"));
     expect(await dlgOpen(p)).toBe(false);
     expect(await text(p, `${bz()} h2`)).toBe("Restarting Den…");
-    // It says the page reconnects by itself; no buttons while it waits.
     expect(await text(p, `${bz()} .bz-live`)).toBe(
       "This page reconnects by itself when Den is back.",
     );
@@ -1264,7 +1166,6 @@ describe("D64: Restart Den from the browser, in place", () => {
       { timeout: 5_000 },
     );
     expect(backAt()).toBeGreaterThan(0);
-    // Back stays up about a second (the kit's 1.2 s), then it closes.
     const shown = await p.evaluate(() => {
       const w = window as unknown as {
         __backShown: number;
@@ -1275,7 +1176,6 @@ describe("D64: Restart Den from the browser, in place", () => {
     expect(shown).toBeGreaterThanOrEqual(900);
     expect(shown).toBeLessThan(2_500);
     expect(posts.filter((x) => x.path === "/api/web/restart")).toHaveLength(1);
-    // In place: same page, same draft, and the page was told.
     expect(
       await p.evaluate(() => (window as unknown as { __mark: number }).__mark),
     ).toBe(7);

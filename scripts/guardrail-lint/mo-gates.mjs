@@ -83,8 +83,6 @@ export function tracked(root) {
 
 const SHA = /^[0-9a-f]{40}$/;
 
-/** The repo's lint settings, .guardrail-lint.json as the base commit has it: { "since": "<40-hex commit>" }.
- *  Read from the base's tree, never the working tree, so a change can't set the line that judges it. */
 export function baseConfig(root, base) {
   let text;
   try {
@@ -105,20 +103,70 @@ export function baseConfig(root, base) {
 
 const MOVES = ["-M30%", "-C30%"];
 
-/** The lines of HEAD's files that `from` doesn't have: file -> Set of line numbers in HEAD. */
+const BLOCK = { lines: 3, chars: 20, tries: 32 };
+
 function linesAddedSince(git, from) {
-  const diff = git("diff", "-U0", "--no-color", "--no-ext-diff", ...MOVES, "--diff-filter=ACMR", from, "HEAD");
+  const diff = git("diff", "-U0", "--no-color", "--no-ext-diff", ...MOVES, from, "HEAD");
   const files = new Map();
-  let cur = null;
+  const runs = { "-": [], "+": [] };
+  let head = false, copy = false, oldPath = null, newPath = null, run = null, n = { "-": 0, "+": 0 };
   for (const l of diff.split("\n")) {
-    if (l.startsWith("+++ ")) {
-      cur = l === "+++ /dev/null" ? null : l.slice(6);
-      if (cur && !files.has(cur)) files.set(cur, new Set());
-    } else if (cur && l.startsWith("@@")) {
-      const m = /\+(\d+)(?:,(\d+))?/.exec(l);
-      const start = Number(m[1]);
-      const n = m[2] === undefined ? 1 : Number(m[2]);
-      for (let i = 0; i < n; i++) files.get(cur).add(start + i);
+    if (l.startsWith("diff --git ")) { head = true; copy = false; oldPath = newPath = run = null; continue; }
+    if (head && l.startsWith("copy from ")) copy = true;
+    if (head && l.startsWith("--- ")) { oldPath = l === "--- /dev/null" ? null : l.slice(6); continue; }
+    if (head && l.startsWith("+++ ")) {
+      newPath = l === "+++ /dev/null" ? null : l.slice(6);
+      if (newPath && !files.has(newPath)) files.set(newPath, new Set());
+      continue;
+    }
+    if (l.startsWith("@@")) {
+      head = false;
+      run = null;
+      const m = /-(\d+)(?:,\d+)? \+(\d+)/.exec(l);
+      n = { "-": Number(m[1]), "+": Number(m[2]) };
+      continue;
+    }
+    const side = l[0];
+    if (head || (side !== "-" && side !== "+")) continue;
+    const path = side === "-" ? (copy ? null : oldPath) : newPath;
+    if (!path) continue;
+    if (!run || run.side !== side) runs[side].push((run = { side, path, lines: [] }));
+    run.lines.push({ n: n[side]++, key: l.slice(1).trim() });
+    if (side === "+") files.get(path).add(run.lines.at(-1).n);
+  }
+  const removedAt = new Map();
+  for (const r of runs["-"]) r.lines.forEach((x, i) => {
+    if (!x.key) return;
+    const list = removedAt.get(x.key) ?? removedAt.set(x.key, { head: null, tail: null }).get(x.key);
+    x.node = { r, i, list, prev: list.tail, next: null };
+    if (list.tail) list.tail.next = x.node;
+    else list.head = x.node;
+    list.tail = x.node;
+  });
+  const used = new Set();
+  const take = (x) => {
+    used.add(x);
+    const nd = x.node;
+    if (!nd) return;
+    if (nd.prev) nd.prev.next = nd.next;
+    else nd.list.head = nd.next;
+    if (nd.next) nd.next.prev = nd.prev;
+    else nd.list.tail = nd.prev;
+  };
+  for (const r of runs["+"]) {
+    for (let i = 0; i < r.lines.length; ) {
+      let best = 0, at = null;
+      for (let nd = removedAt.get(r.lines[i].key)?.head, tries = 0; nd && tries < BLOCK.tries && best < r.lines.length - i; nd = nd.next, tries++) {
+        const { r: o, i: j } = nd;
+        let k = 0;
+        while (i + k < r.lines.length && j + k < o.lines.length && !used.has(o.lines[j + k]) && r.lines[i + k].key === o.lines[j + k].key) k++;
+        if (k > best) [best, at] = [k, [o, j]];
+      }
+      const block = r.lines.slice(i, i + best);
+      if (best < BLOCK.lines || block.map((x) => x.key).join("").replace(/\W/g, "").length < BLOCK.chars) { i++; continue; }
+      for (let k = 0; k < best; k++) take(at[0].lines[at[1] + k]);
+      for (const x of block) files.get(r.path).delete(x.n);
+      i += best;
     }
   }
   return files;
@@ -130,8 +178,6 @@ export function addedLines(root, base) {
   const mb = git("merge-base", base, "HEAD").trim();
   const { since } = baseConfig(root, git("rev-parse", "--verify", `${base}^{commit}`).trim());
   const files = linesAddedSince(git, mb);
-  // Lines already there when the rules landed never count: when `since` is in this branch's history, a line
-  // counts only if it is new against both the merge base and `since`. A branch without it is judged as usual.
   if (!since || is(since, mb) || !is(since, "HEAD")) return files;
   const sinceThen = linesAddedSince(git, since);
   for (const [p, set] of files) {
@@ -142,10 +188,6 @@ export function addedLines(root, base) {
   return files;
 }
 
-/**
- * A ratchet rule over a change's touched files, [{ path, base, head }] with null for a side the file is missing
- * from: one hit when the count across them rose. A file with no base side (a new file) counts from 0.
- */
 export function ratchetCompare(rule, files) {
   let was = 0;
   let now = 0;
@@ -165,7 +207,6 @@ export function ratchetCompare(rule, files) {
   return [{ rule, path: top.path, line: top.lines[0] ?? 0, text: `${was} -> ${now} across the files this change touched (${each})` }];
 }
 
-/** The touched files of a change, both sides, for the ratchet rules: [{ path, base, head }]. */
 export function changedPairs(root, base, excluded = () => false) {
   const git = (...a) => execFileSync("git", ["-C", root, ...a], { encoding: "utf-8", maxBuffer: 256 << 20 });
   const is = (a, b) => { try { git("merge-base", "--is-ancestor", a, b); return true; } catch { return false; } };
@@ -184,7 +225,6 @@ export function changedPairs(root, base, excluded = () => false) {
     const old = parts[i++];
     rows.push({ st, old, cur: /^[RC]/.test(st) ? parts[i++] : old });
   }
-  // Each base file counts once: a copy takes its old path's count, and the old path's own row then starts from 0.
   const copied = new Set();
   for (const r of rows) if (r.st[0] === "C" && !excluded(r.cur) && !copied.has(r.old)) { copied.add(r.old); r.takes = true; }
   const out = [];
@@ -193,7 +233,6 @@ export function changedPairs(root, base, excluded = () => false) {
     const fresh = st[0] === "A" || (st[0] === "C" ? !takes : copied.has(old));
     const baseSide = fresh ? null : show(from, old);
     const headSide = st[0] === "D" ? null : show("HEAD", cur);
-    // A side that can't be read (binary, too big) skips the file, so it can't pay for comments added elsewhere.
     if ((!fresh && baseSide === null) || (st[0] !== "D" && headSide === null)) continue;
     out.push({ path: cur, old, base: baseSide, head: headSide });
   }

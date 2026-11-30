@@ -1,7 +1,4 @@
 /* eslint-env browser */
-// Live check for #163: Settings has "Keep agents running after logout", on by default (or offered over an
-// install that ran at login before). A real logout is never asked for, so the survive clauses are not run.
-// Read only.
 export const issue = 163;
 export const clauses = [
   "Den's agents and sessions host survive logout and come back on login with no person action",
@@ -11,7 +8,6 @@ export const clauses = [
 export const matrix = { browsers: ["chromium", "webkit"], widths: [1280] };
 export const timeoutMs = 90000;
 
-// Read only (issue 845): reads /api/settings and Settings' keep-running switch.
 export const readOnly = true;
 
 export async function setup(ctx) {

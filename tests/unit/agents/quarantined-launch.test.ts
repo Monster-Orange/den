@@ -1,24 +1,3 @@
-/**
- * Issue 479: an agent whose runtime is a copy macOS has quarantined
- * (com.apple.quarantine) is never started, so macOS never shows its
- * warning at launch.
- *
- *   1. Start, resume and restart stop before anything is spawned (the
- *      scripted PTY records every spawn; the `claude` shim writes a marker
- *      when run). The refusal says why, the path, and the choices: the
- *      other copies found, or clear this one yourself. Den never removes
- *      the attribute itself.
- *   2. An agent's start (the CLI, or MCP through the routes) gets the same
- *      refusal as a clear error, with no retry.
- *   3. The Start dialog says so before Start: the path (selectable, and
- *      Copy path, for a browser on another machine), "Use this" for each
- *      other copy that can run. Nothing opens a folder on the Den machine.
- *   4. A row's resume that is refused offers one way on: Settings ›
- *      Agents › Runtimes, at that runtime's row.
- *
- * The quarantine is read by a fake reader (setQuarantineReader): no test
- * runs this machine's xattr or a vendor's CLI.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as http from "http";
@@ -52,7 +31,7 @@ import {
   runtimeSettingsUrl,
   wireQuarantine,
 } from "../../../src/ui/server/public/agent-start.js";
-import { runtimeFocusFrom } from "../../../src/ui/server/public/settings-registry.js";
+import { runtimeFocusFrom } from "../../../src/settings/ui/settings-registry.js";
 import {
   CLAUDE_SHIM,
   cleanupRigs,
@@ -73,18 +52,11 @@ afterEach(async () => {
 
 interface Two {
   r: Rig;
-  /** The second claude, later on PATH: never quarantined. */
   other: string;
   otherRan: string;
-  /** A third, quarantined too: never offered. */
   third: string;
 }
 
-/**
- * The rig's `claude` (first on PATH) and two more copies later on PATH:
- * `other` runs, `third` is quarantined too. The rig's own is the one
- * chosen; `quarantine(true)` marks it (and `third`) quarantined.
- */
 async function copies(): Promise<Two & { quarantine(on: boolean): void }> {
   const r = await rig();
   const otherRan = path.join(r.dir, "other-ran");
@@ -107,7 +79,6 @@ async function copies(): Promise<Two & { quarantine(on: boolean): void }> {
     third,
     quarantine(v: boolean) {
       on = v;
-      // The reader's answers are kept per file identity: ask again.
       setQuarantineReader((f) => on && (f === r.claude || f === third));
     },
   };
@@ -139,8 +110,6 @@ describe("issue 479 (1): a quarantined runtime copy is never started", () => {
     expect(e.message).toContain(c.r.claude);
     expect(e.message).toMatch(/macOS has quarantined/);
     expect(e.message).toMatch(/did not run it/);
-    // The choices: the other copy that runs (never the quarantined third),
-    // or clear it yourself; Den never clears it.
     expect(e.message).toContain(c.other);
     expect(e.message).not.toContain(c.third);
     expect(e.hints.join("\n")).toContain(
@@ -156,7 +125,6 @@ describe("issue 479 (1): a quarantined runtime copy is never started", () => {
       setting: "agents.runtimes.den-claude.bin",
       others: [expect.objectContaining({ path: c.other, source: "PATH" })],
     });
-    // Nothing spawned, nothing ran, nothing recorded.
     expect(c.r.made).toHaveLength(0);
     expect(fs.existsSync(c.r.ran)).toBe(false);
     expect(fs.existsSync(c.otherRan)).toBe(false);
@@ -198,7 +166,6 @@ describe("issue 479 (1): a quarantined runtime copy is never started", () => {
     c.quarantine(true);
     const e = await refusalOf(restartAgent(d, "planner", "north", "now"));
     expect(e.code).toBe("runtime_quarantined");
-    // Never stopped (no signal sent), and nothing new spawned.
     expect(c.r.made).toHaveLength(1);
     expect(c.r.made[0].signals).toEqual([]);
   });
@@ -324,7 +291,6 @@ describe("issue 479 (2): another agent's start gets the same refusal, no retry",
   });
 });
 
-/** Echoes the key and its values: what was said, not how. */
 const t = (key: string, vars?: Record<string, unknown>) =>
   [key, ...Object.values(vars ?? {}).map(String)].join(" ");
 
@@ -350,8 +316,6 @@ describe("issue 479 (1): the Start dialog says so before Start", () => {
     expect(html).toContain('data-q-scope="global"');
     expect(html).not.toContain('data-bin="/opt/c/claude"');
     expect(html).toContain("set.ui.rt.useThis");
-    // A browser on another machine: the path to copy, never a folder
-    // opened on the Den machine.
     expect(html).toContain('data-q-copy="/opt/a/claude"');
     expect(html).toContain("ag.rt.copyPath");
     expect(html).toMatch(/class="[^"]*ag-q-path[^"]*"[^>]*>\/opt\/a\/claude</);
@@ -428,7 +392,6 @@ describe("issue 479 (1): a refused resume is not a dead end", () => {
     expect(runtimeFocusFrom("?runtime=codex&project=north", ["north"])).toEqual(
       { runtime: "codex", ws: "north" },
     );
-    // A project that isn't one: every project.
     expect(runtimeFocusFrom("?runtime=codex&project=gone", ["north"])).toEqual({
       runtime: "codex",
       ws: "",
@@ -481,7 +444,6 @@ describe("issue 479 (1): Open a terminal there, in Den's own terminal", () => {
     expect(res.status).toBe(200);
     expect(c.r.made).toHaveLength(1);
     expect(c.r.made[0].opts.cwd).toBe(dir);
-    // No cwd: the project's folder, as before.
     const again = await post(port);
     expect(again.status).toBe(200);
     expect(c.r.made[1].opts.cwd).toBe(c.r.wsDir("north"));
@@ -534,7 +496,6 @@ describe("issue 479 (1): Open a terminal there, in Den's own terminal", () => {
       "/api/workspaces/north/sessions",
       { cwd: "/opt/a" },
     ]);
-    // Issue 482: a terminal opens on the Terminals page.
     expect(opened).toEqual(["/terminals?project=north&open=s-1"]);
   });
 });

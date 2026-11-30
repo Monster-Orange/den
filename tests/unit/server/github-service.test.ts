@@ -1,9 +1,3 @@
-/**
- * Unit tests for GitHubService
- *
- * Tests the extracted GitHub integration: branch listing, repo listing,
- * org detection, and caching behavior.
- */
 
 import { describe, it, expect, jest, beforeEach } from "@jest/globals";
 
@@ -15,14 +9,14 @@ jest.mock("../../../src/shared/den-config.js", () => ({
     github_org: "",
   })),
 }));
-jest.mock("../../../src/shared/environment-manager/catalog.js", () => ({
+jest.mock("../../../src/projects/environment-manager/catalog.js", () => ({
   readCatalog: jest.fn(() => ({})),
 }));
 
 import { execSync, execFileSync } from "child_process";
 import * as path from "path";
 import { readDenConfig } from "../../../src/shared/den-config.js";
-import { readCatalog } from "../../../src/shared/environment-manager/catalog.js";
+import { readCatalog } from "../../../src/projects/environment-manager/catalog.js";
 import { GitHubService } from "../../../src/ui/server/github-service.js";
 
 const mockExecSync = execSync as jest.MockedFunction<typeof execSync>;
@@ -42,7 +36,6 @@ describe("GitHubService", () => {
     svc = new GitHubService();
   });
 
-  // ── listBranches ──────────────────────────────────────────────────────────
 
   describe("listBranches", () => {
     it("returns branch names from gh api", () => {
@@ -62,7 +55,6 @@ describe("GitHubService", () => {
     });
 
     it("rejects a . or .. segment (another API path), and asks gh nothing", () => {
-      // And an owner GitHub would refuse (a dot, a leading "-").
       for (const s of [
         "../..",
         "./repo",
@@ -102,7 +94,6 @@ describe("GitHubService", () => {
     });
   });
 
-  // ── listOrgRepos ──────────────────────────────────────────────────────────
 
   describe("listOrgRepos", () => {
     it("returns repos with hasDen flag", () => {
@@ -174,7 +165,6 @@ describe("GitHubService", () => {
       mockReadCatalog.mockReturnValue({ shop: { gh: "MyOrg/shop" } });
       expect(svc.listOrgRepos()).toEqual([]);
       expect(mockExecSync).not.toHaveBeenCalled();
-      // No fallback to any checkout's git remote either.
       expect(mockExecFileSync).not.toHaveBeenCalled();
     });
 
@@ -201,7 +191,6 @@ describe("GitHubService", () => {
 
       svc.listOrgRepos();
       svc.listOrgRepos();
-      // Only 2 execSync calls (repo list + den search) for the first call
       expect(mockExecSync).toHaveBeenCalledTimes(2);
     });
 
@@ -229,8 +218,6 @@ describe("GitHubService", () => {
     });
 
     it("excludes the den repo itself", () => {
-      // The service identifies "itself" by the basename of process.cwd(),
-      // which differs from "den" in worktree checkouts — derive it.
       const thisRepo = path.basename(process.cwd());
       mockReadDenConfig.mockReturnValue({
         environments: ["local"],

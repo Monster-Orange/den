@@ -1,13 +1,3 @@
-/**
- * Issue 1009: while this machine's 5-minute load average is at or above
- * `cpu_hold_load` (default cores × 4 / 3; 0 turns it off) and a
- * release-priority browser run holds a browser slot, cpu asks wait. A
- * holder is never stopped; a grant goes ahead on the next pass once either
- * condition stops. The waiting ask's line says why.
- *
- * The load is a stubbed reader (GateStoreOpts.load): nothing here reads
- * the real machine's load.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -45,8 +35,6 @@ const entry = (
   ...(o.box ? { box: o.box } : {}),
 });
 
-// One cpu run may run beside a release browser run, so only the load
-// rule can hold the cpu ask back.
 const S = {
   ...GATE_DEFAULTS,
   cpuSlotsBesideReleaseBrowser: 1,
@@ -96,8 +84,6 @@ describe("the rule (pure)", () => {
   });
 
   it("a release cpu ask goes through it; a plain one waits", () => {
-    // A release run's own next step (typecheck beside its browser run)
-    // never waits on the release run itself.
     const q = [
       entry("rel", "browser", 0, { granted: 0, release: true }),
       entry("c1", "cpu", 1),
@@ -201,7 +187,6 @@ describe("the store, with a stubbed load", () => {
     box.load = 12;
     expect(granted(store, cpu.id)).toBe(true);
     expect(granted(store, rel.id)).toBe(true);
-    // Load back up: a holder keeps its slot.
     box.load = 40;
     expect(granted(store, cpu.id)).toBe(true);
   });
@@ -212,8 +197,12 @@ describe("the Gate page and the setting's words", () => {
   const read = (f: string) => fs.readFileSync(path.join(pub, f), "utf-8");
 
   it("the panel's row has the reason in en, es and ja", () => {
-    expect(read("gate-chip.js")).toMatch(/t\("gate\.loadHold"/);
-    for (const f of ["shell.js", "i18n/es.js", "i18n/ja.js"])
+    expect(read("../../../gate/ui/gate-chip.js")).toMatch(/t\("gate\.loadHold"/);
+    for (const f of [
+      "../../../page-frame/ui/shell.js",
+      "i18n/es.js",
+      "i18n/ja.js",
+    ])
       expect(read(f)).toMatch(
         /"gate\.loadHold":\s*"[^"]*\{load\}[^"]*\{limit\}/,
       );
@@ -221,7 +210,11 @@ describe("the Gate page and the setting's words", () => {
 
   it("the Settings row has its words in en, es and ja", () => {
     expect(readSettingsSources()).toContain('"gate_slots.cpu_hold_load"');
-    for (const f of ["shell.js", "i18n/es.js", "i18n/ja.js"]) {
+    for (const f of [
+      "../../../page-frame/ui/shell.js",
+      "i18n/es.js",
+      "i18n/ja.js",
+    ]) {
       expect(read(f)).toContain('"set.server.gate_cpu_hold_load":');
       expect(read(f)).toContain('"set.server.gate_cpu_hold_load.d":');
     }

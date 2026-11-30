@@ -1,18 +1,3 @@
-/**
- * The real web server in a throwaway distribution, for the error frame's
- * tests (R26, MD-2, 0.3.0-dev.38):
- *
- *   - its env is built from a minimal set (HOME, PATH, the DEN_* it needs):
- *     never this process's env, so no credential reaches it or a log;
- *   - PATH starts with shims for docker, op, doppler, mkcert, aws, opctl,
- *     gh, launchctl and sudo that fail at once: a route that would ask them
- *     gets an error, nothing real runs; Den's sudo by absolute path
- *     (DEN_SYSTEM_SUDO) is the sudo shim;
- *   - the engine is a temp copy (every entry of Den's checkout symlinked,
- *     package.json copied), pointed at by DEN_ENGINE_ROOT, so a test can
- *     bump "the engine on disk" without touching the real package.json;
- *   - DEN_DEBUG_ROUTES=1 arms /_den/throw and /api/_den/throw.
- */
 import type { ChildProcess } from "child_process";
 import * as fs from "fs";
 import * as http from "http";
@@ -36,19 +21,15 @@ export interface FrameServer {
   port: number;
   base: string;
   tmp: string;
-  /** The temp engine (DEN_ENGINE_ROOT). */
   engine: string;
-  /** Everything the server printed. */
   log(): string;
   req(
     method: string,
     p: string,
     opts?: { headers?: Record<string, string>; body?: string },
   ): Promise<Reply>;
-  /** Write the temp engine's package.json version. */
   bumpEngine(version: string): void;
   stop(): Promise<void>;
-  /** Start it again on the same port (after stop), as a restart does. */
   start(): Promise<void>;
 }
 
@@ -68,16 +49,13 @@ function write(file: string, content: string, mode?: number): void {
 export async function startFrameServer(
   opts: {
     prefix?: string;
-    /** The distribution's config/den.yml (default: local only). */
     denConfig?: string;
-    /** A shim's script in place of the one that fails at once. */
     shims?: Record<string, string>;
   } = {},
 ): Promise<FrameServer> {
   const tmp = fs.realpathSync(
     fs.mkdtempSync(path.join(os.tmpdir(), opts.prefix ?? "den-frame-")),
   );
-  // The temp engine: Den's checkout by symlink, its package.json a copy.
   const engine = path.join(tmp, "engine");
   fs.mkdirSync(engine);
   for (const e of fs.readdirSync(ENGINE)) {
@@ -88,7 +66,6 @@ export async function startFrameServer(
     path.join(ENGINE, "package.json"),
     path.join(engine, "package.json"),
   );
-  // The distribution.
   const root = path.join(tmp, "dist");
   write(path.join(root, "den.yml"), "product:\n  name: den\n");
   write(
@@ -96,7 +73,6 @@ export async function startFrameServer(
     opts.denConfig ?? "environments: [local]\n",
   );
   fs.mkdirSync(path.join(root, "config", "local"), { recursive: true });
-  // Shims: every external tool a route might ask fails at once.
   const shim = path.join(tmp, "shim");
   for (const tool of [
     "docker",
@@ -141,7 +117,6 @@ export async function startFrameServer(
           port,
           path: p,
           method,
-          // SEC-1a: a mutation carries the CLI's credential.
           headers:
             method === "GET" || method === "HEAD"
               ? o.headers
@@ -150,7 +125,6 @@ export async function startFrameServer(
           timeout: 15_000,
         },
         (res) => {
-          // A stream (SSE) never ends by itself: its head is the answer.
           if (String(res.headers["content-type"]).includes("event-stream")) {
             res.destroy();
             resolve({
@@ -189,14 +163,11 @@ export async function startFrameServer(
     for (;;) {
       try {
         if ((await req("GET", "/api/server-info")).status === 200) {
-          // Issue 191: this run's own Den answers here, so a box run's
-          // "host:*" may reach it (freePort's pick was closed, so it
-          // doesn't count by itself), as startDenServer does.
           boxOwnPort(port);
           return;
         }
       } catch {
-        /* not up yet */
+        /* empty */
       }
       if (Date.now() > deadline) throw new Error("server did not start");
       await new Promise((r) => setTimeout(r, 200));
@@ -231,7 +202,6 @@ export async function startFrameServer(
   };
 }
 
-/** Remove a FrameServer's temp dir (its own mkdtemp, nothing else). */
 export function removeFrameTmp(s: FrameServer | null): void {
   if (s && s.tmp.startsWith(fs.realpathSync(os.tmpdir())))
     fs.rmSync(s.tmp, { recursive: true, force: true });

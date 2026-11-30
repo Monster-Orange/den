@@ -1,21 +1,3 @@
-/**
- * 0.3.0-dev.18 in the real pages: the scope breadcrumb's menus driven by
- * header.js, and the fixes from the consumers' dev.17 runs. The real web
- * server in a throwaway distribution (three active workspaces, focus ws-a;
- * shop shared by ws-a and ws-b), driven by Playwright's headless Chromium.
- *
- * - the ORG label is the GitHub org's `orgs:` label, not the bare id;
- * - Workspace ▾ (0.4.11, Ward's decision): picking one workspace sets the
- *   view and makes it the CLI default (workspaces.yml); "All active (n)"
- *   sets only the view and leaves the CLI default; there is no separate
- *   "Make <ws> the CLI default" item;
- * - a Services card's ☆ follows an unpin from the rail, without a reload;
- * - every page has exactly one main landmark, #den-content;
- * - the runs dock never covers the graph's cards (since 0.3.0-dev.35 on
- *   the Graph page: Workspaces has no graph of its own, R24).
- *
- * Needs Playwright's chromium; DEN_SKIP_BROWSER_TESTS=1 skips it.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { type ChildProcess } from "child_process";
 import * as fs from "fs";
@@ -41,16 +23,10 @@ function write(file: string, content: string): void {
 const base = () => `http://127.0.0.1:${port}`;
 const stateDir = () => path.join(tmp, "home");
 let session: SignedIn | null = null;
-/**
- * A change from a signed-in page of this server: its cookie, Origin and
- * that session's CSRF token (a write needs a sign-in on this machine too,
- * 0.4.71).
- */
 async function pageHeaders(): Promise<Record<string, string>> {
   session ??= await signedIn(stateDir(), base());
   return session.headers;
 }
-/** A POST as the page sends it; throws unless it is 2xx. */
 async function post(p: string, body: unknown): Promise<void> {
   const r = await request("POST", p, body, await pageHeaders());
   if (r.status >= 300) throw new Error(`POST ${p}: ${r.status}`);
@@ -190,14 +166,6 @@ afterAll(async () => {
   fs.rmSync(tmp, { recursive: true, force: true });
 });
 
-/** A page of the real server; records every non-GET request. */
-/**
- * Hold the Workspaces page's own load-time selection (its first
- * selectWorkspace, which rewrites the URL to ?ws=<name>, a same-document
- * navigation) until a top-bar menu item is clicked: the order a loaded
- * machine gave in the 0.4.87 dry run, where the page's project list
- * answered after the pill was up and the pick was made.
- */
 async function selectionLandsOnThePick(p: Page): Promise<void> {
   await p.addInitScript(() => {
     let fn: ((...a: unknown[]) => unknown) | undefined;
@@ -235,17 +203,14 @@ async function open(
   before?: (p: Page) => Promise<void>,
 ): Promise<{ p: Page; writes: string[] }> {
   const ctx = await browser!.newContext({ viewport: size });
-  // A signed-in browser: its picks write (a write needs a sign-in on this
-  // machine too, 0.4.71).
   await signIn(ctx, stateDir(), base());
-  // No first-visit changelog pop-up over the page: the latest is seen.
   const latest = (await getJson<{ version: string }[]>("/api/changelog"))[0]
     ?.version;
   await ctx.addInitScript((v) => {
     try {
       localStorage.setItem("den-changelog-seen", v);
     } catch {
-      /* none */
+      /* empty */
     }
   }, latest ?? "");
   const p = await ctx.newPage();
@@ -308,7 +273,6 @@ describe("Workspace ▾ (R4)", () => {
       p.waitForNavigation(),
       p.click('.den-pop .den-mi:has-text("ws-b")'),
     ]);
-    // The CLI default first (workspaces.yml), then the view.
     expect(writes).toEqual([
       'POST /api/workspaces {"name":"ws-b","action":"focus"}',
       'POST /api/scope {"scope":"ws-b"}',
@@ -323,7 +287,6 @@ describe("Workspace ▾ (R4)", () => {
     await p.waitForSelector('[data-pin-toggle="billing"]');
     expect(await p.$$('[data-pin-toggle="search"]')).toHaveLength(0);
 
-    // All active: the view only; the CLI default stays ws-b.
     writes.length = 0;
     const before = wsFile();
     await p.click("#ws-pill");
@@ -337,7 +300,6 @@ describe("Workspace ▾ (R4)", () => {
       "ws-b",
     );
     await p.context().close();
-    // Restore.
     await post("/api/workspaces", { name: "ws-a", action: "focus" });
     await post("/api/scope", { scope: "all" });
   }, 60_000);
@@ -360,7 +322,6 @@ describe("Workspace ▾ (R4)", () => {
       scope: "ws-b",
       focus: "ws-b",
     });
-    // Already both: picking it again sends nothing.
     writes.length = 0;
     await p.waitForSelector("#ws-pill:not([hidden])");
     await p.click("#ws-pill");
@@ -372,11 +333,33 @@ describe("Workspace ▾ (R4)", () => {
     await post("/api/scope", { scope: "all" });
   }, 60_000);
 
+  it("a page whose URL already names the workspace doesn't rewrite its URL once it loads", async () => {
+    if (!browser) return;
+    for (const q of ["ws=ws-a", "project=ws-a"]) {
+      const { p } = await open(`/local-dev?${q}`);
+      await p.context().addInitScript(() => {
+        const w = window as unknown as { __rewrites: number };
+        w.__rewrites = 0;
+        const real = history.replaceState.bind(history);
+        history.replaceState = (...a: Parameters<History["replaceState"]>) => {
+          w.__rewrites++;
+          return real(...a);
+        };
+      });
+      await p.reload();
+      await p.waitForSelector('.ws-item.active[data-name="ws-a"]');
+      expect(
+        await p.evaluate(
+          () => (window as unknown as { __rewrites: number }).__rewrites,
+        ),
+      ).toBe(0);
+      expect(new URL(p.url()).search).toBe(`?${q}`);
+      await p.context().close();
+    }
+  }, 60_000);
+
   it("a page whose URL names a workspace (?ws=) follows the pick, so Workspaces never disagrees with the top bar", async () => {
     if (!browser) return;
-    // The page's own selection lands as the pick is clicked, as under
-    // load: its ?ws= rewrite is a same-document navigation, so wait for
-    // the pick's URL itself, never for "a navigation".
     const { p } = await open(
       "/local-dev?ws=ws-a",
       undefined,
@@ -392,7 +375,6 @@ describe("Workspace ▾ (R4)", () => {
     await p.waitForSelector("#ws-pill:not([hidden])");
     await p.click("#ws-pill");
     await Promise.all([
-      // All active drops both (the URL right now has ?project=ws-b).
       p.waitForURL(
         (u) => !u.searchParams.has("ws") && !u.searchParams.has("project"),
       ),
@@ -410,15 +392,12 @@ describe("Workspace ▾ (R4)", () => {
     await post("/api/workspaces", { name: "ws-a", action: "focus" });
     const { p, writes } = await open("/local-dev?ws=ws-a");
     await p.waitForSelector("#ws-pill:not([hidden])");
-    // The page's own selection (its ?ws= rewrite) first, so it can't land
-    // between the pick's URL and its reload; then wait for the URL itself.
     await p.waitForSelector('.ws-item.active[data-name="ws-a"]');
     await p.click("#ws-pill");
     await Promise.all([
       p.waitForURL((u) => u.searchParams.get("project") === "ws-b"),
       p.click('.den-pop .den-mi:has-text("ws-b")'),
     ]);
-    // In view already: the CLI default only.
     expect(writes).toEqual([
       'POST /api/workspaces {"name":"ws-b","action":"focus"}',
     ]);
@@ -438,7 +417,6 @@ describe("pins (a consumer's dev.17 run)", () => {
     await p.click(star);
     expect(await p.getAttribute(star, "aria-pressed")).toBe("true");
     await p.waitForSelector('.den-rail [data-pin="shop"]');
-    // 0.4.18: no hover ×: Delete on the row.
     await p.focus('.den-rail [data-pin="shop"]');
     await p.keyboard.press("Delete");
     expect(await p.getAttribute(star, "aria-pressed")).toBe("false");
@@ -476,7 +454,6 @@ describe("the Graph page (a consumer's dev.17 run, on Local Dev until dev.35)", 
     const { p } = await open("/graph", { width: 1440, height: 640 });
     await p.waitForSelector(".dg-card");
     await p.waitForTimeout(500);
-    // A run opens the dock (R16): its tab and its output.
     await p.evaluate(() =>
       (
         window as unknown as {

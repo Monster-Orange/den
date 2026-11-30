@@ -1,15 +1,3 @@
-/**
- * SEC-1a (SEC-1 spec §3, §5, §7) on a real server: the Host allowlist, the
- * Origin and CSRF checks on every mutation, the person token, and
- * web.secret, which no HTTP response ever carries. A write needs a sign-in
- * on this machine too (0.4.71): a session or a bearer, then Origin and the
- * session's own CSRF token, so those checks are shown with a session.
- *
- * A throwaway distribution with an edge block (org acme, so Den's route is
- * den.acme.localhost); POST /api/settings is the harmless mutation (its
- * side effect is config/local/user.yml). No secret or token is printed:
- * bodies are searched for them, and a failure says only true or false.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { spawnSync, type ChildProcess } from "child_process";
 import { createHash } from "crypto";
@@ -25,6 +13,7 @@ import { startDenServer, stopServer } from "../../child-servers.js";
 import { EDGE_PROOF, writeTestEdgeProof } from "./helpers/edge-proof.js";
 import { signedIn, type SignedIn } from "./helpers/signed-in.js";
 import { inTerminal } from "./helpers/in-terminal.js";
+import { browserRoots } from "../helpers/browser-files.js";
 
 const ENGINE = path.resolve(__dirname, "../../..");
 const TSX = path.join(ENGINE, "node_modules", ".bin", "tsx");
@@ -41,7 +30,6 @@ interface Reply {
   type: string;
   body: string;
 }
-/** One request with exactly these headers (Host included). */
 function call(
   method: string,
   p: string,
@@ -88,7 +76,6 @@ function call(
 }
 const json = (r: Reply) => JSON.parse(r.body) as Record<string, unknown>;
 const bearer = (): Record<string, string> => {
-  // The CLI's own helper, reading the server's state dir.
   const h = cliAuthHeaders(stateDir);
   return { authorization: h.Authorization ?? "" };
 };
@@ -98,7 +85,6 @@ const editorNow = () =>
   fs.existsSync(userYml) ? fs.readFileSync(userYml, "utf-8") : "";
 const origin = () => `http://localhost:${port}`;
 let signed: SignedIn | null = null;
-/** A signed-in browser of this server: its cookie and its session's CSRF token. */
 async function session(): Promise<SignedIn> {
   signed ??= await signedIn(stateDir, origin());
   return signed;
@@ -127,7 +113,6 @@ beforeAll(async () => {
     ].join("\n"),
   );
   userYml = path.join(root, "config", "local", "user.yml");
-  // H1: the edge's proof, as the real edge sends it.
   writeTestEdgeProof(path.join(tmp, "edge-state"));
   const started = await startDenServer(
     TSX,
@@ -176,16 +161,17 @@ describe("the Host allowlist (DNS rebinding)", () => {
       expect(json(r).requestId).toMatch(/^[0-9a-f]{8}$/);
       expect(typeof json(r).error).toBe("string");
     } else {
-      // The shell-frame error page, telling the page it is a 421.
       expect(r.type).toMatch(/text\/html/);
       expect(r.body).toContain('"status":421');
-      expect(r.body).toContain("/shell.js");
+      expect(r.body).toContain("/page-frame/ui/shell.js");
     }
     expect(editorNow()).toBe(before);
   });
 
   it("the 421 page's own scripts still load (they hold no data)", async () => {
-    const r = await call("GET", "/shell.js", { host: "evil.example" });
+    const r = await call("GET", "/page-frame/ui/shell.js", {
+      host: "evil.example",
+    });
     expect(r.status).toBe(200);
     const api = await call("GET", "/api/server-info", { host: "evil.example" });
     expect(api.status).toBe(421);
@@ -220,8 +206,6 @@ describe("the Host allowlist (DNS rebinding)", () => {
       expect(
         (await call("GET", "/api/server-info", { host, ...here })).status,
       ).toBe(200);
-      // H1: claiming this machine without the edge's proof (a container
-      // on the edge's network), or with a wrong one: a sign-in.
       for (const proof of [{}, { "x-den-edge-proof": "00".repeat(32) }]) {
         const spoof = await call("GET", "/api/server-info", {
           host,
@@ -233,7 +217,6 @@ describe("the Host allowlist (DNS rebinding)", () => {
           "signin_required",
         ]);
       }
-      // SEC-2a (0.4.5): one the edge can't place (no X-Forwarded-For).
       const unplaced = await call("GET", "/api/server-info", {
         host,
         ...EDGE_PROOF,
@@ -242,7 +225,6 @@ describe("the Host allowlist (DNS rebinding)", () => {
         401,
         "signin_required",
       ]);
-      // Another machine: allowed, but signed in only (here the bearer).
       const anon = await call("GET", "/api/server-info", { host, ...away });
       expect([anon.status, json(anon).code]).toEqual([401, "signin_required"]);
       const r = await call("GET", "/api/server-info", {
@@ -430,8 +412,6 @@ describe("the audit actor comes from the credential", () => {
       report,
     );
     expect(b.status).toBe(200);
-    // A signed-in page's call is the person's, from its session: never
-    // the principal a header claims.
     expect((await entries())[0]).toMatchObject({
       principal: `person:${os.userInfo().username}`,
     });
@@ -492,10 +472,15 @@ describe("web.secret", () => {
       token.slice("den_pt_".length),
     ];
     const pub = path.join(ENGINE, "src", "ui", "server", "public");
-    const files = fs
-      .readdirSync(pub, { recursive: true })
-      .map(String)
-      .filter((f) => fs.statSync(path.join(pub, f)).isFile());
+    const files = browserRoots(pub).flatMap((d) =>
+      fs
+        .readdirSync(d, { recursive: true })
+        .map(String)
+        .filter((f) => fs.statSync(path.join(d, f)).isFile())
+        .map((f) =>
+          d === pub ? f : path.join(path.basename(path.dirname(d)), "ui", f),
+        ),
+    );
     const paths = [
       "/",
       "/tests",
@@ -518,7 +503,6 @@ describe("web.secret", () => {
       "/api/edge",
       "/api/changelog",
       "/no-such-page",
-      // Traversal attempts at the state dir.
       "/report/../../home/.den/web.secret",
       "/report/%2e%2e/%2e%2e/home/.den/web.secret",
       "/reports/security/..%2f..%2f..%2fhome%2f.den%2fweb.secret",
@@ -537,7 +521,6 @@ describe("web.secret", () => {
       }
     }
     expect(checked).toBeGreaterThan(40);
-    // Nor the server's own output (its log).
     for (const n of needles) expect(serverLog().includes(n)).toBe(false);
   }, 60_000);
 });
@@ -562,7 +545,6 @@ describe("the CLI works with no setup", () => {
   const hash = (s: string) => createHash("sha256").update(s).digest("hex");
 
   it("`web token --print` prints the token the server accepts", async () => {
-    // Sign-in: the token is printed only in a terminal.
     const r = await inTerminal(
       TSX,
       [
@@ -577,7 +559,6 @@ describe("the CLI works with no setup", () => {
     const printed = /den_pt_[A-Za-z0-9_-]{43}/.exec(r.text)?.[0] ?? "";
     expect(printed).toMatch(/^den_pt_[A-Za-z0-9_-]{43}$/);
     expect(r.text).toMatch(/grants your access/);
-    // Not in a terminal: no token.
     const piped = cli(["web", "token", "--print"]);
     expect([piped.status, piped.stdout]).toEqual([1, ""]);
     expect(hash(`Bearer ${printed}`)).toBe(

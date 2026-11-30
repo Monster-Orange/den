@@ -1,8 +1,4 @@
 /* eslint-env browser */
-// Live check for #171: Edge, Tests, Release, Logs and Environments show no English in es or ja.
-// The page language is the person's setting, so setup switches it for the check and teardown puts the
-// value it found back. It looks for the English the audit saw ("running", "none", "fetch failed") and a
-// few other words a page draws itself, outside code and names.
 export const issue = 171;
 export const clauses = [
   "no English string on Edge, Tests, Release, Logs or Environments in es",
@@ -30,7 +26,6 @@ function english() {
           c.tagName,
         ) &&
         !c.hasAttribute("translate") &&
-        // A service's own output (the log panes, a terminal) is the service's words, not the page's.
         !c.classList.contains("log-output") &&
         !c.classList.contains("xterm") &&
         c.getAttribute("aria-hidden") !== "true"
@@ -62,7 +57,6 @@ export async function run(ctx, s) {
   const lang = {};
   try {
     for (const l of LANGS) {
-      // A refused switch leaves every page in English: say that, not the few words matched below.
       const set = await setLanguage(ctx, l);
       if (set && (set.ok === false || (set.status && set.status >= 400)))
         throw new Error(
@@ -77,7 +71,6 @@ export async function run(ctx, s) {
         const now = await ctx.page.evaluate(
           () => document.documentElement.lang,
         );
-        // One page left in another language fails the clause, whatever the others say.
         if (lang[l] === undefined || lang[l] === l) lang[l] = now;
         if (now !== l)
           found[`${l} ${p}`] = [`the page is in "${now}", not "${l}"`];

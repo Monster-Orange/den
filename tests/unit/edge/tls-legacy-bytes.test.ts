@@ -1,9 +1,3 @@
-/**
- * EXT-1 rule 6: every edge config that existed before edge.tls renders
- * byte-identical to 0.3.0-dev.24 (the fixtures are that version's own
- * output), and the explicit edge.tls form of each renders byte-identical to
- * its legacy shape. See helpers/legacy-shapes.ts.
- */
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -14,11 +8,14 @@ import {
   renderShape,
   type Rendered,
 } from "./helpers/legacy-shapes.js";
+import { withoutDashboard } from "./helpers/owner-labels.js";
 
 const fixture = (name: string): Rendered =>
-  JSON.parse(
-    fs.readFileSync(path.join(FIXTURES, `${name}.json`), "utf-8"),
-  ) as Rendered;
+  withoutDashboard(
+    JSON.parse(
+      fs.readFileSync(path.join(FIXTURES, `${name}.json`), "utf-8"),
+    ) as Rendered,
+  );
 
 if (process.env.DEN_WRITE_EDGE_LEGACY === "1") {
   fs.mkdirSync(FIXTURES, { recursive: true });

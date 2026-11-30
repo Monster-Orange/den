@@ -1,22 +1,3 @@
-/**
- * Issue 277: a repo that runs nothing (config, docs, rulesets, shared CI)
- * is added to a project like any other, through the real bin shim of a
- * throwaway distribution, on a scratch HOME.
- *
- * - The issue's repro: a git repo with only a README. Den can't tell how
- *   it starts, and its question offers "it runs nothing" as a choice.
- * - `repo add --no-run` (or `--run "it runs nothing"`, the choice as
- *   picked) adds it with an empty service list: a side-car with
- *   `services: {}`, the repo untouched.
- * - A repo's own manifest with `services: []` is accepted.
- * - A repo added earlier with the old workaround (`--run "true"`) keeps
- *   its fake service: a re-add with --no-run says how to change it and
- *   changes nothing.
- * - A shared repo, such as one holding shared components, joins more than
- *   one project; removing it from one leaves the other's entry.
- * - Downstream: up, down, status and doctor say nothing to start and
- *   nothing unhealthy for it.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
 import * as fs from "fs";
@@ -177,7 +158,6 @@ describe("repo add: a repo that runs nothing (issue 277)", () => {
       services: [],
       manifest: { source: "sidecar", written: true, detected: "--no-run" },
     });
-    // Nothing to start: next never says `up`.
     expect(r.json.next.join(" ")).not.toMatch(/ up cfg/);
     expect(parseYaml(fs.readFileSync(sidecar("cfg"), "utf-8"))).toEqual({
       version: 1,
@@ -280,7 +260,6 @@ describe("a shared repo, such as one holding shared components, in more than one
     const r = acme("repo", "add", cfg, "-w", "south", "--no-run", "--json");
     expect(r.code).toBe(0);
     expect(r.json).toMatchObject({ ok: true, existed: false, services: [] });
-    // A repo with services shared the same way.
     const shop = gitRepo("shop", {
       Makefile: "up:\n\t@true\n",
     });
@@ -366,7 +345,6 @@ describe("downstream: nothing to start, nothing unhealthy", () => {
 
   it("status lists no service for a repo that runs nothing, and no unknown or unhealthy row for it", () => {
     const s = acme("status", "--all-active");
-    // The repos that run something are still there.
     expect(s.out).toMatch(/│ shop\b/);
     expect(s.out).toMatch(/│ ci\b/);
     expect(s.out).not.toMatch(/│ cfg\b/);

@@ -1,10 +1,3 @@
-/**
- * Issue 95: the nav inventory's font pin is the kit's (./inventory,
- * pinNavFonts), so every product measures its nav with the same glyphs.
- * It works on any Playwright BrowserContext: here a stand-in that records
- * what it was given. The faces it serves are the kit's own files, read
- * from the package (src/fonts), never from a host's tests.
- */
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -21,7 +14,6 @@ type Handler = (route: {
   }): Promise<void>;
 }) => unknown;
 
-/** A BrowserContext stand-in: the init scripts and routes it was given. */
 function fakeContext() {
   const scripts: unknown[] = [];
   const routes: [string, Handler][] = [];
@@ -33,7 +25,6 @@ function fakeContext() {
   };
 }
 
-/** What a route answers for `url`. */
 async function fetchVia(h: Handler, url: string) {
   let got: { contentType?: string; body?: string | Buffer; status?: number } =
     {};
@@ -60,23 +51,19 @@ describe("pinNavFonts (./inventory)", () => {
     ).pinNavFonts;
     const ctx = fakeContext();
     await pin(ctx);
-    // One init script prepends <link href="/__pin-fonts/pin.css">.
     expect(ctx.scripts).toHaveLength(1);
     expect(String(ctx.scripts[0])).toMatch(/__pin-fonts\/pin\.css/);
     expect(String(ctx.scripts[0])).toMatch(/prepend/);
-    // One route for /__pin-fonts/*.
     expect(ctx.routes.map(([u]) => u)).toEqual(["**/__pin-fonts/**"]);
     const h = ctx.routes[0]![1];
     const css = await fetchVia(h, "http://host.test/__pin-fonts/pin.css");
     expect(css.contentType).toBe("text/css");
-    // The system faces a nav names, pinned to the kit's Rubik and Space Mono.
     expect(String(css.body)).toMatch(
       /font-family:"-apple-system";font-weight:100 449;src:url\(\/__pin-fonts\/rubik-latin-400-normal\.woff2\)/,
     );
     expect(String(css.body)).toMatch(
       /font-family:"ui-monospace";src:url\(\/__pin-fonts\/space-mono-latin-400-normal\.woff2\)/,
     );
-    // Each face it names is served, byte for byte, from the package.
     const named = [
       ...String(css.body).matchAll(/__pin-fonts\/([\w.-]+\.woff2)/g),
     ].map((m) => m[1]!);
@@ -88,7 +75,6 @@ describe("pinNavFonts (./inventory)", () => {
         Buffer.compare(r.body as Buffer, fs.readFileSync(path.join(FONTS, f))),
       ).toBe(0);
     }
-    // Nothing outside the kit's fonts.
     const out = await fetchVia(h, "http://host.test/__pin-fonts/..%2Fkit.js");
     expect(out.status).toBe(404);
   });

@@ -1,10 +1,3 @@
-/**
- * Issue 1210: the fixture person's rail entry shows the invented name from
- * web.fixture_person, never Hub's name for a login that happens to match:
- * that would put a real person's name on a test install's fixture person.
- * accountModel (public/shell.js) is run from Den's own source, as in
- * account-name-parity.test.ts.
- */
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -12,7 +5,14 @@ import * as vm from "vm";
 import { sameAsLogin } from "../../../packages/den-ui/src/shell-html.js";
 
 const SHELL = fs.readFileSync(
-  path.join(process.cwd(), "src", "ui", "server", "public", "shell.js"),
+  path.join(
+    process.cwd(),
+    "src",
+    "ui",
+    "server",
+    "public",
+    "../../../page-frame/ui/shell.js",
+  ),
   "utf-8",
 );
 const start = SHELL.indexOf("  function accountModel() {");
@@ -22,7 +22,6 @@ function account(identity: Record<string, unknown>) {
   const ctx = {
     state: {
       identity,
-      // Hub is connected as a real person whose login collides.
       hub: { state: "connected", login: "robin-example", name: "Real Person" },
     },
     DUI: { sameAsLogin },

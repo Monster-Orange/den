@@ -1,0 +1,506 @@
+import { execFile, spawn } from "child_process";
+import * as fs from "fs";
+import * as path from "path";
+import { writeFileAtomic } from "../shared/atomic-write.js";
+import { readPinRecord, type PinRecord } from "./pin-record.js";
+import { readStateJson } from "../shared/state-backup.js";
+
+export interface Ran {
+  code: number | null;
+  out: string;
+}
+
+export interface UpdateDeps {
+  root: string;
+  engine: string;
+  stateDir: string;
+  pkg: { name: string; version: string };
+  npmView: (spec: string) => Promise<string | null>;
+  npm: string[];
+  cli: string[];
+  run: (argv: string[], cwd: string) => Promise<Ran>;
+  watch: (script: string, plan: string) => number | undefined;
+  note: (reason: string) => { path: string; marker: Record<string, unknown> };
+  beforeRestart?: (keepAlive: () => void) => Promise<void>;
+  restart: () => void;
+  restartEnv?: Record<string, string>;
+  port: number;
+  pid: number;
+  waitMs: number;
+  now?: () => number;
+  stableNotOlder?: boolean;
+}
+
+export function stableNotOlder(to: string, from: string | null): boolean {
+  const core = (v: string) => {
+    const m = /^(\d+)\.(\d+)\.(\d+)(-.+)?$/.exec(v);
+    return m ? { n: [+m[1], +m[2], +m[3]], pre: m[4] !== undefined } : null;
+  };
+  const t = core(to);
+  const f = from ? core(from) : null;
+  if (!t || !f || t.pre) return false;
+  for (let i = 0; i < 3; i++) if (t.n[i] !== f.n[i]) return t.n[i] > f.n[i];
+  return true;
+}
+
+export type UpdateResult =
+  | {
+      ok: true;
+      from: string;
+      to: string;
+      restarting: true;
+      doctor: string[];
+    }
+  | {
+      ok: false;
+      error: string;
+      from?: string;
+      to?: string;
+      needsPerson?: true;
+      rollbackFailed?: RollbackFailed;
+    };
+
+export interface RollbackFailed {
+  from: string;
+  root: string;
+  why: string;
+}
+
+export const UPDATE_SPEC_RE = /^(latest|\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)$/;
+const IN_FLIGHT_MS = 60 * 60_000;
+const PIN_FILES = ["package.json", "package-lock.json"];
+
+export const updateDir = (stateDir: string) =>
+  path.join(stateDir, "server-agent", "update");
+export const updateStateFile = (stateDir: string) =>
+  path.join(updateDir(stateDir), "state.json");
+
+export interface UpdateState {
+  state:
+    | "installing"
+    | "watching"
+    | "good"
+    | "rolling_back"
+    | "rolled_back"
+    | "rollback_failed";
+  from: string;
+  to: string;
+  at: string;
+  why?: string;
+  pid?: number;
+}
+
+export const updateDoctorFile = (stateDir: string) =>
+  path.join(updateDir(stateDir), "doctor.json");
+
+export interface UpdateDoctor {
+  from: string;
+  to: string;
+  at: string;
+  lines: string[];
+}
+
+export type LastUpdate = UpdateState & {
+  doctor?: { at: string; lines: string[] };
+  pin?: Omit<PinRecord, "noted">;
+};
+
+function readUpdateDoctor(stateDir: string): UpdateDoctor | null {
+  try {
+    const r = readStateJson(stateDir, updateDoctorFile(stateDir));
+    if (!r.ok) return null;
+    const v = r.value as Partial<UpdateDoctor>;
+    return typeof v?.from === "string" &&
+      typeof v.to === "string" &&
+      typeof v.at === "string" &&
+      Array.isArray(v.lines)
+      ? {
+          from: v.from,
+          to: v.to,
+          at: v.at,
+          lines: v.lines.map((l) => String(l)),
+        }
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+export function lastUpdate(stateDir: string): LastUpdate | null {
+  const s = readUpdateState(stateDir);
+  if (!s) return null;
+  const d = readUpdateDoctor(stateDir);
+  const rec = readPinRecord(stateDir);
+  const pin = rec ? (({ noted: _n, ...r }) => r)(rec) : null;
+  return {
+    ...s,
+    ...(d && d.from === s.from && d.to === s.to
+      ? { doctor: { at: d.at, lines: d.lines } }
+      : {}),
+    ...(pin ? { pin } : {}),
+  };
+}
+
+export function readUpdateState(stateDir: string): UpdateState | null {
+  try {
+    const r = readStateJson(stateDir, updateStateFile(stateDir));
+    if (!r.ok) return null;
+    const v = r.value as UpdateState;
+    return typeof v?.state === "string" ? v : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeJson(file: string, v: unknown): void {
+  fs.mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
+  writeFileAtomic(file, JSON.stringify(v) + "\n", { mode: 0o600 });
+}
+
+export function updateProblem(
+  root: string,
+  engine: string,
+  name: string,
+): string | null {
+  const real = (p: string) => {
+    try {
+      return fs.realpathSync(p);
+    } catch {
+      return path.resolve(p);
+    }
+  };
+  const want = path.join(real(root), "node_modules", ...name.split("/"));
+  if (real(engine) !== want)
+    return `this Den runs from ${engine}, not from the distribution's own node_modules (${want}): update it with git there, then den_restart_server`;
+  if (!fs.existsSync(path.join(root, "package.json")))
+    return `the distribution has no package.json at ${root}`;
+  return null;
+}
+
+function inFlight(stateDir: string, now: number): UpdateState | null {
+  const s = readUpdateState(stateDir);
+  if (!s || !["installing", "watching", "rolling_back"].includes(s.state))
+    return null;
+  return now - Date.parse(s.at) < IN_FLIGHT_MS ? s : null;
+}
+
+function doctorLines(out: string): string[] | null {
+  const at = out.indexOf("{");
+  if (at < 0) return null;
+  try {
+    const j = JSON.parse(out.slice(at)) as {
+      checks?: { id?: string; status?: string; detail?: string }[];
+    };
+    return (j.checks ?? [])
+      .filter((c) => c.status === "fail" || c.status === "warn")
+      .map((c) => `${c.status}: ${c.id ?? "?"}: ${c.detail ?? ""}`.trim());
+  } catch {
+    return null;
+  }
+}
+
+export async function updateDen(
+  want: string,
+  d: UpdateDeps,
+): Promise<UpdateResult> {
+  const now = d.now ?? Date.now;
+  const from = d.pkg.version;
+  if (!UPDATE_SPEC_RE.test(want))
+    return { ok: false, error: "version: latest, or one like 0.4.44" };
+  const problem = updateProblem(d.root, d.engine, d.pkg.name);
+  if (problem) return { ok: false, error: problem, from };
+  const busy = inFlight(d.stateDir, now());
+  if (busy)
+    return {
+      ok: false,
+      error: `an update to ${busy.to} is already ${busy.state.replace("_", " ")} (since ${busy.at})`,
+      from,
+    };
+  const to = await d.npmView(`${d.pkg.name}@${want}`);
+  if (!to)
+    return { ok: false, error: `npm has no ${d.pkg.name}@${want}`, from };
+  if (d.stableNotOlder && !stableNotOlder(to, from))
+    return {
+      ok: false,
+      needsPerson: true,
+      error: `${to} is not a stable release at or above ${from}, the version running: the person decides`,
+      from,
+      to,
+    };
+  if (to === from)
+    return { ok: false, error: `Den is on ${to} already`, from, to };
+
+  const dir = updateDir(d.stateDir);
+  fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+  fs.rmSync(updateDoctorFile(d.stateDir), { force: true });
+  const backups = PIN_FILES.map((f) => {
+    const p = path.join(d.root, f);
+    if (!fs.existsSync(p)) return { saved: null, path: p };
+    const saved = path.join(dir, `${f}.${from}`);
+    fs.copyFileSync(p, saved);
+    fs.chmodSync(saved, 0o600);
+    return { saved, path: p };
+  });
+  const state = (s: UpdateState["state"], why?: string) =>
+    writeJson(updateStateFile(d.stateDir), {
+      state: s,
+      from,
+      to,
+      at: new Date(now()).toISOString(),
+      ...(why ? { why } : {}),
+    } satisfies UpdateState);
+  const putBack = async (): Promise<string | null> => {
+    try {
+      for (const b of backups)
+        if (b.saved) fs.copyFileSync(b.saved, b.path);
+        else fs.rmSync(b.path, { force: true });
+    } catch (e) {
+      return `could not put the pin files back: ${(e as Error).message}`;
+    }
+    let npm: Ran;
+    try {
+      npm = await d.run(
+        [...d.npm, "install", "--no-audit", "--no-fund"],
+        d.root,
+      );
+    } catch (e) {
+      return `npm install of ${from} did not run: ${(e as Error).message}`;
+    }
+    return npm.code === 0
+      ? null
+      : `npm install of ${from} failed (exit ${npm.code}): ${tail(npm.out)}`;
+  };
+  const rollBack = async (why: string): Promise<UpdateResult> => {
+    state("rolling_back", why);
+    const failed = await putBack();
+    if (failed) {
+      const both = `${why}; ${failed}`;
+      state("rollback_failed", both);
+      return {
+        ok: false,
+        error: `${both}. The rollback failed: Den ${from} may not start. A person must put the pin back on ${from} in ${d.root} and run npm install there.`,
+        from,
+        to,
+        rollbackFailed: { from, root: d.root, why: both },
+      };
+    }
+    state("rolled_back", why);
+    return {
+      ok: false,
+      error: `${why}. The pin is back on ${from}.`,
+      from,
+      to,
+    };
+  };
+
+  const script = path.join(dir, "watch.mjs");
+  fs.copyFileSync(
+    path.join(d.engine, "src/ui/server/update-watch.mjs"),
+    script,
+  );
+
+  state("installing");
+  let lines: string[] | null;
+  try {
+    const inst = await d.run(
+      [
+        ...d.npm,
+        "install",
+        "--save-exact",
+        "--no-audit",
+        "--no-fund",
+        `${d.pkg.name}@${to}`,
+      ],
+      d.root,
+    );
+    if (inst.code !== 0)
+      return await rollBack(
+        `npm install of ${to} failed (exit ${inst.code}): ${tail(inst.out)}`,
+      );
+
+    const doc = await d.run([...d.cli, "doctor", "--json"], d.root);
+    lines = doctorLines(doc.out);
+    if (lines === null)
+      return await rollBack(
+        `Den ${to}'s doctor didn't run (exit ${doc.code}): ${tail(doc.out)}`,
+      );
+    try {
+      writeJson(updateDoctorFile(d.stateDir), {
+        from,
+        to,
+        at: new Date(now()).toISOString(),
+        lines,
+      } satisfies UpdateDoctor);
+    } catch {
+      /* empty */
+    }
+  } catch (e) {
+    return await rollBack(
+      `the update to ${to} stopped: ${(e as Error).message}`,
+    );
+  }
+
+  let lastMark = now();
+  if (d.beforeRestart)
+    await d
+      .beforeRestart(() => {
+        if (now() - lastMark < 60_000) return;
+        lastMark = now();
+        state("installing");
+      })
+      .catch(() => {
+        /* empty */
+      });
+
+  const plan = path.join(dir, "plan.json");
+  try {
+    writeJson(plan, {
+      port: d.port,
+      from,
+      to,
+      fromPid: d.pid,
+      waitMs: d.waitMs,
+      root: d.root,
+      backups,
+      npm: [...d.npm, "install", "--no-audit", "--no-fund"],
+      restart: [
+        ...d.cli,
+        "web",
+        "restart",
+        "--no-open",
+        "--port",
+        String(d.port),
+      ],
+      restartEnv: d.restartEnv ?? {},
+      stateFile: updateStateFile(d.stateDir),
+      restartMarker: d.note(`update Den ${from} → ${to}`),
+    });
+    state("watching");
+    d.watch(script, plan);
+  } catch (e) {
+    return await rollBack(
+      `the update to ${to} stopped before its watch started: ${(e as Error).message}`,
+    );
+  }
+  d.restart();
+  return { ok: true, from, to, restarting: true, doctor: lines };
+}
+
+const tail = (s: string) =>
+  s.trim().split("\n").slice(-3).join(" / ").slice(0, 400);
+
+export function npmCommand(execPath: string = process.execPath): string[] {
+  const cli = path.join(
+    path.dirname(execPath),
+    "..",
+    "lib",
+    "node_modules",
+    "npm",
+    "bin",
+    "npm-cli.js",
+  );
+  return fs.existsSync(cli) ? [execPath, cli] : ["npm"];
+}
+
+export function runCommand(
+  argv: string[],
+  cwd: string,
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<Ran> {
+  return new Promise((resolve) => {
+    execFile(
+      argv[0],
+      argv.slice(1),
+      { cwd, env, timeout: 10 * 60_000, maxBuffer: 16 * 1024 * 1024 },
+      (err, stdout, stderr) => {
+        const code =
+          err && typeof (err as { code?: unknown }).code === "number"
+            ? (err as { code: number }).code
+            : err
+              ? null
+              : 0;
+        resolve({
+          code,
+          out: `${stdout ?? ""}${stderr ?? ""}${err && code === null ? String(err) : ""}`,
+        });
+      },
+    );
+  });
+}
+
+export async function npmViewVersion(
+  npm: string[],
+  spec: string,
+  cwd: string,
+): Promise<string | null> {
+  const r = await runCommand([...npm, "view", spec, "version", "--json"], cwd);
+  if (r.code !== 0) return null;
+  try {
+    const v = JSON.parse(r.out.trim()) as unknown;
+    const last = Array.isArray(v) ? v.at(-1) : v;
+    return typeof last === "string" &&
+      UPDATE_SPEC_RE.test(last) &&
+      last !== "latest"
+      ? last
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+export function parseSecurityMark(out: string): boolean {
+  const t = out.trim();
+  if (!t) return false;
+  try {
+    const v = JSON.parse(t) as unknown;
+    return (
+      !!v &&
+      typeof v === "object" &&
+      !Array.isArray(v) &&
+      (v as { security?: unknown }).security === true
+    );
+  } catch {
+    return false;
+  }
+}
+
+export async function npmViewSecurity(
+  npm: string[],
+  pkg: string,
+  version: string,
+  cwd: string,
+): Promise<boolean | null> {
+  if (!UPDATE_SPEC_RE.test(version) || version === "latest") return null;
+  return new Promise((resolve) =>
+    execFile(
+      npm[0],
+      [...npm.slice(1), "view", `${pkg}@${version}`, "den", "--json"],
+      { cwd, timeout: 2 * 60_000, maxBuffer: 1024 * 1024 },
+      (err, stdout) =>
+        resolve(err ? null : parseSecurityMark(String(stdout ?? ""))),
+    ),
+  );
+}
+
+export function spawnWatch(
+  script: string,
+  plan: string,
+  cwd: string,
+  env: NodeJS.ProcessEnv,
+  log: string,
+): number | undefined {
+  fs.mkdirSync(path.dirname(log), { recursive: true });
+  const fd = fs.openSync(log, "a");
+  try {
+    const c = spawn(process.execPath, [script, plan], {
+      cwd,
+      env,
+      detached: true,
+      stdio: ["ignore", fd, fd],
+    });
+    c.unref();
+    return c.pid;
+  } finally {
+    fs.closeSync(fd);
+  }
+}

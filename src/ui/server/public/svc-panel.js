@@ -1,36 +1,8 @@
-/**
- * The service panel (0.4.18, QA-0.4.14 §C): one quick panel for a service,
- * opened from its pinned row in the rail (its name, or the collapsed rail's
- * dot), the Graph card's ⋯ and the Services card's name. It never
- * navigates: it opens beside its opener in the top layer (the shell's
- * topLayer), and at phone width (under 640 px) it is a bottom sheet. Esc
- * or a press outside closes it, and focus goes back to the opener
- * (popover.js, D50).
- *
- * What it shows, top to bottom: the name, workspace, health dot, state
- * ("up 2h", "down: …", "starting…") and URL; Visit ↗ (primary), Start or
- * Stop, Restart and Logs; the repo's last test run with Run tests; the
- * agents working in the repo, each with Open, and Start agent here; then
- * Open in Services, Open in Graph and Unpin (Pin when it isn't pinned).
- *
- * Every action calls what the pages call: Start, Stop and Restart are
- * /api/service/exec (up, down, restart), as the Services page's buttons,
- * and Logs reads where the Logs page reads (log-source.js: taillog for a
- * local service), each a tab in the runs dock; Run tests is
- * /api/run (the repo's suites), as the Tests page. It stays live from the
- * same feeds the pages use: the header's health broadcast, the daemons
- * list, the run history (GET /api/runs/last) and the sessions list (GET
- * /api/sessions), asked again every few seconds while it is open.
- *
- * A pin is a repo ("shop", its primary service) or a service's address
- * ("shop/db"). The rail's Visit ↗ reads each pin's URL from here
- * (denShell state `pinUrls`).
- */
-import { sudoRun } from "./topbar.js";
+import { sudoRun } from "/page-frame/ui/topbar.js";
 import { formatTime } from "/kit/time.js";
 import { logStreamUrl } from "./log-source.js";
-import { dismissable, focusBack } from "./popover.js";
-import { healthReason } from "./value-words.js";
+import { dismissable, focusBack } from "/page-kit/ui/popover.js";
+import { healthReason } from "/page-kit/ui/value-words.js";
 
 const t = (key, vars) => window.denShell?.t?.(key, vars) ?? key;
 const esc = (s) =>
@@ -42,41 +14,23 @@ const esc = (s) =>
       ],
   );
 const REFRESH_MS = 5_000;
-/**
- * "starting…" gives up after this long, as the server's own ready watch
- * does (lifecycle-exec.ts, readyTimeoutMs).
- */
 const START_TIMEOUT_MS = 120_000;
-/** Restart: an up check counts after a down one, or after this long. */
 const RESTART_MIN_MS = 5_000;
-/** Phone width: the panel is a bottom sheet. */
 const SHEET = "(max-width: 639px)";
 
 const S = {
   deps: {},
-  /** The header's last health results, by `repo/service`. */
   results: new Map(),
-  /** When each repo's service started (the daemons list). */
   upSince: new Map(),
   lastRuns: {},
   sessions: [],
-  /**
-   * Pin ids starting from here (Start or Restart): id → { at, cmd, sawDown,
-   * ready, timer }. "starting…" follows the health feed, not the exec
-   * stream: a dev server's `up` never ends. While it is set, a down from
-   * health reads "starting…" too.
-   */
   busy: new Map(),
-  /** Pin ids with tests in flight from here. */
   testing: new Set(),
-  /** The open panel: { id, el, opener, scrim, timer }. */
   open: null,
-  /** D27: a pointer is down inside the panel: repaint after it is up. */
   pressed: false,
   syncLater: false,
 };
 
-/** Start or Restart from here: "starting…" until health says, or the timeout. */
 function startBusy(id, cmd) {
   endBusy(id);
   S.busy.set(id, {
@@ -96,12 +50,6 @@ function endBusy(id) {
   clearTimeout(b.timer);
   S.busy.delete(id);
 }
-/**
- * A health update for the pins starting from here: up ends "starting…"
- * (after Restart, once the old instance went down, after a moment, or once
- * the server's ready watch said so). A down never ends it: the service is
- * still coming up until the first up or the timeout.
- */
 function settleBusy() {
   for (const [id, b] of [...S.busy]) {
     const s = serviceOf(id);
@@ -114,13 +62,6 @@ function settleBusy() {
       endBusy(id);
   }
 }
-/**
- * The exec stream's ready (the server's own health check passed) or its
- * end. This page's health results can still hold a down from before (the
- * forced refresh hasn't answered yet), so ready ends "starting…" only when
- * they already say up, or there is no check; otherwise the next up does.
- * An exec that ended in failure ends it now.
- */
 function readyBusy(id, ok = true) {
   const b = S.busy.get(id);
   if (!b) return;
@@ -128,7 +69,6 @@ function readyBusy(id, ok = true) {
   else b.ready = true;
 }
 
-/** The primary service of a repo from the health results (entrypoint first). */
 function primaryOf(repo) {
   let best = null;
   let rank = -1;
@@ -143,7 +83,6 @@ function primaryOf(repo) {
   return best;
 }
 
-/** A pin's service: its health result, or what its id says. */
 export function serviceOf(id) {
   const [repo, sub] = String(id).split("/");
   const r = sub ? S.results.get(`${repo}/${sub}`) : primaryOf(repo);
@@ -153,7 +92,6 @@ export function serviceOf(id) {
     service: sub || r?.service || repo,
     url: r?.openUrl || null,
     ok: r ? r.ok : null,
-    // Issue 171: the check's reason in the page's language.
     error: r?.error
       ? (healthReason(r.error, r.ms) ?? r.error)
       : r?.status
@@ -172,7 +110,6 @@ export function serviceOf(id) {
   };
 }
 
-/** Its state: { cls, text } ("up 2h", "down: …", "starting…", "stopped"). */
 export function stateOf(s) {
   if (S.busy.has(s.id)) return { cls: "run", text: t("svp.starting") };
   if (s.ok === false)
@@ -197,19 +134,12 @@ function upText(at) {
           : `${Math.floor(sec / 86400)}d`;
   return t("svp.up", { d });
 }
-/** Visit works unless the service is down (or isn't running). */
 export function visitable(s) {
   return !!s.url && s.ok !== false && !S.busy.has(s.id);
 }
 const running = (s) =>
   S.busy.has(s.id) || s.ok === true || s.upSince !== undefined;
 
-/**
- * D65 v2: the agents of service `s`, from their records alone (never
- * their folder): `here`, those whose repo is this one; `also`, those of
- * its project on no one repo. Stopped ones too (dimmed, with Start). A
- * project is its workspace until H5's projects.
- */
 export function agentsOf(s, sessions = S.sessions) {
   const inProject = (a) =>
     !s.workspaces.length || s.workspaces.includes(a.project || a.workspace);
@@ -249,18 +179,11 @@ function testsHtml(s) {
   if (S.testing.has(s.id) || r?.running)
     return `<span class="den-dot run" aria-hidden="true"></span><span>${esc(t("svp.testsRun"))}</span>`;
   if (!r) return `<span class="den-svp-none">${esc(t("svp.testsNone"))}</span>`;
-  // issue 206: the person's own zone.
   const at = formatTime(r.endedAt ?? r.startedAt, { style: "time" });
   const ok = r.exitCode === 0;
   return `<span class="den-svp-${ok ? "ok" : "bad"}">${esc(t(ok ? "svp.testsOk" : "svp.testsBad", { t: at }))}</span>`;
 }
 
-/**
- * Visit: a real link, styled as a button (D27). A native target=_blank link
- * is never popup-blocked (Safari blocked window.open from the delegated
- * click) and works with no script. Off (down, starting): no href,
- * aria-disabled, and a click says why (visit()).
- */
 export function visitHtml(s, cls, label) {
   if (!s.url) return "";
   const on = visitable(s) && /^https?:\/\//i.test(s.url);
@@ -273,7 +196,6 @@ export function visitHtml(s, cls, label) {
   );
 }
 
-/** The service's project, as its card names it (its workspace for now). */
 const project = (s) => s.workspaces[0] || "—";
 
 export function panelHtml(s) {
@@ -311,16 +233,13 @@ export function panelHtml(s) {
         `</details>`
       : "") +
     `<div><button type="button" class="den-btn sm" data-svx="startag">+ ${esc(t("svp.startHere"))}</button></div></div>` +
-    // den#143: Report drawn in its own row, so a refresh doesn't wipe it.
     `<div class="den-svp-foot">${window.denShell?.reportButton?.(true) ?? ""}<button type="button" class="den-lnk" data-svx="services">${esc(t("svp.openSvc"))}</button>` +
     `<button type="button" class="den-lnk" data-svx="graph">${esc(t("svp.openGraph"))}</button><span class="den-svp-grow"></span>` +
     `<button type="button" class="den-lnk" data-svx="${pinned ? "unpin" : "pin"}">${esc(t(pinned ? "act.unpin" : "act.pin"))}</button></div>`
   );
 }
 
-// ── open, place, keep live, close ─────────────────────────────────────────
 
-/** The rail row a pin opens from, when it is in the rail. */
 function railRow(id) {
   return document.querySelector(
     `.den-rail [data-svpanel="${CSS.escape(String(id))}"]`,
@@ -335,8 +254,6 @@ function place() {
   if (sheet && !o.scrim) {
     o.scrim = document.createElement("div");
     o.scrim.className = "den-scrim den-svp-scrim";
-    // A tap on it closes the sheet, and focus goes back (to the ☰ when
-    // the pin's drawer closed).
     o.scrim.addEventListener("click", () => closePanel(true));
     document.body.append(o.scrim);
   } else if (!sheet && o.scrim) {
@@ -345,7 +262,6 @@ function place() {
   }
   const top = window.denShell?.topLayer;
   if (!top) return;
-  // The page drew its opener again (a Graph or Services re-render).
   if (!o.opener.isConnected)
     o.opener =
       document.querySelector(
@@ -355,7 +271,6 @@ function place() {
   const fromRail = o.fromRail && rail;
   if (sheet) top.show(o.el, document.body, { sheet: true });
   else if (fromRail)
-    // Beside the rail, level with its row (the mock: rail's right + 8, row's top − 6).
     top.show(o.el, rail, {
       side: "right",
       gap: 8,
@@ -368,13 +283,10 @@ function place() {
     });
 }
 
-/** Repaint the open panel from the feeds, keeping focus and scroll. */
 function sync() {
   publishUrls();
   const o = S.open;
   if (!o) return;
-  // D27: never repaint under a press: the button pressed would be replaced
-  // between pointerdown and click, and the click would land on the panel.
   if (S.pressed) {
     S.syncLater = true;
     return;
@@ -432,14 +344,8 @@ async function refresh() {
   sync();
 }
 
-/**
- * Open the panel for a pin id (or a service's address) beside `opener`.
- * The same panel whoever opens it; opening it again from the same opener
- * closes it.
- */
 export function openPanel(id, opener, opts = {}) {
   if (!id || !opener) return;
-  // Again from the same opener (a rail row is drawn again often): closes.
   if (
     S.open?.id === id &&
     (S.open.opener === opener || (opts.fromRail && S.open.fromRail))
@@ -465,8 +371,6 @@ export function openPanel(id, opener, opts = {}) {
     timer: setInterval(() => void refresh(), REFRESH_MS),
   };
   opener.setAttribute?.("aria-expanded", "true");
-  // D50: a press outside or Esc closes it (popover.js). The rail redraws
-  // its rows: a press on this pin's row is the opener's.
   S.open.release = dismissable(el, {
     opener: () => S.open?.opener,
     ignore: (tgt) => !!S.open?.fromRail && !!tgt.closest?.("[data-svpanel]"),
@@ -491,8 +395,6 @@ export function closePanel(refocus) {
   o.opener.setAttribute?.("aria-expanded", "false");
   if (!refocus) return;
   const back = o.fromRail ? railRow(o.id) : o.opener;
-  // A pin in a closed drawer (a phone) can't take focus: the ☰ that opens
-  // the drawer does.
   focusBack(back, railRow(o.id), document.getElementById("den-menu-btn"));
 }
 
@@ -500,16 +402,10 @@ export function panelOpen() {
   return S.open ? S.open.id : null;
 }
 
-// ── actions ───────────────────────────────────────────────────────────────
 
 const env = () => S.deps.currentEnv?.() ?? "local";
 const runs = () => window.denShell?.runs;
 
-/**
- * Visit, clicked: a live link opens by itself (the browser follows it, so
- * true: leave the click alone); an off one says why (false: the caller
- * prevents the click).
- */
 export function visit(btn) {
   if (
     btn.getAttribute("aria-disabled") === "true" ||
@@ -521,7 +417,6 @@ export function visit(btn) {
   return true;
 }
 
-/** A stream into a runs-dock tab: Start, Stop, Restart (exec), Logs, tests. */
 function stream(url, key, label, opts, done) {
   const r = runs();
   const id = r?.start(key, label, { doneLine: false, ...opts }) ?? null;
@@ -539,8 +434,6 @@ function stream(url, key, label, opts, done) {
     if (msg.type === "cmd") out(msg.text, "cmd");
     else if (msg.type === "line") out(msg.text, "");
     else if (msg.type === "error") out(msg.text, "err");
-    // A detached start is up (the server's ready watch); its stream stays
-    // open for the log.
     else if (msg.type === "ready") opts.ready?.();
     else if (msg.type === "done") {
       const ok = msg.exitCode === 0;
@@ -636,7 +529,6 @@ function act(k, btn) {
   else if (k === "tests") runTests(s);
   else if (k === "ag") go(`/agents?open=${encodeURIComponent(btn.dataset.id)}`);
   else if (k === "agstart") {
-    // D65 v2: a stopped agent starts again here, same conversation.
     const release = window.denShell?.holdDots
       ? window.denShell.holdDots(btn)
       : () => {};
@@ -658,7 +550,6 @@ function act(k, btn) {
     const ws = s.workspaces[0];
     if (ws) q.set("ws", ws);
     if (s.repoPath) q.set("folder", s.repoPath);
-    // D65 v2: the agent is this repo's, by its record, not its folder.
     q.set("repo", s.repo);
     go(`/agents?${q}`);
   } else if (k === "services")
@@ -675,13 +566,7 @@ function act(k, btn) {
   }
 }
 
-// ── wiring ────────────────────────────────────────────────────────────────
 
-/**
- * Every pin's URL, and whether its Visit is off (down, or starting), for
- * the rail's Visit ↗: the live state the panel shows, so the ↗ greys out
- * on the same health update as the panel's dot (whatever the View).
- */
 function publishUrls() {
   const sh = window.denShell;
   if (!sh?.setState) return;
@@ -702,7 +587,6 @@ function publishUrls() {
 }
 
 let inited = false;
-/** Once a page: header.js passes what it owns (env, health refresh, sudo). */
 export function initServicePanel(deps = {}) {
   if (inited || typeof document === "undefined") return;
   inited = true;
@@ -714,7 +598,6 @@ export function initServicePanel(deps = {}) {
     sync();
   });
   window.addEventListener("den:pins", () => sync());
-  // D27: a press inside the open panel holds its repaint until it ends.
   document.addEventListener(
     "pointerdown",
     (e) => {
@@ -725,7 +608,6 @@ export function initServicePanel(deps = {}) {
   const released = () => {
     if (!S.pressed) return;
     S.pressed = false;
-    // After the click this press makes, then the repaint it held.
     setTimeout(() => {
       if (S.syncLater) {
         S.syncLater = false;
@@ -740,7 +622,6 @@ export function initServicePanel(deps = {}) {
     (e) => {
       const o = S.open;
       const tgt = e.target;
-      // The panel's Visit here; the rail's ↗ is shell.js's (the same visit()).
       const v = tgt.closest?.("[data-visit]");
       if (v) {
         if (o?.el.contains(v) && !visit(v)) e.preventDefault();
@@ -759,7 +640,6 @@ export function initServicePanel(deps = {}) {
         if (!b.disabled) act(b.dataset.svx, b);
         return;
       }
-      // A press outside, and Esc, are popover.js's (D50).
     },
     true,
   );

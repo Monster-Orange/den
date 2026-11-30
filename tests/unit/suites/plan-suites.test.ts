@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { planSuites, suiteRefusal } from "../../../src/pillars/suites/run.js";
+import { planSuites, suiteRefusal } from "../../../src/gate/pillars/suites/run.js";
 
 const repo = (name: string, tests: object, extra: object = {}) => ({
   address: `${name}/web`,
@@ -40,7 +40,6 @@ describe("planSuites", () => {
       smoke: { cmd: "make smoke", environments: ["local", "beta"] },
       escape: { cmd: "make x", cwd: "../../etc" },
     }),
-    // A second service of the same repo must not repeat its suites.
     { ...repo("shop", { test: { cmd: "make test" } }), service: "api" },
     repo("blog", { lint: { cmd: "npm run lint", cwd: "web" } }),
   ];

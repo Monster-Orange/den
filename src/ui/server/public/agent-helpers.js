@@ -1,22 +1,6 @@
-/**
- * D32: the helpers an agent starts in its own session (Claude Code's Agent
- * and Workflow subagents), read-only. Den shows them; they belong to the
- * agent's session, so nothing here stops or steers one (and the views say
- * so).
- *
- *   helperRowsHtml(row, selected): under the selected agent's row (its
- *     pane in front) only, its active helpers (running or idle, nested,
- *     running first; at most agents.helpers.row_max) and, when it has
- *     more, "All helpers (n)" (D34). Done ones never list there: the
- *     Helpers list has them, with Clear done.
- *   openHelpers({ ws, agent, name, opener }): every helper, this
- *     conversation's first and earlier ones folded under "Earlier (n)";
- *     each opens its transcript (transcript-view.js).
- *   openHelperTranscript({ ws, agent, helper, opener }).
- */
 import { focusBack, openTranscript, refindKey } from "/transcript-view.js";
-import { dismissable } from "/popover.js";
-import { dialogHtml, mountDialog } from "/dialog-den.js";
+import { dismissable } from "/page-kit/ui/popover.js";
+import { dialogHtml, mountDialog } from "/page-kit/ui/dialog-den.js";
 
 const t = (key, vars) => window.denShell?.t?.(key, vars) ?? key;
 const esc = (s) =>
@@ -32,13 +16,8 @@ const agentUrl = (ws, agent) =>
   `/api/workspaces/${encodeURIComponent(ws)}/agents/${encodeURIComponent(agent)}`;
 const base = (ws, agent) => `${agentUrl(ws, agent)}/helpers`;
 
-/** D34: what the page does once a person cleared (set by wireHelperRows). */
 let onClearedHook = null;
 
-/**
- * D34 Clear done (the Helpers list): hide `agent`'s finished helpers. The
- * pressed `button` (when given) holds the kit's dots until the answer.
- */
 export async function clearHelpers(ws, agent, button) {
   const release = window.denShell?.holdDots
     ? window.denShell.holdDots(button)
@@ -55,7 +34,6 @@ export async function clearHelpers(ws, agent, button) {
   await onClearedHook?.(agent, ws);
 }
 
-/** A dot's tone for a helper's status (the shell's .den-dot tones). */
 export function helperTone(status) {
   return status === "running"
     ? "ok"
@@ -66,7 +44,6 @@ export function helperTone(status) {
         : "off";
 }
 
-/** 65 s → "1m 5s". */
 export function dur(ms) {
   if (typeof ms !== "number" || ms < 0) return "";
   const s = Math.round(ms / 1000);
@@ -78,12 +55,6 @@ export function dur(ms) {
 
 const label = (h) => h.description || h.workflow?.label || h.id;
 
-/** One helper as a button row (opens its transcript). */
-/**
- * How far each helper of `list` (in sortHelpers' order) is indented: one
- * step under a parent shown just above it, none when its parent isn't in
- * the list (folded away, or another conversation's).
- */
 export function shownDepths(list) {
   const at = new Map();
   for (const h of list || [])
@@ -91,7 +62,6 @@ export function shownDepths(list) {
   return at;
 }
 
-/** A list of helpers as rows, each indented under a parent it shows. */
 export function helperListHtml(list, ctx) {
   const d = shownDepths(list);
   return (list || [])
@@ -122,7 +92,6 @@ export function helperHtml(h, { ws, agent, depth }) {
     ` aria-label="${esc(t("hp.open", { what: label(h), status: st }))}" title="${esc(h.statusFrom ? `${st}: ${h.statusFrom}` : st)}">` +
     `<span class="den-dot ${helperTone(h.status)}" aria-hidden="true"></span>` +
     `<span class="agh-n">${esc(label(h))}</span>` +
-    // D62: the title has line 1 to itself; status, time, tool, model: 2.
     `<span class="agh-l2"><span class="agh-s">${esc(st)}${when ? ` · ${esc(when)}` : ""}</span>` +
     (meta ? `<span class="agh-m mono">${esc(meta)}</span>` : "") +
     `</span>` +
@@ -130,19 +99,12 @@ export function helperHtml(h, { ws, agent, depth }) {
   );
 }
 
-/** #80: the id of an agent's open helpers group (the badge controls it). */
 export const helpersGroupId = (r) =>
   `aghs-${String(r?.workspace ?? "")}-${String(r?.agent ?? "")}`.replace(
     /[^\w-]/g,
     "_",
   );
 
-/**
- * #80 (0.4.45): under an agent whose badge is open, its first `max`
- * running helpers in start order, oldest first, so the rows shown never
- * move when another starts; then "Show all (M)" when more run. Nothing
- * when the badge is closed (the default) or none runs.
- */
 export function helperRowsHtml(r, open = false, max = 3) {
   const h = r?.helpers;
   if (!open || !h || !h.running) return "";
@@ -154,7 +116,6 @@ export function helperRowsHtml(r, open = false, max = 3) {
     .slice(0, Math.max(1, max));
   return (
     `<div class="aghs" id="${esc(helpersGroupId(r))}" data-helpers-of="${esc(r.agent)}" data-ws="${esc(r.workspace)}" role="group" aria-label="${esc(t("hp.groupOf", { name }))}">` +
-    // Flat: a helper's own helper may be cut off by the count.
     shown.map((x) => helperHtml(x, { ...ctx, depth: 0 })).join("") +
     (h.running > shown.length
       ? `<button type="button" class="lnk aghs-all" aria-haspopup="dialog">${esc(t("hp.showAll", { n: h.running }))}</button>`
@@ -163,34 +124,20 @@ export function helperRowsHtml(r, open = false, max = 3) {
   );
 }
 
-/**
- * D48: one label, never two bare numbers. While any helper runs it says how
- * many run, after a pulsing dot ("Helpers · 2 running"); when none does, how
- * many there are ("Helpers (5)"). `key` is hp.title.
- */
 function countLabel(key, total, running) {
   return running
     ? `${esc(t(`${key}Plain`))} · <span class="hp-run"><span class="hp-dot" aria-hidden="true"></span>${esc(t("hp.runningN", { n: running }))}</span>`
     : esc(t(key, { n: total }));
 }
 
-/**
- * D62: the row's count of helpers running now (any row), on its second
- * line ("2 helpers"). #80: inside the row's button it only holds the
- * place (unseen, unspoken: the row's label carries the count); the badge
- * itself is helperToggleHtml's button, laid over it.
- */
 export function helperBadgeHtml(r) {
   const n = r?.helpers?.running;
+  if (!n && r?.helpersPending)
+    return `<span class="agr-hp hp-wait" data-helpers-pending="1">${esc(t("hp.counting"))}</span>`;
   if (!n) return "";
   return `<span class="agr-hp agr-hp-ph hp-run" aria-hidden="true"><span class="hp-dot"></span>${esc(t("hp.chip", { n }))}</span>`;
 }
 
-/**
- * #80 (0.4.45): the badge as a toggle: it opens or closes the agent's
- * helpers under its row (helperRowsHtml). A button of its own, beside the
- * row's (a button can't hold one), laid over the row's placeholder.
- */
 export function helperToggleHtml(r, open = false) {
   const n = r?.helpers?.running;
   if (!n) return "";
@@ -201,13 +148,12 @@ export function helperToggleHtml(r, open = false) {
   );
 }
 
-/** D62: "2 helpers running", for the row's label; "" when none run. */
 export function helperCountSaid(r) {
   const n = r?.helpers?.running;
+  if (!n && r?.helpersPending) return t("hp.counting");
   return n ? t("hp.rowRunning", { n }) : "";
 }
 
-/** The pane bar's Helpers button: "Helpers · 2 running", or "Helpers (5)". */
 export function helperBarButtonHtml(r) {
   const h = r?.helpers;
   if (!h || !h.total) return "";
@@ -219,7 +165,6 @@ export function helperBarButtonHtml(r) {
   );
 }
 
-/** The rows' look; the list's dialog is the kit's frame (issue 670). */
 const CSS = `
 .hp-none{color:var(--muted);font-size:13px;padding:8px 4px}
 .hp-earlier{margin-top:8px}
@@ -240,6 +185,7 @@ const CSS = `
 .agr-hp{flex:none;display:inline-flex;align-items:center;padding:0 6px;border:1px solid var(--border);border-radius:999px;color:var(--muted);font-size:11px;line-height:16px;font-weight:400;cursor:pointer}
 .agr-hp:hover{color:var(--text);border-color:var(--border-strong)}
 .agr-hp-ph{visibility:hidden}
+.agr-hp.hp-wait{cursor:default;border-style:dashed}
 .agrw{position:relative}
 .agrw>.agr-hpb{position:absolute;margin:0;font:inherit;font-size:11px;line-height:16px;background:var(--surface);min-height:0;z-index:1}
 .agrw>.agr-hpb[aria-expanded="true"]{color:var(--text);border-color:var(--border-strong)}
@@ -251,7 +197,6 @@ const CSS = `
 `;
 
 let dlg = null;
-/** D50: a press on its backdrop closes it (popover.js); Esc is native. */
 let release = null;
 let opener = null;
 let openerKey = "";
@@ -264,7 +209,6 @@ function ensureCss() {
   document.head.append(s);
 }
 
-/** The kit's large dialog (issue 670), made once and kept in <body>. */
 let frame = null;
 
 function dialog() {
@@ -276,7 +220,6 @@ function dialog() {
       id: "hp-dlg",
       className: "hp-dlg",
       ids: { h: "hp-h", body: "hp-body" },
-      // D50: Clear done and Close at the end, in the top-right corner.
       headActions: [
         {
           label: t("hp.clear"),
@@ -293,7 +236,6 @@ function dialog() {
     { show: false, remove: false },
   );
   dlg = frame.dialog;
-  // D34: Clear done, from the list: cleared, then the list again.
   dlg.querySelector("[data-hp-clear]").addEventListener("click", async (e) => {
     const b = e.currentTarget;
     const at = dlg.dataset;
@@ -317,10 +259,8 @@ function dialog() {
     const k = openerKey;
     opener = null;
     openerKey = "";
-    // The Agents page's poll may have replaced it meanwhile: find it again.
     focusBack(o, k);
   });
-  // A helper opens its transcript over this list.
   dlg.addEventListener("click", (e) => {
     const b = e.target.closest("button.agh");
     if (b)
@@ -334,7 +274,6 @@ function dialog() {
   return dlg;
 }
 
-/** Every helper of agent `agent` (see the file's comment). */
 export async function openHelpers({ ws, agent, name, opener: from = null }) {
   const d = dialog();
   opener = from ?? document.activeElement;
@@ -358,7 +297,6 @@ export async function openHelpers({ ws, agent, name, opener: from = null }) {
 
 const ENDED = new Set(["done", "failed", "stopped"]);
 
-/** The list's body: this conversation's, earlier ones', cleared ones'. */
 async function loadHelpers(ws, agent) {
   const d = dialog();
   const body = d.querySelector("#hp-body");
@@ -395,7 +333,6 @@ async function loadHelpers(ws, agent) {
   }
 }
 
-/** One helper's transcript, in the shared transcript view. */
 export function openHelperTranscript({ ws, agent, helper, opener: from }) {
   let head = null;
   return openTranscript({
@@ -430,7 +367,6 @@ export function openHelperTranscript({ ws, agent, helper, opener: from }) {
   });
 }
 
-/** Wire helper rows and "All helpers" inside `root` (a list's container). */
 export function wireHelperRows(root, nameOf = (a) => a, onCleared = null) {
   ensureCss();
   if (onCleared) onClearedHook = onCleared;

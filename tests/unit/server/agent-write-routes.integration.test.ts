@@ -1,12 +1,3 @@
-/**
- * An agent's own token, on the real server, against writes that are a
- * person's (agent-write-routes.test.ts walks them all): each is refused
- * before its handler runs, and nothing changes. Service exec runs only
- * up, down or restart on local for it.
- *
- * The demo distribution (helpers/agents-page-server.ts), its PTY a fake.
- * Invented names.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { denAuth } from "./helpers/den-auth.js";
 import {

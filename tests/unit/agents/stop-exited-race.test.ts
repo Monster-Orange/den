@@ -1,13 +1,3 @@
-/**
- * Stop, when the agent ends on its own between Den reading it running and
- * Den asking the host to end it. The host refuses to end a session that has
- * already exited; for a stop that is the outcome asked for, so it is a
- * success, never a 503. Start fresh, Restart and a move all stop this way.
- *
- * A real host on a temp socket, a scripted PTY (nothing runs). The exit is
- * injected through the host client: the process exits, then the kill is
- * sent. Invented names only.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import { readRecord } from "../../../src/shared/agents/records.js";
 import { cmdAgents } from "../../../src/ui/cli/agents-command.js";
@@ -16,7 +6,6 @@ import { cleanupRigs, rig, settle, type Rig } from "./helpers/rig.js";
 
 afterEach(cleanupRigs);
 
-/** Every client Den opens exits the agent's process just before a kill. */
 function exitBeforeKill(r: Rig): void {
   const connect = r.deps.connect!;
   r.deps.connect = async () => {

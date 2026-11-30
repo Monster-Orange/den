@@ -1,23 +1,6 @@
-/**
- * Issue 95 (UI kit slice 1): the kit's shell, its words and its parity
- * gate, the checks that need no browser.
- *
- *   - strings.js: en, es and ja have the same keys, every one `kit.`, with
- *     the same {placeholders}; DenUI.strings adds a product's words.
- *   - shell-html.js runs in Node and draws markup with no inline style or
- *     handler (clean under `script-src 'self'; style-src 'self'`), the
- *     product's parts in their slots: Report · bell · account on the right.
- *   - den-ui-parity fails on a product's own copy of a kit component and
- *     passes when DIVERGE.md names it with a reason.
- *   - Every kit file is exported, packed and served by Den (KIT_FILES).
- *
- * The browser half is shell-kit-parity.browser.test.ts (no visible change)
- * and kit-csp.browser.test.ts (a kit page under a strict CSP).
- */
 import { describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
 import * as fs from "fs";
-import * as os from "os";
 import * as path from "path";
 import * as strings from "../../../packages/den-ui/src/strings.js";
 import {
@@ -29,6 +12,9 @@ import {
   topBarHtml,
 } from "../../../packages/den-ui/src/shell-html.js";
 import { KIT_FILES, KIT_PAGE_CSS } from "../../../src/ui/server/ui-assets.js";
+import { tempDirs } from "../../temp-dirs.js";
+
+const tempDir = tempDirs();
 
 const PKG = path.join(process.cwd(), "packages", "den-ui");
 const GATE = path.join(PKG, "bin", "den-ui-parity.mjs");
@@ -48,7 +34,6 @@ describe("the kit's words (strings.js)", () => {
     for (const k of Object.keys(en)) expect(k).toMatch(/^kit\./);
     expect(base(es)).toEqual(base(en));
     expect(base(ja)).toEqual(base(en));
-    // A plural form (.one) is en's and es's; ja has one form.
     for (const k of Object.keys(en).filter((x) => !/\.one$/.test(x))) {
       expect([k, holes(es[k] ?? "")]).toEqual([k, holes(en[k])]);
       expect([k, holes(ja[k] ?? "")]).toEqual([k, holes(en[k])]);
@@ -114,15 +99,12 @@ describe("shellHtml (shell-html.js), in Node", () => {
   it("escapes the product's text and marks the current page and pins", () => {
     expect(html).toContain("Acme &lt;b&gt;");
     expect(html).toContain(">v1.2.3<");
-    // A group's entries are host content for the nav inventory.
     expect(html).toMatch(
       /href="\/a" data-nav="a" data-nav-role="page" aria-current="page"/,
     );
     expect(html).toMatch(
-      // 0.7.3: a pin row's Delete shortcut is the kit's own.
       /<div class="den-pin-row" data-nav-role="page"><a class="den-ni" href="\/b" data-nav="b" aria-keyshortcuts="Delete" title/,
     );
-    // The kit's words in the page's language.
     expect(html).toContain(ja["kit.pages"]);
     expect(html).toContain(ja["kit.report.word"]);
   });
@@ -140,7 +122,6 @@ describe("shellHtml (shell-html.js), in Node", () => {
       expect(ph(h)).toBe(word);
       expect(label(h)).toBe(name);
     }
-    // They are the kit's words: the nav inventory compares them.
     expect(searchHtml({})).not.toContain("data-nav-name");
     expect(searchHtml({})).not.toContain("data-nav-role");
   });
@@ -176,8 +157,6 @@ describe("shellHtml (shell-html.js), in Node", () => {
     ).toBe("Search");
   });
 
-  // 0.7.1: the account is data ({ name?, login, role? }); the kit owns
-  // its format, the same in the rail's entry and the menu's header.
   const lines = (h: string) =>
     [...h.matchAll(/<span class="den-acct-(n|l|r)">([^<]*)<\/span>/g)].map(
       (m) => `${m[1]}:${m[2]}`,
@@ -194,22 +173,18 @@ describe("shellHtml (shell-html.js), in Node", () => {
     const login = accountHtml({ login: "ada", href: "/me" });
     expect(lines(login)).toEqual(["n:@ada"]);
     expect(login).toContain('data-nav-shape="login"');
-    // The role is never in the rail's entry: its shape is name, login.
     const role = accountHtml({
       name: "Ada Lovelace",
       login: "ada",
       role: "Owner",
       href: "/me",
     });
-    // (Issue 656: a name that is just the login, "Ada" for "ada", is no
-    // name; account-name-parity.test.ts has those.)
     expect(lines(role)).toEqual(["n:Ada Lovelace", "l:@ada"]);
     expect(role).toContain('data-nav-shape="name,login"');
     expect(role).not.toContain("Owner");
     expect(
       lines(accountHtml({ login: "ada", role: "Owner", href: "/me" })),
     ).toEqual(["n:@ada"]);
-    // The words are host data: the nav inventory compares their shape.
     expect(both).toContain('data-nav-role="account-name"');
     expect(both).not.toContain("data-nav-legacy");
   });
@@ -221,7 +196,6 @@ describe("shellHtml (shell-html.js), in Node", () => {
     expect(
       lines(accountHtml({ local: true, lang: "ja", href: "/me" })),
     ).toEqual(["n:ローカル"]);
-    // Data wins over the local word.
     expect(
       lines(accountHtml({ local: true, login: "ada", href: "/me" })),
     ).toEqual(["n:@ada"]);
@@ -249,7 +223,6 @@ describe("shellHtml (shell-html.js), in Node", () => {
       detail: "this device",
       href: "/me",
     } as Parameters<typeof accountHtml>[0]);
-    // The old words, as they were given (no @ added).
     expect(lines(h)).toEqual(["n:Signed in", "l:this device"]);
     expect(h).toContain('data-nav-legacy="account"');
     const m = accountMenuHtml({
@@ -287,13 +260,11 @@ describe("shellHtml (shell-html.js), in Node", () => {
     expect(m).not.toBeNull();
     expect(m![1]!.split(" ")).toEqual(want.classes);
     expect(want.tag).toBe("span");
-    // No role: the reference's mark is a plain span, named by its title.
     expect(m![2]).toBe(' aria-hidden="true" title="Den"');
     expect(img.tag).toBe("img");
     expect(m![3]).toBe(
       '<img src="/kit/marks/den.svg" alt="" width="18" height="18">',
     );
-    // The file is the default theme's own mark, byte for byte.
     expect(
       fs.readFileSync(
         path.join(__dirname, "../../../packages/den-ui/src/marks/den.svg"),
@@ -320,7 +291,6 @@ describe("shellHtml (shell-html.js), in Node", () => {
     ).toContain(
       `<span class="den-mark" id="den-mark" role="img" aria-label="Acme">${svg}</span>`,
     );
-    // No mark: as before (Den fills the empty slot itself).
     expect(html).toContain(
       '<span class="den-mark" id="den-mark" aria-hidden="true"></span>',
     );
@@ -334,7 +304,6 @@ describe("shellHtml (shell-html.js), in Node", () => {
   });
 });
 
-// Issue 694: a page with no rail draws the bar without ☰.
 describe("topBarHtml({ rail: false }) (issue 694)", () => {
   const model = {
     product: { name: "Acme", version: "1.2.3" },
@@ -383,7 +352,7 @@ describe("den-ui-parity (bin)", () => {
     spawnSync(process.execPath, [GATE, "--root", root, "--src", "src"], {
       encoding: "utf-8",
     });
-  const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), "den-ui-parity-"));
+  const tmp = () => tempDir("den-ui-parity-");
 
   it("fails on a product's own copy of a kit component", () => {
     const root = tmp();
@@ -413,7 +382,7 @@ describe("den-ui-parity (bin)", () => {
       path.join(root, "DIVERGE.md"),
       "| component | reason |\n|---|---|\n| report |  |\n",
     );
-    expect(run(root).status).toBe(1); // no reason: does not count
+    expect(run(root).status).toBe(1);
     fs.writeFileSync(
       path.join(root, "DIVERGE.md"),
       "| component | reason |\n|---|---|\n| report | a ticket desk |\n",
@@ -441,7 +410,6 @@ describe("den-ui-parity (bin)", () => {
     expect(r.stdout).toMatch(/report: .*1 copy/);
   });
 
-  // 0.7.0: the scope crumbs, the search, the bell and the account entry.
   it("fails on a product's own scope crumbs, search, bell or account entry", () => {
     const root = tmp();
     fs.mkdirSync(path.join(root, "src"));
@@ -469,7 +437,6 @@ describe("den-ui-parity (bin)", () => {
       expect(r.stdout).toMatch(new RegExp(`${c}: .*1 copy`));
   });
 
-  // Issue 673: a product's own button (.btn) is a copy of the kit's.
   it("fails on a product's own .btn button, its look or its markup", () => {
     const root = tmp();
     fs.mkdirSync(path.join(root, "src"));
@@ -524,7 +491,6 @@ describe("den-ui-parity (bin)", () => {
 
   it("finds no copy in Den", () => {
     const r = run(process.cwd());
-    // No DIVERGE.md: Den keeps no copy of any of them.
     expect(fs.existsSync(path.join(process.cwd(), "DIVERGE.md"))).toBe(false);
     expect([r.status, r.stdout.trim()]).toEqual([
       0,
@@ -542,15 +508,11 @@ describe("the package ships every kit file", () => {
     bin: Record<string, string>;
   };
   it("Den links the kit's stylesheets in every page with the shell", () => {
-    // No component injects a <style> (CSP): the page has its sheet first.
     for (const f of ["shell.css", "busy.css", "dialog.css"])
       expect(KIT_PAGE_CSS).toContain(`/kit/${f}`);
   });
 
   it("Den serves each one at /kit/ (KIT_FILES)", () => {
-    // den-ui 0.7.5: the Markdown editor is for a host's bundler only (it
-    // imports CodeMirror by package name), and Den's own pages never load
-    // it: never served (markdown-editor-kit.test.ts checks it is not).
     const bundlerOnly = ["markdown-editor.js", "markdown-editor.css"];
     const src = fs
       .readdirSync(path.join(PKG, "src"))

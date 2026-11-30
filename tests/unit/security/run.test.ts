@@ -1,8 +1,3 @@
-/**
- * Security CLI tests: arg parsing, policy gates, exit codes, secret handling.
- * Every collaborator (docker, token minting, filesystem, result writer) is
- * an injected fake — no scan ever runs.
- */
 
 import {
   afterAll,
@@ -21,18 +16,17 @@ import {
   parseCliArgs,
   runSecurityCli,
   type EntrypointDeps,
-} from "../../../src/pillars/security/run.js";
+} from "../../../src/gate/pillars/security/run.js";
 import {
   discoverSecurityTargets,
   type DiscoveredSecurityTarget,
-} from "../../../src/pillars/security/discover.js";
-import { AUTH_HEADER_ENV } from "../../../src/pillars/security/plan.js";
+} from "../../../src/gate/pillars/security/discover.js";
+import { AUTH_HEADER_ENV } from "../../../src/gate/pillars/security/plan.js";
 import type {
   DiscoveredRepo,
   TestResult,
 } from "../../../src/shared/types/index.js";
 
-// ── parseCliArgs ─────────────────────────────────────────────────────────────
 
 describe("parseCliArgs", () => {
   it("requires --env exactly once", () => {
@@ -77,7 +71,6 @@ describe("parseCliArgs", () => {
   });
 });
 
-// ── discovery ────────────────────────────────────────────────────────────────
 
 describe("discoverSecurityTargets", () => {
   const repo = (name: string, security?: Record<string, object>) =>
@@ -105,7 +98,6 @@ describe("discoverSecurityTargets", () => {
   });
 });
 
-// ── runSecurityCli ───────────────────────────────────────────────────────────
 
 const REPORT_CLEAN = JSON.stringify({
   site: [{ alerts: [{ riskcode: "1" }] }],
@@ -140,7 +132,6 @@ function harness(
   const rows: TestResult[] = [];
   const files = new Map<string, string>();
   const runZap = jest.fn<EntrypointDeps["runZap"]>(async (plan) => {
-    // Simulate ZAP writing its report into the mounted dir.
     const mount = plan.args[plan.args.indexOf("-v") + 1].split(":")[0];
     files.set(`${mount}/report.json`, options.report ?? REPORT_CLEAN);
     return {
@@ -473,7 +464,6 @@ describe("runSecurityCli — latest run summary", () => {
       [...h.files.keys()].some((k) => k.endsWith("/summary-baseline.json")),
     ).toBe(true);
 
-    // Second run: one rule carried over, one new.
     h.runZap.mockImplementation(async (plan) => {
       const mount = plan.args[plan.args.indexOf("-v") + 1].split(":")[0];
       h.files.set(

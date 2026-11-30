@@ -1,19 +1,3 @@
-/**
- * den#133: the kit's ask-and-tell dialogs (packages/den-ui/src/dialog.js),
- * the checks that need no browser:
- *
- *   - dialog.js names no product and has no colour of its own;
- *   - its shared words have the same keys in en, es and ja;
- *   - the markup: role, names, the danger OK, Cancel's place, the field,
- *     the product's Report in the footer, everything escaped;
- *   - where focus starts and what each kind answers;
- *   - Den serves it (/kit/dialog.js, /dialog-den.js);
- *   - the Projects and Services pages call no native confirm(), prompt()
- *     or alert(), and every dlg.* key they use is in Den's en catalog.
- *
- * The browser half (es and ja, Esc, focus, Report, 375 px) is
- * tests/unit/server/kit-dialog.browser.test.ts.
- */
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -27,7 +11,10 @@ import {
   dialogWord,
   firstFocus,
 } from "../../../packages/den-ui/src/dialog.js";
-import { UI_MODULES, kitAssetFile } from "../../../src/ui/server/ui-assets.js";
+import {
+  domainUiFile,
+  kitAssetFile,
+} from "../../../src/ui/server/ui-assets.js";
 
 const ROOT = path.join(__dirname, "../../..");
 const SRC = fs.readFileSync(
@@ -36,15 +23,11 @@ const SRC = fs.readFileSync(
 );
 const PUBLIC = path.join(ROOT, "src/ui/server/public");
 
-/** Each product name in a source. */
 const productNames = (src: string): string[] =>
-  // The kit's one button's class (den-btn, issue 673) is taken out first,
-  // as busy-kit takes out its element's tag.
   [
     ...src.replace(/den-btn/g, "").matchAll(/\b[dD]en(?:[A-Z_$][\w$]*)?\b/g),
   ].map((m) => m[0]);
 
-/** Native dialog calls left in a page's code, comments taken out. */
 export function nativeCalls(src: string): string[] {
   const code = src
     .replace(/\/\*[\s\S]*?\*\//g, "")
@@ -99,7 +82,6 @@ describe("den#133 kit: the words and the markup", () => {
       { title: "Gone <b>?", message: 'a "b"\nc', danger: true, okLabel: "Go" },
       ids,
     );
-    // Issues 669, 670: the inside of the kit's frame; every answer a submit.
     expect(html).toContain('<h2 id="h1" tabindex="-1">Gone &lt;b&gt;?</h2>');
     expect(html).toContain(
       '<div class="dk-msg" id="m1"><p class="dk-text">a &quot;b&quot;\nc</p></div>',
@@ -149,11 +131,16 @@ describe("den#133 kit: the words and the markup", () => {
 });
 
 describe("den#133: Den serves it and its pages use it", () => {
-  it("/kit/dialog.js and /dialog-den.js are served", () => {
+  it("/kit/dialog.js and /page-kit/ui/dialog-den.js are served", () => {
     expect(kitAssetFile("/kit/dialog.js", ROOT)).toBe(
       path.join(ROOT, "packages/den-ui/src/dialog.js"),
     );
-    expect(UI_MODULES).toContain("/dialog-den.js");
+    expect(
+      domainUiFile(
+        "/page-kit/ui/dialog-den.js",
+        path.join(ROOT, "src/ui/server/public"),
+      ),
+    ).toBe(path.join(ROOT, "src/page-kit/ui/dialog-den.js"));
   });
 
   it("finds a native call when one is there (the check can fail)", () => {
@@ -172,14 +159,21 @@ describe("den#133: Den serves it and its pages use it", () => {
     (file) => {
       const src = fs.readFileSync(path.join(PUBLIC, file), "utf-8");
       expect(nativeCalls(src)).toEqual([]);
-      expect(src).toContain('from "/dialog-den.js"');
+      expect(src).toContain('from "/page-kit/ui/dialog-den.js"');
     },
   );
 
   it("every dlg.* key the pages use is in Den's en catalog", () => {
-    const shell = fs.readFileSync(path.join(PUBLIC, "shell.js"), "utf-8");
+    const shell = fs.readFileSync(
+      path.join(PUBLIC, "../../../page-frame/ui/shell.js"),
+      "utf-8",
+    );
     const used = new Set<string>();
-    for (const f of ["local-dev.html", "services.html", "dialog-den.js"])
+    for (const f of [
+      "local-dev.html",
+      "services.html",
+      "../../../page-kit/ui/dialog-den.js",
+    ])
       for (const m of fs
         .readFileSync(path.join(PUBLIC, f), "utf-8")
         .matchAll(/["'](dlg\.[\w.]+)["']/g))
@@ -190,8 +184,6 @@ describe("den#133: Den serves it and its pages use it", () => {
   });
 });
 
-// Issue 1054 (review): a held action that fails says why in the dialog;
-// with no message of its own, the kit's words, never an empty alert.
 describe("issue 1054: a held action's failure line", () => {
   it("is the error's own message", () => {
     expect(failedLine(new Error("The project is in use."))).toBe(

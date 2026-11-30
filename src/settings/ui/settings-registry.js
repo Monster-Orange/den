@@ -1,0 +1,177 @@
+import { SERVER_ROWS } from "./settings-rows-server.js";
+import { PAGE_ROWS } from "./settings-rows-pages.js";
+import { AGENT_ROWS } from "./settings-rows-agents.js";
+import { restartResultHtml } from "/updates/ui/restart-result.js";
+
+export { restartResultHtml };
+
+export const DEN_SETTING_CATEGORIES = [
+  {
+    id: "appearance",
+    label: "Appearance",
+    order: 10,
+    description: "Mode follows your system unless you pick one.",
+  },
+  {
+    id: "editor",
+    label: "Editor & terminal",
+    order: 20,
+    description:
+      "Where ↗ opens a repository and >_ opens a terminal to a service.",
+  },
+  {
+    id: "navigation",
+    label: "Navigation",
+    order: 30,
+    description:
+      "Hide pages you never use and choose their order. Pins sit at the top of the rail.",
+  },
+  {
+    id: "graph",
+    label: "Graph",
+    order: 40,
+    description:
+      "How the graph is laid out, and how the Projects page shows its projects. The pages' own controls set these too.",
+  },
+  {
+    id: "workspace",
+    label: "Project setup",
+    order: 50,
+    description:
+      "Settings for one project. They follow the project you view in the top bar.",
+  },
+  {
+    id: "agents",
+    label: "Agents",
+    order: 55,
+    description:
+      "The runtimes agents run on, installed first. Paths you set are this machine's only: everywhere (config/local/user.yml) or for one project (config/local/workspaces.yml), which wins.",
+  },
+  {
+    id: "hub",
+    label: "Hub",
+    order: 55.5,
+    description:
+      "Den Hub is where your company's docs, mocks, comments and approvals live. Connect this install, and every agent can search and publish there, and gets the comments and decisions on its work. See docs/hub.md in Den's docs.",
+  },
+  {
+    id: "notifications",
+    label: "Notifications",
+    order: 56,
+    description:
+      "What shows in the bell and counts on its badge. These are your own choices. Off means no bell item and no badge. The activity trail still records it.",
+  },
+  {
+    id: "access",
+    label: "Access",
+    order: 57,
+    description:
+      "Reach this Den from your other devices: sign in with GitHub as its owner, or pair a device with a one-time link. On localhost nothing asks.",
+  },
+  {
+    id: "embed",
+    label: "Embedding",
+    order: 57.5,
+    description:
+      "Let other web apps link to your agents. A link fills an agent's message box. Nothing is sent until you press Send.",
+  },
+  {
+    id: "secrets",
+    label: "Secrets",
+    order: 58,
+    description:
+      "Where this machine gets the credentials Den resolves secrets with. Per machine (config/local/user.yml); only the source is shown, never a secret.",
+  },
+  {
+    id: "server",
+    label: "Server",
+    order: 59,
+    description:
+      "The Den web server this page talks to. A restart keeps agents and services running.",
+  },
+  {
+    id: "cli",
+    label: "Command line",
+    order: 60,
+    description:
+      "Also yours (config/local/user.yml), set from the command line: __DEN_CLI__ config <key>=<value>.",
+  },
+  {
+    id: "distribution",
+    label: "Distribution",
+    order: 90,
+    description:
+      "What the distribution sets for everyone. Read-only here: it lives in the distribution's tracked config.",
+  },
+];
+
+export const DEN_SETTINGS = [...SERVER_ROWS, ...PAGE_ROWS, ...AGENT_ROWS];
+
+export function registerDenSettings(shell) {
+  for (const c of DEN_SETTING_CATEGORIES) shell.registerSettingsCategory(c);
+  for (const r of DEN_SETTINGS) shell.registerSetting(r);
+}
+export {
+  drawPushDevices,
+  seenAgo,
+  deviceWords,
+  deviceLine,
+  waitingLine,
+  typedPairCode,
+  pairCodeReady,
+  approveRefusal,
+} from "./settings-ui-devices.js";
+export { skillPackEdits } from "./settings-ui-gates.js";
+export {
+  testInstallsHereHtml,
+  applyKeepRunning,
+  keepTokenLine,
+  appKeyWhen,
+  accountLine,
+  accountName,
+  keepTokenHtml,
+  SETUP_TOKEN_CMD,
+} from "./settings-ui-access.js";
+export {
+  RUNTIME_SOURCE,
+  runtimeRowHtml,
+  runtimeFocusFrom,
+  withArticle,
+  rotTargetName,
+  rotPickItems,
+  rotationValue,
+  rotationHtml,
+} from "./settings-ui-runtimes.js";
+export {
+  hubAddressProblem,
+  hubConnectWords,
+  hubDenUrlHtml,
+  hubHtml,
+  restartOfferHtml,
+} from "./settings-ui-hub.js";
+export {
+  denWideModeHtml,
+  projectModeHtml,
+  projectMcpHtml,
+  appFeedsHtml,
+  projectOrderHtml,
+  projectNameCheck,
+  hubNamesStale,
+  projectNameHtml,
+  pnameRenameHtml,
+  projectColourHtml,
+  addressHtml,
+  hubUncoveredHtml,
+} from "./settings-ui-projects.js";
+export {
+  HUBP_CREATE,
+  HUB_PICK_HREF,
+  hubProjectHtml,
+  hubLinkAllHtml,
+  hubLinkResultText,
+  hubGithubHtml,
+  hubReviewAsks,
+  hubPickerHtml,
+  hubReviewHtml,
+  hubReviewResultHtml,
+} from "./settings-ui-hub-project.js";

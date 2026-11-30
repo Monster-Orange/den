@@ -1,29 +1,7 @@
-/**
- * Unit tests for the journeys CLI entrypoint
- * (src/pillars/journeys/run.ts) — plan: jrn-pilot-journeys packet.
- *
- * Contract under test (Approach §Verdict discipline / §Explicit environment
- * targeting; todo jrn-pilot-journeys/implement-run-entrypoint):
- * - --env is REQUIRED, exactly one, and must be a known environment name;
- * - discovery is manifest-driven via discoverJourneySpecs(); specs whose
- *   environments allowlist excludes the target env are SKIPPED with a
- *   logged reason; zero runnable specs is a loud distinct exit code (3);
- * - per journey the STRICT order is runJourney → verify → collect report →
- *   teardown (in finally, AFTER the verification probes) → finalize report
- *   (teardown warnings folded in) — reporting is guaranteed in finally on
- *   every outcome;
- * - exit codes: 0 all passed / 1 infra error / 2 any journey failed /
- *   3 no specs discovered;
- * - an in-process transcript secret scan compares secrets FROM MEMORY
- *   (never argv) against the persisted transcript artifacts and fails the
- *   journey as infra_error on a hit.
- *
- * All collaborators are injected fakes — no live SDK, stack, or fs calls.
- */
 
 import { describe, expect, it, jest } from "@jest/globals";
-import type { DiscoveredJourneySpec } from "../../../src/pillars/journeys/discover.js";
-import type { RunOutcome } from "../../../src/pillars/journeys/runner.js";
+import type { DiscoveredJourneySpec } from "../../../src/gate/pillars/journeys/discover.js";
+import type { RunOutcome } from "../../../src/gate/pillars/journeys/runner.js";
 import {
   EXIT_ALL_PASSED,
   EXIT_INFRA_ERROR,
@@ -33,14 +11,13 @@ import {
   runJourneysCli,
   transcriptContainsSecret,
   type EntrypointDeps,
-} from "../../../src/pillars/journeys/run.js";
-import type { JourneySpec } from "../../../src/pillars/journeys/spec/schema.js";
-import type { TeardownReport } from "../../../src/pillars/journeys/teardown.js";
-import { RunLedger } from "../../../src/pillars/journeys/tools/ledger.js";
+} from "../../../src/gate/pillars/journeys/run.js";
+import type { JourneySpec } from "../../../src/gate/pillars/journeys/spec/schema.js";
+import type { TeardownReport } from "../../../src/gate/pillars/journeys/teardown.js";
+import { RunLedger } from "../../../src/gate/pillars/journeys/tools/ledger.js";
 import { testLedgerRegistry } from "./fixtures/test-app.js";
-import type { Verdict } from "../../../src/pillars/journeys/verify/verdict.js";
+import type { Verdict } from "../../../src/gate/pillars/journeys/verify/verdict.js";
 
-// ── Fixtures ─────────────────────────────────────────────────────────────────
 
 function makeSpec(overrides: Partial<JourneySpec> = {}): JourneySpec {
   return {
@@ -130,9 +107,6 @@ function makeDeps(options: FakeDepsOptions = {}): {
       headers: { "X-Org-ID": "org-value" },
     })) as EntrypointDeps["deriveApiToken"],
     runJourney: jest.fn(async (_spec, _env, runnerDeps) => {
-      // Mirror the real runner: capture secrets AND derive the session
-      // token through the caller-supplied deps so the entrypoint can hold
-      // them for verify/teardown/scan.
       await runnerDeps.captureSecrets?.("user", "local");
       await runnerDeps.deriveApiToken?.(
         "/tmp/playwright/.auth/user-local.json",
@@ -218,7 +192,6 @@ function callOrder(fn: unknown): number {
   return mock.mock.invocationCallOrder[0];
 }
 
-// ── Arg parsing ──────────────────────────────────────────────────────────────
 
 describe("parseCliArgs", () => {
   it("parses a single required --env", () => {
@@ -255,7 +228,6 @@ describe("parseCliArgs", () => {
   });
 });
 
-// ── Env handling / discovery / skip reasons ─────────────────────────────────
 
 describe("runJourneysCli — env handling and discovery", () => {
   it("exits 1 with a usage error when --env is missing (never runs anything)", async () => {
@@ -397,7 +369,6 @@ describe("runJourneysCli — env handling and discovery", () => {
   });
 });
 
-// ── Ordering ─────────────────────────────────────────────────────────────────
 
 describe("runJourneysCli — strict per-journey ordering", () => {
   it("runs runJourney → verify → collect → teardown → finalize on the happy path", async () => {
@@ -441,7 +412,6 @@ describe("runJourneysCli — strict per-journey ordering", () => {
     expect(exitCode).toBe(EXIT_INFRA_ERROR);
     expect(deps.teardownLedger).toHaveBeenCalledTimes(1);
     expect(deps.finalizeReport).toHaveBeenCalledTimes(1);
-    // The fallback report can never pass.
     const collected = (deps.collectReport as jest.Mock).mock.calls[0][0] as {
       verdict: Verdict;
     };
@@ -483,7 +453,6 @@ describe("runJourneysCli — strict per-journey ordering", () => {
 
     const exitCode = await runJourneysCli(["--env=local"], deps);
 
-    // Verdict passed; teardown crash surfaces loudly but reporting persists.
     expect(deps.finalizeReport).toHaveBeenCalledTimes(1);
     expect(errors.join("\n")).toMatch(/cleanup transport down/);
     expect(exitCode).toBe(EXIT_INFRA_ERROR);
@@ -500,8 +469,6 @@ describe("runJourneysCli — strict per-journey ordering", () => {
         throw new Error("agent bootstrap blew up");
       })
       .mockImplementationOnce(async (...args: unknown[]) => {
-        // Mirror the real runner: journey-b provisions its secrets AND
-        // derives its session token (teardown needs the derived token).
         const runnerDeps = args[2] as {
           captureSecrets?: (role: string, env: string) => Promise<unknown>;
           deriveApiToken?: (
@@ -521,7 +488,6 @@ describe("runJourneysCli — strict per-journey ordering", () => {
 
     expect(exitCode).toBe(EXIT_INFRA_ERROR);
     expect(deps.runJourney).toHaveBeenCalledTimes(2);
-    // No ledger exists for journey-a; only journey-b tears down + reports.
     expect(deps.teardownLedger).toHaveBeenCalledTimes(1);
     expect(deps.finalizeReport).toHaveBeenCalledTimes(1);
     expect(errors.join("\n")).toMatch(/agent bootstrap blew up/);
@@ -559,7 +525,6 @@ describe("runJourneysCli — strict per-journey ordering", () => {
   });
 });
 
-// ── Exit codes ───────────────────────────────────────────────────────────────
 
 describe("runJourneysCli — exit codes", () => {
   it("exits 0 when every journey passes", async () => {
@@ -615,7 +580,6 @@ describe("runJourneysCli — exit codes", () => {
   });
 });
 
-// ── Secret scan ──────────────────────────────────────────────────────────────
 
 describe("transcriptContainsSecret", () => {
   it("detects a live secret value in transcript contents", () => {
@@ -651,7 +615,6 @@ describe("runJourneysCli — in-process transcript secret scan", () => {
 
     expect(exitCode).toBe(EXIT_INFRA_ERROR);
     expect(errors.join("\n")).toMatch(/secret/i);
-    // The persisted report can never claim a pass after a leak.
     const collected = (deps.collectReport as jest.Mock).mock.calls[0][0] as {
       verdict: Verdict;
     };
@@ -688,7 +651,6 @@ describe("runJourneysCli — in-process transcript secret scan", () => {
   });
 });
 
-// ── Secret plumbing ──────────────────────────────────────────────────────────
 
 describe("runJourneysCli — captured secrets feed verify/teardown", () => {
   it("builds the probe client with a tokenProvider + headersProvider from the session token", async () => {
@@ -702,8 +664,6 @@ describe("runJourneysCli — captured secrets feed verify/teardown", () => {
       headersProvider: () => Promise<Record<string, string>>;
     };
     expect(options.allowedBaseUrls).toContain("http://localhost:8000");
-    // The probe token + headers are the browser-session-derived values,
-    // not a captureSecrets-minted JWT.
     await expect(options.tokenProvider()).resolves.toBe("jwt-token-value");
     await expect(options.headersProvider()).resolves.toEqual({
       "X-Org-ID": "org-value",

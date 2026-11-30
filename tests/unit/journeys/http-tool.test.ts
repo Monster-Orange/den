@@ -1,17 +1,3 @@
-/**
- * Unit tests for the scoped HTTP custom tool
- * (src/pillars/journeys/tools/http-tool.ts).
- *
- * Contract under test (plan: jrn-http-tool packet):
- * - Only allowlisted base URLs (env baseUrls.api + baseUrls.services values)
- *   are reachable; other hosts are rejected with a typed error result.
- * - Authorization: Bearer <jwt> is injected harness-side from the
- *   tokenProvider — the credential never appears in tool args, results, or
- *   error surfaces.
- * - Responses are truncated at a byte cap.
- * - 4xx/5xx are surfaced as structured results, never thrown.
- * - Successful mutating calls feed the RunLedger with source "http-tool".
- */
 
 import {
   buildScopedHttpTool,
@@ -21,8 +7,8 @@ import {
   type HttpCapabilityGrant,
   type HttpToolResult,
   type HttpToolPayload,
-} from "../../../src/pillars/journeys/tools/http-tool.js";
-import { RunLedger } from "../../../src/pillars/journeys/tools/ledger.js";
+} from "../../../src/gate/pillars/journeys/tools/http-tool.js";
+import { RunLedger } from "../../../src/gate/pillars/journeys/tools/ledger.js";
 import { testLedgerRegistry } from "./fixtures/test-app.js";
 import type { SDKCustomTool, SDKJsonValue } from "@cursor/sdk";
 
@@ -30,11 +16,6 @@ const TOKEN = "sentinel-jwt-abc123-never-leaks";
 const API_BASE = "http://localhost:8000";
 const SERVICE_BASE = "http://localhost:8084";
 
-/**
- * Grants used by the shared fixture tool: exactly the resource families
- * the existing tests mutate. Everything else must be denied pre-fetch
- * (review finding R2-1).
- */
 const FIXTURE_CAPABILITIES: HttpCapabilityGrant[] = [
   { methods: ["POST"], pathPattern: "/api/v1/items" },
   { methods: ["POST"], pathPattern: "/api/v1/datasets" },
@@ -412,8 +393,6 @@ describe("buildScopedHttpTool", () => {
 
       it("rejects encoded dot-segment traversal (%2E%2E and double-encoded)", async () => {
         tool = buildWith([...WILDCARD_GRANT]);
-        // WHATWG URL already collapses %2E%2E, so the normalized path
-        // falls outside the grant — still refused pre-fetch.
         expectRefusedPreFetch(
           await execute({
             method: "PATCH",
@@ -421,8 +400,6 @@ describe("buildScopedHttpTool", () => {
             body: {},
           }),
         );
-        // Double-encoded ..: survives URL normalization, caught by the
-        // fixpoint decode.
         expectRefusedPreFetch(
           await execute({
             method: "PATCH",
@@ -619,7 +596,6 @@ describe("buildScopedHttpTool", () => {
       const init = fetchMock.mock.calls[0][1] as RequestInit;
       const headers = init.headers as Record<string, string>;
       expect(headers["X-Org-ID"]).toBe("org-xyz");
-      // Empty values are dropped, and a session header never replaces auth.
       expect(headers["X-Empty"]).toBeUndefined();
       expect(headers["Authorization"]).toBe(`Bearer ${TOKEN}`);
     });

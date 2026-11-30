@@ -1,9 +1,3 @@
-/**
- * Issue 1403 (Den Builder, after issue 1391): on a personal install, a
- * held write that only narrows what agents may do, or can be undone, is
- * routine (the person told). Each change is in the write's own check,
- * which stops saying personOnly on personal; strict is as it was.
- */
 
 import { afterEach, describe, expect, it } from "@jest/globals";
 import {
@@ -31,7 +25,6 @@ import { cleanupRigs, rig } from "../agents/helpers/rig.js";
 
 afterEach(cleanupRigs);
 
-/** Routine on personal; their checks no longer say personOnly there. */
 const ROUTINE = [
   "den_sandbox_on",
   "den_update",
@@ -42,7 +35,6 @@ const ROUTINE = [
   "persona_update",
   "project_mcp_remove",
 ];
-/** Credentials, exposure, data leaving the machine, or acting on others. */
 const KEEP = [
   "approval_policy",
   "embed_key_create",
@@ -76,7 +68,6 @@ describe("the policy (issue 1403)", () => {
     expect(criticalWhy("project_mcp_remove", false, [], "strict")).toBe(
       "critical",
     );
-    // Placed with its area: still critical on personal.
     expect(criticalWhy("gate_runner_token_create", false, [], "personal")).toBe(
       "critical: secrets",
     );
@@ -97,8 +88,6 @@ describe("the policy (issue 1403)", () => {
       .filter(([, e]) => (e as { notAreas?: unknown[] }).notAreas?.length)
       .map(([w]) => w)
       .sort();
-    // Issue 1480: removing a feed stops an app's events reaching an
-    // agent; it deletes no events.
     expect(out).toEqual([
       "gate_box_remove",
       "project_event_feed_remove",

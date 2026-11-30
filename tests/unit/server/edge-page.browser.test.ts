@@ -1,16 +1,3 @@
-/**
- * The Edge page (0.3.0-dev.30, PL-SPEC §10) in a real browser on the real
- * web server: a built-in page in the rail's Ship group, there only when
- * /api/edge reports the edge configured. A click on it lands on /edge,
- * which shows the routes (Den's own, then the routers in the included
- * dynamic files, each marked by its source file), the domains, the TLS
- * strategy and CA trust. Read-only: no trust/untrust, no up/down.
- *
- * The distribution is the demo's (examples/distribution: edge org acme,
- * tls none) with `include: edge/dynamic` and one VPN routes file. The
- * edge's state dir is a temp dir; nothing is started.
- * Needs Playwright's chromium; DEN_SKIP_BROWSER_TESTS=1 skips it.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { type ChildProcess } from "child_process";
 import * as fs from "fs";
@@ -92,7 +79,6 @@ async function open(url: string): Promise<Page> {
     path.join(tmp, "home", ".acme"),
     `http://localhost:${port}`,
   );
-  // No first-visit changelog pop-up over the page: the latest is seen.
   const latest = (
     (await (await fetch(`http://localhost:${port}/api/changelog`)).json()) as {
       version: string;
@@ -102,7 +88,7 @@ async function open(url: string): Promise<Page> {
     try {
       localStorage.setItem("acme-changelog-seen", v);
     } catch {
-      /* none */
+      /* empty */
     }
   }, latest ?? "");
   const p = await ctx.newPage();
@@ -119,7 +105,6 @@ describe("the Edge page (PL-SPEC §10)", () => {
     const p = await open("/services");
     const item = '.den-rail .den-ni[data-nav="edge"]';
     await p.waitForSelector(item);
-    // In Ship, after Releases.
     expect(
       await p.$eval(
         item,
@@ -138,8 +123,6 @@ describe("the Edge page (PL-SPEC §10)", () => {
     expect(await p.textContent(".ph h1")).toBe("Edge");
     await p.waitForSelector("#edge-body:not([aria-busy])");
     expect(await p.textContent("#edge-sub")).toMatch(/^acme \/ acme-edge · /);
-    // Den's own route, then the included router with its source file;
-    // its URL with its scheme, as Den's own rows (0.3.0-dev.33).
     const rows = await p.$$eval("#edge-body table.svc tbody tr", (trs) =>
       trs.map((tr) =>
         [...tr.querySelectorAll("td")].map((td) => td.textContent!.trim()),
@@ -152,7 +135,6 @@ describe("the Edge page (PL-SPEC §10)", () => {
       "vpn-routes.yml",
     ]);
     expect(rows[0][3]).toBe("den");
-    // TLS: none, set in edge.tls; no CA.
     const tiles = await p.$$eval("#edge-body .tile", (ts) =>
       ts.map((t) => t.textContent!),
     );
@@ -160,12 +142,7 @@ describe("the Edge page (PL-SPEC §10)", () => {
       /^TLSnoneset in edge\.tls$/,
     );
     expect(tiles.find((t) => t.startsWith("CA trust"))).toMatch(/no CA/);
-    // Read-only: no buttons in the edge's view. (The address card above it
-    // has Check again when Den's address doesn't answer: issue 455. Here
-    // nothing serves the edge address, so it is shown.) A count, not the
-    // handles: a failure must not crash the worker serializing them.
     expect(await p.locator("#edge-body button").count()).toBe(0);
-    // Nothing started or written: no edge state dir.
     expect(fs.existsSync(path.join(tmp, "edge-state"))).toBe(false);
     await p.context().close();
   }, 45_000);

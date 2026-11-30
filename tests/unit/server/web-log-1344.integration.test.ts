@@ -1,11 +1,3 @@
-/**
- * Issue 1344 on a real server, started the way `web up` and a service
- * start it: its stdout and stderr are web.log, and --silent (web up's
- * default). The fixture person's sign-in on a test install writes its
- * lifecycle line, "fixture person signed in (live checks, a test
- * install)", to web.log: once, with --silent or without.
- * No code, cookie or secret is printed: failures show statuses and text.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as http from "http";
@@ -50,9 +42,6 @@ async function startLikeWebUp(name: string, silent: boolean): Promise<Den> {
     path.join(root, "config", "den.yml"),
     ["environments: [local]", "web:", "  test_install: true", ""].join("\n"),
   );
-  // As web up and a service: web.log opened for appending, as the
-  // server's stdout and stderr. Outside the state folder (a service's
-  // logs folder), so the folder is new and the install is a test install.
   const log = path.join(tmp, name, "logs", "web.log");
   fs.mkdirSync(path.dirname(log), { recursive: true });
   const fd = fs.openSync(log, "a");
@@ -79,7 +68,7 @@ async function startLikeWebUp(name: string, silent: boolean): Promise<Den> {
           NO_COLOR: "1",
         },
       },
-      { timeoutMs: 40_000 },
+      { timeoutMs: 40_000, logFile: log },
     );
     return {
       stateDir,
@@ -92,7 +81,6 @@ async function startLikeWebUp(name: string, silent: boolean): Promise<Den> {
   }
 }
 
-/** The fixture person's sign-in link, followed: its status. */
 function fixtureSignIn(den: Den): Promise<number> {
   const code = mintFixtureCode(readFixtureKey(den.stateDir)!);
   const u = new URL(`/auth?fixture=${encodeURIComponent(code)}`, den.base);

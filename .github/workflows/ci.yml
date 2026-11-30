@@ -154,11 +154,13 @@ jobs:
           RANGE_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
         run: node scripts/org-name-commits.mjs "$RANGE_BASE..$RANGE_HEAD"
 
-  # The whole unit suite on both Nodes, split in eight parts that run side by
+  # The whole unit suite on both Nodes, split in ten parts that run side by
   # side (jest --shard): every test runs once per Node. In four parts a shard
   # took 17–20 min against a 20-min limit and was cut off; six parts and a
   # 30-min limit left room until 0.4.88-dev.3, when two of six were cut off
-  # while still passing; eight parts leave room again.
+  # while still passing; eight parts left room until the domain moves (11-30),
+  # when Node 22 shards 4 and 8 were cut off at 30 min while still passing;
+  # ten parts leave room again.
   tests:
     needs: [fast]
     if: github.event_name == 'workflow_dispatch'
@@ -175,7 +177,7 @@ jobs:
       fail-fast: false
       matrix:
         node: ["22.13.0", "24.13.0"]
-        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -203,10 +205,10 @@ jobs:
         run: bash scripts/ci-pw-install.sh
       # Issue 296: the files that start Docker containers run after the
       # rest, never beside the browser tests (tests/docker-suites.mjs).
-      - run: npm test -- --shard=${{ matrix.shard }}/8
+      - run: npm test -- --shard=${{ matrix.shard }}/10
         env:
           DEN_TEST_DOCKER: skip
-      - run: npm test -- --shard=${{ matrix.shard }}/8 --passWithNoTests
+      - run: npm test -- --shard=${{ matrix.shard }}/10 --passWithNoTests
         env:
           DEN_TEST_DOCKER: only
 
@@ -357,6 +359,17 @@ jobs:
             lint="$RUNNER_TEMP/scripts/guardrail-lint"
           fi
           node "$lint/mo-gates.mjs" --base "$BASE" --root .
+      - name: Structure lint
+        env:
+          BASE: ${{ github.event_name == 'merge_group' && github.event.merge_group.base_sha || 'HEAD^1' }}
+        run: |
+          tool=scripts/arch-ratchet
+          if git cat-file -e "$BASE:.arch-baseline.json" 2>/dev/null; then
+            git archive "$BASE" scripts/arch-ratchet | tar -x -C "$RUNNER_TEMP"
+            node "$RUNNER_TEMP/scripts/arch-ratchet/arch-ratchet.mjs" --check --base "$BASE"
+          else
+            node "$tool/arch-ratchet.mjs" --check
+          fi
       - run: node scripts/shim-imports.mjs
       - run: npm run typecheck
       - run: npm run lint
@@ -365,6 +378,10 @@ jobs:
       # English-text assert, counted at the merge base and at HEAD (needs
       # the fetch-depth: 0 above). Untouched files are never judged.
       - run: node scripts/brittle-ratchet.mjs --base "${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}"
+      # Issue 1561: tests/affected-map.json is what scripts/affected-map.mjs
+      # writes (its rules, its subjects, prettier's form), so no branch
+      # merges a stale map or one in another form.
+      - run: node scripts/affected-map.mjs --check
       # A change to the UI kit (packages/den-ui) bumps its version: with the
       # version already on npm, the release would skip publishing it
       # (CONTRIBUTING › Releasing). Needs the whole history (fetch-depth above).
@@ -657,6 +674,8 @@ jobs:
       - run: npm ci
       - name: Close /opt as on a real machine (the runner image leaves it 0777)
         run: sudo chmod 0755 /opt
+      - name: Clear the access lists the runner image puts on /home for itself
+        run: sudo setfacl -b /home
       - name: The OS-user test, as root
         run: |
           sudo env "PATH=$PATH" DEN_OS_USER_E2E=1 npx jest --ci --verbose --maxWorkers=1 \
@@ -717,7 +736,7 @@ jobs:
       - run: bash scripts/dist-smoke.sh
 
   # Issue 998: Node 22, the lowest Node engines allows, nightly on main, in
-  # eight parts. Pull requests run on Node 24 only.
+  # ten parts. Pull requests run on Node 24 only.
   nightly-node22:
     if: github.event_name == 'schedule'
     runs-on: ubuntu-latest
@@ -728,7 +747,7 @@ jobs:
       fail-fast: false
       matrix:
         node: ["22.13.0"]
-        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -748,10 +767,10 @@ jobs:
       - name: Playwright's browsers and system packages
         timeout-minutes: 15
         run: bash scripts/ci-pw-install.sh
-      - run: npm test -- --shard=${{ matrix.shard }}/8
+      - run: npm test -- --shard=${{ matrix.shard }}/10
         env:
           DEN_TEST_DOCKER: skip
-      - run: npm test -- --shard=${{ matrix.shard }}/8 --passWithNoTests
+      - run: npm test -- --shard=${{ matrix.shard }}/10 --passWithNoTests
         env:
           DEN_TEST_DOCKER: only
 

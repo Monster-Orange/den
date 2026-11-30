@@ -1,12 +1,3 @@
-/**
- * Issue 1129: whether each agent was working (mid-turn) or idle, kept on
- * disk so a resume after Den or the machine restarts can start the
- * working ones first. Attention notes a change (a tool ran or a prompt
- * came: working; its turn ended or it waits for its person: idle); the
- * file is written only when an agent's state changes, never per tool.
- *
- *   <state>/agents/activity.json   { "<id>": { "working": bool, "at": iso } }
- */
 import * as fs from "fs";
 import * as path from "path";
 import { writeFileAtomic } from "../atomic-write.js";
@@ -20,7 +11,6 @@ export function activityFile(stateDir: string): string {
   return path.join(stateDir, "agents", "activity.json");
 }
 
-/** Each agent's last known state; {} when none or unreadable. */
 export function readActivity(stateDir: string): Record<string, Activity> {
   try {
     const o = JSON.parse(fs.readFileSync(activityFile(stateDir), "utf8"));
@@ -37,7 +27,6 @@ export function readActivity(stateDir: string): Record<string, Activity> {
   }
 }
 
-/** Note agent `id` working or idle; writes only on a change. */
 export function noteActivity(
   stateDir: string,
   id: string,
@@ -52,7 +41,6 @@ export function noteActivity(
   return true;
 }
 
-/** Forget agents no longer here (`keep`: the ids that remain). */
 export function pruneActivity(stateDir: string, keep: ReadonlySet<string>) {
   const all = readActivity(stateDir);
   const left = Object.fromEntries(

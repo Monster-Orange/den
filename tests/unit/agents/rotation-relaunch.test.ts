@@ -1,22 +1,3 @@
-/**
- * Session rotation (den#4): once an agent's session rotated (3 compactions
- * by default, or its pull request merged) and its handoff.md passes the
- * check, Den declines a plain Resume and offers Relaunch from handoff: a
- * fresh conversation (a new conversation id), the same persona, workspace,
- * folder and grants, whose first prompt is the handoff.
- *
- *   - `agents resume <id>` on a rotated agent refuses (exit 1) and names
- *     `agents relaunch <id>`; the resume route answers 409 `rotated`;
- *   - handoff.md missing or failing: relaunch says so and names Start
- *     fresh; Resume stays available;
- *   - `agents list` and the rows say why: ready to relaunch or handoff due;
- *   - the handoff moves to handoffs/, the count starts again, the record
- *     keeps the rotation; standing personas rotate unless
- *     agents.rotate.standing is false.
- *
- * A real host on a temp socket, a scripted PTY (nothing runs), and a
- * `claude` shim that must never run. Invented names only.
- */
 import { afterEach, describe, expect, it, jest } from "@jest/globals";
 import * as fs from "fs";
 import * as http from "http";
@@ -79,7 +60,6 @@ async function listRows(r: Rig, ws = "north") {
   return JSON.parse(r.out.join("\n")) as Array<Record<string, unknown>>;
 }
 
-/** A started, prompted be-dev with a grant: there is a conversation. */
 async function started(r: Rig, id = "be-dev"): Promise<string> {
   r.config.agents = { [id]: { grants: ["south"] } };
   expect(await agents(r, "start", "-w", "north", "--persona", id)).toBe(0);
@@ -87,8 +67,6 @@ async function started(r: Rig, id = "be-dev"): Promise<string> {
   c.write(rec(r, id).session.id, Buffer.from("build the export\r"));
   await settle();
   c.close();
-  // Issue 658: prompted, its runtime wrote the conversation (a temp
-  // projects folder): only the runtime's own record makes one to resume.
   const cc = path.join(r.dir, "claude-config");
   const dir = path.join(cc, "projects", "-work-north");
   fs.mkdirSync(dir, { recursive: true });
@@ -97,7 +75,6 @@ async function started(r: Rig, id = "be-dev"): Promise<string> {
   return rec(r, id).resumeToken!;
 }
 
-/** Its conversation compacts `n` times (the SessionStart "compact" count). */
 function compact(r: Rig, id: string, n: number): void {
   const token = rec(r, id).resumeToken!;
   const after = readRotation(files(r, id))!.after;
@@ -144,7 +121,6 @@ describe("a session that rotated after 3 compactions", () => {
       after: 3,
       handoff: "missing",
       ready: false,
-      // D28: its settings, and where each comes from.
       onDue: "auto",
       from: {
         after_compactions: "default",
@@ -173,7 +149,6 @@ describe("a session that rotated after 3 compactions", () => {
     expect(await agents(r, "relaunch", "be-dev")).toBe(1);
     expect(r.err.join("\n")).toMatch(/has no handoff\.md yet/);
     expect(r.err.join("\n")).toMatch(/Start fresh: acme agents start -w north/);
-    // A failing handoff is named, problem by problem.
     writeHandoff(r, "be-dev", "## Objective\nShip.\n");
     r.err.length = 0;
     expect(await agents(r, "relaunch", "be-dev")).toBe(1);
@@ -182,7 +157,6 @@ describe("a session that rotated after 3 compactions", () => {
     );
     const [bad] = await listRows(r);
     expect(bad.rotation).toMatchObject({ handoff: "invalid", ready: false });
-    // Resume is still there: to write (or fix) the handoff.
     expect(await agents(r, "resume", "be-dev")).toBe(0);
     expect(r.made[1].args.slice(0, 1)).toEqual(["--resume"]);
     expect(r.made).toHaveLength(2);
@@ -237,18 +211,15 @@ describe("a session that rotated after 3 compactions", () => {
     );
     expect(r.made).toHaveLength(2);
     const p = r.made[1];
-    // A fresh conversation: --session-id, a new id, never --resume.
     expect(p.args[0]).toBe("--session-id");
     const t2 = p.args[1];
     expect(t2).not.toBe(t1);
     expect(p.args).not.toContain("--resume");
-    // Its first prompt is the handoff, the last argument.
     const first = p.args[p.args.length - 1];
     expect(first).toMatch(
       /^Den relaunched you from the handoff your last session wrote\. That session ended after 3 compactions/,
     );
     expect(first).toContain(GOOD_HANDOFF);
-    // The same persona, workspace, folder and grants.
     const now = rec(r, "be-dev");
     expect(now).toMatchObject({
       persona: "be-dev",
@@ -264,11 +235,9 @@ describe("a session that rotated after 3 compactions", () => {
         reason: "compactions",
         compactions: 3,
         conversation: t1,
-        // Issue 658: the conversation it started.
         next: t2,
       },
     ]);
-    // The handoff is kept aside; the new conversation counts from 0.
     expect(fs.existsSync(path.join(files(r, "be-dev"), "handoff.md"))).toBe(
       false,
     );
@@ -335,7 +304,9 @@ describe("issue 1318: a relaunch says the time in the install's zone", () => {
       const p = r.made[r.made.length - 1];
       const first = p.args[p.args.length - 1];
       expect(first).toMatch(
-        new RegExp(`It is now .+ \\(${OTHER_ZONE.replace("/", "\\/")}\\)\\.`),
+        new RegExp(
+          `It is now .+ \\(UTC[+-]\\d\\d:\\d\\d, ${OTHER_ZONE.replace("/", "\\/")}\\)\\.`,
+        ),
       );
     } finally {
       mockZone.value = null;
@@ -383,7 +354,6 @@ describe("the other trigger and the settings", () => {
     await stop(r, "planner");
     r.config.rotate = { afterCompactions: 3, standing: false };
     expect(
-      // --id: the same agent again (a new start would take planner-2).
       await agents(
         r,
         "start",
@@ -484,7 +454,6 @@ describe("the routes", () => {
       agent: { id: "be-dev", workspace: "north" },
     });
     expect(r.made[1].args[r.made[1].args.length - 1]).toContain(GOOD_HANDOFF);
-    // Another workspace's agent is no agent here.
     expect(
       (await post("/api/workspaces/south/agents/be-dev/relaunch")).status,
     ).toBe(404);

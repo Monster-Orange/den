@@ -1,22 +1,3 @@
-/**
- * den#165: typing in capitals with an input method on garbled an agent's
- * prompt: text sent twice, the whole line sent again, letters dropped.
- * With a Japanese input source on a Mac, Caps Lock switches it to ABC and
- * each key arrives as an IME key (keyCode 229); xterm 6 sends such a key's
- * text by comparing its hidden input box before and after, a tick later,
- * and fast or held keys overlap (upstream: xterm.js issue 5778).
- *
- * The page gets the keys the way a browser sends them with an IME on: a
- * keydown with keyCode 229, then the text's beforeinput and input. They
- * come faster than a tick, and the key is held (no keyup until the end).
- * What the agent gets is what the scripted PTY was written: every key once,
- * in order. A real composition (kana to kanji) still goes in once.
- *
- * The demo distribution with a session host in this process and a
- * scripted PTY (helpers/agents-page-server.ts). Needs Playwright's
- * chromium; DEN_HELPERS_BROWSER=webkit runs it in Safari's engine.
- * DEN_SKIP_BROWSER_TESTS=1 skips it.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import type { Browser, Page } from "playwright";
 import { connectHost } from "../../../src/shared/sessions/client.js";
@@ -79,7 +60,6 @@ afterAll(async () => {
   });
 });
 
-/** Everything the page typed into the agent's PTY since `from`. */
 const typed = (from: number) =>
   Buffer.concat(pty.writes.slice(from)).toString("utf8");
 
@@ -87,7 +67,6 @@ async function waitTyped(from: number, want: string, ms = 5000) {
   const t0 = Date.now();
   while (typed(from).length < want.length && Date.now() - t0 < ms)
     await new Promise((r) => setTimeout(r, 50));
-  // A little longer: a late duplicate would come now.
   await new Promise((r) => setTimeout(r, 300));
   return typed(from);
 }
@@ -121,11 +100,6 @@ async function open(width: number) {
   return { p, errors };
 }
 
-/**
- * `text` as IME keys, all in one go (faster than a tick) and held (one
- * keyup at the end): per key a keydown (keyCode 229), then, unless the
- * page took it, the box gets the letter and its input event.
- */
 function imeKeys(p: Page, text: string) {
   return p.evaluate(
     ([sel, text]) => {
@@ -167,11 +141,6 @@ function imeKeys(p: Page, text: string) {
   );
 }
 
-/**
- * The report itself: Tab held while typing. Before each key of `text`, a
- * Tab keydown (repeat after the first, as a held key auto-repeats; no
- * keyup until the end), then the key as an IME key (keyCode 229).
- */
 function tabHeldIme(p: Page, text: string) {
   return p.evaluate(
     ([sel, text]) => {
@@ -219,7 +188,6 @@ function tabHeldIme(p: Page, text: string) {
   );
 }
 
-/** A kana-to-kanji composition that commits `out` (it shows `reading`). */
 function compose(p: Page, reading: string, out: string) {
   return p.evaluate(
     ([sel, reading, out]) => {
@@ -263,7 +231,6 @@ describe.each([1440, 375])("den#165 at %i px", (width) => {
     if (!browser) return;
     const { p, errors } = await open(width);
     const from = pty.writes.length;
-    // Capitals through the keyboard first (xterm lets A-Z into its box).
     await p.keyboard.type("I DID ");
     await waitTyped(from, "I DID ");
     const want = "I DID NOT SAY REMOVE IT! I SAID FIX.";
@@ -277,7 +244,6 @@ describe.each([1440, 375])("den#165 at %i px", (width) => {
   it("Tab held while typing (the report): each key and each Tab once, in order", async () => {
     if (!browser) return;
     const { p, errors } = await open(width);
-    // Real keys: Tab goes down and auto-repeats between the letters.
     let from = pty.writes.length;
     await p.keyboard.down("Tab");
     for (const ch of "GIVE ME") {
@@ -288,7 +254,6 @@ describe.each([1440, 375])("den#165 at %i px", (width) => {
     let want = "\tG\tI\tV\tE\t \tM\tE\t";
     let got = await waitTyped(from, want);
     expect(JSON.stringify(got)).toBe(JSON.stringify(want));
-    // The same with an input method on (each letter an IME key).
     from = pty.writes.length;
     await tabHeldIme(p, "I SAID FIX.");
     want = [..."I SAID FIX."].map((c) => `\t${c}`).join("");

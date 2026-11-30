@@ -1,15 +1,3 @@
-/**
- * A fresh `den create` distribution in the browser (a consumer's dev.24
- * run): loading its pages runs no gh (the scaffold sets no github_org, so
- * GitHub is not configured), and the lock popover's not-configured note
- * names the distribution's real config file (config/acme.yml), never a
- * placeholder like config/<cli>.yml.
- *
- * The real web server in a throwaway distribution, with recording fakes
- * for gh, op, doppler and mkcert first on PATH, driven by Playwright's
- * headless Chromium. Needs Playwright's chromium; DEN_SKIP_BROWSER_TESTS=1
- * skips it.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { type ChildProcess } from "child_process";
 import * as fs from "fs";
@@ -120,11 +108,10 @@ async function page() {
     try {
       localStorage.setItem("acme-changelog-seen", v);
     } catch {
-      /* none */
+      /* empty */
     }
   }, latest ?? "");
   const p = await ctx.newPage();
-  // Locked, whatever this machine's sudo is: the popover shows its form.
   await p.route("**/api/sudo-password/status", (r) =>
     r.fulfill({
       contentType: "application/json",
@@ -153,7 +140,6 @@ describe("a fresh den create distribution in the browser", () => {
       expect([route, res?.status()]).toEqual([route, 200]);
       await p.waitForLoadState("networkidle");
     }
-    // Local Dev asked for the GitHub repos, and got none without gh.
     expect(asked).toContain("/api/github/repos");
     await ctx.close();
     const ran = fs.existsSync(calls) ? fs.readFileSync(calls, "utf-8") : "";
@@ -168,11 +154,8 @@ describe("a fresh den create distribution in the browser", () => {
     await p.evaluate(() =>
       (window as unknown as { closeChangelog?: () => void }).closeChangelog?.(),
     );
-    // LK-0: the prompt opens only when sudo needs the password; ask it
-    // as a run's needs-sudo would.
-    // A string, so the browser does the import (not the test's compiler).
     await p.evaluate(
-      `${pageImport("/topbar.js")}.then((m) => void m.askSudo({ command: "sudo true" }))`,
+      `${pageImport("/page-frame/ui/topbar.js")}.then((m) => void m.askSudo({ command: "sudo true" }))`,
     );
     await p.waitForSelector("#den-lock-pop .den-lock-cfg:not([hidden])");
     const note = await p.$eval(
@@ -185,7 +168,6 @@ describe("a fresh den create distribution in the browser", () => {
     expect(await p.$eval("#den-lock-pop", (el) => el.textContent)).not.toMatch(
       /<cli>|&lt;cli/,
     );
-    // No save option: nothing to save to.
     expect(
       await p.$eval("#den-lock-pop .den-lock-save", (el) =>
         el.hasAttribute("hidden"),

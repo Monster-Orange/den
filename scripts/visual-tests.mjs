@@ -4,7 +4,7 @@
  * their top comment), one path per line, sorted: CI's visual job
  * (den-ui-nav) runs exactly these, in the pinned Playwright image, where
  * their references were taken. The same tag the gate reads
- * (src/shared/gates/visual.ts); a test keeps the two alike.
+ * (src/gate/visual.ts); a test keeps the two alike.
  *
  *   node scripts/visual-tests.mjs           → the tagged test files
  *   node scripts/visual-tests.mjs --in F    → those also listed in file F
@@ -13,7 +13,6 @@ import { execFileSync } from "node:child_process";
 import * as fs from "node:fs";
 
 const HEAD_BYTES = 4096;
-/** A comment line of its own, as the gate reads it. */
 const TAG = /^[ \t]*\*[ \t]*@visual-reference\b/m;
 
 export function visualTests(cwd = process.cwd()) {

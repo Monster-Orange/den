@@ -14,9 +14,6 @@ describe("workspaceFlagRequiresActive", () => {
   });
 
   it("does not require activation to READ a workspace", () => {
-    // `/api/graph` has always allowed graphing any workspace; requiring
-    // activation here would also regress the pre-multi-active `-w`, which
-    // meant "use this workspace for this command only".
     for (const command of ["status", "logs", "services", "graph"]) {
       expect(workspaceFlagRequiresActive(command)).toBe(false);
     }

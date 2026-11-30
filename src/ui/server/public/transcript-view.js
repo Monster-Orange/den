@@ -1,17 +1,6 @@
-/**
- * A read-only transcript view, shared (D32: a helper's transcript; later
- * an agent's own). Items are { at?, kind: prompt|text|tool|result|note,
- * tool?, text, error? }, as the server summarizes them: tool calls in a few
- * words, their results under them, never thinking.
- *
- * openTranscript({ title, subtitle?, note?, load, opener? }) shows it in the
- * kit's large dialog (issue 670; made once, kept in <body>): labelled, focus on
- * its heading, Escape or Close gives focus back to the opener. `load()`
- * resolves { items, omitted } (or rejects with an Error to show).
- */
-import { dismissable } from "/popover.js";
+import { dismissable } from "/page-kit/ui/popover.js";
 import { timeHtml } from "/kit/time.js";
-import { dialogHtml, mountDialog } from "/dialog-den.js";
+import { dialogHtml, mountDialog } from "/page-kit/ui/dialog-den.js";
 
 const t = (key, vars) => window.denShell?.t?.(key, vars) ?? key;
 const esc = (s) =>
@@ -23,10 +12,8 @@ const esc = (s) =>
       ],
   );
 
-/** The items as a list (no dialog): for a page that shows them in place. */
 export function transcriptHtml(items, { omitted = 0 } = {}) {
   const rows = (items ?? []).map((i) => {
-    // issue 206: the person's own zone.
     const at =
       typeof i.at === "number"
         ? timeHtml(i.at, { style: "time", seconds: true }).replace(
@@ -54,7 +41,6 @@ export function transcriptHtml(items, { omitted = 0 } = {}) {
   );
 }
 
-/** The items' look; the dialog's own is the kit's frame (issue 670). */
 const CSS = `
 .tx-list{list-style:none;margin:0;padding:0}
 .tx-i{display:grid;grid-template-columns:auto auto 1fr;gap:4px 8px;padding:4px 0;font-size:13px;align-items:baseline;border-bottom:1px dashed var(--border)}
@@ -80,11 +66,6 @@ const q = (v) =>
     ? CSS.escape(String(v))
     : String(v).replace(/["\\]/g, "\\$&");
 
-/**
- * How to find `el` again once a page redraws it (the Agents page's poll
- * replaces its rows and bars): a helper's row, an agent's "All helpers",
- * a pane's Helpers button. "" for anything else.
- */
 export function refindKey(el) {
   if (!el || !el.matches) return "";
   if (el.matches("button.agh[data-helper]"))
@@ -98,7 +79,6 @@ export function refindKey(el) {
   return "";
 }
 
-/** Focus `el`, or, once it is gone, what `key` finds now (refindKey). */
 export function focusBack(el, key) {
   if (el?.isConnected) return void el.focus?.();
   if (!key) return;
@@ -108,7 +88,6 @@ export function focusBack(el, key) {
   now?.focus?.();
 }
 
-/** The kit's large dialog (issue 670), made once and kept in <body>. */
 let frame = null;
 
 function dialog() {
@@ -149,14 +128,12 @@ function dialog() {
   return dlg;
 }
 
-/** D50: a press on its backdrop closes it (popover.js); Esc is the kit's. */
 let release = null;
 
 function close() {
   frame?.close("close");
 }
 
-/** Show a transcript (see the file's comment). Resolves once it is drawn. */
 export async function openTranscript({
   title,
   subtitle = "",
@@ -183,7 +160,6 @@ export async function openTranscript({
   try {
     const r = await load();
     body.innerHTML = transcriptHtml(r?.items, { omitted: r?.omitted ?? 0 });
-    // The newest lines are what a person opens it for.
     body.scrollTop = body.scrollHeight;
   } catch (e) {
     body.innerHTML = `<p class="tx-empty" role="alert">${esc(t("tx.failed", { err: e?.message || String(e) }))}</p>`;
@@ -192,7 +168,6 @@ export async function openTranscript({
   }
 }
 
-/** Close the transcript view, if open (tests, page changes). */
 export function closeTranscript() {
   close();
 }

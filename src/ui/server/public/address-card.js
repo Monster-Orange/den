@@ -1,22 +1,5 @@
-/**
- * Issue 455 (mock v3, approved): Edge when something else holds
- * the port Den's address needs. A status card on top of the Edge page that
- * names the owner and says where Den serves instead; "What would you like
- * to do?" with the two ways out, in the approved order (Add Den to that
- * proxy, then Free port 80); the route for nginx, Caddy or Traefik to
- * paste, with Copy; Check again; and "Now": the container, the ports,
- * Den's proven address and the wanted one, each with what it answers as.
- *
- * Den never edits another project's files: the route is copy-paste. Check
- * again asks the server for a new check (POST /api/edge/address/check);
- * when the wanted address now reaches Den through that proxy, Den's links
- * switch to it and edge.publish: false is set for the person.
- *
- * addressCardView(state) is pure (HTML from /api/edge/address's JSON), so a
- * test needs no server.
- */
 import { formatTime } from "/kit/time.js";
-import { dockerState } from "./value-words.js";
+import { dockerState } from "/page-kit/ui/value-words.js";
 
 const t = (key, vars) => globalThis.window?.denShell?.t?.(key, vars) ?? key;
 
@@ -30,11 +13,6 @@ function esc(v) {
   );
 }
 
-/**
- * A catalog line as HTML, its placeholders' values marked up: `marks`
- * maps a placeholder to "b" (bold) or "code" (an address). The words stay
- * the catalog's; only the values are wrapped.
- */
 export function tHtml(key, vars, marks = {}) {
   const tokens = {};
   const v = {};
@@ -53,21 +31,10 @@ export function tHtml(key, vars, marks = {}) {
   return s;
 }
 
-/**
- * The time of a check, in the person's chosen zone (else the browser's)
- * and the page's language: the kit's (issue 668).
- */
 export function clock(iso) {
   return formatTime(iso, { style: "time" });
 }
 
-/**
- * Whether the card has anything to say: Den works, just not at its address.
- * Another server answers there, or nothing does (issue 455: "Not reachable
- * yet", as the command line says it). No answer in time counts as nothing
- * only for a name on this machine: one only other machines resolve can't be
- * asked from here.
- */
 export function cardShown(s) {
   if (!s || s.ok === false || !s.wanted || !s.address) return false;
   if (s.address === s.wanted) return false;
@@ -92,7 +59,6 @@ function hostOf(url) {
   }
 }
 
-/** The status line under the title. */
 function statusHtml(s) {
   const time = clock(s.checkedAt);
   if (s.wantedAnswer !== "other")
@@ -126,14 +92,12 @@ function statusHtml(s) {
   );
 }
 
-/** What Check again says when the address still isn't Den. */
 export function stillLine(s) {
   return s.answeredAs
     ? t("edgeAddr.check.still", { owner: s.answeredAs })
     : t("edgeAddr.check.stillUnknown");
 }
 
-/** The "Free port N" pane's one paragraph (no command pasted at the person). */
 function freeHtml(s) {
   const o = s.owner;
   const port = s.port;
@@ -210,7 +174,6 @@ function nowHtml(s) {
   );
 }
 
-/** The card's HTML for /api/edge/address's state ("" when it has nothing to say). */
 export function addressCardView(s, opts = {}) {
   if (!cardShown(s)) return "";
   const option = opts.option ?? "proxy";
@@ -272,18 +235,12 @@ export function addressCardView(s, opts = {}) {
   );
 }
 
-/** The line Check again leaves, from the new state. */
 export function checkResult(s) {
   if (s && s.wantedAnswer === "den")
     return t("edgeAddr.check.done", { wanted: s.wanted });
   return s ? stillLine(s) : "";
 }
 
-/**
- * Draw the card into `host` and wire it. `shell` is window.denShell (api,
- * busyAction). `onState` gets each state it draws (the Edge page's sub line
- * follows it). Resolves with the state it drew.
- */
 export async function mountAddressCard(
   host,
   shell = globalThis.window?.denShell,

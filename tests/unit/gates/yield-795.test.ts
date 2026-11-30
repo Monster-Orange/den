@@ -1,12 +1,3 @@
-/**
- * Issue 795: `gate yield <my-id> --to <their-id>` (and the MCP tool
- * gate_slot_yield). The owner of a waiting entry lets another waiting entry
- * move to just ahead of it, and otherwise keeps its own place: A, B, C
- * becomes C, A, B. Only the owner may; a granted slot is never touched; the
- * slot log records "yielded" with both ids; `gate status` and the queue
- * view show it on the entry's line until it starts.
- * The store lives in a temp dir; no Den runs and no suite runs.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -31,7 +22,6 @@ const tmp = () => {
 
 const T0 = Date.parse("2026-11-20T06:00:00Z");
 
-/** A store with a holder and three waiters A, B, C, asked a minute apart. */
 function queue(o: { actorA?: string } = {}) {
   let clock = T0;
   const store = new GateStore({
@@ -122,7 +112,6 @@ describe("clause 1: A yields to C", () => {
     expect(waiting(q.store)).toEqual(["c", "a", "b"]);
     const row = q.store.events().find((e) => e.event === "yielded");
     expect(row).toMatchObject({ id: q.a.id, to: q.c.id });
-    // When the holder ends, C starts first.
     q.store.release(q.h.id);
     expect(q.store.get(q.c.id)?.grantedAt).toBeTruthy();
     expect(q.store.get(q.a.id)?.grantedAt).toBeFalsy();
@@ -155,7 +144,6 @@ describe("clause 2: only A's owner may yield", () => {
     expect(err.join("\n")).toMatch(/yours/);
     expect(waiting(q.store)).toEqual(["a", "b", "c"]);
     expect(q.store.events().some((e) => e.event === "yielded")).toBe(false);
-    // Its owner may.
     const { d: mine } = deps(q.store, { DEN_AGENT: "agent:coder" });
     expect(await cmdGate(["yield", q.a.id, "--to", q.c.id], mine)).toBe(0);
     expect(waiting(q.store)).toEqual(["c", "a", "b"]);
@@ -195,21 +183,16 @@ describe("clause 3: never a granted slot; --to names a waiting entry", () => {
   it("a holder can't yield, nor be yielded to; a gone or own id is refused", async () => {
     const q = queue();
     const { d } = deps(q.store);
-    // The holder yields: refused.
     expect(await cmdGate(["yield", q.h.id, "--to", q.c.id], d)).not.toBe(0);
-    // --to the holder: refused.
     expect(await cmdGate(["yield", q.a.id, "--to", q.h.id], d)).not.toBe(0);
-    // --to no such entry, or itself: refused.
     expect(
       await cmdGate(["yield", q.a.id, "--to", "browser-0000000000"], d),
     ).not.toBe(0);
     expect(await cmdGate(["yield", q.a.id, "--to", q.a.id], d)).not.toBe(0);
-    // --to is needed.
     expect(await cmdGate(["yield", q.a.id], d)).toBe(2);
     expect(q.store.get(q.h.id)?.grantedAt).toBeTruthy();
     expect(waiting(q.store)).toEqual(["a", "b", "c"]);
     expect(q.store.events().some((e) => e.event === "yielded")).toBe(false);
-    // A waiting entry to another waiting entry behind it: yes.
     expect(await cmdGate(["yield", q.a.id, "--to", q.b.id], d)).toBe(0);
     expect(waiting(q.store)).toEqual(["b", "a", "c"]);
     expect(q.store.get(q.h.id)?.grantedAt).toBeTruthy();
@@ -235,9 +218,8 @@ describe("clause 4: gate status shows the yield until the entry starts", () => {
     expect(lineA).toContain(`let ${q.c.id} go ahead`);
     const v = gateView(q.store, q.now());
     expect(v.slots.find((s) => s.id === q.a.id)?.yieldedTo).toEqual([q.c.id]);
-    // C, then A start: A's line no longer speaks of the yield.
-    q.store.release(q.h.id); // C holds
-    q.store.release(q.c.id); // A holds
+    q.store.release(q.h.id);
+    q.store.release(q.c.id);
     expect(q.store.get(q.a.id)?.grantedAt).toBeTruthy();
     const { d: d3, out: out3 } = deps(q.store, {}, q.now);
     await cmdGate(["status"], d3);
@@ -249,12 +231,16 @@ describe("clause 4: gate status shows the yield until the entry starts", () => {
 
   it("the queue view's words are in en, es and ja", () => {
     const pub = path.join(__dirname, "../../../src/ui/server/public");
-    for (const f of ["shell.js", "i18n/es.js", "i18n/ja.js"])
+    for (const f of [
+      "../../../page-frame/ui/shell.js",
+      "i18n/es.js",
+      "i18n/ja.js",
+    ])
       expect(fs.readFileSync(path.join(pub, f), "utf-8")).toMatch(
         /"gate\.yielded":\s*\n?\s*"[^"]*\{to\}/,
       );
-    expect(fs.readFileSync(path.join(pub, "gate-chip.js"), "utf-8")).toContain(
-      "gate.yielded",
-    );
+    expect(
+      fs.readFileSync(path.join(pub, "../../../gate/ui/gate-chip.js"), "utf-8"),
+    ).toContain("gate.yielded");
   });
 });

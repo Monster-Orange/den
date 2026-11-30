@@ -1,29 +1,3 @@
-/**
- * Issue 402, the model set on 11-18: a pin is (company, project or none,
- * person, item). shell.js and header.js from disk, on a bare page served
- * by a stub origin with two active projects:
- *
- *   alpha  shop, shop/db and common/web
- *   beta   billing/api and common/web
- *
- * and the stored pins (what /api/settings answers, already migrated):
- *   shop@alpha, shop/db@alpha, billing/api@beta, common/web@alpha,
- *   common/web@beta, loose@none.
- *
- * - clause 2: pinning records the project in view; under All, none;
- * - clause 3: a project picked, the rail shows only the pins made for it;
- * - clause 4: All, every pin of this person, whatever its project;
- * - clause 5: one item pinned in two projects is two pins: unpinning in
- *   one leaves the other; ☆/★ follows the project in view, any pin under
- *   All; unpinning under All removes every pin of the item, and its Undo
- *   puts back exactly those;
- * - no project selected by the person (one active project, never picked):
- *   that project's pins and the pins of no project. A pin made under All
- *   stays on the rail and ★ after the other project is archived.
- *
- * Chromium and WebKit. DEN_PW_WS: Den's own Playwright server instead of a
- * local browser. DEN_SKIP_BROWSER_TESTS=1 skips it.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -31,7 +5,10 @@ import type { Browser, Page } from "playwright";
 import { kitAsset, kitPage } from "./helpers/kit-shell.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { launchBrowser } from "../helpers/browser.js";
-import { uiModuleFile } from "../../../src/ui/server/ui-assets.js";
+import {
+  domainUiFile,
+  uiModuleFile,
+} from "../../../src/ui/server/ui-assets.js";
 
 const PUBLIC = path.join(process.cwd(), "src", "ui", "server", "public");
 const browsers: Record<string, Browser> = {};
@@ -77,11 +54,8 @@ const WORKSPACES = {
 
 interface Mounted {
   p: Page;
-  /** Every /api/settings save the page sent. */
   saves: { shell: { pins: Pin[] } }[];
-  /** What GET /api/scope answers from now on, and the pill repainted. */
   view: (s: string) => Promise<void>;
-  /** Archive a project (no longer active), and the pill repainted. */
   archive: (name: string) => Promise<void>;
 }
 
@@ -105,8 +79,9 @@ async function mount(
     if (kit) return r.fulfill(kit);
     const file = /^\/([\w-]+\.js)$/.exec(url.pathname);
     const served =
-      file &&
-      (uiModuleFile(url.pathname, PUBLIC) ?? path.join(PUBLIC, file[1]));
+      (file &&
+        (uiModuleFile(url.pathname, PUBLIC) ?? path.join(PUBLIC, file[1]))) ||
+      domainUiFile(url.pathname, PUBLIC);
     if (served && fs.existsSync(served))
       return r.fulfill({
         contentType: "text/javascript; charset=utf-8",
@@ -146,15 +121,14 @@ async function mount(
       contentType: "text/html; charset=utf-8",
       body: kitPage(
         `<!doctype html><html><head><style>:root { --mono: monospace; --sans: sans-serif; --display: sans-serif; }</style></head><body>` +
-          `<div id="den-shell" data-page="${page}"></div><script src="/shell.js"></script>` +
+          `<div id="den-shell" data-page="${page}"></div><script src="/page-frame/ui/shell.js"></script>` +
           `<main id="den-content"><button type="button" data-pin-toggle="common/web">?</button></main>` +
-          `<script type="module">const h = await import("/header.js"); await h.initWorkspacePill(); window.__hdr = h;</script></body></html>`,
+          `<script type="module">const h = await import("/page-frame/ui/header.js"); await h.initWorkspacePill(); window.__hdr = h;</script></body></html>`,
       ),
     });
   });
   await p.goto(`http://den.test${pagePath}`);
   await p.waitForSelector(".den-rail .den-ni");
-  // The pill is painted once /api/workspaces and /api/scope answered.
   await p.waitForFunction(
     () => (window as unknown as { __hdr?: object }).__hdr,
   );
@@ -180,13 +154,11 @@ async function mount(
   };
 }
 
-/** The rail's pinned rows, by their pin id. */
 const railPins = (p: Page) =>
   p.$$eval(".den-rail .den-ni[data-pin]", (rows) =>
     rows.map((r) => (r as HTMLElement).dataset.pin),
   );
 
-/** Waits until the rail's pins are `want` (each repaint is the page's own time). */
 async function pinsAre(p: Page, want: string[]): Promise<string[]> {
   await p
     .waitForFunction(
@@ -216,7 +188,6 @@ const unpin = (p: Page, id: string) =>
   p.evaluate((i) => (window as unknown as Shell).denShell.unpin(i), id);
 const isPinned = (p: Page, id: string) =>
   p.evaluate((i) => (window as unknown as Shell).denShell.isPinned(i), id);
-/** The page's ☆/★ toggle for common/web, once it says `want`. */
 async function star(p: Page, want: string): Promise<string | null> {
   await p
     .waitForFunction(
@@ -233,7 +204,6 @@ async function star(p: Page, want: string): Promise<string | null> {
   );
 }
 const last = (m: Mounted) => m.saves[m.saves.length - 1]?.shell?.pins;
-/** Waits until the page has sent `n` saves (each is the page's own time). */
 async function saved(m: Mounted, n: number) {
   for (let i = 0; i < 50 && m.saves.length < n; i++)
     await m.p.waitForTimeout(100);
@@ -256,7 +226,6 @@ for (const name of ["chromium", "webkit"]) {
         "shop/db",
         "common/web",
       ]);
-      // Viewing never writes the pins.
       expect(m.saves).toEqual([]);
       await m.p.context().close();
     });
@@ -327,7 +296,6 @@ for (const name of ["chromium", "webkit"]) {
       );
       expect(await star(m.p, "false")).toBe("false");
       expect(await isPinned(m.p, "common/web")).toBe(false);
-      // beta's pin of the same item is still there.
       await m.view("beta");
       expect(await pinsAre(m.p, ["billing/api", "common/web"])).toEqual([
         "billing/api",
@@ -335,7 +303,6 @@ for (const name of ["chromium", "webkit"]) {
       ]);
       expect(await star(m.p, "true")).toBe("true");
       expect(await isPinned(m.p, "common/web")).toBe(true);
-      // Under All, ★ for any pin.
       await m.view("all");
       expect(await star(m.p, "true")).toBe("true");
       await m.p.context().close();
@@ -384,14 +351,11 @@ for (const name of ["chromium", "webkit"]) {
         "common/web",
         "loose",
       ]);
-      // X pinned under All, while two projects are active.
       await pin(m.p, "new/svc");
       expect(await saved(m, 1)).toEqual([
         ...PINS,
         { item: "new/svc", project: null },
       ]);
-      // beta archived: alpha is the only project, and the person never
-      // picked it. X (no project) and the old pin of none stay.
       await m.archive("beta");
       expect(
         await pinsAre(m.p, [
@@ -403,7 +367,6 @@ for (const name of ["chromium", "webkit"]) {
         ]),
       ).toEqual(["shop", "shop/db", "common/web", "loose", "new/svc"]);
       expect(await isPinned(m.p, "new/svc")).toBe(true);
-      // The person picks alpha: only alpha's pins.
       await m.view("alpha");
       expect(await pinsAre(m.p, ["shop", "shop/db", "common/web"])).toEqual([
         "shop",
@@ -411,7 +374,6 @@ for (const name of ["chromium", "webkit"]) {
         "common/web",
       ]);
       expect(await isPinned(m.p, "new/svc")).toBe(false);
-      // Archiving never wrote the pins.
       expect(m.saves).toHaveLength(1);
       await m.p.context().close();
     });

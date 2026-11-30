@@ -10,16 +10,16 @@ import * as fs from "fs/promises";
 import * as os from "os";
 import * as path from "path";
 
-jest.mock("../../../src/pillars/smoke/discover.js", () => ({
+jest.mock("../../../src/gate/pillars/smoke/discover.js", () => ({
   discoverRepos: jest.fn(),
 }));
 
-jest.mock("../../../src/shared/manifest/read-manifest.js", () => ({
+jest.mock("../../../src/projects/manifest/read-manifest.js", () => ({
   readManifestAsync: jest.fn(),
 }));
 
-import { discoverRepos } from "../../../src/pillars/smoke/discover.js";
-import { readManifestAsync } from "../../../src/shared/manifest/read-manifest.js";
+import { discoverRepos } from "../../../src/gate/pillars/smoke/discover.js";
+import { readManifestAsync } from "../../../src/projects/manifest/read-manifest.js";
 import { ModuleScanner } from "../../../src/shared/test-discovery/module-scanner.js";
 import type {
   DiscoveredRepo,
@@ -29,8 +29,6 @@ import type {
 const mockedDiscoverRepos = jest.mocked(discoverRepos);
 const mockedReadManifestAsync = jest.mocked(readManifestAsync);
 
-// Minimal spec passing the journeys Zod schema (schema.ts) — the module
-// scanner validates specs through the real loader during discovery.
 const VALID_JOURNEY_SPEC_YAML = [
   "name: first-visit",
   "persona:",
@@ -56,8 +54,6 @@ describe("ModuleScanner performance discovery", () => {
 
   beforeEach(async () => {
     tempDir = await fs.mkdtemp(path.join(os.tmpdir(), "den-perf-modules-"));
-    // ModuleScanner anchors at getDistRoot() (not cwd) — pin it to the fixture.
-    // getDistRoot() validates the env points at a den checkout.
     await fs.writeFile(
       path.join(tempDir, "den.yml"),
       "product:\n  name: den\n",
@@ -477,6 +473,7 @@ describe("ModuleScanner performance discovery", () => {
     const fallbackDir = path.join(
       tempDir,
       "src",
+      "gate",
       "pillars",
       "browser",
       "tests",
@@ -484,7 +481,15 @@ describe("ModuleScanner performance discovery", () => {
     );
     await fs.mkdir(fallbackDir, { recursive: true });
     await fs.mkdir(
-      path.join(tempDir, "src", "pillars", "browser", "tests", "helpers"),
+      path.join(
+        tempDir,
+        "src",
+        "gate",
+        "pillars",
+        "browser",
+        "tests",
+        "helpers",
+      ),
       { recursive: true },
     );
     await fs.writeFile(
@@ -514,7 +519,6 @@ describe("ModuleScanner performance discovery", () => {
 
   it("returns an empty list and warns when filesystem module scanning fails", async () => {
     const warnSpy = jest.spyOn(console, "warn").mockImplementation(() => {});
-    // API tests ship with the engine: point it at a dir that has none.
     const savedEngine = process.env.DEN_ENGINE_ROOT;
     process.env.DEN_ENGINE_ROOT = tempDir;
 

@@ -1,8 +1,3 @@
-/**
- * `<cli> mcp --call <tool> '<json>'` and `<cli> mcp --list`: one tool call
- * through the same tool layer (callTool, mcp.actions, every guard) as the
- * stdio server, against a fake web API.
- */
 import { describe, expect, it } from "@jest/globals";
 import {
   parseOneShot,
@@ -160,7 +155,6 @@ describe("runOneShot", () => {
     );
     expect(code).toBe(1);
     expect(h.out.join("")).toMatch(/^Refused: .*production/);
-    // Only the refusal report; nothing reached an action route.
     expect(h.calls.map((c) => c.path)).toEqual(["/api/activity"]);
   });
 

@@ -1,10 +1,3 @@
-/**
- * Issue 597: the terminal host restarts only when its own code or its
- * terminal module changed. The host's code is its module graph: the files
- * reached from src/shared/sessions/host.ts by relative imports. Two
- * installs with the same files have the same code id, whatever their Den
- * version says.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -12,12 +5,12 @@ import * as path from "path";
 import {
   hostCodeFiles,
   hostCodeId,
-} from "../../../src/shared/sessions/host-code.js";
+} from "../../../src/sessions/host-code.js";
 import {
   hostCheck,
   hostStale,
-} from "../../../src/shared/sessions/host-refresh.js";
-import { fileIdentity, type PtyModuleInfo } from "../../../src/shared/sessions/pty.js";
+} from "../../../src/sessions/host-refresh.js";
+import { fileIdentity, type PtyModuleInfo } from "../../../src/sessions/pty.js";
 
 const ENGINE = path.resolve(__dirname, "../../..");
 let tmp = "";
@@ -26,7 +19,6 @@ afterEach(() => {
   tmp = "";
 });
 
-/** A copy of this checkout's host graph under a temp root. */
 function copyGraph(root: string): string[] {
   const files = hostCodeFiles(ENGINE);
   for (const rel of files) {
@@ -40,12 +32,12 @@ function copyGraph(root: string): string[] {
 describe("hostCodeFiles and hostCodeId (issue 597)", () => {
   it("the graph starts at the host and holds what it imports, nothing from the web server", () => {
     const files = hostCodeFiles(ENGINE);
-    expect(files[0]).toBe("src/shared/sessions/host.ts");
+    expect(files[0]).toBe("src/sessions/host.ts");
     expect(files).toEqual(
       expect.arrayContaining([
-        "src/shared/sessions/host-code.ts",
-        "src/shared/sessions/protocol.ts",
-        "src/shared/sessions/pty.ts",
+        "src/sessions/host-code.ts",
+        "src/sessions/protocol.ts",
+        "src/sessions/pty.ts",
       ]),
     );
     expect(files.some((f) => f.startsWith("src/ui/"))).toBe(false);
@@ -57,8 +49,6 @@ describe("hostCodeFiles and hostCodeId (issue 597)", () => {
     const b = path.join(tmp, "b");
     copyGraph(a);
     copyGraph(b);
-    // Another version's package.json, and a web server file that differs:
-    // neither is the host's code.
     fs.writeFileSync(path.join(a, "package.json"), '{"version":"1.0.0"}');
     fs.writeFileSync(path.join(b, "package.json"), '{"version":"1.0.1"}');
     fs.mkdirSync(path.join(b, "src/ui"), { recursive: true });
@@ -66,9 +56,9 @@ describe("hostCodeFiles and hostCodeId (issue 597)", () => {
     const id = hostCodeId(a);
     expect(id).toMatch(/^sha256:[0-9a-f]{64}$/);
     expect(hostCodeId(b)).toBe(id);
-    fs.appendFileSync(path.join(b, "src/shared/sessions/protocol.ts"), "\n// changed\n");
+    fs.appendFileSync(path.join(b, "src/sessions/protocol.ts"), "\n// changed\n");
     expect(hostCodeId(b)).not.toBe(id);
-    fs.rmSync(path.join(a, "src/shared/sessions/ring-buffer.ts"));
+    fs.rmSync(path.join(a, "src/sessions/ring-buffer.ts"));
     expect(hostCodeId(a)).not.toBe(id);
   });
 
@@ -95,7 +85,6 @@ describe("hostCheck: restart only on a code or module difference (issue 597)", (
     expect(hostCheck({ den: "1", code: "sha256:aa", pty: null }, inst)).toMatchObject({
       restart: "code",
     });
-    // Either side unable to tell counts as changed.
     expect(hostCheck({ den: "2", code: null, pty: null }, inst)?.restart).toBe("code");
     expect(
       hostCheck({ den: "2", code: "sha256:bb", pty: null }, { ...inst, code: null })?.restart,

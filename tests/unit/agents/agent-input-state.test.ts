@@ -1,8 +1,3 @@
-/**
- * 0.4.40 comment delivery: whether an agent can take a Hub comment now
- * (agentInputState), and typing one in (typeIntoAgent). A rig's scripted
- * PTY and a transcript written here; no real runtime runs.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -46,11 +41,6 @@ const askAt = (t: Date) =>
     message: { role: "user", content: "plan the release" },
   });
 
-/**
- * Issue 607: a turn cut by a terminal host restart, as an install's
- * transcript ended: an answer that called two tools with no result after
- * them, then about ten metadata-only records.
- */
 const cutAt = (t: Date) =>
   askAt(new Date(t.getTime() - 5_000)) +
   line({
@@ -85,7 +75,6 @@ async function started(
   write(r, typeof transcript === "function" ? transcript() : transcript);
 }
 
-/** Where agent planner's transcript is. */
 function transcriptOf(r: Rig): string {
   const token = record(r, "planner").resumeToken as string;
   return path.join(
@@ -97,7 +86,6 @@ function transcriptOf(r: Rig): string {
   );
 }
 
-/** Agent planner's transcript, as its runtime writes it. */
 function write(r: Rig, body: string): void {
   const file = transcriptOf(r);
   fs.mkdirSync(path.dirname(file), { recursive: true });
@@ -108,7 +96,6 @@ function write(r: Rig, body: string): void {
   };
 }
 
-/** The agent's live session's start, from its session host. */
 async function sessionStart(r: Rig): Promise<number> {
   const d = resolveAgentsDeps(r.deps);
   const c = await d.connect();
@@ -121,17 +108,12 @@ async function sessionStart(r: Rig): Promise<number> {
   }
 }
 
-/**
- * The runtime's permission dialog, as its screen ends while it waits for
- * its person (the first choice highlighted).
- */
 const DIALOG =
   "Bash command\r\n\r\n  npm run build\r\n  Build it\r\n\r\n" +
   "Do you want to proceed?\r\n❯ 1. Yes\r\n" +
   "  2. Yes, and don't ask again for npm run build commands in /work\r\n" +
   "  3. No, and tell Claude what to do differently (esc)\r\n";
 
-/** Its folder-trust question, as the screen ends with it. */
 const TRUST =
   "Do you trust the files in this folder?\r\n\r\n/work\r\n\r\n" +
   "❯ 1. Yes, proceed\r\n  2. No, exit\r\n";
@@ -147,7 +129,6 @@ describe("agentInputState", () => {
   it("its turn ended: idle; an approval waiting on it: busy", async () => {
     const r = await rig();
     await started(r, ask + answer);
-    // Issue 664: at its input prompt.
     r.made[0].emit("> ");
     await settle();
     const d = resolveAgentsDeps(r.deps);
@@ -159,7 +140,6 @@ describe("agentInputState", () => {
 
   it("mid-turn: busy", async () => {
     const r = await rig();
-    // Issue 607: the prompt came after its session started, as it does.
     await started(r, () => askAt(new Date()));
     expect(await agentInputState(resolveAgentsDeps(r.deps), "planner")).toBe(
       "busy",
@@ -179,7 +159,6 @@ describe("agentInputState", () => {
         throw new Error("must not start a host");
       },
     };
-    // Running by its record, but no host: stopped, and no host started.
     expect(await agentInputState(none, "planner")).toBe("stopped");
     expect(connects).toBe(0);
     expect(await agents(r, "stop", "planner", "-w", "north")).toBe(0);
@@ -212,7 +191,6 @@ describe("issue 607: a turn cut by a terminal host restart", () => {
     write(r, cutAt(new Date(since - 60_000)));
     const d = resolveAgentsDeps(r.deps);
     expect(await agentInputState(d, "planner")).toBe("idle");
-    // The host-restart wait and the update check ask this.
     expect(await busyAgentIds(d, ["planner"])).toEqual([]);
   });
 
@@ -231,13 +209,10 @@ describe("issue 607: a turn cut by a terminal host restart", () => {
     await started(r, null);
     r.made[0].emit("> ");
     const recAt = Date.parse(record(r, "planner").startedAt as string);
-    // Both writes land in one tick of the file's clock (a
-    // fast Linux box stamps mtimes by its timer tick), at the same size.
     const tick = new Date();
     write(r, cutAt(new Date(recAt - 60_000)));
     fs.utimesSync(transcriptOf(r), tick, tick);
     const d = resolveAgentsDeps(r.deps);
-    // A session list whose entries carry no start.
     const blank = <C extends { list: () => Promise<SessionInfo[]> }>(c: C) =>
       Object.assign(Object.create(c) as C, {
         list: async () =>
@@ -291,7 +266,6 @@ describe("typeIntoAgent", () => {
     const sent = Buffer.concat(r.made[0].writes)
       .toString()
       .replace(/[^AB\r]/g, "");
-    // Each text whole, then its Enter; the second only after the first.
     expect(sent).toBe(`${one}\r${two}\r`);
   }, 60_000);
 
@@ -405,16 +379,9 @@ describe("a dialog waiting for the person: Den never types into it", () => {
   }, 30_000);
 });
 
-/**
- * Issue 664: Den types into an agent only when its screen shows the
- * runtime's input prompt, with nothing after it but its footer, no
- * dialog anywhere on the screen, no waiting mark and a quiet transcript.
- */
 describe("issue 664: typed only at the agent's input prompt", () => {
-  /** Its turn ended: the transcript reads idle. */
   const idle = ask + answer;
 
-  /** Whether `screen`, drawn after its turn ended, gets text typed. */
   async function typedInto(screen: string | string[]): Promise<{
     typed: boolean;
     state: string;
@@ -449,7 +416,6 @@ describe("issue 664: typed only at the agent's input prompt", () => {
   }, 30_000);
 
   it("(b) a dialog redrawn in place, with no clear: nothing typed", async () => {
-    // The line above the dialog ticks: up, erase, redraw, back down.
     const ticks = Array.from(
       { length: 60 },
       (_, i) =>
@@ -468,8 +434,6 @@ describe("issue 664: typed only at the agent's input prompt", () => {
   }, 30_000);
 
   it("(d) a whole screen drawn as Claude Code draws its dialog: nothing typed", async () => {
-    // Not a capture: drawn after its layout (Ink frame, rounded box, SGR
-    // colour, a timer in the header repainted by cursor position).
     const frame =
       "\x1b[2J\x1b[H\x1b[?25l" +
       "\x1b[1m⏺\x1b[22m Bash(npm run build)\r\n" +
@@ -484,7 +448,6 @@ describe("issue 664: typed only at the agent's input prompt", () => {
       "\x1b[38;5;174m│\x1b[39m   2. Yes, and don't ask again for npm run build \x1b[38;5;174m│\x1b[39m\r\n" +
       "\x1b[38;5;174m│\x1b[39m   3. No, and tell Claude what to do differently (\x1b[1mesc\x1b[22m) \x1b[38;5;174m│\x1b[39m\r\n" +
       "\x1b[38;5;174m╰──────────────────────────────────────────────╯\x1b[39m\r\n";
-    // Five minutes waiting: the header's timer repainted each second.
     const timer = Array.from(
       { length: 300 },
       (_, i) => `\x1b[3;16H\x1b[2m(${Math.floor(i / 60)}m ${i % 60}s)\x1b[22m`,
@@ -495,7 +458,6 @@ describe("issue 664: typed only at the agent's input prompt", () => {
     });
   }, 30_000);
 
-  /** A captured Claude Code screen (tests/fixtures/claude-code-screens), as a terminal gets it. */
   const captured = (name: string) =>
     fs
       .readFileSync(
@@ -558,12 +520,6 @@ describe("issue 664: typed only at the agent's input prompt", () => {
   }, 60_000);
 });
 
-/**
- * Issue 664, per runtime: each built-in runtime either declares its input
- * prompt (den-claude, from captured screens) or keeps today's rule
- * (unproven: no capture of what it draws). A first instruction still
- * reaches a fresh agent on each; a dialog on screen still holds it.
- */
 describe("issue 664: each runtime's input check", () => {
   const RUNTIMES: Record<
     string,
@@ -599,7 +555,6 @@ describe("issue 664: each runtime's input check", () => {
       ).toBe(true);
       await settle();
       expect(Buffer.concat(r.made[0].writes).toString()).toContain("go");
-      // A dialog in a form no runtime declares: held on every runtime.
       r.made[0].emit("\r\nRun this tool?\r\n❯ 1. Allow once\r\n  2. Deny\r\n");
       await settle();
       const before = r.made[0].writes.length;
@@ -616,7 +571,6 @@ describe("issue 664: each runtime's input check", () => {
       expect(held).toBe(true);
       expect(r.made[0].writes.length).toBe(before);
       if (want.prompt === "declared") {
-        // Proven only at its prompt: other output holds it.
         r.made[0].emit("\x1b[2J\x1b[Hstill working on it");
         await settle();
         expect(

@@ -1,12 +1,6 @@
-/* den-ui: the Markdown editor's look (markdown-editor.js). Tokens only, both
-   modes: no colour of its own. Linked, never injected. The box looks like a
-   text input (border, radius, the accent focus ring), so it sits in a form
-   unchanged. Safari: no flex gap on the editor itself, explicit
-   min-heights, -webkit-user-modify left to CodeMirror. Knobs, set on
-   .md-field: --md-min-height (full: from `rows`; lite: 48px) and
-   --md-max-height (full 360px, lite 200px). */
 .md-field {
   display: flex;
+  flex: var(--md-editor-grow, 0) 1 auto;
   flex-direction: column;
   min-width: 0;
   background: var(--raised);
@@ -71,13 +65,18 @@
   cursor: not-allowed;
 }
 
-/* The editor and its plain-textarea stand-in share one metric, so the swap does not jump. */
 .md-editor-host,
 .md-fallback {
   font-family: var(--sans);
-  font-size: 15px;
-  line-height: 1.5;
+  font-size: var(--md-font-size, 15px);
+  line-height: var(--md-line-height, 1.5);
   color: var(--text);
+}
+.md-editor-host {
+  display: flex;
+  flex: var(--md-editor-grow, 0) 1 auto;
+  flex-direction: column;
+  min-height: 0;
 }
 .md-fallback {
   display: block;
@@ -88,9 +87,10 @@
   background: transparent;
   resize: vertical;
   font: inherit;
-  font-size: 15px;
-  line-height: 1.5;
+  font-size: var(--md-font-size, 15px);
+  line-height: var(--md-line-height, 1.5);
   color: var(--text);
+  flex: var(--md-editor-grow, 0) 1 auto;
 }
 .md-fallback:focus {
   outline: none;
@@ -100,10 +100,12 @@
 }
 .md-field .md-fallback,
 .md-field .md-editor-host .cm-content {
-  min-height: var(--md-min-height, 88px);
+  min-height: var(--md-editor-min-height, var(--md-min-height, 88px));
 }
 
 .md-editor-host .cm-editor {
+  flex: var(--md-editor-grow, 0) 1 auto;
+  min-height: 0;
   background: transparent;
   color: inherit;
 }
@@ -113,7 +115,7 @@
 .md-editor-host .cm-scroller {
   font-family: inherit;
   line-height: inherit;
-  max-height: var(--md-max-height, 360px);
+  max-height: var(--md-editor-max-height, var(--md-max-height, 360px));
   overflow: auto;
 }
 .md-editor-host .cm-content {
@@ -124,7 +126,6 @@
 .md-editor-host .cm-line {
   padding: 0;
 }
-/* readable: the muted text passes contrast (faint is for marks) */
 .md-editor-host .cm-placeholder {
   color: var(--muted);
 }
@@ -140,7 +141,6 @@
   cursor: not-allowed;
 }
 
-/* The live preview (livePreview in markdown-editor.js). */
 .md-strong {
   font-weight: 700;
 }
@@ -196,7 +196,6 @@
   color: var(--faint);
 }
 
-/* The chat (mode "lite"): the composer row's own box. */
 .md-lite {
   min-width: 0;
 }
@@ -204,7 +203,6 @@
 .md-lite .md-fallback {
   min-height: var(--md-min-height, 48px);
 }
-/* the stand-in is the editor's height from its first frame: one row, no resize handle, a long placeholder clipped, never wrapped taller */
 .md-lite .md-fallback {
   resize: none;
   overflow: hidden;
@@ -213,10 +211,6 @@
   max-height: var(--md-max-height, 200px);
 }
 
-/* Touch sizes: on a touch screen or a narrow one (the kit's own
-   breakpoints), each toolbar button is the kit's tap (--tap, 44×44px) and
-   the text is 16px, so iOS does not zoom in on focus. Desktop keeps the
-   sizes above. */
 @media (pointer: coarse), (max-width: 720px) {
   .md-tool {
     min-width: var(--tap);

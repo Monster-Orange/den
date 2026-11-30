@@ -1,14 +1,3 @@
-/*
- * den-ui shell: the global shell's look (shell-html.js draws it): the
- * 48px top bar, the 216px rail (56px collapsed, a ☰ drawer below 720px),
- * its groups, entries, pins and badges, the Report button, the version
- * chip, and where the update pill sits on the bar. Tokens only (tokens.css).
- * A product's own top-bar parts (its slots) bring their own CSS.
- *
- * Load it in the page's <head>, after tokens.css and the theme:
- *   <link rel="stylesheet" href="/kit/shell.css">
- * and add class den-has-shell to <body>.
- */
 body.den-has-shell {
   --den-top-h: 48px;
   --den-rail-cw: 216px;
@@ -25,9 +14,6 @@ body.den-has-shell {
   padding-top: var(--den-top-h);
   box-sizing: border-box;
 }
-/* The page's one main (#den-content, the skip link's target) takes what
-   is left under the top bar, so a short page's last row can reach the
-   window's bottom. */
 body.den-has-shell > #den-content {
   flex: 1 1 auto;
   min-width: 0;
@@ -61,25 +47,7 @@ body.den-has-shell > #den-content {
   top: 8px;
 }
 .den-top {
-  /* Issue 303: three parts. The left part (☰, the brand, the crumbs) and
-     the search have set widths, so the search sits at the same x and
-     width in every product whatever the host's words; the chips take the
-     rest, pinned to the right edge. The chips' column is never narrower
-     than the kit's own buttons (the host's chips count for nothing
-     there): when the bar is too narrow for all three, the left part gives
-     way. Settings: --den-top-left (444px), --den-top-search (304px). */
   display: grid;
-  /* The search never moves (issue 303): its x is a function of the
-     viewport only, the same in any host. The left part is
-     --den-top-left (444px), less what the search and the kit's right
-     group need (--den-top-right, 380px); the right group gives way
-     inside its column (the host's chips, then the version's text),
-     never Report, the bell or ◐. searchSlot() in the inventory is the
-     same sum. */
-  /* Issue 981: on a short bar the search gives way before the left part:
-     the left part keeps --den-top-left-min (220px, the project picker in
-     it) while the search narrows, down to its icon (--den-top-search-min,
-     56px). At 944px and wider nothing changes. */
   --den-top-search-w: clamp(
     var(--den-top-search-min, 56px),
     calc(
@@ -105,22 +73,11 @@ body.den-has-shell > #den-content {
   box-sizing: border-box;
   padding: 0 12px;
   flex-shrink: 0;
-  /* Pinned, as the rail under it is: fixed, whatever the host does with
-     html and body (sticky is held by the body's box, and a body of
-     height 100% lets the bar scroll away). The body's padding-top keeps
-     the page out from under it. */
   position: fixed;
   top: 0;
   left: 0;
   right: 0;
   z-index: 20;
-  /* Its own layer from the start (0.6.4). The update pill's glass
-     (blur and saturate) makes Chromium draw the page's text grayscale
-     while it shows; drawn on its own layer, the bar is the same with the
-     pill shown or hidden. A fixed element inside the bar would be placed
-     against the bar, so the kit and products put none there (pop-ups go
-     on <body>); the bar never clips (no overflow), so a slot's absolute
-     menu still drops below it. */
   will-change: transform;
   background: var(--surface);
   border-bottom: 1px var(--edge-style, solid) var(--border);
@@ -144,7 +101,6 @@ body.den-has-shell > #den-content {
   gap: 8px;
   min-width: 0;
 }
-/* The crumbs give way first: they shrink before the brand does. */
 .den-brand {
   display: flex;
   align-items: center;
@@ -163,8 +119,6 @@ body.den-has-shell > #den-content {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-/* The mark's layout (0.7.0, from Den's own sheet): a centred box its
-   image fills, whatever the host's mark is. */
 .den-mark {
   display: inline-flex;
   align-items: center;
@@ -179,7 +133,6 @@ body.den-has-shell > #den-content {
   width: 18px;
   height: 18px;
 }
-/* Scaled, never cropped: non-square art keeps its edges. */
 .den-mark-raster img {
   object-fit: contain;
 }
@@ -218,9 +171,6 @@ body.den-has-shell > #den-content {
 #den-shell .den-mark-rounded {
   border-radius: 6px;
 }
-/* Issue 644: dark mode only, a faint cream edge so the mark's dark tile
-   keeps its outline on a dark bar. One mark file for both modes. The svg
-   mark's corners follow the tile's (14 of 64). An empty slot draws none. */
 :root[data-mode="dark"] .den-mark:not(:empty) {
   box-shadow: 0 0 0 1px var(--den-mark-edge);
 }
@@ -262,17 +212,11 @@ body.den-has-shell > #den-content {
   justify-content: flex-end;
   gap: 4px;
   min-width: 0;
-  /* A clear gap after the search's ⌕. */
   padding-left: 8px;
 }
-/* The kit's own buttons keep their size; the host's chips give way. */
 .den-chips > * {
   flex: none;
 }
-/* The version sits in a fixed slot (96px; 64px up to 1100px): its text
-   ends in "…" inside it (the whole version in the text's title), so
-   Report, the bell and ◐ sit at the same x in any host, anchored from
-   the right edge. */
 .den-chips > .v-pill,
 #den-shell .den-chips > .v-pill {
   flex: none;
@@ -293,8 +237,6 @@ body.den-has-shell > #den-content {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* Report, the bell and ◐ are the kit's: their font and box are set here,
-   so a host's own rules (letter-spacing, box-sizing) can't size them. */
 .den-chips > .den-rb-top,
 .den-chips > #den-bell,
 .den-chips > .appearance-btn {
@@ -304,11 +246,6 @@ body.den-has-shell > #den-content {
   text-transform: none;
   box-sizing: border-box;
 }
-/* The host's chips (issue 303): the first to give way when the bar is
-   short. Their group takes the room left of the kit's buttons, right
-   aligned, clipped on the x axis only (a touch tap area still reaches
-   above and below); under 40px its chips hide, so none ever sits under
-   the search. */
 .den-end {
   display: flex;
   align-items: center;
@@ -317,19 +254,12 @@ body.den-has-shell > #den-content {
   flex: 1 1 0;
   min-width: 0;
   overflow-x: clip;
-  /* Its chips never widen the bar: the group's own width is the room. */
   contain: inline-size;
 }
-/* A host chip gives way: its last part (its words, in a span) ends in
-   "…". */
-/* Width 0, growing to its own width: a host chip takes only the room
-   there is, and counts for nothing in the chips' least width. */
 .den-top .den-end > * {
   width: auto;
   flex: 0 1 auto;
   max-width: max-content;
-  /* A shrunk chip keeps its dot and "…" (its words in its title and
-     name, set by the kit's hydration). */
   min-width: 2.6em;
   display: inline-flex;
   align-items: center;
@@ -346,15 +276,11 @@ body.den-has-shell > #den-content {
     overflow: hidden;
   }
 }
-/* On a touch screen nothing is clipped, so a chip's 44px tap reaches
-   past its group. */
 @media (pointer: coarse) {
   .den-end {
     overflow-x: visible;
   }
 }
-/* A phone: nothing is clipped (touch or not, the bar looks the same);
-   the chips shrink to the room there is. */
 @media (max-width: 720px) {
   .den-end {
     overflow-x: visible;
@@ -455,9 +381,6 @@ body.den-has-shell > #den-content {
   background: var(--surface);
   border-right: 1px var(--edge-style, solid) var(--border);
   overflow-y: auto;
-  /* Issue 1341: an entry scrolled into view (keyboard focus) stops above
-     the sticky foot, never under it (WCAG 2.4.11). shell-client sets the
-     foot's height. */
   scroll-padding-bottom: var(--den-rail-foot-h, 0px);
   z-index: 15;
   color: var(--text);
@@ -477,9 +400,6 @@ body.den-has-shell > #den-content {
 .den-rail > .den-rail-group:first-child > .den-gh {
   padding-top: 2px;
 }
-/* Issue 1444: a section's entries; its heading folds them. The heading is
-   the toggle only once the kit's script made it one (a button), so with
-   no script every entry shows. */
 .den-gb {
   display: contents;
 }
@@ -493,8 +413,6 @@ button.den-gh {
   align-items: center;
   cursor: pointer;
 }
-/* Margins, not gap, and corners only while focused: the heading at rest
-   keeps the signed-off nav's styles (nav-inventory). */
 button.den-gh > span:first-child {
   margin-inline-end: auto;
 }
@@ -533,13 +451,9 @@ button.den-gh > .den-bdg {
     transition: none;
   }
 }
-/* Hidden only once hydrateRailFolds marked the rail (data-folds): a
-   script that failed to load or threw leaves every entry showing. */
 [data-folds] .den-rail-group[data-folded] > :not(.den-gh) {
   display: none;
 }
-/* The heading is a tap's height from the first paint (it becomes the
-   toggle when the script runs), so hydrating moves nothing. */
 @media (scripting: enabled) and (max-width: 720px),
   (scripting: enabled) and (pointer: coarse) {
   .den-rail-group > .den-gh {
@@ -547,10 +461,6 @@ button.den-gh > .den-bdg {
     align-items: center;
   }
 }
-/* A group's "from" tag never makes its heading taller, on any font: its
-   box (a 12px line and its border, 14px) is centred on the heading's line
-   and its vertical margins cancel that box, so its row is the heading's
-   own words' line, with or without the tag. */
 .den-tagx {
   font: 10px/12px var(--mono);
   color: var(--faint);
@@ -638,21 +548,53 @@ button.den-gh > .den-bdg {
   background: color-mix(in srgb, var(--bad) 16%, transparent);
   color: var(--bad);
 }
-/* Issue 773: something needs the person (the rail's Agents count): the
-   amber pill. */
 .den-bdg.warn {
   background: var(--warn);
   color: var(--bg);
   font-weight: 600;
 }
-/* Issue 307: a pin's or a cross-app link's kind (PROJECT, DEN, SERVICE,
-   HUB, an artifact's word), at the row's end. Its look is the scope
-   labels' (.den-k); this only places it. */
+.den-bdg.warn.soft {
+  background: var(
+    --warn-tint,
+    color-mix(in srgb, var(--warn) 14%, var(--surface))
+  );
+  color: var(--warn);
+}
+.den-ni .den-bdg.warn.soft {
+  font-weight: 400;
+}
+.den-bdg.count {
+  display: inline-block;
+  box-sizing: border-box;
+  min-width: var(--den-bdg-min, 1.6em);
+  margin-inline-start: var(--space-half, 2px);
+  padding: var(--den-bdg-pad, 0 var(--space-half, 2px));
+  border-radius: 999px;
+  background: var(--accent-fill);
+  color: var(--on-accent);
+  font: 600 var(--den-bdg-fs, var(--fs-2xs, 11px)) / var(--den-bdg-lh, 18px)
+    var(--sans);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.den-bdg.count.bad {
+  background: var(--bad);
+  color: var(--on-accent);
+}
+.den-bdg.count.corner {
+  position: absolute;
+  inset-block-start: var(--space-half, 2px);
+  inset-inline-end: calc(-1 * var(--space-1));
+  min-width: 16px;
+  margin: 0;
+  padding: 0 var(--space-half, 2px);
+  line-height: 16px;
+  pointer-events: none;
+}
 .den-ni-kind {
   flex: none;
   white-space: nowrap;
 }
-/* A project pin's initial, in a disc the icon's size, in place of it. */
 .den-ini {
   width: 18px;
   height: 18px;
@@ -667,14 +609,6 @@ button.den-gh > .den-bdg {
 .den-rail-grow {
   flex: 1;
 }
-/* Issue 1341: the foot stays in view when the groups are taller than the
-   rail. The rail scrolls; the foot is sticky at its bottom, over the
-   groups that scroll under it. The foot's background reaches over the
-   rail's 10 px bottom padding (a negative margin), so nothing shows
-   below it, and its entries sit where they did when the groups fit.
-   bottom is -10px because a sticky box's inset is measured from inside
-   its scroller's padding: 0 would lift the foot 10 px. The rail keeps
-   its padding, so its height is unchanged. */
 .den-rail-foot {
   position: sticky;
   bottom: -10px;
@@ -773,8 +707,6 @@ body.den-rail-collapsed .den-rail .den-ni-kind {
     display: inline;
   }
 }
-/* Issue 1444: the rail as icons has no headings to open, so a folded
-   section's entries show there (the drawer below 720px folds them). */
 @media (min-width: 721px) {
   body.den-rail-collapsed [data-folds] .den-rail-group[data-folded] > .den-gb {
     display: contents;
@@ -794,7 +726,11 @@ body.den-rail-collapsed .den-rail .den-bdg {
 }
 body.den-has-shell .den-upd {
   --upd-top: calc(
-    env(safe-area-inset-top, 0px) + (var(--den-top-h) - 50px) / 2
+    env(safe-area-inset-top, 0px) +
+      var(
+        --den-overlay-top,
+        max((var(--den-top-h) - 50px) / 2, -1px, 8px - var(--den-top-h))
+      )
   );
   font-family: var(--sans);
 }
@@ -812,10 +748,6 @@ body.den-has-shell .den-upd {
     box-shadow: var(--shadow);
     z-index: 42;
   }
-  /* The drawer slides only once the person has opened or closed it
-     (shell-client adds den-rail-moved then). Before that, a load or a
-     window narrowing past 720 puts the rail straight where it belongs;
-     a transition here slid it across the page (issue 311). */
   body.den-rail-moved .den-rail {
     transition: transform 0.18s;
   }
@@ -868,8 +800,6 @@ body.den-has-shell .den-upd {
     white-space: nowrap;
     border: 0;
   }
-  /* The brand is its mark alone here (the title is hidden): it never
-     shrinks below it; the host's chips give way instead. */
   .den-brand {
     flex-shrink: 0;
     min-width: max-content;
@@ -881,7 +811,6 @@ body.den-has-shell .den-upd {
     transition: none;
   }
 }
-/* The version chip's own look (it was What's new's: the shell's rules above win). */
 .v-pill {
   font-family: var(--mono);
   font-size: 10px;
@@ -915,24 +844,13 @@ body.den-has-shell .den-upd {
   pointer-events: none;
 }
 
-/* ── 0.7.0: the scope crumbs, the search, the bell, the account ───────── */
 
-/* The scope crumbs: / KEY value ▾ / … The search gives way first: the
-   crumbs keep their parts whole (each value is capped), so they never run
-   into one another. */
-/* The crumbs (issue 303): each crumb a column of minmax(auto, max-content)
-   whose least width is 0 (min-width: 0), so the room there is goes to
-   every crumb alike until each is whole: a short crumb keeps its words, a
-   long one ends in an ellipsis, and the last crumb is kept whole. They
-   give way before the brand. */
 .den-scope {
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(auto, max-content);
   align-items: center;
   column-gap: 2px;
-  /* Never narrower than what its crumbs can give: past that, the brand
-     gives way. */
   min-width: min-content;
   flex: 0 999 auto;
   position: relative;
@@ -948,16 +866,12 @@ body.den-has-shell .den-upd {
   font-size: 13px;
   min-width: 0;
 }
-/* The last crumb's least width is its whole self: it never gives way. */
 .den-scope .den-ib.den-last {
   min-width: auto;
 }
 .den-scope .den-ib > * {
   flex: none;
 }
-/* The label gives way first (down to nothing), then the value ends in
-   "…": a crumb's value outlasts its label. Before the last crumb, a
-   value keeps about 4ch and its ▾. */
 .den-scope .den-ib > .den-k {
   flex: 0 1000 auto;
   min-width: 0;
@@ -970,8 +884,6 @@ body.den-has-shell .den-upd {
 .den-scope .den-ib:not(.den-last) > :last-child:not(.den-v):not(.den-k) {
   min-width: 4ch;
 }
-/* The value gives way (its ▾ stays): a static crumb's value, or a menu
-   crumb's value box and the name in it. */
 .den-scope .den-ib > :last-child {
   flex: 0 1 auto;
   min-width: 0;
@@ -982,7 +894,6 @@ body.den-has-shell .den-upd {
 .den-scope .den-v {
   display: inline-flex;
   align-items: baseline;
-  /* The space between the value and its ▾. */
   column-gap: 0.28em;
 }
 .den-scope .den-v > .den-vn {
@@ -1004,8 +915,6 @@ body.den-has-shell .den-upd {
 .den-scope .den-ib[aria-expanded="true"] {
   background: var(--sunken);
 }
-/* A long value ends in an ellipsis; the whole value is in the menu. An
-   env's name is short: never capped. */
 .den-scope-btn:not([data-scope="env"]) .den-vn,
 .den-scope .den-opt .den-vn {
   display: inline-block;
@@ -1014,8 +923,6 @@ body.den-has-shell .den-upd {
   text-overflow: ellipsis;
   vertical-align: top;
 }
-/* The search field, ⌘K inside it. Its sizes are content-box (a page may
-   reset everything to border-box). */
 .den-search {
   grid-column: 2;
   margin: 0;
@@ -1042,14 +949,11 @@ body.den-has-shell .den-upd {
 .den-search-ic {
   flex: none;
 }
-/* A narrowed search (issue 981): its words and ⌘K give way, its ⌕ stays. */
 .den-search > kbd {
   flex: 0 1 auto;
   min-width: 0;
   overflow: hidden;
 }
-/* A key cap: the search's ⌘K, the top bar's Report ⌘⇧F, and any .den-kbd
-   a host draws. One rule, so they never drift apart. */
 .den-kbd,
 .den-search kbd,
 .den-top .den-rb kbd {
@@ -1062,7 +966,6 @@ body.den-has-shell .den-upd {
   background: var(--surface);
 }
 
-/* The bell, its count, and its panel (on <body>, outside the bar). */
 .den-bell {
   position: relative;
 }
@@ -1094,7 +997,6 @@ body.den-has-shell .den-upd {
   border: 1px var(--edge-style, solid) var(--border-strong);
   border-radius: 10px;
   box-shadow: 0 8px 28px color-mix(in srgb, var(--text) 25%, transparent);
-  /* On <body>: its own font, not a page's default (a serif). */
   z-index: 60;
   padding: 8px 0;
   font: 13px/1.45 var(--sans);
@@ -1134,8 +1036,6 @@ body.den-has-shell .den-upd {
 }
 .den-bell-row:has(a[href]),
 .den-bell-row:has(a[href]) a[href] {
-  /* Issue 420: a row that opens on a click looks it, its link too (WebKit
-     gives a link cursor: auto of its own, so it doesn't inherit this). */
   cursor: pointer;
 }
 .den-bell-row:hover {
@@ -1155,9 +1055,8 @@ body.den-has-shell .den-upd {
   font-size: 11px;
   white-space: nowrap;
 }
-/* Issue 101: Needs you, then Earlier, each under a quiet heading. */
 .den-bell-sec + .den-bell-sec {
-  border-top: 1px solid var(--border); /* issue 1137: a row divider stays solid */
+  border-top: 1px solid var(--border);
 }
 .den-bell-sech {
   margin: 0;
@@ -1182,7 +1081,6 @@ body.den-has-shell .den-upd {
   color: var(--accent-text);
 }
 
-/* A phone: the panel the window's width, its rows tall enough to touch. */
 @media (max-width: 480px) {
   .den-bell-pop {
     left: 0;
@@ -1197,12 +1095,9 @@ body.den-has-shell .den-upd {
   }
 }
 
-/* The account entry: its detail after the label, quieter. */
 .den-acct-d {
   color: var(--faint);
 }
-/* Who is signed in (0.7.1): the name, then @login under it, quieter;
-   the same in the rail's entry and the account menu's header. */
 .den-acct {
   display: flex;
   flex-direction: column;
@@ -1221,8 +1116,6 @@ body.den-has-shell .den-upd {
   color: var(--faint);
 }
 
-/* Narrow: the crumbs' keys and the optional crumb give way, then the
-   crumbs hide and the search is its icon. */
 @media (max-width: 860px) {
   .den-scope .den-k,
   .den-scope .den-sep,
@@ -1231,9 +1124,6 @@ body.den-has-shell .den-upd {
   }
 }
 @media (max-width: 720px) {
-  /* The search is its icon, in a slot after the brand: the same x in
-     every product (--den-top-left-md, 200px; on a phone
-     --den-top-left-sm, 62px: ☰ and the mark). */
   .den-top {
     grid-template-columns: minmax(0, var(--den-top-left-md, 200px)) auto minmax(
         min-content,
@@ -1255,7 +1145,6 @@ body.den-has-shell .den-upd {
   }
 }
 
-/* A phone's tap targets: every top-bar button 32px or more each way. */
 @media (max-width: 479.98px) {
   .den-top {
     grid-template-columns: var(--den-top-left-sm, 62px) auto minmax(
@@ -1269,8 +1158,6 @@ body.den-has-shell .den-upd {
   }
 }
 
-/* 0.7.0: the kit's menus (◐ ▾, a crumb's own menu): a host's menu look,
-   value for value. */
 .den-pop {
   position: fixed;
   z-index: 45;
@@ -1320,7 +1207,6 @@ body.den-has-shell .den-upd {
 .den-pop .den-mi:focus {
   background: var(--sunken);
 }
-/* The ✓ is drawn, not read (aria-checked or aria-current says it). */
 .den-pop .den-mi[aria-checked="true"]::after,
 .den-pop .den-mi[aria-current="true"]::after {
   content: "✓" / "";
@@ -1349,8 +1235,6 @@ body.den-has-shell .den-upd {
   padding: 4px 8px;
   max-width: 260px;
 }
-/* A long menu's type-to-filter field, a host's menu field look; an entry
-   it filters out is hidden. */
 .den-pop input.den-mfilter {
   display: block;
   width: 100%;
@@ -1371,7 +1255,6 @@ body.den-has-shell .den-upd {
 .den-pop .den-mnote[hidden] {
   display: none;
 }
-/* A form in a menu (the account menu's Sign out) is just its row. */
 .den-pop form.den-mform {
   display: block;
   width: auto;
@@ -1379,9 +1262,6 @@ body.den-has-shell .den-upd {
   padding: 0;
   box-sizing: border-box;
 }
-/* The page action menu (issue 555). A disabled item is faint and
-   doesn't light up; its note sits right under it, wraps, and is a row to
-   follow when it links to where to turn it on. */
 .den-pop .den-mi[aria-disabled="true"] {
   color: var(--faint);
   cursor: not-allowed;
@@ -1404,7 +1284,6 @@ body.den-has-shell .den-upd {
   text-decoration: underline;
   text-underline-offset: 2px;
 }
-/* A phone: More and every row a 44px target. */
 @media (max-width: 720px), (pointer: coarse) {
   .den-pmenu-btn,
   .den-pmenu .den-mi {
@@ -1416,21 +1295,18 @@ body.den-has-shell .den-upd {
     font-size: 13px;
   }
 }
-/* ◐ ▾'s menu, on <body> above everything, placed under the button. */
 .den-um {
   margin: 0;
   right: auto;
   bottom: auto;
   z-index: 1000;
 }
-/* A crumb's own menu drops below its ▾, inside the bar. */
 .den-scope-menu {
   position: absolute;
   top: calc(100% + 6px);
   left: var(--den-menu-x, 0px);
 }
 
-/* 0.7.0: the update-waiting pill beside the version chip. */
 .stale-pill {
   font-family: var(--mono);
   font-size: 10px;
@@ -1470,13 +1346,6 @@ body.den-has-shell .den-upd {
   }
 }
 
-/* Touch (issue 303): .den-hit is the kit's 44×44px tap, for any control
-   (the kit's top bar uses it, and a host may put it on its own buttons
-   and tabs): a hit area centred on the control, transparent, with no
-   change to its look or layout, on a touch screen only. Key hints
-   (.den-kbd, and the bar's kbd) hide on a touch screen, wherever they
-   are. A menu row (.den-mi) is left out: its ::after is its ✓, and a
-   row is already a full-width target (issue 898). */
 @media (pointer: coarse) {
   .den-hit,
   .den-top button,

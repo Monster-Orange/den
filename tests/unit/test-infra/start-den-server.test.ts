@@ -1,9 +1,3 @@
-/**
- * The test helper that starts a Den server (tests/child-servers.ts): "up"
- * means /api/server-info names the test's own root. A port found free can
- * be taken by another test's server before this one binds it; that server
- * answering 200 must never count as ours (runs-dock's "no web.secret").
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as http from "http";
@@ -16,7 +10,6 @@ import {
   type StartedServer,
 } from "../../child-servers.js";
 
-/** A stand-in Den server: answers /api/server-info with its root on PORT. */
 const FAKE = `
 const http = require("http");
 http.createServer((q, s) => {
@@ -40,7 +33,6 @@ function tmpRoot(): string {
   return d;
 }
 
-/** Another test's server, holding `port` and naming another root. */
 async function foreign(): Promise<number> {
   const s = http.createServer((_q, res) => {
     res.setHeader("Content-Type", "application/json");
@@ -69,8 +61,6 @@ describe("startDenServer", () => {
 
   it("a server that exits saying its port is taken (Den's own words, no EADDRINUSE) is tried again on another", async () => {
     const root = tmpRoot();
-    // The first start says what Den's server says, and exits; the second
-    // is a server of its own.
     const once = path.join(root, "said-taken");
     const script = `
 const fs = require("fs");
@@ -100,9 +90,66 @@ ${FAKE}`;
         { timeoutMs: 10_000 },
       ),
     ).rejects.toThrow(
-      // den#143: the exit code too, so a flake names its cause.
       /try 1 on port \d+: it exited \(exit code 1\)\nbad config/,
     );
+  });
+
+  it("output sent to a log file: a port clash there is still seen, and tried again on another port", async () => {
+    const root = tmpRoot();
+    const log = path.join(root, "web.log");
+    const fd = fs.openSync(log, "a");
+    cleanup.push(async () => fs.closeSync(fd));
+    const once = path.join(root, "said-taken");
+    const script = `
+const fs = require("fs");
+if (!fs.existsSync(${JSON.stringify(once)})) {
+  fs.writeFileSync(${JSON.stringify(once)}, process.env.PORT);
+  console.error("  ✗ Port " + process.env.PORT + " is already in use.");
+  process.exit(1);
+}
+${FAKE}`;
+    const started = await startDenServer(
+      process.execPath,
+      ["-e", script],
+      {
+        cwd: root,
+        stdio: ["ignore", fd, fd],
+        env: { ...process.env, DEN_ROOT: root },
+      },
+      { timeoutMs: 10_000, logFile: log },
+    );
+    cleanup.push(() => stopServer(started.server));
+    expect(String(started.port)).not.toBe(fs.readFileSync(once, "utf-8"));
+  });
+
+  it("output sent to a log file: any other exit fails at once, with the log's last 40 lines", async () => {
+    const root = tmpRoot();
+    const log = path.join(root, "web.log");
+    fs.writeFileSync(log, "an earlier run's line\n");
+    const fd = fs.openSync(log, "a");
+    cleanup.push(async () => fs.closeSync(fd));
+    const script =
+      'for (let i = 1; i <= 50; i++) console.error("line " + i); console.error("bad config"); process.exit(1)';
+    const err = await startDenServer(
+      process.execPath,
+      ["-e", script],
+      {
+        cwd: root,
+        stdio: ["ignore", fd, fd],
+        env: { ...process.env, DEN_ROOT: root },
+      },
+      { timeoutMs: 10_000, logFile: log },
+    ).then(
+      () => null,
+      (e: Error) => e,
+    );
+    expect(err?.message).toMatch(
+      /try 1 on port \d+: it exited \(exit code 1\)\n/,
+    );
+    expect(err?.message).toMatch(/line 12\n[^]*line 50\nbad config/);
+    expect(err?.message).not.toMatch(/line 11\n/);
+    expect(err?.message).not.toMatch(/an earlier run's line/);
+    expect(err?.message).not.toMatch(/try 2/);
   });
 
   it("a server that never answers is named as timed out, never as exited (the stop is ours)", async () => {
@@ -120,8 +167,6 @@ ${FAKE}`;
   });
 
   it("a server gets its own gate folder, never the worker's shared one", async () => {
-    // A slot another test left in the worker's folder must never show in
-    // this server's bell (an overrun row moved a bell test's buttons).
     const shared = process.env.DEN_GATE_DIR!;
     expect(shared).toBeTruthy();
     const root = tmpRoot();

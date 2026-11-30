@@ -1,9 +1,3 @@
-/**
- * With no edge opt-ins set, the edge renders exactly what it rendered before
- * the opt-ins existed: its own certificate and redirect, no Docker labels,
- * no mounts or extra networks or args. The golden file is the pre-opt-in
- * engine's own output for the same config; regenerate it only on purpose.
- */
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -14,18 +8,20 @@ import {
 } from "../../../src/shared/edge/render.js";
 import type { EdgeConfig } from "../../../src/shared/edge/types.js";
 import {
+  withoutDashboard,
   withoutOwnerLabels,
   withoutUpstreamTransport,
 } from "./helpers/owner-labels.js";
 
-const golden = JSON.parse(
-  fs.readFileSync(
-    path.join(__dirname, "../../fixtures/edge/no-opt-ins.golden.json"),
-    "utf-8",
-  ),
-) as Record<string, unknown>;
+const golden = withoutDashboard(
+  JSON.parse(
+    fs.readFileSync(
+      path.join(__dirname, "../../fixtures/edge/no-opt-ins.golden.json"),
+      "utf-8",
+    ),
+  ) as Record<string, unknown>,
+);
 
-// The opt-ins at their defaults (what readEdgeConfig gives when none is set).
 const defaults = {
   tls: { strategy: "mkcert", ca: null },
   tlsFrom: "explicit",
@@ -69,14 +65,14 @@ describe("edge with no opt-ins", () => {
   });
 });
 
-// Dotted routes (`app.shop`) add their zone's wildcard; rendered by den
-// 50d9b0a's own code for this config.
-const dotted = JSON.parse(
-  fs.readFileSync(
-    path.join(__dirname, "../../fixtures/edge/dotted-routes.golden.json"),
-    "utf-8",
-  ),
-) as Record<string, unknown> & { config: object };
+const dotted = withoutDashboard(
+  JSON.parse(
+    fs.readFileSync(
+      path.join(__dirname, "../../fixtures/edge/dotted-routes.golden.json"),
+      "utf-8",
+    ),
+  ) as Record<string, unknown> & { config: object },
+);
 
 describe("edge with no opt-ins and dotted routes", () => {
   it("renders byte-identical to den 50d9b0a", () => {

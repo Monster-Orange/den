@@ -1,12 +1,3 @@
-/**
- * 0.3.0-dev.9 follow-ups:
- * a  what fails `validate` never loads: the theme runtime's verdict is
- *    validate's, plugin rules (author, maintainer, range) included;
- * b  `theme list`'s footer counts every broken dir, in good English;
- * c  a range a prerelease Den misses only for being a prerelease says how to
- *    write it (-0);
- * d  validate's no-manifest line is list's; list's id column fits the ids.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -52,14 +43,12 @@ const patched = (file: string, patch: Patch) => {
   fs.writeFileSync(file, JSON.stringify(m));
 };
 
-/** plugins/<id>/ as a bare den-theme.json (den's), patched. */
 function bareTheme(distRoot: string, id: string, patch: Patch = {}): void {
   const dir = path.join(distRoot, "plugins", id);
   fs.cpSync(DEN_THEME, dir, { recursive: true });
   patched(path.join(dir, "den-theme.json"), { id, name: id, ...patch });
 }
 
-/** plugins/<id>/ as a den-plugin.json that provides den's theme, patched. */
 function pluginTheme(distRoot: string, id: string, patch: Patch = {}): void {
   const dir = path.join(distRoot, "plugins", id);
   fs.cpSync(DEN_THEME, path.join(dir, "theme"), { recursive: true });
@@ -147,10 +136,10 @@ describe("b: theme list counts every broken plugin dir", () => {
 
   it("shown or not, and plural only when it is", async () => {
     const d = dist("count-4");
-    bareTheme(d, "no-author", { author: undefined }); // shown inline
-    bareTheme(d, "future", { den: ">=99.0.0" }); // shown inline
-    fs.mkdirSync(path.join(d, "plugins", "x")); // not a theme
-    fs.mkdirSync(path.join(d, "plugins", "scratch")); // not a theme
+    bareTheme(d, "no-author", { author: undefined });
+    bareTheme(d, "future", { den: ">=99.0.0" });
+    fs.mkdirSync(path.join(d, "plugins", "x"));
+    fs.mkdirSync(path.join(d, "plugins", "scratch"));
     lines.length = 0;
     await cmdTheme(["list"], { distRoot: d, log });
     expect(footer()).toEqual([
@@ -219,7 +208,6 @@ describe("d: wording and alignment", () => {
       await cmd(["list"], { distRoot: d, log });
       const rows = lines.filter((l) => /^ {2}[a-z]/.test(l));
       expect(rows.length).toBeGreaterThanOrEqual(3);
-      // The version column starts at the same place on every row.
       const at = rows.map((r) => r.search(/\d+\.\d+\.\d+/));
       expect(new Set(at).size).toBe(1);
       expect(at[0]).toBeGreaterThan(2 + long.length);

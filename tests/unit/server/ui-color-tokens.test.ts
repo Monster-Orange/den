@@ -1,22 +1,14 @@
-/**
- * The web UI draws every color and font from the active theme (/theme.css):
- * no page, stylesheet or UI script in public/ may hard-code one. A literal
- * here is a color that ignores the theme and the light mode, or a font the
- * theme's type never reaches.
- */
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
-// Issue 322: #rgb … #rrggbbaa anywhere, but an issue number in a comment.
 import { colourLiterals } from "../helpers/colour-literals.js";
+import { browserEntries } from "../helpers/browser-files.js";
 
 const PUBLIC = path.join(process.cwd(), "src", "ui", "server", "public");
-const files = fs
-  .readdirSync(PUBLIC)
+const files = browserEntries(PUBLIC)
   .filter((f) => /\.(html|css|js)$/.test(f))
   .sort();
 
-/** rgb()/hsl() of a real color. Black alone is allowed: a modal scrim. */
 const FN = /\b(?:rgba?|hsla?)\(\s*([^)]*)\)/gi;
 const black = (args: string) =>
   /^0[\s,]+0[\s,]+0(?:[\s,/]+[\d.]+%?)?$/.test(args.trim());
@@ -40,10 +32,10 @@ describe("UI colors come from theme tokens", () => {
       "logs.html",
       "release.html",
       "environments.html",
-      "header.js",
+      "../../../page-frame/ui/header.js",
       "graph.css",
       "graph.js",
-      "panel.js",
+      "../../../page-frame/ui/panel.js",
     ])
       expect(files).toContain(f);
   });
@@ -92,13 +84,9 @@ describe("UI colors come from theme tokens", () => {
   );
 });
 
-/** The theme's font tokens; their fallbacks live in /theme.css. */
 const FONT_VAR = /^var\(--(?:sans|mono|display|ja)\)$/;
-/** font-family: <value> in CSS, an inline style or a JS string. */
 const FONT_FAMILY = /(?<![\w-])font-family\s*:\s*([^;"'`}]+)/gi;
-/** The font shorthand: font: [style weight] size[/lh] family. */
 const FONT_SHORT = /(?<![\w-])font\s*:\s*([^;"'`}]+)/gi;
-/** el.style.fontFamily = "…" */
 const FONT_JS = /\.fontFamily\s*=\s*([^;\n]+)/g;
 
 function lines(file: string): [string, number][] {
@@ -127,14 +115,6 @@ function fontLiterals(file: string): string[] {
   return out;
 }
 
-/**
- * A color from the org config (orgs.<id>.color: an org, workspace or
- * application tint) is picked for one ground and fails contrast on the
- * other: as text on a light ground it can be 2.5:1. So it is only ever a
- * swatch, a border or a dot, carried in --oc / --org; labels use --text or
- * --muted. Caught: `color:` (not border-color, background) set to one of
- * those properties, or to an interpolated `….color`, in CSS, HTML or JS.
- */
 const CONFIG_COLOR_TEXT = [
   /(?<![\w-])color\s*:\s*var\(--(?:oc|org)\b/gi,
   /(?<![\w-])color\s*:\s*\$\{[^}]*\.color\b/gi,

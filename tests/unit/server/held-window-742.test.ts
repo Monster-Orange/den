@@ -1,22 +1,3 @@
-/**
- * Issue 742: the held-write Allow window is a setting (user.yml
- * held_writes.wait_minutes: 24 hours by default, 10 minutes to 7 days),
- * and what waits survives a restart.
- *
- *  - At the default window a request is still pending after 11 minutes,
- *    and Needs you still lists it.
- *  - It expires at the configured limit, read per ask.
- *  - Allow on an old request whose target changed returns the check's
- *    error and runs nothing.
- *  - The queue is written under the state dir: a rebuilt queue has the
- *    same pending request, same id and expiry, and Allow runs it.
- *  - A queue file that can't be read gives "lost", never an empty queue
- *    with no trace; so does a request whose action no longer exists, or
- *    one a restart cut off mid-run.
- *  - The MCP tool texts report the configured window, not "10 minutes".
- *
- * Temp dirs only; invented names only.
- */
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -27,14 +8,14 @@ import {
   heldWriteWaitMinutes,
 } from "../../../src/shared/den-config.js";
 import { patchCliRows } from "../../../src/shared/settings-cli-rows.js";
-import { ApprovalQueue } from "../../../src/ui/server/approvals.js";
+import { ApprovalQueue } from "../../../src/approvals/approvals.js";
 import {
   approvalView,
   createApprovalQueue,
   type HeldActions,
-} from "../../../src/ui/server/approval-routes.js";
-import { heldWaiting } from "../../../src/ui/server/held-bell.js";
-import { toolsFor } from "../../../src/ui/mcp/tools.js";
+} from "../../../src/approvals/approval-routes.js";
+import { heldWaiting } from "../../../src/notifications/held-bell.js";
+import { toolsFor } from "../../../src/mcp/tools.js";
 
 const MIN = 60_000;
 const tmp = (p: string) => fs.mkdtempSync(path.join(os.tmpdir(), p));
@@ -54,7 +35,6 @@ describe("issue 742: the window is a setting", () => {
     expect(
       heldWriteWaitMinutes(() => ({ held_writes: { wait_minutes: 30 } })),
     ).toBe(30);
-    // Out of range or not a number: the default, never a shorter wait.
     for (const bad of [5, 20000, "x", 0])
       expect(
         heldWriteWaitMinutes(() => ({ held_writes: { wait_minutes: bad } })),
@@ -150,7 +130,6 @@ describe("issue 742: Allow on an old request re-checks it", () => {
     const q = createApprovalQueue(actions, () => tmp("den-742-stale-"), {
       now: () => t,
     });
-    // The person's own MCP client asked (an agent's token would need to be live).
     const a = q.request({ ...ask, actor: "person:owner" });
     t += 20 * 60 * MIN;
     exists = true;
@@ -183,7 +162,6 @@ describe("issue 742: waiting requests survive a restart", () => {
     const a = first.request(ask);
     expect(fs.existsSync(file)).toBe(true);
     expect(fs.statSync(file).mode & 0o077).toBe(0);
-    // No temp file left behind (written atomically: tmp + rename).
     expect(fs.readdirSync(dir)).toEqual(["held-writes.json"]);
 
     t += 60 * MIN;
@@ -201,7 +179,6 @@ describe("issue 742: waiting requests survive a restart", () => {
     const r = await again.decide(a.id, "allow", "sess");
     expect(r.ok).toBe(true);
     expect(ran).toEqual([{ name: "helper" }]);
-    // Settled: not written as waiting again.
     const third = new ApprovalQueue(deps);
     expect(third.pending()).toEqual([]);
   });

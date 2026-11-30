@@ -1,38 +1,3 @@
-/**
- * The kit's popover: a small non-modal box anchored to what opened it (a
- * button, a link, or a node in an SVG map), for a card or a short set of
- * actions. Framework-free; the product gives it its content and words.
- *
- *   const pop = openPopover(anchor, {
- *     content,      a Node, or an HTML string the product has escaped
- *     label,        its name (aria-label), or
- *     labelledBy,   the id of an element inside it that names it
- *     placement,    "below" (the default) or "above"; it flips when the
- *                   side asked for has no room
- *     onClose,      called once, when it closes for any reason
- *   });
- *   pop.el          the popover's element (div.den-pop.den-popover)
- *   pop.close(refocus)  close it; refocus puts focus back on the anchor
- *   pop.place()     place it again (after its content changed size)
- *
- * It is role="dialog" and never aria-modal: the page behind it stays live,
- * so there is no focus trap (only the kit's modal dialogs trap focus).
- * Focus moves to its first control, or to the box itself. Esc, a press
- * outside it, or Tab out of it closes it; Esc and a press on nothing
- * focusable put focus back on the anchor, and a press on a control leaves
- * focus there. Tab past its last control goes on to what follows the
- * anchor, and Shift+Tab before its first goes back to the anchor, as if it
- * sat right after the anchor. A press on the open anchor closes it, and
- * that press's click never reaches the anchor, so a page that opens it on
- * click doesn't open it again (nor follows a link anchor's href). An
- * anchor that is a button (an HTML button, or anything with role="button",
- * an SVG node too) says aria-haspopup="dialog", and aria-expanded and
- * aria-controls while it is open. Only one is open at a time: opening
- * another closes the first.
- *
- * It is placed with position: fixed beside the anchor's box, kept 8px
- * inside the viewport, and placed again on scroll and resize.
- */
 
 const GAP = 6;
 const EDGE = 8;
@@ -41,7 +6,6 @@ const FOCUSABLE =
 
 let current = null;
 let seq = 0;
-/** The anchor whose press just closed its popover: that press's click is held back. */
 let held = null;
 let listening = false;
 
@@ -52,7 +16,6 @@ function isButton(el) {
   );
 }
 
-/** Once per page: a new press forgets the held anchor, and the held anchor's click is stopped. */
 function listen() {
   if (listening) return;
   listening = true;
@@ -70,7 +33,6 @@ function listen() {
   );
 }
 
-/** What can take focus, in document order, outside `box`. */
 function tabbables(box) {
   return [...document.querySelectorAll(FOCUSABLE)].filter(
     (n) =>
@@ -81,7 +43,6 @@ function tabbables(box) {
   );
 }
 
-/** Where the box goes: below or above the anchor, inside the viewport. */
 export function placeBox(a, w, h, vw, vh, want = "below") {
   const roomBelow = vh - a.bottom - GAP - EDGE;
   const roomAbove = a.top - GAP - EDGE;
@@ -142,6 +103,7 @@ export function openPopover(anchor, o = {}) {
     document.removeEventListener("pointerdown", down, true);
     document.removeEventListener("keydown", key, true);
     el.removeEventListener("focusout", out);
+    el.removeEventListener("dk-close", shut);
     window.removeEventListener("scroll", place, true);
     window.removeEventListener("resize", place);
     el.remove();
@@ -154,15 +116,15 @@ export function openPopover(anchor, o = {}) {
     o.onClose?.();
   };
 
-  // A press moves focus itself once its own events are done (to a control,
-  // or to nothing, or in WebKit away from a pressed button), so the anchor
-  // takes focus back after that when nothing else has it.
   const refocusLater = () =>
     setTimeout(() => {
       const now = document.activeElement;
       if (anchor.isConnected && (!now || now === document.body)) anchor.focus();
     }, 0);
+  const holding = () => el.hasAttribute("data-dk-hold");
+  const shut = () => close(true);
   function down(e) {
+    if (holding()) return;
     const t = e.target;
     if (!(t instanceof Node) || el.contains(t)) return;
     if (anchor.contains(t)) {
@@ -197,7 +159,7 @@ export function openPopover(anchor, o = {}) {
     after.focus();
   }
   function key(e) {
-    if (e.defaultPrevented) return;
+    if (e.defaultPrevented || holding()) return;
     if (e.key === "Tab" && !e.altKey && !e.ctrlKey && !e.metaKey) return tab(e);
     if (e.key !== "Escape") return;
     const a = document.activeElement;
@@ -207,6 +169,7 @@ export function openPopover(anchor, o = {}) {
     close(true);
   }
   function out(e) {
+    if (holding()) return;
     const to = e.relatedTarget;
     if (to instanceof Node && el.contains(to)) return;
     close(false);
@@ -218,6 +181,7 @@ export function openPopover(anchor, o = {}) {
   document.addEventListener("pointerdown", down, true);
   document.addEventListener("keydown", key, true);
   el.addEventListener("focusout", out);
+  el.addEventListener("dk-close", shut);
   window.addEventListener("scroll", place, true);
   window.addEventListener("resize", place);
   const first = el.querySelector(FOCUSABLE);

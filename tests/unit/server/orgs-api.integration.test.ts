@@ -1,14 +1,3 @@
-/**
- * ORG-1a on the web API (ORG-SPEC C3):
- *   - `GET /api/orgs` entries gain only `default` and `workspaces`; with
- *     those two removed the response is byte for byte what it was (same
- *     entries, order and fields). `?repos=1` keeps `repos` a map from repo
- *     to its owner string.
- *   - `GET /api/<cli>/config` gains `default_org` (= github_org); its `org`
- *     stays the instance org.
- *
- * The real web server in a throwaway distribution; invented orgs only.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -72,7 +61,6 @@ afterAll(async () => {
   fs.rmSync(tmp, { recursive: true, force: true });
 });
 
-/** What /api/orgs answered before ORG-1a, for this distribution. */
 const OLD_ORGS =
   '[{"id":"globex","label":"Globex Corp","color":"#0af"},' +
   '{"id":"acme","label":"acme"},{"id":"Globex","label":"Globex"}]';
@@ -92,7 +80,6 @@ describe("GET /api/orgs", () => {
       ["acme", true, ["main"]],
       ["Globex", false, []],
     ]);
-    // 0.4.45: configured (a company of Den's own) vs a repo's owner only.
     expect(orgs.map((o) => [o.id, o.configured])).toEqual([
       ["globex", true],
       ["acme", false],

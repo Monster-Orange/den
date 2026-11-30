@@ -1,19 +1,3 @@
-/**
- * Issues 1279 and 1065: a watch reported checks that no longer counted as
- * failures.
- *
- * 1. A newer run of the same check on the same head (a re-run, a label
- *    added, a PR's text edited): the older one, cancelled or failed, is
- *    superseded. Only the newest of each name counts, as the PR's own
- *    check list shows.
- * 2. A cancelled check is not a failure: it is counted and listed as
- *    cancelled. That goes for a run watch's jobs too.
- * 3. A push cancels the old head's runs (cancel-in-progress): before a
- *    result with cancelled checks is reported, Den looks at the pull
- *    request's head. Moved, the watch ends as replaced, with no failures
- *    listed; still the head, the result is reported.
- * GitHub is a fake (fake-github.ts).
- */
 import { beforeEach, describe, expect, it } from "@jest/globals";
 import { GithubWatcher } from "../../../../src/shared/github-watch/watcher.js";
 import type { GithubWatchSettings } from "../../../../src/shared/github-watch/settings.js";
@@ -58,7 +42,6 @@ async function rounds(w: GithubWatcher, n: number) {
   }
 }
 
-/** A workflow run on SHA1: check suite `suite`, of workflow `wf`. */
 const wfRun = (
   suite: number,
   wf: number,
@@ -103,7 +86,6 @@ describe("issue 1279: a check superseded on the same head", () => {
       conclusion: "success",
       suite: 1,
     });
-    // A first run, cancelled when an edit started a second; the second passed.
     gh.check(A, SHA1, {
       id: 12,
       name: "closing-keywords",
@@ -120,7 +102,6 @@ describe("issue 1279: a check superseded on the same head", () => {
       suite: 3,
       started_at: "2030-01-01T11:36:00Z",
     });
-    // An unlabelled run failed fast; the labelled run passed.
     gh.check(A, SHA1, {
       id: 14,
       name: "tests",
@@ -135,8 +116,6 @@ describe("issue 1279: a check superseded on the same head", () => {
       conclusion: "success",
       suite: 5,
     });
-    // Suite 1: one workflow; 2 and 3: runs of another (pr-text); 4 and 5:
-    // runs of a third (ci).
     wfRun(1, 70);
     wfRun(2, 71, "completed", "cancelled");
     wfRun(3, 71);
@@ -153,7 +132,6 @@ describe("issue 1279: a check superseded on the same head", () => {
 
   it("two workflows with a job of the same name: both count, the older one's failure too", async () => {
     const w = watcher();
-    // ci.yml and release-gates.yml on one head, each with a job "test".
     gh.check(A, SHA1, {
       id: 31,
       name: "test",
@@ -205,7 +183,6 @@ describe("issue 1279: a check superseded on the same head", () => {
     const mine = told(r.watch.id);
     expect(mine).toHaveLength(1);
     expect(mine[0]!.text).toContain("1 passed, 1 failed");
-    // GitHub was asked which workflow they belong to, once.
     expect(gh.calls.filter((c) => c.includes("head_sha="))).toHaveLength(1);
   });
 
@@ -273,7 +250,6 @@ describe("issue 1065: cancelled is not failed", () => {
     expect(mine[0]!.text).toContain("Cancelled, not passed: shard 2 (");
     expect(mine[0]!.text).not.toContain("Failed:");
     expect(mine[0]!.text).not.toContain("All passed.");
-    // The pull request was looked at before it was reported.
     expect(gh.calls).toContain(`repos/${A}/pulls/1`);
   });
 
@@ -281,7 +257,7 @@ describe("issue 1065: cancelled is not failed", () => {
     const w = watcher();
     const r = await w.create(ask({ pr: 1 }));
     if (!r.ok) throw new Error("not created");
-    gh.pr(A, 1, SHA2); // a push; cancel-in-progress cancels the old head's runs
+    gh.pr(A, 1, SHA2);
     for (let i = 0; i < 12; i++)
       gh.check(A, SHA1, {
         id: 20 + i,

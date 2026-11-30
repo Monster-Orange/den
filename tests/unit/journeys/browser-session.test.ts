@@ -1,18 +1,3 @@
-/**
- * Unit tests for journey browser-session provisioning
- * (src/pillars/journeys/tools/browser-session.ts).
- *
- * Contract under test (plan: jrn-browser-tool packet):
- * - provisionBrowserSession(role, env) mints a FRESH storageState at every
- *   invocation via getCredentials → headlessLogin — no staleness heuristic,
- *   mirroring src/pillars/browser/global-setup.ts which re-mints every run.
- * - headlessLogin is pointed at envConfig.baseUrls.web only.
- * - The auth-file path comes from resolveAuthPath's convention
- *   (playwright/.auth/<role>-<env>.json).
- * - The function returns ONLY the auth-file path — credential values never
- *   appear in the return value or in thrown errors.
- * - Missing credentials fail loudly with an actionable message.
- */
 
 import {
   afterEach,
@@ -23,12 +8,12 @@ import {
   jest,
 } from "@jest/globals";
 
-jest.mock("../../../src/shared/auth/headless-login.js", () => ({
+jest.mock("../../../src/sign-in/auth/headless-login.js", () => ({
   getCredentials: jest.fn(),
   headlessLogin: jest.fn(),
 }));
 
-jest.mock("../../../src/shared/environment/env-selector.js", () => ({
+jest.mock("../../../src/projects/environment/env-selector.js", () => ({
   envSelector: {
     loadEnvironment: jest.fn(),
   },
@@ -37,14 +22,14 @@ jest.mock("../../../src/shared/environment/env-selector.js", () => ({
 import {
   getCredentials,
   headlessLogin,
-} from "../../../src/shared/auth/headless-login.js";
-import { envSelector } from "../../../src/shared/environment/env-selector.js";
+} from "../../../src/sign-in/auth/headless-login.js";
+import { envSelector } from "../../../src/projects/environment/env-selector.js";
 import { TEST_APP } from "./fixtures/test-app.js";
-import { resolveAuthPath } from "../../../src/shared/environment/playwright-env.js";
+import { resolveAuthPath } from "../../../src/projects/environment/playwright-env.js";
 import {
   provisionBrowserSession,
   deriveApiTokenFromSession,
-} from "../../../src/pillars/journeys/tools/browser-session.js";
+} from "../../../src/gate/pillars/journeys/tools/browser-session.js";
 
 const mockedGetCredentials = getCredentials as jest.Mock;
 const mockedHeadlessLogin = headlessLogin as jest.Mock;
@@ -98,8 +83,6 @@ describe("provisionBrowserSession", () => {
     await provisionBrowserSession("admin", "local");
     await provisionBrowserSession("admin", "local");
 
-    // A staleness heuristic would skip the second login; fresh-per-run
-    // provisioning must not.
     expect(mockedGetCredentials).toHaveBeenCalledTimes(2);
     expect(mockedHeadlessLogin).toHaveBeenCalledTimes(2);
   });
@@ -128,8 +111,6 @@ describe("provisionBrowserSession", () => {
     await expect(provisionBrowserSession("user", "local")).rejects.toThrow(
       /No credentials for user/,
     );
-    // The error must name both sourcing paths (the secrets backend locally, env vars
-    // in CI) so the failure is actionable.
     await expect(provisionBrowserSession("user", "local")).rejects.toThrow(
       /E2E_USER_EMAIL/,
     );
@@ -153,7 +134,6 @@ describe("provisionBrowserSession", () => {
   });
 });
 
-// ── deriveApiTokenFromSession (password-grant-free API token) ────────────────
 
 describe("deriveApiTokenFromSession", () => {
   const AUTH_FILE = "/tmp/playwright/.auth/user-local.json";

@@ -1,9 +1,3 @@
-/**
- * Issue 728: installs that share an OS user list their state folders in a
- * registry, so an agent of one install is denied the others' credential
- * files and keys. Each install's server registers itself at start; the
- * entry stays while the folder does (its keys outlive a stop).
- */
 import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -22,7 +16,6 @@ beforeEach(() => {
 });
 afterEach(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
-/** A state folder as an install leaves it: 0700, with a web.secret. */
 function stateDir(name: string): string {
   const d = path.join(tmp, name);
   fs.mkdirSync(d, { mode: 0o700 });
@@ -31,7 +24,6 @@ function stateDir(name: string): string {
   return d;
 }
 
-/** An edge key folder: an existing directory of this user. */
 function keyDir(rel: string): string {
   const d = path.join(tmp, rel);
   fs.mkdirSync(d, { recursive: true });
@@ -51,7 +43,6 @@ describe("issue 728: the install registry", () => {
         "/xs/den/installs",
       );
     expect(registryDir({ HOME: home, DEN_INSTALLS_DIR: "/r" })).toBe("/r");
-    // No distribution's CLI name in it.
     expect(registryDir({ HOME: home })).not.toContain(`/.${product().cli}`);
   });
 

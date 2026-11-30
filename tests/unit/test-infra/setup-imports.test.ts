@@ -1,10 +1,3 @@
-/**
- * Issue 786: the global test setup (tests/setup.ts) loads its modules in
- * every suite's registry before the suite's own jest.mock("fs"). A module
- * that writes files, loaded there, keeps the real fs: a suite that mocks
- * fs then writes for real (into the checkout's config/local). So the
- * setup's import graph never reaches a module that writes.
- */
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";

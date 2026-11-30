@@ -1,14 +1,3 @@
-/**
- * Issue 789: the kit's preview helper in a browser. A host page (served by
- * a small server here, with the kit's own files) mounts a preview whose
- * page has a script that tries to reach the host.
- *
- *  - The frame is sandbox="allow-scripts": its script runs, but the host's
- *    DOM, cookies and storage are out of its reach.
- *  - The width changes with no reload, and the frame scales to fit.
- *  - The theme (to sketch) and mode change with no reload.
- * Needs Playwright's chromium; DEN_SKIP_BROWSER_TESTS=1 skips it.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as http from "http";
@@ -23,7 +12,6 @@ let server: http.Server;
 let base = "";
 let browser: Browser | null = null;
 
-/** The previewed page: a script that tries the host, and says what it got. */
 const INSIDE = `<main id="probe">waiting</main><script>
 var out = [];
 try { out.push("dom:" + parent.document.title); } catch (e) { out.push("dom:blocked"); }
@@ -32,9 +20,6 @@ try { localStorage.getItem("x"); out.push("storage:open"); } catch (e) { out.pus
 document.getElementById("probe").textContent = out.join(" ");
 </script>`;
 
-// INSIDE has a "</script>" of its own: written raw into the host's script,
-// it would end that script early. Each "<" as a JSON \u escape keeps
-// the string whole.
 const INSIDE_JS = JSON.stringify(INSIDE).replace(/</g, "\\u003c");
 
 const HOST = `<!doctype html><html><head><title>host-secret</title></head>
@@ -57,7 +42,6 @@ beforeAll(async () => {
   server = http.createServer((req, res) => {
     const u = new URL(req.url ?? "/", "http://x");
     if (u.pathname === "/") {
-      // No CSP of its own: the frame's sandbox is what's under test.
       res.writeHead(200, {
         "content-type": "text/html",
         "set-cookie": "host=secret; Path=/",
@@ -129,7 +113,6 @@ describe("issue 789: the preview frame", () => {
         const b = document.querySelector<HTMLElement>("[data-den-preview]")!;
         return { width: b.dataset.width, scale: Number(b.dataset.scale) };
       });
-    // data-scale is rounded to 3 places: 600 / 1440 is 0.417.
     expect(await at()).toEqual({
       width: "1440",
       scale: Math.round((600 / 1440) * 1000) / 1000,

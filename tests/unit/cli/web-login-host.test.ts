@@ -1,9 +1,3 @@
-/**
- * 0.4.3: `<cli> web login --host <name>` mints the one-time link for an
- * edge hostname (an edge domain, or an alias such as a VPN name) that
- * routes to this server, instead of localhost; any other name is refused,
- * saying what to add. The code itself is never printed by a test.
- */
 import {
   afterEach,
   beforeEach,
@@ -16,7 +10,7 @@ import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
 
-jest.mock("../../../src/shared/edge/config.js", () => ({
+jest.mock("../../../src/edge/config.js", () => ({
   readWebPort: () => 7777,
   readEdgeConfig: () => ({
     org: "acme",
@@ -30,7 +24,7 @@ jest.mock("../../../src/shared/edge/config.js", () => ({
     },
   }),
 }));
-import { cmdWebLogin } from "../../../src/ui/cli/web-command.js";
+import { cmdWebLogin } from "../../../src/edge/web-command.js";
 import { readWebSecret } from "../../../src/shared/web/web-secret.js";
 import { checkLoginCode } from "../../../src/shared/web/web-session.js";
 
@@ -47,7 +41,6 @@ async function login(args: string[]) {
     out: (s) => (out += s),
     err: (s) => (err += s),
     stateDir: tmp,
-    // Sign-in: the person's own terminal.
     person: { tty: true, line: () => [process.pid, 1] },
   });
   return { code, out, err };

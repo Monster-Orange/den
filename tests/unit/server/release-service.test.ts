@@ -1,13 +1,3 @@
-/**
- * Unit tests for ReleaseService — verify, live-run polling, branch listing,
- * and the wave/gate deploy machinery.
- *
- * Every gh call funnels through execFile("gh", args…), so the tests install a
- * route table keyed on the joined argv: each test declares exactly the GitHub
- * responses its scenario needs, and anything unrouted answers "" (which is
- * what ghSafe yields on a real failure — the service must treat it as
- * "unknown", never as "idle"/"fine").
- */
 
 import {
   describe,
@@ -23,18 +13,16 @@ jest.mock("../../../src/shared/den-config.js", () => ({
   ...jest.requireActual<object>("../../../src/shared/den-config.js"),
   readReleaseConfig: jest.fn(),
 }));
-// config() adds workspace repos with a manifest `release:` block; the tests
-// declare those themselves instead of reading this machine's workspace.
-jest.mock("../../../src/shared/manifest/workspace-manifests.js", () => ({
+jest.mock("../../../src/projects/manifest/workspace-manifests.js", () => ({
   listReposWithManifests: jest.fn(() => []),
 }));
-jest.mock("../../../src/shared/environment-manager/catalog.js", () => ({
+jest.mock("../../../src/projects/environment-manager/catalog.js", () => ({
   readCatalog: jest.fn(() => ({})),
 }));
 
 import { execFile } from "child_process";
-import { listReposWithManifests } from "../../../src/shared/manifest/workspace-manifests.js";
-import { readCatalog } from "../../../src/shared/environment-manager/catalog.js";
+import { listReposWithManifests } from "../../../src/projects/manifest/workspace-manifests.js";
+import { readCatalog } from "../../../src/projects/environment-manager/catalog.js";
 import {
   readReleaseConfig,
   resolveReleaseTarget,
@@ -52,7 +40,6 @@ const mockReadReleaseConfig = readReleaseConfig as jest.MockedFunction<
   typeof readReleaseConfig
 >;
 
-// ── gh route table ────────────────────────────────────────────────────────────
 
 type Route = {
   match: string | RegExp;
@@ -61,10 +48,8 @@ type Route = {
 };
 let routes: Route[] = [];
 
-/** Respond to any gh argv whose joined form contains/matches `match`. */
 const on = (match: string | RegExp, out: string | ((a: string[]) => string)) =>
   routes.push({ match, out });
-/** Make matching gh argv fail (rejects gh(), yields "" from ghSafe()). */
 const onErr = (match: string | RegExp, err = "gh exploded") =>
   routes.push({ match, err });
 
@@ -90,7 +75,6 @@ function installGhMock(): void {
 const ghCalls = (): string[] =>
   mockExecFile.mock.calls.map((c) => (c[1] as string[]).join(" "));
 
-// ── Config fixture ────────────────────────────────────────────────────────────
 
 const cfg = (over: Partial<ReleaseConfig> = {}): ReleaseConfig => ({
   deploy: true,
@@ -113,7 +97,6 @@ beforeEach(() => {
   svc = new ReleaseService();
 });
 
-// ── verifyOne fixtures ────────────────────────────────────────────────────────
 
 const MAIN = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 const OTHER = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
@@ -131,7 +114,6 @@ const dep = (
   ...(creator ? { creator: { login: creator } } : {}),
 });
 
-/** Registers the 4-call happy chain: main → deployments → status → run. */
 function happyRoutes(sha = MAIN): void {
   on("branches/main", MAIN);
   on(
@@ -149,7 +131,6 @@ describe("verifyEnv — status classification (per repo)", () => {
   const row = async () => (await svc.verifyEnv("dev"))[0];
 
   it("errors when the main branch cannot be read", async () => {
-    // No route: ghSafe returns "" for everything.
     const r = await row();
     expect(r.status).toEqual({
       kind: "error",
@@ -194,11 +175,11 @@ describe("verifyEnv — status classification (per repo)", () => {
     on(
       "deployments?environment=dev",
       JSON.stringify([
-        null, // no object
-        { sha: MAIN, created_at: "x", ref: "main" }, // no id
-        dep(11, MAIN, "2026-01-05T00:00:00Z"), // status has no run url
-        dep(12, MAIN, "2026-01-04T00:00:00Z"), // status row empty
-        dep(13, MAIN, "2026-01-03T00:00:00Z"), // owned by a NON-CD workflow
+        null,
+        { sha: MAIN, created_at: "x", ref: "main" },
+        dep(11, MAIN, "2026-01-05T00:00:00Z"),
+        dep(12, MAIN, "2026-01-04T00:00:00Z"),
+        dep(13, MAIN, "2026-01-03T00:00:00Z"),
       ]),
     );
     on("deployments/11/statuses", "success\thttps://example.com/no-run-here");
@@ -207,7 +188,6 @@ describe("verifyEnv — status classification (per repo)", () => {
       "deployments/13/statuses",
       "success\thttps://github.com/TestOrg/files-api/actions/runs/700",
     );
-    // A pulumi-preview style record: state success but owned by ci-preview.yml.
     on(
       "actions/runs/700",
       "success\tactor-a\t.github/workflows/ci-preview.yml",
@@ -254,8 +234,6 @@ describe("verifyEnv — status classification (per repo)", () => {
   });
 
   it("hard-conflicts when the 'successful' deployment belongs to a failed run", async () => {
-    // A late-failing CD run leaves a stale success deployment record behind —
-    // trusting it would report a rollout that never happened.
     on("branches/main", MAIN);
     on(
       "deployments?environment=dev",
@@ -272,7 +250,6 @@ describe("verifyEnv — status classification (per repo)", () => {
       text: "✗ deploy run failure — NOT rolled out",
       t: { key: "rel.st.runConcl", vars: { state: "failure" } },
     });
-    // Actor was empty → falls back to the deployment creator.
     expect(r.deployer).toBe("creator-c");
   });
 
@@ -297,7 +274,6 @@ describe("verifyEnv — status classification (per repo)", () => {
       text: "✗ behind main by 3 commit(s)",
       aheadBy: 3,
     });
-    // No actor and no creator on the deployment → deployer unknown.
     expect(r.deployer).toBeNull();
   });
 
@@ -355,8 +331,8 @@ describe("verifyEnv — status classification (per repo)", () => {
     on(
       "deployments?environment=dev",
       JSON.stringify([
-        dep(2, OTHER, "2026-01-03T00:00:00Z"), // newest CD attempt: failing
-        dep(1, MAIN, "2026-01-02T00:00:00Z"), // live deploy: success, == main
+        dep(2, OTHER, "2026-01-03T00:00:00Z"),
+        dep(1, MAIN, "2026-01-02T00:00:00Z"),
       ]),
     );
     on(
@@ -381,7 +357,7 @@ describe("verifyEnv — caching", () => {
     await svc.verifyEnv("dev");
     const afterFirst = mockExecFile.mock.calls.length;
     const again = await svc.verifyEnv("dev");
-    expect(mockExecFile.mock.calls.length).toBe(afterFirst); // pure cache hit
+    expect(mockExecFile.mock.calls.length).toBe(afterFirst);
     expect(again[0].status.kind).toBe("up-to-date");
 
     await svc.verifyEnv("dev", true);
@@ -393,7 +369,7 @@ describe("verifyEnv — caching", () => {
     await svc.verifyEnv("dev");
     const afterFirst = mockExecFile.mock.calls.length;
 
-    svc.invalidate("sandbox"); // different env — dev cache untouched
+    svc.invalidate("sandbox");
     await svc.verifyEnv("dev");
     expect(mockExecFile.mock.calls.length).toBe(afterFirst);
 
@@ -407,7 +383,6 @@ describe("verifyEnv — caching", () => {
   });
 });
 
-// ── listRepoRuns ──────────────────────────────────────────────────────────────
 
 const runJson = (
   id: string,
@@ -437,7 +412,6 @@ describe("listRepoRuns — live CD state for the Release page poll", () => {
     const [state] = await svc.listRepoRuns();
     expect(state.repo).toBe("files-api");
     expect(state.running).toMatchObject({ id: "3", envHint: "sandbox" });
-    // Newest FINISHED run (not the newest overall, not the oldest).
     expect(state.last).toMatchObject({
       id: "2",
       conclusion: "failure",
@@ -484,18 +458,17 @@ describe("listRepoRuns — live CD state for the Release page poll", () => {
   it("caches for the TTL and shares one in-flight fetch across callers", async () => {
     on("actions/workflows/cd.yml/runs", "[]");
     const [a, b] = await Promise.all([svc.listRepoRuns(), svc.listRepoRuns()]);
-    expect(b).toBe(a); // concurrent callers share the single fetch
+    expect(b).toBe(a);
     expect(mockExecFile.mock.calls.length).toBe(1);
 
-    await svc.listRepoRuns(); // within TTL → cache
+    await svc.listRepoRuns();
     expect(mockExecFile.mock.calls.length).toBe(1);
 
-    await svc.listRepoRuns(true); // forceRefresh → refetch
+    await svc.listRepoRuns(true);
     expect(mockExecFile.mock.calls.length).toBe(2);
   });
 });
 
-// ── listBranches ──────────────────────────────────────────────────────────────
 
 describe("listBranches", () => {
   it("returns [] when gh fails", async () => {
@@ -516,12 +489,10 @@ describe("listBranches", () => {
     mockReadReleaseConfig.mockReturnValue(cfg({ org: undefined }));
     on("branches?per_page", '["z","a"]');
     expect(await svc.listBranches("files-api")).toEqual(["a", "z"]);
-    // org ?? "" → slug degrades to "/repo" rather than "undefined/repo".
     expect(ghCalls()[0]).toContain("repos//files-api/branches");
   });
 });
 
-// ── deploy ────────────────────────────────────────────────────────────────────
 
 const entry = (repo: string, wave: number): DeployPlanEntry => ({
   repo,
@@ -530,7 +501,6 @@ const entry = (repo: string, wave: number): DeployPlanEntry => ({
   wave,
 });
 
-/** Routes for one repo's full dispatch→resolve→monitor chain. */
 function deployRoutes(
   repo: string,
   runId: string,
@@ -590,7 +560,7 @@ describe("deploy — waves, gates, aborts", () => {
     aborted: () => boolean = () => false,
   ): Promise<boolean> => {
     const p = svc.deploy("dev", plan, emit, aborted);
-    await jest.runAllTimersAsync(); // drains the dispatch-settle delays
+    await jest.runAllTimersAsync();
     return p;
   };
 
@@ -610,7 +580,6 @@ describe("deploy — waves, gates, aborts", () => {
       "Wave 1 — dispatch (shop)",
       "Wave 1 — monitor",
     ]);
-    // Wave 1 dispatches only after wave 0's gate.
     const calls = ghCalls();
     expect(calls.findIndex((c) => c.includes("run view 111"))).toBeLessThan(
       calls.findIndex((c) =>
@@ -643,7 +612,7 @@ describe("deploy — waves, gates, aborts", () => {
     expect(ok).toBe(true);
     expect(
       texts().filter((t) => t.includes("waiting 0s before next dispatch")),
-    ).toHaveLength(1); // between the two, not after the last
+    ).toHaveLength(1);
   });
 
   it("aborts the whole deploy when a dispatch fails", async () => {
@@ -659,7 +628,6 @@ describe("deploy — waves, gates, aborts", () => {
         (e) => e.type === "run" && e.conclusion === "dispatch-failed",
       ),
     ).toBe(true);
-    // shop never dispatched.
     expect(ghCalls().some((c) => c.includes("--repo TestOrg/shop"))).toBe(
       false,
     );
@@ -720,13 +688,12 @@ describe("deploy — waves, gates, aborts", () => {
     let flag = false;
     on("workflow run cd.yml --repo TestOrg/files-api", "");
     on("run list --repo TestOrg/files-api", () => {
-      flag = true; // user hits abort while the dispatch settles
+      flag = true;
       return "111";
     });
     const ok = await runDeploy([entry("files-api", 0)], () => flag);
     expect(ok).toBe(false);
     expect(doneEv()?.summary).toBe("Aborted.");
-    // Monitoring never polled the run.
     expect(ghCalls().some((c) => c.includes("run view"))).toBe(false);
   });
 
@@ -753,7 +720,6 @@ describe("deploy — waves, gates, aborts", () => {
   });
 });
 
-// ── Per-environment targets ───────────────────────────────────────────────────
 
 describe("per-environment release targets", () => {
   const north = cfg({
@@ -860,7 +826,6 @@ describe("per-environment release targets", () => {
   });
 });
 
-// ── Manifest release sources (version endpoint, workflow run, none) ─────────
 
 describe("verifyEnv — manifest release sources", () => {
   const mockRepos = listReposWithManifests as jest.MockedFunction<
@@ -918,7 +883,6 @@ describe("verifyEnv — manifest release sources", () => {
     expect(r.source).toBe("version endpoint");
     expect(r.deployedSha).toBe(OTHER);
     expect(r.status.kind).toBe("behind");
-    // No GitHub deployments were read for a version-sourced env.
     expect(ghCalls().some((c) => c.includes("deployments"))).toBe(false);
   });
 

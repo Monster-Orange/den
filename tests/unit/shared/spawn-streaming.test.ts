@@ -1,26 +1,26 @@
-/**
- * Unit tests for spawn-streaming.ts
- *
- * Covers spawnStreaming (standard and daemon modes), spawnDaemon,
- * spawnInteractive, and getServiceLogPath.
- */
 
 import { describe, it, expect, jest, beforeEach } from "@jest/globals";
 import { EventEmitter } from "events";
 
-// Mock child_process.spawn before the module is imported
 jest.mock("child_process", () => ({ spawn: jest.fn() }));
-// Mock fs to avoid touching the real filesystem
 jest.mock("fs", () => ({
+  constants: jest.requireActual<typeof import("fs")>("fs").constants,
+  writeSync: jest.fn(),
+  fstatSync: jest.fn(() => ({ size: 41 })),
   default: {
+    constants: jest.requireActual<typeof import("fs")>("fs").constants,
+    writeSync: jest.fn(),
+    fstatSync: jest.fn(() => ({ size: 41 })),
     mkdirSync: jest.fn(),
     openSync: jest.fn(() => 3),
+    fchmodSync: jest.fn(),
     closeSync: jest.fn(),
     appendFileSync: jest.fn(),
     statSync: jest.fn(() => ({ size: 41 })),
   },
   mkdirSync: jest.fn(),
   openSync: jest.fn(() => 3),
+  fchmodSync: jest.fn(),
   closeSync: jest.fn(),
   appendFileSync: jest.fn(),
   statSync: jest.fn(() => ({ size: 41 })),
@@ -39,7 +39,6 @@ const mockFs = fs as jest.Mocked<typeof fs>;
 
 const mockSpawn = spawn as jest.Mock;
 
-/** Create a minimal mock ChildProcess-like EventEmitter with piped stdout/stderr. */
 function makeMockProc() {
   const proc = new EventEmitter() as ReturnType<typeof spawn>;
   const stdout = new EventEmitter();
@@ -76,7 +75,6 @@ describe("spawnStreaming — standard mode", () => {
       (c) => closes.push(c),
     );
 
-    // Simulate stdout data
     (proc.stdout as EventEmitter).emit("data", Buffer.from("hello world\n"));
     proc.emit("close", 0);
 
@@ -225,7 +223,6 @@ describe("spawnStreaming — standard mode", () => {
       () => {},
     );
 
-    // docker logs emit lines as "text\r\n" — should not produce blank lines
     (proc.stdout as EventEmitter).emit(
       "data",
       Buffer.from("progress\r\ndone\r\n"),
@@ -236,7 +233,6 @@ describe("spawnStreaming — standard mode", () => {
 });
 
 describe("spawnDaemon", () => {
-  /** Make a mock proc for the service spawn (detached, no stdout pipe). */
   function makeDaemonSvcProc() {
     const proc = new EventEmitter() as ReturnType<typeof spawn>;
     (proc as unknown as Record<string, unknown>).unref = jest.fn();
@@ -256,17 +252,21 @@ describe("spawnDaemon", () => {
       () => {},
     );
 
-    expect(mockFs.mkdirSync).toHaveBeenCalledWith("/tmp", { recursive: true });
-    expect(mockFs.appendFileSync).toHaveBeenCalledWith(
-      "/tmp/test.log",
+    expect(mockFs.mkdirSync).toHaveBeenCalledWith("/tmp", {
+      recursive: true,
+      mode: 0o700,
+    });
+    expect(mockFs.writeSync).toHaveBeenCalledWith(
+      3,
       expect.stringContaining("den start"),
     );
-    // MUST be "a" (O_APPEND). Rotation truncates this file in place while the
-    // detached child still holds this fd; only O_APPEND recomputes the offset
-    // to EOF, so a plain write-mode fd would leave a huge sparse hole of NULs.
-    // See src/shared/process/log-rotation.ts.
-    expect(mockFs.openSync).toHaveBeenCalledWith("/tmp/test.log", "a");
-    expect(mockFs.closeSync).toHaveBeenCalledWith(3); // fd returned by mock
+    const c = jest.requireActual<typeof import("fs")>("fs").constants;
+    const flags = (mockFs.openSync as jest.Mock).mock.calls[0]![1] as number;
+    expect(flags & c.O_APPEND).toBe(c.O_APPEND);
+    expect(flags & c.O_NOFOLLOW).toBe(c.O_NOFOLLOW);
+    expect(mockFs.openSync).toHaveBeenCalledWith("/tmp/test.log", flags, 0o600);
+    expect(mockFs.fchmodSync).toHaveBeenCalledWith(3, 0o600);
+    expect(mockFs.closeSync).toHaveBeenCalledWith(3);
   });
 
   it("spawns service detached with log fd, then spawns tail", () => {
@@ -282,7 +282,6 @@ describe("spawnDaemon", () => {
       () => {},
     );
 
-    // First call: service process
     expect(mockSpawn).toHaveBeenNthCalledWith(
       1,
       "make up",
@@ -293,11 +292,9 @@ describe("spawnDaemon", () => {
         stdio: ["ignore", 3, 3],
       }),
     );
-    // Second call: tail process
     expect(mockSpawn).toHaveBeenNthCalledWith(
       2,
       "tail",
-      // From this run's first byte (log size after the stamp, plus one).
       ["-F", "-c", "+42", "/tmp/test.log"],
       expect.objectContaining({ stdio: ["ignore", "pipe", "ignore"] }),
     );
@@ -490,7 +487,6 @@ describe("spawnStreaming — daemon mode", () => {
       "/tmp/daemon.log",
     );
 
-    // Should have spawned two processes (service + tail)
     expect(mockSpawn).toHaveBeenCalledTimes(2);
     expect(result).toBe(tailProc);
   });

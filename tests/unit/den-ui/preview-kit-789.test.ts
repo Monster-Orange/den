@@ -1,10 +1,3 @@
-/**
- * Issue 789: the kit's preview helper (preview.js), the parts that need no
- * browser: the frame's document, the checks on what goes into it, its
- * package export and Den serving it. The frame itself (sandbox,
- * width, theme, a script inside can't reach the host) is
- * preview-kit-789.browser.test.ts.
- */
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -112,7 +105,7 @@ describe("issue 789: the helper ships", () => {
     expect(pkg.exports["./preview-frame"]).toBe("./src/preview-frame.js");
     expect(pkg.exports["./themes/sketch.css"]).toBe("./src/themes/sketch.css");
     const assets = fs.readFileSync(
-      path.join(ROOT, "src/ui/server/ui-assets.ts"),
+      path.join(ROOT, "src/page-kit/ui-assets.ts"),
       "utf8",
     );
     for (const f of ["preview.js", "preview-frame.js", "themes/sketch.css"])

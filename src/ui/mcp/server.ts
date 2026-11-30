@@ -1,10 +1,3 @@
-/**
- * `<cli> mcp`: an MCP server over stdio, a thin client of the running web
- * server, dialed where it listens (web-dial.ts). Agents and the web UI share one
- * state and one set of guards; nothing is started implicitly.
- *
- * stdout carries the protocol only: diagnostics go to stderr.
- */
 import { z } from "zod";
 import { isServerScope } from "../../shared/agents/server-agent.js";
 import { randomUUID } from "crypto";
@@ -56,26 +49,14 @@ export interface DenMcpOptions {
   cfg: ResolvedMcpConfig;
   baseUrl: string;
   cli: string;
-  /** One id per MCP server process, recorded with every action. */
   session?: string;
   pid?: number;
-  /** For tests: an API in place of the HTTP client. */
   api?: DenApi;
   log?: (line: string) => void;
-  /** `--workspace` + `--actor`: one workspace, one agent (AG-2a-core). */
   scope?: McpScope;
-  /**
-   * #384: the engine these tools loaded against the one on disk (default:
-   * engineWatch on the engine root, read now).
-   */
   engine?: { check(): EngineCheck };
 }
 
-/**
- * What the MCP server tells every client at the start: unscoped, the
- * server agent's (ON-6), or a project's agent's. #176: every tool it names
- * is one the caller has (agent-messages-name-real-tools.test.ts).
- */
 export function mcpInstructions(
   opts: Pick<DenMcpOptions, "cfg" | "cli" | "scope">,
 ): string {
@@ -111,14 +92,8 @@ export function createDenMcpServer(opts: DenMcpOptions): McpServer {
   const p = product();
   const session = opts.session ?? randomUUID();
   const log = opts.log ?? ((l: string) => process.stderr.write(`${l}\n`));
-  // Scoped, each workspace tool is registered pinned (MCP-2.2): "this
-  // workspace only", and no workspace parameter unless there are grants.
-  // ON-6: the server agent's scope is the whole Den (its tools unpinned).
   const toolScope = workspaceScope(opts.scope);
   const tools = toolsFor(opts.cfg, toolScope);
-  // #384: this process outlives a Den update (an agent's is a child of its
-  // session); once npm has replaced the engine under it, each answer says
-  // its tools are the old Den's, and how to load the new ones.
   const engine = opts.engine ?? engineWatch(getEngineRoot);
   const isAgent = opts.scope?.actor.startsWith("agent:") === true;
   const server = new McpServer(
@@ -128,14 +103,12 @@ export function createDenMcpServer(opts: DenMcpOptions): McpServer {
     },
   );
 
-  // The client's self-reported name/version, known once it has initialized.
   const client = () => server.server.getClientVersion();
   const api =
     opts.api ??
     createDenApi({
       baseUrl: opts.baseUrl,
       cli: opts.cli,
-      // Serve nothing from another distribution's server on the port.
       identity: { own: ownServer() },
       headers: () =>
         agentAuditHeaders({
@@ -151,13 +124,9 @@ export function createDenMcpServer(opts: DenMcpOptions): McpServer {
     cfg: opts.cfg,
     cli: opts.cli,
     ...(toolScope ? { scope: toolScope } : {}),
+    ...(opts.scope ? { actor: opts.scope.actor } : {}),
   };
 
-  // A pinned tool with no workspace parameter (no grants) still takes a
-  // `workspace` someone names, so that Den refuses it (callTool, scope.ts)
-  // instead of the SDK dropping the key and answering about this workspace
-  // (0.4.28-dev.0's gate: agent_helpers {workspace:"west"} answered for
-  // "default"). Not advertised; the one-shot path does the same.
   const unpinned = new Map(toolsFor(opts.cfg).map((t) => [t.name, t]));
   const schemaOf = (t: (typeof tools)[number]) =>
     toolScope &&
@@ -212,16 +181,10 @@ export function createDenMcpServer(opts: DenMcpOptions): McpServer {
   return server;
 }
 
-/**
- * The scope the tools are pinned to: a workspace's, or none for the
- * server agent's (ON-6), whose calls still carry its actor and scope in
- * the audit headers.
- */
 function workspaceScope(scope: McpScope | undefined): McpScope | undefined {
   return scope && !isServerScope(scope.workspace) ? scope : undefined;
 }
 
-/** The audit fields a scope adds to every call's headers (none unscoped). */
 function scopeInfo(scope: McpScope | undefined): {
   agent?: string;
   workspace?: string;
@@ -268,11 +231,6 @@ export const MCP_USAGE = (cli: string): string =>
     `Register it with your agents: ${cli} mcp clients, then ${cli} mcp connect <client> (or --all).`,
   ].join("\n");
 
-/**
- * The first argument `<cli> mcp` doesn't take (after the scope flags), or
- * null. It takes --port <n> (or --port=<n>), --list, and --call <tool>
- * ['<json>']; anything else fails closed (exit 2), never ignored.
- */
 export function unknownMcpArg(argv: readonly string[]): string | null {
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
@@ -283,7 +241,6 @@ export function unknownMcpArg(argv: readonly string[]): string | null {
     }
     if (a.startsWith("--port=")) continue;
     if (a === "--call") {
-      // The tool, then its JSON arguments when they aren't a flag.
       i++;
       const next = argv[i + 1];
       if (next !== undefined && !next.startsWith("--")) i++;
@@ -294,12 +251,10 @@ export function unknownMcpArg(argv: readonly string[]): string | null {
   return null;
 }
 
-/** A one-shot invocation: `--list`, or `--call <tool> [json]`. */
 export type OneShot =
   | { kind: "list" }
   | { kind: "call"; tool: string; args: Record<string, unknown> };
 
-/** The one-shot `argv` asks for, or null for the stdio server. */
 export function parseOneShot(argv: string[]): OneShot | null {
   const i = argv.indexOf("--call");
   if (i !== -1) {
@@ -333,22 +288,16 @@ export interface OneShotOptions {
   err?: (text: string) => void;
 }
 
-/**
- * Run a one-shot through the tool layer the stdio server uses (callTool:
- * mcp.actions, every guard, redaction). Returns the exit code.
- */
 export async function runOneShot(
   shot: OneShot,
   opts: OneShotOptions,
 ): Promise<number> {
   const out = opts.out ?? ((t: string) => process.stdout.write(t));
-  // The tools exactly as the stdio server registers them: pinned when scoped.
   const toolScope = workspaceScope(opts.scope);
   const tools = toolsFor(opts.cfg, toolScope);
   if (shot.kind === "list") {
     const names = tools.map((t) => t.name);
     out(names.length ? `${names.join("\n")}\n` : "");
-    // Stdout stays one name a line; the state goes to stderr.
     (opts.err ?? ((t: string) => process.stderr.write(t)))(
       `${approvalsState(opts.cfg)}\n`,
     );
@@ -359,13 +308,8 @@ export async function runOneShot(
     cfg: opts.cfg,
     cli: opts.cli,
     ...(toolScope ? { scope: toolScope } : {}),
+    ...(opts.scope ? { actor: opts.scope.actor } : {}),
   };
-  // The stdio server validates arguments against each tool's schema (the
-  // SDK does it); a one-shot must too, and strictly: it is typed by hand, so
-  // an unknown or misspelt key is an error, not silently dropped. Scoped,
-  // the schema is the pinned one; a `workspace` it dropped (no grants) is
-  // still taken, so naming another workspace gets Den's refusal (callTool),
-  // never a silent answer about the scope's own.
   let args = shot.args;
   const tool = tools.find((t) => t.name === shot.tool);
   if (tool) {
@@ -394,16 +338,6 @@ export async function runOneShot(
   return r.isError ? 1 : 0;
 }
 
-/**
- * SEC-1c: the MCP server Den starts for an agent carries the agent's actor
- * token (#70: the file DEN_ACTOR_TOKEN_FILE names, inherited from the
- * agent's session; DEN_ACTOR_TOKEN from an older session) as the
- * credential of every call (cliAuthHeaders), and the web server records
- * that token's agent as the actor. Why it must not start, or null: a token
- * minted for another agent than `--actor`, or one this distribution never
- * minted. With no token it runs as before (a person's own scoped server:
- * the person token, its --actor an unverified claim).
- */
 export function actorTokenRefusal(
   scope: McpScope | null,
   env: NodeJS.ProcessEnv,
@@ -425,18 +359,12 @@ export function actorTokenRefusal(
   return null;
 }
 
-/**
- * The line the stdio server prints at start (stderr). Its actor reads
- * `as agent:<id>` only when DEN_ACTOR_TOKEN verified it (actorTokenRefusal
- * passed with a token); without one the actor is a claim, and says so.
- */
 export function mcpStartupLine(o: {
   cli: string;
   tools: number;
   actions: readonly string[];
   baseUrl: string;
   scope: McpScope | null;
-  /** A DEN_ACTOR_TOKEN that matched the scope's actor and workspace. */
   verified: boolean;
 }): string {
   const { scope } = o;
@@ -454,7 +382,6 @@ export function mcpStartupLine(o: {
   );
 }
 
-/** Run `<cli> mcp` until stdin closes (or one `--call` / `--list`). */
 export async function runMcp(rawArgv: string[]): Promise<void> {
   const cli = product().cli;
   if (rawArgv[0] === "headers") {
@@ -493,7 +420,6 @@ export async function runMcp(rawArgv: string[]): Promise<void> {
     return;
   }
   if (scope?.grants?.length) {
-    // A grant is config: a flag alone never widens a scope.
     let refused: string | null;
     try {
       refused = checkGrants(scope, readAgentsConfig());
@@ -518,7 +444,6 @@ export async function runMcp(rawArgv: string[]): Promise<void> {
   const baseUrl = denWebBase(port);
   const shot = parseOneShot(argv);
   if (shot) {
-    // Recorded like any MCP action: actor agent, this process, one session.
     const session = randomUUID();
     const api = createDenApi({
       baseUrl,
@@ -533,8 +458,6 @@ export async function runMcp(rawArgv: string[]): Promise<void> {
           ...scopeInfo(scope ?? undefined),
         }),
     });
-    // Say the scope on stderr (stdout is the result): a one-shot that ran
-    // unscoped must never pass for a scoped one.
     if (scope)
       process.stderr.write(
         `${cli} mcp --call: scoped to ${scope.workspace} as ${scope.actor}` +
@@ -565,19 +488,11 @@ export async function runMcp(rawArgv: string[]): Promise<void> {
       actions: cfg.actions,
       baseUrl,
       scope,
-      // actorTokenRefusal passed: a token, if any, is this scope's.
       verified: isAgentTokenEnv(process.env),
     }),
   );
 }
 
-/**
- * Issue 335: `<cli> mcp headers <name>`, the headersHelper of a project's
- * extra MCP server: prints `{"Authorization":"Bearer …"}` for the calling
- * agent's own project (its token says which), read from the install's
- * secrets store now. Stdout is Claude Code's; errors go to stderr, never
- * with the bearer.
- */
 export async function runMcpHeaders(argv: string[]): Promise<number> {
   const cli = product().cli;
   const name = argv[0];

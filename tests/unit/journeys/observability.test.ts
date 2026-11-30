@@ -1,9 +1,3 @@
-/**
- * Unit tests for the journeys observability event bus + SDK-stream mapper.
- * The bus is the single source of the live stream, events.jsonl, and the
- * report timeline; the mapper turns raw SDK messages into condensed,
- * secret-free events. Both are pure/injectable so no SDK or agent is needed.
- */
 
 import * as fs from "fs";
 import * as os from "os";
@@ -14,14 +8,14 @@ import {
   JourneyEventBus,
   formatLiveLine,
   type JourneyEvent,
-} from "../../../src/pillars/journeys/observability/events.js";
+} from "../../../src/gate/pillars/journeys/observability/events.js";
 import {
   createMapperState,
   flushAssistantText,
   sdkMessageToEvents,
   summarizeArgs,
   summarizeResult,
-} from "../../../src/pillars/journeys/observability/sdk-mapper.js";
+} from "../../../src/gate/pillars/journeys/observability/sdk-mapper.js";
 
 function tmpFile(): string {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "jrn-obs-"));
@@ -90,10 +84,7 @@ describe("JourneyEventBus", () => {
   });
 
   it("throws EventLeakError if a secret survives redaction (fail closed)", () => {
-    // A secret that also appears verbatim as the redaction sentinel edge
-    // case: simulate by emitting a raw object the redactor cannot reach.
     const bus = new JourneyEventBus({ secrets: ["tok"], clock: () => 0 });
-    // interception_error IS redacted, so this must NOT throw:
     expect(() =>
       bus.emit({ kind: "interception_error", message: "tok leaked" }),
     ).not.toThrow();
@@ -101,9 +92,6 @@ describe("JourneyEventBus", () => {
   });
 
   it("fails closed when a secret hides in a non-redacted numeric-adjacent field", () => {
-    // ledger_binding.id is not run through the string redactor (ids are not
-    // secrets by contract). If a secret ever equals an id, the post-serialize
-    // guard catches it and throws rather than persisting the leak.
     const bus = new JourneyEventBus({ secrets: ["c-secret"], clock: () => 0 });
     expect(() =>
       bus.emit({
@@ -188,7 +176,6 @@ describe("sdkMessageToEvents", () => {
       },
     };
     const events = sdkMessageToEvents(message, state);
-    // No turn_started per assistant frame — text is flushed, then the tool.
     expect(events).toEqual([
       { kind: "assistant_text", text: "Creating an item" },
       expect.objectContaining({
@@ -202,8 +189,6 @@ describe("sdkMessageToEvents", () => {
   });
 
   it("coalesces per-token assistant deltas into ONE assistant_text", () => {
-    // The SDK streams one token per assistant frame ("I'll", " run", …).
-    // Feeding many deltas must buffer, emitting nothing, until a flush.
     const state = createMapperState();
     const deltas = ["I'll", " run", " the", " journey"];
     const emitted = deltas.flatMap((text) =>
@@ -217,8 +202,7 @@ describe("sdkMessageToEvents", () => {
         state,
       ),
     );
-    expect(emitted).toEqual([]); // buffered, nothing emitted yet
-    // A trailing reply (no following signal) is flushed by the runner.
+    expect(emitted).toEqual([]);
     expect(flushAssistantText(state)).toEqual([
       { kind: "assistant_text", text: "I'll run the journey" },
     ]);
@@ -292,8 +276,6 @@ describe("sdkMessageToEvents", () => {
   });
 
   it("maps a usage message to a turn_ended, incrementing the turn", () => {
-    // usage is the SDK's real turn boundary, so it advances the counter
-    // (3 → 4) rather than reading a turn set by assistant frames.
     const state = createMapperState();
     state.turn = 3;
     const message: SDKMessage = {
@@ -314,9 +296,6 @@ describe("sdkMessageToEvents", () => {
   });
 
   it("unwraps an MCP-routed custom tool_call to its real tool + result", () => {
-    // Exact wire shape from a staging transcript: custom tools route through
-    // the SDK MCP bridge as name:"mcp" with args.{providerIdentifier,
-    // toolName, args} and result.value.content[].text.text.
     const state = createMapperState();
     const message: SDKMessage = {
       type: "tool_call",

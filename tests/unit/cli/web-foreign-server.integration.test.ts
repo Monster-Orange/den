@@ -1,18 +1,3 @@
-/**
- * `<cli> web up|down|restart` never act on another distribution's server.
- *
- * Several distributions can run a Den web server on one machine. One with
- * its port set to where another distribution's server already ran got
- * "OK ... web is already running" and stopped; `web down` would have
- * SIGTERMed the other server, which looks like ours by its command line
- * when both use the same linked engine.
- *
- * Real bin/den in a throwaway distribution, against a stand-in server: a
- * child node process run from ANOTHER distribution's directory whose
- * command line names this engine's server entry point (as a linked
- * engine's server does), answering /api/health and the UI page the way
- * Den does, and /api/server-info with a root that is not ours.
- */
 import { afterAll, afterEach, describe, expect, it } from "@jest/globals";
 import { spawnSync, type ChildProcess } from "child_process";
 import * as fs from "fs";
@@ -29,7 +14,6 @@ function write(file: string, content: string): void {
   fs.writeFileSync(file, content);
 }
 
-/** A distribution at tmpBase/<name>. */
 function makeRoot(name: string): string {
   const root = path.join(tmpBase, name);
   write(path.join(root, "den.yml"), "product:\n  name: den\n");
@@ -68,12 +52,9 @@ interface Fake {
 }
 const fakes: Fake[] = [];
 
-/** Start the stand-in, run from `cwd`, answering server-info with `info`. */
 async function startFake(cwd: string, info: object): Promise<Fake> {
   const child = spawnServer(
     process.execPath,
-    // The extra argument puts this engine's server entry point on the
-    // command line, as a server run from a linked engine has it.
     [FAKE, path.join(ENGINE, "src/ui/server/index.ts")],
     {
       cwd,
@@ -99,7 +80,6 @@ function alive(f: Fake): boolean {
   return f.child.exitCode === null && f.child.signalCode === null;
 }
 
-/** `bin/den web <args>` in `root`, no TTY; output with colour off. */
 function den(
   root: string,
   args: string[],
@@ -178,7 +158,6 @@ describe("web up/down/restart against another distribution's server", () => {
       product: "acme-ops",
     });
     const { out, status } = den(root, ["down", "--port", `${fake.port}`]);
-    // Give a SIGTERM, had one been sent, time to land.
     await new Promise((r) => setTimeout(r, 500));
     expect(alive(fake)).toBe(true);
     expect(out).toContain(
@@ -216,7 +195,6 @@ describe("web up/down/restart against another distribution's server", () => {
       "--port",
       `${fake.port}`,
     ]);
-    // D80: this root has no address set: said so, never localhost.
     expect(out).toMatch(
       /OK Den web is already running at \(address not set: run `den web url <address>`\)/,
     );
@@ -233,7 +211,6 @@ describe("web up/down/restart against another distribution's server", () => {
       "--port",
       `${fake.port}`,
     ]);
-    // D80: this root has no address set: said so, never localhost.
     expect(out).toMatch(
       /OK Den web is already running at \(address not set: run `den web url <address>`\)/,
     );

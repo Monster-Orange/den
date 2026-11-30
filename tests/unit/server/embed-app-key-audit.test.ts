@@ -1,12 +1,3 @@
-/**
- * Issue 334: a state read with an app key is a use, and is audited: the
- * key's id, the route, when, and how it ended (ok, refused). Never the
- * key, never a body. A polling app doesn't flood the trail: one line per
- * key, route and outcome per window (embed.app_key_audit_window_seconds,
- * 60 by default), with the count of reads in it.
- *
- * Invented names only.
- */
 import { describe, expect, it } from "@jest/globals";
 import { AppKeyUseAudit } from "../../../src/ui/server/embed-routes.js";
 import {

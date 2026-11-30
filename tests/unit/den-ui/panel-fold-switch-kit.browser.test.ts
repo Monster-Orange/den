@@ -1,24 +1,3 @@
-/**
- * den-ui: the panel fold toggle (issue 548), the folded panel's edge strip
- * (issue 549) and the switch (issue 551) in a browser, with no product
- * around them: a bare page links tokens.css, base.css, panel-fold.css and
- * switch.css, draws the three with the kit's builders and wires them to a
- * host that keeps the state (a side panel that folds away).
- *
- *   - the toggle: a press calls onToggle(next) and moves aria-pressed;
- *     Enter and Space press it; focus stays on it; set() moves it with no
- *     call; pressed wears --sunken and --border-strong
- *   - the strip: 40px wide; Show panel calls onShow; when the host hides
- *     the strip and leaves focus there, focus goes to the toggle for the
- *     same panel; a focus the host moved itself is kept; setCount
- *   - the switch: role=switch named by its label, described by its help;
- *     Space, Enter and a click on its words call onChange(on); disabled is
- *     out of the tab order and calls nothing; the track is --accent-fill
- *     on, --border-strong off; the knob moves only without reduced motion
- *   - at 1280 and 390, light and dark: colours from the tokens; at 390
- *     every control is a 44px target
- *   - es and ja words
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -154,7 +133,6 @@ const focused = (p: Page) =>
       document.activeElement?.getAttribute("class") ||
       document.activeElement?.tagName,
   );
-/** A token's computed colour, as a colour property would read it. */
 const token = (p: Page, name: string) =>
   p.evaluate((n) => {
     const probe = document.createElement("i");
@@ -385,7 +363,6 @@ describe("the look: 1280 and 390, light and dark", () => {
       it(`${width} ${mode}: colours from the tokens; focus rings; sizes`, async () => {
         if (skip()) return;
         const p = await open({ width, mode, touch: width === 390 });
-        // The toggle, pressed: sunken, the strong border, the text colour.
         expect(await style(p, FOLD, "background-color")).toBe(
           await token(p, "--sunken"),
         );
@@ -394,16 +371,13 @@ describe("the look: 1280 and 390, light and dark", () => {
         );
         expect(await style(p, FOLD, "color")).toBe(await token(p, "--text"));
         await p.click(FOLD);
-        // Off the button (a hover is the strong border).
         await p.mouse.move(width - 2, 790);
-        // Not pressed: no fill, the quiet border.
         expect(await style(p, FOLD, "background-color")).toBe(
           "rgba(0, 0, 0, 0)",
         );
         expect(await style(p, FOLD, "border-top-color")).toBe(
           await token(p, "--border"),
         );
-        // The strip: surface, border; the count in the accent's text colour.
         expect(await style(p, STRIP, "background-color")).toBe(
           await token(p, "--surface"),
         );
@@ -411,7 +385,6 @@ describe("the look: 1280 and 390, light and dark", () => {
           await token(p, "--accent-text"),
         );
         expect((await box(p, STRIP)).w).toBe(40);
-        // Focus rings: 2px of the accent.
         await p.focus(SHOW);
         await p.keyboard.press("Shift+Tab");
         await p.keyboard.press("Tab");
@@ -420,7 +393,6 @@ describe("the look: 1280 and 390, light and dark", () => {
         );
         expect(await style(p, SHOW, "outline-width")).toBe("2px");
         await p.keyboard.press("Enter");
-        // The switch: on is the accent fill, off the strong border.
         expect(await style(p, "#sw", "background-color")).toBe(
           await token(p, "--accent-fill"),
         );
@@ -444,7 +416,6 @@ describe("the look: 1280 and 390, light and dark", () => {
         expect(await style(p, "#sw", "outline-color")).toBe(
           await token(p, "--accent"),
         );
-        // Sizes: 44px targets on a phone; the desktop's own sizes else.
         const fold = await box(p, FOLD);
         const sw = await box(p, ".den-switch");
         expect(sw.h).toBeGreaterThanOrEqual(44);
@@ -464,7 +435,6 @@ describe("the look: 1280 and 390, light and dark", () => {
           await p.click(FOLD);
           expect(await box(p, SHOW)).toEqual({ w: 32, h: 32 });
         }
-        // No sideways scroll.
         expect(
           await p.evaluate(
             () => document.documentElement.scrollWidth <= window.innerWidth,

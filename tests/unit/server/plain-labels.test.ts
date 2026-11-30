@@ -1,11 +1,5 @@
-/**
- * Two labels that read wrong in 0.4.5:
- *  - a Linked devices line said "signed in with approved with a code";
- *  - an agent's refusal named "the lock", which 0.4.4 removed (the admin
- *    password is asked for only when sudo runs).
- */
 import { describe, expect, it } from "@jest/globals";
-import { deviceLine } from "../../../src/ui/server/public/settings-registry.js";
+import { deviceLine } from "../../../src/settings/ui/settings-registry.js";
 import {
   agentRefusal,
   type AgentPrincipal,
@@ -21,7 +15,6 @@ describe("Linked devices: how a device signed in", () => {
     expect(d("github", "octo")).toBe("signed in with GitHub (@octo)");
     expect(d("code")).toBe("approved with a code");
     expect(d("link")).toBe("signed in with a one-time link");
-    // 0.4.12: the install's setup link (?claim=).
     expect(d("claim")).toBe("claimed with a setup link");
   });
 });

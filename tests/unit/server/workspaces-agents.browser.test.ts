@@ -1,20 +1,3 @@
-/**
- * The Workspaces page's Agents section (AG-4a, AG spec §5c) in a real
- * browser: under the repo table, one row per agent of the selected
- * workspace (persona and id, runtime, state, cwd, started at), Stop, and
- * Resume where the record allows it; "+ Start agent" picks a persona and a
- * runtime and calls the start route; the workspace header counts the
- * agents. The header links to the Agents page ("Open in Agents →", for
- * the workspace) and a row with a session has Open (its terminal there,
- * AG-4a-term). In ja too. Each
- * page signs in first (SEC-1b: Start and Resume are shell-grade).
- *
- * The real server on the demo distribution with a session host in this
- * process (helpers/agents-page-server.ts): a scripted PTY, so nothing an
- * agent starts runs, and a `claude` shim that must never run. Invented
- * names only (north, south).
- * Needs Playwright's chromium; DEN_SKIP_BROWSER_TESTS=1 skips it.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -31,7 +14,6 @@ import { launchBrowser } from "../helpers/browser.js";
 let s: AgentsPageServer | null = null;
 let browser: Browser | null = null;
 let latest = "";
-// The server checks the PTY module is there before it asks the host.
 const PTY = loadPty().available;
 
 beforeAll(async () => {
@@ -49,9 +31,6 @@ beforeAll(async () => {
         version: string;
       }[]
     )[0]?.version ?? "";
-  // Two records as `agents start` leaves them, their sessions gone (a
-  // reboot): one in each workspace.
-  // Each with its conversation's token: only then can it resume (AG-14.2).
   s.seed({
     id: "scout",
     persona: "reviewer",
@@ -75,23 +54,19 @@ afterAll(async () => {
 
 const skip = () => !browser;
 
-/** Workspaces for `ws`, its Agents section listed, the lock known. */
 async function open(ws: string): Promise<Page> {
   const ctx = await browser!.newContext({
     viewport: { width: 1440, height: 900 },
   });
   await ctx.addInitScript((v) => {
     try {
-      // No What's new dialog over the page: its latest version is seen.
       for (const k of ["den-changelog-seen", "acme-changelog-seen"])
         localStorage.setItem(k, v);
     } catch {
-      /* none */
+      /* empty */
     }
   }, latest);
   const p = await ctx.newPage();
-  // SEC-1b: Start and Resume are shell-grade, so the browser signs in as a
-  // person does, through a one-time /auth link (never a bypass).
   await signInPage(p, s!.stateDir, s!.base, `/?ws=${ws}`);
   await p.waitForSelector(
     `#agents-section[data-ws="${ws}"] #agent-table tbody tr:not(.tbl-none), #agents-section[data-ws="${ws}"] #agent-table tbody tr.tbl-none td:not(:empty)`,
@@ -116,7 +91,6 @@ describe("the Agents section", () => {
     expect(runtime.trim()).toBe("den-claude");
     expect(state.trim()).toBe("interrupted");
     expect(cwd.trim()).toBe(s!.wsDir("north"));
-    // The page's own format of the record's startedAt: a date, not "—".
     expect(started.trim()).not.toBe("—");
     expect(started.trim()).toMatch(/\d/);
     expect(acts.trim()).toBe("Resume");
@@ -125,8 +99,6 @@ describe("the Agents section", () => {
         .getByRole("button", { name: "Resume scout" })
         .count(),
     ).toBe(1);
-    // The repo table's look, measured: heads, cells and the frame
-    // compute the same as the repo table's.
     const look = (sel: string) =>
       p.$eval(sel, (el) => {
         const cs = getComputedStyle(el);
@@ -158,7 +130,6 @@ describe("the Agents section", () => {
           theirs === "#repo-table" ? ".tablewrap:has(#repo-table)" : theirs,
         ),
       );
-    // The section sits under the repo table.
     const [tbl, sec] = await Promise.all([
       p.locator("#repo-table").boundingBox(),
       p.locator("#agents-section").boundingBox(),
@@ -187,7 +158,6 @@ describe("the Agents section", () => {
     const sec = p.locator("#agents-section");
     const all = sec.getByRole("link", { name: "Open in Agents →" });
     expect(await all.getAttribute("href")).toBe("/agents?project=north");
-    // scout's session is gone: nothing to open.
     expect(await row(p, "scout").getByRole("link").count()).toBe(0);
     expect(
       await sec
@@ -204,7 +174,6 @@ describe("the Agents section", () => {
     if (skip()) return;
     const p = await open("south");
     expect((await p.textContent("#ws-agents-count"))?.trim()).toBe("1 agent");
-    // In the header (R24c), before "Open in Graph →".
     const [count, link] = await Promise.all([
       p.locator(".content-header #ws-agents-count").boundingBox(),
       p.locator(".content-header #ws-open-graph").boundingBox(),
@@ -220,7 +189,6 @@ describe("the Agents section", () => {
       (await p.textContent("#ws-agents-count"))!.match(/\d+/)![0],
     );
     await p.click("#agent-start-open");
-    // (An option is never "visible": attached is what a filled list is.)
     await p.waitForSelector(
       '#agent-start-form:not([hidden]) select[name="persona"] option[value="planner"]',
       { state: "attached" },
@@ -252,12 +220,9 @@ describe("the Agents section", () => {
     await p.waitForSelector(
       '#agent-table tr.agent[data-agent="planner"][data-state="running"]',
     );
-    // An id that is its persona still says so, like every other row
-    // (0.4.1-dev.1, a consumer's nit).
     const [named] = await cells(p, "planner");
     expect(named.replace(/\s+/g, " ").trim()).toBe("planner persona planner");
     expect(s!.made).toHaveLength(1);
-    // Gap 7: no folder given, it works in north's repo.
     expect(s!.made[0].opts.cwd).toBe(path.join(s!.tmp, "repos", "notes"));
     expect(fs.existsSync(s!.ran)).toBe(false);
     await p.waitForFunction(
@@ -266,7 +231,6 @@ describe("the Agents section", () => {
         `${n} agents`,
       before + 1,
     );
-    // A running agent has a session: Open, its terminal on the Agents page.
     const { sessionId } = (
       (await res.json()) as { agent: { sessionId: string } }
     ).agent;
@@ -276,7 +240,6 @@ describe("the Agents section", () => {
         .getByRole("link", { name: "Open planner in Agents" })
         .getAttribute("href"),
     ).toBe(`/agents?open=${encodeURIComponent(sessionId)}`);
-    // A running agent: Stop, no Resume.
     expect(
       await row(p, "planner")
         .locator("[data-agent-act]")
@@ -285,8 +248,6 @@ describe("the Agents section", () => {
         ),
     ).toEqual(["stop"]);
 
-    // Stop: TERM to its session; the answer comes once the session has
-    // exited (0.4.8), and the row says stopped.
     const kill = s!.made[0].kill.bind(s!.made[0]);
     s!.made[0].kill = (sig: string) => {
       kill(sig);

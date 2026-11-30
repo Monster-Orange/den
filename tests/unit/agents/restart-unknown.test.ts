@@ -1,9 +1,3 @@
-/**
- * `agents restart <unknown> -w <project>` (and `agents persona`) said
- * "waiting for agent <id>'s turn to end…" before "no agent". Now the agent
- * is checked first, and the closest one in that project is suggested.
- * Invented names only.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import { writeRecord } from "../../../src/shared/agents/records.js";
 import { cmdAgents } from "../../../src/ui/cli/agents-command.js";

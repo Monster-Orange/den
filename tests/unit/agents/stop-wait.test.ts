@@ -1,14 +1,3 @@
-/**
- * 0.4.8: `agents stop` returns once the agent's session has ended, so
- * `agents stop X && agents resume X` never finds X still running. It waits
- * up to stopWaitMs (5 s by default); a session still running then is
- * "still stopping" (exit 1). `--no-wait` returns once TERM is sent, as
- * before. The stop route answers the same way: 200 once ended, 202 with
- * `stillStopping: true` otherwise.
- *
- * A real host on a temp socket and a scripted PTY: a test decides when (or
- * whether) a session ends after TERM. Invented names only.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as http from "http";
@@ -34,7 +23,6 @@ afterEach(async () => {
 
 const agents = (r: Rig, ...args: string[]) => cmdAgents(args, r.deps);
 
-/** A started, prompted planner whose program ends `afterMs` after TERM. */
 async function planner(r: Rig, afterMs: number | null): Promise<ScriptedPty> {
   expect(await agents(r, "start", "-w", "north", "--persona", "planner")).toBe(
     0,
@@ -63,8 +51,6 @@ describe("agents stop waits for the session to end", () => {
     expect(await agents(r, "stop", "planner")).toBe(0);
     const took = Date.now() - t0;
     expect(took).toBeGreaterThanOrEqual(900);
-    // It returned because the session ended, not at the 5 s deadline: the
-    // message says so. A busy runner can stretch the poll past a tighter cap.
     expect(took).toBeLessThan(5000);
     expect(r.out.join("\n")).toMatch(/stopped agent planner .*it has ended/);
     expect(await agents(r, "resume", "planner")).toBe(0);

@@ -1,41 +1,21 @@
-// gate/1391.mjs: personal and strict installs (issue 1391), the asks a
-// personal install drops (issue 1403), and an agent's setting change told
-// in the bell with Undo (issue 1371 Part 2).
-//
-// Real path, on throwaway Dens only (ctx.den2), never the bed's own:
-// - a personal den2: a test install with no install_mode anywhere. Its
-//   doctor and Settings say personal, from default; a stub agent started
-//   there runs outside the sandbox; that agent's own setting_change (a
-//   limit) is written at once, and the bell says so with Undo.
-// - a strict den2: the same, with install_mode: strict in its den.yml from
-//   its first start (the bed's product.denYml). The same ask is held, and
-//   nothing is written while it waits; the person's CLI (`config`, which
-//   runs as the person) can't set install_mode: personal there.
-// Allow, Undo and install_mode in Settings are the person's alone: the
-// fixture person is refused all three (gate/746 proves the Allow), and
-// this check asserts those refusals rather than widening them. A den2 has
-// no person session, so Undo's restore and Allow's run are proved by the
-// unit tests (setting-change, approval routes), not here.
-// Teardown removes the agents and closes both Dens (close() deletes them).
 export const issue = 1391;
 export const items = [1391, 1403, 1371];
 export const clauses = [
   "a fresh install with no install_mode is personal, from default: in Doctor and in Settings",
   "an agent started on a personal install runs outside the sandbox",
-  "on personal, an agent's limit setting_change is written at once, and its bell row says so with Undo, which stays the person's (the fixture's Undo is refused and changes nothing)",
-  "with install_mode: strict in den.yml, the same ask is held: nothing is written while it waits, and the fixture can't Allow it",
+  "on personal, an agent's limit setting_change is written at once, and its bell row says so with Undo: a session that isn't the test operator is refused (403), and the test operator's Undo puts the setting back",
+  "with install_mode: strict in den.yml, the same ask is held: nothing is written while it waits, a session that isn't the test operator can't Allow it (403), and the test operator's Allow writes it",
   "on strict, the person's `config install_mode=personal` is refused, and the mode stays strict, from den.yml",
 ];
 export const timeoutMs = 300000;
 
 const WS = "proj-gate";
 const AGENT = "g1391-agent";
-// A limit setting_change accepts (the agent limits other than
-// max_concurrent are written by hand, issue 1373). Its default is 5 s.
 const KEY = "sessions.close_grace_seconds";
 const VALUE = 7;
 const REASON = "gate check 1391";
 const D2S = [];
+const NOT_OPERATOR = { "x-forwarded-for": "127.0.0.1" };
 
 const msg = (e) => String(e?.message ?? e).slice(0, 200);
 const cut = (s, n = 160) =>
@@ -52,11 +32,6 @@ async function poll(ctx, f, ms, every = 1000) {
   }
 }
 
-/**
- * The key's value in den2's config/local/user.yml, the file a
- * setting_change writes: its digits, "unset" when the file has no such
- * key, or null when the file can't be read.
- */
 function configValue(d2) {
   const text = d2.readBed("config/local/user.yml");
   if (typeof text !== "string") return null;
@@ -65,7 +40,6 @@ function configValue(d2) {
   return m ? m[1] : "unset";
 }
 
-/** What Den answered the agent's call, from the stub's log (codes masked). */
 function mcpSaid(d2) {
   try {
     const rows = d2.stubLog?.(AGENT, { k: "sh" }) ?? [];
@@ -82,7 +56,6 @@ function mcpSaid(d2) {
   }
 }
 
-/** Every bell item, flattened (groups, updates and items alike). */
 function bellItems(body) {
   const out = [];
   const walk = (v) => {
@@ -113,7 +86,6 @@ async function askChange(a) {
   await a.mcp("setting_change", { key: KEY, value: VALUE, reason: REASON });
 }
 
-/** Rows 1 to 3, on a personal den2. */
 async function personalLeg(ctx) {
   const out = {};
   let d2;
@@ -122,7 +94,6 @@ async function personalLeg(ctx) {
   } catch (e) {
     return { error: `den2 (personal): ${msg(e)}` };
   }
-  // (1) Doctor and Settings.
   const doc = d2.cli(["agents", "doctor", "-w", WS]);
   out.doctorLine =
     String(doc?.out ?? "")
@@ -135,7 +106,6 @@ async function personalLeg(ctx) {
     from: s?.install_mode_from ?? null,
     ...(s?.error ? { error: s.error } : {}),
   };
-  // (2) An agent, and its record's sandbox.
   const { a, ms } = await startAgent(d2);
   out.agentRunningMs = ms;
   try {
@@ -146,7 +116,6 @@ async function personalLeg(ctx) {
     out.sandbox = { error: msg(e) };
   }
   if (ms == null) return out;
-  // (3) The agent's own setting_change: written at once, told, undone.
   out.before = configValue(d2);
   await askChange(a);
   out.written = await poll(
@@ -174,14 +143,18 @@ async function personalLeg(ctx) {
       }
     : null;
   if (bell?.row?.undo?.approval) {
-    const u = await d2
-      .fetch("/api/settings/undo", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ approval: bell.row.undo.approval }),
-      })
-      .catch((e) => ({ status: null, body: { error: msg(e) } }));
-    // The person's act: the fixture is refused, and nothing changes.
+    const undo = (headers) =>
+      d2
+        .fetch("/api/settings/undo", {
+          method: "POST",
+          headers: { "content-type": "application/json", ...headers },
+          body: JSON.stringify({ approval: bell.row.undo.approval }),
+        })
+        .catch((e) => ({ status: null, body: { error: msg(e) } }));
+    const n = await undo(NOT_OPERATOR);
+    out.notOperatorUndo = { status: n.status, ok: n.body?.ok === true };
+    out.afterNotOperator = configValue(d2);
+    const u = await undo({});
     out.fixtureUndo = {
       status: u.status,
       ok: u.body?.ok === true,
@@ -192,7 +165,6 @@ async function personalLeg(ctx) {
   return out;
 }
 
-/** Rows 4 and 5, on a den2 strict in den.yml from its first start. */
 async function strictLeg(ctx) {
   const out = {};
   let d2;
@@ -209,7 +181,6 @@ async function strictLeg(ctx) {
   const { a, ms } = await startAgent(d2);
   out.agentRunningMs = ms;
   if (ms != null) {
-    // (4) Held: nothing written, a held write waits; the fixture can't Allow.
     out.before = configValue(d2);
     await askChange(a);
     const held = await poll(
@@ -226,13 +197,19 @@ async function strictLeg(ctx) {
     out.mcp = mcpSaid(d2);
     out.whileHeld = configValue(d2);
     if (held?.id) {
-      const r = await d2
-        .fetch(`/api/approvals/${encodeURIComponent(held.id)}/decide`, {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ decision: "allow" }),
-        })
-        .catch((e) => ({ status: null, body: { error: msg(e) } }));
+      const allow = (headers) =>
+        d2
+          .fetch(`/api/approvals/${encodeURIComponent(held.id)}/decide`, {
+            method: "POST",
+            headers: { "content-type": "application/json", ...headers },
+            body: JSON.stringify({ decision: "allow" }),
+          })
+          .catch((e) => ({ status: null, body: { error: msg(e) } }));
+      const n = await allow(NOT_OPERATOR);
+      out.notOperatorAllow = { status: n.status };
+      await ctx.sleep(1000);
+      out.afterNotOperator = configValue(d2);
+      const r = await allow({});
       out.fixtureAllow = {
         status: r.status,
         ...(r.body?.error ? { error: cut(r.body.error) } : {}),
@@ -241,7 +218,6 @@ async function strictLeg(ctx) {
       out.after = configValue(d2);
     }
   }
-  // (5) The person's CLI can't loosen den.yml's strict.
   const w = d2.cli(["config", "install_mode=personal"]);
   out.loosen = {
     code: w?.code ?? null,
@@ -275,7 +251,7 @@ export async function teardown() {
       if (d.agent(AGENT, { workspace: WS }).state())
         d.agent(AGENT, { workspace: WS }).remove();
     } catch {
-      /* the Den goes with close() */
+      /* empty */
     }
     await d.close().catch(() => {});
   }
@@ -322,11 +298,13 @@ export function expect(cells) {
         p.bell?.undo === true &&
         /without your Allow/.test(p.bell?.text ?? "") &&
         p.bell?.heldWaiting === 0 &&
-        p.fixtureUndo?.status === 403 &&
-        p.fixtureUndo?.ok === false &&
-        p.afterUndo === String(VALUE),
+        p.notOperatorUndo?.status === 403 &&
+        p.afterNotOperator === String(VALUE) &&
+        p.fixtureUndo?.status === 200 &&
+        p.fixtureUndo?.ok === true &&
+        p.afterUndo === p.before,
       pe ??
-        `before ${p.before}, after ${p.after}; agent's call ${JSON.stringify(p.mcp)}; bell: ${JSON.stringify(p.bell)}; fixture's Undo: ${JSON.stringify(p.fixtureUndo)}, then ${p.afterUndo}`,
+        `before ${p.before}, after ${p.after}; agent's call ${JSON.stringify(p.mcp)}; bell: ${JSON.stringify(p.bell)}; not the operator's Undo: ${JSON.stringify(p.notOperatorUndo)}, then ${p.afterNotOperator}; test operator's Undo: ${JSON.stringify(p.fixtureUndo)}, then ${p.afterUndo}`,
     ),
     row(
       clauses[3],
@@ -335,10 +313,12 @@ export function expect(cells) {
         t.mode?.from === "den.yml" &&
         !!t.held?.id &&
         t.whileHeld === t.before &&
-        t.fixtureAllow?.status === 403 &&
-        t.after === t.before,
+        t.notOperatorAllow?.status === 403 &&
+        t.afterNotOperator === t.before &&
+        t.fixtureAllow?.status === 200 &&
+        t.after === String(VALUE),
       te ??
-        `mode ${JSON.stringify(t.mode)}; agent's call ${JSON.stringify(t.mcp)}; held ${JSON.stringify(t.held)}; while held ${t.whileHeld} (before ${t.before}); fixture's Allow ${JSON.stringify(t.fixtureAllow)}; after ${t.after}`,
+        `mode ${JSON.stringify(t.mode)}; agent's call ${JSON.stringify(t.mcp)}; held ${JSON.stringify(t.held)}; while held ${t.whileHeld} (before ${t.before}); not the operator's Allow ${JSON.stringify(t.notOperatorAllow)}, then ${t.afterNotOperator}; test operator's Allow ${JSON.stringify(t.fixtureAllow)}; after ${t.after}`,
     ),
     row(
       clauses[4],

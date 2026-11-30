@@ -1,9 +1,3 @@
-/**
- * Issue 1407 (Vision's ruling): doctor shows a "test install" row on any
- * install holding the creation claim (test-install.created), sealed,
- * pending or not verifying, so the claim is never hidden. An install with
- * no claim gets no row. Temp folders only; no secret is printed.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";

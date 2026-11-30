@@ -1,14 +1,3 @@
-/**
- * SEC-2a, seeing the real client through a front proxy (SEC-2 spec):
- *  1. the edge trusts X-Forwarded-* only from its own networks and loopback
- *     (forwardedHeaders.trustedIPs on every entrypoint), never `insecure`:
- *     an `edge.args` entry setting either is dropped, with a notice;
- *  2. `edge.proxy_protocol.trusted_ips` (empty by default) makes the
- *     entrypoints accept the PROXY protocol from those front proxies;
- *  3. `edge up` says when the running edge's command differs (the one
- *     recreate this needs) and why.
- * Pure: no Docker.
- */
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -67,7 +56,6 @@ describe("the edge's forwarded-header trust", () => {
     );
     expect(c.filter((a) => /insecure/i.test(a))).toEqual([]);
     expect(c.filter((a) => /proxyProtocol/.test(a))).toEqual([]);
-    // tls: none has no websecure entrypoint, so no trust for one.
     const plain = command({ ...edge, tls: { strategy: "none" } });
     expect(plain.filter((a) => /forwardedHeaders/.test(a))).toEqual([
       `--entrypoints.web.forwardedHeaders.trustedIPs=${TRUST}`,
@@ -163,9 +151,10 @@ describe("edge up detects the drift (the one recreate 0.4.5 needs)", () => {
     expect(edgeCommandDrift(old, edgeCommand(cfg))).toEqual([
       "forwarded-header trust",
       "upstream idle limit",
+      "API off",
     ]);
     expect(edgeUpNotices(cfg, old)[1]).toBe(
-      "acme-edge's settings changed (forwarded-header trust, upstream idle limit): recreating it once. Routes drop only while it restarts.",
+      "acme-edge's settings changed (forwarded-header trust, upstream idle limit, API off): recreating it once. Routes drop only while it restarts.",
     );
   });
 

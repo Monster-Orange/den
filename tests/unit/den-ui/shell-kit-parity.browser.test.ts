@@ -71,7 +71,6 @@ const OUT_DIR =
   process.env.DEN_UI_DIFF_DIR ??
   path.join(os.homedir(), "Library", "Logs", "den-probe", "den-ui-diff");
 const BASE_DIR = path.join(OUT_DIR, "baseline");
-// Issue 1478: written, so under the temp folders (the write guard).
 const AFTER_DIR =
   process.env.DEN_UI_AFTER_DIR ?? path.join(os.tmpdir(), "den-ui-diff-after");
 let afterSaid = false;
@@ -83,7 +82,6 @@ const WIDTHS = [
   [390, 844],
 ] as const;
 
-/** What each area measures (the first is the area's root). */
 const SELECTORS: Record<Area, string[]> = {
   shell: [
     "header.den-top",
@@ -104,7 +102,6 @@ const SELECTORS: Record<Area, string[]> = {
   working: ["dialog.bz-dlg", "dialog.bz-dlg h2"],
 };
 
-/** The computed styles each element keeps. */
 const STYLES = [
   "display",
   "position",
@@ -129,19 +126,6 @@ const STYLES = [
   "box-shadow",
 ];
 
-/**
- * The differences the move may make, none visible, each with its reason.
- * Keyed by the attribute that differs.
- */
-/**
- * The same glyphs on every machine: the system faces Den's pages name are
- * pinned, in this test only, to the kit's own font files (Rubik for the
- * sans and serif names, Space Mono for the mono ones). GitHub's runner and
- * the Playwright image have different system fonts; a line there wrapped
- * or stood a little taller, and the Report form's buttons, below a dozen
- * lines, came out 6 px apart (#272). Pinned, the text lays out alike, and
- * the rects keep the same 4 px.
- */
 const PIN_DIR = path.join(__dirname, "../../../packages/den-ui/src/fonts");
 const PIN_SANS = [
   "-apple-system",
@@ -166,11 +150,9 @@ const PIN_CSS = [
   ),
 ].join("\n");
 
-/** How far a rect may move on another browser (see the top). */
 const GEO_TOLERANCE = 4;
 const ENV_KEY = "__env";
 
-/** The browser's fingerprint: what decides where text lands. */
 function envFingerprint(p: Page): Promise<string> {
   return p.evaluate(() => {
     const c = document.createElement("canvas").getContext("2d")!;
@@ -188,7 +170,6 @@ function envFingerprint(p: Page): Promise<string> {
   });
 }
 
-/** Rects' edges apart by more than `tol`, as "sel: [want] vs [got]". */
 function geoDiff(want: Measure[], got: Measure[], tol: number): string[] {
   const out: string[] = [];
   want.forEach((w, i) => {
@@ -200,29 +181,13 @@ function geoDiff(want: Measure[], got: Measure[], tol: number): string[] {
   return out;
 }
 
-/**
- * Computed styles the kit may change with no visible difference, each with
- * its reason: "selector property" → [before, after].
- */
 const ALLOWED_STYLES: Record<string, Array<[string, string]>> = {
-  // den-ui 0.6.3: the top bar is pinned (fixed at the top, as the rail is),
-  // so it no longer scrolls away; at the top of the page it is where it
-  // was, as its rect (unchanged) shows. Fixed, it spans the window from
-  // left 0 itself, so it no longer reaches back over the rail's padding.
   "header.den-top position": [["relative", "fixed"]],
   "header.den-top margin-left": [["-233px", "0px"]],
 };
 
-/**
- * Boxes the kit may move, each with its reason: "area-width selector" →
- * [dx, dy, dw, dh] added to the baseline's rect.
- */
-const ALLOWED_MOVES: Record<string, [number, number, number, number]> = {
-  // (Issue 1444's 22px lower rail entries on a phone are in the baseline
-  // itself since its capture on CI's browser, issue 1527.)
-};
+const ALLOWED_MOVES: Record<string, [number, number, number, number]> = {};
 
-/** `want` with the allowed moves applied. */
 function allowMoves(key: string, want: Measure[]): Measure[] {
   return want.map((m) => {
     const d = ALLOWED_MOVES[`${key} ${m.sel}`];
@@ -232,7 +197,6 @@ function allowMoves(key: string, want: Measure[]): Measure[] {
   });
 }
 
-/** `want` with the allowed style changes applied. */
 function allowStyles(want: Measure[]): Measure[] {
   return want.map((m) => {
     if (!m.style) return m;
@@ -244,31 +208,15 @@ function allowStyles(want: Measure[]): Measure[] {
   });
 }
 
-/**
- * Pixels: a channel within PIXEL_ROUNDING counts as the same. A fixed
- * element is its own layer (0.6.3 pins the top bar), so a backdrop, or a
- * blur sampling the page behind What's new or the update pill, rounds a
- * channel a few steps differently; no one can see that. A moved or
- * recoloured part differs by tens of steps, and still fails.
- */
 const PIXEL_ROUNDING = 8;
 
 const ALLOWED_ATTRS = new Set([
-  // CSP (issue 95 b): the version chip opened What's new with an inline
-  // onclick="openChangelog()"; the kit binds a listener instead.
   "onclick",
-  // den-ui 0.7.0: the nav inventory's mark for host content (crumbs, the
-  // brand's title, the search's placeholder). It changes no look.
   "data-nav-role",
-  // …and its mark that the search's name is the host's words.
   "data-nav-name",
-  // 0.7.1: its marks for a kit slot's shape, the old account fields and
-  // what the kit drew.
   "data-nav-shape",
   "data-nav-legacy",
   "data-nav-kit",
-  // Issue 1499: Report's mark for the shot's box, where the shot swaps in
-  // for "Taking the screenshot…". It changes no look.
   "data-shot-box",
 ]);
 
@@ -291,7 +239,6 @@ interface Shot {
 
 let s: AgentsPageServer | null = null;
 let browser: Browser | null = null;
-/** Why this browser cannot compare the references, or "". */
 let envOff = "";
 const VISUAL_RECORD = "tests/unit/den-ui/fixtures/visual-env.json";
 
@@ -303,7 +250,6 @@ beforeAll(async () => {
     if (process.env.DEN_SKIP_BROWSER_TESTS === "1") return;
     throw err;
   }
-  // Issue 1527: compared only in the browser the references were taken on.
   if (!CAPTURE && browser) envOff = await visualOff(browser, VISUAL_RECORD);
   s = await startAgentsPageServer();
 }, 90_000);
@@ -314,7 +260,6 @@ afterAll(async () => {
 
 const skip = () => !browser || !s || !!envOff;
 
-/** The fixed release notes What's new shows (the CHANGELOG changes). */
 const NOTES = [
   {
     version: "9.9.0",
@@ -348,16 +293,14 @@ async function open(
       for (const k of ["den-changelog-seen", "acme-changelog-seen"])
         localStorage.setItem(k, "9.9.0");
     } catch {
-      /* none */
+      /* empty */
     }
-    // The same "random" request ids and words on every run.
     let seed = 7;
     Math.random = () => {
       seed = (seed * 16807) % 2147483647;
       return (seed - 1) / 2147483646;
     };
   });
-  // The pinned faces (PIN_CSS), linked from the page's own origin.
   await ctx.route("**/__pin-fonts/**", (r) => {
     const f = new URL(r.request().url()).pathname.split("/").pop()!;
     if (f === "pin.css")
@@ -406,9 +349,8 @@ async function open(
       });
     return r.fulfill({ json: { ok: true } });
   });
-  // The working pop-up's action: an answer that never comes.
   await ctx.route("**/api/den-ui-probe", () => {
-    /* never answered */
+    /* empty */
   });
   const p = await ctx.newPage();
   await signInPage(p, s!.stateDir, s!.base, "/settings");
@@ -425,7 +367,6 @@ async function open(
   return { p, ctx };
 }
 
-/** Polls answered, fonts in, nothing moving. */
 async function settle(p: Page): Promise<void> {
   await p
     .waitForFunction(
@@ -437,8 +378,6 @@ async function settle(p: Page): Promise<void> {
     )
     .catch(() => {});
   await p.evaluate(() => document.fonts.ready.then(() => true));
-  // The sign-in toast ("This device is signed in to …") stays 2.2 s after
-  // the page opens: gone before any shot, or a slow run catches it.
   await p
     .waitForFunction(() => !document.querySelector(".den-toast"), undefined, {
       timeout: 10_000,
@@ -447,12 +386,6 @@ async function settle(p: Page): Promise<void> {
   await still(p, SELECTORS.shell);
 }
 
-/**
- * Waits until `sels` hold still: no transition or animation with an end
- * is running, and each match's markup and box read the same on two
- * animation frames in a row. Replaces a fixed settle time: it returns as
- * soon as the area is drawn, and fails (at 10 s) if it never is.
- */
 async function still(p: Page, sels: string[]): Promise<void> {
   await p.waitForFunction(
     (sels) => {
@@ -486,9 +419,6 @@ async function show(p: Page, area: Area): Promise<void> {
       state: "visible",
       timeout: 20_000,
     });
-    // Issue 1478: the pill empties its live status and fills it again a
-    // moment later, so a screen reader announces it; the look is the
-    // settled one, with the words in place.
     const status = await p
       .getByRole("region", { name: "Update" })
       .getByRole("status")
@@ -506,14 +436,14 @@ async function show(p: Page, area: Area): Promise<void> {
       state: "visible",
       timeout: 20_000,
     });
-    // Issue 1499: the form opens before the screenshot is taken; it is
-    // measured as it was, with the shot in.
     await p.waitForSelector("[data-shot-wait]", {
       state: "detached",
       timeout: 30_000,
     });
   } else if (area === "working") {
-    await p.evaluate(`${pageImport("/busy-den.js")}.then(() => true)`);
+    await p.evaluate(
+      `${pageImport("/page-kit/ui/busy-den.js")}.then(() => true)`,
+    );
     await p.evaluate(() => {
       type Fn = (...a: unknown[]) => Promise<unknown>;
       const sh = (window as never as { denShell: { busyAction: Fn; api: Fn } })
@@ -533,14 +463,12 @@ async function show(p: Page, area: Area): Promise<void> {
     });
   }
   await still(p, SELECTORS[area]);
-  // Focus rings follow where focus happened to land: none in the shot.
   await p.evaluate(() =>
     (document.activeElement as HTMLElement | null)?.blur?.(),
   );
   await still(p, SELECTORS[area]);
 }
 
-/** The area's tree and measures, from the page. */
 async function measure(p: Page, area: Area): Promise<Shot> {
   return p.evaluate(
     ({ sels, styles }) => {
@@ -552,9 +480,6 @@ async function measure(p: Page, area: Area): Promise<Shot> {
             attrs[a.name] = a.value;
         const kids: Node[] = [];
         let text = "";
-        // Issue 1499: Report's screenshot part is a wrapper with no box
-        // (display: contents), swapped in when the capture ends; its
-        // children count as its parent's, as before it was there.
         const nodes = (e: Element): ChildNode[] =>
           Array.from(e.childNodes).flatMap((c) =>
             c.nodeType === 1 && (c as Element).hasAttribute("data-shot-area")
@@ -605,7 +530,6 @@ async function measure(p: Page, area: Area): Promise<Shot> {
   );
 }
 
-/** Differences between two trees, as paths (the allowed ones dropped). */
 function treeDiff(a: Node | null, b: Node | null, at = ""): string[] {
   if (!a || !b) return a === b ? [] : [`${at}: ${a ? "gone" : "new"}`];
   const out: string[] = [];
@@ -624,7 +548,6 @@ function treeDiff(a: Node | null, b: Node | null, at = ""): string[] {
   return out;
 }
 
-/** The number of pixels that differ between two PNGs (in the browser). */
 async function pixelDiff(
   p: Page,
   a: Buffer,
@@ -704,7 +627,6 @@ describe("issue 95: Den on the kit's shell looks as it did", () => {
             fixture[key] = shot;
             fs.mkdirSync(path.dirname(FIXTURE), { recursive: true });
             fs.writeFileSync(FIXTURE, JSON.stringify(fixture, null, 1) + "\n");
-            // Issue 1527: the record of the browser they were taken on.
             if (browser)
               writeVisualEnv(path.dirname(FIXTURE), await visualEnvOf(browser));
             return;
@@ -718,27 +640,21 @@ describe("issue 95: Den on the kit's shell looks as it did", () => {
           const wantM = allowMoves(key, allowStyles(want.measures));
           if (same) expect(shot.measures).toEqual(wantM);
           else {
-            // Another browser: all but the rects exactly, the rects within
-            // GEO_TOLERANCE.
             const noRect = (m: Measure[]) =>
               m.map((x) => ({ ...x, rect: x.rect ? "rect" : null }));
             expect(noRect(shot.measures)).toEqual(noRect(wantM));
             expect(geoDiff(wantM, shot.measures, GEO_TOLERANCE)).toEqual([]);
           }
           const base = path.join(BASE_DIR, name);
-          // The pixels: only against shots from this same browser.
           if (same && fs.existsSync(base)) {
             fs.mkdirSync(AFTER_DIR, { recursive: true });
             fs.writeFileSync(path.join(AFTER_DIR, name), png);
-            // Issue 1478: say where this run's shots are, once.
             if (!afterSaid) {
               afterSaid = true;
               process.stdout.write(
                 `shell-kit-parity: this run's shots are in ${AFTER_DIR}\n`,
               );
             }
-            // Report's screenshot preview is a picture of the page, not the
-            // kit's look: left out.
             const skipRects = await p.evaluate(() =>
               [
                 ...document.querySelectorAll(".fb-shot canvas, .fb-shot img"),
@@ -757,8 +673,6 @@ describe("issue 95: Den on the kit's shell looks as it did", () => {
         }
       }, 60_000);
 
-  // The check still sees a real move: Report's button row 6 px lower (a
-  // transform, which no compared style shows) fails it, on any browser.
   it("fails when Report's button row moves 6 px (1280)", async () => {
     if (skip() || CAPTURE) return;
     const want = fixture["report-1280"];

@@ -1,29 +1,12 @@
-/**
- * Unit tests for deterministic harness-side friction extraction
- * (src/pillars/journeys/report/friction.ts).
- *
- * Contract under test (plan: jrn-reporting packet, Approach §Reporting):
- * - friction_points[] are extracted deterministically from the persisted
- *   transcript (parsed JSONL lines), tool telemetry, and the SnapshotIndex —
- *   zero LLM involvement;
- * - categories: failed tool calls, retried tool calls, HTTP 4xx/5xx tool
- *   results (both surfaces), error-page markers in page summaries, dead-end
- *   navigation/backtracking, per-step latency outliers vs budget;
- * - every friction point carries evidence {transcriptRef, snapshotPath?}
- *   referencing the transcript position AND the nearest snapshot when one
- *   exists;
- * - friction NEVER affects the verdict (by construction — asserted against
- *   composeVerdict in reporting.test.ts as well).
- */
 
 import { describe, expect, it } from "@jest/globals";
 import {
   extractFrictionPoints,
   type FrictionInputs,
   type FrictionPoint,
-} from "../../../src/pillars/journeys/report/friction.js";
-import type { JourneyBudgets } from "../../../src/pillars/journeys/spec/schema.js";
-import type { SnapshotIndexEntry } from "../../../src/pillars/journeys/tools/snapshot-store.js";
+} from "../../../src/gate/pillars/journeys/report/friction.js";
+import type { JourneyBudgets } from "../../../src/gate/pillars/journeys/spec/schema.js";
+import type { SnapshotIndexEntry } from "../../../src/gate/pillars/journeys/tools/snapshot-store.js";
 
 const BUDGETS: JourneyBudgets = {
   max_turns: 10,
@@ -84,7 +67,6 @@ describe("extractFrictionPoints — failed tool calls", () => {
     expect(errors).toHaveLength(1);
     expect(errors[0].surface).toBe("browser");
     expect(errors[0].severity).toBe("high");
-    // Evidence references the transcript position (1-based line).
     expect(errors[0].evidence.transcriptRef).toBe("transcript.jsonl:2");
   });
 
@@ -243,8 +225,6 @@ describe("extractFrictionPoints — dead-end navigation / backtracking", () => {
 });
 
 describe("extractFrictionPoints — per-step latency outliers vs budget", () => {
-  // Step budget = timeout_s * 1000 / max_turns = 30_000ms for BUDGETS;
-  // outliers are calls slower than 2x that.
   it("flags a tool call slower than 2x the per-step budget", () => {
     const call = toolCall("journeys_http_request", "completed", {
       status: 200,
@@ -323,7 +303,7 @@ describe("extractFrictionPoints — snapshot evidence", () => {
         "navigate",
         "/reports/journeys/r1/snapshots/001-navigate.png",
       ),
-      snapshot(2, "type", null), // suppressed sensitive frame
+      snapshot(2, "type", null),
     ];
 
     const points = extractFrictionPoints(inputs({ transcript, snapshotIndex }));
@@ -379,7 +359,7 @@ describe("extractFrictionPoints — determinism and shape", () => {
       "not an object",
       null,
       42,
-      { type: "tool_call" }, // malformed: no name/status
+      { type: "tool_call" },
     ];
 
     expect(extractFrictionPoints(inputs({ transcript }))).toHaveLength(0);

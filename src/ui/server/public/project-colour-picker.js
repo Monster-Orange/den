@@ -1,21 +1,9 @@
-/**
- * Issue 168 (mock v2): choosing a project's colour. The eight colours and
- * Automatic, in the kit's dialog; the same control in Manage projects and
- * in Settings › Project setup. The choice is the person's own (user
- * settings, shell.projectColours), like the project order: never shared,
- * never sent to Hub.
- *
- *   colourChoiceHtml(opts, t)   the choice's HTML (pure, unit-tested)
- *   colourDotHtml(data, slug, name, t)
- *                               a project's dot, a button that opens it
- *   pickProjectColour(opts)     opens it; resolves true once saved
- */
 import {
   PROJECT_COLOURS,
   PROJECT_COLOURS_KEY,
   projectColour,
 } from "./workspace-picker.js";
-import { dialogHtml, mountDialog } from "./dialog-den.js";
+import { dialogHtml, mountDialog } from "/page-kit/ui/dialog-den.js";
 
 const esc = (s) =>
   String(s ?? "").replace(
@@ -26,23 +14,17 @@ const esc = (s) =>
       ],
   );
 
-/** The colour this person chose for `slug`, or "" (Automatic). */
 export function chosenColour(data, slug) {
   const c = data?.projectColours?.[slug];
   return PROJECT_COLOURS.includes(c) ? c : "";
 }
 
-/** What Automatic gives `slug` now: its colour with the choice taken away. */
 export function automaticColour(data, slug) {
   const rest = { ...(data?.projectColours ?? {}) };
   delete rest[slug];
   return projectColour({ ...data, projectColours: rest }, slug);
 }
 
-/**
- * The choice: Automatic (with the colour it gives now) and the eight,
- * each a radio with its name beside its swatch (never colour alone).
- */
 export function colourChoiceHtml({ slug, chosen, auto }, t) {
   const opt = (value, colour, label) =>
     `<label class="pcp-o"><input type="radio" name="pcp-${esc(slug)}" value="${esc(value)}"${value === chosen ? " checked" : ""}>` +
@@ -56,7 +38,6 @@ export function colourChoiceHtml({ slug, chosen, auto }, t) {
   );
 }
 
-/** A project's colour dot as a button: its name and colour in its label. */
 export function colourDotHtml(data, slug, name, t) {
   const c = projectColour(data, slug);
   if (!c) return "";
@@ -87,11 +68,6 @@ function ensureCss() {
   document.head.append(s);
 }
 
-/**
- * Opens the choice for `slug` (shown as `name`) over `opener`. Saves with
- * POST /api/settings; resolves true once saved, false when cancelled or
- * refused (a refusal is said in the dialog's place, as a toast).
- */
 export async function pickProjectColour({ slug, name, data, opener }) {
   ensureCss();
   const sh = window.denShell;
@@ -120,7 +96,6 @@ export async function pickProjectColour({ slug, name, data, opener }) {
       ?.value ?? chosen;
   if (picked === chosen) return false;
   try {
-    // BUSY-1: the working pop-up stays up until the server answers.
     const body = { shell: { projectColours: { [slug]: picked || null } } };
     const run = (headers) => sh.api("POST", "/api/settings", body, { headers });
     const r = sh.busyAction
@@ -142,13 +117,12 @@ export async function pickProjectColour({ slug, name, data, opener }) {
       new CustomEvent("den:project-colours", { detail: { slug, picked } }),
     );
   } catch {
-    /* no CustomEvent */
+    /* empty */
   }
-  // The person's other tabs: their storage event repaints them.
   try {
     localStorage.setItem(PROJECT_COLOURS_KEY, String(Date.now()));
   } catch {
-    /* no storage: they show it at their next load */
+    /* empty */
   }
   return true;
 }

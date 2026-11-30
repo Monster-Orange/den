@@ -1,21 +1,10 @@
-/**
- * Live check for issue 142: the bell's badge counts only what needs the
- * person, per the 11-16 audit's fix list. Driven through the bed's stub
- * agents (ctx.agent: their real hook events into Den), read back through
- * GET /api/notifications and the page's badge.
- *
- * Unit tests for the same paths: tests/unit/server/bell-needs-you.test.ts,
- * bell-142-turn-end.test.ts and bell-142.integration.test.ts.
- * Names are this check's own (gate142-*); teardown marks their items read,
- * removes the agents, and puts the one setting it turns on back.
- */
 export const issue = 142;
 export const clauses = [
   "a permission prompt counts in the badge",
   "an agent that called ask_human, or ended its turn with a question to the person, counts",
-  "a plain idle agent goes to Updates (no badge)",
+  "a plain idle agent's finished turn shows once, in Done (no badge)",
   "Den's Allow-the-update ask counts",
-  "opening the agent removes its Updates items and the count drops",
+  "opening the agent moves it out of Done, into the seen rows",
   "a held write waiting on the person's Allow counts, and its item goes when it is withdrawn",
 ];
 export const matrix = { browsers: ["chromium"], widths: [1280] };
@@ -38,12 +27,6 @@ const post = (ctx, path, body) =>
     body: JSON.stringify(body),
   });
 
-/** Every item in a list of groups (groups → subjects → items). */
-/**
- * A loaded page as the person uses it: the bell is there, and What's new,
- * if it opened over it, is closed by its × (the page then remembers it
- * as seen, in its own storage). Nothing on the bed changes.
- */
 async function ready(p) {
   await p.waitForSelector("#den-bell");
   try {
@@ -53,7 +36,7 @@ async function ready(p) {
       .locator("#cl-overlay.open")
       .waitFor({ state: "detached", timeout: 5000 });
   } catch {
-    /* not shown */
+    /* empty */
   }
 }
 
@@ -62,20 +45,21 @@ const itemsOf = (groups) =>
     (g.subjects ?? []).flatMap((s) => s.items ?? []),
   );
 
-/** An item or a waiting row is this agent's: by its id, or by its name. */
 const mine = (a) => (subject) =>
   subject === `agent:${a.id}` ||
   subject === `agent:${a.name}` ||
   String(subject).endsWith(`:${a.name}`);
 
-/** The bell as Den answers it, reduced to this agent. */
 async function bellFor(ctx, a) {
   const b = await json(ctx, "/api/notifications");
   const is = mine(a);
   const needs = itemsOf(b.groups).filter((n) => is(n.subject));
   const updates = itemsOf(b.updates?.groups).filter((n) => is(n.subject));
   const waiting = (b.waiting ?? []).filter((w) => is(`agent:${w.agent}`));
+  const rowOf = (d) => is(`agent:${d.agent}`);
   return {
+    done: (b.done ?? []).filter(rowOf),
+    seenDone: (b.seenDone ?? []).filter(rowOf),
     unread: b.unread ?? 0,
     updatesCount: b.updates?.count ?? 0,
     needs,
@@ -85,7 +69,6 @@ async function bellFor(ctx, a) {
   };
 }
 
-/** Polls the bell until `ok(view)` or WAIT_MS; returns the last view. */
 async function until(ctx, a, ok) {
   const end = Date.now() + WAIT_MS;
   let v = await bellFor(ctx, a);
@@ -96,12 +79,10 @@ async function until(ctx, a, ok) {
   return v;
 }
 
-/** The page's badge after a reload ("" when hidden). */
 async function pageBadge(ctx) {
   if (!ctx.page) return null;
   await ctx.page.goto(new URL("/services", ctx.url).href);
   await ready(ctx.page);
-  // The bell loads its count once on start; give it that one answer.
   await ctx.page
     .waitForFunction(
       () => document.querySelector("#den-bell")?.dataset.wired,
@@ -118,37 +99,24 @@ async function pageBadge(ctx) {
   });
 }
 
-/**
- * A turn's end as Claude Code sends it: the answer on screen, then its
- * Stop hook with the answer as `last_assistant_message` (the hook tells
- * Den the question it ended on). Not `ctl.stop()`: that stops the agent.
- */
 async function turnEnd(a, answer) {
-  await a.ctl.print(answer);
+  for (const line of answer.split("\n").filter(Boolean))
+    await a.ctl.print(line);
   await a.ctl.hook("Stop", {
     stop_hook_active: false,
     last_assistant_message: answer,
   });
 }
 
-/**
- * Its counts are read: stop it, so the next stub's start stays under the
- * bed's agents.max_concurrent (4 by default, other agents count too).
- */
 async function done(a) {
   await a.ctl.stop();
 }
 
-/** A stub agent under this check's own name, recorded for teardown. */
 async function stub(ctx, state, role) {
   const name = `gate142-${role}-${state.tag}`;
   const ctl = await ctx.agent(name);
   const a = { name, id: ctl?.id ?? name, ctl };
   state.made.push(a);
-  // A handle creates nothing: start the agent and wait until it runs,
-  // so its session (and its file) exist before sessionStart. A refused
-  // start (agents.max_concurrent reached) says so here, not later as a
-  // missing file.
   const r = await ctl.start("tester");
   if (r && typeof r.code === "number" && r.code !== 0)
     throw new Error(
@@ -159,7 +127,6 @@ async function stub(ctx, state, role) {
   return a;
 }
 
-/** POST through the bed's signed-in API, keeping the status. */
 async function postStatus(ctx, path, body) {
   const r = await ctx.api(path, {
     method: "POST",
@@ -170,12 +137,11 @@ async function postStatus(ctx, path, body) {
   try {
     b = await r.json();
   } catch {
-    /* no body */
+    /* empty */
   }
   return { status: r.status, body: b };
 }
 
-/** The bell's item for held request `id`: where it is, and whether read. */
 async function heldItem(ctx, id) {
   const b = await json(ctx, "/api/notifications");
   const is = (n) => n.subject === `record:held-${id}`;
@@ -189,7 +155,6 @@ async function heldItem(ctx, id) {
   };
 }
 
-/** Polls the held item until `ok(view)` or WAIT_MS; the last view. */
 async function untilHeld(ctx, id, ok) {
   const end = Date.now() + WAIT_MS;
   let v = await heldItem(ctx, id);
@@ -200,7 +165,6 @@ async function untilHeld(ctx, id, ok) {
   return v;
 }
 
-/** Clause 4's held write: raise, read the bell, withdraw, read again. */
 async function heldWrite(ctx, state) {
   const before = (await json(ctx, "/api/notifications")).unread ?? 0;
   const asked = await postStatus(ctx, "/api/approvals", {
@@ -237,9 +201,7 @@ export async function setup(ctx) {
   return {
     tag: Date.now().toString(36),
     made: [],
-    // Held requests this check raised and has not withdrawn yet.
     held: [],
-    // Turn-finished items are off by default; clause 3 needs them shown.
     finishedWasOn: settings?.bell_kinds?.finished === true,
   };
 }
@@ -249,7 +211,6 @@ export async function run(ctx, state) {
   if (!state.finishedWasOn)
     await post(ctx, "/api/settings", { bell_kinds: { finished: true } });
 
-  // 1. A permission prompt: needs you, counted.
   {
     const before = (await json(ctx, "/api/notifications")).unread ?? 0;
     const a = await stub(ctx, state, "perm");
@@ -267,7 +228,6 @@ export async function run(ctx, state) {
     await done(a);
   }
 
-  // 2a. ask_human: needs you, counted.
   {
     const a = await stub(ctx, state, "ask");
     await a.ctl.askHuman(QUESTION);
@@ -279,8 +239,6 @@ export async function run(ctx, state) {
     };
     await done(a);
   }
-  // 2b. A turn that ends on a question, then Claude Code's idle notice:
-  // still needs you (the idle notice doesn't undo it).
   {
     const a = await stub(ctx, state, "turnq");
     await turnEnd(a, `Built it.\n\n${QUESTION}`);
@@ -294,28 +252,26 @@ export async function run(ctx, state) {
     await done(a);
   }
 
-  // 3. A plain idle agent: its turn's end under Updates, nothing counted.
   {
     const a = await stub(ctx, state, "idle");
     state.idle = a;
     const before = (await bellFor(ctx, a)).unread;
     await turnEnd(a, "Built it. All checks pass.");
     await a.ctl.idlePrompt();
-    const v = await until(ctx, a, (v) => v.updates.length > 0);
-    // The idle notice comes after the turn's end; give it time to land.
+    const v = await until(ctx, a, (v) => v.done.length > 0);
     await sleep(2000);
     const w = await bellFor(ctx, a);
     seen.idle = {
       before,
       after: w.unread,
       needs: w.needs.length,
+      done: w.done.length,
       updates: w.updates.length,
       waiting: w.waiting.map((x) => x.why),
-      sawUpdate: v.updates.length > 0,
+      sawDone: v.done.length > 0,
     };
   }
 
-  // 4. Den's own "Allow the update" ask, if the bed has an update pending.
   {
     const b = await json(ctx, "/api/notifications");
     const isAsk = (n) =>
@@ -327,7 +283,6 @@ export async function run(ctx, state) {
       updates: itemsOf(b.updates?.groups).filter(isAsk).length,
       older: itemsOf(b.older?.groups).filter(isAsk).length,
     };
-    // Why there is none, if none: the bed's last update check.
     const uc = (await json(ctx, "/api/settings").catch(() => null))
       ?.update_check;
     seen.updateCheck = uc
@@ -335,22 +290,16 @@ export async function run(ctx, state) {
       : null;
   }
 
-  // 4b. A held write waiting on the person's Allow, raised as the person
-  // (a gate holds no agent's token): counted while it waits; withdrawn by
-  // its asker (never a person's decision), its item goes.
   seen.held = await heldWrite(ctx, state);
 
-  // 5. Open the idle agent: its Updates items go, and the count drops.
   {
     const a = state.idle;
     const before = await bellFor(ctx, a);
-    const link = before.updates.find((n) => n.link)?.link;
+    const link = before.done.find((d) => d.link)?.link;
     let how = "none";
     if (ctx.page && link) {
-      // The person's way in: the bell's row for it, under Updates.
       await ctx.page.goto(new URL("/services", ctx.url).href);
       await ctx.page.click("#den-bell");
-      await ctx.page.locator('#den-bell-pop [data-bell="updates"]').click();
       const row = ctx.page
         .locator(`#den-bell-pop .den-bell-row a[href="${link}"]`)
         .first();
@@ -363,21 +312,20 @@ export async function run(ctx, state) {
       }
       await ctx.page.bringToFront?.();
     }
-    const after = await until(ctx, a, (v) => v.updates.length === 0);
+    const after = await until(ctx, a, (v) => v.done.length === 0);
     seen.opened = {
       how,
       link: link ?? null,
-      beforeItems: before.updates.length,
-      beforeCount: before.updatesCount,
-      afterItems: after.updates.length,
-      afterCount: after.updatesCount,
+      beforeDone: before.done.length,
+      afterDone: after.done.length,
+      afterSeen: after.seenDone.length,
+      afterUpdates: after.updates.length,
     };
   }
   return seen;
 }
 
 export async function teardown(ctx, state) {
-  // A held write the check raised never sits over later checks' pages.
   for (const id of state?.held ?? [])
     await postStatus(ctx, `/api/approvals/${id}/withdraw`, {}).catch(() => {});
   for (const a of state?.made ?? []) {
@@ -386,13 +334,13 @@ export async function teardown(ctx, state) {
       for (const n of [...v.needs, ...v.updates])
         if (!n.read) await post(ctx, "/api/notifications/read", { id: n.id });
     } catch {
-      /* best effort */
+      /* empty */
     }
     try {
       await a.ctl.stop?.();
       await (a.ctl.remove ?? a.ctl.dispose ?? a.ctl.close)?.call(a.ctl);
     } catch {
-      /* best effort */
+      /* empty */
     }
   }
   if (state && !state.finishedWasOn)
@@ -401,7 +349,6 @@ export async function teardown(ctx, state) {
     );
 }
 
-/** One cell's rows. */
 function rows(s) {
   const out = [];
   const p = s?.permission;
@@ -428,7 +375,8 @@ function rows(s) {
       !!i &&
       i.needs === 0 &&
       i.waiting.length === 0 &&
-      i.updates > 0 &&
+      i.done === 1 &&
+      i.updates === 0 &&
       i.after <= i.before,
     detail: JSON.stringify(i ?? null),
   });
@@ -453,9 +401,10 @@ function rows(s) {
     clause: clauses[4],
     ok:
       !!o &&
-      o.beforeItems > 0 &&
-      o.afterItems === 0 &&
-      o.afterCount < o.beforeCount,
+      o.beforeDone > 0 &&
+      o.afterDone === 0 &&
+      o.afterSeen > 0 &&
+      o.afterUpdates === 0,
     detail: JSON.stringify(o ?? null),
   });
   const h = s?.held;
@@ -486,7 +435,6 @@ function rows(s) {
   return out;
 }
 
-/** The bed's last update check, in words, for a skip. */
 function lastCheck(uc) {
   if (!uc?.last)
     return uc
@@ -499,7 +447,6 @@ function lastCheck(uc) {
 export function expect(cells) {
   const list = Array.isArray(cells) ? cells : [{ result: cells }];
   const per = list.map((c) => rows(c?.result));
-  // A clause passes when it passes in every cell that ran it.
   return clauses.map((clause, k) => {
     const got = per.map((r) => r[k]);
     if (got.every((r) => r.ok === null)) return got[0];

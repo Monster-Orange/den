@@ -1,10 +1,3 @@
-/**
- * Issue 746 follow-up (PR 747's review): the bell's Allow row has a Review
- * toggle that opens the held write's details lines under it, the lines the
- * approval dialog shows. Both render them with one function, shell.js's
- * denApDetailLines, so they can't differ. A tap opens and closes it; Allow
- * and Deny stay where they are.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -20,7 +13,6 @@ type Table = Record<string, string>;
 type Lines = (a: unknown) => string[];
 const PUBLIC = path.join(process.cwd(), "src", "ui", "server", "public");
 
-/** shell.js run for one page language: its catalogs and its lines function. */
 function shellFor(lang: string): {
   messages: Record<string, Table>;
   lines: Lines;
@@ -34,7 +26,7 @@ function shellFor(lang: string): {
   const ctx = vm.createContext({ window, document, Intl });
   const files = [
     ...UI_LANGUAGES.filter((l) => l !== "en").map((l) => `i18n/${l}.js`),
-    "shell.js",
+    "../../../page-frame/ui/shell.js",
   ];
   for (const f of files)
     try {
@@ -42,7 +34,7 @@ function shellFor(lang: string): {
         filename: f,
       });
     } catch {
-      // shell.js stops at its first DOM use; what this needs is set before.
+      /* empty */
     }
   return {
     messages: window.denMessages as Record<string, Table>,
@@ -61,7 +53,6 @@ afterAll(() => {
 const ID = "bbbbbbbbbbbbbbbb";
 let held: Record<string, unknown>;
 beforeAll(async () => {
-  // A real held write's card: gate_box_set's, whose lines all have keys.
   const ops = gateBoxOps({
     store: () => new GateStore({ dir: tmp }),
     audit: (() => ({})) as never,
@@ -91,7 +82,6 @@ beforeAll(async () => {
   held = w as unknown as Record<string, unknown>;
 });
 
-/** The bell's panel in `lang`, the Review rows in `open` opened. */
 async function needs(lang: string, open: string[] = []): Promise<string> {
   const s = shellFor(lang);
   const t = (k: string) => s.messages[lang]?.[k] ?? s.messages.en[k] ?? k;
@@ -101,12 +91,10 @@ async function needs(lang: string, open: string[] = []): Promise<string> {
     { groups: [], waiting: [held], unread: 1 },
     { reviews: new Set(open) },
   );
-  // The panel is one of two shapes (items, or sections): it has sections.
   if (!("sections" in p)) throw new Error("the bell has no sections");
   return p.sections.needs as string;
 }
 
-/** The details lines the row shows, as text. */
 const shown = (html: string): string[] =>
   [
     ...html.matchAll(/<div class="den-bell-detl" data-ap-line>([^<]*)<\/div>/g),
@@ -133,8 +121,6 @@ describe("the bell's Allow row: Review", () => {
     expect(html).toMatch(
       /<div class="den-bell-det" data-ap-det id="[^"]+" hidden>/,
     );
-    // Review sits in the row's text, so Allow and Deny keep their place:
-    // still the row's last two elements, right after the text, in order.
     expect([...html.matchAll(/data-bell="(\w+)"/g)].map((m) => m[1])).toEqual([
       "review",
       "allow",
@@ -155,7 +141,6 @@ describe("the bell's Allow row: Review", () => {
       const dialog = shellFor(lang).lines(held);
       expect(dialog.length).toBe((held.details as string[]).length);
       expect(shown(html)).toEqual(dialog);
-      // Each keyed line is in the page's language, not the English sent.
       const { messages } = shellFor(lang);
       (held.detailKeys as { key: string }[]).forEach((k) =>
         expect(messages[lang][k.key]).toBeDefined(),

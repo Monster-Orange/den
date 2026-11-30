@@ -1,11 +1,3 @@
-/**
- * Issue 1381's live check (gate/1381.mjs), judged on made-up results: a
- * box whose copy reports "low on memory: N MB" and then gets its slot,
- * leaving no den-box-* folder, passes all three clauses; "memory unknown"
- * fails the first. A missing, held or unreachable box skips with a reason
- * that names what's missing, never a pass. The copy carries how the box is
- * reached and never more than one slot. In a child node: the file is ESM.
- */
 import { describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
 import * as path from "path";

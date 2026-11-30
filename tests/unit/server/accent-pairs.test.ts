@@ -1,15 +1,7 @@
-/**
- * D48: text on an accent ground is drawn in --on-accent, the one token the
- * theme contract holds to 4.5:1 there (on-accent on accent-fill,
- * src/shared/theme/contract.ts). --accent-text is accent-coloured text for
- * the normal grounds: on --accent it can be the same hue, and illegible.
- * Every CSS block in the page sources (.css, <style> in .html, the CSS
- * strings in .js) that sets an accent background and a text colour must
- * set that colour to --on-accent.
- */
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
+import { browserRoots } from "../helpers/browser-files.js";
 
 const PUBLIC = path.resolve("src/ui/server/public");
 
@@ -23,12 +15,10 @@ function files(dir: string): string[] {
   return out;
 }
 
-/** Each `{ … }` block with no block inside it. */
 const blocks = (text: string): string[] =>
   [...text.matchAll(/\{([^{}]*)\}/g)].map((m) => m[1]);
 
 const ACCENT_BG = /background(?:-color)?\s*:\s*var\(--accent(?:-fill)?\)/;
-// A text colour: `color:` on its own, not `border-color:` or `background-color:`.
 const COLOR = /(?:^|[\s;"'])color\s*:\s*([^;"'}]+)/g;
 
 export function offenders(text: string): string[] {
@@ -63,7 +53,7 @@ describe("D48: text on an accent ground is --on-accent", () => {
 
   it("every page source pairs them right", () => {
     const bad: string[] = [];
-    for (const f of files(PUBLIC))
+    for (const f of browserRoots(PUBLIC).flatMap(files))
       for (const o of offenders(fs.readFileSync(f, "utf-8")))
         bad.push(`${path.relative(PUBLIC, f)}: ${o}`);
     expect(bad).toEqual([]);

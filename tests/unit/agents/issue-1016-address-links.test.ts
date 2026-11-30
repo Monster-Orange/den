@@ -1,10 +1,3 @@
-/**
- * Issue 1016: an agent knows its Den's address for people (web.url) and
- * gives full links on it, never a loopback one only this machine opens.
- *  - whoami (agentTools) returns web.url and the links under it;
- *  - with web.url unset: no links, and the note names Settings;
- *  - the start brief carries the address line, and no loopback address.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import { cmdAgents } from "../../../src/ui/cli/agents-command.js";
 import {
@@ -112,7 +105,6 @@ describe("issue 1016: the start brief carries the address line", () => {
     expect(brief).toContain(
       `Den's address for people: ${ADDRESS}. Give full links, never 127.0.0.1.`,
     );
-    // The line names 127.0.0.1 only to forbid it: no address on it.
     expect(brief.replace("never 127.0.0.1", "")).not.toMatch(LOOPBACK);
   });
 
@@ -163,10 +155,12 @@ describe("issue 1016: whoami and the brief read web.url through agent-links", ()
   });
 
   it("agent-ops never reads web.url but through agent-links (its default is peopleWebUrl)", () => {
-    const src = fs.readFileSync(
-      path.join(process.cwd(), "src/ui/cli/agent-ops.ts"),
-      "utf-8",
-    );
+    const dir = path.join(process.cwd(), "src/agents");
+    const src = fs
+      .readdirSync(dir)
+      .map((f) => path.join(dir, f))
+      .map((f) => fs.readFileSync(f, "utf-8"))
+      .join("\n");
     expect(src).not.toMatch(/readWebUrl/);
     expect(src).toContain("webUrl: d.webUrl ?? (() => peopleWebUrl())");
   });

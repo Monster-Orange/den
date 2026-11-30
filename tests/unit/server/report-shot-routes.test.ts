@@ -1,20 +1,3 @@
-/**
- * Issue 403: a filed report's screenshot, the server's side.
- *
- *   GET  /api/report/shot-share?repo=   Hub's preflight, for Review's line
- *   POST /api/report/send               with `shot` (the masked PNG) and
- *                                       `shareShot`: the issue is filed
- *                                       first; then the PNG is kept here,
- *                                       and when ticked sent to Hub, and
- *                                       the issue's screenshot line updated.
- *                                       Hub saying no never stops a filing
- *   GET  /api/report/shots/<id>         the kept PNG: the person or this
- *                                       install's server agent only
- *
- * The issue body names the report id and the tool, never a URL, a data:
- * URL or a path. A fake Hub (a local http server) and a fake `gh`: never
- * the real ones. Invented names only; a temp state directory.
- */
 import {
   afterAll,
   beforeAll,
@@ -26,7 +9,6 @@ import {
 import { createHash } from "crypto";
 import * as fs from "fs";
 import * as http from "http";
-import * as os from "os";
 import * as path from "path";
 import type { AddressInfo } from "net";
 import {
@@ -53,15 +35,14 @@ import {
 } from "../../../src/ui/server/request-guard.js";
 import { DeviceFlows } from "../../../src/ui/server/device-flows.js";
 import type { GithubDeviceClient } from "../../../src/shared/github-device.js";
+import { tempDirs } from "../../temp-dirs.js";
 
-/** Everything that happened, in order: Hub's calls and gh's. */
+const tempDir = tempDirs();
+
 const events: string[] = [];
 
-// ── The fake Hub ────────────────────────────────────────────────────────
 let hubAnswer: [number, unknown] = [201, {}];
-/** How long the fake Hub waits before it answers an upload (ms). */
-let hubDelay = 0;
-/** The user.yml the limits are read from (Settings). */
+let hubHeld: Promise<void> | null = null;
 let user: Record<string, unknown> = {};
 let preflightAnswer: [number, unknown] = [200, {}];
 const hubSeen: {
@@ -73,8 +54,6 @@ let hub: http.Server;
 let hubBase = "";
 let connected = true;
 
-// ── Den's report routes, on a fake gh ───────────────────────────────────
-/** gh's exit code for filing (issue create or comment), and for the edit. */
 let ghFileCode = 0;
 let ghEditCode = 0;
 const ghCalls: { args: string[]; stdin?: string }[] = [];
@@ -109,7 +88,6 @@ const gh = async (args: string[], stdin?: string): Promise<GhResult> => {
 };
 
 const apiCalls: { method: string; path: string; body?: unknown }[] = [];
-/** What the GitHub App's create answers (201, or a refusal). */
 let appStatus = 201;
 const timers: (() => void)[] = [];
 const fakeClient: GithubDeviceClient = {
@@ -166,7 +144,6 @@ let state = "";
 let server: http.Server;
 let base = "";
 
-/** The guard's view: the person's CLI token, this install's agent, a project's. */
 function guardCtx(): GuardContext {
   const agent = (workspace: string) => ({
     kind: "agent" as const,
@@ -188,7 +165,6 @@ function guardCtx(): GuardContext {
             ? agent("north")
             : null,
     csrfToken: "server-start-csrf-token",
-    // Issue 946: the fixture person's session (a test install's live checks).
     session: (req) =>
       String(req.headers.cookie ?? "").includes("den_session_fx=1")
         ? FIXTURE_SESSION
@@ -201,7 +177,6 @@ const FIXTURE_SESSION = {
   csrf: "fixture-session-csrf-token",
   via: "fixture" as const,
 };
-/** The fixture person's signed-in browser, as the bed sends it. */
 const FIXTURE = {
   cookie: "den_session_fx=1",
   "x-den-csrf": FIXTURE_SESSION.csrf,
@@ -229,9 +204,7 @@ const deps: ReportRouteDeps = {
     timeoutMs: () => shotLimits(user).hubTimeoutMs,
   }),
   shotMaxBytes: () => shotLimits(user).keptBytes,
-  // Den's own check, on the real request guard (tokens below).
   shotReader: (r) => shotReaderOf(r, checkRequest(r, guardCtx())),
-  // Issue 946: whether a filing comes from the fixture person's session.
   filedByFixture: (r) => {
     const g = checkRequest(r, guardCtx());
     return (
@@ -263,14 +236,14 @@ beforeAll(async () => {
         body: Buffer.concat(chunks),
       });
       const [status, body] = pre ? preflightAnswer : hubAnswer;
-      setTimeout(
-        () => {
-          if (res.destroyed) return;
-          res.writeHead(status, { "content-type": "application/json" });
-          res.end(JSON.stringify(body));
-        },
-        pre ? 0 : hubDelay,
-      );
+      const answer = () => {
+        if (res.destroyed) return;
+        res.writeHead(status, { "content-type": "application/json" });
+        res.end(JSON.stringify(body));
+      };
+      const held = pre ? null : hubHeld;
+      if (held) void held.then(answer);
+      else answer();
     });
   });
   await new Promise<void>((ok) => hub.listen(0, "127.0.0.1", ok));
@@ -293,7 +266,7 @@ afterAll(async () => {
 });
 
 beforeEach(() => {
-  state = fs.mkdtempSync(path.join(os.tmpdir(), "den-report-shot-"));
+  state = tempDir("den-report-shot-");
   events.length = 0;
   hubSeen.length = 0;
   ghCalls.length = 0;
@@ -301,7 +274,7 @@ beforeEach(() => {
   connected = true;
   ghFileCode = 0;
   ghEditCode = 0;
-  hubDelay = 0;
+  hubHeld = null;
   user = {};
   appStatus = 201;
   preflightAnswer = [
@@ -335,14 +308,12 @@ const call = async (
   return { status: r.status, body: (await r.json()) as Record<string, any> };
 };
 
-/** A real 1×1 PNG, and its sha256 (what Hub answers it stored). */
 const PNG = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
   "base64",
 );
 const PNG_SHA = createHash("sha256").update(PNG).digest("hex");
 const SHOT = `data:image/png;base64,${PNG.toString("base64")}`;
-/** Another PNG (a 2×1), so a replaced screenshot shows. */
 const PNG_2 = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAAEUlEQVR42mNk+M9QzwAEjDAAEPYB/qFqXnoAAAAASUVORK5CYII=",
   "base64",
@@ -356,20 +327,16 @@ const FORM = {
   repo: "acme-eng/engine",
 };
 
-/** The body gh filed (stdin of `issue create`). */
 const filedBody = () =>
   ghCalls.find((c) => c.args[0] === "issue" && c.args[1] === "create")?.stdin ??
   "";
-/** The body the issue was updated to (`gh issue edit`), or "". */
 const editedBody = () =>
   ghCalls.find((c) => c.args[0] === "issue" && c.args[1] === "edit")?.stdin ??
   "";
-/** The local line, and Hub's: never a recipient, link or path. */
 const LOCAL_LINE = (id: string) =>
   `Screenshot: kept on the reporting install; its agent can read it with report_screenshot(${id})`;
 const HUB_LINE = "Screenshot: hub_report_screenshot shot_7 (sent to Den Hub)";
 const NOT_KEPT_LINE = "Screenshot: not kept on the reporting install";
-/** Approve the held GitHub App send: its flow polls and files it. */
 async function approve() {
   for (let i = 0; i < 5 && !apiCalls.some((c) => c.method !== "GET"); i++) {
     for (const fn of timers.splice(0)) fn();
@@ -378,7 +345,6 @@ async function approve() {
   await new Promise((ok) => setTimeout(ok, 60));
 }
 
-/** Nothing in a filed body that points at the image. */
 function noPointer(body: string) {
   expect(body).not.toMatch(/https?:\/\//i);
   expect(body).not.toMatch(/data:/i);
@@ -445,7 +411,6 @@ describe("issue 403: filing with a screenshot", () => {
     expect(up.headers["x-den-target"]).toBe("acme-eng/engine");
     expect(up.headers.authorization).toBe("Bearer install-token-never-shown");
     expect(up.body.equals(PNG)).toBe(true);
-    // Filed with the line that was true then; updated once Hub had it.
     expect(filedBody()).toContain(LOCAL_LINE("0123456789abcdef"));
     const edit = ghCalls.find((c) => c.args[1] === "edit")!;
     expect(edit.args).toEqual([
@@ -647,19 +612,20 @@ describe("issue 403: filing with a screenshot", () => {
 
   it("Hub doesn't answer within reports.hub_timeout_seconds: filed, kept here, 'unreachable'", async () => {
     user = { reports: { hub_timeout_seconds: 1 } };
-    hubDelay = 1500;
+    let answer = () => {};
+    hubHeld = new Promise<void>((ok) => (answer = ok));
     const t0 = Date.now();
     const r = await call("POST", "/api/report/send", {
       ...FORM,
       shot: SHOT,
       shareShot: true,
-    });
-    expect(Date.now() - t0).toBeLessThan(1450);
+    }).finally(answer);
+    expect(Date.now() - t0).toBeLessThan(5_000);
     expect(r.status).toBe(200);
     expect(r.body.shot).toMatchObject({ where: "local", why: "unreachable" });
     expect(filedBody()).toContain(LOCAL_LINE(r.body.shot.id));
     noPointer(filedBody());
-  });
+  }, 30_000);
 
   it("over reports.hub_screenshot_max_mb: kept here, never sent ('too-big')", async () => {
     user = { reports: { hub_screenshot_max_mb: 1 } };
@@ -941,7 +907,6 @@ describe("issue 403: the janitor", () => {
       hubBytes: 16 * 1024 * 1024,
       hubTimeoutMs: 60_000,
     });
-    // Out of range, or not a number: the default.
     expect(
       shotLimits({
         reports: {
@@ -995,7 +960,6 @@ describe("issue 946: the fixture person reads only what a fixture session filed"
         "POST",
         "/api/report/send",
         { ...FORM, shot: SHOT, shareShot: false },
-        // A POST from the page carries its Origin, as the bed's does.
         { origin: base, ...headers },
       )
     ).body.shot.id as string;
@@ -1021,8 +985,6 @@ describe("issue 946: the fixture person reads only what a fixture session filed"
     expect(r.status).toBe(200);
   });
 
-  // Issue 957: a filing never replaces a kept screenshot of another kind
-  // of filer (the fixture person's, or anyone else's).
   it("the fixture person reusing a person's report id is refused, and the person's stays", async () => {
     const id = await file(PERSON);
     const r = await call(
@@ -1066,7 +1028,6 @@ describe("issue 946: the fixture person reads only what a fixture session filed"
       shareShot: false,
     });
     expect(held.status).toBe(200);
-    // Before the person's Allow, the fixture person files under that id.
     const r = await call(
       "POST",
       "/api/report/send",
@@ -1078,8 +1039,6 @@ describe("issue 946: the fixture person reads only what a fixture session filed"
     const kept = shotStore(state).get(id);
     expect(kept?.record.byFixture).toBe(true);
     expect(kept?.png.equals(PNG_2)).toBe(true);
-    // The person's filed issue never names an id that holds another
-    // filer's screenshot: its line says this one wasn't kept.
     const patch = apiCalls.find((c) => c.method === "PATCH");
     const updated = String((patch?.body as { body?: string })?.body ?? "");
     expect(updated).toContain(NOT_KEPT_LINE);

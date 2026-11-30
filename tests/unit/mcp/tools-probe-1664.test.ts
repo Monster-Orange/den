@@ -46,7 +46,6 @@ async function listen(s: net.Server): Promise<number> {
   return (s.address() as AddressInfo).port;
 }
 
-/** Our server; server-info's answers are late by `lateMs(n)` for the n-th. */
 async function ours(lateMs: (n: number) => number = () => 0) {
   let n = 0;
   const served: string[] = [];

@@ -12,7 +12,7 @@ import {
   fixtureInstanceId,
   releaseFixturesForConsumer,
   resetFixtureManagerForTests,
-} from "../../../src/pillars/smoke/cleanup.js";
+} from "../../../src/gate/pillars/smoke/cleanup.js";
 import {
   registerSmokeFixtureReleaseHandles,
   releaseSmokeFixturesFromHandoff,
@@ -20,7 +20,7 @@ import {
   smokeFixtureConsumerKey,
   SMOKE_FIXTURE_HANDOFF_PATH,
   writeSmokeFixtureHandoff,
-} from "../../../src/pillars/smoke/global-teardown.js";
+} from "../../../src/gate/pillars/smoke/global-teardown.js";
 
 const mockSpawn = spawn as jest.Mock;
 
@@ -32,7 +32,6 @@ function fakeProc() {
   return proc;
 }
 
-/** Spawn waits for `close`; schedule success so `await acquireFixture` does not deadlock. */
 function mockSpawnAutoClose() {
   mockSpawn.mockImplementation(() => {
     const proc = fakeProc();

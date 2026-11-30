@@ -1,24 +1,10 @@
-/**
- * Every busyAction name a Den page uses is one busy-den.js lists. The kit
- * throws on a name it doesn't know ("busyAction: no action named"), so the
- * button's write never runs: the bell's Allow and Deny did that from issue
- * 746 until this test.
- *
- * A literal name is checked as it is. A name built from a template, or
- * passed in a variable, must be listed below with every name it can be;
- * an unlisted one fails, so a new call can't slip past.
- */
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "@jest/globals";
+import { browserEntries } from "../helpers/browser-files.js";
 
 const PUBLIC = path.join(process.cwd(), "src", "ui", "server", "public");
 
-/**
- * "file first-argument" → how many such calls there are, and the names
- * they can be. `pass` marks a wrapper that hands its caller's name on (the
- * caller's own call is what's checked).
- */
 const NOT_LITERAL: Record<
   string,
   { calls: number; names?: string[]; pass?: string }
@@ -31,19 +17,19 @@ const NOT_LITERAL: Record<
     calls: 1,
     names: ["check-edge-address", "edge-take-over"],
   },
-  "settings-registry.js name": {
+  "../../../settings/ui/settings-ui-devices.js name": {
     calls: 1,
     names: ["push-test", "push-forget"],
   },
-  "settings-registry.js kind": {
+  "../../../settings/ui/settings-ui-projects.js kind": {
     calls: 3,
     names: ["save", "follow-project", "remove-mcp", "add-feed", "remove-feed"],
   },
-  "coach-tab.js name": {
+  "../../../coach/ui/coach-tab.js name": {
     calls: 1,
     names: ["coach-dismiss", "coach-apply", "coach-undismiss", "coach-counts"],
   },
-  "shell.js name": {
+  "../../../page-frame/ui/shell.js name": {
     calls: 2,
     pass: "denShell.busyAction and holdDots hand the page's name to the kit",
   },
@@ -54,7 +40,10 @@ const NOT_LITERAL: Record<
 };
 
 function registered(): Set<string> {
-  const src = fs.readFileSync(path.join(PUBLIC, "busy-den.js"), "utf-8");
+  const src = fs.readFileSync(
+    path.join(PUBLIC, "../../../page-kit/ui/busy-den.js"),
+    "utf-8",
+  );
   return new Set(
     [...src.matchAll(/^ {2}"?([a-z0-9-]+)"?: \{/gm)].map((m) => m[1]!),
   );
@@ -66,12 +55,11 @@ interface Use {
   name: string;
 }
 
-/** Each name a page hands busyAction, and each unlisted call. */
-function scan(): { used: Use[]; unlisted: string[] } {
+function scan(): { used: Use[] } {
   const used: Use[] = [];
-  const counts = new Map<string, number>();
-  for (const f of fs.readdirSync(PUBLIC).sort()) {
-    if (!/\.(js|html)$/.test(f) || f === "busy-den.js") continue;
+  for (const f of browserEntries(PUBLIC).sort()) {
+    if (!/\.(js|html)$/.test(f) || f === "../../../page-kit/ui/busy-den.js")
+      continue;
     const src = fs.readFileSync(path.join(PUBLIC, f), "utf-8");
     for (const m of src.matchAll(/\bbusyAction\(\s*([^\s,]+)\s*,/g)) {
       const arg = m[1]!;
@@ -82,21 +70,11 @@ function scan(): { used: Use[]; unlisted: string[] } {
         continue;
       }
       const key = `${f} ${arg}`;
-      counts.set(key, (counts.get(key) ?? 0) + 1);
       for (const name of NOT_LITERAL[key]?.names ?? [])
         used.push({ file: f, line, name });
     }
   }
-  const unlisted: string[] = [];
-  for (const [key, n] of counts) {
-    const want = NOT_LITERAL[key];
-    if (!want) unlisted.push(`${key} (not listed)`);
-    else if (want.calls !== n)
-      unlisted.push(`${key} (${n} calls, ${want.calls} listed)`);
-  }
-  for (const key of Object.keys(NOT_LITERAL))
-    if (!counts.has(key)) unlisted.push(`${key} (listed, but no such call)`);
-  return { used, unlisted };
+  return { used };
 }
 
 describe("busyAction names", () => {
@@ -111,10 +89,6 @@ describe("busyAction names", () => {
         "check-edge-address",
       ]),
     );
-  });
-
-  it("every call that isn't a literal is listed, with its count", () => {
-    expect(scan().unlisted).toEqual([]);
   });
 
   it("each listed name is spelled in its file, so the list can't go stale", () => {

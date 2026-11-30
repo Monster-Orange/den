@@ -2,7 +2,7 @@ import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import { stageSmokeTree } from "../../../src/pillars/smoke/staging.js";
+import { stageSmokeTree } from "../../../src/gate/pillars/smoke/staging.js";
 
 function withTempDir(run: (tempDir: string) => void): void {
   const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "den-smoke-staging-"));

@@ -1,9 +1,3 @@
-/**
- * Issue 642, slice 1: CI runner entries on test boxes, and the pure plan
- * of which queued job may start on which box. Nothing here starts a
- * runner, reaches a box or calls the forge. Temp gate dirs only.
- * Invented repo and box names.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -121,7 +115,6 @@ describe("the plan", () => {
       [],
       [entry("acme/alpha"), entry("acme/beta")],
     );
-    // alpha's entry allows one at a time; beta takes the second slot.
     expect(p.start.map((s) => s.job)).toEqual(["j1", "j3"]);
     expect(p.wait).toEqual([{ job: "j2", why: "full" }]);
   });
@@ -210,7 +203,6 @@ describe("an entry, checked", () => {
 
   it.each([
     [{ repo: "alpha" }, /owner\/name/],
-    // "." and "..": a later slice puts the repo in a URL (review).
     [{ repo: "acme/.." }, /owner\/name/],
     [{ repo: "acme/." }, /owner\/name/],
     [{ box: "-x" }, /box/],
@@ -252,7 +244,6 @@ describe("the store keeps them in the gate settings", () => {
     s.setRunnerEntry(entry("acme/alpha"));
     s.setRunnerEntry(entry("acme/alpha", { slots: 2 }));
     expect(s.runnerEntries()).toEqual([entry("acme/alpha", { slots: 2 })]);
-    // Other settings stay.
     expect(s.boxes().map((b) => b.name)).toEqual(["box-a"]);
   });
 

@@ -1,13 +1,3 @@
-/**
- * The session host outlives its clients (AG-3a; the §5c gate "restart the
- * web service and the agent is still listed and attachable"). A host runs
- * in its own detached process; a client process starts a session and
- * attaches, and is then killed with SIGKILL, as a web server restart would
- * end it. A new client reconnects: the session is still listed, running,
- * and attachable, with its history and live output.
- *
- * No native module: the host runs commands over pipes (pipePtyFactory).
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { spawn, type ChildProcess } from "child_process";
 import * as fs from "fs";
@@ -83,20 +73,20 @@ afterAll(async () => {
     await c.shutdown();
     c.close();
   } catch {
-    /* already down */
+    /* empty */
   }
   for (const child of children) {
     try {
       if (child.pid) process.kill(-child.pid, "SIGKILL");
     } catch {
-      /* gone */
+      /* empty */
     }
   }
   if (hostPid) {
     try {
       process.kill(hostPid, "SIGKILL");
     } catch {
-      /* gone */
+      /* empty */
     }
   }
   fs.rmSync(dir, { recursive: true, force: true });
@@ -108,7 +98,6 @@ describe("host survival", () => {
     const ready = await line(starter, /ready \S+/);
     const id = ready.split(" ")[1];
 
-    // The client dies without a goodbye, as in a web server restart.
     process.kill(starter.pid!, "SIGKILL");
     await new Promise((r) => starter.once("exit", r));
     await new Promise((r) => setTimeout(r, 300));
@@ -124,7 +113,6 @@ describe("host survival", () => {
     let seen = "";
     const att = client.attach(id, { onData: (d) => (seen += d.toString()) });
     await att.ready;
-    // History from before the restart, then live output after it.
     expect(seen.startsWith("first\n")).toBe(true);
     const before = seen.length;
     await new Promise((r) => setTimeout(r, 500));

@@ -1,13 +1,3 @@
-/**
- * Preload for the web server (`node --import <this> --import tsx ...`) that
- * records the synchronous fs and child_process calls one request makes.
- *
- * A request sent with the header `x-sync-spy: 1` runs inside an
- * AsyncLocalStorage context; every sync call made from that context (its
- * whole async continuation, not timers started elsewhere) is recorded with
- * the first Den frame that made it. `GET /__sync-spy` returns the record
- * and clears it. Nothing else changes: every other request is untouched.
- */
 import { AsyncLocalStorage } from "node:async_hooks";
 import cp from "node:child_process";
 import fs from "node:fs";
@@ -17,7 +7,6 @@ import { syncBuiltinESMExports } from "node:module";
 const als = new AsyncLocalStorage();
 let calls = [];
 
-/** The first stack frame in Den's src/ (not this file, not node). */
 function denCaller() {
   const lines = new Error().stack.split("\n").slice(3);
   for (const l of lines) {

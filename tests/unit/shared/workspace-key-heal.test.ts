@@ -1,10 +1,3 @@
-/**
- * 0.4.36: a project created before D70 under the name as typed ("den hub",
- * by the web's New project, which allowed spaces) was a project every page
- * refused (`"den hub" is not a workspace name`). Reading the file moves it
- * to its slug, the typed name kept for people; its folder, found by the
- * old key, stays its folder; active and focus follow; the file is saved.
- */
 import { afterAll, beforeAll, describe, expect, it, jest } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";

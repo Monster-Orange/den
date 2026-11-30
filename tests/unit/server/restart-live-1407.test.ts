@@ -1,12 +1,3 @@
-/**
- * After "Restart N agents at their next idle", the
- * status is live per agent (restarted, waiting and why, failed and why) and
- * clears when done; never a fixed line. A wait that runs out says so in
- * the bell, not only in the audit; a job found when the turn ends does too.
- * An agent restarted later takes its bell row with it.
- *
- * Invented names only.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -204,7 +195,11 @@ describe("issue 1407: the bell says what the page says, and clears with it", () 
       "bell.m.rsFailed",
       "rs.timedOut",
     ];
-    for (const f of ["shell.js", "i18n/es.js", "i18n/ja.js"]) {
+    for (const f of [
+      "../../../page-frame/ui/shell.js",
+      "i18n/es.js",
+      "i18n/ja.js",
+    ]) {
       const src = fs.readFileSync(path.join(root, f), "utf-8");
       for (const k of keys)
         expect({ f, k, has: src.includes(`"${k}"`) }).toEqual({

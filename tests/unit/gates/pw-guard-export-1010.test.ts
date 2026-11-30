@@ -1,17 +1,3 @@
-/**
- * Issue 1010: the box guard as `@monster-orange/den/pw-guard`.
- *
- *  - After `npm pack`, a fresh project imports it in ESM and gets its types
- *    (tsc), with no Playwright installed.
- *  - The exported allowedUrl refuses :80, :443 and a port the run didn't
- *    open, and allows the run's own port (a "host:*" entry, ownPorts).
- *  - The committed build (lib/pw-guard/) matches its source.
- *  - Den's own deep paths still resolve (the exports map keeps them).
- *  - The semver promise is in the README. (The CHANGELOG gets it from the
- *    release commit, which writes each version's entry.)
- *  - Den's own browser helper imports it from the subpath.
- * Temp dirs only.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { execFileSync } from "child_process";
 import * as fs from "fs";
@@ -90,7 +76,6 @@ describe("issue 1010: a fresh project, after npm pack", () => {
   let dir = "";
   beforeAll(() => {
     dir = fs.mkdtempSync(path.join(os.tmpdir(), "den-1010-"));
-    // As the release packs: without scripts.
     execFileSync(
       "npm",
       ["pack", "--ignore-scripts", "--pack-destination", dir],

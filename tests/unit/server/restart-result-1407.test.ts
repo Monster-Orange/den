@@ -1,21 +1,13 @@
-/**
- * Issue 1407: after "Restart N agents at their next idle", the page shows
- * each agent's own answer, never a fixed "N agents restart" line:
- * restarting now, after its turn, waiting on a background job (what it
- * runs and how long) or can't tell. Those that wait on the person get
- * Restart now (ending the job), and two or more get Restart all now.
- * Every line is a message key (en/es/ja).
- */
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
-import { restartResultHtml } from "../../../src/ui/server/public/settings-registry.js";
+import { restartResultHtml } from "../../../src/settings/ui/settings-registry.js";
 import {
   followRestarts,
   mergeLive,
   restartLine,
   waitsOnPerson,
-} from "../../../src/ui/server/public/restart-result.js";
+} from "../../../src/updates/ui/restart-result.js";
 
 const t = (k: string, v?: Record<string, unknown>) =>
   `[${k}${v ? `:${Object.values(v).join("|")}` : ""}]`;
@@ -94,7 +86,11 @@ describe("issue 1407: the page shows each agent's answer", () => {
       "rs.allName",
       "rs.timedOut",
     ];
-    for (const f of ["shell.js", "i18n/es.js", "i18n/ja.js"]) {
+    for (const f of [
+      "../../../page-frame/ui/shell.js",
+      "i18n/es.js",
+      "i18n/ja.js",
+    ]) {
       const src = fs.readFileSync(path.join(root, f), "utf-8");
       for (const k of keys)
         expect({ f, k, has: src.includes(`"${k}"`) }).toEqual({
@@ -133,7 +129,6 @@ describe("issue 1407 part 2: the page follows each agent live and clears", () =>
     const live = [
       { id: "bo", workspace: "north", state: "timedOut", minutes: 30 },
       { id: "cy", workspace: "south", state: "restarted" },
-      // Another run's agent: not this page's.
       { id: "di", workspace: "south", state: "turn" },
     ];
     expect(mergeLive(shown, live)).toEqual([

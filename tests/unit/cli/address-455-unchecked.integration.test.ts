@@ -1,20 +1,3 @@
-/**
- * Issue 455, after 0.4.68 (a live check against the approved mock v3): no
- * address is shown before it is checked. Each case runs the real bin/den in
- * a throwaway distribution, and `den web up` starts the real server there.
- * A stand-in on a free port plays port 80 (edge.http_port points at it, and
- * web.url is the edge address on it, as the migration takes it from the
- * edge route). Real port 80 is never bound. `docker`, `lsof` and the vendor
- * CLIs are shims: nothing real runs underneath.
- *
- * - doctor's Address row gives the checked address (Den's own port), and
- *   says the edge address isn't checked yet. It never gives the unchecked
- *   one as the address.
- * - The server's start line in web.log ("Web UI → …") does the same.
- * - doctor names a container the way the Edge card does ("Docker container").
- * - `den web up` says why, once, and returns. That holds when another
- *   server answers, and when something holds the port and never answers.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { spawn } from "child_process";
 import * as fs from "fs";
@@ -25,7 +8,6 @@ import * as os from "os";
 import * as path from "path";
 
 const ENGINE = path.resolve(__dirname, "../../..");
-// The browser's origin Den gives: the address that was checked.
 // eslint-disable-next-line no-restricted-syntax -- the address under test
 const LOCAL = "http://localhost";
 
@@ -55,7 +37,6 @@ interface Install {
   pids: number[];
 }
 
-/** A distribution whose edge port is held by `stand`. */
 async function install(stand: Stand): Promise<Install> {
   const tmp = fs.realpathSync(
     fs.mkdtempSync(path.join(os.tmpdir(), `den-455-${stand}-`)),
@@ -65,19 +46,15 @@ async function install(stand: Stand): Promise<Install> {
   const edgePort = await freePort();
   const webPort = await freePort();
   let server: net.Server | null = null;
-  // The silent stand-in's open sockets: close() waits for them otherwise.
   const held = new Set<net.Socket>();
   if (stand === "other") {
-    // Another server: answers every request, as nginx, with a 404.
     server = http.createServer((_q, s) => {
       s.writeHead(404, { Server: "nginx/1.27.3" });
       s.end("not found");
     });
   } else if (stand === "silent") {
-    // Holds the port and never answers (a proxy with no route for it).
     server = net.createServer((sock) => held.add(sock));
   }
-  // On the wildcard, the way Docker publishes a port.
   if (server) await new Promise<void>((r) => server.listen(edgePort, r));
   const wanted = `http://den.acme.localhost:${edgePort}`;
   write(path.join(root, "den.yml"), "product:\n  name: den\n");
@@ -102,15 +79,11 @@ async function install(stand: Stand): Promise<Install> {
       `  url: ${wanted}`,
       "  url_confirmed: false",
       "  url_from: the edge route",
-      // The probe's limits are Settings: short here, so a silent port
-      // costs a second, not fifteen.
       "  address_check_timeout_seconds: 1",
       "  address_check_retries: 0",
       "",
     ].join("\n"),
   );
-  // `docker ps --filter publish=<port>` names the stand-in as a container;
-  // every other docker call (the edge's own container) finds nothing.
   write(
     path.join(shim, "docker"),
     stand === "other"
@@ -151,10 +124,6 @@ async function install(stand: Stand): Promise<Install> {
   };
 }
 
-/**
- * The real CLI, without blocking this process: the stand-in answers from
- * here, and a blocked event loop would make it a port that never answers.
- */
 function den(
   i: Install,
   args: string[],
@@ -186,7 +155,7 @@ async function stop(i: Install | undefined): Promise<void> {
     try {
       process.kill(pid, "SIGKILL");
     } catch {
-      /* stopped */
+      /* empty */
     }
   await i.close();
   fs.rmSync(i.tmp, { recursive: true, force: true });
@@ -198,7 +167,6 @@ const webLog = (i: Install) =>
     "utf-8",
   );
 
-/** doctor's Address section: from its heading to the next blank line. */
 function addressSection(out: string): string {
   const at = out.indexOf("doctor: Address");
   expect(at).toBeGreaterThanOrEqual(0);
@@ -207,11 +175,6 @@ function addressSection(out: string): string {
   return end > 0 ? rest.slice(0, end) : rest;
 }
 
-/**
- * `web up` agrees with doctor and web.log: Visit gives the checked address,
- * then one line names the edge address as not checked yet, in web.log's
- * words.
- */
 function expectVisitChecked(out: string, i: Install): void {
   expect(out).toContain(`Visit: ${LOCAL}:${i.webPort}`);
   expect(out).not.toContain(`Visit: ${i.wanted}`);
@@ -220,14 +183,12 @@ function expectVisitChecked(out: string, i: Install): void {
   ]);
 }
 
-/** The start line's address, the last time the server started. */
 async function startLine(i: Install): Promise<string> {
   const deadline = Date.now() + 30_000;
   for (;;) {
     const log = webLog(i);
     const last = log.slice(log.lastIndexOf("web start"));
     const line = last.split("\n").find((l) => /Web UI\s+→/.test(l));
-    // The rest of the start: the line after it, when there is one.
     if (line && /Web UI\s+→[^\n]*\n[^\n]*\S/.test(last))
       return last.slice(last.indexOf(line));
     if (Date.now() > deadline) return line ?? "";
@@ -312,7 +273,6 @@ describe("something holds the edge port and never answers", () => {
       `Not reachable yet: nothing answers at ${i.wanted}.`,
     ]);
     expectVisitChecked(up.out, i);
-    // It returns within the probe's limits (1 s, no retry, two targets).
     expect(up.ms).toBeLessThan(60_000);
   }, 150_000);
 

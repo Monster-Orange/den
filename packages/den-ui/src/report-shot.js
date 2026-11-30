@@ -1,26 +1,7 @@
-/**
- * den-ui: the Report form's screenshot, and its mask.
- *
- * capture() takes the page as the person sees it, with any dialog, drawer
- * or menu that is open, before the form opens (the form itself is left
- * out). It uses html-to-image (MIT; the product serves it and names its
- * URL with configureShots({ library })), loaded the first time. It never throws: a
- * page that can't be captured, or that takes longer than `seconds`, gives
- * null, and the form offers to send without one.
- *
- * Masks are rectangles in fractions of the image (0..1), so they hold at
- * any size the image is shown at. masked() draws them in black onto a
- * copy: what is sent is the copy, never the original.
- *
- * The screenshot never goes to the product's server. GitHub's API can't attach an
- * image, so after sending it is saved as a file and copied, and the person
- * pastes it into the issue.
- */
 
 let LIB = "";
 let lib = null;
 
-/** Where html-to-image is (a URL on the product's own origin). */
 export function configureShots({ library } = {}) {
   if (library && library !== LIB) {
     LIB = library;
@@ -52,25 +33,6 @@ function timeout(ms) {
   );
 }
 
-/*
- * Scroll (issue 295). html-to-image clones the page, and a clone starts at
- * scrollTop 0: the window and every scrolled pane would show their top.
- * So, before cloning, each scrolled element's children (and each sticky
- * element) are tagged with a data attribute; after cloning, the SVG is
- * edited so each tagged clone sits where the person sees it:
- *
- * - the window's scroll moves the root clone up (position: relative, top
- *   and left), so fixed parts (the top bar, the rail) stay put;
- * - a scrolled element's children move up by its scrollTop/scrollLeft
- *   (position: relative, or their own top/left for positioned ones); its
- *   bare text is wrapped in a span that moves the same way. Nested panes
- *   add up, since each moves inside its parent;
- * - a sticky element becomes position: relative with the offset sticky
- *   gave it on screen (measured by setting it static for one synchronous
- *   read, so nothing is painted).
- *
- * The image stays the window's size: what is on screen, not the page.
- */
 const TAG = "data-den-shot";
 
 const px = (v) => {
@@ -78,14 +40,9 @@ const px = (v) => {
   return Number.isFinite(n) ? n : 0;
 };
 
-/**
- * What to change in the clone: [{ el, css, text }], one per live element.
- * `css` is appended to the clone's style; `text` ({ dx, dy }) moves the
- * element's bare text.
- */
 function scrollPlan(skip) {
   const se = document.scrollingElement || document.documentElement;
-  const steps = new Map(); // el -> { dx, dy, sticky, clip, text }
+  const steps = new Map();
   const step = (el) => {
     let m = steps.get(el);
     if (!m) {
@@ -94,9 +51,6 @@ function scrollPlan(skip) {
     }
     return m;
   };
-  // What skip() leaves out, with everything inside it (issue 1499: the
-  // Report form is open while the page is taken; nothing in it is read or
-  // touched).
   const skipped = [];
   for (const el of document.body ? document.body.querySelectorAll("*") : []) {
     if (el === se || skipped.some((r) => r.contains(el))) continue;
@@ -105,8 +59,6 @@ function scrollPlan(skip) {
       continue;
     }
     if (getComputedStyle(el).position === "sticky") {
-      // Where sticky put it, against where it would be without: read with
-      // position static for one synchronous moment (nothing is painted).
       const before = el.getBoundingClientRect();
       const v = el.style.getPropertyValue("position");
       const pr = el.style.getPropertyPriority("position");
@@ -122,8 +74,6 @@ function scrollPlan(skip) {
     const st = el.scrollTop;
     const sl = el.scrollLeft;
     if (!st && !sl) continue;
-    // A clone can't scroll: no scrollbar (it would show the top), and its
-    // children move instead.
     step(el).clip = true;
     for (const c of el.childNodes) {
       if (c.nodeType === 3 && c.nodeValue.trim())
@@ -146,8 +96,6 @@ function scrollPlan(skip) {
           `left:${px(cs.left) + m.dx}px;right:${px(cs.right) - m.dx}px;`;
       else
         css += `position:relative;top:${m.dy}px;left:${m.dx}px;bottom:auto;right:auto;`;
-      // Sticky parts stay above the content that scrolls under them, now
-      // that the moved content is positioned too.
       if (m.sticky && cs.zIndex === "auto") css += "z-index:1;";
     }
     if (css || m.text)
@@ -158,13 +106,9 @@ function scrollPlan(skip) {
         still: m.sticky && !m.dx && !m.dy && !m.clip && !m.text,
       });
   }
-  // Issue 1341: sticky parts sticky hasn't moved (the rail's foot in a
-  // rail that fits) need nothing when nothing else moved either: the
-  // plain capture, as before they were sticky.
   return plan.every((x) => x.still) ? [] : plan.map(({ still, ...x }) => x);
 }
 
-/** The SVG (a data: URL) with each tagged clone changed as planned. */
 function applyPlan(url, plan) {
   const head = "data:image/svg+xml;charset=utf-8,";
   const doc = new DOMParser().parseFromString(
@@ -180,7 +124,6 @@ function applyPlan(url, plan) {
   plan.forEach((step, i) => {
     const n = byTag.get(String(i));
     if (!n) return;
-    // Last in the attribute, so it wins over the copied computed style.
     if (step.css)
       n.setAttribute("style", `${n.getAttribute("style") || ""};${step.css}`);
     if (!step.text) return;
@@ -212,10 +155,6 @@ function imageOf(url) {
   });
 }
 
-/**
- * The page as shown now, as a canvas the size of the window, or null.
- * `skip(el)`: elements to leave out (the form).
- */
 export async function capture({ seconds = 15, skip = () => false } = {}) {
   let plan = [];
   try {
@@ -225,9 +164,6 @@ export async function capture({ seconds = 15, skip = () => false } = {}) {
     const height = window.innerHeight;
     const backgroundColor = getComputedStyle(document.body).backgroundColor;
     plan = scrollPlan(skip);
-    // The window's scroll: the whole clone moves up (and left). Not
-    // html-to-image's `style` option: its inset-block, copied from the
-    // computed style, comes later in the attribute and wins over top.
     const x = window.scrollX;
     const y = window.scrollY;
     if (x || y)
@@ -240,7 +176,6 @@ export async function capture({ seconds = 15, skip = () => false } = {}) {
       width,
       height,
       pixelRatio: 1,
-      // The page's own fonts are already there: not fetched again.
       skipFonts: true,
       backgroundColor,
       filter: (n) => !(n.nodeType === 1 && skip(n)),
@@ -277,14 +212,12 @@ export async function capture({ seconds = 15, skip = () => false } = {}) {
   }
 }
 
-/** A copy of `canvas` with each mask (fractions of it) filled black. */
 export function masked(canvas, masks) {
   const out = document.createElement("canvas");
   out.width = canvas.width;
   out.height = canvas.height;
   const g = out.getContext("2d");
   g.drawImage(canvas, 0, 0);
-  // Black in every theme: a mask hides, it is not a theme colour.
   g.fillStyle = "black";
   for (const m of masks)
     g.fillRect(
@@ -296,7 +229,6 @@ export function masked(canvas, masks) {
   return out;
 }
 
-/** A mask from two points (fractions), the right way round, clamped. */
 export function rectOf(a, b) {
   const c = (v) => Math.min(1, Math.max(0, v));
   const x = c(Math.min(a.x, b.x));
@@ -309,7 +241,6 @@ export function rectOf(a, b) {
   };
 }
 
-/** A mask from the keyboard form: percentages, clamped to the image. */
 export function rectOfPercent(x, y, w, h) {
   const n = (v) => Math.min(100, Math.max(0, Number(v) || 0)) / 100;
   const r = { x: n(x), y: n(y), w: n(w), h: n(h) };
@@ -322,7 +253,6 @@ export function toBlob(canvas) {
   return new Promise((ok) => canvas.toBlob(ok, "image/png"));
 }
 
-/** An image (a Blob or a data: URL) back as a canvas, or null. */
 export async function canvasOf(src) {
   let url = "";
   try {
@@ -345,11 +275,6 @@ export async function canvasOf(src) {
   }
 }
 
-/*
- * Finish later's screenshot stays in this browser (IndexedDB), keyed by
- * the draft's id, with its masks: the draft's text is on the product's server, the
- * picture never is. Storage off or full: the draft keeps its text only.
- */
 const DB = "den-report";
 const STORE = "shots";
 
@@ -377,7 +302,6 @@ async function inStore(mode, f) {
   }
 }
 
-/** Keeps a draft's screenshot (the original) and its masks. */
 export async function keepShot(id, canvas, masks, noShot) {
   try {
     const blob = await toBlob(canvas);
@@ -391,7 +315,6 @@ export async function keepShot(id, canvas, masks, noShot) {
   }
 }
 
-/** A kept screenshot: { canvas, masks, noShot }, or null. */
 export async function loadShot(id) {
   try {
     const v = await inStore("readonly", (s) => s.get(id));
@@ -409,11 +332,10 @@ export async function loadShot(id) {
   }
 }
 
-/** Forgets a draft's screenshot (sent or discarded). */
 export async function dropShot(id) {
   try {
     await inStore("readwrite", (s) => s.delete(id));
   } catch {
-    /* nothing kept */
+    /* empty */
   }
 }

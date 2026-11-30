@@ -1,8 +1,3 @@
-/**
- * The MCP tools: which are registered (read tools always, actions only when
- * the org opts in) and every guard, enforced before any action reaches the
- * web API. The API is a fake that records what was asked of it.
- */
 import { describe, expect, it } from "@jest/globals";
 import {
   ACTION_TOOL_NAMES,
@@ -115,7 +110,6 @@ function ctx(api: DenApi, c: ResolvedMcpConfig = cfg()): ToolContext {
 }
 
 const streams = (calls: Call[]) => calls.filter((c) => c.kind === "stream");
-/** Every call except the refusal report to POST /api/activity. */
 const beyondReport = (calls: Call[]) =>
   calls.filter((c) => c.path !== "/api/activity");
 
@@ -133,7 +127,6 @@ describe("tool registration", () => {
     expect(names).toEqual(
       expect.arrayContaining(["stacks", "edge_status", "logs_tail", "status"]),
     );
-    // Issue 160: agent_import is a held write too (its list stays opt-in).
     for (const a of ACTION_TOOL_NAMES)
       if (a !== "agent_import") expect(names).not.toContain(a);
   });
@@ -179,8 +172,6 @@ describe("tool registration", () => {
 
   it("there is no deploy tool and nothing for the never-exposed routes", () => {
     const names = toolsFor(cfg()).map((t) => t.name);
-    // Issue 1395: gate_settings_set is a held write (POST /api/approvals),
-    // not the Settings page's route.
     for (const n of names.filter((x) => x !== "gate_settings_set"))
       expect(n).not.toMatch(/deploy|sudo|terminal|editor|settings|aws|exec/);
   });
@@ -259,7 +250,6 @@ describe("lifecycle guards", () => {
     }
   });
 
-  // B2: a failed command must not come back ok.
   it.each([
     [
       "a non-zero exit",
@@ -305,7 +295,6 @@ describe("lifecycle guards", () => {
     const r = await callTool("service_restart", { repo: "shop" }, ctx(api));
     expect(r.isError).toBe(false);
     expect(r.text).toMatch(/"ready": true/);
-    // "stopped" is the stream's bookkeeping; an agent reads it as the service.
     expect(r.text).toMatch(/"ended": "ready"/);
     expect(r.text).not.toMatch(/"stopped"/);
     expect(stopOn?.({ type: "ready" })).toBe(true);
@@ -614,7 +603,6 @@ describe("web server down", () => {
 });
 
 describe("a web server older than the MCP server", () => {
-  /** A web server that has no /api/stacks or /api/edge yet. */
   function olderServer(info: unknown): { api: DenApi; calls: Call[] } {
     return fakeApi({
       get: (path) => {
@@ -635,7 +623,6 @@ describe("a web server older than the MCP server", () => {
     expect(r.text).toBe(
       "web server is Den 0.1.0; stacks needs >= 0.2.0: run acme web restart",
     );
-    // server-info is read lazily: only once a call has 404'd.
     expect(calls.map((c) => c.path)).toEqual([
       "/api/stacks",
       "/api/server-info",

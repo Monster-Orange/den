@@ -1,14 +1,3 @@
-/**
- * Issue 121: the sudo store's folder in the temp dir.
- *  - Made fresh with a name nobody can guess (mkdtemp), never one already
- *    there at a known name; checked before anything is written in it: a
- *    real folder (not a link), this user's, 0700.
- *  - Stale ones (their process gone) are swept at start: this user's only,
- *    never a link, never a live process's.
- *  - Made only in a temp folder nobody else can swap things in: this
- *    user's, or root's and sticky or written by root only; else the next.
- * Each test has its own TMPDIR. Invented content only: no real password.
- */
 import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
 import * as fs from "fs";
@@ -30,7 +19,6 @@ const was = process.env.TMPDIR;
 const prefix = () => `${product().cli}-sudo-`;
 const shimDirs = () =>
   fs.readdirSync(tmp).filter((n) => n.startsWith(prefix()));
-/** A process id that is surely gone: a child that already exited. */
 const deadPid = () => spawnSync(process.execPath, ["-e", "0"]).pid as number;
 
 beforeEach(() => {
@@ -46,7 +34,6 @@ afterEach(() => {
 
 describe("the sudo store's folder", () => {
   it("is made fresh, not at the old known name, and is this user's, 0700, not a link", () => {
-    // Something already at the old known name: a link to a folder elsewhere.
     const elsewhere = fs.mkdtempSync(path.join(tmp, "elsewhere-"));
     fs.symlinkSync(elsewhere, path.join(tmp, `${prefix()}${process.pid}`));
     setSudoPassword(PW);
@@ -121,22 +108,17 @@ describe("the sweep at start", () => {
 });
 
 describe("the temp folder it is made in", () => {
-  // Another user, never root (uid 0).
   const other = (process.getuid?.() ?? 0) + 1;
 
   it("is one nobody else can rename things in", () => {
-    // A folder's owner can always rename what is in it, sticky or not: OK
-    // only when it is this user's, or root's and sticky or owner-written.
     const dir = fs.mkdtempSync(path.join(tmp, "parent-"));
     fs.chmodSync(dir, 0o777);
-    expect(tempParentProblem(dir)).toBeNull(); // this user's own
-    // Seen as another (non-root) user: the folder is someone else's.
+    expect(tempParentProblem(dir)).toBeNull();
     expect(tempParentProblem(dir, other)).toMatch(/someone else/);
     fs.chmodSync(dir, 0o1777);
     expect(tempParentProblem(dir, other)).toMatch(/someone else/);
     fs.chmodSync(dir, 0o755);
     expect(tempParentProblem(dir, other)).toMatch(/someone else/);
-    // Root's: sticky (/tmp) or only root writes (/) passes.
     expect(tempParentProblem("/tmp", other)).toBeNull();
     expect(tempParentProblem("/", other)).toBeNull();
     expect(tempParentProblem(path.join(tmp, "none"))).toMatch(/missing/);

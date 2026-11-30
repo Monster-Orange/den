@@ -1,8 +1,3 @@
-// The scanner from Den's scripts/brittle-ratchet.mjs (copied at Den next/queue, 11-24), shared by the brittle
-// browser-test rules: mo/no-fixed-sleep, and later mo/no-positional-locator and mo/no-class-selector.
-// scan(src) gives each kind's lines: sleeps, positional, classSelectors, englishAsserts. Strings, templates,
-// regexes and comments are blanked first, so a pattern inside text or a comment never counts.
-// Plain Node, no imports. Keep in step with Den's copy until Den uses this one (lint doc section 5).
 export const KINDS = [
   "sleeps",
   "positional",
@@ -25,15 +20,7 @@ const ADVICE = {
     "i18n key's text, not a literal English sentence",
 };
 
-// ---------------------------------------------------------------- scanning
 
-/**
- * Blanks the inside of string, template and regex literals with spaces,
- * and comments with "\u0001" (newlines kept), so offsets line up with the
- * source. Code
- * patterns are searched in this text; a literal's own text is read from
- * the source at the same offset.
- */
 export function codeOnly(src) {
   const out = src.split("");
   const blank = (a, b, ch = " ") => {
@@ -41,19 +28,18 @@ export function codeOnly(src) {
   };
   let i = 0;
   const n = src.length;
-  const tmplDepth = []; // brace depth at each open ${ in a template
+  const tmplDepth = [];
   let braces = 0;
-  let lastSig = ""; // last significant code char, for regex detection
+  let lastSig = "";
   const readString = (q, from) => {
     let j = from + 1;
     while (j < n && src[j] !== q && src[j] !== "\n") {
       if (src[j] === "\\") j++;
       j++;
     }
-    return j; // at the closing quote (or end of line)
+    return j;
   };
   const readTemplate = (from) => {
-    // from: index after ` or after a } closing ${…}; returns [end, opened]
     let j = from;
     while (j < n) {
       if (src[j] === "\\") j += 2;
@@ -96,7 +82,6 @@ export function codeOnly(src) {
       c === "/" &&
       (lastSig === "" || /[(,=:[!&|?{};+\-*%<>~^]/.test(lastSig))
     ) {
-      // A regex literal.
       let j = i + 1;
       let cls = false;
       while (j < n && src[j] !== "\n") {
@@ -133,7 +118,6 @@ export function codeOnly(src) {
       }
     } else {
       if (!/\s/.test(c)) {
-        // Identifier/number ends: a "/" after it is division.
         lastSig = /[\w$)\]]/.test(c) ? "a" : c;
       }
       i++;
@@ -142,7 +126,6 @@ export function codeOnly(src) {
   return out.join("");
 }
 
-/** The literal starting at `at` in src ("…", '…', `…` or /…/): [text, kind]. */
 function literalAt(src, at) {
   const q = src[at];
   if (q !== '"' && q !== "'" && q !== "`" && q !== "/") return null;
@@ -168,7 +151,6 @@ const lineOf = (starts, idx) => {
 
 const num = (s) => Number(String(s).replace(/_/g, ""));
 
-/** A selector string with a .class token (attribute values and quoted parts ignored). */
 export function hasClassToken(sel) {
   const s = sel
     .replace(/\$\{[^}]*\}/g, "x")
@@ -180,7 +162,6 @@ export function hasClassToken(sel) {
   );
 }
 
-/** Plain English: words of letters, `min` of them or more, nothing code-like. */
 export function isEnglish(text, min = 2) {
   const t = text.trim();
   if (!t || /[/\\=<>{}[\]_$#@|`*^]/.test(t)) return false;
@@ -200,7 +181,6 @@ const LIST_INDEX =
   /(?<![\w$.])(?:rows|lines|cells|items|cols|columns|parts|boxes|els|elements|nodes|buttons|btns|links|tabs|cards|options|texts|labels|words|fields|out|output|stdout)\s*\[\s*\d+\s*\]/g;
 const TEXT_FINDERS = /\b(getByText)\s*\([\s\u0001]*/g;
 
-/** Counts each kind in one file's source: { kind: [line, …] }. */
 export function scan(src) {
   const code = codeOnly(src);
   const starts = [0];
@@ -209,7 +189,6 @@ export function scan(src) {
   const add = (kind, idx) => hits[kind].push(lineOf(starts, idx));
   let m;
 
-  // Sleeps.
   for (m of code.matchAll(/\bwaitForTimeout\s*\(/g)) add("sleeps", m.index);
   for (m of code.matchAll(
     /\bnew\s+Promise\s*(?:<[^>]*>)?\s*\(\s*\(?\s*(\w+)\s*\)?\s*=>\s*\{?\s*setTimeout\s*\(\s*\1\s*,\s*([\d_]+)\s*\)/g,
@@ -220,15 +199,13 @@ export function scan(src) {
   ))
     if (num(m[1]) >= 100) add("sleeps", m.index);
 
-  // Positional picks.
   for (m of code.matchAll(/\.(?:nth\s*\(|(?:first|last)\s*\(\s*\))/g))
     add("positional", m.index);
   for (m of src.matchAll(
     /:(?:nth-child|nth-of-type|nth-last-child|first-child|last-child|first-of-type|last-of-type)\b/g,
   ))
-    if (code[m.index] === " ") add("positional", m.index); // in a string
+    if (code[m.index] === " ") add("positional", m.index);
   for (m of code.matchAll(/\)\s*\[\s*\d+\s*\]/g)) {
-    // Walk back to the call's "(" and read the name before it.
     let depth = 0;
     let j = m.index;
     for (; j >= 0; j--) {
@@ -239,11 +216,8 @@ export function scan(src) {
     if (name && /^(match|exec|matchAll|if|while|for)$/.test(name[1])) continue;
     add("positional", m.index);
   }
-  // A list of rows, lines or elements read by position (a name that says
-  // so; other arrays, like a live check's clause names, don't count).
   for (m of code.matchAll(LIST_INDEX)) add("positional", m.index);
 
-  // Raw class selectors.
   for (m of code.matchAll(SELECTOR_CALLS)) {
     const at = m.index + m[0].length;
     const lit = literalAt(src, at);
@@ -251,7 +225,6 @@ export function scan(src) {
       add("classSelectors", m.index);
   }
 
-  // English-text asserts.
   for (m of code.matchAll(ASSERT_CALLS)) {
     const at = m.index + m[0].length;
     const lit = literalAt(src, at);

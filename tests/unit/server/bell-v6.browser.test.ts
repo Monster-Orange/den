@@ -1,23 +1,3 @@
-/**
- * Bell v6 (0.4.45): a quieter bell, on the real page.
- *
- *   1. Only the kinds that are on show, and the badge counts only those
- *      ("Agent finished its turn" is off by default; items older than the
- *      fold days fold under one "Older than 7 days" row and don't count).
- *   2. Repeats of a kind from one agent fold into one row with ×N.
- *   3. A long question shows two lines and an Open link.
- *   4. A row's ⊘ asks once (Esc cancels, the panel stays); yes stops
- *      showing the kind, with Undo and a link to the settings.
- *   5. Nothing shown: "Nothing needs you right now.", which kinds are off,
- *      and the settings link.
- *   6. Settings › Notifications: a switch per kind; waiting off warns.
- *   7. At 390 px the panel is the full width.
- *   8. ATTN-5 (den#142): releases and checks fold into one Updates row,
- *      closed, and never count on the badge.
- *
- * The demo distribution; items written to the store here. Invented names
- * only. Needs Playwright's chromium; DEN_SKIP_BROWSER_TESTS=1 skips it.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import type { Browser, Page } from "playwright";
 import { signInPage } from "./helpers/signed-in.js";
@@ -38,7 +18,6 @@ const ASKED =
 
 beforeAll(async () => {
   try {
-    // DEN_HELPERS_BROWSER=webkit|firefox runs it there (den#93: Safari too).
     const pw = await import("playwright");
     const engine = (
       ["firefox", "webkit"].includes(process.env.DEN_HELPERS_BROWSER ?? "")
@@ -58,7 +37,6 @@ beforeAll(async () => {
       }[]
     )[0]?.version ?? "";
   const dir = s.stateDir;
-  // Ten days ago: folded as older.
   new NotificationStore(dir, () => new Date(Date.now() - 10 * 86_400_000)).add({
     kind: "service",
     subject: "agent:old-one",
@@ -66,7 +44,6 @@ beforeAll(async () => {
     text: "Old release shipped",
   });
   const st = new NotificationStore(dir);
-  // Three releases from one agent: two read, the newest not.
   for (let i = 0; i < 3; i++) {
     const n = st.add({
       kind: "service",
@@ -84,11 +61,6 @@ beforeAll(async () => {
     text: "Quiet finished its turn",
     msg: { key: "bell.m.turn", vars: { name: "Quiet" } },
   });
-  // The question's agent is a real one: its record, its session ended by
-  // itself (issue 424). Issue 369: the server's first attention check (2 s
-  // after it starts) withdraws an unread "asked" row whose agent has no
-  // record, as a leftover from before. Rows written before that check went;
-  // rows written after it stayed. Which came first was timing.
   s.seed({ id: "asker", workspace: "north" });
   st.add({
     kind: "waiting",
@@ -119,7 +91,7 @@ async function open(path: string, width = 1280): Promise<Page> {
       for (const k of ["den-changelog-seen", "acme-changelog-seen"])
         localStorage.setItem(k, v);
     } catch {
-      /* none */
+      /* empty */
     }
   }, latest);
   const p = await ctx.newPage();
@@ -154,13 +126,10 @@ describe("bell v6: a quieter bell", () => {
   it("only kinds on show; the badge counts them, not old or hidden ones; ×N folds repeats; Older folds", async () => {
     if (skip()) return;
     const p = await open("/services");
-    // ATTN-5 (den#142): the waiting question only. Releases are updates;
-    // not the turn's end (off by default), not the 10-day-old one.
     await badge(p, "1");
     await openBell(p);
     const pop = p.locator("#den-bell-pop");
     expect(await pop.locator('[data-kind="finished"]').count()).toBe(0);
-    // Releases fold into one Updates row, closed.
     const upd = pop.locator('[data-bell="updates"]');
     await expect(upd.textContent()).resolves.toBe("Updates (3)");
     await expect(upd.getAttribute("aria-expanded")).resolves.toBe("false");
@@ -169,7 +138,6 @@ describe("bell v6: a quieter bell", () => {
     await expect(
       pop.locator('[data-bell="updates"]').getAttribute("aria-expanded"),
     ).resolves.toBe("true");
-    // Three releases from one agent: one row, ×3.
     const x = pop.locator('.den-bell-x[data-bell="fold"]');
     expect(await x.count()).toBe(1);
     await expect(x.textContent()).resolves.toBe("×3");
@@ -190,7 +158,6 @@ describe("bell v6: a quieter bell", () => {
         .locator('section[data-scope="workspace/north"] [data-kind="service"]')
         .count(),
     ).toBe(3);
-    // Older: one row with the count; open, its item shows.
     const older = pop.locator('[data-bell="older"]');
     await expect(older.textContent()).resolves.toBe("Older than 7 days (1)");
     expect(
@@ -198,7 +165,6 @@ describe("bell v6: a quieter bell", () => {
     ).toBe(0);
     await older.click();
     await pop.locator('section[data-scope="workspace/south"]').waitFor();
-    // A long question: two lines and an Open link to the agent.
     const asked = pop.locator('.den-bell-row[data-kind="waiting"]');
     await expect(asked.locator(".den-bell-t.long").count()).resolves.toBe(1);
     const lines = await asked
@@ -210,25 +176,32 @@ describe("bell v6: a quieter bell", () => {
         ),
       );
     expect(lines).toBeLessThanOrEqual(2);
-    // den#93: the row is the link (its two lines inside it), no Open link.
     await expect(
       asked.locator('a[data-bell="open"]').getAttribute("href"),
     ).resolves.toBe("/agents?project=north&agent=asker");
     expect(await asked.locator('a[data-bell="open"] .den-bell-t').count()).toBe(
       1,
     );
-    expect(await asked.locator("a").count()).toBe(1);
-    expect(await asked.textContent()).not.toMatch(/\bOpen\b/);
-    // Waiting is the one kind with no ⊘ in the row.
+    expect(await asked.locator("a").count()).toBe(2);
+    await expect(
+      asked.locator('a[data-bell="page"]').getAttribute("href"),
+    ).resolves.toBe("/agents?project=north&agent=asker");
+    await expect(
+      asked.locator('a[data-bell="open"]').textContent(),
+    ).resolves.not.toMatch(/\bOpen\b/);
     expect(await asked.locator('[data-bell="stop"]').count()).toBe(0);
-    // A click anywhere on the row (here its time) opens it, marked read
-    // first. The read is answered here, so the next test's bell is as it was.
     let read: unknown = null;
     await p.route("**/api/notifications/read", (r) => {
       read = r.request().postDataJSON();
       return r.fulfill({ json: { ok: true } });
     });
     await asked.locator("time").click();
+    await p.locator("dialog#den-peek[open]").waitFor({ timeout: 10_000 });
+    expect(new URL(p.url()).pathname).toBe("/services");
+    expect(read).toEqual({ subject: "agent:asker", seen: true });
+    await p.keyboard.press("Escape");
+    read = null;
+    await asked.locator('a[data-bell="page"]').click();
     await p.waitForURL(/\/agents\?project=north&agent=asker/);
     expect(read).toMatchObject({ id: expect.any(String) });
     await p.context().close();
@@ -268,15 +241,11 @@ describe("bell v6: a quieter bell", () => {
     await expect(
       toast.locator("a.den-tlink").getAttribute("href"),
     ).resolves.toBe("/settings#notifications");
-    // Its rows go, and Updates with them; the badge still counts the question.
     await pop.locator('[data-bell="updates"]').waitFor({ state: "detached" });
     await badge(p, "1");
     expect(await s!.settingsGet()).toMatchObject({
       bell_kinds: { release: false },
     });
-    // Undo's save, armed before the click: the note goes at the click and
-    // the save follows it (issue 424: in WebKit the note was gone before
-    // the save landed, and the save landed in the next test).
     const undone = p.waitForResponse(
       (r) =>
         r.url().endsWith("/api/settings") &&
@@ -291,7 +260,6 @@ describe("bell v6: a quieter bell", () => {
     expect(await s!.settingsGet()).toMatchObject({
       bell_kinds: { release: true },
     });
-    // Undone: the releases are back under Updates.
     if (await p.isHidden("#den-bell-pop")) await openBell(p);
     await pop.locator('[data-bell="updates"]').waitFor();
     await p.context().close();
@@ -327,7 +295,6 @@ describe("bell v6: a quieter bell", () => {
     const p = await open("/settings#notifications");
     const sw = (k: string) =>
       p.locator(`#setting-notifications-${k} input.set-check`);
-    // Signing in drops the #: the category from its link in the nav.
     await p.click('#set-nav a[data-cat="notifications"]');
     await sw("waiting").waitFor();
     for (const k of ["waiting", "hub", "pr", "release", "pick", "shared"])
@@ -383,16 +350,12 @@ describe("bell v6: a quieter bell", () => {
             lineH: parseFloat(getComputedStyle(a).lineHeight),
           };
         });
-        // The words on top; both actions under them.
         expect(box.btn.t).toBeGreaterThanOrEqual(box.msg.b - 0.5);
         expect(box.link.t).toBeGreaterThanOrEqual(box.msg.b - 0.5);
-        // The actions side by side, apart; the link on one line.
         expect(box.link.l).toBeGreaterThanOrEqual(box.btn.r);
         expect(box.link.h).toBeLessThan(box.lineH * 1.6);
-        // Inside the screen, with its gutter.
         expect(box.toast.l).toBeGreaterThanOrEqual(15);
         expect(box.toast.r).toBeLessThanOrEqual(390 - 15);
-        // Undo, so the next language starts with releases shown.
         await toast.locator("button").click();
         await p.waitForFunction(() =>
           fetch("/api/notifications")

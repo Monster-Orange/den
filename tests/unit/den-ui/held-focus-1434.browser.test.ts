@@ -1,9 +1,3 @@
-/**
- * Issue 1434: a button the kit holds while its request waits keeps the
- * keyboard's focus, during the hold and after it. A held button is
- * aria-disabled (not disabled, which drops focus to <body>), and a click
- * on it while held does nothing. In Chromium and WebKit.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -12,7 +6,7 @@ import { closeBrowserSuite } from "../../browser-teardown.js";
 import { launchBrowser } from "../helpers/browser.js";
 
 const SRC = path.join(__dirname, "../../../packages/den-ui/src");
-const PUBLIC = path.join(__dirname, "../../../src/ui/server/public");
+const DOMAINS = path.join(__dirname, "../../../src");
 const ORIGIN = "http://kit.test";
 const browsers: Record<string, Browser> = {};
 
@@ -42,7 +36,7 @@ const PAGE = `<!doctype html>
 <div id="rs"></div>
 <script type="module">
 import * as kit from "/busy.js";
-import { restartResultHtml, wireRestartNow } from "/restart-result.js";
+import { restartResultHtml, wireRestartNow } from "/updates/ui/restart-result.js";
 window.restarts = (n) => {
   const rs = document.getElementById("rs");
   const list = Array.from({ length: n }, (_, i) => ({
@@ -88,12 +82,13 @@ async function open(b: Browser): Promise<{
         body: JSON.stringify({ ok: true }),
       });
     }
-    if (u.pathname === "/sent") return; // never answers: the hold stays
-    const file = path.join(
-      u.pathname === "/restart-result.js" ? PUBLIC : SRC,
-      u.pathname.slice(1),
-    );
-    if (/^\/[\w-]+\.(js|css)$/.test(u.pathname) && fs.existsSync(file))
+    if (u.pathname === "/sent") return;
+    const domain = u.pathname === "/updates/ui/restart-result.js";
+    const file = path.join(domain ? DOMAINS : SRC, u.pathname.slice(1));
+    if (
+      (domain || /^\/[\w-]+\.(js|css)$/.test(u.pathname)) &&
+      fs.existsSync(file)
+    )
       return r.fulfill({
         contentType: u.pathname.endsWith(".css")
           ? "text/css"
@@ -129,7 +124,6 @@ for (const engine of ["chromium", "webkit"]) {
       await p.waitForSelector('#go[aria-busy="true"]');
       expect(await active(p)).toBe("go");
       expect(await state(p, "#go")).toEqual({ busy: "true", off: "true" });
-      // Held: Enter and Space again do nothing.
       await p.keyboard.press("Enter");
       await p.keyboard.press("Space");
       expect(
@@ -151,7 +145,6 @@ for (const engine of ["chromium", "webkit"]) {
       await p.focus("#send");
       await p.keyboard.press("Enter");
       await p.waitForSelector('#send[aria-busy="true"][aria-disabled="true"]');
-      // Two frames on: an old-style hold disabled the submitter a turn late.
       await p.evaluate(
         () =>
           new Promise((r) =>

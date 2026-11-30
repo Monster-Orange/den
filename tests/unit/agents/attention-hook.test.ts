@@ -1,9 +1,3 @@
-/**
- * NT-1: Claude Code's Notification and Stop hooks tell Den an agent needs
- * its person (attention-hook.ts), and every agent gets them at launch,
- * beside Den's other hooks, whatever its persona. Never a token in its
- * files. A fake fetch; no real runtime runs.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -33,7 +27,6 @@ describe("what the hook tells Den", () => {
       event: "waiting",
       why: "permission",
       text: "Claude needs your permission to use Bash",
-      // Issue 327: what the wait saw, trimmed.
       what: "Claude needs your permission to use Bash",
       hooked: true,
     });
@@ -48,11 +41,9 @@ describe("what the hook tells Den", () => {
       text: "",
       hooked: true,
     });
-    // A Stop another Stop hook kept going is not the turn's end.
     expect(
       attentionOf({ hook_event_name: "Stop", stop_hook_active: true }),
     ).toBeNull();
-    // PreToolUse comes before the permission check: it never clears one.
     expect(attentionOf({ hook_event_name: "PreToolUse" })).toBeNull();
     expect(attentionOf("x")).toBeNull();
   });
@@ -170,11 +161,14 @@ describe("at launch", () => {
       "Notification",
       "PermissionRequest",
       "PostToolUse",
-      // Issue 327: a new session clears a dialog from before it.
+      "PreToolUse",
       "SessionStart",
       "Stop",
       "UserPromptSubmit",
     ]);
+    expect(
+      (hooks!.PreToolUse as { matcher?: string }[]).map((e) => e.matcher),
+    ).toEqual(["Agent|Task"]);
   });
 
   it("an agent with Den's hooks gets the sandbox's refusal note, after a tool and after a failed one (issue 936)", () => {

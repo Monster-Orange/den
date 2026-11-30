@@ -1,28 +1,12 @@
-/**
- * Unit tests for the journey spec Zod schema
- * (src/pillars/journeys/spec/schema.ts).
- *
- * Contract under test (plan packet jrn-spec-schema):
- * - strict schema: unknown keys rejected at every level
- * - budgets: max_turns / timeout_s / max_total_tokens all REQUIRED,
- *   sanity-bounded, and never defaulted
- * - persona.role restricted to admin|user|beta (headlessLogin support)
- * - surface enum browser|api|mixed
- * - environments restricted to known env names
- * - success.assertions: non-empty discriminated union on `kind`,
- *   probe requests carry method + path + optional body
- * - rubric optional
- */
 
 import { describe, expect, it } from "@jest/globals";
 import * as yaml from "yaml";
 import {
   journeySpecSchema,
   MAX_TIMEOUT_S,
-} from "../../../src/pillars/journeys/spec/schema.js";
-import type { JourneySpec } from "../../../src/pillars/journeys/spec/schema.js";
+} from "../../../src/gate/pillars/journeys/spec/schema.js";
+import type { JourneySpec } from "../../../src/gate/pillars/journeys/spec/schema.js";
 
-/** A fully valid journey spec exercising every assertion kind. */
 function validSpec(): Record<string, unknown> {
   return {
     name: "user-first-item",

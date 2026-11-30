@@ -1,18 +1,3 @@
-/**
- * D72: move an agent to another workspace, keeping its conversation.
- *
- *   - A stopped agent's record moves: workspace and session name.
- *   - A running one waits for its turn to end (or --now), then resumes
- *     the same conversation in the new workspace, with that workspace's
- *     tools; its name, folder and service link stay.
- *   - Refused: the same workspace, one that doesn't exist, from an
- *     agent's session.
- *   - Import right after Den's own stop and remove isn't taken as "open
- *     in another terminal" (Den's stop wrote that last line).
- *
- * A real host on a temp socket, a scripted PTY (nothing runs). Invented
- * names only.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -27,6 +12,7 @@ import {
 } from "../../../src/ui/cli/agent-ops.js";
 import { cleanupRigs, rig, settle, type Rig } from "./helpers/rig.js";
 
+jest.setTimeout(30_000);
 afterEach(cleanupRigs);
 
 const agents = (r: Rig, ...args: string[]) => cmdAgents(args, r.deps);
@@ -83,7 +69,6 @@ function transcript(r: Rig, token: string, last: unknown, ageMs = 60_000) {
 async function started(
   last: unknown = ENDED,
 ): Promise<{ r: Rig; token: string }> {
-  // D65 v2: both workspaces have a notes repo.
   let ws: (w: string) => string = () => "";
   const r = await rig({
     workspaceServices: (w) => [
@@ -110,7 +95,6 @@ async function started(
   return { r, token };
 }
 
-/** The MCP server's argv in the agent's own config (its scope). */
 function mcpArgs(r: Rig, id: string): string[] {
   const cfg = JSON.parse(
     fs.readFileSync(
@@ -232,7 +216,6 @@ describe("D72: import after Den's own stop", () => {
     write();
     expect(await agents(r, "stop", "planner")).toBe(0);
     await settle();
-    // The runtime's last write as it exits: now, as Den stopped it.
     write();
     expect(await agents(r, "rm", "planner")).toBe(0);
     r.err.length = 0;
@@ -255,15 +238,11 @@ describe("D72: import after Den's own stop", () => {
   it("a write at Den's stop of a removed agent isn't another terminal's", () => {
     const now = Date.now();
     const lastAt = new Date(now - 2_000).toISOString();
-    // Nobody stopped it: written 2 s ago is open elsewhere.
     expect(openOutsideDen(lastAt, undefined, now)).toBe(true);
-    // Den stopped it then: the stop's own write.
     expect(openOutsideDen(lastAt, now - 3_000, now)).toBe(false);
-    // Den stopped it long before that write: someone opened it since.
     expect(
       openOutsideDen(lastAt, now - 2_000 - DEN_STOP_WRITE_MS - 1_000, now),
     ).toBe(true);
-    // Old writes are never open.
     expect(
       openOutsideDen(new Date(now - 120_000).toISOString(), undefined, now),
     ).toBe(false);

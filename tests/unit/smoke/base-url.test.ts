@@ -3,7 +3,7 @@ import {
   resolveManifestSmokeBaseUrl,
   resolveSmokeBaseUrl,
   resolveSmokeBaseUrlForService,
-} from "../../../src/pillars/smoke/base-url.js";
+} from "../../../src/gate/pillars/smoke/base-url.js";
 import type { RawManifest } from "../../../src/shared/types/index.js";
 
 const artifactsManifest: RawManifest = {

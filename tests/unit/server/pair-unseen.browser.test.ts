@@ -1,24 +1,3 @@
-/**
- * Issue 320 in real browsers, Chromium and WebKit (Safari's engine, the
- * owner's browser): a signed-out page's code must not be approvable once
- * the page has gone.
- *
- *  - Navigated away: WebKit drops the keepalive DELETE its pagehide sends,
- *    so the page also sends a beacon (POST …/withdraw). Within a second
- *    the code has ended: Approve from a person's signed-in browser (POST
- *    /api/web/approve; issue 819) answers 410 ended, and the page's poll
- *    id claims no session.
- *  - Closed with no pagehide at all (Playwright's page.close() fires
- *    none): the server ends a request it hasn't heard from within its
- *    unseen bound (DEN_PAIR_UNSEEN_MS, short here). Same answer.
- *  - A page whose polls stall past the bound (a background tab, throttled):
- *    when its poll gets through it is told "gone" and shows a fresh code by
- *    itself, never a dead "expired" screen.
- *
- * DEN_PW_WS=ws://localhost:<port>/ uses browsers behind a Playwright
- * run-server (the Linux image); DEN_SKIP_BROWSER_TESTS=1 skips it. No code,
- * poll id or cookie is printed.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { type ChildProcess } from "child_process";
 import * as fs from "fs";
@@ -71,7 +50,6 @@ beforeAll(async () => {
       "",
     ].join("\n"),
   );
-  // Sign in with GitHub off: the code is the only way in.
   fs.writeFileSync(
     path.join(root, "config", "local", "user.yml"),
     'web:\n  github_client_id: ""\n',
@@ -115,7 +93,6 @@ const local = () => `http://localhost:${port}`;
 const edge = () => `http://${EDGE}:${port}`;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-/** A signed-out page on the edge: its page, and its own request's poll id. */
 async function signedOut(
   name: (typeof ENGINES)[number],
 ): Promise<{ page: Page; pollId: () => string; code: string }> {
@@ -134,7 +111,6 @@ async function signedOut(
   });
   const r = await page.goto(`${edge()}/settings`);
   expect(r?.status()).toBe(401);
-  // Issue 1333: the page asks for a code only on its button.
 
   await page.waitForSelector("#den-pair-start, #den-pair-code");
 
@@ -147,9 +123,7 @@ async function signedOut(
   return { page, pollId: () => id, code };
 }
 
-/** Issue 819: a person's signed-in browser on the Den machine. */
 let person: SignedIn | null = null;
-/** Approve in Settings › Access, from that browser. */
 async function approve(
   code: string,
 ): Promise<{ status: number; code: string }> {
@@ -163,11 +137,9 @@ async function approve(
     body: JSON.stringify({ code }),
   });
   const b = (await r.json()) as { ok?: boolean; code?: string };
-  // Approved, the answer holds the code: never shown.
   return { status: r.status, code: b.ok ? "approved" : String(b.code ?? "") };
 }
 
-/** The gone page's poll id, polled now: no session to claim. */
 async function claimed(id: string): Promise<[number, boolean]> {
   const r = await fetch(`${local()}/api/signin/code/${id}`);
   return [r.status, r.headers.get("set-cookie") !== null];
@@ -233,7 +205,6 @@ describe.each(ENGINES)("issue 320 in %s", (name) => {
       { timeout: 15_000 },
     );
     expect(await page.isVisible("#den-pair-ended")).toBe(false);
-    // The old code has ended; the new one is the one waiting.
     expect(await approve(code)).toEqual({ status: 410, code: "ended" });
   }, 60_000);
 });

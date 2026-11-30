@@ -1,22 +1,3 @@
-/**
- * Issue 277: repos that run nothing (config, docs, rulesets, shared CI),
- * through a real Den server over a throwaway distribution.
- *
- * Projects: north (focus) holds shop (one service) and cfg (services: {});
- * south holds cfg and rules (services: [], with a test suite); quiet holds
- * rules only. cfg is a shared repo, in north and south.
- *
- * - The services page (/api/services) shows a repo that runs nothing with
- *   no commands (`runs: "none"`), so the project page can show and remove
- *   it; the health row (/api/health) has no row for it: no "unknown", no
- *   "unhealthy".
- * - The graph has them as repo nodes, with nothing to run.
- * - The Checks page answers for a project of repos that run nothing.
- * - The project-wide Start (/api/workspace/exec) of a project whose repos
- *   all run nothing says so and ends with exit code 0.
- * - Removing the shared repo from north (the project page's remove)
- *   leaves it in south.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import type { ChildProcess } from "child_process";
 import * as fs from "fs";
@@ -187,7 +168,6 @@ describe("a repo that runs nothing, in Den's pages (issue 277)", () => {
     );
     expect([...graph.nodes].sort()).toEqual(["cfg", "rules"]);
     expect(graph.edges).toEqual([]);
-    // The graph's cards come from /api/services: nothing to run for them.
     const south = await getJson<(Svc & { commands: string[] })[]>(
       "/api/services?workspace=south",
     );

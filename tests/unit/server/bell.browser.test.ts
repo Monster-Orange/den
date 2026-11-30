@@ -1,13 +1,3 @@
-/**
- * NT-3: the bell in the top bar, on the real path: an agent's own token
- * says it waits (POST /api/agents/self/attention); the bell on another
- * page shows 1; its panel groups by project then agent; the row links to
- * the agent; Mark all read clears the count; Esc closes and focus goes
- * back. NT-2: the agent open on screen in the Agents page doesn't notify.
- * NT-3b: its row says why it waits.
- * Translated; fits 390 px. The demo distribution, the scripted PTY.
- * Invented names only.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import type { Browser, Page } from "playwright";
 import { denAuth } from "./helpers/den-auth.js";
@@ -81,7 +71,7 @@ async function open(path: string, width = 1280): Promise<Page> {
       for (const k of ["den-changelog-seen", "acme-changelog-seen"])
         localStorage.setItem(k, v);
     } catch {
-      /* none */
+      /* empty */
     }
   }, latest);
   const p = await ctx.newPage();
@@ -113,7 +103,9 @@ describe("NT-3: the bell", () => {
     );
     await sec.waitFor();
     expect(await sec.locator(".den-bell-sc span").textContent()).toBe("north");
-    const row = sec.locator('.den-bell-row[data-kind="waiting"] a');
+    const row = sec.locator(
+      '[data-kind="waiting"] a[data-bell="open"]',
+    );
     expect(await row.textContent()).toMatch(/needs your permission$/);
     expect(await row.getAttribute("href")).toBe(
       "/agents?project=north&agent=planner",
@@ -136,8 +128,6 @@ describe("NT-3: the bell", () => {
       200,
     );
     const p = await open("/services");
-    // The panel hangs off body, outside the top bar: a body with no font
-    // of its own gives it the browser's (a serif).
     await p.evaluate(() => {
       document.body.style.font = "initial";
     });
@@ -147,8 +137,6 @@ describe("NT-3: the bell", () => {
       { timeout: 15_000 },
     );
     await p.click("#den-bell");
-    // Issue 101: the row is under the kit's "Needs you" heading, with no
-    // Mark read of its own.
     await p.locator('#den-bell-pop [data-sec="needs"] .den-bell-row').waitFor();
     const f = await p.evaluate(() => {
       const ff = (sel: string) => {
@@ -186,12 +174,10 @@ describe("NT-3: the bell", () => {
     expect(f.sans).toBeTruthy();
     for (const k of ["title", "row", "all", "sec"] as const)
       expect([k, f[k]?.family]).toEqual([k, f.sans]);
-    // The project line keeps its mono capitals; no Mark read in Needs you.
     expect(f.scope?.transform).toBe("uppercase");
     expect(f.markRead).toBe(0);
     expect(f.sec?.size).toBe("12px");
     expect(f.all?.size).toBe("12px");
-    // Leave nothing unread for the tests after this one.
     await p.click('#den-bell-pop [data-bell="all"]');
     await p.waitForFunction(
       () =>
@@ -203,7 +189,6 @@ describe("NT-3: the bell", () => {
 
   it("NT-2 / issue 142: the agent open on screen: no alert, but its need counts", async () => {
     if (skip()) return;
-    // Clear what's there.
     await fetch(`${s!.base}/api/notifications/clear`, {
       method: "POST",
       headers: { ...denAuth(s!.stateDir), "content-type": "application/json" },
@@ -213,7 +198,6 @@ describe("NT-3: the bell", () => {
     const p = await open(
       `/agents?ws=north${id ? `&open=${encodeURIComponent(id)}` : ""}`,
     );
-    // The page says what it shows; then the agent waits.
     await p.bringToFront();
     await p.evaluate(() => window.dispatchEvent(new Event("focus")));
     await p.waitForTimeout(500);
@@ -221,7 +205,6 @@ describe("NT-3: the bell", () => {
       () => document.querySelectorAll(".pane[data-id]").length,
     );
     if (!shows) {
-      // No pane open: say it from the page as the agents page would.
       await p.evaluate(() =>
         (
           window as unknown as {
@@ -240,8 +223,6 @@ describe("NT-3: the bell", () => {
         headers: denAuth(s!.stateDir),
       })
     ).json()) as { unread: number; waiting: { agent: string }[] };
-    // Issue 142: a need counts even while shown (a page closed within
-    // NT-2's 10 s would otherwise lose it); only the alert waits.
     expect(b.unread).toBe(1);
     expect(b.waiting.map((w) => w.agent)).toContain("planner");
     await p.context().close();
@@ -288,9 +269,6 @@ describe("NT-3: the bell", () => {
 
   it("(k) the 0.4.41 gate: the item's own words are in the page's language", async () => {
     if (skip()) return;
-    // As the server keeps it (attention.ts): the English, and the key. Its
-    // agent is a real one: an unread permission row of an agent with no
-    // record is withdrawn as a leftover (issues 369 and 424).
     s!.seed({ id: "k-gate", workspace: "north" });
     new NotificationStore(s!.stateDir).add({
       kind: "waiting",
@@ -355,7 +333,6 @@ describe("NT-3: the bell", () => {
     expect(await sec.locator(".den-bell-sc span").textContent()).toBe(
       "Hub · web",
     );
-    // Hub's name for the project, when it sends one.
     expect(
       await p
         .locator(

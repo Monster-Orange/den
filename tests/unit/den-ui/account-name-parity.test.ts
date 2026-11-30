@@ -1,17 +1,3 @@
-/**
- * Issue 656: the account entry shows "@login" alone when the person has no
- * display name, in every product that draws it with the kit. A name that
- * is just the login (in another case, with or without a leading "@", with
- * spaces around it) is no name: one line, never "sam" over "@sam".
- *
- * Parity: from the same person, the account entry's data is built the way
- * Den builds it (public/shell.js accountModel, run here from Den's own
- * source with its page state stubbed) and the way the other product
- * builds it, then both are drawn through the kit (the rail's entry and the
- * account menu's header) and must match. The other product lives in its
- * own repo: it hands the kit `{ name, login, role }` straight from its
- * signed-in person ("me"), so that shape is mirrored here, not imported.
- */
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -24,11 +10,17 @@ import {
 } from "../../../packages/den-ui/src/shell-html.js";
 
 const SHELL = fs.readFileSync(
-  path.join(process.cwd(), "src", "ui", "server", "public", "shell.js"),
+  path.join(
+    process.cwd(),
+    "src",
+    "ui",
+    "server",
+    "public",
+    "../../../page-frame/ui/shell.js",
+  ),
   "utf-8",
 );
 
-/** Den's accountModel, cut from shell.js as it stands. */
 function denAccountModelSource(): string {
   const start = SHELL.indexOf("  function accountModel() {");
   expect(start).toBeGreaterThan(-1);
@@ -37,16 +29,12 @@ function denAccountModelSource(): string {
   return SHELL.slice(start, end + 4);
 }
 
-/** A person as each product knows them. */
 type Person = {
   login: string;
-  /** GitHub's name for them (Den's sign-in), if any. */
   githubName?: string | null;
-  /** Hub's name for them, if any (Den reads it when connected). */
   hubName?: string | null;
 };
 
-/** The account data as Den's rail builds it (a GitHub sign-in). */
 function denAccount(p: Person): Record<string, unknown> {
   const state = {
     identity: {
@@ -61,7 +49,6 @@ function denAccount(p: Person): Record<string, unknown> {
   };
   const ctx = {
     state,
-    // The kit's classic script (window.DenUIShell), as shell.js reads it.
     DUI: { sameAsLogin },
     lang: "en",
     t: (k: string) => k,
@@ -74,10 +61,6 @@ function denAccount(p: Person): Record<string, unknown> {
   return ctx.result as Record<string, unknown>;
 }
 
-/**
- * The account data as the other product builds it: its signed-in person
- * `me` ({ name, login, role }), passed to the kit as it is.
- */
 function otherAccount(p: Person): Record<string, unknown> {
   const me = {
     name: p.hubName ?? p.githubName ?? null,
@@ -87,7 +70,6 @@ function otherAccount(p: Person): Record<string, unknown> {
   return { name: me.name, login: me.login, role: me.role };
 }
 
-/** What the person sees: the entry's lines, its shape and its tooltip. */
 function seen(html: string) {
   return {
     lines: [

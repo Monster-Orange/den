@@ -1,42 +1,3 @@
-/**
- * Personas (AG-2a, AG spec §4): who an agent is. A persona is a markdown
- * file whose YAML front matter says what it is and whose body is its role
- * prompt. A persona-pack is a directory of them.
- *
- * The format is Claude Code's agent file, read as it is, so a pack can
- * point at a Claude Code plugin's agents/ directory without converting or
- * forking it:
- *
- *   name         the id (Den's `id` wins when both are given)
- *   description  the one-line role (Den's `role` wins)
- *   model        the default model; `inherit` means none of its own
- *   subagent_model  den#3: its subagents' model, over agents.subagents.model;
- *                `inherit` means none of Den's (subagents.ts)
- *   tools        "Read, Grep" or a list: hints, never a restriction Den applies
- *
- * Den's own keys sit beside them (AG-10.2): `display_name` ("Rita", shown
- * as "Rita (reviewer)"), `role` (a key into the role registry, roles.ts:
- * planner, sde, …; a sentence there, as before AG-10, is read as the
- * description), `category` (engineering, design, …; default from the
- * role), `version` ("latest" or a pinned model version),
- * `allowed_commands` (plain command prefixes run without asking: AG-13.4),
- * `runtime` (default den-claude),
- * `standing` (starts with its workspace, §5; resumes after a restart),
- * `resume_on_restart` (AG-14.3: resumes after a restart too), `context` (what to read
- * first), `argv` (the generic runtime's template), and `permission_mode`
- * (Den's intent: ask, edits or all; or a Claude Code mode, which
- * den-claude checks), and
- * `den_hooks` / `den_instructions` (true or false: this persona's
- * guardrails, guardrails.ts, over its pack's). Any other key (a
- * Claude Code `color`) is ignored. A file without front matter (a pack's
- * README) is not a persona.
- *
- * Where personas come from (AG-10.3), each with its origin: built-in
- * (Den's default pack), distribution (agents.persona_packs) and local
- * (<state_dir>/personas/*.md, made in the UI or by hand: persona-store.ts).
- * Of two with one id, local wins over distribution, and distribution over
- * built-in. Hub comes later; only its origin value exists now.
- */
 import { checkSubagentModel } from "./subagents.js";
 import { createHash } from "crypto";
 import * as fs from "fs";
@@ -59,7 +20,6 @@ import {
   type Guardrails,
 } from "./guardrails.js";
 
-/** Where a persona came from (AG-10.3). */
 export type PersonaOrigin =
   | "builtin"
   | "distribution"
@@ -76,80 +36,38 @@ export const PERSONA_ORIGINS: readonly PersonaOrigin[] = [
 
 export interface Persona {
   id: string;
-  /** A person's name for it ("Rita"), shown as "Rita (reviewer)". */
   displayName?: string;
-  /** Its role: a key into the role registry (roles.ts), when it has one. */
   role?: string;
-  /** One line: what it does. */
   description: string;
-  /** Its category (roles.ts): the role's, else engineering. */
   category: string;
-  /**
-   * "latest" (default) or a pinned version of its model: front matter
-   * `model_version` (PSN-2), or the old `version`, still read.
-   */
   version?: string;
-  /** PSN-2: the model's version came from the old `version` key alone. */
   legacyVersionKey?: true;
-  /**
-   * PSN-2: `model_version` and the old `version` give different values:
-   * this Den reads model_version, an older one version.
-   */
   versionKeysDiffer?: true;
-  /** PSN-2: its version, the sha256 of its file's text. */
   hash?: string;
-  /** PSN-2: the version's readable name, front matter `persona_version`. */
   personaVersion?: string;
-  /** Plain command prefixes it may run without asking (AG-13.4). */
   allowedCommands: string[];
-  /** Where it came from (loadPersonas sets it). */
   origin: PersonaOrigin;
-  /** The role prompt: the file's body. */
   prompt: string;
-  /** The runtime it runs on unless an agent says otherwise. */
   runtime?: string;
-  /** The model it runs unless an agent says otherwise. */
   model?: string;
-  /**
-   * den#3 `subagent_model`: the model its subagents run on, over the
-   * org's agents.subagents.model; "inherit": none of Den's.
-   */
   subagentModel?: string;
-  /** Started with its workspace (planner, orchestrator). */
+  skillPacks?: "off" | string[];
   standing: boolean;
-  /**
-   * `resume_on_restart: true` (AG-14.3): resumed on its own when Den or
-   * the machine restarted. Standing personas always are.
-   */
   resumeOnRestart?: boolean;
-  /** Tool hints. */
   tools: string[];
-  /** What to read first (specs, the design system, workspace config). */
   context: string[];
-  /** The generic runtime's argv template ({model}, {mcp_config}). */
   argv?: string[];
-  /** `permission_mode`: the runtime's permission mode (den-claude checks it). */
   permissionMode?: string;
-  /** `den_hooks` / `den_instructions` as its front matter sets them. */
   guardrailsSet?: Partial<Guardrails>;
-  /**
-   * Den's guardrails for it (guardrails.ts), resolved by loadPersonas from
-   * its pack and its own front matter. Absent: none.
-   */
   guardrails?: Guardrails;
-  /** The file it came from. */
   source: string;
 }
 
-/** A model version as a persona pins it: "latest" or a version id. */
 export const VERSION_RE = /^[A-Za-z0-9][A-Za-z0-9._@:-]{0,63}$/;
-/** PSN-2: a persona version's readable name ("v3", "2026.11-a"). */
 export const PERSONA_VERSION_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,39}$/;
 
-/** A persona id: the same rules as an agent id or a workspace name. */
 export const PERSONA_ID_RE = WORKSPACE_NAME_RE;
 
-/** Den's own pack, shipped in the package (src/ ships whole). */
 export const DEFAULT_PACK_DIR = enginePath(
   "src",
   "shared",
@@ -172,7 +90,6 @@ function optString(
   return s || undefined;
 }
 
-/** `tools: Read, Grep` (Claude Code) or `tools: [read, grep]`. */
 function stringList(
   fm: Record<string, unknown>,
   key: string,
@@ -190,7 +107,6 @@ function stringList(
   throw new Error(`${where}: ${key} must be a list of strings`);
 }
 
-/** One persona file, or null when it has no front matter. */
 export function parsePersona(
   text: string,
   file: string,
@@ -240,6 +156,20 @@ export function parsePersona(
     subagentRaw === undefined || subagentRaw === null
       ? undefined
       : checkSubagentModel(subagentRaw, `${file}: subagent_model`);
+  const packsRaw = f.skill_packs;
+  let skillPacks: "off" | string[] | undefined;
+  if (packsRaw === "off" || packsRaw === false) skillPacks = "off";
+  else if (Array.isArray(packsRaw)) {
+    if (
+      packsRaw.length > 20 ||
+      !packsRaw.every((x) => typeof x === "string" && REGISTRY_ID_RE.test(x))
+    )
+      throw new Error(
+        `${file}: skill_packs must be off or a list of pack names`,
+      );
+    skillPacks = [...new Set(packsRaw as string[])];
+  } else if (packsRaw !== undefined && packsRaw !== null)
+    throw new Error(`${file}: skill_packs must be off or a list of pack names`);
   const displayName = optString(f, "display_name", file);
   if (
     displayName &&
@@ -249,8 +179,6 @@ export function parsePersona(
     throw new Error(
       `${file}: display_name must be at most 40 characters, with no control characters`,
     );
-  // AG-10.2: `role` is a role key; a sentence there (before AG-10) is the
-  // description it always was.
   const roleRaw = optString(f, "role", file);
   const role = roleRaw && REGISTRY_ID_RE.test(roleRaw) ? roleRaw : undefined;
   const category = optString(f, "category", file);
@@ -258,7 +186,6 @@ export function parsePersona(
     throw new Error(
       `${file}: category "${category.slice(0, 40)}" must be lowercase letters, digits and "-"`,
     );
-  // PSN-2: the model's version is model_version; the old key is still read.
   const modelVersion = optString(f, "model_version", file);
   const oldVersion = optString(f, "version", file);
   for (const [key, v] of [
@@ -270,9 +197,6 @@ export function parsePersona(
         `${file}: ${key} must be "latest" or a version id (letters, digits, . _ @ : -)`,
       );
   const version = modelVersion ?? oldVersion;
-  // Both keys with one value is what New persona and Edit write (older
-  // Dens in a team still read `version`): fine. The old key alone, or the
-  // two disagreeing, is noted.
   const legacyVersionKey = !modelVersion && !!oldVersion;
   const versionKeysDiffer =
     !!modelVersion && !!oldVersion && modelVersion !== oldVersion;
@@ -329,6 +253,7 @@ export function parsePersona(
     ...(runtime ? { runtime } : {}),
     ...(model && model !== "inherit" ? { model } : {}),
     ...(subagentModel ? { subagentModel } : {}),
+    ...(skillPacks ? { skillPacks } : {}),
     standing,
     ...(resumeOnRestart ? { resumeOnRestart } : {}),
     tools: stringList(f, "tools", file),
@@ -340,10 +265,6 @@ export function parsePersona(
   };
 }
 
-/**
- * A pack's personas, by file name. A directory with an `agents/` inside (a
- * Claude Code plugin) is read from there.
- */
 export function readPack(
   dir: string,
   origin: PersonaOrigin = "builtin",
@@ -368,7 +289,6 @@ export function readPack(
   return out;
 }
 
-/** `agents.persona_packs`, absolute; each must be a directory. */
 export function resolvePackDirs(packs: string[], distRoot: string): string[] {
   return packs.map((p, i) => {
     const abs = path.resolve(distRoot, p);
@@ -378,36 +298,16 @@ export function resolvePackDirs(packs: string[], distRoot: string): string[] {
   });
 }
 
-/** Each pack's guardrails (guardrails.ts), as agents: configures them. */
 export interface PackGuardrails {
-  /** Den's default pack (default: both on). */
   defaultPack?: Partial<Guardrails>;
-  /** Each of packDirs, in order (default: both off). */
   packs?: (Partial<Guardrails> | undefined)[];
 }
 
-/**
- * Every persona: Den's default pack, then each pack in order. A later
- * pack's persona replaces an earlier one of the same id. Each gets its
- * guardrails: its own front matter's, else its pack's.
- */
 export function loadPersonas(
   packDirs: string[],
   defaultPack: string = DEFAULT_PACK_DIR,
   guardrails: PackGuardrails = {},
-  /**
-   * <state_dir>/personas (AG-10.3): a person's own, read last so one wins
-   * over a pack's of the same id. Absent: none. They get the default
-   * pack's guardrails (Den's hooks and instructions) unless their own
-   * front matter says otherwise.
-   */
   localDir?: string,
-  /**
-   * PSN-1 (0.4.48): a project's personas, each of its repos'
-   * `.den/personas` as checked out, in the project's repo order: read
-   * after the packs and before the local ones, the first repo's winning.
-   * They get the default pack's guardrails, as local ones do.
-   */
   projectDirs: readonly string[] = [],
 ): Map<string, Persona> {
   const all = new Map<string, Persona>();
@@ -437,11 +337,6 @@ export function loadPersonas(
   return all;
 }
 
-/**
- * The server agent's persona (ON-6), from Den's own server pack, with the
- * default pack's guardrails (the plain-writing rule among them). Only the
- * server scope loads it, so it is never offered for a workspace.
- */
 export function serverPersona(): Persona {
   const p = readPack(SERVER_PACK_DIR, "builtin").find(
     (x) => x.id === SERVER_PERSONA_ID,
@@ -454,18 +349,11 @@ export function serverPersona(): Persona {
   };
 }
 
-/**
- * The role prompt as an agent gets it: who and where it is, what to read
- * first, the persona's own prompt, then Den's shared instructions
- * (guardrails/instructions.md) when its guardrails include them. Runtime-neutral; a runtime only
- * chooses how to pass it in.
- */
 export function rolePrompt(
   persona: Persona,
   agentId: string,
   workspace: string,
   mcpName: string,
-  /** Issue 1016: the install's address for people (web.url), null unset. */
   webUrl: string | null = null,
 ): string {
   const lines = isServerScope(workspace)
@@ -477,16 +365,12 @@ export function rolePrompt(
         `You are agent ${agentId} in project ${workspace}, with the ${persona.id} persona.`,
         `Act on services, logs and tests only through the ${mcpName} MCP server; it serves this project.`,
       ];
-  // NT-1: every runtime that speaks MCP has ask_human.
   lines.push(
     "When you need your person's decision, call ask_human with the question, then end your turn: their answer comes as your next input.",
   );
-  // Issue 1371: config/local/user.yml is closed to an agent's sandbox; the
-  // held write setting_change is how a setting changes.
   lines.push(
     "When one of Den's settings needs changing, ask for it with setting_change (the MCP tool) and say why: the person allows it in Den. Never hand your person a YAML edit.",
   );
-  // Issue 1016: the address people open; links on it, never loopback.
   lines.push(addressBriefLine(webUrl));
   if (persona.context.length)
     lines.push(`Read first: ${persona.context.join("; ")}.`);

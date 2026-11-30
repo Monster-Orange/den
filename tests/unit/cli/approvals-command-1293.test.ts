@@ -1,11 +1,3 @@
-/**
- * `<cli> approvals withdraw <id>` and `<cli> approvals list
- * --mine`, as whoever runs them (the route decides: only the asker may
- * withdraw). Scriptable: withdraw exits 0 when the request is withdrawn or
- * had already ended, 1 with the reason when it isn't the caller's, isn't
- * known, or Den didn't answer, and 2 on a usage error. The server's answers
- * are stand-ins. Invented names only.
- */
 import { describe, expect, it } from "@jest/globals";
 import {
   cmdApprovals,

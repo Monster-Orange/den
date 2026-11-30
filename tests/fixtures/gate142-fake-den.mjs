@@ -1,25 +1,12 @@
-// A fake bed for gate/142.mjs (tests/unit/test-infra/gate-142-runner.test.ts):
-// stub agents, the bell (GET /api/notifications), Settings, and the held
-// writes (POST /api/approvals, POST /api/approvals/<id>/withdraw), no
-// browser (ctx.page is null). Options:
-//   held:     "counts" (a pending held write is one unread "decision"
-//             item, as Den does from issue 142) or "none" (no item, the
-//             gap the issue found);
-//   withdraw: true (the asker's withdraw route) or false (404, as before);
-//   approvals: false: held writes off (403 approvals_off);
-//   update:   null (no update check yet), a last pass ({ did, why, … }),
-//             or "pending" (Den's own update ask is in the bell).
-// Invented names only.
-
 export function fakeBed({
   held = "counts",
   withdraw = true,
   approvals = true,
   update = null,
+  finished = "done",
 } = {}) {
-  const said = new Map(); // agent -> "needs" | "update"
-  const reads = new Map();
-  const pending = new Map(); // id -> { name }
+  const said = new Map();
+  const pending = new Map();
   const withdrawn = [];
   const asked = [];
   const settings = {
@@ -54,17 +41,15 @@ export function fakeBed({
   const bell = () => {
     const needs = [];
     const updates = [];
+    const done = [];
     for (const [name, k] of said) {
       if (k === "needs") needs.push(item(`agent:${name}`, "waiting"));
       else {
-        const r = (reads.get(name) ?? 0) + 1;
-        reads.set(name, r);
-        if (r <= 3)
-          updates.push(
-            item(`agent:${name}`, "finished", {
-              link: `/agents?agent=${name}`,
-            }),
-          );
+        const link = `/agents?agent=${name}`;
+        if (finished === "done" || finished === "both")
+          done.push({ agent: name, name, workspace: "w", at: "t", link });
+        if (finished === "updates" || finished === "both")
+          updates.push(item(`agent:${name}`, "finished", { link }));
       }
     }
     if (held === "counts")
@@ -90,6 +75,8 @@ export function fakeBed({
     return {
       unread: needs.length,
       waiting: [],
+      done,
+      seenDone: [],
       groups: groups(needs),
       updates: { count: updates.length, groups: groups(updates) },
     };

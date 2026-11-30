@@ -1,8 +1,3 @@
-/**
- * Issue 503: the words a terminal that got no PTY shows (public/
- * pty-refusal.js), in en, es and ja, without a browser: Terminal's toast
- * and the start dialog's error line carry the terminal host's reason.
- */
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -13,7 +8,6 @@ import {
 
 const PUBLIC = path.resolve(__dirname, "../../../src/ui/server/public");
 
-/** A language's string for `key`, read from its catalog's source. */
 function catalogString(file: string, key: string): string {
   const src = fs.readFileSync(path.join(PUBLIC, file), "utf-8");
   const m = new RegExp(`"${key.replace(/\./g, "\\.")}":\\s*"([^"]+)"`).exec(
@@ -37,7 +31,7 @@ const noPty = Object.assign(
 
 describe("issue 503: a terminal with no PTY says so", () => {
   it.each([
-    ["en", "shell.js", /no PTY/],
+    ["en", "../../../page-frame/ui/shell.js", /no PTY/],
     ["es", "i18n/es.js", /PTY/],
     ["ja", "i18n/ja.js", /PTY/],
   ])("%s: the toast and the dialog name the reason", (_lang, file, word) => {
@@ -50,7 +44,7 @@ describe("issue 503: a terminal with no PTY says so", () => {
   });
 
   it("any other failure keeps its own words", () => {
-    const t = tOf("shell.js");
+    const t = tOf("../../../page-frame/ui/shell.js");
     const other = Object.assign(new Error("project north is gone"), {
       code: "not_found",
     });
@@ -61,8 +55,6 @@ describe("issue 503: a terminal with no PTY says so", () => {
   });
 });
 
-// Issue 89: an agent that exited at once: the start dialog shows the
-// lines it printed (the server's tail, redacted there), in every language.
 describe("issue 89: the lines a failed start printed", () => {
   const exited = Object.assign(new Error("agent planner exited at once"), {
     code: "exited_at_once",
@@ -90,7 +82,12 @@ describe("issue 89: the lines a failed start printed", () => {
     expect(startFailTail(null)).toEqual([]);
   });
 
-  it.each(["shell.js", "i18n/es.js", "i18n/ja.js"])("%s names it", (file) => {
-    expect(catalogString(file, "ag.start.lastLines").length).toBeGreaterThan(5);
-  });
+  it.each(["../../../page-frame/ui/shell.js", "i18n/es.js", "i18n/ja.js"])(
+    "%s names it",
+    (file) => {
+      expect(catalogString(file, "ag.start.lastLines").length).toBeGreaterThan(
+        5,
+      );
+    },
+  );
 });

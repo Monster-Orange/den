@@ -1,7 +1,15 @@
 import * as fs from "fs";
 import * as path from "path";
 import { writeFileAtomic } from "./atomic-write.js";
-import { bestEffort } from "./hub-agent-grant.js";
+import { getStateDir } from "./paths.js";
+
+function bestEffort(f: () => unknown): void {
+  try {
+    f();
+  } catch {
+    return;
+  }
+}
 
 export const BACKUP_DIR = "backup";
 export const KEPT_FILE = "kept.json";
@@ -185,4 +193,17 @@ export function readStateJson(stateDir: string, file: string): StateRead {
       kept: keepUnreadable(stateDir, file, (e as Error).message),
     };
   }
+}
+
+export function readStateValue(
+  file: string,
+  stateDir: string = getStateDir(),
+): unknown {
+  const r = readStateJson(stateDir, file);
+  return r.ok ? r.value : undefined;
+}
+
+export function keepAside(file: string, why: string, aside: string): void {
+  if (keepUnreadable(path.dirname(file), file, why)) return;
+  bestEffort(() => fs.renameSync(file, aside));
 }

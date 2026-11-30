@@ -1,8 +1,3 @@
-/**
- * Unit tests for the app-under-test config (src/pillars/journeys/app-config.ts):
- * the `journeys.app` manifest block that replaces any built-in knowledge of
- * one product's API.
- */
 
 import {
   JourneysAppConfigError,
@@ -11,11 +6,11 @@ import {
   rewriteWebApiPath,
   rewriteWebApiUrl,
   segmentPatternToRegExp,
-} from "../../../src/pillars/journeys/app-config.js";
+} from "../../../src/gate/pillars/journeys/app-config.js";
 import {
   emptyLedgerRegistry,
   matchResourceCreation,
-} from "../../../src/pillars/journeys/tools/ledger.js";
+} from "../../../src/gate/pillars/journeys/tools/ledger.js";
 import { TEST_APP } from "./fixtures/test-app.js";
 
 describe("parseJourneysAppConfig", () => {
@@ -105,7 +100,6 @@ describe("ledgerRegistryFromApp", () => {
       kind: "resource",
       resourceType: "note",
       id: "n/1",
-      // The id is path-encoded so it can never add segments to the cleanup.
       cleanup: { method: "DELETE", path: "/api/notes/n%2F1" },
     });
   });

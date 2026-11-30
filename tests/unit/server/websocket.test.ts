@@ -1,8 +1,3 @@
-/**
- * Den's WebSocket server side (websocket.ts, AG-4a-term's io): the
- * handshake, framing, and what it refuses, on a bare http server with the
- * tests' own client (helpers/ws-client.ts).
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as http from "http";
 import type { AddressInfo } from "net";
@@ -28,7 +23,7 @@ beforeAll(async () => {
     const ws = acceptWebSocket(req, socket, head, {
       protocol: "den.io",
       maxMessageBytes: 64 * 1024,
-      pingMs: 0,
+      pingMs: req.url === "/ping" ? 100 : 0,
     });
     conns.push(ws);
     ws.on("message", (d: Buffer, binary: boolean) => {
@@ -37,7 +32,6 @@ beforeAll(async () => {
           ? { bytes: d.length, binary }
           : { text: d.toString("utf-8"), binary },
       );
-      // Echo, so the client sees our framing of every size.
       ws.send(binary ? d : d.toString("utf-8"));
     });
   });
@@ -124,7 +118,7 @@ describe("frames", () => {
 
   it("closes 1002 on a protocol error: unmasked, a reserved bit, a long or fragmented control frame, a stray continuation, an unknown opcode", async () => {
     const bad = [
-      Buffer.from([0x81, 0x01, 0x61]), // unmasked
+      Buffer.from([0x81, 0x01, 0x61]),
       (() => {
         const f = clientFrame(0x1, Buffer.from("a"));
         f[0] |= 0x40;
@@ -140,5 +134,28 @@ describe("frames", () => {
       ws.raw(f);
       expect(await ws.closed).toBe(1002);
     }
+  });
+});
+
+describe("the ping", () => {
+  const opened = async () => {
+    const r = await wsConnect(port, "/ping");
+    if (!r.ok) throw new Error(`refused ${r.status}`);
+    const ws = conns[conns.length - 1];
+    const closed = new Promise<[number, string]>((res) =>
+      ws.on("close", (c: number, why: string) => res([c, why])),
+    );
+    return { c: r.ws, closed };
+  };
+
+  it("a peer that stops answering closes as going away; one that answers stays", async () => {
+    const quiet = await opened();
+    const live = await opened();
+    quiet.c.silence();
+    expect(await quiet.closed).toEqual([1001, "no answer to ping"]);
+    await new Promise((r) => setTimeout(r, 300));
+    expect(conns[conns.length - 1].open).toBe(true);
+    live.c.close();
+    await live.closed;
   });
 });

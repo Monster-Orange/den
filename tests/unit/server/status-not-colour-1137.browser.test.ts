@@ -1,18 +1,3 @@
-/**
- * Issue 1137 (2): a status is never told by colour alone. In the sketch
- * theme ok, warn and bad are near-identical greys, and some people can't
- * tell the colours apart in any theme. So every status dot that shows
- * (.den-dot, drawn aria-hidden) has a word with it: text in its row, or a
- * label or title on it or its row.
- *
- * On the Agents page (stopped and interrupted agents, their groups) and in
- * the bell, in a real browser. The check is tested too: a dot with no word
- * must be caught.
- *
- * The demo distribution (acme; north, south) with a session host in this
- * process and a scripted PTY (helpers/agents-page-server.ts): nothing
- * really runs. Needs Playwright's chromium; DEN_SKIP_BROWSER_TESTS=1 skips it.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import type { Browser, Page } from "playwright";
 import { closeBrowserSuite } from "../../browser-teardown.js";
@@ -36,12 +21,10 @@ beforeAll(async () => {
     throw err;
   }
   s = await startAgentsPageServer({});
-  // The newest release (the list's head), so What's new stays shut.
   const [newest] = (await (await fetch(`${s.base}/api/changelog`)).json()) as {
     version: string;
   }[];
   latest = newest?.version ?? "";
-  // north: stopped agents (hollow dots); south: two a restart interrupted.
   for (const id of ["scout", "keeper"])
     s.seed({
       id,
@@ -57,13 +40,6 @@ afterAll(async () => {
   await closeBrowserSuite({ browsers: [browser], servers: [s] });
 });
 
-/**
- * In the page: each shown status dot with no word beside it, as its
- * classes and its row's HTML. A word is visible text in the dot's row (its
- * parent, up to three levels, below <body>, not counting the dot), or an
- * aria-label or title on the dot or that row. The walk stops at <body>:
- * the whole page's text is no word for one dot.
- */
 const LONE_DOTS_JS = `(() => {
   const lone = [];
   for (const d of document.querySelectorAll(".den-dot")) {
@@ -99,7 +75,7 @@ async function open(path: string): Promise<Page> {
       for (const k of ["den-changelog-seen", "acme-changelog-seen"])
         localStorage.setItem(k, v);
     } catch {
-      /* none */
+      /* empty */
     }
   }, latest);
   const p = await ctx.newPage();

@@ -1,12 +1,3 @@
-/**
- * FB (den#81): Report an issue, the server's side (report-routes.ts). The
- * destination comes from the engine's bugs.url; the preview shows no host,
- * path or name when "Redact names" is on; not signed in to GitHub sends
- * nothing (F4) and gives the browser-tab path; a sixth report in an hour is
- * refused (F7); an open issue with the same title is offered (F5); an agent
- * saves a draft but never sends one. `gh` is a fake: never the real one.
- * Invented names only; a temp state directory.
- */
 import {
   afterAll,
   beforeAll,
@@ -15,10 +6,7 @@ import {
   expect,
   it,
 } from "@jest/globals";
-import * as fs from "fs";
 import * as http from "http";
-import * as os from "os";
-import * as path from "path";
 import type { AddressInfo } from "net";
 import {
   handleReportRoutes,
@@ -29,19 +17,17 @@ import { feedbackSettings } from "../../../src/shared/report-store.js";
 import { decideReport } from "../../../src/ui/server/report-routes.js";
 import { DeviceFlows } from "../../../src/ui/server/device-flows.js";
 import type { GithubDeviceClient } from "../../../src/shared/github-device.js";
+import { tempDirs } from "../../temp-dirs.js";
 
-/** The fake GitHub behind the device flow: what each issue POST answers. */
+const tempDir = tempDirs();
+
 let apiStatus = 201;
-/** The labels the destination repo has (GitHub's defaults unless a test says). */
 let repoLabels = new Set(["bug", "enhancement", "question"]);
-/** Every label lookup, either path: Den only reads labels, never makes one. */
 const labelLookups: string[] = [];
 const apiCalls: { method: string; path: string; body?: unknown }[] = [];
 const timers: (() => void)[] = [];
 const fakeClient: GithubDeviceClient = {
   start: async () => ({
-    // Distinct values: a short one ("dc") matched the random flow id by
-    // chance and failed CI (den#184).
     deviceCode: "device-code-never-shown",
     userCode: "ABCD-1234",
     expiresIn: 900,
@@ -83,7 +69,6 @@ const flows = new DeviceFlows({
     return () => undefined;
   },
 });
-/** GitHub's interval passes: the flow polls once (and decides). */
 const tick = async () => {
   const fns = timers.splice(0);
   for (const fn of fns) fn();
@@ -96,7 +81,6 @@ let server: http.Server;
 let base = "";
 let signedIn = true;
 let openIssues: { number: number; title: string; url: string }[] = [];
-/** What GitHub's search answers for My reports (gh api graphql). */
 let mine: unknown = { data: { search: { nodes: [] } } };
 let mineCode = 0;
 const calls: { args: string[]; stdin?: string }[] = [];
@@ -189,7 +173,7 @@ beforeEach(() => {
   repoLabels = new Set(["bug", "enhancement", "question"]);
   labelLookups.length = 0;
   dupOpen = null;
-  state = fs.mkdtempSync(path.join(os.tmpdir(), "den-report-"));
+  state = tempDir("den-report-");
   signedIn = true;
   openIssues = [];
   mine = { data: { search: { nodes: [] } } };
@@ -362,7 +346,6 @@ describe("FB: Report an issue, the server's side", () => {
       repos: ["acme-eng/engine", "acme-dist/den"],
       captureSeconds: 15,
       myReportsMax: 20,
-      // Issue 415: how long a destination's visibility is kept, and waited for.
       visibilityCacheHours: 24,
       visibilityTimeoutSeconds: 3,
       visibilityRetrySeconds: 60,
@@ -513,7 +496,6 @@ describe("FB: no gh, Den's GitHub App files it (the device flow)", () => {
         replies: 0,
       },
     ]);
-    // One search, as the person, on the destination repos only.
     const q = calls.find((c) => c.args[1] === "graphql")!.args;
     expect(q).toContain(
       "q=repo:acme-eng/engine author:@me is:issue sort:updated-desc",

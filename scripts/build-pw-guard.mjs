@@ -1,12 +1,4 @@
 #!/usr/bin/env node
-/**
- * Issue 1010: build `@monster-orange/den/pw-guard` (lib/pw-guard/:
- * JavaScript and its types) from src/shared/gates/pw-guard-export.ts.
- * The release packs without scripts, so the output is committed.
- *
- *   node scripts/build-pw-guard.mjs           write lib/pw-guard/
- *   node scripts/build-pw-guard.mjs --check   exit 1 when it is out of date
- */
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
@@ -15,10 +7,9 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = path.join(ROOT, "lib/pw-guard");
-const ENTRY = path.join(ROOT, "src/shared/gates/pw-guard-export.ts");
+const ENTRY = path.join(ROOT, "src/gate/pw-guard-export.ts");
 const TSC = path.join(ROOT, "node_modules/typescript/bin/tsc");
 
-/** Build into `dir`: its files, by name. */
 function build(dir) {
   execFileSync(
     process.execPath,
@@ -28,7 +19,7 @@ function build(dir) {
       "--outDir",
       dir,
       "--rootDir",
-      path.join(ROOT, "src/shared/gates"),
+      path.join(ROOT, "src/gate"),
       "--declaration",
       "--module",
       "nodenext",

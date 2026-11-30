@@ -1,21 +1,3 @@
-/**
- * Issue 252: a person sets one agent's mode in the page, no CLI.
- *
- *   - The agent's ⋯ has Mode: the four choices and Follow project, the
- *     one in effect checked. Choosing one goes through the working
- *     pop-up and says the result; Den restarts the agent at its next
- *     idle, the same conversation, in that mode; an audit row says Den
- *     did it and why; the row says "from its own setting".
- *   - Settings › Project › Agents' mode: a click anywhere on an agent's
- *     row opens the same choices; Follow project returns it to the
- *     project's mode (restarted at idle again, with its audit row).
- *
- * The real web server on the demo distribution (helpers/agents-page-
- * server.ts), nothing faked: the agent runs in the test's session host
- * (a scripted PTY: nothing really runs); its transcript says its turn
- * ended, so it is idle. Needs Playwright's chromium; DEN_SKIP_BROWSER_TESTS=1
- * skips it. Invented names only.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -42,7 +24,6 @@ let latest = "";
 const TOKEN = "0c5a8d1e-2b7f-4e61-9a3d-5f0e7c2b1a94";
 const errors: string[] = [];
 
-/** Each scripted session ends on TERM, as a real one does. */
 function endOnTerm(p: ScriptedPty): void {
   const kill = p.kill.bind(p);
   p.kill = (sig: string) => {
@@ -51,7 +32,6 @@ function endOnTerm(p: ScriptedPty): void {
   };
 }
 
-/** Its transcript: a turn that ended a minute ago (it is idle). */
 function idle(): void {
   const dir = path.join(s!.tmp, "home", ".claude", "projects", "-seeded");
   fs.mkdirSync(dir, { recursive: true });
@@ -144,7 +124,7 @@ async function open(url: string, ready: string): Promise<Page> {
       for (const k of ["den-changelog-seen", "acme-changelog-seen"])
         localStorage.setItem(k, v);
     } catch {
-      /* none */
+      /* empty */
     }
   }, latest);
   const p = await ctx.newPage();
@@ -163,7 +143,6 @@ const modeArg = (args: string[]) =>
     ? args[args.indexOf("--permission-mode") + 1]
     : undefined;
 
-/** Waits for Den to resume lead's conversation in `flag`. */
 async function resumedIn(flag: string, after: number): Promise<void> {
   const until = Date.now() + 30_000;
   while (Date.now() < until) {
@@ -203,7 +182,6 @@ async function waitAudit(detail: string): Promise<void> {
   throw new Error(`no audit row "${detail}": ${auditRows().join(" | ")}`);
 }
 
-// North's one agent: its row, whichever session it runs as.
 const ROW = '#agl .agr[data-kind="agent"][data-state="running"]';
 const menuItems = (p: Page) =>
   p
@@ -243,7 +221,6 @@ describe("issue 252: one agent's mode, set in the page", () => {
         hasText: "Auto-approve edits in the worktree",
       })
       .click();
-    // The result, said.
     await p
       .getByText(
         "lead: Edits, its own setting. Den restarts it at its next idle to take it.",
@@ -271,7 +248,6 @@ describe("issue 252: one agent's mode, set in the page", () => {
     const LI = `${PR} [data-pmode-agent="lead"]`;
     const p = await open("/settings?project=north#workspace.agents_mode", LI);
     expect(await text(p, LI)).toBe("lead: Edits, from its own setting");
-    // The whole row opens it: a click near its right edge.
     const box = (await p.locator(LI).boundingBox())!;
     await p.mouse.click(box.x + box.width - 4, box.y + box.height / 2);
     await p.waitForSelector('.den-pop[role="menu"] [role="menuitemradio"]');
@@ -309,6 +285,45 @@ describe("issue 252: one agent's mode, set in the page", () => {
     );
     expect(auditRows()).toContain("set lead's mode to edits in north");
     expect(auditRows()).toContain("set lead's mode to its project's in north");
+    await p.context().close();
+  }, 120_000);
+
+  it("issue 1631: ⋯ › Skill packs: Off saves the agent's own key and restarts it after its turn with no pack", async () => {
+    if (skip()) return;
+    const p = await open("/agents", `${ROW} [data-mode]`);
+    await p.click(ROW);
+    const more = `.pane [data-act="more"]`;
+    await p.waitForSelector(more);
+    await p.click(more);
+    await p
+      .getByRole("menuitem", { name: "Skill packs: Install's default" })
+      .click();
+    const off = p.getByRole("menuitemradio", { name: "Off", exact: true });
+    await off.waitFor();
+    expect(await menuItems(p)).toEqual([
+      ["Install's default", "true"],
+      ["Off", "false"],
+      ["On", "false"],
+    ]);
+    const before = s!.made.length;
+    await off.click();
+    await p.waitForFunction(
+      (m) => document.body.innerText.includes(m),
+      "lead's skill packs are set. It restarts after its turn, on the same conversation.",
+      { timeout: 15_000 },
+    );
+    await resumedIn("auto", before);
+    const hit = s!.made
+      .slice(before)
+      .find((m) => m.args.includes("--resume") && m.args.includes(TOKEN))?.args;
+    expect(hit).toBeDefined();
+    expect(hit).not.toContain("--plugin-dir");
+    const rows = (await (
+      await fetch(`${s!.base}/api/sessions`, { headers: denAuth(s!.stateDir) })
+    ).json()) as { sessions: { agent?: string; skillPacks?: unknown }[] };
+    expect(rows.sessions.find((x) => x.agent === "lead")?.skillPacks).toBe(
+      "off",
+    );
     await p.context().close();
   }, 120_000);
 

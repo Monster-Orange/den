@@ -1,9 +1,5 @@
-/**
- * Issues 1054 and 698: Restart all now (issue 1407) shows its wait on its
- * own button with the kit's dots, never a disabled state of its own.
- */
 import { describe, expect, it, jest } from "@jest/globals";
-import { wireRestartNow } from "../../../src/ui/server/public/restart-result.js";
+import { wireRestartNow } from "../../../src/updates/ui/restart-result.js";
 
 type Handler = () => Promise<void>;
 
@@ -65,7 +61,6 @@ describe("issues 1054 and 698: Restart all now", () => {
     await all.on.click!();
     expect(holdDots).toHaveBeenCalledWith(all);
     expect(order).toEqual(["hold all", "restart", "restart", "release"]);
-    // The kit's hold is the only busy state: none drawn here.
     expect(all.attrs["aria-busy"]).toBeUndefined();
   });
 });

@@ -1,8 +1,3 @@
-/**
- * D28: rotation settings, each key from the most specific scope that sets
- * it: agent › persona in a workspace › persona › workspace › service ›
- * install › org › default.
- */
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -128,7 +123,6 @@ describe("resolveRotate", () => {
       resolveRotate({ ...who, standing: false }, {}, { standing: false })
         .afterCompactions,
     ).toBe(3);
-    // A persona override still wins over it.
     expect(
       resolveRotate(
         { ...who, standing: true },

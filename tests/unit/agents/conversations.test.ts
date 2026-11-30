@@ -1,8 +1,3 @@
-/**
- * AG-17.1: den-claude lists Claude Code's own conversations for a folder,
- * from a temp CLAUDE_CONFIG_DIR (never this machine's ~/.claude), reading
- * only the two ends of each transcript.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -40,7 +35,6 @@ const line = (o: unknown) => `${JSON.stringify(o)}\n`;
 const user = (cwd: string, text: unknown) =>
   line({ type: "user", cwd, message: { role: "user", content: text } });
 
-/** A transcript as Claude Code writes it, under the slug of `cwd`. */
 function transcript(
   env: NodeJS.ProcessEnv,
   cwd: string,
@@ -160,7 +154,6 @@ describe("one writer only", () => {
 });
 
 describe("a shared repos root (AG-17.1, dogfood on 0.4.14)", () => {
-  /** Three workspaces on one root, one repo each, plus a folder no repo is. */
   function shared() {
     const h = home();
     const root = path.join(h.dir, "repos");
@@ -230,7 +223,6 @@ describe("a shared repos root (AG-17.1, dogfood on 0.4.14)", () => {
   });
 });
 
-/** An assistant record: its model, stop reason and tool calls. */
 const answer = (
   model: string,
   stop: string | null,
@@ -289,7 +281,6 @@ describe("AG-18: whether a turn is going (transcriptBusy)", () => {
     expect(busy(user(w, "go") + answer("m", "end_turn"))).toBe(false);
     expect(busy(user(w, "go") + answer("m", "tool_use", ["Bash"]))).toBe(true);
     expect(busy(answer("m", "end_turn") + user(w, "and now?"))).toBe(true);
-    // A tool's result came back: the model is answering.
     expect(
       busy(
         answer("m", "tool_use", ["Bash"]) +
@@ -327,7 +318,6 @@ describe("AG-18: whether a turn is going (transcriptBusy)", () => {
       expect(busy(ended + summary("<earlier-context/>\nThis session …"))).toBe(
         false,
       );
-      // Only the flag that hides it from the model: still no turn.
       expect(
         busy(
           ended +
@@ -341,8 +331,6 @@ describe("AG-18: whether a turn is going (transcriptBusy)", () => {
     });
 
     it("the summary's attachments run past the end it reads: it reads further back, never the start", () => {
-      // As Claude Code writes it: the summary, then files, listings and
-      // notes as attachments, often more than the end Den reads.
       const attachments = Array.from({ length: 12 }, (_, i) =>
         line({
           type: "attachment",
@@ -364,7 +352,6 @@ describe("AG-18: whether a turn is going (transcriptBusy)", () => {
           attachments,
       );
       expect(transcriptBusy(file, Date.now(), 300)).toBe(false);
-      // Without the summary's flag it would be a prompt: busy, read as far.
       const g = home();
       const plain = transcript(
         g.env,
@@ -388,7 +375,6 @@ describe("AG-18: whether a turn is going (transcriptBusy)", () => {
       );
       expect(transcriptBusy(file, Date.now(), 300, 1_000)).toBeNull();
       expect(transcriptBusy(file, Date.now(), 300, 100_000)).toBe(false);
-      // den-claude passes agents.turn_read_max_mb through.
       expect(denClaude.turnBusy!("b41", h.env, { readMaxBytes: 1_000 })).toBe(
         null,
       );
@@ -401,14 +387,12 @@ describe("AG-18: whether a turn is going (transcriptBusy)", () => {
       const a = answer("m", "end_turn");
       const file = transcript(h.env, h.work, "b42", user(w, "go") + a);
       expect(transcriptBusy(file)).toBe(false);
-      // Same length, same mtime: the kept verdict, the file not read.
       const st = fs.statSync(file);
       const same = (user(w, "go") + a).replace("end_turn", "tool_use");
       expect(same.length).toBe(st.size);
       fs.writeFileSync(file, same);
       fs.utimesSync(file, st.atime, st.mtime);
       expect(transcriptBusy(file)).toBe(false);
-      // A new mtime: read again.
       fs.utimesSync(file, st.atime, new Date(st.mtimeMs + 2_000));
       expect(transcriptBusy(file)).toBe(true);
     });
@@ -442,7 +426,6 @@ describe("AG-18: whether a turn is going (transcriptBusy)", () => {
             user(w, "<local-command-stdout>$0.12</local-command-stdout>"),
         ),
       ).toBe(false);
-      // A command the model answers (a skill) is a turn until it does.
       expect(
         busy(
           ended +
@@ -472,8 +455,6 @@ describe("AG-18: whether a turn is going (transcriptBusy)", () => {
     const h = home();
     transcript(h.env, h.work, "b2", answer("m", "tool_use", ["Bash"]));
     expect(denClaude.turnBusy!("b2", h.env)).toBe(true);
-    // No transcript Den can read (another config folder, or none yet):
-    // it can't tell, so nothing waiting on the turn's end goes ahead.
     expect(denClaude.turnBusy!("nope", h.env)).toBeNull();
     expect(
       denClaude.turnBusy!("b2", {
@@ -487,10 +468,6 @@ describe("AG-18: whether a turn is going (transcriptBusy)", () => {
 describe("issue 607: a turn cut by a terminal host restart", () => {
   const w = "/w";
   const at = (ms: number) => new Date(ms).toISOString();
-  /**
-   * As the reporter's transcript ended: an answer that called two tools,
-   * no result after them, then metadata-only records the resumed CLI wrote.
-   */
   const cut = (lastAt: number) =>
     line({
       type: "user",
@@ -524,12 +501,10 @@ describe("issue 607: a turn cut by a terminal host restart", () => {
     const h = home();
     const last = Date.now() - 10 * 60_000;
     const file = transcript(h.env, h.work, "c607", cut(last));
-    // Busy with no session start to weigh it against, as before.
     expect(transcriptBusy(file)).toBe(true);
     expect(
       transcriptBusy(file, Date.now(), undefined, undefined, last + 60_000),
     ).toBe(false);
-    // den-claude passes the live session's start through.
     expect(denClaude.turnBusy!("c607", h.env, { since: last + 60_000 })).toBe(
       false,
     );
@@ -546,7 +521,6 @@ describe("issue 607: a turn cut by a terminal host restart", () => {
     expect(denClaude.turnBusy!("c608", h.env, { since: last - 60_000 })).toBe(
       true,
     );
-    // The kept verdict never carries one start's answer to another's.
     expect(
       transcriptBusy(file, Date.now(), undefined, undefined, last + 60_000),
     ).toBe(false);
@@ -580,14 +554,11 @@ describe("issue 607: a turn cut by a terminal host restart", () => {
     resetTurnCache();
     const h = home();
     const since = Date.now() - 60_000;
-    // Written just now, cut before the session started: idle.
     const file = transcript(h.env, h.work, "c611", cut(since - 30_000), 0);
     const st = fs.statSync(file);
     expect(transcriptBusy(file, Date.now(), undefined, undefined, since)).toBe(
       false,
     );
-    // The same tail written in the session, at the same size, in the same
-    // tick of a coarse file clock (Linux stamps mtimes by its timer tick).
     fs.writeFileSync(file, cut(since + 30_000));
     expect(fs.statSync(file).size).toBe(st.size);
     fs.utimesSync(file, st.atime, st.mtime);

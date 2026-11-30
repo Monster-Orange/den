@@ -1,17 +1,3 @@
-/**
- * 0.4.46 MODE-UI slice 1: an agent's mode, without a person pampering it.
- *
- *   (1) One install-wide mode a person sets once (agents.default_mode in
- *       user.yml, Settings' row), for every agent, the server agent too.
- *       Order: the agent's own (chosen for it), its project's, this, its
- *       persona's.
- *   (2) A change applies on its own: a running agent whose mode now
- *       differs is restarted after its turn, the same conversation.
- *   (3) Den's own restarts (reconnect, restore after a restart, the
- *       after-turn restart) never drop a mode.
- *
- * The rig's scripted PTY; nothing runs. Invented names only.
- */
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -54,7 +40,6 @@ function persona(r: Rig, name: string, extra = ""): void {
   r.config.personaPacks = ["personas"];
 }
 
-/** A turn that ended: its transcript, so after-turn sees it idle. */
 async function endedTurn(r: Rig, id: string): Promise<void> {
   const sid = (record(r, id).session as { id: string }).id;
   const c = await connectHost(sessionPaths(r.stateDir).socket);
@@ -87,7 +72,6 @@ async function endedTurn(r: Rig, id: string): Promise<void> {
   r.deps.env = { ...r.deps.env, CLAUDE_CONFIG_DIR: claude };
 }
 
-/** Stop waits for the session to end; each scripted one ends on TERM. */
 function endOnTerm(r: Rig): void {
   r.deps.stopWaitMs = 3_000;
   const made = r.made;
@@ -116,18 +100,15 @@ describe("0.4.46: one mode for the install, applied on its own, kept through Den
     );
     expect(modeOf(r.made[0].args)).toBe("auto");
     expect(record(r, "builder").overrides ?? []).not.toContain("permission");
-    // Over the persona's own mode.
     expect(
       await agents(r, "start", "-w", "north", "--persona", "careful"),
     ).toBe(0);
     expect(modeOf(r.made[1].args)).toBe("auto");
-    // The project's is over it.
     r.wsPermission.south = "edits";
     expect(await agents(r, "start", "-w", "south", "--persona", "builder")).toBe(
       0,
     );
     expect(modeOf(r.made[2].args)).toBe("acceptEdits");
-    // Unset: the persona's, as before.
     install = undefined;
     expect(
       await agents(r, "start", "-w", "south", "--persona", "careful"),
@@ -168,15 +149,12 @@ describe("0.4.46: one mode for the install, applied on its own, kept through Den
     await endedTurn(r, "pinned");
     const d = resolveAgentsDeps(r.deps);
     const mc = modeCheck(d, { pollMs: 20 });
-    // Issue 252: the mode chosen for pinned while it ran reaches it at its
-    // next idle; then nothing differs.
     expect(await mc.tick()).toEqual(["pinned"]);
     await mc.pending();
     expect(modeOf(r.made.at(-1)!.args)).toBe("acceptEdits");
     await endedTurn(r, "pinned");
     expect(await mc.tick()).toEqual([]);
     const token = record(r, "builder").resumeToken;
-    // The person sets the install's mode once.
     r.deps.installPermission = () => "auto";
     const d2 = resolveAgentsDeps(r.deps);
     const mc2 = modeCheck(d2, { pollMs: 20 });
@@ -198,7 +176,6 @@ describe("0.4.46: one mode for the install, applied on its own, kept through Den
     );
     await endedTurn(r, "builder");
     expect(modeOf(r.made.at(-1)!.args)).toBe("default");
-    // The record says auto, chosen for it, but nothing restarted it.
     const file = path.join(r.stateDir, "agents", "builder.json");
     const rec = JSON.parse(fs.readFileSync(file, "utf-8"));
     fs.writeFileSync(
@@ -206,7 +183,6 @@ describe("0.4.46: one mode for the install, applied on its own, kept through Den
       JSON.stringify({ ...rec, permission: "auto", overrides: ["permission"] }),
     );
     const token = rec.resumeToken as string;
-    // What ps says the process runs: its own launch line.
     const launched = ["claude", ...r.made.at(-1)!.args].join(" ");
     const mc = modeCheck(resolveAgentsDeps(r.deps), {
       pollMs: 20,
@@ -243,7 +219,6 @@ describe("0.4.46: one mode for the install, applied on its own, kept through Den
       0,
     );
     await endedTurn(r, "builder");
-    // A record with no mode (an older Den's, or one written by hand).
     const file = path.join(r.stateDir, "agents", "builder.json");
     const rec = JSON.parse(fs.readFileSync(file, "utf-8"));
     delete rec.permission;
@@ -251,7 +226,6 @@ describe("0.4.46: one mode for the install, applied on its own, kept through Den
     const starts = r.made.length;
     const mc = modeCheck(resolveAgentsDeps(r.deps), {
       pollMs: 20,
-      // Its process names no mode: not known either.
       commandLineOf: () => "sh",
     });
     expect(await mc.tick()).toEqual([]);
@@ -282,20 +256,16 @@ describe("0.4.46: one mode for the install, applied on its own, kept through Den
       });
     const row = () => rows().find((x) => x.agent === "builder")!;
     expect([row().mode, row().modeRunning]).toEqual(["ask", "ask"]);
-    // Set to auto for it; its process still runs in ask: a mismatch.
     fs.writeFileSync(
       file,
       JSON.stringify({ ...rec, permission: "auto", overrides: ["permission"] }),
     );
     expect([row().mode, row().modeRunning]).toEqual(["auto", "ask"]);
-    // A process line that isn't its conversation: the record counts.
     const other = modeResolver(d, () => "claude --permission-mode default");
     expect(other(record(r, "builder") as never, 1)).toEqual({
       want: "auto",
-      // Issue 225: where it comes from.
       source: "own",
       running: "auto",
-      // Issue 199: a mode of its own (its project has none to follow).
       own: true,
     });
   }, 30_000);

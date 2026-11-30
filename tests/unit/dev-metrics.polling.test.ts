@@ -1,11 +1,3 @@
-/**
- * The doctor's polling-loop warning (den#5, dev-metrics/polling.ts), and
- * the `cwd` each local dev-metrics line carries for it (emit.ts).
- *
- * The replay is shaped like a real burst over three days (Nov 3-5): an
- * agent ran one status command from one directory every few seconds for
- * hours, among ordinary use. It is generated here, not committed.
- */
 import { afterAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -39,16 +31,13 @@ const line = (
     ...extra,
   });
 
-/** Nov 3-5: ordinary use, plus a polling burst on Nov 4, 09:00-15:00. */
 function replay(withCwd: boolean): string[] {
   const out: string[] = [];
-  // Ordinary use: a few commands an hour, from a few places.
   for (let h = 0; h < 72; h++)
     for (const [i, c] of ["up", "logs", "test", "status"].entries())
       out.push(
         line(T0 + h * 3600_000 + i * 600_000, c, withCwd ? { cwd: "." } : {}),
       );
-  // The burst: `status` from one service dir every 3 s for 6 hours.
   const start = Date.parse("2026-11-04T09:00:00Z");
   for (let t = start; t < start + 6 * 3600_000; t += 3000)
     out.push(line(t, "status", withCwd ? { cwd: "services/api" } : {}));
@@ -82,7 +71,6 @@ describe("findPollingLoops on the replay", () => {
       );
     expect(findPollingLoops(at(600))).toEqual([]);
     expect(findPollingLoops(at(601))).toHaveLength(1);
-    // The same 601 spread over more than an hour is not one.
     const spread = Array.from({ length: 601 }, (_, i) =>
       line(T0 + i * 7000, "status", { cwd: "." }),
     );

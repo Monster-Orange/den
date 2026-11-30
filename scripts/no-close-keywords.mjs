@@ -1,18 +1,4 @@
 #!/usr/bin/env node
-/**
- * Vision 11-22: an issue (897) closed itself through a commit's closing
- * keyword, with no proof it worked. In Den an issue closes only with a
- * live-proof comment, so a pull request's title, body and commits may not
- * carry a GitHub closing keyword (close, fix or resolve, in any tense,
- * before #N, owner/repo#N or an issue URL). They say "Refs #N".
- *
- *   PR_TITLE=… PR_BODY=… node scripts/no-close-keywords.mjs [<base>..<head>]
- *
- * The title and body are always checked. A commit already on a shared
- * branch (origin/next/*, origin/release/*) is not: it landed before.
- *
- * Exits 1 with each hit and where it is.
- */
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
@@ -22,7 +8,6 @@ const KEYWORD = new RegExp(
   "gi",
 );
 
-/** The closing keywords in a text, as written. */
 export function closingRefs(text) {
   return [...String(text ?? "").matchAll(KEYWORD)].map((m) => m[0]);
 }
@@ -39,12 +24,6 @@ function main() {
   const range = process.argv[2];
   if (range) {
     const git = (...a) => execFileSync("git", a, { encoding: "utf-8" });
-    // Builder 2, 11-22: a release PR (next/queue into main) carries commits
-    // that landed before, and history is never rewritten. Not checked: a
-    // commit already on another shared branch (origin/next/*, release/*;
-    // the PR's own head branch never counts, so a fresh release/x can't
-    // skip its own commits), or one older than the commit that added this
-    // script (the rule's start, read from the history, so no date to keep).
     const headRef = (process.env.PR_HEAD_REF ?? "").trim();
     const shared = git(
       "for-each-ref",

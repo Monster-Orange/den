@@ -1,16 +1,3 @@
-/**
- * D47: the services agents may reach only through their API.
- *
- * A repo's manifest says `agents: api_only` (with `data_paths:` and an
- * OrbStack `machine:` when it has them). Den gathers those across every
- * workspace into one rules file; each agent's PreToolUse hook reads it on
- * every call (guardrails/api-only.mjs), so a change applies at once,
- * without a restart. Den knows nothing of which service it is.
- *
- * A guardrail, not a security boundary: an agent that can reach the Docker
- * engine can get past it with a program of its own. The hard boundary is
- * an agent that can't reach that engine.
- */
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
@@ -27,39 +14,23 @@ import { readDenConfig } from "../den-config.js";
 import { writeFileAtomic } from "../atomic-write.js";
 import { readStateJson } from "../state-backup.js";
 
-/** One service, as the hook reads it. */
 export interface ApiOnlyService {
-  /** What the agent is told: the manifest's name. */
   name: string;
-  /** Its compose project: containers `<project>-…`, volumes `<project>_…`. */
   project: string;
-  /** Containers and volumes named outright in its compose files. */
   containers: string[];
   volumes: string[];
-  /** Its compose services and volumes: `<project>-<service>-<n>`, `<project>_<volume>`. */
   composeServices: string[];
   composeVolumes: string[];
-  /** Its data paths, absolute. */
   paths: string[];
-  /** Its OrbStack machine, when it runs in one. */
   machine?: string;
 }
 
 export interface ApiOnlyRules {
   services: ApiOnlyService[];
-  /** 0.4.46: engines beyond the hook's defaults (agents.api_only_engines). */
   engines?: string[];
-  /** 0.4.46: their folders (VM disks, volumes), `~/…` or absolute. */
   engineDirs?: string[];
 }
 
-/**
- * `agents.api_only_engines: { clis: [...], dirs: [...] }`: container
- * engines whose CLI the hook treats as Docker's, and the folders they keep
- * data in, added to its defaults (docker, podman, nerdctl, container,
- * kiri, through lima and colima). An entry that isn't a command name, or a
- * folder that isn't `~/…` or absolute, is left out.
- */
 export function apiOnlyEngines(
   raw: unknown,
 ): Pick<ApiOnlyRules, "engines" | "engineDirs"> {
@@ -82,7 +53,6 @@ const COMPOSE_FILES = [
   "docker-compose.yml",
 ];
 
-/** container_name and named volumes in a repo's compose files (best effort). */
 function composeNames(
   repo: string,
   m: RawManifest,
@@ -127,7 +97,6 @@ function composeNames(
 const expandHome = (p: string, home: string): string =>
   p === "~" || p.startsWith("~/") ? path.join(home, p.slice(1)) : p;
 
-/** The service a manifest declares api_only, or null. */
 export function apiOnlyService(
   repo: string,
   m: RawManifest | null,
@@ -147,7 +116,6 @@ export function apiOnlyService(
   };
 }
 
-/** Merge one checkout's service into the list (one entry per name). */
 function add(list: ApiOnlyService[], s: ApiOnlyService): void {
   const had = list.find((x) => x.name === s.name);
   if (!had) {
@@ -163,7 +131,6 @@ function add(list: ApiOnlyService[], s: ApiOnlyService): void {
   had.machine ??= s.machine;
 }
 
-/** Every api_only service in every workspace's checkouts. */
 export function gatherApiOnly(
   read: (repo: string) => RawManifest | null = readManifest,
 ): ApiOnlyRules {
@@ -192,16 +159,11 @@ export function gatherApiOnly(
   try {
     extra = apiOnlyEngines(readDenConfig().agents?.api_only_engines);
   } catch {
-    /* unreadable config: the defaults */
+    /* empty */
   }
   return { services, ...extra };
 }
 
-/**
- * Where the rules and the audit live, in Den's state. Never in agents/:
- * every .json there is an agent's record (0.4.33-dev.0 put the rules
- * there, and listing the agents read them as one).
- */
 export function apiOnlyFiles(stateDir: string): ApiOnlyArgs {
   return {
     rules: path.join(stateDir, "guardrails", "api-only.json"),
@@ -209,15 +171,10 @@ export function apiOnlyFiles(stateDir: string): ApiOnlyArgs {
   };
 }
 
-/** Where 0.4.33-dev.0 wrote the rules; removed whenever they're written. */
 function legacyRulesFile(stateDir: string): string {
   return path.join(stateDir, "agents", "api-only.json");
 }
 
-/**
- * Write the rules file (0600) and say where it and the audit are; null when
- * no service is api_only (the file is removed, so a hook reads nothing).
- */
 export function writeApiOnlyRules(
   stateDir: string,
   rules: ApiOnlyRules = gatherApiOnly(),
@@ -235,10 +192,6 @@ export function writeApiOnlyRules(
   return files;
 }
 
-/**
- * The service names in the rules file agents read now (what is enforced),
- * or none.
- */
 export function apiOnlyNames(stateDir: string): string[] {
   try {
     const read = readStateJson(stateDir, apiOnlyFiles(stateDir).rules);
@@ -252,7 +205,6 @@ export function apiOnlyNames(stateDir: string): string[] {
   }
 }
 
-/** The audit's denials, newest last (for doctor and the page). */
 export function readApiOnlyAudit(
   stateDir: string,
   max = 50,
@@ -268,7 +220,7 @@ export function readApiOnlyAudit(
     try {
       out.push(JSON.parse(line) as Record<string, unknown>);
     } catch {
-      /* a torn line */
+      /* empty */
     }
   }
   return out;
