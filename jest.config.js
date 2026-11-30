@@ -67,6 +67,7 @@ export default {
     "src/shared/**/*.ts",
     "src/ui/**/*.ts",
     "src/agents/**/*.ts",
+    "src/logs-audit/**/*.ts",
     "src/mcp/**/*.ts",
     "src/startup/**/*.ts",
     "!src/shared/**/*.d.ts",
