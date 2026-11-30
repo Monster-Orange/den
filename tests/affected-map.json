@@ -941,7 +941,7 @@
       "src/ui/server/public/shell.js"
     ],
     "tests/unit/server/coach-tab.browser.test.ts": [
-      "src/ui/server/coach-routes.ts",
+      "src/coach/coach-routes.ts",
       "src/ui/server/public/coach-tab.js",
       "src/ui/server/public/server-agent.html"
     ],
@@ -1032,7 +1032,7 @@
     "tests/unit/server/bell.browser.test.ts": ["src/ui/server/attention.ts"],
     "tests/unit/server/coach-routes.integration.test.ts": [
       "src/pillars/security/findings.ts",
-      "src/shared/coach/findings.ts"
+      "src/coach/findings.ts"
     ],
     "tests/unit/server/crash-loop.integration.test.ts": [
       "src/ui/cli/web-command.ts"
@@ -4299,14 +4299,18 @@
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": ["src/ui/server/coach-apply-routes.ts"],
+      "when": [
+        "src/coach/coach-apply-routes.ts",
+        "src/ui/server/coach-apply-routes.ts"
+      ],
       "run": ["tests/unit/server/coach-apply.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
       "when": [
+        "src/coach/coach-routes.ts",
+        "src/coach/findings.ts",
         "src/pillars/security/findings.ts",
-        "src/shared/coach/findings.ts",
         "src/ui/server/coach-routes.ts"
       ],
       "run": ["tests/unit/server/coach-routes.integration.test.ts"],
@@ -4314,7 +4318,7 @@
     },
     {
       "when": [
-        "src/ui/server/coach-routes.ts",
+        "src/coach/coach-routes.ts",
         "src/ui/server/public/coach-tab.js",
         "src/ui/server/public/server-agent.html"
       ],
