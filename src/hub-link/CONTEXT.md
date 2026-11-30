@@ -12,6 +12,6 @@ Connecting this Den to Den Hub, delivering agents' work there, held drafts, sync
 ## Gotchas
 
 - `hub.ts` re-exports `hubUrlProblem` from `hub-url.ts`. `index.ts` exports it through both, which is the same binding, not a clash.
-- `src/ui/server/hub-sync-service.ts` belongs here but hasn't moved yet. Most of its lines are `await import(...)` calls, so a move changes over 10% of them, and the structure lint then can't see it as moved code. It moves once the lint ignores module paths in those lines.
+- `src/ui/server/hub-sync-service.ts` and `hub-names-routes.ts` belong here but haven't moved yet. Their lines, such as `const hub = await import("./hub.js")`, also appear in files that moved before them. The structure lint gives each removed line to the first new file that has it, so these two fall under its 90% "moved" bar. They move once the lint matches a new file against its own source first.
 - The old paths in `src/shared/`, `src/shared/hub/`, `src/ui/server/` and `src/ui/cli/` are one-line `export *` shims. The 21 that were already shims (`src/shared/hub-*.ts`, listed in `scripts/shims.json`) now point here directly. The new ones aren't in `scripts/shims.json`, because importers still use them. They come out in a later PR.
 - `scripts/state-writes-allow.json` allows `hub-files.ts`'s direct write by path; moving the file means moving that entry.
