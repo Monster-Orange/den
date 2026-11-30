@@ -482,7 +482,7 @@ describe("tests that start Den as a process (issue 708)", () => {
     );
     expect(
       subj("tests/unit/x/odd-name.integration.test.ts", "see crash-loop.ts"),
-    ).toEqual(["src/shared/crash-loop.ts"]);
+    ).toEqual(["src/shared/crash-loop.ts", "src/updates/crash-loop.ts"]);
     expect(subj("tests/unit/x/odd-name.integration.test.ts")).toEqual([]);
   });
 
