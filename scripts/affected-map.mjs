@@ -312,6 +312,7 @@ export function buildRules(map = readMap()) {
     },
     {
       when: [
+        `${PUB}/settings-registry.js`,
         "src/settings/ui/settings-registry.js",
         "src/settings/ui/settings-common.js",
         "src/settings/ui/settings-ui-*.js",
