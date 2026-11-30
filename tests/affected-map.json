@@ -549,15 +549,15 @@
     ],
     "tests/unit/server/lk0-sudo-only.integration.test.ts": [
       "src/shared/auth/sudo-vault.ts",
-      "src/ui/server/sudo-store.ts"
+      "src/secrets/sudo-store.ts"
     ],
     "tests/unit/server/lk0-sudo.browser.test.ts": [
       "src/shared/auth/sudo-vault.ts",
-      "src/ui/server/sudo-store.ts"
+      "src/secrets/sudo-store.ts"
     ],
     "tests/unit/server/lk4-save-sudo.integration.test.ts": [
       "src/shared/auth/sudo-vault.ts",
-      "src/ui/server/sudo-store.ts"
+      "src/secrets/sudo-store.ts"
     ],
     "tests/unit/server/local-dev-output-panel.browser.test.ts": [
       "src/ui/server/run-history.ts",
@@ -3118,8 +3118,8 @@
     {
       "when": ["scripts/setup-secrets.ts"],
       "run": [
-        "tests/unit/cli/secrets-preflight.test.ts",
-        "tests/unit/cli/setup-secrets-gate.test.ts"
+        "tests/unit/cli/setup-secrets-gate.test.ts",
+        "tests/unit/secrets/secrets-preflight.test.ts"
       ],
       "why": "tests that run scripts/setup-secrets.ts"
     },
@@ -3509,7 +3509,12 @@
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": ["src/shared/secret-env.ts", "src/shared/secrets/secret-env.ts"],
+      "when": [
+        "src/secrets/secret-env.ts",
+        "src/secrets/stores/secret-env.ts",
+        "src/shared/secret-env.ts",
+        "src/shared/secrets/secret-env.ts"
+      ],
       "run": ["tests/unit/cli/secret-env.integration.test.ts"],
       "why": "starts Den as a process: its subject"
     },
@@ -4463,17 +4468,17 @@
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": ["src/shared/auth/sudo-vault.ts", "src/ui/server/sudo-store.ts"],
+      "when": ["src/secrets/sudo-store.ts", "src/shared/auth/sudo-vault.ts"],
       "run": ["tests/unit/server/lk0-sudo-only.integration.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": ["src/shared/auth/sudo-vault.ts", "src/ui/server/sudo-store.ts"],
+      "when": ["src/secrets/sudo-store.ts", "src/shared/auth/sudo-vault.ts"],
       "run": ["tests/unit/server/lk0-sudo.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": ["src/shared/auth/sudo-vault.ts", "src/ui/server/sudo-store.ts"],
+      "when": ["src/secrets/sudo-store.ts", "src/shared/auth/sudo-vault.ts"],
       "run": ["tests/unit/server/lk4-save-sudo.integration.test.ts"],
       "why": "starts Den as a process: its subject"
     },
