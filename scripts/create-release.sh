@@ -21,7 +21,6 @@ for line in lines:
         if line.strip() == '---' or (re.match(r'^## \[', line) and len(result) > 0):
             break
         result.append(line)
-# Strip leading/trailing blank lines
 while result and not result[0].strip():
     result.pop(0)
 while result and not result[-1].strip():
