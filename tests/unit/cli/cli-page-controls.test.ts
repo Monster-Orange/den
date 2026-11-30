@@ -257,7 +257,10 @@ function agentsSubs(): string[] {
   return [...block.matchAll(/case "([a-z-]+)":/g)].map((x) => x[1]!);
 }
 function workspaceSubs(): string[] {
-  const src = read(CLI, "index.ts");
+  const src = read(
+    path.join(process.cwd(), "src", "startup", "cli"),
+    "help-cli.ts",
+  );
   const at = src.indexOf("const WORKSPACE_SUBCOMMANDS");
   const block = src.slice(at, src.indexOf("\n];", at));
   return [...block.matchAll(/name: "([a-z-]+)"/g)].map((x) => x[1]!);
