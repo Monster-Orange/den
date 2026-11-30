@@ -131,6 +131,11 @@
    "lines": 342,
    "fnMax": 81
   },
+  "src/distribution/create.ts": {
+   "lines": 774,
+   "fnOver": 1,
+   "fnMax": 201
+  },
   "src/gate/box-runner-token.ts": {
    "lines": 239,
    "fnOver": 1,
@@ -738,11 +743,6 @@
    "lines": 467,
    "fnOver": 1,
    "fnMax": 133
-  },
-  "src/ui/cli/create.ts": {
-   "lines": 774,
-   "fnOver": 1,
-   "fnMax": 201
   },
   "src/ui/cli/doctor-command.ts": {
    "lines": 2978,

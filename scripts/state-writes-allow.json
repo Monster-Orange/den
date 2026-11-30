@@ -1,4 +1,8 @@
 {
+  "src/distribution/create.ts": {
+    "count": 2,
+    "reason": "new files in the person's new repo, created exclusively (wx)"
+  },
   "src/pillars/journeys/report/junit.ts": {
     "count": 1,
     "reason": "test tooling: a journeys run's JUnit report in its report folder"
@@ -66,10 +70,6 @@
   "src/gate/verify/pin.ts": {
     "count": 1,
     "reason": "a pin note inside a temp folder that is renamed into place whole"
-  },
-  "src/ui/cli/create.ts": {
-    "count": 2,
-    "reason": "new files in the person's new repo, created exclusively (wx)"
   },
   "src/ui/cli/init.ts": {
     "count": 1,

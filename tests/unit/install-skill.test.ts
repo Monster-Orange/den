@@ -8,7 +8,7 @@ const FILES = [
   "README.md",
   "docs/reference.md",
   "docs/distributions.md",
-  "src/ui/cli/create.ts",
+  "src/distribution/create.ts",
   "src/ui/cli/index.ts",
   "src/startup/cli/help-cli.ts",
 ];

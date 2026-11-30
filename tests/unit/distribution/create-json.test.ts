@@ -12,7 +12,7 @@ import {
   runCreate,
   startPortFromEnv,
   type CreatePortOptions,
-} from "../../../src/ui/cli/create.js";
+} from "../../../src/distribution/create.js";
 import { pickFreePort, portInUse } from "../../../src/shared/port-pick.js";
 
 let tmp = "";

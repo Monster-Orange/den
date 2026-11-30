@@ -518,7 +518,7 @@
       "src/ui/server/health-row.ts"
     ],
     "tests/unit/server/fresh-create-ui.browser.test.ts": [
-      "src/ui/cli/create.ts",
+      "src/distribution/create.ts",
       "src/ui/server/github-service.ts"
     ],
     "tests/unit/server/gate-chip.browser.test.ts": [
@@ -2608,7 +2608,7 @@
         "tests/unit/cli/always-on-service.test.ts",
         "tests/unit/cli/service-modes.test.ts",
         "tests/unit/cli/service-plist-priority.test.ts",
-        "tests/unit/create.test.ts",
+        "tests/unit/distribution/create.test.ts",
         "tests/unit/edge/included.test.ts",
         "tests/unit/scripts/release-dry-run.test.ts",
         "tests/unit/scripts/release-tree.test.ts",
@@ -4441,7 +4441,7 @@
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": ["src/ui/cli/create.ts", "src/ui/server/github-service.ts"],
+      "when": ["src/distribution/create.ts", "src/ui/server/github-service.ts"],
       "run": ["tests/unit/server/fresh-create-ui.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
