@@ -5,15 +5,23 @@ import * as os from "os";
 import * as path from "path";
 import { fillProductTokens, titleOf } from "../../../src/shared/product.js";
 import { profileFrom } from "../../../src/shared/profile.js";
+import { browserRoots } from "../helpers/browser-files.js";
 
 const PUBLIC = path.resolve(__dirname, "../../../src/ui/server/public");
 
-function files(dir = PUBLIC, rel = ""): string[] {
-  const out: string[] = [];
-  for (const e of fs.readdirSync(path.join(dir, rel), { withFileTypes: true }))
-    if (e.isDirectory()) out.push(...files(dir, path.join(rel, e.name)));
-    else if (/\.(js|html)$/.test(e.name)) out.push(path.join(rel, e.name));
-  return out.sort();
+function under(dir: string): string[] {
+  return fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+    const p = path.join(dir, e.name);
+    if (e.isDirectory()) return under(p);
+    return /\.(js|html)$/.test(e.name) ? [p] : [];
+  });
+}
+
+function files(): string[] {
+  return browserRoots(PUBLIC)
+    .flatMap(under)
+    .map((f) => path.relative(PUBLIC, f))
+    .sort();
 }
 
 function productOf(raw: Record<string, string>) {
