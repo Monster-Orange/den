@@ -318,7 +318,7 @@
       "src/ui/mcp/server.ts"
     ],
     "tests/unit/server/account-who.browser.test.ts": [
-      "src/ui/server/github-routes.ts",
+      "src/github/github-routes.ts",
       "src/sessions/session-routes.ts"
     ],
     "tests/unit/server/agent-deep-link.browser.test.ts": [
@@ -505,11 +505,11 @@
       "src/ui/server/public/busy-den.js"
     ],
     "tests/unit/server/d17-claim.browser.test.ts": [
-      "src/ui/server/github-routes.ts",
+      "src/github/github-routes.ts",
       "src/shared/attest-code.ts"
     ],
     "tests/unit/server/d17-claim.integration.test.ts": [
-      "src/ui/server/github-routes.ts",
+      "src/github/github-routes.ts",
       "src/shared/attest-code.ts",
       "src/shared/claim-code.ts"
     ],
@@ -541,7 +541,7 @@
     ],
     "tests/unit/server/fresh-create-ui.browser.test.ts": [
       "src/distribution/create.ts",
-      "src/ui/server/github-service.ts"
+      "src/github/github-service.ts"
     ],
     "tests/unit/server/gate-chip.browser.test.ts": [
       "src/gate/gate-routes.ts",
@@ -730,15 +730,15 @@
       "src/ui/server/token-binding.ts"
     ],
     "tests/unit/server/sec2a-github-signin.integration.test.ts": [
-      "src/ui/server/github-routes.ts",
-      "src/shared/github-device.ts"
+      "src/github/github-routes.ts",
+      "src/github/github-device.ts"
     ],
     "tests/unit/server/sec2a-github-steps.browser.test.ts": [
-      "src/ui/server/github-routes.ts",
+      "src/github/github-routes.ts",
       "src/ui/server/signin-methods.ts"
     ],
     "tests/unit/server/sec2a-identity.browser.test.ts": [
-      "src/ui/server/github-routes.ts",
+      "src/github/github-routes.ts",
       "src/sessions/session-routes.ts",
       "src/ui/server/public/coach-tab.js",
       "src/ui/server/public/server-agent-page.js",
@@ -754,7 +754,7 @@
       "src/ui/server/request-guard.ts"
     ],
     "tests/unit/server/sec2a-signin.browser.test.ts": [
-      "src/ui/server/github-routes.ts",
+      "src/github/github-routes.ts",
       "src/ui/server/signin-methods.ts"
     ],
     "tests/unit/server/token-rebind-1131.integration.test.ts": [
@@ -3870,10 +3870,7 @@
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": [
-        "src/sessions/session-routes.ts",
-        "src/ui/server/github-routes.ts"
-      ],
+      "when": ["src/github/github-routes.ts", "src/sessions/session-routes.ts"],
       "run": ["tests/unit/server/account-who.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
@@ -4423,15 +4420,15 @@
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": ["src/shared/attest-code.ts", "src/ui/server/github-routes.ts"],
+      "when": ["src/github/github-routes.ts", "src/shared/attest-code.ts"],
       "run": ["tests/unit/server/d17-claim.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
       "when": [
+        "src/github/github-routes.ts",
         "src/shared/attest-code.ts",
-        "src/shared/claim-code.ts",
-        "src/ui/server/github-routes.ts"
+        "src/shared/claim-code.ts"
       ],
       "run": ["tests/unit/server/d17-claim.integration.test.ts"],
       "why": "starts Den as a process: its subject"
@@ -4503,7 +4500,7 @@
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": ["src/distribution/create.ts", "src/ui/server/github-service.ts"],
+      "when": ["src/distribution/create.ts", "src/github/github-service.ts"],
       "run": ["tests/unit/server/fresh-create-ui.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
@@ -5060,13 +5057,13 @@
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": ["src/shared/github-device.ts", "src/ui/server/github-routes.ts"],
+      "when": ["src/github/github-device.ts", "src/github/github-routes.ts"],
       "run": ["tests/unit/server/sec2a-github-signin.integration.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
       "when": [
-        "src/ui/server/github-routes.ts",
+        "src/github/github-routes.ts",
         "src/ui/server/signin-methods.ts"
       ],
       "run": ["tests/unit/server/sec2a-github-steps.browser.test.ts"],
@@ -5074,8 +5071,8 @@
     },
     {
       "when": [
+        "src/github/github-routes.ts",
         "src/sessions/session-routes.ts",
-        "src/ui/server/github-routes.ts",
         "src/ui/server/public/coach-tab.js",
         "src/ui/server/public/server-agent-page.js",
         "src/ui/server/public/server-agent.html"
@@ -5102,7 +5099,7 @@
     },
     {
       "when": [
-        "src/ui/server/github-routes.ts",
+        "src/github/github-routes.ts",
         "src/ui/server/signin-methods.ts"
       ],
       "run": ["tests/unit/server/sec2a-signin.browser.test.ts"],
