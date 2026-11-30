@@ -46,6 +46,28 @@
    "lines": 533,
    "fnMax": 114
   },
+  "src/approvals/approval-policy.ts": {
+   "lines": 589,
+   "fnMax": 55
+  },
+  "src/approvals/approval-routes.ts": {
+   "lines": 803,
+   "fnOver": 2,
+   "fnMax": 299
+  },
+  "src/approvals/approvals-command.ts": {
+   "lines": 125,
+   "fnMax": 71
+  },
+  "src/approvals/approvals.ts": {
+   "lines": 909,
+   "fnMax": 91
+  },
+  "src/approvals/held-actions.ts": {
+   "lines": 1111,
+   "fnOver": 1,
+   "fnMax": 900
+  },
   "src/mcp/approval-tools.ts": {
    "lines": 1275,
    "fnMax": 59
@@ -262,10 +284,6 @@
   "src/shared/app-feed-reader.ts": {
    "lines": 376,
    "fnMax": 88
-  },
-  "src/shared/approval-policy.ts": {
-   "lines": 589,
-   "fnMax": 55
   },
   "src/shared/audit-queue.ts": {
    "lines": 609,
@@ -574,10 +592,6 @@
    "fnOver": 2,
    "fnMax": 235
   },
-  "src/ui/cli/approvals-command.ts": {
-   "lines": 125,
-   "fnMax": 71
-  },
   "src/ui/cli/coach-command.ts": {
    "lines": 151,
    "fnMax": 62
@@ -786,15 +800,6 @@
    "lines": 724,
    "fnMax": 84
   },
-  "src/ui/server/approval-routes.ts": {
-   "lines": 803,
-   "fnOver": 2,
-   "fnMax": 299
-  },
-  "src/ui/server/approvals.ts": {
-   "lines": 909,
-   "fnMax": 91
-  },
   "src/ui/server/attention.ts": {
    "lines": 780,
    "fnOver": 1,
@@ -847,11 +852,6 @@
    "lines": 424,
    "fnOver": 1,
    "fnMax": 199
-  },
-  "src/ui/server/held-actions.ts": {
-   "lines": 1111,
-   "fnOver": 1,
-   "fnMax": 900
   },
   "src/ui/server/host-restart-held.ts": {
    "lines": 94,
