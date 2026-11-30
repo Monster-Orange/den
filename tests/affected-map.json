@@ -362,7 +362,7 @@
     ],
     "tests/unit/server/agents-project-names.browser.test.ts": [
       "src/hub-link/hub-project-names.ts",
-      "src/hub-link/hub-names-routes.ts"
+      "src/ui/server/hub-names-routes.ts"
     ],
     "tests/unit/server/agents-project-view.browser.test.ts": [
       "src/ui/server/session-routes.ts",
@@ -751,7 +751,7 @@
       "src/shared/settings-cli-rows.ts"
     ],
     "tests/unit/server/settings-project-name.browser.test.ts": [
-      "src/hub-link/hub-names-routes.ts",
+      "src/ui/server/hub-names-routes.ts",
       "src/hub-link/hub-project-names.ts"
     ],
     "tests/unit/server/settings-signin.browser.test.ts": [
@@ -3973,8 +3973,8 @@
     },
     {
       "when": [
-        "src/hub-link/hub-names-routes.ts",
-        "src/hub-link/hub-project-names.ts"
+        "src/hub-link/hub-project-names.ts",
+        "src/ui/server/hub-names-routes.ts"
       ],
       "run": ["tests/unit/server/agents-project-names.browser.test.ts"],
       "why": "starts Den as a process: its subject"
@@ -5005,8 +5005,8 @@
     },
     {
       "when": [
-        "src/hub-link/hub-names-routes.ts",
-        "src/hub-link/hub-project-names.ts"
+        "src/hub-link/hub-project-names.ts",
+        "src/ui/server/hub-names-routes.ts"
       ],
       "run": ["tests/unit/server/settings-project-name.browser.test.ts"],
       "why": "starts Den as a process: its subject"

@@ -1,4 +1,7 @@
-import type { HubProjectChoice, HubProjectLink } from "./hub-project-link.js";
+import type {
+  HubProjectChoice,
+  HubProjectLink,
+} from "./hub-project-link.js";
 import { isServerScope } from "../shared/agents/server-agent.js";
 import type { HeldAsker, HeldCheck } from "../ui/server/approval-routes.js";
 import type { AskedBy } from "../ui/server/approvals.js";

@@ -1,5 +1,8 @@
 import type * as http from "http";
-import type { HubProjectChoice, HubProjectLink } from "./hub-project-link.js";
+import type {
+  HubProjectChoice,
+  HubProjectLink,
+} from "./hub-project-link.js";
 import { isCatchAllProject } from "../shared/catch-all-project.js";
 import type { NotificationStore } from "../shared/notifications.js";
 import { readBody, sendJson } from "../ui/server/http-helpers.js";

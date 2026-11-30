@@ -57,10 +57,8 @@ export function startHubToolsWatch(o: {
         const { recordAction } = await import("../ui/server/audit.js");
         const d = webDeps();
         const rec = (id: string) => readRecord(getStateDir(), id);
-        const { restartQueue } =
-          await import("../ui/server/restart-queue-service.js");
-        const { notificationDeps } =
-          await import("../ui/server/notification-service.js");
+        const { restartQueue } = await import("../ui/server/restart-queue-service.js");
+        const { notificationDeps } = await import("../ui/server/notification-service.js");
         const queue = restartQueue({
           log: o.log,
           store: () => notificationDeps().store,

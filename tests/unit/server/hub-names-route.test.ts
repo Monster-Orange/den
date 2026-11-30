@@ -5,7 +5,7 @@ import {
   hubNamesRoute,
   HUB_NAMES_PATH,
   type HubNamesRouteDeps,
-} from "../../../src/hub-link/hub-names-routes.js";
+} from "../../../src/ui/server/hub-names-routes.js";
 
 const servers: http.Server[] = [];
 afterAll(() => servers.forEach((s) => s.close()));

@@ -1,4 +1,7 @@
-import { TROUBLE_TEXT, type DeliveryTrouble } from "./hub-delivery.js";
+import {
+  TROUBLE_TEXT,
+  type DeliveryTrouble,
+} from "./hub-delivery.js";
 import type { NotificationStore } from "../shared/notifications.js";
 
 export const HUB_COMMENTS_SUBJECT = "record:hub-comments-arriving";

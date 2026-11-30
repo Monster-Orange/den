@@ -82,7 +82,7 @@ async function defaultWhoami(): Promise<{
   role?: string;
   company?: string;
 } | null> {
-  const { hubAndToken } = await import("./hub-sync-service.js");
+  const { hubAndToken } = await import("../ui/server/hub-sync-service.js");
   const at = await hubAndToken();
   if (!at) return null;
   const hub = await import("./hub.js");
@@ -114,12 +114,12 @@ function defaultPicked(n: number): void {
 }
 
 async function defaultUncovered(ws: string): Promise<Uncovered[]> {
-  const s = await import("./hub-sync-service.js");
+  const s = await import("../ui/server/hub-sync-service.js");
   return s.projectSync().uncoveredFor(ws);
 }
 
 export function defaultChanged(): void {
-  void import("./hub-sync-service.js").then((s) => s.projectSync().request());
+  void import("../ui/server/hub-sync-service.js").then((s) => s.projectSync().request());
 }
 
 export async function defaultChoices(ws: string) {

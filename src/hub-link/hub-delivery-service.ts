@@ -122,8 +122,7 @@ async function syncAgentGrant(url: string): Promise<void> {
   try {
     const g = await import("./hub-agent-grant.js");
     const { getStateDir } = await import("../shared/paths.js");
-    const { notificationDeps } =
-      await import("../ui/server/notification-service.js");
+    const { notificationDeps } = await import("../ui/server/notification-service.js");
     g.syncAgentGrantNote(notificationDeps().store, {
       connected: true,
       notCovered: g.agentsNotCovered(getStateDir(), url),
@@ -187,8 +186,7 @@ function startDeliveryAlert(l: DeliveryLoop): void {
   if (alertTimer) clearInterval(alertTimer);
   const check = async () => {
     const reason = deliveryAlert(l.health(), Date.now(), await alertMinutes());
-    const { notificationDeps } =
-      await import("../ui/server/notification-service.js");
+    const { notificationDeps } = await import("../ui/server/notification-service.js");
     bell ??= hubCommentsBell(notificationDeps().store);
     bell(reason);
   };
@@ -219,7 +217,8 @@ async function inboxSettings(): Promise<InboxSettings> {
 async function hubPollSeconds(): Promise<number> {
   const { readDenConfig, readUserConfig } =
     await import("../shared/den-config.js");
-  const { readNotificationConfig } = await import("../shared/notifications.js");
+  const { readNotificationConfig } =
+    await import("../shared/notifications.js");
   try {
     return readNotificationConfig(readDenConfig(), readUserConfig())
       .hubPollSeconds;
@@ -242,9 +241,9 @@ function startHubNotes(log: (line: string) => void): void {
       const at = await hubAndToken().catch(() => null);
       if (!at) return;
       const hub = await import("./hub.js");
-      const { syncHubNotes } = await import("./hub-notes-sync.js");
-      const { notificationDeps } =
-        await import("../ui/server/notification-service.js");
+      const { syncHubNotes } =
+        await import("./hub-notes-sync.js");
+      const { notificationDeps } = await import("../ui/server/notification-service.js");
       await syncHubNotes({
         store: notificationDeps().store,
         hubUrl: at.url,
@@ -526,13 +525,11 @@ async function ensureLoop(o: StartOpts): Promise<DeliveryLoop> {
         .catch(() => undefined);
     },
     finished: (agent, w) => {
-      void import("../ui/server/notification-service.js").then(
-        ({ notificationDeps }) => {
-          const rec = readRecord(getStateDir(), agent);
-          if (rec)
-            notificationDeps().attention.hubFinished(agent, rec.workspace, w);
-        },
-      );
+      void import("../ui/server/notification-service.js").then(({ notificationDeps }) => {
+        const rec = readRecord(getStateDir(), agent);
+        if (rec)
+          notificationDeps().attention.hubFinished(agent, rec.workspace, w);
+      });
     },
   });
   const l = loop;

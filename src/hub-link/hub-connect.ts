@@ -29,8 +29,15 @@ import { webRouteHosts } from "../shared/edge/render.js";
 import { getDistRoot, getStateDir } from "../shared/paths.js";
 import { readWebAuthConfig } from "../shared/web/web-session.js";
 import { stateDirShared } from "../shared/state-folder.js";
-import { listOtherInstalls, registryDir } from "../shared/install-registry.js";
-import { hubOrigin, readHubBinding, recordUnrevoked } from "./hub-binding.js";
+import {
+  listOtherInstalls,
+  registryDir,
+} from "../shared/install-registry.js";
+import {
+  hubOrigin,
+  readHubBinding,
+  recordUnrevoked,
+} from "./hub-binding.js";
 import { readWorkspacesFile } from "../shared/environment-manager/workspaces.js";
 import { emptyProjectTest } from "../shared/empty-project.js";
 import { listRecords } from "../shared/agents/records.js";

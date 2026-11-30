@@ -72,7 +72,9 @@ export interface HubCommandDeps {
   err?: (line: string) => void;
   parallel?: number;
   identify?: (base: string) => Promise<ServerIdentity>;
-  groupsDeps?: () => Promise<import("./hub-groups-view.js").HubGroupsDeps>;
+  groupsDeps?: () => Promise<
+    import("./hub-groups-view.js").HubGroupsDeps
+  >;
 }
 
 function identifyBase(base: string): Promise<ServerIdentity> {

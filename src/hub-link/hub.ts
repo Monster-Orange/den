@@ -1,11 +1,7 @@
 import { isServerScope } from "../shared/agents/server-agent.js";
 import * as crypto from "crypto";
 import { hubUrlProblem } from "./hub-url.js";
-import {
-  readDenConfig,
-  readUserConfig,
-  type DenConfig,
-} from "../shared/den-config.js";
+import { readDenConfig, readUserConfig, type DenConfig } from "../shared/den-config.js";
 import { readHubProjectChoices } from "./hub-project-link.js";
 import {
   getSecretsProvider,

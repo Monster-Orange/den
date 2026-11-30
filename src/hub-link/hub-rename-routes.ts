@@ -1,5 +1,8 @@
 import type * as http from "http";
-import type { HubProjectLink, HubRename } from "./hub-project-link.js";
+import type {
+  HubProjectLink,
+  HubRename,
+} from "./hub-project-link.js";
 import { WORKSPACE_NAME_MAX } from "../shared/workspace-name.js";
 import { readBody, sendJson } from "../ui/server/http-helpers.js";
 import {
@@ -145,7 +148,7 @@ export async function defaultHubRenameDeps(): Promise<HubRenameRouteDeps> {
     },
     read: (ws) => link.hubProjectOf(ws),
     plan: async (ask) => {
-      const { hubAndToken } = await import("./hub-sync-service.js");
+      const { hubAndToken } = await import("../ui/server/hub-sync-service.js");
       const at = await hubAndToken();
       if (!at) return null;
       const hub = await import("./hub.js");

@@ -1,5 +1,8 @@
 import type * as http from "http";
-import { groupsView, type HubGroupsDeps } from "./hub-groups-view.js";
+import {
+  groupsView,
+  type HubGroupsDeps,
+} from "./hub-groups-view.js";
 import { sendJson } from "../ui/server/http-helpers.js";
 
 export {

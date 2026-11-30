@@ -1,11 +1,17 @@
 import type * as http from "http";
-import { askHubCreate, type HubCreateDeps } from "./hub-project-create.js";
+import {
+  askHubCreate,
+  type HubCreateDeps,
+} from "./hub-project-create.js";
 import { HUB_PROJECT_NAME_MAX } from "./hub.js";
 import { isServerScope } from "../shared/agents/server-agent.js";
 import type { DetailKey, HeldOpCheck } from "../ui/cli/agent-ops.js";
 import type { AskedBy } from "../ui/server/approvals.js";
 import { readWorkspacesFile } from "../shared/environment-manager/workspaces.js";
-import { hubCreateOf, hubProjectOf } from "./hub-project-link.js";
+import {
+  hubCreateOf,
+  hubProjectOf,
+} from "./hub-project-link.js";
 import { workspaceDisplayName } from "../shared/workspace-name.js";
 import { readRecord } from "../shared/agents/records.js";
 import { getStateDir } from "../shared/paths.js";
@@ -78,7 +84,7 @@ export async function defaultHubCreateDeps(): Promise<HubCreateDeps> {
   const [link, w, sync] = await Promise.all([
     import("./hub-project-link.js"),
     import("../shared/environment-manager/workspaces.js"),
-    import("./hub-sync-service.js"),
+    import("../ui/server/hub-sync-service.js"),
   ]);
   return {
     exists: (ws) => {

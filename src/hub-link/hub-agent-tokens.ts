@@ -3,10 +3,7 @@ import * as path from "path";
 import { writeFileAtomic } from "../shared/atomic-write.js";
 import { AGENT_ID_RE, readRecord } from "../shared/agents/records.js";
 import { recordUnrevoked } from "./hub-binding.js";
-import {
-  SERVER_AGENT_ID,
-  isServerScope,
-} from "../shared/agents/server-agent.js";
+import { SERVER_AGENT_ID, isServerScope } from "../shared/agents/server-agent.js";
 import {
   HubCallError,
   hubMintAgentToken,

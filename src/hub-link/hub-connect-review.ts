@@ -1,6 +1,9 @@
 import type * as http from "http";
 import type { HubCreate } from "./hub-project-create.js";
-import type { HubProjectChoice, HubProjectLink } from "./hub-project-link.js";
+import type {
+  HubProjectChoice,
+  HubProjectLink,
+} from "./hub-project-link.js";
 import { isCatchAllProject } from "../shared/catch-all-project.js";
 import { readBody, sendJson } from "../ui/server/http-helpers.js";
 import { hubMatchOf } from "./hub-link-all-routes.js";
@@ -365,7 +368,7 @@ export async function defaultHubReviewDeps(
     import("./hub-binding.js"),
     import("../shared/paths.js"),
     import("./hub.js"),
-    import("./hub-sync-service.js"),
+    import("../ui/server/hub-sync-service.js"),
   ]);
   const all = await la.defaultLinkAllDeps("Connect's review", audit);
   return {
@@ -426,7 +429,7 @@ export async function defaultReviewAfter(): Promise<
     recordAction(null, { verb: "hub-link", detail: line.slice(0, 400) }),
   );
   const r = await reviewCount(d);
-  void import("./hub-sync-service.js")
+  void import("../ui/server/hub-sync-service.js")
     .then((m) => m.refreshHubNamesNow())
     .catch(() => undefined);
   if ("review" in r) {
