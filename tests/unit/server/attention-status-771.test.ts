@@ -1,11 +1,11 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { NotificationStore } from "../../../src/shared/notifications";
-import { Attention, SETTLE_MS } from "../../../src/ui/server/attention";
-import { statusesOf } from "../../../src/ui/server/notification-service";
+import { NotificationStore } from "../../../src/notifications/notifications";
+import { Attention, SETTLE_MS } from "../../../src/notifications/attention";
+import { statusesOf } from "../../../src/notifications/notification-service";
 import type { AgentRecord } from "../../../src/shared/agents/records";
-import type { SessionInfo } from "../../../src/shared/sessions/types";
+import type { SessionInfo } from "../../../src/sessions/types";
 
 let dir = "";
 let clock = 1_000_000;

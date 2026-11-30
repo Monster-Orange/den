@@ -1,9 +1,9 @@
-import { readCatalog } from "../shared/environment-manager/catalog.js";
+import { readCatalog } from "./environment-manager/catalog.js";
 import {
   listWorkspaceServices,
   readWorkspacesFile,
-} from "../shared/environment-manager/workspaces.js";
-import { ownerRepo } from "../shared/hub.js";
+} from "./environment-manager/workspaces.js";
+import { ownerRepo } from "../hub-link/hub.js";
 
 export function projectRepos(name: string): string[] {
   try {

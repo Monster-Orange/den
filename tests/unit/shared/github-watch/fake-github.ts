@@ -1,7 +1,7 @@
 import type {
   GhGet,
   GhResponse,
-} from "../../../../src/shared/github-watch/gh-http.js";
+} from "../../../../src/github/watch/gh-http.js";
 
 export interface FakeRun {
   id: number;

@@ -3,7 +3,7 @@ import {
   updateCheck,
   type UpdateCheckDeps,
   type UpdateWait,
-} from "../../../src/ui/server/update-check.js";
+} from "../../../src/updates/update-check.js";
 
 function fake(over: Partial<UpdateCheckDeps> = {}) {
   const logs: string[] = [];

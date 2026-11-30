@@ -7,15 +7,15 @@ import {
   grants,
   queueOrder,
   type GateEntry,
-} from "../../../src/shared/gates/rules.js";
+} from "../../../src/gate/rules.js";
 import {
   GatePriorityRefused,
   GateStore,
   checkGatePatch,
-} from "../../../src/shared/gates/store.js";
-import { gateView } from "../../../src/shared/gates/view.js";
-import { cmdGate, type GateDeps } from "../../../src/ui/cli/gate-command.js";
-import { callTool, type ToolContext } from "../../../src/ui/mcp/tools.js";
+} from "../../../src/gate/store.js";
+import { gateView } from "../../../src/gate/view.js";
+import { cmdGate, type GateDeps } from "../../../src/gate/cli/gate-command.js";
+import { callTool, type ToolContext } from "../../../src/mcp/tools.js";
 import type { DenApi } from "../../../src/ui/mcp/api.js";
 
 const tmps: string[] = [];

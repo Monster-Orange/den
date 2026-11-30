@@ -4,8 +4,8 @@ import {
   routeEntryPoint,
   routeHost,
   routerTls,
-} from "../../shared/edge/render.js";
-import type { EdgeConfig } from "../../shared/edge/types.js";
+} from "../../edge/render.js";
+import type { EdgeConfig } from "../../edge/types.js";
 import type { ResolvedProject, StackConfig } from "./types.js";
 
 import { product } from "../../shared/product.js";

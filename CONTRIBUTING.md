@@ -23,17 +23,17 @@ hooks pass quietly. A file that is named but missing stops the push.
 
 ## Layout
 
-| Path                                                      | What lives there                                                                                                                                                                               |
-| --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/shared/profile.ts`, `product.ts`, `paths.ts`         | Who the running distribution is (`den.yml`) and where its files are. Every product-named value comes from here.                                                                                |
-| `src/shared/den-config.ts`                                | The org config (`config/<name>.yml`).                                                                                                                                                          |
-| `src/shared/environment-manager/`                         | Workspaces, the service runner, the derived dependency graph.                                                                                                                                  |
-| `src/shared/secrets/`, `src/shared/auth/token-providers/` | The secrets and test-user token strategies.                                                                                                                                                    |
-| `src/shared/edge/`                                        | The local HTTPS edge.                                                                                                                                                                          |
-| `src/gate/pillars/<pillar>/`                                   | Test pillars: smoke, browser, api, journeys, perf, security, suites. Den ships the runners; suites come from distributions and repos.                                                          |
-| `src/ui/cli/`, `src/ui/server/`                           | The CLI and the web UI. Pages under `src/ui/server/public/` are product-neutral: product names in them are placeholders (`__DEN_CLI__`, `__DEN_TITLE__`, …) the server fills from the profile. |
-| `make/`                                                   | Make fragments a distribution's Makefile includes.                                                                                                                                             |
-| `examples/demo/`                                          | Three small demo repos with manifests.                                                                                                                                                         |
+| Path                                                       | What lives there                                                                                                                                                                               |
+| ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/shared/profile.ts`, `product.ts`, `paths.ts`          | Who the running distribution is (`den.yml`) and where its files are. Every product-named value comes from here.                                                                                |
+| `src/shared/den-config.ts`                                 | The org config (`config/<name>.yml`).                                                                                                                                                          |
+| `src/projects/environment-manager/`                        | Workspaces, the service runner, the derived dependency graph.                                                                                                                                  |
+| `src/secrets/stores/`, `src/sign-in/auth/token-providers/` | The secrets and test-user token strategies.                                                                                                                                                    |
+| `src/edge/`                                                | The local HTTPS edge.                                                                                                                                                                          |
+| `src/gate/pillars/<pillar>/`                               | Test pillars: smoke, browser, api, journeys, perf, security, suites. Den ships the runners; suites come from distributions and repos.                                                          |
+| `src/ui/cli/`, `src/ui/server/`                            | The CLI and the web UI. Pages under `src/ui/server/public/` are product-neutral: product names in them are placeholders (`__DEN_CLI__`, `__DEN_TITLE__`, …) the server fills from the profile. |
+| `make/`                                                    | Make fragments a distribution's Makefile includes.                                                                                                                                             |
+| `examples/demo/`                                           | Three small demo repos with manifests.                                                                                                                                                         |
 
 ## Gates
 
@@ -537,10 +537,10 @@ the rules for `expect`'s rows (`checkRows`).
 ## Adding a strategy
 
 - **Secrets backend:** implement `SecretsProvider`
-  (`src/shared/secrets/types.ts`) and register it in
-  `src/shared/secrets/index.ts`.
+  (`src/secrets/stores/types.ts`) and register it in
+  `src/secrets/stores/index.ts`.
 - **Identity provider:** add a token provider under
-  `src/shared/auth/token-providers/`, selected by `auth.provider` in an
+  `src/sign-in/auth/token-providers/`, selected by `auth.provider` in an
   environment file.
 
 Anything a provider needs from an org (domains, audiences, client ids, vault

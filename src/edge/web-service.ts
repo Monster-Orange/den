@@ -8,7 +8,7 @@ import {
 import { readWebPort } from "./config.js";
 import { getDistRoot } from "../shared/paths.js";
 import { product } from "../shared/product.js";
-import { serviceJobState, type ServiceJob } from "../ui/cli/doctor-where.js";
+import { serviceJobState, type ServiceJob } from "../doctor/doctor-where.js";
 
 export interface WebService {
   label: string;

@@ -12,7 +12,7 @@ import {
   takeSetupGrant,
   unannounceTestInstall,
 } from "../../../src/test-installs/test-install-grant.js";
-import { identityKey } from "../../../src/shared/den-identity.js";
+import { identityKey } from "../../../src/sign-in/den-identity.js";
 import { tempDirs } from "../../temp-dirs.js";
 
 const tempDir = tempDirs();

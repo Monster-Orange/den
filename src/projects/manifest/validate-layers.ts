@@ -18,7 +18,7 @@ import {
   type ManifestLayer,
 } from "./read-manifest.js";
 import { product } from "../../shared/product.js";
-import { reviewLoosenings, reviewSchema } from "../../shared/review/rules.js";
+import { reviewLoosenings, reviewSchema } from "../../github/review/rules.js";
 
 export interface SchemaTools {
   version: number;

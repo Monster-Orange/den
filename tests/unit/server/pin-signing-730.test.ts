@@ -9,13 +9,13 @@ import {
   ghSignaturesRequired,
   pinBellMessage,
   pinGit,
-} from "../../../src/ui/server/pin-commit.js";
+} from "../../../src/updates/pin-commit.js";
 import {
   agentKeyInForce,
   checkAgentSigning,
   ensureAgentSigningKey,
 } from "../../../src/shared/agents/git-signing.js";
-import { signingLines } from "../../../src/ui/cli/doctor-command.js";
+import { signingLines } from "../../../src/doctor/doctor-command.js";
 
 let tmp: string;
 let remote: string;

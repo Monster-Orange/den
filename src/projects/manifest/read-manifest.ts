@@ -1,7 +1,7 @@
 
 import * as fs from "fs";
 import * as path from "path";
-import { readOriginUrl, type GitLookup } from "../../shared/git/origin-url.js";
+import { readOriginUrl, type GitLookup } from "../../github/git/origin-url.js";
 import { cachedRead } from "../../shared/read-cache.js";
 import { getDistRoot } from "../../shared/paths.js";
 import { parse as parseYaml } from "yaml";

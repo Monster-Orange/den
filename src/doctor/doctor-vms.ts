@@ -1,5 +1,5 @@
 import type { OnboardCheck } from "./doctor-onboard.js";
-import { vmOvercommit, type VmReading } from "../shared/gates/vms.js";
+import { vmOvercommit, type VmReading } from "../gate/vms.js";
 
 const gb = (b: number) => `${Math.round(b / 1024 ** 3)} GB`;
 

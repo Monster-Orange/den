@@ -2,8 +2,8 @@ import type {
   ArchivedHub,
   HubBinding,
   UnrevokedToken,
-} from "../shared/hub/hub-binding.js";
-import { hubOrigin } from "../shared/hub/hub-binding.js";
+} from "../hub-link/hub-binding.js";
+import { hubOrigin } from "../hub-link/hub-binding.js";
 import type { OnboardCheck } from "./doctor-onboard.js";
 
 const hubName = (b: HubBinding | null) =>
@@ -57,7 +57,7 @@ export async function previousHubDoctor(
   stateDir: string,
   current: string | null,
 ): Promise<ReturnType<typeof previousHubLines>> {
-  const m = await import("../shared/hub/hub-binding.js");
+  const m = await import("../hub-link/hub-binding.js");
   return previousHubLines({
     current,
     bound: m.readHubBinding(stateDir),

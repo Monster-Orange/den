@@ -6,7 +6,7 @@ import {
   startAgentsPageServer,
   type AgentsPageServer,
 } from "./helpers/agents-page-server.js";
-import { actorTokenOf } from "../../../src/shared/actor-token.js";
+import { actorTokenOf } from "../../../src/sign-in/actor-token.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { startPushStub, type PushStub } from "./helpers/push-stub.js";
 import { launchBrowser } from "../helpers/browser.js";

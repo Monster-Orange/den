@@ -4,8 +4,8 @@ import type * as http from "http";
 import {
   handleGithubWatchRoutes,
   isGithubWatchPath,
-} from "../../../src/ui/server/github-watch-routes.js";
-import { GithubWatcher } from "../../../src/shared/github-watch/watcher.js";
+} from "../../../src/github/github-watch-routes.js";
+import { GithubWatcher } from "../../../src/github/watch/watcher.js";
 import { FakeGithub } from "../shared/github-watch/fake-github.js";
 
 const SHA = "d4".repeat(20);

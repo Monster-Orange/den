@@ -1,8 +1,8 @@
 
 import * as fs from "fs";
 import * as path from "path";
-import { readManifest } from "../../shared/manifest/read-manifest.js";
-import { getGitHubCoords } from "../../shared/smoke/git-remote.js";
+import { readManifest } from "../manifest/read-manifest.js";
+import { getGitHubCoords } from "../../gate/smoke/git-remote.js";
 import { upsertCatalogEntry } from "./catalog.js";
 import { readWorkspacesFile, writeWorkspacesFile } from "./workspaces.js";
 

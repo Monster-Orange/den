@@ -3,10 +3,10 @@ import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
 import * as vm from "vm";
-import type { Approval } from "../../../src/ui/server/approvals.js";
-import { heldWaiting } from "../../../src/ui/server/held-bell.js";
-import { GateStore } from "../../../src/shared/gates/store.js";
-import { gateBoxOps } from "../../../src/ui/server/gate-routes.js";
+import type { Approval } from "../../../src/approvals/approvals.js";
+import { heldWaiting } from "../../../src/notifications/held-bell.js";
+import { GateStore } from "../../../src/gate/store.js";
+import { gateBoxOps } from "../../../src/gate/gate-routes.js";
 import { UI_LANGUAGES } from "../../../src/shared/ui-language.js";
 
 type Table = Record<string, string>;

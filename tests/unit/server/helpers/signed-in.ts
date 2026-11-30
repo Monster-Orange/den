@@ -7,9 +7,9 @@ import {
   checkLoginCode,
   mintLoginCode,
   WEB_SESSIONS_FILE,
-} from "../../../../src/shared/web/web-session.js";
-import { readWebSecret } from "../../../../src/shared/web/web-secret.js";
-import { FIRST_RUN_FILE } from "../../../../src/ui/server/first-run.js";
+} from "../../../../src/sign-in/web-session.js";
+import { readWebSecret } from "../../../../src/sign-in/web-secret.js";
+import { FIRST_RUN_FILE } from "../../../../src/sign-in/first-run.js";
 import { denAuth } from "./den-auth.js";
 
 export interface SignedIn {

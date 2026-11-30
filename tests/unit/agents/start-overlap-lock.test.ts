@@ -2,12 +2,12 @@ import { afterEach, describe, expect, it } from "@jest/globals";
 import {
   actorTokenOf,
   lookupActorToken,
-} from "../../../src/shared/actor-token.js";
+} from "../../../src/sign-in/actor-token.js";
 import { cmdAgents } from "../../../src/ui/cli/agents-command.js";
 import {
   resolveAgentsDeps,
   startAgent,
-} from "../../../src/ui/cli/agent-ops.js";
+} from "../../../src/agents/agent-ops.js";
 import { cleanupRigs, rig, settle } from "./helpers/rig.js";
 
 afterEach(cleanupRigs);

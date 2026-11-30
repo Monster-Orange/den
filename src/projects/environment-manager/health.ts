@@ -1,9 +1,9 @@
 
-import { rollupRepo, type RepoRollup } from "../../shared/health/rollup.js";
-import { repoHasRuntime } from "../../shared/repo-kind.js";
+import { rollupRepo, type RepoRollup } from "../../doctor/rollup.js";
+import { repoHasRuntime } from "../repo-kind.js";
 import * as https from "https";
 import * as tls from "tls";
-import { readEdgeConfig } from "../../shared/edge/config.js";
+import { readEdgeConfig } from "../../edge/config.js";
 import {
   composeHealth,
   composeHealthTarget,
@@ -11,25 +11,25 @@ import {
   type ComposeHealthTarget,
   type ComposeVerdict,
   type ContainerHealthTarget,
-} from "../../shared/stacks/compose-health.js";
+} from "../stacks/compose-health.js";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
 import * as dns from "dns";
 import { spawn } from "child_process";
-import { testResolveLookup } from "../../shared/test-resolve.js";
+import { testResolveLookup } from "../../test-installs/test-resolve.js";
 import {
   HEALTH_CHECK_TIMEOUT_MS,
   HOSTED_HEALTH_CHECK_TIMEOUT_MS,
   CLI_SPAWN_TIMEOUT_MS,
 } from "../../shared/constants.js";
-import { readManifest } from "../../shared/manifest/read-manifest.js";
+import { readManifest } from "../manifest/read-manifest.js";
 import {
   expectMatches,
   resolveHealthCheck,
   type Expect,
   type Placement,
-} from "../../shared/manifest/placement.js";
+} from "../manifest/placement.js";
 import { readCatalog } from "./catalog.js";
 import {
   getActiveWorkspace,

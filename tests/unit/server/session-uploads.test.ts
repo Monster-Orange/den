@@ -7,14 +7,14 @@ import * as path from "path";
 import {
   sendSessionHttp,
   type SessionRouteDeps,
-} from "../../../src/ui/server/session-routes.js";
-import { routeClass } from "../../../src/ui/server/route-classes.js";
+} from "../../../src/sessions/session-routes.js";
+import { routeClass } from "../../../src/sign-in/route-classes.js";
 import {
   agentRefusal,
   type AgentPrincipal,
-} from "../../../src/ui/server/request-guard.js";
-import { recentActions } from "../../../src/ui/server/audit.js";
-import type { SessionInfo } from "../../../src/shared/sessions/types.js";
+} from "../../../src/sign-in/request-guard.js";
+import { recentActions } from "../../../src/logs-audit/audit.js";
+import type { SessionInfo } from "../../../src/sessions/types.js";
 
 let tmp = "";
 let server: http.Server;

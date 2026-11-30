@@ -11,9 +11,9 @@ import {
   type Runtime,
 } from "./runtime.js";
 import { sessionPath, type RuntimeFind } from "./runtime-search.js";
-import { ACTOR_TOKEN_FILE_ENV } from "../actor-token.js";
+import { ACTOR_TOKEN_FILE_ENV } from "../../sign-in/actor-token.js";
 import { installLocationEnv } from "../product.js";
-import { AGENT_ACTOR_ENV, buildSessionEnv } from "../sessions/env.js";
+import { AGENT_ACTOR_ENV, buildSessionEnv } from "../../sessions/env.js";
 import { applyEnvHold, DEFAULT_ENV_HOLD } from "./env-hold.js";
 
 registerRuntime(denClaude);

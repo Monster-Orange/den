@@ -3,7 +3,7 @@ import * as fs from "fs";
 import * as http from "http";
 import * as os from "os";
 import * as path from "path";
-import type { handleNotificationRoutes as Routes } from "../../../src/ui/server/notification-routes.js";
+import type { handleNotificationRoutes as Routes } from "../../../src/notifications/notification-routes.js";
 
 type Bell = {
   unread: number;
@@ -48,11 +48,11 @@ beforeAll(async () => {
   fs.writeFileSync(path.join(tmp, "den.yml"), "product:\n  name: den\n");
   process.env.DEN_ROOT = tmp;
   const { NotificationStore } =
-    await import("../../../src/shared/notifications.js");
+    await import("../../../src/notifications/notifications.js");
   const { handleNotificationRoutes } =
-    await import("../../../src/ui/server/notification-routes.js");
+    await import("../../../src/notifications/notification-routes.js");
   const { setPrincipal } =
-    await import("../../../src/ui/server/request-guard.js");
+    await import("../../../src/sign-in/request-guard.js");
   const store = new NotificationStore(path.join(tmp, "state"));
   for (const ws of ["north", "south"])
     store.add({

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "@jest/globals";
-import { readVerifyModules } from "../../../src/shared/verify/config.js";
-import { verifyOverview } from "../../../src/shared/verify/overview.js";
-import type { RunRecord } from "../../../src/shared/verify/records.js";
+import { readVerifyModules } from "../../../src/gate/verify/config.js";
+import { verifyOverview } from "../../../src/gate/verify/overview.js";
+import type { RunRecord } from "../../../src/gate/verify/records.js";
 
 const shop = readVerifyModules({
   repo: "shop",

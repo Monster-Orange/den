@@ -2,7 +2,7 @@ import {
   type DetailKey,
   reviewLines as review,
   line as rl,
-} from "../shared/review-lines.js";
+} from "../approvals/review-lines.js";
 import {
   type PermissionIntent,
   checkIntent,
@@ -46,18 +46,15 @@ import {
   type ProjectMcpServer,
   checkProjectMcpServer,
 } from "../shared/agents/project-mcp.js";
-import { HUB_SERVER } from "../shared/hub.js";
-import {
-  type AppFeedConfig,
-  checkAppFeed,
-} from "../shared/agents/app-feeds.js";
+import { HUB_SERVER } from "../hub-link/hub.js";
+import { type AppFeedConfig, checkAppFeed } from "../apps/app-feeds.js";
 import {
   type FeedOwnAddresses,
   feedSelfProblem,
   feedAddressLocal,
-} from "../shared/agents/feed-address.js";
-import { edgeDomains } from "../shared/edge/render.js";
-import { readEdgeConfig } from "../shared/edge/config.js";
+} from "../apps/feed-address.js";
+import { edgeDomains } from "../edge/render.js";
+import { readEdgeConfig } from "../edge/config.js";
 import * as path from "path";
 import { stopAgent, startFresh } from "./lifecycle-cli.js";
 

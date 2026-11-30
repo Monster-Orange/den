@@ -1,7 +1,7 @@
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
-import { ROUTES } from "../../../src/ui/server/route-classes.js";
+import { ROUTES } from "../../../src/sign-in/route-classes.js";
 
 const UNTESTED: readonly string[] = [
   "GET/HEAD /agents.html",

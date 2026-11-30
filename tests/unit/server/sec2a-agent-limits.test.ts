@@ -4,7 +4,7 @@ import {
   checkRequest,
   isEdgePeer,
   type GuardContext,
-} from "../../../src/ui/server/request-guard.js";
+} from "../../../src/sign-in/request-guard.js";
 
 const PORT = 41239;
 const AGENT = "Bearer den_at_agent";

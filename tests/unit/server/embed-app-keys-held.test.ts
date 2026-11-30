@@ -4,28 +4,25 @@ import * as http from "http";
 import type { AddressInfo } from "net";
 import * as os from "os";
 import * as path from "path";
-import { mintActorToken } from "../../../src/shared/actor-token.js";
+import { mintActorToken } from "../../../src/sign-in/actor-token.js";
 import {
   createApprovalQueue,
   forgetOnce,
   handleApprovalRoutes,
-} from "../../../src/ui/server/approval-routes.js";
+} from "../../../src/approvals/approval-routes.js";
 import {
   setPrincipal,
   type GuardResult,
   type Principal,
-} from "../../../src/ui/server/request-guard.js";
+} from "../../../src/sign-in/request-guard.js";
 import {
   CRITICAL_HELD_ACTIONS,
   heldActions,
-} from "../../../src/ui/server/held-actions.js";
-import { policyFor } from "../../../src/shared/approval-policy.js";
-import {
-  appKeyOps,
-  handleAppKeyList,
-} from "../../../src/ui/server/embed-routes.js";
-import { ServerKeys } from "../../../src/ui/server/embed-server-keys.js";
-import { EMBED_DEFAULTS } from "../../../src/ui/server/embed-settings.js";
+} from "../../../src/approvals/held-actions.js";
+import { policyFor } from "../../../src/approvals/approval-policy.js";
+import { appKeyOps, handleAppKeyList } from "../../../src/apps/embed-routes.js";
+import { ServerKeys } from "../../../src/apps/embed-server-keys.js";
+import { EMBED_DEFAULTS } from "../../../src/apps/embed-settings.js";
 
 const ORIGIN = "http://127.0.0.1:5173";
 const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), "den-appkey-"));

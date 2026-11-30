@@ -6,16 +6,16 @@ import * as os from "os";
 import * as path from "path";
 import * as http from "http";
 import type { AddressInfo } from "net";
-import { verifyActorToken } from "../../../src/shared/actor-token.js";
+import { verifyActorToken } from "../../../src/sign-in/actor-token.js";
 import { readRecord, writeRecord } from "../../../src/shared/agents/records.js";
 import { SERVER_SCOPE } from "../../../src/shared/agents/server-agent.js";
 import { cmdAgents } from "../../../src/ui/cli/agents-command.js";
 import { cmdHub } from "../../../src/hub-link/hub-command.js";
-import { ownServer } from "../../../src/ui/cli/server-identity.js";
+import { ownServer } from "../../../src/edge/server-identity.js";
 import {
   hubUpstream,
   resolveAgentsDeps,
-} from "../../../src/ui/cli/agent-ops.js";
+} from "../../../src/agents/agent-ops.js";
 import {
   HUB_PROXY_PATHS,
   handleHubProxy,
@@ -25,10 +25,10 @@ import {
 import {
   agentRefusal,
   setPrincipal,
-} from "../../../src/ui/server/request-guard.js";
-import { routeClass } from "../../../src/ui/server/route-classes.js";
+} from "../../../src/sign-in/request-guard.js";
+import { routeClass } from "../../../src/sign-in/route-classes.js";
 import { cleanupRigs, rig, settle, type Rig } from "../agents/helpers/rig.js";
-import { actorTokenOf } from "../../../src/shared/actor-token.js";
+import { actorTokenOf } from "../../../src/sign-in/actor-token.js";
 
 const TOKEN = "hubi_TESTONLY_d52_install_token";
 

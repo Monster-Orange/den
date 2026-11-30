@@ -6,8 +6,8 @@ import { parse as parseYaml, stringify as stringifyYaml } from "yaml";
 import {
   connectHost,
   type HostClient,
-} from "../../../src/shared/sessions/client.js";
-import { sessionPaths } from "../../../src/shared/sessions/paths.js";
+} from "../../../src/sessions/client.js";
+import { sessionPaths } from "../../../src/sessions/paths.js";
 import { signInPage } from "./helpers/signed-in.js";
 import {
   startAgentsPageServer,

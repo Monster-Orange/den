@@ -4,7 +4,7 @@ import {
   PERF_DIST_TESTS_DIR,
   getPerfTestFile,
   getPerfTestsRoot,
-} from "../../../src/shared/perf/test-paths.js";
+} from "../../../src/gate/perf/test-paths.js";
 
 describe("perf test paths", () => {
   const root = path.resolve("/srv/dist");

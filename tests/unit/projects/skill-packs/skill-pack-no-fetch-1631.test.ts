@@ -16,8 +16,8 @@ import path from "node:path";
 import {
   agentSkillPacks,
   readSkillPacksConfig,
-} from "../../../../src/shared/skill-packs/launch";
-import { readPacks } from "../../../../src/shared/skill-packs/pin";
+} from "../../../../src/projects/skill-packs/launch";
+import { readPacks } from "../../../../src/projects/skill-packs/pin";
 import { skillPacksPrompt } from "../../../../src/shared/agents/den-claude";
 
 const PACKS_DIR = path.resolve(__dirname, "../../../../skill-packs");

@@ -5,8 +5,8 @@ import * as path from "path";
 import {
   PUSH_SUBSCRIPTIONS_FILE,
   pushSubscriptionCount,
-} from "../../../src/shared/push-subscription-count.js";
-import { SUBSCRIPTIONS_FILE } from "../../../src/ui/server/web-push.js";
+} from "../../../src/notifications/push-subscription-count.js";
+import { SUBSCRIPTIONS_FILE } from "../../../src/notifications/web-push.js";
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "push-count-"));
 afterAll(() => fs.rmSync(dir, { recursive: true, force: true }));

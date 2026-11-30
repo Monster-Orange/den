@@ -3,11 +3,11 @@ import {
   compareRepos,
   describeRollup,
   rollupRepo,
-} from "../../../src/shared/health/rollup.js";
+} from "../../../src/doctor/rollup.js";
 import {
   rollupRepoHealth,
   type ServiceHealthResult,
-} from "../../../src/shared/environment-manager/health.js";
+} from "../../../src/projects/environment-manager/health.js";
 import { buildRow } from "../../../src/ui/server/public/health-fit.js";
 import {
   problemCards,

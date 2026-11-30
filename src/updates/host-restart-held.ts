@@ -1,9 +1,9 @@
-import { line, reviewLines } from "../shared/review-lines.js";
-import type { RefreshResult } from "../shared/sessions/host-refresh.js";
-import { HOST_RESTART_TITLE } from "../shared/sessions/host-refresh-state.js";
+import { line, reviewLines } from "../approvals/review-lines.js";
+import type { RefreshResult } from "../sessions/host-refresh.js";
+import { HOST_RESTART_TITLE } from "../sessions/host-refresh-state.js";
 import { isPersonal } from "../shared/agents/sandbox-rollout.js";
-import type { HeldOpCheck } from "../ui/cli/agent-ops.js";
-import type { HeldOp } from "../ui/server/held-actions.js";
+import type { HeldOpCheck } from "../agents/agent-ops.js";
+import type { HeldOp } from "../approvals/held-actions.js";
 
 export interface HostRestartOpDeps {
   refreshing: () => boolean;

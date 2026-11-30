@@ -3,14 +3,14 @@ import {
   SHOT_KEEP_DAYS_MAX,
   SHOT_KEEP_DAYS_MIN,
   SHOT_LIMITS,
-} from "./report-shots.js";
+} from "../reports/report-shots.js";
 import {
   AGENT_VIEW_RANGE,
   SESSIONS_LOCK_WAIT_RANGE,
   PAIR_LIMITS,
   WEB_WAIT_RANGE,
-} from "./web/web-session.js";
-import { VISIBILITY_LIMITS } from "./report-store.js";
+} from "../sign-in/web-session.js";
+import { VISIBILITY_LIMITS } from "../reports/report-store.js";
 import {
   AGENTS_RESUME_LIMITS,
   HELD_WAIT_MINUTES,
@@ -21,18 +21,18 @@ import {
   AGENTS_SETTINGS_KEYS,
   agentsLimitValueError,
 } from "./den-config.js";
-import { HEALTH_POLL } from "./health-poll.js";
+import { HEALTH_POLL } from "../projects/health-poll.js";
 import { MENU_LOAD } from "./menu-load.js";
 import { GIT_READS } from "./git-reads.js";
 import {
   ISSUE_WRITES_PER_HOUR,
   ISSUE_WRITES_VISIBILITY_MINUTES,
-} from "./issue-write.js";
-import { ADDRESS_CHECK_LIMITS } from "./edge/address-check.js";
+} from "../github/issue-write.js";
+import { ADDRESS_CHECK_LIMITS } from "../edge/address-check.js";
 import { LOOKUP_LIMITS } from "./proc-lookup.js";
 import { HOOK_CALL_LIMITS } from "./agents/guardrails/hook-call.js";
-import { GITHUB_WATCH_LIMITS } from "./github-watch/settings.js";
-import { SERVER_LOG_LIMITS } from "./server-log-file.js";
+import { GITHUB_WATCH_LIMITS } from "../github/watch/settings.js";
+import { SERVER_LOG_LIMITS } from "../logs-audit/server-log-file.js";
 
 export const PERSON_ONLY_SETTINGS = [
   "agents_default_mode",

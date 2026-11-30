@@ -3,7 +3,7 @@ import { BellScanner } from "./bell.js";
 import * as fs from "fs";
 import * as net from "net";
 import * as path from "path";
-import { registerDenProcess } from "../shared/den-procs.js";
+import { registerDenProcess } from "../sign-in/den-procs.js";
 import { DEFAULT_SCROLLBACK_BYTES, ScrollbackLog } from "./ring-buffer.js";
 import { MAX_SOCKET_PATH, sessionPaths, type SessionPaths } from "./paths.js";
 import {

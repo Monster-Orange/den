@@ -9,12 +9,12 @@ import {
 import {
   coachBreakdown,
   type CoachReport,
-} from "../../../src/shared/coach/breakdown.js";
-import { COACH_DEFAULTS } from "../../../src/shared/coach/settings.js";
+} from "../../../src/coach/breakdown.js";
+import { COACH_DEFAULTS } from "../../../src/coach/settings.js";
 import {
   handleCoachRoute,
   type CoachRouteDeps,
-} from "../../../src/ui/server/coach-routes.js";
+} from "../../../src/coach/coach-routes.js";
 import type { UsageSource } from "../../../src/shared/usage/sources.js";
 
 const DAY = 86_400_000;

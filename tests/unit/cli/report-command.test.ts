@@ -5,7 +5,7 @@ import * as path from "path";
 import {
   cmdFeedback,
   type FeedbackIo,
-} from "../../../src/ui/cli/feedback-command.js";
+} from "../../../src/reports/feedback-command.js";
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "den-report-cli-"));
 afterAll(() => fs.rmSync(dir, { recursive: true, force: true }));

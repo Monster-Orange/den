@@ -7,12 +7,12 @@ import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import {
   handleNotificationRoutes,
   type NotificationRouteDeps,
-} from "../../../src/ui/server/notification-routes.js";
+} from "../../../src/notifications/notification-routes.js";
 import {
   PushSubscriptions,
   pushEach,
   vapidKeys,
-} from "../../../src/ui/server/web-push.js";
+} from "../../../src/notifications/web-push.js";
 import { startPushStub, type PushStub } from "./helpers/push-stub.js";
 
 let dir = "";

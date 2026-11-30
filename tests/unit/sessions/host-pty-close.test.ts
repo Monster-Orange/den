@@ -6,12 +6,12 @@ import {
   connectHost,
   HostError,
   type HostClient,
-} from "../../../src/shared/sessions/client.js";
+} from "../../../src/sessions/client.js";
 import {
   SessionHost,
   type SessionHostOptions,
-} from "../../../src/shared/sessions/host.js";
-import { sessionPaths } from "../../../src/shared/sessions/paths.js";
+} from "../../../src/sessions/host.js";
+import { sessionPaths } from "../../../src/sessions/paths.js";
 import { scriptedFactory, type ScriptedPty } from "./helpers/fake-pty.js";
 
 const tmps: string[] = [];

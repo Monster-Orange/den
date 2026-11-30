@@ -1,13 +1,13 @@
-import { listReposWithManifests } from "../../shared/manifest/workspace-manifests.js";
+import { listReposWithManifests } from "../../projects/manifest/workspace-manifests.js";
 import * as fs from "fs/promises";
 import * as path from "path";
 import * as yaml from "yaml";
-import { discoverRepos } from "../../pillars/smoke/discover.js";
-import { discoverJourneySpecs } from "../../pillars/journeys/discover.js";
+import { discoverRepos } from "../pillars/smoke/discover.js";
+import { discoverJourneySpecs } from "../pillars/journeys/discover.js";
 import {
   discoverSecurityTargets,
   securityTargetId,
-} from "../../pillars/security/discover.js";
+} from "../pillars/security/discover.js";
 import {
   TEST_FILE_EXTENSIONS,
   SKIP_TEST_DIRS,

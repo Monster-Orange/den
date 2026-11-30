@@ -9,8 +9,11 @@ import {
   isAgentTokenEnv,
 } from "./actor-token.js";
 import { getStateDir } from "../shared/paths.js";
-import { AGENT_ACTOR_ENV } from "../shared/sessions/env.js";
-import { TEST_PERSON_HEADER, testPersonOn } from "../shared/test-person.js";
+import { AGENT_ACTOR_ENV } from "../sessions/env.js";
+import {
+  TEST_PERSON_HEADER,
+  testPersonOn,
+} from "../test-installs/test-person.js";
 
 export const WEB_SECRET_FILE = "web.secret";
 const SECRET_BYTES = 32;

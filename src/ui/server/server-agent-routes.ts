@@ -1,10 +1,10 @@
 import type * as http from "http";
-import { HostError } from "../../shared/sessions/client.js";
-import { AgentError, type AgentsDeps } from "../cli/agent-ops.js";
+import { HostError } from "../../sessions/client.js";
+import { AgentError, type AgentsDeps } from "../../agents/agent-ops.js";
 import {
   answerServerAgentTrust,
   serverAgentTrustPrompt,
-} from "../cli/agent-ops.js";
+} from "../../agents/agent-ops.js";
 import {
   serverAgentStatus,
   setServerModel,
@@ -13,20 +13,20 @@ import {
   startServerAgent,
   type ServerAgentDeps,
 } from "../cli/server-agent-ops.js";
-import { webDeps } from "./agent-routes.js";
-import { lastUpdate } from "./den-update.js";
+import { webDeps } from "../../agents/agent-routes.js";
+import { lastUpdate } from "../../updates/den-update.js";
 import { getStateDir } from "../../shared/paths.js";
 import {
   PROMPT_CHECK_SECONDS_DEFAULT,
   readServerAgentConfig,
 } from "../../shared/den-config.js";
-import { recordAction } from "./audit.js";
+import { recordAction } from "../../logs-audit/audit.js";
 import { readBody, sendJson } from "./http-helpers.js";
 import {
   agentPrincipalOf,
   auditActorOf,
   principalOf,
-} from "./request-guard.js";
+} from "../../sign-in/request-guard.js";
 
 export interface ServerAgentRouteDeps {
   agents?: AgentsDeps;

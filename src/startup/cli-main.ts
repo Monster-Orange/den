@@ -7,60 +7,60 @@ import {
   recordFailure,
   shipFromDetachedSender,
   startTimer,
-} from "../shared/dev-metrics/emit.js";
-import { upNeedsTarget } from "../ui/cli/up-args.js";
+} from "../logs-audit/dev-metrics/emit.js";
+import { upNeedsTarget } from "../projects/up-args.js";
 import {
   readWorkspacesFile,
   isWorkspaceActive,
   activateWorkspace,
-} from "../shared/environment-manager/workspaces.js";
-import { ensureDaemonRegistryLoaded } from "../shared/environment-manager/service-runner.js";
+} from "../projects/environment-manager/workspaces.js";
+import { ensureDaemonRegistryLoaded } from "../projects/environment-manager/service-runner.js";
 import { isConfigError } from "../shared/config-error.js";
 import {
   assertDenConfigValid,
   waiveInvalidOrgs,
   readUserConfig,
 } from "../shared/den-config.js";
-import { cmdApps } from "../ui/cli/applications-command.js";
+import { cmdApps } from "../apps/applications-command.js";
 import * as fs from "fs";
 import * as nodePath from "path";
-import { runInit } from "../ui/cli/init.js";
-import { validateManifest } from "../shared/manifest/validate-manifest.js";
+import { runInit } from "../projects/init.js";
+import { validateManifest } from "../projects/manifest/validate-manifest.js";
 import { getDistRoot, getInvokeCwd } from "../shared/paths.js";
-import { runCreate } from "../ui/cli/create.js";
-import { cleanupStaleTabs } from "../shared/cli-tabs.js";
+import { runCreate } from "../distribution/create.js";
+import { cleanupStaleTabs } from "../sessions/cli-tabs.js";
 import { cmdConfig } from "../ui/cli/config-command.js";
-import { cmdEdge } from "../ui/cli/edge-command.js";
-import { cmdDoctor } from "../ui/cli/doctor-command.js";
-import { cmdSessions } from "../ui/cli/sessions-command.js";
+import { cmdEdge } from "../edge/edge-command.js";
+import { cmdDoctor } from "../doctor/doctor-command.js";
+import { cmdSessions } from "../sessions/sessions-command.js";
 import { cmdAgents } from "../ui/cli/agents-command.js";
 import { cmdUsage } from "../ui/cli/usage-command.js";
-import { cmdCoach } from "../ui/cli/coach-command.js";
-import { cmdGate } from "../ui/cli/gate-command.js";
-import { cmdNotifications } from "../ui/cli/notifications-command.js";
-import { cmdGithub } from "../ui/cli/github-command.js";
-import { cmdAsk } from "../ui/cli/ask-command.js";
-import { cmdApprovals } from "../ui/cli/approvals-command.js";
-import { cmdFeedback } from "../ui/cli/feedback-command.js";
-import { cmdVerify } from "../ui/cli/verify-command.js";
-import { cmdHub } from "../ui/cli/hub-command.js";
-import { cmdService } from "../ui/cli/service-command.js";
-import { cmdStack } from "../ui/cli/stack-command.js";
+import { cmdCoach } from "../coach/coach-command.js";
+import { cmdGate } from "../gate/cli/gate-command.js";
+import { cmdNotifications } from "../notifications/notifications-command.js";
+import { cmdGithub } from "../github/github-command.js";
+import { cmdAsk } from "../approvals/ask-command.js";
+import { cmdApprovals } from "../approvals/approvals-command.js";
+import { cmdFeedback } from "../reports/feedback-command.js";
+import { cmdVerify } from "../gate/cli/verify-command.js";
+import { cmdHub } from "../hub-link/hub-command.js";
+import { cmdService } from "../projects/service-command.js";
+import { cmdStack } from "../projects/stack-command.js";
 import { cmdTheme } from "../ui/cli/theme-command.js";
-import { cmdPlugin } from "../ui/cli/plugin-command.js";
-import { cmdOrg } from "../ui/cli/org-command.js";
-import { cmdWeb } from "../ui/cli/web-command.js";
-import { cmdGraph } from "../ui/cli/graph-command.js";
+import { cmdPlugin } from "../page-kit/plugin-command.js";
+import { cmdOrg } from "../projects/org-command.js";
+import { cmdWeb } from "../edge/web-command.js";
+import { cmdGraph } from "../projects/graph-command.js";
 import {
   parseCliArgs,
   ownsSubcommandHelp,
   unknownCommandFlags,
   workspaceFlagRequiresActive,
   type ParsedCliArgs,
-} from "../ui/cli/flag-parser.js";
+} from "../shared/cli/flag-parser.js";
 
 import { product } from "../shared/product.js";
-import { useNotificationConfig } from "../shared/notifications.js";
+import { useNotificationConfig } from "../notifications/notifications.js";
 import { DenCliServiceStatus } from "./cli/service-status-cli.js";
 
 useNotificationConfig(() => readUserConfig().notifications);
@@ -169,8 +169,9 @@ class DenCLI extends DenCliServiceStatus {
     const stopTimer = startTimer();
     shipFromDetachedSender();
     {
-      const { setAuditSender } = await import("../shared/config-audit.js");
-      const { personServerFor } = await import("../ui/cli/person-server.js");
+      const { setAuditSender } = await import("../logs-audit/config-audit.js");
+      const { personServerFor } =
+        await import("../sign-in/person-server-cli.js");
       setAuditSender(async (row) => {
         const r = await personServerFor()("POST", "/api/audit/cli", row);
         return !!r && r.status >= 200 && r.status < 300;
@@ -192,7 +193,7 @@ class DenCLI extends DenCliServiceStatus {
         telCmd = telemetryCommandName(parsed.command);
         {
           const { enterTestPerson, testPersonAsked, testPersonCommand } =
-            await import("../ui/cli/test-person.js");
+            await import("../test-installs/test-person-cli.js");
           if (testPersonAsked(parsed.flags))
             await enterTestPerson(
               testPersonCommand(parsed.command, parsed.args),
@@ -203,7 +204,7 @@ class DenCLI extends DenCliServiceStatus {
         await this.handleCommand(
           parsed.command ? [parsed.command, ...parsed.args] : [],
         );
-        await (await import("../shared/config-audit.js")).flushAuditSends();
+        await (await import("../logs-audit/config-audit.js")).flushAuditSends();
       } catch (error) {
         recordFailure({
           command: telCmd,
@@ -213,7 +214,7 @@ class DenCLI extends DenCliServiceStatus {
         });
         console.error(chalk.red(`\n❌ Error: ${(error as Error).message}`));
         printSandboxHint(error);
-        await (await import("../shared/config-audit.js")).flushAuditSends();
+        await (await import("../logs-audit/config-audit.js")).flushAuditSends();
         process.exit(1);
       }
       return;
@@ -417,13 +418,13 @@ class DenCLI extends DenCliServiceStatus {
           break;
 
         case "repo": {
-          const { cmdRepo } = await import("../ui/cli/repo-command.js");
+          const { cmdRepo } = await import("../projects/repo-command.js");
           process.exitCode = await cmdRepo(args.slice(1), validateManifest);
           break;
         }
 
         case "onboard": {
-          const { cmdOnboard } = await import("../ui/cli/onboard-command.js");
+          const { cmdOnboard } = await import("../projects/onboard-command.js");
           const { probeWebServer } = await import("../ui/cli/mcp-connect.js");
           process.exitCode = await cmdOnboard(args.slice(1), (u) =>
             probeWebServer(u),

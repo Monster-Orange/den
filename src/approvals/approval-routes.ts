@@ -1,6 +1,6 @@
-import { actorFromHeaders } from "../shared/agent-actor.js";
+import { actorFromHeaders } from "../sign-in/agent-actor.js";
 import type * as http from "http";
-import { agentTokenLive } from "../shared/actor-token.js";
+import { agentTokenLive } from "../sign-in/actor-token.js";
 import {
   APPROVAL_TICKET_HEADER,
   ApprovalQueue,
@@ -19,8 +19,8 @@ import {
   type SettingCategory,
 } from "./approval-policy.js";
 import type { InstallMode } from "../shared/den-config.js";
-import type { NotificationStore } from "../shared/notifications.js";
-import { recordAction } from "../ui/server/audit.js";
+import type { NotificationStore } from "../notifications/notifications.js";
+import { recordAction } from "../logs-audit/audit.js";
 import { readBody, sendJson } from "../ui/server/http-helpers.js";
 import { allowLink } from "../shared/agent-links.js";
 import {
@@ -29,11 +29,11 @@ import {
   operatorActOf,
   principalOf,
   type GuardResult,
-} from "../ui/server/request-guard.js";
+} from "../sign-in/request-guard.js";
 import {
   OPERATOR_HELD_ACTIONS,
   OPERATOR_PRINCIPAL,
-} from "../shared/test-operator.js";
+} from "../test-installs/test-operator.js";
 
 export type HeldCheck =
   | {

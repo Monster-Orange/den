@@ -6,7 +6,7 @@ import {
   callTool,
   toolsFor,
   type ToolContext,
-} from "../../../src/ui/mcp/tools.js";
+} from "../../../src/mcp/tools.js";
 import { createDenMcpServer } from "../../../src/ui/mcp/server.js";
 import type { McpScope } from "../../../src/ui/mcp/scope.js";
 import type { DenApi, Query } from "../../../src/ui/mcp/api.js";

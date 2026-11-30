@@ -3,9 +3,9 @@ import { spawn } from "child_process";
 import * as fs from "fs";
 import * as path from "path";
 import { recordProcessGroup } from "../../../src/shared/process/process-group.js";
-import { connectHost } from "../../../src/shared/sessions/client.js";
-import { sessionPaths } from "../../../src/shared/sessions/paths.js";
-import { loadPty } from "../../../src/shared/sessions/pty.js";
+import { connectHost } from "../../../src/sessions/client.js";
+import { sessionPaths } from "../../../src/sessions/paths.js";
+import { loadPty } from "../../../src/sessions/pty.js";
 import { ENGINE, makeDist, type Dist } from "./helpers/dist.js";
 
 const pty = loadPty();

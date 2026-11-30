@@ -1,12 +1,12 @@
 import { execFileSync } from "child_process";
 import { readUserConfig, writeUserConfig } from "../shared/den-config.js";
-import { parseGithubName } from "../shared/web/web-session.js";
+import { parseGithubName } from "../sign-in/web-session.js";
 import {
   githubDisplayName,
   readWebOwner,
   setWebOwnerName,
   type WebOwner,
-} from "../shared/web/web-owner.js";
+} from "../sign-in/web-owner.js";
 
 export interface GhUser {
   login: string;

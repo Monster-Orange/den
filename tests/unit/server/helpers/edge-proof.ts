@@ -3,7 +3,7 @@ import * as path from "path";
 import {
   EDGE_PROOF_GENERATION,
   edgeProofGenerationFile,
-} from "../../../../src/shared/edge/proof.js";
+} from "../../../../src/edge/proof.js";
 
 export const TEST_EDGE_PROOF = "5e".repeat(32);
 

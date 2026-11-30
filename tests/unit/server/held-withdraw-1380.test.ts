@@ -4,24 +4,24 @@ import * as http from "http";
 import type { AddressInfo } from "net";
 import * as os from "os";
 import * as path from "path";
-import { mintActorToken } from "../../../src/shared/actor-token.js";
-import { NotificationStore } from "../../../src/shared/notifications.js";
+import { mintActorToken } from "../../../src/sign-in/actor-token.js";
+import { NotificationStore } from "../../../src/notifications/notifications.js";
 import {
   createApprovalQueue,
   handleApprovalRoutes,
   type HeldActions,
-} from "../../../src/ui/server/approval-routes.js";
+} from "../../../src/approvals/approval-routes.js";
 import {
   noteHeldWithdrawn,
   syncHeldBell,
-} from "../../../src/ui/server/held-bell.js";
-import { recentActions } from "../../../src/ui/server/audit.js";
+} from "../../../src/notifications/held-bell.js";
+import { recentActions } from "../../../src/logs-audit/audit.js";
 import {
   setPrincipal,
   type GuardResult,
   type Principal,
-} from "../../../src/ui/server/request-guard.js";
-import { callTool, type ToolContext } from "../../../src/ui/mcp/tools.js";
+} from "../../../src/sign-in/request-guard.js";
+import { callTool, type ToolContext } from "../../../src/mcp/tools.js";
 import { assertAllowedRequest, type DenApi } from "../../../src/ui/mcp/api.js";
 
 const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), "den-1380-"));

@@ -3,7 +3,7 @@ import * as path from "path";
 import { HELPERS_READ_ONLY_NOTE } from "../../../src/shared/agents/helpers.js";
 import { resetHelperCache } from "../../../src/shared/agents/claude-helpers.js";
 import { cmdAgents } from "../../../src/ui/cli/agents-command.js";
-import { clearAgentHelpers } from "../../../src/ui/cli/agent-ops.js";
+import { clearAgentHelpers } from "../../../src/agents/agent-ops.js";
 import { ConfigError } from "../../../src/shared/config-error.js";
 import { cleanupRigs, rig, type Rig } from "./helpers/rig.js";
 import { H0, H1, seedScout } from "./helpers/seed-helpers.js";

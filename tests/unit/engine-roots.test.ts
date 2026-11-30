@@ -10,7 +10,7 @@ import {
   tsxCommand,
 } from "../../src/shared/engine.js";
 import { getDistRoot, getEngineRoot } from "../../src/shared/paths.js";
-import { renderDistribution } from "../../src/ui/cli/create.js";
+import { renderDistribution } from "../../src/distribution/create.js";
 
 const REAL_BIN = path.resolve("bin/den");
 

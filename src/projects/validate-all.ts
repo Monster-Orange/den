@@ -1,16 +1,13 @@
 import * as fs from "fs";
 import * as path from "path";
 import { product } from "../shared/product.js";
-import { readCatalog } from "../shared/environment-manager/catalog.js";
+import { readCatalog } from "./environment-manager/catalog.js";
 import {
   readWorkspacesFile,
   resolveServiceSource,
-} from "../shared/environment-manager/workspaces.js";
-import {
-  heldManifestsDir,
-  overrideSuffix,
-} from "../shared/manifest/read-manifest.js";
-import type { LayeredValidation } from "../shared/manifest/validate-layers.js";
+} from "./environment-manager/workspaces.js";
+import { heldManifestsDir, overrideSuffix } from "./manifest/read-manifest.js";
+import type { LayeredValidation } from "./manifest/validate-layers.js";
 
 export interface RepoValidation {
   repo: string;

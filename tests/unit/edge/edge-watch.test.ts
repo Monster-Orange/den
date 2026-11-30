@@ -6,7 +6,7 @@ import {
   edgeEventLost,
   watchEdgeContainer,
   type SpawnWatch,
-} from "../../../src/shared/edge/watch.js";
+} from "../../../src/edge/watch.js";
 
 const ID = "a".repeat(64);
 const OTHER = "b".repeat(64);

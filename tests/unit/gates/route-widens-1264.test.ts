@@ -12,29 +12,29 @@ import * as http from "http";
 import type { AddressInfo } from "net";
 import * as os from "os";
 import * as path from "path";
-import { mintActorToken } from "../../../src/shared/actor-token.js";
+import { mintActorToken } from "../../../src/sign-in/actor-token.js";
 import {
   policyFor,
   readPolicySetting,
-} from "../../../src/shared/approval-policy.js";
+} from "../../../src/approvals/approval-policy.js";
 import type { InstallMode } from "../../../src/shared/den-config.js";
 import {
   checkGateSettingsSet,
   runGateSettingsSet,
   type GateSettingsSetDeps,
-} from "../../../src/shared/gates/settings-set.js";
-import { GateStore } from "../../../src/shared/gates/store.js";
+} from "../../../src/gate/settings-set.js";
+import { GateStore } from "../../../src/gate/store.js";
 import { settingKind } from "../../../src/ui/cli/setting-change.js";
 import {
   createApprovalQueue,
   handleApprovalRoutes,
-} from "../../../src/ui/server/approval-routes.js";
-import { heldActions } from "../../../src/ui/server/held-actions.js";
+} from "../../../src/approvals/approval-routes.js";
+import { heldActions } from "../../../src/approvals/held-actions.js";
 import {
   setPrincipal,
   type GuardResult,
   type Principal,
-} from "../../../src/ui/server/request-guard.js";
+} from "../../../src/sign-in/request-guard.js";
 
 const ALL = "jest, vitest, tsc, playwright, npm test, npm run test*";
 

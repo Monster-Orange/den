@@ -2,15 +2,15 @@ import { afterAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import { readVerifyModules } from "../../../src/shared/verify/config.js";
+import { readVerifyModules } from "../../../src/gate/verify/config.js";
 import {
   moduleChanges,
   readLatest,
   writeLatest,
-} from "../../../src/shared/verify/changes.js";
-import { planVerify } from "../../../src/shared/verify/plan.js";
-import { runPlan, type RunDeps } from "../../../src/shared/verify/run.js";
-import { NOTHING_RAN_EXIT } from "../../../src/shared/run-outcome.js";
+} from "../../../src/gate/verify/changes.js";
+import { planVerify } from "../../../src/gate/verify/plan.js";
+import { runPlan, type RunDeps } from "../../../src/gate/verify/run.js";
+import { NOTHING_RAN_EXIT } from "../../../src/gate/run-outcome.js";
 
 const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), "den-verify-run-"));
 afterAll(() => fs.rmSync(stateDir, { recursive: true, force: true }));

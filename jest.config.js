@@ -78,11 +78,11 @@ export default {
     "!src/sign-in/auth/api-token.ts",
     "!src/sign-in/auth/token-providers/auth0.ts",
     "!src/projects/environment-manager/service-runner.ts",
-    "!src/shared/terminal/tabs.ts",
+    "!src/sessions/terminal/tabs.ts",
     "!src/gate/cli/test-runner.ts",
     "!src/edge/web-command.ts",
     "!src/ui/cli/index.ts",
-    "!src/ui/cli/prompts.ts",
+    "!src/shared/cli/prompts.ts",
   ],
   coverageThreshold: {
     global: {

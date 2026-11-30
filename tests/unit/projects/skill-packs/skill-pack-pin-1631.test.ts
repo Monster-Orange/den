@@ -7,7 +7,7 @@ import {
   readPacks,
   verifyPack,
   type PackPin,
-} from "../../../../src/shared/skill-packs/pin";
+} from "../../../../src/projects/skill-packs/pin";
 
 const ROOT = path.resolve(__dirname, "../../../..");
 const PACKS = path.join(ROOT, "skill-packs");

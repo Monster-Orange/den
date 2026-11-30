@@ -1,14 +1,14 @@
 
 import * as fs from "fs";
 import * as path from "path";
-import { readManifest } from "../shared/manifest/read-manifest.js";
-import { depService } from "../shared/manifest/deps.js";
+import { readManifest } from "../projects/manifest/read-manifest.js";
+import { depService } from "../projects/manifest/deps.js";
 import {
   readWorkspacesFile,
   writeWorkspacesFile,
-} from "../shared/environment-manager/workspaces.js";
-import { upsertCatalogEntry } from "../shared/environment-manager/catalog.js";
-import { getGitHubCoords } from "../shared/smoke/git-remote.js";
+} from "../projects/environment-manager/workspaces.js";
+import { upsertCatalogEntry } from "../projects/environment-manager/catalog.js";
+import { getGitHubCoords } from "../gate/smoke/git-remote.js";
 import {
   getReposRoot,
   readDenConfig,

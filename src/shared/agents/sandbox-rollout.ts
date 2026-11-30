@@ -1,5 +1,5 @@
 
-import { type DetailKey, line, reviewLines } from "../review-lines.js";
+import { type DetailKey, line, reviewLines } from "../../approvals/review-lines.js";
 
 export const LEGACY_SANDBOX_REASON =
   "it started before the agent sandbox; Allow Turn on in the bell, or set agents.sandbox: on in config/local/user.yml";

@@ -1,4 +1,4 @@
-import type { Principal } from "../ui/server/request-guard.js";
+import type { Principal } from "../sign-in/request-guard.js";
 
 export type ListAccess =
   | { ok: true }

@@ -1,9 +1,9 @@
-import { testInstallRestartEnv } from "../shared/test-install-launch.js";
+import { testInstallRestartEnv } from "../test-installs/test-install-launch.js";
 import { browserOpenRefusal } from "../shared/browser-open.js";
 import {
   ownerGithubLine,
   recordOwnerGithub,
-} from "../shared/owner-github.js";
+} from "../github/owner-github.js";
 import { launchdSession, webUpWarning } from "../shared/launchd-session.js";
 import chalk from "chalk";
 import { execFileSync, spawn, spawnSync } from "child_process";
@@ -18,7 +18,7 @@ import {
   readSecretsConfig,
   secretsProcessEnv,
   type SecretsConfig,
-} from "../shared/secrets/index.js";
+} from "../secrets/stores/index.js";
 import {
   getDistRoot,
   getEngineRoot,
@@ -34,8 +34,8 @@ import {
   personToken,
   readWebSecret,
   rotateWebSecret,
-} from "../shared/web/web-secret.js";
-import { newConfirmCode } from "../shared/confirm-code.js";
+} from "../sign-in/web-secret.js";
+import { newConfirmCode } from "../sign-in/confirm-code.js";
 import {
   checkLoginCode,
   ignoredConfigWarning,
@@ -48,8 +48,8 @@ import {
   SESSION_TOUCH_MS,
   sessionIdPrefix,
   WebSessionStore,
-} from "../shared/web/web-session.js";
-import { revokeAllActorTokens } from "../shared/actor-token.js";
+} from "../sign-in/web-session.js";
+import { revokeAllActorTokens } from "../sign-in/actor-token.js";
 import { engineBin, engineModuleFile } from "../shared/engine.js";
 import { readEdgeConfig, readWebPort } from "./config.js";
 import {
@@ -64,18 +64,18 @@ import {
   githubClientId,
   githubEndpoints,
   noClientIdMessage,
-} from "../shared/github-app.js";
+} from "../github/github-app.js";
 import {
   githubDeviceClient,
   githubPrincipal,
   runDeviceFlow,
   type GithubDeviceClient,
-} from "../shared/github-device.js";
+} from "../github/github-device.js";
 import {
   clearWebOwner,
   readWebOwner,
   writeWebOwner,
-} from "../shared/web/web-owner.js";
+} from "../sign-in/web-owner.js";
 import {
   ownServer,
   processCwd,
@@ -97,21 +97,21 @@ import {
   CLAIM_CODE_TTL_MS,
   claimLink,
   mintClaimCode,
-} from "../shared/claim-code.js";
+} from "../sign-in/claim-code.js";
 import {
   FIXTURE_LABEL,
   fixtureLoginLink,
-} from "../shared/fixture-person.js";
+} from "../test-installs/fixture-person.js";
 import {
   FIXTURE_SETUP_SECRET_ENV_KEY,
   FROM_SETUP_SECRET_FLAG,
-} from "../shared/fixture-setup-secret.js";
+} from "../test-installs/fixture-setup-secret.js";
 import {
   personHereRefusal,
   terminalRefusal,
   type PersonHereDeps,
-} from "../shared/person-here.js";
-import { redactSecrets } from "../shared/redact.js";
+} from "../sign-in/person-here.js";
+import { redactSecrets } from "../secrets/redact.js";
 import {
   checkAddress,
   cliLanguage,
@@ -133,7 +133,7 @@ import {
   personServerFor,
   throughServer,
   type PersonServer,
-} from "../ui/cli/person-server.js";
+} from "../sign-in/person-server-cli.js";
 interface WebCommandOptions {
   action: "up" | "down" | "restart" | "open";
   port: number;

@@ -5,8 +5,8 @@ import {
   agentRefusal,
   STRICT_PERSON_READS,
   type AgentPrincipal,
-} from "../../../src/ui/server/request-guard.js";
-import { ROUTES } from "../../../src/ui/server/route-classes.js";
+} from "../../../src/sign-in/request-guard.js";
+import { ROUTES } from "../../../src/sign-in/route-classes.js";
 
 const north: AgentPrincipal = {
   kind: "agent",

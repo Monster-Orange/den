@@ -11,26 +11,26 @@ import * as http from "http";
 import type { AddressInfo } from "net";
 import * as os from "os";
 import * as path from "path";
-import { mintActorToken } from "../../../src/shared/actor-token.js";
+import { mintActorToken } from "../../../src/sign-in/actor-token.js";
 import { writeRecord } from "../../../src/shared/agents/records.js";
 import type { AgentRecord } from "../../../src/shared/agents/records.js";
 import {
   OPERATOR_PRINCIPAL,
   testBedAsker,
-} from "../../../src/shared/test-operator.js";
+} from "../../../src/test-installs/test-operator.js";
 import {
   createApprovalQueue,
   handleApprovalRoutes,
   type HeldActions,
-} from "../../../src/ui/server/approval-routes.js";
-import { recentActions } from "../../../src/ui/server/audit.js";
+} from "../../../src/approvals/approval-routes.js";
+import { recentActions } from "../../../src/logs-audit/audit.js";
 import {
   markOperatorAct,
   setPrincipal,
   type GuardResult,
   type Principal,
-} from "../../../src/ui/server/request-guard.js";
-import { approveKeyHash } from "../../../src/shared/web/web-session.js";
+} from "../../../src/sign-in/request-guard.js";
+import { approveKeyHash } from "../../../src/sign-in/web-session.js";
 
 const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), "den-opallow-"));
 const ran: string[] = [];

@@ -1,10 +1,10 @@
 import { createHmac, randomBytes, timingSafeEqual } from "crypto";
-import { GITHUB_DEVICE_PAGE } from "../shared/github-app.js";
+import { GITHUB_DEVICE_PAGE } from "../github/github-app.js";
 import type {
   GithubDeviceClient,
   GithubIdentity,
   OrgMembership,
-} from "../shared/github-device.js";
+} from "../github/github-device.js";
 
 export interface DecideContext {
   local: boolean;

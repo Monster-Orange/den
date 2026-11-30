@@ -8,19 +8,19 @@ import type { AddressInfo } from "net";
 import {
   readAccessLogConfig,
   requestIdOf,
-} from "../../../src/shared/edge/access-log.js";
+} from "../../../src/edge/access-log.js";
 import {
   accessPaths,
   prepareAccessRaw,
   sweepAccessLog,
-} from "../../../src/shared/edge/access-sweep.js";
-import { DEFAULT_TRAEFIK_IMAGE } from "../../../src/shared/edge/config.js";
+} from "../../../src/edge/access-sweep.js";
+import { DEFAULT_TRAEFIK_IMAGE } from "../../../src/edge/config.js";
 import {
   EDGE_ACCESS_DIR,
   edgeCommand,
   renderEdgeDynamic,
-} from "../../../src/shared/edge/render.js";
-import type { EdgeConfig } from "../../../src/shared/edge/types.js";
+} from "../../../src/edge/render.js";
+import type { EdgeConfig } from "../../../src/edge/types.js";
 import { dockerOk, dockerShareTmp, freePort } from "./helpers/docker-edge.js";
 
 const NAME = `den-test-edge-access-${process.pid}-${crypto.randomBytes(3).toString("hex")}`;

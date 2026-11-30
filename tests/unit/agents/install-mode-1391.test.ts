@@ -12,8 +12,8 @@ import { agentSandboxPolicy } from "../../../src/shared/agents/sandbox.js";
 import {
   agentSandboxInput,
   agentsMayReadTrail,
-} from "../../../src/ui/cli/agent-ops.js";
-import { AUDIT_SET_ASIDE_DIR } from "../../../src/shared/audit-file.js";
+} from "../../../src/agents/agent-ops.js";
+import { AUDIT_SET_ASIDE_DIR } from "../../../src/logs-audit/audit-file.js";
 import {
   checkSettingChange,
   settingKind,

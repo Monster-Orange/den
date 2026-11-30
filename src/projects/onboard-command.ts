@@ -7,9 +7,9 @@ import { getDistRoot } from "../shared/paths.js";
 import {
   DEN_SERVICES_DIR,
   readWorkspacesFile,
-} from "../shared/environment-manager/workspaces.js";
-import { listDaemons } from "../shared/environment-manager/service-runner.js";
-import { defaultOnboardDeps, runnableCli } from "../ui/cli/doctor-onboard.js";
+} from "./environment-manager/workspaces.js";
+import { listDaemons } from "./environment-manager/service-runner.js";
+import { defaultOnboardDeps, runnableCli } from "../doctor/doctor-onboard.js";
 import type { WebProbe } from "../ui/cli/mcp-connect.js";
 import {
   mcpRegistration,
@@ -18,13 +18,13 @@ import {
   type OnboardStatusDeps,
   type RegisteredRepo,
 } from "./onboard-reads.js";
-import { printJson } from "../ui/cli/json-out.js";
+import { printJson } from "../shared/cli/json-out.js";
 import {
   readDenConfig,
   readWebServiceConfig,
 } from "../shared/den-config.js";
 import { getStateDir } from "../shared/paths.js";
-import { serviceJobState, webOnlyHostDetail } from "../ui/cli/doctor-where.js";
+import { serviceJobState, webOnlyHostDetail } from "../doctor/doctor-where.js";
 import { askLiveHost, hostLabel } from "./service-command.js";
 
 export function registeredRepos(): RegisteredRepo[] {

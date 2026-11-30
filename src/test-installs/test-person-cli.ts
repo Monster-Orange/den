@@ -1,6 +1,6 @@
 import * as fs from "fs";
 import { DEFAULT_PORT } from "../shared/constants.js";
-import { readWebPort } from "../shared/edge/config.js";
+import { readWebPort } from "../edge/config.js";
 import { getDistRoot, getStateDir } from "../shared/paths.js";
 import {
   CREATION_PENDING,
@@ -15,9 +15,9 @@ import {
   notTestBedRefusal,
   useTestPerson,
 } from "./test-person.js";
-import { denWebBase } from "../shared/web/web-dial.js";
-import { cliAuthHeaders, readWebSecret } from "../shared/web/web-secret.js";
-import { readWebAuthConfig } from "../shared/web/web-session.js";
+import { denWebBase } from "../edge/web-dial.js";
+import { cliAuthHeaders, readWebSecret } from "../sign-in/web-secret.js";
+import { readWebAuthConfig } from "../sign-in/web-session.js";
 
 export interface TestPersonDeps {
   env: NodeJS.ProcessEnv;

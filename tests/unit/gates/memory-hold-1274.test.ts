@@ -7,14 +7,14 @@ import {
   checkGatePatch,
   freePercentFromMeminfo,
   realFreeMemory,
-} from "../../../src/shared/gates/store.js";
-import { GATE_DEFAULTS, memoryHold } from "../../../src/shared/gates/rules.js";
+} from "../../../src/gate/store.js";
+import { GATE_DEFAULTS, memoryHold } from "../../../src/gate/rules.js";
 import {
   orbReservations,
   vmOvercommit,
   type VmReading,
-} from "../../../src/shared/gates/vms.js";
-import { vmLines } from "../../../src/ui/cli/doctor-vms.js";
+} from "../../../src/gate/vms.js";
+import { vmLines } from "../../../src/doctor/doctor-vms.js";
 
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), "gate-1274-"));
 const GB = 1024 ** 3;

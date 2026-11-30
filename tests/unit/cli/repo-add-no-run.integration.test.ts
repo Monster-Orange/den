@@ -7,7 +7,7 @@ import { parse as parseYaml } from "yaml";
 import {
   runningDenVersion,
   writeDistribution,
-} from "../../../src/ui/cli/create.js";
+} from "../../../src/distribution/create.js";
 
 const ENGINE = path.resolve(__dirname, "../../..");
 let tmp = "";

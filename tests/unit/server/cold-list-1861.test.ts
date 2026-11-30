@@ -6,9 +6,9 @@ import * as path from "path";
 import { writeRecord } from "../../../src/shared/agents/records.js";
 import { resetHelperCache } from "../../../src/shared/agents/claude-helpers.js";
 import { helpersBlock } from "../../../src/shared/den-config.js";
-import { rowHelpers } from "../../../src/ui/cli/agent-ops.js";
+import { rowHelpers } from "../../../src/agents/agent-ops.js";
 import { HelperRows } from "../../../src/ui/server/helper-rows.js";
-import { handleSessionList } from "../../../src/ui/server/session-routes.js";
+import { handleSessionList } from "../../../src/sessions/session-routes.js";
 import { writeHelper } from "../agents/helpers/seed-helpers.js";
 
 const AGENTS = 40;

@@ -243,7 +243,7 @@ describe("tests that read a changed file as text (issue 1707)", () => {
       TESTS.map((t) => [t, fs.readFileSync(path.join(ROOT, t), "utf-8")]),
     );
     const n = naming(
-      ["src/ui/server/index.ts", "src/ui/cli/web-command.ts"],
+      ["src/ui/server/index.ts", "src/edge/web-command.ts"],
       sources,
     );
     expect(n["tests/unit/server/birth-import-first-814.test.ts"]).toEqual([
@@ -502,15 +502,11 @@ describe("tests that start Den as a process (issue 708)", () => {
         "src/hub-link/hub-delivery-loop.ts",
         "src/hub-link/hub-delivery-service.ts",
         "src/hub-link/hub-delivery.ts",
-        "src/shared/hub/hub-delivery-journal.ts",
-        "src/shared/hub/hub-delivery-loop.ts",
-        "src/shared/hub/hub-delivery.ts",
-        "src/ui/server/hub-delivery-service.ts",
       ].sort(),
     );
     expect(
       subj("tests/unit/x/odd-name.integration.test.ts", "see crash-loop.ts"),
-    ).toEqual(["src/shared/crash-loop.ts", "src/updates/crash-loop.ts"]);
+    ).toEqual(["src/updates/crash-loop.ts"]);
     expect(subj("tests/unit/x/odd-name.integration.test.ts")).toEqual([]);
   });
 
@@ -1038,7 +1034,7 @@ describe("the UI catalogs (public/i18n/*.js), from a fake diff", () => {
   it("ui-language.ts, ui-assets.ts and the catalog helpers still run everything", () => {
     for (const f of [
       "src/shared/ui-language.ts",
-      "src/ui/server/ui-assets.ts",
+      "src/page-kit/ui-assets.ts",
       "tests/unit/server/helpers/en-catalog.ts",
       "tests/unit/server/helpers/kit-shell.ts",
     ]) {

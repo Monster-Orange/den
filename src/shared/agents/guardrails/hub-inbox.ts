@@ -1,7 +1,7 @@
 import * as fs from "fs";
 import { writeFileAtomic } from "../../atomic-write.js";
 import * as path from "path";
-import { actorTokenOf } from "../../actor-token.js";
+import { actorTokenOf } from "../../../sign-in/actor-token.js";
 import { HOOK_CALL_DEFAULT, callDen, type HookCall } from "./hook-call.js";
 
 export interface InboxArgs {

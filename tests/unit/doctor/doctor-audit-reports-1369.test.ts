@@ -6,7 +6,7 @@ import { auditReportLines } from "../../../src/doctor/doctor-command.js";
 import {
   setAuditSender,
   auditConfig,
-} from "../../../src/shared/config-audit.js";
+} from "../../../src/logs-audit/config-audit.js";
 
 let state = "";
 beforeEach(() => {

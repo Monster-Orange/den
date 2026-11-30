@@ -42,7 +42,7 @@ import {
   reviewLines as review,
   line as rl,
   type ReviewLine,
-} from "../shared/review-lines.js";
+} from "../approvals/review-lines.js";
 import {
   type PermissionIntent,
   DEFAULT_INTENT,

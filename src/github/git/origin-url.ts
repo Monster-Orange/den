@@ -1,6 +1,9 @@
 import * as fs from "fs";
 import * as path from "path";
-import { isWithin, readWithin } from "../../shared/manifest/contained-read.js";
+import {
+  isWithin,
+  readWithin,
+} from "../../projects/manifest/contained-read.js";
 
 export interface GitLookup {
   roots: readonly string[];

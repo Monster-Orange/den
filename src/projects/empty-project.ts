@@ -35,7 +35,7 @@ export function emptyProjectTest(
 
 export async function emptyProjectsNow(): Promise<(ws: string) => boolean> {
   const [w, rec, paths] = await Promise.all([
-    import("../shared/environment-manager/workspaces.js"),
+    import("./environment-manager/workspaces.js"),
     import("../shared/agents/records.js"),
     import("../shared/paths.js"),
   ]);

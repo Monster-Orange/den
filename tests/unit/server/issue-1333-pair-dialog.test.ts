@@ -9,18 +9,18 @@ import {
 import * as fs from "fs";
 import * as path from "path";
 import * as vm from "vm";
-import { PairRequests } from "../../../src/ui/server/pair-requests.js";
+import { PairRequests } from "../../../src/sign-in/pair-requests.js";
 import {
   denAddressOf,
   handlePairRoutes,
   type PairRouteDeps,
-} from "../../../src/ui/server/pair-routes.js";
+} from "../../../src/sign-in/pair-routes.js";
 import {
   pairEventDetail,
   signinRequestCounts,
-} from "../../../src/ui/server/signin-request-log.js";
+} from "../../../src/sign-in/signin-request-log.js";
 import { wirePair } from "../../../src/page-kit/ui/error-page.js";
-import { signinRequestLines } from "../../../src/ui/cli/doctor-command.js";
+import { signinRequestLines } from "../../../src/doctor/doctor-command.js";
 import * as os from "os";
 
 const PUBLIC = path.join(process.cwd(), "src", "ui", "server", "public");

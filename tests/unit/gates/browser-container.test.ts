@@ -11,18 +11,18 @@ import {
   browserSlotRefusal,
   checkBrowserEndpoint,
   endpointFromEnv,
-} from "../../../src/shared/gates/browser-container.js";
-import { RunnerTokens } from "../../../src/shared/gates/runner-tokens.js";
-import { GateStore, checkGatePatch } from "../../../src/shared/gates/store.js";
-import { gateView } from "../../../src/shared/gates/view.js";
-import { cmdGate, type GateDeps } from "../../../src/ui/cli/gate-command.js";
-import { callTool, type ToolContext } from "../../../src/ui/mcp/tools.js";
+} from "../../../src/gate/browser-container.js";
+import { RunnerTokens } from "../../../src/gate/runner-tokens.js";
+import { GateStore, checkGatePatch } from "../../../src/gate/store.js";
+import { gateView } from "../../../src/gate/view.js";
+import { cmdGate, type GateDeps } from "../../../src/gate/cli/gate-command.js";
+import { callTool, type ToolContext } from "../../../src/mcp/tools.js";
 import type { DenApi } from "../../../src/ui/mcp/api.js";
-import { handleGateRoutes } from "../../../src/ui/server/gate-routes.js";
+import { handleGateRoutes } from "../../../src/gate/gate-routes.js";
 import {
   checkRequest,
   setPrincipal,
-} from "../../../src/ui/server/request-guard.js";
+} from "../../../src/sign-in/request-guard.js";
 
 const tmps: string[] = [];
 const servers: http.Server[] = [];

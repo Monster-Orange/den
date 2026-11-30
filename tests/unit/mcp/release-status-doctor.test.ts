@@ -8,11 +8,11 @@ import {
   updateStateFile,
   type Ran,
   type UpdateDeps,
-} from "../../../src/ui/server/den-update.js";
+} from "../../../src/updates/den-update.js";
 import {
   backMessage,
   type RestartMarker,
-} from "../../../src/ui/server/server-restart.js";
+} from "../../../src/updates/server-restart.js";
 import { runOneShot } from "../../../src/ui/mcp/server.js";
 import { DenHttpError, type DenApi } from "../../../src/ui/mcp/api.js";
 import type { ResolvedMcpConfig } from "../../../src/shared/den-config.js";

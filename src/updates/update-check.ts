@@ -1,7 +1,7 @@
 import semver from "semver";
 import type { UpdateState } from "./den-update.js";
 import type { PinStep } from "./pin-commit.js";
-import type { NotificationStore } from "../shared/notifications.js";
+import type { NotificationStore } from "../notifications/notifications.js";
 import type { UpdateTick } from "./update-check-state.js";
 import { UPDATE_WAIT_CHECKS_DEFAULT } from "../shared/den-config.js";
 

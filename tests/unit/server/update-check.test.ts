@@ -9,7 +9,7 @@ import {
   updateCheckFile,
   writeCheckState,
   type UpdateCheckDeps,
-} from "../../../src/ui/server/update-check.js";
+} from "../../../src/updates/update-check.js";
 
 function fake(over: Partial<UpdateCheckDeps> = {}) {
   const calls: string[] = [];

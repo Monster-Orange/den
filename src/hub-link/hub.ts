@@ -10,13 +10,13 @@ import {
   type SecretRef,
   type SecretsConfig,
   type SecretsProvider,
-} from "../shared/secrets/index.js";
+} from "../secrets/stores/index.js";
 import {
   describeOpTokenSource,
   parseOpTokenSource,
   readOpToken,
   type OpTokenSource,
-} from "../shared/secrets/op-token.js";
+} from "../secrets/stores/op-token.js";
 
 export const HUB_SERVER = "hub";
 

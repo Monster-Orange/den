@@ -1,4 +1,8 @@
-import { type DetailKey, line, reviewLines } from "../review-lines.js";
+import {
+  type DetailKey,
+  line,
+  reviewLines,
+} from "../../approvals/review-lines.js";
 import {
   allowedFor,
   holdOutcome,

@@ -21,7 +21,7 @@ import {
   resetHubTokenCache,
 } from "../../../src/hub-link/hub.js";
 import { hubTokenRotation } from "../../../src/hub-link/hub-connect.js";
-import { hubLines } from "../../../src/ui/cli/doctor-command.js";
+import { hubLines } from "../../../src/doctor/doctor-command.js";
 
 beforeEach(() => {
   resetHubTokenCache();

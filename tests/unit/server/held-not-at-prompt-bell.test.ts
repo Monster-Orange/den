@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { heldBell } from "../../../src/ui/server/hub-delivery-service.js";
+import { heldBell } from "../../../src/hub-link/hub-delivery-service.js";
 import type { AgentRecord } from "../../../src/shared/agents/records.js";
 
 describe("issue 664: the bell's held-text item", () => {

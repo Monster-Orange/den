@@ -3,10 +3,10 @@ import type {
   HubProjectChoice,
   HubProjectLink,
 } from "./hub-project-link.js";
-import { isCatchAllProject } from "../shared/catch-all-project.js";
-import type { NotificationStore } from "../shared/notifications.js";
+import { isCatchAllProject } from "../projects/catch-all-project.js";
+import type { NotificationStore } from "../notifications/notifications.js";
 import { readBody, sendJson } from "../ui/server/http-helpers.js";
-import { agentPrincipalOf, auditActorOf } from "../ui/server/request-guard.js";
+import { agentPrincipalOf, auditActorOf } from "../sign-in/request-guard.js";
 
 export const HUB_LINK_ALL_PATH = "/api/hub/link-suggestions";
 
@@ -195,10 +195,10 @@ export async function defaultLinkAllDeps(
   const [hp, link, w, sa] = await Promise.all([
     import("./hub-project-routes.js"),
     import("./hub-project-link.js"),
-    import("../shared/environment-manager/workspaces.js"),
+    import("../projects/environment-manager/workspaces.js"),
     import("../shared/agents/server-agent.js"),
   ]);
-  const { emptyProjectsNow } = await import("../shared/empty-project.js");
+  const { emptyProjectsNow } = await import("../projects/empty-project.js");
   return {
     empty: await emptyProjectsNow(),
     projects: () => {
@@ -216,7 +216,7 @@ export async function defaultLinkAllDeps(
     changed: hp.defaultChanged,
     audit,
     picked: (n) =>
-      void import("../ui/server/notification-service.js")
+      void import("../notifications/notification-service.js")
         .then((m) => pickDone(m.notificationDeps().store, n))
         .catch(() => undefined),
   };

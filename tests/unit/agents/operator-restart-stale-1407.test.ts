@@ -3,7 +3,7 @@ import * as http from "http";
 import type { AddressInfo } from "net";
 import { readRecord, writeRecord } from "../../../src/shared/agents/records.js";
 import { cmdAgents } from "../../../src/ui/cli/agents-command.js";
-import { handleAgentRoutes } from "../../../src/ui/server/agent-routes.js";
+import { handleAgentRoutes } from "../../../src/agents/agent-routes.js";
 import {
   jsonApiErrors,
   newRequestId,
@@ -11,7 +11,7 @@ import {
 import {
   markOperatorAct,
   setPrincipal,
-} from "../../../src/ui/server/request-guard.js";
+} from "../../../src/sign-in/request-guard.js";
 import { cleanupRigs, rig, settle, type Rig } from "./helpers/rig.js";
 
 const servers: http.Server[] = [];

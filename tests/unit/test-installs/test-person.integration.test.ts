@@ -8,12 +8,9 @@ import { startDenServer, stopServer } from "../../child-servers.js";
 import {
   bindActorSession,
   mintActorToken,
-} from "../../../src/shared/actor-token.js";
-import { sessionPaths } from "../../../src/shared/sessions/paths.js";
-import {
-  personToken,
-  readWebSecret,
-} from "../../../src/shared/web/web-secret.js";
+} from "../../../src/sign-in/actor-token.js";
+import { sessionPaths } from "../../../src/sessions/paths.js";
+import { personToken, readWebSecret } from "../../../src/sign-in/web-secret.js";
 
 const ENGINE = path.resolve(__dirname, "../../..");
 const TSX = path.join(ENGINE, "node_modules", ".bin", "tsx");

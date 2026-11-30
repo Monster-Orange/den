@@ -10,7 +10,7 @@ import {
   contextUrlProblem,
   embedSettings,
   patchEmbed,
-} from "../../../src/ui/server/embed-settings.js";
+} from "../../../src/apps/embed-settings.js";
 import { writeRecord } from "../../../src/shared/agents/records.js";
 import type { UserConfig } from "../../../src/shared/den-config.js";
 

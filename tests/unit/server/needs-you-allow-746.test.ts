@@ -4,24 +4,24 @@ import * as http from "http";
 import type { AddressInfo } from "net";
 import * as os from "os";
 import * as path from "path";
-import { mintActorToken } from "../../../src/shared/actor-token.js";
-import { NotificationStore } from "../../../src/shared/notifications.js";
-import { approveKeyHash } from "../../../src/shared/web/web-session.js";
+import { mintActorToken } from "../../../src/sign-in/actor-token.js";
+import { NotificationStore } from "../../../src/notifications/notifications.js";
+import { approveKeyHash } from "../../../src/sign-in/web-session.js";
 import {
   approvalView,
   createApprovalQueue,
   handleApprovalRoutes,
   type HeldActions,
-} from "../../../src/ui/server/approval-routes.js";
-import { ApprovalQueue } from "../../../src/ui/server/approvals.js";
-import type { Attention } from "../../../src/ui/server/attention.js";
-import { heldLapsed } from "../../../src/ui/server/held-bell.js";
-import { handleNotificationRoutes } from "../../../src/ui/server/notification-routes.js";
+} from "../../../src/approvals/approval-routes.js";
+import { ApprovalQueue } from "../../../src/approvals/approvals.js";
+import type { Attention } from "../../../src/notifications/attention.js";
+import { heldLapsed } from "../../../src/notifications/held-bell.js";
+import { handleNotificationRoutes } from "../../../src/notifications/notification-routes.js";
 import {
   setPrincipal,
   type GuardResult,
   type Principal,
-} from "../../../src/ui/server/request-guard.js";
+} from "../../../src/sign-in/request-guard.js";
 
 const dirs: string[] = [];
 const tmp = (p: string) => {

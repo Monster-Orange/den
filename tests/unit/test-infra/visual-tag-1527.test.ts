@@ -16,7 +16,7 @@ import {
   pinnedChromium,
   readVisualEnv,
   visualRecordOf,
-} from "../../../src/shared/gates/visual.js";
+} from "../../../src/gate/visual.js";
 
 const ROOT = path.resolve(__dirname, "..", "..", "..");
 

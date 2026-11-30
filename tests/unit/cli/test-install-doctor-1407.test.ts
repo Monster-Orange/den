@@ -2,13 +2,13 @@ import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import { testInstallClaimLines } from "../../../src/ui/cli/test-person.js";
+import { testInstallClaimLines } from "../../../src/test-installs/test-person-cli.js";
 import {
   CREATION_PENDING,
   creationRecordPath,
   writeCreationRecord,
-} from "../../../src/shared/test-operator.js";
-import { ensureWebSecret } from "../../../src/shared/web/web-secret.js";
+} from "../../../src/test-installs/test-operator.js";
+import { ensureWebSecret } from "../../../src/sign-in/web-secret.js";
 
 const dirs: string[] = [];
 const tmp = () => {

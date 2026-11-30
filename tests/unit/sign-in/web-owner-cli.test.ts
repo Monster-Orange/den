@@ -10,12 +10,12 @@ import {
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import { cmdWebOwner } from "../../../src/ui/cli/web-command.js";
+import { cmdWebOwner } from "../../../src/edge/web-command.js";
 import {
   GITHUB_TEST_BASE_ENV,
   githubEndpoints,
-} from "../../../src/shared/github-app.js";
-import { githubDeviceClient } from "../../../src/shared/github-device.js";
+} from "../../../src/github/github-app.js";
+import { githubDeviceClient } from "../../../src/github/github-device.js";
 import { webOwnerPath } from "../../../src/sign-in/web-owner.js";
 import {
   startFakeGithub,

@@ -34,7 +34,7 @@ jest.mock("../../src/sign-in/auth/token-refresh.js", () => ({
 
 import { EventEmitter } from "events";
 import { spawn } from "child_process";
-import { TestRunner } from "../../src/ui/cli/test-runner.js";
+import { TestRunner } from "../../src/gate/cli/test-runner.js";
 import { enginePath as ENG, engineBin } from "../../src/shared/engine.js";
 const playwrightBin = () => engineBin("playwright");
 

@@ -1,6 +1,6 @@
 
-import type { ServiceHealthResult } from "../shared/environment-manager/health.js";
-import type { DaemonRecord } from "../shared/environment-manager/service-runner.js";
+import type { ServiceHealthResult } from "./environment-manager/health.js";
+import type { DaemonRecord } from "./environment-manager/service-runner.js";
 import type { ResolvedService } from "../shared/types/index.js";
 
 export interface DaemonReaperDeps {

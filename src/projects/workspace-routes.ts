@@ -1,20 +1,20 @@
 
-import { repoHasRuntime } from "../shared/repo-kind.js";
+import { repoHasRuntime } from "./repo-kind.js";
 import { reservedWorkspaceError } from "../shared/agents/server-agent.js";
-import { loadApplicationTree } from "../shared/environment-manager/load-applications.js";
-import { localCommandsFor } from "../shared/stacks/manifest-commands.js";
+import { loadApplicationTree } from "./environment-manager/load-applications.js";
+import { localCommandsFor } from "./stacks/manifest-commands.js";
 import * as http from "http";
 import * as fs from "fs";
 import * as path from "path";
 import { execFile, execSync } from "child_process";
-import { singleFlight } from "../ui/server/single-flight.js";
+import { singleFlight } from "../shared/http/single-flight.js";
 import {
   AgentError,
   disposeWorkspaceAgents,
   workspaceAgents,
   type AgentsResolved,
-} from "../ui/cli/agent-ops.js";
-import { webDeps } from "../ui/server/agent-routes.js";
+} from "../agents/agent-ops.js";
+import { webDeps } from "../agents/agent-routes.js";
 import { readBody, readMethodOnly, sendJson, send400 } from "../ui/server/http-helpers.js";
 import type {
   ResolvedService,
@@ -22,9 +22,9 @@ import type {
 } from "../shared/types/index.js";
 import { projectCapValueError } from "../shared/agents/project-cap.js";
 import type { EditorManager } from "./editor-manager.js";
-import type { GitHubService } from "../ui/server/github-service.js";
+import type { GitHubService } from "../github/github-service.js";
 import { JETBRAINS_EDITORS } from "./editor-manager.js";
-import { stackNamespaceRows } from "../shared/stacks/namespace.js";
+import { stackNamespaceRows } from "./stacks/namespace.js";
 import {
   readWorkspacesFile,
   writeWorkspacesFile,
@@ -49,7 +49,7 @@ import {
   DEN_SERVICES_DIR,
   DEN_WORKSPACES_DIR,
   resolveWorkspaceDir,
-} from "../shared/environment-manager/workspaces.js";
+} from "./environment-manager/workspaces.js";
 import {
   checkServiceHealth,
   claimHealthyService,
@@ -59,7 +59,7 @@ import {
   resolveService,
   hasRunningOpctlContainers,
   releaseWorkspaceDaemons,
-} from "../shared/environment-manager/service-runner.js";
+} from "./environment-manager/service-runner.js";
 import {
   ensureManagedServiceClone,
   ensureManagedServiceCloneNewBranch,
@@ -68,63 +68,63 @@ import {
   checkManagedCloneBehind,
   pullManagedClone,
   runSetupHidden,
-} from "../shared/environment-manager/workspace-manager.js";
+} from "./environment-manager/workspace-manager.js";
 import {
   expandSameRepoWaitDeps,
   getWaitDeps,
-} from "../shared/environment-manager/dag.js";
-import { deriveGraph } from "../shared/environment-manager/derivation/derive-graph.js";
-import { githubOrgFor } from "../shared/environment-manager/workspace-org.js";
+} from "./environment-manager/dag.js";
+import { deriveGraph } from "./environment-manager/derivation/derive-graph.js";
+import { githubOrgFor } from "./environment-manager/workspace-org.js";
 import {
   deriveStartTargets,
   filterClosureForStart,
   orderForUp,
-} from "../shared/environment-manager/derivation/derived-up.js";
-import { readManifest } from "../shared/manifest/read-manifest.js";
+} from "./environment-manager/derivation/derived-up.js";
+import { readManifest } from "./manifest/read-manifest.js";
 import {
   placementRefusal,
   servicePlacement,
-} from "../shared/manifest/placement.js";
+} from "./manifest/placement.js";
 import {
   checkRepoSecrets,
   describeSecretsCheck,
   seedSecretsFromSibling,
-} from "../shared/environment-manager/secrets-check.js";
-import { serviceEnvProviderRepos } from "../shared/environment-manager/service-env.js";
-import { depService } from "../shared/manifest/deps.js";
-import { waitForReady } from "../shared/environment-manager/readiness.js";
+} from "./environment-manager/secrets-check.js";
+import { serviceEnvProviderRepos } from "./environment-manager/service-env.js";
+import { depService } from "./manifest/deps.js";
+import { waitForReady } from "./environment-manager/readiness.js";
 import {
   readCatalog,
   needsGhRepair,
   resolveRepoCloneSource,
   upsertCatalogEntry,
-} from "../shared/environment-manager/catalog.js";
+} from "./environment-manager/catalog.js";
 import { getReposRoot, readUserConfig } from "../shared/den-config.js";
 import {
   workspaceNameRefusal,
   workspaceSlug,
-} from "../shared/workspace-name.js";
-import { redactRemote } from "../shared/environment-manager/git-remote.js";
+} from "./workspace-name.js";
+import { redactRemote } from "./environment-manager/git-remote.js";
 import { getDistRoot } from "../shared/paths.js";
 import {
   isMultiBlueprint,
   recordRemovedFromWorkspace,
   seedBlueprintWorkspaces,
   seedDefaultWorkspace,
-} from "../shared/environment-manager/default-workspace.js";
-import { getSudoEnv, prewarmSudo, watchSudo } from "../ui/server/sudo-store.js";
+} from "./environment-manager/default-workspace.js";
+import { getSudoEnv, prewarmSudo, watchSudo } from "../secrets/sudo-store.js";
 import {
   devManagedPaths,
   selectSyncTargets,
-} from "../shared/environment-manager/sync-targets.js";
-import { recordAction } from "../ui/server/audit.js";
+} from "./environment-manager/sync-targets.js";
+import { recordAction } from "../logs-audit/audit.js";
 import {
   fixtureProjectRefusal,
   fixtureTestInstall,
   type FixtureProjectAsk,
   type FixtureProjectOp,
-} from "../ui/server/fixture-projects.js";
-import { FIXTURE_PRINCIPAL } from "../shared/fixture-person.js";
+} from "../test-installs/fixture-projects.js";
+import { FIXTURE_PRINCIPAL } from "../test-installs/fixture-person.js";
 import {
   agentFocusRefusal,
   agentFocusedReadRefusal,
@@ -133,9 +133,9 @@ import {
   auditActorOf,
   fixturePersonOf,
   principalOf,
-} from "../ui/server/request-guard.js";
+} from "../sign-in/request-guard.js";
 import { narrowByWorkspace } from "../shared/agents/scope-rule.js";
-import { approvalsView, patchApprovals } from "../shared/approval-policy.js";
+import { approvalsView, patchApprovals } from "../approvals/approval-policy.js";
 
 function projectApprovals(raw: unknown): {
   approvals_policy: string | null;
@@ -158,8 +158,8 @@ import { product } from "../shared/product.js";
 import {
   patchProjectHubLoop,
   projectHubLoop,
-} from "../shared/hub/hub-loop.js";
-import { isRepoName } from "../shared/repo-name.js";
+} from "../hub-link/hub-loop.js";
+import { isRepoName } from "./repo-name.js";
 
 const hubLoopFields = (ws: unknown) => {
   const l = projectHubLoop(ws);
@@ -758,7 +758,7 @@ export async function handleWorkspaceRoutes(
         .filter(([, u]) => u.length),
     );
     const { hubElsewhereMap } =
-      await import("../shared/hub/hub-project-link.js");
+      await import("../hub-link/hub-project-link.js");
     const hubElsewhere = hubElsewhereMap(
       Object.keys(wsFile.workspaces),
       () => wsFile,

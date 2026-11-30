@@ -7,17 +7,17 @@ import * as path from "path";
 import {
   cliAuthHeaders,
   readWebSecret,
-} from "../../../src/shared/web/web-secret.js";
+} from "../../../src/sign-in/web-secret.js";
 import {
   mintLoginCode,
   WebSessionStore,
-} from "../../../src/shared/web/web-session.js";
+} from "../../../src/sign-in/web-session.js";
 import { startDenServer, stopServer } from "../../child-servers.js";
 import {
   bindActorSession,
   mintActorToken,
-} from "../../../src/shared/actor-token.js";
-import { sessionPaths } from "../../../src/shared/sessions/paths.js";
+} from "../../../src/sign-in/actor-token.js";
+import { sessionPaths } from "../../../src/sessions/paths.js";
 import { EDGE_PROOF, writeTestEdgeProof } from "./helpers/edge-proof.js";
 import { signedIn, type SignedIn } from "./helpers/signed-in.js";
 

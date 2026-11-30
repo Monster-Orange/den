@@ -1,5 +1,5 @@
 import type { JournalEntry } from "./hub-delivery-journal.js";
-import { redactSecrets } from "../shared/redact.js";
+import { redactSecrets } from "../secrets/redact.js";
 import {
   ackBody,
   deliveryRaw,

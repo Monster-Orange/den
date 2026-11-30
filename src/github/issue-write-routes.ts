@@ -20,7 +20,7 @@ import {
 } from "./filed-text-check.js";
 import { isServerScope } from "../shared/agents/server-agent.js";
 import { readBody, sendJson } from "../ui/server/http-helpers.js";
-import { agentPrincipalOf } from "../ui/server/request-guard.js";
+import { agentPrincipalOf } from "../sign-in/request-guard.js";
 
 export const ISSUE_WRITE_PATH = "/api/agents/self/issue-write";
 

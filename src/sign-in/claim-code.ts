@@ -2,7 +2,7 @@ import { createHmac, randomBytes, timingSafeEqual } from "crypto";
 import * as fs from "fs";
 import * as path from "path";
 import { isAgentTokenEnv } from "./actor-token.js";
-import { AGENT_ACTOR_ENV } from "../shared/sessions/env.js";
+import { AGENT_ACTOR_ENV } from "../sessions/env.js";
 import { writeFileAtomic } from "../shared/atomic-write.js";
 
 export const CLAIM_CODE_TTL_MS = 30 * 60_000;

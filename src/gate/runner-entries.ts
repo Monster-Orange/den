@@ -1,6 +1,6 @@
 import type { BoxCap } from "./boxes.js";
 import { BOX_NAME_RE } from "./boxes.js";
-import { isRepoName } from "../shared/repo-name.js";
+import { isRepoName } from "../projects/repo-name.js";
 
 export interface RunnerEntry {
   repo: string;

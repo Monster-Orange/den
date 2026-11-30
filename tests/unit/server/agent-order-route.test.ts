@@ -13,10 +13,10 @@ import * as os from "os";
 import * as path from "path";
 
 type Mods = {
-  handleAgentRoutes: typeof import("../../../src/ui/server/agent-routes.js").handleAgentRoutes;
+  handleAgentRoutes: typeof import("../../../src/agents/agent-routes.js").handleAgentRoutes;
   http: typeof import("../../../src/ui/server/http-errors.js");
-  guard: typeof import("../../../src/ui/server/request-guard.js");
-  routeClass: typeof import("../../../src/ui/server/route-classes.js").routeClass;
+  guard: typeof import("../../../src/sign-in/request-guard.js");
+  routeClass: typeof import("../../../src/sign-in/route-classes.js").routeClass;
   rig: typeof import("../agents/helpers/rig.js");
   records: typeof import("../../../src/shared/agents/records.js");
 };
@@ -42,11 +42,11 @@ beforeAll(async () => {
   saved = process.env.DEN_ROOT;
   process.env.DEN_ROOT = root;
   m = {
-    handleAgentRoutes: (await import("../../../src/ui/server/agent-routes.js"))
+    handleAgentRoutes: (await import("../../../src/agents/agent-routes.js"))
       .handleAgentRoutes,
     http: await import("../../../src/ui/server/http-errors.js"),
-    guard: await import("../../../src/ui/server/request-guard.js"),
-    routeClass: (await import("../../../src/ui/server/route-classes.js"))
+    guard: await import("../../../src/sign-in/request-guard.js"),
+    routeClass: (await import("../../../src/sign-in/route-classes.js"))
       .routeClass,
     rig: await import("../agents/helpers/rig.js"),
     records: await import("../../../src/shared/agents/records.js"),

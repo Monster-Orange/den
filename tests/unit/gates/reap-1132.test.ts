@@ -4,7 +4,7 @@ import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
 import { pathToFileURL } from "url";
-import { GateStore } from "../../../src/shared/gates/store.js";
+import { GateStore } from "../../../src/gate/store.js";
 import { pidRunning } from "../../../src/shared/process/process-group.js";
 
 const tmps: string[] = [];

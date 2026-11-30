@@ -1,14 +1,14 @@
 import * as fs from "fs";
 import * as path from "path";
-import { recordAction, type AuditEntry } from "../ui/server/audit.js";
-import type { Actor } from "../shared/agent-actor.js";
+import { recordAction, type AuditEntry } from "../logs-audit/audit.js";
+import type { Actor } from "../sign-in/agent-actor.js";
 import type { LastUpdate } from "./den-update.js";
 import {
   SERVER_AGENT_ID,
   isServerScope,
 } from "../shared/agents/server-agent.js";
 import { writeFileAtomic } from "../shared/atomic-write.js";
-import { safeLine } from "../shared/redact.js";
+import { safeLine } from "../secrets/redact.js";
 
 export function selfUpdateAutoAllow(
   action: string,

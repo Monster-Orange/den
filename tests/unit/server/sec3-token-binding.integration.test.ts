@@ -8,7 +8,7 @@ import {
 } from "./helpers/agents-page-server.js";
 import { denAuth } from "./helpers/den-auth.js";
 import { readAnswer, writeAnswerJs } from "./helpers/child-answer.js";
-import { actorTokenOf } from "../../../src/shared/actor-token.js";
+import { actorTokenOf } from "../../../src/sign-in/actor-token.js";
 
 let s: AgentsPageServer;
 let token = "";

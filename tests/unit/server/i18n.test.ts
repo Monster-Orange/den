@@ -2,7 +2,7 @@ import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
 import * as vm from "vm";
-import { UI_MODULES } from "../../../src/ui/server/ui-assets.js";
+import { UI_MODULES } from "../../../src/page-kit/ui-assets.js";
 import {
   UI_LANGUAGES,
   catalogPath,

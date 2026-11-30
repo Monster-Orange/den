@@ -7,7 +7,7 @@ import {
   heldActions,
   RESTART_REASON_MAX,
   type HeldActionDeps,
-} from "../../../src/ui/server/held-actions.js";
+} from "../../../src/approvals/held-actions.js";
 import {
   backMessage,
   MARKER_MAX_AGE_MS,
@@ -16,7 +16,7 @@ import {
   tellBack,
   writeRestartMarker,
   type RestartMarker,
-} from "../../../src/ui/server/server-restart.js";
+} from "../../../src/updates/server-restart.js";
 
 let dir = "";
 beforeEach(() => {

@@ -1,6 +1,6 @@
 import { createPrivateKey, createSign, type KeyObject } from "crypto";
-import type { SecretRef, SecretsProvider } from "../shared/secrets/types.js";
-import { parseRepoName } from "../shared/repo-name.js";
+import type { SecretRef, SecretsProvider } from "../secrets/stores/types.js";
+import { parseRepoName } from "../projects/repo-name.js";
 
 export interface BoxRunnerAppSetting {
   vault: string;

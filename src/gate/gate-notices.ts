@@ -1,6 +1,6 @@
-import type { NotificationStore } from "../shared/notifications.js";
+import type { NotificationStore } from "../notifications/notifications.js";
 import { ThrowawaySweeper, type Docker } from "./ephemeral.js";
-import { embedDelivery, type Delivery } from "../shared/hub/hub-delivery.js";
+import { embedDelivery, type Delivery } from "../hub-link/hub-delivery.js";
 import {
   gateLocked,
   type GateStore,

@@ -9,7 +9,7 @@ import {
   DeliveryLoop,
   type AgentState,
 } from "../../../src/hub-link/hub-delivery-loop";
-import { feedPointerDelivery } from "../../../src/shared/agents/app-feeds";
+import { feedPointerDelivery } from "../../../src/apps/app-feeds";
 
 let dir = "";
 beforeEach(() => {

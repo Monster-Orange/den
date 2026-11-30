@@ -4,9 +4,9 @@ import * as http from "http";
 import type { AddressInfo } from "net";
 import * as path from "path";
 import { readRecord, writeRecord } from "../../../src/shared/agents/records.js";
-import { plainLines } from "../../../src/ui/cli/agent-ops.js";
+import { plainLines } from "../../../src/agents/agent-ops.js";
 import { cmdAgents } from "../../../src/ui/cli/agents-command.js";
-import { handleAgentRoutes } from "../../../src/ui/server/agent-routes.js";
+import { handleAgentRoutes } from "../../../src/agents/agent-routes.js";
 import {
   jsonApiErrors,
   newRequestId,

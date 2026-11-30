@@ -1,4 +1,4 @@
-import { failedStartCleanup } from "../../../../src/shared/environment-manager/service-runner";
+import { failedStartCleanup } from "../../../../src/projects/environment-manager/service-runner";
 
 const rec = { pgid: 4242, startedAt: "Sat Nov  7 22:44:48 2026" };
 

@@ -47,10 +47,7 @@
  * Its capture writes the record.
  */
 import { visualOff } from "../helpers/visual-guard.js";
-import {
-  visualEnvOf,
-  writeVisualEnv,
-} from "../../../src/shared/gates/visual.js";
+import { visualEnvOf, writeVisualEnv } from "../../../src/gate/visual.js";
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";

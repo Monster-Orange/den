@@ -1,11 +1,8 @@
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
-import {
-  kitAssetFile,
-  serveUiAsset,
-} from "../../../src/ui/server/ui-assets.js";
-import { ROUTES } from "../../../src/ui/server/route-classes.js";
+import { kitAssetFile, serveUiAsset } from "../../../src/page-kit/ui-assets.js";
+import { ROUTES } from "../../../src/sign-in/route-classes.js";
 import { browserEntries } from "../helpers/browser-files.js";
 
 const ROOT = path.join(__dirname, "../../..");

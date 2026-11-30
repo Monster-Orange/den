@@ -12,14 +12,14 @@ import {
   type ResolvedReleaseTarget,
   resolveReleaseTarget,
 } from "../shared/den-config.js";
-import { readCatalog } from "../shared/environment-manager/catalog.js";
-import { orgOf } from "../shared/manifest/service-links.js";
+import { readCatalog } from "../projects/environment-manager/catalog.js";
+import { orgOf } from "../projects/manifest/service-links.js";
 import {
   ghOwnerOf,
   isSourcedOrg,
   orgHasGithub,
-} from "../shared/org-sources.js";
-import { listReposWithManifests } from "../shared/manifest/workspace-manifests.js";
+} from "../projects/org-sources.js";
+import { listReposWithManifests } from "../projects/manifest/workspace-manifests.js";
 
 import { product } from "../shared/product.js";
 const execFileAsync = promisify(execFile);

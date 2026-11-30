@@ -9,9 +9,9 @@ import {
   resolveAgentsDeps,
   restartAgent,
   type AgentsResolved,
-} from "../../../src/ui/cli/agent-ops.js";
+} from "../../../src/agents/agent-ops.js";
 import { cleanupRigs, rig, settle, type Rig } from "./helpers/rig.js";
-import { readAuditRows } from "../../../src/shared/audit-queue.js";
+import { readAuditRows } from "../../../src/logs-audit/audit-queue.js";
 
 afterEach(cleanupRigs);
 

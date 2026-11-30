@@ -5,7 +5,7 @@ import {
   checkIssueWrite,
   issueWriteFooter,
   issueWriteSettings,
-} from "../../../src/shared/issue-write.js";
+} from "../../../src/github/issue-write.js";
 import {
   PERSON_ONLY_SETTINGS,
   patchCliRows,
@@ -16,13 +16,13 @@ import { orgPatterns } from "../../../src/shared/org-names.js";
 import {
   installOwnNames,
   ownNamePatterns,
-} from "../../../src/shared/filed-text-check.js";
+} from "../../../src/github/filed-text-check.js";
 import { settingKind } from "../../../src/ui/cli/setting-change.js";
 import {
   runIssueWrite,
   type IssueWriteAudit,
   type IssueWriteDeps,
-} from "../../../src/ui/server/issue-write-routes.js";
+} from "../../../src/github/issue-write-routes.js";
 
 interface GhCall {
   args: string[];

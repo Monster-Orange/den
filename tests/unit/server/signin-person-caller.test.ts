@@ -6,7 +6,7 @@ import {
   forwardedRequest,
   personCallerRefusal,
   watchPeer,
-} from "../../../src/ui/server/token-binding.js";
+} from "../../../src/sign-in/token-binding.js";
 
 describe("personCallerRefusal", () => {
   const ok = { loopback: true, line: [500, 400, 1], roots: [300] };

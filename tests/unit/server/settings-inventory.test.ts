@@ -3,9 +3,9 @@ import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
 import { APPEARANCE_DEFAULTS } from "../../../src/ui/server/appearance-prefs.js";
-import { GRAPH_DEFAULTS } from "../../../src/ui/server/graph-prefs.js";
+import { GRAPH_DEFAULTS } from "../../../src/projects/graph-prefs.js";
 import { SHELL_DEFAULTS } from "../../../src/ui/server/shell-prefs.js";
-import { EMBED_DEFAULTS } from "../../../src/ui/server/embed-settings.js";
+import { EMBED_DEFAULTS } from "../../../src/apps/embed-settings.js";
 import {
   DEN_SETTINGS,
   DEN_SETTING_CATEGORIES,

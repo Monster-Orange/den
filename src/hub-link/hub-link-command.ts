@@ -1,4 +1,4 @@
-import { isAgentTokenEnv } from "../shared/actor-token.js";
+import { isAgentTokenEnv } from "../sign-in/actor-token.js";
 import {
   hubProjectOf,
   pickHubProject,
@@ -6,13 +6,13 @@ import {
   type HubProjectChoice,
   type HubProjectLink,
 } from "./hub-project-link.js";
-import { isCatchAllProject } from "../shared/catch-all-project.js";
+import { isCatchAllProject } from "../projects/catch-all-project.js";
 import { product } from "../shared/product.js";
 import {
   personServerFor,
   throughServer,
   type PersonServer,
-} from "../ui/cli/person-server.js";
+} from "../sign-in/person-server-cli.js";
 
 export const HUB_LINK_USAGE =
   "hub link -p <project> [<hub project> | --none] [--json] | hub link --suggested [--json]";
@@ -37,10 +37,10 @@ export interface HubLinkDeps {
 }
 
 async function defaultProjects(): Promise<string[]> {
-  const w = await import("../shared/environment-manager/workspaces.js");
+  const w = await import("../projects/environment-manager/workspaces.js");
   const sa = await import("../shared/agents/server-agent.js");
   const empty = await (
-    await import("../shared/empty-project.js")
+    await import("../projects/empty-project.js")
   ).emptyProjectsNow();
   return Object.keys(w.readWorkspacesFile().workspaces ?? {})
     .filter((k) => !sa.isServerScope(k) && !empty(k))
@@ -53,7 +53,7 @@ async function defaultChoices(ws: string) {
   if (!cfg) return null;
   const token = await hub.readHubToken(cfg);
   if (!token) return null;
-  const { projectRepos } = await import("../shared/project-repos.js");
+  const { projectRepos } = await import("../projects/project-repos.js");
   return hub.hubProjectChoices(cfg.url, token, {
     workspace: ws,
     repos: projectRepos(ws),
@@ -61,7 +61,7 @@ async function defaultChoices(ws: string) {
 }
 
 async function defaultResolve(typed: string): Promise<string | null> {
-  const ws = await import("../shared/environment-manager/workspaces.js");
+  const ws = await import("../projects/environment-manager/workspaces.js");
   const key = ws.resolveWorkspaceInput(typed);
   try {
     return ws.readWorkspacesFile().workspaces[key] ? key : null;
@@ -281,7 +281,7 @@ async function suggestedAll(
   }
   const page = deps.link
     ? deps.link(HUB_LINK_ALL_PAGE)
-    : (await import("../shared/web/web-url.js")).publicLink(
+    : (await import("../edge/web-url.js")).publicLink(
         HUB_LINK_ALL_PAGE,
       );
   if (json) {

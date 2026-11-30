@@ -10,9 +10,9 @@ import * as path from "path";
 import {
   cliAuthHeaders,
   readWebSecret,
-} from "../../../src/shared/web/web-secret.js";
-import { mintLoginCode } from "../../../src/shared/web/web-session.js";
-import { mintClaimCode } from "../../../src/shared/claim-code.js";
+} from "../../../src/sign-in/web-secret.js";
+import { mintLoginCode } from "../../../src/sign-in/web-session.js";
+import { mintClaimCode } from "../../../src/sign-in/claim-code.js";
 import {
   spawnServer,
   startDenServer,

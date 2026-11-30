@@ -5,7 +5,7 @@ import {
   clearToolsNotesHeld,
   toolsListFailedNote,
   toolsNoteHeldNote,
-} from "../../../src/ui/server/update-check.js";
+} from "../../../src/updates/update-check.js";
 
 describe("the tools note waits: the bell", () => {
   it("names the agent, in its project, keyed for every language", () => {

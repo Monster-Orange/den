@@ -1,7 +1,7 @@
 import * as http from "http";
 import * as https from "https";
 import { githubEndpoints, type GithubEndpoints } from "./github-app.js";
-import { githubDisplayName } from "../shared/web/web-owner.js";
+import { githubDisplayName } from "../sign-in/web-owner.js";
 
 export interface DeviceCode {
   deviceCode: string;

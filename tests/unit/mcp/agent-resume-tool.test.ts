@@ -3,12 +3,12 @@ import { MCP_ACTIONS } from "../../../src/shared/den-config.js";
 import { assertAllowedRequest, type DenApi } from "../../../src/ui/mcp/api.js";
 import { Refusal } from "../../../src/ui/mcp/guards.js";
 import type { McpScope } from "../../../src/ui/mcp/scope.js";
-import { callTool, toolsFor } from "../../../src/ui/mcp/tools.js";
+import { callTool, toolsFor } from "../../../src/mcp/tools.js";
 import {
   agentResumeRefusal,
   agentResumeTarget,
 } from "../../../src/ui/server/agent-resume-grant.js";
-import { agentRefusal } from "../../../src/ui/server/request-guard.js";
+import { agentRefusal } from "../../../src/sign-in/request-guard.js";
 
 interface Call {
   path: string;

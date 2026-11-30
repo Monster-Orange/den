@@ -12,7 +12,7 @@ import {
   webSecretPath,
   WebSecretStore,
 } from "../../../src/sign-in/web-secret.js";
-import { cmdWebToken } from "../../../src/ui/cli/web-command.js";
+import { cmdWebToken } from "../../../src/edge/web-command.js";
 
 const tmp = fs.realpathSync(
   fs.mkdtempSync(path.join(os.tmpdir(), "den-secret-")),

@@ -4,7 +4,6 @@
 
 - Den never assumes its own secret store reaches a distribution. Each distribution names its store (none, env, 1Password, Doppler) in its own config, and "none" is a real choice, not an error.
 - The index is the domain's face for other domains. The CLI preflight and the state-folder held change are not in it: their callers import them directly, so a store-level importer never pulls in CLI or route code.
-- The old paths under `src/shared/`, `src/shared/secrets/`, `src/ui/cli/` and `src/ui/server/` are one-line shims left by the move. New code imports from `src/secrets/`. The shims go in a later PR, once no open PR imports the old paths.
 
 ## Gotchas
 

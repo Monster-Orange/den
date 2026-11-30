@@ -5,8 +5,8 @@ import * as os from "os";
 import * as path from "path";
 import { spawnServer, stopServer } from "../../child-servers.js";
 import { SERVED_PAGES } from "./helpers/served-pages.js";
-import { KIT_FILES } from "../../../src/ui/server/ui-assets.js";
-import { stampAssetUrls } from "../../../src/ui/server/asset-stamp.js";
+import { KIT_FILES } from "../../../src/page-kit/ui-assets.js";
+import { stampAssetUrls } from "../../../src/updates/asset-stamp.js";
 
 const PORT = 21876 + Math.floor(Math.random() * 1000);
 const VERSION = (

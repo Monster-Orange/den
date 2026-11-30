@@ -12,7 +12,7 @@ import {
   VENDOR_ASSETS,
   domainUiFile,
   vendorAssetFile,
-} from "../../../src/ui/server/ui-assets.js";
+} from "../../../src/page-kit/ui-assets.js";
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "den-vendor-"));
 afterAll(() => fs.rmSync(tmp, { recursive: true, force: true }));

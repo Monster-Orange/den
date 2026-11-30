@@ -3,7 +3,7 @@ import {
   resolveWorkspaceKey,
   workspaceNameRefusal,
   workspaceSlug,
-} from "../../shared/workspace-name.js";
+} from "../workspace-name.js";
 import * as fs from "fs";
 import { writeFileAtomic } from "../../shared/atomic-write.js";
 import { reservedWorkspaceError } from "../../shared/agents/server-agent.js";
@@ -17,12 +17,12 @@ import type {
   WorkspaceServiceEntry,
   RawManifest,
 } from "../../shared/types/index.js";
-import { readManifest } from "../../shared/manifest/read-manifest.js";
-import { depService } from "../../shared/manifest/deps.js";
+import { readManifest } from "../manifest/read-manifest.js";
+import { depService } from "../manifest/deps.js";
 import { getDistRoot } from "../../shared/paths.js";
 import { readCatalog } from "./catalog.js";
-import { auditConfig, callerName } from "../../shared/config-audit.js";
-import { noteLinksSeen } from "../../shared/hub/hub-links-seen.js";
+import { auditConfig, callerName } from "../../logs-audit/config-audit.js";
+import { noteLinksSeen } from "../../hub-link/hub-links-seen.js";
 
 import { product } from "../../shared/product.js";
 import { ownWorkspacesRoot } from "./workspaces-root.js";

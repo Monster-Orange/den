@@ -6,8 +6,8 @@ import {
   packsOffWhy,
   skillPackLines,
 } from "../../../src/doctor/doctor-skill-packs";
-import { readSkillPacksConfig } from "../../../src/shared/skill-packs/launch";
-import { readPacks } from "../../../src/shared/skill-packs/pin";
+import { readSkillPacksConfig } from "../../../src/projects/skill-packs/launch";
+import { readPacks } from "../../../src/projects/skill-packs/pin";
 
 const PACKS_DIR = path.resolve(__dirname, "../../../skill-packs");
 const packs = readPacks(PACKS_DIR);

@@ -1,13 +1,13 @@
 import { product } from "../shared/product.js";
 import { DEFAULT_PORT } from "../shared/constants.js";
 import { readWebPort } from "./config.js";
-import { cliAuthHeaders } from "../shared/web/web-secret.js";
+import { cliAuthHeaders } from "../sign-in/web-secret.js";
 import { denWebBase } from "./web-dial.js";
 import {
   checkWebUrl,
   loopbackRefusal,
 } from "./web-url-check.js";
-import { isAgentTokenEnv } from "../shared/actor-token.js";
+import { isAgentTokenEnv } from "../sign-in/actor-token.js";
 import {
   notSetLine,
   readWebUrl,

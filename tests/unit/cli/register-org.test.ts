@@ -1,11 +1,11 @@
 import { describe, expect, it } from "@jest/globals";
 import type { DenConfig } from "../../../src/shared/den-config.js";
-import type { OrgContext } from "../../../src/shared/environment-manager/workspace-org.js";
+import type { OrgContext } from "../../../src/projects/environment-manager/workspace-org.js";
 import {
   orgFlag,
   registerOrg,
   withoutOrgFlag,
-} from "../../../src/ui/cli/org-command.js";
+} from "../../../src/projects/org-command.js";
 
 function ctx(config: Partial<DenConfig>, org?: string): OrgContext {
   return {

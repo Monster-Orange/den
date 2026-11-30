@@ -9,13 +9,13 @@ import {
   recordQueuedAuditRow,
   setAsideOldTrail,
   setAuditFile,
-} from "../../../src/ui/server/audit.js";
+} from "../../../src/logs-audit/audit.js";
 import {
   queueAuditRow,
   takeQueuedAuditRows,
-} from "../../../src/shared/audit-queue.js";
+} from "../../../src/logs-audit/audit-queue.js";
 import { stateDirDenyRules } from "../../../src/shared/agents/den-claude.js";
-import { sharedUserLines } from "../../../src/ui/cli/doctor-command.js";
+import { sharedUserLines } from "../../../src/doctor/doctor-command.js";
 import { registerInstall } from "../../../src/shared/install-registry.js";
 import { readDenied } from "../agents/helpers/claude-rules.js";
 

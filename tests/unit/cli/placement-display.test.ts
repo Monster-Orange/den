@@ -1,10 +1,10 @@
 import { describe, expect, it } from "@jest/globals";
-import { renderDot, renderText } from "../../../src/ui/cli/graph-command.js";
+import { renderDot, renderText } from "../../../src/projects/graph-command.js";
 import {
   describeAppPlacement,
   describeRepoPlacement,
-} from "../../../src/ui/cli/applications-command.js";
-import type { DerivedGraph } from "../../../src/shared/environment-manager/derivation/types.js";
+} from "../../../src/apps/applications-command.js";
+import type { DerivedGraph } from "../../../src/projects/environment-manager/derivation/types.js";
 
 const graph: DerivedGraph = {
   nodes: ["shop-web", "shop-core", "shop-mixed"],

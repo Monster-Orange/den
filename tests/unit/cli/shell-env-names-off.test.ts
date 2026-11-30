@@ -2,7 +2,7 @@ import fs from "fs";
 import os from "os";
 import path from "path";
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
-import { shellEnvNames } from "../../../src/ui/cli/doctor-env-hold.js";
+import { shellEnvNames } from "../../../src/doctor/doctor-env-hold.js";
 
 let tmp: string;
 let shell: string;

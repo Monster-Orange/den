@@ -3,10 +3,10 @@ import {
   ACTOR_TOKEN_ENV,
   ACTOR_TOKEN_FILE_ENV,
   TEST_PERSON_ENV,
-} from "../shared/actor-token.js";
+} from "../sign-in/actor-token.js";
 
 export { TEST_PERSON_ENV };
-import { AGENT_ACTOR_ENV } from "../shared/sessions/env.js";
+import { AGENT_ACTOR_ENV } from "../sessions/env.js";
 
 export const TEST_PERSON_FLAG = "--test-person";
 export const TEST_PERSON_HEADER = "x-den-test-person";

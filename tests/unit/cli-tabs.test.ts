@@ -28,7 +28,7 @@ describe("cli tab sidecar", () => {
     const file = makeTempFile("cli-tabs.json");
     process.env.DEN_CLI_TABS_FILE = file;
     const { recordTab, lookupTab, forgetTab } =
-      await import("../../src/shared/cli-tabs.js");
+      await import("../../src/sessions/cli-tabs.js");
 
     recordTab("shop/api", {
       terminalApp: "iterm2",
@@ -48,11 +48,11 @@ describe("cli tab sidecar", () => {
   it("cleans up stale tabs when the terminal reports they no longer exist", async () => {
     const file = makeTempFile("cli-tabs.json");
     process.env.DEN_CLI_TABS_FILE = file;
-    const { tabExists } = await import("../../src/shared/terminal/tabs.js");
+    const { tabExists } = await import("../../src/sessions/terminal/tabs.js");
     const mockTabExists = tabExists as jest.MockedFunction<typeof tabExists>;
     mockTabExists.mockReturnValue(false);
     const { recordTab, cleanupStaleTabs, lookupTab } =
-      await import("../../src/shared/cli-tabs.js");
+      await import("../../src/sessions/cli-tabs.js");
 
     recordTab("shop/api", {
       terminalApp: "terminal",

@@ -2,8 +2,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
-import { NotificationStore } from "../../../src/shared/notifications";
-import { Attention } from "../../../src/ui/server/attention";
+import { NotificationStore } from "../../../src/notifications/notifications";
+import { Attention } from "../../../src/notifications/attention";
 
 let dir = "";
 const clock = Date.parse("2026-01-02T03:04:05.000Z");

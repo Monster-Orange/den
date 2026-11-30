@@ -5,7 +5,7 @@ import {
   isSafeRemote,
   redactRemote,
   SAFE_SLUG_RE,
-} from "../shared/environment-manager/git-remote.js";
+} from "./environment-manager/git-remote.js";
 
 export interface CloneAsk {
   source: string;

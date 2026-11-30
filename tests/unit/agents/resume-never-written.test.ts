@@ -3,17 +3,17 @@ import * as fs from "fs";
 import * as http from "http";
 import type { AddressInfo } from "net";
 import * as path from "path";
-import { connectHost } from "../../../src/shared/sessions/client.js";
-import { sessionPaths } from "../../../src/shared/sessions/paths.js";
+import { connectHost } from "../../../src/sessions/client.js";
+import { sessionPaths } from "../../../src/sessions/paths.js";
 import { readRecord, writeRecord } from "../../../src/shared/agents/records.js";
 import {
   noteCompaction,
   readRotation,
 } from "../../../src/shared/agents/rotation.js";
 import { setRotateValue } from "../../../src/shared/agents/rotate-settings.js";
-import * as ops from "../../../src/ui/cli/agent-ops.js";
+import * as ops from "../../../src/agents/agent-ops.js";
 import { cmdAgents } from "../../../src/ui/cli/agents-command.js";
-import { handleAgentRoutes } from "../../../src/ui/server/agent-routes.js";
+import { handleAgentRoutes } from "../../../src/agents/agent-routes.js";
 import {
   jsonApiErrors,
   newRequestId,

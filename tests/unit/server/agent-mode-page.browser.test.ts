@@ -2,11 +2,8 @@ import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
 import type { Browser, Page } from "playwright";
-import {
-  connectHost,
-  type HostClient,
-} from "../../../src/shared/sessions/client.js";
-import { sessionPaths } from "../../../src/shared/sessions/paths.js";
+import { connectHost, type HostClient } from "../../../src/sessions/client.js";
+import { sessionPaths } from "../../../src/sessions/paths.js";
 import type { ScriptedPty } from "../sessions/helpers/fake-pty.js";
 import { denAuth } from "./helpers/den-auth.js";
 import { signInPage } from "./helpers/signed-in.js";

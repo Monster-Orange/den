@@ -13,7 +13,7 @@ import {
   PREFLIGHT_PATH,
   UPLOAD_PATH,
   reportShotHub,
-} from "../../../src/ui/server/report-shot-hub.js";
+} from "../../../src/reports/report-shot-hub.js";
 
 interface Seen {
   method: string;

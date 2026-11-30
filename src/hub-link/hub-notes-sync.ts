@@ -1,4 +1,4 @@
-import { parseHubNote, type NotificationStore } from "../shared/notifications.js";
+import { parseHubNote, type NotificationStore } from "../notifications/notifications.js";
 
 export interface HubNotesDeps {
   store: NotificationStore;

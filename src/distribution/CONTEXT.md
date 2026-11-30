@@ -11,5 +11,5 @@
 
 ## Gotchas
 
-- `bin/den` starts `src/ui/cli/create-main.ts` (Start-up), which calls `runCreate` here. `src/ui/cli/create.ts` is a one-line shim until a later PR removes it.
+- `bin/den` starts `src/ui/cli/create-main.ts` (Start-up), which calls `runCreate` here.
 - `scripts/state-writes-allow.json` allows this file's two direct writes by path. Moving the file means moving that entry.

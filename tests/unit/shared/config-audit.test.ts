@@ -3,15 +3,15 @@ import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
 import * as yaml from "yaml";
-import { readAuditRows } from "../../../src/shared/audit-queue.js";
+import { readAuditRows } from "../../../src/logs-audit/audit-queue.js";
 
 let tmp: string;
 let state: string;
 let wsPath: string;
-let ws: typeof import("../../../src/shared/environment-manager/workspaces.js");
-let hub: typeof import("../../../src/shared/hub/hub-project-link.js");
-let seen: typeof import("../../../src/shared/hub/hub-links-seen.js");
-let audit: typeof import("../../../src/shared/config-audit.js");
+let ws: typeof import("../../../src/projects/environment-manager/workspaces.js");
+let hub: typeof import("../../../src/hub-link/hub-project-link.js");
+let seen: typeof import("../../../src/hub-link/hub-links-seen.js");
+let audit: typeof import("../../../src/logs-audit/config-audit.js");
 
 const A = { id: "proj_abc", slug: "abc", name: "Abc" };
 const B = { id: "proj_def", slug: "def", name: "Def" };
@@ -45,10 +45,10 @@ beforeAll(async () => {
   process.env.DEN_ROOT = tmp;
   process.env.DEN_HOME = state;
   wsPath = path.join(tmp, "config/local/workspaces.yml");
-  ws = await import("../../../src/shared/environment-manager/workspaces.js");
-  hub = await import("../../../src/shared/hub/hub-project-link.js");
-  seen = await import("../../../src/shared/hub/hub-links-seen.js");
-  audit = await import("../../../src/shared/config-audit.js");
+  ws = await import("../../../src/projects/environment-manager/workspaces.js");
+  hub = await import("../../../src/hub-link/hub-project-link.js");
+  seen = await import("../../../src/hub-link/hub-links-seen.js");
+  audit = await import("../../../src/logs-audit/config-audit.js");
 });
 afterAll(() => fs.rmSync(tmp, { recursive: true, force: true }));
 beforeEach(() => {

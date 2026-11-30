@@ -2,9 +2,12 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
-import { NotificationStore } from "../../../src/shared/notifications";
+import { NotificationStore } from "../../../src/notifications/notifications";
 import { attentionOf } from "../../../src/shared/agents/guardrails/attention-hook";
-import { Attention, RESUME_AFTER_MS } from "../../../src/ui/server/attention";
+import {
+  Attention,
+  RESUME_AFTER_MS,
+} from "../../../src/notifications/attention";
 
 let dir = "";
 let clock = Date.parse("2026-01-02T03:04:05.000Z");

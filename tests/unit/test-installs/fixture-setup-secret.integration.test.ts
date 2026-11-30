@@ -8,19 +8,16 @@ import { startDenServer, stopServer } from "../../child-servers.js";
 import {
   bindActorSession,
   mintActorToken,
-} from "../../../src/shared/actor-token.js";
+} from "../../../src/sign-in/actor-token.js";
 import { fixturePersonPath } from "../../../src/test-installs/fixture-person.js";
-import { sessionPaths } from "../../../src/shared/sessions/paths.js";
+import { sessionPaths } from "../../../src/sessions/paths.js";
 import { TEST_PERSON_HEADER } from "../../../src/test-installs/test-person.js";
 import {
   EDGE_PROOF,
   writeTestEdgeProof,
 } from "../server/helpers/edge-proof.js";
 import { readFixtureMadeBy } from "../../../src/test-installs/fixture-setup-secret.js";
-import {
-  personToken,
-  readWebSecret,
-} from "../../../src/shared/web/web-secret.js";
+import { personToken, readWebSecret } from "../../../src/sign-in/web-secret.js";
 
 const ENGINE = path.resolve(__dirname, "../../..");
 const TSX = path.join(ENGINE, "node_modules", ".bin", "tsx");

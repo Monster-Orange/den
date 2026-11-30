@@ -10,9 +10,9 @@ import {
   type QueuedJob,
   type RunnerEntry,
   type RunningJob,
-} from "../../../src/shared/gates/runner-entries.js";
-import { GateStore } from "../../../src/shared/gates/store.js";
-import { cmdGate, type GateDeps } from "../../../src/ui/cli/gate-command.js";
+} from "../../../src/gate/runner-entries.js";
+import { GateStore } from "../../../src/gate/store.js";
+import { cmdGate, type GateDeps } from "../../../src/gate/cli/gate-command.js";
 
 const tmps: string[] = [];
 afterEach(() => {

@@ -4,7 +4,7 @@ jest.mock("/page-kit/ui/dialog-den.js", () => ({
   askConfirm: async () => true,
 }));
 
-import { GATE_MEANINGS } from "../../../src/shared/gates/meanings.js";
+import { GATE_MEANINGS } from "../../../src/gate/meanings.js";
 import { DEN_SETTINGS as SETTINGS } from "../../../src/settings/ui/settings-registry.js";
 
 type Row = {

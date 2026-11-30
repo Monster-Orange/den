@@ -16,23 +16,23 @@ jest.mock("child_process", () => ({
   spawnSync: (...a: unknown[]) => mockSpawnSync(...a),
 }));
 
-import { readStacks } from "../../../src/shared/stacks/config.js";
+import { readStacks } from "../../../src/projects/stacks/config.js";
 import { product } from "../../../src/shared/product.js";
-import { renderOverride } from "../../../src/shared/stacks/render.js";
+import { renderOverride } from "../../../src/projects/stacks/render.js";
 import {
   resolveStackSecretEnv,
   stackRestartService,
   stackUp,
   type StackContext,
-} from "../../../src/shared/stacks/runtime.js";
-import { resolveStacksSecretEnv } from "../../../src/ui/cli/stack-command.js";
-import { EnvProvider } from "../../../src/shared/secrets/index.js";
-import type { SecretsProvider } from "../../../src/shared/secrets/types.js";
+} from "../../../src/projects/stacks/runtime.js";
+import { resolveStacksSecretEnv } from "../../../src/projects/stack-command.js";
+import { EnvProvider } from "../../../src/secrets/stores/index.js";
+import type { SecretsProvider } from "../../../src/secrets/stores/types.js";
 import type {
   ResolvedProject,
   StackConfig,
-} from "../../../src/shared/stacks/types.js";
-import type { EdgeConfig } from "../../../src/shared/edge/types.js";
+} from "../../../src/projects/stacks/types.js";
+import type { EdgeConfig } from "../../../src/edge/types.js";
 
 const FAKE = "sk-test-123";
 const REF = "proj/dev_personal/OPENAI_API_KEY";

@@ -2,7 +2,7 @@
 import { describe, it, expect, beforeEach, afterEach } from "@jest/globals";
 import { mkdir, rm, readFile, readdir } from "fs/promises";
 import { join } from "path";
-import { ResultWriter } from "../../../src/shared/results/result-writer.js";
+import { ResultWriter } from "../../../src/gate/results/result-writer.js";
 import type { TestResult } from "../../../src/shared/types/index.js";
 
 describe("ResultWriter", () => {

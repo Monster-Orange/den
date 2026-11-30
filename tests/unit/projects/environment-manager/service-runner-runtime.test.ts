@@ -19,8 +19,8 @@ jest.mock("../../../../src/projects/environment-manager/catalog.js");
 jest.mock("../../../../src/projects/environment-manager/workspaces.js");
 jest.mock("../../../../src/shared/process/spawn-streaming.js");
 jest.mock("../../../../src/shared/den-config.js");
-jest.mock("../../../../src/shared/terminal/tabs.js");
-jest.mock("../../../../src/shared/cli-tabs.js");
+jest.mock("../../../../src/sessions/terminal/tabs.js");
+jest.mock("../../../../src/sessions/cli-tabs.js");
 jest.mock("../../../../src/projects/environment-manager/opctl.js");
 
 import { readManifest } from "../../../../src/projects/manifest/read-manifest.js";
@@ -42,12 +42,12 @@ import {
   openTab,
   resolveTerminalApp,
   shellQuote,
-} from "../../../../src/shared/terminal/tabs.js";
+} from "../../../../src/sessions/terminal/tabs.js";
 import {
   forgetTab,
   lookupTab,
   recordTab,
-} from "../../../../src/shared/cli-tabs.js";
+} from "../../../../src/sessions/cli-tabs.js";
 import {
   isOpctlAvailable,
   devOpContainerNames,
@@ -67,7 +67,7 @@ import {
   unregisterDaemon,
   daemonRootOf,
 } from "../../../../src/projects/environment-manager/service-runner.js";
-import { reapDeadDaemons } from "../../../../src/ui/server/daemon-reaper.js";
+import { reapDeadDaemons } from "../../../../src/projects/daemon-reaper.js";
 
 const mockIsOpctlAvailable = isOpctlAvailable as jest.MockedFunction<
   typeof isOpctlAvailable

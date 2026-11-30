@@ -6,7 +6,7 @@ import ts from "typescript";
 import {
   heldActions,
   type HeldActionDeps,
-} from "../../../src/ui/server/held-actions.js";
+} from "../../../src/approvals/held-actions.js";
 
 const SRC = path.join(process.cwd(), "src");
 const PUBLIC = path.join(SRC, "ui", "server", "public");

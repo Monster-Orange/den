@@ -1,4 +1,4 @@
-import { type DetailKey } from "../shared/review-lines.js";
+import { type DetailKey } from "../approvals/review-lines.js";
 export {
   EXIT_WATCH_MS,
   STOP_WAIT_MS,

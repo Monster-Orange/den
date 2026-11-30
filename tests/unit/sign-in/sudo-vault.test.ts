@@ -67,7 +67,7 @@ import {
   saveSudoToVault,
   sudoVaultStatus,
 } from "../../../src/sign-in/auth/sudo-vault.js";
-import { resetSecretsProviderCache } from "../../../src/shared/secrets/index.js";
+import { resetSecretsProviderCache } from "../../../src/secrets/stores/index.js";
 
 const REF = {
   vault: "Team Vault",

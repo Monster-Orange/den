@@ -8,7 +8,7 @@ import {
   mintActorToken,
   revokeActorToken,
 } from "../../../src/sign-in/actor-token.js";
-import { sessionPaths } from "../../../src/shared/sessions/paths.js";
+import { sessionPaths } from "../../../src/sessions/paths.js";
 
 let dir = "";
 beforeEach(() => {

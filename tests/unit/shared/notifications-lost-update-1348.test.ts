@@ -8,7 +8,7 @@ import {
   notificationLockSettings,
   notificationsSaved,
   useNotificationConfig,
-} from "../../../src/shared/notifications.js";
+} from "../../../src/notifications/notifications.js";
 
 const tmps: string[] = [];
 const kids: ChildProcess[] = [];

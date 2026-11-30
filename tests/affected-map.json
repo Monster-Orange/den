@@ -7,16 +7,14 @@
     "A rule may also name `importers` (helper files: the tests that import them, by jest import graph, run too) and `mentions` (the browser specs that name a changed catalog key or its English text run too).",
     "tests/fixtures/ci-replay-cases.json holds the real CI failures of the replay (scripts/ci-replay.mjs); tests/unit/test-infra/affected-tests.test.ts fails if this map stops catching one.",
     "Issue 708: a test that starts Den as a process (bin/den, tsx on an entry, startDenServer) runs when its subject changes: the src files named like it, the src files it names, and the globs `subjects` gives it ({test: [globs]}). `subjectless` lists the ones with none yet; it only shrinks, and the selector test fails on a new one.",
-    "subjects: web-log-1344.integration names src/shared/web/web-log-file.ts only (the cap on tests a change to src/ui/server/index.ts runs). A change to serverLog in index.ts relies on the full run (ci:full) to run it."
+    "subjects: web-log-1344.integration names src/logs-audit/web-log-file.ts only (the cap on tests a change to src/ui/server/index.ts runs). A change to serverLog in index.ts relies on the full run (ci:full) to run it."
   ],
   "everything": [
     "packages/den-ui/**",
     "src/sign-in/request-guard.ts",
     "src/sign-in/route-classes.ts",
-    "src/ui/server/request-guard.ts",
-    "src/ui/server/route-classes.ts",
     "src/ui/server/regex-routes.ts",
-    "src/ui/server/ui-assets.ts",
+    "src/page-kit/ui-assets.ts",
     "src/shared/ui-language.ts",
     "package.json",
     "package-lock.json",
@@ -340,7 +338,6 @@
     "tests/unit/server/edge-unmanaged.integration.test.ts": [
       "src/edge/config.ts",
       "src/ui/server/index.ts",
-      "src/shared/edge/config.ts",
       "src/hub-link/index.ts"
     ],
     "tests/unit/server/agent-order.browser.test.ts": [
@@ -646,7 +643,6 @@
     ],
     "tests/unit/server/app-feeds-edit-1480.browser.test.ts": [
       "src/apps/app-feeds.ts",
-      "src/shared/agents/app-feeds.ts",
       "src/settings/ui/settings-common.js",
       "src/settings/ui/settings-registry.js",
       "src/settings/ui/settings-rows-agents.js",
@@ -944,7 +940,6 @@
       "src/startup/cli-main.ts",
       "src/startup/cli/*.ts",
       "src/shared/agents/sandbox.ts",
-      "src/ui/cli/web-command.ts",
       "src/hub-link/index.ts"
     ],
     "tests/unit/server/status-not-colour-1137.browser.test.ts": [
@@ -1073,8 +1068,7 @@
     "tests/unit/server/issue-601-loopback-address.integration.test.ts": [
       "src/ui/server/index.ts",
       "src/edge/named-address.ts",
-      "src/hub-link/index.ts",
-      "src/ui/server/named-address.ts"
+      "src/hub-link/index.ts"
     ],
     "tests/unit/server/issue-819-device-approval.integration.test.ts": [
       "src/sign-in/pair-requests.ts",
@@ -1159,7 +1153,7 @@
     "tests/unit/test-installs/test-operator-acts.integration.test.ts": [
       "src/test-installs/test-operator.ts",
       "src/agents/agent-ops.ts",
-      "src/ui/server/agent-routes.ts",
+      "src/agents/agent-routes.ts",
       "src/sign-in/request-guard.ts"
     ],
     "tests/unit/test-installs/test-operator-edge.integration.test.ts": [
@@ -3791,8 +3785,7 @@
         "src/sign-in/person-server-cli.ts",
         "src/startup/cli-main.ts",
         "src/startup/cli/*.ts",
-        "src/ui/cli/agents-command.ts",
-        "src/ui/cli/web-command.ts"
+        "src/ui/cli/agents-command.ts"
       ],
       "run": ["tests/unit/cli/issue-989-through-server.test.ts"],
       "why": "starts Den as a process: its subject"
@@ -3854,12 +3847,7 @@
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": [
-        "src/secrets/secret-env.ts",
-        "src/secrets/stores/secret-env.ts",
-        "src/shared/secret-env.ts",
-        "src/shared/secrets/secret-env.ts"
-      ],
+      "when": ["src/secrets/secret-env.ts", "src/secrets/stores/secret-env.ts"],
       "run": ["tests/unit/cli/secret-env.integration.test.ts"],
       "why": "starts Den as a process: its subject"
     },
@@ -3888,7 +3876,7 @@
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": ["src/shared/cli/table.ts", "src/ui/cli/table.ts"],
+      "when": ["src/shared/cli/table.ts"],
       "run": ["tests/unit/cli/table.test.ts"],
       "why": "starts Den as a process: its subject"
     },
@@ -3902,7 +3890,7 @@
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": ["src/projects/validate-all.ts", "src/ui/cli/validate-all.ts"],
+      "when": ["src/projects/validate-all.ts"],
       "run": ["tests/unit/cli/validate-all.integration.test.ts"],
       "why": "starts Den as a process: its subject"
     },
@@ -4001,8 +3989,7 @@
     {
       "when": [
         "src/hub-link/hub-approval.ts",
-        "src/shared/agents/guardrails/attention-hook.ts",
-        "src/ui/server/hub-approval.ts"
+        "src/shared/agents/guardrails/attention-hook.ts"
       ],
       "run": ["tests/unit/hub-link/hub-approval.integration.test.ts"],
       "why": "starts Den as a process: its subject"
@@ -4012,11 +3999,7 @@
         "src/hub-link/hub-delivery-journal.ts",
         "src/hub-link/hub-delivery-loop.ts",
         "src/hub-link/hub-delivery-service.ts",
-        "src/hub-link/hub-delivery.ts",
-        "src/shared/hub/hub-delivery-journal.ts",
-        "src/shared/hub/hub-delivery-loop.ts",
-        "src/shared/hub/hub-delivery.ts",
-        "src/ui/server/hub-delivery-service.ts"
+        "src/hub-link/hub-delivery.ts"
       ],
       "run": ["tests/unit/hub-link/hub-delivery.integration.test.ts"],
       "why": "starts Den as a process: its subject"
@@ -4027,10 +4010,7 @@
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": [
-        "src/hub-link/hub-editions.ts",
-        "src/shared/hub/hub-editions.ts"
-      ],
+      "when": ["src/hub-link/hub-editions.ts"],
       "run": ["tests/unit/hub-link/hub-editions.integration.test.ts"],
       "why": "starts Den as a process: its subject"
     },
@@ -4051,7 +4031,7 @@
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": ["src/hub-link/hub-switch.ts", "src/ui/server/hub-switch.ts"],
+      "when": ["src/hub-link/hub-switch.ts"],
       "run": ["tests/unit/hub-link/hub-switch.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
@@ -4074,9 +4054,7 @@
     {
       "when": [
         "src/hub-link/hub-tools-service.ts",
-        "src/hub-link/hub-tools.ts",
-        "src/shared/hub/hub-tools.ts",
-        "src/ui/server/hub-tools-service.ts"
+        "src/hub-link/hub-tools.ts"
       ],
       "run": ["tests/unit/hub-link/hub-tools.integration.test.ts"],
       "why": "starts Den as a process: its subject"
@@ -4476,20 +4454,12 @@
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": [
-        "src/notifications/alerts.ts",
-        "src/shared/alerts.ts",
-        "src/ui/server/alerts.ts"
-      ],
+      "when": ["src/notifications/alerts.ts"],
       "run": ["tests/unit/server/alerts.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": [
-        "src/notifications/alerts.ts",
-        "src/shared/alerts.ts",
-        "src/ui/server/alerts.ts"
-      ],
+      "when": ["src/notifications/alerts.ts"],
       "run": ["tests/unit/server/alerts.integration.test.ts"],
       "why": "starts Den as a process: its subject"
     },
@@ -4507,8 +4477,7 @@
         "src/settings/ui/settings-ui-hub-project.js",
         "src/settings/ui/settings-ui-hub.js",
         "src/settings/ui/settings-ui-projects.js",
-        "src/settings/ui/settings-ui-runtimes.js",
-        "src/shared/agents/app-feeds.ts"
+        "src/settings/ui/settings-ui-runtimes.js"
       ],
       "run": ["tests/unit/server/app-feeds-edit-1480.browser.test.ts"],
       "why": "starts Den as a process: its subject"
@@ -4530,10 +4499,7 @@
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": [
-        "src/approvals/approval-routes.ts",
-        "src/ui/server/approval-routes.ts"
-      ],
+      "when": ["src/approvals/approval-routes.ts"],
       "run": ["tests/unit/server/approval-routes.integration.test.ts"],
       "why": "starts Den as a process: its subject"
     },
@@ -4590,9 +4556,7 @@
       "when": [
         "src/notifications/attention.ts",
         "src/notifications/bell-prefs.ts",
-        "src/sessions/bell.ts",
-        "src/shared/sessions/bell.ts",
-        "src/ui/server/bell-prefs.ts"
+        "src/sessions/bell.ts"
       ],
       "run": ["tests/unit/server/bell.browser.test.ts"],
       "why": "starts Den as a process: its subject"
@@ -4625,10 +4589,7 @@
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": [
-        "src/coach/coach-apply-routes.ts",
-        "src/ui/server/coach-apply-routes.ts"
-      ],
+      "when": ["src/coach/coach-apply-routes.ts"],
       "run": ["tests/unit/server/coach-apply.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
@@ -4636,8 +4597,7 @@
       "when": [
         "src/coach/coach-routes.ts",
         "src/coach/findings.ts",
-        "src/gate/pillars/security/findings.ts",
-        "src/ui/server/coach-routes.ts"
+        "src/gate/pillars/security/findings.ts"
       ],
       "run": ["tests/unit/server/coach-routes.integration.test.ts"],
       "why": "starts Den as a process: its subject"
@@ -4665,11 +4625,7 @@
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": [
-        "src/edge/web-command.ts",
-        "src/shared/crash-loop.ts",
-        "src/updates/crash-loop.ts"
-      ],
+      "when": ["src/edge/web-command.ts", "src/updates/crash-loop.ts"],
       "run": ["tests/unit/server/crash-loop.integration.test.ts"],
       "why": "starts Den as a process: its subject"
     },
@@ -4730,7 +4686,6 @@
       "when": [
         "src/edge/config.ts",
         "src/hub-link/index.ts",
-        "src/shared/edge/config.ts",
         "src/ui/server/index.ts"
       ],
       "run": ["tests/unit/server/edge-unmanaged.integration.test.ts"],
@@ -4866,8 +4821,7 @@
       "when": [
         "src/edge/named-address.ts",
         "src/hub-link/index.ts",
-        "src/ui/server/index.ts",
-        "src/ui/server/named-address.ts"
+        "src/ui/server/index.ts"
       ],
       "run": [
         "tests/unit/server/issue-601-loopback-address.integration.test.ts"
@@ -4958,9 +4912,7 @@
     {
       "when": [
         "src/notifications/notifications-command.ts",
-        "src/notifications/notifications.ts",
-        "src/shared/notifications.ts",
-        "src/ui/cli/notifications-command.ts"
+        "src/notifications/notifications.ts"
       ],
       "run": ["tests/unit/server/notifications.integration.test.ts"],
       "why": "starts Den as a process: its subject"
@@ -4971,7 +4923,7 @@
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": ["src/projects/org-sources.ts", "src/shared/org-sources.ts"],
+      "when": ["src/projects/org-sources.ts"],
       "run": ["tests/unit/server/org-sources.integration.test.ts"],
       "why": "starts Den as a process: its subject"
     },
@@ -5152,15 +5104,12 @@
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": [
-        "src/projects/environment-manager/restore-on-boot.ts",
-        "src/shared/environment-manager/restore-on-boot.ts"
-      ],
+      "when": ["src/projects/environment-manager/restore-on-boot.ts"],
       "run": ["tests/unit/server/restore-on-boot.integration.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": ["src/gate/run-outcome.ts", "src/shared/run-outcome.ts"],
+      "when": ["src/gate/run-outcome.ts"],
       "run": ["tests/unit/server/run-outcome.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
@@ -5721,7 +5670,7 @@
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": ["src/sessions/den-pty.ts", "src/shared/sessions/den-pty.ts"],
+      "when": ["src/sessions/den-pty.ts"],
       "run": ["tests/unit/sessions/den-pty.integration.test.ts"],
       "why": "starts Den as a process: its subject"
     },
@@ -5771,18 +5720,12 @@
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": [
-        "src/shared/fixture-person.ts",
-        "src/test-installs/fixture-person.ts"
-      ],
+      "when": ["src/test-installs/fixture-person.ts"],
       "run": ["tests/unit/test-installs/fixture-person.integration.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": [
-        "src/shared/fixture-setup-secret.ts",
-        "src/test-installs/fixture-setup-secret.ts"
-      ],
+      "when": ["src/test-installs/fixture-setup-secret.ts"],
       "run": [
         "tests/unit/test-installs/fixture-setup-secret.integration.test.ts"
       ],
@@ -5791,9 +5734,9 @@
     {
       "when": [
         "src/agents/agent-ops.ts",
+        "src/agents/agent-routes.ts",
         "src/sign-in/request-guard.ts",
-        "src/test-installs/test-operator.ts",
-        "src/ui/server/agent-routes.ts"
+        "src/test-installs/test-operator.ts"
       ],
       "run": [
         "tests/unit/test-installs/test-operator-acts.integration.test.ts"
@@ -5813,30 +5756,21 @@
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": [
-        "src/shared/test-operator.ts",
-        "src/test-installs/test-operator.ts"
-      ],
+      "when": ["src/test-installs/test-operator.ts"],
       "run": ["tests/unit/test-installs/test-operator.integration.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
       "when": [
-        "src/shared/test-person.ts",
         "src/test-installs/test-person-cli.ts",
         "src/test-installs/test-person-held.ts",
-        "src/test-installs/test-person.ts",
-        "src/ui/cli/test-person.ts",
-        "src/ui/server/test-person-held.ts"
+        "src/test-installs/test-person.ts"
       ],
       "run": ["tests/unit/test-installs/test-person.integration.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": [
-        "src/shared/test-resolve.ts",
-        "src/test-installs/test-resolve.ts"
-      ],
+      "when": ["src/test-installs/test-resolve.ts"],
       "run": ["tests/unit/test-installs/test-resolve.integration.test.ts"],
       "why": "starts Den as a process: its subject"
     },

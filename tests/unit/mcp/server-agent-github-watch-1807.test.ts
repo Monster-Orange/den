@@ -5,9 +5,9 @@ import {
   SERVER_AGENT_ID,
   SERVER_SCOPE,
 } from "../../../src/shared/agents/server-agent.js";
-import { handleGithubWatchRoutes } from "../../../src/ui/server/github-watch-routes.js";
-import { GithubWatcher } from "../../../src/shared/github-watch/watcher.js";
-import type { Delivery } from "../../../src/shared/hub/hub-delivery.js";
+import { handleGithubWatchRoutes } from "../../../src/github/github-watch-routes.js";
+import { GithubWatcher } from "../../../src/github/watch/watcher.js";
+import type { Delivery } from "../../../src/hub-link/hub-delivery.js";
 import { FakeGithub } from "../shared/github-watch/fake-github.js";
 import { Readable } from "stream";
 import type * as http from "http";

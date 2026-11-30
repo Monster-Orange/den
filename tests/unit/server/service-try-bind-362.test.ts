@@ -2,7 +2,7 @@ import { describe, expect, it } from "@jest/globals";
 import {
   heldActions,
   type HeldActionDeps,
-} from "../../../src/ui/server/held-actions.js";
+} from "../../../src/approvals/held-actions.js";
 
 function fakes() {
   let command = "npm run dev";

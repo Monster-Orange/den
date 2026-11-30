@@ -11,7 +11,7 @@ import {
   shellHtml,
   topBarHtml,
 } from "../../../packages/den-ui/src/shell-html.js";
-import { KIT_FILES, KIT_PAGE_CSS } from "../../../src/ui/server/ui-assets.js";
+import { KIT_FILES, KIT_PAGE_CSS } from "../../../src/page-kit/ui-assets.js";
 import { tempDirs } from "../../temp-dirs.js";
 
 const tempDir = tempDirs();

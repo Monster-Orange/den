@@ -100,8 +100,7 @@ describe("every page mounts the shell", () => {
   );
 
   it("is served", async () => {
-    const { domainUiFile } =
-      await import("../../../src/ui/server/ui-assets.js");
+    const { domainUiFile } = await import("../../../src/page-kit/ui-assets.js");
     expect(
       domainUiFile(
         "/page-frame/ui/shell.js",

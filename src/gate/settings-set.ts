@@ -2,9 +2,13 @@ import {
   settingChoice,
   type PolicySetting,
   type SettingCategory,
-} from "../shared/approval-policy.js";
+} from "../approvals/approval-policy.js";
 import type { InstallMode } from "../shared/den-config.js";
-import { line, reviewLines, type DetailKey } from "../shared/review-lines.js";
+import {
+  line,
+  reviewLines,
+  type DetailKey,
+} from "../approvals/review-lines.js";
 import { plainText } from "../shared/agents/sandbox-set.js";
 import {
   checkGatePatch,

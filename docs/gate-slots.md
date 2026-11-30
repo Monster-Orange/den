@@ -883,7 +883,7 @@ Settings › Server › CI runner entries; an agent asks with the held write
 `gate_runner_entry_set`, which always waits for the person's Allow.
 
 For now these are settings only: Den doesn't start runners yet. A pure
-plan (`planRunners`, `src/shared/gates/runner-entries.ts`) says which
+plan (`planRunners`, `src/gate/runner-entries.ts`) says which
 queued job may start on which box. A job takes the first entry for its
 repo that carries all its labels, whose box is open, whose own count isn't
 reached and, for a heavy entry, whose box has a free gate slot. So two
@@ -893,7 +893,7 @@ repos on a box with one heavy slot never run at once.
 
 A test that starts a container of its own (a database, a cache) labels it
 so the gate can remove it when the run ends. Add the labels from
-`ephemeralLabels(process.env)` (in `src/shared/gates/ephemeral.ts`) to
+`ephemeralLabels(process.env)` (in `src/gate/ephemeral.ts`) to
 `docker run`:
 
 | Label            | Value                                                      |

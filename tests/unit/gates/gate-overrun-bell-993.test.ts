@@ -9,11 +9,11 @@ import {
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import { GATE_DEFAULTS, overrunBell } from "../../../src/shared/gates/rules.js";
-import { GateStore, checkGatePatch } from "../../../src/shared/gates/store.js";
-import { gateOverrunWaiting } from "../../../src/ui/server/gate-overrun-bell.js";
-import { GateNotices } from "../../../src/ui/server/gate-notices.js";
-import type { Delivery } from "../../../src/shared/hub/hub-delivery.js";
+import { GATE_DEFAULTS, overrunBell } from "../../../src/gate/rules.js";
+import { GateStore, checkGatePatch } from "../../../src/gate/store.js";
+import { gateOverrunWaiting } from "../../../src/gate/gate-overrun-bell.js";
+import { GateNotices } from "../../../src/gate/gate-notices.js";
+import type { Delivery } from "../../../src/hub-link/hub-delivery.js";
 
 const tmps: string[] = [];
 afterEach(() => {
@@ -229,9 +229,9 @@ describe("GET /api/notifications lists it in `waiting` (issue 993)", () => {
   it("after the held writes; gone once the slot ends", async () => {
     const http = await import("http");
     const { NotificationStore } =
-      await import("../../../src/shared/notifications.js");
+      await import("../../../src/notifications/notifications.js");
     const { handleNotificationRoutes } =
-      await import("../../../src/ui/server/notification-routes.js");
+      await import("../../../src/notifications/notification-routes.js");
     const t = setup();
     const e = agentRun(t.store);
     t.advance(25 * MIN);

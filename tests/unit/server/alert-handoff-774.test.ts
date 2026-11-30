@@ -2,8 +2,8 @@ import { describe, expect, it } from "@jest/globals";
 import {
   AlertHandoff,
   type TabEvent,
-} from "../../../src/ui/server/alert-handoff.js";
-import type { Alert } from "../../../src/ui/server/alert-feed.js";
+} from "../../../src/notifications/alert-handoff.js";
+import type { Alert } from "../../../src/notifications/alert-feed.js";
 
 const PHONE = "https://push.example/phone";
 const LAPTOP = "https://push.example/laptop";

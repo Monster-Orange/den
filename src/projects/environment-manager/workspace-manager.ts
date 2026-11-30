@@ -5,7 +5,7 @@ import * as path from "path";
 import { DEN_WORKSPACES_DIR, DEN_SERVICES_DIR } from "./workspaces.js";
 import { assertOwnWorkspaceDir } from "./workspaces-root.js";
 import { getDistRoot } from "../../shared/paths.js";
-import { readManifest } from "../../shared/manifest/read-manifest.js";
+import { readManifest } from "../manifest/read-manifest.js";
 import { readUserConfig } from "../../shared/den-config.js";
 import {
   spawnInteractive,

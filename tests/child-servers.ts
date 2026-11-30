@@ -6,8 +6,8 @@ import * as os from "os";
 import * as path from "path";
 import { isTmpDir, resolveOn, sentinelDir, withSentinel } from "./sentinel.js";
 import { boxOwnPort } from "@monster-orange/den/pw-guard";
-import { connectHost } from "../src/shared/sessions/client.js";
-import { sessionPaths } from "../src/shared/sessions/paths.js";
+import { connectHost } from "../src/sessions/client.js";
+import { sessionPaths } from "../src/sessions/paths.js";
 
 const REGISTRY_DIR = path.join(os.tmpdir(), "den-test-children");
 const STATE_DIRS = new Map<number, string>();

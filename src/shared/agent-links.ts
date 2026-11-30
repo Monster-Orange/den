@@ -1,6 +1,6 @@
 import { isServerScope } from "./agents/server-agent.js";
-import { isLoopbackUrl } from "./web/web-url-check.js";
-import { readWebUrl } from "./web/web-url.js";
+import { isLoopbackUrl } from "../edge/web-url-check.js";
+import { readWebUrl } from "../edge/web-url.js";
 import type { UserConfig } from "./den-config.js";
 
 export const ADDRESS_SETTING_PAGE = "/settings#server.address";

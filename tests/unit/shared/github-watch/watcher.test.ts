@@ -2,9 +2,9 @@ import { beforeEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import { GithubWatcher } from "../../../../src/shared/github-watch/watcher.js";
-import type { GithubWatchSettings } from "../../../../src/shared/github-watch/settings.js";
-import type { Delivery } from "../../../../src/shared/hub/hub-delivery.js";
+import { GithubWatcher } from "../../../../src/github/watch/watcher.js";
+import type { GithubWatchSettings } from "../../../../src/github/watch/settings.js";
+import type { Delivery } from "../../../../src/hub-link/hub-delivery.js";
 import { FakeGithub } from "./fake-github.js";
 
 const A = "acme/north";

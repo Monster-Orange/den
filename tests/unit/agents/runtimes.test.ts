@@ -12,7 +12,7 @@ import {
   ownFilesDenyRules,
   stateDirDenyRules,
 } from "../../../src/shared/agents/den-claude.js";
-import { HUB_HEADERS_HELPER } from "../../../src/ui/cli/agent-ops.js";
+import { HUB_HEADERS_HELPER } from "../../../src/agents/agent-ops.js";
 import { denied, readDenied } from "./helpers/claude-rules.js";
 import {
   getStrategy,

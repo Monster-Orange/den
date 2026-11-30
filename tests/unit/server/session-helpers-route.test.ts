@@ -2,12 +2,12 @@ import { describe, expect, it } from "@jest/globals";
 import {
   agentRefusal,
   type AgentPrincipal,
-} from "../../../src/ui/server/request-guard.js";
-import { routeClass } from "../../../src/ui/server/route-classes.js";
+} from "../../../src/sign-in/request-guard.js";
+import { routeClass } from "../../../src/sign-in/route-classes.js";
 import {
   helpersRunningIn,
   SESSION_HELPERS_PATH,
-} from "../../../src/ui/server/session-routes.js";
+} from "../../../src/sessions/session-routes.js";
 
 const agent: AgentPrincipal = {
   kind: "agent",

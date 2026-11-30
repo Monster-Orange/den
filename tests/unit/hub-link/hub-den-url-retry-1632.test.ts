@@ -11,7 +11,7 @@ import {
   type DenUrlTell,
 } from "../../../src/hub-link/hub-den-url.js";
 import { HubCallError } from "../../../src/hub-link/hub.js";
-import { setConfigAuditSink } from "../../../src/shared/config-audit.js";
+import { setConfigAuditSink } from "../../../src/logs-audit/config-audit.js";
 import {
   HubConnect,
   type HubConnectDeps,

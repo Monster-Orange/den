@@ -8,10 +8,10 @@ import {
   realSwapUsedGb,
   swapGbFromMeminfo,
   swapGbFromSysctl,
-} from "../../../src/shared/gates/store.js";
-import { GATE_DEFAULTS, swapHold } from "../../../src/shared/gates/rules.js";
-import { gateView } from "../../../src/shared/gates/view.js";
-import { slotLine } from "../../../src/ui/cli/gate-command.js";
+} from "../../../src/gate/store.js";
+import { GATE_DEFAULTS, swapHold } from "../../../src/gate/rules.js";
+import { gateView } from "../../../src/gate/view.js";
+import { slotLine } from "../../../src/gate/cli/gate-command.js";
 
 const T0 = Date.parse("2026-11-22T21:21:00Z");
 const tmps: string[] = [];

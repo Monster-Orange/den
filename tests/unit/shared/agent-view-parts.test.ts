@@ -3,7 +3,7 @@ import * as fs from "fs";
 import * as http from "http";
 import * as os from "os";
 import * as path from "path";
-import { readWebAuthConfig } from "../../../src/shared/web/web-session.js";
+import { readWebAuthConfig } from "../../../src/sign-in/web-session.js";
 import {
   patchCliRows,
   PERSON_ONLY_SETTINGS,
@@ -14,11 +14,11 @@ import {
   notAPersonOf,
   principalOf,
   setPrincipal,
-} from "../../../src/ui/server/request-guard.js";
-import { personVia } from "../../../src/ui/server/first-run.js";
+} from "../../../src/sign-in/request-guard.js";
+import { personVia } from "../../../src/sign-in/first-run.js";
 import { assertAllowedRequest, type DenApi } from "../../../src/ui/mcp/api.js";
 import { DenHttpError } from "../../../src/ui/mcp/api.js";
-import { callTool, toolsFor } from "../../../src/ui/mcp/tools.js";
+import { callTool, toolsFor } from "../../../src/mcp/tools.js";
 import type { ResolvedMcpConfig } from "../../../src/shared/den-config.js";
 
 describe("clause 4: the Setting", () => {

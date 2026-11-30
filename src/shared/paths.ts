@@ -7,7 +7,7 @@ import {
   readEnv,
   type ProductProfile,
 } from "./profile.js";
-import { ownStateDirOf } from "./state-folder.js";
+import { ownStateDirOf } from "../secrets/state-folder.js";
 
 export const ENGINE_PACKAGE = "@monster-orange/den";
 

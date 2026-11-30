@@ -1,8 +1,8 @@
 import { DEFAULT_PORT } from "../shared/constants.js";
-import { readWebPort } from "../shared/edge/config.js";
+import { readWebPort } from "../edge/config.js";
 import { product } from "../shared/product.js";
-import { cliAuthHeaders } from "../shared/web/web-secret.js";
-import { denWebBase } from "../shared/web/web-dial.js";
+import { cliAuthHeaders } from "../sign-in/web-secret.js";
+import { denWebBase } from "../edge/web-dial.js";
 
 export const APPROVALS_HELP = {
   usage: "approvals withdraw <id> | approvals list --mine",

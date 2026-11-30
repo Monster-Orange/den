@@ -55,8 +55,8 @@ import {
 } from "./lifecycle-cli.js";
 import * as fs from "fs";
 import * as path from "path";
-import { SKILL_PACK_CACHE } from "../shared/skill-packs/build.js";
-import { SKILL_PACK_RUNTIMES } from "../shared/skill-packs/launch.js";
+import { SKILL_PACK_CACHE } from "../projects/skill-packs/build.js";
+import { SKILL_PACK_RUNTIMES } from "../projects/skill-packs/launch.js";
 import {
   type RelaunchReason,
   type RotationEntry,
@@ -70,20 +70,20 @@ import {
   handoffPrompt,
   archiveHandoff,
 } from "../shared/agents/rotation.js";
-import type { SessionInfo } from "../shared/sessions/types.js";
-import { auditConfig } from "../shared/config-audit.js";
+import type { SessionInfo } from "../sessions/types.js";
+import { auditConfig } from "../logs-audit/config-audit.js";
 import { agentRecord, inProject } from "./import-create-cli.js";
 import { syncCatalog, rotationOf } from "./personas-cli.js";
 import { checkHandoff } from "../shared/agents/handoff.js";
 import { isServerScope } from "../shared/agents/server-agent.js";
 import { personTimeZone } from "../shared/time-zone.js";
-import { revokeAgentTokens } from "../shared/actor-token.js";
+import { revokeAgentTokens } from "../sign-in/actor-token.js";
 import { removeSessionTmp } from "../shared/agents/sandbox.js";
-import { noteHubUnbindFailed } from "../shared/hub-agent-tokens.js";
+import { noteHubUnbindFailed } from "../hub-link/hub-agent-tokens.js";
 import type { RestartQueue } from "../shared/agents/restart-queue.js";
 import { readActivity } from "../shared/agents/activity.js";
-import { redactSecrets } from "../shared/redact.js";
-import { NotificationStore } from "../shared/notifications.js";
+import { redactSecrets } from "../secrets/redact.js";
+import { NotificationStore } from "../notifications/notifications.js";
 import { inputState, sendFirstInstruction } from "./input-cli.js";
 
 export function permissionNow(

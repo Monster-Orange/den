@@ -6,7 +6,7 @@ import {
   HUB_RENAME_ROUTE,
   type HubRenameRouteDeps,
 } from "../../../src/hub-link/hub-rename-routes.js";
-import { AUDIT_HEADERS } from "../../../src/shared/agent-actor.js";
+import { AUDIT_HEADERS } from "../../../src/sign-in/agent-actor.js";
 import type {
   HubProjectLink,
   HubRename,

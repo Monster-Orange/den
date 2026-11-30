@@ -22,8 +22,8 @@ import {
   checkLoginCode,
   mintLoginCode,
   readWebAuthConfig,
-} from "../../../src/shared/web/web-session.js";
-import { ensureWebSecret } from "../../../src/shared/web/web-secret.js";
+} from "../../../src/sign-in/web-session.js";
+import { ensureWebSecret } from "../../../src/sign-in/web-secret.js";
 
 let tmp = "";
 beforeEach(() => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@jest/globals";
 import { assertAllowedRequest, type DenApi } from "../../../src/ui/mcp/api.js";
-import { callTool, toolsFor } from "../../../src/ui/mcp/tools.js";
+import { callTool, toolsFor } from "../../../src/mcp/tools.js";
 import type { ResolvedMcpConfig } from "../../../src/shared/den-config.js";
 import { AGENT_VIEW_LINK_NOTE } from "../../../src/shared/agent-view-note.js";
 

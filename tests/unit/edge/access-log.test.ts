@@ -7,7 +7,7 @@ import {
   maskRequestPath,
   readAccessLogConfig,
   requestIdOf,
-} from "../../../src/shared/edge/access-log.js";
+} from "../../../src/edge/access-log.js";
 import {
   accessPaths,
   edgeAccessHealthy,
@@ -15,14 +15,14 @@ import {
   prepareAccessRaw,
   rawAccessWarning,
   sweepAccessLog,
-} from "../../../src/shared/edge/access-sweep.js";
+} from "../../../src/edge/access-sweep.js";
 import {
   accessLogArgs,
   renderEdgeCompose,
   traefikMajor,
-} from "../../../src/shared/edge/render.js";
-import { edgeUpNotices } from "../../../src/shared/edge/runtime.js";
-import type { EdgeConfig } from "../../../src/shared/edge/types.js";
+} from "../../../src/edge/render.js";
+import { edgeUpNotices } from "../../../src/edge/runtime.js";
+import type { EdgeConfig } from "../../../src/edge/types.js";
 
 const SECRET = "s3cr3t-0ne-t1me";
 const on = readAccessLogConfig(true);

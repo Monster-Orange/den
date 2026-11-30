@@ -1,5 +1,5 @@
 import chalk from "chalk";
-import type { ServiceHealthResult } from "../shared/environment-manager/health.js";
+import type { ServiceHealthResult } from "../projects/environment-manager/health.js";
 
 import { product } from "../shared/product.js";
 import type { RepoRollup } from "./rollup.js";

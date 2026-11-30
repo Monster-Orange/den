@@ -11,8 +11,8 @@ jest.mock("../../../../src/projects/environment-manager/catalog.js");
 jest.mock("../../../../src/projects/environment-manager/workspaces.js");
 jest.mock("../../../../src/shared/process/spawn-streaming.js");
 jest.mock("../../../../src/shared/den-config.js");
-jest.mock("../../../../src/shared/terminal/tabs.js");
-jest.mock("../../../../src/shared/cli-tabs.js");
+jest.mock("../../../../src/sessions/terminal/tabs.js");
+jest.mock("../../../../src/sessions/cli-tabs.js");
 jest.mock("../../../../src/projects/environment-manager/opctl.js");
 
 import { readManifest } from "../../../../src/projects/manifest/read-manifest.js";
@@ -29,7 +29,7 @@ import {
   spawnStreaming,
 } from "../../../../src/shared/process/spawn-streaming.js";
 import { readUserConfig } from "../../../../src/shared/den-config.js";
-import { openTab, shellQuote } from "../../../../src/shared/terminal/tabs.js";
+import { openTab, shellQuote } from "../../../../src/sessions/terminal/tabs.js";
 import {
   forceStopOpctlContainers,
   listRunningOpctlContainers,
@@ -40,12 +40,12 @@ import {
   previewServiceSecretEnv,
   runServiceCommand,
 } from "../../../../src/projects/environment-manager/service-runner.js";
-import { EnvProvider } from "../../../../src/shared/secrets/index.js";
+import { EnvProvider } from "../../../../src/secrets/stores/index.js";
 import {
   forgetSecretValues,
   maskSecretValues,
-} from "../../../../src/shared/secret-values.js";
-import type { SecretsProvider } from "../../../../src/shared/secrets/types.js";
+} from "../../../../src/secrets/secret-values.js";
+import type { SecretsProvider } from "../../../../src/secrets/stores/types.js";
 
 const FAKE = "sk-test-123";
 const REF = "proj/dev_personal/SOME_KEY";

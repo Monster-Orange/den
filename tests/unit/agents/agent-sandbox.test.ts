@@ -24,9 +24,9 @@ import {
   sandboxLines,
   type SandboxReport,
 } from "../../../src/ui/cli/agents-command.js";
-import { agentSandboxInput } from "../../../src/ui/cli/agent-ops.js";
+import { agentSandboxInput } from "../../../src/agents/agent-ops.js";
 import { cleanupRigs, rig } from "./helpers/rig.js";
-import { readAuditRows } from "../../../src/shared/audit-queue.js";
+import { readAuditRows } from "../../../src/logs-audit/audit-queue.js";
 import {
   readAgentsConfig,
   type DenConfig,
@@ -525,7 +525,7 @@ describe("an agent in bypass mode, in its sandbox (issue 936)", () => {
       const repo = path.resolve(__dirname, "..", "..", "..");
       fs.writeFileSync(
         script,
-        `import { auditConfig } from ${JSON.stringify(path.join(repo, "src", "shared", "config-audit.ts"))};\n` +
+        `import { auditConfig } from ${JSON.stringify(path.join(repo, "src", "logs-audit", "config-audit.ts"))};\n` +
           `auditConfig({ verb: "agents", detail: "restart a1 in north: ok" }, process.argv[2]);\n`,
       );
       const tsx = path.join(repo, "node_modules", ".bin", "tsx");

@@ -12,7 +12,7 @@ import {
   withOrgMembership,
   type OrgContext,
 } from "../../../../src/projects/environment-manager/workspace-org.js";
-import { listOrgs } from "../../../../src/shared/manifest/service-links.js";
+import { listOrgs } from "../../../../src/projects/manifest/service-links.js";
 
 type Bp = ResolvedWorkspaceBlueprint;
 

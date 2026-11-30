@@ -8,24 +8,24 @@ import {
   updateDen,
   updateStateFile,
   type UpdateDeps,
-} from "../../../src/ui/server/den-update.js";
+} from "../../../src/updates/den-update.js";
 import {
   commitPin,
   compareLink,
   pinGit,
   readPinRecord,
   type PinCommitDeps,
-} from "../../../src/ui/server/pin-commit.js";
-import { heldActions } from "../../../src/ui/server/held-actions.js";
+} from "../../../src/updates/pin-commit.js";
+import { heldActions } from "../../../src/approvals/held-actions.js";
 import {
   HELD_WRITE_RISK,
   policyFor,
-} from "../../../src/shared/approval-policy.js";
+} from "../../../src/approvals/approval-policy.js";
 import {
   updateCheck,
   type UpdateCheckDeps,
   type UpdateWait,
-} from "../../../src/ui/server/update-check.js";
+} from "../../../src/updates/update-check.js";
 
 const NAME = "@example/den";
 let tmp: string;

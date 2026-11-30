@@ -6,8 +6,8 @@ import {
   isPlaceholderGithubOrg,
   readDenConfig,
 } from "../shared/den-config.js";
-import { readCatalog } from "../shared/environment-manager/catalog.js";
-import { githubOwnersOf } from "../shared/org-sources.js";
+import { readCatalog } from "../projects/environment-manager/catalog.js";
+import { githubOwnersOf } from "../projects/org-sources.js";
 import {
   GH_API_TIMEOUT_MS,
   BRANCH_CACHE_TTL_MS,
@@ -16,7 +16,7 @@ import {
 import { getDistRoot } from "../shared/paths.js";
 
 import { product } from "../shared/product.js";
-import { isRepoName } from "../shared/repo-name.js";
+import { isRepoName } from "../projects/repo-name.js";
 const ROOT = getDistRoot();
 
 export interface GitHubRepo {

@@ -9,7 +9,7 @@ import {
   repoNameFrom,
   sidecarManifest,
 } from "../../../src/projects/repo-detect.js";
-import { validateManifest } from "../../../src/shared/manifest/validate-manifest.js";
+import { validateManifest } from "../../../src/projects/manifest/validate-manifest.js";
 
 let dir = "";
 beforeEach(() => {

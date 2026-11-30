@@ -19,7 +19,7 @@ import {
   clearAgentCompacting,
   pausedAgents,
 } from "../../../src/ui/server/context-watch-service.js";
-import { typingHeld } from "../../../src/ui/server/attention.js";
+import { typingHeld } from "../../../src/notifications/attention.js";
 
 const dirs: string[] = [];
 afterEach(() => {

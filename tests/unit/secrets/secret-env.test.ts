@@ -24,7 +24,7 @@ import {
   secretEnvSpecErrors,
   type SecretsProvider,
 } from "../../../src/secrets/stores/index.js";
-import { validateManifest } from "../../../src/shared/manifest/validate-manifest.js";
+import { validateManifest } from "../../../src/projects/manifest/validate-manifest.js";
 
 const FAKE = "sk-test-123";
 

@@ -2,10 +2,10 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
-import { NotificationStore } from "../../../src/shared/notifications";
-import { Attention } from "../../../src/ui/server/attention";
-import { HELD_CODES } from "../../../src/shared/hub/hub-delivery-loop";
-import { heldBell } from "../../../src/ui/server/hub-delivery-service";
+import { NotificationStore } from "../../../src/notifications/notifications";
+import { Attention } from "../../../src/notifications/attention";
+import { HELD_CODES } from "../../../src/hub-link/hub-delivery-loop";
+import { heldBell } from "../../../src/hub-link/hub-delivery-service";
 import type { AgentRecord } from "../../../src/shared/agents/records";
 
 let dir = "";

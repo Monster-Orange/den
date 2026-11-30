@@ -1,11 +1,11 @@
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import { WORKSPACE_NAME_RE } from "../shared/agent-actor.js";
+import { WORKSPACE_NAME_RE } from "../sign-in/agent-actor.js";
 import {
   heldManifestPath,
   repoManifestPath,
-} from "../shared/manifest/read-manifest.js";
+} from "./manifest/read-manifest.js";
 import {
   MCP_CLIENTS,
   RUNTIME_CLIENTS,
@@ -17,7 +17,7 @@ import {
   onboardingChecks,
   type OnboardCheck,
   type OnboardDeps,
-} from "../ui/cli/doctor-onboard.js";
+} from "../doctor/doctor-onboard.js";
 import { detectRunCommands, type DetectedCommands } from "./repo-detect.js";
 import {
   repoAdd,

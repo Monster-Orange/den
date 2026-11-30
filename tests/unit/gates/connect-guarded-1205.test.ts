@@ -1,8 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import {
-  connectGuarded,
-  guardBrowser,
-} from "../../../src/shared/gates/pw-guard.js";
+import { connectGuarded, guardBrowser } from "../../../src/gate/pw-guard.js";
 
 type Handler = (r: {
   request(): { url(): string };

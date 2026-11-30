@@ -1,4 +1,4 @@
-import { AgentError } from "../cli/agent-ops.js";
+import { AgentError } from "../../agents/agent-ops.js";
 
 export interface SharedPage {
   url: string;

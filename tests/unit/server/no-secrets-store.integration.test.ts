@@ -8,7 +8,7 @@ import * as path from "path";
 import {
   runningDenVersion,
   writeDistribution,
-} from "../../../src/ui/cli/create.js";
+} from "../../../src/distribution/create.js";
 import { denAuth } from "./helpers/den-auth.js";
 
 const ENGINE = process.cwd();

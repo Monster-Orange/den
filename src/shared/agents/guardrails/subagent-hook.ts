@@ -1,4 +1,4 @@
-import { actorTokenOf } from "../../actor-token.js";
+import { actorTokenOf } from "../../../sign-in/actor-token.js";
 import {
   HOOK_CALL_DEFAULT,
   callDen,

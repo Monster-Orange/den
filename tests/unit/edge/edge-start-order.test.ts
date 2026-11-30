@@ -9,14 +9,14 @@ import {
   ensureEdgeProof,
   holdEdgeTrust,
   releaseEdgeTrust,
-} from "../../../src/shared/edge/proof.js";
+} from "../../../src/edge/proof.js";
 import {
   edgeStart,
   edgeStartRetrying,
   unsureHold,
-} from "../../../src/shared/edge/start.js";
-import { edgeProofLines } from "../../../src/ui/cli/doctor-command.js";
-import { writeEdgeWatchState } from "../../../src/shared/edge/watch.js";
+} from "../../../src/edge/start.js";
+import { edgeProofLines } from "../../../src/doctor/doctor-command.js";
+import { writeEdgeWatchState } from "../../../src/edge/watch.js";
 
 let dir = "";
 beforeEach(() => {

@@ -1,15 +1,15 @@
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
-import { connectHost } from "../../../src/shared/sessions/client.js";
-import { sessionPaths } from "../../../src/shared/sessions/paths.js";
+import { connectHost } from "../../../src/sessions/client.js";
+import { sessionPaths } from "../../../src/sessions/paths.js";
 import { cmdAgents } from "../../../src/ui/cli/agents-command.js";
 import {
   modeCheck,
   modeRestartDetail,
   resolveAgentsDeps,
   type ModeRestarted,
-} from "../../../src/ui/cli/agent-ops.js";
+} from "../../../src/agents/agent-ops.js";
 import { clearPermissionModesCache } from "../../../src/shared/agents/den-claude.js";
 import { cleanupRigs, rig, settle, type Rig } from "./helpers/rig.js";
 

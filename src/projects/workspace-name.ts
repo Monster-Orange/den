@@ -1,4 +1,4 @@
-import { WORKSPACE_NAME_RE } from "../shared/agent-actor.js";
+import { WORKSPACE_NAME_RE } from "../sign-in/agent-actor.js";
 
 export const WORKSPACE_NAME_MAX = 64;
 

@@ -3,7 +3,7 @@ import { spawnSync } from "child_process";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import { writeWebOwner } from "../../../src/shared/web/web-owner.js";
+import { writeWebOwner } from "../../../src/sign-in/web-owner.js";
 import { localDate, localDateTime } from "../../../src/shared/local-time.js";
 
 const ROOT = path.join(__dirname, "../../..");
@@ -19,7 +19,7 @@ function ownerShow(tz: string, json = false): string {
   const script = path.join(tmp, "run.mts");
   fs.writeFileSync(
     script,
-    `import { cmdWebOwner } from ${JSON.stringify(path.join(ROOT, "src/ui/cli/web-command.ts"))};\n` +
+    `import { cmdWebOwner } from ${JSON.stringify(path.join(ROOT, "src/edge/web-command.ts"))};\n` +
       `let out = "";\n` +
       `await cmdWebOwner(${JSON.stringify(json ? ["show", "--json"] : ["show"])}, {\n` +
       `  out: (s) => (out += s), err: () => undefined, stateDir: ${JSON.stringify(tmp)},\n` +

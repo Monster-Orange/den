@@ -6,7 +6,7 @@ import {
   inWindow,
   windowEnd,
   describeCron,
-} from "../../../src/shared/verify/cron";
+} from "../../../src/gate/verify/cron";
 
 const at = (y: number, mo: number, d: number, h = 0, mi = 0) =>
   new Date(y, mo - 1, d, h, mi, 0, 0);

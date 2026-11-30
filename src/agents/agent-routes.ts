@@ -35,8 +35,8 @@ import {
   startFresh,
   stopAgent,
   workspaceRepoFolders,
-} from "../ui/cli/agent-ops.js";
-import { FIXTURE_MODES } from "../shared/fixture-person.js";
+} from "./agent-ops.js";
+import { FIXTURE_MODES } from "../test-installs/fixture-person.js";
 import {
   MAX_PATHS,
   agentFile,
@@ -52,13 +52,13 @@ import {
   operatorActOf,
   personOrOperator,
   principalOf,
-} from "../ui/server/request-guard.js";
+} from "../sign-in/request-guard.js";
 import { agentResumeRefusal } from "../ui/server/agent-resume-grant.js";
 import { clearAgentCompacting } from "../ui/server/context-watch-service.js";
 import { getStateDir } from "../shared/paths.js";
 import { isServerScope } from "../shared/agents/server-agent.js";
-import { recordAction } from "../ui/server/audit.js";
-import { resolveWorkspaceInput } from "../shared/environment-manager/workspaces.js";
+import { recordAction } from "../logs-audit/audit.js";
+import { resolveWorkspaceInput } from "../projects/environment-manager/workspaces.js";
 import { sayToAgent } from "../ui/server/agent-say.js";
 import { sendJson } from "../ui/server/http-helpers.js";
 import {
@@ -172,27 +172,27 @@ export async function handleAgentRoutes(
     return staleRoute(req, res, pathname, webDeps(deps.agents), deps);
   if (pathname.endsWith("/hub-project")) {
     const { HUB_PROJECT_ROUTE, hubProjectRoute } =
-      await import("../ui/server/hub-project-routes.js");
+      await import("../hub-link/hub-project-routes.js");
     const hub = HUB_PROJECT_ROUTE.exec(pathname);
     if (hub) return hubProjectRoute(req, res, hub[1], deps.hubProject);
   }
   if (pathname.endsWith("/hub-rename")) {
-    const m = await import("../ui/server/hub-rename-routes.js");
+    const m = await import("../hub-link/hub-rename-routes.js");
     const hit = m.HUB_RENAME_ROUTE.exec(pathname);
     if (hit)
       return m.hubRenameRoute(req, res, hit[1], await m.defaultHubRenameDeps());
   }
   if (pathname.endsWith("/hub-create")) {
-    const m = await import("../ui/server/hub-create-routes.js");
+    const m = await import("../hub-link/hub-create-routes.js");
     const hit = m.HUB_CREATE_ROUTE.exec(pathname);
     if (hit)
       return m.hubCreateRoute(req, res, hit[1], await m.defaultHubCreateDeps());
   }
   if (pathname === "/api/hub/link-suggestions") {
     const [la, audit, guard] = await Promise.all([
-      import("../ui/server/hub-link-all-routes.js"),
-      import("../ui/server/audit.js"),
-      import("../ui/server/request-guard.js"),
+      import("../hub-link/hub-link-all-routes.js"),
+      import("../logs-audit/audit.js"),
+      import("../sign-in/request-guard.js"),
     ]);
     return la.hubLinkAllRoute(
       req,
@@ -209,14 +209,14 @@ export async function handleAgentRoutes(
     );
   }
   if (pathname === "/api/hub/groups") {
-    const m = await import("../ui/server/hub-groups-routes.js");
+    const m = await import("../hub-link/hub-groups-routes.js");
     return m.hubGroupsRoute(req, res, await m.defaultHubGroupsDeps());
   }
   if (pathname === "/api/hub/connect-review") {
     const [rv, audit, guard] = await Promise.all([
-      import("../ui/server/hub-connect-review.js"),
-      import("../ui/server/audit.js"),
-      import("../ui/server/request-guard.js"),
+      import("../hub-link/hub-connect-review.js"),
+      import("../logs-audit/audit.js"),
+      import("../sign-in/request-guard.js"),
     ]);
     return rv.hubReviewRoute(
       req,
@@ -257,8 +257,8 @@ export async function handleAgentRoutes(
     const method = req.method ?? "GET";
     if (method !== "GET" && method !== "HEAD")
       return methodNotAllowed(res, "GET");
-    const { hubStatus } = await import("../shared/hub.js");
-    const { hubTokenRotation } = await import("../ui/server/hub-connect.js");
+    const { hubStatus } = await import("../hub-link/hub.js");
+    const { hubTokenRotation } = await import("../hub-link/hub-connect.js");
     const st = await (
       deps.hubStatus ?? (() => hubStatus({ rotation: hubTokenRotation() }))
     )();
@@ -268,7 +268,7 @@ export async function handleAgentRoutes(
     const last = rail
       ? null
       : (deps.hubConnect ?? defaultConnect)?.lastResult();
-    const { hubEditions } = await import("../shared/hub/hub-editions.js");
+    const { hubEditions } = await import("../hub-link/hub-editions.js");
     const { readDenConfig } = await import("../shared/den-config.js");
     let editions = null;
     try {
@@ -276,9 +276,9 @@ export async function handleAgentRoutes(
     } catch {
       editions = null;
     }
-    const tell = await import("../shared/hub/hub-den-url.js");
+    const tell = await import("../hub-link/hub-den-url.js");
     const denUrl = tell.denUrlTellProblem(tell.readDenUrlTell(getStateDir()));
-    const hs = await import("../ui/server/hub-switch.js");
+    const hs = await import("../hub-link/hub-switch.js");
     const { readUserConfig } = await import("../shared/den-config.js");
     const swDeps = await hs.hubSwitchDeps();
     const was = hs.readHubSwitch(swDeps.stateDir);
@@ -286,7 +286,7 @@ export async function handleAgentRoutes(
       ...swDeps,
       days: hs.switchDays((readUserConfig() as Record<string, unknown>).hub),
     });
-    const sf = await import("../shared/state-folder.js");
+    const sf = await import("../secrets/state-folder.js");
     const next = rail ? null : sf.takeConnectNext(getStateDir());
     const out = {
       ...st,

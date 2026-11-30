@@ -3,13 +3,13 @@ import type {
   HubProjectLink,
   HubRename,
 } from "./hub-project-link.js";
-import { WORKSPACE_NAME_MAX } from "../shared/workspace-name.js";
+import { WORKSPACE_NAME_MAX } from "../projects/workspace-name.js";
 import { readBody, sendJson } from "../ui/server/http-helpers.js";
 import {
   agentPrincipalOf,
   auditActorOf,
   principalOf,
-} from "../ui/server/request-guard.js";
+} from "../sign-in/request-guard.js";
 
 export const HUB_RENAME_ROUTE = /^\/api\/workspaces\/([^/]+)\/hub-rename$/;
 
@@ -136,7 +136,7 @@ export async function hubRenameRoute(
 export async function defaultHubRenameDeps(): Promise<HubRenameRouteDeps> {
   const [link, w] = await Promise.all([
     import("./hub-project-link.js"),
-    import("../shared/environment-manager/workspaces.js"),
+    import("../projects/environment-manager/workspaces.js"),
   ]);
   return {
     exists: (ws) => {

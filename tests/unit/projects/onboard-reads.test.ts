@@ -11,11 +11,11 @@ import {
   reposDetect,
   type OnboardStatusDeps,
 } from "../../../src/projects/onboard-reads.js";
-import { validateManifest } from "../../../src/shared/manifest/validate-manifest.js";
+import { validateManifest } from "../../../src/projects/manifest/validate-manifest.js";
 import {
   heldActions,
   type HeldActionDeps,
-} from "../../../src/ui/server/held-actions.js";
+} from "../../../src/approvals/held-actions.js";
 import { product } from "../../../src/shared/product.js";
 
 let tmp = "";

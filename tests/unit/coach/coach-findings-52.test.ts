@@ -5,18 +5,18 @@ import { afterEach, describe, expect, it } from "@jest/globals";
 import type {
   CoachAgentRow,
   CoachReport,
-} from "../../../src/shared/coach/breakdown.js";
+} from "../../../src/coach/breakdown.js";
 import {
   coachFindings,
   dismissFinding,
   openFindings,
   readDismissals,
-} from "../../../src/shared/coach/findings.js";
+} from "../../../src/coach/findings.js";
 import {
   COACH_DEFAULTS,
   FINDING_DEFAULTS,
   checkCoachConfig,
-} from "../../../src/shared/coach/settings.js";
+} from "../../../src/coach/settings.js";
 import type { UsageMetrics } from "../../../src/shared/usage/report.js";
 
 const tmp: string[] = [];

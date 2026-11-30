@@ -1,11 +1,11 @@
 import {
   cliAuthHeaders,
   readWebSecret,
-} from "../../../../src/shared/web/web-secret.js";
+} from "../../../../src/sign-in/web-secret.js";
 import {
   loginLink,
   mintLoginCode,
-} from "../../../../src/shared/web/web-session.js";
+} from "../../../../src/sign-in/web-session.js";
 
 export function signInUrl(
   stateDir: string,

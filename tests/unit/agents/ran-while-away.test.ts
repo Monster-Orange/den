@@ -7,14 +7,14 @@ import {
   markStopped,
   recordBoot,
   webAwayMs,
-} from "../../../src/shared/crash-loop.js";
+} from "../../../src/updates/crash-loop.js";
 import { uiRestartWaitSeconds } from "../../../src/shared/den-config.js";
 import { cmdAgents } from "../../../src/ui/cli/agents-command.js";
 import {
   markInterrupted,
   resolveAgentsDeps,
-} from "../../../src/ui/cli/agent-ops.js";
-import { noteRanWhileAway } from "../../../src/ui/server/agent-routes.js";
+} from "../../../src/agents/agent-ops.js";
+import { noteRanWhileAway } from "../../../src/agents/agent-routes.js";
 import { cleanupRigs, rig } from "./helpers/rig.js";
 
 afterEach(cleanupRigs);

@@ -3,13 +3,13 @@ import * as fs from "fs";
 import { writeFileAtomic } from "../../shared/atomic-write.js";
 import * as path from "path";
 import { getReposRoot } from "../../shared/den-config.js";
-import { readCatalog } from "../../shared/environment-manager/catalog.js";
+import { readCatalog } from "../environment-manager/catalog.js";
 import {
   getActiveWorkspaces,
   getWorkspaceByName,
   listWorkspaceServices,
-} from "../../shared/environment-manager/workspaces.js";
-import { ServiceConflictError } from "../../shared/environment-manager/service-runner.js";
+} from "../environment-manager/workspaces.js";
+import { ServiceConflictError } from "../environment-manager/service-runner.js";
 import { readManifest } from "../manifest/read-manifest.js";
 import { manifestStackName, readStacks } from "./config.js";
 import { isPrimary } from "./manifest-commands.js";

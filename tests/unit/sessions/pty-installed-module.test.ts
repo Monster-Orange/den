@@ -1,7 +1,7 @@
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
-import { installedPtyModule } from "../../../src/shared/sessions/pty.js";
+import { installedPtyModule } from "../../../src/sessions/pty.js";
 
 const ROOT = path.resolve(__dirname, "../../..");
 const installed = fs.existsSync(

@@ -4,14 +4,14 @@ import {
   actorFromHeaders,
   actorLabel,
   agentAuditHeaders,
-} from "../../../src/shared/agent-actor.js";
+} from "../../../src/sign-in/agent-actor.js";
 import {
   recentActions,
   recordAction,
   recordAgentRefusal,
   repoAtPath,
   setAuditSink,
-} from "../../../src/ui/server/audit.js";
+} from "../../../src/logs-audit/audit.js";
 
 const info = {
   client: "acme-client",

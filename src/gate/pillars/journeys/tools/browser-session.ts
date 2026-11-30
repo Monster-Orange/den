@@ -5,12 +5,12 @@ import { getDistRoot } from "../../../../shared/paths.js";
 import {
   getCredentials,
   headlessLogin,
-} from "../../../../shared/auth/headless-login.js";
-import { envSelector } from "../../../../shared/environment/env-selector.js";
+} from "../../../../sign-in/auth/headless-login.js";
+import { envSelector } from "../../../../projects/environment/env-selector.js";
 import {
   resolveAuthPath,
   type Role,
-} from "../../../../shared/environment/playwright-env.js";
+} from "../../../../projects/environment/playwright-env.js";
 import type { Environment } from "../../../../shared/types/index.js";
 import type { JourneysSessionTokenConfig } from "../app-config.js";
 

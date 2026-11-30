@@ -138,10 +138,10 @@ Concerns that vary by org are strategies selected in config, never hard-wired:
 | Test-user tokens | `local-jwt`, `cognito`, `auth0`, `none` | `auth.provider` in `config/environments/<env>.json`                                                                  |
 
 A new secrets backend implements `SecretsProvider`
-(`src/shared/secrets/types.ts`) and registers as a strategy
-(`src/shared/secrets/strategies.ts`); a distribution needs no store at all
+(`src/secrets/stores/types.ts`) and registers as a strategy
+(`src/secrets/stores/strategies.ts`); a distribution needs no store at all
 (`none`, see "Secrets" in `docs/distributions.md`). A new identity provider implements a token
-provider in `src/shared/auth/token-providers/`.
+provider in `src/sign-in/auth/token-providers/`.
 
 ## CLI
 

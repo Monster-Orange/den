@@ -1,9 +1,6 @@
 import { describe, expect, it } from "@jest/globals";
 import * as yaml from "yaml";
-import {
-  edgeCommand,
-  renderEdgeCompose,
-} from "../../../src/shared/edge/render.js";
+import { edgeCommand, renderEdgeCompose } from "../../../src/edge/render.js";
 import {
   edgeSpecChanges,
   edgeUpLine,
@@ -11,8 +8,8 @@ import {
   parseEdgeInspect,
   renderedEdgeSpec,
   type RunningEdge,
-} from "../../../src/shared/edge/spec.js";
-import type { EdgeConfig } from "../../../src/shared/edge/types.js";
+} from "../../../src/edge/spec.js";
+import type { EdgeConfig } from "../../../src/edge/types.js";
 
 const ROOT = "/tmp/acme-edge";
 const edge: EdgeConfig = {

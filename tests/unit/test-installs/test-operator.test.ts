@@ -22,7 +22,7 @@ import {
   writeCreationRecord,
 } from "../../../src/test-installs/test-operator.js";
 import { FIXTURE_PRINCIPAL } from "../../../src/test-installs/fixture-person.js";
-import { ensureWebSecret } from "../../../src/shared/web/web-secret.js";
+import { ensureWebSecret } from "../../../src/sign-in/web-secret.js";
 import { spawn } from "child_process";
 
 let tmp = "";

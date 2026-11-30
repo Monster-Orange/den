@@ -1,6 +1,6 @@
-import { readManifest } from "../../shared/manifest/read-manifest.js";
-import { composeServiceContainers } from "../../shared/stacks/manifest-commands.js";
-import { resolveStackWorkspaces } from "../../shared/stacks/status.js";
+import { readManifest } from "../manifest/read-manifest.js";
+import { composeServiceContainers } from "../stacks/manifest-commands.js";
+import { resolveStackWorkspaces } from "../stacks/status.js";
 import {
   findConventionalContainer,
   pickConventionalContainer,

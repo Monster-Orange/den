@@ -1,6 +1,6 @@
 import { stripVTControlCharacters } from "node:util";
-import { redactSecrets } from "../shared/redact.js";
-import { maskSecretValues } from "../shared/secret-values.js";
+import { redactSecrets } from "../secrets/redact.js";
+import { maskSecretValues } from "../secrets/secret-values.js";
 
 
 export interface LogEntry {

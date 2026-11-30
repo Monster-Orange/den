@@ -6,13 +6,13 @@ import {
   noteHubMcpTools,
 } from "../../../src/shared/agents/hub-mcp-connect.js";
 import { readRecord } from "../../../src/shared/agents/records.js";
-import { readHubConfig } from "../../../src/shared/hub.js";
+import { readHubConfig } from "../../../src/hub-link/hub.js";
 import { cmdAgents } from "../../../src/ui/cli/agents-command.js";
 import {
   agentTools,
   resolveAgentsDeps,
   typeIntoAgent,
-} from "../../../src/ui/cli/agent-ops.js";
+} from "../../../src/agents/agent-ops.js";
 import {
   LISTING_LINE,
   RECONNECTED_LINE,

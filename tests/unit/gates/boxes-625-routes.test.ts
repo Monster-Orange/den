@@ -4,10 +4,10 @@ import * as http from "http";
 import type { AddressInfo } from "net";
 import * as os from "os";
 import * as path from "path";
-import type { BoxProbe } from "../../../src/shared/gates/boxes.js";
-import { GateStore } from "../../../src/shared/gates/store.js";
-import { handleGateRoutes } from "../../../src/ui/server/gate-routes.js";
-import { setPrincipal } from "../../../src/ui/server/request-guard.js";
+import type { BoxProbe } from "../../../src/gate/boxes.js";
+import { GateStore } from "../../../src/gate/store.js";
+import { handleGateRoutes } from "../../../src/gate/gate-routes.js";
+import { setPrincipal } from "../../../src/sign-in/request-guard.js";
 
 const tmps: string[] = [];
 const servers: http.Server[] = [];

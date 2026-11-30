@@ -12,18 +12,18 @@ import {
   FINDING_DEFAULTS,
   JUDGE_DEFAULTS,
   checkCoachConfig,
-} from "../../../src/shared/coach/settings.js";
+} from "../../../src/coach/settings.js";
 import {
   coachBreakdown,
   coachWindow,
   mapLimited,
-} from "../../../src/shared/coach/breakdown.js";
-import { runCoach } from "../../../src/shared/coach/run.js";
+} from "../../../src/coach/breakdown.js";
+import { runCoach } from "../../../src/coach/run.js";
 import {
   readCoachReport,
   writeCoachReport,
   coachRunsDir,
-} from "../../../src/shared/coach/store.js";
+} from "../../../src/coach/store.js";
 import {
   readAgentsConfig,
   type DenConfig,

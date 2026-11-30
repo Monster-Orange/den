@@ -6,9 +6,9 @@ import {
   fixturePersonPath,
   fixtureScopeRefusal,
   setupFixturePerson,
-} from "../../../src/shared/fixture-person.js";
-import { ensureWebSecret } from "../../../src/shared/web/web-secret.js";
-import { validateAtPath } from "../../../src/ui/server/manifest-validate-path.js";
+} from "../../../src/test-installs/fixture-person.js";
+import { ensureWebSecret } from "../../../src/sign-in/web-secret.js";
+import { validateAtPath } from "../../../src/projects/manifest-validate-path.js";
 
 const GOOD =
   "name: shop\nservices:\n  web:\n    urls:\n      local: https://shop.example.com\n";

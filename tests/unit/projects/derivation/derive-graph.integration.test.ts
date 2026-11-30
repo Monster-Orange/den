@@ -133,7 +133,7 @@ beforeAll(async () => {
   ({ deriveGraph } =
     await import("../../../../src/projects/environment-manager/derivation/derive-graph.js"));
   ({ cmdGraph, renderTargetWarnings } =
-    await import("../../../../src/ui/cli/graph-command.js"));
+    await import("../../../../src/projects/graph-command.js"));
 });
 
 afterAll(() => {

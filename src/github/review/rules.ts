@@ -2,7 +2,7 @@ import { execFileSync } from "child_process";
 import { parse } from "yaml";
 import { z } from "zod";
 import { product } from "../../shared/product.js";
-import { globRegExp } from "../../shared/verify/changes.js";
+import { globRegExp } from "../../gate/verify/changes.js";
 
 const words = z.array(z.string().min(1));
 

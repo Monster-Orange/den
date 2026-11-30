@@ -4,21 +4,21 @@ import {
   parseAgentSkillPacks,
   resolveAgentPacks,
   type SkillPacksConfig,
-} from "../shared/skill-packs/config.js";
+} from "../projects/skill-packs/config.js";
 import {
   personOwnPlugins,
   readSkillPacksConfig,
   SKILL_PACKS_DIR,
-} from "../shared/skill-packs/launch.js";
+} from "../projects/skill-packs/launch.js";
 import {
   readPacks,
   verifyPack,
   type Packs,
-} from "../shared/skill-packs/pin.js";
+} from "../projects/skill-packs/pin.js";
 import { readAgentsConfig } from "../shared/den-config.js";
 import { getStateDir } from "../shared/paths.js";
 import { listRecords } from "../shared/agents/records.js";
-import { personaLookup, resolveAgentsDeps } from "../ui/cli/agent-ops.js";
+import { personaLookup, resolveAgentsDeps } from "../agents/agent-ops.js";
 import type { OnboardCheck } from "./doctor-onboard.js";
 
 export interface PackAgent {

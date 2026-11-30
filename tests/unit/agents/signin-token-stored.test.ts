@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
-import type { SecretRef } from "../../../src/shared/secrets/types.js";
+import type { SecretRef } from "../../../src/secrets/stores/types.js";
 import {
   agentTokenStatus,
   clearAgentToken,

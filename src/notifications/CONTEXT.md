@@ -19,11 +19,6 @@ The bell, the alerts it raises in a tab, and web push to a person's devices.
 
 ## Gotchas
 
-- The old paths in `src/shared/` and `src/ui/` are one-line shims while
-  importers move. `src/ui/server/alerts.ts` was already a shim to
-  `src/shared/alerts.ts`, so it is now a shim of a shim until both go.
-- A `jest.mock` of an old path does not reach code that imports the new
-  one.
 - The page files (`alerts.js`, `bell.js`, `alert-sounds.js`, `den-sw.js`)
   still live in `src/ui/server/public/`. They move to `ui/` here once Den
   serves a domain's browser files from its own folder.

@@ -3,7 +3,7 @@ import * as path from "path";
 import { randomBytes } from "crypto";
 import { parse as parseYaml } from "yaml";
 import { writeFileAtomic } from "../shared/atomic-write.js";
-import { isRepoName } from "../shared/repo-name.js";
+import { isRepoName } from "../projects/repo-name.js";
 
 export interface FeedbackSettings {
   enabled: boolean;

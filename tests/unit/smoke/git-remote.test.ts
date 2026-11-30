@@ -3,7 +3,7 @@ import {
   getGitHubCoords,
   getGitRemoteOrigin,
   parseGitHubOwnerRepo,
-} from "../../../src/shared/smoke/git-remote.js";
+} from "../../../src/gate/smoke/git-remote.js";
 
 jest.mock("child_process");
 const mockExecSync = execSync as jest.MockedFunction<typeof execSync>;

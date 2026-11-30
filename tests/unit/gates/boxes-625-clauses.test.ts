@@ -12,20 +12,17 @@ import {
   sftpProbe,
   type BoxProbe,
   type GateBox,
-} from "../../../src/shared/gates/boxes.js";
+} from "../../../src/gate/boxes.js";
 import {
   allowedUrl,
   checkBaseUrl,
   guardContext,
   pinLoopbackNames,
-} from "../../../src/shared/gates/pw-guard.js";
-import {
-  GATE_DEFAULTS,
-  type GateEntry,
-} from "../../../src/shared/gates/rules.js";
-import { GateStore, checkGatePatch } from "../../../src/shared/gates/store.js";
-import { gateView } from "../../../src/shared/gates/view.js";
-import { cmdGate, type GateDeps } from "../../../src/ui/cli/gate-command.js";
+} from "../../../src/gate/pw-guard.js";
+import { GATE_DEFAULTS, type GateEntry } from "../../../src/gate/rules.js";
+import { GateStore, checkGatePatch } from "../../../src/gate/store.js";
+import { gateView } from "../../../src/gate/view.js";
+import { cmdGate, type GateDeps } from "../../../src/gate/cli/gate-command.js";
 
 const tmps: string[] = [];
 const undo: (() => void)[] = [];

@@ -5,8 +5,8 @@ import * as fs from "fs";
 import {
   getCredentials,
   headlessLogin,
-} from "../../../shared/auth/headless-login.js";
-import { envSelector } from "../../../shared/environment/env-selector.js";
+} from "../../../sign-in/auth/headless-login.js";
+import { envSelector } from "../../../projects/environment/env-selector.js";
 import type {
   BrowserLoginConfig,
   Environment,

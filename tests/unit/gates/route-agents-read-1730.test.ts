@@ -3,9 +3,9 @@ import { spawnSync } from "child_process";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import { onOff } from "../../../src/shared/gates/rules.js";
-import { GateStore, checkGatePatch } from "../../../src/shared/gates/store.js";
-import { cmdGate, type GateDeps } from "../../../src/ui/cli/gate-command.js";
+import { onOff } from "../../../src/gate/rules.js";
+import { GateStore, checkGatePatch } from "../../../src/gate/store.js";
+import { cmdGate, type GateDeps } from "../../../src/gate/cli/gate-command.js";
 import { settingKind } from "../../../src/ui/cli/setting-change.js";
 
 const HOOK = path.resolve("src/shared/agents/guardrails/pretooluse.mjs");

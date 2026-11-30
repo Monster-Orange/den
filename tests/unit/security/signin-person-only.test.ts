@@ -6,12 +6,12 @@ import {
   personHereRefusal,
   sessionRootPids,
   terminalRefusal,
-} from "../../../src/shared/person-here.js";
-import { parentLine } from "../../../src/shared/peer-process.js";
+} from "../../../src/sign-in/person-here.js";
+import { parentLine } from "../../../src/sign-in/peer-process.js";
 import {
   denProcessPids,
   registerDenProcess,
-} from "../../../src/shared/den-procs.js";
+} from "../../../src/sign-in/den-procs.js";
 import {
   cmdWebApprove,
   cmdWebToken,
@@ -22,7 +22,7 @@ import {
   noLinkHereLine,
   browserOpener,
   webOpenRefusal,
-} from "../../../src/ui/cli/web-command.js";
+} from "../../../src/edge/web-command.js";
 
 let tmp = "";
 const saved: Record<string, string | undefined> = {};

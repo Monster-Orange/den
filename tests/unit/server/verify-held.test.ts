@@ -4,20 +4,20 @@ import * as http from "http";
 import type { AddressInfo } from "net";
 import * as os from "os";
 import * as path from "path";
-import { createApprovalQueue } from "../../../src/ui/server/approval-routes.js";
+import { createApprovalQueue } from "../../../src/approvals/approval-routes.js";
 import {
   CRITICAL_HELD_ACTIONS,
   heldActions,
   type HeldActionDeps,
-} from "../../../src/ui/server/held-actions.js";
+} from "../../../src/approvals/held-actions.js";
 import {
   checkVerifyRun,
   handleVerifyRoutes,
   runVerify,
   verifyPlanOf,
   type VerifyServerDeps,
-} from "../../../src/ui/server/verify-routes.js";
-import { callTool, type ToolContext } from "../../../src/ui/mcp/tools.js";
+} from "../../../src/gate/verify-routes.js";
+import { callTool, type ToolContext } from "../../../src/mcp/tools.js";
 import {
   DenHttpError,
   assertAllowedRequest,

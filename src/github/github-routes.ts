@@ -5,14 +5,14 @@ import {
   readWebOwner,
   syncWebOwnerName,
   writeWebOwner,
-} from "../shared/web/web-owner.js";
+} from "../sign-in/web-owner.js";
 import type {
   Decide,
   Decision,
   DeviceFlows,
   FlowView,
-} from "../ui/server/device-flows.js";
-import { browserTagFor } from "../ui/server/device-flows.js";
+} from "../sign-in/device-flows.js";
+import { browserTagFor } from "../sign-in/device-flows.js";
 
 export interface ClaimRules {
   ownerGithub?: string;

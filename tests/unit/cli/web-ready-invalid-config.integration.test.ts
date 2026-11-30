@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
-import { isDenWebRunning } from "../../../src/ui/cli/web-command.js";
+import { isDenWebRunning } from "../../../src/edge/web-command.js";
 import {
   removeFrameTmp,
   startFrameServer,

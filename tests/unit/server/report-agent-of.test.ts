@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { reportAgentOf } from "../../../src/ui/server/report-routes.js";
+import { reportAgentOf } from "../../../src/reports/report-routes.js";
 
 describe("who a report comes from", () => {
   it("an agent's token: its bare id, the one its drafts are saved under", () => {

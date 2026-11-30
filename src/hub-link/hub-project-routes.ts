@@ -14,7 +14,7 @@ import {
   agentPrincipalOf,
   auditActorOf,
   principalOf,
-} from "../ui/server/request-guard.js";
+} from "../sign-in/request-guard.js";
 
 export const HUB_PROJECT_ROUTE = /^\/api\/workspaces\/([^/]+)\/hub-project$/;
 
@@ -68,8 +68,8 @@ async function defaultElsewhere(ws: string): Promise<LinkElsewhere | null> {
 
 async function defaultName(ws: string): Promise<string> {
   const [w, n] = await Promise.all([
-    import("../shared/environment-manager/workspaces.js"),
-    import("../shared/workspace-name.js"),
+    import("../projects/environment-manager/workspaces.js"),
+    import("../projects/workspace-name.js"),
   ]);
   try {
     return n.workspaceDisplayName(ws, w.readWorkspacesFile().workspaces[ws]);
@@ -107,7 +107,7 @@ async function defaultCreate(ws: string): Promise<HubCreate | null> {
 function defaultPicked(n: number): void {
   void Promise.all([
     import("./hub-link-all-routes.js"),
-    import("../ui/server/notification-service.js"),
+    import("../notifications/notification-service.js"),
   ])
     .then(([la, ns]) => la.pickDone(ns.notificationDeps().store, n))
     .catch(() => undefined);
@@ -128,7 +128,7 @@ export async function defaultChoices(ws: string) {
   if (!cfg) return null;
   const token = await hub.readHubToken(cfg);
   if (!token) return null;
-  const { projectRepos } = await import("../shared/project-repos.js");
+  const { projectRepos } = await import("../projects/project-repos.js");
   return hub.hubProjectChoices(cfg.url, token, {
     workspace: ws,
     repos: projectRepos(ws),
@@ -136,7 +136,7 @@ export async function defaultChoices(ws: string) {
 }
 
 async function defaultExists(ws: string): Promise<boolean> {
-  const w = await import("../shared/environment-manager/workspaces.js");
+  const w = await import("../projects/environment-manager/workspaces.js");
   try {
     return Boolean(w.readWorkspacesFile().workspaces[ws]);
   } catch {

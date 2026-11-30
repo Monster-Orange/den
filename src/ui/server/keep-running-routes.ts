@@ -2,7 +2,7 @@ import * as fs from "fs";
 import type * as http from "http";
 import * as path from "path";
 import { writeFileAtomic } from "../../shared/atomic-write.js";
-import type { ServiceMode } from "../cli/doctor-where.js";
+import type { ServiceMode } from "../../doctor/doctor-where.js";
 
 export interface KeepRunningDeps {
   isAgent: (req: http.IncomingMessage) => boolean;
@@ -111,7 +111,10 @@ export function handleKeepRunningRoutes(
 export const KEEP_OFFER_FILE = "keep-running-offer.json";
 
 export function noteKeepRunningOffer(
-  store: Pick<import("../../shared/notifications.js").NotificationStore, "add">,
+  store: Pick<
+    import("../../notifications/notifications.js").NotificationStore,
+    "add"
+  >,
   stateDir: string,
   d: {
     installed: () => ServiceMode | null;

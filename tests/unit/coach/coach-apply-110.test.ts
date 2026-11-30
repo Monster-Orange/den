@@ -4,16 +4,16 @@ import * as path from "path";
 import type {
   CoachAgentRow,
   CoachReport,
-} from "../../../src/shared/coach/breakdown.js";
-import { coachFindings } from "../../../src/shared/coach/findings.js";
-import { FINDING_DEFAULTS } from "../../../src/shared/coach/settings.js";
+} from "../../../src/coach/breakdown.js";
+import { coachFindings } from "../../../src/coach/findings.js";
+import { FINDING_DEFAULTS } from "../../../src/coach/settings.js";
 import type { UsageMetrics } from "../../../src/shared/usage/report.js";
 import {
   checkPersonaUpdate,
   createPersona,
   resolveAgentsDeps,
   runPersonaUpdate,
-} from "../../../src/ui/cli/agent-ops.js";
+} from "../../../src/agents/agent-ops.js";
 import { parsePersona } from "../../../src/shared/agents/personas.js";
 import { cleanupRigs, rig } from "../agents/helpers/rig.js";
 

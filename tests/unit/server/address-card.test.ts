@@ -7,7 +7,7 @@ import {
   cardShown,
   checkResult,
 } from "../../../src/ui/server/public/address-card.js";
-import { proxyRoutes } from "../../../src/shared/edge/proxy-route.js";
+import { proxyRoutes } from "../../../src/edge/proxy-route.js";
 
 const PUBLIC = path.join(process.cwd(), "src", "ui", "server", "public");
 

@@ -1,7 +1,7 @@
 import { timingSafeEqual, createHash } from "crypto";
 import type * as http from "http";
 import { readMcpConfig, type InstallMode } from "../shared/den-config.js";
-import { installModeNow } from "../shared/gates/browser-container.js";
+import { installModeNow } from "../gate/browser-container.js";
 import { scopeReaches, scopeWords } from "../shared/agents/scope-rule.js";
 import { isServerScope } from "../shared/agents/server-agent.js";
 import { LIFECYCLE_CMDS } from "../ui/mcp/guards.js";
@@ -20,20 +20,20 @@ import {
   type AgentActor,
 } from "./agent-actor.js";
 import { osUser } from "./web-secret.js";
-import { FIXTURE_PRINCIPAL } from "../shared/fixture-person.js";
+import { FIXTURE_PRINCIPAL } from "../test-installs/fixture-person.js";
 import {
   OPERATOR_PRINCIPAL,
   type OperatorAct,
-} from "../shared/test-operator.js";
+} from "../test-installs/test-operator.js";
 import {
   notTestBedRefusal,
   TEST_PERSON_HEADER,
   testPersonCredentialRefusal,
-} from "../shared/test-person.js";
+} from "../test-installs/test-person.js";
 
 export const AGENT_VIEW_CLIENT = "page view (read-only)";
-import { RUNNER_TOKEN_PREFIX } from "../shared/gates/runner-tokens.js";
-import { isDockerBridgeAddress } from "../shared/edge/docker-bridge.js";
+import { RUNNER_TOKEN_PREFIX } from "../gate/runner-tokens.js";
+import { isDockerBridgeAddress } from "../edge/docker-bridge.js";
 export { isDockerBridgeAddress };
 import {
   EMBED_KEY_ROUTES,

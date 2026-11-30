@@ -16,7 +16,7 @@ import {
   rotationInfo,
   newestHandoff,
 } from "../shared/agents/rotation.js";
-import type { SessionInfo } from "../shared/sessions/types.js";
+import type { SessionInfo } from "../sessions/types.js";
 import {
   type McpLoadFailure,
   mcpLoadFailures,
@@ -28,7 +28,11 @@ import {
   HELPERS_READ_ONLY_NOTE,
   type HelperTranscript,
 } from "../shared/agents/helpers.js";
-import { state, contractInfo, withClient } from "../ui/cli/sessions-command.js";
+import {
+  state,
+  contractInfo,
+  withClient,
+} from "../sessions/sessions-command.js";
 import { getRuntime } from "../shared/agents/runtimes.js";
 import { agentSessionName } from "../shared/agents/session-name.js";
 import { personaChangeRefusal } from "./lifecycle-cli.js";
@@ -36,8 +40,8 @@ import {
   defaultSessionTmpBase,
   removeSessionTmp,
 } from "../shared/agents/sandbox.js";
-import { resolveWorkspaceInput } from "../shared/environment-manager/workspaces.js";
-import { WORKSPACE_NAME_RE } from "../shared/agent-actor.js";
+import { resolveWorkspaceInput } from "../projects/environment-manager/workspaces.js";
+import { WORKSPACE_NAME_RE } from "../sign-in/agent-actor.js";
 import {
   usage,
   type AgentsResolved,
@@ -47,7 +51,7 @@ import {
   defaultDenBase,
   refused,
 } from "./deps-cli.js";
-import { inWorkspace } from "../shared/sessions/names.js";
+import { inWorkspace } from "../sessions/names.js";
 import { policyResolver, addPersonaNewer, personas } from "./personas-cli.js";
 import {
   inAgentOrder,
@@ -65,7 +69,7 @@ import {
 } from "../shared/agents/den-tools-version.js";
 import * as fs from "fs";
 import * as path from "path";
-import { HUB_SERVER } from "../shared/hub.js";
+import { HUB_SERVER } from "../hub-link/hub.js";
 import { sessionOf, plainLines } from "./start-cli.js";
 import {
   type AgentLinks,
@@ -80,8 +84,8 @@ import {
   isEnded,
   writeClearedAt,
 } from "../shared/agents/helpers-cleared.js";
-import type { HostClient } from "../shared/sessions/client.js";
-import { redactSecrets } from "../shared/redact.js";
+import type { HostClient } from "../sessions/client.js";
+import { redactSecrets } from "../secrets/redact.js";
 import type { ResolvedAgentsConfig } from "../shared/den-config.js";
 
 export interface AgentRow {

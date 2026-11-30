@@ -2,9 +2,9 @@ import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import { KEPT_PLACE_WORDS } from "../../../src/shared/gates/meanings.js";
-import { GateStore } from "../../../src/shared/gates/store.js";
-import { cmdGate, type GateDeps } from "../../../src/ui/cli/gate-command.js";
+import { KEPT_PLACE_WORDS } from "../../../src/gate/meanings.js";
+import { GateStore } from "../../../src/gate/store.js";
+import { cmdGate, type GateDeps } from "../../../src/gate/cli/gate-command.js";
 
 const tmps: string[] = [];
 afterEach(() => {

@@ -2,16 +2,16 @@ import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import type { ServiceJob } from "../../../src/ui/cli/doctor-where.js";
+import type { ServiceJob } from "../../../src/doctor/doctor-where.js";
 import {
   askLiveHost,
   cmdService,
   strayHostLine,
   type LiveHost,
-} from "../../../src/ui/cli/service-command.js";
+} from "../../../src/projects/service-command.js";
 import type { DenConfig } from "../../../src/shared/den-config.js";
-import { connectHost } from "../../../src/shared/sessions/client.js";
-import { SessionHost } from "../../../src/shared/sessions/host.js";
+import { connectHost } from "../../../src/sessions/client.js";
+import { SessionHost } from "../../../src/sessions/host.js";
 import { scriptedFactory } from "../sessions/helpers/fake-pty.js";
 
 const tmps: string[] = [];

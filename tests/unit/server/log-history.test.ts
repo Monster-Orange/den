@@ -7,7 +7,7 @@ import {
   readPageBefore,
   parseManifestDockerFilter,
   parseGrepOutput,
-} from "../../../src/ui/server/log-history.js";
+} from "../../../src/logs-audit/log-history.js";
 
 
 const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "den-loghist-"));

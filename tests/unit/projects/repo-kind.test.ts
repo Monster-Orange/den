@@ -2,8 +2,8 @@ import { describe, it, expect, afterAll } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import { resolveApplications } from "../../../src/shared/applications.js";
-import { describeContributor } from "../../../src/ui/cli/applications-command.js";
+import { resolveApplications } from "../../../src/apps/applications.js";
+import { describeContributor } from "../../../src/apps/applications-command.js";
 import {
   contributesTo,
   hasRuntime,
@@ -13,7 +13,7 @@ import {
   runsNothing,
 } from "../../../src/projects/repo-kind.js";
 import { v1ManifestSchema as ManifestSchema } from "../../../src/projects/manifest/schema.js";
-import type { DerivedEdge } from "../../../src/shared/environment-manager/derivation/types.js";
+import type { DerivedEdge } from "../../../src/projects/environment-manager/derivation/types.js";
 
 const dirs: string[] = [];
 function repoWith(manifest?: string): string {

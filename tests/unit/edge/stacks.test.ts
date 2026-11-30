@@ -9,12 +9,12 @@ import {
   renderStackRoutes,
   routedNetworks,
   startOrder,
-} from "../../../src/shared/stacks/render.js";
+} from "../../../src/projects/stacks/render.js";
 import type {
   ResolvedProject,
   StackConfig,
-} from "../../../src/shared/stacks/types.js";
-import type { EdgeConfig } from "../../../src/shared/edge/types.js";
+} from "../../../src/projects/stacks/types.js";
+import type { EdgeConfig } from "../../../src/edge/types.js";
 
 const stack = (over: Partial<StackConfig>): StackConfig => ({
   name: "s",

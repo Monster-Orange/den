@@ -3,33 +3,30 @@ import * as path from "path";
 import {
   readCatalog,
   resolveRepoCloneSource,
-} from "../shared/environment-manager/catalog.js";
-import {
-  isGitRemote,
-  redactRemote,
-} from "../shared/environment-manager/git-remote.js";
+} from "./environment-manager/catalog.js";
+import { isGitRemote, redactRemote } from "./environment-manager/git-remote.js";
 import { readDenConfig } from "../shared/den-config.js";
-import type { WorkOrgsConfig } from "../shared/org-sources.js";
+import type { WorkOrgsConfig } from "./org-sources.js";
 import {
   blueprintWorkspaces,
   catalogFill,
   isFreshWorkspaceSetup,
   isMultiBlueprint,
-} from "../shared/environment-manager/default-workspace.js";
+} from "./environment-manager/default-workspace.js";
 import {
   DEN_SERVICES_DIR,
   getActiveWorkspace,
   parseAddress,
-} from "../shared/environment-manager/workspaces.js";
-import { ghCloneUrl } from "../shared/environment-manager/workspace-manager.js";
+} from "./environment-manager/workspaces.js";
+import { ghCloneUrl } from "./environment-manager/workspace-manager.js";
 import {
   githubOrgFor,
   readOrgContext,
   resolveWorkspaceOrg,
   type OrgContext,
   type OrgSource,
-} from "../shared/environment-manager/workspace-org.js";
-import { orgOf } from "../shared/manifest/service-links.js";
+} from "./environment-manager/workspace-org.js";
+import { orgOf } from "./manifest/service-links.js";
 import type { ServiceCatalog } from "../shared/types/index.js";
 import { plural } from "../shared/plural.js";
 

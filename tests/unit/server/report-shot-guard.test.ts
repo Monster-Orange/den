@@ -1,11 +1,11 @@
 import { describe, expect, it } from "@jest/globals";
 import type * as http from "http";
-import { shotReaderOf } from "../../../src/ui/server/report-routes.js";
+import { shotReaderOf } from "../../../src/reports/report-routes.js";
 import {
   checkRequest,
   type GuardContext,
-} from "../../../src/ui/server/request-guard.js";
-import { approveKeyHash } from "../../../src/shared/web/web-session.js";
+} from "../../../src/sign-in/request-guard.js";
+import { approveKeyHash } from "../../../src/sign-in/web-session.js";
 
 const PORT = 4103;
 const PATH = "/api/report/shots/0123456789abcdef";
