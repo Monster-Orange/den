@@ -18,7 +18,11 @@ import {
   ServerKeys,
   type ServerKeyView,
 } from "./embed-server-keys.js";
-import { embedDelivery, type Delivery } from "../../shared/hub/hub-delivery.js";
+import {
+  appRelayText,
+  embedDelivery,
+  type Delivery,
+} from "../../shared/hub/hub-delivery.js";
 import { randomBytes } from "crypto";
 import {
   checkOrigin,
@@ -574,7 +578,11 @@ async function relaySay(
       urlMax: s.url_max_chars,
       maxBytes: s.context_max_kb * 1024,
     });
-    const message = composeMessage(text, pages, k.origin);
+    const message = appRelayText(
+      k.origin,
+      text,
+      composeMessage("", pages, k.origin),
+    );
     const id = randomBytes(9).toString("base64url");
     const held = await deps.relay(
       embedDelivery({
