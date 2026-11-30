@@ -5,7 +5,7 @@ import * as path from "path";
 const ROOT = path.join(__dirname, "../../..");
 
 const FIXED = [
-  "src/shared/alerts.ts",
+  "src/notifications/alerts.ts",
   "src/shared/edge/address-check.ts",
   "src/shared/edge/address-words.ts",
   "src/shared/gates/browser-container.ts",

@@ -141,6 +141,28 @@
    "lines": 1007,
    "fnMax": 61
   },
+  "src/notifications/attention.ts": {
+   "lines": 780,
+   "fnOver": 1,
+   "fnMax": 213
+  },
+  "src/notifications/notification-routes.ts": {
+   "lines": 702,
+   "fnOver": 1,
+   "fnMax": 506
+  },
+  "src/notifications/notification-service.ts": {
+   "lines": 440,
+   "fnMax": 79
+  },
+  "src/notifications/notifications-command.ts": {
+   "lines": 132,
+   "fnMax": 83
+  },
+  "src/notifications/notifications.ts": {
+   "lines": 913,
+   "fnMax": 82
+  },
   "src/pillars/api/global-setup.ts": {
    "lines": 70,
    "fnMax": 64
@@ -542,10 +564,6 @@
    "lines": 177,
    "fnMax": 69
   },
-  "src/shared/notifications.ts": {
-   "lines": 913,
-   "fnMax": 82
-  },
   "src/shared/org-sources.ts": {
    "lines": 255,
    "fnMax": 100
@@ -744,10 +762,6 @@
    "fnOver": 1,
    "fnMax": 142
   },
-  "src/ui/cli/notifications-command.ts": {
-   "lines": 132,
-   "fnMax": 83
-  },
   "src/ui/cli/onboard-command.ts": {
    "lines": 185,
    "fnMax": 76
@@ -853,11 +867,6 @@
    "lines": 724,
    "fnMax": 84
   },
-  "src/ui/server/attention.ts": {
-   "lines": 780,
-   "fnOver": 1,
-   "fnMax": 213
-  },
   "src/ui/server/device-flows.ts": {
    "lines": 339,
    "fnMax": 67
@@ -951,15 +960,6 @@
   "src/ui/server/manifest-validate-path.ts": {
    "lines": 121,
    "fnMax": 67
-  },
-  "src/ui/server/notification-routes.ts": {
-   "lines": 702,
-   "fnOver": 1,
-   "fnMax": 506
-  },
-  "src/ui/server/notification-service.ts": {
-   "lines": 440,
-   "fnMax": 79
   },
   "src/ui/server/pair-routes.ts": {
    "lines": 278,
@@ -1256,6 +1256,9 @@
   "src/coach/findings.ts",
   "src/mcp/approval-tools.ts",
   "src/mcp/tools.ts",
+  "src/notifications/attention.ts",
+  "src/notifications/cap-bell.ts",
+  "src/notifications/notification-service.ts",
   "src/pillars/journeys/report/render.ts",
   "src/pillars/journeys/report/results.ts",
   "src/reports/report-routes.ts",
@@ -1286,7 +1289,6 @@
   "src/ui/mcp/gate-box-tools.ts",
   "src/ui/mcp/tools.ts",
   "src/ui/server/agent-routes.ts",
-  "src/ui/server/attention.ts",
   "src/ui/server/cap-bell.ts",
   "src/ui/server/context-watch-service.ts",
   "src/ui/server/hub-change.ts",
