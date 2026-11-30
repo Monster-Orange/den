@@ -19,7 +19,7 @@ export function catalogPath(lang: UiLanguage): string | null {
 
 export function localizePage(html: string, lang: UiLanguage): string {
   const src = catalogPath(lang);
-  const shell = '<script src="/shell.js"></script>';
+  const shell = '<script src="/page-frame/ui/shell.js"></script>';
   if (!src || !html.includes(shell)) return html;
   return html
     .replace(/<html lang="[^"]*"/, () => `<html lang="${lang}"`)

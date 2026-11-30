@@ -1,4 +1,4 @@
-import { rankCommands } from "/topbar.js";
+import { rankCommands } from "/page-frame/ui/topbar.js";
 
 const esc = (s) =>
   String(s ?? "").replace(

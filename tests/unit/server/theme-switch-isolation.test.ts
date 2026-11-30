@@ -537,7 +537,7 @@ describe("the top bar's overlays (0.3.0-dev.20: R6, R8, R10, R15, R17)", () => {
       await p.waitForSelector(".den-drawer");
       await p.keyboard.press("Escape");
       await p.evaluate(
-        `${pageImport("/topbar.js")}.then((m) => void m.askSudo({ command: "sudo true" }))`,
+        `${pageImport("/page-frame/ui/topbar.js")}.then((m) => void m.askSudo({ command: "sudo true" }))`,
       );
       await p.waitForSelector("#den-lock-pop");
       await p.keyboard.press("Escape");

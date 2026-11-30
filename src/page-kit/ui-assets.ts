@@ -7,14 +7,11 @@ import { serveFile, stampServed } from "../ui/server/http-helpers.js";
 export const UI_MODULES: readonly string[] = [
   "/graph.js",
   "/graph-model.js",
-  "/panel.js",
   "/graph.css",
   "/appearance.js",
   "/health-fit.js",
   "/health-rollup.js",
-  "/shell.js",
   "/settings-page.js",
-  "/topbar.js",
   "/bell.js",
   "/alerts.js",
   "/alert-sounds.js",
@@ -293,7 +290,7 @@ export const KIT_PAGE_CSS: readonly string[] = [
 ];
 
 export function kitPage(html: string): string {
-  const shell = '<script src="/shell.js"></script>';
+  const shell = '<script src="/page-frame/ui/shell.js"></script>';
   if (!html.includes(shell)) return html;
   const links = KIT_PAGE_CSS.map(
     (href) => `<link rel="stylesheet" href="${href}" />`,

@@ -177,7 +177,6 @@ const doc = {
   },
 };
 
-
 const MARKS = {
   sun: { svg: "/theme/sun/mark.svg", svg_dark: "/theme/sun/mark-dark.svg" },
   ink: { text: "Ik", shape: "circle" },
@@ -574,7 +573,7 @@ describe("pages", () => {
     "%s has the shell's mark slot and no favicon image in the header",
     (f) => {
       const page = fs.readFileSync(path.join(PUBLIC, f), "utf-8");
-      expect(page).toContain('<script src="/shell.js"></script>');
+      expect(page).toContain('<script src="/page-frame/ui/shell.js"></script>');
       expect(
         fs.readFileSync(
           path.join(

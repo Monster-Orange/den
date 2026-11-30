@@ -89,12 +89,7 @@ describe("vendorAssetFile", () => {
 describe("UI_MODULES", () => {
   it("names the graph's static modules, each a file in public/", () => {
     expect(UI_MODULES).toEqual(
-      expect.arrayContaining([
-        "/graph.js",
-        "/graph-model.js",
-        "/panel.js",
-        "/graph.css",
-      ]),
+      expect.arrayContaining(["/graph.js", "/graph-model.js", "/graph.css"]),
     );
     const pub = path.resolve("src/ui/server/public");
     for (const m of UI_MODULES) expect(fs.existsSync(pub + m)).toBe(true);

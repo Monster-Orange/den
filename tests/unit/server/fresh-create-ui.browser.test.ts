@@ -155,7 +155,7 @@ describe("a fresh den create distribution in the browser", () => {
       (window as unknown as { closeChangelog?: () => void }).closeChangelog?.(),
     );
     await p.evaluate(
-      `${pageImport("/topbar.js")}.then((m) => void m.askSudo({ command: "sudo true" }))`,
+      `${pageImport("/page-frame/ui/topbar.js")}.then((m) => void m.askSudo({ command: "sudo true" }))`,
     );
     await p.waitForSelector("#den-lock-pop .den-lock-cfg:not([hidden])");
     const note = await p.$eval(

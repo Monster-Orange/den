@@ -64,7 +64,11 @@ function catalogs(): Record<string, Record<string, string>> {
     addEventListener: () => {},
   };
   const ctx = vm.createContext({ window, document, Intl });
-  for (const f of ["i18n/es.js", "i18n/ja.js", "shell.js"]) {
+  for (const f of [
+    "i18n/es.js",
+    "i18n/ja.js",
+    "../../../page-frame/ui/shell.js",
+  ]) {
     try {
       vm.runInContext(fs.readFileSync(path.join(PUBLIC, f), "utf-8"), ctx);
     } catch {

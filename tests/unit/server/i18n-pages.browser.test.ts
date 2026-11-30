@@ -26,7 +26,10 @@ function pseudo(): Record<string, string> {
   });
   try {
     vm.runInContext(
-      fs.readFileSync(path.join(PUBLIC, "shell.js"), "utf-8"),
+      fs.readFileSync(
+        path.join(PUBLIC, "../../../page-frame/ui/shell.js"),
+        "utf-8",
+      ),
       ctx,
     );
   } catch {

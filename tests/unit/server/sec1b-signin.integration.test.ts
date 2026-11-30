@@ -584,7 +584,8 @@ describe("the route classes", () => {
     expect(page.body).toContain(`den web login --origin http://${EDGE}`);
     expect(page.body).not.toMatch(/<input[^>]*type="password"/);
     expect(
-      (await call("GET", "/shell.js", { host: EDGE, ...AWAY })).status,
+      (await call("GET", "/page-frame/ui/shell.js", { host: EDGE, ...AWAY }))
+        .status,
     ).toBe(200);
     const c = await signIn({ host: EDGE, ...AWAY });
     expect(

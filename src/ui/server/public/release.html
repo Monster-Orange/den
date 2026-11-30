@@ -593,7 +593,7 @@
   <body>
     <!-- The shell: top bar and rail, the same on every page (shell.js). -->
     <div id="den-shell" data-page="release" data-health-env="local"></div>
-    <script src="/shell.js"></script>
+    <script src="/page-frame/ui/shell.js"></script>
 
     <!-- The page's one main landmark: everything after the shell. -->
     <main id="den-content">
@@ -682,7 +682,7 @@
           initHealth,
           refreshHealth,
           initWorkspacePill,
-        } from "/header.js";
+        } from "/page-frame/ui/header.js";
         import { viewNoteHtml, viewRepos, viewScope } from "/view-scope.js";
         import { formatTime, timeHtml } from "/kit/time.js";
         import { statusVars } from "/page-kit/ui/value-words.js";
