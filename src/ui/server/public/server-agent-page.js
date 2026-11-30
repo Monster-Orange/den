@@ -1,4 +1,3 @@
-
 import { paneSettings, termPane } from "/term-pane.js";
 import { imeOnce } from "/term-input.js";
 import { dialogHtml, mountDialog } from "/dialog-den.js";
@@ -57,7 +56,7 @@ export function serverAgentView(s, o = {}) {
       autoStart: false,
       terminal: null,
     };
-  if (s.fresh)
+  if (s.fresh && !o.popup)
     return {
       sub,
       body: `<p class="note" data-note="starting">${esc(t("sa.starting"))}</p>${readsOnly}`,
@@ -125,7 +124,6 @@ export function runtimeOptionsHtml(s) {
     .join("");
 }
 
-
 const st = {
   root: null,
   status: null,
@@ -188,7 +186,11 @@ function paint() {
     body.innerHTML = "";
     return null;
   }
-  const v = serverAgentView(s, { trustLater: st.trustLater });
+  const q = new URLSearchParams(location.search);
+  const v = serverAgentView(s, {
+    trustLater: st.trustLater,
+    popup: q.has("settings") || q.has("account"),
+  });
   sub.textContent = v.sub;
   body.innerHTML = v.body;
   const opts = runtimeOptionsHtml(s);
@@ -350,7 +352,6 @@ async function saveRuntime(id) {
   }
   await refresh();
 }
-
 
 function cssVar(name) {
   const v = getComputedStyle(document.documentElement)
