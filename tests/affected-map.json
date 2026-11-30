@@ -45,7 +45,7 @@
     ],
     "tests/unit/server/silent-view-1913.integration.test.ts": [
       "src/ui/server/session-routes.ts",
-      "src/ui/server/websocket.ts",
+      "src/shared/http/websocket.ts",
       "src/ui/server/term-size-lead.ts"
     ],
     "tests/unit/server/size-claim-1724.integration.test.ts": [
@@ -100,7 +100,7 @@
       "src/ui/server/theme-runtime.ts"
     ],
     "tests/unit/server/one-url-per-module.browser.test.ts": [
-      "src/ui/server/asset-stamp.ts",
+      "src/updates/asset-stamp.ts",
       "src/ui/server/public/*.html"
     ],
     "tests/unit/server/report-dialog.browser.test.ts": [
@@ -120,7 +120,11 @@
       "src/shared/environment-manager/service-runner.ts"
     ],
     "tests/unit/server/agents-ag14.browser.test.ts": [
-      "src/ui/server/agent-routes.ts",
+      "src/agents/agent-route-base.ts",
+      "src/agents/agent-routes.ts",
+      "src/agents/agent-route-helpers.ts",
+      "src/agents/agent-upkeep.ts",
+      "src/agents/agent-config-routes.ts",
       "src/ui/server/session-routes.ts",
       "src/ui/server/agent-resume-grant.ts"
     ],
@@ -149,11 +153,11 @@
     ],
     "tests/unit/server/agents-terminal.browser.test.ts": [
       "src/ui/server/session-routes.ts",
-      "src/ui/server/websocket.ts"
+      "src/shared/http/websocket.ts"
     ],
     "tests/unit/server/update-pill.browser.test.ts": [
-      "src/ui/server/update-check.ts",
-      "src/ui/server/den-update.ts"
+      "src/updates/update-check.ts",
+      "src/updates/den-update.ts"
     ],
     "tests/unit/server/light-contrast.browser.test.ts": [
       "src/ui/server/public/*.css",
@@ -170,13 +174,17 @@
       "src/ui/server/health-row.ts"
     ],
     "tests/unit/server/agents-helpers.browser.test.ts": [
-      "src/ui/server/agent-routes.ts",
+      "src/agents/agent-route-base.ts",
+      "src/agents/agent-routes.ts",
+      "src/agents/agent-route-helpers.ts",
+      "src/agents/agent-upkeep.ts",
+      "src/agents/agent-config-routes.ts",
       "src/shared/agents/helpers.ts",
       "src/shared/agents/claude-helpers.ts"
     ],
     "tests/unit/server/terminal-recent.browser.test.ts": [
       "src/ui/server/session-routes.ts",
-      "src/ui/server/websocket.ts"
+      "src/shared/http/websocket.ts"
     ],
     "tests/unit/server/workspaces-page.browser.test.ts": [
       "src/ui/server/workspace-routes.ts",
@@ -193,7 +201,7 @@
     "tests/unit/server/embed-frame.browser.test.ts": [
       "src/ui/server/embed-routes.ts",
       "src/ui/server/embed-keys.ts",
-      "src/ui/server/embed-settings.ts"
+      "src/shared/embed-settings.ts"
     ],
     "tests/unit/cli/address-455-unchecked.integration.test.ts": [
       "src/shared/edge/address-check.ts",
@@ -216,7 +224,7 @@
     "tests/unit/cli/edge-route-cli.integration.test.ts": [
       "src/ui/cli/edge-command.ts",
       "src/shared/edge/proxy-route.ts",
-      "src/ui/cli/flag-parser.ts"
+      "src/shared/cli/flag-parser.ts"
     ],
     "tests/unit/cli/lifecycle-across-workspaces.integration.test.ts": [
       "src/shared/environment-manager/scope.ts",
@@ -286,7 +294,7 @@
     ],
     "tests/unit/mcp/stdio-integration.test.ts": [
       "src/ui/mcp/server.ts",
-      "src/ui/mcp/tools.ts",
+      "src/mcp/tools.ts",
       "src/mcp/*.ts",
       "src/ui/mcp/api.ts"
     ],
@@ -307,9 +315,13 @@
       "src/ui/server/token-binding.ts"
     ],
     "tests/unit/server/agent-links-startup.integration.test.ts": [
-      "src/ui/cli/agent-ops.ts",
+      "src/agents/agent-ops.ts",
       "src/agents/*.ts",
-      "src/ui/server/agent-routes.ts"
+      "src/agents/agent-route-base.ts",
+      "src/agents/agent-routes.ts",
+      "src/agents/agent-route-helpers.ts",
+      "src/agents/agent-upkeep.ts",
+      "src/agents/agent-config-routes.ts"
     ],
     "tests/unit/server/edge-unmanaged.integration.test.ts": [
       "src/shared/edge/config.ts",
@@ -325,7 +337,11 @@
     ],
     "tests/unit/server/agent-start-ready.browser.test.ts": [
       "src/shared/agents/runtime-search.ts",
-      "src/ui/server/agent-routes.ts"
+      "src/agents/agent-route-base.ts",
+      "src/agents/agent-routes.ts",
+      "src/agents/agent-route-helpers.ts",
+      "src/agents/agent-upkeep.ts",
+      "src/agents/agent-config-routes.ts"
     ],
     "tests/unit/server/agent-write-routes.integration.test.ts": [
       "src/ui/server/request-guard.ts",
@@ -340,7 +356,11 @@
       "src/shared/agents/effective-mode.ts"
     ],
     "tests/unit/server/agents-double-click.browser.test.ts": [
-      "src/ui/server/agent-routes.ts"
+      "src/agents/agent-route-base.ts",
+      "src/agents/agent-routes.ts",
+      "src/agents/agent-route-helpers.ts",
+      "src/agents/agent-upkeep.ts",
+      "src/agents/agent-config-routes.ts"
     ],
     "tests/unit/server/agents-drop.browser.test.ts": [
       "src/shared/agents/uploads.ts",
@@ -351,14 +371,18 @@
     ],
     "tests/unit/server/agents-helpers-badge.browser.test.ts": [
       "src/shared/agents/helpers.ts",
-      "src/ui/server/agent-routes.ts"
+      "src/agents/agent-route-base.ts",
+      "src/agents/agent-routes.ts",
+      "src/agents/agent-route-helpers.ts",
+      "src/agents/agent-upkeep.ts",
+      "src/agents/agent-config-routes.ts"
     ],
     "tests/unit/server/agents-hub-work.browser.test.ts": [
       "src/ui/server/session-routes.ts",
       "src/ui/server/hub-delivery-service.ts"
     ],
     "tests/unit/server/agents-pane-retry.browser.test.ts": [
-      "src/ui/server/asset-stamp.ts"
+      "src/updates/asset-stamp.ts"
     ],
     "tests/unit/server/agents-project-names.browser.test.ts": [
       "src/shared/hub/hub-project-names.ts",
@@ -370,12 +394,20 @@
     ],
     "tests/unit/server/agents-rotation-callout.browser.test.ts": [
       "src/shared/agents/rotation.ts",
-      "src/ui/server/agent-routes.ts"
+      "src/agents/agent-route-base.ts",
+      "src/agents/agent-routes.ts",
+      "src/agents/agent-route-helpers.ts",
+      "src/agents/agent-upkeep.ts",
+      "src/agents/agent-config-routes.ts"
     ],
     "tests/unit/server/agents-rotation.browser.test.ts": [
       "src/shared/agents/rotation.ts",
       "src/shared/agents/handoff.ts",
-      "src/ui/server/agent-routes.ts"
+      "src/agents/agent-route-base.ts",
+      "src/agents/agent-routes.ts",
+      "src/agents/agent-route-helpers.ts",
+      "src/agents/agent-upkeep.ts",
+      "src/agents/agent-config-routes.ts"
     ],
     "tests/unit/server/agents-scope.browser.test.ts": [
       "src/shared/environment-manager/scope.ts",
@@ -391,11 +423,15 @@
     ],
     "tests/unit/server/agents-tab.browser.test.ts": [
       "src/ui/server/session-routes.ts",
-      "src/ui/server/agent-routes.ts"
+      "src/agents/agent-route-base.ts",
+      "src/agents/agent-routes.ts",
+      "src/agents/agent-route-helpers.ts",
+      "src/agents/agent-upkeep.ts",
+      "src/agents/agent-config-routes.ts"
     ],
     "tests/unit/server/agents-term-size.browser.test.ts": [
       "src/shared/sessions/host.ts",
-      "src/ui/server/websocket.ts"
+      "src/shared/http/websocket.ts"
     ],
     "tests/unit/server/agents-where.browser.test.ts": [
       "src/shared/launchd-session.ts",
@@ -420,7 +456,7 @@
     "tests/unit/server/bell-mark-all-1339.browser.test.ts": [
       "src/ui/server/notification-routes.ts",
       "src/shared/notifications.ts",
-      "src/ui/server/asset-stamp.ts"
+      "src/updates/asset-stamp.ts"
     ],
     "tests/unit/server/bell-row.browser.test.ts": [
       "src/ui/server/notification-routes.ts"
@@ -430,7 +466,11 @@
       "src/ui/server/bell-prefs.ts"
     ],
     "tests/unit/server/bring-in.browser.test.ts": [
-      "src/ui/server/agent-routes.ts",
+      "src/agents/agent-route-base.ts",
+      "src/agents/agent-routes.ts",
+      "src/agents/agent-route-helpers.ts",
+      "src/agents/agent-upkeep.ts",
+      "src/agents/agent-config-routes.ts",
       "src/shared/agents/conversations.ts"
     ],
     "tests/unit/server/busy-popup.browser.test.ts": [
@@ -440,7 +480,7 @@
       "src/logs-audit/request-ledger.ts"
     ],
     "tests/unit/server/changelog-dialog.integration.test.ts": [
-      "src/ui/server/changelog-parser.ts"
+      "src/updates/changelog-parser.ts"
     ],
     "tests/unit/server/config-invalid.integration.test.ts": [
       "src/shared/config-error.ts",
@@ -482,7 +522,7 @@
       "src/ui/server/health-row.ts"
     ],
     "tests/unit/server/environments-view.browser.test.ts": [
-      "src/ui/server/release-service.ts",
+      "src/updates/release-service.ts",
       "src/ui/server/health-row.ts"
     ],
     "tests/unit/server/fresh-create-ui.browser.test.ts": [
@@ -593,10 +633,10 @@
       "src/ui/server/pair-routes.ts"
     ],
     "tests/unit/server/pane-ime.browser.test.ts": [
-      "src/ui/server/websocket.ts"
+      "src/shared/http/websocket.ts"
     ],
     "tests/unit/server/pane-reconnect.browser.test.ts": [
-      "src/ui/server/websocket.ts",
+      "src/shared/http/websocket.ts",
       "src/ui/server/session-routes.ts"
     ],
     "tests/unit/server/pin-tuple.integration.test.ts": [
@@ -637,7 +677,7 @@
     ],
     "tests/unit/server/request-path-sync.integration.test.ts": [
       "src/ui/server/request-guard.ts",
-      "src/ui/server/single-flight.ts"
+      "src/shared/http/single-flight.ts"
     ],
     "tests/unit/server/restart-stale-wait.integration.test.ts": [
       "src/ui/server/login-waits.ts",
@@ -702,7 +742,7 @@
       "src/shared/actor-token.ts"
     ],
     "tests/unit/server/self-update-setting.integration.test.ts": [
-      "src/ui/server/update-check.ts",
+      "src/updates/update-check.ts",
       "src/shared/settings-cli-rows.ts"
     ],
     "tests/unit/server/services-nonblocking.integration.test.ts": [
@@ -724,7 +764,7 @@
     ],
     "tests/unit/server/session-io.integration.test.ts": [
       "src/ui/server/session-routes.ts",
-      "src/ui/server/websocket.ts"
+      "src/shared/http/websocket.ts"
     ],
     "tests/unit/server/settings-edge-up.browser.test.ts": [
       "src/ui/server/edge-up-routes.ts"
@@ -769,7 +809,7 @@
       "src/ui/server/hub-connect.ts"
     ],
     "tests/unit/server/shutdown-installed.integration.test.ts": [
-      "src/ui/server/shutdown-guard.ts"
+      "src/updates/shutdown-guard.ts"
     ],
     "tests/unit/server/signin-token-nostore.browser.test.ts": [
       "src/shared/agents/signin-token.ts",
@@ -780,11 +820,15 @@
       "src/ui/server/keep-running-routes.ts"
     ],
     "tests/unit/server/srv1a-restart.integration.test.ts": [
-      "src/ui/server/server-restart.ts",
+      "src/updates/server-restart.ts",
       "src/ui/server/server-agent-routes.ts"
     ],
     "tests/unit/server/start-dialog.browser.test.ts": [
-      "src/ui/server/agent-routes.ts",
+      "src/agents/agent-route-base.ts",
+      "src/agents/agent-routes.ts",
+      "src/agents/agent-route-helpers.ts",
+      "src/agents/agent-upkeep.ts",
+      "src/agents/agent-config-routes.ts",
       "src/shared/agents/runtime-search.ts"
     ],
     "tests/unit/server/start-prefill.browser.test.ts": [
@@ -793,10 +837,14 @@
     ],
     "tests/unit/server/stop-ends-wait.integration.test.ts": [
       "src/ui/server/login-waits.ts",
-      "src/ui/server/agent-routes.ts"
+      "src/agents/agent-route-base.ts",
+      "src/agents/agent-routes.ts",
+      "src/agents/agent-route-helpers.ts",
+      "src/agents/agent-upkeep.ts",
+      "src/agents/agent-config-routes.ts"
     ],
     "tests/unit/server/term-attach-https.integration.test.ts": [
-      "src/ui/server/websocket.ts",
+      "src/shared/http/websocket.ts",
       "src/ui/server/named-address.ts"
     ],
     "tests/unit/server/terminal-rail.browser.test.ts": [
@@ -812,7 +860,7 @@
       "src/ui/server/theme-routes.ts",
       "src/ui/server/appearance-prefs.ts",
       "src/shared/sessions/host-refresh-state.ts",
-      "src/shared/update-check-state.ts"
+      "src/updates/update-check-state.ts"
     ],
     "tests/unit/server/verify-page.browser.test.ts": [
       "src/ui/server/verify-routes.ts"
@@ -821,7 +869,7 @@
       "src/shared/environment-manager/scope.ts"
     ],
     "tests/unit/server/whats-new-dialog.browser.test.ts": [
-      "src/ui/server/changelog-parser.ts",
+      "src/updates/changelog-parser.ts",
       "CHANGELOG.md"
     ],
     "tests/unit/server/workspace-delete-agents.browser.test.ts": [
@@ -833,7 +881,11 @@
     ],
     "tests/unit/server/workspaces-agents.browser.test.ts": [
       "src/ui/server/workspace-routes.ts",
-      "src/ui/server/agent-routes.ts"
+      "src/agents/agent-route-base.ts",
+      "src/agents/agent-routes.ts",
+      "src/agents/agent-route-helpers.ts",
+      "src/agents/agent-upkeep.ts",
+      "src/agents/agent-config-routes.ts"
     ],
     "tests/unit/sessions/sessions-cli-usage.integration.test.ts": [
       "src/ui/cli/sessions-command.ts",
@@ -931,7 +983,11 @@
       "src/ui/server/request-guard.ts",
       "src/ui/server/session-routes.ts",
       "src/ui/server/workspace-routes.ts",
-      "src/ui/server/agent-routes.ts"
+      "src/agents/agent-route-base.ts",
+      "src/agents/agent-routes.ts",
+      "src/agents/agent-route-helpers.ts",
+      "src/agents/agent-upkeep.ts",
+      "src/agents/agent-config-routes.ts"
     ],
     "tests/unit/server/agents-states-773.browser.test.ts": [
       "src/ui/server/agent-state.ts",
@@ -991,7 +1047,7 @@
     ],
     "tests/unit/server/draft-hold-1311.browser.test.ts": [
       "src/shared/agents/draft-input.ts",
-      "src/ui/cli/agent-ops.ts",
+      "src/agents/agent-ops.ts",
       "src/ui/server/hub-delivery-service.ts",
       "src/ui/server/session-routes.ts"
     ],
@@ -1047,7 +1103,7 @@
       "src/shared/fixture-person.ts"
     ],
     "tests/unit/server/shutdown-bounded.integration.test.ts": [
-      "src/ui/server/shutdown-guard.ts"
+      "src/updates/shutdown-guard.ts"
     ],
     "tests/unit/server/signed-in-request-limit.integration.test.ts": [
       "src/ui/server/pair-requests.ts",
@@ -1055,8 +1111,12 @@
     ],
     "tests/unit/server/test-operator-acts.integration.test.ts": [
       "src/shared/test-operator.ts",
-      "src/ui/cli/agent-ops.ts",
-      "src/ui/server/agent-routes.ts",
+      "src/agents/agent-ops.ts",
+      "src/agents/agent-route-base.ts",
+      "src/agents/agent-routes.ts",
+      "src/agents/agent-route-helpers.ts",
+      "src/agents/agent-upkeep.ts",
+      "src/agents/agent-config-routes.ts",
       "src/ui/server/request-guard.ts"
     ],
     "tests/unit/server/verify-schedules.browser.test.ts": [
@@ -3424,9 +3484,9 @@
     },
     {
       "when": [
+        "src/shared/cli/flag-parser.ts",
         "src/shared/edge/proxy-route.ts",
-        "src/ui/cli/edge-command.ts",
-        "src/ui/cli/flag-parser.ts"
+        "src/ui/cli/edge-command.ts"
       ],
       "run": ["tests/unit/cli/edge-route-cli.integration.test.ts"],
       "why": "starts Den as a process: its subject"
@@ -3531,7 +3591,7 @@
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": ["src/ui/cli/table.ts"],
+      "when": ["src/shared/cli/table.ts", "src/ui/cli/table.ts"],
       "run": ["tests/unit/cli/table.test.ts"],
       "why": "starts Den as a process: its subject"
     },
@@ -3646,9 +3706,9 @@
     {
       "when": [
         "src/mcp/*.ts",
+        "src/mcp/tools.ts",
         "src/ui/mcp/api.ts",
-        "src/ui/mcp/server.ts",
-        "src/ui/mcp/tools.ts"
+        "src/ui/mcp/server.ts"
       ],
       "run": ["tests/unit/mcp/stdio-integration.test.ts"],
       "why": "starts Den as a process: its subject"
@@ -3710,8 +3770,12 @@
     {
       "when": [
         "src/agents/*.ts",
-        "src/ui/cli/agent-ops.ts",
-        "src/ui/server/agent-routes.ts"
+        "src/agents/agent-config-routes.ts",
+        "src/agents/agent-ops.ts",
+        "src/agents/agent-route-base.ts",
+        "src/agents/agent-route-helpers.ts",
+        "src/agents/agent-routes.ts",
+        "src/agents/agent-upkeep.ts"
       ],
       "run": ["tests/unit/server/agent-links-startup.integration.test.ts"],
       "why": "starts Den as a process: its subject"
@@ -3736,8 +3800,12 @@
     },
     {
       "when": [
+        "src/agents/agent-config-routes.ts",
+        "src/agents/agent-route-base.ts",
+        "src/agents/agent-route-helpers.ts",
+        "src/agents/agent-routes.ts",
+        "src/agents/agent-upkeep.ts",
         "src/shared/agents/scope-rule.ts",
-        "src/ui/server/agent-routes.ts",
         "src/ui/server/request-guard.ts",
         "src/ui/server/session-routes.ts",
         "src/ui/server/workspace-routes.ts"
@@ -3747,8 +3815,12 @@
     },
     {
       "when": [
-        "src/shared/agents/runtime-search.ts",
-        "src/ui/server/agent-routes.ts"
+        "src/agents/agent-config-routes.ts",
+        "src/agents/agent-route-base.ts",
+        "src/agents/agent-route-helpers.ts",
+        "src/agents/agent-routes.ts",
+        "src/agents/agent-upkeep.ts",
+        "src/shared/agents/runtime-search.ts"
       ],
       "run": ["tests/unit/server/agent-start-ready.browser.test.ts"],
       "why": "starts Den as a process: its subject"
@@ -3773,8 +3845,12 @@
     },
     {
       "when": [
+        "src/agents/agent-config-routes.ts",
+        "src/agents/agent-route-base.ts",
+        "src/agents/agent-route-helpers.ts",
+        "src/agents/agent-routes.ts",
+        "src/agents/agent-upkeep.ts",
         "src/ui/server/agent-resume-grant.ts",
-        "src/ui/server/agent-routes.ts",
         "src/ui/server/session-routes.ts"
       ],
       "run": ["tests/unit/server/agents-ag14.browser.test.ts"],
@@ -3797,7 +3873,13 @@
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": ["src/ui/server/agent-routes.ts"],
+      "when": [
+        "src/agents/agent-config-routes.ts",
+        "src/agents/agent-route-base.ts",
+        "src/agents/agent-route-helpers.ts",
+        "src/agents/agent-routes.ts",
+        "src/agents/agent-upkeep.ts"
+      ],
       "run": ["tests/unit/server/agents-double-click.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
@@ -3815,15 +3897,26 @@
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": ["src/shared/agents/helpers.ts", "src/ui/server/agent-routes.ts"],
+      "when": [
+        "src/agents/agent-config-routes.ts",
+        "src/agents/agent-route-base.ts",
+        "src/agents/agent-route-helpers.ts",
+        "src/agents/agent-routes.ts",
+        "src/agents/agent-upkeep.ts",
+        "src/shared/agents/helpers.ts"
+      ],
       "run": ["tests/unit/server/agents-helpers-badge.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
       "when": [
+        "src/agents/agent-config-routes.ts",
+        "src/agents/agent-route-base.ts",
+        "src/agents/agent-route-helpers.ts",
+        "src/agents/agent-routes.ts",
+        "src/agents/agent-upkeep.ts",
         "src/shared/agents/claude-helpers.ts",
-        "src/shared/agents/helpers.ts",
-        "src/ui/server/agent-routes.ts"
+        "src/shared/agents/helpers.ts"
       ],
       "run": ["tests/unit/server/agents-helpers.browser.test.ts"],
       "why": "starts Den as a process: its subject"
@@ -3873,7 +3966,7 @@
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": ["src/ui/server/asset-stamp.ts"],
+      "when": ["src/updates/asset-stamp.ts"],
       "run": ["tests/unit/server/agents-pane-retry.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
@@ -3895,17 +3988,25 @@
     },
     {
       "when": [
-        "src/shared/agents/rotation.ts",
-        "src/ui/server/agent-routes.ts"
+        "src/agents/agent-config-routes.ts",
+        "src/agents/agent-route-base.ts",
+        "src/agents/agent-route-helpers.ts",
+        "src/agents/agent-routes.ts",
+        "src/agents/agent-upkeep.ts",
+        "src/shared/agents/rotation.ts"
       ],
       "run": ["tests/unit/server/agents-rotation-callout.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
       "when": [
+        "src/agents/agent-config-routes.ts",
+        "src/agents/agent-route-base.ts",
+        "src/agents/agent-route-helpers.ts",
+        "src/agents/agent-routes.ts",
+        "src/agents/agent-upkeep.ts",
         "src/shared/agents/handoff.ts",
-        "src/shared/agents/rotation.ts",
-        "src/ui/server/agent-routes.ts"
+        "src/shared/agents/rotation.ts"
       ],
       "run": ["tests/unit/server/agents-rotation.browser.test.ts"],
       "why": "starts Den as a process: its subject"
@@ -3956,19 +4057,26 @@
     },
     {
       "when": [
-        "src/ui/server/agent-routes.ts",
+        "src/agents/agent-config-routes.ts",
+        "src/agents/agent-route-base.ts",
+        "src/agents/agent-route-helpers.ts",
+        "src/agents/agent-routes.ts",
+        "src/agents/agent-upkeep.ts",
         "src/ui/server/session-routes.ts"
       ],
       "run": ["tests/unit/server/agents-tab.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": ["src/shared/sessions/host.ts", "src/ui/server/websocket.ts"],
+      "when": ["src/shared/http/websocket.ts", "src/shared/sessions/host.ts"],
       "run": ["tests/unit/server/agents-term-size.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": ["src/ui/server/session-routes.ts", "src/ui/server/websocket.ts"],
+      "when": [
+        "src/shared/http/websocket.ts",
+        "src/ui/server/session-routes.ts"
+      ],
       "run": ["tests/unit/server/agents-terminal.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
@@ -4044,8 +4152,8 @@
     {
       "when": [
         "src/shared/notifications.ts",
-        "src/ui/server/asset-stamp.ts",
-        "src/ui/server/notification-routes.ts"
+        "src/ui/server/notification-routes.ts",
+        "src/updates/asset-stamp.ts"
       ],
       "run": ["tests/unit/server/bell-mark-all-1339.browser.test.ts"],
       "why": "starts Den as a process: its subject"
@@ -4082,8 +4190,12 @@
     },
     {
       "when": [
-        "src/shared/agents/conversations.ts",
-        "src/ui/server/agent-routes.ts"
+        "src/agents/agent-config-routes.ts",
+        "src/agents/agent-route-base.ts",
+        "src/agents/agent-route-helpers.ts",
+        "src/agents/agent-routes.ts",
+        "src/agents/agent-upkeep.ts",
+        "src/shared/agents/conversations.ts"
       ],
       "run": ["tests/unit/server/bring-in.browser.test.ts"],
       "why": "starts Den as a process: its subject"
@@ -4099,7 +4211,7 @@
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": ["src/ui/server/changelog-parser.ts"],
+      "when": ["src/updates/changelog-parser.ts"],
       "run": ["tests/unit/server/changelog-dialog.integration.test.ts"],
       "why": "starts Den as a process: its subject"
     },
@@ -4140,7 +4252,11 @@
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": ["src/shared/crash-loop.ts", "src/ui/cli/web-command.ts"],
+      "when": [
+        "src/shared/crash-loop.ts",
+        "src/ui/cli/web-command.ts",
+        "src/updates/crash-loop.ts"
+      ],
       "run": ["tests/unit/server/crash-loop.integration.test.ts"],
       "why": "starts Den as a process: its subject"
     },
@@ -4179,8 +4295,8 @@
     },
     {
       "when": [
+        "src/agents/agent-ops.ts",
         "src/shared/agents/draft-input.ts",
-        "src/ui/cli/agent-ops.ts",
         "src/ui/server/hub-delivery-service.ts",
         "src/ui/server/session-routes.ts"
       ],
@@ -4204,9 +4320,9 @@
     },
     {
       "when": [
+        "src/shared/embed-settings.ts",
         "src/ui/server/embed-keys.ts",
-        "src/ui/server/embed-routes.ts",
-        "src/ui/server/embed-settings.ts"
+        "src/ui/server/embed-routes.ts"
       ],
       "run": ["tests/unit/server/embed-frame.browser.test.ts"],
       "why": "starts Den as a process: its subject"
@@ -4220,10 +4336,7 @@
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": [
-        "src/ui/server/health-row.ts",
-        "src/ui/server/release-service.ts"
-      ],
+      "when": ["src/ui/server/health-row.ts", "src/updates/release-service.ts"],
       "run": ["tests/unit/server/environments-view.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
@@ -4527,7 +4640,7 @@
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": ["src/ui/server/asset-stamp.ts", "src/ui/server/public/*.html"],
+      "when": ["src/ui/server/public/*.html", "src/updates/asset-stamp.ts"],
       "run": ["tests/unit/server/one-url-per-module.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
@@ -4566,12 +4679,15 @@
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": ["src/ui/server/websocket.ts"],
+      "when": ["src/shared/http/websocket.ts"],
       "run": ["tests/unit/server/pane-ime.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": ["src/ui/server/session-routes.ts", "src/ui/server/websocket.ts"],
+      "when": [
+        "src/shared/http/websocket.ts",
+        "src/ui/server/session-routes.ts"
+      ],
       "run": ["tests/unit/server/pane-reconnect.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
@@ -4702,8 +4818,8 @@
     },
     {
       "when": [
-        "src/ui/server/request-guard.ts",
-        "src/ui/server/single-flight.ts"
+        "src/shared/http/single-flight.ts",
+        "src/ui/server/request-guard.ts"
       ],
       "run": ["tests/unit/server/request-path-sync.integration.test.ts"],
       "why": "starts Den as a process: its subject"
@@ -4848,7 +4964,7 @@
     {
       "when": [
         "src/shared/settings-cli-rows.ts",
-        "src/ui/server/update-check.ts"
+        "src/updates/update-check.ts"
       ],
       "run": ["tests/unit/server/self-update-setting.integration.test.ts"],
       "why": "starts Den as a process: its subject"
@@ -4914,7 +5030,10 @@
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": ["src/ui/server/session-routes.ts", "src/ui/server/websocket.ts"],
+      "when": [
+        "src/shared/http/websocket.ts",
+        "src/ui/server/session-routes.ts"
+      ],
       "run": ["tests/unit/server/session-io.integration.test.ts"],
       "why": "starts Den as a process: its subject"
     },
@@ -5031,12 +5150,12 @@
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": ["src/ui/server/shutdown-guard.ts"],
+      "when": ["src/updates/shutdown-guard.ts"],
       "run": ["tests/unit/server/shutdown-bounded.integration.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": ["src/ui/server/shutdown-guard.ts"],
+      "when": ["src/updates/shutdown-guard.ts"],
       "run": ["tests/unit/server/shutdown-installed.integration.test.ts"],
       "why": "starts Den as a process: its subject"
     },
@@ -5076,9 +5195,9 @@
     },
     {
       "when": [
+        "src/shared/http/websocket.ts",
         "src/ui/server/session-routes.ts",
-        "src/ui/server/term-size-lead.ts",
-        "src/ui/server/websocket.ts"
+        "src/ui/server/term-size-lead.ts"
       ],
       "run": ["tests/unit/server/silent-view-1913.integration.test.ts"],
       "why": "starts Den as a process: its subject"
@@ -5103,15 +5222,19 @@
     {
       "when": [
         "src/ui/server/server-agent-routes.ts",
-        "src/ui/server/server-restart.ts"
+        "src/updates/server-restart.ts"
       ],
       "run": ["tests/unit/server/srv1a-restart.integration.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
       "when": [
-        "src/shared/agents/runtime-search.ts",
-        "src/ui/server/agent-routes.ts"
+        "src/agents/agent-config-routes.ts",
+        "src/agents/agent-route-base.ts",
+        "src/agents/agent-route-helpers.ts",
+        "src/agents/agent-routes.ts",
+        "src/agents/agent-upkeep.ts",
+        "src/shared/agents/runtime-search.ts"
       ],
       "run": ["tests/unit/server/start-dialog.browser.test.ts"],
       "why": "starts Den as a process: its subject"
@@ -5144,7 +5267,14 @@
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": ["src/ui/server/agent-routes.ts", "src/ui/server/login-waits.ts"],
+      "when": [
+        "src/agents/agent-config-routes.ts",
+        "src/agents/agent-route-base.ts",
+        "src/agents/agent-route-helpers.ts",
+        "src/agents/agent-routes.ts",
+        "src/agents/agent-upkeep.ts",
+        "src/ui/server/login-waits.ts"
+      ],
       "run": ["tests/unit/server/stop-ends-wait.integration.test.ts"],
       "why": "starts Den as a process: its subject"
     },
@@ -5159,7 +5289,10 @@
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": ["src/ui/server/named-address.ts", "src/ui/server/websocket.ts"],
+      "when": [
+        "src/shared/http/websocket.ts",
+        "src/ui/server/named-address.ts"
+      ],
       "run": ["tests/unit/server/term-attach-https.integration.test.ts"],
       "why": "starts Den as a process: its subject"
     },
@@ -5169,7 +5302,10 @@
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": ["src/ui/server/session-routes.ts", "src/ui/server/websocket.ts"],
+      "when": [
+        "src/shared/http/websocket.ts",
+        "src/ui/server/session-routes.ts"
+      ],
       "run": ["tests/unit/server/terminal-recent.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
@@ -5180,9 +5316,13 @@
     },
     {
       "when": [
+        "src/agents/agent-config-routes.ts",
+        "src/agents/agent-ops.ts",
+        "src/agents/agent-route-base.ts",
+        "src/agents/agent-route-helpers.ts",
+        "src/agents/agent-routes.ts",
+        "src/agents/agent-upkeep.ts",
         "src/shared/test-operator.ts",
-        "src/ui/cli/agent-ops.ts",
-        "src/ui/server/agent-routes.ts",
         "src/ui/server/request-guard.ts"
       ],
       "run": ["tests/unit/server/test-operator-acts.integration.test.ts"],
@@ -5224,9 +5364,9 @@
     {
       "when": [
         "src/shared/sessions/host-refresh-state.ts",
-        "src/shared/update-check-state.ts",
         "src/ui/server/appearance-prefs.ts",
-        "src/ui/server/theme-routes.ts"
+        "src/ui/server/theme-routes.ts",
+        "src/updates/update-check-state.ts"
       ],
       "run": ["tests/unit/server/theme-switch-isolation.test.ts"],
       "why": "starts Den as a process: its subject"
@@ -5247,7 +5387,7 @@
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": ["src/ui/server/den-update.ts", "src/ui/server/update-check.ts"],
+      "when": ["src/updates/den-update.ts", "src/updates/update-check.ts"],
       "run": ["tests/unit/server/update-pill.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
@@ -5272,7 +5412,7 @@
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": ["CHANGELOG.md", "src/ui/server/changelog-parser.ts"],
+      "when": ["CHANGELOG.md", "src/updates/changelog-parser.ts"],
       "run": ["tests/unit/server/whats-new-dialog.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
@@ -5291,7 +5431,11 @@
     },
     {
       "when": [
-        "src/ui/server/agent-routes.ts",
+        "src/agents/agent-config-routes.ts",
+        "src/agents/agent-route-base.ts",
+        "src/agents/agent-route-helpers.ts",
+        "src/agents/agent-routes.ts",
+        "src/agents/agent-upkeep.ts",
         "src/ui/server/workspace-routes.ts"
       ],
       "run": ["tests/unit/server/workspaces-agents.browser.test.ts"],
