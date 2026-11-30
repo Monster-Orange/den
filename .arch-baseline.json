@@ -284,6 +284,10 @@
    "fnOver": 1,
    "fnMax": 196
   },
+  "src/shared/cli/prompts.ts": {
+   "lines": 655,
+   "fnMax": 82
+  },
   "src/shared/coach/asks.ts": {
    "lines": 261,
    "fnMax": 93
@@ -702,10 +706,6 @@
    "fnOver": 2,
    "fnMax": 172
   },
-  "src/ui/cli/prompts.ts": {
-   "lines": 655,
-   "fnMax": 82
-  },
   "src/ui/cli/repo-command.ts": {
    "lines": 628,
    "fnOver": 1,
@@ -812,10 +812,6 @@
    "lines": 377,
    "fnMax": 70
   },
-  "src/ui/server/changelog-parser.ts": {
-   "lines": 79,
-   "fnMax": 68
-  },
   "src/ui/server/coach-apply-routes.ts": {
    "lines": 161,
    "fnMax": 70
@@ -823,11 +819,6 @@
   "src/ui/server/coach-routes.ts": {
    "lines": 264,
    "fnMax": 90
-  },
-  "src/ui/server/den-update.ts": {
-   "lines": 473,
-   "fnOver": 1,
-   "fnMax": 177
   },
   "src/ui/server/device-flows.ts": {
    "lines": 339,
@@ -852,10 +843,6 @@
    "lines": 1111,
    "fnOver": 1,
    "fnMax": 900
-  },
-  "src/ui/server/host-restart-held.ts": {
-   "lines": 94,
-   "fnMax": 71
   },
   "src/ui/server/http-errors.ts": {
    "lines": 262,
@@ -941,11 +928,6 @@
    "lines": 278,
    "fnOver": 1,
    "fnMax": 169
-  },
-  "src/ui/server/pin-commit.ts": {
-   "lines": 892,
-   "fnOver": 1,
-   "fnMax": 208
   },
   "src/ui/server/public/address-card.js": {
    "lines": 311,
@@ -1127,15 +1109,6 @@
    "lines": 224,
    "fnMax": 90
   },
-  "src/ui/server/release-deploy-session.ts": {
-   "lines": 163,
-   "fnMax": 67
-  },
-  "src/ui/server/release-service.ts": {
-   "lines": 951,
-   "fnOver": 1,
-   "fnMax": 266
-  },
   "src/ui/server/report-held.ts": {
    "lines": 155,
    "fnMax": 100
@@ -1196,11 +1169,6 @@
    "lines": 460,
    "fnMax": 61
   },
-  "src/ui/server/update-check.ts": {
-   "lines": 572,
-   "fnOver": 2,
-   "fnMax": 286
-  },
   "src/ui/server/verify-routes.ts": {
    "lines": 568,
    "fnMax": 85
@@ -1222,6 +1190,38 @@
    "lines": 2222,
    "fnOver": 3,
    "fnMax": 1741
+  },
+  "src/updates/changelog-parser.ts": {
+   "lines": 79,
+   "fnMax": 68
+  },
+  "src/updates/den-update.ts": {
+   "lines": 473,
+   "fnOver": 1,
+   "fnMax": 177
+  },
+  "src/updates/host-restart-held.ts": {
+   "lines": 94,
+   "fnMax": 71
+  },
+  "src/updates/pin-commit.ts": {
+   "lines": 892,
+   "fnOver": 1,
+   "fnMax": 208
+  },
+  "src/updates/release-deploy-session.ts": {
+   "lines": 163,
+   "fnMax": 67
+  },
+  "src/updates/release-service.ts": {
+   "lines": 951,
+   "fnOver": 1,
+   "fnMax": 266
+  },
+  "src/updates/update-check.ts": {
+   "lines": 572,
+   "fnOver": 2,
+   "fnMax": 286
   }
  },
  "cycleFiles": [
