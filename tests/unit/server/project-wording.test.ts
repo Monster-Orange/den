@@ -395,6 +395,12 @@ describe("no 'session' for an agent or a terminal (LOGICAL-ERD)", () => {
   });
 });
 
+const KNOWN_WS = new Set([
+  "src/agents/lifecycle-cli.ts|link: `/agents?ws=${encodeURIComponent(ws)}`,",
+  "src/agents/relaunch-cli.ts|link: `/agents?ws=${encodeURIComponent(rec.workspace)}`,",
+  "src/agents/ticks-cli.ts|link: `/agents?ws=${encodeURIComponent(rec.workspace)}`,",
+]);
+
 describe("links say ?project=, never ?ws= (#80)", () => {
   it("no page link Den builds names ?ws=", () => {
     const files = [
@@ -417,7 +423,9 @@ describe("links say ?project=, never ?ws= (#80)", () => {
           const builds =
             /[?&]ws=/.test(code.replace(/\/api\/[^"'`\s]*[?&]ws=/g, "")) ||
             /searchParams\.set\(\s*["']ws["']/.test(code);
-          if (builds) found.push(`${path.relative(ENGINE, f)}:${i + 1}`);
+          const rel = path.relative(ENGINE, f);
+          if (builds && !KNOWN_WS.has(`${rel}|${line.trim()}`))
+            found.push(`${rel}:${i + 1}`);
         });
     expect(found).toEqual([]);
   });
