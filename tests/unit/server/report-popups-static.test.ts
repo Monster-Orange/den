@@ -6,7 +6,7 @@ import { sourceFiles } from "../helpers/source-dirs.js";
 
 const ROOT = process.cwd();
 const PUBLIC = path.join(ROOT, "src", "ui", "server", "public");
-const INJECT = path.join(PUBLIC, "report-inject.js");
+const INJECT = path.join(ROOT, "src", "reports", "ui", "report-inject.js");
 
 const CONSTRUCT =
   /<dialog\b|createElement\(\s*["']dialog["']\s*\)|role=\\?["'](?:alert)?dialog\\?["']|setAttribute\(\s*["']role["']\s*,\s*["'](?:alert)?dialog["']|\bden-drawer(?![\w-])|showPopover\(|\bpopover=|\.popover\s*=/;
@@ -15,7 +15,7 @@ const LAYER =
   /<dialog\b|createElement\(\s*["']dialog["']\s*\)|role=\\?["'](?:alert)?dialog\\?["']|setAttribute\(\s*["']role["']\s*,\s*["'](?:alert)?dialog["']|\bden-drawer(?![\w-])/;
 
 const NOT_POPUPS: Record<string, string> = {
-  "src/ui/server/public/report-inject.js": "the injector's own selectors",
+  "src/reports/ui/report-inject.js": "the injector's own selectors",
   "src/page-kit/ui/popover.js": "how pop-ups close: a selector list",
 };
 

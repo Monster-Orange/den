@@ -9742,12 +9742,12 @@
 
   function openReport(opts) {
     if (state.reportOff) return Promise.resolve(null);
-    return import("/report-den.js").then(function (m) {
+    return import("/reports/ui/report-den.js").then(function (m) {
       return m.openReport(opts || {});
     });
   }
   if (typeof MutationObserver === "function")
-    import("/report-inject.js")
+    import("/reports/ui/report-inject.js")
       .then(function (m) {
         m.startReportInjector({
           button: reportButton,
@@ -9771,7 +9771,7 @@
   });
   function openMyReports() {
     if (state.reportOff) return Promise.resolve(null);
-    return import("/report-den.js").then(function (m) {
+    return import("/reports/ui/report-den.js").then(function (m) {
       return m.openMyReports();
     });
   }
