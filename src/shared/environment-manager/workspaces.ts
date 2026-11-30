@@ -25,41 +25,13 @@ import { auditConfig, callerName } from "../config-audit.js";
 import { noteLinksSeen } from "../hub/hub-links-seen.js";
 
 import { product } from "../product.js";
-import { claimWorkspacesRoot, workspacesRootFor } from "./workspaces-root.js";
+import { ownWorkspacesRoot } from "./workspaces-root.js";
 const ROOT = getDistRoot();
 const WORKSPACES_PATH = path.join(ROOT, "config", "local", "workspaces.yml");
-function ownWorkspaceNames(): string[] {
-  try {
-    const raw = yaml.parse(fs.readFileSync(WORKSPACES_PATH, "utf-8")) as {
-      workspaces?: Record<string, unknown>;
-    } | null;
-    return Object.keys(raw?.workspaces ?? {});
-  } catch {
-    return [];
-  }
-}
-
-function ownWorkspacesRoot(): string {
-  const dirName = `${product().workspacesDir}`;
-  try {
-    return workspacesRootFor(ROOT, dirName, ownWorkspaceNames());
-  } catch {
-    return path.join(ROOT, "..", dirName);
-  }
-}
-
-export const DEN_WORKSPACES_DIR = ownWorkspacesRoot();
-
-export function claimOwnWorkspacesRoot(): {
-  dir: string;
-  leftBehind: string[];
-} {
-  return claimWorkspacesRoot(
-    ROOT,
-    `${product().workspacesDir}`,
-    ownWorkspaceNames(),
-  );
-}
+export const DEN_WORKSPACES_DIR = ownWorkspacesRoot(
+  ROOT,
+  product().workspacesDir,
+);
 export const DEN_SERVICES_DIR = path.join(ROOT, `${product().servicesDir}`);
 
 export function readManifestAnyBranch(

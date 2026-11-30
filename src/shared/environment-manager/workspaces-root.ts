@@ -1,6 +1,7 @@
 import { createHash } from "crypto";
 import * as fs from "fs";
 import * as path from "path";
+import * as yaml from "yaml";
 
 const OWNER = ".den-owner.json";
 
@@ -146,4 +147,31 @@ export function assertOwnWorkspaceDir(target: string, distRoot: string): void {
     throw new Error(
       `${abs} belongs to another install (${owner}); this install didn't create it, so it isn't deleted`,
     );
+}
+
+function ownWorkspaceNames(root: string): string[] {
+  try {
+    const file = path.join(root, "config", "local", "workspaces.yml");
+    const raw = yaml.parse(fs.readFileSync(file, "utf-8")) as {
+      workspaces?: Record<string, unknown>;
+    } | null;
+    return Object.keys(raw?.workspaces ?? {});
+  } catch {
+    return [];
+  }
+}
+
+export function ownWorkspacesRoot(root: string, dirName: string): string {
+  try {
+    return workspacesRootFor(root, dirName, ownWorkspaceNames(root));
+  } catch {
+    return path.join(root, "..", dirName);
+  }
+}
+
+export function claimOwnRoot(
+  root: string,
+  dirName: string,
+): { dir: string; leftBehind: string[] } {
+  return claimWorkspacesRoot(root, dirName, ownWorkspaceNames(root));
 }

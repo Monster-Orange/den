@@ -11,7 +11,7 @@ jest.mock("../../../src/shared/environment-manager/workspaces-root.js", () => ({
     "../../../src/shared/environment-manager/workspaces-root.js",
   ),
   assertOwnWorkspaceDir: jest.fn(),
-  claimWorkspacesRoot: jest.fn(),
+  claimOwnRoot: jest.fn(),
 }));
 
 const mockCp = cp as jest.Mocked<typeof cp>;
@@ -192,7 +192,7 @@ describe("deleteWorkspaceDirectory", () => {
       throw new Error("this install didn't create it");
     });
     mockFs.existsSync.mockReturnValue(true);
-    mockFs.readdirSync.mockReturnValue([] as unknown as fs.Dirent[]);
+    mockFs.readdirSync.mockReturnValue([] as never);
 
     expect(() => deleteWorkspaceDirectory("Test")).toThrow(/didn't create/);
     expect(mockFs.rmSync).not.toHaveBeenCalled();

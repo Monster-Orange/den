@@ -143,12 +143,11 @@ import { edgeProofChecker, holdEdgeTrust } from "../../shared/edge/proof.js";
 import { edgeKeyDirs } from "../../shared/edge/key-dirs.js";
 import { registerInstall, registryDir } from "../../shared/install-registry.js";
 import {
-  claimStateDir,
   giveOwnStateDir,
-  ownStateDirProblem,
   stateDirShared,
   writeConnectNext,
 } from "../../shared/state-folder.js";
+import { startupFolderWarnings } from "../../shared/startup-folders.js";
 import {
   checkStateFolderOwn,
   runStateFolderOwn,
@@ -222,8 +221,6 @@ import {
   readManifestAnyBranch,
   workspacesOverridingAgentMode,
   workspaceEventFeedsRaw,
-  claimOwnWorkspacesRoot,
-  DEN_WORKSPACES_DIR,
 } from "../../shared/environment-manager/workspaces.js";
 import {
   parseScope,
@@ -3498,32 +3495,7 @@ try {
 } catch (e) {
   serverLog(`  ⚠ install registry: ${(e as Error).message}`, "warn");
 }
-try {
-  const ignored = ownStateDirProblem(getDistRoot());
-  if (ignored) serverLog(`  ⚠ ${ignored}`, "warn");
-  if (claimStateDir(getStateDir(), getDistRoot()).shared)
-    serverLog(
-      `  ⚠ another copy of ${product().title} on this computer uses this state folder: Settings › Hub's Connect offers to give this one its own`,
-      "warn",
-    );
-} catch (e) {
-  serverLog(`  ⚠ state folder: ${(e as Error).message}`, "warn");
-}
-try {
-  const own = claimOwnWorkspacesRoot();
-  if (own.dir !== DEN_WORKSPACES_DIR)
-    serverLog(
-      `  ⚠ another copy of ${product().title} took the shared projects folder; restart to use ${own.dir}`,
-      "warn",
-    );
-  for (const dir of own.leftBehind)
-    serverLog(
-      `  ⚠ ${dir} holds clones from before this copy had its own projects folder (${own.dir}); move them there by hand`,
-      "warn",
-    );
-} catch (e) {
-  serverLog(`  ⚠ projects folder: ${(e as Error).message}`, "warn");
-}
+for (const w of startupFolderWarnings()) serverLog(`  ⚠ ${w}`, "warn");
 
 let ANNOUNCED = false;
 function syncTestAnnouncement(): void {
