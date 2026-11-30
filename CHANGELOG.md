@@ -12,6 +12,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Changed
 
+- Two test-run messages say "project" instead of "workspace": the browser suite's "no synthetics config" hint and the security run's "no targets" error.
 - Den serves a domain's browser files from `src/<domain>/ui/` at `/<domain>/ui/<file>`, so page code can move next to its domain. The build copies those folders, and the tests that read every browser file read them too. Nothing moves yet.
 - Tests: when the Agents page test "a pane already open: picking its row takes the keyboard there" times out, its message shows where the keyboard went: the row the pointer hit, each focus move and key, when each terminal's socket opened and sent its session, and the key sends and writes per terminal. It failed twice on CI and passed 14 traced rounds; the next failure says which step stalled. (issue 1992)
 - The UI kit (den-ui 0.23.2): `themes/sketch.css` no longer starts with a comment line. A new distribution's `bin/<cli>` shim from `den create` no longer has one either. Nothing else in either file changes.
