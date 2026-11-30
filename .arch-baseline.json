@@ -1,6 +1,25 @@
 {
  "v": 1,
  "files": {
+  "src/agents/agent-config-routes.ts": {
+   "lines": 841,
+   "fnOver": 1,
+   "fnMax": 128
+  },
+  "src/agents/agent-route-helpers.ts": {
+   "lines": 479,
+   "fnMax": 96
+  },
+  "src/agents/agent-routes.ts": {
+   "lines": 1179,
+   "fnOver": 1,
+   "fnMax": 1030
+  },
+  "src/agents/agent-upkeep.ts": {
+   "lines": 682,
+   "fnOver": 1,
+   "fnMax": 222
+  },
   "src/agents/deps-cli.ts": {
    "lines": 858,
    "fnOver": 1,
@@ -777,11 +796,6 @@
    "lines": 143,
    "fnMax": 88
   },
-  "src/ui/server/agent-routes.ts": {
-   "lines": 3311,
-   "fnOver": 3,
-   "fnMax": 1029
-  },
   "src/ui/server/app-feed-service.ts": {
    "lines": 724,
    "fnMax": 84
@@ -1225,6 +1239,11 @@
   }
  },
  "cycleFiles": [
+  "src/agents/agent-config-routes.ts",
+  "src/agents/agent-route-base.ts",
+  "src/agents/agent-route-helpers.ts",
+  "src/agents/agent-routes.ts",
+  "src/agents/agent-upkeep.ts",
   "src/agents/deps-cli.ts",
   "src/agents/import-create-cli.ts",
   "src/agents/input-cli.ts",
