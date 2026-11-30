@@ -3,6 +3,7 @@ import { redactSecrets } from "../redact.js";
 import {
   ackBody,
   deliveryRaw,
+  cleanBody,
   deliveryText,
   EMBED_PREFIX,
   FEED_PREFIX,
@@ -920,7 +921,7 @@ export class DeliveryLoop {
     this.typing.add(agent);
     let typed = false;
     try {
-      typed = await this.d.agents.type(agent, text);
+      typed = await this.d.agents.type(agent, cleanBody(text));
     } finally {
       this.typing.delete(agent);
       if (!typed)
