@@ -590,7 +590,7 @@
    "fnMax": 75
   },
   "src/shared/environment-manager/workspace-manager.ts": {
-   "lines": 633,
+   "lines": 636,
    "fnMax": 53
   },
   "src/shared/environment-manager/workspace-org.ts": {
@@ -954,7 +954,7 @@
    "fnMax": 97
   },
   "src/ui/server/index.ts": {
-   "lines": 11418,
+   "lines": 11407,
    "fnOver": 8,
    "fnMax": 3991
   },
