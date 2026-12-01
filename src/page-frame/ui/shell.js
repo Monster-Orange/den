@@ -1066,9 +1066,19 @@
     "setc.graph": "Graph",
     "setc.graph.d":
       "How the graph is laid out, and how the Projects page shows its projects. The pages' own controls set these too.",
-    "setc.workspace": "Project setup",
-    "setc.workspace.d":
-      "Settings for one project. They follow the project you view in the top bar.",
+    "setc.workspace": "General",
+    "setc.workspace.d": "This project's own name, links and look.",
+    "setc.projects": "Projects",
+    "setc.projects.d": "Your projects: their order, and how each links to Hub.",
+    "setc.defaults": "Defaults",
+    "setc.defaults.d":
+      "What every project gets until it sets its own. A project's own setting wins.",
+    "setc.project-agents": "Agents",
+    "setc.project-agents.d":
+      "This project's agents: how many, their mode, which writes need your Allow, and extra tools.",
+    "set.level.den": "This Den",
+    "set.level.projects": "All projects",
+    "set.level.project": "This project",
     "setc.agents": "Agents",
     "setc.agents.d":
       "The runtimes agents run on, installed first. Paths you set are this machine's only: everywhere (config/local/user.yml) or for one project (config/local/workspaces.yml), which wins.",
@@ -5511,6 +5521,7 @@
       label: c.label || c.id,
       order: orderOf("settings category", c),
       description: c.description || "",
+      level: typeof c.level === "string" ? c.level : null,
       from: c.from || null,
     });
     settingsChanged();
@@ -6493,8 +6504,7 @@
       ],
       after:
         '<select id="env-sel" hidden aria-hidden="true" tabindex="-1"><option value="local">local</option></select>',
-    }) +
-    DUI.searchHtml({ lang: lang });
+    }) + DUI.searchHtml({ lang: lang });
   var slotEnd =
     '<button type="button" class="den-chip" id="den-status" aria-haspopup="dialog" aria-expanded="false" aria-busy="true">' +
     '<span class="den-dot off" aria-hidden="true"></span><span class="den-n">' +

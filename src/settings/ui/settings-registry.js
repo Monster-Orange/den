@@ -5,15 +5,23 @@ import { restartResultHtml } from "/updates/ui/restart-result.js";
 
 export { restartResultHtml };
 
+export const SETTING_LEVELS = [
+  { id: "den", label: "This Den", order: 10 },
+  { id: "projects", label: "All projects", order: 20 },
+  { id: "project", label: "This project", order: 30 },
+];
+
 export const DEN_SETTING_CATEGORIES = [
   {
     id: "appearance",
+    level: "den",
     label: "Appearance",
     order: 10,
     description: "Mode follows your system unless you pick one.",
   },
   {
     id: "editor",
+    level: "den",
     label: "Editor & terminal",
     order: 20,
     description:
@@ -21,6 +29,7 @@ export const DEN_SETTING_CATEGORIES = [
   },
   {
     id: "navigation",
+    level: "den",
     label: "Navigation",
     order: 30,
     description:
@@ -28,6 +37,7 @@ export const DEN_SETTING_CATEGORIES = [
   },
   {
     id: "graph",
+    level: "den",
     label: "Graph",
     order: 40,
     description:
@@ -35,13 +45,14 @@ export const DEN_SETTING_CATEGORIES = [
   },
   {
     id: "workspace",
-    label: "Project setup",
-    order: 50,
-    description:
-      "Settings for one project. They follow the project you view in the top bar.",
+    level: "project",
+    label: "General",
+    order: 80,
+    description: "This project's own name, links and look.",
   },
   {
     id: "agents",
+    level: "den",
     label: "Agents",
     order: 55,
     description:
@@ -49,6 +60,7 @@ export const DEN_SETTING_CATEGORIES = [
   },
   {
     id: "hub",
+    level: "den",
     label: "Hub",
     order: 55.5,
     description:
@@ -56,6 +68,7 @@ export const DEN_SETTING_CATEGORIES = [
   },
   {
     id: "notifications",
+    level: "den",
     label: "Notifications",
     order: 56,
     description:
@@ -63,6 +76,7 @@ export const DEN_SETTING_CATEGORIES = [
   },
   {
     id: "access",
+    level: "den",
     label: "Access",
     order: 57,
     description:
@@ -70,6 +84,7 @@ export const DEN_SETTING_CATEGORIES = [
   },
   {
     id: "embed",
+    level: "den",
     label: "Embedding",
     order: 57.5,
     description:
@@ -77,6 +92,7 @@ export const DEN_SETTING_CATEGORIES = [
   },
   {
     id: "secrets",
+    level: "den",
     label: "Secrets",
     order: 58,
     description:
@@ -84,6 +100,7 @@ export const DEN_SETTING_CATEGORIES = [
   },
   {
     id: "server",
+    level: "den",
     label: "Server",
     order: 59,
     description:
@@ -91,6 +108,7 @@ export const DEN_SETTING_CATEGORIES = [
   },
   {
     id: "cli",
+    level: "den",
     label: "Command line",
     order: 60,
     description:
@@ -98,10 +116,34 @@ export const DEN_SETTING_CATEGORIES = [
   },
   {
     id: "distribution",
+    level: "den",
     label: "Distribution",
     order: 90,
     description:
       "What the distribution sets for everyone. Read-only here: it lives in the distribution's tracked config.",
+  },
+  {
+    id: "projects",
+    level: "projects",
+    label: "Projects",
+    order: 70,
+    description: "Your projects: their order, and how each links to Hub.",
+  },
+  {
+    id: "defaults",
+    level: "projects",
+    label: "Defaults",
+    order: 75,
+    description:
+      "What every project gets until it sets its own. A project's own setting wins.",
+  },
+  {
+    id: "project-agents",
+    level: "project",
+    label: "Agents",
+    order: 85,
+    description:
+      "This project's agents: how many, their mode, which writes need your Allow, and extra tools.",
   },
 ];
 

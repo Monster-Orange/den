@@ -1216,7 +1216,10 @@
           ensureAppearance,
           setAppearance,
         } from "/appearance.js";
-        import { registerDenSettings } from "/settings/ui/settings-registry.js";
+        import {
+          registerDenSettings,
+          SETTING_LEVELS,
+        } from "/settings/ui/settings-registry.js";
         import { mountSettings } from "/settings-page.js";
         void Promise.all([
           initHealth(),
@@ -1236,6 +1239,7 @@
         registerDenSettings(window.denShell);
         void mountSettings({
           shell: window.denShell,
+          levels: SETTING_LEVELS,
           appearance: { appearanceState, ensureAppearance, setAppearance },
         });
       </script>

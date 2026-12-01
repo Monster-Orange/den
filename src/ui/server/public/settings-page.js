@@ -1,4 +1,4 @@
-
+import { groupHeaderHtml } from "/kit/group-header.js";
 import { projectLabel } from "./workspace-picker.js";
 
 export function terms(q) {
@@ -69,6 +69,15 @@ export function sections(categories, rows, q) {
   return out;
 }
 
+export function levelGroups(list, levels) {
+  const out = [];
+  for (const level of levels) {
+    const secs = list.filter((s) => (s.category.level || "den") === level.id);
+    if (secs.length) out.push({ level, sections: secs });
+  }
+  return out;
+}
+
 export function readLocation(loc) {
   const params = new URLSearchParams(loc.search || "");
   const hash = decodeURIComponent(String(loc.hash || "").replace(/^#/, ""));
@@ -117,7 +126,6 @@ export function scopeText(row, workspace, t = enT) {
       : t("set.ui.scopeWsNone");
   return t("set.ui.scopeUser");
 }
-
 
 const esc = (s) =>
   String(s ?? "").replace(
@@ -222,18 +230,18 @@ export async function mountSettings(deps) {
   ctx.data = data;
   ctx.appearance = appearance;
   ctx.scope = scope;
-  ctx.workspaces = scope?.inView || [];
-  const askWs = !scope || scope.scope === "all";
+  const allProjects = Object.keys(wsPayload?.workspaces || {});
+  ctx.workspaces = allProjects.length ? allProjects : scope?.inView || [];
   const q = new URLSearchParams(location.search);
   const wanted = q.get("project") || q.get("ws");
-  ctx.workspace = !askWs
-    ? scope.scope
-    : ctx.workspaces.includes(wanted)
-      ? wanted
-      : ctx.workspaces.includes(scope?.focus)
-        ? scope.focus
-        : (ctx.workspaces[0] ?? null);
-  ctx.askWorkspace = askWs && ctx.workspaces.length > 0;
+  const inScope =
+    scope && scope.scope !== "all" ? scope.scope : (scope?.focus ?? null);
+  ctx.workspace = ctx.workspaces.includes(wanted)
+    ? wanted
+    : ctx.workspaces.includes(inScope)
+      ? inScope
+      : (ctx.workspaces[0] ?? null);
+  ctx.askWorkspace = false;
   await loadWorkspaceSettings();
 
   let state = readLocation(location);
@@ -247,20 +255,42 @@ export async function mountSettings(deps) {
   function currentCategory(list) {
     const ids = list.map((s) => s.category.id);
     if (ids.includes(state.category)) return state.category;
+    const lv = list.find((s) => (s.category.level || "den") === state.category);
+    if (lv) return lv.category.id;
     const holds = list.find((s) => s.rows.some((r) => r.id === state.category));
     return holds ? holds.category.id : (ids[0] ?? null);
   }
+  const levels = deps.levels || [{ id: "den", label: "" }];
+  function levelLabel(level) {
+    if (level.id === "project" && ctx.workspace) return wsName(ctx.workspace);
+    return shell.tr
+      ? shell.tr(`set.level.${level.id}`, level.label)
+      : level.label;
+  }
+  function navLink({ category: c, rows }, cur) {
+    return (
+      `<a class="set-ni" href="${esc(catHref(c))}" data-cat="${esc(c.id)}"${c.id === cur ? ' aria-current="true"' : ""}>` +
+      `<span class="set-ni-l">${esc(c.label)}</span>${tag(c.from)}` +
+      (state.q
+        ? `<span class="den-bdg" aria-label="${esc(L("set.ui.matching", { n: rows.length }))}">${rows.length}</span>`
+        : "") +
+      "</a>"
+    );
+  }
+  function catHref(c) {
+    return c.level === "project" && ctx.workspace
+      ? `?project=${encodeURIComponent(ctx.workspace)}#${c.id}`
+      : `#${c.id}`;
+  }
   function drawNav(list) {
     const cur = currentCategory(list);
-    navEl.innerHTML = list
+    navEl.innerHTML = levelGroups(list, levels)
       .map(
-        ({ category: c, rows }) =>
-          `<a class="set-ni" href="#${esc(c.id)}" data-cat="${esc(c.id)}"${c.id === cur ? ' aria-current="true"' : ""}>` +
-          `<span class="set-ni-l">${esc(c.label)}</span>${tag(c.from)}` +
-          (state.q
-            ? `<span class="den-bdg" aria-label="${esc(L("set.ui.matching", { n: rows.length }))}">${rows.length}</span>`
-            : "") +
-          "</a>",
+        ({ level, sections: secs }) =>
+          `<div class="set-ng" role="group" data-level="${esc(level.id)}" aria-label="${esc(levelLabel(level))}">` +
+          groupHeaderHtml({ name: esc(levelLabel(level)), slug: level.id }) +
+          secs.map((x) => navLink(x, cur)).join("") +
+          "</div>",
       )
       .join("");
   }
@@ -287,7 +317,18 @@ export async function mountSettings(deps) {
     drawNav(list);
     const keep = document.activeElement?.dataset?.focusKey || null;
     body.innerHTML = list.length
-      ? list.map(drawSection).join("")
+      ? levelGroups(list, levels)
+          .map(
+            ({ level, sections: secs }) =>
+              `<div class="set-lv" id="lv-${esc(level.id)}" data-level="${esc(level.id)}">` +
+              groupHeaderHtml({
+                name: esc(levelLabel(level)),
+                slug: level.id,
+              }) +
+              secs.map(drawSection).join("") +
+              "</div>",
+          )
+          .join("")
       : `<div class="empty" id="set-empty"><b>${esc(L("set.ui.noMatch", { q: state.q }))}</b>` +
         ` <button type="button" class="den-btn sm" data-clear>${esc(L("set.ui.clearSearch"))}</button></div>`;
     for (const { rows } of list) for (const r of rows) wireRow(r);
@@ -722,13 +763,15 @@ export async function mountSettings(deps) {
     h.focus({ preventScroll: true });
   }
   const arrive = () => {
-    const cur = currentCategory(localSections());
+    const list = localSections();
+    const cur = currentCategory(list);
     markCurrent(cur);
     if (!state.category) {
       unanchor();
       return;
     }
-    const rowId = state.category !== cur ? slug(state.category) : null;
+    const isRow = list.some((x) => x.rows.some((r) => r.id === state.category));
+    const rowId = isRow && state.category !== cur ? slug(state.category) : null;
     anchorTo(
       () => (rowId ? $(`setting-${rowId}`) : $(`cat-${cur}`)),
       () => {

@@ -4469,9 +4469,20 @@
     "setc.graph": "グラフ",
     "setc.graph.d":
       "グラフのレイアウトと、プロジェクトページでのプロジェクトの表示方法です。各ページのコントロールでも設定できます。",
-    "setc.workspace": "プロジェクト設定",
-    "setc.workspace.d":
-      "1 つのプロジェクトの設定です。上部バーで表示しているプロジェクトに従います。",
+    "setc.workspace": "一般",
+    "setc.workspace.d": "このプロジェクトの名前、リンク、見た目です。",
+    "setc.projects": "プロジェクト",
+    "setc.projects.d":
+      "あなたのプロジェクト：並び順と、それぞれの Hub へのリンクです。",
+    "setc.defaults": "既定値",
+    "setc.defaults.d":
+      "各プロジェクトが独自に設定するまで使われる値です。プロジェクト側の設定が優先されます。",
+    "setc.project-agents": "エージェント",
+    "setc.project-agents.d":
+      "このプロジェクトのエージェント：数、モード、許可が必要な書き込み、追加ツールです。",
+    "set.level.den": "この Den",
+    "set.level.projects": "すべてのプロジェクト",
+    "set.level.project": "このプロジェクト",
     "setc.agents": "エージェント",
     "setc.agents.d":
       "エージェントが動くランタイムです。インストール済みのものが先に並びます。設定したパスはこのマシンだけのものです。全体 (config/local/user.yml) か 1 つのプロジェクト (config/local/workspaces.yml) に設定でき、プロジェクトの設定が優先されます。",

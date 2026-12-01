@@ -36,7 +36,6 @@ describe("search", () => {
       "editor",
       "navigation",
       "graph",
-      "workspace",
       "agents",
       "hub",
       "notifications",
@@ -45,6 +44,10 @@ describe("search", () => {
       "secrets",
       "server",
       "cli",
+      "projects",
+      "defaults",
+      "workspace",
+      "project-agents",
       "distribution",
     ]);
     expect(all.reduce((n, s) => n + s.rows.length, 0)).toBe(
