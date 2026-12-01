@@ -253,6 +253,10 @@ export const en = {
   "kit.verb.cancel": "Cancel",
   "kit.verb.delete": "Delete",
   "kit.verb.close": "Close",
+  "kit.dn.settingsFor": "Settings for",
+  "kit.dn.ctxFilter": "Filter projects",
+  "kit.dn.ctxToggle": "Show or hide {group}",
+  "kit.dn.ctxNone": "No projects match “{q}”",
   "kit.dn.search": "Search",
   "kit.dn.list": "Sections",
   "kit.dn.back": "Back to {title}",
@@ -262,6 +266,9 @@ export const en = {
   "kit.dn.discardNo": "Keep editing",
   "kit.dn.loading": "Loading…",
   "kit.dn.failed": "This didn't load. Close it and try again.",
+  "kit.lrow.more": "{n} more",
+  "kit.lrow.prev": "Previous",
+  "kit.lrow.next": "Next",
   "kit.verb.tryAgain": "Try again",
 };
 
@@ -527,6 +534,10 @@ export const es = {
   "kit.verb.cancel": "Cancelar",
   "kit.verb.delete": "Eliminar",
   "kit.verb.close": "Cerrar",
+  "kit.dn.settingsFor": "Ajustes de",
+  "kit.dn.ctxFilter": "Filtrar proyectos",
+  "kit.dn.ctxToggle": "Mostrar u ocultar {group}",
+  "kit.dn.ctxNone": "Ningún proyecto coincide con “{q}”",
   "kit.dn.search": "Buscar",
   "kit.dn.list": "Secciones",
   "kit.dn.back": "Volver a {title}",
@@ -536,6 +547,9 @@ export const es = {
   "kit.dn.discardNo": "Seguir editando",
   "kit.dn.loading": "Cargando…",
   "kit.dn.failed": "No se ha cargado. Ciérralo y vuelve a intentarlo.",
+  "kit.lrow.more": "{n} más",
+  "kit.lrow.prev": "Anterior",
+  "kit.lrow.next": "Siguiente",
   "kit.verb.tryAgain": "Reintentar",
 };
 
@@ -801,6 +815,10 @@ export const ja = {
   "kit.verb.cancel": "キャンセル",
   "kit.verb.delete": "削除",
   "kit.verb.close": "閉じる",
+  "kit.dn.settingsFor": "設定の対象",
+  "kit.dn.ctxFilter": "プロジェクトを絞り込む",
+  "kit.dn.ctxToggle": "{group}を開閉",
+  "kit.dn.ctxNone": "「{q}」に一致するプロジェクトはありません",
   "kit.dn.search": "検索",
   "kit.dn.list": "セクション",
   "kit.dn.back": "{title}に戻る",
@@ -810,6 +828,9 @@ export const ja = {
   "kit.dn.discardNo": "編集を続ける",
   "kit.dn.loading": "読み込み中…",
   "kit.dn.failed": "読み込めませんでした。閉じてもう一度お試しください。",
+  "kit.lrow.more": "他 {n} 件",
+  "kit.lrow.prev": "前へ",
+  "kit.lrow.next": "次へ",
   "kit.verb.tryAgain": "再試行",
 };
 

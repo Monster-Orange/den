@@ -1,5 +1,6 @@
 import { askConfirm, dialogHtml, mountDialog } from "./dialog.js";
 import { esc, kitT } from "./strings.js";
+import { buttonHtml } from "./button.js";
 
 const WORD_KEYS = ["search", "list", "back", "none", "discard", "discardYes", "discardNo"];
 
@@ -16,6 +17,204 @@ const attrs = (o) =>
 
 const hrefOf = (base, param, id) =>
   `${base}${base.includes("?") ? "&" : "?"}${param}=${encodeURIComponent(id)}`;
+
+const MANY = 8;
+const fold = (v) =>
+  String(v ?? "")
+    .toLocaleLowerCase()
+    .normalize("NFKD")
+    .replace(/[̀-ͯ]/g, "");
+
+export function contextsHtml(c, lang = "en") {
+  const items = c?.items ?? [];
+  if (!items.length) return "";
+  const label = c.label ?? kitT(lang, "kit.dn.settingsFor");
+  const row = (it, cls = "") =>
+    `<a class="dn-ctx-row${cls}" href="${esc(it.href)}" data-context="${esc(it.id)}"${cls.includes("kid") ? ` data-q="${esc(fold(it.label))}"` : ""} title="${esc(it.label)}"${it.current ? ' aria-current="true"' : ""}><span class="dn-ctx-l">${esc(it.label)}</span></a>`;
+  const opt = (it) =>
+    `<option value="${esc(it.href)}" data-context="${esc(it.id)}"${it.current ? " selected" : ""}>${esc(it.label)}</option>`;
+  let groups = 0;
+  const links = items
+    .map((it) => {
+      if (!Array.isArray(it.children)) return row(it);
+      groups++;
+      const gid = `dn-ctx-${esc(c.key ?? "c")}-${esc(it.id)}`;
+      const open = it.open === true;
+      const fl = it.filterLabel ?? kitT(lang, "kit.dn.ctxFilter");
+      return (
+        `<div class="dn-ctx-grp${open ? " dn-ctx-open" : ""}" data-ctx-group="${esc(it.id)}">` +
+        `<div class="dn-ctx-gh"><button type="button" class="dn-ctx-tog" aria-expanded="${open}" aria-controls="${gid}" aria-label="${esc(kitT(lang, "kit.dn.ctxToggle", { group: it.label }))}"><svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16"><path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>${row(it, " dn-ctx-gr")}</div>` +
+        `<div class="dn-ctx-kids" id="${gid}" role="group" aria-label="${esc(it.label)}">` +
+        `<input class="dn-ctx-q" type="search" placeholder="${esc(fl)}" aria-label="${esc(fl)}" autocomplete="off" spellcheck="false">` +
+        `<div class="dn-ctx-scroll">${it.children.map((k) => row(k, " dn-ctx-kid")).join("")}</div>` +
+        `<p class="dn-ctx-none" data-none="${esc(kitT(lang, "kit.dn.ctxNone"))}" hidden></p>` +
+        `</div></div>`
+      );
+    })
+    .join("");
+  const opts = items
+    .map(
+      (it) =>
+        opt(it) +
+        (Array.isArray(it.children) && it.children.length
+          ? `<optgroup label="${esc(it.label)}">${it.children.map(opt).join("")}</optgroup>`
+          : ""),
+    )
+    .join("");
+  return (
+    `<div class="dn-ctx${!groups && items.length > MANY ? " dn-ctx-many" : ""}"${c.key ? ` data-ctx-key="${esc(c.key)}"` : ""}>` +
+    `<p class="dn-cap dn-ctx-cap" aria-hidden="true">${esc(label)}</p>` +
+    `<nav class="dn-ctx-list" aria-label="${esc(label)}">${links}</nav>` +
+    `<label class="dn-ctx-pick"><span class="sr">${esc(label)}</span><select data-context-pick>${opts}</select></label>` +
+    (c.add?.href
+      ? `<div class="dn-ctx-extra">${buttonHtml({ label: `+ ${c.add.label}`, href: c.add.href, variant: "ghost", size: "sm", attrs: { "data-context-add": true } })}</div>`
+      : "") +
+    (c.extra ? `<div class="dn-ctx-extra">${c.extra}</div>` : "") +
+    `</div>`
+  );
+}
+
+const CTX_STORE = "den-ui:dn-ctx-open:";
+
+function wireCtx(el) {
+  if (!el || el.dataset.dnCtxWired) return;
+  el.dataset.dnCtxWired = "1";
+  el.classList.add("dn-ctx-js");
+  const storeKey = (g) => CTX_STORE + (el.dataset.ctxKey || "") + ":" + g.dataset.ctxGroup;
+  const shown = (n) => n.getClientRects().length > 0;
+  const filter = (g, text) => {
+    const q = fold(text.trim());
+    const input = g.querySelector(".dn-ctx-q");
+    if (input && input.value !== text) input.value = text;
+    let any = false;
+    for (const k of g.querySelectorAll(".dn-ctx-kid")) {
+      const at = q ? k.dataset.q.indexOf(q) : -1;
+      k.hidden = !!q && at < 0;
+      any ||= !k.hidden;
+      const l = k.querySelector(".dn-ctx-l");
+      const full = k.title;
+      if (!l) continue;
+      if (at < 0 || fold(full).length !== full.length) l.textContent = full;
+      else l.innerHTML = `${esc(full.slice(0, at))}<b class="dn-ctx-hit">${esc(full.slice(at, at + q.length))}</b>${esc(full.slice(at + q.length))}`;
+    }
+    const none = g.querySelector(".dn-ctx-none");
+    if (none) {
+      none.hidden = !q || any;
+      none.textContent = none.hidden ? "" : (none.dataset.none || "").replace("{q}", text.trim());
+    }
+    edges(g);
+  };
+  const edges = (g) => {
+    const sc = g.querySelector(".dn-ctx-scroll");
+    if (!sc) return;
+    sc.classList.toggle("dn-ctx-up", sc.scrollTop > 1);
+    sc.classList.toggle("dn-ctx-down", sc.scrollTop + sc.clientHeight < sc.scrollHeight - 1);
+  };
+  const centre = (g) => {
+    const sc = g.querySelector(".dn-ctx-scroll");
+    const cur = sc?.querySelector(".dn-ctx-kid[aria-current]");
+    if (sc && cur) sc.scrollTop = Math.max(0, cur.offsetTop - sc.offsetTop - (sc.clientHeight - cur.offsetHeight) / 2);
+    edges(g);
+  };
+  const setOpen = (g, open, save = true) => {
+    g.classList.toggle("dn-ctx-open", open);
+    g.querySelector(".dn-ctx-tog")?.setAttribute("aria-expanded", String(open));
+    if (!open) filter(g, "");
+    else centre(g);
+    if (!save) return;
+    try {
+      localStorage.setItem(storeKey(g), open ? "1" : "0");
+    } catch {}
+    el.dispatchEvent(new CustomEvent("dn:context-group", { bubbles: true, detail: { group: g.dataset.ctxGroup, open } }));
+  };
+  for (const g of el.querySelectorAll(".dn-ctx-grp")) {
+    let saved = null;
+    try {
+      saved = localStorage.getItem(storeKey(g));
+    } catch {}
+    if (saved != null) setOpen(g, saved === "1", false);
+    else if (g.classList.contains("dn-ctx-open")) centre(g);
+  }
+  const fire = (id, href) =>
+    el.dispatchEvent(new CustomEvent("dn:context", { bubbles: true, cancelable: true, detail: { id, href } }));
+  el.addEventListener("click", (e) => {
+    const tog = e.target.closest?.(".dn-ctx-tog");
+    if (tog) {
+      const g = tog.closest(".dn-ctx-grp");
+      setOpen(g, !g.classList.contains("dn-ctx-open"));
+      return;
+    }
+    const a = e.target.closest?.("a.dn-ctx-row");
+    if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
+    if (!fire(a.dataset.context, a.getAttribute("href"))) e.preventDefault();
+  });
+  for (const sc of el.querySelectorAll(".dn-ctx-scroll"))
+    sc.addEventListener("scroll", () => edges(sc.closest(".dn-ctx-grp")), { passive: true });
+  el.addEventListener("input", (e) => {
+    if (e.target.matches?.(".dn-ctx-q")) filter(e.target.closest(".dn-ctx-grp"), e.target.value);
+  });
+  el.addEventListener("keydown", (e) => {
+    const t = e.target;
+    const g = t.closest?.(".dn-ctx-grp");
+    if (t.matches?.(".dn-ctx-q")) {
+      const first = [...g.querySelectorAll(".dn-ctx-kid")].find((k) => !k.hidden);
+      if (e.key === "ArrowDown" && first) {
+        e.preventDefault();
+        first.focus();
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        g.querySelector(".dn-ctx-gr")?.focus();
+      } else if (e.key === "Enter") {
+        e.preventDefault();
+        first?.click();
+      } else if (e.key === "Escape" && t.value) {
+        e.preventDefault();
+        e.stopPropagation();
+        filter(g, "");
+      }
+      return;
+    }
+    if (!t.matches?.(".dn-ctx-row, .dn-ctx-tog")) return;
+    if (g && (e.key === "ArrowRight" || e.key === "ArrowLeft") && !t.matches(".dn-ctx-kid")) {
+      e.preventDefault();
+      setOpen(g, e.key === "ArrowRight");
+      return;
+    }
+    if (g && e.key === "ArrowLeft") {
+      e.preventDefault();
+      g.querySelector(".dn-ctx-gr")?.focus();
+      return;
+    }
+    if (g && e.key.length === 1 && e.key !== " " && e.key !== "/" && !e.metaKey && !e.ctrlKey && !e.altKey && !e.isComposing) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (!g.classList.contains("dn-ctx-open")) setOpen(g, true);
+      const q = g.querySelector(".dn-ctx-q");
+      filter(g, q.value + e.key);
+      q.focus();
+      return;
+    }
+    const rows = [...el.querySelectorAll(".dn-ctx-row, .dn-ctx-q")].filter((n) => !n.hidden && shown(n));
+    const at = t.matches(".dn-ctx-tog") ? rows.indexOf(t.parentElement.querySelector(".dn-ctx-gr")) : rows.indexOf(t);
+    const to =
+      e.key === "ArrowDown" ? rows[at + 1]
+      : e.key === "ArrowUp" ? rows[at - 1]
+      : e.key === "Home" ? rows[0]
+      : e.key === "End" ? rows[rows.length - 1]
+      : null;
+    if (!to) return;
+    e.preventDefault();
+    e.stopPropagation();
+    to.focus();
+  });
+  el.addEventListener("change", (e) => {
+    const pickEl = e.target.closest?.("select[data-context-pick]");
+    if (!pickEl) return;
+    e.stopPropagation();
+    const opt = pickEl.selectedOptions[0];
+    if (fire(opt?.dataset.context, pickEl.value) && pickEl.value) location.assign(pickEl.value);
+  });
+}
 
 export function dialogNavHtml(o) {
   const lang = o.lang || "en";
@@ -54,6 +253,7 @@ export function dialogNavHtml(o) {
     `<div class="dn-grid"><div class="dn-side">` +
     `<div class="dn-search" role="search"><label class="sr" for="${esc(o.id)}-q">${esc(w.search)}</label>` +
     `<input type="search" id="${esc(o.id)}-q" class="dn-q" placeholder="${esc(w.search)}" autocomplete="off" aria-keyshortcuts="/"></div>` +
+    contextsHtml(o.contexts, lang) +
     `<nav class="dn-list" aria-label="${esc(w.list)}">${rows}</nav>` +
     (o.foot ? `<div class="dn-foot">${o.foot}</div>` : "") +
     `</div><div class="dn-panes">` +
@@ -69,6 +269,7 @@ export function dialogNavHtml(o) {
     "data-dn-discard": w.discard,
     "data-dn-yes": w.discardYes,
     "data-dn-no": w.discardNo,
+    ...Object.fromEntries(Object.entries(o.attrs ?? {}).filter(([k]) => /^data-[a-z0-9-]+$/.test(k))),
   };
   if (o.as === "dialog")
     return dialogHtml({
@@ -204,6 +405,7 @@ function wireCommon(root, h) {
   root.addEventListener("click", (e) => {
     const a = e.target.closest?.("a");
     if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
+    if (a.matches(".dn-ctx-row")) return;
     if (a.matches(".dn-row, .dn-hit")) {
       e.preventDefault();
       h.pick(a.dataset.pane, a.dataset.entry);
@@ -237,6 +439,7 @@ function wireCommon(root, h) {
     form.requestSubmit();
   });
   root.classList.add("dn-js");
+  for (const c of root.querySelectorAll(".dn-ctx")) wireCtx(c);
 }
 
 function showPane(root, pane, named) {
@@ -282,7 +485,7 @@ async function fillPane(root, pane, o, again = false) {
   for (const box of sec.querySelectorAll("[data-dn-lazy]:not([data-dn-loading])")) {
     box.setAttribute("data-dn-loading", "");
     box.setAttribute("aria-busy", "true");
-    const r = await fetch(box.dataset.dnLazy, { credentials: "same-origin", headers: { accept: "text/html" } }).catch(() => null);
+    const r = await fetch(box.dataset.dnLazy, { credentials: "same-origin", headers: { accept: "text/html", "x-dn-pane": "1" } }).catch(() => null);
     box.removeAttribute("data-dn-loading");
     box.removeAttribute("aria-busy");
     if (!r?.ok) {
@@ -319,30 +522,75 @@ function unsaved(dlg) {
   return null;
 }
 
+const live = new Set();
+
+function opensFor(a, param) {
+  const v = a.getAttribute("data-dn-open");
+  if (v == null) return true;
+  if (v === param) return true;
+  try {
+    const u = new URL(v, location.href);
+    return u.searchParams.has(param) || u.pathname.endsWith(`/${param}`);
+  } catch {
+    return false;
+  }
+}
+
 export function mountDialogNav(o) {
   const param = o.param;
+  const keys = (o.keys ?? []).filter((k) => k && k !== param);
   const openers =
     o.openers ??
-    `a[data-dn-open], a#den-ident, #den-ident a, a[data-den-account], a[data-nav="${param}"]`;
+    `a[data-dn-open], a[data-nav="${param}"]` +
+      (param === "account" ? ", a#den-ident, #den-ident a, a[data-den-account]" : "");
   const lang = () => document.documentElement.lang || "en";
   let state = null;
   let clearOnPop = false;
   let gone = false;
+  let ctxParams = [];
+  const ctxKey = () => JSON.stringify(ctxParams);
+  const takeKeys = (href) => {
+    try {
+      const u = new URL(href, location.href);
+      ctxParams = keys.filter((k) => u.searchParams.has(k)).map((k) => [k, u.searchParams.get(k)]);
+      return u.searchParams.get(param);
+    } catch {
+      return null;
+    }
+  };
+  if (o.fromUrl !== false) takeKeys(location.href);
+  const me = {
+    param,
+    keys,
+    isOpen: () => Boolean(state),
+    handOver() {
+      if (!state) return null;
+      const { pushed, depth, opener } = state;
+      close({ quiet: true });
+      return { pushed, depth, opener };
+    },
+  };
+  live.add(me);
 
   function urlWith(pane) {
     const u = new URL(location.href);
+    for (const x of live) for (const k of [x.param, ...x.keys]) u.searchParams.delete(k);
+    for (const k of keys) u.searchParams.delete(k);
     u.searchParams.delete(param);
     u.searchParams.delete("at");
+    if (pane != null) for (const [k, v] of ctxParams) u.searchParams.set(k, v);
     if (pane != null) u.searchParams.set(param, pane);
     return u.pathname + u.search + u.hash;
   }
 
   async function build(pane) {
     let got;
-    if (typeof o.src === "function") got = await o.src(pane ?? null);
+    const ctx = Object.fromEntries(ctxParams);
+    if (typeof o.src === "function") got = await o.src(pane ?? null, ctx);
     else {
       const u = new URL(o.src, location.href);
       if (pane) u.searchParams.set(param, pane);
+      for (const [k, v] of ctxParams) u.searchParams.set(k, v);
       const r = await fetch(u, { credentials: "same-origin", headers: { accept: "text/html" } }).catch(() => null);
       if (!r?.ok) {
         (o.onFail ?? ((url, why) => console.warn(`dialog-nav: ${url} ${why}`)))(String(o.src), r ? `answered ${r.status}` : "had no answer");
@@ -399,7 +647,7 @@ export function mountDialogNav(o) {
       close();
     };
     dlg.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && !e.isComposing) out(e);
+      if (e.key === "Escape" && !e.isComposing && !(e.target.matches?.(".dn-ctx-q") && e.target.value)) out(e);
     }, true);
     dlg.addEventListener("cancel", out);
     dlg.addEventListener("submit", (e) => {
@@ -407,6 +655,11 @@ export function mountDialogNav(o) {
     }, true);
     dlg.addEventListener("click", (e) => {
       if (e.target === dlg) close();
+    });
+    dlg.addEventListener("dn:context", (e) => {
+      if (state?.dlg !== dlg || !e.detail?.href || o.contextInPlace === false) return;
+      e.preventDefault();
+      void switchContext(e.detail.href);
     });
     wireCommon(dlg, {
       pick,
@@ -422,9 +675,32 @@ export function mountDialogNav(o) {
   let cached = null;
   async function open(pane, oo = {}) {
     if (gone) return;
-    const push = oo.push ?? true;
-    const opener = oo.opener ?? null;
-    if (state) close({ quiet: true });
+    let push = oo.push ?? true;
+    let opener = oo.opener ?? null;
+    let depth0 = null;
+    if (oo.href != null || oo.ctx != null) {
+      const before = ctxKey();
+      if (oo.href != null) {
+        const p = takeKeys(oo.href);
+        if (pane == null && p) pane = p;
+      } else ctxParams = keys.filter((k) => oo.ctx[k] != null && oo.ctx[k] !== "").map((k) => [k, String(oo.ctx[k])]);
+      if (ctxKey() !== before) cached = null;
+    }
+    if (state) {
+      const was = state;
+      close({ quiet: true });
+      depth0 = { pushed: was.pushed, depth: was.depth + (push ? 1 : 0), opener: was.opener };
+      opener ??= was.opener;
+    }
+    for (const x of live) {
+      if (x === me || !x.isOpen()) continue;
+      const h = x.handOver();
+      if (h) {
+        push = false;
+        depth0 = h;
+        opener ??= h.opener;
+      }
+    }
     let dlg = cached;
     if (!dlg) {
       const building = build(pane);
@@ -456,14 +732,29 @@ export function mountDialogNav(o) {
     o.onMount?.(dlg);
     const want = pane || dlg.dataset.dnCurrent;
     const at = showPane(dlg, want, Boolean(pane) && !!want);
-    state = { dlg, pushed: push, opener, depth: push ? 1 : 0, paned: false };
+    state = depth0
+      ? { dlg, pushed: depth0.pushed, opener, depth: depth0.depth, paned: false }
+      : { dlg, pushed: push, opener, depth: push ? 1 : 0, paned: false };
     document.documentElement.classList.add("dn-lock");
     mounted.show(opener);
-    if (push) history.pushState({ dn: param }, "", urlWith(phone() && !pane ? "" : at));
+    if (push) history.pushState({ dn: param, ctx: ctxKey() }, "", urlWith(phone() && !pane ? "" : at));
     else history.replaceState(history.state, "", urlWith(phone() && !pane ? "" : at));
     if (at) void fillPane(dlg, at, o);
     fire(dlg, "dn:open", { pane: at });
     if (oo.entry && at) requestAnimationFrame(() => flash(dlg, at, oo.entry));
+  }
+
+  async function switchContext(href) {
+    if (!state) return;
+    const el = unsaved(state.dlg);
+    if (el) return ask(state.dlg, el);
+    const pane = takeKeys(href);
+    const { opener, pushed, depth } = state;
+    cached = null;
+    close({ quiet: true });
+    await open(pane || null, { push: false, opener });
+    if (state) Object.assign(state, { pushed, depth });
+    state?.dlg.querySelector('.dn-ctx-row[aria-current], select[data-context-pick]')?.focus?.();
   }
 
   function ask(dlg, el) {
@@ -505,14 +796,13 @@ export function mountDialogNav(o) {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return;
     const a = e.target.closest?.(openers);
     if (!a || (a.closest(".dn") && !a.hasAttribute("data-dn-open"))) return;
+    if (!opensFor(a, param)) return;
     if (document.querySelector(".dn-page")) return;
     e.preventDefault();
     e.stopPropagation();
     const href = a.getAttribute("data-dn-open") || a.getAttribute("href") || "";
-    let pane = null;
-    try {
-      pane = new URL(href, location.href).searchParams.get(param);
-    } catch {}
+    const pane = takeKeys(href);
+    if (keys.length) cached = null;
     void open(pane, { opener: a, push: true });
   }
 
@@ -526,6 +816,17 @@ export function mountDialogNav(o) {
     const u = new URL(location.href);
     if (!u.searchParams.has(param)) return close({ popped: true });
     const pane = u.searchParams.get(param);
+    const before = ctxKey();
+    takeKeys(location.href);
+    if (ctxKey() !== before || (pane && pane !== state.dlg.dataset.dnCurrent && !phone())) {
+      const { pushed, depth, opener } = state;
+      cached = ctxKey() !== before ? null : cached;
+      close({ quiet: true });
+      void open(pane || null, { push: false, opener }).then(() => {
+        if (state) Object.assign(state, { pushed, depth: Math.max(0, depth - 1) });
+      });
+      return;
+    }
     if (state.paned && !pane) {
       state.paned = false;
       state.depth--;
@@ -548,9 +849,14 @@ export function mountDialogNav(o) {
     }
   }
 
+
   return {
     open,
     close,
+    /** Drops the built dialog, so the next open builds it again. */
+    reset() {
+      cached = null;
+    },
     show(pane, entry) {
       if (state) pick(pane, entry);
     },
@@ -568,8 +874,15 @@ export function mountDialogNav(o) {
     destroy() {
       if (state) close({ force: true, quiet: true });
       gone = true;
+      live.delete(me);
       document.removeEventListener("click", onClick, true);
       window.removeEventListener("popstate", onPop);
     },
   };
+}
+
+export function hydrateContexts(root) {
+  if (!root) return;
+  if (root.matches?.(".dn-ctx")) wireCtx(root);
+  for (const c of root.querySelectorAll?.(".dn-ctx") ?? []) wireCtx(c);
 }

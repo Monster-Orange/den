@@ -1,6 +1,6 @@
 import { esc } from "./strings.js";
 
-const VARIANTS = { secondary: "", primary: "primary", danger: "danger" };
+const VARIANTS = { secondary: "", primary: "primary", danger: "danger", ghost: "ghost" };
 const SIZES = { md: "", sm: "sm" };
 const TYPES = ["button", "submit", "reset"];
 

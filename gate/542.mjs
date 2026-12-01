@@ -40,7 +40,10 @@ async function lookPage(ctx) {
     const html = await r.text().catch(() => "");
     return {
       status: r.status,
-      shell: /<script src="\/shell\.js(\?v=[^"]*)?"><\/script>/.test(html),
+      shell:
+        /<script src="(?:\/page-frame\/ui)?\/shell\.js(\?v=[^"]*)?"><\/script>/.test(
+          html,
+        ),
       apiOff: html.includes('data-api-off="1"'),
       signin: html.includes("signin_required"),
     };

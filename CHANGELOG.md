@@ -14,6 +14,7 @@ config and manifest changes a distribution must make to move to it under
 
 - Asking a busy agent to hand off or relaunch no longer fails with "is mid-turn: ask again when its turn ends" (issue 2133). Den queues the request and sends it when the agent's turn ends. A second request says it's already queued. The request can be cancelled, and it ends if the agent stops. If the turn hasn't ended after `agents.handoff_queue_minutes` (default 30), the request expires and the bell says so. `den agents handoff <id> --now` still interrupts the turn. Changing an agent's persona "after this turn" now also waits when Den can't tell whether the agent is mid-turn, instead of refusing.
 - A relaunch asked while a plain handoff is already queued now turns the queued request into a relaunch, and says so, instead of being dropped (issue 2137). `den agents handoff` lists `--now` and `--cancel`, and the expiry notice is fully translated.
+- Updating Den while its server runs no longer leaves a server that fails every page (issue 2144). Before, the old server kept running on the new files, and `den web up` called it "a non-Den server" and left it alone. Now `den web up` and `den web restart` see that it is Den's own server from this Den's folder, stop it, and start the new version. `den web down` stops it too. Anything else on the port is still refused and left running, and Den still sends a token only to a server that proves it is this Den.
 
 ### Changed
 

@@ -1,9 +1,6 @@
 import { testInstallRestartEnv } from "../test-installs/test-install-launch.js";
 import { browserOpenRefusal } from "../shared/browser-open.js";
-import {
-  ownerGithubLine,
-  recordOwnerGithub,
-} from "../github/owner-github.js";
+import { ownerGithubLine, recordOwnerGithub } from "../github/owner-github.js";
 import { launchdSession, webUpWarning } from "../shared/launchd-session.js";
 import chalk from "chalk";
 import { execFileSync, spawn, spawnSync } from "child_process";
@@ -52,11 +49,7 @@ import {
 import { revokeAllActorTokens } from "../sign-in/actor-token.js";
 import { engineBin, engineModuleFile } from "../shared/engine.js";
 import { readEdgeConfig, readWebPort } from "./config.js";
-import {
-  edgeDomains,
-  edgeNames,
-  webRouteHosts,
-} from "./render.js";
+import { edgeDomains, edgeNames, webRouteHosts } from "./render.js";
 import { containerState } from "./runtime.js";
 import {
   expiringTokenWarning,
@@ -80,6 +73,7 @@ import {
   ownServer,
   processCwd,
   refuseForeignServer,
+  replaceStaleServer,
   webReadyWaits,
   samePath,
 } from "./server-identity.js";
@@ -800,6 +794,9 @@ function isOurWebPid(pid: number, root: string): boolean {
   );
 }
 
+const webPortOwner = (port: number) =>
+  refuseForeignServer(port, ownServer(), isOurWebPid);
+
 function findDenWebPids(port: number, vouched?: number): number[] {
   const root = getDistRoot();
   const pids = new Set<number>();
@@ -1414,8 +1411,8 @@ async function runWeb(args: string[]): Promise<void> {
   const addr = readWebUrl();
   const shown = addr?.url ?? `(${notSetLine(product().cli)})`;
 
-  const identity = await refuseForeignServer(options.port, ownServer());
-  const vouched = identity.kind === "ours" ? identity.pid : undefined;
+  const identity = await webPortOwner(options.port);
+  const vouched = "pid" in identity ? identity.pid : undefined;
 
   const svc = await webServiceAction(
     options.action,
@@ -1430,10 +1427,6 @@ async function runWeb(args: string[]): Promise<void> {
       return;
     }
     recordRunningDenWebServer(options.port);
-  }
-
-  if (svc.handled) {
-    /* empty */
   } else if (options.action === "down") {
     const stopped = await stopDenWebServer(options.port, vouched);
     if (stopped.stopped) {
@@ -1455,6 +1448,9 @@ async function runWeb(args: string[]): Promise<void> {
     );
     return;
   }
+
+  if (!svc.handled)
+    await replaceStaleServer(options.port, identity, stopBrokenDenWebServer);
 
   if (options.action === "up" || options.action === "restart") {
     const line = ownerGithubLine(recordOwnerGithub(), product().cli);
@@ -1672,7 +1668,6 @@ async function runWeb(args: string[]): Promise<void> {
     `  Sign in (once, within ${ttlText(loginLinkTtl())}): ${signIn()}\n`,
   );
 }
-
 
 export function freshLoginLink(
   port: number,
@@ -2442,7 +2437,6 @@ export async function cmdWebLogout(
   return 0;
 }
 
-
 export const APPROVE_ONLY_IN_BROWSER =
   "A device is approved only from a browser that is signed in: open Settings › Access there and type the code that device's screen shows. `web approve --list` shows the ones waiting.";
 
@@ -2553,7 +2547,6 @@ export async function cmdWebApprove(
     );
   return 0;
 }
-
 
 export async function cmdWebOwner(
   args: string[],
@@ -2758,7 +2751,6 @@ async function linkThroughServer(
     return 1;
   }
 }
-
 
 type FixtureIo = CliIo & { testInstall?: () => boolean };
 

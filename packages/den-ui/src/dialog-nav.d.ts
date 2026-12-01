@@ -41,6 +41,36 @@ export interface DialogNavWords {
   discardNo: string;
 }
 
+export interface DialogNavContext {
+  id: string;
+  label: string;
+  href: string;
+  current?: boolean;
+  /**
+   * Makes this item a group ("All projects") with a ▸/▾ toggle; the children sit indented
+   * under it. Closed, only the current child shows; open, a filter box and a list that
+   * scrolls inside itself. Open or closed is kept per browser (localStorage) and fires
+   * "dn:context-group" ({group, open}). On a phone the drop-down puts them in an optgroup.
+   */
+  children?: DialogNavContext[];
+  /** A group's open state before the saved one is read. Default closed. */
+  open?: boolean;
+  /** A group's filter placeholder. Default: the kit's "Filter projects". */
+  filterLabel?: string;
+}
+
+export interface DialogNavContexts {
+  /** Default: the kit's "Settings for". */
+  label?: string;
+  /** Names the saved open/closed state and the group ids ("settings"). */
+  key?: string;
+  items: DialogNavContext[];
+  /** A small ghost button under the list: "+ <label>" ("New project"). */
+  add?: { label: string; href: string };
+  /** HTML the caller escaped: under the list. */
+  extra?: string;
+}
+
 export interface DialogNavSpec {
   /** The dialog's id; parts follow (<id>-title, <id>-q, <id>-p-<pane>). */
   id: string;
@@ -60,6 +90,13 @@ export interface DialogNavSpec {
   foot?: string;
   /** The page's language for the kit's words (default "en"). */
   lang?: string;
+  /**
+   * "Settings for": the levels under the search box, above the panes (This Den, All projects,
+   * each project). A list on wide screens, a select under 860 px. Each is
+   * a link; "dn:context" ({id, href}, cancelable) fires before it goes.
+   * Needs button.css for `add`.
+   */
+  contexts?: DialogNavContexts;
   /** Default: the kit's words in that language. */
   words?: Partial<DialogNavWords>;
   /** Opened at a named pane (on a phone: the pane, not the list). */
@@ -67,6 +104,9 @@ export interface DialogNavSpec {
   /** "dialog": a kit panel <dialog class="dn">. "page": a region. */
   as?: "dialog" | "page";
 }
+
+/** The "Settings for" block alone (a page's own side list). Pure. */
+export declare function contextsHtml(c: DialogNavContexts | null | undefined, lang?: string): string;
 
 /** The whole pop-up as HTML, working with no script. Pure. */
 export declare function dialogNavHtml(spec: DialogNavSpec): string;
@@ -78,12 +118,31 @@ export interface DialogNavOptions {
    * Where the dialog comes from: a URL that answers with HTML holding
    * <dialog class="dn">, or a function that returns that HTML or element.
    */
-  src: string | ((pane: string | null) => string | HTMLDialogElement | Promise<string | HTMLDialogElement>);
+  src:
+    | string
+    | ((
+        pane: string | null,
+        /** The owned keys' values now ({project: "den"}); a URL src gets them as query. */
+        context: Record<string, string>,
+      ) => string | HTMLDialogElement | Promise<string | HTMLDialogElement>);
   /**
-   * Clicks on these open it. Default: a[data-dn-open], a#den-ident,
-   * #den-ident a, a[data-den-account], a[data-nav="<param>"].
+   * Clicks on these open it. Default: a[data-dn-open] whose value is the
+   * param or a URL carrying ?<param>=, a[data-nav="<param>"], and for
+   * "account" also a#den-ident, #den-ident a, a[data-den-account]. Two
+   * pop-ups on one page hand over: opening one closes the other, Back once.
    */
   openers?: string;
+  /**
+   * Other query keys the pop-up owns (["project"]): kept in the URL while it
+   * is open, taken from an opener's href and from a context's href, and
+   * removed when it closes.
+   */
+  keys?: string[];
+  /**
+   * A "Settings for" switch inside the open pop-up rebuilds it in place
+   * from src (default true); false: the link loads the page.
+   */
+  contextInPlace?: boolean;
   /** Opens at load when the URL carries ?<param>= (default true). */
   fromUrl?: boolean;
   /**
@@ -107,6 +166,10 @@ export interface DialogNavOpenOptions {
   push?: boolean;
   /** Scroll to and flash this [data-entry] inside the pane. */
   entry?: string;
+  /** Open in this context: the owned keys' values ({project: "billing"}). */
+  ctx?: Record<string, string | null | undefined>;
+  /** Or take the pane and the owned keys from an address. */
+  href?: string;
 }
 
 export interface DialogNav {
@@ -115,6 +178,8 @@ export interface DialogNav {
   close(opts?: { force?: boolean }): void;
   /** Shows a pane in the open dialog. */
   show(pane: string, entry?: string): void;
+  /** Drops the built dialog, so the next open builds it again. */
+  reset(): void;
   /** Runs load() for the pane again (default: the current one). */
   refresh(pane?: string): Promise<void>;
   /** Replaces a pane's search entries (they change with live data). */
@@ -146,3 +211,12 @@ export declare function hydrateDialogNav(
   root: HTMLElement,
   opts?: Pick<DialogNavOptions, "load" | "onMount" | "onFail">,
 ): void;
+
+/** Wires a contextsHtml block outside the pop-up: the select goes to its option's href. */
+/**
+ * Wires every .dn-ctx in root (or root itself) when the host draws its own pop-up:
+ * the group toggle, filter, keys, the phone drop-down, and "dn:context" (cancelable,
+ * {id, href}) on a pick. Safe to call twice; the kit's own pop-up wires itself.
+ * Styles: dialog-nav-contexts.css alone (dialog-nav.css imports it).
+ */
+export declare function hydrateContexts(root: Element | null): void;

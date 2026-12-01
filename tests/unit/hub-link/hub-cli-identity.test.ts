@@ -42,6 +42,10 @@ const notDen = (res: http.ServerResponse) => {
   res.writeHead(404);
   res.end("not found");
 };
+const failing = (res: http.ServerResponse) => {
+  res.writeHead(500, { "content-type": "application/json" });
+  res.end('{"ok":false,"code":"internal"}');
+};
 
 function tmp(): string {
   const d = fs.mkdtempSync(path.join(os.tmpdir(), "den182-"));
@@ -62,6 +66,7 @@ describe("CLI hub commands check whose Den it is before the token (den#182)", ()
     for (const [kind, info] of [
       ["another install", foreign],
       ["a non-Den answer", notDen],
+      ["a failing server-info from a process in this Den's folder", failing],
     ] as const)
       it(`hub ${name}: ${kind} on the port gets no token`, async () => {
         const s = await standIn(info);
