@@ -340,10 +340,15 @@ async function paneOf(c, level, ctx, counts, conv) {
     desc: c.description ? esc(c.description) : undefined,
     terms: rows.map((r) => r.label).join(" "),
   };
-  const kit = rows.map((r) =>
-    withSource(
-      (typeof r.shell === "function" ? r.shell(ctx) : null) ?? conv(r, ctx),
-      sourceOf(r, c.id, ctx, counts),
+  // A row's own shell(ctx) may be async (it fetches what it lists).
+  const kit = await Promise.all(
+    rows.map(async (r) =>
+      withSource(
+        typeof r.shell === "function"
+          ? await Promise.resolve(r.shell(ctx, r)).catch(() => null)
+          : conv(r, ctx),
+        sourceOf(r, c.id, ctx, counts),
+      ),
     ),
   );
   if (kit.every(Boolean)) {
@@ -454,11 +459,38 @@ document.addEventListener("dn:open", (e) => {
   const body = pane?.querySelector(".dn-pane-body");
   if (pane && body) void wireBody(pane.dataset.pane, body);
 });
+// A kit button fires dn:action {action, row}. A row with its own act()
+// handles it (Restart, Delete…); else the shared saver does (list moves).
 document.addEventListener("dn:action", async (e) => {
   const dlg = e.target?.closest?.("dialog.dn");
   if (!dlg || !nav?.isOpen() || e.detail?.action == null) return;
-  if (await (await saving()).onAction(e.detail.action)) await nav.refresh?.();
+  const { ctx } = await ready();
+  const rowId = String(e.detail.row ?? e.detail.action).split("|")[0];
+  const r = shell()
+    .settings()
+    .find((x) => x.id === rowId);
+  let again = false;
+  try {
+    again =
+      typeof r?.act === "function"
+        ? (await r.act(e.detail.action, ctx, e.target)) !== false
+        : await (await saving()).onAction(e.detail.action);
+  } catch (err) {
+    shell()?.errorToast?.(err);
+  }
+  if (again) await redrawPane();
 });
+
+// Builds the current level again and shows the same pane, in place.
+async function redrawPane() {
+  const dlg = nav?.dialog?.();
+  const pane = dlg?.querySelector(".dn-pane:not([hidden])")?.dataset.pane;
+  nav.reset?.();
+  await nav.open(pane ?? null, {
+    push: false,
+    ctx: current.level === "project" ? { project: current.project } : {},
+  });
+}
 
 function ensureCss() {
   for (const href of [

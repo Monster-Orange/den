@@ -3,6 +3,10 @@ import {
   renderProjectActive,
   renderProjectCliDefault,
   renderProjectDelete,
+  shellProjectActive,
+  shellProjectCliDefault,
+  shellProjectDelete,
+  actProject,
 } from "./settings-ui-project-actions.js";
 import { themeNotice, themeOptions } from "/appearance.js";
 import {
@@ -541,6 +545,8 @@ export const PAGE_ROWS = [
     keywords: ["active", "activate", "deactivate", "project"],
     scope: "workspace",
     control: { type: "custom", render: renderProjectActive },
+    shell: (ctx, row) => shellProjectActive(ctx, row),
+    act: actProject,
     read: () => null,
   },
   {
@@ -551,6 +557,8 @@ export const PAGE_ROWS = [
     keywords: ["cli", "default", "focus", "project"],
     scope: "workspace",
     control: { type: "custom", render: renderProjectCliDefault },
+    shell: (ctx, row) => shellProjectCliDefault(ctx, row),
+    act: actProject,
     read: () => null,
   },
   {
@@ -562,6 +570,8 @@ export const PAGE_ROWS = [
     keywords: ["delete", "remove", "project"],
     scope: "workspace",
     control: { type: "custom", render: renderProjectDelete },
+    shell: (ctx, row) => shellProjectDelete(ctx, row),
+    act: actProject,
     read: () => null,
   },
   {
