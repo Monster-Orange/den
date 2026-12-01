@@ -181,7 +181,7 @@ function html() {
               .map((r) => r.label)
               .join(" "),
     })),
-    foot: `<a href="/settings">${esc(t("n.settings"))} ↗</a>`,
+    foot: `<a href="/?settings=general" data-settings-open>${esc(t("n.settings"))} ↗</a>`,
     words: {
       search: t("acd.search"),
       list: t("acd.title"),

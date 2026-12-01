@@ -10003,6 +10003,32 @@
     openSettings: openSettings,
   };
 
+  document.addEventListener(
+    "click",
+    function (e) {
+      var a =
+        e.target &&
+        e.target.closest &&
+        e.target.closest(".dn a[data-acct-open], .dn a[data-settings-open]");
+      if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey)
+        return;
+      var to = a.hasAttribute("data-acct-open") ? "account" : "settings";
+      var from = to === "account" ? "settings" : "account";
+      if (!a.closest(".dn").querySelector || !document.querySelector("dialog#dn-" + from + "[open]"))
+        return;
+      e.preventDefault();
+      e.stopPropagation();
+      var href = a.getAttribute("href") || "";
+      var at = href.indexOf("?") >= 0 ? href.slice(href.indexOf("?")) : "";
+      var u = new URL(location.href);
+      u.searchParams.delete(from);
+      if (from === "settings") u.searchParams.delete("project");
+      u.searchParams.set(to, new URLSearchParams(at).get(to) || (to === "account" ? "profile" : "general"));
+      u.hash = "";
+      location.assign(u.pathname + u.search);
+    },
+    true,
+  );
   var settingsMod = null;
   function openSettings(pane, opener) {
     settingsMod =
@@ -10034,7 +10060,33 @@
   );
   (function () {
     var q = new URLSearchParams(location.search);
-    if (q.has("settings") && !q.has("account")) openSettings(q.get("settings"));
+    if (!q.has("settings") || q.has("account")) return;
+    var want = q.get("settings");
+    Promise.all([
+      import("/settings/ui/account-rows.js"),
+      import("/settings/ui/settings-registry.js"),
+    ])
+      .then(function (mods) {
+        var m = mods[0];
+        var api = window.denShell;
+        if (api) mods[1].registerDenSettings(api);
+        var cats = (api && api.settingsCategories && api.settingsCategories()) || [];
+        var isCat = cats.some(function (c) {
+          return c.id === want;
+        });
+        var pane = isCat
+          ? null
+          : m.accountPaneFor(want, (api && api.settings && api.settings()) || []);
+        if (!pane) return openSettings(want);
+        var u = new URL(location.href);
+        u.searchParams.delete("settings");
+        u.searchParams.set("account", pane);
+        history.replaceState(history.state, "", u.pathname + u.search + u.hash);
+        return openAccount(pane);
+      })
+      .catch(function () {
+        openSettings(want);
+      });
   })();
   var accountMod = null;
   function openAccount(pane, opener) {
