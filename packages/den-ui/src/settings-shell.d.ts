@@ -24,7 +24,7 @@ export interface ShellLevel {
 
 /** A row in a pane: one of the kit's row kinds. The product never draws its own. */
 export type ShellRow =
-  | ({ kind: "toggle" } & SettingRowOptions)
+  | ({ kind: "toggle"; /** A personal preference: a switch that saves on change through onChange, with no Save button and no who/last line, only Saving…/Saved/error. */ instant?: boolean } & SettingRowOptions)
   | ({ kind: "text" } & ShellTextRow)
   | ({ kind: "picker" } & ShellPickerRow)
   | ({ kind: "pickers" } & ShellPickersRow)
@@ -77,6 +77,8 @@ export interface ShellButton {
   form?: ShellForm;
   danger?: boolean;
   primary?: boolean;
+  /** Drawn but not usable (↑ on the first row): a real disabled button. */
+  disabled?: boolean;
   /** Ask first (the kit's askConfirm). `steps` asks each in turn. */
   confirm?: { title?: string; body?: string; okLabel?: string; danger?: boolean; steps?: { title?: string; body?: string; okLabel?: string }[] };
   attrs?: Record<string, string>;
@@ -173,7 +175,7 @@ export interface SettingsShellSpec {
   /** A notice at the top of the current pane (role=status): "Saved", "Guest added". */
   notice?: string;
   /** Words the kit doesn't own, already translated. */
-  words?: { settingsFor?: string; filter?: string };
+  words?: { settingsFor?: string; filter?: string; /** Default for kind "settings": the kit's "Search settings". */ search?: string };
 }
 
 export interface ShellLink {
@@ -212,7 +214,7 @@ export interface SettingsShellOptions {
    * whole page. Return false to let a form post the old way.
    */
   onForm?: (form: HTMLFormElement) => boolean | void;
-  /** Runs after each pane is drawn or swapped (hydrate product parts there). */
+  /** Runs after the first draw and each pane shown or swapped (hydrate product parts there). */
   onPane?: (pane: string, body: Element) => void;
   onFail?: (url: string, why: string) => void;
   /**
@@ -221,6 +223,8 @@ export interface SettingsShellOptions {
    * words to show) and the kit shows it on the row. The row stays in the pane.
    */
   onChange?: (id: string, value: unknown, el: Element) => Promise<unknown> | unknown;
+  /** false: don't open from ?<kind>= when mounted (the product opens it). Either way, open() for a pane already being built returns the same promise; it never stacks a second pop-up. */
+  fromUrl?: boolean;
 }
 
 export interface SettingsShell extends DialogNav {
