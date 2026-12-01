@@ -266,6 +266,7 @@ describe("den-claude launch", () => {
     expect(JSON.parse(out.files![settingsFile])).toEqual({
       permissions: {
         deny: [
+          "Artifact",
           ...ownFilesDenyRules([settingsFile, mcpFile]),
           ...stateDirDenyRules("/home/someone/.acme"),
         ],

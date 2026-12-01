@@ -12,6 +12,13 @@
 - No caveat sections. Leave out anything the person doesn't need in order to
   act.
 
+### Where your work goes
+
+- Docs, mocks, designs, prototypes, plans and reports go into Den Hub as
+  records, through Den's Hub tools. Your person reviews and approves them
+  there.
+- Never publish a Claude Artifact, for anything. Den denies the tool.
+
 ### Reading and waiting
 
 - Don't read a whole log or a large file into the conversation. Read a slice
