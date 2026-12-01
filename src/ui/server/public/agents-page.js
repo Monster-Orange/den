@@ -814,43 +814,37 @@ async function restartRowNow(r, verb, button, body, answered) {
   }
 }
 
-function relaunchNow(r, button) {
-  if (r.rotation?.ready) return restartRow(r, "relaunch", button);
-  return oneAtATime(r, "relaunch", () => askRelaunch(r, button));
+function toggleHelpers(act) {
+  const k = `${act.dataset.ws}\0${act.dataset.agent}`;
+  if (st.helpersOpen.has(k)) st.helpersOpen.delete(k);
+  else st.helpersOpen.add(k);
+  paintList();
 }
 
-async function askRelaunch(r, button) {
-  const release = window.denShell?.holdDots
-    ? window.denShell.holdDots(button)
-    : () => {};
-  try {
-    const out = await api("POST", agentPath(r, "handoff"), { relaunch: true });
-    const said = out?.resumed ? "ag.rc.askedResumed" : "ag.rc.askedRelaunch";
-    window.denShell?.toast?.(
-      t(out?.queued ? "ag.rc.midTurn" : said, { id: r.agent }),
-    );
-  } catch (err) {
-    window.denShell?.errorToast?.(err);
-  }
-  try {
-    await refresh();
-  } finally {
-    void release();
-  }
+function relaunchNow(r, button) {
+  if (r.rotation?.ready) return restartRow(r, "relaunch", button);
+  return oneAtATime(r, "relaunch", () =>
+    askHandoff(r, button, { relaunch: true }),
+  );
 }
 
 function writeHandoff(r, button) {
-  return oneAtATime(r, "rot-write", () => writeHandoffNow(r, button));
+  return oneAtATime(r, "rot-write", () => askHandoff(r, button, {}));
 }
 
-async function writeHandoffNow(r, button) {
+async function askHandoff(r, button, body) {
   const release = window.denShell?.holdDots
     ? window.denShell.holdDots(button)
     : () => {};
   try {
-    const out = await api("POST", agentPath(r, "handoff"), {});
+    const out = await api("POST", agentPath(r, "handoff"), body);
+    const said = !body.relaunch
+      ? "ag.rc.asked"
+      : out?.resumed
+        ? "ag.rc.askedResumed"
+        : "ag.rc.askedRelaunch";
     window.denShell?.toast?.(
-      t(out?.queued ? "ag.rc.midTurn" : "ag.rc.asked", { id: r.agent }),
+      t(out?.queued ? "ag.rc.midTurn" : said, { id: r.agent }),
     );
   } catch (err) {
     window.denShell?.errorToast?.(err);
@@ -2763,13 +2757,7 @@ export async function mountAgentsPage(root) {
       if (which === "show-all") return void showAllActive();
       if (which === "switch-back") return void switchBack();
       if (which === "retry-list") return void refresh();
-      if (which === "helpers-toggle") {
-        const k = `${act.dataset.ws}\0${act.dataset.agent}`;
-        if (st.helpersOpen.has(k)) st.helpersOpen.delete(k);
-        else st.helpersOpen.add(k);
-        paintList();
-        return;
-      }
+      if (which === "helpers-toggle") return void toggleHelpers(act);
       if (which === "reorder") {
         if (act.hasAttribute("data-stopped"))
           st.reorderStopped = !st.reorderStopped;

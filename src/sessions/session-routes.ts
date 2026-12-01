@@ -506,6 +506,14 @@ export async function leaveExitedShells(
   return sessions.filter((s) => !gone.has(s.ref.id));
 }
 
+function ownAgentsConfig() {
+  try {
+    return readAgentsConfig().agents;
+  } catch {
+    return {};
+  }
+}
+
 export function listedSessions(
   sessions: SessionInfo[],
   d: Pick<Resolved, "stateDir" | "dist" | "activeWorkspaces"> &
@@ -581,13 +589,7 @@ export function listedSessions(
     const set = repoSets.get(ws);
     return set ? !set.has(repo) : false;
   };
-  const ownPacks = (() => {
-    try {
-      return readAgentsConfig().agents;
-    } catch {
-      return {};
-    }
-  })();
+  const ownPacks = ownAgentsConfig();
   for (const r of agentRows(
     mine,
     records,
