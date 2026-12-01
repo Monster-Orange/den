@@ -1,5 +1,5 @@
 import { afterAll, afterEach, describe, expect, it } from "@jest/globals";
-import { spawnSync, type ChildProcess } from "child_process";
+import { spawn, spawnSync, type ChildProcess } from "child_process";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
@@ -27,6 +27,10 @@ write(
   `const http = require("http");
 const info = JSON.parse(process.env.FAKE_INFO);
 const s = http.createServer((req, res) => {
+  if (req.url === "/api/server-info" && process.env.FAKE_BROKEN) {
+    res.writeHead(500, { "Content-Type": "application/json" });
+    return res.end('{"ok":false,"error":"GET /api/server-info failed on the server","code":"internal"}');
+  }
   if (req.url === "/api/server-info") {
     res.writeHead(200, { "Content-Type": "application/json" });
     return res.end(JSON.stringify({ pid: process.pid, ...info }));
@@ -52,13 +56,22 @@ interface Fake {
 }
 const fakes: Fake[] = [];
 
-async function startFake(cwd: string, info: object): Promise<Fake> {
+async function startFake(
+  cwd: string,
+  info: object,
+  broken = false,
+  denEntry = true,
+): Promise<Fake> {
   const child = spawnServer(
     process.execPath,
-    [FAKE, path.join(ENGINE, "src/ui/server/index.ts")],
+    denEntry ? [FAKE, path.join(ENGINE, "src/ui/server/index.ts")] : [FAKE],
     {
       cwd,
-      env: { ...process.env, FAKE_INFO: JSON.stringify(info) },
+      env: {
+        ...process.env,
+        FAKE_INFO: JSON.stringify(info),
+        ...(broken ? { FAKE_BROKEN: "1" } : {}),
+      },
       stdio: ["ignore", "pipe", "inherit"],
     },
   );
@@ -98,6 +111,33 @@ function den(
     timeout: 90_000,
   });
   return { out: `${r.stdout}${r.stderr}`, status: r.status };
+}
+
+function denAsync(
+  root: string,
+  args: string[],
+): Promise<{ out: string; status: number | null }> {
+  return new Promise((resolve) => {
+    const child = spawn(path.join(ENGINE, "bin", "den"), ["web", ...args], {
+      cwd: root,
+      stdio: ["ignore", "pipe", "pipe"],
+      env: {
+        ...process.env,
+        DEN_ROOT: root,
+        DEN_HOME: path.join(root, "home"),
+        FORCE_COLOR: "0",
+        NO_COLOR: "1",
+      },
+    });
+    let out = "";
+    child.stdout!.on("data", (d: Buffer) => (out += d.toString()));
+    child.stderr!.on("data", (d: Buffer) => (out += d.toString()));
+    const timer = setTimeout(() => child.kill("SIGKILL"), 90_000);
+    child.on("close", (status) => {
+      clearTimeout(timer);
+      resolve({ out, status });
+    });
+  });
 }
 
 afterEach(async () => {
@@ -217,6 +257,77 @@ describe("web up/down/restart against another distribution's server", () => {
     expect(out).not.toMatch(/localhost/);
     expect(status).toBe(0);
   }, 120_000);
+});
+
+describe("a server from an older install of this Den folder that fails server-info", () => {
+  it("up replaces it: the old server is stopped and a new one starts", async () => {
+    const root = makeRoot("ours-broken-up");
+    const fake = await startFake(root, {}, true);
+    try {
+      const { out } = await denAsync(root, [
+        "up",
+        "--no-open",
+        "--port",
+        `${fake.port}`,
+      ]);
+      await new Promise((r) => setTimeout(r, 500));
+      expect(out).not.toMatch(/is in use by/);
+      expect(out).not.toMatch(/already running/);
+      expect(out).toMatch(/older install of this folder/);
+      expect(out).toMatch(/Starting den web on port/);
+      expect(alive(fake)).toBe(false);
+    } finally {
+      await denAsync(root, ["down", "--port", `${fake.port}`]);
+    }
+  }, 180_000);
+
+  it("down stops it", async () => {
+    const root = makeRoot("ours-broken-down");
+    const fake = await startFake(root, {}, true);
+    const { out, status } = await denAsync(root, [
+      "down",
+      "--port",
+      `${fake.port}`,
+    ]);
+    await new Promise((r) => setTimeout(r, 500));
+    expect(out).toMatch(/OK Den web (force )?stopped/);
+    expect(status).toBe(0);
+    expect(alive(fake)).toBe(false);
+  }, 120_000);
+
+  it("a failing process in this Den's folder that isn't Den's server is refused, and left running", async () => {
+    const root = makeRoot("ours-broken-not-den");
+    const fake = await startFake(root, {}, true, false);
+    for (const action of ["up", "down", "restart"]) {
+      const { out, status } = await denAsync(root, [
+        action,
+        ...(action === "down" ? [] : ["--no-open"]),
+        "--port",
+        `${fake.port}`,
+      ]);
+      expect(out).toContain(`port ${fake.port} is in use by a non-Den server`);
+      expect(status).toBe(1);
+    }
+    await new Promise((r) => setTimeout(r, 500));
+    expect(alive(fake)).toBe(true);
+  }, 240_000);
+
+  it("the same failing server run from another folder is still refused, and left running", async () => {
+    const root = makeRoot("ours-broken-other");
+    const fake = await startFake(OTHER, {}, true);
+    for (const action of ["up", "down", "restart"]) {
+      const { out, status } = den(root, [
+        action,
+        ...(action === "down" ? [] : ["--no-open"]),
+        "--port",
+        `${fake.port}`,
+      ]);
+      expect(out).toContain(`port ${fake.port} is in use by a non-Den server`);
+      expect(status).toBe(1);
+    }
+    await new Promise((r) => setTimeout(r, 500));
+    expect(alive(fake)).toBe(true);
+  }, 240_000);
 });
 
 describe("the real server names its root and product", () => {

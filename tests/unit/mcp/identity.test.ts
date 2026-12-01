@@ -74,6 +74,40 @@ describe("MCP tools against the server on the port", () => {
     expect(foreign.served).toEqual([]);
   });
 
+  it("a failing server-info from a process in our folder: refused, and sent nothing", async () => {
+    const seen: { path: string; actor?: string }[] = [];
+    const failing = http.createServer((req, res) => {
+      const p = new URL(req.url ?? "/", "http://localhost").pathname;
+      seen.push({ path: p, actor: req.headers["x-den-actor"] as string });
+      res.writeHead(500, { "Content-Type": "application/json" });
+      res.end('{"ok":false,"code":"internal"}');
+    });
+    const base = await listen(failing);
+    try {
+      const api = createDenApi({
+        baseUrl: base,
+        cli: "acme",
+        headers,
+        identity: { own: { root: process.cwd(), product: OWN.product } },
+      });
+      const r = await callTool(
+        "status",
+        {},
+        {
+          api,
+          cfg: cfg as unknown as Parameters<typeof callTool>[2]["cfg"],
+          cli: "acme",
+        },
+      );
+      expect(r.isError).toBe(true);
+      expect(seen.map((x) => x.path)).toEqual(["/api/server-info"]);
+      expect(seen.filter((x) => x.actor !== undefined)).toEqual([]);
+    } finally {
+      failing.closeAllConnections();
+      await new Promise<void>((r) => failing.close(() => r()));
+    }
+  });
+
   it("our server: served", async () => {
     const api = createDenApi({
       baseUrl: oursBase,
