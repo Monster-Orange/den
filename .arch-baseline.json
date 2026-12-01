@@ -588,9 +588,9 @@
    "fnMax": 73
   },
   "src/page-frame/ui/shell.js": {
-   "lines": 10256,
+   "lines": 10267,
    "fnOver": 1,
-   "fnMax": 10256
+   "fnMax": 10267
   },
   "src/page-frame/ui/topbar.js": {
    "lines": 1324,

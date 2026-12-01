@@ -53,6 +53,11 @@ import {
   parseAgentSkillPacks,
 } from "../../projects/skill-packs/config.js";
 import { readPacks } from "../../projects/skill-packs/pin.js";
+import {
+  LOWER_WIDENS,
+  SAFE_AT_ZERO,
+  ZERO_IS_UNLIMITED,
+} from "./setting-cap-rules.js";
 
 export const SETTING_CHANGE_ACTION = "setting_change";
 export const SETTING_REASON_MAX = 300;
@@ -111,6 +116,7 @@ export const NARROW_SETTINGS: readonly string[] = [
   "agents.restart_wait_minutes",
   "agents.rotation_wait_minutes",
   "agents.unasked_exit_window_minutes",
+  "agents.handoff_queue_minutes",
   "agents.lock_wait_minutes",
   "agents.exited_shell_minutes",
   "agents.shell_path_timeout_seconds",
@@ -1129,20 +1135,6 @@ export const CAP_KEYS = [
   "agents.lock_wait_minutes",
   "agents.exited_shell_minutes",
 ] as const;
-
-const LOWER_WIDENS: readonly string[] = [
-  "agents.unasked_exit_window_minutes",
-  "agents.lock_wait_minutes",
-];
-const SAFE_AT_ZERO: readonly string[] = ["agents.unasked_exit_window_minutes"];
-
-const ZERO_IS_UNLIMITED: readonly string[] = [
-  "agents.max_concurrent",
-  "agents.max_per_project",
-  "sessions.max_concurrent",
-  "agents.resume.load_ceiling",
-  "agents.exited_shell_minutes",
-];
 
 const isCap = (key: string): key is (typeof CAP_KEYS)[number] =>
   (CAP_KEYS as readonly string[]).includes(key);
