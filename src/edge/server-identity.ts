@@ -1,3 +1,4 @@
+import chalk from "chalk";
 import { spawnSync } from "child_process";
 import * as fs from "fs";
 import * as http from "http";
@@ -25,7 +26,7 @@ export type ServerIdentity =
       code?: string;
       waitedMs?: number;
     }
-  | { kind: "ours"; version?: string; pid?: number }
+  | { kind: "ours"; version?: string; pid?: number; broken?: true }
   | { kind: "foreign"; who: string };
 
 export function webReadyWaits(): {
@@ -119,21 +120,49 @@ export function classifyServerInfo(
   };
 }
 
+const LOOPBACK = new Set(["127.0.0.1", "localhost", "::1"]);
+
+export function listenerPids(port: number): number[] {
+  const r = spawnSync("lsof", [`-tiTCP:${port}`, "-sTCP:LISTEN"], {
+    encoding: "utf-8",
+    timeout: CLI_SPAWN_TIMEOUT_MS,
+  });
+  if (typeof r.stdout !== "string") return [];
+  return r.stdout
+    .split(/\r?\n/)
+    .map((l) => Number(l.trim()))
+    .filter((pid) => Number.isInteger(pid) && pid > 0);
+}
+
+function brokenOurs(
+  own: OwnServer,
+  cwdOf: (pid: number) => string | null,
+  listeners: () => number[],
+): ServerIdentity {
+  for (const pid of listeners()) {
+    const cwd = cwdOf(pid);
+    if (cwd && samePath(cwd, own.root))
+      return { kind: "ours", pid, broken: true };
+  }
+  return { kind: "foreign", who: "a non-Den server" };
+}
+
 export function classifyServerInfoResponse(
   statusCode: number,
   text: string,
   own: OwnServer,
-  cwdOf?: (pid: number) => string | null,
+  cwdOf: (pid: number) => string | null = processCwd,
+  listeners: () => number[] = () => [],
 ): ServerIdentity {
   if (statusCode >= 200 && statusCode < 300 && text.trim() === "")
     return { kind: "unresponsive", why: "empty" };
   if (statusCode < 200 || statusCode >= 300)
-    return { kind: "foreign", who: "a non-Den server" };
+    return brokenOurs(own, cwdOf, listeners);
   let body: unknown;
   try {
     body = JSON.parse(text);
   } catch {
-    return { kind: "foreign", who: "a non-Den server" };
+    return brokenOurs(own, cwdOf, listeners);
   }
   return classifyServerInfo(body, own, cwdOf);
 }
@@ -178,7 +207,15 @@ export function identifyServer(
           }
         });
         res.on("end", () =>
-          finish(classifyServerInfoResponse(res.statusCode ?? 0, text, own)),
+          finish(
+            classifyServerInfoResponse(
+              res.statusCode ?? 0,
+              text,
+              own,
+              processCwd,
+              () => (LOOPBACK.has(host) ? listenerPids(port) : []),
+            ),
+          ),
         );
         res.on("error", (e) => finish(failed(e)));
       },
@@ -223,4 +260,22 @@ export async function refuseForeignServer(
   const id = await identifyServer(port, own);
   if (id.kind === "foreign") throw new ForeignServerError(port, id.who);
   return id;
+}
+
+export async function replaceBrokenServer(
+  port: number,
+  pid: number | undefined,
+  stop: (port: number, pid?: number) => Promise<boolean>,
+): Promise<void> {
+  const { title } = product();
+  console.log(
+    chalk.yellow(
+      `\n  The ${title} web server on port ${port} (pid ${pid}) is from an older install of this folder and fails its requests.`,
+    ),
+  );
+  console.log(chalk.gray(`  Stopping it to start this version...`));
+  if (!(await stop(port, pid)))
+    throw new Error(
+      `Could not stop the broken ${title} web server on port ${port}.`,
+    );
 }

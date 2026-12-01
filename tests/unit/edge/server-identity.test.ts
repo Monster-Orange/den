@@ -65,6 +65,38 @@ describe("classifyServerInfo", () => {
     );
   });
 
+  it("a failing server-info from a listener in our folder: ours, broken, with its pid", () => {
+    const cwds: Record<number, string> = {
+      7: "/srv/elsewhere",
+      42: "/srv/acme",
+    };
+    const cwdOf = (pid: number): string | null => cwds[pid] ?? null;
+    const failed = '{"ok":false,"code":"internal","requestId":"16ae6811"}';
+    expect(
+      classifyServerInfoResponse(500, failed, OWN, cwdOf, () => [7, 42]),
+    ).toEqual({ kind: "ours", pid: 42, broken: true });
+    expect(
+      classifyServerInfoResponse(200, "<html>", OWN, cwdOf, () => [42]),
+    ).toEqual({ kind: "ours", pid: 42, broken: true });
+  });
+
+  it("a failing server-info from any other listener stays foreign", () => {
+    const failed = '{"ok":false,"code":"internal"}';
+    for (const cwdOf of [noCwd, (): string | null => "/srv/other"])
+      expect(
+        classifyServerInfoResponse(500, failed, OWN, cwdOf, () => [42]),
+      ).toEqual({ kind: "foreign", who: "a non-Den server" });
+    expect(
+      classifyServerInfoResponse(
+        500,
+        failed,
+        OWN,
+        () => "/srv/acme",
+        () => [],
+      ),
+    ).toEqual({ kind: "foreign", who: "a non-Den server" });
+  });
+
   it("an empty 200 is a server still starting, not a foreign one", () => {
     expect(classifyServerInfoResponse(200, "", OWN, noCwd)).toEqual({
       kind: "unresponsive",
