@@ -48,7 +48,7 @@ import {
 import { layoutKeyIndex } from "/term-input.js";
 import { BY, CLI, LAYOUTS, MAX_NAME, PHONE, SERVER_WS, UNDO_MS, agd, agentPath, api, esc, restartKey, rowOf, st, t } from "/agents-core.js";
 import { PAGE, deepLinkOf, layoutFromUrl, linkedAgentAsked, openFromUrl, rememberedOpen, shellUsed, shownLayout, urlWorkspace, viewWorkspaces, visibleIds, writeUrl } from "/agents-url.js";
-import { displayName, exitedShell, groupOf, inStopped, isStopped, isToday, markOpened, modeName, paneName, rotFromText, rotationOf, rotationWhy, sayLooking, stateTone, stopReason, stoppedChip } from "/agents-rows.js";
+import { cancelQueued, displayName, exitedShell, groupOf, inStopped, isStopped, isToday, markOpened, modeName, paneName, rotFromText, rotationOf, rotationWhy, sayLooking, stateTone, stopReason, stoppedChip } from "/agents-rows.js";
 
 export { UNDO_MS, MAX_PANES, LAYOUTS } from "/agents-core.js";
 export {
@@ -825,10 +825,9 @@ async function askRelaunch(r, button) {
     : () => {};
   try {
     const out = await api("POST", agentPath(r, "handoff"), { relaunch: true });
+    const said = out?.resumed ? "ag.rc.askedResumed" : "ag.rc.askedRelaunch";
     window.denShell?.toast?.(
-      t(out?.resumed ? "ag.rc.askedResumed" : "ag.rc.askedRelaunch", {
-        id: r.agent,
-      }),
+      t(out?.queued ? "ag.rc.midTurn" : said, { id: r.agent }),
     );
   } catch (err) {
     window.denShell?.errorToast?.(err);
@@ -849,12 +848,12 @@ async function writeHandoffNow(r, button) {
     ? window.denShell.holdDots(button)
     : () => {};
   try {
-    await api("POST", agentPath(r, "handoff"), {});
-    window.denShell?.toast?.(t("ag.rc.asked", { id: r.agent }));
+    const out = await api("POST", agentPath(r, "handoff"), {});
+    window.denShell?.toast?.(
+      t(out?.queued ? "ag.rc.midTurn" : "ag.rc.asked", { id: r.agent }),
+    );
   } catch (err) {
-    if (/mid-turn/.test(String(err?.message ?? "")))
-      window.denShell?.toast?.(t("ag.rc.midTurn", { id: r.agent }));
-    else window.denShell?.errorToast?.(err);
+    window.denShell?.errorToast?.(err);
   }
   try {
     await refresh();
@@ -2816,6 +2815,7 @@ export async function mountAgentsPage(root) {
       if (which === "relaunch") void relaunchNow(r, act);
       else if (which === "rot-write") void writeHandoff(r, act);
       else if (which === "rot-keep") void keepConversation(r, act);
+      else if (which === "hq-cancel") void cancelQueued(r, act, refresh);
       else if (which === "mode-apply") void applyMode(r, act);
       else if (which === "tools-restart") void restartForTools(r, act);
       else if (which === "stop")

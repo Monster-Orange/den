@@ -21,11 +21,13 @@ export interface QueuedHandoff {
   session: string;
 }
 
-const queuedFile = (d: AgentsResolved, id: string) =>
+type StateDir = Pick<AgentsResolved, "stateDir">;
+
+const queuedFile = (d: StateDir, id: string) =>
   path.join(agentFilesDir(d.stateDir(), id), HANDOFF_QUEUED_FILE);
 
 export function readQueuedHandoff(
-  d: AgentsResolved,
+  d: StateDir,
   id: string,
 ): QueuedHandoff | null {
   let v: unknown;
@@ -40,7 +42,7 @@ export function readQueuedHandoff(
 }
 
 export function queuedHandoff(
-  d: AgentsResolved,
+  d: StateDir,
   rec: AgentRecord,
 ): QueuedHandoff | null {
   const q = readQueuedHandoff(d, rec.id);
@@ -106,4 +108,12 @@ export function tellTurnWaitExpired(
   } catch {
     /* empty */
   }
+}
+
+export function handoffQueuedField(
+  stateDir: string,
+  rec: AgentRecord,
+): { handoffQueued?: { relaunch: boolean; at: string } } {
+  const q = queuedHandoff({ stateDir: () => stateDir }, rec);
+  return q ? { handoffQueued: { relaunch: q.relaunch, at: q.at } } : {};
 }

@@ -8,6 +8,7 @@ export function agentsLimitsData(user?: UserConfig) {
       max_subagents: a.maxSubagents ?? 2 * a.maxConcurrent,
       subagents_respect_load_hold: a.subagentsRespectLoadHold !== false,
       max_per_project: a.maxPerProject,
+      handoff_queue_minutes: Math.round(a.handoffQueueMs / 60_000),
     };
   } catch {
     return null;

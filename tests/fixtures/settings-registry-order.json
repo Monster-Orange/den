@@ -153,6 +153,7 @@
     ["agents.max_per_project", "agents"],
     ["agents.max_subagents", "agents"],
     ["agents.subagents_respect_load_hold", "agents"],
+    ["agents.handoff_queue_minutes", "agents"],
     ["agents.skill_packs", "agents"],
     ["agents.skill_packs.pstack", "agents"],
     ["agents.list_host_wait", "agents"],

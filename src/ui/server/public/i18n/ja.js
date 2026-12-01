@@ -720,6 +720,9 @@
     "busy.restartW": "{name} を再起動しています…",
     "busy.restartS": "{name} を再起動しました。",
     "busy.restartF": "{name} を再起動できませんでした。",
+    "busy.hqCancelW": "{name} の引き継ぎ待ちを取り消しています…",
+    "busy.hqCancelS": "{name} の引き継ぎ待ちを取り消しました。",
+    "busy.hqCancelF": "{name} の引き継ぎ待ちを取り消せませんでした。",
     "busy.modeW": "{name} のモードを設定しています…",
     "busy.packsW": "{name} のスキルパックを設定しています…",
     "busy.packsS": "{name} のスキルパックを設定しました。",
@@ -1391,6 +1394,9 @@
       "負荷が高いときは新しいサブエージェントを止める",
     "set.agents.subagents_respect_load_hold.d":
       "オンの場合、マシンの負荷がエージェントの負荷上限を超えている間は新しいサブエージェントが拒否され、エージェントにはこの設定の名前が伝えられます。オフの場合、負荷に関係なくサブエージェントが開始します。__DEN_CLI__ config agents.subagents_respect_load_hold=true",
+    "set.agents.handoff_queue_minutes": "引き継ぎ待ちの時間",
+    "set.agents.handoff_queue_minutes.d":
+      "エージェントの応答中に頼んだ引き継ぎや再起動が、ターンの終わりを待つ時間です。過ぎると取り消され、ベルで知らせます。__DEN_CLI__ config agents.handoff_queue_minutes=30",
     "set.agents.skill_packs": "スキルパック",
     "set.agents.skill_packs.d":
       "Den がエージェントに与えるスキルパック。それぞれ固定したバージョンで Den に同梱され、ダウンロードはしません。__DEN_CLI__ config skill_packs.on=false",
@@ -2009,7 +2015,11 @@
     "ag.rc.fellBackBad":
       "交代の時期です（{why}）。2 回頼んでも引き継ぎが確認を通りません。",
     "ag.rc.fromNever": "交代しません（{src}）。時期が来たら: {mode}（{src2}）",
-    "ag.rc.midTurn": "{id} は応答中です: ターンが終わってから頼んでください",
+    "ag.rc.midTurn":
+      "キューに入れました: {id} は今のターンが終わると引き継ぎます",
+    "ag.hq.pill": "引き継ぎ待ち",
+    "ag.hq.cancel": "取り消す",
+    "ag.hq.cancelName": "{id} の引き継ぎ待ちを取り消す",
     "ag.rc.neverN": "しない",
     "ag.rc.mode.auto": "自動で再起動",
     "ag.rc.mode.ask": "たずねる",
@@ -3102,6 +3112,8 @@
     "bell.m.rsFailed": "{id} は再起動されませんでした",
     "bell.m.noHub": "{n} 件のエージェントが Hub なしで起動しました",
     "bell.m.restartFailed": "{name} は再起動後に戻りませんでした: {why}",
+    "bell.m.turnWaitExpired":
+      "{name} の待ち ({what}) は期限切れです: {minutes} 分以内にターンの終わりを確認できませんでした。もう一度頼むか、今すぐ割り込んで実行してください。",
     "bell.m.unaskedExit":
       "{name} は Den が求めていないのに終了しました (終了コード {code}): {why}",
     "bell.m.trust": "{name}: 待機中: このフォルダを信頼しますか?",

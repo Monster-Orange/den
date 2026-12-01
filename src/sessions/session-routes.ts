@@ -427,6 +427,7 @@ export interface ListedSession {
   restartFailed?: { at: string; why: string };
   hubWork?: import("../hub-link/hub-delivery-loop.js").AgentHubWork;
   rotation?: RotationInfo;
+  handoffQueued?: AgentRow["handoffQueued"];
   lastRotation?: RotationEntry;
   helpers?: AgentRow["helpers"];
   helpersPending?: true;
@@ -664,6 +665,7 @@ export function listedSessions(
       ...(r.endedAt ? { endedAt: r.endedAt } : {}),
       ...(r.interruptedAt ? { interruptedAt: r.interruptedAt } : {}),
       ...(r.rotation ? { rotation: r.rotation } : {}),
+      ...(r.handoffQueued ? { handoffQueued: r.handoffQueued } : {}),
       ...(r.lastRotation ? { lastRotation: r.lastRotation } : {}),
       ...(revoked.has(rec.id) && s && !s.exited ? { tokenRevoked: true } : {}),
       ...(waiting.has(rec.id) && s && !s.exited

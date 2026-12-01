@@ -244,6 +244,12 @@ describe("the CLI and the route answer queued, not an error (issue 2133)", () =>
       queued: true,
       already: true,
     });
+    const list = (await (
+      await fetch(`http://localhost:${port}/api/workspaces/north/agents`)
+    ).json()) as { agents: { agent: string; handoffQueued?: unknown }[] };
+    expect(list.agents.find((a) => a.agent === "be-dev")).toMatchObject({
+      handoffQueued: { relaunch: true },
+    });
     expect(await post({ cancel: true })).toEqual({
       status: 200,
       json: { ok: true, agent: "be-dev", cancelled: true },

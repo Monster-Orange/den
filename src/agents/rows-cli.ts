@@ -33,6 +33,7 @@ import { getRuntime } from "../shared/agents/runtimes.js";
 import { agentSessionName } from "../shared/agents/session-name.js";
 import { personaChangeRefusal } from "./lifecycle-cli.js";
 import { sameMcpUrl } from "./mcp-url.js";
+import { handoffQueuedField } from "./handoff-queue.js";
 import {
   defaultSessionTmpBase,
   removeSessionTmp,
@@ -87,6 +88,7 @@ import type { ResolvedAgentsConfig } from "../shared/den-config.js";
 
 export interface AgentRow {
   agent: string;
+  handoffQueued?: { relaunch: boolean; at: string };
   personaNewer?: { version: string; hash: string };
   displayName?: string;
   subagentModel?: string;
@@ -223,6 +225,7 @@ export function agentRows(
       ...(rec.outcome ? { outcome: rec.outcome } : {}),
       ...(rec.usage ? { usage: rec.usage } : {}),
       ...(rot ? { rotation: rot } : {}),
+      ...(stateDir ? handoffQueuedField(stateDir, rec) : {}),
       ...(rec.rotations?.length
         ? {
             rotations: rec.rotations.length,

@@ -76,4 +76,18 @@ export const AGENT_LIMIT_ROWS = [
     write: (v, ctx) =>
       ctx.post({ agents_limits: { subagents_respect_load_hold: !!v } }),
   },
+  {
+    id: "agents.handoff_queue_minutes",
+    category: "agents",
+    label: "Queued handoff wait",
+    description:
+      "How long a handoff or relaunch asked while an agent is mid-turn waits for the turn to end. Past this, it is dropped and the bell says so. __DEN_CLI__ config agents.handoff_queue_minutes=30",
+    keywords: ["agents", "handoff", "relaunch", "queue", "mid-turn", "wait"],
+    scope: "user",
+    keys: ["agents_limits.handoff_queue_minutes"],
+    control: { type: "number", min: 1, max: 1440, step: 1, unit: "min" },
+    read: (ctx) => ctx.data.agents_limits?.handoff_queue_minutes ?? 30,
+    write: (v, ctx) =>
+      ctx.post({ agents_limits: { handoff_queue_minutes: v } }),
+  },
 ];

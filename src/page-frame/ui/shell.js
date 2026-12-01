@@ -1625,6 +1625,9 @@
     "busy.restartW": "Restarting {name}…",
     "busy.restartS": "{name} restarted.",
     "busy.restartF": "Couldn't restart {name}.",
+    "busy.hqCancelW": "Cancelling {name}'s queued handoff…",
+    "busy.hqCancelS": "{name}'s queued handoff is cancelled.",
+    "busy.hqCancelF": "Couldn't cancel {name}'s queued handoff.",
     "busy.modeW": "Setting {name}'s mode…",
     "busy.packsW": "Setting {name}'s skill packs…",
     "busy.packsS": "{name}'s skill packs are set.",
@@ -2525,6 +2528,9 @@
     "set.agents.subagents_respect_load_hold": "No new subagents under load",
     "set.agents.subagents_respect_load_hold.d":
       "On, while the machine's load is over the agents' load ceiling, a new subagent is refused, and the agent is told this setting's name. Off, subagents start whatever the load. __DEN_CLI__ config agents.subagents_respect_load_hold=true",
+    "set.agents.handoff_queue_minutes": "Queued handoff wait",
+    "set.agents.handoff_queue_minutes.d":
+      "How long a handoff or relaunch asked while an agent is mid-turn waits for the turn to end. Past this, it is dropped and the bell says so. __DEN_CLI__ config agents.handoff_queue_minutes=30",
     "set.agents.skill_packs": "Skill packs",
     "set.agents.skill_packs.d":
       "Skill packs Den gives its agents. Each is vendored in Den at a pinned version and never fetched. __DEN_CLI__ config skill_packs.on=false",
@@ -2911,7 +2917,10 @@
     "ag.rc.from.one":
       "Rotates after {n} compaction ({src}); when due: {mode} ({src2})",
     "ag.rc.fromNever": "Never rotates ({src}); when due: {mode} ({src2})",
-    "ag.rc.midTurn": "{id} is mid-turn: ask again when its turn ends",
+    "ag.rc.midTurn": "Queued: {id} hands off when its current turn ends",
+    "ag.hq.pill": "Handoff queued",
+    "ag.hq.cancel": "Cancel",
+    "ag.hq.cancelName": "Cancel {id}'s queued handoff",
     "ag.rc.neverN": "never",
     "ag.rc.mode.auto": "relaunch by itself",
     "ag.rc.mode.ask": "ask",
@@ -3970,6 +3979,8 @@
     "bell.m.restartFailed": "{name} didn't come back after a restart: {why}",
     "bell.m.unaskedExit":
       "{name} ended without Den asking (exit {code}): {why}",
+    "bell.m.turnWaitExpired":
+      "{name}'s queued {what} expired: Den didn't see its turn end within {minutes} min. Ask again, or do it now to interrupt it.",
     "bell.m.trust": "{name}: Waiting: trust this folder?",
     "bell.m.trustDeclined":
       "{name}: Didn't start: this folder isn't trusted. Resume and choose Yes.",
