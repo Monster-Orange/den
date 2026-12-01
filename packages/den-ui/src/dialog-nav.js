@@ -369,74 +369,30 @@ function unsaved(dlg) {
   return null;
 }
 
-const live = new Set();
-
-function opensFor(a, param) {
-  const v = a.getAttribute("data-dn-open");
-  if (v == null) return true;
-  if (v === param) return true;
-  try {
-    const u = new URL(v, location.href);
-    return u.searchParams.has(param) || u.pathname.endsWith(`/${param}`);
-  } catch {
-    return false;
-  }
-}
-
 export function mountDialogNav(o) {
   const param = o.param;
-  const keys = (o.keys ?? []).filter((k) => k && k !== param);
   const openers =
     o.openers ??
-    `a[data-dn-open], a[data-nav="${param}"]` +
-      (param === "account" ? ", a#den-ident, #den-ident a, a[data-den-account]" : "");
+    `a[data-dn-open], a#den-ident, #den-ident a, a[data-den-account], a[data-nav="${param}"]`;
   const lang = () => document.documentElement.lang || "en";
   let state = null;
   let clearOnPop = false;
   let gone = false;
-  let ctxParams = [];
-  const takeKeys = (href) => {
-    try {
-      const u = new URL(href, location.href);
-      ctxParams = keys.filter((k) => u.searchParams.has(k)).map((k) => [k, u.searchParams.get(k)]);
-      return u.searchParams.get(param);
-    } catch {
-      return null;
-    }
-  };
-  if (o.fromUrl !== false) takeKeys(location.href);
-  const me = {
-    param,
-    keys,
-    isOpen: () => Boolean(state),
-    handOver() {
-      if (!state) return null;
-      const { pushed, depth, opener } = state;
-      close({ quiet: true });
-      return { pushed, depth, opener };
-    },
-  };
-  live.add(me);
 
   function urlWith(pane) {
     const u = new URL(location.href);
-    for (const x of live) for (const k of [x.param, ...x.keys]) u.searchParams.delete(k);
-    for (const k of keys) u.searchParams.delete(k);
     u.searchParams.delete(param);
     u.searchParams.delete("at");
-    if (pane != null) for (const [k, v] of ctxParams) u.searchParams.set(k, v);
     if (pane != null) u.searchParams.set(param, pane);
     return u.pathname + u.search + u.hash;
   }
 
   async function build(pane) {
     let got;
-    const ctx = Object.fromEntries(ctxParams);
-    if (typeof o.src === "function") got = await o.src(pane ?? null, ctx);
+    if (typeof o.src === "function") got = await o.src(pane ?? null);
     else {
       const u = new URL(o.src, location.href);
       if (pane) u.searchParams.set(param, pane);
-      for (const [k, v] of ctxParams) u.searchParams.set(k, v);
       const r = await fetch(u, { credentials: "same-origin", headers: { accept: "text/html" } }).catch(() => null);
       if (!r?.ok) {
         (o.onFail ?? ((url, why) => console.warn(`dialog-nav: ${url} ${why}`)))(String(o.src), r ? `answered ${r.status}` : "had no answer");
@@ -502,11 +458,6 @@ export function mountDialogNav(o) {
     dlg.addEventListener("click", (e) => {
       if (e.target === dlg) close();
     });
-    dlg.addEventListener("dn:context", (e) => {
-      if (state?.dlg !== dlg || !e.detail?.href || o.contextInPlace === false) return;
-      e.preventDefault();
-      void switchContext(e.detail.href);
-    });
     wireCommon(dlg, {
       pick,
       back() {
@@ -521,19 +472,9 @@ export function mountDialogNav(o) {
   let cached = null;
   async function open(pane, oo = {}) {
     if (gone) return;
-    let push = oo.push ?? true;
-    let opener = oo.opener ?? null;
-    let depth0 = null;
+    const push = oo.push ?? true;
+    const opener = oo.opener ?? null;
     if (state) close({ quiet: true });
-    for (const x of live) {
-      if (x === me || !x.isOpen()) continue;
-      const h = x.handOver();
-      if (h) {
-        push = false;
-        depth0 = h;
-        opener ??= h.opener;
-      }
-    }
     let dlg = cached;
     if (!dlg) {
       const building = build(pane);
@@ -565,9 +506,7 @@ export function mountDialogNav(o) {
     o.onMount?.(dlg);
     const want = pane || dlg.dataset.dnCurrent;
     const at = showPane(dlg, want, Boolean(pane) && !!want);
-    state = depth0
-      ? { dlg, pushed: depth0.pushed, opener, depth: depth0.depth, paned: false }
-      : { dlg, pushed: push, opener, depth: push ? 1 : 0, paned: false };
+    state = { dlg, pushed: push, opener, depth: push ? 1 : 0, paned: false };
     document.documentElement.classList.add("dn-lock");
     mounted.show(opener);
     if (push) history.pushState({ dn: param }, "", urlWith(phone() && !pane ? "" : at));
@@ -575,19 +514,6 @@ export function mountDialogNav(o) {
     if (at) void fillPane(dlg, at, o);
     fire(dlg, "dn:open", { pane: at });
     if (oo.entry && at) requestAnimationFrame(() => flash(dlg, at, oo.entry));
-  }
-
-  async function switchContext(href) {
-    if (!state) return;
-    const el = unsaved(state.dlg);
-    if (el) return ask(state.dlg, el);
-    const pane = takeKeys(href);
-    const { opener, pushed, depth } = state;
-    cached = null;
-    close({ quiet: true });
-    await open(pane || null, { push: false, opener });
-    if (state) Object.assign(state, { pushed, depth });
-    state?.dlg.querySelector('.dn-ctx-row[aria-current], select[data-context-pick]')?.focus?.();
   }
 
   function ask(dlg, el) {
@@ -629,13 +555,14 @@ export function mountDialogNav(o) {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return;
     const a = e.target.closest?.(openers);
     if (!a || (a.closest(".dn") && !a.hasAttribute("data-dn-open"))) return;
-    if (!opensFor(a, param)) return;
     if (document.querySelector(".dn-page")) return;
     e.preventDefault();
     e.stopPropagation();
     const href = a.getAttribute("data-dn-open") || a.getAttribute("href") || "";
-    const pane = takeKeys(href);
-    if (keys.length) cached = null;
+    let pane = null;
+    try {
+      pane = new URL(href, location.href).searchParams.get(param);
+    } catch {}
     void open(pane, { opener: a, push: true });
   }
 
@@ -671,14 +598,9 @@ export function mountDialogNav(o) {
     }
   }
 
-
   return {
     open,
     close,
-    /** Drops the built dialog, so the next open builds it again. */
-    reset() {
-      cached = null;
-    },
     show(pane, entry) {
       if (state) pick(pane, entry);
     },
@@ -696,7 +618,6 @@ export function mountDialogNav(o) {
     destroy() {
       if (state) close({ force: true, quiet: true });
       gone = true;
-      live.delete(me);
       document.removeEventListener("click", onClick, true);
       window.removeEventListener("popstate", onPop);
     },
