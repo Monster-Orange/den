@@ -16,6 +16,36 @@ import {
   renderProjectOrder,
 } from "./settings-ui-projects.js";
 
+const listOf = (s) =>
+  String(s ?? "")
+    .split(",")
+    .map((x) => x.trim())
+    .filter(Boolean);
+const classList = (order, map) => [
+  ...new Set([
+    ...listOf(order),
+    ...listOf(map)
+      .map((e) => e.slice(e.indexOf("=") + 1).trim())
+      .filter(Boolean),
+  ]),
+];
+export function projectClass(map, ws) {
+  if (!ws) return "";
+  for (const e of listOf(map)) {
+    const i = e.indexOf("=");
+    if (i > 0 && e.slice(0, i).trim() === ws) return e.slice(i + 1).trim();
+  }
+  return "";
+}
+export function withProjectClass(map, ws, cls) {
+  const rest = listOf(map).filter((e) => {
+    const i = e.indexOf("=");
+    return !(i > 0 && e.slice(0, i).trim() === ws);
+  });
+  const out = cls ? [`${ws}=${cls}`, ...rest] : rest;
+  return out.length ? out.join(",") : null;
+}
+
 export const PAGE_ROWS = [
   {
     id: "appearance.mode",
@@ -509,6 +539,47 @@ export const PAGE_ROWS = [
     write: (v, ctx) =>
       ctx.saveWorkspace({
         agents_max_per_project: Number(v) > 0 ? Number(v) : null,
+      }),
+  },
+  {
+    id: "workspace.gate_class",
+    category: "project-agents",
+    label: "Gate class",
+    description:
+      "Which gate class this project's heavy runs wait in. Default follows the Den-wide class rules in This Den. The class list and windows stay there.",
+    keywords: ["gate", "slot", "class", "priority", "project"],
+    scope: "workspace",
+    keys: ["gate_slots.class_map"],
+    control: {
+      type: "select",
+      options: (ctx) => [
+        {
+          value: "",
+          label:
+            ctx.shell?.tr?.(
+              "set.workspace.gate_class.default",
+              "Default (Den-wide rules)",
+            ) ?? "Default (Den-wide rules)",
+        },
+        ...classList(
+          ctx.data.gate_slots?.classOrder,
+          ctx.data.gate_slots?.classMap,
+        ).map((c) => ({
+          value: c,
+          label: c,
+        })),
+      ],
+    },
+    read: (ctx) => projectClass(ctx.data.gate_slots?.classMap, ctx.workspace),
+    write: (v, ctx) =>
+      ctx.post({
+        gate_slots: {
+          class_map: withProjectClass(
+            ctx.data.gate_slots?.classMap,
+            ctx.workspace,
+            v,
+          ),
+        },
       }),
   },
   {

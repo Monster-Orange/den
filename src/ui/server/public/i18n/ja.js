@@ -403,6 +403,10 @@
     "pc.brown": "ブラウン",
     "pc.slate": "スレート",
     "set.workspace.colour": "色 · あなただけに表示",
+    "set.workspace.gate_class": "ゲートのクラス",
+    "set.workspace.gate_class.d":
+      "このプロジェクトの重い実行が待つゲートのクラス。既定では「この Den」の Den 全体のクラス規則に従います。クラスの一覧と時間帯はそちらにあります。",
+    "set.workspace.gate_class.default": "既定（Den 全体の規則）",
     "set.workspace.colour.d":
       "このプロジェクトのエージェント、タブ、「宛先」の行、上部バーの表示に使う色です。「自動」なら毎回同じ色が選ばれます。あなただけのもので、共有も Hub への送信もされません。",
     "ws.manage": "プロジェクトを管理…",
@@ -1888,7 +1892,8 @@
     "acd.back": "{title} に戻る",
     "acd.none": "「{q}」に一致する項目はありません",
     "acd.close": "閉じる",
-    "acd.loadFailed": "設定を読み込めませんでした。ページを再読み込みしてください。",
+    "acd.loadFailed":
+      "設定を読み込めませんでした。ページを再読み込みしてください。",
     "acd.moved": "あなた自身の設定は、サイドバーのあなたの名前から開けます。",
     "acd.open": "開く",
     "set.access.approveNeedsBrowser":

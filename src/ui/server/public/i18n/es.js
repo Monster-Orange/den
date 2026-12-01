@@ -416,6 +416,10 @@
     "pc.brown": "Marrón",
     "pc.slate": "Pizarra",
     "set.workspace.colour": "Color · solo tú lo ves",
+    "set.workspace.gate_class": "Clase de la cola",
+    "set.workspace.gate_class.d":
+      "La clase de la cola en la que esperan las ejecuciones pesadas de este proyecto. Por defecto sigue las reglas de clase de todo el Den en Este Den. La lista de clases y las franjas siguen allí.",
+    "set.workspace.gate_class.default": "Por defecto (reglas de todo el Den)",
     "set.workspace.colour.d":
       "El color de los agentes, pestañas, línea «Para» y chip de la barra superior de este proyecto. Automático elige uno, siempre el mismo; solo tuyo, nunca compartido ni enviado a Hub.",
     "ws.manage": "Gestionar proyectos…",
@@ -1954,8 +1958,10 @@
     "acd.back": "Volver a {title}",
     "acd.none": "Nada coincide con «{q}»",
     "acd.close": "Cerrar",
-    "acd.loadFailed": "No se pudieron cargar tus ajustes. Recarga la página para intentarlo de nuevo.",
-    "acd.moved": "Tus propios ajustes se abren desde tu nombre en la barra lateral.",
+    "acd.loadFailed":
+      "No se pudieron cargar tus ajustes. Recarga la página para intentarlo de nuevo.",
+    "acd.moved":
+      "Tus propios ajustes se abren desde tu nombre en la barra lateral.",
     "acd.open": "Abrirlos",
     "set.access.approveNeedsBrowser":
       "Para aprobar un dispositivo hace falta un navegador con la sesión iniciada. Vuelve a iniciar sesión en esta página y apruébalo.",
