@@ -2755,6 +2755,8 @@
     "set.access.devices": "Linked devices",
     "ident.toast": "This device is signed in to {name} on {host}",
     "acct.roleOwner": "Owner",
+    "acd.gAccount": "Account",
+    "acd.gLook": "Look",
     "acd.title": "Account",
     "acd.profile": "Profile",
     "acd.profileD": "Who is signed in to this Den.",
@@ -9997,11 +9999,16 @@
     "click",
     function (e) {
       if (accountMod) return;
-      var a = e.target && e.target.closest && e.target.closest("#den-ident");
+      var a =
+        e.target &&
+        e.target.closest &&
+        e.target.closest("#den-ident, a[data-den-account], a[data-acct-open]");
       if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey)
         return;
       e.preventDefault();
-      openAccount(null, a);
+      var href = a.getAttribute("href") || "";
+      var at = href.indexOf("?") >= 0 ? href.slice(href.indexOf("?")) : "";
+      openAccount(new URLSearchParams(at).get("account"), a);
     },
     true,
   );

@@ -6,7 +6,7 @@ import {
   setAppearance,
 } from "/appearance.js";
 import { registerDenSettings } from "./settings-registry.js";
-import { ACCOUNT_PANES } from "./account-rows.js";
+import { ACCOUNT_GROUPS, ACCOUNT_PANES } from "./account-rows.js";
 
 const ICONS = {
   profile:
@@ -171,6 +171,7 @@ function html() {
     panes: ACCOUNT_PANES.map((id) => ({
       id,
       title: t(TITLE[id]),
+      group: t(ACCOUNT_GROUPS[id]),
       icon: ICONS[id],
       desc: id === "profile" ? esc(t("acd.profileD")) : undefined,
       terms:

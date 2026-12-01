@@ -1,12 +1,22 @@
 export const ACCOUNT_PANES = [
   "profile",
+  "alerts",
   "appearance",
   "editor",
   "navigation",
   "graph",
-  "alerts",
   "agents",
 ];
+
+export const ACCOUNT_GROUPS = {
+  profile: "acd.gAccount",
+  alerts: "setc.notifications",
+  appearance: "acd.gLook",
+  editor: "acd.gLook",
+  navigation: "acd.gLook",
+  graph: "acd.gLook",
+  agents: "setc.agents",
+};
 
 const BY_CATEGORY = {
   appearance: "appearance",

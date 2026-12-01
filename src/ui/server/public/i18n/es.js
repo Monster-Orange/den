@@ -1940,6 +1940,8 @@
     "ident.toast":
       "Este dispositivo tiene la sesión iniciada en {name} en {host}",
     "acct.roleOwner": "Propietario",
+    "acd.gAccount": "Cuenta",
+    "acd.gLook": "Aspecto",
     "acd.title": "Cuenta",
     "acd.profile": "Perfil",
     "acd.profileD": "Quién ha iniciado sesión en este Den.",

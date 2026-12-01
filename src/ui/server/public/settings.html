@@ -950,14 +950,6 @@
           >
         </div>
       </div>
-      <p class="set-note" data-acct-moved>
-        <span data-t="acd.moved"
-          >Your own settings open from your name in the rail.</span
-        >
-        <a href="/?account=profile" data-acct-open data-t="acd.open"
-          >Open them</a
-        >
-      </p>
       <p class="set-count" id="set-count" aria-live="polite"></p>
       <div class="set-layout">
         <nav
@@ -1009,12 +1001,6 @@
           const pane = movedTo();
           if (pane) void window.denShell.openAccount(pane);
         };
-        document.addEventListener("click", (e) => {
-          const a = e.target.closest?.("[data-acct-open]");
-          if (!a || e.button || e.metaKey || e.ctrlKey) return;
-          e.preventDefault();
-          void window.denShell.openAccount(null, a);
-        });
         window.addEventListener("hashchange", openMoved);
         openMoved();
         void mountSettings({
