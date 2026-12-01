@@ -198,7 +198,7 @@ function multipickerHtml(r, lang) {
         `<input class="dn-k-mp-q" type="search" autocomplete="off" spellcheck="false" placeholder="${esc(r.filterLabel ?? kitT(lang, "kit.mp.filter"))}" aria-label="${esc(r.filterLabel ?? kitT(lang, "kit.mp.filter"))}">` +
         (r.free ? `<p class="dn-k-mp-err" id="${esc(pop)}-err" role="alert" hidden></p>` : "") +
         `<div class="dn-k-mp-list">` +
-        (r.free ? `<button type="button" class="dn-k-mp-opt dn-k-mp-free" data-word="${esc(kitT(lang, "kit.mp.addFree"))}" hidden></button>` : "") +
+        (r.free ? `<button type="button" class="dn-k-mp-opt dn-k-mp-free" id="${esc(pop)}-free" data-word="${esc(kitT(lang, "kit.mp.addFree"))}" hidden></button>` : "") +
         (r.groups ?? [])
           .map(
             (g, gi) =>
@@ -676,14 +676,20 @@ export function mountSettingsShell(o) {
     }
     if (free) {
       const lc = typed.toLowerCase();
-      const exact = [...row.querySelectorAll(".dn-k-mp-opt:not(.dn-k-mp-free)")].some((o) => o.dataset.v.toLowerCase() === lc || o.dataset.label.toLowerCase() === lc) || mpValue(row).some((v) => v.toLowerCase() === lc);
+      const exact = !!mpExact(row, lc) || mpValue(row).some((v) => v.toLowerCase() === lc);
       free.hidden = !typed || exact;
       free.dataset.v = typed;
-      free.textContent = free.dataset.word.replace("{q}", typed);
+      free.innerHTML = `<span class="dn-k-mp-plus" aria-hidden="true">+</span><span>${esc(free.dataset.word.replace("{q}", typed))}</span>`;
+      free.classList.toggle("dn-k-mp-act", !free.hidden);
+      const q = row.querySelector(".dn-k-mp-q");
+      if (free.hidden) q.removeAttribute("aria-activedescendant");
+      else q.setAttribute("aria-activedescendant", free.id);
     }
     none.hidden = any || (free && !free.hidden);
     none.textContent = none.hidden ? "" : none.dataset.none.replace("{q}", typed);
   };
+  const mpExact = (row, lc) =>
+    [...row.querySelectorAll(".dn-k-mp-opt:not(.dn-k-mp-free)")].find((o) => o.dataset.v.toLowerCase() === lc || o.dataset.label.toLowerCase() === lc);
   const mpFree = async (row, v) => {
     const q = row.querySelector(".dn-k-mp-q");
     const err = row.querySelector(".dn-k-mp-err");
@@ -694,6 +700,7 @@ export function mountSettingsShell(o) {
       q.setAttribute("aria-invalid", "true");
       q.setAttribute("aria-describedby", err.id);
       row.querySelector(".dn-k-mp-free").hidden = true;
+      q.removeAttribute("aria-activedescendant");
       q.focus();
       return;
     }
@@ -762,7 +769,9 @@ export function mountSettingsShell(o) {
     if (e.key === "Enter" && !e.isComposing && e.target.matches(".dn-k-mp-q")) {
       e.preventDefault();
       const free = pop.querySelector(".dn-k-mp-free:not([hidden])");
+      const same = free ? null : e.target.value.trim() && mpExact(row, e.target.value.trim().toLowerCase());
       if (free) void mpFree(row, free.dataset.v);
+      else if (same && same.getAttribute("aria-disabled") !== "true") same.click();
       return;
     }
     if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
