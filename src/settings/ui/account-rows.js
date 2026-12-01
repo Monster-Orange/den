@@ -10,12 +10,12 @@ export const ACCOUNT_PANES = [
 
 export const ACCOUNT_GROUPS = {
   profile: "acd.gAccount",
-  alerts: "setc.notifications",
+  alerts: "acd.gAccount",
   appearance: "acd.gLook",
   editor: "acd.gLook",
   navigation: "acd.gLook",
   graph: "acd.gLook",
-  agents: "setc.agents",
+  agents: "acd.gLook",
 };
 
 const BY_CATEGORY = {

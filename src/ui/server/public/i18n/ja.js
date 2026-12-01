@@ -1876,6 +1876,7 @@
     "acct.roleOwner": "オーナー",
     "acd.gAccount": "あなた",
     "acd.gLook": "表示",
+    "acd.agentsTab": "エージェントタブ",
     "acd.title": "あなたの設定",
     "acd.profile": "プロフィール",
     "acd.profileD": "この Den にサインインしている人。",

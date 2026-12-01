@@ -2757,6 +2757,7 @@
     "acct.roleOwner": "Owner",
     "acd.gAccount": "Account",
     "acd.gLook": "Look",
+    "acd.agentsTab": "Agents tab",
     "acd.title": "Account",
     "acd.profile": "Profile",
     "acd.profileD": "Who is signed in to this Den.",
