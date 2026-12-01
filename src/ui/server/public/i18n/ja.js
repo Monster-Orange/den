@@ -4535,7 +4535,7 @@
     "set.editor.open.o.vscode": "VS Code",
     "set.editor.open.o.cursor": "Cursor",
     "set.editor.open.o.zed": "Zed",
-    "set.editor.open.o.none": "なし (コピー)",
+    "set.editor.open.o.none": "なし",
     "set.editor_overrides.d":
       "stack.yml で言語を指定しているリポジトリは、既定の代わりにこのエディターで開きます。",
     "set.terminal.d":
@@ -4691,6 +4691,7 @@
       "デスクトップ通知ごとに短い音を鳴らします。「あなたが必要」用と、より控えめな「終わりました」用の 2 つです。__DEN_TITLE__ のタブが開いているときだけ鳴ります。閉じたタブやスマートフォンは、それぞれの通知音を使います。",
     "set.notifications.alert_sound.needs": "▶ あなたが必要",
     "set.notifications.alert_sound.try": "試しに鳴らす",
+    "set.notifications.devices.check": "届くか確認",
     "set.notifications.alert_sound.finished": "▶ 終わりました",
     "set.notifications.tab_count": "タブのカウント",
     "set.notifications.tab_count.d":

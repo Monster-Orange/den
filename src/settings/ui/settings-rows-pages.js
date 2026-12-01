@@ -199,7 +199,7 @@ export const PAGE_ROWS = [
       { value: "vscode", label: "VS Code" },
       { value: "cursor", label: "Cursor" },
       { value: "zed", label: "Zed" },
-      { value: "none", label: "None (copy)" },
+      { value: "none", label: "None" },
     ]),
     keys: ["editor_open"],
     read: (ctx) => ctx.data.editor_open ?? "none",

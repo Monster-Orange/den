@@ -453,7 +453,7 @@ async function pushDevicesShell(ctx, row) {
     {
       kind: "action",
       id: `${row.id}|test`,
-      label: L("set.notifications.devices.test", "Send a test alert"),
+      label: L("set.notifications.devices.check", "Check delivery"),
       buttons: [
         {
           label: L("set.notifications.devices.test", "Send a test alert"),
