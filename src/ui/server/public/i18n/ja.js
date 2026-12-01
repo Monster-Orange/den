@@ -1878,6 +1878,7 @@
     "acd.gLook": "表示",
     "acd.agentsTab": "エージェントタブ",
     "acd.projectsGraph": "プロジェクトとグラフ",
+    "acd.shown": "表示",
     "acd.title": "あなたの設定",
     "acd.profile": "プロフィール",
     "acd.profileD": "この Den にサインインしている人。",

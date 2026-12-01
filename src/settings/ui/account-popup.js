@@ -254,7 +254,13 @@ export function accountNav() {
   });
   document.addEventListener("dn:action", async (e) => {
     if (!e.target.closest?.("dialog#dn-account")) return;
-    const action = e.detail?.action ?? "";
+    let action = e.detail?.action ?? "";
+    if (action === "move-up" || action === "move-down")
+      action = [
+        e.detail?.row ?? "",
+        action === "move-up" ? "up" : "down",
+        e.detail?.item ?? "",
+      ].join(ACTION_SEP);
     if (action === "acct|signin")
       return location.assign(
         "/signin?again=1&next=" +

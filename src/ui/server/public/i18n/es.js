@@ -1944,6 +1944,7 @@
     "acd.gLook": "Aspecto",
     "acd.agentsTab": "Pestaña Agentes",
     "acd.projectsGraph": "Proyectos y grafo",
+    "acd.shown": "Visible",
     "acd.title": "Cuenta",
     "acd.profile": "Perfil",
     "acd.profileD": "Quién ha iniciado sesión en este Den.",

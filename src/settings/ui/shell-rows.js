@@ -107,12 +107,10 @@ function navlist(r, v, ctx) {
             },
           },
           {
-            label: L(off ? "set.ui.show" : "set.ui.hide"),
-            action: act(r.id, "hide", n.id),
-            attrs: {
-              "aria-pressed": String(off),
-              "aria-label": L(off ? "set.ui.showX" : "set.ui.hideX", { name }),
-            },
+            switch: true,
+            checked: !off,
+            label: L("acd.shown"),
+            action: act(r.id, "shown", n.id),
           },
         ],
       };
@@ -123,39 +121,25 @@ function navlist(r, v, ctx) {
 function pins(r, v, ctx) {
   const L = (k, x) => ctx.shell.t(k, x);
   const list = v || [];
-  return listOf(
-    r,
-    list.map((p, i) => ({
-      title: p,
-      as: "div",
-      actions: [
-        {
-          label: "↑",
-          action: act(r.id, "up", p),
-          disabled: i === 0,
-          attrs: {
-            "aria-label": L("set.ui.moveUp", { name: p }),
-            
+  return {
+    ...listOf(
+      r,
+      list.map((p) => ({
+        id: p,
+        title: p,
+        as: "div",
+        actions: [
+          {
+            label: L("act.unpin"),
+            action: act(r.id, "remove", p),
+            attrs: { "aria-label": L("set.ui.unpinX", { name: p }) },
           },
-        },
-        {
-          label: "↓",
-          action: act(r.id, "down", p),
-          disabled: i === list.length - 1,
-          attrs: {
-            "aria-label": L("set.ui.moveDown", { name: p }),
-            
-          },
-        },
-        {
-          label: L("act.unpin"),
-          action: act(r.id, "remove", p),
-          attrs: { "aria-label": L("set.ui.unpinX", { name: p }) },
-        },
-      ],
-    })),
-    L("set.ui.noPins"),
-  );
+        ],
+      })),
+      L("set.ui.noPins"),
+    ),
+    move: true,
+  };
 }
 
 export function hookOf(r, k) {
@@ -269,7 +253,12 @@ async function write(r, v, ctx) {
 export function shellSaver(rowsFor, ctx) {
   const find = (id) => rowsFor().find((r) => r.id === id);
   async function onChange(id, value) {
-    const [rowId, key] = String(id).split(ACTION_SEP);
+    const parts = String(id).split(ACTION_SEP);
+    if (parts.length === 3) {
+      if (!(await onAction(id, value))) throw failed(ctx);
+      return;
+    }
+    const [rowId, key] = parts;
     const r = find(rowId);
     if (!r?.write) return;
     const t = r.control?.type;
@@ -293,7 +282,13 @@ export function shellSaver(rowsFor, ctx) {
     }
     return write(r, value, ctx);
   }
-  async function onAction(action) {
+  async function onAction(action, value, detail) {
+    if (action === "move-up" || action === "move-down")
+      action = act(
+        detail?.row ?? "",
+        action === "move-up" ? "up" : "down",
+        detail?.item ?? "",
+      );
     const [rowId, verb, item] = String(action ?? "").split(ACTION_SEP);
     const r = find(rowId);
     if (!r?.write || !verb) return false;
@@ -301,10 +296,13 @@ export function shellSaver(rowsFor, ctx) {
     const v = read(r, ctx);
     if (t === "navlist") {
       const cur = v || { hidden: [], order: [] };
-      if (verb === "hide") {
-        const hidden = cur.hidden?.includes(item)
-          ? cur.hidden.filter((x) => x !== item)
-          : [...(cur.hidden || []), item];
+      if (verb === "hide" || verb === "shown") {
+        const was = (cur.hidden || []).includes(item);
+        const hide = verb === "shown" ? value === false : !was;
+        if (hide === was) return true;
+        const hidden = hide
+          ? [...(cur.hidden || []), item]
+          : cur.hidden.filter((x) => x !== item);
         await write(r, { hidden }, ctx);
         return true;
       }
