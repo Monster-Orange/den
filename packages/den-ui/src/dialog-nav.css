@@ -110,5 +110,5 @@ html.dn-lock, html.dn-lock body { overflow: hidden; }
 .dn-pp .tablewrap { overflow-x: auto; max-width: 100%; }
 .dn .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
 
-.dn-side > .dn-ctx { margin: 0 calc(-1 * var(--space-3)); padding: 0 var(--space-3) var(--space-3); flex: 0 1 auto; min-height: 0; }
+.dn-side > .dn-ctx { margin: 0 calc(-1 * var(--space-3)); padding: 0 var(--space-3) var(--space-3); flex: 0 1 auto; }
 .dn-side > .dn-search, .dn-side > .dn-list, .dn-side > .dn-foot { flex: none; }
