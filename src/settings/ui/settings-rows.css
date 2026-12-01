@@ -239,11 +239,6 @@
   color: var(--faint);
   white-space: nowrap;
 }
-@media (max-width: 600px) {
-  :where(.set, .acct-rows) .row .l {
-    width: 100%;
-  }
-}
 @media (max-width: 860px) {
   :where(.set, .acct-rows) .set-row .d,
   :where(.set, .acct-rows) .set-saved {
