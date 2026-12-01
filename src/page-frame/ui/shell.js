@@ -8520,7 +8520,10 @@
       });
   }
   function setEngine(info) {
-    var v = info && info.stale ? String(info.onDisk || "?") : null;
+    var v =
+      info && info.stale && host.dataset.apiOff !== "1"
+        ? String(info.onDisk || "?")
+        : null;
     upd.want = v;
     if (!v || updDismissed(v)) return hideUpdate();
     if (upd.pill && upd.version === v) return;
