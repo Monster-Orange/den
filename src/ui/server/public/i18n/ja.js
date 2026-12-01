@@ -4692,6 +4692,8 @@
     "set.notifications.alert_sound.needs": "▶ あなたが必要",
     "set.notifications.alert_sound.try": "試しに鳴らす",
     "set.notifications.devices.check": "届くか確認",
+    "set.notifications.test.unknown":
+      "送信できませんでした: {service} はこのデバイスをもう認識していません ({status})。スマートフォンでプッシュをオフにしてからオンに戻すか、このデバイスを削除してください。",
     "set.notifications.alert_sound.finished": "▶ 終わりました",
     "set.notifications.tab_count": "タブのカウント",
     "set.notifications.tab_count.d":

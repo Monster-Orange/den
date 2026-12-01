@@ -259,3 +259,12 @@
   max-width: 100%;
   text-overflow: ellipsis;
 }
+:where(.dn-k) .set-push-result {
+  margin: 2px 0 0;
+  font-size: var(--fs-xs);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+:where(.dn-k) .set-push-result.set-note {
+  color: var(--muted);
+}

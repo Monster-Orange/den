@@ -4838,6 +4838,8 @@
     "set.notifications.alert_sound.needs": "▶ Te necesita",
     "set.notifications.alert_sound.try": "Pruébalos",
     "set.notifications.devices.check": "Comprobar la entrega",
+    "set.notifications.test.unknown":
+      "No enviado: {service} ya no conoce este dispositivo ({status}). Desactiva y vuelve a activar las notificaciones push en el teléfono, u olvídalo.",
     "set.notifications.alert_sound.finished": "▶ Terminó",
     "set.notifications.tab_count": "Contador en la pestaña",
     "set.notifications.tab_count.d":

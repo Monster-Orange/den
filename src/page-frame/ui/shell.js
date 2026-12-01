@@ -1268,6 +1268,8 @@
     "set.notifications.alert_sound.needs": "▶ Needs you",
     "set.notifications.alert_sound.try": "Try them",
     "set.notifications.devices.check": "Check delivery",
+    "set.notifications.test.unknown":
+      "Not sent: {service} no longer knows this device ({status}). Turn push off and on again on the phone, or Forget it.",
     "set.notifications.alert_sound.finished": "▶ Finished",
     "set.notifications.tab_count": "Count in the tab",
     "set.notifications.tab_count.d":

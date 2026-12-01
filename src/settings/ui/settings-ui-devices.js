@@ -398,16 +398,22 @@ const pushOutcome = (d) =>
           "set.notifications.test.gone",
           "Gone: this device no longer takes push, so it was removed.",
         )
-      : d.status
+      : d.status === 404 || d.status === 410
         ? L(
-            "set.notifications.test.refused",
-            "Not sent: its push service answered {status}.",
-            { status: d.status },
+            "set.notifications.test.unknown",
+            "Not sent: {service} no longer knows this device ({status}). Turn push off and on again on the phone, or Forget it.",
+            { service: pushServiceName(d.service), status: d.status },
           )
-        : L(
-            "set.notifications.test.noAnswer",
-            "Not sent: no answer from its push service in time (Push wait).",
-          );
+        : d.status
+          ? L(
+              "set.notifications.test.refused",
+              "Not sent: its push service answered {status}.",
+              { status: d.status },
+            )
+          : L(
+              "set.notifications.test.noAnswer",
+              "Not sent: no answer from its push service in time (Push wait).",
+            );
 
 async function pushDevicesShell(ctx, row) {
   const r = await ctx.shell.api("GET", "/api/alerts/devices").catch(() => null);
@@ -436,10 +442,12 @@ async function pushDevicesShell(ctx, row) {
             L("set.notifications.devices.added", "Added {t}", {
               t: shortTime(d.at),
             }),
-            test ? pushOutcome(test) : "",
           ]
             .filter(Boolean)
             .join(" \u00b7 ")),
+          extra: test
+            ? `<p class="${test.reached ? "set-note" : "set-warn"} set-push-result" role="status">${escHtml(pushOutcome(test))}</p>`
+            : "",
           as: "div",
           actions: [
             {
