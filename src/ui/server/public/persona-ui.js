@@ -809,7 +809,7 @@ export function renderPersonasSettings(host, ctx) {
       `<div class="pe-head"><p class="pe-what">${esc(t("pe.what"))}</p>` +
       `<button type="button" class="${kit.buttonClass("secondary", "sm")}" data-x="new">${esc(t("ag.new.newP"))}</button></div>` +
       `<div class="pe-tools"><input type="search" class="dn-q pe-q" value="${esc(f.q)}" placeholder="${esc(t("pf.search"))}" aria-label="${esc(t("pf.search"))}" autocomplete="off" spellcheck="false"><div class="pe-bar"></div></div>` +
-      `<div class="pe-list" role="group" aria-label="${esc(t("set.agents.personas"))}"></div></div>`;
+      `<div class="pe-list dn-k-list" role="group" aria-label="${esc(t("set.agents.personas"))}"></div></div>`;
     bar = kit.mountFilterBar(host.querySelector(".pe-bar"), {
       facets: facets(),
       selected: { cat: f.cat, src: f.src },
