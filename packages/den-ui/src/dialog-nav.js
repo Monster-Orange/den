@@ -18,6 +18,8 @@ const attrs = (o) =>
 const hrefOf = (base, param, id) =>
   `${base}${base.includes("?") ? "&" : "?"}${param}=${encodeURIComponent(id)}`;
 
+const MANY = 8;
+
 export function contextsHtml(c, lang = "en") {
   const items = c?.items ?? [];
   if (!items.length) return "";
@@ -35,8 +37,8 @@ export function contextsHtml(c, lang = "en") {
     )
     .join("");
   return (
-    `<div class="dn-ctx">` +
-    `<nav class="dn-ctx-list" aria-label="${esc(label)}">${groupHeaderHtml({ name: label, slug: "for" })}${links}</nav>` +
+    `<div class="dn-ctx${items.length > MANY ? " dn-ctx-many" : ""}">` +
+    `<nav class="dn-ctx-list" aria-label="${esc(label)}">${groupHeaderHtml({ name: esc(label), slug: "for" })}${links}</nav>` +
     `<label class="dn-ctx-pick"><span class="sr">${esc(label)}</span><select data-context-pick>${opts}</select></label>` +
     (c.extra ? `<div class="dn-ctx-extra">${c.extra}</div>` : "") +
     `</div>`
@@ -280,6 +282,7 @@ function wireCommon(root, h) {
     form.requestSubmit();
   });
   root.classList.add("dn-js");
+  for (const c of root.querySelectorAll(".dn-ctx")) c.classList.add("dn-ctx-js");
 }
 
 function showPane(root, pane, named) {
@@ -621,6 +624,7 @@ export function hydrateContexts(root) {
   const pickEl = root?.querySelector?.("select[data-context-pick]");
   if (!pickEl || pickEl.dataset.dnWired || root.closest?.(".dn-js")) return;
   pickEl.dataset.dnWired = "1";
+  pickEl.closest(".dn-ctx")?.classList.add("dn-ctx-js");
   pickEl.addEventListener("change", () => {
     const opt = pickEl.selectedOptions[0];
     const go = pickEl.dispatchEvent(

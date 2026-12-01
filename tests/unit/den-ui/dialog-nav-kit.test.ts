@@ -127,4 +127,11 @@ describe("den-ui dialog-nav: Settings for (contexts)", () => {
     expect(h.indexOf('class="dn-ctx"')).toBeLessThan(h.indexOf('class="dn-search"'));
     expect(h).toContain('<div class="dn-ctx-extra"><a href="/new">New project</a></div>');
   });
+  it("switches long sets (over 8) to the select, and escapes the caption", () => {
+    const many = Array.from({ length: 9 }, (_, i) => ({ id: `p${i}`, label: `P${i}`, href: `/p${i}` }));
+    expect(contextsHtml({ items: many })).toContain('<div class="dn-ctx dn-ctx-many">');
+    expect(contextsHtml({ items: many.slice(0, 8) })).toContain('<div class="dn-ctx">');
+    expect(contextsHtml({ items, label: "A & <B>" })).toContain("A &amp; &lt;B&gt;</");
+    expect(contextsHtml({ items, label: "A & <B>" })).not.toContain("<B>");
+  });
 });
