@@ -105,12 +105,31 @@ export interface DialogNavOptions {
    * Where the dialog comes from: a URL that answers with HTML holding
    * <dialog class="dn">, or a function that returns that HTML or element.
    */
-  src: string | ((pane: string | null) => string | HTMLDialogElement | Promise<string | HTMLDialogElement>);
+  src:
+    | string
+    | ((
+        pane: string | null,
+        /** The owned keys' values now ({project: "den"}); a URL src gets them as query. */
+        context: Record<string, string>,
+      ) => string | HTMLDialogElement | Promise<string | HTMLDialogElement>);
   /**
-   * Clicks on these open it. Default: a[data-dn-open], a#den-ident,
-   * #den-ident a, a[data-den-account], a[data-nav="<param>"].
+   * Clicks on these open it. Default: a[data-dn-open] whose value is the
+   * param or a URL carrying ?<param>=, a[data-nav="<param>"], and for
+   * "account" also a#den-ident, #den-ident a, a[data-den-account]. Two
+   * pop-ups on one page hand over: opening one closes the other, Back once.
    */
   openers?: string;
+  /**
+   * Other query keys the pop-up owns (["project"]): kept in the URL while it
+   * is open, taken from an opener's href and from a context's href, and
+   * removed when it closes.
+   */
+  keys?: string[];
+  /**
+   * A "Settings for" switch inside the open pop-up rebuilds it in place
+   * from src (default true); false: the link loads the page.
+   */
+  contextInPlace?: boolean;
   /** Opens at load when the URL carries ?<param>= (default true). */
   fromUrl?: boolean;
   /**
@@ -142,6 +161,8 @@ export interface DialogNav {
   close(opts?: { force?: boolean }): void;
   /** Shows a pane in the open dialog. */
   show(pane: string, entry?: string): void;
+  /** Drops the built dialog, so the next open builds it again. */
+  reset(): void;
   /** Runs load() for the pane again (default: the current one). */
   refresh(pane?: string): Promise<void>;
   /** Replaces a pane's search entries (they change with live data). */
