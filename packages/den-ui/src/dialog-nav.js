@@ -269,6 +269,7 @@ export function dialogNavHtml(o) {
     "data-dn-discard": w.discard,
     "data-dn-yes": w.discardYes,
     "data-dn-no": w.discardNo,
+    ...Object.fromEntries(Object.entries(o.attrs ?? {}).filter(([k]) => /^data-[a-z0-9-]+$/.test(k))),
   };
   if (o.as === "dialog")
     return dialogHtml({
@@ -484,7 +485,7 @@ async function fillPane(root, pane, o, again = false) {
   for (const box of sec.querySelectorAll("[data-dn-lazy]:not([data-dn-loading])")) {
     box.setAttribute("data-dn-loading", "");
     box.setAttribute("aria-busy", "true");
-    const r = await fetch(box.dataset.dnLazy, { credentials: "same-origin", headers: { accept: "text/html" } }).catch(() => null);
+    const r = await fetch(box.dataset.dnLazy, { credentials: "same-origin", headers: { accept: "text/html", "x-dn-pane": "1" } }).catch(() => null);
     box.removeAttribute("data-dn-loading");
     box.removeAttribute("aria-busy");
     if (!r?.ok) {

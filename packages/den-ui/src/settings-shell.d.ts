@@ -1,0 +1,243 @@
+import type { DialogNav, DialogNavPane } from "./dialog-nav.js";
+import type { SettingRowOptions } from "./setting-row.js";
+import type { SettingFieldOptions } from "./setting-field.js";
+import type { ListRowOptions } from "./list-row.js";
+
+/**
+ * The Settings and Account pop-up shell, the same in Den and Hub. The kit
+ * draws all of it: the title "<kind> · <level>", search, the "Settings for"
+ * switcher (levels, projects nested under All projects), the level's pane
+ * list, the foot link (Account ↗ / Settings ↗), the kit ✕, and the phone
+ * list-then-pane with its drop-down. A product passes data only.
+ */
+
+/** One level of the switcher: This Den / Company, All projects, one project. */
+export interface ShellLevel {
+  id: string;
+  /** The product's words, already translated. */
+  label: string;
+  /** This level's URL (no script: a plain link; with script: switches in place). */
+  href: string;
+  /** Projects under All projects (the group that collapses and filters). */
+  children?: ShellLevel[];
+}
+
+/** A row in a pane: one of the kit's row kinds. The product never draws its own. */
+export type ShellRow =
+  | ({ kind: "toggle" } & SettingRowOptions)
+  | ({ kind: "text" } & ShellTextRow)
+  | ({ kind: "picker" } & ShellPickerRow)
+  | ({ kind: "pickers" } & ShellPickersRow)
+  | ShellFormRow
+  | ({ kind: "action" } & ShellActionRow)
+  | ({ kind: "list" } & ShellListRow)
+  | { kind: "note"; id: string; html: string; attrs?: Record<string, string> };
+
+type ShellForm = { action: string; method?: string; csrf?: string; field?: string };
+
+/** One text or number field. With `form`, it posts (one Save); without, setting-field draws it. */
+export interface ShellTextRow extends Omit<SettingFieldOptions, "label" | "help" | "placeholder" | "error" | "save"> {
+  label: string;
+  help?: string;
+  placeholder?: string;
+  type?: "text" | "number";
+  /** After a number box: "px". */
+  unit?: string;
+  min?: number;
+  max?: number;
+  step?: number;
+  /** Drawn at once (aria-invalid, aria-describedby). */
+  error?: string;
+  save?: string;
+  form?: ShellForm | null;
+}
+
+/** Several fields with one primary button: name + short name, login + role. */
+export interface ShellFormRow extends ShellForm {
+  kind: "form";
+  id: string;
+  label?: string;
+  help?: string;
+  rows: (({ kind: "text" } & ShellTextRow) | ({ kind: "picker" } & ShellPickerRow) | ({ kind: "toggle" } & SettingRowOptions))[];
+  /** The button's words (default: the kit's Save). */
+  submit?: string;
+  danger?: boolean;
+  /** A whole-form error (role=alert). */
+  error?: string;
+  /** The kit's savestate form key (data-ss-form). */
+  saveState?: string;
+  attrs?: Record<string, string>;
+}
+
+/** A button the kit draws. `form` posts; `href` goes; else it fires dn:action {action, row}. */
+export interface ShellButton {
+  label: string;
+  action?: string;
+  href?: string;
+  form?: ShellForm;
+  danger?: boolean;
+  primary?: boolean;
+  /** Ask first (the kit's askConfirm). `steps` asks each in turn. */
+  confirm?: { title?: string; body?: string; okLabel?: string; danger?: boolean; steps?: { title?: string; body?: string; okLabel?: string }[] };
+  attrs?: Record<string, string>;
+}
+
+/** Restart, Pair, Connect to Hub, a project's Delete: words, a status, buttons. */
+export interface ShellActionRow {
+  id: string;
+  label: string;
+  help?: string;
+  status?: string;
+  buttons: ShellButton[];
+}
+
+export interface ShellPickerRow {
+  id: string;
+  name?: string;
+  label: string;
+  help?: string;
+  /**
+   * Default: segmented for up to 4 short labels with no hints, radios up
+   * to 6, a select past that. `hint` draws as a small tag ("terminal").
+   */
+  options: { value: string; label: string; hint?: string; disabled?: boolean }[];
+  style?: "seg" | "radio" | "select";
+  /** Escaped HTML under the choice (Theme's swatches): a listed exception, like `body`. */
+  preview?: string;
+  value: string;
+  readOnly?: boolean;
+  /** Where the value comes from ("Default: X (All projects)"). */
+  source?: string;
+  error?: string;
+  /** With a form, it posts on change (a Save shows with no script). */
+  form?: ShellForm | null;
+}
+
+/** One label, many name → select lines (Per-language IDE). Each item saves as onChange(item.id, value). */
+export interface ShellPickersRow {
+  id: string;
+  label: string;
+  help?: string;
+  readOnly?: boolean;
+  items: { id: string; name?: string; label: string; value: string; options: { value: string; label: string; hint?: string; disabled?: boolean }[] }[];
+}
+
+export interface ShellListRow {
+  id: string;
+  label: string;
+  help?: string;
+  /** Kit list rows; `actions` draw beside each (Remove, Set path…). */
+  rows: (ListRowOptions & { actions?: ShellButton[] })[];
+  /** The kit pager's next/previous links; they load inside the pane. */
+  pager?: { prev?: string; next?: string; label?: string };
+  /** "+ Add …" under the list: a link, or an inline form that opens in place. */
+  add?: { label: string; href: string; kind?: undefined } | (ShellFormRow & { label: string });
+  empty?: string;
+}
+
+export interface ShellPane extends Omit<DialogNavPane, "body"> {
+  /** The pane's content as kit rows (preferred). */
+  rows?: ShellRow[];
+  /**
+   * Escaped HTML for a pane the row kinds can't hold yet (sign-in steps).
+   * Each use is listed by assertSettingsShell; the list must shrink.
+   */
+  body?: string;
+}
+
+export interface SettingsShellSpec {
+  /** "settings" or "account": the URL key (?settings=<pane>) and the title. */
+  kind: "settings" | "account";
+  /** The pop-up's title before " · <level>" (the product's words). */
+  title: string;
+  /** Levels for the switcher; Account passes none. */
+  levels?: ShellLevel[];
+  /** The current level's id (a project's id when one is chosen). */
+  level?: string;
+  /** The current level's panes, in order; `group` captions them. */
+  panes: ShellPane[];
+  /** The pane shown (unknown: the first). */
+  current?: string;
+  /**
+   * The foot link(s): Account ↗ from Settings, Settings ↗ from Account, and
+   * more for an admin ("Settings ↗ · Hub admin ↗"). `open: false` makes a
+   * plain link (a page outside the pop-up).
+   */
+  link?: ShellLink | ShellLink[];
+  /** Where the page form's Close goes, and the base for pane links. */
+  base: string;
+  closeHref: string;
+  /** "dialog" (default) or "page": the same markup works with no script. */
+  as?: "dialog" | "page";
+  lang?: string;
+  /** A notice at the top of the current pane (role=status): "Saved", "Guest added". */
+  notice?: string;
+  /** Words the kit doesn't own, already translated. */
+  words?: { settingsFor?: string; filter?: string };
+}
+
+export interface ShellLink {
+  label: string;
+  href: string;
+  open?: boolean;
+}
+
+/** Pure: server-safe HTML. Hub renders it in Hono, Den in its page module. */
+export declare function settingsShellHtml(spec: SettingsShellSpec): string;
+/**
+ * One pane's body (default: spec.current): the answer to a lazy pane, a
+ * pager link or a form post, which the kit fetches with x-dn-pane: 1.
+ * A full settingsShellHtml answer works too: the kit takes that pane.
+ * To leave the site after a post (OAuth), answer 200 with x-dn-leave: <url>.
+ */
+export declare function settingsPaneHtml(spec: SettingsShellSpec, paneId?: string): string;
+
+export interface SettingsShellOptions {
+  kind: "settings" | "account";
+  /**
+   * The level's spec. A string is a URL: the kit fetches it with the
+   * pane and the level's query (?settings=…&project=…), and the server
+   * answers with settingsShellHtml({as: "dialog"}). The client holds no
+   * panes it wasn't sent. Links with data-dn-open="<url>" inside switch
+   * the level or kind in place; they never stack.
+   */
+  src: string | ((pane: string, ctx: Record<string, string>) => SettingsShellSpec | Promise<SettingsShellSpec>);
+  /** Extra URL keys the level owns (default ["project"]). */
+  keys?: string[];
+  /** Openers besides the kit's defaults (a[data-nav="settings"], #den-ident). */
+  openers?: string;
+  /**
+   * A row form posts with fetch and its answer replaces the pane in place,
+   * errors inline, focus kept. A redirect off this origin (OAuth) loads the
+   * whole page. Return false to let a form post the old way.
+   */
+  onForm?: (form: HTMLFormElement) => boolean | void;
+  /** Runs after each pane is drawn or swapped (hydrate product parts there). */
+  onPane?: (pane: string, body: Element) => void;
+  onFail?: (url: string, why: string) => void;
+  /**
+   * Saves rows that have no `form` (Den's JSON POST): toggle, text, picker,
+   * number and pickers items. Resolve when saved; reject (an Error with the
+   * words to show) and the kit shows it on the row. The row stays in the pane.
+   */
+  onChange?: (id: string, value: unknown, el: Element) => Promise<unknown> | unknown;
+}
+
+export interface SettingsShell extends DialogNav {
+  /** Load a URL's HTML into the current pane (pagers, a host's own swap). */
+  load(url: string): Promise<void>;
+}
+/*
+ * Search and ?at=<entry> read [data-entry] in every pane, body panes too,
+ * and each row's id/label is a search entry before its pane is drawn.
+ */
+
+export declare function mountSettingsShell(o: SettingsShellOptions): SettingsShell;
+
+/**
+ * The contract both products run on their own data (jest + jsdom or a
+ * browser): the root is the kit's shell, every row is a kit row kind, and
+ * no product nav, list, header or ✕ is inside. Returns the panes that still
+ * use `body` so a test can pin that list.
+ */
+export declare function assertSettingsShell(root: Element): { bodyPanes: string[]; previews: string[] };
