@@ -10002,7 +10002,7 @@
       var a =
         e.target &&
         e.target.closest &&
-        e.target.closest("#den-ident, a[data-den-account], a[data-acct-open]");
+        e.target.closest("#den-ident, a[data-acct-open]");
       if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey)
         return;
       e.preventDefault();
