@@ -253,6 +253,7 @@ export const en = {
   "kit.verb.cancel": "Cancel",
   "kit.verb.delete": "Delete",
   "kit.verb.close": "Close",
+  "kit.lrow.more": "{n} more",
   "kit.verb.tryAgain": "Try again",
 };
 
@@ -518,6 +519,7 @@ export const es = {
   "kit.verb.cancel": "Cancelar",
   "kit.verb.delete": "Eliminar",
   "kit.verb.close": "Cerrar",
+  "kit.lrow.more": "{n} más",
   "kit.verb.tryAgain": "Reintentar",
 };
 
@@ -783,6 +785,7 @@ export const ja = {
   "kit.verb.cancel": "キャンセル",
   "kit.verb.delete": "削除",
   "kit.verb.close": "閉じる",
+  "kit.lrow.more": "他 {n} 件",
   "kit.verb.tryAgain": "再試行",
 };
 

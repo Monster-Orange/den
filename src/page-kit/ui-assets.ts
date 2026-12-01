@@ -128,6 +128,8 @@ export const KIT_FILES: readonly string[] = [
   "pager.css",
   "tabs.js",
   "tabs.css",
+  "list-row.js",
+  "list-row.css",
   "strings.js",
   "icons.js",
   "shell-html.js",

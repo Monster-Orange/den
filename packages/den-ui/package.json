@@ -50,6 +50,8 @@
     "./pager.css": "./src/pager.css",
     "./tabs": "./src/tabs.js",
     "./tabs.css": "./src/tabs.css",
+    "./list-row": "./src/list-row.js",
+    "./list-row.css": "./src/list-row.css",
     "./preview": "./src/preview.js",
     "./preview-frame": "./src/preview-frame.js",
     "./filter-bar": "./src/filter-bar.js",
