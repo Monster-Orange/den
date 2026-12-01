@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
 import type { Browser, Page } from "playwright";
+import { HANDOFF_QUEUED_FILE } from "../../../src/agents/handoff-queue.js";
 import { connectHost } from "../../../src/sessions/client.js";
 import { sessionPaths } from "../../../src/sessions/paths.js";
 import {
@@ -282,6 +283,39 @@ describe("a due agent's callout (D28)", () => {
         .count(),
     ).toBe(0);
     expect(await p.locator("#agl").textContent()).not.toMatch(/Handoff due/);
+    await p.context().close();
+    setRotateValue(s!.stateDir, "agent", "scout", "on_due", undefined);
+  }, 60_000);
+
+  it("a handoff queued mid-turn: the card says so, and Cancel clears it (issue 2133)", async () => {
+    if (!browser) return;
+    setRotateValue(s!.stateDir, "agent", "scout", "on_due", "off");
+    const queued = path.join(files(), HANDOFF_QUEUED_FILE);
+    fs.writeFileSync(
+      queued,
+      JSON.stringify({
+        relaunch: true,
+        at: new Date().toISOString(),
+        session: sessionId,
+      }),
+    );
+    const { p, errors } = await open(1280);
+    await row(p).waitFor({ timeout: 20_000 });
+    expect(await row(p).locator("[data-handoff-queued]").count()).toBe(1);
+    const res = p.waitForResponse(
+      (r) =>
+        new URL(r.url()).pathname ===
+        "/api/workspaces/north/agents/scout/handoff",
+    );
+    await row(p)
+      .getByRole("button", { name: "Cancel scout's queued handoff" })
+      .click();
+    const r = await res;
+    expect(r.status()).toBe(200);
+    expect(await r.json()).toMatchObject({ cancelled: true });
+    await row(p).waitFor({ state: "detached", timeout: 10_000 });
+    expect(fs.existsSync(queued)).toBe(false);
+    expect(errors).toEqual([]);
     await p.context().close();
     setRotateValue(s!.stateDir, "agent", "scout", "on_due", undefined);
   }, 60_000);

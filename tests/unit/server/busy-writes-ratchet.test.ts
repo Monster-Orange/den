@@ -7,7 +7,7 @@ const PUBLIC = path.join(process.cwd(), "src", "ui", "server", "public");
 
 const LEFT: Record<string, number> = {
   "agent-helpers.js": 1,
-  "agents-page.js": 21,
+  "agents-page.js": 20,
   "agents-panes.js": 2,
   "agents-rows.js": 1,
   "agents-section.js": 1,

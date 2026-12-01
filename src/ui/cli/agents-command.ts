@@ -58,7 +58,6 @@ import {
   agentRecord,
   keepAgentConversation,
   setAgentResumeOnRestart,
-  askForHandoff,
   rotationSettings,
   setRotationSetting,
   removeAgent,
@@ -121,6 +120,7 @@ export {
   type AgentRow,
   type AgentsDeps,
 } from "../../agents/agent-ops.js";
+import { handoff, handoffTarget } from "../../agents/handoff-cli.js";
 import {
   isServerScope,
   SERVER_AGENT_ID,
@@ -1130,13 +1130,6 @@ async function setAgent(args: string[], d: AgentsResolved): Promise<number> {
       ? `${rec.id} resumes after a restart as its persona says`
       : `${rec.id} ${value ? "resumes" : "doesn't resume"} on its own after a restart`,
   );
-  return 0;
-}
-
-async function handoff(args: string[], d: AgentsResolved): Promise<number> {
-  const { id, ws } = idAndWorkspace("agents handoff", args);
-  const rec = await askForHandoff(d, id, ws);
-  d.out(`asked ${rec.id} to write its handoff; Den relaunches it from it`);
   return 0;
 }
 
@@ -2766,7 +2759,11 @@ export async function cmdAgents(
           return await setAgent(rest, d);
         case "handoff":
           await loadAgentWorkspaces(deps);
-          return await handoff(rest, d);
+          return await handoff(
+            idAndWorkspace("agents handoff", handoffTarget(rest)),
+            d,
+            rest,
+          );
         case "import":
           await loadAgentWorkspaces(deps);
           return await bringIn(rest, d);

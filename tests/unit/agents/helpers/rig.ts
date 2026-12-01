@@ -1,3 +1,4 @@
+import { HANDOFF_QUEUE_MINUTES_DEFAULT } from "../../../../src/shared/den-config.js";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
@@ -113,6 +114,7 @@ export async function rig(over: Partial<AgentsDeps> = {}): Promise<Rig> {
       maxPerProject: 0,
       restartWaitMs: 120 * 60_000,
       unaskedExitWindowMs: 10 * 60_000,
+      handoffQueueMs: HANDOFF_QUEUE_MINUTES_DEFAULT * 60_000,
       personaPacks: [],
       agents: {},
       runtimeCatalog: [],

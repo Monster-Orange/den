@@ -1,9 +1,9 @@
 import { denToolsOld } from "../shared/agents/den-tools-version.js";
 import { apiOnlyNames } from "../shared/agents/api-only.js";
 import { SizeLead } from "./term-size-lead.js";
+import { homeTilde } from "./home-tilde.js";
 import * as fs from "fs";
 import type * as http from "http";
-import * as os from "os";
 import * as path from "path";
 import { readCatalog } from "../projects/environment-manager/catalog.js";
 import {
@@ -427,6 +427,7 @@ export interface ListedSession {
   restartFailed?: { at: string; why: string };
   hubWork?: import("../hub-link/hub-delivery-loop.js").AgentHubWork;
   rotation?: RotationInfo;
+  handoffQueued?: AgentRow["handoffQueued"];
   lastRotation?: RotationEntry;
   helpers?: AgentRow["helpers"];
   helpersPending?: true;
@@ -505,10 +506,12 @@ export async function leaveExitedShells(
   return sessions.filter((s) => !gone.has(s.ref.id));
 }
 
-export function homeTilde(dir: string, home = os.homedir()): string {
-  if (!home || home === "/") return dir;
-  if (dir === home) return "~";
-  return dir.startsWith(`${home}/`) ? `~${dir.slice(home.length)}` : dir;
+function ownAgentsConfig() {
+  try {
+    return readAgentsConfig().agents;
+  } catch {
+    return {};
+  }
 }
 
 export function listedSessions(
@@ -586,13 +589,7 @@ export function listedSessions(
     const set = repoSets.get(ws);
     return set ? !set.has(repo) : false;
   };
-  const ownPacks = (() => {
-    try {
-      return readAgentsConfig().agents;
-    } catch {
-      return {};
-    }
-  })();
+  const ownPacks = ownAgentsConfig();
   for (const r of agentRows(
     mine,
     records,
@@ -670,6 +667,7 @@ export function listedSessions(
       ...(r.endedAt ? { endedAt: r.endedAt } : {}),
       ...(r.interruptedAt ? { interruptedAt: r.interruptedAt } : {}),
       ...(r.rotation ? { rotation: r.rotation } : {}),
+      ...(r.handoffQueued ? { handoffQueued: r.handoffQueued } : {}),
       ...(r.lastRotation ? { lastRotation: r.lastRotation } : {}),
       ...(revoked.has(rec.id) && s && !s.exited ? { tokenRevoked: true } : {}),
       ...(waiting.has(rec.id) && s && !s.exited

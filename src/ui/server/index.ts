@@ -114,6 +114,7 @@ import {
 } from "../../test-installs/test-person-held.js";
 import { auditConfig } from "../../logs-audit/config-audit.js";
 import { userConfigPath } from "../../shared/den-config.js";
+import { agentsLimitsData } from "../../shared/agents-limits-data.js";
 import {
   ownProjectCap,
   setProjectCap,
@@ -5815,19 +5816,7 @@ function cliRowSettings(user: ReturnType<typeof readUserConfig>) {
         return null;
       }
     })(),
-    agents_limits: (() => {
-      try {
-        const a = readAgentsConfig(undefined, user);
-        return {
-          max_concurrent: a.maxConcurrent,
-          max_subagents: a.maxSubagents ?? 2 * a.maxConcurrent,
-          subagents_respect_load_hold: a.subagentsRespectLoadHold !== false,
-          max_per_project: a.maxPerProject,
-        };
-      } catch {
-        return null;
-      }
-    })(),
+    agents_limits: agentsLimitsData(user),
     held_writes: { wait_minutes: heldWriteWaitMinutes(() => user) },
     agent_hooks: (() => {
       const c = hookCallSettings(() => user);

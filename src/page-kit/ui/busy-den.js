@@ -216,6 +216,15 @@ export const DEN_ACTIONS = {
       failure: "busy.restartF",
     },
   },
+  "cancel-handoff": {
+    who: "Den",
+    autoClose: true,
+    keys: {
+      working: "busy.hqCancelW",
+      success: "busy.hqCancelS",
+      failure: "busy.hqCancelF",
+    },
+  },
   "agent-mode": {
     who: "Den",
     autoClose: true,

@@ -41,7 +41,6 @@ export {
   HUB_NOW_TTL_MS,
   hubNow,
   defaultHubNow,
-  sameMcpUrl,
   mcpStaleOf,
   staleAgents,
   agentTools,
@@ -279,6 +278,7 @@ export {
   setAgentResumeOnRestart,
   keepAgentConversation,
   askForHandoff,
+  handoffQueueTick,
   resumeOrRelaunch,
   exitSeenAt,
   exitTick,
@@ -286,6 +286,12 @@ export {
   rotationSettings,
   setRotationSetting,
 } from "./ticks-cli.js";
-export type { RotationEvent, ExitEvent, RotationChoices } from "./ticks-cli.js";
+export type {
+  RotationEvent,
+  ExitEvent,
+  RotationChoices,
+  HandoffQueueEvent,
+} from "./ticks-cli.js";
 
 export type { DetailKey };
+export { sameMcpUrl } from "./mcp-url.js";
