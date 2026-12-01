@@ -364,10 +364,17 @@ async function pushShell(ctx, row) {
   };
 }
 
-async function pushAct(action, ctx, _el, value) {
+function busyPost(ctx, button, name, path, body) {
+  const run = (headers) => ctx.shell.api("POST", path, body, { headers });
+  return ctx.shell.busyAction
+    ? ctx.shell.busyAction(name, run, { button, toastFast: false })
+    : run({});
+}
+
+async function pushAct(action, ctx, el, value) {
   if (String(action).split("|")[1] !== "on") return false;
   const api = (m, p, b) => ctx.shell.api(m, p, b);
-  const send = (path, body) => ctx.shell.api("POST", path, body);
+  const send = (path, body) => busyPost(ctx, el, "save", path, body);
   let got = "ok";
   try {
     if (value) got = await pushOn(api, send);
@@ -458,17 +465,17 @@ async function pushDevicesShell(ctx, row) {
   ];
 }
 
-async function pushDevicesAct(action, ctx) {
+async function pushDevicesAct(action, ctx, el) {
   const [, verb, id] = String(action).split("|");
   if (verb === "test") {
-    const r = await ctx.shell.api("POST", "/api/alerts/test", {});
+    const r = await busyPost(ctx, el, "push-test", "/api/alerts/test", {});
     if (Array.isArray(r?.devices))
       pushTests = new Map(r.devices.map((d) => [d.id, d]));
     return true;
   }
   if (verb === "forget" && id) {
     pushTests?.delete(id);
-    await ctx.shell.api("POST", "/api/alerts/forget", { id });
+    await busyPost(ctx, el, "push-forget", "/api/alerts/forget", { id });
     return true;
   }
   return false;

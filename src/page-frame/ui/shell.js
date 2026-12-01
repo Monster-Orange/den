@@ -1266,6 +1266,7 @@
     "set.notifications.alert_sound.d":
       "A short sound with each desktop alert, one for “needs you” and a softer one for “finished”. Plays only while a __DEN_TITLE__ tab is open; a closed tab or a phone uses its own alert sound.",
     "set.notifications.alert_sound.needs": "▶ Needs you",
+    "set.notifications.alert_sound.try": "Try them",
     "set.notifications.alert_sound.finished": "▶ Finished",
     "set.notifications.tab_count": "Count in the tab",
     "set.notifications.tab_count.d":
