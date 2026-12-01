@@ -2311,7 +2311,7 @@
           <div class="action-menu-wrap ws-more">
             <button type="button" class="switch-btn" data-action="toggle-svc-menu" data-menu-id="ws-more-menu" aria-haspopup="menu" aria-expanded="false" aria-label="${escHtml(pT("pj.moreFor", "More for {ws}", { ws: projectLabel(wsData, wsName) }))}" title="${escHtml(pT("pj.moreProject", "More for this project"))}">⋯</button>
             <div class="action-dropdown" id="ws-more-menu" role="menu" style="display:none">
-              <a role="menuitem" href="/settings?project=${enc}#workspace">${escHtml(pT("pj.setup", "Project setup"))}</a>
+              <a role="menuitem" href="/settings?settings=general&amp;project=${enc}">${escHtml(pT("pj.setup", "Project settings"))}</a>
               <button type="button" role="menuitem" data-action="rename-ws">${escHtml(pT("pj.renameDots", "Rename…"))}</button>
               ${wsName !== "default" ? `<button type="button" role="menuitem" class="danger" data-action="delete-ws">${escHtml(pT("pj.deleteDots", "Delete…"))}</button>` : ""}
             </div>

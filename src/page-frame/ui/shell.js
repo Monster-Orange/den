@@ -691,7 +691,7 @@
     "pj.activateDefault": "activate + make CLI default",
     "pj.openGraph": "Open in Graph →",
     "pj.moreProject": "More for this project",
-    "pj.setup": "Project setup",
+    "pj.setup": "Project settings",
     "pj.renameDots": "Rename…",
     "pj.deleteDots": "Delete…",
     "pj.project": "Project",
@@ -6478,7 +6478,7 @@
     id: "settings",
     label: "n.settings",
     icon: "settings",
-    href: "/settings",
+    href: "/settings?settings=general",
   };
 
   var slotStart =
