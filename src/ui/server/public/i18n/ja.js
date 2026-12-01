@@ -402,7 +402,7 @@
     "pc.gold": "ゴールド",
     "pc.brown": "ブラウン",
     "pc.slate": "スレート",
-    "set.workspace.colour": "色",
+    "set.workspace.colour": "色 · あなただけに表示",
     "set.workspace.colour.d":
       "このプロジェクトのエージェント、タブ、「宛先」の行、上部バーの表示に使う色です。「自動」なら毎回同じ色が選ばれます。あなただけのもので、共有も Hub への送信もされません。",
     "ws.manage": "プロジェクトを管理…",

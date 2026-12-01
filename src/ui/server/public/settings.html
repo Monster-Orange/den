@@ -2,6 +2,17 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <script>
+      (function () {
+        var q = new URLSearchParams(location.search);
+        var h = decodeURIComponent(location.hash.replace(/^#/, ""));
+        var u = new URLSearchParams();
+        u.set("settings", q.get("settings") || h || "general");
+        var p = q.get("project") || q.get("ws");
+        if (p) u.set("project", p);
+        location.replace("/?" + u.toString());
+      })();
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <script>
       // Mode before first paint: yours (the server fills it in below),
@@ -951,10 +962,6 @@
         .set-ng .den-grph {
           border-top: 0;
           padding: 0 4px 0 8px;
-        }
-        .set-row .d,
-        .set-saved {
-          padding-left: 0;
         }
       }
       @media (max-width: 720px) {

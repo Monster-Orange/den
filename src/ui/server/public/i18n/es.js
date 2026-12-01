@@ -415,7 +415,7 @@
     "pc.gold": "Dorado",
     "pc.brown": "Marrón",
     "pc.slate": "Pizarra",
-    "set.workspace.colour": "Color",
+    "set.workspace.colour": "Color · solo tú lo ves",
     "set.workspace.colour.d":
       "El color de los agentes, pestañas, línea «Para» y chip de la barra superior de este proyecto. Automático elige uno, siempre el mismo; solo tuyo, nunca compartido ni enviado a Hub.",
     "ws.manage": "Gestionar proyectos…",
