@@ -436,24 +436,20 @@ async function wireBody(pane, body) {
   wire();
 }
 
-async function change(id, value) {
+let saver = null;
+async function saving() {
+  if (saver) return saver;
   const { ctx } = await ready();
-  const r = shell()
-    .settings()
-    .find((x) => x.id === id);
-  if (!r?.write) return;
-  const v =
-    r.control?.type === "number" && value !== "" && value != null
-      ? Number(value)
-      : value;
-  let ok = false;
-  try {
-    ok = (await r.write(v, ctx)) !== false;
-  } catch {
-    ok = false;
-  }
-  if (!ok) throw new Error(t("set.ui.saveFailed"));
+  const { shellSaver } = await import("/settings/ui/shell-rows.js");
+  saver = shellSaver(() => shell().settings(), ctx);
+  return saver;
 }
+
+document.addEventListener("dn:action", async (e) => {
+  const dlg = e.target?.closest?.("dialog.dn");
+  if (!dlg || !nav?.isOpen() || e.detail?.action == null) return;
+  if (await (await saving()).onAction(e.detail.action)) await nav.refresh?.();
+});
 
 function ensureCss() {
   for (const href of [
@@ -479,7 +475,7 @@ function settingsNav() {
     kind: "settings",
     keys: ["project"],
     src: (pane, c) => spec(pane, c?.project ?? null),
-    onChange: change,
+    onChange: async (id, value) => (await saving()).onChange(id, value),
     onPane: (pane, body) => void wireBody(pane, body),
   });
   return nav;
