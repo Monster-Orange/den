@@ -94,3 +94,85 @@ export function renderProjectDelete(host, ctx) {
     if (gone) location.assign("/?settings=projects");
   });
 }
+
+export async function shellProjectActive(ctx, row) {
+  const d = await workspaces();
+  const on = (d?.active ?? []).includes(ctx.workspace);
+  return {
+    kind: "action",
+    id: row.id,
+    label: row.label,
+    help: row.description,
+    status: on
+      ? L("set.ui.pa.on", "Active: its services may run")
+      : L("set.ui.pa.off", "Not active"),
+    buttons: [
+      {
+        label: on
+          ? L("pj.deactivate", "Deactivate")
+          : L("pj.activate", "Activate"),
+        action: on ? "deactivate" : "activate",
+      },
+    ],
+  };
+}
+
+export async function shellProjectCliDefault(ctx, row) {
+  const d = await workspaces();
+  const is = d?.focus === ctx.workspace;
+  return {
+    kind: "action",
+    id: row.id,
+    label: row.label,
+    help: row.description,
+    status: is
+      ? L("set.ui.pa.isDefault", "This is the CLI's default project")
+      : undefined,
+    buttons: is
+      ? []
+      : [{ label: L("pj.makeDefault", "Make CLI default"), action: "focus" }],
+  };
+}
+
+export function shellProjectDelete(ctx, row) {
+  if (ctx.workspace === "default")
+    return {
+      kind: "action",
+      id: row.id,
+      label: row.label,
+      help: row.description,
+      status: L(
+        "set.ui.pa.keepDefault",
+        "The default project can't be deleted",
+      ),
+      buttons: [],
+    };
+  return {
+    kind: "action",
+    id: row.id,
+    label: row.label,
+    help: row.description,
+    buttons: [
+      { label: L("pj.deleteDots", "Delete…"), action: "delete", danger: true },
+    ],
+  };
+}
+
+export async function actProject(action, ctx, button) {
+  const ws = ctx.workspace;
+  if (action === "activate" || action === "deactivate" || action === "focus") {
+    await act(ws, action, button);
+    return true;
+  }
+  if (action === "delete") {
+    const d = await workspaces();
+    const { deleteProject } = await import("/project-delete.js");
+    const gone = await deleteProject(ws, {
+      dir: d?.resolvedDirs?.[ws] ?? null,
+      others: Object.keys(d?.workspaces ?? {}),
+    });
+    if (gone) location.assign("/?settings=projects");
+    return false;
+  }
+  return false;
+}

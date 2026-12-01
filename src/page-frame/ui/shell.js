@@ -5609,6 +5609,8 @@
       from: r.from || null,
       helpInControl: r.helpInControl === true,
       account: typeof r.account === "string" ? r.account : null,
+      shell: typeof r.shell === "function" ? r.shell : null,
+      act: typeof r.act === "function" ? r.act : null,
     });
     settingCommand(r);
     checkOrphansSoon();

@@ -33,7 +33,7 @@ describe("settingRowHtml (setting-row.js)", () => {
       /^<div class="den-setrow" id="downloads" data-den-setrow>/,
     );
     expect(h).toContain(
-      '<label class="den-setrow-l"><input type="checkbox" id="downloads-cb" name="downloads" value="on" aria-describedby="downloads-help downloads-meta" checked> <span>Owners can download</span></label>',
+      '<label class="den-setrow-l"><input type="checkbox" role="switch" class="den-switch-input" id="downloads-cb" name="downloads" value="on" aria-describedby="downloads-help downloads-meta" checked> <span>Owners can download</span></label>',
     );
     expect(h).toContain(
       '<p class="den-setrow-help" id="downloads-help">Each download is in the history.</p>',

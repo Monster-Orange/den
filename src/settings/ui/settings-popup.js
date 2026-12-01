@@ -16,8 +16,6 @@ import { registerDenSettings, SETTING_LEVELS } from "./settings-registry.js";
 const PANE_OF = { workspace: "general", "project-agents": "agents" };
 const CAT_OF = { general: "workspace", agents: "project-agents" };
 
-// The pane id a category answers to at a level: a project's names are
-// shared with Hub, and This Den's first category is its "general".
 function paneIdOf(cat, level) {
   if (level === "project") return PANE_OF[cat] || cat;
   if (level === "den" && categoriesAt("den")[0]?.id === cat) return "general";
@@ -112,9 +110,6 @@ function levelOf(pane, project) {
   return rc ? rc.level || "den" : "den";
 }
 
-// Settings rows say what a setting does in plain words, with no command
-// lines (Ward's rule): a sentence that is a command goes, and a sentence
-// ending in ": <command>" stops at the colon.
 const CLI = "__DEN_CLI__";
 const IS_CMD = new RegExp(`^(?:Same as |Equivale a )?${CLI} [a-z]`);
 const IN_PARENS = new RegExp(`\\s*[(（]${CLI} [a-z][^)）]*[)）]`, "g");
@@ -273,10 +268,15 @@ function addNotes(body, cat, ctx, counts) {
 
 let current = { level: "den", project: null };
 
-// Den rows become the kit's row kinds through the shared converter
-// (shell-rows.js, shellRowOf). A row may carry its own `shell(ctx)`. A
-// pane with any row the kit can't hold yet is drawn as `body`, the way
-// it was, and wired in onPane; assertSettingsShell lists those panes.
+const hook = (r, k) =>
+  typeof r?.[k] === "function"
+    ? r[k]
+    : typeof r?.control?.render?.[k] === "function"
+      ? r.control.render[k]
+      : null;
+const shellOf = (r) => hook(r, "shell");
+const actOf = (r) => hook(r, "act");
+
 let convert = null;
 function converter() {
   convert ??= import("/settings/ui/shell-rows.js")
@@ -340,10 +340,14 @@ async function paneOf(c, level, ctx, counts, conv) {
     desc: c.description ? esc(c.description) : undefined,
     terms: rows.map((r) => r.label).join(" "),
   };
-  const kit = rows.map((r) =>
-    withSource(
-      (typeof r.shell === "function" ? r.shell(ctx) : null) ?? conv(r, ctx),
-      sourceOf(r, c.id, ctx, counts),
+  const kit = await Promise.all(
+    rows.map(async (r) =>
+      withSource(
+        shellOf(r)
+          ? await Promise.resolve(shellOf(r)(ctx, r)).catch(() => null)
+          : conv(r, ctx),
+        sourceOf(r, c.id, ctx, counts),
+      ),
     ),
   );
   if (kit.every(Boolean)) {
@@ -413,7 +417,6 @@ async function spec(pane, project) {
   };
 }
 
-// A body pane is the old drawing: wire its rows, and redraw on save.
 async function wireBody(pane, body) {
   const cat = bodyCats.get(pane);
   if (!cat || !body || body.dataset.denWired) return;
@@ -446,19 +449,52 @@ async function saving() {
   return saver;
 }
 
-// The kit calls onPane when a pane is swapped in, not on the first open.
-document.addEventListener("dn:open", (e) => {
-  const dlg = e.target?.closest?.("dialog.dn");
-  if (!dlg || !nav?.isOpen()) return;
-  const pane = dlg.querySelector(".dn-pane:not([hidden])");
-  const body = pane?.querySelector(".dn-pane-body");
-  if (pane && body) void wireBody(pane.dataset.pane, body);
-});
+window.addEventListener(
+  "submit",
+  (e) => {
+    const f = e.target;
+    const id = f?.dataset?.denAct;
+    if (!id || !f.closest?.("dialog.dn")) return;
+    e.preventDefault();
+    e.stopPropagation();
+    f.dispatchEvent(
+      new CustomEvent("dn:action", {
+        bubbles: true,
+        detail: { action: `${id}|submit`, row: id },
+      }),
+    );
+  },
+  true,
+);
+
 document.addEventListener("dn:action", async (e) => {
   const dlg = e.target?.closest?.("dialog.dn");
   if (!dlg || !nav?.isOpen() || e.detail?.action == null) return;
-  if (await (await saving()).onAction(e.detail.action)) await nav.refresh?.();
+  const { ctx } = await ready();
+  const all = shell().settings();
+  const r =
+    all.find((x) => x.id === String(e.detail.action).split("|")[0]) ??
+    all.find((x) => x.id === String(e.detail.row ?? "").split("|")[0]);
+  let again = false;
+  try {
+    again = actOf(r)
+      ? (await actOf(r)(e.detail.action, ctx, e.target)) !== false
+      : await (await saving()).onAction(e.detail.action);
+  } catch (err) {
+    shell()?.errorToast?.(err);
+  }
+  if (again) await redrawPane();
 });
+
+async function redrawPane() {
+  const dlg = nav?.dialog?.();
+  const pane = dlg?.querySelector(".dn-pane:not([hidden])")?.dataset.pane;
+  nav.reset?.();
+  await nav.open(pane ?? null, {
+    push: false,
+    ctx: current.level === "project" ? { project: current.project } : {},
+  });
+}
 
 function ensureCss() {
   for (const href of [
@@ -483,8 +519,17 @@ function settingsNav() {
   nav = mountSettingsShell({
     kind: "settings",
     keys: ["project"],
+    fromUrl: false,
     src: (pane, c) => spec(pane, c?.project ?? null),
-    onChange: async (id, value) => (await saving()).onChange(id, value),
+    onChange: async (id, value, el) => {
+      const r = shell()
+        .settings()
+        .find((x) => x.id === String(id).split("|")[0]);
+      if (!actOf(r) || !String(id).includes("|"))
+        return (await saving()).onChange(id, value);
+      const { ctx } = await ready();
+      if ((await actOf(r)(id, ctx, el, value)) !== false) void redrawPane();
+    },
     onPane: (pane, body) => void wireBody(pane, body),
   });
   return nav;
@@ -496,7 +541,6 @@ function paneFor(pane, level) {
   return cats[0] ?? null;
 }
 
-// Opens Settings at a pane, and a project when the pane is a project's.
 export async function openSettings(pane, opener, o = {}) {
   const { ctx } = await ready();
   let project = o.project !== undefined ? o.project : here().project;
@@ -518,17 +562,6 @@ export async function openSettings(pane, opener, o = {}) {
   }
   const want =
     paneFor(level === "den" ? paneIdOf(pane, "den") : pane, level) || "general";
-  // A fresh shell opens itself from the address; don't open it twice.
-  const u = new URL(location.href);
-  if (
-    !nav &&
-    u.searchParams.has("settings") &&
-    (u.searchParams.get("project") || null) ===
-      (level === "project" ? project : null)
-  ) {
-    settingsNav();
-    return;
-  }
   return settingsNav().open(want, {
     opener: opener ?? null,
     ctx: level === "project" ? { project } : {},

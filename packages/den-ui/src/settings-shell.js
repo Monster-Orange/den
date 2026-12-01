@@ -3,6 +3,7 @@ import { settingRowHtml, hydrateSettingRow, settingStateText } from "./setting-r
 import { settingFieldHtml, hydrateSettingField } from "./setting-field.js";
 import { listRowHtml } from "./list-row.js";
 import { buttonClass } from "./button.js";
+import { switchHtml } from "./switch.js";
 import { askConfirm } from "./dialog.js";
 import { esc, kitT } from "./strings.js";
 
@@ -30,8 +31,7 @@ const btn = (label, o = {}) =>
 function inputHtml(r) {
   const name = esc(r.name ?? r.id);
   const ro = r.readOnly ? " disabled" : "";
-  if (r.kind === "toggle")
-    return `<label class="dn-k-chk"><input type="checkbox" name="${name}" value="1"${r.checked ? " checked" : ""}${ro}> ${esc(r.label)}</label>`;
+  if (r.kind === "toggle") return switchHtml({ id: `${r.id}-i`, name: r.name ?? r.id, label: r.label, help: r.help, on: r.checked, disabled: r.readOnly });
   if (r.kind === "picker") {
     const opts = r.options ?? [];
     const style = r.style ?? (opts.length <= 4 && opts.every((o) => !o.hint && String(o.label).length <= 12) ? "seg" : opts.length <= SHOWN_RADIOS ? "radio" : "select");
@@ -62,7 +62,7 @@ function inputHtml(r) {
 }
 
 function fieldHtml(r) {
-  if (r.kind === "toggle") return `<div class="dn-k-f dn-k-f-toggle" data-entry="${esc(r.id)}">${inputHtml(r)}${r.help ? `<span class="dn-k-h">${esc(r.help)}</span>` : ""}</div>`;
+  if (r.kind === "toggle") return `<div class="dn-k-f dn-k-f-toggle" data-entry="${esc(r.id)}">${inputHtml(r)}</div>`;
   const lab =
     r.kind === "picker"
       ? `<span class="dn-k-l" id="${esc(r.id)}-l">${esc(r.label)}</span>`
@@ -108,8 +108,7 @@ function rowHtml(r, lang) {
     case "toggle":
       if (r.instant)
         return wrap(
-          `<label class="dn-k-chk dn-k-switch"><input type="checkbox" role="switch" name="${esc(r.name ?? r.id)}"${r.checked ? " checked" : ""}${r.readOnly ? " disabled" : ""}${r.help ? ` aria-describedby="${esc(r.id)}-h"` : ""}> <span class="dn-k-l">${esc(r.label)}</span></label>` +
-            (r.help ? `<span class="dn-k-h dn-k-fullw" id="${esc(r.id)}-h">${esc(r.help)}</span>` : "") +
+          switchHtml({ id: `${r.id}-i`, label: r.label, help: r.help, on: r.checked, disabled: r.readOnly }) +
             `<span class="dn-k-state" role="status" aria-live="polite" data-lang="${esc(r.lang ?? lang)}"></span>`,
           " dn-k-instant",
         );

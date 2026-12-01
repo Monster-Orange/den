@@ -1,6 +1,38 @@
 import { L, escHtml } from "./settings-common.js";
 import { appKeyWhen } from "./settings-ui-access.js";
 
+const SEP = "|";
+
+const busyPost = (shell, path, body, button) =>
+  shell.busyAction(
+    "save",
+    (headers) => shell.api("POST", path, body, { headers }),
+    { button },
+  );
+
+const verbOf = (action) => {
+  const [, verb, ...rest] = String(action ?? "").split(SEP);
+  return { verb, item: rest.join(SEP) };
+};
+const formOf = (el) =>
+  el instanceof HTMLFormElement ? el : (el?.closest?.("form") ?? null);
+const submitOf = (f) => f?.querySelector('button[type="submit"]') ?? undefined;
+const usedText = (x) =>
+  x.lastUsedAt
+    ? L("set.ui.appKeyUsed", "last used {when}", {
+        when: appKeyWhen(x.lastUsedAt),
+      })
+    : L("set.ui.appKeyUnused", "never used");
+const revokedText = (x) =>
+  L("set.ui.appKeyRevoked", "revoked {when}", {
+    when: appKeyWhen(x.revokedAt),
+  });
+const getList = (ctx, path) =>
+  ctx.shell
+    .api("GET", path)
+    .then((b) => ({ ok: true, b: b || {} }))
+    .catch(() => ({ ok: false, b: {} }));
+
 export function skillPackEdits(pack, checked) {
   const on = new Set(checked);
   const dflt = pack.skills.filter((s) => s.byDefault).map((s) => s.name);
@@ -87,6 +119,82 @@ export function drawSkillPack(host, ctx, api, name) {
   });
 }
 
+export function skillPackShell(ctx, row, name) {
+  const p = ctx.data?.skill_packs?.packs?.find((x) => x.name === name);
+  if (!p) return [];
+  const tree = `${p.source}/tree/${p.commit}/${p.path}`;
+  const licence = `${p.source}/blob/${p.commit}/${p.path}/LICENSE`;
+  return [
+    {
+      kind: "toggle",
+      instant: true,
+      id: `${row.id}|on`,
+      label: row.label,
+      help: row.description?.split(" __DEN_CLI__")[0],
+      checked: !!p.on,
+    },
+    {
+      kind: "note",
+      id: `${row.id}.about`,
+      html:
+        `<p class="dn-k-h"><span translate="no">${escHtml(p.license)}, ${escHtml(p.copyright)}</span> · <a href="${escHtml(licence)}" target="_blank" rel="noopener">${escHtml(L("set.ui.skillPackLicence", "Licence"))}</a> · ` +
+        `${escHtml(L("set.ui.skillPackPin", "pinned at"))} <a href="${escHtml(tree)}" target="_blank" rel="noopener">${escHtml(p.commit.slice(0, 7))}</a> · ` +
+        `${escHtml(L("set.ui.skillPackOnCount", "{n} skills on", { n: p.skillsOn }))}</p>` +
+        `<p class="dn-k-h">${escHtml(L("set.ui.skillPackCost", "Adds about {n} tokens to each agent's start", { n: p.tokens }))}</p>`,
+    },
+    {
+      kind: "action",
+      id: `${row.id}.skills`,
+      label: L("set.ui.skillPackSkills", "Skills"),
+      buttons: [
+        { label: L("set.ui.skillPackAll", "All"), action: `${row.id}|all` },
+        { label: L("set.ui.skillPackNone", "None"), action: `${row.id}|none` },
+      ],
+    },
+    ...p.skills.map((s) => ({
+      kind: "toggle",
+      instant: true,
+      id: `${row.id}|skill|${s.name}`,
+      label: s.name,
+      help: s.description || undefined,
+      checked: !!s.on,
+    })),
+  ];
+}
+
+export async function skillPackAct(action, ctx, name, value) {
+  const p = ctx.data?.skill_packs?.packs?.find((x) => x.name === name);
+  if (!p) return false;
+  const { verb, item } = verbOf(action);
+  const k = `skill_packs.${name}`;
+  let edits = null;
+  if (verb === "on") edits = { key: `${k}.on`, value: value ? null : false };
+  else if (verb === "all")
+    edits = [
+      { key: `${k}.skills`, value: null },
+      { key: `${k}.exclude`, value: null },
+    ];
+  else if (verb === "none")
+    edits = [
+      { key: `${k}.skills`, value: null },
+      {
+        key: `${k}.exclude`,
+        value: p.skills.filter((s) => s.byDefault).map((s) => s.name),
+      },
+    ];
+  else if (verb === "skill" && item) {
+    const on = p.skills.filter((s) => s.on).map((s) => s.name);
+    edits = skillPackEdits(
+      p,
+      value ? [...new Set([...on, item])] : on.filter((s) => s !== item),
+    );
+  }
+  if (!edits) return false;
+  if ((await ctx.post({ skill_packs: edits })) === false)
+    throw new Error(ctx.shell.t("set.ui.saveFailed"));
+  return true;
+}
+
 export function drawOrigins(host, ctx, api) {
   const list = Array.isArray(ctx.data?.embed?.origins)
     ? ctx.data.embed.origins
@@ -107,6 +215,48 @@ export function drawOrigins(host, ctx, api) {
       void api.save(v);
     });
 }
+
+drawOrigins.shell = (ctx, row) => {
+  const list = Array.isArray(ctx.data?.embed?.origins)
+    ? ctx.data.embed.origins
+    : [];
+  return {
+    kind: "form",
+    id: row.id,
+    action: "",
+    attrs: { "data-den-act": row.id },
+    rows: [
+      {
+        kind: "text",
+        id: `${row.id}.list`,
+        name: "origins",
+        label: row.label,
+        help: row.description,
+        multiline: true,
+        rows: 3,
+        value: list.join("\n"),
+      },
+    ],
+    submit: L("set.ui.saveOrigins", "Save list"),
+  };
+};
+drawOrigins.act = async (action, ctx, el) => {
+  if (verbOf(action).verb !== "submit") return false;
+  const f = formOf(el);
+  const v = String(new FormData(f).get("origins") ?? "")
+    .split(/\s+/)
+    .map((x) => x.trim())
+    .filter(Boolean);
+  const r = ctx.shell.settings().find((x) => x.id === "embed.origins");
+  let ok = false;
+  try {
+    ok = (await r.write(v, ctx)) !== false;
+  } catch {
+    ok = false;
+  }
+  if (!ok) throw new Error(L("set.ui.saveFailed", "✗ Save failed"));
+  return true;
+};
 
 export function drawAppKeys(host, ctx) {
   if (ctx.shell?.configInvalid?.() === true) {
@@ -317,18 +467,12 @@ export function drawRunnerTokens(host, ctx) {
           `</ul>`;
         for (const btn of list.querySelectorAll("[data-revoke]"))
           btn.addEventListener("click", () => {
-            shell
-              .busyAction(
-                "save",
-                (headers) =>
-                  shell.api(
-                    "POST",
-                    "/api/gate-slots/runners/revoke",
-                    { id: btn.getAttribute("data-revoke") },
-                    { headers },
-                  ),
-                { button: btn },
-              )
+            busyPost(
+              shell,
+              "/api/gate-slots/runners/revoke",
+              { id: btn.getAttribute("data-revoke") },
+              btn,
+            )
               .then(() => {
                 out.innerHTML = "";
                 draw();
@@ -461,16 +605,10 @@ export function drawGateBoxes(host, ctx) {
     out.innerHTML = `<span class="set-note set-warn" role="alert">${escHtml(e.message)}</span>`;
   };
   const post = (path, body, button) =>
-    shell
-      .busyAction(
-        "save",
-        (headers) => shell.api("POST", path, body, { headers }),
-        { button },
-      )
-      .then(() => {
-        out.innerHTML = "";
-        draw();
-      });
+    busyPost(shell, path, body, button).then(() => {
+      out.innerHTML = "";
+      draw();
+    });
   const draw = () =>
     shell
       .api("GET", "/api/gate-slots/boxes")
@@ -630,16 +768,10 @@ export function drawRunnerEntries(host, ctx) {
     out.innerHTML = `<span class="set-note set-warn" role="alert">${escHtml(e.message)}</span>`;
   };
   const post = (path, body, button) =>
-    shell
-      .busyAction(
-        "save",
-        (headers) => shell.api("POST", path, body, { headers }),
-        { button },
-      )
-      .then(() => {
-        out.innerHTML = "";
-        draw();
-      });
+    busyPost(shell, path, body, button).then(() => {
+      out.innerHTML = "";
+      draw();
+    });
   const draw = () =>
     shell
       .api("GET", "/api/gate-slots/runner-entries")
@@ -708,3 +840,389 @@ export function drawRunnerEntries(host, ctx) {
   });
   draw();
 }
+
+drawGateOutside.shell = async (ctx, row) => {
+  const { ok, b } = await getList(ctx, "/api/gate-slots");
+  const rows = (b.outsideToday || []).map((r) => ({
+    title: r.who,
+    reason: escHtml(L("set.ui.outsideRuns", "{n} runs", { n: r.count })),
+    attrs: { "data-outside-agent": r.who },
+  }));
+  return {
+    kind: "list",
+    id: row.id,
+    label: row.label,
+    help: row.description,
+    rows,
+    empty: ok
+      ? L("set.ui.outsideNone", "None today.")
+      : L("set.ui.outsideFailed", "Couldn't read the gate's log."),
+  };
+};
+
+drawRunnerTokens.shell = async (ctx, row) => {
+  const { ok, b } = await getList(ctx, "/api/gate-slots/runners");
+  const rows = (b.runners || []).map((r) => ({
+    title: r.name,
+    reason: escHtml(
+      [usedText(r), r.revokedAt ? revokedText(r) : ""]
+        .filter(Boolean)
+        .join(" · "),
+    ),
+    attrs: { "data-runner": r.id },
+    actions: r.revokedAt
+      ? []
+      : [
+          {
+            label: L("set.ui.appKeyRevoke", "Revoke"),
+            action: [row.id, "revoke", r.id].join(SEP),
+          },
+        ],
+  }));
+  return {
+    kind: "list",
+    id: row.id,
+    label: row.label,
+    help: row.description,
+    rows,
+    empty: ok ? L("set.ui.runnerNone", "No runner tokens yet.") : "",
+  };
+};
+drawRunnerTokens.act = async (action, ctx, el) => {
+  const { verb, item } = verbOf(action);
+  if (verb !== "revoke" || !item) return false;
+  await busyPost(ctx.shell, "/api/gate-slots/runners/revoke", { id: item }, el);
+  return true;
+};
+
+const BOX_FIELDS = [
+  ["name", "set.ui.boxName", "Name", {}],
+  ["ssh", "set.ui.boxSsh", "ssh (login@host)", {}],
+  [
+    "port",
+    "set.ui.boxPort",
+    "ssh port",
+    { type: "number", min: 1, max: 65535, step: 1 },
+  ],
+  ["key", "set.ui.boxKey", "ssh key file", {}],
+  ["pw", "set.ui.boxPw", "Playwright address (ws://)", {}],
+  [
+    "slots",
+    "set.ui.boxSlots",
+    "Browser slots",
+    { type: "number", min: 1, max: 64, step: 1, value: "1" },
+  ],
+  ["hold", "set.ui.boxHold", "Hold file (on the box)", {}],
+  [
+    "scale",
+    "set.ui.boxScale",
+    "Time scale",
+    { type: "number", min: 1, max: 10, step: 0.1, value: "1" },
+  ],
+  [
+    "mem",
+    "set.ui.boxMem",
+    "Keep free memory (MB)",
+    { type: "number", min: 0, step: 256, placeholder: "2048" },
+  ],
+  [
+    "pwv",
+    "set.ui.boxPwv",
+    "Playwright version on the box",
+    { placeholder: "1.48.0" },
+  ],
+  [
+    "pws",
+    "set.ui.boxPws",
+    "Or Playwright by version (1.61=ws://…, 1.63=ws://…)",
+    { ph: ["set.ui.boxPwsEx", "1.61=ws://box:3931, 1.63=ws://box:3932"] },
+  ],
+  [
+    "window",
+    "set.ui.boxWindow",
+    "Window (this machine's time)",
+    { placeholder: "00:00-08:00" },
+  ],
+  [
+    "recheck",
+    "set.ui.boxRecheck",
+    "Recheck after, in seconds",
+    { type: "number", min: 1, max: 86400, step: 1 },
+  ],
+];
+
+const fieldRows = (id, list) =>
+  list.map(([name, key, en, o]) => {
+    const { ph, ...rest } = o;
+    return {
+      kind: "text",
+      id: `${id}.${name}`,
+      name,
+      label: L(key, en),
+      type: "text",
+      ...rest,
+      ...(ph ? { placeholder: L(ph[0], ph[1]) } : {}),
+    };
+  });
+
+const pwPairs = (text) => {
+  if (!text) return undefined;
+  const map = {};
+  for (const part of text.split(",")) {
+    const p = part.trim();
+    if (!p) continue;
+    const eq = p.indexOf("=");
+    if (eq < 1) map[p] = "";
+    else map[p.slice(0, eq).trim()] = p.slice(eq + 1).trim();
+  }
+  return map;
+};
+
+const boxNotes = (x) =>
+  [
+    L("set.ui.boxSlotsN", "{n} browser slots", { n: x.browser_slots }),
+    x.hold_file
+      ? L("set.ui.boxHoldIs", "hold file {path}", { path: x.hold_file })
+      : "",
+    x.time_scale && x.time_scale !== 1
+      ? L("set.ui.boxScaleIs", "time ×{n}", { n: x.time_scale })
+      : "",
+    x.window
+      ? L("set.ui.boxWindowIs", "{window}, this machine's time", {
+          window: x.window,
+        })
+      : "",
+  ].filter(Boolean);
+
+drawGateBoxes.shell = async (ctx, row) => {
+  const { ok, b } = await getList(ctx, "/api/gate-slots/boxes");
+  const rows = (b.boxes || []).map((x) => ({
+    title: x.name,
+    ref:
+      [
+        x.ssh,
+        x.playwright,
+        ...Object.entries(x.playwright_endpoints || {}).map(
+          ([v, ws]) => `${v}=${ws}`,
+        ),
+      ]
+        .filter(Boolean)
+        .join(" · ") || undefined,
+    reason: escHtml(boxNotes(x).join(" · ")),
+    badges:
+      x.enabled === false
+        ? [escHtml(L("set.ui.boxIsOff", "turned off"))]
+        : undefined,
+    actions: [
+      {
+        label:
+          x.enabled === false
+            ? L("set.ui.boxTurnOn", "Turn on")
+            : L("set.ui.boxTurnOff", "Turn off"),
+        action: [row.id, x.enabled === false ? "on" : "off", x.name].join(SEP),
+      },
+      {
+        label: L("set.ui.boxRemove", "Remove"),
+        action: [row.id, "remove", x.name].join(SEP),
+      },
+    ],
+  }));
+  return [
+    {
+      kind: "list",
+      id: row.id,
+      label: row.label,
+      help: row.description,
+      rows,
+      empty: ok
+        ? L(
+            "set.ui.boxNone",
+            "No test boxes. Browser runs use this machine only.",
+          )
+        : "",
+    },
+    {
+      kind: "form",
+      id: `${row.id}.add`,
+      action: "",
+      attrs: { "data-den-act": row.id },
+      rows: [
+        ...fieldRows(`${row.id}.add`, BOX_FIELDS),
+        {
+          kind: "toggle",
+          id: `${row.id}.add.on`,
+          name: "on",
+          label: L("set.ui.boxOn", "On"),
+          checked: true,
+        },
+      ],
+      submit: L("set.ui.boxSave", "Save box"),
+    },
+  ];
+};
+drawGateBoxes.act = async (action, ctx, el) => {
+  const { verb, item } = verbOf(action);
+  if ((verb === "on" || verb === "off") && item) {
+    await busyPost(
+      ctx.shell,
+      "/api/gate-slots/boxes/enable",
+      { name: item, enabled: verb === "on" },
+      el,
+    );
+    return true;
+  }
+  if (verb === "remove" && item) {
+    await busyPost(
+      ctx.shell,
+      "/api/gate-slots/boxes/remove",
+      { name: item },
+      el,
+    );
+    return true;
+  }
+  if (verb !== "submit") return false;
+  const f = formOf(el);
+  const d = new FormData(f);
+  const val = (k) => String(d.get(k) ?? "").trim();
+  const num = (k) => (val(k) === "" ? undefined : Number(val(k)));
+  const box = {
+    name: val("name"),
+    ssh: val("ssh") || undefined,
+    ssh_port: num("port"),
+    ssh_identity: val("key") || undefined,
+    playwright: val("pw") || undefined,
+    browser_slots: num("slots"),
+    hold_file: val("hold") || undefined,
+    time_scale: num("scale"),
+    min_free_mem_mb: num("mem"),
+    playwright_version: val("pwv") || undefined,
+    playwright_endpoints: pwPairs(val("pws")),
+    window: val("window") || undefined,
+    recheck_seconds: num("recheck"),
+    enabled: d.has("on"),
+  };
+  await busyPost(ctx.shell, "/api/gate-slots/boxes", { box }, submitOf(f));
+  return true;
+};
+
+const ENTRY_FIELDS = [
+  ["repo", "set.ui.reRepo", "Repo (owner/name)", {}],
+  ["labels", "set.ui.reLabels", "Runner labels (comma-separated)", {}],
+  ["var", "set.ui.reVar", "Routing variable", {}],
+  [
+    "slots",
+    "set.ui.reSlots",
+    "At a time",
+    { type: "number", min: 1, max: 64, step: 1, value: "1" },
+  ],
+  ["owner", "set.ui.reOwner", "Who answers for it", {}],
+];
+
+drawRunnerEntries.shell = async (ctx, row) => {
+  const { ok, b } = await getList(ctx, "/api/gate-slots/runner-entries");
+  const boxes = b.boxes || [];
+  const rows = (b.entries || []).map((x) => ({
+    title: x.repo,
+    reason: escHtml(
+      [
+        `→ ${x.box}`,
+        x.heavy
+          ? L("set.ui.reHeavyIs", "heavy")
+          : L("set.ui.reLightIs", "light"),
+        L("set.ui.reSlotsN", "{n} at a time", { n: x.slots }),
+        (x.labels || []).join(", "),
+        L("set.ui.reVarIs", "variable {v}", { v: x.routing_variable }),
+        L("set.ui.reOwnerIs", "owner {who}", { who: x.owner }),
+      ].join(" · "),
+    ),
+    actions: [
+      {
+        label: L("set.ui.boxRemove", "Remove"),
+        action: [row.id, "remove", x.repo, x.box].join(SEP),
+      },
+    ],
+  }));
+  const [repo, ...rest] = fieldRows(`${row.id}.add`, ENTRY_FIELDS);
+  const form = {
+    kind: "form",
+    id: `${row.id}.add`,
+    action: "",
+    attrs: { "data-den-act": row.id },
+    rows: [
+      repo,
+      {
+        kind: "picker",
+        id: `${row.id}.add.box`,
+        name: "box",
+        label: L("set.ui.reBox", "Test box"),
+        style: "select",
+        value: boxes[0] ?? "",
+        options: boxes.map((n) => ({ value: n, label: n })),
+      },
+      ...rest,
+      {
+        kind: "toggle",
+        id: `${row.id}.add.heavy`,
+        name: "heavy",
+        label: L("set.ui.reHeavy", "Takes the box's heavy slot"),
+        checked: true,
+      },
+    ],
+    submit: L("set.ui.reSave", "Save entry"),
+  };
+  return [
+    {
+      kind: "list",
+      id: row.id,
+      label: row.label,
+      help: row.description,
+      rows,
+      empty: ok
+        ? L("set.ui.reNone", "No runner entries. CI jobs use hosted runners.")
+        : "",
+    },
+    ok && !boxes.length
+      ? {
+          kind: "note",
+          id: `${row.id}.nobox`,
+          html: escHtml(
+            L("set.ui.reNoBox", "Set a test box first, under Test boxes."),
+          ),
+        }
+      : form,
+  ];
+};
+drawRunnerEntries.act = async (action, ctx, el) => {
+  const { verb, item } = verbOf(action);
+  if (verb === "remove" && item) {
+    const [repo, ...box] = item.split(SEP);
+    await busyPost(
+      ctx.shell,
+      "/api/gate-slots/runner-entries/remove",
+      { repo, box: box.join(SEP) },
+      el,
+    );
+    return true;
+  }
+  if (verb !== "submit") return false;
+  const f = formOf(el);
+  const d = new FormData(f);
+  const val = (k) => String(d.get(k) ?? "").trim();
+  const slots = val("slots");
+  const entry = {
+    repo: val("repo"),
+    box: String(d.get("box") ?? ""),
+    labels: val("labels"),
+    routing_variable: val("var"),
+    slots: slots === "" ? undefined : Number(slots),
+    heavy: d.has("heavy"),
+    owner: val("owner"),
+  };
+  await busyPost(
+    ctx.shell,
+    "/api/gate-slots/runner-entries",
+    { entry },
+    submitOf(f),
+  );
+  return true;
+};

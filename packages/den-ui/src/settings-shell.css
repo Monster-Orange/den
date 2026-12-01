@@ -2,6 +2,7 @@
 @import url("./list-row.css");
 @import url("./setting-row.css");
 @import url("./setting-field.css");
+@import url("./switch.css");
 .dn-k { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-2) var(--space-3); min-width: 0; padding: var(--space-3) 0; border-top: 1px var(--edge-style, solid) var(--border); }
 .dn-pane-body > .dn-k:first-child, .dn-pane-body > .dn-notice + .dn-k { border-top: 0; }
 .dn-k > form { display: contents; }
@@ -58,14 +59,8 @@
 .dn-k .den-setrow-l, .dn-k [class^="den-setfield"] label { font-weight: 500; }
 .dn-k .den-setrow-act .den-btn, .dn-k [class^="den-setfield"] .den-btn { font-size: var(--fs-s); min-height: 28px; padding-block: 2px; }
 .dn-k-instant { align-items: center; }
-.dn-k-instant > .dn-k-switch { flex: 1 1 auto; }
+.dn-k-instant > .den-switch, .dn-k-f-toggle > .den-switch { flex: 1 1 auto; max-width: 512px; }
 .dn-k-fullw { flex: 1 1 100%; order: 3; }
 .dn-k-state { font-size: var(--fs-xs); color: var(--muted); min-width: 4em; text-align: end; }
-.dn-k-switch input { appearance: none; position: relative; width: 34px; height: 20px; margin: 0; flex: none; border-radius: 999px; background: var(--sunken); border: 1px var(--edge-style, solid) var(--border); cursor: pointer; transition: background 0.12s ease; }
-.dn-k-switch input::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--muted); transition: transform 0.12s ease; }
-.dn-k-switch input:checked { background: var(--accent); border-color: var(--accent); }
-.dn-k-switch input:checked::after { transform: translateX(14px); background: var(--bg); }
-.dn-k-switch input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.dn-k-switch input:disabled { opacity: 0.5; cursor: not-allowed; }
 .dn-k-act .den-btn:disabled, .dn-k-act [aria-disabled="true"] { opacity: 0.45; cursor: not-allowed; }
-@media (prefers-reduced-motion: reduce) { .dn-k-switch input, .dn-k-switch input::after { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .dn-k-instant > .den-switch, .dn-k-f-toggle > .den-switch { font-size: inherit; }

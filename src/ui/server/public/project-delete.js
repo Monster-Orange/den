@@ -1,8 +1,5 @@
 import { askConfirm } from "/page-kit/ui/dialog-den.js";
 
-// Delete a project: confirm, then its agents, then its folder and repos,
-// each Delete or Keep. The last dialog's own button sends (issue 1054).
-// Returns true when the project was deleted.
 export async function deleteProject(name, { dir = null, others = [] } = {}) {
   const dT = (k, v) => window.denShell?.t?.(k, v) ?? k;
   const preview = await fetch(

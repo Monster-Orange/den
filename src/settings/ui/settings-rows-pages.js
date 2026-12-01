@@ -1,8 +1,16 @@
-import { renderRuntimes } from "./settings-ui-runtimes.js";
+import {
+  renderRuntimes,
+  runtimesAct,
+  runtimesShell,
+} from "./settings-ui-runtimes.js";
 import {
   renderProjectActive,
   renderProjectCliDefault,
   renderProjectDelete,
+  shellProjectActive,
+  shellProjectCliDefault,
+  shellProjectDelete,
+  actProject,
 } from "./settings-ui-project-actions.js";
 import { themeNotice, themeOptions } from "/appearance.js";
 import {
@@ -541,6 +549,8 @@ export const PAGE_ROWS = [
     keywords: ["active", "activate", "deactivate", "project"],
     scope: "workspace",
     control: { type: "custom", render: renderProjectActive },
+    shell: (ctx, row) => shellProjectActive(ctx, row),
+    act: actProject,
     read: () => null,
   },
   {
@@ -551,6 +561,8 @@ export const PAGE_ROWS = [
     keywords: ["cli", "default", "focus", "project"],
     scope: "workspace",
     control: { type: "custom", render: renderProjectCliDefault },
+    shell: (ctx, row) => shellProjectCliDefault(ctx, row),
+    act: actProject,
     read: () => null,
   },
   {
@@ -562,6 +574,8 @@ export const PAGE_ROWS = [
     keywords: ["delete", "remove", "project"],
     scope: "workspace",
     control: { type: "custom", render: renderProjectDelete },
+    shell: (ctx, row) => shellProjectDelete(ctx, row),
+    act: actProject,
     read: () => null,
   },
   {
@@ -632,6 +646,9 @@ export const PAGE_ROWS = [
       type: "custom",
       render: (h, c) => renderRuntimes(h, c, { ws: c.workspace || "" }),
     },
+    shell: (ctx, row) => runtimesShell(ctx, row, { ws: ctx.workspace || "" }),
+    act: (action, ctx, el) =>
+      runtimesAct(action, ctx, el, { ws: ctx.workspace || "" }),
     read: () => null,
   },
   {
