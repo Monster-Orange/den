@@ -19,25 +19,50 @@ const hrefOf = (base, param, id) =>
   `${base}${base.includes("?") ? "&" : "?"}${param}=${encodeURIComponent(id)}`;
 
 const MANY = 8;
+const fold = (v) =>
+  String(v ?? "")
+    .toLocaleLowerCase()
+    .normalize("NFKD")
+    .replace(/[̀-ͯ]/g, "");
 
 export function contextsHtml(c, lang = "en") {
   const items = c?.items ?? [];
   if (!items.length) return "";
   const label = c.label ?? kitT(lang, "kit.dn.settingsFor");
+  const row = (it, cls = "") =>
+    `<a class="dn-ctx-row${cls}" href="${esc(it.href)}" data-context="${esc(it.id)}"${cls.includes("kid") ? ` data-q="${esc(fold(it.label))}"` : ""} title="${esc(it.label)}"${it.current ? ' aria-current="true"' : ""}><span class="dn-ctx-l">${esc(it.label)}</span></a>`;
+  const opt = (it) =>
+    `<option value="${esc(it.href)}" data-context="${esc(it.id)}"${it.current ? " selected" : ""}>${esc(it.label)}</option>`;
+  let groups = 0;
   const links = items
-    .map(
-      (it) =>
-        `<a class="dn-ctx-row" href="${esc(it.href)}" data-context="${esc(it.id)}"${it.current ? ' aria-current="true"' : ""}><span class="dn-ctx-l">${esc(it.label)}</span></a>`,
-    )
+    .map((it) => {
+      if (!Array.isArray(it.children)) return row(it);
+      groups++;
+      const gid = `dn-ctx-${esc(c.key ?? "c")}-${esc(it.id)}`;
+      const open = it.open === true;
+      const fl = it.filterLabel ?? kitT(lang, "kit.dn.ctxFilter");
+      return (
+        `<div class="dn-ctx-grp${open ? " dn-ctx-open" : ""}" data-ctx-group="${esc(it.id)}">` +
+        `<div class="dn-ctx-gh"><button type="button" class="dn-ctx-tog" aria-expanded="${open}" aria-controls="${gid}" aria-label="${esc(kitT(lang, "kit.dn.ctxToggle", { group: it.label }))}"><span aria-hidden="true">▸</span></button>${row(it, " dn-ctx-gr")}</div>` +
+        `<div class="dn-ctx-kids" id="${gid}" role="group" aria-label="${esc(it.label)}">` +
+        `<input class="dn-ctx-q" type="search" placeholder="${esc(fl)}" aria-label="${esc(fl)}" autocomplete="off" spellcheck="false">` +
+        `<div class="dn-ctx-scroll">${it.children.map((k) => row(k, " dn-ctx-kid")).join("")}</div>` +
+        `<p class="dn-ctx-none" hidden>${esc(kitT(lang, "kit.dn.ctxNone"))}</p>` +
+        `</div></div>`
+      );
+    })
     .join("");
   const opts = items
     .map(
       (it) =>
-        `<option value="${esc(it.href)}" data-context="${esc(it.id)}"${it.current ? " selected" : ""}>${esc(it.label)}</option>`,
+        opt(it) +
+        (Array.isArray(it.children) && it.children.length
+          ? `<optgroup label="${esc(it.label)}">${it.children.map(opt).join("")}</optgroup>`
+          : ""),
     )
     .join("");
   return (
-    `<div class="dn-ctx${items.length > MANY ? " dn-ctx-many" : ""}">` +
+    `<div class="dn-ctx${!groups && items.length > MANY ? " dn-ctx-many" : ""}"${c.key ? ` data-ctx-key="${esc(c.key)}"` : ""}>` +
     `<p class="dn-cap dn-ctx-cap" aria-hidden="true">${esc(label)}</p>` +
     `<nav class="dn-ctx-list" aria-label="${esc(label)}">${links}</nav>` +
     `<label class="dn-ctx-pick"><span class="sr">${esc(label)}</span><select data-context-pick>${opts}</select></label>` +
@@ -47,6 +72,129 @@ export function contextsHtml(c, lang = "en") {
     (c.extra ? `<div class="dn-ctx-extra">${c.extra}</div>` : "") +
     `</div>`
   );
+}
+
+const CTX_STORE = "den-ui:dn-ctx-open:";
+
+function wireCtx(el) {
+  if (!el || el.dataset.dnCtxWired) return;
+  el.dataset.dnCtxWired = "1";
+  el.classList.add("dn-ctx-js");
+  const storeKey = (g) => CTX_STORE + (el.dataset.ctxKey || "") + ":" + g.dataset.ctxGroup;
+  const shown = (n) => n.getClientRects().length > 0;
+  const filter = (g, text) => {
+    const q = fold(text.trim());
+    const input = g.querySelector(".dn-ctx-q");
+    if (input && input.value !== text) input.value = text;
+    let any = false;
+    for (const k of g.querySelectorAll(".dn-ctx-kid")) {
+      k.hidden = !!q && !k.dataset.q.includes(q);
+      any ||= !k.hidden;
+    }
+    const none = g.querySelector(".dn-ctx-none");
+    if (none) none.hidden = !q || any;
+  };
+  const centre = (g) => {
+    const sc = g.querySelector(".dn-ctx-scroll");
+    const cur = sc?.querySelector(".dn-ctx-kid[aria-current]");
+    if (sc && cur) sc.scrollTop = Math.max(0, cur.offsetTop - sc.offsetTop - (sc.clientHeight - cur.offsetHeight) / 2);
+  };
+  const setOpen = (g, open, save = true) => {
+    g.classList.toggle("dn-ctx-open", open);
+    g.querySelector(".dn-ctx-tog")?.setAttribute("aria-expanded", String(open));
+    if (!open) filter(g, "");
+    else centre(g);
+    if (!save) return;
+    try {
+      localStorage.setItem(storeKey(g), open ? "1" : "0");
+    } catch {}
+    el.dispatchEvent(new CustomEvent("dn:context-group", { bubbles: true, detail: { group: g.dataset.ctxGroup, open } }));
+  };
+  for (const g of el.querySelectorAll(".dn-ctx-grp")) {
+    let saved = null;
+    try {
+      saved = localStorage.getItem(storeKey(g));
+    } catch {}
+    if (saved != null) setOpen(g, saved === "1", false);
+    else if (g.classList.contains("dn-ctx-open")) centre(g);
+  }
+  const fire = (id, href) =>
+    el.dispatchEvent(new CustomEvent("dn:context", { bubbles: true, cancelable: true, detail: { id, href } }));
+  el.addEventListener("click", (e) => {
+    const tog = e.target.closest?.(".dn-ctx-tog");
+    if (tog) {
+      const g = tog.closest(".dn-ctx-grp");
+      setOpen(g, !g.classList.contains("dn-ctx-open"));
+      return;
+    }
+    const a = e.target.closest?.("a.dn-ctx-row");
+    if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
+    if (!fire(a.dataset.context, a.getAttribute("href"))) e.preventDefault();
+  });
+  el.addEventListener("input", (e) => {
+    if (e.target.matches?.(".dn-ctx-q")) filter(e.target.closest(".dn-ctx-grp"), e.target.value);
+  });
+  el.addEventListener("keydown", (e) => {
+    const t = e.target;
+    const g = t.closest?.(".dn-ctx-grp");
+    if (t.matches?.(".dn-ctx-q")) {
+      const first = [...g.querySelectorAll(".dn-ctx-kid")].find((k) => !k.hidden);
+      if (e.key === "ArrowDown" && first) {
+        e.preventDefault();
+        first.focus();
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        g.querySelector(".dn-ctx-gr")?.focus();
+      } else if (e.key === "Enter") {
+        e.preventDefault();
+        first?.click();
+      } else if (e.key === "Escape" && t.value) {
+        e.preventDefault();
+        e.stopPropagation();
+        filter(g, "");
+      }
+      return;
+    }
+    if (!t.matches?.(".dn-ctx-row, .dn-ctx-tog")) return;
+    if (g && (e.key === "ArrowRight" || e.key === "ArrowLeft") && !t.matches(".dn-ctx-kid")) {
+      e.preventDefault();
+      setOpen(g, e.key === "ArrowRight");
+      return;
+    }
+    if (g && e.key === "ArrowLeft") {
+      e.preventDefault();
+      g.querySelector(".dn-ctx-gr")?.focus();
+      return;
+    }
+    if (g && e.key.length === 1 && e.key !== " " && e.key !== "/" && !e.metaKey && !e.ctrlKey && !e.altKey && !e.isComposing) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (!g.classList.contains("dn-ctx-open")) setOpen(g, true);
+      const q = g.querySelector(".dn-ctx-q");
+      filter(g, q.value + e.key);
+      q.focus();
+      return;
+    }
+    const rows = [...el.querySelectorAll(".dn-ctx-row, .dn-ctx-q")].filter((n) => !n.hidden && shown(n));
+    const at = t.matches(".dn-ctx-tog") ? rows.indexOf(t.parentElement.querySelector(".dn-ctx-gr")) : rows.indexOf(t);
+    const to =
+      e.key === "ArrowDown" ? rows[at + 1]
+      : e.key === "ArrowUp" ? rows[at - 1]
+      : e.key === "Home" ? rows[0]
+      : e.key === "End" ? rows[rows.length - 1]
+      : null;
+    if (!to) return;
+    e.preventDefault();
+    e.stopPropagation();
+    to.focus();
+  });
+  el.addEventListener("change", (e) => {
+    const pickEl = e.target.closest?.("select[data-context-pick]");
+    if (!pickEl) return;
+    e.stopPropagation();
+    const opt = pickEl.selectedOptions[0];
+    if (fire(opt?.dataset.context, pickEl.value) && pickEl.value) location.assign(pickEl.value);
+  });
 }
 
 export function dialogNavHtml(o) {
@@ -237,13 +385,7 @@ function wireCommon(root, h) {
   root.addEventListener("click", (e) => {
     const a = e.target.closest?.("a");
     if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
-    if (a.matches(".dn-ctx-row")) {
-      const go = root.dispatchEvent(
-        new CustomEvent("dn:context", { bubbles: true, cancelable: true, detail: { id: a.dataset.context, href: a.getAttribute("href") } }),
-      );
-      if (!go) e.preventDefault();
-      return;
-    }
+    if (a.matches(".dn-ctx-row")) return;
     if (a.matches(".dn-row, .dn-hit")) {
       e.preventDefault();
       h.pick(a.dataset.pane, a.dataset.entry);
@@ -271,22 +413,13 @@ function wireCommon(root, h) {
     if (!phone()) h.pick(to.dataset.pane);
   });
   root.addEventListener("change", (e) => {
-    const pickEl = e.target.closest?.("select[data-context-pick]");
-    if (pickEl) {
-      const opt = pickEl.selectedOptions[0];
-      const go = root.dispatchEvent(
-        new CustomEvent("dn:context", { bubbles: true, cancelable: true, detail: { id: opt?.dataset.context, href: pickEl.value } }),
-      );
-      if (go && pickEl.value) location.assign(pickEl.value);
-      return;
-    }
     const el = e.target;
     const form = el.form;
     if (!form?.matches("form[data-dn-auto]") || !el.matches("select, input[type=radio], input[type=checkbox]")) return;
     form.requestSubmit();
   });
   root.classList.add("dn-js");
-  for (const c of root.querySelectorAll(".dn-ctx")) c.classList.add("dn-ctx-js");
+  for (const c of root.querySelectorAll(".dn-ctx")) wireCtx(c);
 }
 
 function showPane(root, pane, named) {
@@ -494,7 +627,7 @@ export function mountDialogNav(o) {
       close();
     };
     dlg.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && !e.isComposing) out(e);
+      if (e.key === "Escape" && !e.isComposing && !(e.target.matches?.(".dn-ctx-q") && e.target.value)) out(e);
     }, true);
     dlg.addEventListener("cancel", out);
     dlg.addEventListener("submit", (e) => {
@@ -729,15 +862,7 @@ export function mountDialogNav(o) {
 }
 
 export function hydrateContexts(root) {
-  const pickEl = root?.querySelector?.("select[data-context-pick]");
-  if (!pickEl || pickEl.dataset.dnWired || root.closest?.(".dn-js")) return;
-  pickEl.dataset.dnWired = "1";
-  pickEl.closest(".dn-ctx")?.classList.add("dn-ctx-js");
-  pickEl.addEventListener("change", () => {
-    const opt = pickEl.selectedOptions[0];
-    const go = pickEl.dispatchEvent(
-      new CustomEvent("dn:context", { bubbles: true, cancelable: true, detail: { id: opt?.dataset.context, href: pickEl.value } }),
-    );
-    if (go && pickEl.value) location.assign(pickEl.value);
-  });
+  if (!root) return;
+  if (root.matches?.(".dn-ctx")) wireCtx(root);
+  for (const c of root.querySelectorAll?.(".dn-ctx") ?? []) wireCtx(c);
 }
