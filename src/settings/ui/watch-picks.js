@@ -47,16 +47,34 @@ export function watchGroups(ctx, choices) {
   }));
 }
 
-export async function watchShell(ctx, row, list) {
+const split = (token) => {
+  const i = String(token).indexOf(":");
+  return i > 0 ? [token.slice(0, i), token.slice(i + 1)] : ["", token];
+};
+
+export async function watchShell(ctx, row, list, base = null) {
   const t = (k, v) => ctx.shell.t(k, v);
-  const help = String(row.description ?? "").split(" Comma-separated")[0];
+  const own = Array.isArray(list) ? list : [];
+  const choices = await watchChoices(ctx);
+  for (const token of [...own, ...(Array.isArray(base) ? base : [])]) {
+    const [kind, id] = split(token);
+    if (!choices[kind] || choices[kind].some((x) => x.id === id)) continue;
+    choices[kind].push({ id, name: id });
+  }
+  const nameOf = (token) => {
+    const [kind, id] = split(token);
+    return (choices[kind] ?? []).find((x) => x.id === id)?.name ?? id;
+  };
+  const help = [String(row.description ?? "").split(" Comma-separated")[0]];
+  if (Array.isArray(base) && base.length)
+    help.push(t("crit.w.alsoAll", { names: base.map(nameOf).join(", ") }));
   return {
     kind: "multipicker",
     id: `${row.id}|set`,
     label: row.label,
-    help,
-    value: Array.isArray(list) ? list : [],
-    groups: watchGroups(ctx, await watchChoices(ctx)),
+    help: help.join(" "),
+    value: own,
+    groups: watchGroups(ctx, choices),
     addLabel: t("crit.w.add"),
     empty: t("crit.w.none"),
   };

@@ -2872,6 +2872,11 @@
     "ap.mcp.removeWarn":
       "{project} のエージェントは次の起動または再開時に {name} のツールを使えなくなります。",
     "ap.mcp.urlChange": "MCP {name}: {from} から {to} へ",
+    "crit.off": "オフ: エージェントは上の「エージェントの書き込み」の設定に従います。",
+    "crit.dflt": "すべてのプロジェクトでオン: {n}。",
+    "crit.fromAll": "すべてのプロジェクトでオン",
+    "crit.setHere": "ここで設定",
+    "crit.w.alsoAll": "すべてのプロジェクトでも見守り中: {names}。",
     "crit.w.add": "追加",
     "crit.w.none": "まだありません",
     "crit.w.projects": "プロジェクト",
