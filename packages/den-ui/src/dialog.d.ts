@@ -65,9 +65,9 @@ export interface DialogSpec {
   actions?: DialogAction[];
   /** panel: actions in the header, before Close. */
   headActions?: DialogAction[];
-  /** panel: Close's word (default: the kit's, in the page's language). */
+  /** panel: the ✕'s accessible name and tooltip (default: the kit's Close, in the page's language). */
   closeLabel?: string;
-  /** panel: extra attributes on Close. */
+  /** panel: extra attributes on the ✕ (not aria-label, title, class or style: the kit owns those). */
   closeAttrs?: Record<string, string | number | boolean | null | undefined>;
   /** panel: extra attributes on the body. */
   bodyAttrs?: Record<string, string | number | boolean | null | undefined>;

@@ -78,10 +78,10 @@ describe("den-ui dialog-nav: the account pop-up's HTML", () => {
   it("uses the kit's words in the page's language, and the caller's", () => {
     const es = dialogNavHtml(spec({ lang: "es", as: "dialog" }));
     expect(es).toContain('placeholder="Buscar"');
-    expect(es).toContain(">Cerrar</button>");
+    expect(es).toContain('aria-label="Cerrar"');
     const ja = dialogNavHtml(spec({ lang: "ja", as: "dialog", words: { search: "探す" } }));
     expect(ja).toContain('placeholder="探す"');
-    expect(ja).toContain(">閉じる</button>");
+    expect(ja).toContain('aria-label="閉じる"');
   });
 
   it("as a page, is a region with a Close link", () => {
