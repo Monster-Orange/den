@@ -76,9 +76,9 @@ export function criticalShell(ctx, row, list, base = null) {
         value: kind,
         label: t(`crit.k.${kind}`),
         ...(all.has(kind)
-          ? { help: t("crit.fromAll") }
+          ? { badge: t("crit.fromAll") }
           : base && own.includes(kind)
-            ? { help: t("crit.setHere") }
+            ? { badge: t("crit.setHere") }
             : {}),
       })),
     })),

@@ -80,3 +80,14 @@
     transition: none;
   }
 }
+.den-switch-badge {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: 999px;
+  border: 1px var(--edge-style, solid) var(--border);
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  color: var(--muted);
+  vertical-align: 1px;
+}

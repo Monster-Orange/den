@@ -45,7 +45,10 @@ export interface ShellMultiPickerRow {
   label: string;
   help?: string;
   value: string[];
-  groups: { id?: string; label: string; items: { value: string; label: string; hint?: string }[] }[];
+  /** `tag`: the kind, shown on each chip ("Project", "Repo"); a token with no item takes its group's tag by prefix ("repo:"). */
+  groups: { id?: string; label: string; tag?: string; items: { value: string; label: string; hint?: string }[] }[];
+  /** Last known names for chosen tokens that no longer match an item: drawn with their kind tag and "(gone)". */
+  names?: Record<string, string>;
   /** "+ <addLabel>" (default: the kit's "Add"). */
   addLabel?: string;
   filterLabel?: string;
@@ -61,7 +64,12 @@ export interface ShellTogglesRow {
   label: string;
   help?: string;
   value: string[];
-  groups: { label?: string; items: { value: string; label: string; help?: string }[] }[];
+  /**
+   * A labelled group folds: its header shows "<on> of <n> on", and it is open
+   * when any switch in it is on (or `open`). `badge`: a short tag after the
+   * label ("Set here").
+   */
+  groups: { label?: string; open?: boolean; items: { value: string; label: string; help?: string; badge?: string }[] }[];
   readOnly?: boolean;
 }
 
@@ -81,6 +89,12 @@ export interface ShellTextRow extends Omit<SettingFieldOptions, "label" | "help"
   /** Drawn at once (aria-invalid, aria-describedby). */
   error?: string;
   save?: string;
+  /** A textarea (`rows` lines, default 4). */
+  multiline?: boolean;
+  rows?: number;
+  required?: boolean;
+  maxLength?: number;
+  autofocus?: boolean;
   form?: ShellForm | null;
 }
 
@@ -90,9 +104,14 @@ export interface ShellFormRow extends ShellForm {
   id: string;
   label?: string;
   help?: string;
-  rows: (({ kind: "text" } & ShellTextRow) | ({ kind: "picker" } & ShellPickerRow) | ({ kind: "toggle" } & SettingRowOptions))[];
+  rows: (({ kind: "text" } & ShellTextRow) | ({ kind: "picker" } & ShellPickerRow) | ({ kind: "toggle" } & SettingRowOptions) | ({ kind: "toggles" } & ShellTogglesRow))[];
   /** The button's words (default: the kit's Save). */
   submit?: string;
+  /**
+   * A Cancel beside Save (Save stays last). `href` is a link (`inPane`: it
+   * loads in the pane); else a button that fires dn:action {action: "cancel"}.
+   */
+  cancel?: { label?: string; href?: string; inPane?: boolean; action?: string };
   danger?: boolean;
   /** A whole-form error (role=alert). */
   error?: string;
@@ -145,6 +164,7 @@ export interface ShellPickerRow {
   error?: string;
   /** With a form, it posts on change (a Save shows with no script). */
   form?: ShellForm | null;
+  required?: boolean;
 }
 
 /** One label, many name → select lines (Per-language IDE). Each item saves as onChange(item.id, value). */
