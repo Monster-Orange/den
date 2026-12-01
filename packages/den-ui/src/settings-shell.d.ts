@@ -248,8 +248,14 @@ export interface SettingsShellSpec {
   kind: "settings" | "account";
   /** The pop-up's title before " · <level>" (the product's words). */
   title: string;
-  /** Levels for the switcher; Account passes none. */
+  /** Levels for the switcher; Account passes none. Ignored when `nav` is given. */
   levels?: ShellLevel[];
+  /**
+   * Settings option D, sidebar only: every level and project in one side list,
+   * nothing in the header, the pane's breadcrumb "{level or project} › {section}".
+   * `panes` are still the shown scope's panes, with their rows.
+   */
+  nav?: import("./dialog-nav.js").DialogNavTree;
   /** The current level's id (a project's id when one is chosen). */
   level?: string;
   /** The current level's panes, in order; `group` captions them. */
