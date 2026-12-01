@@ -1,3 +1,4 @@
+import chalk from "chalk";
 import { spawnSync } from "child_process";
 import * as fs from "fs";
 import * as http from "http";
@@ -26,7 +27,7 @@ export type ServerIdentity =
       waitedMs?: number;
     }
   | { kind: "ours"; version?: string; pid?: number }
-  | { kind: "foreign"; who: string };
+  | { kind: "foreign"; who: string; failed?: true };
 
 export function webReadyWaits(): {
   probeMs: number;
@@ -138,6 +139,23 @@ export function classifyServerInfoResponse(
   return classifyServerInfo(body, own, cwdOf);
 }
 
+function markFailed(
+  statusCode: number,
+  text: string,
+  own: OwnServer,
+): ServerIdentity {
+  const id = classifyServerInfoResponse(statusCode, text, own);
+  if (id.kind !== "foreign") return id;
+  const ok = statusCode >= 200 && statusCode < 300;
+  let json = true;
+  try {
+    JSON.parse(text);
+  } catch {
+    json = false;
+  }
+  return ok && json ? id : { ...id, failed: true };
+}
+
 export function identifyServer(
   port: number,
   own: OwnServer = ownServer(),
@@ -177,9 +195,7 @@ export function identifyServer(
             finish({ kind: "foreign", who: "a non-Den server" });
           }
         });
-        res.on("end", () =>
-          finish(classifyServerInfoResponse(res.statusCode ?? 0, text, own)),
-        );
+        res.on("end", () => finish(markFailed(res.statusCode ?? 0, text, own)));
         res.on("error", (e) => finish(failed(e)));
       },
     );
@@ -216,11 +232,63 @@ export class ForeignServerError extends Error {
   }
 }
 
+export type WebPortOwner = ServerIdentity | { kind: "stale"; pid: number };
+
 export async function refuseForeignServer(
   port: number,
   own: OwnServer = ownServer(),
-): Promise<ServerIdentity> {
+  isDenServerProcess?: (pid: number, root: string) => boolean,
+): Promise<WebPortOwner> {
   const id = await identifyServer(port, own);
-  if (id.kind === "foreign") throw new ForeignServerError(port, id.who);
-  return id;
+  if (id.kind !== "foreign") return id;
+  const pid =
+    id.failed && isDenServerProcess
+      ? staleOwnServerPid(port, own, (p) => isDenServerProcess(p, own.root))
+      : undefined;
+  if (pid !== undefined) return { kind: "stale", pid };
+  throw new ForeignServerError(port, id.who);
+}
+
+export function listenerPids(port: number): number[] {
+  const r = spawnSync("lsof", [`-tiTCP:${port}`, "-sTCP:LISTEN"], {
+    encoding: "utf-8",
+    timeout: CLI_SPAWN_TIMEOUT_MS,
+  });
+  if (typeof r.stdout !== "string") return [];
+  return r.stdout
+    .split(/\r?\n/)
+    .map((l) => Number(l.trim()))
+    .filter((pid) => Number.isInteger(pid) && pid > 0);
+}
+
+export function staleOwnServerPid(
+  port: number,
+  own: OwnServer,
+  isDenServerProcess: (pid: number) => boolean,
+  cwdOf: (pid: number) => string | null = processCwd,
+  listeners: (port: number) => number[] = listenerPids,
+): number | undefined {
+  for (const pid of listeners(port)) {
+    const cwd = cwdOf(pid);
+    if (cwd && samePath(cwd, own.root) && isDenServerProcess(pid)) return pid;
+  }
+  return undefined;
+}
+
+export async function replaceStaleServer(
+  port: number,
+  owner: WebPortOwner,
+  stop: (port: number, pid?: number) => Promise<boolean>,
+): Promise<void> {
+  if (owner.kind !== "stale") return;
+  const { pid } = owner;
+  const { title } = product();
+  console.log(
+    chalk.yellow(
+      `\n  ${title} web on port ${port} (pid ${pid}) is from an older install of this folder and fails its requests.`,
+    ),
+  );
+  console.log(chalk.gray(`  Stopping it to start this version...`));
+  if (!(await stop(port, pid)))
+    throw new Error(`Could not stop the broken ${title} web on port ${port}.`);
 }

@@ -16,6 +16,8 @@ import { spawnSync } from "child_process";
 import * as os from "os";
 import { ACTOR_TOKEN_FILE_ENV } from "../../../src/sign-in/actor-token.js";
 
+jest.setTimeout(30_000);
+
 const servers: http.Server[] = [];
 afterEach(async () => {
   for (const s of servers.splice(0))

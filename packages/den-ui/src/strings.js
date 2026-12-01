@@ -263,6 +263,7 @@ export const en = {
   "kit.dn.discardNo": "Keep editing",
   "kit.dn.loading": "Loading…",
   "kit.dn.failed": "This didn't load. Close it and try again.",
+  "kit.lrow.more": "{n} more",
   "kit.verb.tryAgain": "Try again",
 };
 
@@ -538,6 +539,7 @@ export const es = {
   "kit.dn.discardNo": "Seguir editando",
   "kit.dn.loading": "Cargando…",
   "kit.dn.failed": "No se ha cargado. Ciérralo y vuelve a intentarlo.",
+  "kit.lrow.more": "{n} más",
   "kit.verb.tryAgain": "Reintentar",
 };
 
@@ -813,6 +815,7 @@ export const ja = {
   "kit.dn.discardNo": "編集を続ける",
   "kit.dn.loading": "読み込み中…",
   "kit.dn.failed": "読み込めませんでした。閉じてもう一度お試しください。",
+  "kit.lrow.more": "他 {n} 件",
   "kit.verb.tryAgain": "再試行",
 };
 

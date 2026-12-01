@@ -1,6 +1,6 @@
 {
   "name": "@monster-orange/den-ui",
-  "version": "0.24.0",
+  "version": "0.24.0-preview.1",
   "description": "Den's UI kit: tokens, fonts and shared components, framework-free",
   "license": "MIT",
   "repository": {
@@ -52,6 +52,8 @@
     "./tabs.css": "./src/tabs.css",
     "./dialog-nav": "./src/dialog-nav.js",
     "./dialog-nav.css": "./src/dialog-nav.css",
+    "./list-row": "./src/list-row.js",
+    "./list-row.css": "./src/list-row.css",
     "./preview": "./src/preview.js",
     "./preview-frame": "./src/preview-frame.js",
     "./filter-bar": "./src/filter-bar.js",
