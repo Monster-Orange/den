@@ -10036,6 +10036,7 @@
   document.addEventListener(
     "click",
     function (e) {
+      if (settingsMod) return;
       var a =
         e.target &&
         e.target.closest &&

@@ -16,6 +16,20 @@ import { registerDenSettings, SETTING_LEVELS } from "./settings-registry.js";
 const PANE_OF = { workspace: "general", "project-agents": "agents" };
 const CAT_OF = { general: "workspace", agents: "project-agents" };
 
+// The pane id a category answers to at a level: a project's names are
+// shared with Hub, and This Den's first category is its "general".
+function paneIdOf(cat, level) {
+  if (level === "project") return PANE_OF[cat] || cat;
+  if (level === "den" && categoriesAt("den")[0]?.id === cat) return "general";
+  return cat;
+}
+function catOf(pane, level) {
+  if (level === "project") return CAT_OF[pane] || pane;
+  if (level === "den" && pane === "general")
+    return categoriesAt("den")[0]?.id ?? pane;
+  return pane;
+}
+
 const shell = () => window.denShell;
 const t = (k, vars) => shell()?.t?.(k, vars) ?? k;
 const esc = (s) =>
@@ -130,7 +144,7 @@ function projectListHtml(ctx) {
       .map(
         (w) =>
           `<div class="set-row" role="listitem"><div class="row"><span class="l">${esc(wsName(w))}</span>` +
-          `<div class="ctl"><a class="den-btn sm dn-ctx-row-link" data-context="project:${esc(w)}" href="${esc(hrefFor("general", w))}">${esc(t("pj.setup"))}</a></div></div></div>`,
+          `<div class="ctl"><a class="den-btn sm" data-dn-open="${esc(hrefFor("general", w))}" href="${esc(hrefFor("general", w))}">${esc(t("pj.setup"))}</a></div></div></div>`,
       )
       .join("") +
     "</div>"
@@ -184,7 +198,7 @@ function valueText(r, ctx) {
 function noteHtml(text, href, link) {
   return (
     `<p class="set-default">${esc(text)} ` +
-    `(<a href="${esc(href)}" data-settings-open>${esc(link)}</a>)</p>`
+    `(<a href="${esc(href)}" data-dn-open="${esc(href)}">${esc(link)}</a>)</p>`
   );
 }
 
@@ -238,12 +252,11 @@ function addNotes(body, cat, ctx, counts) {
 }
 
 let current = { level: "den", project: null };
-let rebuilding = false;
 
 async function load(pane, body) {
   const made = await ready();
   const { ctx } = made;
-  const cat = current.level === "project" ? CAT_OF[pane] || pane : pane;
+  const cat = catOf(pane, current.level);
   if (current.level === "project") {
     ctx.workspace = current.project;
     await made.loadWorkspaceSettings();
@@ -265,11 +278,14 @@ async function load(pane, body) {
   draw();
 }
 
-function html(ctx) {
+function html(ctx, pane, project) {
+  if (project && ctx.workspaces.includes(project))
+    current = { level: "project", project };
+  else current = { level: levelOf(pane, null), project: null };
   const level = current.level;
   const cats = categoriesAt(level);
   const panes = cats.map((c) => ({
-    id: level === "project" ? PANE_OF[c.id] || c.id : c.id,
+    id: paneIdOf(c.id, level),
     title: c.label,
     desc: c.description ? esc(c.description) : undefined,
     terms: rowsOf(c.id)
@@ -336,15 +352,15 @@ function ensureCss() {
 }
 
 let nav = null;
-function settingsNav() {
+function settingsNav(fromUrl) {
   if (nav) return nav;
   ensureCss();
   registerDenSettings(shell());
   nav = mountDialogNav({
     param: "settings",
-    src: async () => html((await ready()).ctx),
-    fromUrl: false,
-    openers: "a[data-settings-open]",
+    keys: ["project"],
+    src: async (pane, c) => html((await ready()).ctx, pane, c?.project ?? null),
+    fromUrl,
     load,
     words: { title: t("n.settings"), close: t("acd.close") },
   });
@@ -352,44 +368,13 @@ function settingsNav() {
 }
 
 function paneFor(pane, level) {
-  const cats = categoriesAt(level).map((c) =>
-    level === "project" ? PANE_OF[c.id] || c.id : c.id,
-  );
+  const cats = categoriesAt(level).map((c) => paneIdOf(c.id, level));
   if (pane && cats.includes(pane)) return pane;
   return cats[0] ?? null;
 }
 
-document.addEventListener("dn:context", (e) => {
-  if (!e.target?.closest?.("#dn-settings")) return;
-  e.preventDefault();
-  const u = new URL(e.detail.href, location.href);
-  history.replaceState(history.state, "", u.pathname + u.search);
-  void openSettings(u.searchParams.get("settings"), null, {
-    project: u.searchParams.get("project"),
-    rebuild: true,
-  });
-});
-document.addEventListener("click", (e) => {
-  const a = e.target?.closest?.(
-    "#dn-settings a.dn-ctx-row-link, #dn-settings .dn-pane-body a[data-settings-open]",
-  );
-  if (!a || e.metaKey || e.ctrlKey || e.button) return;
-  e.preventDefault();
-  const u = new URL(a.getAttribute("href"), location.href);
-  history.replaceState(history.state, "", u.pathname + u.search);
-  void openSettings(u.searchParams.get("settings") || "general", null, {
-    project: u.searchParams.get("project"),
-    rebuild: true,
-  });
-});
-document.addEventListener("dn:close", (e) => {
-  if (rebuilding || !e.target?.closest?.("#dn-settings")) return;
-  const u = new URL(location.href);
-  if (!u.searchParams.has("project")) return;
-  u.searchParams.delete("project");
-  history.replaceState(history.state, "", u.pathname + u.search + u.hash);
-});
-
+// Opens Settings at a pane, and a project when the pane is a project's.
+// The kit reads the project from the address, so the address is set first.
 export async function openSettings(pane, opener, o = {}) {
   const { ctx } = await ready();
   let project = o.project !== undefined ? o.project : here().project;
@@ -409,21 +394,12 @@ export async function openSettings(pane, opener, o = {}) {
     if (!project) level = "projects";
     else if (PANE_OF[pane]) pane = PANE_OF[pane];
   }
-  const want = paneFor(
-    level === "den" && pane === "general" ? null : pane,
-    level,
-  );
-  const changed =
-    level !== current.level || (project || null) !== current.project;
-  current = { level, project: project || null };
-  if (nav && (changed || o.rebuild)) {
-    rebuilding = true;
-    try {
-      nav.destroy();
-    } finally {
-      rebuilding = false;
-    }
-    nav = null;
-  }
-  return settingsNav().open(want, { opener: opener ?? null, push: !o.rebuild });
+  const want =
+    paneFor(level === "den" ? paneIdOf(pane, "den") : pane, level) || "general";
+  const href = hrefFor(want, level === "project" ? project : null);
+  nav?.destroy();
+  nav = null;
+  if (location.pathname + location.search !== href)
+    history.pushState(history.state, "", href);
+  settingsNav(true);
 }
