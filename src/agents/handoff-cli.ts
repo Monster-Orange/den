@@ -63,10 +63,14 @@ export async function handoffRoute(
     now: body.now === true,
   });
   const queued = rec.queued
-    ? { queued: true, ...(rec.already ? { already: true } : {}) }
+    ? {
+        queued: true,
+        ...(rec.already ? { already: true } : {}),
+        ...(rec.relaunchAdded ? { relaunchAdded: true } : {}),
+      }
     : {};
   return {
-    what: `${rec.queued ? "queue" : "ask"} ${rec.id}'s handoff in ${ws}${relaunch ? ", then relaunch" : ""}${rec.resumed ? " (resumed to write it)" : ""}${rec.already ? " (already queued)" : ""}`,
+    what: `${rec.queued ? "queue" : "ask"} ${rec.id}'s handoff in ${ws}${relaunch ? ", then relaunch" : ""}${rec.resumed ? " (resumed to write it)" : ""}${rec.already ? (rec.relaunchAdded ? " (already queued; now set to relaunch)" : " (already queued)") : ""}`,
     json: {
       ok: true,
       agent: rec.id,

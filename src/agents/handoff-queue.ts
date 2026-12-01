@@ -55,8 +55,13 @@ export function queueHandoff(
   rec: AgentRecord,
   relaunch: boolean,
   now: Date = new Date(),
-): { already: boolean; q: QueuedHandoff } {
+): { already: boolean; relaunchAdded?: true; q: QueuedHandoff } {
   const had = queuedHandoff(d, rec);
+  if (had && relaunch && !had.relaunch) {
+    const q = { ...had, relaunch: true };
+    writePrivate(queuedFile(d, rec.id), JSON.stringify(q, null, 2) + "\n");
+    return { already: true, relaunchAdded: true, q };
+  }
   if (had) return { already: true, q: had };
   const q = { relaunch, at: now.toISOString(), session: rec.session.id };
   writePrivate(queuedFile(d, rec.id), JSON.stringify(q, null, 2) + "\n");
@@ -102,7 +107,7 @@ export function tellTurnWaitExpired(
       subject: `agent:${rec.id}`,
       scope: `workspace/${rec.workspace}`,
       text: `${name}'s queued ${what} expired: Den didn't see its turn end within ${minutes} min. Ask again, or do it now to interrupt it.`,
-      msg: { key: "bell.m.turnWaitExpired", vars: { name, what, minutes } },
+      msg: { key: "bell.m.turnWaitExpired", vars: { name, minutes } },
       link: `/agents?project=${encodeURIComponent(rec.workspace)}`,
     });
     return true;

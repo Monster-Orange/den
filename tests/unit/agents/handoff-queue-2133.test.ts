@@ -17,7 +17,7 @@ import {
   cancelQueuedHandoff,
   queuedHandoff,
 } from "../../../src/agents/handoff-queue.js";
-import { cmdAgents } from "../../../src/ui/cli/agents-command.js";
+import { AGENTS_HELP, cmdAgents } from "../../../src/ui/cli/agents-command.js";
 import { handleAgentRoutes } from "../../../src/agents/agent-routes.js";
 import { NotificationStore } from "../../../src/notifications/notifications.js";
 import { cleanupRigs, rig, settle, type Rig } from "./helpers/rig.js";
@@ -125,14 +125,39 @@ describe("a handoff asked mid-turn waits for the turn to end (issue 2133)", () =
     const r = await rig();
     const d = await busyAgent(r);
     const { send } = sender();
+    await askForHandoff(d, "be-dev", "north", send, { relaunch: true });
+    const again = await askForHandoff(d, "be-dev", "north", send);
+    expect(again).toMatchObject({ queued: true, already: true });
+    expect(again.relaunchAdded).toBeUndefined();
+    expect(queuedHandoff(d, rec(r, "be-dev"))).toMatchObject({
+      relaunch: true,
+    });
+  });
+
+  it("relaunch asked after a plain handoff is queued: the entry becomes relaunch and fires with it (issue 2137)", async () => {
+    const r = await rig();
+    const d = await busyAgent(r);
+    const { sent, send } = sender();
     await askForHandoff(d, "be-dev", "north", send);
+    const first = queuedHandoff(d, rec(r, "be-dev"))!;
     const again = await askForHandoff(d, "be-dev", "north", send, {
       relaunch: true,
     });
-    expect(again).toMatchObject({ queued: true, already: true });
-    expect(queuedHandoff(d, rec(r, "be-dev"))).toMatchObject({
-      relaunch: false,
+    expect(again).toMatchObject({
+      queued: true,
+      already: true,
+      relaunchAdded: true,
     });
+    expect(queuedHandoff(d, rec(r, "be-dev"))).toEqual({
+      ...first,
+      relaunch: true,
+    });
+    turn(r, "be-dev", false);
+    expect(await handoffQueueTick(d, later(30_000), { send })).toEqual([
+      { kind: "fired", agent: "be-dev", workspace: "north", relaunch: true },
+    ]);
+    expect(sent).toHaveLength(1);
+    expect(readRotation(files(r, "be-dev"))?.relaunchWanted).toBe(true);
   });
 
   it("cancel clears it: the turn ends and nothing is sent", async () => {
@@ -166,6 +191,7 @@ describe("a handoff asked mid-turn waits for the turn to end (issue 2133)", () =
       .list()
       .filter((n) => n.subject === "agent:be-dev");
     expect(notes.map((n) => n.msg?.key)).toContain("bell.m.turnWaitExpired");
+    expect(notes[0].msg?.vars).not.toHaveProperty("what");
   });
 
   it("stop clears it: a stopped agent has nothing queued, and the tick drops it", async () => {
@@ -198,6 +224,14 @@ describe("a handoff asked mid-turn waits for the turn to end (issue 2133)", () =
 });
 
 describe("the CLI and the route answer queued, not an error (issue 2133)", () => {
+  it("the usage line names --now and --cancel (issue 2137)", () => {
+    const line = AGENTS_HELP.lines.find((l) =>
+      l.startsWith("{cli} agents handoff <id>"),
+    );
+    expect(line).toContain("--now");
+    expect(line).toContain("--cancel");
+  });
+
   it("agents handoff mid-turn: exit 0, says Queued; --cancel clears it", async () => {
     const r = await rig();
     const d = await busyAgent(r);
@@ -255,5 +289,12 @@ describe("the CLI and the route answer queued, not an error (issue 2133)", () =>
       json: { ok: true, agent: "be-dev", cancelled: true },
     });
     expect(queuedHandoff(d, rec(r, "be-dev"))).toBeNull();
+    await post({});
+    expect((await post({ relaunch: true })).json).toMatchObject({
+      queued: true,
+      already: true,
+      relaunch: true,
+      relaunchAdded: true,
+    });
   });
 });
