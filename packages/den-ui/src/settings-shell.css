@@ -91,6 +91,9 @@
 .dn-k-mp-oh { flex: none; font-size: var(--fs-xs); color: var(--muted); }
 .dn-k-mp-none { margin: 0; padding: 4px 8px; color: var(--muted); }
 .dn-k-mp-none[hidden] { display: none; }
+.dn-k-mp-free { justify-content: flex-start; color: var(--accent); font-weight: 600; }
+.dn-k-mp-free[hidden], .dn-k-mp-err[hidden] { display: none; }
+.dn-k-mp-err { margin: 0; padding: 0 2px; font-size: var(--fs-xs); color: var(--bad); }
 .dn-k-tg { margin: 0; padding: 0; border: 0; min-width: 0; display: flex; flex-direction: column; }
 .dn-k-tg-l { padding: 0; margin-bottom: 2px; font-size: var(--fs-xs); font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
 .dn-k-tg > .den-switch { font-size: inherit; }

@@ -189,14 +189,16 @@ function multipickerHtml(r, lang) {
   return (
     `<div class="dn-k-txt">${head(r)}</div>` +
     `<ul class="dn-k-chips" aria-label="${esc(r.label)}" data-empty="${esc(r.empty ?? kitT(lang, "kit.mp.empty"))}">` +
-    value.map((v) => chipHtml(v, items.get(v) ?? { ...prefixTags(r).get(prefixOf(v)), label: r.names?.[v] }, lang)).join("") +
+    value.map((v) => chipHtml(v, items.get(v) ?? { ...prefixTags(r).get(prefixOf(v)), label: r.names?.[v], live: !!r.free }, lang)).join("") +
     `</ul>` +
     (ro
       ? ""
       : `<button type="button" class="${buttonClass("secondary", "sm")} dn-k-mp-add" aria-expanded="false" aria-controls="${esc(pop)}">+ ${esc(r.addLabel ?? kitT(lang, "kit.mp.add"))}</button>` +
-        `<div class="dn-k-mp-pop" id="${esc(pop)}" hidden>` +
+        `<div class="dn-k-mp-pop" id="${esc(pop)}"${r.free ? " data-free" : ""} hidden>` +
         `<input class="dn-k-mp-q" type="search" autocomplete="off" spellcheck="false" placeholder="${esc(r.filterLabel ?? kitT(lang, "kit.mp.filter"))}" aria-label="${esc(r.filterLabel ?? kitT(lang, "kit.mp.filter"))}">` +
+        (r.free ? `<p class="dn-k-mp-err" id="${esc(pop)}-err" role="alert" hidden></p>` : "") +
         `<div class="dn-k-mp-list">` +
+        (r.free ? `<button type="button" class="dn-k-mp-opt dn-k-mp-free" data-word="${esc(kitT(lang, "kit.mp.addFree"))}" hidden></button>` : "") +
         (r.groups ?? [])
           .map(
             (g, gi) =>
@@ -663,8 +665,44 @@ export function mountSettingsShell(o) {
       any ||= n > 0;
     }
     const none = row.querySelector(".dn-k-mp-none");
-    none.hidden = any;
-    none.textContent = any ? "" : none.dataset.none.replace("{q}", raw.trim());
+    const free = row.querySelector(".dn-k-mp-free");
+    const typed = raw.trim();
+    const err = row.querySelector(".dn-k-mp-err");
+    if (err) {
+      err.hidden = true;
+      err.textContent = "";
+      row.querySelector(".dn-k-mp-q").removeAttribute("aria-invalid");
+      row.querySelector(".dn-k-mp-q").removeAttribute("aria-describedby");
+    }
+    if (free) {
+      const lc = typed.toLowerCase();
+      const exact = [...row.querySelectorAll(".dn-k-mp-opt:not(.dn-k-mp-free)")].some((o) => o.dataset.v.toLowerCase() === lc || o.dataset.label.toLowerCase() === lc) || mpValue(row).some((v) => v.toLowerCase() === lc);
+      free.hidden = !typed || exact;
+      free.dataset.v = typed;
+      free.textContent = free.dataset.word.replace("{q}", typed);
+    }
+    none.hidden = any || (free && !free.hidden);
+    none.textContent = none.hidden ? "" : none.dataset.none.replace("{q}", typed);
+  };
+  const mpFree = async (row, v) => {
+    const q = row.querySelector(".dn-k-mp-q");
+    const err = row.querySelector(".dn-k-mp-err");
+    const why = o.validate ? await o.validate(row.dataset.entry, v) : null;
+    if (why) {
+      err.textContent = String(why);
+      err.hidden = false;
+      q.setAttribute("aria-invalid", "true");
+      q.setAttribute("aria-describedby", err.id);
+      row.querySelector(".dn-k-mp-free").hidden = true;
+      q.focus();
+      return;
+    }
+    const before = { list: mpValue(row), html: row.querySelector(".dn-k-chips").innerHTML };
+    const lang = row.querySelector(".dn-k-state")?.dataset.lang || "en";
+    row.querySelector(".dn-k-chips").insertAdjacentHTML("beforeend", chipHtml(v, { label: v, live: true }, lang));
+    q.value = "";
+    mpFilter(row, "");
+    await mpSave(row, before, q);
   };
   const mpSave = async (row, before, focusTo) => {
     const tried = mpValue(row);
@@ -693,6 +731,7 @@ export function mountSettingsShell(o) {
       return;
     }
     if (t.matches(".dn-k-mp-add")) mpOpen(row, row.querySelector(".dn-k-mp-pop").hidden);
+    else if (t.matches(".dn-k-mp-free")) void mpFree(row, t.dataset.v);
     else if (t.matches(".dn-k-mp-opt")) {
       if (t.getAttribute("aria-disabled") === "true") return;
       const before = { list: mpValue(row), html: row.querySelector(".dn-k-chips").innerHTML };
@@ -720,8 +759,14 @@ export function mountSettingsShell(o) {
       row.querySelector(".dn-k-mp-add").focus();
       return;
     }
+    if (e.key === "Enter" && !e.isComposing && e.target.matches(".dn-k-mp-q")) {
+      e.preventDefault();
+      const free = pop.querySelector(".dn-k-mp-free:not([hidden])");
+      if (free) void mpFree(row, free.dataset.v);
+      return;
+    }
     if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
-    const opts = [...pop.querySelectorAll(".dn-k-mp-opt")].filter((o) => !o.hidden && !o.closest(".dn-k-mp-g").hidden);
+    const opts = [...pop.querySelectorAll(".dn-k-mp-opt")].filter((o) => !o.hidden && !o.closest(".dn-k-mp-g")?.hidden);
     if (!opts.length) return;
     e.preventDefault();
     const i = opts.indexOf(e.target);

@@ -55,6 +55,12 @@ export interface ShellMultiPickerRow {
   /** Shown when nothing is chosen (default: the kit's "None yet"). */
   empty?: string;
   readOnly?: boolean;
+  /**
+   * People may add a value that is not an item: typing it shows "Add “…”" at
+   * the top of the list (Enter adds it too). The mount's `validate` can refuse
+   * it. Chosen values with no item are drawn as ordinary chips, not "(gone)".
+   */
+  free?: boolean;
 }
 
 /** Grouped switches; onChange(id, string[]) carries the values that are on. */
@@ -313,6 +319,8 @@ export interface SettingsShellOptions {
    * words to show) and the kit shows it on the row. The row stays in the pane.
    */
   onChange?: (id: string, value: unknown, el: Element) => Promise<unknown> | unknown;
+  /** A multipicker `free` value someone typed: return the words to show to refuse it, or null to take it. */
+  validate?: (id: string, value: string) => string | null | undefined | Promise<string | null | undefined>;
   /** false: don't open from ?<kind>= when mounted (the product opens it). Either way, open() for a pane already being built returns the same promise; it never stacks a second pop-up. */
   fromUrl?: boolean;
 }
