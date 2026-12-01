@@ -6,6 +6,10 @@ config and manifest changes a distribution must make to move to it under
 
 ## [0.4.96] - unreleased
 
+### Fixed
+
+- Asking a busy agent to hand off or relaunch no longer fails with "is mid-turn: ask again when its turn ends" (issue 2133). Den queues the request and sends it when the agent's turn ends. A second request says it's already queued. The request can be cancelled, and it ends if the agent stops. If the turn hasn't ended after `agents.handoff_queue_minutes` (default 30), the request expires and the bell says so. `den agents handoff <id> --now` still interrupts the turn. Changing an agent's persona "after this turn" now also waits when Den can't tell whether the agent is mid-turn, instead of refusing.
+
 ### Changed
 
 - Den's source is arranged in one folder per domain under `src/` (issue 2041), and comments are out of the code. The old import paths are gone: code outside Den that imports one of Den's source files by its old path (a deep import, which the package's `./*` export allows) breaks and must import it from its new folder. The start-up entries (`src/ui/cli/index.ts`, `create-main.ts`, `mcp-main.ts`) keep their old paths, so `bin/den`, the service and installed Dens start as before. Nothing changes for people or distributions that only run Den.
