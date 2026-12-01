@@ -93,9 +93,31 @@ export interface ShellTextRow extends Omit<SettingFieldOptions, "label" | "help"
   multiline?: boolean;
   rows?: number;
   required?: boolean;
+  /** With `maxLength`, a "12 / 80" counter under the box (amber near the limit); `counter: false` hides it. */
   maxLength?: number;
+  counter?: boolean;
+  /** Monospace text: prompts, keys, paths. */
+  mono?: boolean;
   autofocus?: boolean;
   form?: ShellForm | null;
+}
+
+/** A heading that starts a group of fields inside a form. */
+export interface ShellFormGroup {
+  kind: "group";
+  label: string;
+  help?: string;
+  id?: string;
+}
+
+/** A value shown, not edited, inside a form (an id, a source). It is not posted. */
+export interface ShellFormValue {
+  kind: "value";
+  id: string;
+  label: string;
+  value: string;
+  help?: string;
+  mono?: boolean;
 }
 
 /** Several fields with one primary button: name + short name, login + role. */
@@ -104,7 +126,7 @@ export interface ShellFormRow extends ShellForm {
   id: string;
   label?: string;
   help?: string;
-  rows: (({ kind: "text" } & ShellTextRow) | ({ kind: "picker" } & ShellPickerRow) | ({ kind: "toggle" } & SettingRowOptions) | ({ kind: "toggles" } & ShellTogglesRow))[];
+  rows: (({ kind: "text" } & ShellTextRow) | ({ kind: "picker" } & ShellPickerRow) | ({ kind: "toggle" } & SettingRowOptions) | ({ kind: "toggles" } & ShellTogglesRow) | ShellFormGroup | ShellFormValue)[];
   /** The button's words (default: the kit's Save). */
   submit?: string;
   /**
@@ -112,6 +134,12 @@ export interface ShellFormRow extends ShellForm {
    * loads in the pane); else a button that fires dn:action {action: "cancel"}.
    */
   cancel?: { label?: string; href?: string; inPane?: boolean; action?: string };
+  /**
+   * One button at the left of the footer, danger by default (Delete persona).
+   * `formAction` posts the form there (required fields don't block it); else
+   * it fires dn:action {action, row}. `confirm` asks first, as on ShellButton.
+   */
+  aside?: { label: string; formAction?: string; action?: string; danger?: boolean; confirm?: ShellButton["confirm"] };
   danger?: boolean;
   /** A whole-form error (role=alert). */
   error?: string;
@@ -134,6 +162,7 @@ export interface ShellButton {
   switch?: boolean;
   checked?: boolean;
   /** Ask first (the kit's askConfirm). `steps` asks each in turn. */
+  /** Asked first. `body` is one line under the title: what happens ("Agents already using it keep their current prompt."). */
   confirm?: { title?: string; body?: string; okLabel?: string; danger?: boolean; steps?: { title?: string; body?: string; okLabel?: string }[] };
   attrs?: Record<string, string>;
 }
