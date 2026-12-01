@@ -2763,14 +2763,14 @@
     "acd.role": "Role",
     "acd.local": "This computer",
     "acd.browser": "This browser",
-    "acd.search": "Search account",
+    "acd.search": "Search account", // words-ok: the Account pop-up, named as in Den Hub (settings map v3)
     "acd.back": "Back to {title}",
     "acd.none": "Nothing matches “{q}”",
     "acd.close": "Close",
     "acd.loadFailed":
       "Couldn't load your settings. Reload the page to try again.",
-    "acd.moved": "Your own settings are in Account.",
-    "acd.open": "Open Account",
+    "acd.moved": "Your own settings are in Account.", // words-ok: the Account pop-up, named as in Den Hub (settings map v3)
+    "acd.open": "Open Account", // words-ok: the Account pop-up, named as in Den Hub (settings map v3)
     "set.access.waiting": "Waiting devices",
     "set.embed.url_max": "Longest link context",
     "set.embed.app_keys": "App keys",

@@ -110,12 +110,17 @@ function drawProfile(body) {
     host
       .querySelector("[data-acct-signout]")
       ?.addEventListener("click", (e) => {
-        const release =
-          shell()?.holdDots?.(e.currentTarget) ?? (async () => {});
-        shell()
-          .api("POST", "/api/session/logout", {})
-          .then(() => draw(false))
-          .catch(() => release());
+        const sh = shell();
+        const button = e.currentTarget;
+        const run = (headers) =>
+          sh.api("POST", "/api/session/logout", {}, { headers });
+        Promise.resolve(
+          sh.busyAction
+            ? sh.busyAction("save", run, { button, toastFast: false })
+            : run({}),
+        )
+          .then((ok) => ok !== null && draw(false))
+          .catch(() => {});
       });
   };
   return fetch("/api/session", { cache: "no-store" })
