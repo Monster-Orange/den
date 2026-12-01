@@ -112,12 +112,32 @@ function levelOf(pane, project) {
   return rc ? rc.level || "den" : "den";
 }
 
+// Settings rows say what a setting does in plain words, with no command
+// lines (Ward's rule): a sentence that is a command goes, and a sentence
+// ending in ": <command>" stops at the colon.
+const CLI = "__DEN_CLI__";
+const IS_CMD = new RegExp(`^(?:Same as |Equivale a )?${CLI} [a-z]`);
+const IN_PARENS = new RegExp(`\\s*[(（]${CLI} [a-z][^)）]*[)）]`, "g");
+const TAIL_CMD = new RegExp(`\\s*[:：]\\s*${CLI} [a-z].*$`);
+export function plainDesc(d) {
+  if (typeof d !== "string" || !d.includes(`${CLI} `)) return d;
+  const out = d
+    .split(/(?<=[.!?])\s+(?=\S)|(?<=。)/)
+    .filter((x) => !IS_CMD.test(x.trim()))
+    .map((x) => x.replace(IN_PARENS, "").replace(TAIL_CMD, "."))
+    .join(" ")
+    .replace(/。 /g, "。")
+    .trim();
+  return out || d;
+}
+
 function rowsOf(cat) {
   const sh = shell();
   return sh
     .settings()
     .filter((r) => r.category === cat && shown(r))
     .map((r) => localizeRow(r, sh.tr))
+    .map((r) => ({ ...r, description: plainDesc(r.description) }))
     .sort((a, b) => (a.order ?? 100) - (b.order ?? 100));
 }
 
@@ -374,7 +394,6 @@ function paneFor(pane, level) {
 }
 
 // Opens Settings at a pane, and a project when the pane is a project's.
-// The kit reads the project from the address, so the address is set first.
 export async function openSettings(pane, opener, o = {}) {
   const { ctx } = await ready();
   let project = o.project !== undefined ? o.project : here().project;
@@ -396,10 +415,8 @@ export async function openSettings(pane, opener, o = {}) {
   }
   const want =
     paneFor(level === "den" ? paneIdOf(pane, "den") : pane, level) || "general";
-  const href = hrefFor(want, level === "project" ? project : null);
-  nav?.destroy();
-  nav = null;
-  if (location.pathname + location.search !== href)
-    history.pushState(history.state, "", href);
-  settingsNav(true);
+  return settingsNav(false).open(want, {
+    opener: opener ?? null,
+    ctx: level === "project" ? { project } : {},
+  });
 }

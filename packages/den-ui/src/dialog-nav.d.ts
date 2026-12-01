@@ -78,7 +78,7 @@ export interface DialogNavSpec {
   /** The page's language for the kit's words (default "en"). */
   lang?: string;
   /**
-   * "Settings for": the levels above the panes (This Den, All projects,
+   * "Settings for": the levels under the search box, above the panes (This Den, All projects,
    * each project). A list on wide screens, a select under 860 px. Each is
    * a link; "dn:context" ({id, href}, cancelable) fires before it goes.
    * Needs button.css for `add`.
@@ -153,6 +153,10 @@ export interface DialogNavOpenOptions {
   push?: boolean;
   /** Scroll to and flash this [data-entry] inside the pane. */
   entry?: string;
+  /** Open in this context: the owned keys' values ({project: "billing"}). */
+  ctx?: Record<string, string | null | undefined>;
+  /** Or take the pane and the owned keys from an address. */
+  href?: string;
 }
 
 export interface DialogNav {
