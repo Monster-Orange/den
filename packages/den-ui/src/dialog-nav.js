@@ -43,11 +43,11 @@ export function contextsHtml(c, lang = "en") {
       const fl = it.filterLabel ?? kitT(lang, "kit.dn.ctxFilter");
       return (
         `<div class="dn-ctx-grp${open ? " dn-ctx-open" : ""}" data-ctx-group="${esc(it.id)}">` +
-        `<div class="dn-ctx-gh"><button type="button" class="dn-ctx-tog" aria-expanded="${open}" aria-controls="${gid}" aria-label="${esc(kitT(lang, "kit.dn.ctxToggle", { group: it.label }))}"><span aria-hidden="true">▸</span></button>${row(it, " dn-ctx-gr")}</div>` +
+        `<div class="dn-ctx-gh"><button type="button" class="dn-ctx-tog" aria-expanded="${open}" aria-controls="${gid}" aria-label="${esc(kitT(lang, "kit.dn.ctxToggle", { group: it.label }))}"><svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16"><path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>${row(it, " dn-ctx-gr")}</div>` +
         `<div class="dn-ctx-kids" id="${gid}" role="group" aria-label="${esc(it.label)}">` +
         `<input class="dn-ctx-q" type="search" placeholder="${esc(fl)}" aria-label="${esc(fl)}" autocomplete="off" spellcheck="false">` +
         `<div class="dn-ctx-scroll">${it.children.map((k) => row(k, " dn-ctx-kid")).join("")}</div>` +
-        `<p class="dn-ctx-none" hidden>${esc(kitT(lang, "kit.dn.ctxNone"))}</p>` +
+        `<p class="dn-ctx-none" data-none="${esc(kitT(lang, "kit.dn.ctxNone"))}" hidden></p>` +
         `</div></div>`
       );
     })
@@ -88,16 +88,33 @@ function wireCtx(el) {
     if (input && input.value !== text) input.value = text;
     let any = false;
     for (const k of g.querySelectorAll(".dn-ctx-kid")) {
-      k.hidden = !!q && !k.dataset.q.includes(q);
+      const at = q ? k.dataset.q.indexOf(q) : -1;
+      k.hidden = !!q && at < 0;
       any ||= !k.hidden;
+      const l = k.querySelector(".dn-ctx-l");
+      const full = k.title;
+      if (!l) continue;
+      if (at < 0 || fold(full).length !== full.length) l.textContent = full;
+      else l.innerHTML = `${esc(full.slice(0, at))}<b class="dn-ctx-hit">${esc(full.slice(at, at + q.length))}</b>${esc(full.slice(at + q.length))}`;
     }
     const none = g.querySelector(".dn-ctx-none");
-    if (none) none.hidden = !q || any;
+    if (none) {
+      none.hidden = !q || any;
+      none.textContent = none.hidden ? "" : (none.dataset.none || "").replace("{q}", text.trim());
+    }
+    edges(g);
+  };
+  const edges = (g) => {
+    const sc = g.querySelector(".dn-ctx-scroll");
+    if (!sc) return;
+    sc.classList.toggle("dn-ctx-up", sc.scrollTop > 1);
+    sc.classList.toggle("dn-ctx-down", sc.scrollTop + sc.clientHeight < sc.scrollHeight - 1);
   };
   const centre = (g) => {
     const sc = g.querySelector(".dn-ctx-scroll");
     const cur = sc?.querySelector(".dn-ctx-kid[aria-current]");
     if (sc && cur) sc.scrollTop = Math.max(0, cur.offsetTop - sc.offsetTop - (sc.clientHeight - cur.offsetHeight) / 2);
+    edges(g);
   };
   const setOpen = (g, open, save = true) => {
     g.classList.toggle("dn-ctx-open", open);
@@ -131,6 +148,8 @@ function wireCtx(el) {
     if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
     if (!fire(a.dataset.context, a.getAttribute("href"))) e.preventDefault();
   });
+  for (const sc of el.querySelectorAll(".dn-ctx-scroll"))
+    sc.addEventListener("scroll", () => edges(sc.closest(".dn-ctx-grp")), { passive: true });
   el.addEventListener("input", (e) => {
     if (e.target.matches?.(".dn-ctx-q")) filter(e.target.closest(".dn-ctx-grp"), e.target.value);
   });
@@ -250,6 +269,7 @@ export function dialogNavHtml(o) {
     "data-dn-discard": w.discard,
     "data-dn-yes": w.discardYes,
     "data-dn-no": w.discardNo,
+    ...Object.fromEntries(Object.entries(o.attrs ?? {}).filter(([k]) => /^data-[a-z0-9-]+$/.test(k))),
   };
   if (o.as === "dialog")
     return dialogHtml({
@@ -465,7 +485,7 @@ async function fillPane(root, pane, o, again = false) {
   for (const box of sec.querySelectorAll("[data-dn-lazy]:not([data-dn-loading])")) {
     box.setAttribute("data-dn-loading", "");
     box.setAttribute("aria-busy", "true");
-    const r = await fetch(box.dataset.dnLazy, { credentials: "same-origin", headers: { accept: "text/html" } }).catch(() => null);
+    const r = await fetch(box.dataset.dnLazy, { credentials: "same-origin", headers: { accept: "text/html", "x-dn-pane": "1" } }).catch(() => null);
     box.removeAttribute("data-dn-loading");
     box.removeAttribute("aria-busy");
     if (!r?.ok) {
