@@ -31,7 +31,7 @@ const TITLE = {
   navigation: "setc.navigation",
   graph: "setc.graph",
   alerts: "setc.notifications",
-  agents: "setc.agents",
+  agents: "acd.agentsTab",
 };
 
 const shell = () => window.denShell;
