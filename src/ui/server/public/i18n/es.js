@@ -423,6 +423,19 @@
     "set.workspace.runtimes": "Runtimes: este proyecto",
     "set.workspace.runtimes.d":
       "La ruta que usa cada runtime solo en este proyecto, por encima de la ruta de todo el Den en Este Den. Bórrala para volver a la ruta de todo el Den.",
+    "set.workspace.active": "Activo",
+    "set.workspace.active.d":
+      "Si los servicios de este proyecto pueden ejecutarse. Desactivar los detiene y conserva todo lo demás.",
+    "set.workspace.cli_default": "Predeterminado de la CLI",
+    "set.workspace.cli_default.d":
+      "El proyecto que usa el comando den cuando no nombras ninguno.",
+    "set.workspace.delete": "Eliminar proyecto",
+    "set.workspace.delete.d":
+      "Quita este proyecto de Den. Tú eliges si su carpeta, sus repos y sus agentes se van también.",
+    "set.ui.pa.on": "Activo: sus servicios pueden ejecutarse",
+    "set.ui.pa.off": "No activo",
+    "set.ui.pa.isDefault": "Es el proyecto predeterminado de la CLI",
+    "set.ui.pa.keepDefault": "El proyecto predeterminado no se puede eliminar",
     "set.workspace.colour.d":
       "El color de los agentes, pestañas, línea «Para» y chip de la barra superior de este proyecto. Automático elige uno, siempre el mismo; solo tuyo, nunca compartido ni enviado a Hub.",
     "ws.manage": "Gestionar proyectos…",
@@ -4651,6 +4664,11 @@
     "setc.project-agents.d":
       "Los agentes de este proyecto: cuántos, su modo, qué escrituras necesitan tu permiso y herramientas extra.",
     "set.ui.account": "Cuenta",
+    "set.ui.defaultIs": "Por defecto: {value}",
+    "set.ui.defaultNone": "Por defecto: ninguno",
+    "set.ui.ownNone": "Ningún proyecto tiene el suyo",
+    "set.ui.ownOne": "1 proyecto tiene el suyo",
+    "set.ui.ownMany": "{n} proyectos tienen el suyo",
     "set.ui.settingsFor": "Ajustes de",
     "set.level.den": "Este Den",
     "set.level.projects": "Todos los proyectos",

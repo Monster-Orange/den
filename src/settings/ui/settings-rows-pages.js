@@ -1,4 +1,9 @@
 import { renderRuntimes } from "./settings-ui-runtimes.js";
+import {
+  renderProjectActive,
+  renderProjectCliDefault,
+  renderProjectDelete,
+} from "./settings-ui-project-actions.js";
 import { themeNotice, themeOptions } from "/appearance.js";
 import {
   browserTimeZone,
@@ -527,6 +532,38 @@ export const PAGE_ROWS = [
       }),
   },
 
+  {
+    id: "workspace.active",
+    category: "workspace",
+    label: "Active",
+    description:
+      "Whether this project's services may run. Deactivate stops them and keeps everything else.",
+    keywords: ["active", "activate", "deactivate", "project"],
+    scope: "workspace",
+    control: { type: "custom", render: renderProjectActive },
+    read: () => null,
+  },
+  {
+    id: "workspace.cli_default",
+    category: "workspace",
+    label: "CLI default",
+    description: "The project the den command uses when you don't name one.",
+    keywords: ["cli", "default", "focus", "project"],
+    scope: "workspace",
+    control: { type: "custom", render: renderProjectCliDefault },
+    read: () => null,
+  },
+  {
+    id: "workspace.delete",
+    category: "workspace",
+    label: "Delete project",
+    description:
+      "Removes this project from Den. You choose whether its folder, repos and agents go too.",
+    keywords: ["delete", "remove", "project"],
+    scope: "workspace",
+    control: { type: "custom", render: renderProjectDelete },
+    read: () => null,
+  },
   {
     id: "workspace.agents_max_per_project",
     category: "project-agents",

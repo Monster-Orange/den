@@ -417,6 +417,19 @@
     "set.workspace.runtimes": "Runtimes: this project",
     "set.workspace.runtimes.d":
       "The path each runtime uses in this project only, over the Den-wide path in This Den. Clear it to use the Den-wide path again.",
+    "set.workspace.active": "Active",
+    "set.workspace.active.d":
+      "Whether this project's services may run. Deactivate stops them and keeps everything else.",
+    "set.workspace.cli_default": "CLI default",
+    "set.workspace.cli_default.d":
+      "The project the den command uses when you don't name one.",
+    "set.workspace.delete": "Delete project",
+    "set.workspace.delete.d":
+      "Removes this project from Den. You choose whether its folder, repos and agents go too.",
+    "set.ui.pa.on": "Active: its services may run",
+    "set.ui.pa.off": "Not active",
+    "set.ui.pa.isDefault": "This is the CLI's default project",
+    "set.ui.pa.keepDefault": "The default project can't be deleted",
     "set.workspace.colour.d":
       "The colour of this project's agents, tabs, To line and top bar chip. Automatic picks one, the same every time; yours only, never shared or sent to Hub.",
     "ws.manage": "Manage projects…",
@@ -1084,6 +1097,11 @@
     "setc.project-agents.d":
       "This project's agents: how many, their mode, which writes need your Allow, and extra tools.",
     "set.ui.account": "Account",
+    "set.ui.defaultIs": "Default: {value}",
+    "set.ui.defaultNone": "Default: none",
+    "set.ui.ownNone": "No project sets its own",
+    "set.ui.ownOne": "1 project sets its own",
+    "set.ui.ownMany": "{n} projects set their own",
     "set.ui.settingsFor": "Settings for",
     "set.level.den": "This Den",
     "set.level.projects": "All projects",
@@ -10044,6 +10062,7 @@
   document.addEventListener(
     "click",
     function (e) {
+      if (settingsMod) return;
       var a =
         e.target &&
         e.target.closest &&

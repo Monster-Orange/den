@@ -410,6 +410,19 @@
     "set.workspace.runtimes": "ランタイム: このプロジェクト",
     "set.workspace.runtimes.d":
       "このプロジェクトだけで各ランタイムが使うパス。「この Den」の Den 全体のパスより優先されます。消すと Den 全体のパスに戻ります。",
+    "set.workspace.active": "有効",
+    "set.workspace.active.d":
+      "このプロジェクトのサービスを実行できるかどうか。無効にするとサービスを止め、ほかはそのまま残します。",
+    "set.workspace.cli_default": "CLI の既定",
+    "set.workspace.cli_default.d":
+      "プロジェクトを指定しないときに den コマンドが使うプロジェクト。",
+    "set.workspace.delete": "プロジェクトを削除",
+    "set.workspace.delete.d":
+      "このプロジェクトを Den から外します。フォルダー、リポジトリ、エージェントも消すかは選べます。",
+    "set.ui.pa.on": "有効: サービスを実行できます",
+    "set.ui.pa.off": "無効",
+    "set.ui.pa.isDefault": "CLI の既定のプロジェクトです",
+    "set.ui.pa.keepDefault": "既定のプロジェクトは削除できません",
     "set.workspace.colour.d":
       "このプロジェクトのエージェント、タブ、「宛先」の行、上部バーの表示に使う色です。「自動」なら毎回同じ色が選ばれます。あなただけのもので、共有も Hub への送信もされません。",
     "ws.manage": "プロジェクトを管理…",
@@ -4506,6 +4519,11 @@
     "setc.project-agents.d":
       "このプロジェクトのエージェント：数、モード、許可が必要な書き込み、追加ツールです。",
     "set.ui.account": "あなたの設定",
+    "set.ui.defaultIs": "既定: {value}",
+    "set.ui.defaultNone": "既定: なし",
+    "set.ui.ownNone": "独自に設定したプロジェクトはありません",
+    "set.ui.ownOne": "1 つのプロジェクトが独自に設定",
+    "set.ui.ownMany": "{n} 個のプロジェクトが独自に設定",
     "set.ui.settingsFor": "設定の対象",
     "set.level.den": "この Den",
     "set.level.projects": "すべてのプロジェクト",
