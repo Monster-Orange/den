@@ -249,3 +249,13 @@
 .acct-rows .set-scope {
   display: none;
 }
+@media (max-width: 600px) {
+  :where(.set, .acct-rows) .row .l {
+    width: 100%;
+    padding-top: 0;
+  }
+}
+:where(.set, .acct-rows) .row .ctl select {
+  max-width: 100%;
+  text-overflow: ellipsis;
+}
