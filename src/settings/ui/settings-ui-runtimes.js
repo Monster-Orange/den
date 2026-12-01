@@ -197,15 +197,7 @@ export function renderRuntimes(host, ctx, only = null) {
     btns.forEach((x) => (x.disabled = true));
     const release = window.denShell?.holdDots?.(pressed) ?? (async () => {});
     try {
-      await ctx.shell.api(
-        "POST",
-        `/api/agents/runtimes/${encodeURIComponent(id)}/path`,
-        {
-          scope: ws ? "workspace" : "global",
-          ...(ws ? { workspace: ws } : {}),
-          bin,
-        },
-      );
+      await postRuntimePath(ctx, id, ws, bin);
       await load();
     } catch (x) {
       if (err) {
@@ -218,6 +210,189 @@ export function renderRuntimes(host, ctx, only = null) {
     }
   }
   void load();
+}
+
+function postRuntimePath(ctx, id, ws, bin) {
+  return ctx.shell.api(
+    "POST",
+    `/api/agents/runtimes/${encodeURIComponent(id)}/path`,
+    {
+      scope: ws ? "workspace" : "global",
+      ...(ws ? { workspace: ws } : {}),
+      bin,
+    },
+  );
+}
+
+const rtEditing = new Set();
+const rtErrors = new Map();
+const rtKey = (rowId, id) => `${rowId}|${id}`;
+
+export async function runtimesShell(ctx, row, only) {
+  if (!only) return null;
+  const ws = only.ws ?? "";
+  const base = {
+    kind: "action",
+    id: row.id,
+    label: row.label,
+    help: row.description,
+    buttons: [],
+  };
+  if (ctx.shell?.configInvalid?.() === true)
+    return {
+      ...base,
+      status: L(
+        "set.ui.rt.fixConfig",
+        "Fix the config first: the runtimes are read from it.",
+      ),
+    };
+  let list;
+  try {
+    const b = await ctx.shell.api(
+      "GET",
+      `/api/agents/runtimes${ws ? `?workspace=${encodeURIComponent(ws)}` : ""}`,
+    );
+    list = (b?.runtimes || []).filter((r) => r.setting);
+  } catch (e) {
+    return {
+      ...base,
+      status: e?.message || L("set.ui.rt.noLoad", "The runtimes did not load."),
+    };
+  }
+  return [base, ...list.flatMap((r) => runtimeShellRows(row.id, r, ws))];
+}
+
+function runtimeShellRows(rowId, r, ws) {
+  const key = rtKey(rowId, r.id);
+  const name = r.label || r.id;
+  const set = r.source === "workspace" || r.source === "setting";
+  const mine = ws ? r.source === "workspace" : r.source === "setting";
+  const status = r.available
+    ? r.quarantined
+      ? `${r.version ? `${r.version} · ` : ""}${rtQuarantined()}`
+      : `✓ ${r.version ? r.version : L("set.ui.rt.installed", "installed")}`
+    : set
+      ? r.why
+      : L("set.ui.rt.notInstalled", "Not installed");
+  const where = [
+    r.vendor || "",
+    r.denTools === false ? L("set.ui.rt.toolsComing", "Den tools: coming") : "",
+    r.path || "",
+    r.path || set ? rtSource(r.source) : "",
+  ].filter(Boolean);
+  const st = `${ws}\n${key}`;
+  const editing = rtEditing.has(st);
+  const err = rtErrors.get(st) || "";
+  rtErrors.delete(st);
+  const out = [
+    {
+      kind: "action",
+      id: key,
+      label: name,
+      help: where.join(" · ") || undefined,
+      status: !editing && err ? `${status} · ${err}` : status,
+      buttons: [
+        editing
+          ? {
+              label: L("set.ui.rt.cancel", "Cancel"),
+              action: `${key}|cancel`,
+            }
+          : {
+              label: L("set.ui.rt.setPath", "Set path…"),
+              action: `${key}|edit`,
+            },
+        ...(mine
+          ? [{ label: L("set.ui.rt.clear", "Clear"), action: `${key}|clear` }]
+          : []),
+      ],
+    },
+  ];
+  if (editing)
+    out.push({
+      kind: "form",
+      id: `${key}|path`,
+      action: "",
+      attrs: { "data-den-act": key },
+      error: err || undefined,
+      rows: [
+        {
+          kind: "text",
+          id: `${key}|bin`,
+          name: "bin",
+          label: ws
+            ? L("set.ui.rt.pathToIn", "Path to {name} for {ws}", { name, ws })
+            : L("set.ui.rt.pathToAll", "Path to {name} (every project)", {
+                name,
+              }),
+          placeholder: `/absolute/path/to/${r.id === "den-claude" ? "claude" : r.id}`,
+          value: mine ? r.path || "" : "",
+        },
+      ],
+      submit: L("set.ui.rt.save", "Save"),
+    });
+  const others = r.others || [];
+  if (others.length)
+    out.push({
+      kind: "list",
+      id: `${key}|others`,
+      label: L("set.ui.rt.alsoFound", "Also found:"),
+      rows: others.map((o) => ({
+        title: o.path,
+        as: "div",
+        reason: escR(
+          [
+            o.version || L("set.ui.rt.versionUnknown", "version unknown"),
+            rtSource(o.source),
+            o.quarantined ? rtQuarantined() : "",
+          ]
+            .filter(Boolean)
+            .join(" · "),
+        ),
+        attrs: { "data-copy": o.path },
+        actions: [
+          {
+            label: L("set.ui.rt.useThis", "Use this"),
+            action: `${key}|pin`,
+            attrs: {
+              "data-bin": o.path,
+              "aria-label": L("set.ui.rt.useThisFor", "Use {path} for {name}", {
+                path: o.path,
+                name,
+              }),
+            },
+          },
+        ],
+      })),
+    });
+  return out;
+}
+
+export async function runtimesAct(action, ctx, el, only) {
+  const [rowId, id, verb] = String(action ?? "").split("|");
+  if (!only || !id) return false;
+  const key = `${only.ws ?? ""}\n${rtKey(rowId, id)}`;
+  if (verb === "edit") rtEditing.add(key);
+  else if (verb === "cancel") rtEditing.delete(key);
+  if (verb === "edit" || verb === "cancel") return true;
+  let bin = null;
+  let pressed = el;
+  if (verb === "pin") bin = el?.dataset?.bin || null;
+  else if (verb === "submit") {
+    const f = el instanceof HTMLFormElement ? el : el?.closest?.("form");
+    bin = String(f ? (new FormData(f).get("bin") ?? "") : "").trim();
+    pressed = f?.querySelector('button[type="submit"]') ?? el;
+  } else if (verb !== "clear") return false;
+  if (verb !== "clear" && !bin) return false;
+  const release = window.denShell?.holdDots?.(pressed) ?? (async () => {});
+  try {
+    await postRuntimePath(ctx, id, only.ws ?? "", bin);
+    rtEditing.delete(key);
+  } catch (x) {
+    rtErrors.set(key, x?.message || L("set.ui.notSaved", "Not saved"));
+  } finally {
+    await release();
+  }
+  return true;
 }
 
 export const withArticle = (w) => `${/^[aeiou]/.test(w) ? "an" : "a"} ${w}`;

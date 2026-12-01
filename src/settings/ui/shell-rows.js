@@ -166,16 +166,21 @@ export function shellRowOf(r, ctx) {
       kind: "note",
       id: r.id,
       html:
-        `<div class="dn-k-note-l">${esc(r.label)}</div>` +
-        `<output class="set-ro">${esc(typeof v === "object" ? "" : v)}</output>` +
-        (r.description ? `<p class="dn-k-help">${esc(r.description)}</p>` : ""),
+        `<div class="dn-k-txt"><span class="dn-k-l">${esc(r.label)}</span>` +
+        (r.description
+          ? `<span class="dn-k-h">${esc(r.description)}</span>`
+          : "") +
+        `</div><output class="set-ro">${esc(typeof v === "object" ? "" : v)}</output>`,
     };
   if (t === "toggle")
     return {
       kind: "toggle",
       ...base,
+      instant: true,
       checked: !!v,
-      ...(c.notice?.(ctx) ? { help: `${r.description ?? ""} ${c.notice(ctx)}`.trim() } : {}),
+      ...(c.notice?.(ctx)
+        ? { help: `${r.description ?? ""} ${c.notice(ctx)}`.trim() }
+        : {}),
     };
   if (t === "text")
     return {
@@ -205,7 +210,10 @@ export function shellRowOf(r, ctx) {
       value: String(sel ? sel.value : (v ?? "")),
       style: t === "theme" || t === "seg" ? "seg" : t,
       ...(t === "theme"
-        ? { preview: notice(r, ctx) + swatchesHtml(ctx.shell.t("set.ui.swatches")) }
+        ? {
+            preview:
+              notice(r, ctx) + swatchesHtml(ctx.shell.t("set.ui.swatches")),
+          }
         : notice(r, ctx)
           ? { preview: notice(r, ctx) }
           : {}),
@@ -309,7 +317,11 @@ export function shellSaver(rowsFor, ctx) {
     if (t === "pins") {
       const list = (v || []).slice();
       if (verb === "remove") {
-        await write(r, list.filter((p) => p !== item), ctx);
+        await write(
+          r,
+          list.filter((p) => p !== item),
+          ctx,
+        );
         return true;
       }
       const i = list.indexOf(item);

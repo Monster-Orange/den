@@ -95,8 +95,6 @@ export function renderProjectDelete(host, ctx) {
   });
 }
 
-// The same three rows as the kit's action rows (the settings shell).
-// `row` is the row in the reader's language; buttons fire dn:action.
 export async function shellProjectActive(ctx, row) {
   const d = await workspaces();
   const on = (d?.active ?? []).includes(ctx.workspace);
@@ -160,7 +158,6 @@ export function shellProjectDelete(ctx, row) {
   };
 }
 
-// dn:action for those rows. Returns true when the pane should redraw.
 export async function actProject(action, ctx, button) {
   const ws = ctx.workspace;
   if (action === "activate" || action === "deactivate" || action === "focus") {

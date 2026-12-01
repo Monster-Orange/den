@@ -16,8 +16,6 @@ import { registerDenSettings, SETTING_LEVELS } from "./settings-registry.js";
 const PANE_OF = { workspace: "general", "project-agents": "agents" };
 const CAT_OF = { general: "workspace", agents: "project-agents" };
 
-// The pane id a category answers to at a level: a project's names are
-// shared with Hub, and This Den's first category is its "general".
 function paneIdOf(cat, level) {
   if (level === "project") return PANE_OF[cat] || cat;
   if (level === "den" && categoriesAt("den")[0]?.id === cat) return "general";
@@ -112,9 +110,6 @@ function levelOf(pane, project) {
   return rc ? rc.level || "den" : "den";
 }
 
-// Settings rows say what a setting does in plain words, with no command
-// lines (Ward's rule): a sentence that is a command goes, and a sentence
-// ending in ": <command>" stops at the colon.
 const CLI = "__DEN_CLI__";
 const IS_CMD = new RegExp(`^(?:Same as |Equivale a )?${CLI} [a-z]`);
 const IN_PARENS = new RegExp(`\\s*[(（]${CLI} [a-z][^)）]*[)）]`, "g");
@@ -273,12 +268,6 @@ function addNotes(body, cat, ctx, counts) {
 
 let current = { level: "den", project: null };
 
-// Den rows become the kit's row kinds through the shared converter
-// (shell-rows.js, shellRowOf). A row may carry its own `shell(ctx)`. A
-// pane with any row the kit can't hold yet is drawn as `body`, the way
-// it was, and wired in onPane; assertSettingsShell lists those panes.
-// A row's kit form: its own shell(ctx, row), or one its custom widget
-// carries (render.shell), so a widget's file owns both of its forms.
 const hook = (r, k) =>
   typeof r?.[k] === "function"
     ? r[k]
@@ -351,7 +340,6 @@ async function paneOf(c, level, ctx, counts, conv) {
     desc: c.description ? esc(c.description) : undefined,
     terms: rows.map((r) => r.label).join(" "),
   };
-  // A row's own shell(ctx) may be async (it fetches what it lists).
   const kit = await Promise.all(
     rows.map(async (r) =>
       withSource(
@@ -429,7 +417,6 @@ async function spec(pane, project) {
   };
 }
 
-// A body pane is the old drawing: wire its rows, and redraw on save.
 async function wireBody(pane, body) {
   const cat = bodyCats.get(pane);
   if (!cat || !body || body.dataset.denWired) return;
@@ -462,16 +449,32 @@ async function saving() {
   return saver;
 }
 
-// A kit button fires dn:action {action, row}. A row with its own act()
-// handles it (Restart, Delete…); else the shared saver does (list moves).
+window.addEventListener(
+  "submit",
+  (e) => {
+    const f = e.target;
+    const id = f?.dataset?.denAct;
+    if (!id || !f.closest?.("dialog.dn")) return;
+    e.preventDefault();
+    e.stopPropagation();
+    f.dispatchEvent(
+      new CustomEvent("dn:action", {
+        bubbles: true,
+        detail: { action: `${id}|submit`, row: id },
+      }),
+    );
+  },
+  true,
+);
+
 document.addEventListener("dn:action", async (e) => {
   const dlg = e.target?.closest?.("dialog.dn");
   if (!dlg || !nav?.isOpen() || e.detail?.action == null) return;
   const { ctx } = await ready();
-  const rowId = String(e.detail.row ?? e.detail.action).split("|")[0];
-  const r = shell()
-    .settings()
-    .find((x) => x.id === rowId);
+  const all = shell().settings();
+  const r =
+    all.find((x) => x.id === String(e.detail.action).split("|")[0]) ??
+    all.find((x) => x.id === String(e.detail.row ?? "").split("|")[0]);
   let again = false;
   try {
     again = actOf(r)
@@ -483,7 +486,6 @@ document.addEventListener("dn:action", async (e) => {
   if (again) await redrawPane();
 });
 
-// Builds the current level again and shows the same pane, in place.
 async function redrawPane() {
   const dlg = nav?.dialog?.();
   const pane = dlg?.querySelector(".dn-pane:not([hidden])")?.dataset.pane;
@@ -519,7 +521,15 @@ function settingsNav() {
     keys: ["project"],
     fromUrl: false,
     src: (pane, c) => spec(pane, c?.project ?? null),
-    onChange: async (id, value) => (await saving()).onChange(id, value),
+    onChange: async (id, value, el) => {
+      const r = shell()
+        .settings()
+        .find((x) => x.id === String(id).split("|")[0]);
+      if (!actOf(r) || !String(id).includes("|"))
+        return (await saving()).onChange(id, value);
+      const { ctx } = await ready();
+      if ((await actOf(r)(id, ctx, el, value)) !== false) void redrawPane();
+    },
     onPane: (pane, body) => void wireBody(pane, body),
   });
   return nav;
@@ -531,7 +541,6 @@ function paneFor(pane, level) {
   return cats[0] ?? null;
 }
 
-// Opens Settings at a pane, and a project when the pane is a project's.
 export async function openSettings(pane, opener, o = {}) {
   const { ctx } = await ready();
   let project = o.project !== undefined ? o.project : here().project;

@@ -2,9 +2,18 @@ import { renderPersonasSettings } from "/persona-ui.js";
 import { L, distRow, seg } from "./settings-common.js";
 import { AGENT_LIMIT_ROWS } from "./settings-rows-agent-limits.js";
 import { renderDenWideMode } from "./settings-ui-projects.js";
-import { drawSkillPack } from "./settings-ui-gates.js";
+import {
+  drawSkillPack,
+  skillPackAct,
+  skillPackShell,
+} from "./settings-ui-gates.js";
 import { bellRows } from "./settings-ui-devices.js";
-import { escR, renderRuntimes } from "./settings-ui-runtimes.js";
+import {
+  escR,
+  renderRuntimes,
+  runtimesAct,
+  runtimesShell,
+} from "./settings-ui-runtimes.js";
 import {
   renderHub,
   renderHubGithub,
@@ -16,6 +25,32 @@ import {
   EMBED_ROWS,
   renderKeepRunning,
 } from "./settings-ui-access.js";
+
+const signInHref = () =>
+  "/signin?again=1&next=" +
+  encodeURIComponent(location.pathname + location.search + location.hash);
+const signedInNow = () =>
+  fetch("/api/session", { cache: "no-store" })
+    .then((r) => (r.ok ? r.json() : null))
+    .then((b) => b?.signedIn === true)
+    .catch(() => false);
+const signOut = (ctx) => ctx.shell.api("POST", "/api/session/logout", {});
+const sudoStatus = () =>
+  fetch("/api/sudo-password/status", { cache: "no-store" })
+    .then((r) => (r.ok ? r.json() : null))
+    .catch(() => null);
+const forgetSudo = (ctx) =>
+  ctx.shell.api("POST", "/api/sudo-password/forget", {});
+function sudoWhere(st) {
+  const saved = st?.saved;
+  return saved === "vault"
+    ? L("set.ui.savedIn", "Saved in {vault}", {
+        vault: st.vault?.label || L("set.ui.theVault", "the vault"),
+      })
+    : saved === "session"
+      ? L("set.ui.savedMemory", "Held in memory until Den restarts")
+      : L("set.ui.notSaved", "Not saved");
+}
 
 export const AGENT_ROWS = [
   {
@@ -331,6 +366,8 @@ export const AGENT_ROWS = [
       type: "custom",
       render: (host, ctx, api) => drawSkillPack(host, ctx, api, "pstack"),
     },
+    shell: (ctx, row) => skillPackShell(ctx, row, "pstack"),
+    act: (action, ctx, el, value) => skillPackAct(action, ctx, "pstack", value),
     read: (ctx) =>
       ctx.data.skill_packs?.packs?.find((p) => p.name === "pstack") ?? null,
     write: (v, ctx) => ctx.post({ skill_packs: v }),
@@ -573,6 +610,8 @@ export const AGENT_ROWS = [
       "agent",
     ],
     scope: "user",
+    shell: (ctx, row) => runtimesShell(ctx, row, { ws: "" }),
+    act: (action, ctx, el) => runtimesAct(action, ctx, el, { ws: "" }),
     control: {
       type: "custom",
       render: (h, c) => renderRuntimes(h, c, { ws: "" }),
@@ -798,6 +837,46 @@ export const AGENT_ROWS = [
       "Every browser signs in once, on this machine too, and stays signed in. Here, __DEN_CLI__ web up opens a one-time sign-in link; a browser that isn't signed in can look but change nothing. From another machine: Sign in with GitHub, or a one-time link (__DEN_CLI__ web login). Settings › Access lists the signed-in browsers.",
     keywords: ["sign in", "sign out", "login", "logout", "session", "browser"],
     scope: "user",
+    shell: async (ctx, row) => {
+      const signedIn = await signedInNow();
+      return {
+        kind: "action",
+        id: row.id,
+        label: row.label,
+        help: row.description,
+        status: signedIn
+          ? L("set.ui.signedIn", "Signed in")
+          : L("set.ui.notSignedIn", "Not signed in"),
+        buttons: [
+          signedIn
+            ? {
+                label: L("set.ui.signOut", "Sign out"),
+                action: `${row.id}|signout`,
+              }
+            : {
+                label: L("set.ui.signIn", "Sign in"),
+                primary: true,
+                action: `${row.id}|signin`,
+              },
+        ],
+      };
+    },
+    act: async (action, ctx, btn) => {
+      const verb = String(action).split("|")[1];
+      if (verb === "signin") {
+        location.assign(signInHref());
+        return false;
+      }
+      if (verb !== "signout") return false;
+      const release = window.denShell?.holdDots?.(btn) ?? (async () => {});
+      try {
+        await signOut(ctx);
+        return true;
+      } catch {
+        await release();
+        return false;
+      }
+    },
     control: {
       type: "custom",
       render(host, ctx) {
@@ -809,28 +888,17 @@ export const AGENT_ROWS = [
               `<button type="button" class="den-btn primary" id="set-signin">${escR(L("set.ui.signIn", "Sign in"))}</button>`;
           host
             .querySelector("#set-signin")
-            ?.addEventListener("click", () =>
-              location.assign(
-                "/signin?again=1&next=" +
-                  encodeURIComponent(
-                    location.pathname + location.search + location.hash,
-                  ),
-              ),
-            );
+            ?.addEventListener("click", () => location.assign(signInHref()));
           host.querySelector("#set-signout")?.addEventListener("click", (e) => {
             const release =
               window.denShell?.holdDots?.(e.currentTarget) ?? (async () => {});
-            ctx.shell
-              .api("POST", "/api/session/logout", {})
+            signOut(ctx)
               .then(() => draw(false))
               .catch(() => release());
           });
         };
         host.innerHTML = `<button type="button" class="den-btn" style="visibility:hidden" aria-hidden="true" tabindex="-1">${escR(L("set.ui.signIn", "Sign in"))}</button>`;
-        fetch("/api/session", { cache: "no-store" })
-          .then((r) => (r.ok ? r.json() : null))
-          .then((b) => draw(b?.signedIn === true))
-          .catch(() => draw(false));
+        void signedInNow().then(draw);
       },
     },
     read: () => null,
@@ -843,19 +911,38 @@ export const AGENT_ROWS = [
       "Used only when a command Den runs needs sudo, and asked for only then. It is no sign-in: nothing else needs it.",
     keywords: ["admin", "password", "sudo", "forget", "vault", "1password"],
     scope: "user",
+    shell: async (ctx, row) => {
+      const st = await sudoStatus();
+      return {
+        kind: "action",
+        id: row.id,
+        label: row.label,
+        help: row.description,
+        status: sudoWhere(st),
+        buttons: st?.saved
+          ? [
+              {
+                label: L("set.ui.forget", "Forget"),
+                action: `${row.id}|forget`,
+              },
+            ]
+          : [],
+      };
+    },
+    act: async (action, ctx, btn) => {
+      if (String(action).split("|")[1] !== "forget") return false;
+      const release = window.denShell?.holdDots?.(btn) ?? (async () => {});
+      await forgetSudo(ctx)
+        .catch(() => null)
+        .finally(release);
+      return true;
+    },
     control: {
       type: "custom",
       render(host, ctx) {
         const draw = (st) => {
           const saved = st?.saved;
-          const where =
-            saved === "vault"
-              ? L("set.ui.savedIn", "Saved in {vault}", {
-                  vault: st.vault?.label || L("set.ui.theVault", "the vault"),
-                })
-              : saved === "session"
-                ? L("set.ui.savedMemory", "Held in memory until Den restarts")
-                : L("set.ui.notSaved", "Not saved");
+          const where = sudoWhere(st);
           host.innerHTML =
             '<output class="set-ro" id="set-sudo"></output>' +
             (saved
@@ -868,17 +955,10 @@ export const AGENT_ROWS = [
               const release =
                 window.denShell?.holdDots?.(e.currentTarget) ??
                 (async () => {});
-              ctx.shell
-                .api("POST", "/api/sudo-password/forget", {})
-                .finally(release)
-                .then(load, load);
+              forgetSudo(ctx).finally(release).then(load, load);
             });
         };
-        const load = () =>
-          fetch("/api/sudo-password/status", { cache: "no-store" })
-            .then((r) => (r.ok ? r.json() : null))
-            .then(draw)
-            .catch(() => draw(null));
+        const load = () => sudoStatus().then(draw);
         void load();
       },
     },

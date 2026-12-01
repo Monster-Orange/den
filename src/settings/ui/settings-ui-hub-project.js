@@ -392,6 +392,151 @@ export function renderHubLinkAll(host, ctx) {
   return drawHubLinkAll(host, ctx, null);
 }
 
+let hubLinkSaid = null;
+renderHubLinkAll.shell = async (ctx, row) => {
+  const t = (k, v) => ctx.shell.t(k, v);
+  const said = hubLinkSaid;
+  hubLinkSaid = null;
+  const base = {
+    kind: "action",
+    id: row.id,
+    label: row.label,
+    help: row.description,
+    buttons: [],
+  };
+  if (ctx.shell?.configInvalid?.() === true) return base;
+  let b;
+  try {
+    b = await ctx.shell.api("GET", "/api/hub/link-suggestions");
+  } catch (e) {
+    return { ...base, status: e?.message || t("hubp.failed") };
+  }
+  if (!b || !b.connected)
+    return {
+      ...base,
+      status: t("hubp.offline"),
+      buttons: [{ label: t("hubp.connect"), href: "/settings#agents.hub" }],
+    };
+  const rows = Array.isArray(b.projects) ? b.projects : [];
+  if (!rows.length) return { ...base, status: t("hubla.noProjects") };
+  const name = (p) => (p.name === p.slug ? p.slug : `${p.name} (${p.slug})`);
+  const unclear = rows.filter(
+    (r) => !r.hub && Array.isArray(r.unclear) && r.unclear.length > 0,
+  );
+  const clear = rows.filter(
+    (r) => !r.hub && r.suggestion && !unclear.includes(r),
+  );
+  const reason = (r) =>
+    t(
+      `ub.why.${["repos", "split", "names"].includes(r.reason) ? r.reason : "repos"}`,
+    );
+  const status = [
+    t(unclear.length ? "ub.intro" : "ub.empty"),
+    said?.result && Array.isArray(said.result.linked)
+      ? hubLinkResultText(said.result, t, listWords)
+      : "",
+    said?.error || "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+  const forms = unclear.map((r) => ({
+    kind: "form",
+    id: `${row.id}|${r.project}`,
+    action: "",
+    attrs: { "data-den-act": `${row.id}|${r.project}` },
+    label: r.project,
+    help: `${reason(r)} ${t("ub.waiting")}`,
+    rows: [
+      {
+        kind: "picker",
+        id: `${row.id}|${r.project}|hub`,
+        name: "hub",
+        label: t("ub.pick", { project: r.project }),
+        style: "radio",
+        value: "",
+        options: r.unclear.map((c) => ({
+          value: String(c.id),
+          label: name(c),
+          ...(c.why
+            ? { hint: t(c.why === "repo" ? "ub.repos" : "ub.name") }
+            : {}),
+        })),
+      },
+    ],
+    submit: t("ub.link"),
+  }));
+  const list = clear.length
+    ? [
+        {
+          kind: "list",
+          id: `${row.id}|clear`,
+          label: t("ub.link"),
+          rows: clear.map((r) => ({
+            title: `${t("ub.clear", { project: r.project })} ${name(r.suggestion)}`,
+            as: "div",
+            attrs: { "data-hubla-clear": r.project },
+            actions: [
+              {
+                label: t("ub.link"),
+                action: `${row.id}|link|${r.project}`,
+                attrs: {
+                  "data-hubla-link": r.project,
+                  "data-hubla-hub": r.suggestion.id,
+                },
+              },
+            ],
+          })),
+        },
+      ]
+    : [];
+  return [{ ...base, status }, ...forms, ...list];
+};
+renderHubLinkAll.act = async (action, ctx, el) => {
+  const t = (k, v) => ctx.shell.t(k, v);
+  const parts = String(action).split("|");
+  let project;
+  let hub;
+  let button = el;
+  if (parts[1] === "link") {
+    project = el?.dataset?.hublaLink;
+    hub = el?.dataset?.hublaHub;
+  } else if (parts[2] === "submit") {
+    const f = el instanceof HTMLFormElement ? el : el?.closest?.("form");
+    project = parts[1];
+    hub = f ? String(new FormData(f).get("hub") ?? "") : "";
+    button = f?.querySelector('button[type="submit"]') ?? el;
+  }
+  if (!project || !hub) return false;
+  let error = "";
+  const r = await linkHubProjects(ctx, [{ project, hub }], button, (e) => {
+    error = e?.message || t("hubp.failed");
+  });
+  hubLinkSaid = r ? { result: r } : { error };
+  return true;
+};
+
+function linkHubProjects(ctx, links, button, onFail) {
+  const t = (k, v) => ctx.shell.t(k, v);
+  return ctx.shell.busyAction(
+    "link",
+    (headers) =>
+      ctx.shell.api(
+        "POST",
+        "/api/hub/link-suggestions",
+        { links },
+        { headers },
+      ),
+    {
+      button,
+      success: (r) => {
+        const names = (r?.linked ?? []).map((x) => x?.hub?.name || x?.project);
+        return t("busy.linkS", { n: names.length, names: listWords(names) });
+      },
+      onFail,
+    },
+  );
+}
+
 function drawHubLinkAll(host, ctx, result) {
   if (ctx.shell?.configInvalid?.() === true) {
     host.innerHTML = "";
@@ -434,34 +579,16 @@ function drawHubLinkAll(host, ctx, result) {
             if (!on) fresh();
           };
           lock(true);
-          ctx.shell
-            .busyAction(
-              "link",
-              (headers) => ctx.shell.api("POST", url, { links }, { headers }),
-              {
-                button: btn,
-                success: (r) => {
-                  const names = (r?.linked ?? []).map(
-                    (x) => x?.hub?.name || x?.project,
-                  );
-                  return t("busy.linkS", {
-                    n: names.length,
-                    names: listWords(names),
-                  });
-                },
-                onFail: (e) => {
-                  const err = host.querySelector(".rt-err");
-                  if (err) {
-                    err.hidden = false;
-                    err.textContent = e?.message || t("hubp.failed");
-                  }
-                },
-              },
-            )
-            .then((r) => {
-              if (r) drawHubLinkAll(host, ctx, r);
-              else lock(false);
-            });
+          linkHubProjects(ctx, links, btn, (e) => {
+            const err = host.querySelector(".rt-err");
+            if (err) {
+              err.hidden = false;
+              err.textContent = e?.message || t("hubp.failed");
+            }
+          }).then((r) => {
+            if (r) drawHubLinkAll(host, ctx, r);
+            else lock(false);
+          });
         }),
       );
     })
@@ -529,6 +656,130 @@ let hubBackFromInstall = (() => {
 })();
 let hubResync = null;
 
+function hubSync(ctx) {
+  // busy-ok: a background read-again when the page comes back into view
+  hubResync ??= ctx.shell
+    .api("POST", "/api/hub/sync", {})
+    .catch(() => null)
+    .finally(() => setTimeout(() => (hubResync = null), 2000));
+  return hubResync;
+}
+
+let hubGithubAway = null;
+if (
+  typeof window !== "undefined" &&
+  typeof window.addEventListener === "function"
+)
+  window.addEventListener("focus", () => {
+    const away = hubGithubAway;
+    hubGithubAway = null;
+    const btn =
+      away &&
+      document.querySelector(
+        `dialog.dn[open] [data-entry="${CSS.escape(away.row)}"] button`,
+      );
+    if (!btn) return;
+    void hubSync(away.ctx);
+    btn.dispatchEvent(
+      new CustomEvent("dn:action", {
+        bubbles: true,
+        detail: { action: `${away.row}|sync`, row: away.row },
+      }),
+    );
+  });
+
+renderHubGithub.shell = async (ctx, row) => {
+  const t = (k, v) => ctx.shell.t(k, v);
+  const base = {
+    kind: "action",
+    id: row.id,
+    label: row.label,
+    help: row.description,
+    buttons: [],
+  };
+  if (ctx.shell?.configInvalid?.() === true) return base;
+  if (hubBackFromInstall || hubResync) {
+    hubBackFromInstall = false;
+    await hubSync(ctx);
+  }
+  let b;
+  try {
+    b = await ctx.shell.api("GET", "/api/hub/github");
+  } catch (e) {
+    return { ...base, status: e?.message || t("hubgh.failed") };
+  }
+  if (!b || !b.connected) return { ...base, status: t("hubgh.offline") };
+  if (b.error) return { ...base, status: `${t("hubgh.failed")} ${b.error}` };
+  const orgs = b.orgs || [];
+  if (!orgs.length) return { ...base, status: t("hubgh.noOrgs") };
+  const dot = (d) => `<span class="rt-dot ${d}"></span>`;
+  return {
+    kind: "list",
+    id: row.id,
+    label: row.label,
+    help: row.description,
+    rows: orgs.map((o) => {
+      const attrs = { "data-hubgh-org": o.org, "data-hubgh-access": o.access };
+      if (o.access === "error") {
+        const reason = typeof o.error === "string" ? o.error : "";
+        return {
+          title: reason
+            ? t("hubgh.error", { org: o.org, reason })
+            : t("hubgh.errorNoReason", { org: o.org }),
+          kind: dot("warn"),
+          as: "div",
+          attrs,
+          actions: [
+            { label: t("hubgh.retry"), action: `${row.id}|retry|${o.org}` },
+          ],
+        };
+      }
+      const what =
+        o.access === "all"
+          ? t("hubgh.all")
+          : o.access === "some"
+            ? t("hubgh.some", { n: o.covered, m: o.total })
+            : t("hubgh.none");
+      const give = o.access === "none" && !!o.installUrl;
+      const href =
+        o.access === "some"
+          ? o.manageUrl || o.installUrl
+          : o.access === "none"
+            ? o.installUrl || o.manageUrl
+            : null;
+      return {
+        title: t("hubgh.line", { org: o.org, what }),
+        kind: dot(o.access === "all" ? "ok" : "warn"),
+        as: "div",
+        attrs,
+        actions:
+          href && /^https:\/\/github\.com\//.test(href)
+            ? [
+                {
+                  label: give ? t("hubgh.give") : t("hubgh.change"),
+                  primary: give,
+                  action: `${row.id}|open|${o.org}`,
+                  attrs: { "data-hubgh-open": href },
+                },
+              ]
+            : [],
+      };
+    }),
+  };
+};
+renderHubGithub.act = async (action, ctx, btn) => {
+  const [row, verb] = String(action).split("|");
+  if (verb === "open") {
+    const href = btn?.dataset?.hubghOpen || "";
+    if (!/^https:\/\/github\.com\//.test(href)) return false;
+    hubGithubAway = { row, ctx };
+    window.open(href, "_blank", "noopener,noreferrer");
+    return false;
+  }
+  if (verb === "sync") await hubResync;
+  return verb === "retry" || verb === "sync";
+};
+
 export function renderHubGithub(host, ctx) {
   if (ctx.shell?.configInvalid?.() === true) {
     host.innerHTML = "";
@@ -555,14 +806,7 @@ export function renderHubGithub(host, ctx) {
       .catch((e) => {
         host.innerHTML = `<p class="set-note" data-hubgh data-hubgh-state="error">${escR(e?.message || t("hubgh.failed"))}</p>`;
       });
-  const resync = () => {
-    // busy-ok: a background read-again when the page comes back into view
-    hubResync ??= ctx.shell
-      .api("POST", "/api/hub/sync", {})
-      .catch(() => null)
-      .finally(() => setTimeout(() => (hubResync = null), 2000));
-    return hubResync.then(draw);
-  };
+  const resync = () => hubSync(ctx).then(draw);
   if (!host.dataset.hubghWired) {
     host.dataset.hubghWired = "1";
     window.addEventListener("focus", () => {

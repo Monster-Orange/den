@@ -72,7 +72,10 @@ describe("Settings levels (issue 2140)", () => {
     );
     const g = levelGroups(list, LEVELS);
     expect(
-      g.map((x) => [x.level.id, x.sections.map((s) => s.category.id)]),
+      g.map((x) => [
+        x.level.id,
+        x.sections.map((s: { category: { id: string } }) => s.category.id),
+      ]),
     ).toEqual([
       ["den", ["a", "c"]],
       ["project", ["b"]],

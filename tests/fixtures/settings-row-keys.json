@@ -1311,6 +1311,10 @@
       "time_zone"
     ]
   },
+  "workspace.active": {
+    "scope": "workspace",
+    "keys": []
+  },
   "workspace.agents_max_per_project": {
     "scope": "workspace",
     "keys": []
@@ -1331,11 +1335,19 @@
     "scope": "workspace",
     "keys": []
   },
+  "workspace.cli_default": {
+    "scope": "workspace",
+    "keys": []
+  },
   "workspace.colour": {
     "scope": "workspace",
     "keys": [
       "shell.projectColours"
     ]
+  },
+  "workspace.delete": {
+    "scope": "workspace",
+    "keys": []
   },
   "workspace.editor": {
     "scope": "workspace",
@@ -1344,6 +1356,12 @@
   "workspace.event_feeds": {
     "scope": "workspace",
     "keys": []
+  },
+  "workspace.gate_class": {
+    "scope": "workspace",
+    "keys": [
+      "gate_slots.class_map"
+    ]
   },
   "workspace.hub": {
     "scope": "workspace",
@@ -1362,6 +1380,10 @@
     "keys": []
   },
   "workspace.name": {
+    "scope": "workspace",
+    "keys": []
+  },
+  "workspace.runtimes": {
     "scope": "workspace",
     "keys": []
   }

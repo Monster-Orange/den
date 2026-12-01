@@ -1,4 +1,8 @@
-import { renderRuntimes } from "./settings-ui-runtimes.js";
+import {
+  renderRuntimes,
+  runtimesAct,
+  runtimesShell,
+} from "./settings-ui-runtimes.js";
 import {
   renderProjectActive,
   renderProjectCliDefault,
@@ -642,6 +646,9 @@ export const PAGE_ROWS = [
       type: "custom",
       render: (h, c) => renderRuntimes(h, c, { ws: c.workspace || "" }),
     },
+    shell: (ctx, row) => runtimesShell(ctx, row, { ws: ctx.workspace || "" }),
+    act: (action, ctx, el) =>
+      runtimesAct(action, ctx, el, { ws: ctx.workspace || "" }),
     read: () => null,
   },
   {
