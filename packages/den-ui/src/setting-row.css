@@ -45,11 +45,6 @@
     min-height: var(--tap);
     align-items: center;
   }
-  .den-setrow-l input {
-    width: 22px;
-    height: 22px;
-    margin: 0;
-  }
   .den-setrow-act .den-btn {
     min-height: var(--tap);
   }

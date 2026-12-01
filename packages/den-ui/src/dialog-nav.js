@@ -686,12 +686,17 @@ export function mountDialogNav(o) {
   }
 
   let cached = null;
-  const inflight = new Map();
+  let inflight = null;
+  let inflightKey = "";
   function open(pane, oo = {}) {
     const k = `${pane ?? ""}|${oo.href ?? ""}|${JSON.stringify(oo.ctx ?? null)}`;
-    if (inflight.has(k)) return inflight.get(k);
-    const p = openNow(pane, oo).finally(() => inflight.delete(k));
-    inflight.set(k, p);
+    if (inflight && inflightKey === k) return inflight;
+    const run = inflight ? inflight.catch(() => {}).then(() => openNow(pane, { ...oo, push: false })) : openNow(pane, oo);
+    const p = run.finally(() => {
+      if (inflight === p) inflight = null;
+    });
+    inflight = p;
+    inflightKey = k;
     return p;
   }
 

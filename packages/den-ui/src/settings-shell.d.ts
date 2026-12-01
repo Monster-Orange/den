@@ -130,6 +130,9 @@ export interface ShellButton {
   primary?: boolean;
   /** Drawn but not usable (↑ on the first row): a real disabled button. */
   disabled?: boolean;
+  /** In a list row: a switch instead of a button ("Shown"); saves at once as onChange(action, checked). `label` is its accessible name. */
+  switch?: boolean;
+  checked?: boolean;
   /** Ask first (the kit's askConfirm). `steps` asks each in turn. */
   confirm?: { title?: string; body?: string; okLabel?: string; danger?: boolean; steps?: { title?: string; body?: string; okLabel?: string }[] };
   attrs?: Record<string, string>;
