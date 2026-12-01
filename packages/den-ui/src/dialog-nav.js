@@ -345,6 +345,7 @@ export function mountDialogNav(o) {
   let clearOnPop = false;
   let gone = false;
   let ctxParams = [];
+  const ctxKey = () => JSON.stringify(ctxParams);
   const takeKeys = (href) => {
     try {
       const u = new URL(href, location.href);
@@ -474,7 +475,20 @@ export function mountDialogNav(o) {
     let push = oo.push ?? true;
     let opener = oo.opener ?? null;
     let depth0 = null;
-    if (state) close({ quiet: true });
+    if (oo.href != null || oo.ctx != null) {
+      const before = ctxKey();
+      if (oo.href != null) {
+        const p = takeKeys(oo.href);
+        if (pane == null && p) pane = p;
+      } else ctxParams = keys.filter((k) => oo.ctx[k] != null && oo.ctx[k] !== "").map((k) => [k, String(oo.ctx[k])]);
+      if (ctxKey() !== before) cached = null;
+    }
+    if (state) {
+      const was = state;
+      close({ quiet: true });
+      depth0 = { pushed: was.pushed, depth: was.depth + (push ? 1 : 0), opener: was.opener };
+      opener ??= was.opener;
+    }
     for (const x of live) {
       if (x === me || !x.isOpen()) continue;
       const h = x.handOver();
@@ -520,7 +534,7 @@ export function mountDialogNav(o) {
       : { dlg, pushed: push, opener, depth: push ? 1 : 0, paned: false };
     document.documentElement.classList.add("dn-lock");
     mounted.show(opener);
-    if (push) history.pushState({ dn: param }, "", urlWith(phone() && !pane ? "" : at));
+    if (push) history.pushState({ dn: param, ctx: ctxKey() }, "", urlWith(phone() && !pane ? "" : at));
     else history.replaceState(history.state, "", urlWith(phone() && !pane ? "" : at));
     if (at) void fillPane(dlg, at, o);
     fire(dlg, "dn:open", { pane: at });
@@ -599,6 +613,17 @@ export function mountDialogNav(o) {
     const u = new URL(location.href);
     if (!u.searchParams.has(param)) return close({ popped: true });
     const pane = u.searchParams.get(param);
+    const before = ctxKey();
+    takeKeys(location.href);
+    if (ctxKey() !== before || (pane && pane !== state.dlg.dataset.dnCurrent && !phone())) {
+      const { pushed, depth, opener } = state;
+      cached = ctxKey() !== before ? null : cached;
+      close({ quiet: true });
+      void open(pane || null, { push: false, opener }).then(() => {
+        if (state) Object.assign(state, { pushed, depth: Math.max(0, depth - 1) });
+      });
+      return;
+    }
     if (state.paned && !pane) {
       state.paned = false;
       state.depth--;
