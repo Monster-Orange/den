@@ -232,7 +232,7 @@ describe("the Gate page's words", () => {
 
   it("en, es and ja have the words, and the Settings rows", () => {
     for (const f of [
-      "../../../page-frame/ui/shell.js",
+      "i18n/en.js",
       "i18n/es.js",
       "i18n/ja.js",
     ]) {

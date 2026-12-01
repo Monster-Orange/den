@@ -69,7 +69,7 @@ describe("issue 963: release priority off asks first, on the page", () => {
 describe("issue 963: each gate row says what it means, in en, es and ja", () => {
   const pub = path.join(process.cwd(), "src/ui/server/public");
   const files = [
-    "../../../page-frame/ui/shell.js",
+    "i18n/en.js",
     "i18n/es.js",
     "i18n/ja.js",
   ].map((f) => fs.readFileSync(path.join(pub, f), "utf-8"));
@@ -81,13 +81,13 @@ describe("issue 963: each gate row says what it means, in en, es and ja", () => 
     expect(gateRows.length).toBeGreaterThan(10);
   });
 
-  it.each(["../../../page-frame/ui/shell.js", "i18n/es.js", "i18n/ja.js"])(
+  it.each(["i18n/en.js", "i18n/es.js", "i18n/ja.js"])(
     "%s has every gate row's meaning, and the warning's words",
     (f) => {
       const s =
         files[
           [
-            "../../../page-frame/ui/shell.js",
+            "i18n/en.js",
             "i18n/es.js",
             "i18n/ja.js",
           ].indexOf(f)

@@ -43,6 +43,7 @@ export const UI_MODULES: readonly string[] = [
   "/term-input.js",
   "/term-drop.js",
   "/agent-composer.js",
+  "/i18n/en.js",
   "/i18n/ja.js",
   "/i18n/es.js",
   "/view-scope.js",

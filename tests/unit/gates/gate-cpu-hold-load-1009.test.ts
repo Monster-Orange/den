@@ -199,7 +199,7 @@ describe("the Gate page and the setting's words", () => {
   it("the panel's row has the reason in en, es and ja", () => {
     expect(read("../../../gate/ui/gate-chip.js")).toMatch(/t\("gate\.loadHold"/);
     for (const f of [
-      "../../../page-frame/ui/shell.js",
+      "i18n/en.js",
       "i18n/es.js",
       "i18n/ja.js",
     ])
@@ -211,7 +211,7 @@ describe("the Gate page and the setting's words", () => {
   it("the Settings row has its words in en, es and ja", () => {
     expect(readSettingsSources()).toContain('"gate_slots.cpu_hold_load"');
     for (const f of [
-      "../../../page-frame/ui/shell.js",
+      "i18n/en.js",
       "i18n/es.js",
       "i18n/ja.js",
     ]) {

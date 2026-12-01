@@ -22,7 +22,8 @@ export function enCatalog(): Record<string, string> {
       "ui",
       "server",
       "public",
-      "../../../page-frame/ui/shell.js",
+      "i18n",
+      "en.js",
     ),
     "utf-8",
   );

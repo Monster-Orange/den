@@ -164,7 +164,7 @@ describe("issue 659: the words, in en, es and ja", () => {
       Intl,
     });
     for (const f of [
-      "../../../page-frame/ui/shell.js",
+      "i18n/en.js",
       "i18n/es.js",
       "i18n/ja.js",
     ])

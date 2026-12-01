@@ -26,6 +26,7 @@ function catalogs(): Record<string, Record<string, string>> {
     Intl,
   });
   for (const f of [
+    "i18n/en.js",
     "i18n/es.js",
     "i18n/ja.js",
     "../../../page-frame/ui/shell.js",

@@ -37,7 +37,7 @@ describe("issue 1263: the Gate queue shows removed containers", () => {
 
   it("(2) en, es and ja have the heading and the lines, with every value", () => {
     for (const f of [
-      "../../../page-frame/ui/shell.js",
+      "i18n/en.js",
       "i18n/es.js",
       "i18n/ja.js",
     ]) {

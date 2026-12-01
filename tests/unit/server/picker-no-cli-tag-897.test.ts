@@ -12,7 +12,7 @@ describe("issue 897: no CLI default tag in the project drop-down", () => {
     );
   });
 
-  it.each(["../../../page-frame/ui/shell.js", "i18n/es.js", "i18n/ja.js"])(
+  it.each(["i18n/en.js", "i18n/es.js", "i18n/ja.js"])(
     "%s keeps ws.focus for the Projects page's tag",
     (f) => {
       const src = read(f);

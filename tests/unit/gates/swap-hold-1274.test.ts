@@ -136,7 +136,7 @@ describe("the words (issue 1274)", () => {
   it("the pop-up and en, es, ja say a swap wait and the swap in use", () => {
     expect(read("../../../gate/ui/gate-chip.js")).toMatch(/t\("gate\.swapHold"/);
     for (const f of [
-      "../../../page-frame/ui/shell.js",
+      "i18n/en.js",
       "i18n/es.js",
       "i18n/ja.js",
     ]) {

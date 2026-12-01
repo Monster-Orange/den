@@ -86,10 +86,7 @@ describe("issue 701: held Hub comments in the bell", () => {
 
   it("every reason's key is said in en, es and ja", () => {
     const root = path.join(__dirname, "../../../src/ui/server/public");
-    const en = fs.readFileSync(
-      path.join(root, "../../../page-frame/ui/shell.js"),
-      "utf-8",
-    );
+    const en = fs.readFileSync(path.join(root, "i18n/en.js"), "utf-8");
     const es = fs.readFileSync(path.join(root, "i18n/es.js"), "utf-8");
     const ja = fs.readFileSync(path.join(root, "i18n/ja.js"), "utf-8");
     const keys = [

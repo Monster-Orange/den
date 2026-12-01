@@ -69,6 +69,7 @@ const chore = (lang: string, s: string) =>
 
 const REGISTRY = readSettingsSources();
 const messages = catalogs(
+  "i18n/en.js",
   "i18n/es.js",
   "i18n/ja.js",
   "../../../page-frame/ui/shell.js",

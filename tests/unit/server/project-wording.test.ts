@@ -131,7 +131,7 @@ function catalogs(): Record<string, Record<string, string>> {
   };
   const ctx = vm.createContext({ window, document, Intl });
   for (const f of [
-    ...UI_LANGUAGES.filter((l) => l !== "en").map((l) => `i18n/${l}.js`),
+    ...UI_LANGUAGES.map((l) => `i18n/${l}.js`),
     "../../../page-frame/ui/shell.js",
   ])
     try {

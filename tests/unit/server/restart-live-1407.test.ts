@@ -196,7 +196,7 @@ describe("issue 1407: the bell says what the page says, and clears with it", () 
       "rs.timedOut",
     ];
     for (const f of [
-      "../../../page-frame/ui/shell.js",
+      "i18n/en.js",
       "i18n/es.js",
       "i18n/ja.js",
     ]) {

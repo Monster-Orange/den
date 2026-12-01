@@ -79,7 +79,8 @@
       "src/gate/settings-set.ts"
     ],
     "tests/unit/server/page-height-283.browser.test.ts": [
-      "src/page-frame/ui/shell.js"
+      "src/page-frame/ui/shell.js",
+      "src/ui/server/public/i18n/en.js"
     ],
     "tests/unit/server/web-log-1344.integration.test.ts": [
       "src/logs-audit/web-log-file.ts"
@@ -904,17 +905,20 @@
     "tests/unit/server/picker-tablet.browser.test.ts": [
       "packages/den-ui/src/shell.css",
       "packages/den-ui/src/shell-html.js",
-      "src/page-frame/ui/shell.js"
+      "src/page-frame/ui/shell.js",
+      "src/ui/server/public/i18n/en.js"
     ],
     "tests/unit/server/bell-allow-review.browser.test.ts": [
       "src/notifications/held-bell.ts",
       "src/ui/server/public/bell.js",
-      "src/page-frame/ui/shell.js"
+      "src/page-frame/ui/shell.js",
+      "src/ui/server/public/i18n/en.js"
     ],
     "tests/unit/server/picker-tablet-981.browser.test.ts": [
       "packages/den-ui/src/shell.css",
       "packages/den-ui/inventory/nav-inventory.js",
-      "src/page-frame/ui/shell.js"
+      "src/page-frame/ui/shell.js",
+      "src/ui/server/public/i18n/en.js"
     ],
     "tests/unit/server/scope-retry-1051.browser.test.ts": [
       "src/page-frame/ui/header.js"
@@ -954,7 +958,8 @@
       "src/gate/cli/gate-command.ts"
     ],
     "tests/unit/server/runs-bar-band-283.browser.test.ts": [
-      "src/page-frame/ui/shell.js"
+      "src/page-frame/ui/shell.js",
+      "src/ui/server/public/i18n/en.js"
     ],
     "tests/unit/server/coach-tab.browser.test.ts": [
       "src/coach/coach-routes.ts",
@@ -962,10 +967,12 @@
       "src/coach/ui/coach-tab.js"
     ],
     "tests/unit/server/toast-hold.browser.test.ts": [
-      "src/page-frame/ui/shell.js"
+      "src/page-frame/ui/shell.js",
+      "src/ui/server/public/i18n/en.js"
     ],
     "tests/unit/server/held-focus-den-1434.browser.test.ts": [
       "src/page-frame/ui/shell.js",
+      "src/ui/server/public/i18n/en.js",
       "packages/den-ui/src/busy.js"
     ],
     "tests/unit/server/agents-list-view.browser.test.ts": [
@@ -1130,13 +1137,21 @@
     "tests/unit/gates/pw-guard-export-1010.test.ts": ["CHANGELOG.md"],
     "tests/unit/server/agent-groups-view.test.ts": ["gate/750.mjs"],
     "tests/unit/scripts/release-tree.test.ts": ["scripts/release-dry-run.mjs"],
-    "tests/unit/server/held-words-746.test.ts": ["src/page-frame/ui/shell.js"],
-    "tests/unit/server/mode-source-words.test.ts": [
-      "src/page-frame/ui/shell.js"
+    "tests/unit/server/held-words-746.test.ts": [
+      "src/page-frame/ui/shell.js",
+      "src/ui/server/public/i18n/en.js"
     ],
-    "tests/unit/server/own-mode-row.test.ts": ["src/page-frame/ui/shell.js"],
+    "tests/unit/server/mode-source-words.test.ts": [
+      "src/page-frame/ui/shell.js",
+      "src/ui/server/public/i18n/en.js"
+    ],
+    "tests/unit/server/own-mode-row.test.ts": [
+      "src/page-frame/ui/shell.js",
+      "src/ui/server/public/i18n/en.js"
+    ],
     "tests/unit/server/project-mcp-settings.test.ts": [
-      "src/page-frame/ui/shell.js"
+      "src/page-frame/ui/shell.js",
+      "src/ui/server/public/i18n/en.js"
     ],
     "tests/unit/test-infra/quarantine.test.ts": ["scripts/shard-plan.cjs"],
     "tests/unit/test-infra/gate-expect-shape.test.ts": ["gate/1381.mjs"],
@@ -2872,37 +2887,15 @@
         "tests/unit/server/workspaces-page.browser.test.ts",
         "tests/unit/sign-in/session-cookie-lax.browser.test.ts",
         "tests/unit/test-infra/find-and-wait.browser.test.ts",
-        "tests/unit/agents/ran-while-logged-out.test.ts",
-        "tests/unit/agents/srv-p4-mode-folder.test.ts",
-        "tests/unit/agents/trust-prompt-wait.test.ts",
         "tests/unit/cli/cli-page-controls.test.ts",
         "tests/unit/cli/config-keys-in-settings.test.ts",
         "tests/unit/den-ui/account-name-parity.test.ts",
         "tests/unit/den-ui/button-kit.test.ts",
         "tests/unit/den-ui/dialog-frame-guard.test.ts",
-        "tests/unit/den-ui/dialog-kit.test.ts",
         "tests/unit/den-ui/fixture-account-name-1210.test.ts",
-        "tests/unit/gates/box-default-1033.test.ts",
-        "tests/unit/gates/classes-803.test.ts",
-        "tests/unit/gates/gate-cpu-hold-load-1009.test.ts",
-        "tests/unit/gates/gate-estimate-history-999.test.ts",
-        "tests/unit/gates/gate-removed-view-1263.test.ts",
-        "tests/unit/gates/memory-view-1274.test.ts",
-        "tests/unit/gates/outside-runs-1264.test.ts",
-        "tests/unit/gates/settings-page-963.test.ts",
-        "tests/unit/gates/start-ceiling-1132.test.ts",
-        "tests/unit/gates/swap-hold-1274.test.ts",
-        "tests/unit/gates/throwaway-sweep-1697.test.ts",
-        "tests/unit/gates/yield-795.test.ts",
-        "tests/unit/hub-link/hub-delivery-health.test.ts",
-        "tests/unit/hub-link/hub-link-held.test.ts",
-        "tests/unit/server/address-card.test.ts",
-        "tests/unit/server/alert-handoff-settings-774.test.ts",
         "tests/unit/server/appearance-ui.test.ts",
         "tests/unit/server/asset-stamp.test.ts",
-        "tests/unit/server/attention-hub-held.test.ts",
         "tests/unit/server/bell-allow-review.test.ts",
-        "tests/unit/server/bell-withdraw-1008.test.ts",
         "tests/unit/server/busy-den-exports-1054.test.ts",
         "tests/unit/server/busy-dots-sweep.test.ts",
         "tests/unit/server/busy-names-registered.test.ts",
@@ -2910,19 +2903,14 @@
         "tests/unit/server/edge-start-settled.integration.test.ts",
         "tests/unit/server/gate-box-card-keys.test.ts",
         "tests/unit/server/held-review-keys-205.test.ts",
-        "tests/unit/server/host-restarted-note.test.ts",
         "tests/unit/server/i18n.test.ts",
         "tests/unit/server/issue-1333-pair-dialog.test.ts",
         "tests/unit/server/issue-819-device-approval-words.test.ts",
         "tests/unit/server/issue-868-signin-methods.test.ts",
-        "tests/unit/server/lead-routing.test.ts",
         "tests/unit/server/picker-no-cli-tag-897.test.ts",
         "tests/unit/server/project-wording.test.ts",
-        "tests/unit/server/pty-refusal.test.ts",
         "tests/unit/server/public-tokens-parse.test.ts",
         "tests/unit/server/report-popups-static.test.ts",
-        "tests/unit/server/restart-live-1407.test.ts",
-        "tests/unit/server/restart-result-1407.test.ts",
         "tests/unit/server/sec1a-request-checks.integration.test.ts",
         "tests/unit/server/sec1b-signin.integration.test.ts",
         "tests/unit/server/settings-hub-words.test.ts",
@@ -2933,14 +2921,11 @@
         "tests/unit/server/times-chosen-zone-668.test.ts",
         "tests/unit/server/topbar.test.ts",
         "tests/unit/server/ui-assets.test.ts",
-        "tests/unit/server/update-restart-hold.test.ts",
-        "tests/unit/server/update-security.test.ts",
         "tests/unit/server/verify-page.test.ts",
         "tests/unit/shared/agent-view.test.ts",
-        "tests/unit/shared/session-lock-1299.test.ts",
         "tests/unit/test-infra/browser-files.test.ts"
       ],
-      "importers": ["tests/unit/server/helpers/en-catalog.ts"],
+      "importers": [],
       "why": "the shared shell: every spec, and the tests and helpers that read it"
     },
     {
@@ -4372,7 +4357,8 @@
       "when": [
         "src/notifications/held-bell.ts",
         "src/page-frame/ui/shell.js",
-        "src/ui/server/public/bell.js"
+        "src/ui/server/public/bell.js",
+        "src/ui/server/public/i18n/en.js"
       ],
       "run": ["tests/unit/server/bell-allow-review.browser.test.ts"],
       "why": "starts Den as a process: its subject"
@@ -4658,7 +4644,11 @@
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": ["packages/den-ui/src/busy.js", "src/page-frame/ui/shell.js"],
+      "when": [
+        "packages/den-ui/src/busy.js",
+        "src/page-frame/ui/shell.js",
+        "src/ui/server/public/i18n/en.js"
+      ],
       "run": ["tests/unit/server/held-focus-den-1434.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
@@ -4796,7 +4786,7 @@
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": ["src/page-frame/ui/shell.js"],
+      "when": ["src/page-frame/ui/shell.js", "src/ui/server/public/i18n/en.js"],
       "run": ["tests/unit/server/page-height-283.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
@@ -4838,7 +4828,8 @@
       "when": [
         "packages/den-ui/inventory/nav-inventory.js",
         "packages/den-ui/src/shell.css",
-        "src/page-frame/ui/shell.js"
+        "src/page-frame/ui/shell.js",
+        "src/ui/server/public/i18n/en.js"
       ],
       "run": ["tests/unit/server/picker-tablet-981.browser.test.ts"],
       "why": "starts Den as a process: its subject"
@@ -4847,7 +4838,8 @@
       "when": [
         "packages/den-ui/src/shell-html.js",
         "packages/den-ui/src/shell.css",
-        "src/page-frame/ui/shell.js"
+        "src/page-frame/ui/shell.js",
+        "src/ui/server/public/i18n/en.js"
       ],
       "run": ["tests/unit/server/picker-tablet.browser.test.ts"],
       "why": "starts Den as a process: its subject"
@@ -4974,7 +4966,7 @@
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": ["src/page-frame/ui/shell.js"],
+      "when": ["src/page-frame/ui/shell.js", "src/ui/server/public/i18n/en.js"],
       "run": ["tests/unit/server/runs-bar-band-283.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
@@ -5454,7 +5446,7 @@
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": ["src/page-frame/ui/shell.js"],
+      "when": ["src/page-frame/ui/shell.js", "src/ui/server/public/i18n/en.js"],
       "run": ["tests/unit/server/toast-hold.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
@@ -5695,22 +5687,22 @@
       "why": "runs Den as a process (declared): its subject"
     },
     {
-      "when": ["src/page-frame/ui/shell.js"],
+      "when": ["src/page-frame/ui/shell.js", "src/ui/server/public/i18n/en.js"],
       "run": ["tests/unit/server/held-words-746.test.ts"],
       "why": "runs Den as a process (declared): its subject"
     },
     {
-      "when": ["src/page-frame/ui/shell.js"],
+      "when": ["src/page-frame/ui/shell.js", "src/ui/server/public/i18n/en.js"],
       "run": ["tests/unit/server/mode-source-words.test.ts"],
       "why": "runs Den as a process (declared): its subject"
     },
     {
-      "when": ["src/page-frame/ui/shell.js"],
+      "when": ["src/page-frame/ui/shell.js", "src/ui/server/public/i18n/en.js"],
       "run": ["tests/unit/server/own-mode-row.test.ts"],
       "why": "runs Den as a process (declared): its subject"
     },
     {
-      "when": ["src/page-frame/ui/shell.js"],
+      "when": ["src/page-frame/ui/shell.js", "src/ui/server/public/i18n/en.js"],
       "run": ["tests/unit/server/project-mcp-settings.test.ts"],
       "why": "runs Den as a process (declared): its subject"
     },

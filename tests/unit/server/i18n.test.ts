@@ -53,7 +53,7 @@ function catalogs(...files: string[]): {
 
 const NON_EN = UI_LANGUAGES.filter((l) => l !== "en");
 const { messages, languages } = catalogs(
-  ...NON_EN.map((l) => `i18n/${l}.js`),
+  ...UI_LANGUAGES.map((l) => `i18n/${l}.js`),
   "../../../page-frame/ui/shell.js",
 );
 const EN = messages.en;
@@ -144,7 +144,7 @@ describe("the catalogs", () => {
     };
     const twice: Record<string, string[]> = {};
     for (const [file, start] of [
-      ["../../../page-frame/ui/shell.js", /^ {2}MESSAGES\.en = \{/],
+      ["i18n/en.js", /^ {2}m\.en = \{/],
       ["i18n/es.js", /^ {2}m\.es = \{/],
       ["i18n/ja.js", /^ {2}m\.ja = \{/],
     ] as const) {

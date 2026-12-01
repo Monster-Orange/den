@@ -45,7 +45,7 @@ describe("the bell line after the terminal host restarts", () => {
       const n = note(resumed, t);
       expect(n.text).not.toMatch(/\(0\)|: -|\bOpen\b/);
       for (const file of [
-        "../../../page-frame/ui/shell.js",
+        "i18n/en.js",
         "i18n/es.js",
         "i18n/ja.js",
       ]) {
@@ -87,7 +87,7 @@ describe("issue 597: the bell names the agents cut mid-turn", () => {
       expect(n.text).toMatch(/a, c/);
       expect(n.msg.vars.cut).toBe("a, c");
       for (const file of [
-        "../../../page-frame/ui/shell.js",
+        "i18n/en.js",
         "i18n/es.js",
         "i18n/ja.js",
       ]) {

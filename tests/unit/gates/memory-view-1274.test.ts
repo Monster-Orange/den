@@ -154,7 +154,7 @@ describe("the Gate pop-up and its words (issue 1274)", () => {
   });
   it("en, es and ja each have the words, with their numbers", () => {
     for (const f of [
-      "../../../page-frame/ui/shell.js",
+      "i18n/en.js",
       "i18n/es.js",
       "i18n/ja.js",
     ]) {
