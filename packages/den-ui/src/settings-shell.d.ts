@@ -47,6 +47,8 @@ export interface ShellMultiPickerRow {
   value: string[];
   /** `tag`: the kind, shown on each chip ("Project", "Repo"); a token with no item takes its group's tag by prefix ("repo:"). */
   groups: { id?: string; label: string; tag?: string; items: { value: string; label: string; hint?: string }[] }[];
+  /** Last known names for chosen tokens that no longer match an item: drawn with their kind tag and "(gone)". */
+  names?: Record<string, string>;
   /** "+ <addLabel>" (default: the kit's "Add"). */
   addLabel?: string;
   filterLabel?: string;
