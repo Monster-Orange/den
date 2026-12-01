@@ -10074,9 +10074,11 @@
         var isCat = cats.some(function (c) {
           return c.id === want;
         });
-        var pane = isCat
-          ? null
-          : m.accountPaneFor(want, (api && api.settings && api.settings()) || []);
+        var pane =
+          m.movedCategory(want) ||
+          (isCat
+            ? null
+            : m.accountPaneFor(want, (api && api.settings && api.settings()) || []));
         if (!pane) return openSettings(want);
         var u = new URL(location.href);
         u.searchParams.delete("settings");
