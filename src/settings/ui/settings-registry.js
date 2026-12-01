@@ -55,7 +55,7 @@ export const DEN_SETTING_CATEGORIES = [
     id: "agents",
     level: "den",
     label: "Agents",
-    order: 55,
+    order: 55.7,
     description:
       "The runtimes agents run on, installed first. Paths you set are this machine's only: everywhere (config/local/user.yml) or for one project (config/local/workspaces.yml), which wins.",
   },
@@ -79,7 +79,7 @@ export const DEN_SETTING_CATEGORIES = [
     id: "access",
     level: "den",
     label: "Access",
-    order: 57,
+    order: 54,
     description:
       "Reach this Den from your other devices: sign in with GitHub as its owner, or pair a device with a one-time link. On localhost nothing asks.",
   },
@@ -87,7 +87,7 @@ export const DEN_SETTING_CATEGORIES = [
     id: "embed",
     level: "den",
     label: "Embedding",
-    order: 57.5,
+    order: 58.5,
     description:
       "Let other web apps link to your agents. A link fills an agent's message box. Nothing is sent until you press Send.",
   },
@@ -103,7 +103,7 @@ export const DEN_SETTING_CATEGORIES = [
     id: "server",
     level: "den",
     label: "Server",
-    order: 59,
+    order: 54.5,
     description:
       "The Den web server this page talks to. A restart keeps agents and services running.",
   },
