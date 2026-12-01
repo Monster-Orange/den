@@ -1,3 +1,5 @@
+import { criticalShell, isWriteKind, listAct } from "./write-kinds.js";
+import { watchShell } from "./watch-picks.js";
 import {
   renderRuntimes,
   runtimesAct,
@@ -699,6 +701,12 @@ export const PAGE_ROWS = [
     keywords: ["watch", "watched", "favorite", "approval", "allow", "ask"],
     scope: "workspace",
     control: { type: "text" },
+    shell: async (ctx, row) =>
+      watchShell(ctx, row, ctx.wsSettings?.approvals_watch),
+    act: (action, ctx, el, value) =>
+      listAct(action, ctx.wsSettings?.approvals_watch, value, (v) =>
+        ctx.saveWorkspace({ approvals_watch: v || null }),
+      ),
     read: (ctx) => (ctx.wsSettings?.approvals_watch ?? []).join(", "),
     write: (v, ctx) =>
       ctx.saveWorkspace({ approvals_watch: String(v ?? "").trim() || null }),
@@ -712,6 +720,16 @@ export const PAGE_ROWS = [
     keywords: ["critical", "approval", "allow", "ask", "policy"],
     scope: "workspace",
     control: { type: "text" },
+    shell: (ctx, row) =>
+      criticalShell(ctx, row, ctx.wsSettings?.approvals_critical),
+    act: (action, ctx, el, value) =>
+      listAct(
+        action,
+        ctx.wsSettings?.approvals_critical,
+        value,
+        (v) => ctx.saveWorkspace({ approvals_critical: v || null }),
+        isWriteKind,
+      ),
     read: (ctx) => (ctx.wsSettings?.approvals_critical ?? []).join(", "),
     write: (v, ctx) =>
       ctx.saveWorkspace({
@@ -887,6 +905,11 @@ export const PAGE_ROWS = [
     scope: "user",
     keys: ["approvals_watch"],
     control: { type: "text" },
+    shell: async (ctx, row) => watchShell(ctx, row, ctx.data.approvals_watch),
+    act: (action, ctx, el, value) =>
+      listAct(action, ctx.data.approvals_watch, value, (v) =>
+        ctx.post({ approvals_watch: v || null }),
+      ),
     read: (ctx) => (ctx.data.approvals_watch ?? []).join(", "),
     write: (v, ctx) =>
       ctx.post({ approvals_watch: String(v ?? "").trim() || null }),
@@ -901,6 +924,15 @@ export const PAGE_ROWS = [
     scope: "user",
     keys: ["approvals_critical"],
     control: { type: "text" },
+    shell: (ctx, row) => criticalShell(ctx, row, ctx.data.approvals_critical),
+    act: (action, ctx, el, value) =>
+      listAct(
+        action,
+        ctx.data.approvals_critical,
+        value,
+        (v) => ctx.post({ approvals_critical: v || null }),
+        isWriteKind,
+      ),
     read: (ctx) => (ctx.data.approvals_critical ?? []).join(", "),
     write: (v, ctx) =>
       ctx.post({ approvals_critical: String(v ?? "").trim() || null }),

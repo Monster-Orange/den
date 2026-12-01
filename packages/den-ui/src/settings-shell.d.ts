@@ -25,6 +25,8 @@ export interface ShellLevel {
 /** A row in a pane: one of the kit's row kinds. The product never draws its own. */
 export type ShellRow =
   | ({ kind: "toggle"; /** A personal preference: a switch that saves on change through onChange, with no Save button and no who/last line, only Saving…/Saved/error. */ instant?: boolean } & SettingRowOptions)
+  | ({ kind: "multipicker" } & ShellMultiPickerRow)
+  | ({ kind: "toggles" } & ShellTogglesRow)
   | ({ kind: "text" } & ShellTextRow)
   | ({ kind: "picker" } & ShellPickerRow)
   | ({ kind: "pickers" } & ShellPickersRow)
@@ -32,6 +34,36 @@ export type ShellRow =
   | ({ kind: "action" } & ShellActionRow)
   | ({ kind: "list" } & ShellListRow)
   | { kind: "note"; id: string; html: string; attrs?: Record<string, string> };
+
+/**
+ * Many chosen items as removable chips; "+ Add" opens a filterable list in
+ * the product's groups (chosen items greyed). onChange(id, string[]) on each
+ * add or remove; an unknown value shows as its raw token.
+ */
+export interface ShellMultiPickerRow {
+  id: string;
+  label: string;
+  help?: string;
+  value: string[];
+  groups: { id?: string; label: string; items: { value: string; label: string; hint?: string }[] }[];
+  /** "+ <addLabel>" (default: the kit's "Add"). */
+  addLabel?: string;
+  filterLabel?: string;
+  /** Shown when nothing is chosen (default: the kit's "None yet"). */
+  empty?: string;
+  readOnly?: boolean;
+}
+
+/** Grouped switches; onChange(id, string[]) carries the values that are on. */
+export interface ShellTogglesRow {
+  id: string;
+  name?: string;
+  label: string;
+  help?: string;
+  value: string[];
+  groups: { label?: string; items: { value: string; label: string; help?: string }[] }[];
+  readOnly?: boolean;
+}
 
 type ShellForm = { action: string; method?: string; csrf?: string; field?: string };
 
@@ -219,7 +251,7 @@ export interface SettingsShellOptions {
   onFail?: (url: string, why: string) => void;
   /**
    * Saves rows that have no `form` (Den's JSON POST): toggle, text, picker,
-   * number and pickers items. Resolve when saved; reject (an Error with the
+   * number, pickers items, and toggles/multipicker (a string[]). Resolve when saved; reject (an Error with the
    * words to show) and the kit shows it on the row. The row stays in the pane.
    */
   onChange?: (id: string, value: unknown, el: Element) => Promise<unknown> | unknown;
