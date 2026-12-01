@@ -4,7 +4,6 @@ import {
   AgentError,
   FRESH_NOTE,
   agentRecord,
-  askForHandoff,
   changePersona,
   checkInstruction,
   checkRepoName,
@@ -54,6 +53,7 @@ import {
   principalOf,
 } from "../sign-in/request-guard.js";
 import { agentResumeRefusal } from "../ui/server/agent-resume-grant.js";
+import { handoffRoute } from "./handoff-cli.js";
 import { clearAgentCompacting } from "../ui/server/context-watch-service.js";
 import { getStateDir } from "../shared/paths.js";
 import { isServerScope } from "../shared/agents/server-agent.js";
@@ -819,22 +819,10 @@ export async function handleAgentRoutes(
       audit(what);
       sendJson(res, { ok: true, agent: r.rec.id, clearedAt: r.clearedAt });
     } else if (verb === "handoff") {
-      const body = await jsonBody(req);
-      for (const k of Object.keys(body))
-        if (k !== "relaunch")
-          throw new AgentError(`${k}: unknown field (handoff takes relaunch)`, {
-            usage: true,
-          });
-      const relaunch = body.relaunch === true;
-      const rec = await askForHandoff(d, id!, ws, undefined, { relaunch });
-      what = `ask ${rec.id} for its handoff in ${ws}${relaunch ? ", then relaunch" : ""}${rec.resumed ? " (resumed to write it)" : ""}`;
+      const r = await handoffRoute(d, id!, ws, await jsonBody(req));
+      what = r.what;
       audit(what);
-      sendJson(res, {
-        ok: true,
-        agent: rec.id,
-        relaunch,
-        ...(rec.resumed ? { resumed: true } : {}),
-      });
+      sendJson(res, r.json);
     } else if (verb === "relaunch") {
       const body = await jsonBody(req);
       for (const k of Object.keys(body))
