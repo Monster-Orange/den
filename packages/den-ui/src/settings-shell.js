@@ -6,6 +6,7 @@ import { buttonClass } from "./button.js";
 import { switchHtml } from "./switch.js";
 import { askConfirm } from "./dialog.js";
 import { esc, kitT } from "./strings.js";
+import { icon } from "./icons.js";
 
 const SHOWN_RADIOS = 6;
 const shellId = (kind) => `dn-${kind}`;
@@ -23,6 +24,24 @@ const errId = (id) => `${id}-err`;
 const errHtml = (id, error) =>
   error ? `<p class="dn-k-err" id="${esc(errId(id))}" role="alert">${esc(error)}</p>` : "";
 const invalid = (id, error) => (error ? ` aria-invalid="true" aria-describedby="${esc(errId(id))}"` : "");
+const counted = (r) => r.maxLength != null && r.type !== "number" && !r.readOnly && r.counter !== false;
+const countId = (id) => `${id}-n`;
+const described = (r) => {
+  const ids = [r.error ? errId(r.id) : null, counted(r) ? countId(r.id) : null].filter(Boolean);
+  return (r.error ? ' aria-invalid="true"' : "") + (ids.length ? ` aria-describedby="${esc(ids.join(" "))}"` : "");
+};
+const countText = (lang, n, max) => kitT(lang, "kit.form.count", { n, max });
+const countState = (n, max) => (n >= max ? "full" : n >= max * 0.9 ? "near" : "");
+const countHtml = (r) => {
+  if (!counted(r)) return "";
+  const n = [...String(Array.isArray(r.value) ? r.value.join("\n") : (r.value ?? ""))].length;
+  const st = countState(n, r.maxLength);
+  return (
+    `<span class="dn-k-count${st ? ` dn-k-${st}` : ""}" id="${esc(countId(r.id))}" data-dn-max="${esc(r.maxLength)}" data-lang="${esc(r.lang ?? "en")}" data-st="${st}">` +
+    `${icon("warn")}<span class="dn-k-cn">${esc(countText(r.lang ?? "en", n, r.maxLength))}</span></span>` +
+    `<span class="dn-k-sr" role="status" aria-live="polite" data-dn-count-live></span>`
+  );
+};
 const head = (r) =>
   `<span class="dn-k-l">${esc(r.label)}</span>` + (r.help ? `<span class="dn-k-h">${esc(r.help)}</span>` : "");
 const btn = (label, o = {}) =>
@@ -60,9 +79,11 @@ function inputHtml(r) {
     (r.autofocus ? " autofocus" : "") +
     req;
   const val = Array.isArray(r.value) ? r.value.join("\n") : (r.value ?? "");
+  const desc = described(r);
+  const mono = r.mono ? ' class="dn-k-mono"' : "";
   if (r.multiline)
-    return `<textarea name="${name}" id="${esc(r.id)}-i" rows="${esc(r.rows ?? 4)}"${r.maxLength != null ? ` maxlength="${esc(r.maxLength)}"` : ""}${r.placeholder ? ` placeholder="${esc(r.placeholder)}"` : ""}${req}${invalid(r.id, r.error)}${ro}>${esc(val)}</textarea>`;
-  const input = `<input type="${type}" name="${name}" id="${esc(r.id)}-i" value="${esc(val)}"${bounds}${r.placeholder ? ` placeholder="${esc(r.placeholder)}"` : ""}${invalid(r.id, r.error)}${ro}>`;
+    return `<textarea name="${name}" id="${esc(r.id)}-i"${mono} rows="${esc(r.rows ?? 4)}"${r.maxLength != null ? ` maxlength="${esc(r.maxLength)}"` : ""}${r.placeholder ? ` placeholder="${esc(r.placeholder)}"` : ""}${req}${desc}${ro}>${esc(val)}</textarea>`;
+  const input = `<input type="${type}" name="${name}" id="${esc(r.id)}-i"${mono} value="${esc(val)}"${bounds}${r.placeholder ? ` placeholder="${esc(r.placeholder)}"` : ""}${desc}${ro}>`;
   return r.unit ? `<span class="dn-k-unit">${input}<span class="dn-k-u">${esc(r.unit)}</span></span>` : input;
 }
 
@@ -83,6 +104,15 @@ function fieldHtml(r) {
       `</fieldset>`
     );
   if (r.kind === "toggle") return `<div class="dn-k-f dn-k-f-toggle" data-entry="${esc(r.id)}">${inputHtml(r)}</div>`;
+  if (r.kind === "group")
+    return `<div class="dn-k-fg"${r.id ? ` data-entry="${esc(r.id)}"` : ""}><h4 class="dn-k-fg-l">${esc(r.label)}</h4>${r.help ? `<span class="dn-k-h">${esc(r.help)}</span>` : ""}</div>`;
+  if (r.kind === "value")
+    return (
+      `<div class="dn-k-f dn-k-f-value" data-entry="${esc(r.id)}"><span class="dn-k-l" id="${esc(r.id)}-l">${esc(r.label)}</span>` +
+      `<span class="dn-k-v${r.mono ? " dn-k-mono" : ""}">${esc(r.value ?? "")}</span>` +
+      (r.help ? `<span class="dn-k-h">${esc(r.help)}</span>` : "") +
+      `</div>`
+    );
   const req = r.required ? ` <span class="dn-k-req">${esc(kitT(r.lang ?? "en", "kit.form.required"))}</span>` : "";
   const lab =
     r.kind === "picker"
@@ -92,6 +122,7 @@ function fieldHtml(r) {
     `<div class="dn-k-f dn-k-f-${r.kind}"${r.inForm ? ` data-entry="${esc(r.id)}"` : ""}>${lab}` +
     (r.help ? `<span class="dn-k-h">${esc(r.help)}</span>` : "") +
     inputHtml(r) +
+    countHtml(r) +
     (r.source ? `<span class="dn-k-src">${esc(r.source)}</span>` : "") +
     (r.preview ? `<div class="dn-k-preview" data-dn-preview="${esc(r.id)}">${r.preview}</div>` : "") +
     errHtml(r.id, r.error) +
@@ -255,6 +286,17 @@ function rowHtml(r, lang) {
         errHtml(r.id, r.error) +
         (r.rows ?? []).map((f) => fieldHtml({ lang, ...f, inForm: true })).join("") +
         `<div class="dn-k-act${r.cancel ? " dn-k-foot" : ""}">` +
+        (r.aside
+          ? btn(r.aside.label, {
+              type: r.aside.formAction ? "submit" : "button",
+              variant: r.aside.danger === false ? "secondary" : "danger",
+              size: r.cancel ? "md" : "sm",
+              cls: "dn-k-aside",
+              attrs:
+                (r.aside.formAction ? ` formaction="${esc(r.aside.formAction)}" formnovalidate` : "") +
+                actionAttrs({ action: r.aside.formAction ? null : (r.aside.action ?? "aside"), confirm: r.aside.confirm }),
+            })
+          : "") +
         (r.cancel
           ? r.cancel.href
             ? `<a class="${buttonClass("secondary", "md")}" href="${esc(r.cancel.href)}"${r.cancel.inPane ? " data-dn-in-pane" : ""}>${esc(r.cancel.label ?? kitT(lang, "kit.verb.cancel"))}</a>`
@@ -508,7 +550,7 @@ export function mountSettingsShell(o) {
     e.preventDefault();
     const method = (f.getAttribute("method") || "get").toUpperCase();
     const data = new FormData(f, e.submitter ?? undefined);
-    const u = new URL(f.getAttribute("action") || location.href, location.href);
+    const u = new URL(e.submitter?.getAttribute("formaction") || f.getAttribute("action") || location.href, location.href);
     if (method === "GET") for (const [k, v] of data) u.searchParams.set(k, String(v));
     f.setAttribute("aria-busy", "true");
     const r = await fetch(u, { method, body: method === "GET" ? undefined : data, credentials: "same-origin", headers }).catch(() => null);
@@ -698,7 +740,7 @@ export function mountSettingsShell(o) {
     for (const f of root.querySelectorAll?.("form.dn-k-form") ?? []) {
       if (!f.querySelector("[required]")) continue;
       const ok = [...f.querySelectorAll("[required]")].every((i) => String(i.value).trim() !== "");
-      for (const b of f.querySelectorAll('button[type="submit"]')) {
+      for (const b of f.querySelectorAll('button[type="submit"]:not([formnovalidate])')) {
         b.disabled = !ok;
         b.toggleAttribute("aria-disabled", !ok);
         if (!ok) b.setAttribute("aria-disabled", "true");
@@ -706,6 +748,22 @@ export function mountSettingsShell(o) {
     }
   };
   const onReqInput = (e) => {
+    const t = e.target;
+    const n = t.id && t.closest?.(sel) ? document.getElementById(`${t.id.replace(/-i$/, "")}-n`) : null;
+    if (n?.dataset.dnMax) {
+      const max = Number(n.dataset.dnMax);
+      const len = [...t.value].length;
+      const lang = n.dataset.lang || "en";
+      const st = countState(len, max);
+      n.querySelector(".dn-k-cn").textContent = countText(lang, len, max);
+      n.classList.toggle("dn-k-near", st === "near");
+      n.classList.toggle("dn-k-full", st === "full");
+      const live = n.nextElementSibling?.matches("[data-dn-count-live]") ? n.nextElementSibling : null;
+      const rank = { "": 0, near: 1, full: 2 };
+      if (live && rank[st] > rank[n.dataset.st ?? ""]) live.textContent = kitT(lang, st === "full" ? "kit.form.countFull" : "kit.form.countNear", { n: len, max });
+      else if (live && !st) live.textContent = "";
+      n.dataset.st = st;
+    }
     const f = e.target.form;
     if (f?.matches?.(`${sel} form.dn-k-form`)) reqForms(f.parentElement);
   };

@@ -280,6 +280,9 @@ export const en = {
   "kit.tg.count": "{on} of {n} on",
   "kit.mp.gone": "(gone)",
   "kit.form.required": "(required)",
+  "kit.form.count": "{n} / {max}",
+  "kit.form.countNear": "{n} of {max} characters",
+  "kit.form.countFull": "{n} of {max} characters, limit reached",
   "kit.verb.tryAgain": "Try again",
 };
 
@@ -572,6 +575,9 @@ export const es = {
   "kit.tg.count": "{on} de {n} activados",
   "kit.mp.gone": "(ya no existe)",
   "kit.form.required": "(obligatorio)",
+  "kit.form.count": "{n} / {max}",
+  "kit.form.countNear": "{n} de {max} caracteres",
+  "kit.form.countFull": "{n} de {max} caracteres, límite alcanzado",
   "kit.verb.tryAgain": "Reintentar",
 };
 
@@ -864,6 +870,9 @@ export const ja = {
   "kit.tg.count": "{n} 件中 {on} 件オン",
   "kit.mp.gone": "（削除済み）",
   "kit.form.required": "（必須）",
+  "kit.form.count": "{n} / {max}",
+  "kit.form.countNear": "{max}文字中{n}文字",
+  "kit.form.countFull": "{max}文字中{n}文字、上限に達しました",
   "kit.verb.tryAgain": "再試行",
 };
 
