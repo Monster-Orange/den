@@ -245,7 +245,7 @@ function alertRows() {
     })),
     {
       id: "notifications.push_timeout",
-      category: "notifications",
+      category: "alerts-server",
       label: "Push wait",
       description:
         "How long __DEN_TITLE__ waits for a push service to take one alert for a device. After this, that alert is left; the next one tries again. __DEN_CLI__ config alerts.push_timeout_seconds=30",
@@ -258,7 +258,7 @@ function alertRows() {
     },
     {
       id: "notifications.push_ttl",
-      category: "notifications",
+      category: "alerts-server",
       label: "Push kept for",
       description:
         "How long a push service keeps an alert for a device that is off or offline, in seconds. 86400 is a day; 0 drops it unless the device is on now. __DEN_CLI__ config alerts.push_ttl_seconds=86400",
@@ -271,7 +271,7 @@ function alertRows() {
     },
     {
       id: "notifications.tab_first",
-      category: "notifications",
+      category: "alerts-server",
       label: "Open tab first",
       description:
         "When a __DEN_TITLE__ tab is open and in front on a device that also gets push, the tab shows the alert and the push to that device is skipped. If the tab hasn't shown it within this many seconds, the push goes. __DEN_CLI__ config alerts.tab_first_seconds=3",
@@ -284,7 +284,7 @@ function alertRows() {
     },
     {
       id: "notifications.max_streams",
-      category: "notifications",
+      category: "alerts-server",
       label: "Open tabs that get alerts",
       description:
         "How many open __DEN_TITLE__ tabs of yours get alerts at once. Past this, the oldest stops getting them until it is reloaded. __DEN_CLI__ config alerts.max_streams=20",
