@@ -7,6 +7,11 @@ export interface SwitchModel {
   help?: string;
   /** The input's id (default: den-sw-N). */
   id?: string;
+  /** A short tag after the label ("Set here"). */
+  badge?: string;
+  /** The form field's name (and value, default "1") when it posts in a form. */
+  name?: string;
+  value?: string;
 }
 
 export interface SwitchOptions {

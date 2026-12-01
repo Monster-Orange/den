@@ -25,6 +25,8 @@ export interface ShellLevel {
 /** A row in a pane: one of the kit's row kinds. The product never draws its own. */
 export type ShellRow =
   | ({ kind: "toggle"; /** A personal preference: a switch that saves on change through onChange, with no Save button and no who/last line, only Saving…/Saved/error. */ instant?: boolean } & SettingRowOptions)
+  | ({ kind: "multipicker" } & ShellMultiPickerRow)
+  | ({ kind: "toggles" } & ShellTogglesRow)
   | ({ kind: "text" } & ShellTextRow)
   | ({ kind: "picker" } & ShellPickerRow)
   | ({ kind: "pickers" } & ShellPickersRow)
@@ -32,6 +34,44 @@ export type ShellRow =
   | ({ kind: "action" } & ShellActionRow)
   | ({ kind: "list" } & ShellListRow)
   | { kind: "note"; id: string; html: string; attrs?: Record<string, string> };
+
+/**
+ * Many chosen items as removable chips; "+ Add" opens a filterable list in
+ * the product's groups (chosen items greyed). onChange(id, string[]) on each
+ * add or remove; an unknown value shows as its raw token.
+ */
+export interface ShellMultiPickerRow {
+  id: string;
+  label: string;
+  help?: string;
+  value: string[];
+  /** `tag`: the kind, shown on each chip ("Project", "Repo"); a token with no item takes its group's tag by prefix ("repo:"). */
+  groups: { id?: string; label: string; tag?: string; items: { value: string; label: string; hint?: string }[] }[];
+  /** Last known names for chosen tokens that no longer match an item: drawn with their kind tag and "(gone)". */
+  names?: Record<string, string>;
+  /** "+ <addLabel>" (default: the kit's "Add"). */
+  addLabel?: string;
+  filterLabel?: string;
+  /** Shown when nothing is chosen (default: the kit's "None yet"). */
+  empty?: string;
+  readOnly?: boolean;
+}
+
+/** Grouped switches; onChange(id, string[]) carries the values that are on. */
+export interface ShellTogglesRow {
+  id: string;
+  name?: string;
+  label: string;
+  help?: string;
+  value: string[];
+  /**
+   * A labelled group folds: its header shows "<on> of <n> on", and it is open
+   * when any switch in it is on (or `open`). `badge`: a short tag after the
+   * label ("Set here").
+   */
+  groups: { label?: string; open?: boolean; items: { value: string; label: string; help?: string; badge?: string }[] }[];
+  readOnly?: boolean;
+}
 
 type ShellForm = { action: string; method?: string; csrf?: string; field?: string };
 
@@ -49,7 +89,35 @@ export interface ShellTextRow extends Omit<SettingFieldOptions, "label" | "help"
   /** Drawn at once (aria-invalid, aria-describedby). */
   error?: string;
   save?: string;
+  /** A textarea (`rows` lines, default 4). */
+  multiline?: boolean;
+  rows?: number;
+  required?: boolean;
+  /** With `maxLength`, a "12 / 80" counter under the box (amber near the limit); `counter: false` hides it. */
+  maxLength?: number;
+  counter?: boolean;
+  /** Monospace text: prompts, keys, paths. */
+  mono?: boolean;
+  autofocus?: boolean;
   form?: ShellForm | null;
+}
+
+/** A heading that starts a group of fields inside a form. */
+export interface ShellFormGroup {
+  kind: "group";
+  label: string;
+  help?: string;
+  id?: string;
+}
+
+/** A value shown, not edited, inside a form (an id, a source). It is not posted. */
+export interface ShellFormValue {
+  kind: "value";
+  id: string;
+  label: string;
+  value: string;
+  help?: string;
+  mono?: boolean;
 }
 
 /** Several fields with one primary button: name + short name, login + role. */
@@ -58,9 +126,20 @@ export interface ShellFormRow extends ShellForm {
   id: string;
   label?: string;
   help?: string;
-  rows: (({ kind: "text" } & ShellTextRow) | ({ kind: "picker" } & ShellPickerRow) | ({ kind: "toggle" } & SettingRowOptions))[];
+  rows: (({ kind: "text" } & ShellTextRow) | ({ kind: "picker" } & ShellPickerRow) | ({ kind: "toggle" } & SettingRowOptions) | ({ kind: "toggles" } & ShellTogglesRow) | ShellFormGroup | ShellFormValue)[];
   /** The button's words (default: the kit's Save). */
   submit?: string;
+  /**
+   * A Cancel beside Save (Save stays last). `href` is a link (`inPane`: it
+   * loads in the pane); else a button that fires dn:action {action: "cancel"}.
+   */
+  cancel?: { label?: string; href?: string; inPane?: boolean; action?: string };
+  /**
+   * One button at the left of the footer, danger by default (Delete persona).
+   * `formAction` posts the form there (required fields don't block it); else
+   * it fires dn:action {action, row}. `confirm` asks first, as on ShellButton.
+   */
+  aside?: { label: string; formAction?: string; action?: string; danger?: boolean; confirm?: ShellButton["confirm"] };
   danger?: boolean;
   /** A whole-form error (role=alert). */
   error?: string;
@@ -79,7 +158,11 @@ export interface ShellButton {
   primary?: boolean;
   /** Drawn but not usable (↑ on the first row): a real disabled button. */
   disabled?: boolean;
+  /** In a list row: a switch instead of a button ("Shown"); saves at once as onChange(action, checked). `label` is its accessible name. */
+  switch?: boolean;
+  checked?: boolean;
   /** Ask first (the kit's askConfirm). `steps` asks each in turn. */
+  /** Asked first. `body` is one line under the title: what happens ("Agents already using it keep their current prompt."). */
   confirm?: { title?: string; body?: string; okLabel?: string; danger?: boolean; steps?: { title?: string; body?: string; okLabel?: string }[] };
   attrs?: Record<string, string>;
 }
@@ -113,6 +196,7 @@ export interface ShellPickerRow {
   error?: string;
   /** With a form, it posts on change (a Save shows with no script). */
   form?: ShellForm | null;
+  required?: boolean;
 }
 
 /** One label, many name → select lines (Per-language IDE). Each item saves as onChange(item.id, value). */
@@ -128,8 +212,14 @@ export interface ShellListRow {
   id: string;
   label: string;
   help?: string;
-  /** Kit list rows; `actions` draw beside each (Remove, Set path…). */
-  rows: (ListRowOptions & { actions?: ShellButton[] })[];
+  /**
+   * ↑ ↓ on every row (↑ off on the first, ↓ off on the last), named
+   * "Move <title> up/down". They fire dn:action {action: "move-up" | "move-down",
+   * row: <list id>, item: <row id or index>}.
+   */
+  move?: boolean;
+  /** Kit list rows (give each an `id` for move); `actions` draw beside each (Remove, Set path…). */
+  rows: (ListRowOptions & { id?: string; actions?: ShellButton[] })[];
   /** The kit pager's next/previous links; they load inside the pane. */
   pager?: { prev?: string; next?: string; label?: string };
   /** "+ Add …" under the list: a link, or an inline form that opens in place. */
@@ -219,7 +309,7 @@ export interface SettingsShellOptions {
   onFail?: (url: string, why: string) => void;
   /**
    * Saves rows that have no `form` (Den's JSON POST): toggle, text, picker,
-   * number and pickers items. Resolve when saved; reject (an Error with the
+   * number, pickers items, and toggles/multipicker (a string[]). Resolve when saved; reject (an Error with the
    * words to show) and the kit shows it on the row. The row stays in the pane.
    */
   onChange?: (id: string, value: unknown, el: Element) => Promise<unknown> | unknown;

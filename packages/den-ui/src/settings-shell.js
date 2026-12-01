@@ -3,8 +3,10 @@ import { settingRowHtml, hydrateSettingRow, settingStateText } from "./setting-r
 import { settingFieldHtml, hydrateSettingField } from "./setting-field.js";
 import { listRowHtml } from "./list-row.js";
 import { buttonClass } from "./button.js";
+import { switchHtml } from "./switch.js";
 import { askConfirm } from "./dialog.js";
 import { esc, kitT } from "./strings.js";
+import { icon } from "./icons.js";
 
 const SHOWN_RADIOS = 6;
 const shellId = (kind) => `dn-${kind}`;
@@ -22,6 +24,24 @@ const errId = (id) => `${id}-err`;
 const errHtml = (id, error) =>
   error ? `<p class="dn-k-err" id="${esc(errId(id))}" role="alert">${esc(error)}</p>` : "";
 const invalid = (id, error) => (error ? ` aria-invalid="true" aria-describedby="${esc(errId(id))}"` : "");
+const counted = (r) => r.maxLength != null && r.type !== "number" && !r.readOnly && r.counter !== false;
+const countId = (id) => `${id}-n`;
+const described = (r) => {
+  const ids = [r.error ? errId(r.id) : null, counted(r) ? countId(r.id) : null].filter(Boolean);
+  return (r.error ? ' aria-invalid="true"' : "") + (ids.length ? ` aria-describedby="${esc(ids.join(" "))}"` : "");
+};
+const countText = (lang, n, max) => kitT(lang, "kit.form.count", { n, max });
+const countState = (n, max) => (n >= max ? "full" : n >= max * 0.9 ? "near" : "");
+const countHtml = (r) => {
+  if (!counted(r)) return "";
+  const n = [...String(Array.isArray(r.value) ? r.value.join("\n") : (r.value ?? ""))].length;
+  const st = countState(n, r.maxLength);
+  return (
+    `<span class="dn-k-count${st ? ` dn-k-${st}` : ""}" id="${esc(countId(r.id))}" data-dn-max="${esc(r.maxLength)}" data-lang="${esc(r.lang ?? "en")}" data-st="${st}">` +
+    `${icon("warn")}<span class="dn-k-cn">${esc(countText(r.lang ?? "en", n, r.maxLength))}</span></span>` +
+    `<span class="dn-k-sr" role="status" aria-live="polite" data-dn-count-live></span>`
+  );
+};
 const head = (r) =>
   `<span class="dn-k-l">${esc(r.label)}</span>` + (r.help ? `<span class="dn-k-h">${esc(r.help)}</span>` : "");
 const btn = (label, o = {}) =>
@@ -30,8 +50,7 @@ const btn = (label, o = {}) =>
 function inputHtml(r) {
   const name = esc(r.name ?? r.id);
   const ro = r.readOnly ? " disabled" : "";
-  if (r.kind === "toggle")
-    return `<label class="dn-k-chk"><input type="checkbox" name="${name}" value="1"${r.checked ? " checked" : ""}${ro}> ${esc(r.label)}</label>`;
+  if (r.kind === "toggle") return switchHtml({ id: `${r.id}-i`, name: r.name ?? r.id, label: r.label, help: r.help, on: r.checked, disabled: r.readOnly });
   if (r.kind === "picker") {
     const opts = r.options ?? [];
     const style = r.style ?? (opts.length <= 4 && opts.every((o) => !o.hint && String(o.label).length <= 12) ? "seg" : opts.length <= SHOWN_RADIOS ? "radio" : "select");
@@ -47,30 +66,63 @@ function inputHtml(r) {
         `</span>`
       );
     return (
-      `<select name="${name}" id="${esc(r.id)}-i" aria-labelledby="${esc(r.id)}-l"${invalid(r.id, r.error)}${ro}>` +
+      `<select name="${name}" id="${esc(r.id)}-i" aria-labelledby="${esc(r.id)}-l"${r.required ? " required" : ""}${invalid(r.id, r.error)}${ro}>` +
       opts.map((o) => `<option value="${esc(o.value)}"${o.value === r.value ? " selected" : ""}${o.disabled ? " disabled" : ""}>${esc(o.label)}${o.hint ? ` (${esc(o.hint)})` : ""}</option>`).join("") +
       `</select>`
     );
   }
   const type = r.type === "number" ? "number" : "text";
-  const bounds = ["min", "max", "step"].map((k) => (r[k] != null ? ` ${k}="${esc(r[k])}"` : "")).join("");
+  const req = r.required ? " required" : "";
+  const bounds =
+    ["min", "max", "step"].map((k) => (r[k] != null ? ` ${k}="${esc(r[k])}"` : "")).join("") +
+    (r.maxLength != null ? ` maxlength="${esc(r.maxLength)}"` : "") +
+    (r.autofocus ? " autofocus" : "") +
+    req;
   const val = Array.isArray(r.value) ? r.value.join("\n") : (r.value ?? "");
+  const desc = described(r);
+  const mono = r.mono ? ' class="dn-k-mono"' : "";
   if (r.multiline)
-    return `<textarea name="${name}" id="${esc(r.id)}-i" rows="${esc(r.rows ?? 4)}"${invalid(r.id, r.error)}${ro}>${esc(val)}</textarea>`;
-  const input = `<input type="${type}" name="${name}" id="${esc(r.id)}-i" value="${esc(val)}"${bounds}${r.placeholder ? ` placeholder="${esc(r.placeholder)}"` : ""}${invalid(r.id, r.error)}${ro}>`;
+    return `<textarea name="${name}" id="${esc(r.id)}-i"${mono} rows="${esc(r.rows ?? 4)}"${r.maxLength != null ? ` maxlength="${esc(r.maxLength)}"` : ""}${r.placeholder ? ` placeholder="${esc(r.placeholder)}"` : ""}${req}${desc}${ro}>${esc(val)}</textarea>`;
+  const input = `<input type="${type}" name="${name}" id="${esc(r.id)}-i"${mono} value="${esc(val)}"${bounds}${r.placeholder ? ` placeholder="${esc(r.placeholder)}"` : ""}${desc}${ro}>`;
   return r.unit ? `<span class="dn-k-unit">${input}<span class="dn-k-u">${esc(r.unit)}</span></span>` : input;
 }
 
 function fieldHtml(r) {
-  if (r.kind === "toggle") return `<div class="dn-k-f dn-k-f-toggle" data-entry="${esc(r.id)}">${inputHtml(r)}${r.help ? `<span class="dn-k-h">${esc(r.help)}</span>` : ""}</div>`;
+  if (r.kind === "toggles")
+    return (
+      `<fieldset class="dn-k-f dn-k-f-toggles dn-k-tg" data-entry="${esc(r.id)}"${r.readOnly ? " disabled" : ""}${r.help ? ` aria-describedby="${esc(r.id)}-h"` : ""}>` +
+      `<legend class="dn-k-l">${esc(r.label)}</legend>` +
+      (r.help ? `<span class="dn-k-h" id="${esc(r.id)}-h">${esc(r.help)}</span>` : "") +
+      (r.groups ?? [{ items: r.items ?? [] }])
+        .map(
+          (g) =>
+            (g.label ? `<span class="dn-k-tg-l">${esc(g.label)}</span>` : "") +
+            (g.items ?? []).map((it) => switchHtml({ id: `${r.id}-${it.value}`, name: r.name ?? r.id, value: it.value, label: it.label, help: it.help, on: (r.value ?? []).includes(it.value), disabled: r.readOnly })).join(""),
+        )
+        .join("") +
+      errHtml(r.id, r.error) +
+      `</fieldset>`
+    );
+  if (r.kind === "toggle") return `<div class="dn-k-f dn-k-f-toggle" data-entry="${esc(r.id)}">${inputHtml(r)}</div>`;
+  if (r.kind === "group")
+    return `<div class="dn-k-fg"${r.id ? ` data-entry="${esc(r.id)}"` : ""}><h4 class="dn-k-fg-l">${esc(r.label)}</h4>${r.help ? `<span class="dn-k-h">${esc(r.help)}</span>` : ""}</div>`;
+  if (r.kind === "value")
+    return (
+      `<div class="dn-k-f dn-k-f-value" data-entry="${esc(r.id)}"><span class="dn-k-l" id="${esc(r.id)}-l">${esc(r.label)}</span>` +
+      `<span class="dn-k-v${r.mono ? " dn-k-mono" : ""}">${esc(r.value ?? "")}</span>` +
+      (r.help ? `<span class="dn-k-h">${esc(r.help)}</span>` : "") +
+      `</div>`
+    );
+  const req = r.required ? ` <span class="dn-k-req">${esc(kitT(r.lang ?? "en", "kit.form.required"))}</span>` : "";
   const lab =
     r.kind === "picker"
-      ? `<span class="dn-k-l" id="${esc(r.id)}-l">${esc(r.label)}</span>`
-      : `<label class="dn-k-l" for="${esc(r.id)}-i">${esc(r.label)}</label>`;
+      ? `<span class="dn-k-l" id="${esc(r.id)}-l">${esc(r.label)}${req}</span>`
+      : `<label class="dn-k-l" for="${esc(r.id)}-i">${esc(r.label)}${req}</label>`;
   return (
     `<div class="dn-k-f dn-k-f-${r.kind}"${r.inForm ? ` data-entry="${esc(r.id)}"` : ""}>${lab}` +
     (r.help ? `<span class="dn-k-h">${esc(r.help)}</span>` : "") +
     inputHtml(r) +
+    countHtml(r) +
     (r.source ? `<span class="dn-k-src">${esc(r.source)}</span>` : "") +
     (r.preview ? `<div class="dn-k-preview" data-dn-preview="${esc(r.id)}">${r.preview}</div>` : "") +
     errHtml(r.id, r.error) +
@@ -85,9 +137,11 @@ const actionAttrs = (a) =>
     ...(a.attrs ?? {}),
   });
 
-function actionsHtml(list, lang) {
+function actionsHtml(list, lang, name) {
   return (list ?? [])
     .map((a) => {
+      if (a.switch)
+        return `<label class="dn-k-rsw"><span class="dn-k-rsw-l" aria-hidden="true">${esc(a.label)}</span><input type="checkbox" role="switch" class="den-switch-input" data-den-switch data-dn-rsw="${esc(a.action ?? "")}" aria-label="${esc(name ? `${a.label}: ${name}` : a.label)}"${a.checked ? " checked" : ""}${a.disabled ? " disabled" : ""}></label>`;
       const variant = a.danger ? "danger" : a.primary ? "primary" : "secondary";
       const off = a.disabled ? " disabled" : "";
       if (a.href)
@@ -101,6 +155,67 @@ function actionsHtml(list, lang) {
     .join("");
 }
 
+const stateHtml = (r, lang) => `<span class="dn-k-state" role="status" aria-live="polite" data-lang="${esc(r.lang ?? lang)}"></span>`;
+
+function mpItems(r) {
+  const m = new Map();
+  for (const g of r.groups ?? []) for (const it of g.items ?? []) m.set(it.value, { ...it, group: g.label, tag: g.tag, live: true });
+  return m;
+}
+
+const prefixOf = (v) => (String(v).includes(":") ? String(v).split(":")[0] : "");
+
+function prefixTags(r) {
+  const m = new Map();
+  for (const g of r.groups ?? []) for (const it of g.items ?? []) if (g.tag && prefixOf(it.value) && !m.has(prefixOf(it.value))) m.set(prefixOf(it.value), { tag: g.tag, group: g.label });
+  return m;
+}
+
+function chipHtml(v, it, lang) {
+  const gone = !it?.live;
+  const label = it?.label ?? (String(v).includes(":") ? String(v).split(":").slice(1).join(":") : String(v));
+  return (
+    `<li class="dn-k-chip${gone ? " dn-k-chip-gone" : ""}" data-v="${esc(v)}"${it?.group ? ` title="${esc(it.group)}"` : ""}>${it?.tag ? `<span class="dn-k-chip-k">${esc(it.tag)}</span>` : ""}<span class="dn-k-chip-t">${esc(label)}</span>` +
+    (gone ? `<span class="dn-k-chip-g">${esc(kitT(lang, "kit.mp.gone"))}</span>` : "") +
+    `<button type="button" class="dn-k-chip-x" aria-label="${esc(kitT(lang, "kit.mp.remove", { label }))}"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></button></li>`
+  );
+}
+
+function multipickerHtml(r, lang) {
+  const items = mpItems(r);
+  const value = r.value ?? [];
+  const pop = `${r.id}-mp`;
+  const ro = !!r.readOnly;
+  return (
+    `<div class="dn-k-txt">${head(r)}</div>` +
+    `<ul class="dn-k-chips" aria-label="${esc(r.label)}" data-empty="${esc(r.empty ?? kitT(lang, "kit.mp.empty"))}">` +
+    value.map((v) => chipHtml(v, items.get(v) ?? { ...prefixTags(r).get(prefixOf(v)), label: r.names?.[v] }, lang)).join("") +
+    `</ul>` +
+    (ro
+      ? ""
+      : `<button type="button" class="${buttonClass("secondary", "sm")} dn-k-mp-add" aria-expanded="false" aria-controls="${esc(pop)}">+ ${esc(r.addLabel ?? kitT(lang, "kit.mp.add"))}</button>` +
+        `<div class="dn-k-mp-pop" id="${esc(pop)}" hidden>` +
+        `<input class="dn-k-mp-q" type="search" autocomplete="off" spellcheck="false" placeholder="${esc(r.filterLabel ?? kitT(lang, "kit.mp.filter"))}" aria-label="${esc(r.filterLabel ?? kitT(lang, "kit.mp.filter"))}">` +
+        `<div class="dn-k-mp-list">` +
+        (r.groups ?? [])
+          .map(
+            (g, gi) =>
+              `<div class="dn-k-mp-g" role="group" aria-labelledby="${esc(`${pop}-g${gi}`)}"><div class="dn-k-mp-gh" id="${esc(`${pop}-g${gi}`)}">${esc(g.label)}</div>` +
+              (g.items ?? [])
+                .map(
+                  (it) =>
+                    `<button type="button" class="dn-k-mp-opt" data-v="${esc(it.value)}" data-label="${esc(it.label)}" data-group="${esc(g.label)}"${g.tag ? ` data-tag="${esc(g.tag)}"` : ""}${value.includes(it.value) ? ' aria-disabled="true"' : ""}>` +
+                    `<span class="dn-k-mp-ol">${esc(it.label)}</span>${it.hint ? `<span class="dn-k-mp-oh">${esc(it.hint)}</span>` : ""}</button>`,
+                )
+                .join("") +
+              `</div>`,
+          )
+          .join("") +
+        `</div><p class="dn-k-mp-none" hidden data-none="${esc(kitT(lang, "kit.mp.none"))}"></p></div>`) +
+    stateHtml(r, lang)
+  );
+}
+
 function rowHtml(r, lang) {
   const wrap = (inner, cls = "") =>
     `<div class="dn-k dn-k-${r.kind}${cls}" data-dn-row="${esc(r.kind)}" data-entry="${esc(r.id)}"${attrsOf(r.attrs)}>${inner}</div>`;
@@ -108,12 +223,32 @@ function rowHtml(r, lang) {
     case "toggle":
       if (r.instant)
         return wrap(
-          `<label class="dn-k-chk dn-k-switch"><input type="checkbox" role="switch" name="${esc(r.name ?? r.id)}"${r.checked ? " checked" : ""}${r.readOnly ? " disabled" : ""}${r.help ? ` aria-describedby="${esc(r.id)}-h"` : ""}> <span class="dn-k-l">${esc(r.label)}</span></label>` +
-            (r.help ? `<span class="dn-k-h dn-k-fullw" id="${esc(r.id)}-h">${esc(r.help)}</span>` : "") +
+          switchHtml({ id: `${r.id}-i`, label: r.label, help: r.help, on: r.checked, disabled: r.readOnly }) +
             `<span class="dn-k-state" role="status" aria-live="polite" data-lang="${esc(r.lang ?? lang)}"></span>`,
           " dn-k-instant",
         );
       return wrap(settingRowHtml({ ...r, lang: r.lang ?? lang }));
+    case "multipicker":
+      return wrap(multipickerHtml(r, lang));
+    case "toggles":
+      return wrap(
+        `<div class="dn-k-txt">${head(r)}</div>` +
+          (r.groups ?? [])
+            .map((g) => {
+              const items = g.items ?? [];
+              const sw = items
+                .map((it) => switchHtml({ id: `${r.id}-${it.value}`, name: r.name ?? r.id, value: it.value, label: it.label, help: it.help, badge: it.badge, on: (r.value ?? []).includes(it.value), disabled: r.readOnly }))
+                .join("");
+              if (!g.label) return `<div class="dn-k-tg">${sw}</div>`;
+              const on = items.filter((it) => (r.value ?? []).includes(it.value)).length;
+              return (
+                `<details class="dn-k-tg dn-k-tg-fold"${on || g.open ? " open" : ""}><summary class="dn-k-tg-s" aria-expanded="${on || g.open ? "true" : "false"}"><svg class="dn-k-tg-c" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="dn-k-tg-l">${esc(g.label)}</span>` +
+                `<span class="dn-k-tg-n" data-of="${esc(kitT(r.lang ?? lang, "kit.tg.count", { on: "{on}", n: items.length }))}">${esc(kitT(r.lang ?? lang, "kit.tg.count", { on, n: items.length }))}</span></summary>${sw}</details>`
+              );
+            })
+            .join("") +
+          stateHtml(r, lang),
+      );
     case "text":
       if (!r.form && r.type !== "number") return wrap(settingFieldHtml({ ...r, lang: r.lang ?? lang }));
       return wrap(
@@ -149,9 +284,26 @@ function rowHtml(r, lang) {
         (r.label ? `<p class="dn-k-l dn-k-ftitle">${esc(r.label)}</p>` : "") +
         (r.help ? `<p class="dn-k-h">${esc(r.help)}</p>` : "") +
         errHtml(r.id, r.error) +
-        (r.rows ?? []).map((f) => fieldHtml({ ...f, inForm: true })).join("") +
-        `<div class="dn-k-act">${btn(r.submit ?? kitT(lang, "kit.verb.save"), { variant: r.danger ? "danger" : "primary" })}</div>` +
-        `</form>`
+        (r.rows ?? []).map((f) => fieldHtml({ lang, ...f, inForm: true })).join("") +
+        `<div class="dn-k-act${r.cancel ? " dn-k-foot" : ""}">` +
+        (r.aside
+          ? btn(r.aside.label, {
+              type: r.aside.formAction ? "submit" : "button",
+              variant: r.aside.danger === false ? "secondary" : "danger",
+              size: r.cancel ? "md" : "sm",
+              cls: "dn-k-aside",
+              attrs:
+                (r.aside.formAction ? ` formaction="${esc(r.aside.formAction)}" formnovalidate` : "") +
+                actionAttrs({ action: r.aside.formAction ? null : (r.aside.action ?? "aside"), confirm: r.aside.confirm }),
+            })
+          : "") +
+        (r.cancel
+          ? r.cancel.href
+            ? `<a class="${buttonClass("secondary", "md")}" href="${esc(r.cancel.href)}"${r.cancel.inPane ? " data-dn-in-pane" : ""}>${esc(r.cancel.label ?? kitT(lang, "kit.verb.cancel"))}</a>`
+            : btn(r.cancel.label ?? kitT(lang, "kit.verb.cancel"), { type: "button", size: r.cancel ? "md" : "sm", attrs: ` data-dn-action="${esc(r.cancel.action ?? "cancel")}"` })
+          : "") +
+        btn(r.submit ?? kitT(lang, "kit.verb.save"), { variant: r.danger ? "danger" : "primary", size: r.cancel ? "md" : "sm" }) +
+        `</div></form>`
       );
     case "action":
       return wrap(
@@ -159,14 +311,16 @@ function rowHtml(r, lang) {
           `<div class="dn-k-act">${actionsHtml(r.buttons, lang)}</div>`,
       );
     case "list": {
-      const rows = (r.rows ?? [])
-        .map((x) =>
-          listRowHtml({
-            ...x,
-            lang,
-            end: (x.end ?? "") + (x.actions?.length ? `<span class="dn-k-ra">${actionsHtml(x.actions, lang)}</span>` : ""),
-          }),
-        )
+      const all = r.rows ?? [];
+      const moveBtn = (x, i, dir) => {
+        const off = dir === "up" ? i === 0 : i === all.length - 1;
+        return `<button type="button" class="${buttonClass("secondary", "sm")} dn-k-mv" data-dn-action="move-${dir}" data-dn-item="${esc(x.id ?? String(i))}" aria-label="${esc(kitT(lang, `kit.lrow.move${dir === "up" ? "Up" : "Down"}`, { name: x.title }))}"${off ? " disabled" : ""}><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="${dir === "up" ? "M4 10l4-4 4 4" : "M4 6l4 4 4-4"}" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`;
+      };
+      const rows = all
+        .map((x, i) => {
+          const acts = (r.move ? moveBtn(x, i, "up") + moveBtn(x, i, "down") : "") + actionsHtml(x.actions, lang, x.title);
+          return listRowHtml({ ...x, lang, end: (x.end ?? "") + (acts ? `<span class="dn-k-ra">${acts}</span>` : "") });
+        })
         .join("");
       const pager = r.pager
         ? `<nav class="dn-k-pager" aria-label="${esc(r.pager.label ?? r.label)}">` +
@@ -182,8 +336,8 @@ function rowHtml(r, lang) {
       return wrap(
         `<div class="dn-k-txt">${head(r)}</div>` +
           (rows ? `<ul class="den-lrows" aria-label="${esc(r.label)}">${rows}</ul>` : `<p class="dn-k-empty">${esc(r.empty ?? "")}</p>`) +
-          pager +
-          add,
+          add +
+          pager,
       );
     }
     case "note":
@@ -283,7 +437,7 @@ export function mountSettingsShell(o) {
   });
   const currentBody = () => document.querySelector(`${sel} .dn-pane:not([hidden]) .dn-pane-body`);
   const currentPane = () => document.querySelector(`${sel} .dn-pane:not([hidden])`)?.dataset.pane ?? "";
-  const save = async (row, id, value, el) => {
+  const save = async (row, id, value, el, retry) => {
     if (!o.onChange) return;
     const st = row.querySelector(":scope > .dn-k-state");
     const say = (k) => {
@@ -297,12 +451,22 @@ export function mountSettingsShell(o) {
       say("saved");
     } catch (err) {
       say("");
-      if (el?.type === "checkbox" && row.matches(".dn-k-instant")) el.checked = !el.checked;
+      if (el?.type === "checkbox" && row.matches('.dn-k-instant, [data-dn-row="toggles"], .den-lrow')) el.checked = !el.checked;
+      const lang = row.querySelector(".dn-k-state")?.dataset.lang || document.documentElement.lang || "en";
       const p = document.createElement("p");
-      p.className = "dn-k-err";
+      p.className = "dn-k-err dn-k-err-save";
       p.setAttribute("role", "alert");
       p.dataset.dnSave = "";
-      p.textContent = err?.message || kitT(document.documentElement.lang || "en", "kit.dn.failed");
+      p.innerHTML = `<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><circle cx="8" cy="8" r="6.75" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 4.5v4M8 11.2v.1" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg><span></span>${btn(kitT(lang, "kit.verb.tryAgain"), { type: "button", cls: "dn-k-retry" })}`;
+      p.querySelector("span").textContent = err?.message || kitT(lang, "kit.dn.failed");
+      p.querySelector(".dn-k-retry").addEventListener("click", () => {
+        p.remove();
+        if (retry) return void retry();
+        if (el?.type === "checkbox" && row.matches('.dn-k-instant, [data-dn-row="toggles"], .den-lrow')) {
+          el.checked = !el.checked;
+          el.dispatchEvent(new Event("change", { bubbles: true }));
+        } else void save(row, id, value, el).catch(() => {});
+      });
       row.append(p);
       throw err;
     } finally {
@@ -321,12 +485,33 @@ export function mountSettingsShell(o) {
         else if (inner.matches(".dn-k-f")) continue;
         else hydrateSettingField(inner, { onSave: (v) => save(row, id, v, inner) });
       }
+    reqForms(body);
+    segFit(body);
+    segRo?.observe(body);
     if (o.onPane) o.onPane(currentPane(), body);
   };
   const onChangeEv = (e) => {
     const t = e.target;
     if (!o.onChange || !t.closest?.(sel) || t.form || !t.matches("input, select, textarea")) return;
-    const row = t.closest('[data-dn-row="picker"], [data-dn-row="pickers"], [data-dn-row="text"], .dn-k-instant');
+    if (t.matches("[data-dn-rsw]")) {
+      const lrow = t.closest(".den-lrow");
+      if (!lrow.querySelector(":scope > .dn-k-state")) lrow.insertAdjacentHTML("beforeend", `<span class="dn-k-state" role="status" aria-live="polite" data-lang="${esc(t.closest("[data-dn-row]")?.querySelector(".dn-k-state")?.dataset.lang ?? (document.documentElement.lang || "en"))}"></span>`);
+      void save(lrow, t.dataset.dnRsw, t.checked, t).catch(() => {});
+      return;
+    }
+    const row = t.closest('[data-dn-row="picker"], [data-dn-row="pickers"], [data-dn-row="text"], [data-dn-row="toggles"], .dn-k-instant');
+    if (row?.dataset.dnRow === "toggles") {
+      const counts = () => {
+        for (const d of row.querySelectorAll(".dn-k-tg-fold")) {
+          const n = d.querySelector(".dn-k-tg-n");
+          n.textContent = n.dataset.of.replace("{on}", String(d.querySelectorAll("input[data-den-switch]:checked").length));
+        }
+      };
+      counts();
+      const on = [...row.querySelectorAll("input[data-den-switch]:checked")].map((i) => i.value);
+      void save(row, row.dataset.entry, on, t).catch(counts);
+      return;
+    }
     if (!row || (row.dataset.dnRow === "text" && !row.querySelector(":scope > .dn-k-f"))) return;
     const id = row.dataset.dnRow === "pickers" ? t.name : row.dataset.entry;
     const value = t.type === "checkbox" ? t.checked : t.type === "number" ? (t.value === "" ? null : Number(t.value)) : t.value;
@@ -365,7 +550,7 @@ export function mountSettingsShell(o) {
     e.preventDefault();
     const method = (f.getAttribute("method") || "get").toUpperCase();
     const data = new FormData(f, e.submitter ?? undefined);
-    const u = new URL(f.getAttribute("action") || location.href, location.href);
+    const u = new URL(e.submitter?.getAttribute("formaction") || f.getAttribute("action") || location.href, location.href);
     if (method === "GET") for (const [k, v] of data) u.searchParams.set(k, String(v));
     f.setAttribute("aria-busy", "true");
     const r = await fetch(u, { method, body: method === "GET" ? undefined : data, credentials: "same-origin", headers }).catch(() => null);
@@ -383,7 +568,7 @@ export function mountSettingsShell(o) {
       e.preventDefault();
       e.stopPropagation();
       const c = JSON.parse(t.dataset.dnConfirm);
-      for (const step of c.steps ?? [c]) if (!(await askConfirm({ danger: !!c.danger, ...step }))) return;
+      for (const step of c.steps ?? [c]) if (!(await askConfirm({ danger: !!c.danger, ...step, message: step.message ?? step.body }))) return;
       delete t.dataset.dnConfirm;
       try {
         if (t.form) t.form.requestSubmit(t);
@@ -398,9 +583,203 @@ export function mountSettingsShell(o) {
       await load(t.getAttribute("href"));
       return;
     }
-    if (t.matches("button[data-dn-action]") && !t.form)
-      t.dispatchEvent(new CustomEvent("dn:action", { bubbles: true, detail: { action: t.dataset.dnAction, row: t.closest("[data-dn-row]")?.dataset.entry } }));
+    if (t.matches("button[data-dn-action]") && (!t.form || t.type === "button"))
+      t.dispatchEvent(new CustomEvent("dn:action", { bubbles: true, detail: { action: t.dataset.dnAction, row: t.closest("[data-dn-row]")?.dataset.entry, ...(t.dataset.dnItem != null ? { item: t.dataset.dnItem } : {}) } }));
   };
+  const mpValue = (row) => [...row.querySelectorAll(".dn-k-chip")].map((c) => c.dataset.v);
+  const mpOpen = (row, open) => {
+    const pop = row.querySelector(".dn-k-mp-pop");
+    const add = row.querySelector(".dn-k-mp-add");
+    if (!pop || !add) return;
+    pop.hidden = !open;
+    add.setAttribute("aria-expanded", String(open));
+    if (open) {
+      const q = pop.querySelector(".dn-k-mp-q");
+      q.value = "";
+      mpFilter(row, "");
+      q.focus();
+    }
+  };
+  const mpFilter = (row, raw) => {
+    const q = raw.trim().toLowerCase();
+    let any = false;
+    for (const g of row.querySelectorAll(".dn-k-mp-g")) {
+      let n = 0;
+      for (const o of g.querySelectorAll(".dn-k-mp-opt")) {
+        const hit = !q || `${o.dataset.label} ${o.dataset.v} ${o.dataset.group}`.toLowerCase().includes(q);
+        o.hidden = !hit;
+        if (hit) n++;
+      }
+      g.hidden = !n;
+      any ||= n > 0;
+    }
+    const none = row.querySelector(".dn-k-mp-none");
+    none.hidden = any;
+    none.textContent = any ? "" : none.dataset.none.replace("{q}", raw.trim());
+  };
+  const mpSave = async (row, before, focusTo) => {
+    const tried = mpValue(row);
+    const triedChips = row.querySelector(".dn-k-chips").innerHTML;
+    const setChips = (html, list) => {
+      row.querySelector(".dn-k-chips").innerHTML = html;
+      for (const o of row.querySelectorAll(".dn-k-mp-opt")) o.toggleAttribute("aria-disabled", list.includes(o.dataset.v));
+    };
+    const retry = () => {
+      setChips(triedChips, tried);
+      return mpSave(row, before, null);
+    };
+    try {
+      await save(row, row.dataset.entry, tried, row, retry);
+    } catch {
+      setChips(before.html, before.list);
+    }
+    focusTo?.focus();
+  };
+  const onMpClick = (e) => {
+    const t = e.target.closest?.(`${sel} [data-dn-row="multipicker"] button`);
+    const row = t?.closest('[data-dn-row="multipicker"]');
+    if (!row) {
+      for (const p of document.querySelectorAll(`${sel} .dn-k-mp-pop:not([hidden])`))
+        if (!p.closest('[data-dn-row="multipicker"]').contains(e.target)) mpOpen(p.closest('[data-dn-row="multipicker"]'), false);
+      return;
+    }
+    if (t.matches(".dn-k-mp-add")) mpOpen(row, row.querySelector(".dn-k-mp-pop").hidden);
+    else if (t.matches(".dn-k-mp-opt")) {
+      if (t.getAttribute("aria-disabled") === "true") return;
+      const before = { list: mpValue(row), html: row.querySelector(".dn-k-chips").innerHTML };
+      const lang = row.querySelector(".dn-k-state")?.dataset.lang || "en";
+      row.querySelector(".dn-k-chips").insertAdjacentHTML("beforeend", chipHtml(t.dataset.v, { label: t.dataset.label, group: t.dataset.group, tag: t.dataset.tag, live: true }, lang));
+      t.setAttribute("aria-disabled", "true");
+      void mpSave(row, before, row.querySelector(".dn-k-mp-q"));
+    } else if (t.matches(".dn-k-chip-x")) {
+      const before = { list: mpValue(row), html: row.querySelector(".dn-k-chips").innerHTML };
+      const chip = t.closest(".dn-k-chip");
+      const next = chip.nextElementSibling?.querySelector(".dn-k-chip-x") ?? chip.previousElementSibling?.querySelector(".dn-k-chip-x") ?? row.querySelector(".dn-k-mp-add");
+      for (const o of row.querySelectorAll(".dn-k-mp-opt")) if (o.dataset.v === chip.dataset.v) o.removeAttribute("aria-disabled");
+      chip.remove();
+      void mpSave(row, before, next);
+    }
+  };
+  const onMpKey = (e) => {
+    const row = e.target.closest?.(`${sel} [data-dn-row="multipicker"]`);
+    const pop = row?.querySelector(".dn-k-mp-pop");
+    if (!pop || pop.hidden || !pop.contains(e.target)) return;
+    if (e.key === "Escape" && !e.isComposing) {
+      e.preventDefault();
+      e.stopPropagation();
+      mpOpen(row, false);
+      row.querySelector(".dn-k-mp-add").focus();
+      return;
+    }
+    if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+    const opts = [...pop.querySelectorAll(".dn-k-mp-opt")].filter((o) => !o.hidden && !o.closest(".dn-k-mp-g").hidden);
+    if (!opts.length) return;
+    e.preventDefault();
+    const i = opts.indexOf(e.target);
+    const n = e.key === "ArrowDown" ? (i < 0 ? 0 : Math.min(i + 1, opts.length - 1)) : i <= 0 ? -1 : i - 1;
+    (n < 0 ? pop.querySelector(".dn-k-mp-q") : opts[n]).focus();
+  };
+  const segFold = (seg) => {
+    const opts = [...seg.querySelectorAll(".dn-k-opt")];
+    let sel2 = seg.nextElementSibling?.matches?.(".dn-k-seg-sel") ? seg.nextElementSibling : null;
+    const box = seg.closest(".dn-k")?.clientWidth ?? 0;
+    let fold = false;
+    if (box && box < 480) {
+      if (opts.length >= 5) fold = true;
+      else {
+        seg.classList.remove("dn-k-seg-folded");
+        seg.classList.add("dn-k-seg-measure");
+        fold = opts.some((o) => o.scrollWidth > 2 * o.clientWidth);
+        seg.classList.remove("dn-k-seg-measure");
+      }
+    }
+    if (fold && !sel2) {
+      sel2 = document.createElement("select");
+      sel2.className = "dn-k-seg-sel";
+      const lab = seg.getAttribute("aria-labelledby");
+      if (lab) sel2.setAttribute("aria-labelledby", lab);
+      for (const o of opts) {
+        const i = o.querySelector("input");
+        const op = new Option(o.textContent.trim().replace(/\s+/g, " "), i.value, false, i.checked);
+        op.disabled = i.disabled;
+        sel2.append(op);
+      }
+      sel2.addEventListener("change", () => {
+        const i = opts.map((o) => o.querySelector("input")).find((x) => x.value === sel2.value);
+        if (!i) return;
+        i.checked = true;
+        i.dispatchEvent(new Event("change", { bubbles: true }));
+      });
+      seg.addEventListener("change", () => {
+        const on = seg.querySelector("input:checked");
+        if (on) sel2.value = on.value;
+      });
+      seg.after(sel2);
+    }
+    const active = document.activeElement;
+    if (sel2) {
+      const on = seg.querySelector("input:checked");
+      if (on) sel2.value = on.value;
+      sel2.hidden = !fold;
+    }
+    seg.classList.toggle("dn-k-seg-folded", fold);
+    if (fold && sel2 && seg.contains(active)) sel2.focus();
+    else if (!fold && sel2 && active === sel2) (seg.querySelector("input:checked") ?? seg.querySelector("input"))?.focus();
+  };
+  const segFit = (root) => {
+    for (const seg of root?.querySelectorAll?.(".dn-k-seg") ?? []) segFold(seg);
+  };
+  let segRaf = 0;
+  const onResize = () => {
+    cancelAnimationFrame(segRaf);
+    segRaf = requestAnimationFrame(() => segFit(document.querySelector(sel)));
+  };
+  window.addEventListener("resize", onResize);
+  const segRo = typeof ResizeObserver === "function" ? new ResizeObserver(onResize) : null;
+  const reqForms = (root) => {
+    for (const f of root.querySelectorAll?.("form.dn-k-form") ?? []) {
+      if (!f.querySelector("[required]")) continue;
+      const ok = [...f.querySelectorAll("[required]")].every((i) => String(i.value).trim() !== "");
+      for (const b of f.querySelectorAll('button[type="submit"]:not([formnovalidate])')) {
+        b.disabled = !ok;
+        b.toggleAttribute("aria-disabled", !ok);
+        if (!ok) b.setAttribute("aria-disabled", "true");
+      }
+    }
+  };
+  const onReqInput = (e) => {
+    const t = e.target;
+    const n = t.id && t.closest?.(sel) ? document.getElementById(`${t.id.replace(/-i$/, "")}-n`) : null;
+    if (n?.dataset.dnMax) {
+      const max = Number(n.dataset.dnMax);
+      const len = [...t.value].length;
+      const lang = n.dataset.lang || "en";
+      const st = countState(len, max);
+      n.querySelector(".dn-k-cn").textContent = countText(lang, len, max);
+      n.classList.toggle("dn-k-near", st === "near");
+      n.classList.toggle("dn-k-full", st === "full");
+      const live = n.nextElementSibling?.matches("[data-dn-count-live]") ? n.nextElementSibling : null;
+      const rank = { "": 0, near: 1, full: 2 };
+      if (live && rank[st] > rank[n.dataset.st ?? ""]) live.textContent = kitT(lang, st === "full" ? "kit.form.countFull" : "kit.form.countNear", { n: len, max });
+      else if (live && !st) live.textContent = "";
+      n.dataset.st = st;
+    }
+    const f = e.target.form;
+    if (f?.matches?.(`${sel} form.dn-k-form`)) reqForms(f.parentElement);
+  };
+  const onToggleEv = (e) => {
+    const d = e.target;
+    if (d?.matches?.(`${sel} .dn-k-tg-fold`)) d.querySelector(":scope > summary").setAttribute("aria-expanded", String(d.open));
+  };
+  document.addEventListener("input", onReqInput);
+  document.addEventListener("change", onReqInput);
+  document.addEventListener("toggle", onToggleEv, true);
+  const onMpInput = (e) => {
+    if (e.target.matches?.(`${sel} .dn-k-mp-q`)) mpFilter(e.target.closest('[data-dn-row="multipicker"]'), e.target.value);
+  };
+  document.addEventListener("click", onMpClick);
+  document.addEventListener("keydown", onMpKey, true);
+  document.addEventListener("input", onMpInput);
   const onPaneShown = (e) => {
     if (e.target.closest?.(sel)) after(currentBody());
   };
@@ -415,6 +794,14 @@ export function mountSettingsShell(o) {
     destroy() {
       document.removeEventListener("submit", onSubmit, true);
       document.removeEventListener("click", onClick, true);
+      document.removeEventListener("click", onMpClick);
+      document.removeEventListener("keydown", onMpKey, true);
+      document.removeEventListener("input", onMpInput);
+      document.removeEventListener("input", onReqInput);
+      window.removeEventListener("resize", onResize);
+      segRo?.disconnect();
+      document.removeEventListener("change", onReqInput);
+      document.removeEventListener("toggle", onToggleEv, true);
       document.removeEventListener("dn:pane", onPaneShown);
       document.removeEventListener("dn:open", onPaneShown);
       document.removeEventListener("change", onChangeEv);
@@ -423,7 +810,7 @@ export function mountSettingsShell(o) {
   };
 }
 
-const KINDS = new Set(["toggle", "text", "picker", "pickers", "form", "action", "list", "note"]);
+const KINDS = new Set(["toggle", "toggles", "multipicker", "text", "picker", "pickers", "form", "action", "list", "note"]);
 
 export function assertSettingsShell(root) {
   const bad = [];

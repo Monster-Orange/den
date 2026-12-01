@@ -77,7 +77,7 @@ export function settingRowHtml(o = {}) {
             '">'
           : "")
       : ">") +
-    '<label class="den-setrow-l"><input type="checkbox" id="' +
+    '<label class="den-setrow-l"><input type="checkbox" role="switch" class="den-switch-input" id="' +
     id +
     '-cb" name="' +
     esc(o.name || id) +

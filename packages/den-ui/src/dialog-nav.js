@@ -117,11 +117,22 @@ function wireCtx(el) {
     if (sc && cur) sc.scrollTop = Math.max(0, cur.offsetTop - sc.offsetTop - (sc.clientHeight - cur.offsetHeight) / 2);
     edges(g);
   };
+  const fit = () => {
+    const side = el.closest(".dn-side");
+    for (const sc of el.querySelectorAll(".dn-ctx-open .dn-ctx-scroll")) {
+      sc.style.maxHeight = "";
+      if (!side) continue;
+      const extra = side.scrollHeight - side.clientHeight;
+      if (extra > 0) sc.style.maxHeight = `${Math.max(136, sc.clientHeight - extra)}px`;
+      edges(sc.closest(".dn-ctx-grp"));
+    }
+  };
   const setOpen = (g, open, save = true) => {
     g.classList.toggle("dn-ctx-open", open);
     g.querySelector(".dn-ctx-tog")?.setAttribute("aria-expanded", String(open));
     if (!open) filter(g, "");
-    else centre(g);
+    fit();
+    if (open) centre(g);
     if (!save) return;
     try {
       localStorage.setItem(storeKey(g), open ? "1" : "0");
@@ -149,6 +160,7 @@ function wireCtx(el) {
     if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
     if (!fire(a.dataset.context, a.getAttribute("href"))) e.preventDefault();
   });
+  if (typeof ResizeObserver === "function" && el.closest(".dn-side")) new ResizeObserver(() => fit()).observe(el.closest(".dn-side"));
   for (const sc of el.querySelectorAll(".dn-ctx-scroll"))
     sc.addEventListener("scroll", () => edges(sc.closest(".dn-ctx-grp")), { passive: true });
   el.addEventListener("input", (e) => {
@@ -592,7 +604,7 @@ export function mountDialogNav(o) {
       const u = new URL(o.src, location.href);
       if (pane) u.searchParams.set(param, pane);
       for (const [k, v] of ctxParams) u.searchParams.set(k, v);
-      const r = await fetch(u, { credentials: "same-origin", headers: { accept: "text/html" } }).catch(() => null);
+      const r = await fetch(u, { credentials: "same-origin", headers: { accept: "text/html", "x-dn-shell": "1" } }).catch(() => null);
       if (!r?.ok) {
         (o.onFail ?? ((url, why) => console.warn(`dialog-nav: ${url} ${why}`)))(String(o.src), r ? `answered ${r.status}` : "had no answer");
         return null;
@@ -674,12 +686,17 @@ export function mountDialogNav(o) {
   }
 
   let cached = null;
-  const inflight = new Map();
+  let inflight = null;
+  let inflightKey = "";
   function open(pane, oo = {}) {
     const k = `${pane ?? ""}|${oo.href ?? ""}|${JSON.stringify(oo.ctx ?? null)}`;
-    if (inflight.has(k)) return inflight.get(k);
-    const p = openNow(pane, oo).finally(() => inflight.delete(k));
-    inflight.set(k, p);
+    if (inflight && inflightKey === k) return inflight;
+    const run = inflight ? inflight.catch(() => {}).then(() => openNow(pane, { ...oo, push: false })) : openNow(pane, oo);
+    const p = run.finally(() => {
+      if (inflight === p) inflight = null;
+    });
+    inflight = p;
+    inflightKey = k;
     return p;
   }
 
