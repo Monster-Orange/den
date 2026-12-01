@@ -38,7 +38,7 @@ const PAGE = (mode: string) => `<!doctype html>
 <style>body { margin: 0; background: var(--bg); color: var(--text); }
 #side { width: 360px; box-sizing: border-box; padding: 12px; display: grid; grid-template-columns: 1fr; }
 .pill { display: inline-flex; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--border); white-space: nowrap; }</style></head>
-<body><aside id="side"></aside><main id="wide"></main>
+<body><aside id="side"></aside><aside id="thin" style="width:200px;display:grid;grid-template-columns:1fr"></aside><main id="wide"></main>
 <script type="module">
 import { listRowsHtml } from "/list-row.js";
 const pill = (t) => '<span class="pill">' + t + '</span>';
@@ -49,6 +49,7 @@ const rows = [
   { title: "Short", href: "/r/2", badges: [pill("a"), pill("b"), pill("c"), pill("d"), pill("e")] },
 ];
 document.getElementById("side").innerHTML = listRowsHtml(rows, { label: "Related" });
+document.getElementById("thin").innerHTML = listRowsHtml(rows, { label: "Thin" });
 document.getElementById("wide").innerHTML = listRowsHtml(rows, { label: "All" });
 window.ready = true;
 </script></body></html>`;
@@ -86,6 +87,8 @@ const measure = (p: Page, sel: string) =>
       titleW: t.getBoundingClientRect().width,
       titleLines: Math.round(t.getBoundingClientRect().height / lh),
       endVisible: (row.querySelector(".den-lrow-end") as HTMLElement).getBoundingClientRect().right <= row.getBoundingClientRect().right + 1,
+      endUnder: (row.querySelector(".den-lrow-end") as HTMLElement).getBoundingClientRect().top >= (row.querySelector(".den-lrow-why") as HTMLElement).getBoundingClientRect().bottom - 1,
+      badgeFits: [...row.querySelectorAll(".den-lrow-meta > *")].every((b) => b.getBoundingClientRect().right <= row.getBoundingClientRect().right + 1),
       pageScroll: document.documentElement.scrollWidth > innerWidth,
     };
   }, sel);
@@ -114,6 +117,18 @@ for (const engine of ["chromium", "webkit"])
       expect(m.titleLines).toBeLessThanOrEqual(2);
       expect(m.rowScroll).toBeLessThanOrEqual(m.rowW);
       expect(m.endVisible).toBe(true);
+      expect(m.endUnder).toBe(true);
+      await p.context().close();
+    });
+
+    it("in a 200 px panel the long badge wraps inside the row and Remove sits under it", async () => {
+      if (skip()) return;
+      const p = await openPage(browsers[engine]!);
+      const m = await measure(p, "#thin");
+      expect(m.badgeFits).toBe(true);
+      expect(m.rowScroll).toBeLessThanOrEqual(m.rowW);
+      expect(m.titleW).toBeGreaterThan(m.rowW * 0.5);
+      expect(m.endUnder).toBe(true);
       await p.context().close();
     });
 
