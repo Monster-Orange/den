@@ -664,12 +664,15 @@ export function mountSettingsShell(o) {
       });
       seg.after(sel2);
     }
+    const active = document.activeElement;
     if (sel2) {
       const on = seg.querySelector("input:checked");
       if (on) sel2.value = on.value;
       sel2.hidden = !fold;
     }
     seg.classList.toggle("dn-k-seg-folded", fold);
+    if (fold && sel2 && seg.contains(active)) sel2.focus();
+    else if (!fold && sel2 && active === sel2) (seg.querySelector("input:checked") ?? seg.querySelector("input"))?.focus();
   };
   const segFit = (root) => {
     for (const seg of root?.querySelectorAll?.(".dn-k-seg") ?? []) segFold(seg);
@@ -685,7 +688,11 @@ export function mountSettingsShell(o) {
     for (const f of root.querySelectorAll?.("form.dn-k-form") ?? []) {
       if (!f.querySelector("[required]")) continue;
       const ok = [...f.querySelectorAll("[required]")].every((i) => String(i.value).trim() !== "");
-      for (const b of f.querySelectorAll('button[type="submit"]')) b.disabled = !ok;
+      for (const b of f.querySelectorAll('button[type="submit"]')) {
+        b.disabled = !ok;
+        b.toggleAttribute("aria-disabled", !ok);
+        if (!ok) b.setAttribute("aria-disabled", "true");
+      }
     }
   };
   const onReqInput = (e) => {
