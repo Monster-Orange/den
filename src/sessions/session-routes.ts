@@ -1,9 +1,9 @@
 import { denToolsOld } from "../shared/agents/den-tools-version.js";
 import { apiOnlyNames } from "../shared/agents/api-only.js";
 import { SizeLead } from "./term-size-lead.js";
+import { homeTilde } from "./home-tilde.js";
 import * as fs from "fs";
 import type * as http from "http";
-import * as os from "os";
 import * as path from "path";
 import { readCatalog } from "../projects/environment-manager/catalog.js";
 import {
@@ -503,12 +503,6 @@ export async function leaveExitedShells(
     }
   }
   return sessions.filter((s) => !gone.has(s.ref.id));
-}
-
-export function homeTilde(dir: string, home = os.homedir()): string {
-  if (!home || home === "/") return dir;
-  if (dir === home) return "~";
-  return dir.startsWith(`${home}/`) ? `~${dir.slice(home.length)}` : dir;
 }
 
 export function listedSessions(

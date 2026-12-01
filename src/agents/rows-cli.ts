@@ -32,6 +32,7 @@ import * as sessionsCli from "../sessions/sessions-command.js";
 import { getRuntime } from "../shared/agents/runtimes.js";
 import { agentSessionName } from "../shared/agents/session-name.js";
 import { personaChangeRefusal } from "./lifecycle-cli.js";
+import { sameMcpUrl } from "./mcp-url.js";
 import {
   defaultSessionTmpBase,
   removeSessionTmp,
@@ -440,30 +441,6 @@ export function hubNow(
 
 export const defaultHubNow = (fresh = false): Promise<string | null> =>
   hubNow({ hub: defaultHub, denBase: defaultDenBase }, fresh);
-
-const LOOPBACK_HOST = /^(localhost|127(\.\d{1,3}){3}|::1)$/;
-
-export function sameMcpUrl(had: unknown, now: string): boolean {
-  if (had === now) return true;
-  if (typeof had !== "string") return false;
-  let a: URL, b: URL;
-  try {
-    a = new URL(had);
-    b = new URL(now);
-  } catch {
-    return false;
-  }
-  const host = (u: URL) => u.hostname.toLowerCase().replace(/^\[|\]$/g, "");
-  const loop = (u: URL) => LOOPBACK_HOST.test(host(u));
-  const trail = (p: string) => p.replace(/\/+$/, "") || "/";
-  return (
-    (host(a) === host(b) || (loop(a) && loop(b))) &&
-    a.protocol === b.protocol &&
-    a.port === b.port &&
-    trail(a.pathname) === trail(b.pathname) &&
-    a.search === b.search
-  );
-}
 
 export function mcpStaleOf(
   filesDir: string,
