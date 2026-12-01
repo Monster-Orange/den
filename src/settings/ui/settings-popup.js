@@ -409,14 +409,15 @@ async function spec(pane, project) {
     base: base.pathname + base.search,
     closeHref: close.pathname + close.search,
     lang: shell()?.lang?.() || document.documentElement.lang || "en",
-    words: { settingsFor: t("set.ui.settingsFor") },
+    words: { settingsFor: t("set.ui.settingsFor"), search: t("set.ui.search") },
   };
 }
 
 // A body pane is the old drawing: wire its rows, and redraw on save.
 async function wireBody(pane, body) {
   const cat = bodyCats.get(pane);
-  if (!cat) return;
+  if (!cat || !body || body.dataset.denWired) return;
+  body.dataset.denWired = "1";
   const made = await ready();
   const { ctx } = made;
   const rows = rowsOf(cat);
@@ -445,6 +446,14 @@ async function saving() {
   return saver;
 }
 
+// The kit calls onPane when a pane is swapped in, not on the first open.
+document.addEventListener("dn:open", (e) => {
+  const dlg = e.target?.closest?.("dialog.dn");
+  if (!dlg || !nav?.isOpen()) return;
+  const pane = dlg.querySelector(".dn-pane:not([hidden])");
+  const body = pane?.querySelector(".dn-pane-body");
+  if (pane && body) void wireBody(pane.dataset.pane, body);
+});
 document.addEventListener("dn:action", async (e) => {
   const dlg = e.target?.closest?.("dialog.dn");
   if (!dlg || !nav?.isOpen() || e.detail?.action == null) return;
@@ -509,6 +518,17 @@ export async function openSettings(pane, opener, o = {}) {
   }
   const want =
     paneFor(level === "den" ? paneIdOf(pane, "den") : pane, level) || "general";
+  // A fresh shell opens itself from the address; don't open it twice.
+  const u = new URL(location.href);
+  if (
+    !nav &&
+    u.searchParams.has("settings") &&
+    (u.searchParams.get("project") || null) ===
+      (level === "project" ? project : null)
+  ) {
+    settingsNav();
+    return;
+  }
   return settingsNav().open(want, {
     opener: opener ?? null,
     ctx: level === "project" ? { project } : {},
