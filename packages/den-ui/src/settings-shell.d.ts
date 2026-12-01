@@ -55,11 +55,6 @@ export interface ShellMultiPickerRow {
   /** Shown when nothing is chosen (default: the kit's "None yet"). */
   empty?: string;
   readOnly?: boolean;
-  /**
-   * People may add a value that is not an item: typing it shows "Add “…”" at
-   * the top of the list (Enter adds it too). The mount's `validate` can refuse
-   * it. Chosen values with no item are drawn as ordinary chips, not "(gone)".
-   */
   free?: boolean;
 }
 
@@ -99,16 +94,13 @@ export interface ShellTextRow extends Omit<SettingFieldOptions, "label" | "help"
   multiline?: boolean;
   rows?: number;
   required?: boolean;
-  /** With `maxLength`, a "12 / 80" counter under the box (amber near the limit); `counter: false` hides it. */
   maxLength?: number;
   counter?: boolean;
-  /** Monospace text: prompts, keys, paths. */
   mono?: boolean;
   autofocus?: boolean;
   form?: ShellForm | null;
 }
 
-/** A heading that starts a group of fields inside a form. */
 export interface ShellFormGroup {
   kind: "group";
   label: string;
@@ -116,7 +108,6 @@ export interface ShellFormGroup {
   id?: string;
 }
 
-/** A value shown, not edited, inside a form (an id, a source). It is not posted. */
 export interface ShellFormValue {
   kind: "value";
   id: string;
@@ -132,7 +123,7 @@ export interface ShellFormRow extends ShellForm {
   id: string;
   label?: string;
   help?: string;
-  rows: (({ kind: "text" } & ShellTextRow) | ({ kind: "picker" } & ShellPickerRow) | ({ kind: "toggle" } & SettingRowOptions) | ({ kind: "toggles" } & ShellTogglesRow) | ShellFormGroup | ShellFormValue)[];
+  rows: (({ kind: "text" } & ShellTextRow) | ({ kind: "picker" } & ShellPickerRow) | ({ kind: "toggle" } & SettingRowOptions) | ({ kind: "toggles" } & ShellTogglesRow) | ({ kind: "multipicker"; name?: string } & ShellMultiPickerRow) | ShellFormGroup | ShellFormValue)[];
   /** The button's words (default: the kit's Save). */
   submit?: string;
   /**
@@ -140,11 +131,6 @@ export interface ShellFormRow extends ShellForm {
    * loads in the pane); else a button that fires dn:action {action: "cancel"}.
    */
   cancel?: { label?: string; href?: string; inPane?: boolean; action?: string };
-  /**
-   * One button at the left of the footer, danger by default (Delete persona).
-   * `formAction` posts the form there (required fields don't block it); else
-   * it fires dn:action {action, row}. `confirm` asks first, as on ShellButton.
-   */
   aside?: { label: string; formAction?: string; action?: string; danger?: boolean; confirm?: ShellButton["confirm"] };
   danger?: boolean;
   /** A whole-form error (role=alert). */
@@ -164,11 +150,9 @@ export interface ShellButton {
   primary?: boolean;
   /** Drawn but not usable (↑ on the first row): a real disabled button. */
   disabled?: boolean;
-  /** In a list row: a switch instead of a button ("Shown"); saves at once as onChange(action, checked). `label` is its accessible name. */
   switch?: boolean;
   checked?: boolean;
   /** Ask first (the kit's askConfirm). `steps` asks each in turn. */
-  /** Asked first. `body` is one line under the title: what happens ("Agents already using it keep their current prompt."). */
   confirm?: { title?: string; body?: string; okLabel?: string; danger?: boolean; steps?: { title?: string; body?: string; okLabel?: string }[] };
   attrs?: Record<string, string>;
 }
@@ -218,13 +202,7 @@ export interface ShellListRow {
   id: string;
   label: string;
   help?: string;
-  /**
-   * ↑ ↓ on every row (↑ off on the first, ↓ off on the last), named
-   * "Move <title> up/down". They fire dn:action {action: "move-up" | "move-down",
-   * row: <list id>, item: <row id or index>}.
-   */
   move?: boolean;
-  /** Kit list rows (give each an `id` for move); `actions` draw beside each (Remove, Set path…). */
   rows: (ListRowOptions & { id?: string; actions?: ShellButton[] })[];
   /** The kit pager's next/previous links; they load inside the pane. */
   pager?: { prev?: string; next?: string; label?: string };
@@ -248,13 +226,7 @@ export interface SettingsShellSpec {
   kind: "settings" | "account";
   /** The pop-up's title before " · <level>" (the product's words). */
   title: string;
-  /** Levels for the switcher; Account passes none. Ignored when `nav` is given. */
   levels?: ShellLevel[];
-  /**
-   * Settings option D, sidebar only: every level and project in one side list,
-   * nothing in the header, the pane's breadcrumb "{level or project} › {section}".
-   * `panes` are still the shown scope's panes, with their rows.
-   */
   nav?: import("./dialog-nav.js").DialogNavTree;
   /** The current level's id (a project's id when one is chosen). */
   level?: string;
@@ -325,7 +297,6 @@ export interface SettingsShellOptions {
    * words to show) and the kit shows it on the row. The row stays in the pane.
    */
   onChange?: (id: string, value: unknown, el: Element) => Promise<unknown> | unknown;
-  /** A multipicker `free` value someone typed: return the words to show to refuse it, or null to take it. */
   validate?: (id: string, value: string) => string | null | undefined | Promise<string | null | undefined>;
   /** false: don't open from ?<kind>= when mounted (the product opens it). Either way, open() for a pane already being built returns the same promise; it never stacks a second pop-up. */
   fromUrl?: boolean;
@@ -342,17 +313,34 @@ export interface SettingsShell extends DialogNav {
 
 export declare function mountSettingsShell(o: SettingsShellOptions): SettingsShell;
 
-/**
- * Changes one field of a kit form in place, in the browser: a picker's
- * `options` (the value is kept when it is still an option), a field's
- * `value` (counters follow), or its `error` ("" clears it). Focus and the
- * other fields are left alone. False when `root` has no field `id`.
- */
 export declare function updateField(
   root: ParentNode,
   id: string,
-  patch: { options?: ShellPickerRow["options"]; value?: string; error?: string },
+  patch: {
+    options?: ShellPickerRow["options"];
+    value?: string;
+    error?: string | null;
+    ask?: { text: string; buttons: { label: string; action: string; primary?: boolean }[] } | null;
+  },
 ): boolean;
+
+export type FormDialogAnswer = void | { errors?: Record<string, string> };
+
+export declare function formDialog(
+  spec: { id?: string; title: string; subtitle?: string; lang?: string; form: Omit<ShellFormRow, "kind" | "id" | "action"> & { id?: string; action?: string } },
+  o?: {
+    onSubmit?: (data: FormData, ctx: { form: HTMLFormElement; submitter: HTMLElement | null; dialog: HTMLDialogElement }) => FormDialogAnswer | Promise<FormDialogAnswer>;
+    validate?: SettingsShellOptions["validate"];
+    onAction?: (action: string, row: string | undefined, e: CustomEvent) => void;
+    opener?: HTMLElement;
+  },
+): {
+  dialog: HTMLDialogElement;
+  form: HTMLFormElement;
+  closed: Promise<{ data: FormData; submitter: HTMLElement | null; result?: unknown } | null>;
+  close(): void;
+  update(id: string, patch: Parameters<typeof updateField>[2]): boolean;
+};
 
 /**
  * The contract both products run on their own data (jest + jsdom or a

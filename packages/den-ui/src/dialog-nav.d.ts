@@ -97,7 +97,6 @@ export interface DialogNavSpec {
    * Needs button.css for `add`.
    */
   contexts?: DialogNavContexts;
-  /** The sidebar-only nav (Settings option D): replaces `contexts` and the pane list. */
   tree?: DialogNavTree;
   /** Default: the kit's words in that language. */
   words?: Partial<DialogNavWords>;
@@ -223,35 +222,21 @@ export declare function hydrateDialogNav(
  */
 export declare function hydrateContexts(root: Element | null): void;
 
-/** A section in the side list: its pane id, its words, and its own address. */
 export interface DialogNavTreePane {
   id: string;
   title: string;
   href: string;
 }
 
-/**
- * Settings option D (sidebar only, approved 2026-12-01): one side list holds
- * every level, then the projects; each opens in place to its sections, the
- * section shown is marked, and the header holds nothing. Products pass data;
- * the kit draws, sorts, searches and remembers what is open.
- */
 export interface DialogNavTree {
-  /** The levels above the projects, in order: This Den (Company in Hub), All projects. */
   levels: { id: string; label: string; sub?: string; panes: DialogNavTreePane[] }[];
   projects?: {
-    /** "Projects". */
     label: string;
-    /** Any order: the kit lists them A–Z. `color`: a CSS colour for the dot. `note`: "2 set here". */
     items: { id: string; label: string; color?: string; note?: string }[];
-    /** Every project's sections. */
     panes: { id: string; title: string }[];
-    /** A section's address: "{pane}" and "{project}" are filled in. */
     href: string;
-    /** Project ids, most recent first: the Recent sort. The kit keeps the first order it sees while the pop-up is open, so clicking never reorders. */
     recent?: string[];
   };
-  /** Where you are: a level's id, or "project" with `project`. */
   level: string;
   project?: string;
 }
