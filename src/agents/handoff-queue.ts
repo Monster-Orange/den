@@ -101,7 +101,7 @@ export function tellTurnWaitExpired(
       scope: `workspace/${rec.workspace}`,
       text: `${name}'s queued ${what} expired: Den didn't see its turn end within ${minutes} min. Ask again, or do it now to interrupt it.`,
       msg: { key: "bell.m.turnWaitExpired", vars: { name, what, minutes } },
-      link: `/agents?ws=${encodeURIComponent(rec.workspace)}`,
+      link: `/agents?project=${encodeURIComponent(rec.workspace)}`,
     });
   } catch {
     /* empty */
