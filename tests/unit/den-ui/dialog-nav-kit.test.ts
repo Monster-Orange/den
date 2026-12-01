@@ -115,17 +115,18 @@ describe("den-ui dialog-nav: Settings for (contexts)", () => {
     expect(links[2][1]).toBe("/settings?settings=general&amp;project=a");
     expect(links[0][3]).toContain('aria-current="true"');
     expect(h).toContain('<nav class="dn-ctx-list" aria-label="Settings for">');
-    expect(h).toContain('class="den-grph"');
-    expect(h).toMatch(/<option value="\/settings\?settings=general" data-context="den" selected>Settings for: This Den<\/option>/);
-    expect(h).toContain("Settings for: A &amp; B");
+    expect(h).toContain('<p class="dn-cap dn-ctx-cap" aria-hidden="true">Settings for</p>');
+    expect(h).toMatch(/<option value="\/settings\?settings=general" data-context="den" selected>This Den<\/option>/);
+    expect(h).toContain(">A &amp; B</option>");
+    expect(h).toContain('<span class="sr">Settings for</span><select data-context-pick>');
   });
   it("uses the kit's words, sits above search in the pop-up, and is empty with no items", () => {
     expect(contextsHtml({ items }, "ja")).toContain('aria-label="設定の対象"');
-    expect(contextsHtml({ items }, "es")).toContain("Ajustes de: This Den");
+    expect(contextsHtml({ items }, "es")).toContain('<span class="sr">Ajustes de</span>');
     expect(contextsHtml({ items: [] })).toBe("");
-    const h = dialogNavHtml({ ...spec(), contexts: { items, extra: '<a href="/new">New project</a>' } });
+    const h = dialogNavHtml({ ...spec(), contexts: { items, add: { label: "New project", href: "/new?a=1&b=2" } } });
     expect(h.indexOf('class="dn-ctx"')).toBeLessThan(h.indexOf('class="dn-search"'));
-    expect(h).toContain('<div class="dn-ctx-extra"><a href="/new">New project</a></div>');
+    expect(h).toMatch(/<div class="dn-ctx-extra"><a class="den-btn ghost sm" href="\/new\?a=1&amp;b=2"[^>]*data-context-add[^>]*>\+ New project<\/a><\/div>/);
   });
   it("switches long sets (over 8) to the select, and escapes the caption", () => {
     const many = Array.from({ length: 9 }, (_, i) => ({ id: `p${i}`, label: `P${i}`, href: `/p${i}` }));

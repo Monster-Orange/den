@@ -52,7 +52,9 @@ export interface DialogNavContexts {
   /** Default: the kit's "Settings for". */
   label?: string;
   items: DialogNavContext[];
-  /** HTML the caller escaped: under the list ("New project"). */
+  /** A small ghost button under the list: "+ <label>" ("New project"). */
+  add?: { label: string; href: string };
+  /** HTML the caller escaped: under the list. */
   extra?: string;
 }
 
@@ -79,7 +81,7 @@ export interface DialogNavSpec {
    * "Settings for": the levels above the panes (This Den, All projects,
    * each project). A list on wide screens, a select under 860 px. Each is
    * a link; "dn:context" ({id, href}, cancelable) fires before it goes.
-   * Needs group-header.css.
+   * Needs button.css for `add`.
    */
   contexts?: DialogNavContexts;
   /** Default: the kit's words in that language. */

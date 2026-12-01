@@ -1,6 +1,6 @@
 import { askConfirm, dialogHtml, mountDialog } from "./dialog.js";
 import { esc, kitT } from "./strings.js";
-import { groupHeaderHtml } from "./group-header.js";
+import { buttonHtml } from "./button.js";
 
 const WORD_KEYS = ["search", "list", "back", "none", "discard", "discardYes", "discardNo"];
 
@@ -33,13 +33,17 @@ export function contextsHtml(c, lang = "en") {
   const opts = items
     .map(
       (it) =>
-        `<option value="${esc(it.href)}" data-context="${esc(it.id)}"${it.current ? " selected" : ""}>${esc(`${label}: ${it.label}`)}</option>`,
+        `<option value="${esc(it.href)}" data-context="${esc(it.id)}"${it.current ? " selected" : ""}>${esc(it.label)}</option>`,
     )
     .join("");
   return (
     `<div class="dn-ctx${items.length > MANY ? " dn-ctx-many" : ""}">` +
-    `<nav class="dn-ctx-list" aria-label="${esc(label)}">${groupHeaderHtml({ name: esc(label), slug: "for" })}${links}</nav>` +
+    `<p class="dn-cap dn-ctx-cap" aria-hidden="true">${esc(label)}</p>` +
+    `<nav class="dn-ctx-list" aria-label="${esc(label)}">${links}</nav>` +
     `<label class="dn-ctx-pick"><span class="sr">${esc(label)}</span><select data-context-pick>${opts}</select></label>` +
+    (c.add?.href
+      ? `<div class="dn-ctx-extra">${buttonHtml({ label: `+ ${c.add.label}`, href: c.add.href, variant: "ghost", size: "sm", attrs: { "data-context-add": true } })}</div>`
+      : "") +
     (c.extra ? `<div class="dn-ctx-extra">${c.extra}</div>` : "") +
     `</div>`
   );
