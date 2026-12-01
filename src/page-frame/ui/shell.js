@@ -409,7 +409,7 @@
     "pc.gold": "Gold",
     "pc.brown": "Brown",
     "pc.slate": "Slate",
-    "set.workspace.colour": "Colour",
+    "set.workspace.colour": "Colour · only you see this",
     "set.workspace.colour.d":
       "The colour of this project's agents, tabs, To line and top bar chip. Automatic picks one, the same every time; yours only, never shared or sent to Hub.",
     "ws.manage": "Manage projects…",
@@ -5617,10 +5617,7 @@
     var pane = typeof r.account === "string" ? r.account : null;
     var href = pane
       ? "/?account=" + encodeURIComponent(pane)
-      : "/settings?q=" +
-        encodeURIComponent(r.label) +
-        "#" +
-        encodeURIComponent(cat);
+      : "/?settings=" + encodeURIComponent(cat);
     registerCommand({
       id: "setting:" + r.id,
       label:
@@ -5636,7 +5633,9 @@
       href: href,
       run: function () {
         var open = window.denShell && window.denShell.openAccount;
+        var openS = window.denShell && window.denShell.openSettings;
         if (pane && typeof open === "function") open(pane);
+        else if (!pane && typeof openS === "function") openS(cat);
         else location.assign(href);
       },
       from: r.from || null,
@@ -6502,7 +6501,7 @@
     id: "settings",
     label: "n.settings",
     icon: "settings",
-    href: "/settings?settings=general",
+    href: "?settings=general",
   };
 
   var slotStart =
@@ -9994,8 +9993,42 @@
       return accountModel();
     },
     openAccount: openAccount,
+    openSettings: openSettings,
   };
 
+  var settingsMod = null;
+  function openSettings(pane, opener) {
+    settingsMod =
+      settingsMod ||
+      import("/settings/ui/settings-popup.js").catch(function (err) {
+        settingsMod = null;
+        throw err;
+      });
+    return settingsMod.then(function (m) {
+      return m.openSettings(pane || null, opener || null);
+    });
+  }
+  document.addEventListener(
+    "click",
+    function (e) {
+      var a =
+        e.target &&
+        e.target.closest &&
+        e.target.closest('a[data-nav="settings"], a[data-settings-open]');
+      if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey)
+        return;
+      if (a.closest(".dn")) return;
+      e.preventDefault();
+      var href = a.getAttribute("href") || "";
+      var at = href.indexOf("?") >= 0 ? href.slice(href.indexOf("?")) : "";
+      openSettings(new URLSearchParams(at).get("settings") || "general", a);
+    },
+    true,
+  );
+  (function () {
+    var q = new URLSearchParams(location.search);
+    if (q.has("settings") && !q.has("account")) openSettings(q.get("settings"));
+  })();
   var accountMod = null;
   function openAccount(pane, opener) {
     accountMod =

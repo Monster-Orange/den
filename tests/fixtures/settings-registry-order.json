@@ -94,7 +94,7 @@
     ["appearance.theme", "appearance"],
     ["language", "appearance"],
     ["time_zone", "appearance"],
-    ["appearance.org-theme", "appearance"],
+    ["appearance.org-theme", "distribution"],
     ["editor", "editor"],
     ["editor.open", "editor"],
     ["editor_overrides", "editor"],

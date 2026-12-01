@@ -135,7 +135,7 @@ export const PAGE_ROWS = [
   },
   {
     id: "appearance.org-theme",
-    category: "appearance",
+    category: "distribution",
     label: "Org default theme",
     description: "The theme everyone gets until they pick one (brand.theme).",
     keywords: ["theme", "brand", "org default", "distribution"],
@@ -411,7 +411,7 @@ export const PAGE_ROWS = [
   {
     id: "workspace.colour",
     category: "workspace",
-    label: "Colour",
+    label: "Colour · only you see this",
     description:
       "The colour of this project's agents, tabs, To line and top bar chip. Automatic picks one, the same every time; yours only, never shared or sent to Hub.",
     keywords: ["colour", "color", "hue", "project"],
