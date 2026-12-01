@@ -70,7 +70,7 @@
   color: var(--muted);
   font-size: 12.5px;
 }
-:where(.set, .acct-rows) .set-warn {
+:where(.set, .acct-rows, .dn-k) .set-warn {
   flex-basis: 100%;
   margin: 4px 0 0 !important;
   color: var(--warn) !important;
@@ -214,7 +214,7 @@
   font-size: 12.5px;
 }
 /* .swatches */
-:where(.set, .acct-rows) .swatches {
+:where(.set, .acct-rows, .dn-k) .swatches {
   display: flex;
   gap: 6px;
   flex-wrap: wrap;
@@ -222,7 +222,7 @@
   padding-bottom: 14px;
   flex-basis: 100%;
 }
-:where(.set, .acct-rows) .sw {
+:where(.set, .acct-rows, .dn-k) .sw {
   /* The prototype's swatch is content-box: 34px plus its border. */
   box-sizing: content-box;
   width: 34px;
@@ -231,7 +231,7 @@
   border: 1px solid var(--border);
   position: relative;
 }
-:where(.set, .acct-rows) .sw span {
+:where(.set, .acct-rows, .dn-k) .sw span {
   position: absolute;
   top: 38px;
   left: 0;

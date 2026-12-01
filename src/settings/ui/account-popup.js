@@ -1,5 +1,6 @@
-import { dialogNavHtml, mountDialogNav } from "/kit/dialog-nav.js";
+import { mountSettingsShell, settingsPaneHtml } from "/kit/settings-shell.js";
 import { localizeRow, settingRows, settingsCtx } from "/settings-page.js";
+import { ACTION_SEP, shellRowOf, shellSaver } from "./shell-rows.js";
 import {
   appearanceState,
   ensureAppearance,
@@ -78,78 +79,123 @@ function rowsOf(pane) {
     .sort((a, b) => (a.order ?? 100) - (b.order ?? 100));
 }
 
-function drawProfile(body) {
+function profileRows(signedIn) {
   const who = shell()?.accountWho?.() ?? null;
-  const kv = (k, v) =>
-    `<div class="set-row"><div class="row"><span class="l">${esc(k)}</span><div class="ctl"><output class="set-ro">${esc(v)}</output></div></div></div>`;
-  const lines =
+  const info = (id, label, status) => ({
+    kind: "action",
+    id,
+    label,
+    status,
+    buttons: [],
+  });
+  const rows =
     who && who.login
-      ? (who.name ? kv(t("acd.name"), who.name) : "") +
-        kv(t("acd.login"), "@" + who.login) +
-        (who.role ? kv(t("acd.role"), who.role) : "")
-      : kv(t("acd.name"), t("acd.local"));
-  body.innerHTML =
-    `<div class="acct-rows">${lines}` +
-    `<div class="set-row"><div class="row"><span class="l">${esc(t("acd.browser"))}</span>` +
-    `<div class="ctl" data-acct-session></div></div></div></div>`;
-  const host = body.querySelector("[data-acct-session]");
-  const draw = (signedIn) => {
-    host.innerHTML = signedIn
-      ? `<output class="set-ro">${esc(t("set.ui.signedIn"))}</output> ` +
-        `<button type="button" class="den-btn" data-acct-signout>${esc(t("set.ui.signOut"))}</button>`
-      : `<output class="set-ro">${esc(t("set.ui.notSignedIn"))}</output> ` +
-        `<button type="button" class="den-btn primary" data-acct-signin>${esc(t("set.ui.signIn"))}</button>`;
-    host
-      .querySelector("[data-acct-signin]")
-      ?.addEventListener("click", () =>
-        location.assign(
-          "/signin?again=1&next=" +
-            encodeURIComponent(location.pathname + location.search),
-        ),
-      );
-    host
-      .querySelector("[data-acct-signout]")
-      ?.addEventListener("click", (e) => {
-        const sh = shell();
-        const button = e.currentTarget;
-        const run = (headers) =>
-          sh.api("POST", "/api/session/logout", {}, { headers });
-        Promise.resolve(
-          sh.busyAction
-            ? sh.busyAction("save", run, { button, toastFast: false })
-            : run({}),
-        )
-          .then((ok) => ok !== null && draw(false))
-          .catch(() => {});
-      });
-  };
-  return fetch("/api/session", { cache: "no-store" })
-    .then((r) => (r.ok ? r.json() : null))
-    .then((b) => draw(b?.signedIn === true))
-    .catch(() => draw(false));
+      ? [
+          ...(who.name ? [info("acct.name", t("acd.name"), who.name)] : []),
+          info("acct.login", t("acd.login"), "@" + who.login),
+          ...(who.role ? [info("acct.role", t("acd.role"), who.role)] : []),
+        ]
+      : [info("acct.name", t("acd.name"), t("acd.local"))];
+  rows.push({
+    kind: "action",
+    id: "acct.browser",
+    label: t("acd.browser"),
+    status: t(signedIn ? "set.ui.signedIn" : "set.ui.notSignedIn"),
+    buttons: [
+      signedIn
+        ? { label: t("set.ui.signOut"), action: "acct|signout" }
+        : { label: t("set.ui.signIn"), action: "acct|signin", primary: true },
+    ],
+  });
+  return rows;
 }
 
-async function drawRows(pane, body) {
+const signedInNow = () =>
+  fetch("/api/session", { cache: "no-store" })
+    .then((r) => (r.ok ? r.json() : null))
+    .then((b) => b?.signedIn === true)
+    .catch(() => false);
+
+let custom = null;
+function paneRows(pane, ctx) {
+  const out = [];
+  for (const r of rowsOf(pane)) {
+    const s = shellRowOf(r, ctx);
+    if (s != null) out.push(...(Array.isArray(s) ? s : [s]));
+    else {
+      custom.set(r.id, r);
+      out.push({
+        kind: "note",
+        id: r.id,
+        html: "",
+        attrs: { "data-acct-custom": r.id },
+      });
+    }
+  }
+  return out;
+}
+
+async function spec(current) {
   const ctx = await ready();
-  const rows = rowsOf(pane);
-  const redraw = () => {
-    body.innerHTML = `<div class="acct-rows">${rows.map(kit.drawRow).join("")}</div>`;
-    for (const r of rows) kit.wireRow(r);
+  custom = new Map();
+  const signedIn = await signedInNow();
+  const here = new URL(location.href);
+  here.searchParams.delete("account");
+  return {
+    kind: "account",
+    title: t("acd.title"),
+    lang: document.documentElement.lang || "en",
+    base: here.pathname + here.search,
+    closeHref: here.pathname + here.search,
+    current: ACCOUNT_PANES.includes(current) ? current : undefined,
+    link: { label: t("n.settings"), href: "/?settings=general" },
+    panes: ACCOUNT_PANES.map((id) => ({
+      id,
+      title: t(TITLE[id]),
+      group: t(ACCOUNT_GROUPS[id]),
+      icon: ICONS[id],
+      desc: id === "profile" ? esc(t("acd.profileD")) : undefined,
+      rows: id === "profile" ? profileRows(signedIn) : paneRows(id, ctx),
+    })),
   };
+}
+
+const REDRAW = new Set(["theme", "navlist", "pins"]);
+
+function drawCustom(body, ctx) {
+  const holes = body.querySelectorAll("[data-acct-custom]");
+  if (!holes.length) return;
   const kit = settingRows(ctx, {
-    redraw,
+    redraw: () => drawCustom(body, ctx),
     tag: () => "",
     wsName: (s) => s,
   });
-  redraw();
+  for (const hole of holes) {
+    const r = custom?.get(hole.dataset.acctCustom);
+    if (!r) continue;
+    hole.innerHTML = `<div class="acct-rows">${kit.drawRow(r)}</div>`;
+    kit.wireRow(r);
+  }
 }
 
-function load(pane, body) {
-  return pane === "profile" ? drawProfile(body) : drawRows(pane, body);
+async function redrawPane() {
+  const dlg = nav?.dialog();
+  const pane = nav?.current();
+  if (!dlg || !pane) return;
+  const body = dlg.querySelector(
+    `.dn-pane[data-pane="${CSS.escape(pane)}"] .dn-pane-body`,
+  );
+  if (!body) return;
+  const s = await spec(pane);
+  body.innerHTML = settingsPaneHtml(s, pane);
+  body.dispatchEvent(new CustomEvent("dn:pane", { bubbles: true }));
 }
 
 function ensureCss() {
-  for (const href of ["/kit/dialog-nav.css", "/settings/ui/settings-rows.css"])
+  for (const href of [
+    "/kit/settings-shell.css",
+    "/settings/ui/settings-rows.css",
+  ])
     if (!document.querySelector(`link[href="${href}"]`)) {
       const l = document.createElement("link");
       l.rel = "stylesheet";
@@ -158,38 +204,15 @@ function ensureCss() {
     }
 }
 
-function html() {
-  const here = new URL(location.href);
-  here.searchParams.delete("account");
-  return dialogNavHtml({
-    id: "dn-account",
-    title: t("acd.title"),
-    param: "account",
-    as: "dialog",
-    base: here.pathname + here.search,
-    closeHref: here.pathname + here.search,
-    panes: ACCOUNT_PANES.map((id) => ({
-      id,
-      title: t(TITLE[id]),
-      group: t(ACCOUNT_GROUPS[id]),
-      icon: ICONS[id],
-      desc: id === "profile" ? esc(t("acd.profileD")) : undefined,
-      terms:
-        id === "profile"
-          ? ""
-          : rowsOf(id)
-              .map((r) => r.label)
-              .join(" "),
-    })),
-    foot: `<a href="/?settings=general" data-settings-open>${esc(t("n.settings"))} ↗</a>`,
-    words: {
-      search: t("acd.search"),
-      list: t("acd.title"),
-      close: t("acd.close"),
-      back: t("acd.back"),
-      none: t("acd.none"),
-    },
-  });
+function signOut(button) {
+  const sh = shell();
+  const run = (headers) =>
+    sh.api("POST", "/api/session/logout", {}, { headers });
+  return Promise.resolve(
+    sh.busyAction
+      ? sh.busyAction("save", run, { button, toastFast: false })
+      : run({}),
+  ).then((ok) => ok !== null && redrawPane());
 }
 
 let nav = null;
@@ -197,12 +220,33 @@ export function accountNav() {
   if (nav) return nav;
   ensureCss();
   registerDenSettings(shell());
-  nav = mountDialogNav({
-    param: "account",
-    src: () => html(),
+  const rows = () => [...ACCOUNT_PANES.flatMap((p) => rowsOf(p))];
+  let saver = null;
+  const saverOf = async () => (saver ??= shellSaver(rows, await ready()));
+  nav = mountSettingsShell({
+    kind: "account",
+    keys: [],
     fromUrl: false,
-    load,
-    words: { title: t("acd.title"), close: t("acd.close") },
+    src: (pane) => spec(pane),
+    onChange: async (id, value) => {
+      const s = await saverOf();
+      await s.onChange(id, value);
+      const r = rows().find((x) => x.id === String(id).split(ACTION_SEP)[0]);
+      if (REDRAW.has(r?.control?.type)) await redrawPane();
+    },
+    onPane: async (_pane, body) => drawCustom(body, await ready()),
+  });
+  document.addEventListener("dn:action", async (e) => {
+    if (!e.target.closest?.("dialog#dn-account")) return;
+    const action = e.detail?.action ?? "";
+    if (action === "acct|signin")
+      return location.assign(
+        "/signin?again=1&next=" +
+          encodeURIComponent(location.pathname + location.search),
+      );
+    if (action === "acct|signout") return signOut(e.target);
+    const s = await saverOf();
+    if (await s.onAction(action).catch(() => false)) await redrawPane();
   });
   return nav;
 }

@@ -91,17 +91,19 @@ function navlist(r, v, ctx) {
           {
             label: "↑",
             action: act(r.id, "up", n.id),
+            disabled: !same(i - 1),
             attrs: {
               "aria-label": L("set.ui.moveUp", { name }),
-              ...(same(i - 1) ? {} : { disabled: "" }),
+              
             },
           },
           {
             label: "↓",
             action: act(r.id, "down", n.id),
+            disabled: !same(i + 1),
             attrs: {
               "aria-label": L("set.ui.moveDown", { name }),
-              ...(same(i + 1) ? {} : { disabled: "" }),
+              
             },
           },
           {
@@ -130,17 +132,19 @@ function pins(r, v, ctx) {
         {
           label: "↑",
           action: act(r.id, "up", p),
+          disabled: i === 0,
           attrs: {
             "aria-label": L("set.ui.moveUp", { name: p }),
-            ...(i === 0 ? { disabled: "" } : {}),
+            
           },
         },
         {
           label: "↓",
           action: act(r.id, "down", p),
+          disabled: i === list.length - 1,
           attrs: {
             "aria-label": L("set.ui.moveDown", { name: p }),
-            ...(i === list.length - 1 ? { disabled: "" } : {}),
+            
           },
         },
         {
@@ -163,17 +167,16 @@ export function shellRowOf(r, ctx) {
   const ro = !r.write;
   if (t === "readonly" || (ro && t !== "custom"))
     return {
-      kind: "note",
-      id: r.id,
-      html:
-        `<div class="dn-k-note-l">${esc(r.label)}</div>` +
-        `<output class="set-ro">${esc(typeof v === "object" ? "" : v)}</output>` +
-        (r.description ? `<p class="dn-k-help">${esc(r.description)}</p>` : ""),
+      kind: "action",
+      ...base,
+      status: v == null || typeof v === "object" ? "" : String(v),
+      buttons: [],
     };
   if (t === "toggle")
     return {
       kind: "toggle",
       ...base,
+      instant: true,
       checked: !!v,
       ...(c.notice?.(ctx) ? { help: `${r.description ?? ""} ${c.notice(ctx)}`.trim() } : {}),
     };

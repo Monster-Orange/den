@@ -1,5 +1,5 @@
 import { dialogNavHtml, mountDialogNav } from "./dialog-nav.js";
-import { settingRowHtml, hydrateSettingRow } from "./setting-row.js";
+import { settingRowHtml, hydrateSettingRow, settingStateText } from "./setting-row.js";
 import { settingFieldHtml, hydrateSettingField } from "./setting-field.js";
 import { listRowHtml } from "./list-row.js";
 import { buttonClass } from "./button.js";
@@ -89,10 +89,14 @@ function actionsHtml(list, lang) {
   return (list ?? [])
     .map((a) => {
       const variant = a.danger ? "danger" : a.primary ? "primary" : "secondary";
-      if (a.href) return `<a class="${buttonClass(variant, "sm")}" href="${esc(a.href)}"${actionAttrs(a)}>${esc(a.label)}</a>`;
+      const off = a.disabled ? " disabled" : "";
+      if (a.href)
+        return a.disabled
+          ? `<a class="${buttonClass(variant, "sm")}" role="link" aria-disabled="true"${actionAttrs(a)}>${esc(a.label)}</a>`
+          : `<a class="${buttonClass(variant, "sm")}" href="${esc(a.href)}"${actionAttrs(a)}>${esc(a.label)}</a>`;
       if (a.form)
-        return formOpen(a.form, ' class="dn-k-actf"') + btn(a.label, { variant, attrs: actionAttrs(a) }) + `</form>`;
-      return btn(a.label, { variant, type: "button", attrs: actionAttrs(a) });
+        return formOpen(a.form, ' class="dn-k-actf"') + btn(a.label, { variant, attrs: actionAttrs(a) + off }) + `</form>`;
+      return btn(a.label, { variant, type: "button", attrs: actionAttrs(a) + off });
     })
     .join("");
 }
@@ -102,6 +106,13 @@ function rowHtml(r, lang) {
     `<div class="dn-k dn-k-${r.kind}${cls}" data-dn-row="${esc(r.kind)}" data-entry="${esc(r.id)}"${attrsOf(r.attrs)}>${inner}</div>`;
   switch (r.kind) {
     case "toggle":
+      if (r.instant)
+        return wrap(
+          `<label class="dn-k-chk dn-k-switch"><input type="checkbox" role="switch" name="${esc(r.name ?? r.id)}"${r.checked ? " checked" : ""}${r.readOnly ? " disabled" : ""}${r.help ? ` aria-describedby="${esc(r.id)}-h"` : ""}> <span class="dn-k-l">${esc(r.label)}</span></label>` +
+            (r.help ? `<span class="dn-k-h dn-k-fullw" id="${esc(r.id)}-h">${esc(r.help)}</span>` : "") +
+            `<span class="dn-k-state" role="status" aria-live="polite" data-lang="${esc(r.lang ?? lang)}"></span>`,
+          " dn-k-instant",
+        );
       return wrap(settingRowHtml({ ...r, lang: r.lang ?? lang }));
     case "text":
       if (!r.form && r.type !== "number") return wrap(settingFieldHtml({ ...r, lang: r.lang ?? lang }));
@@ -227,6 +238,7 @@ export function settingsShellHtml(spec) {
     current: spec.current,
     contexts,
     attrs: { "data-dn-shell": spec.kind },
+    words: { search: spec.words?.search ?? (spec.kind === "settings" ? kitT(lang, "kit.dn.searchSettings") : undefined) },
     foot: spec.link
       ? [spec.link]
           .flat()
@@ -263,6 +275,7 @@ export function mountSettingsShell(o) {
     keys: o.keys ?? ["project"],
     openers: o.openers,
     onFail: o.onFail,
+    fromUrl: o.fromUrl,
     src:
       typeof o.src === "string"
         ? o.src
@@ -272,11 +285,19 @@ export function mountSettingsShell(o) {
   const currentPane = () => document.querySelector(`${sel} .dn-pane:not([hidden])`)?.dataset.pane ?? "";
   const save = async (row, id, value, el) => {
     if (!o.onChange) return;
+    const st = row.querySelector(":scope > .dn-k-state");
+    const say = (k) => {
+      if (st) st.textContent = settingStateText(k, st.dataset.lang || "en");
+    };
+    say("saving");
     row.setAttribute("aria-busy", "true");
     row.querySelector(":scope > .dn-k-err[data-dn-save]")?.remove();
     try {
       await o.onChange(id, value, el);
+      say("saved");
     } catch (err) {
+      say("");
+      if (el?.type === "checkbox" && row.matches(".dn-k-instant")) el.checked = !el.checked;
       const p = document.createElement("p");
       p.className = "dn-k-err";
       p.setAttribute("role", "alert");
@@ -305,10 +326,10 @@ export function mountSettingsShell(o) {
   const onChangeEv = (e) => {
     const t = e.target;
     if (!o.onChange || !t.closest?.(sel) || t.form || !t.matches("input, select, textarea")) return;
-    const row = t.closest('[data-dn-row="picker"], [data-dn-row="pickers"], [data-dn-row="text"]');
+    const row = t.closest('[data-dn-row="picker"], [data-dn-row="pickers"], [data-dn-row="text"], .dn-k-instant');
     if (!row || (row.dataset.dnRow === "text" && !row.querySelector(":scope > .dn-k-f"))) return;
     const id = row.dataset.dnRow === "pickers" ? t.name : row.dataset.entry;
-    const value = t.type === "number" ? (t.value === "" ? null : Number(t.value)) : t.value;
+    const value = t.type === "checkbox" ? t.checked : t.type === "number" ? (t.value === "" ? null : Number(t.value)) : t.value;
     void save(row, id, value, t).catch(() => {});
   };
   async function answer(r, body) {
@@ -386,6 +407,7 @@ export function mountSettingsShell(o) {
   document.addEventListener("submit", onSubmit, true);
   document.addEventListener("click", onClick, true);
   document.addEventListener("dn:pane", onPaneShown);
+  document.addEventListener("dn:open", onPaneShown);
   document.addEventListener("change", onChangeEv);
   return {
     ...nav,
@@ -394,6 +416,7 @@ export function mountSettingsShell(o) {
       document.removeEventListener("submit", onSubmit, true);
       document.removeEventListener("click", onClick, true);
       document.removeEventListener("dn:pane", onPaneShown);
+      document.removeEventListener("dn:open", onPaneShown);
       document.removeEventListener("change", onChangeEv);
       nav.destroy();
     },
