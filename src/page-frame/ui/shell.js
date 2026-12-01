@@ -417,6 +417,19 @@
     "set.workspace.runtimes": "Runtimes: this project",
     "set.workspace.runtimes.d":
       "The path each runtime uses in this project only, over the Den-wide path in This Den. Clear it to use the Den-wide path again.",
+    "set.workspace.active": "Active",
+    "set.workspace.active.d":
+      "Whether this project's services may run. Deactivate stops them and keeps everything else.",
+    "set.workspace.cli_default": "CLI default",
+    "set.workspace.cli_default.d":
+      "The project the den command uses when you don't name one.",
+    "set.workspace.delete": "Delete project",
+    "set.workspace.delete.d":
+      "Removes this project from Den. You choose whether its folder, repos and agents go too.",
+    "set.ui.pa.on": "Active: its services may run",
+    "set.ui.pa.off": "Not active",
+    "set.ui.pa.isDefault": "This is the CLI's default project",
+    "set.ui.pa.keepDefault": "The default project can't be deleted",
     "set.workspace.colour.d":
       "The colour of this project's agents, tabs, To line and top bar chip. Automatic picks one, the same every time; yours only, never shared or sent to Hub.",
     "ws.manage": "Manage projects…",
