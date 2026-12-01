@@ -383,6 +383,9 @@ const fire = (root, name, detail) =>
   root.dispatchEvent(new CustomEvent(name, { bubbles: true, detail }));
 const paneEl = (root, pane) => root.querySelector(`.dn-pane[data-pane="${CSS.escape(pane)}"]`);
 
+const entryLabel = (e) => e.querySelector("h2, h3, h4, legend, label, .dn-k-l, .dn-set-t")?.textContent?.trim() || "";
+const entryHelp = (e) => [...e.querySelectorAll(".dn-k-h, .dn-set-h")].map((h) => h.textContent).join(" ");
+
 function search(root, raw) {
   const q = lower(raw.trim());
   const list = root.querySelector(".dn-list, .dn-tree");
@@ -390,6 +393,7 @@ function search(root, raw) {
   if (!list) return;
   for (const h of list.querySelectorAll(".dn-hit, .dn-empty")) h.remove();
   let any = false;
+  const inTree = list.matches(".dn-tree");
   for (const r of list.querySelectorAll(".dn-row")) {
     const pane = paneEl(root, r.dataset.pane);
     const label = r.querySelector(".dn-row-t") ?? r;
@@ -404,8 +408,10 @@ function search(root, raw) {
     const hits = [
       ...listed.filter((e) => lower(e.label).includes(q)),
       ...[...(pane?.querySelectorAll("[data-entry]") ?? [])]
-        .filter((e) => !seen.has(e.dataset.entry) && lower(`${e.dataset.entry} ${e.textContent}`).includes(q))
-        .map((e) => ({ id: e.dataset.entry, label: e.querySelector("h2, h3, h4, legend, label")?.textContent?.trim() || e.dataset.entry })),
+        .filter((e) => !seen.has(e.dataset.entry))
+        .map((e) => ({ e, id: e.dataset.entry, label: entryLabel(e) }))
+        .filter(({ e, label }) => label && lower(`${label} ${entryHelp(e)}`).includes(q))
+        .map(({ id, label }) => ({ id, label })),
     ].slice(0, 6);
     const self = lower(title).includes(q) || lower(pane?.dataset.terms).includes(q);
     r.hidden = !self && !hits.length;
@@ -418,7 +424,13 @@ function search(root, raw) {
       a.href = r.getAttribute("href");
       a.dataset.pane = r.dataset.pane;
       a.dataset.entry = e.id;
-      a.innerHTML = bold(e.label, q);
+      a.innerHTML = inTree ? `<span class="dn-hit-t">${bold(e.label, q)}</span>` : bold(e.label, q);
+      if (inTree) {
+        const c = document.createElement("span");
+        c.className = "dn-hit-in";
+        c.textContent = kitT(document.documentElement.lang || "en", "kit.dn.hitIn", { section: title });
+        a.append(c);
+      }
       after.after(a);
       after = a;
     }
@@ -460,6 +472,7 @@ function treeFilter(tree, q) {
   for (const l of tree.querySelectorAll(".dn-lv")) {
     const has = [...l.querySelectorAll(".dn-row, .dn-trow, .dn-pj")].some((r) => !r.hidden && !r.closest(".dn-pj:not(.dn-open) > .dn-pj-kids"));
     l.hidden = Boolean(q) && !has;
+    l.querySelector(":scope > .dn-lv-h").setAttribute("aria-expanded", String(q ? has : !l.classList.contains("dn-shut")));
     any ||= Boolean(q) && has;
   }
   return any;
@@ -470,7 +483,7 @@ const SORT_KEY = "den-ui:dn-sort:";
 
 function treeState(root) {
   let st = TREE.get(root.id);
-  if (!st) TREE.set(root.id, (st = { shut: new Set(), open: new Set(), order: null }));
+  if (!st) TREE.set(root.id, (st = { shut: new Set(), pj: null, here: null, order: null }));
   return st;
 }
 
@@ -479,7 +492,8 @@ function wireTree(root, tree) {
   const pjs = tree.querySelector(".dn-pjs");
   const level = tree.dataset.dnLevel ?? "";
   const here = level.startsWith("project:") ? level.slice(8) : null;
-  if (here) st.open.add(here);
+  if (here && st.here !== here) st.pj = here;
+  st.here = here;
   if (pjs && !st.order) st.order = (pjs.dataset.dnRecent || "").split(" ").filter(Boolean);
   if (pjs && here && st.order && !st.order.includes(here)) st.order.push(here);
   const setLv = (l, open) => {
@@ -488,14 +502,16 @@ function wireTree(root, tree) {
     if (open) st.shut.delete(l.dataset.lv);
     else st.shut.add(l.dataset.lv);
   };
-  const setPj = (p, open) => {
+  const drawPj = (p, open) => {
     p.classList.toggle("dn-open", open);
     p.querySelector(":scope > .dn-pj-h").setAttribute("aria-expanded", String(open));
-    if (open) st.open.add(p.dataset.pj);
-    else st.open.delete(p.dataset.pj);
+  };
+  const setPj = (p, open) => {
+    st.pj = open ? p.dataset.pj : st.pj === p.dataset.pj ? null : st.pj;
+    for (const o of tree.querySelectorAll(".dn-pj")) drawPj(o, o.dataset.pj === st.pj);
   };
   for (const l of tree.querySelectorAll(".dn-lv")) setLv(l, !st.shut.has(l.dataset.lv));
-  for (const p of tree.querySelectorAll(".dn-pj")) setPj(p, st.open.has(p.dataset.pj));
+  for (const p of tree.querySelectorAll(".dn-pj")) drawPj(p, p.dataset.pj === st.pj);
   let sort = "az";
   try {
     sort = localStorage.getItem(SORT_KEY + root.id) === "recent" ? "recent" : "az";
@@ -574,7 +590,7 @@ function wireTree(root, tree) {
 function entriesOf(pane) {
   try {
     const v = JSON.parse(pane?.dataset.dnEntries || "[]");
-    return Array.isArray(v) ? v.filter((e) => e && typeof e.id === "string").map((e) => ({ id: e.id, label: String(e.label ?? e.id) })) : [];
+    return Array.isArray(v) ? v.filter((e) => e && typeof e.id === "string" && e.label).map((e) => ({ id: e.id, label: String(e.label) })) : [];
   } catch {
     return [];
   }

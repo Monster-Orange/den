@@ -117,8 +117,8 @@ html.dn-lock, html.dn-lock body { overflow: hidden; }
   dialog.dn:has(.dn-tree) { width: min(1040px, 100vw - 64px); }
   .dn-grid:has(> .dn-side > .dn-tree) { grid-template-columns: 268px minmax(0, 1fr); }
 }
-.dn-side:has(> .dn-tree) { gap: var(--space-2); padding: var(--space-3) var(--space-2) var(--space-5); }
-.dn-side:has(> .dn-tree) > .dn-search { margin: 0 2px var(--space-1, 4px); }
+.dn-side:has(> .dn-tree) { gap: var(--space-2); padding: 0 var(--space-2) var(--space-5); }
+.dn-side:has(> .dn-tree) > .dn-search { position: sticky; top: 0; z-index: 2; margin: 0 calc(-1 * var(--space-2)); padding: var(--space-3) calc(var(--space-2) + 2px) var(--space-2); background: var(--sunken); }
 .dn-tree { display: flex; flex-direction: column; gap: 2px; flex: none; }
 .dn-lv { padding-bottom: 6px; }
 .dn-lv + .dn-lv { border-top: 1px var(--edge-style, solid) var(--border); padding-top: 6px; }
@@ -139,7 +139,9 @@ html.dn-lock, html.dn-lock body { overflow: hidden; }
 .dn-tree:not(.dn-searching) .dn-pj[data-off], .dn-searching .dn-sort, .dn-searching .dn-more { display: none; }
 .dn-tree .dn-row, .dn-trow { display: flex; align-items: center; box-sizing: border-box; width: 100%; min-height: 32px; padding: 6px 10px 6px 30px; border-radius: var(--r-btn); font-size: var(--fs-s); line-height: 1.25; color: var(--muted); text-decoration: none; }
 .dn-pj-kids .dn-row, .dn-pj-kids .dn-trow, .dn-tree .dn-pj-kids .dn-hit { padding-left: 46px; }
-.dn-tree .dn-hit { padding-left: 42px; }
+.dn-tree .dn-hit { display: flex; align-items: center; flex-wrap: wrap; gap: 0 6px; box-sizing: border-box; min-height: 36px; padding: 6px 10px 6px 42px; font-size: var(--fs-s); color: var(--text); }
+.dn-hit-in { color: var(--faint, var(--muted)); font-size: var(--fs-xs); }
+.dn-hit-in::before { content: "· "; }
 .dn-trow b { color: var(--text); font-weight: 600; }
 .dn-tree .dn-row[aria-current] { background: color-mix(in srgb, var(--accent) 16%, transparent); box-shadow: none; color: var(--text); font-weight: 500; }
 .dn-dot { flex: none; width: 10px; height: 10px; border-radius: 3px; }
@@ -155,7 +157,9 @@ html.dn-lock, html.dn-lock body { overflow: hidden; }
 .dn-crumb-sep { flex: none; color: var(--faint, var(--muted)); }
 .dn-crumb .dn-pane-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 600px) {
-  .dn-side:has(> .dn-tree) { padding: var(--space-2) var(--space-2) var(--space-5); }
+  .dn-side:has(> .dn-tree) { padding: 0 var(--space-2) var(--space-5); }
+  .dn-side:has(> .dn-tree) > .dn-search { padding-top: var(--space-2); }
+  .dn-tree .dn-hit { min-height: 44px; }
   .dn-lv-h, .dn-pj-h, .dn-more, .dn-tree .dn-row, .dn-trow { min-height: 44px; }
   .dn-trow::after { content: "›"; margin-left: auto; color: var(--muted); }
   .dn-seg button { min-height: 36px; padding: 4px 12px; }
