@@ -436,6 +436,10 @@
           background 0.4s,
           outline-color 0.4s;
       }
+      .set-ng {
+        display: grid;
+        gap: 2px;
+      }
       .set-nav {
         position: sticky;
         top: var(--set-top, 0px);
@@ -1139,6 +1143,16 @@
           position: static;
           display: flex;
           overflow-x: auto;
+        }
+        .set-ng {
+          display: flex;
+          flex: none;
+          align-items: center;
+          gap: 2px;
+        }
+        .set-ng .den-grph {
+          border-top: 0;
+          padding: 0 4px 0 8px;
         }
         .set-row .d,
         .set-saved {

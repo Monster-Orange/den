@@ -385,7 +385,10 @@ export function settingRows(ctx, { redraw, tag, wsName }) {
     return (
       `<div class="set-row" id="setting-${id}" data-setting="${esc(r.id)}" data-scope="${esc(r.scope)}">` +
       `<div class="row">${label}<div class="ctl">${ctl}</div>` +
-      `<span class="set-scope" data-scope="${esc(r.scope)}">${esc(scopeText(r, ctx.workspace ? wsName(ctx.workspace) : null, L))}</span></div>` +
+      (r.scope === "distribution"
+        ? `<span class="set-scope" data-scope="${esc(r.scope)}">${esc(scopeText(r, null, L))}</span>`
+        : "") +
+      "</div>" +
       `<div class="d${r.helpInControl ? " den-sr" : ""}" id="${did}">${esc(r.description)}${note}${tag(r.from)}</div>` +
       `<span class="set-saved" role="status" id="s-${id}"></span>` +
       "</div>"
@@ -704,7 +707,22 @@ export async function mountSettings(deps) {
     for (const { rows } of list) for (const r of rows) wireRow(r);
     if (keep) body.querySelector(`[data-focus-key="${keep}"]`)?.focus();
   }
+  function projectList() {
+    if (!ctx.workspaces.length) return "";
+    return (
+      `<div class="set-projects" role="list">` +
+      ctx.workspaces
+        .map(
+          (w) =>
+            `<div class="row" role="listitem"><span class="l">${esc(wsName(w))}</span>` +
+            `<div class="ctl"><a class="den-btn sm" href="/settings?settings=general&amp;project=${encodeURIComponent(w)}"${w === ctx.workspace ? ' aria-current="true"' : ""}>${esc(L("pj.setup"))}</a></div></div>`,
+        )
+        .join("") +
+      "</div>"
+    );
+  }
   function drawSection({ category: c, rows }) {
+    const list = c.id === "projects" ? projectList() : "";
     const ws =
       rows.some((r) => r.scope === "workspace") && ctx.askWorkspace
         ? `<div class="row set-ask"><label class="l" for="set-ws">${esc(L("set.ui.project"))}</label>` +
@@ -724,6 +742,7 @@ export async function mountSettings(deps) {
       `<section id="cat-${esc(c.id)}" data-cat="${esc(c.id)}" aria-labelledby="h-${esc(c.id)}">` +
       `<h2 id="h-${esc(c.id)}">${esc(c.label)}${tag(c.from)}</h2>` +
       (c.description ? `<p>${esc(c.description)}</p>` : "") +
+      list +
       ws +
       none +
       rows.map(drawRow).join("") +
