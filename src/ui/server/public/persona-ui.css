@@ -639,3 +639,14 @@ dialog.pe-dlg::backdrop {
 .pe-empty {
   color: var(--muted);
 }
+.pe-set {
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+}
+.pe-set > *,
+.pe-rows > li {
+  min-width: 0;
+}
+.pe-head .den-btn {
+  flex: none;
+}
