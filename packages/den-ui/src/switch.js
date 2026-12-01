@@ -19,6 +19,7 @@ export function switchHtml(o = {}) {
     `<input type="checkbox" role="switch" class="den-switch-input" id="${esc(id)}"` +
     ` aria-labelledby="${esc(labelId)}"` +
     (help ? ` aria-describedby="${esc(helpId)}"` : "") +
+    (o.name ? ` name="${esc(o.name)}" value="${esc(o.value ?? "1")}"` : "") +
     (o.on ? " checked" : "") +
     (o.disabled ? " disabled" : "") +
     " data-den-switch></label>"
