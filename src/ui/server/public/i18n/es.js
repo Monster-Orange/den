@@ -1948,13 +1948,13 @@
     "acd.role": "Rol",
     "acd.local": "Este equipo",
     "acd.browser": "Este navegador",
-    "acd.search": "Buscar en la cuenta", // words-ok: the Account pop-up, named as in Den Hub (settings map v3)
+    "acd.search": "Buscar",
     "acd.back": "Volver a {title}",
     "acd.none": "Nada coincide con «{q}»",
     "acd.close": "Cerrar",
     "acd.loadFailed": "No se pudieron cargar tus ajustes. Recarga la página para intentarlo de nuevo.",
-    "acd.moved": "Tus propios ajustes están en Cuenta.", // words-ok: the Account pop-up, named as in Den Hub (settings map v3)
-    "acd.open": "Abrir Cuenta",
+    "acd.moved": "Tus propios ajustes se abren desde tu nombre en la barra lateral.",
+    "acd.open": "Abrirlos",
     "set.access.approveNeedsBrowser":
       "Para aprobar un dispositivo hace falta un navegador con la sesión iniciada. Vuelve a iniciar sesión en esta página y apruébalo.",
     "set.access.approveNotAgent":

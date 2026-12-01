@@ -1874,7 +1874,7 @@
     "set.access.machine_name": "マシン名",
     "ident.toast": "このデバイスは {host} の {name} にサインインしました",
     "acct.roleOwner": "オーナー",
-    "acd.title": "アカウント", // words-ok: the Account pop-up, named as in Den Hub (settings map v3)
+    "acd.title": "あなたの設定",
     "acd.profile": "プロフィール",
     "acd.profileD": "この Den にサインインしている人。",
     "acd.name": "名前",
@@ -1882,13 +1882,13 @@
     "acd.role": "役割",
     "acd.local": "このコンピューター",
     "acd.browser": "このブラウザー",
-    "acd.search": "アカウントを検索", // words-ok: the Account pop-up, named as in Den Hub (settings map v3)
+    "acd.search": "検索",
     "acd.back": "{title} に戻る",
     "acd.none": "「{q}」に一致する項目はありません",
     "acd.close": "閉じる",
     "acd.loadFailed": "設定を読み込めませんでした。ページを再読み込みしてください。",
-    "acd.moved": "あなた自身の設定はアカウントにあります。", // words-ok: the Account pop-up, named as in Den Hub (settings map v3)
-    "acd.open": "アカウントを開く", // words-ok: the Account pop-up, named as in Den Hub (settings map v3)
+    "acd.moved": "あなた自身の設定は、サイドバーのあなたの名前から開けます。",
+    "acd.open": "開く",
     "set.access.approveNeedsBrowser":
       "デバイスの承認には、サインイン済みのブラウザーが必要です。このページで改めてサインインしてから承認してください。",
     "set.access.approveNotAgent":
