@@ -410,6 +410,10 @@
     "pc.brown": "Brown",
     "pc.slate": "Slate",
     "set.workspace.colour": "Colour · only you see this",
+    "set.workspace.gate_class": "Gate class",
+    "set.workspace.gate_class.d":
+      "Which gate class this project's heavy runs wait in. Default follows the Den-wide class rules in This Den. The class list and windows stay there.",
+    "set.workspace.gate_class.default": "Default (Den-wide rules)",
     "set.workspace.colour.d":
       "The colour of this project's agents, tabs, To line and top bar chip. Automatic picks one, the same every time; yours only, never shared or sent to Hub.",
     "ws.manage": "Manage projects…",
