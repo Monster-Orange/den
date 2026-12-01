@@ -50,6 +50,47 @@ export function renderDenWideMode(host, ctx, api) {
   );
 }
 
+// The kit form (settings shell): a segmented picker that saves through
+// the row's write, the mode in effect under it, and the projects that set
+// their own, each a link to that project's Agents.
+renderDenWideMode.shell = (ctx, row) => {
+  const t = (k, v) => ctx.shell.t(k, v);
+  const v = ctx.data?.agents_default_mode ?? "persona";
+  const now = DW_MODES.includes(v) ? v : "persona";
+  const list = Array.isArray(ctx.data?.agents_mode_overrides)
+    ? ctx.data.agents_mode_overrides
+    : [];
+  const href = (ws) => `?settings=agents&project=${encodeURIComponent(ws)}`;
+  return [
+    {
+      kind: "picker",
+      id: row.id,
+      label: row.label,
+      help: row.description,
+      style: "seg",
+      value: now,
+      options: DW_MODES.map((m) => ({
+        value: m,
+        label: t(`set.agents.default_mode.o.${m}`),
+      })),
+      source: t("dwmode.now", { m: modeWords(now, t) }),
+    },
+    {
+      kind: "note",
+      id: `${row.id}.overrides`,
+      html: list.length
+        ? `${escR(t("dwmode.over", { n: list.length }))} ` +
+          list
+            .map(
+              (ws) =>
+                `<a href="${escR(href(ws))}" data-dn-open="${escR(href(ws))}">${escR(ws)}</a>`,
+            )
+            .join(", ")
+        : escR(t("dwmode.overNone")),
+    },
+  ];
+};
+
 export function projectModeHtml(v, t) {
   const now = v?.mode ?? "none";
   const name = (m) => t(`pm.name.${m}`);
