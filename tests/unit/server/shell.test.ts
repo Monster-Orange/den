@@ -140,10 +140,9 @@ describe("the shell's source", () => {
     for (const h of all.filter((x) => x.includes("#") || x.includes("?")))
       expect([h, hrefs.includes(h.split(/[#?]/)[0])]).toEqual([h, true]);
     expect(all.filter((h) => h.includes("#")).sort()).toEqual([
-      "/settings#access",
       "/settings#agents.hub",
     ]);
-    expect(all.filter((h) => h.includes("?"))).toEqual([]);
+    expect(all.filter((h) => h.includes("?"))).toEqual(["/?account=profile"]);
     expect(hrefs.sort()).toEqual(
       [
         "/agents",

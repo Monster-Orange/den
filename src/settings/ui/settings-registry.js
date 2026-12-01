@@ -1,6 +1,7 @@
 import { SERVER_ROWS } from "./settings-rows-server.js";
 import { PAGE_ROWS } from "./settings-rows-pages.js";
 import { AGENT_ROWS } from "./settings-rows-agents.js";
+import { withAccountPane } from "./account-rows.js";
 import { restartResultHtml } from "/updates/ui/restart-result.js";
 
 export { restartResultHtml };
@@ -109,7 +110,7 @@ export const DEN_SETTINGS = [...SERVER_ROWS, ...PAGE_ROWS, ...AGENT_ROWS];
 
 export function registerDenSettings(shell) {
   for (const c of DEN_SETTING_CATEGORIES) shell.registerSettingsCategory(c);
-  for (const r of DEN_SETTINGS) shell.registerSetting(r);
+  for (const r of DEN_SETTINGS) shell.registerSetting(withAccountPane(r));
 }
 export {
   drawPushDevices,
