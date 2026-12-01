@@ -755,6 +755,7 @@ export function methodsBlock(s, t) {
   );
   const fix = m.stuck
     ? `<p class="lead" role="alert" id="den-signin-stuck">${withMarks(t, "err.signin.methods.stuck", v)}</p>` +
+      `<p id="den-signin-here">${withMarks(t, "err.signin.methods.stuckHere", v)}</p>` +
       `<p id="den-signin-fix">${withMarks(
         t,
         m.github === "no_client_id"
