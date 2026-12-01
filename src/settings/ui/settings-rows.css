@@ -255,3 +255,7 @@
     padding-top: 0;
   }
 }
+:where(.set, .acct-rows) .row .ctl select {
+  max-width: 100%;
+  text-overflow: ellipsis;
+}
