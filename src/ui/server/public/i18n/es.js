@@ -1077,6 +1077,8 @@
       "Ejecuta {cmd} en una terminal en {host} y abre el enlace que imprime.",
     "err.signin.methods.stuck":
       "Aún no se puede iniciar sesión en {name} desde otro ordenador. Iniciar sesión con GitHub no está configurado, y no hay ningún navegador con sesión iniciada en {name} que apruebe este.",
+    "err.signin.methods.stuckHere":
+      "¿Estás en {host}? Ejecuta {cmd} en Terminal allí y abre el enlace que muestra. Así inicias sesión en este navegador.",
     "err.signin.methods.fixClient":
       "Para arreglarlo, en {host} pon en {setting} un id de cliente de GitHub App en {file} y ejecuta {restart}. Así Iniciar sesión con GitHub funciona desde cualquier ordenador.",
     "err.signin.methods.fixOwner":

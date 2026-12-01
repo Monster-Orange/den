@@ -1055,6 +1055,8 @@
       "{host} のターミナルで {cmd} を実行し、表示されたリンクを開きます。",
     "err.signin.methods.stuck":
       "{name} にはまだ他のコンピューターからサインインできません。GitHub でのサインインが設定されておらず、このデバイスを承認できる、{name} にサインイン済みのブラウザーもありません。",
+    "err.signin.methods.stuckHere":
+      "{host} を使っていますか？そこのターミナルで {cmd} を実行し、表示されたリンクを開いてください。このブラウザーでサインインできます。",
     "err.signin.methods.fixClient":
       "解決するには、{host} で {file} の {setting} に GitHub App のクライアント ID を設定し、{restart} を実行します。そうすれば、どのコンピューターからでも GitHub でサインインできます。",
     "err.signin.methods.fixOwner":

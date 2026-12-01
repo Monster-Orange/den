@@ -1960,6 +1960,8 @@
       "Run {cmd} in a terminal on {host}, then open the link it prints.",
     "err.signin.methods.stuck":
       "{name} can't be signed into from another computer yet. Sign in with GitHub isn't set up, and no browser is signed in to {name} to approve this one.",
+    "err.signin.methods.stuckHere":
+      "On {host} itself? Run {cmd} in Terminal there and open the link it prints. That signs this browser in.",
     "err.signin.methods.fixClient":
       "To fix it, on {host} set {setting} to a GitHub App client id in {file}, then run {restart}. Then Sign in with GitHub works from any computer.",
     "err.signin.methods.fixOwner":
