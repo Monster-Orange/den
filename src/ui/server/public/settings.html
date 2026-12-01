@@ -436,9 +436,18 @@
           background 0.4s,
           outline-color 0.4s;
       }
-      .set-ng {
+      .set-ng,
+      .set-ctx-list {
         display: grid;
         gap: 2px;
+      }
+      .set-ctx {
+        padding-bottom: 8px;
+        margin-bottom: 8px;
+        border-bottom: 1px var(--edge-style, solid) var(--border);
+      }
+      .set-ctx-pick {
+        display: none;
       }
       .set-nav {
         position: sticky;
@@ -1144,7 +1153,21 @@
           display: flex;
           overflow-x: auto;
         }
+        .set-nav {
+          flex-direction: column;
+          align-items: stretch;
+        }
+        .set-ctx-list {
+          display: none;
+        }
+        .set-ctx-pick {
+          display: block;
+        }
+        .set-ctx-pick select {
+          width: 100%;
+        }
         .set-ng {
+          overflow-x: auto;
           display: flex;
           flex: none;
           align-items: center;

@@ -655,19 +655,97 @@ export async function mountSettings(deps) {
       ? `?project=${encodeURIComponent(ctx.workspace)}#${c.id}`
       : `#${c.id}`;
   }
+  function contextOf(all) {
+    if (new URLSearchParams(location.search).get("project")) return "project";
+    const at = state.category;
+    if (!at) return "den";
+    if (
+      levels.some((l) => l.id === at) &&
+      !all.some((x) => x.category.id === at)
+    )
+      return at;
+    const sec =
+      all.find((x) => x.category.id === at) ||
+      all.find((x) => x.rows.some((r) => r.id === at));
+    return sec ? sec.category.level || "den" : "den";
+  }
+  function contexts() {
+    return [
+      {
+        id: "den",
+        label: levelLabel({ id: "den", label: "This Den" }),
+        href: "/settings?settings=general",
+      },
+      {
+        id: "projects",
+        label: levelLabel({ id: "projects", label: "All projects" }),
+        href: "/settings?settings=projects",
+      },
+      ...ctx.workspaces.map((w) => ({
+        id: `project:${w}`,
+        label: wsName(w),
+        href: `/settings?settings=general&project=${encodeURIComponent(w)}`,
+      })),
+    ];
+  }
+  function contextsHtml(here) {
+    const list = contexts();
+    const forL = L("set.ui.settingsFor");
+    return (
+      `<div class="set-ctx">` +
+      `<nav class="set-ctx-list" aria-label="${esc(forL)}">` +
+      groupHeaderHtml({ name: esc(forL), slug: "for" }) +
+      list
+        .map(
+          (c) =>
+            `<a class="set-ni" href="${esc(c.href)}" data-context="${esc(c.id)}"${c.id === here ? ' aria-current="true"' : ""}><span class="set-ni-l">${esc(c.label)}</span></a>`,
+        )
+        .join("") +
+      "</nav>" +
+      `<label class="set-ctx-pick"><span class="den-sr">${esc(forL)}</span>` +
+      `<select data-context-pick data-focus-key="set-ctx">${list
+        .map(
+          (c) =>
+            `<option value="${esc(c.href)}"${c.id === here ? " selected" : ""}>${esc(forL)}: ${esc(c.label)}</option>`,
+        )
+        .join("")}</select></label>` +
+      "</div>"
+    );
+  }
   function drawNav(list) {
     const cur = currentCategory(list);
-    navEl.innerHTML = levelGroups(list, levels)
-      .map(
-        ({ level, sections: secs }) =>
-          `<div class="set-ng" role="group" data-level="${esc(level.id)}" aria-label="${esc(levelLabel(level))}">` +
-          groupHeaderHtml({ name: esc(levelLabel(level)), slug: level.id }) +
-          secs.map((x) => navLink(x, cur)).join("") +
-          "</div>",
-      )
-      .join("");
+    const c = contextOf(allSections());
+    const here = c === "project" ? `project:${ctx.workspace}` : c;
+    const label = contexts().find((x) => x.id === here)?.label || "";
+    const h1 = document.querySelector(".ph h1");
+    if (h1)
+      h1.textContent = label && !state.q
+        ? `${L("n.settings")} · ${label}`
+        : L("n.settings");
+    navEl.innerHTML =
+      contextsHtml(here) +
+      levelGroups(list, levels)
+        .map(
+          ({ level, sections: secs }) =>
+            `<div class="set-ng" role="group" data-level="${esc(level.id)}" aria-label="${esc(levelLabel(level))}">` +
+            (state.q
+              ? groupHeaderHtml({
+                  name: esc(levelLabel(level)),
+                  slug: level.id,
+                })
+              : "") +
+            secs.map((x) => navLink(x, cur)).join("") +
+            "</div>",
+        )
+        .join("");
   }
   function localSections() {
+    const all = allSections();
+    if (state.q) return all;
+    const c = contextOf(all);
+    return all.filter((x) => (x.category.level || "den") === c);
+  }
+  function allSections() {
     const tr = shell.tr;
     const rows = shell.settings().filter(rowShown);
     return sections(
@@ -694,10 +772,12 @@ export async function mountSettings(deps) {
           .map(
             ({ level, sections: secs }) =>
               `<div class="set-lv" id="lv-${esc(level.id)}" data-level="${esc(level.id)}">` +
-              groupHeaderHtml({
-                name: esc(levelLabel(level)),
-                slug: level.id,
-              }) +
+              (state.q
+                ? groupHeaderHtml({
+                    name: esc(levelLabel(level)),
+                    slug: level.id,
+                  })
+                : "") +
               secs.map(drawSection).join("") +
               "</div>",
           )
@@ -767,7 +847,7 @@ export async function mountSettings(deps) {
     el.scrollIntoView({ block: "start", behavior: smooth ? "smooth" : "auto" });
   }
   function markCurrent(id) {
-    navEl.querySelectorAll(".set-ni").forEach((a) => {
+    navEl.querySelectorAll(".set-ni[data-cat]").forEach((a) => {
       if (a.dataset.cat === id) a.setAttribute("aria-current", "true");
       else a.removeAttribute("aria-current");
     });
@@ -797,9 +877,13 @@ export async function mountSettings(deps) {
     await loadWorkspaceSettings();
     draw();
   });
+  navEl.addEventListener("change", (e) => {
+    const pick = e.target.closest("[data-context-pick]");
+    if (pick && pick.value) location.assign(pick.value);
+  });
   navEl.addEventListener("click", (e) => {
     const a = e.target.closest(".set-ni");
-    if (!a) return;
+    if (!a || a.dataset.context) return;
     e.preventDefault();
     go({ category: a.dataset.cat }, "push");
     markCurrent(a.dataset.cat);

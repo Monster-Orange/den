@@ -4480,6 +4480,7 @@
     "setc.project-agents": "エージェント",
     "setc.project-agents.d":
       "このプロジェクトのエージェント：数、モード、許可が必要な書き込み、追加ツールです。",
+    "set.ui.settingsFor": "設定の対象",
     "set.level.den": "この Den",
     "set.level.projects": "すべてのプロジェクト",
     "set.level.project": "このプロジェクト",

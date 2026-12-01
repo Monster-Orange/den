@@ -4624,6 +4624,7 @@
     "setc.project-agents": "Agentes",
     "setc.project-agents.d":
       "Los agentes de este proyecto: cuántos, su modo, qué escrituras necesitan tu permiso y herramientas extra.",
+    "set.ui.settingsFor": "Ajustes de",
     "set.level.den": "Este Den",
     "set.level.projects": "Todos los proyectos",
     "set.level.project": "Este proyecto",
